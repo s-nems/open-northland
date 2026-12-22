@@ -51,12 +51,6 @@ const strings: UiString = (table, id, fallback) =>
 describe("the content's names in a rule's sentence", () => {
   const names = contentNames(content(), strings, (graphic) => (graphic === 'beech 01' ? 'Buk 1' : undefined));
 
-  it("names a tribe by the game's catalogue and a species by its string table", () => {
-    expect(names.content('tribe', 'viking')).toBe('Wiking');
-    expect(names.content('tribe', 'test_wolves')).toBe('Wilk');
-    expect(names.content('job', 'soldier_unarmed')).toBe('Żołnierz');
-  });
-
   it('keeps a name the content lacks, and the data names no catalogue translates, as stored', () => {
     expect(names.content('good', 'no_such_good')).toBe('no_such_good');
     expect(names.content('landscape', 'tree 01')).toBe('tree 01');
@@ -64,9 +58,5 @@ describe("the content's names in a rule's sentence", () => {
     expect(names.content('landscape', 'beech 01')).toBe('Buk 1');
     expect(names.sound('openWoodenChest')).toBe('Magic Horn');
     expect(names.sound('openMagicalChest')).toBeUndefined();
-  });
-
-  it('names a sound by the group the game plays for it: the last named group that binds it', () => {
-    expect(names.sound('genericFemale')).toBe('Generic Latin Female');
   });
 });

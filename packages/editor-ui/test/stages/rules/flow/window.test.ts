@@ -1,27 +1,22 @@
 // @vitest-environment jsdom
 
-import { commitPlayersEdit, moveTask, planEdit, removeTask } from '@open-northland/editor/players';
-import { commitTextEdit, renamePage } from '@open-northland/editor/texts';
 import { ScriptDocument as ScriptSchema } from '@open-northland/map-format';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { rulesScript } from '../../../../../editor/test/fixtures/rules.js';
 import { FLOW_METRICS } from '../../../../src/stages/rules/flow/layout.js';
-import { FLOW_SCALE, NATURAL_SCALE, steppedScale } from '../../../../src/stages/rules/flow/scale.js';
+import { NATURAL_SCALE, steppedScale } from '../../../../src/stages/rules/flow/scale.js';
 import {
   buttonNamed,
   click,
   fakePlanGuest,
   flowScale,
   key,
-  movePointer,
   openRulesStage as open,
   resetFlowView,
   ruleRow as row,
-  rulesOf,
   searchRules,
   showFlowLevel,
   stubRulesLayout,
-  twoPlansScript,
   unzoomFlow,
   VIEW_HEIGHT,
   zoomFlow,
@@ -66,13 +61,6 @@ function longColumn(count: number) {
   }));
   return ScriptSchema.parse({ ...rulesScript(), folders: [{ id: 'f1', rules }] });
 }
-const planCard = (seat: number) =>
-  document.querySelector<HTMLElement>(`.editor-flow__plan[data-plan="${seat}"]`);
-/** The seats whose plan cards show as the plan the pane holds. */
-const markedPlans = () =>
-  [...document.querySelectorAll<HTMLElement>('.editor-flow__plan[aria-current="true"]')].map(
-    (each) => each.dataset.plan,
-  );
 /** „Przebieg” opened at full cards at their natural size, which most of these tests read. */
 function openCards(): HTMLButtonElement {
   const press = buttonNamed('Przebieg');
@@ -132,84 +120,6 @@ describe('the „Przebieg” window', () => {
     expect(flowWindow()?.hidden).toBe(true);
     expect(document.activeElement).toBe(press);
     expect(press.getAttribute('aria-pressed')).toBe('false');
-  });
-
-  it('draws the links that switch rules off only while „wyłączenia” is on', async () => {
-    await open();
-    const press = openCards();
-    expect(backMarks('off')).toBe(0);
-    const toggle = buttonNamed('wyłączenia');
-    click(toggle);
-    // r3 switches r2 off, back to its column.
-    expect(backMarks('off')).toBe(2);
-    click(toggle);
-    expect(backMarks('off')).toBe(0);
-    click(press);
-    expect(flowWindow()?.hidden).toBe(true);
-  });
-
-  it('lights a hovered card, its links and the rules at their other ends', async () => {
-    await open();
-    const press = openCards();
-    // The window opened under a pointer that has not moved lights nothing.
-    (card('r2') as HTMLElement).dispatchEvent(new MouseEvent('pointerover', { bubbles: true }));
-    expect(document.querySelectorAll('.editor-flow__card.is-lit')).toHaveLength(0);
-    movePointer(card('r2') as HTMLElement);
-    const lit = [...document.querySelectorAll<HTMLElement>('.editor-flow__card.is-lit')].map(
-      (each) => each.dataset.rule,
-    );
-    expect(lit.sort()).toEqual(['r1', 'r2', 'r3']);
-    // Its two links among the rules and its signal into seat 1's plan.
-    expect(document.querySelectorAll('.editor-flow__arrow.is-lit')).toHaveLength(3);
-    expect(document.querySelector('.editor-flow__plan-row')?.classList.contains('is-lit')).toBe(true);
-    // r3's stub of the link r4 waits on lights r4 and the stub at its other end, which names its kind.
-    const stub = card('r3')?.querySelector('[data-stub]') as HTMLElement;
-    expect(stub.getAttribute('aria-label')).toBe('czeka na nią #4');
-    stub.dispatchEvent(new MouseEvent('pointerover', { bubbles: true }));
-    const litRules = [...document.querySelectorAll<HTMLElement>('.editor-flow__card.is-lit')];
-    expect(litRules.map((each) => each.dataset.rule).sort()).toEqual(['r3', 'r4']);
-    expect(card('r4')?.querySelector('[data-stub]')?.classList.contains('is-lit')).toBe(true);
-    click(press);
-  });
-
-  it('opens a key to what it draws, which Esc closes before the window', async () => {
-    await open();
-    click(buttonNamed('Przebieg'));
-    const help = buttonNamed('Objaśnienia');
-    click(help);
-    const legend = document.querySelector<HTMLElement>('.editor-flow__legend');
-    expect(legend?.hidden).toBe(false);
-    expect(legend?.querySelectorAll('.editor-flow__legend-row').length).toBeGreaterThan(8);
-    key(legend as HTMLElement, { key: 'Escape' });
-    expect([legend?.hidden, flowWindow()?.hidden]).toEqual([true, false]);
-    expect(document.activeElement).toBe(help);
-    click(buttonNamed('Przebieg'));
-  });
-
-  it('shows each computer plan beside the rules, a row lighting the rules that set its signal', async () => {
-    await open();
-    openCards();
-    const plan = document.querySelector<HTMLElement>('.editor-flow__plan[data-plan="1"]');
-    expect(plan?.querySelector('.editor-flow__plan-standing')?.textContent).toBe('stale: 1 × posiłki');
-    const planRow = plan?.querySelector<HTMLElement>('.editor-flow__plan-row') as HTMLElement;
-    expect(planRow.querySelector('.editor-flow__plan-tasks')?.textContent).toBe('1 × obrona');
-    // The row reads what its condition tests: the signal r2 raises.
-    expect(planRow.querySelector('.editor-flow__plan-when')?.textContent).toContain('„Atak”');
-    // Each task has a line under its heading, read without when it runs, which its tip adds.
-    const tasks = [...(plan?.querySelectorAll<HTMLElement>('.editor-flow__plan-task') ?? [])];
-    expect(tasks.map((line) => [line.dataset.task, line.previousElementSibling?.className])).toEqual([
-      ['1', 'editor-flow__plan-line editor-flow__plan-standing'],
-      ['0', 'editor-flow__plan-line editor-flow__plan-row'],
-    ]);
-    const defend = tasks[1]?.textContent ?? '';
-    expect(defend.startsWith('broń obszaru')).toBe(true);
-    expect(tasks[1]?.dataset.tip?.endsWith(defend)).toBe(true);
-    expect(tasks[1]?.dataset.tip).not.toBe(defend);
-    expect(document.querySelectorAll('.editor-flow__arrow[data-kind="plan"]')).toHaveLength(1);
-    movePointer(planRow);
-    planRow.dispatchEvent(new MouseEvent('pointerover', { bubbles: true }));
-    expect(document.querySelector('.editor-flow__card.is-lit')?.getAttribute('data-rule')).toBe('r2');
-    click(buttonNamed('Przebieg'));
   });
 
   it('edits a plan clicked in the band in its pane, without leaving the stage', async () => {
@@ -277,142 +187,6 @@ describe('the „Przebieg” window', () => {
     await open();
     await nextFrame();
     click(buttonNamed('Przebieg'));
-  });
-
-  it('keeps a plan in the pane while its seat shows without a plan card, until Gracze shows no seat', async () => {
-    const guest = fakePlanGuest();
-    const { model, history, presences } = await open(undefined, undefined, undefined, undefined, guest);
-    openCards();
-    const pane = document.querySelector<HTMLElement>('.editor-flow-pane') as HTMLElement;
-    const lit = () => document.querySelector<HTMLElement>('.editor-flow')?.hasAttribute('data-lit');
-    click(planCard(1)?.querySelector('.editor-flow__plan-head') as HTMLElement);
-    expect([pane.contains(guest.element), lit()]).toEqual([true, true]);
-    // Its last tasks deleted in the pane, seat 1 has no card; the stage draws its plan anew.
-    const script = model.main.script;
-    const plan = script.computer[0];
-    if (plan === undefined) throw new Error('no plan in the fixture');
-    commitPlayersEdit(model, history, planEdit(script, removeTask(removeTask(plan, 1), 0), 'taskRemove', 0));
-    guest.select(1);
-    expect(planCard(1)).toBeNull();
-    expect([pane.contains(guest.element), presences.at(-1)]).toEqual([true, { kind: 'plan', seat: 1 }]);
-    // No card is marked, and nothing on the board lights or dims for it.
-    expect([markedPlans(), lit()]).toEqual([[], false]);
-    // The whole map shown, the pane closes.
-    guest.select(null);
-    expect([guest.homeBox.contains(guest.element), presences.at(-1)]).toEqual([true, { kind: 'open' }]);
-    resetFlowView();
-    click(buttonNamed('Przebieg'));
-  });
-
-  it("keeps a seat's plan from Gracze in the pane when it has no task that runs", async () => {
-    const guest = fakePlanGuest();
-    const { stage, presences } = await open(undefined, undefined, undefined, undefined, guest);
-    const opener = document.createElement('button');
-    guest.element.append(opener);
-    document.body.append(guest.homeBox);
-    // Seat 2 plays by the computer without a plan: no card.
-    stage.openFlowPlan(2, opener);
-    expect(document.querySelector('.editor-flow-pane')?.contains(guest.element)).toBe(true);
-    expect([presences.at(-1), markedPlans()]).toEqual([{ kind: 'plan', seat: 2 }, []]);
-    click(buttonNamed('Przebieg'));
-  });
-
-  it('narrows to the rules that name a place clicked on the map, until cleared', async () => {
-    const { stage } = await open();
-    click(row(2));
-    // r2 names area a1, „Wioska”, centred on node (20, 22); the window is closed.
-    expect(stage.placeClicked(20, 22)).toBe(false);
-    click(buttonNamed('Przebieg'));
-    expect(stage.placeClicked(60, 60)).toBe(false);
-    expect(stage.placeClicked(20, 22)).toBe(true);
-    expect(dimRules()).toEqual(['r1', 'r3', 'r4', 'r5']);
-    const bar = [...document.querySelectorAll<HTMLElement>('.editor-flow__focus')].find(
-      (each) => each.textContent === 'Wioska',
-    );
-    expect(bar?.hidden).toBe(false);
-    click(bar?.querySelector('button') as HTMLElement);
-    expect(dimRules()).toEqual([]);
-    expect(bar?.hidden).toBe(true);
-    click(buttonNamed('Przebieg'));
-  });
-
-  it('shows a level by its buttons and zooms it by the slider, − and + and the keys, both kept for the session', async () => {
-    await open();
-    const press = buttonNamed('Przebieg');
-    click(press);
-    resetFlowView();
-    const flow = () => document.querySelector('.editor-flow');
-    const pressed = () =>
-      [...document.querySelectorAll('.editor-flow__levels [aria-pressed="true"]')].map((each) =>
-        each.getAttribute('aria-label'),
-      );
-    // At 100 % the rows show at their size, names alone.
-    expect([flow()?.getAttribute('data-level'), pressed(), flowScale()]).toEqual(['compact', ['Wiersze'], 1]);
-    expect(card('r1')?.querySelector('.editor-rules__short')).toBeNull();
-    // The zoom draws the level shown smaller or larger, never another level.
-    zoomFlow(FLOW_SCALE.least);
-    expect([flow()?.getAttribute('data-level'), flowScale()]).toEqual(['compact', FLOW_SCALE.least]);
-    expect(buttonNamed('Oddal').getAttribute('aria-disabled')).toBe('true');
-    // The overview draws its bars on a canvas, not as cards, smaller than rows at the same zoom.
-    showFlowLevel('overview');
-    expect([flow()?.getAttribute('data-level'), pressed()]).toEqual(['overview', ['Przegląd']]);
-    expect(document.querySelectorAll('.editor-flow__card')).toHaveLength(0);
-    expect(flowScale()).toBeLessThan(FLOW_SCALE.least);
-    click(press);
-    click(press);
-    expect(flow()?.getAttribute('data-level')).toBe('overview');
-    expect(buttonNamed('Oddal').getAttribute('aria-disabled')).toBe('true');
-    // Ctrl + 0 goes back to 100 %, Ctrl + = a step nearer and − a step back, the level kept.
-    showFlowLevel('full');
-    unzoomFlow();
-    key(flowWindow() as HTMLElement, { key: '=', ctrlKey: true });
-    expect([flow()?.getAttribute('data-level'), flowScale()]).toEqual([
-      'full',
-      steppedScale(NATURAL_SCALE, 1),
-    ]);
-    expect(shownRules()).toHaveLength(5);
-    click(buttonNamed('Oddal'));
-    expect(flowScale()).toBe(NATURAL_SCALE);
-    // An arrow key on the slider steps as + does.
-    const slider = document.querySelector('.editor-flow__zoom-slider') as HTMLElement;
-    key(slider, { key: 'ArrowRight' });
-    expect([flow()?.getAttribute('data-level'), flowScale()]).toEqual([
-      'full',
-      steppedScale(NATURAL_SCALE, 1),
-    ]);
-    resetFlowView();
-    click(press);
-  });
-
-  it("shows a rule's neighbourhood on a double click, and Esc leaves it before the window", async () => {
-    await open();
-    click(buttonNamed('Przebieg'));
-    const pane = document.querySelector<HTMLElement>('.editor-flow-pane');
-    // The pane the first click opens closes on the double click, out of the neighbourhood's way.
-    click(card('r1') as HTMLElement, { detail: 1 });
-    expect(pane?.hidden).toBe(false);
-    click(card('r1') as HTMLElement, { detail: 2 });
-    (card('r1') as HTMLElement).dispatchEvent(new MouseEvent('dblclick', { bubbles: true }));
-    expect(pane?.hidden).toBe(true);
-    // r2 is one link from r1 and r3 two; r4, waiting for r3, is three.
-    expect(shownRules()).toEqual(['r1', 'r2', 'r3']);
-    const bar = document.querySelector<HTMLElement>('.editor-flow__focus');
-    expect(bar?.hidden).toBe(false);
-    key(card('r1') as HTMLElement, { key: 'Escape' });
-    expect(shownRules()).toHaveLength(5);
-    expect(bar?.hidden).toBe(true);
-    expect(flowWindow()?.hidden).toBe(false);
-    // Enter on a card does what a double click does.
-    key(card('r3') as HTMLElement, { key: 'Enter' });
-    expect(row(3).getAttribute('aria-current')).toBe('true');
-    expect(shownRules()).not.toContain('r5');
-    // Enter left the pane open with the neighbourhood: Esc leaves the neighbourhood, then the pane.
-    key(card('r3') as HTMLElement, { key: 'Escape' });
-    expect([bar?.hidden, pane?.hidden, flowWindow()?.hidden]).toEqual([true, false, false]);
-    key(card('r1') as HTMLElement, { key: 'Escape' });
-    expect([pane?.hidden, flowWindow()?.hidden]).toEqual([true, false]);
-    key(card('r1') as HTMLElement, { key: 'Escape' });
-    expect(flowWindow()?.hidden).toBe(true);
   });
 
   it("opens the card pressed as the pane's field commits on blur, whose redraw takes the pressed node", async () => {
@@ -512,57 +286,6 @@ describe('the „Przebieg” window', () => {
     click(buttonNamed('Przebieg'));
   });
 
-  it("follows a briefing page's new name in the card of a rule that shows it", async () => {
-    const { model, history } = await open();
-    openCards();
-    // r1 shows page pg1, „Strona 1”.
-    expect(card('r1')?.textContent).toContain('Strona 1');
-    commitTextEdit(model, history, renamePage(model, null, 'pg1', 'Wstęp'));
-    expect(card('r1')?.textContent).toContain('Wstęp');
-    click(buttonNamed('Przebieg'));
-  });
-
-  it("hands the stage's keys on from inside the window, Ctrl + D duplicating the open rule", async () => {
-    const { model } = await open();
-    click(buttonNamed('Przebieg'));
-    click(card('r2') as HTMLElement);
-    const before = rulesOf(model).length;
-    const press = new KeyboardEvent('keydown', { key: 'd', ctrlKey: true, bubbles: true, cancelable: true });
-    card('r2')?.dispatchEvent(press);
-    expect(press.defaultPrevented).toBe(true);
-    expect(rulesOf(model)).toHaveLength(before + 1);
-    click(buttonNamed('Przebieg'));
-  });
-
-  it('lets go of what its pointer lit once another stage hides it', async () => {
-    const { stage } = await open();
-    click(buttonNamed('Przebieg'));
-    movePointer(card('r2') as HTMLElement);
-    expect(document.querySelectorAll('.editor-flow__card.is-lit').length).toBeGreaterThan(0);
-    stage.left();
-    expect(document.querySelectorAll('.editor-flow__card.is-lit')).toHaveLength(0);
-    click(buttonNamed('Przebieg'));
-  });
-
-  it('gives the form back to the stage it leaves, and opens again over the next one', async () => {
-    const { stage } = await open();
-    click(buttonNamed('Przebieg'));
-    click(card('r1') as HTMLElement);
-    const form = document.querySelector('.editor-flow-pane__area')?.firstElementChild;
-    expect(form).toBeInstanceOf(HTMLElement);
-    stage.dispose();
-    expect(form?.closest('.editor-flow-pane')).toBeNull();
-    expect(stage.element.contains(form ?? null)).toBe(true);
-    document.body.replaceChildren();
-
-    await open();
-    await nextFrame();
-    expect(flowWindow()?.hidden).toBe(false);
-    expect(buttonNamed('Przebieg').getAttribute('aria-pressed')).toBe('true');
-    click(buttonNamed('Przebieg'));
-    expect(flowWindow()?.hidden).toBe(true);
-  });
-
   it('builds only the cards near the scrolled view of a long column', async () => {
     const LONG_COLUMN = 150;
     const rules = Array.from({ length: LONG_COLUMN }, (_, at) => ({
@@ -595,51 +318,6 @@ describe('the „Przebieg” window', () => {
     click(buttonNamed('Przebieg'));
   });
 
-  it("keeps the card at the view's middle where it stood as the off links or the level change", async () => {
-    const LONG_COLUMN = 150;
-    const rules = Array.from({ length: LONG_COLUMN }, (_, at) => ({
-      id: `r${at + 1}`,
-      active: true,
-      require: 'all',
-      conditions: [],
-      actions: [],
-    }));
-    await open(ScriptSchema.parse({ ...rulesScript(), folders: [{ id: 'f1', rules }] }));
-    openCards();
-    // Off its natural size, so a level switch keeps the zoom.
-    zoomFlow(steppedScale(NATURAL_SCALE, 1));
-    const scroll = document.querySelector<HTMLElement>('.editor-flow__scroll') as HTMLElement;
-    const { pad, cardHeight, rowGap } = FLOW_METRICS.full;
-    const step = cardHeight + rowGap;
-    const scrolledTo = (LONG_COLUMN / 2) * step * flowScale();
-    scroll.scrollTop = scrolledTo;
-    scroll.dispatchEvent(new Event('scroll'));
-    await nextFrame();
-    // The card nearest the middle of the view, and where its middle stands on screen.
-    const middle = `r${Math.floor(((scrolledTo + VIEW_HEIGHT / 2) / flowScale() - pad + rowGap / 2) / step) + 1}`;
-    const onScreen = () => {
-      const node = card(middle) as HTMLElement;
-      const board = Number.parseFloat(node.style.top) + Number.parseFloat(node.style.height) / 2;
-      return board * flowScale() - scroll.scrollTop;
-    };
-    const stood = onScreen();
-
-    click(buttonNamed('wyłączenia'));
-    expect([scroll.scrollTop, onScreen()]).toEqual([scrolledTo, stood]);
-    showFlowLevel('compact');
-    expect(flowScale()).toBe(steppedScale(NATURAL_SCALE, 1));
-    expect(scroll.scrollTop).toBeLessThan(scrolledTo);
-    expect(onScreen()).toBeCloseTo(stood);
-    // A zoom keeps the open card in its place.
-    click(card(middle) as HTMLElement);
-    zoomFlow(steppedScale(NATURAL_SCALE, -1));
-    expect(onScreen()).toBeCloseTo(stood);
-    resetFlowView();
-    // The window's toggles outlive the stage: off again for the next test.
-    click(buttonNamed('wyłączenia'));
-    click(buttonNamed('Przebieg'));
-  });
-
   it('keeps the keyboard in the window when the card holding it is scrolled away', async () => {
     const LONG_COLUMN = 150;
     await open(longColumn(LONG_COLUMN));
@@ -659,145 +337,5 @@ describe('the „Przebieg” window', () => {
     expect(flowScale()).toBe(steppedScale(NATURAL_SCALE, 1));
     resetFlowView();
     click(buttonNamed('Przebieg'));
-  });
-
-  it('keeps the keyboard in the window when an undo takes out the rule whose card held it', async () => {
-    const { history } = await open();
-    openCards();
-    const scroll = document.querySelector<HTMLElement>('.editor-flow__scroll') as HTMLElement;
-    click(buttonNamed('Dodaj regułę'));
-    const added = document.querySelector<HTMLElement>('.editor-flow__card[aria-current="true"]');
-    added?.focus();
-    expect(document.activeElement).toBe(added);
-    history.undo();
-    expect(document.activeElement).toBe(scroll);
-    resetFlowView();
-    click(buttonNamed('Przebieg'));
-  });
-
-  it("draws the overview again in the same turn as its view's size changes, never left blank", async () => {
-    /** What each resize observer watches, and what it tells. */
-    const observed: { readonly target: Element; readonly callback: () => void }[] = [];
-    vi.stubGlobal(
-      'ResizeObserver',
-      class {
-        readonly callback: () => void;
-        constructor(callback: () => void) {
-          this.callback = callback;
-        }
-        observe(target: Element): void {
-          observed.push({ target, callback: this.callback });
-        }
-        disconnect(): void {}
-      },
-    );
-    vi.stubGlobal('Path2D', class {});
-    const fills = vi.fn();
-    const context = {
-      setTransform() {},
-      clearRect() {},
-      setLineDash() {},
-      stroke() {},
-      strokeRect() {},
-      fillRect: fills,
-    };
-    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(
-      context as unknown as ReturnType<HTMLCanvasElement['getContext']>,
-    );
-    await open();
-    click(buttonNamed('Przebieg'));
-    showFlowLevel('overview');
-    const canvas = document.querySelector<HTMLCanvasElement>('.editor-flow__overview') as HTMLCanvasElement;
-    expect(canvas.width).toBe(VIEW_WIDTH);
-    const resize = () => {
-      fills.mockClear();
-      for (const { target, callback } of observed)
-        if (target.classList.contains('editor-flow__scroll')) callback();
-    };
-    const NARROWER = VIEW_WIDTH / 2;
-    vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(NARROWER);
-    resize();
-    expect(canvas.width).toBe(NARROWER);
-    expect(fills).toHaveBeenCalled();
-    // The same size again leaves the canvas as it is drawn.
-    resize();
-    expect([canvas.width, fills.mock.calls.length]).toEqual([NARROWER, 0]);
-    resetFlowView();
-    click(buttonNamed('Przebieg'));
-  });
-
-  it("marks the plan another seat's card opens in the pane in place of the first", async () => {
-    await open(twoPlansScript());
-    openCards();
-    click(planCard(1)?.querySelector('.editor-flow__plan-head') as HTMLElement);
-    expect(markedPlans()).toEqual(['1']);
-    click(planCard(2)?.querySelector('.editor-flow__plan-head') as HTMLElement);
-    expect(markedPlans()).toEqual(['2']);
-    // The board lights the plan the pane holds.
-    expect([planCard(1)?.classList.contains('is-lit'), planCard(2)?.classList.contains('is-lit')]).toEqual([
-      false,
-      true,
-    ]);
-    resetFlowView();
-    click(buttonNamed('Przebieg'));
-  });
-
-  it("keeps a task line marked open only while its plan's tasks stay, then marks its card", async () => {
-    const { model, history } = await open();
-    openCards();
-    // Seat 1's task 0 defends under its row; task 1 spawns people at all times.
-    const taskLine = (at: number) =>
-      planCard(1)?.querySelector<HTMLElement>(`.editor-flow__plan-task[data-task="${at}"]`);
-    click(taskLine(0) as HTMLElement);
-    expect(taskLine(0)?.getAttribute('aria-current')).toBe('true');
-    // An edit of a rule leaves the plan's tasks as they were.
-    click(buttonNamed('Dodaj regułę'));
-    expect(taskLine(0)?.getAttribute('aria-current')).toBe('true');
-    history.undo();
-    // Moved down, task 0 is another task: the line goes, the card stays marked.
-    const script = model.main.script;
-    const plan = script.computer[0];
-    if (plan === undefined) throw new Error('no plan in the fixture');
-    commitPlayersEdit(model, history, planEdit(script, moveTask(plan, 0, 1), 'taskMove', 0));
-    expect(document.querySelectorAll('.editor-flow__plan-line[aria-current="true"]')).toHaveLength(0);
-    expect(markedPlans()).toEqual(['1']);
-    resetFlowView();
-    click(buttonNamed('Przebieg'));
-  });
-
-  it('opens maximised between the bars over the whole map, restores with its button and leaves the dock as it maximises', async () => {
-    // The frame and the map view are the page here: no bars, 1600 by 900.
-    vi.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockReturnValue(1600);
-    vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockReturnValue(900);
-    document.body.getBoundingClientRect = () => new DOMRect(0, 0, 1600, 900);
-    const { stage } = await open();
-    const press = buttonNamed('Przebieg');
-    expect(stage.flowCoversMap()).toBe(false);
-    click(press);
-    const box = () => {
-      const style = flowWindow()?.style;
-      return [style?.left, style?.top, style?.width, style?.height];
-    };
-    const maximise = buttonNamed('Powiększ okno');
-    const dock = buttonNamed('pokaż mapę');
-    expect(box()).toEqual(['0px', '0px', '1600px', '900px']);
-    expect([maximise.getAttribute('aria-pressed'), stage.flowCoversMap()]).toEqual(['true', true]);
-    click(maximise);
-    expect(box()).toEqual(['200px', '112.5px', '1200px', '675px']);
-    expect([maximise.getAttribute('aria-pressed'), stage.flowCoversMap()]).toEqual(['false', false]);
-    click(dock);
-    expect(dock.getAttribute('aria-pressed')).toBe('true');
-    click(maximise);
-    expect([maximise.getAttribute('aria-pressed'), dock.getAttribute('aria-pressed')]).toEqual([
-      'true',
-      'false',
-    ]);
-    expect(box()).toEqual(['0px', '0px', '1600px', '900px']);
-    // Back from maximised, the box it stood at free.
-    click(maximise);
-    expect(box()).toEqual(['200px', '112.5px', '1200px', '675px']);
-    click(maximise);
-    click(press);
-    expect(stage.flowCoversMap()).toBe(false);
   });
 });

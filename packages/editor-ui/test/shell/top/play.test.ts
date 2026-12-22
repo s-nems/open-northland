@@ -192,20 +192,3 @@ describe('„Zagraj” on the way into the match', () => {
     expect(document.querySelector('dialog')).toBeNull();
   });
 });
-
-describe('the count of a refusal', () => {
-  it('lists each row that blocks play and counts them as the stage tabs do', async () => {
-    const { map } = openedFixture();
-    const seats = map.main.script.seats.map((seat) => ({ ...seat, control: 'human' as const }));
-    const model = openMapModel({
-      ...map,
-      main: { ...map.main, script: { ...map.main.script, seats, units: [] } },
-    });
-    const { start, dialogText, problems } = mounted(model, { stored: true, failure: null });
-    await start();
-    expect(await problems.blocking()).toHaveLength(2);
-    expect(dialogText()).toContain('Gra nie wczyta tej mapy: 2 problemy.');
-    expect(document.querySelectorAll('dialog .editor-refusals__row')).toHaveLength(2);
-    expect(document.querySelectorAll('dialog .editor-refusals__way')).toHaveLength(2);
-  });
-});

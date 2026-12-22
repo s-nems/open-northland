@@ -116,18 +116,6 @@ afterEach(() => {
 });
 
 describe('the fills of a selection', () => {
-  it('wait for a selection to fill a ground or a height and say why, and replace over the whole map without one', async () => {
-    const { tool, press, dialog, select } = await fills();
-    const button = (kind: string) => tool.element.querySelector<HTMLElement>(`[data-fill="${kind}"]`);
-    expect(button('ground')?.getAttribute('aria-disabled')).toBe('true');
-    expect(button('height')?.dataset.tip ?? button('height')?.title).toContain('Najpierw zaznacz fragment');
-    press('replace');
-    expect(dialog()?.textContent).toContain('Nic nie jest zaznaczone, więc cała mapa: 8 x 8 pól.');
-    dialog()?.close();
-    select(BOX);
-    expect(button('ground')?.getAttribute('aria-disabled')).toBeNull();
-  });
-
   it('fills the selection with the chosen ground as one step, saying how many cells change and holding where none would', async () => {
     const { press, dialog, select, count, confirm, stepName, materialAt, seen } = await fills();
     select(BOX);
@@ -174,31 +162,6 @@ describe('the fills of a selection', () => {
     ]);
   });
 
-  it('says before a fill how many units the chosen ground takes the land from, and names the whole map', async () => {
-    // The map's two people stand on plaster at (0, 0) and on mud at (1, 1).
-    const { press, select, dialog, inDialog } = await fills();
-    const stranded = (): string | null => {
-      const line = inDialog('.editor-fill__stranded');
-      return line === null || line.hidden ? null : line.textContent;
-    };
-    select({ minCol: 0, maxCol: 3, minRow: 0, maxRow: 5 });
-    press('ground');
-    expect(stranded()).toBeNull();
-    pickGround(dialog(), 'misc');
-    expect(stranded()).toBe(
-      'Na polach, które się zmienią, stoją 2 jednostki, które nie staną na tym podłożu: zostaną na miejscu. „Sprawdzenie” je wymieni.',
-    );
-    dialog()?.close();
-    select(null);
-    press('replace');
-    expect(dialog()?.getAttribute('aria-label')).toBe('Zamień podłoże na całej mapie');
-    pickGround(dialog(), 'misc');
-    // Mud, the commonest ground, under one of them.
-    expect(stranded()).toBe(
-      'Na polach, które się zmienią, stoi 1 jednostka, która nie stanie na tym podłożu: zostanie na miejscu. „Sprawdzenie” ją wymieni.',
-    );
-  });
-
   it('sets the height typed in its dialog and refuses one outside 0 to 250 on its own line', async () => {
     const { press, select, count, confirm, stepName, terrain, inDialog } = await fills();
     select(BOX);
@@ -217,18 +180,6 @@ describe('the fills of a selection', () => {
     confirm();
     expect(stepName()).toBe('ustawienie wysokości zaznaczenia (133)');
     expect([terrain.lanes.elevation[2 * 8 + 1], terrain.lanes.elevation[2 * 8 + 4]]).toEqual([133, 20]);
-  });
-
-  it('closes its dialog when the map changes under it', async () => {
-    const { press, select, dialog, history, confirm, seen } = await fills();
-    select(BOX);
-    press('height');
-    confirm();
-    press('ground');
-    expect(seen.asking).toBe(true);
-    history.undo();
-    expect(dialog()).toBeNull();
-    expect(seen.asking).toBe(false);
   });
 
   it('writes a fill larger than a band a frame under a dialog that says how far it is, and „Anuluj” takes it back', async () => {

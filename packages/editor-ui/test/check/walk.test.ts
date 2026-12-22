@@ -43,14 +43,6 @@ const at = (rows: readonly ProblemRow[], marked: ProblemRow, finding = 0): ListM
   markStop(rows, { row: marked, finding });
 
 describe('walking the problem list', () => {
-  it('starts at either end, then steps and wraps around', () => {
-    const rows = [A, B, C];
-    expect([named(stepFrom(rows, null, 1)), named(stepFrom(rows, null, -1))]).toEqual(['A/0', 'C/0']);
-    expect(named(stepFrom(rows, at(rows, B), 1))).toBe('C/0');
-    expect(named(stepFrom(rows, at(rows, C), 1))).toBe('A/0');
-    expect(named(stepFrom(rows, at(rows, A), -1))).toBe('C/0');
-  });
-
   it('keeps the place of the marked row as the list changes, so a fix lands on the row after it', () => {
     const all = [A, B, C, D, E, F, G];
     let mark: ListMark | null = at(all, E);

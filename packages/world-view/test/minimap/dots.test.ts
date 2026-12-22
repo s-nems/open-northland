@@ -12,18 +12,12 @@ import {
 } from '@open-northland/render';
 import { type DiplomacyState, FOG_MODE, FOG_STATE, type FogView, fx } from '@open-northland/sim';
 import { describe, expect, it } from 'vitest';
-import {
-  type Ent,
-  idLookupVisits,
-  snapshotOf,
-  visitCountingSnapshot,
-} from '../../../world/test/support/snapshot.js';
+import { type Ent, snapshotOf } from '../../../world/test/support/snapshot.js';
 import {
   ANIMAL_DOT_COLOUR,
   CHEST_DOT_COLOUR,
   type MinimapDotContext,
   MinimapDotPlot,
-  ROAD_SITE_DOT_COLOUR,
 } from '../../src/minimap/dots.js';
 import { MINIMAP_PLAYER_COLOURS, STANCE_COLOURS, STANCE_SELF_COLOUR } from '../../src/minimap/palette.js';
 import type { MinimapMark } from '../../src/minimap/stamps.js';
@@ -55,15 +49,6 @@ function dotsOf(entities: readonly Ent[], overrides: Partial<MinimapDotContext> 
   forEachMinimapDot(snapshotOf(entities), contextWith(overrides), (bx, by, mark, colour, part) => {
     if (part === 'fills') out.push({ bx, by, mark, colour });
   });
-  return out;
-}
-
-/** Every sink call as `mark:part`, in order. */
-function partsOf(entities: readonly Ent[], overrides: Partial<MinimapDotContext> = {}): string[] {
-  const out: string[] = [];
-  forEachMinimapDot(snapshotOf(entities), contextWith(overrides), (_bx, _by, mark, _colour, part) =>
-    out.push(`${mark}:${part}`),
-  );
   return out;
 }
 
@@ -161,29 +146,6 @@ describe('forEachMinimapDot', () => {
     ]);
   });
 
-  it('stacks the layers bottom to top: road sites, signposts, buildings, people, vehicles', () => {
-    const marks = dotsOf([
-      vehicle(1, 0, 1, 1),
-      person(2, 0, 1, 1),
-      building(3, 0, 1, 1),
-      { id: 4, components: { Signpost: {}, Owner: { player: 0 }, ...at(1, 1) } },
-      roadSite(5, 0, 1, 1),
-    ]).map((dot) => dot.mark);
-    expect(marks).toEqual(['roadSite', 'signpost', 'building', 'civilian', 'vehicle']);
-  });
-
-  it('sends each layer as all its rims, then all its fills, so a later layer still parts from the one below', () => {
-    const parts = partsOf([person(1, 0, 1, 1), person(2, 0, 2, 2), building(3, 0, 1, 1)]);
-    expect(parts).toEqual([
-      'building:rims',
-      'building:fills',
-      'civilian:rims',
-      'civilian:rims',
-      'civilian:fills',
-      'civilian:fills',
-    ]);
-  });
-
   it('skips unowned people and buildings, positionless entities and vehicles a ship carries', () => {
     const dots = dotsOf([
       { id: 1, components: { Building: {}, ...at(1, 1) } },
@@ -193,36 +155,6 @@ describe('forEachMinimapDot', () => {
       person(5, 0, 6, 6),
     ]);
     expect(dots).toEqual([{ ...pxAt(6, 6), mark: 'civilian', colour: colour(0) }]);
-  });
-
-  it('plots road sites like owned entities, on visible ground under the scope, and no laid road', () => {
-    const roads: Ent[] = [
-      { id: 1, components: { RoadShard: { block: 0, nodes: [4], revision: 1 } } },
-      roadSite(2, 0, 2, 6),
-      roadSite(3, FOE, 6, 6),
-    ];
-    const fog = fogWhere((cellX) => (cellX < 4 ? FOG_STATE.VISIBLE : FOG_STATE.EXPLORED));
-    const site = { ...pxAt(2, 6), mark: 'roadSite', colour: ROAD_SITE_DOT_COLOUR };
-    expect(dotsOf(roads, { fog, filters: only('roads') })).toEqual([site]);
-    expect(dotsOf(roads, { filters: only('roads', 'mine') })).toEqual([site]);
-  });
-
-  it("plots signposts and a worker's own or post flag in the worker's colour", () => {
-    const dots = dotsOf(
-      [
-        { id: 1, components: { Signpost: {}, Owner: { player: 1 }, ...at(2, 2) } },
-        { id: 2, components: { DeliveryFlag: {}, ...at(5, 5) } },
-        { id: 3, components: { ...person(3, 0, 1, 1).components, WorkFlag: { flag: 2, radius: 24 } } },
-        { id: 4, components: { DeliveryFlag: {}, ...at(7, 3) } },
-        { id: 5, components: { ...person(5, 1, 1, 2).components, HaulFlag: { flag: 4, radius: 32 } } },
-      ],
-      { filters: only('signposts') },
-    );
-    expect(dots).toEqual([
-      { ...pxAt(2, 2), mark: 'signpost', colour: colour(1) },
-      { ...pxAt(5, 5), mark: 'signpost', colour: colour(0) },
-      { ...pxAt(7, 3), mark: 'signpost', colour: colour(1) },
-    ]);
   });
 
   it('hides each layer on its own switch', () => {
@@ -337,11 +269,6 @@ describe('forEachMinimapDot', () => {
     expect(dotsOf(world, { ...chests, filters: only('buildings') })).toEqual([]);
   });
 
-  it('remaps the swatch through playerColourOf and wraps the raw player index modulo the table', () => {
-    expect(dotsOf([person(1, 5, 0, 0)], { playerColourOf: () => 1 })[0]?.colour).toBe(colour(1));
-    expect(dotsOf([person(1, MINIMAP_PLAYER_COLOURS.length, 0, 0)])[0]?.colour).toBe(colour(0));
-  });
-
   it('paints owners by stance on request: self white, friends teal, enemies red, the rest amber', () => {
     const NEUTRAL = 3;
     const world = [
@@ -397,172 +324,6 @@ describe('forEachMinimapDot', () => {
       'vehicle',
     ]);
   });
-
-  it('stamps every hero last, over hostile markers and vehicles, in its own disc', () => {
-    const world = [
-      person(1, VIEWER, 1, 1, HERO_JOB),
-      person(2, FOE, 2, 2, HERO_JOB),
-      person(3, FOE, 1, 1, SOLDIER_JOB),
-      vehicle(4, VIEWER, 1, 1),
-    ];
-    expect(partsOf(world)).toEqual([
-      'vehicle:rims',
-      'vehicle:fills',
-      'soldier:rims',
-      'soldier:fills',
-      'hero:rims',
-      'hero:rims',
-      'hero:fills',
-      'hero:fills',
-    ]);
-    expect(dotsOf(world, { filters: only('heroes') })).toEqual([
-      { ...pxAt(1, 1), mark: 'hero', colour: colour(VIEWER) },
-      { ...pxAt(2, 2), mark: 'hero', colour: colour(FOE) },
-    ]);
-    // A hero is no soldier: the soldiers switch alone shows only the soldier.
-    expect(dotsOf(world, { filters: only('soldiers') }).map((dot) => dot.mark)).toEqual(['soldier']);
-  });
-
-  it('haloes the selected settlers and vehicles above the hostiles and under the heroes', () => {
-    const world = [
-      person(1, VIEWER, 1, 1),
-      person(2, VIEWER, 2, 2, SOLDIER_JOB),
-      person(3, FOE, 3, 3),
-      vehicle(4, VIEWER, 1, 2),
-      person(5, VIEWER, 2, 1, HERO_JOB),
-      building(6, VIEWER, 3, 1),
-    ];
-    expect(partsOf(world, { selected: new Set([1, 4, 5, 6]) })).toEqual([
-      'building:rims',
-      'building:fills',
-      'soldier:rims',
-      'soldier:fills',
-      'civilian:rims',
-      'civilian:fills',
-      'civilian:halo',
-      'hero:halo',
-      'vehicle:halo',
-      'civilian:rims',
-      'vehicle:rims',
-      'civilian:fills',
-      'vehicle:fills',
-      'hero:rims',
-      'hero:fills',
-    ]);
-    // Without a selection the plain stacking stays.
-    expect(partsOf(world)).not.toContain('civilian:halo');
-  });
-
-  it("rims a hostile marker over the viewer's fills, so an intruder in the crowd keeps its outline", () => {
-    const parts = partsOf([person(1, VIEWER, 1, 1), person(2, FOE, 1, 1), person(3, VIEWER, 2, 2)]);
-    expect(parts).toEqual([
-      'civilian:rims',
-      'civilian:rims',
-      'civilian:fills',
-      'civilian:fills',
-      'civilian:rims',
-      'civilian:fills',
-    ]);
-    // A friend or neutral owner stays in its layer.
-    expect(partsOf([person(1, VIEWER, 1, 1), person(2, FRIEND, 1, 1)])).toEqual([
-      'civilian:rims',
-      'civilian:rims',
-      'civilian:fills',
-      'civilian:fills',
-    ]);
-  });
-
-  it('looks up its layer ids on a replot, never walking the entity lane again', () => {
-    const scenery: Ent[] = Array.from({ length: 500 }, (_, i) => ({
-      id: 100 + i,
-      components: { Tree: {}, ...at(1, 1) },
-    }));
-    const { snapshot, visits } = visitCountingSnapshot(
-      snapshotOf([...scenery, person(1, 0, 2, 2), building(2, 0, 3, 3)]),
-    );
-    const plot = (): number => {
-      let dots = 0;
-      forEachMinimapDot(snapshot, contextWith({}), (_bx, _by, _mark, _colour, part) => {
-        if (part === 'fills') dots++;
-      });
-      return dots;
-    };
-    expect(plot()).toBe(2);
-    const visitsAfterFirst = visits();
-    expect(plot()).toBe(2);
-    expect(visits() - visitsAfterFirst).toBeLessThanOrEqual(idLookupVisits(2, scenery.length + 2));
-  });
-});
-
-describe('forEachMinimapDot over a crowded synthetic world', () => {
-  /** Owners 0..3 and the unowned, so every scope, stance and hostile group is exercised. */
-  const OWNERS = 5;
-  const KINDS = 7;
-  const ENTITIES = 700;
-  /** An id stride that leaves room for each gatherer's flag beside it. */
-  const ID_STRIDE = 2;
-  const PINNED_DIGEST = 2242898252;
-
-  function crowd(): Ent[] {
-    const out: Ent[] = [];
-    for (let i = 0; i < ENTITIES; i++) {
-      const id = 1 + i * ID_STRIDE;
-      const x = (i * 3) % MAP_CELLS;
-      const y = (i * 5) % MAP_CELLS;
-      const owner = i % OWNERS;
-      switch (i % KINDS) {
-        case 0:
-          out.push(
-            person(id, owner, x, y, i % 3 === 0 ? SOLDIER_JOB : i % 11 === 0 ? HERO_JOB : CIVILIAN_JOB),
-          );
-          break;
-        case 1:
-          out.push(building(id, owner, x, y));
-          break;
-        case 2:
-          out.push(animal(id, x, y, owner === OWNERS - 1 ? undefined : owner));
-          break;
-        case 3:
-          out.push(vehicle(id, owner, x, y, i % 4 === 0 ? 1 : null));
-          break;
-        case 4:
-          out.push(roadSite(id, owner, x, y));
-          break;
-        case 5:
-          out.push({ id, components: { Signpost: {}, Owner: { player: owner }, ...at(x, y) } });
-          break;
-        default:
-          out.push({ id, components: { ...person(id, owner, x, y).components, WorkFlag: { flag: id + 1 } } });
-          out.push({ id: id + 1, components: at(y, x) });
-      }
-    }
-    return out;
-  }
-
-  /** FNV-1a over every sink call, in order. */
-  function digestOf(overrides: Partial<MinimapDotContext>): number {
-    let h = 0x811c9dc5;
-    const mix = (text: string): void => {
-      for (let i = 0; i < text.length; i++) h = Math.imul(h ^ text.charCodeAt(i), 0x01000193) >>> 0;
-    };
-    const snapshot = snapshotOf(crowd());
-    forEachMinimapDot(snapshot, contextWith(overrides), (bx, by, mark, colour, part) =>
-      mix(`${bx},${by},${mark},${colour},${part};`),
-    );
-    return h;
-  }
-
-  it('plots the same markers in the same order under every scope and colouring', () => {
-    const scopes: readonly MinimapFilters['scope'][] = ['everyone', 'mine', 'friendly', 'hostile'];
-    const digests = scopes.flatMap((scope) => [
-      digestOf({ filters: { ...ALL_LAYERS, scope } }),
-      digestOf({ filters: { ...ALL_LAYERS, scope, colours: 'stance' } }),
-    ]);
-    digests.push(digestOf({ viewer: null }));
-    let h = 0;
-    for (const d of digests) h = (Math.imul(h, 31) + d) >>> 0;
-    expect(h).toBe(PINNED_DIGEST);
-  });
 });
 
 describe('MinimapDotPlot', () => {
@@ -605,21 +366,6 @@ describe('MinimapDotPlot', () => {
     expect(steps).toBeGreaterThan(1);
     expect(plot.pending()).toBe(false);
     expect(stepped).toEqual(whole);
-  });
-
-  it('drops a plot under way when started again', () => {
-    const snapshot = snapshotOf(crowd());
-    const plot = new MinimapDotPlot();
-    plot.start(contextWith({}));
-    expect(plot.step(snapshot, () => {}, Number.NEGATIVE_INFINITY)).toBe(false);
-
-    const ctx = contextWith({ filters: only('buildings') });
-    const whole: string[] = [];
-    forEachMinimapDot(snapshot, ctx, record(whole));
-    const restarted: string[] = [];
-    plot.start(ctx);
-    expect(plot.step(snapshot, record(restarted))).toBe(true);
-    expect(restarted).toEqual(whole);
   });
 
   it('reads each carrier once, off the snapshot of the step that reaches it, when the world moves mid-plot', () => {

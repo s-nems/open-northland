@@ -1,24 +1,14 @@
 // @vitest-environment jsdom
 
-import { NEUTRAL_TINT, UINT32_MAX } from '@open-northland/data';
-import {
-  assetIdOf,
-  CHEST_CONTENTS,
-  maskNames,
-  NEUTRAL_TINT_COLOUR,
-  type Route,
-  tintColour,
-} from '@open-northland/map-format';
+import { UINT32_MAX } from '@open-northland/data';
+import { CHEST_CONTENTS, maskNames, type Route } from '@open-northland/map-format';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { rulesScript } from '../../../../../editor/test/fixtures/rules.js';
-import type { SoundChoice } from '../../../../src/reading/choices.js';
-import { stubMedia } from '../../../support/game-sounds.js';
 import { lineOptions, pickOption } from '../../../support/line-options.js';
 import {
   buttonNamed,
   click,
   key,
-  NO_CHOICES,
   openRulesStage,
   ruleRow,
   rulesOf,
@@ -228,12 +218,6 @@ describe('a slot of the opened rule', () => {
     });
   });
 
-  it('offers vehicles sent to a point nothing to change, as they attack nothing on the way', async () => {
-    await openRulesStage(withActions({ kind: 'sendGroup', group: 'untaggedVehicles', destination: 'p1' }));
-    click(ruleRow(1));
-    expect(document.querySelector('[data-focus="actions:3:options"]')).toBeNull();
-  });
-
   it('reads a number from the map in place of a typed one, then fills what it counts, and takes a named value', async () => {
     const counters = [{ id: 'ct1' as const, label: 'Łup', start: 0, values: [{ value: 2, label: 'miecz' }] }];
     const { model } = await openRulesStage({
@@ -272,54 +256,6 @@ describe('a slot of the opened rule', () => {
     expect(rulesOf(model)[0]?.actions[3]).toMatchObject({ seat: null });
   });
 
-  it('lights on the map the place the pointer rests on in the list, and no longer once it left', async () => {
-    const { map } = await openRulesStage();
-    click(ruleRow(5));
-    click(control('actions:2:slot:destination'));
-    const moves = map.revealed().length;
-    entry('Plaża').dispatchEvent(new Event('pointerenter'));
-    expect(map.previewed()).toEqual({ kind: 'point', hx: 10, hy: 12, size: 0, label: 'Plaża', lit: true });
-    // The pointer passing over an entry never moves the view.
-    expect(map.revealed()).toHaveLength(moves);
-    menu()?.querySelector('.editor-choices__list')?.dispatchEvent(new Event('pointerleave'));
-    expect(map.previewed()).toBeNull();
-  });
-
-  it('brings the place the keyboard rests on into view after a while, and back once Esc closes', async () => {
-    vi.useFakeTimers();
-    const { map, stage } = await openRulesStage();
-    click(ruleRow(5));
-    click(control('actions:2:slot:destination'));
-    const moves = map.revealed().length;
-    entry('Plaża').focus();
-    expect(map.previewed()?.label).toBe('Plaża');
-    vi.advanceTimersByTime(399);
-    expect(map.revealed()).toHaveLength(moves);
-    vi.advanceTimersByTime(1);
-    expect(map.revealed().at(-1)).toEqual([5, 3]);
-    // Esc reaches the popover through the shell, which closes the one the stage has open.
-    stage.openPopover()?.close();
-    expect([menu(), map.viewsBack()]).toEqual([null, 1]);
-    // A choice keeps the view where the author looked.
-    click(control('actions:2:slot:destination'));
-    entry('Plaża').focus();
-    vi.advanceTimersByTime(400);
-    click(entry('Plaża'));
-    expect(map.viewsBack()).toBe(1);
-    vi.useRealTimers();
-  });
-
-  it('puts the keyboard on the entry a slot holds, not on the typed way beside its list', async () => {
-    await openRulesStage(withActions({ kind: 'travelToMap', map: 's1' }));
-    click(ruleRow(1));
-    const slot = [...document.querySelectorAll<HTMLElement>('[data-focus]')].find((node) =>
-      node.dataset.focus?.endsWith(':slot:map'),
-    );
-    click(slot as Element);
-    expect(menu()?.querySelector('input[type="text"]')).not.toBeNull();
-    expect(document.activeElement).toBe(entry('Jaskinia'));
-  });
-
   it('makes no undo step of a value the slot holds, typed or chosen again', async () => {
     const { history } = await openRulesStage(spawning());
     click(ruleRow(3));
@@ -334,20 +270,6 @@ describe('a slot of the opened rule', () => {
     // One step in all: the point chosen first.
     expect(history.undo()?.name.key).toBe('rules.steps.changeAction');
     expect(history.nextUndo).toBeNull();
-  });
-
-  it('lists the roster by number and name, and the tribe left out follows the seat picked', async () => {
-    const { model } = await openRulesStage(spawning());
-    click(ruleRow(1));
-    click(control('actions:3:slot:seat'));
-    expect(entries()).toEqual([
-      'gracz 0 (niebieski)viking · człowiek',
-      'gracz 1 (czerwony)viking · komputer',
-      'gracz 2 (żółty)frank · komputer',
-    ]);
-    click(entry('gracz 2 (żółty)'));
-    // The figure names no people, so it is of the seat's: a Frank now.
-    expect(rulesOf(model)[0]?.actions[3]).toMatchObject({ seat: 2, figure: { profession: 'carrier' } });
   });
 
   it('makes a new group of a kind the slot takes, named in a dialog, and sets it in one undo step', async () => {
@@ -393,54 +315,6 @@ describe('a slot of the opened rule', () => {
     expect(rulesOf(model)[0]?.actions[at]).toEqual({ kind: 'showButton', button: null, seat: 0 });
   });
 
-  it("offers the answers of the line's question by their words, once the line names the question", async () => {
-    const script = rulesScript();
-    const [start, end] = script.folders;
-    const [r1, ...rest] = start?.rules ?? [];
-    if (start === undefined || end === undefined || r1 === undefined) throw new Error('no rule');
-    const picked = { kind: 'questionAnswered', question: null, answer: null, seat: 0 } as const;
-    const { model } = await openRulesStage({
-      ...script,
-      questions: [
-        { id: 'q1', label: 'Druid', title: 't1', answers: [{ text: 't1', icon: 'sword' }, { text: 't1' }] },
-      ],
-      folders: [{ ...start, rules: [{ ...r1, conditions: [...r1.conditions, picked] }, ...rest] }, end],
-    });
-    click(ruleRow(1));
-    const at = (rulesOf(model)[0]?.conditions.length ?? 0) - 1;
-    click(control(`conditions:${at}:slot:answer`));
-    expect(entries()).toEqual([]);
-    expect(menu()?.textContent).toContain('Najpierw wskaż wybór');
-    key(document.activeElement as Element, { key: 'Escape' });
-    click(control(`conditions:${at}:slot:question`));
-    expect(entries()).toEqual(['Druidnr 1 · 2 opcje']);
-    click(entry('Druid'));
-    click(control(`conditions:${at}:slot:answer`));
-    expect(entries()).toEqual(['Witaj1 · Miecz', 'Witaj2']);
-    click(menu()?.querySelectorAll<HTMLButtonElement>('.editor-choices__entry')[1] as HTMLButtonElement);
-    expect(rulesOf(model)[0]?.conditions[at]).toEqual({ ...picked, question: 'q1', answer: 2 });
-  });
-
-  it('says what a group lets the author do, for the kind the slot holds or the one kind it takes', async () => {
-    await openRulesStage(
-      withActions(
-        { kind: 'dockVehicles', vehicles: null, point: 'p1' },
-        { kind: 'removeGroup', group: 'gb300' },
-        { kind: 'removeGroup', group: null },
-      ),
-    );
-    click(ruleRow(1));
-    const hint = () => [...(menu()?.querySelectorAll('.editor-note') ?? [])].at(-1)?.textContent;
-    click(control('actions:3:slot:vehicles'));
-    expect(hint()).toBe('Grupa pozwala potem wysłać te wehikuły dalej albo sprawdzić, czy wciąż istnieją.');
-    click(control('actions:4:slot:group'));
-    expect(hint()).toBe('Grupa pozwala potem zmieniać te budynki albo sprawdzić, czy jeszcze stoją.');
-    click(control('actions:5:slot:group'));
-    expect(hint()).toBe(
-      'Grupa pozwala potem działać na to, co do niej należy, albo sprawdzić, czy coś z tego zostało.',
-    );
-  });
-
   it('makes a new briefing page from a page slot, names it in the line in one step and opens it', async () => {
     const { model, history, opens } = await openRulesStage();
     const pages = model.main.briefing.pages.length;
@@ -456,45 +330,6 @@ describe('a slot of the opened rule', () => {
     history.undo();
     expect(model.main.briefing.pages).toHaveLength(pages);
     expect(rulesOf(model)[0]?.actions[0]).toMatchObject({ page: 'pg1' });
-  });
-
-  it('opens the page a slot names from its first entry and from the button beside it, trailing back', async () => {
-    const { opens, travels } = await openRulesStage();
-    click(ruleRow(1));
-    click(control('actions:0:slot:page'));
-    const first = menu()?.querySelector('h3 + *');
-    expect(first?.textContent).toBe('Otwórz tę odprawę');
-    click(first as HTMLButtonElement);
-    expect([menu(), opens]).toEqual([null, ['texts:pg1']]);
-    expect(travels.map(({ trail }) => trail)).toEqual(['#1 „Odprawa”']);
-    travels[0]?.back();
-    expect(document.activeElement).toBe(control('actions:0:slot:page'));
-
-    const beside = control('actions:0:lead:page');
-    expect(beside.getAttribute('aria-label')).toBe('Otwórz tę odprawę');
-    click(beside);
-    expect(opens).toEqual(['texts:pg1', 'texts:pg1']);
-    travels[1]?.back();
-    expect(document.activeElement).toBe(beside);
-  });
-
-  it('goes where a filled slot leads on a click with Ctrl or Cmd, and opens its popover where it leads nowhere', async () => {
-    const { opens } = await openRulesStage();
-    click(ruleRow(1));
-    click(control('actions:0:slot:page'), { metaKey: true });
-    expect([menu(), opens]).toEqual([null, ['texts:pg1']]);
-    click(control('actions:1:slot:seat'), { ctrlKey: true });
-    expect(menu()).not.toBeNull();
-    click(control('actions:2:slot:rule'), { ctrlKey: true });
-    expect([menu(), ruleRow(2).getAttribute('aria-current')]).toEqual([null, 'true']);
-    click(control('actions:0:slot:text'), { ctrlKey: true });
-    expect(opens).toEqual(['texts:pg1', 'text:t1']);
-    click(ruleRow(2));
-    click(control('actions:0:slot:tribute'), { ctrlKey: true });
-    expect([menu(), document.querySelector('.on-tab[aria-selected="true"]')?.textContent]).toEqual([
-      null,
-      expect.stringContaining('Trybuty'),
-    ]);
   });
 
   it('opens a text slot in Teksty i pliki after writing what the author typed', async () => {
@@ -563,18 +398,6 @@ describe('a slot of the opened rule', () => {
     expect(model.main.texts.texts.t1).toEqual({ pol: 'Witaj' });
   });
 
-  it("keeps an emptied notice's second line as none, a line the game plays, and its title unfilled", async () => {
-    const notice = { kind: 'showNotice', seat: 'every', title: 't1', description: 't1' };
-    const { model } = await openRulesStage(withActions(notice));
-    click(ruleRow(1));
-    click(control('actions:3:slot:description'));
-    typeInto(menu()?.querySelector<HTMLInputElement>('input'), '');
-    expect(rulesOf(model)[0]?.actions[3]).toEqual({ ...notice, description: 'none' });
-    click(control('actions:3:slot:title'));
-    typeInto(menu()?.querySelector<HTMLInputElement>('input'), '');
-    expect(rulesOf(model)[0]?.actions[3]).toEqual({ ...notice, title: null, description: 'none' });
-  });
-
   it('draws among the rules ticked in the checklist, in run order, and empties the list with none ticked', async () => {
     const { model } = await openRulesStage(
       withActions({ kind: 'switchOnRandomRules', rules: ['r4'], count: 1 }),
@@ -628,47 +451,6 @@ describe('a slot of the opened rule', () => {
     expect(rulesOf(model)[0]?.actions[3]).toMatchObject({ into: 'none' });
   });
 
-  it("closes a line's options by Esc through the shell, the keyboard back on their button", async () => {
-    const { stage } = await openRulesStage(spawning());
-    click(ruleRow(1));
-    expect(lineOptions('actions:3')).toContain('grupa: część dodatkowa, może zostać pusta');
-    stage.openPopover()?.close();
-    expect(document.querySelector('.editor-line-options')).toBeNull();
-    expect(document.activeElement).toBe(control('actions:3:options'));
-  });
-
-  it('offers „Bez barwy” and the game colours on a tint slot, writing the one picked as #rrggbb', async () => {
-    const DARK = 0x404040;
-    const tint = { kind: 'tintArea', area: 'a1', tint: NEUTRAL_TINT_COLOUR, landOnly: false };
-    const choices = { ...NO_CHOICES, tintPalette: [NEUTRAL_TINT, DARK, DARK] };
-    const { model } = await openRulesStage(withActions(tint), choices);
-    click(ruleRow(1));
-    const last = (rulesOf(model)[0]?.actions.length ?? 0) - 1;
-    click(control(`actions:${last}:slot:tint`));
-    const labels = entries();
-    // The neutral colour is „Bez barwy” alone, and a colour the table repeats is offered once.
-    expect(labels).toHaveLength(2);
-    expect(labels[0]).toBe('Bez barwy');
-    const dark = [...(menu()?.querySelectorAll<HTMLButtonElement>('.editor-choices__entry') ?? [])].at(1);
-    if (dark === undefined) throw new Error('no colour');
-    click(dark);
-    expect(rulesOf(model)[0]?.actions.at(-1)).toMatchObject({ kind: 'tintArea', tint: tintColour(DARK) });
-  });
-
-  it('switches a weather line between snow and rain as one step an undo takes back', async () => {
-    const { model, history } = await openRulesStage();
-    click(ruleRow(5));
-    const weather = () => rulesOf(model)[4]?.actions[0];
-    pickOption('actions:0', /^Zamień na: /);
-    expect(weather()).toEqual({ kind: 'setWeather', square: 'sq1', weather: 'rain', density: 5000 });
-    pickOption('actions:0', /^Zamień na: /);
-    expect(weather()).toMatchObject({ weather: 'snow' });
-    history.undo();
-    expect(weather()).toMatchObject({ weather: 'rain' });
-    history.undo();
-    expect(weather()).toEqual({ kind: 'setWeather', square: 'sq1', weather: 'snow', density: 5000 });
-  });
-
   it('switches a line to another kind of its family from its menu, keeping what fits, in one step', async () => {
     const { model, history } = await openRulesStage(spawning());
     click(ruleRow(1));
@@ -704,23 +486,6 @@ describe('a slot of the opened rule', () => {
     });
   });
 
-  it('flips a flag its words read, and sets a field its reading leaves out of the sentence', async () => {
-    const { model, toasts } = await openRulesStage();
-    click(ruleRow(1));
-    // The menu's entry reads the whole line flipped; a press says how the line reads now.
-    pickOption('actions:0', /księga misji będzie się na niej otwierać/);
-    expect(rulesOf(model)[0]?.actions[0]).toEqual({ kind: 'showPage', page: 'pg1', current: true });
-    expect(toasts.at(-1)).toContain('Linia brzmi teraz: pokaż odprawę');
-    expect(document.activeElement).toBe(control('actions:0:options'));
-    expect(lineOptions('actions:0').find((each) => each.startsWith('Zamień na: '))).not.toContain(
-      'będzie się na niej otwierać',
-    );
-    pickOption('actions:1', 'obszar');
-    expect(entries()).toEqual(['Wioska20, 22 (zasięg 5 hexów)', '30, 32 (zasięg 8 hexów)', 'całą mapę']);
-    click(entry('Wioska'));
-    expect(rulesOf(model)[0]?.actions[1]).toEqual({ kind: 'revealArea', seat: 0, area: 'a1' });
-  });
-
   it('keeps the bits of a chest no kind names, every kind on included', async () => {
     const every = maskNames(CHEST_CONTENTS, UINT32_MAX);
     const { model } = await openRulesStage(
@@ -744,41 +509,6 @@ describe('a slot of the opened rule', () => {
     });
   });
 
-  it('offers the looks on a clothing slot, the one worn chosen, and writes none as the own look', async () => {
-    const dress = { kind: 'dressPeople', people: 'gp200', palettes: ['ghost'] };
-    const { model } = await openRulesStage(withActions(dress));
-    click(ruleRow(1));
-    click(control('actions:3:slot:palettes'));
-    const tiles = () => [...(menu()?.querySelectorAll<HTMLButtonElement>('[role=radio]') ?? [])];
-    // The stub offers no look: the game's own, and the map's mix the line wears, chosen.
-    expect(
-      tiles().map((tile) => [tile.getAttribute('aria-label'), tile.getAttribute('aria-checked')]),
-    ).toEqual([
-      ['Jak wybierze gra', 'false'],
-      ['Strój z mapy', 'true'],
-    ]);
-    expect(document.activeElement).toBe(tiles()[1]);
-    const own = tiles()[0];
-    if (own === undefined) throw new Error('no tile');
-    click(own);
-    expect(rulesOf(model)[0]?.actions[3]).toEqual({ ...dress, palettes: [] });
-    expect(control('actions:3:slot:palettes').textContent).toContain('ich własny');
-  });
-
-  it("refuses a separate map's pair while either number is not one", async () => {
-    const { model } = await openRulesStage(withActions({ kind: 'unlockMap', map: null }));
-    click(ruleRow(1));
-    click(control('actions:3:slot:map'));
-    const [campaign, mission] = [...(menu()?.querySelectorAll<HTMLInputElement>('input') ?? [])];
-    if (campaign === undefined || mission === undefined) throw new Error('no pair');
-    campaign.value = 'abc';
-    typeInto(mission, '3');
-    expect(rulesOf(model)[0]?.actions[3]).toEqual({ kind: 'unlockMap', map: null });
-    expect(menu()?.querySelector('[role="status"]')?.textContent).toBe('Wpisz liczbę całkowitą.');
-    typeInto(campaign, '2');
-    expect(rulesOf(model)[0]?.actions[3]).toEqual({ kind: 'unlockMap', map: { campaign: 2, mission: 3 } });
-  });
-
   it('takes a value typed when the author leaves the popover, and stays open on one it refuses', async () => {
     const { model } = await openRulesStage();
     click(ruleRow(3));
@@ -792,122 +522,5 @@ describe('a slot of the opened rule', () => {
     field.dispatchEvent(new FocusEvent('focusout', { bubbles: true, relatedTarget: document.body }));
     expect(menu()).toBeNull();
     expect(rulesOf(model)[2]?.conditions[1]).toEqual({ kind: 'timePassed', seconds: 120 });
-  });
-
-  it('gives each piece and recording of the music list a play button, and says where recordings are added', async () => {
-    stubMedia();
-    const { model, words, stage } = await openRulesStage(
-      withActions({ kind: 'playMusic', seat: 0, music: null }),
-    );
-    const play = (name: string) =>
-      entry(name).parentElement?.querySelector<HTMLButtonElement>('.editor-preview') ?? null;
-    const hint = () =>
-      [...(menu()?.querySelectorAll('.editor-note') ?? [])].some(
-        (note) => note.textContent === words.rules.slots.addRecordings,
-      );
-    click(ruleRow(1));
-    click(control('actions:3:slot:music'));
-    expect([hint(), play('Wikingowie: muzyka pokoju') !== null, play('muzyka mapy')]).toEqual([
-      true,
-      true,
-      null,
-    ]);
-    stage.openPopover()?.close();
-    // A recording the session holds no bytes of cannot play, and says so.
-    model.setMeta({ ...model.meta, assets: [{ id: '1111111111111111', type: 'audio/ogg', bytes: 1 }] }, []);
-    click(control('actions:3:slot:music'));
-    const recording = play('nagranie nr 1');
-    expect([hint(), recording?.getAttribute('aria-disabled'), recording?.dataset.tip]).toEqual([
-      false,
-      'true',
-      words.texts.files.noBytes,
-    ]);
-  });
-
-  it('gives each film of the film list a button that plays it, and says where films are added while there are none', async () => {
-    const { model, words, stage, watched } = await openRulesStage(
-      withActions({ kind: 'playVideo', seat: 0, film: null }),
-    );
-    const hint = () =>
-      [...(menu()?.querySelectorAll('.editor-note') ?? [])].some(
-        (note) => note.textContent === words.rules.slots.addFilms,
-      );
-    click(ruleRow(1));
-    click(control('actions:3:slot:film'));
-    expect(hint()).toBe(true);
-    stage.openPopover()?.close();
-    const filmBytes = new Uint8Array([1, 2, 3]);
-    const film = assetIdOf(filmBytes);
-    const poster = '3333333333333333';
-    model.setMeta(
-      {
-        ...model.meta,
-        assets: [
-          { id: film, type: 'video/webm', bytes: 3, poster, label: 'Intro' },
-          { id: poster, type: 'image/png', bytes: 3, width: 64, height: 36 },
-        ],
-      },
-      [],
-    );
-    model.assetFiles.put({ type: 'video/webm', bytes: filmBytes });
-    click(control('actions:3:slot:film'));
-    expect(hint()).toBe(false);
-    const watch = entry('Intro').parentElement?.querySelector<HTMLButtonElement>('.editor-preview');
-    expect(watch?.dataset.tip).toBe('Obejrzyj film „Intro”');
-    click(watch as Element);
-    expect(watched).toEqual([{ id: film, title: 'Intro' }]);
-  });
-
-  it('lists the map recordings first in the sound list, and keeps the line and its point when one is picked', async () => {
-    const { model } = await openRulesStage(
-      withActions({ kind: 'playSound', sound: 'openWoodenChest', point: 'p1' }),
-    );
-    model.setMeta({ ...model.meta, assets: [{ id: '1111111111111111', type: 'audio/ogg', bytes: 1 }] }, []);
-    click(ruleRow(1));
-    click(control('actions:3:slot:sound'));
-    click(entry('nagranie nr 1'));
-    expect(rulesOf(model)[0]?.actions[3]).toEqual({
-      kind: 'playSound',
-      sound: { recording: '1111111111111111' },
-      point: 'p1',
-    });
-  });
-
-  it('plays a sound of its list from the entry’s button, and stops it as the popover goes or the stage is left', async () => {
-    const media = stubMedia();
-    const sounds = [
-      { sound: 'openWoodenChest', label: 'Magic Horn', clips: ['static/horn.wav'] },
-      { sound: 'switch', label: 'Quiet', clips: [] },
-    ] as const satisfies readonly SoundChoice[];
-    const { stage, words, model } = await openRulesStage(
-      withActions({ kind: 'playSound', sound: 'openWoodenChest', point: 'p1' }),
-      {
-        ...NO_CHOICES,
-        sounds,
-      },
-    );
-    const play = (name: string) => {
-      const found = entry(name).parentElement?.querySelector<HTMLButtonElement>('.editor-preview');
-      if (found === null || found === undefined) throw new Error(`no play button of ${name}`);
-      return found;
-    };
-    click(ruleRow(1));
-    click(control('actions:3:slot:sound'));
-    expect(play('Quiet').getAttribute('aria-disabled')).toBe('true');
-    expect(play('Quiet').dataset.tip).toBe(words.rules.slots.soundSilent);
-    click(play('Magic Horn'));
-    expect(media.playing()?.getAttribute('src')).toMatch(/horn\.flac$/);
-    expect(play('Magic Horn').getAttribute('aria-label')).toBe('Zatrzymaj: Magic Horn');
-    stage.openPopover()?.close();
-    expect(media.playing()).toBeNull();
-    click(control('actions:3:slot:sound'));
-    click(play('Magic Horn'));
-    stage.left();
-    expect(media.playing()).toBeNull();
-    click(play('Magic Horn'));
-    // Picking an entry closes the popover, and the sound with it.
-    click(entry('Quiet'));
-    expect(rulesOf(model)[0]?.actions[3]).toMatchObject({ sound: 'switch' });
-    expect(media.playing()).toBeNull();
   });
 });

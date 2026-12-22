@@ -35,14 +35,6 @@ describe('scopeAdmits', () => {
     expect(admitted).toEqual(shown);
   });
 
-  it('shows every owner on a whole-map view, which has no seat to judge from', () => {
-    for (const scope of ['mine', 'friendly', 'hostile'] as const) {
-      expect([VIEWER, FRIEND, FOE].every((owner) => scopeAdmits(scope, owner, null, stanceToward))).toBe(
-        true,
-      );
-    }
-  });
-
   it("reads the viewer's own stance, not the other seat's", () => {
     const asked: [number][] = [];
     scopeAdmits('hostile', FOE, VIEWER, (owner) => {

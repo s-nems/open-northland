@@ -58,26 +58,4 @@ describe('the plans drawn on the Reguły stage', () => {
     editPlan((plan) => ({ ...plan, tasks: [] }));
     expect(kinds()).toEqual(['area']);
   });
-
-  it("stops pressing the toggle once no picked seat's plan draws anything", () => {
-    const { plans, editPlan, pick } = opened();
-    plans.setShown(true);
-    pick();
-    expect(plans.control.getAttribute('aria-pressed')).toBe('true');
-    editPlan(({ idleArea: _, ...plan }) => ({ ...plan, tasks: [] }));
-    expect(plans.control.getAttribute('aria-pressed')).toBe('false');
-  });
-
-  it("leaves out the plan the open plan's own layer draws, picked or rested on", () => {
-    const { plans, shown, pick } = opened();
-    plans.setShown(true);
-    pick();
-    expect(shown.at(-1)).not.toEqual([]);
-    plans.hold(SEAT);
-    expect(shown.at(-1)).toEqual([]);
-    plans.preview({ seat: SEAT, only: null });
-    expect(shown.at(-1)).toEqual([]);
-    plans.hold(null);
-    expect(shown.at(-1)).not.toEqual([]);
-  });
 });

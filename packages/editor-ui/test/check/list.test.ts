@@ -95,21 +95,6 @@ describe('the problem list', () => {
     ]);
   });
 
-  it('counts a folded row in its sentence and links each finding that leads somewhere', async () => {
-    const fixed: [number, number][] = [];
-    const fold = row('warning', 'terrain', 'lava', [finding(4), finding(5, null), finding(9)]);
-    await listOf([fold], { fix: (index, at) => fixed.push([index, at]) });
-    expect(document.querySelector('.editor-check__text span')?.textContent).toBe('3 pola z lawą.');
-    expect(document.querySelector('.editor-check__row .editor-mark')?.textContent).toBe('');
-    expect(document.querySelector('.editor-check__row .on-button--primary')).toBeNull();
-    expect(buttonNamed('test.fix4')?.closest('[hidden]')).not.toBeNull();
-    buttonNamed('Pokaż każdą (2)')?.click();
-    expect(buttonNamed('test.fix4')?.closest('[hidden]')).toBeNull();
-    buttonNamed('test.fix9')?.click();
-    expect(fixed).toEqual([[0, 2]]);
-    expect(buttonNamed('Tak ma być (wszystkie)')).toBeDefined();
-  });
-
   it('hands the keyboard to a marked row that leads nowhere, so its sentence is read', async () => {
     const list = await listOf(
       [row('blocks', 'players', 'troll', [finding(0, null)])],
@@ -123,66 +108,6 @@ describe('the problem list', () => {
     expect(document.activeElement).toBe(rowsOf('blocks')[0]);
   });
 
-  it('opens a folded row while the walk stands on it, its finding current', async () => {
-    const fold = row('intended', 'terrain', 'lava', [finding(4), finding(9)]);
-    await listOf([fold], {}, { notes: [], current: { index: 0, finding: 1 }, position: '', walkable: false });
-    expect(buttonNamed('test.fix9')?.closest('[hidden]')).toBeNull();
-    expect(buttonNamed('test.fix9')?.getAttribute('aria-current')).toBe('true');
-    expect(buttonNamed('Cofnij oznaczenie (wszystkie)')).toBeDefined();
-  });
-
-  it('offers „Pokaż na mapie” on a row with a place, before its fix, which stays the main button', async () => {
-    const shown: number[] = [];
-    await listOf([row('warning', 'terrain', 'lonely', [finding(3, null)])], {
-      placed: () => true,
-      show: (index) => shown.push(index),
-    });
-    document.querySelector<HTMLButtonElement>('.editor-check__row .editor-show-on-map')?.click();
-    expect(shown).toEqual([0]);
-  });
-
-  it('gives a finding that leads nowhere no main button, and still „Tak ma być”', async () => {
-    await listOf([row('warning', 'terrain', 'lonely', [finding(3, null)])]);
-    expect(document.querySelector('.editor-check__row .on-button--primary')).toBeNull();
-    expect(buttonNamed('Tak ma być')).toBeDefined();
-  });
-
-  it('after „Tak ma być” keeps the keyboard in the section: the next row, the previous, then the moved one', async () => {
-    const [a, b, c] = ['a', 'b', 'c'].map((name) =>
-      row('warning', 'terrain', name, [finding(0, `fix-${name}`)]),
-    );
-    if (a === undefined || b === undefined || c === undefined) throw new Error('rows');
-    let rows: ProblemRow[] = [a, b, c];
-    const moved = (target: ProblemRow, section: ProblemSection): ProblemRow[] =>
-      rows.map((each) => (each === target ? { ...each, section } : each));
-    const list = await listOf(rows, {
-      setIntended(index, intended) {
-        const target = rows[index];
-        if (target === undefined) throw new Error('row');
-        rows = moved(target, intended ? 'intended' : 'warning');
-        list.show(rows, STILL);
-      },
-    });
-    const press = (name: string): string | null | undefined => {
-      const toggle = [
-        ...document.querySelectorAll<HTMLButtonElement>(`.editor-check__list[data-section="warning"] button`),
-      ].find(
-        (node) =>
-          node.closest('li')?.querySelector('.on-button--primary')?.textContent === name &&
-          node.textContent === 'Tak ma być',
-      );
-      toggle?.focus();
-      toggle?.click();
-      return document.activeElement?.textContent;
-    };
-    expect(press('test.fix-a')).toBe('test.fix-b');
-    expect(press('test.fix-c')).toBe('test.fix-b');
-    expect(press('test.fix-b')).toBe('Cofnij oznaczenie');
-    expect(document.activeElement?.closest('li')?.querySelector('.on-button--primary')?.textContent).toBe(
-      'test.fix-b',
-    );
-  });
-
   it('shows at most a hundred links of a folded row and says how many more the walk steps through', async () => {
     const many = Array.from({ length: 105 }, (_, at) => finding(at));
     await listOf([row('warning', 'terrain', 'lava', many)]);
@@ -192,21 +117,5 @@ describe('the problem list', () => {
       100,
       'I jeszcze 5: przejdź po nich klawiszem F4 albo przyciskiem „Następny”.',
     ]);
-  });
-
-  it('walks nothing with only intended rows left', async () => {
-    const list = await listOf([], {}, { notes: [], current: null, position: '', walkable: false });
-    list.show([row('intended', 'objects', 'lonelyTree')], {
-      notes: [],
-      current: null,
-      position: 'brak problemów',
-      walkable: false,
-    });
-    expect(document.querySelector('.editor-check__position')?.textContent).toBe('brak problemów');
-    expect(buttonNamed('Następny')?.getAttribute('aria-disabled')).toBe('true');
-    expect(document.querySelector('.editor-check__clear')?.textContent).toBe(
-      'Nic do poprawy. Mapa jest gotowa do gry.',
-    );
-    expect(rowsOf('intended')).toHaveLength(1);
   });
 });

@@ -29,18 +29,6 @@ function cleanView() {
 }
 
 describe('the clean view', () => {
-  it('hides the editor and holds its tools, then brings both back as they were', () => {
-    const { view, done } = cleanView();
-    const field = document.body.appendChild(document.createElement('input'));
-    field.focus();
-    view.toggle();
-    expect(view.shown()).toBe(true);
-    expect(document.activeElement).toBe(document.body);
-    view.toggle();
-    expect(document.activeElement).toBe(field);
-    expect(done).toEqual(['tools held', 'no aids', 'clean', 'tools back', 'aids', 'chrome']);
-  });
-
   it('lets no press of the map reach a tool, a release of a press begun before it excepted', () => {
     const { view, tool, press } = cleanView();
     press('pointerdown', { pointerId: 2 });

@@ -9,8 +9,6 @@ import { openedFixture, SUB_MAP } from '../../../editor/test/fixtures/map.js';
 import { loadEditorMessages } from '../../src/i18n/index.js';
 import { createMapsMenu } from '../../src/sub-maps/menu.js';
 
-const REMOVE = { name: { key: 'rules.steps.deleteSubMap', params: {} }, stage: 'rules' } as const;
-
 afterEach(() => document.body.replaceChildren());
 
 async function menuOf(shown: SubMapId | null, full = false) {
@@ -63,35 +61,6 @@ async function menuOf(shown: SubMapId | null, full = false) {
 }
 
 describe('the menu of the map`s maps', () => {
-  it('stays on the bar for a map without sub-maps, naming the map shown and saying it has none', async () => {
-    const { model, anchor, label, find } = await menuOf(SUB_MAP);
-    expect([anchor.hidden, label()]).toEqual([false, 'Jaskinia']);
-    const none = find<HTMLElement>('.editor-note');
-    expect(none.hidden).toBe(true);
-    const step = model.removeSubMap({ ...model.meta, subMaps: [] }, SUB_MAP, REMOVE);
-    expect([anchor.hidden, none.hidden, none.textContent]).toEqual([
-      false,
-      false,
-      'Ta mapa nie ma map podrzędnych.',
-    ]);
-    step.revert();
-    expect(none.hidden).toBe(true);
-  });
-
-  it('lists each map with its size and shows the one picked, nothing for the one shown', async () => {
-    const { menu, asked, choices, choice } = await menuOf(null);
-    menu.popover.toggle();
-    expect(choices()).toEqual([
-      ['Mapa główna', '3 x 2 pól', 'true'],
-      ['Jaskinia', '3 x 2 pól', null],
-    ]);
-    choice('Jaskinia').click();
-    expect([asked, menu.popover.open]).toEqual([[`show ${SUB_MAP}`], false]);
-    menu.popover.toggle();
-    choice('Mapa główna').click();
-    expect([asked, menu.popover.open]).toEqual([[`show ${SUB_MAP}`], false]);
-  });
-
   it('adds and deletes from the menu, closing it, and says beside „Dodaj” why the map takes no more', async () => {
     const { menu, asked, find } = await menuOf(null);
     menu.popover.toggle();

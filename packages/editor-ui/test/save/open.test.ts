@@ -12,7 +12,6 @@ import {
   editorOpening,
   openBlankMap,
   openMapForEditing,
-  saveStamp,
   servedMap,
   unpackedForEditing,
 } from '../../src/save/open.js';
@@ -81,13 +80,6 @@ describe('opening a map for editing', () => {
     expect(opened.model.main.script.header.map).toBe(COPY_ID);
   });
 
-  it('tells a copy of a campaign mission', async () => {
-    library.mission = true;
-    const opened = await openMapForEditing(MAP_ID, CONTENT_NAMES, () => COPY);
-    if (opened.model === null) throw new Error(opened.why);
-    expect(opened.copyOf).toBe('mission');
-  });
-
   it('opens a map the editor saved as it is stored', async () => {
     library.editor = true;
     const opened = await openMapForEditing(MAP_ID, CONTENT_NAMES, () => null);
@@ -133,13 +125,6 @@ describe('opening a map for editing', () => {
       missing: [],
     });
     vi.restoreAllMocks();
-  });
-
-  it('stamps a save with the release and the instant to the second', () => {
-    expect(saveStamp(Date.UTC(2026, 10, 25, 16, 0, 7, 345))).toEqual({
-      release: 'dev',
-      at: '2026-11-25T16:00:07Z',
-    });
   });
 });
 

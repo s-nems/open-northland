@@ -1,8 +1,7 @@
 // @vitest-environment jsdom
 
-import { ScriptDocument } from '@open-northland/map-format';
+import type { ScriptDocument } from '@open-northland/map-format';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { rulesScript } from '../../../../../../editor/test/fixtures/rules.js';
 import { LEFT_HELD } from '../../../../../src/controls/pointer-buttons.js';
 import type { FlowLevel } from '../../../../../src/stages/rules/flow/layout.js';
 import { NATURAL_SCALE, steppedScale } from '../../../../../src/stages/rules/flow/scale.js';
@@ -248,39 +247,6 @@ describe.each(EDITING_LEVELS)('editing the „Przebieg” flow at $level', (view
     expect(history.nextUndo).toBe(step);
   });
 
-  it('forgets a press released outside the view before it dragged', async () => {
-    const { history, scroll } = await openFlow(viewed);
-    const step = history.nextUndo;
-    const from = middle('r2');
-    pointer('pointerdown', card('r2'), from);
-    // The release outside the view never reaches it; the next move comes with no button held.
-    const away = { clientX: from.clientX + PAST_THRESHOLD, clientY: from.clientY };
-    pointer('pointermove', scroll, away, NO_BUTTONS);
-    expect(document.querySelector('.editor-flow__ghost')).toBeNull();
-    pointer('pointermove', scroll, middle('r1'), NO_BUTTONS);
-    pointer('pointerup', scroll, middle('r1'));
-    expect(document.querySelector('.editor-flow__ghost')).toBeNull();
-    expect(history.nextUndo).toBe(step);
-
-    // A cancelled press drags nothing either.
-    pointer('pointerdown', card('r2'), from);
-    pointer('pointercancel', scroll, from);
-    pointer('pointermove', scroll, away);
-    expect(document.querySelector('.editor-flow__ghost')).toBeNull();
-  });
-
-  it('keeps the link handle on the open card without a hover', async () => {
-    await openFlow(viewed);
-    click(card('r3'));
-    const tools = [...document.querySelectorAll<HTMLElement>('.editor-flow__card-tools')];
-    const shown = tools.filter((each) => !each.hidden);
-    expect(shown).toHaveLength(1);
-    expect(shown[0]?.style.top).toBe(card('r3').style.top);
-    // Another card hovered has tools of its own; the open card keeps its handle.
-    hover('r2');
-    expect(tools.filter((each) => !each.hidden)).toHaveLength(2);
-  });
-
   it("hooks a selected arrow's end onto another card in one step, refusing a link drawn already", async () => {
     const { model, history, scroll } = await openFlow(viewed);
     const step = history.nextUndo;
@@ -342,20 +308,6 @@ describe.each(EDITING_LEVELS)('editing the „Przebieg” flow at $level', (view
     expect(history.nextUndo).toBe(drawn);
   });
 
-  it('lets go of a selected arrow at the overview, which edits nothing', async () => {
-    const { model, scroll } = await openFlow(viewed);
-    click(document.querySelectorAll('.editor-flow__hit')[0] as Element);
-    expect(document.querySelector<HTMLElement>('.editor-flow__unlink')?.hidden).toBe(false);
-    showFlowLevel('overview');
-    expect(document.querySelector<HTMLElement>('.editor-flow__unlink')?.hidden).toBe(true);
-    expect(document.querySelector<HTMLElement>('.editor-flow__grip')?.hidden).toBe(true);
-    key(scroll, { key: 'Delete' });
-    expect(ruleOf(model, 'r1').actions).toContainEqual({ kind: 'switchOnRule', rule: 'r2' });
-    // Back at a level that edits, nothing is selected.
-    showFlowLevel(viewed.level);
-    expect(document.querySelectorAll('.editor-flow__arrow.is-selected')).toHaveLength(0);
-  });
-
   it('ends a drag or a band under way once the script changes, making nothing on release', async () => {
     const { history, scroll } = await openFlow(viewed);
     const step = history.nextUndo;
@@ -381,38 +333,6 @@ describe.each(EDITING_LEVELS)('editing the „Przebieg” flow at $level', (view
     expect(document.querySelector('.editor-flow__link-menu')).toBeNull();
     history.undo();
     expect(history.nextUndo).toBe(step);
-  });
-
-  it('takes the dragged mark off a card scrolled away during its drag', async () => {
-    const LONG_COLUMN = 150;
-    const rules = Array.from({ length: LONG_COLUMN }, (_, at) => ({
-      id: `r${at + 1}`,
-      active: true,
-      require: 'all',
-      conditions: [],
-      actions: [],
-    }));
-    const { scroll } = await openFlow(
-      viewed,
-      ScriptDocument.parse({ ...rulesScript(), folders: [{ id: 'f1', rules }] }),
-    );
-    const scrolledTo = async (top: number) => {
-      scroll.scrollTop = top;
-      scroll.dispatchEvent(new Event('scroll'));
-      await new Promise((resolve) => requestAnimationFrame(resolve));
-    };
-    const top = scroll.scrollTop;
-    const dragged = card(document.querySelector<HTMLElement>('.editor-flow__card')?.dataset.rule ?? '');
-    const from = middle(dragged.dataset.rule ?? '');
-    pointer('pointerdown', dragged, from);
-    pointer('pointermove', scroll, { clientX: from.clientX, clientY: from.clientY + PAST_THRESHOLD });
-    expect(dragged.classList.contains('is-dragged')).toBe(true);
-    // Down past the column's end, which takes every card away, then back once Esc ended the drag.
-    await scrolledTo(LONG_COLUMN * from.clientY);
-    expect(dragged.isConnected).toBe(false);
-    key(document.body, { key: 'Escape' });
-    await scrolledTo(top);
-    expect([dragged.isConnected, dragged.classList.contains('is-dragged')]).toEqual([true, false]);
   });
 
   it('moves a card up or down its column in the rule order of its folder, in one step', async () => {

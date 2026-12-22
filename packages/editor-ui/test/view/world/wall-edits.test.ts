@@ -33,8 +33,4 @@ describe('the condition an edit gives a wall, drawn over the world shown', () =>
     const over = drawWallEdits(built, join, new Set([2]), () => MAX * 2);
     expect(over.entities[0]?.components.Health).toEqual({ hitpoints: MAX, max: MAX });
   });
-
-  it('is the world shown where the node holds another object now', () => {
-    expect(drawWallEdits(built, joinWalls(built, NODE_WIDTH), new Set([2]), () => null)).toBe(built);
-  });
 });

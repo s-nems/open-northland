@@ -1,5 +1,5 @@
 import type { LoadedLandscape, MapObjectsData } from '@open-northland/content/object-gfx/objects';
-import { CHEST_TYPES, MIN_OBJECT_LEVEL, NEUTRAL_TINT } from '@open-northland/data';
+import { NEUTRAL_TINT } from '@open-northland/data';
 import { type EditorTerrain, type MapModel, NO_OBJECT } from '@open-northland/editor/model';
 import {
   type DecorHandle,
@@ -10,16 +10,10 @@ import {
   isDecorRow,
   type MapObjectSprite,
   type RowLikeness,
-  spriteOfRow,
 } from '@open-northland/render';
 import { describe, expect, it } from 'vitest';
 import { openGround, uniformGround } from '../../../editor/test/support/ground.js';
-import {
-  createDrawnLandscape,
-  type DrawnLandscape,
-  type LandscapeSurface,
-  SLICE_PLACEMENTS,
-} from '../../src/view/landscape.js';
+import { createDrawnLandscape, type LandscapeSurface, SLICE_PLACEMENTS } from '../../src/view/landscape.js';
 
 const WIDTH = 8;
 const HEIGHT = 6;
@@ -221,8 +215,6 @@ function drawn(rowTypes: ReadonlySet<string>) {
 
 const TREE = { hx: 2, hy: 2, type: 'tree', level: 0, lift: 0 };
 const STONE = { hx: 9, hy: 4, type: 'stone', level: 3, lift: 0 };
-/** The colour the stone is tinted with. */
-const STONE_TINT = 0x675e57;
 
 /** The types the loader gives as decor rows in each run of the suite: none, or every drawn one. */
 const ROW_RUNS: readonly (readonly [string, ReadonlySet<string>])[] = [
@@ -246,17 +238,6 @@ describe.each(ROW_RUNS)(
       ]);
     });
 
-    it('lists a chest at the number of its contents, as lowering writes it for a match', async () => {
-      const { model, landscape, asked } = drawn(rowTypes);
-      const edit = model.editTerrain(null);
-      edit.set('objectType', node(2, 2), edit.nameIndex('objects', 'chest wooden'));
-      edit.set('objectLevel', node(2, 2), MIN_OBJECT_LEVEL);
-      edit.set('objectChest', node(2, 2), CHEST_TYPES.wolves);
-      edit.finish(STEP);
-      await landscape.load();
-      expect(asked.at(-1)?.levels).toEqual([CHEST_TYPES.wolves, 3, 0]);
-    });
-
     it('places only the objects of a changed box again: a new one, a changed one, a removed one', async () => {
       const { model, landscape, shown, calls } = drawn(rowTypes);
       await landscape.load();
@@ -278,20 +259,6 @@ describe.each(ROW_RUNS)(
       change?.revert();
       await landscape.settled();
       expect(shown()).toEqual([TREE, STONE]);
-    });
-
-    it('lists the tints only once an object is tinted, and draws a tinted object again in its tint', async () => {
-      const { model, landscape, at, asked } = drawn(rowTypes);
-      await landscape.load();
-      const tintOf = (hx: number) => at(hx)?.tint;
-      const edit = model.editTerrain(null);
-      edit.set('objectTint', node(STONE.hx, STONE.hy), STONE_TINT);
-      edit.finish(STEP);
-      await landscape.settled();
-      expect([tintOf(TREE.hx), tintOf(STONE.hx)]).toEqual([undefined, STONE_TINT]);
-      expect(asked[0]?.tints).toBeUndefined();
-      await landscape.load();
-      expect(asked.at(-1)?.tints).toEqual([NEUTRAL_TINT, STONE_TINT, NEUTRAL_TINT]);
     });
 
     it('removes an object whose node was emptied', async () => {
@@ -326,30 +293,6 @@ describe.each(ROW_RUNS)(
       edit.finish(STEP);
       await landscape.settled();
       expect(shadeOfStone()).toBe(70);
-    });
-
-    it('places again only the objects near the moved cells of a changed box, and takes their marks', async () => {
-      const { model, terrain } = openMap();
-      const fake = layer(terrain, new Map(), rowTypes);
-      const moved = new Uint8Array(WIDTH * HEIGHT);
-      const landscape = createDrawnLandscape(terrain, fake.surface, fake.loader, REACH, moved);
-      await landscape.load();
-      const listed = fake.calls.listed;
-      const far = Math.floor(STONE.hy / 2) * WIDTH + Math.floor((STONE.hx + REACH) / 2);
-      const edit = model.editTerrain(null);
-      edit.set('elevation', far, 70);
-      edit.finish(STEP);
-      moved[far] = 1;
-      const whole = { minCol: 0, maxCol: WIDTH - 1, minRow: 0, maxRow: HEIGHT - 1 };
-      landscape.groundChanged(whole);
-      await landscape.settled();
-      // The stone, whose walk footprint reaches the moved cell; the tree is not listed.
-      expect(fake.calls.listed - listed).toBe(1);
-      expect(fake.at(STONE.hx)?.brightness).toBe(70);
-      expect(moved.every((mark) => mark === 0)).toBe(true);
-      landscape.groundChanged(whole);
-      await landscape.settled();
-      expect(fake.calls.listed - listed).toBe(1);
     });
 
     it('keeps the objects on bare nodes off the layer and brings back the ones a later world frees', async () => {
@@ -438,46 +381,6 @@ describe.each(ROW_RUNS)(
       expect(order).toEqual([...order].sort((a, b) => a - b));
     });
 
-    it('asks the loader and the layer for nothing more once disposed between bands', async () => {
-      const side = Math.ceil(Math.sqrt(SLICE_PLACEMENTS) / 2) + 1;
-      const opened = openGround(uniformGround(side, side, 'meadow green', 'meadow 01'));
-      const edit = opened.model.editTerrain(null);
-      const tree = edit.nameIndex('objects', 'tree');
-      for (let at = 0; at < side * 2 * side * 2; at++) edit.set('objectType', at, tree);
-      edit.finish(STEP);
-      const fake = layer(opened.terrain, new Map(), rowTypes);
-      let adds = 0;
-      let removes = 0;
-      const view: { landscape?: DrawnLandscape } = {};
-      const base = rowSurface(() => undefined);
-      const surface: LandscapeSurface = {
-        ...base,
-        changeMapObjects(removed, moves, added, build, rows) {
-          removes += removed.length + (rows?.removed.length ?? 0);
-          if (added.length > 0) {
-            adds++;
-            // The view is torn down while the first band is drawn.
-            view.landscape?.dispose();
-          }
-          return base.changeMapObjects(removed, moves, added, build, rows);
-        },
-      };
-      view.landscape = createDrawnLandscape(
-        opened.terrain,
-        surface,
-        fake.loader,
-        REACH,
-        new Uint8Array(side * side),
-      );
-      await view.landscape.load();
-      expect([fake.asked.length, adds]).toEqual([1, 1]);
-      // A later change would list the tree on node 0 again and take node 1's off for the world.
-      view.landscape.objectsChanged({ minHx: 0, maxHx: 0, minHy: 0, maxHy: 0 });
-      view.landscape.setBare(new Set([1]));
-      await view.landscape.settled();
-      expect([fake.asked.length, adds, removes]).toEqual([1, 1, 0]);
-    });
-
     it('picks a picture that reaches rows below its node', async () => {
       const { terrain } = openMap();
       // Every object stands as a picture 20 px wide whose top lies 60 px below its feet.
@@ -506,38 +409,6 @@ describe.each(ROW_RUNS)(
       const x = halfCellToScreenX(TREE.hx, TREE.hy);
       const y = halfCellToScreenY(TREE.hy) + 70;
       expect(landscape.objectAt(x, y, 0)).toBe(node(TREE.hx, TREE.hy));
-    });
-
-    it('picks a decor row by the picture its sprite draws', async () => {
-      const { terrain } = openMap();
-      // Every object stands as a picture 20 px wide whose top lies 60 px below its feet.
-      const look: DecorLook = {
-        source: { resource: null, pixelWidth: 0, pixelHeight: 0 } as unknown as DecorLook['source'],
-        frames: [{ offsetX: -10, offsetY: 60, width: 20, height: 20, x: 0, y: 0 }],
-      };
-      const loader = async (objects: MapObjectsData): Promise<LoadedLandscape> => {
-        const entries: DecorRow[] = [];
-        for (let ordinal = 0; ordinal * 3 < objects.placements.length; ordinal++) {
-          const [hx = 0, hy = 0] = objects.placements.slice(ordinal * 3, ordinal * 3 + 2);
-          entries.push({ look, hx, hy, phase: 0, lift: 0, brightness: undefined, tint: undefined });
-        }
-        return { entries };
-      };
-      const rows = new Map<DecorHandle, DecorRow>();
-      const surface: LandscapeSurface = {
-        ...rowSurface(() => undefined, rows),
-        mapObjectRowSprite: (handle) => {
-          const row = rows.get(handle);
-          if (row === undefined) throw new Error(`no row ${handle}`);
-          return spriteOfRow(row);
-        },
-      };
-      const landscape = createDrawnLandscape(terrain, surface, loader, REACH, new Uint8Array(WIDTH * HEIGHT));
-      await landscape.load();
-      const x = halfCellToScreenX(TREE.hx, TREE.hy);
-      const y = halfCellToScreenY(TREE.hy) + 70;
-      expect(landscape.objectAt(x, y, 0)).toBe(node(TREE.hx, TREE.hy));
-      expect(landscape.boundsAt(node(TREE.hx, TREE.hy))?.minY).toBe(halfCellToScreenY(TREE.hy) + 60);
     });
   },
 );

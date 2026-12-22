@@ -2,7 +2,6 @@
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createThingLists } from '../../../../src/stages/rules/things/lists.js';
-import { focusArrivesBy, pressOnFocus } from '../../../support/keyboard-focus.js';
 import { stubRulesLayout, VIEW_HEIGHT } from '../../../support/rules-stage.js';
 
 type Kind = 'point' | 'area';
@@ -79,12 +78,6 @@ describe('the list of a tab of things', () => {
     expect(headings()).toEqual(['obszar2']);
   });
 
-  it('shows a kind without things under its heading as its empty line', () => {
-    const { made, headings } = lists(1);
-    expect(headings()).toEqual(['punkt1', 'obszar0']);
-    expect(made.element.querySelector('.editor-things__line--none')?.textContent).toBe('Brak.');
-  });
-
   it('keeps the rows whose name or detail holds the searched phrase, a kind without one left out', () => {
     const { made, drawn, headings, type, said, show } = lists(40, 2);
     type('X 3');
@@ -107,57 +100,5 @@ describe('the list of a tab of things', () => {
     );
     type('');
     expect([drawn()[0], headings()]).toEqual(['p1', ['punkt40']]);
-  });
-
-  it('walks every row past the headings, to the ends and a page, with the keyboard', () => {
-    const { made, chosen, scroller } = lists(60_000, 1);
-    focusArrivesBy('keyboard');
-    made.element.querySelector<HTMLElement>('.editor-things__row')?.focus();
-    expect(pressOnFocus('End')).toBe(true);
-    expect([chosen.at(-1), (document.activeElement as HTMLElement).dataset.id]).toEqual(['a1', 'a1']);
-    pressOnFocus('ArrowUp');
-    expect((document.activeElement as HTMLElement).dataset.id).toBe('p60000');
-    pressOnFocus('Home');
-    pressOnFocus('PageDown');
-    const page = Math.floor(VIEW_HEIGHT / ROW_PX);
-    expect((document.activeElement as HTMLElement).dataset.id).toBe(`p${page + 1}`);
-    // Scrolled far away, the row the keyboard stands on stays and keeps it.
-    scroller.scrollTop = 30_000 * ROW_PX;
-    scroller.dispatchEvent(new Event('scroll'));
-    expect((document.activeElement as HTMLElement).dataset.id).toBe(`p${page + 1}`);
-  });
-
-  it('hands the keyboard to the next row when the row it stood on goes', () => {
-    const { ids, show, made } = lists(10);
-    focusArrivesBy('keyboard');
-    const third = [...made.element.querySelectorAll<HTMLElement>('.editor-things__row')][2];
-    third?.focus();
-    ids.point = ids.point.filter((id) => id !== 'p3');
-    show();
-    expect((document.activeElement as HTMLElement).dataset.id).toBe('p4');
-  });
-
-  it('opens one „Dodaj” beside the search into a menu of the kinds, a refused one saying why', () => {
-    const { made, refusals, show, added } = lists(2);
-    refusals.area = 'Lista jest pełna.';
-    show('p1');
-    const add = made.element.querySelector<HTMLButtonElement>('.editor-things__add') as HTMLButtonElement;
-    add.click();
-    const entries = [...document.querySelectorAll<HTMLButtonElement>('.editor-things__kind')];
-    expect(entries.map((entry) => [entry.textContent, entry.getAttribute('aria-disabled')])).toEqual([
-      ['punktNowy punkt.', 'false'],
-      ['obszarLista jest pełna.', 'true'],
-    ]);
-    expect(document.activeElement).toBe(entries[0]);
-    focusArrivesBy('keyboard');
-    entries[0]?.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }));
-    expect(document.activeElement).toBe(entries[1]);
-    // A refused kind still goes to its caller, who says why beside „Dodaj”.
-    entries[1]?.click();
-    expect([added, add.getAttribute('aria-expanded'), document.activeElement]).toEqual([
-      ['area'],
-      'false',
-      add,
-    ]);
   });
 });

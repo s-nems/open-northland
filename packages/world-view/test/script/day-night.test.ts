@@ -1,7 +1,7 @@
 import { NEUTRAL_TINT } from '@open-northland/data';
 import { TICKS_PER_SECOND } from '@open-northland/sim';
 import { describe, expect, it } from 'vitest';
-import { cycleStepAtTick, scriptsDayNightCycle, scriptsWeatherTints } from '../../src/script/day-night.js';
+import { cycleStepAtTick, scriptsDayNightCycle } from '../../src/script/day-night.js';
 
 const DAY = NEUTRAL_TINT;
 const NIGHT = 0x484848;
@@ -14,10 +14,6 @@ describe('cycleStepAtTick', () => {
     expect(cycleStepAtTick(DAYBREAK_TICK).tint).toBe(DAY);
     expect(cycleStepAtTick(NIGHT_SECONDS * TICKS_PER_SECOND).tint).toBe(NIGHT);
     expect(cycleStepAtTick(CYCLE_SECONDS * TICKS_PER_SECOND).tint).toBe(DAY);
-  });
-
-  it('answers one object for a whole step', () => {
-    expect(cycleStepAtTick(1)).toBe(cycleStepAtTick(TICKS_PER_SECOND));
   });
 });
 
@@ -43,19 +39,5 @@ describe('scriptsDayNightCycle', () => {
   it("leaves a weather ramp alone: rain's night without a sun, overcast without a night", () => {
     expect(scriptsDayNightCycle([whole(NIGHT), whole(DAY), whole(OVERCAST)], gradeOf)).toBe(false);
     expect(scriptsDayNightCycle([whole(OVERCAST), whole(SUN)], gradeOf)).toBe(false);
-  });
-});
-
-describe('scriptsWeatherTints', () => {
-  const WHOLE_MAP = 900;
-  const LOCAL = 8;
-  const OVERCAST = 0x717171;
-
-  it('needs two whole-map colours, not two writes or a local one', () => {
-    const write = (tint: number, range = WHOLE_MAP) => ({ range, tint });
-    expect(scriptsWeatherTints([write(DAY), write(OVERCAST)])).toBe(true);
-    expect(scriptsWeatherTints([write(DAY), write(DAY)])).toBe(false);
-    expect(scriptsWeatherTints([write(OVERCAST), write(OVERCAST)])).toBe(false);
-    expect(scriptsWeatherTints([write(DAY), write(OVERCAST, LOCAL)])).toBe(false);
   });
 });

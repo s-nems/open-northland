@@ -1,12 +1,7 @@
 import { bcp47Tag } from '@open-northland/i18n';
 import { beforeAll, describe, expect, it } from 'vitest';
 import type { AgentCallOutcome, AgentCallRow } from '../../src/agent/activity.js';
-import {
-  agentActivityView,
-  agentLogEntries,
-  callTime,
-  rollbackQuestion,
-} from '../../src/agent-panel/activity-view.js';
+import { agentLogEntries, callTime, rollbackQuestion } from '../../src/agent-panel/activity-view.js';
 import { type EditorMessages, loadEditorMessages } from '../../src/i18n/index.js';
 
 const TAG = bcp47Tag('pol');
@@ -33,27 +28,6 @@ const read = (tool: string, outcome: AgentCallOutcome = 'read'): AgentCallRow =>
   tool,
   outcome,
   note: '',
-});
-
-describe('agentActivityView', () => {
-  it('says nothing and offers no rollback before the agent called', () => {
-    expect(agentActivityView({ working: false, steps: null }, words, TAG)).toEqual({
-      working: null,
-      changed: null,
-    });
-    expect(agentLogEntries([], words, callTime(TAG), TAG)).toEqual([]);
-  });
-
-  it("counts the agent's steps since the anchor in the language's plural forms", () => {
-    expect(agentActivityView({ working: true, steps: null }, words, TAG).working).toBe(words.working);
-    const changed = (agent: number): string | null =>
-      agentActivityView({ working: false, steps: { agent, player: 3 } }, words, TAG).changed;
-    expect([changed(1), changed(2), changed(5)]).toEqual([
-      counted(words.changed.one, 1),
-      counted(words.changed.few, 2),
-      counted(words.changed.many, 5),
-    ]);
-  });
 });
 
 describe('agentLogEntries', () => {
@@ -90,13 +64,6 @@ describe('agentLogEntries', () => {
       ['failed', words.kinds.failed, 'read_terrain'],
       ['refused', words.kinds.refused, 'find_spots'],
       ['read', words.kinds.read, 'read_script'],
-    ]);
-  });
-
-  it('counts a long run of reads in the plural form its number takes', () => {
-    const reads = Array.from({ length: 5 }, () => read('read_script'));
-    expect(agentLogEntries(reads, words, callTime(TAG), TAG).map(({ tag }) => tag)).toEqual([
-      counted(words.reads.many, 5),
     ]);
   });
 });

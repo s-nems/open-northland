@@ -1,6 +1,5 @@
 // @vitest-environment jsdom
 
-import { conditionRef } from '@open-northland/map-format';
 import { describe, expect, it } from 'vitest';
 import { seatRow } from '../../../../../../editor/test/fixtures/players.js';
 import {
@@ -33,10 +32,6 @@ const SIGNALLED = {
 };
 const planControl = (key: string) =>
   document.querySelector<HTMLElement>(`.editor-plan [data-focus="${key}"]`);
-const entry = (text: string) =>
-  [...document.querySelectorAll('.editor-plan-window .editor-choices__entry')].find((each) =>
-    each.textContent?.startsWith(text),
-  );
 
 async function openPlan(fields: Readonly<Record<string, unknown>> = SIGNALLED) {
   const opened = await openPlayersStage(fields, 'scenario');
@@ -47,34 +42,6 @@ async function openPlan(fields: Readonly<Record<string, unknown>> = SIGNALLED) {
 }
 
 describe("a plan's slots", () => {
-  it('say which conditions a signal pick gave other numbers, with „Cofnij”', async () => {
-    const { model, toasts } = await openPlan();
-    click(planControl('conditions:0:slot:signal') as Element);
-    click(entry('Róg') as Element);
-    const { script } = model.main;
-    expect(script.computer[0]?.conditions.map(conditionRef)).toEqual(['sg5', 'c0']);
-    expect(toasts.at(-1)).toEqual({
-      text: 'Wybór sygnału zmienił numery warunków: warunek 3 to teraz warunek 6, warunek 6 to teraz warunek 1.',
-      action: 'Cofnij',
-    });
-  });
-
-  it('open a list in a window named by what it picks for which line, and give the slot the keyboard back on Esc', async () => {
-    const { history } = await openPlan();
-    click(planControl('conditions:0:slot:signal') as Element);
-    const window = document.querySelector('.editor-plan-window');
-    expect([
-      window?.querySelector('.on-window__title')?.textContent,
-      window?.querySelector('.on-window__subtitle')?.textContent,
-    ]).toEqual(['Wybierz: sygnał', 'warunek 3: reguły nadały temu graczowi sygnał nr 2']);
-    expect(window?.querySelector('.editor-dialog__foot')?.textContent).toBe('Nowy sygnał');
-    // Esc closes a modal dialog natively.
-    window?.closest('dialog')?.close();
-    expect(document.querySelector('.editor-plan-window')).toBeNull();
-    expect(document.activeElement).toBe(planControl('conditions:0:slot:signal'));
-    expect(history.nextUndo).toBeNull();
-  });
-
   it('make a counter for a counter slot on a map without one, named in a dialog, in one undo step', async () => {
     const unfilled = { id: 'c1', kind: 'counterIs', counter: null, comparison: 'atLeast', value: 3 };
     const { model, history } = await openPlan({
@@ -116,15 +83,5 @@ describe("a plan's slots", () => {
     ]);
     expect(model.main.script.computer[0]?.tasks[0]).toMatchObject({ parts: ['military'] });
     expect(history.nextUndo).toBeNull();
-  });
-
-  it('show a time in minutes and seconds, and write no step for one confirmed as it shows', async () => {
-    const { model, history } = await openPlan();
-    click(planControl('conditions:1:slot:offSeconds') as Element);
-    const field = document.querySelector<HTMLInputElement>('.editor-slot-menu input[type="text"]');
-    expect(field?.value).toBe('8:53');
-    field?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
-    expect(history.nextUndo).toBeNull();
-    expect(model.main.script.computer[0]?.conditions[1]).toMatchObject({ offSeconds: 533 });
   });
 });

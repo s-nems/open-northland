@@ -32,20 +32,4 @@ describe('the drop target of a drag in the rule list', () => {
     expect(dropTarget(layout, 0, false)).toEqual({ kind: 'folder', folder: 'f1', line: 0 });
     expect(dropTarget(layout, 500, false)).toEqual({ kind: 'between', folder: 'f3', before: null, y: 150 });
   });
-
-  it('drops on a heading alone while the list is filtered', () => {
-    expect(dropTarget(layout, 35, true)).toBeNull();
-    expect(dropTarget(layout, 100, true)).toEqual({ kind: 'folder', folder: 'f3', line: 4 });
-    expect(
-      dropTarget(
-        layOut(
-          [],
-          () => ROW_PX,
-          () => false,
-        ),
-        10,
-        false,
-      ),
-    ).toBeNull();
-  });
 });

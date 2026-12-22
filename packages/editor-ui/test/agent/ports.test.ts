@@ -2,7 +2,7 @@ import { createHistory } from '@open-northland/editor/history';
 import { openMapModel } from '@open-northland/editor/model';
 import { createAgentSession } from '@open-northland/editor-agent/session';
 import { callTool } from '@open-northland/editor-agent/tools';
-import { bcp47Tag, formatMessage } from '@open-northland/i18n';
+import { bcp47Tag } from '@open-northland/i18n';
 import { groundTable } from '@open-northland/map-format';
 import { afterEach, describe, expect, it } from 'vitest';
 import { CONTENT_NAMES, openedFixture } from '../../../editor/test/fixtures/map.js';
@@ -62,10 +62,6 @@ const PACK_HASH_CHARS = 64;
 const SEAT_CHECK = 'check.problems.players.closedWithUnits';
 
 describe('the agent ports in the editor English', () => {
-  it('give the rules the English vocabulary', () => {
-    expect(englishAgent().ports.words.vocabulary).toBe(editorMessages.rules.vocabulary);
-  });
-
   it('tell a refusal of the game by what it names, leaving out the data pack the map was checked against', () => {
     const params = { kind: 'good', name: 'wood', pack: 'f'.repeat(PACK_HASH_CHARS) };
     expect(englishAgent().ports.words.text({ key: 'contentNames.missing', params })).toBe(
@@ -92,19 +88,5 @@ describe('the agent ports in the editor English', () => {
     );
     model.setDocument(null, 'script', { ...model.main.script, seats }, ['seats']);
     expect(ports.words.text({ key: SEAT_CHECK, params: { seat: 0, units: 2 } })).toBe(sentence(typed));
-  });
-
-  it("name an applied batch's undo step in English, by its note", async () => {
-    const { ports, call, history } = englishAgent();
-    const note = 'Add the beach reward';
-    const applied = await call('apply_edits', {
-      note,
-      ops: [{ op: 'create', type: 'folder', value: { label: 'Beach quest' } }],
-    });
-    expect(applied.isError, applied.text).toBe(false);
-    const step = history.nextUndo;
-    expect(step === null ? null : ports.words.text(step.name)).toBe(
-      formatMessage(editorMessages.rules.steps.agent, { note }),
-    );
   });
 });

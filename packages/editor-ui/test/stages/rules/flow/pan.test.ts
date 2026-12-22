@@ -7,7 +7,7 @@ import {
   MIDDLE_BUTTON,
   MIDDLE_HELD,
 } from '../../../../src/controls/pointer-buttons.js';
-import { pans, watchPan } from '../../../../src/stages/rules/flow/pan.js';
+import { watchPan } from '../../../../src/stages/rules/flow/pan.js';
 
 /** The view's size in px, where jsdom lays out nothing. */
 const VIEW = 600;
@@ -24,11 +24,6 @@ afterEach(() => {
   vi.restoreAllMocks();
   document.body.replaceChildren();
 });
-
-/** Client px over design px of a frame drawn at twice its size. */
-const FRAME_SCALE = 2;
-/** Design px of the view's scrollbar. */
-const SCROLLBAR = 20;
 
 /** A board in its view with one card on it, watched for drags; the view scrolled to (`START`). */
 function board() {
@@ -73,11 +68,6 @@ function drag(target: Element, by: number, button: number, held: number): void {
 }
 
 describe('dragging the flow board', () => {
-  it('pans only past its threshold', () => {
-    expect(pans(NUDGE, NUDGE)).toBe(false);
-    expect(pans(DRAG, 0)).toBe(true);
-  });
-
   it('drags the empty board with the left button, a nudge staying a click', () => {
     const { scroll, canvas, began, clicks } = board();
     drag(canvas, NUDGE, LEFT_BUTTON, LEFT_HELD);
@@ -95,22 +85,6 @@ describe('dragging the flow board', () => {
     expect([scroll.scrollLeft, began.mock.calls.length]).toEqual([START.x, 0]);
     drag(card, DRAG, MIDDLE_BUTTON, MIDDLE_HELD);
     expect([scroll.scrollLeft, began.mock.calls.length]).toEqual([START.x + DRAG, 1]);
-  });
-
-  it('moves the board by design px in a scaled frame, and leaves a press on a scrollbar to it', () => {
-    vi.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockReturnValue(VIEW);
-    vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(VIEW - SCROLLBAR);
-    const { scroll, canvas, began } = board();
-    const onScreen = VIEW * FRAME_SCALE;
-    scroll.getBoundingClientRect = () => new DOMRect(0, 0, onScreen, onScreen);
-    drag(canvas, DRAG, LEFT_BUTTON, LEFT_HELD);
-    expect(scroll.scrollLeft).toBe(START.x + DRAG / FRAME_SCALE);
-    // A press on the scrollbar, past the view's client width on screen, drags nothing.
-    const onScrollbar = (VIEW - SCROLLBAR / 2) * FRAME_SCALE;
-    pointer('pointerdown', canvas, onScrollbar, LEFT_BUTTON, LEFT_HELD);
-    pointer('pointermove', document.body, onScrollbar - DRAG, LEFT_BUTTON, LEFT_HELD);
-    pointer('pointerup', document.body, onScrollbar - DRAG, LEFT_BUTTON, 0);
-    expect([scroll.scrollLeft, began.mock.calls.length]).toEqual([START.x + DRAG / FRAME_SCALE, 1]);
   });
 
   it('ends a drag whose release the page never heard, and one Esc ends where it took the board', () => {

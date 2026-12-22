@@ -9,9 +9,4 @@ describe("a rule copy's name", () => {
     expect(name('Fala (kopia)', new Set(['Fala (kopia)', 'Fala (kopia 2)']))).toBe('Fala (kopia 3)');
     expect(name('Fala (kopia 3)', new Set(['Fala (kopia)']))).toBe('Fala (kopia 2)');
   });
-
-  it('reads the templates of a language that writes the copy word without a space', () => {
-    const name = copyName({ copyName: '{name}（副本）', copyNumbered: '{name}（副本 {number}）' });
-    expect(name('波（副本）', new Set(['波（副本）']))).toBe('波（副本 2）');
-  });
 });

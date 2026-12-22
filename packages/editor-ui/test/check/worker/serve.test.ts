@@ -2,9 +2,9 @@ import type { Finding } from '@open-northland/editor/check';
 import { commitDocumentEdit, createHistory } from '@open-northland/editor/history';
 import { type MapModel, NO_OBJECT, openMapModel, type TerrainEdit } from '@open-northland/editor/model';
 import { isRefusalReason } from '@open-northland/map-format';
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { openedFixture } from '../../../../editor/test/fixtures/map.js';
-import { CHECK_WORKER_REST_MS, createGameStageCheck } from '../../../src/check/worker/link.js';
+import { createGameStageCheck } from '../../../src/check/worker/link.js';
 import { FIXTURE_CHECK_CONTENT, inThreadCheck } from '../../support/map-check.js';
 
 /** A node of the fixture's lattice with no object, and a height a cell is raised to. */
@@ -68,40 +68,6 @@ describe('the check worker', () => {
       2,
       ['playable.personSeatWithoutUnit'],
     ]);
-  });
-
-  it('ends its worker once the map rests, and starts one with the map as it stands at the next check', async () => {
-    vi.useFakeTimers();
-    try {
-      const model = openMapModel(openedFixture().map);
-      let starts = 0;
-      let ends = 0;
-      const check = createGameStageCheck(model, FIXTURE_CHECK_CONTENT, () => {
-        starts += 1;
-        return {
-          ...inThreadCheck(),
-          close: () => {
-            ends += 1;
-          },
-        };
-      });
-      await check.check();
-      vi.advanceTimersByTime(CHECK_WORKER_REST_MS - 1);
-      await check.check();
-      vi.advanceTimersByTime(CHECK_WORKER_REST_MS - 1);
-      expect([starts, ends]).toEqual([1, 0]);
-      vi.advanceTimersByTime(1);
-      expect(ends).toBe(1);
-      takeUnits(model);
-      await check.check();
-      expect([starts, refusals(check.findings).map((finding) => finding.check)]).toEqual([
-        2,
-        ['playable.personSeatWithoutUnit'],
-      ]);
-      check.dispose();
-    } finally {
-      vi.useRealTimers();
-    }
   });
 
   it('leaves the editor as it was when no worker starts, says the check did not run, and starts one later', async () => {

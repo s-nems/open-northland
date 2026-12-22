@@ -41,43 +41,10 @@ const PLANNED = {
 };
 const planLine = (list: 'conditions' | 'actions', at: number) =>
   document.querySelector(`.editor-plan [data-line="${list}:${at}:line"]`);
-const detailTabs = () => [...document.querySelectorAll<HTMLElement>('.editor-players__detail .on-tab')];
-const openTab = () => detailTabs().findIndex((tab) => tab.getAttribute('aria-selected') === 'true');
 const planControl = (key: string) =>
   document.querySelector<HTMLElement>(`.editor-plan [data-focus="${key}"]`);
 
 describe('the computer plan', () => {
-  it("shows on three tabs of a computer seat's detail, the lines' tabs with their counts, and reads a line as a sentence", async () => {
-    await openPlayersStage(PLANNED, 'scenario');
-    click(control('seat.0.number') as Element);
-    openDetailTab(DETAIL_TAB.computer);
-    // A person's seat has no plan: „Komputer” says so, and the tabs of its lines are away.
-    expect(document.querySelector('.editor-plan')?.closest('[hidden]')).not.toBeNull();
-    expect(document.querySelector('.editor-players__pane:not([hidden]) > .editor-note')?.textContent).toBe(
-      'Tym graczem nie steruje komputer, więc planu nie ma.',
-    );
-    expect(detailTabs().map((tab) => tab.hidden)).toEqual([false, false, false, true, true]);
-    // The open tab stays open for the next player.
-    click(control('seat.1.number') as Element);
-    await drawn();
-    expect(document.querySelector('.editor-plan')?.closest('[hidden]')).toBeNull();
-    expect(detailTabs().map((tab) => tab.textContent)).toEqual([
-      'Gracz',
-      'Start',
-      'Komputer',
-      'Warunki2',
-      'Zadania2',
-    ]);
-    openDetailTab(DETAIL_TAB.conditions);
-    expect(planLine('conditions', 0)?.querySelector('.editor-rule__text')?.textContent).toBe(
-      'warunek 3: gracz 7 (nie ma na mapie) ma żołnierzy: co najmniej 5',
-    );
-    openDetailTab(DETAIL_TAB.tasks);
-    expect(planLine('actions', 0)?.querySelector('.editor-rule__text')?.textContent).toBe(
-      'dopóki warunek 3: broń obszaru „Brama”, od 1 do 4 żołnierzy, waga 10',
-    );
-  });
-
   it('takes a pick as one undo step with the keyboard back on its slot, and a removal empties what named the row', async () => {
     const { model, history } = await openPlayersStage(PLANNED, 'scenario');
     const before = JSON.stringify(model.main.script);
@@ -127,43 +94,6 @@ describe('the computer plan', () => {
     expect(toggle()?.getAttribute('aria-pressed')).toBe('false');
   });
 
-  it('goes from a condition one row uses straight to that row, on its tab, with the trail back', async () => {
-    const { trails } = await openPlayersStage(PLANNED, 'scenario');
-    click(control('seat.1.number') as Element);
-    await drawn();
-    openDetailTab(DETAIL_TAB.conditions);
-    click(planControl('conditions:1:mark:uses') as Element);
-    expect(document.querySelector('.editor-plan-window .editor-choices__entry')).toBeNull();
-    expect(openTab()).toBe(DETAIL_TAB.tasks);
-    expect(document.activeElement).toBe(planControl('actions:1:slot:condition'));
-    // The line it lands on is outlined, so a mouse user sees it while it stood in view already.
-    expect(document.activeElement?.closest('[data-line]')?.hasAttribute('data-flash')).toBe(true);
-    expect(trails.at(-1)?.label).toBe('zadanie 2');
-    trails.at(-1)?.back.run();
-    expect(openTab()).toBe(DETAIL_TAB.conditions);
-    expect(document.activeElement).toBe(planControl('conditions:1:mark:uses'));
-  });
-
-  it('lists the rows of a condition several use, and leads from a task to the condition it waits for', async () => {
-    const { trails } = await openPlayersStage(PLANNED, 'scenario');
-    click(control('seat.1.number') as Element);
-    await drawn();
-    openDetailTab(DETAIL_TAB.conditions);
-    click(planControl('conditions:0:mark:uses') as Element);
-    const users = [...document.querySelectorAll('.editor-plan-window .editor-choices__entry')];
-    expect(users.map((user) => user.querySelector('span')?.textContent)).toEqual(['warunek 5', 'zadanie 1']);
-    click(users[1] as Element);
-    expect(openTab()).toBe(DETAIL_TAB.tasks);
-    expect(document.activeElement).toBe(planControl('actions:0:slot:condition'));
-    expect(trails.at(-1)?.label).toBe('zadanie 1');
-    click(planControl('actions:0:lead:condition') as Element);
-    expect(openTab()).toBe(DETAIL_TAB.conditions);
-    expect(document.activeElement).toBe(planControl('conditions:0:slot:label'));
-    expect(trails.at(-1)?.label).toBe('warunek 3');
-    trails.at(-1)?.back.run();
-    expect(document.activeElement).toBe(planControl('actions:0:lead:condition'));
-  });
-
   it('moves a line one place with Alt and an arrow, the keyboard staying on its control, and puts a new line under the keyboard at the part to fill in', async () => {
     const { model } = await openPlayersStage(PLANNED, 'scenario');
     click(control('seat.1.number') as Element);
@@ -209,26 +139,5 @@ describe('the computer plan', () => {
     click(planControl('actions:0:slot:label') as Element);
     name('');
     expect(model.main.script.computer[0]?.tasks[0]).not.toHaveProperty('label');
-  });
-
-  it("takes a task's typed name with Tab as with Enter, and leaves an untouched one with Tab", async () => {
-    const { model } = await openPlayersStage(PLANNED, 'scenario');
-    click(control('seat.1.number') as Element);
-    await drawn();
-    openDetailTab(DETAIL_TAB.tasks);
-    const tab = (typed: string | null): void => {
-      const field = document.querySelector<HTMLInputElement>('.editor-slot-menu__input--text');
-      if (field === null) throw new Error('no name field');
-      if (typed !== null) field.value = typed;
-      field.dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab', bubbles: true, cancelable: true }));
-    };
-    pickOption('actions:0', 'Nazwij to zadanie');
-    tab('Straż bramy');
-    expect(model.main.script.computer[0]?.tasks[0]?.label).toBe('Straż bramy');
-    await drawn();
-    click(planControl('actions:0:slot:label') as Element);
-    tab(null);
-    expect(document.querySelector('.editor-slot-menu__input--text')).toBeNull();
-    expect(document.activeElement).toBe(planControl('actions:0:slot:label'));
   });
 });

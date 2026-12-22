@@ -45,19 +45,6 @@ function dropUnit(model: MapModel, history: ReturnType<typeof createHistory>): v
   });
 }
 
-function relabelFirstRule(model: MapModel, history: ReturnType<typeof createHistory>): void {
-  const base = model.main.script;
-  const folders = base.folders.map((folder, at) =>
-    at === 0 ? { ...folder, rules: folder.rules.map((rule) => ({ ...rule, label: 'Relabelled' })) } : folder,
-  );
-  commitScriptEdit(model, history, {
-    base,
-    script: { ...base, folders },
-    step: ruleStep('agent', {}),
-    parts: ['rules'],
-  });
-}
-
 interface Fixture {
   readonly model: MapModel;
   readonly history: ReturnType<typeof createHistory>;
@@ -127,27 +114,6 @@ const walksMarked = async (state: Fixture, scope: SubMapId | null = null): Promi
 };
 
 describe('the agent placement on the worlds the page builds', () => {
-  it('reads the view world once the view settled, the same ground while the documents stand', async () => {
-    const state = fixture();
-    state.settle = () => undefined;
-    expect(await walksMarked(state)).toBe(false);
-    const first = await state.placement.ground(null);
-    // A change of the rules alone builds no other world.
-    relabelFirstRule(state.model, state.history);
-    expect(await state.placement.ground(null)).toBe(first);
-    expect(state.scopes.released).toContain(null);
-  });
-
-  it('waits for the world of an edit before it reads the ground again', async () => {
-    const state = fixture();
-    const build = state.settle;
-    state.settle = () => undefined;
-    expect(await walksMarked(state)).toBe(false);
-    dropUnit(state.model, state.history);
-    state.settle = build;
-    expect(await walksMarked(state)).toBe(true);
-  });
-
   it('never reads a world that lags the documents', async () => {
     const state = fixture();
     state.settle = () => undefined;

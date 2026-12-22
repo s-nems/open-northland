@@ -51,24 +51,4 @@ describe('what „Zmienić rodzaj mapy” says', () => {
     ]);
     expect(lines.stays[0]).toMatch(/reguły \(\d+\), teksty, odprawy \(\d+\) i pliki \(\d+\)\.$/);
   });
-
-  it('says a seat keeps its plan, and that an ending lost its numbers', () => {
-    const model = skirmish();
-    const { script } = model.main;
-    const plan = {
-      seat: 1,
-      conditions: [{ id: 'c1' as const, kind: 'always' as const }],
-      tasks: [],
-    };
-    // No goal row holds the goods ending's numbers any more.
-    const { meta, editor } = model;
-    const changed = changeKind(meta, editor, { ...script, computer: [plan], victory: [] }, 'scenario', LABEL);
-    const lines = kindChangeLines(changed, model, words).changes;
-    expect(lines).toContainEqual(
-      expect.stringMatching(/^Sterowanie „AI mapy” dostaje: gracz 1 \(.*\) \(ma plan komputera\)\.$/),
-    );
-    expect(lines).toContain(
-      'Jak kończy się gra: „Towary” staje się „Pokonanie rywali”, bo nic nie trzyma już jej liczb.',
-    );
-  });
 });

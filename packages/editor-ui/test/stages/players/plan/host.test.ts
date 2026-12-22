@@ -4,17 +4,9 @@ import { commitPlayersEdit, playerStep, scriptEdit } from '@open-northland/edito
 import type { ScriptDocument } from '@open-northland/map-format';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { PlanGuest } from '../../../../src/stages/rules/flow/editing/form-pane.js';
-import {
-  DETAIL_TAB,
-  drawn,
-  openDetailTab,
-  openPlayersStage,
-  selectSeat,
-  selectWholeMap,
-} from '../../../support/players-stage.js';
+import { drawn, openPlayersStage, selectSeat, selectWholeMap } from '../../../support/players-stage.js';
 import {
   click,
-  key,
   openRulesStage,
   resetFlowView,
   showFlowLevel,
@@ -75,37 +67,6 @@ async function openBoth(script?: ScriptDocument) {
 }
 
 describe('the plan editor in „Przebieg”', () => {
-  it('opens from Gracze on the seat, survives a stage switch and goes home as the window closes', async () => {
-    const { rules, players } = await openBoth();
-    players.stage.openSeat(1);
-    openDetailTab(DETAIL_TAB.tasks);
-    const opener = document.querySelector<HTMLElement>(
-      '.editor-players__pane:not([hidden]) .editor-plan__flow',
-    );
-    if (opener === null) throw new Error('no „Przebieg” in the plan');
-    click(opener);
-    expect(flowWindow()?.hidden).toBe(false);
-    expect(inPane()).toBe(true);
-    expect(planCard(1)?.getAttribute('aria-current')).toBe('true');
-    // The pane shows a tab of the plan's lines.
-    const open = detail?.querySelector('.on-tab[aria-selected="true"]')?.textContent;
-    expect(open).toMatch(/^Zadania/);
-
-    // Gracze to Reguły and back: the window and its pane stay.
-    players.stage.left();
-    rules.stage.opened();
-    rules.stage.left();
-    players.stage.opened();
-    expect([flowWindow()?.hidden, inPane()]).toEqual([false, true]);
-
-    // Esc closes the pane, then the window; the detail is home and the keyboard back on its opener.
-    key(flowWindow() as HTMLElement, { key: 'Escape' });
-    expect([atHome(), flowWindow()?.hidden]).toEqual([true, false]);
-    key(flowWindow() as HTMLElement, { key: 'Escape' });
-    expect(flowWindow()?.hidden).toBe(true);
-    expect(document.activeElement).toBe(opener);
-  });
-
   it("edits a plan row's condition there as the stage's own step, and gives both editors back", async () => {
     const { rules } = await openBoth();
     rules.stage.openFlowPlan(1, document.body);

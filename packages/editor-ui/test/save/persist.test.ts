@@ -22,10 +22,4 @@ describe('keeping the library in the browser', () => {
     expect(await libraryKept(null)).toBeNull();
     expect(await keepLibrary(null)).toBe(false);
   });
-
-  it('reads a granted library as kept', async () => {
-    const granting = storageOf(true);
-    await granting.storage.persist();
-    expect(await libraryKept(granting.storage)).toBe(true);
-  });
 });

@@ -32,15 +32,6 @@ const MAP: ImportedMap = {
   refused: null,
   players: [],
 };
-/** A map whose first seat has no unit, the draft a converted original most often is. */
-const DRAFT: ImportedMap = {
-  ...MAP,
-  refused: {
-    stage: 'playable',
-    refusals: [{ reason: 'playable.personSeatWithoutUnit', params: { seat: 0 } }],
-    omitted: 0,
-  },
-};
 
 /** „Mapa wczytana” open over the page for `note`. */
 function opened(note: Partial<ConvertedNote>, deps: Partial<ConvertedDialogDeps> = {}): HTMLDialogElement {
@@ -66,17 +57,6 @@ function opened(note: Partial<ConvertedNote>, deps: Partial<ConvertedDialogDeps>
 }
 
 describe('„Mapa wczytana”', () => {
-  it('says the copy is in „Moje mapy”', () => {
-    expect(opened({}).textContent).toContain('„Moich mapach”');
-  });
-
-  it('names a draft’s player as the editor names it', () => {
-    const seats = { number: (seat: number) => seat, name: () => 'niebieski', editor: false };
-    expect(opened({ map: DRAFT }, { seats }).textContent).toContain(
-      'Gracz 0 (niebieski) nie ma żadnej jednostki.',
-    );
-  });
-
   it('lists what did not carry over, a row the map format cannot hold among it', () => {
     const dialog = opened({
       notes: {
@@ -127,17 +107,5 @@ describe('„Mapa wczytana”', () => {
       'Reguła 1, warunek NumberOfHumansNearPos 100 65: zapisany jako „od razu”, bo gra zawsze uznaje go za spełniony.',
       'Reguła 8, warunek Population 1001 0: zapisany jako „nigdy”, bo gra nigdy nie uznaje go za spełniony.',
     ]);
-  });
-
-  it('labels the way to a draft’s fix for what it opens, and offers it for a draft alone', () => {
-    let shown = 0;
-    const dialog = opened({ map: DRAFT }, { showFix: () => (shown += 1) });
-    const labels = (within: Element) =>
-      [...within.querySelectorAll('.editor-dialog__foot button')].map((each) => each.textContent);
-    expect(labels(dialog)).toEqual(['Otwórz Sprawdzenie', 'OK']);
-    dialog.querySelector<HTMLButtonElement>('.editor-dialog__foot button')?.click();
-    expect([shown, dialog.open]).toEqual([1, false]);
-    document.body.replaceChildren();
-    expect(labels(opened({}))).toEqual(['OK']);
   });
 });

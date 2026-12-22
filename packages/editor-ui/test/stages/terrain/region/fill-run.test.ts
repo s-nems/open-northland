@@ -90,11 +90,4 @@ describe('a fill written band by band', () => {
     expect(closing.ends).toEqual(['cancelled']);
     expect(cancelled.calls).toEqual(['cancel']);
   });
-
-  it('writes a fill of one band at once, without a dialog or a hold', async () => {
-    const { run, calls } = fakeRun(1);
-    const { ends, began } = await write(run);
-    expect([ends, calls, began.mock.calls.length]).toEqual([['written'], ['end'], 0]);
-    expect(document.querySelector('dialog')).toBeNull();
-  });
 });

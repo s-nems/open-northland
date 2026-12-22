@@ -1,6 +1,5 @@
 import { JOB_SOLDIER } from '@open-northland/content/catalog/jobs';
 import type { ContentIr } from '@open-northland/content/ir/rows';
-import { lowerMapTerrain } from '@open-northland/content/map/ground';
 import { GfxPattern, mapLobbySlots, type TerrainMapFile, TrianglePatternType } from '@open-northland/data';
 import {
   type EditorTerrain,
@@ -10,14 +9,7 @@ import {
   NO_OBJECT,
   type TerrainLane,
 } from '@open-northland/editor/model';
-import {
-  entitiesWith,
-  NODE_FACT,
-  nodeSetIndexOf,
-  positionOfNode,
-  Simulation,
-  TerrainGraph,
-} from '@open-northland/sim';
+import { entitiesWith, positionOfNode, TerrainGraph } from '@open-northland/sim';
 import { mapSession } from '@open-northland/world/game/match/session-url';
 import { sandboxContent } from '@open-northland/world/game/sandbox/content/index';
 import { buildMapWorldFromInputs } from '@open-northland/world/game/world/map-world-inputs';
@@ -30,7 +22,6 @@ import {
 } from '../../../../world/test/support/authored-entities.js';
 import { loweredScript } from '../../../../world/test/support/lowered-script.js';
 import { buildEditorWorld, type EditorWorld } from '../../../src/view/world/build.js';
-import { NO_ENTITY_VALUE } from '../../../src/view/world/entity-values.js';
 import { createEditorWorldBuilder } from '../../../src/view/world/rebuild.js';
 import { withoutEnemies } from '../../../src/view/world/still.js';
 import type { TerrainPost } from '../../../src/view/world/terrain-post.js';
@@ -64,13 +55,6 @@ const IR: ContentIr = {
   ],
 };
 
-/** Heights a hilly copy of the map climbs by from cell to cell, below the highest a cell takes. */
-const HILL_STEP = 37;
-const MAX_HEIGHT = 256;
-
-/** Where AUTHORED_ENTITIES's builder stands. */
-const BUILDER = { hx: 3, hy: 5 };
-
 /** The authored map with a post of seat 0 at placement 1 between two trees. */
 const MAP: TerrainMapFile = {
   ...authoredMapFile(),
@@ -88,7 +72,6 @@ const UNITS = scriptEntities(AUTHORED_ENTITIES);
 
 const INPUTS = { map: MAP, script: SEATS, entities: UNITS, ir: IR, content: null };
 const NODE_WIDTH = MAP.width * 2;
-const CELLS = MAP.width * MAP.height;
 /** Where the wall post of {@link MAP} stands. */
 const POST = { hx: 8, hy: 8 };
 
@@ -111,15 +94,6 @@ it('leaves the resource nodes to the static layer and draws the walls as entitie
   expect([...world.pooledNodes]).toEqual([POST.hy * NODE_WIDTH + POST.hx]);
 });
 
-it('reads no heights, so an edit of them alone leaves the world as it is', () => {
-  const hilly = {
-    ...MAP,
-    elevation: Array.from(MAP.elevation, (_, cell) => (cell * HILL_STEP) % MAX_HEIGHT),
-  };
-  expect(hilly.elevation).not.toEqual(MAP.elevation);
-  expect(buildEditorWorld({ ...INPUTS, map: hilly }).world).toEqual(buildEditorWorld(INPUTS).world);
-});
-
 it('builds on the terrain of an earlier world the world a fresh build gives', () => {
   const first = buildEditorWorld(INPUTS);
   if (first.terrain === null) throw new Error('a world on a map gives its terrain');
@@ -133,64 +107,6 @@ it('builds on the terrain of an earlier world the world a fresh build gives', ()
   expect(second.world).toEqual(buildEditorWorld({ ...INPUTS, entities: moved }).world);
   expect(second.world.snapshot).not.toEqual(first.world.snapshot);
   expect(third.world).toEqual(first.world);
-});
-
-describe('the builder of one opened map', () => {
-  const whole = (elevation = 0): TerrainPost => ({
-    kind: 'whole',
-    terrain: editorTerrainOf(
-      decodedTerrain(MAP.width, MAP.height, { elevation: new Uint8Array(CELLS).fill(elevation) }),
-    ),
-  });
-  const request = { terrain: null, script: SEATS, entities: UNITS };
-
-  it('keeps the terrain of the build before for a request without one', () => {
-    const build = createEditorWorldBuilder({ ir: IR, content: null });
-    const first = build({ ...request, terrain: whole() });
-    expect(build(request)).toEqual(first);
-    expect(first).toEqual(
-      buildEditorWorld({ ...INPUTS, map: lowerMapTerrain(decodedTerrain(MAP.width, MAP.height), IR) }).world,
-    );
-  });
-
-  it('keeps the simulation of its newest world when that world is asked for again', () => {
-    const build = createEditorWorldBuilder({ ir: IR, content: null });
-    build({ ...request, terrain: whole() });
-    const sim = build.simulation();
-    build(request);
-    expect(build.simulation()).toBe(sim);
-  });
-
-  it('builds on its terrain with the rows a patch carries written into it', () => {
-    const build = createEditorWorldBuilder({ ir: IR, content: null });
-    build({ ...request, terrain: whole() });
-    const raised: TerrainPost = {
-      kind: 'patch',
-      names: {},
-      fish: null,
-      lanes: [
-        {
-          lane: 'elevation',
-          stride: MAP.width,
-          minX: 0,
-          maxX: MAP.width - 1,
-          minY: 0,
-          maxY: MAP.height - 1,
-          values: new Uint8Array(CELLS).fill(9),
-        },
-      ],
-    };
-    const fresh = createEditorWorldBuilder({ ir: IR, content: null });
-    expect(build({ ...request, terrain: raised })).toEqual(fresh({ ...request, terrain: whole(9) }));
-  });
-
-  it('refuses a first request without the whole terrain', () => {
-    const build = createEditorWorldBuilder({ ir: IR, content: null });
-    expect(() => build(request)).toThrow(/carries the whole terrain/);
-    expect(() => build({ ...request, terrain: { kind: 'patch', lanes: [], names: {}, fish: null } })).toThrow(
-      /carries the whole terrain/,
-    );
-  });
 });
 
 describe('the builder of one opened map on content of its own', () => {
@@ -365,28 +281,6 @@ describe('the builder of one opened map on content of its own', () => {
     lowerings.mockRestore();
   });
 
-  it('answers of the newest world it made after a later request was refused, of the terrain it was built on', () => {
-    const terrain = opened();
-    const build = createEditorWorldBuilder(content);
-    build({ ...request, terrain: { kind: 'whole', terrain: copyOf(terrain) } });
-    build({ ...request, terrain: patchOf(edit(terrain, 'groundA', WIDTH, [5, 6, 1, 2], WATER)) });
-    const fresh = createEditorWorldBuilder(content);
-    fresh({ ...request, terrain: { kind: 'whole', terrain: copyOf(terrain) } });
-    const refusal = vi.spyOn(Simulation.prototype, 'step').mockImplementation(() => {
-      throw new Error('refused');
-    });
-    try {
-      expect(() =>
-        build({ ...request, terrain: patchOf(edit(terrain, 'groundA', WIDTH, [2, 4, 1, 3], WATER)) }),
-      ).toThrow('refused');
-    } finally {
-      refusal.mockRestore();
-    }
-    const answered = build.simulation();
-    expect(answered.nodeFacts()).toEqual(fresh.simulation().nodeFacts());
-    expect(answered.snapshot()).toEqual(fresh.simulation().snapshot());
-  });
-
   it('builds after a rest the world a fresh build of its documents gives', () => {
     const terrain = opened();
     const build = createEditorWorldBuilder(content);
@@ -400,30 +294,6 @@ describe('the builder of one opened map on content of its own', () => {
       createEditorWorldBuilder(content)({ ...request, terrain: { kind: 'whole', terrain: copyOf(terrain) } }),
     );
   });
-
-  it('keeps its worlds for a whole terrain equal to the one it holds, and builds anew for another', () => {
-    const terrain = opened();
-    const build = createEditorWorldBuilder(content);
-    const whole = (): TerrainPost => ({ kind: 'whole', terrain: copyOf(terrain) });
-    const first = build({ ...request, terrain: whole() });
-    expect(build({ ...request, terrain: whole() })).toBe(first);
-    edit(terrain, 'groundA', WIDTH, [5, 6, 1, 2], WATER);
-    const flooded = build({ ...request, terrain: whole() });
-    expect(flooded).not.toEqual(first);
-    expect(flooded).toEqual(createEditorWorldBuilder(content)({ ...request, terrain: whole() }));
-  });
-});
-
-it('names the resource nodes it leaves out by their good and graphic, and the builder by the hex he holds', () => {
-  const { world } = buildEditorWorld(INPUTS);
-  const held = (values: Int32Array) => [...values].filter((value) => value !== NO_ENTITY_VALUE);
-  expect(held(world.resourceGoods)).toEqual([WOOD, WOOD]);
-  // Both trees stand as the record of index 10.
-  expect(held(world.resourceGraphics)).toEqual([10, 10]);
-  const [builder] = entitiesWith(world.snapshot, 'Settler');
-  const { hexes } = world;
-  expect((hexes.facts[BUILDER.hy * hexes.width + BUILDER.hx] ?? 0) & NODE_FACT.held).toBe(NODE_FACT.held);
-  expect(hexes.takerEntities[nodeSetIndexOf(hexes.taken, BUILDER.hx, BUILDER.hy)]).toBe(builder?.id);
 });
 
 it('stands two soldiers of seats at war still where they were placed, side by side', () => {

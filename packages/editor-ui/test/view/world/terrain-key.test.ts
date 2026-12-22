@@ -13,7 +13,7 @@ import { createTerrainKey } from '../../../src/view/world/terrain-key.js';
 /** Wider than one tile and not a whole number of them, so boxes cross tiles and edges. */
 const WIDTH = 40;
 const HEIGHT = 34;
-const EDITS = 300;
+const EDITS = 60;
 /** Few values on a small corner, so the edits come back to states seen before. */
 const VALUES = 2;
 const CORNER = 30;

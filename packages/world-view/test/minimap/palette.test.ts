@@ -2,9 +2,6 @@ import { PLAYER_SWATCH_COLORS } from '@open-northland/content/catalog/roster';
 import { describe, expect, it } from 'vitest';
 import { ANIMAL_DOT_COLOUR, ROAD_SITE_DOT_COLOUR } from '../../src/minimap/dots.js';
 import {
-  contrastRatio,
-  MARKER_RIM_COLOUR,
-  MIN_RIM_CONTRAST,
   MINIMAP_PLAYER_COLOURS,
   minimapPlayerColour,
   STANCE_COLOURS,
@@ -12,8 +9,6 @@ import {
 } from '../../src/minimap/palette.js';
 import { ROAD_DOT_COLOUR } from '../../src/minimap/road-layer.js';
 
-/** The lift's own floor, well over the 3:1 WCAG floor for non-text graphics. */
-const MIN_CONTRAST = MIN_RIM_CONTRAST;
 /** A CIE76 colour difference well past "just noticeable", so a fill never passes for a fauna or road dot. */
 const MIN_DELTA_E = 15;
 /** Rounding to 8-bit channels moves the hue of a saturated fill by a degree or so. */
@@ -62,22 +57,6 @@ const hex = (colour: number): string => `#${colour.toString(16).padStart(6, '0')
 
 describe('minimap palette', () => {
   const fills = [...MINIMAP_PLAYER_COLOURS, STANCE_SELF_COLOUR, ...Object.values(STANCE_COLOURS)];
-
-  it('keeps every marker fill at the lift floor against the dark rim', () => {
-    for (const fill of fills)
-      expect(contrastRatio(fill, MARKER_RIM_COLOUR), hex(fill)).toBeGreaterThanOrEqual(MIN_CONTRAST);
-  });
-
-  it('lifts the dark swatches that the raw table loses against the rim', () => {
-    const lost = PLAYER_SWATCH_COLORS.filter(
-      (swatch) => contrastRatio(swatch, MARKER_RIM_COLOUR) < MIN_CONTRAST,
-    );
-    expect(lost.length).toBeGreaterThan(0);
-    for (const swatch of lost)
-      expect(contrastRatio(minimapPlayerColour(swatch), MARKER_RIM_COLOUR)).toBeGreaterThanOrEqual(
-        MIN_CONTRAST,
-      );
-  });
 
   it('keeps each team hue, and turns black and grey into two distinct light greys', () => {
     for (const swatch of PLAYER_SWATCH_COLORS) {

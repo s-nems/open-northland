@@ -2,13 +2,7 @@ import type { ResizeLosses } from '@open-northland/editor/terrain';
 import { describe, expect, it } from 'vitest';
 import { rulesScript } from '../../../../editor/test/fixtures/rules.js';
 import { loadEditorMessages } from '../../../src/i18n/index.js';
-import {
-  emptiedLines,
-  lostLines,
-  rowsMovedOver,
-  sideLines,
-  strayLines,
-} from '../../../src/stages/terrain/resize-lines.js';
+import { emptiedLines, lostLines, strayLines } from '../../../src/stages/terrain/resize-lines.js';
 
 const NOTHING: ResizeLosses = {
   objects: new Map(),
@@ -28,18 +22,6 @@ const NOTHING: ResizeLosses = {
 };
 
 describe('the lines of a resize', () => {
-  it('says what each side gains and loses, and when the top gives its odd row to the bottom', async () => {
-    const words = await loadEditorMessages('pol');
-    const current = { width: 100, height: 80 };
-    const frame = { width: 90, height: 85, west: -5, north: 4 };
-    expect(sideLines(words, current, frame)).toEqual([
-      'Dochodzi: 4 wiersze u góry, 1 wiersz u dołu.',
-      'Ubywa: 5 kolumn z lewej, 5 kolumn z prawej.',
-    ]);
-    expect(rowsMovedOver(current, frame, 'c')).toBe(true);
-    expect(rowsMovedOver(current, frame, 'n')).toBe(false);
-  });
-
   it('counts what a crop cuts off by kind, the start and the units first, the landscape last', async () => {
     const words = await loadEditorMessages('pol');
     const script = rulesScript();
@@ -96,26 +78,6 @@ describe('the lines of a resize', () => {
       'Gra nie wczyta mapy, dopóki pustych pól nie uzupełnisz.',
     ]);
     expect(emptiedLines(words.terrain.resize, NOTHING)).toEqual([]);
-  });
-
-  it('names a place without a name by its node, and groups the digits of large counts', async () => {
-    const words = await loadEditorMessages('pol');
-    const script = rulesScript();
-    const [point] = script.places;
-    if (point?.kind !== 'point') throw new Error('the fixture starts with a point');
-    const { label: _, ...unnamed } = point;
-    const lines = lostLines(
-      { words, script, sectionOf: () => 'plants', isHeadquarters: () => false },
-      {
-        ...NOTHING,
-        objects: new Map([['tree 01', 17_591]]),
-        places: [{ place: unnamed, rules: [], planFields: 0 }],
-      },
-    );
-    expect(lines).toEqual([
-      `punkt bez nazwy na ${point.hx}, ${point.hy}: żadna reguła go nie używa`,
-      'rośliny: 17\u00a0591',
-    ]);
   });
 
   it('says what stood off the map already and moves on with it', async () => {

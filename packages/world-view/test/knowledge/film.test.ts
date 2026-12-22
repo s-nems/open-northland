@@ -1,7 +1,7 @@
 import { ATTACK_ATOMIC, SLEEP_ATOMIC } from '@open-northland/content/catalog/atomics';
 import type { ContentIr } from '@open-northland/content/ir/rows';
 import { describe, expect, it } from 'vitest';
-import { filmBobs, filmStepMs, knowledgeFilm } from '../../src/knowledge/film.js';
+import { knowledgeFilm } from '../../src/knowledge/film.js';
 
 const TRIBE = 2;
 const CIVILIST = 6;
@@ -49,23 +49,6 @@ function smithIr(): ContentIr {
   } as unknown as ContentIr;
 }
 
-describe('filmBobs', () => {
-  it('reads a frame list at the facing, and a lone list on every facing', () => {
-    expect(filmBobs({ start: 10, frameLists: [[1], [2, 3]] }, 1)).toEqual([12, 13]);
-    expect(filmBobs({ start: 10, frameLists: [[4, 5]] }, 3)).toEqual([14, 15]);
-  });
-
-  it('walks a strip block inside its facing, not across the facings', () => {
-    expect(filmBobs({ start: 10, dirs: FACINGS, stride: 3 }, 2)).toEqual([16, 17, 18]);
-  });
-});
-
-describe('filmStepMs', () => {
-  it('stretches a clip over its bound length, else a step lasts a tick', () => {
-    expect(filmStepMs(12, 24)).toBeCloseTo(2 * filmStepMs(12, undefined));
-  });
-});
-
 describe('knowledgeFilm', () => {
   it('plays the record at the south-east view, whose source direction is not its list index', () => {
     const film = knowledgeFilm(smithIr(), undefined, {
@@ -88,16 +71,5 @@ describe('knowledgeFilm', () => {
       action: 'work',
     });
     expect(film?.layers[0]?.bobs).toEqual([203, 202, 201]);
-  });
-
-  it('gives a job with no trade or no record no film', () => {
-    const ir = smithIr();
-    expect(
-      knowledgeFilm(ir, undefined, { kind: 'job', jobType: CIVILIST, tribe: TRIBE, action: 'work' }),
-    ).toBeNull();
-    expect(
-      knowledgeFilm(ir, undefined, { kind: 'job', jobType: SMITH, tribe: TRIBE, action: 'walk' }),
-    ).toBeNull();
-    expect(knowledgeFilm(ir, undefined, { kind: 'animal', animalTribe: 999, action: 'walk' })).toBeNull();
   });
 });

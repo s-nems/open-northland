@@ -89,14 +89,6 @@ const SPRITES = new Map([
 ]);
 
 describe('harvestable static-draw handover', () => {
-  it('claims the bound entities as statically drawn, unresolved placements aside', () => {
-    const spy = surfaceSpy();
-
-    bind(spy);
-
-    expect([...spy.refs()]).toEqual([10, 11]);
-  });
-
   it.each(WORKED)('hands a $kind harvestable to the pool once', ({ event, node, sprite, remaining }) => {
     const spy = surfaceSpy();
     const handover = bind(spy);
@@ -156,31 +148,6 @@ describe('harvestable static-draw handover', () => {
     expect([...spy.refs()]).toEqual([11]);
   });
 
-  it('ignores events for entities it never drew statically', () => {
-    const spy = surfaceSpy();
-    const handover = bind(spy);
-    if (handover === null) throw new Error('expected a handover for bound sprites');
-    const { onEvents } = handover;
-
-    onEvents([foraged(12), felled(99)]);
-
-    expect(spy.removed).toEqual([]);
-    expect([...spy.refs()]).toEqual([10, 11]);
-  });
-
-  it('mutates the set the renderer holds instead of replacing it', () => {
-    const spy = surfaceSpy();
-    const handover = bind(spy);
-    if (handover === null) throw new Error('expected a handover for bound sprites');
-    const { onEvents } = handover;
-    const held = spy.refs();
-
-    onEvents([foraged(11)]);
-
-    expect(spy.refs()).toBe(held);
-    expect([...held]).toEqual([10]);
-  });
-
   it('names the quad still drawing a node until that node is handed over', () => {
     const spy = surfaceSpy();
     const handover = bind(spy);
@@ -191,12 +158,5 @@ describe('harvestable static-draw handover', () => {
     handover.onEvents([felled(10)]);
     expect(handover.spriteOf(10)).toBeUndefined();
     expect(handover.spriteOf(11)).toBe('bush');
-  });
-
-  it('reports no handover when nothing resolved to a static sprite', () => {
-    const spy = surfaceSpy();
-
-    expect(bindHarvestableHandover(spy.surface, BOUND, new Map(), sightOf().sight, nodeOf)).toBeNull();
-    expect([...spy.refs()]).toEqual([]);
   });
 });

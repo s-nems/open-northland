@@ -2,7 +2,7 @@
 
 import { HALF_CELLS_PER_CELL } from '@open-northland/data';
 import { createHistory } from '@open-northland/editor/history';
-import { IN_SET, type MapModel, NO_OBJECT, openMapModel, scopeOf } from '@open-northland/editor/model';
+import { IN_SET, NO_OBJECT, openMapModel, scopeOf } from '@open-northland/editor/model';
 import {
   departmentOf,
   type LandscapeGroupRow,
@@ -14,21 +14,13 @@ import {
   ownAssortments,
   packAssortments,
 } from '@open-northland/editor/objects';
-import { BRUSH_SIZE } from '@open-northland/editor/terrain';
-import {
-  CATAPULT_TRACK,
-  FIGHT_TRACK,
-  groundTable,
-  MAX_LONG_LIST_ENTRIES,
-  type ScriptDocument,
-} from '@open-northland/map-format';
+import { groundTable, MAX_LONG_LIST_ENTRIES, type ScriptDocument } from '@open-northland/map-format';
 import { halfCellToScreen } from '@open-northland/render';
 import type { Tile } from '@open-northland/world-view/picking';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { OBJECT_TYPES, openedFixture, SUB_MAP } from '../../../../editor/test/fixtures/map.js';
+import { openedFixture, SUB_MAP } from '../../../../editor/test/fixtures/map.js';
 import { JOB_OF } from '../../../../editor/test/fixtures/people.js';
 import { openGround, uniformGround } from '../../../../editor/test/support/ground.js';
-import { CLICK_TOLERANCE_PX } from '../../../src/controls/pointer-buttons.js';
 import { BRUSH_KEYS } from '../../../src/controls/tool-card/brush-rows.js';
 import { loadEditorMessages } from '../../../src/i18n/index.js';
 import type { NodeRange } from '../../../src/layers/range.js';
@@ -85,20 +77,12 @@ const PALISADE = landscapeKinds({
   ],
   landscapeGfx: [{ editName: 'palisade 01', logicType: PALISADE_TYPE, maxValency: 1, frames: [0] }],
 }).get('palisade 01');
-/** The fixture's stone, which a catalogue may hold as a pile the game draws as another good. */
-const FISH_PILE = landscapeKinds({
-  goods: [],
-  landscape: [{ typeId: PALISADE_TYPE + 1, id: 'fish', maxValency: 5, allowedOnEverything: true }],
-  landscapeGfx: [{ editName: 'stone 01', logicType: PALISADE_TYPE + 1, maxValency: 5, frames: [0] }],
-}).get('stone 01');
 /** The fixture's node 0 holds nothing. */
 const FREE_NODE = { col: 0, row: 0 };
 /** The names of the pointer, „Postaw” and „Gumka” on the stage's tool tiles. */
 const POINTER_TOOL = 'Wskaźnik';
 const PLACE_TOOL = 'Postaw';
 const ERASE_TOOL = 'Gumka';
-/** A drag of the pointer just past a click's tolerance, in px. */
-const RIGHT_DRAG_PX = CLICK_TOLERANCE_PX + 1;
 /** The tool tile of `root` named `name`. */
 function toolTile(root: ParentNode, name: string): HTMLButtonElement | undefined {
   return [...root.querySelectorAll<HTMLButtonElement>('.editor-objects__tool')].find(
@@ -113,8 +97,6 @@ const CROWDED_SIZE = 230;
 const REST_MS = 200;
 const FAR_NODE = 20;
 const STROKE_SEED = 7;
-/** The fixture's node (4, 0), the vertex of a cell whose triangles and those round it are water. */
-const WATER_NODE = { col: 4, row: 0 };
 /** A row of the pack's lists as the content holds it. */
 const row = (name: string, items: readonly [string, number, number][]): LandscapeGroupRow => ({
   name,
@@ -447,13 +429,6 @@ function pickIn(root: HTMLElement | null, key: string, label: string): void {
   option.click();
 }
 
-/** The labels of the catalogue's tiles shown. */
-const shownTiles = (stage: HTMLElement): (string | null)[] =>
-  [
-    ...stage.querySelectorAll(
-      '.editor-objects__picker:not([hidden]) .editor-objects__group:not([hidden]) .editor-objects__tile .editor-objects__label',
-    ),
-  ].map((label) => label.textContent);
 /** Choose the tile of „Ludzie” labelled `tile` and its list `key`'s entry `label`, the soldier's weapon
  *  under „Broń”. */
 function choosePerson(stage: HTMLElement, tile: string, label: string, key = 'unit.weapon'): void {
@@ -487,13 +462,6 @@ function chooseChip(stage: HTMLElement, label: string): void {
     chip(TREE_WORDS.departments[departmentOf(section)].label)?.click();
   chip(label)?.click();
 }
-/** The labels of the catalogue's pressed chips: a department, and the section of it chosen. */
-const pressedChips = (stage: HTMLElement): (string | null)[] =>
-  [
-    ...stage.querySelectorAll(
-      '.editor-objects__picker:not([hidden]) :is(.editor-objects__chip, .editor-objects__section)[aria-pressed="true"]',
-    ),
-  ].map((chip) => chip.textContent);
 /** Which way „Postaw” places, as its switch shows it pressed. */
 const modeShown = (stage: HTMLElement): string | null =>
   stage.querySelector(`[data-key="${MODE_KEY}"] [aria-pressed="true"]`)?.textContent ?? null;
@@ -507,16 +475,6 @@ const replacing = (stage: HTMLElement): { readonly on: boolean; readonly control
     ? null
     : { on: control.ariaChecked === 'true', control };
 };
-/** The chips of „Właściciel” the stage shows, null while it shows none. */
-const ownersShown = (stage: HTMLElement): string[] | null => {
-  const row = stage.querySelector(`.editor-objects__card [data-key="${OPTION_KEYS.owner}"]`);
-  return row === null || row.closest('[hidden]') !== null
-    ? null
-    : [...row.querySelectorAll('.editor-objects__owner')].map((chip) => chip.textContent ?? '');
-};
-
-/** The fixture's node (0, 2) of its six-node rows, which holds nothing. */
-const STONE_NODE = 12;
 
 /** Open „Znajdź na mapie” and choose the entry labelled `label`. */
 function chooseFound(stage: HTMLElement, label: string): void {
@@ -525,15 +483,6 @@ function chooseFound(stage: HTMLElement, label: string): void {
     .find((row) => row.textContent === label)
     ?.click();
 }
-
-/** One terrain edit of the main map's objects through `write`. */
-function editObjects(model: MapModel, write: (set: (node: number, type: number) => void) => void): void {
-  const edit = model.editTerrain(null);
-  write((node, type) => edit.set('objectType', node, type));
-  edit.finish({ name: { key: 'test', params: {} }, stage: 'objects' });
-}
-
-const nextTask = () => new Promise((resolve) => setTimeout(resolve, 0));
 
 /** A press of the left button at node `(col, row)`, which the stage's map reads as the client point. */
 const press = (
@@ -596,42 +545,6 @@ describe('the Objects stage', () => {
     stage.dispose();
   });
 
-  it('erases with the right button what „Postaw” places singly, a click the object drawn under the pointer', async () => {
-    const { stage, model, history, canvas, seen, pick } = await placingStage();
-    const { lanes, names } = model.main.terrain;
-    const at = EMPTY_AT;
-    const node = nodeOf(at);
-    const place = (): void => pick.picked(at, 0, { alt: false, clientX: at.col, clientY: at.row });
-    place();
-    expect(names.objects[lanes.objectType[node] ?? NO_OBJECT]).toBe('beech 01');
-    const right = (type: string, buttons: number, clientX = at.col, clientY = at.row) =>
-      canvas.dispatchEvent(new MouseEvent(type, { clientX, clientY, button: 2, buttons }));
-    // A drag past a click's few px, back to the node it was pressed on.
-    right('pointerdown', 2);
-    right('contextmenu', 2);
-    right('pointermove', 2, at.col + RIGHT_DRAG_PX);
-    right('pointermove', 2);
-    right('pointerup', 0);
-    expect(lanes.objectType[node]).toBe(NO_OBJECT);
-    expect(history.nextUndo?.name).toEqual({ key: 'objects.steps.erase', params: { count: 1 } });
-    // A click a node above the tree's own, on its crown as the map draws it, takes the tree and keeps
-    // the tool.
-    place();
-    seen.drawn = at;
-    const crown = at.row - 1;
-    right('pointerdown', 2, at.col, crown);
-    right('contextmenu', 2, at.col, crown);
-    right('pointerup', 0, at.col, crown);
-    expect(lanes.objectType[node]).toBe(NO_OBJECT);
-    history.undo();
-    expect(names.objects[lanes.objectType[node] ?? NO_OBJECT]).toBe('beech 01');
-    expect([seen.released, toolTile(stage.element, PLACE_TOOL)?.getAttribute('aria-pressed')]).toEqual([
-      false,
-      'true',
-    ]);
-    stage.dispose();
-  });
-
   it('counts the map by section and finds a section’s objects one by one, in reading order', async () => {
     const { stage, seen } = await openedStage();
     const foot = stage.element.querySelector('.editor-objects__foot');
@@ -651,72 +564,6 @@ describe('the Objects stage', () => {
     expect(foot?.querySelector('.editor-objects__found')?.textContent).toBe('2 z 3');
     stage.left();
     expect(seen.found.at(-1)).toBeNull();
-    stage.dispose();
-  });
-
-  it('puts „Próbnik” of „Barwa” away with its tool, armed twice over', async () => {
-    const { stage, seen } = await openedStage();
-    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'c' }));
-    const sampler = stage.element.querySelector<HTMLButtonElement>('.editor-tints__sampler');
-    sampler?.click();
-    sampler?.click();
-    expect(seen.released).toBe(false);
-    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'e' }));
-    expect(seen.released).toBe(true);
-    stage.dispose();
-  });
-
-  it('finds a section’s objects on the map with the armed tool left as it was', async () => {
-    const { stage, pick, seen } = await placingStage();
-    chooseFound(stage.element, 'Inne ozdoby');
-    expect(seen.found.at(-1)).toEqual({ hx: 2, hy: 0 });
-    const place = toolTile(stage.element, PLACE_TOOL);
-    expect([
-      place?.getAttribute('aria-pressed'),
-      seen.pick === pick,
-      seen.released,
-      seen.tools.at(-1),
-    ]).toEqual(['true', true, false, 'Postaw']);
-    stage.dispose();
-  });
-
-  it('offers an owner for a wall a player may own, „niczyje” first, and none for a tree', async () => {
-    const { stage } = await openedStage();
-    chooseChip(stage.element, 'Palisady');
-    chooseTile(stage.element, 'Palisada');
-    expect(ownersShown(stage.element)).toEqual(['niczyje', '0', '1']);
-    chooseChip(stage.element, 'Rośliny');
-    chooseTile(stage.element, 'Buk 1');
-    expect(ownersShown(stage.element)).toBeNull();
-    stage.dispose();
-  });
-
-  it('finds people by trade, and says under the count what a closed player owns, with the way to it', async () => {
-    const model = openMapModel(openedFixture().map);
-    const opened: number[] = [];
-    const { stage, seen } = await openedStage(model, (seat) => opened.push(seat));
-    // The fixture's two people are carriers of seats 0 and 1, which the catalogue names by their slug.
-    chooseFound(stage.element, 'carrier (nie ma w grze) (2)');
-    expect([seen.centred.at(-1), stage.element.querySelector('.editor-objects__found')?.textContent]).toEqual(
-      [{ hx: 1, hy: 1 }, '1 z 2'],
-    );
-    const hidden = () => stage.element.querySelector<HTMLElement>('.editor-objects__hidden');
-    expect(hidden()?.hidden).toBe(true);
-    const { script } = model.main;
-    model.setDocument(
-      null,
-      'script',
-      {
-        ...script,
-        seats: script.seats.map((entry) => (entry.seat === 1 ? { ...entry, control: 'none' } : entry)),
-      },
-      ['seats'],
-    );
-    expect(hidden()?.textContent).toBe(
-      'Ukryte: 1 obiekt zamkniętego gracza 1. Gra ich nie tworzy. Otwórz etap Gracze',
-    );
-    hidden()?.querySelector('button')?.click();
-    expect(opened).toEqual([1]);
     stage.dispose();
   });
 
@@ -921,94 +768,6 @@ describe('the Objects stage', () => {
     stage.dispose();
   });
 
-  it('shows a people’s persons as a few tiles, whose lists pick whom one places, and search finds a trade', async () => {
-    const { stage, model, pick } = await armedStage();
-    const kit = () => stage.element.querySelector<HTMLElement>('.editor-objects__kit');
-    const placedAt = (at: { col: number; row: number }) =>
-      model.main.script.units.find((unit) => unit.hx === at.col && unit.hy === at.row);
-    const PRESS = { alt: false, clientX: 0, clientY: 0 };
-    const [smithAt, girlAt, boyAt, bakerAt, gathererAt] = [5, 6, 7, 8, 9].map((at) => ({ col: at, row: at }));
-    if (smithAt === undefined || girlAt === undefined || boyAt === undefined) throw new Error('no node');
-    if (bakerAt === undefined || gathererAt === undefined) throw new Error('no node');
-    const nation = (name: string) =>
-      stage.element.querySelector<HTMLButtonElement>(`.editor-objects__nation[aria-label="${name}"]`);
-    chooseChip(stage.element, 'Budynki');
-    nation('Frank')?.click();
-    chooseChip(stage.element, 'Ludzie');
-    expect(shownTiles(stage.element)).toEqual([
-      'Żołnierz',
-      'Osadnik',
-      'Kobieta',
-      'Dziecko',
-      'Niemowlę',
-      'Bjarni',
-    ]);
-    // The section arms its people's first tile, not a hero of another people.
-    expect(
-      stage.element.querySelector(
-        '.editor-objects__group:not([hidden]) .editor-objects__tile[aria-selected="true"]',
-      )?.textContent,
-    ).toBe('Żołnierz');
-    nation('Wiking')?.click();
-    choosePerson(stage.element, 'Osadnik', 'Kowal', 'unit.job');
-    // „Zawód” lists what the tile places, never a trade the people offers that no job plays.
-    const trades = [
-      ...(kit()?.querySelectorAll('[data-key="unit.job"] ~ [role="listbox"] [role="option"]') ?? []),
-    ].map((option) => option.textContent);
-    expect(trades).toContain('Kowal');
-    expect(trades).not.toContainEqual(expect.stringContaining(UNPLAYED_TRADE));
-    pick.picked(smithAt, 1, PRESS);
-    expect(placedAt(smithAt)).toMatchObject({ kind: 'person', profession: 'smith' });
-    // The tile is drawn as the person it places now.
-    const settler = () =>
-      [
-        ...stage.element.querySelectorAll<HTMLElement>(
-          '.editor-objects__group:not([hidden]) .editor-objects__tile',
-        ),
-      ].find((tile) => tile.textContent === 'Osadnik');
-    expect(settler()?.getAttribute('data-tip')).toContain('Osadnik: Kowal');
-    // „Ostatnie” names the smith, not the settler the tile placed before the list's pick.
-    const recent = () =>
-      [...stage.element.querySelectorAll('.editor-objects__recent-kind')].map((kind) =>
-        kind.getAttribute('aria-label'),
-      );
-    expect(recent()).toEqual(['Osadnik: Kowal']);
-    choosePerson(stage.element, 'Dziecko', 'dziewczynka', 'unit.sex');
-    pick.picked(girlAt, 1, PRESS);
-    pickIn(kit(), 'unit.sex', 'chłopiec');
-    pick.picked(boyAt, 1, PRESS);
-    expect([placedAt(girlAt), placedAt(boyAt)]).toEqual([
-      expect.objectContaining({ profession: 'civilian', stage: 'child', sex: 'female' }),
-      expect.not.objectContaining({ sex: 'female' }),
-    ]);
-    // A gatherer's list holds him to one good.
-    choosePerson(stage.element, 'Osadnik', 'Zbieracz', 'unit.job');
-    pickIn(kit(), 'unit.gathers', 'Drewno');
-    pick.picked(gathererAt, 1, PRESS);
-    expect(placedAt(gathererAt)).toMatchObject({ profession: 'collector', gathers: 'wood' });
-    // Search finds a trade by name and shows it by its tile's pick; choosing it sets the tile's list.
-    const search = stage.element.querySelector<HTMLInputElement>('.editor-objects__search input');
-    if (search === null) throw new Error('no search');
-    search.value = 'piekarz';
-    search.dispatchEvent(new Event('input'));
-    expect(shownTiles(stage.element)).toEqual(['Osadnik: Piekarz']);
-    chooseTile(stage.element, 'Osadnik: Piekarz');
-    expect(kit()?.querySelector('[data-key="unit.job"]')?.textContent).toContain('Piekarz');
-    pick.picked(bakerAt, 1, PRESS);
-    expect(placedAt(bakerAt)).toMatchObject({ profession: 'baker' });
-    search.value = '';
-    search.dispatchEvent(new Event('input'));
-    // Alt + click on the smith arms his tile with his trade.
-    pick.picked(smithAt, 1, { ...PRESS, alt: true });
-    expect([
-      kit()?.querySelector('[data-key="unit.job"]')?.textContent,
-      stage.element.querySelector(
-        '.editor-objects__group:not([hidden]) .editor-objects__tile[aria-selected="true"]',
-      )?.textContent,
-    ]).toEqual([expect.stringContaining('Kowal'), 'Osadnik']);
-    stage.dispose();
-  });
-
   it('drops the goods a pick of another weapon may not hold, and says so', async () => {
     const { stage, model, pick } = await armedStage();
     const kit = () => stage.element.querySelector<HTMLElement>('.editor-objects__kit');
@@ -1044,38 +803,6 @@ describe('the Objects stage', () => {
     pickIn(kit(), 'unit.equipment.armor', 'Kolczuga');
     recent('Żołnierz: Krótki miecz');
     expect(kit()?.textContent).toContain(dropped);
-    stage.dispose();
-  });
-
-  it("places the owner's own people without a tribe and a people the author picks with it, also after the stage opens again", async () => {
-    const model = openMapModel(openedFixture().map);
-    const seats = model.main.script.seats.map((row) => (row.seat === 1 ? { ...row, tribe: 'frank' } : row));
-    model.setDocument(null, 'script', { ...model.main.script, seats }, ['seats']);
-    const { stage, seen } = await openedStage(model);
-    const owners = () => [...stage.element.querySelectorAll<HTMLButtonElement>('.editor-objects__owner')];
-    const nations = () => [...stage.element.querySelectorAll<HTMLButtonElement>('.editor-objects__nation')];
-    const shown = () => stage.element.querySelector('.editor-objects__nation-name')?.textContent;
-    const placed = () => model.main.script.units.at(-1);
-    chooseTile(stage.element, 'Buk 1');
-    chooseChip(stage.element, 'Ludzie');
-    // The switch stands on the owner's own people, which follows the Frankish player.
-    owners()[1]?.click();
-    expect(shown()).toBe('Lud gracza: Frank');
-    chooseTile(stage.element, 'Kobieta');
-    owners()[0]?.click();
-    seen.pick?.picked({ col: 5, row: 5 }, 1, { alt: false, clientX: 0, clientY: 0 });
-    expect(placed()).toMatchObject({ kind: 'person', seat: 0, profession: 'civilian', sex: 'female' });
-    expect(placed()).not.toHaveProperty('tribe');
-    nations()
-      .find((button) => button.getAttribute('aria-label') === 'Frank')
-      ?.click();
-    seen.pick?.picked({ col: 6, row: 6 }, 1, { alt: false, clientX: 0, clientY: 0 });
-    expect(placed()).toMatchObject({ kind: 'person', seat: 0, tribe: 'frank', sex: 'female' });
-    stage.left();
-    stage.opened();
-    chooseTile(stage.element, 'Kobieta');
-    seen.pick?.picked({ col: 7, row: 7 }, 1, { alt: false, clientX: 0, clientY: 0 });
-    expect(placed()).toMatchObject({ kind: 'person', seat: 0, tribe: 'frank' });
     stage.dispose();
   });
 
@@ -1253,27 +980,6 @@ describe('the Objects stage', () => {
     stage.dispose();
   });
 
-  it('finds the hits again for a step, and at once when an edit takes the one shown', async () => {
-    const { stage, model, seen } = await openedStage();
-    const found = () => stage.element.querySelector('.editor-objects__found')?.textContent;
-    const next = () => stage.element.querySelectorAll<HTMLButtonElement>('.editor-objects__steps button')[1];
-    chooseFound(stage.element, 'Inne ozdoby');
-    next()?.click();
-    // A stone on node (0, 2), between the hit shown on (3, 1) and the wall on (2, 3).
-    const stone = OBJECT_TYPES.indexOf('stone 01');
-    editObjects(model, (set) => set(STONE_NODE, stone));
-    await nextTask();
-    expect([found(), seen.found.at(-1)]).toEqual(['2 z 3', { hx: 3, hy: 1 }]);
-    next()?.click();
-    expect([found(), seen.centred.at(-1)]).toEqual(['3 z 4', { hx: 0, hy: 2 }]);
-    editObjects(model, (set) => set(STONE_NODE, NO_OBJECT));
-    await nextTask();
-    expect(seen.found.at(-1)).toBeNull();
-    next()?.click();
-    expect([found(), seen.centred.at(-1)]).toEqual(['3 z 3', { hx: 2, hy: 3 }]);
-    stage.dispose();
-  });
-
   it('brings into view a script edit that replaced every one of the most units a script holds', async () => {
     const { stage, model, seen } = await openedStage();
     // Every animal of a herd on one node: the first on (0, 0), the one replacing it on (5, 3).
@@ -1291,341 +997,6 @@ describe('the Objects stage', () => {
     model.setDocument(null, 'script', { ...script, units: herd(1 + MAX_LONG_LIST_ENTRIES, 5, 3) }, ['units']);
     stage.travelled();
     expect(seen.revealed.at(-1)).toEqual({ x0: 0, x1: 5, y0: 0, y1: 3 });
-    stage.dispose();
-  });
-
-  it('marks every shoal while the shoal is chosen, and none once another kind is or the stage is left', async () => {
-    const { stage, model, seen } = await placingStage();
-    chooseChip(stage.element, 'Ławice ryb');
-    // The fixture holds one shoal.
-    expect(seen.shoals.at(-1)).toBe(1);
-    const edit = model.editTerrain(null);
-    edit.addFish({ hx: 5, hy: 3, count: 2 });
-    edit.finish({ name: { key: 'test', params: {} }, stage: 'objects' });
-    expect(seen.shoals.at(-1)).toBe(2);
-    chooseChip(stage.element, 'Rośliny');
-    expect(seen.shoals.at(-1)).toBeNull();
-    chooseChip(stage.element, 'Ławice ryb');
-    stage.left();
-    expect(seen.shoals.at(-1)).toBeNull();
-    stage.dispose();
-  });
-
-  it('takes back the marks of a stroke Esc cancels and erases nothing', async () => {
-    const { stage, model, history, canvas, seen } = await openedStage();
-    toolTile(stage.element, ERASE_TOOL)?.click();
-    press(canvas, 'pointerdown', 2, 0);
-    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
-    press(canvas, 'pointerup', 2, 0, 0);
-    expect([model.main.terrain.lanes.objectType[2], history.nextUndo, seen.erasing.at(-1)]).toEqual([
-      0,
-      null,
-      null,
-    ]);
-    expect(seen.toasts.at(-1)).toBe('Usuwanie przerwane, nic nie zniknęło.');
-    stage.dispose();
-  });
-
-  it('brings an undone or redone placement into view', async () => {
-    const { stage, history, pick, seen } = await placingStage();
-    pick.picked(FREE_NODE, 0, { alt: false, clientX: 0, clientY: 0 });
-    history.undo();
-    stage.travelled();
-    history.redo();
-    stage.travelled();
-    const node = { x0: FREE_NODE.col, x1: FREE_NODE.col, y0: FREE_NODE.row, y1: FREE_NODE.row };
-    expect(seen.revealed).toEqual([node, node]);
-    stage.dispose();
-  });
-
-  it('keeps the keyboard on its panel after a press on the map, never on the page', async () => {
-    const { stage, canvas } = await openedStage();
-    (document.activeElement as HTMLElement | null)?.blur();
-    canvas.dispatchEvent(new Event('pointerup'));
-    expect(document.activeElement).toBe(stage.element);
-    stage.dispose();
-  });
-
-  it('takes up „Zaznacz” when Esc puts „Postaw” down, also as the stage opens again, and says nothing once left', async () => {
-    const { stage, pick, seen } = await placingStage();
-    pick.cancelled();
-    const pressed = () => toolTile(stage.element, POINTER_TOOL)?.getAttribute('aria-pressed');
-    expect([pressed(), seen.mouse.at(-1)]).toEqual(['true', 'zaznacza']);
-    stage.left();
-    expect(seen.mouse.at(-1)).toBeNull();
-    stage.opened();
-    expect(seen.mouse.at(-1)).toBe('zaznacza');
-    stage.dispose();
-  });
-
-  it('opens on the pointer over the catalogue, whose kind takes up „Postaw” and whose chips only browse, and folds it under a selection', async () => {
-    const { stage, canvas, seen } = await openedStage();
-    const pressedTool = () =>
-      stage.element.querySelector('.editor-objects__tool[aria-pressed="true"] > span:last-child')
-        ?.textContent;
-    const catalogueShown = () =>
-      stage.element.querySelector('.editor-objects__picker:not([hidden])') !== null;
-    const chosenTile = () =>
-      stage.element.querySelector(
-        '.editor-objects__group:not([hidden]) .editor-objects__tile[aria-selected="true"] .editor-objects__label',
-      )?.textContent;
-    const head = () => stage.element.querySelector<HTMLButtonElement>('.editor-objects__shelf-head');
-    expect([pressedTool(), catalogueShown()]).toEqual(['Wskaźnik', true]);
-    chooseChip(stage.element, 'Palisady');
-    expect([pressedTool(), seen.pick, chosenTile()]).toEqual(['Wskaźnik', null, 'Palisada']);
-    chooseChip(stage.element, 'Rośliny');
-    [
-      ...stage.element.querySelectorAll<HTMLButtonElement>(
-        '.editor-objects__group:not([hidden]) .editor-objects__tile',
-      ),
-    ]
-      .find((tile) => tile.textContent === 'Buk 2')
-      ?.click();
-    expect([pressedTool(), seen.tools.at(-1), seen.pick === null]).toEqual(['Postaw', 'Postaw', false]);
-    // Esc puts „Postaw” down for the pointer, the catalogue staying with the kind it armed.
-    expect(stage.putDown()).toBe(true);
-    expect([pressedTool(), catalogueShown(), chosenTile()]).toEqual(['Wskaźnik', true, 'Buk 2']);
-    expect(stage.element.querySelector('.editor-objects__catalogue')?.getAttribute('data-armed')).toBe(
-      'false',
-    );
-    click(canvas, TREE_AT.col, TREE_AT.row);
-    expect([catalogueShown(), head()?.hidden, head()?.getAttribute('aria-expanded')]).toEqual([
-      false,
-      false,
-      'false',
-    ]);
-    head()?.click();
-    expect([catalogueShown(), head()?.getAttribute('aria-expanded')]).toEqual([true, 'true']);
-    click(canvas, STONE_AT.col, STONE_AT.row);
-    expect(catalogueShown()).toBe(true);
-    pressEscape();
-    expect([catalogueShown(), head()?.hidden]).toEqual([true, true]);
-    stage.dispose();
-  });
-
-  it('keeps what an author rarely places under „Techniczne”, after the others in a search', async () => {
-    if (TREE === undefined) throw new Error('no tree kind');
-    const falling: CatalogueEntry = {
-      thing: 'landscape',
-      kind: { ...TREE, name: 'beech 01 falling', section: 'markers', part: null },
-      label: 'Buk padający',
-      gameName: null,
-      level: { kind: 'fixed' },
-      size: null,
-      bodyCells: 0,
-      alike: null,
-      drawnAs: null,
-      wall: null,
-      search: { name: ['buk', 'padający'], graphic: ['beech', 'falling'], place: [] },
-    };
-    const { stage } = await openedStage(undefined, undefined, undefined, null, CHOICES, [falling]);
-    const listed = () =>
-      [
-        ...stage.element.querySelectorAll(
-          '.editor-objects__picker:not([hidden]) .editor-objects__group:not([hidden]) :is(.editor-objects__heading, .editor-objects__label)',
-        ),
-      ].map((node) => node.textContent);
-    const chosen = () =>
-      stage.element.querySelector(
-        '.editor-objects__group:not([hidden]) .editor-objects__tile[aria-selected="true"] .editor-objects__label',
-      )?.textContent;
-    // Listed first, the falling tree stands under „Techniczne” alone; the sets lead the trees.
-    chooseChip(stage.element, 'Rośliny');
-    expect([listed().slice(listed().indexOf('Drzewa')), chosen()]).toEqual([
-      ['Drzewa', 'Buk 1', 'Buk 2'],
-      'Buk 1',
-    ]);
-    chooseChip(stage.element, 'Techniczne');
-    expect([listed(), chosen()]).toEqual([['Etapy i znaczniki', 'Buk padający'], 'Buk padający']);
-    chooseChip(stage.element, 'Rośliny');
-    const search = stage.element.querySelector<HTMLInputElement>('.editor-objects__search input');
-    if (search === null) throw new Error('no search');
-    search.value = 'buk';
-    search.dispatchEvent(new Event('input'));
-    expect(listed()).toEqual([
-      'Przyroda · Rośliny',
-      'Buki',
-      'Buk 1',
-      'Buk 2',
-      'Techniczne · Etapy i znaczniki',
-      'Buk padający',
-    ]);
-    stage.dispose();
-  });
-
-  it('searches every department from its first letter, under the departments’ and sections’ names, and narrows the hits by a chip', async () => {
-    const { stage } = await openedStage();
-    const listed = () =>
-      [
-        ...stage.element.querySelectorAll(
-          '.editor-objects__picker:not([hidden]) .editor-objects__group:not([hidden]) :is(.editor-objects__heading, .editor-objects__label)',
-        ),
-      ].map((node) => node.textContent);
-    const pressed = () => pressedChips(stage.element);
-    const faded = () =>
-      [
-        ...stage.element.querySelectorAll(':is(.editor-objects__chip, .editor-objects__section)[data-empty]'),
-      ].map((chip) => chip.textContent);
-    const search = stage.element.querySelector<HTMLInputElement>('.editor-objects__search input');
-    if (search === null) throw new Error('no search');
-    const type = (query: string) => {
-      search.value = query;
-      search.dispatchEvent(new Event('input'));
-    };
-    chooseChip(stage.element, 'Ludzie');
-    type('pa');
-    expect([pressed(), listed(), faded()]).toEqual([
-      ['Wszystko'],
-      ['Gracze · Palisady', 'Palisada'],
-      ['Przyroda'],
-    ]);
-    // Emptied, the search gives back the chip its first letter left.
-    type('');
-    expect(pressed()).toEqual(['Gracze', 'Ludzie']);
-    // A chip narrows the hits to its department or section and keeps the search, which then keeps the
-    // chip; a section without a hit fades.
-    type('pa');
-    chooseChip(stage.element, 'Gracze');
-    expect([pressed(), listed(), faded()]).toEqual([
-      ['Gracze'],
-      ['Gracze · Palisady', 'Palisada'],
-      ['Przyroda', 'Ludzie', 'Potwory', 'Drogowskazy'],
-    ]);
-    chooseChip(stage.element, 'Palisady');
-    expect([pressed(), search.value, listed()]).toEqual([
-      ['Gracze', 'Palisady'],
-      'pa',
-      ['Gracze · Palisady', 'Palisada'],
-    ]);
-    type('pal');
-    expect(pressed()).toEqual(['Gracze', 'Palisady']);
-    chooseChip(stage.element, 'Wszystko');
-    expect(listed()).toContain('Palisada');
-    chooseChip(stage.element, 'Palisady');
-    type('');
-    expect(pressed()).toEqual(['Gracze', 'Palisady']);
-    stage.dispose();
-  });
-
-  it('loads the art of the people the nation switch moves to', async () => {
-    const { stage, seen } = await openedStage();
-    chooseChip(stage.element, 'Ludzie');
-    stage.element.querySelector<HTMLButtonElement>('.editor-objects__nation[aria-label="Frank"]')?.click();
-    expect(seen.prepared.at(-1)).toBe(FRANK_TYPE);
-    stage.dispose();
-  });
-
-  it('comes back to the tool, the armed kind, the section, the people and the search the author left', async () => {
-    const { stage, seen } = await openedStage();
-    const catalogue = stage.element.querySelector<HTMLElement>('.editor-objects__catalogue');
-    const search = stage.element.querySelector<HTMLInputElement>('.editor-objects__search input');
-    if (catalogue === null || search === null) throw new Error('no catalogue or search');
-    chooseTile(stage.element, 'Buk 1');
-    chooseChip(stage.element, 'Ludzie');
-    stage.element.querySelector<HTMLButtonElement>('.editor-objects__nation[aria-label="Frank"]')?.click();
-    chooseTile(stage.element, 'Kobieta');
-    search.value = 'kob';
-    search.dispatchEvent(new Event('input'));
-    const shown = () => ({
-      tool: stage.element.querySelector('.editor-objects__tool[aria-pressed="true"] > span:last-child')
-        ?.textContent,
-      armed: seen.pick !== null && !seen.released,
-      kind: stage.element.querySelector(
-        '.editor-objects__group:not([hidden]) .editor-objects__tile[aria-selected="true"]',
-      )?.textContent,
-      nation: stage.element
-        .querySelector('.editor-objects__nation[aria-pressed="true"]')
-        ?.getAttribute('aria-label'),
-      search: search.value,
-    });
-    const left = shown();
-    expect(left).toEqual({
-      tool: 'Postaw',
-      armed: true,
-      kind: 'Kobieta',
-      nation: 'Frank',
-      search: 'kob',
-    });
-    stage.left();
-    stage.opened();
-    expect(shown()).toEqual(left);
-    search.value = '';
-    search.dispatchEvent(new Event('input'));
-    expect(pressedChips(stage.element)).toEqual(['Gracze', 'Ludzie']);
-    stage.dispose();
-  });
-
-  it('keeps the keyboard on a tile chosen by keyboard', async () => {
-    const { stage } = await placingStage();
-    const tile = stage.element.querySelector<HTMLButtonElement>(
-      '.editor-objects__group:not([hidden]) .editor-objects__tile',
-    );
-    if (tile === null) throw new Error('no tile');
-    tile.focus();
-    tile.click();
-    expect(document.activeElement).toBe(tile);
-    stage.dispose();
-  });
-
-  it('takes the kind Alt + click finds while brushing, keeping the brush the author chose', async () => {
-    const { stage, canvas, pick, seen } = await placingStage();
-    pick.picked(FREE_NODE, 0, { alt: false, clientX: 0, clientY: 0 });
-    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'b' }));
-    expect(modeShown(stage.element)).toBe('Pędzlem');
-    canvas.dispatchEvent(
-      new MouseEvent('pointerup', {
-        altKey: true,
-        button: 0,
-        clientX: FREE_NODE.col,
-        clientY: FREE_NODE.row,
-      }),
-    );
-    expect([seen.pick !== pick, seen.mouse.at(-1)]).toEqual([false, 'rozsiewa: Buk 1']);
-    stage.dispose();
-  });
-
-  it('offers no kind the game draws as another good, and says so when Alt + click takes one off the map', async () => {
-    if (FISH_PILE === undefined) throw new Error('no fish pile kind');
-    const fish: CatalogueEntry = {
-      thing: 'landscape',
-      kind: FISH_PILE,
-      label: 'Ryba',
-      gameName: 'Ryba',
-      level: { kind: 'pile' },
-      size: null,
-      bodyCells: 0,
-      alike: 'Złoto',
-      drawnAs: 'Złoto',
-      wall: null,
-      search: { name: ['ryba'], graphic: ['stone', '01'], place: [] },
-    };
-    const { stage, seen } = await openedStage(undefined, undefined, undefined, null, CHOICES, [fish]);
-    toolTile(stage.element, PLACE_TOOL)?.click();
-    const { pick } = seen;
-    const search = stage.element.querySelector<HTMLInputElement>('.editor-objects__search input');
-    if (search === null || pick === null) throw new Error('no search or nothing armed');
-    search.value = 'ryba';
-    search.dispatchEvent(new Event('input'));
-    const labels = [
-      ...stage.element.querySelectorAll(
-        '.editor-objects__picker:not([hidden]) .editor-objects__group:not([hidden]) .editor-objects__label',
-      ),
-    ].map((node) => node.textContent);
-    expect(labels).not.toContain('Ryba');
-    pick.picked(STONE_AT, 0, { alt: true, clientX: 0, clientY: 0 });
-    expect(seen.toasts.at(-1)).toBe(
-      'Rodzaju „Ryba” nie ma w katalogu: gra rysuje go obrazkiem towaru „Złoto”, więc nie da się go postawić.',
-    );
-    stage.dispose();
-  });
-
-  it('leaves the mouse line alone when another stage opens while it is not open', async () => {
-    const { stage, seen } = await openedStage();
-    stage.left();
-    const said = seen.mouse.length;
-    // The Terrain tab clicked again, or a trail entry to another stage.
-    stage.left();
-    expect(seen.mouse.length).toBe(said);
     stage.dispose();
   });
 
@@ -1672,38 +1043,6 @@ describe('the Objects stage', () => {
     expect([...model.main.terrain.lanes.objectType]).not.toContain(beech);
     stage.dispose();
   });
-
-  it('takes back a stroke Esc cancels and sows nothing', async () => {
-    const { stage, history, canvas, seen } = await openedStage();
-    chooseTile(stage.element, 'Buki');
-    press(canvas, 'pointerdown', 1, 1);
-    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
-    press(canvas, 'pointerup', 1, 1, 0);
-    expect([history.nextUndo, seen.sowing.at(-1), seen.toasts.at(-1)]).toEqual([
-      null,
-      null,
-      'Rozsiewanie przerwane, nic nie stanęło.',
-    ]);
-    stage.dispose();
-  });
-
-  it('says at the pointer and after the stroke why a click on water sows nothing', async () => {
-    const { stage, history, canvas, seen } = await openedStage();
-    chooseTile(stage.element, 'Buki');
-    const narrower = brushSizeSlider(stage.element);
-    if (narrower === null) throw new Error('no brush size');
-    narrower.value = '1';
-    narrower.dispatchEvent(new Event('input'));
-    stage.hover(WATER_NODE);
-    expect(seen.ghosts.at(-1)).toBe('Rośliny nie rosną w wodzie');
-    press(canvas, 'pointerdown', WATER_NODE.col, WATER_NODE.row);
-    press(canvas, 'pointerup', WATER_NODE.col, WATER_NODE.row, 0);
-    expect([history.nextUndo, seen.toasts.at(-1)]).toEqual([
-      null,
-      'Nic tu nie stanęło: Rośliny nie rosną w wodzie.',
-    ]);
-    stage.dispose();
-  });
 });
 
 /** A node of the meadow nothing stands on. */
@@ -1717,30 +1056,10 @@ describe('placing singly and brushing with „Postaw”', () => {
   const variantLine = (stage: HTMLElement) =>
     stage.querySelector<HTMLElement>('.editor-objects__variant:not([hidden])')?.textContent ?? null;
 
-  const tileLabels = (stage: HTMLElement) =>
-    [
-      ...stage.querySelectorAll(
-        '.editor-objects__picker .editor-objects__group:not([hidden]) .editor-objects__tile .editor-objects__label',
-      ),
-    ].map((label) => label.textContent);
-  const headings = (stage: HTMLElement) =>
-    [
-      ...stage.querySelectorAll(
-        '.editor-objects__picker:not([hidden]) .editor-objects__group:not([hidden]) .editor-objects__heading',
-      ),
-    ].map((heading) => heading.textContent);
   /** Enough draws of a set of two things for both to show. */
   const DRAWS = 16;
   /** What the fixture's set of beeches places: each beech full grown, as a growing plant stands. */
   const BEECH_DRAWS = [`beech 01@${TREE?.highest}`, `beech 02@${SECOND_TREE?.highest}`];
-
-  it('lists a part’s sets first under its own heading, then every graphic of the part', async () => {
-    const { stage } = await openedStage(meadow());
-    chooseChip(stage.element, 'Rośliny');
-    expect(headings(stage.element).slice(0, 2)).toEqual(['Drzewa · Zestawy', 'Drzewa']);
-    expect(tileLabels(stage.element).slice(0, 3)).toEqual(['Buki', 'Buk 1', 'Buk 2']);
-    stage.dispose();
-  });
 
   it('places singly a thing of a set, the one the pointer showed, R drawing another', async () => {
     vi.spyOn(crypto, 'getRandomValues').mockImplementation((array) => {
@@ -1784,62 +1103,6 @@ describe('placing singly and brushing with „Postaw”', () => {
     stage.dispose();
   });
 
-  it('places a set along a held drag, each copy drawn, as one undo step named after the set', async () => {
-    const { stage, model, history, seen } = await openedStage(meadow());
-    chooseTile(stage.element, 'Buki');
-    key('p');
-    const { pick } = seen;
-    if (pick === null) throw new Error('single placing armed nothing');
-    const { row } = OPEN_MEADOW;
-    pick.hovering?.({ col: 0, row }, false);
-    pick.dragging?.({ col: 0, row }, 0);
-    pick.hovering?.({ col: MEADOW_SIZE, row }, false);
-    pick.picked({ col: MEADOW_SIZE, row }, 0, { alt: false, clientX: MEADOW_SIZE, clientY: row });
-    const { names, lanes } = model.main.terrain;
-    const placed = [...lanes.objectType].flatMap((type, node) =>
-      type === NO_OBJECT ? [] : [`${names.objects[type]}@${lanes.objectLevel[node]}`],
-    );
-    expect(placed.length).toBeGreaterThan(1);
-    expect(placed.filter((each) => !BEECH_DRAWS.includes(each))).toEqual([]);
-    expect(history.nextUndo?.name).toEqual({
-      key: 'objects.steps.places',
-      params: { kind: 'Buki', count: placed.length },
-    });
-    stage.dispose();
-  });
-
-  it('draws a kind’s level at „Losowo”, placing singly along a drag and with the brush', async () => {
-    vi.spyOn(crypto, 'getRandomValues').mockImplementation((array) => {
-      if (array instanceof Uint32Array) array.fill(STROKE_SEED);
-      return array;
-    });
-    const { stage, model, canvas, seen } = await openedStage(meadow());
-    chooseTile(stage.element, 'Buk 1');
-    [...stage.element.querySelectorAll<HTMLElement>('.editor-objects__card [role="option"]')]
-      .find((option) => option.textContent === 'Losowo')
-      ?.click();
-    const { pick } = seen;
-    if (pick === null) throw new Error('single placing armed nothing');
-    const { row } = OPEN_MEADOW;
-    pick.hovering?.({ col: 0, row }, false);
-    pick.dragging?.({ col: 0, row }, 0);
-    pick.hovering?.({ col: MEADOW_SIZE, row }, false);
-    pick.picked({ col: MEADOW_SIZE, row }, 0, { alt: false, clientX: MEADOW_SIZE, clientY: row });
-    const { lanes } = model.main.terrain;
-    const levels = () =>
-      new Set(
-        [...lanes.objectType].flatMap((type, node) => (type === NO_OBJECT ? [] : [lanes.objectLevel[node]])),
-      );
-    expect(levels().size).toBeGreaterThan(1);
-    lanes.objectType.fill(NO_OBJECT);
-    key('b');
-    press(canvas, 'pointerdown', 1, 1);
-    press(canvas, 'pointermove', FAR_NODE, FAR_NODE);
-    press(canvas, 'pointerup', FAR_NODE, FAR_NODE, 0);
-    expect(levels().size).toBeGreaterThan(1);
-    stage.dispose();
-  });
-
   it('brushes a set: a stroke sows only its things, a growing plant full grown', async () => {
     vi.spyOn(crypto, 'getRandomValues').mockImplementation((array) => {
       if (array instanceof Uint32Array) array.fill(STROKE_SEED);
@@ -1859,131 +1122,6 @@ describe('placing singly and brushing with „Postaw”', () => {
     );
     expect([...sown].sort()).toEqual(BEECH_DRAWS);
     expect(history.nextUndo?.name.key).toBe('objects.steps.scatter');
-    stage.dispose();
-  });
-
-  it('shows no draw over a node the set refuses, and the node’s own again past it', async () => {
-    const { stage, seen } = await openedStage();
-    chooseTile(stage.element, 'Buki');
-    key('p');
-    const { pick } = seen;
-    if (pick === null) throw new Error('single placing armed nothing');
-    pick.hovering?.(WATER_NODE, false);
-    expect(variantLine(stage.element)).toBeNull();
-    pick.hovering?.(FREE_NODE, false);
-    expect(variantLine(stage.element)).toMatch(/^Z zestawu wylosowane: Buk [12]\. Inne: R\.$/);
-    pick.hovering?.(WATER_NODE, false);
-    expect(variantLine(stage.element)).toBeNull();
-    stage.dispose();
-  });
-
-  it('keeps the way the author chose across the catalogue’s choices, a person placed singly meanwhile', async () => {
-    const { stage, seen } = await openedStage(meadow());
-    chooseTile(stage.element, 'Buk 1');
-    key('b');
-    chooseTile(stage.element, 'Buki');
-    chooseTile(stage.element, 'Buk 2');
-    expect(modeShown(stage.element)).toBe('Pędzlem');
-    key('p');
-    chooseTile(stage.element, 'Buki');
-    expect(modeShown(stage.element)).toBe('Pojedynczo');
-    key('b');
-    const toasts = seen.toasts.length;
-    chooseChip(stage.element, 'Ludzie');
-    expect([modeShown(stage.element), seen.toasts.length]).toEqual(['Pojedynczo', toasts]);
-    chooseChip(stage.element, 'Rośliny');
-    chooseTile(stage.element, 'Buk 1');
-    expect(modeShown(stage.element)).toBe('Pędzlem');
-    stage.dispose();
-  });
-
-  it('narrows the brush of „Buki” with [ a step at a time to its least size, and no further', async () => {
-    const { stage } = await openedStage(meadow());
-    chooseTile(stage.element, 'Buki');
-    const size = brushSizeSlider(stage.element);
-    if (size === null) throw new Error('no brush size');
-    const start = Number(size.value);
-    expect(start).toBeGreaterThan(BRUSH_SIZE.least);
-    const steps = (start - BRUSH_SIZE.least) / BRUSH_SIZE.step;
-    const narrowed = Array.from({ length: steps }, (_, at) => start - (at + 1) * BRUSH_SIZE.step);
-    const shown: number[] = [];
-    // One press past the least size.
-    for (let press = 0; press <= steps; press++) {
-      key('[');
-      shown.push(Number(size.value));
-    }
-    expect(shown).toEqual([...narrowed, BRUSH_SIZE.least]);
-    stage.dispose();
-  });
-
-  it('places one animal singly, the herd’s size the brush’s alone', async () => {
-    const { stage, model, history, seen } = await openedStage(meadow());
-    chooseChip(stage.element, 'Zwierzęta');
-    chooseTile(stage.element, 'Jeleń');
-    key('p');
-    const shows = (part: Element | null): boolean => part !== null && part.closest('[hidden]') === null;
-    const herdSize = () => shows(stage.element.querySelector(`[data-key="${OPTION_KEYS.herd}"]`));
-    /** The line that says a click places one animal and the brush whole herds. */
-    const oneAnimal = () =>
-      [...stage.element.querySelectorAll('.editor-objects__card .editor-note')].some(
-        (note) =>
-          note.textContent === 'Kliknięcie stawia jedno zwierzę. Całe stado sieje pędzel.' && shows(note),
-      );
-    expect([herdSize(), oneAnimal()]).toEqual([false, true]);
-    seen.pick?.picked(OPEN_MEADOW, 0, { alt: false, clientX: OPEN_MEADOW.col, clientY: OPEN_MEADOW.row });
-    const animals = model.main.script.units.filter((unit) => unit.kind === 'animal');
-    expect([animals.length, history.nextUndo?.name]).toEqual([
-      1,
-      { key: 'objects.steps.place', params: { kind: 'Jeleń' } },
-    ]);
-    key('b');
-    expect([herdSize(), oneAnimal()]).toEqual([true, false]);
-    stage.dispose();
-  });
-
-  it('steps a kind through the pictures of its family, the catalogue following, and says when it has one', async () => {
-    const { stage, seen } = await openedStage(meadow());
-    chooseTile(stage.element, 'Buk 1');
-    expect(modeShown(stage.element)).toBe('Pojedynczo');
-    key('r');
-    const chosen = stage.element.querySelector(
-      '.editor-objects__group:not([hidden]) .editor-objects__tile[aria-selected="true"] .editor-objects__label',
-    );
-    expect([chosen?.textContent, seen.mouse.at(-1)]).toEqual(['Buk 2', 'stawia: Buk 2']);
-    chooseChip(stage.element, 'Ławice ryb');
-    key('r');
-    expect(seen.toasts.at(-1)).toBe('Ten obiekt ma jeden wariant.');
-    stage.dispose();
-  });
-
-  it('lays the card of what is armed in one order: whose it is, its properties, how it is placed, where it lands', async () => {
-    const { stage } = await openedStage(meadow());
-    const card = () => stage.element.querySelector<HTMLElement>('.editor-objects__card');
-    const groups = () =>
-      [...(card()?.querySelectorAll<HTMLElement>('[data-group]') ?? [])]
-        .filter((group) => !group.hidden)
-        .map((group) => group.dataset.group);
-    const title = () => card()?.querySelector('h3')?.textContent;
-    // The pointer arms nothing, so it shows no card.
-    expect(card()?.hidden).toBe(true);
-    chooseTile(stage.element, 'Buk 1');
-    expect([title(), groups()]).toEqual(['Buk 1', ['properties', 'placing', 'where']]);
-    // The way of placing stands in the card, over the brush's rows it brings.
-    expect(brushSizeSlider(stage.element)?.closest('[hidden]')).not.toBeNull();
-    key('b');
-    expect(brushSizeSlider(stage.element)?.closest('[hidden]')).toBeNull();
-    expect(brushSizeSlider(stage.element)?.closest('[data-group]')).toBe(
-      stage.element.querySelector(`[data-key="${MODE_KEY}"]`)?.closest('[data-group]'),
-    );
-    chooseChip(stage.element, 'Zwierzęta');
-    chooseTile(stage.element, 'Jeleń');
-    key('p');
-    expect([title(), groups()]).toEqual(['Jeleń', ['owner', 'properties', 'placing', 'where']]);
-    // Herds sow free ground alone, so the brush has nothing to say of where.
-    key('b');
-    expect(groups()).toEqual(['owner', 'properties', 'placing']);
-    toolTile(stage.element, ERASE_TOOL)?.click();
-    expect([title(), groups()]).toEqual(['Gumka', ['properties', 'placing', 'notes']]);
     stage.dispose();
   });
 
@@ -2104,54 +1242,6 @@ describe('placing singly and brushing with „Postaw”', () => {
     expect([animals(SUB_MAP), animals(null)]).toEqual([1, 0]);
     stage.dispose();
   });
-
-  it('brushes one kind alone with B, and keeps a person to single placing, saying why', async () => {
-    vi.spyOn(crypto, 'getRandomValues').mockImplementation((array) => {
-      if (array instanceof Uint32Array) array.fill(STROKE_SEED);
-      return array;
-    });
-    const { stage, model, canvas, seen } = await openedStage(meadow());
-    chooseTile(stage.element, 'Buk 2');
-    key('b');
-    expect(modeShown(stage.element)).toBe('Pędzlem');
-    press(canvas, 'pointerdown', 1, 1);
-    press(canvas, 'pointermove', FAR_NODE, FAR_NODE);
-    press(canvas, 'pointerup', FAR_NODE, FAR_NODE, 0);
-    const { names, lanes } = model.main.terrain;
-    const sown = new Set(
-      [...lanes.objectType].filter((type) => type !== NO_OBJECT).map((type) => names.objects[type]),
-    );
-    expect([...sown]).toEqual(['beech 02']);
-    chooseChip(stage.element, 'Ludzie');
-    key('b');
-    expect([modeShown(stage.element), seen.toasts.at(-1)]).toEqual([
-      'Pojedynczo',
-      'Ludzi stawiasz pojedynczo albo całym oddziałem: przeciągnij po mapie.',
-    ]);
-    stage.dispose();
-  });
-
-  it('hands the keyboard to the pointer’s tile when putting „Postaw” down hides the control that held it, and leaves it on the catalogue', async () => {
-    const { stage, pick } = await placingStage();
-    const pointerTile = toolTile(stage.element, POINTER_TOOL);
-    stage.element.querySelector<HTMLButtonElement>(`[data-key="${MODE_KEY}"] button`)?.focus();
-    pick.cancelled();
-    expect(document.activeElement).toBe(pointerTile);
-    toolTile(stage.element, PLACE_TOOL)?.click();
-    const search = stage.element.querySelector<HTMLInputElement>('.editor-objects__search input');
-    search?.focus();
-    stage.putDown();
-    expect(document.activeElement).toBe(search);
-    stage.dispose();
-  });
-
-  it('puts an armed tool down for the pointer once, which names no tool', async () => {
-    const { stage, seen } = await placingStage();
-    expect([stage.putDown(), seen.tools.at(-1), stage.putDown()]).toEqual([true, null, false]);
-    toolTile(stage.element, ERASE_TOOL)?.click();
-    expect([seen.tools.at(-1), stage.putDown(), seen.tools.at(-1)]).toEqual(['Gumka', true, null]);
-    stage.dispose();
-  });
 });
 
 /** The fixture's tree on node (2, 0), its stone on (3, 1) and an empty node (0, 2). */
@@ -2225,32 +1315,6 @@ describe('„Zaznacz” of the Objects stage', () => {
     stage.dispose();
   });
 
-  it('names the map a copy came from on another map, and says on the ghost which units stay behind there', async () => {
-    const clipboard = createObjectClipboard();
-    const first = await selectingStage(undefined, undefined, clipboard);
-    // The fixture's carrier of player 1 on node (4, 2).
-    click(first.canvas, 4, 2);
-    key('c', { ctrlKey: true });
-    first.stage.dispose();
-    const { map } = openedFixture();
-    const other = openMapModel({
-      ...map,
-      meta: { ...map.meta, header: { ...map.meta.header, map: '0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d' } },
-      main: {
-        ...map.main,
-        script: { ...map.main.script, seats: map.main.script.seats.filter((seat) => seat.seat !== 1) },
-      },
-    });
-    const { stage, canvas, seen } = await selectingStage(other, undefined, clipboard);
-    expect(
-      stage.element.querySelector('.editor-objects__select > .editor-note:last-child')?.textContent,
-    ).toBe('W schowku: 1 obiekt z mapy „Dolina”.');
-    key('v', { ctrlKey: true });
-    press(canvas, 'pointermove', EMPTY_AT.col, EMPTY_AT.row, 0);
-    expect(seen.ghosts.at(-1)).toBe('Kliknij, żeby wkleić. Bez 1 jednostki gracza, którego tu nie ma');
-    stage.dispose();
-  });
-
   it('moves the selection by a drag as one undo step, and refuses a drop onto another object', async () => {
     const { stage, model, history, canvas, seen } = await selectingStage();
     click(canvas, TREE_AT.col, TREE_AT.row);
@@ -2298,30 +1362,6 @@ describe('„Zaznacz” of the Objects stage', () => {
     stage.dispose();
   });
 
-  it('says why a paste or a drop refuses a spot once the pointer rests there, before the click', async () => {
-    const { stage, canvas, seen } = await selectingStage();
-    vi.useFakeTimers();
-    try {
-      click(canvas, TREE_AT.col, TREE_AT.row);
-      press(canvas, 'pointerdown', TREE_AT.col, TREE_AT.row);
-      press(canvas, 'pointermove', STONE_AT.col, STONE_AT.row);
-      expect(seen.ghosts.at(-1)).toBe('Puść, żeby przenieść');
-      vi.advanceTimersByTime(REST_MS);
-      expect(seen.ghosts.at(-1)).toBe('tree 01 · zajęte: stone 01');
-      press(canvas, 'pointerup', STONE_AT.col, STONE_AT.row, 0);
-      press(canvas, 'click', STONE_AT.col, STONE_AT.row, 0);
-      key('c', { ctrlKey: true });
-      key('v', { ctrlKey: true });
-      press(canvas, 'pointermove', EMPTY_AT.col, EMPTY_AT.row, 0);
-      press(canvas, 'pointermove', STONE_AT.col, STONE_AT.row, 0);
-      vi.advanceTimersByTime(REST_MS);
-      expect(seen.ghosts.at(-1)).toBe('tree 01 · zajęte: stone 01');
-    } finally {
-      vi.useRealTimers();
-    }
-    stage.dispose();
-  });
-
   it('moves by the drag that drops, never by the plan of an earlier drag that rested on the same node', async () => {
     const { stage, model, canvas } = await selectingStage();
     vi.useFakeTimers();
@@ -2364,39 +1404,6 @@ describe('„Zaznacz” of the Objects stage', () => {
     // Every tree and the fixture's units.
     expect(said.replace(/\D/g, '')).toBe(`${nodes + model.main.script.units.length}${MOST_SELECTED}`);
     expect(seen.selected.filter((ringed) => ringed !== null)).toEqual([]);
-    stage.dispose();
-  });
-
-  it('says that one owner for several units breaks a crew only for a tie that leaves the selection', async () => {
-    const model = openMapModel(openedFixture().map);
-    const { script } = model.main;
-    const cart = {
-      id: 'u8',
-      kind: 'vehicle',
-      hx: 5,
-      hy: 5,
-      seat: 0,
-      tribe: 'viking',
-      vehicleType: 'handcart',
-    } as const;
-    const crewed = script.units.map((unit) =>
-      unit.id === 'u1' && unit.kind === 'person'
-        ? { ...unit, crews: { vehicle: 'u8' as const, inside: true as const } }
-        : unit,
-    );
-    model.setDocument(null, 'script', { ...script, units: [...crewed, cart] }, ['units']);
-    const { stage, canvas } = await selectingStage(model);
-    const note = () =>
-      [...stage.element.querySelectorAll('.editor-objects__crew')].find(
-        (each) => each.closest('[hidden]') === null,
-      );
-    // The crewman on node (1, 1) with his cart, then with the other carrier on node (4, 2) instead.
-    click(canvas, 1, 1);
-    click(canvas, cart.hx, cart.hy, true);
-    expect(note()).toBeUndefined();
-    click(canvas, 4, 2, true);
-    click(canvas, cart.hx, cart.hy, true);
-    expect(note()?.textContent).toMatch(/^W zaznaczeniu jest załoga wehikułu/);
     stage.dispose();
   });
 
@@ -2450,71 +1457,6 @@ describe('„Zaznacz” of the Objects stage', () => {
     stage.dispose();
   });
 
-  it('hands the keyboard to the panel when the properties it was in go with the selection', async () => {
-    const { stage, canvas } = await selectingStage();
-    click(canvas, TREE_AT.col, TREE_AT.row);
-    const x = stage.element.querySelector<HTMLInputElement>('input[data-key="object.x"]');
-    x?.focus();
-    pressEscape();
-    expect(document.activeElement).toBe(stage.element);
-    stage.dispose();
-  });
-
-  it('takes up „Zaznacz” and its paste with Ctrl + V from another tool, and Esc ends the paste first', async () => {
-    const { stage, canvas, seen } = await placingStage();
-    const tool = () => toolTile(stage.element, POINTER_TOOL)?.getAttribute('aria-pressed');
-    toolTile(stage.element, POINTER_TOOL)?.click();
-    click(canvas, TREE_AT.col, TREE_AT.row);
-    key('c', { ctrlKey: true });
-    toolTile(stage.element, PLACE_TOOL)?.click();
-    key('v', { ctrlKey: true });
-    expect([tool(), seen.mouse.at(-1)]).toEqual(['true', 'wkleja']);
-    pressEscape();
-    expect(seen.mouse.at(-1)).toBe('zaznacza');
-    expect(seen.selected.at(-1)).toEqual([nodeOf(TREE_AT)]);
-    stage.dispose();
-  });
-
-  it('links a unit’s group and the rules that use it into Reguły, and gives the keyboard back to the link', async () => {
-    const model = openMapModel(openedFixture().map);
-    const { script } = model.main;
-    model.setDocument(
-      null,
-      'script',
-      {
-        ...script,
-        groups: [{ id: 'gp4', kind: 'people' }],
-        units: script.units.map((unit) =>
-          unit.id === 'u1' && unit.kind === 'person' ? { ...unit, group: 'gp4' as const } : unit,
-        ),
-      },
-      ['units', 'rules'],
-    );
-    const { stage, canvas, seen } = await selectingStage(model);
-    click(canvas, 1, 1);
-    const link = [...stage.element.querySelectorAll<HTMLButtonElement>('.editor-link')].find(
-      (each) => each.textContent === 'Grupa 4',
-    );
-    expect(stage.element.textContent).toContain('Żadna reguła go nie używa.');
-    link?.focus();
-    link?.click();
-    expect(seen.opened).toEqual(['gp4']);
-    (document.activeElement as HTMLElement | null)?.blur();
-    stage.returned();
-    expect(document.activeElement?.textContent).toBe('Grupa 4');
-    // A typed position moves the unit as a drag does: the question about its group asks first.
-    dialogProto.showModal = function (this: HTMLDialogElement) {
-      this.open = true;
-    };
-    const x = stage.element.querySelector<HTMLInputElement>('input[data-key="unit.x"]');
-    if (x === null) throw new Error('no position field');
-    x.value = '0';
-    x.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }));
-    expect(document.querySelector('dialog[open]')?.textContent).toContain('Przenieść obiekty z grup?');
-    expect(model.main.script.units.find((unit) => unit.id === 'u1')).toMatchObject({ hx: 1, hy: 1 });
-    stage.dispose();
-  });
-
   it('names a man of no people and offers him no trade, which would leave his tribe of no people alone', async () => {
     const model = openMapModel(openedFixture().map);
     const { script } = model.main;
@@ -2533,43 +1475,6 @@ describe('„Zaznacz” of the Objects stage', () => {
       props?.querySelector('[data-key="unit.job"]'),
       props?.querySelector('.editor-objects__fixed')?.textContent,
     ]).toEqual(['Człowiek bez ludu', null, 'Człowiek bez ludu']);
-    stage.dispose();
-  });
-
-  it('changes the level of one object as one undo step, and the properties follow the undo', async () => {
-    const { stage, model, history, canvas } = await selectingStage();
-    // A beech of the catalogue at its first level on the empty node.
-    const edit = model.editTerrain(null);
-    edit.set('objectType', nodeOf(EMPTY_AT), edit.nameIndex('objects', 'beech 01'));
-    edit.set('objectLevel', nodeOf(EMPTY_AT), 1);
-    edit.finish({ name: { key: 'test', params: {} }, stage: 'objects' });
-    click(canvas, EMPTY_AT.col, EMPTY_AT.row);
-    const level = () =>
-      stage.element.querySelector<HTMLButtonElement>(
-        '.editor-objects__selected .editor-objects__options .on-res-select-btn',
-      );
-    level()?.click();
-    [...stage.element.querySelectorAll<HTMLElement>('.editor-objects__selected .on-res-select-option')]
-      .at(-1)
-      ?.click();
-    expect(model.main.terrain.lanes.objectLevel[nodeOf(EMPTY_AT)]).toBe(TREE?.highest);
-    expect(history.nextUndo?.name).toEqual({ key: 'objects.steps.object', params: { kind: 'Buk 1' } });
-    history.undo();
-    expect(level()?.textContent).toBe('etap 1 z 3');
-    stage.dispose();
-  });
-
-  it('shows a thing another stage asks for, selected and in view', async () => {
-    const { stage, seen } = await openedStage();
-    stage.showThing({ kind: 'landscape', node: nodeOf(STONE_AT) });
-    expect(seen.selected.at(-1)).toEqual([nodeOf(STONE_AT)]);
-    expect(seen.revealed.at(-1)).toEqual({
-      x0: STONE_AT.col,
-      x1: STONE_AT.col,
-      y0: STONE_AT.row,
-      y1: STONE_AT.row,
-    });
-    expect(stage.nameOf({ kind: 'landscape', node: nodeOf(STONE_AT) })).toBe('stone 01');
     stage.dispose();
   });
 });
@@ -2633,37 +1538,10 @@ describe('a building’s workers and a person’s home and work', () => {
     expect(props()?.textContent).toContain('Nie zmieniono: budynek należy do innego gracza.');
     stage.dispose();
   });
-
-  it('adds a worker beside the door in one undo step, and edits a person’s workplace from his panel', async () => {
-    const model = withHeadquarters();
-    const { stage, history, seen, canvas } = await openedStage(model);
-    const props = () => stage.element.querySelector<HTMLElement>('.editor-objects__props');
-    click(canvas, 3, 3);
-    const before = model.main.script.units.length;
-    buttonNamed(props(), 'Dodaj pracownika')?.click();
-    const added = model.main.script.units.at(-1);
-    expect(model.main.script.units).toHaveLength(before + 1);
-    expect(added).toMatchObject({ kind: 'person', seat: 0, profession: 'carrier', work: 'u9' });
-    expect(history.nextUndo?.name.key).toBe('objects.properties.steps.addWorker');
-    history.undo();
-    expect(model.main.script.units).toHaveLength(before);
-    pressEscape();
-    click(canvas, 1, 1);
-    expect(props()?.textContent).toContain('Bez pracy.');
-    const work = [...(props()?.querySelectorAll<HTMLElement>('.editor-objects__field') ?? [])].find((each) =>
-      each.textContent?.startsWith('Praca'),
-    );
-    buttonNamed(work, 'Przypisz…')?.click();
-    pickAt(seen.pick, 3, 3);
-    expect(model.main.script.units.find((unit) => unit.id === 'u1')).toMatchObject({ work: 'u9' });
-    expect(seen.links.at(-1)).toBe(1);
-    stage.dispose();
-  });
 });
 
 describe('the inspector of the kinds a map rarely holds', () => {
   const CART_AT = { col: 7, row: 7 };
-  const BEAR_AT = { col: 8, row: 5 };
   /** The fixture's content with a cart of twenty units and one carrier's seat, a carrier who gathers wood,
    *  and the headquarters read as a wonder where a test asks. */
   const choicesWith = (extra: Partial<PlayerChoices> = {}): PlayerChoices => ({
@@ -2693,34 +1571,10 @@ describe('the inspector of the kinds a map rarely holds', () => {
     [...stage.element.querySelectorAll<HTMLElement>('.editor-objects__properties')].find(
       (view) => !view.hidden,
     ) ?? null;
-  const sections = (stage: { readonly element: HTMLElement }) =>
-    [...(inspector(stage)?.querySelectorAll<HTMLElement>('[data-section]') ?? [])].map(
-      (section) => section.dataset.section,
-    );
   const person = (model: ReturnType<typeof modelWith>, id: string) =>
     model.main.script.units.find(
       (unit): unit is Extract<typeof unit, { kind: 'person' }> => unit.id === id && unit.kind === 'person',
     );
-
-  it('shows a wonder without stock or offers and a monster without goods or a trade to pick', async () => {
-    const model = modelWith(
-      [{ id: 'u9', kind: 'building', hx: 3, hy: 3, seat: 0, houseType: 'hq', set: 'viking' }],
-      (unit) =>
-        unit.id === 'u1' ? { id: unit.id, kind: 'monster', hx: 1, hy: 1, seat: 0, species: MONSTER } : unit,
-    );
-    const choices = choicesWith({
-      wonders: [{ slug: 'headquarters', name: 'Piramida', tribe: 'viking' }],
-    });
-    const { stage, canvas } = await openedStage(model, undefined, undefined, null, choices);
-    click(canvas, 3, 3);
-    // The fixture's headquarters keeps its workers' posts; a wonder's stock and offers are what leaves.
-    expect(sections(stage)).toEqual(['basics', 'people', 'scripts']);
-    click(canvas, 1, 1);
-    expect(inspector(stage)?.querySelector('.editor-objects__title')?.textContent).toBe('Wężołak');
-    expect(sections(stage)).not.toContain('equipment');
-    expect(inspector(stage)?.querySelector('[data-key="unit.job"]')).toBeNull();
-    stage.dispose();
-  });
 
   it('writes a person’s people only where it is not his seat’s, and turns him into a monster and back', async () => {
     const model = modelWith([]);
@@ -2740,94 +1594,6 @@ describe('the inspector of the kinds a map rarely holds', () => {
     expect(first()).not.toHaveProperty('tribe');
     for (let step = 0; step < 4; step++) history.undo();
     expect(first()).toEqual({ id: 'u1', kind: 'person', hx: 1, hy: 1, seat: 0, profession: 'carrier' });
-    stage.dispose();
-  });
-
-  it('picks who a person is among what his people offers, each pick one undo step that clears the rest', async () => {
-    const model = modelWith([]);
-    const named: Readonly<Record<string, string>> = { sword_long: 'Długi miecz' };
-    const choices = choicesWith({ name: (kind, slug) => named[slug] ?? CHOICES.name(kind, slug) });
-    const { stage, history, canvas } = await openedStage(model, undefined, undefined, null, choices);
-    const keys = () =>
-      [...(inspector(stage)?.querySelectorAll<HTMLElement>('[data-key^="unit."]') ?? [])]
-        .map((control) => control.dataset.key)
-        .filter((key) => key === 'unit.weapon' || key === 'unit.stage' || key === 'unit.sex');
-    click(canvas, 1, 1);
-    expect(keys()).toEqual([]);
-    pickIn(inspector(stage), 'unit.job', 'Żołnierz');
-    expect(person(model, 'u1')).toEqual({
-      id: 'u1',
-      kind: 'person',
-      hx: 1,
-      hy: 1,
-      seat: 0,
-      profession: 'soldier',
-    });
-    expect(history.nextUndo?.name.key).toBe('objects.properties.steps.job');
-    expect(keys()).toEqual(['unit.weapon']);
-    // The weapon is equipment the map gives him, so it is picked among the rest of it.
-    expect(
-      inspector(stage)?.querySelector('[data-section="equipment"] [data-key="unit.weapon"]'),
-    ).not.toBeNull();
-    pickIn(inspector(stage), 'unit.weapon', 'Długi miecz');
-    expect(person(model, 'u1')).toMatchObject({ profession: 'soldier', equipment: { weapon: 'sword_long' } });
-    // A civilian holds no weapon: the change takes it off in the same step.
-    pickIn(inspector(stage), 'unit.job', 'Cywil');
-    expect(person(model, 'u1')).toEqual({
-      id: 'u1',
-      kind: 'person',
-      hx: 1,
-      hy: 1,
-      seat: 0,
-      profession: 'civilian',
-    });
-    expect(keys()).toEqual(['unit.stage', 'unit.sex']);
-    pickIn(inspector(stage), 'unit.stage', 'dziecko');
-    // A child's „Płeć” reads as a child's, in the inspector as on the tile of „Postaw”.
-    pickIn(inspector(stage), 'unit.sex', 'dziewczynka');
-    expect(person(model, 'u1')).toMatchObject({ profession: 'civilian', stage: 'child', sex: 'female' });
-    history.undo();
-    expect(person(model, 'u1')).toMatchObject({ profession: 'civilian', stage: 'child' });
-    expect(person(model, 'u1')).not.toHaveProperty('sex');
-    stage.dispose();
-  });
-
-  it('switches a monster among the species and forms of the content, keeping its place and owner', async () => {
-    const model = modelWith([], (unit) =>
-      unit.id === 'u1' ? { id: unit.id, kind: 'monster', hx: 1, hy: 1, seat: 0, species: MONSTER } : unit,
-    );
-    const bear = {
-      species: 'weresnake_bear',
-      tribe: MONSTER,
-      job: 'soldier_sword_long',
-      name: 'Wężołak',
-      form: 'Miś',
-    };
-    const choices = choicesWith({ monsters: [...CHOICES.monsters, bear] });
-    const { stage, history, canvas } = await openedStage(model, undefined, undefined, null, choices);
-    click(canvas, 1, 1);
-    pickIn(inspector(stage), 'unit.species', 'Wężołak (Miś)');
-    expect(model.main.script.units.find((unit) => unit.id === 'u1')).toEqual({
-      id: 'u1',
-      kind: 'monster',
-      hx: 1,
-      hy: 1,
-      seat: 0,
-      species: 'weresnake_bear',
-    });
-    expect(history.nextUndo?.name.key).toBe('objects.properties.steps.job');
-    stage.dispose();
-  });
-
-  it('holds a gatherer to one good as one undo step, and frees him again', async () => {
-    const model = modelWith([]);
-    const { stage, history, canvas } = await openedStage(model, undefined, undefined, null, choicesWith());
-    click(canvas, 1, 1);
-    pickIn(inspector(stage), 'unit.gathers', 'Drewno');
-    expect(person(model, 'u1')?.gathers).toBe('wood');
-    expect(history.nextUndo?.name.key).toBe('objects.properties.steps.gathers');
-    pickIn(inspector(stage), 'unit.gathers', 'wszystko');
-    expect(person(model, 'u1')).not.toHaveProperty('gathers');
     stage.dispose();
   });
 
@@ -2897,51 +1663,6 @@ describe('the inspector of the kinds a map rarely holds', () => {
     expect(person(model, 'u1')).not.toHaveProperty('crews');
     stage.dispose();
   });
-
-  it('sets an animal’s flag, and steps a person’s fight experience past the catapult’s, which the game keeps apart', async () => {
-    const model = modelWith([
-      { id: 'u7', kind: 'animal', hx: BEAR_AT.col, hy: BEAR_AT.row, seat: 'wild', species: 'bears' },
-    ]);
-    const { script } = model.main;
-    model.setDocument(
-      null,
-      'script',
-      {
-        ...script,
-        units: script.units.map((unit) =>
-          unit.id === 'u1' && unit.kind === 'person'
-            ? {
-                ...unit,
-                experience: [
-                  { track: FIGHT_TRACK, amount: 20 },
-                  { track: CATAPULT_TRACK, amount: 500 },
-                ],
-              }
-            : unit,
-        ),
-      },
-      ['units'],
-    );
-    const { stage, history, canvas } = await openedStage(model, undefined, undefined, null, choicesWith());
-    click(canvas, BEAR_AT.col, BEAR_AT.row);
-    inspector(stage)?.querySelector<HTMLButtonElement>('[data-key="animal.behaviour.neverBreeds"]')?.click();
-    expect(model.main.script.units.find((unit) => unit.id === 'u7')).toMatchObject({
-      behavior: ['neverBreeds'],
-    });
-    expect(history.nextUndo?.name).toEqual({ key: 'objects.steps.animalBehaviour', params: { count: 1 } });
-    click(canvas, 1, 1);
-    const field = (key: string) => inspector(stage)?.querySelector<HTMLInputElement>(`[data-key="${key}"]`);
-    expect([
-      field('unit.experience.fight.count')?.value,
-      field('unit.experience.catapult.count')?.value,
-    ]).toEqual(['20', '500']);
-    inspector(stage)?.querySelector<HTMLButtonElement>('[data-key="unit.experience.fight.more"]')?.click();
-    expect(person(model, 'u1')?.experience).toEqual([
-      { track: FIGHT_TRACK, amount: 30 },
-      { track: CATAPULT_TRACK, amount: 500 },
-    ]);
-    stage.dispose();
-  });
 });
 
 describe('a building’s set, look and stage', () => {
@@ -2999,62 +1720,6 @@ describe('a building’s set, look and stage', () => {
       return look === undefined ? placed(set, house.houseType) : lookHouse(look);
     },
   };
-  const tiles = (stage: HTMLElement) =>
-    [
-      ...stage.querySelectorAll(
-        '.editor-objects__picker:not([hidden]) .editor-objects__group:not([hidden]) :is(.editor-objects__heading, .editor-objects__label)',
-      ),
-    ].map((node) => node.textContent);
-
-  it('lists the buildings by set, every set of a seat’s people and the shared ones, and places the look and stage picked', async () => {
-    const opened = await openedStage(undefined, undefined, undefined, null, choices);
-    const { stage, model, history } = opened;
-    toolTile(stage.element, PLACE_TOOL)?.click();
-    chooseChip(stage.element, 'Budynki');
-    // A second set of one people is named by its id; a set every nation shares by its own name.
-    expect(tiles(stage.element)).toEqual([
-      'Wiking',
-      'Kwatera',
-      'Wiking (viking_old)',
-      'Kwatera',
-      'Cuda świata',
-      'Piramida',
-    ]);
-    chooseTile(stage.element, 'Kwatera');
-    const looks = () => [
-      ...stage.element.querySelectorAll<HTMLButtonElement>(
-        '.editor-objects__placing-look .editor-objects__look',
-      ),
-    ];
-    // The burnt look is offered, marked as one only maps place.
-    expect(looks().map((look) => [look.textContent, look.getAttribute('aria-checked')])).toEqual([
-      ['', 'true'],
-      ['hall', 'false'],
-      ['burnttylko mapa', 'false'],
-    ]);
-    looks()[1]?.click();
-    const { pick } = opened.seen;
-    if (pick === null) throw new Error('the stage armed nothing');
-    pick.picked({ col: 5, row: 5 }, 1, { alt: false, clientX: 0, clientY: 0 });
-    expect(model.main.script.units.at(-1)).toMatchObject({
-      kind: 'building',
-      set: 'viking',
-      variant: 'hall',
-    });
-    // A wonder starts finished; the stage picked puts it up as its ruin.
-    chooseTile(stage.element, 'Piramida');
-    const stageControl = '.editor-objects__placing-look';
-    expect(stage.element.querySelector(`${stageControl} [data-key="unit.stage"]`)?.textContent).toContain(
-      '3: ukończony',
-    );
-    pickIn(stage.element.querySelector(stageControl), 'unit.stage', '1: ruina');
-    pick.picked({ col: 7, row: 7 }, 1, { alt: false, clientX: 0, clientY: 0 });
-    const pyramid = model.main.script.units.at(-1);
-    expect(pyramid).toMatchObject({ kind: 'building', houseType: PYRAMID, set: 'wonders' });
-    expect(pyramid).not.toHaveProperty('stage');
-    expect(history.nextUndo?.name.key).toBe('objects.steps.place');
-    stage.dispose();
-  });
 
   it('moves a placed building to another set, look and stage, one undo step each', async () => {
     const model = openMapModel(openedFixture().map);

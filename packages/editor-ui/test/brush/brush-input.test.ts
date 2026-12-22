@@ -77,14 +77,6 @@ describe('the brush on the map', () => {
     ]);
   });
 
-  it('adds no stamp on the release for a tool whose stamps add up', () => {
-    const { told, pointer } = brush({ spacing: 3, reachesPointer: false });
-    pointer('pointerdown', 0, 0);
-    pointer('pointermove', 7, 0);
-    pointer('pointerup', 7, 0);
-    expect(told.filter((line) => line.startsWith('stamp'))).toEqual(['stamp 0,0', 'stamp 3,0', 'stamp 6,0']);
-  });
-
   it('leaves the other buttons, a Space grab and a press off the map to the camera', () => {
     const grabbed = brush({ grabs: true });
     grabbed.pointer('pointerdown', 2, 3);

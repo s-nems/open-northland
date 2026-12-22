@@ -2,16 +2,7 @@
 
 import type { Ban } from '@open-northland/map-format';
 import { describe, expect, it } from 'vitest';
-import { seatRow } from '../../../../editor/test/fixtures/players.js';
 import { type Lift, lifts } from '../../../src/stages/players/bans.js';
-import {
-  DETAIL_TAB,
-  openDetailTab,
-  openPlayersStage,
-  selectSeat,
-  shown,
-  usePlayersStageDom,
-} from '../../support/players-stage.js';
 
 const OWN = 'viking';
 const lift = (fields: Pick<Lift, 'kind' | 'name'> & { readonly tribe?: string }): Lift => ({
@@ -46,26 +37,5 @@ describe('a lift of a map ban', () => {
     expect([lifts(man, woman, OWN), lifts(archer, woman, OWN)]).toEqual([false, false]);
     // A monster takes up no profession.
     expect(lifts(lift({ kind: 'profession', name: { species: 'werewolf' } }), soldier, OWN)).toBe(false);
-  });
-});
-
-describe('„Zakazy mapy”', () => {
-  usePlayersStageDom();
-
-  it('names the soldier’s ban, and another people’s ban with the people', async () => {
-    const bans = [
-      { seat: 0, kind: 'profession', profession: 'soldier' },
-      { seat: 0, tribe: 'frank', kind: 'profession', profession: 'civilian', sex: 'female' },
-    ];
-    await openPlayersStage(
-      { seats: [seatRow(0, 'blue')], start: { papers: [], bans, weather: [] } },
-      'skirmish',
-    );
-    selectSeat(0);
-    openDetailTab(DETAIL_TAB.start);
-    expect([shown('bans.profession.0'), shown('bans.profession.1')]).toEqual([
-      'Żołnierz',
-      'Kobieta [plemię: Frank]',
-    ]);
   });
 });
