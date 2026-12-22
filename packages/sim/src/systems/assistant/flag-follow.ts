@@ -245,8 +245,7 @@ const NEIGHBOUR_REACH = 2;
  *  shifts with the anchor row's parity, nothing else about the anchor. */
 const workReaches = new WeakMap<ResourceFootprintCells, readonly [number, number]>();
 
-/** The farthest of `footprint`'s work cells and the lattice neighbours from an anchor on row `ay`. Exported for
- *  its row-parity test, which no public path isolates: the reach only pre-filters a limit's search. */
+/** The farthest of `footprint`'s work cells and the lattice neighbours from an anchor on row `ay`. */
 function workReachOf(footprint: ResourceFootprintCells, ay: number): number {
   let reaches = workReaches.get(footprint);
   if (reaches === undefined) {
