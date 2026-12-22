@@ -318,7 +318,7 @@ stays silent.
 
 `base/rules/night-lights.json` lists the openings of each drawn body that shine at night, traced by hand on
 the sprites. A body is keyed by its bob set and bob id, so every building, level and nation that draws it
-shares the row. A body without a row, or with an empty list, stays dark.
+shares the row. A body without a row, or with an empty list, shows no lit opening.
 
 ```json
 {

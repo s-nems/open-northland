@@ -45,6 +45,19 @@ export const SELECTION_GHOST_OUTLINE = -3;
 export const SELECTION_COVER = -4;
 /** The coverage from which a cover fragment counts as hiding what stands behind it. Approximation. */
 const COVER_SOLID = 0.5;
+/**
+ * `aNight`: how lit an element shows in the night's lit mask (see `lighting/night-mask.ts`), 0 unlit up
+ * to 1 a light-bearer's full share. From {@link NIGHT_FALL_BAND} up the share fades from full at the
+ * frame's foot to {@link NIGHT_FALL_TOP} over its upper part: a building, lit low and dark at the roof.
+ * Approximation: the fade runs over each layer's own frame, so a house drawn as several layers fades
+ * once per layer.
+ */
+export const NIGHT_FALL_BAND = 2;
+/** Approximation tuned by eye: the share of a building's light left at its frame's top, and the frame
+ *  heights (0 top, 1 foot) the fade runs between. */
+const NIGHT_FALL_TOP = 0.1;
+const NIGHT_FALL_FROM = 0.2;
+const NIGHT_FALL_TO = 0.85;
 /** A non-negative `aSelection` packs a lift: the tone code times this band plus the lift's amount, 0..1. */
 export const SELECTION_TONE_BAND = 2;
 const DIAGONAL = Math.SQRT1_2;
@@ -364,6 +377,10 @@ const float SELECTION_OUTLINE = ${SELECTION_OUTLINE}.0;
 const float SELECTION_GHOST_OUTLINE = ${SELECTION_GHOST_OUTLINE}.0;
 const float SELECTION_COVER = ${SELECTION_COVER}.0;
 const float COVER_SOLID = ${glslFloat(COVER_SOLID)};
+const float NIGHT_FALL_BAND = ${glslFloat(NIGHT_FALL_BAND)};
+const float NIGHT_FALL_TOP = ${glslFloat(NIGHT_FALL_TOP)};
+const float NIGHT_FALL_FROM = ${glslFloat(NIGHT_FALL_FROM)};
+const float NIGHT_FALL_TO = ${glslFloat(NIGHT_FALL_TO)};
 const float SELECTION_TONE_BAND = ${SELECTION_TONE_BAND}.0;
 ${LIFT_COLOURS_GLSL}
 // An outline quad reads the body's coverage where each offset copy would draw this fragment;
@@ -576,6 +593,11 @@ ${stained ? bloodGlsl(prescaled) : ''}
   float tone = min(floor(packedLift / SELECTION_TONE_BAND), float(LIFT_TONES - 1));
   vec3 lift = LIFT_COLOURS[int(tone)] * finalColor.a;
   finalColor.rgb = mix(finalColor.rgb, lift, packedLift - tone * SELECTION_TONE_BAND);
-  nightLit = vec4(vNight * finalColor.a, 0.0, 0.0, finalColor.a);
+  float lit = vNight;
+  if (lit >= NIGHT_FALL_BAND) {
+    float height = (vUV.y - vFrame.y) / max(vFrame.w - vFrame.y, 0.000001);
+    lit = (lit - NIGHT_FALL_BAND) * mix(NIGHT_FALL_TOP, 1.0, smoothstep(NIGHT_FALL_FROM, NIGHT_FALL_TO, height));
+  }
+  nightLit = vec4(lit * finalColor.a, 0.0, 0.0, finalColor.a);
 }`;
 }

@@ -4,7 +4,7 @@ import { BloodCoats } from '../../data/effects/blood-coats.js';
 import { marksGround } from '../../data/effects/footfall.js';
 import { frostMelts, packedFrost } from '../../data/effects/frost.js';
 import type { GhostSource } from '../../data/fog/index.js';
-import { BEARER_GLOW, type LightSiteList, lightOn } from '../../data/lighting/light-sites.js';
+import { BEARER_GLOW, HOUSE_GLOW, type LightSiteList, lightOn } from '../../data/lighting/light-sites.js';
 import {
   type Camera,
   cameraScreenX,
@@ -404,8 +404,9 @@ export class SpritePool {
 
   /**
    * Light this frame's night `level` (0 day, 1 full night) on the bearers drawn on the map: an owned
-   * settler outside a house or an owned vehicle lights its own figure, a finished house the openings on
-   * its body and what they shine on, appended to `out`. Wildlife, sites, fog ghosts and settlers inside stay dark.
+   * settler outside a house or an owned vehicle lights its own figure, a finished house its lower walls,
+   * the openings on its body and what they shine on, appended to `out`. Wildlife, sites, fog ghosts and
+   * settlers inside stay dark.
    */
   lightNight(level: number, out: LightSiteList): void {
     this.nightBearers.begin();
@@ -416,7 +417,7 @@ export class SpritePool {
         if (item === undefined || item.ghost === true || item.portraitOnly === true) continue;
         if (item.kind === 'settler' || item.kind === 'vehicle') {
           if (item.player === undefined || drawnIndoors(item)) continue;
-          this.nightBearers.mark(pe, level * BEARER_GLOW);
+          this.nightBearers.mark(pe, level * BEARER_GLOW, false);
           this.hangLantern(pe, item, out);
         } else if (item.kind === 'building' && item.builtPct === undefined) {
           this.lightHouse(pe, item, level, out);
@@ -427,19 +428,21 @@ export class SpritePool {
     this.litOpenings.end();
   }
 
-  /** A finished house shines by the openings drawn on its body; one with none stays as dark as the night. */
+  /** A finished house glows low on its walls and spills light round its foot. The openings marked on its
+   *  body shine through the glow and light the wall round them. */
   private lightHouse(pe: PooledEntity, item: DrawItem, level: number, out: LightSiteList): void {
+    const on = lightOn('building', item.ref, level);
+    if (on <= 0) return;
+    this.nightBearers.mark(pe, on * HOUSE_GLOW, true);
+    const { x, y } = pe.container.position;
+    out.push('building', item.ref, x, y);
     const houses = this.sheet?.bindings.building;
     if (pe.paletted || houses === undefined || !standsFinished(item)) return;
     const body = resolveBuildingDraw(houses, item);
     const lights = this.sheet?.nightLights?.(body.layer, body.bob);
     if (lights === undefined) return;
-    const on = lightOn('building', item.ref, level);
-    if (on <= 0) return;
     this.litOpenings.show(pe, lights, on);
-    const { x, y } = pe.container.position;
     const scale = pe.container.scale.x;
-    out.push('building', item.ref, x, y);
     for (const halo of lights.halos)
       out.push(halo.kind, item.ref, x + halo.x * scale, y + halo.y * scale, halo.spread * scale);
   }

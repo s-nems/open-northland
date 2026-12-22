@@ -23,7 +23,7 @@ export class SelectionSprite extends BloodSurfaceSprite {
     this.onViewUpdate();
   }
 
-  /** How lit the layer shows in the night's lit mask (`lighting/night-mask.ts`), 0 unlit up to 1. */
+  /** The packed `aNight` value of `world-batch/shader.ts`: how lit the layer shows in the night's mask. */
   get nightLit(): number {
     return this.night;
   }

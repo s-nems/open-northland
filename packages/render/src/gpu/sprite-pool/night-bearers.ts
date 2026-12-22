@@ -1,3 +1,4 @@
+import { NIGHT_FALL_BAND } from '../world-batch/shader.js';
 import type { PooledEntity } from './pooled-entity.js';
 
 /** A share is drawn in steps of this, so a fade repacks a bearer's quads only when its light shows a
@@ -18,11 +19,13 @@ export class NightBearers {
     this.touched.clear();
   }
 
-  /** Mark `pe` lit at `share` of the mask. */
-  mark(pe: PooledEntity, share: number): void {
+  /** Mark `pe` lit at `share` of the mask, over its whole body or fading toward its top (`fall`). */
+  mark(pe: PooledEntity, share: number, fall: boolean): void {
     this.touched.add(pe);
     this.lit.add(pe);
-    paint(pe, Math.round(share * SHARE_STEPS) / SHARE_STEPS);
+    const stepped = Math.round(share * SHARE_STEPS) / SHARE_STEPS;
+    const packed = stepped === 0 ? 0 : fall ? NIGHT_FALL_BAND + stepped : stepped;
+    paint(pe, packed);
   }
 
   /** Return every bearer this frame did not mark to unlit; one the pool destroyed is only forgotten. */
@@ -40,11 +43,11 @@ export class NightBearers {
   }
 }
 
-/** Write `share` on `pe`'s body layers; a plain entity's shadow and ground cover stay unlit. */
-function paint(pe: PooledEntity, share: number): void {
+/** Write `packed` on `pe`'s body layers; a plain entity's shadow and ground cover stay unlit. */
+function paint(pe: PooledEntity, packed: number): void {
   for (let i = 0; i < pe.sprites.length; i++) {
     const body = pe.sprites[i];
     if (body === undefined) continue;
-    body.nightLit = !pe.paletted && pe.pickExempt[i] === true ? 0 : share;
+    body.nightLit = !pe.paletted && pe.pickExempt[i] === true ? 0 : packed;
   }
 }
