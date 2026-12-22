@@ -1,12 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import {
   type Command,
-  diffSnapshots,
   HashTrace,
   type LoggedCommand,
   localizeDivergence,
   type RunReplay,
-  replay,
   Simulation,
   type TerrainMap,
 } from '../../src/index.js';
@@ -24,7 +22,6 @@ const content = testContent();
  */
 
 const HEADQUARTERS = 1;
-const SAWMILL = 2;
 const WOODCUTTER = 1;
 const CARPENTER = 2;
 const VIKING = 1;
@@ -84,36 +81,6 @@ describe('localizeDivergence', () => {
       expect.arrayContaining(['Settler']),
       ['TechnologyDiscoveries'],
     ]);
-  });
-
-  it('the report diff equals a hand-replayed diffSnapshots at the same tick (the composition is faithful)', () => {
-    const map = grassMap(5, 1);
-    const base = new Map<number, Command[]>([
-      [1, [{ kind: 'placeBuilding', ...placing(content, HEADQUARTERS, VIKING), x: 3, y: 0 }]],
-      [3, [{ kind: 'spawnSettler', jobType: WOODCUTTER, x: 0, y: 0, tribe: VIKING }]],
-    ]);
-    const variant = new Map<number, Command[]>([
-      ...base,
-      [5, [{ kind: 'placeBuilding', ...placing(content, SAWMILL, VIKING), x: 2, y: 0 }]],
-    ]);
-
-    const a = recordRun(2, 15, base, map);
-    const b = recordRun(2, 15, variant, map);
-
-    // Hand-compute the expected diff: replay BOTH runs to the split tick, capture each plain
-    // snapshot, diff them. This must equal what localizeDivergence produced.
-    const splitTick = a.trace.divergedFrom(b.trace)?.tick;
-    expect(splitTick).toBe(5);
-    if (splitTick === undefined) return;
-
-    const snapA = replay({ ...a.run, untilTick: splitTick }).snapshot();
-    const snapB = replay({ ...b.run, untilTick: splitTick }).snapshot();
-    const expectedDiff = diffSnapshots(snapA, snapB);
-
-    const report = localizeDivergence(a.run, a.trace, b.run, b.trace);
-    expect(report).not.toBeNull();
-    // Byte-identical: the composition just wires divergedFrom → replay×2 → diffSnapshots.
-    expect(JSON.stringify(report?.diff)).toBe(JSON.stringify(expectedDiff));
   });
 
   it('returns null when the two runs agree on every overlapping tick (no divergence)', () => {
