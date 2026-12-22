@@ -639,19 +639,8 @@ export function drainPathRequests(
       }
     }
     if (path !== null) {
-      if (standIn) {
-        claimedStandIns.add(goal);
-        // Keep the intent in step with the delivered route, or the planner would re-route back at the
-        // occupied original every tick; the drive learns where it was stood in from the marker.
-        const goalIntent = world.tryMut(e, MoveGoal);
-        if (goalIntent !== undefined) goalIntent.cell = goal;
-        // Written only on a change: a stood-in walker re-routes to the same stand-in most ticks.
-        const stood = world.tryGet(e, StandIn);
-        if (stood?.goal !== req.goal || stood.at !== goal)
-          world.add(e, StandIn, { goal: req.goal, at: goal });
-      } else {
-        world.remove(e, StandIn);
-      }
+      if (standIn) claimedStandIns.add(goal);
+      noteStandIn(world, e, req.goal, standIn ? goal : null);
     }
     // A person walks a column straight; a creature keeps every edge. A copy: a found path may be shared.
     const nodes: NodeId[] =
@@ -674,89 +663,123 @@ export function drainPathRequests(
       continue;
     }
 
-    // Keep a route's start when it is still ahead of an active step: skipping it would also skip its
-    // terrain and node charge. A start behind the new heading is bypassed rather than backing up;
-    // a blocked start only permits escape, never a return to its centre.
-    const previous = world.tryGet(e, PathFollow);
-    const previousRoute = world.tryGet(e, PathRoute);
-    const previousStops = previousRoute?.nodes;
-    // A topology reroute starts at the end of the retained safe prefix. Finish that prefix
-    // before the detour.
-    if (req.retainRoute && previous !== undefined && previousStops?.at(-1) === req.start) {
-      const spliced = previousStops.concat(nodes.slice(1));
-      world.mut(e, PathRoute).nodes = spliced;
-      endGrindHold(world, e);
-      settleRoute(world, e, req.goal);
-      continue;
-    }
-    const width = terrain.width;
-    const oldTarget = previous && previousStops?.[previous.index];
-    const oldStart = previous && previousStops?.[previous.index - 1];
-    const activeCost = previous?.legCost ?? 0;
-    const position = world.tryGet(e, Position);
-    const moved =
-      oldStart !== undefined &&
-      position !== undefined &&
-      (position.x !== stopX(width, oldStart) || position.y !== stopY(width, oldStart));
-    const oldPace =
-      activeCost > 0
-        ? (previous?.legPace ??
-          (moved && oldTarget !== undefined && oldStart !== undefined
-            ? fx.divCeil(
-                worldDistance(
-                  stopX(width, oldStart),
-                  stopY(width, oldStart),
-                  stopX(width, oldTarget),
-                  stopY(width, oldTarget),
-                ),
-                fx.fromInt(activeCost),
-              )
-            : undefined))
-        : undefined;
-    // A walker partway through a step finishes it along its edge before the new route, however sharply
-    // that route then turns.
-    const finishesStep = moved && stepEnd !== undefined && nodes[0] === stepEnd;
-    let index =
-      nodes.length < 2 ||
-      finishesStep ||
-      (activeCost > 0 &&
-        position !== undefined &&
-        nodes[0] !== undefined &&
-        !blocked.has(nodes[0]) &&
-        startIsAhead(width, position, nodes))
-        ? 0
-        : 1;
-    // Keep the departed leg in the route history when its new start is still ahead. A later
-    // closure needs that history to turn back safely.
-    if (index === 0 && oldStart !== undefined) {
-      nodes.unshift(oldStart);
-      index = 1;
-    }
-    const route: RouteStops = { width, nodes };
-    world.add(e, PathRoute, route);
-    endGrindHold(world, e);
-    const firstTarget = nodes[index];
-    const turns = world.has(e, WalkFacing);
-    world.add(
-      e,
-      PathFollow,
-      pathFollowRecord({
-        index,
-        legElapsed: activeCost > 0 && previous !== undefined ? pathLegTicks(previous, ctx.tick - 1) : 0,
-        legCost: activeCost,
-        legPace: oldPace,
-        departureCharged: previous?.departureCharged,
-        bootsDegree: previous?.bootsDegree,
-        towardX: turns || firstTarget === undefined ? undefined : stopX(width, firstTarget),
-        towardY: turns || firstTarget === undefined ? undefined : stopY(width, firstTarget),
-      }),
-    );
-    if (position !== undefined && firstTarget !== undefined && turns) {
-      beginWalkTurn(world, e, position, stopPoint(width, firstTarget, turnTarget));
-    }
-    settleRoute(world, e, req.goal);
+    takeUpRoute(world, ctx, terrain, e, req, nodes, stepEnd, blocked);
   }
   drain.reset();
+}
+
+/** Record that `e`'s route to `asked` ends at `at` instead, a free node beside a crowded goal; null for a
+ *  route that ends where it was asked to. */
+function noteStandIn(world: World, e: Entity, asked: NodeId, at: NodeId | null): void {
+  if (at === null) {
+    world.remove(e, StandIn);
+    return;
+  }
+  // Keep the intent in step with the delivered route, or the planner would re-route back at the occupied
+  // original every tick; the drive learns where it was stood in from the marker.
+  const goalIntent = world.tryMut(e, MoveGoal);
+  if (goalIntent !== undefined) goalIntent.cell = at;
+  // Written only on a change: a stood-in walker re-routes to the same stand-in most ticks.
+  const stood = world.tryGet(e, StandIn);
+  if (stood?.goal !== asked || stood.at !== at) world.add(e, StandIn, { goal: asked, at });
+}
+
+/**
+ * Set `e` walking `nodes`, the route found for `req`, in place of whatever it walked: a step it is partway
+ * through and the pace of that step carry over. `stepEnd` is where that step ends when the route starts
+ * there, `blocked` the ground the route was planned on. Takes `nodes` over.
+ */
+function takeUpRoute(
+  world: World,
+  ctx: SystemContext,
+  terrain: TerrainGraph,
+  e: Entity,
+  req: { readonly start: NodeId; readonly goal: NodeId; readonly retainRoute?: true | undefined },
+  nodes: NodeId[],
+  stepEnd: NodeId | undefined,
+  blocked: BlockOverlay,
+): void {
+  // Keep a route's start when it is still ahead of an active step: skipping it would also skip its
+  // terrain and node charge. A start behind the new heading is bypassed rather than backing up;
+  // a blocked start only permits escape, never a return to its centre.
+  const previous = world.tryGet(e, PathFollow);
+  const previousRoute = world.tryGet(e, PathRoute);
+  const previousStops = previousRoute?.nodes;
+  // A topology reroute starts at the end of the retained safe prefix. Finish that prefix
+  // before the detour.
+  if (req.retainRoute && previous !== undefined && previousStops?.at(-1) === req.start) {
+    const spliced = previousStops.concat(nodes.slice(1));
+    world.mut(e, PathRoute).nodes = spliced;
+    endGrindHold(world, e);
+    settleRoute(world, e, req.goal);
+    return;
+  }
+  const width = terrain.width;
+  const oldTarget = previous && previousStops?.[previous.index];
+  const oldStart = previous && previousStops?.[previous.index - 1];
+  const activeCost = previous?.legCost ?? 0;
+  const position = world.tryGet(e, Position);
+  const moved =
+    oldStart !== undefined &&
+    position !== undefined &&
+    (position.x !== stopX(width, oldStart) || position.y !== stopY(width, oldStart));
+  const oldPace =
+    activeCost > 0
+      ? (previous?.legPace ??
+        (moved && oldTarget !== undefined && oldStart !== undefined
+          ? fx.divCeil(
+              worldDistance(
+                stopX(width, oldStart),
+                stopY(width, oldStart),
+                stopX(width, oldTarget),
+                stopY(width, oldTarget),
+              ),
+              fx.fromInt(activeCost),
+            )
+          : undefined))
+      : undefined;
+  // A walker partway through a step finishes it along its edge before the new route, however sharply
+  // that route then turns.
+  const finishesStep = moved && stepEnd !== undefined && nodes[0] === stepEnd;
+  let index =
+    nodes.length < 2 ||
+    finishesStep ||
+    (activeCost > 0 &&
+      position !== undefined &&
+      nodes[0] !== undefined &&
+      !blocked.has(nodes[0]) &&
+      startIsAhead(width, position, nodes))
+      ? 0
+      : 1;
+  // Keep the departed leg in the route history when its new start is still ahead. A later
+  // closure needs that history to turn back safely.
+  if (index === 0 && oldStart !== undefined) {
+    nodes.unshift(oldStart);
+    index = 1;
+  }
+  const route: RouteStops = { width, nodes };
+  world.add(e, PathRoute, route);
+  endGrindHold(world, e);
+  const firstTarget = nodes[index];
+  const turns = world.has(e, WalkFacing);
+  world.add(
+    e,
+    PathFollow,
+    pathFollowRecord({
+      index,
+      legElapsed: activeCost > 0 && previous !== undefined ? pathLegTicks(previous, ctx.tick - 1) : 0,
+      legCost: activeCost,
+      legPace: oldPace,
+      departureCharged: previous?.departureCharged,
+      bootsDegree: previous?.bootsDegree,
+      towardX: turns || firstTarget === undefined ? undefined : stopX(width, firstTarget),
+      towardY: turns || firstTarget === undefined ? undefined : stopY(width, firstTarget),
+    }),
+  );
+  if (position !== undefined && firstTarget !== undefined && turns) {
+    beginWalkTurn(world, e, position, stopPoint(width, firstTarget, turnTarget));
+  }
+  settleRoute(world, e, req.goal);
 }
 
 /** Whether `e` stands still on the centre of `node`. */
