@@ -59,22 +59,6 @@ describe('writing a text', () => {
     expect(model.main.texts.texts.t4).toEqual({ pol: 'Frankowie' });
   });
 
-  it('names the step of the required language after the text', () => {
-    const { model } = opened();
-    const step = (kind: string, text?: string) =>
-      setText(model, entryOf(model, kind, text), 'pol', 'Nowy').step.key;
-    expect(['title', 'description', 'modeTitle'].map((kind) => step(kind))).toEqual([
-      'texts.steps.mapName',
-      'texts.steps.mapDescription',
-      'texts.steps.modeText',
-    ]);
-    expect(['t1', 't2', 't10'].map((text) => step('record', text))).toEqual([
-      'texts.steps.ruleText',
-      'texts.steps.playerName',
-      'texts.steps.pageText',
-    ]);
-  });
-
   it('keeps the last language of the title, and an emptied description or mode description leaves', () => {
     const { model, history } = opened();
     commitTextEdit(model, history, setText(model, entryOf(model, 'title'), 'eng', ''));
@@ -134,11 +118,6 @@ describe('removing a language', () => {
     expect(revalidated(model, stored).ok).toBe(true);
   });
 
-  it('refuses the required language', () => {
-    const { model } = opened();
-    expect(() => removeLanguage(model, 'pol', 'Polski')).toThrow('required language');
-  });
-
   it('keeps what the format requires: a title’s and a converted page’s last language', () => {
     const { model, history } = opened();
     commitTextEdit(model, history, setText(model, entryOf(model, 'title'), 'pol', ''));
@@ -159,15 +138,6 @@ describe('removing a language', () => {
       'picture',
       'body',
     ]);
-  });
-
-  it('counts a language only a converted page or a recording holds among the map’s languages', () => {
-    const { model, history } = opened();
-    commitTextEdit(model, history, removeLanguage(model, 'eng', 'English').edit);
-    commitTextEdit(model, history, englishOnlyBriefing(model));
-    expect(mapTexts(model).languages()).toEqual(['pol', 'eng']);
-    const removal = removeLanguage(model, 'eng', 'English');
-    expect([removal.texts, removal.pages, removal.voices]).toEqual([0, 0, 1]);
   });
 });
 

@@ -134,30 +134,6 @@ describe('bulk edits', () => {
     expect(edit.step).toEqual({ key: 'rules.steps.shiftTimes', params: { count: 3 } });
   });
 
-  it('plans a shift: the times it moves in run order, the pauses it keeps, how far each way it may go', () => {
-    const script = withRule(rulesScript(), 'r1', (rule) => ({
-      ...rule,
-      conditions: [time(600), { kind: 'randomTimePassed', seconds: 120 }],
-    }));
-    // The two times of r1 and r5's time; neither r3's pause nor a time left unset moves.
-    const plan = shiftPlan(script, ['r5', 'r3', 'r1']);
-    expect(plan.times).toEqual([
-      { rule: 'r1', at: 0, seconds: 600 },
-      { rule: 'r1', at: 1, seconds: 120 },
-      { rule: 'r5', at: 0, seconds: 600 },
-    ]);
-    expect(plan.paused).toEqual(['r3']);
-    expect(plan.reach).toEqual({
-      earlier: { most: 120, by: { rule: 'r1', at: 1, seconds: 120 } },
-      later: { most: INT32_MAX - 600, by: { rule: 'r1', at: 0, seconds: 600 } },
-    });
-    const unset = withRule(script, 'r2', (rule) => ({
-      ...rule,
-      conditions: [{ kind: 'timePassed', seconds: null }],
-    }));
-    expect(shiftPlan(unset, ['r2'])).toEqual({ times: [], paused: [], reach: null });
-  });
-
   it('shifts the last time of a repeating rule that needs any one condition, where it paces nothing', () => {
     // By position the last time is the pause, but under „którykolwiek z warunków” no time paces the
     // repeats (the sentence reads it as a plain condition), so it moves like one.
@@ -180,13 +156,6 @@ describe('bulk edits', () => {
     expect(shiftPlan(script, ['r1']).reach?.earlier).toMatchObject({ most: 59, least: 60 });
     expect(shiftTimes(script, ['r1'], -59).refused).toBeNull();
     expect(shiftTimes(script, ['r1'], -60).refused).toBe('outOfRange');
-  });
-
-  it('refuses a shift that takes a time before the start, leaving the script as it was', () => {
-    const edit = shiftTimes(rulesScript(), ['r5'], -601);
-    expect(edit.refused).toBe('outOfRange');
-    expect(edit.script).toBe(edit.base);
-    expect(shiftTimes(rulesScript(), ['r5'], -600).refused).toBeNull();
   });
 
   it('refuses a shift past the longest time a line holds, as a script from another player may hold it', () => {

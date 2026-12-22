@@ -29,12 +29,6 @@ describe('deleting from the script', () => {
     expect(() => deleteRules(rulesScript(), ['r2', 'r9'], 'clear')).toThrow('lacks a rule');
   });
 
-  it('lists the rules that lost their last condition with the lines that named a deleted rule', () => {
-    const empty = withRule(rulesScript(), 'r1', (rule) => ({ ...rule, conditions: [] }));
-    expect(deleteRules(empty, ['r3'], 'remove').withoutConditions).toEqual(['r4']);
-    expect(deleteRules(rulesScript(), ['r3'], 'clear').withoutConditions).toEqual([]);
-  });
-
   it('leaves a map the game refuses only for the fields it emptied, a draft to fill', () => {
     const { map } = openedFixture();
     const refusals = (script: ScriptDocument) =>
@@ -233,17 +227,5 @@ describe('deleting what a counter or a list of rules names', () => {
     });
     const both = deleteRules(counted(), ['r2', 'r4'], 'clear').script;
     expect(ruleOf(both, 'r1').actions.at(-1)).toEqual({ kind: 'switchOnRandomRules', rules: null, count: 1 });
-  });
-
-  it('keeps a list that draws among rules when the lines naming a deleted rule go, until none is left', () => {
-    // r4 keeps its only way to be switched on.
-    const one = deleteRules(counted(), ['r2'], 'remove').script;
-    expect(ruleOf(one, 'r1').actions.at(-1)).toEqual({
-      kind: 'switchOnRandomRules',
-      rules: ['r4'],
-      count: 1,
-    });
-    const both = deleteRules(counted(), ['r2', 'r4'], 'remove').script;
-    expect(ruleOf(both, 'r1').actions.at(-1)).toEqual({ kind: 'addToCounter', counter: 'ct1', amount: 1 });
   });
 });

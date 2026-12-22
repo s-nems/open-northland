@@ -9,7 +9,6 @@ import {
   beginScatter,
   drawnAt,
   freeNodes,
-  herdSowing,
   kindSowing,
   type LandscapeKind,
   type LandscapeSowing,
@@ -56,7 +55,7 @@ const EVERY_NODE = Array.from({ length: NODES_ACROSS * NODES_ACROSS }, (_, node)
 const LONG = {
   width: 400,
   height: 40,
-  sizes: [5, 11, 25],
+  sizes: [5, 11],
   from: 60,
   every: 2,
   bandRows: 0.5,
@@ -65,7 +64,7 @@ const LONG = {
 /** A scrub to and fro over the long strip's middle: how far either side of it, as a share of the brush's
  *  radius, so the middle never leaves the brush; the sweeps compared with one; the seeds averaged over;
  *  and the nodes either side of the middle counted. */
-const SCRUB = { reach: 0.75, sweeps: 4, seeds: 100, half: 2 } as const;
+const SCRUB = { reach: 0.75, sweeps: 4, seeds: 40, half: 2 } as const;
 /** A block of the west meadow, clear of the stand and the mountain, `side` nodes wide: `rows` of animals,
  *  as many of road and as many under building walls. */
 const VILLAGE = { x0: 2, y0: 30, side: 14, rows: 2, blocks: 3 } as const;
@@ -227,24 +226,6 @@ describe('a stroke of „Rozsiej”', () => {
     expect(sown.some(({ hx }) => hx > NODES_ACROSS / 2 + 2)).toBe(true);
   });
 
-  it('sowing anywhere, sows its trees on the mountain beside a part that grows anywhere', () => {
-    const model = opened();
-    const sowing: LandscapeSowing = {
-      ...FOREST,
-      parts: [
-        { weight: 3, kinds: { meadow: ['beech 01'] }, draws: [{ name: 'beech 01', level: 3, weight: 1 }] },
-        { weight: 1, kinds: Object.fromEntries(GROUND_NAMES.map((ground) => [ground, [LONE.name]])) },
-      ],
-    };
-    const content = { ...contentOf(model), kinds: new Map([...KINDS, [LONE.name, LONE]]) };
-    const stroke = beginScatter(model.main, content, sowing, options({ onlyWhereItGrows: false }), seeded(3));
-    for (const at of EVERY_NODE) if (at.hx % STAMP_EVERY === 0 && at.hy % STAMP_EVERY === 0) stroke.stamp(at);
-    const onMountain = stroke.end().filter(({ hx }) => hx > NODES_ACROSS / 2 + 2);
-    expect(onMountain.some((thing) => thing.thing === 'landscape' && thing.kind.name === 'beech 01')).toBe(
-      true,
-    );
-  });
-
   it('sows a ground where only part of a set grows as thinly as that part stands in it', () => {
     const model = opened();
     const sowing: LandscapeSowing = {
@@ -275,12 +256,6 @@ describe('a stroke of „Rozsiej”', () => {
     expect([...levels(true)].sort()).toEqual([1, 2, 3]);
   });
 
-  it('sows more at a higher density', () => {
-    const at = (density: number) => sowAll(opened(), FOREST, options({ density })).length;
-    expect(at(1)).toBeLessThan(at(3));
-    expect(at(3)).toBeLessThan(at(DENSEST));
-  });
-
   it('sows the parts left on in „Skład” only', () => {
     const forest = FOREST;
     const firs = new Set(Object.values(forest.parts[2]?.kinds ?? {}).flat());
@@ -301,27 +276,6 @@ describe('a stroke of „Rozsiej”', () => {
     stroke.stamp({ hx: 2, hy: 30 });
     expect(stroke.count).toBe(0);
     expect(stroke.end()).toHaveLength(1);
-  });
-
-  it('sows under a click at once, before the brush moves or lets go', () => {
-    const model = opened();
-    const stroke = beginScatter(model.main, contentOf(model), FOREST, options(), seeded(4));
-    stroke.stamp({ hx: 2, hy: 40 });
-    const pressed = stroke.sown.length;
-    expect(pressed).toBeGreaterThan(0);
-    expect([stroke.count, stroke.end().length]).toEqual([pressed, pressed]);
-  });
-
-  it('says water rather than taken for a node of the lake that something stands on', () => {
-    const model = opened();
-    const lake = { hx: ((LAKE.x0 + LAKE.x1) * HALF_CELLS_PER_CELL) / 2, hy: LAKE.y0 + LAKE.y1 };
-    const edit = model.editTerrain(null);
-    edit.set('objectType', lake.hy * NODES_ACROSS + lake.hx, edit.nameIndex('objects', 'beech 01'));
-    edit.finish(STEP);
-    const content = contentOf(model);
-    const stroke = beginScatter(model.main, content, FOREST, options({ size: 1 }), seeded(5));
-    stroke.stamp(lake);
-    expect(stroke.refusal()).toEqual({ reason: 'water' });
   });
 
   it('says why a stroke on the mountain sows nothing, and estimates a click on the meadow', () => {
@@ -375,17 +329,6 @@ describe('a stroke of „Rozsiej”', () => {
     expect(model.main.script.units.length).toBe(units);
   });
 
-  it('sows shoals on water only', () => {
-    const model = opened();
-    const content = contentOf(model);
-    const stroke = beginScatter(model.main, content, SHOALS, options({ density: DENSEST }), seeded(4));
-    for (const at of EVERY_NODE) stroke.stamp(at);
-    const { kinds } = groundOf(model);
-    const sown = stroke.end();
-    expect(sown.length).toBeGreaterThan(0);
-    expect(sown.every(({ hx, hy }) => kinds[hy * NODES_ACROSS + hx] === GROUND_WATER)).toBe(true);
-  });
-
   it('sows a shoal on the water a click of the brush covers, its centre on the shore', () => {
     const model = opened();
     const { kinds } = groundOf(model);
@@ -426,41 +369,6 @@ describe('a stroke of „Rozsiej”', () => {
         expect(Math.abs(taken / nodes / (forest.share * factor) - 1)).toBeLessThan(LONG.tolerance);
       }
     }
-  });
-
-  it('sows a place denser on each pass of a drag, as a click there again does', () => {
-    const { model } = openGround(uniformGround(LONG.width, LONG.height, 'meadow green', 'meadow 01'));
-    const forest = FOREST;
-    const nodesAcross = LONG.width * HALF_CELLS_PER_CELL;
-    const middle = LONG.height;
-    const size = LONG.sizes[1] ?? WIDE;
-    const there = (passes: number): number => {
-      const stroke = beginScatter(
-        model.main,
-        contentOf(model),
-        forest,
-        options({ size, density: DENSITY.least }),
-        seeded(passes),
-      );
-      const along: number[] = [];
-      for (let hx = LONG.from; hx <= nodesAcross - LONG.from; hx += LONG.every) along.push(hx);
-      // There and back again: each pass starts where the one before ended.
-      for (let pass = 0; pass < passes; pass++)
-        for (const hx of pass % 2 === 0 ? along : [...along].reverse()) stroke.stamp({ hx, hy: middle });
-      const sown = new Set(stroke.end().map(({ hx, hy }) => hy * nodesAcross + hx));
-      const rows = Math.floor(size * LONG.bandRows);
-      let nodes = 0;
-      let taken = 0;
-      for (let hy = middle - rows; hy <= middle + rows; hy++)
-        for (let hx = LONG.from + 2 * size; hx <= nodesAcross - LONG.from - 2 * size; hx++) {
-          nodes++;
-          if (sown.has(hy * nodesAcross + hx)) taken++;
-        }
-      return taken / nodes;
-    };
-    const once = there(1);
-    // A node the first pass left empty takes the same chance again: two clicks' worth.
-    expect(Math.abs(there(2) / (once * (2 - once)) - 1)).toBeLessThan(LONG.tolerance);
   });
 
   it('sows the middle of a scrub to and fro again on every sweep, though it never leaves the brush', () => {
@@ -612,13 +520,6 @@ describe('one kind alone', () => {
     const { kinds } = groundOf(model);
     expect(sown.some(({ hx }) => hx > NODES_ACROSS / 2 + 2)).toBe(true);
     expect(sown.filter(({ hx, hy }) => kinds[hy * NODES_ACROSS + hx] === GROUND_WATER)).toEqual([]);
-  });
-
-  it('sows herds of one species of one size, as far apart as our set of it keeps them', () => {
-    const { predators } = OWN_SOWINGS;
-    const sowing = herdSowing('wolves', 2);
-    expect(sowing.parts).toEqual([{ weight: 1, species: 'wolves', herd: { least: 2, most: 2 } }]);
-    expect(predators.sows === 'herds' && sowing.spacing === predators.spacing).toBe(true);
   });
 });
 

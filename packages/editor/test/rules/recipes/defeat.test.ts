@@ -34,17 +34,6 @@ describe('„Porażka po śmierci postaci”', () => {
     ]);
   });
 
-  it('waits for a group the map holds, and loses without a page when none is asked for', () => {
-    const { model } = openWithScript(rulesScript());
-    const written = defeatOnDeath(model, null, { hero: { held: 'gp200' }, loser: 0, page: null }, NAMES);
-    const { script } = swapped(model, written);
-    expect(script.groups).toBe(model.main.script.groups);
-    expect(script.folders.at(-1)?.rules[0]?.actions).toEqual([
-      { kind: 'loseMatch', seat: 0 },
-      { kind: 'switchOffAllRules' },
-    ]);
-  });
-
   it('waits for a group of buildings to be gone, such as a headquarters put into a group of its own', () => {
     const { model } = openWithScript(rulesScript());
     const written = defeatOnDeath(

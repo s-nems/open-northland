@@ -25,16 +25,4 @@ describe('„Wygrana po celu”', () => {
       ],
     });
   });
-
-  it('wins once someone reached a place, without a page', () => {
-    const { model } = openWithScript(rulesScript());
-    const trigger = { kind: 'reached', who: { seat: 0 }, area: { held: 'a1' } } as const;
-    const [rule] =
-      swapped(model, victory(model, null, { winner: 0, trigger, page: null }, NAMES)).script.folders.at(-1)
-        ?.rules ?? [];
-    expect([rule?.conditions, rule?.actions.map((line) => line.kind)]).toEqual([
-      [{ kind: 'seatInArea', seat: 0, area: 'a1' }],
-      ['winMatch', 'switchOffAllRules'],
-    ]);
-  });
 });

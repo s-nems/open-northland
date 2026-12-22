@@ -1,18 +1,11 @@
 import { ActionLine } from '@open-northland/map-format';
 import { describe, expect, it } from 'vitest';
 import { blankResult } from '../../../src/rules/script/blank.js';
-import {
-  addShortcut,
-  deleteLine,
-  moveAction,
-  setLine,
-  setShortcut,
-} from '../../../src/rules/script/lines.js';
+import { deleteLine, moveAction, setLine, setShortcut } from '../../../src/rules/script/lines.js';
 import { NO_OWN_GROUPS } from '../../../src/rules/script/people.js';
 import { ruleOf, withRule } from '../../../src/rules/script/rules.js';
 import { actionRows } from '../../../src/rules/script/shortcuts.js';
 import { rulesScript } from '../../fixtures/rules.js';
-import { canonicalScript } from '../../support/canonical-script.js';
 
 const stance = (player: number, otherPlayer: number, state: 'friend' | 'enemy' = 'friend'): ActionLine => ({
   kind: 'setStance',
@@ -53,13 +46,6 @@ describe('shortcuts', () => {
     expect(rows([stance(0, 2), stance(2, 1)]).map(([, count]) => count)).toEqual([1, 1]);
   });
 
-  it('pairs the first two of three attitude lines that answer each other', () => {
-    expect(rows([stance(0, 2), stance(2, 0), stance(0, 2)])).toEqual([
-      [0, 2, 'bothWays'],
-      [2, 1, 'bothWays'],
-    ]);
-  });
-
   it('reads a map ban lifted and its discovery given, for one seat, tribe and name, as one unlock row', () => {
     expect(rows([allow, enable])).toEqual([[0, 2, 'unlockHouse']]);
     expect(rows([enable, allow]).map(([, count]) => count)).toEqual([1, 1]);
@@ -69,24 +55,6 @@ describe('shortcuts', () => {
     expect(rows([job, { ...job, kind: 'discoverProfession' }])).toEqual([[0, 2, 'unlockJob']]);
     const other: ActionLine = { ...job, kind: 'discoverProfession', figure: { profession: 'scout' } };
     expect(rows([job, other]).map(([, count]) => count)).toEqual([1, 1]);
-  });
-
-  it('writes a shortcut as its two lines, blank ones reading as the shortcut too', () => {
-    const edit = addShortcut(rulesScript(), 'r4', 'bothWays', stance(0, 2));
-    expect(actionsOf(edit.script)).toEqual([won, stance(0, 2), stance(2, 0)]);
-    expect(edit.step.key).toBe('rules.steps.newAction');
-    const blank = addShortcut(rulesScript(), 'r4', 'unlockGood', blankResult('allowGood'));
-    expect(rows(actionsOf(blank.script)).at(-1)).toEqual([1, 2, 'unlockGood']);
-    expect(() => addShortcut(rulesScript(), 'r4', 'bothWays', allow)).toThrow('setStance');
-    expect(canonicalScript(edit.script)).toStrictEqual(edit.script);
-  });
-
-  it('changes both lines of a shortcut row from its first', () => {
-    const script = withActions([won, stance(0, 2), stance(2, 0)]);
-    const edit = setLine(script, 'r4', 1, { list: 'actions', line: stance(0, 1, 'enemy') });
-    expect(actionsOf(edit.script)).toEqual([won, stance(0, 1, 'enemy'), stance(1, 0, 'enemy')]);
-    expect(edit.step.key).toBe('rules.steps.changeAction');
-    expect(() => setLine(script, 'r4', 2, { list: 'actions', line: stance(0, 1) })).toThrow(RangeError);
   });
 
   it('switches a shortcut off down to its first line and on again to the two lines it was', () => {

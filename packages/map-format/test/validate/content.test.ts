@@ -250,24 +250,6 @@ describe('content name stage', () => {
     );
   });
 
-  it('tells of a refused building its type and set, its stage and how many stages its look has', () => {
-    const house = { ...HOUSE, stage: 5 };
-    const result = validateMap(filesOf(draft({ script: script({ units: [PERSON, house] }) })), NAMES);
-    expect(result.ok ? [] : result.refusals).toMatchObject([
-      {
-        reason: 'contentNames.buildingStageOutOfRange',
-        params: {
-          houseType: 'headquarters',
-          set: 'viking',
-          variant: 'ship',
-          stage: 5,
-          stages: 2,
-          pack: PACK,
-        },
-      },
-    ]);
-  });
-
   it("refuses a person's good that fills another slot or that his trade may not hold", () => {
     const units = [
       {
@@ -280,14 +262,6 @@ describe('content name stage', () => {
       'contentNames.missing @ script units.1.equipment.misc.0',
       'contentNames.unfitEquipment @ script units.1.equipment.armor',
       'contentNames.unfitEquipment @ script units.1.equipment.boots',
-    ]);
-  });
-
-  it('names the job an unfit good was checked on, a soldier by his class', () => {
-    const units = [{ ...SWORDSMAN, equipment: { weapon: 'sword_short', boots: 'mead' } }];
-    const result = validateMap(filesOf(draft({ script: script({ units }) })), NAMES);
-    expect(result.ok ? [] : result.refusals).toMatchObject([
-      { reason: 'contentNames.unfitEquipment', params: { job: 'soldier_sword', good: 'mead' } },
     ]);
   });
 

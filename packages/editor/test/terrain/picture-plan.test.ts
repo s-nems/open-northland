@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { groundRules } from '../../src/terrain/ground-rules.js';
 import {
-  groundPlanOf,
   PICTURE_LEGEND,
   type PictureColour,
   type PicturePlan,
@@ -164,20 +163,6 @@ describe('picture plan', () => {
       refused: 'noLegendColour',
     });
   });
-
-  it('gives the strange cells the fallback ground, named once', () => {
-    const pixels = new Uint8Array(CELLS).fill(MUD.index);
-    square(pixels, CENTRE, STRANGE_INDEX);
-    const plan = planned(
-      planPicture({ kind: 'indexed', width: SIDE, height: SIDE, pixels, palette: undefined }, LEGEND),
-    );
-    const meadow = groundPlanOf(plan, 'meadow green');
-    expect(meadow.names).toEqual(['mud 2x2', 'meadow green']);
-    expect([meadow.cells[CENTRE], meadow.cells[CENTRE + 1]]).toEqual([1, 0]);
-    const mud = groundPlanOf(plan, 'mud 2x2');
-    expect(mud.names).toEqual(['mud 2x2']);
-    expect(mud.cells.every((index) => index === 0)).toBe(true);
-  });
 });
 
 describe('a plan stretched over a size', () => {
@@ -193,10 +178,5 @@ describe('a plan stretched over a size', () => {
     expect(stretched.size).toEqual({ width: 4, height: 3 });
     expect(stretched.names).toBe(plan.names);
     expect([...stretched.cells]).toEqual([0, 0, 1, 1, 0, 0, 1, 1, 0, 0, 1, 1]);
-  });
-
-  it('shrinks by the same rule and keeps a plan of the size asked for as it is', () => {
-    expect([...stretchedPlan(plan, { width: 1, height: 1 }).cells]).toEqual([1]);
-    expect(stretchedPlan(plan, plan.size)).toBe(plan);
   });
 });

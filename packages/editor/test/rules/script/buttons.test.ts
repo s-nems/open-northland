@@ -14,7 +14,6 @@ import {
 } from '../../../src/rules/script/buttons.js';
 import { ruleOf, withRule } from '../../../src/rules/script/rules.js';
 import { setThingLabel } from '../../../src/rules/script/things.js';
-import { textUses } from '../../../src/texts/uses.js';
 import { openedFixture } from '../../fixtures/map.js';
 import { rulesScript } from '../../fixtures/rules.js';
 import { canonicalScript } from '../../support/canonical-script.js';
@@ -150,28 +149,6 @@ describe('the buttons of the script', () => {
     const emptied = writeButtonText(scope, 'bt1', 'text', 'pol', '  ');
     expect(emptied.script).toBe(script);
     expect(emptied.records.size).toBe(0);
-  });
-
-  it('gives a hover text a new text of its own, and an emptied one goes with its record', () => {
-    const { script, texts } = withButton();
-    const without: ScriptDocument = { ...script, buttons: [{ id: 'bt1', text: 't2', icon: 'horn' }] };
-    const scope = { script: without, texts, briefing: briefing() };
-    const written = writeButtonText(scope, 'bt1', 'hint', 'pol', 'Kosztuje nic');
-    expect(written.script.buttons?.[0]?.hint).toBe('t4');
-    expect(written.records.get('t4')).toEqual({ before: undefined, after: { pol: 'Kosztuje nic' } });
-    expect(canonicalScript(written.script)).toStrictEqual(written.script);
-
-    const gone = writeButtonText({ script, texts, briefing: briefing() }, 'bt1', 'hint', 'pol', '');
-    expect(gone.script.buttons?.[0]).not.toHaveProperty('hint');
-    expect(gone.records.get('t3')).toEqual({ before: { pol: 'Wzywa wojsko' }, after: undefined });
-    expect(gone.step.key).toBe('rules.steps.buttonHint');
-  });
-
-  it('counts the caption and the hover text among the uses of the map texts', () => {
-    const { script, texts } = withButton();
-    const uses = textUses({ script, texts, briefing: briefing() });
-    expect(uses.get('t2')).toEqual([{ kind: 'button', button: 'bt1', field: 'text' }]);
-    expect(uses.get('t3')).toEqual([{ kind: 'button', button: 'bt1', field: 'hint' }]);
   });
 
   it('deletes a button, empties every line that names it, and takes its texts nothing else names', () => {

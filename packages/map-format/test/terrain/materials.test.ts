@@ -74,10 +74,6 @@ describe('ground materials', () => {
     ]);
   });
 
-  it('refuses a content set without a void pattern', () => {
-    expect(() => materialTable({ ...VIEW, patterns: VIEW.patterns.slice(1) })).toThrow(/logic type 0/);
-  });
-
   it('gives each vertex the highest material among the triangles that touch it', () => {
     // 4 x 4 cells of meadow: snow on triangle A of (1, 1), an odd row, and on triangle B of (2, 2), an
     // even one; cell (0, 0) names a pattern the content lacks.

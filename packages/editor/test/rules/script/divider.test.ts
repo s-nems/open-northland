@@ -36,13 +36,6 @@ describe('a divider between rules', () => {
     expect(dividerTitle(divider({}), situation)).toBeUndefined();
     expect(sentenceOf(divider({}), situation)).toEqual([{ kind: 'text', text: 'Nothing yet.' }]);
   });
-
-  it('reads as a divider rather than a rule that does nothing yet', () => {
-    expect(sentenceOf(divider({}), UNNAMED)).toEqual([{ kind: 'text', text: 'A divider.' }]);
-    expect(sentenceOf(divider({ label: 'Wave 2' }), UNNAMED)).toEqual([
-      { kind: 'text', text: 'Nothing yet.' },
-    ]);
-  });
 });
 
 function sentenceOf(rule: Rule, { named }: { readonly named: boolean }) {

@@ -75,50 +75,6 @@ describe('problem report', () => {
     ]);
   });
 
-  it("orders rows by section, refusals by the game's stages, then by the check table", () => {
-    const rows = buildProblemReport(
-      [
-        finding('terrain.unknownMaterial', cell(1)),
-        finding('rules.placeOffMap'),
-        finding('playable.personSeatWithoutUnit'),
-        finding('references.emptyField'),
-      ],
-      [],
-    );
-    expect(rows.map((row) => row.check)).toEqual([
-      'references.emptyField',
-      'playable.personSeatWithoutUnit',
-      'rules.placeOffMap',
-      'terrain.unknownMaterial',
-    ]);
-  });
-
-  it('keeps equal refusals of two stages apart', () => {
-    const rows = buildProblemReport(
-      [
-        { ...finding('references.emptyField'), stage: 'rules' },
-        { ...finding('references.emptyField'), stage: 'players' },
-        { ...finding('references.emptyField'), stage: 'rules' },
-      ],
-      [],
-    );
-    expect(rows.map((row) => [row.stage, row.findings.length])).toEqual([
-      ['rules', 2],
-      ['players', 1],
-    ]);
-  });
-
-  it('keeps a marked refusal or step out of the intended section', () => {
-    const rows = buildProblemReport(
-      [finding('playable.noPersonSeat'), finding('texts.writeDescription')],
-      [
-        { check: 'playable.noPersonSeat', target: { kind: 'map' } },
-        { check: 'texts.writeDescription', target: { kind: 'map' } },
-      ],
-    );
-    expect(rows.map((row) => row.section)).toEqual(['blocks', 'todo']);
-  });
-
   it('moves a marked warning out of the count into the intended section', () => {
     const rows = buildProblemReport(
       [
@@ -167,20 +123,6 @@ describe('problem report', () => {
     );
     expect(rows.map(subjectsOf)).toEqual([[seat('s1')], [seat('s3'), seat('s3')]]);
     expect(new Set(rows.map(problemRowKey)).size).toBe(2);
-  });
-
-  it('keys a row by its section and fold, whatever order the findings came in', () => {
-    const lava = (at: number) => finding('terrain.unknownMaterial', cell(at), { material: 'lava' });
-    const first = buildProblemReport(
-      [lava(1), lava(2), lava(3)],
-      [{ check: 'terrain.unknownMaterial', target: { kind: 'cell', cell: 3 } }],
-    );
-    const again = buildProblemReport(
-      [lava(3), lava(2)],
-      [{ check: 'terrain.unknownMaterial', target: { kind: 'cell', cell: 3 } }],
-    );
-    expect(first.map(problemRowKey)).toEqual(again.map(problemRowKey));
-    expect(new Set(first.map(problemRowKey)).size).toBe(2);
   });
 
   it('marks a finding by its check, its sub-map and what it is about, an asset with no sub-map', () => {

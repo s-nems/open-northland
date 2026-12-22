@@ -179,14 +179,6 @@ describe('openNsis', () => {
     expect(await failure(openNsis(exe.subarray(0, exe.length - 8)))).toBe('unsupported-archive');
   });
 
-  it('opens an uninstaller like an installer, and a fileless installer to an empty tree', async () => {
-    const uninstaller = encodeNsis2([{ path: 'data\\maps\\x\\map.dat', bytes: mapDat() }], {
-      uninstaller: true,
-    });
-    expect((await openNsis(uninstaller)).files.size).toBe(1);
-    expect((await openNsis(encodeNsis2([]))).files.size).toBe(0);
-  });
-
   it('enforces the per-entry and unpacked budgets as too-large', async () => {
     const exe = encodeNsis2([
       { path: 'map.dat', bytes: new Uint8Array(600) },

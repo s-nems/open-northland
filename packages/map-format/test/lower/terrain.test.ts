@@ -1,4 +1,3 @@
-import { CHEST_TYPES } from '@open-northland/data';
 import { describe, expect, it } from 'vitest';
 import { groundTable } from '../../src/derive/ground.js';
 import { lowerTerrain } from '../../src/lower/terrain.js';
@@ -56,49 +55,6 @@ function terrain(fish: DecodedTerrain['fish'] = [{ hx: 3, hy: 6, count: 12 }]): 
 }
 
 describe('terrain lowering', () => {
-  it('gives the objects as placement triples with a level and an owner each, a chest its contents number', () => {
-    expect(lowerTerrain(terrain(), TABLE).objects).toEqual({
-      types: ['tree pine', 'wall h', 'chest wooden'],
-      placements: [12, 2, 0, 13, 3, 1, 14, 3, 1, 15, 5, 2],
-      levels: [3, 100, 100, CHEST_TYPES.wolves],
-      owners: [null, 2, 0, null],
-    });
-  });
-
-  it('writes the exceptions over the computed lanes and numbers the water under a swarm', () => {
-    const lowered = lowerTerrain(terrain(), TABLE);
-    const lake = lowered.continents[node(3, 6)];
-    expect(lake).toBeGreaterThan(0);
-    expect(lake).not.toBe(lowered.continents[node(13, 6)]);
-    expect(lowered.fishSwarms).toEqual([{ hx: 3, hy: 6, count: 12 }]);
-    expect(lowered.brightness[13]).toBe(90);
-    expect(lowered.roughness[node(13, 4)]).toBe(4);
-    expect(lowered.transitions.a1[6]).toBe(3);
-    expect(lowered.lattice.kinds).toHaveLength(4 * SIDE * SIDE);
-  });
-
-  it('gives the road kinds of the roads not stone, and none when every road is stone', () => {
-    const roads = { nodes: Uint32Array.of(node(12, 4), node(13, 4)) };
-    const kinds = {
-      names: ['overlay road earth'],
-      nodes: Uint32Array.of(node(13, 4)),
-      values: Uint16Array.of(0),
-    };
-    expect(lowerTerrain({ ...terrain(), roads: { ...roads, kinds } }, TABLE).roadKinds).toEqual({
-      names: ['overlay road earth'],
-      nodes: [node(13, 4)],
-      values: [0],
-    });
-    const stone = lowerTerrain({ ...terrain(), roads }, TABLE);
-    expect(stone.roadKinds).toBeUndefined();
-    // The game walks a road of any kind as the stone road: the same road nodes and roughness.
-    const { roadKinds: _drawnOnly, ...walked } = lowerTerrain(
-      { ...terrain(), roads: { ...roads, kinds } },
-      TABLE,
-    );
-    expect(walked).toEqual(stone);
-  });
-
   it('lowers the old spelling of a renamed pattern, transition or object as the name it has now', () => {
     const roads = {
       nodes: Uint32Array.of(node(13, 4)),

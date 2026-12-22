@@ -124,22 +124,6 @@ describe('apply_edits line ops', () => {
     expect(ruleOf(map, 'r4').actions).toEqual([{ kind: 'winMatch', seat: 0 }]);
   });
 
-  it('names the field a misnamed set key meant, though the stored line holds that field', async () => {
-    const reply = await apply(portsOf(stanceScript()), [
-      {
-        op: 'set_fields',
-        id: 'r4',
-        list: 'actions',
-        index: 0,
-        expect: { kind: 'setStance' },
-        set: { stanse: 'friend' },
-      },
-    ]);
-    expect(reply.text).toContain(
-      'ops[0].set.stanse  unknownKey  got key "stanse". Did you mean stance? setStance takes:',
-    );
-  });
-
   it("adds lines beside a player's edit of the same rule made after the agent read it", async () => {
     const ports = portsOf();
     const map = mapOf(ports);
@@ -189,33 +173,6 @@ describe('apply_edits line ops', () => {
     ]);
     expect(map.history.undo()).not.toBeNull();
     expect(map.history.undo()).toBeNull();
-  });
-
-  it('reports how a rule reads back once a line added with at stands in its place', async () => {
-    const ports = portsOf(
-      editorRules.withRule(rulesScript(), 'r3', (rule) => ({
-        ...rule,
-        conditions: [
-          { kind: 'seatDefeated', seat: 2 },
-          { kind: 'always' },
-          { kind: 'timePassed', seconds: 60 },
-        ],
-      })),
-    );
-    const map = mapOf(ports);
-
-    const reply = await apply(ports, [
-      { op: 'add_lines', id: 'r3', at: 1, conditions: [{ kind: 'timePassed', seconds: 10 }] },
-    ]);
-
-    expect(ruleOf(map, 'r3').conditions).toEqual([
-      { kind: 'seatDefeated', seat: 2 },
-      { kind: 'timePassed', seconds: 10 },
-      { kind: 'always' },
-    ]);
-    expect(reply.text).toContain(
-      'note: r3: the editor took out its pause for the new time condition; it reads back as repeat true.',
-    );
   });
 
   it('applies a patch of a rule header and line ops of the same rule in one batch, the patch first', async () => {

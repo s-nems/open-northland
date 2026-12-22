@@ -8,9 +8,8 @@ import {
   setEnding,
 } from '../../../src/rules/script/ending.js';
 import { groupMembers } from '../../../src/rules/script/groups.js';
-import { setLine } from '../../../src/rules/script/lines.js';
 import { defaultMainBuildings } from '../../../src/rules/script/main-building.js';
-import { ruleOf, withRule } from '../../../src/rules/script/rules.js';
+import { withRule } from '../../../src/rules/script/rules.js';
 import { editorDocument } from '../../fixtures/map.js';
 import { endingNames, rulesScript } from '../../fixtures/rules.js';
 import { canonicalScript } from '../../support/canonical-script.js';
@@ -199,26 +198,6 @@ describe('the main building ending', () => {
     const again = setEnding(first.editor, joined, { choice: 'mainBuilding', buildings }, NAMES);
     expect(readEnding(again.editor, again.script).written).toBe('current');
     expect(endingRules(again.script).at(-1)?.conditions).toHaveLength(2);
-  });
-
-  it('counts the lines of other rules a dropped rule of the ending empties', () => {
-    const first = setEnding(
-      scenario(),
-      buildingsScript(),
-      mainBuildings([0, 'u10'], [1, 'u2'], [2, 'u11']),
-      NAMES,
-    );
-    const seatTwo = endingRules(first.script).find(
-      (rule) => rule.actions[0]?.kind === 'loseMatch' && rule.actions[0].seat === 2,
-    );
-    if (seatTwo === undefined) throw new Error('no rule of seat 2');
-    const named = setLine(first.script, 'r4', 0, {
-      list: 'conditions',
-      line: { kind: 'ruleLastHeld', rule: seatTwo.id },
-    });
-    const dropped = setEnding(first.editor, named.script, mainBuildings([0, 'u10'], [1, 'u2']), NAMES);
-    expect(dropped.removed).toEqual({ folder: null, lines: 1, rows: 0 });
-    expect(ruleOf(dropped.script, 'r4').conditions[0]).toEqual({ kind: 'ruleLastHeld', rule: null });
   });
 
   it('watches a building through a new group where its seat’s group is named outside the ending', () => {

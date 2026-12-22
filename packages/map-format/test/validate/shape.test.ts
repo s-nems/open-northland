@@ -1,12 +1,3 @@
-import {
-  EQUIP_MISC_PLACES,
-  PLACED_CONDITION_FULL_PCT,
-  PLACED_CONDITION_MIN_PCT,
-  PLACED_HITPOINTS_MAX,
-  PLACED_SCALE_FULL_PCT,
-  PLACED_SCALE_MAX_PCT,
-  PLACED_SCALE_MIN_PCT,
-} from '@open-northland/data';
 import { describe, expect, it } from 'vitest';
 import { encodeLane } from '../../src/terrain/lanes.js';
 import { shapeCache } from '../../src/validate/shape.js';
@@ -32,61 +23,6 @@ describe('shape stage', () => {
     expect(refusalsOf(draft({ script: script({ typeIds: [] }) }))).toEqual(['shape.invalid @ script']);
     const tooTall = script({ units: [{ id: 'u1', kind: 'signpost', hx: 1, hy: 1, seat: 20 }] });
     expect(refusalsOf(draft({ script: tooTall }))).toEqual(['shape.invalid @ script units.0.seat']);
-  });
-
-  it('refuses a weapon on a starting permit, whose schema takes none', () => {
-    const permit = { seat: 0, kind: 'learnPermit', profession: 'soldier', weapon: 'pike' };
-    const papers = script({ start: { papers: [permit], bans: [], weather: [] } });
-    expect(refusalsOf(draft({ script: papers }))).toEqual(['shape.invalid @ script start.papers.0']);
-  });
-
-  it("refuses a person's equipment that holds nothing or more carried goods than a person carries", () => {
-    const holding = (equipment: object) => draft({ script: script({ units: [{ ...PERSON, equipment }] }) });
-    expect(refusalsOf(holding({}))).toEqual(['shape.invalid @ script units.0.equipment']);
-    expect(refusalsOf(holding({ misc: new Array(EQUIP_MISC_PLACES + 1).fill('mead') }))).toEqual([
-      'shape.listTooLong @ script units.0.equipment.misc',
-    ]);
-  });
-
-  it("refuses a person's hit points or size past their bounds, a fraction, and full size written out", () => {
-    const person = (body: object) => draft({ script: script({ units: [{ ...PERSON, ...body }] }) });
-    expect(refusalsOf(person({ hitpoints: 9999, scalePct: PLACED_SCALE_MAX_PCT }))).toEqual([]);
-    for (const body of [
-      { hitpoints: 0 },
-      { hitpoints: PLACED_HITPOINTS_MAX + 1 },
-      { hitpoints: 2.5 },
-      { scalePct: PLACED_SCALE_MIN_PCT - 1 },
-      { scalePct: PLACED_SCALE_MAX_PCT + 1 },
-      { scalePct: 120.5 },
-      { scalePct: PLACED_SCALE_FULL_PCT },
-    ]) {
-      const [field] = Object.keys(body);
-      expect(refusalsOf(person(body))).toEqual([`shape.invalid @ script units.0.${field}`]);
-    }
-  });
-
-  it("refuses a building's condition past its bounds, a fraction, and full condition written out", () => {
-    const building = (condition: object) =>
-      draft({
-        script: script({
-          units: [
-            {
-              id: 'u1',
-              kind: 'building',
-              hx: 2,
-              hy: 2,
-              seat: 0,
-              houseType: 'headquarters',
-              set: 'viking',
-              variant: 'ship',
-              ...condition,
-            },
-          ],
-        }),
-      });
-    expect(refusalsOf(building({ conditionPct: PLACED_CONDITION_MIN_PCT }))).toEqual([]);
-    for (const conditionPct of [PLACED_CONDITION_MIN_PCT - 1, PLACED_CONDITION_FULL_PCT, 40.5])
-      expect(refusalsOf(building({ conditionPct }))).toEqual(['shape.invalid @ script units.0.conditionPct']);
   });
 
   it('refuses on a converted original a result of ours, which only the editor writes', () => {

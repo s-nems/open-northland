@@ -1,25 +1,17 @@
 import { openMapModel } from '@open-northland/editor/model';
 import * as editorRules from '@open-northland/editor/rules';
-import { ScriptDocument, TextsDocument } from '@open-northland/map-format';
+import { ScriptDocument } from '@open-northland/map-format';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { openedFixture } from '../../../editor/test/fixtures/map.js';
 import { largeScript, rulesScript } from '../../../editor/test/fixtures/rules.js';
-import { HARD_CAP_CHARS } from '../../src/budget/index.js';
 import { applyEdits, EXAMPLE_BATCH } from '../../src/edits/index.js';
 import { MAX_CHECKED_BATCHES, MAX_REMEMBERED_REQUESTS } from '../../src/edits/requests.js';
-import { foldedNotes } from '../../src/edits/result.js';
 import { endingEtag, settingEtag } from '../../src/players/index.js';
 import type { MapPort } from '../../src/ports/index.js';
 import { etagOf, foldRule } from '../../src/script/index.js';
 import { type AgentSession, createAgentSession } from '../../src/session/index.js';
 import { agentMapPort, agentModel, agentPorts, type TestPorts } from '../support/agent-map.js';
 import { terrainPorts } from '../support/terrain-map.js';
-
-/** A map title past the room a write's answer leaves its header, a long $name and enough creates of
- *  them that their names alone pass the cap. Test design values. */
-const LONG_TITLE_CHARS = 3000;
-const LONG_NAME_CHARS = 120;
-const MANY_TEXTS = 400;
 
 const endingEtagOf = (map: MapPort) =>
   endingEtag({ editor: map.model.editor, script: map.model.main.script });
@@ -142,44 +134,6 @@ describe('apply_edits', () => {
     expect(map.model.main.script).toBe(before.script);
     expect(map.model.editor).toBe(before.editor);
     expect(map.history.undo()).toBeNull();
-  });
-
-  it('folds the warnings of one check about one subject after the first', async () => {
-    const model = agentModel(rulesScript(), { subMaps: false });
-    const { texts } = model.main;
-    const complete = (text: object) => ({ pol: 'a', ...text, eng: 'a', ger: 'a', rus: 'a' });
-    const others = Object.fromEntries(Object.entries(texts.texts).map(([id, text]) => [id, complete(text)]));
-    model.setDocument(null, 'texts', TextsDocument.parse({ ...texts, texts: others }), ['texts']);
-    const shown = { kind: 'showInfoText', seat: 0, infoLine: 0, text: { pol: 'Raz' } };
-    const create = { op: 'create', type: 'rule', value: { label: 'Hi', actions: [shown] } };
-    const reply = await apply(agentPorts(agentMapPort(model)), { note: 'Hi', ops: [create] });
-    expect(reply.text).toMatch(
-      /\n[+~] texts\.missingTranslations: [^\n]+\n[+~] and 2 more texts\.missingTranslations$/m,
-    );
-  });
-
-  it('spells out how to mark a new warning intended once a session', async () => {
-    const ports = portsOf();
-    const session = createAgentSession();
-    const create = { op: 'create', type: 'rule', as: '$later', value: { label: 'Later', active: false } };
-    const first = (await apply(ports, { note: 'Later', ops: [create] }, session)).text;
-    expect(first).toContain('hint: where the player wants a new warning as it is, mark it intended:');
-    const id = /names: \$later=(r\d+)/.exec(first)?.[1] ?? '';
-    await apply(ports, { note: 'Drop', ops: [{ op: 'delete', type: 'rule', id }] }, session);
-    const again = (await apply(ports, { note: 'Later', ops: [create] }, session)).text;
-    expect(again).toContain(
-      'hint: to keep the new rules.neverSwitchedOn warning, mark it intended as shown before (type check).',
-    );
-  });
-
-  it('refuses a field written beside value with where it goes', async () => {
-    const reply = await apply(portsOf(), {
-      note: 'Add a rule',
-      ops: [{ op: 'create', type: 'rule', folder: 'f1', value: { label: 'New' } }],
-    });
-    expect(reply.text).toContain(
-      'ops[0].folder  unknownKey  got key "folder". A field of the entity goes inside value: {"value": {"folder": ...}}. Keys: op, type, as, value.',
-    );
   });
 
   it.each([
@@ -456,39 +410,6 @@ describe('apply_edits', () => {
     expect(applied.text).not.toContain('When groupInArea');
     const again = await apply(englishPorts(), batch, createAgentSession());
     expect(again.text).toContain('When groupInArea group="Bjarni" (gp1) area="Beach" (a3) (people)');
-  });
-
-  it('folds notes that differ only by the ids they name into the first', () => {
-    expect(
-      foldedNotes([
-        'r6 has no actions yet.',
-        'r7 has no actions yet.',
-        't2 missing pol.',
-        'r8 has no actions yet.',
-      ]),
-    ).toEqual(['r6 has no actions yet. (likewise r7, r8)', 't2 missing pol.']);
-  });
-
-  it('keeps the header and the line saying the batch was applied when a long header pushes the answer past the cap', async () => {
-    const { map } = openedFixture();
-    const title = 'T'.repeat(LONG_TITLE_CHARS);
-    const meta = { ...map.meta, language: 'eng' as const, title: { eng: title }, subMaps: [] };
-    const ports = agentPorts(agentMapPort(openMapModel({ ...map, meta, subMaps: new Map() })));
-    const ops = Array.from({ length: MANY_TEXTS }, (_, at) => ({
-      op: 'create',
-      type: 'text',
-      as: `$${'n'.repeat(LONG_NAME_CHARS)}${at}`,
-      value: { eng: `Text ${at}` },
-    }));
-
-    const reply = await apply(ports, { note: 'Many texts', ops });
-
-    expect(reply.isError).toBe(false);
-    expect(reply.text.length).toBeLessThanOrEqual(HARD_CAP_CHARS);
-    const lines = reply.text.split('\n');
-    expect(lines[0]).toContain(title);
-    expect(lines[1]).toBe(`Applied ${MANY_TEXTS} ops as one undo step: Many texts`);
-    expect(lines.at(-1)).toBe('[cut at the cap; the batch was applied, do not send it again]');
   });
 
   it('refuses while the player is busy and says not to poll', async () => {

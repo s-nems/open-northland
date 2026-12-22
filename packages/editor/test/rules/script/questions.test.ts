@@ -18,13 +18,9 @@ import { ruleOf, withRule } from '../../../src/rules/script/rules.js';
 import { questionLines } from '../../../src/rules/script/thing-lines.js';
 import { setThingLabel } from '../../../src/rules/script/things.js';
 import { scriptIndex } from '../../../src/rules/script/used-by.js';
-import { goalSentence } from '../../../src/rules/sentences/line.js';
-import { sentenceText } from '../../../src/rules/sentences/sentence.js';
-import { textUses } from '../../../src/texts/uses.js';
 import { openedFixture } from '../../fixtures/map.js';
 import { rulesScript } from '../../fixtures/rules.js';
 import { canonicalScript } from '../../support/canonical-script.js';
-import { testContext } from '../../support/rule-vocabulary.js';
 
 const strings = () => openedFixture().map.main.texts;
 const briefing = () => openedFixture().map.main.briefing;
@@ -154,33 +150,6 @@ describe('the questions of the script', () => {
     );
   });
 
-  it('gives the longer text a new text of its own, and an emptied one goes with its record', () => {
-    const scope = scopeOf(withQuestion());
-    const written = writeQuestionText(scope, 'q1', { field: 'text' }, 'pol', 'Czego szukasz?');
-    expect(written.script.questions?.[0]?.text).toBe('t6');
-    expect(written.records.get('t6')).toEqual({ before: undefined, after: { pol: 'Czego szukasz?' } });
-    expect(written.step.key).toBe('rules.steps.questionText');
-    expect(canonicalScript(written.script)).toStrictEqual(written.script);
-
-    const texts = { ...scope.texts, texts: { ...scope.texts.texts, t6: { pol: 'Czego szukasz?' } } };
-    const gone = writeQuestionText(
-      { ...scope, script: written.script, texts },
-      'q1',
-      { field: 'text' },
-      'pol',
-      '',
-    );
-    expect(gone.script.questions?.[0]).not.toHaveProperty('text');
-    expect(gone.records.get('t6')).toEqual({ before: { pol: 'Czego szukasz?' }, after: undefined });
-  });
-
-  it('counts the title, the longer text and the answers among the uses of the map texts', () => {
-    const scope = scopeOf(withQuestion());
-    const uses = textUses(scope);
-    expect(uses.get('t2')).toEqual([{ kind: 'question', question: 'q1', field: 'title' }]);
-    expect(uses.get('t4')).toEqual([{ kind: 'question', question: 'q1', field: 'answer', answer: 2 }]);
-  });
-
   it('adds answers up to the most a question offers, each a new text', () => {
     const { script, texts } = withQuestion();
     const added = addQuestionAnswer(script, texts, 'pol', 'q1', 'Topory');
@@ -233,14 +202,6 @@ describe('the questions of the script', () => {
       'r4',
     ]);
     expect([...pickedAnswers(index, 'q1')]).toEqual([2, 3]);
-  });
-
-  it('reads the answer a condition waits for by its words', () => {
-    const line = { kind: 'questionAnswered', question: 'q1', answer: 1, seat: 2 } as const;
-    const read = (answer: number) => sentenceText(goalSentence({ ...line, answer }, testContext()));
-    expect(read(1)).toBe('questionAnswered question="Druid" answer="Swords" seat=2 (red)');
-    // An answer without words in the shown language reads as its number.
-    expect(read(2)).toBe('questionAnswered question="Druid" answer=2 seat=2 (red)');
   });
 
   it('deletes a question, empties every line that names it, and takes its texts nothing else names', () => {

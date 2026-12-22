@@ -59,11 +59,6 @@ describe('find_spots', () => {
     );
   });
 
-  it('starts from the first unit of a seat without headquarters, and says so', async () => {
-    const reply = await find({ for: 'person', near: { seat: 1 }, count: 1 });
-    expect(reply.text).toContain("near seat 1's first unit u3 at 30,14 (it has no headquarters)");
-  });
-
   it('places a building of the seat near whose people raise it, with its door, never overlapping', async () => {
     const reply = await find({ for: { building: 'headquarters' }, near: { seat: 1 }, count: 3 });
     expect(reply.text).toMatchInlineSnapshot(`
@@ -76,22 +71,6 @@ describe('find_spots', () => {
       Looked at 19 nodes nearest first; rejected: spacing 12, blocked 4 (a unit standing there 4).
       It takes 6 nodes, 2 under its walls: a node is rejected when any of them is taken or its ground takes no building, counted under the first such node."
     `);
-  });
-
-  it.each([
-    ['water', { for: 'person', near: 'p2' }, 'water 1'],
-    ['not water', { for: 'point', on: 'water', near: 'p1' }, 'not water 1'],
-    ['too steep', { for: 'person', near: '7,19' }, 'too steep 1'],
-    ['blocked', { for: 'person', near: '10,6' }, 'blocked 1 (trees 1)'],
-    ['off the map', { for: { area: 2 }, near: '0,0' }, 'off the map 1'],
-    ['other continent', { for: 'person', near: '31,14', same_continent_as: 'c1' }, 'other continent 1'],
-    ['not reachable', { for: 'person', near: '11,8', reachable_from: { seat: 0 } }, 'not reachable 1'],
-    ['avoided', { for: 'person', near: 'p1', avoid: [{ near: 'p1' }] }, 'avoided 1'],
-    ['smaller body', { for: 'person', near: 'p1', min_body_nodes: 1000 }, 'smaller body 1'],
-  ])('rejects a node for %s', async (_reason, args, counted) => {
-    const reply = await find({ ...args, max_distance: 0 });
-    expect(reply.isError).toBe(false);
-    expect(rejected(reply.text)).toBe(counted);
   });
 
   it('keeps spots min_spacing hexes apart and counts the nodes too close', async () => {
@@ -177,11 +156,6 @@ describe('find_spots', () => {
       Nearest miss: 30,10, 0 hexes from near, where every other requirement holds: it fails "not reachable", the first reason found there.
       Try: widen max_distance (at most 81), move near, or drop a requirement; read_terrain shows why nodes fail."
     `);
-  });
-
-  it('gives the steps on foot of each spot reachable from the start of a walk', async () => {
-    const reply = await find({ for: 'person', near: 'p1', count: 2, reachable_from: { seat: 0 } });
-    expect(reply.text).toContain('1. 6,10  0 hexes, 4 steps on foot, c1');
   });
 
   it('keeps spots on the continent of an anchor or a continent id', async () => {

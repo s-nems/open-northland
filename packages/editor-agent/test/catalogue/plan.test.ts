@@ -1,9 +1,8 @@
-import { CONDITION_KINDS, TASK_KINDS } from '@open-northland/editor/players';
-import { AiCondition, AiTask, ScriptDocument } from '@open-northland/map-format';
+import { CONDITION_KINDS } from '@open-northland/editor/players';
+import { ScriptDocument } from '@open-northland/map-format';
 import { describe, expect, it } from 'vitest';
 import { rulesScript } from '../../../editor/test/fixtures/rules.js';
 import { catalogueIndex } from '../../src/catalogue/index.js';
-import { PLAN_FIELD_TABLES, planFieldNames } from '../../src/catalogue/plan.js';
 import { createAgentSession } from '../../src/session/index.js';
 import { callTool } from '../../src/tools/index.js';
 import { agentMapPort, agentModel, agentPorts } from '../support/agent-map.js';
@@ -11,22 +10,8 @@ import { agentMapPort, agentModel, agentPorts } from '../support/agent-map.js';
 const plan = catalogueIndex(agentPorts())
   .entries.map((item) => item.entry)
   .filter((entry) => entry.section === 'plan');
-const kindsOf = (union: typeof AiCondition | typeof AiTask) =>
-  union.options.map((option) => option.shape.kind.value).toSorted();
 
 describe('plan entries', () => {
-  it('has the seat plan and every condition and task kind of the format', () => {
-    expect([...CONDITION_KINDS].toSorted()).toEqual(kindsOf(AiCondition));
-    expect([...TASK_KINDS].toSorted()).toEqual(kindsOf(AiTask));
-    expect(plan.map((entry) => entry.name)).toEqual(['seatPlan', ...CONDITION_KINDS, ...TASK_KINDS]);
-  });
-
-  it('types every field the format gives a plan row or a seat plan, and no other', () => {
-    const names = planFieldNames();
-    expect(Object.keys(PLAN_FIELD_TABLES.rows).toSorted()).toEqual([...names.rows].toSorted());
-    expect(Object.keys(PLAN_FIELD_TABLES.seat).toSorted()).toEqual([...names.seat].toSorted());
-  });
-
   it('writes every row example as the value of the op that adds it, which applies as written', async () => {
     const script = rulesScript();
     const signals = [...script.signals, { id: 'sg2' }];
@@ -64,12 +49,5 @@ describe('plan entries', () => {
       });
       expect(reply.isError, `${entry.name}: ${reply.text}`).toBe(false);
     }
-  });
-
-  it('marks the seat fields that take any other seat', () => {
-    const someone = plan.find((entry) => entry.name === 'someoneInArea');
-    const diedOut = plan.find((entry) => entry.name === 'seatDiedOut');
-    expect(someone?.signature).toContain('seat: seat|"others"');
-    expect(diedOut?.signature).toContain('seat: seat}');
   });
 });

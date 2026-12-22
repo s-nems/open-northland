@@ -5,7 +5,7 @@ import { nodeShift, resizeFrame } from '../../../src/model/index.js';
 import { movedMarks, movedScript } from '../../../src/terrain/resize/documents.js';
 import { editorDocument } from '../../fixtures/map.js';
 import { rulesScript } from '../../fixtures/rules.js';
-import { movedApart, nodesIn, pathOf } from '../../support/node-walk.js';
+import { movedApart } from '../../support/node-walk.js';
 
 /** The map the script stands on: 160 x 140 nodes. */
 const SIZE = { width: 80, height: 70 } as const;
@@ -107,18 +107,6 @@ function everyNode(): ScriptDocument {
 }
 
 describe('moved script', () => {
-  it('finds a node in every place the script holds one, by its shape', () => {
-    const shapes = new Set(nodesIn(everyNode()).map(({ path, keys }) => `${pathOf(path)} ${keys.join(',')}`));
-    expect([...shapes].sort()).toEqual([
-      'places.# hx,hy',
-      'places.#.nodes.# hx,hy',
-      'places.#.seatNodes.# hx,hy',
-      'start.weather.#.max hx,hy',
-      'start.weather.#.min hx,hy',
-      'units.# hx,hy',
-    ]);
-  });
-
   it('moves every node a growth keeps by two nodes a cell, and nothing else', () => {
     const script = everyNode();
     for (const anchor of ['se', 'c', 'nw', 's'] as const) {

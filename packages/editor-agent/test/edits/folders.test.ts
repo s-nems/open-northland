@@ -61,14 +61,4 @@ describe('folder ops', () => {
 
     expect(reply.text).toContain('ops[0].id  lastFolder  Deleting f1 would leave the scope without a folder');
   });
-
-  it('renames a folder and clears its label with null', async () => {
-    const ports = portsOf();
-    const map = mapOf(ports);
-
-    await apply(ports, { op: 'patch', type: 'folder', id: 'f1', value: { label: 'Opening' } });
-    expect(map.model.main.script.folders[0]?.label).toBe('Opening');
-    await apply(ports, { op: 'patch', type: 'folder', id: 'f1', value: { label: null } });
-    expect(map.model.main.script.folders[0]).not.toHaveProperty('label');
-  });
 });

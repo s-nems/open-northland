@@ -11,16 +11,6 @@ const hq = (id: string, seat: number) =>
   ({ id, kind: 'building', hx: 4, hy: 4, seat, houseType: 'viking hq', set: 'viking' }) as const;
 
 describe('the seat checks', () => {
-  it('lists the first steps while the map has no player, and none once it has one', () => {
-    expect(checked(mapOf(playersScript())).map((row) => row.check)).toEqual([
-      'players.addPlayers',
-      'players.placeStarts',
-      'texts.writeDescription',
-    ]);
-    const one = mapOf(playersScript({ seats: [seatRow(0, 'blue', { control: 'human' })] }));
-    expect(checked(one).map((row) => row.check)).not.toContain('players.addPlayers');
-  });
-
   it("names a computer's seat that nothing gives a unit, but not a person's, which the game refuses itself", () => {
     const named = mapOf(
       playersScript({

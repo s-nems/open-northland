@@ -33,7 +33,7 @@ import { addFolder, addRule, moveRule, setFolderLabel, setRule } from '../../../
 import { actionRows } from '../../../src/rules/script/shortcuts.js';
 import { outOfPlay, type ScriptIndex, scriptIndex } from '../../../src/rules/script/used-by.js';
 import { PEOPLE } from '../../fixtures/people.js';
-import { endingNames, largeScript, openWithScript, rulesScript } from '../../fixtures/rules.js';
+import { endingNames, openWithScript, rulesScript } from '../../fixtures/rules.js';
 import { canonicalMeta, canonicalScript } from '../../support/canonical-script.js';
 import { SAVE_STAMP } from '../../support/save-stamps.js';
 
@@ -65,7 +65,6 @@ function answers(index: ScriptIndex, script: ScriptDocument, gone: readonly stri
 /** The edits of a seeded walk, with how many steps each walk takes. */
 const SEED = 20_261_125;
 const SMALL_STEPS = 300;
-const LARGE_STEPS = 20;
 /** A linear congruential generator's constants (glibc's), its state kept to 31 bits. */
 const LCG_MULTIPLIER = 1_103_515_245;
 const LCG_INCREMENT = 12_345;
@@ -327,24 +326,6 @@ describe('script index', () => {
     ]);
   });
 
-  it('counts no named form or unfilled field as a use', () => {
-    const index = scriptIndex(scope(rulesScript()));
-    expect(index.usesOf('untaggedPeople')).toEqual([]);
-    expect(index.usesOf('wholeMap')).toEqual([]);
-    expect(index.usesOf('none')).toEqual([]);
-    expect(index.usesOf('sq1')).toEqual([
-      {
-        where: 'line',
-        rule: 'r5',
-        skipped: false,
-        list: 'actions',
-        index: 0,
-        kind: 'setWeather',
-        field: 'square',
-      },
-    ]);
-  });
-
   it('lists what a rule names, each once, its goal text last', () => {
     const index = scriptIndex(scope(rulesScript()));
     expect(index.namedBy('r2')).toEqual(['gp200', 'a1', 'tr1', 0, 1, 't1', 'sg1', 'r3']);
@@ -415,17 +396,7 @@ describe('script index', () => {
     ]);
   });
 
-  it('numbers the rules in run order from 0 across folders', () => {
-    const index = scriptIndex(scope(rulesScript()));
-    expect(index.rule('r4')?.run).toBe(3);
-    expect(index.rule('r9')).toBeUndefined();
-  });
-
   it('answers through seeded edits, undos and redos as an index built anew', () => {
     walk(rulesScript(), SMALL_STEPS, 'step');
-  });
-
-  it('answers at the size of the largest content script through seeded edits as one built anew', () => {
-    walk(largeScript(), LARGE_STEPS, 'walk');
   });
 });

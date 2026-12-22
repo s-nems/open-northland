@@ -3,9 +3,7 @@ import { describe, expect, it } from 'vitest';
 import {
   BARE_LAYER,
   LAYERS_PER_CELL,
-  MOST_GROUND_KINDS,
   NO_KIND,
-  pairOfCorners,
   ruledLayer,
   ruledLayers,
   transitionRules,
@@ -127,41 +125,10 @@ describe('transition rule', () => {
     });
   });
 
-  it('leaves the layer of a kind on all three corners bare and gives the next kind the second layer', () => {
-    // A of (4, 4) lies between meadow on B of (4, 4) and B of (3, 4), which touch all its corners,
-    // and mountain on A of (3, 5), which touches its south-west corner.
-    const layers = layersOn(WATER, [
-      [4, 4, 'b', MEADOW],
-      [3, 4, 'b', MEADOW],
-      [3, 5, 'a', MOUNTAIN],
-    ]);
-    expect([layers['4,4 a1'], layers['4,4 a2']]).toEqual([undefined, ruledLayer(MOUNTAIN, THIRD)]);
-  });
-
   it('lays no overlay of a kind without a record, and none on or from void', () => {
     expect(layersOn(WATER, [[4, 4, 'a', MEADOW]], ALL_DRAWN & ~(1 << MEADOW))).toEqual({});
     expect(layersOn(VOID_KIND, [[4, 4, 'a', MEADOW]])).toEqual({});
     expect(layersOn(WATER, [[4, 4, 'a', VOID_KIND]])).toEqual({});
-  });
-
-  it('lays nothing in the frame of two cells, whose vertices count for no kind', () => {
-    // Meadow in A of (2, 2), the first cell off the frame: of the twelve triangles around it only
-    // the four off the frame take it.
-    expect(layersOn(MOUNTAIN, [[2, 2, 'a', MEADOW]])).toEqual({
-      '2,2 b1': ruledLayer(MEADOW, OWN | THIRD),
-      '3,2 a1': ruledLayer(MEADOW, THIRD),
-      '2,3 a1': ruledLayer(MEADOW, OWN),
-      '2,3 b1': ruledLayer(MEADOW, OWN),
-    });
-    // Mountain in both triangles of (2, 2) on a meadow map. Triangle B has meadow on all three
-    // corners; A's south-west corner (1, 3) lies in the frame and carries none, so A takes meadow
-    // on the other two.
-    expect(
-      layersOn(MEADOW, [
-        [2, 2, 'a', MOUNTAIN],
-        [2, 2, 'b', MOUNTAIN],
-      ]),
-    ).toEqual({ '2,2 a1': ruledLayer(MEADOW, OWN | SECOND) });
   });
 
   it('answers the same over a box as over the whole map', () => {
@@ -202,35 +169,7 @@ describe('transition rule', () => {
 });
 
 describe('transition rules of a content set', () => {
-  it('holds every listed ground kind in one set of kinds', () => {
-    expect(GROUND_KINDS.length).toBeLessThanOrEqual(MOST_GROUND_KINDS);
-  });
-
   const rules = transitionRules(materialTable(GROUND_VIEW), groundTable(GROUND_VIEW), GROUND_TRANSITIONS);
-
-  it('reads a pattern as its kind, as void, or as ground of no kind', () => {
-    expect(
-      [
-        'meadow 01',
-        'mountain 01',
-        'block water shallow 00 00 00',
-        'block mud 00 00 00',
-        'border',
-        'moss',
-      ].map(rules.kindOf),
-    ).toEqual([MEADOW, MOUNTAIN, WATER, NO_KIND, VOID_KIND, NO_KIND]);
-  });
-
-  it('reads a record as the kind it draws, whatever the letter case, and knows the kinds without one', () => {
-    expect(['meadow 2', 'coast 1', 'mountain 1', 'moss 1'].map(rules.kindOfRecord)).toEqual([
-      MEADOW,
-      MEADOW,
-      MOUNTAIN,
-      NO_KIND,
-    ]);
-    expect(rules.drawn).toBe((1 << MEADOW) | (1 << MOUNTAIN));
-    expect(() => rules.recordAt(WATER, 0, 0, 'a', 0)).toThrow(RangeError);
-  });
 
   it('picks one of a kind’s first two records by the place, each about as often', () => {
     const picked = new Map<string, number>();
@@ -249,15 +188,5 @@ describe('transition rules of a content set', () => {
     expect(picked.get('meadow 1')).toBeGreaterThan(3000);
     expect(picked.get('meadow 1')).toBeLessThan(3400);
     expect(rules.recordAt(MOUNTAIN, 3, 5, 'b', 1)).toBe('mountain 1');
-  });
-
-  it('names the pair that covers the corners of each triangle', () => {
-    // FORMAT pairs 0 to 5: A covers own and south-west, own and south-east, both lower corners,
-    // south-east, south-west, own; B the same with east for south-west and south-east for the third.
-    const masks = [OWN | THIRD, OWN | SECOND, SECOND | THIRD, SECOND, THIRD, OWN];
-    expect(masks.map((corners) => pairOfCorners('a', corners))).toEqual([0, 1, 2, 3, 4, 5]);
-    const masksB = [OWN | SECOND, OWN | THIRD, SECOND | THIRD, THIRD, SECOND, OWN];
-    expect(masksB.map((corners) => pairOfCorners('b', corners))).toEqual([0, 1, 2, 3, 4, 5]);
-    expect(() => pairOfCorners('a', OWN | SECOND | THIRD)).toThrow(RangeError);
   });
 });

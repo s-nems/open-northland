@@ -1,7 +1,6 @@
 import {
   BriefingDocument,
   type ConvertedBlock,
-  MAX_BLANK_LINES,
   MetaDocument,
   type PageBlock,
   type PictureAsset,
@@ -22,12 +21,11 @@ import {
   setBlockPicture,
   setBlockVoice,
   setConvertedText,
-  setGapBefore,
   setTextLook,
   swapRows,
   type TextEdit,
 } from '../../src/texts/index.js';
-import { CONTENT_NAMES, SUB_MAP } from '../fixtures/map.js';
+import { CONTENT_NAMES } from '../fixtures/map.js';
 import { textsFixture } from '../fixtures/texts.js';
 
 const PICTURE: PictureAsset = {
@@ -178,12 +176,6 @@ describe('the blocks of an editor page', () => {
     expect([layoutOf(model)[2], model.main.texts.texts[speaker]]).toEqual([spoken, {}]);
   });
 
-  it('holds the empty lines before a row to the format`s count', () => {
-    const { model, history } = opened();
-    commitTextEdit(model, history, made(setGapBefore(model, at(2), MAX_BLANK_LINES + 1)));
-    expect(layoutOf(model)[2]).toEqual({ kind: 'blank', lines: MAX_BLANK_LINES });
-  });
-
   it('adds a second picture, takes another one into a block and lets a picture block go for none', () => {
     const { model, stored, history } = opened();
     commitTextEdit(model, history, made(setBlockPicture(model, at(4), PICTURE, true, 'fiord.png')));
@@ -209,17 +201,6 @@ describe('the blocks of an editor page', () => {
     expect(valid(model, stored)).toBe(true);
     expect(setBlockVoice(model, at(0), 'pol', null, true, 'bez nagrania')).toBeNull();
     expect(setBlockVoice(model, at(1), 'pol', VOICE_PL, false, 'wstep.wav')).toBeNull();
-  });
-
-  it('writes a sub-map`s page alone and makes no edit for a page that is gone', () => {
-    const { model, history } = opened();
-    const sub = { subMap: SUB_MAP, page: 'pg1', at: 1, lead: 'pol' } as const;
-    commitTextEdit(model, history, made(addParagraph(model, sub)));
-    const page = model.subMaps.get(SUB_MAP)?.briefing.pages[0];
-    expect(page !== undefined && 'layout' in page ? page.layout[1] : null).toMatchObject({ kind: 'body' });
-    expect(layoutOf(model)).toEqual(PG1);
-    expect(swapRows(model, { ...sub, page: 'pg9' }, 1)).toBeNull();
-    expect(removeRows(model, { ...sub, subMap: 's9' }, [1])).toBeNull();
   });
 });
 

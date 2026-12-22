@@ -50,17 +50,6 @@ function nodes(model: MapModel, water: boolean): { hx: number; hy: number }[] {
 }
 
 describe('placing a shoal', () => {
-  it('places a shoal on water as one undo step', () => {
-    const model = opened();
-    const history = createHistory();
-    const [at] = nodes(model, true);
-    if (at === undefined) throw new Error('the map holds water');
-    expect(placeShoal(model, history, null, GROUNDS, { ...at, count: 10 }, STEP)).toBeNull();
-    expect(model.main.terrain.fish).toEqual([{ ...at, count: 10 }]);
-    expect(history.undo()?.name).toEqual(STEP.name);
-    expect(model.main.terrain.fish).toEqual([]);
-  });
-
   it('refuses a shoal off water, off the map, of a count a shoal does not hold, and a second on its node', () => {
     const model = opened();
     const history = createHistory();

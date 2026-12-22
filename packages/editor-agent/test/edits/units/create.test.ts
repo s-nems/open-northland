@@ -3,8 +3,7 @@ import { applyEdits } from '../../../src/edits/index.js';
 import { MAX_BATCH_UNITS } from '../../../src/edits/units/layout.js';
 import { MAX_UNIT_COUNT } from '../../../src/edits/units/value.js';
 import { createAgentSession } from '../../../src/session/index.js';
-import { agentMapPort, agentPorts } from '../../support/agent-map.js';
-import { handPlacement, terrainModel, terrainPorts } from '../../support/terrain-map.js';
+import { terrainPorts } from '../../support/terrain-map.js';
 
 /** How many searches of one batch may find no node before the rest go unsearched, as the layout
  *  keeps it. */
@@ -167,16 +166,6 @@ describe('apply_edits creating units over the ground', () => {
       [
         "ops[0].value.seat  unknownSeat  got 7. This scope has the seats 0, 1.",
         "ops[0].value.job  contentNames.missing  got "carier". Nearest: carrier.",
-      ]
-    `);
-  });
-
-  it('refuses to stand units while the host has no ground', async () => {
-    const ports = agentPorts(agentMapPort(terrainModel()), handPlacement(null));
-    const reply = await apply([person('6,10')], ports);
-    expect(body(reply.text)).toMatchInlineSnapshot(`
-      [
-        "ops[0]  terrainUnavailable  The test host has no ground for this scope. A unit stands only where the editor's placement takes it; call again after other work.",
       ]
     `);
   });

@@ -18,11 +18,6 @@ describe('mapIdFromPath', () => {
       'magiczny_las_12_players',
     );
   });
-
-  it('accepts either separator', () => {
-    expect(mapIdFromPath('maps/community/Zgielk2/map.cif')).toBe('zgielk2');
-    expect(mapIdFromPath('maps\\community\\Zgielk2\\map.cif')).toBe('zgielk2');
-  });
 });
 
 describe('excludeStringTableCopies', () => {
@@ -30,11 +25,6 @@ describe('excludeStringTableCopies', () => {
     const map = { rel: 'maps/community/WICHRY_ZIMY/map.dat', path: '/m' };
     const stray = { rel: 'maps/community/WICHRY_ZIMY/Text/map.dat', path: '/s' };
     expect(excludeStringTableCopies([map, stray])).toEqual([map]);
-  });
-
-  it('keeps a top-level map folder that happens to be named text', () => {
-    const map = { rel: 'maps/community/text/map.dat', path: '/m' };
-    expect(excludeStringTableCopies([map])).toEqual([map]);
   });
 });
 

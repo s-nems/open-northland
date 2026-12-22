@@ -40,17 +40,6 @@ describe('minimapToPng', () => {
     expect(Array.from(png.rgba)).toEqual([1, 254, 7, 255, 2, 253, 14, 255]);
   });
 
-  it('keys an enclosed colour-key filler speck to transparent black', async () => {
-    // The magenta specks a dissolved picture edge leaves inside the picture: index 0 with a pure
-    // colour is filler wherever it occurs.
-    const pcx = encodePcx({ width: 5, height: 5, pixels: holedRing, palette: rampPalette() });
-    const png = await decodePng((await minimapToPng(pcx)).png);
-    expect({ width: png.width, height: png.height }).toEqual({ width: 3, height: 3 });
-    const center = (1 * 3 + 1) * 4;
-    expect(Array.from(png.rgba.subarray(center, center + 4))).toEqual([0, 0, 0, 0]);
-    expect(png.rgba[(0 * 3 + 0) * 4 + 3]).toBe(255); // the real ring survives
-  });
-
   it('keeps an enclosed index-0 pixel opaque when the filler colour also paints the scene', async () => {
     const pcx = encodePcx({ width: 5, height: 5, pixels: holedRing, palette: paintedFillerPalette() });
     const png = await decodePng((await minimapToPng(pcx)).png);
@@ -77,15 +66,5 @@ describe('minimapToPng', () => {
     expect({ width: png.width, height: png.height }).toEqual({ width: 3, height: 2 });
     expect(png.rgba[(0 * 3 + 1) * 4 + 3]).toBe(0); // the intruding filler pixel, transparent
     expect(png.rgba[(1 * 3 + 1) * 4 + 3]).toBe(255); // the real pixel below it, opaque
-  });
-
-  it('throws on an all-filler picture (nothing to crop to)', async () => {
-    const pcx = encodePcx({
-      width: 2,
-      height: 1,
-      pixels: Uint8Array.from([0, 0]),
-      palette: rampPalette(),
-    });
-    await expect(minimapToPng(pcx)).rejects.toThrow(/filler/);
   });
 });

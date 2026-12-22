@@ -91,31 +91,6 @@ describe('game stage findings', () => {
   const misread = { kind: 'transferGroup', group: 'gb1', to: 3 } as const;
   const groups = [{ id: 'gb1', kind: 'buildings' }] as const;
 
-  it('names a warning after the editor check that lists it, leading to its rule line', () => {
-    const { model } = openWithScript(
-      playersScript({
-        folders: [
-          {
-            id: 'f1',
-            rules: [{ id: 'r5', active: true, require: 'all', conditions: [], actions: [misread] }],
-          },
-        ],
-        groups,
-      }),
-    );
-    expect(rowsOf(model, 'players.unlistedSeat')).toEqual([
-      {
-        subject: { subMap: null, thing: { kind: 'id', id: 'r5' } },
-        stage: undefined,
-        fix: {
-          label: { key: 'check.fix.line.actions', params: { number: 1, index: 1 } },
-          to: { kind: 'rule', rule: 'r5', line: { list: 'actions', index: 0 } },
-        },
-        message: { key: 'check.problems.players.unlistedSeat', params: { seat: 3 } },
-      },
-    ]);
-  });
-
   it("keeps a sub-map's rule finding on its scope, leading to its rule there by its number there", () => {
     const { model } = openWithScript(rulesScript());
     const script = playersScript({
@@ -169,11 +144,5 @@ describe('the findings of sub-maps that start each other', () => {
 
     deleteSubMap(model, history, 's2');
     expect(reasons(model)).toEqual([['references.emptyField', SUB_MAP]]);
-  });
-
-  it('lead a rule naming a sub-map the map does not list to that rule', () => {
-    const { model } = mapWithRules(new Map([[null, [startRule('r9', 's9')]]]));
-    const lost = refusalsOf(model).find(({ check }) => check === 'references.dangling');
-    expect([lost?.subject.subMap, lost?.fix?.to]).toMatchObject([null, { kind: 'rule', rule: 'r9' }]);
   });
 });

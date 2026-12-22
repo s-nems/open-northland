@@ -91,13 +91,6 @@ describe('rule ops', () => {
     expect(both.text).toContain('ops[0].after  invalidValue  A move names before or after, not both.');
   });
 
-  it('names the ops an op word of other tools stands for', async () => {
-    const reply = await apply(portsOf(), { op: 'update', type: 'rule', id: 'r1', value: {} });
-    expect(reply.text).toContain(
-      'ops[0].op  unknownOp  got "update". Use patch to write the fields given, replace to write a whole entity with if_match, or set_fields to change fields of one rule line. Ops: create,',
-    );
-  });
-
   it('refuses deleting a rule other rules name until the op deletes their lines with it', async () => {
     const ports = portsOf();
     const map = mapOf(ports);

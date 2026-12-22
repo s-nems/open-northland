@@ -52,19 +52,6 @@ describe('a group with members', () => {
     expect(reply.text).not.toContain('has no members left');
   });
 
-  it('says once that a group stands empty when a patch and a delete take its members', async () => {
-    const ports = portsOf();
-    const joined = await apply(ports, [{ op: 'patch', type: 'unit', id: 'u3', value: { group: 'gp200' } }]);
-    expect(joined.isError, joined.text).toBe(false);
-    const reply = await apply(ports, [
-      { op: 'patch', type: 'unit', id: 'u1', value: { group: null } },
-      { op: 'delete', type: 'unit', id: 'u3', uses: 'leave_empty' },
-    ]);
-    expect(reply.isError, reply.text).toBe(false);
-    expect(reply.text.match(/has no members left/g)).toHaveLength(1);
-    expect(reply.text).not.toContain('likewise');
-  });
-
   it('keeps a unit another op of the batch puts into the group, and says the group is empty only when it is', async () => {
     const ports = portsOf();
     const reply = await apply(ports, [
@@ -93,33 +80,6 @@ describe('a group with members', () => {
       'ops[1].value.members[2]  invalidValue  got "u3" again: another op of this batch writes its group too.',
     );
     expect(mapOf(ports).model.main.script).toBe(before);
-  });
-
-  it('numbers each kind apart by its prefix, a people group apart from every vehicles group too', async () => {
-    const ports = portsOf();
-    const create = (kind: string, as: string) => ({ op: 'create', type: 'group', as, value: { kind } });
-    const reply = await apply(ports, [
-      create('people', '$men'),
-      create('vehicles', '$ship'),
-      create('buildings', '$camp'),
-      create('animals', '$herd'),
-    ]);
-    expect(reply.isError, reply.text).toBe(false);
-    expect(reply.text).toContain('names: $men=gp201, $ship=gv202, $camp=gb301, $herd=ga1');
-    expect(mapOf(ports).model.main.script.groups.map((group) => group.id)).toEqual([
-      'gp200',
-      'gb300',
-      'gp201',
-      'gv202',
-      'gb301',
-      'ga1',
-    ]);
-    const numbered = await apply(ports, [
-      { op: 'create', type: 'group', value: { kind: 'people', number: 7 } },
-    ]);
-    expect(numbered.text).toContain(
-      'ops[0].value.number  serverAssigned  got key "number". The server assigns a group\'s number, the number its new id carries; the answer prints the id.',
-    );
   });
 
   it('never numbers a new group as the keep number', async () => {

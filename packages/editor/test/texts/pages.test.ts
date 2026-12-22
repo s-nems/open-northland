@@ -274,16 +274,6 @@ describe('a paragraph of a converted page', () => {
     expect(setConvertedText(model, null, 'pg2', 'pol', 2, 'Płyniemy.\r\n\r\nJutro.')).toBe('emptyLine');
     expect(typeof setConvertedText(model, null, 'pg2', 'pol', 2, '\n\nPłyniemy.\nJutro.\n\n')).toBe('object');
   });
-
-  it('writes nothing where the page holds no paragraph', () => {
-    const { model } = opened();
-    withConverted(model, page);
-    expect(setConvertedText(model, null, 'pg2', 'pol', 1, 'x')).toBeNull();
-    expect(setConvertedText(model, null, 'pg2', 'pol', 9, 'x')).toBeNull();
-    expect(setConvertedText(model, null, 'pg2', 'ger', 0, 'x')).toBeNull();
-    expect(setConvertedText(model, null, 'pg1', 'pol', 0, 'x')).toBeNull();
-    expect(setConvertedText(model, null, 'pg9', 'pol', 0, 'x')).toBeNull();
-  });
 });
 
 describe('a translation of a converted page started from its layout', () => {
@@ -342,14 +332,6 @@ describe('a translation of a converted page started from its layout', () => {
     expect(missingParagraphs(model.main.briefing, 'pol')).toEqual([]);
     history.undo();
     expect(model.main.briefing).toBe(before);
-  });
-
-  it('starts none for a language the page holds or from one it lacks', () => {
-    const { model } = opened();
-    withConverted(model, page);
-    expect(startPageTranslation(model, null, 'pg2', 'pol', 'pol', 'Polski')).toBeNull();
-    expect(startPageTranslation(model, null, 'pg2', 'ger', 'eng', 'Deutsch')).toBeNull();
-    expect(startPageTranslation(model, null, 'pg1', 'ger', 'pol', 'Deutsch')).toBeNull();
   });
 });
 

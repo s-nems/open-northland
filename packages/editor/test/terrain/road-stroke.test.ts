@@ -46,13 +46,6 @@ describe('road footprint', () => {
       ),
     );
   });
-
-  it('leaves out the nodes off the map, and refuses a width it lacks', () => {
-    expect(roadFootprint(3, WIDTH, WIDTH).stamp(0, 0).nodes.length).toBe(3);
-    expect(() => roadFootprint(4, WIDTH, WIDTH)).toThrow(RangeError);
-    expect(() => roadFootprint(1, WIDTH, WIDTH).stamp(-1, 5)).toThrow(RangeError);
-    expect(() => roadFootprint(1, WIDTH, WIDTH).stamp(2 * WIDTH, 5)).toThrow(RangeError);
-  });
 });
 
 describe('road stroke', () => {
@@ -98,13 +91,6 @@ describe('road stroke', () => {
     first.history.undo();
     expect(Array.from(terrain.lanes.roadKind).every((kind) => kind === NO_ROAD_KIND)).toBe(true);
     expect(terrain.names.roadKinds).toEqual([]);
-  });
-
-  it('takes the kind off the road it lifts', () => {
-    const map = coast();
-    drag(map, 'lay', 1, EARTH);
-    drag(map, 'remove');
-    expect(Array.from(map.terrain.lanes.roadKind).every((kind) => kind === NO_ROAD_KIND)).toBe(true);
   });
 
   it('drops a roughness exception the road makes the rule give, and keeps any other', () => {

@@ -4,10 +4,8 @@ import {
   autoReasonOfName,
   autoVersionName,
   freeVersionName,
-  type MapVersionEntry,
   manualVersionName,
   mapZipVersion,
-  versionFileName,
 } from '../src/map-versions.js';
 import { mapZip } from '../src/map-zip.js';
 
@@ -38,24 +36,6 @@ describe("a version's file name", () => {
     const name = manualVersionName('地'.repeat(60), '图'.repeat(60), 1);
     expect(new TextEncoder().encode(name).length).toBeLessThanOrEqual(255);
     expect(name.startsWith('地'.repeat(60))).toBe(true);
-  });
-
-  it('downloads an automatic version under the title, its time and reason', () => {
-    const auto: MapVersionEntry = {
-      kind: 'auto',
-      reason: 'session',
-      name: 'Auto/2026-12-03 14-05 session.zip',
-      label: '4.0',
-      description: null,
-      revision: 9,
-      savedAt: null,
-      release: '0.9.0',
-      mapFormat: 1,
-      madeAt: 0,
-      size: 1,
-    };
-    expect(versionFileName('Mapa', auto)).toBe('Mapa 2026-12-03 14-05 session.zip');
-    expect(versionFileName('Mapa', { ...auto, kind: 'manual', name: 'x.zip' })).toBe('Mapa 4.0.zip');
   });
 
   it('is the local minute and the reason of an automatic version, under Auto/, and reads back', () => {

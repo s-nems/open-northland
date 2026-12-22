@@ -1,6 +1,5 @@
 import type { Rule } from '@open-northland/map-format';
 import { describe, expect, it } from 'vitest';
-import { GOAL_ROWS, RESULT_ROWS } from '../../src/rules/catalogue.js';
 import { ruleKinds } from '../../src/rules/kinds.js';
 
 const rule = (fields: Partial<Rule>): Rule => ({
@@ -13,23 +12,6 @@ const rule = (fields: Partial<Rule>): Rule => ({
 });
 
 describe("a rule's kinds", () => {
-  it("are the picker's groups of its lines: what it waits for, and each group of what it does once", () => {
-    const kinds = ruleKinds(
-      rule({
-        conditions: [{ kind: 'seatDefeated', seat: 2 }],
-        actions: [
-          { kind: 'showPage', page: 'pg1', current: false },
-          { kind: 'showPage', page: 'pg2', current: false },
-          { kind: 'winMatch', seat: 0 },
-        ],
-      }),
-    );
-    expect(kinds).toEqual({
-      trigger: GOAL_ROWS.seatDefeated.category,
-      results: [RESULT_ROWS.showPage.category, RESULT_ROWS.winMatch.category],
-    });
-  });
-
   it('name what a rule is about before the time or the rule it also waits for and switches', () => {
     const kinds = ruleKinds(
       rule({

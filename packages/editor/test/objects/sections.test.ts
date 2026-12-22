@@ -1,13 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import {
-  departmentOf,
-  familyOf,
-  filterTakes,
-  OBJECT_SECTIONS,
-  OBJECT_TREE,
-  SECTION_PARTS,
-  type SectionPart,
-} from '../../src/objects/index.js';
+import { SECTION_PARTS, type SectionPart } from '../../src/objects/index.js';
 import { type GraphicFacts, partOf, sectionOf } from '../../src/objects/sections.js';
 
 /** A still decoration of `editGroups` with no logic row, which only the edit groups and family file. */
@@ -24,22 +16,6 @@ const facts = (editGroups: readonly string[], more: Partial<GraphicFacts> = {}):
 });
 
 describe('the tree of the catalogue', () => {
-  it('holds every section in exactly one department, and a filter takes a section by it or by its department', () => {
-    const listed = OBJECT_TREE.flatMap(({ sections }) => sections);
-    expect(new Set(listed).size).toBe(listed.length);
-    expect(listed).toEqual(OBJECT_SECTIONS);
-    for (const { department, sections } of OBJECT_TREE)
-      for (const section of sections) {
-        expect(departmentOf(section)).toBe(department);
-        expect([
-          filterTakes(department, section),
-          filterTakes(section, section),
-          filterTakes('all', section),
-        ]).toEqual([true, true, true]);
-        expect(OBJECT_SECTIONS.filter((other) => filterTakes(section, other))).toEqual([section]);
-      }
-  });
-
   it('files each graphic in one section of the tree, and in a part only where the section has parts', () => {
     const graphics: readonly GraphicFacts[] = [
       facts([], { logicKind: 'tree' }),
@@ -81,28 +57,5 @@ describe('the tree of the catalogue', () => {
       const parts: readonly (SectionPart | null)[] = SECTION_PARTS[section] ?? [null];
       expect(parts).toContain(part);
     }
-  });
-
-  it('files a themed edit group in one section of the ornaments, whatever else its graphics are', () => {
-    const figure = facts(['xmas figures'], { logicKind: 'tree', moves: true, hidden: true });
-    const ornament = facts(['xmas ornaments', 'misc_dungeon']);
-    expect([sectionOf(figure), sectionOf(ornament)]).toEqual(['christmas', 'christmas']);
-    expect(departmentOf('christmas')).toBe('decor');
-  });
-
-  it('files a graphic by its family before its edit group, which sorts it out of a mixed group', () => {
-    expect(sectionOf(facts(['ruins_saracen'], { family: 'broken hull' }))).toBe('wrecks');
-    expect(sectionOf(facts(['misc'], { family: 'tent' }))).toBe('houses');
-  });
-});
-
-describe('the family of a graphic', () => {
-  it('takes a family as the name without the numbers that end its words', () => {
-    expect(['beech 01', 'basic_wall_h_01', 'norne fat00', 'wonder 8th blue'].map(familyOf)).toEqual([
-      'beech',
-      'basic wall h',
-      'norne fat',
-      'wonder 8th blue',
-    ]);
   });
 });

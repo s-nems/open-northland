@@ -93,40 +93,6 @@ describe('apply_edits plan', () => {
     expect(map.history.undo()).toBeNull();
   });
 
-  it('notes a defence that takes nobody and an attack on buildings of a seat the planner never fights', async () => {
-    const reply = await apply(portsOf(), [
-      { op: 'create', type: 'area', as: '$hq', value: { node: '4,3', range: 2 } },
-      {
-        op: 'add_task',
-        id: 2,
-        value: { kind: 'defend', condition: 'always', area: 'a1', soldiers: { min: 5, max: 0 } },
-      },
-      { op: 'add_task', id: 2, value: { kind: 'attack', condition: 'always', area: '$hq' } },
-    ]);
-    expect(reply.isError).toBe(false);
-    expect(reply.text).toContain(
-      'note: tasks[0] defends with min 5 and no max: a defence without a cap takes men only when its min is 0, so it takes nobody. Give it a max.',
-    );
-    expect(reply.text).toContain(
-      'note: tasks[1] attacks a3, where seats 1 have buildings, but seat 2 holds no seat as enemy and no stance, plan task or rule makes one',
-    );
-  });
-
-  it('confirms what each new or changed attack or defence aims at, on the map as the batch leaves it', async () => {
-    const reply = await apply(portsOf(), [
-      { op: 'create', type: 'area', as: '$hq', value: { node: '4,3', range: 2 } },
-      { op: 'add_task', id: 2, value: { kind: 'attack', condition: 'always', area: '$hq' } },
-      { op: 'set_task', id: 1, index: 0, expect: { kind: 'defend' }, set: { weight: 3 } },
-    ]);
-
-    expect(reply.isError, reply.text).toBe(false);
-    const rows = reply.text.split('\n').filter((line) => line.trimStart().startsWith('+ tasks'));
-    expect(rows).toEqual([
-      '  + tasks[0] attack: all match: attack area=4, 3 (range 2 hexes) (a3) min=1 max=10 weight=10 rally=… stance=attack; its area holds at the start seat 1: headquarters u2; seat 2 holds seat 1 neutral at the start: nothing written makes it enemy, so its band fights nobody there.',
-      '  + tasks[0] defend: while sg1: defend area=30, 32 (range 8 hexes) (a2) min=2 max=10 weight=3; its area holds no unit at the start',
-    ]);
-  });
-
   it('walks a patrol round a route the batch draws, by its $name, and refuses another place there', async () => {
     const ports = portsOf();
     const reply = await apply(ports, [

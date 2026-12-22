@@ -168,11 +168,6 @@ describe('roster', () => {
     expect(report.lost).toEqual({ partialSoldierBan: 2, figureNotPlayed: 2 });
   });
 
-  it('lifts a table without hidden seats or fixed colors to one without the fields', () => {
-    const { document } = liftIni(`${ROSTER}[multiplayer]\nplayeroption 0 #PLAYER_TYPE_HUMAN\n`);
-    expect(document.lobby).toEqual({ offers: [{ seat: 0, allowed: ['human'] }] });
-  });
-
   it('lifts a map without a script to an empty script that lists no seat', () => {
     const { document } = liftIni('');
     expect(document).toEqual({

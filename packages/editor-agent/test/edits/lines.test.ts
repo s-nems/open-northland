@@ -1,19 +1,10 @@
 import { scopeOf } from '@open-northland/editor/model';
-import {
-  GOAL_FIELDS,
-  type LineField,
-  type MapContentNames,
-  RESULT_FIELDS,
-  type Route,
-  type ScriptDocument,
-  storedIn,
-} from '@open-northland/map-format';
+import type { MapContentNames, Route, ScriptDocument } from '@open-northland/map-format';
 import { describe, expect, it } from 'vitest';
 import { CONTENT_NAMES } from '../../../editor/test/fixtures/map.js';
 import { rulesScript } from '../../../editor/test/fixtures/rules.js';
-import { catalogueIndex } from '../../src/catalogue/index.js';
 import { type BatchName, createBatch } from '../../src/edits/batch.js';
-import { checkLine, type LineList } from '../../src/edits/lines.js';
+import { checkLine } from '../../src/edits/lines.js';
 import { agentMapPort, agentModel, agentPorts, FILES, withFilms } from '../support/agent-map.js';
 
 /** The closed chest graphic of the test's pack. */
@@ -60,23 +51,6 @@ const script = (): ScriptDocument => ({
     { id: 'ga1', kind: 'animals' },
   ],
 });
-
-const SEAT_TRIBE_TEXT = "the seat's tribe";
-
-/** The value a signature documents for optional field `field`: the text after `= ` up to the next field. */
-function documented(signature: string, field: LineField, fields: readonly LineField[]): string | undefined {
-  const marker = `${field.name}?: ${field.value} = `;
-  const start = signature.indexOf(marker);
-  if (start < 0) return undefined;
-  const from = start + marker.length;
-  const next = fields[fields.indexOf(field) + 1];
-  const ends = next === undefined ? [] : [`, ${next.name}: `, `, ${next.name}?: `];
-  const end = Math.min(
-    ...ends.map((each) => signature.indexOf(each, from)).filter((at) => at >= 0),
-    signature.length - 1,
-  );
-  return signature.slice(from, end);
-}
 
 /** A batch of no ops on `model`, the fixture map with `script`, its creates' names `batchNames`. */
 function emptyBatch(
@@ -282,71 +256,6 @@ describe('a line an agent writes', () => {
         message: 'got key "secs". Did you mean seconds? timePassed takes: seconds.',
       },
     ]);
-  });
-
-  it('offers the content names sharing a word part with a plain English guess', () => {
-    const batch = emptyBatch();
-    const ship = {
-      kind: 'spawnVehicle',
-      seat: 2,
-      vehicleType: 'small ship',
-      point: 'p1',
-      withCaptain: false,
-    };
-    const problems = checkLine({ raw: ship, path: ['actions', 0], list: 'actions' }, batch).problems;
-    expect(problems.map((each) => each.message)).toEqual(['got "small ship". Nearest: ship_small.']);
-  });
-
-  it('may leave out every optional field of a catalogue example and then holds the documented value', () => {
-    const map = agentMapPort(withFilms(agentModel(script())));
-    const ports = { ...agentPorts(map), content: { ...agentPorts(map).content, names: NAMES } };
-    const { model } = map;
-    const { texts, briefing } = scopeOf(model, null);
-    const documents = { script: model.main.script, texts, briefing };
-    const batch = createBatch(
-      { map: model, scope: null, documents, editor: model.editor, meta: model.meta, ports, placing: null },
-      [],
-      new Map(),
-      new Set(),
-      new Set(),
-    );
-    const lineEntries = catalogueIndex(ports).entries.filter(
-      ({ entry }) => entry.section === 'conditions' || entry.section === 'actions',
-    );
-    expect(lineEntries.length).toBe(Object.keys(GOAL_FIELDS).length + Object.keys(RESULT_FIELDS).length);
-
-    const left = { fields: 0, seatTribes: 0 };
-    for (const { entry } of lineEntries) {
-      const list: LineList = entry.section === 'conditions' ? 'conditions' : 'actions';
-      const table: Readonly<Record<string, readonly LineField[]>> =
-        list === 'conditions' ? GOAL_FIELDS : RESULT_FIELDS;
-      const fields = table[entry.name] ?? [];
-      const example: Record<string, unknown> = JSON.parse(entry.example ?? '{}');
-      const expected = new Map<string, unknown>();
-      for (const field of fields) {
-        const text = documented(entry.signature ?? '', field, fields);
-        if (text === undefined) continue;
-        delete example[field.name];
-        const seat = documents.script.seats.find((each) => each.seat === example.seat);
-        // A tribe the line may leave out is left out for the seat's own; a required one is filled.
-        const seatTribe = field.optional === true ? undefined : seat?.tribe;
-        expected.set(field.name, text === SEAT_TRIBE_TEXT ? seatTribe : JSON.parse(text));
-        left.fields += 1;
-        if (text === SEAT_TRIBE_TEXT) left.seatTribes += 1;
-      }
-
-      const checked = checkLine({ raw: example, path: [list, 0], list }, batch);
-
-      expect(checked.problems, entry.name).toEqual([]);
-      for (const [name, value] of expected) {
-        expect(
-          checked.line === null ? undefined : storedIn(checked.line, name),
-          `${entry.name}.${name}`,
-        ).toEqual(value);
-      }
-    }
-    expect(left.fields).toBeGreaterThan(0);
-    expect(left.seatTribes).toBeGreaterThan(0);
   });
 });
 

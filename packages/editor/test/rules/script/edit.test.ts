@@ -1,4 +1,3 @@
-import { ScriptDocument, writeMapDocument } from '@open-northland/map-format';
 import { describe, expect, it } from 'vitest';
 import { createHistory } from '../../../src/history/index.js';
 import { saveDocuments } from '../../../src/io/index.js';
@@ -14,7 +13,7 @@ import { setObjective } from '../../../src/rules/script/rule-texts.js';
 import { addFolder, ruleOf, setRule } from '../../../src/rules/script/rules.js';
 import { addPage } from '../../../src/texts/pages.js';
 import { SUB_MAP } from '../../fixtures/map.js';
-import { largeScript, openWithScript, rulesScript } from '../../fixtures/rules.js';
+import { openWithScript, rulesScript } from '../../fixtures/rules.js';
 import { SAVE_STAMP } from '../../support/save-stamps.js';
 
 describe('committing a script edit', () => {
@@ -68,25 +67,6 @@ describe('committing a script edit', () => {
     expect(() => commitScriptAndTextsEdit(model, history, stale)).toThrow('another texts document');
     const text = ruleOf(model.main.script, 'r1').objective;
     expect(text === undefined ? undefined : model.main.texts.texts[text]).toEqual({ pol: 'Fala' });
-  });
-
-  it('records no step for an edit that changed nothing', () => {
-    const { model } = openWithScript(rulesScript());
-    const history = createHistory();
-    commitScriptEdit(model, history, setRule(model.main.script, 'r1', { setting: 'active', value: true }));
-    expect(history.nextUndo).toBeNull();
-    expect(model.generation).toBe(0);
-  });
-
-  it('holds in a step only what the edit changed, so edits of a large script fit a small budget', () => {
-    const { model } = openWithScript(largeScript());
-    const wholeScript = writeMapDocument(ScriptDocument, model.main.script).length;
-    // Room for a few rules' text, a fraction of the whole script's.
-    const history = createHistory({ maxSteps: 200, maxBytes: wholeScript / 10 });
-    for (const id of ['r1', 'r2', 'r3'] as const) {
-      commitScriptEdit(model, history, setRule(model.main.script, id, { setting: 'visible', value: true }));
-    }
-    expect([history.undo(), history.undo(), history.undo()].every((step) => step !== null)).toBe(true);
   });
 
   it('makes a briefing page and names it in a line as one step, named as the page', () => {

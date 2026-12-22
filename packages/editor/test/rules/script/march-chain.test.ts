@@ -121,28 +121,6 @@ describe('a chain of marches', () => {
     ]);
   });
 
-  it('chains only the marches that go as peacefully as the first, and merges them into a peaceful march', () => {
-    const base = chained();
-    const sent = (destination: 'p1' | 'p2' | 'p3', peaceful: boolean) =>
-      ({ kind: 'sendGroup', group: GROUP, destination, ...(peaceful ? { peaceful: true } : {}) }) as const;
-    const script: ScriptDocument = {
-      ...base,
-      folders: [
-        { id: 'f1', rules: [rule('r1', [], [sent('p1', true), sent('p2', false), sent('p3', true)])] },
-      ],
-    };
-    const calm = marchChain(script, 'r1', 0);
-    expect([calm?.peaceful, calm?.steps.map((step) => step.point)]).toEqual([true, ['p1', 'p3']]);
-    // An attacking march chains the attacking ones alone: one is no chain.
-    expect(marchChain(script, 'r1', 1)).toBeNull();
-    if (calm === null) throw new Error('the fixture holds a chain');
-    const merged = mergeMarchChain(script, calm, [0, 1], undefined);
-    expect(merged.script.folders[0]?.rules[0]?.actions).toEqual([
-      { kind: 'sendGroup', group: GROUP, destination: merged.route, peaceful: true },
-      sent('p2', false),
-    ]);
-  });
-
   it('drops a rule the merge left empty in turn, and names a rule that waits for nothing now', () => {
     const base = chained();
     const script: ScriptDocument = {

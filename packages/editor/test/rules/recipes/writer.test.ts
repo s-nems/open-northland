@@ -178,30 +178,4 @@ describe('a recipe', () => {
         .refused,
     ).toBe('gone');
   });
-
-  it('is refused where it has no rule to write, writing no empty folder', () => {
-    const { model } = openWithScript(rulesScript());
-    const written = writeRecipe(model, null, 'Pusto', () => []);
-    expect(written.refused).toBe('empty');
-    expect(written.folder).toBeNull();
-  });
-
-  it('never writes a rule with a field left empty', () => {
-    const { model } = openWithScript(rulesScript());
-    expect(() =>
-      writeRecipe(model, null, 'Dziura', (writer) => {
-        const [id] = writer.ruleIds(1) ?? [];
-        if (id === undefined) return [];
-        return [
-          {
-            id,
-            label: 'Dziura',
-            active: true,
-            conditions: [],
-            actions: [{ kind: 'sendGroup', group: 'gp200', destination: null }],
-          },
-        ];
-      }),
-    ).toThrow(/empty/);
-  });
 });

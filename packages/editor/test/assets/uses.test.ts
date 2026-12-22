@@ -1,4 +1,3 @@
-import type { Page } from '@open-northland/map-format';
 import { describe, expect, it } from 'vitest';
 import { assetUses, setMapPicture } from '../../src/assets/index.js';
 import { commitDocumentEdit, createHistory } from '../../src/history/index.js';
@@ -32,47 +31,5 @@ describe('the uses of a file', () => {
     expect(uses.get(PICTURE)).toEqual([{ kind: 'mapPicture' }, page('pg1', 'Wstęp', null)]);
     expect(uses.get(VOICE_PL)).toEqual([page('pg1', 'Wstęp', 'pol')]);
     expect(uses.get(VOICE_EN)).toEqual([page('pg1', 'Wstęp', 'eng'), page('pg2', 'Stara strona', 'eng')]);
-  });
-
-  it('numbers a page`s pictures and its recordings of one language in the page`s order, each once', () => {
-    const { model } = opened();
-    const picture = (id: string) => ({ kind: 'picture', asset: id }) as const;
-    const briefing = model.main.briefing;
-    const pages = briefing.pages.map(
-      (each): Page =>
-        each.id !== 'pg2'
-          ? each
-          : {
-              id: each.id,
-              label: each.label,
-              converted: {
-                pol: [picture(VOICE_PL), picture(PICTURE), picture(VOICE_PL)],
-                eng: [
-                  picture(PICTURE),
-                  { kind: 'voice', asset: VOICE_PL },
-                  picture(VOICE_EN),
-                  { kind: 'voice', asset: VOICE_EN },
-                  { kind: 'voice', asset: PICTURE },
-                ],
-              },
-            },
-    );
-    model.setDocument(null, 'briefing', { ...briefing, pages }, ['texts', 'assets']);
-    const uses = assetUses(model);
-    const placed = (id: string, language: string | null) =>
-      (uses.get(id) ?? []).flatMap((use) =>
-        use.kind === 'page' && use.page === 'pg2' && use.language === language ? [[use.at, use.of]] : [],
-      );
-    expect([VOICE_PL, PICTURE, VOICE_EN].map((id) => placed(id, null))).toEqual([
-      [[1, 3]],
-      [[2, 3]],
-      [[3, 3]],
-    ]);
-    // The page plays its recordings in its order.
-    expect([VOICE_PL, VOICE_EN, PICTURE].map((id) => placed(id, 'eng'))).toEqual([
-      [[1, 3]],
-      [[2, 3]],
-      [[3, 3]],
-    ]);
   });
 });

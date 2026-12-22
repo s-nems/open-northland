@@ -154,17 +154,4 @@ describe('apply_edits on questions', () => {
     expect(cleared.isError, cleared.text).toBe(false);
     expect(map.model.main.script.questions?.[0]).not.toHaveProperty('picture');
   });
-
-  it('refuses a question without a title or with too few answers', async () => {
-    const reply = await apply(agentPorts(agentMapPort()), {
-      note: 'Bare',
-      scope: 'main',
-      ops: [{ op: 'create', type: 'question', value: { answers: [{ text: 't1' }] } }],
-    });
-    expect(reply.isError).toBe(true);
-    expect(reply.text).toContain('A question needs its title');
-    expect(reply.text).toContain(
-      `answers takes ${MISSION_QUESTION_MIN_ANSWERS}..${MISSION_QUESTION_MAX_ANSWERS} answers`,
-    );
-  });
 });

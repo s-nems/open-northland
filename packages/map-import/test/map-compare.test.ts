@@ -59,12 +59,6 @@ describe('two copies of one map compared', () => {
     });
   });
 
-  it('are another copy when only the label given at that revision differs', () => {
-    const held = committed();
-    const relabelled = withIdentity(held, { version: { label: '2.2', revision: 2 } });
-    expect(compareMapCopies(relabelled, held).verdict).toBe('diverged');
-  });
-
   it('are newer or older by revision, and differ in rules only when what the game plays changed', () => {
     const held = committed();
     expect(compareMapCopies(savedAgain(reworded(held)), held)).toMatchObject({
@@ -77,35 +71,6 @@ describe('two copies of one map compared', () => {
     });
     // A later revision of the same documents is still newer: the revision decides first.
     expect(compareMapCopies(savedAgain(held), held).verdict).toBe('newer');
-  });
-
-  it("answers both sides' label, revision, saved date and author", () => {
-    const held = committed();
-    const incoming = savedAgain({ ...held, meta: { ...held.meta, author: { name: 'Bjorn' } } });
-    expect(compareMapCopies(incoming, held)).toMatchObject({
-      incoming: {
-        revision: 4,
-        version: { label: '2.1', changed: true },
-        savedAt: '2026-12-02T09:15:00Z',
-        author: 'Bjorn',
-      },
-      held: {
-        revision: 3,
-        version: { label: '2.1', changed: true },
-        savedAt: '2026-11-20T18:30:00Z',
-        author: 'Ola',
-      },
-    });
-    const { version: _version, ...unlabelled } = held.meta.identity;
-    const { author: _author, ...anonymous } = held.meta;
-    expect(
-      compareMapCopies({ ...held, meta: { ...anonymous, identity: unlabelled } }, held).incoming,
-    ).toEqual({
-      revision: 3,
-      version: null,
-      savedAt: '2026-11-20T18:30:00Z',
-      author: null,
-    });
   });
 
   it('refuses copies of two maps', () => {

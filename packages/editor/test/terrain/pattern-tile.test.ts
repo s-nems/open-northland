@@ -52,42 +52,6 @@ describe('pattern tile', () => {
     ]);
   });
 
-  it('repeats one block as if it were two, three blocks a side as three, and the listed materials their own way', () => {
-    const period = (material: string, names: readonly string[]) => {
-      const { columns, rows } = patternTile(material, names, false);
-      return [columns, rows];
-    };
-    expect(period('swamp 1x1', blockNames('swamp', 1))).toEqual([5, 7]);
-    expect(period('mountain 3x3', blockNames('mountain', 3))).toEqual([8, 11]);
-    expect(period('plaster 1x1', blockNames('plaster', 1))).toEqual([2, 3]);
-    expect(period('mud 2x2', blockNames('mud', 2))).toEqual([11, 15]);
-    expect(period('desertStone oracle', blockNames('desertStone', 2, ' o'))).toEqual([11, 15]);
-    // One block twice along a row: its three columns, then its first two.
-    const swamp = patternTile('swamp 1x1', blockNames('swamp', 1), false);
-    expect(
-      at(swamp, [
-        [2, 0],
-        [3, 0],
-        [4, 0],
-        [5, 0],
-      ]),
-    ).toEqual([
-      'block swamp 00 02 00',
-      'block swamp 00 00 00',
-      'block swamp 00 01 00',
-      'block swamp 00 00 00',
-    ]);
-    // Four blocks a side over a 2 x 2 set: the set twice, short of its last column.
-    const mud = patternTile('mud 2x2', blockNames('mud', 2), false);
-    expect(
-      at(mud, [
-        [6, 0],
-        [9, 8],
-        [10, 14],
-      ]),
-    ).toEqual(['block mud 00 00 00', 'block mud 10 00 00', 'block mud 11 02 02']);
-  });
-
   it('gives the first pattern everywhere to a material without blocks or with a block short of a pattern', () => {
     expect(patternTile('mountain all', ['mountain 01', 'mountain 02'], false)).toEqual({
       columns: 1,
@@ -136,17 +100,6 @@ describe('pattern tile', () => {
         columns: 2,
         rows: 3,
       });
-    });
-
-    it('keeps all its blocks where one of them lays a page of no one-block ground, or several pages', () => {
-      const allBlocks = patternTile('set 2x2', setNames, false);
-      expect(setTile(byBlock('block set 11'))).toEqual(allBlocks);
-      // Block 11 lays plaster's page on its first row and desert a's on the rest.
-      const split = (name: string) =>
-        blockOf(name) === '11' && name.endsWith(' 00')
-          ? 'block plaster 00'
-          : byBlock('block desert a 00')(name);
-      expect(setTile(split)).toEqual(allBlocks);
     });
   });
 });

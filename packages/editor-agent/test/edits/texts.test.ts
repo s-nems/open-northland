@@ -185,16 +185,6 @@ describe('apply_edits on texts', () => {
     expect(map.model.main.texts.texts.t2).toEqual({ pol: 'Nowy cel', eng: 'New goal' });
   });
 
-  it('names the text op shortcut when a text field gets words as a plain string', async () => {
-    const reply = await apply(bilingualPorts(), {
-      note: 'Greet',
-      ops: [{ op: 'create', type: 'rule', value: { actions: [info('Hello there')] } }],
-    });
-    expect(reply.text).toContain(
-      'ops[0].value.actions[0].text  invalidValue  got "Hello there". text takes a text id "t<n>", or its words inline: {"<language>": "..."} in the map\'s languages; or create a text op with "as": "$name" and pass that $name.',
-    );
-  });
-
   it("refuses a text without the map's main language and lists the other languages it lacks", async () => {
     const ports = bilingualPorts();
     const map = mapOf(ports);

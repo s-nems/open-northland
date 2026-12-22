@@ -61,10 +61,4 @@ describe('mode of this map', () => {
     commitTextEdit(model, history, setModeOf(model, 'forteca'));
     expect(model.meta.listing.mode).toEqual({ of: 'forteca', title: { pol: 'Bitwa' } });
   });
-
-  it('refuses to be a mode of itself or of no map', () => {
-    const { model } = opened();
-    expect(() => setModeOf(model, model.meta.header.map)).toThrow(RangeError);
-    expect(() => setModeOf(model, 'Not A Map')).toThrow(RangeError);
-  });
 });

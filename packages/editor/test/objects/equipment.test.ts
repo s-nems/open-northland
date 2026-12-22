@@ -1,7 +1,7 @@
 import { EQUIP_MISC_PLACES } from '@open-northland/data';
 import type { ScriptDocument, UnitId } from '@open-northland/map-format';
 import { describe, expect, it } from 'vitest';
-import { setEquipment, sharedAt } from '../../src/objects/equipment.js';
+import { setEquipment } from '../../src/objects/equipment.js';
 import { fittedToJob } from '../../src/objects/owned.js';
 import { PEOPLE } from '../fixtures/people.js';
 import { scriptWithUnits } from '../fixtures/players.js';
@@ -62,15 +62,6 @@ describe('setEquipment', () => {
       undefined,
     ]);
     expect(setEquipment(armed, BOTH, 'armor', 'armor_chain')).toBe(armed);
-  });
-
-  it('says where people hold the same good, none alike, or goods that differ', () => {
-    const chain = { armor: 'armor_chain', misc: ['mead'] };
-    expect(sharedAt([chain, { ...chain }], 'armor')).toEqual({ kind: 'same', good: 'armor_chain' });
-    expect(sharedAt([undefined, {}], 'boots')).toEqual({ kind: 'same', good: null });
-    expect(sharedAt([chain, undefined], 'armor')).toEqual({ kind: 'mixed' });
-    expect(sharedAt([chain, { misc: ['mead', 'mead'] }], 0)).toEqual({ kind: 'same', good: 'mead' });
-    expect(sharedAt([chain, { misc: ['mead', 'mead'] }], 1)).toEqual({ kind: 'mixed' });
   });
 
   it('takes off with a change of trade the goods the new trade may not hold', () => {

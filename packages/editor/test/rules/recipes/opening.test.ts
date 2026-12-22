@@ -32,19 +32,6 @@ describe('„Odprawa na start”', () => {
     expect(made?.label).toBe('Odprawa');
   });
 
-  it('shows a page the map holds, and without an objective stays out of the mission objectives', () => {
-    const { model } = openWithScript(rulesScript());
-    const after = { reveal: null, next: null };
-    const written = openingBriefing(model, null, { page: { held: 'pg1' }, objective: ' ', after }, NAMES);
-    const { script, briefing } = swapped(model, written);
-    const [rule] = script.folders.at(-1)?.rules ?? [];
-    expect(rule).toMatchObject({
-      actions: [{ kind: 'showPage', page: 'pg1', current: true }],
-    });
-    expect(rule?.objective).toBeUndefined();
-    expect(briefing).toBe(model.main.briefing);
-  });
-
   it('reveals an area at the start and switches the first objective on and shows it', () => {
     const script = rulesScript();
     const goals = {

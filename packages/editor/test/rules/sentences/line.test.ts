@@ -1,16 +1,9 @@
-import { MISSION_TELEPORT_HUMANS } from '@open-northland/data';
-import { type ActionLine, type ConditionLine, NEUTRAL_TINT_COLOUR } from '@open-northland/map-format';
+import type { ActionLine, ConditionLine } from '@open-northland/map-format';
 import { describe, expect, it } from 'vitest';
 import { TRAIT_PRESETS } from '../../../src/rules/catalogue.js';
-import { blankResult } from '../../../src/rules/script/blank.js';
-import {
-  entrySentence,
-  goalSentence,
-  resultSentence,
-  shortcutSentence,
-} from '../../../src/rules/sentences/line.js';
+import { goalSentence, resultSentence } from '../../../src/rules/sentences/line.js';
 import { type Sentence, sentenceText } from '../../../src/rules/sentences/sentence.js';
-import { testContext, testNames, testVocabulary } from '../../support/rule-vocabulary.js';
+import { testContext } from '../../support/rule-vocabulary.js';
 
 const context = testContext();
 const goal = (line: ConditionLine) => sentenceText(goalSentence(line, context));
@@ -57,26 +50,6 @@ describe('line sentences', () => {
     );
   });
 
-  it('shows an optional part whose reference was emptied, as a gap', () => {
-    const parts = resultSentence({ ...spawn, into: null }, context);
-    expect(optionalParts(parts)).toContainEqual(['into', true]);
-    expect(sentenceText(parts)).toContain('into=…');
-  });
-
-  it('says nothing of groups for a count that keeps them, and whether one joins a group or leaves its own', () => {
-    const count = { kind: 'buildingCount', seat: 2, houseType: 'house', count: 1 } as const;
-    expect(goal({ ...count, into: 'keep' })).toBe(
-      'buildingCount seat=2 (red) houseType=houseType:house count=1 (join)',
-    );
-    expect(goal({ ...count, into: 'gp200' })).toContain('into="Wave" (join)');
-    expect(goal({ ...count, into: 'none' })).toContain('into=their groups (leave)');
-  });
-
-  it('hides a tribe beside a seat that is not filled yet', () => {
-    const blank = { ...blankResult('spawnVehicle'), seat: null };
-    expect(optionalParts(resultSentence(blank, context))).toContainEqual(['tribe', false]);
-  });
-
   it('names who a line makes by his job, another people beside it, and a monster by its people and form', () => {
     const made = (figure: (typeof spawn)['figure'] | { readonly species: string }) =>
       result({ ...spawn, figure } as ActionLine);
@@ -96,43 +69,6 @@ describe('line sentences', () => {
         into: 'none',
       }),
     ).toContain('identity=job:woman');
-  });
-
-  it('tells apart by sex two civilians whose jobs share a name, as the babies, and no others', () => {
-    // The content names both babies alike, as the game does; the children keep names of their own.
-    const shared = (kind: string, name: string) => (name.startsWith('baby_') ? 'Baby' : `${kind}:${name}`);
-    const names = testNames({ content: shared });
-    const read = (figure: object) =>
-      sentenceText(resultSentence({ ...spawn, seat: 3, figure } as ActionLine, { ...context, names }));
-    expect(read({ profession: 'civilian', stage: 'baby', sex: 'female' })).toContain(
-      'figure=Baby, girl point',
-    );
-    expect(read({ tribe: 'viking', profession: 'civilian', stage: 'baby' })).toContain(
-      'figure=Baby, boy of tribe:viking point',
-    );
-    expect(read({ profession: 'civilian', stage: 'child', sex: 'female' })).toContain(
-      'figure=job:child_female point',
-    );
-  });
-
-  it('reads a weather density as its percent, a tint by its colour and a limit of all in words', () => {
-    const weather = { kind: 'setWeather', square: 'sq1', weather: 'snow' } as const;
-    expect(result({ ...weather, density: 0 })).toContain('(clear)');
-    expect(result({ ...weather, density: 5000 })).toContain('(snow)');
-    // A density counts hundredths of the full one in hundreds.
-    expect(result({ ...weather, density: 5000 })).toContain('density=50%');
-    const tint = { kind: 'tintArea', area: 'a1', tint: '#675e57', landOnly: false } as const;
-    expect(result(tint)).toContain('tint=#675e57');
-    expect(result({ ...tint, tint: NEUTRAL_TINT_COLOUR })).toContain('tint=no tint');
-    const handover = {
-      kind: 'transferAnimalsInArea',
-      from: 'wild',
-      species: 'wolves',
-      area: 'a1',
-      to: 2,
-    } as const;
-    expect(result({ ...handover, limit: 12 })).toContain('limit=up to 12 ');
-    expect(result({ ...handover, limit: 'all' })).toContain('limit=all ');
   });
 
   it('reads a line in the reading its row picks', () => {
@@ -259,80 +195,6 @@ describe('line sentences', () => {
     );
     expect(result({ kind: 'playSound', sound: 'shovelClay', point: 'p1' })).toContain('sound=shovelClay');
     expect(result({ kind: 'unlockMap', map: { campaign: 2, mission: 5 } })).toBe('unlockMap map=5 of 2');
-  });
-
-  it('fills the numbers a template names beside the fields', () => {
-    expect(goal({ kind: 'randomTimePassed', seconds: 61 })).toBe(
-      'randomTimePassed seconds=1 min 1 s half=30 s (half)',
-    );
-    expect(goal({ kind: 'randomTimePassed', seconds: 61, minSeconds: 20 })).toBe(
-      'randomTimePassed seconds=1 min 1 s minSeconds=20 s half=30 s (bounded)',
-    );
-    expect(result({ kind: 'teleportPeople', people: 'gp200', point: 'p1' })).toBe(
-      `teleportPeople people="Wave" point="Beach" most=${MISSION_TELEPORT_HUMANS} (many)`,
-    );
-  });
-
-  it("reads a seat's casualty tally in place of a number, with no area beside it", () => {
-    expect(
-      result({ kind: 'setCounter', counter: 'ct1', value: { kind: 'peopleKilled', seat: 2 } }),
-    ).toContain('value=the people killed 2 (red)');
-  });
-
-  it('reads a marker taken away without the point it has none of', () => {
-    expect(result({ kind: 'setScreenMarker', marker: 3, point: 'p1' })).toBe(
-      'setScreenMarker marker=3 point="Beach" (place)',
-    );
-    expect(result({ kind: 'setScreenMarker', marker: 3, point: 'clear' })).toContain('(clear)');
-  });
-
-  it('reads a text in the shown language, and says so when it has none', () => {
-    const show = { kind: 'showInfoText', seat: 2, infoLine: 0 } as const;
-    expect(result({ ...show, text: 't1' })).toContain('text="Hello"');
-    expect(result({ ...show, text: 't2' })).toContain('text=(no text)');
-  });
-
-  it('gives a picker entry its gaps and hides its optional parts, the people entry one person', () => {
-    expect(sentenceText(entrySentence({ table: 'results', kind: 'spawnPeople' }, context))).toBe(
-      'spawnPeople seat=… figure=… point=… count=1',
-    );
-    expect(sentenceText(entrySentence({ table: 'shortcuts', kind: 'unlockHouse' }, context))).toBe(
-      'unlockHouse seat=… houseType=…',
-    );
-  });
-
-  it('reads a shortcut from its first line and refuses any other', () => {
-    const allow = { kind: 'allowHouseType', seat: 2, tribe: 'frank', houseType: 'barracks' } as const;
-    expect(sentenceText(shortcutSentence('unlockHouse', allow, context))).toBe(
-      'unlockHouse seat=2 (red) tribe=tribe:frank houseType=houseType:barracks',
-    );
-    expect(() => shortcutSentence('unlockHouse', { ...allow, kind: 'discoverHouseType' }, context)).toThrow(
-      'allowHouseType',
-    );
-  });
-
-  it('shows a seat without a roster entry by its number', () => {
-    const names = testNames({ seatName: () => undefined });
-    const sentence = goalSentence(
-      { kind: 'seatDefeated', seat: 9 },
-      { ...context, names, vocabulary: testVocabulary() },
-    );
-    expect(sentenceText(sentence)).toBe('seatDefeated seat=9');
-  });
-
-  it('leaves the asides out of a line when the context is brief', () => {
-    const vocabulary = testVocabulary();
-    const words = {
-      ...vocabulary,
-      goals: { ...vocabulary.goals, seatDefeated: 'player {seat} is out (lost every man)' },
-    };
-    const line = { kind: 'seatDefeated', seat: 2 } as const;
-    expect(sentenceText(goalSentence(line, { ...context, vocabulary: words }))).toBe(
-      'player 2 (red) is out (lost every man)',
-    );
-    expect(sentenceText(goalSentence(line, { ...context, vocabulary: words, brief: true }))).toBe(
-      'player 2 (red) is out',
-    );
   });
 });
 

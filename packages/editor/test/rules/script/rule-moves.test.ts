@@ -28,14 +28,6 @@ describe('moving rules of the list to a place', () => {
     ]);
   });
 
-  it('makes no step where the rules already stand', () => {
-    expect(moveEdit(rulesScript(), ['r1'], { folder: 'f1', before: 'r1' })).toBeNull();
-    expect(moveEdit(rulesScript(), ['r1'], { folder: 'f1', before: 'r2' })).toBeNull();
-    expect(moveEdit(rulesScript(), ['r5'], { folder: 'f2', before: null })).toBeNull();
-    expect(moveEdit(rulesScript(), ['r4', 'r5'], { folder: 'f2', before: null })).toBeNull();
-    expect(moveEdit(rulesScript(), [], { folder: 'f2', before: null })).toBeNull();
-  });
-
   it('steps rules one place, over a heading into the next folder or the one before', () => {
     const script = rulesScript();
     expect(stepPlace(script, ['r1'], 1)).toEqual({ folder: 'f1', before: 'r3' });

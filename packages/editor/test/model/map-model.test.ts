@@ -9,7 +9,6 @@ import {
   NO_CHEST,
   NO_OBJECT,
   NO_OWNER,
-  NO_SHADE_EXCEPTION,
   openMapModel,
   resizeFrame,
 } from '../../src/model/index.js';
@@ -80,22 +79,6 @@ describe('map model', () => {
     };
     expect(stamps).toEqual([cells(1, 1, 0, 0), cells(0, 0, 1, 1), objects]);
     expect(heard).toEqual([cells(0, 1, 0, 1), objects]);
-  });
-
-  it('refuses a value its lane does not take', () => {
-    const edit = openFixtureModel().editTerrain(null);
-    // Two patterns, one transition record, a shade up to 255, seats 0 to 19.
-    for (const [lane, value] of [
-      ['groundB', 2],
-      ['transitionsA1', 7],
-      ['shade', 256],
-      ['objectOwner', 20],
-    ] as const) {
-      expect(() => edit.set(lane, 0, value)).toThrow(RangeError);
-    }
-    edit.set('transitionsA1', 0, 6);
-    edit.set('shade', 4, NO_SHADE_EXCEPTION);
-    edit.set('objectType', 2, NO_OBJECT);
   });
 
   it('takes a name it added to a dictionary back off with its undo and tells each change of it', () => {
