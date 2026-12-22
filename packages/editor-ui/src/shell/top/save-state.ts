@@ -17,14 +17,7 @@ import type { CopyOf } from '../../save/open.js';
 import { mayRetry } from '../../save/protocol.js';
 import type { MapSaver, SaveOutcome } from '../../save/saver.js';
 import { shownMapText } from '../map-text.js';
-import {
-  type SaveAction,
-  type SaveMark,
-  saveCause,
-  saveTime,
-  saveView,
-  unsavedStepsLine,
-} from './save-view.js';
+import { type SaveAction, type SaveMark, saveCause, saveView, unsavedLines } from './save-view.js';
 
 /** Design px. */
 const DIALOG_WIDTH = 520;
@@ -291,13 +284,10 @@ export function createSaveState(deps: SaveStateDeps): SaveState {
         startOn: 'cancel',
       },
     });
-    const time = saver.savedAt === null ? null : saveTime(saver.savedAt, tag);
-    const steps = unsavedStepsLine(saver.unsavedSteps, words, tag);
     dialog.body.append(
       ...(saver.stored ? [] : [noteLine(deps.copyOf === 'new' ? words.newMap.leave : leave.copy)]),
       noteLine(playing ? leave.playing : leave.lose),
-      ...(time === null ? [] : [noteLine(formatMessage(words.lastSave, { time }))]),
-      ...(steps === null ? [] : [noteLine(steps)]),
+      ...unsavedLines(saver, words, tag).map((line) => noteLine(line)),
     );
   };
   /** Saves what no save stored and then goes on with the map's id; a save that leaves changes unsaved

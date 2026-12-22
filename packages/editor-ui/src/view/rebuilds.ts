@@ -1,20 +1,24 @@
 import { dismissBootProgress } from '@open-northland/client-shell/boot/progress';
 import { replaceEntryUrl } from '@open-northland/client-shell/page/navigation-guard';
 import type { SwapEntry } from '@open-northland/client-shell/runtime/entry-exit';
+import { readStoredSettings } from '@open-northland/client-shell/settings/store';
 import { localizedMapText } from '@open-northland/content/map/strings';
 import type { SubMapId } from '@open-northland/data';
 import type { History, StepInfo } from '@open-northland/editor/history';
 import type { CellShift, MapModel, MapScopeModel } from '@open-northland/editor/model';
-import { currentLocale, formatMessage, mapTextLanguage } from '@open-northland/i18n';
+import { bcp47Tag, currentLocale, formatMessage, mapTextLanguage } from '@open-northland/i18n';
 import { diag } from '@open-northland/platform/log';
 import { tileToScreen } from '@open-northland/render';
 import type { CameraController } from '@open-northland/world-view/camera/index';
 import { withSubMap } from '../address.js';
 import { type EditorMessages, loadEditorMessages } from '../i18n/index.js';
 import { LANGUAGE_PARAM } from '../menu/settings.js';
-import { showEditorNotice } from '../notice.js';
+import { type EditorNotice, showEditorNotice } from '../notice.js';
+import { saveUnshown } from '../save/autosave.js';
+import type { MapSaver } from '../save/saver.js';
 import { shownMapText } from '../shell/map-text.js';
 import type { ShellLanding, ShellNotice } from '../shell/navigation/landing.js';
+import { unsavedLines } from '../shell/top/save-view.js';
 import type { MapCentre } from './camera.js';
 import { type Reopening, reopenView, scopeRequests } from './reopen.js';
 import type { EditorSession } from './session.js';
@@ -37,9 +41,10 @@ export interface ViewRebuildsDeps {
   readonly scope: MapScopeModel;
   readonly history: History;
   readonly camera: Pick<CameraController, 'camera' | 'uncoveredView'>;
+  readonly saver: Pick<MapSaver, 'stored' | 'failure' | 'unsaved' | 'save' | 'savedAt' | 'unsavedSteps'>;
   readonly session: Pick<EditorSession, 'show' | 'waitFor'> & {
-    /** Ends the session no view shows any more, once the library took what the map saves itself. */
-    end(): Promise<void>;
+    /** Ends the session no view shows any more. */
+    end(): void;
   };
   /** Takes this view down for `end`, answering the canvas a new view draws on. */
   readonly teardown: (end: ViewEnd) => HTMLCanvasElement;
@@ -100,7 +105,7 @@ function movedCentre(centre: MapCentre, moved: CellShift): MapCentre {
 }
 
 export function followViewRebuilds(deps: ViewRebuildsDeps): ViewRebuilds {
-  const { words, subMap, model, history, camera, session } = deps;
+  const { words, subMap, model, history, camera, saver, session } = deps;
   // The view as it stood when a terrain was put in place, before the step's own moves of the camera,
   // and the step an undo was taking back then (null for another step), which tells a failed build
   // which way puts the terrain back.
@@ -117,6 +122,59 @@ export function followViewRebuilds(deps: ViewRebuildsDeps): ViewRebuilds {
     undoing = history.nextUndo;
   });
 
+  /** What a view built anew is built with. */
+  interface Rebuild {
+    readonly words: EditorMessages;
+    readonly canvas: HTMLCanvasElement;
+    /** Takes back what asked for the view, once its build failed. */
+    readonly takeBack: () => void;
+  }
+  /**
+   * Builds the view `next` asks for, or the one before it at `before`, which says `failed`. With neither
+   * built the notice says it in their place, the map saves what it may save itself, the notice adds what no
+   * save stored, and the session ends.
+   */
+  function rebuild(
+    next: Reopening,
+    before: Pick<Reopening, 'subMap' | 'camera'>,
+    failed: string,
+    { words: built, canvas: first, takeBack }: Rebuild,
+  ): void {
+    let canvas = first;
+    let notice: EditorNotice | null = null;
+    const restored: Reopening = { ...before, notice: { text: failed, undo: false }, landing: null };
+    const ended = reopenView(next, restored, {
+      show: (reopening) => deps.show(canvas, reopening, built),
+      takeBack() {
+        // A view the failed build left half made hears none of it.
+        session.show(null);
+        takeBack();
+        canvas = freshCanvas(canvas);
+      },
+      halt() {
+        dismissBootProgress();
+        notice = showEditorNotice(freshCanvas(canvas), built, deps.swap, [{ kind: 'note', text: failed }]);
+      },
+      warn: (message) => diag.warn('content', message),
+    }).then(async (stands) => {
+      if (stands) return;
+      await saveUnshown(saver, readStoredSettings().editorAutosave);
+      if (saver.unsaved) {
+        const cause = saver.failure?.kind ?? null;
+        diag.warn('content', 'the map closed with changes no save stored', { cause });
+        const { save } = built.shell;
+        notice?.say(
+          [save.leave.title, ...unsavedLines(saver, save, bcp47Tag())].map((text) => ({
+            kind: 'note',
+            text,
+          })),
+        );
+      }
+      session.end();
+    });
+    session.waitFor(ended);
+  }
+
   function buildScope(
     next: SubMapId | null,
     notice: ShellNotice | null,
@@ -126,29 +184,17 @@ export function followViewRebuilds(deps: ViewRebuildsDeps): ViewRebuilds {
   ): void {
     const before = centreOf(camera);
     replaceEntryUrl(withSubMap(window.location.href, next));
-    let canvas = deps.teardown(next !== subMap ? { kind: 'scope', next } : { kind: 'inPlace' });
-    const shown = reopenView(
+    const canvas = deps.teardown(next !== subMap ? { kind: 'scope', next } : { kind: 'inPlace' });
+    rebuild(
       { subMap: next, camera: view, notice, landing },
-      { subMap, camera: before, notice: { text: built.subMaps.failed, undo: false }, landing: null },
+      { subMap, camera: before },
+      built.subMaps.failed,
       {
-        show: (reopening) => deps.show(canvas, reopening, built),
-        takeBack() {
-          session.show(null);
-          replaceEntryUrl(withSubMap(window.location.href, subMap));
-          canvas = freshCanvas(canvas);
-        },
-        halt() {
-          dismissBootProgress();
-          showEditorNotice(freshCanvas(canvas), built, deps.swap, [
-            { kind: 'note', text: built.subMaps.failed },
-          ]);
-        },
-        warn: (message) => diag.warn('content', message),
+        words: built,
+        canvas,
+        takeBack: () => replaceEntryUrl(withSubMap(window.location.href, subMap)),
       },
-    ).then((built) => {
-      if (!built) return session.end();
-    });
-    session.waitFor(shown);
+    );
   }
 
   /** The title the map lists the sub-map shown by, in the editor's language; undefined once it lists it
@@ -165,36 +211,20 @@ export function followViewRebuilds(deps: ViewRebuildsDeps): ViewRebuilds {
       const before = replacedAt ?? centreOf(camera);
       // An undo put the terrain there when the step it was taking back now waits to be redone.
       const back = undoing !== null && history.nextRedo === undoing ? 'redo' : 'undo';
-      let canvas = deps.teardown({ kind: 'inPlace' });
+      const canvas = deps.teardown({ kind: 'inPlace' });
       const { width, height } = deps.scope.terrain;
       const text = formatMessage(words.terrain.resize.rebuilt, { width, height });
-      const failed = words.terrain.resize.rebuildFailed;
-      const shown = reopenView(
+      rebuild(
         {
           subMap,
           camera: movedCentre(before, moved),
           notice: { text, undo: back === 'undo' },
           landing: null,
         },
-        { subMap, camera: before, notice: { text: failed, undo: false }, landing: null },
-        {
-          show: (reopening) => deps.show(canvas, reopening, words),
-          takeBack() {
-            // A view the failed build left half made hears none of it.
-            session.show(null);
-            history[back]();
-            canvas = freshCanvas(canvas);
-          },
-          halt() {
-            dismissBootProgress();
-            showEditorNotice(freshCanvas(canvas), words, deps.swap, [{ kind: 'note', text: failed }]);
-          },
-          warn: (message) => diag.warn('content', message),
-        },
-      ).then((built) => {
-        if (!built) return session.end();
-      });
-      session.waitFor(shown);
+        { subMap, camera: before },
+        words.terrain.resize.rebuildFailed,
+        { words, canvas, takeBack: () => history[back]() },
+      );
     },
     scopeGone() {
       requests.askUnlessAsked({

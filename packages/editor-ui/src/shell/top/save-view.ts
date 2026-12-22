@@ -53,7 +53,7 @@ export function mibText(bytes: number): string {
 }
 
 /** The instant `at` in the author's own time: the hour of a save made today, with its date otherwise. */
-export function saveTime(at: string, tag: string, now: Date = new Date()): string {
+function saveTime(at: string, tag: string, now: Date = new Date()): string {
   const saved = new Date(at);
   const today = saved.toDateString() === now.toDateString();
   return new Intl.DateTimeFormat(
@@ -87,8 +87,23 @@ export function saveCause(failure: SaveFailure, words: SaveWords): string {
 
 /** How many changes no save stored, counted in steps of the history; null when it cannot tell, or
  *  when there are none. */
-export function unsavedStepsLine(steps: number | null, words: SaveWords, tag: string): string | null {
+function unsavedStepsLine(steps: number | null, words: SaveWords, tag: string): string | null {
   return steps === null || steps === 0 ? null : countText(words.unsavedSteps, steps, tag);
+}
+
+/** What the library holds of a map left unsaved: when it was last saved and how many changes that lacks. */
+export function unsavedLines(
+  saver: Pick<MapSaver, 'savedAt' | 'unsavedSteps'>,
+  words: SaveWords,
+  tag: string,
+): readonly string[] {
+  const steps = unsavedStepsLine(saver.unsavedSteps, words, tag);
+  return [
+    ...(saver.savedAt === null
+      ? []
+      : [formatMessage(words.lastSave, { time: saveTime(saver.savedAt, tag) })]),
+    ...(steps === null ? [] : [steps]),
+  ];
 }
 
 /** The save state of `saver` as the author reads it, the copy notice telling what `copyOf` is. */

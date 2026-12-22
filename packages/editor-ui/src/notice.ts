@@ -31,6 +31,12 @@ export interface NoticeWay {
   readonly search: string;
 }
 
+/** The notice shown, which may say more once it is known. */
+export interface EditorNotice {
+  /** Adds `lines` below those it shows. */
+  say(lines: readonly NoticeLine[]): void;
+}
+
 /** The editor's window over the menu's backdrop, saying something in place of a map, with the way back
  *  to the menu: the button, and the close medallion; `way` puts a second way beside it. Esc never
  *  leaves the editor. */
@@ -40,7 +46,7 @@ export function showEditorNotice(
   swap: SwapEntry,
   lines: readonly NoticeLine[],
   way?: NoticeWay,
-): void {
+): EditorNotice {
   const scale = uiScaleFor(
     displayViewOf(window.innerWidth, window.innerHeight),
     readStoredSettings().uiScaleFactor,
@@ -87,11 +93,17 @@ export function showEditorNotice(
   const back = button('on-button on-button--rounded');
   write(back, hud.returnToMenu);
   back.addEventListener('click', toMenu, { signal: leave.signal });
-  for (const line of lines) {
-    const node = element('p', LINE_CLASS[line.kind]);
-    write(node, line.text);
-    notice.body.append(node);
-  }
+  const said = element('div', '');
+  said.setAttribute('role', 'status');
+  const say = (more: readonly NoticeLine[]): void => {
+    for (const line of more) {
+      const node = element('p', LINE_CLASS[line.kind]);
+      write(node, line.text);
+      said.append(node);
+    }
+  };
+  say(lines);
+  notice.body.append(said);
   if (way !== undefined) {
     const other = button('on-button on-button--rounded');
     write(other, way.label);
@@ -103,4 +115,5 @@ export function showEditorNotice(
   notice.open();
   centralWindowPlacer(notice, root.element, NOTICE_WIDTH, { centred: true })();
   back.focus();
+  return { say };
 }
