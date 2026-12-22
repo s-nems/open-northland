@@ -87,10 +87,20 @@ export function tribePicker(authored: number, change: (tribe: number) => void, c
   // outside the picker (a click on the list's padding, a Tab past its last entry).
   const onKeydown = (event: KeyboardEvent): void => {
     if (event.key !== 'Escape') return;
+    // A list removed while open, as by a ban from the room, hides without a toggle event.
+    if (!menu.isConnected) {
+      stopWatching();
+      return;
+    }
     event.stopPropagation();
     event.preventDefault();
     menu.hidePopover();
     button.focus();
+  };
+  const stopWatching = (): void => {
+    window.removeEventListener('keydown', onKeydown, true);
+    window.removeEventListener('scroll', place, true);
+    window.removeEventListener('resize', place);
   };
   menu.addEventListener('beforetoggle', (event) => {
     // The next frame runs once the opened list has a size, and before it is first painted.
@@ -104,11 +114,7 @@ export function tribePicker(authored: number, change: (tribe: number) => void, c
       window.addEventListener('scroll', place, true);
       window.addEventListener('resize', place);
       options.find(({ tribe }) => tribe === current)?.option.focus();
-    } else {
-      window.removeEventListener('keydown', onKeydown, true);
-      window.removeEventListener('scroll', place, true);
-      window.removeEventListener('resize', place);
-    }
+    } else stopWatching();
   });
   menu.addEventListener('keydown', (event) => {
     if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return;
