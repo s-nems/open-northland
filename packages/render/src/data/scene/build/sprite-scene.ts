@@ -186,6 +186,35 @@ interface StaticInputs {
   readonly subjects: readonly number[];
 }
 
+/** What a build's static run rests on, or null for a build that can neither keep nor splice one: without a
+ *  view box, narrowed to some entities, keeping settlers the map hides, or under a fog cull with no
+ *  version to tell its answers by. */
+function staticInputsOf(opts: DrawListOptions, subjects: readonly number[]): StaticInputs | null {
+  const { viewport, elevation, staticRefs, withheldRefs, fogVisible, fogEpoch, playerColourOf } = opts;
+  if (
+    viewport === undefined ||
+    opts.onlyRefs !== undefined ||
+    opts.keepIndoorSettlers === true ||
+    opts.keepAboardRiders === true ||
+    (fogVisible !== undefined && fogEpoch === undefined)
+  )
+    return null;
+  return {
+    minX: viewport.minX,
+    minY: viewport.minY,
+    maxX: viewport.maxX,
+    maxY: viewport.maxY,
+    elevation,
+    staticRefs,
+    staticCount: staticRefs?.size ?? 0,
+    withheldRefs,
+    fogVisible,
+    fogEpoch,
+    playerColourOf,
+    subjects,
+  };
+}
+
 function sameRefs(a: readonly number[], b: readonly number[]): boolean {
   return a.length === b.length && a.every((ref, i) => ref === b[i]);
 }
@@ -335,6 +364,49 @@ export function isStaticItem(item: SpriteDrawItem): boolean {
 function holdsAny(refs: ReadonlySet<number>, ids: ReadonlySet<number>): boolean {
   for (const id of ids) if (refs.has(id)) return true;
   return false;
+}
+
+/**
+ * Take the `dropped` entities out of the held static run, with the items a view moved to `movedTo` no
+ * longer shows, whose refs join `left`, and merge the sorted `fresh` items in. Answers, per item of the
+ * new run, 1 for one the last build held.
+ */
+function spliceStatics(
+  incremental: IncrementalScene,
+  fresh: readonly SpriteDrawItem[],
+  dropped: ReadonlySet<number>,
+  movedTo: Viewport | undefined,
+  left: number[],
+): Uint8Array {
+  const held = incremental.statics;
+  const runRefs = incremental.staticRefs;
+  // Most deltas touch no self-contained entity under the view: the run stands as it was. A static item's
+  // cull point is its own anchor, so the run keeps an item exactly when the view still shows it.
+  const kept =
+    movedTo !== undefined
+      ? held.filter((i) => {
+          if (dropped.has(i.ref)) return false;
+          if (isVisible(movedTo, i.x, i.y)) return true;
+          left.push(i.ref);
+          return false;
+        })
+      : !holdsAny(runRefs, dropped)
+        ? held
+        : held.filter((i) => !dropped.has(i.ref));
+  if (kept !== held) {
+    for (const id of dropped) runRefs.delete(id);
+    for (const id of left) runRefs.delete(id);
+  }
+  for (const item of fresh) runRefs.add(item.ref);
+  const flags = new Uint8Array(kept.length + fresh.length);
+  if (fresh.length === 0) {
+    flags.fill(1);
+    incremental.statics = kept;
+    return flags;
+  }
+  const leftKept = new Uint8Array(kept.length).fill(1);
+  incremental.statics = mergeSorted(kept, fresh, { leftKept, kept: flags });
+  return flags;
 }
 
 const NO_ITEMS: readonly MutableSpriteDrawItem[] = [];
@@ -580,28 +652,7 @@ function collectScene(
   if (portraitRef !== undefined) subjects.push(portraitRef);
   if (portraitHouse !== undefined) subjects.push(portraitHouse);
   const inRun = (item: SpriteDrawItem): boolean => isStaticItem(item) && !subjects.includes(item.ref);
-  const inputs: StaticInputs | null =
-    incremental === undefined ||
-    viewport === undefined ||
-    opts.onlyRefs !== undefined ||
-    keepIndoorSettlers === true ||
-    keepAboardRiders === true ||
-    (fogVisible !== undefined && opts.fogEpoch === undefined)
-      ? null
-      : {
-          minX: viewport.minX,
-          minY: viewport.minY,
-          maxX: viewport.maxX,
-          maxY: viewport.maxY,
-          elevation,
-          staticRefs,
-          staticCount: staticRefs?.size ?? 0,
-          withheldRefs,
-          fogVisible,
-          fogEpoch: opts.fogEpoch,
-          playerColourOf,
-          subjects,
-        };
+  const inputs = incremental === undefined ? null : staticInputsOf(opts, subjects);
   const splices =
     incremental !== undefined &&
     touched !== undefined &&
@@ -697,34 +748,10 @@ function collectScene(
     else others.sort(drawOrder);
     incremental.others = others;
     fresh.sort(drawOrder);
-    // Most deltas touch no self-contained entity under the view: the run stands as it was. A static
-    // item's cull point is its own anchor, so the run keeps an item exactly when the view still shows it.
     const left: number[] = [];
     const dropped = withheld.size === 0 ? touched.ids : new Set([...touched.ids, ...withheld]);
-    const runRefs = incremental.staticRefs;
-    const keptRun = viewMoved
-      ? incremental.statics.filter((i) => {
-          if (dropped.has(i.ref)) return false;
-          if (isVisible(viewport, i.x, i.y)) return true;
-          left.push(i.ref);
-          return false;
-        })
-      : !holdsAny(runRefs, dropped)
-        ? incremental.statics
-        : incremental.statics.filter((i) => !dropped.has(i.ref));
-    if (keptRun !== incremental.statics) {
-      for (const id of dropped) runRefs.delete(id);
-      for (const id of left) runRefs.delete(id);
-    }
-    for (const item of fresh) runRefs.add(item.ref);
-    const staticKept = new Uint8Array(keptRun.length + fresh.length);
-    let statics: readonly SpriteDrawItem[] = keptRun;
-    if (fresh.length === 0) staticKept.fill(1);
-    else {
-      const leftKept = new Uint8Array(keptRun.length).fill(1);
-      statics = mergeSorted(keptRun, fresh, { leftKept, kept: staticKept });
-    }
-    incremental.statics = statics;
+    const staticKept = spliceStatics(incremental, fresh, dropped, viewMoved ? viewport : undefined, left);
+    const { statics } = incremental;
     keptFlags = new Uint8Array(statics.length + others.length);
     items = mergeSorted(statics, others, { leftKept: staticKept, kept: keptFlags });
     // An item the view no longer shows releases its hold too, so the pool detaches its sprite.
