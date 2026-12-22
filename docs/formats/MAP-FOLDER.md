@@ -78,7 +78,7 @@ change form as the game reads them; only `roundedTime`, `keptGroups` and `filmle
 | `BuildVehicles` or `BuildHouses` of group 12345 | `'keep'` (`keptGroups`). Approximation: the original gives the matches number 12345, which takes them out of their groups and which no group id holds; here they stay in their groups |
 | `Mission quit and play video` of a film past 15 | `endMap` (`filmlessEnd`): play finds no such film and ends the map without one. Approximation: a person playing alone on past a verdict (after a defeat, or a victory on a map whose script does not end it) passes over an `endMap`, where the end with a film leaves the map then too |
 | `SetWeather` density (hundredths), flag | density times 100 on the start weather's scale; `'snow'` or `'rain'` |
-| a number past what the game tells apart | the last value it tells apart: weather density past full as full, a counting condition below the game's minimum as that minimum, a negative condition time or count as 0, a negative mask as its unsigned bits |
+| a number past what the game tells apart | the last value it tells apart: weather density past full as full, a counting condition below the game's minimum as that minimum, a negative condition time or count as 0, a negative mask as its unsigned bits, a placed unit's behavior mask past 32 bits as its low 32 |
 | `successfullif` none of 0..3 | `require: 'all'` and a `never` condition after the rule's own (`ruleNeverHolds`) |
 | an action switching its own rule on that no later `DeactivateMission` of the rule or `DisableAll` follows | `repeat`, which switches it on after its last action: the rule is off while its actions run and none reads its switch, so the rule ends the same |
 | unit of a player neither a seat nor 20 | `wild` (the game gives it no owner) |
@@ -169,8 +169,7 @@ change play. No shipped map has one.
 | `linkOfNoRole` | uses a role column other than 1, 2, 4 |
 | `linkUnfit` | makes a resident of no home or a worker of a home |
 | `builderLink` | attaches a builder to a construction site (role 4); the game plays it, the format cannot hold it (none in the corpus) |
-| `unreadExperience` | gives experience on training track 77 or past the last track 78, which nothing reads |
-| `unreadBehaviorMask` | places a person, monster or animal with a behavior mask outside the 32 bits the game reads; the unit stays without the mask |
+| `unreadExperience` | gives experience on the original's last track, training 77, which nothing reads, or on a number past our own 78, which is no track |
 
 The import warns per map with each reason's count (`script lines no typed line holds: unknownOpcode
 2`) and per resolved line. `undecodedLine`, `pairOfOneSeat`, `repeatedRow` and changes of form other

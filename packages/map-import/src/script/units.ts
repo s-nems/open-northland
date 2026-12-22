@@ -37,7 +37,7 @@ import {
   Unstorable,
   withinCap,
 } from './report.js';
-import { isAmount, isSeat, maskNamesOf } from './values.js';
+import { isAmount, isSeat, namesOfMask } from './values.js';
 
 /** The size of a map's lattice, in nodes. */
 export interface Lattice {
@@ -228,19 +228,16 @@ export function liftUnits(
     if (!isAmount(value)) throw new Unstorable('valueOutOfRange');
     return value;
   };
-  /** The behavior a unit stores for `mask`: none for no mask, one the game does not read as 32 bits
-   *  counted as dropped, so the unit stays without it. */
+  /** The behavior a unit stores for `mask`, none for a mask of no bit. Original behavior: a number past 32
+   *  bits wraps to its low 32. */
   const behaviorOf = <Table extends MaskTable>(
     table: Table,
     mask: number | undefined,
   ): { behavior?: MaskName<Table>[] } => {
-    if (mask === undefined || mask === 0) return {};
-    const behavior = maskNamesOf(table, mask);
-    if (behavior === undefined) {
-      tally.dropped('unreadBehaviorMask');
-      return {};
-    }
-    return { behavior };
+    if (mask === undefined) return {};
+    const bits = mask >>> 0;
+    if (bits !== mask) tally.changed('unsignedMask');
+    return bits === 0 ? {} : { behavior: namesOfMask(table, bits) };
   };
   const remember = (at: Map<string, UnitId>, hx: number, hy: number, id: UnitId | undefined): void => {
     const key = nodeKey(hx, hy);
@@ -308,7 +305,7 @@ export function liftUnits(
         }
         continue;
       }
-      // The game reads no experience on training track 77 or past its last track, 78.
+      // Nothing reads the training track, the original's last; a number past our own 78 is no track.
       if (track === TRAINING_TRACK || track > PERSONAL_FIGHT_TRACK) {
         tally.dropped('unreadExperience');
         continue;

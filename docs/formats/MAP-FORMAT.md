@@ -1795,8 +1795,7 @@ the import makes of each file and line. Format facts:
   no goods lost (`goalOfNoGoods`); a `[misc_music]` code without segments of its own (no music, the
   culture mission, a jingle) left out, so the map plays its player's nation's music as the code did;
   a `[multiplayer]` lobby section on a map no multiplayer list shows left out, and on a joined
-  sub-map without a warning; experience on track 77 or past track 78 left out (`unreadExperience`),
-  and a behavior mask outside 32 bits left off a placed unit (`unreadBehaviorMask`).
+  sub-map without a warning; experience on track 77 or past track 78 left out (`unreadExperience`).
 - **Sub-maps**: `StartSubMission` pairs resolve within the map's source (data pack, catalogue archive,
   local folder or archive). A target joins as sub-map `s<k>`, `k` in order of first start
   (`joinSubMaps`, `packages/map-import/src/sub-maps.ts`), when the pair names exactly it, no other
