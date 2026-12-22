@@ -9,7 +9,6 @@ import {
   roomCopyRefusal,
 } from '@open-northland/content/transfer/index';
 import { mapLobbySlots } from '@open-northland/data';
-import type { ComputerDifficulty, SessionSeat } from '@open-northland/lockstep';
 import { prepareInitialSave } from '@open-northland/net-client';
 import type { RoomSeatSetup, RoomSettings } from '@open-northland/net-protocol';
 import { assertMultiplayerMap } from '@open-northland/world/game/map/multiplayer';
@@ -21,14 +20,7 @@ import {
   mapSession,
 } from '@open-northland/world/game/match/session-url';
 import { initialLobbyOptions, lobbyRules } from '../lobby/model.js';
-import {
-  authoredVacantMode,
-  type MapPlayerSlot,
-  offersDifficulty,
-  SAVED_COMPUTER_DIFFICULTY,
-  startingDifficulty,
-  vacantOffers,
-} from '../lobby/roster-state.js';
+import { authoredSeatSetup, SAVED_COMPUTER_DIFFICULTY } from '../lobby/roster-state.js';
 import type { CreateChoice } from './create-card.js';
 import { announcedMapVersion } from './model.js';
 import { type PreparedNetworkSave, readNetworkSave, validateNetworkSave } from './save.js';
@@ -62,20 +54,18 @@ async function loadRoomChoice(choice: CreateChoice) {
       ? []
       : mapSession(new URLSearchParams(save.header.entry), players).seats.map((seat) => [seat.player, seat]),
   );
-  // A save's computer seats play the level its entry names, and `setAiControl`'s hard where it names none.
-  const startLevel = (saved: SessionSeat | undefined, listed: MapPlayerSlot): ComputerDifficulty =>
-    saved?.difficulty ?? (save === null ? startingDifficulty(listed) : SAVED_COMPUTER_DIFFICULTY);
   const authoredSeats: RoomSeatSetup[] = players.map((slot) => {
+    const authored = authoredSeatSetup(slot);
+    if (save === null) return authored;
     const saved = savedSeats.get(slot.player);
     return {
-      player: slot.player,
-      color: saved?.color ?? slot.colorId,
-      mode: authoredVacantMode(slot),
-      offers: vacantOffers(slot),
-      claimable: slot.claimable && !slot.hidden,
-      authoredTribe: slot.tribeId,
+      ...authored,
+      color: saved?.color ?? authored.color,
       ...(saved?.tribe === undefined ? {} : { tribe: saved.tribe }),
-      ...(!offersDifficulty(slot) ? {} : { difficulty: startLevel(saved, slot) }),
+      // A save's computer seats play the level its entry names, and `setAiControl`'s hard where it names none.
+      ...(authored.difficulty === undefined
+        ? {}
+        : { difficulty: saved?.difficulty ?? SAVED_COMPUTER_DIFFICULTY }),
     };
   });
   const seats =

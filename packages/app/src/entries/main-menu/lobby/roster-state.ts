@@ -1,5 +1,6 @@
 import { isCivilizationTribe, isMultiplayerMapType, type MapsIndexPlayerSlot } from '@open-northland/data';
 import type { ComputerDifficulty, LocalSeat } from '@open-northland/lockstep';
+import type { RoomSeatSetup } from '@open-northland/net-protocol';
 import { isReservedMapAiSeat } from '@open-northland/world/game/match/session-url';
 
 /**
@@ -82,6 +83,20 @@ export function offersDifficulty(slot: MapPlayerSlot): boolean {
     (slot.claimable || slot.hasComputerControl) &&
     offersTribeChoice(slot)
   );
+}
+
+/** `slot` as a network room opens it: its authored colour, tribe and mode, and a computer's starting level
+ *  where the seat offers one. */
+export function authoredSeatSetup(slot: MapPlayerSlot): RoomSeatSetup {
+  return {
+    player: slot.player,
+    color: slot.colorId,
+    mode: authoredVacantMode(slot),
+    offers: vacantOffers(slot),
+    claimable: slot.claimable && !slot.hidden,
+    authoredTribe: slot.tribeId,
+    ...(offersDifficulty(slot) ? { difficulty: startingDifficulty(slot) } : {}),
+  };
 }
 
 /** False for an all-AI roster, where the menu must not gate Start on a seat that cannot exist. */
