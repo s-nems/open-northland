@@ -43,4 +43,16 @@ describe('the clean view', () => {
     press('pointerdown');
     expect(tool).toEqual(['pointerdown', 'pointerup', 'pointerdown']);
   });
+
+  it('gives the keyboard back to its control once the control shows again', () => {
+    const { view, done } = cleanView();
+    const control = document.body.appendChild(document.createElement('button'));
+    control.focus();
+    view.toggle();
+    expect(document.activeElement).toBe(document.body);
+    control.addEventListener('focus', () => done.push('keyboard'));
+    done.length = 0;
+    view.toggle();
+    expect(done).toEqual(['tools back', 'aids', 'chrome', 'keyboard']);
+  });
 });

@@ -29,17 +29,14 @@ export function createCleanView(deps: CleanViewDeps, signal: AbortSignal): Clean
   const held = new Set<number>();
   const set = (on: boolean): void => {
     if ((from !== null) === on) return;
-    if (on) {
-      from = { focus: document.activeElement };
-      if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
-    } else {
-      const focus = from?.focus;
-      from = null;
-      if (focus instanceof HTMLElement && focus.isConnected) focus.focus({ preventScroll: true });
-    }
+    const focus = from?.focus;
+    from = on ? { focus: document.activeElement } : null;
+    if (on && document.activeElement instanceof HTMLElement) document.activeElement.blur();
     deps.holdTools(on);
     deps.showAids(!on);
     deps.setClean(on);
+    // Last: a control still hidden takes no focus.
+    if (!on && focus instanceof HTMLElement && focus.isConnected) focus.focus({ preventScroll: true });
   };
   for (const type of HELD_PRESSES)
     window.addEventListener(
