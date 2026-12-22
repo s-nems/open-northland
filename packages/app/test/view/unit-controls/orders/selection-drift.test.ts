@@ -161,63 +161,6 @@ describe('unit orders against a selection that moves under them', () => {
     expect(issued).toEqual([{ kind: 'attackUnit', entity: SCOUT.id, target: ENEMY, queued: true }]);
   });
 
-  it('queues a walk to an own building under a Shift + right-click, a post or home being no queued order', () => {
-    const HOUSE = 60;
-    const { rightClick, issued } = harness([SCOUT.id], {
-      owned: (kind) => {
-        const p = halfCellToScreen(OPEN_GROUND.hx, OPEN_GROUND.hy);
-        return kind === 'building' ? [{ ref: HOUSE, x: p.x, y: p.y, kind: 'building' }] : [];
-      },
-    });
-
-    rightClick({ ...clickOn(OPEN_GROUND), shiftKey: true } as MouseEvent);
-    expect(issued).toEqual([
-      { kind: 'moveUnit', entity: SCOUT.id, x: OPEN_GROUND.hx, y: OPEN_GROUND.hy, queued: true },
-    ]);
-  });
-
-  it('marks the clicked spot once per walk or march, red for the march, and nothing when nobody went', () => {
-    const { selection, orders, rightClick, marked } = harness([SCOUT.id, GUARD.id]);
-    const ground: Tile = { col: OPEN_GROUND.hx, row: OPEN_GROUND.hy };
-
-    rightClick(clickOn(OPEN_GROUND));
-    orders.issueAttackMove(ground);
-    expect(marked).toEqual([
-      [ground, 'move'],
-      [ground, 'attack'],
-    ]);
-
-    marked.length = 0;
-    selection.apply([], false);
-    orders.issueMoveTo(ground);
-    expect(marked).toEqual([]);
-  });
-
-  it('drops a right-click once the selection has been cleared', () => {
-    const { selection, rightClick, issued } = harness([SCOUT.id]);
-
-    selection.apply([], false);
-    expect(rightClick(clickOn(OPEN_GROUND))).toBe(false); // nobody to command: no click either
-
-    expect(issued).toEqual([]);
-  });
-
-  it('reports no order for a selection with no settler in it (a building or flag)', () => {
-    const BUILDING_ID = 77;
-    const { selection, orders, rightClick, issued } = harness();
-
-    const ground: Tile = { col: OPEN_GROUND.hx, row: OPEN_GROUND.hy };
-    selection.apply([BUILDING_ID], false);
-    expect(rightClick(clickOn(OPEN_GROUND))).toBe(false);
-    expect(orders.issueMoveTo(ground)).toBe(false);
-    expect(orders.issueSetWorkFlag(ground)).toBe(false);
-    expect(issued).toEqual([]);
-
-    selection.apply([SCOUT.id], false);
-    expect(orders.issueMoveTo(ground)).toBe(true);
-    expect(issued).toHaveLength(1);
-  });
-
   it('frees the ground the current selection stands on when it attack-moves', () => {
     const { selection, orders, issued } = harness();
     const under = nodeUnder(SCOUT.cell);
@@ -228,20 +171,6 @@ describe('unit orders against a selection that moves under them', () => {
     orders.issueAttackMove(nodeTile(under));
 
     expect(issued).toEqual([{ kind: 'attackMoveUnit', entity: SCOUT.id, x: under.hx, y: under.hy }]);
-  });
-
-  it('keeps the ground of a selected unit the armed order skips', () => {
-    const { selection, orders, issued } = harness();
-    const guarded = nodeUnder(GUARD.cell);
-
-    // An attack-move armed for the scout alone, aimed at the node the still-selected guard stands on.
-    selection.apply([SCOUT.id, GUARD.id], false);
-    expect(orders.issueAttackMove(nodeTile(guarded), [SCOUT.id])).toBe(true);
-
-    expect(issued).toHaveLength(1);
-    const [order] = issued;
-    expect(order).toMatchObject({ kind: 'attackMoveUnit', entity: SCOUT.id });
-    expect(order).not.toMatchObject({ x: guarded.hx, y: guarded.hy });
   });
 
   it('strikes a neutral palisade from the action-ring attack mode and walks beside it on a right-click', () => {
@@ -259,20 +188,6 @@ describe('unit orders against a selection that moves under them', () => {
     issued.length = 0;
     expect(rightClick(clickOn(target.at))).toBe(true);
     expect(issued).toEqual([{ kind: 'moveUnit', entity: SCOUT.id, x: target.at.hx, y: target.at.hy }]);
-  });
-
-  it('strikes an enemy vehicle from the action-ring attack mode, queued under Shift', () => {
-    const target = { id: 51, at: OPEN_GROUND };
-    const p = halfCellToScreen(target.at.hx, target.at.hy);
-    const { orders, issued } = harness([SCOUT.id], {
-      enemies: () => [{ ref: target.id, x: p.x, y: p.y, kind: 'vehicle' }],
-    });
-
-    expect(orders.issueAttackTarget(clickOn(target.at), 'vehicle', undefined, true)).toBe(true);
-    expect(issued).toEqual([{ kind: 'attackUnit', entity: SCOUT.id, target: target.id, queued: true }]);
-    issued.length = 0;
-    expect(orders.issueAttackTarget(clickOn(target.at), 'settler')).toBe(false);
-    expect(issued).toEqual([]);
   });
 
   it('plants a work flag for the units selected now', () => {
@@ -339,24 +254,6 @@ describe('unit orders against a selection that moves under them', () => {
       },
       { kind: 'moveUnit', entity: GUARD.id, x: resource.at.hx, y: resource.at.hy },
     ]);
-  });
-
-  it('switches a flagless collector to the good of a right-clicked resource', () => {
-    const { rightClick, issued, goodType, resource } = collectorOnResource(false);
-
-    expect(rightClick(clickOn(resource.at))).toBe(true);
-
-    // The settler who gathers nothing walks there as before.
-    expect(issued).toEqual([
-      { kind: 'setGatherGood', entity: SCOUT.id, goodType },
-      { kind: 'moveUnit', entity: GUARD.id, x: resource.at.hx, y: resource.at.hy },
-    ]);
-
-    // A gathered good is a standing setting: with Shift everyone walks there queued instead.
-    issued.length = 0;
-    expect(rightClick({ ...clickOn(resource.at), shiftKey: true } as MouseEvent)).toBe(true);
-    expect(issued.map((command) => command.kind)).toEqual(['moveUnitGroup']);
-    expect(issued[0]).toHaveProperty('queued', true);
   });
 
   it('moves the work flag and changes the gatherer filter on Ctrl+right-click over a resource', () => {

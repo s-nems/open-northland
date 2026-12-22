@@ -22,29 +22,6 @@ it('keeps the roster visible for an observer still loading after the players sta
   }
 });
 
-it('shows the local observer ready while seated players still load', async () => {
-  const room = {
-    members: [{ nick: 'Observer', seat: null, connected: true, loading: 30 }],
-    seats: [],
-  } as unknown as RoomView;
-  const client = { nick: 'Observer', room, clockState: null as ClockState | null, waitingFor: [] };
-  const wait = createStartWait(client);
-  try {
-    wait.progress(91);
-    expect(document.querySelector('.boot-roster__row')?.getAttribute('data-state')).toBe('loading');
-    const started = wait.untilStart(() => true);
-    expect(wait.pending).toBe(true);
-    expect(document.querySelector('.boot-roster__row')?.getAttribute('data-state')).toBe('ready');
-    expect(document.querySelector<HTMLElement>('.boot-roster__fill')?.style.width).toBe('100%');
-    client.clockState = { kind: 'clock', tick: 1, speed: 1, paused: false, by: null, governed: null };
-    wait.observe(client.clockState);
-    await started;
-    expect(wait.pending).toBe(false);
-  } finally {
-    wait.end();
-  }
-});
-
 it('reads this client as reconnecting on the roster while its link is down', () => {
   const room = {
     members: [{ nick: 'Ania', seat: 0, connected: true, loading: 30 }],

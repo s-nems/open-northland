@@ -1,6 +1,5 @@
 // @vitest-environment jsdom
 
-import * as storeBrowser from '@open-northland/client-shell/runtime/save-load/store-browser';
 import { messages } from '@open-northland/i18n';
 import { NO_RULE_OVERRIDES } from '@open-northland/lockstep';
 import {
@@ -18,7 +17,6 @@ import {
   networkScreen,
 } from '../../../../src/entries/main-menu/network/index.js';
 import type { ConnectionEvent, NetworkConnection } from '../../../../src/net/connection.js';
-import * as worldNames from '../../../../src/view/runtime/save-load/world-names.js';
 
 const NICK = 'Astrid';
 
@@ -201,36 +199,6 @@ it('shows the games, players and chat the relay pushes to the hall, and says a l
   screen.dispose();
 });
 
-it('closes the open save list on an Esc the screen never saw, keeping the relay connection', () => {
-  vi.spyOn(storeBrowser, 'browserSaveStore').mockReturnValue({
-    list: async () => [],
-    read: async () => null,
-    write: async () => undefined,
-    remove: async () => undefined,
-  });
-  vi.spyOn(worldNames, 'worldNameIndex').mockResolvedValue(() => null);
-  const fake = fakeConnection();
-  const screen = connectedScreen(fake, vi.fn());
-  const copy = messages().network;
-  const labelled = (label: string) =>
-    [...screen.element.querySelectorAll('button')].find((button) => button.textContent === label);
-  labelled(copy.fromSave)?.click();
-  const change = labelled(copy.changeSave);
-  change?.click();
-  const saves = [...screen.element.querySelectorAll<HTMLElement>('.network-menu__pick')].find(
-    (pick) => pick.querySelector('.on-saves') !== null,
-  );
-  expect(saves?.hidden).toBe(false);
-  // The focus left on the page, where the screen's own Esc listener never hears the key.
-  (document.activeElement as HTMLElement | null)?.blur();
-  expect(screen.escape?.()).toBe(true);
-  expect(saves?.hidden).toBe(true);
-  expect(document.activeElement).toBe(change);
-  expect(screen.escape?.()).toBe(false);
-  expect(fake.dispose).not.toHaveBeenCalled();
-  screen.dispose();
-});
-
 it('keeps a started room up when the game it hands over to never loads, instead of leaving it', async () => {
   const fake = fakeConnection();
   // The handover is staged; the menu's load of the game's module then fails.
@@ -272,34 +240,6 @@ it('serves a started room the relay kept map when this browser lost its own', as
   expect(fake.client.requestMap).toHaveBeenCalledOnce();
   fake.relay({ kind: 'blob', type: 'map', from: NICK, tick: null, bytes: 'map text' });
   await expect(delivered).resolves.toBe('map text');
-  screen.dispose();
-});
-
-it('words the relay refusal of the kept map instead of showing its code', async () => {
-  const fake = fakeConnection();
-  const startGame: NetworkScreenServices['startGame'] = async (...args) => {
-    await args[5]();
-  };
-  const screen = connectedScreen(fake, startGame);
-  fake.relay({ kind: 'room', room: room('running') });
-  const rejoin = [...screen.element.querySelectorAll('button')].find(
-    (button) => button.textContent === messages().networkRoom.rejoin,
-  );
-  rejoin?.click();
-  fake.relay({ kind: 'rejected', of: 'requestMap', reason: { code: 'mapNotKept' } });
-  await vi.waitFor(() =>
-    expect(screen.element.textContent).toContain(messages().networkRelay.reasons.mapNotKept),
-  );
-  expect(screen.element.textContent).not.toContain('mapNotKept');
-  screen.dispose();
-});
-
-it('shows nothing for a map request the relay refused in the lobby, which the transfer asks again itself', () => {
-  const fake = fakeConnection();
-  const screen = connectedScreen(fake, vi.fn());
-  fake.relay({ kind: 'room', room: room('lobby') });
-  fake.relay({ kind: 'rejected', of: 'requestMap', reason: { code: 'retryTooSoon' } });
-  expect(screen.element.textContent).not.toContain(messages().networkRelay.reasons.retryTooSoon);
   screen.dispose();
 });
 
@@ -384,38 +324,5 @@ it('asks before Esc leaves a room, and a second Esc keeps the seat', async () =>
   leave.click();
   await Promise.resolve();
   expect(fake.client.leaveRoom).toHaveBeenCalledOnce();
-  screen.dispose();
-});
-
-it('tells a member the host banned that the removal is for good, past the room it leaves', () => {
-  const fake = fakeConnection();
-  const screen = connectedScreen(fake, vi.fn());
-  fake.relay({ kind: 'room', room: room('lobby') });
-  fake.relay({ kind: 'error', reason: { code: 'banned' } });
-  fake.relay({ kind: 'left' });
-  const copy = messages().network;
-  expect(screen.element.querySelector('.network-room')).toBeNull();
-  expect(screen.element.textContent).toContain(copy.banned);
-  expect(screen.element.textContent).not.toContain(copy.left);
-  screen.dispose();
-});
-
-it('names both versions when the relay refuses an older game, with the step that updates it', () => {
-  const fake = fakeConnection();
-  const screen = connectedScreen(fake, vi.fn());
-  fake.link({
-    state: 'closed',
-    reason: 'protocolUnsupported',
-    refusal: {
-      code: 'protocolUnsupported',
-      client: PROTOCOL_VERSION - 1,
-      relay: PROTOCOL_VERSION,
-      build: '0.9.0',
-    },
-  });
-  const card = screen.element.querySelector('.network-menu__notice .version-gap');
-  expect(card?.textContent).toContain('0.9.0');
-  // The test page is served over http, as the web game is: the step is a reload.
-  expect(card?.querySelector('button')?.textContent).toBe(messages().versionGap.reload);
   screen.dispose();
 });

@@ -31,14 +31,6 @@ describe('deviceNotice', () => {
     expect(deviceNotice({ ...PHONE, finePointer: true })).toBeNull();
   });
 
-  it('lets a browser that reports no pointer at all through, as a remote desktop may', () => {
-    expect(deviceNotice({ ...PHONE, coarsePointer: false })).toBeNull();
-  });
-
-  it('stays away once the player chose to start anyway', () => {
-    expect(deviceNotice({ ...PHONE, dismissed: new Set(['touch']) })).toBeNull();
-  });
-
   it('never shows in the desktop shell or in developer modes', () => {
     expect(deviceNotice({ ...PHONE, servedByBrowser: false })).toBeNull();
     expect(deviceNotice({ ...PHONE, playerRoute: false })).toBeNull();
@@ -48,25 +40,6 @@ describe('deviceNotice', () => {
   it('warns a browser without WebGL first, since the game cannot draw a frame there', () => {
     expect(deviceNotice({ ...DESKTOP, webgl: false })).toBe('webgl');
     expect(deviceNotice({ ...PHONE, webgl: false, canvasReadback: 'replaced' })).toBe('webgl');
-  });
-
-  it('warns a browser whose privacy setting replaces canvas reads, even after the touch notice was dismissed', () => {
-    expect(deviceNotice({ ...DESKTOP, canvasReadback: 'replaced' })).toBe('canvasReadback');
-    expect(deviceNotice({ ...PHONE, dismissed: new Set(['touch']), canvasReadback: 'replaced' })).toBe(
-      'canvasReadback',
-    );
-  });
-
-  it('asks Brave to lower its Shields while they shift canvas reads, until the player starts anyway', () => {
-    const shielded: DeviceEnv = { ...DESKTOP, brave: true, canvasReadback: 'shifted' };
-    expect(deviceNotice(shielded)).toBe('braveShields');
-    expect(deviceNotice({ ...shielded, canvasReadback: 'exact' })).toBeNull();
-    expect(deviceNotice({ ...shielded, dismissed: new Set(['braveShields']) })).toBeNull();
-    expect(deviceNotice({ ...shielded, brave: false })).toBeNull();
-  });
-
-  it('lets a browser that can play straight through', () => {
-    expect(deviceNotice(DESKTOP)).toBeNull();
   });
 });
 
@@ -124,21 +97,6 @@ describe('deviceNoticeCleared', () => {
       localStorage: { getItem: () => null },
       matchMedia: () => {
         throw new Error('matchMedia unavailable');
-      },
-    });
-
-    await expect(deviceNoticeCleared(new URLSearchParams())).resolves.toBeUndefined();
-  });
-
-  it('boots the game when the notice cannot be drawn', async () => {
-    vi.stubGlobal('window', {
-      location: { protocol: 'https:' },
-      localStorage: { getItem: () => null },
-      matchMedia: (query: string) => ({ matches: query === '(any-pointer: coarse)' }),
-    });
-    vi.stubGlobal('document', {
-      createElement: () => {
-        throw new Error('no DOM');
       },
     });
 

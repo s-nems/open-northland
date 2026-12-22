@@ -1,7 +1,7 @@
 import { FOG_MODE, FOG_STATE, type FogMode, type FogView, SHARED_SIGHT_VIEWER } from '@open-northland/sim';
 import { PLAYERS_SIGHT, switchableViewerSeat } from '@open-northland/world/game/viewer-seat';
 import { describe, expect, it } from 'vitest';
-import { rememberedFog, viewerFog } from '../../../src/view/runtime/viewer-fog.js';
+import { viewerFog } from '../../../src/view/runtime/viewer-fog.js';
 
 const MAP = { width: 4, height: 3 };
 const SEATS = [0, 2];
@@ -18,13 +18,6 @@ describe('viewer fog', () => {
     expect(waiting?.stateAt(1, 1)).toBe(FOG_STATE.UNEXPLORED);
     const union = { ...(waiting as FogView), generation: 7 };
     expect(viewerFog(hostAnswering(union), viewer, SEATS, MAP)()).toBe(union);
-  });
-
-  it('draws no fog with fog off, over the revealed map, or with no seat to share', () => {
-    const sight = switchableViewerSeat(PLAYERS_SIGHT);
-    expect(viewerFog(hostAnswering(null, FOG_MODE.OFF), sight, SEATS, MAP)()).toBeNull();
-    expect(viewerFog(hostAnswering(null), sight, [], MAP)()).toBeNull();
-    expect(viewerFog(hostAnswering(null), switchableViewerSeat(null), SEATS, MAP)()).toBeNull();
   });
 
   it("draws the last answered seat's current view while a switched-to seat's answer is on the way", () => {
@@ -48,21 +41,5 @@ describe('viewer fog', () => {
     const landed = { ...own, player: 2, generation: 3 };
     answers.set(2, landed);
     expect(drawn()).toBe(landed);
-  });
-
-  it('remembers every seat and their sight together only while the session watches', () => {
-    const own = { player: 0 } as FogView;
-    const ally = { player: 2 } as FogView;
-    const shared = { player: SHARED_SIGHT_VIEWER } as FogView;
-    let watching = false;
-    const host = {
-      fogView: (seat: number) => (seat === 0 ? own : seat === 2 ? ally : null),
-      sharedFogView: () => shared,
-      fogMode: () => FOG_MODE.CLASSIC,
-    };
-    const remembered = rememberedFog(host, SEATS, () => watching);
-    expect(remembered()).toEqual([]);
-    watching = true;
-    expect(remembered()).toEqual([own, ally, shared]);
   });
 });

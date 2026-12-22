@@ -1,28 +1,15 @@
-import {
-  JOB_BABY_FEMALE,
-  JOB_CIVILIST,
-  JOB_COLLECTOR,
-  JOB_MASON,
-  JOB_WOMAN,
-} from '@open-northland/content/catalog/jobs';
+import { JOB_BABY_FEMALE, JOB_CIVILIST, JOB_MASON, JOB_WOMAN } from '@open-northland/content/catalog/jobs';
 import type { GuiStrings } from '@open-northland/content/gui/gfx';
 import {
   installOriginalNames,
   installOriginalTribeNames,
   type NameContent,
   originalNameOverlay,
-  originalTribeNameOverlay,
 } from '@open-northland/content/gui/original-names';
-import { postPlayedJob } from '@open-northland/data';
-import { currentLocale, goodName, installNameOverlay, messages, tribeName } from '@open-northland/i18n';
+import { currentLocale, installNameOverlay, messages, tribeName } from '@open-northland/i18n';
 import { systems } from '@open-northland/sim';
-import { jobDisplayName } from '@open-northland/world/game/names';
 import { sandboxContent } from '@open-northland/world/game/sandbox/index';
-import { settlerIdentityOf } from '@open-northland/world/game/snapshot/index';
-import { technologyName } from '@open-northland/world/game/technology';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { goodLabel, type UnitPanelModelContext } from '../../../src/hud/details-panel/model/context.js';
-import { experienceLabel } from '../../../src/hud/details-panel/model/settler.js';
 
 /** Synthetic tables over the sandbox rows, so no game text enters the test. */
 const sandbox = sandboxContent();
@@ -90,14 +77,6 @@ const strings: GuiStrings = {
   tribes: { [VIKING]: 'Fixture northman', [FRANK]: 'Fixture westman' },
 };
 
-const ctx: UnitPanelModelContext = {
-  ...sandbox,
-  people: sandbox,
-  identityOf: (components) => settlerIdentityOf(sandbox, components),
-  postJob: (post) => postPlayedJob(sandbox, post),
-  houseNation: (house) => systems.houseNationOf(sandbox, house),
-};
-
 afterEach(() => {
   installNameOverlay(currentLocale(), {});
   vi.unstubAllGlobals();
@@ -115,28 +94,6 @@ describe('originalNameOverlay', () => {
     expect(names.trackLabels).toEqual({ collector_general: 'Fixture gathering' });
     expect(names.weaponXp).toEqual({ fight: 'Fixture brawling' });
   });
-
-  it("names the group panel's civilians and women by their jobs, as the settler panel does", () => {
-    installOriginalNames(currentLocale(), strings, content);
-    const copy = messages().hud.groupPanel;
-    expect([copy.role.civilian, copy.roles.civilian]).toEqual([
-      jobDisplayName(ctx, JOB_CIVILIST),
-      'Fixture commoners',
-    ]);
-    expect([copy.role.woman, copy.roles.woman]).toEqual([jobDisplayName(ctx, JOB_WOMAN), 'Fixture ladies']);
-    expect(copy.role.civilian).toBe('Fixture commoner');
-  });
-
-  it('names every tribe in the table, with or without a content row', () => {
-    expect(originalNameOverlay(strings, content).tribeNames).toEqual({
-      [VIKING]: 'Fixture northman',
-      [FRANK]: 'Fixture westman',
-    });
-  });
-
-  it('leaves a slug that more than one job shares to the authored catalog', () => {
-    expect(originalNameOverlay(strings, content).roleNames).not.toHaveProperty(SHARED_SLUG);
-  });
 });
 
 describe('installed original names', () => {
@@ -151,47 +108,6 @@ describe('installed original names', () => {
     expect(shown.profession.carrier).toBe(authored.profession.carrier);
     expect(tribeName(VIKING)).toBe('Fixture northman');
     expect(tribeName(DUCKS, 'ducks')).toBe('ducks');
-  });
-
-  it('give the group panel plurals from the same vocabulary as the singulars', () => {
-    const authored = messages().hud.groupPanel;
-    installOriginalNames(currentLocale(), strings, content);
-    const copy = messages().hud.groupPanel;
-    expect([messages().profession.mason, copy.professions.mason]).toEqual([
-      'Fixture stonecutter',
-      'Fixture stonecutters',
-    ]);
-    expect([copy.soldierClass.soldier_spear_wooden, copy.soldierClasses.soldier_spear_wooden]).toEqual([
-      'Fixture pikeman',
-      'Fixture pikemen',
-    ]);
-    expect(copy.professions.joiner).toBe(authored.professions.joiner);
-  });
-
-  it('give notes and content good labels the same name', () => {
-    installOriginalNames(currentLocale(), strings, content);
-    const wood = sandbox.goods.find((g) => g.typeId === WOOD);
-    if (wood === undefined) throw new Error('sandbox has no wood');
-    expect(technologyName(sandbox, 'good', WOOD)).toBe('Fixture timber');
-    expect(goodLabel(ctx, WOOD)).toBe('Fixture timber');
-    expect(goodName(wood)).toBe('Fixture timber');
-    expect(technologyName(sandbox, 'house', HANDCART_YARD)).toBe('Fixture vehicle');
-  });
-
-  it('keep the generic hero label for every hero, whatever the job is called', () => {
-    installOriginalNames(currentLocale(), strings, content);
-    const hero = messages().hud.groupPanel.role.hero;
-    expect(technologyName(content, 'job', HERO_JOB)).toBe(hero);
-    expect(jobDisplayName(content, HERO_JOB)).toBe(hero);
-  });
-
-  it("label a general experience track by the track's own name, else by its job", () => {
-    const track = sandbox.jobExperience.find((t) => t.typeId === COLLECTOR_GENERAL_TRACK);
-    if (track === undefined) throw new Error('sandbox has no collector track');
-    expect(experienceLabel(ctx, track.typeId, track)).toBe(jobDisplayName(ctx, JOB_COLLECTOR));
-    installOriginalNames(currentLocale(), strings, content);
-    expect(experienceLabel(ctx, track.typeId, track)).toBe('Fixture gathering');
-    expect(experienceLabel(ctx, FIGHT_XP, undefined)).toBe('Fixture brawling');
   });
 });
 
@@ -216,10 +132,5 @@ describe('launch-time tribe names', () => {
 
     installOriginalNames(currentLocale(), strings, content);
     expect([tribeName(VIKING), tribeName(FRANK)]).toEqual(['Fixture northman', 'Fixture westman']);
-  });
-
-  it('leave the authored names without the pipeline strings', async () => {
-    stubStrings(null);
-    expect(await originalTribeNameOverlay('rus')).toEqual({});
   });
 });

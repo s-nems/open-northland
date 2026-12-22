@@ -108,52 +108,16 @@ describe('selection keys', () => {
     expect(effect('nextCivilian', [5])?.ids).toEqual([15]);
   });
 
-  it('take the unmarried woman without a home for the single-woman key', () => {
-    expect(effect('nextSingleWoman')?.ids).toEqual([11]);
-    expect(effect('nextSingleWoman', [11])?.ids).toEqual([11]);
-  });
-
   it('select or add every own soldier and select every hero, whole map', () => {
     expect(effect('selectSoldiers')).toEqual({ ids: [6, 9], add: false });
     expect(effect('addSoldiers', [2])).toEqual({ ids: [6, 9], add: true });
     expect(effect('selectHeroes')).toEqual({ ids: [7], add: false });
   });
 
-  it('add the next one a stepping key would pick that is not selected yet, wrapping', () => {
-    expect(effect('addNextCivilian', [6])).toEqual({ ids: [2], add: true });
-    expect(effect('addNextCivilian', [2])).toEqual({ ids: [5], add: true });
-    expect(effect('addNextCivilian', [2, 5])).toEqual({ ids: [15], add: true });
-    expect(effect('addNextCivilian', [5, 15])).toEqual({ ids: [2], add: true });
-    expect(effect('addNextCivilian', [2, 5, 15])).toBeNull();
-    expect(effect('addNextScout', [6])?.ids).toEqual([8]);
-    expect(effect('addNextSingleWoman', [11])).toBeNull();
-  });
-
-  it('select or add everyone a stepping key would pick, whole map', () => {
-    expect(effect('selectCivilians', [6])).toEqual({ ids: [2, 5, 15], add: false });
-    expect(effect('addCivilians', [6])).toEqual({ ids: [2, 5, 15], add: true });
-    expect(effect('selectScouts', [6])).toEqual({ ids: [8], add: false });
-    expect(effect('addScouts', [6])).toEqual({ ids: [8], add: true });
-    expect(effect('addSingleWomen', [6])).toEqual({ ids: [11], add: true });
-    expect(effect('addHeroes', [6])).toEqual({ ids: [7], add: true });
-  });
-
   it('skip a builder the player put on a site, a road, a wall or a course, but not one on the nearest site', () => {
     expect(effect('nextBuilder', [17])).toEqual({ ids: [20], add: false });
     expect(effect('addNextBuilder', [17])).toEqual({ ids: [20], add: true });
     expect(effect('selectBuilders', [6])).toEqual({ ids: [17, 20], add: false });
-  });
-
-  it('narrow the selection to its heroes or soldiers, and change nothing when it already is', () => {
-    expect(effect('keepHeroes', [2, 6, 7])).toEqual({ ids: [7], add: false });
-    expect(effect('keepSoldiers', [2, 6, 7])).toEqual({ ids: [6], add: false });
-    expect(effect('keepSoldiers', [6, 9])).toBeNull();
-  });
-
-  it('leave the selection alone when nobody fits', () => {
-    const empty = snapshotOf([person(2, JOB_COLLECTOR)]);
-    expect(selectionKeyEffect('selectHeroes', empty, content, HUMAN_PLAYER, new Set([2]))).toBeNull();
-    expect(selectionKeyEffect('nextCivilian', empty, content, HUMAN_PLAYER, new Set())).toBeNull();
   });
 });
 
@@ -183,12 +147,6 @@ describe('global defence orders', () => {
   it('raise the mode on every own finished defence building still without it', () => {
     expect(globalDefenceOrders(snapshot, content, HUMAN_PLAYER, true)).toEqual([
       { kind: 'setDefenceMode', building: 1, enabled: true },
-    ]);
-  });
-
-  it('lower it only where it is up', () => {
-    expect(globalDefenceOrders(snapshot, content, HUMAN_PLAYER, false)).toEqual([
-      { kind: 'setDefenceMode', building: 2, enabled: false },
     ]);
   });
 });

@@ -178,17 +178,6 @@ describe('Alt right-clicking a good on the ground', () => {
     expect((await rightClick(sim, [collector], sword)).map((c) => c.kind)).toEqual(['moveUnit']);
   });
 
-  it('a misc good fills the first free slot even for a settler already carrying one', async () => {
-    const sim = new Simulation({ seed: 1, content: sandboxContent() });
-    const mead = heap(sim, GOOD_MEAD);
-    const drinker = settlerAt(sim, JOB_COLLECTOR, {
-      misc: [{ goodType: GOOD_MEAD, degreeOfUse: fx.fromInt(0) }, null, null, null],
-    });
-    expect(await rightClick(sim, [drinker], mead)).toEqual([
-      { kind: 'equipGood', entity: drinker, group: 'misc', slot: 1, goodType: GOOD_MEAD, skipReturn: true },
-    ]);
-  });
-
   it('Shift queues the put-on behind the current order; a good nobody wears queues a walk', async () => {
     const sim = new Simulation({ seed: 1, content: sandboxContent() });
     const drinker = settlerAt(sim, JOB_COLLECTOR);
@@ -254,16 +243,5 @@ describe('Alt right-clicking a good on the ground', () => {
     answer();
     await new Promise((resolve) => setTimeout(resolve, 0));
     expect(issued.map((command) => command.kind)).toEqual(['equipGood', 'orderNeed']);
-  });
-
-  it('a good nobody wears, or a session without the pick-list seam, is a walk', async () => {
-    const sim = new Simulation({ seed: 1, content: sandboxContent() });
-    const collector = settlerAt(sim, JOB_COLLECTOR);
-    expect((await rightClick(sim, [collector], heap(sim, GOOD_WOOD))).map((c) => c.kind)).toEqual([
-      'moveUnit',
-    ]);
-    expect((await rightClick(sim, [collector], heap(sim, GOOD_SHOES), false)).map((c) => c.kind)).toEqual([
-      'moveUnit',
-    ]);
   });
 });

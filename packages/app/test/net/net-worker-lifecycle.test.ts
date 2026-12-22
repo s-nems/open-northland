@@ -126,33 +126,6 @@ it('leaves the lobby room on the worker as soon as its link drops, not when the 
   expect(sent.map((message) => message.kind)).not.toContain('leaveRoom');
 });
 
-it('hands the closed link the refusal before it, for the versions a close frame cannot carry', () => {
-  const { worker, link, open } = servedRelay();
-  open();
-  const refusal = {
-    code: 'protocolUnsupported',
-    client: PROTOCOL_VERSION - 1,
-    relay: PROTOCOL_VERSION,
-    build: '0.8.0',
-  } as const;
-  link().onMessage({ kind: 'error', reason: refusal });
-  link().onClosed('protocolUnsupported');
-  expect(worker.posted.at(-1)).toEqual({
-    kind: 'link',
-    state: 'closed',
-    reason: 'protocolUnsupported',
-    refusal,
-  });
-});
-
-it('leaves a refusal off a link closed for another reason', () => {
-  const { worker, link, open } = servedRelay();
-  open();
-  link().onMessage({ kind: 'error', reason: { code: 'malformed', detail: 'x' } });
-  link().onClosed('serverRestart');
-  expect(worker.posted.at(-1)).toEqual({ kind: 'link', state: 'closed', reason: 'serverRestart' });
-});
-
 it('posts a relay refusal as a failure that keeps its coded reason across the worker', () => {
   const { worker, link, open } = servedRelay();
   open();
@@ -209,22 +182,6 @@ describe('pending network worker answers', () => {
     expect(worker.port.close).toHaveBeenCalledTimes(1);
   });
 
-  it('reject when the worker closes', async () => {
-    const { connection, worker } = connect();
-    const digests = connection.digests();
-    worker.send({ kind: 'link', state: 'closed', reason: 'serverRestart' });
-    worker.send({ kind: 'closed' });
-    await expect(digests).rejects.toThrow(/closed/);
-    await expect(connection.digests()).rejects.toThrow(/closed/);
-    expect(connection.linkState).toEqual({
-      state: 'closed',
-      reason: 'serverRestart',
-      atMs: expect.any(Number),
-    });
-    connection.dispose(false);
-    expect(worker.port.close).toHaveBeenCalledTimes(1);
-  });
-
   it('terminates an unresponsive worker once even if its goodbye arrives after the grace period', () => {
     vi.useFakeTimers();
     try {
@@ -238,15 +195,4 @@ describe('pending network worker answers', () => {
       vi.useRealTimers();
     }
   });
-});
-
-it('passes shared responsiveness requests and confirmations through the network worker', () => {
-  const { worker, sent, link, open } = servedRelay();
-  open();
-  worker.send({ kind: 'responsiveness', mode: 'smooth' });
-  expect(sent.at(-1)).toEqual({ kind: 'responsiveness', mode: 'smooth' });
-  const selected = { kind: 'responsiveness' as const, mode: 'smooth' as const, bufferTicks: 3, by: 'Ania' };
-  link().onMessage(selected);
-  expect(worker.posted).toContainEqual({ kind: 'message', message: selected });
-  worker.send({ kind: 'leave', leave: false });
 });

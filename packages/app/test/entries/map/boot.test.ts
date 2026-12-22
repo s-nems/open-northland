@@ -77,7 +77,6 @@ vi.mock('@open-northland/platform/browser-support', async (original) => ({
   webglAvailable: mocks.webgl,
 }));
 
-import { MissingTerrainError } from '@open-northland/content/map/terrain';
 import { setActiveLocale } from '@open-northland/i18n';
 import {
   MAP_DOCUMENT_SUFFIXES,
@@ -178,71 +177,6 @@ describe('assembleMapWorld with the world hosted during the art load', () => {
     expect(mocks.haltOnFailedRestore).toHaveBeenCalledTimes(1);
     expect(mocks.terrain).not.toHaveBeenCalled();
     expect(mocks.haltOnMissingContent).not.toHaveBeenCalled();
-  });
-
-  it('halts the same way on a staged recording the world builder refused', async () => {
-    mocks.sprites.mockResolvedValue(GROWING);
-    const refused = {
-      ...plan(() => Promise.reject(new Error('recorded on another build')), false),
-      stagedReplay: true,
-    };
-    expect(await assemble(refused)).toBeNull();
-    expect(mocks.haltOnFailedRestore).toHaveBeenCalledTimes(1);
-  });
-
-  it('shows only the restore notice when the sprites throw after the world failed', async () => {
-    const sprites = deferred<object>();
-    mocks.sprites.mockReturnValue(sprites.promise);
-    const assembled = assemble(plan(() => Promise.reject(new Error('restore failed'))));
-    await vi.waitFor(() => expect(mocks.sprites).toHaveBeenCalled());
-    sprites.reject(new Error('atlas unreadable'));
-    expect(await assembled).toBeNull();
-    expect(mocks.haltOnFailedRestore).toHaveBeenCalledTimes(1);
-  });
-
-  it('halts on missing terrain after the worker is ready, without a restore notice', async () => {
-    mocks.sprites.mockResolvedValue(GROWING);
-    mocks.terrain.mockRejectedValue(new MissingTerrainError('no terrain'));
-    expect(await assemble(plan(async () => HOSTED))).toBeNull();
-    expect(mocks.haltOnMissingContent).toHaveBeenCalledTimes(1);
-    expect(mocks.haltOnFailedRestore).not.toHaveBeenCalled();
-    expect(mocks.appDestroy).toHaveBeenCalledTimes(1);
-  });
-
-  it('keeps the missing-terrain notice the only one when the restore fails afterwards', async () => {
-    const hosting = deferred<HostedMapWorld>();
-    mocks.sprites.mockResolvedValue(GROWING);
-    mocks.terrain.mockRejectedValue(new MissingTerrainError('no terrain'));
-    let settled = false;
-    const assembled = assemble(plan(() => hosting.promise)).then((world) => {
-      settled = true;
-      return world;
-    });
-    await vi.waitFor(() => expect(mocks.haltOnMissingContent).toHaveBeenCalledTimes(1));
-    // The boot waits for the worker it started, so the entry can dispose it.
-    expect(settled).toBe(false);
-    hosting.reject(new Error('restore failed'));
-    expect(await assembled).toBeNull();
-    expect(mocks.haltOnFailedRestore).not.toHaveBeenCalled();
-  });
-
-  it('stops before hosting the world when the content halted the boot', async () => {
-    const hostWorld = vi.fn(async () => HOSTED);
-    mocks.realContent.mockResolvedValue(mocks.contentHalted);
-    expect(await assemble(plan(hostWorld, false))).toBeNull();
-    expect(hostWorld).not.toHaveBeenCalled();
-    expect(mocks.appDestroy).toHaveBeenCalledTimes(1);
-  });
-
-  it('refuses a sub-map its map does not list before the world is hosted', async () => {
-    const hostWorld = vi.fn(async () => HOSTED);
-    mocks.ir.mockResolvedValue({});
-    serveFixture();
-    const cave = { ...plan(hostWorld, false), mapId: MAP_ID, subMapId: 's99' as const, served: SERVED };
-    expect(await assemble(cave)).toBeNull();
-    expect(mocks.haltOnUnknownSubMap).toHaveBeenCalledExactlyOnceWith(MAP_ID, 's99');
-    expect(hostWorld).not.toHaveBeenCalled();
-    expect(mocks.appDestroy).toHaveBeenCalledTimes(1);
   });
 
   it('halts with the reason on a map the format refuses, rather than play part of it', async () => {

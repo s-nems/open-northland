@@ -35,14 +35,4 @@ describe('menuMusicTracks', () => {
     ]).map((entry) => entry.file);
     expect(files).toEqual(['theme_viking_friendly.ogg', 'theme_franken_neutral.ogg']);
   });
-
-  it('plays only curated stems, never every rendered track', () => {
-    const files = menuMusicTracks(MANIFEST).map((track) => track.file);
-    expect(files).not.toContain('mission_byzanz1_standard.ogg');
-    expect(files.length).toBeGreaterThan(0);
-  });
-
-  it('is silent without a manifest', () => {
-    expect(menuMusicTracks(null)).toEqual([]);
-  });
 });

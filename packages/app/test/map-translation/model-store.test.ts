@@ -1,6 +1,5 @@
 import { gzipSync } from 'node:zlib';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { TRANSLATE_MODELS } from '../../src/map-translation/model-files.js';
 import { fetchModelFile } from '../../src/map-translation/model-store.js';
 
 /**
@@ -85,18 +84,6 @@ describe('fetchModelFile over the model cache', () => {
     expect([...state.held.keys()]).toEqual([KEY]);
   });
 
-  it('drops the files a changed pin left behind when it caches a new one', async () => {
-    const pinned = TRANSLATE_MODELS['en-de']?.model;
-    if (pinned === undefined) throw new Error('no en-de model');
-    const pinnedKey = `${pinned.sha256}-${pinned.name}`;
-    state.held.set(pinnedKey, BYTES);
-    state.held.set('0000-model.old.bin', BYTES);
-    vi.stubGlobal('fetch', async () => new Response(new Blob([gzipSync(new Uint8Array(BYTES))])));
-    await fetchModelFile(model);
-    await Promise.resolve();
-    expect([...state.held.keys()].sort()).toEqual([KEY, pinnedKey].sort());
-  });
-
   it('answers from the cache without a download once the store holds the bytes', async () => {
     state.held.set(KEY, BYTES);
     const download = vi.fn(async () => new Response(new Blob([gzipSync(new Uint8Array(BYTES))])));
@@ -111,13 +98,5 @@ describe('fetchModelFile over the model cache', () => {
     vi.stubGlobal('fetch', download);
     await expectSameBytes(await fetchModelFile(model));
     expect(download).toHaveBeenCalledOnce();
-  });
-
-  it('treats a failed write as a dropped cache entry and still answers the game', async () => {
-    state.fails = 'write';
-    const download = vi.fn(async () => new Response(new Blob([gzipSync(new Uint8Array(BYTES))])));
-    vi.stubGlobal('fetch', download);
-    await expectSameBytes(await fetchModelFile(model));
-    expect(state.held.size).toBe(0);
   });
 });

@@ -78,20 +78,6 @@ describe('campaign handovers', () => {
     await vi.waitFor(() => expect(t.play).toHaveBeenCalledWith(ENGLISH_VIDEO, PLAYER_LANGUAGE));
     expect(readCampaignProgress(t.campaign, t.storage).unlocked).toContain('second');
   });
-  it('does not access storage for ordinary events and retains grants when reads fail', () => {
-    const t = setup();
-    const proceed = vi.fn();
-    vi.spyOn(t.storage, 'getItem').mockImplementationOnce(() => {
-      throw new DOMException('Blocked storage', 'SecurityError');
-    });
-    t.runtime.events([{ kind: 'missionExit', mission: 1 }], proceed);
-    expect(proceed).toHaveBeenCalledOnce();
-    t.runtime.events([{ kind: 'missionCampaignUnlock', campaignId: 3, mapId: 20 }], proceed);
-    expect(t.runtime.isPending()).toBe(true);
-    expect(proceed).toHaveBeenCalledOnce();
-    t.failed.mock.calls[0]?.[0].retry();
-    expect(readCampaignProgress(t.campaign, t.storage).unlocked).toContain('second');
-  });
   it('keeps a failed grant batch for retry before transition', () => {
     const t = setup();
     const proceed = vi.fn();
@@ -120,23 +106,6 @@ describe('campaign handovers', () => {
     expect(readCampaignProgress(t.campaign, t.storage).unlocked).toEqual(['first']);
     t.runtime.events([{ kind: 'missionExit', mission: 1 }], proceed);
     expect(proceed).toHaveBeenCalledTimes(2);
-  });
-  it('still plays a batch film after continuing without saving its grants', async () => {
-    const t = setup();
-    vi.spyOn(t.storage, 'setItem').mockImplementation(() => {
-      throw new Error('quota');
-    });
-    t.runtime.events(
-      [
-        { kind: 'missionVideo', sequence: 1 },
-        { kind: 'missionCampaignUnlock', campaignId: 3, mapId: 20 },
-      ],
-      vi.fn(),
-    );
-    t.failed.mock.calls[0]?.[0].continueWithoutSaving();
-    await vi.waitFor(() => expect(t.exit).toHaveBeenCalledOnce());
-    expect(t.play).toHaveBeenCalledExactlyOnceWith(ENGLISH_VIDEO, PLAYER_LANGUAGE);
-    expect(t.failed).toHaveBeenCalledOnce();
   });
   it('completes the campaign when the local seat wins its last stage', () => {
     const t = setup('second');

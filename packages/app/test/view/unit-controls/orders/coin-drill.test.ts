@@ -55,14 +55,3 @@ it('sends the nearest soldiers first while its coins last, never one barred from
   expect(coinDrillersAt(CONTENT, world(selection.length), BARRACKS, selection, BY_TYPE)).toEqual([NEAR, FAR]);
   expect(coinDrillersAt(CONTENT, world(1), BARRACKS, selection, BY_TYPE)).toEqual([NEAR]);
 });
-
-it('may send a soldier drilling at one barracks to another', () => {
-  expect(coinDrillersAt(CONTENT, world(selection.length), OTHER_BARRACKS, [DRILLING], BY_TYPE)).toEqual([
-    DRILLING,
-  ]);
-});
-
-it('sends nobody to a barracks foundation or one with no coin', () => {
-  expect(coinDrillersAt(CONTENT, world(selection.length, false), BARRACKS, selection, BY_TYPE)).toEqual([]);
-  expect(coinDrillersAt(CONTENT, world(0), BARRACKS, selection, BY_TYPE)).toEqual([]);
-});

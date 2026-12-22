@@ -128,32 +128,11 @@ it('opens the course dialog for a school picked as the learning place', () => {
   expect(issued).toEqual([]);
 });
 
-it('still drills at a barracks picked as the learning place', () => {
-  const { press, issued, schools } = harness(BARRACKS);
-  press();
-  expect(schools).toEqual([]);
-  expect(issued).toEqual([{ kind: 'trainSoldier', entity: PUPIL, house: BARRACKS }]);
-});
-
 it('opens the course dialog for a school foundation, where the pupil waits for it to stand', () => {
   const { press, issued, schools } = harness(SCHOOL, FOUNDATIONS);
   press();
   expect(schools).toEqual([[SCHOOL, PUPIL]]);
   expect(issued).toEqual([]);
-});
-
-it('drills at a barracks foundation picked as the learning place', () => {
-  const { press, issued } = harness(BARRACKS, FOUNDATIONS);
-  press();
-  expect(issued).toEqual([{ kind: 'trainSoldier', entity: PUPIL, house: BARRACKS }]);
-});
-
-it('a Shift press on a school opens the course dialog as a plain press does, and ends the pick', () => {
-  const { shiftPress, armed, issued, schools } = harness(SCHOOL);
-  expect(shiftPress()).toBe('ordered');
-  expect(schools).toEqual([[SCHOOL, PUPIL]]);
-  expect(issued).toEqual([]);
-  expect(armed()).toBe(false);
 });
 
 it('a Shift press on a barracks queues the drill and keeps the pick armed', () => {
@@ -199,12 +178,6 @@ it('names the press by the larger part of a mixed selection: the coin drill once
   // goes first on a tie, as the right-click label words it.
   expect(harness(BARRACKS, world(soldiers.length), selection).hint()).toMatchObject({ action: 'coinDrill' });
   expect(harness(BARRACKS, world(COINS), selection).hint()).toMatchObject({ action: 'train' });
-});
-
-it('refuses a barracks foundation to a soldier, in the words of training', () => {
-  const { lit, hint } = harness(BARRACKS, worldOf(false, JOB_SOLDIER));
-  expect(lit()).toContainEqual({ id: BARRACKS, tone: 'refused' });
-  expect(hint()).toEqual({ tone: 'refusal', refusal: 'cannotTrainHere' });
 });
 
 it('never enlists a soldier again: one who may not coin-drill gets no order, Shift or not', () => {

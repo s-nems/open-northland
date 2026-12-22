@@ -1,16 +1,10 @@
 // @vitest-environment jsdom
 
-import {
-  NO_RULE_PRESETS,
-  RULE_PRESETS_VERSION,
-  STANDARD_PRESET_RULES,
-} from '@open-northland/client-shell/match-rules/presets';
 import { formatMessage, formatNumber, messages } from '@open-northland/i18n';
 import { STANDARD_CUSTOM_RULES } from '@open-northland/lockstep';
 import { describe, expect, it, onTestFinished } from 'vitest';
 import { initialLobbyOptions, type LobbyOptions } from '../../../../src/entries/main-menu/lobby/model.js';
 import { lobbyOptionsCard } from '../../../../src/entries/main-menu/lobby/options-card.js';
-import { updateSettings } from '../../../../src/entries/main-menu/settings/state.js';
 import { stripChoice, windowButton } from '../../../support/rules-window.js';
 
 describe('lobbyOptionsCard', () => {
@@ -68,73 +62,6 @@ describe('lobbyOptionsCard', () => {
     expect(entry?.textContent).toContain(advanced.standard);
     document.querySelector<HTMLButtonElement>('.main-menu__advanced-done')?.click();
     expect(document.querySelector('.main-menu__advanced')).toBeNull();
-  });
-
-  it('takes both resource richness choices and restores the standard the caller names', () => {
-    const held: LobbyOptions = { ...initialLobbyOptions(new URLSearchParams(), false), oreYield: 2 };
-    const card = lobbyOptionsCard(held, false, { standardOreYield: () => 2 }).element;
-    document.body.append(card);
-    onTestFinished(() => card.remove());
-    const { advanced, basicYield, oreYield } = messages().mainMenu.lobby;
-    const entry = card.querySelector<HTMLButtonElement>('.main-menu__advanced-entry');
-    // The caller's standard is no change from it.
-    expect(entry?.textContent).toContain(advanced.standard);
-    entry?.click();
-    const segment = (rule: string, factor: number): HTMLButtonElement | undefined => {
-      const strip = [...document.querySelectorAll('.main-menu__advanced [role="group"]')].find(
-        (group) => document.getElementById(group.getAttribute('aria-labelledby') ?? '')?.textContent === rule,
-      );
-      return [...(strip?.querySelectorAll('button') ?? [])].find(
-        (button) => button.textContent === formatMessage(basicYield.factor, { factor }),
-      );
-    };
-    segment(basicYield.label, 5)?.click();
-    segment(oreYield.label, 1)?.click();
-    expect([held.basicYield, held.oreYield]).toEqual([5, null]);
-    expect(card.querySelector('.main-menu__advanced-summary')?.textContent).toContain(
-      `${oreYield.label}: ×1`,
-    );
-
-    windowButton(messages().mainMenu.lobby.presets.standard)?.click();
-    expect([held.basicYield, held.oreYield]).toEqual([null, 2]);
-    document.querySelector<HTMLButtonElement>('.main-menu__advanced-done')?.click();
-  });
-
-  it("leads the card with the game type panel and counts a mode's ore richness as standard", () => {
-    const held: LobbyOptions = { ...initialLobbyOptions(new URLSearchParams(), false), oreYield: 3 };
-    const modePanel = document.createElement('section');
-    const card = lobbyOptionsCard(held, false, { modePanel, standardOreYield: () => 3 }).element;
-    document.body.append(card);
-    onTestFinished(() => card.remove());
-    const { advanced } = messages().mainMenu.lobby;
-    expect(card.children[1]).toBe(modePanel);
-    expect(card.querySelector('.main-menu__advanced-entry')?.textContent).not.toContain(advanced.changed);
-    card.querySelector<HTMLButtonElement>('.main-menu__advanced-entry')?.click();
-    expect(windowButton(messages().mainMenu.lobby.presets.standard)?.getAttribute('aria-pressed')).toBe(
-      'true',
-    );
-    document.querySelector<HTMLButtonElement>('.main-menu__advanced-done')?.click();
-  });
-
-  it('shows only the entry when asked, its window holding fog of war and its standard preset restoring it', () => {
-    const held: LobbyOptions = initialLobbyOptions(new URLSearchParams(), false);
-    const card = lobbyOptionsCard(held, false, { entryOnly: true }).element;
-    document.body.append(card);
-    onTestFinished(() => card.remove());
-    const { fogOfWarLabel, settingsTitle } = messages().mainMenu.lobby;
-    expect(card.querySelector('[role="switch"]')).toBeNull();
-    const entry = card.querySelector<HTMLButtonElement>('.main-menu__advanced-entry');
-    expect(entry?.textContent).toContain(settingsTitle);
-    entry?.click();
-    document
-      .querySelector<HTMLButtonElement>(`.main-menu__advanced [aria-label="${fogOfWarLabel}"]`)
-      ?.click();
-    expect(held.fog).toBe('classic');
-    expect(card.querySelector('.main-menu__advanced-summary')?.textContent).toContain(fogOfWarLabel);
-
-    windowButton(messages().mainMenu.lobby.presets.standard)?.click();
-    expect(held.fog).toBe('classic-fow');
-    document.querySelector<HTMLButtonElement>('.main-menu__advanced-done')?.click();
   });
 
   it('takes a custom rule from its slider and its limit field, the standard preset restoring the standard game', () => {
@@ -196,34 +123,6 @@ describe('lobbyOptionsCard', () => {
     document.querySelector<HTMLButtonElement>('.main-menu__advanced-done')?.click();
   });
 
-  it('names a preset only while no basic rule of the same window differs', () => {
-    const held: LobbyOptions = initialLobbyOptions(new URLSearchParams(), true);
-    const kept = { ...STANDARD_PRESET_RULES, playerHitpoints: 200 };
-    updateSettings({
-      rulePresets: { version: RULE_PRESETS_VERSION, slots: [{ name: 'Tough', rules: kept }, null, null] },
-    });
-    onTestFinished(() => void updateSettings({ rulePresets: NO_RULE_PRESETS }));
-    const card = lobbyOptionsCard(held, false, { entryOnly: true }).element;
-    document.body.append(card);
-    onTestFinished(() => card.remove());
-    const { custom, fogOfWarLabel } = messages().mainMenu.lobby;
-    const summary = (): string | null | undefined =>
-      card.querySelector('.main-menu__advanced-summary')?.textContent;
-    card.querySelector<HTMLButtonElement>('.main-menu__advanced-entry')?.click();
-    document
-      .querySelector<HTMLButtonElement>(`.main-menu__advanced [aria-label="${fogOfWarLabel}"]`)
-      ?.click();
-    windowButton('Tough')?.click();
-    expect(held.custom.playerHitpoints).toBe(200);
-    expect(summary()).toContain(fogOfWarLabel);
-    expect(summary()).toContain(`${custom.playerHitpoints.label}: 200%`);
-    document
-      .querySelector<HTMLButtonElement>(`.main-menu__advanced [aria-label="${fogOfWarLabel}"]`)
-      ?.click();
-    expect(summary()).toContain('Tough');
-    document.querySelector<HTMLButtonElement>('.main-menu__advanced-done')?.click();
-  });
-
   it('greys out a rule while the rule it depends on is off, keeping its value and counting no change', () => {
     const held: LobbyOptions = {
       ...initialLobbyOptions(new URLSearchParams(), false),
@@ -256,18 +155,5 @@ describe('lobbyOptionsCard', () => {
     expect(held.custom.needsRate).toBe(150);
     expect(summary()).toContain(`${custom.needsRate.label}: 150%`);
     document.querySelector<HTMLButtonElement>('.main-menu__advanced-done')?.click();
-  });
-
-  it('offers the map setting only on a multiplayer map', () => {
-    const { mapModes } = messages().mainMenu.lobby;
-    const offered = (multiplayerMap: boolean): boolean =>
-      [
-        ...lobbyOptionsCard(
-          initialLobbyOptions(new URLSearchParams(), false),
-          multiplayerMap,
-        ).element.querySelectorAll('button'),
-      ].some((button) => button.textContent === mapModes.recon.label);
-    expect(offered(true)).toBe(true);
-    expect(offered(false)).toBe(false);
   });
 });

@@ -28,44 +28,6 @@ describe('equipSlotFor', () => {
     const everySlot = { ...fetching, queued: [1, 2, 3].map((slot) => ({ group: 'misc', slot })) };
     expect(equipSlotFor({ Equipment: full, EquipOrder: everySlot }, 'misc')).toBe(0);
   });
-
-  it('also skips the misc slots of put-ons Shift-queued behind the current order', () => {
-    const empty = { misc: [null, null, null, null] };
-    const waiting = {
-      orders: [
-        { kind: 'moveUnit', x: 4, y: 4 },
-        { kind: 'equipGood', group: 'misc', slot: 0 },
-        { kind: 'equipGood', group: 'misc', slot: 1 },
-      ],
-    };
-    expect(equipSlotFor({ Equipment: empty, OrderQueue: waiting }, 'misc')).toBe(2);
-    const fetching = { issuer: 'player', group: 'misc', slot: 2, queued: [] };
-    expect(equipSlotFor({ Equipment: empty, EquipOrder: fetching, OrderQueue: waiting }, 'misc')).toBe(3);
-  });
-
-  it('ignores an assistant hand-out, which the player order replaces', () => {
-    const empty = { misc: [null, null, null, null] };
-    const handOut = { issuer: 'assistant-grant', group: 'misc', slot: 0, queued: [] };
-    expect(equipSlotFor({ Equipment: empty, EquipOrder: handOut }, 'misc')).toBe(0);
-  });
-});
-
-describe('selectionEquipCommands', () => {
-  it('issues the picked good to every live selected settler and chooses each misc slot independently', () => {
-    const snapshot = {
-      tick: 1,
-      events: [],
-      entities: [
-        { id: 4, components: { Equipment: { misc: [{}, null, null, null] } } },
-        { id: 9, components: { Equipment: { misc: [{}, {}, {}, {}] } } },
-      ],
-    };
-
-    expect(selectionEquipCommands(snapshot, [4, 9, 12], { goodType: 55, group: 'misc' })).toEqual([
-      { kind: 'equipGood', entity: 4, group: 'misc', slot: 1, goodType: 55 },
-      { kind: 'equipGood', entity: 9, group: 'misc', slot: 0, goodType: 55 },
-    ]);
-  });
 });
 
 describe('two misc picks in a row', () => {

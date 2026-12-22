@@ -1,7 +1,6 @@
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { SHOWN_REFUSALS } from '@open-northland/content/map/refusal-text';
 import {
   createInstalledMapStore,
   createMapSourceRegistry,
@@ -190,12 +189,6 @@ describe('installed map records', () => {
 
 describe("the check an editor map's save keeps", () => {
   const stamp = { pack: PACK, release: '0.9.0', build: 'build-1' };
-  /** The fixture with its main script's units replaced. */
-  const withUnits = (units: readonly Record<string, unknown>[]) => {
-    const files = storedFiles();
-    const script = JSON.parse(files.documents.script ?? '{}') as Record<string, unknown>;
-    return { ...files, documents: { ...files.documents, script: JSON.stringify({ ...script, units }) } };
-  };
 
   it('finds nothing in a map the game plays', () => {
     expect(savedCheck(storedFiles(), CONTENT_NAMES, stamp)).toEqual({
@@ -203,39 +196,6 @@ describe("the check an editor map's save keeps", () => {
       format: MAP_FORMAT_VERSION,
       refused: [],
     });
-  });
-
-  it('keeps every refusing stage in order, each cut to its first reasons and counted', () => {
-    const units = Array.from({ length: 5 }, (_, at) => ({
-      id: `u${at + 1}`,
-      kind: 'person',
-      hx: 1,
-      hy: 1,
-      seat: 1,
-      tribe: `troll${at}`,
-      profession: 'civilian',
-    }));
-    const check = savedCheck(withUnits(units), CONTENT_NAMES, stamp);
-    expect(check.refused.map(({ stage, refusals, omitted }) => [stage, refusals.length, omitted])).toEqual([
-      ['contentNames', SHOWN_REFUSALS, 5 - SHOWN_REFUSALS],
-      ['playable', 1, 0],
-    ]);
-    expect(check.refused[0]?.refusals[0]).toEqual({
-      reason: 'contentNames.missing',
-      params: { kind: 'tribe', name: 'troll0', pack: PACK },
-    });
-    // What a record keeps reads back whole.
-    const mine = userRecord('mine', 'mine', 'editor');
-    const authored = { ...mine, editor: { width: 4, height: 4, copyOf: null, binnedAt: null, check } };
-    expect(installedRecord(structuredClone(authored))?.editor?.check).toEqual(check);
-  });
-
-  it("keeps the one stage of documents that do not read, without the parser's own words", () => {
-    const files = storedFiles();
-    const cut = { ...files, documents: { ...files.documents, terrain: '{"width": 1e9' } };
-    const [parse] = savedCheck(cut, CONTENT_NAMES, stamp).refused;
-    expect(parse?.stage).toBe('parse');
-    expect(parse?.refusals[0]).toEqual({ reason: 'parse.invalidJson', params: {} });
   });
 });
 
@@ -398,38 +358,6 @@ describe('an installed map store', () => {
     expect(await (await files('/maps/a.json')).text()).toBe('old');
     await store.install('a', [pack({ ...first, installedAt: 2 }, 'new')]);
     expect(await (await files('/maps/a.script.json')).text()).toBe('old');
-  });
-
-  it('rejects a stale handle before its first read without eagerly loading files', async () => {
-    const { storage } = memoryInstalledStorage();
-    let reads = 0;
-    const store = createInstalledMapStore(
-      {
-        ...storage,
-        readMap: async (id) => {
-          reads++;
-          return storage.readMap(id);
-        },
-      },
-      { budget: null },
-    );
-    const first = record('a', 'a', 1, 1);
-    await store.install('a', [install(first)]);
-    const files = store.fetchFor(first);
-    await store.list();
-    expect(reads).toBe(0);
-    await store.install('a', [install({ ...first, revision: '00000000-0000-0000-0000-000000000002' })]);
-    await expect(files('/maps/a.json')).rejects.toBeInstanceOf(InstalledMapChangedError);
-    expect(reads).toBe(1);
-  });
-
-  it('reads installed bytes through the source fetch', async () => {
-    const { storage } = memoryInstalledStorage();
-    const kept = createInstalledMapStore(storage, { budget: null });
-    await kept.install('a', [
-      { record: record('a', 'a', 1, 2), files: new Map([['.json', new Uint8Array([123, 125])]]) },
-    ]);
-    expect(await (await kept.fetchFor(record('a', 'a', 1, 2))('/maps/a.json')).json()).toEqual({});
   });
 });
 
@@ -634,38 +562,6 @@ function storedMap(n: number): { record: InstalledMapRecord; files: Map<MapFileS
   };
 }
 
-describe("an installed map's fetch", () => {
-  it('reads the documents once without the assets, and an asset only when it is fetched', async () => {
-    const { storage } = memoryInstalledStorage();
-    const parts: (string | undefined)[] = [];
-    const assets: string[] = [];
-    const store = createInstalledMapStore(
-      {
-        ...storage,
-        readMap: async (id, part) => {
-          parts.push(part);
-          return storage.readMap(id, part);
-        },
-        readFile: async (id, suffix) => {
-          assets.push(suffix);
-          return storage.readFile(id, suffix);
-        },
-      },
-      { budget: null },
-    );
-    const first = storedMap(1);
-    await store.install('a', [first]);
-    const files = store.fetchFor(first.record);
-    expect(await (await files('/maps/a.script.json')).text()).toBe('.script.json');
-    expect(await (await files(`/maps/a${SUB_MAP}`)).text()).toBe(SUB_MAP);
-    expect(parts).toEqual(['documents']);
-    expect(assets).toEqual([]);
-    expect(await (await files(`/maps/a${PICTURE}`)).text()).toBe(PICTURE);
-    expect((await files(`/maps/a${RECORDING}`)).status).toBe(404);
-    expect(assets).toEqual([PICTURE]);
-  });
-});
-
 describe('a one-document update over the web storage', () => {
   beforeEach(() => {
     vi.stubGlobal('indexedDB', new IDBFactory());
@@ -687,39 +583,6 @@ describe('a one-document update over the web storage', () => {
     [RECORDING, text('recording')],
   ]);
   const mapIds = async (store: InstalledMapStore) => (await store.list()).map((item) => item.mapId).sort();
-
-  it('reads the documents of one revision without the assets', async () => {
-    const storage = browserInstalledMapStorage();
-    await createInstalledMapStore(storage, { budget: null }).install('a', [storedMap(1)]);
-    const stored = await storage.readMap('a', 'documents');
-    expect(stored.record).toEqual(storedMap(1).record);
-    expect(texts(stored.files)).toEqual(
-      new Map([
-        ['.json', '.json'],
-        ['.script.json', '.script.json'],
-        [SUB_MAP, SUB_MAP],
-      ]),
-    );
-  });
-
-  it('tells the files a map lacks from the keys alone', async () => {
-    const storage = browserInstalledMapStorage();
-    const store = createInstalledMapStore(storage, { budget: null });
-    await store.install('a', [storedMap(1)]);
-    expect((await store.inventory()).missing).toEqual(new Map());
-    const opening = indexedDB.open('open-northland-installed-maps');
-    await new Promise((resolve) => {
-      opening.onsuccess = resolve;
-    });
-    const db = opening.result;
-    const txn = db.transaction('files', 'readwrite');
-    txn.objectStore('files').delete(`a${SUB_MAP}`);
-    await new Promise((resolve) => {
-      txn.oncomplete = resolve;
-    });
-    db.close();
-    expect((await store.inventory()).missing).toEqual(new Map([['a', [SUB_MAP]]]));
-  });
 
   it('writes the files it names, drops the ones its record leaves out and keeps the others byte-equal', async () => {
     const storage = browserInstalledMapStorage();

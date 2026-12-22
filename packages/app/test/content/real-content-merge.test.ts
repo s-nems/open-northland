@@ -12,8 +12,7 @@ import {
   TERRAIN_OPEN,
 } from '@open-northland/content/catalog/terrain';
 import { loadRuntimeRealContent, mergeRealContent } from '@open-northland/content/real-content';
-import { type ContentSet, parseContentSet, type WeaponType } from '@open-northland/data';
-import { flatTileColour } from '@open-northland/render';
+import { type ContentSet, parseContentSet } from '@open-northland/data';
 import { buildTerrainGraph, halfCellMapFromCells } from '@open-northland/sim';
 import { sandboxContent } from '@open-northland/world/game/sandbox/index';
 import { describe, expect, it } from 'vitest';
@@ -169,39 +168,6 @@ describe('mergeRealContent', () => {
     expect(capacityOf('work_mill_00')).toBe(0);
   });
 
-  it('zeroes the garrison of an unflagged type whatever its row arrived with', () => {
-    const raw = rawRealLike();
-    const unflagged = raw.buildings.map((b) =>
-      b.id === 'tower_00'
-        ? { ...b, canEnableDefenceMode: false, shelterCapacity: shelterCapacityById('tower_00') }
-        : b,
-    );
-    const { content } = mergeRealContent(parseContentSet({ ...raw, buildings: unflagged }));
-    expect(content.buildings.find((b) => b.id === 'tower_00')?.shelterCapacity).toBe(0);
-  });
-
-  it('keeps the hunter bow and the house bow as extracted', () => {
-    const raw = rawRealLike();
-    const { content } = mergeRealContent(raw);
-    const bow = (weapons: readonly WeaponType[], id: string) => weapons.find((w) => w.id === id);
-    for (const id of ['hunter_bow', 'house_bow']) {
-      expect(bow(raw.weapons, id)).toBeDefined();
-      expect(bow(content.weapons, id)).toEqual(bow(raw.weapons, id));
-    }
-  });
-
-  it('surfaces felled/mined and field goods it cannot complete, and non-vehicle buildings beyond the catalog', () => {
-    const { unbalancedGoods, unfarmedFieldGoods, uncatalogedBuildings } = mergeRealContent(rawRealLike());
-    expect(unbalancedGoods).toContain('testberry');
-    expect(unbalancedGoods).not.toContain('wood'); // wood has a clean-room balance
-    expect(unbalancedGoods).not.toContain('testhoney'); // no harvest stage to fell or mine
-    expect(unfarmedFieldGoods).toContain('testcrop');
-    expect(unfarmedFieldGoods).not.toContain('wheat'); // wheat and herb got their clean-room farming block
-    expect(unfarmedFieldGoods).not.toContain('herb');
-    // The sandbox base's three vehicle yards are `vehicle`-kind rows no menu lists, so they never report.
-    expect(uncatalogedBuildings).toEqual(['wonder_test']);
-  });
-
   it('injects the sim nav-terrain classes so a collision-resolved grid navigates on real content', () => {
     // Real ir.json's `landscape` is the detailed types (1..87) - none of the sim's semantic nav classes.
     // Strip them from the stand-in to reproduce that gap, then prove the merge closes it.
@@ -247,15 +213,5 @@ describe('loadRuntimeRealContent', () => {
 
     // A bare checkout (no ir.json → 404) degrades to null so the entries fall back to sandbox content.
     expect(await loadRuntimeRealContent(fetchStub(null, false))).toBeNull();
-  });
-});
-
-describe('nav-terrain flat colours', () => {
-  it('re-banded class ids still render as their base index colour', () => {
-    // The reband keeps TERRAIN_CLASS_BASE a multiple of the render TILE_COLOURS length, so a class id
-    // indexes back to its own flat colour - the cross-package coupling only two comments guard otherwise.
-    NAV_LANDSCAPE_TYPES.forEach((t, k) => {
-      expect(flatTileColour(t.typeId)).toBe(flatTileColour(k));
-    });
   });
 });

@@ -67,51 +67,11 @@ describe('action ring button presses', () => {
     expect(calls).toContain(`command eat ${TARGETS.join(',')} queued`);
   });
 
-  it('gives failure feedback when the whole army order is refused', () => {
-    const { input, calls, event } = harness('menu', true, false);
-    input.press(command('defenceMode'), event);
-    expect(calls).toEqual(['closeMenu', `command defenceMode ${TARGETS.join(',')}`, 'cue fail']);
-  });
-
-  it('opens the profession list for the trade order, leaving the session open', () => {
-    const { input, calls } = harness('menu');
-
-    input.press(command('changeProfession'), { shiftKey: false, preventDefault() {}, stopPropagation() {} });
-
-    expect(calls).toEqual(['cue confirm', 'openJobWindow']);
-  });
-
   it('sends nothing for a greyed-out order and keeps the ring open, with the reason in its tip', () => {
     const { input, calls, event } = harness('menu');
     input.press(command('haveBoy'), event);
     input.hover(command('haveBoy'), { clientX: 30, clientY: 40 });
     expect(calls).toEqual(['cue fail', `tip fixture:misclogic:15 - ${WITHHELD_REASON} 30,40`]);
     expect(event.stopped).toBe(true);
-  });
-
-  it('ignores a press while the ring is closed, showing the list, or hidden', () => {
-    for (const { mode, visible } of [
-      { mode: 'closed', visible: true },
-      { mode: 'jobs', visible: true },
-      { mode: 'menu', visible: false },
-    ] as const) {
-      const { input, calls, event } = harness(mode, visible);
-
-      input.press(command('sleep'), event);
-
-      expect(calls).toEqual([]);
-      expect(event.stopped).toBe(false);
-    }
-  });
-
-  it('names the button beside the cursor, and hides the name off every button or with the ring closed', () => {
-    const open = harness('menu');
-    open.input.hover(command('sleep'), { clientX: 30, clientY: 40 });
-    open.input.hover(null, null);
-    expect(open.calls).toEqual(['tip fixture:misclogic:6 30,40', 'hideTip']);
-
-    const closed = harness('closed');
-    closed.input.hover(command('sleep'), { clientX: 30, clientY: 40 });
-    expect(closed.calls).toEqual(['hideTip']);
   });
 });

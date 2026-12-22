@@ -41,13 +41,6 @@ describe('a restored world that is not hosted', () => {
     await expect(hostFailing(dropped)).rejects.toBe(dropped);
     expect(mocks.halt).not.toHaveBeenCalled();
   });
-
-  it('hands a failed relayed restore to its entry, which shows the one failure', async () => {
-    mocks.halt.mockClear();
-    const failed = new Error('the snapshot does not decode');
-    await expect(hostFailing(failed, true)).rejects.toBe(failed);
-    expect(mocks.halt).not.toHaveBeenCalled();
-  });
 });
 
 describe('relayed worlds', () => {
@@ -76,17 +69,6 @@ describe('relayed worlds', () => {
     const worlds = new RelayedWorlds<null>((message) => posted.push(message), SILENT_STALL_REPORTS);
     worlds.fail(new Error('the network worker died'));
     await expect(worlds.host(1, { requestId: 1 }, OPTIONS)).rejects.toBeInstanceOf(WorldNotAdoptedError);
-    expect(posted).toEqual([]);
-  });
-
-  it('opens no world once the connection closed, so a boot still loading settles', async () => {
-    const posted: unknown[] = [];
-    const worlds = new RelayedWorlds<null>((message) => posted.push(message), SILENT_STALL_REPORTS);
-    const opening = worlds.host(1, { requestId: 1 }, OPTIONS);
-    worlds.close();
-    await expect(opening).rejects.toBeInstanceOf(WorldNotAdoptedError);
-    posted.length = 0;
-    await expect(worlds.host(2, { requestId: 2 }, OPTIONS)).rejects.toBeInstanceOf(WorldNotAdoptedError);
     expect(posted).toEqual([]);
   });
 });

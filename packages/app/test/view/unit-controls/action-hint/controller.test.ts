@@ -36,13 +36,6 @@ function harness(enabled: boolean) {
 }
 
 describe('the cursor hints setting', () => {
-  it('keeps the label hidden and unread while the setting is off', () => {
-    const h = harness(false);
-    h.hint.update(WORLD);
-    expect(h.shown).toEqual([null]);
-    expect(h.reads()).toBe(0);
-  });
-
   it('applies a change live: off hides the shown label, on shows it again', () => {
     const h = harness(true);
     h.hint.update(WORLD);

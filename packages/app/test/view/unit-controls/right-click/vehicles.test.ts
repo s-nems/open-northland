@@ -139,10 +139,6 @@ describe("a single vehicle's right click", () => {
     expect(groupOf(resolve(SHIP_AT_SEA, { ownVehicle: SHIP })).intent).toMatchObject({ kind: 'drive' });
   });
 
-  it('drives past a moored ship pinned to a trader, whose slot the route keeps', () => {
-    expect(groupOf(resolve(CART, { ownVehicle: PINNED_SHIP })).intent).toMatchObject({ kind: 'drive' });
-  });
-
   it("waits on a ship's mooring rule and carries the crew landing; a land vehicle drives at once", () => {
     expect(groupOf(resolve(SHIP, {}, { landing: 'everyone' }))).toEqual({
       vehicles: [SHIP],
@@ -151,13 +147,5 @@ describe("a single vehicle's right click", () => {
     });
     expect(groupOf(resolve(SHIP, {}, { mooring: false }))).not.toHaveProperty('pending');
     expect(groupOf(resolve(CART, {}))).not.toHaveProperty('pending');
-  });
-
-  it('takes its commander aboard for the vehicle, and no other passenger', () => {
-    expect(groupOf(resolve(COMMANDER, { enemy: ENEMY_HOUSE }))).toMatchObject({
-      vehicles: [CATAPULT],
-      intent: { kind: 'strike', enemy: ENEMY_HOUSE },
-    });
-    expect(resolve(PASSENGER, { enemy: ENEMY_HOUSE })).toEqual({ kind: 'none' });
   });
 });

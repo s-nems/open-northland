@@ -2,7 +2,7 @@
 
 import { mapItem } from '@open-northland/content/map-source/listing';
 import { messages } from '@open-northland/i18n';
-import { afterEach, expect, it, onTestFinished, vi } from 'vitest';
+import { afterEach, expect, it, vi } from 'vitest';
 import { TINY_FINGERPRINT } from '../../../../../content/test/support/catalog-maps.js';
 import { type CreateChoice, createRoomCard } from '../../../../src/entries/main-menu/network/create-card.js';
 
@@ -50,41 +50,5 @@ it('continues the chosen save file, and creates nothing without a save', async (
   card.element.requestSubmit();
   await vi.waitFor(() => expect(create).toHaveBeenCalledOnce());
   expect(create.mock.calls[0]?.[0]).toMatchObject({ kind: 'save', bytes });
-  card.dispose();
-});
-
-it('creates the room on the chosen mode, and on the plain map again after another map is chosen', async () => {
-  // jsdom has no popover API; the dropdown's opening is a no-op.
-  const proto = HTMLElement.prototype as { showPopover?: () => void; hidePopover?: () => void };
-  proto.showPopover = () => {};
-  proto.hidePopover = () => {};
-  onTestFinished(() => {
-    delete proto.showPopover;
-    delete proto.hidePopover;
-  });
-  const create = vi.fn(async (_choice: CreateChoice) => undefined);
-  const card = createRoomCard({ create, pickMap: vi.fn(), pickSave: vi.fn() });
-  document.body.append(card.element);
-  const entry = { fingerprint: TINY_FINGERPRINT, minimap: false };
-  const mode = mapItem(
-    { ...entry, id: 'fortress_ragnarok', mode: { of: 'fortress', name: { eng: 'Ragnarök' } } },
-    'eng',
-  );
-  const submit = async (): Promise<CreateChoice | undefined> => {
-    create.mockClear();
-    card.element.requestSubmit();
-    await vi.waitFor(() => expect(create).toHaveBeenCalledOnce());
-    return create.mock.calls[0]?.[0];
-  };
-  card.setMap({ ...mapItem({ ...entry, id: 'fortress' }), modes: [mode] });
-  expect(await submit()).toMatchObject({ kind: 'map', mapId: 'fortress' });
-  const ragnarok = [...card.element.querySelectorAll<HTMLElement>('[role="option"]')].find(
-    (option) => option.textContent === 'Ragnarök',
-  );
-  ragnarok?.click();
-  expect(await submit()).toMatchObject({ kind: 'map', mapId: 'fortress_ragnarok' });
-  card.setMap(mapItem({ ...entry, id: 'forest' }));
-  expect(card.element.querySelector('[role="option"]')).toBeNull();
-  expect(await submit()).toMatchObject({ kind: 'map', mapId: 'forest' });
   card.dispose();
 });

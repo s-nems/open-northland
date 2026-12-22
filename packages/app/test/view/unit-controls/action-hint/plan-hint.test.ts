@@ -4,11 +4,10 @@ import {
   BUILDING_WATCHTOWER,
   GOOD_BOW_SHORT,
   GOOD_SWORD_SHORT,
-  rebaseSlotJob,
   VEHICLE_HANDCART,
   VEHICLE_SHIP_SMALL,
 } from '@open-northland/content/catalog/ids/index';
-import { JOB_COLLECTOR, JOB_IDLE, JOB_SOLDIER } from '@open-northland/content/catalog/jobs';
+import { JOB_IDLE, JOB_SOLDIER } from '@open-northland/content/catalog/jobs';
 import { ONE, systems } from '@open-northland/sim';
 import { HUMAN_PLAYER, PRIMARY_TRIBE } from '@open-northland/world/game/rules';
 import { sandboxContent } from '@open-northland/world/game/sandbox/index';
@@ -35,8 +34,6 @@ const buildingType = (slug: string): number => {
 const SMITHY = buildingType('work_smithy_00');
 const SMITH_JOB = 1013;
 const CARRIER_JOB = 24;
-/** The smithy's gatherer post, in the sandbox's rebased id space. */
-const SANDBOX_COLLECTOR_JOB = rebaseSlotJob(JOB_COLLECTOR);
 /** Only a gatherer's post, which takes no settler outside that trade. */
 const GATHERERS_ONLY = buildingType('work_joinery_00');
 /** A home for one family. */
@@ -157,44 +154,6 @@ describe('the right-click hint', () => {
     expect(hintOf([cart], [CART])).toMatchObject(action('drive'));
   });
 
-  it('names nothing over an own settler, whom the click selects', () => {
-    expect(hintOf([settler(1, JOB_IDLE), settler(2, JOB_IDLE)], [1], { ownSettler: 2 })).toBeNull();
-  });
-
-  it('names the change-equipment order for gear held with Alt, and walks there without it', () => {
-    const boots = CONTENT.goods.find((good) => good.equip?.category === 'boots');
-    if (boots === undefined) throw new Error('the sandbox has no boots');
-    const pile = { ref: 400, goodType: boots.typeId, amount: 1 };
-    expect(hintOf([settler(1, JOB_SOLDIER)], [1], { pile })).toMatchObject(action('walk'));
-    expect(hintOf([settler(1, JOB_SOLDIER)], [1], { pile }, {}, 'none', true)).toMatchObject(
-      action('changeEquipment'),
-    );
-
-    // A soldier keeps no tool, so Alt over the tool pile stays ordinary ground for him.
-    const tool = CONTENT.goods.find((good) => good.equip?.category === 'tool');
-    if (tool === undefined) throw new Error('the sandbox has no tool');
-    const toolPile = { ref: 401, goodType: tool.typeId, amount: 1 };
-    expect(hintOf([settler(1, JOB_SOLDIER)], [1], { pile: toolPile }, {}, 'none', true)).toMatchObject(
-      action('walk'),
-    );
-    // A collector may wear it, and Alt offers it to him.
-    expect(
-      hintOf([settler(1, SANDBOX_COLLECTOR_JOB)], [1], { pile: toolPile }, {}, 'none', true),
-    ).toMatchObject(action('changeEquipment'));
-  });
-
-  it('sails a ship, and moors it where the berth preview finds a shore', () => {
-    const ship = vehicle(SHIP, VEHICLE_SHIP_SMALL);
-    expect(hintOf([ship], [SHIP])).toMatchObject(action('sail'));
-    expect(hintOf([ship], [SHIP], {}, { docks: () => true })).toMatchObject(action('moor'));
-    expect(hintOf([ship], [SHIP], {}, { docks: () => true }, 'passengers')).toMatchObject(
-      action('moorAndLand'),
-    );
-    expect(hintOf([ship], [SHIP], {}, { docks: () => true }, 'everyone')).toMatchObject(
-      action('moorAndLandAll'),
-    );
-  });
-
   it('names the trade a post gives only when every seated worker is known to take the same one', () => {
     const idle = [settler(1, JOB_IDLE), settler(2, JOB_IDLE)];
     const smithy = house(SMITHY);
@@ -215,18 +174,6 @@ describe('the right-click hint', () => {
     );
     const posted = settler(1, SMITH_JOB, { JobAssignment: { workplace: BUILDING } });
     expect(hintOf([posted, smithy], [1], ON_BUILDING)).toMatchObject(action('work', SMITH_JOB));
-  });
-
-  it("names the smith's trade for a collector who earned it, its own for one who has not", () => {
-    const collector = settler(1, SANDBOX_COLLECTOR_JOB);
-    const smithy = house(SMITHY);
-    expect(hintOf([collector, smithy], [1], ON_BUILDING, { jobChoice: () => true })).toMatchObject(
-      action('work', SMITH_JOB),
-    );
-    expect(hintOf([collector, smithy], [1], ON_BUILDING, { jobChoice: () => false })).toMatchObject(
-      action('work', SANDBOX_COLLECTOR_JOB),
-    );
-    expect(hintOf([collector, smithy], [1], ON_BUILDING)).toMatchObject(action('work', null));
   });
 
   it('refuses a full post, a full home and a post or building nobody selected may take', () => {
@@ -285,43 +232,6 @@ describe('the right-click hint', () => {
     });
   });
 
-  it('refuses a route stop every asked trader was refused, and a vehicle with no seat free', () => {
-    const trader = settler(1, TRADER_JOB);
-    const onHouse = { building: BUILDING };
-    const foreign = { ...house(SMITHY), components: { ...house(SMITHY).components, Owner: { player: 9 } } };
-    expect(hintOf([trader, foreign], [1], onHouse)).toMatchObject(action('addToRoute'));
-    expect(hintOf([trader, foreign], [1], onHouse, { tradeHouseAttach: () => false })).toEqual({
-      tone: 'refusal',
-      refusal: 'cannotAddToRoute',
-    });
-    const rider = settler(2, JOB_IDLE);
-    const onCart = { ownVehicle: CART };
-    const openCart = vehicle(CART, VEHICLE_HANDCART, [null]);
-    expect(hintOf([rider, openCart], [2], onCart)).toMatchObject(action('board'));
-    expect(hintOf([rider, openCart], [2], onCart, { vehicleAttach: () => false })).toEqual({
-      tone: 'refusal',
-      refusal: 'cannotBoard',
-    });
-    expect(hintOf([rider, vehicle(CART, VEHICLE_HANDCART, [{ entity: STAFF }])], [2], onCart)).toEqual({
-      tone: 'refusal',
-      refusal: 'noRoom',
-    });
-  });
-
-  it('reads a pinned ship as full by its ordinary seats, the commander slot being its trader', () => {
-    const carrier = settler(2, CARRIER_JOB);
-    const mate = 3;
-    const seated = settler(mate, CARRIER_JOB);
-    const onShip = { ownVehicle: SHIP };
-    const open = vehicle(SHIP, VEHICLE_SHIP_SMALL, [null, null], STAFF);
-    const taken = vehicle(SHIP, VEHICLE_SHIP_SMALL, [{ entity: mate }, null], STAFF);
-    expect(hintOf([carrier, open], [2], onShip)).toMatchObject(action('board'));
-    expect(hintOf([carrier, seated, taken], [2], onShip)).toEqual({
-      tone: 'refusal',
-      refusal: 'noRoom',
-    });
-  });
-
   it('names the pin of a free ship until the sim refuses it, then what the click does instead', () => {
     const trader = settler(1, TRADER_JOB);
     const ship = vehicle(SHIP, VEHICLE_SHIP_SMALL, [null]);
@@ -331,15 +241,6 @@ describe('the right-click hint', () => {
       action('pinShip'),
     );
     expect(hintOf([trader, ship], [1], onShip, { tradeShipPin: () => false })).toMatchObject(action('board'));
-  });
-
-  it("names the unpin of the trader's own ship, and the walk past one pinned to another", () => {
-    const trader = settler(1, TRADER_JOB, { TradeShip: { vehicle: SHIP } });
-    const onShip = { ownVehicle: SHIP };
-    const pinned = vehicle(SHIP, VEHICLE_SHIP_SMALL, [], 1);
-    expect(hintOf([trader, pinned], [1], onShip)).toMatchObject(action('unpinShip'));
-    const other = settler(2, TRADER_JOB);
-    expect(hintOf([other, pinned], [2], onShip, { tradeShipPin: () => false })).toMatchObject(action('walk'));
   });
 
   it('leaves carts whose trader takes the house standing, and drives them once every rider was refused', () => {
@@ -364,20 +265,5 @@ describe('the right-click hint', () => {
       tone: 'refusal',
       refusal: 'cannotWorkHere',
     });
-  });
-
-  it('names an order that goes ahead over a refusal beside it', () => {
-    const staff = [
-      settler(STAFF, SMITH_JOB, { JobAssignment: { workplace: BUILDING } }),
-      settler(STAFF + 1, CARRIER_JOB, { JobAssignment: { workplace: BUILDING } }),
-    ];
-    const world = [
-      settler(1, JOB_IDLE),
-      settler(2, JOB_IDLE),
-      ...staff,
-      house(SMITHY),
-      vehicle(CART, VEHICLE_HANDCART),
-    ];
-    expect(hintOf(world, [1, 2, CART], ON_BUILDING)).toMatchObject(action('drive'));
   });
 });

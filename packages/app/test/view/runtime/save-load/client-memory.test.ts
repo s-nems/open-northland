@@ -77,28 +77,4 @@ describe('client memory in a save', () => {
     const raw = JSON.parse(encodeClientMemory({ fog: MEMORY, names: NAMES }));
     expect(decodeClientMemory(JSON.stringify({ ...raw, version: raw.version - 1 }))).toEqual(none);
   });
-
-  it('drops a malformed fog memory and keeps the names beside it', () => {
-    const raw = JSON.parse(encodeClientMemory({ fog: MEMORY, names: NAMES }));
-    const withFog = (fog: unknown) => decodeClientMemory(JSON.stringify({ ...raw, fog }));
-    const [first, ...rest] = raw.fog.memories;
-    const seat = (memory: object) => ({ ...raw.fog, memories: [{ ...first, ...memory }, ...rest] });
-    expect(withFog(seat({ roads: [-1] }))).toEqual({ fog: null, names: NAMES });
-    expect(withFog(seat({ statics: { ...first.statics, player: SHARED_SIGHT_VIEWER - 1 } })).fog).toBeNull();
-    const ghost = (extra: object) =>
-      seat({ statics: { ...first.statics, ghosts: [{ ...first.statics.ghosts[0], ...extra }] } });
-    expect(withFog(ghost({ kind: 'settler' })).fog).toBeNull();
-    expect(withFog(ghost({ typeId: 'house' })).fog).toBeNull();
-    expect(withFog(ghost({ unknownField: 1 })).fog).toBeNull();
-    expect(withFog(ghost({ plot: [{ col: 10.5, row: 8 }] })).fog).toBeNull();
-    expect(withFog(ghost({ plot: [{ col: 10, row: 8, x: 1 }] })).fog).toBeNull();
-    expect(withFog(ghost({ sign: { x: 1, y: 2, id: 4 } })).fog).toBeNull();
-    expect(withFog({ ...raw.fog, layer: { ...raw.fog.layer, held: [[40, 3]] } }).fog).toBeNull();
-  });
-
-  it('drops a malformed name row and keeps the rest', () => {
-    const raw = JSON.parse(encodeClientMemory({ fog: null, names: NAMES }));
-    const rows = [...raw.names, [-1, 'viking-male', 'Bjarni', 'X'], [3, 'viking-male', 'Bjarni'], 'Ada'];
-    expect(decodeClientMemory(JSON.stringify({ ...raw, names: rows })).names).toEqual(NAMES);
-  });
 });

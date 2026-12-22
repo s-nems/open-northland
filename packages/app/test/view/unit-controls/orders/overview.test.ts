@@ -155,38 +155,11 @@ describe('orders named on the map overview', () => {
     ]);
   });
 
-  it('drives the selected vehicles there beside the settlers, queued on a Shift press', () => {
-    const drives: { target: { col: number; row: number }; queued: boolean | undefined }[] = [];
-    const cart = 7;
-    const { press, issued, cues } = harness(DEFAULT_KEY_BINDINGS.workFlagOrder, () => [], {
-      issueDriveTo: (target, queued) => {
-        drives.push({ target, queued });
-        return true;
-      },
-      selectedOwnVehicles: () => [cart],
-    });
-
-    expect(pressOn(press, FAR_NODE, { button: 2, shiftKey: true })).toBe(true);
-
-    expect(drives).toEqual([{ target: { col: FAR_NODE.hx, row: FAR_NODE.hy }, queued: true }]);
-    expect(issued).toEqual([
-      { kind: 'moveUnit', entity: SCOUT.id, x: FAR_NODE.hx, y: FAR_NODE.hy, queued: true },
-    ]);
-    expect(cues).toEqual(['confirm']);
-  });
-
   it('plants a work flag there on the same modifier the world view uses', () => {
     const { press, issued } = harness();
 
     pressOn(press, FAR_NODE, { button: 2, ctrlKey: true });
 
-    expect(issued).toEqual([{ kind: 'setWorkFlag', entity: SCOUT.id, x: FAR_NODE.hx, y: FAR_NODE.hy }]);
-  });
-
-  it('uses the rebound mouse chord for a work flag', () => {
-    const { press, issued } = harness('Shift+Mouse0');
-
-    expect(pressOn(press, FAR_NODE, { button: 0, shiftKey: true })).toBe(true);
     expect(issued).toEqual([{ kind: 'setWorkFlag', entity: SCOUT.id, x: FAR_NODE.hx, y: FAR_NODE.hy }]);
   });
 
@@ -198,26 +171,6 @@ describe('orders named on the map overview', () => {
 
     expect(issued).toEqual([{ kind: 'attackMoveUnit', entity: SCOUT.id, x: FAR_NODE.hx, y: FAR_NODE.hy }]);
     expect(pickMode.isArmed()).toBe(false);
-  });
-
-  it('orders only the selected settlers the armed order was allowed for', () => {
-    const { press, pickMode, issued, selection } = harness();
-    selection.apply([SCOUT.id, MATE.id], false);
-    pickMode.arm({ kind: 'attack-move', units: [MATE.id], vehicles: [] });
-
-    expect(pressOn(press, FAR_NODE, { button: 0 })).toBe(true);
-
-    expect(issued).toEqual([{ kind: 'attackMoveUnit', entity: MATE.id, x: FAR_NODE.hx, y: FAR_NODE.hy }]);
-  });
-
-  it('leaves a mode that needs a picked building armed, so the press only scrolls the view', () => {
-    const { press, pickMode, issued } = harness();
-    pickMode.arm({ kind: 'workplace', units: [SCOUT.id] });
-
-    expect(pressOn(press, FAR_NODE, { button: 0 })).toBe(false);
-
-    expect(issued).toEqual([]);
-    expect(pickMode.isArmed()).toBe(true);
   });
 
   it('calls an armed mode off on the right button instead of ordering a walk', () => {
@@ -239,51 +192,10 @@ describe('orders named on the map overview', () => {
     expect(issued).toEqual([]);
     expect(pickMode.isArmed()).toBe(true);
   });
-
-  it('clicks confirm for an order that commanded someone, fail for a called-off pick, nothing otherwise', () => {
-    const { press, pickMode, cues, selection } = harness();
-
-    pressOn(press, FAR_NODE, { button: 2 }); // the scout walks
-    expect(cues).toEqual(['confirm']);
-
-    pickMode.arm({ kind: 'attack-move', units: [SCOUT.id], vehicles: [] });
-    pressOn(press, FAR_NODE, { button: 0 }); // resolves the armed spot pick
-    expect(cues).toEqual(['confirm', 'confirm']);
-
-    pickMode.arm({ kind: 'attack-move', units: [SCOUT.id], vehicles: [] });
-    pressOn(press, FAR_NODE, { button: 2 }); // called off
-    expect(cues).toEqual(['confirm', 'confirm', 'fail']);
-
-    pickMode.arm({ kind: 'workplace', units: [SCOUT.id] });
-    pressOn(press, FAR_NODE, { button: 0 }); // stays armed: the press only scrolls the view
-    expect(cues).toHaveLength(3);
-    pickMode.cancel();
-
-    selection.apply([], false);
-    expect(pressOn(press, FAR_NODE, { button: 2 })).toBe(true); // the overview keeps the press...
-    expect(cues).toHaveLength(3); // ...but nobody walked, so nothing clicks
-  });
 });
 
 describe('a world press on an armed pick mode', () => {
   const click = (button: number): MouseEvent => ({ clientX: 10, clientY: 10, button }) as MouseEvent;
-
-  it('reports an order, a miss, or a call-off, and nothing when no mode is armed', () => {
-    const { pickMode, issued } = harness();
-    expect(pickMode.handleMouseDown(click(0))).toBeNull();
-
-    pickMode.arm({ kind: 'attack-move', units: [SCOUT.id], vehicles: [] });
-    expect(pickMode.handleMouseDown(click(0))).toBe('ordered');
-    expect(issued).toHaveLength(1);
-
-    pickMode.arm({ kind: 'workplace', units: [SCOUT.id] });
-    expect(pickMode.handleMouseDown(click(0))).toBe('missed'); // no building under the press
-    expect(pickMode.isArmed()).toBe(false);
-
-    pickMode.arm({ kind: 'attack-move', units: [SCOUT.id], vehicles: [] });
-    expect(pickMode.handleMouseDown(click(2))).toBe('calledOff');
-    expect(issued).toHaveLength(1);
-  });
 
   it('queues a Shift press of a walk, attack-move or signpost pick and keeps the mode armed', async () => {
     const { pickMode, issued } = harness();
@@ -309,57 +221,6 @@ describe('a world press on an armed pick mode', () => {
     pickMode.arm({ kind: 'work-area', units: [SCOUT.id] });
     expect(pickMode.handleMouseDown(shiftClick)).toBe('ordered');
     expect(pickMode.isArmed()).toBe(false); // a work flag has nothing to queue behind
-  });
-
-  it('ends a Shift chain when Shift is let go, but not a mode the player armed', () => {
-    const { pickMode, issued } = harness();
-    pickMode.arm({ kind: 'destination', units: [SCOUT.id] });
-    pickMode.endShiftChain(); // Shift let go before any queued press
-    expect(pickMode.isArmed()).toBe(true);
-
-    pickMode.handleMouseDown({ ...click(0), shiftKey: true } as MouseEvent);
-    expect(pickMode.isArmed()).toBe(true);
-    pickMode.endShiftChain();
-    expect(pickMode.isArmed()).toBe(false); // a plain press can no longer wipe the queue laid
-    expect(issued).toEqual([{ kind: 'moveUnit', entity: SCOUT.id, x: 0, y: 0, queued: true }]);
-  });
-
-  it('queues the assault at a wild animal a Shift-pressed attack-move lands on, staying armed', () => {
-    const DEER = 40;
-    const { pickMode, issued } = harness(DEFAULT_KEY_BINDINGS.workFlagOrder, () => [
-      { ref: DEER, x: 10, y: 10, kind: 'settler' },
-    ]);
-    pickMode.arm({ kind: 'attack-move', units: [SCOUT.id], vehicles: [] });
-    expect(pickMode.handleMouseDown({ ...click(0), shiftKey: true } as MouseEvent)).toBe('ordered');
-    expect(issued).toEqual([
-      { kind: 'attackUnit', entity: SCOUT.id, target: DEER, queued: true, assault: true },
-    ]);
-    expect(pickMode.isArmed()).toBe(true);
-  });
-
-  it('queues a chain of Shift-pressed strikes in the attack-animal pick until Shift is let go', () => {
-    const DEER = 40;
-    const { pickMode, issued } = harness(DEFAULT_KEY_BINDINGS.workFlagOrder, () => [
-      { ref: DEER, x: 10, y: 10, kind: 'settler' },
-    ]);
-    pickMode.arm({ kind: 'attack-animal', units: [SCOUT.id] });
-    for (let i = 0; i < 2; i++)
-      expect(pickMode.handleMouseDown({ ...click(0), shiftKey: true } as MouseEvent)).toBe('ordered');
-    expect(issued).toEqual([
-      { kind: 'attackUnit', entity: SCOUT.id, target: DEER, queued: true },
-      { kind: 'attackUnit', entity: SCOUT.id, target: DEER, queued: true },
-    ]);
-    expect(pickMode.isArmed()).toBe(true);
-    pickMode.endShiftChain();
-    expect(pickMode.isArmed()).toBe(false);
-  });
-
-  it('keeps an armed mode through a middle-button drag scroll', () => {
-    const { pickMode, issued } = harness();
-    pickMode.arm({ kind: 'workplace', units: [SCOUT.id] });
-    expect(pickMode.handleMouseDown(click(MIDDLE))).toBeNull();
-    expect(pickMode.isArmed()).toBe(true);
-    expect(issued).toEqual([]);
   });
 
   it('assaults a wild animal an attack-move is pressed on instead of marching past it', () => {

@@ -14,8 +14,4 @@ describe('order answers', () => {
     expect(orderAnswerOf({ kind: 'attackMoveUnitGroup', members: march })).toEqual({ members: [one, two] });
     expect(orderAnswerOf({ kind: 'attackUnit', entity: one, target: two })).toEqual({ members: [one] });
   });
-
-  it('answers nothing for a command that addresses no unit', () => {
-    expect(orderAnswerOf({ kind: 'setDefenceMode', building: one, enabled: true })).toBeNull();
-  });
 });

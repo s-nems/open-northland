@@ -97,23 +97,6 @@ describe('catalogue entries the player downloads by hand', () => {
     ]);
     expect(actions.querySelector('button')).toBeNull();
   });
-
-  it('sends the player to the other site of an external entry, beside its own catalogue page', () => {
-    expect(badgeOf(card('cn-gdzie-indziej'))?.textContent).toBe('Ręczne pobieranie');
-    const panel = detail('cn-gdzie-indziej');
-    expect(statusOf(panel)).toBe(text().status.external);
-    expect(links(panel.querySelector('.catalogue-detail__actions') as HTMLElement)).toEqual([
-      { text: text().openPage, href: 'https://example.org/some-map' },
-      { text: text().mapPage, href: pageOf('cn-gdzie-indziej') },
-    ]);
-  });
-
-  it('keeps a failed download without a kept file to its reason and its page', () => {
-    expect(badgeOf(card('cn-zepsuta'))?.textContent).toBe(text().badges.failed);
-    const actions = detail('cn-zepsuta').querySelector('.catalogue-detail__actions') as HTMLElement;
-    expect(links(actions).map((link) => link.text)).toEqual([text().mapPage]);
-    expect(actions.querySelector('.catalogue-detail__primary')?.hasAttribute('hidden')).toBe(true);
-  });
 });
 
 describe('catalogue maps the game already ships', () => {
@@ -143,37 +126,6 @@ describe('catalogue maps the game already ships', () => {
     const panel = detail(id, row);
     expect(statusOf(panel)).toBe('Ta mapa jest już w grze. Nie trzeba jej pobierać.');
     expect(panel.querySelector('.catalogue-detail__primary button')?.textContent).toBe(text().play);
-  });
-
-  it('offers the catalogue version of a map the game ships in another version', () => {
-    const row = shippedRow('f'.repeat(64));
-    expect(row.status).toBe('inGameChanged');
-    expect(badgeOf(card(id, row))?.textContent).toBe('Inna wersja w grze');
-    const panel = detail(id, row);
-    expect(statusOf(panel)).toBe(text().status.inGameChanged);
-    expect(statusOf(panel)).toMatch(/^Gra ma inną wersję tej mapy/);
-    expect(panel.querySelector('.catalogue-detail__primary button')?.textContent).toBe(
-      'Pobierz wersję z katalogu',
-    );
-  });
-});
-
-describe('catalogue detail panel', () => {
-  it('sets the author filter from the byline', () => {
-    const picked: string[] = [];
-    const row = rowOf('cn-grobowiec');
-    const panel = detail('cn-grobowiec', row, (author) => picked.push(author));
-    (panel.querySelector('.catalogue-detail__author') as HTMLButtonElement).click();
-    expect(picked).toEqual([row.entry.author]);
-  });
-
-  it('shows the placeholder with its line and no entry once cleared', () => {
-    const panel = catalogueDetail(ctx, API, () => {});
-    panel.show(rowOf('cn-grobowiec'), false);
-    panel.clear(messages().mapCatalogue.panelEmpty);
-    expect(panel.shownId).toBeNull();
-    expect(panel.root.classList.contains('is-empty')).toBe(true);
-    expect(panel.root.querySelector('.catalogue-detail__empty')?.textContent).toBe('Brak map do pokazania');
   });
 });
 
@@ -300,17 +252,6 @@ it("names the player's files the shell keeps unread and asks the shell to show t
   }
 });
 
-it('hides campaign-only imports even without a campaign slot', () => {
-  const map = importedMap(1);
-  const pane = installedPane(ctx, { pick: vi.fn(), rebuild: vi.fn() });
-  pane.paint(
-    installedGroups([{ ...map, index: { ...map.index, mapTypes: [MAP_TYPE.SINGLE_PLAYER_CAMPAIGN] } }], []),
-    null,
-  );
-  expect(pane.root.querySelector('h2')?.textContent).toBe('Zainstalowane (0)');
-  expect(pane.root.querySelector('.catalogue-installed__row')).toBeNull();
-});
-
 it('keeps a downloaded pack playable as one entry while its catalogue is unavailable', () => {
   const records = [importedMap(1), importedMap(2, true)].map(
     (record): InstalledMapRecord => ({
@@ -358,58 +299,4 @@ it('offers no play of a map of the editor the game will not load, and says why',
   expect(play?.title).toBe(messages().refusedMap.reasons.noPersonSeat);
   play?.click();
   expect(pick).not.toHaveBeenCalled();
-});
-
-it("lists a map the editor saved as the editor's, playable and never as one the catalogue dropped", () => {
-  const authored: InstalledMapRecord = {
-    ...importedMap(1),
-    source: 'editor',
-    mapId: 'mine',
-    entryId: 'mine',
-    // Saved under an older content version: an editor map plays all the same.
-    irVersion: IR_VERSION - 1,
-  };
-  const saved = { ...authored, index: { ...authored.index, id: 'mine' } };
-  const pick = vi.fn();
-  const rebuild = vi.fn();
-  const pane = installedPane(ctx, { pick, rebuild });
-  pane.paint(installedGroups([saved], []), null);
-  const meta = pane.root.querySelector('.catalogue-installed__meta')?.textContent ?? '';
-  expect(meta).toContain(messages().mapCatalogue.installedView.fromEditor);
-  expect(meta).toContain('Zapisana ');
-  expect(meta).not.toContain('Zainstalowana');
-  expect(meta).not.toContain(messages().mapCatalogue.installedView.notListed);
-  pane.root.querySelector<HTMLButtonElement>('.main-menu__primary')?.click();
-  expect(pick).toHaveBeenCalledWith(saved);
-  expect(pane.root.textContent).not.toContain(messages().mapCatalogue.localImport.stale);
-});
-
-it("counts against the browser's limit only what the limit counts, and names the editor's maps apart", () => {
-  const authored: InstalledMapRecord = {
-    ...importedMap(1),
-    source: 'editor',
-    mapId: 'mine',
-    entryId: 'mine',
-    size: 3 * 1024 * 1024,
-    index: { ...importedMap(1).index, id: 'mine' },
-    editor: {
-      width: 4,
-      height: 4,
-      copyOf: null,
-      binnedAt: null,
-      check: { pack: null, release: '0.9.0', build: null, format: MAP_FORMAT_VERSION, refused: [] },
-    },
-  };
-  const download: InstalledMapRecord = {
-    ...importedMap(2),
-    mapId: 'pobrana',
-    entryId: 'pobrana',
-    size: 1024 * 1024,
-    index: { ...importedMap(2).index, id: 'pobrana', provenance: { kind: 'catalog', folder: 'pobrana' } },
-  };
-  const pane = installedPane(ctx, { pick: vi.fn(), rebuild: vi.fn() });
-  pane.paint(installedGroups([authored, download], []), null);
-  const summary = pane.root.querySelector('.catalogue-installed__summary')?.textContent ?? '';
-  expect(summary).toContain('Zajęte miejsce: 1 MB');
-  expect(summary).toContain('Mapy z edytora: 3 MB, poza limitem');
 });

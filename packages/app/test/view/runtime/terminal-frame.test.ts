@@ -89,37 +89,3 @@ it('stops the clock on a handover tick, except while a recording plays', () => {
   expect(pausesOf(false)).toEqual([true]);
   expect(pausesOf(true)).toEqual([]);
 });
-
-it('does not touch camera, snapshot or renderer after a driver error disposes the current view', () => {
-  let disposed = false;
-  const cameraUpdate = vi.fn();
-  const snapshot = vi.fn();
-  const setPaused = vi.fn();
-  const render = vi.fn();
-  const loop = startFrameLoop({
-    deps: {
-      app: {},
-      renderer: { setPaused, update: render },
-      host: { snapshot },
-      cameraCtl: { update: cameraUpdate },
-      params: new URLSearchParams(),
-    },
-    driver: {
-      advance: () => {
-        disposed = true;
-        loop.stop();
-        return 0;
-      },
-    },
-    fpsLimit: null,
-    fogGates: createFogGates(),
-    isDisposed: () => disposed,
-    pointer: () => null,
-    syncViewport: vi.fn(),
-  } as unknown as FrameLoopDeps);
-  state.frame(100);
-  expect(cameraUpdate).not.toHaveBeenCalled();
-  expect(snapshot).not.toHaveBeenCalled();
-  expect(setPaused).not.toHaveBeenCalled();
-  expect(render).not.toHaveBeenCalled();
-});

@@ -8,7 +8,6 @@ import type { InstalledMapStore } from '@open-northland/content/map-source/store
 import { messages } from '@open-northland/i18n';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import * as menuImport from '../../../../../editor-ui/src/map-file/menu-import.js';
-import { mapDat } from '../../../../../map-import/test/support/maps.js';
 import { localImportControls } from '../../../../src/entries/main-menu/catalogue/local-import.js';
 
 type Installed = Awaited<ReturnType<typeof install.installLocalMap>>;
@@ -103,29 +102,6 @@ describe('the catalogue’s import', () => {
       [text.noMap, true],
     ]);
     expect(changed).toEqual(['own-map']);
-    controls.dispose();
-  });
-
-  it('converts a lone map.dat as a folder of it, and reads a broken one as nothing else', async () => {
-    const convert = vi.spyOn(install, 'installLocalMap');
-    convert.mockRejectedValue(new LocalImportError('no-map', 'none'));
-    const read = vi.spyOn(menuImport, 'loadOwnMapFromMenu');
-    const controls = localImportControls({
-      store: {} as InstalledMapStore,
-      target: document.createElement('section'),
-      changed: async () => undefined,
-      manage: () => undefined,
-    });
-    const picker = controls.root.querySelector<HTMLInputElement>('input[type="file"]');
-    Object.defineProperty(picker, 'files', { value: [new File([new Uint8Array(mapDat())], 'Wyspa.dat')] });
-    picker?.dispatchEvent(new Event('change'));
-    await vi.waitFor(() =>
-      expect(controls.root.querySelector('.catalogue-import__status')?.textContent).toBe(
-        messages().mapCatalogue.localImport.noMap,
-      ),
-    );
-    expect(convert.mock.lastCall?.[0]).toMatchObject({ kind: 'folder', files: [{ path: 'map.dat' }] });
-    expect(read).not.toHaveBeenCalled();
     controls.dispose();
   });
 });

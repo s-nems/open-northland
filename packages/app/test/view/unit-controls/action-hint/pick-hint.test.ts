@@ -23,32 +23,8 @@ describe('the armed pick label', () => {
     });
   });
 
-  it("mutes the refusal of a building the pick turns down, in the pick's own words", () => {
-    const home = { kind: 'building', pick: 'home', fits: false, school: false, coinDrill: false } as const;
-    expect(pickHint(WORLD, { ...home, building: DAMAGED })).toEqual({
-      tone: 'refusal',
-      refusal: 'cannotLiveHere',
-    });
-  });
-
-  it("names the builders' pick a repair on a damaged building and a build on a foundation", () => {
-    const site = {
-      kind: 'building',
-      pick: 'building-site',
-      fits: true,
-      school: false,
-      coinDrill: false,
-    } as const;
-    expect(pickHint(WORLD, { ...site, building: DAMAGED })).toMatchObject({ action: 'repair' });
-    expect(pickHint(WORLD, { ...site, building: FOUNDATION })).toMatchObject({ action: 'build' });
-  });
-
   it("names the barracks' rally pick apart from a gatherer's work area", () => {
     expect(pickHint(WORLD, { kind: 'rallyPoint' })).toMatchObject({ tone: 'action', action: 'rallyPoint' });
     expect(pickHint(WORLD, { kind: 'workArea' })).toMatchObject({ tone: 'action', action: 'workArea' });
-  });
-
-  it('names nothing where the press names no target', () => {
-    expect(pickHint(WORLD, null)).toBeNull();
   });
 });

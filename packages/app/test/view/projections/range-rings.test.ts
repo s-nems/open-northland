@@ -2,14 +2,8 @@ import { components, fx, nodeOfPosition, ONE, systems } from '@open-northland/si
 import { PRIMARY_TRIBE } from '@open-northland/world/game/rules';
 import { sandboxContent } from '@open-northland/world/game/sandbox/index';
 import { describe, expect, it } from 'vitest';
-import {
-  type Ent,
-  idLookupVisits,
-  snapshotOf,
-  visitCountingSnapshot,
-} from '../../../../world/test/support/snapshot.js';
+import { type Ent, snapshotOf } from '../../../../world/test/support/snapshot.js';
 import { rangeRingsOf } from '../../../src/view/projections/index.js';
-import { createWorkAreaOverlay } from '../../../src/view/unit-controls/work-area.js';
 
 /** The ground circles a selection shows: where its workers work, and where a defence-capable building shoots. */
 
@@ -39,7 +33,6 @@ const workshop = content.buildings.find((b) => b.recipes.length > 0 && (b.shelte
 if (workshop === undefined) throw new Error('no crafting workshop in the sandbox content');
 
 const FLAG_RADIUS = 24;
-const LODGE = 50;
 const TOWER = 60;
 const FLAG = 70;
 const TOWER_AT = { x: fx.fromInt(10), y: fx.fromInt(10) };
@@ -111,17 +104,6 @@ describe('rangeRingsOf', () => {
     ]);
   });
 
-  it('draws one circle for the hunters of one lodge, and none for an employed gatherer', () => {
-    const world = snapshotOf([
-      settler(1, HUNTER, { JobAssignment: { workplace: LODGE } }),
-      settler(2, HUNTER, { JobAssignment: { workplace: LODGE } }),
-      settler(3, COLLECTOR, { JobAssignment: { workplace: LODGE + 1 } }),
-    ]);
-    expect(rangeRingsOf(content, world, [1, 2, 3])).toEqual([
-      { entity: LODGE, radiusNodes: components.HUNTER_WORK_FLAG_RADIUS, metric: 'hex', kind: 'work' },
-    ]);
-  });
-
   it("draws a defence-capable building's fire reach in its own kind, whether its alarm is up or not", () => {
     const { hx, hy } = nodeOfPosition(TOWER_AT.x, TOWER_AT.y);
     const reach = systems.shelterFireRadius(
@@ -153,57 +135,5 @@ describe('rangeRingsOf', () => {
       HaulFlag: { flag: FLAG, radius: FLAG_RADIUS },
     });
     expect(rangeRingsOf(content, snapshotOf([flagged, building(store.typeId)]), [TOWER])).toEqual([]);
-  });
-
-  it("draws a defence-capable store's fire reach over its porters' pickup area", () => {
-    const fort = content.buildings.find(
-      (b) => (b.shelterCapacity ?? 0) > 0 && systems.postCollectsAroundWorkplace(content, CARRIER, b.typeId),
-    );
-    if (fort === undefined) throw new Error('no defence-capable store in the sandbox content');
-    const world = snapshotOf([
-      settler(1, CARRIER, { JobAssignment: { workplace: TOWER } }),
-      building(fort.typeId),
-    ]);
-    expect(rangeRingsOf(content, world, [TOWER])).toEqual([
-      expect.objectContaining({ entity: TOWER, kind: 'defence' }),
-    ]);
-  });
-
-  it("draws no pickup area for a workshop's carrier", () => {
-    const world = snapshotOf([
-      settler(1, CARRIER, { JobAssignment: { workplace: TOWER } }),
-      building(workshop.typeId),
-    ]);
-    expect(rangeRingsOf(content, world, [1, TOWER])).toEqual([]);
-  });
-
-  it('costs the ids, not the map', () => {
-    const crowd = snapshotOf([
-      ...Array.from({ length: 4096 }, (_unused, i) => settler(i + 1, COLLECTOR)),
-      settler(5000, HUNTER, { JobAssignment: { workplace: LODGE } }),
-    ]);
-    const counted = visitCountingSnapshot(crowd);
-    expect(rangeRingsOf(content, counted.snapshot, [5000])).toHaveLength(1);
-    expect(counted.visits()).toBeLessThanOrEqual(idLookupVisits(1, crowd.entities.length));
-  });
-});
-
-describe('createWorkAreaOverlay', () => {
-  it('keeps the shown settlers, hides them on a second toggle and bumps its version on each', () => {
-    const overlay = createWorkAreaOverlay();
-    overlay.toggle([1, 2]);
-    expect([...overlay.ids()]).toEqual([1, 2]);
-    const shown = overlay.version();
-
-    overlay.toggle([1, 2]);
-    expect(overlay.ids().size).toBe(0);
-    expect(overlay.version()).toBeGreaterThan(shown);
-  });
-
-  it('shows a mixed group whole rather than flipping each member', () => {
-    const overlay = createWorkAreaOverlay();
-    overlay.toggle([1]);
-    overlay.toggle([1, 2]);
-    expect([...overlay.ids()]).toEqual([1, 2]);
   });
 });

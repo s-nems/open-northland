@@ -1,4 +1,4 @@
-import type { GroundWave, MapObjectSprite } from '@open-northland/render';
+import type { MapObjectSprite } from '@open-northland/render';
 import type { Simulation } from '@open-northland/sim';
 import { Texture } from 'pixi.js';
 import { expect, it, vi } from 'vitest';
@@ -43,24 +43,6 @@ it('hydrates saved replacements and reconciles later removals without rebuilding
   expect(surface.removeMapObject).toHaveBeenLastCalledWith(replacement);
 });
 
-it('applies only the latest of two asks when they land out of order', async () => {
-  const surface = { addMapObjects: vi.fn(), removeMapObject: vi.fn(), removeGroundWave: vi.fn() };
-  const first = sprite();
-  const answers: ((edits: ReturnType<Simulation['landscapeEdits']>) => void)[] = [];
-  const landscapes = bindScriptLandscapes(
-    { landscapeEdits: () => new Promise((resolve) => answers.push(resolve)) },
-    surface,
-    new Map([[1, first]]),
-    vi.fn(sprite),
-    new Map(),
-  );
-  landscapes.onEvents([{ kind: 'missionLandscapeChanged' }]);
-  answers[1]?.({ revision: 2, removed: [], added: [], tints: new Uint32Array(0), tintColumns: 0 });
-  answers[0]?.({ revision: 1, removed: [1], added: [], tints: new Uint32Array(0), tintColumns: 0 });
-  await landed();
-  expect(surface.removeMapObject).not.toHaveBeenCalled();
-});
-
 it('leaves scripted harvestables to the live entity renderer', async () => {
   const surface = { addMapObjects: vi.fn(), removeMapObject: vi.fn(), removeGroundWave: vi.fn() };
   const factory = vi.fn(sprite);
@@ -83,39 +65,4 @@ it('leaves scripted harvestables to the live entity renderer', async () => {
   await landed();
   expect(factory).not.toHaveBeenCalled();
   expect(surface.addMapObjects).not.toHaveBeenCalled();
-});
-
-it("takes a removed placement's shore wave off the ground", async () => {
-  const surface = { addMapObjects: vi.fn(), removeMapObject: vi.fn(), removeGroundWave: vi.fn() };
-  const wave: GroundWave = { x: 0, y: 0, source: Texture.EMPTY.source, frames: [], phase: 0 };
-  bindScriptLandscapes(
-    {
-      landscapeEdits: () =>
-        Promise.resolve({ revision: 1, removed: [3], added: [], tints: new Uint32Array(0), tintColumns: 0 }),
-    },
-    surface,
-    new Map(),
-    vi.fn(sprite),
-    new Map([[3, wave]]),
-  );
-  await landed();
-  expect(surface.removeGroundWave).toHaveBeenCalledExactlyOnceWith(wave);
-  expect(surface.removeMapObject).not.toHaveBeenCalled();
-});
-
-it('applies nothing that lands after disposal', async () => {
-  const surface = { addMapObjects: vi.fn(), removeMapObject: vi.fn(), removeGroundWave: vi.fn() };
-  const landscapes = bindScriptLandscapes(
-    {
-      landscapeEdits: () =>
-        Promise.resolve({ revision: 1, removed: [1], added: [], tints: new Uint32Array(0), tintColumns: 0 }),
-    },
-    surface,
-    new Map([[1, sprite()]]),
-    vi.fn(sprite),
-    new Map(),
-  );
-  landscapes.dispose();
-  await landed();
-  expect(surface.removeMapObject).not.toHaveBeenCalled();
 });

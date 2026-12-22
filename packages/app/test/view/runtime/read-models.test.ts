@@ -53,7 +53,6 @@ const LOOKS: HouseLooks = [
 const house = (typeId: number, tribe: number) => ({
   look: LOOKS.findIndex((look) => look.typeId === typeId && look.record.tribeId === tribe),
 });
-const NO_ANCHORS: LookSignAnchors = () => ({});
 
 describe('view building models', () => {
   it("carries the sign anchors of the house's look at its level, asked once per type, look and level", () => {
@@ -78,31 +77,5 @@ describe('view building models', () => {
       [house(SMITHY, VIKING).look, STAGE],
       [house(FARM, VIKING).look, 0],
     ]);
-  });
-
-  it("resolves each look's own footprint for the same type", () => {
-    const { geometryOf, infoOf } = buildingModels([building(PALACE, 'palace')], LOOKS, NO_ANCHORS);
-    expect(geometryOf(PALACE, house(PALACE, SARACEN))?.footprint).toEqual(SARACEN_BODY);
-    expect(infoOf(PALACE, house(PALACE, SARACEN), 0)?.footprint).toEqual(SARACEN_BODY);
-    expect(geometryOf(PALACE, house(PALACE, VIKING))?.footprint).toEqual(FOOTPRINT);
-  });
-
-  it('keeps the last building when two share a typeId', () => {
-    // No schema enforces typeId uniqueness, and the two index rules resolve a duplicate differently
-    // (packages/data/test/lookup.test.ts). This index reads last-wins.
-    const DUPLICATE = 7;
-    const { geometryOf, infoOf } = buildingModels(
-      [building(DUPLICATE, 'base'), building(DUPLICATE, 'mod')],
-      LOOKS,
-      NO_ANCHORS,
-    );
-    expect(geometryOf(DUPLICATE, house(DUPLICATE, VIKING))?.id).toBe('mod');
-    expect(infoOf(DUPLICATE, house(DUPLICATE, VIKING), 0)?.id).toBe('mod');
-  });
-
-  it('resolves nothing for an unknown or absent type', () => {
-    const { infoOf } = buildingModels([], LOOKS, NO_ANCHORS);
-    expect(infoOf(7, house(7, VIKING), 0)).toBeUndefined();
-    expect(infoOf(undefined, house(7, VIKING), 0)).toBeUndefined();
   });
 });

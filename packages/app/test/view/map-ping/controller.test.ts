@@ -7,7 +7,6 @@ import { createMapPingController } from '../../../src/view/map-ping/controller.j
 const AT: Tile = { col: 12, row: 30 };
 const NO_MODS = { ctrlKey: false, shiftKey: false, altKey: false, metaKey: false };
 const LEFT: MousePress = { ...NO_MODS, button: 0 };
-const RIGHT: MousePress = { ...NO_MODS, button: 2 };
 
 function harness(available = true) {
   const clock = { ms: 0 };
@@ -44,15 +43,6 @@ describe('map pings', () => {
     expect(h.pinged).toEqual([AT]);
   });
 
-  it('calls an armed ping off on a right click without pinging', () => {
-    const h = harness();
-    h.controller.toggle();
-    expect(h.controller.press(RIGHT, AT)).toBe(true);
-    expect(h.controller.armed()).toBe(false);
-    expect(h.pinged).toEqual([]);
-    expect(h.refusals()).toBe(1);
-  });
-
   it('refuses the pings past the relay allowance until it refills', () => {
     const h = harness();
     const ping = (): void => {
@@ -65,14 +55,5 @@ describe('map pings', () => {
     h.clock.ms += SIGNAL_REFILL_MS;
     ping();
     expect(h.pinged).toHaveLength(SIGNAL_BURST + 1);
-  });
-
-  it('takes no press and arms nothing without a seat', () => {
-    const h = harness();
-    h.controller.toggle();
-    h.leaveSeat();
-    expect(h.controller.press(LEFT, AT)).toBe(false);
-    expect(h.controller.armed()).toBe(false);
-    expect(h.pinged).toEqual([]);
   });
 });

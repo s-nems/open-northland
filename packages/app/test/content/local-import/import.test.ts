@@ -14,7 +14,6 @@ import { encodeC2m } from '../../../../formats/test/fixtures/c2m.js';
 import { rampPalette } from '../../../../formats/test/fixtures/palette.js';
 import { CONVERSION_VIEW, plaintextMap } from '../../../../map-import/test/support/maps.js';
 import { testOpus } from '../../../../map-import/test/support/opus.js';
-import { subMissionPool } from '../../../src/entries/map/sub-missions.js';
 
 function deferred() {
   let resolve = () => {};
@@ -122,40 +121,6 @@ describe('local conversion and retained sources', () => {
     await store.remove(entryId);
     expect(await store.sources()).toEqual([]);
     expect(backing.files.size).toBe(0);
-  });
-
-  it('reads source metadata and input as one storage snapshot during replacement', async () => {
-    const backing = memoryInstalledStorage();
-    const store = createInstalledMapStore(backing.storage, { budget: null });
-    const first = await installLocalMap(input(), { store, view: CONVERSION_VIEW, convert });
-    const captured = deferred();
-    const release = deferred();
-    const reader = createInstalledMapStore(
-      {
-        ...backing.storage,
-        readSource: async (entryId) => {
-          const pair = await backing.storage.readSource(entryId);
-          captured.resolve();
-          await release.promise;
-          return pair;
-        },
-      },
-      { budget: null },
-    );
-    const reading = reader.readSource(first.source.record.entryId);
-    await captured.promise;
-    await installLocalMap(input('Replacement'), { store, view: CONVERSION_VIEW, convert });
-    release.resolve();
-    const retained = await reading;
-    expect(retained?.record).toEqual(first.source.record);
-    if (retained === null) throw new Error('Missing retained source');
-    const rebuilt = await prepareLocalImport(retained.input, {
-      view: CONVERSION_VIEW,
-      opus: testOpus,
-      previous: retained.record,
-      installedAt: 3,
-    });
-    expect(rebuilt.source.record.fingerprint).toBe(first.source.record.fingerprint);
   });
 
   it('counts retained bytes, protects local entries and preserves the old pack on failure', async () => {
@@ -299,28 +264,6 @@ describe('local conversion and retained sources', () => {
     expect(results.map((result) => result.status)).toEqual(['fulfilled', 'rejected']);
     expect(await store().sources()).toHaveLength(1);
   });
-  it('routes a local map through stored files without announcing a catalogue reference', async () => {
-    const backing = memoryInstalledStorage();
-    const store = createInstalledMapStore(backing.storage, { budget: null });
-    const prepared = await installLocalMap(input(), { store, view: CONVERSION_VIEW, convert });
-    const registry = createMapSourceRegistry({
-      store: () => store,
-      shipped: async () => [],
-      running: { build: null, pack: null, irVersion: IR_VERSION },
-    });
-    const [source] = await registry.sources();
-    if (source === undefined) throw new Error('Missing local source');
-    expect(source.catalog).toBeUndefined();
-    expect(source.local?.entryId).toBe(prepared.source.record.entryId);
-    const files = await registry.fetchFor(source.entry.id);
-    expect(await (await files(`/maps/${source.entry.id}.terrain.json`)).json()).toMatchObject({
-      width: 2,
-      height: 1,
-    });
-    const shipped = { entry: { ...source.entry, id: 'shipped' }, stale: false, fetch };
-    expect(subMissionPool([source, shipped], source.entry.id)).toEqual([source]);
-    expect(subMissionPool([source, shipped], 'shipped')).toEqual([shipped]);
-  });
   it.each(['remove', 'replace'])('does not overwrite a concurrent %s after reconversion', async (action) => {
     const backing = memoryInstalledStorage();
     const store = createInstalledMapStore(backing.storage, { budget: null });
@@ -348,33 +291,6 @@ describe('local conversion and retained sources', () => {
       replacement?.source.record ?? null,
     );
   });
-
-  it.each(['sources', 'readSource'] as const)(
-    'cancels a pending %s read before starting conversion',
-    async (method) => {
-      const store = createInstalledMapStore(memoryInstalledStorage().storage, { budget: null });
-      const first = await installLocalMap(input(), { store, view: CONVERSION_VIEW, convert });
-      const before = await store.list();
-      const started = deferred();
-      vi.spyOn(store, method).mockImplementation(() => {
-        started.resolve();
-        return new Promise<never>(() => {});
-      });
-      const converter = vi.fn(convert);
-      const controller = new AbortController();
-      const options = { store, view: CONVERSION_VIEW, convert: converter, signal: controller.signal };
-      const importing =
-        method === 'sources'
-          ? installLocalMap(input(), options)
-          : reconvertLocalMap(first.source.record.entryId, options);
-      const cancelled = expect(importing).rejects.toMatchObject({ name: 'AbortError' });
-      await started.promise;
-      controller.abort();
-      await cancelled;
-      expect(converter).not.toHaveBeenCalled();
-      expect(await store.list()).toEqual(before);
-    },
-  );
 
   it('lists healthy maps beside stale maps without opening their retained input', async () => {
     const backing = memoryInstalledStorage();

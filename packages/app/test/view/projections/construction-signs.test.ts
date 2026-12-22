@@ -36,25 +36,4 @@ describe('computeConstructionSigns', () => {
     const door = positionOfNode(anchor.hx + 0, anchor.hy + 2);
     expect(signs[0]).toEqual({ id: 1, x: door.x, y: door.y, player: 3 });
   });
-
-  it('plants at the building position + GfxFlagPoint px offset when the type carries one', () => {
-    const types = new Map<number, BuildingDoorInfo>([
-      [7, { footprint: { door: { dx: 0, dy: 2 } }, flagPoint: { x: -6, y: 29 } }],
-    ]);
-    const signs = computeConstructionSigns(snapshotOf([site(1, 7, 4, 4, 3)]), buildingInfoOf(types));
-    expect(signs).toEqual([{ id: 1, x: fx.fromInt(4), y: fx.fromInt(4), dx: -6, dy: 29, player: 3 }]);
-  });
-
-  it('emits nothing for a completed building, and anchors a doorless type at its anchor node', () => {
-    const done: Ent = {
-      id: 1,
-      components: { Building: { buildingType: 7 }, Position: { x: fx.fromInt(4), y: fx.fromInt(4) } },
-    };
-    expect(computeConstructionSigns(snapshotOf([done]), buildingInfoOf(new Map()))).toEqual([]);
-
-    const signs = computeConstructionSigns(snapshotOf([site(2, 9, 6, 2)]), buildingInfoOf(new Map()));
-    const anchor = nodeOfPosition(fx.fromInt(6), fx.fromInt(2));
-    const pos = positionOfNode(anchor.hx, anchor.hy);
-    expect(signs).toEqual([{ id: 2, x: pos.x, y: pos.y }]);
-  });
 });

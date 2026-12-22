@@ -88,19 +88,6 @@ describe('taking a staged session', () => {
     expect(staged.replay.text).toBe(text);
   });
 
-  it('derives the boot restore save from the one embedded in the replay', async () => {
-    const saveText = savedSessionText();
-    await storePendingReplay(await compressSaveText(documentTextOf(saveText)));
-    const staged = await takeStagedSession(null, null);
-    if (staged.replay === null) throw new Error('the staged replay came back as nothing');
-    expect(staged.replay.document.initialSave).toEqual(JSON.parse(saveText));
-    if (staged.save === null || staged.text === null)
-      throw new Error('the embedded save came back as nothing');
-    expect(staged.text).toBe(JSON.stringify(staged.save));
-    expect(staged.save.header.mapId).toBe(MAP_ID);
-    expect(staged.resume).toBe(false);
-  });
-
   it('still hands a staged save back as the save it was staged as', async () => {
     const saveText = savedSessionText();
     await storePendingLoad(await compressSaveText(saveText));

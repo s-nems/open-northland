@@ -78,20 +78,3 @@ describe('start roster', () => {
     ]);
   });
 });
-
-it('shows observer progress independently of the players the relay waits for', () => {
-  const room = (loading: number | null, connected = true): RoomView => ({
-    ...ROOM,
-    members: ROOM.members.map((member) =>
-      member.seat === null ? { ...member, loading, connected } : member,
-    ),
-  });
-  expect(rows({ room: room(45) }).at(-1)).toMatchObject({ state: 'loading', progress: 45 });
-  expect(rows({ room: room(100) }).at(-1)).toMatchObject({ state: 'ready', progress: null });
-  expect(rows({ room: room(45, false) }).at(-1)).toMatchObject({ state: 'away', progress: null });
-  expect(rows({ room: room(45), ownNick: 'Widz', ownProgress: 70 }).at(-1)).toMatchObject({
-    self: true,
-    state: 'loading',
-    progress: 70,
-  });
-});

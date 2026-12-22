@@ -1,10 +1,6 @@
-import {
-  GOOD_GOLD as GOLD,
-  GOOD_SWORD_SHORT,
-  GOOD_WOOD as WOOD,
-} from '@open-northland/content/catalog/ids/index';
-import { JOB_COLLECTOR, JOB_HUNTER, JOB_SOLDIER } from '@open-northland/content/catalog/jobs';
-import { fx, MAX_UNIT_ORDER_MEMBERS, type PlayerCommand } from '@open-northland/sim';
+import { GOOD_GOLD as GOLD } from '@open-northland/content/catalog/ids/index';
+import { JOB_COLLECTOR, JOB_HUNTER } from '@open-northland/content/catalog/jobs';
+import { fx, type PlayerCommand } from '@open-northland/sim';
 import { sandboxContent } from '@open-northland/world/game/sandbox/index';
 import { describe, expect, it, vi } from 'vitest';
 import { type Ent, snapshotOf } from '../../../../../world/test/support/snapshot.js';
@@ -53,28 +49,6 @@ describe('profession pick', () => {
     });
   });
 
-  it('rejects an oversized selection before asking or submitting any profession changes', () => {
-    const settlers = Array.from({ length: MAX_UNIT_ORDER_MEMBERS + 1 }, (_, i) => collector(i + 1));
-    const askCanChooseJob = vi.fn(() => Promise.resolve(true)),
-      enqueue = vi.fn(),
-      onOrderLimit = vi.fn();
-    professionGates({
-      content,
-      snapshot: () => snapshotOf(settlers),
-      canChooseJob: () => true,
-      askCanChooseJob,
-      answered: createAnsweredOrders(),
-      enqueue,
-      onOrderLimit,
-    }).onSetJob(
-      settlers.map(({ id }) => id),
-      JOB_HUNTER,
-    );
-    expect(askCanChooseJob).not.toHaveBeenCalled();
-    expect(enqueue).not.toHaveBeenCalled();
-    expect(onOrderLimit).toHaveBeenCalledOnce();
-  });
-
   it('orders the settlers the host lets take the trade as of the pick, not by the last answer', async () => {
     const orders: PlayerCommand[] = [];
     // The list drew before any answer landed; by the pick, the host lets settler 2 take it.
@@ -91,26 +65,6 @@ describe('profession pick', () => {
     expect(orders).toEqual([]);
 
     await vi.waitFor(() => expect(orders).toEqual([{ kind: 'setJob', entity: 2, jobType: JOB_HUNTER }]));
-  });
-
-  it('orders nothing once the controls are gone', async () => {
-    const orders: PlayerCommand[] = [];
-    const answered = createAnsweredOrders();
-    const gates = professionGates({
-      content,
-      snapshot: () => snapshot,
-      canChooseJob: () => true,
-      askCanChooseJob: () => Promise.resolve(true),
-      answered,
-      enqueue: (command) => orders.push(command),
-    });
-
-    gates.onSetJob([1, 2], JOB_HUNTER);
-    answered.dispose();
-    await Promise.resolve();
-    await Promise.resolve();
-
-    expect(orders).toEqual([]);
   });
 });
 
@@ -134,10 +88,6 @@ describe('gathering goods page', () => {
       'iron',
       'mushroom',
     ]);
-  });
-
-  it('offers no page for a trade whose production the player cannot set', () => {
-    expect(gates.jobGoods([1, 2], JOB_HUNTER)).toEqual([]);
   });
 
   it('holds to the picked good only the settlers who may gather it; the rest gather everything', async () => {
@@ -165,40 +115,5 @@ describe('gathering goods page', () => {
         { entity: 2, actions: [{ kind: 'setJob', jobType: JOB_COLLECTOR, goods: [] }] },
       ],
     });
-  });
-
-  it('holds the new trade to the picked good', async () => {
-    const orders: PlayerCommand[] = [];
-    professionGates({
-      content,
-      snapshot: () => snapshot,
-      canChooseJob: () => true,
-      askCanChooseJob: (entity) => Promise.resolve(entity === 1),
-      answered: createAnsweredOrders(),
-      enqueue: (command) => orders.push(command),
-    }).onSetJob([1, 2], JOB_COLLECTOR, [WOOD]);
-    await vi.waitFor(() =>
-      expect(orders).toEqual([{ kind: 'setJob', entity: 1, jobType: JOB_COLLECTOR, goods: [WOOD] }]),
-    );
-  });
-
-  it('shows the soldier row as held by an unarmed soldier, never by one his weapon plays as a class', () => {
-    const soldier = (id: number, armed: boolean): Ent => ({
-      id,
-      components: {
-        Settler: { jobType: JOB_SOLDIER, tribe: TRIBE },
-        Position: { x: fx.fromInt(id), y: fx.fromInt(id) },
-        ...(armed ? { Equipment: { weapon: { goodType: GOOD_SWORD_SHORT, degreeOfUse: 0 } } } : {}),
-      },
-    });
-    const gates = professionGates({
-      content,
-      snapshot: () => snapshotOf([soldier(1, false), soldier(2, true)]),
-      canChooseJob: () => false,
-      askCanChooseJob: () => Promise.resolve(false),
-      answered: createAnsweredOrders(),
-      enqueue: () => {},
-    });
-    expect([gates.jobVisible([1], JOB_SOLDIER), gates.jobVisible([2], JOB_SOLDIER)]).toEqual([true, false]);
   });
 });

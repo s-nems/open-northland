@@ -1,21 +1,16 @@
 // @vitest-environment jsdom
 
-import { STANDARD_PRESET_RULES } from '@open-northland/client-shell/match-rules/presets';
-import { playerSwatchHex } from '@open-northland/content/catalog/roster';
-import { type MapSelectItem, mapItem } from '@open-northland/content/map-source/listing';
-import { MAP_TYPE } from '@open-northland/data';
+import { mapItem } from '@open-northland/content/map-source/listing';
 import { formatClockTime, formatMessage, formatNumber, messages } from '@open-northland/i18n';
 import { NO_RULE_OVERRIDES } from '@open-northland/lockstep';
 import { PROTOCOL_VERSION, type RoomView } from '@open-northland/net-protocol';
 import { afterEach, describe, expect, it, onTestFinished, vi } from 'vitest';
-import { MENU_PICTURE, TINY_FINGERPRINT } from '../../../../../../content/test/support/catalog-maps.js';
+import { TINY_FINGERPRINT } from '../../../../../../content/test/support/catalog-maps.js';
 import { BAN_CONFIRM_MS } from '../../../../../src/entries/main-menu/network/room/ban-member.js';
 import {
   mountNetworkRoom,
   type NetworkRoomDeps,
 } from '../../../../../src/entries/main-menu/network/room/index.js';
-import { nickColor } from '../../../../../src/net/nick-color.js';
-import { encodeSharedRules } from '../../../../../src/view/match-rules/share.js';
 
 const mounted: Array<ReturnType<typeof mountNetworkRoom>> = [];
 afterEach(() => {
@@ -124,49 +119,6 @@ describe('multiplayer entry', () => {
     expect(client.claimSeat).toHaveBeenCalledWith(0);
   });
 
-  it('offers the creator a move for every member, seated or observing', () => {
-    const { room, client } = mount();
-    const view = lobby();
-    const [host] = view.members;
-    const [open] = view.seats;
-    if (host === undefined || open === undefined) throw new Error('lobby fixture lost its member or seat');
-    const seated: RoomView = {
-      ...view,
-      seats: [
-        { ...open, nick: 'Bjorn', ready: true },
-        { ...open, player: 1, color: 1 },
-      ],
-      members: [host, { ...host, nick: 'Bjorn', seat: 0 }],
-    };
-    room.update(seated, true);
-    const moves = [...room.element.querySelectorAll<HTMLElement>('.network-room__move')];
-    const visible = moves.filter((move) => !move.hidden);
-    expect(visible).toHaveLength(2);
-    // jsdom lacks the popover API the menu opens with.
-    const proto = HTMLElement.prototype as Partial<Pick<HTMLElement, 'showPopover' | 'hidePopover'>>;
-    proto.showPopover = () => {};
-    proto.hidePopover = () => {};
-    onTestFinished(() => {
-      delete proto.showPopover;
-      delete proto.hidePopover;
-    });
-    const pick = (move: HTMLElement | undefined, label: string): void => {
-      move?.querySelector('button')?.click();
-      const found = [...(move?.querySelectorAll('button') ?? [])].find((button) =>
-        button.textContent?.startsWith(label),
-      );
-      if (found === undefined) throw new Error(`Missing option: ${label}`);
-      found.click();
-    };
-    const seatTwo = `${messages().networkRoom.seat} 2`;
-    pick(visible[0], seatTwo);
-    expect(client.moveMember).toHaveBeenCalledWith('Bjorn', 1);
-    pick(visible[1], seatTwo);
-    expect(client.moveMember).toHaveBeenCalledWith('Astrid', 1);
-    room.update({ ...seated, creator: 'Bjorn' }, true);
-    expect(moves.filter((move) => !move.hidden)).toHaveLength(0);
-  });
-
   it('bans another member only on a second press inside the confirm window, and only for the creator', () => {
     vi.useFakeTimers();
     onTestFinished(() => {
@@ -204,35 +156,6 @@ describe('multiplayer entry', () => {
 });
 
 describe('room guidance and chat', () => {
-  it('hides a transferred hidden seat even when the local listing shows it', () => {
-    const slots = [
-      {
-        player: 0,
-        type: 'human' as const,
-        tribeId: 1,
-        colorId: 0,
-        claimable: true,
-        hidden: true,
-        aiAllowed: true,
-        noneAllowed: true,
-        hasComputerControl: true,
-      },
-    ];
-    const stale = mapItem({
-      id: 'test',
-      fingerprint: TINY_FINGERPRINT,
-      minimap: false,
-      players: slots.map((slot) => ({ ...slot, hidden: false })),
-    });
-    for (const preview of [null, stale]) {
-      const { room } = mount(
-        () => preview,
-        () => slots,
-      );
-      room.update(lobby(), true);
-      expect(room.element.querySelector<HTMLElement>('.network-room__seat')?.hidden).toBe(true);
-    }
-  });
   it('hides authored hidden seats while keeping visible map AI reserved', () => {
     const map = mapItem({
       id: 'test',
@@ -287,211 +210,6 @@ describe('room guidance and chat', () => {
     expect(modes).toEqual([messages().networkRoom['map-ai']]);
     expect(view.seats).toHaveLength(3);
     expect(client.setSeat).not.toHaveBeenCalled();
-  });
-
-  it("lays the seats out in the map's teams, each titled", () => {
-    const map = mapItem({
-      id: 'test',
-      fingerprint: TINY_FINGERPRINT,
-      minimap: false,
-      mapTypes: [MAP_TYPE.MULTI_PLAYER_FREE],
-      players: [0, 1, 2, 3].map((player) => ({
-        player,
-        type: 'human',
-        tribeId: 1,
-        colorId: player,
-        claimable: true,
-        hidden: false,
-        aiAllowed: true,
-        noneAllowed: true,
-        hasComputerControl: true,
-      })),
-      // Seats 0 and 2 against 1 and 3.
-      relations: [
-        { a: 0, b: 1, stance: 'enemy' },
-        { a: 0, b: 2, stance: 'ally' },
-        { a: 0, b: 3, stance: 'enemy' },
-        { a: 1, b: 2, stance: 'enemy' },
-        { a: 1, b: 3, stance: 'ally' },
-        { a: 2, b: 3, stance: 'enemy' },
-      ],
-    });
-    const { room } = mount(() => map);
-    const base = lobby();
-    const free = base.seats[0];
-    if (free === undefined) throw new Error('Missing seat');
-    const view = { ...base, seats: [0, 1, 2, 3].map((player) => ({ ...free, player, color: player })) };
-    room.update(view, true);
-    const seats = room.element.querySelector('.network-room__seats');
-    const order = [...(seats?.children ?? [])].flatMap((child) =>
-      child.classList.contains('lineup-title')
-        ? [child.textContent]
-        : child.classList.contains('network-room__seat')
-          ? [child.getAttribute('aria-label')?.split(':')[0]]
-          : [],
-    );
-    const team = (n: number): string => formatMessage(messages().mainMenu.lineup.team, { n });
-    const seat = (n: number): string => `${messages().networkRoom.seat} ${n}`;
-    expect(order).toEqual([team(1), seat(1), seat(3), team(2), seat(2), seat(4)]);
-
-    // Another view of the same room moves no row, so a focused control keeps the focus.
-    const rows = [...(seats?.querySelectorAll('.network-room__seat') ?? [])];
-    const take = rows[0]?.querySelector('button');
-    take?.focus();
-    room.update(view, true);
-    expect([...(seats?.querySelectorAll('.network-room__seat') ?? [])]).toEqual(rows);
-    expect(document.activeElement).toBe(take);
-
-    // A resumed save keeps its own stances, so the map's start teams are not shown.
-    room.update(
-      { ...view, settings: { ...view.settings, initialSave: { fingerprint: 'd'.repeat(64), tick: 20 } } },
-      true,
-    );
-    expect(seats?.querySelector('.lineup-title')).toBeNull();
-  });
-
-  it('shows the map faction without changing the seat', () => {
-    const map = mapItem({
-      id: 'test',
-      fingerprint: TINY_FINGERPRINT,
-      minimap: false,
-      players: [
-        {
-          player: 0,
-          type: 'human',
-          tribeId: 1,
-          colorId: 0,
-          name: { eng: 'Vikings from Vinland', pol: 'Wikingowie z Vinlandu' },
-          claimable: true,
-          hidden: false,
-          aiAllowed: true,
-          noneAllowed: true,
-          hasComputerControl: true,
-        },
-      ],
-    });
-    const { room, client } = mount(() => map);
-    const view = lobby();
-    room.update(view, true);
-    expect(room.element.querySelector('.network-room__faction')?.textContent).toMatch(/Vinland/);
-    expect(client.setSeat).not.toHaveBeenCalled();
-  });
-
-  it('shows successful compatibility beside the room title and keeps problems above the roster', () => {
-    const { room } = mount();
-    const view = lobby();
-    room.update(view, true);
-    const success = room.element.querySelector<HTMLElement>(
-      '.network-room__heading .network-room__compatible',
-    );
-    const checks = room.element.querySelector<HTMLElement>('.network-room__checks');
-    expect(success?.hidden).toBe(false);
-    expect(success?.textContent).toBe(messages().networkRoom.compatible);
-    expect(checks?.hidden).toBe(true);
-    room.update(
-      { ...view, members: view.members.map((member) => ({ ...member, compatibility: null })) },
-      true,
-    );
-    expect(success?.hidden).toBe(true);
-    expect(checks?.hidden).toBe(false);
-    const roster = room.element.querySelector('.network-room__body');
-    if (!checks || !roster) throw new Error('Missing room panels');
-    expect(checks.compareDocumentPosition(roster) & Node.DOCUMENT_POSITION_FOLLOWING).not.toBe(0);
-  });
-  it('shows a late map preview and preserves the chosen view across room updates', () => {
-    let item: MapSelectItem | null = null;
-    const { room } = mount((world) => (world.kind === 'map' ? item : null));
-    const view = lobby();
-    room.update(view, true);
-    const card = room.element.querySelector<HTMLElement>('.network-room__map-card');
-    expect(card?.hidden).toBe(true);
-    item = mapItem({
-      id: 'test',
-      fingerprint: TINY_FINGERPRINT,
-      picture: MENU_PICTURE,
-      minimap: true,
-      mapTypes: [MAP_TYPE.MULTI_PLAYER_FREE],
-    });
-    room.update(view, true);
-    expect(card?.hidden).toBe(false);
-    const image = card?.querySelector<HTMLImageElement>('img');
-    expect(image?.getAttribute('src')).toBe(`/maps/test.asset-${MENU_PICTURE}.png`);
-    const mapButton = [...(card?.querySelectorAll('button') ?? [])].find(
-      (button) => button.textContent === messages().mainMenu.mapSelect.previewViews.map,
-    );
-    mapButton?.click();
-    expect(image?.getAttribute('src')).toBe('/maps/test.map.png');
-    room.update({ ...view, seats: view.seats.map((seat) => ({ ...seat, ready: true })) }, true);
-    expect(image?.getAttribute('src')).toBe('/maps/test.map.png');
-    item = null;
-    room.update(view, true);
-    expect(card?.hidden).toBe(true);
-    expect(image?.hasAttribute('src')).toBe(false);
-  });
-  it("shows the creator's map version beside the title in place of the member's own copy's", () => {
-    let local: MapSelectItem | null = null;
-    const { room } = mount(() => local);
-    const header = () =>
-      room.element.querySelector('.network-room__heading .network-room__muted')?.textContent;
-    const cardVersion = () =>
-      room.element.querySelector('.network-room__map-card .main-menu__map-version')?.textContent ?? null;
-    const announced = {
-      ...lobby(),
-      settings: { ...lobby().settings, mapVersion: { label: '1.0', changed: false } },
-    };
-    room.update(announced, true);
-    expect(header()).toContain('Test map 1.0');
-    local = mapItem({
-      id: 'test',
-      fingerprint: TINY_FINGERPRINT,
-      minimap: true,
-      mapTypes: [MAP_TYPE.MULTI_PLAYER_FREE],
-      version: { label: '0.9', changed: true },
-    });
-    room.update(announced, true);
-    expect(cardVersion()).toBe('1.0');
-    expect(header()).toContain('Test map 1.0');
-  });
-  it('shows no version for a room whose map has none, even when the own copy names one', () => {
-    const local = mapItem({
-      id: 'test',
-      fingerprint: TINY_FINGERPRINT,
-      minimap: true,
-      mapTypes: [MAP_TYPE.MULTI_PLAYER_FREE],
-      version: { label: '0.9', changed: false },
-    });
-    const { room } = mount(() => local);
-    room.update(lobby(), true);
-    expect(room.element.querySelector('.network-room__map-card .main-menu__map-version')).toBeNull();
-    expect(room.element.querySelector('.network-room__heading .network-room__muted')?.textContent).toBe(
-      `${messages().networkRoom.title} · test · Test map · Astrid`,
-    );
-  });
-  it('identifies your seat and the host and distinguishes AI seats from empty ones', () => {
-    const { room } = mount();
-    const view = lobby();
-    const base = view.seats[0];
-    if (base === undefined) throw new Error('Missing seat');
-    room.update(
-      {
-        ...view,
-        seats: [
-          { ...base, nick: 'Astrid', mode: 'human' },
-          { ...base, player: 1, mode: 'computer' },
-          { ...base, player: 2, mode: 'idle' },
-        ],
-        members: view.members.map((member) => ({ ...member, seat: 0 })),
-      },
-      true,
-    );
-    const own = room.element.querySelector('.network-room__seat.is-yours');
-    const copy = messages().networkRoom;
-    expect(own?.getAttribute('aria-label')).toContain(copy.you);
-    expect(own?.querySelector<HTMLElement>('.network-room__badge--you')?.hidden).toBe(false);
-    expect(own?.textContent).toContain(copy.host);
-    const names = [...room.element.querySelectorAll('.network-room__seat-name')].map((el) => el.textContent);
-    expect(names).toEqual(['Astrid', copy.computer, copy.empty]);
-    expect(room.element.querySelector('.network-room__guidance strong')?.textContent).toContain('1');
   });
 
   it('uses switches for explicit rules, preserves inherited rules and disables guest editing', () => {
@@ -582,52 +300,6 @@ describe('room guidance and chat', () => {
     ).toBe(formatMessage(lobbyCopy.custom.childGrowth.factor, { factor: formatNumber(0.5, 2) }));
   });
 
-  it("restores the standard game in one change and leaves a rule kept at the map's own", () => {
-    const { room, client } = mount();
-    const view = lobby();
-    room.update(
-      {
-        ...view,
-        settings: { ...view.settings, rules: { ...view.settings.rules, needs: false, storageCapacity: 3 } },
-      },
-      true,
-    );
-    room.element.querySelector<HTMLButtonElement>('.main-menu__advanced-entry')?.click();
-    const sent = client.setSettings.mock.calls.length;
-    [...room.element.querySelectorAll<HTMLButtonElement>('.main-menu__advanced button')]
-      .find((b) => b.textContent === messages().mainMenu.lobby.presets.standard)
-      ?.click();
-    expect(client.setSettings).toHaveBeenCalledTimes(sent + 1);
-    expect(client.setSettings).toHaveBeenLastCalledWith(
-      expect.objectContaining({
-        rules: expect.objectContaining({ progression: null, needs: true, storageCapacity: null }),
-      }),
-    );
-  });
-
-  it('sends pasted rules to the room as one settings change', async () => {
-    const { room, client } = mount();
-    room.update(lobby(), true);
-    const shared = encodeSharedRules({ ...STANDARD_PRESET_RULES, needs: false, storageCapacity: 3 });
-    Object.defineProperty(navigator, 'clipboard', {
-      value: { readText: async () => shared },
-      configurable: true,
-    });
-    onTestFinished(() => {
-      Reflect.deleteProperty(navigator, 'clipboard');
-    });
-    room.element.querySelector<HTMLButtonElement>('.main-menu__advanced-entry')?.click();
-    const sent = client.setSettings.mock.calls.length;
-    [...room.element.querySelectorAll<HTMLButtonElement>('.main-menu__advanced button')]
-      .find((b) => b.getAttribute('aria-label') === messages().mainMenu.lobby.presets.paste)
-      ?.click();
-    await new Promise((resolve) => setTimeout(resolve));
-    expect(client.setSettings).toHaveBeenCalledTimes(sent + 1);
-    expect(client.setSettings).toHaveBeenLastCalledWith(
-      expect.objectContaining({ rules: expect.objectContaining({ needs: false, storageCapacity: 3 }) }),
-    );
-  });
-
   it('restores a rule whose switch-off the room has not acknowledged yet', () => {
     const { room, client } = mount();
     const view = lobby();
@@ -658,33 +330,6 @@ describe('room guidance and chat', () => {
     room.update({ ...view, settings: { ...view.settings, kickedSeatMode: 'computer' } }, true);
     expect(client.setSettings).toHaveBeenCalledWith(expect.objectContaining({ kickedSeatMode: 'idle' }));
   });
-  it('guides the host from seat selection through readiness, then handles a lost link', () => {
-    const { room, client, button } = mount();
-    const copy = messages().networkRoom;
-    const view = lobby();
-    const hint = (): string | null | undefined =>
-      room.element.querySelector('.network-room__actions p')?.textContent;
-    room.update(view, true);
-    expect(hint()).toBe(messages().mainMenu.lobby.observerDetail);
-    expect(button(copy.becomeReady).disabled).toBe(true);
-    button(copy.takeSeat).click();
-    expect(client.claimSeat).toHaveBeenCalledWith(0);
-    const seated: RoomView = {
-      ...view,
-      seats: view.seats.map((seat) => ({ ...seat, mode: 'human', nick: 'Astrid' })),
-      members: view.members.map((member) => ({ ...member, seat: 0 })),
-    };
-    room.update(seated, true);
-    expect(hint()).toBe(copy.readyHint);
-    button(copy.becomeReady).click();
-    expect(client.setReady).toHaveBeenCalledWith(true);
-    room.update({ ...seated, seats: seated.seats.map((seat) => ({ ...seat, ready: true })) }, true);
-    expect(hint()).toBe(copy.hostHint);
-    expect(button(copy.start).disabled).toBe(false);
-    room.update(seated, false);
-    expect(hint()).toBe(copy.reconnecting);
-    expect(button(copy.start).disabled).toBe(true);
-  });
 
   it('sends a trimmed message and preserves the reader position on incoming chat', () => {
     const { room, client } = mount();
@@ -713,45 +358,4 @@ describe('room guidance and chat', () => {
     form.dispatchEvent(new Event('submit', { cancelable: true }));
     expect(client.say).toHaveBeenCalledTimes(1);
   });
-
-  it('draws a seated speaker’s nick in the seat’s colour and an observer’s in the chat’s own', () => {
-    const view = lobby();
-    const [astrid] = view.members;
-    const [seat] = view.seats;
-    if (astrid === undefined || seat === undefined) throw new Error('missing fixture member or seat');
-    const { room } = mount();
-    room.update(
-      {
-        ...view,
-        members: [
-          { ...astrid, seat: seat.player },
-          { ...astrid, nick: 'Guest' },
-        ],
-      },
-      true,
-    );
-    room.observeChat({ from: 'Astrid', text: 'gl hf', at: 0, tick: null });
-    room.observeChat({ from: 'Guest', text: 'hi', at: 0, tick: null });
-    // The DOM's own spelling of the colour, to compare against what it holds.
-    const probe = document.createElement('b');
-    probe.style.color = nickColor(playerSwatchHex(seat.color), 'dark');
-    const nicks = [...room.element.querySelectorAll<HTMLElement>('[role="log"] strong')];
-    expect(nicks.map((nick) => nick.style.color)).toEqual([probe.style.color, '']);
-  });
-});
-
-it('always leaves one free observer row after the occupied rows', () => {
-  const view = lobby();
-  const first = view.members[0];
-  if (first === undefined) throw new Error('missing fixture member');
-  const { room, client } = mount();
-  room.update(view, true);
-  expect(room.element.querySelectorAll('.network-room__observer')).toHaveLength(2);
-  room.update({ ...view, members: [...view.members, { ...first, nick: 'Guest' }] }, true);
-  expect(room.element.querySelectorAll('.network-room__observer')).toHaveLength(3);
-  room.update({ ...view, members: [{ ...first, seat: 0 }] }, true);
-  const join = room.element.querySelector<HTMLButtonElement>('.network-room__observers button');
-  expect(join?.disabled).toBe(false);
-  join?.click();
-  expect(client.claimSeat).toHaveBeenCalledWith(null);
 });

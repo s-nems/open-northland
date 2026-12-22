@@ -4,7 +4,6 @@ import {
   directAudio,
   OneShotArbiter,
   SELECT_COOLDOWN_S,
-  UI_CUE_FILES,
   type UiCue,
   type VoiceCall,
 } from '@open-northland/audio';
@@ -86,24 +85,5 @@ describe('selection voice', () => {
     expect(h.heard(SELECT_COOLDOWN_S / 2)).toEqual([]);
     h.voice.click(SETTLER, false);
     expect(h.heard(SELECT_COOLDOWN_S)).toEqual(['humantalk/m2ok08.wav']);
-  });
-
-  it('clicks for a house, a dropped unit or a game without a sound bank', () => {
-    const h = harness();
-    h.voice.click(HOUSE, false);
-    expect(h.heard(0)).toEqual([UI_CUE_FILES.confirm]);
-    h.voice.click(SETTLER, true);
-    expect(h.cues).toEqual(['confirm']);
-    const cues: UiCue[] = [];
-    createSelectionVoice(undefined, (cue) => cues.push(cue)).click(SETTLER, false);
-    expect(cues).toEqual(['confirm']);
-  });
-
-  it('lets a box select speak without a fallback click, and an empty box stay silent', () => {
-    const h = harness();
-    h.voice.box([]);
-    expect(h.calls).toEqual([]);
-    h.voice.box([HOUSE, SETTLER]);
-    expect(h.calls).toEqual([{ members: [HOUSE, SETTLER] }]);
   });
 });

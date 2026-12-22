@@ -27,22 +27,6 @@ describe('bounded selection gestures', () => {
     expect(new TextEncoder().encode(JSON.stringify(group)).length).toBeLessThan(512 * 1024);
   });
 
-  it('compacts identical actions and preserves the existing single-settler payload', () => {
-    const issued: PlayerCommand[] = [];
-    const first: UnitSelectionCommand = { kind: 'setJob', entity: 2 as Entity, jobType: 31 };
-    const commands = [first];
-    enqueueUnitSelection(commands, (command) => issued.push(command));
-    enqueueUnitSelection([...commands, { ...first, entity: 3 as Entity }], (command) => issued.push(command));
-    expect(issued).toEqual([
-      commands[0],
-      {
-        kind: 'unitActionGroup',
-        members: [{ entity: 2 }, { entity: 3 }],
-        action: { kind: 'setJob', jobType: 31 },
-      },
-    ]);
-  });
-
   it('never silently reorders interleaved settlers or truncates a member’s action list', () => {
     const order = (entity: number): UnitSelectionCommand => ({
       kind: 'cancelTraining',

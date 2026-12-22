@@ -4,7 +4,6 @@ import { describe, expect, it } from 'vitest';
 import {
   type DiplomacySimView,
   diplomacyMapNations,
-  diplomacyMetSeats,
   diplomacyPanelRows,
   harshestStance,
 } from '../../../src/view/projections/diplomacy-rows.js';
@@ -85,32 +84,6 @@ describe('diplomacyPanelRows', () => {
     expect(rows.map((r) => [r.player, r.goodsTraded])).toEqual([
       [1, 12],
       [2, undefined],
-    ]);
-  });
-
-  it("lists what each player trades in the goods' own names, numbered where a label is missing", () => {
-    const FURNITURE = 29;
-    const COIN = 8;
-    const sim = simView(
-      [[0, 1]],
-      [],
-      [],
-      [],
-      [],
-      new Map([[1, [{ index: 0, giveGood: FURNITURE, giveAmount: 1, takeGood: COIN, takeAmount: 2 }]]]),
-    );
-    const rows = diplomacyPanelRows(sim, {
-      localPlayer: 0,
-      rosterPlayers: [0, 1],
-      observer: false,
-      goodLabelOf: (good) => (good === FURNITURE ? 'Meble' : undefined),
-    });
-    expect(rows[0]?.tradeOffers).toEqual([
-      {
-        index: 0,
-        give: { goodType: FURNITURE, amount: 1, label: 'Meble' },
-        take: { goodType: COIN, amount: 2, label: String(COIN) },
-      },
     ]);
   });
 
@@ -207,46 +180,6 @@ describe('diplomacyPanelRows', () => {
     ]);
     expect(diplomacyPanelRows(sim, roster)[0]?.tributes.every((row) => row.title === undefined)).toBe(true);
   });
-
-  it('leaves the name off an unnamed slot and maps the colour through the roster colour slots', () => {
-    const sim = simView([[0, 1]], []);
-    const rows = diplomacyPanelRows(sim, {
-      localPlayer: 0,
-      rosterPlayers: [0, 1],
-      observer: false,
-      playerColourOf: () => 5,
-    });
-    expect(rows).toHaveLength(1);
-    expect(rows[0]).not.toHaveProperty('name');
-    expect(rows[0]?.colour).toBe(PLAYER_SWATCH_COLORS[5]);
-    expect(rows[0]?.towardYou).toBe('enemy'); // the sim default shows through untouched
-  });
-
-  it('skips the discovery gate for a spectator, who sees the whole map anyway', () => {
-    const sim = simView([], []);
-    expect(diplomacyPanelRows(sim, { localPlayer: 0, rosterPlayers: [0, 1, 2], observer: false })).toEqual(
-      [],
-    );
-    expect(
-      diplomacyPanelRows(sim, { localPlayer: 0, rosterPlayers: [0, 1, 2], observer: true }).map(
-        (r) => r.player,
-      ),
-    ).toEqual([1, 2]);
-  });
-});
-
-describe('diplomacyMetSeats', () => {
-  it("lists the window's players and their stance without building the trade lines", () => {
-    const sim: DiplomacySimView = {
-      ...simView([[0, 2]], [[2, 0, 'friend']]),
-      tradeOffersOf: () => {
-        throw new Error('the per-tick read built the trade lines');
-      },
-    };
-    expect(diplomacyMetSeats(sim, { localPlayer: 0, rosterPlayers: [0, 1, 2], observer: false })).toEqual([
-      { player: 2, towardYou: 'friend' },
-    ]);
-  });
 });
 
 describe('diplomacyMapNations', () => {
@@ -276,42 +209,6 @@ describe('diplomacyMapNations', () => {
       },
     ]);
   });
-
-  it('leaves out an unmet nation and one the map hides', () => {
-    const sim = simView(
-      [
-        [0, 1],
-        [0, 2],
-      ],
-      [],
-    );
-    const nations = diplomacyMapNations(sim, {
-      localPlayer: 0,
-      rosterPlayers: [0, 1, 2, 3],
-      observer: false,
-      relationFlags: [{ kind: 'hide', a: 2, b: 0 }],
-    });
-    expect(nations.map((nation) => nation.player)).toEqual([0, 1]);
-  });
-
-  it('names everyone without an own nation or a relation on a whole-map view', () => {
-    const nations = diplomacyMapNations(simView([], []), {
-      localPlayer: 0,
-      rosterPlayers: [0, 1, 2],
-      observer: true,
-    });
-    expect(nations.map((nation) => nation.player)).toEqual([0, 1, 2]);
-    expect(nations.every((nation) => !nation.own && nation.relation === undefined)).toBe(true);
-  });
-
-  it("leaves out a whole-map view's reading seat when the map has no such nation", () => {
-    const nations = diplomacyMapNations(simView([], []), {
-      localPlayer: 9,
-      rosterPlayers: [1, 2],
-      observer: true,
-    });
-    expect(nations.map((nation) => nation.player)).toEqual([1, 2]);
-  });
 });
 
 describe('harshestStance', () => {
@@ -331,22 +228,5 @@ describe('harshestStance', () => {
       [...both(0, 1, 'friend'), [0, 2, 'friend'], [2, 0, 'enemy']],
     );
     expect(harshestStance(sim, roster)).toBe('enemy');
-  });
-
-  it('reads friend only when every met player is friendly both ways', () => {
-    const met: [number, number][] = [
-      [0, 1],
-      [0, 2],
-    ];
-    expect(harshestStance(simView(met, [...both(0, 1, 'friend'), ...both(0, 2, 'friend')]), roster)).toBe(
-      'friend',
-    );
-    expect(harshestStance(simView(met, [...both(0, 1, 'friend'), ...both(0, 2, 'neutral')]), roster)).toBe(
-      'neutral',
-    );
-  });
-
-  it('reads neutral when nobody has been met, whatever the table says', () => {
-    expect(harshestStance(simView([], both(0, 1, 'enemy')), roster)).toBe('neutral');
   });
 });

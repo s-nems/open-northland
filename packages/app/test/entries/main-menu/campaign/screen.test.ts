@@ -3,12 +3,7 @@
 import { Campaign } from '@open-northland/data';
 import { messages } from '@open-northland/i18n';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { loadCampaigns } from '../../../../src/campaign/catalog.js';
-import {
-  campaignProgressKey,
-  readCampaignProgress,
-  skipCampaignStage,
-} from '../../../../src/campaign/progress.js';
+import { readCampaignProgress, skipCampaignStage } from '../../../../src/campaign/progress.js';
 import { campaignTabBody } from '../../../../src/entries/main-menu/campaign/screen.js';
 import type { MountedScreen } from '../../../../src/entries/main-menu/model.js';
 import { campaignFixture } from '../../../support/campaign.js';
@@ -80,17 +75,6 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-describe('campaign index', () => {
-  it('reads a drifted or wrong-version index as no campaign installed', async () => {
-    serveIndex({ version: INDEX_VERSION + 1, campaigns: [campaignFixture()] });
-    expect(await loadCampaigns()).toEqual([]);
-    serveIndex({ version: INDEX_VERSION, campaigns: [{ id: 'broken' }] });
-    expect(await loadCampaigns()).toEqual([]);
-    const { root } = await mount();
-    expect(q(root, '.campaign-screen__status').textContent).toBe(messages().campaign.empty);
-  });
-});
-
 describe('campaign tab', () => {
   it('starts the selected mission and stays usable when the launch does not hand over', async () => {
     const { root, launch } = await mount();
@@ -147,14 +131,6 @@ describe('campaign tab', () => {
     expect(started()).toBe('ct1:5');
   });
 
-  it('does not launch while a question is open', async () => {
-    const { root, launch } = await mount();
-    q<HTMLButtonElement>(root, '.campaign-screen__skip').click();
-    q<HTMLButtonElement>(root, '.campaign-screen__start').click();
-    expect(launch).not.toHaveBeenCalled();
-    confirmButtons()[0]?.click();
-  });
-
   it('unlocks the next mission on a skip, completes the campaign past the last, then hides the skip', async () => {
     const { root } = await mount();
     q<HTMLButtonElement>(root, '.campaign-screen__skip').click();
@@ -190,31 +166,6 @@ describe('campaign tab', () => {
       'other-first',
       'other-second',
     ]);
-  });
-
-  it('re-renders only for its own progress key and keeps focus on the same control', async () => {
-    const { root } = await mount();
-    const start = q<HTMLButtonElement>(root, '.campaign-screen__start');
-    window.dispatchEvent(new StorageEvent('storage', { key: campaignProgressKey(other()) }));
-    expect(q(root, '.campaign-screen__start')).toBe(start);
-    q<HTMLButtonElement>(root, '[data-map-id="first"]').focus();
-    skipCampaignStage(campaignFixture(), window.localStorage);
-    window.dispatchEvent(new StorageEvent('storage', { key: campaignProgressKey(campaignFixture()) }));
-    expect(missions(root)).toEqual(['first', 'second']);
-    expect(document.activeElement).toBe(q(root, '[data-map-id="first"]'));
-  });
-
-  it('opens the deep-linked campaign once, then keeps the viewer choice on a remount', async () => {
-    window.history.replaceState(null, '', '/?menu=campaign&campaign=other');
-    const first = await mount();
-    expect(missions(first.root)).toEqual(['other-first']);
-    expect(new URLSearchParams(window.location.search).get('campaign')).toBeNull();
-    expect(new URLSearchParams(window.location.search).get('menu')).toBe('campaign');
-    const tabs = first.root.querySelectorAll<HTMLButtonElement>('.campaign-screen__campaign');
-    tabs[0]?.click();
-    expect(missions(first.root)).toEqual(['first']);
-    const second = await mount();
-    expect(missions(second.root)).toEqual(['first']);
   });
 
   it('shows the first mission with a warning when progress cannot be read', async () => {

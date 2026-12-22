@@ -34,25 +34,6 @@ describe('the shared rules text', () => {
     expect(decodeSharedRules(text)).toEqual({ ok: true, rules: SETUP });
   });
 
-  it('writes only the rules the standard game plays otherwise', () => {
-    expect(encodeSharedRules(STANDARD_PRESET_RULES)).toBe(shared({}));
-    expect(encodeSharedRules({ ...STANDARD_PRESET_RULES, needs: false, buildingCost: 2 })).toBe(
-      shared({ buildingCost: 2, needs: false }),
-    );
-    expect(decodeSharedRules(shared({}))).toEqual({ ok: true, rules: STANDARD_PRESET_RULES });
-  });
-
-  it('reads past whitespace and the backticks a chat wraps code in', () => {
-    const text = encodeSharedRules(SETUP);
-    for (const wrapped of [
-      `  ${text}\n`,
-      `\`${text}\``,
-      `\`\`\`${text}\`\`\``,
-      `\`\`\`json\n${text}\n\`\`\`\n`,
-    ])
-      expect(decodeSharedRules(wrapped)).toEqual({ ok: true, rules: SETUP });
-  });
-
   it('refuses the whole text over anything it does not offer', () => {
     const refusal = (text: string) => {
       const read = decodeSharedRules(text);

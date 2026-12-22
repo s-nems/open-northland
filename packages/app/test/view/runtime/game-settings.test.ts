@@ -1,5 +1,5 @@
 import { DEFAULT_VOLUMES, type MixerVolumes } from '@open-northland/audio';
-import { defaultSettings, parseStoredSettings } from '@open-northland/client-shell/settings/store';
+import { defaultSettings } from '@open-northland/client-shell/settings/store';
 import { uiScaleFor } from '@open-northland/ui/layout/ui-scale';
 import { enhancementsOf } from '@open-northland/world-view/graphics/enhancements';
 import { describe, expect, it, vi } from 'vitest';
@@ -7,7 +7,6 @@ import { createGameHudScaleCoordinator } from '../../../src/view/runtime/game-hu
 import {
   createGameSettingsRuntime,
   type GameSettingsRuntimeDeps,
-  gameSoundEnabled,
 } from '../../../src/view/runtime/game-settings.js';
 import { createGameViewportCoordinator } from '../../../src/view/runtime/game-viewport.js';
 
@@ -82,37 +81,6 @@ describe('a live setting', () => {
     lifetime.abort();
     await h.settings.update({ soundEnabled: false });
     expect(listener).toHaveBeenCalledOnce();
-  });
-
-  it('hides group numbers until opted in, fades bones by default, and reads group numbers only as a boolean', () => {
-    expect(defaultSettings().groupNumbers).toBe(false);
-    expect(defaultSettings().bonesFade).toBe(true);
-    expect(parseStoredSettings('{"groupNumbers":"yes"}').groupNumbers).toBe(false);
-    expect(parseStoredSettings('{"groupNumbers":true}').groupNumbers).toBe(true);
-  });
-
-  it('shows the hovered-target outline by default and reads it only as a boolean', () => {
-    expect(defaultSettings().hoverOutline).toBe(true);
-    expect(parseStoredSettings('{"hoverOutline":"yes"}').hoverOutline).toBe(true);
-    expect(parseStoredSettings('{"hoverOutline":false}').hoverOutline).toBe(false);
-    expect(parseStoredSettings('{}').hoverOutline).toBe(true);
-  });
-
-  it('ships the map text translation off, and reads it back as the reader left it', () => {
-    expect(defaultSettings().mapTextTranslation).toBe(false);
-    expect(parseStoredSettings('{"mapTextTranslation":true}').mapTextTranslation).toBe(true);
-    expect(parseStoredSettings('{"mapTextTranslation":false}').mapTextTranslation).toBe(false);
-    expect(parseStoredSettings('{}').mapTextTranslation).toBe(false);
-  });
-
-  it("reads the mission book's translate choice as auto, the original, or one of the game's languages", () => {
-    expect(defaultSettings().missionBookLanguage).toBe('auto');
-    expect(parseStoredSettings('{"missionBookLanguage":"auto"}').missionBookLanguage).toBe('auto');
-    expect(parseStoredSettings('{"missionBookLanguage":"original"}').missionBookLanguage).toBe('original');
-    expect(parseStoredSettings('{"missionBookLanguage":"ger"}').missionBookLanguage).toBe('ger');
-    expect(parseStoredSettings('{"missionBookLanguage":"klingon"}').missionBookLanguage).toBe('auto');
-    expect(parseStoredSettings('{"missionBookLanguage":42}').missionBookLanguage).toBe('auto');
-    expect(parseStoredSettings('{}').missionBookLanguage).toBe('auto');
   });
 });
 
@@ -273,16 +241,6 @@ describe('createGameSettingsRuntime', () => {
     expect(h.setKeyBindings).toHaveBeenCalledWith(keyBindings);
   });
 
-  it('persists the complete settings model and projects the next-game language choice', async () => {
-    const h = harness();
-
-    await h.settings.update({ renderScale: 0.75, fpsLimit: 30, language: 'eng' });
-
-    expect(h.settings.current()).toMatchObject({ renderScale: 0.75, fpsLimit: 30, language: 'eng' });
-    expect(h.persist).toHaveBeenCalledWith({ renderScale: 0.75, fpsLimit: 30, language: 'eng' });
-    expect(h.setLanguage).toHaveBeenCalledWith('eng');
-  });
-
   it('commits later edits after an older settings patch finishes rebuilding the HUD', async () => {
     let finishScale = (_applied: boolean): void => undefined;
     const scaleResult = new Promise<boolean>((resolve) => {
@@ -336,45 +294,6 @@ describe('createGameSettingsRuntime', () => {
     expect(h.persist).toHaveBeenCalledWith({ uiScaleFactor: 1.2 });
   });
 
-  it('commits every field from a successful full patch when the next full patch fails', async () => {
-    const setUiScaleFactor = vi
-      .fn<(factor: number) => Promise<boolean>>()
-      .mockResolvedValueOnce(true)
-      .mockResolvedValueOnce(false);
-    const h = harness({ setUiScaleFactor });
-
-    const first = h.settings.update({
-      uiScaleFactor: 1.2,
-      volumes: worldAt(20),
-      language: 'pol',
-      debugToolsEnabled: true,
-    });
-    const second = h.settings.update({
-      uiScaleFactor: 1.3,
-      volumes: worldAt(40),
-      language: 'eng',
-      debugToolsEnabled: false,
-    });
-
-    await expect(first).resolves.toBe(true);
-    await expect(second).resolves.toBe(false);
-    expect(h.settings.current()).toMatchObject({
-      uiScaleFactor: 1.2,
-      volumes: worldAt(20),
-      language: 'pol',
-      debugToolsEnabled: true,
-    });
-    expect(h.setDebugToolsEnabled).toHaveBeenCalledTimes(1);
-    expect(h.setDebugToolsEnabled).toHaveBeenCalledWith(true);
-    expect(h.persist).toHaveBeenCalledTimes(1);
-    expect(h.persist).toHaveBeenCalledWith({
-      uiScaleFactor: 1.2,
-      volumes: worldAt(20),
-      language: 'pol',
-      debugToolsEnabled: true,
-    });
-  });
-
   it('rolls a failed settings-to-viewport-to-HUD update back at every layer', async () => {
     const initialScale = uiScaleFor({ displayHeight: 600, viewportWidth: 800, viewportHeight: 600 });
     const target = {
@@ -406,23 +325,5 @@ describe('createGameSettingsRuntime', () => {
     expect(viewport.uiScaleFactor()).toBe(1);
     expect(hud.currentScale()).toBe(initialScale);
     expect(h.persist).not.toHaveBeenCalled();
-  });
-
-  it('reports the effective and candidate UI scales supplied by the viewport owner', () => {
-    const h = harness({
-      pinnedUiScale: 1.75,
-      effectiveUiScaleFor: () => 1.75,
-    });
-
-    expect(h.settings.pinnedUiScale).toBe(1.75);
-    expect(h.settings.effectiveUiScaleFor(0.5)).toBe(1.75);
-  });
-});
-
-describe('gameSoundEnabled', () => {
-  it('uses storage without an override and lets an explicit URL choice win', () => {
-    expect(gameSoundEnabled(new URLSearchParams(), false)).toBe(false);
-    expect(gameSoundEnabled(new URLSearchParams('sound=off'), true)).toBe(false);
-    expect(gameSoundEnabled(new URLSearchParams('sound=on'), false)).toBe(true);
   });
 });

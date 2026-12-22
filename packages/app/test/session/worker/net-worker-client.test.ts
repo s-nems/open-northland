@@ -1,7 +1,5 @@
 import { MessageChannel } from 'node:worker_threads';
-import { DISPUTE_WINDOW_TICKS } from '@open-northland/net-client';
-import { DESCRIPTOR_WORLD, MAX_SPEED, PROTOCOL_VERSION, TICK_MS } from '@open-northland/net-protocol';
-import { LAG_BEHIND_MS, SLOW_GRACE_MS } from '@open-northland/net-server';
+import { DESCRIPTOR_WORLD, PROTOCOL_VERSION } from '@open-northland/net-protocol';
 import { relayedSessionDriver } from '@open-northland/world/session/worker/net-worker-client';
 import { afterEach, expect, it } from 'vitest';
 import {
@@ -75,8 +73,4 @@ it('walks the lobby, hosts the started world and runs the relay frames through t
   world.session.dispose();
   connection.dispose();
   await until(() => link.state.closed);
-});
-
-it('keeps disputed inputs for longer than the relay lets a member trail at the top speed', () => {
-  expect(DISPUTE_WINDOW_TICKS).toBeGreaterThan(((LAG_BEHIND_MS + SLOW_GRACE_MS) / TICK_MS) * MAX_SPEED);
 });

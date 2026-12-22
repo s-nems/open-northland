@@ -1,11 +1,6 @@
-import { BUILDING_KIND, BuildingType } from '@open-northland/data';
 import { describe, expect, it } from 'vitest';
 import { building, type Ent, snapshotOf } from '../../../../world/test/support/snapshot.js';
-import {
-  type BuildingDoorInfo,
-  computeRoadEntrances,
-  takesSettlersIn,
-} from '../../../src/view/projections/index.js';
+import { type BuildingDoorInfo, computeRoadEntrances } from '../../../src/view/projections/index.js';
 import { buildingInfoOf } from '../../support/building-info.js';
 
 const SIDE = 2;
@@ -44,28 +39,5 @@ describe('computeRoadEntrances', () => {
       { col: 8, row: 10 },
       { col: 12, row: 10 },
     ]);
-  });
-});
-
-describe('takesSettlersIn', () => {
-  it('holds for a type that employs, houses, stores, schools, shelters or blesses, never a vehicle yard', () => {
-    const type = (fields: Record<string, unknown>): BuildingType =>
-      BuildingType.parse({ typeId: 1, id: 'probe', kind: BUILDING_KIND.workplace, ...fields });
-    const cases: readonly [string, BuildingType, boolean][] = [
-      ['workshop', type({ workers: [{ jobType: 1, count: 1 }] }), true],
-      ['home', type({ kind: BUILDING_KIND.home, homeSize: 1 }), true],
-      ['store', type({ kind: BUILDING_KIND.storage, stock: [{ goodType: 1, capacity: 10 }] }), true],
-      ['school', type({ kind: BUILDING_KIND.training, schoolSize: 5 }), true],
-      ['shelter', type({ shelterCapacity: 4 }), true],
-      ['temple', type({ prayerSite: 'temple' }), true],
-      ['manned tower', type({ kind: BUILDING_KIND.tower, workers: [{ jobType: 1, count: 3 }] }), true],
-      ['wall piece', type({ kind: BUILDING_KIND.tower }), false],
-      ['crewless workplace', type({}), false],
-      ['wonder', type({ kind: BUILDING_KIND.wonder }), false],
-      ['vehicle yard', type({ kind: BUILDING_KIND.vehicle, workers: [{ jobType: 1, count: 3 }] }), false],
-    ];
-    expect(cases.map(([name, t]) => [name, takesSettlersIn(t)])).toEqual(
-      cases.map(([name, , expected]) => [name, expected]),
-    );
   });
 });

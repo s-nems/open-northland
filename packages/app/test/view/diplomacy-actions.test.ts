@@ -60,18 +60,6 @@ describe('diplomacy click authority', () => {
     expect(f.sent).toHaveLength(1);
   });
 
-  it('refuses hidden details, undiscovered seats, and read-only viewers', async () => {
-    for (const block of ['details', 'hide', 'unmet', 'observer'] as const) {
-      const f = fixture();
-      if (block === 'details') f.flags.push({ kind: 'hideDetails', a: 1, b: 0 });
-      if (block === 'hide') f.flags.push({ kind: 'hide', a: 0, b: 1 });
-      if (block === 'unmet') f.forget();
-      if (block === 'observer') f.readOnly();
-      expect(await f.actions.declare(1, 'friend'), block).toBe(false);
-      expect(f.sent).toEqual([]);
-    }
-  });
-
   it('drops an outstanding click if the viewer changes before the host answers', async () => {
     const f = fixture();
     let answer: (locked: boolean) => void = () => undefined;

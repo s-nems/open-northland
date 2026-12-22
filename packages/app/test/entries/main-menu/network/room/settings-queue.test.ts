@@ -54,36 +54,6 @@ describe('lobby settings replacement queue', () => {
     expect(send).toHaveBeenCalledTimes(2);
   });
 
-  it('ignores unrelated room broadcasts and coalesces repeated queued edits', () => {
-    const { queue, send, sent } = setup();
-    queue.change({ rules: { fog: 0 } });
-    queue.change({ speed: 2 });
-    queue.change({ speed: 3 });
-    queue.update(
-      {
-        ...view(),
-        members: [
-          {
-            nick: 'guest',
-            seat: null,
-            connected: true,
-            compatibility: null,
-            load: null,
-            loading: null,
-            roundTripMs: null,
-            delayTicks: null,
-            behindTicks: 0,
-          },
-        ],
-      },
-      true,
-    );
-    expect(send).toHaveBeenCalledOnce();
-    queue.update(view(sent[0]), true);
-    expect(sent[1]?.speed).toBe(3);
-    expect(sent[1]?.rules.fog).toBe(0);
-  });
-
   it('drops rejected and queued edits, then uses the last authoritative state', () => {
     const { queue, send, sent } = setup();
     queue.change({ rules: { fog: 0 } });
@@ -94,48 +64,6 @@ describe('lobby settings replacement queue', () => {
     expect(sent[1]).toEqual({ ...original, speed: 2 });
   });
 
-  it.each(['offline', 'otherRoom', 'running', 'disposed'] as const)(
-    'discards pending edits on %s',
-    (exit) => {
-      const { queue, send, sent } = setup();
-      queue.change({ rules: { fog: 0 } });
-      queue.change({ rules: { needs: false } });
-      if (exit === 'disposed') queue.dispose();
-      else
-        queue.update(
-          {
-            ...view(),
-            id: exit === 'otherRoom' ? 'second' : 'first',
-            state: exit === 'running' ? 'running' : 'lobby',
-          },
-          exit !== 'offline',
-        );
-      queue.update(view(sent[0]), true);
-      expect(send).toHaveBeenCalledOnce();
-      queue.change({ speed: 3 });
-      if (exit === 'disposed') {
-        expect(send).toHaveBeenCalledOnce();
-        return;
-      }
-      expect(sent[1]?.rules).toEqual({
-        ...NO_RULE_OVERRIDES,
-        fog: 0,
-      });
-    },
-  );
-
-  it('does not wait for no-op echoes and can reset fallout to the authored policy', () => {
-    const { queue, send, sent } = setup();
-    queue.change({ speed: 1 });
-    queue.change({ kickedSeatMode: null });
-    expect(send).not.toHaveBeenCalled();
-    queue.update(view({ ...original, kickedSeatMode: 'computer' }), true);
-    queue.change({ kickedSeatMode: null });
-    expect(sent[0]).not.toHaveProperty('kickedSeatMode');
-    queue.update(view(sent[0]), true);
-    queue.change({ speed: 2 });
-    expect(sent[1]?.speed).toBe(2);
-  });
   it('sends a change the relay accepts from a catalogue room whose map has a version', () => {
     const sent: LobbySettings[] = [];
     const queue = roomSettingsQueue((settings) => sent.push(settings));

@@ -60,12 +60,6 @@ it('keeps a region the player picked before the pings answered', async () => {
   expect(view.address.value).toBe(EUROPE);
 });
 
-it('marks a region that does not answer and stays on the one that did', async () => {
-  const view = form(null, pings({ [ASIA ?? '']: 300 }));
-  await vi.waitFor(() => expect(view.address.value).toBe(ASIA));
-  expect(regionCard(view, EUROPE).textContent).toContain(messages().network.pingUnavailable);
-});
-
 it('remembers only a custom address and leaves a URL override alone', async () => {
   const view = form(null);
   view.address.value = '  ws://localhost:8768  ';

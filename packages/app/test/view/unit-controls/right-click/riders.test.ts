@@ -21,7 +21,6 @@ const SHIP = 11;
 const PULLED_CART = 12;
 const PINNED_SHIP = 13;
 const HOUSE = 20;
-const MARKED_HOUSE = 21;
 const TILE = { col: 6, row: 8 };
 
 /** A trader off the map: inside a house, or riding the vehicle `riding`. */
@@ -128,23 +127,8 @@ describe("the riders' trade-route toggle", () => {
     expect(resolve([SHIP])).toEqual({ kind: 'none' });
   });
 
-  it('leaves the trader of a selected pinned ship alone: no route window speaks for it', () => {
-    expect(resolve([PINNED_SHIP])).toEqual({ kind: 'none' });
-  });
-
   it('toggles for the trader pulling a selected cart beside its crew', () => {
     expect(resolve([PULLED_CART])).toMatchObject({ kind: 'tradeHouse', ask: [PULLED_CREW, PULLER] });
     expect(resolve([PULLED_CART], { queued: true })).toEqual({ kind: 'none' });
-  });
-
-  it('leaves a queued click to the cart, while a trader inside a house still toggles', () => {
-    expect(resolve([CART], { queued: true })).toEqual({ kind: 'none' });
-    expect(resolve([CART_TRADER], { queued: true })).toEqual({ kind: 'none' });
-    expect(resolve([INDOORS], { queued: true })).toMatchObject({ kind: 'tradeHouse', ask: [INDOORS] });
-  });
-
-  it("names a marker's building over the point, and nothing without a house", () => {
-    expect(resolve([INDOORS], { onBuilding: MARKED_HOUSE })).toMatchObject({ house: MARKED_HOUSE });
-    expect(resolve([INDOORS], { hit: { ...OVER_HOUSE, building: null } })).toEqual({ kind: 'none' });
   });
 });

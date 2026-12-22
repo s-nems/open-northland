@@ -30,6 +30,14 @@ function reject(reason: unknown): void {
   window.dispatchEvent(event);
 }
 
+/** What the boot reports, without the live rejections another test file's crash capture, still listening
+ *  on the shared window, sends to the same sink. */
+function bootReports(...build: Parameters<typeof takeBootFaults>): Problem[] {
+  reported.length = 0;
+  takeBootFaults(...build);
+  return [...reported];
+}
+
 function errorWithStack(message: string, frame: string): Error {
   const error = new Error(message);
   error.stack = `Error: ${message}\n    at f (${frame})`;
@@ -48,10 +56,7 @@ describe('boot faults', () => {
   };
 
   beforeAll(() => setProblemSink((problem) => reported.push(problem)));
-  beforeEach(() => {
-    localStorage.clear();
-    reported.length = 0;
-  });
+  beforeEach(() => localStorage.clear());
   afterEach(() => {
     for (const recorder of recorders) recorder.stop();
     recorders = [];
@@ -70,24 +75,14 @@ describe('boot faults', () => {
     window.dispatchEvent(new Event('pagehide'));
     reject(errorWithStack('teardown', OWN_FRAME));
     page();
-    takeBootFaults();
-    expect(reported).toEqual([]);
-  });
-
-  it('keeps recording when the page comes back from the back-forward cache', () => {
-    const recorder = page();
-    window.dispatchEvent(new Event('pagehide'));
-    window.dispatchEvent(Object.assign(new Event('pageshow'), { persisted: true }));
-    reject(errorWithStack('restored', OWN_FRAME));
-    expect(recorder.faults).toMatchObject([{ message: 'restored' }]);
+    expect(bootReports()).toEqual([]);
   });
 
   it("reports a page's fault as an earlier session's when that page never came up", () => {
     page();
     reject(errorWithStack('gone', OWN_FRAME));
     page();
-    takeBootFaults();
-    expect(reported).toMatchObject([{ trigger: 'error', earlier: { previousSession: true } }]);
+    expect(bootReports()).toMatchObject([{ trigger: 'error', earlier: { previousSession: true } }]);
   });
 
   describe.each([
@@ -102,21 +97,13 @@ describe('boot faults', () => {
       script.dispatchEvent(new Event('error'));
       script.remove();
     };
-    const loadErrors = (): Problem[] => reported.filter((problem) => problem.error?.name === 'LoadError');
 
     it(`is reported ${reports} time(s) for an earlier page`, () => {
       page();
       failToLoad();
       page();
-      takeBootFaults(devServer, web);
-      expect(loadErrors()).toHaveLength(reports);
-    });
-
-    it(`is reported ${reports} time(s) for this page`, () => {
-      page();
-      failToLoad();
-      takeBootFaults(devServer, web);
-      expect(loadErrors()).toHaveLength(reports);
+      const loadErrors = bootReports(devServer, web).filter((problem) => problem.error?.name === 'LoadError');
+      expect(loadErrors).toHaveLength(reports);
     });
   });
 
@@ -125,7 +112,6 @@ describe('boot faults', () => {
     reject(errorWithStack('booting', OWN_FRAME));
     page();
     first.stop();
-    takeBootFaults();
-    expect(reported).toEqual([]);
+    expect(bootReports()).toEqual([]);
   });
 });

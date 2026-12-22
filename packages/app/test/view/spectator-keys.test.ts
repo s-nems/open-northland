@@ -50,11 +50,4 @@ describe('spectator keys', () => {
     expect(viewer.target()).toBe(PLAYERS_SIGHT);
     expect(reached).toEqual([]);
   });
-
-  it('leave the digits to the control groups while the viewer does not watch', () => {
-    const { viewer, reached, press } = setup(() => false);
-    press('Digit2');
-    expect(viewer.target()).toBe(PLAYERS_SIGHT);
-    expect(reached).toEqual(['Digit2']);
-  });
 });

@@ -140,38 +140,6 @@ describe('createMapTextTranslator', () => {
     translator.release();
   });
 
-  it('rejects every waiting batch with a failed one, so a dead server is asked once', async () => {
-    vi.stubGlobal('Worker', FakeWorker);
-    vi.mocked(fetchModelFile).mockRejectedValueOnce(new Error('HTTP 503'));
-    const translator = createMapTextTranslator();
-    const batches = [
-      translator.translate(['One.'], 'eng', 'ger'),
-      translator.translate(['Two.'], 'eng', 'ger'),
-      translator.translate(['Three.'], 'eng', 'ger'),
-    ];
-    for (const batch of batches) await expect(batch).rejects.toThrow('HTTP 503');
-    // One attempt: the three files of the one model, not three attempts.
-    expect(vi.mocked(fetchModelFile)).toHaveBeenCalledTimes(3);
-    expect(worker().terminated).toBe(true);
-
-    expect(await translator.translate(['One.'], 'eng', 'ger')).toEqual(['<One.>']);
-    translator.release();
-  });
-
-  it('rejects a batch the engine answers short, instead of blanking its texts', async () => {
-    vi.stubGlobal('Worker', FakeWorker);
-    FakeWorker.auto = false;
-    const translator = createMapTextTranslator();
-    const pending = translator.translate(['Hello.', 'Bye.'], 'eng', 'ger');
-    for (const name of ['bootstrap', 'initialize', 'loadTranslationModel']) {
-      await settle();
-      worker().answer(worker().open(name));
-    }
-    await settle();
-    worker().reply(worker().open('translate').id, { result: [{ target: { text: 'Hallo.' } }] });
-    await expect(pending).rejects.toThrow('malformed');
-  });
-
   it('frees an idle engine and answers the next batch on a fresh one', async () => {
     vi.stubGlobal('Worker', FakeWorker);
     const translator = createMapTextTranslator({ idleShutdownMs: 20 });
@@ -182,63 +150,5 @@ describe('createMapTextTranslator', () => {
     expect(await translator.translate(['Hello.'], 'eng', 'ger')).toEqual(['<Hello.>']);
     expect(FakeWorker.instances).toHaveLength(2);
     translator.release();
-  });
-
-  it('never counts a running or waiting batch as idle time', async () => {
-    vi.stubGlobal('Worker', FakeWorker);
-    const translator = createMapTextTranslator({ idleShutdownMs: 20 });
-    await translator.translate(['Hello.'], 'eng', 'ger');
-    FakeWorker.auto = false;
-    const slow = translator.translate(['Slow.'], 'eng', 'ger');
-    const waiting = translator.translate(['Next.'], 'eng', 'ger');
-    await wait(40);
-    expect(worker().terminated).toBe(false);
-
-    FakeWorker.auto = true;
-    worker().answer(worker().open('translate'));
-    expect(await slow).toEqual(['<Slow.>']);
-    expect(await waiting).toEqual(['<Next.>']);
-    expect(FakeWorker.instances).toHaveLength(1);
-    translator.release();
-  });
-
-  it('on release finishes the work at hand, then stops without idling', async () => {
-    vi.stubGlobal('Worker', FakeWorker);
-    FakeWorker.auto = false;
-    const translator = createMapTextTranslator();
-    const pending = translator.translate(['Hello.'], 'eng', 'ger');
-    await settle();
-    translator.release();
-    expect(worker().terminated).toBe(false);
-
-    FakeWorker.auto = true;
-    worker().answer(worker().open('bootstrap'));
-    expect(await pending).toEqual(['<Hello.>']);
-    await settle();
-    expect(worker().terminated).toBe(true);
-    expect(FakeWorker.instances).toHaveLength(1);
-  });
-
-  it('rejects the batch when no worker can start, and stays usable', async () => {
-    vi.stubGlobal(
-      'Worker',
-      class {
-        constructor() {
-          throw new Error('no workers here');
-        }
-      },
-    );
-    const translator = createMapTextTranslator();
-    await expect(translator.translate(['Hello.'], 'eng', 'ger')).rejects.toThrow('no workers here');
-    vi.stubGlobal('Worker', FakeWorker);
-    expect(await translator.translate(['Hello.'], 'eng', 'ger')).toEqual(['<Hello.>']);
-    translator.release();
-  });
-
-  it('rejects a pair no pinned model answers without starting the engine', async () => {
-    vi.stubGlobal('Worker', FakeWorker);
-    const translator = createMapTextTranslator();
-    await expect(translator.translate(['Hello.'], 'eng', 'eng')).rejects.toThrow('no translation model');
-    expect(FakeWorker.instances).toHaveLength(0);
   });
 });

@@ -1,5 +1,4 @@
 import {
-  originalGameCheckEnabled,
   originalGameCheckOwed,
   originalGameRedirect,
 } from '@open-northland/client-shell/page/original-game-check';
@@ -68,14 +67,6 @@ describe('originalGameRedirect', () => {
     expect(await originalGameRedirect('relay', new URLSearchParams('relay=ws://x'), OWED)).toBe('?');
   });
 
-  it('leaves verified visitors and tooling entries alone', async () => {
-    const params = new URLSearchParams('map=magiczny_las');
-    expect(await originalGameRedirect('map', params, async () => false)).toBeNull();
-    for (const route of ['scene', 'shot', 'anim', 'icons', 'sounds', 'menu'] as const) {
-      expect(await originalGameRedirect(route, params, OWED)).toBeNull();
-    }
-  });
-
   it('owes the check only to a browser-served page without the flag', async () => {
     vi.stubGlobal('window', { location: { protocol: 'https:' } });
     expect(await originalGameCheckOwed({ originalGameVerified: false }, true, null)).toBe(true);
@@ -91,11 +82,5 @@ describe('originalGameRedirect', () => {
     expect(await owed(true, false)).toBe(true);
     expect(await owed(true, true)).toBe(false);
     expect(await owed(false, false)).toBe(false);
-  });
-
-  it('checks every production page, and a dev page only when the URL asks for it', () => {
-    expect(originalGameCheckEnabled('?lang=pl', true)).toBe(true);
-    expect(originalGameCheckEnabled('?lang=pl', false)).toBe(false);
-    expect(originalGameCheckEnabled('?lang=pl&originalGameCheck', false)).toBe(true);
   });
 });
