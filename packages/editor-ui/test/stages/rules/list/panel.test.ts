@@ -385,6 +385,18 @@ describe('the rule list of the Reguły tab', () => {
     expect(document.activeElement?.closest('.editor-rules__lines')).not.toBeNull();
   });
 
+  it('keeps the selection through the Esc a field of the open rule takes', async () => {
+    await open();
+    click(row(1));
+    click(row(2), { ctrlKey: true });
+    const name = document.querySelector<HTMLInputElement>('.editor-rule__name') as HTMLInputElement;
+    name.focus();
+    key(name, { key: 'Escape' });
+    expect(picks()).toEqual(['r1', 'r2']);
+    key(document.activeElement as Element, { key: 'Escape' });
+    expect(picks()).toEqual([]);
+  });
+
   it('removes the folder of a heading Delete is pressed on, whatever rules are selected', async () => {
     const { model, undoToasts } = await open();
     click(row(1), { ctrlKey: true });

@@ -545,9 +545,9 @@ export function createListPanel(deps: ListPanelDeps): ListPanel {
     const open = selection.open();
     duplicate(picked.size > 0 ? pickedInRunOrder() : open === null ? [] : [open]);
   }
-  /** Esc ends the bulk selection once no popover of the stage takes it. */
+  /** Esc ends the bulk selection once no field or popover of the stage takes it. */
   function escapeKey(event: KeyboardEvent): void {
-    if (event.key !== 'Escape' || event.target === input || picked.size === 0) return;
+    if (event.key !== 'Escape' || event.defaultPrevented || isFieldKey(event) || picked.size === 0) return;
     if (filterPopover.open || bulk.openPopover() !== undefined) return;
     // The selection was the innermost thing: the shell's Esc waits for the next press.
     event.preventDefault();
