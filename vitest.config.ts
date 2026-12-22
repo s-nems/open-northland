@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { existsSync, readFileSync } from 'node:fs';
 import { constants, setPriority } from 'node:os';
 import { configDefaults, defineConfig } from 'vitest/config';
@@ -84,17 +85,30 @@ for (const file of [...SLOW_APP_TESTS, ...SLOW_CORE_TESTS]) {
 
 const DOM_ENVIRONMENT = /^\/\/ @vitest-environment jsdom$/m;
 
+/** Vitest drops this flag when a config names its own sequencer, so {@link EnvironmentSequencer} reads it. */
+const SHUFFLES_FILES = process.argv.some((arg) => /^--sequence\.shuffle(\.files)?(=true)?$/.test(arg));
+
 /**
  * Runs the files of one environment together. Vitest keeps a worker, with every module it has loaded,
  * only while the next queued file has the same environment; its own order by duration mixes them and
- * makes most app files load the app anew.
+ * makes most app files load the app anew. `--sequence.shuffle.files --sequence.seed=<n>` shuffles the
+ * files within an environment, to show a test that depends on the files before it.
  */
 class EnvironmentSequencer extends BaseSequencer {
   override async sort(files: TestSpecification[]): Promise<TestSpecification[]> {
-    const groups = Map.groupBy(await super.sort(files), ({ project, moduleId }) =>
+    const ordered = SHUFFLES_FILES ? this.shuffled(files) : await super.sort(files);
+    const groups = Map.groupBy(ordered, ({ project, moduleId }) =>
       JSON.stringify([project.name, DOM_ENVIRONMENT.test(readFileSync(moduleId, 'utf8'))]),
     );
     return [...groups.values()].flat();
+  }
+
+  private shuffled(files: TestSpecification[]): TestSpecification[] {
+    const { seed } = this.ctx.config.sequence;
+    const rank = new Map(
+      files.map((file) => [file, createHash('sha256').update(`${seed}:${file.moduleId}`).digest('hex')]),
+    );
+    return files.toSorted((a, b) => ((rank.get(a) ?? '') < (rank.get(b) ?? '') ? -1 : 1));
   }
 }
 
