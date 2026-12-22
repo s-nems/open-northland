@@ -1,14 +1,13 @@
 import { depthKey } from '../projection/index.js';
-import type { DrawItem, DrawKind } from './draw-item.js';
+import type { DrawItem, SpriteKind } from './draw-item.js';
 
 /**
  * Same-feet-anchor paint priority per drawable kind - a higher value draws in front when two sprites
  * resolve to nearly the same depth. Both {@link spriteDepth} and {@link screenDepth} scale this one
  * table by their own sub-cell epsilon, so it only breaks ties at a shared anchor and never reorders
- * sprites a genuine row apart. `tile` is 0; tiles carry their own sub-zero depth band.
+ * sprites a genuine row apart.
  */
-const SPRITE_PAINT_ORDER: Readonly<Record<DrawKind, number>> = {
-  tile: 0,
+const SPRITE_PAINT_ORDER: Readonly<Record<SpriteKind, number>> = {
   fish: 0,
   resource: 0,
   berrybush: 0, // a bush sits behind the settler foraging it, like a resource node
@@ -75,9 +74,6 @@ export function paintsUnderSortedPass(depth: number): boolean {
   return offset !== PASS_DEPTH.sorted && PASS_OFFSETS.has(offset);
 }
 
-/** A depth under every pass, for the ground tiles' own band. */
-export const UNDER_EVERY_PASS = -4 * PASS_BAND;
-
 /**
  * The pass an entity paints in. An unclaimed road plot paints with the still landscape, so a settler
  * crossing it never sinks into it. Goods on the ground, a heap or a dropped harvest, paint under
@@ -103,7 +99,7 @@ const PAINT_ORDER_EPS = 1 / 16;
 export function spriteDepth(
   tileX: number,
   tileY: number,
-  kind: DrawKind,
+  kind: SpriteKind,
   pass: DrawPass = drawPassOf({ kind }),
   extraSteps = 0,
 ): number {
@@ -120,7 +116,7 @@ const SCREEN_PAINT_EPS = 0.25;
 export function screenDepth(
   x: number,
   y: number,
-  kind: DrawKind,
+  kind: SpriteKind,
   pass: DrawPass = drawPassOf({ kind }),
   extraSteps = 0,
 ): number {

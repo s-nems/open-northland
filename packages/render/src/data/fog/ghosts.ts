@@ -14,7 +14,7 @@ import {
   type WorldSnapshot,
 } from '@open-northland/sim';
 import { ONE } from '../projection/index.js';
-import type { DrawKind, EntityKind, StaticDrawFields } from '../scene/draw-item.js';
+import type { EntityKind, SpriteKind, StaticDrawFields } from '../scene/draw-item.js';
 import { assignPalisadeFields, palisadeLayoutOf } from '../scene/palisades/connections.js';
 import { assignStaticFields, classify, readPosition } from '../scene/snapshot-readers/index.js';
 import type { ElevationField } from '../terrain/index.js';
@@ -30,7 +30,7 @@ import { fogCellOfTile } from './mask.js';
  */
 
 type FogGhostKind = Extract<
-  DrawKind,
+  SpriteKind,
   'building' | 'palisade' | 'resource' | 'stump' | 'chest' | 'stockpile' | 'vehicle'
 >;
 

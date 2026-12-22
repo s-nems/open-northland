@@ -5,12 +5,11 @@ import { describe, expect, it } from 'vitest';
 import { placing } from '../../../../sim/test/fixtures/buildings.js';
 import { testContent } from '../../../../sim/test/fixtures/content.js';
 import { collectSpriteScene } from '../../../src/data/scene/index.js';
-import { buildScene, type SceneTerrain } from '../../../src/index.js';
 
 /**
  * Integration smoke over a real `Simulation.snapshot()` rather than a hand-built one, so the
  * snapshot-to-scene seam meets real component data: Maps cloned to arrays, Fixed positions, the actual
- * entity set. `scene/build-scene.test.ts` owns the projection and sort logic on synthetic snapshots.
+ * entity set. `scene/build-scene.test.ts` owns the sort logic on synthetic snapshots.
  */
 
 const GRASS = 0;
@@ -32,8 +31,8 @@ function grassMap(width: number, height: number): TerrainMap {
   return { resolution: 'half-cell', width, height, typeIds: new Array(width * height).fill(GRASS) };
 }
 
-describe('buildScene over a real Simulation snapshot', () => {
-  it('renders the vertical-slice world: terrain behind, every entity drawn and depth-sorted', () => {
+describe('collectSpriteScene over a real Simulation snapshot', () => {
+  it('draws every entity of the vertical-slice world', () => {
     const sim = new Simulation({ seed: 7, content: testContent(), map: grassMap(6, 1) });
     sim.enqueueSetup({ kind: 'placeBuilding', ...placing(sim.content, HEADQUARTERS, VIKING), x: 5, y: 0 });
     sim.enqueueSetup({ kind: 'placeBuilding', ...placing(sim.content, SAWMILL, VIKING), x: 4, y: 0 });
@@ -47,22 +46,10 @@ describe('buildScene over a real Simulation snapshot', () => {
     }
 
     sim.run(20);
-    const snap = sim.snapshot();
-    const terrain: SceneTerrain = { width: 6, height: 1, typeIds: grassMap(6, 1).typeIds };
 
-    const scene = buildScene(snap, terrain);
-
-    // 6 terrain tiles + 2 buildings + 2 settlers + 2 resources = 12 draw items.
     const counts: Record<string, number> = {};
-    for (const d of scene) counts[d.kind] = (counts[d.kind] ?? 0) + 1;
-    expect(counts.tile).toBe(6);
-    expect(counts.building).toBe(2);
-    expect(counts.settler).toBe(2);
-    expect(counts.resource).toBe(2);
-
-    const lastTile = scene.map((d) => d.kind).lastIndexOf('tile');
-    const firstSprite = scene.findIndex((d) => d.kind !== 'tile');
-    expect(lastTile).toBeLessThan(firstSprite);
+    for (const d of collectSpriteScene(sim.snapshot()).items) counts[d.kind] = (counts[d.kind] ?? 0) + 1;
+    expect(counts).toMatchObject({ building: 2, settler: 2, resource: 2 });
   });
 });
 

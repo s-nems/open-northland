@@ -120,8 +120,6 @@ function pushLayers(
   // Set by a looping resource frame drawn from the kind's own layer.
   let looping: true | undefined;
   switch (item.kind) {
-    case 'tile':
-      return false;
     case 'projectile':
       return pushProjectileLayers(out, sheet, item, tick);
     case 'settler': {

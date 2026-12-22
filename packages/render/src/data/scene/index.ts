@@ -21,7 +21,6 @@ export {
 } from './depth.js';
 export type {
   DrawItem,
-  DrawKind,
   PalisadePostDraw,
   SpriteDrawItem,
   SpriteKind,
@@ -72,7 +71,6 @@ export {
 } from './snapshot-readers/index.js';
 export type { HouseBodyOf } from './temple-glow.js';
 export {
-  buildScene,
   type SceneGround,
   type SceneRoadKinds,
   type SceneTerrain,

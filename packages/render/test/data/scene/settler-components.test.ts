@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { buildScene, buildSpriteScene, type PlayedJobOf, tileToScreen } from '../../../src/index.js';
-import { entity, FLAT_3x2, snapshotOf } from '../../support/fixtures.js';
+import { buildSpriteScene, type PlayedJobOf, tileToScreen } from '../../../src/index.js';
+import { entity, snapshotOf } from '../../support/fixtures.js';
 
-describe('buildScene - settler stance & component reads', () => {
+describe('buildSpriteScene - settler stance & component reads', () => {
   it('a mid-swing attacker plays the swing IN PLACE: anchor untouched, facing its target', () => {
     // The attack frames carry their authored advance in per-frame foot offsets, so an extra positional
     // nudge would double it into a ground slide.
@@ -13,7 +13,7 @@ describe('buildScene - settler stance & component reads', () => {
     });
     const target = entity(2, 2, 1, { Settler: { tribe: 0 } });
     const idleTwin = entity(4, 1, 1, { Settler: { tribe: 0 } });
-    const scene = buildScene(snapshotOf([attacker, target, idleTwin]), FLAT_3x2);
+    const scene = buildSpriteScene(snapshotOf([attacker, target, idleTwin]));
     const drawn = scene.find((d) => d.kind === 'settler' && d.ref === 1);
     const base = tileToScreen(1, 1);
     expect(drawn?.x).toBeCloseTo(base.x);
@@ -23,31 +23,29 @@ describe('buildScene - settler stance & component reads', () => {
   });
 
   it('marks a settler engaged when it carries the Engagement component', () => {
-    const scene = buildScene(
+    const scene = buildSpriteScene(
       snapshotOf([
         entity(1, 1, 1, { Settler: { tribe: 0 }, Engagement: { repathAt: 0 } }),
         entity(2, 1, 1, { Settler: { tribe: 0 } }),
       ]),
-      FLAT_3x2,
     );
     expect(scene.find((d) => d.kind === 'settler' && d.ref === 1)?.engaged).toBe(true);
     expect(scene.find((d) => d.kind === 'settler' && d.ref === 2)?.engaged).toBeUndefined();
   });
 
   it('marks a fast moving animal for its run clip', () => {
-    const scene = buildScene(
+    const scene = buildSpriteScene(
       snapshotOf([
         entity(1, 1, 1, { Settler: { tribe: 20 }, AnimalRunning: {}, PathFollow: { index: 0 } }),
         entity(2, 2, 1, { Settler: { tribe: 20 }, PathFollow: { index: 0 } }),
       ]),
-      FLAT_3x2,
     );
     expect(scene.find((d) => d.kind === 'settler' && d.ref === 1)?.running).toBe(true);
     expect(scene.find((d) => d.kind === 'settler' && d.ref === 2)?.running).toBeUndefined();
   });
 
   it('derives a settler state from its components: acting > moving > idle', () => {
-    const scene = buildScene(
+    const scene = buildSpriteScene(
       snapshotOf([
         entity(1, 0, 0, { Settler: { tribe: 0 } }),
         entity(2, 1, 0, { Settler: { tribe: 0 }, PathFollow: { index: 0 } }),
@@ -59,7 +57,6 @@ describe('buildScene - settler stance & component reads', () => {
           PathFollow: { index: 0 },
         }),
       ]),
-      FLAT_3x2,
     );
     const byRef = (r: number) => scene.find((d) => d.kind === 'settler' && d.ref === r);
     expect(byRef(1)?.state).toBe('idle');
@@ -76,7 +73,7 @@ describe('buildScene - settler stance & component reads', () => {
     // A chaser re-issuing its route drops PathFollow for a tick while it still holds a MoveGoal or a
     // fresh PathRequest: reading that gap as `idle` snaps the walk animation to the standing pose each
     // tile. A failed PathRequest is the genuinely stuck case, so it stays `idle` and does not moonwalk.
-    const scene = buildScene(
+    const scene = buildSpriteScene(
       snapshotOf([
         entity(1, 0, 0, { Settler: { tribe: 0 }, MoveGoal: { cell: 5 } }),
         entity(2, 1, 0, { Settler: { tribe: 0 }, PathRequest: { start: 0, goal: 5, failed: false } }),
@@ -88,7 +85,6 @@ describe('buildScene - settler stance & component reads', () => {
           PathRequest: { start: 0, goal: 5, failed: true },
         }),
       ]),
-      FLAT_3x2,
     );
     const byRef = (r: number) => scene.find((d) => d.kind === 'settler' && d.ref === r);
     expect(byRef(1)?.state).toBe('moving');
@@ -100,13 +96,12 @@ describe('buildScene - settler stance & component reads', () => {
   it('reads a settler’s owning player (the team-colour key) from its Owner component', () => {
     // The team-colour join: Owner.player → DrawItem.player → the PalettedSprite LUT row, where an
     // unowned settler draws the base palette in row 0.
-    const scene = buildScene(
+    const scene = buildSpriteScene(
       snapshotOf([
         entity(1, 0, 0, { Settler: { tribe: 0 }, Owner: { player: 3 } }),
         entity(2, 1, 0, { Settler: { tribe: 0 } }),
         entity(3, 2, 0, { Settler: { tribe: 0 }, Owner: { player: 0 } }), // player 0 is a real slot, not "none"
       ]),
-      FLAT_3x2,
     );
     const byRef = (r: number) => scene.find((d) => d.kind === 'settler' && d.ref === r);
     expect(byRef(1)?.player).toBe(3);
@@ -115,7 +110,7 @@ describe('buildScene - settler stance & component reads', () => {
   });
 
   it('flags a settler hauling a good with carrying:true (the loaded-gait join key)', () => {
-    const scene = buildScene(
+    const scene = buildSpriteScene(
       snapshotOf([
         entity(1, 0, 0, { Settler: { tribe: 0 }, PathFollow: { index: 0 } }),
         entity(2, 1, 0, {
@@ -124,7 +119,6 @@ describe('buildScene - settler stance & component reads', () => {
           Carrying: { goodType: 1, amount: 1 },
         }),
       ]),
-      FLAT_3x2,
     );
     const byRef = (r: number) => scene.find((d) => d.kind === 'settler' && d.ref === r);
     expect(byRef(1)?.state).toBe('moving');
@@ -136,7 +130,7 @@ describe('buildScene - settler stance & component reads', () => {
   });
 
   it('carries the settler jobType + the young (Age) flag - the per-character body join keys', () => {
-    const scene = buildScene(
+    const scene = buildSpriteScene(
       snapshotOf([
         entity(1, 0, 0, { Settler: { tribe: 0, jobType: 31 } }),
         entity(2, 1, 0, { Settler: { tribe: 0, jobType: null } }),
@@ -144,7 +138,6 @@ describe('buildScene - settler stance & component reads', () => {
         entity(3, 2, 0, { Settler: { tribe: 0, jobType: 1 }, Age: { ticks: 5 } }),
         entity(4, 2, 1, { Settler: { tribe: 0, jobType: 1 } }),
       ]),
-      FLAT_3x2,
     );
     const byRef = (r: number) => scene.find((d) => d.kind === 'settler' && d.ref === r);
     expect(byRef(1)?.jobType).toBe(31);

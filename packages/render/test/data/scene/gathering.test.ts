@@ -1,12 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { buildScene } from '../../../src/index.js';
-import { entity, FLAT_3x2, snapshotOf } from '../../support/fixtures.js';
+import { buildSpriteScene } from '../../../src/index.js';
+import { entity, snapshotOf } from '../../support/fixtures.js';
 
-describe('buildScene - resource + stockpile (gathering economy) classification', () => {
+describe('buildSpriteScene - resource + stockpile (gathering economy) classification', () => {
   it("carries a resource node's goodType (the per-good node join key)", () => {
-    const scene = buildScene(
+    const scene = buildSpriteScene(
       snapshotOf([entity(1, 1, 1, { Resource: { goodType: 7, remaining: 5 } })]),
-      FLAT_3x2,
     );
     const node = scene.find((d) => d.kind === 'resource');
     expect(node?.goodType).toBe(7);
@@ -15,25 +14,23 @@ describe('buildScene - resource + stockpile (gathering economy) classification',
 
   it('carries a MINED node its fill level (MineDeposit + Resource.remaining); a plain node carries none', () => {
     // A half-mined deposit: remaining 5 of 10 over 5 levels → level 3 (ceil(5·5/10)).
-    const mined = buildScene(
+    const mined = buildSpriteScene(
       snapshotOf([
         entity(1, 1, 1, { Resource: { goodType: 4, remaining: 5 }, MineDeposit: { initial: 10, levels: 5 } }),
       ]),
-      FLAT_3x2,
     ).find((d) => d.kind === 'resource');
     expect(mined?.level).toBe(3);
     expect(mined?.levels).toBe(5); // the ladder size rides along so the resolver can rescale it
     // A plain node (no MineDeposit) carries no level - the binding draws its full-state frame.
-    const plain = buildScene(
+    const plain = buildSpriteScene(
       snapshotOf([entity(1, 1, 1, { Resource: { goodType: 4, remaining: 5 } })]),
-      FLAT_3x2,
     ).find((d) => d.kind === 'resource');
     expect(plain?.level).toBeUndefined();
     expect(plain?.levels).toBeUndefined();
   });
 
   it('reads an EMPTY bare Stockpile as a flag: stockpile kind, no goodType, no fill', () => {
-    const scene = buildScene(snapshotOf([entity(1, 1, 1, { Stockpile: { amounts: [] } })]), FLAT_3x2);
+    const scene = buildSpriteScene(snapshotOf([entity(1, 1, 1, { Stockpile: { amounts: [] } })]));
     const flag = scene.find((d) => d.kind === 'stockpile');
     expect(flag).toBeDefined();
     expect(flag?.goodType).toBeUndefined();
@@ -41,9 +38,8 @@ describe('buildScene - resource + stockpile (gathering economy) classification',
   });
 
   it('classifies a Stockpile carrying a GroundDrop marker as a grounddrop (the felled trunk), not a flag', () => {
-    const scene = buildScene(
+    const scene = buildSpriteScene(
       snapshotOf([entity(1, 1, 1, { Stockpile: { amounts: [[3, 9]] }, GroundDrop: { goodType: 3 } })]),
-      FLAT_3x2,
     );
     const drop = scene.find((d) => d.kind === 'grounddrop');
     expect(drop?.goodType).toBe(3); // its held good keys the per-good pickup (trunk) graphic
@@ -52,7 +48,7 @@ describe('buildScene - resource + stockpile (gathering economy) classification',
 
   it('picks the dominant good (most units, lowest goodType on a tie) for a mixed pile', () => {
     // amounts ascending by goodType: good 2 has 5 units (the max), good 5 has 3 → dominant is good 2.
-    const most = buildScene(
+    const most = buildSpriteScene(
       snapshotOf([
         entity(1, 1, 1, {
           Stockpile: {
@@ -63,12 +59,11 @@ describe('buildScene - resource + stockpile (gathering economy) classification',
           },
         }),
       ]),
-      FLAT_3x2,
     ).find((d) => d.kind === 'stockpile');
     expect(most?.goodType).toBe(2);
     expect(most?.fill).toBe(5);
     // On a tie the first (lowest goodType) wins - deterministic, order-independent.
-    const tie = buildScene(
+    const tie = buildSpriteScene(
       snapshotOf([
         entity(1, 1, 1, {
           Stockpile: {
@@ -79,7 +74,6 @@ describe('buildScene - resource + stockpile (gathering economy) classification',
           },
         }),
       ]),
-      FLAT_3x2,
     ).find((d) => d.kind === 'stockpile');
     expect(tie?.goodType).toBe(2);
   });

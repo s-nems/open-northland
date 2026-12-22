@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { buildScene, ONE } from '../../../../src/index.js';
-import { entity, FLAT_3x2, snapshotOf } from '../../../support/fixtures.js';
+import { buildSpriteScene, ONE } from '../../../../src/index.js';
+import { entity, snapshotOf } from '../../../support/fixtures.js';
 
-describe('buildScene - settler facing derivation', () => {
+describe('buildSpriteScene - settler facing derivation', () => {
   it('turns a praying settler toward its site after approaching from the side', () => {
     const worshipper = entity(1, 1, 1, {
       Settler: { tribe: 1 },
@@ -11,7 +11,7 @@ describe('buildScene - settler facing derivation', () => {
       AtomicClock: { pendingElapsed: 3 },
     });
     const site = entity(2, 2, 1, { Building: { buildingType: 3, built: ONE } });
-    const scene = buildScene(snapshotOf([worshipper, site]), FLAT_3x2);
+    const scene = buildSpriteScene(snapshotOf([worshipper, site]));
     expect(scene.find((d) => d.kind === 'settler' && d.ref === 1)?.facing).toBe(4);
   });
 
@@ -22,7 +22,7 @@ describe('buildScene - settler facing derivation', () => {
       PathFollow: { towardX: 0, towardY: ONE },
     });
     const idle = entity(2, 1, 1, { Settler: { tribe: 0 }, WalkFacing: { direction: 6, target: 6 } });
-    const scene = buildScene(snapshotOf([turning, idle]), FLAT_3x2);
+    const scene = buildSpriteScene(snapshotOf([turning, idle]));
     expect(scene.find((d) => d.kind === 'settler' && d.ref === 1)?.facing).toBe(6);
     expect(scene.find((d) => d.kind === 'settler' && d.ref === 2)?.facing).toBe(7);
   });
@@ -34,8 +34,7 @@ describe('buildScene - settler facing derivation', () => {
       PathFollow: { towardX: wx * ONE, towardY: wy * ONE },
     });
     const facingOf = (wx: number, wy: number): number | undefined =>
-      buildScene(snapshotOf([entity(1, 1, 1, pf(wx, wy))]), FLAT_3x2).find((d) => d.kind === 'settler')
-        ?.facing;
+      buildSpriteScene(snapshotOf([entity(1, 1, 1, pf(wx, wy))])).find((d) => d.kind === 'settler')?.facing;
     // Bob blocks face 0 SW, 1 W, 2 NW, 3 NE, 4 E, 5 SE, 6 S, 7 N (source basis "Settler facing").
     // The six lattice headings from an odd-row cell:
     expect(facingOf(2, 1)).toBe(4); // E  column step          -> screen right      -> block 4
@@ -54,7 +53,7 @@ describe('buildScene - settler facing derivation', () => {
         Settler: { tribe: 0 },
         PathFollow: { towardX: x * ONE, towardY: (y + 1) * ONE },
       });
-    const scene = buildScene(snapshotOf([walker(1, 1, 1), walker(2, 1, 2)]), FLAT_3x2);
+    const scene = buildSpriteScene(snapshotOf([walker(1, 1, 1), walker(2, 1, 2)]));
     const settlers = scene.filter((d) => d.kind === 'settler');
     expect(settlers.find((d) => d.ref === 1)?.facing).toBe(0); // odd row 1 -> screen down-left  (SW)
     expect(settlers.find((d) => d.ref === 2)?.facing).toBe(5); // even row 2 -> screen down-right (SE)
@@ -70,7 +69,7 @@ describe('buildScene - settler facing derivation', () => {
       PathFollow: { towardX: 0 * ONE, towardY: 1 * ONE },
     });
     const target = entity(2, 2, 1, { Settler: { tribe: 0 } });
-    const scene = buildScene(snapshotOf([attacker, target]), FLAT_3x2);
+    const scene = buildSpriteScene(snapshotOf([attacker, target]));
     expect(scene.find((d) => d.kind === 'settler' && d.ref === 1)?.facing).toBe(4); // faces E, not W
   });
 
@@ -84,7 +83,7 @@ describe('buildScene - settler facing derivation', () => {
       PathFollow: { towardX: 0 * ONE, towardY: 1 * ONE }, // west → block 1
     });
     const target = entity(2, 2, 1, { Resource: { goodType: 1, remaining: 3 } });
-    const scene = buildScene(snapshotOf([chopper, target]), FLAT_3x2);
+    const scene = buildSpriteScene(snapshotOf([chopper, target]));
     expect(scene.find((d) => d.kind === 'settler' && d.ref === 1)?.facing).toBe(4); // faces E, into the tree
   });
 
@@ -96,7 +95,7 @@ describe('buildScene - settler facing derivation', () => {
       PathFollow: { towardX: 0 * ONE, towardY: 1 * ONE }, // stale westward walk
     });
     const swarm = entity(2, 2, 1, { FishSwarm: { count: 5, continent: 1, shore: null } });
-    const scene = buildScene(snapshotOf([fisher, swarm]), FLAT_3x2);
+    const scene = buildSpriteScene(snapshotOf([fisher, swarm]));
     expect(scene.find((d) => d.kind === 'settler' && d.ref === 1)?.facing).toBe(4); // E, toward the water
   });
 
@@ -108,7 +107,7 @@ describe('buildScene - settler facing derivation', () => {
       PathFollow: { towardX: 0 * ONE, towardY: 1 * ONE },
     });
     const well = entity(2, 2, 1, { Building: { buildingType: 10, built: ONE } });
-    const scene = buildScene(snapshotOf([worker, well]), FLAT_3x2);
+    const scene = buildSpriteScene(snapshotOf([worker, well]));
     expect(scene.find((d) => d.kind === 'settler' && d.ref === 1)?.facing).toBe(4);
   });
 
@@ -122,7 +121,7 @@ describe('buildScene - settler facing derivation', () => {
       PathFollow: { towardX: 3 * ONE, towardY: 1 * ONE },
     });
     const site = entity(2, 1, 1, { Building: { buildingType: 1, built: 0 } });
-    const scene = buildScene(snapshotOf([builder, site]), FLAT_3x2);
+    const scene = buildSpriteScene(snapshotOf([builder, site]));
     expect(scene.find((d) => d.kind === 'settler' && d.ref === 1)?.facing).toBe(1); // W, into the site
   });
 
@@ -134,7 +133,7 @@ describe('buildScene - settler facing derivation', () => {
       PathFollow: { towardX: 3 * ONE, towardY: 1 * ONE },
     });
     const segment = entity(2, 1, 1, { Palisade: { gfxIndex: 691, built: 0 }, UnderConstruction: {} });
-    const scene = buildScene(snapshotOf([builder, segment]), FLAT_3x2);
+    const scene = buildSpriteScene(snapshotOf([builder, segment]));
     expect(scene.find((d) => d.kind === 'settler' && d.ref === 1)?.facing).toBe(1); // W, into the segment
   });
 
@@ -152,7 +151,7 @@ describe('buildScene - settler facing derivation', () => {
       CurrentAtomic: { atomicId: 15, targetEntity: 1, targetTile: null },
       AtomicClock: { pendingElapsed: 3 },
     });
-    const scene = buildScene(snapshotOf([talker, listener]), FLAT_3x2);
+    const scene = buildSpriteScene(snapshotOf([talker, listener]));
     const settlers = scene.filter((d) => d.kind === 'settler');
     expect(settlers.find((d) => d.ref === 1)?.facing).toBe(6); // talks straight down
     expect(settlers.find((d) => d.ref === 2)?.facing).toBe(7); // listens straight up

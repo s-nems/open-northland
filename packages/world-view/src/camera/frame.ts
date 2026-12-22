@@ -6,7 +6,7 @@ import { type Camera, type DrawItem, tileToScreen } from '@open-northland/render
  */
 export function cameraFor(scene: readonly DrawItem[], zoom: number, width: number, height: number): Camera {
   if (zoom === 1) return { offsetX: width / 2, offsetY: height / 3 };
-  const focus = centroid(scene, (k) => k === 'settler') ?? centroid(scene, (k) => k !== 'tile') ?? null;
+  const focus = centroid(scene, (k) => k === 'settler') ?? centroid(scene, () => true);
   const focusX = focus?.x ?? 0;
   const focusY = focus?.y ?? 0;
   return { offsetX: width / 2 - focusX * zoom, offsetY: height / 2 - focusY * zoom, scale: zoom };

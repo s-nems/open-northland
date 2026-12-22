@@ -5,14 +5,14 @@ import {
   PROJECTILE_ARC_PEAK_FRACTION,
   SHOT_STRIKE_HEIGHT_PX,
 } from '../../../../src/data/scene/index.js';
-import { buildScene, ONE, tileToScreen } from '../../../../src/index.js';
-import { entity, FLAT_3x2, shotAt, snapshotOf } from '../../../support/fixtures.js';
+import { buildSpriteScene, ONE, tileToScreen } from '../../../../src/index.js';
+import { entity, shotAt, snapshotOf } from '../../../support/fixtures.js';
 
-describe('buildScene - projectile arc & aim', () => {
+describe('buildSpriteScene - projectile arc & aim', () => {
   it('draws a shot on its chord by the snapshot tick, reaching the aim the tick before it lands', () => {
     const chord = { originX: 0, originY: ONE, aimX: 2 * ONE, aimY: ONE, launchTick: 10, landTick: 15 };
     const drawnAt = (tick: number) =>
-      buildScene(snapshotOf([{ id: 1, components: { Projectile: chord } }], tick), FLAT_3x2).find(
+      buildSpriteScene(snapshotOf([{ id: 1, components: { Projectile: chord } }], tick)).find(
         (d) => d.kind === 'projectile',
       );
     const from = tileToScreen(0, 1);
@@ -47,7 +47,7 @@ describe('buildScene - projectile arc & aim', () => {
     // A control shot with no chord, and so no arc, on the same cell: the arc must ride the lift channel
     // only, or mid-lob occlusion order reshuffles.
     const flatShot = shotAt(4, 1, 1);
-    const scene = buildScene(snapshotOf([shot, target, flatShot]), FLAT_3x2);
+    const scene = buildSpriteScene(snapshotOf([shot, target, flatShot]));
     const arrow = scene.find((d) => d.kind === 'projectile' && d.ref === 1);
     const chord = tileToScreen(2, 1).x - tileToScreen(0, 1).x;
     expect(arrow?.lift).toBeCloseTo(midFlightLift(chord * PROJECTILE_ARC_PEAK_FRACTION)); // 4·peak·½·½ = peak
@@ -59,7 +59,7 @@ describe('buildScene - projectile arc & aim', () => {
   it('leaves the bow at hand height and comes down at the torso, never at the feet', () => {
     const target = entity(2, 2, 1, { Settler: { tribe: 0 } });
     const liftAt = (x: number) =>
-      buildScene(snapshotOf([shotAt(1, x, 1, projectileFrom(2, 0, 1)), target]), FLAT_3x2).find(
+      buildSpriteScene(snapshotOf([shotAt(1, x, 1, projectileFrom(2, 0, 1)), target])).find(
         (d) => d.kind === 'projectile',
       )?.lift;
     expect(liftAt(0)).toBeCloseTo(BOW_LAUNCH_HEIGHT_PX);
@@ -81,15 +81,13 @@ describe('buildScene - projectile arc & aim', () => {
     // gallery's full height, and one at (1.8, 1) (p = 0.9) has fallen to (h−s)·(1−p²) over the strike
     // height s.
     const target = entity(2, 2, 1, { Settler: { tribe: 0 } });
-    const bowScene = buildScene(
+    const bowScene = buildSpriteScene(
       snapshotOf([shotAt(1, 0, 1, coveredProjectileFrom(2, 0, 1, 9)), target]),
-      FLAT_3x2,
     );
     expect(bowScene.find((d) => d.kind === 'projectile')?.lift).toBeCloseTo(COVER_LAUNCH_HEIGHT_PX);
 
-    const nearScene = buildScene(
+    const nearScene = buildSpriteScene(
       snapshotOf([shotAt(1, 1.8, 1, coveredProjectileFrom(2, 0, 1, 9)), target]),
-      FLAT_3x2,
     );
     const spent = SHOT_STRIKE_HEIGHT_PX + (COVER_LAUNCH_HEIGHT_PX - SHOT_STRIKE_HEIGHT_PX) * (1 - 0.9 ** 2);
     expect(nearScene.find((d) => d.kind === 'projectile')?.lift).toBeCloseTo(spent);
@@ -99,7 +97,7 @@ describe('buildScene - projectile arc & aim', () => {
     const aim = entity(2, 4, 4, { Settler: { tribe: 0 } });
     const drawAt = (x: number, y: number) => {
       const shot = shotAt(1, x, y, projectileFrom(2, 0, 0, 4, 4));
-      return buildScene(snapshotOf([shot, aim]), FLAT_3x2).find((d) => d.kind === 'projectile');
+      return buildSpriteScene(snapshotOf([shot, aim])).find((d) => d.kind === 'projectile');
     };
     const quarter = drawAt(1, 1);
     const half = drawAt(2, 2);
