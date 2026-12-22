@@ -21,6 +21,7 @@ const mocks = vi.hoisted(() => ({
   contentHalted: Symbol('content halted'),
   webgl: vi.fn(),
   hostWorld: vi.fn(),
+  worldRenderer: vi.fn(),
 }));
 vi.mock('@open-northland/render', async (original) => ({
   ...(await original<typeof import('@open-northland/render')>()),
@@ -52,9 +53,7 @@ vi.mock('@open-northland/content/map/terrain', async (original) => ({
 vi.mock('@open-northland/world-view/runtime/world/bootstrap', () => ({
   CONTENT_HALTED: mocks.contentHalted,
   loadLocalizedRealContentOrHalt: mocks.realContent,
-  createWorldRenderer: () => {
-    throw new Error('the early exits never reach the renderer');
-  },
+  createWorldRenderer: mocks.worldRenderer,
 }));
 vi.mock('@open-northland/world-view/runtime/world/halt', async (original) => ({
   ...(await original<typeof import('@open-northland/world-view/runtime/world/halt')>()),
@@ -282,5 +281,21 @@ describe('assembleMapWorld with the world hosted during the art load', () => {
     await expect(assembled).rejects.toThrow('atlas unreadable');
     expect(mocks.haltOnFailedRestore).not.toHaveBeenCalled();
     expect(mocks.haltOnMissingContent).not.toHaveBeenCalled();
+  });
+
+  it('frees the renderer with its app when the boot fails after it stands', async () => {
+    const freed: string[] = [];
+    mocks.appDestroy.mockImplementation(() => freed.push('app'));
+    mocks.sprites.mockResolvedValue(GROWING);
+    mocks.worldRenderer.mockResolvedValue({
+      setTerrain: () => {
+        throw new Error('no room for the ground');
+      },
+      dispose: () => freed.push('renderer'),
+    });
+    const host = { snapshot: () => ({ tick: 0, entities: [] }) };
+    const hosted = { ...HOSTED, host } as unknown as HostedMapWorld;
+    await expect(assemble(plan(async () => hosted, false))).rejects.toThrow('no room for the ground');
+    expect(freed).toEqual(['renderer', 'app']);
   });
 });

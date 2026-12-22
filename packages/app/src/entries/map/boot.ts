@@ -81,6 +81,7 @@ import { WorldNotAdoptedError } from '../../net/relayed-worlds.js';
 import { presentationPack } from '../../presentation/pack.js';
 import { HERO_PRESETS } from '../../view/admin-debug/spawn-catalog.js';
 import { worldTokenOf } from '../../view/runtime/save-load/world-names.js';
+import { freeWorldRenderer } from '../../view/runtime/world/teardown.js';
 import { haltOnRefusedMap } from './refused.js';
 
 export { type MapRuntime, presentMapWorld } from './present.js';
@@ -343,6 +344,7 @@ export async function assembleMapWorld<H extends HostedMapWorld>(
   const app = await createWindowPixiApp(canvas, windowBacking(readStoredSettings(), window.devicePixelRatio));
   let assembled = false;
   let early: EarlyHosting<H> | null = null;
+  let renderer: WorldRenderer | null = null;
   try {
     await boot.begin('map');
     // An installed catalogue map loads from its own store; every other map from the page's `/maps/`.
@@ -469,7 +471,7 @@ export async function assembleMapWorld<H extends HostedMapWorld>(
     const { host } = hosted;
     // A restored world may stand houses its map does not, raised in the game it was saved from.
     await sheet.growLooks(standingLooks(host.snapshot()));
-    const renderer = await createWorldRenderer(app, params, sheet.sheet, playerColourOf);
+    renderer = await createWorldRenderer(app, params, sheet.sheet, playerColourOf);
     renderer.setTerrain(terrainGrid, terrain);
     await boot.begin('objects');
     const { staticObjects, groundWaves } = await drawMapLandscape(
@@ -531,7 +533,8 @@ export async function assembleMapWorld<H extends HostedMapWorld>(
     return null;
   } finally {
     if (!assembled) {
-      app.destroy(false, { children: true });
+      if (renderer === null) app.destroy(false, { children: true });
+      else freeWorldRenderer(app, renderer);
       // A boot that stops early still lets its world stand up, so the entry that disposes it sees it.
       await early?.drain();
     }
