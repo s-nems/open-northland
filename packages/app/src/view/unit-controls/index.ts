@@ -528,6 +528,7 @@ export async function createUnitControls(opts: UnitControlsOptions): Promise<Uni
     ],
     blocked: (x, y) =>
       opts.hintSuppressed?.() === true ||
+      opts.mapPing?.armed() === true || // the next press is the ping's
       marquee.active() ||
       opts.claimPointer?.(x, y) === true ||
       chrome.claimsPointer(x, y) ||
@@ -776,7 +777,7 @@ export async function createUnitControls(opts: UnitControlsOptions): Promise<Uni
     berthPreview: (tile) => {
       const docking = pickMode.dockShips();
       if (docking.length > 0) return vehicleOrders.previewBerths(docking, tile, DOCK_PICK_SNAP_NODES);
-      if (pickMode.isArmed()) return [];
+      if (pickMode.isArmed() || opts.mapPing?.armed() === true) return [];
       return vehicleOrders.previewBerths(vehicleOrders.rightClickShips(), tile, RIGHT_CLICK_SNAP_NODES);
     },
     settlerProxyAt: (x, y) => {
