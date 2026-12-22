@@ -10,14 +10,14 @@ type TierRamps = readonly (ArmorRamp | undefined)[];
  */
 const MAIL_GRAIN: readonly number[] = [1, 0, 3, 2, 5, 4, 7, 6, 9, 8, 11, 10, 13, 12, 15, 14];
 const ramp = (name: string): ArmorRamp => ({ ramp: name });
-/** The `TArmorType` of chain mail. */
-const CHAIN_TIER = 3;
+/** Undyed cloth, off-white. */
+const LINEN = ramp('colors_pale grey bright');
 
 /** A large garment: wool stays warm cloth, leather dark red-brown, chain mail grained silver and plate
  *  dull gold, so no two tiers read alike. */
 const MAIN: TierRamps = [
   undefined,
-  ramp('colors_pale grey bright'),
+  LINEN,
   ramp('hair brown dark'),
   { ramp: 'special silver', order: MAIL_GRAIN },
   ramp('special gold'),
@@ -31,8 +31,15 @@ const TRIM: TierRamps = [
   ramp('colors_pale yellow dark'),
 ];
 
-/** Thin stripes: the {@link MAIN} colours, chain mail smooth since a grain breaks a stripe apart. */
-const STRIPES: TierRamps = MAIN.map((tier, index) => (index === CHAIN_TIER ? ramp('special silver') : tier));
+/** Thin stripes across a team-coloured headdress: the {@link MAIN} colours, but linen without armor, or the
+ *  whole headdress is one glaring team colour, and chain mail smooth, since a grain breaks a stripe apart. */
+const STRIPES: TierRamps = [
+  LINEN,
+  LINEN,
+  ramp('hair brown dark'),
+  ramp('special silver'),
+  ramp('special gold'),
+];
 
 const band = (id: number, tiers: TierRamps): ArmorBand => ({ band: id, tiers });
 
@@ -43,7 +50,7 @@ const FRANKISH_SOLDIER: ArmorLayout = { bands: [band(10, MAIN), band(5, TRIM)], 
  *  The turban is drawn by the head overlay. */
 const SARACEN_SOLDIER: ArmorLayout = { bands: [band(10, MAIN), band(13, TRIM)], team: [] };
 /** Kilt 7 and the headdress stripes 11 take the armor, the headdress 9 the team colour: the kilt is
- *  the soldier's one garment, too small alone to show the armor. */
+ *  the soldier's one garment, too small alone to show the armor. The kilt alone tells wool from none. */
 const EGYPTIAN_SOLDIER: ArmorLayout = { bands: [band(7, MAIN), band(11, STRIPES)], team: [9] };
 
 /** Soldier body stem → how its armor colours it; a body absent here takes the armor recipe. */
