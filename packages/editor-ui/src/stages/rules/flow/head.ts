@@ -120,7 +120,7 @@ function both(
 
 /** The rules of `found` in the order Enter steps through them: those of `named` first, each part in the
  *  board's order `board`. */
-export function hitOrder(
+function hitOrder(
   board: readonly RuleId[],
   found: ReadonlySet<RuleId>,
   named: ReadonlySet<RuleId>,

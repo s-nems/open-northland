@@ -8,7 +8,7 @@ const MOST_PX = 20;
 const LINE_PX = 16;
 
 /** The factor the wheel's travel `deltas`, in px per event, zooms by: in for a travel up. */
-export function wheelFactor(deltas: readonly number[]): number {
+function wheelFactor(deltas: readonly number[]): number {
   let travel = 0;
   for (const delta of deltas) travel += Math.max(-MOST_PX, Math.min(MOST_PX, delta));
   return Math.exp(-travel * ZOOM_PER_PX);

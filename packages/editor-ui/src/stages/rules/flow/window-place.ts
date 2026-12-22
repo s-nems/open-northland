@@ -27,7 +27,7 @@ export const firstPlaces = (): WindowPlaces => ({ at: 'maximised', free: null, u
 
 /** `places` after the maximise button: maximised goes back to the free box, else to maximised, out of
  *  the dock. `maximised` is the box it fills, read only for a window never placed. */
-export function pressMaximise(places: WindowPlaces, maximised: () => FloatingBox): WindowPlaces {
+function pressMaximise(places: WindowPlaces, maximised: () => FloatingBox): WindowPlaces {
   if (places.at !== 'maximised') {
     const free = places.undock === null ? places.at : places.free;
     return { at: 'maximised', free, undock: null };
@@ -37,7 +37,7 @@ export function pressMaximise(places: WindowPlaces, maximised: () => FloatingBox
 }
 
 /** `places` after „pokaż mapę”: docked at `docked`, or out of the dock back where it stood. */
-export function pressDock(places: WindowPlaces, docked: () => FloatingBox): WindowPlaces {
+function pressDock(places: WindowPlaces, docked: () => FloatingBox): WindowPlaces {
   if (places.undock !== null) return { ...places, at: places.undock, undock: null };
   return { ...places, at: docked(), undock: places.at };
 }

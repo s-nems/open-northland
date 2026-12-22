@@ -172,7 +172,7 @@ export const placesIn = (band: PlanBand, box: ScrollBox, margin: number): readon
   meets(band.rect, box, margin) ? band.places.filter((place) => meets(place.rect, box, margin)) : [];
 
 /** Where a plan link's arrow leaves its rule's card and reaches its row; null off the grid or band. */
-export function planLinkEnds(grid: FlowGrid, band: PlanBand, link: PlanLink): ArrowEnds | null {
+function planLinkEnds(grid: FlowGrid, band: PlanBand, link: PlanLink): ArrowEnds | null {
   const from = grid.places.get(link.from);
   const y2 = band.bySeat.get(link.seat)?.rowY.get(link.ref);
   if (from === undefined || y2 === undefined) return null;

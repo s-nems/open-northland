@@ -46,7 +46,7 @@ export interface ShapedLink {
 
 /** An arc from `from` to `to`, two cards of one column, in lane `lane` of the gutter right of it: out
  *  of the source's port facing the target, along the lane and into the target's port facing back. */
-export function arcShape(grid: FlowGrid, from: GridPlace, to: GridPlace, lane: number): LinkShape {
+function arcShape(grid: FlowGrid, from: GridPlace, to: GridPlace, lane: number): LinkShape {
   const { cardWidth, arc } = grid.metrics;
   const right = columnLeft(grid, from.column) + cardWidth;
   const x = right + arc.first + lane * arc.step;
