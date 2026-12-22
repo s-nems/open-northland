@@ -6,7 +6,6 @@ import { projectNode } from '@open-northland/render';
 import {
   type Entity,
   entityById,
-  type GateMode,
   type PlayerCommand,
   systems,
   type UnlockStatus,
@@ -87,6 +86,8 @@ const UNANSWERED_STATUS: UnlockStatus = {
   requiredJobs: [],
   requiredGoods: [],
 };
+
+type GateMode = Extract<PlayerCommand, { kind: 'setPalisadeGateMode' }>['mode'];
 
 interface MountedUnitChrome {
   readonly actions: SettlerActions;
