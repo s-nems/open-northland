@@ -32,7 +32,7 @@ import {
   type FogUpdate,
   type FromWorker,
   fogGroupKey,
-  type HostRequestName,
+  HOST_REQUESTS,
   type HostRequests,
   type TickBatch,
   type ToWorker,
@@ -471,14 +471,14 @@ class WorkerClient<E> {
     });
   }
 
-  private ask<K extends HostRequestName>(
-    name: K,
-    args: Parameters<HostRequests[K]>,
-  ): ReturnType<HostRequests[K]> {
-    // The worker answers the same member over its sim, so the value is that member's answer.
-    return this.call({ method: 'host', name, args }).then(({ value }) => value) as ReturnType<
-      HostRequests[K]
-    >;
+  /** The reads of `HOST_REQUESTS`: the worker answers each by calling the same member over its sim, so
+   *  the value it sends is that member's answer. */
+  private requests(): HostRequests {
+    const asked = HOST_REQUESTS.map((name) => [
+      name,
+      (...args: readonly unknown[]) => this.call({ method: 'host', name, args }).then(({ value }) => value),
+    ]);
+    return Object.fromEntries(asked) as HostRequests;
   }
 
   /** Resolves once the ticks the worker stood at after `call` are delivered. After a failure none
@@ -549,7 +549,6 @@ class WorkerClient<E> {
       placementBlockerVersion: () => facts().placementBlockerVersion,
       shipWaterVersion: () => facts().shipWaterVersion,
       signpostReachVersion: () => facts().signpostReachVersion,
-      signpostReach: (...args) => this.ask('signpostReach', args),
       signpostBlockerVersion: () => facts().signpostBlockerVersion,
       palisadeLayoutVersion: () => facts().palisadeLayoutVersion,
       roadSitePlacementVersion: () => facts().roadSitePlacementVersion,
@@ -586,57 +585,7 @@ class WorkerClient<E> {
           ? Promise.reject(new Error(`the session took no diagnostics at tick ${this.tick}`))
           : Promise.resolve(this.diagnostics),
       hashState: () => this.call({ method: 'hashState' }).then(({ value }) => value as StateHash),
-
-      placementProbe: (...args) => this.ask('placementProbe', args),
-      shipWaterProbe: (...args) => this.ask('shipWaterProbe', args),
-      formationSlots: (...args) => this.ask('formationSlots', args),
-      signpostProbe: (...args) => this.ask('signpostProbe', args),
-      palisadeProbe: (...args) => this.ask('palisadeProbe', args),
-      roadSiteProbe: (...args) => this.ask('roadSiteProbe', args),
-      palisadeGateProbe: (...args) => this.ask('palisadeGateProbe', args),
-      palisadeGateSites: (...args) => this.ask('palisadeGateSites', args),
-      ownPalisadeNodes: (...args) => this.ask('ownPalisadeNodes', args),
-      mooringProbe: (...args) => this.ask('mooringProbe', args),
-      unlockStatus: (...args) => this.ask('unlockStatus', args),
-      buildTribes: (...args) => this.ask('buildTribes', args),
-      canChooseJob: (...args) => this.ask('canChooseJob', args),
-      hasEarnedGood: (...args) => this.ask('hasEarnedGood', args),
-      equipPickList: (...args) => this.ask('equipPickList', args),
-      equipPicksForSelection: (...args) => this.ask('equipPicksForSelection', args),
-      standsTo: (...args) => this.ask('standsTo', args),
-      computerApprentices: (...args) => this.ask('computerApprentices', args),
-      computerIntel: (...args) => this.ask('computerIntel', args),
-      canUnloadPeople: (...args) => this.ask('canUnloadPeople', args),
-      workStatus: (...args) => this.ask('workStatus', args),
-      constructionSupply: (...args) => this.ask('constructionSupply', args),
-      papers: (...args) => this.ask('papers', args),
-      diplomacyLocked: (...args) => this.ask('diplomacyLocked', args),
-      goodsTradedWith: (...args) => this.ask('goodsTradedWith', args),
-      openTributes: (...args) => this.ask('openTributes', args),
-      shownButtons: (...args) => this.ask('shownButtons', args),
-      openQuestions: (...args) => this.ask('openQuestions', args),
-      tradeOffersOf: (...args) => this.ask('tradeOffersOf', args),
-      tradeOffersAt: (...args) => this.ask('tradeOffersAt', args),
-      traderView: (...args) => this.ask('traderView', args),
-      tradeHousesAttachableBy: (...args) => this.ask('tradeHousesAttachableBy', args),
-      tradeShipsPinnableBy: (...args) => this.ask('tradeShipsPinnableBy', args),
-      vehiclesAttachableBy: (...args) => this.ask('vehiclesAttachableBy', args),
-      missionBriefingHistory: (...args) => this.ask('missionBriefingHistory', args),
-      missionBriefingPage: (...args) => this.ask('missionBriefingPage', args),
-      missionHuman: (...args) => this.ask('missionHuman', args),
-      missionCentre: (...args) => this.ask('missionCentre', args),
-      missionPresentation: (...args) => this.ask('missionPresentation', args),
-      infoLines: (...args) => this.ask('infoLines', args),
-      matchGoalProgress: (...args) => this.ask('matchGoalProgress', args),
-      playerLedger: (...args) => this.ask('playerLedger', args),
-      playerHistory: (...args) => this.ask('playerHistory', args),
-      playerDeathLog: (...args) => this.ask('playerDeathLog', args),
-      playerCombat: (...args) => this.ask('playerCombat', args),
-      playerScore: (...args) => this.ask('playerScore', args),
-      playerBuildings: (...args) => this.ask('playerBuildings', args),
-      landscapeEdits: (...args) => this.ask('landscapeEdits', args),
-      exportSave: (...args) => this.ask('exportSave', args),
-      commandLog: (...args) => this.ask('commandLog', args),
+      ...this.requests(),
 
       installInstruments: ({ profile, spans }) => {
         this.spans = spans;
