@@ -206,17 +206,30 @@ interface EmitterFacts {
   readonly wielders: ReadonlyMap<number, WielderSounds>;
 }
 
-/** The positions and owners of exactly the `needed` entities, the scream groups of the `victims` and
- *  the own sounds of the `wielders` among them: the emitter set follows the busy population now that
- *  every working settler cues its own animation. */
+/** The positions and owners of exactly the entities the `pending` sounds name, the scream groups of
+ *  the victims and the own sounds of the wielders among them: the emitter set follows the busy
+ *  population now that every working settler cues its own animation. */
 function emitterFacts(
   snapshot: WorldSnapshot,
   index: SoundIndex,
-  needed: ReadonlySet<number>,
-  victims: ReadonlySet<number>,
-  wielders: ReadonlySet<number>,
+  pending: readonly Pending[],
   wielderSounds: readonly WielderSounds[],
 ): EmitterFacts {
+  const needed = new Set<number>();
+  const victims = new Set<number>();
+  const wielders = new Set<number>();
+  for (const p of pending) {
+    if (p.entity !== undefined) needed.add(p.entity);
+    if (p.kind === 'scream') {
+      needed.add(p.victim);
+      victims.add(p.victim);
+    } else if (p.kind === 'stinger') {
+      if (p.ownerEntity !== null) needed.add(p.ownerEntity);
+    } else if (p.wielder !== undefined) {
+      needed.add(p.wielder);
+      wielders.add(p.wielder);
+    }
+  }
   const tiles = new Map<number, TilePoint>();
   const owners = new Map<number, number>();
   const screams = new Map<number, string>();
@@ -242,13 +255,9 @@ function emitterFacts(
 }
 
 /** The files a wielder sounds a pending blow or cue with instead of its own, or undefined to keep them. */
-function wielderFiles(
-  p: Pending,
-  facts: EmitterFacts | null,
-  index: SoundIndex,
-): readonly string[] | undefined {
+function wielderFiles(p: Pending, facts: EmitterFacts, index: SoundIndex): readonly string[] | undefined {
   if ((p.kind !== 'sfx' && p.kind !== 'cue') || p.wielder === undefined) return undefined;
-  const own = facts?.wielders.get(p.wielder);
+  const own = facts.wielders.get(p.wielder);
   if (own === undefined) return undefined;
   if (p.kind === 'sfx') return own.blow !== undefined && own.blow.length > 0 ? own.blow : undefined;
   for (const [group, files] of Object.entries(own.cues ?? {})) {
@@ -344,197 +353,211 @@ function screamPending(ev: SimEvent, spatial: Spatial): Extract<Pending, { kind:
   };
 }
 
+/** An animation's authored cue. It names its sound by the event's own `logicSoundType` id (data, not a
+ *  binding: the clip already picked the axe, the hammer, the sex-correct voice); an id the bank does not
+ *  carry is silent. */
+function cuePending(
+  ev: Extract<SimEvent, { kind: 'atomicSound' }>,
+  { index, bindings }: DirectorInput,
+  wielderCues: boolean,
+): Pending | null {
+  const files = index.groupsByLogicSoundType.get(ev.soundType);
+  const id = eventEntity(ev);
+  if (files === undefined || files.length === 0 || id === undefined) return null;
+  const sip = ev.sip === true ? (bindings.sipCue ?? []) : [];
+  return {
+    kind: 'cue',
+    files,
+    key: eventKey(ev),
+    spatial: null,
+    // A deck bowman stands nowhere on the map: his cue sounds where his ship lies, in his own voice.
+    entity: ev.from ?? id,
+    ...(wielderCues ? { wielder: id } : {}),
+    ...(sip.length > 0 ? { sip } : {}),
+  };
+}
+
+/** A map script's `PlaySound`: a bank group named by id, at a point of its own (`spatial`) or alike
+ *  everywhere, for one seat or every seat. A recording of the map plays through `recordingShots`. */
+function scriptSoundPending(
+  ev: Extract<SimEvent, { kind: 'missionSound' }>,
+  spatial: Spatial | null,
+  { index, localPlayer }: DirectorInput,
+): Pending | null {
+  if (ev.sound.kind !== 'bank' || !heardBy(ev.seat, localPlayer)) return null;
+  const files = index.groupsByLogicSoundType.get(ev.sound.soundType);
+  const placed = ev.at === null ? UNPLACED : spatial;
+  if (files === undefined || files.length === 0 || placed === null) return null;
+  // A script's sound is a story beat, so it carries from far out like a fight does.
+  return { kind: 'sfx', files, key: eventKey(ev), spatial: placed, entity: undefined, layer: 'impact' };
+}
+
+/** Where an event sounds: `spatial` places it by a node of its own, null off screen; without a node its
+ *  emitter entity does, once located. */
+interface EventPlace {
+  readonly atNode: boolean;
+  readonly spatial: Spatial | null;
+}
+
+/** A bound static group at the event's place; off screen, or with nothing to place it by, silent. */
+function boundPending(
+  ev: SimEvent,
+  sound: Extract<EventSound, { kind: 'spatial' }>,
+  { atNode, spatial }: EventPlace,
+  { index }: DirectorInput,
+): Pending | null {
+  if (atNode && spatial === null) return null;
+  const files = groupFiles(index, sound.group);
+  const entity = atNode ? undefined : eventEntity(ev);
+  if (files === undefined || (!atNode && entity === undefined)) return null;
+  return {
+    kind: 'sfx',
+    files,
+    key: soundKey(ev, sound),
+    spatial,
+    entity,
+    ...(sound.layer !== undefined ? { layer: sound.layer } : {}),
+  };
+}
+
+type JingleSound = Extract<EventSound, { kind: 'jingle' }>;
+
+/** A screen-gated jingle, which waits for its event's place: silent with nothing to anchor it, with an
+ *  owner nobody can tell, and off screen unless it has a gain for there. */
+function stingerPending(
+  ev: SimEvent,
+  sound: JingleSound,
+  files: readonly string[],
+  { atNode, spatial }: EventPlace,
+  { localPlayer }: DirectorInput,
+): Pending | null {
+  if (atNode && spatial === null && sound.offScreenGain === undefined) return null;
+  const id = eventEntity(ev);
+  if (!atNode && id === undefined) return null;
+  let ownerEntity: number | null = null;
+  if (sound.localPlayerOnly) {
+    if ('player' in ev) {
+      if (!firesForLocalPlayer(ev, localPlayer)) return null;
+    } else {
+      if (id === undefined || localPlayer === undefined) return null;
+      ownerEntity = id;
+    }
+  }
+  return {
+    kind: 'stinger',
+    files,
+    key: soundKey(ev, sound),
+    spatial,
+    entity: atNode ? undefined : id,
+    ownerEntity,
+    musicType: sound.musicType,
+    ...(sound.offScreenGain !== undefined ? { offScreenGain: sound.offScreenGain } : {}),
+  };
+}
+
+/** The files a located sound plays, and the pool its gain is authored for; null for the scream of a
+ *  voiceless body (an animal, a silent tribe). */
+function soundingFiles(
+  p: Pending,
+  facts: EmitterFacts,
+  index: SoundIndex,
+): { readonly files: readonly string[]; readonly gainFiles: readonly string[] } | null {
+  if (p.kind === 'scream') {
+    const group = facts.screams.get(p.victim);
+    const voice = group === undefined ? undefined : groupFiles(index, group);
+    return voice === undefined ? null : { files: voice, gainFiles: voice };
+  }
+  // A wielder's own sound, or a sip, rings at the gain of the one it replaces.
+  const own = (p.kind === 'cue' ? p.sip : undefined) ?? wielderFiles(p, facts, index);
+  return { files: own ?? p.files, gainFiles: p.files };
+}
+
+/** The one-shot of a pending sound at its place; null for one off screen, without a position, of
+ *  another player or behind the fog, which hides only a cue. */
+function placedShot(p: Pending, facts: EmitterFacts, tense: boolean, input: DirectorInput): OneShot | null {
+  const { index, camera, canvasW, canvasH, localPlayer, visibleTile } = input;
+  if (p.kind === 'stinger' && p.ownerEntity !== null) {
+    const owner = facts.owners.get(p.ownerEntity);
+    if (owner === undefined || owner !== localPlayer) return null;
+  }
+  let { spatial } = p;
+  if (p.entity !== undefined) {
+    const tile = facts.tiles.get(p.entity);
+    if (tile === undefined) return null;
+    spatial = computeSpatial(tile.col, tile.row, camera, canvasW, canvasH);
+    if (spatial !== null && p.kind === 'cue' && visibleTile?.(tile.col, tile.row) === false) return null;
+  }
+  if (p.kind === 'stinger') {
+    const share = spatial === null ? p.offScreenGain : 1;
+    return share === undefined ? null : jingleShot(index, p.files, p.key, p.musicType, tense, share);
+  }
+  const sounding = spatial === null ? null : soundingFiles(p, facts, index);
+  if (spatial === null || sounding === null) return null;
+  const minGain = p.kind === 'sfx' ? (p.minGain ?? 0) : 0;
+  return {
+    files: sounding.files,
+    gain: spatial.gain * Math.max(poolGain(index, sounding.gainFiles), minGain),
+    pan: spatial.pan,
+    key: p.key,
+    lane: p.kind === 'scream' ? SCREAM_LANE : SFX_LANE,
+    ...(p.exclusive !== undefined ? { exclusive: p.exclusive } : {}),
+    ...(p.layer !== undefined ? { layer: p.layer } : {}),
+  };
+}
+
 /** The one-shots to fire for this frame's events (action SFX and screen-gated jingles viewport-culled;
  *  map-wide jingles pass through non-spatially). An event at an explicit node is placed first, so one
  *  off screen costs no entity read, fog check, pending or key, however big the battle it belongs to. */
 export function eventOneShots(input: DirectorInput): OneShot[] {
-  const { events, snapshot, camera, canvasW, canvasH, index, bindings, localPlayer, visibleTile, terrain } =
-    input;
-  const tense = input.tense === true;
+  const { events, camera, canvasW, canvasH, index, bindings, localPlayer } = input;
   const shots: OneShot[] = [];
   if (events.length === 0) return shots; // the common frame - no events, no snapshot work at all
-  // Pass 1: place the node events, resolve bindings, emit jingles, and collect the entity ids the
-  // on-screen and entity-placed events need.
-  const pending: Pending[] = [];
-  const neededIds = new Set<number>();
-  const victims = new Set<number>();
-  const wielders = new Set<number>();
+  const tense = input.tense === true;
   const wielderSounds = bindings.wielderSounds ?? [];
   const wielderBlows = wielderSounds.some((w) => w.blow !== undefined);
   const wielderCues = wielderSounds.some((w) => w.cues !== undefined);
-  const sipCue = bindings.sipCue ?? [];
+  const pending: Pending[] = [];
+  const wait = (p: Pending | null): void => {
+    if (p !== null) pending.push(p);
+  };
   for (const ev of events) {
     if ((ev.kind === 'playerWon' || ev.kind === 'playerDefeated') && ev.notificationAlreadySent === true)
       continue;
     const node = eventNode(ev);
     const spatial = node === null ? null : computeSpatialAtNode(node.hx, node.hy, camera, canvasW, canvasH);
-    const offScreen = node !== null && spatial === null;
     // A blow names its impact by the weapon's listed id, and the struck body screams in its own voice.
     if (spatial !== null) {
-      const weaponSound = weaponSoundPending(ev, spatial, index, terrain, wielderBlows);
-      if (weaponSound !== null) {
-        if (weaponSound.wielder !== undefined) {
-          neededIds.add(weaponSound.wielder);
-          wielders.add(weaponSound.wielder);
-        }
-        pending.push(weaponSound);
-      }
-      const scream = screamPending(ev, spatial);
-      if (scream !== null) {
-        neededIds.add(scream.victim);
-        victims.add(scream.victim);
-        pending.push(scream);
-      }
+      wait(weaponSoundPending(ev, spatial, index, input.terrain, wielderBlows));
+      wait(screamPending(ev, spatial));
     }
-    // An authored cue names its sound by the animation event's own `logicSoundType` id (data, not a
-    // binding - the clip already picked the axe, the hammer, the sex-correct voice), so it resolves
-    // outside the binding map. An id the bank does not carry is silent.
     if (ev.kind === 'atomicSound') {
-      const files = index.groupsByLogicSoundType.get(ev.soundType);
-      const id = eventEntity(ev);
-      if (files !== undefined && files.length > 0 && id !== undefined) {
-        // A deck bowman stands nowhere on the map: his cue sounds where his ship lies, in his own voice.
-        const at = ev.from ?? id;
-        neededIds.add(at);
-        if (wielderCues) {
-          neededIds.add(id);
-          wielders.add(id);
-        }
-        pending.push({
-          kind: 'cue',
-          files,
-          key: eventKey(ev),
-          spatial: null,
-          entity: at,
-          ...(wielderCues ? { wielder: id } : {}),
-          ...(ev.sip === true && sipCue.length > 0 ? { sip: sipCue } : {}),
-        });
-      }
+      wait(cuePending(ev, input, wielderCues));
       continue;
     }
-    // A map script's `PlaySound` names its group the same way, at a point of its own or alike everywhere,
-    // for one seat or every seat; a recording of the map it names plays through `recordingShots`.
     if (ev.kind === 'missionSound') {
-      if (ev.sound.kind !== 'bank' || !heardBy(ev.seat, localPlayer)) continue;
-      const files = index.groupsByLogicSoundType.get(ev.sound.soundType);
-      if (files === undefined || files.length === 0) continue;
-      const placed = ev.at === null ? UNPLACED : spatial;
-      // A script's sound is a story beat, so it carries from far out like a fight does.
-      if (placed !== null)
-        pending.push({
-          kind: 'sfx',
-          files,
-          key: eventKey(ev),
-          spatial: placed,
-          entity: undefined,
-          layer: 'impact',
-        });
+      wait(scriptSoundPending(ev, spatial, input));
       continue;
     }
     // A briefing page for one seat rings for that seat alone, as the page opens for it alone.
     if (ev.kind === 'missionCutscene' && !heardBy(ev.seat, localPlayer)) continue;
+    const place: EventPlace = { atNode: node !== null, spatial };
     for (const sound of resolveBindings(ev, bindings)) {
-      if (sound.kind === 'cue') {
-        shots.push(uiCueShot(sound.cue));
-        continue;
-      }
-      if (sound.kind === 'jingle') {
+      if (sound.kind === 'cue') shots.push(uiCueShot(sound.cue));
+      else if (sound.kind === 'spatial') wait(boundPending(ev, sound, place, input));
+      else {
         const files = index.jinglesByMusicType.get(sound.musicType);
         if (files === undefined || files.length === 0) continue;
-        if (sound.localPlayerOnly && 'player' in ev && !firesForLocalPlayer(ev, localPlayer)) continue;
-        if (sound.screenGated !== true) {
-          if (sound.localPlayerOnly && !('player' in ev)) continue; // no owner path for a map-wide jingle
+        if (sound.screenGated === true) wait(stingerPending(ev, sound, files, place, input));
+        else if (!sound.localPlayerOnly || firesForLocalPlayer(ev, localPlayer))
           shots.push(jingleShot(index, files, soundKey(ev, sound), sound.musicType, tense));
-          continue;
-        }
-        if (offScreen && sound.offScreenGain === undefined) continue; // off screen → silent under the gate
-        const id = eventEntity(ev);
-        let ownerEntity: number | null = null;
-        if (sound.localPlayerOnly && !('player' in ev)) {
-          if (id === undefined || localPlayer === undefined) continue; // owner unresolvable → silent
-          ownerEntity = id;
-        }
-        if (node === null && id === undefined) continue; // nowhere to anchor → silent under the gate
-        if (id !== undefined && (node === null || ownerEntity !== null)) neededIds.add(id);
-        pending.push({
-          kind: 'stinger',
-          files,
-          key: soundKey(ev, sound),
-          spatial,
-          entity: node === null ? id : undefined,
-          ownerEntity,
-          musicType: sound.musicType,
-          ...(sound.offScreenGain !== undefined ? { offScreenGain: sound.offScreenGain } : {}),
-        });
-        continue;
       }
-      if (offScreen) continue;
-      const files = groupFiles(index, sound.group);
-      if (files === undefined) continue;
-      const id = node === null ? eventEntity(ev) : undefined;
-      if (node === null && id === undefined) continue;
-      if (id !== undefined) neededIds.add(id);
-      pending.push({
-        kind: 'sfx',
-        files,
-        key: soundKey(ev, sound),
-        spatial,
-        entity: id,
-        ...(sound.layer !== undefined ? { layer: sound.layer } : {}),
-      });
     }
   }
-  // Pass 2: place the entity events and spatialise every pending one (off-screen or position-less →
-  // silent); the fog hides only a cue already on screen.
-  const facts =
-    neededIds.size > 0 ? emitterFacts(snapshot, index, neededIds, victims, wielders, wielderSounds) : null;
+  if (pending.length === 0) return shots;
+  const facts = emitterFacts(input.snapshot, index, pending, wielderSounds);
   for (const p of pending) {
-    if (p.kind === 'stinger' && p.ownerEntity !== null) {
-      const owner = facts?.owners.get(p.ownerEntity);
-      if (owner === undefined || owner !== localPlayer) continue;
-    }
-    let files: readonly string[];
-    // A wielder's own sound rings at the gain of the one it replaces.
-    let gainFiles: readonly string[] | undefined;
-    const own = (p.kind === 'cue' ? p.sip : undefined) ?? wielderFiles(p, facts, index);
-    if (own !== undefined && p.kind !== 'scream') {
-      files = own;
-      gainFiles = p.files;
-    } else if (p.kind === 'scream') {
-      const group = facts?.screams.get(p.victim);
-      const voice = group === undefined ? undefined : groupFiles(index, group);
-      if (voice === undefined) continue; // a voiceless body (an animal, a silent tribe) → no scream
-      files = voice;
-    } else {
-      files = p.files;
-    }
-    let spatial = p.spatial;
-    if (p.entity !== undefined) {
-      const tile = facts?.tiles.get(p.entity) ?? null;
-      if (tile === null) continue; // position-less emitter → silent
-      spatial = computeSpatial(tile.col, tile.row, camera, canvasW, canvasH);
-      if (spatial !== null && p.kind === 'cue' && visibleTile?.(tile.col, tile.row) === false) continue;
-    }
-    if (spatial === null) {
-      if (p.kind === 'stinger' && p.offScreenGain !== undefined) {
-        shots.push(jingleShot(index, files, p.key, p.musicType, tense, p.offScreenGain));
-      }
-      continue; // off screen → silent
-    }
-    if (p.kind === 'stinger') {
-      shots.push(jingleShot(index, files, p.key, p.musicType, tense));
-    } else {
-      const minGain = p.kind === 'sfx' ? (p.minGain ?? 0) : 0;
-      shots.push({
-        files,
-        gain: spatial.gain * Math.max(poolGain(index, gainFiles ?? files), minGain),
-        pan: spatial.pan,
-        key: p.key,
-        lane: p.kind === 'scream' ? SCREAM_LANE : SFX_LANE,
-        ...(p.exclusive !== undefined ? { exclusive: p.exclusive } : {}),
-        ...(p.layer !== undefined ? { layer: p.layer } : {}),
-      });
-    }
+    const shot = placedShot(p, facts, tense, input);
+    if (shot !== null) shots.push(shot);
   }
   return shots;
 }
