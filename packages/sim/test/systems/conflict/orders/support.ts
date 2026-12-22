@@ -24,7 +24,7 @@ export { HUNTER } from '../combat-system/support.js';
 export const VIKING = 1;
 export const HEADQUARTERS = 1;
 export const HARVEST_ATOMIC = 24;
-const HUMAN_PLAYER = 0;
+export const HUMAN_PLAYER = 0;
 
 /** An all-grass CELL-resolution strip, upsampled to the 2W×2H half-cell navigation lattice. */
 
