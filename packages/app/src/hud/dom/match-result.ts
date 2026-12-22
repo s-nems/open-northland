@@ -6,6 +6,7 @@ import { GLYPH } from '@open-northland/ui/icons';
 import type { PlaneSize } from '@open-northland/ui/layout/plane-size';
 import { createHudPlane, type HudPlane } from '@open-northland/ui/root';
 import { createHudWindow } from '@open-northland/ui/window';
+import { cancelOpenChoices } from './choice-window.js';
 
 export interface MatchResultDeps {
   /** The seat this client plays, whose row the ranking marks; null for an observer, who plays none. */
@@ -169,6 +170,7 @@ export function createMatchResultOverlay(deps: MatchResultDeps): MatchResultOver
     if (!peek) lastShown = current;
     if (suspenders.size > 0) return;
     deps.onOpen();
+    cancelOpenChoices();
     const scope = new AbortController();
     const actions = matchResultActions(deps.sharedClock === true, terminal);
     const copy = messages().hud;

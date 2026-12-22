@@ -3,6 +3,7 @@ import { formatMessage, messages } from '@open-northland/i18n';
 import { createHudPlane, type HudPlane } from '@open-northland/ui/root';
 import { createHudWindow } from '@open-northland/ui/window';
 import { KICK_COUNTDOWN_MS, type NetLinkLoss } from '../../network/model.js';
+import { cancelOpenChoices } from '../choice-window.js';
 
 const MS_PER_SECOND = 1000;
 
@@ -100,10 +101,7 @@ export function createLinkLostScreen(deps: LinkLostScreenDeps): LinkLostScreen {
 
   const show = (): void => {
     if (!backdrop.hidden) return;
-    // A native modal dialog (a profession or school pick) holds the top layer above this screen: it is
-    // cancelled as its own Escape would cancel it, before the page is taken over.
-    for (const dialog of document.querySelectorAll('dialog[open]'))
-      dialog.dispatchEvent(new Event('cancel', { cancelable: true }));
+    cancelOpenChoices();
     previousFocus = document.activeElement;
     for (const child of document.body.children) {
       if (child instanceof HTMLElement && child !== backdrop && !isReportDialog(child)) {
