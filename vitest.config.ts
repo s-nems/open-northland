@@ -46,7 +46,13 @@ const SLOW_APP_TESTS = [
   'packages/content/test/transfer/relay-delivery.test.ts',
 ];
 const SLOW_CORE_TESTS = [
+  // Compares the combat filter with the full ladder every tick: a unit wrongly left out just stands there.
+  'packages/sim/test/systems/conflict/acting-filter-oracle.test.ts',
   'packages/sim/test/systems/movement/army-geometry.test.ts',
+  // Shader output read back in Chromium: the only check of these shaders against the CPU's maths.
+  'packages/render/test/gpu/map-objects/decor-clip-parity.test.ts',
+  'packages/render/test/gpu/terrain/row-depth-gpu.test.ts',
+  'packages/render/test/gpu/terrain/shading.test.ts',
   'packages/net-server/test/host/socket-recovery.test.ts',
   'packages/net-server/test/host/army-socket.test.ts',
   'packages/net-server/test/host/map-requests.test.ts',
