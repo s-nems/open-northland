@@ -8,6 +8,7 @@ import type { MapContentNames, ScriptDocument } from '@open-northland/map-format
 import { FRAGMENT_FILE_EXTENSION, MAX_MAP_ZIP_BYTES } from '@open-northland/map-import/map-zip';
 import { GLYPH } from '@open-northland/ui/icons';
 import { button, element, setDisabled, setTip, write } from '@open-northland/ui/parts/dom';
+import { type CardList, keepingCardFocus } from '../../../controls/card-focus.js';
 import { iconButton, REMOVING } from '../../../controls/icon-button.js';
 import { noteLine } from '../../../controls/note.js';
 import type { ToastActions } from '../../../controls/toast.js';
@@ -72,6 +73,12 @@ export interface FragmentShelf {
 
 const PNG_TYPE = 'image/png';
 const NOTHING_STORED: FragmentList = { entries: [], unread: [] };
+/** How the shelf's cards are told apart while they are drawn anew. */
+const CARDS: CardList = {
+  cards: '.editor-fragment',
+  keyOf: (card) => card.dataset.fragment,
+  buttons: 'button',
+};
 
 export function createFragmentShelf(deps: FragmentShelfDeps): FragmentShelf {
   const words = deps.words.region.fragments;
@@ -134,6 +141,7 @@ export function createFragmentShelf(deps: FragmentShelfDeps): FragmentShelf {
   // ---------- the list ----------
   const cardOf = (entry: FragmentEntry): HTMLElement => {
     const card = element('div', 'editor-fragment');
+    card.dataset.fragment = entry.id;
     const take = button('editor-fragment__take');
     const frame = element('span', 'editor-fragment__picture');
     const name = element('span', 'editor-fragment__name');
@@ -176,6 +184,7 @@ export function createFragmentShelf(deps: FragmentShelfDeps): FragmentShelf {
    *  still be taken out. */
   const unreadCard = (id: string): HTMLElement => {
     const card = element('div', 'editor-fragment');
+    card.dataset.fragment = id;
     const name = noteLine(words.unreadName);
     const toFileButton = iconButton(GLYPH.download, words.toFile);
     toFileButton.addEventListener('click', () => void writeFile(id, words.unnamed));
@@ -187,7 +196,9 @@ export function createFragmentShelf(deps: FragmentShelfDeps): FragmentShelf {
     const { entries, unread } = await store.list().catch(() => NOTHING_STORED);
     if (disposed) return;
     forgetPictures();
-    list.replaceChildren(...entries.map(cardOf), ...unread.map(unreadCard));
+    keepingCardFocus(list, CARDS, load, () =>
+      list.replaceChildren(...entries.map(cardOf), ...unread.map(unreadCard)),
+    );
     empty.hidden = entries.length + unread.length > 0;
   };
 

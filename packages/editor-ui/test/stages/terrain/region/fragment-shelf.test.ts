@@ -48,9 +48,13 @@ describe('„Zapisane fragmenty”', () => {
     expect(stepName()).toBe('wklejenie fragmentu (3 x 3)');
     expect(terrain.lanes.materials[4 * WIDTH + 4]).toBe(water);
 
-    document.querySelector<HTMLButtonElement>('.editor-fragment [aria-label="Usuń"]')?.click();
+    const remove = document.querySelector<HTMLButtonElement>('.editor-fragment [aria-label="Usuń"]');
+    remove?.focus();
+    remove?.click();
     await vi.waitFor(() => expect(seen.said).toEqual(['Usunięto fragment „Staw”.']));
     expect((await fragments.list()).entries).toEqual([]);
+    // The card that held the keyboard went, and no other is left to take it.
+    expect(document.activeElement).toBe(shelfButton('Wczytaj z pliku'));
     expect(seen.offered.map(({ label }) => label)).toEqual(['Cofnij']);
     seen.offered[0]?.run();
     await vi.waitFor(async () => expect((await fragments.list()).entries).toMatchObject([{ name: 'Staw' }]));
