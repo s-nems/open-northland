@@ -435,7 +435,6 @@ export function createFilesTab(context: () => FileWordsContext, events: FilesTab
           nextRows.length === body.children.length &&
           nextRows.every((tr, index) => body.children[index] === tr);
         if (!sameRows) body.replaceChildren(...nextRows);
-        inView?.takeRecords();
       });
       for (const upload of ownRows) {
         if (shownPending.has(upload.key)) continue;

@@ -300,6 +300,39 @@ describe('the „Pliki” tab', () => {
     expect(listed()).not.toContain(PICTURE);
   });
 
+  it('shows a picture that came into view just before the list was drawn again', async () => {
+    let deliver = () => {};
+    /** Keeps what came into view until its task, as a browser does: `takeRecords` takes it from there. */
+    class Observer {
+      private records: { readonly isIntersecting: boolean; readonly target: Element }[] = [];
+      private readonly seen = new Set<Element>();
+      constructor(callback: (records: readonly { isIntersecting: boolean; target: Element }[]) => void) {
+        deliver = () => callback(this.takeRecords());
+      }
+      observe(target: Element): void {
+        if (this.seen.has(target)) return;
+        this.seen.add(target);
+        this.records.push({ isIntersecting: true, target });
+      }
+      unobserve(target: Element): void {
+        this.seen.delete(target);
+      }
+      disconnect(): void {}
+      takeRecords() {
+        return this.records.splice(0);
+      }
+    }
+    vi.stubGlobal('IntersectionObserver', Observer);
+    const { answers } = await open(true);
+    click(tabNamed('Pliki'));
+    // An upload that starts draws the list with its row.
+    answers.set('wstep.wav', later().answer);
+    drop(new File(['x'], 'wstep.wav'));
+    deliver();
+    const thumb = document.querySelector<HTMLImageElement>(`tr[data-asset="${PICTURE}"] img`);
+    expect(thumb?.getAttribute('src')).toMatch(/^blob:/);
+  });
+
   it('says in the row that a file whose bytes the session lacks is missing, and offers no preview of it', async () => {
     await open();
     click(tabNamed('Pliki'));
