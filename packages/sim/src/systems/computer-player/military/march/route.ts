@@ -2,9 +2,10 @@ import { Vehicle } from '../../../../components/index.js';
 import { contentIndex } from '../../../../core/content-index.js';
 import type { Entity, World } from '../../../../ecs/world.js';
 import { type HalfCellNode, hexDistance, nodeManhattan } from '../../../../nav/halfcell.js';
+import { nearestUnblockedNode } from '../../../../nav/nearest.js';
 import { findPath } from '../../../../nav/pathfinding/index.js';
 import type { NodeId, TerrainGraph } from '../../../../nav/terrain/index.js';
-import { towardNode } from '../../../ai-shared/node-geometry.js';
+import { towardNode, walkableLandOf } from '../../../ai-shared/node-geometry.js';
 import type { SystemContext } from '../../../context.js';
 import { dynamicBlockOverlay, vehicleAnchor } from '../../../footprint/index.js';
 import { vehicleTraversal } from '../../../readviews/vehicles.js';
@@ -23,7 +24,7 @@ export const GATHER_STANDOFF_NODES = 40;
  *  hex farther from the node, with a cell to spare. */
 export const GATHER_TOWER_CLEARANCE_HEX = 36;
 
-/** The step of the straight line a wave walks when no path leads to its objective. */
+/** The step of the straight line a wave takes when no path leads to its objective. */
 const STRAIGHT_STEP_NODES = 12;
 
 /**
@@ -31,7 +32,8 @@ const STRAIGHT_STEP_NODES = 12;
  * within {@link GATHER_STANDOFF_NODES} of the objective or {@link GATHER_TOWER_CLEARANCE_HEX} of one of
  * the enemy `towers`; null when `start` stands that near already, and the wave goes straight in. The route
  * is the lead catapult's own when it has one, so the catapults can stand there too, else a man's walk
- * around what blocks him, else the straight line. One path search per launch or retarget.
+ * around what blocks him to the open ground nearest `objective`, which lies under a remembered building's
+ * body, else the nodes of `start`'s land along the straight line. One path search per launch or retarget.
  */
 export function gatheringPoint(
   world: World,
@@ -48,16 +50,27 @@ export function gatheringPoint(
     towers.some((tower) => hexDistance(node, tower) <= GATHER_TOWER_CLEARANCE_HEX);
   const path =
     (lead === null ? null : catapultPath(world, ctx, terrain, lead, goal)) ??
-    findPath(terrain, start, objective, dynamicBlockOverlay(world, ctx, terrain))?.map((n) =>
-      nodeOf(terrain, n),
-    ) ??
-    straightLine(nodeOf(terrain, start), goal);
+    walkPath(world, ctx, terrain, start, objective) ??
+    straightLine(terrain, nodeOf(terrain, start), goal);
   let last: HalfCellNode | null = null;
   for (const node of path) {
     if (tooNear(node)) return last;
     last = node;
   }
   return last;
+}
+
+function walkPath(
+  world: World,
+  ctx: SystemContext,
+  terrain: TerrainGraph,
+  start: NodeId,
+  objective: NodeId,
+): HalfCellNode[] | null {
+  const blocks = dynamicBlockOverlay(world, ctx, terrain);
+  const stand = blocks.has(objective) ? nearestUnblockedNode(terrain, objective, blocks) : objective;
+  const path = stand === null ? null : findPath(terrain, start, stand, blocks);
+  return path?.map((n) => nodeOf(terrain, n)) ?? null;
 }
 
 function catapultPath(
@@ -78,12 +91,13 @@ function catapultPath(
   return path?.map((n) => nodeOf(terrain, n)) ?? null;
 }
 
-function straightLine(from: HalfCellNode, to: HalfCellNode): HalfCellNode[] {
+function straightLine(terrain: TerrainGraph, from: HalfCellNode, to: HalfCellNode): HalfCellNode[] {
+  const land = walkableLandOf(terrain, from);
   const line = [from];
   let at = from;
   while (at.hx !== to.hx || at.hy !== to.hy) {
     at = towardNode(at, to, STRAIGHT_STEP_NODES);
-    line.push(at);
+    if (walkableLandOf(terrain, at) === land) line.push(at);
   }
   return line;
 }
