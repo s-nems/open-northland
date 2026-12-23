@@ -47,6 +47,11 @@ export function worldTribes(
   const species = new Set(
     (rows.animals ?? []).flatMap((a) => (a.tribeType === undefined ? [] : [a.tribeType])),
   );
+  const monsterTribe = new Map(
+    (rows.species ?? []).flatMap((row) =>
+      row.typeId === undefined || row.tribe === undefined ? [] : [[row.typeId, row.tribe] as const],
+    ),
+  );
   const add = (tribe: number | undefined): void => {
     if (tribe !== undefined && tribe > 0 && !species.has(tribe)) tribes.add(tribe);
   };
@@ -70,6 +75,15 @@ export function worldTribes(
       if (op.opcode === 'EnableHouse') {
         const tribe = op.tribe.ref === 'id' ? op.tribe.id : joins.tribe(op.tribe.name);
         add(tribe === undefined ? undefined : seatTribes.tribe(op.player, tribe));
+        continue;
+      }
+      if (op.opcode === 'TurnHumansIntoAnimals') {
+        if (op.monster !== true) continue;
+        const resolved =
+          op.tribe.ref === 'id'
+            ? op.tribe.id
+            : (joins.monster(op.tribe.name) ?? joins.tribe(op.tribe.name) ?? joins.animal(op.tribe.name));
+        add(resolved === undefined ? undefined : monsterTribe.get(resolved));
         continue;
       }
       if (op.opcode !== 'SetHuman' && op.opcode !== 'SetHumanX') continue;

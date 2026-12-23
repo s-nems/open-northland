@@ -7,6 +7,7 @@ import {
   AssistantRecruit,
   AtomicClock,
   AttackOrder,
+  addPerson,
   addWildlife,
   Building,
   BuildMode,
@@ -100,8 +101,10 @@ import {
   WorkFlag,
   YardDeliveryRoute,
 } from '../../components/index.js';
+import { contentIndex } from '../../core/content-index.js';
 import type { Component, DeepReadonly, Entity, World } from '../../ecs/world.js';
 import type { SystemContext } from '../context.js';
+import { unitHitpoints } from '../lifecycle/unit-health.js';
 import { ruledUnitPool } from '../match/strength-rules.js';
 import { animalHitpoints, isAnimalTribe, locomotionOf, MILITARY_MODE } from '../readviews/index.js';
 import { entityNode } from '../spatial/nodes.js';
@@ -200,6 +203,8 @@ const ANIMAL_COMPONENTS: readonly Component<unknown>[] = [
   Stance,
   MoveStepPeriod,
   AnimalRunning,
+  Monster,
+  Person,
 ];
 
 const cloneSlot = (slot: DeepReadonly<EquipmentSlot> | null): EquipmentSlot | null =>
@@ -241,13 +246,21 @@ function cloneProgress(progress: DeepReadonly<SettlerProgressState>): SettlerPro
   };
 }
 
-/** Whether `e` may be turned into an animal of `species` by a script. */
-export function mayTurnIntoAnimal(world: World, ctx: SystemContext, e: Entity, species: number): boolean {
+/** Whether `e` may be turned into a living animal of `species` or, with `monster`, a placeable monster
+ *  species by a script. */
+export function mayTurnIntoAnimal(
+  world: World,
+  ctx: SystemContext,
+  e: Entity,
+  species: number,
+  monster = false,
+): boolean {
   if (!world.isAlive(e) || !world.has(e, Person) || world.has(e, AnimalForm)) return false;
   if (world.has(e, Age)) return false; // grown people only
   if (!world.has(e, Owner) || !world.has(e, Position)) return false;
   if (world.has(e, Rider) || world.has(e, Resting) || world.has(e, Garrison) || world.has(e, Sheltering))
     return false;
+  if (monster) return contentIndex(ctx.content).species.has(species);
   if (!isAnimalTribe(ctx.content, species)) return false;
   return (animalHitpoints(ctx.content, species) ?? 0) > 0;
 }
@@ -300,10 +313,19 @@ function stashPerson(world: World, e: Entity): StashedPersonState {
   };
 }
 
-/** Turn owned adult person `e` into an animal of `species`, keeping its entity id, owner, mission
- *  object id and durable bindings. The person's state waits in {@link StashedPerson}. */
-export function turnPersonIntoAnimal(world: World, ctx: SystemContext, e: Entity, species: number): boolean {
-  if (!mayTurnIntoAnimal(world, ctx, e, species)) return false;
+/** Turn owned adult person `e` into a living animal of `species` or, with `monster`, a monster of
+ *  that species, keeping its entity id, owner, mission object id and durable bindings. The person's
+ *  state waits in {@link StashedPerson}. */
+export function turnPersonIntoAnimal(
+  world: World,
+  ctx: SystemContext,
+  e: Entity,
+  species: number,
+  monster = false,
+): boolean {
+  if (!mayTurnIntoAnimal(world, ctx, e, species, monster)) return false;
+  const monsterRow = monster ? contentIndex(ctx.content).species.get(species) : undefined;
+  if (monster && monsterRow === undefined) return false;
   const owner = ownerOf(world, e);
   const anchor = ctx.terrain === undefined ? null : entityNode(world, ctx.terrain, e);
   const stash = stashPerson(world, e);
@@ -315,15 +337,32 @@ export function turnPersonIntoAnimal(world: World, ctx: SystemContext, e: Entity
   for (const component of DROPPED_IN_FORM) world.remove(e, component);
   for (const component of PERSON_COMPONENTS) world.remove(e, component);
 
-  addWildlife(world, e, species);
   world.add(e, AnimalForm, { animal: true });
-  const stock = animalHitpoints(ctx.content, species) ?? 0;
-  const pool = ruledUnitPool(world, owner, stock);
-  world.add(e, Health, { hitpoints: pool, max: pool });
-  const walkSpeed = locomotionOf(ctx.content, species)?.walkSpeed ?? 0;
-  if (walkSpeed > 0) world.add(e, MoveStepPeriod, { ticks: walkSpeed });
-  world.add(e, Stance, { mode: MILITARY_MODE.DEFEND, anchorCell: anchor });
   world.add(e, StashedPerson, stash);
+  if (monsterRow !== undefined) {
+    // A monster is a person of a monster tribe, so keep Person and mark its species.
+    addPerson(world, e, {
+      tribe: monsterRow.tribe,
+      jobType: null,
+      hunger: stash.needs.hunger,
+      fatigue: stash.needs.fatigue,
+      piety: stash.needs.piety,
+      enjoyment: stash.needs.enjoyment,
+    });
+    world.add(e, Monster, { species });
+    const stock = unitHitpoints(ctx.content, species);
+    const pool = ruledUnitPool(world, owner, stock);
+    world.add(e, Health, { hitpoints: pool, max: pool });
+    world.add(e, Stance, { mode: MILITARY_MODE.DEFEND, anchorCell: anchor });
+  } else {
+    addWildlife(world, e, species);
+    const stock = animalHitpoints(ctx.content, species) ?? 0;
+    const pool = ruledUnitPool(world, owner, stock);
+    world.add(e, Health, { hitpoints: pool, max: pool });
+    const walkSpeed = locomotionOf(ctx.content, species)?.walkSpeed ?? 0;
+    if (walkSpeed > 0) world.add(e, MoveStepPeriod, { ticks: walkSpeed });
+    world.add(e, Stance, { mode: MILITARY_MODE.DEFEND, anchorCell: anchor });
+  }
   noteSettlerProgress(world, e);
   notePlayedJobChange(world, e);
   return true;

@@ -9,16 +9,16 @@ import type { MissionPass } from '../pass.js';
 import type { MissionResultOp } from '../script.js';
 import { isLiving, missionAnimals, missionHumans } from '../targets.js';
 
-/** Turn every living adult person of group `humanId` into an animal of `species`; one already
- *  transformed, too young, indoors or in a vehicle is skipped. */
+/** Turn every living adult person of group `humanId` into an animal, or with `monster` a monster, of
+ *  `species`; one already transformed, too young, indoors or in a vehicle is skipped. */
 export function turnScriptedHumansIntoAnimals(
   pass: MissionPass,
   op: Extract<MissionResultOp, { opcode: 'TurnHumansIntoAnimals' }>,
 ): void {
   const { world, ctx } = pass;
   for (const e of missionHumans(world, op.humanId)) {
-    if (!isLiving(world, e) || !mayTurnIntoAnimal(world, ctx, e, op.species)) continue;
-    turnPersonIntoAnimal(world, ctx, e, op.species);
+    if (!isLiving(world, e) || !mayTurnIntoAnimal(world, ctx, e, op.tribe, op.monster === true)) continue;
+    turnPersonIntoAnimal(world, ctx, e, op.tribe, op.monster === true);
   }
 }
 

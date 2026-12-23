@@ -19,6 +19,7 @@ const NOTHING: LineScope = {
   building: () => {
     throw new Error('no line of this scope names a building');
   },
+  isMonster: () => false,
   figure: () => {
     throw new Error('no line of this scope names a figure');
   },
@@ -61,5 +62,23 @@ describe('lowering a typed line', () => {
       range: 0,
       wholeMap: false,
     });
+  });
+
+  it('marks a monster species as a monster but leaves an animal species unmarked', () => {
+    const scope: LineScope = {
+      ...NOTHING,
+      groups: new Map([['gp1', { id: 'gp1', kind: 'people' }]]),
+      isMonster: (name) => name === 'werewolf',
+    };
+    expect(
+      lowerResult(scope, { kind: 'turnPeopleIntoAnimals', people: 'gp1', species: 'werewolf' }, 'line'),
+    ).toMatchObject({
+      opcode: 'TurnHumansIntoAnimals',
+      tribe: { ref: 'name', name: 'werewolf' },
+      monster: true,
+    });
+    expect(
+      lowerResult(scope, { kind: 'turnPeopleIntoAnimals', people: 'gp1', species: 'wolves' }, 'line'),
+    ).not.toHaveProperty('monster');
   });
 });

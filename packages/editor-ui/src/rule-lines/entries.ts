@@ -480,8 +480,16 @@ export function slotChoices(
       return seats(source, pick.form);
     case 'tribe':
       return content(choices.tribes);
-    case 'species':
-      return content(choices.species);
+    case 'species': {
+      const animals = content(choices.species);
+      if (pick.monsters !== true) return animals;
+      const monsters = choices.monsters.map(({ species, tribe, job }) => ({
+        label: monsterText(species, { tribe, job }, { names: reading.names, vocabulary: words.vocabulary }),
+        section: words.slots.figures.monsters,
+        value: species,
+      }));
+      return [...animals, ...monsters];
+    }
     case 'age':
       return content(choices.ages);
     case 'figure':

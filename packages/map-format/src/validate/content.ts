@@ -269,6 +269,8 @@ export interface ScriptName {
   readonly kind: ContentNameKind;
   readonly name: string;
   readonly path: FindingPath;
+  /** Another kind that also accepts the name, as a shapeshift names an animal or a monster species. */
+  readonly also?: 'monster';
 }
 
 /** A building a script document stands, on a unit or a line: its identity, the path of the unit or
@@ -413,6 +415,7 @@ export function forEachScriptName(script: ScriptDocument, visit: (name: ScriptNa
     else name([...path, 'good'], 'good', ban.good);
   }
   forEachRuleLine(script, ({ path, line, fields }) => {
+    const lineKind = 'kind' in line ? line.kind : undefined;
     for (const field of fields) {
       const value = storedIn(line, field);
       if (field.value === 'palettes' && Array.isArray(value)) {
@@ -421,7 +424,16 @@ export function forEachScriptName(script: ScriptDocument, visit: (name: ScriptNa
         continue;
       }
       if (typeof value !== 'string') continue;
-      const kind = field.name === SPECIES_FIELD ? 'species' : LINE_NAMES[field.value];
+      if (field.name === SPECIES_FIELD) {
+        visit({
+          kind: 'species',
+          name: value,
+          path: [...path, field.name],
+          ...(lineKind === 'turnPeopleIntoAnimals' ? { also: 'monster' as const } : {}),
+        });
+        continue;
+      }
+      const kind = LINE_NAMES[field.value];
       if (kind !== undefined) name([...path, field.name], kind, value);
     }
     lineFigures(line, fields, path, undefined).forEach(figureNames);
@@ -469,8 +481,17 @@ export function contentNameRefusals(
     const { script, terrain } = documents;
     const at: FindingDocument = { document: 'script', subMap };
     const ground: FindingDocument = { document: 'terrain', subMap };
-    const name = (path: FindingPath, kind: ContentNameKind, value: string | undefined, where = at) => {
-      if (value === undefined || index[NAME_SETS[kind]].has(value) || !once(`${kind}\n${value}`)) return;
+    const name = (
+      path: FindingPath,
+      kind: ContentNameKind,
+      value: string | undefined,
+      where = at,
+      also?: ContentNameKind,
+    ) => {
+      if (value === undefined) return;
+      const found =
+        index[NAME_SETS[kind]].has(value) || (also !== undefined && index[NAME_SETS[also]].has(value));
+      if (found || !once(`${kind}\n${value}`)) return;
       refusals.push(refusal('contentNames.missing', where, path, { kind, name: value, ...checked }));
     };
     const building = ({ identity, path, fields }: ScriptBuilding) => {
@@ -540,7 +561,7 @@ export function contentNameRefusals(
       for (const [kind, value] of indexedNames(roadKinds.names, roadKinds.values))
         name(['roads', 'kinds', 'names', kind], 'pattern', value, ground);
     chestRefusals(terrain, ground, index, refusals);
-    forEachScriptName(script, ({ kind, name: value, path }) => name(path, kind, value));
+    forEachScriptName(script, ({ kind, name: value, path, also }) => name(path, kind, value, at, also));
     forEachScriptBuilding(script, building);
     const seatTribe = seatTribes(script);
     forEachScriptFigure(script, ({ figure, path, tribePath, seat, ofAnyPeople }) => {

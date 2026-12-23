@@ -426,6 +426,7 @@ function lowerKept(
     recordings: surroundings.recordings ?? [],
     films: surroundings.films ?? [],
     building: names.building,
+    isMonster: names.isMonster,
     figure: names.figure,
     identity: names.identity,
     professionJob: names.professionJob,

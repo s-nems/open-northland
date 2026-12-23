@@ -500,7 +500,14 @@ export function slotText(
     case 'everySeat':
     case 'countedSeat':
       return seatText(value, context);
-    case 'tribe':
+    case 'tribe': {
+      // A shapeshift may name a monster species; a species list also names animals.
+      if (names.people.species.includes(value)) {
+        const played = names.people.played({ species: value }, undefined);
+        if (!('miss' in played)) return monsterText(value, played, context);
+      }
+      return names.content(kind, value);
+    }
     case 'vehicleType':
     case 'good':
     case 'houseType':
