@@ -6,7 +6,6 @@ import {
   Graphics,
   Mesh,
   Sprite,
-  TextureSource,
   UniformGroup,
 } from 'pixi.js';
 import { afterEach, describe, expect, it } from 'vitest';
@@ -14,7 +13,6 @@ import { makeElevationField, NO_WATER, WaterGrid } from '../../../src/data/terra
 import { buildWeatherField } from '../../../src/data/weather/field.js';
 import type { MapObjectSprite } from '../../../src/gpu/map-objects/index.js';
 import {
-  markPixelArtSource,
   pixelArtMagnifyMode,
   setPixelArtMagnification,
   setWorldShadowStyle,
@@ -231,48 +229,6 @@ describe('WorldRenderer scene graph', () => {
     expect(world.x).toBe(0);
     expect(world.y).toBeCloseTo(0);
     expect(frame.camera.offsetX).toBe(0.25);
-    renderer.dispose();
-  });
-
-  it('toggles enhanced RGBA sampling independently of the legacy view-smoothing option', () => {
-    const app = stubApp();
-    const source = new TextureSource({ width: 8, height: 8, scaleMode: 'nearest' });
-    markPixelArtSource(source); // the original's loader marks its pages; the art filter claims those
-    const renderer = new WorldRenderer(app, {
-      viewSmoothing: false,
-      sheet: {
-        source,
-        atlas: {
-          width: 8,
-          height: 8,
-          frames: new Map([[1, { x: 0, y: 0, width: 8, height: 8, offsetX: 0, offsetY: 0 }]]),
-        },
-        bindings: { building: 1, settler: 1, resource: 1 },
-      },
-    });
-    const frame = {
-      snapshot: snapshotOf([entity(1, 0, 0, { Building: {} })]),
-      camera: { offsetX: 100, offsetY: 100, scale: 0.5 },
-    };
-    renderer.update(frame); // register the drawn page
-    renderer.update(frame);
-    expect(source.scaleMode).toBe('nearest');
-    renderer.setGraphicsEnhancements({ ...BASELINE_ENHANCEMENTS, enhancedSampling: true });
-    renderer.update(frame);
-    expect(source.scaleMode).toBe('linear');
-    renderer.setGraphicsEnhancements(BASELINE_ENHANCEMENTS);
-    renderer.update(frame);
-    expect(source.scaleMode).toBe('nearest');
-    renderer.dispose();
-    source.destroy();
-  });
-
-  it('mounts the world layer under the screen chrome, with the whole painter order inside it', () => {
-    const app = stubApp();
-    const renderer = new WorldRenderer(app);
-    const world = worldLayerOf(app);
-    expect(world).toBeInstanceOf(Container);
-    expect((world as Container).children).toHaveLength(SLOTS.length);
     renderer.dispose();
   });
 

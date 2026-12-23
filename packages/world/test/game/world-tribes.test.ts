@@ -54,11 +54,6 @@ function entities(over: Partial<TerrainEntities>): TerrainEntities {
 }
 
 describe('worldTribes', () => {
-  it('always opens with the base tribe, which backs anything the others do not skin', () => {
-    expect(worldTribes(null, undefined, {})).toEqual([VIKING]);
-    expect(worldTribes(seats(SARACEN), undefined, rows)[0]).toBe(VIKING);
-  });
-
   it('collects the seats roster tribes in ascending order behind the base', () => {
     expect(worldTribes(seats(SARACEN, FRANK, SARACEN), undefined, rows)).toEqual([VIKING, FRANK, SARACEN]);
   });

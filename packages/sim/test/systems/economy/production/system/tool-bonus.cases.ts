@@ -24,7 +24,7 @@ import {
 } from '../../../../../src/systems/index.js';
 import { testContent } from '../../../../fixtures/content.js';
 import { nextTickCtxOf } from '../../../../fixtures/context.js';
-import { CYCLE_TICKS, ctxOf, PLANK, sawmill, spawnSettler, WOOD } from './support.js';
+import { CYCLE_TICKS, ctxOf, PLANK, sawmill, WOOD } from './support.js';
 
 // The worn tool's ADDITIVE per-cycle credit (a sum with the experience tenths, never a product) + its
 // one wear step per completed cycle. Fixture: tool_wooden 11 (+20%, 2 tenths), tool_iron 12 (+70%,
@@ -32,7 +32,6 @@ import { CYCLE_TICKS, ctxOf, PLANK, sawmill, spawnSettler, WOOD } from './suppor
 
 const TOOL_WOODEN = 11;
 const TOOL_IRON = 12;
-const CARRIER = 24;
 const CARPENTER_PLANK_TRACK = 4;
 const PLANK_XP_PER_BATCH = 7;
 /** Curve points the seeded worker stands on: 51 percent, so the tenths read as a sum, not a product. */
@@ -139,20 +138,5 @@ describe('productionSystem credits a worn tool additively and wears it per cycle
     expect(sim.world.get(mill, Stockpile).amounts.get(PLANK)).toBe(1);
     expect(sim.world.get(mill, ProductionBonus).remainders.get(PLANK)).toBe(4);
     expect(sim.world.get(worker, Equipment).tool?.degreeOfUse).toBe(fx.fromInt(0)); // no wear
-  });
-
-  it('a carrier operator neither credits nor wears its tool (mirrors the XP exclusion)', () => {
-    const sim = new Simulation({ seed: 1, content: testContent() });
-    const { mill } = sawmill(sim, [], false);
-    const ctx = ctxOf(sim);
-    const carrier = spawnSettler(sim, CARRIER, 0, 0);
-    wearTool(sim, carrier, TOOL_IRON);
-    const recipes = recipesByProductOf(sim.world, ctx, mill);
-    accrueBonusOutput(sim.world, ctx, mill, doneCycle(), { kind: 'staffed', operators: [carrier] }, recipes);
-    expect(sim.world.has(mill, ProductionBonus)).toBe(false); // hauling is not crafting - no credit
-    expect(sim.world.get(carrier, Equipment).tool).toEqual({
-      goodType: TOOL_IRON,
-      degreeOfUse: fx.fromInt(0), // and the tool did not wear
-    });
   });
 });

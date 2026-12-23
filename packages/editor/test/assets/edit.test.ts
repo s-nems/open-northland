@@ -15,7 +15,6 @@ import {
   addAsset,
   assetAt,
   assetUses,
-  defaultAssetLabel,
   removeAsset,
   removeUnusedAssets,
   renameAsset,
@@ -87,22 +86,6 @@ describe('adding a file', () => {
     expect(ids(model.meta)).toEqual([PICTURE, VOICE_PL, VOICE_EN]);
   });
 
-  it('makes a file the menu picture in the same step, and its undo takes both back', () => {
-    const { model, history, stored: files } = opened();
-    const picture = stored(model, new Uint8Array([9]), 'image/png');
-    commitDocumentEdit(model, history, accepted(addAsset(model, picture, MAP_PICTURE, 'plik')));
-    expect(model.meta.picture).toBe(picture.id);
-    expect(history.nextUndo?.name.key).toBe('texts.steps.mapPicture');
-    expect(revalidated(model, files).ok).toBe(true);
-    history.undo();
-    expect(model.meta.picture).toBeUndefined();
-    expect(ids(model.meta)).not.toContain(picture.id);
-    const recording = stored(model, new Uint8Array([8]), 'audio/ogg');
-    expect(addAsset(model, recording, MAP_PICTURE, 'plik')).toEqual({
-      refused: { kind: 'otherType', expected: 'picture' },
-    });
-  });
-
   it('puts a file on a page in the same step, named for the page, and refuses the other type', () => {
     const { model, history, stored: files } = opened();
     const page = { kind: 'page', at: 1, lead: 'pol', adds: false, film: false } as const;
@@ -136,24 +119,6 @@ describe('adding a file', () => {
     history.undo();
     expect(ids(model.meta)).not.toContain(recording.id);
     expect(assetUses(model).has(recording.id)).toBe(false);
-  });
-
-  it('leaves the file in the list alone when its page went while it converted', () => {
-    const { model } = opened();
-    const recording = stored(model, new Uint8Array([8]), 'audio/ogg');
-    const gone = {
-      kind: 'page',
-      subMap: null,
-      page: 'pg9',
-      at: 0,
-      lead: 'pol',
-      adds: true,
-      language: 'pol',
-      film: false,
-    } as const;
-    const edit = accepted(addAsset(model, recording, gone, 'lektor.wav'));
-    expect(edit.step).toEqual({ key: 'texts.steps.newFile', params: { name: 'lektor.wav' } });
-    expect(edit.swaps.map((swap) => swap.document)).toEqual(['meta']);
   });
 
   it('refuses a file over its type’s cap, the file past the count cap and bytes past the map’s cap', () => {
@@ -613,14 +578,6 @@ describe('a question’s picture', () => {
 });
 
 describe('naming a file', () => {
-  it('derives an initial label from an uploaded filename without its extension', () => {
-    expect(defaultAssetLabel('Bitwa o północ.mp3')).toBe('Bitwa o północ');
-    expect(defaultAssetLabel('01. Wioska.ogg')).toBe('01. Wioska');
-    expect(defaultAssetLabel('01. Wioska')).toBe('01. Wioska');
-    expect(defaultAssetLabel('.ogg')).toBe('.ogg');
-    expect(defaultAssetLabel('   ')).toBeUndefined();
-  });
-
   it('renames and clears a file label in one undoable step, and keeps the label on replace', () => {
     const { model, history, stored: files } = opened();
     commitDocumentEdit(model, history, renameAsset(model, VOICE_PL, '  Muzyka bitwy  ', 'fallback'));

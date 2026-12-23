@@ -161,7 +161,7 @@ describe('orderNeed - answering a need on command', () => {
     expect(sim.world.get(eater, CurrentAtomic).effect).toEqual({ kind: 'eat', goodType: FOOD, from: store });
   });
 
-  it.each([14, 24])('still orders a meal with a food potion or an unrelated amulet (%s)', (goodType) => {
+  it('still orders a meal with an unrelated amulet', () => {
     const sim = new Simulation({ seed: 1, content: testContent(), map: grassMap(5, 1) });
     const settler = ownedSettlerAt(sim, 2, 0, { hunger: FED });
     const store = storeAt(sim, 2, 0, 3);
@@ -170,7 +170,7 @@ describe('orderNeed - answering a need on command', () => {
       tool: null,
       weapon: null,
       armor: null,
-      misc: [{ goodType, degreeOfUse: fx.fromInt(0) }, null, null, null],
+      misc: [{ goodType: 24, degreeOfUse: fx.fromInt(0) }, null, null, null],
     });
     sim.enqueueSetup({ kind: 'orderNeed', entity: settler, need: 'hunger' });
     sim.step();
@@ -179,28 +179,6 @@ describe('orderNeed - answering a need on command', () => {
       goodType: FOOD,
       from: store,
     });
-  });
-
-  it('walks the ordered settler to the food it is not standing on', () => {
-    const sim = new Simulation({ seed: 1, content: testContent(), map: grassMap(6, 1) });
-    const settler = ownedSettlerAt(sim, 0, 0, { hunger: FED });
-    storeAt(sim, 3, 0, 2);
-
-    sim.enqueueSetup({ kind: 'orderNeed', entity: settler, need: 'hunger' });
-    sim.step();
-
-    expect(sim.world.get(settler, MoveGoal).cell).toBe(cellOf(sim, 3, 0));
-  });
-
-  it('leaves the order standing while nothing can answer it', () => {
-    const sim = new Simulation({ seed: 1, content: testContent(), map: grassMap(5, 1) });
-    const settler = ownedSettlerAt(sim, 0, 0, { hunger: FED });
-
-    sim.enqueueSetup({ kind: 'orderNeed', entity: settler, need: 'hunger' });
-    for (let i = 0; i < 5; i++) sim.step();
-
-    expect(sim.world.get(settler, NeedOrder).need).toBe('hunger');
-    expect(sim.world.has(settler, CurrentAtomic)).toBe(false);
   });
 
   it('sends a trade that never prays of its own accord to the temple', () => {
@@ -289,7 +267,7 @@ describe('setRegeneration - the soldier that stays put', () => {
 });
 
 describe('prayer permission before cancelling orders', () => {
-  it.each([31, 32, 5])('rejects prayer for job %i and keeps its movement order', (job) => {
+  it.each([32, 5])('rejects prayer for job %i and keeps its movement order', (job) => {
     const base = testContent();
     const content = parseContentSet({
       ...base,

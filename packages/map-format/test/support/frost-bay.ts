@@ -36,7 +36,7 @@ const mainScript = {
   lobby: {
     offers: [
       { seat: 2, allowed: ['computer'] },
-      { seat: 1, allowed: ['computer', 'human'] },
+      { seat: 1, allowed: ['computer', 'human'], noIdle: true },
     ],
     hidden: [2],
     fixedColors: true,
@@ -148,6 +148,7 @@ const mainScript = {
       conditionPct: 40,
       hitpoints: 9000,
       noUpgrade: true,
+      noStockLimit: true,
     },
     { id: 'u2', kind: 'building', hx: 12, hy: 4, seat: 1, houseType: 'lodge', set: 'fjord' },
     {

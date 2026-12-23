@@ -61,6 +61,9 @@ export const GLYPH = {
   palisade:
     '<svg aria-hidden="true" class="on-glyph" viewBox="0 0 24 24"><path d="M3 21V9l2.5-4 2.5 4v12M9.5 21V7l2.5-4 2.5 4v14M16 21V9l2.5-4 2.5 4v12M2 16h20"/></svg>',
   gate: '<svg aria-hidden="true" class="on-glyph" viewBox="0 0 24 24"><path d="M3 21V7l2.5-4 2.5 4v14M16 21V7l2.5-4 2.5 4v14M8 21V12a4 4 0 0 1 8 0v9M8 21h8M8 8h8"/><path d="M12 12v9M8 16.5h8"/></svg>',
+  /* A battlemented wall of coursed stone: what the stake fence is not. */
+  stoneWall:
+    '<svg aria-hidden="true" class="on-glyph" viewBox="0 0 24 24"><path d="M3 21V7h3v3h3V7h3v3h3V7h3v3h3v11zM3 15.5h18M8 10v5.5M16 10v5.5M12 15.5V21"/></svg>',
   papers:
     '<svg aria-hidden="true" class="on-glyph" viewBox="0 0 24 24"><path d="M6 3h9l4 4v14H6zM15 3v4h4M9 12h6M9 16h6"/></svg>',
   grid: '<svg aria-hidden="true" class="on-glyph" viewBox="0 0 24 24"><path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z"/></svg>',

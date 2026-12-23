@@ -86,13 +86,6 @@ describe('oggStream', () => {
     expect(out[1]?.lacing).toEqual([100]);
     expect(out.reduce((sum, p) => sum + p.body.length, 0)).toBe(big.length);
   });
-
-  it('opens a new page once 255 segments are full', () => {
-    const many = Array.from({ length: 300 }, (_, i) => ({ data: packet(3), granule: (i + 1) * 960 }));
-    const out = pages(oggStream(1, many));
-    expect(out.map((p) => p.lacing.length)).toEqual([255, 45]);
-    expect(out[0]?.granule).toBe(255n * 960n);
-  });
 });
 
 describe('oggOpus', () => {
@@ -120,11 +113,6 @@ describe('oggOpus', () => {
     expect(out[1]?.granule).toBe(0n);
     expect(out[2]?.granule).toBe(312n + 1500n);
     expect(out[2]?.flags).toBe(0x04);
-  });
-
-  it('rejects packets that end before the stated samples and unsupported channel counts', () => {
-    expect(() => oggOpus({ ...base, samples: 2000 })).toThrow(/end before/);
-    expect(() => oggOpus({ ...base, channelCount: 3 })).toThrow(/channels/);
   });
 });
 

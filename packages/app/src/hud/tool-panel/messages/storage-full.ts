@@ -146,6 +146,7 @@ export class StorageFull {
       const capacity = slot * factor;
       for (const store of ownedBuildingsOfType(snapshot, this.seat, type)) {
         if (store.components.UnderConstruction !== undefined) continue;
+        if (store.components.UnlimitedStock !== undefined) return undefined;
         let stock = stocks.get(store.id);
         if (stock === undefined) {
           stock = liveAmounts(store.components.Stockpile);

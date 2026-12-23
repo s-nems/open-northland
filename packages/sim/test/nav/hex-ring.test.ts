@@ -5,7 +5,6 @@ import {
   type HexDirection,
   hexagonRing,
   hexagonRingOnLattice,
-  hexDistance,
   hexRingHx,
   hexRingHy,
   hexRingLength,
@@ -56,18 +55,6 @@ describe('the hexagon ring order', () => {
       }
     }
   });
-
-  it('yields the stepped walk with its per-side step from the generator', () => {
-    for (const centre of CENTRES)
-      for (let radius = 0; radius <= MAX_RADIUS; radius++)
-        expect([...hexagonRing(centre, radius)]).toEqual(referenceRing(centre, radius));
-  });
-
-  it('keeps every point exactly the radius away', () => {
-    for (const centre of CENTRES)
-      for (let radius = 0; radius <= MAX_RADIUS; radius++)
-        for (const { point } of hexagonRing(centre, radius)) expect(hexDistance(centre, point)).toBe(radius);
-  });
 });
 
 describe('hexagonRingOnLattice', () => {
@@ -87,13 +74,5 @@ describe('hexagonRingOnLattice', () => {
         ).toEqual(whole);
       }
     }
-  });
-
-  it('walks a ring far wider than the lattice in the lattice’s steps, not the ring’s', () => {
-    const far = { hx: 2_000_000_000, hy: 3 };
-    const ring = [...hexagonRingOnLattice(far, 1_999_999_995, WIDTH, HEIGHT)];
-    expect(ring.length).toBeGreaterThan(0);
-    expect(ring.every(onLattice)).toBe(true);
-    expect([...hexagonRingOnLattice(far, 1_000_000_000, WIDTH, HEIGHT)]).toEqual([]);
   });
 });

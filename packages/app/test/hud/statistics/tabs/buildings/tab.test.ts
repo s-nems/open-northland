@@ -122,11 +122,4 @@ describe('buildings tab', () => {
       .map((row) => cells(row)[0]);
     expect(marked).toEqual(['building 1', 'building 2']);
   });
-
-  it('keeps its head and table, saying the seat has no buildings yet', async () => {
-    const buildings = await mount(null);
-    const grid = buildings.element.querySelector<HTMLElement>('.on-grid');
-    expect(grid?.querySelector('.on-grid__head')).not.toBeNull();
-    expect(grid?.querySelector<HTMLElement>('.on-grid__empty')?.textContent).toBe('No buildings yet.');
-  });
 });

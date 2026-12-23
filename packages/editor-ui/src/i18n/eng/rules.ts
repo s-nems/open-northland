@@ -1263,6 +1263,10 @@ export const rules = {
         on: 'give group {people} frost blows',
         off: 'take frost blows from group {people}',
       },
+      setAnimalsHoldPlace: {
+        on: 'make the animals of group {animals} hold their places',
+        off: 'let the animals of group {animals} roam again',
+      },
       setPeopleFightExperience: 'set the combat experience of group {people} to {fightPoints} points',
       setCounter: 'set counter {counter} to {value}',
       movePlace: 'move place {place} to where group {group} stands now',
@@ -1779,6 +1783,7 @@ export const rules = {
         setPeopleMaxHitpoints: 'health life hp toughness',
         setPeopleScale: 'size height growth scale giant dwarf',
         setPeopleFrostBlows: 'frost ice freeze chill cold blows',
+        setAnimalsHoldPlace: 'animal animals hold stay stand guard place position still',
         setPeopleFightExperience: 'experience combat fight veteran training xp',
         setCounter: 'counter variable score reset',
         movePlace: 'place position coordinates remember where move',

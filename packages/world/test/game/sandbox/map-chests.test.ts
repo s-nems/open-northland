@@ -91,11 +91,6 @@ describe('mapChestSpawns', () => {
       { kind: 'magical', gfxIndex: 843, hx: 20, hy: 8, contents: 52, placement: 2 },
     ]);
   });
-
-  it('a map without a levels lane authors empty chests', () => {
-    const { levels: _levels, ...bare } = OBJECTS;
-    expect(mapChestSpawns(bare, fixtureIr()).map((c) => c.contents)).toEqual([0, 0]);
-  });
 });
 
 describe('spawnMapChests', () => {

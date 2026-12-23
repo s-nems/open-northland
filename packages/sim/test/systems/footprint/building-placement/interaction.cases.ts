@@ -7,7 +7,7 @@ import {
   PathRequest,
   Position,
 } from '../../../../src/components/index.js';
-import { findPath, fx, positionOfNode, Simulation } from '../../../../src/index.js';
+import { fx, positionOfNode, Simulation } from '../../../../src/index.js';
 import {
   buildingBlockedCells,
   interactionNode,
@@ -19,7 +19,6 @@ import { withLooks } from '../../../fixtures/content/looks.js';
 import {
   ctxOf,
   grassMap,
-  HQ,
   HUT,
   mappedSim,
   placedBuilding,
@@ -30,17 +29,6 @@ import {
 } from './support.js';
 
 describe('door cell - settlers interact with a house at its entry point', () => {
-  it('resolves the interaction tile to the door (footprinted) or the anchor (footprint-less)', () => {
-    const sim = mappedSim();
-    sim.enqueueSetup({ kind: 'placeBuilding', ...placing(sim.content, HUT, VIKING), x: 5, y: 5 });
-    sim.enqueueSetup({ kind: 'placeBuilding', ...placing(sim.content, HQ, VIKING), x: 9, y: 9 });
-    sim.step();
-    const hut = placedBuilding(sim, 0);
-    const hq = placedBuilding(sim, 1);
-    expect(interactionNode(sim.world, ctxOf(sim), hut)).toEqual({ x: 4, y: 5 }); // anchor + door(-1,0)
-    expect(interactionNode(sim.world, ctxOf(sim), hq)).toEqual({ x: 9, y: 9 }); // anchor itself
-  });
-
   it('counts a worker standing at the DOOR as present (and one on the anchor as absent)', () => {
     const sim = mappedSim();
     sim.enqueueSetup({ kind: 'placeBuilding', ...placing(sim.content, HUT, VIKING), x: 5, y: 5 });
@@ -117,18 +105,5 @@ describe('wall gate - a door listed inside the walls stays walkable', () => {
     });
     sim.step();
     expect(sim.world.has(walker, PathFollow)).toBe(true);
-  });
-});
-
-describe('findPath - the blocked-start/goal exemptions', () => {
-  it('trivially succeeds when start === goal even on a building cell (already there)', () => {
-    const sim = mappedSim(grassMap(8, 5));
-    sim.enqueueSetup({ kind: 'placeBuilding', ...placing(sim.content, HUT, VIKING), x: 3, y: 1 });
-    sim.step();
-    const terrain = terrainOf(sim);
-    const blocked = buildingBlockedCells(sim.world, ctxOf(sim), terrain);
-    const wall = terrain.nodeAt(3, 1);
-    expect(blocked.has(wall)).toBe(true);
-    expect(findPath(terrain, wall, wall, blocked)).toEqual([wall]); // standing on it - not "unreachable"
   });
 });

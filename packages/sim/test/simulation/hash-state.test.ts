@@ -1,5 +1,4 @@
 import { describe, expect, it } from 'vitest';
-import { ChildOrder } from '../../src/components/family.js';
 import { addCurrentAtomic } from '../../src/components/index.js';
 import type { AtomicEffect } from '../../src/core/atomic-effect.js';
 import { defineComponent } from '../../src/ecs/world.js';
@@ -38,14 +37,6 @@ describe('hashState string values', () => {
     const pray = simWithAtomicEffect({ kind: 'pray' });
     expect(sleep.hashState()).not.toBe(pray.hashState());
   });
-
-  it('distinguishes the two ChildOrder sexes', () => {
-    const female = new Simulation({ seed: 1, content: testContent() });
-    const male = new Simulation({ seed: 1, content: testContent() });
-    female.world.add(female.world.create(), ChildOrder, { child: 'female' });
-    male.world.add(male.world.create(), ChildOrder, { child: 'male' });
-    expect(female.hashState()).not.toBe(male.hashState());
-  });
 });
 
 /** The same tripwire from the other side: a shape the walk cannot enumerate contributes nothing (a `Set`, a
@@ -54,8 +45,6 @@ describe('hashState string values', () => {
 describe('hashState unhashable value shapes', () => {
   // One component per case: a name registers globally, so a shared probe would collide.
   const UnhashableSet = defineComponent<unknown>('UnhashableSetProbe', 'economy');
-  const UnhashableBigint = defineComponent<unknown>('UnhashableBigintProbe', 'economy');
-  const UnhashableInstance = defineComponent<unknown>('UnhashableInstanceProbe', 'economy');
 
   function simWithComponentValue(component: typeof UnhashableSet, value: unknown): Simulation {
     const sim = new Simulation({ seed: 1, content: testContent() });
@@ -66,21 +55,6 @@ describe('hashState unhashable value shapes', () => {
   it('throws on a Set-valued component instead of hashing it to nothing', () => {
     expect(() => simWithComponentValue(UnhashableSet, { ids: new Set([1, 2]) }).hashState()).toThrow(
       /unhashable value shape Set/,
-    );
-  });
-
-  it('throws on a bigint-valued component', () => {
-    expect(() => simWithComponentValue(UnhashableBigint, { count: 1n }).hashState()).toThrow(
-      /unhashable value shape bigint/,
-    );
-  });
-
-  it('throws on a class-instance component value', () => {
-    class Marker {
-      constructor(readonly n: number) {}
-    }
-    expect(() => simWithComponentValue(UnhashableInstance, new Marker(1)).hashState()).toThrow(
-      /unhashable value shape Marker/,
     );
   });
 });

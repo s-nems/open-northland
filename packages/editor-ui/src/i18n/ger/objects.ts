@@ -1110,6 +1110,9 @@ export const objects = {
     buildingHitpointsResetTip: 'Zurück zu den Punkten seines Typs, für jedes ausgewählte.',
     noUpgrade: 'Kein Ausbau',
     noUpgradeTip: 'Das Gebäude bleibt auf seiner Stufe: weder sein Besitzer noch der Computer baut es aus.',
+    noStockLimit: 'Kein Lagerlimit',
+    noStockLimitTip:
+      'Jede Ware, die das Gebäude lagert, passt ohne Grenze hinein; es nimmt weiterhin nur seine eigenen Waren an.',
     wildAnimal: 'wild',
     wildAnimalTip: 'Wild: Es gehört keinem Spieler.',
     ownedLivestock:
@@ -1566,6 +1569,7 @@ export const objects = {
       look: 'Aussehen: {kind}',
       condition: 'Gesundheit: {kind}',
       noUpgrade: 'Ausbau: {kind}',
+      noStockLimit: 'Lagerlimit: {kind}',
       job: 'Beruf: {kind}',
       stock: 'Vorräte: {kind}',
       offer: 'Handelsangebot: {kind}',
@@ -1621,6 +1625,10 @@ export const objects = {
         staysClose: {
           label: 'Bleibt in der Nähe',
           tip: 'Es bleibt innerhalb von 5 Kartenpunkten um seinen Ort, egal welcher Tierart.',
+        },
+        holdsPlace: {
+          label: 'Hält seine Stellung',
+          tip: 'Es steht genau auf seinem Punkt und verlässt ihn nur zum Kämpfen oder Fliehen, danach kehrt es zurück. Es schließt sich keiner Herde an und bekommt keine Jungen.',
         },
         neverBreeds: {
           label: 'Herde vermehrt sich nicht',
@@ -1745,6 +1753,7 @@ export const objects = {
     buildingCondition: 'Gesundheit der Gebäude ({count})',
     buildingHitpoints: 'Lebenspunkte der Gebäude ({count})',
     buildingNoUpgrade: 'Ausbau der Gebäude ({count})',
+    buildingNoStockLimit: 'Lagerlimits der Gebäude ({count})',
     infinite: 'unendliche Vorkommen ({count})',
     object: 'Änderung: {kind}',
     fish: 'Fische eines Schwarms ({count})',

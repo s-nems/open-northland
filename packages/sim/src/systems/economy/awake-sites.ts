@@ -86,8 +86,11 @@ class AwakeSites {
 
 function waitsOnOthers(world: World, site: Entity): boolean {
   const labor = world.tryGet(site, UnderConstruction)?.labor;
-  if (labor === undefined || !isSoloSite(world, site)) return false;
-  return labor >= ONE || carriesSiteClaim(world, site);
+  if (labor === undefined) return false;
+  const solo = isSoloSite(world, site);
+  // A hammered wall piece waits for its cells to clear like a segment, whatever crew raised it.
+  if (labor >= ONE) return solo || world.has(site, Palisade);
+  return solo && carriesSiteClaim(world, site);
 }
 
 const held = new WeakMap<World, AwakeSites>();

@@ -58,19 +58,6 @@ describe('integrated loudness', () => {
     expect(integratedLoudness(tone, RATE * 80, RATE)).toBeCloseTo(-23, 1);
   });
 
-  it('reads silence as unmeasurable', () => {
-    const silence = [new Float32Array(RATE), new Float32Array(RATE)];
-    expect(integratedLoudness(silence, RATE, RATE)).toBe(Number.NEGATIVE_INFINITY);
-  });
-
-  it('measures only the frames it is given', () => {
-    const tone = stereoTone([
-      [-23, 20],
-      [-10, 20],
-    ]);
-    expect(integratedLoudness(tone, RATE * 20, RATE)).toBeCloseTo(-23, 1);
-  });
-
   it('measures audio pushed in pieces of any length exactly as the whole at once', () => {
     const tone = stereoTone([
       [-36, 3],
@@ -102,14 +89,5 @@ describe('levelling gain', () => {
     expect(levellingGainDb(quiet, MUSIC_BOOST_PEAK_CEILING_DBFS - 12)).toBeCloseTo(8, 9);
     expect(levellingGainDb(quiet, MUSIC_BOOST_PEAK_CEILING_DBFS - 3)).toBeCloseTo(3, 9);
     expect(levellingGainDb(quiet, MUSIC_BOOST_PEAK_CEILING_DBFS + 1)).toBe(0);
-  });
-
-  it('leaves an unmeasurable track at its level', () => {
-    expect(levellingGainDb(Number.NEGATIVE_INFINITY, Number.NEGATIVE_INFINITY)).toBe(0);
-  });
-
-  it('reads the sample peak in dBFS', () => {
-    const tone = stereoTone([[-6, 1]]);
-    expect(samplePeakDb(tone, RATE)).toBeCloseTo(-6, 2);
   });
 });

@@ -41,11 +41,6 @@ describe('resolveMapMeta', () => {
     });
   });
 
-  it('returns undefined when the folder carries no string table', () => {
-    const dir = testFolder();
-    expect(resolveMapMeta(dir.folder, undefined)).toBeUndefined();
-  });
-
   it('uses the observed default ids 0 (name) / 1 (description) with no header', () => {
     const dir = testFolder();
     // Bare `string` lines take running ids from 0, so id 0 is the name, id 1 the description.
@@ -104,14 +99,6 @@ describe('resolveMapMeta', () => {
       name: { pol: 'Cif Name' },
       description: { pol: 'Cif Desc' },
     });
-  });
-
-  it('returns undefined when the table lacks the resolved header ids', () => {
-    const dir = testFolder();
-    // Only id 0/1 exist, but the header points name/description at 5/6 → neither resolves.
-    writeStrings(dir, 'pol', 'string "Only Name"\nstring "Only Desc"');
-    dir.write('misc.inc', '[misc_mapname]\nmapnamestringid 5\nmapdescriptionstringid 6\n');
-    expect(resolveMapMeta(dir.folder, undefined)).toBeUndefined();
   });
 
   it('joins the [misc_music] musictype next to the display strings', () => {

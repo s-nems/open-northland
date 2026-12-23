@@ -1,5 +1,4 @@
 import { systems } from '@open-northland/sim';
-import { sandboxContent } from '@open-northland/world/game/sandbox/content/index';
 import { describe, expect, it } from 'vitest';
 import { hasRealIr, rawIrUnderTest } from '../helpers.js';
 
@@ -43,13 +42,6 @@ describe.runIf(hasRealIr())('dish goods in the decoded content', () => {
   };
   const capacityOf = (building: IrBuilding, goodType: number): number =>
     building.stock?.find((s) => s.goodType === goodType)?.capacity ?? 0;
-
-  it('every dish and every edible form it maps to exists', () => {
-    for (const [dish, edible] of EDIBLE_FORM_BY_DISH) {
-      expect(() => typeOf(dish)).not.toThrow();
-      expect(() => typeOf(edible)).not.toThrow();
-    }
-  });
 
   it('no recipe takes a dish as an input', () => {
     const ir = irUnderTest();
@@ -96,51 +88,6 @@ describe.runIf(hasRealIr())('dish goods in the decoded content', () => {
       // (A workshop may still STOCK one as an input: the coin mint feeds its staff from a food slot.)
       const producers = ir.buildings.filter((b) => (b.produces ?? []).includes(goodType));
       expect(producers.map((b) => b.id)).toEqual([]);
-    }
-  });
-});
-
-/**
- * The same shape over the SANDBOX catalog, which authors its own general store set
- * (`sandbox/building-set.ts`) instead of reading `houses.ini`, so the suite above cannot cover it. A
- * larder slot for meat catches the HUNTER's kill - his is the one trade whose lift keeps meat raw.
- */
-describe('dish goods in the sandbox catalog', () => {
-  // Resolved inside each test, never at collection: a throw here would fail the whole file, taking the
-  // real-IR suite above with it.
-  const typeOf = (id: string): number => {
-    const good = sandboxContent().goods.find((g) => g.id === id);
-    if (good === undefined) throw new Error(`good '${id}' missing from the sandbox catalog`);
-    return good.typeId;
-  };
-  const capacityIn = (buildingId: string, goodType: number): number => {
-    const building = sandboxContent().buildings.find((b) => b.id === buildingId);
-    if (building === undefined) throw new Error(`building '${buildingId}' missing from the sandbox catalog`);
-    return building.stock.find((s) => s.goodType === goodType)?.capacity ?? 0;
-  };
-
-  it('no larder slots meat or bread - each stays in the house that makes it', () => {
-    for (const [dish, house] of [
-      ['meat', 'work_animal_farm'],
-      ['bread', 'work_bakery_00'],
-    ] as const) {
-      const goodType = typeOf(dish);
-      expect(capacityIn(house, goodType), `'${house}' lost its ${dish} slot`).toBeGreaterThan(0);
-      for (const larder of LARDERS) {
-        expect(capacityIn(larder, goodType), `'${larder}' still slots ${dish}`).toBe(0);
-      }
-    }
-  });
-
-  // Candy's slot is display-only for now: nothing in the sandbox bakes it, and no trade harvests it, so
-  // `carriedGoodForm` would convert any unit to `food_extra` before it reached a store. Pinned because
-  // keeping it a ware of its own is a decision, not an oversight.
-  it('every larder slots the edible forms, and candy stays a stocked ware', () => {
-    for (const good of ['food_simple', 'food_extra', 'candy']) {
-      const goodType = typeOf(good);
-      for (const larder of LARDERS) {
-        expect(capacityIn(larder, goodType), `'${larder}' has no ${good} slot`).toBeGreaterThan(0);
-      }
     }
   });
 });

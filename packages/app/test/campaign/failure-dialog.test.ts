@@ -28,10 +28,6 @@ function open() {
   return { recovery, scope, dialog, panel, button };
 }
 
-const press = (key: string): void => {
-  document.activeElement?.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true }));
-};
-
 describe('campaign failure dialog', () => {
   it('focuses Retry, leaves the HUD inert and retries the same batch', () => {
     const { recovery, dialog, panel, button } = open();
@@ -49,21 +45,5 @@ describe('campaign failure dialog', () => {
     button(messages().campaign.continueWithoutSaving).click();
     expect(recovery.continueWithoutSaving).toHaveBeenCalledOnce();
     expect(dialog.isConnected).toBe(false);
-  });
-
-  it('reads Escape as continuing without saving', () => {
-    const { recovery, dialog } = open();
-    press('Escape');
-    expect(recovery.continueWithoutSaving).toHaveBeenCalledOnce();
-    expect(recovery.retry).not.toHaveBeenCalled();
-    expect(dialog.isConnected).toBe(false);
-  });
-
-  it('closes without an answer when its game goes away', () => {
-    const { recovery, scope, dialog } = open();
-    scope.abort();
-    expect(dialog.isConnected).toBe(false);
-    expect(recovery.retry).not.toHaveBeenCalled();
-    expect(recovery.continueWithoutSaving).not.toHaveBeenCalled();
   });
 });

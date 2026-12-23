@@ -150,7 +150,7 @@ export const BUILDING_LANES: readonly Lane[] = [
   { id: 'iron', unlockedBy: 'smith', roots: [t('work_smithy_00', t('work_smithy_01'))] },
   {
     id: 'militaryLearning',
-    roots: [t('barracks'), t('school'), t('tower_00', t('tower_01')), t('defence_wall')],
+    roots: [t('barracks'), t('school'), t('tower_00', t('tower_01'))],
   },
 ];
 

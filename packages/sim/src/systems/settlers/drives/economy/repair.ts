@@ -5,6 +5,7 @@ import { nodeHxOfPosition, nodeHyOfPosition } from '../../../../nav/halfcell.js'
 import type { BattleFront } from '../../../conflict/battle-alert.js';
 import type { SystemContext } from '../../../context.js';
 import { repairCrewLimit } from '../../../economy/repair.js';
+import { isBuiltLikeHouse } from '../../../economy/site-claim.js';
 import { atomicDuration } from '../../../readviews/animations.js';
 import { atOrWalk, BUILD_HOUSE_ATOMIC_ID, BUILD_WALL_ATOMIC_ID, startAtomic } from '../../atomics/start.js';
 import { type PlannerContext, planRank } from '../../planner/context.js';
@@ -69,12 +70,15 @@ export class RepairCrews {
 }
 
 /** Start one repair swing at `site`, walking to a free perimeter cell first. A wall takes the hammer
- *  clip its segments are raised with. */
+ *  clip it is raised with. */
 export function startRepair(plan: PlannerContext, spacing: PlannerSpacing, site: Entity): boolean {
   const { world, ctx, terrain, entity: e, here } = plan;
   const stand = claimWorkCell(world, terrain, e, here, site, spacing, planRank(plan));
   if (stand === null) return false;
-  const atomic = world.has(site, Palisade) ? BUILD_WALL_ATOMIC_ID : BUILD_HOUSE_ATOMIC_ID;
+  const atomic =
+    world.has(site, Palisade) && !isBuiltLikeHouse(world, site)
+      ? BUILD_WALL_ATOMIC_ID
+      : BUILD_HOUSE_ATOMIC_ID;
   atOrWalk(world, e, here, stand, () =>
     startAtomic(
       world,

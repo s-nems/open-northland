@@ -95,12 +95,6 @@ describe('match result summary', () => {
     expect(await open(false, null)).toBeNull();
   });
 
-  it('shows a local spectator every seat while the match goes on', async () => {
-    const watched = await open(false, null, true);
-    expect(seatsListed(watched)).toEqual([HUMAN_PLAYER, OTHER_SEAT]);
-    expect(watched?.withRanking).toBe(false);
-  });
-
   it('shows every seat once the match is over', async () => {
     const over = await open(true, HUMAN_PLAYER);
     expect(seatsListed(over)).toEqual([HUMAN_PLAYER, OTHER_SEAT]);

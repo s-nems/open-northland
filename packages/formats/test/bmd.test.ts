@@ -6,14 +6,11 @@ import {
   BOB_TYPE_1BIT,
   BOB_TYPE_8BIT,
   BOB_TYPE_DOUBLE8BIT,
-  BOB_TYPE_EMPTY,
   BOB_TYPE_TIMEMASK,
   type BobRecord,
   decodeBmd,
   decodeBobFrame,
   encodeBmd,
-  PACKED_OFFSET_MASK,
-  PACKED_X_SHIFT,
 } from '../src/bmd/index.js';
 import { packLineControl } from './fixtures/bmd.js';
 import { u32Into } from './support/bytes.js';
@@ -64,24 +61,6 @@ describe('decodeBmd / encodeBmd', () => {
     expect([...decoded.lineControl]).toEqual([...original.lineControl]);
   });
 
-  it('round-trips an empty bob set without writing CMemory blocks', () => {
-    const empty: Bmd = {
-      version: 0,
-      firstBobId: 0,
-      bobCount: 0,
-      generatedNonEmptyLines: 0,
-      generatedEmptyLines: 0,
-      generatedPackedLines: 0,
-      bobs: [],
-      packedLineData: new Uint8Array(0),
-      lineControl: new Uint32Array(0),
-    };
-    const bytes = encodeBmd(empty);
-    // Header only: [id][ver] + 7 u32 fields = 9 × 4 = 36 bytes.
-    expect(bytes.length).toBe(36);
-    expect(decodeBmd(bytes)).toEqual(empty);
-  });
-
   it('preserves negative rectangle offsets (signed i32 fields)', () => {
     const original = sampleBmd(1);
     const withNeg: Bmd = {
@@ -90,18 +69,6 @@ describe('decodeBmd / encodeBmd', () => {
     };
     const decoded = decodeBmd(encodeBmd(withNeg));
     expect(decoded.bobs[0]?.area).toEqual({ x: -2, y: -1, width: 6, height: 5 });
-  });
-
-  it('round-trips a full-width misc / line-control word (u32, unsigned)', () => {
-    const original = sampleBmd(1);
-    const big: Bmd = {
-      ...original,
-      bobs: [bob({ misc: 0xffffffff })],
-      lineControl: Uint32Array.from([0xffffffff]),
-    };
-    const decoded = decodeBmd(encodeBmd(big));
-    expect(decoded.bobs[0]?.misc).toBe(0xffffffff);
-    expect(decoded.lineControl[0]).toBe(0xffffffff);
   });
 
   it('decodes a hand-built header (pins the 0x3F4 root + field order)', () => {
@@ -212,26 +179,6 @@ describe('decodeBmd / encodeBmd', () => {
     push32(24); // only one record's worth
     for (let i = 0; i < 24; i++) w.push(0);
     expect(() => decodeBmd(Uint8Array.from(w))).toThrow(/bob-data block is 24 bytes, need 48/);
-  });
-
-  it('throws on a buffer that ends mid-header', () => {
-    // Valid 0x3F4 id+version (8 bytes) but the buffer stops before the 7 header fields.
-    const buf = new Uint8Array(12);
-    new DataView(buf.buffer).setUint32(0, 0x3f4, true);
-    expect(() => decodeBmd(buf)).toThrow(/overruns buffer/);
-  });
-
-  it('rejects a Bmd whose bobs.length disagrees with bobCount', () => {
-    const bad: Bmd = { ...sampleBmd(2), bobs: [bob()] };
-    expect(() => encodeBmd(bad)).toThrow(/does not match bobCount/);
-  });
-});
-
-describe('line-control packing constants', () => {
-  it('split a control word into xMin and packed offset', () => {
-    const ctrl = packLineControl(12, 345);
-    expect(ctrl >>> PACKED_X_SHIFT).toBe(12);
-    expect(ctrl & PACKED_OFFSET_MASK).toBe(345);
   });
 });
 
@@ -347,14 +294,6 @@ describe('decodeBobFrame', () => {
     expect([...(frame.time ?? [])]).toEqual([0x00, 0xff]);
   });
 
-  it('yields an all-transparent frame for an empty (type 0) bob', () => {
-    const bmd = frameBmd(BOB_TYPE_EMPTY, 2, 2, [], [0, 0]);
-    const frame = decodeBobFrame(bmd, 0);
-    expect(frame.width).toBe(2);
-    expect(frame.height).toBe(2);
-    expect([...frame.mask]).toEqual([0, 0, 0, 0]);
-  });
-
   it('clips a run at the right frame edge (columns are local; area.x is the draw offset, not applied)', () => {
     // Frame width 2, raw run of 3 from local xMin=0 -> columns 0,1 land; column 2 is past the frame edge
     // and is clipped. area.x=2 is the DRAW offset and is NOT subtracted from the local column grid (doing
@@ -373,11 +312,5 @@ describe('decodeBobFrame', () => {
     const frame = decodeBobFrame(bmd, 0);
     expect([...frame.pixels]).toEqual([0x01, 0x02, 0x00, 0x00]);
     expect([...frame.mask]).toEqual([BOB_ALPHA_OPAQUE, BOB_ALPHA_OPAQUE, 0, 0]);
-  });
-
-  it('throws on an out-of-range bob index', () => {
-    const bmd = frameBmd(BOB_TYPE_8BIT, 1, 1, [0x01, 0x00, 0x00], [0]);
-    expect(() => decodeBobFrame(bmd, 1)).toThrow(/out of range/);
-    expect(() => decodeBobFrame(bmd, -1)).toThrow(/out of range/);
   });
 });

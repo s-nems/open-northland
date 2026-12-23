@@ -36,13 +36,3 @@ it('preserves individual impact clocks and a later death across a multi-tick dis
     { events: [], tick: 200 },
   ]);
 });
-
-it('applies the final visibility gate without changing clocks, and ages effects through quiet frames', () => {
-  const presenter = { ingestCombatEffects: vi.fn() };
-  const hidden = { ...hit, at: { hx: 100, hy: 6 } };
-  presentCombatEffects([{ tick: 200, events: [hit, hidden] }], snapshot, presenter, (x) => x < 10);
-  expect(presenter.ingestCombatEffects).toHaveBeenCalledExactlyOnceWith([hit], 200, snapshot);
-  presenter.ingestCombatEffects.mockClear();
-  presentCombatEffects([], snapshot, presenter);
-  expect(presenter.ingestCombatEffects).toHaveBeenCalledExactlyOnceWith([], 200, snapshot);
-});

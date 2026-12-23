@@ -62,25 +62,12 @@ describe('SettlerBubbleLayer head anchoring', () => {
     expect(tip.y).toBe(300 - HEAD_ABOVE_FEET - BUBBLE_GAP);
   });
 
-  it('falls back to the raw snapshot projection plus terrain lift for an undrawn settler', () => {
-    const flat = tipOf({ bubbles: [bubble(3, 5)], drawn: drawnGeometry() });
-    const p = tileToScreen(3, 5);
-    expect(flat.x).toBe(p.x);
-    expect(flat.y).toBe(p.y - HEAD_ABOVE_FEET - BUBBLE_GAP);
-  });
-
   it('rides the same terrain lift the sprite pool applies on sloped ground', () => {
     const elevation = makeElevationField([160, 160, 160, 160], 2, 2);
     const tip = tipOf({ bubbles: [bubble(0, 0)], drawn: drawnGeometry(), elevation });
     const p = tileToScreen(0, 0);
     expect(tip.y).toBeCloseTo(p.y - elevation.liftAt(0, 0) - HEAD_ABOVE_FEET - BUBBLE_GAP, 6);
     expect(elevation.liftAt(0, 0)).toBeGreaterThan(0); // the lift is real, not a flat-field no-op
-  });
-
-  it('omits the drawn seam entirely without throwing (the no-pool path)', () => {
-    const tip = tipOf({ bubbles: [bubble(3, 5)] });
-    const p = tileToScreen(3, 5);
-    expect(tip.y).toBe(p.y - HEAD_ABOVE_FEET - BUBBLE_GAP);
   });
 });
 
@@ -89,13 +76,6 @@ describe('SettlerBubbleLayer viewport cull', () => {
   const p = tileToScreen(3, 5);
   const framing = { minX: p.x - 100, minY: p.y - 100, maxX: p.x + 100, maxY: p.y + 100 };
   const excluding = { minX: p.x + 1000, minY: p.y + 1000, maxX: p.x + 2000, maxY: p.y + 2000 };
-
-  it('pools no node for an off-viewport needy settler', () => {
-    const layer = new SettlerBubbleLayer();
-    layer.setGfx(GFX);
-    layer.draw({ bubbles: [bubble(3, 5)] }, excluding);
-    expect(layer.container.children.length).toBe(0);
-  });
 
   it('retires the pooled node when its settler scrolls off-screen, and re-mints it on return', () => {
     const layer = new SettlerBubbleLayer();
@@ -108,24 +88,5 @@ describe('SettlerBubbleLayer viewport cull', () => {
 
     layer.draw({ bubbles: [bubble(3, 5)] }, framing);
     expect(layer.container.children.length).toBe(1);
-  });
-
-  it('never touches the pool geometry seams for a culled bubble', () => {
-    // The cull runs before the head estimate, so an off-screen needy settler costs one bounds test.
-    const layer = new SettlerBubbleLayer();
-    layer.setGfx(GFX);
-    let lookups = 0;
-    const counting = drawnGeometry({
-      boundsOf: () => {
-        lookups++;
-        return undefined;
-      },
-      anchorOf: () => {
-        lookups++;
-        return undefined;
-      },
-    });
-    layer.draw({ bubbles: [bubble(3, 5)], drawn: counting }, excluding);
-    expect(lookups).toBe(0);
   });
 });

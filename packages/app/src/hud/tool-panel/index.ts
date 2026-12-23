@@ -43,6 +43,7 @@ import type {
   LinePreviewNode,
   LitNodes,
 } from '@open-northland/world-view/placement/line-tool';
+import type { KitPiece, LaidPiece } from '@open-northland/world-view/placement/wall-pieces';
 import type { PresentationPack } from '@open-northland/world-view/presentation-pack';
 import { type AssistantSource, createAssistantWindow } from '../dom/assistant-window/index.js';
 import type { BuildingPanelWindows } from '../dom/building-panel/actions.js';
@@ -68,6 +69,7 @@ import type { ClientRect } from '../dom/portrait-hole.js';
 import { createResidentsWindow } from '../dom/residents-window.js';
 import { createHudSystemBar, type SpeedBarLook } from '../dom/system/bar.js';
 import type { CentralWindows } from '../dom/trade-window/window.js';
+import { createWallPiecePalette } from '../dom/wall-piece-palette.js';
 import { FigureFrames } from '../figures/figure-frames.js';
 import { LiveFigures } from '../figures/live-figures.js';
 import type { HudControls } from '../highlights.js';
@@ -97,6 +99,7 @@ import {
   type NavEntryId,
   navEntryForWindow,
 } from './nav-effects.js';
+import { createOrdersRefusal } from './orders-refusal.js';
 import type { PapersSeam } from './paper-cards.js';
 import {
   type BuildingPick,
@@ -136,6 +139,8 @@ export interface KnowledgeSource {
 export interface PalisadeTools {
   readonly wall: number | null;
   readonly gate: number | null;
+  /** The stone wall kit in the tool's order; empty when the map catalog has none. */
+  readonly kit: readonly KitPiece[];
 }
 
 export interface ToolPanelOptions {
@@ -262,6 +267,8 @@ export interface ToolPanelOptions {
   /** The wall and closed-gate graphics rows the quick row's palisade and gate tools place; a missing
    *  row leaves its button disabled. */
   readonly palisadeTools?: PalisadeTools;
+  /** `owner`'s wall pieces standing or ordered, which the stone wall tool's held piece joins. */
+  readonly wallPiecesOf?: (owner: number) => readonly LaidPiece[];
   readonly onSpeedChange: (spec: GameSpeedStateSpec, cause: GameSpeedChangeCause) => void;
   /** The system bar's dev-only tempos (`HudSystemBarDeps.devSpeeds`). */
   readonly devSpeeds?: boolean;
@@ -281,6 +288,9 @@ export interface ToolPanelOptions {
   /** Open the game menu on its load or save page; load is absent where the session cannot swap worlds. */
   readonly onLoadGame?: () => void;
   readonly onSaveGame?: () => void;
+  /** The quicksave and quickload keys; quickload is absent where loading is. */
+  readonly onQuickLoad?: () => void;
+  readonly onQuickSave?: () => void;
   /** The HUD-toggle hotkey was pressed. */
   readonly onToggleHud?: () => void;
   readonly onToggleReveal?: () => void;
@@ -404,6 +414,9 @@ export interface ToolPanelController {
   /** Per-frame hook: the tick's model feeds the summary bar and the windows that show its figures, and
    *  the lobby peace's deadline (null for none) the bar's countdown. */
   update(model: HudModel, peaceHoldsUntil: number | null): void;
+  /** Per-frame hook: why the seat's orders are refused, null while they are accepted. While refused, a
+   *  standing line says why, and the construction window and every placement refuse to open. */
+  setOrdersRefused(reason: string | null): void;
   /** The world views the open mission book shows this frame; read after {@link update}. */
   mapViews(): readonly MapViewFrame[];
   /** Per-frame hook for the notification column: this frame's unfiltered sim events, the snapshot
@@ -459,6 +472,13 @@ function roadToolHint(key: string | null): string {
 function palisadeToolHint(key: string | null): string {
   const label = messages().hud.construction.palisade;
   return key === null ? label : `${label} (${key})`;
+}
+
+/** The stone wall button's tooltip: its key, when bound, and what a piece is made of. */
+function stoneWallToolHint(key: string | null): string {
+  const copy = messages().hud;
+  const label = key === null ? copy.stoneWall : `${copy.stoneWall} (${key})`;
+  return `${label}: ${copy.construction.stoneWallHint}`;
 }
 
 const assetsByLanguage = new Map<string, Promise<ToolPanelAssets>>();
@@ -529,11 +549,18 @@ export async function mountToolPanel(opts: ToolPanelOptions): Promise<ToolPanelC
       demolish: (wall) => enqueue({ kind: 'demolishPalisade', palisade: wall as Entity }),
       cue: ctx.cue,
     });
+    const wallKit = opts.palisadeTools?.kit ?? [];
+    const piecePalette = createWallPiecePalette(strip.attach, wallKit, opts.assistant.tooltip, (index) => {
+      ctx.cue('confirm');
+      placement.holdPiece(index);
+    });
+    domParts.push(piecePalette);
     const placement = createPlacementController({
       ctx,
       strip,
       // The brush and a placement share the strip and the canvas: holding one drops the other.
       onHold: () => wallBrush.cancel(),
+      refused: () => refusal.reason() !== null,
       labelByType,
       enqueue,
       screenToTile: opts.screenToTile,
@@ -551,6 +578,13 @@ export async function mountToolPanel(opts: ToolPanelOptions): Promise<ToolPanelC
       ...(opts.enqueueTrusted !== undefined ? { enqueueTrusted: opts.enqueueTrusted } : {}),
       upgradeGroundKey: () => {
         const binding = opts.bindings.upgradeGround;
+        return binding === null ? null : keyDisplayLabel(binding);
+      },
+      wallKit,
+      onPieceHeld: (index) => piecePalette.show(index),
+      ...(opts.wallPiecesOf !== undefined ? { wallPiecesOf: opts.wallPiecesOf } : {}),
+      rotateKey: () => {
+        const binding = opts.bindings.turnWallPiece;
         return binding === null ? null : keyDisplayLabel(binding);
       },
       tribe: opts.tribe,
@@ -572,13 +606,16 @@ export async function mountToolPanel(opts: ToolPanelOptions): Promise<ToolPanelC
     const roadOffered = opts.canPlaceRoadAt !== undefined;
     const wallRow = palisadeToolRow('palisade');
     const gateRow = palisadeToolRow('gate');
+    const stoneWallOffered = (opts.palisadeTools?.kit.length ?? 0) > 0;
     const toolOffered = (tool: ConstructionTool): boolean =>
       tool === 'road'
         ? roadOffered
         : tool === 'wallDemolish'
           ? ownWallsAt !== undefined
-          : palisadeToolRow(tool) !== null;
-    const keyLabel = (action: 'roadTool' | 'palisadeTool'): string | null => {
+          : tool === 'stoneWall'
+            ? stoneWallOffered
+            : palisadeToolRow(tool) !== null;
+    const keyLabel = (action: 'roadTool' | 'palisadeTool' | 'stoneWallTool'): string | null => {
       const binding = opts.bindings[action];
       return binding === null ? null : keyDisplayLabel(binding);
     };
@@ -677,6 +714,7 @@ export async function mountToolPanel(opts: ToolPanelOptions): Promise<ToolPanelC
       constructionWindow: (seam) => {
         const window = createConstructionWindow({
           plane,
+          tooltip: opts.assistant.tooltip,
           highlights: opts.highlights,
           entries: seam.entries,
           thumbs,
@@ -697,6 +735,7 @@ export async function mountToolPanel(opts: ToolPanelOptions): Promise<ToolPanelC
           toolHints: {
             road: roadToolHint(keyLabel('roadTool')),
             palisade: palisadeToolHint(keyLabel('palisadeTool')),
+            stoneWall: stoneWallToolHint(keyLabel('stoneWallTool')),
             wallDemolish: messages().hud.construction.wallDemolishTip,
           },
           onPickTool: (tool) => {
@@ -707,6 +746,10 @@ export async function mountToolPanel(opts: ToolPanelOptions): Promise<ToolPanelC
             if (tool === 'wallDemolish') {
               placement.cancel();
               wallBrush.enter();
+              return;
+            }
+            if (tool === 'stoneWall') {
+              placement.enterWallPieces();
               return;
             }
             const gfxIndex = palisadeToolRow(tool);
@@ -830,11 +873,31 @@ export async function mountToolPanel(opts: ToolPanelOptions): Promise<ToolPanelC
       framed = { views, key, frames };
       return frames;
     };
-    const nav = createHudNav(plane, shellCopy.navLabel, navEntries(), (id) => {
+    /** A tool key takes up its placement and confirms once it is held; a refused seat's fails instead. */
+    const holdTool = (enter: () => void): void => {
+      enter();
+      if (placement.isActive()) ctx.cue('confirm');
+    };
+    /** A beam press or its key; the construction window stays shut while the seat's orders are refused. */
+    const pressNav = (id: NavEntryId): void => {
+      if (id === 'build' && refusal.reason() !== null) {
+        ctx.cue('fail');
+        return;
+      }
       ctx.cue('confirm');
       applyNavEntry(surfaces, id);
-    });
+    };
+    const nav = createHudNav(plane, shellCopy.navLabel, navEntries(), pressNav);
     domParts.push(nav);
+    const refusal = createOrdersRefusal({
+      plane,
+      nav,
+      dropHeld: () => {
+        cancelHeld();
+        windows.byId.menu.close();
+      },
+    });
+    domParts.push(refusal);
     for (const id of NAV_ENTRY_IDS) {
       const button = nav.button(id);
       if (button === undefined) continue;
@@ -977,9 +1040,8 @@ export async function mountToolPanel(opts: ToolPanelOptions): Promise<ToolPanelC
         opts.onSystemMenu?.();
       },
       toggleNav: (id) => {
-        ctx.cue('confirm');
         nav.focus(id);
-        applyNavEntry(surfaces, id);
+        pressNav(id);
       },
       togglePause: () => {
         speed.togglePause();
@@ -1003,6 +1065,8 @@ export async function mountToolPanel(opts: ToolPanelOptions): Promise<ToolPanelC
             },
           }
         : {}),
+      ...(opts.onQuickLoad !== undefined ? { quickLoad: opts.onQuickLoad } : {}),
+      ...(opts.onQuickSave !== undefined ? { quickSave: opts.onQuickSave } : {}),
       toggleHud: () => opts.onToggleHud?.(),
       toggleReveal: () => opts.onToggleReveal?.(),
       ...(network !== undefined
@@ -1016,26 +1080,22 @@ export async function mountToolPanel(opts: ToolPanelOptions): Promise<ToolPanelC
       toggleDiplomacyMap,
       ...(roadOffered
         ? {
-            roadTool: () => {
-              ctx.cue('confirm');
-              placement.enterRoad();
-            },
+            roadTool: () => holdTool(() => placement.enterRoad()),
           }
         : {}),
       ...(wallRow !== null
         ? {
-            palisadeTool: () => {
-              ctx.cue('confirm');
-              placement.enterPalisade(wallRow, 'wall');
-            },
+            palisadeTool: () => holdTool(() => placement.enterPalisade(wallRow, 'wall')),
           }
         : {}),
       ...(gateRow !== null
         ? {
-            gateTool: () => {
-              ctx.cue('confirm');
-              placement.enterPalisade(gateRow, 'gate');
-            },
+            gateTool: () => holdTool(() => placement.enterPalisade(gateRow, 'gate')),
+          }
+        : {}),
+      ...(stoneWallOffered
+        ? {
+            stoneWallTool: () => holdTool(() => placement.enterWallPieces()),
           }
         : {}),
       cue: ctx.cue,
@@ -1140,6 +1200,7 @@ export async function mountToolPanel(opts: ToolPanelOptions): Promise<ToolPanelC
         nav.setActive(open === null ? null : navEntryForWindow(open));
         nav.setMarked('mission', windows.mission.unread(), messages().hud.missionBook.beamMark);
       },
+      setOrdersRefused: (reason) => refusal.set(reason),
       mapViews: () => bookFrames(windows.mission.views()),
       presentMessages: (snapshot, events, departed, alpha) =>
         messageCenter.present(snapshot, events, departed, alpha),

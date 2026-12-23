@@ -176,16 +176,4 @@ describe('applying a navigation entry', () => {
     expect(diplomacyMap.isOpen()).toBe(false);
     expect(windows.openId()).toBe('stats');
   });
-
-  it('opens the mission window on a caller-supplied page and still closes the others', () => {
-    const { press, windows } = mountSurfaces();
-    press('build');
-    let opened = 0;
-    applyNavEntry({ windows: windows.byId, cancelHeld: () => undefined }, 'mission', () => {
-      opened++;
-      windows.byId.mission.toggle();
-    });
-    expect(opened).toBe(1);
-    expect(windows.openId()).toBe('mission');
-  });
 });

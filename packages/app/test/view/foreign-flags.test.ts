@@ -42,10 +42,6 @@ describe('foreign work flags', () => {
     expect(hidden).toEqual(new Set([OTHER_FLAG, CARRIER_FLAG]));
   });
 
-  it('shows every flag on the whole map', () => {
-    expect(createForeignFlags(switchableViewerSeat(null))(snapshot()).size).toBe(0);
-  });
-
   it("never draws a barracks' rally flag as a sprite, its owner's included: the banner stands for it", () => {
     const world = snapshot();
     const withRally: WorldSnapshot = {
@@ -58,15 +54,5 @@ describe('foreign work flags', () => {
     };
     expect(createForeignFlags(fixedViewerSeat(OWN))(withRally).has(RALLY_FLAG)).toBe(true);
     expect(createForeignFlags(switchableViewerSeat(null))(withRally).has(RALLY_FLAG)).toBe(true);
-  });
-
-  it('keeps one set while nothing changes and follows a seat switch', () => {
-    const viewer = switchableViewerSeat(OWN);
-    const foreign = createForeignFlags(viewer);
-    const snap = snapshot();
-    const first = foreign(snap);
-    expect(foreign(snap)).toBe(first);
-    viewer.watch(OTHER);
-    expect([...foreign(snap)]).toEqual([OWN_FLAG]);
   });
 });

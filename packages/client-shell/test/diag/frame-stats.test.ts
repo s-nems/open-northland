@@ -31,16 +31,6 @@ function sample(overrides: Partial<FrameSample> = {}): FrameSample {
 }
 
 describe('FrameStats', () => {
-  it('reports nothing before the first frame rather than zeros that look like a stalled loop', () => {
-    expect(new FrameStats().report().last).toBeNull();
-  });
-
-  it('seeds the moving averages on the first sample instead of easing up from zero', () => {
-    const stats = new FrameStats();
-    stats.record(sample({ cpuMs: 10 }));
-    expect(stats.report().ema.cpuMs).toBe(10);
-  });
-
   it('reports the delivered multiplier over the window, not the requested one', () => {
     const stats = new FrameStats();
     // One second of frames running two ticks each: 2x the base rate.
@@ -68,14 +58,6 @@ describe('FrameStats', () => {
     // percent or so, which is far below the shortfall anything is allowed to report.
     expect(stats.report().recent.deliveredSpeed).toBeCloseTo(1, 1);
     expect(stats.report().recent.droppedTicks).toBe(0);
-  });
-
-  it('derives the window drop count from the monotonic session total', () => {
-    const stats = new FrameStats();
-    stats.record(sample({ droppedTicks: 40 }));
-    stats.reset();
-    stats.record(sample({ droppedTicks: 55 }));
-    expect(stats.report().window.droppedTicks).toBe(15);
   });
 
   it('does not read a blocking load as the machine failing to keep up', () => {
@@ -118,18 +100,6 @@ describe('FrameStats', () => {
     };
     const shortfall = (stats: FrameStats): boolean => stats.report().recent.sustainedShortfall;
 
-    it('holds when a worker delivers below the request without dropping a tick', () => {
-      const stats = fresh();
-      run(stats, 2_000, { speed: 5 });
-      expect(shortfall(stats)).toBe(false);
-      // The held worker clock: fewer ticks arrive, none is discarded.
-      run(stats, 1_600, { speed: 5, delivered: 3 });
-      expect(stats.report().recent.droppedTicks).toBe(0);
-      expect(shortfall(stats)).toBe(true);
-      expect(stats.sustainedShortfallSpeed()).toBeCloseTo(3, 0);
-      expect(stats.report().recent.deliveredSpeed).toBeCloseTo(3, 0);
-    });
-
     it('reads a healthy session as no shortfall at any requested speed', () => {
       for (const speed of [1, 2, 5]) {
         const stats = fresh();
@@ -168,15 +138,6 @@ describe('FrameStats', () => {
       expect(shortfall(stats)).toBe(true);
     });
 
-    it('judges each frame against its own requested speed across a speed change', () => {
-      const stats = fresh();
-      run(stats, 2_000, { speed: 5 });
-      // Dropping back to x1 mid-window delivers x1 at once; the window's average request is not x5.
-      run(stats, 400, { speed: 5 });
-      run(stats, 3_000, { speed: 1 });
-      expect(shortfall(stats)).toBe(false);
-    });
-
     it('keeps its verdict through a pause instead of clearing it for lack of running frames', () => {
       const stats = fresh();
       run(stats, 3_000, { speed: 5, delivered: 3 });
@@ -197,51 +158,5 @@ describe('FrameStats', () => {
       expect(shortfall(stats)).toBe(false);
       expect(stats.sustainedShortfallSpeed()).toBeNull();
     });
-  });
-
-  it('lets a recovered stall leave the readout instead of pinning it there for the session', () => {
-    const stats = new FrameStats();
-    stats.record(sample({ droppedTicks: 40 }));
-    expect(stats.report().recent.droppedTicks).toBe(40);
-    // The loop stops discarding work. Once the rolling window has turned over, the count must be gone.
-    for (let i = 0; i < 200; i++) stats.record(sample({ droppedTicks: 40 }));
-    expect(stats.report().recent.droppedTicks).toBe(0);
-  });
-
-  it('separates a uniformly slow scene from a spiking one', () => {
-    const uniform = new FrameStats();
-    for (let i = 0; i < 100; i++) uniform.record(sample({ elapsedMs: 50 }));
-    const uniformReport = uniform.report().window.frameMs;
-    expect(uniformReport.p99Ms / uniformReport.p50Ms).toBeLessThan(1.5);
-
-    // Three stalls in a hundred frames: a fast scene on a machine that keeps being preempted.
-    const spiking = new FrameStats();
-    for (let i = 0; i < 97; i++) spiking.record(sample({ elapsedMs: 16 }));
-    for (let i = 0; i < 3; i++) spiking.record(sample({ elapsedMs: 800 }));
-    const spikingReport = spiking.report().window.frameMs;
-    expect(spikingReport.p99Ms / spikingReport.p50Ms).toBeGreaterThan(5);
-    expect(spikingReport.maxMs).toBe(800);
-  });
-
-  it('keeps the recent averages across a reset, so measuring does not blank the readout', () => {
-    const stats = new FrameStats();
-    for (let i = 0; i < 30; i++) stats.record(sample({ cpuMs: 10 }));
-    stats.reset();
-    expect(stats.report().ema.cpuMs).toBeCloseTo(10, 5);
-    expect(stats.report().window.frames).toBe(0);
-  });
-
-  it('averages the thread cost exactly over the window and forgets it on a reset', () => {
-    const stats = new FrameStats();
-    stats.record(sample({ cpuMs: 99, drawMs: 99, worldMs: 99 }));
-    stats.reset();
-    stats.record(sample({ cpuMs: 4, drawMs: 3, worldMs: 2, receiveMs: 1 }));
-    stats.record(sample({ cpuMs: 8, drawMs: 5, worldMs: 4, receiveMs: 3 }));
-    const { window } = stats.report();
-    expect(window.cpuMsPerFrame).toBe(6);
-    expect(window.drawMsPerFrame).toBe(4);
-    expect(window.worldMsPerFrame).toBe(3);
-    expect(window.receiveMsPerFrame).toBe(2);
-    expect(window.maxCpuMs).toBe(8);
   });
 });

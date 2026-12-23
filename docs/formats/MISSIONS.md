@@ -510,6 +510,7 @@ way; the original's line carries no such parameter.
 | `FixCameraPosition` | `fixCamera` | 1, 16, 17, seconds | the `missionCameraHolds` event with every player's holds: the player's view, or every player's (20), glides to the point as on `SetCameraPosition` and stays there at its zoom, which no pan, zoom, minimap click or other camera result moves, until the first pass at least the seconds after, before its results run, or for 0 until `UnfixCameraPosition`; that pass sends the event again. A hold for every player takes each player's own away. Kept with the game. A player outside the table reports `missionResultFailed` | both |
 | `UnfixCameraPosition` | `unfixCamera` | 1 | the `missionCameraHolds` event: give the player, or every player (20), the view back where it stands, a player's own release covering a hold for every player too. A player outside the table reports `missionResultFailed` | both |
 | `SendAnimals` | `sendAnimals` | 14, 16, 17, 9 | bind every living wild animal with the id to the circle of `range` around the point, at least 3, as MAP-FORMAT.md "Rule semantics" 41 says: its birth, stay and work-center points move to the point, its stay range is at most the range and its stay and birth ranges together are the range, its grazing walks end inside the circle, and a walk under way that no fight or flight holds is cut at its next map point so it decides again at once. The binding is saved; an animal a player owns is not reached | sim |
+| `SetAnimalsHoldPlace` | `setAnimalsHoldPlace` | 14, flag | make every living wild animal with the id stand on its own point, as a placed animal's `holdsPlace` and MAP-FORMAT.md "Rule semantics" 48 say, or let it roam again | sim |
 | `SendHumanAlongRoute` | `sendGroup` (people, along a route) | 10, points, reverse, atEnd, peaceful | send every living human with the id through the points in order, or backwards, each on a march of his own, as MAP-FORMAT.md "Rule semantics" 43 says; with `peaceful` a fighter walks each leg as a civilian does | sim |
 | `SendVehicleAlongRoute` | `sendGroup` (vehicles, along a route) | 12, points, reverse, atEnd, peaceful | send every vehicle with the id through the points in order, or backwards, each on a march of its own, as MAP-FORMAT.md "Rule semantics" 43 says; with `peaceful` a siege vehicle drives each leg as a plain goto | sim |
 | `SetDarkness` | `setDarkness` | percent 0..100 | the `missionDarkness` event: the whole world's light falls for every player toward a full night, the percent of the way from the map's own light, fading over three game seconds; 0 lifts it. It never brightens a map already darker and changes no ground tint; at 100 the night lamps burn. Kept with the game until another line changes it | both |
@@ -612,10 +613,11 @@ Corpus masks: `sethuman` mostly 0, then 272507, 8315, 64; `SetPlayerBehaviourFla
 131200, 16384, 8192; `SetHumanBehaviourFlag` mostly 32, 512, 33, 128, 8.
 
 Houses keep their own mask; only bit 0 has a known effect: an indestructible house ignores weapon hits and
-script damage (reading). `SetHouseBehaviourFlag` takes a bit index, not a mask. The animal behaviour
-value is the animal's own mask, kept whole and passed to its young: 1 its work centre never moves,
-2 it never breeds, 4 it stays within 5 map points of its stay point, 8 a blow takes none of its
-hitpoints (original behavior).
+script damage (reading). No fighter picks one on its own and no computer player marches on one, while a
+player's or a script's order still takes one on (approximation: the original's choice is not observed).
+`SetHouseBehaviourFlag` takes a bit index, not a mask. The animal behaviour value is the animal's own
+mask, kept whole and passed to its young: 1 its work centre never moves, 2 it never breeds, 4 it stays
+within 5 map points of its stay point, 8 a blow takes none of its hitpoints (original behavior).
 
 ## Player state the goals read
 
@@ -988,7 +990,11 @@ A reading of the original's trade agreements and trader work, which the goal `Nu
 - This build registers the rows through the `addTradeAgreement` setup command
   (`components/trade.ts`), resolves the house by its mission object id at use, refuses a house of a
   human seat (a match participant without the `AiControl` marker) when a match is set up, and runs
-  the trader through the planner's trade rung (`systems/trade/`). Owner's choices: the trader works
+  the trader through the planner's trade rung (`systems/trade/`). Owner's ruling: at every house
+  carrying a map agreement the agreement itself pays the take goods and takes the give goods, whatever
+  the house stores, banking the give goods on its shelf while it has room (a mission may count them)
+  and dropping them otherwise; the original pays out of the house's stock, which the computer seat's
+  handler refills. Owner's choices: the trader works
   the route on foot, a unit in its hands a trip, or with a hauling cart (VEHICLES.md "Hauling cart"),
   where the original's trader idles without a commanded cart; a hold too small for a whole exchange
   carries it over several trips, where the original waits for room; a stop the trader cannot reach is

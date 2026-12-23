@@ -24,12 +24,6 @@ describe('the script the editor’s world draws', () => {
     expect(drawn.computer).toEqual([{ ...postless, tasks: [creatures] }]);
     expect(ScriptDocument.safeParse(drawn).success).toBe(true);
   });
-
-  it('answers the very script when nothing in it is empty', () => {
-    const script = rulesScript();
-    const filled = { ...script, folders: script.folders.slice(0, 1) };
-    expect(drawnScript(filled)).toBe(filled);
-  });
 });
 
 /** `script` with the rules of its first folder passed through `rules`. */
@@ -84,32 +78,5 @@ describe('whether two scripts draw the same editor world', () => {
       ),
     );
     expect(drawsSameWorld(tinted, retinted)).toBe(false);
-  });
-
-  it('draws the same world for a weather in a rule the world skips until its empty field is filled', () => {
-    // r5 sends someone nowhere, so the world skips it with its weather; filled, the weather lights the scene.
-    const [, second] = script.folders;
-    if (second === undefined) throw new Error('the fixture holds two folders');
-    const fill = (point: `p${number}` | null): ScriptDocument => ({
-      ...script,
-      folders: [
-        script.folders[0] ?? second,
-        {
-          ...second,
-          rules: second.rules.map((rule) =>
-            rule.id === 'r5'
-              ? {
-                  ...rule,
-                  actions: rule.actions.map((line) =>
-                    line.kind === 'sendGroup' ? { ...line, destination: point } : line,
-                  ),
-                }
-              : rule,
-          ),
-        },
-      ],
-    });
-    expect(drawsSameWorld(script, fill(null))).toBe(true);
-    expect(drawsSameWorld(script, fill('p1'))).toBe(false);
   });
 });

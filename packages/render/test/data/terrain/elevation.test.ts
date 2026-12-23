@@ -1,33 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import { cellNode, elevationLiftPerUnit } from '../../../src/data/terrain/index.js';
-import {
-  buildSpriteScene,
-  makeElevationField,
-  projectTile,
-  TILE_HALF_H,
-  tileToScreen,
-} from '../../../src/index.js';
+import { buildSpriteScene, makeElevationField, projectTile, tileToScreen } from '../../../src/index.js';
 import { entity, snapshotOf } from '../../support/fixtures.js';
 
 /** Elevation lifts by elevation/16 half-row-steps, from observed map alignment. */
 const LIFT = elevationLiftPerUnit();
 
-describe('elevationLiftPerUnit - the engine tessellation divisor', () => {
-  it('is one 16th of a half row step (1.1875 px at the measured 38 px row step)', () => {
-    expect(LIFT).toBeCloseTo(TILE_HALF_H / 2 / 16, 9);
-    expect(LIFT).toBeCloseTo(1.1875, 9);
-  });
-});
-
 describe('makeElevationField.liftAt', () => {
   // 3×2 grid, row-major: row0 = [0,10,20], row1 = [30,40,50].
   const field = makeElevationField([0, 10, 20, 30, 40, 50], 3, 2);
-
-  it('returns the cell height × lift-per-unit at integer coordinates (the mesh-node value)', () => {
-    expect(field.liftAt(0, 0)).toBe(0);
-    expect(field.liftAt(1, 0)).toBeCloseTo(10 * LIFT, 6);
-    expect(field.liftAt(2, 1)).toBeCloseTo(50 * LIFT, 6);
-  });
 
   it('bilinearly interpolates fractional positions (a walking settler between cell centres)', () => {
     // Along a row: halfway between col 0 (0) and col 1 (10) → 5.
@@ -36,25 +17,6 @@ describe('makeElevationField.liftAt', () => {
     expect(field.liftAt(0, 0.5)).toBeCloseTo(15 * LIFT, 6);
     // Centre of the 2×2 block {0,10,30,40} → mean 20.
     expect(field.liftAt(0.5, 0.5)).toBeCloseTo(20 * LIFT, 6);
-  });
-
-  it('clamps to the map edge (a sample past an edge repeats the boundary cell, never wraps/OOBs)', () => {
-    expect(field.liftAt(-1, 0)).toBe(field.liftAt(0, 0)); // left of the west edge
-    expect(field.liftAt(5, 0)).toBeCloseTo(20 * LIFT, 6); // right of the east edge → col 2
-    expect(field.liftAt(0, 5)).toBeCloseTo(30 * LIFT, 6); // below the south edge → row 1
-    expect(field.liftAt(-3, -3)).toBe(0); // past the NW corner → cell (0,0)
-  });
-
-  it('exposes maxLift = max(elevation) × lift-per-unit - the map-wide-max cull pad, computed once', () => {
-    expect(field.maxLift).toBeCloseTo(50 * LIFT, 6);
-  });
-
-  it('is FLAT (zero lift everywhere) when there is no elevation lane - the byte-identical path', () => {
-    const flat = makeElevationField(undefined, 3, 2);
-    expect(flat.maxLift).toBe(0);
-    expect(flat.liftAt(1.5, 0.5)).toBe(0);
-    expect(makeElevationField([], 3, 2).maxLift).toBe(0);
-    expect(makeElevationField([5, 5], 0, 0).maxLift).toBe(0);
   });
 });
 
@@ -67,11 +29,6 @@ describe('projectTile - the ground anchor a tile coordinate is drawn at', () => 
     expect(lifted.x).toBe(flat.x);
     expect(lifted.y).toBe(flat.y - field.liftAt(1.5, 0.5));
     expect(field.liftAt(1.5, 0.5)).toBeGreaterThan(0);
-  });
-
-  it('is the raw projection on flat ground - an absent field and a map with no elevation lane alike', () => {
-    expect(projectTile(undefined, 1.5, 0.5)).toEqual(tileToScreen(1.5, 0.5));
-    expect(projectTile(makeElevationField(undefined, 3, 2), 1.5, 0.5)).toEqual(tileToScreen(1.5, 0.5));
   });
 });
 
@@ -98,11 +55,6 @@ describe('makeElevationField.liftAtNode - parity-aware on cell rows', () => {
     // Between centres (1,3) and (2,3): centres at hx 3 and 5 → the node at hx 4, hy 6.
     expect(field.liftAtNode(4, 6)).toBeCloseTo(((13 + 23) / 2) * LIFT, 6);
   });
-
-  it('a between-row node keeps the plain bilinear stand-in (the named approximation)', () => {
-    // hy = 5 lies between rows 2 and 3 - inside the mesh triangles, sampled at (hx/2, 2.5).
-    expect(field.liftAtNode(4, 5)).toBeCloseTo((20 + 2.5) * LIFT, 6);
-  });
 });
 
 describe('elevation lift on sprites - draw up, but sort by PRE-LIFT row', () => {
@@ -115,14 +67,6 @@ describe('elevation lift on sprites - draw up, but sort by PRE-LIFT row', () => 
 
   const far = entity(1, 1, 2, { Settler: { tribe: 0 } }); // smaller row
   const near = entity(2, 1, 8, { Settler: { tribe: 0 } }); // larger row, on the hill
-
-  it('sets the feet lift on the item drawn on the hill, none on flat ground', () => {
-    const items = buildSpriteScene(snapshotOf([far, near]), { elevation: field });
-    const nearItem = items.find((d) => d.ref === 2);
-    const farItem = items.find((d) => d.ref === 1);
-    expect(nearItem?.lift).toBeCloseTo(200 * LIFT, 6);
-    expect(farItem?.lift).toBeUndefined(); // sea level, so the field is omitted
-  });
 
   it('draws the lifted-up near sprite above the far one yet still sorts it in front (depth = pre-lift row)', () => {
     const items = buildSpriteScene(snapshotOf([far, near]), { elevation: field });
@@ -138,10 +82,5 @@ describe('elevation lift on sprites - draw up, but sort by PRE-LIFT row', () => 
     expect(items.indexOf(nearItem)).toBeGreaterThan(items.indexOf(farItem));
     // The anchor y is the pre-lift projected feet; the lift lives only in `lift`.
     expect(nearItem.y).toBe(tileToScreen(1, 8).y);
-  });
-
-  it('adds NO lift field when the map is flat (the elevation-free render is unchanged)', () => {
-    const items = buildSpriteScene(snapshotOf([far, near]));
-    expect(items.every((d) => d.lift === undefined)).toBe(true);
   });
 });

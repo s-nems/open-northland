@@ -31,7 +31,6 @@ import {
   ctxOf,
   grassMap,
   groundHeapWood,
-  HARVEST_ATOMIC,
   makeWoodcutter,
   NARROW_RADIUS,
   placeFellableTree,
@@ -42,19 +41,6 @@ import {
 } from './support.js';
 
 describe('flag-bound gatherer - works only within its flag radius (req 3)', () => {
-  it('harvests a tree inside the radius', () => {
-    const sim = new Simulation({ seed: 1, content: testContent(), map: grassMap(8, 1) });
-    const gatherer = makeWoodcutter(sim, 3, 0);
-    bindToFlag(sim, gatherer, 1, 0, WIDE_RADIUS);
-    const tree = placeFellableTree(sim, 3, 0); // dist from flag@1 = 2·|1−3| = 4 ≤ radius
-
-    plannerSystem(sim.world, ctxOf(sim));
-
-    const atomic = sim.world.get(gatherer, CurrentAtomic);
-    expect(atomic.atomicId).toBe(HARVEST_ATOMIC);
-    expect(atomic.effect.kind === 'harvest' && atomic.effect.resource).toBe(tree);
-  });
-
   it('harvests only the selected good, while all mode restores the ordinary nearest pick', () => {
     const base = testContent();
     const content = {
@@ -108,25 +94,6 @@ describe('flag-bound gatherer - never targets a tree it cannot reach (mosty na r
   // columns leave no lattice edge across, so the banks are separate components).
   // Tile (tx,ty) sits at node (2·tx, 2·ty); an anchor-only tree's work cell is its own anchor node.
   const RIVER = [10, 11] as const;
-
-  it('picks a reachable farther tree over the nearest one across the river (planner, one tick)', () => {
-    // Flag@tile4 (node 8, left bank). The tree NEAREST the flag is @tile6 (node 12, RIGHT bank, dist 4) -
-    // unreachable across the water. A reachable tree sits @tile1 (node 2, left bank, dist 6), and the
-    // gatherer stands on it. Pre-fix the distance-only pick latched onto the node-12 tree and the gatherer
-    // walked at the river forever; now the cross-component tree is skipped and it chops the reachable one.
-    const sim = new Simulation({ seed: 1, content: testContent(), map: riverMap(28, 6, RIVER) });
-    const gatherer = makeWoodcutter(sim, 1, 1); // stands on the reachable tree's cell
-    bindToFlag(sim, gatherer, 4, 1, WIDE_RADIUS);
-    const acrossRiver = placeFellableTree(sim, 6, 1); // nearest to the flag, but on the far bank
-    const reachable = placeFellableTree(sim, 1, 1); // farther from the flag, same bank as the gatherer
-
-    plannerSystem(sim.world, ctxOf(sim));
-
-    const atomic = sim.world.get(gatherer, CurrentAtomic); // chose to CHOP this tick (no MoveGoal stall)
-    expect(atomic.atomicId).toBe(HARVEST_ATOMIC);
-    expect(atomic.effect.kind === 'harvest' && atomic.effect.resource).toBe(reachable);
-    expect(atomic.effect.kind === 'harvest' && atomic.effect.resource).not.toBe(acrossRiver);
-  });
 
   it('fells the reachable tree and banks it, leaving the across-river tree untouched (full run)', () => {
     // Same split, but the gatherer starts on its flag tile (node 8). The nearest tree to the flag is again

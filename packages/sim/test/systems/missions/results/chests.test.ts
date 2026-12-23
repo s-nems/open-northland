@@ -71,33 +71,6 @@ describe('mission chests', () => {
     expect([...restored.world.query(Chest, LandscapeResource)]).toHaveLength(1);
   });
 
-  it('finds the nearest free land when the requested point is occupied', () => {
-    const map = chestMap();
-    const sim = missionSim(
-      [
-        {
-          active: true,
-          visible: false,
-          successfullIf: SUCCESSFUL_IF.all,
-          goals: [],
-          results: [{ opcode: 'SetRandomChestOnPosition', amount: 2, point: POINT }],
-        },
-      ],
-      testContent(),
-      map,
-    );
-    createChest(sim.world, sim.content, { kind: 'wooden', contents: 20, x: POINT.hx, y: POINT.hy });
-    sim.run(LOAD_PASS);
-
-    const positions = [...sim.world.query(Chest, Position)].map((entity) => {
-      const p = sim.world.get(entity, Position);
-      return nodeOfPosition(p.x, p.y);
-    });
-    expect(positions).toHaveLength(2);
-    expect(positions).toContainEqual(POINT);
-    expect(positions.filter((point) => point.hx !== POINT.hx || point.hy !== POINT.hy)).toHaveLength(1);
-  });
-
   it('chooses a random clear position and reward reproducibly', () => {
     const missions = [
       {

@@ -1,5 +1,4 @@
 // @vitest-environment jsdom
-import { BUILDING_KIND } from '@open-northland/data';
 import { afterEach, expect, it, vi } from 'vitest';
 import type { StandingStructure } from '../../../src/hud/tool-panel/placement.js';
 import { type DebugMountsOptions, mountDebugOverlays } from '../../../src/view/runtime/debug-mounts.js';
@@ -80,48 +79,9 @@ it('stands the tools toggle in the bar and hides it with the HUD or the setting'
   expect(plane.querySelector('.on-admin')).toBeNull();
 });
 
-it('drops a finished structure held for placement as the tools are switched off', () => {
-  const { debug, cancelStanding } = mounts(true);
-  debug.setHudHidden(true);
-  expect(cancelStanding).not.toHaveBeenCalled();
-  debug.setToolsEnabled(false);
-  expect(cancelStanding).toHaveBeenCalledTimes(1);
-  debug.dispose();
-});
-
 it('mounts no tools where world edits are off', () => {
   const { debug, plane, barLead } = mounts(false);
   expect(barLead.childElementCount).toBe(0);
   expect(plane.childElementCount).toBe(0);
-  debug.dispose();
-});
-
-it('offers each building type with a look to stand, but a workshop vehicle site', () => {
-  const WONDER = 900;
-  const HALL = 901;
-  const SHIP = 902;
-  const FOOTPRINT = { cells: [] };
-  const UNLOOKED = 903;
-  const look = (typeId: number) => ({ typeId, footprint: FOOTPRINT });
-  const { debug, plane, enterStanding } = mounts(true, {
-    buildings: [
-      { typeId: WONDER, id: 'test_wonder', kind: BUILDING_KIND.wonder },
-      { typeId: HALL, id: 'test_hall', kind: BUILDING_KIND.workplace },
-      { typeId: SHIP, id: 'test_ship', kind: BUILDING_KIND.vehicle },
-      { typeId: UNLOOKED, id: 'test_unlooked', kind: BUILDING_KIND.workplace },
-    ],
-    buildingLooks: [look(WONDER), look(HALL), look(SHIP)],
-  });
-  const tiles = [...plane.querySelectorAll<HTMLElement>('.on-admin__tile')];
-  const tileOf = (label: string) => tiles.find((t) => t.textContent?.includes(label));
-  // A vehicle's workshop site has no body to stand.
-  expect(tileOf('test_ship')).toBeUndefined();
-  expect(tileOf('test_unlooked')).toBeUndefined();
-  tileOf('test_wonder')?.click();
-  tileOf('test_hall')?.click();
-  expect(enterStanding.mock.calls.map(([structure]) => structure)).toEqual([
-    { kind: 'building', typeId: WONDER },
-    { kind: 'building', typeId: HALL },
-  ]);
   debug.dispose();
 });

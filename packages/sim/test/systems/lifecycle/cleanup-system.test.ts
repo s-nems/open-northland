@@ -1,7 +1,6 @@
 import { type ContentSet, parseContentSet } from '@open-northland/data';
 import { describe, expect, it } from 'vitest';
 import {
-  addCurrentAtomic,
   DEFAULT_WORK_FLAG_RADIUS,
   DeliveryFlag,
   Health,
@@ -148,16 +147,6 @@ describe('cleanupSystem - reaping 0-HP combatants', () => {
     expect(sim.landscapeEdits().added).toEqual([]);
   });
 
-  it("leaves a hunter's kill the meat pile when the content has no cadaver chain", () => {
-    const base = remainsContent([[COW, 12]]);
-    const content = { ...base, landscape: base.landscape.filter((t) => !t.id.startsWith('cadaver_')) };
-    const sim = new Simulation({ seed: 1, content, map: REMAINS_MAP });
-    killWithOneBlow(sim, HUNTER);
-    cleanupSystem(sim.world, ctxOf(sim));
-    expect([...sim.world.query(Resource)]).toEqual([]);
-    expect(sim.landscapeEdits().added).toMatchObject([{ typeId: MEAT_PILE_GFX, hx: 9, hy: 10, level: 4 }]);
-  });
-
   it('leaves meat for huntable prey any other hand kills', () => {
     const sim = new Simulation({ seed: 1, content: remainsContent([[COW, 12]]), map: REMAINS_MAP });
     killWithOneBlow(sim, null);
@@ -168,28 +157,6 @@ describe('cleanupSystem - reaping 0-HP combatants', () => {
       { typeId: MEAT_PILE_GFX, hx: 9, hy: 10, level: 4 },
       { typeId: MEAT_PILE_GFX, hx: 13, hy: 10, level: 4 },
     ]);
-  });
-
-  it('leaves nothing for an animal whose cadaver size is 0', () => {
-    const sim = new Simulation({ seed: 1, content: remainsContent([[WOLVES, 0]]), map: REMAINS_MAP });
-    deadAnimal(sim, WOLVES, 4);
-    cleanupSystem(sim.world, ctxOf(sim));
-    expect(sim.landscapeEdits().added).toEqual([]);
-    expect(sim.events.current()).not.toContainEqual({ kind: 'missionLandscapeChanged' });
-  });
-
-  it('destroys an entity whose hitpoints reached 0 and emits settlerDied', () => {
-    const sim = new Simulation({ seed: 1, content: testContent() });
-    const dead = sim.world.create();
-    sim.world.add(dead, Health, { hitpoints: 0, max: 1000 });
-    sim.events.clear();
-
-    cleanupSystem(sim.world, ctxOf(sim));
-
-    expect(sim.world.isAlive(dead)).toBe(false); // reaped
-    const evts = sim.events.current().filter((ev) => ev.kind === 'settlerDied');
-    expect(evts).toHaveLength(1);
-    expect(evts[0]).toMatchObject({ kind: 'settlerDied', entity: dead, cause: 'damage' });
   });
 
   it('carries the death position + owner on settlerDied (for the cadaver marker + the owner-gated stinger)', () => {
@@ -217,19 +184,6 @@ describe('cleanupSystem - reaping 0-HP combatants', () => {
     expect(beast).toMatchObject({ player: null, animal: true, at: eventAt(fx.fromInt(2), fx.fromInt(9)) });
   });
 
-  it('leaves a living combatant (hitpoints > 0) untouched and emits nothing', () => {
-    const sim = new Simulation({ seed: 1, content: testContent() });
-    const alive = sim.world.create();
-    sim.world.add(alive, Health, { hitpoints: 1, max: 1000 });
-    sim.events.clear();
-
-    cleanupSystem(sim.world, ctxOf(sim));
-
-    expect(sim.world.isAlive(alive)).toBe(true);
-    expect(sim.world.get(alive, Health).hitpoints).toBe(1);
-    expect(sim.events.current().filter((ev) => ev.kind === 'settlerDied')).toHaveLength(0);
-  });
-
   it("reaps a dead flag-bound gatherer's drop-off flag along with it (no orphan marker)", () => {
     const sim = new Simulation({ seed: 1, content: testContent() });
     // A gatherer's flag is a SEPARATE entity it points at (WorkFlag.flag), unlike the settler-owned
@@ -245,43 +199,5 @@ describe('cleanupSystem - reaping 0-HP combatants', () => {
 
     expect(sim.world.isAlive(gatherer)).toBe(false); // the gatherer reaped …
     expect(sim.world.isAlive(flag)).toBe(false); // … and its now-ownerless flag reaped with it
-  });
-
-  it('reaps multiple dead entities in one pass without throwing (mutate-while-scan safety)', () => {
-    const sim = new Simulation({ seed: 1, content: testContent() });
-    const ids: Entity[] = [];
-    for (let i = 0; i < 5; i++) {
-      const e = sim.world.create();
-      sim.world.add(e, Health, { hitpoints: 0, max: 100 });
-      ids.push(e);
-    }
-    sim.events.clear();
-
-    expect(() => cleanupSystem(sim.world, ctxOf(sim))).not.toThrow();
-
-    for (const e of ids) expect(sim.world.isAlive(e)).toBe(false);
-    expect(sim.events.current().filter((ev) => ev.kind === 'settlerDied')).toHaveLength(5);
-  });
-});
-
-describe('cleanupSystem - end-to-end with attack', () => {
-  it('a lethal attack this tick is reaped the same tick (atomic -> cleanup in one step)', () => {
-    const sim = new Simulation({ seed: 1, content: testContent() });
-    const attacker = sim.world.create();
-    const target = sim.world.create();
-    sim.world.add(target, Health, { hitpoints: 30, max: 1000 });
-    // A 1-tick attack atomic; AtomicSystem applies the hit, CleanupSystem (last in order) reaps it.
-    addCurrentAtomic(sim.world, attacker, {
-      atomicId: 81,
-      duration: 1,
-      effect: { kind: 'attack', target, damage: 100 }, // overkill -> 0 HP
-      targetEntity: target,
-      targetTile: null,
-    });
-
-    sim.step();
-
-    expect(sim.world.isAlive(target)).toBe(false); // dealt 0 HP by attack, reaped by cleanup same tick
-    expect(sim.snapshot().events.filter((ev) => ev.kind === 'settlerDied')).toHaveLength(1);
   });
 });

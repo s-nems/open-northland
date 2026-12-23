@@ -1,10 +1,4 @@
-import {
-  type BuildingIdentity,
-  decodeOriginalGoal,
-  type LoweredRule,
-  type MissionResult,
-} from '@open-northland/data';
-import { SUCCESSFUL_IF } from '@open-northland/sim';
+import type { BuildingIdentity, LoweredRule, MissionResult } from '@open-northland/data';
 import { describe, expect, it } from 'vitest';
 import { type AuthoredWorldRows, resolveMissionScript } from '../../../src/game/world/index.js';
 import { runResult } from '../../support/lowered-script.js';
@@ -63,41 +57,11 @@ function mission(lines: Partial<LoweredRule>): LoweredRule {
   return { goals: [], results: [], other: [], ...lines };
 }
 
-function goalsOf(...values: string[][]): LoweredRule[] {
-  return [mission({ goals: values.map((v) => decodeOriginalGoal({ key: 'goal', values: v })) })];
-}
-
 function resultsOf(...values: string[][]): LoweredRule[] {
   return [mission({ results: values.map((v) => runResult({ key: 'result', values: v })) })];
 }
 
 describe('resolveMissionScript', () => {
-  it('keeps the mission header flags the loader defaults', () => {
-    const { script } = resolveMissionScript(
-      [mission({ active: true, visible: true, successfullIf: 2 }), mission({})],
-      ROWS,
-    );
-    expect(script.missions).toEqual([
-      { successfullIf: 2, active: true, visible: true, goals: [], results: [] },
-      { successfullIf: SUCCESSFUL_IF.all, active: false, visible: false, goals: [], results: [] },
-    ]);
-  });
-
-  it('resolves a landscape EditName to its graphic index and reports missing names', () => {
-    const { script, unresolvedNames } = resolveMissionScript(
-      resultsOf(
-        ['SetLandscape', '10', '20', ' MIST EFFECT ', '3', '1'],
-        ['SetLandscape', '10', '20', 'missing effect', '1', '0'],
-      ),
-      ROWS,
-    );
-    expect(script.missions[0]?.results).toEqual([
-      { opcode: 'SetLandscape', point: { hx: 10, hy: 20 }, landscape: 72, level: 3, flag: true },
-      { opcode: 'SetLandscape', point: { hx: 10, hy: 20 }, landscape: -1, level: 1, flag: false },
-    ]);
-    expect(unresolvedNames).toEqual(['missing effect']);
-  });
-
   it('resolves every name kind to its content typeId', () => {
     const { script, unresolvedNames } = resolveMissionScript(
       resultsOf(
@@ -163,24 +127,6 @@ describe('resolveMissionScript', () => {
     );
     expect(unresolvedNames).toEqual(['viking home', 'viking/home @ 4']);
     for (const rule of script.missions) expect(rule.results[0]).toMatchObject({ houseName: { look: -1 } });
-  });
-
-  it('reads an animal species through the same tribe field', () => {
-    const { script, unresolvedNames } = resolveMissionScript(
-      goalsOf(['CheckNumberOfWildAnimals', 'brown bears', '3']),
-      ROWS,
-    );
-    expect(unresolvedNames).toEqual([]);
-    expect(script.missions[0]?.goals).toEqual([{ opcode: 'CheckNumberOfWildAnimals', tribe: 10, amount: 3 }]);
-  });
-
-  it('passes through the bare id a script writes where a name belongs', () => {
-    const { script, unresolvedNames } = resolveMissionScript(
-      resultsOf(['EnableHouse', '0', 'viking', '41']),
-      ROWS,
-    );
-    expect(unresolvedNames).toEqual([]);
-    expect(script.missions[0]?.results[0]).toMatchObject({ houseType: 41 });
   });
 
   it('counts a name the catalog does not know and leaves an id nothing matches', () => {

@@ -3,6 +3,7 @@ import {
   FarmAnimal,
   fightsPlayer,
   HerdMember,
+  HoldsPlace,
   Livestock,
   LivestockSweep,
   Owner,
@@ -135,6 +136,8 @@ export function cutAnimalBindings(world: World, ctx: SystemContext, animal: Enti
   // Its wild herd re-leads itself on the herding drive's next pass.
   world.remove(animal, HerdMember);
   world.remove(animal, WildHabitat);
+  // Only a wild animal holds its place: one turned wild again ranges from where it is let go.
+  if (world.has(animal, HoldsPlace)) world.remove(animal, HoldsPlace);
   if (world.has(animal, FarmAnimal)) {
     // Leaving a farm abandons its herd and any walk to that farm's door with it.
     const { farm, summoner } = world.get(animal, FarmAnimal);

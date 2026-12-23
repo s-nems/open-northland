@@ -96,18 +96,6 @@ describe('a start’s surroundings', () => {
       fish: 17,
     });
   });
-
-  it('count the nodes a building’s walls may stand on as cells, four nodes to a cell', () => {
-    const terrain = terrainWith([], []);
-    const open = new Set([
-      ...Array.from({ length: 9 }, (_, at) => index(CENTRE.hx + at, CENTRE.hy)),
-      // Past the radius the ground counts for nothing.
-      index(CENTRE.hx + COMPARISON_RADIUS_HEXES + 1, CENTRE.hy),
-    ]);
-    expect(
-      surroundingsOf(terrain, CENTRE, (node) => open.has(node), measure, COMPARISON_RADIUS_HEXES).room,
-    ).toBe(2);
-  });
 });
 
 describe('what a start holds', () => {

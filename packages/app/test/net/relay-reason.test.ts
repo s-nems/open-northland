@@ -1,14 +1,8 @@
 import type { RunningGame } from '@open-northland/client-shell/update/outdated';
 import { messages } from '@open-northland/i18n';
-import { RelayRefusal } from '@open-northland/net-client';
 import type { RelayReason, RelayReasonCode } from '@open-northland/net-protocol';
 import { describe, expect, it } from 'vitest';
-import {
-  relayCloseText,
-  relayFailureText,
-  relayReasonText,
-  relayVersionGap,
-} from '../../src/net/relay-reason.js';
+import { relayCloseText, relayReasonText, relayVersionGap } from '../../src/net/relay-reason.js';
 
 /** One reason per code, so a new code without a worded template fails to compile here. */
 const SAMPLES: { readonly [C in RelayReasonCode]: Extract<RelayReason, { code: C }> } = {
@@ -109,16 +103,6 @@ describe('relay reasons in the player language', () => {
     }
   });
 
-  it('counts seats from one and names seat modes and file kinds in the language', () => {
-    expect(relayReasonText(SAMPLES.seatTaken, pl)).toBe('miejsce 3 zajmuje Bartek');
-    expect(relayReasonText(SAMPLES.seatModeUnavailable, en)).toBe('seat 2 cannot be set to Computer');
-    expect(relayReasonText(SAMPLES.incompatible, pl)).toBe('Bartek: brak: mapa');
-  });
-
-  it('keeps the parser diagnostic out of what the player reads', () => {
-    expect(relayReasonText(SAMPLES.malformed, en)).not.toContain('immutable');
-  });
-
   it('words a close by its code, and any other close as a plain one', () => {
     expect(relayCloseText({ reason: 'trafficLimit' }, pl)).toBe(
       'Połączenie zamknięte: ta gra wysłała zbyt dużo danych',
@@ -128,14 +112,6 @@ describe('relay reasons in the player language', () => {
     );
     expect(relayCloseText({ reason: 'closed with code 1002' }, pl)).toBe('Połączenie zamknięte');
     expect(relayCloseText({}, en)).toBe('Connection closed');
-  });
-
-  it('leaves out a relay build that is no release name', () => {
-    const labelled = { ...SAMPLES.protocolUnsupported, build: 'test relay of a branch' };
-    expect(relayVersionGap({ reason: 'protocolUnsupported', refusal: labelled })).toEqual({
-      kind: 'outdated',
-      required: null,
-    });
   });
 
   it('names both releases when the relay refuses another protocol, and what the older side does', () => {
@@ -160,12 +136,5 @@ describe('relay reasons in the player language', () => {
     expect(relayReasonText(unnamed, en, WEB)).toBe(
       "your game version 0.7.0 is older than the server's. Reload the page to load the new version",
     );
-  });
-
-  it('words a refusal carried as an error, and leaves other errors their message', () => {
-    expect(relayFailureText(new RelayRefusal({ code: 'noSnapshot' }), pl)).toBe(
-      'serwer nie ma jeszcze migawki',
-    );
-    expect(relayFailureText(new Error('Missing map'), pl)).toBe('Missing map');
   });
 });

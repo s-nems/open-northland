@@ -1,4 +1,13 @@
-import { Building, fightsPlayer, Health, MAX_PLAYERS, ownerOf, Position } from '../../../components/index.js';
+import { HOUSE_BEHAVIOUR } from '@open-northland/data';
+import {
+  Building,
+  fightsPlayer,
+  Health,
+  hasHouseBehaviour,
+  MAX_PLAYERS,
+  ownerOf,
+  Position,
+} from '../../../components/index.js';
 import { contentIndex } from '../../../core/content-index.js';
 import type { Entity, World } from '../../../ecs/world.js';
 import type { NodeId, TerrainGraph } from '../../../nav/terrain/index.js';
@@ -73,7 +82,7 @@ export function campaignObjective(
   }
   for (const b of remembered) {
     if (b.owner === player || !fightsPlayer(world, player, b.owner)) continue;
-    if (!typeCanFall(ctx, b.buildingType)) continue;
+    if (!typeCanFall(ctx, b.buildingType) || isIndestructible(world, b.entity)) continue;
     add(buildingCombatClass(ctx, b.buildingType), { entity: b.entity, owner: b.owner, anchor: b });
   }
   const approachOf = ({ entity, anchor }: Candidate): NodeId =>
@@ -146,7 +155,13 @@ function liveEnemyOwner(world: World, e: Entity, player: number): number | null 
   const owner = ownerOf(world, e);
   if (owner === undefined || owner === player) return null;
   if (!fightsPlayer(world, player, owner)) return null;
-  return standsToFall(world, e) ? owner : null;
+  return standsToFall(world, e) && !isIndestructible(world, e) ? owner : null;
+}
+
+/** Whether a map script made the house indestructible, so no wave could ever raze it. The script is
+ *  the map's, which the seat knows, so a remembered house is judged by it too. */
+function isIndestructible(world: World, e: Entity): boolean {
+  return hasHouseBehaviour(world, e, HOUSE_BEHAVIOUR.INDESTRUCTIBLE);
 }
 
 /** Whether `e` stands on the map with hitpoints left to strike. */

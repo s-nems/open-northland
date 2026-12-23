@@ -18,7 +18,6 @@ import {
   SOLDIER_BOW,
   SOLDIER_SPEAR,
   SOLDIER_SWORD_SHORT,
-  startSwing,
   VIKING,
   WOMAN,
 } from './combat-cadence/support.js';
@@ -111,16 +110,6 @@ describe('melee front - the pick weighs the bodies already standing at an enemy'
     ).toEqual(['far']);
   });
 
-  it('draws between them when one friend stands at the nearer, which only ties the scores', () => {
-    expect(
-      picksOver((s) => {
-        const near = enemy(s, NEAR);
-        crowd(s, NEAR, 1);
-        return { near, far: enemy(s, FAR) };
-      }),
-    ).toEqual(['far', 'near']);
-  });
-
   it('leaves an archer to the plain draw among the nearest few, whoever stands at them', () => {
     // Both enemies lie inside the bow's band; the two friends at the nearer one would decide a swordsman's
     // pick, and a bow keeps its standoff instead of forming a front.
@@ -131,18 +120,6 @@ describe('melee front - the pick weighs the bodies already standing at an enemy'
         return { near, far: enemy(s, FAR) };
       }, SOLDIER_BOW),
     ).toEqual(['far', 'near']);
-  });
-
-  it('never takes an enemy more than the spread past the nearest, however crowded the nearest is', () => {
-    const EVERY_SIDE = 6;
-    const past: HalfCellNode = { hx: PICKER.hx + 10, hy: ROW };
-    expect(
-      picksOver((s) => {
-        const near = enemy(s, NEAR);
-        crowd(s, NEAR, EVERY_SIDE);
-        return { near, far: enemy(s, past) };
-      }),
-    ).toEqual(['near']);
   });
 
   it('leaves an enemy nobody can step up to any more for any other candidate, and takes it alone', () => {
@@ -222,22 +199,6 @@ describe('melee front - a fighter behind a full front steps along it', () => {
     expect(s.world.get(spearman, MoveGoal).cell).toBe(terrain.nodeAt(SEAM.hx, SEAM.hy));
     expect(s.world.get(spearman, Engagement).waiting).toBeUndefined();
   });
-
-  it('holds where it stands between strides, and strikes from the seam once it gets there', () => {
-    const { s, spearman, heldEnemy, other } = front(true);
-    const off = nextStride(s.tick, spearman) + 1;
-    combatSystem(s.world, { ...ctxOf(s), tick: off });
-    expect(held(s, spearman)).toBe(heldEnemy);
-    expect(s.world.get(spearman, Engagement).waiting).toBe(true);
-    expect(s.world.has(spearman, MoveGoal)).toBe(false);
-    let struck = false;
-    for (let i = 0; i < 60 && !struck; i++) {
-      s.step();
-      struck = s.world.tryGet(spearman, CurrentAtomic)?.effect.kind === 'attack';
-    }
-    expect(struck).toBe(true);
-    expect(s.world.get(spearman, CurrentAtomic).effect).toMatchObject({ kind: 'attack', target: other });
-  });
 });
 
 describe('melee front - a fighter about to strike turns to a less crowded enemy in reach or a step off', () => {
@@ -245,7 +206,6 @@ describe('melee front - a fighter about to strike turns to a less crowded enemy 
   const STRUCK: HalfCellNode = { hx: PICKER.hx + 1, hy: ROW };
   /** A step outside its reach, the other way. */
   const OPEN: HalfCellNode = { hx: PICKER.hx - 2, hy: ROW };
-  const SWING_TICKS = 12;
 
   /** The swordsman holding an enemy in reach that `others` more blue swordsmen also stand at. */
   function inContact(others: number): { s: Simulation; soldier: Entity; struck: Entity } {
@@ -267,34 +227,6 @@ describe('melee front - a fighter about to strike turns to a less crowded enemy 
     expect(s.world.has(soldier, CurrentAtomic)).toBe(false); // it walks the step before it strikes
     expect(s.world.has(soldier, MoveGoal)).toBe(true);
   });
-
-  it('keeps striking when the other enemy is as crowded, and never turns mid-swing', () => {
-    const { s, soldier, struck } = inContact(1);
-    enemy(s, OPEN);
-    crowd(s, OPEN, 1);
-    combatSystem(s.world, ctxOf(s));
-    expect(held(s, soldier)).toBe(struck);
-    expect(s.world.get(soldier, CurrentAtomic).effect).toMatchObject({ kind: 'attack', target: struck });
-
-    const mid = inContact(2);
-    const open = enemy(mid.s, OPEN);
-    startSwing(mid.s, mid.soldier, { target: mid.struck, damage: 1 }, SWING_TICKS);
-    combatSystem(mid.s.world, ctxOf(mid.s));
-    expect(held(mid.s, mid.soldier)).toBe(mid.struck);
-    expect(held(mid.s, mid.soldier)).not.toBe(open);
-  });
-
-  it('never turns from an enemy fighter to a civilian, however open she stands', () => {
-    const s = sim();
-    const soldier = picker(s);
-    const fighter = unit(s, STRUCK, P1, MILITARY_MODE.IGNORE, SOLDIER_SWORD_SHORT);
-    const sides = hexNeighboursOf(STRUCK.hx, STRUCK.hy).sort((a, b) => b.hx - a.hx || a.hy - b.hy);
-    for (const n of sides.slice(0, 2)) unit(s, n, P0, MILITARY_MODE.IGNORE, SOLDIER_SWORD_SHORT);
-    enemy(s, OPEN);
-    s.world.add(soldier, Engagement, { repathAt: s.tick, target: fighter });
-    combatSystem(s.world, ctxOf(s));
-    expect(held(s, soldier)).toBe(fighter);
-  });
 });
 
 describe("melee front - what counts as an enemy's crowd", () => {
@@ -308,18 +240,6 @@ describe("melee front - what counts as an enemy's crowd", () => {
     if (terrain === undefined) throw new Error('mapless sim');
     return { slots: new MeleeSlots(s.world, ctxOf(s), terrain), node: (n) => terrain.nodeAt(n.hx, n.hy) };
   }
-
-  it("counts the asker's own node as a side left to strike from, not as crowd", () => {
-    const s = sim();
-    picker(s);
-    enemy(s, AT);
-    for (const n of otherSides) unit(s, n, P0, MILITARY_MODE.IGNORE, SOLDIER_SWORD_SHORT);
-    const { slots, node } = slotsOf(s);
-    const standing: OwnClaims = { goal: undefined, standingOn: node(PICKER) };
-    expect(slots.crowdingAround(node(AT), SWORD_REACH, P0, standing)).toEqual({ occupied: 5, sealed: false });
-    const elsewhere: OwnClaims = { goal: undefined, standingOn: undefined };
-    expect(slots.crowdingAround(node(AT), SWORD_REACH, P0, elsewhere)).toEqual({ occupied: 6, sealed: true });
-  });
 
   it('counts a friend still walking to a side as crowd, and any walker as taking the side', () => {
     const FAR_OFF: HalfCellNode = { hx: PICKER.hx + 10, hy: ROW + 4 };

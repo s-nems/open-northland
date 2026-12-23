@@ -81,6 +81,29 @@ describe('mapLobbySlots', () => {
     ]);
   });
 
+  it('bars idling only where the row offers a person and something else for an untaken seat', () => {
+    const script = MapScript.parse({
+      players: [...roster, { player: 3, type: 'human', tribeId: 3, colorId: 2 }],
+      multiplayer: {
+        slotOptions: [
+          { player: 0, allowed: ['human', 'none'], noIdle: true },
+          { player: 1, allowed: ['human', 'ai'], noIdle: true },
+          { player: 2, allowed: ['human'], noIdle: true },
+          { player: 3, allowed: ['ai', 'none'], noIdle: true },
+        ],
+      },
+    });
+    expect(mapLobbySlots(script).map(({ player, noIdle }) => [player, noIdle])).toEqual([
+      [0, true],
+      [1, true],
+      [2, undefined],
+      [3, undefined],
+    ]);
+    // Nobody takes a hidden seat, so it plays as authored.
+    const hidden = MapScript.parse({ ...script, multiplayer: { ...script.multiplayer, hiddenSlots: [0] } });
+    expect(mapLobbySlots(hidden)[0]?.noIdle).toBeUndefined();
+  });
+
   it('respects master and individual computer-player switches', () => {
     const script = MapScript.parse({
       players: [...roster, { player: 3, type: 'ai', tribeId: 3, colorId: 2 }],

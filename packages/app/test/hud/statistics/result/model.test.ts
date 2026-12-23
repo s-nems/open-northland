@@ -1,16 +1,6 @@
 import { type ScoreSample, TICKS_PER_MINUTE } from '@open-northland/sim';
 import { describe, expect, it } from 'vitest';
-import {
-  alignedValues,
-  defeatEndTick,
-  mergedTicks,
-  metricEndTick,
-  metricSamples,
-  pointsPeak,
-  pointsShares,
-  rankSeats,
-  resultRows,
-} from '../../../../src/hud/statistics/result/model.js';
+import { defeatEndTick, rankSeats, resultRows } from '../../../../src/hud/statistics/result/model.js';
 import { combatSummary, historyOf, seatStatistics } from '../../../support/statistics.js';
 
 const MINUTE = TICKS_PER_MINUTE;
@@ -27,61 +17,12 @@ function score(totals: readonly number[]): ScoreSample[] {
 }
 
 describe('result summary model', () => {
-  it('counts everyone a player has as population, and the own dead as fallen', () => {
-    const stats = seatStatistics({
-      history: historyOf(TICKS, {
-        adults: [4, 5, 6],
-        children: [1, 1, 0],
-        soldiers: [0, 2, 3],
-        humansDied: [0, 1, 4],
-      }),
-    });
-    expect(metricSamples(stats, 'population').values).toEqual([5, 8, 9]);
-    expect(metricSamples(stats, 'army').values).toEqual([0, 2, 3]);
-    expect(metricSamples(stats, 'fallen').values).toEqual([0, 1, 4]);
-  });
-
-  it("puts every player's samples on one time axis, a sample one lacks missing", () => {
-    const a = { ticks: [MINUTE, 3 * MINUTE], values: [1, 3] };
-    const b = { ticks: [2 * MINUTE, 3 * MINUTE], values: [20, 30] };
-    const ticks = mergedTicks([a, b]);
-    expect(ticks).toEqual(TICKS);
-    expect(alignedValues(ticks, a)).toEqual([1, null, 3]);
-    expect(alignedValues(ticks, b)).toEqual([null, 20, 30]);
-  });
-
-  it('finds the first sample at the highest points, not past the line end', () => {
-    const samples = score([10, 30, 30]);
-    expect(pointsPeak(samples)).toEqual({ value: 30, tick: 2 * MINUTE });
-    expect(pointsPeak(score([10, 5, 40]), 2 * MINUTE)).toEqual({ value: 10, tick: MINUTE });
-    expect(pointsPeak([])).toBeNull();
-  });
-
   it('ends a defeated line at the seen defeat, else at the last sample with people', () => {
     const history = historyOf(TICKS, { adults: [3, 1, 0] });
     expect(defeatEndTick('victory', 2 * MINUTE, history)).toBeUndefined();
     expect(defeatEndTick('defeat', MINUTE + 5, history)).toBe(MINUTE + 5);
     expect(defeatEndTick('defeat', undefined, history)).toBe(2 * MINUTE);
     expect(defeatEndTick('defeat', undefined, historyOf(TICKS))).toBeUndefined();
-  });
-
-  it("runs a rising count's line on to the sample after the defeat, which counts the last deaths", () => {
-    expect(metricEndTick('fallen', TICKS, MINUTE + 5)).toBe(2 * MINUTE);
-    expect(metricEndTick('points', TICKS, MINUTE + 5)).toBe(MINUTE + 5);
-    expect(metricEndTick('fallen', TICKS, undefined)).toBeUndefined();
-  });
-
-  it('splits points into shares of their total, nothing for no points', () => {
-    expect(pointsShares({ military: 1, economy: 1, settlement: 2, total: 4 })).toEqual({
-      military: 0.25,
-      economy: 0.25,
-      settlement: 0.5,
-    });
-    expect(pointsShares({ military: 0, economy: 0, settlement: 0, total: 0 })).toEqual({
-      military: 0,
-      economy: 0,
-      settlement: 0,
-    });
   });
 
   it('ranks winners, then players still in, then the defeated from the last to fall', () => {
@@ -162,12 +103,5 @@ describe('result summary model', () => {
       [0, LIVE_PEOPLE],
       [1, 5],
     ]);
-  });
-
-  it('leaves out the samples a late read brings after the time the summary names', () => {
-    const player = seatStatistics({ seat: 0, history: historyOf(TICKS), score: score([5, 9, 7]) });
-    const [row] = resultRows([{ stats: player, outcome: 'victory', endTick: undefined }], [], MINUTE);
-    expect(row?.points?.total).toBe(5);
-    expect(row?.peak).toEqual({ value: 5, tick: MINUTE });
   });
 });

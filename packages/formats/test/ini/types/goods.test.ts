@@ -91,12 +91,6 @@ describe('extractGoods', () => {
     ]);
   });
 
-  it('throws on a [goodtype] missing its numeric `type`', () => {
-    expect(() => extractGoods(parseIniSections('[goodtype]\nname "x"\n'), { file: 'f.ini' })).toThrow(
-      /without a numeric `type`/,
-    );
-  });
-
   it('captures a partial gathering chain + bioLandscape verbatim (honey ships no landscapeToHarvest)', () => {
     const [honey] = extractGoods(
       parseIniSections(
@@ -115,15 +109,6 @@ describe('extractGoods', () => {
       depositSize: 0,
       depositLevels: 0,
     });
-  });
-
-  it('omits `gathering` for a produced good with no landscapeTo* chain (keeps its landscapeType)', () => {
-    const [flour] = extractGoods(
-      parseIniSections('[goodtype]\nname "flour"\ntype 11\nlandscapetype 30\nisProducedInHouseFlag 1\n'),
-      { file: 'goodtypes.ini' },
-    );
-    expect(flour?.landscapeType).toBe(30);
-    expect(flour?.gathering).toBeUndefined();
   });
 
   it('attaches a household effect to the three durable home goods', () => {

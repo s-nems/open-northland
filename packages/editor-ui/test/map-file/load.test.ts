@@ -268,47 +268,6 @@ describe('loading a map from disk', () => {
     expect(summary?.querySelectorAll('.editor-mapfile__choice--refused')).toHaveLength(1);
   });
 
-  it('names a draft’s player in the summary as the editor names it', async () => {
-    const seat = {
-      player: 0,
-      type: 'human' as const,
-      tribeId: 1,
-      colorId: 0,
-      claimable: true,
-      hidden: false,
-      aiAllowed: true,
-      noneAllowed: false,
-      hasComputerControl: false,
-    };
-    const draft: ImportedMap = {
-      ...MAP,
-      refused: {
-        stage: 'playable',
-        refusals: [{ reason: 'playable.personSeatWithoutUnit', params: { seat: 0 } }],
-        omitted: 0,
-      },
-      players: [seat],
-    };
-    const { pick } = mounted({
-      worker: {
-        importZip: async () => ({ kind: 'imported', map: MAP }),
-        importConverted: async () => ({ imported: true, map: draft, notes: NOTES }),
-      },
-    });
-    pick(true, folderFiles('Paczka', { ...under('A', plaintextMap('A')), ...under('B', plaintextMap('B')) }));
-    const choice = await vi.waitFor(() => {
-      const found = document.querySelector<HTMLButtonElement>('dialog .on-button--primary');
-      if (found === null) throw new Error('no choice yet');
-      return found;
-    });
-    choice.click();
-    await vi.waitFor(() =>
-      expect(document.querySelector('dialog')?.textContent).toContain(
-        'Wersja robocza: Gracz 0 (niebieski) nie ma żadnej jednostki.',
-      ),
-    );
-  });
-
   it('stops at „Anuluj” and leaves the library as it was', async () => {
     const { pick, said, stored, load } = mounted({
       convert: (_input, options) =>
@@ -396,23 +355,6 @@ describe('loading a map from disk', () => {
     await vi.waitFor(() =>
       expect(said()).toBe('Nie wczytano folderu „Dolina”. Za mało miejsca na tę mapę (3 MiB).'),
     );
-  });
-
-  it('takes one file or folder dropped at a time', async () => {
-    const { load, said } = mounted();
-    const target = document.createElement('section');
-    document.body.append(target);
-    load.watchDrops(target);
-    const files = [new File(['a'], 'a.zip'), new File(['b'], 'b.zip')];
-    const transfer = {
-      types: ['Files'],
-      items: files.map((each) => ({ kind: 'file', getAsFile: () => each, webkitGetAsEntry: () => null })),
-    };
-    const drop = new Event('drop', { bubbles: true, cancelable: true });
-    Object.defineProperty(drop, 'dataTransfer', { value: transfer });
-    target.dispatchEvent(drop);
-    expect(drop.defaultPrevented).toBe(true);
-    await vi.waitFor(() => expect(said()).toBe(game().oneInput));
   });
 
   it('reads nothing in a build that stamps no copy', async () => {

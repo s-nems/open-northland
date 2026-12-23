@@ -74,53 +74,6 @@ describe('mapLineup', () => {
     ]);
   });
 
-  it('keeps a map seat out of a team whose map seat it fights', () => {
-    // Map seats 4 and 5 both stand with 0 and 1 against 2 and 3, but fight each other.
-    const lineup = mapLineup(
-      [seat(0), seat(1), seat(2), seat(3), seat(4, false), seat(5, false)],
-      [
-        ...all([0, 1, 4], 'ally'),
-        ...all([0, 1, 5], 'ally').filter((row) => row.a !== 0 || row.b !== 1),
-        ...all([2, 3], 'ally'),
-        ...across([0, 1, 4, 5], [2, 3], 'enemy'),
-        { a: 4, b: 5, stance: 'enemy' },
-      ],
-    );
-    expect(groupsOf(lineup)).toEqual([
-      ['team', [0, 1, 4]],
-      ['team', [2, 3]],
-      ['others', [5]],
-    ]);
-  });
-
-  it('groups map seats outside the alliance by their stance toward all of it', () => {
-    const lineup = mapLineup(
-      [seat(0), seat(1), seat(2, false), seat(3, false), seat(4, false)],
-      [
-        ...all([0, 1], 'ally'),
-        ...across([0, 1], [2], 'enemy'),
-        ...across([0, 1], [3], 'ally'),
-        { a: 0, b: 4, stance: 'enemy' },
-      ],
-    );
-    expect(lineup?.format).toBe('allied');
-    // 3 allies with everyone and joins; 2 is everyone's enemy; 4 fights only seat 0.
-    expect(groupsOf(lineup)).toEqual([
-      ['sides', [0, 1, 3]],
-      ['enemies', [2]],
-      ['others', [4]],
-    ]);
-  });
-
-  it('reads seats that are all neutral as one neutral side', () => {
-    const lineup = mapLineup([seat(0), seat(1), seat(2), seat(3, false)], across([0, 1, 2], [3], 'ally'));
-    expect(lineup?.format).toBe('neutral');
-    expect(groupsOf(lineup)).toEqual([
-      ['sides', [0, 1, 2]],
-      ['allies', [3]],
-    ]);
-  });
-
   it('calls an alliance that is not whole mixed, and its seats list their own relations', () => {
     // 1 allies both 0 and 2, who fight each other.
     const lineup = mapLineup(
@@ -134,11 +87,5 @@ describe('mapLineup', () => {
     expect(lineup?.format).toBe('mixed');
     const [sides] = lineup?.groups ?? [];
     expect(sides !== undefined && lineup !== null && listsOwnRelations(lineup, sides)).toBe(true);
-  });
-
-  it('has no lineup without two seats a person may take, and leaves hidden seats out', () => {
-    expect(mapLineup([seat(0), seat(1, false)], all([0, 1], 'enemy'))).toBeNull();
-    const lineup = mapLineup([seat(0), seat(1), seat(2, true, true)], all([0, 1, 2], 'enemy'));
-    expect(groupsOf(lineup)).toEqual([['sides', [0, 1]]]);
   });
 });

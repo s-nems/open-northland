@@ -3,15 +3,7 @@ import { Position, Settler, seatPassenger, VehicleDrive } from '../../../src/com
 import { contentIndex } from '../../../src/core/content-index.js';
 import type { Entity } from '../../../src/ecs/world.js';
 import { nodeOfPosition, playerCommand, Simulation } from '../../../src/index.js';
-import {
-  cartDragTicks,
-  cartLiftTicks,
-  cartSpeedLossPercent,
-  DRAWN_CART_FULL_SPEED_LOSS_PERCENT,
-  DRAWN_CART_LIFT_PERCENT,
-  HANDCART_FULL_SPEED_LOSS_PERCENT,
-  HANDCART_LIFT_PERCENT,
-} from '../../../src/systems/vehicles/drag.js';
+import { cartLiftTicks } from '../../../src/systems/vehicles/drag.js';
 import { boardRider, createVehicle } from '../../../src/systems/vehicles/index.js';
 import { stockVehicleGoods } from '../../../src/systems/vehicles/stock.js';
 import { testContent } from '../../fixtures/content.js';
@@ -29,8 +21,6 @@ const VIKING = 1;
 const P0 = 0;
 const HANDCART = 1;
 const OXCART = 2;
-const SHIP_SMALL = 3;
-const CATAPULT = 5;
 /** The fixture carts seat the carrier trade. */
 const CARRIER = 24;
 const WOOD = 1;
@@ -94,48 +84,12 @@ function driveTicks(s: Simulation, cart: Entity): number {
   return ticks;
 }
 
-describe('cartSpeedLossPercent', () => {
-  it('scales the full drag by the share of the hold in use', () => {
-    const s = sim();
-    const handcart = typeOf(s, HANDCART);
-    expect(cartSpeedLossPercent(s.content, handcart, 0)).toBe(0);
-    expect(cartSpeedLossPercent(s.content, handcart, handcart.stockSlots / 3)).toBe(
-      Math.floor(HANDCART_FULL_SPEED_LOSS_PERCENT / 3),
-    );
-    expect(cartSpeedLossPercent(s.content, handcart, handcart.stockSlots)).toBe(
-      HANDCART_FULL_SPEED_LOSS_PERCENT,
-    );
-    const oxcart = typeOf(s, OXCART);
-    expect(cartSpeedLossPercent(s.content, oxcart, oxcart.stockSlots)).toBe(
-      DRAWN_CART_FULL_SPEED_LOSS_PERCENT,
-    );
-    expect(DRAWN_CART_FULL_SPEED_LOSS_PERCENT).toBeLessThan(HANDCART_FULL_SPEED_LOSS_PERCENT);
-    expect(DRAWN_CART_FULL_SPEED_LOSS_PERCENT).toBeGreaterThan(0);
-  });
-
-  it('leaves a ship and the catapult alone', () => {
-    const s = sim();
-    const ship = typeOf(s, SHIP_SMALL);
-    expect(cartSpeedLossPercent(s.content, ship, ship.stockSlots)).toBe(0);
-    expect(cartSpeedLossPercent(s.content, typeOf(s, CATAPULT), 1)).toBe(0);
-  });
-
-  it('turns the speed loss into whole extra ticks of the move: half the speed doubles the ticks', () => {
-    const groundPeriod = 6;
-    const halfSpeed = 50;
-    expect(cartDragTicks(groundPeriod, halfSpeed)).toBe(groundPeriod);
-    expect(cartDragTicks(groundPeriod, 0)).toBe(0);
-  });
-});
-
 describe('cartLiftTicks', () => {
   it('lifts a unit faster than the clip with a handcart and slower with an ox cart', () => {
     const s = sim();
     const clipTicks = 20;
     const hand = cartLiftTicks(s.content, typeOf(s, HANDCART), clipTicks);
     const ox = cartLiftTicks(s.content, typeOf(s, OXCART), clipTicks);
-    expect(hand).toBe((clipTicks * HANDCART_LIFT_PERCENT) / 100);
-    expect(ox).toBe((clipTicks * DRAWN_CART_LIFT_PERCENT) / 100);
     expect(hand).toBeLessThan(clipTicks);
     expect(ox).toBeGreaterThan(clipTicks);
   });

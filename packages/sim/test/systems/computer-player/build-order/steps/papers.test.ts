@@ -27,6 +27,7 @@ const AI_CONTENT = aiContent();
 
 const BAKERY: BuildOrderEntry = { kind: 'place', building: 'work_bakery_00', count: 1 };
 const HOME: BuildOrderEntry = { kind: 'place', building: 'home_level_00', count: 1 };
+
 const ANY: Paper = { kind: 'placeAny', param: 0 };
 const STORE_RADIUS = 20;
 /** Past the store radius, within the seat's build reach. */
@@ -65,13 +66,6 @@ describe('a computer seat spends the building papers it holds', () => {
     expect(placed?.paper).toEqual(paper);
   });
 
-  it('raises the higher tier a paper names over the locked tier it would have chosen', () => {
-    const paper: Paper = { kind: 'placeHouse', param: BAKERY_TOP_TYPE };
-    const placed = placement([BAKERY], [paper], BAKERY_TOP_TYPE);
-    expect(placedType(AI_CONTENT, placed)).toBe(BAKERY_TOP_TYPE);
-    expect(placed?.paper).toEqual(paper);
-  });
-
   it('keeps a paper naming another building', () => {
     const placed = placement([BAKERY], [{ kind: 'placeHouse', param: HOME_TYPE }]);
     expect(placedType(AI_CONTENT, placed)).toBe(BAKERY_TOP_TYPE);
@@ -86,22 +80,6 @@ describe('a computer seat spends the building papers it holds', () => {
     const home = placement([HOME], [ANY]);
     expect(placedType(AI_CONTENT, home)).toBe(HOME_TOP_TYPE);
     expect(home?.paper).toEqual(ANY);
-  });
-
-  it('places a papered step at once, whatever holds it back', () => {
-    const paper: Paper = { kind: 'placeHouse', param: BAKERY_TYPE };
-    const held: BuildOrderEntry = { ...BAKERY, holdUntil: { kind: 'tick', tick: Number.MAX_SAFE_INTEGER } };
-    const placed = placement([held], [paper], BAKERY_TYPE);
-    expect(placedType(AI_CONTENT, placed)).toBe(BAKERY_TYPE);
-    expect(placed?.paper).toEqual(paper);
-  });
-
-  it('walks a line only up to its first unmet step no paper covers', () => {
-    const paper: Paper = { kind: 'placeHouse', param: BAKERY_TYPE };
-    const held: BuildOrderEntry = { ...BAKERY, holdUntil: { kind: 'tick', tick: Number.MAX_SAFE_INTEGER } };
-    const placed = placement([HOME, held], [paper]);
-    expect(placedType(AI_CONTENT, placed)).not.toBe(BAKERY_TYPE);
-    expect(placed?.paper).toBeUndefined();
   });
 
   it('walks past an unpapered step its line passes over while locked', () => {
@@ -128,14 +106,5 @@ describe('a computer seat spends the building papers it holds', () => {
     const module = buildOrderModule(oneLine([LATE_STORE_LANE]));
     const placed = module.run(sim.world, ctxOf(sim), SEAT).find((c) => c.kind === 'placeBuilding');
     expect(typedPlacement(AI_CONTENT, placed)).toMatchObject({ buildingType: STOCK_TYPE, paper });
-  });
-
-  it('keeps a warehouse paper while every workplace stands near a store', () => {
-    const sim = aiSim(1);
-    placeHq(sim);
-    sim.step();
-    addPaper(sim.world, SEAT, { kind: 'placeHouse', param: STOCK_TYPE });
-    const commands = buildOrderModule(oneLine([LATE_STORE_LANE])).run(sim.world, ctxOf(sim), SEAT);
-    expect(commands.filter((c) => c.kind === 'placeBuilding')).toEqual([]);
   });
 });

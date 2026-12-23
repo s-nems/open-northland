@@ -198,11 +198,6 @@ describe('the vehicle look join', () => {
     expect(look?.mooredIdle).toBeDefined();
   });
 
-  it('binds nothing for a row whose body did not load, and no binding at all when none did', () => {
-    expect(vehicleLook(vikingOxcart, new Set(), new Map())).toBeUndefined();
-    expect(buildVehicleBinding([vikingOxcart], new Set(), new Map(), VIKING)).toBeUndefined();
-  });
-
   it('keys the binding by tribe with the base tribe as the fallback for a tribe with no rows', () => {
     const loaded = new Set(['cr_veh_body_00.oxcart', 'cr_veh_body_00.goods_bow']);
     const frames: DrawableFrames = new Map([

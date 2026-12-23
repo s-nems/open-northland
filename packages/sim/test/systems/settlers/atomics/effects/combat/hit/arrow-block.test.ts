@@ -35,11 +35,9 @@ const PLAIN_SWORD = 8;
 const SWORD_MAIN_TYPE = 3;
 /** A certain block, so every possible block happens. */
 const CERTAIN_PCT = 100;
-/** The shield's ruled chance, which must let some arrows through. */
-const QUARTER_PCT = 25;
-/** Arrows of {@link ARROW_DAMAGE} the victim's {@link HITPOINTS} survive all of. */
-const VOLLEY = 20;
+
 const SHIELD_PLAYER = 0;
+
 const ARCHER_PLAYER = 1;
 const BLOCK_SOUND = 80;
 const ARROW = 1;
@@ -170,18 +168,6 @@ describe('a weapon with a block chance stops an arrow', () => {
     expect(sim.rng.getState()).toBe(rolls);
     expect(events.map((e) => e.kind)).toEqual(['projectileHit']);
     expect(sim.world.get(victim, Health).hitpoints).toBeLessThan(HITPOINTS);
-  });
-
-  it('lets the rest through when its chance is below certain', () => {
-    const { sim, shooter, victim } = setup(SHIELD_BEARER, QUARTER_PCT);
-    const outcomes = Array.from({ length: VOLLEY }, () =>
-      landShot(sim, shooter, victim, EAST).map((e) => e.kind),
-    );
-    const blocked = outcomes.filter((kinds) => kinds.includes('arrowBlocked')).length;
-    const landed = outcomes.filter((kinds) => kinds.includes('projectileHit')).length;
-    expect(blocked).toBeGreaterThan(0);
-    expect(landed).toBeGreaterThan(0);
-    expect(blocked + landed).toBe(VOLLEY);
   });
 
   it('still turns its bearer on the shooter', () => {

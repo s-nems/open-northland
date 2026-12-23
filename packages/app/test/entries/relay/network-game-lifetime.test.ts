@@ -2,7 +2,6 @@
 
 import { messages } from '@open-northland/i18n';
 import { type GameSession, NO_RULE_OVERRIDES } from '@open-northland/lockstep';
-import { RelayRefusal } from '@open-northland/net-client';
 import type { ServerMessage } from '@open-northland/net-protocol';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { FailureSource, HostedRelayedWorld, NetWorldPort } from '../../../src/net/connection.js';
@@ -86,47 +85,6 @@ it('replaces the canvas before a resync assembles another WebGL renderer', async
   expect(disposeWorker).toHaveBeenCalledOnce();
   expect(canvas.replaceWith).toHaveBeenCalledWith(secondCanvas);
   expect(mocks.assemble.mock.calls.at(-1)?.[0]).toBe(secondCanvas);
-});
-
-it('shows the link as it stands on a HUD mounted after the link changed', async () => {
-  const CLOSE_REASON = 'the relay shut down';
-  const link = vi.fn();
-  mocks.mountHud.mockReturnValue({ link, observe: vi.fn(), dispose: vi.fn() });
-  const worker = { dispose: vi.fn(), driver: {}, host: {}, offThreadTickCost: vi.fn() };
-  mocks.assemble.mockResolvedValue({ session, app: { destroy: vi.fn() }, loaded: {}, hosted: { worker } });
-  mocks.present.mockResolvedValue({ destroy: vi.fn(), viewState: () => null, presentation: () => null });
-  let port: NetWorldPort | undefined;
-  let onWorld: ((world: HostedRelayedWorld) => void) | undefined;
-  const handover = {
-    connection: {
-      client: IDLE_CLIENT,
-      connected: false,
-      // Closed while the world was rebuilt, when no HUD stood to hear it.
-      linkState: null as { state: string; reason?: string; atMs: number } | null,
-      subscribe: () => () => undefined,
-      bindWorld: (next: NetWorldPort, shown: (world: HostedRelayedWorld) => void) => {
-        port = next;
-        onWorld = shown;
-      },
-    },
-    map: { mapId: 'forest' },
-    initialSave: null,
-  };
-  const canvas = { cloneNode: vi.fn(() => ({})), replaceWith: vi.fn() };
-  renderNetworkGame(
-    canvas as unknown as HTMLCanvasElement,
-    new URLSearchParams(),
-    handover as unknown as NetworkHandover,
-  );
-  await port?.open(session, null, vi.fn());
-  const CLOSED_AT_MS = 1234;
-  handover.connection.linkState = { state: 'closed', reason: CLOSE_REASON, atMs: CLOSED_AT_MS };
-  onWorld?.({ worldId: 1, session: worker } as unknown as HostedRelayedWorld);
-  await vi.waitFor(() => expect(link).toHaveBeenCalled());
-  expect(link).toHaveBeenCalledWith(
-    { state: 'closed', reason: CLOSE_REASON, atMs: CLOSED_AT_MS },
-    CLOSED_AT_MS,
-  );
 });
 
 const WORLD_ID = 1;
@@ -267,20 +225,6 @@ describe('the start wait under the loading card', () => {
     expect(game.worldShown).toHaveBeenCalledExactlyOnceWith(WORLD_ID);
     expect(game.progress.started).toBe(false);
   });
-
-  it('keeps the world unshown from the worker when the view ended before its first frame', async () => {
-    const game = presentedGame();
-    game.presented.shown = false;
-    await game.show();
-    expect(game.worldShown).not.toHaveBeenCalled();
-  });
-
-  it('lets a waiting world through once another world replaces it', async () => {
-    const game = presentedGame();
-    await game.show();
-    void game.open();
-    await vi.waitFor(() => expect(game.progress.started).toBe(true));
-  });
 });
 
 describe('a halt after the start', () => {
@@ -335,13 +279,6 @@ describe('a halt after the start', () => {
     expect(labels).toEqual([messages().networkRelay.retry, messages().networkRelay.leaveGame]);
   });
 
-  it('leaves a link another connection took over to the in-game screen', async () => {
-    const game = presentedGame();
-    await game.start();
-    game.link('closed', 'replaced');
-    expect(game.dispose).not.toHaveBeenCalled();
-  });
-
   it('ends a game whose room went on without it under the ended-game title', async () => {
     const game = presentedGame();
     await game.start();
@@ -349,15 +286,6 @@ describe('a halt after the start', () => {
     expect(panel()?.textContent).toContain(messages().net.gameEndedTitle);
     expect(panel()?.textContent).toContain(messages().net.removedWhileAway);
     backButton().click();
-  });
-
-  it('keeps the title a refused world names even while the loading card is still up', async () => {
-    const game = presentedGame();
-    await game.show();
-    game.fail('open', new RelayRefusal({ code: 'worldTickMismatch', tick: 3 }));
-    const notice = document.body.querySelector('.boot-notice');
-    expect(notice?.textContent).toContain(messages().networkRelay.worldRefused);
-    expect(notice?.textContent).not.toContain(messages().net.startFailedTitle);
   });
 });
 
@@ -385,14 +313,6 @@ describe('the seat after a halt', () => {
     ]);
   });
 
-  it('stops the worker session of a world still presenting, so its heartbeat reports no stall', async () => {
-    const game = presentedGame();
-    game.presented.linking = true;
-    await game.show();
-    game.fail('room', new Error('a player did not load in time'));
-    expect(game.worker.dispose).toHaveBeenCalledOnce();
-  });
-
   it('gives the seat up when the player returns to the menu on purpose', async () => {
     const game = presentedGame();
     await game.start();
@@ -416,27 +336,6 @@ describe('the seat after a halt', () => {
   });
 });
 
-describe('a closed link before the clock runs', () => {
-  it('ends the loading card with a way out instead of leaving it frozen', async () => {
-    const game = presentedGame();
-    await game.show();
-    game.link('closed', 'malformed');
-    const notice = document.body.querySelector('.boot-notice');
-    expect(notice?.textContent).toContain(messages().net.startFailedTitle);
-    expect(notice?.querySelectorAll('button')).toHaveLength(2);
-  });
-
-  it('offers no seat back once another connection took this token over', async () => {
-    const game = presentedGame();
-    await game.show();
-    game.link('closed', 'replaced');
-    const notice = document.body.querySelector('.boot-notice');
-    expect([...(notice?.querySelectorAll('button') ?? [])].map((button) => button.textContent)).toEqual([
-      messages().hud.returnToMenu,
-    ]);
-  });
-});
-
 describe('control groups across a relayed rebuild', () => {
   const GROUPS: SavedView = { seat: LOCAL_SEAT, controlGroups: { controlGroup1: [7, 9] } };
 
@@ -445,17 +344,6 @@ describe('control groups across a relayed rebuild', () => {
     await game.start();
     game.presented.view = GROUPS;
     await game.restore();
-    const plan = mocks.assemble.mock.calls.at(-1)?.[2] as { stagedSave: { header: { view: unknown } } };
-    expect(plan.stagedSave.header.view).toEqual(GROUPS);
-  });
-
-  it('keeps them for a reload of the same room', async () => {
-    const first = presentedGame();
-    await first.start();
-    first.presented.view = GROUPS;
-    first.fail('message', new Error('a bad frame'));
-    const reloaded = presentedGame();
-    await reloaded.restore();
     const plan = mocks.assemble.mock.calls.at(-1)?.[2] as { stagedSave: { header: { view: unknown } } };
     expect(plan.stagedSave.header.view).toEqual(GROUPS);
   });

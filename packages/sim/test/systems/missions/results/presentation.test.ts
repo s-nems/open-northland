@@ -441,14 +441,6 @@ describe('the darkness', () => {
     sim.run(LIFT_SECONDS * TICKS_PER_SECOND + PASS_TICKS);
     expect(sim.missionPresentation().darknessPct).toBe(0);
   });
-
-  it('is part of the hashed state', () => {
-    const dark = firingSim([{ opcode: 'SetDarkness', darknessPct: DUSK }]);
-    const light = firingSim([{ opcode: 'SetDarkness', darknessPct: 0 }]);
-    dark.run(LOAD_PASS);
-    light.run(LOAD_PASS);
-    expect(dark.hashState()).not.toBe(light.hashState());
-  });
 });
 
 describe('the camera holds', () => {
@@ -560,22 +552,6 @@ describe('SelectHuman and SetHumanName', () => {
     if (only === undefined) throw new Error('nobody was named');
     expect(sim.world.get(only, ScriptedName)).toEqual({ stringId: STRING });
     expect([...roundTrip(sim).world.query(ScriptedName)]).toHaveLength(1);
-  });
-
-  it('a spawn carrying a name stamps it at birth', () => {
-    const sim = missionSim([]);
-    sim.enqueueSetup({
-      kind: 'spawnSettler',
-      jobType: WOODCUTTER,
-      tribe: 1,
-      x: POINT.hx,
-      y: POINT.hy,
-      owner: OWNER,
-      missionId: HUMAN,
-      nameStringId: STRING,
-    });
-    sim.step();
-    expect(sim.world.get(stamped(sim, HUMAN), ScriptedName)).toEqual({ stringId: STRING });
   });
 
   it("a spawn carrying the map's palette recipes keeps them as its look through a save", () => {

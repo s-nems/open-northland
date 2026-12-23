@@ -39,6 +39,7 @@ const TAKING_ACTIONS: ReadonlySet<string> = new Set<ActionLine['kind']>([
   'transferGroup',
   'sendGroup',
   'sendAnimals',
+  'setAnimalsHoldPlace',
   'dockVehicles',
   'teleportPeople',
   'embarkPeople',

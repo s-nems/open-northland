@@ -6,6 +6,7 @@ import {
   OwnPool,
   ownerOf,
   Position,
+  UnlimitedStock,
   UpgradeLocked,
 } from '../../../components/index.js';
 import { type LookEntry, lookById, lookOfType } from '../../../core/content-index/looks.js';
@@ -129,9 +130,10 @@ function rebuildAtLevel(
   const anchor = world.get(e, Position);
   const { hx, hy } = nodeOfPosition(anchor.x, anchor.y);
   const owner = ownerOf(world, e);
-  // The map's hold stays, and so does its pool while the house keeps its type: another type takes its own,
-  // as an upgrade does.
+  // The map's hold and stock limit stay, and so does its pool while the house keeps its type: another type
+  // takes its own, as an upgrade does.
   const noUpgrade = world.has(e, UpgradeLocked);
+  const noStockLimit = world.has(e, UnlimitedStock);
   const hitpoints =
     look.typeId === world.get(e, Building).buildingType ? world.tryGet(e, OwnPool)?.hitpoints : undefined;
   // A larger body takes the walls and roads under it, as a finished upgrade does.
@@ -147,6 +149,7 @@ function rebuildAtLevel(
     stage,
     hitpoints,
     noUpgrade,
+    noStockLimit,
   });
 }
 

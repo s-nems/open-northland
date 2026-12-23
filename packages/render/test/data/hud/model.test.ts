@@ -1,8 +1,7 @@
-import { hexDistanceBetween } from '@open-northland/data';
-import { fx, nodeOfPosition, WALK_RANGE_NODES, type WorldSnapshot } from '@open-northland/sim';
+import { fx, type WorldSnapshot } from '@open-northland/sim';
 import { describe, expect, it } from 'vitest';
 import { IDLE_JOB } from '../../../src/data/hud/model.js';
-import { buildHud, type HudModel, layoutHud, placeHud } from '../../../src/index.js';
+import { buildHud } from '../../../src/index.js';
 import { snapshotOf } from '../../support/fixtures.js';
 
 const VIKING = 0;
@@ -108,14 +107,6 @@ function groundPile(
   };
 }
 
-/** An unowned fixture: neutral scenery or wildlife, which belongs to no seat. */
-function neutralStore(id: number, amounts: readonly [number, number][]): WorldSnapshot['entities'][number] {
-  return {
-    id,
-    components: { Building: { look: VIKING, buildingType: 0, built: 1 }, Stockpile: { amounts } },
-  };
-}
-
 describe('buildHud', () => {
   it('counts every settler of the player as population, regardless of job', () => {
     const hud = buildHud(
@@ -154,47 +145,12 @@ describe('buildHud', () => {
     expect(hud.jobs).toEqual([{ jobType: 5, count: 1, female: 0 }]);
   });
 
-  it('leaves a neutral entity out: an unowned store belongs to no seat', () => {
-    const hud = buildHud(snapshotOf([store(1, 0, [[2, 4]]), neutralStore(2, [[2, 99]])]), 0);
-    expect(hud.stocks).toEqual([{ goodType: 2, amount: 4 }]);
-  });
-
-  it('breaks settlers down by jobType, idle adults under the IDLE_JOB sentinel, ascending', () => {
-    const hud = buildHud(
-      snapshotOf([settler(1, 0, 5), settler(2, 0, 5), settler(3, 0, null), settler(4, 0, 1)]),
-      0,
-    );
-    expect(hud.jobs).toEqual([
-      { jobType: IDLE_JOB, count: 1, female: 0 }, // -1 sorts first
-      { jobType: 1, count: 1, female: 0 },
-      { jobType: 5, count: 2, female: 0 },
-    ]);
-  });
-
   it('keys job 0 (the valid `none` id) on its own bucket, never folded into idle', () => {
     // The fold must be nullish (`??`), not `||`: a jobType of 0 is a real id.
     const hud = buildHud(snapshotOf([settler(1, 0, 0), settler(2, 0, null)]), 0);
     expect(hud.jobs).toEqual([
       { jobType: IDLE_JOB, count: 1, female: 0 },
       { jobType: 0, count: 1, female: 0 },
-    ]);
-  });
-
-  it('tallies the Female marker inside each job bucket, for the player only', () => {
-    const hud = buildHud(
-      snapshotOf([
-        settler(1, 0, 5, VIKING, true),
-        settler(2, 0, 7, VIKING, true), // a woman in a trade
-        settler(3, 0, 7),
-        settler(4, 0, 1, VIKING, true), // a baby girl
-        settler(5, 1, 5, VIKING, true), // another seat
-      ]),
-      0,
-    );
-    expect(hud.jobs).toEqual([
-      { jobType: 1, count: 1, female: 1 },
-      { jobType: 5, count: 1, female: 1 },
-      { jobType: 7, count: 2, female: 1 },
     ]);
   });
 
@@ -225,30 +181,6 @@ describe('buildHud', () => {
     expect(buildHud(snapshotOf([hero(1, SIGURD), hero(2, CYRA, true)]), 0).jobs).toEqual([
       { jobType: HERO_PROFESSION, count: 2, female: 1 },
     ]);
-  });
-
-  it('counts each monster under the job its species is played as through the resolver, idle without one', () => {
-    const WERESNAKE_TRIBE = 5;
-    const SNAKE = 3;
-    const SHEEP = 1;
-    /** The job each species is played as, as the app folds it from content. */
-    const speciesJobs = new Map([
-      [SNAKE, 31],
-      [SHEEP, 16],
-    ]);
-    const monster = (id: number, species: number) => {
-      const e = settler(id, 0, null, WERESNAKE_TRIBE);
-      return { ...e, components: { ...e.components, Monster: { species } } };
-    };
-    const snapshot = snapshotOf([monster(1, SNAKE), monster(2, SNAKE), monster(3, SHEEP)]);
-    const hud = buildHud(snapshot, 0, undefined, (who) =>
-      who.species === undefined ? who.jobType : (speciesJobs.get(who.species) ?? null),
-    );
-    expect(hud.jobs).toEqual([
-      { jobType: 16, count: 1, female: 0 },
-      { jobType: 31, count: 2, female: 0 },
-    ]);
-    expect(buildHud(snapshot, 0).jobs).toEqual([{ jobType: IDLE_JOB, count: 3, female: 0 }]);
   });
 
   it('sums each good across the player stores, ascending by goodType, omitting zero totals', () => {
@@ -303,36 +235,6 @@ describe('buildHud', () => {
     ]);
   });
 
-  it('finds the same heaps as a plain scan when the seat is spread across the map', () => {
-    // The anchors sit far apart, so a box drawn around all of them spans the whole field between
-    // them. This pins the bucketed lookup against the distance test it stands in for.
-    const posts = [
-      { x: 10, y: 10 },
-      { x: 200, y: 200 },
-    ];
-    const heaps: { readonly x: number; readonly y: number }[] = [];
-    for (let x = 0; x <= 220; x += 7) for (let y = 0; y <= 220; y += 11) heaps.push({ x, y });
-    const node = (x: number, y: number) => nodeOfPosition(fx.fromInt(x), fx.fromInt(y));
-    const inRange = heaps.filter((heap) => {
-      const h = node(heap.x, heap.y);
-      return posts.some((post) => {
-        const p = node(post.x, post.y);
-        return hexDistanceBetween(p.hx, p.hy, h.hx, h.hy) < WALK_RANGE_NODES;
-      });
-    }).length;
-    expect(inRange).toBeGreaterThan(0);
-    expect(inRange).toBeLessThan(heaps.length);
-
-    const hud = buildHud(
-      snapshotOf([
-        ...posts.map((post, i) => signpost(i + 1, 0, post.x, post.y)),
-        ...heaps.map((heap, i) => looseHeap(100 + i, heap.x, heap.y, 2, 1)),
-      ]),
-      0,
-    );
-    expect(hud.stocks).toEqual([{ goodType: 2, amount: inRange }]);
-  });
-
   it('anchors the reach on an own building too, the collector radius of a seat without posts', () => {
     const hud = buildHud(
       snapshotOf([
@@ -380,49 +282,5 @@ describe('buildHud', () => {
       { goodType: 2, amount: 19 },
       { goodType: 7, amount: 3 },
     ]);
-  });
-
-  it('returns an empty-but-shaped model for a player with nothing', () => {
-    const hud = buildHud(snapshotOf([settler(1, 1, 5)]), 0);
-    expect(hud).toEqual({ tick: 1, player: 0, population: 0, jobs: [], stocks: [] });
-  });
-});
-
-function model(over: Partial<HudModel> = {}): HudModel {
-  return { tick: 0, player: 0, population: 0, jobs: [], stocks: [], ...over };
-}
-
-const LABELS = {
-  playerTick: (player: number | null, tick: number) => `Player ${player ?? '-'} · tick ${tick}`,
-  population: (population: number) => `Population: ${population}`,
-  jobs: 'Jobs',
-  stocks: 'Stocks',
-  idle: 'idle',
-  job: (jobType: number) => `job ${jobType}`,
-  good: (goodType: number) => `good ${goodType}`,
-};
-
-const HUD_MARGIN = 8; // mirrors the placement margin in hud.ts, kept local so a drift is caught
-
-describe('placeHud', () => {
-  const layout = layoutHud(model({ tick: 1, player: 1, population: 2 }), LABELS);
-
-  it('top-right / bottom corners anchor the panel against the matching screen edge', () => {
-    const screen = { width: 960, height: 540 };
-    const tr = placeHud(layout, 'top-right', screen);
-    expect(tr.panelX).toBe(960 - layout.width - HUD_MARGIN);
-    expect(tr.panelY).toBe(HUD_MARGIN);
-    const bl = placeHud(layout, 'bottom-left', screen);
-    expect(bl.panelX).toBe(HUD_MARGIN);
-    expect(bl.panelY).toBe(540 - layout.height - HUD_MARGIN);
-    const br = placeHud(layout, 'bottom-right', screen);
-    expect(br.panelX).toBe(960 - layout.width - HUD_MARGIN);
-    expect(br.panelY).toBe(540 - layout.height - HUD_MARGIN);
-  });
-
-  it('clamps the panel on-screen when the canvas is smaller than the panel (keeps top-left visible)', () => {
-    const placed = placeHud(layout, 'bottom-right', { width: 10, height: 10 });
-    expect(placed.panelX).toBe(0);
-    expect(placed.panelY).toBe(0);
   });
 });

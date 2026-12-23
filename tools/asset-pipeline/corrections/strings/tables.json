@@ -2380,7 +2380,7 @@
     "table": "housesHelp",
     "id": 56,
     "from": null,
-    "to": "Mur obronny jest budowany z kamienia i kamiennych bloków. Zagradza wrogom drogę do twojej wioski, ale nie może być obsadzony przez żołnierzy.",
+    "to": "Mur obronny stoi tylko tam, gdzie postawiła go mapa. Zagradza wrogom drogę do twojej wioski, ale nie może być obsadzony przez żołnierzy. Własny mur stawiasz z kawałków muru kamiennego.",
     "reason": "Opis muru obronnego, który ma teraz własny typ 56, a tablica nie zna tego id; ten sam tekst, który typ 22 miał jako mur."
   },
   {
@@ -2388,7 +2388,7 @@
     "table": "housesHelp",
     "id": 56,
     "from": null,
-    "to": "A defence wall is built from quarrystone and stone. It bars the enemy's way to your village, but it cannot be manned by soldiers.",
+    "to": "A defence wall stands only where a map placed it. It bars the enemy's way to your village, but it cannot be manned by soldiers. Your own wall is laid from pieces of stone wall.",
     "reason": "Opis muru obronnego, który ma teraz własny typ 56, a tablica nie zna tego id; ten sam tekst, który typ 22 miał jako mur."
   },
   {
@@ -2396,7 +2396,7 @@
     "table": "housesHelp",
     "id": 56,
     "from": null,
-    "to": "Eine Mauer wird aus Bruchstein und Steinblöcken gebaut. Sie versperrt den Feinden den Weg ins Dorf, kann aber nicht mit Soldaten besetzt werden.",
+    "to": "Eine Mauer steht nur dort, wo eine Karte sie hingestellt hat. Sie versperrt den Feinden den Weg ins Dorf, kann aber nicht mit Soldaten besetzt werden. Deine eigene Mauer setzt du aus Stücken der Steinmauer.",
     "reason": "Opis muru obronnego, który ma teraz własny typ 56, a tablica nie zna tego id; ten sam tekst, który typ 22 miał jako mur."
   },
   {
@@ -2404,7 +2404,7 @@
     "table": "housesHelp",
     "id": 56,
     "from": null,
-    "to": "Стена строится из булыжника и камня. Она преграждает врагам путь к вашей деревне, но в ней нельзя разместить солдат.",
+    "to": "Стена стоит только там, где её поставила карта. Она преграждает врагам путь к вашей деревне, но в ней нельзя разместить солдат. Свою стену вы ставите из частей каменной стены.",
     "reason": "Opis muru obronnego, który ma teraz własny typ 56, a tablica nie zna tego id; ten sam tekst, który typ 22 miał jako mur."
   },
   {

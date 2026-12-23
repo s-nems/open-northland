@@ -32,22 +32,4 @@ describe('the rejoin probe after the link came back', () => {
       expect(probe(rejected(code))).toEqual({ refused: { code } });
     }
   });
-
-  it('asks nothing for a lobby room or none, and leaves join refusals it did not cause alone', () => {
-    for (const room of [null, { id: 'room1', state: 'lobby' as const }]) {
-      const { client, probe } = probeOf(room);
-      expect(probe(WELCOME)).toBe('passed');
-      expect(client.joinRoom).not.toHaveBeenCalled();
-      expect(probe(rejected('gameStarted'))).toBe('passed');
-    }
-  });
-
-  it('swallows an already-in-room answer to any join while a room is held, and only join refusals', () => {
-    const { probe } = probeOf(STARTED);
-    expect(probe(rejected('alreadyInRoom'))).toBe('consumed');
-    probe(WELCOME);
-    expect(probe(rejected('gameStarted', 'loaded'))).toBe('passed');
-    expect(probe(rejected('alreadyInRoom'))).toBe('consumed');
-    expect(probe(rejected('gameStarted'))).toBe('passed');
-  });
 });

@@ -154,6 +154,8 @@ export function mapSeatLines(
 export const MapMultiplayerSlot = z.strictObject({
   player: z.number().int().nonnegative(),
   allowed: z.array(z.enum(['human', 'ai', 'none'])),
+  /** A map document's seat nobody takes may not stand idle; no `playeroption` line says it. */
+  noIdle: z.literal(true).optional(),
 });
 export type MapMultiplayerSlot = z.infer<typeof MapMultiplayerSlot>;
 

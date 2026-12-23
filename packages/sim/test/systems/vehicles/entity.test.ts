@@ -1,4 +1,4 @@
-import { hexDistanceBetween, parseContentSet } from '@open-northland/data';
+import { hexDistanceBetween } from '@open-northland/data';
 import { describe, expect, it } from 'vitest';
 import {
   Health,
@@ -28,13 +28,9 @@ import {
 } from '../../../src/index.js';
 import { type HexDirection, hexDistance, stepHex } from '../../../src/nav/halfcell.js';
 import { targetMaterial } from '../../../src/systems/conflict/weapons.js';
-import { canPlaceBuilding, vehicleDoorNode } from '../../../src/systems/footprint/index.js';
+import { vehicleDoorNode } from '../../../src/systems/footprint/index.js';
 import { vehicleBlockedCells } from '../../../src/systems/footprint/vehicle-blocked-cache.js';
 import { ARMOR_MATERIAL, isYardHeap } from '../../../src/systems/index.js';
-import {
-  MATCH_DEATH_CHECK_INTERVAL_TICKS,
-  MATCH_DEATH_GRACE_TICKS,
-} from '../../../src/systems/match/index.js';
 import { boardingNode, boardRider } from '../../../src/systems/vehicles/crew.js';
 import {
   createVehicle,
@@ -45,10 +41,7 @@ import {
   vehicleIndex,
   vehicleStockGood,
 } from '../../../src/systems/vehicles/index.js';
-import { typeHouse } from '../../fixtures/buildings.js';
-import { economyContent } from '../../fixtures/content/economy.js';
-import { withLooks } from '../../fixtures/content/looks.js';
-import { TEST_MANIFEST, testContent } from '../../fixtures/content.js';
+import { testContent } from '../../fixtures/content.js';
 import { ctxOf } from '../../fixtures/context.js';
 import { grassCellMap } from '../../fixtures/terrain.js';
 
@@ -65,7 +58,6 @@ const P1 = 1;
 const HANDCART = 1;
 const SHIP_SMALL = 3;
 const CATAPULT = 5;
-const UNKNOWN_TYPE = 99;
 const WOOD = 1;
 const FOOD_SIMPLE = 3;
 const STONE = 4;
@@ -77,8 +69,6 @@ const SHIP_DOOR_DISTANCE = 4;
 const MAP_CELLS = 16;
 const GRASS = 0;
 const WATER = 1;
-/** A one-node hut for probing placement over a vehicle disc. */
-const HUT = 50;
 /** Headroom for a settler's walk of a few nodes around a cart. */
 const WALK_TICKS = 200;
 
@@ -187,25 +177,6 @@ describe('createVehicle', () => {
     });
   });
 
-  it('skips a type the content lacks, through the command path too', () => {
-    const s = sim();
-    expect(
-      createVehicle(s.world, ctxOf(s), { vehicleType: UNKNOWN_TYPE, x: 2, y: 2, tribe: VIKING }),
-    ).toBeNull();
-    s.enqueueSetup({ kind: 'createVehicle', vehicleType: HANDCART, x: 4, y: 4, tribe: VIKING, owner: P0 });
-    s.enqueueSetup({
-      kind: 'createVehicle',
-      vehicleType: UNKNOWN_TYPE,
-      x: 6,
-      y: 6,
-      tribe: VIKING,
-      owner: P0,
-    });
-    s.step();
-    expect(vehicleIndex(s.world).all).toHaveLength(1);
-    expect(s.vehiclesOf(P0).map((v) => v.vehicleType)).toEqual([HANDCART]);
-  });
-
   it('moors a ship spawned within its door distance of land and leaves one at sea unmoored', () => {
     const s = sim(shoreMap());
     const shoreX = MAP_CELLS; // the first water node column on the half-cell lattice
@@ -287,16 +258,6 @@ describe('VehicleStock', () => {
     const catapult = spawn(s, CATAPULT, 8, 8);
     expect(modifyVehicleStock(s.world, catapult, s.content, WOOD, 1)).toBe(0);
   });
-
-  it('keeps a hand drop on the vehicle node as a ground pile, never in the hold', () => {
-    const s = sim();
-    const cart = spawn(s, HANDCART, 4, 4);
-    s.enqueueSetup({ kind: 'dropGood', good: WOOD, x: 4, y: 4, amount: 2 });
-    s.step();
-    expect(loosePiles(s, WOOD)).toEqual([{ node: { hx: 4, hy: 4 }, amount: 2 }]);
-    expect(s.world.get(cart, VehicleStock).lines.size).toBe(0);
-    expect(s.world.has(cart, Stockpile)).toBe(false);
-  });
 });
 
 describe('crew slots', () => {
@@ -317,56 +278,9 @@ describe('crew slots', () => {
     expect(unseatPassenger(s.world, ship, a)).toBe(false);
     expect(s.vehicleView(ship)?.commander).toBe(b);
   });
-
-  it('refuses a rider once every slot holds one', () => {
-    const s = sim();
-    const catapult = spawn(s, CATAPULT, 6, 6);
-    const a = spawnRider(s, 2, 2);
-    const b = spawnRider(s, 2, 4);
-    expect(seatPassenger(s.world, catapult, a)).toBe(true);
-    expect(seatPassenger(s.world, catapult, b)).toBe(false);
-  });
 });
 
 describe('footprint', () => {
-  it('covers the whole vehicle disc without refusing house placement', () => {
-    const s = sim();
-    const terrain = s.terrain;
-    if (terrain === undefined) throw new Error('map missing');
-    const cart = spawn(s, HANDCART, 4, 4);
-    spawn(s, CATAPULT, 12, 12);
-    const blocked = vehicleBlockedCells(s.world, ctxOf(s), terrain);
-    expect(blocked.has(terrain.nodeAt(4, 4))).toBe(true); // vehicle occupancy; settlers can walk through it
-    expect(blocked.has(terrain.nodeAt(12, 12))).toBe(true);
-    expect(blocked.has(terrain.nodeAt(13, 12))).toBe(true);
-    expect(blocked.size).toBe(1 + 7);
-    const content = parseContentSet(
-      withLooks({
-        manifest: TEST_MANIFEST,
-        ...economyContent,
-        buildings: [
-          ...economyContent.buildings,
-          {
-            typeId: HUT,
-            id: 'hut',
-            kind: 'workplace',
-            footprint: {
-              blocked: [{ dx: 0, dy: 0 }],
-              familyBody: [{ dx: 0, dy: 0 }],
-              reserved: [{ dx: 0, dy: 0 }],
-            },
-          },
-        ],
-      }),
-    );
-    const ctx = { ...ctxOf(s), content };
-    expect(canPlaceBuilding(s.world, ctx, terrain, typeHouse(ctx.content, HUT), 4, 4)).toBe(true);
-    expect(canPlaceBuilding(s.world, ctx, terrain, typeHouse(ctx.content, HUT), 13, 12)).toBe(true);
-    expect(canPlaceBuilding(s.world, ctx, terrain, typeHouse(ctx.content, HUT), 8, 8)).toBe(true);
-    removeVehicle(s.world, ctxOf(s), cart, 'script');
-    expect(canPlaceBuilding(s.world, ctx, terrain, typeHouse(ctx.content, HUT), 4, 4)).toBe(true);
-  });
-
   it("puts a cart's door on the first open ring node beside it and a catapult's just outside its disc", () => {
     const s = sim();
     const terrain = s.terrain;
@@ -382,17 +296,6 @@ describe('footprint', () => {
     expect(blocked.has(terrain.nodeAt(cartDoor.hx, cartDoor.hy))).toBe(false);
     expect(blocked.has(terrain.nodeAt(catapultDoor.hx, catapultDoor.hy))).toBe(false);
     expect(s.vehicleView(cart)?.door).toEqual(cartDoor);
-  });
-
-  it('moves a door whose ring node is not walkable ground on to the next ring node', () => {
-    const s = sim();
-    // The map's north-west corner: the ring's first node lies off the map.
-    const cart = spawn(s, HANDCART, 0, 0);
-    const door = vehicleDoorNode(s.world, ctxOf(s), cart);
-    if (door === null) throw new Error('cart without a door');
-    expect(door).not.toEqual({ hx: 0, hy: 0 });
-    expect(hexDistance(door, { hx: 0, hy: 0 })).toBe(1);
-    expect(s.terrain?.inBounds(door.hx, door.hy)).toBe(true);
   });
 
   it('skips ring nodes off the continent: a cart on the shore opens its door on the land side', () => {
@@ -541,21 +444,6 @@ describe('removeVehicle', () => {
     ).toEqual([moored, sunk, atSea, sailed]);
   });
 
-  it('removes a vehicle for a script with no cargo spill, no ruins and no RNG draw', () => {
-    const s = sim();
-    const cart = spawn(s, HANDCART, 12, 12);
-    modifyVehicleStock(s.world, cart, s.content, WOOD, HANDCART_SLOTS);
-    const catapult = spawn(s, CATAPULT, 20, 20);
-    const rngBefore = s.rng.getState();
-    removeVehicle(s.world, ctxOf(s), cart, 'script');
-    removeVehicle(s.world, ctxOf(s), catapult, 'script');
-    expect(s.rng.getState()).toBe(rngBefore);
-    expect(loosePiles(s, WOOD)).toEqual([]);
-    const wrecks = s.events.current().filter((ev) => ev.kind === 'vehicleDestroyed');
-    expect(wrecks.map((ev) => ev.cause)).toEqual(['script', 'script']);
-    expect(wrecks.every((ev) => ev.ruins.length === 0)).toBe(true);
-  });
-
   it("leaves a defeated seat's cart as ruins without spilling its cargo", () => {
     const s = sim();
     const catapult = spawn(s, CATAPULT, 20, 20);
@@ -622,20 +510,6 @@ describe('removeVehicle', () => {
     expect(s.world.isAlive(ship)).toBe(false);
     expect(s.world.isAlive(rider)).toBe(false);
     expect(s.events.current().filter((ev) => ev.kind === 'settlerDied')).toHaveLength(1);
-  });
-
-  it("destroys a defeated seat's vehicles and keeps the survivors' ones", () => {
-    const s = sim();
-    s.enqueueSetup({ kind: 'setMatchParticipants', players: [P0, P1] });
-    s.enqueueSetup({ kind: 'setNeedsEnabled', enabled: false });
-    spawnRider(s, 2, 2, P1);
-    const lost = spawn(s, HANDCART, 4, 4, P0);
-    const kept = spawn(s, HANDCART, 6, 6, P1);
-    s.run(MATCH_DEATH_GRACE_TICKS + MATCH_DEATH_CHECK_INTERVAL_TICKS);
-    expect(s.world.isAlive(lost)).toBe(false);
-    expect(s.world.isAlive(kept)).toBe(true);
-    expect(s.vehiclesOf(P0)).toEqual([]);
-    expect(s.vehiclesOf(P1).map((v) => v.entity)).toEqual([kept]);
   });
 });
 

@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Guard + runner for the real-map CPU profile (docs/TESTING.md "Benchmarks and long runs"). Like
+// Guard + runner for the real-map CPU profile (docs/TEST-TOOLS.md "Benchmarks and long runs"). Like
 // bench:map it hard-fails without generated content: a profile of a world that never loaded is not a
 // result.
 import { existsSync } from 'node:fs';

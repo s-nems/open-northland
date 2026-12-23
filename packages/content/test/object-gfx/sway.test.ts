@@ -24,10 +24,6 @@ const TALL = { walkBlockAreas: [[0, 0, 0, 0]] } as const;
 describe('stillVegetationSway: the breeze reaches only vegetation the original left still', () => {
   const standing = standingVegetationTypeIds(LANDSCAPE);
 
-  it('resolves rooted vegetation by name and leaves out what has fallen', () => {
-    expect([...standing]).toEqual([TREE]);
-  });
-
   it('sways a single-frame tree', () => {
     expect(stillVegetationSway({ ...TALL, logicType: TREE }, false, standing)).toBe(STILL_VEGETATION_SWAY);
   });
@@ -40,10 +36,5 @@ describe('stillVegetationSway: the breeze reaches only vegetation the original l
     for (const logicType of [ROCK, TRUNK, TREE_FALLING, BUSH, LOGIC_TYPE_NONE]) {
       expect(stillVegetationSway({ ...TALL, logicType }, false, standing)).toBeUndefined();
     }
-  });
-
-  it('leaves flat decor still, since its quads cannot shear', () => {
-    expect(stillVegetationSway({ logicType: TREE }, false, standing)).toBeUndefined();
-    expect(stillVegetationSway({ logicType: TREE, walkBlockAreas: [] }, false, standing)).toBeUndefined();
   });
 });

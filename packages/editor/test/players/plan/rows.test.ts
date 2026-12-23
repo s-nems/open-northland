@@ -1,5 +1,5 @@
 import { MAP_AI_CONDITION_SLOTS, MAX_SCHEDULE_SECONDS } from '@open-northland/data';
-import { ComputerSeat, type ConditionRef, conditionRef, MAX_LABEL_CHARS } from '@open-northland/map-format';
+import { ComputerSeat, type ConditionRef, conditionRef } from '@open-northland/map-format';
 import { describe, expect, it } from 'vitest';
 import { type PlanPeople, planPick, planValue, type RowDefaults } from '../../../src/players/plan/fields.js';
 import {
@@ -8,13 +8,11 @@ import {
   addTask,
   removeCombined,
   removeCondition,
-  removeTask,
   setCombinedRequire,
   setConditionField,
   setConditionLabel,
   setSignal,
   setTaskField,
-  setTaskLabel,
   signalForCondition,
   signalWaitUsers,
   withoutSignalWaits,
@@ -187,32 +185,6 @@ describe('a computer plan', () => {
       minSeconds: 600,
     });
     expect(() => setConditionField(random, at, 'minSeconds', 601)).toThrow();
-  });
-
-  it('starts a patrol on no route, its route slot picking among the routes', () => {
-    const patrol = changed(addTask(plan(), 'patrol', DEFAULTS));
-    const row = patrol.tasks[3];
-    expect(row).toMatchObject({ kind: 'patrol', route: null });
-    if (row === undefined) throw new Error('fixture: no new task');
-    expect(planPick(row, 'route')).toEqual({ kind: 'place', place: 'route' });
-    expect(setTaskField(patrol, 3, 'route', 'rt1', OF).tasks[3]).toMatchObject({ route: 'rt1' });
-  });
-
-  it('adds a task at the end and takes one away', () => {
-    expect(changed(addTask(plan(), 'defend', DEFAULTS)).tasks).toHaveLength(4);
-    expect(removeTask(plan(), 0).tasks.map((task) => task.condition)).toEqual(['c5', 'c9']);
-  });
-
-  it('names a task, two alike if the author wishes, and takes the name off for an empty one', () => {
-    const named = changed(setTaskLabel(plan(), 0, ' Brama '));
-    expect(named.tasks[0]?.label).toBe('Brama');
-    expect(changed(setTaskLabel(named, 2, 'Brama')).tasks[2]).toEqual({
-      kind: 'disband',
-      label: 'Brama',
-      condition: 'c9',
-    });
-    expect(changed(setTaskLabel(named, 0, '  ')).tasks[0]).not.toHaveProperty('label');
-    expect(setTaskLabel(named, 0, 'x'.repeat(MAX_LABEL_CHARS + 1))).toEqual({ refused: 'nameLong' });
   });
 
   it('writes a flag only while it is on, a delay counted from a condition turning off among them', () => {

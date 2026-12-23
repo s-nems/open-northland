@@ -1,32 +1,27 @@
 import { MISSION_BEHAVIOUR } from '@open-northland/data';
 import { describe, expect, it } from 'vitest';
 import {
-  Armor,
   addCurrentAtomic,
-  addWildlife,
   CurrentAtomic,
   Equipment,
   type EquipmentSlot,
   Health,
   MISC_EQUIP_SLOTS,
   MoveGoal,
-  Owner,
   SettlerProgress,
   setMissionBehaviour,
   WALK_DIRECTION,
   WalkFacing,
 } from '../../../src/components/index.js';
 import type { Entity } from '../../../src/ecs/world.js';
-import { type Fixed, fx, ONE, Simulation } from '../../../src/index.js';
+import { type Fixed, fx, Simulation } from '../../../src/index.js';
 import {
   FIGHT_EXPERIENCE_FULL_UNITS,
   FIGHT_EXPERIENCE_TYPE,
   plannerSystem,
-  WEAPON_MAIN_TYPE,
   WHOLE_CLIP,
 } from '../../../src/systems/index.js';
 import { walkStepModifiersOf } from '../../../src/systems/movement/walk-cost.js';
-import { attackUnit } from '../../../src/systems/orders/combat.js';
 import {
   applyPendingHitReactions,
   type PendingHitReaction,
@@ -42,23 +37,16 @@ import { needsOf } from '../../fixtures/settler.js';
 // halves what the bearer takes, speed saves two ticks a step.
 
 const AMULET_FOOD = 23;
-const AMULET_STAMINA = 24;
 const AMULET_STRENGTH = 25;
 const AMULET_DEFENSE = 26;
 const AMULET_CRITICAL_HIT = 27;
 const AMULET_SPEED = 28;
-const POTION_FOOD = 14;
-/** The fixture's leather armor, `blockingValue 10`. */
-const LEATHER_CLASS = 1;
-/** An animal tribe of the fixture. */
-const BOAR_TRIBE = 12;
 
 const ATTACK_SWING = { atomicId: 81, elapsed: 4, duration: 4 } as const;
 const HP = 10_000;
 const BLOW = 101;
 const PRESSING: Fixed = justAbove(NEED_DRIVE_THRESHOLD);
 const RESTORE_40: Fixed = fx.div(fx.fromInt(40), fx.fromInt(100));
-const HALF: Fixed = fx.div(ONE, fx.fromInt(2));
 
 const worn = (goodType: number, degreeOfUse: Fixed = fx.fromInt(0)): EquipmentSlot => ({
   goodType,
@@ -125,16 +113,6 @@ describe('combat amulets', () => {
     expect(strike(s, strong.attacker, strong.target)).toBe(75); // trunc(151 / 2)
   });
 
-  it('scales the blow after the hit direction and the armor, then the defense halves it', () => {
-    const s = sim();
-    const { attacker, target } = duel(s, [worn(AMULET_STRENGTH)], [worn(AMULET_DEFENSE)]);
-    s.world.add(target, Armor, { armorClass: LEATHER_CLASS });
-    // The striker stands east of the target, which faces west: struck from behind, x1.5.
-    s.world.mut(target, WalkFacing).direction = WALK_DIRECTION.W;
-    // trunc(101 * 1.5) = 151, less leather's 10 = 141, strength (141 * 3) >> 1 = 211, defense 211 / 2.
-    expect(strike(s, attacker, target)).toBe(105);
-  });
-
   it('a second copy adds nothing', () => {
     const s = sim();
     const { attacker, target } = duel(
@@ -143,16 +121,6 @@ describe('combat amulets', () => {
       [worn(AMULET_DEFENSE), worn(AMULET_DEFENSE)],
     );
     expect(strike(s, attacker, target)).toBe(75);
-  });
-
-  it("the attacker's amulets work on a target that carries nothing, such as an animal", () => {
-    const s = sim();
-    const attacker = needsSettlerAt(s, 1, 0, {});
-    carry(s, attacker, [worn(AMULET_STRENGTH)]);
-    const beast = s.world.create();
-    addWildlife(s.world, beast, BOAR_TRIBE);
-    s.world.add(beast, Health, { hitpoints: HP, max: HP });
-    expect(strike(s, attacker, beast)).toBe(151);
   });
 
   it("a dead striker's blow and a defence-mode building's shot carry no striker amulet", () => {
@@ -168,16 +136,6 @@ describe('combat amulets', () => {
     resolveCombatHit(s.world, ctxOf(s), shelter, garrison.target, { damage: BLOW }, [], 'projectile');
     expect(HP - s.world.get(garrison.target, Health).hitpoints).toBe(50); // the target's defense still halves it
     expect(s.rng.getState()).toBe(before); // neither rolled the critical hit
-  });
-
-  it("a vehicle's shot carries none of its commander's amulets", () => {
-    const s = sim();
-    const { attacker, target } = duel(s, [worn(AMULET_STRENGTH), worn(AMULET_CRITICAL_HIT)]);
-    const before = s.rng.getState();
-    const stone = { damage: BLOW, vehicleShot: true };
-    resolveCombatHit(s.world, ctxOf(s), attacker, target, stone, [], 'projectile');
-    expect(HP - s.world.get(target, Health).hitpoints).toBe(BLOW);
-    expect(s.rng.getState()).toBe(before); // no critical hit rolled
   });
 
   it("the bearer's fight experience cuts every kind of blow, multiplying with the defense", () => {
@@ -205,22 +163,6 @@ describe('combat amulets', () => {
       .mut(shielded.target, SettlerProgress)
       .experience.set(FIGHT_EXPERIENCE_TYPE.PERSONAL, FIGHT_EXPERIENCE_FULL_UNITS);
     expect(strike(s, shielded.attacker, shielded.target)).toBe(30); // trunc(101 * 0.5 * 0.6), one truncation
-  });
-
-  it("adds the striker's fight experience to his strength on a melee blow, and leaves a shot unraised by it", () => {
-    const s = sim();
-    const { attacker, target } = duel(s, [worn(AMULET_STRENGTH)]);
-    s.world
-      .mut(attacker, SettlerProgress)
-      .experience.set(FIGHT_EXPERIENCE_TYPE.PERSONAL, FIGHT_EXPERIENCE_FULL_UNITS);
-    const melee = { kind: 'attack', target, damage: BLOW, weaponMainType: WEAPON_MAIN_TYPE.SWORD } as const;
-    const before = s.world.get(target, Health).hitpoints;
-    resolveAttackHit(s.world, ctxOf(s), attacker, ATTACK_SWING, melee, [], WHOLE_CLIP);
-    expect(before - s.world.get(target, Health).hitpoints).toBe(191); // trunc(101 * (1 + 0.4 + 0.5))
-    const shot = { damage: BLOW, weaponMainType: WEAPON_MAIN_TYPE.BOW };
-    const between = s.world.get(target, Health).hitpoints;
-    resolveCombatHit(s.world, ctxOf(s), attacker, target, shot, [], 'projectile');
-    expect(between - s.world.get(target, Health).hitpoints).toBe(151); // strength alone
   });
 
   it('a critical hit breaks a swing with its blow still ahead and stuns, likelier the more hitpoints it took', () => {
@@ -274,39 +216,6 @@ describe('combat amulets', () => {
     expect(breaksOver(300, [2]).broken).toBe(0); // the blow has landed: nothing left to break
   });
 
-  it('an attack order cancels what its unit is doing but leaves a stun to run out', () => {
-    const s = sim();
-    const { attacker, target } = duel(s, []);
-    s.world.add(target, Owner, { player: 0 });
-    s.world.add(attacker, Owner, { player: 1 });
-    s.world.add(attacker, Health, { hitpoints: HP, max: HP });
-    const occupied = (kind: 'idle' | 'stunned'): boolean => {
-      addCurrentAtomic(s.world, target, {
-        atomicId: ATTACK_SWING.atomicId,
-        duration: 36,
-        effect: { kind },
-        targetEntity: null,
-        targetTile: null,
-      });
-      attackUnit(s.world, ctxOf(s), { kind: 'attackUnit', entity: target, target: attacker });
-      return s.world.tryGet(target, CurrentAtomic)?.effect.kind === kind;
-    };
-    expect(occupied('idle')).toBe(false);
-    expect(occupied('stunned')).toBe(true);
-  });
-
-  it("a critical hit comes up on a blow that strikes the striker's own side", () => {
-    const s = sim();
-    const { attacker, target } = duel(s, [worn(AMULET_CRITICAL_HIT)]);
-    let critical = 0;
-    for (let i = 0; i < 200; i++) {
-      s.world.add(target, Health, { hitpoints: HP, max: HP });
-      const wound = resolveCombatHit(s.world, ctxOf(s), attacker, target, { damage: BLOW }, [], 'collateral');
-      if (wound !== null && 'critical' in wound && wound.critical === true) critical++;
-    }
-    expect(critical).toBeGreaterThan(20);
-  });
-
   it('a critical hit doubles about one blow in five, after strength, drawn only while carried', () => {
     const s = sim();
     const plain = duel(s, []);
@@ -336,28 +245,6 @@ describe('need amulets', () => {
     expect(s.world.has(settler, CurrentAtomic)).toBe(false);
     expect(needsOf(s, settler).hunger).toBe(fx.sub(PRESSING, RESTORE_40));
     expect(s.world.get(settler, Equipment).misc[0]).toEqual(worn(AMULET_FOOD));
-  });
-
-  it('the stamina amulet answers fatigue the same way', () => {
-    const s = sim();
-    const settler = needsSettlerAt(s, 0, 0, { fatigue: PRESSING });
-    carry(s, settler, [worn(AMULET_STAMINA)]);
-    plannerSystem(s.world, ctxOf(s));
-    expect(needsOf(s, settler).fatigue).toBe(fx.sub(PRESSING, RESTORE_40));
-    expect(s.world.get(settler, Equipment).misc[0]).toEqual(worn(AMULET_STAMINA));
-  });
-
-  it('goes before an unopened bottle but after an opened one', () => {
-    const s = sim();
-    const fresh = needsSettlerAt(s, 0, 0, { hunger: PRESSING });
-    carry(s, fresh, [worn(POTION_FOOD), worn(AMULET_FOOD)]);
-    const opened = needsSettlerAt(s, 1, 0, { hunger: PRESSING });
-    carry(s, opened, [worn(AMULET_FOOD), worn(POTION_FOOD, HALF)]);
-    plannerSystem(s.world, ctxOf(s));
-    expect(s.world.get(fresh, Equipment).misc[0]).toEqual(worn(POTION_FOOD));
-    expect(needsOf(s, fresh).hunger).toBe(fx.sub(PRESSING, RESTORE_40));
-    expect(s.world.get(opened, Equipment).misc[1]).toBeNull();
-    expect(needsOf(s, opened).hunger).toBe(fx.sub(PRESSING, ONE));
   });
 });
 

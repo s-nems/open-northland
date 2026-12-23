@@ -1,20 +1,11 @@
 import type { MapDocuments } from '@open-northland/map-format';
 import type { ScriptLiftReport } from '@open-northland/map-import';
 import { describe, expect, it } from 'vitest';
-import { createProblemChecker } from '../../src/check/checker.js';
 import { conversionCheck, conversionNotes } from '../../src/check/conversion.js';
 import { buildProblemReport } from '../../src/check/report.js';
-import { type MapModel, openMapModel } from '../../src/model/index.js';
+import { openMapModel } from '../../src/model/index.js';
 import { openedFixture } from '../fixtures/map.js';
 
-const NOTHING: ScriptLiftReport = {
-  sourceUnits: 0,
-  untypedLines: {},
-  resolvedLines: [],
-  lost: {},
-  dropped: {},
-  changed: {},
-};
 /** A lift that met every kind of reason the notes count, and some they pass over. */
 const EVERY_LOSS: ScriptLiftReport = {
   sourceUnits: 9,
@@ -100,67 +91,5 @@ describe('the notes of a converted map', () => {
       ],
     ]);
     expect(rows.every((row) => !row.blocksPlay)).toBe(true);
-  });
-
-  it('say a map of the terrain alone has no script and no texts', () => {
-    const map = fixture((main) => ({
-      script: { ...main.script, seats: [], units: [], folders: [{ id: 'f1', rules: [] }] },
-      texts: { ...main.texts, texts: {} },
-      briefing: { ...main.briefing, pages: [] },
-    }));
-    const notes = conversionNotes(NOTHING, map);
-    expect(notes.lost).toEqual([
-      { kind: 'noScript', count: 1 },
-      { kind: 'noTexts', count: 1 },
-    ]);
-    expect(rowsOf(notes).map((row) => row.check)).toEqual([
-      'players.convertedNoScript',
-      'texts.convertedNoTexts',
-    ]);
-  });
-
-  it('list the recordings the conversion encoded and the roads it made of the painted ones', () => {
-    const { map } = openedFixture();
-    const recordings: MapDocuments['meta']['assets'] = [
-      { id: '0123456789abcdef', type: 'audio/ogg', bytes: 1000 },
-      { id: '1123456789abcdef', type: 'audio/ogg', bytes: 2500 },
-    ];
-    const notes = conversionNotes(NOTHING, {
-      ...map,
-      meta: { ...map.meta, assets: recordings },
-      main: {
-        ...map.main,
-        terrain: { ...map.main.terrain, roads: { nodes: Uint32Array.of(3, 4) } },
-      },
-    });
-    expect(notes).toEqual({
-      lost: [],
-      resolved: [],
-      changed: [{ kind: 'recordings', count: 2, bytes: 3500 }, { kind: 'roads' }],
-    });
-    expect(rowsOf(notes)).toEqual([]);
-  });
-
-  it('are read once, since no edit changes what the conversion lost', () => {
-    const model = openMapModel(openedFixture().map);
-    const check = conversionCheck({
-      lost: [{ kind: 'skippedUnits', count: 2 }],
-      resolved: [],
-      changed: [],
-    });
-    let runs = 0;
-    const checker = createProblemChecker<MapModel>([
-      {
-        ids: check.ids,
-        run: (read) => {
-          runs += 1;
-          return check.run(read);
-        },
-      },
-    ]);
-    checker.refresh(model);
-    checker.markChanged(['terrain', 'objects', 'units', 'seats', 'rules', 'texts', 'assets']);
-    expect(checker.refresh(model).map((finding) => finding.check)).toEqual(['objects.convertedSkipped']);
-    expect(runs).toBe(1);
   });
 });

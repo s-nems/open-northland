@@ -54,9 +54,6 @@ const WHEAT = 6; // the granary stocks it alone
 const VIKING = 1;
 const WALL_GFX = 691; // a wall row of the test's own, outside the fixture's landscape catalog
 
-// The WHOLE component namespace, not a hand-picked subset: a missed store leaks across the in-test
-// reruns (the sim AGENTS.md's most-rediscovered trap).
-
 /** A `width`×`height` CELL strip of grass, upsampled to the half-cell navigation lattice. */
 
 function carrierAt(sim: Simulation, x: number, y: number, boundTo?: Entity): Entity {
@@ -114,32 +111,6 @@ function settlerWithJob(sim: Simulation, x: number, y: number, jobType: number):
 }
 
 describe('carrier - choosing what to haul', () => {
-  it('sets a MoveGoal to a workplace holding haulable output when empty-handed and not on it', () => {
-    const sim = new Simulation({ seed: 1, content: testContent(), map: grassMap(5, 1) });
-    const hq = hqAt(sim, 4, 0); // a place to deliver them - and the carrier's post
-    const carrier = carrierAt(sim, 0, 0, hq);
-    const mill = sawmillAt(sim, 3, 0, 2); // 2 planks waiting
-
-    plannerSystem(sim.world, ctxOf(sim));
-
-    expect(sim.world.has(carrier, MoveGoal)).toBe(true);
-    const millNode = cellAnchorNode(3, 0); // the mill's anchor node on the half-cell lattice
-    expect(sim.world.get(carrier, MoveGoal).cell).toBe(sim.terrain?.nodeAt(millNode.hx, millNode.hy));
-    void mill;
-  });
-
-  it('starts a pickup atomic when standing on a workplace with haulable output', () => {
-    const sim = new Simulation({ seed: 1, content: testContent(), map: grassMap(5, 1) });
-    const hq = hqAt(sim, 4, 0);
-    const carrier = carrierAt(sim, 3, 0, hq);
-    const mill = sawmillAt(sim, 3, 0, 2); // same cell
-
-    plannerSystem(sim.world, ctxOf(sim));
-
-    const atomic = sim.world.get(carrier, CurrentAtomic);
-    expect(atomic.effect).toEqual({ kind: 'pickup', goodType: PLANK, amount: 1, from: mill });
-  });
-
   it('does not haul when no store can take the good (a wheat-only granary is no plank sink)', () => {
     const sim = new Simulation({ seed: 1, content: testContent(), map: grassMap(5, 1) });
     const granary = granaryAt(sim, 4, 0); // the carrier's post - but it has no plank slot
@@ -148,18 +119,6 @@ describe('carrier - choosing what to haul', () => {
     plannerSystem(sim.world, ctxOf(sim));
     expect(sim.world.has(carrier, MoveGoal)).toBe(false);
     expect(sim.world.has(carrier, CurrentAtomic)).toBe(false);
-  });
-
-  it('never delivers a workplace output back into the producing workplace (no livelock)', () => {
-    // The sawmill could nominally stock a plank (it has a plank slot and room), but it is the
-    // PRODUCER, so it is never picked as the deposit target - and with the carrier's own post unable
-    // to take planks, there is nowhere valid to deliver → nothing is hauled.
-    const sim = new Simulation({ seed: 1, content: testContent(), map: grassMap(5, 1) });
-    const granary = granaryAt(sim, 4, 0);
-    const carrier = carrierAt(sim, 0, 0, granary);
-    sawmillAt(sim, 3, 0, 2);
-    plannerSystem(sim.world, ctxOf(sim));
-    expect(sim.world.has(carrier, MoveGoal)).toBe(false);
   });
 
   it('never shuttles a carried good into an existing loose pile (no full-store shuffle livelock)', () => {

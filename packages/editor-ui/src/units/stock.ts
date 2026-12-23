@@ -1,15 +1,29 @@
 import { formatMessage } from '@open-northland/i18n';
+import type { ScriptDocument } from '@open-northland/map-format';
+import { systems } from '@open-northland/sim';
 import { GLYPH } from '@open-northland/ui/icons';
 import { button, element, setTip, write } from '@open-northland/ui/parts/dom';
 import type { GoodIconPainter } from '@open-northland/ui/parts/good-slot';
 import { KEY_ATTRIBUTE } from '../controls/control-key.js';
 import { createStepper, type StepperRange } from '../controls/stepper.js';
 import type { EditorMessages } from '../i18n/index.js';
+import type { PlayerChoices } from './choices.js';
 import { countedLabel, type ListChoice, listAdder, listHead, listRow } from './list.js';
 
 /** The goods a stock holds of one kind where the content names no slots for its building, and the step
  *  of every stock's stepper. Editor design values. */
 const STOCK: StepperRange = { max: 999, step: 5 };
+
+/** The goods `building` stores, each with what its slot holds, as much as the game takes where its map
+ *  leaves it without a stock limit; undefined for a house the content lacks. */
+export function buildingShelves(
+  choices: Pick<PlayerChoices, 'stockSlots'>,
+  building: Extract<ScriptDocument['units'][number], { readonly kind: 'building' }>,
+): ReadonlyMap<string, number> | undefined {
+  const slots = choices.stockSlots(building);
+  if (slots === undefined || building.noStockLimit !== true) return slots;
+  return new Map([...slots.keys()].map((good) => [good, systems.UNLIMITED_STOCK_CAPACITY]));
+}
 
 /** A building's stock as a list shows and edits it. */
 export interface StockListSpec {
@@ -54,9 +68,9 @@ function fitOf(slots: ReadonlyMap<string, number> | undefined, good: string, cou
 /**
  * A building's stock: its title with how many goods it holds and beside it „Dodaj towar…”, which adds
  * one step of a good the building stores and has not; then a row per good with the good's icon and a
- * stepper up to the good's slot, 0 taking the good out. A good with no slot there, or more than its slot
- * holds, keeps its row, marked with what the game does with it, counted down only and with a remove
- * button: the game keeps such stock as the map gives it and brings no more of the good.
+ * stepper up to the good's slot and a button that takes the good out, as 0 does. A good with no slot
+ * there, or more than its slot holds, keeps its row, marked with what the game does with it and counted
+ * down only: the game keeps such stock as the map gives it and brings no more of the good.
  */
 export function stockList(spec: StockListSpec): HTMLElement[] {
   const own = spec.words.players.start;
@@ -83,7 +97,8 @@ export function stockList(spec: StockListSpec): HTMLElement[] {
         spec.set(good, next, key, said === '' && next === max && next > count ? atMost : said),
     });
     const row = listRow(name, stepper, { slug: good, goodIcons: spec.goodIcons });
-    if (fit.kind !== 'fits') misfit(row, spec, fit, { good, name, key });
+    if (fit.kind !== 'fits') misfit(row, spec, fit);
+    row.append(removeButton(spec, { good, name, key }));
     list.append(row);
   }
   const key = `${spec.key}.add`;
@@ -103,14 +118,8 @@ export function stockList(spec: StockListSpec): HTMLElement[] {
   return spec.stock.length > 0 ? [listHead(title, adder), list] : [listHead(title, adder)];
 }
 
-/** Mark `row`, a good the building cannot hold as much of, with what the game does with it, and give it a
- *  button that takes the good out. */
-function misfit(
-  row: HTMLElement,
-  spec: StockListSpec,
-  fit: Exclude<Fit, { kind: 'fits' }>,
-  good: { readonly good: string; readonly name: string; readonly key: string },
-): void {
+/** Mark `row`, a good the building cannot hold as much of, with what the game does with it. */
+function misfit(row: HTMLElement, spec: StockListSpec, fit: Exclude<Fit, { kind: 'fits' }>): void {
   const own = spec.words.players.start;
   row.classList.add('editor-players__item--misfit');
   const note = element('small', 'editor-players__converted');
@@ -120,6 +129,14 @@ function misfit(
       (fit.kind === 'noSlot' ? own.misfitNoSlot : formatMessage(own.misfitOver, { max: fit.max })),
   );
   row.querySelector('.editor-players__paper')?.append(note);
+}
+
+/** The button that takes `good` out of the stock. */
+function removeButton(
+  spec: StockListSpec,
+  good: { readonly good: string; readonly name: string; readonly key: string },
+): HTMLElement {
+  const own = spec.words.players.start;
   const remove = button('editor-players__remove', GLYPH.close);
   remove.setAttribute(KEY_ATTRIBUTE, `${good.key}.remove`);
   const label = formatMessage(own.removeGood, { name: good.name });
@@ -127,5 +144,5 @@ function misfit(
   setTip(remove, label);
   remove.disabled = !spec.enabled;
   remove.addEventListener('click', () => spec.set(good.good, 0, good.key, ''));
-  row.append(remove);
+  return remove;
 }

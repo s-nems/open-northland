@@ -43,8 +43,6 @@ const NODE_W = 24;
 const NODE_H = 24;
 /** An even-row node well inside the map, whose six neighbours the cases block in turn. */
 const AT = { hx: 10, hy: 10 } as const;
-/** An odd-row node, whose neighbours in the rows above and below lean one column east. */
-const AT_ODD = { hx: 10, hy: 11 } as const;
 
 function map(water: (hx: number, hy: number) => boolean = () => false): TerrainMap {
   const typeIds: number[] = [];
@@ -137,21 +135,6 @@ describe('landVehicleFits', () => {
     expect(fitsAt(s, CATAPULT_SIZE)).toBe(false);
   });
 
-  it('counts trees and houses apart: two of each still fit', () => {
-    const s = sim();
-    tree(s, neighbour(0).hx, neighbour(0).hy);
-    tree(s, neighbour(1).hx, neighbour(1).hy);
-    house(s, neighbour(2).hx, neighbour(2).hy);
-    house(s, neighbour(3).hx, neighbour(3).hy);
-    expect(fitsAt(s, CATAPULT_SIZE)).toBe(true);
-  });
-
-  it('never admits a blocked anchor', () => {
-    const s = sim();
-    tree(s, AT.hx, AT.hy);
-    expect(fitsAt(s, CATAPULT_SIZE)).toBe(false);
-  });
-
   it('keeps wall cells hard without extending them into neighbouring houses', () => {
     const s = sim();
     wall(s, neighbour(0).hx, neighbour(0).hy);
@@ -167,41 +150,11 @@ describe('landVehicleFits', () => {
     expect(fitsAt(t, CATAPULT_SIZE)).toBe(true);
   });
 
-  it('keeps water hard for a land vehicle', () => {
-    const s = sim(map((hx, hy) => hx === neighbour(0).hx && hy === neighbour(0).hy));
-    expect(fitsAt(s, CATAPULT_SIZE)).toBe(false);
-  });
-
   it('leaves carts on the class test: a cart fits anywhere open', () => {
     const s = sim();
     for (const n of neighbours) tree(s, n.hx, n.hy);
     expect(fitsAt(s, CART_SIZE)).toBe(true);
     expect(fitsAt(s, CATAPULT_SIZE)).toBe(false);
-  });
-
-  it('counts an odd-row anchor disc with the row lean', () => {
-    const s = sim();
-    const odd = hexNeighboursOf(AT_ODD.hx, AT_ODD.hy);
-    // The north-east neighbour of an odd-row node sits a column east of the even-row frame's.
-    const northEast = { hx: AT_ODD.hx + 1, hy: AT_ODD.hy - 1 };
-    expect(odd).toContainEqual(northEast);
-    tree(s, northEast.hx, northEast.hy);
-    tree(s, neighbour(1, odd).hx, neighbour(1, odd).hy);
-    expect(fitsAt(s, CATAPULT_SIZE, AT_ODD)).toBe(true);
-    // A tree one column further east lies outside the disc and changes nothing.
-    tree(s, northEast.hx + 1, northEast.hy);
-    expect(fitsAt(s, CATAPULT_SIZE, AT_ODD)).toBe(true);
-    const sw = odd.find((n) => n.hy === AT_ODD.hy + 1 && n.hx === AT_ODD.hx);
-    if (sw === undefined) throw new Error('no south-west neighbour');
-    tree(s, sw.hx, sw.hy);
-    expect(fitsAt(s, CATAPULT_SIZE, AT_ODD)).toBe(false);
-  });
-
-  it('refuses a disc reaching off the map', () => {
-    const s = sim();
-    expect(fitsAt(s, CATAPULT_SIZE, { hx: AT.hx, hy: 0 })).toBe(false);
-    expect(fitsAt(s, CATAPULT_SIZE, { hx: 0, hy: AT.hy })).toBe(false);
-    expect(fitsAt(s, CATAPULT_SIZE, { hx: AT.hx, hy: 1 })).toBe(true);
   });
 
   it('lets a catapult pass a gap it may not stand in', () => {

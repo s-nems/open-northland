@@ -1,6 +1,6 @@
 import { MISSION_BEHAVIOUR } from '@open-northland/data';
 import { AiControl, aiControlEntity, colonyRuns, computerModuleRuns } from '../../components/ai/control.js';
-import { isContinuingMatch, isPlayerDead } from '../../components/match.js';
+import { seatOrdersRefused } from '../../components/match.js';
 import { hasMissionBehaviour } from '../../components/missions/behaviour.js';
 import { isValidPlayer, ownerOf, ownersCompatible } from '../../components/players/ownership.js';
 import { playerPlacementTribes } from '../../components/players/placement.js';
@@ -119,8 +119,7 @@ function seatMayIssue(
   mapAi: boolean,
 ): boolean {
   if (COMMAND_ISSUER[command.kind] !== 'seat') return false;
-  // Only a trusted local continuation restores a defeated seat's orders.
-  if (isPlayerDead(world, seat) && !isContinuingMatch(world, seat)) return false;
+  if (seatOrdersRefused(world, seat)) return false;
   if (command.kind === 'placeBuilding' || command.kind === 'placePalisade') {
     if (hasAuthoredOptions(command, mapAi)) return false;
   }
@@ -133,8 +132,8 @@ function seatMayIssue(
     if (command.force !== undefined || command.laid !== undefined) return false;
     if (!playerPlacementTribes(world, seat)?.includes(command.tribe)) return false;
   }
-  // A seat cuts a gate into its own finished run; only a map stands one on open ground, and the map AI
-  // where the seat's gate stood.
+  // A seat cuts a gate into its own finished run of posts; only a map stands one on open ground, and the
+  // map AI where the seat's gate stood. A gate that is a piece of its own is ordered shut like any piece.
   if (
     command.kind === 'placePalisade' &&
     !mapAi &&
@@ -161,7 +160,8 @@ function seatMayIssue(
 }
 
 function isGateRow(terrain: TerrainGraph, gfxIndex: number): boolean {
-  return palisadeType(terrain, gfxIndex)?.wall?.gate !== undefined;
+  const wall = palisadeType(terrain, gfxIndex)?.wall;
+  return wall?.gate !== undefined && (wall.joints === undefined || wall.gate.open);
 }
 
 /** Only trusted origins may place finished buildings or supply authored placement options. The map AI
@@ -188,7 +188,8 @@ function hasAuthoredOptions(
     command.stage !== undefined ||
     command.conditionPct !== undefined ||
     command.hitpoints !== undefined ||
-    command.noUpgrade !== undefined
+    command.noUpgrade !== undefined ||
+    command.noStockLimit !== undefined
   );
 }
 

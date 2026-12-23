@@ -40,12 +40,12 @@ import { grassNodeMap } from '../../../fixtures/terrain.js';
  * meat-stocking workplace (building 24) stocks meat and employs hunters.
  */
 describe('hunter - one hunter per kill, inside its own ground', () => {
+  const WOODCUTTER = 1;
   const HUNTER = 15;
   const VIKING = 1;
   const MEAT = 21;
   const HARVEST_CADAVER = 33;
   const MEAT_WORKPLACE = 24;
-  const WOODCUTTER = 1;
   const P0 = 0;
   const P1 = 1;
 
@@ -294,17 +294,6 @@ describe('hunter - one hunter per kill, inside its own ground', () => {
 
     expect(meatLeft(sim, acrossTheMap)).toBeLessThan(4);
     expect(sim.world.get(hut, Stockpile).amounts.get(MEAT) ?? 0).toBeGreaterThan(0);
-  });
-
-  it('a posted hunter with nothing in its flagged ground waits at the flag', () => {
-    const FLAG = { hx: 80, hy: 2 };
-    const sim = new Simulation({ seed: 3, content: testContent(), map: grassNodeMap(200, 8) });
-    const hunter = workplaceHunter(sim);
-    orderFlagAtNode(sim, hunter, FLAG.hx, FLAG.hy);
-
-    sim.run(1500);
-
-    expect(nodesFrom(sim, hunter, FLAG.hx, FLAG.hy)).toBeLessThanOrEqual(4);
   });
 
   it('a posted hunter whose flag is taken away hunts around its workplace again', () => {

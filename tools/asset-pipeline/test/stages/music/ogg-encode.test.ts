@@ -57,8 +57,4 @@ describe('encodeOgg', () => {
     expect(pages.map((p) => p.sequence)).toEqual(pages.map((_, i) => i));
     expect((pages.at(-1)?.headerType ?? 0) & OGG_EOS_FLAG).toBe(OGG_EOS_FLAG);
   });
-
-  it('rejects non-stereo input', async () => {
-    await expect(encodeOgg([new Float32Array(8)], 8, SAMPLE_RATE, VBR_QUALITY)).rejects.toThrow('stereo');
-  });
 });

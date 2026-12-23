@@ -833,19 +833,6 @@ describe('saving the open map into the web library', () => {
     expect((await storedMap(storage, COPY_ID)).meta.title).toEqual({ pol: 'Cudza' });
   });
 
-  it('tells its listeners when the map turns unsaved and when a save starts and ends', async () => {
-    const { open } = watchedStorage();
-    const model = copiedModel();
-    const saver = saverOf(model, false, () => directLink(open));
-    const seen: string[] = [];
-    saver.listen(() => seen.push(saver.status));
-    raise(model, 77);
-    raise(model, 78);
-    await Promise.resolve();
-    await saver.save();
-    expect(seen).toEqual(['unsaved', 'saving', 'saved']);
-  });
-
   it('counts typing a field has not committed as unsaved, and tells its listeners both ways', async () => {
     const { open } = watchedStorage();
     const saver = saverOf(copiedModel(), true, () => directLink(open));

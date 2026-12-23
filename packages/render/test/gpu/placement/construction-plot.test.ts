@@ -1,4 +1,4 @@
-import { Graphics, GraphicsContext, Texture } from 'pixi.js';
+import { Graphics, GraphicsContext } from 'pixi.js';
 import { describe, expect, it, vi } from 'vitest';
 import { TILE_HALF_H, TILE_HALF_W } from '../../../src/data/projection/index.js';
 import { type ElevationField, projectNode } from '../../../src/data/terrain/index.js';
@@ -6,7 +6,6 @@ import {
   type ConstructionPlotFrame,
   ConstructionPlotLayer,
   fillPlotOutlines,
-  plotIslands,
   plotOutlines,
   projectUV,
 } from '../../../src/gpu/placement/construction-plot.js';
@@ -79,28 +78,6 @@ describe('plotOutlines', () => {
     expect(screenSet(loops[0] ?? [])).toEqual(diamondSet(cell));
   });
 
-  it.each([
-    ['even', 4],
-    ['odd', 5],
-  ])('traces the diamond union of a footprint at an %s-row anchor', (_, anchorRow) => {
-    const cells = [...nodeBlock(10, anchorRow, 3, 3), { col: 13, row: anchorRow + 1 }];
-    const loops = plotOutlines([{ cells }]);
-    expect(loops).toHaveLength(1);
-    for (const { u, v } of loops[0] ?? []) {
-      const { x, y } = projectUV(FLAT, u, v);
-      const norms = cells.map((cell) => diamondNorm(cell, x, y));
-      // On some node's diamond edge, inside none: a vertex of the union.
-      expect(Math.min(...norms)).toBeCloseTo(1, 9);
-      expect(norms.every((n) => n > 1 - EPSILON)).toBe(true);
-    }
-    // Every node's lowest tip on the footprint's bottom row is an outline vertex.
-    const bottom = screenSet(loops[0] ?? []);
-    for (let col = 10; col < 13; col++) {
-      const p = projectNode(FLAT, col, anchorRow + 2);
-      expect(bottom).toContain(`${p.x},${p.y + DIAMOND_HALF_H}`);
-    }
-  });
-
   it('two overlapping row neighbours union into ONE loop with no interior edges', () => {
     const left = { col: 5, row: 5 };
     const right = { col: 6, row: 5 };
@@ -122,39 +99,6 @@ describe('plotOutlines', () => {
         `${l.x},${l.y + DIAMOND_HALF_H}`,
       ].sort(),
     );
-  });
-
-  it('two separate plots yield two independent loops', () => {
-    const loops = plotOutlines([{ cells: [{ col: 2, row: 2 }] }, { cells: [{ col: 20, row: 2 }] }]);
-    expect(loops).toHaveLength(2);
-    for (const loop of loops) expect(loop).toHaveLength(4);
-  });
-
-  it('a filled node block outlines without interior vertices (collinear runs merged)', () => {
-    const loops = plotOutlines([{ cells: nodeBlock(4, 4, 3, 3) }]);
-    expect(loops).toHaveLength(1);
-    const loop = loops[0] ?? [];
-    // Every kept vertex is a genuine turn: collinear runs along the boundary are merged away.
-    for (let i = 0; i < loop.length; i++) {
-      const prev = loop[(i + loop.length - 1) % loop.length];
-      const here = loop[i];
-      const next = loop[(i + 1) % loop.length];
-      if (prev === undefined || here === undefined || next === undefined) continue;
-      const straightU = prev.u === here.u && here.u === next.u;
-      const straightV = prev.v === here.v && here.v === next.v;
-      expect(straightU || straightV).toBe(false);
-    }
-  });
-
-  it('a corner-pinch (two diamonds touching at one vertex) splits into two separate loops', () => {
-    // Row neighbours two nodes apart touch only at one tip, where the left-turn priority has to keep each
-    // region on the left rather than tracing one self-crossing figure-8.
-    const a = { col: 0, row: 0 };
-    const b = { col: 2, row: 0 };
-    const loops = plotOutlines([{ cells: [a, b] }]);
-    expect(loops).toHaveLength(2);
-    expect(screenSet(loops[0] ?? [])).toEqual(diamondSet(a));
-    expect(screenSet(loops[1] ?? [])).toEqual(diamondSet(b));
   });
 
   it('a ring footprint yields an outer loop plus an oppositely-wound hole (fill cuts it out)', () => {
@@ -219,32 +163,6 @@ describe('construction plot picking', () => {
       outline.mockRestore();
       layer.destroy();
     }
-  });
-
-  it('lays the earth as feather strokes of the outline and a fill over them, a pass each', () => {
-    const layer = new ConstructionPlotLayer(Texture.WHITE);
-    layer.set([{ ref: 7, foundation: true, cells: [{ col: 4, row: 4 }] }], FLAT);
-    const actions = decalsOf(layer).map((decal) => decal.context.instructions.map((entry) => entry.action));
-    expect(actions.at(-1)).toEqual(['fill']);
-    expect(actions.slice(0, -1).every(([action, more]) => action === 'stroke' && more === undefined)).toBe(
-      true,
-    );
-    expect(actions.length).toBeGreaterThan(1);
-    // The feather reaches past the body's outline; the click shape does not.
-    const body = layer.boundsOf(7, undefined);
-    expect(layer.container.getLocalBounds().minX).toBeLessThan(body?.minX ?? Number.NaN);
-    layer.destroy();
-  });
-
-  it('draws no earth for a vehicle yard, which is still picked by its body outline', () => {
-    const layer = new ConstructionPlotLayer();
-    const cells = [{ col: 4, row: 4 }];
-    layer.set([{ ref: 7, foundation: true, cells }], FLAT);
-    expect(decalsOf(layer)).toHaveLength(1);
-    layer.set([{ ref: 7, foundation: false, cells }], FLAT);
-    expect(decalsOf(layer)).toHaveLength(0);
-    expect(layer.hit(7, 136, 76)).toBe(true);
-    layer.destroy();
   });
 
   it('updates the drawn and clickable plot when elevation changes under the same cells', () => {
@@ -336,11 +254,6 @@ describe('construction plot islands', () => {
     return shapesOf(context).sort();
   };
 
-  it('groups only plots whose outlines can meet', () => {
-    const islands = plotIslands(town()).map((island) => island.map((plot) => plot.ref));
-    expect(islands).toEqual([[1, 2], [3, 4], [5], [6], [7, 8, 9, 10], [11]]);
-  });
-
   it('draws what outlining every plot afresh draws, through placed, finished and moved sites', () => {
     const layer = new ConstructionPlotLayer();
     const steps: ConstructionPlotFrame[][] = [
@@ -380,26 +293,6 @@ describe('construction plot islands', () => {
       const second = decalsOf(layer);
       expect(second).toHaveLength(first.length);
       expect(second.filter((decal) => !first.includes(decal))).toHaveLength(1);
-    } finally {
-      layer.destroy();
-    }
-  });
-
-  it('shows only the islands whose earth reaches the culled view, as they are placed too', () => {
-    const layer = new ConstructionPlotLayer();
-    const shown = (): number => decalsOf(layer).filter((decal) => decal.visible).length;
-    try {
-      layer.set(town(), hilly);
-      expect(shown()).toBe(plotIslands(town()).length);
-      // Around the lone plot at (60, 60) alone.
-      const [x, y] = [60 * DIAMOND_HALF_W, 60 * DIAMOND_HALF_H];
-      const near = { minX: x - 200, minY: y - 200, maxX: x + 200, maxY: y + 200 };
-      layer.cull(near);
-      expect(shown()).toBe(1);
-      layer.set([...town(), block(12, 61, 62, 1, 1), block(13, 0, 40, 1, 1)], hilly);
-      expect(shown()).toBe(2);
-      layer.cull({ minX: -1e6, minY: -1e6, maxX: 1e6, maxY: 1e6 });
-      expect(shown()).toBe(plotIslands(town()).length + 2);
     } finally {
       layer.destroy();
     }

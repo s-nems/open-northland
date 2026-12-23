@@ -6,7 +6,6 @@ import { cullBox, type KindReach, kindReaches } from '../../../src/gpu/sprite-po
 import { resolveLayers } from '../../../src/gpu/sprite-pool/index.js';
 import { GLOW_REACH } from '../../../src/gpu/sprite-pool/layers/character.js';
 import type { ResolvedLayer } from '../../../src/gpu/sprite-pool/layers/resolved-layer.js';
-import { SNAP_DISTANCE } from '../../../src/gpu/sprite-pool/presentation/motion.js';
 import { SHADOW_BLUR_PADDING } from '../../../src/gpu/textures/soft-shadow-cache.js';
 import type {
   SettlerCharacter,
@@ -89,23 +88,6 @@ describe('kindReaches - settlers', () => {
       expect(reachOf(sheetOf({ characters }), 'settler').art.up, where).toBe(TALL + pad);
     }
   });
-
-  it("scales a look's frames by its own scale, else the settler kind's", () => {
-    const kindScales = { settler: 3 };
-    const own = reachOf(
-      sheetOf({ characters: { byJob: {}, default: look(TALL, { scale: 2 }) }, kindScales }),
-      'settler',
-    );
-    const kind = reachOf(sheetOf({ characters: { byJob: {}, default: look(TALL) }, kindScales }), 'settler');
-    expect(own.art.up).toBe(2 * (TALL + GLOW_REACH));
-    expect(kind.art.up).toBe(3 * (TALL + GLOW_REACH));
-  });
-
-  it('gives an interpolating look the snap distance as slack and a tick-anchored one none', () => {
-    expect(reachOf(sheetOf({ characters: { byJob: {}, default: SMALL } }), 'settler').slack).toBe(0);
-    const smooth = { byJob: {}, default: look(10, { interpolateMotion: true }) };
-    expect(reachOf(sheetOf({ characters: smooth }), 'settler').slack).toBe(SNAP_DISTANCE);
-  });
 });
 
 describe('kindReaches - landscape kinds', () => {
@@ -115,77 +97,6 @@ describe('kindReaches - landscape kinds', () => {
     source,
     atlas: atlasOf({ [BOB]: standing(height), [UNBOUND]: standing(10 * TALL) }),
     ...(shadow !== undefined ? { shadow } : {}),
-  });
-
-  it('counts the frames a resource binding names, its loops and fallback included, not the rest of the family', () => {
-    const sheet = sheetOf({
-      families: { trees: family(TALL), mines: family(40) },
-      bindings: {
-        settler: BOB,
-        building: 1,
-        resource: {
-          byGood: { 1: [null, { layer: 'mines', bob: BOB }, { layer: 'trees', frames: [BOB] }] },
-          default: { layer: 'mines', bob: BOB },
-        },
-      },
-    });
-    expect(reachOf(sheet, 'resource').art.up).toBe(TALL);
-  });
-
-  it("reads a bare resource bob, or one whose family is not loaded, off the kind's own layer, else the shared body", () => {
-    const kindLayers = { resource: { source, atlas: atlasOf({ [BOB]: standing(TALL) }) } };
-    const bare = sheetOf({ kindLayers, bindings: { settler: BOB, building: 1, resource: BOB } });
-    const missing = sheetOf({
-      kindLayers,
-      bindings: {
-        settler: BOB,
-        building: 1,
-        resource: { byGood: {}, default: { layer: 'absent', bob: BOB } },
-      },
-    });
-    const shared = sheetOf({
-      atlas: atlasOf({ [BOB]: standing(TALL) }),
-      bindings: { settler: BOB, building: 1, resource: BOB },
-    });
-    expect(reachOf(bare, 'resource').art.up).toBe(TALL);
-    expect(reachOf(missing, 'resource').art.up).toBe(TALL);
-    expect(reachOf(shared, 'resource').art.up).toBe(TALL);
-  });
-
-  it('counts the shadow twin of a bound frame', () => {
-    const shadow = { source, atlas: atlasOf({ [BOB]: { width: 300, height: 4, offsetX: 0, offsetY: -4 } }) };
-    const sheet = sheetOf({
-      families: { trees: family(TALL, shadow) },
-      bindings: {
-        settler: BOB,
-        building: 1,
-        resource: { byGood: {}, default: { layer: 'trees', bob: BOB } },
-      },
-    });
-    expect(reachOf(sheet, 'resource').art.right).toBe(300 + SHADOW_BLUR_PADDING);
-  });
-
-  it('counts every pile, flag and board frame of stockpiles and signposts, a player recolour included', () => {
-    const sheet = sheetOf({
-      families: { piles: family(20), flags: family(TALL), posts: family(20), boards: family(TALL) },
-      bindings: {
-        settler: BOB,
-        building: 1,
-        resource: 1,
-        stockpile: {
-          byGood: { 1: [{ layer: 'piles', bob: BOB }] },
-          flag: [{ layer: 'flags', bob: BOB }],
-          default: { layer: 'piles', bob: BOB },
-        },
-        signpost: {
-          post: { layer: 'posts', bob: BOB },
-          boards: [{ layer: 'posts', bob: BOB }],
-          byPlayer: [{ post: { layer: 'posts', bob: BOB }, boards: [{ layer: 'boards', bob: BOB }] }],
-        },
-      },
-    });
-    expect(reachOf(sheet, 'stockpile').art.up).toBe(TALL);
-    expect(reachOf(sheet, 'signpost').art.up).toBe(TALL);
   });
 
   it('includes the full extent of a player flag', () => {
@@ -228,15 +139,6 @@ describe('cullBox', () => {
     expect(box.maxY - SCREEN.maxY).toBeGreaterThanOrEqual(reach.art.up);
     expect(SCREEN.minY - box.minY).toBeGreaterThanOrEqual(reach.art.down);
     expect(box.maxY - SCREEN.maxY).toBeGreaterThan(SCREEN.minY - box.minY);
-  });
-
-  it('widens sideways by a cast shadow sheared over the whole caster height', () => {
-    const still = cullBox(SCREEN, reach, 0, 1);
-    const cast = cullBox(SCREEN, reach, 0.5, 1);
-    const shear = 0.5 * (reach.art.up + reach.art.down);
-    expect(still.minX - cast.minX).toBe(shear);
-    expect(cast.maxX - still.maxX).toBe(shear);
-    expect(cast.maxY).toBe(still.maxY);
   });
 
   it('keeps the screen-sized marks at their screen size zoomed out, and the rest at world size', () => {

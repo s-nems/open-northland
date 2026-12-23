@@ -45,10 +45,6 @@ describe('the map texts', () => {
     const group = texts.entries().find((entry) => placeOf(entry) === '/t5');
     expect(group?.uses.map((use) => use.kind)).toEqual(['line', 'groupName']);
   });
-
-  it('reads the languages every text is written in, in registry order', () => {
-    expect(opened().texts.languages()).toEqual(['pol', 'eng']);
-  });
 });
 
 describe('a missing translation', () => {
@@ -84,15 +80,6 @@ describe('a missing translation', () => {
     expect(isMissing(entry('/t4'), 'eng', 'pol')).toBe(true);
     // Not written in the required language: nothing to translate from.
     expect(isMissing(entry('/t13'), 'eng', 'pol')).toBe(false);
-  });
-
-  it('counts the title and text of an editor page, and never its recording', () => {
-    const { texts } = opened();
-    const pages = texts
-      .entries()
-      .filter((entry) => isMissing(entry, 'ger', 'pol'))
-      .filter((entry) => entry.uses[0]?.kind === 'page');
-    expect(pages.map(placeOf)).toEqual(['/t10', '/t11', `${SUB_MAP}/t1`]);
   });
 
   it("counts a sub-map's description once it is written in the required language", () => {

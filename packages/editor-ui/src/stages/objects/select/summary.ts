@@ -74,7 +74,7 @@ export interface SelectionSummaryDeps {
   readonly herds: ReadonlyMap<string, HerdEntry>;
   /** The sections of the selected people, each edit of which changes all of them at once. */
   readonly people: (people: readonly Figure[]) => readonly SectionView[];
-  /** The pool, condition and upgrade rows of the selected buildings under `captions`, an edit of which
+  /** The pool, condition and switch rows of the selected buildings under `captions`, an edit of which
    *  changes all of them. */
   readonly buildings: (buildings: readonly Building[], captions: BuildingHealthCaptions) => HTMLElement[];
   readonly links: RuleLinks;
@@ -282,7 +282,7 @@ export function createSelectionSummary(deps: SelectionSummaryDeps): SelectionSum
     }
     return inspectorRow(own.ownerAll, parts);
   };
-  /** „Punkty życia”, „Zdrowie (%)” and „Bez rozbudowy” of the buildings of `set`, the first two captioned
+  /** „Punkty życia”, „Zdrowie (%)” and the switches of the buildings of `set`, the first two captioned
    *  as theirs where other things are selected too. */
   const buildingsRows = (set: ObjectSet, count: number): HTMLElement[] => {
     const buildings = scope.script.units.filter(
@@ -295,7 +295,7 @@ export function createSelectionSummary(deps: SelectionSummaryDeps): SelectionSum
       condition: alone ? options.condition : own.conditionBuildings,
     });
   };
-  /** „Podstawy”: the owner of them all, the condition of the walls, the pool, condition and tier hold of
+  /** „Podstawy”: the owner of them all, the condition of the walls, the pool, condition and switches of
    *  the buildings, and `animals`, the animals' section's rows; null where none is offered. */
   const basicsSection = (set: ObjectSet, count: number, animals: SectionView | null): SectionView | null => {
     const rows = [

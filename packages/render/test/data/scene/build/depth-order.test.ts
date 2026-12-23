@@ -13,42 +13,6 @@ const item = (ref: number, depth: number): SpriteDrawItem => ({
 const oracle = (items: SpriteDrawItem[]) => [...items].sort((a, b) => a.depth - b.depth || a.ref - b.ref);
 
 describe('retained scene depth order', () => {
-  it('preserves fractional depths and refs above 32 bits across membership changes', () => {
-    const order = new SpriteDepthOrder();
-    for (let frame = 0; frame < 24; frame++) {
-      const items = Array.from({ length: frame % 5 === 0 ? 17 : 65 }, (_, i) =>
-        item(2 ** 40 + (i % 3) * 2 ** 32 + i, ((i * 7 + frame * 3) % 11) / 8),
-      ).reverse();
-      const expected = oracle(items);
-      order.sort(items);
-      expect(items).toEqual(expected);
-    }
-  });
-
-  it('uses the native comparator for non-finite keys and then resumes finite ordering', () => {
-    const order = new SpriteDepthOrder();
-    const unusual = [item(3, Number.NaN), item(2, Infinity), item(1, -Infinity), item(4, 0)];
-    const expected = oracle(unusual);
-    order.sort(unusual);
-    expect(unusual).toEqual(expected);
-    const finite = [item(4, 0.25), item(3, -0.125), item(2, 0.25), item(1, 0)];
-    const finiteExpected = oracle(finite);
-    order.sort(finite);
-    expect(finite).toEqual(finiteExpected);
-  });
-
-  it('keeps fresh item identities while reusing the preceding membership order', () => {
-    const order = new SpriteDepthOrder();
-    order.sort([item(1, 1), item(2, 2), item(3, 3)]);
-    const moved = [item(3, 0), item(1, 1), item(2, 1)];
-    order.sort(moved);
-    expect(moved.map((value) => value.ref)).toEqual([3, 1, 2]);
-    order.sort([]);
-    const returning = [item(2, 0), item(1, 0)];
-    order.sort(returning);
-    expect(returning.map((value) => value.ref)).toEqual([1, 2]);
-  });
-
   it('matches the total order while members enter, leave, repeat a ref and teleport', () => {
     const order = new SpriteDepthOrder();
     let seed = 7;

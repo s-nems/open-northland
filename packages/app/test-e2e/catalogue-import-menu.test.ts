@@ -2,7 +2,7 @@ import { type Browser, chromium, type Page } from 'playwright';
 import type { ViteDevServer } from 'vite';
 import { afterAll, beforeAll, expect, it } from 'vitest';
 import { startAppDevServer } from './dev-server.js';
-import { PAST_THE_GATE, seedSettings } from './settings.js';
+import { BROWSER_ARGS, PAST_THE_GATE, seedSettings } from './settings.js';
 
 /** The map catalogue's import panel, in Chromium over the app's dev server: a mouse press moves focus
  *  between its choices, which only a real browser orders against the panel's own focus handling. */
@@ -20,7 +20,7 @@ let origin = '';
 beforeAll(async () => {
   ({ server, origin } = await startAppDevServer());
   // The headless shell never takes the keyboard from a page, so the window switch needs the full build.
-  browser = await chromium.launch({ channel: 'chromium', args: ['--mute-audio'] });
+  browser = await chromium.launch({ channel: 'chromium', args: BROWSER_ARGS });
 });
 
 afterAll(async () => {

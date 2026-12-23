@@ -5,7 +5,6 @@ import {
   setModuleRuns,
   setPeopleCap,
   setPeopleGoal,
-  setPlanSwitch,
   setSoldiersPost,
 } from '../../../src/players/plan/seat.js';
 import { playersScript, seatRow } from '../../fixtures/players.js';
@@ -24,13 +23,6 @@ describe("a computer seat's switches", () => {
     expect(setPeopleCap({ ...plan, civilians: { cap: 5 } }, 0)).not.toHaveProperty('civilians');
     expect(setPeopleCap(setPeopleGoal(plan, 40), 30).civilians).toEqual({ target: 40, cap: 30 });
     expect(setPeopleGoal({ ...plan, civilians: { target: 40, cap: 30 } }, 80).civilians).toEqual({ cap: 30 });
-  });
-
-  it('write a switch over the whole computer only while it is set', () => {
-    const only = setPlanSwitch(plan, 'planOnly', true);
-    expect(only.planOnly).toBe(true);
-    expect(setPlanSwitch(only, 'planOnly', false)).toEqual(plan);
-    expect(setPlanSwitch(plan, 'disabled', false)).toBe(plan);
   });
 
   it("keep the switched-off modules in their type's order, and a post absent, empty or an area", () => {

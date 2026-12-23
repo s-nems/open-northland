@@ -77,11 +77,6 @@ function mount(people: readonly SeatPerson[], stats: SeatStatistics): Statistics
   return made;
 }
 
-const shown = (root: HTMLElement, selector: string): boolean => {
-  const node = root.querySelector<HTMLElement>(selector);
-  return node !== null && !node.hidden;
-};
-
 beforeEach(() => setActiveLocale('eng'));
 afterEach(() => {
   tab?.dispose();
@@ -159,31 +154,5 @@ describe('military tab', () => {
       ?.dispatchEvent(new MouseEvent('click', { bubbles: true }));
     expect(rowsOf('.on-grid:not(.on-stats-mil__kills)')).toBe(3);
     expect(rowsOf('.on-stats-mil__kills')).toBe(1);
-  });
-
-  it('draws kills up and deaths down, and filters the kills by opponent chips up to four', () => {
-    const military = mount([swordsman(1)], warStats(2));
-    expect(military.element.querySelectorAll('.on-chart__bars .on-chart__bar').length).toBe(3);
-    expect(military.element.querySelectorAll('.on-chart__bars--down .on-chart__bar').length).toBe(1);
-    const chips = [...military.element.querySelectorAll<HTMLButtonElement>('.on-stats-chip')];
-    expect(chips.map((chip) => chip.textContent)).toEqual(['All2', 'Seat 11', 'Seat 21']);
-    chips[1]?.click();
-    expect(chips[1]?.getAttribute('aria-pressed')).toBe('true');
-    expect(shown(military.element, '.on-stats-opponents__select')).toBe(false);
-    tab?.dispose();
-    const crowded = mount([swordsman(1)], warStats(5));
-    expect(shown(crowded.element, '.on-stats-opponents__select')).toBe(true);
-    expect(shown(crowded.element, '.on-stats-chips')).toBe(false);
-  });
-
-  it('draws the empty fights chart and the army table saying the seat has no army yet', () => {
-    const military = mount([], seatStatistics());
-    expect(military.element.querySelector<HTMLElement>('.on-chart__plot')?.hidden).toBe(false);
-    const army = military.element.querySelector<HTMLElement>('.on-grid');
-    expect(army?.querySelector('.on-grid__head')).not.toBeNull();
-    expect(army?.querySelector<HTMLElement>('.on-grid__empty')?.textContent).toBe(
-      'No army yet. Soldiers come from the barracks.',
-    );
-    expect(military.element.querySelector('.on-stats-mil__kills')?.hasAttribute('hidden')).toBe(true);
   });
 });

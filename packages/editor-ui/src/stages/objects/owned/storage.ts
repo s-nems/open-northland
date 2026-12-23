@@ -9,7 +9,7 @@ import type { EditorMessages } from '../../../i18n/index.js';
 import type { PlayerChoices } from '../../../units/choices.js';
 import { buildingName, contentName, controlName } from '../../../units/names.js';
 import { createOffersBlock } from '../../../units/offers.js';
-import { stockList } from '../../../units/stock.js';
+import { buildingShelves, stockList } from '../../../units/stock.js';
 import type { InspectorNotes, Section } from '../inspector/parts.js';
 
 /** The key of the stock's controls, which the keyboard finds again once they are drawn anew. */
@@ -55,7 +55,7 @@ export function stockSection(deps: StorageDeps, notes: InspectorNotes): Section<
         stock,
         enabled: true,
         goods: deps.choices.goods,
-        slots: deps.choices.stockSlots(unit),
+        slots: buildingShelves(deps.choices, unit),
         goodName: (good) => contentName(deps.words, deps.choices, 'good', good),
         goodIcons: deps.goodIcons,
         told: notes.told,

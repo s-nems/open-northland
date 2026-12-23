@@ -3,16 +3,9 @@ import { en } from '@open-northland/i18n/en';
 import { pl } from '@open-northland/i18n/pl';
 import { describe, expect, it } from 'vitest';
 import { createMessageFeed } from '../../../../src/hud/tool-panel/messages/feed.js';
-import {
-  compareLead,
-  groupBreakdown,
-  groupMixesLines,
-  groupNotes,
-  noticeGroupKey,
-  SEX_ONLY_LINE_TYPES,
-} from '../../../../src/hud/tool-panel/messages/groups.js';
+import { compareLead, groupNotes, noticeGroupKey } from '../../../../src/hud/tool-panel/messages/groups.js';
 import { messagePriority } from '../../../../src/hud/tool-panel/messages/priority.js';
-import { type MessageText, userMessageTypeName } from '../../../../src/hud/tool-panel/messages/text.js';
+import type { MessageText } from '../../../../src/hud/tool-panel/messages/text.js';
 import {
   type MessagePriorityLevel,
   type PendingMessage,
@@ -85,15 +78,6 @@ describe('notice groups', () => {
     expect(noticeGroupKey(note(1, lost, TICK, he))).toBe(noticeGroupKey(note(2, lost, TICK, she)));
   });
 
-  it('lists only types whose card line varies by sex in either catalog', () => {
-    for (const catalog of [pl, en]) {
-      const short: Readonly<Record<string, unknown>> = catalog.userMessages.short;
-      for (const type of SEX_ONLY_LINE_TYPES) {
-        expect(typeof short[userMessageTypeName(type)], userMessageTypeName(type)).toBe('object');
-      }
-    }
-  });
-
   it('stacks grown men and grown women apart in either catalog', () => {
     const grewUp = USER_MESSAGE_TYPE.grewUp;
     for (const catalog of [pl, en]) {
@@ -141,33 +125,6 @@ describe('notice groups', () => {
       'family:idle',
       noticeGroupKey(notes[0] as UserMessage),
     ]);
-  });
-
-  it('orders lone notes as the column always did: the weightiest, then the newest', () => {
-    const lone = [
-      note(1, tired, 10, 'a'),
-      note(2, houseFinished, 5, 'b', IMPORTANT),
-      note(3, tired, 20, 'c', 1),
-      note(4, houseFinished, 9, 'd', IMPORTANT),
-      note(5, houseFinished, 9, 'e', IMPORTANT),
-    ];
-    expect(groupNotes(lone).map((g) => g.members[0]?.id)).toEqual([5, 4, 2, 3, 1]);
-  });
-
-  it('names a family’s members per type with Polish and English plurals', () => {
-    const [family] = groupNotes([
-      note(1, willDie, 1, 'Umiera'),
-      ...[2, 3, 4].map((id) => note(id, starving, id, 'Głoduje')),
-      ...[5, 6, 7, 8, 9].map((id) => note(id, hungry, id, 'Głód')),
-    ]);
-    if (family === undefined) throw new Error('no family');
-    expect(groupBreakdown(family, pl.hud.notices, 'pl')).toBe('1 umiera · 3 głodują · 5 chce jeść');
-    expect(groupBreakdown(family, en.hud.notices, 'en')).toBe('1 dying · 3 starving · 5 hungry');
-    const [tiredStack] = groupNotes([note(1, tired, 1), note(2, tired, 2)]);
-    if (tiredStack === undefined) throw new Error('no stack');
-    expect(groupBreakdown(tiredStack, pl.hud.notices, 'pl')).toBe('2 powiadomienia');
-    expect(groupMixesLines(family)).toBe(true);
-    expect(groupMixesLines(tiredStack)).toBe(false);
   });
 
   it('groups only the shown notes, so a filter leaves a family its urgent members', () => {

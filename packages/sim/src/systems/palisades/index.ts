@@ -42,6 +42,7 @@ import { canonicalById, NodeBuckets } from '../spatial/nodes.js';
 import { scaledBill } from '../stores/construction.js';
 import { releaseWallBreaches } from './breach.js';
 import { mapEdgeWallWalk } from './map-edge.js';
+import { joinedPieceAllowance } from './pieces.js';
 
 export type PalisadeGateAxis = 0 | 1 | 2;
 
@@ -73,7 +74,8 @@ export function placementWalkOf(terrain: TerrainGraph, type: ScriptLandscapeType
 }
 
 /** A reusable placement query shared by the UI ghost and command application: the blocker grid, then the
- *  ground rule a road shares on every body cell. `waivedGround` names stamps the site may stand over. */
+ *  ground rule a road shares on every body cell. `waivedGround` names stamps the site may stand over; a
+ *  piece laid for `owner` stands over the pieces it joins instead. */
 export function palisadePlacementProbe(
   world: World,
   content: SystemContext['content'],
@@ -81,17 +83,32 @@ export function palisadePlacementProbe(
   gfxIndex: number,
   overUpgradeGround = false,
   waivedGround: readonly PalisadeGroundWaiver[] = [],
+  owner?: number,
 ): PlacementProbe | null {
   const type = palisadeType(terrain, gfxIndex);
   if (type === undefined) return null;
   const body = placementWalkOf(terrain, type);
   const grid = placementBlockerGrid(world, content, terrain);
   const allowances = new Map(waivedGround.map((w) => [w.y * terrain.width + w.x, w]));
-  const allowance = allowances.size === 0 ? undefined : (slot: number) => allowances.get(slot);
+  const waived = allowances.size === 0 ? undefined : (slot: number) => allowances.get(slot);
+  const joined = joinedPieceAllowance(world, terrain, type, owner);
   return {
-    canPlace: (x, y) =>
-      canPlacePalisadeAnchor(grid, body, x, y, overUpgradeGround, allowance) &&
-      body.every((c) => lineGroundOpen(world, content, x + footprintCellDx(y, c), y + c.dy)),
+    canPlace: (x, y) => {
+      // Only a body that lies over a wall has a joined piece to look for.
+      const overWall = body.some(
+        (c) => (grid.palisadeBody[(y + c.dy) * terrain.width + x + footprintCellDx(y, c)] ?? 0) > 0,
+      );
+      const meets = overWall ? joined(x, y) : undefined;
+      // A slot is allowed what either source allows it: a joined piece's body or the caller's waiver.
+      const allowance =
+        meets === undefined || waived === undefined
+          ? (meets ?? waived)
+          : (slot: number) => meets(slot) ?? waived(slot);
+      return (
+        canPlacePalisadeAnchor(grid, body, x, y, overUpgradeGround, allowance) &&
+        body.every((c) => lineGroundOpen(world, content, x + footprintCellDx(y, c), y + c.dy))
+      );
+    },
   };
 }
 
@@ -156,6 +173,7 @@ export function createPalisade(
     repairPerStrike: wall.repairPerStrike,
     reservation: null,
     gate: wall.gate === undefined ? null : { ...wall.gate },
+    ...(wall.joints === undefined ? {} : { piece: true as const }),
   });
   world.add(e, Health, { hitpoints, max });
   world.add(e, Stockpile, { amounts: new Map<number, number>() });
@@ -210,6 +228,7 @@ export function setPalisadeGate(
     repairPerStrike: target.wall.repairPerStrike,
     reservation: current.reservation === null ? null : { ...current.reservation },
     gate: { ...target.wall.gate },
+    ...(current.piece === true ? { piece: true as const } : {}),
   });
   const health = world.tryMut(command.palisade, Health);
   const max = ruledBuildingPool(world, target.wall.maxHitpoints);
@@ -375,9 +394,11 @@ function palisadesByNode(world: World): NodeBuckets {
   return new NodeBuckets(world, canonicalById(world.query(Palisade, Position)));
 }
 
+/** The post of a line on a node: neither a gate nor a piece laid on its own, which no gate is cut into. */
 function wallAt(byNode: NodeBuckets, world: World, hx: number, hy: number): Entity | null {
   for (const e of byNode.at(hx, hy)) {
-    if (world.get(e, Palisade).gate === null) return e;
+    const wall = world.get(e, Palisade);
+    if (wall.gate === null && wall.piece !== true) return e;
   }
   return null;
 }
@@ -641,6 +662,7 @@ export function placePalisade(
       command.gfxIndex,
       command.overUpgradeGround === true,
       command.waivedGround,
+      command.owner,
     );
     if (probe === null || !probe.canPlace(command.x, command.y)) return;
   }

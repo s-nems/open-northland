@@ -16,7 +16,7 @@ export const FOOD = 7;
 export const BREAD = 8;
 /** The stock categories the fixture's goods sit in (food, military). */
 export const FOOD_TAB = 0;
-export const MILITARY_TAB = 6;
+const MILITARY_TAB = 6;
 const SHELF = 45;
 export const SWORDS_AT_A = 12;
 export const FOOD_AT_A = 20;

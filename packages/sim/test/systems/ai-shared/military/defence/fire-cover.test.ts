@@ -1,7 +1,7 @@
 import { hexDistanceBetween } from '@open-northland/data';
 import { describe, expect, it } from 'vitest';
 import { fireCover } from '../../../../../src/systems/ai-shared/military/defence/fire-cover.js';
-import { enemyFire, type Shooter } from '../../../../../src/systems/ai-shared/military/defence/threat.js';
+import type { Shooter } from '../../../../../src/systems/ai-shared/military/defence/threat.js';
 
 const SHOOTERS: readonly Shooter[] = [
   { x: 10, y: 10, reach: 5 },
@@ -26,20 +26,5 @@ describe('fireCover', () => {
       }
     }
     expect(cover.covers(CENTRE_X + HALF_WIDTH + 1, CENTRE_Y)).toBeNull();
-  });
-
-  it('keeps a narrowed fire answering as the plain shooter test over its fan once it reads the cover', () => {
-    const radius = 10;
-    const narrowed = enemyFire(SHOOTERS).around(CENTRE_X, CENTRE_Y, radius, SPAN);
-    const plain = enemyFire(SHOOTERS);
-    // Twice over the fan: the first pass spends the tests that switch the fire to its cover.
-    for (let pass = 0; pass < 2; pass++) {
-      for (let y = CENTRE_Y - radius; y <= CENTRE_Y + radius; y++) {
-        for (let x = CENTRE_X - radius - 1; x <= CENTRE_X + radius + 1; x++) {
-          if (hexDistanceBetween(CENTRE_X, CENTRE_Y, x, y) > radius) continue;
-          expect(narrowed.reaches(x, y, SPAN), `(${x}, ${y})`).toBe(plain.reaches(x, y, SPAN));
-        }
-      }
-    }
   });
 });

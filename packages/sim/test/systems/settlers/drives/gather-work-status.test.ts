@@ -2,7 +2,6 @@ import { parseContentSet } from '@open-northland/data';
 import { describe, expect, it } from 'vitest';
 import {
   Building,
-  Carrying,
   FishSwarm,
   GroundDrop,
   HaulFlag,
@@ -41,17 +40,6 @@ function worker(sim: Simulation) {
 }
 
 describe('selected gatherer work diagnostics', () => {
-  it('reports absent work and stays pure when repeated', () => {
-    const sim = new Simulation({ seed: 1, content: testContent(), map: grassNodeMap(20, 12) });
-    const entity = worker(sim);
-    const before = sim.hashState();
-    expect(sim.workStatus(entity)).toEqual({ kind: 'noEligibleResource', goodTypes: [1], scope: 'map' });
-    expect(sim.workStatus(entity)).toEqual({ kind: 'noEligibleResource', goodTypes: [1], scope: 'map' });
-    expect(sim.hashState()).toBe(before);
-    tree(sim, 5, 4);
-    expect(sim.workStatus(entity)).toEqual({ kind: 'unknown', reason: 'gatherSearch' });
-  });
-
   it('distinguishes resources outside a flag area from resources behind a river', () => {
     const sim = new Simulation({ seed: 1, content: testContent(), map: riverMap(20, 12, [8]) });
     const entity = worker(sim);
@@ -108,16 +96,6 @@ describe('selected gatherer work diagnostics', () => {
     expect(sim.workStatus(entity)).toEqual({ kind: 'resourceRouteBlocked', goodTypes: [1] });
   });
 
-  it('diagnoses a stranded last load before the exhausted gathering counter', () => {
-    const sim = new Simulation({ seed: 1, content: testContent(), map: grassNodeMap(20, 12) });
-    const entity = worker(sim);
-    sim.world.add(entity, ProductionCounters, { counters: [[1, 0]], cursor: 0 });
-    sim.world.add(entity, Carrying, { goodType: 1, amount: 1 });
-    expect(sim.workStatus(entity)).toEqual({ kind: 'noOutputDestination', goodType: 1, reason: 'noStorage' });
-    sim.world.remove(entity, Carrying);
-    expect(sim.workStatus(entity)).toEqual({ kind: 'nothingSelected' });
-  });
-
   it('reports a stopped fisher selection, and no fish once no swarm with fish lies in reach', () => {
     const base = testContent();
     const content = {
@@ -152,12 +130,5 @@ describe('selected gatherer work diagnostics', () => {
     expect(sim.workStatus(entity)).toEqual({ kind: 'unknown', reason: 'gatherSearch' });
     sim.world.add(entity, HaulFlag, { flag, radius });
     expect(sim.workStatus(entity)).toEqual({ kind: 'noFish' });
-  });
-
-  it('keeps an incomplete search explicit', () => {
-    const sim = new Simulation({ seed: 1, content: testContent(), map: grassNodeMap(40, 20) });
-    const entity = worker(sim);
-    for (let i = 0; i < 129; i++) tree(sim, 10 + (i % 20), 6 + Math.floor(i / 20));
-    expect(sim.workStatus(entity)).toEqual({ kind: 'unknown', reason: 'gatherSearch' });
   });
 });

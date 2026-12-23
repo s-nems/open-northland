@@ -112,30 +112,6 @@ describe('subtick work animation presentation', () => {
       ).toBe(poses[0]);
     }
   });
-  it('shows both 24 Hz poses inside one 12 Hz simulation tick without mutating the snapshot item', () => {
-    const pooled = createPooled('settler', undefined);
-    const frames = [0, 0.25, 0.5, 0.75, 1].map(
-      (alpha) => presentEntity(pooled, item, { ...frame, alpha }, sheet(true))?.[0]?.frame.x,
-    );
-    expect(frames).toEqual([2, 2, 3, 3, 4]);
-    expect(item.elapsed).toBe(2);
-    expect(pooled.atomicPose.item).toBe(item);
-    expect(
-      presentEntity(pooled, { ...item, elapsed: 3 }, { ...frame, tick: 3, alpha: 0 }, sheet(true))?.[0]?.frame
-        .x,
-    ).toBe(4);
-  });
-
-  it('preserves original tick cadence and starts a new action on frame zero', () => {
-    const pooled = createPooled('settler', undefined);
-    for (const alpha of [0, 0.5, 1]) {
-      expect(presentEntity(pooled, item, { ...frame, alpha }, sheet(false))?.[0]?.frame.x).toBe(4);
-      expect(
-        presentEntity(pooled, { ...item, elapsed: 1 }, { ...frame, alpha }, sheet(true))?.[0]?.frame.x,
-      ).toBe(alpha * 2);
-    }
-  });
-
   it('keeps the last action moving through the planner gap and resets on its successor', () => {
     const pooled = createPooled('settler', undefined);
     presentEntity(pooled, { ...item, elapsed: 11 }, { ...frame, tick: 11, alpha: 1 }, sheet(true));

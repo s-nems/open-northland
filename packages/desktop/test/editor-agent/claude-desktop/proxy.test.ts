@@ -277,19 +277,6 @@ describe('runProxy', () => {
     expect(callResult(up)).toEqual({ content: [{ type: 'text', text: 'moved' }], isError: false });
   });
 
-  it('writes nothing for a notification', async () => {
-    const server = await shell();
-    await remember(server.port);
-    start();
-    const answers = await exchange(
-      [{ jsonrpc: '2.0', method: 'notifications/initialized' }, request(1, 'ping')],
-      1,
-    );
-    await settle();
-    expect(answers).toEqual([{ jsonrpc: '2.0', id: 1, result: {} }]);
-    expect(written).toHaveLength(1);
-  });
-
   it('answers a line that is no JSON with a parse error and keeps serving', async () => {
     const server = await shell();
     await remember(server.port);

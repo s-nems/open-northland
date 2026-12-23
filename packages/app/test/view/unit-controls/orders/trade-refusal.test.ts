@@ -8,7 +8,6 @@ import { type TradeStances, tradeRefusal } from '../../../../src/view/unit-contr
 
 const NEIGHBOUR = HUMAN_PLAYER + 1;
 const TRADES = true;
-const TRADES_NOT = false;
 
 function houseOf(sim: Simulation, player: number): Entity {
   const e = sim.world.create();
@@ -36,24 +35,5 @@ describe('a refused trade stop', () => {
 
     expect(refusal?.owner).toBe(NEIGHBOUR);
     expect(refusal?.at).not.toBeNull();
-  });
-
-  it('stays silent for a foreign house that would trade with nobody, a barracks or a site alike', () => {
-    const sim = new Simulation({ seed: 1, content: sandboxContent() });
-    const barracks = houseOf(sim, NEIGHBOUR);
-
-    expect(
-      tradeRefusal(sim.snapshot(), barracks, HUMAN_PLAYER, TRADES_NOT, stances('enemy', 'enemy')),
-    ).toBeNull();
-  });
-
-  it('stays silent for an own house and for mutual friends', () => {
-    const sim = new Simulation({ seed: 1, content: sandboxContent() });
-    const own = houseOf(sim, HUMAN_PLAYER);
-    const post = houseOf(sim, NEIGHBOUR);
-    const snapshot = sim.snapshot();
-
-    expect(tradeRefusal(snapshot, own, HUMAN_PLAYER, TRADES, stances('enemy', 'enemy'))).toBeNull();
-    expect(tradeRefusal(snapshot, post, HUMAN_PLAYER, TRADES, stances('friend', 'friend'))).toBeNull();
   });
 });

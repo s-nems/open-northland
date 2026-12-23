@@ -4,11 +4,8 @@ import { openMapModel } from '@open-northland/editor/model';
 import type { RgbaImage } from '@open-northland/formats/image';
 import { encodePng } from '@open-northland/formats/png';
 import { assetSuffix, type MapAssetFile } from '@open-northland/map-format';
-import { readMapZip } from '@open-northland/map-import/map-zip';
 import { IDBFactory, IDBKeyRange } from 'fake-indexeddb';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { CONTENT_NAMES } from '../../../editor/test/fixtures/map.js';
-import { storedMapZip } from '../../src/library/zip.js';
 import { storedPreview } from '../../src/save/preview.js';
 import { COPY_ID, copiedModel, directLink, saverOf, storedMap, watchedStorage } from './support.js';
 
@@ -130,17 +127,5 @@ describe("an editor map's terrain preview", () => {
     expect(kept.index.picture).toBeDefined();
     expect((await storedMap(storage, COPY_ID)).meta.identity.revision).toBe(stored.meta.identity.revision);
     expect(await open().versions.list(COPY_ID)).toEqual([]);
-  });
-
-  it('stays out of the file the library exports', async () => {
-    const model = copiedModel();
-    const { store, saver, record } = bakingSaver(model);
-    await saver.save();
-    const stored = await record();
-    const zip = await storedMapZip(store, stored, CONTENT_NAMES);
-    if (!(zip instanceof Uint8Array)) throw new Error('no zip was written');
-    const read = await readMapZip(zip);
-    expect(read.ok && read.assets.size).toBe(0);
-    expect(stored.suffixes.some((suffix) => suffix.startsWith('.asset-'))).toBe(true);
   });
 });

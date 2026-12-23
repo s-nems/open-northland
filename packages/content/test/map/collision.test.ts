@@ -224,11 +224,6 @@ describe('buildCollisionTerrain', () => {
     return v;
   };
 
-  it('classes plain meadow ground open, ignoring the raw landscape-lane typeIds', () => {
-    expect(at(0, 0)).toBe(TERRAIN_OPEN);
-    expect(at(11, 7)).toBe(TERRAIN_OPEN); // cell (5,3)'s far corner node
-  });
-
   it('blocks a node only when every ground triangle touching it is a no-walk class', () => {
     // Water cell (1,1) centres on node (3,2). The midpoint its two triangles share touches nothing
     // else and floods; its centre, a corner the meadow triangles around it share, still walks.

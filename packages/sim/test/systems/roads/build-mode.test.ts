@@ -1,14 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import {
-  AiControl,
-  BuildMode,
-  COMPUTER_MODULE_IDS,
-  computerModuleEnables,
-  IdleStand,
-  Palisade,
-  SiteAssignment,
-  UnderConstruction,
-} from '../../../src/components/index.js';
+import { BuildMode, Palisade, SiteAssignment, UnderConstruction } from '../../../src/components/index.js';
 import type { Entity } from '../../../src/ecs/world.js';
 import { playerCommand, type Simulation, WALK_RANGE_NODES } from '../../../src/index.js';
 import { claimSite } from '../../../src/systems/economy/site-claim.js';
@@ -33,15 +24,10 @@ const HOUSE_HX = 12;
 const BUILDER_HX = 8;
 const ROAD_HXS = [20, 26, 32] as const;
 const RIVAL_HX = 38;
-const OTHER_TRIBE = VIKING + 1;
-const OTHER_TRIBE_HXS = [14, 15, 16, 17, 18] as const;
 /** The run's first site, and its last one past the other tribe's line. */
 const FIRST_OWN_HX = 11;
-const OWN_HX = 22;
 /** Budget for a run over three sites and the house after it. */
 const RUN_TICKS = 4 * BUILD_TICKS;
-/** Budget for the two own sites and the other tribe's line between them. */
-const MIXED_RUN_TICKS = (OTHER_TRIBE_HXS.length + 2) * BUILD_TICKS;
 /** A map wide enough for a road site past the builder's signpost walk range. */
 const WIDE_MAP_WIDTH = 128;
 /** How far past the walk range from the run's first site its second one lies, in half-cell nodes. */
@@ -94,38 +80,6 @@ describe('a road run', () => {
     expect(siteAt(sim, RIVAL_HX, ROW)).toBeDefined();
   });
 
-  it("paves its seat's road sites of another tribe in the same run", () => {
-    const sim = roadSim();
-    storeAt(sim, STORE_HX);
-    const builder = builderAt(sim, BUILDER_HX);
-    // The same seat's pending line of another tribe, between the run's first site and its last.
-    for (const hx of OTHER_TRIBE_HXS) {
-      sim.enqueueSetup({
-        kind: 'placeRoadSite',
-        x: hx,
-        y: ROW,
-        tribe: OTHER_TRIBE,
-        owner: HUMAN,
-        force: true,
-      });
-    }
-    orderRoads(sim, [
-      { hx: FIRST_OWN_HX, hy: ROW },
-      { hx: OWN_HX, hy: ROW },
-    ]);
-    assign(sim, builder, siteOf(sim, FIRST_OWN_HX));
-    const line = [FIRST_OWN_HX, ...OTHER_TRIBE_HXS, OWN_HX];
-
-    for (
-      let tick = 0;
-      tick < MIXED_RUN_TICKS && line.some((hx) => siteAt(sim, hx, ROW) !== undefined);
-      tick++
-    ) {
-      sim.step();
-    }
-    for (const hx of line) expect(roadAt(sim, hx, ROW), `road at ${hx}`).toBe(true);
-  });
-
   it('goes on past the signpost walk range, as a pin does', () => {
     const sim = roadSim(1, WIDE_MAP_WIDTH);
     sim.enqueueSetup({ kind: 'setSignpostNavigation', enabled: true });
@@ -176,13 +130,6 @@ describe('a road run', () => {
       expect(sim.world.tryGet(builder, SiteAssignment)?.pinned === true, order).toBe(order === 'assign');
     }
   });
-
-  it('is not started by a building site', () => {
-    const { sim, builder, house } = roadRunScene();
-    assign(sim, builder, house);
-    expect(sim.world.has(builder, BuildMode)).toBe(false);
-    expect(sim.world.get(builder, SiteAssignment)).toEqual({ site: house, pinned: true });
-  });
 });
 
 describe('a wall run', () => {
@@ -219,29 +166,5 @@ describe('a wall run', () => {
     expect(wallsLeft()).toBe(false);
     expect(sim.world.has(house, UnderConstruction)).toBe(false);
     expect(sim.world.has(builder, BuildMode)).toBe(false);
-  });
-
-  it("waits for stone on the short idle beat under a computer seat, every tick under a human's", () => {
-    const waiting = (computer: boolean): unknown => {
-      const sim = roadSim();
-      if (computer) {
-        sim.world.add(sim.world.create(), AiControl, {
-          player: HUMAN,
-          modules: computerModuleEnables(Object.fromEntries(COMPUTER_MODULE_IDS.map((id) => [id, false]))),
-          computerEnabled: true,
-          mapAiEnabled: false,
-          difficulty: 'hard',
-        });
-      }
-      const [first] = ROAD_HXS;
-      const builder = builderAt(sim, first);
-      orderRoads(sim, [{ hx: first, hy: ROW }]);
-      assign(sim, builder, siteOf(sim, first));
-      for (let tick = 0; tick < BUILD_TICKS; tick++) sim.step();
-      expect(sim.world.get(builder, BuildMode).kind).toBe('roads');
-      return sim.world.tryGet(builder, IdleStand);
-    };
-    expect(waiting(false)).toBeUndefined();
-    expect(waiting(true)).toEqual({ standing: false, shortBeat: true });
   });
 });

@@ -323,6 +323,8 @@ export interface OwnResultArgs {
   } & InPercent;
   /** Send every wild animal with id `objectId` into the circle of `range` around `point` and keep it there. */
   readonly SendAnimals: { readonly objectId: number; readonly point: MissionPoint; readonly range: number };
+  /** Whether the wild animals of group `objectId` stand on their own points, alone. */
+  readonly SetAnimalsHoldPlace: { readonly objectId: number; readonly active: boolean };
   /** As `SetMapAreaMarker`, with a ring of fire on the ground in place of the work flags. */
   readonly SetMapAreaMarkerFire: {
     readonly point: MissionPoint;
@@ -563,6 +565,7 @@ export const OWN_RESULT_NAMES = [
   'FixCameraPosition',
   'UnfixCameraPosition',
   'SendAnimals',
+  'SetAnimalsHoldPlace',
   'SetMapAreaMarkerFire',
   'SendHumanAlongRoute',
   'SendVehicleAlongRoute',

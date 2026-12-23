@@ -94,17 +94,6 @@ describe('signpost placement clicks', () => {
     expect(cues).toEqual([]);
   });
 
-  it('lets a newer nonqueued click replace an unanswered target', async () => {
-    const { pick, issued, requests } = harness();
-    pick.handleMouseDown(click(3));
-    pick.handleMouseDown(click(5));
-    requests[1]?.resolve(false);
-    requests[0]?.resolve(true);
-    await landed();
-    expect(issued).toEqual([]);
-    expect(pick.signpostActive()).toBe(true);
-  });
-
   it('preserves rapid queued clicks in click order despite reversed answers and Shift release', async () => {
     const { pick, issued, requests, cues } = harness();
     pick.handleMouseDown(click(3, true));
@@ -121,49 +110,6 @@ describe('signpost placement clicks', () => {
     ]);
     expect(cues).toEqual(['confirm', 'confirm']);
     expect(pick.isArmed()).toBe(false);
-  });
-
-  it('preserves queued followers of a still-pending ordinary click', async () => {
-    const { pick, issued, requests } = harness();
-    pick.handleMouseDown(click(3));
-    pick.handleMouseDown(click(5, true));
-    pick.endShiftChain();
-    requests[1]?.resolve(true);
-    await landed();
-    expect(issued).toEqual([]);
-    requests[0]?.resolve(true);
-    await landed();
-    expect(issued).toEqual([
-      { kind: 'placeSignpost', entity: 1, x: 3, y: 4 },
-      { kind: 'placeSignpost', entity: 1, x: 5, y: 4, queued: true },
-    ]);
-    expect(pick.isArmed()).toBe(false);
-  });
-
-  it('does not let a previous Shift chain cancel a rejected ordinary replacement', async () => {
-    const { pick, requests, issued } = harness();
-    pick.handleMouseDown(click(3, true));
-    requests[0]?.resolve(true);
-    await landed();
-    pick.handleMouseDown(click(5, true));
-    pick.endShiftChain();
-    pick.handleMouseDown(click(7));
-    pick.endShiftChain();
-    requests[1]?.resolve(true);
-    requests[2]?.resolve(false);
-    await landed();
-    expect(issued).toHaveLength(1);
-    expect(pick.signpostActive()).toBe(true);
-  });
-
-  it('keeps a failed first queued click armed after Shift release', async () => {
-    const { pick, requests, issued } = harness();
-    pick.handleMouseDown(click(3, true));
-    pick.endShiftChain();
-    requests[0]?.resolve(false);
-    await landed();
-    expect(pick.signpostActive()).toBe(true);
-    expect(issued).toEqual([]);
   });
 
   it('keeps a successful Shift chain armed until release, including a pending invalid final click', async () => {

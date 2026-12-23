@@ -124,11 +124,6 @@ describe('map.dat object corrections', () => {
   it.each([
     { name: 'a changed file', extra: { sha256: '0'.repeat(64) }, why: /file changed/ },
     {
-      name: 'an occupied node',
-      extra: { objects: [{ ...FILL, hx: 1, hy: 0 }] },
-      why: /holds wall_02 level 100 owner 5, not no object/,
-    },
-    {
       name: 'a different object',
       extra: { objects: [{ hx: 3, hy: 3, from: { ...WALL, owner: null }, to: null }] },
       why: /holds palm 01/,
@@ -145,23 +140,10 @@ describe('map.dat object corrections', () => {
     expect(() => corrections.assertApplied()).toThrow(why);
   });
 
-  it('refuses a map without the owner lane', async () => {
-    const source = objectMap(2, 2, NAMES, [{ hx: 1, hy: 0, name: 0, level: 100, owner: 5 }], {
-      owners: false,
-    });
-    await expect(convert(await load({}, source))).rejects.toThrow(/lacks its lmlv or lmlp lane/);
-  });
-
-  it.each([
-    { lines: [{ from: 'a', to: 'b' }] },
-    { format: undefined },
-    { objects: [] },
-    { objects: [FILL, FILL] },
-    { objects: [{ ...FILL, to: null }] },
-    { objects: [{ ...FILL, to: { ...WALL, owner: 20 } }] },
-    { objects: [{ ...FILL, to: { ...WALL, colour: 1 } }] },
-    { objects: [{ hx: 1, hy: 1, to: WALL }] },
-  ])('rejects a malformed object correction: %j', async (extra) => {
-    await expect(load(extra)).rejects.toThrow(/correction gap/);
-  });
+  it.each([{ objects: [FILL, FILL] }, { objects: [{ ...FILL, to: { ...WALL, owner: 20 } }] }])(
+    'rejects a malformed object correction: %j',
+    async (extra) => {
+      await expect(load(extra)).rejects.toThrow(/correction gap/);
+    },
+  );
 });

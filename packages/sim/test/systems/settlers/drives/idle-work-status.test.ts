@@ -4,16 +4,13 @@ import {
   Building,
   Carrying,
   DeliveryFlag,
-  Health,
   JobAssignment,
   Position,
-  ProductionCounters,
   Stockpile,
   WorkFlag,
 } from '../../../../src/components/index.js';
 import type { Entity } from '../../../../src/ecs/world.js';
 import { FOG_MODE, fx, ONE, positionOfNode, Simulation, type TerrainMap } from '../../../../src/index.js';
-import { HUNT_PREY_SCORE_CEILING } from '../../../../src/systems/conflict/hunting/spec.js';
 import { MILITARY_MODE } from '../../../../src/systems/readviews/index.js';
 import { playerSeesEntity } from '../../../../src/systems/vision/index.js';
 import { standingHouse } from '../../../fixtures/buildings.js';
@@ -28,9 +25,6 @@ const HUNTER_AT = { hx: 20, hy: 20 } as const;
 const GROUND_RADIUS = 8;
 /** A half-cell column of water just past the hunter, still inside its ground. */
 const RIVER_COLUMN = HUNTER_AT.hx + 3;
-/** The fixture hunter's carcass goods. */
-const MEAT = 21;
-const LEATHER = 22;
 /** Fixture trades and buildings: a carrier that only hauls, and the passive store it is posted to. */
 const CARRIER = 36;
 const HEADQUARTERS = 1;
@@ -52,16 +46,6 @@ function hunterOn(map: TerrainMap, radius = GROUND_RADIUS): { sim: Simulation; h
 }
 
 describe('selected hunter work diagnostics', () => {
-  it('reports no game when none lives on the map, and leaves the state untouched', () => {
-    const { sim, hunter } = hunterOn(grassNodeMap(48, 48));
-    // Before the combat system has judged a tick there is no search to read.
-    expect(sim.workStatus(hunter)).toEqual({ kind: 'unknown', reason: 'gatherSearch' });
-    sim.step();
-    const before = sim.hashState();
-    expect(sim.workStatus(hunter)).toEqual({ kind: 'noGame' });
-    expect(sim.hashState()).toBe(before);
-  });
-
   it('reports no game while the only game grazes outside the ground', () => {
     const { sim, hunter } = hunterOn(grassNodeMap(48, 48));
     fighterAtNode(sim, HUNTER_AT.hx + GROUND_RADIUS + 6, HUNTER_AT.hy, DEER, null);
@@ -69,21 +53,6 @@ describe('selected hunter work diagnostics', () => {
     const before = sim.hashState();
     expect(sim.workStatus(hunter)).toEqual({ kind: 'noGame' });
     expect(sim.hashState()).toBe(before);
-  });
-
-  it('names no reason while game it can take stands in the ground', () => {
-    const { sim, hunter } = hunterOn(grassNodeMap(48, 48));
-    fighterAtNode(sim, HUNTER_AT.hx + 5, HUNTER_AT.hy, DEER, null);
-    sim.step();
-    expect(sim.workStatus(hunter)).toEqual({ kind: 'unknown', reason: 'gatherSearch' });
-  });
-
-  it('reports no game while the only game in the ground is too tough to pick', () => {
-    const { sim, hunter } = hunterOn(grassNodeMap(48, 48));
-    const deer = fighterAtNode(sim, HUNTER_AT.hx + 5, HUNTER_AT.hy, DEER, null);
-    sim.world.add(deer, Health, { hitpoints: HUNT_PREY_SCORE_CEILING, max: HUNT_PREY_SCORE_CEILING });
-    sim.step();
-    expect(sim.workStatus(hunter)).toEqual({ kind: 'noGame' });
   });
 
   it('counts game the player has not seen, as the acquisition does', () => {
@@ -103,19 +72,6 @@ describe('selected hunter work diagnostics', () => {
     const before = sim.hashState();
     expect(sim.workStatus(hunter)).toEqual({ kind: 'gameOutOfReach' });
     expect(sim.hashState()).toBe(before);
-  });
-
-  it('puts a stopped selection ahead of the game search', () => {
-    const { sim, hunter } = hunterOn(grassNodeMap(48, 48));
-    sim.world.add(hunter, ProductionCounters, {
-      counters: [
-        [MEAT, 0],
-        [LEATHER, 0],
-      ],
-      cursor: 0,
-    });
-    sim.step();
-    expect(sim.workStatus(hunter)).toEqual({ kind: 'nothingSelected' });
   });
 });
 

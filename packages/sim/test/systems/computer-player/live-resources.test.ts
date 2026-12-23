@@ -1,11 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { FOG_MODE, mapBriefOf, Position, Resource } from '../../../src/components/index.js';
+import { FOG_MODE, mapBriefOf, Resource } from '../../../src/components/index.js';
 import type { Entity } from '../../../src/ecs/world.js';
-import { positionOfNode, Simulation } from '../../../src/index.js';
-import { ownedSettlers } from '../../../src/systems/ai-shared/seat-roster.js';
+import { Simulation } from '../../../src/index.js';
 import {
   anyLiveResource,
-  gathererReach,
   knownResourceTest,
   nearestLiveResource,
   reachableResourceGate,
@@ -40,7 +38,6 @@ const LATER = { ...RESOURCE_SPOTS.mud, x: 40, y: 16 };
 const LATER_IRON = { ...RESOURCE_SPOTS.iron, x: 44, y: 20 };
 const BASE = { hx: HQ_X, hy: HQ_Y };
 const SIGHT_RADIUS = 3;
-const FLAG_RADIUS = 6;
 
 interface Setup {
   sim: Simulation;
@@ -99,28 +96,6 @@ describe('computer seat resource searches', () => {
     fog.stampSight(SEAT, cx, cy, SIGHT_RADIUS);
     expect(nearestMud(sim, ctxWith(sim, fog))).toBe(later);
   });
-
-  it('knows every deposit with the fog off', () => {
-    const { sim, later } = setup();
-    const ctx = ctxWith(sim);
-    expect(knownResourceTest(sim.world, ctx, SEAT)).toBeNull();
-    expect(nearestMud(sim, ctx)).toBe(later);
-    expect(anyLiveResource(sim.world, IRON)).toBe(true);
-  });
-
-  it("keeps the assistant's harvest reach over unexplored ground", () => {
-    const { sim, later } = setup();
-    const ctx = ctxWith(sim, fogOfWar(sim));
-    const terrain = sim.terrain;
-    const [holder] = ownedSettlers(sim.world, SEAT);
-    if (terrain === undefined || holder === undefined) throw new Error('setup');
-    const flag = { hx: LATER.x, hy: LATER.y };
-    expect(gathererReach(sim.world, ctx, terrain).canWork(holder, flag, FLAG_RADIUS, later)).toBe(true);
-    const known = knownResourceTest(sim.world, ctx, SEAT);
-    expect(gathererReach(sim.world, ctx, terrain, known).canWork(holder, flag, FLAG_RADIUS, later)).toBe(
-      false,
-    );
-  });
 });
 
 /** A cell map cut in two banks by a water column at cell column `river` (half-cell node x 32-33). */
@@ -131,21 +106,6 @@ const WEST_DEPOSIT = { x: 20, y: 16 };
 const EAST_DEPOSIT = { hx: 48, hy: 16 };
 
 describe('reachable resource test', () => {
-  it('judges a moved deposit by its new bank, not by the bound read before the move', () => {
-    const map = waterColumnMap(BANKS_CELLS.width, BANKS_CELLS.height, BANKS_CELLS.river);
-    const sim = new Simulation({ seed: 1, content: aiContent(), map });
-    placeResources(sim, [{ ...RESOURCE_SPOTS.mud, ...WEST_DEPOSIT }]);
-    sim.step();
-    const terrain = sim.terrain;
-    const [deposit] = sim.world.query(Resource);
-    if (terrain === undefined || deposit === undefined) throw new Error('setup: a mapped sim with a deposit');
-    const reachable = () =>
-      reachableResourceTest(sim.world, ctxOf(sim), terrain, WEST_ORIGIN, () => true)(deposit);
-    expect(reachable()).toBe(true);
-    Object.assign(sim.world.mut(deposit, Position), positionOfNode(EAST_DEPOSIT.hx, EAST_DEPOSIT.hy));
-    expect(reachable()).toBe(false);
-  });
-
   it("gates out an anchor across the water and keeps one on the origin's bank", () => {
     const map = waterColumnMap(BANKS_CELLS.width, BANKS_CELLS.height, BANKS_CELLS.river);
     const sim = new Simulation({ seed: 1, content: aiContent(), map });

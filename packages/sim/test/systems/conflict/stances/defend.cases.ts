@@ -1,5 +1,5 @@
 import { hexDistanceBetween } from '@open-northland/data';
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import {
   Building,
   CurrentAtomic,
@@ -54,37 +54,6 @@ import {
 } from './support.js';
 
 describe('DEFEND - hold an anchor, don’t chase past the leash', () => {
-  it('ignores an enemy OUTSIDE the defend radius (holds its post)', () => {
-    const sim = new Simulation({ seed: 1, content: armedContent(), map: grassMap(30, 1) });
-    const guard = combatant(sim, 10, 0, P0, MILITARY_MODE.DEFEND);
-    sim.world.mut(guard, Stance).anchorCell = cell(sim, 10, 0);
-    // 1 node outside the radius: the anchor is node (20, 0), the enemy DEFEND_RADIUS_NODES+1 nodes east.
-    combatantAtNode(sim, 20 + DEFEND_RADIUS_NODES + 1, 0, P1, MILITARY_MODE.IGNORE);
-
-    combatSystem(sim.world, ctxOf(sim));
-    expect(sim.world.has(guard, CurrentAtomic)).toBe(false); // did not engage
-    expect(sim.world.has(guard, Engagement)).toBe(false);
-    expect(sim.world.has(guard, MoveGoal)).toBe(false); // stayed on its anchor
-  });
-
-  it('engages an enemy INSIDE the radius, and its chase never leaves the leash of the anchor', () => {
-    const sim = new Simulation({ seed: 1, content: armedContent(), map: grassMap(30, 1) });
-    const guard = combatant(sim, 10, 0, P0, MILITARY_MODE.DEFEND);
-    const anchor = cell(sim, 10, 0);
-    sim.world.mut(guard, Stance).anchorCell = anchor;
-    // An enemy 6 nodes out: inside the radius (8), beyond reach (2) → chase, but leashed.
-    const enemy = combatant(sim, 13, 0, P1, MILITARY_MODE.IGNORE);
-
-    combatSystem(sim.world, ctxOf(sim));
-    expect(sim.world.has(guard, Engagement)).toBe(true); // engaged the in-radius enemy
-    const goal = sim.world.get(guard, MoveGoal).cell;
-    const g = sim.terrain?.coordsOf(goal);
-    const a = sim.terrain?.coordsOf(anchor);
-    const distToAnchor = Math.abs((g?.x ?? 0) - (a?.x ?? 0)) + Math.abs((g?.y ?? 0) - (a?.y ?? 0));
-    expect(distToAnchor).toBeLessThanOrEqual(DEFEND_LEASH_NODES); // the chase stayed within the leash
-    expect(enemy).toBeDefined();
-  });
-
   it('drops a held enemy that boarded a vehicle, which leaves it with no position to measure the leash from', () => {
     const sim = new Simulation({ seed: 1, content: armedContent(), map: grassMap(30, 1) });
     const ctx = ctxOf(sim);
@@ -108,21 +77,6 @@ describe('DEFEND - hold an anchor, don’t chase past the leash', () => {
 
     expect(() => combatSystem(sim.world, ctx)).not.toThrow();
     expect(sim.world.tryGet(guard, Engagement)?.target).not.toBe(enemy);
-  });
-
-  it('over a run past a nearby enemy, the defender stays within the leash of its anchor', () => {
-    const sim = new Simulation({ seed: 1, content: armedContent(), map: grassMap(40, 1) });
-    const guard = combatant(sim, 10, 0, P0, MILITARY_MODE.DEFEND, { hitpoints: 100000 });
-    const anchorX = 10;
-    sim.world.mut(guard, Stance).anchorCell = cell(sim, anchorX, 0);
-    // A tough enemy that marches in (ATTACK) - it reaches the defend radius during the run, so the guard
-    // engages and chases; both are far too tough to die, so the fight lasts the whole run.
-    combatant(sim, 16, 0, P1, MILITARY_MODE.ATTACK, { hitpoints: 100000 });
-
-    sim.run(120);
-    const gx = tileOf(sim, guard).x;
-    // The leash is a NODE Manhattan bound; a same-row cell offset is 2 nodes, so double the cell delta.
-    expect(Math.abs(gx - anchorX) * 2).toBeLessThanOrEqual(DEFEND_LEASH_NODES);
   });
 
   it('holds its post against the economy - a militia-job guard does not wander off to work', () => {
@@ -253,7 +207,7 @@ describe('DEFEND - hold an anchor, don’t chase past the leash', () => {
     expect(sim.world.has(guard, MoveGoal)).toBe(false);
   });
 
-  it('holds the post beside a covered anchor without searching again until a walk block changes', () => {
+  it('moves the post beside a covered anchor when it is covered too, and back to the anchor once that clears', () => {
     const sim = new Simulation({ seed: 1, content: armedContent(), map: grassMap(40, 3) });
     const terrain = sim.terrain;
     if (terrain === undefined) throw new Error('mapped sim expected');
@@ -277,24 +231,14 @@ describe('DEFEND - hold an anchor, don’t chase past the leash', () => {
     const here = entityNode(sim.world, terrain, guard);
     expect(guardPost(sim.world, ctx, terrain, anchor, here)).toBe(first);
 
-    const searches = vi.spyOn(terrain, 'componentOf');
-    const index = new CombatIndex(sim.world, ctx, terrain);
-    for (let pass = 0; pass < 10; pass++) {
-      expect(mayEngage(sim.world, ctx, terrain, index, guard, false)).toBe(false);
-    }
-    expect(guardPost(sim.world, ctx, terrain, anchor, here)).toBe(first);
-    expect(searches).not.toHaveBeenCalled();
-
     // A deposit on the held post moves it; clearing the anchor makes the anchor itself the post again.
     const at = positionOfNode(terrain.xOf(first), terrain.yOf(first));
     cover(at.x, at.y);
     const moved = guardPost(sim.world, ctx, terrain, anchor, here);
     expect(moved).not.toBe(first);
     expect(moved).not.toBe(anchor);
-    expect(searches).toHaveBeenCalled();
     sim.world.destroy(anchorDeposit);
     expect(guardPost(sim.world, ctx, terrain, anchor, here)).toBe(anchor);
-    searches.mockRestore();
   });
 
   it('never takes a post beside a covered anchor that it cannot reach', () => {

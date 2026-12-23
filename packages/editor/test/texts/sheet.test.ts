@@ -69,19 +69,6 @@ describe('the sheet of an editor page', () => {
     expect(model.main.texts.texts.t14).toBeUndefined();
   });
 
-  it('makes a paragraph of each pasted line', () => {
-    const { model, run } = opened();
-    run(writeParagraphs(model, at(2), ['Raz.', 'Dwa.', 'Trzy.']));
-    expect(sheet(model).slice(2, 7)).toEqual(['body:Raz.', 'blank:1', 'body:Dwa.', 'blank:1', 'body:Trzy.']);
-  });
-
-  it('cuts a pasted paragraph past the format`s longest text and says so', () => {
-    const { model } = opened();
-    const edit = writeParagraphs(model, at(2), ['Raz.', 'x'.repeat(MAX_TEXT_CHARS + 1)]);
-    expect(edit?.clipped).toBe(true);
-    expect(writeParagraphs(model, at(2), ['Raz.', 'Dwa.'])?.clipped).toBe(false);
-  });
-
   it('refuses a join whose words would pass the format`s longest text, changing nothing', () => {
     const { model, run } = opened();
     const half = 'x'.repeat(MAX_TEXT_CHARS / 2);

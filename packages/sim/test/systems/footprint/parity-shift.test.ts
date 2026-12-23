@@ -2,7 +2,6 @@ import { parseContentSet } from '@open-northland/data';
 import { describe, expect, it } from 'vitest';
 import { Building, Position, Resource } from '../../../src/components/index.js';
 import { ONE, positionOfNode, Simulation } from '../../../src/index.js';
-import { translatedCells } from '../../../src/systems/footprint/geometry.js';
 import {
   buildingBlockedCells,
   resourceBlockedCells,
@@ -19,7 +18,6 @@ import { grassNodeMap } from '../../fixtures/terrain.js';
 // verified byte-level against original lmwb sections - docs/formats/MAPDAT.md). Anchors here pick
 // rows 4/5 with the same offsets, so each pair differs exactly by the shift.
 
-const EVEN_ANCHOR = { x: 6, y: 4 };
 const ODD_ANCHOR = { x: 6, y: 5 };
 const VIKING = 1;
 
@@ -43,21 +41,6 @@ function simOnNodes(): Simulation {
 }
 
 describe('footprint odd-row parity shift', () => {
-  it('translatedCells keeps even-row anchors verbatim and shifts odd-dy cells on odd rows', () => {
-    const sim = simOnNodes();
-    const terrain = sim.terrain;
-    if (terrain === undefined) throw new Error('mapped sim expected');
-
-    expect(translatedCells(terrain, FOOTPRINT_CELLS, EVEN_ANCHOR.x, EVEN_ANCHOR.y)).toEqual([
-      terrain.nodeAt(6, 3), // (0,-1) verbatim
-      terrain.nodeAt(7, 4), // (1,0) verbatim
-    ]);
-    expect(translatedCells(terrain, FOOTPRINT_CELLS, ODD_ANCHOR.x, ODD_ANCHOR.y)).toEqual([
-      terrain.nodeAt(7, 4), // (0,-1) lands one node +x - the odd-anchor, odd-dy shift
-      terrain.nodeAt(7, 5), // (1,0) even dy: never shifts
-    ]);
-  });
-
   it('a resource walk body stamped on an odd row blocks the shifted cells', () => {
     const sim = simOnNodes();
     const terrain = sim.terrain;

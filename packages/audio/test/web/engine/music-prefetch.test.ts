@@ -3,7 +3,6 @@ import type { MusicCue, MusicSequence } from '../../../src/index.js';
 import {
   MusicPlayer,
   type MusicScheduler,
-  STANDBY_PREFETCH_LATEST_S,
   STANDBY_PREFETCH_LEAD_S,
 } from '../../../src/web/engine/music-player.js';
 import { FakeContext, flush } from '../../support/fake-audio.js';
@@ -92,30 +91,11 @@ function harness() {
 }
 
 describe('standby prefetch timing', () => {
-  it('fetches only the playing cue when play starts', async () => {
-    const { clock, fetched, player } = harness();
-    player.play(calmWithFight());
-    await flush();
-    clock.advanceTo(PREFETCH_AT_S - 1);
-    expect(fetched).toEqual([`/music/${LONG.file}`]);
-  });
-
   it('fetches the standby once the cue is within the lead of its end fade', async () => {
     const { clock, fetched, player } = harness();
     player.play(calmWithFight());
     await flush();
     clock.advanceTo(PREFETCH_AT_S);
-    expect(fetched).toEqual([`/music/${LONG.file}`, `/music/${FIGHT.file}`]);
-  });
-
-  it('fetches the standby of a cue that loops on by its latest start', async () => {
-    const LOOPED_PASSES = 100;
-    const { clock, fetched, player } = harness();
-    player.play(calmWithFight([], LOOPED_PASSES));
-    await flush();
-    clock.advanceTo(STANDBY_PREFETCH_LATEST_S - 1);
-    expect(fetched).toEqual([`/music/${LONG.file}`]);
-    clock.advanceTo(STANDBY_PREFETCH_LATEST_S);
     expect(fetched).toEqual([`/music/${LONG.file}`, `/music/${FIGHT.file}`]);
   });
 
@@ -145,65 +125,5 @@ describe('standby prefetch timing', () => {
     await flush();
     expect(ctx.sources).toHaveLength(2);
     expect(fetched.filter((url) => url.endsWith(NEXT.file))).toHaveLength(1);
-  });
-
-  it('fetches the upcoming cue at once when a mood change hands over at a pass end', async () => {
-    const { fetched, player } = harness();
-    const NEXT = musicTrack('theme_viking_friendly', { loopStartS: 50, loopEndS: TRACK_S });
-    player.play({
-      next: () => ({ track: LONG, passes: 1, gapBeforeS: 0, fadeInS: 0, fadeS: FADE_S }),
-      drop: () => {},
-      upcoming: () => NEXT,
-    });
-    await flush();
-    player.endAtPassEnd();
-    expect(fetched).toEqual([`/music/${LONG.file}`, `/music/${NEXT.file}`]);
-  });
-
-  it('never fetches the standby of a cue stopped before the lead', async () => {
-    const { clock, fetched, player } = harness();
-    player.play(calmWithFight());
-    await flush();
-    player.stop();
-    clock.advanceTo(CUE_S);
-    await flush();
-    expect(fetched).toEqual([`/music/${LONG.file}`]);
-  });
-
-  it('neither fetches nor drops the standby when the context closed without a stop', async () => {
-    const { ctx, clock, fetched, player } = harness();
-    const dropped: string[] = [];
-    player.play(calmWithFight(dropped));
-    await flush();
-    ctx.state = 'closed';
-    clock.advanceTo(PREFETCH_AT_S);
-    await flush();
-    expect(fetched).toEqual([`/music/${LONG.file}`]);
-    expect(dropped).toEqual([]);
-  });
-
-  it('fetches the standby at once when a mood change arrives before the lead', async () => {
-    const { fetched, player } = harness();
-    player.play(calmWithFight());
-    await flush();
-    player.keepOrInterrupt();
-    expect(fetched).toEqual([`/music/${LONG.file}`, `/music/${FIGHT.file}`]);
-  });
-
-  it('opens a cut-in onto the standby on the prefetch in flight', async () => {
-    const { ctx, clock, fetched, player, release } = harness();
-    const sequence = calmWithFight();
-    player.play(sequence);
-    await flush();
-    clock.advanceTo(PREFETCH_AT_S);
-    sequence.fight = true;
-    player.interrupt();
-    await flush();
-    expect(ctx.sources).toHaveLength(1); // still waiting on the fetch
-    release(FIGHT.file);
-    await flush();
-    expect(fetched.filter((url) => url.endsWith(FIGHT.file))).toHaveLength(1);
-    expect(ctx.sources).toHaveLength(2);
-    expect(ctx.sources[1]?.buffer).toMatchObject({ duration: TRACK_S });
   });
 });

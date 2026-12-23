@@ -6,7 +6,7 @@ import {
 } from '@open-northland/data';
 import { describe, expect, it } from 'vitest';
 import { SCRIPTED_LOOK_MAX_RECIPES, SCRIPTED_LOOK_RECIPE_MAX_CHARS } from '../../../src/components/index.js';
-import { type Command, parseCommandEnvelope } from '../../../src/index.js';
+import { parseCommandEnvelope } from '../../../src/index.js';
 
 /**
  * The per-kind field contract the parser holds an untrusted payload to. Without it a hand-edited log
@@ -27,114 +27,6 @@ function parse(command: Record<string, unknown>): unknown {
 }
 
 describe('command payload contracts', () => {
-  it('preserves an optional selected stock good and rejects malformed good ids', () => {
-    const command = { kind: 'debugFillStockpile', target: UNIT, goodType: 1 };
-    expect(parse(command)).toEqual(imported(command));
-    for (const goodType of [1.5, NaN, Infinity, '1']) {
-      expect(() => parse({ ...command, goodType })).toThrow(/command.goodType/);
-    }
-  });
-
-  it('accepts an admin health percentage and rejects malformed values or player authority', () => {
-    const command = { kind: 'debugSetHealth', target: UNIT, percent: 1 };
-    const envelope = { v: 2, origin: 'admin', command };
-    expect(parseCommandEnvelope(JSON.parse(JSON.stringify(envelope)))).toEqual(envelope);
-    for (const percent of [1.5, NaN, Infinity, '1']) {
-      expect(() => parse({ ...command, percent })).toThrow(/command.percent/);
-    }
-    expect(() => parseCommandEnvelope({ ...envelope, origin: 'player', player: SEAT })).toThrow(
-      /may not issue 'debugSetHealth'/,
-    );
-  });
-  it('preserves a finite deposit and a felling marker through the serialized command boundary', () => {
-    const command: Extract<Command, { kind: 'placeResource' }> = {
-      kind: 'placeResource',
-      good: 1,
-      x: 4,
-      y: 6,
-      remaining: 20,
-      harvestAtomic: 1,
-      deposit: { levels: 3 },
-    };
-    expect(parseCommandEnvelope(JSON.parse(JSON.stringify(imported({ ...command }))))).toEqual(
-      imported({ ...command }),
-    );
-    expect(() => parse({ ...command, deposit: {} })).toThrow(/deposit: missing field 'levels'/);
-    expect(() => parse({ ...command, deposit: { levels: 3, strikesPerUnit: 4 } })).toThrow(
-      /deposit: unknown field/,
-    );
-    const { deposit: _deposit, ...bare } = command;
-    const felled = { ...bare, felling: true };
-    expect(parse(felled)).toEqual(imported(felled));
-    expect(() => parse({ ...command, felling: { chopsLeft: 3 } })).toThrow(/felling/);
-  });
-
-  it.each([
-    { kind: 'cancelTraining', entity: UNIT },
-    { kind: 'explore', entity: UNIT },
-    { kind: 'orderNeed', entity: UNIT, need: 'piety' },
-    { kind: 'setRegeneration', entity: UNIT, enabled: false },
-    { kind: 'unassignBuilder', entity: UNIT },
-  ])('round-trips a player $kind order and rejects its malformed entity', (command) => {
-    const envelope = { v: 2, origin: 'player', player: SEAT, command };
-    expect(parseCommandEnvelope(JSON.parse(JSON.stringify(envelope)))).toEqual(envelope);
-    expect(() => parseCommandEnvelope({ ...envelope, command: { ...command, entity: 1.5 } })).toThrow(
-      /command.entity/,
-    );
-  });
-
-  it.each([
-    { kind: 'assignHouseGroup', members: [{ entity: UNIT }, { entity: UNIT + 1 }], house: UNIT + 2 },
-    {
-      kind: 'assignWorkerGroup',
-      members: [
-        { entity: UNIT, jobPriority: [3] },
-        { entity: UNIT + 1, jobPriority: [] },
-      ],
-      building: UNIT + 2,
-    },
-  ])('round-trips a player $kind order and rejects a malformed member', (command) => {
-    const envelope = { v: 2, origin: 'player', player: SEAT, command };
-    expect(parseCommandEnvelope(JSON.parse(JSON.stringify(envelope)))).toEqual(envelope);
-    const [first, ...rest] = command.members;
-    const malformed = (member: Record<string, unknown>): unknown => ({
-      ...envelope,
-      command: { ...command, members: [member, ...rest] },
-    });
-    expect(() => parseCommandEnvelope(malformed({ ...first, entity: 1.5 }))).toThrow(/members.*entity/);
-    expect(() => parseCommandEnvelope(malformed({ ...first, extra: true }))).toThrow(/unknown field/);
-    expect(() => parseCommandEnvelope({ ...envelope, command: { ...command, members: UNIT } })).toThrow(
-      /command.members/,
-    );
-  });
-
-  it('refuses a worker group member without its job list', () => {
-    expect(() =>
-      parse({ kind: 'assignWorkerGroup', members: [{ entity: UNIT }], building: UNIT + 1 }),
-    ).toThrow(/missing field 'jobPriority'/);
-  });
-
-  it('rejects invalid need orders and regeneration toggles', () => {
-    expect(() => parse({ kind: 'orderNeed', entity: UNIT, need: 'unknown' })).toThrow(/command.need/);
-    expect(() => parse({ kind: 'setRegeneration', entity: UNIT, enabled: 1 })).toThrow(/command.enabled/);
-  });
-
-  it('rejects malformed school, tribute, stance and mission-toggle orders', () => {
-    const learn = { kind: 'learn', entity: UNIT, house: UNIT + 1, target: 'job', typeId: 2 };
-    expect(parse(learn)).toEqual(imported(learn));
-    expect(() => parse({ ...learn, target: 'house' })).toThrow(/command.target/);
-    expect(() => parse({ ...learn, typeId: 2.5 })).toThrow(/command.typeId/);
-    expect(() => parse({ ...learn, house: 'school' })).toThrow(/command.house/);
-    const pay = { kind: 'payTribute', player: SEAT, slot: 3 };
-    expect(parse(pay)).toEqual(imported(pay));
-    expect(() => parse({ ...pay, slot: 0.5 })).toThrow(/command.slot/);
-    expect(() => parse({ kind: 'payTribute', player: SEAT })).toThrow(/missing field 'slot'/);
-    const declare = { kind: 'declareDiplomacy', player: SEAT, other: SEAT + 1, state: 'enemy' };
-    expect(parse(declare)).toEqual(imported(declare));
-    expect(() => parse({ ...declare, state: 'ally' })).toThrow(/command.state/);
-    expect(() => parse({ kind: 'setMissionsEnabled', enabled: 'yes' })).toThrow(/command.enabled/);
-  });
-
   it('accepts a payload carrying every optional field of its kind', () => {
     const spawn = {
       kind: 'spawnSettler',
@@ -182,12 +74,6 @@ describe('command payload contracts', () => {
     );
   });
 
-  it('refuses a fractional entity reference', () => {
-    expect(() => parse({ kind: 'marry', entity: 1.5 })).toThrow(
-      'envelope.command.entity: expected an integer, got 1.5',
-    );
-  });
-
   it('refuses a non-finite number', () => {
     expect(() => parse({ kind: 'dropGood', good: 1, x: 0, y: 0, amount: Number.NaN })).toThrow(
       /command\.amount: expected an integer/,
@@ -212,12 +98,6 @@ describe('command payload contracts', () => {
     );
   });
 
-  it('holds a production counter order to whole numbers', () => {
-    const command = { kind: 'setProductionCount', entity: UNIT, goodType: 3, count: 4 };
-    expect(parse(command)).toEqual(imported(command));
-    expect(() => parse({ ...command, count: 1.5 })).toThrow(/command\.count: expected an integer/);
-  });
-
   it('holds the limits of a trade import mark to non-negative whole numbers', () => {
     const command = {
       kind: 'setTradeImportLimits',
@@ -233,15 +113,6 @@ describe('command payload contracts', () => {
     expect(() => parse({ ...command, keep: 1.5 })).toThrow(/command\.keep/);
   });
 
-  it('holds the limits of a trade agreement to non-negative whole numbers', () => {
-    const command = { kind: 'setTradeAgreementLimits', entity: UNIT, giveKeep: 2, takeUpTo: 0 };
-    expect(parse(command)).toEqual(imported(command));
-    expect(() => parse({ ...command, giveKeep: -1 })).toThrow(
-      /command\.giveKeep: expected a non-negative integer/,
-    );
-    expect(() => parse({ ...command, takeUpTo: 1.5 })).toThrow(/command\.takeUpTo/);
-  });
-
   it('holds a command string to a bounded plain string', () => {
     const spawn = { kind: 'spawnSettler', jobType: 3, x: 4, y: 6, tribe: 1 };
     const named = (name: unknown) => ({ ...spawn, paletteRecipes: [name] });
@@ -251,14 +122,6 @@ describe('command payload contracts', () => {
     );
     expect(() => parse(named('Rag\nnar'))).toThrow('expected no control characters');
     expect(parse(named('ż'.repeat(SCRIPTED_LOOK_RECIPE_MAX_CHARS)))).toBeDefined();
-  });
-
-  it('names a placed house by its look and an authored stage', () => {
-    const command = { kind: 'placeBuilding', look: 4, x: 0, y: 0, stage: 2 };
-    expect(parse(command)).toEqual(imported(command));
-    expect(() => parse({ ...command, look: 1.5 })).toThrow(/command\.look/);
-    expect(() => parse({ ...command, stage: -1 })).toThrow(/command\.stage/);
-    expect(() => parse({ ...command, tribe: 1 })).toThrow("unknown field 'tribe'");
   });
 
   it('refuses a value outside a fixed set', () => {

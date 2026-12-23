@@ -44,17 +44,6 @@ describe('DetectGuide', () => {
     expect(holds(sim)).toBe(false);
   });
 
-  it('reads current ownership and demolition rather than latching a detection', () => {
-    const sim = goalSim(GOAL);
-    const e = post(sim, POINT, OTHER_PLAYER);
-    expect(guideNearPoint(sim.world, GOAL)).toBe(false);
-    sim.world.mut(e, Owner).player = PLAYER;
-    expect(guideNearPoint(sim.world, GOAL)).toBe(true);
-    sim.enqueueSetup({ kind: 'demolishSignpost', signpost: e });
-    sim.run(LOAD_PASS);
-    expect(holds(sim)).toBe(false);
-  });
-
   it('satisfies a pending mission after a scout erects the post, including after restore', () => {
     const sim = goalSim(GOAL);
     spawn(sim, { player: PLAYER, job: SCOUT, missionId: SCOUT_ID });

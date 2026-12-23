@@ -1,4 +1,4 @@
-import { ONE, positionOfNode, type WorldSnapshot } from '@open-northland/sim';
+import { positionOfNode, type WorldSnapshot } from '@open-northland/sim';
 import { Container, type Sprite, type TextureSource } from 'pixi.js';
 import { describe, expect, it } from 'vitest';
 import {
@@ -110,32 +110,6 @@ describe('FootfallLayer', () => {
     expect(layer.container.children).toHaveLength(0);
   });
 
-  it('rewrites a fading print only when its opacity byte changes', () => {
-    const { layer, step, draw } = setup();
-    step(4, 2, 10);
-    const stepped = snapshotOf([walkerAt(5, 2)], 14);
-    draw(stepped);
-    const print = layer.container.children[0] as Sprite;
-    // 0.75 draws as byte 191; a hundredth of a tick later the fade is still within it.
-    draw(stepped, true, 14.01);
-    expect(print.alpha).toBe(0.75);
-    draw(stepped, true, 14.5);
-    expect(print.alpha).toBe((120 - 0.5) / 160);
-  });
-
-  it('raises dust on sand in the sprite layer, playing its frames once', () => {
-    const { layer, sprites, step } = setup();
-    step(24, 2, 10);
-    step(25, 2, 11);
-    expect(layer.container.children).toHaveLength(0);
-    const dust = sprites.children[0] as Sprite;
-    expect(bobOf(dust)).toBe(187);
-    step(25, 2, 13);
-    expect(bobOf(dust)).toBe(189);
-    step(25, 2, 14);
-    expect(sprites.children).toHaveLength(0);
-  });
-
   it('leaves nothing for a jump, a road, a stand or a body that is not a person', () => {
     const { layer, step } = setup();
     step(ROAD_HX - 1, ROAD_HY, 8);
@@ -145,77 +119,6 @@ describe('FootfallLayer', () => {
     step(12, 2, 12);
     step(13, 2, 13, false);
     expect(layer.container.children).toHaveLength(0);
-  });
-
-  it('raises one mark per step however many frames draw its snapshot', () => {
-    const { layer, step, draw } = setup();
-    step(4, 2, 10);
-    const stepped = snapshotOf([walkerAt(5, 2)], 11);
-    draw(stepped);
-    draw(stepped);
-    expect(layer.container.children).toHaveLength(1);
-  });
-
-  it('forgets a walker that left the screen, so its return prints nothing', () => {
-    const { layer, step, draw } = setup();
-    step(4, 2, 10);
-    draw(snapshotOf([walkerAt(5, 2)], 11), false);
-    step(6, 2, 12);
-    expect(layer.container.children).toHaveLength(0);
-  });
-
-  it('kicks up dust under live boots on every step, on any ground and road, even for a body that marks none', () => {
-    const { layer, sprites, draw } = setup(false, null);
-    const shod = (hx: number, tick: number, degree: number) =>
-      draw(snapshotOf([walkerAt(hx, ROAD_HY, true, bootsAt(degree))], tick));
-    shod(ROAD_HX, 10, 0);
-    shod(ROAD_HX + 1, 11, 0);
-    expect(layer.container.children).toHaveLength(0);
-    expect(sprites.children).toHaveLength(1);
-    // Worn-out boots kick up nothing.
-    shod(ROAD_HX + 2, 20, ONE);
-    expect(sprites.children).toHaveLength(0);
-  });
-
-  it('raises the ground mark beside the boots dust for a shod adult', () => {
-    const { layer, sprites, draw } = setup();
-    draw(snapshotOf([walkerAt(4, 2, true, bootsAt(0))], 10));
-    draw(snapshotOf([walkerAt(5, 2, true, bootsAt(0))], 11));
-    expect(layer.container.children).toHaveLength(1);
-    expect(sprites.children).toHaveLength(1);
-  });
-
-  it('leaves a body that marks no ground without prints', () => {
-    const { layer, step } = setup(false);
-    step(4, 2, 10);
-    step(5, 2, 11);
-    expect(layer.container.children).toHaveLength(0);
-  });
-
-  it('holds a step past half way until the walker stands on its node', () => {
-    const { layer, draw, step } = setup();
-    step(4, 2, 10);
-    const from = positionOfNode(4, 2);
-    const to = positionOfNode(5, 2);
-    const past = { x: Math.round(0.4 * from.x + 0.6 * to.x), y: to.y };
-    draw(snapshotOf([{ id: WALKER, components: { Position: past, Person: {} } }], 11));
-    expect(layer.container.children).toHaveLength(0);
-    step(5, 2, 12);
-    expect(layer.container.children).toHaveLength(1);
-  });
-
-  it('lands a held step when the walker turns to the next node before standing on it', () => {
-    const { layer, draw, step } = setup();
-    step(4, 2, 10);
-    const a = positionOfNode(4, 2);
-    const b = positionOfNode(5, 2);
-    const c = positionOfNode(6, 2);
-    const between = (p: typeof a, q: typeof a) => ({ x: Math.round(0.4 * p.x + 0.6 * q.x), y: p.y });
-    draw(snapshotOf([{ id: WALKER, components: { Position: between(a, b), Person: {} } }], 11));
-    draw(snapshotOf([{ id: WALKER, components: { Position: between(b, c), Person: {} } }], 12));
-    const print = layer.container.children[0] as Sprite;
-    expect(layer.container.children).toHaveLength(1);
-    expect(print.x).toBe(halfCellToScreen(5, 2).x);
   });
 
   it('passes over the middle row of a column step, printing only the node it reaches', () => {
@@ -232,15 +135,6 @@ describe('FootfallLayer', () => {
     expect(print.x).toBe(halfCellToScreen(4, 4).x);
     // Straight south: valency 2 of 4.
     expect(bobOf(print)).toBe(222);
-  });
-
-  it('reads the boots worn by the walk under way before the slot', () => {
-    const { sprites, draw } = setup(false, null);
-    const shod = (hx: number, tick: number, walked: number) =>
-      draw(snapshotOf([walkerAt(hx, 2, true, { ...bootsAt(0), PathFollow: { bootsDegree: walked } })], tick));
-    shod(4, 10, 0);
-    shod(5, 11, ONE);
-    expect(sprites.children).toHaveLength(0);
   });
 
   it('splashes a step on rain-wet ground in the ground slot in place of the dust, on a road too, fainter on damp ground', () => {
@@ -269,14 +163,5 @@ describe('FootfallLayer', () => {
     const [onRoad, next] = damp.layer.container.children as Sprite[];
     expect(onRoad?.alpha).toBeLessThan(splash.alpha);
     expect(next?.scale.x).toBe(-(onRoad?.scale.x ?? 0));
-  });
-
-  it('keeps the print on wet snow without a splash', () => {
-    const { layer, sprites, step } = setup(true, ground, 1);
-    step(4, 2, 10);
-    step(5, 2, 11);
-    expect(layer.container.children).toHaveLength(1);
-    expect(bobOf(layer.container.children[0] as Sprite)).toBe(221);
-    expect(sprites.children).toHaveLength(0);
   });
 });

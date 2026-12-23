@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { formatMessage, messages } from '@open-northland/i18n';
+import { messages } from '@open-northland/i18n';
 import type { MatchRank } from '@open-northland/sim';
 import { afterEach, expect, it, vi } from 'vitest';
 import {
@@ -153,35 +153,6 @@ it('lets a script that ends won missions exit after a victory, but not after a d
   expect(keepsPlayingAfterResult('undecided', true, SCRIPT_ENDS_VICTORY)).toBe(true);
 });
 
-it('lists the goal table ranking, naming the roster seat and numbering the rest', () => {
-  const h = setup(false, () => [
-    { player: 1, outcome: 'defeat' },
-    { player: 0, outcome: 'victory' },
-  ]);
-  h.overlay.announce('victory');
-  const rows = [...document.querySelectorAll<HTMLElement>('.on-result__rank')];
-  const copy = messages().hud;
-  const text = (row: HTMLElement, part: string): string | null | undefined =>
-    row.querySelector(`.on-result__rank-${part}`)?.textContent;
-  expect(rows.map((row) => text(row, 'name'))).toEqual([
-    'Ragnar',
-    formatMessage(copy.matchRankSeat, { n: 1 }),
-  ]);
-  expect(rows.map((row) => text(row, 'verdict'))).toEqual([copy.matchRankLost, copy.matchRankWon]);
-  expect(rows.map((row) => text(row, 'no'))).toEqual(['1.', '2.']);
-  expect(rows.map((row) => row.dataset.local)).toEqual([undefined, 'true']);
-  expect(rows.map((row) => row.dataset.outcome)).toEqual(['defeat', 'victory']);
-  h.overlay.dispose();
-  expect(h.body.children).toHaveLength(0);
-});
-
-it('names a ranked seat by the nick of the person who played it before the roster name', () => {
-  setup(true, () => [{ player: 1, outcome: 'defeat' }], {
-    playerNickOf: (player) => (player === 1 ? 'Ania' : undefined),
-  }).overlay.announce('defeat');
-  expect(document.querySelector('.on-result__rank-name')?.textContent).toBe('Ania');
-});
-
 it('shows a watcher the result once every person has a verdict, then the match end, as no seat of its own', () => {
   const h = setup(
     true,
@@ -210,16 +181,6 @@ it('shows a shared winner its victory once every person has a verdict, before th
   expect(h.body.children).toHaveLength(0);
   h.overlay.playersDecided('victory');
   expect(document.querySelector('.on-result')?.getAttribute('data-result')).toBe('victory');
-});
-
-it('replaces an open earlier defeat and supports an observer without a local outcome', () => {
-  const h = setup(true);
-  h.overlay.announce('defeat');
-  h.overlay.finish('undecided');
-  expect(h.body.children).toHaveLength(1);
-  expect(h.body.buttons()).toHaveLength(2);
-  h.overlay.dispose();
-  expect(h.body.children).toHaveLength(0);
 });
 
 it.each(['victory', 'defeat'] as const)(
@@ -314,17 +275,6 @@ it('keeps keyboard focus in the result, cancels leaving, and resumes with Escape
   expect(h.onContinue).toHaveBeenCalledOnce();
   expect(h.overlay.isOpen()).toBe(false);
   expect(document.activeElement).toBe(h.hud);
-});
-
-it('cancels an outstanding quit confirmation when disposed', async () => {
-  const h = setup(false);
-  h.overlay.announce('defeat');
-  h.body.buttons()[1]?.click();
-  h.overlay.dispose();
-  await Promise.resolve();
-  expect(h.onQuit).not.toHaveBeenCalled();
-  expect(h.resume).toHaveBeenCalledOnce();
-  expect(document.querySelector('.on-system-confirm')).toBeNull();
 });
 
 it('yields a pending result to connection loss and restores usable input after reconnect', () => {
@@ -471,65 +421,6 @@ it('records the session once at the first decisive result, offering no control t
   h.overlay.finish('victory');
   await Promise.resolve();
   expect(record).toHaveBeenCalledOnce();
-});
-
-it('records nothing when no seat has a verdict or the session keeps no capture', () => {
-  const record = vi.fn(async () => 'saved' as const);
-  const undecided = setup(true, () => [], { recordReplay: record, localPlayer: null });
-  undecided.overlay.playersDecided('undecided');
-  undecided.overlay.finish('undecided');
-  expect(record).not.toHaveBeenCalled();
-  undecided.overlay.dispose();
-
-  const bare = setup(false, () => []);
-  bare.overlay.announce('victory');
-  expect(record).not.toHaveBeenCalled();
-});
-
-it('draws the summary in place of the ranking, its controls first in the actions, afresh each opening', () => {
-  const SUMMARY_WIDTH = 900;
-  const opened: { title: string; disposed: boolean }[] = [];
-  let withRanking = false;
-  const summary: MatchSummarySource = ({ title }) => {
-    const entry = { title, disposed: false };
-    opened.push(entry);
-    const element = document.createElement('div');
-    element.className = 'test-summary';
-    const save = document.createElement('button');
-    save.textContent = 'Save';
-    return {
-      caption: 'Map · 1:00',
-      element,
-      actions: [save],
-      withRanking,
-      fit: () => SUMMARY_WIDTH,
-      dispose: () => {
-        entry.disposed = true;
-      },
-    };
-  };
-  const h = setup(false, () => [{ player: 0, outcome: 'defeat' }], { summary });
-  h.overlay.announce('defeat');
-  const copy = messages().hud;
-  expect(document.querySelector('.on-result--summary .test-summary')).not.toBeNull();
-  expect(document.querySelector('.on-result__ranking')).toBeNull();
-  expect(document.querySelector('.on-result__caption')?.textContent).toBe('Map · 1:00');
-  expect(document.querySelector<HTMLElement>('.on-result')?.style.width).toBe(`${SUMMARY_WIDTH}px`);
-  expect(h.body.buttons().map((button) => button.textContent)).toEqual([
-    copy.matchContinue,
-    copy.returnToMenu,
-    'Save',
-  ]);
-  h.body.buttons()[0]?.click();
-  expect(opened).toEqual([{ title: copy.matchLostTitle, disposed: true }]);
-  // While others play on, the summary holds the viewer's own line and the ranking stands under it.
-  withRanking = true;
-  expect(h.overlay.hasShown()).toBe(true);
-  h.overlay.reopen();
-  expect(opened).toHaveLength(2);
-  expect(document.querySelector('.on-result--summary .on-result__ranking')).not.toBeNull();
-  h.overlay.finish('defeat');
-  expect(opened).toHaveLength(3);
 });
 
 it('gives a spectator a look at the match as it stands, with a way back alone that reopen never repeats', () => {

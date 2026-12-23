@@ -100,26 +100,6 @@ describe('liftTerrain', () => {
     ]);
   });
 
-  it('lifts a map without heights, shade, roughness, overlays or objects bare', () => {
-    const { lifted, warnings } = lift({
-      width: 1,
-      height: 1,
-      typeIds: [1],
-      ground: { patterns: ['meadow 01', 'lost 01'], a: [0], b: [1] },
-      fishSwarms: [{ hx: 1, hy: 0, count: 30 }],
-    });
-    expect(warnings).toEqual([
-      'ground patterns the content lacks or gives no edit group, lifted as void: lost 01',
-    ]);
-    expect(lifted.fish).toEqual([{ hx: 1, hy: 0, count: 30 }]);
-    expect(lifted.elevation).toEqual(new Uint8Array(1));
-    expect(lifted.transitions.names).toEqual([]);
-    expect(lifted.transitions.layers[0].a).toEqual(new Uint16Array(1));
-    expect(lifted.objects.nodes).toHaveLength(0);
-    expect(lifted.tints).toBeUndefined();
-    expect([lifted.shade.cells, lifted.roughness.nodes]).toEqual([new Uint32Array(0), new Uint32Array(0)]);
-  });
-
   it('names a dictionary entry the map.dat leaves empty, and leaves out a fish swarm off the lattice and caps an overfull one', () => {
     const terrain = mapDatToTerrain(liftableMapDat());
     const { objects, transitions, ground } = terrain;

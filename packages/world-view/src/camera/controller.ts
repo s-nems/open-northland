@@ -15,6 +15,7 @@ import {
   GAME_ZOOM_RANGE,
   HUD_EDGE_SCROLL_REACH,
   integerZoomLevels,
+  type MapReach,
   NO_VIEW_INSETS,
   nearestZoomLevel,
   panCamera,
@@ -128,6 +129,10 @@ export interface CameraViewOptions {
   readonly grabDrag?: boolean;
   /** A zoom step that would pass this scale stops on it, so the steps find their way back to it. */
   readonly stepStop?: number;
+  /** Which part of the view the camera limit keeps over the map: the whole uncovered view (`'view'`,
+   *  the default) or only its centre (`'centre'`), so a map edge can be panned to the middle of the
+   *  screen. */
+  readonly mapReach?: MapReach;
 }
 
 /** A scale within this of a view's step stop counts as on it, so a key step from a wheel zoom that ended
@@ -163,6 +168,7 @@ export function createCameraController(
   options: CameraViewOptions = {},
 ): CameraController {
   const zoomRange = options.zoom ?? GAME_ZOOM_RANGE;
+  const mapReach = options.mapReach ?? 'view';
   let cam: Camera = initial;
   let activeBindings = bindings;
   let activeInputSettings = inputSettings;
@@ -174,7 +180,7 @@ export function createCameraController(
   const clampCam = (next: Camera): Camera => {
     if (mapBounds === null) return next;
     const res = resolution();
-    return clampCameraToBounds(next, mapBounds, canvas.width / res, canvas.height / res, insets);
+    return clampCameraToBounds(next, mapBounds, canvas.width / res, canvas.height / res, insets, mapReach);
   };
   /** The middle of the canvas part no interface covers, in screen px. */
   const viewCentre = (): { x: number; y: number } => {

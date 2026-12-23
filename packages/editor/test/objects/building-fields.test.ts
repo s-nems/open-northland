@@ -3,11 +3,11 @@ import type { ScriptDocument } from '@open-northland/map-format';
 import { describe, expect, it } from 'vitest';
 import {
   setBuildingCondition,
+  setBuildingFlag,
   setBuildingHitpoints,
-  setBuildingNoUpgrade,
   sharedBuildingCondition,
+  sharedBuildingFlag,
   sharedBuildingHitpoints,
-  sharedBuildingNoUpgrade,
 } from '../../src/objects/building-fields.js';
 import { playersScript } from '../fixtures/players.js';
 
@@ -61,15 +61,23 @@ describe("a building's own pool", () => {
   });
 });
 
-describe("a building's hold on its tier", () => {
-  it('is written for the buildings named and left out when lifted, the very script where nothing changes', () => {
-    const other: Building = { ...HOME, id: 'u2', hx: 8 };
+describe("a building's switches", () => {
+  it('are written for the buildings named and left out when off, the very script where nothing changes', () => {
+    const other: Building = { ...HOME, id: 'u2', hx: 8, noUpgrade: true };
     const script = { ...playersScript(), units: [HOME, other] };
-    const held = setBuildingNoUpgrade(script, new Set(['u1'] as const), true);
-    expect(held.units).toEqual([{ ...HOME, noUpgrade: true }, other]);
-    const buildings = held.units.filter((unit): unit is Building => unit.kind === 'building');
-    expect(sharedBuildingNoUpgrade(buildings)).toEqual({ kind: 'mixed' });
-    expect(setBuildingNoUpgrade(held, new Set(['u1'] as const), true)).toBe(held);
-    expect(setBuildingNoUpgrade(held, new Set(['u1'] as const), false).units).toEqual([HOME, other]);
+    const open = setBuildingFlag(script, new Set(['u1'] as const), 'noStockLimit', true);
+    expect(open.units).toEqual([{ ...HOME, noStockLimit: true }, other]);
+    const buildings = open.units.filter((unit): unit is Building => unit.kind === 'building');
+    expect(sharedBuildingFlag(buildings, 'noStockLimit')).toEqual({ kind: 'mixed' });
+    expect(sharedBuildingFlag(buildings, 'noUpgrade')).toEqual({ kind: 'mixed' });
+    expect(setBuildingFlag(open, new Set(['u1'] as const), 'noStockLimit', true)).toBe(open);
+    expect(setBuildingFlag(open, new Set(['u1'] as const), 'noStockLimit', false).units).toEqual([
+      HOME,
+      other,
+    ]);
+    expect(setBuildingFlag(script, new Set(['u2'] as const), 'noUpgrade', false).units).toEqual([
+      HOME,
+      { ...HOME, id: 'u2', hx: 8 },
+    ]);
   });
 });

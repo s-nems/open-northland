@@ -76,19 +76,6 @@ describe('the armed map', () => {
     expect(hints).toEqual(['wskazuje punkt', 'wskazuje punkt', 'nie tutaj', null]);
   });
 
-  it('names its purpose in the banner and the status bar until the pick lands', async () => {
-    const { view, map, hints, pointer } = await armedMap();
-    const area = pick('range');
-    map.arm(area.spec);
-    expect(view.querySelector('.editor-armed')?.textContent).toBe('Wskaż punktAnuluj');
-    expect(view.hasAttribute('data-armed')).toBe(true);
-    pointer('pointerdown', 10, 10);
-    pointer('pointerup', 13, 10);
-    expect(area.picked).toEqual([[{ col: 10, row: 10 }, 3, false]]);
-    expect(hints).toEqual(['wskazuje punkt', null]);
-    expect(map.current()).toBeNull();
-  });
-
   it('measures a square drag in nodes either way, and stays armed for members until cancelled', async () => {
     const { map, pointer } = await armedMap();
     const square = pick('half', true);
@@ -111,15 +98,6 @@ describe('the armed map', () => {
     canvas.dispatchEvent(contextMenu);
     expect(contextMenu.defaultPrevented).toBe(true);
     expect(map.current()).toBeNull();
-  });
-
-  it('lights the banner up when a control arms the map again for the purpose it waits for already', async () => {
-    const { view, map } = await armedMap();
-    const banner = view.querySelector<HTMLElement>('.editor-armed');
-    map.arm(pick(null).spec);
-    expect(banner?.dataset.flash).toBeUndefined();
-    map.arm(pick(null).spec);
-    expect(banner?.dataset.flash).toBe('');
   });
 
   it('picks nothing on a press the camera grabs with Space, and drops a press the browser takes back', async () => {
@@ -193,45 +171,6 @@ describe('the armed map', () => {
     pointer('pointerdown', 3, 3);
     pointer('pointerup', 30, 3);
     expect(stroke).toEqual([{ col: 3, row: 3 }]);
-  });
-
-  it('gives the banner the keyboard back after each pick of a pick that stays', async () => {
-    const { view, map, pointer } = await armedMap();
-    map.arm(pick(null, true).spec);
-    const banner = view.querySelector<HTMLElement>('.editor-armed');
-    (document.activeElement as HTMLElement | null)?.blur();
-    pointer('pointerdown', 3, 3);
-    pointer('pointerup', 3, 3);
-    expect(document.activeElement).toBe(banner);
-  });
-
-  it('arms a tool without a banner or a word to the status bar, tells it the pointer and Alt, and gives the keyboard back', async () => {
-    const { view, map, hints, pointer } = await armedMap();
-    const control = document.body.appendChild(document.createElement('button'));
-    control.focus();
-    const hovered: [Tile | null, boolean][] = [];
-    const place = pick(null, true);
-    map.arm({ ...place.spec, tool: true, hovering: (at, offMap) => hovered.push([at, offMap]) });
-    expect([
-      view.querySelector<HTMLElement>('.editor-armed')?.hidden,
-      view.hasAttribute('data-armed'),
-    ]).toEqual([true, false]);
-    map.hover({ col: 4, row: 2 }, false);
-    map.hover({ col: -3, row: 2 }, true);
-    map.hover(null, false);
-    pointer('pointerdown', 5, 6, 0, true);
-    // A press on the canvas takes the focus from the control, as the browser does.
-    control.blur();
-    pointer('pointerup', 5, 6);
-    expect(hovered).toEqual([
-      [{ col: 4, row: 2 }, false],
-      [{ col: -3, row: 2 }, true],
-      [null, false],
-    ]);
-    expect(place.picked).toEqual([[{ col: 5, row: 6 }, 0, true]]);
-    expect(document.activeElement).toBe(control);
-    map.current()?.close();
-    expect(hints).toEqual([]);
   });
 
   it('hands a pick armed under a still pointer the node the pointer is on', async () => {

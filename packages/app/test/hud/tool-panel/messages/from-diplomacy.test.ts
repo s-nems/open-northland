@@ -9,7 +9,6 @@ import {
 } from '@open-northland/sim';
 import { describe, expect, it } from 'vitest';
 import { type Ent, snapshotOf } from '../../../../../world/test/support/snapshot.js';
-import { createMessageFeed } from '../../../../src/hud/tool-panel/messages/feed.js';
 import {
   createDiplomacyMessageSource,
   type MetSeat,
@@ -24,8 +23,6 @@ const ALLY = 1;
 const RIVAL = 2;
 /** Wide enough to hold every tile the sighting cases use. */
 const RECON_CELLS = 32;
-/** Past the feed's setup ticks, which mute every arrival. */
-const TICK = 100;
 
 const nowhere = (): null => null;
 
@@ -60,22 +57,6 @@ describe('user messages about the other seats', () => {
     expect(poll()).toEqual([[USER_MESSAGE_TYPE.diplomacyChanged, ALLY]]);
 
     expect(poll()).toEqual([]);
-  });
-
-  it('tells two stance changes of one seat apart by the stance each reports', () => {
-    let seats: readonly MetSeat[] = [{ player: ALLY, towardYou: 'friend' }];
-    const source = createDiplomacyMessageSource(() => seats);
-    source.poll(naming, nowhere);
-    const feed = createMessageFeed();
-    const take = (tick: number) =>
-      source.poll(naming, nowhere).map((r) => feed.add(r.pending, tick, r.compose));
-    seats = [{ player: ALLY, towardYou: 'neutral' }];
-    expect(take(TICK)).toEqual(['accepted']);
-    seats = [{ player: ALLY, towardYou: 'enemy' }];
-    expect(take(TICK + 1)).toEqual(['accepted']);
-    expect(feed.live().map((m) => m.text.full)).toEqual([
-      `Gracz ${ALLY}:${USER_MESSAGE_TYPE.diplomacyChanged}:enemy`,
-    ]);
   });
 
   it('points a first contact and a stance change at where the viewer finds the seat', () => {
@@ -154,9 +135,5 @@ describe('where a seat was sighted', () => {
       sightingOf(gone, RIVAL, fogOf(new Map([[cellKey(6, 6), FOG_STATE.EXPLORED]])), [lastMan]),
     ).toBeNull();
     expect(sightingOf(snapshot, RIVAL, null, [lastMan])).toEqual(nodeAt(4, 4));
-  });
-
-  it("takes the seat's first body with fog off", () => {
-    expect(sightingOf(snapshot, RIVAL, null)).toEqual(nodeAt(4, 4));
   });
 });

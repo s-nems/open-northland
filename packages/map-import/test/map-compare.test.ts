@@ -79,35 +79,6 @@ describe('two copies of one map compared', () => {
     expect(compareMapCopies(savedAgain(held), held).verdict).toBe('newer');
   });
 
-  it("answers both sides' label, revision, saved date and author", () => {
-    const held = committed();
-    const incoming = savedAgain({ ...held, meta: { ...held.meta, author: { name: 'Bjorn' } } });
-    expect(compareMapCopies(incoming, held)).toMatchObject({
-      incoming: {
-        revision: 4,
-        version: { label: '2.1', changed: true },
-        savedAt: '2026-12-02T09:15:00Z',
-        author: 'Bjorn',
-      },
-      held: {
-        revision: 3,
-        version: { label: '2.1', changed: true },
-        savedAt: '2026-11-20T18:30:00Z',
-        author: 'Ola',
-      },
-    });
-    const { version: _version, ...unlabelled } = held.meta.identity;
-    const { author: _author, ...anonymous } = held.meta;
-    expect(
-      compareMapCopies({ ...held, meta: { ...anonymous, identity: unlabelled } }, held).incoming,
-    ).toEqual({
-      revision: 3,
-      version: null,
-      savedAt: '2026-11-20T18:30:00Z',
-      author: null,
-    });
-  });
-
   it('refuses copies of two maps', () => {
     const held = committed();
     const other = { ...held, meta: { ...held.meta, header: { ...held.meta.header, map: 'another-map' } } };

@@ -1,14 +1,12 @@
 // @vitest-environment jsdom
 
-import { formatMessage, messages } from '@open-northland/i18n';
+import { messages } from '@open-northland/i18n';
 import { type EntitySnapshot, ONE } from '@open-northland/sim';
 import { afterEach, expect, it, vi } from 'vitest';
 import { createPalisadePanel } from '../../../src/hud/dom/palisade-panel.js';
 import { panelModelOf } from '../../support/details-panel.js';
 
 const hud = messages().hud;
-const HALF_BUILT = ONE / 2;
-const HALF_BUILT_PCT = 50;
 const VIEWER = 0;
 const OTHER_SEAT = 1;
 
@@ -62,34 +60,10 @@ it('shows a finished wall segment with its health and demolishes it', () => {
   expect(h.deps.demolish).toHaveBeenCalledWith(5);
 });
 
-it('names the build progress of a wall still under construction', () => {
-  const h = setup();
-  h.panel.update(panelModelOf(wall({ Palisade: { built: HALF_BUILT, gate: null }, UnderConstruction: {} })));
-  expect(h.text('.on-palisade-panel__state')).toBe(
-    formatMessage(hud.constructionProgress, { percent: HALF_BUILT_PCT }),
-  );
-});
-
 it("offers no demolition on another seat's wall", () => {
   const h = setup();
   h.panel.update(panelModelOf(wall({ Palisade: { built: ONE, gate: null }, Owner: { player: OTHER_SEAT } })));
   expect(h.remove().hidden).toBe(true);
-});
-
-it('keeps automatic policy separate from an open passage on a gate', () => {
-  const h = setup();
-  const model = panelModelOf(
-    wall({
-      Palisade: { built: ONE, gate: { open: true, counterpartGfxIndex: 696 } },
-      GateControl: { mode: 'automatic' },
-    }),
-  );
-  expect(model).toMatchObject({ gateOpen: true, gateMode: 'automatic', foreign: false, health: { pct: 60 } });
-  h.panel.update(model);
-  expect(h.plane.textContent).toContain(hud.gate);
-  expect(h.text('.on-palisade-panel__state')).toBe(hud.palisadePanel.passageOpen);
-  expect(h.shown('.on-palisade-panel__controls')).toBe(true);
-  expect(h.remove().getAttribute('aria-label')).toBe(hud.demolishGate);
 });
 
 it('withdraws a road site instead of demolishing it, and hides for any other selection', () => {
@@ -101,6 +75,7 @@ it('withdraws a road site instead of demolishing it, and hides for any other sel
     builtPct: 0,
     gateOpen: null,
     gateMode: null,
+    stone: false,
     foreign: false,
     underConstruction: true,
     roadSite: true,

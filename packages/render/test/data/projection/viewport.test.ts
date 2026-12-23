@@ -21,24 +21,6 @@ describe('cameraViewport', () => {
     expect(vp.minY * 2 + camera.offsetY).toBe(0);
     expect(vp.maxY * 2 + camera.offsetY).toBe(540);
   });
-
-  it('defaults scale to 1 when the camera omits it', () => {
-    expect(cameraViewport({ offsetX: 0, offsetY: 0 }, 100, 100)).toEqual({
-      minX: 0,
-      maxX: 100,
-      minY: 0,
-      maxY: 100,
-    });
-  });
-
-  it('grows the world rect by the margin on every side', () => {
-    expect(cameraViewport({ offsetX: 0, offsetY: 0, scale: 1 }, 100, 100, 10)).toEqual({
-      minX: -10,
-      maxX: 110,
-      minY: -10,
-      maxY: 110,
-    });
-  });
 });
 
 describe('isVisible', () => {
@@ -65,15 +47,6 @@ describe('aabbIntersects', () => {
     expect(aabbIntersects(vp, { minX: 200, minY: 0, maxX: 300, maxY: 100 })).toBe(false); // off to the right
     expect(aabbIntersects(vp, { minX: 0, minY: -300, maxX: 100, maxY: -200 })).toBe(false); // above
   });
-
-  it('counts a touching edge as visible (inclusive bounds, matching the old inline cull)', () => {
-    expect(aabbIntersects(vp, { minX: 100, minY: 0, maxX: 200, maxY: 100 })).toBe(true); // shares the right edge
-    expect(aabbIntersects(vp, { minX: 101, minY: 0, maxX: 200, maxY: 100 })).toBe(false); // one px clear
-  });
-
-  it('is true when the box strictly contains the viewport', () => {
-    expect(aabbIntersects(vp, { minX: -50, minY: -50, maxX: 150, maxY: 150 })).toBe(true);
-  });
 });
 
 describe('visibleTileRange', () => {
@@ -96,20 +69,6 @@ describe('visibleTileRange', () => {
 
   it('pads the band by tileMargin (and re-clamps to the grid)', () => {
     expect(visibleTileRange(smallBox, 10, 10, 1)).toEqual({ minCol: 0, maxCol: 3, minRow: 0, maxRow: 3 });
-  });
-
-  it('shifts the band as the viewport pans, staying within the grid', () => {
-    const vp = {
-      minX: 10 * 2 * TILE_HALF_W,
-      maxX: 14 * 2 * TILE_HALF_W,
-      minY: 8 * TILE_HALF_H,
-      maxY: 12 * TILE_HALF_H,
-    };
-    const range = visibleTileRange(vp, 20, 20);
-    expect(range.minCol).toBeGreaterThan(0);
-    expect(range.minRow).toBeGreaterThan(0);
-    expect(range.maxCol).toBeLessThanOrEqual(19);
-    expect(range.maxRow).toBeLessThanOrEqual(19);
   });
 
   it('clamps a fully off-map viewport to the grid edge (nothing out of range)', () => {

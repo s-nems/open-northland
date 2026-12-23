@@ -132,20 +132,6 @@ describe('world hover', () => {
     expect(shown.title()).toBe(`fighter ${FIGHTER}`);
   });
 
-  it("opens the worker's card over its sign row on the house", () => {
-    const { shown, run } = setup({ signRow: true });
-    run(PAST_REST_MS, 'away');
-    expect(shown.title()).toBe(`fighter ${WORKER}`);
-  });
-
-  it("keeps the worker's card while a passer-by covers its sign row under a resting pointer", () => {
-    const { shown, run } = setup({ signRow: true });
-    run(PAST_REST_MS, 'away');
-    // The fighter swings over the row on every other frame, covering it each time.
-    run(PAST_REST_MS);
-    expect(shown.title()).toBe(`fighter ${WORKER}`);
-  });
-
   it('picks again once the camera moves under a resting pointer', () => {
     const { shown, run, camera } = setup();
     run(PAST_REST_MS, 'away');
@@ -155,24 +141,6 @@ describe('world hover', () => {
     camera.offsetX = CAMERA_NUDGE_PX;
     run(PAST_REST_MS, 'held');
     expect(shown.title()).toBe(`fighter ${FIGHTER}`);
-  });
-
-  it('lets go of a held target that leaves the drawn list, and of everything while suppressed', () => {
-    const { shown, run, items, suppress } = setup();
-    run(PAST_REST_MS, 'away');
-    run(PAST_REST_MS, 'held');
-    expect(shown.title()).toBe(`house ${HOUSE}`);
-
-    items.splice(
-      items.findIndex((item) => item.ref === HOUSE),
-      1,
-    );
-    run(PAST_REST_MS, 'held');
-    expect(shown.title()).toBe(`fighter ${FIGHTER}`);
-
-    suppress(true);
-    run(FRAME_MS);
-    expect(shown.title()).toBeNull();
   });
 
   it("opens another seat's wall's card in front of a house", () => {

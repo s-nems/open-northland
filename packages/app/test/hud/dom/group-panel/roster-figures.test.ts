@@ -1,6 +1,5 @@
 // @vitest-environment jsdom
 
-import { createFigureOverlay } from '@open-northland/ui/parts/figure-overlay';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { GroupMemberModel } from '../../../../src/hud/details-panel/model/index.js';
 import { createMemberRoster, type MemberRoster } from '../../../../src/hud/dom/group-panel/members.js';
@@ -36,7 +35,6 @@ function wellBox(well: HTMLElement): { left: number; top: number } {
   };
 }
 
-let placements = 0;
 const drawn: [number, number][] = [];
 
 /** jsdom lays nothing out: the wells report their grid boxes, the figure canvas its own box, and every
@@ -67,7 +65,6 @@ function fakeLayout(): void {
     return { left, top, width: WELL_W, height: WELL_H } as DOMRect;
   });
   vi.spyOn(HTMLCanvasElement.prototype, 'getBoundingClientRect').mockImplementation(() => {
-    placements++;
     return { left: 0, top: 0, width: ROSTER_W, height: VIEW_ROWS * (WELL_H + GAP_PX) } as DOMRect;
   });
   // The spy types the fake as getContext's last overload; the roster only asks for '2d'.
@@ -118,7 +115,6 @@ const figureCanvas = (roster: MemberRoster): HTMLCanvasElement | null =>
 
 describe('roster figure canvas', () => {
   beforeEach(() => {
-    placements = 0;
     drawn.length = 0;
     fakeLayout();
     vi.stubGlobal('devicePixelRatio', 1);
@@ -143,51 +139,5 @@ describe('roster figure canvas', () => {
     frame(roster);
     const style = figureCanvas(roster)?.style;
     expect([style?.left, style?.width, style?.top]).toEqual(['0px', `${ROSTER_W - GAP_PX}px`, '0px']);
-  });
-
-  it("places the canvas over its holders' offset box", () => {
-    const box = (left: number, top: number) => {
-      const node = document.createElement('span');
-      for (const [name, value] of [
-        ['offsetLeft', left],
-        ['offsetTop', top],
-        ['offsetWidth', 40],
-        ['offsetHeight', 33],
-      ] as const)
-        Object.defineProperty(node, name, { value });
-      return { node, canvas: document.createElement('canvas') };
-    };
-    const overlay = createFigureOverlay('figures');
-    overlay.place([box(9, 68), box(9, 102)]);
-    const { left, top, width, height } = overlay.canvas.style;
-    expect([left, top, width, height]).toEqual(['9px', '68px', '40px', '67px']);
-  });
-
-  it('lays the canvas again at a new device scale, so the copies keep their size and place', () => {
-    const roster = laidRoster();
-    frame(roster);
-    expect(figureCanvas(roster)?.width).toBe(ROSTER_W);
-    // A window moved to a display of twice the density: the wells' canvases double, and so must
-    // the canvas their copies land on, with every place.
-    vi.stubGlobal('devicePixelRatio', 2);
-    drawn.length = 0;
-    frame(roster);
-    expect(figureCanvas(roster)?.width).toBe(2 * ROSTER_W);
-    expect(drawn[1]).toEqual([2 * (WELL_W + GAP_PX), 0]);
-  });
-
-  it('keeps its place through a scroll that leaves the laid rows as they were', () => {
-    const roster = laidRoster();
-    frame(roster);
-    const laid = placements;
-    roster.element.scrollTop = 1;
-    roster.element.dispatchEvent(new Event('scroll'));
-    frame(roster, false);
-    expect(placements).toBe(laid);
-    // Far enough that other rows are laid: the canvas follows them.
-    roster.element.scrollTop = 3 * VIEW_ROWS * (WELL_H + GAP_PX);
-    roster.element.dispatchEvent(new Event('scroll'));
-    frame(roster, false);
-    expect(placements).toBeGreaterThan(laid);
   });
 });

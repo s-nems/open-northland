@@ -659,17 +659,45 @@ export const MILITARY: ArticleGroup = {
           ],
         },
         {
-          h: 'Mur obronny',
+          h: 'Mur kamienny',
         },
         {
-          p: '[[building:defence_wall|Mur obronny]] to zwykły budynek i dostaje obrażenia z kolumny Budynek. Żołnierz traktuje go jak palisadę.',
+          table: {
+            head: ['Element', 'Zdrowie', 'Naprawa za uderzenie', 'Koszt'],
+            rows: [
+              [
+                'Odcinek lub narożnik',
+                '{{stoneWall.wallHp}}',
+                '{{stoneWall.wallRepair}}',
+                '[[good:stone|Kamień]] ×{{stoneWall.wallStone}}',
+              ],
+              [
+                'Brama',
+                '{{stoneWall.gateHp}}',
+                '{{stoneWall.gateRepair}}',
+                '[[good:stone|Kamień]] ×{{stoneWall.gateStone}}, [[good:iron|Żelazo]] ×{{stoneWall.gateIron}}',
+              ],
+            ],
+            num: [1, 2],
+          },
+        },
+        {
+          list: [
+            'Mur kamienny stawiasz kawałek po kawałku: odcinek prosty w dwóch kierunkach, cztery narożniki i bramę. Kawałek wybierasz w rzędzie ikon na pasku narzędzia albo klawiszem obrotu. Następny kawałek sam przykleja się do wolnego końca muru.',
+            'Gdy kawałek skończyłby się obok drugiego końca muru, a nie trafił w niego, narzędzie pokazuje kilka kawałków, które domykają mur, i stawia je jednym kliknięciem.',
+            'Budowniczowie wznoszą mur jak budynek: przy jednym kawałku pracuje ich kilku naraz, a pracy jest tyle, ile kawałek kosztuje.',
+            'Brama muru to osobny kawałek. Otwierasz i zamykasz ją tak samo jak bramę palisady. Zbudowana brama od razu działa w trybie automatycznym.',
+            'Mur kamienny dostaje obrażenia jak palisada, z kolumny Budynek, i żołnierz traktuje go tak samo.',
+            'Mur obronny postawiony na mapie jako budynek zostaje budynkiem. Ściany lochów na mapach są dekoracją i nie da się ich zburzyć.',
+          ],
         },
       ],
       see: [
         'article:damage',
         'article:catapult',
         'article:construction',
-        'building:defence_wall',
+        'good:stone',
+        'good:iron',
         'good:wood',
       ],
     },

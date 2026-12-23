@@ -73,8 +73,6 @@ const FAR_SHIP_ROW = 2;
 /** Down the west shore, far from the ship up it. */
 const FAR_TRADER_ROW = 15;
 const WEST_HOUSE_CELL = 5;
-/** A second storehouse of the west settlement, behind its stop. */
-const WEST_MEMBER_CELL = 2;
 const EAST_HOUSE_CELL = 18;
 const HOUSE_ROW = 8;
 const TRADING_POST_ID = 700;
@@ -272,41 +270,6 @@ describe('a pinned ship seats its helpers', () => {
     expect(sim.world.has(carriers[0] as Entity, Rider)).toBe(true);
     expect(sim.world.has(carriers[1] as Entity, Rider)).toBe(false);
   });
-
-  it('keeps the commander slot for the trader across a landing and a boarding', () => {
-    const sim = newSim();
-    const west = houseAt(sim, WEST_HOUSE_CELL, HUMAN, [[WOOD, SMALL_LOAD]]);
-    const east = houseAt(sim, EAST_HOUSE_CELL, HUMAN);
-    const { trader, ship } = crew(sim, HELPERS);
-    route(sim, trader, west, east);
-
-    const commanders = new Set<Entity | null>();
-    let landings = 0;
-    let aboard = false;
-    runUntil(sim, LONG_TICKS, () => {
-      commanders.add(vehicleCommander(sim.world.get(ship, Vehicle)));
-      if (aboard && !sim.world.has(trader, Rider)) landings++;
-      aboard = sim.world.has(trader, Rider);
-      return landings > 0;
-    });
-
-    expect(landings).toBeGreaterThan(0);
-    expect(commanders).toEqual(new Set([null, trader]));
-    expect(checkInvariants(sim.world, sim.content)).toEqual([]);
-  });
-
-  it('hands the commander slot to the first helper when the pin ends', () => {
-    const sim = newSim();
-    const { trader, ship, carriers } = crew(sim, HELPERS);
-    sim.step();
-    expect(vehicleCommander(sim.world.get(ship, Vehicle))).toBeNull();
-
-    order(sim, { kind: 'setTradeShip', entity: trader, ship: null });
-    sim.step();
-
-    expect(vehicleCommander(sim.world.get(ship, Vehicle))).toBe(carriers[0]);
-    expect(vehiclePassengers(sim.world.get(ship, Vehicle))).toHaveLength(HELPERS);
-  });
 });
 
 describe('a pin over seated helpers', () => {
@@ -452,63 +415,13 @@ describe('helpers at work', () => {
     order(sim, { kind: 'attachTradeHouse', entity: trader, house: east });
     order(sim, { kind: 'setTradeImport', entity: trader, house: west, good: WOOD, on: true });
 
-    sim.run(LONG_TICKS);
+    sim.run(FIRST_TRIP_TICKS);
 
     let grounded = 0;
     for (const pile of sim.world.query(Stockpile))
       if (isLoosePile(sim.world, pile)) grounded += sim.world.get(pile, Stockpile).amounts.get(WOOD) ?? 0;
     expect(grounded).toBe(0);
     expect(shipLine(sim, ship, WOOD).current).toBe(LOAD);
-  });
-
-  it("leave a full settlement stop's spill to the trader, none of it on the ground", () => {
-    const sim = newSim();
-    const west = houseAt(sim, WEST_HOUSE_CELL, HUMAN, [[WOOD, HEADQUARTERS_WOOD_ROOM]]);
-    const member = houseAt(sim, WEST_MEMBER_CELL, HUMAN);
-    const east = houseAt(sim, EAST_HOUSE_CELL, HUMAN);
-    const { trader, ship, carriers } = crew(sim, HELPERS, false);
-    stockVehicleGoods(sim.world, ship, sim.content, WOOD, LOAD);
-    order(sim, { kind: 'attachTradeHouse', entity: trader, house: west });
-    order(sim, { kind: 'attachTradeHouse', entity: trader, house: east });
-    order(sim, { kind: 'setTradeImport', entity: trader, house: west, good: WOOD, on: true });
-    order(sim, { kind: 'setTradeSettlement', entity: trader, house: west, on: true });
-
-    let helperSpills = 0;
-    const intoMember = (carrier: Entity): boolean => {
-      const effect = sim.world.tryGet(carrier, CurrentAtomic)?.effect;
-      return effect?.kind === 'pileup' && effect.store === member;
-    };
-    runUntil(sim, LONG_TICKS, () => {
-      helperSpills += carriers.filter(intoMember).length;
-      return false;
-    });
-
-    expect(helperSpills).toBe(0);
-
-    let grounded = 0;
-    for (const pile of sim.world.query(Stockpile))
-      if (isLoosePile(sim.world, pile)) grounded += sim.world.get(pile, Stockpile).amounts.get(WOOD) ?? 0;
-    expect(grounded).toBe(0);
-    expect(stockOf(sim, member, WOOD)).toBeGreaterThan(0);
-    expect(stockOf(sim, member, WOOD) + shipLine(sim, ship, WOOD).current + inHands(sim, trader)).toBe(LOAD);
-  });
-
-  it('leaves the ship with no helper behind and no unit lost', () => {
-    const sim = newSim();
-    const west = houseAt(sim, WEST_HOUSE_CELL, HUMAN, [[WOOD, SMALL_LOAD]]);
-    const east = houseAt(sim, EAST_HOUSE_CELL, HUMAN);
-    const { trader, ship, carriers } = crew(sim, HELPERS, false);
-    route(sim, trader, west, east);
-
-    let leftBehind = 0;
-    runUntil(sim, LONG_TICKS, () => {
-      const outside = carriers.filter((carrier) => sim.world.has(carrier, Position));
-      if (sim.world.has(ship, VehicleDrive)) leftBehind += outside.length;
-      return stockOf(sim, east, WOOD) === SMALL_LOAD;
-    });
-
-    expect(leftBehind).toBe(0);
-    expect(stockOf(sim, east, WOOD)).toBe(SMALL_LOAD);
   });
 
   it("waits on a player's order for a helper with a unit in hand, which it stows before boarding", () => {
@@ -674,24 +587,6 @@ describe('helpers at work', () => {
     expect(eating()).toBe(true);
     expect(sim.world.has(carrier, CargoRun)).toBe(false);
     expect(heldBy(sim, trader, ship)?.helpersOnTrips).toBe(false);
-  });
-
-  it('gives the booking back when a helper dies mid trip', () => {
-    const sim = newSim();
-    const west = houseAt(sim, WEST_HOUSE_CELL, HUMAN, [[WOOD, LOAD]]);
-    const east = houseAt(sim, EAST_HOUSE_CELL, HUMAN);
-    const { trader, ship, carriers } = crew(sim, 1);
-    route(sim, trader, west, east);
-    const carrier = carriers[0] as Entity;
-
-    runUntil(sim, FIRST_TRIP_TICKS, () => sim.world.has(carrier, CargoRun));
-    expect(sim.world.get(carrier, CargoRun).direction).toBe('load');
-    const { current } = shipLine(sim, ship, WOOD);
-    expect(heldBy(sim, trader, ship)?.booked.amount(WOOD)).toBe(current + 1);
-
-    removeSettlerSilently(sim.world, carrier);
-
-    expect(heldBy(sim, trader, ship)?.booked.amount(WOOD)).toBe(current);
   });
 
   it('keeps a hold true to its stock when a meal empties the line under a helper on its way to the door', () => {

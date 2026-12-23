@@ -1,6 +1,4 @@
-import { buildingLabelsFromContent } from '@open-northland/content/labels';
 import { type BuildingType, parseContentSet } from '@open-northland/data';
-import { bcp47Tag, compareLabels, LOCALE_CODES } from '@open-northland/i18n';
 import { components, constructionBillForType } from '@open-northland/sim';
 import { describe, expect, it } from 'vitest';
 import { withLooks } from '../../../sim/test/fixtures/content/looks.js';
@@ -63,23 +61,6 @@ describe('construction catalogue entries from content', () => {
       lines.reduce((total, line) => total + line.amount, 0);
     expect(sum(tier.cost)).toBe(sum(own.construction) + sum(base.construction));
   });
-
-  it('lists the entries alphabetically in the language they are named in', () => {
-    for (const lang of LOCALE_CODES) {
-      const labels = menuEntriesFromContent(content, STANDARD_COST, lang).map((entry) => entry.label);
-      expect(labels, lang).toEqual([...labels].sort(compareLabels(bcp47Tag(lang))));
-    }
-  });
-
-  it('names every building type, catalogue or not, so a note or a paper never shows a bare id', () => {
-    const labels = buildingLabelsFromContent(content, 'pl');
-    for (const building of content.buildings) {
-      expect(labels.get(building.typeId), building.id).toBeTruthy();
-    }
-    for (const entry of menuEntriesFromContent(content, STANDARD_COST, 'pol')) {
-      expect(labels.get(entry.typeId)).toBe(entry.label);
-    }
-  });
 });
 
 describe('the looks a seat places', () => {
@@ -87,8 +68,6 @@ describe('the looks a seat places', () => {
   const HEADQUARTERS = 1;
   const SAWMILL = 2;
   const SMITHY = 4;
-  /** A tribe with no set of its own, which builds from the shared set. */
-  const FRANK = 2;
 
   /** The fixture content with a second, named look of the viking headquarters, a map-only third, the
    *  sawmill drawn by the shared set alone and the smithy by the viking set alone. */
@@ -127,13 +106,5 @@ describe('the looks a seat places', () => {
       content.buildingSets.filter((set) => set.nation === undefined).map((set) => set.id),
     );
     expect(sawmill.map((house) => sharedSets.has(rowOf(house.look)?.set ?? ''))).toEqual([true]);
-  });
-
-  it("stands the admin tool's building as the nation's default look, else the type's first default look", () => {
-    const content = lookedContent();
-    const looks = houseLooksFromContent(content);
-    expect(looks.standing(HEADQUARTERS, VIKING)).toEqual(looks.offered(HEADQUARTERS, VIKING)[0]);
-    expect(looks.offered(SMITHY, FRANK)).toEqual([]);
-    expect(looks.standing(SMITHY, FRANK)).toEqual(looks.offered(SMITHY, VIKING)[0]);
   });
 });

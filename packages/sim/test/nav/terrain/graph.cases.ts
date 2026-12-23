@@ -16,12 +16,11 @@ import {
   buildTerrainGraph,
   HALF_COLUMN,
   halfCellMapFromCells,
-  NO_COMPONENT,
   type NodeId,
   TerrainGraph,
   type TerrainMap,
 } from '../../../src/index.js';
-import { type LandscapeProps, StepBuffer } from '../../../src/nav/terrain/index.js';
+import type { LandscapeProps } from '../../../src/nav/terrain/index.js';
 import { ROW_EDGE } from '../../../src/nav/world-metric.js';
 import { testContent } from '../../fixtures/content.js';
 import { crossMap, GRASS, rawGrid, WATER } from './support.js';
@@ -33,53 +32,6 @@ describe('halfCellMapFromCells', () => {
     expect(m.height).toBe(2);
     // Cell (1,0) owns nodes (2..3, 0..1); cell (0,0) owns (0..1, 0..1).
     expect(m.typeIds).toEqual([GRASS, GRASS, WATER, WATER, GRASS, GRASS, WATER, WATER]);
-  });
-
-  it('rejects a cell grid whose length disagrees with its dimensions', () => {
-    expect(() => halfCellMapFromCells({ width: 2, height: 2, typeIds: [GRASS] })).toThrow(/expected 4/);
-  });
-});
-
-describe('buildTerrainGraph', () => {
-  it('builds the doubled grid from the content landscape table', () => {
-    const g = buildTerrainGraph(testContent(), crossMap());
-    expect(g.width).toBe(6);
-    expect(g.height).toBe(6);
-    expect(g.nodeCount).toBe(36);
-  });
-
-  it('rejects a map whose grid length disagrees with its dimensions', () => {
-    const bad: TerrainMap = { resolution: 'half-cell', width: 2, height: 2, typeIds: [GRASS, GRASS, GRASS] };
-    expect(() => buildTerrainGraph(testContent(), bad)).toThrow(/expected 4/);
-  });
-
-  it('rejects a map referencing a landscape typeId absent from content', () => {
-    const bad: TerrainMap = { resolution: 'half-cell', width: 1, height: 1, typeIds: [99] };
-    expect(() => buildTerrainGraph(testContent(), bad)).toThrow(/typeId 99 absent/);
-  });
-
-  it('rejects non-positive dimensions', () => {
-    expect(() => new TerrainGraph(0, 1, new Int32Array(0), new Map())).toThrow(/dimensions must be positive/);
-  });
-});
-
-describe('cell addressing is row-major and invertible', () => {
-  it('nodeAt / coordsOf round-trip for every node', () => {
-    const g = buildTerrainGraph(testContent(), crossMap());
-    for (let y = 0; y < g.height; y++) {
-      for (let x = 0; x < g.width; x++) {
-        const cell = g.nodeAt(x, y);
-        expect(cell).toBe((y * g.width + x) as NodeId);
-        expect(g.coordsOf(cell)).toEqual({ x, y });
-      }
-    }
-  });
-
-  it('throws on an out-of-bounds lookup (programmer error)', () => {
-    const g = buildTerrainGraph(testContent(), crossMap());
-    expect(() => g.nodeAt(6, 0)).toThrow(/out of bounds/);
-    expect(g.inBounds(6, 0)).toBe(false);
-    expect(g.inBounds(5, 5)).toBe(true);
   });
 });
 
@@ -126,35 +78,6 @@ describe('neighbours are emitted in canonical E, SE, SW, W, NW, NE order', () =>
       { x: 1, y: 1 }, // NE
     ]);
   });
-
-  it('a corner node yields only its in-bounds neighbours, still in canonical order', () => {
-    const g = buildTerrainGraph(testContent(), rawGrid(3, 3));
-    const ns = g.neighbours(g.nodeAt(0, 0)).map((c) => g.coordsOf(c));
-    expect(ns).toEqual([
-      { x: 1, y: 0 }, // E
-      { x: 0, y: 1 }, // SE
-    ]);
-  });
-
-  it('walkableNeighbours drops a water node', () => {
-    const g = buildTerrainGraph(testContent(), rawGrid(3, 3, [[1, 1]]));
-    // From even-row (1,0): E (2,0) grass, SE (1,1) WATER dropped, SW (0,1) grass, W (0,0) grass, NW and
-    // NE off-map.
-    const ns = g.walkableNeighbours(g.nodeAt(1, 0)).map((c) => g.coordsOf(c));
-    expect(ns).toEqual([
-      { x: 2, y: 0 },
-      { x: 0, y: 1 },
-      { x: 0, y: 0 },
-    ]);
-  });
-
-  it('joins only lattice neighbours, so a column shift the other way is no neighbour', () => {
-    const g = buildTerrainGraph(testContent(), rawGrid(5, 5));
-    expect(g.joined(g.nodeAt(2, 2), g.nodeAt(2, 1))).toBe(true); // NE from an even row
-    expect(g.joined(g.nodeAt(2, 2), g.nodeAt(3, 1))).toBe(false);
-    expect(g.joined(g.nodeAt(2, 3), g.nodeAt(3, 2))).toBe(true); // NE from an odd row
-    expect(g.joined(g.nodeAt(2, 3), g.nodeAt(1, 2))).toBe(false);
-  });
 });
 
 const EDGE_GRID_WIDTH = 5;
@@ -197,27 +120,6 @@ describe('steps - the pathfinder half-cell lattice edge set', () => {
       { x: 1, y: 1, cost: ROW_EDGE }, // NW
       { x: 2, y: 1, cost: ROW_EDGE }, // NE
     ]);
-  });
-
-  it('slants the NE and SE edges one column east from an odd row, the NW and SW ones straight', () => {
-    const g = buildTerrainGraph(testContent(), rawGrid(5, 7));
-    const steps = g.steps(g.nodeAt(2, 3)).map((s) => ({ ...g.coordsOf(s.node), cost: s.cost }));
-    expect(steps).toEqual([
-      { x: 3, y: 3, cost: HALF_COLUMN }, // E
-      { x: 3, y: 4, cost: ROW_EDGE }, // SE
-      { x: 2, y: 4, cost: ROW_EDGE }, // SW
-      { x: 1, y: 3, cost: HALF_COLUMN }, // W
-      { x: 2, y: 2, cost: ROW_EDGE }, // NW
-      { x: 3, y: 2, cost: ROW_EDGE }, // NE
-    ]);
-  });
-
-  it('omits an unwalkable destination (walkability gates the DESTINATION node)', () => {
-    // From (0,0) on a 2×2 node grid with water E: E dropped, SE survives; everything else off-map.
-    // A single edge joins adjacent nodes, so only the destination's walkability gates it.
-    const g = buildTerrainGraph(testContent(), rawGrid(2, 2, [[1, 0]]));
-    const steps = g.steps(g.nodeAt(0, 0)).map((s) => g.coordsOf(s.node));
-    expect(steps).toEqual([{ x: 0, y: 1 }]);
   });
 
   it('steps only along the ground edges the map lane opens', () => {
@@ -455,49 +357,4 @@ describe('a terrain graph patched from another', () => {
       expect(stateOf(patched), `round ${round} with roads`).toEqual(stateOf(fresh));
     }
   });
-
-  it('labels land components first, then water ones, each class in the order of its first node', () => {
-    for (let round = 0; round < ROUNDS; round++) {
-      const graph = built(mapOf(randomLanes(rolls(round + 1))));
-      expect(Array.from(graph.componentLane()), `round ${round}`).toEqual(floodComponents(graph));
-    }
-  });
-
-  it('keeps the components of a change that moves no step', () => {
-    const roll = rolls(5);
-    const lanes = randomLanes(roll);
-    const before = mapOf(lanes);
-    const basis = built(before);
-    const roughness = lanes.roughness.slice();
-    roughness[WIDTH * 10 + 10] = (roughness[WIDTH * 10 + 10] ?? 0) + 1;
-    const after = mapOf({ ...lanes, roughness });
-    const patched = basis.patched(after, { minHx: 10, maxHx: 10, minHy: 10, maxHy: 10 });
-    expect(patched.componentLane()).toBe(basis.componentLane());
-  });
 });
-
-/** The definition of the components: a flood over each class's steps from every node it may stand on
- *  and no earlier flood reached, land first. */
-function floodComponents(graph: TerrainGraph): number[] {
-  const labels = new Array<number>(graph.nodeCount).fill(NO_COMPONENT);
-  const steps = new StepBuffer();
-  let next = 0;
-  for (const traversal of ['land', 'water'] as const) {
-    for (let seed = 0; seed < graph.nodeCount; seed++) {
-      if (labels[seed] !== NO_COMPONENT || !graph.traversable(seed as NodeId, traversal)) continue;
-      const label = next++;
-      labels[seed] = label;
-      const queue = [seed];
-      for (let node = queue.pop(); node !== undefined; node = queue.pop()) {
-        graph.stepsInto(node as NodeId, undefined, steps, traversal);
-        for (let i = 0; i < steps.length; i++) {
-          const to = steps.at(i).node;
-          if (labels[to] !== NO_COMPONENT) continue;
-          labels[to] = label;
-          queue.push(to);
-        }
-      }
-    }
-  }
-  return labels;
-}

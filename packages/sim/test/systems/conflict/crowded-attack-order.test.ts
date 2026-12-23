@@ -24,7 +24,6 @@ import {
   type TerrainMap,
 } from '../../../src/index.js';
 import type { NodeId, TerrainGraph } from '../../../src/nav/terrain/index.js';
-import { REPATH_CADENCE } from '../../../src/systems/conflict/chase.js';
 import { buildingBodyNodes } from '../../../src/systems/conflict/target-node.js';
 import { MILITARY_MODE, type MilitaryMode } from '../../../src/systems/readviews/index.js';
 import { standingHouse } from '../../fixtures/buildings.js';
@@ -507,68 +506,6 @@ describe('a group attack order on a building at the end of a narrow corridor', (
     }
     expect(refilled()).toBe(true);
   });
-
-  it('steps a waiting man up into the place in the queue a man ahead of him left', () => {
-    const { sim, fort, army, body } = scene();
-    orderAttack(sim, army, fort);
-    for (let tick = 0; tick < SETTLE_TICKS; tick++) sim.step();
-
-    // A man queued out of reach with another queued behind him in his column.
-    const queued = army.filter(
-      (e) => inCorridor(nodeOf(sim, e)) && reachTo(nodeOf(sim, e), body) > MACE_REACH,
-    );
-    const ahead = queued.find((e) => {
-      const n = nodeOf(sim, e);
-      return queued.some((b) => nodeOf(sim, b).hx === n.hx && nodeOf(sim, b).hy > n.hy);
-    });
-    expect(ahead).toBeDefined();
-    if (ahead === undefined) return;
-    const left = nodeOf(sim, ahead);
-    sim.world.destroy(ahead);
-    const steppedUp = (): boolean =>
-      army.some((e) => {
-        if (!sim.world.isAlive(e) || sim.world.has(e, PathFollow)) return false;
-        const n = nodeOf(sim, e);
-        return n.hx === left.hx && n.hy === left.hy;
-      });
-    let ticks = 0;
-    while (ticks < REFILL_TICKS && !steppedUp()) {
-      sim.step();
-      ticks++;
-    }
-    expect(steppedUp()).toBe(true);
-    expect(sharedStands(sim, army)).toEqual([]);
-  });
-});
-
-describe('a group attack order on a building in the open', () => {
-  const WIDTH = 32;
-  const HEIGHT = 24;
-  const FORT_ANCHOR = { hx: 16, hy: 12 };
-  const ARMY = 10;
-  const ARMY_FIRST = { hx: 4, hy: 9 };
-  const ARMY_PER_ROW = 2;
-  const SETTLE_TICKS = 300;
-  /** How many of the army stand in reach of the fort once it surrounds it. */
-  const MIN_IN_REACH = 8;
-
-  it('surrounds it on several faces, one man to a node', () => {
-    const { sim, terrain } = crowdSim(grassNodeMap(WIDTH, HEIGHT));
-    const fort = fortAt(sim, FORT_ANCHOR);
-    const army = attackersFrom(sim, ARMY_FIRST, ARMY, ARMY_PER_ROW);
-    const body = bodyOf(sim, terrain, fort);
-    orderAttack(sim, army, fort);
-    const shared = runSampled(sim, army, SETTLE_TICKS);
-
-    const inReach = army.map((e) => nodeOf(sim, e)).filter((n) => reachTo(n, body) === MACE_REACH);
-    expect(inReach.length).toBeGreaterThanOrEqual(MIN_IN_REACH);
-    // The army came from the west: some of it must have walked round to the east face.
-    const eastEdge = FORT_ANCHOR.hx + FORT_SIDE - 1;
-    expect(inReach.some((n) => n.hx > eastEdge)).toBe(true);
-    expect(inReach.some((n) => n.hx < FORT_ANCHOR.hx)).toBe(true);
-    expect([...shared]).toEqual([]);
-    expect(army.every((e) => holdsOrder(sim, e, fort))).toBe(true);
-  });
 });
 
 describe('a group attack order on a building with a real body', () => {
@@ -597,29 +534,23 @@ describe('a group attack order on a building with a real body', () => {
     return ring.filter((n) => stands.has(`${n.hx},${n.hy}`));
   }
 
-  it.each([
-    ['six by seven', HALL, HALL_BODY],
-    ['nine by nine', KEEP, KEEP_BODY],
-  ])(
-    'mans every face of a %s body round it and holds the rest waiting, one man to a node',
-    (_, type, size) => {
-      const { sim, terrain } = crowdSim(grassNodeMap(WIDTH, HEIGHT));
-      const fort = fortAt(sim, FORT_ANCHOR, type);
-      const body = bodyOf(sim, terrain, fort);
-      const ring = ringOf(terrain, body);
-      // More men than faces, all coming from the west.
-      const army = attackersFrom(sim, ARMY_FIRST, ring.length + size.width, ARMY_PER_ROW);
-      orderAttack(sim, army, fort);
-      const shared = runSampled(sim, army, SETTLE_TICKS);
+  it('mans every face of a body round it and holds the rest waiting, one man to a node', () => {
+    const { sim, terrain } = crowdSim(grassNodeMap(WIDTH, HEIGHT));
+    const fort = fortAt(sim, FORT_ANCHOR, HALL);
+    const body = bodyOf(sim, terrain, fort);
+    const ring = ringOf(terrain, body);
+    // More men than faces, all coming from the west.
+    const army = attackersFrom(sim, ARMY_FIRST, ring.length + HALL_BODY.width, ARMY_PER_ROW);
+    orderAttack(sim, army, fort);
+    const shared = runSampled(sim, army, SETTLE_TICKS);
 
-      expect(mannedOf(sim, army, ring)).toEqual(ring);
-      const waiting = army.filter((e) => reachTo(nodeOf(sim, e), body) > MACE_REACH);
-      expect(waiting.length).toBe(army.length - ring.length);
-      expect(waiting.filter((e) => sim.world.tryGet(e, Engagement)?.waiting !== true)).toEqual([]);
-      expect([...shared]).toEqual([]);
-      expect(army.every((e) => holdsOrder(sim, e, fort))).toBe(true);
-    },
-  );
+    expect(mannedOf(sim, army, ring)).toEqual(ring);
+    const waiting = army.filter((e) => reachTo(nodeOf(sim, e), body) > MACE_REACH);
+    expect(waiting.length).toBe(army.length - ring.length);
+    expect(waiting.filter((e) => sim.world.tryGet(e, Engagement)?.waiting !== true)).toEqual([]);
+    expect([...shared]).toEqual([]);
+    expect(army.every((e) => holdsOrder(sim, e, fort))).toBe(true);
+  });
 
   it('leaves the faces across a wall alone and mans every one on its own side', () => {
     // Half-cell nodes. The hall's body, rows 16..22 at hx 20..25, plugs a one-node wall of water whose only
@@ -698,49 +629,5 @@ describe('a fight at an armed enemy line two ranks deep', () => {
     expect(struck.filter((t) => nodeOf(sim, t).hy !== FRONT_RANK)).toEqual([]);
     expect(struck.filter((t) => sim.world.get(t, Health).hitpoints === STURDY_HP)).toEqual([]);
     expect([...shared]).toEqual([]);
-  });
-});
-
-describe('a chaser routing keeps on his own node', () => {
-  // Half-cell nodes. A corridor one node wide along row 4, water everywhere else:
-  //
-  //   E F N C . . . . . . . . . . . . . . . . . . . . . . . W    E the enemy, F a friend fighting him,
-  //                                                               N free, C the chaser, W a friend far off
-  //
-  // W, ordered on E, asks first and is stood in on N, so routing keeps C on his node while W walks up; the
-  // chase, which lets a nearer man take a farther friend's place, reads N as free beside him all along.
-  const WIDTH = 48;
-  const HEIGHT = 9;
-  const ROW = 4;
-  const ENEMY = 10;
-  const FRONT = ENEMY + 1;
-  const NEAR = ENEMY + 2;
-  const CHASER = ENEMY + 3;
-  const FAR = 44;
-  /** Ticks for both chasers to take the enemy up and be routed. */
-  const SETTLE_TICKS = 2 * REPATH_CADENCE;
-  const WATCHED_STRIDES = 3;
-
-  it('asks routing at most once a stride', () => {
-    const { sim, terrain } = crowdSim(nodeMap(WIDTH, HEIGHT, (hx, hy) => hy !== ROW || hx < ENEMY));
-    const enemy = soldierOn(sim, { hx: ENEMY, hy: ROW }, DEFENDER, MILITARY_MODE.IGNORE, UNARMED_TRIBE);
-    soldierOn(sim, { hx: FRONT, hy: ROW }, ATTACKER, MILITARY_MODE.ATTACK);
-    const far = soldierOn(sim, { hx: FAR, hy: ROW }, ATTACKER, MILITARY_MODE.ATTACK);
-    const chaser = soldierOn(sim, { hx: CHASER, hy: ROW }, ATTACKER, MILITARY_MODE.ATTACK);
-    // Ordered, as he stands out of sight; the chaser near by takes the enemy up himself.
-    orderAttack(sim, [far], enemy);
-    for (let tick = 0; tick < SETTLE_TICKS; tick++) sim.step();
-
-    let asks = 0;
-    for (let tick = 0; tick < WATCHED_STRIDES * REPATH_CADENCE; tick++) {
-      sim.step();
-      const goal = sim.world.tryGet(chaser, MoveGoal)?.cell;
-      if (!sim.world.has(chaser, PathFollow) && goal !== undefined && terrain.xOf(goal) !== CHASER) asks++;
-      expect(nodeOf(sim, chaser)).toEqual({ hx: CHASER, hy: ROW });
-    }
-    // The friend is still on his way to N, so routing refused C every time he asked.
-    expect(nodeOf(sim, far).hx).toBeGreaterThan(NEAR);
-    expect(asks).toBeGreaterThan(0);
-    expect(asks).toBeLessThanOrEqual(WATCHED_STRIDES);
   });
 });

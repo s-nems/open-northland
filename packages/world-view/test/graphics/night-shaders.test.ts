@@ -1,6 +1,6 @@
 import type { GlslProgramSource, NightMaskDraws, RendererLink, WarmedProgram } from '@open-northland/render';
 import type { Renderer } from 'pixi.js';
-import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { afterAll, afterEach, beforeEach, expect, it, vi } from 'vitest';
 
 type NightShadersModule = typeof import('../../src/graphics/night-shaders.js');
 
@@ -14,8 +14,9 @@ const gpu = vi.hoisted(() => ({
   answer: 'ran' as NightMaskDraws['outcome'] | 'throws',
 }));
 
-vi.mock('@open-northland/render', async (original) => ({
-  ...(await original<typeof import('@open-northland/render')>()),
+// Only what the module calls: evaluating the real settings and renderer anew for every page takes seconds.
+vi.mock('@open-northland/client-shell/settings/store', () => ({ readStoredSettings: () => ({}) }));
+vi.mock('@open-northland/render', () => ({
   nightMaskSources: () => gpu.sources,
   drawNightMaskPrograms: async (): Promise<NightMaskDraws> => {
     gpu.draws++;
@@ -57,6 +58,8 @@ beforeEach(() => {
   });
 });
 afterEach(() => vi.unstubAllGlobals());
+// A later file must not meet the modules bound to the stand-ins.
+afterAll(() => vi.resetModules());
 
 it('draws where a night program compiled in this page, once per page', async () => {
   const draw = await page();

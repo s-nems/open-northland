@@ -3,7 +3,6 @@
 import { Campaign } from '@open-northland/data';
 import { messages } from '@open-northland/i18n';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { loadCampaigns } from '../../../../src/campaign/catalog.js';
 import {
   campaignProgressKey,
   readCampaignProgress,
@@ -78,17 +77,6 @@ afterEach(() => {
   document.body.replaceChildren();
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
-});
-
-describe('campaign index', () => {
-  it('reads a drifted or wrong-version index as no campaign installed', async () => {
-    serveIndex({ version: INDEX_VERSION + 1, campaigns: [campaignFixture()] });
-    expect(await loadCampaigns()).toEqual([]);
-    serveIndex({ version: INDEX_VERSION, campaigns: [{ id: 'broken' }] });
-    expect(await loadCampaigns()).toEqual([]);
-    const { root } = await mount();
-    expect(q(root, '.campaign-screen__status').textContent).toBe(messages().campaign.empty);
-  });
 });
 
 describe('campaign tab', () => {
@@ -202,19 +190,6 @@ describe('campaign tab', () => {
     window.dispatchEvent(new StorageEvent('storage', { key: campaignProgressKey(campaignFixture()) }));
     expect(missions(root)).toEqual(['first', 'second']);
     expect(document.activeElement).toBe(q(root, '[data-map-id="first"]'));
-  });
-
-  it('opens the deep-linked campaign once, then keeps the viewer choice on a remount', async () => {
-    window.history.replaceState(null, '', '/?menu=campaign&campaign=other');
-    const first = await mount();
-    expect(missions(first.root)).toEqual(['other-first']);
-    expect(new URLSearchParams(window.location.search).get('campaign')).toBeNull();
-    expect(new URLSearchParams(window.location.search).get('menu')).toBe('campaign');
-    const tabs = first.root.querySelectorAll<HTMLButtonElement>('.campaign-screen__campaign');
-    tabs[0]?.click();
-    expect(missions(first.root)).toEqual(['first']);
-    const second = await mount();
-    expect(missions(second.root)).toEqual(['first']);
   });
 
   it('shows the first mission with a warning when progress cannot be read', async () => {

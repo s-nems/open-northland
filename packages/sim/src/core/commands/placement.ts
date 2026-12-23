@@ -171,6 +171,8 @@ interface AuthoredPlaceBuildingFields {
   readonly hitpoints?: number;
   /** A map's house that never rises to a higher tier: an `upgradeBuilding` of it is refused. */
   readonly noUpgrade?: boolean;
+  /** A map's house with no stock ceiling for the goods its type takes. */
+  readonly noStockLimit?: boolean;
 }
 
 /** A `placeBuilding` a seat issues: the authored-setup options are unrepresentable. */

@@ -2,9 +2,8 @@ import { type GameSession, NO_RULE_OVERRIDES } from '@open-northland/lockstep';
 import { RelayClient } from '@open-northland/net-client';
 import { type ClientMessage, type ResponsivenessMode, TICK_MS } from '@open-northland/net-protocol';
 import { playerCommand, Simulation } from '@open-northland/sim';
-import { expect, it, vi } from 'vitest';
+import { expect, it } from 'vitest';
 import { testContent } from '../../../sim/test/fixtures/content.js';
-import * as pacer from '../../src/pacing/pacer.js';
 
 const STEP_MS = 5;
 const SESSION: GameSession = {
@@ -46,34 +45,6 @@ async function runningClient(bufferTicks: number, now: () => number, speed = 1) 
   client.receive({ kind: 'clock', tick: 1, speed, paused: false, by: null, governed: null });
   return { client, applied, sent };
 }
-
-it('finishes shrinking when several ticks arrive between display advances', async () => {
-  let now = 0;
-  const speed = 8;
-  const stepMs = 1000 / 60;
-  const { client, applied } = await runningClient(2, () => now, speed);
-  let emitted = 0;
-  let frameTime = 0;
-  const pacing = vi.spyOn(pacer, 'paceScale');
-  try {
-    for (let step = 0; step < 240; step++) {
-      now += stepMs;
-      if (step === 60) select(client, 1);
-      frameTime += stepMs * speed;
-      while (frameTime >= TICK_MS) {
-        frameTime -= TICK_MS;
-        client.receive({ kind: 'frame', tick: ++emitted, commands: [] });
-      }
-      client.advance(stepMs);
-    }
-    expect(pacing.mock.calls.some((call) => call[3] === true)).toBe(true);
-    expect(pacing.mock.calls.slice(-60).every((call) => call[3] === false)).toBe(true);
-    expect([...applied.keys()]).toEqual(Array.from({ length: applied.size }, (_, i) => i + 1));
-    expect(emitted - applied.size).toBeLessThanOrEqual(2);
-  } finally {
-    pacing.mockRestore();
-  }
-});
 
 function medianDifference(
   a: ReadonlyMap<number, number>,

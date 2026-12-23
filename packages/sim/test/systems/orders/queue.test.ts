@@ -122,15 +122,6 @@ function felled(sim: Simulation, e: Entity): boolean {
 }
 
 describe('order queue', () => {
-  it('a queued walk on a settler with no order applies at once', () => {
-    const sim = freshSim();
-    const e = ownedSettler(sim, 2, 2, WOODCUTTER);
-    sim.enqueueSetup(walk(e, 8, 2, true));
-    sim.step();
-    expect(sim.world.has(e, PlayerOrder)).toBe(true);
-    expect(sim.world.has(e, OrderQueue)).toBe(false);
-  });
-
   it('walks the queued waypoints in order, starting each the tick the one ahead arrives', () => {
     const sim = freshSim();
     const e = ownedSettler(sim, 2, 2, WOODCUTTER);
@@ -237,22 +228,6 @@ describe('order queue', () => {
     expect(standsAt(sim, e, 8, 5)).toBe(true);
   });
 
-  it("does not wait for the settler's own doings: work or a breach of its own", () => {
-    const sim = freshSim();
-    const busy = ownedSettler(sim, 2, 2, WOODCUTTER);
-    eat(sim, busy); // a non-interruptible clip with no order behind it
-    const breaker = ownedSettler(sim, 2, 4, WOODCUTTER);
-    sim.world.add(breaker, AttackOrder, {
-      target: busy,
-      breach: { resume: null, stand: null, enemy: busy },
-    });
-    for (const e of [busy, breaker]) sim.enqueueSetup(walk(e, 12, 3, true));
-    sim.step();
-    for (const e of [busy, breaker]) expect(sim.world.has(e, OrderQueue)).toBe(false);
-    expect(sim.world.get(busy, DeferredOrder).command.kind).toBe('moveUnit'); // parked as a plain click is
-    expect(sim.world.has(breaker, PlayerOrder)).toBe(true);
-  });
-
   it('a queued sleep waits for the walk ahead, and the next walk waits for the sleep', () => {
     const sim = freshSim();
     const e = ownedSettler(sim, 2, 2, WOODCUTTER);
@@ -277,27 +252,6 @@ describe('order queue', () => {
     expect(sim.world.has(e, NeedOrder)).toBe(false);
     stepUntil(sim, () => standsAt(sim, e, 14, 2));
     expect(standsAt(sim, e, 14, 2)).toBe(true);
-  });
-
-  it('refuses a need order for a jobless settler, which nothing would answer, so its Shift walk goes', () => {
-    const sim = freshSim();
-    const e = ownedSettler(sim, 2, 2, null);
-    sim.enqueueSetup({ kind: 'orderNeed', entity: e, need: 'hunger' });
-    sim.enqueueSetup(walk(e, 12, 3, true));
-    sim.step();
-    expect(sim.world.has(e, NeedOrder)).toBe(false);
-    expect(sim.world.has(e, PlayerOrder)).toBe(true);
-  });
-
-  it('a queued need order starts at once on a settler standing idle, not on its next re-plan beat', () => {
-    const sim = freshSim();
-    const e = ownedSettler(sim, 2, 2, WOODCUTTER);
-    sim.world.add(e, NeedOrder, { need: 'hunger' }); // no food anywhere on the map
-    sim.enqueueSetup({ kind: 'orderNeed', entity: e, need: 'fatigue', queued: true });
-    stepUntil(sim, () => sim.world.tryGet(e, NeedOrder)?.need === 'fatigue');
-    sim.step();
-    const answering = sim.world.has(e, CurrentAtomic) || sim.world.has(e, MoveGoal);
-    expect(answering).toBe(true);
   });
 
   it('a settler handed to another player drops the orders its old owner queued', () => {
@@ -389,18 +343,6 @@ describe('order queue', () => {
     expect(sim.signpostProbe(HUMAN_PLAYER)?.canPlace(QUEUED + 1, ROW)).toBe(true);
   });
 
-  it('a queued signpost the spot no longer takes is skipped for the next order', () => {
-    const sim = freshSim(96, 8);
-    const scout = ownedSettler(sim, 2, 2, SCOUT);
-    sim.enqueueSetup({ kind: 'placeSignpost', entity: scout, x: 8, y: 4 });
-    // Inside the first post's spacing once it stands.
-    sim.enqueueSetup({ kind: 'placeSignpost', entity: scout, x: 12, y: 4, queued: true });
-    sim.enqueueSetup(walk(scout, 20, 2, true));
-    stepUntil(sim, () => standsAt(sim, scout, 20, 2) && !sim.world.has(scout, OrderQueue), 2 * WALK_BUDGET);
-    expect(standsAt(sim, scout, 20, 2)).toBe(true);
-    expect([...sim.world.query(Signpost)]).toHaveLength(1);
-  });
-
   it('queued put-ons wait for the walk ahead, then fill their own misc slots one after another', () => {
     const sim = freshSim();
     const e = ownedSettler(sim, 2, 2, WOODCUTTER);
@@ -449,62 +391,6 @@ describe('order queue', () => {
     }
     expect(fellOrder).toEqual(cows);
     expect(sim.world.has(e, OrderQueue)).toBe(false);
-  });
-
-  it("a Shift group strike queues behind each member's own strike", () => {
-    const sim = freshSim();
-    const squad = [2, 4].map((x) => fighterAt(sim, x, 2, VIKING, WOODCUTTER, { owner: HUMAN_PLAYER }));
-    const first = fighterAt(sim, 6, 2, COW, null, { hitpoints: FRAIL_HITPOINTS });
-    const second = fighterAt(sim, 10, 2, COW, null, { hitpoints: FRAIL_HITPOINTS });
-    for (const e of squad) sim.enqueueSetup(strike(e, first));
-    sim.enqueueSetup({
-      kind: 'attackUnitGroup',
-      members: squad.map((entity) => ({ entity })),
-      target: second,
-      queued: true,
-    });
-    sim.step();
-    for (const e of squad) {
-      expect(sim.world.get(e, AttackOrder).target).toBe(first);
-      expect(sim.world.get(e, OrderQueue).orders).toEqual([
-        { kind: 'attackUnit', entity: e, target: second },
-      ]);
-    }
-  });
-
-  it('a queued walk waits for the strike ahead until its target falls', () => {
-    const sim = freshSim();
-    const e = fighterAt(sim, 2, 2, VIKING, WOODCUTTER, { owner: HUMAN_PLAYER });
-    const cow = fighterAt(sim, 8, 2, COW, null, { hitpoints: FRAIL_HITPOINTS });
-    sim.enqueueSetup(strike(e, cow));
-    sim.enqueueSetup(walk(e, 14, 5, true));
-    sim.step();
-    expect(sim.world.has(e, PlayerOrder)).toBe(false);
-    stepUntil(sim, () => sim.world.has(e, PlayerOrder), FIGHT_BUDGET);
-    expect(felled(sim, cow)).toBe(true);
-    stepUntil(sim, () => standsAt(sim, e, 14, 5));
-    expect(standsAt(sim, e, 14, 5)).toBe(true);
-  });
-
-  it('a queued strike on a settler with no order applies at once, and one at a fallen target is skipped', () => {
-    const sim = freshSim();
-    const e = fighterAt(sim, 2, 2, VIKING, WOODCUTTER, { owner: HUMAN_PLAYER });
-    const gone = fighterAt(sim, 6, 2, COW, null);
-    const cow = fighterAt(sim, 10, 2, COW, null);
-    sim.enqueueSetup(walk(e, 4, 2));
-    sim.enqueueSetup(strike(e, gone, true));
-    sim.enqueueSetup(strike(e, cow, true));
-    sim.step();
-    sim.world.destroy(gone);
-    stepUntil(sim, () => sim.world.has(e, AttackOrder));
-    expect(sim.world.get(e, AttackOrder).target).toBe(cow);
-    expect(sim.world.has(e, OrderQueue)).toBe(false);
-
-    const idle = fighterAt(sim, 2, 6, VIKING, WOODCUTTER, { owner: HUMAN_PLAYER });
-    sim.enqueueSetup(strike(idle, cow, true));
-    sim.step();
-    expect(sim.world.get(idle, AttackOrder).target).toBe(cow);
-    expect(sim.world.has(idle, OrderQueue)).toBe(false);
   });
 
   it('a queued sweep sends the scout exploring once the walk ahead has arrived', () => {

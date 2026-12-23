@@ -1,4 +1,4 @@
-import { ANIMAL_FLAG } from '@open-northland/data';
+import { ANIMAL_FLAG, HOUSE_BEHAVIOUR } from '@open-northland/data';
 import {
   Age,
   Anger,
@@ -9,6 +9,7 @@ import {
   Garrison,
   Health,
   hasAnimalFlag,
+  hasHouseBehaviour,
   isWildlife,
   Owner,
   Palisade,
@@ -250,14 +251,9 @@ export function isValidTarget(
   // (`palisades/breach.ts`), so a fighter left to itself walks through a gap rather than chopping every post.
   if (world.has(t, Palisade) || isWallBuilding(world, ctx, t)) return false;
   if (world.has(t, Building)) {
-    // Only a player's own units besiege buildings - an animal never turns on a structure.
-    const selfOwner = world.tryGet(self, Owner);
-    if (selfOwner === undefined) return false;
-    // And only a player-owned building is a siege target: admitting an ownerless one would contradict the
-    // dormancy gate's owned-buildings-only tail.
-    const targetOwner = world.tryGet(t, Owner);
-    if (targetOwner === undefined) return false;
-    return playersFight(world, selfOwner.player, targetOwner.player);
+    // Nothing wears down a house a map script made indestructible, so a fighter left to itself would
+    // swing at it forever; only an order takes one on.
+    return !hasHouseBehaviour(world, t, HOUSE_BEHAVIOUR.INDESTRUCTIBLE) && siegeable(world, self, t);
   }
   const vehicle = world.tryGet(t, Vehicle);
   if (vehicle !== undefined) {
@@ -277,11 +273,21 @@ export function isValidTarget(
   return !isManningShelter(world, t);
 }
 
+/** Whether `self` may besiege the building `t`: only a player's own units besiege buildings (an animal
+ *  never turns on a structure), and only a player-owned building is a siege target, since admitting an
+ *  ownerless one would contradict the dormancy gate's owned-buildings-only tail. */
+function siegeable(world: World, self: Entity, t: Entity): boolean {
+  const selfOwner = world.tryGet(self, Owner);
+  const targetOwner = world.tryGet(t, Owner);
+  if (selfOwner === undefined || targetOwner === undefined) return false;
+  return playersFight(world, selfOwner.player, targetOwner.player);
+}
+
 /**
  * Whether `t` is a target an explicit player attack order may keep swinging at: {@link isValidTarget},
- * widened by the wild creature any ordered striker may go for. Source basis: the original offers its
- * "attack animal" order to every adult man and to heroes, not only to a hunter, so the predation rule that
- * gates autonomous engagement must not drop an ordered one. Claimed livestock carries an owner and stays
+ * widened by an indestructible house and by the wild creature any ordered striker may go for. Source
+ * basis: the original offers its "attack animal" order to every adult man and to heroes, not only to a
+ * hunter, so the predation rule that gates autonomous engagement must not drop an ordered one. Claimed livestock carries an owner and stays
  * property, decided by the rule above.
  */
 export function isValidOrderedTarget(
@@ -299,6 +305,11 @@ export function isValidOrderedTarget(
     // A map's ownerless wall is anyone's to break; an owned one only an enemy's.
     const targetOwner = world.tryGet(t, Owner);
     return targetOwner === undefined || playersFight(world, selfOwner.player, targetOwner.player);
+  }
+  if (world.has(t, Building)) {
+    // An order still takes on an indestructible house, which only the autonomous pick passes over.
+    if (!world.has(t, Health) || !world.has(t, Position) || world.get(t, Health).hitpoints <= 0) return false;
+    return hasHouseBehaviour(world, t, HOUSE_BEHAVIOUR.INDESTRUCTIBLE) && siegeable(world, self, t);
   }
   if (!world.has(self, Owner) || !isWildlife(world, t) || world.has(t, Owner)) return false;
   if (!world.has(t, Health) || !world.has(t, Position)) return false;

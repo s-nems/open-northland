@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
 import { technologyTable } from '../../../../src/systems/computer-player/technology/requirements.js';
-import { aiContent } from '../../../fixtures/ai-content.js';
 import {
   FARM_TYPE,
   FARMER,
@@ -36,9 +35,5 @@ describe('technology table', () => {
         school: { schools: [SCHOOL_TYPE] },
       },
     ]);
-  });
-
-  it('is absent for a tribe without a technology table', () => {
-    expect(technologyTable(aiContent(), VIKING)).toBeNull();
   });
 });

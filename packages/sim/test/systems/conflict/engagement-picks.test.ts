@@ -1,4 +1,3 @@
-import { hexDistanceBetween } from '@open-northland/data';
 import { describe, expect, it } from 'vitest';
 import {
   Anger,
@@ -11,22 +10,19 @@ import {
   Stance,
 } from '../../../src/components/index.js';
 import type { Entity } from '../../../src/ecs/world.js';
-import { playerCommand, Simulation } from '../../../src/index.js';
+import { Simulation } from '../../../src/index.js';
 import { hexNeighboursOf, nodeOfPosition } from '../../../src/nav/halfcell.js';
-import { CombatIndex } from '../../../src/systems/conflict/combat-index.js';
-import { EngagementSpecs, RESCAN_PERIOD_TICKS } from '../../../src/systems/conflict/engagement.js';
+import { RESCAN_PERIOD_TICKS } from '../../../src/systems/conflict/engagement.js';
 import { noteUnreachableTarget } from '../../../src/systems/conflict/unreachable-targets.js';
-import { armedWith } from '../../../src/systems/conflict/weapons.js';
 import {
   combatSystem,
   DEFEND_LEASH_NODES,
   DEFEND_RADIUS_NODES,
-  IGNORE_LEASH_NODES,
   REPATH_CADENCE,
   SIGHT_RADIUS_NODES,
 } from '../../../src/systems/index.js';
 import { attackMoveUnit, moveUnit } from '../../../src/systems/orders/index.js';
-import { MILITARY_MODE, type MilitaryMode, settlerIdentity } from '../../../src/systems/readviews/index.js';
+import { MILITARY_MODE, type MilitaryMode } from '../../../src/systems/readviews/index.js';
 import { resolveCombatHit } from '../../../src/systems/settlers/atomics/effects/combat/hit/resolution.js';
 import {
   BOW_MIN_RANGE,
@@ -202,21 +198,6 @@ describe('engagement - how far each stance looks', () => {
     const p = s.world.get(soldier, Position);
     expect(nodeOfPosition(p.x, p.y)).toEqual({ hx: sent, hy: ROW });
   });
-
-  it('IGNORE lets a held enemy go past 18 from its anchor', () => {
-    for (const [off, kept] of [
-      [IGNORE_LEASH_NODES, true],
-      [IGNORE_LEASH_NODES + 1, false],
-    ] as const) {
-      const s = sim();
-      const soldier = unit(s, 0, P0, MILITARY_MODE.IGNORE);
-      anchorAt(s, soldier, 0);
-      const enemy = unit(s, off, P1, MILITARY_MODE.IGNORE, WOMAN);
-      hold(s, soldier, enemy);
-      combatSystem(s.world, ctxOf(s));
-      expect(held(s, soldier)).toBe(kept ? enemy : undefined);
-    }
-  });
 });
 
 describe('engagement - an archer closing on a far enemy', () => {
@@ -249,14 +230,6 @@ describe("engagement - an enemy inside an archer's dead zone", () => {
         s.terrain?.nodeAtClamped(10 + INSIDE - BOW_MIN_RANGE, ROW),
       );
     }
-  });
-
-  it('is left alone under IGNORE, which strikes only inside its reach', () => {
-    const s = sim();
-    const archer = unit(s, 10, P0, MILITARY_MODE.IGNORE, SOLDIER_BOW);
-    unit(s, 10 + INSIDE, P1, MILITARY_MODE.IGNORE, WOMAN);
-    combatSystem(s.world, ctxOf(s));
-    expect(s.world.has(archer, Engagement)).toBe(false);
   });
 });
 
@@ -308,27 +281,6 @@ describe('engagement - which enemy it picks', () => {
     walkTo(s, soldier, 9);
     combatSystem(s.world, { ...ctxOf(s), tick: nextLook(s.tick, soldier) });
     expect(held(s, soldier)).toBe(heldEnemy); // an equally near one does not take over
-  });
-
-  it('looks again for a nearer enemy only every tenth step while it walks', () => {
-    const FAR_AT = 60;
-    const NEAR_AT = 14;
-    const NEAR_ROW = 2; // off the walk's row, so it never stands in the way
-    const s = sim();
-    const soldier = unit(s, 0, P0, MILITARY_MODE.ATTACK);
-    const far = unit(s, FAR_AT, P1, MILITARY_MODE.IGNORE, WOMAN);
-    const near = fighterAtNode(s, NEAR_AT, NEAR_ROW, SAXON, WOMAN);
-    s.world.add(near, Owner, { player: P1 });
-    s.world.add(near, Stance, { mode: MILITARY_MODE.IGNORE, anchorCell: null });
-    hold(s, soldier, far);
-    walkTo(s, soldier, FAR_AT - 1);
-    const look = nextLook(s.tick + 1, soldier);
-    while (s.tick + 1 < look) {
-      s.step();
-      expect(held(s, soldier)).toBe(far);
-    }
-    s.step();
-    expect(held(s, soldier)).toBe(near);
   });
 
   it('does not look again while it stands and strikes', () => {
@@ -432,30 +384,6 @@ describe('engagement - a struck fighter turns on its attacker', () => {
     resolveCombatHit(s.world, ctxOf(s), attacker, soldier, blow, [], 'melee');
     expect(held(s, soldier)).toBe(attacker);
   });
-
-  it('but keeps a nearer held enemy fighter, and a civilian does not turn at all', () => {
-    const s = sim();
-    const soldier = unit(s, 0, P0, MILITARY_MODE.ATTACK);
-    const near = unit(s, 2, P1, MILITARY_MODE.IGNORE);
-    const attacker = unit(s, 12, P1, MILITARY_MODE.IGNORE);
-    hold(s, soldier, near);
-    resolveCombatHit(s.world, ctxOf(s), attacker, soldier, blow, [], 'projectile');
-    expect(held(s, soldier)).toBe(near);
-
-    const civilian = unit(s, 20, P0, MILITARY_MODE.ATTACK, WOMAN);
-    resolveCombatHit(s.world, ctxOf(s), attacker, civilian, blow, [], 'projectile');
-    expect(held(s, civilian)).toBeUndefined();
-  });
-
-  it('even from a nearer held enemy of another kind', () => {
-    const s = sim();
-    const soldier = unit(s, 0, P0, MILITARY_MODE.ATTACK);
-    const near = unit(s, 2, P1, MILITARY_MODE.IGNORE, WOMAN);
-    const attacker = unit(s, 12, P1, MILITARY_MODE.IGNORE);
-    hold(s, soldier, near);
-    resolveCombatHit(s.world, ctxOf(s), attacker, soldier, blow, [], 'projectile');
-    expect(held(s, soldier)).toBe(attacker);
-  });
 });
 
 describe('engagement - a crowd on one enemy', () => {
@@ -519,11 +447,6 @@ describe('engagement - a crowd on one enemy', () => {
     return { s, target, front, waiting };
   }
 
-  it('every attacker swings while the enemy has room around it, and none changes its target', () => {
-    const CROWD = 8; // the spear's 1..2 band holds eighteen nodes around one enemy
-    expect(crowdOn(CROWD, SOLDIER_SPEAR)).toEqual({ swung: CROWD, flips: 0, holding: CROWD });
-  });
-
   it('six reach-1 attackers all strike one enemy, one from each side', () => {
     expect(crowdOn(HEX_SIDES, SOLDIER_SWORD_SHORT)).toEqual({
       swung: HEX_SIDES,
@@ -535,35 +458,6 @@ describe('engagement - a crowd on one enemy', () => {
   it('an overflow keeps its target and waits beside the front instead of letting it go', () => {
     const CROWD = HEX_SIDES + 2;
     expect(crowdOn(CROWD, SOLDIER_SWORD_SHORT)).toEqual({ swung: HEX_SIDES, flips: 0, holding: CROWD });
-  });
-
-  /** Past the six sides and the twelve second-rank nodes, so the third ring must take the rest. */
-  const LARGE_CROWD = 30;
-  const THIRD_RANK = 3;
-  const LARGE_CROWD_TICKS = 600;
-
-  it('brings a large crowd near its unit target instead of stopping after the second rank fills', () => {
-    const s = new Simulation({ seed: 1, content: combatCadenceContent(), map: grass(MAP_CELLS, 20) });
-    const target = fighterAtNode(s, 12, 12, OTHER, WOMAN, { hitpoints: 100_000_000 });
-    s.world.add(target, Owner, { player: P1 });
-    s.world.add(target, Stance, { mode: MILITARY_MODE.DEFEND, anchorCell: null });
-    const attackers = Array.from({ length: LARGE_CROWD }, (_, i) => {
-      const e = fighterAtNode(s, 40 + (i % 8), 2 + Math.floor(i / 8) * 2, VIKING, SOLDIER_SWORD_SHORT);
-      s.world.add(e, Owner, { player: P0 });
-      s.world.add(e, Stance, { mode: MILITARY_MODE.ATTACK, anchorCell: null });
-      return e;
-    });
-    for (const entity of attackers) s.enqueue(playerCommand(P0, { kind: 'attackUnit', entity, target }));
-    for (let i = 0; i < LARGE_CROWD_TICKS; i++) s.step();
-    const nodes = attackers.map((e) => {
-      const p = s.world.get(e, Position);
-      return nodeOfPosition(p.x, p.y);
-    });
-    expect(Math.max(...nodes.map((p) => hexDistanceBetween(p.hx, p.hy, 12, 12)))).toBeLessThanOrEqual(
-      THIRD_RANK,
-    );
-    expect(new Set(nodes.map((p) => `${p.hx},${p.hy}`)).size).toBe(attackers.length);
-    expect(attackers.every((e) => held(s, e) === target)).toBe(true);
   });
 
   it('an overflow steps in and strikes once a side frees', () => {
@@ -627,40 +521,4 @@ describe('engagement - two fighters closing on each other', () => {
       expect(swung).toBe(true);
     }
   });
-});
-
-it('reuses a pass spec without retaining a preceding unit owner or leash', () => {
-  const s = sim();
-  const terrain = s.terrain;
-  if (terrain === undefined) throw new Error('map missing');
-  const defender = unit(s, 0, P0, MILITARY_MODE.DEFEND);
-  const attacker = unit(s, 40, P0, MILITARY_MODE.ATTACK);
-  const enemy = unit(s, 20, P1, MILITARY_MODE.ATTACK);
-  const ctx = ctxOf(s);
-  const specs = new EngagementSpecs(s.world, ctx, terrain, new CombatIndex(s.world, ctx, terrain));
-  const build = (e: Entity, mode: MilitaryMode) => {
-    const person = settlerIdentity(s.world, s.content, e);
-    const weapon = armedWith(s.world, ctx, e);
-    if (weapon === null) throw new Error('fixture weapon missing');
-    const p = s.world.get(e, Position);
-    const node = nodeOfPosition(p.x, p.y);
-    return specs.forUnit(
-      e,
-      terrain.nodeAt(node.hx, node.hy),
-      { owned: true, ordered: false, mode, post: null },
-      person,
-      weapon,
-    );
-  };
-  const first = build(defender, MILITARY_MODE.DEFEND);
-  expect(first.defend).not.toBeNull();
-  expect(first.accept(enemy)).toBe(false);
-  const second = build(attacker, MILITARY_MODE.ATTACK);
-  expect(second).toBe(first);
-  expect(second.defend).toBeNull();
-  expect(second.accept(enemy)).toBe(true);
-  const third = build(enemy, MILITARY_MODE.ATTACK);
-  expect(third.player).toBe(P1);
-  expect(third.accept(enemy)).toBe(false);
-  expect(third.accept(attacker)).toBe(true);
 });

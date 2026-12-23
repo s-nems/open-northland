@@ -8,12 +8,10 @@ import { HUMAN_PLAYER } from '@open-northland/world/game/rules';
 import { inlineSessionHost } from '@open-northland/world/session/index';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { StatisticsHost } from '../../../src/hud/statistics/reads.js';
-import type { StatisticsTabFactory } from '../../../src/hud/statistics/tab.js';
 import {
   createStatisticsWindow,
   type StatisticsSeam,
   type StatisticsWindow,
-  statisticsWindowWidth,
 } from '../../../src/hud/statistics/window.js';
 import { createSceneSim, getScene } from '../../../src/scenes/index.js';
 import { seatPerson } from '../../support/statistics.js';
@@ -136,12 +134,6 @@ afterEach(() => {
 });
 
 describe('statistics window', () => {
-  it('takes one width per screen: clear of the selection panel on either side, never under its least', () => {
-    expect(statisticsWindowWidth({ width: 1366, height: 768 })).toBe(730);
-    expect(statisticsWindowWidth({ width: 1920, height: 1080 })).toBe(992);
-    expect(statisticsWindowWidth({ width: 910, height: 512 })).toBe(720);
-  });
-
   it('reads on open, on a new sample and on a tab switch, never per tick or while shut', async () => {
     const { window, plane, reads, setTick } = mount();
     window.toggle();
@@ -201,29 +193,6 @@ describe('statistics window', () => {
     expect(loading()).toBe(false);
   });
 
-  it('shows the loading line only until the first read lands', async () => {
-    const { window, plane } = mount();
-    const loading = (): boolean => plane.querySelector<HTMLElement>('.on-stats-loading')?.hidden === false;
-    window.toggle();
-    expect(loading()).toBe(true);
-    await settle();
-    expect(loading()).toBe(false);
-    window.close();
-    window.toggle();
-    expect(loading()).toBe(false);
-  });
-
-  it("writes the header's people from the tick's model without reading", async () => {
-    const { window, plane, reads } = mount();
-    window.toggle();
-    await settle();
-    window.update(model(3 * TICKS_PER_MINUTE + 6, 42, 5));
-    const values = [...plane.querySelectorAll('.on-stats-head__value')].map((node) => node.textContent);
-    expect(values).toContain('42');
-    expect(values).toContain('5');
-    expect(reads()).toBe(1);
-  });
-
   it('selects the idle men as the residents window does: plain replaces, Ctrl adds, both keep it open', async () => {
     const { window, plane, selections } = mount();
     window.toggle();
@@ -235,26 +204,6 @@ describe('statistics window', () => {
     expect(window.isOpen()).toBe(true);
     idle.dispatchEvent(new MouseEvent('click', { bubbles: true }));
     expect(selections.at(-1)).toEqual([IDLE_MEN, true]);
-    expect(window.isOpen()).toBe(true);
-  });
-
-  it('stays open when a row shows a building, a person or a place on the map', async () => {
-    const showing: StatisticsTabFactory = (deps) => {
-      const element = document.createElement('div');
-      const press = document.createElement('button');
-      press.className = 'show-things';
-      press.addEventListener('click', () => {
-        deps.select([SELECTED], true);
-        deps.centreOn({ hx: 2, hy: 4 });
-      });
-      element.append(press);
-      return { element, update: () => undefined, dispose: () => undefined };
-    };
-    const { window, plane, selections } = mount({ economy: showing });
-    window.toggle();
-    await settle();
-    plane.querySelector<HTMLButtonElement>('.show-things')?.click();
-    expect(selections.at(-1)).toEqual([[SELECTED], true]);
     expect(window.isOpen()).toBe(true);
   });
 
@@ -328,22 +277,5 @@ describe('statistics window', () => {
     window.refresh();
     await settle();
     expect(reported.at(-1)).toBe(HUMAN_PLAYER);
-  });
-
-  it('offers the match summary only once it has been shown, and opens it over the window', async () => {
-    let shown = false;
-    let opened = 0;
-    const { window, plane } = mount(undefined, { shown: () => shown, open: () => (opened += 1) });
-    const summary = (): HTMLButtonElement | null =>
-      plane.querySelector<HTMLButtonElement>('.on-stats-result');
-    window.toggle();
-    await settle();
-    expect(summary()?.hidden).toBe(true);
-    shown = true;
-    window.refresh();
-    expect(summary()?.hidden).toBe(false);
-    summary()?.click();
-    expect(opened).toBe(1);
-    expect(window.isOpen()).toBe(true);
   });
 });

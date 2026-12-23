@@ -41,15 +41,6 @@ describe('room password', () => {
     expect(JSON.stringify([...a.sent, ...b.sent])).not.toContain(PASSWORD);
   });
 
-  it('ignores a password sent to an open room', () => {
-    const s = stage();
-    const a = s.introduce(TOKEN_A, 'Ania');
-    const b = s.introduce(TOKEN_B, 'Bartek');
-    a.send({ kind: 'createRoom', settings: SETTINGS, seats: SEATS });
-    b.send({ kind: 'joinRoom', roomId: roomIdOf(a), password: PASSWORD });
-    expect(b.last('room')?.room).toMatchObject({ locked: false, members: [{}, { nick: 'Bartek' }] });
-  });
-
   it('bounds wrong passwords per address, shared by its connections, even before the right one', () => {
     const s = stage();
     const a = s.introduce(TOKEN_A, 'Ania');

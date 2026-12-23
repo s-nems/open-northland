@@ -155,14 +155,15 @@ export function createIdentity(
     return { toggle, row };
   };
   const offerComputer = offerSwitch('computer', free.computer, lobbyWords(free.computerNote));
-  const offerEmpty = offerSwitch(
-    'empty',
-    free.empty,
-    joinSentences(ctx.words.shell, [lobbyWords(free.emptyNote), lobbyWords(free.idle)]),
+  const offerEmpty = offerSwitch('empty', free.empty, lobbyWords(free.emptyNote));
+  const offerIdle = offerSwitch(
+    'idle',
+    free.idle,
+    joinSentences(ctx.words.shell, [lobbyWords(free.idleNote), free.idleKept]),
   );
-  // „Gdy nikt go nie zajmie:” leads the room's two switches.
+  // „Gdy nikt go nie zajmie:” leads the room's switches.
   const offers = element('div', 'editor-players__roomoffers');
-  offers.append(noteLine(own.controls.says.room), offerComputer.row, offerEmpty.row);
+  offers.append(noteLine(own.controls.says.room), offerComputer.row, offerEmpty.row, offerIdle.row);
   const teamHolder = element('span', 'editor-players__teamholder');
   const teamNotice = noticeLine();
   /** The team select of each seat shown this session, which keeps its key. */
@@ -369,8 +370,11 @@ export function createIdentity(
       setHidden(offers, room === null);
       keyed(offerComputer.toggle.element, 'computer', seat);
       keyed(offerEmpty.toggle.element, 'empty', seat);
+      keyed(offerIdle.toggle.element, 'idle', seat);
       offerComputer.toggle.update(room?.computer === true, room !== null);
       offerEmpty.toggle.update(room?.empty === true, room !== null);
+      // Idle is the only thing left to a seat neither the computer plays nor the room leaves out.
+      offerIdle.toggle.update(room?.idle === true, room !== null && (room.computer || room.empty));
 
       const team = teams.get(seat) ?? createTeamPick(ctx, seat, rowKey(seat, 'team'));
       teams.set(seat, team);

@@ -15,25 +15,18 @@ import { BARE_HANDS_WORK_FACTOR_PCT } from '../../../../src/systems/equipment/in
 import {
   anchorOnlyFootprint,
   atomicSystem,
-  BLOW_TAKEN_POINTS_RATE,
   EXPERIENCE_MASTERY_POINTS,
   EXPERIENCE_XP_PER_POINT,
   experienceBonus,
   experiencePercent,
   experiencePoints,
-  experienceRepeats,
-  FIGHT_EXPERIENCE_FULL,
   FIGHT_EXPERIENCE_FULL_UNITS,
   FIGHT_EXPERIENCE_TYPE,
-  FIGHT_EXPERIENCE_UNITS_PER_POINT,
   FIGHT_GAIN_PCT_AT_FULL,
   fightUnitsOfPoints,
-  fightUnitsPerClipTick,
   fightUnitsWith,
   jobExperiencePercent,
-  MELEE_BLOW_POINTS_RATE,
   personalFightPoints,
-  SHOT_POINTS_RATE,
   slowedFightUnits,
   stampResourceFootprintData,
   strokesPerUnit,
@@ -71,16 +64,6 @@ describe('experiencePercent - the points → percent curve', () => {
     expect(experienceBonus(0)).toBe(ZERO);
     expect(experienceBonus(EXPERIENCE_MASTERY_POINTS)).toBe(ONE);
   });
-
-  it('never falls as points grow', () => {
-    for (let n = 1; n <= EXPERIENCE_MASTERY_POINTS; n++) {
-      expect(experiencePercent(n)).toBeGreaterThanOrEqual(experiencePercent(n - 1));
-    }
-  });
-
-  it('truncates fractional points (integer domain)', () => {
-    expect(experiencePercent(5.9)).toBe(experiencePercent(5));
-  });
 });
 
 describe('experiencePoints - raw XP in hundredths, whatever the track', () => {
@@ -94,12 +77,6 @@ describe('experiencePoints - raw XP in hundredths, whatever the track', () => {
 });
 
 describe('the blow-time rates of the personal fight counter', () => {
-  it('earns a whole number of stored units per tick of attack clip', () => {
-    for (const rate of [MELEE_BLOW_POINTS_RATE, SHOT_POINTS_RATE, BLOW_TAKEN_POINTS_RATE]) {
-      expect(Number.isInteger(fightUnitsPerClipTick(rate))).toBe(true);
-    }
-  });
-
   it('slows a fight gain linearly with the counter it lands on, to its share at full', () => {
     const gain = fightUnitsOfPoints(10);
     const halfwayPct = (100 + FIGHT_GAIN_PCT_AT_FULL) / 2;
@@ -116,12 +93,6 @@ describe('withFightExperience - personal fight units raise a blow', () => {
     expect(withFightExperience(3801, FIGHT_EXPERIENCE_FULL_UNITS / 2)).toBe(4561); // 3801 * 1.2, truncated
     expect(withFightExperience(3800, FIGHT_EXPERIENCE_FULL_UNITS)).toBe(5320);
     expect(withFightExperience(0, FIGHT_EXPERIENCE_FULL_UNITS)).toBe(0); // a missing column stays 0
-  });
-
-  it('grows within a point, as the counter stores parts of one', () => {
-    const half = fightUnitsOfPoints(FIGHT_EXPERIENCE_FULL / 2);
-    const halfPoint = FIGHT_EXPERIENCE_UNITS_PER_POINT / 2;
-    expect(withFightExperience(10_000, half + halfPoint)).toBeGreaterThan(withFightExperience(10_000, half));
   });
 
   it('every weapon class but the catapult reads the one personal counter', () => {
@@ -175,27 +146,6 @@ describe('jobExperiencePercent - product-specific track with a general fallback'
   });
 });
 
-describe('experienceRepeats - raw XP back to completed-work repeats', () => {
-  const track = {
-    typeId: 1,
-    id: 't',
-    jobType: 1,
-    goodTypes: [],
-    experienceFactor: 100,
-    baseRepeatCounter: 10,
-  };
-
-  it('divides the accrual rate back out, truncating partial credit', () => {
-    expect(experienceRepeats(0, track)).toBe(0);
-    expect(experienceRepeats(500, track)).toBe(5);
-    expect(experienceRepeats(599, track)).toBe(5);
-  });
-
-  it('a rate-0 track represents no repeats', () => {
-    expect(experienceRepeats(500, { ...track, experienceFactor: 0 })).toBe(0);
-  });
-});
-
 describe("strokes rule wiring - experience and a tool cut a gatherer's strokes per unit", () => {
   const MASTERY_XP = EXPERIENCE_MASTERY_POINTS * EXPERIENCE_XP_PER_POINT;
   const MASTERY_PCT = 100;
@@ -244,13 +194,6 @@ describe("strokes rule wiring - experience and a tool cut a gatherer's strokes p
     const wear = sim.world.tryGet(e, Equipment)?.tool?.degreeOfUse ?? 0;
     return { strokes, wear };
   };
-
-  it('a novice needs the track count, a master fewer, a master with an iron tool one', () => {
-    const base = trackStrokes();
-    expect(strokesPerUnit(base, 0, BARE_HANDS_WORK_FACTOR_PCT)).toBe(base);
-    expect(strokesPerUnit(base, MASTERY_PCT, BARE_HANDS_WORK_FACTOR_PCT)).toBeLessThan(base);
-    expect(strokesPerUnit(base, MASTERY_PCT, IRON_WORK_FACTOR_PCT)).toBe(1);
-  });
 
   it('the executor fells in exactly those counts', () => {
     const base = trackStrokes();

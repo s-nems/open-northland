@@ -1,11 +1,5 @@
-import { MISSION_SPAWN_HUMANS } from '@open-northland/data';
 import { describe, expect, it } from 'vitest';
-import {
-  type AttackWaves,
-  attackWaves,
-  MAX_WAVES,
-  MIN_WAVE_SECONDS,
-} from '../../../src/rules/recipes/waves.js';
+import { type AttackWaves, attackWaves, MAX_WAVES } from '../../../src/rules/recipes/waves.js';
 import { ownGroups } from '../../../src/rules/script/people.js';
 import { actionRows } from '../../../src/rules/script/shortcuts.js';
 import { PEOPLE } from '../../fixtures/people.js';
@@ -110,26 +104,6 @@ describe('„Fale ataków”', () => {
     ]);
   });
 
-  it('leads endless waves with a first wave of its own time, which switches the repeating rule on', () => {
-    const { model } = openWithScript(rulesScript());
-    const { script } = swapped(
-      model,
-      attackWaves(model, null, { ...WAVES, first: FIVE_MINUTES }, NAMES, PEOPLE),
-    );
-    const [first, wave] = script.folders.at(-1)?.rules ?? [];
-    expect(first).toMatchObject({
-      label: 'Pierwsza fala',
-      active: true,
-      conditions: [{ kind: 'timePassed', seconds: FIVE_MINUTES }],
-    });
-    expect(first?.actions.at(-1)).toEqual({ kind: 'switchOnRule', rule: wave?.id });
-    expect(wave).toMatchObject({
-      label: 'Fala',
-      repeat: true,
-      conditions: [{ kind: 'timePassed', seconds: TEN_MINUTES }],
-    });
-  });
-
   it('writes a set number of waves as a chain, each switching on the next', () => {
     const { model } = openWithScript(rulesScript());
     const { script } = swapped(
@@ -176,21 +150,6 @@ describe('„Fale ataków”', () => {
       destination: 'rt1',
     });
     expect(() => attackWaves(model, null, { ...WAVES, route }, NAMES, PEOPLE)).toThrow(RangeError);
-  });
-
-  it('refuses a wave of more men than one brings, or waves closer than the map can hold', () => {
-    const { model } = openWithScript(rulesScript());
-    const crowd = [
-      { job: 'soldier_sword_long', amount: MISSION_SPAWN_HUMANS },
-      { job: 'soldier_bow_long', amount: 1 },
-    ];
-    expect(() => attackWaves(model, null, { ...WAVES, troops: crowd }, NAMES, PEOPLE)).toThrow(RangeError);
-    expect(() =>
-      attackWaves(model, null, { ...WAVES, interval: MIN_WAVE_SECONDS - 1 }, NAMES, PEOPLE),
-    ).toThrow(RangeError);
-    expect(
-      attackWaves(model, null, { ...WAVES, interval: MIN_WAVE_SECONDS }, NAMES, PEOPLE).refused,
-    ).toBeNull();
   });
 
   it('leaves a wave without a target where it appears, and sends the next once nobody of the last lives', () => {

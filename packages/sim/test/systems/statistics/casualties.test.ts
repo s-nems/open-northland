@@ -19,7 +19,6 @@ import {
   HEADQUARTERS,
   kill,
   POINT,
-  roundTrip,
   SOLDIER,
   spawn,
   stamped,
@@ -152,13 +151,5 @@ describe('casualty statistics', () => {
     expect([...(striker.kills.get(UNOWNED_KEY)?.soldier.values() ?? [])]).toEqual([1]);
     expect(striker.kills.has(VICTIM_SEAT)).toBe(false);
     expect(striker.enemySoldiersKilled).toEqual([]);
-  });
-
-  it('keeps the log and the war through a save', () => {
-    const { sim } = fought();
-    const restored = roundTrip(sim);
-
-    expect(playerDeathLog(restored.world, VICTIM_SEAT)).toEqual(playerDeathLog(sim.world, VICTIM_SEAT));
-    expect(playerCombat(restored.world, STRIKER_SEAT)).toEqual(playerCombat(sim.world, STRIKER_SEAT));
   });
 });

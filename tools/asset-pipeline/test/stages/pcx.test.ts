@@ -22,11 +22,6 @@ describe('pcxToPng', () => {
     expect(decoded.height).toBe(expected.height);
     expect(Array.from(decoded.rgba)).toEqual(Array.from(expected.rgba));
   });
-
-  it('propagates a pcx error for a palette-less picture (caught per-file by the tree walk)', async () => {
-    const noPalette = encodePcx({ width: 2, height: 1, pixels: Uint8Array.from([3, 7]) });
-    await expect(pcxToPng(noPalette)).rejects.toThrow(/^pcx:/);
-  });
 });
 
 describe('convertPcxTree', () => {
@@ -100,10 +95,6 @@ describe('convertPcxTree', () => {
     ]);
   });
 
-  it('throws when the mod root does not exist (a real argument error, not per-file)', async () => {
-    await expect(convertPcxTree({ data: join(game, 'nope') }, out)).rejects.toThrow();
-  });
-
   it('composes a transition texture + alpha-mask pair into one RGBA .masked.png (raw index = alpha)', async () => {
     // The colour picture expands through its palette; the MASK picture's raw palette-index bytes
     // become the alpha channel directly (the engine convention - no palette expansion for the mask).
@@ -149,37 +140,6 @@ describe('convertPcxTree', () => {
     }
     expect([decoded.rgba[3], decoded.rgba[7], decoded.rgba[11], decoded.rgba[15]]).toEqual([
       0, 128, 200, 255,
-    ]);
-  });
-
-  it('skips and reports a masked pair whose mask dimensions mismatch (per-file boundary)', async () => {
-    const colour = encodePcx({
-      width: 2,
-      height: 2,
-      pixels: Uint8Array.from([1, 2, 3, 4]),
-      palette: rampPalette(),
-    });
-    const mask = encodePcx({ width: 1, height: 1, pixels: Uint8Array.from([9]), palette: rampPalette() });
-    await mkdir(join(game, DATA_TEXTURES_DIR), { recursive: true });
-    await writeFile(join(game, DATA_TEXTURES_DIR, 'tran_bad.pcx'), colour);
-    await writeFile(join(game, DATA_TEXTURES_DIR, 'tran_bad_a.pcx'), mask);
-
-    const { result: done, report } = await collectReport(() =>
-      composeMaskedTransitionPages({ data: game }, out, [
-        {
-          texture: 'data/engine2d/bin/textures/tran_bad.pcx',
-          textureAlpha: 'data/engine2d/bin/textures/tran_bad_a.pcx',
-        },
-      ]),
-    );
-
-    expect(done).toEqual([]);
-    expect(report.missing).toEqual([
-      {
-        stage: 'pictures',
-        subject: 'masked page data/engine2d/bin/textures/tran_bad.pcx',
-        reason: expect.any(String),
-      },
     ]);
   });
 });

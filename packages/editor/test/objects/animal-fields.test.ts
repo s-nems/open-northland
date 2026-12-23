@@ -36,6 +36,19 @@ describe('animal fields', () => {
     expect(animals(back)[0]).toEqual(BEAR);
   });
 
+  it('holds the place as a field of the animal, not a trait, and drops the field when off', () => {
+    const script: ScriptDocument = { ...playersScript(), units: [BEAR, { ...BEAR, id: 'u2' }] };
+    const first = new Set(['u1']) as ReadonlySet<Unit['id']>;
+    const held = setAnimalTrait(script, first, 'holdsPlace', true);
+    expect(animals(held).map((animal) => [animal.holdsPlace, animal.behavior])).toEqual([
+      [true, undefined],
+      [undefined, undefined],
+    ]);
+    expect(sharedAnimalTrait(animals(held), 'holdsPlace')).toEqual({ kind: 'mixed' });
+    expect(animals(setAnimalTrait(held, first, 'holdsPlace', false))[0]).toEqual(BEAR);
+    expect(animals(setAnimalOwner(held, first, 1))[0]).toEqual({ ...BEAR, seat: 1 });
+  });
+
   it('gives the selected animals to a player and back to the wild, leaving the others', () => {
     const script: ScriptDocument = { ...playersScript(), units: [BEAR, { ...BEAR, id: 'u2' }] };
     const first = new Set(['u1']) as ReadonlySet<Unit['id']>;

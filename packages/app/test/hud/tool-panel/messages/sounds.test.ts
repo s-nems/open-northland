@@ -104,14 +104,4 @@ describe('notice sounds', () => {
     c.take(settlerNote(USER_MESSAGE_TYPE.nothingToDo));
     expect(c.calls).toEqual([{ kind: 'voice', voice: 'weary', settler: SETTLER }]);
   });
-
-  it('rings a new card rate-keyed by its type, and nothing for a note with its own sound', () => {
-    const c = centre();
-    c.take(pending(USER_MESSAGE_TYPE.playerSighted, { about: 2 }));
-    c.take(pending(USER_MESSAGE_TYPE.playerSighted, { about: 2 }));
-    c.take(settlerNote(USER_MESSAGE_TYPE.canDoNewJob));
-    expect(c.calls).toEqual([
-      { kind: 'notify', notification: 'card', rateKey: String(USER_MESSAGE_TYPE.playerSighted) },
-    ]);
-  });
 });

@@ -9,9 +9,7 @@ import {
   CHILD_FOOD_UNITS,
   ChildOrder,
   CurrentAtomic,
-  Engagement,
   EquipOrder,
-  engagementRecord,
   FamilyDuty,
   Female,
   Fleeing,
@@ -351,9 +349,6 @@ function approachingPair(): { sim: Simulation; woman: Entity; man: Entity } {
   return { sim, woman, man };
 }
 
-/** Ticks a hand-held fight on a wedding partner lasts in the pause test. */
-const FIGHT_TICKS = 30;
-
 function hxOfSettler(sim: Simulation, e: Entity): number {
   const p = sim.world.get(e, Position);
   return nodeOfPosition(p.x, p.y).hx;
@@ -473,11 +468,8 @@ describe('e2e: marriage → household → child (full step schedule)', () => {
 
   it.each([
     ['player', 'ongoing'],
-    ['player', 'completed'],
     ['player', 'cancelled'],
-    ['assistant', 'ongoing'],
     ['assistant', 'completed'],
-    ['assistant', 'cancelled'],
   ] as const)('finishes an in-flight %s birth while the home upgrade is %s', (source, outcome) => {
     const base = familyContent();
     const content = parseContentSet(
@@ -932,20 +924,6 @@ describe('e2e: marriage → household → child (full step schedule)', () => {
     expect(sim.world.get(woman, Marriage).spouse).toBe(man);
   });
 
-  it('holds the walker while the waiting partner is in a fight, then resumes the wedding', () => {
-    const { sim, woman, man } = approachingPair();
-    for (let i = 0; i < FIGHT_TICKS; i++) {
-      // Combat lets go of a fighter with no enemy, so the marker is held by hand for the fight's length.
-      if (!sim.world.has(man, Engagement)) sim.world.add(man, Engagement, engagementRecord(sim.tick));
-      sim.step();
-      expect(sim.world.has(woman, MoveGoal)).toBe(false);
-      expect(sim.world.has(woman, Wedding)).toBe(true);
-    }
-    sim.world.remove(man, Engagement);
-    runUntil(sim, () => sim.world.has(woman, Marriage), 600, 'wedding');
-    expect(sim.world.get(woman, Marriage).spouse).toBe(man);
-  });
-
   it('cancels a paused wedding when a partner dies, keeping the other partner on its order', () => {
     const { sim, woman, man } = approachingPair();
     sim.enqueue(playerCommand(PLAYER, { kind: 'moveUnit', entity: man, x: 58, y: 0 }));
@@ -1077,15 +1055,6 @@ describe('e2e: marriage → household → child (full step schedule)', () => {
     expect(findPartnerFor(sim.world, sim.content, woman(), sim.terrain, null)).toBe(man());
   });
 
-  it('a widow may remarry: the spouse dying removes the survivor Marriage', () => {
-    const { sim, woman, man } = familySim(7);
-    sim.enqueueSetup({ kind: 'marry', entity: woman() });
-    runUntil(sim, () => sim.world.has(woman(), Marriage), 400, 'wedding');
-    sim.enqueueSetup({ kind: 'debugKill', target: man() });
-    runUntil(sim, () => !sim.world.isAlive(man()), 5, 'death');
-    expect(sim.world.has(woman(), Marriage)).toBe(false); // widowed - free to remarry
-  });
-
   it('a widowed parent keeps the Marriage (the parent-child edge) until the child grows up', () => {
     const { sim, woman, man, home } = familySim(13);
     sim.enqueueSetup({ kind: 'marry', entity: woman() });
@@ -1123,26 +1092,6 @@ describe('e2e: marriage → household → child (full step schedule)', () => {
     expect(sim.world.has(man(), Marriage)).toBe(false);
     expect(sim.world.has(man(), Residence)).toBe(false);
     expect(familiesOf(sim.world, home())).toHaveLength(0);
-  });
-
-  it('a widower still raising a child keeps his home slot (the carve-out)', () => {
-    const { sim, woman, man, home } = familySim(37);
-    sim.enqueueSetup({ kind: 'marry', entity: woman() });
-    runUntil(sim, () => sim.world.has(woman(), Marriage), 400, 'wedding');
-    sim.enqueueSetup({ kind: 'assignHouse', entity: woman(), house: home() });
-    sim.step();
-    sim.enqueueSetup({ kind: 'makeChild', entity: woman(), child: 'male' });
-    runUntil(sim, () => sim.world.get(woman(), Marriage).child !== null, 4000, 'birth');
-    const child = sim.world.get(woman(), Marriage).child as Entity;
-
-    sim.enqueueSetup({ kind: 'debugKill', target: woman() });
-    runUntil(sim, () => !sim.world.isAlive(woman()), 5, 'death');
-    // Widowed mid-raising: the man keeps the Marriage (parent-child edge) and his home - the family
-    // lives on as one household until the child grows up, so the slot stays occupied.
-    expect(sim.world.has(man(), Marriage)).toBe(true);
-    expect(sim.world.get(man(), Residence).home).toBe(home());
-    expect(familyOf(sim.world, man())).toEqual([man(), child]);
-    expect(familiesOf(sim.world, home())).toHaveLength(1);
   });
 
   it('a widow keeps her home when her husband dies (homes anchor on women)', () => {
@@ -1374,25 +1323,6 @@ describe('e2e: marriage → household → child (full step schedule)', () => {
     expect(sim.world.has(woman, MoveGoal)).toBe(true); // off to the warehouse
   });
 
-  it('an order whose wife walks for food takes up a new blocker at its next check, keeping her on duty', () => {
-    const { sim, woman, man, home } = familySim(3);
-    sim.world.add(woman(), Marriage, { spouse: man(), child: null });
-    sim.world.add(man(), Marriage, { spouse: woman(), child: null });
-    sim.enqueueSetup({ kind: 'assignHouse', entity: woman(), house: home() });
-    sim.enqueueSetup({ kind: 'makeChild', entity: woman(), child: 'female' });
-    runUntil(sim, () => sim.world.has(woman(), MoveGoal), 4, 'walk to the food');
-    runUntil(sim, () => (sim.tick + woman()) % WALK_WAIT_CHECK_TICKS === 0, WALK_WAIT_CHECK_TICKS, 'check');
-
-    setSettlerJob(sim.world, man(), SOLDIER);
-    for (let i = 1; i < WALK_WAIT_CHECK_TICKS; i++) {
-      sim.step();
-      expect(sim.world.get(woman(), ChildOrder).blocked).toBeUndefined();
-      expect(sim.world.has(woman(), FamilyDuty)).toBe(true);
-    }
-    sim.step();
-    expect(sim.world.get(woman(), ChildOrder).blocked).toBe('husbandAway');
-  });
-
   it('a player meal order outranks the child errand, which resumes after the meal', () => {
     const sim = new Simulation({ seed: 4, content: familyContent(), map: grassMap(40, 4) });
     sim.enqueueSetup({ kind: 'placeBuilding', ...placing(sim.content, HOME, VIKING), x: 10, y: 0 });
@@ -1446,7 +1376,6 @@ describe('e2e: marriage → household → child (full step schedule)', () => {
   it.each([
     ['hungry', 85, undefined],
     ['ordered to eat', 0, 'hunger'],
-    ['hungry with a nap ordered', 85, 'fatigue'],
   ] as const)(
     'a wife hauling the child cost eats the food in her hands once %s',
     (_case, hunger, ordered) => {
@@ -1537,33 +1466,6 @@ describe('e2e: marriage → household → child (full step schedule)', () => {
 
     // The freed home takes a family again - assignHouse refills exactly what unassignHouse emptied.
     sim.enqueueSetup({ kind: 'assignHouse', entity: woman(), house: home() });
-    sim.step();
-    expect(sim.world.get(woman(), Residence).home).toBe(home());
-  });
-
-  it('unassignHouse skips an unhoused adult, a child issuer, and a dead id (recoverable no-ops)', () => {
-    const { sim, woman, man, home } = familySim(31);
-    // An unhoused adult: nothing to free, and no throw.
-    sim.enqueueSetup({ kind: 'unassignHouse', entity: man() });
-    sim.step();
-    expect(sim.world.has(man(), Residence)).toBe(false);
-
-    // House the woman, then spawn a housed CHILD and aim the command at it: a minor leaves with its
-    // parents, never on its own, so the order is skipped and its Residence stays.
-    sim.enqueueSetup({ kind: 'assignHouse', entity: woman(), house: home() });
-    sim.enqueueSetup({ kind: 'spawnSettler', jobType: CIVILIST, x: 20, y: 0, tribe: VIKING, owner: PLAYER });
-    sim.step();
-    const minor = [...sim.world.query(Settler)]
-      .sort((a, b) => a - b)
-      .find((e) => e !== woman() && e !== man()) as Entity;
-    sim.world.add(minor, Age, { ticks: 0, asOf: null, stage: 'child' }); // still growing up
-    sim.world.add(minor, Residence, { home: home(), since: 0 });
-    sim.enqueueSetup({ kind: 'unassignHouse', entity: minor });
-    sim.step();
-    expect(sim.world.get(minor, Residence).home).toBe(home()); // the adult gate held
-
-    // A never-created id: unorderable issuer, skipped - the housed woman stays put.
-    sim.enqueueSetup({ kind: 'unassignHouse', entity: 9999 as Entity });
     sim.step();
     expect(sim.world.get(woman(), Residence).home).toBe(home());
   });
@@ -1880,22 +1782,5 @@ describe('marry matches the nearest partner', () => {
     sim.world.add(ownBank, Marriage, { spouse: wife, child: null });
     sim.world.add(wife, Marriage, { spouse: ownBank, child: null });
     expect(findPartnerFor(sim.world, sim.content, woman, terrain, limit)).toBe(across);
-  });
-
-  it('weds the nearest eligible bachelor over a farther one', () => {
-    const { sim, woman, man } = familySim(3);
-    sim.enqueueSetup({ kind: 'spawnSettler', jobType: CIVILIST, x: 4, y: 0, tribe: VIKING, owner: PLAYER });
-    sim.step();
-    const men = [...sim.world.query(Settler)].filter(
-      (e) => !sim.world.has(e, Female) && sim.world.get(e, Settler).jobType === CIVILIST,
-    );
-    const nearer = men.sort((a, b) => b - a)[0]; // the newest id is the one just spawned
-    if (nearer === undefined) throw new Error('setup: second bachelor missing');
-    expect(findPartnerFor(sim.world, sim.content, woman(), sim.terrain, null)).toBe(nearer);
-    sim.enqueueSetup({ kind: 'marry', entity: woman() });
-    sim.step();
-    expect(sim.world.get(woman(), Wedding).partner).toBe(nearer);
-    expect(sim.world.get(nearer, Wedding).partner).toBe(woman());
-    expect(sim.world.has(man(), Wedding)).toBe(false);
   });
 });

@@ -2,7 +2,7 @@ import type { ComputerSeat, ScriptDocument } from '@open-northland/map-format';
 import { describe, expect, it } from 'vitest';
 import { testContext } from '../../../editor/test/support/rule-vocabulary.js';
 import { loadEditorMessages } from '../../src/i18n/index.js';
-import { keptPlanReaders, planReader } from '../../src/reading/plan-names.js';
+import { planReader } from '../../src/reading/plan-names.js';
 
 const SIGNAL = 'sg3';
 const TIMER = 'c2';
@@ -50,14 +50,5 @@ describe('a plan reader', () => {
     expect(unnamed?.sentence).toBe(`gdy warunek 3: ${deed}`);
     expect(read.task(1)?.line).toBe(`Koniec: ${deed}`);
     expect(read.task(2)).toBeUndefined();
-  });
-
-  it('is kept for a plan while its script names the same signals', async () => {
-    const words = await loadEditorMessages('pol');
-    const readers = keptPlanReaders(testContext(words.rules.vocabulary));
-    const first = readers(script, plan);
-    expect(readers({ ...script }, plan)).toBe(first);
-    const renamed: Pick<ScriptDocument, 'signals'> = { signals: [{ id: SIGNAL, label: 'Obrona' }] };
-    expect(readers(renamed, plan).condition(COMBINED)).toContain('„Obrona”');
   });
 });

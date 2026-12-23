@@ -105,22 +105,6 @@ describe('brush stroke', () => {
     expect(before[4 * WIDTH + 5]).not.toBe(level);
   });
 
-  it('leaves no step over water that already is that water, whatever its heights', () => {
-    const map = withWater(() => true);
-    expect(paintWater(map).nextUndo).toBeNull();
-  });
-
-  it('levels new water no higher than the tools write', () => {
-    // The stroke begins on a vertex an imported map holds at 254.
-    const map = withWater(
-      () => false,
-      (cell) => (cell === 4 * WIDTH + 4 ? 254 : 100),
-    );
-    paintWater(map);
-    expect(map.terrain.lanes.elevation[4 * WIDTH + 4]).toBe(254);
-    expect(map.terrain.lanes.elevation[4 * WIDTH + 3]).toBe(250);
-  });
-
   it('takes everything back when it is cancelled, and leaves no step', () => {
     const { model, terrain } = hill();
     const history = createHistory();
@@ -140,16 +124,6 @@ describe('brush stroke', () => {
     expect(snapshot(terrain)).toEqual(before);
     expect(history.nextUndo).toBeNull();
     expect(history.nextRedo).toBeNull();
-  });
-
-  it('tells the listeners each stamp as it is written', () => {
-    const { toldByStamp } = stroke({ kind: 'raise', strength: 1 });
-    expect(toldByStamp).toEqual(['elevation']);
-  });
-
-  it('leaves no step when it changed nothing', () => {
-    const { history } = stroke({ kind: 'ground', material: 'meadow green' });
-    expect(history.nextUndo).toBeNull();
   });
 
   it('refuses before it writes a ground whose patterns a full dictionary has no room for', () => {

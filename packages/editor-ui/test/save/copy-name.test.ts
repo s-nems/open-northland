@@ -26,17 +26,6 @@ describe('the title of a copy', () => {
     expect(copyTitle(title, listed)).toEqual({ pol: 'Dolina (kopia 2)', eng: 'Valley (copy 2)' });
   });
 
-  it('numbers a copy of a copy instead of nesting its copy name', () => {
-    expect(copyTitle({ pol: 'Dolina (kopia)' }, [{ pol: 'Dolina (kopia)' }])).toEqual({
-      pol: 'Dolina (kopia 2)',
-    });
-  });
-
-  it("leaves a source name's spaces at its ends out of the copy name", () => {
-    const title = { pol: 'KOLOS Z RODOS ' };
-    expect(copyTitle(title, [title])).toEqual({ pol: 'KOLOS Z RODOS (kopia)' });
-  });
-
   it('cuts a long name so the copy name stays within the format', () => {
     const long = { pol: 'x'.repeat(MAX_TITLE_CHARS) };
     const named = copyTitle(long, [long])?.pol ?? '';

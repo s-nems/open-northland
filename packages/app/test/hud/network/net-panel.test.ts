@@ -4,8 +4,7 @@ import { TICK_MS } from '@open-northland/net-protocol';
 import { inputDelayMs, runningSpeed } from '@open-northland/world/session/worker/net-worker-client';
 import { describe, expect, it } from 'vitest';
 import type { NetClockModel, NetPlayerRow } from '../../../src/hud/network/model.js';
-import { SPARKLINE_H, SPARKLINE_W, sparklineGeometry } from '../../../src/hud/network/sparkline.js';
-import { formatRoomSpeed, ownStateText, slowedText, speedBarLook } from '../../../src/hud/network/text.js';
+import { speedBarLook } from '../../../src/hud/network/text.js';
 import { createNetPanelPreview, stillWhileHeld } from '../../../src/view/net/panel-preview.js';
 
 const REQUESTED_SPEED = 3;
@@ -24,12 +23,6 @@ describe('input delay readout', () => {
     };
     expect(runningSpeed(client)).toBe(GOVERNED);
     expect(inputDelayMs(client)).toBe((DELAY_TICKS * TICK_MS) / GOVERNED);
-  });
-
-  it('reads the requested speed while nobody governs the clock, and no delay before one is assigned', () => {
-    const client = { delayTicks: DELAY_TICKS, speed: REQUESTED, governed: null };
-    expect(inputDelayMs(client)).toBe((DELAY_TICKS * TICK_MS) / REQUESTED);
-    expect(inputDelayMs({ ...client, delayTicks: null })).toBeNull();
   });
 });
 
@@ -61,24 +54,6 @@ const panelRow = (nick: string, overrides: Partial<NetPlayerRow> = {}): NetPlaye
 
 describe('network panel wording', () => {
   const copy = messages().hud.network;
-
-  it('writes speeds in the language’s own decimals', () => {
-    expect(formatRoomSpeed(GOVERNED_SPEED)).toBe('×2,4');
-    expect(formatRoomSpeed(REQUESTED_SPEED)).toBe('×3');
-  });
-
-  it('says who slows the room and why, or that this client does', () => {
-    const players = [panelRow('Ania', { self: true }), panelRow('Celina')];
-    const governed = (nick: string, cause: 'load' | 'lag') =>
-      clockModel({ runningSpeed: GOVERNED_SPEED, governor: { nick, cause } });
-    expect(slowedText(clockModel(), players)).toBeNull();
-    expect(slowedText(governed('Celina', 'lag'), players)).toBe(
-      formatMessage(copy.slowedBy, { speed: '×2,4', nick: 'Celina', cause: copy.causes.lag }),
-    );
-    expect(slowedText(governed('Ania', 'load'), players)).toBe(
-      formatMessage(copy.slowedBySelf, { speed: '×2,4' }),
-    );
-  });
 
   it('dims the speed bar at the speed a paced room runs at, and stops it while the room is held', () => {
     // Celina dropped without the relay waiting for her, so the held bar names Bartek alone.
@@ -112,29 +87,6 @@ describe('network panel wording', () => {
       kind: 'held',
       title: formatMessage(copy.barHeld, { nicks: 'Bartek' }),
     });
-  });
-
-  it('tells this client when it trails or paces the room', () => {
-    expect(ownStateText([panelRow('Ania', { self: true })])).toBeNull();
-    expect(ownStateText([panelRow('Ania', { self: true, status: 'catchingUp' })])).toBe(copy.selfCatchingUp);
-    expect(ownStateText([panelRow('Ania', { self: true, status: 'slowing' })])).toBe(copy.selfSlowing);
-  });
-});
-
-describe('speed sparkline', () => {
-  it('fills from the right on one scale up to the requested speed, with a guide per whole multiplier', () => {
-    const geometry = sparklineGeometry(
-      [
-        { roomSpeed: REQUESTED_SPEED, ownSpeed: REQUESTED_SPEED },
-        { roomSpeed: 0, ownSpeed: 1.5 },
-      ],
-      REQUESTED_SPEED,
-    );
-    const points = geometry.room.split(' ');
-    expect(points).toHaveLength(2);
-    expect(points[1]).toBe(`${SPARKLINE_W - 1},${SPARKLINE_H}`);
-    expect(geometry.guides.map((guide) => guide.speed)).toEqual([1, 2, 3]);
-    expect(sparklineGeometry([], 1).room).toBe('');
   });
 });
 

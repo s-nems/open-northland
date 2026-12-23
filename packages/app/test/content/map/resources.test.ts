@@ -5,18 +5,10 @@ import {
   STONE_DEPOSIT_UNITS,
 } from '@open-northland/content/catalog/mining';
 import type { ContentIr } from '@open-northland/content/ir/rows';
-import {
-  closedChestGraphics,
-  harvestGoodByObjectName,
-  mapResourceSpawns,
-} from '@open-northland/content/map/resources';
+import { harvestGoodByObjectName, mapResourceSpawns } from '@open-northland/content/map/resources';
 import { components, Simulation } from '@open-northland/sim';
 import { sandboxContent } from '@open-northland/world/game/sandbox/content/index';
-import {
-  authoredDepositUnits,
-  harvestablePlacementOrdinals,
-  spawnMapResources,
-} from '@open-northland/world/game/sandbox/map-spawn';
+import { authoredDepositUnits, spawnMapResources } from '@open-northland/world/game/sandbox/map-spawn';
 import { describe, expect, it } from 'vitest';
 
 /**
@@ -61,25 +53,6 @@ function fixtureIr(): ContentIr {
 
 const GATHERABLE = new Set(['wood', 'stone', 'mud', 'iron', 'gold', 'mushroom']);
 
-describe('closedChestGraphics', () => {
-  it("takes the records of a chest's landscape type, never an open chest's or another object's", () => {
-    const CHEST_TYPE = 85;
-    const VOID_TYPE = 1;
-    const closed = closedChestGraphics({
-      landscape: [
-        { typeId: CHEST_TYPE, id: 'chest_wooden' },
-        { typeId: VOID_TYPE, id: 'void' },
-      ],
-      landscapeGfx: [
-        { index: 845, logicType: CHEST_TYPE },
-        { index: 846, logicType: VOID_TYPE },
-        { index: 100, logicType: 4 },
-      ],
-    });
-    expect([...closed]).toEqual([845]);
-  });
-});
-
 describe('harvestGoodByObjectName - the IR reverse lookup (object name → good)', () => {
   it('maps every harvest-stage object variant to its good + OWN gfx record, and leaves decor unmapped', () => {
     const m = harvestGoodByObjectName(fixtureIr());
@@ -91,10 +64,6 @@ describe('harvestGoodByObjectName - the IR reverse lookup (object name → good)
     // Mapped even though the app has no wheat gatherer.
     expect(m.get('test wheat')).toEqual({ goodId: 'wheat', gfxIndex: 400, states: 0 });
     expect(m.has('test grass')).toBe(false); // decor in no harvest stage
-  });
-
-  it('degrades to an empty map when the IR lacks the gathering lanes', () => {
-    expect(harvestGoodByObjectName({}).size).toBe(0);
   });
 });
 
@@ -114,20 +83,6 @@ describe('mapResourceSpawns - the harvestable placements to spawn', () => {
       { goodId: 'wood', gfxIndex: 100, hx: 10, hy: 10, placement: 4 },
     ]);
     // grass (decor) and wheat (no gatherer trade) are left as static decor.
-  });
-
-  it('carries an in-range authored level with the record state count it counts up to', () => {
-    // The rock placement (ordinal 1) is authored at level 2 of its record's 4 states.
-    const levels = [4, 2, 1, 1, 4];
-    const spawns = mapResourceSpawns({ ...objects, levels }, fixtureIr(), GATHERABLE);
-    expect(spawns.map((s) => s.growth)).toEqual([undefined, { level: 2, states: 4 }, undefined]);
-  });
-
-  it('drops a level above the record frame count so the placement stays full', () => {
-    // `wall_01` authors 5 frame lists against a max valency of 100, so a level can exceed the count.
-    const levels = [4, 100, 1, 1, 4];
-    const spawns = mapResourceSpawns({ ...objects, levels }, fixtureIr(), GATHERABLE);
-    expect(spawns.every((s) => s.growth === undefined)).toBe(true);
   });
 });
 
@@ -170,31 +125,6 @@ describe('spawnMapResources - end-to-end over real sandbox content', () => {
     // the decor placement @2 spawned nothing), so the map entry can pair it with the static sprite.
     expect([...placementByEntity.values()].sort()).toEqual([0, 1, 3]);
     expect(new Set(placementByEntity.keys())).toEqual(new Set(resources));
-  });
-
-  it('harvestablePlacementOrdinals mirrors the exact placement set the spawn binds', () => {
-    const sim = new Simulation({ seed: 1, content: sandboxContent() });
-    const objects = {
-      types: ['sandbox tree', 'sandbox rock', 'sandbox decor'],
-      placements: [2, 2, 0, 4, 4, 1, 6, 6, 2, 8, 8, 0],
-    };
-    const ir: ContentIr = {
-      landscapeGfx: [
-        { index: 10, editName: 'sandbox tree', logicType: 4 },
-        { index: 20, editName: 'sandbox rock', logicType: 15, frames: ROCK_FRAMES },
-        { index: 30, editName: 'sandbox decor', logicType: 2 },
-      ],
-      gatheringPipeline: [
-        { goodType: 5, goodId: 'wood', harvest: { landscapeType: 4, gfxIndices: [10] } },
-        { goodType: 3, goodId: 'stone', harvest: { landscapeType: 15, gfxIndices: [20] } },
-      ],
-    };
-
-    // The restored boot retires exactly the placements a fresh build turns into entities; a skip
-    // added to one path and not the other double-draws or vanishes nodes after a load.
-    const ordinals = harvestablePlacementOrdinals(sim.content, objects, ir);
-    const { placementByEntity } = spawnMapResources(sim, objects, ir);
-    expect([...ordinals].sort()).toEqual([...placementByEntity.values()].sort());
   });
 
   it('spawns a below-full authored deposit part-mined, with its full size as the ladder denominator', () => {

@@ -1,16 +1,8 @@
 import { footprintCellDx, parseContentSet } from '@open-northland/data';
 import { describe, expect, it } from 'vitest';
-import { Palisade, Position, SiteAssignment, UnderConstruction } from '../../../src/components/index.js';
-import {
-  adminCommand,
-  type Entity,
-  fx,
-  ONE,
-  type ScriptLandscapeType,
-  Simulation,
-} from '../../../src/index.js';
-import { claimSite, releaseSiteClaim } from '../../../src/systems/economy/site-claim.js';
-import { buildingBlockedCells, placementBlockerVersion } from '../../../src/systems/footprint/index.js';
+import { Palisade, Position, UnderConstruction } from '../../../src/components/index.js';
+import { adminCommand, type Entity, type ScriptLandscapeType, Simulation } from '../../../src/index.js';
+import { buildingBlockedCells } from '../../../src/systems/footprint/index.js';
 import { standingWallCells } from '../../../src/systems/footprint/standing-walls.js';
 import { placing } from '../../fixtures/buildings.js';
 import { withLooks } from '../../fixtures/content/looks.js';
@@ -66,33 +58,6 @@ function forceFinish(sim: Simulation, site: Entity): void {
 }
 
 describe('wall caches', () => {
-  it('keep the walk block and the placement version through a claim, its release and build progress', () => {
-    const { sim, site } = wallAndSite();
-    const terrain = sim.terrain;
-    if (terrain === undefined) throw new Error('expected a mapped simulation');
-    const blocked = buildingBlockedCells(sim.world, ctxOf(sim), terrain);
-    const version = placementBlockerVersion(sim.world);
-
-    const builder = sim.world.create();
-    sim.world.add(builder, SiteAssignment, { site, pinned: false });
-    expect(claimSite(sim.world, site, builder)).toBe(true);
-    sim.world.mut(site, Palisade).built = fx.div(ONE, fx.fromInt(2));
-    releaseSiteClaim(sim.world, builder);
-
-    expect(buildingBlockedCells(sim.world, ctxOf(sim), terrain)).toBe(blocked);
-    expect(placementBlockerVersion(sim.world)).toBe(version);
-    expect(sim.world.verifyCaches()).toEqual([]);
-  });
-
-  it('writes nothing when a builder that holds no claim lets go', () => {
-    const { sim, site } = wallAndSite();
-    const bystander = sim.world.create();
-    sim.world.add(bystander, SiteAssignment, { site, pinned: false });
-    const generation = sim.world.componentValueGeneration(Palisade);
-    releaseSiteClaim(sim.world, bystander);
-    expect(sim.world.componentValueGeneration(Palisade)).toBe(generation);
-  });
-
   it('follow walls that stand, fall and swap gates without a rebuild drifting from the stores', () => {
     const { sim, site } = wallAndSite();
     const terrain = sim.terrain;

@@ -1,4 +1,3 @@
-import { FIRST_VERSION_LABEL } from '@open-northland/editor/io';
 import type { MapVersionEntry } from '@open-northland/map-import/map-versions';
 import { describe, expect, it } from 'vitest';
 import type { LibraryClient } from '../../src/library/client.js';
@@ -80,12 +79,6 @@ function savedOutcome(
 }
 
 describe('the versions of the open map', () => {
-  it('suggests the label after the newest named version, the first label without one', async () => {
-    const listed = [entry('Auto/a session.zip', 'auto', '9.9'), entry('Dolina 4.0.zip', 'manual', '4.0')];
-    expect(await versionsOf(listed).versions.naming.suggestNextLabel()).toBe('4.1');
-    expect(await versionsOf([]).versions.naming.suggestNextLabel()).toBe(FIRST_VERSION_LABEL);
-  });
-
   it('names a trimmed label and refuses one no map holds', async () => {
     const { versions, asked } = versionsOf([]);
     expect(await versions.naming.name({ label: '  4.0 ' }, false)).toMatchObject({

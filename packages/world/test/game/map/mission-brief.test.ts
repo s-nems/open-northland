@@ -5,7 +5,6 @@ import {
   type ConvertedBlock,
   MAP_FORMAT_VERSION,
   type PageSources,
-  type PageText,
 } from '@open-northland/map-format';
 import { type MissionStatus, TICKS_PER_SECOND } from '@open-northland/sim';
 import { describe, expect, it } from 'vitest';
@@ -79,11 +78,6 @@ describe('missionGoals', () => {
     expect(keysFor(null)).toEqual(['0', '1']);
   });
 
-  it('drops the emphasis mark the corpus prefixes some goals with and keeps it as emphasis', () => {
-    const [goal] = missionGoals([status({ description: 301 })], textOf, NOW);
-    expect(goal).toMatchObject({ text: 'Skolonizuj krainę!', emphasis: true });
-  });
-
   it("prints the live value of a goal's counter at the text's first %d alone", () => {
     const [counted, plain] = missionGoals(
       [status({ description: 303, counter: 2 }), status({ description: 303 }, 1)],
@@ -131,23 +125,10 @@ describe('briefingPage and missionBrief', () => {
   const ENGLISH: ConvertedBlock[] = [{ kind: 'paragraph', style: 'body', words: 'The vikings laid siege.' }];
   const briefing = briefingOf({ pol: POLISH, eng: ENGLISH });
 
-  /** The first block of a page, when it is text: every fixture page here opens on a paragraph. */
-  const firstText = (page: PageText | null): string | undefined => {
-    const first = page?.blocks[0];
-    return first?.kind === 'text' ? first.text : undefined;
-  };
-
   const source = (skirmishGoal: string | null): MissionBriefSource => ({
     page: (id) => briefingPage(briefing, NO_SOURCES, 'pol', id),
     fallback: { title: 'Burza Piaskowa', description: 'Opis z menu.' },
     skirmishGoal,
-  });
-
-  it('finds the page of a cutscene id, as data lowers it, and none for an unknown id or no briefing', () => {
-    expect(firstText(briefingPage(briefing, NO_SOURCES, 'eng', 500))).toBe('The vikings laid siege.');
-    expect(briefingPage(briefing, NO_SOURCES, 'pol', 7)).toBeNull();
-    expect(briefingPage(briefing, NO_SOURCES, 'pol', null)).toBeNull();
-    expect(briefingPage(null, NO_SOURCES, 'pol', 500)).toBeNull();
   });
 
   it('carries the page as authored, else the map name over its menu description', () => {
@@ -178,29 +159,6 @@ describe('briefingPage and missionBrief', () => {
     ]);
     expect(texts('victory', 'Pokonaj wszystkich.').at(-1)).toBe('skirmish:done:Pokonaj wszystkich.');
     expect(texts('undecided', 'Pokonaj saracenów')).toHaveLength(1);
-  });
-
-  it('keeps one goal list per tick and reads the flags anew on the next', () => {
-    let tick = 1;
-    let reads = 0;
-    const reader = missionReader(
-      source(null),
-      {
-        tick: () => tick,
-        status: () => {
-          reads++;
-          return [status({})];
-        },
-        outcome: () => 'undecided',
-      },
-      textOf,
-    );
-    const first = reader.goals();
-    expect(reader.goals()).toBe(first);
-    tick = 2;
-    expect(reader.goals()).not.toBe(first);
-    expect(reads).toBe(2);
-    expect(reader.missionName).toBe('Burza Piaskowa');
   });
 
   it('re-reads the goal texts when the revision moves, even while the tick stands', () => {

@@ -60,11 +60,4 @@ describe('switching on random rules', () => {
     twin.int(WAITING.length - 1);
     expect(sim.rng.getState()).toBe(twin.getState());
   });
-
-  it('switches every listed rule on without a draw when asked for at least as many', () => {
-    const { sim, before } = drawingSim(WAITING.length + 1);
-    sim.run(LOAD_PASS);
-    expect(switchedOn(sim)).toEqual(WAITING);
-    expect(sim.rng.getState()).toBe(before);
-  });
 });

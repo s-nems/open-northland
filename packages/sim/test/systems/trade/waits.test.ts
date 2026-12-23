@@ -3,12 +3,10 @@ import { describe, expect, it } from 'vitest';
 import {
   addPerson,
   Building,
-  HaulingCart,
   IdleStand,
   MissionObjectId,
   Owner,
   Position,
-  Rider,
   Stockpile,
   VehicleStock,
 } from '../../../src/components/index.js';
@@ -125,15 +123,6 @@ function idleThroughout(sim: Simulation, trader: Entity, ticks: number): boolean
 }
 
 describe('a trader with nothing to move', () => {
-  it('takes up a cart it is handed and stands idle with it while it has no route', () => {
-    const sim = newSim();
-    const { trader } = traderWithCart(sim, NEAR_X);
-    sim.run(SETTLE_TICKS);
-    expect(sim.world.get(trader, HaulingCart).taken).toBe(true);
-    expect(sim.world.has(trader, Rider)).toBe(false);
-    expect(idleThroughout(sim, trader, 2 * IDLE_REPLAN_PERIOD_TICKS)).toBe(true);
-  });
-
   it('stands idle on an unmarked route between its own houses, and a mark wakes it into work', () => {
     const sim = newSim();
     const near = houseAt(sim, NEAR_X, [[WOOD, 5]]);

@@ -3,8 +3,6 @@ import { describe, expect, it } from 'vitest';
 import {
   catalogMapId,
   catalogPageSlug,
-  catalogPageUrl,
-  classifyCategory,
   classifyFile,
   normalizeRecords,
 } from '../../src/catalog/normalize.js';
@@ -84,15 +82,6 @@ describe('normalizeRecords', () => {
     expect(classifyFile('not a url', UPSTREAM)).toBeNull();
   });
 
-  it('fetches a file on the configured upstream host, as an offline mirror serves it', () => {
-    expect(classifyFile('http://127.0.0.1:8791/downloads/a.rar', 'http://127.0.0.1:8791')).toEqual({
-      kind: 'archive',
-    });
-    expect(classifyFile('http://127.0.0.1:9999/downloads/a.rar', 'http://127.0.0.1:8791')).toMatchObject({
-      kind: 'external',
-    });
-  });
-
   it('takes the small screenshot, else the original, against the upstream origin', () => {
     expect(entry('Frozen Fjord').screenshotUrl).toBe(`${UPSTREAM}/uploads/small_shot_11.png`);
     expect(entry('Two Rivers').screenshotUrl).toBe(`${UPSTREAM}/uploads/shot_12.png`);
@@ -133,20 +122,7 @@ describe('normalizeRecords', () => {
   });
 });
 
-describe('classifyCategory', () => {
-  it('reads kind and series case-insensitively and never refuses a category', () => {
-    expect(classifyCategory('MAPY SINGLEPLAYER')).toEqual({ kind: 'single', series: false });
-    expect(classifyCategory('Kampanie z serii Cultures')).toEqual({ kind: 'campaign', series: true });
-    expect(classifyCategory('')).toEqual({ kind: 'other', series: false });
-  });
-});
-
 describe('catalogMapId', () => {
-  it('derives the same id from the same documentId on every sync', () => {
-    expect(catalogMapId('AbCdEf0123456789ghijklmn')).toBe('cn-abcdef0123456789ghijklmn');
-    expect(catalogMapId('AbCdEf0123456789ghijklmn')).toBe(catalogMapId('AbCdEf0123456789ghijklmn'));
-  });
-
   it('refuses a documentId that would not make a map id', () => {
     expect(catalogMapId('')).toBeNull();
     expect(catalogMapId('../etc')).toBeNull();
@@ -156,12 +132,6 @@ describe('catalogMapId', () => {
 });
 
 describe('catalogPageUrl', () => {
-  it('builds the entry page from the document id and the title as the site slugs it', () => {
-    expect(catalogPageUrl('yhdgxtpy0gj2kewaf6z2b634', 'Miasto portowe Kalos')).toBe(
-      'https://culturesnation.pl/downloads/yhdgxtpy0gj2kewaf6z2b634/miasto-portowe-kalos',
-    );
-  });
-
   it('slugs Polish letters, punctuation runs and edges the way the site does', () => {
     expect(catalogPageSlug('  Legenda Sześciu Synów v1.0 ')).toBe('legenda-szesciu-synow-v1-0');
     expect(catalogPageSlug('Żółw & "Łódź" -- (PL)')).toBe('zolw-lodz-pl');

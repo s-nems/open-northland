@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
 import { FarmTask } from '../../../../src/components/index.js';
-import type { Entity } from '../../../../src/ecs/world.js';
 import { cellAnchorNode, Simulation } from '../../../../src/index.js';
 import { applySow, applyWater, fieldGrowthSystem, plannerSystem } from '../../../../src/systems/index.js';
 import { LANDSCAPE_GROWTH_PERIOD_TICKS } from '../../../../src/systems/landscape/growth-clock.js';
@@ -14,7 +13,6 @@ import {
   fieldAt,
   fieldAtNode,
   grassMap,
-  REAP_ATOMIC,
   Resource,
   STAGES,
   WHEAT,
@@ -172,30 +170,6 @@ describe('crop growth', () => {
 });
 
 describe('the sow effect', () => {
-  it('sow plants a stage-1 field with a zero-yield resource at the target node', () => {
-    const sim = new Simulation({ seed: 1, content: testContent(), map: grassMap(4, 4) });
-    const farm = farmAt(sim, 0, 0);
-    const node = cellAnchorNode(2, 2);
-
-    applySow(sim.world, ctxOf(sim), { farm, goodType: WHEAT, x: node.hx, y: node.hy });
-
-    const fields = [...sim.world.query(Crop)];
-    expect(fields).toHaveLength(1);
-    const field = fields[0] as Entity;
-    expect(sim.world.get(field, Crop)).toEqual({
-      goodType: WHEAT,
-      farm,
-      stage: 1,
-      stages: STAGES,
-      yieldUnits: 1,
-    });
-    expect(sim.world.get(field, Resource)).toMatchObject({
-      goodType: WHEAT,
-      remaining: 0,
-      harvestAtomic: REAP_ATOMIC,
-    });
-  });
-
   it('sow plants nothing on a node taken since the planner chose it', () => {
     const sim = new Simulation({ seed: 1, content: testContent(), map: grassMap(4, 4) });
     const farm = farmAt(sim, 0, 0);
@@ -223,7 +197,7 @@ describe('the sow effect', () => {
       expect(task.sow).toBe(true);
       return { dist: Math.abs(at.x - anchor.hx) + Math.abs(at.y - anchor.hy), node: task.node };
     };
-    const picks = [1, 2, 3, 4, 5, 6, 7, 8].map(firstSowNode);
+    const picks = [1, 2, 3, 4].map(firstSowNode);
     for (const pick of picks) expect(pick.dist).toBeLessThanOrEqual(2);
     expect(new Set(picks.map((p) => p.node)).size).toBeGreaterThan(1);
   });

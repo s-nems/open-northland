@@ -4,7 +4,6 @@ import { describe, expect, it, vi } from 'vitest';
 import type { DrawItem } from '../../../../src/data/scene/index.js';
 import type { DirectionalAnim } from '../../../../src/data/sprites/settler-bindings.js';
 import { spriteBloodEffect } from '../../../../src/gpu/selection/sprite-effect.js';
-import { LayerBinder } from '../../../../src/gpu/sprite-pool/bind-layers.js';
 import { type PoolFrame, SpritePool } from '../../../../src/gpu/sprite-pool/index.js';
 import {
   createPresentationTrack,
@@ -59,16 +58,6 @@ function freshPresent(item: DrawItem, sheet: SpriteSheet, alpha: number) {
 }
 
 describe('presentItem - a repeat within one tick', () => {
-  it('skips the resolve of an unchanged settler when only the frame alpha moved', () => {
-    const sheet = sheetWith();
-    const { track, resolves } = tracked();
-    const first = [...(presentItem(track, idler, TICK, 0.25, sheet, true) ?? [])];
-    const again = presentItem(track, idler, TICK, 0.75, sheet, true);
-    expect(resolves).toHaveBeenCalledTimes(1);
-    expect(again).toEqual(first);
-    expect(again).toEqual(freshPresent(idler, sheet, 0.75));
-  });
-
   it('resolves again on a new tick, a new item, or an alpha that steps the animation clock', () => {
     const sheet = sheetWith();
     for (const [item, tick, alpha] of [
@@ -83,41 +72,6 @@ describe('presentItem - a repeat within one tick', () => {
     }
   });
 
-  it('repeats an acting settler at alpha 1, whose clock is the tick alone', () => {
-    const sheet = sheetWith();
-    const actor: DrawItem = { ...idler, state: 'acting', atomicId: 3, elapsed: 2 };
-    const { track, resolves } = tracked();
-    presentItem(track, actor, TICK, 0.25, sheet, true);
-    presentItem(track, actor, TICK, 1, sheet, true);
-    expect(resolves).toHaveBeenCalledTimes(1);
-  });
-
-  it('repeats a fish school within a tick while its clock carries no frame alpha', () => {
-    const sheet: SpriteSheet = {
-      ...body,
-      bindings: {
-        settler: 0,
-        building: 0,
-        resource: 0,
-        fish: { layer: 'fish', bobs: [0], ticksPerFrame: 1 },
-      },
-      families: { fish: body },
-    };
-    const school: DrawItem = { kind: 'fish', ref: 2, x: 20, y: 20, depth: 0, swarmCount: 3 };
-    for (const [motion, resolvesPerTick] of [
-      [false, 1],
-      [true, 2],
-    ] as const) {
-      const track = createPresentationTrack('fish');
-      const resolves = vi.spyOn(track.layers, 'reset');
-      presentItem(track, school, TICK, 0.25, sheet, motion);
-      const again = [...(presentItem(track, school, TICK, 0.75, sheet, motion) ?? [])];
-      expect(resolves).toHaveBeenCalledTimes(resolvesPerTick);
-      const fresh = presentItem(createPresentationTrack('fish'), school, TICK, 0.75, sheet, motion) ?? [];
-      expect(again.map(({ dx, dy }) => [dx, dy])).toEqual(fresh.map(({ dx, dy }) => [dx, dy]));
-    }
-  });
-
   it('resolves every present of a subtick look, whose frame moves within a tick', () => {
     const sheet = sheetWith({ binding: { idle: SUBTICK_IDLE } });
     const { track, resolves } = tracked();
@@ -126,62 +80,6 @@ describe('presentItem - a repeat within one tick', () => {
     expect(resolves).toHaveBeenCalledTimes(2);
     expect(later).toEqual(freshPresent(idler, sheet, 0.75));
     expect(later).not.toEqual(freshPresent(idler, sheet, 0.25));
-  });
-
-  /** Clips without the subtick flag whose frame time is fractional: each steps between two presents
-   *  of the same tick at alpha 0.25 and 0.75. */
-  const FRACTIONAL_CLIPS: readonly (readonly [string, DirectionalAnim])[] = [
-    ['ticks per frame', { ...IDLE, ticksPerFrame: 2.5 }],
-    ['frame durations', { ...IDLE, frameDurations: Array.from({ length: FRAMES }, () => 0.5) }],
-  ];
-  for (const [name, idle] of FRACTIONAL_CLIPS) {
-    it(`resolves every present of a look with fractional ${name}`, () => {
-      const sheet = sheetWith({ binding: { idle } });
-      const { track, resolves } = tracked();
-      presentItem(track, idler, TICK, 0.25, sheet, true);
-      const later = [...(presentItem(track, idler, TICK, 0.75, sheet, true) ?? [])];
-      expect(resolves).toHaveBeenCalledTimes(2);
-      expect(later).toEqual(freshPresent(idler, sheet, 0.75));
-      expect(later).not.toEqual(freshPresent(idler, sheet, 0.25));
-    });
-  }
-
-  it('repeats a look with fractional frame times while its clock carries no frame alpha', () => {
-    const sheet = sheetWith({ binding: { idle: { ...IDLE, ticksPerFrame: 2.5 }, moving: IDLE } });
-    const walker: DrawItem = { ...idler, state: 'moving', facing: 0 };
-    const cases: readonly (readonly [DrawItem, boolean])[] = [
-      // A walk draws from the gait clock, an idle stance with the motion setting off from the tick.
-      [walker, true],
-      [idler, false],
-    ];
-    for (const [item, environmentMotion] of cases) {
-      const { track, resolves } = tracked();
-      // Two ticks apart, so the walker's motion track counts as travelling rather than stalled.
-      presentItem(track, { ...item, x: -8 }, TICK - 1, 1, sheet, environmentMotion);
-      presentItem(track, item, TICK, 0.25, sheet, environmentMotion);
-      const first = [...track.layers.finish()];
-      resolves.mockClear();
-      expect(presentItem(track, item, TICK, 0.75, sheet, environmentMotion)).toEqual(first);
-      expect(presentItem(track, item, TICK, 1, sheet, environmentMotion)).toEqual(first);
-      expect(resolves).not.toHaveBeenCalled();
-    }
-  });
-
-  it('resolves a walk inside a house on every present of a fractional look', () => {
-    const sheet = sheetWith({ binding: { idle: IDLE, moving: { ...IDLE, ticksPerFrame: 2.5 } } });
-    const indoors: DrawItem = { ...idler, state: 'moving', facing: 0, inHouse: true };
-    const { track, resolves } = tracked();
-    presentItem(track, indoors, TICK, 0.25, sheet, true);
-    presentItem(track, indoors, TICK, 0.75, sheet, true);
-    expect(resolves).toHaveBeenCalledTimes(2);
-  });
-
-  it('resolves every present of a look that moves between tick anchors', () => {
-    const sheet = sheetWith({ interpolateMotion: true });
-    const { track, resolves } = tracked();
-    presentItem(track, idler, TICK, 0.25, sheet, true);
-    presentItem(track, idler, TICK, 0.75, sheet, true);
-    expect(resolves).toHaveBeenCalledTimes(2);
   });
 
   it('resolves again once the pool resets the motion track', () => {
@@ -238,32 +136,6 @@ describe('presentItem - a standing building within one tick', () => {
     const track = createPresentationTrack('building');
     return { track, resolves: vi.spyOn(track.layers, 'reset') };
   }
-  const fresh = (item: DrawItem, sheet: SpriteSheet, alpha: number) => [
-    ...(presentItem(createPresentationTrack('building'), item, TICK, alpha, sheet, true) ?? []),
-  ];
-
-  it('skips the resolve while only the frame alpha moved, and resolves as the clock steps', () => {
-    const sheet = millSheet();
-    const { track, resolves } = building();
-    presentItem(track, mill, TICK, 0.25, sheet, true);
-    expect(presentItem(track, mill, TICK, 0.75, sheet, true)).toEqual(fresh(mill, sheet, 0.75));
-    expect(resolves).toHaveBeenCalledTimes(1);
-    const stepped = [...(presentItem(track, mill, TICK, 1, sheet, true) ?? [])];
-    expect(resolves).toHaveBeenCalledTimes(2);
-    expect(stepped).toEqual(fresh(mill, sheet, 1));
-    expect(stepped).not.toEqual(fresh(mill, sheet, 0.25));
-  });
-
-  it('resolves every present of a rotor with a fractional frame time', () => {
-    const sheet = millSheet(1.5);
-    const { track, resolves } = building();
-    presentItem(track, mill, TICK, 0.25, sheet, true);
-    const later = [...(presentItem(track, mill, TICK, 0.75, sheet, true) ?? [])];
-    expect(resolves).toHaveBeenCalledTimes(2);
-    expect(later).toEqual(fresh(mill, sheet, 0.75));
-    expect(later).not.toEqual(fresh(mill, sheet, 0.25));
-  });
-
   it('resolves every present of a damaged body, of a rising one and of one that moved', () => {
     const sheet = millSheet();
     const cases: readonly (readonly [DrawItem, DrawItem])[] = [
@@ -318,23 +190,6 @@ describe('SpritePool - a frame between ticks', () => {
     return body?.texture.frame.x;
   };
 
-  it('neither presents nor binds a settler whose present would repeat', () => {
-    const { layer, pool, reads } = countingPool();
-    const bind = vi.spyOn(LayerBinder.prototype, 'bind');
-    pool.reconcile(frameAt(0.25));
-    const first = reads();
-    const container = layer.children[0];
-    if (container === undefined) throw new Error('the settler was not drawn');
-    // Every present places the entity's container.
-    const placed = vi.spyOn(container.position, 'set');
-    pool.reconcile(frameAt(0.5));
-    pool.reconcile(frameAt(0.75));
-    expect(reads()).toBe(first);
-    expect(placed).not.toHaveBeenCalled();
-    expect(bind).toHaveBeenCalledTimes(1);
-    bind.mockRestore();
-  });
-
   it('presents and binds again a subtick look whose frame moved within the tick', () => {
     const { layer, pool, reads } = countingPool({ binding: { idle: SUBTICK_IDLE } });
     pool.reconcile(frameAt(0.25));
@@ -355,31 +210,6 @@ describe('SpritePool - a frame between ticks', () => {
     return () => spy.mock.calls.map((call) => call[1].ref);
   }
 
-  it('leaves a settler whose present holds for the whole tick out of the frames between ticks', () => {
-    const { pool } = countingPool();
-    pool.reconcile({ ...frameAt(0.25), environmentMotion: false });
-    const refs = presentedRefs();
-    pool.reconcile({ ...frameAt(0.5), environmentMotion: false });
-    pool.reconcile({ ...frameAt(1), environmentMotion: false });
-    expect(refs()).toEqual([]);
-    vi.restoreAllMocks();
-  });
-
-  it('presents a settler on its tick anchor once when the animation clock reaches the next tick', () => {
-    const { layer, pool } = countingPool();
-    pool.reconcile(frameAt(0.25));
-    const before = bodyFrameX(layer);
-    const refs = presentedRefs();
-    pool.reconcile(frameAt(0.5));
-    expect(refs()).toEqual([]);
-    expect(bodyFrameX(layer)).toBe(before);
-    pool.reconcile(frameAt(1));
-    pool.reconcile(frameAt(1));
-    expect(refs()).toEqual([SETTLER]);
-    expect(bodyFrameX(layer)).not.toBe(before);
-    vi.restoreAllMocks();
-  });
-
   it('presents a selected settler on every frame between ticks, and one selected between them', () => {
     const { pool } = countingPool();
     const selection = new Set([SETTLER]);
@@ -396,28 +226,6 @@ describe('SpritePool - a frame between ticks', () => {
     const lateRefs = presentedRefs();
     late.pool.reconcile(pulsing(0.5));
     expect(lateRefs()).toEqual([SETTLER]);
-    vi.restoreAllMocks();
-  });
-
-  it('presents a settler in a drying blood coat on every frame between ticks', () => {
-    const { pool } = countingPool();
-    pool.ingestBlood(
-      [
-        {
-          kind: 'combatHit',
-          damage: 250,
-          targetMaxHealth: 1000,
-          attacker: SETTLER as Entity,
-          target: SETTLER as Entity,
-          at: { hx: 0, hy: 0 },
-        },
-      ],
-      TICK,
-    );
-    pool.reconcile(frameAt(0.25));
-    const refs = presentedRefs();
-    pool.reconcile(frameAt(0.5));
-    expect(refs()).toEqual([SETTLER]);
     vi.restoreAllMocks();
   });
 

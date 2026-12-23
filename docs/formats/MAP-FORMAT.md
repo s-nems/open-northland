@@ -30,8 +30,8 @@ format" apply. Version 2 adds `showPage`'s `seat`, a rule's `objectiveSeat`, `sh
 counter's `values` and `option`, numbers read from the map ("Numbers read from the map"), the casualty
 tallies among them, places that move ("Places that move"), films and subtitles ("Assets") with the page's `film` block, the
 `playVideo`, `removeObjectType`, `runRuleActions`, `revealAreaFor`, `limitSight`, `healPeopleInAreaBy`, `healPeople`,
-`damagePeople`, `killPeople`, `dressPeople`, `setPeopleBehaviorInArea`, `fixCamera`, `unfixCamera`
-and `sendAnimals` lines, the `peopleCarryEquipment`, `seatDefenceless`, `seatBuildingRevealed` and `seatNearBuildings` conditions, the plan conditions `randomTimeSinceStart`, `seatDefenceless` and `enemyNearBuildings`, `setAreaMarkers`' `fireCircle` style, rules for each seat with what each seat has one of ("Rules for each seat"), the
+`damagePeople`, `killPeople`, `dressPeople`, `setPeopleBehaviorInArea`, `fixCamera`, `unfixCamera`,
+`sendAnimals` and `setAnimalsHoldPlace` lines, an animal's `holdsPlace`, the `peopleCarryEquipment`, `seatDefenceless`, `seatBuildingRevealed` and `seatNearBuildings` conditions, the plan conditions `randomTimeSinceStart`, `seatDefenceless` and `enemyNearBuildings`, `setAreaMarkers`' `fireCircle` style, rules for each seat with what each seat has one of ("Rules for each seat"), the
 counting info lines' `countedSeat`, `addToCounter`'s `operation`, `groupHealthAtMost`'s `comparison`, `randomTimePassed`'s `minSeconds`, buttons ("Buttons") and questions ("Questions"), and routes: the
 `route` place, a `sendGroup` line's `destination`, which takes a point or a route, with its `fromEnd`,
 `atEnd` and `peaceful`, and a `patrol` task's `route`. Its step bumps the headers, turns each patrol's
@@ -271,7 +271,7 @@ lane width.
 - Keys in schema order. Absent optional fields are left out, never `null`. `null` marks only an
   unfilled rule line or computer seat field ("Typed lines").
 - Flags outside rule lines are written only as `true`, named for the exception (`active`, `visible`,
-  `repeat`, `skip`, `neverDies`, `planOnly`, `sticky`, `once`, `frostBlows`), as is a condition's `not`; `false` is
+  `repeat`, `skip`, `neverDies`, `planOnly`, `sticky`, `once`, `frostBlows`, `holdsPlace`), as is a condition's `not`; `false` is
   refused. A rule line `flag` takes both values.
 - Required lists are always written. Optional lists refused empty: `lobby.hidden`, `switchedOff`,
   `counters`, `sharedCounters`, a counter's `values`, a group's `palettes` and `trades`, a unit's `stock`, `experience` and `behavior`, and
@@ -542,8 +542,10 @@ optional `name` and `shortName` (text ids) and `neverDies: true` (never counts a
 of the 24 `PLAYER_COLOR_NAMES`, the original's ten first (`blue` .. `black`).
 
 The lobby table sets up the seats of a multiplayer map (`listing.types`, "Meta document"): `offers`
-(`{ seat, allowed }[]`, a set by seat, `allowed` in the order `human`, `computer`, `none`), optional
-`hidden` (seats the lobby and map card leave out) and `fixedColors: true`.
+(`{ seat, allowed, noIdle? }[]`, a set by seat, `allowed` in the order `human`, `computer`, `none`),
+optional `hidden` (seats the lobby and map card leave out) and `fixedColors: true`. `noIdle: true` bars
+an untaken seat from idling; it is ignored on a hidden seat and on a row that does not offer `human`,
+or offers neither `computer` nor `none`.
 
 The lobby reads `control` and the seat's `offers` row (`mapSlotEligibility`,
 `packages/data/src/map-lobby.ts`):
@@ -553,7 +555,8 @@ The lobby reads `control` and the seat's `offers` row (`mapSlotEligibility`,
 | a person may take it | not closed and the row offers `human`; or no row and `control: 'human'` |
 | the machine is allowed | the row offers `computer`, or there is no row |
 | reserved for the map's computer („AI mapy”) | no person may take it, not closed, machine allowed. The engine's computer player plays it, plus its `computer` plan if any |
-| an untaken person's seat is computer-played („Komputer”) | `control: 'computer'` and machine allowed. Else it idles; only the single-player lobby of a multiplayer map fills it with the computer when the machine is allowed |
+| an untaken person's seat may idle („Bezczynny”) | the row does not bar it (`noIdle`) |
+| an untaken person's seat is computer-played („Komputer”) | `control: 'computer'` and machine allowed, or idling barred and machine allowed. Else it idles, or is absent („Brak”) where idling is barred; only the single-player lobby of a multiplayer map fills it with the computer when the machine is allowed |
 
 The editor's control choices:
 
@@ -565,6 +568,10 @@ The editor's control choices:
 | AI mapy | both | as „Komputer”, plus a `computer` entry | „AI mapy” (the plan and the engine's player) |
 | Wybiera pokój | Potyczka | `control: 'computer'`, offers `['human', 'computer', 'none']` | a person's seat; „Komputer” when untaken; „Brak” on the room's choice |
 | Zamknięte | both | `control: 'none'` | absent |
+
+Under „Wybiera pokój” the switches „Może nim grać komputer” and „Może wypaść z meczu” drop `computer`
+and `none` from the row, and „Może stać bezczynnie” switched off writes `noIdle: true` while either of
+them is on.
 
 A `computer` entry stays with a seat whatever its control, and the editor shows it. On a seat not
 reserved for the map's computer, its conditions and tasks run whenever the computer plays the seat (a
@@ -643,6 +650,7 @@ map), `seat` and the kind's fields (schema: `script/document.ts`). `Goods` is `{
 | `conditionPct` | building | none: full | 1..99: starts at `floor(pool × conditionPct / 100)` hit points (at least 1), marked damaged, smoking and burning by that share; ignored by a finished vehicle house |
 | `hitpoints` | building | standard: its type's | 1..1000000, its own pool in place of its type's, which the building hitpoint rule sizes; a change of its people keeps it, an upgrade or a script line that sets another type gives it that type's. Ignored by a type without hit points and by a finished vehicle house |
 | `noUpgrade` | building | none | `true`: it stays at its tier; neither its owner nor a computer seat upgrades it, and its panel says why. A script line that sets its level still does, and it stays held there |
+| `noStockLimit` | building | none | `true`: each good its type stores fills to 100000 instead of its slot; it takes no other good. It stays through an upgrade; its `stock` lines are not clamped |
 | `profession`, `hero`, `stage`, `sex` | person | `profession` required | who he is ("Content names") |
 | `tribe` | person, vehicle | own people | the people of another tribe than the seat's; a hero always holds it. A vehicle's is the tribe whose look it is drawn in |
 | `noPeople` | person | none | `true`: no identity, `tribe`, equipment, home or work; placed idle in tribe 0, drawn nowhere, counted as an adult man of his seat, as the original places a nameless `sethuman` ([MISSIONS.md](MISSIONS.md)) |
@@ -658,6 +666,7 @@ map), `seat` and the kind's fields (schema: `script/document.ts`). `Goods` is `{
 | `frostBlows` | person, monster | none | `true`: his damaging blows and shots chill what they hit ("Rule semantics" 32) |
 | `seat` | animal | required | a seat, or `'wild'` |
 | `species` | animal | required | animal tribe slug; also a tribe without a living record (butterflies), drawn and never simulated |
+| `holdsPlace` | animal | none | `true`: a wild animal stands on its own point; ignored on one a seat owns ("Rule semantics" 48) |
 
 - `hitpoints` and `scalePct` on a baby or a child (`mayTakeOwnBody`) refuse the map
   (`contentNames.unfitBody`). Bounds are shared with `opennorthland.json` `people`
@@ -791,7 +800,7 @@ A condition or action is `{ kind, ...fields }`. The kinds and their fields in wr
   `setDarkness`, `applyEffectInArea`, `applyEffectToPeople`, `setPeopleFrostBlows`, `playVideo`,
   `removeObjectType`, `revealAreaFor`, `limitSight`, `fixCamera`, `unfixCamera`, `buttonPressed`,
   `showButton`, `hideButton`, `lockButton`, `unlockButton`, `questionAnswered`, `askQuestion`,
-  `closeQuestion` and `sendAnimals` stands for an original goal or result (`groupPeopleInArea` for
+  `closeQuestion`, `sendAnimals` and `setAnimalsHoldPlace` stands for an original goal or result (`groupPeopleInArea` for
   two), `setAreaMarkers` but for its `fireCircle` style, and `sendGroup` for one of ours where its
   `destination` names a route.
   `CloseMap` has no kind (`RESULTS_NOT_RUN`).
@@ -945,6 +954,7 @@ Fields with a meaning their name does not give:
 | `healPeopleInAreaBy`, `healPeople` | `beyondFull` | whether the heal goes past full hit points ("Rule semantics" 24) |
 | `setPeopleBehaviorInArea` | `seconds` | how long the behaviour holds; absent or 0 for good ("Rule semantics" 37) |
 | `sendAnimals` | `area` | where the animals go, its centre, and how far they roam from it, its range ("Rule semantics" 41) |
+| `setAnimalsHoldPlace` | `active` | state after the line; false lets the animals roam again ("Rule semantics" 48) |
 | `sendGroup` | `destination`, `fromEnd`, `atEnd`, `peaceful` | `destination` is the point the group goes to, or the route it marches along; along a route, `fromEnd` (absent `false`) starts from its last node and `atEnd` (absent `'stay'`) is what the group does at the last node it comes to ("Rule semantics" 43). A line whose `destination` names a point, or nothing yet, leaves both out and is refused with either set. With `peaceful` (absent `false`) the group only walks or drives and nobody attacks what he meets on the way; a vehicle sent to a point never attacks on the way, and its line lowers without it |
 | `setBuildingHitpoints`, `setVehicleHitpoints` | `value`, `unit` | hit points each member is set to, in points or percent of full |
 | `groupHealthAtMost` | `healthPct`, `comparison` | the share of full hit points the group's weakest living member is at most, or with `'below'` less than; absent `'atMost'` ("Rule semantics" 25) |
@@ -1289,6 +1299,17 @@ MISSIONS.md's goal and result tables give.
 47. **`seatNearBuildings`** holds while a person or vehicle of `seat`, a passenger where his carrier
     stands, is within `range` hexes of a building of `owner`, a construction site included, measured to
     the building's own node as `groupNear` measures a building.
+48. **A held place.** A wild animal placed with `holdsPlace`, or given it by `setAnimalsHoldPlace`, stands
+    on its own point: where it was placed or where its range was when the line ran, moved by a later
+    `sendAnimals` to that area's centre. It eats the grass under it and walks nowhere else; a fight or a
+    flight may carry it off, and it walks straight back. It joins no herd and leads none, so it bears no
+    young. Holders placed together part once: one beside its point where another holder holds its own
+    place keeps the spot it stepped aside to, and of holders waiting beside one point the earliest placed
+    walks in first. A point has eight such spots around it, so of more than nine holders on one point the
+    rest stand stacked on it. A point no animal may stand on, such as one a building, a doorway or a tree covers,
+    moves to where the animal stands once it stands on ground it may keep. `setAnimalsHoldPlace` with
+    `false` lets each animal of its group roam again and look for a herd. An animal a seat owns never
+    holds its place: the field is ignored on it, and the line does not reach it. A save keeps it.
 
 ### Computer seats
 
@@ -1771,8 +1792,8 @@ the import makes of each file and line. Format facts:
 - **Refusals the original does not make**: more than 8,192 rules; more than 65,536 units, places,
   groups or bans; more than 512 conditions or actions in a rule; more than 4,096 tasks of a computer seat, palettes or trades of a group, palettes of a line, starting papers,
   weather rectangles, or stock or experience entries of a unit; a unit number outside its field;
-  experience on an unrecorded track other than the original's fight, catapult and training tracks; a
-  landscape object at level 0; a placement name joining a
+  experience on an unrecorded track within the original's range other than its fight, catapult and
+  training tracks; a landscape object at level 0; a placement name joining a
   record no slug leads back to.
 - **Held to format bounds**, each with a warning: strings and page paragraphs cut at 16,384 characters;
   empty page line runs held to 32; page views or moves at nodes past 32-bit left out; source folder
@@ -1781,7 +1802,7 @@ the import makes of each file and line. Format facts:
   no goods lost (`goalOfNoGoods`); a `[misc_music]` code without segments of its own (no music, the
   culture mission, a jingle) left out, so the map plays its player's nation's music as the code did;
   a `[multiplayer]` lobby section on a map no multiplayer list shows left out, and on a joined
-  sub-map without a warning.
+  sub-map without a warning; experience on track 77 or past track 78 left out (`unreadExperience`).
 - **Sub-maps**: `StartSubMission` pairs resolve within the map's source (data pack, catalogue archive,
   local folder or archive). A target joins as sub-map `s<k>`, `k` in order of first start
   (`joinSubMaps`, `packages/map-import/src/sub-maps.ts`), when the pair names exactly it, no other

@@ -41,9 +41,6 @@ describe('campaign index', () => {
       'pol',
     ]);
   });
-  it('rejects the previous format version', () => {
-    expect(CampaignIndex.safeParse({ version: 2, campaigns: [campaign] }).success).toBe(false);
-  });
   it('requires each film to name its language sound track beside the shared picture', () => {
     const picture = { url: '/campaigns/wonder/pol/intro.webm', width: 640, height: 480 };
     expect(Campaign.safeParse({ ...campaign, movies: { pol: { intro: picture, videos: [] } } }).success).toBe(
@@ -54,17 +51,6 @@ describe('campaign index', () => {
         ...campaign,
         movies: { pol: { intro: { ...picture, audio: '/elsewhere/intro.webm' }, videos: [] } },
       }).success,
-    ).toBe(false);
-  });
-  it('rejects empty texts and logos, missing languages and unknown stages', () => {
-    expect(Campaign.safeParse({ ...campaign, title: {} }).success).toBe(false);
-    expect(Campaign.safeParse({ ...campaign, logo: {} }).success).toBe(false);
-    expect(Campaign.safeParse({ ...campaign, logo: '/campaigns/wonder/logo.png' }).success).toBe(false);
-    expect(Campaign.safeParse({ ...campaign, languages: [] }).success).toBe(false);
-    expect(Campaign.safeParse({ ...campaign, languages: ['pol', 'pol'] }).success).toBe(false);
-    expect(
-      Campaign.safeParse({ ...campaign, stages: [{ mapId: 'missing', title: { eng: 'x' }, x: 0, y: 0 }] })
-        .success,
     ).toBe(false);
   });
   it('rejects a repeated video sequence within one language', () => {

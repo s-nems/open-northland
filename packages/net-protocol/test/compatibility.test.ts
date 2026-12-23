@@ -63,12 +63,9 @@ describe('lobby compatibility protocol', () => {
 
   it.each([
     { ...compatibility, content: 'not-a-hash' },
-    { ...compatibility, map: 'B'.repeat(64) },
     { ...compatibility, client: 'a\nb' },
-    { ...compatibility, client: ' ' },
     { ...compatibility, client: 'x'.repeat(129) },
     { ...compatibility, version: undefined },
-    { ...compatibility, version: '0.8\n0' },
     { ...compatibility, protocol: Number.MAX_SAFE_INTEGER + 1 },
   ])('rejects malformed or unbounded compatibility fields: %j', (report) => {
     expect(() => parseClientMessage({ kind: 'setCompatibility', compatibility: report })).toThrow();

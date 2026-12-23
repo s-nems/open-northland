@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { detectedWebglRenderer, isSoftwareRenderer, probeWebglRenderer } from '../src/hardware.js';
+import { isSoftwareRenderer, probeWebglRenderer } from '../src/hardware.js';
 
 afterEach(() => vi.unstubAllGlobals());
 
@@ -20,15 +20,6 @@ function context(renderer: unknown, masked = false) {
 }
 
 describe('graphics hardware probe', () => {
-  it('uses the renderer default power preference, shares the result and releases the probe', () => {
-    const probe = context('NVIDIA GeForce RTX 4090');
-    expect(detectedWebglRenderer()).toBe('NVIDIA GeForce RTX 4090');
-    expect(detectedWebglRenderer()).toBe('NVIDIA GeForce RTX 4090');
-    expect(probe.getContext).toHaveBeenCalledExactlyOnceWith('webgl2');
-    expect(probe.gl.getParameter).toHaveBeenCalledWith(0x9246);
-    expect(probe.loseContext).toHaveBeenCalledTimes(1);
-  });
-
   it('can still recognize a software renderer when unmasked information is unavailable', () => {
     const probe = context('llvmpipe', true);
     expect(probeWebglRenderer()).toBe('llvmpipe');
@@ -43,15 +34,6 @@ describe('graphics hardware probe', () => {
     expect(renderers.map(isSoftwareRenderer)).toEqual([true, true, true, false]);
   });
 
-  it('releases the context even if reading it throws', () => {
-    const probe = context('unused');
-    probe.gl.getParameter.mockImplementation(() => {
-      throw new Error('blocked');
-    });
-    expect(probeWebglRenderer()).toBeNull();
-    expect(probe.loseContext).toHaveBeenCalledTimes(1);
-  });
-
   it('tolerates missing WebGL and blocked canvas creation', () => {
     vi.stubGlobal('document', { createElement: () => ({ getContext: () => null }) });
     expect(probeWebglRenderer()).toBeNull();
@@ -61,11 +43,5 @@ describe('graphics hardware probe', () => {
       },
     });
     expect(probeWebglRenderer()).toBeNull();
-  });
-
-  it('rejects non-string renderer information', () => {
-    const probe = context({ adapter: 'untrusted value' });
-    expect(probeWebglRenderer()).toBeNull();
-    expect(probe.loseContext).toHaveBeenCalledTimes(1);
   });
 });

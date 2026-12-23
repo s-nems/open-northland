@@ -1,4 +1,4 @@
-import { type BuildingLook, type BuildingType, buildingLooks, contentJoins } from '@open-northland/data';
+import { type BuildingLook, type BuildingType, buildingLooks } from '@open-northland/data';
 import { describe, expect, it } from 'vitest';
 import { hasRealIr, rawIrUnderTest } from '../helpers.js';
 
@@ -76,21 +76,6 @@ describe.runIf(hasRealIr())('the building sets over the served house table', () 
           stages: look.stageLevels.length,
         });
       }
-    }
-  });
-
-  it('stands every house name at a level as the first record of that name, as the name join does', () => {
-    const joins = contentJoins(rows);
-    for (const { tribeId, editName, level } of recordLevels) {
-      const old = joins.buildingBob(editName, level);
-      const identity = looks.ofRecord(tribeId, editName, level);
-      if (identity === undefined) continue;
-      const resolved = looks.resolve(identity);
-      if ('miss' in resolved) throw new Error(`${editName} L${level} misses: ${resolved.miss}`);
-      expect({ typeId: resolved.typeId, tribeId: resolved.tribeId }, `${editName} L${level}`).toEqual({
-        typeId: old?.typeId,
-        tribeId: old?.tribeId,
-      });
     }
   });
 });

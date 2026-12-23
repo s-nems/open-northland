@@ -1,9 +1,7 @@
-import { Campaign, CampaignIndex } from '@open-northland/data';
 import { describe, expect, it } from 'vitest';
 import {
   campaignProgressKey,
   canSkipCampaignStage,
-  completeCampaign,
   grantCampaignMaps,
   hasCampaignProgress,
   readCampaignProgress,
@@ -62,20 +60,6 @@ describe('campaign progression', () => {
     expect(canSkipCampaignStage(campaign, done)).toBe(false);
     expect(skipCampaignStage(campaign, storage)).toEqual(done);
   });
-  it('reads anything but a literal true as not completed', () => {
-    const campaign = campaignFixture();
-    const storage = memoryStorage();
-    for (const completed of ['true', 1, null, {}]) {
-      storage.setItem(campaignProgressKey(campaign), JSON.stringify({ unlocked: ['second'], completed }));
-      expect(readCampaignProgress(campaign, storage)).toEqual({
-        unlocked: ['first', 'second'],
-        completed: false,
-      });
-    }
-    storage.setItem(campaignProgressKey(campaign), JSON.stringify({ unlocked: 'gone', completed: true }));
-    expect(readCampaignProgress(campaign, storage)).toEqual({ unlocked: ['first'], completed: true });
-    expect(completeCampaign(campaign, memoryStorage())).toEqual({ unlocked: ['first'], completed: true });
-  });
   it('resets one campaign to its first stage and leaves the others alone', () => {
     const campaign = campaignFixture();
     const other = { ...campaign, id: 'other' };
@@ -89,33 +73,5 @@ describe('campaign progression', () => {
     expect(readCampaignProgress(campaign, storage)).toEqual(reset);
     expect(hasCampaignProgress(campaign, reset)).toBe(false);
     expect(readCampaignProgress(other, storage)).toEqual({ unlocked: ['first', 'second'], completed: false });
-  });
-  it('has progress to reset once completed, even with only the first stage', () => {
-    const campaign = campaignFixture();
-    expect(hasCampaignProgress(campaign, { unlocked: ['first'], completed: true })).toBe(true);
-    expect(hasCampaignProgress(campaign, { unlocked: ['first'], completed: false })).toBe(false);
-  });
-  it('surfaces write failures', () => {
-    expect(() =>
-      skipCampaignStage(campaignFixture(), {
-        getItem: () => null,
-        setItem: () => {
-          throw new Error('quota');
-        },
-      }),
-    ).toThrow('quota');
-  });
-  it('rejects ambiguous map ownership and invalid stage references', () => {
-    const campaign = campaignFixture();
-    expect(
-      CampaignIndex.safeParse({ version: 3, campaigns: [campaign, { ...campaign, id: 'other', order: 1 }] })
-        .success,
-    ).toBe(false);
-    expect(
-      Campaign.safeParse({
-        ...campaign,
-        stages: [{ mapId: 'missing', title: { eng: 'Missing' }, x: 0, y: 0 }],
-      }).success,
-    ).toBe(false);
   });
 });

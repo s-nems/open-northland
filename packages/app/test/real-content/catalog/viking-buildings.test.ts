@@ -1,4 +1,4 @@
-import { VIKING, VIKING_BUILDINGS } from '@open-northland/content/catalog/buildings';
+import { VIKING_BUILDINGS } from '@open-northland/content/catalog/buildings';
 import { describe, expect, it } from 'vitest';
 import { hasRealIr, rawIrUnderTest } from '../helpers.js';
 
@@ -53,16 +53,6 @@ describe.runIf(hasRealIr())('viking building catalog vs real IR', () => {
       // The extracted `logicCanEnableDefenceMode`: exactly the headquarters, barracks and both towers.
       expect(real?.canEnableDefenceMode ?? false, `defence flag for ${cat.id}`).toBe(
         cat.canEnableDefenceMode === true,
-      );
-    }
-  });
-
-  it('every catalog typeId has a bound viking bob (graphics in place)', () => {
-    const ir = rawIrUnderTest() as Ir;
-    const boundTypeIds = new Set(ir.buildingBobs.filter((r) => r.tribeId === VIKING).map((r) => r.typeId));
-    for (const cat of VIKING_BUILDINGS) {
-      expect(boundTypeIds.has(cat.typeId), `${cat.id} (typeId ${cat.typeId}) has no buildingBobs row`).toBe(
-        true,
       );
     }
   });

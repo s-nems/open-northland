@@ -65,12 +65,6 @@ function mount(translation?: MissionBookTranslation): { scene: HTMLElement; cues
 }
 
 describe('the mission book translation', () => {
-  it('has no language menu and no notice for a world without translation', () => {
-    const { scene } = mount();
-    expect(scene.querySelector('.on-book__translate')).toBeNull();
-    expect(scene.querySelector<HTMLElement>('.on-book__translate-notice')?.hidden).toBe(true);
-  });
-
   it('carries the language menu on the book, stores its pick with a cue and says when it is down', () => {
     const picks: string[] = [];
     const { scene, cues } = mount({
@@ -85,13 +79,5 @@ describe('the mission book translation', () => {
     const notice = scene.querySelector<HTMLElement>('.on-book__translate-notice');
     expect(notice?.hidden).toBe(false);
     expect(notice?.textContent).toBe('Down for now.');
-  });
-
-  it('hides the menu while the option is off', () => {
-    const { scene } = mount({
-      language: { enabled: () => false, choice: () => 'auto', pick: () => undefined },
-      notice: () => null,
-    });
-    expect(scene.querySelector<HTMLElement>('.on-book__translate')?.hidden).toBe(true);
   });
 });

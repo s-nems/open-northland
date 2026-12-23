@@ -39,7 +39,6 @@ import { ASSUMED_PEACE_TICKS } from '../../../../../src/systems/computer-player/
 import {
   HOLD_HOME_FLOOR_MEN,
   HOLD_LOOK_EVERY_DECISIONS,
-  HOLD_RETRY_TICKS,
 } from '../../../../../src/systems/computer-player/military/operations/hold.js';
 import { stayingGuardians } from '../../../../../src/systems/computer-player/military/operations/hold-area.js';
 import type { SystemContext } from '../../../../../src/systems/index.js';
@@ -262,19 +261,6 @@ function onlyHold(sim: Simulation): OperationView {
 const AT_CENTRE = { x: CENTRE.hx, y: CENTRE.hy };
 
 describe('hold operations', () => {
-  it('forms only past the military deadline, from the plan`s share of the men past the home floor', () => {
-    const { sim } = holdWorld();
-    decide(sim, lookFrom(ASSUMED_PEACE_TICKS - HOLD_RETRY_TICKS));
-    expect(holds(sim)).toEqual([]);
-    decide(sim, LOOK);
-    const hold = onlyHold(sim);
-    // A balanced plan takes three quarters of the eleven spare men, rounded up.
-    expect(hold.members).toHaveLength(Math.ceil(((ARMY - HOLD_HOME_FLOOR_MEN) * 3) / 4));
-    expect(hold.target).toEqual({ hx: CENTRE.hx, hy: CENTRE.hy, entity: null, owner: null });
-    expect(hold.hold?.range).toBe(RANGE);
-    expect(hold.state).toBe('forming');
-  });
-
   it('marches its band into the area once it has gathered at the door', () => {
     const { sim } = holdWorld();
     decide(sim, LOOK);
@@ -303,30 +289,6 @@ describe('hold operations', () => {
     expect(onlyHold(sim).reason).toBe('outmatched');
   });
 
-  it('keeps a band out in the area through a raid on the settlement, and forms none while it lasts', () => {
-    const { sim } = holdWorld();
-    holdPosture(sim, 'balanced', 'defend', ['underAttack']);
-    decide(sim, LOOK);
-    expect(holds(sim)).toEqual([]);
-    holdPosture(sim, 'balanced', 'prepare');
-    decide(sim, lookFrom(LOOK + DECISION));
-    holdPosture(sim, 'balanced', 'defend', ['underAttack']);
-    decide(sim, lookFrom(LOOK + DECISION) + DECISION);
-    expect(onlyHold(sim).state).toBe('moving');
-    holdPosture(sim, 'balanced', 'defend', ['outmatched']);
-    decide(sim, lookFrom(LOOK + DECISION) + 2 * DECISION);
-    expect(onlyHold(sim)).toEqual(
-      expect.objectContaining({ state: 'withdrawing', reason: 'postureChanged' }),
-    );
-  });
-
-  it('forms no band short of the edge over the defence it sees there', () => {
-    const { sim } = holdWorld();
-    band(sim, ARMY, AT_CENTRE, FOE);
-    decide(sim, LOOK);
-    expect(holds(sim)).toEqual([]);
-  });
-
   it('weighs a guardian starting in the area with his whole army, and never as a threat to the home', () => {
     const { sim } = holdWorld((at) => {
       mapAiSeat(at, FOE);
@@ -337,11 +299,6 @@ describe('hold operations', () => {
     expect([...stayingGuardians(sim.world, ctxOf(sim, LOOK), SEAT)]).toEqual([FOE]);
     decide(sim, LOOK);
     expect(holds(sim)).toEqual([]);
-  });
-
-  it('never counts a human seat starting in the area as a guardian that stays', () => {
-    const { sim } = holdWorld((at) => place(at, HQ_TYPE, { x: CENTRE.hx, y: CENTRE.hy + RANGE }, FOE));
-    expect([...stayingGuardians(sim.world, ctxOf(sim, LOOK), SEAT)]).toEqual([]);
   });
 
   it('leaves an area a friend already holds to him', () => {

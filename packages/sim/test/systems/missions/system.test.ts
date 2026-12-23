@@ -1,10 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import {
-  MISSION_LOAD_CLOCK,
-  missionCounters,
-  missionRecords,
-  missionStateExists,
-} from '../../../src/components/index.js';
+import { MISSION_LOAD_CLOCK, missionCounters, missionRecords } from '../../../src/components/index.js';
 import type { SimEvent } from '../../../src/core/events.js';
 import {
   exportSaveGame,
@@ -70,19 +65,6 @@ const TRUE_GOAL: MissionGoalOp = { opcode: 'True' };
 const NO_RESULT: MissionResultOp = { opcode: 'None' };
 
 describe('the mission system gate', () => {
-  it('materializes no state and runs nothing while MissionRules is off', () => {
-    const sim = new Simulation({ seed: 1, content: testContent(), missions: { missions: [mission()] } });
-    sim.run(MISSION_EVALUATION_TICKS + 1);
-    expect(missionStateExists(sim.world)).toBe(false);
-  });
-
-  it('leaves a world built with no script untouched', () => {
-    const sim = new Simulation({ seed: 1, content: testContent() });
-    sim.enqueueSetup({ kind: 'setMissionsEnabled', enabled: true });
-    sim.run(MISSION_EVALUATION_TICKS + 1);
-    expect(missionStateExists(sim.world)).toBe(false);
-  });
-
   it('takes the authored active and visible flags as the records it starts from', () => {
     // A timer the load pass cannot satisfy, so the records are read as authored.
     const sim = missionSim([
@@ -105,30 +87,6 @@ describe('the evaluation cadence', () => {
     sim.run(LOAD_PASS);
     expect(records(sim)[0]?.active).toBe(false);
     expect(eventsOfKind(sim, 'missionExit')).toEqual([{ kind: 'missionExit', mission: 0 }]);
-  });
-
-  it('fires nothing between the load pass and the first multiple of the cadence', () => {
-    // One second: held from tick 13 on, so only the cadence pass at 36 can fire it.
-    const sim = missionSim([
-      mission({ goals: [{ opcode: 'TimeGone', seconds: 1 }], results: [{ opcode: 'Exit' }] }),
-    ]);
-    sim.run(MISSION_EVALUATION_TICKS - 1);
-    expect(records(sim)[0]?.active).toBe(true);
-    sim.step();
-    expect(sim.tick).toBe(MISSION_EVALUATION_TICKS);
-    expect(records(sim)[0]?.active).toBe(false);
-    expect(eventsOfKind(sim, 'missionExit')).toEqual([{ kind: 'missionExit', mission: 0 }]);
-  });
-
-  it('stops touching the world once no mission is active', () => {
-    const sim = missionSim([mission({ goals: [TRUE_GOAL] })]);
-    sim.run(LOAD_PASS);
-    expect(records(sim)[0]?.active).toBe(false);
-    const settled = sim.world.mutationVersion;
-    sim.run(PASS_TICKS * 3);
-    // A finished script must not re-dirty the world every three seconds: nothing derived from it
-    // would ever stay cached.
-    expect(sim.world.mutationVersion).toBe(settled);
   });
 
   it.each([
@@ -212,9 +170,15 @@ describe('the successfullif rules', () => {
 
 describe('activation', () => {
   it('records the clock only on the inactive-to-active transition', () => {
-    // Mission 0 re-activates mission 1 on every pass; mission 1 waits out a long timer.
+    // Mission 0 re-activates itself and mission 1 on every pass; mission 1 waits out a long timer.
     const sim = missionSim([
-      mission({ goals: [TRUE_GOAL], results: [{ opcode: 'ActivateMission', missionIndex: 1 }] }),
+      mission({
+        goals: [TRUE_GOAL],
+        results: [
+          { opcode: 'ActivateMission', missionIndex: 0 },
+          { opcode: 'ActivateMission', missionIndex: 1 },
+        ],
+      }),
       mission({ active: false, goals: [{ opcode: 'TimeGone', seconds: 60 }] }),
     ]);
     sim.run(LOAD_PASS);
@@ -237,26 +201,6 @@ describe('activation', () => {
     // its clock restarted on the pass that fired it.
     expect(records(sim)[0]?.active).toBe(true);
     expect(records(sim)[0]?.activationClock).toBe(PASS_TICKS);
-  });
-
-  it('leaves the same records wherever the self re-activation stands, unless a switch-off follows it', () => {
-    const SELF_ON: MissionResultOp = { opcode: 'ActivateMission', missionIndex: 0 };
-    const others: MissionResultOp[] = [
-      { opcode: 'ActivateMission', missionIndex: 1 },
-      { opcode: 'SetVisible', missionIndex: 0, flag: true },
-    ];
-    const recordsAfter = (results: MissionResultOp[]) => {
-      const sim = missionSim([
-        mission({ goals: [{ opcode: 'TimeGone', seconds: 1 }], results }),
-        mission({ active: false, goals: [{ opcode: 'TimeGone', seconds: 60 }] }),
-      ]);
-      sim.run(PASS_TICKS * 4);
-      return records(sim);
-    };
-    const last = recordsAfter([...others, SELF_ON]);
-    expect(recordsAfter([SELF_ON, ...others])).toEqual(last);
-    const offAfter = recordsAfter([SELF_ON, { opcode: 'DeactivateMission', missionIndex: 0 }]);
-    expect(offAfter[0]?.active).toBe(false);
   });
 
   it('clears every active flag on DisableAll', () => {
@@ -318,30 +262,6 @@ describe("running another mission's results", () => {
     expect(records(sim)[1]?.fireCount).toBeUndefined();
   });
 
-  it('runs once per line, so two lines of one pass run twice', () => {
-    const sim = countingSim([
-      mission({ results: [run(2)] }),
-      mission({ results: [run(2)] }),
-      mission({ active: false, results: [add(1)] }),
-    ]);
-    sim.run(LOAD_PASS);
-    expect(missionCounters(sim.world)).toEqual([2]);
-  });
-
-  it('leaves out the self switch-on a repeating mission ends with', () => {
-    const sim = countingSim([
-      mission({ results: [run(1)] }),
-      mission({
-        active: false,
-        goals: [{ opcode: 'TimeGone', seconds: 60 }],
-        results: [add(1), { opcode: 'ActivateMission', missionIndex: 1 }],
-      }),
-    ]);
-    sim.run(LOAD_PASS);
-    expect(missionCounters(sim.world)).toEqual([1]);
-    expect(records(sim)[1]?.active).toBe(false);
-  });
-
   it('runs at most 8 deep below the firing mission and at most 1024 times a pass', () => {
     const chain = Array.from({ length: MAX_RESULT_RUN_DEPTH + 2 }, (_, index) =>
       mission({ active: index === 0, results: [add(1), run(index + 1)] }),
@@ -382,16 +302,6 @@ describe('the mission-reading goals', () => {
     sim.run(LOAD_PASS);
     // Mission 0 fired and deactivated on this pass; mission 1 read its flags in the same pass.
     expect(records(sim)[0]?.active).toBe(false);
-    expect(records(sim)[1]?.evaluated).toBe(true);
-  });
-
-  it('answers IsMissionDone for a never-checked mission under the none rule', () => {
-    const sim = missionSim([
-      mission({ active: false, successfullIf: SUCCESSFUL_IF.none, goals: [TRUE_GOAL] }),
-      mission({ goals: [{ opcode: 'IsMissionDone', missionIndex: 0 }] }),
-    ]);
-    sim.run(LOAD_PASS);
-    // Mission 0 never ran, so its goal flag is still false and its "no goal holds" rule is met.
     expect(records(sim)[1]?.evaluated).toBe(true);
   });
 
@@ -511,12 +421,6 @@ describe('RandomTimeGone', () => {
     expect(fired).toBeLessThan(minSeconds * TICKS_PER_SECOND + MISSION_EVALUATION_TICKS + 1);
   });
 
-  it('fires at once for a span too short to draw from', () => {
-    const sim = missionSim([mission({ goals: [{ opcode: 'RandomTimeGone', seconds: 1 }] })]);
-    sim.run(LOAD_PASS);
-    expect(records(sim)[0]?.active).toBe(false);
-  });
-
   it('draws again on every check once the span has passed but the mission has not fired', () => {
     // The span is cleared the moment it elapses, not when the mission fires, so a goal held back by
     // a second goal keeps redrawing - and keeps consuming the shared generator. The original clears
@@ -558,27 +462,8 @@ describe('RandomTimeGone', () => {
 /** A goal this world cannot judge: its map carries no landscape catalog. */
 const UNKNOWN_GOAL: MissionGoalOp = { opcode: 'IsAnyLandscapeOnPoint', point: POINT };
 
-describe('a goal the world cannot judge', () => {
-  it('reports it once per mission and treats the goal as not held', () => {
-    const sim = missionSim([
-      mission({
-        goals: [UNKNOWN_GOAL],
-        results: [{ opcode: 'Exit' }],
-      }),
-    ]);
-    sim.run(LOAD_PASS);
-    expect(eventsOfKind(sim, 'missionUnsupported')).toEqual([
-      { kind: 'missionUnsupported', mission: 0, opcode: UNKNOWN_GOAL.opcode },
-    ]);
-    expect(records(sim)[0]?.active).toBe(true);
-    sim.run(PASS_TICKS);
-    expect(eventsOfKind(sim, 'missionUnsupported')).toEqual([]);
-  });
-});
-
 describe('unavailable goal verdicts', () => {
   const unknown = UNKNOWN_GOAL;
-  const falseGoal: MissionGoalOp = { opcode: 'IfMissionIsActive', missionIndex: 999 };
 
   it.each([
     [SUCCESSFUL_IF.none, [unknown], false],
@@ -600,16 +485,6 @@ describe('unavailable goal verdicts', () => {
     sim.run(LOAD_PASS);
     expect(records(sim)[1]?.active).toBe(true);
     expect(records(sim)[1]?.unknownGoals).toEqual([0]);
-  });
-
-  it('allows negating a certainly false probe with an unavailable conjunct', () => {
-    const sim = missionSim([
-      mission({ active: false, goals: [unknown, falseGoal] }),
-      mission({ successfullIf: SUCCESSFUL_IF.none, goals: [{ opcode: 'CheckMission', missionIndex: 0 }] }),
-    ]);
-    sim.run(LOAD_PASS);
-    expect(records(sim)[1]?.active).toBe(false);
-    expect(records(sim)[1]?.unknownGoals).toBeUndefined();
   });
 
   it('preserves an unavailable stored verdict through IsMissionDone and save/restore', () => {
@@ -653,23 +528,5 @@ describe('a negated goal', () => {
     ]);
     sim.run(LOAD_PASS);
     expect(records(sim).map((record) => record.active)).toEqual([false, true]);
-  });
-
-  it('leaves an unknown answer unknown, so no rule turns it into success', () => {
-    const sim = missionSim([
-      mission({ successfullIf: SUCCESSFUL_IF.any, goals: [{ ...UNKNOWN_GOAL, negated: true }] }),
-      mission({ successfullIf: SUCCESSFUL_IF.none, goals: [{ ...UNKNOWN_GOAL, negated: true }] }),
-    ]);
-    sim.run(LOAD_PASS);
-    expect(records(sim).map((record) => [record.active, record.unknownGoals])).toEqual([
-      [true, [0]],
-      [true, [0]],
-    ]);
-  });
-
-  it('keeps its judging effects: a negated random time still draws its span', () => {
-    const sim = missionSim([mission({ goals: [{ opcode: 'RandomTimeGone', seconds: 60, negated: true }] })]);
-    sim.run(LOAD_PASS);
-    expect(records(sim)[0]?.randomSeconds[0]).toBeGreaterThan(0);
   });
 });

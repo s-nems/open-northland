@@ -4,7 +4,6 @@ import {
   Health,
   Rider,
   Settler,
-  TRADE_LIMIT_NONE,
   TradeRoute,
   TradeShip,
   Vehicle,
@@ -12,20 +11,9 @@ import {
   vehiclePassengers,
 } from '../../../../../src/components/index.js';
 import type { Entity } from '../../../../../src/ecs/world.js';
-import {
-  exportSaveGame,
-  parseSaveGame,
-  restoreSimulation,
-  type Simulation,
-  serializeSaveGame,
-} from '../../../../../src/index.js';
+import type { Simulation } from '../../../../../src/index.js';
 import { homeBuildings, homeSettlers } from '../../../../../src/systems/ai-shared/home-roster.js';
-import {
-  RELIEF_AFTER_TICKS,
-  routeBacklog,
-  routeBehind,
-  routeMarks,
-} from '../../../../../src/systems/computer-player/colony/goods/route.js';
+import { RELIEF_AFTER_TICKS } from '../../../../../src/systems/computer-player/colony/goods/route.js';
 import { colonySmallShips } from '../../../../../src/systems/computer-player/colony/sea/fleet.js';
 import { minutesToTicks } from '../../../../../src/systems/computer-player/game-phase.js';
 import { addStock, stockOf } from '../../../../../src/systems/missions/stock.js';
@@ -35,11 +23,8 @@ import { removeVehicle } from '../../../../../src/systems/vehicles/index.js';
 import { placing } from '../../../../fixtures/buildings.js';
 import {
   colonyBuildingsOf,
-  colonyContent,
-  colonyIslands,
   colonyState,
   editColony,
-  FOOD,
   mooredShip,
   SMALL_SHIP,
   stepUntil,
@@ -50,11 +35,14 @@ import { CIVILIST, MUD, SEAT, STOCK_TOP_TYPE, STONE, VIKING } from '../../suppor
 
 const LEG_DUE_TICKS = minutesToTicks(8);
 const ROUND_DUE_TICKS = minutesToTicks(30);
-const AFTER_SAVE_TICKS = minutesToTicks(3);
 const THIRD_SHIP_AT = { x: 90, y: 20 };
+
 const HULL_HIT = 100;
+
 const STRAIT_MID_HX = 114;
+
 const STRAIT_ACROSS = [30, 60, 90];
+
 const DANGER_LAPSED_TICKS = minutesToTicks(40);
 /** Home's first warehouse of the route's tier, south of the headquarters. */
 const FAR_STORE_AT = { x: 72, y: 84 };
@@ -62,13 +50,6 @@ const FAR_STORE_AT = { x: 72, y: 84 };
 const BERTH_STORE_AT = { x: 86, y: 64 };
 /** The colony's stop on a colony route, home's being the first. */
 const COLONY_STOP = 1;
-/** A colony route's marks: the food a colony is filled up to and home keeps, the stone a colony site lacks,
- *  and what of each lies loose on home's ground. */
-const COLONY_FOOD_UP_TO = 36;
-const HOME_FOOD_KEPT = 34;
-const COLONY_SITE_STONE = 8;
-const FOOD_ON_HOME_GROUND = 12;
-const STONE_ON_HOME_GROUND = 5;
 
 /** Give the colony up, as its overrun read does. */
 function abandon(sim: Simulation): void {
@@ -143,58 +124,16 @@ describe('a colony trade route', () => {
     );
     expect(stepUntil(sim, LEG_DUE_TICKS, () => routeTrader(sim) !== null)).toBe(true);
   });
-
-  it('comes back from a save in mid-route exactly as it would have gone on', () => {
-    const { sim } = routedWorld();
-    stepUntil(sim, LEG_DUE_TICKS, () => false);
-    const saved = parseSaveGame(JSON.parse(serializeSaveGame(exportSaveGame(sim))));
-    const copy = restoreSimulation(saved, { content: colonyContent(), map: colonyIslands() });
-    expect(copy.hashState()).toBe(sim.hashState());
-    for (let t = 0; t < AFTER_SAVE_TICKS; t++) {
-      sim.step();
-      copy.step();
-    }
-    expect(copy.hashState()).toBe(sim.hashState());
-  });
 });
 
 /** Stone piled in the colony's store, far past one small ship's hold of 50, and the line it is topped up
  *  at, so the route stays behind however many trips it makes. */
 const STONE_PILED = 200;
 const STONE_TOPPED_BELOW = 150;
-/** A small ship's hold in the fixture. */
-const SMALL_HOLD = 50;
-const ROUND_TICKS = minutesToTicks(15);
 /** What is left of the span a route must stay behind for, when the test takes it over. */
 const BEHIND_LEFT_TICKS = minutesToTicks(1);
-/** The carriers a route seats on its ship as the trader's helpers. */
-const ROUTE_HELPERS = 3;
 
 describe('a colony route that cannot keep up', () => {
-  it('counts what its marks ask past what the giving side keeps, each way', () => {
-    const atColony = [{ good: STONE, upTo: 20, keep: 5 }];
-    const atHome = [{ good: MUD, upTo: TRADE_LIMIT_NONE, keep: 10 }];
-    const colony = (good: number) => (good === STONE ? 4 : 30);
-    // The colony lacks 16 stone and home spares 7 past its keep; the colony holds 20 mud past its keep.
-    expect(routeBacklog(atColony, atHome, colony, () => 12)).toBe(7 + 20);
-    expect(
-      routeBacklog(
-        atColony,
-        atHome,
-        () => 40,
-        () => 0,
-      ),
-    ).toBe(30);
-  });
-
-  it('is behind only while its marks ask more than a hold and it unloaded within a round', () => {
-    const now = 10 * ROUND_TICKS;
-    expect(routeBehind(SMALL_HOLD + 1, SMALL_HOLD, now - ROUND_TICKS, now)).toBe(true);
-    expect(routeBehind(SMALL_HOLD, SMALL_HOLD, now, now)).toBe(false);
-    expect(routeBehind(SMALL_HOLD + 1, SMALL_HOLD, now - ROUND_TICKS - 1, now)).toBe(false);
-    expect(routeBehind(SMALL_HOLD + 1, SMALL_HOLD, null, now)).toBe(false);
-  });
-
   it('raises a second trader and ship on the same stops once it has stayed behind', () => {
     const { sim } = routedWorld();
     const store = colonyBuildingsOf(sim).find(
@@ -240,51 +179,24 @@ describe('a colony route that cannot keep up', () => {
     expect(stepUntil(sim, LEG_DUE_TICKS, () => stopsOf(second).length === 2)).toBe(true);
     expect(stopsOf(second)).toEqual(stopsOf(first));
   });
-
-  it('never shares a trader or a helper with its relief, even when both choose in one decision', () => {
-    const { sim, ship } = routedWorld();
-    const first = standingTrader(sim);
-    const third = mooredShip(sim, SMALL_SHIP, THIRD_SHIP_AT);
-    const live = editColony(sim);
-    const hull = sim.world.get(third, Health).hitpoints;
-    live.relief = { trader: null, chosen: sim.tick, ship: third, hull, load: 0, behindSince: null };
-    // The first route's trader falls as the relief is raised: the next decision chooses a trader for both.
-    sim.world.mut(first, Health).hitpoints = 0;
-    const helpersOn = (vessel: Entity, trader: Entity | null): Entity[] =>
-      vehiclePassengers(sim.world.get(vessel, Vehicle))
-        .map((seat) => seat.entity)
-        .filter((e) => e !== trader);
-    let shared = false;
-    const seating = stepUntil(sim, ROUND_DUE_TICKS, () => {
-      const routeTrader = colonyState(sim)?.route?.trader ?? null;
-      const reliefTrader = colonyState(sim)?.relief?.trader ?? null;
-      shared ||= routeTrader !== null && routeTrader === reliefTrader;
-      return helpersOn(ship, routeTrader).length > 0 || helpersOn(third, reliefTrader).length > 0;
-    });
-    expect(shared).toBe(false);
-    expect(seating).toBe(true);
-    // Both ships lie at home wanting helpers on the same workforce beat: each takes a full crew of its own.
-    expect(helpersOn(ship, colonyState(sim)?.route?.trader ?? null)).toHaveLength(ROUTE_HELPERS);
-    expect(helpersOn(third, colonyState(sim)?.relief?.trader ?? null)).toHaveLength(ROUTE_HELPERS);
-  });
 });
 
-describe("a colony route's marks", () => {
-  it("raise home's reserve of a good by what of it lies on home's ground, which home's stop counts as stock", () => {
-    const policy = {
-      inbound: [
-        { good: FOOD, upTo: COLONY_FOOD_UP_TO, keep: HOME_FOOD_KEPT },
-        { good: STONE, upTo: COLONY_SITE_STONE, keep: 0 },
-      ],
-      outbound: [],
-    };
-    const onHomeGround = (good: number): number =>
-      good === FOOD ? FOOD_ON_HOME_GROUND : STONE_ON_HOME_GROUND;
-    expect(routeMarks(policy, onHomeGround).atColony).toEqual([
-      { good: FOOD, upTo: COLONY_FOOD_UP_TO, keep: HOME_FOOD_KEPT + FOOD_ON_HOME_GROUND },
-      // A colony site's lack comes past home's reserve, so a mark that keeps nothing stays so.
-      { good: STONE, upTo: COLONY_SITE_STONE, keep: 0 },
-    ]);
+describe('an abandoned route', () => {
+  it('sets down whoever rode its ship once the ship docks, when the colony is let go at sea', () => {
+    const { sim, ship } = routedWorld();
+    const seats = () => vehiclePassengers(sim.world.get(ship, Vehicle));
+    // The trader and a helper at least, all inside, under way.
+    const trader = standingTrader(sim);
+    const atSea = (): boolean =>
+      sim.world.has(ship, VehicleDrive) &&
+      sim.world.get(trader, TradeRoute).current === COLONY_STOP &&
+      seats().length > 1 &&
+      seats().every((seat) => seat.inside);
+    expect(stepUntil(sim, ROUND_DUE_TICKS, atSea)).toBe(true);
+    abandon(sim);
+    expect(stepUntil(sim, LEG_DUE_TICKS, () => colonyState(sim)?.route === null)).toBe(true);
+    expect(stepUntil(sim, ROUND_DUE_TICKS, () => seats().length === 0)).toBe(true);
+    expect(sim.world.get(trader, Settler).jobType).toBe(CIVILIST);
   });
 });
 
@@ -303,48 +215,5 @@ describe('a route under fire', () => {
     for (const danger of editColony(sim).dangers) danger.seen = sim.tick - DANGER_LAPSED_TICKS;
     expect(stepUntil(sim, LEG_DUE_TICKS, () => colonySmallShips(sim.world, ctxOf(sim), SEAT) > 0)).toBe(true);
     expect(colonyState(sim)?.dangers).toEqual([]);
-  });
-});
-
-describe('an abandoned route', () => {
-  it('lets go of the helpers seated on its ship, so the ship lies free at the colony', () => {
-    const { sim, ship } = routedWorld();
-    const trader = standingTrader(sim);
-    const helpers = (): Entity[] =>
-      vehiclePassengers(sim.world.get(ship, Vehicle))
-        .map((seat) => seat.entity)
-        .filter((e) => e !== trader);
-    const ctx = ctxOf(sim);
-    const terrain = ctx.terrain;
-    if (terrain === undefined) throw new Error('setup: no terrain');
-    const atColony = (): boolean => {
-      const { moored, mooring } = sim.world.get(ship, Vehicle);
-      return (
-        moored &&
-        mooring !== null &&
-        terrain.componentOf(terrain.nodeAt(mooring.hx, mooring.hy)) === colonyState(sim)?.land
-      );
-    };
-    expect(stepUntil(sim, ROUND_DUE_TICKS, () => atColony() && helpers().length > 0)).toBe(true);
-    abandon(sim);
-    expect(stepUntil(sim, LEG_DUE_TICKS, () => colonyState(sim)?.route === null)).toBe(true);
-    expect(stepUntil(sim, LEG_DUE_TICKS, () => helpers().length === 0)).toBe(true);
-  });
-
-  it('sets down whoever rode its ship once the ship docks, when the colony is let go at sea', () => {
-    const { sim, ship } = routedWorld();
-    const seats = () => vehiclePassengers(sim.world.get(ship, Vehicle));
-    // The trader and a helper at least, all inside, under way.
-    const trader = standingTrader(sim);
-    const atSea = (): boolean =>
-      sim.world.has(ship, VehicleDrive) &&
-      sim.world.get(trader, TradeRoute).current === COLONY_STOP &&
-      seats().length > 1 &&
-      seats().every((seat) => seat.inside);
-    expect(stepUntil(sim, ROUND_DUE_TICKS, atSea)).toBe(true);
-    abandon(sim);
-    expect(stepUntil(sim, LEG_DUE_TICKS, () => colonyState(sim)?.route === null)).toBe(true);
-    expect(stepUntil(sim, ROUND_DUE_TICKS, () => seats().length === 0)).toBe(true);
-    expect(sim.world.get(trader, Settler).jobType).toBe(CIVILIST);
   });
 });

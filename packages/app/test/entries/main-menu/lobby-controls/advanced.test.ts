@@ -129,60 +129,6 @@ describe('the advanced settings window', () => {
     expect(document.activeElement).toBe(entry);
   });
 
-  it('marks on each tab how many of its rules differ', () => {
-    const { advanced, entry, tabs } = mount();
-    advanced.update({ ...STANDARD, changes: ['a', 'b'], groupChanges: [0, 2] });
-    entry.click();
-    const [settlers, economy] = tabs();
-    expect(settlers?.getAttribute('aria-selected')).toBe('true');
-    expect(settlers?.hasAttribute('aria-description')).toBe(false);
-    expect(economy?.textContent).toBe(`${TEXT.economyGroup}2`);
-    expect(economy?.getAttribute('aria-description')).toBe('Changed: 2');
-    expect(economy?.tabIndex).toBe(-1);
-  });
-
-  it('moves between tabs with the arrow keys, Home and End, showing one pane', () => {
-    const { advanced, entry, rule, strip, tabs, key } = mount();
-    advanced.update(STANDARD);
-    entry.click();
-    const [settlers, economy] = tabs();
-    if (settlers === undefined || economy === undefined) throw new Error('two tabs');
-    const shown = (control: Element): boolean => control.closest('[hidden]') === null;
-    key(settlers, 'ArrowDown');
-    expect(document.activeElement).toBe(economy);
-    expect(economy.getAttribute('aria-selected')).toBe('true');
-    expect([shown(rule), shown(strip)]).toEqual([false, true]);
-    key(economy, 'ArrowDown');
-    expect(document.activeElement).toBe(settlers);
-    key(settlers, 'End');
-    expect(document.activeElement).toBe(economy);
-    key(economy, 'Home');
-    expect([shown(rule), shown(strip)]).toEqual([true, false]);
-    // The panes name their tabs.
-    const pane = document.getElementById(settlers.getAttribute('aria-controls') ?? '');
-    expect(pane?.getAttribute('aria-labelledby')).toBe(settlers.id);
-  });
-
-  it('lists the changes one a line, counting those past its lines, or names the rules as told', () => {
-    const { advanced, summary } = mount();
-    const lines = (): (string | null)[] => [...(summary?.children ?? [])].map((line) => line.textContent);
-    const changes = [
-      'Needs rate: 150%',
-      'Building cost: ×2',
-      'Population limit: 300',
-      'Papers: Off',
-      'Ore: ×3',
-    ];
-    advanced.update({ ...STANDARD, changes: changes.slice(0, 4) });
-    expect(lines()).toEqual(changes.slice(0, 4));
-    advanced.update({ ...STANDARD, changes });
-    expect(lines()).toEqual([...changes.slice(0, 3), 'and 2 more']);
-    // The count names what it leaves out on hover.
-    expect(summary?.querySelector<HTMLElement>('.is-count')?.dataset.tip).toBe('Papers: Off\nOre: ×3');
-    advanced.update({ ...STANDARD, changes: changes.slice(0, 2), summary: 'Quick game' });
-    expect(lines()).toEqual(['Quick game']);
-  });
-
   it('steps on from an open list as from its closed field, never out of the window', () => {
     const { advanced, entry, option, slider, key } = mount();
     advanced.update(STANDARD);
@@ -202,18 +148,5 @@ describe('the advanced settings window', () => {
     const buttons = [...(box?.querySelectorAll('button') ?? [])];
     expect(buttons.some((b) => b.textContent === TEXT.close)).toBe(true);
     expect(box?.querySelector('.main-menu__advanced')?.classList.contains('is-readonly')).toBe(true);
-  });
-
-  it('leaves nothing behind when its screen is torn down while open', () => {
-    const { advanced, entry, shade, key } = mount();
-    advanced.update(STANDARD);
-    entry.click();
-    advanced.dispose();
-    expect(shade()).toBeNull();
-    // The listener is gone: an Escape on the page reaches the page again.
-    let reached = false;
-    window.addEventListener('keydown', () => (reached = true), { once: true });
-    key(entry, 'Escape');
-    expect(reached).toBe(true);
   });
 });

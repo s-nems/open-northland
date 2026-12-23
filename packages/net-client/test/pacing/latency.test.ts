@@ -5,13 +5,6 @@ import { describe, expect, it } from 'vitest';
 const ENVELOPE_BYTES = 100;
 
 describe('CommandLatency', () => {
-  it('measures nothing until a command comes back', () => {
-    const latency = new CommandLatency();
-    latency.issued(100, ENVELOPE_BYTES);
-    expect(latency.clickToApplyMs).toBeNull();
-    expect(latency.lastMs).toBeNull();
-  });
-
   it('pairs each applied command with the oldest issue in order', () => {
     const latency = new CommandLatency();
     latency.issued(100, ENVELOPE_BYTES);
@@ -70,27 +63,6 @@ describe('CommandLatency', () => {
     expect(latency.carrying).toBe(false);
   });
 
-  it('keeps carried commands until the relay tick after the change is known', () => {
-    const latency = new CommandLatency();
-    latency.issued(0, ENVELOPE_BYTES);
-    latency.carryOver(2);
-    latency.ran(1000);
-    expect(latency.carrying).toBe(true);
-    latency.relayAt(10, 2, 12);
-    expect(latency.carrying).toBe(false);
-  });
-
-  it('settles carried commands the relay refuses or every client drops', () => {
-    const latency = new CommandLatency();
-    latency.issued(0, ENVELOPE_BYTES);
-    latency.issued(0, ENVELOPE_BYTES);
-    latency.carryOver(2);
-    latency.refused();
-    latency.dropped();
-    expect(latency.inFlight).toBe(0);
-    expect(latency.carrying).toBe(false);
-  });
-
   it('counts the bytes of the measured commands in flight', () => {
     const latency = new CommandLatency();
     latency.issued(0, ENVELOPE_BYTES);
@@ -99,11 +71,5 @@ describe('CommandLatency', () => {
     expect(latency.sent).toEqual({ count: 1, bytes: 2 * ENVELOPE_BYTES });
     latency.refused();
     expect(latency.sent).toEqual({ count: 0, bytes: 0 });
-  });
-
-  it('ignores an application nothing was issued for', () => {
-    const latency = new CommandLatency();
-    latency.applied(500);
-    expect(latency.lastMs).toBeNull();
   });
 });

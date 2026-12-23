@@ -20,7 +20,9 @@ export function devLobbyAction(room: RoomView, selfNick: string, plan: DevLobbyP
   const self = room.members.find((member) => member.nick === selfNick);
   if (self === undefined) return null;
   if (self.seat === null) {
-    const open = room.seats.find((seat) => seat.claimable && seat.nick === null && seat.mode === 'idle');
+    // An idle seat first, then any open one: a map may bar a seat from idling.
+    const free = room.seats.filter((seat) => seat.claimable && seat.nick === null);
+    const open = free.find((seat) => seat.mode === 'idle') ?? free[0];
     return open === undefined ? null : { kind: 'claimSeat', player: open.player };
   }
   if (compatibilityIssues(room.members, room.creator).length > 0) return null;

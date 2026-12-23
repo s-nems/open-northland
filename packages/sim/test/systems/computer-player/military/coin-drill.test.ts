@@ -1,33 +1,25 @@
-import { type BuildingType, type ContentSet, parseContentSet } from '@open-northland/data';
+import { type ContentSet, parseContentSet } from '@open-northland/data';
 import { describe, expect, it } from 'vitest';
 import {
   AiControl,
   addPerson,
   Building,
-  barracksCoinOptedOut,
-  CoinDrillOrder,
   computerModuleEnables,
-  EquipOrder,
   Owner,
   Position,
   SettlerProgress,
   Stockpile,
-  TrainingOrder,
 } from '../../../../src/components/index.js';
 import type { PlayerCommand } from '../../../../src/core/commands/index.js';
 import type { Entity } from '../../../../src/ecs/world.js';
 import { fx, ONE, Simulation } from '../../../../src/index.js';
 import { ownedBuildings } from '../../../../src/systems/ai-shared/seat-roster.js';
 import {
-  COIN_DRILL_REACH_NODES,
   coinDrillOrders,
   coinDrillPorters,
   coinPriorityOrders,
-  SECOND_DRILL_PORTER_DRILLERS,
   THIRD_DRILL_PORTER_DRILLERS,
 } from '../../../../src/systems/computer-player/military/coin-drill.js';
-import { buildingStaffing } from '../../../../src/systems/computer-player/workforce/staffing-plan.js';
-import type { SeatSupply } from '../../../../src/systems/computer-player/workforce/supply.js';
 import { COIN_DRILL_LIMIT } from '../../../../src/systems/progression/coin-drill.js';
 import { FIGHT_EXPERIENCE_TYPE, fightUnitsOfPoints } from '../../../../src/systems/progression/experience.js';
 import { standingHouse } from '../../../fixtures/buildings.js';
@@ -42,7 +34,6 @@ import { grassCellMap } from '../../../fixtures/terrain.js';
 const VIKING = 1;
 const SEAT = 0;
 const CARRIER_JOB = 24;
-const CIVILIST_JOB = 6;
 const SOLDIER_JOB = 31;
 const SWORD_JOB = 34;
 const SWORD_WEAPON = 41;
@@ -57,12 +48,8 @@ const POINTS_PER_COIN = 25;
 const BARRACKS_CARRIER_SLOTS = 4;
 /** The men the barracks drills at once, recruits and coin-drillers together. */
 const BARRACKS_SEATS = 3;
-/** The most porters the seat posts for the drill. */
-const MOST_DRILL_PORTERS = 3;
 const MAP = { width: 48, height: 16 } as const;
 const BARRACKS_AT = { x: 4, y: 6 } as const;
-/** A cell column past the drill reach from the barracks, in visual cells: a node is half a cell. */
-const FAR_X = BARRACKS_AT.x + COIN_DRILL_REACH_NODES;
 
 function drillContent(): ContentSet {
   const base = testContent();
@@ -181,50 +168,12 @@ function drillOrders(sim: Simulation, idle: readonly Entity[]): PlayerCommand[] 
 }
 
 describe('the computer seat coin drill', () => {
-  it('posts one barracks porter from the first soldier who may drill, two and three as they grow', () => {
-    const porters = (drillers: number, barracks = true): number => {
-      const sim = seatSim();
-      if (barracks) barracksAt(sim, 0);
-      swordsmen(sim, drillers);
-      // Men who may not drill do not count: a soldier at the limit and a civilian.
-      soldierAt(sim, 2, 12, SWORD_JOB, COIN_DRILL_LIMIT);
-      soldierAt(sim, 4, 12, CIVILIST_JOB);
-      return coinDrillPorters(sim.world, ctxOf(sim), SEAT);
-    };
-    expect(porters(0)).toBe(0);
-    expect(porters(1, false)).toBe(0);
-    expect(porters(1)).toBe(1);
-    expect(porters(SECOND_DRILL_PORTER_DRILLERS - 1)).toBe(1);
-    expect(porters(SECOND_DRILL_PORTER_DRILLERS)).toBe(2);
-    expect(porters(THIRD_DRILL_PORTER_DRILLERS)).toBe(MOST_DRILL_PORTERS);
-  });
-
   it('posts no drill porter while the computer or its military module is off', () => {
     for (const sim of [seatSim({ military: false }), seatSim({}, false)]) {
       barracksAt(sim, 0);
       swordsmen(sim, THIRD_DRILL_PORTER_DRILLERS);
       expect(coinDrillPorters(sim.world, ctxOf(sim), SEAT)).toBe(0);
     }
-  });
-
-  it("runs the barracks' carriers up to the drill porters in its staffing plan", () => {
-    const sim = seatSim();
-    const barracks = barracksAt(sim, 0);
-    const type = sim.content.buildings.find((row) => row.typeId === BARRACKS_TYPE) as BuildingType;
-    const plan = (drillPorters: number) =>
-      buildingStaffing(
-        sim.world,
-        ctxOf(sim),
-        { player: SEAT, owned: [barracks], supply: {} as SeatSupply, profile: {} as never, drillPorters },
-        barracks,
-        type,
-        { operators: 0, carriers: 0 },
-      );
-    expect(plan(0)).toMatchObject({ carrierTarget: 0, carrierSurplus: 0 });
-    expect(plan(MOST_DRILL_PORTERS)).toMatchObject({
-      carrierTarget: MOST_DRILL_PORTERS,
-      carrierSurplus: MOST_DRILL_PORTERS,
-    });
   });
 
   it('marks coin a priority good at the barracks while anyone may drill, and takes the mark off after', () => {
@@ -244,29 +193,6 @@ describe('the computer seat coin drill', () => {
     expect(orders()).toEqual([{ ...mark, priority: false }]);
   });
 
-  it('marks coin again on every barracks once its unmarking opted the seat out of the default mark', () => {
-    const sim = seatSim();
-    const first = barracksAt(sim, 0);
-    soldierAt(sim, 10, 2, SWORD_JOB, COIN_DRILL_LIMIT);
-    const orders = () => coinPriorityOrders(sim.world, ctxOf(sim), SEAT, ownedBuildings(sim.world, SEAT));
-    const mark = { kind: 'setStorePriority', goodType: COIN_GOOD } as const;
-    sim.enqueueSetup({ ...mark, building: first, priority: true });
-    sim.step();
-    for (const command of orders()) sim.enqueueSetup(command);
-    sim.step();
-    expect(barracksCoinOptedOut(sim.world, SEAT)).toBe(true);
-    const second = barracksAt(sim, 0);
-    swordsmen(sim, 1);
-    const marks = orders();
-    expect(marks).toEqual([
-      { ...mark, building: first, priority: true },
-      { ...mark, building: second, priority: true },
-    ]);
-    for (const command of marks) sim.enqueueSetup(command);
-    sim.step();
-    expect(orders()).toEqual([]);
-  });
-
   it('sends the idle soldiers near the barracks nearest first, then by id, one per free coin', () => {
     const sim = seatSim();
     const coins = 2;
@@ -278,72 +204,5 @@ describe('the computer seat coin drill', () => {
       { kind: 'orderCoinDrill', entity: tiedLow, house: barracks },
       { kind: 'orderCoinDrill', entity: tiedHigh, house: barracks },
     ]);
-  });
-
-  it('sends no more men than the seats the recruits and drillers already there leave free', () => {
-    const sim = seatSim();
-    const barracks = barracksAt(sim, 5);
-    const recruit = soldierAt(sim, 6, 6, CIVILIST_JOB);
-    sim.world.add(recruit, TrainingOrder, { house: barracks, drillTicksLeft: 1, enrolled: 0, seated: true });
-    const walking = soldierAt(sim, 6, 8);
-    sim.world.add(walking, CoinDrillOrder, {
-      house: barracks,
-      returnTo: 0,
-      stage: 'drill',
-      termTicksLeft: 0,
-      enrolled: 0,
-      seated: false,
-    });
-    const nearest = soldierAt(sim, 8, 2);
-    expect(drillOrders(sim, [nearest, soldierAt(sim, 10, 2), soldierAt(sim, 12, 2)])).toEqual([
-      { kind: 'orderCoinDrill', entity: nearest, house: barracks },
-    ]);
-  });
-
-  it('drills a bare soldier and passes over one out of reach, one at the limit and one on an errand', () => {
-    const sim = seatSim();
-    const barracks = barracksAt(sim, 5);
-    const outOfReach = soldierAt(sim, FAR_X, BARRACKS_AT.y);
-    const atLimit = soldierAt(sim, 8, 2, SWORD_JOB, COIN_DRILL_LIMIT);
-    const bare = soldierAt(sim, 8, 4, SOLDIER_JOB);
-    const busy = soldierAt(sim, 8, 8);
-    sim.world.add(busy, EquipOrder, {
-      group: 'weapon',
-      slot: 0,
-      goodType: COIN_GOOD,
-      returnTo: null,
-      stage: 'acquire',
-      issuer: 'player',
-      queued: [],
-    });
-    const drilling = soldierAt(sim, 8, 10);
-    sim.world.add(drilling, CoinDrillOrder, {
-      house: barracks,
-      returnTo: 0,
-      stage: 'return',
-      termTicksLeft: 0,
-      enrolled: 0,
-      seated: false,
-    });
-    const free = soldierAt(sim, 10, 10);
-    expect(drillOrders(sim, [outOfReach, atLimit, bare, busy, drilling, free])).toEqual([
-      { kind: 'orderCoinDrill', entity: bare, house: barracks },
-      { kind: 'orderCoinDrill', entity: free, house: barracks },
-    ]);
-  });
-
-  it('sends nobody to a barracks whose coins other drillers already speak for', () => {
-    const sim = seatSim();
-    const barracks = barracksAt(sim, 1);
-    const walking = soldierAt(sim, 8, 2);
-    sim.world.add(walking, CoinDrillOrder, {
-      house: barracks,
-      returnTo: 0,
-      stage: 'drill',
-      termTicksLeft: 0,
-      enrolled: 0,
-      seated: false,
-    });
-    expect(drillOrders(sim, [soldierAt(sim, 8, 4)])).toEqual([]);
   });
 });

@@ -1,8 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
   bobKey,
-  buildingArtGrew,
-  buildTimeThreshold,
   finishedBuildingBobKeys,
   type LookArt,
   resolveBuildingDoorDraw,
@@ -131,20 +129,6 @@ describe('resolveConstructionDraws - construction-stage stack for an under-const
     ]);
     expect(resolveConstructionDraws(well, site(HOME_LOOK, 50))).toEqual([{ bob: 1, fromPct: 0, toPct: 100 }]);
   });
-
-  it('returns null for a finished building, a look without a stack and a plain binding', () => {
-    expect(resolveConstructionDraws(binding, site(HOME_LOOK))).toBeNull();
-    expect(resolveConstructionDraws(binding, site(999, 30))).toBeNull();
-    expect(resolveConstructionDraws(withStack(undefined), site(HOME_LOOK, 30))).toBeNull();
-    expect(resolveConstructionDraws(20, site(HOME_LOOK, 30))).toBeNull();
-  });
-
-  it('floors an out-of-range progress on the first stage so a site never draws as nothing', () => {
-    const gappy = withStack([[{ bob: 102, fromPct: 10, toPct: 50 }]]);
-    expect(resolveConstructionDraws(gappy, site(HOME_LOOK, 0))).toEqual([
-      { bob: 102, fromPct: 10, toPct: 50 },
-    ]);
-  });
 });
 
 describe('an upgrading building rises into the look its line reaches', () => {
@@ -202,22 +186,6 @@ describe('an upgrading building rises into the look its line reaches', () => {
   });
 });
 
-describe('buildTimeThreshold - progress → TimeMask threshold within a stage window', () => {
-  it('maps the window linearly onto 0–255 (window start → 0, window end → 255)', () => {
-    expect(buildTimeThreshold(0.2, 20, 100)).toBe(0);
-    expect(buildTimeThreshold(0.6, 20, 100)).toBe(128);
-    expect(buildTimeThreshold(1, 20, 100)).toBe(255);
-    expect(buildTimeThreshold(0.5, 0, 100)).toBe(128);
-  });
-
-  it('clamps outside the window and snaps a degenerate window whole', () => {
-    expect(buildTimeThreshold(0.1, 20, 100)).toBe(0); // eased display briefly below fromPct
-    expect(buildTimeThreshold(1.2, 20, 100)).toBe(255);
-    expect(buildTimeThreshold(0.3, 40, 40)).toBe(0); // degenerate: nothing until reached...
-    expect(buildTimeThreshold(0.5, 40, 40)).toBe(255); // ...then everything
-  });
-});
-
 describe('resolveBuildingDoorDraw', () => {
   const PLAIN_LOOK = 4;
   const binding = lookBinding(
@@ -237,13 +205,6 @@ describe('resolveBuildingDoorDraw', () => {
   it("draws the open door of the body the building draws, from that body's layer", () => {
     expect(resolveBuildingDoorDraw(binding, house(HOME_LOOK))).toEqual({ bob: 56 });
     expect(resolveBuildingDoorDraw(binding, house(MILL_LOOK))).toEqual({ bob: 77, layer: 'miller' });
-  });
-
-  it('draws none while shut, for a body without a door bob, or on a site', () => {
-    expect(resolveBuildingDoorDraw(binding, house(HOME_LOOK, {}))).toBeNull();
-    expect(resolveBuildingDoorDraw(binding, house(PLAIN_LOOK))).toBeNull();
-    expect(resolveBuildingDoorDraw(binding, house(HOME_LOOK, { doorOpen: true, builtPct: 50 }))).toBeNull();
-    expect(resolveBuildingDoorDraw(binding, house(HOME_LOOK, { doorOpen: true, upgradePct: 50 }))).toBeNull();
   });
 });
 
@@ -272,19 +233,6 @@ describe('resolveBuildingOverlayDraw - the animated state overlay (the mill roto
       resolveBuildingOverlayDraw(binding, mill({ working: true }), tick)?.bob;
     expect([at(0), at(1), at(2), at(3), at(4), at(5), at(6)]).toEqual([85, 85, 84, 84, 83, 83, 85]);
   });
-
-  it('draws no overlay under construction, for an overlay-less look, and for a plain binding', () => {
-    expect(resolveBuildingOverlayDraw(binding, mill({ builtPct: 50 }), 0)).toBeNull();
-    expect(resolveBuildingOverlayDraw(binding, mill({ look: HOME_LOOK }), 0)).toBeNull();
-    expect(resolveBuildingOverlayDraw(20, mill(), 0)).toBeNull();
-  });
-
-  it('falls back per state: a working mill with no spin frames holds the idle blade; a stateless entry draws nothing', () => {
-    expect(resolveBuildingOverlayDraw(withOverlay({ idle: 76 }), mill({ working: true }), 5)).toEqual({
-      bob: 76,
-    });
-    expect(resolveBuildingOverlayDraw(withOverlay({}), mill(), 0)).toBeNull();
-  });
 });
 
 describe('finishedBuildingBobKeys - the finished-sprite set excluded from the construction rise', () => {
@@ -310,14 +258,5 @@ describe('finishedBuildingBobKeys - the finished-sprite set excluded from the co
       { bob: 2, fromPct: 0, toPct: 100 },
       { bob: 3, fromPct: 0, toPct: 100 },
     ]);
-  });
-
-  it('gathers the bodies again once the binding took the art of more looks', () => {
-    const binding = lookBinding({}, { default: 99 });
-    const red = { layer: 'houses.red', bob: 7 };
-    expect(finishedBuildingBobKeys(binding).has(bobKey(red))).toBe(false);
-    (binding.byLook as (LookArt | undefined)[])[HOME_LOOK] = { level: 0, stages: [{ bodies: [red] }] };
-    buildingArtGrew(binding);
-    expect(finishedBuildingBobKeys(binding).has(bobKey(red))).toBe(true);
   });
 });

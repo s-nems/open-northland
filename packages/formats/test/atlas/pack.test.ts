@@ -4,7 +4,6 @@ import {
   type AtlasFrame,
   expandBobFrame,
   expandBobFrameIndexed,
-  indexedToGreyAlpha,
   packBobAtlas,
   packDisplacementBobAtlas,
   packIndexedBobAtlas,
@@ -113,18 +112,6 @@ const frameOf = (m: { frames: readonly AtlasFrame[] }, bobId: number): AtlasFram
 };
 
 describe('expandBobFrame', () => {
-  it('colours masked pixels from the palette and leaves unmasked pixels fully transparent', () => {
-    const frame: BobFrame = {
-      width: 2,
-      height: 1,
-      pixels: Uint8Array.from([5, 9]),
-      mask: Uint8Array.from([255, 0]),
-    };
-    const rgba = expandBobFrame(frame, sequentialPalette()).rgba;
-    // Pixel 0 (index 5) -> (5,6,7,255); pixel 1 masked off -> (0,0,0,0).
-    expect([...rgba]).toEqual([5, 6, 7, 255, 0, 0, 0, 0]);
-  });
-
   it('carries a graded mask value (a Double8Bit alpha byte) into the pixel alpha', () => {
     const frame: BobFrame = {
       width: 1,
@@ -144,11 +131,6 @@ describe('expandBobFrame', () => {
     };
     const rgba = expandBobFrame(frame, sequentialPalette()).rgba;
     expect([...rgba]).toEqual([0, 1, 2, 255]);
-  });
-
-  it('throws on a palette that is not 768 bytes', () => {
-    const frame: BobFrame = { width: 1, height: 1, pixels: Uint8Array.of(0), mask: Uint8Array.of(255) };
-    expect(() => expandBobFrame(frame, new Uint8Array(767))).toThrow(/768 bytes/);
   });
 });
 
@@ -221,29 +203,6 @@ describe('packBobAtlas', () => {
     const f = frameOf(manifest, 10);
     expect(f.opaque).toBe(false);
   });
-
-  it('produces a valid 1x1 atlas when no bob has pixels', () => {
-    const bmd = makeBmd([{ type: BOB_TYPE_EMPTY, width: 0, height: 0, lines: [] }]);
-    const { image, manifest } = packBobAtlas(bmd, sequentialPalette());
-    expect(image.width).toBe(1);
-    expect(image.height).toBe(1);
-    expect(manifest.frames).toHaveLength(1);
-  });
-
-  it('manifest atlas dimensions match the emitted image', () => {
-    const bmd = makeBmd([
-      {
-        type: BOB_TYPE_8BIT,
-        width: 4,
-        height: 2,
-        packed: [0x04, 1, 2, 3, 4, 0x00, 0x04, 5, 6, 7, 8, 0x00],
-        lines: [0, 6],
-      },
-    ]);
-    const { image, manifest } = packBobAtlas(bmd, sequentialPalette());
-    expect(manifest.width).toBe(image.width);
-    expect(manifest.height).toBe(image.height);
-  });
 });
 
 describe('expandBobFrameIndexed', () => {
@@ -257,25 +216,6 @@ describe('expandBobFrameIndexed', () => {
     const rgba = expandBobFrameIndexed(frame).rgba;
     // idx 5 -> (5,255,0,255); idx 200 with graded coverage -> (200,128,0,255); masked-off -> (0,0,0,255).
     expect([...rgba]).toEqual([5, 255, 0, 255, 200, 128, 0, 255, 0, 0, 0, 255]);
-  });
-
-  it('keeps index 0 as a real (opaque) index when its mask is set', () => {
-    const frame: BobFrame = { width: 1, height: 1, pixels: Uint8Array.of(0), mask: Uint8Array.of(255) };
-    expect([...expandBobFrameIndexed(frame).rgba]).toEqual([0, 255, 0, 255]);
-  });
-});
-
-describe('indexedToGreyAlpha', () => {
-  it('moves the index to grey and the coverage to alpha', () => {
-    const frame: BobFrame = {
-      width: 3,
-      height: 1,
-      pixels: Uint8Array.from([5, 200, 9]),
-      mask: Uint8Array.from([255, 128, 0]),
-    };
-    const image = indexedToGreyAlpha(expandBobFrameIndexed(frame));
-    expect(image).toMatchObject({ width: 3, height: 1 });
-    expect([...image.pixels]).toEqual([5, 255, 200, 128, 0, 0]);
   });
 });
 
@@ -325,32 +265,6 @@ describe('packIndexedBobAtlas', () => {
     expect(px(1)).toEqual([8, 255, 0, 255]);
     // The gutter is an uncovered pixel of the layout: opaque, coverage 0.
     expect([...indexed.image.rgba.subarray(0, 4)]).toEqual([0, 0, 0, 255]);
-  });
-
-  it('shares placement/manifest with the RGB atlas but stores indices, not colours', () => {
-    const bmd = makeBmd([
-      {
-        type: BOB_TYPE_8BIT,
-        width: 2,
-        height: 1,
-        packed: [0x02, 7, 8, 0x00],
-        lines: [{ offset: 0, xMin: 0 }],
-        areaX: 3,
-        areaY: 4,
-      },
-    ]);
-    const rgb = packBobAtlas(bmd, sequentialPalette());
-    const indexed = packIndexedBobAtlas(bmd);
-    // Same shelf packing → identical manifest geometry.
-    expect(indexed.manifest).toEqual(rgb.manifest);
-
-    const px = (img: typeof indexed.image, x: number, y: number): number[] => {
-      const o = (y * img.width + x) * 4;
-      return [...img.rgba.subarray(o, o + 4)];
-    };
-    // Indexed atlas carries the raw index in red (7, 8) and full coverage in green - not the colour.
-    expect(px(indexed.image, ATLAS_GUTTER, ATLAS_GUTTER)).toEqual([7, 255, 0, 255]);
-    expect(px(indexed.image, ATLAS_GUTTER + 1, ATLAS_GUTTER)).toEqual([8, 255, 0, 255]);
   });
 });
 

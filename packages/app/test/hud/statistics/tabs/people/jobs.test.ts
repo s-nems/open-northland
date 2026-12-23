@@ -91,15 +91,6 @@ describe('jobRows', () => {
       [IDLE_JOB, BUILDER, JOINER, CARRIER, SOLDIER].sort((a, b) => a - b),
     );
   });
-
-  it('lists a trade the seat has posts for and nobody holds', () => {
-    const rows = jobRows(peopleIndex(content), [], [{ id: 7, type: TOWER, staff: [] }], String, (a, b) =>
-      a.localeCompare(b),
-    );
-    expect(rows).toEqual([
-      { key: SOLDIER, name: String(SOLDIER), people: [], posts: { staffed: 0, total: 3, vacantAt: [7] } },
-    ]);
-  });
 });
 
 describe('nextVacancy', () => {

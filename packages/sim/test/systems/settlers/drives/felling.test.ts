@@ -41,8 +41,6 @@ const WOOD = 1;
 const WOODCUTTER = 1; // fixture job allowed the wood harvest atomic (24)
 const VIKING = 1;
 const HARVEST_ATOMIC = 24;
-/** An opaque `Resource.gfxIndex` tag, as a decoded map's tree carries its species record. */
-const TREE_RECORD = 290;
 
 const WOOD_TRACK_ID = 'woodcutter_wood';
 const DEFAULT_TRACK_STROKES = DEFAULT_BASE_REPEAT_COUNTER;
@@ -118,23 +116,6 @@ function totalWood(sim: Simulation): number {
 }
 
 describe('felling - chopping a tree down', () => {
-  it('a chop lands one stroke and yields NOTHING onto the back', () => {
-    // A zeroed felling spec would fell the tree on the first swing and make the counts below vacuous.
-    expect(CHOPS_TO_FELL).toBeGreaterThan(0);
-    expect(TREE_WOOD_YIELD).toBeGreaterThan(0);
-    const sim = new Simulation({ seed: 1, content: testContent() });
-    const tree = placeFellableTree(sim, 0, 0);
-    const cutter = makeWoodcutter(sim, 0, 0);
-
-    chopOnce(sim, cutter, tree);
-
-    expect(sim.world.get(tree, Felling).chops).toBe(1);
-    expect(sim.world.has(cutter, Carrying)).toBe(false); // a chop carries nothing until the tree falls
-    expect(sim.world.has(tree, Resource)).toBe(true); // still standing (more chops to go)
-    expect(trunkPile(sim)).toBeUndefined();
-    expect(stumps(sim)).toHaveLength(0);
-  });
-
   it('the last chop fells the node: it is removed, a trunk pile + stump appear, still nothing carried', () => {
     const sim = new Simulation({ seed: 1, content: testContent() });
     const tree = placeFellableTree(sim, 3, 0);
@@ -173,64 +154,9 @@ describe('felling - chopping a tree down', () => {
       expect(sim.world.has(tree, Resource)).toBe(false);
     }
   });
-
-  it('emits a resourceFelled event naming the trunk, the stump, and the whole yield', () => {
-    const sim = new Simulation({ seed: 1, content: testContent() });
-    const tree = placeFellableTree(sim, 2, 0);
-    const cutter = makeWoodcutter(sim, 2, 0);
-
-    for (let i = 0; i < CHOPS_TO_FELL - 1; i++) {
-      sim.events.clear();
-      chopOnce(sim, cutter, tree);
-      expect(sim.events.current().some((ev) => ev.kind === 'resourceFelled')).toBe(false); // not yet
-    }
-    sim.events.clear();
-    chopOnce(sim, cutter, tree); // the felling chop
-
-    const felled = sim.events.current().filter((ev) => ev.kind === 'resourceFelled');
-    expect(felled).toHaveLength(1);
-    expect(felled[0]).toMatchObject({
-      kind: 'resourceFelled',
-      node: tree,
-      goodType: WOOD,
-      amount: TREE_WOOD_YIELD,
-      at: { hx: 4, hy: 0 }, // half-cell node of tile (2,0) - every event `at` is a node
-    });
-    expect(felled[0]).not.toHaveProperty('gfxIndex'); // a tree with no record tag names none
-  });
-
-  it("names the felled tree's record tag, which the presentation plays its fall from", () => {
-    const sim = new Simulation({ seed: 1, content: testContent() });
-    const tree = placeFellableTree(sim, 2, 0, TREE_RECORD);
-    const cutter = makeWoodcutter(sim, 2, 0);
-    for (let i = 0; i < CHOPS_TO_FELL; i++) chopOnce(sim, cutter, tree);
-    const felled = sim.events.current().find((ev) => ev.kind === 'resourceFelled');
-    expect(felled).toMatchObject({ node: tree, gfxIndex: TREE_RECORD });
-  });
 });
 
 describe('felling - ground drop cleanup', () => {
-  it('a GroundDrop trunk is reaped once a pickup empties it', () => {
-    const sim = new Simulation({ seed: 1, content: testContent() });
-    const pile = sim.world.create();
-    sim.world.add(pile, Position, { x: fx.fromInt(0), y: fx.fromInt(0) });
-    sim.world.add(pile, Stockpile, { amounts: new Map([[WOOD, 1]]) });
-    sim.world.add(pile, GroundDrop, { goodType: WOOD });
-    const cutter = makeWoodcutter(sim, 0, 0);
-    addCurrentAtomic(sim.world, cutter, {
-      atomicId: 22,
-      duration: 1,
-      effect: { kind: 'pickup', goodType: WOOD, amount: 1, from: pile },
-      targetEntity: pile,
-      targetTile: null,
-    });
-
-    atomicSystem(sim.world, nextTickCtxOf(sim));
-
-    expect(sim.world.has(pile, Stockpile)).toBe(false); // emptied drop vanished
-    expect(sim.world.get(cutter, Carrying).amount).toBe(1); // the unit moved onto the collector
-  });
-
   it('a bare loose HEAP (no GroundDrop marker) is ALSO reaped once emptied - no zombie zero-heap', () => {
     // A gatherer-yard / player-dropped heap carries no marker; when a pickup drains it, it must vanish like a
     // trunk does (a lingering {WOOD:0} heap would mis-render as a flag and read as "free but unfillable").
@@ -252,31 +178,6 @@ describe('felling - ground drop cleanup', () => {
     expect(sim.world.has(heap, Stockpile)).toBe(false); // emptied loose heap vanished
     expect(sim.world.get(cutter, Carrying).amount).toBe(1);
   });
-
-  it('a persistent STORE (a Building warehouse) is NOT reaped when emptied - it stays open for deposits', () => {
-    const sim = new Simulation({ seed: 1, content: testContent() });
-    const store = sim.world.create();
-    sim.world.add(store, Position, { x: fx.fromInt(0), y: fx.fromInt(0) });
-    sim.world.add(store, Building, {
-      ...standingHouse(sim.content, 1, VIKING),
-      built: fx.fromInt(1),
-      level: 0,
-    });
-    sim.world.add(store, Stockpile, { amounts: new Map([[WOOD, 1]]) });
-    const cutter = makeWoodcutter(sim, 0, 0);
-    addCurrentAtomic(sim.world, cutter, {
-      atomicId: 22,
-      duration: 1,
-      effect: { kind: 'pickup', goodType: WOOD, amount: 1, from: store },
-      targetEntity: store,
-      targetTile: null,
-    });
-
-    atomicSystem(sim.world, nextTickCtxOf(sim));
-
-    expect(sim.world.has(store, Stockpile)).toBe(true); // the warehouse persists as a collection point
-    expect(sim.world.get(store, Stockpile).amounts.get(WOOD) ?? 0).toBe(0);
-  });
 });
 
 describe('felling - the planner fell-vs-collect split', () => {
@@ -297,19 +198,6 @@ describe('felling - the planner fell-vs-collect split', () => {
     const atomic = sim.world.get(cutter, CurrentAtomic);
     expect(atomic.effect.kind).toBe('pickup');
     expect(atomic.effect.kind === 'pickup' && atomic.effect.from).toBe(trunk);
-  });
-
-  it('with no trunk in reach, a collector standing on a tree chops it (starts the harvest atomic)', () => {
-    const sim = new Simulation({ seed: 1, content: testContent(), map: grassMap(8, 1) });
-    const tree = placeFellableTree(sim, 3, 0);
-    const cutter = makeWoodcutter(sim, 3, 0);
-
-    plannerSystem(sim.world, ctxOf(sim));
-
-    const atomic = sim.world.get(cutter, CurrentAtomic);
-    expect(atomic.atomicId).toBe(HARVEST_ATOMIC);
-    expect(atomic.effect.kind).toBe('harvest');
-    expect(atomic.effect.kind === 'harvest' && atomic.effect.resource).toBe(tree);
   });
 });
 

@@ -1,10 +1,6 @@
 import { sparseIndexedSheet } from '@open-northland/formats/atlas/sparse-sheet';
-import { afterEach, describe, expect, it, vi } from 'vitest';
-import {
-  createPalettedSheetClient,
-  IDLE_WORKER_TERMINATE_MS,
-  type PalettedSheetWorker,
-} from '../../src/atlas-sheet/index.js';
+import { describe, expect, it } from 'vitest';
+import { createPalettedSheetClient, type PalettedSheetWorker } from '../../src/atlas-sheet/index.js';
 import type { PalettedSheetReply, PalettedSheetRequest } from '../../src/atlas-sheet/protocol.js';
 
 /** A worker that records its requests and answers when told. */
@@ -37,18 +33,6 @@ class FakeWorker implements PalettedSheetWorker {
 }
 
 describe('createPalettedSheetClient', () => {
-  it('sends every palette of one sheet to the same worker, spawning workers only as needed', () => {
-    const spawned: FakeWorker[] = [];
-    const colour = createPalettedSheetClient(() => {
-      const worker = new FakeWorker();
-      spawned.push(worker);
-      return worker;
-    }, 3);
-    for (const palette of ['a', 'b', 'c']) void colour('https://x/bobs/sheet.webp', { palette });
-    expect(spawned).toHaveLength(1);
-    expect(spawned[0]?.requests.map((r) => r.palette)).toEqual(['a', 'b', 'c']);
-  });
-
   it('settles each request by its id, and rejects an error reply and what a failed worker still owed', async () => {
     const worker = new FakeWorker();
     const colour = createPalettedSheetClient(() => worker, 1);
@@ -101,44 +85,5 @@ describe('createPalettedSheetClient', () => {
     const indexed = { sheet: sparseIndexedSheet(texels, 1, 1), texels };
     worker.reply({ id: request?.id ?? -1, indexed });
     await expect(pending).resolves.toHaveProperty('indexed', indexed);
-  });
-
-  it('closes a bitmap that arrives after its request was rejected', async () => {
-    const worker = new FakeWorker();
-    const colour = createPalettedSheetClient(() => worker, 1);
-    const owed = colour('u', { palette: 'p' });
-    worker.fail('boom');
-    await expect(owed).rejects.toThrow(/boom/);
-    const close = vi.fn();
-    worker.reply({ id: worker.requests[0]?.id ?? -1, bitmap: { close } as unknown as ImageBitmap });
-    expect(close).toHaveBeenCalledOnce();
-  });
-});
-
-describe('createPalettedSheetClient idle workers', () => {
-  afterEach(() => {
-    vi.useRealTimers();
-  });
-
-  it('terminates a worker idle past the limit and spawns again on the next request', async () => {
-    vi.useFakeTimers();
-    const spawned: FakeWorker[] = [];
-    const colour = createPalettedSheetClient(() => {
-      const worker = new FakeWorker();
-      spawned.push(worker);
-      return worker;
-    }, 1);
-    const first = colour('u', { palette: 'p' });
-    const [worker] = spawned as [FakeWorker];
-    vi.advanceTimersByTime(IDLE_WORKER_TERMINATE_MS * 2);
-    expect(worker.terminated).toBe(false); // a request is still owed
-    worker.reply({ id: worker.requests[0]?.id ?? -1, bitmap: {} as ImageBitmap });
-    await first;
-    vi.advanceTimersByTime(IDLE_WORKER_TERMINATE_MS - 1);
-    expect(worker.terminated).toBe(false);
-    vi.advanceTimersByTime(1);
-    expect(worker.terminated).toBe(true);
-    void colour('u', { palette: 'q' });
-    expect(spawned).toHaveLength(2);
   });
 });

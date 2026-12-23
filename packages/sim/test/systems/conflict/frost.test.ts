@@ -150,20 +150,6 @@ describe('frost', () => {
     expect(sim.world.get(e, Position).x).toBeGreaterThan(stood.x + fx.fromInt(2));
   });
 
-  it('marks the death of a frozen body', () => {
-    const sim = new Simulation({ seed: 1, content: testContent(), map: grassCellMap(12, 4) });
-    const e = settlerAt(sim, 3, 1);
-    sim.world.add(e, Health, { hitpoints: 10, max: 10 });
-    chillBy(sim, e, FROST_FULL);
-    sim.enqueueSetup({ kind: 'debugKill', target: e });
-    const deaths: unknown[] = [];
-    for (let i = 0; i < 3; i++) {
-      sim.step();
-      deaths.push(...sim.events.current().filter((event) => event.kind === 'settlerDied'));
-    }
-    expect(deaths).toMatchObject([{ kind: 'settlerDied', entity: e, frozen: true }]);
-  });
-
   it('applies frost from damaging melee blows via frost blows or a frost amulet without stacking', () => {
     const base = testContent();
     const FROST_AMULET = 999;

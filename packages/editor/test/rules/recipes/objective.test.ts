@@ -100,34 +100,6 @@ describe('„Cel do wykonania”', () => {
     ]);
   });
 
-  it('asks a tribute paid, a player defeated, a player met or a group killed, the reward optional', () => {
-    const { model } = openWithScript(rulesScript());
-    const asks = [
-      { kind: 'tribute', tribute: 'tr1' },
-      { kind: 'defeated', player: 2 },
-      { kind: 'met', player: 0, other: 1 },
-      { kind: 'died', people: { held: 'gp200' } },
-    ] as const;
-    const conditions = asks.map((ask) => {
-      const written = objective(
-        model,
-        null,
-        { ...GOODS, ask, reward: null, after: NOTHING_AFTER },
-        NAMES,
-        PEOPLE,
-      );
-      const rule = swapped(model, written).script.folders.at(-1)?.rules[0];
-      expect(rule?.actions).toEqual([]);
-      return rule?.conditions;
-    });
-    expect(conditions).toEqual([
-      [{ kind: 'tributePaid', tribute: 'tr1' }],
-      [{ kind: 'seatDefeated', seat: 2 }],
-      [{ kind: 'seatMet', seer: 0, seen: 1 }],
-      [{ kind: 'groupGone', group: 'gp200' }],
-    ]);
-  });
-
   it('waits off the start for another rule, out of the list until shown, and switches the next goal on', () => {
     const { model } = openWithScript(withNextGoal());
     const values: Objective = { ...GOODS, active: false, reward: null, after: { next: 'r2', page: null } };

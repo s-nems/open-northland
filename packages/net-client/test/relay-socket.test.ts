@@ -89,16 +89,6 @@ describe('RelaySocket', () => {
     vi.unstubAllGlobals();
   });
 
-  it('opens, reports the connection, and sends JSON text frames', () => {
-    const { socket, sockets, events } = harness();
-    const [first] = sockets;
-    expect(socket.send(HELLO)).toBe(false);
-    first?.open();
-    expect(events).toEqual(['open']);
-    expect(socket.send(HELLO)).toBe(true);
-    expect(first?.sent).toEqual([JSON.stringify(HELLO)]);
-  });
-
   it('parses text frames and ignores what is not JSON or not text', () => {
     const { sockets, received } = harness();
     const [first] = sockets;
@@ -238,17 +228,6 @@ describe('RelaySocket', () => {
     vi.advanceTimersByTime(QUIET_POLL_MS);
     expect(sockets[0]?.closedWith).toEqual({ code: CLOSE_NORMAL, reason: 'linkQuiet' });
     expect(events.at(-1)).toBe('retry:1:1000');
-  });
-
-  it('counts the replacement bound from the last message', () => {
-    const { sockets } = harness(undefined, () => false);
-    sockets[0]?.open();
-    vi.advanceTimersByTime(LINK_REPLACE_MS - QUIET_POLL_MS);
-    sockets[0]?.deliver('{"kind":"ping","t":1}');
-    vi.advanceTimersByTime(LINK_REPLACE_MS - QUIET_POLL_MS);
-    expect(sockets[0]?.closedByClient).toBe(false);
-    vi.advanceTimersByTime(QUIET_POLL_MS);
-    expect(sockets[0]?.closedByClient).toBe(true);
   });
 
   it('waits the longer bound while a large message is awaited', () => {

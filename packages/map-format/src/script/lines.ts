@@ -1004,6 +1004,10 @@ const OWN_RESULT_FIELDS = {
   UnfixCameraPosition: [OWN_EVERY_SEAT],
   /** The area's centre is where the animals go, its range how far they roam from it. */
   SendAnimals: [{ field: 'animals', value: 'animals', into: 'objectId' }, OWN_AREA],
+  SetAnimalsHoldPlace: [
+    { field: 'animals', value: 'animals', into: 'objectId' },
+    { field: 'active', value: 'flag', into: 'active' },
+  ],
   SetMapAreaMarkerFire: [OWN_AREA, { ...PLACED, into: 'flag' }, { ...STEP, into: 'index' }],
   SendHumanAlongRoute: [{ ...GROUP.people, into: 'humanId' }, ...ALONG_ROUTE],
   SendVehicleAlongRoute: [{ ...GROUP.vehicles, into: 'vehicleId' }, ...ALONG_ROUTE],

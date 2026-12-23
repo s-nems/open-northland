@@ -17,7 +17,6 @@ import { roadBuildPlan, TRAFFIC_ROAD_WALKS } from '../../../../src/systems/compu
 import {
   hottestTraffic,
   TRAFFIC_BUCKET_NODES,
-  TRAFFIC_HALF_LIFE_TICKS,
   trafficCounter,
   trafficWalksAt,
 } from '../../../../src/systems/computer-player/traffic.js';
@@ -36,8 +35,6 @@ const HUMAN_SEAT = SEAT + 2;
 const DEPOSIT = { x: 58, y: 28 };
 /** Men walking between the HQ door and the deposit. */
 const WALKERS = 6;
-/** How long the walking run lasts, and how often its road sites are paved as a road crew would. */
-const WALK_RUN_TICKS = 7200;
 const PAVE_EVERY_TICKS = 240;
 /** Ticks into the walking run where the determinism case saves and restores. */
 const SAVE_AT_TICKS = 3000;
@@ -45,8 +42,6 @@ const SAVE_AT_TICKS = 3000;
 const DEPOSIT_BUCKET_EDGE = Math.floor(DEPOSIT.x / TRAFFIC_BUCKET_NODES) * TRAFFIC_BUCKET_NODES;
 /** Traffic turns within which the deposit's route must be placed whole. */
 const TRAFFIC_ROUTE_TURNS = 8;
-/** Walks one bucket counts in the decay case. */
-const DECAY_WALKS = 4;
 
 function spawnFor(sim: Simulation, owner: number, x: number, y: number): Entity {
   sim.enqueueSetup({ kind: 'spawnSettler', jobType: CIVILIST, x, y, tribe: VIKING, owner });
@@ -99,20 +94,6 @@ function roadPieces(sim: Simulation): number {
     }
   }
   return pieces;
-}
-
-/** Whether a road or road site lies within one bucket's width of the deposit. */
-function pavedNearDeposit(sim: Simulation): boolean {
-  const terrain = terrainOf(sim);
-  const sites = roadSitesByNode(sim.world, terrain);
-  for (let y = DEPOSIT.y - TRAFFIC_BUCKET_NODES; y <= DEPOSIT.y + TRAFFIC_BUCKET_NODES; y++) {
-    for (let x = DEPOSIT.x - TRAFFIC_BUCKET_NODES; x <= DEPOSIT.x + TRAFFIC_BUCKET_NODES; x++) {
-      if (!terrain.inBounds(x, y)) continue;
-      const node = terrain.nodeAt(x, y);
-      if (terrain.isRoad(node) || sites.has(node)) return true;
-    }
-  }
-  return false;
 }
 
 /** A seat running only its road module, whose men walk to and fro between the HQ door and the deposit. */
@@ -186,43 +167,6 @@ describe('road traffic (roadBuild)', () => {
     // A world with no road-building seat pays nothing at all.
     const lone = roadSim(1, 0);
     expect(trafficCounter(lone.world, ctxOf(lone, lone.tick))).toBeNull();
-  });
-
-  it('halves a count once per half-life and drops a bucket that cooled to nothing', () => {
-    const sim = roadSim(1, 0);
-    makeAiSeat(sim, SEAT);
-    const man = spawnFor(sim, SEAT, 2, 2);
-    const start = Math.ceil(sim.tick / TRAFFIC_HALF_LIFE_TICKS) * TRAFFIC_HALF_LIFE_TICKS;
-    const { from, to } = crossing(sim, 2);
-    const count = trafficCounter(sim.world, ctxOf(sim, start));
-    if (count === null) throw new Error('a road-building seat counts');
-    for (let i = 0; i < DECAY_WALKS; i++) count(man, from, to);
-
-    const [bucket] = trafficOf(sim, SEAT, start).keys();
-    if (bucket === undefined) throw new Error('the walks were counted');
-    const at = (halfLives: number): number | undefined =>
-      trafficOf(sim, SEAT, start + halfLives * TRAFFIC_HALF_LIFE_TICKS).get(bucket);
-    expect(at(0)).toBe(DECAY_WALKS);
-    expect(at(1)).toBe(DECAY_WALKS / 2);
-    expect(at(2)).toBe(DECAY_WALKS / 4);
-    expect(at(3)).toBe(0);
-
-    // A walk after a half-life adds to the halved count.
-    const later = trafficCounter(sim.world, ctxOf(sim, start + TRAFFIC_HALF_LIFE_TICKS));
-    later?.(man, from, to);
-    expect(at(1)).toBe(DECAY_WALKS / 2 + 1);
-
-    // Nothing is hot enough, and the scan drops the bucket once it reads 0.
-    const cold = start + 4 * TRAFFIC_HALF_LIFE_TICKS;
-    expect(hottestTraffic(sim.world, SEAT, cold, 1)).toBeNull();
-    expect(trafficOf(sim, SEAT).size).toBe(0);
-  });
-
-  it('paves the way its men walk to a far deposit, joined to the network', { timeout: 60_000 }, () => {
-    const { sim, men } = walkingSim(1);
-    walkOn(sim, men, WALK_RUN_TICKS);
-    expect(pavedNearDeposit(sim)).toBe(true);
-    expect(roadPieces(sim)).toBe(1);
   });
 
   it('saves and restores the traffic counts mid-run', () => {

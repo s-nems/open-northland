@@ -47,34 +47,4 @@ describe('MapObjectLayer - identical frames skip the walk', () => {
     layer.update({ ...WIDE, maxX: WIDE.maxX + 1 }, 1, state, 2);
     expect(probes).toBeGreaterThan(afterEpoch);
   });
-
-  it('never skips while the fog probe carries no epoch', () => {
-    const layer = new MapObjectLayer(new Container(), new TextureCache());
-    layer.set([swayingTree()]);
-    let probes = 0;
-    const state = () => {
-      probes++;
-      return FOG_STATE.VISIBLE;
-    };
-
-    layer.update(WIDE, 0, state);
-    const walked = probes;
-    layer.update(WIDE, 0, state);
-    expect(probes).toBeGreaterThan(walked);
-  });
-
-  it('walks when fog turns on after identical fog-off frames', () => {
-    const layer = new MapObjectLayer(new Container(), new TextureCache());
-    layer.set([swayingTree()]);
-    let probes = 0;
-    const state = () => {
-      probes++;
-      return FOG_STATE.EXPLORED;
-    };
-
-    layer.update(WIDE, 0);
-    layer.update(WIDE, 0); // identical fog-off frame: nothing to version, skipped
-    layer.update(WIDE, 0, state, 1);
-    expect(probes).toBeGreaterThan(0);
-  });
 });

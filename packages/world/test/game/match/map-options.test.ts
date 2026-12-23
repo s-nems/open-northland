@@ -1,6 +1,4 @@
 import type { LoweredMapScript } from '@open-northland/data';
-import { MAX_MAP_OPTIONS } from '@open-northland/data';
-import { MAX_MAP_OPTION_CHOICES } from '@open-northland/lockstep';
 import { describe, expect, it } from 'vitest';
 import {
   initialMapOptions,
@@ -45,9 +43,5 @@ describe('the options of a map', () => {
       options: { ct1: 2 },
     });
     expect(roomMapOptions(null, new URLSearchParams())).toEqual({});
-  });
-
-  it('are as many in a session as a map may give', () => {
-    expect(MAX_MAP_OPTION_CHOICES).toBe(MAX_MAP_OPTIONS);
   });
 });

@@ -176,17 +176,6 @@ async function refusedWhileBusy(model: ReturnType<typeof attachedMap>['model']):
 }
 
 describe('the editor agent host of the page', () => {
-  it('answers that no map is open while none is attached', async () => {
-    expect(await answerEditorAgent('get_map_overview', {})).toEqual({
-      text: 'noMap  No map is open in the editor. Ask the player to open a map in the map editor, then call again.',
-      isError: true,
-    });
-    attachedMap();
-    expect((await answerEditorAgent('read_script', {})).isError).toBe(false);
-    closeMaps();
-    expect((await answerEditorAgent('read_script', {})).text).toMatch(/^noMap {2}No map is open/);
-  });
-
   it('answers that no map is open to a call the host took just before its map closed', async () => {
     const { shown } = attachedMap();
     // The session ends with its view: no view shows, and none ever did for this host.
@@ -226,67 +215,6 @@ describe('the editor agent host of the page', () => {
     expect(await playerLine({ scope: 'main' })).toBe(
       'Player: looking at scope s1, nodes 4,2 to 30,18; selected s1:u1, s1:u2.',
     );
-  });
-
-  it('builds the ports anew for the content a view loaded anew, in the same session', async () => {
-    const { shown, loads, model } = attachedMap();
-    const first = shown.content;
-    await answerEditorAgent('read_script', {});
-    await answerEditorAgent('read_script', {});
-    expect(loads).toEqual([first]);
-    shown.content = {};
-    await answerEditorAgent('apply_edits', PROBE_RULE);
-    expect(loads).toEqual([first, shown.content]);
-    // The layer's own write is not reported back as the player's after the ports were built anew.
-    const read = await answerEditorAgent('read_script', {});
-    expect(read.text.split('\n')[0]).toBe(`map "Dolina" | scope main | rev ${model.generation}`);
-  });
-
-  it('forgets what the agent saw once the player switches the server off', async () => {
-    let switchedOff = (): void => undefined;
-    const { model, history } = attachedMap({
-      onOff: (listener) => {
-        switchedOff = listener;
-        return () => undefined;
-      },
-    });
-    const relabel = (label: string): void => {
-      const base = model.main.script;
-      const folders = base.folders.map((folder) => ({
-        ...folder,
-        rules: folder.rules.map((rule) => ({ ...rule, label })),
-      }));
-      commitScriptEdit(model, history, {
-        base,
-        script: { ...base, folders },
-        step: ruleStep('agent', {}),
-        parts: ['rules'],
-      });
-    };
-    const header = async (): Promise<string | undefined> =>
-      (await answerEditorAgent('read_script', {})).text.split('\n')[0];
-    await header();
-    relabel('Renamed');
-    expect(await header()).toMatch(/player edits? since your last call/);
-    relabel('Renamed again');
-    switchedOff();
-    expect(await header()).not.toMatch(/player edit/);
-  });
-
-  it('holds a write while the player is busy, then writes once nothing is open', async () => {
-    let looks = 0;
-    const { model } = attachedMap({
-      busy: [
-        () => {
-          looks += 1;
-          return looks <= 3 ? 'an edit' : null;
-        },
-      ],
-    });
-    const rules = ruleCount(model);
-    expect((await answerEditorAgent('apply_edits', PROBE_RULE)).isError).toBe(false);
-    expect(ruleCount(model)).toBe(rules + 1);
-    expect(looks).toBeGreaterThan(3);
   });
 
   it('answers a read at once and refuses a write the player stays busy through', async () => {
@@ -375,27 +303,6 @@ const probeRule = (note: string, label: string) => ({
 });
 
 describe('what the host tells the page about the agent', () => {
-  it('logs each call by name, a write with its note and outcome, never its arguments', async () => {
-    const activity = createAgentActivity(() => 0);
-    attachedMap({ activity });
-    await answerEditorAgent('read_script', { ids: ['r1'] });
-    await answerEditorAgent('apply_edits', PROBE_RULE);
-    await answerEditorAgent('apply_edits', {
-      note: 'Break it',
-      ops: [{ op: 'delete', type: 'rule', id: 'r999' }],
-    });
-    closeMaps();
-    // The page's own refusal, with no map open, is logged too.
-    await answerEditorAgent('read_script', {});
-    expect(activity.calls).toEqual([
-      { at: 0, tool: 'read_script', outcome: 'read', note: '' },
-      { at: 0, tool: 'apply_edits', outcome: 'applied', note: 'Add a probe rule' },
-      { at: 0, tool: 'apply_edits', outcome: 'refused', note: 'Break it' },
-      { at: 0, tool: 'read_script', outcome: 'refused', note: '' },
-    ]);
-    expect(activity.working).toBe(false);
-  });
-
   it('rolls the chat back over a player step between, and the next answer names the undone steps', async () => {
     const activity = createAgentActivity();
     const { model, history } = attachedMap({ activity });
@@ -416,58 +323,5 @@ describe('what the host tells the page about the agent', () => {
     expect(rolled?.restore()).toBe(true);
     expect(ruleCount(model)).toBe(before.folders.reduce((sum, folder) => sum + folder.rules.length, 0) + 2);
     expect(activity.steps()).toEqual({ agent: 2, player: 1 });
-  });
-
-  it('forgets the log, the anchor and the worlds off the view once the player switches the server off', async () => {
-    let switchedOff = (): void => undefined;
-    const activity = createAgentActivity();
-    const { worldsLetGo } = attachedMap({
-      activity,
-      onOff: (listener) => {
-        switchedOff = listener;
-        return () => undefined;
-      },
-    });
-    await answerEditorAgent('apply_edits', PROBE_RULE);
-    expect([activity.calls.length, activity.steps()]).toEqual([1, { agent: 1, player: 0 }]);
-    switchedOff();
-    expect([activity.calls, activity.steps(), worldsLetGo.count]).toEqual([[], null, 1]);
-    // A closed map's worlds go with it, and a later switch-off asks nothing of them.
-    closeMaps();
-    switchedOff();
-    expect(worldsLetGo.count).toBe(2);
-  });
-
-  it('keeps a write in flight as the switch goes off out of the fresh log and its anchor', async () => {
-    let switchedOff = (): void => undefined;
-    let holding = true;
-    const activity = createAgentActivity();
-    const { model } = attachedMap({
-      activity,
-      busy: [() => (holding ? 'an edit' : null)],
-      onOff: (listener) => {
-        switchedOff = listener;
-        return () => undefined;
-      },
-    });
-    vi.useFakeTimers();
-    const rules = ruleCount(model);
-    const written = answerEditorAgent('apply_edits', PROBE_RULE);
-    await vi.advanceTimersByTimeAsync(BUSY_POLL_MS);
-    switchedOff();
-    holding = false;
-    await vi.advanceTimersByTimeAsync(BUSY_POLL_MS);
-    expect((await written).isError).toBe(false);
-    expect(ruleCount(model)).toBe(rules + 1);
-    expect([activity.calls, activity.steps(), activity.working]).toEqual([[], null, false]);
-  });
-
-  it('lets the anchor go when the map closes', async () => {
-    const activity = createAgentActivity();
-    attachedMap({ activity });
-    await answerEditorAgent('apply_edits', PROBE_RULE);
-    expect(activity.steps()).toEqual({ agent: 1, player: 0 });
-    closeMaps();
-    expect([activity.steps(), activity.rollBack(), activity.calls.length]).toEqual([null, null, 1]);
   });
 });

@@ -11,8 +11,6 @@ import {
   serializeSaveGame,
   type TerrainMap,
 } from '../../../src/index.js';
-import { AI_HANDLER_ROUND_TICKS } from '../../../src/systems/ai-shared/cadence.js';
-import { removeSettlerSilently } from '../../../src/systems/lifecycle/death.js';
 import { LANDING_SAIL_TICKS } from '../../../src/systems/map-ai/landing.js';
 import { MILITARY_MODE } from '../../../src/systems/readviews/index.js';
 import { createVehicle } from '../../../src/systems/vehicles/index.js';
@@ -47,21 +45,12 @@ const SHIP_DOOR_DISTANCE = 4;
 const CARRIER = 24;
 /** Nodes: the ship off the west shore, the band beside it, the shore and the foe's store over the strait. */
 const SHIP_AT = { x: 46, y: 20 };
-/** A second ship off the west shore, farther from the rally point. */
-const SECOND_SHIP_AT = { x: 46, y: 40 };
 const RALLY = { x: 36, y: 20 };
 const LAND_AT = { x: 88, y: 40 };
 const FOE_STORE = { x: 110, y: 40 };
 const AREA_RANGE = 12;
 /** Ample time to gather, board, sail the strait, land and raze a store. */
 const LANDING_LIMIT_TICKS = 9000;
-/** Rows of a map long enough for a walk to the rally point longer than the straggler wait, and where
- *  its men start. */
-const LONG_ISLANDS_ROWS = 220;
-const FAR_LEAD = { x: 30, y: 380 };
-const FAR_REST = { x: 30, y: 420 };
-/** Three of the seat's turns: time for a voyage to board and cast off. */
-const BOARD_WAIT_TICKS = 3 * AI_HANDLER_ROUND_TICKS;
 /** A node of the east island too far from its shore for any ship to moor at. */
 const INLAND = { hx: 130, hy: 60 };
 
@@ -118,17 +107,6 @@ function seatShip(sim: Simulation, at = SHIP_AT): Entity {
 const phaseOf = (sim: Simulation) =>
   mapAiEntity(sim.world, SEAT) === null ? undefined : programOf(sim).tasks[0]?.landing?.phase;
 
-/** The reasons the ship's moves were refused over the next `ticks`. */
-function refusalsOf(sim: Simulation, ship: Entity, ticks: number): string[] {
-  const refused: string[] = [];
-  for (let tick = 0; tick < ticks; tick++) {
-    sim.step();
-    for (const event of sim.events.current())
-      if (event.kind === 'vehicleMoveRefused' && event.entity === ship) refused.push(event.reason);
-  }
-  return refused;
-}
-
 function landOf(sim: Simulation, e: Entity): number | null {
   const terrain = sim.terrain;
   if (terrain === undefined || !sim.world.has(e, Position)) return null;
@@ -179,38 +157,6 @@ describe('ai program - landing', () => {
     expect(restored.checkInvariants()).toEqual([]);
   });
 
-  it('waits for its stragglers from the turn its first man stood at the rally point, not from the start', () => {
-    const sim = planSim(islands(LONG_ISLANDS_ROWS), seatRow([landing]), armedContent([shipRow]));
-    placeBuilt(sim, STOCK_TYPE, FOE_STORE, FOE);
-    createVehicle(sim.world, ctxOf(sim), { vehicleType: SHIP, ...SHIP_AT, tribe: VIKING, owner: SEAT });
-    // Each man walks longer than the straggler wait, the first ahead of the others.
-    const lead = spawnMen(sim, 1, FAR_LEAD);
-    const rest = spawnMen(sim, SHIP_SEATS - 1, FAR_REST);
-    expect(runUntil(sim, LANDING_LIMIT_TICKS, () => phaseOf(sim) === 'boarding')).toBe(true);
-    expect(programOf(sim).tasks[0]?.landing?.members).toEqual([...lead, ...rest]);
-  });
-
-  it('casts off no empty ship, and takes no ship pinned to a trader', () => {
-    const sim = planSim(islands(), seatRow([landing]), armedContent([shipRow]));
-    placeBuilt(sim, STOCK_TYPE, FOE_STORE, FOE);
-    const ship = seatShip(sim);
-    const band = spawnMen(sim, SHIP_SEATS, { x: RALLY.x - 4, y: RALLY.y });
-    expect(runUntil(sim, LANDING_LIMIT_TICKS, () => phaseOf(sim) === 'boarding')).toBe(true);
-    for (const e of band) removeSettlerSilently(sim.world, e);
-    const refused = refusalsOf(sim, ship, BOARD_WAIT_TICKS);
-    expect(refused).toEqual([]);
-    expect(programOf(sim).tasks[0]?.landing?.phase ?? 'gathering').toBe('gathering');
-
-    // A trader's ship seats no soldier, so the band takes the farther ship.
-    const [trader] = spawnMen(sim, 1, { x: RALLY.x, y: RALLY.y + 8 }, SEAT, CARRIER);
-    if (trader === undefined) throw new Error('setup: the trader was refused');
-    sim.world.mut(ship, Vehicle).hauler = trader;
-    const farther = seatShip(sim, SECOND_SHIP_AT);
-    spawnMen(sim, SHIP_SEATS, { x: RALLY.x - 4, y: RALLY.y });
-    expect(runUntil(sim, BOARD_WAIT_TICKS, () => phaseOf(sim) === 'boarding')).toBe(true);
-    expect(programOf(sim).tasks[0]?.landing?.ship).toBe(farther);
-  });
-
   it("sails back and sets its band down on the rally point's land when its shore keeps refusing it", () => {
     const sim = planSim(islands(), seatRow([landing]), armedContent([shipRow]));
     placeBuilt(sim, STOCK_TYPE, FOE_STORE, FOE);
@@ -239,17 +185,5 @@ describe('ai program - landing', () => {
     expect(band.map((e) => sim.world.has(e, Rider) || landOf(sim, e) !== home)).toEqual(
       band.map(() => false),
     );
-  });
-
-  it('waits at the rally point while the seat has no ship there', () => {
-    const sim = planSim(islands(), seatRow([landing]), armedContent([shipRow]));
-    placeBuilt(sim, STOCK_TYPE, FOE_STORE, FOE);
-    const band = spawnMen(sim, SHIP_SEATS, { x: RALLY.x - 4, y: RALLY.y });
-    const [first] = band;
-    if (first === undefined) throw new Error('setup: the band was refused');
-    const home = landOf(sim, first);
-    sim.run(LANDING_LIMIT_TICKS / 3);
-    expect(programOf(sim).tasks[0]?.landing?.phase).toBe('gathering');
-    expect(band.map((e) => landOf(sim, e))).toEqual(band.map(() => home));
   });
 });

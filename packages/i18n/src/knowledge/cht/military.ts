@@ -636,17 +636,45 @@ export const MILITARY: ArticleGroup = {
           ],
         },
         {
-          h: '防禦牆',
+          h: '石牆',
         },
         {
-          p: '[[building:defence_wall|防禦牆]]是普通建築，傷害看「建築」列。士兵把它當木柵欄對待。',
+          table: {
+            head: ['部件', '生命值', '每擊修復', '成本'],
+            rows: [
+              [
+                '直段或轉角',
+                '{{stoneWall.wallHp}}',
+                '{{stoneWall.wallRepair}}',
+                '[[good:stone|毛石]] ×{{stoneWall.wallStone}}',
+              ],
+              [
+                '大門',
+                '{{stoneWall.gateHp}}',
+                '{{stoneWall.gateRepair}}',
+                '[[good:stone|毛石]] ×{{stoneWall.gateStone}}, [[good:iron|鐵礦]] ×{{stoneWall.gateIron}}',
+              ],
+            ],
+            num: [1, 2],
+          },
+        },
+        {
+          list: [
+            '石牆要一段一段地砌：兩個方向的直段、四種轉角和大門。可在工具提示條裡的一排圖示中或用旋轉鍵選擇牆段。下一段會自動接到城牆空著的一端。',
+            '如果一段牆的末端會落在城牆另一端旁邊卻對不上，工具會顯示能把城牆合攏的幾段牆，點一下就全部放下。',
+            '建築工像蓋房子一樣砌牆：幾個人同時砌一段，一段要做的活和它的造價一樣多。',
+            '石牆大門是單獨的一段，開關方式和柵門一樣。建好的大門一開始就是自動模式。',
+            '石牆和木柵欄一樣受傷，傷害看「建築」列，士兵對待它的方式也一樣。',
+            '地圖上作為建築擺放的防禦牆仍是建築。地圖上的地牢牆是佈景，無法拆毀。',
+          ],
         },
       ],
       see: [
         'article:damage',
         'article:catapult',
         'article:construction',
-        'building:defence_wall',
+        'good:stone',
+        'good:iron',
         'good:wood',
       ],
     },

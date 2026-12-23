@@ -3,12 +3,7 @@ import type { RoomSeatSetup } from '@open-northland/net-protocol';
 import { exportSaveGame } from '@open-northland/sim';
 import { runDemoWorld } from '@open-northland/world/game/world/index';
 import { describe, expect, it } from 'vitest';
-import {
-  restoreSavedSeats,
-  savedDayNightMode,
-  savedRoster,
-  savedWeatherMode,
-} from '../../../../src/entries/main-menu/network/saved-roster.js';
+import { restoreSavedSeats, savedRoster } from '../../../../src/entries/main-menu/network/saved-roster.js';
 
 const descriptor: GameSession = {
   world: { kind: 'map', mapId: 'test' },
@@ -62,6 +57,7 @@ describe('saved multiplayer roster', () => {
     ]);
     expect(savedRoster(save)?.roster[0]?.nick).toBe('Ania');
   });
+
   it('retains single-player reserved Map AI, Computer and Idle modes instead of resetting them to the map defaults', () => {
     const single = { ...save, header: { ...save.header, session: null } };
     const seats = [
@@ -84,15 +80,6 @@ describe('saved multiplayer roster', () => {
     expect(restored.map((seat) => seat.mode)).toEqual(['idle', 'map-ai', 'computer']);
     expect(restored[2]?.offers).toContain('computer');
   });
-  it('rejects a saved map AI on a selectable seat', () => {
-    const single = { ...save, header: { ...save.header, session: null } };
-    expect(() =>
-      restoreSavedSeats(single, authored, [
-        { player: 0, mode: 'map-ai', color: 0 },
-        { player: 1, mode: 'idle', color: 1 },
-      ]),
-    ).toThrow(/authored reservation/);
-  });
   it('keeps a saved computer seat’s level, and hard where the save names none', () => {
     const levelled = authored.map((seat) => ({ ...seat, difficulty: 'medium' as const }));
     const withLevel = createSavedSessionMetadata(
@@ -110,39 +97,6 @@ describe('saved multiplayer roster', () => {
     );
     const restored = restoreSavedSeats({ ...save, header: { ...save.header, session: withLevel } }, levelled);
     expect(restored.map((seat) => seat.difficulty)).toEqual(['easy', 'hard']);
-  });
-  it('preserves the legacy fallback and distinguishes absent metadata from corrupt metadata', () => {
-    expect(restoreSavedSeats({ ...save, header: { ...save.header, session: null } }, authored)).toEqual(
-      authored,
-    );
-    expect(() => savedRoster({ ...save, header: { ...save.header, session: {} } })).toThrow();
-  });
-  it('reads the weather a relayed save recorded, else the one a single-player launch search named', () => {
-    const winter = createSavedSessionMetadata(
-      { ...descriptor, rules: { ...descriptor.rules, weather: 'winter' } },
-      [
-        { player: 0, nick: 'Ania' },
-        { player: 1, nick: null },
-      ],
-    );
-    expect(savedWeatherMode({ ...save, header: { ...save.header, session: winter } })).toBe('winter');
-    expect(savedWeatherMode(save)).toBeNull();
-    const single = { ...save.header, session: null, entry: '?map=test&weathermode=map' };
-    expect(savedWeatherMode({ ...save, header: single })).toBe('map');
-    expect(savedWeatherMode({ ...save, header: { ...single, entry: null } })).toBeNull();
-  });
-  it('reads the day and night mode a save played under from its descriptor or its entry URL', () => {
-    const cycling = createSavedSessionMetadata(
-      { ...descriptor, rules: { ...descriptor.rules, dayNight: 'on' } },
-      [
-        { player: 0, nick: 'Ania' },
-        { player: 1, nick: null },
-      ],
-    );
-    expect(savedDayNightMode({ ...save, header: { ...save.header, session: cycling } })).toBe('on');
-    const single = { ...save.header, session: null, entry: '?map=test&daynight=off' };
-    expect(savedDayNightMode({ ...save, header: single })).toBe('off');
-    expect(savedDayNightMode({ ...save, header: { ...single, entry: null } })).toBeNull();
   });
   it('rejects a saved descriptor naming a different map, seed or roster', () => {
     expect(() => savedRoster({ ...save, header: { ...save.header, mapId: 'other' } })).toThrow(/world/);

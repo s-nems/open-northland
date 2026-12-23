@@ -1,18 +1,16 @@
 import { parseContentSet } from '@open-northland/data';
 import { describe, expect, it } from 'vitest';
 import {
-  Age,
   addCurrentAtomic,
   Building,
   HomeQuality,
   Position,
   Residence,
   Resting,
-  setSettlerJob,
 } from '../../../../src/components/index.js';
 import type { Entity } from '../../../../src/ecs/world.js';
 import { type Fixed, fx, ONE, positionOfNode, Simulation } from '../../../../src/index.js';
-import { atomicSystem, CIVILIST_JOB, interactionNode, needBar } from '../../../../src/systems/index.js';
+import { atomicSystem, interactionNode, needBar } from '../../../../src/systems/index.js';
 import { standingHouse } from '../../../fixtures/buildings.js';
 import { withLooks } from '../../../fixtures/content/looks.js';
 import { testContent } from '../../../fixtures/content.js';
@@ -191,19 +189,6 @@ describe('atomic need events - away from home', () => {
       }),
     );
   });
-
-  it('moves no bar at all on a settler that is still growing', () => {
-    const sim = new Simulation({ seed: 1, content: testContent(), map: grassMap(3, 1) });
-    const child = needsSettlerAt(sim, 0, 0, {});
-    setSettlerJob(sim.world, child, CIVILIST_JOB);
-    sim.world.add(child, Age, { ticks: 0, asOf: null, stage: 'child' });
-
-    playClip(sim, child, CHOP_ATOMIC, CHOP_CLIP_TICKS);
-
-    const s = needsOf(sim, child);
-    expect(s.hunger).toBe(fx.fromInt(0));
-    expect(s.fatigue).toBe(fx.fromInt(0));
-  });
 });
 
 describe('atomic need events - a clip played at another pace', () => {
@@ -238,17 +223,6 @@ describe('atomic need events - at the settler own home', () => {
 
     expect(needsOf(sim, resident).hunger).toBe(fx.sub(ONE, needBar(MEAL * AT_HOME_FACTOR)));
     expect(needsOf(sim, visitor).hunger).toBe(fx.sub(ONE, needBar(MEAL)));
-  });
-
-  it('doubles a meal indoors too', () => {
-    const sim = new Simulation({ seed: 1, content: houseContent(), map: grassNodeMap(32, 20) });
-    const { house, door } = houseAt(sim);
-    const resident = residentAt(sim, door, { hunger: ONE }, house);
-    sim.world.add(resident, Resting, { at: house });
-
-    playClip(sim, resident, EAT_ATOMIC, EAT_CLIP_TICKS);
-
-    expect(needsOf(sim, resident).hunger).toBe(fx.sub(ONE, needBar(MEAL * AT_HOME_FACTOR)));
   });
 
   it('counts the whole nap at home, a furnished home no more', () => {

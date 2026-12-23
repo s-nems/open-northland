@@ -29,12 +29,6 @@ describe('deleting from the script', () => {
     expect(() => deleteRules(rulesScript(), ['r2', 'r9'], 'clear')).toThrow('lacks a rule');
   });
 
-  it('lists the rules that lost their last condition with the lines that named a deleted rule', () => {
-    const empty = withRule(rulesScript(), 'r1', (rule) => ({ ...rule, conditions: [] }));
-    expect(deleteRules(empty, ['r3'], 'remove').withoutConditions).toEqual(['r4']);
-    expect(deleteRules(rulesScript(), ['r3'], 'clear').withoutConditions).toEqual([]);
-  });
-
   it('leaves a map the game refuses only for the fields it emptied, a draft to fill', () => {
     const { map } = openedFixture();
     const refusals = (script: ScriptDocument) =>

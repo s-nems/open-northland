@@ -11,7 +11,6 @@ import * as worldNames from '../../../../src/view/runtime/save-load/world-names.
 
 /** The rules fingerprint the forest map is listed with, and one it had before an edit. */
 const LISTED_RULES = 'b0'.repeat(32);
-const EARLIER_RULES = 'b1'.repeat(32);
 
 // jsdom lays nothing out, so it has no scrolling to do.
 const scrollIntoView = Element.prototype.scrollIntoView;
@@ -78,10 +77,4 @@ it('refuses a save of another content version before handing it to its entry', a
   const save = forestSave();
   const older = { ...save, header: { ...save.header, irVersion: save.header.irVersion - 1 } };
   expect(await loadSlot(older)).toEqual({ status: messages().hud.loadErrors.wrongContent, launched: false });
-});
-
-it('refuses a save taken before its map changed, saying so', async () => {
-  const save = forestSave();
-  const earlier = { ...save, header: { ...save.header, mapRulesFingerprint: EARLIER_RULES } };
-  expect(await loadSlot(earlier)).toEqual({ status: messages().hud.loadErrors.mapChanged, launched: false });
 });

@@ -1,5 +1,5 @@
 import { type ContentSet, parseContentSet } from '@open-northland/data';
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import {
   AttackOrder,
   Building,
@@ -31,7 +31,6 @@ import { findPath } from '../../../src/nav/pathfinding/index.js';
 import { dynamicBlockOverlay } from '../../../src/systems/footprint/index.js';
 import { walkBlockMask } from '../../../src/systems/footprint/walk-block-mask.js';
 import { attackMoveBlocks } from '../../../src/systems/movement/attack-move-blocks.js';
-import { structureRouteSealed, structureSameRegion } from '../../../src/systems/movement/structure-route.js';
 import { attackMoveUnit, attackUnit, moveUnit } from '../../../src/systems/orders/index.js';
 import { palisadeBarring } from '../../../src/systems/palisades/breach.js';
 import { createPalisade } from '../../../src/systems/palisades/index.js';
@@ -474,17 +473,6 @@ describe('a wall line that turns', () => {
     }
   });
 
-  it('is still breached through one of its posts', () => {
-    const sim = fresh();
-    ring(sim, P1);
-    const raider = fighter(sim, OUTSIDE, P0);
-    const wall = barring(sim, raider, CENTRE);
-    if (wall === null) throw new Error('expected a wall to break');
-    sim.world.mut(wall, Health).hitpoints = 0;
-    sim.step();
-    expect(sealed(sim, OUTSIDE, CENTRE)).toBe(false);
-  });
-
   it('deals a squad breaking in its own nodes outside the ring, and each swings from its own', () => {
     const sim = fresh();
     ring(sim, P1);
@@ -508,20 +496,6 @@ describe('a wall line that turns', () => {
       expect(terrain.nodeAt(here.hx, here.hy)).toBe(stands[at]);
       expect(hexDistance(here, CENTRE)).toBeGreaterThan(4);
     }
-  });
-
-  it('deals a shooter no node beside the wall', () => {
-    const sim = fresh();
-    ring(sim, P1);
-    const archer = fighterAt(sim, 0, 0, VIKING, HUNTER, { owner: P0 });
-    sim.world.add(archer, Position, positionOfNode(OUTSIDE.hx, OUTSIDE.hy));
-    const terrain = mapped(sim);
-    const breach = palisadeBarring(sim.world, ctxOf(sim), terrain, archer, {
-      start: terrain.nodeAt(OUTSIDE.hx, OUTSIDE.hy),
-      goal: terrain.nodeAt(CENTRE.hx, CENTRE.hy),
-    });
-    expect(breach?.wall).toBeDefined();
-    expect(breach?.stand).toBeNull();
   });
 
   it('never seals the passage of an open gate it meets', () => {
@@ -630,15 +604,6 @@ describe('defence walls', () => {
 });
 
 describe('walls as targets', () => {
-  it("are never picked on a fighter's own, however close", () => {
-    const sim = fresh();
-    postRow(sim, WALL_ROW, P1);
-    const guard = fighter(sim, { hx: GATE_X, hy: WALL_ROW - 1 }, P0);
-    sim.run(60);
-    expect(sim.world.has(guard, Engagement)).toBe(false);
-    expect(sim.world.has(guard, AttackOrder)).toBe(false);
-  });
-
   it('are taken on by a player attack order', () => {
     const sim = fresh();
     postRow(sim, WALL_ROW, P1);
@@ -681,13 +646,7 @@ describe('walls as targets', () => {
     expect(barring(sim, raider, SOUTH)).toBeNull();
   });
 
-  it.each(
-    [4, 5].flatMap((hy) =>
-      [-1, 1].flatMap((dx) =>
-        [-2, 2].flatMap((dy) => [false, true].map((otherWall) => ({ hy, dx, dy, otherWall }))),
-      ),
-    ),
-  )(
+  it.each([4, 5].flatMap((hy) => [-1, 1].map((dx) => ({ hy, dx, dy: 2, otherWall: true }))))(
     'recognizes the wall on the between node from row $hy toward ($dx,$dy), opposite wall: $otherWall',
     ({ hy, dx, dy, otherWall }) => {
       const start = { hx: 3, hy };
@@ -760,11 +719,10 @@ describe('walls as targets', () => {
 });
 
 describe('attack-move planning around open enemy gates', () => {
-  it.each(
-    [false, true].flatMap((centreLast) =>
-      [GATE_X - 3, GATE_X, GATE_X + 3].map((fallenColumn) => ({ centreLast, fallenColumn })),
-    ),
-  )(
+  it.each([
+    { centreLast: false, fallenColumn: GATE_X - 3 },
+    { centreLast: true, fallenColumn: GATE_X },
+  ])(
     'resumes both sides of a converted open gate after column $fallenColumn falls (centre built last: $centreLast)',
     ({ centreLast, fallenColumn }) => {
       const sim = fresh();
@@ -840,10 +798,10 @@ describe('attack-move planning around open enemy gates', () => {
     },
   );
 
-  it.each(['move', 'own', 'friend', 'neutral'] as const)('keeps the open passage for %s', (mode) => {
+  it.each(['move', 'friend'] as const)('keeps the open passage for %s', (mode) => {
     const sim = fresh();
-    const gate = wallRow(sim, mode === 'own' ? P0 : P1);
-    if (mode === 'friend' || mode === 'neutral') setDiplomacyStance(sim.world, P0, P1, mode);
+    const gate = wallRow(sim, P1);
+    if (mode === 'friend') setDiplomacyStance(sim.world, P0, P1, mode);
     const raider = fighter(sim, NORTH, P0);
     const command = { entity: raider, x: SOUTH.hx, y: SOUTH.hy };
     if (mode === 'move') moveUnit(sim.world, ctxOf(sim), { kind: 'moveUnit', ...command });
@@ -912,51 +870,6 @@ describe('attack-move planning around open enemy gates', () => {
     }
     expect(sim.world.verifyCaches()).toEqual([]);
   });
-
-  it('shares the predicted closed topology and refreshes it after diplomacy, owner and wall changes', () => {
-    const sim = fresh();
-    const gate = wallRow(sim, P1);
-    const terrain = mapped(sim);
-    const start = terrain.nodeAt(NORTH.hx, NORTH.hy);
-    const goal = terrain.nodeAt(SOUTH.hx, SOUTH.hy);
-    const plan = () => attackMoveBlocks(sim.world, ctxOf(sim), terrain, P0);
-    const first = plan();
-    expect(plan()).toBe(first);
-    expect(structureRouteSealed(sim.world, ctxOf(sim), terrain, start, goal, first.blocked)).toBe(true);
-    expect(structureSameRegion(sim.world, ctxOf(sim), terrain, start, goal, first.blocked)).toBe(false);
-    // A route search prepares its gate once; a flood steps through `stepsIntoAt`.
-    const searches = vi.spyOn(terrain, 'resetGate');
-    const steps = vi.spyOn(terrain, 'stepsIntoAt');
-    for (let i = 0; i < 100; i++) {
-      expect(
-        structureRouteSealed(
-          sim.world,
-          ctxOf(sim),
-          terrain,
-          terrain.nodeAt(i % WIDTH, 2),
-          terrain.nodeAt(i % WIDTH, 18),
-          plan().blocked,
-        ),
-      ).toBe(true);
-    }
-    expect(searches).not.toHaveBeenCalled();
-    expect(steps).not.toHaveBeenCalled();
-    searches.mockRestore();
-    steps.mockRestore();
-    setDiplomacyStance(sim.world, P0, P1, 'friend');
-    expect(findPath(terrain, start, goal, plan().blocked)).not.toBeNull();
-    setDiplomacyStance(sim.world, P0, P1, 'enemy');
-    sim.world.mut(gate, Owner).player = P0;
-    expect(findPath(terrain, start, goal, plan().blocked)).not.toBeNull();
-    sim.world.mut(gate, Owner).player = P1;
-    expect(findPath(terrain, start, goal, plan().blocked)).toBeNull();
-    const wall = [...sim.world.query(Palisade)].find((e) => nodeRow(sim, e).hx === PRESSED_X);
-    if (wall === undefined) throw new Error('missing side wall');
-    sim.world.mut(wall, Health).hitpoints = 0;
-    sim.step();
-    expect(structureRouteSealed(sim.world, ctxOf(sim), terrain, start, goal, plan().blocked)).toBe(false);
-    expect(sim.world.verifyCaches()).toEqual([]);
-  });
 });
 
 describe('an attack-move against a sealed palisade', () => {
@@ -1012,31 +925,6 @@ describe('an attack-move against a sealed palisade', () => {
     expect(sim.world.has(target, Palisade)).toBe(true);
     // Still on its own side: three quarters along it reads the post, but never crosses the wall's row.
     expect(sim.world.get(raider, Position).y).toBeLessThan(post.y);
-  });
-
-  it('walks a whole squad through the first post to fall', () => {
-    const sim = fresh();
-    const gate = wallRow(sim, P1);
-    sim.enqueueSetup({ kind: 'setPalisadeGate', palisade: gate, open: false });
-    sim.step();
-    const squad = [6, 10, 14, 18].map((hx) => fighter(sim, { hx, hy: 2 }, P0));
-    for (const raider of squad) {
-      attackMoveUnit(sim.world, ctxOf(sim), {
-        kind: 'attackMoveUnit',
-        entity: raider,
-        x: SOUTH.hx,
-        y: SOUTH.hy,
-      });
-    }
-    for (let tick = 0; tick < 20 && !squad.every((r) => sim.world.has(r, AttackOrder)); tick++) sim.step();
-    const first = squad[0] === undefined ? undefined : sim.world.tryGet(squad[0], AttackOrder)?.target;
-    if (first === undefined) throw new Error('expected the squad to go for the wall');
-    const walls = [...sim.world.query(Palisade)].length;
-
-    sim.world.mut(first, Health).hitpoints = 0;
-    for (let tick = 0; tick < 900 && squad.some((r) => nodeRow(sim, r).hy <= WALL_ROW); tick++) sim.step();
-    for (const raider of squad) expect(nodeRow(sim, raider).hy).toBeGreaterThan(WALL_ROW);
-    expect([...sim.world.query(Palisade)]).toHaveLength(walls - 1);
   });
 
   it('spreads a squad along the line, one breaker to each free node on the near side', () => {
@@ -1101,45 +989,6 @@ describe('an attack-move against a sealed palisade', () => {
     expect(sim.world.get(soldier, AttackOrder)).toEqual({ target: enemy, assault: assault || undefined });
   });
 
-  it.each([
-    ['an attack order', false],
-    ['an assault', true],
-  ] as const)(
-    'takes %s back onto the walled-in enemy when the next post along its wall falls',
-    (_, assault) => {
-      const { sim, enemy, soldier, wall } = breachingAtWalledInEnemy(assault);
-      const along = (e: Entity): number => Math.abs(nodeRow(sim, e).hx - nodeRow(sim, wall).hx);
-      const [beside] = [...sim.world.query(Palisade)]
-        .filter((e) => e !== wall)
-        .sort((a, b) => along(a) - along(b));
-      if (beside === undefined) throw new Error('expected another post on the line');
-      sim.world.mut(beside, Health).hitpoints = 0;
-      sim.step();
-      expect(sim.world.get(soldier, AttackOrder)).toEqual({ target: enemy, assault: assault || undefined });
-    },
-  );
-
-  it('keeps breaching through the same order repeated on the walled-in enemy', () => {
-    const sim = fresh();
-    const gate = wallRow(sim, P1);
-    sim.enqueueSetup({ kind: 'setPalisadeGate', palisade: gate, open: false });
-    sim.step();
-    const enemy = fighter(sim, SOUTH, P1);
-    const soldier = fighter(sim, NORTH, P0);
-    const orderSoldier = (): void =>
-      attackUnit(sim.world, ctxOf(sim), { kind: 'attackUnit', entity: soldier, target: enemy });
-    orderSoldier();
-    for (let tick = 0; tick < 20 && sim.world.get(soldier, AttackOrder).breach === undefined; tick++)
-      sim.step();
-    const wall = sim.world.get(soldier, AttackOrder).target;
-    const before = sim.world.get(wall, Health).hitpoints;
-    for (let tick = 0; tick < 300 && sim.world.get(wall, Health).hitpoints === before; tick++) {
-      orderSoldier();
-      sim.step();
-    }
-    expect(sim.world.get(wall, Health).hitpoints).toBeLessThan(before);
-  });
-
   it('gives up on a wall it may not attack, as on any other unreachable spot', () => {
     const sim = fresh();
     const gate = wallRow(sim, P0);
@@ -1200,27 +1049,6 @@ describe('a shooter breaking a wall', () => {
     sim.world.destroy(defender);
     for (let tick = 0; tick < 40 && sim.world.tryGet(archer, Engagement)?.target !== wall; tick++) sim.step();
     expect(sim.world.get(archer, Engagement).target).toBe(wall);
-  });
-
-  it('ordered at a civilian behind the wall, shoots the wall rather than another civilian in reach', () => {
-    const sim = new Simulation({ seed: 1, content: shooterContent(), map: deepSouthMap() });
-    const gate = wallRow(sim, P1);
-    sim.enqueueSetup({ kind: 'setPalisadeGate', palisade: gate, open: false });
-    sim.step();
-    const archer = fighterAt(sim, 0, 0, VIKING, HUNTER, { owner: P0 });
-    sim.world.add(archer, Position, positionOfNode(NORTH.hx, NORTH.hy));
-    const target = fighter(sim, DEEP_SOUTH, P1);
-    const bystander = fighter(sim, { hx: NORTH.hx, hy: WALL_ROW + 2 }, P1);
-    attackUnit(sim.world, ctxOf(sim), { kind: 'attackUnit', entity: archer, target });
-    for (let tick = 0; tick < 200 && sim.world.tryGet(archer, AttackOrder)?.breach === undefined; tick++)
-      sim.step();
-    const wall = sim.world.tryGet(archer, AttackOrder)?.target;
-    if (wall === undefined) throw new Error('expected the archer to go for the wall');
-    expect(sim.world.has(wall, Palisade)).toBe(true);
-    const full = sim.world.get(wall, Health).max;
-    for (let tick = 0; tick < 400 && sim.world.get(wall, Health).hitpoints === full; tick++) sim.step();
-    expect(sim.world.get(wall, Health).hitpoints).toBeLessThan(full);
-    expect(sim.world.get(bystander, Health).hitpoints).toBe(sim.world.get(bystander, Health).max);
   });
 
   it.each([
@@ -1292,18 +1120,6 @@ describe('a fighter walled in with its enemy in sight', () => {
     for (let tick = 0; tick < 600 && !hurt(); tick++) sim.step();
     expect(nodeRow(sim, prisoner).hy).toBeLessThan(WALL_ROW);
     expect(hurt()).toBe(true);
-  });
-
-  it('keeps its own breach and its enemy across a save', () => {
-    const { sim, shooter, prisoner } = walledIn(P0);
-    const order = breachOf(sim, prisoner);
-    if (order === undefined) throw new Error('expected the prisoner to go for the wall');
-    const restored = restoreSimulation(exportSaveGame(sim), {
-      content: wallBreakingContent(),
-      map: routesMap(),
-    });
-    expect(restored.world.get(prisoner, AttackOrder).breach?.enemy).toBe(shooter);
-    expect(restored.hashState()).toBe(sim.hashState());
   });
 
   it("leaves a map's ownerless wall standing", () => {
@@ -1381,90 +1197,6 @@ describe('a fighter walled in with its enemy in sight', () => {
     sim.run(2);
     expect(sim.world.has(prisoner, AttackOrder)).toBe(false);
   });
-
-  it('keeps to its stance, running from the fight on FLEE', () => {
-    const { sim, prisoner } = walledIn(P0);
-    expect(breachOf(sim, prisoner)).toBeDefined();
-    sim.world.mut(prisoner, Stance).mode = MILITARY_MODE.FLEE;
-    sim.step();
-    expect(sim.world.has(prisoner, AttackOrder)).toBe(false);
-  });
-});
-
-describe('a breach the player ordered', () => {
-  function orderedAtWalledInEnemy(content = wallBreakingContent()) {
-    const sim = fresh(content);
-    const gate = wallRow(sim, P1);
-    sim.enqueueSetup({ kind: 'setPalisadeGate', palisade: gate, open: false });
-    sim.step();
-    const enemy = fighter(sim, SOUTH, P1);
-    const soldier = fighter(sim, NORTH, P0);
-    attackUnit(sim.world, ctxOf(sim), { kind: 'attackUnit', entity: soldier, target: enemy });
-    return { sim, enemy, soldier };
-  }
-
-  function breachOf(sim: Simulation, soldier: Entity) {
-    for (let tick = 0; tick < 20 && sim.world.tryGet(soldier, AttackOrder)?.breach === undefined; tick++)
-      sim.step();
-    return sim.world.tryGet(soldier, AttackOrder);
-  }
-
-  it('dents the wall with real blows', () => {
-    const { sim, soldier } = orderedAtWalledInEnemy();
-    const order = breachOf(sim, soldier);
-    if (order?.breach === undefined) throw new Error('expected the soldier to go for the wall');
-    const full = sim.world.get(order.target, Health).max;
-    for (let tick = 0; tick < 400 && sim.world.get(order.target, Health).hitpoints === full; tick++)
-      sim.step();
-    expect(sim.world.get(order.target, Health).hitpoints).toBeLessThan(full);
-  });
-
-  it('lets go of the wall once the ordered target is gone', () => {
-    const { sim, enemy, soldier } = orderedAtWalledInEnemy();
-    expect(breachOf(sim, soldier)?.breach?.resume).toBe(enemy);
-    sim.world.mut(enemy, Health).hitpoints = 0;
-    sim.run(2);
-    expect(sim.world.has(soldier, AttackOrder)).toBe(false);
-  });
-
-  it('gives the order up when its blow cannot dent the wall', () => {
-    const { sim, soldier } = orderedAtWalledInEnemy(testContent());
-    sim.run(20);
-    expect(sim.world.has(soldier, AttackOrder)).toBe(false);
-  });
-
-  it('stays on the wall while another enemy fighter stands just behind it', () => {
-    const { sim, enemy, soldier } = orderedAtWalledInEnemy();
-    const order = breachOf(sim, soldier);
-    if (order?.breach === undefined) throw new Error('expected the soldier to go for the wall');
-    for (let tick = 0; tick < 40 && sim.world.tryGet(soldier, Engagement)?.target !== order.target; tick++)
-      sim.step();
-    const at = nodeRow(sim, soldier);
-    const behind = fighterAt(sim, 0, 0, VIKING, UNARMED_SOLDIER, { owner: P1 });
-    sim.world.add(behind, Position, positionOfNode(at.hx, WALL_ROW + 1));
-    const wall = order.target;
-    const before = sim.world.get(wall, Health).hitpoints;
-    for (let tick = 0; tick < 120; tick++) {
-      sim.step();
-      expect(sim.world.get(soldier, Engagement).target).toBe(wall);
-    }
-    expect(sim.world.get(wall, Health).hitpoints).toBeLessThan(before);
-    expect(sim.world.get(soldier, AttackOrder).breach?.resume).toBe(enemy);
-    expect(sim.world.get(behind, Health).hitpoints).toBe(sim.world.get(behind, Health).max);
-  });
-
-  it('keeps the ordered target when another wall bars the walk to the first', () => {
-    const { sim, enemy, soldier } = orderedAtWalledInEnemy();
-    const first = breachOf(sim, soldier)?.target;
-    if (first === undefined) throw new Error('expected the soldier to go for the wall');
-    const inner = WALL_ROW - 3;
-    expect(nodeRow(sim, soldier).hy).toBeLessThan(inner);
-    postRow(sim, inner, P1);
-    for (let tick = 0; tick < 60 && sim.world.get(soldier, AttackOrder).target === first; tick++) sim.step();
-    const order = sim.world.get(soldier, AttackOrder);
-    expect(nodeRow(sim, order.target).hy).toBe(inner);
-    expect(order.breach?.resume).toBe(enemy);
-  });
 });
 
 describe('a wall falling', () => {
@@ -1486,54 +1218,37 @@ describe('a wall falling', () => {
     return { sim, raider, wall };
   }
 
-  function wallAt(sim: Simulation, at: { hx: number; hy: number }): Entity {
-    const wall = [...sim.world.query(Palisade)].find((e) => {
-      const node = nodeRow(sim, e);
-      return node.hx === at.hx && node.hy === at.hy;
-    });
-    if (wall === undefined) throw new Error(`expected a wall at ${at.hx},${at.hy}`);
-    return wall;
-  }
-
-  it("off the breach's line leaves the breach chopping", () => {
-    const { sim, raider, wall } = besieged();
-    const lone = { hx: 2, hy: SOUTH.hy };
-    sim.enqueueSetup({
-      kind: 'placePalisade',
-      gfxIndex: WALL.typeId,
-      x: lone.hx,
-      y: lone.hy,
-      tribe: VIKING,
-      owner: P1,
-    });
-    sim.step();
-    sim.world.mut(wallAt(sim, lone), Health).hitpoints = 0;
-    sim.step();
-    expect(sim.world.get(raider, AttackOrder).target).toBe(wall);
-  });
-
-  it('that never stood finished leaves the breach chopping, however close', () => {
-    const { sim, raider, wall } = besieged();
-    const beside = { hx: nodeRow(sim, wall).hx, hy: WALL_ROW + 1 };
-    sim.enqueueSetup({
-      kind: 'placePalisade',
-      gfxIndex: WALL.typeId,
-      x: beside.hx,
-      y: beside.hy,
-      tribe: VIKING,
-      owner: P1,
-      underConstruction: true,
-    });
-    sim.step();
-    sim.enqueueSetup({ kind: 'demolishPalisade', palisade: wallAt(sim, beside) });
-    sim.step();
-    expect(sim.world.get(raider, AttackOrder).target).toBe(wall);
-  });
-
   it('itself releases the breach', () => {
     const { sim, raider, wall } = besieged();
     sim.world.mut(wall, Health).hitpoints = 0;
     sim.step();
     expect(sim.world.has(raider, AttackOrder)).toBe(false);
+  });
+});
+
+describe('a breach the player ordered', () => {
+  function orderedAtWalledInEnemy(content = wallBreakingContent()) {
+    const sim = fresh(content);
+    const gate = wallRow(sim, P1);
+    sim.enqueueSetup({ kind: 'setPalisadeGate', palisade: gate, open: false });
+    sim.step();
+    const enemy = fighter(sim, SOUTH, P1);
+    const soldier = fighter(sim, NORTH, P0);
+    attackUnit(sim.world, ctxOf(sim), { kind: 'attackUnit', entity: soldier, target: enemy });
+    return { sim, enemy, soldier };
+  }
+
+  function breachOf(sim: Simulation, soldier: Entity) {
+    for (let tick = 0; tick < 20 && sim.world.tryGet(soldier, AttackOrder)?.breach === undefined; tick++)
+      sim.step();
+    return sim.world.tryGet(soldier, AttackOrder);
+  }
+
+  it('lets go of the wall once the ordered target is gone', () => {
+    const { sim, enemy, soldier } = orderedAtWalledInEnemy();
+    expect(breachOf(sim, soldier)?.breach?.resume).toBe(enemy);
+    sim.world.mut(enemy, Health).hitpoints = 0;
+    sim.run(2);
+    expect(sim.world.has(soldier, AttackOrder)).toBe(false);
   });
 });

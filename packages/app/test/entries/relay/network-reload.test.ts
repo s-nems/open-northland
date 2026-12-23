@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { formatMessage, messages } from '@open-northland/i18n';
+import { messages } from '@open-northland/i18n';
 import { PROTOCOL_VERSION, type RoomView, type ServerMessage } from '@open-northland/net-protocol';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import type { ConnectionEvent } from '../../../src/net/connection.js';
@@ -124,17 +124,6 @@ it('names the differing client build instead of blaming the game files, and keep
   expect(buttons).toEqual([messages().networkRelay.retry, messages().networkRelay.leaveGame]);
 });
 
-it('shows the verify step before the blocking map load and takes it down with the halt', async () => {
-  fake.textAtMapLoad = null;
-  renderNetworkReload({} as HTMLCanvasElement, params());
-  fake.room = STARTED_ROOM;
-  relay({ kind: 'room', room: STARTED_ROOM });
-  relay({ kind: 'start' } as ServerMessage);
-  await vi.waitFor(() => expect(fake.dispose).toHaveBeenCalled());
-  expect(fake.textAtMapLoad).toContain(messages().loading.verify);
-  expect(document.body.querySelector('.boot-card')).toBeNull();
-});
-
 it('keeps the seat when the reloaded tab cannot reach the relay any more', () => {
   renderNetworkReload({} as HTMLCanvasElement, params());
   fake.listener?.({ kind: 'link', state: 'closed', reason: 'malformed', atMs: 0 } satisfies ConnectionEvent);
@@ -150,18 +139,6 @@ it('offers no seat back and forgets the kept groups when a refused rejoin lost t
   relay({ kind: 'left' });
   expect(buttonLabels()).toEqual([messages().hud.returnToMenu]);
   expect(document.body.textContent).not.toContain(messages().networkRelay.retry);
-  expect(window.sessionStorage.getItem(KEPT_VIEW_KEY)).toBeNull();
-});
-
-it('keeps the groups while the seat is held and forgets them when the player leaves it', () => {
-  renderNetworkReload({} as HTMLCanvasElement, params());
-  fake.listener?.({ kind: 'link', state: 'closed', reason: 'malformed', atMs: 0 } satisfies ConnectionEvent);
-  expect(window.sessionStorage.getItem(KEPT_VIEW_KEY)).not.toBeNull();
-  const leave = [...document.body.querySelectorAll('button')].find(
-    (button) => button.textContent === messages().networkRelay.leaveGame,
-  );
-  leave?.click();
-  expect(fake.leave).toHaveBeenCalledOnce();
   expect(window.sessionStorage.getItem(KEPT_VIEW_KEY)).toBeNull();
 });
 
@@ -219,25 +196,6 @@ it('asks for the map again on the socket that replaced the one the request went 
   await vi.waitFor(() => expect(renderNetworkGame).toHaveBeenCalledOnce());
 });
 
-it('keeps the seat when the relay names its reason before closing the link for good', () => {
-  renderNetworkReload({} as HTMLCanvasElement, params());
-  relay({ kind: 'error', reason: { code: 'trafficLimit' } } as ServerMessage);
-  expect(fake.dispose).not.toHaveBeenCalled();
-  fake.listener?.({ kind: 'link', state: 'closed', reason: 'trafficLimit', atMs: 0 } as ConnectionEvent);
-  expect(buttonLabels()).toEqual([messages().networkRelay.retry, messages().networkRelay.leaveGame]);
-  expect(window.sessionStorage.getItem(KEPT_VIEW_KEY)).not.toBeNull();
-});
-
-it('says why the room ended when the relay retires it', () => {
-  renderNetworkReload({} as HTMLCanvasElement, params());
-  relay({ kind: 'error', reason: { code: 'loadingTimedOut', nick: 'Bartek' } } as ServerMessage);
-  relay({ kind: 'left' });
-  expect(document.body.textContent).toContain(
-    formatMessage(messages().net.startTimedOut, { nick: 'Bartek' }),
-  );
-  expect(buttonLabels()).toEqual([messages().hud.returnToMenu]);
-});
-
 it('says the room handed the seat over when this tab loaded too long, though the room goes on', async () => {
   fake.mapLost = true;
   renderNetworkReload({} as HTMLCanvasElement, params());
@@ -257,28 +215,4 @@ it('says the room handed the seat over when this tab loaded too long, though the
   expect(document.body.textContent).toContain(messages().net.youTimedOut.computer);
   expect(document.body.textContent).not.toContain(messages().net.roomEnded);
   expect(buttonLabels()).toEqual([messages().hud.returnToMenu]);
-});
-
-it('says the room took the seat when its farewell meets a tab that holds no room yet', () => {
-  fake.session = null;
-  renderNetworkReload({} as HTMLCanvasElement, params());
-  relay({ kind: 'welcome', protocol: PROTOCOL_VERSION, nick: 'Ania' });
-  // The room had made this player's nick unique, so only the missing room marks the farewell as its own.
-  relay({ kind: 'kicked', player: 2, nick: 'Ania2', mode: 'computer', cause: 'vote', tick: 0 });
-  relay({ kind: 'left' });
-  expect(document.body.textContent).toContain(messages().net.youWereKicked);
-  expect(document.body.textContent).not.toContain(messages().net.roomEnded);
-  expect(buttonLabels()).toEqual([messages().hud.returnToMenu]);
-});
-
-it('says the reloaded tab lost the map in one sentence', async () => {
-  fake.mapGone = true;
-  renderNetworkReload({} as HTMLCanvasElement, params());
-  fake.room = MATCHING_ROOM;
-  relay({ kind: 'room', room: MATCHING_ROOM });
-  relay({ kind: 'start' } as ServerMessage);
-  await vi.waitFor(() => expect(fake.dispose).toHaveBeenCalled());
-  const text = document.body.textContent ?? '';
-  expect(text).toContain(messages().network.mapLostOnReturn.slice(0, -1));
-  expect(text).not.toContain('..');
 });

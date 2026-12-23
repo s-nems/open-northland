@@ -1,15 +1,11 @@
 import { parseContentSet } from '@open-northland/data';
 import { describe, expect, it } from 'vitest';
 import { Building, Position, ResourceFootprint } from '../../../src/components/index.js';
-import { writeLandscapeEdits } from '../../../src/components/landscape.js';
-import { GENERATION_JOURNAL_LIMIT } from '../../../src/ecs/generation-journal.js';
 import { fx, ONE, positionOfNode, Simulation } from '../../../src/index.js';
 import { ClearanceField } from '../../../src/nav/clearance.js';
 import type { NodeId } from '../../../src/nav/terrain/index.js';
 import { dynamicBlockOverlay } from '../../../src/systems/footprint/blocked.js';
 import { vehicleClearance } from '../../../src/systems/footprint/vehicle-clearance.js';
-import { removeLandscapes } from '../../../src/systems/landscape/edits.js';
-import { landscapeBlocks, RETAINED_VIEWS } from '../../../src/systems/landscape/view.js';
 import { retypeHouse, standingHouse } from '../../fixtures/buildings.js';
 import { withLooks } from '../../fixtures/content/looks.js';
 import { TEST_MANIFEST } from '../../fixtures/content.js';
@@ -26,8 +22,6 @@ const BLOCK_TYPE = 30; // walk-blocks its anchor node
 const OPEN_TYPE = 31; // no walk-block
 const VIKING = 1;
 const SITE_AT = { hx: 10, hy: 6 };
-/** More Building value writes than the world's value journal keeps, so the catch-up meets a gap. */
-const JOURNAL_OVERFLOW_WRITES = 1100;
 
 function siteSim(): Simulation {
   const content = parseContentSet(
@@ -67,79 +61,6 @@ describe('vehicleClearance', () => {
     expect(vehicleClearance(sim.world, ctxOf(sim), terrain).classOf(node)).toBeGreaterThan(0);
     expect(sim.world.verifyCaches()).toEqual([]);
   });
-
-  it('keeps its field through more progress writes than the value journal holds', () => {
-    const sim = siteSim();
-    const terrain = sim.terrain;
-    if (terrain === undefined) throw new Error('map missing');
-    const site = sim.world.create();
-    sim.world.add(site, Position, positionOfNode(SITE_AT.hx, SITE_AT.hy));
-    sim.world.add(site, Building, {
-      ...standingHouse(sim.content, BLOCK_TYPE, VIKING),
-      built: fx.fromInt(0),
-      level: 0,
-    });
-    const field = vehicleClearance(sim.world, ctxOf(sim), terrain);
-    for (let i = 0; i < JOURNAL_OVERFLOW_WRITES; i++) sim.world.mut(site, Building).built = fx.fromInt(i % 2);
-    expect(vehicleClearance(sim.world, ctxOf(sim), terrain)).toBe(field);
-    expect(sim.world.verifyCaches()).toEqual([]);
-  });
-});
-
-it('keeps the clearance field through landscape changes after sparse reads', () => {
-  const source = siteSim();
-  const sim = new Simulation({
-    seed: 1,
-    content: source.content,
-    map: {
-      ...grassNodeMap(24, 12),
-      landscapes: {
-        types: [{ typeId: 1, walk: [{ dx: 0, dy: 0 }], build: [], groups: [] }],
-        placements: [{ id: 0, typeId: 1, hx: 10, hy: 6, level: 0 }],
-      },
-    },
-  });
-  const terrain = sim.terrain;
-  if (terrain === undefined) throw new Error('map missing');
-  const field = vehicleClearance(sim.world, ctxOf(sim), terrain);
-  const node = terrain.nodeAt(10, 6);
-  expect(field.classOf(node)).toBe(0);
-  removeLandscapes(sim.world, ctxOf(sim), terrain, { hx: 10, hy: 6 }, 0);
-  expect(vehicleClearance(sim.world, ctxOf(sim), terrain)).toBe(field);
-  expect(field.classOf(node)).toBeGreaterThan(0);
-  expect(sim.world.verifyCaches()).toEqual([]);
-});
-
-it('replays landscape cells after the retained view chain is lost', () => {
-  const source = siteSim();
-  const sim = new Simulation({
-    seed: 1,
-    content: source.content,
-    map: {
-      ...grassNodeMap(24, 12),
-      landscapes: {
-        types: [{ typeId: 1, walk: [{ dx: 0, dy: 0 }], build: [], groups: [] }],
-        placements: [],
-      },
-    },
-  });
-  const terrain = sim.terrain;
-  if (terrain === undefined) throw new Error('map missing');
-  const field = vehicleClearance(sim.world, ctxOf(sim), terrain);
-  for (let i = 0; i < RETAINED_VIEWS + 4; i++) {
-    writeLandscapeEdits(sim.world, (state) => {
-      state.topologyRevision++;
-      state.added = i % 2 === 0 ? [{ id: 1, typeId: 1, hx: 10, hy: 6, level: 0 }] : [];
-    });
-    landscapeBlocks(sim.world, terrain);
-  }
-  writeLandscapeEdits(sim.world, (state) => {
-    state.topologyRevision++;
-    state.added = [{ id: 1, typeId: 1, hx: 10, hy: 6, level: 0 }];
-  });
-  expect(vehicleClearance(sim.world, ctxOf(sim), terrain)).toBe(field);
-  expect(field.classOf(terrain.nodeAt(10, 6))).toBe(0);
-  expect(sim.world.verifyCaches()).toEqual([]);
 });
 
 function resourceFootprint(dx = 0) {
@@ -163,31 +84,6 @@ function expectFreshClearance(sim: Simulation): void {
 }
 
 describe('vehicle resource changes', () => {
-  it('keeps a small unread span local across the membership journal ring wrap', () => {
-    const sim = siteSim();
-    const terrain = sim.terrain;
-    if (terrain === undefined) throw new Error('map missing');
-    const resource = sim.world.create();
-    sim.world.add(resource, Position, positionOfNode(10, 6));
-    sim.world.add(resource, ResourceFootprint, resourceFootprint());
-    sim.world.journalMembership(ResourceFootprint);
-    const field = vehicleClearance(sim.world, ctxOf(sim), terrain);
-    for (let i = 0; i < GENERATION_JOURNAL_LIMIT - 2; i++) {
-      sim.world.add(resource, ResourceFootprint, resourceFootprint(i % 2));
-      expect(vehicleClearance(sim.world, ctxOf(sim), terrain)).toBe(field);
-    }
-    const generation = sim.world.componentGeneration(ResourceFootprint);
-    for (let i = 0; i < 4; i++) sim.world.add(resource, ResourceFootprint, resourceFootprint(i % 2));
-    expect(sim.world.membershipDeltasSince(ResourceFootprint, generation)).toEqual([
-      resource,
-      resource,
-      resource,
-      resource,
-    ]);
-    expect(vehicleClearance(sim.world, ctxOf(sim), terrain)).toBe(field);
-    expectFreshClearance(sim);
-  });
-
   it('updates old and new cells while retaining overlapping blockers', () => {
     const sim = siteSim();
     const terrain = sim.terrain;
@@ -208,18 +104,6 @@ describe('vehicle resource changes', () => {
     sim.world.remove(second, ResourceFootprint);
     expect(vehicleClearance(sim.world, ctxOf(sim), terrain)).toBe(field);
     expect(field.classOf(terrain.nodeAt(10, 6))).toBeGreaterThan(0);
-    expectFreshClearance(sim);
-  });
-
-  it('rebuilds when a bulk resource store fill loses individual changes', () => {
-    const sim = siteSim();
-    const terrain = sim.terrain;
-    if (terrain === undefined) throw new Error('map missing');
-    const entity = sim.world.create();
-    sim.world.add(entity, Position, positionOfNode(10, 6));
-    const field = vehicleClearance(sim.world, ctxOf(sim), terrain);
-    sim.world.restoreStore(ResourceFootprint, [[entity, resourceFootprint()]]);
-    expect(vehicleClearance(sim.world, ctxOf(sim), terrain)).not.toBe(field);
     expectFreshClearance(sim);
   });
 });

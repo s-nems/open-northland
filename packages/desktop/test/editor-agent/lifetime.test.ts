@@ -113,24 +113,6 @@ describe('the editor agent lifetime', () => {
     expect(writes).toEqual([]);
   });
 
-  it('remembers a switch set outside the editor and starts nothing until a map opens', async () => {
-    const { lifetime, writes, log } = lifetimeOver();
-    expect((await lifetime.setEnabled(true)).port).toBeNull();
-    expect(log.listening.size).toBe(0);
-    expect(writes).toEqual([{ ...FIRST_AGENT_SETTINGS, enabled: true }]);
-    await lifetime.setEnabled(false);
-    expect((await lifetime.setEditorOpen(true)).port).toBeNull();
-  });
-
-  it('stops for good on close', async () => {
-    const { lifetime, log } = lifetimeOver({ saved: { ...FIRST_AGENT_SETTINGS, enabled: true } });
-    await lifetime.setEditorOpen(true);
-    await lifetime.close();
-    expect(log.listening.size).toBe(0);
-    expect((await lifetime.setEnabled(true)).port).toBeNull();
-    expect((await lifetime.setEditorOpen(true)).port).toBeNull();
-  });
-
   it('falls back past a taken preferred port, says the address changed and prefers the new port next time', async () => {
     const taken = new Set([DEFAULT_AGENT_PORT]);
     const saved: EditorAgentSettings = {

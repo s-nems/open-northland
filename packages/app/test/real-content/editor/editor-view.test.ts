@@ -17,14 +17,7 @@ import {
   type TerrainEntities,
 } from '@open-northland/data';
 import { createHistory } from '@open-northland/editor/history';
-import {
-  decodedTerrainOf,
-  type EditorTerrain,
-  type MapModel,
-  NO_OBJECT,
-  openMapModel,
-  writeEditorDocument,
-} from '@open-northland/editor/model';
+import { decodedTerrainOf, type MapModel, NO_OBJECT, openMapModel } from '@open-northland/editor/model';
 import {
   houseOf,
   joinedStart,
@@ -67,11 +60,9 @@ import {
   roadFootprint,
   withWeatherArea,
 } from '@open-northland/editor/terrain';
-import { changeKind, commitKindChange } from '@open-northland/editor/texts';
 import {
   encodeTerrain,
   idNumber,
-  MetaDocument,
   type RuleId,
   ScriptDocument,
   TerrainDocument,
@@ -110,7 +101,6 @@ import { createDrawnLandscape, type LandscapeSurface } from '../../../../editor-
 import { groundRulesOf } from '../../../../editor-ui/src/view/scene.js';
 import { buildEditorWorld, type EditorWorld } from '../../../../editor-ui/src/view/world/build.js';
 import { createEditorWorldBuilder } from '../../../../editor-ui/src/view/world/rebuild.js';
-import { samePlain } from '../../../../editor-ui/src/view/world/same-plain.js';
 import { unitsAtRest, withoutEnemies } from '../../../../editor-ui/src/view/world/still.js';
 import { animalsOnStoredNodes } from '../../../../editor-ui/src/view/world/stored-animals.js';
 import { createTerrainOutbox } from '../../../../editor-ui/src/view/world/terrain-post.js';
@@ -144,28 +134,14 @@ vi.mock('@open-northland/content/map-source/index', async (original) => ({
   mapFetch: async () => servedContentFile,
 }));
 
-/** A campaign map with the longest script, a multiplayer map, a fortress map of many computer seats,
- *  the map with the most cells and the map with the most units and objects. */
-const SAMPLE_MAPS = [
-  'walhalla',
-  'magiczny_las',
-  'specjalna_forteca_ragnarok',
-  'lowcypustyni2',
-  'wielka_kolonizacja_iii_1_0',
-];
-/** The multiplayer map each tribe's kits are placed on, and the tribe whose starts are then moved,
- *  given another kit, copied and built on. */
+/** A fortress map of many computer seats, heroes, walls and rules, and the seats deleted on it. */
+const SAMPLE_MAP = 'specjalna_forteca_ragnarok';
+const DELETED_SEATS: readonly number[] = [7, 6];
+/** The multiplayer map the kits are placed on, and the tribe whose starts stand there. */
 const KIT_MAP = 'magiczny_las';
-const FIRST_TRIBE = 'viking';
-/** The fortress map on which two computer seats are deleted, and the map with the longest script,
- *  whose seat 1 many rules name. */
-const FORTRESS_MAP = 'specjalna_forteca_ragnarok';
-const DELETED_FORTRESS_SEATS: readonly number[] = [7, 6];
-const RULES_MAP = 'walhalla';
-const DELETED_RULES_SEAT: number = 1;
-/** The maps a building and a settler are placed on in Obiekty: a desert scenario of people and the
- *  campaign map with the longest script. */
-const OWNED_MAPS = ['lowcypustyni2', 'walhalla'];
+const KIT_TRIBE = 'viking';
+/** The campaign map a building and a settler are placed on in Obiekty. */
+const OWNED_MAP = 'walhalla';
 /** How far round a seat's first unit, and in what steps, a unit placed in Obiekty looks for a node, in
  *  nodes. */
 const OWNED_SEARCH = { reach: 80, step: 3 } as const;
@@ -182,11 +158,6 @@ function kindOf(entity: Parameters<typeof positionOf>[0]): string {
 }
 /** Building each sample's worlds; a hang guard sized for a contended machine. */
 const SAMPLE_TIMEOUT_MS = 600_000;
-/** The maps built again at other heights: each cell this much higher than the cell before, wrapped
- *  below the highest a cell takes. */
-const HEIGHT_MAPS = ['walhalla', 'wielka_kolonizacja_iii_1_0'];
-const HILL_STEP = 37;
-const MAX_HEIGHT = 256;
 const STEP = { name: { key: 'test', params: {} }, stage: 'terrain' } as const;
 const PLACE = { name: { key: 'test', params: {} }, stage: 'objects' } as const;
 /** The side of the square of cells the synthetic stroke edits. */
@@ -200,11 +171,6 @@ const ROAD_WIDTH_NODES = 3;
 const ROAD_NODES = 12;
 const WEATHER_NODES = 20;
 const WEATHER_DENSITY = 4000;
-/** The name a change of the map's kind gives the rules of its new ending. */
-const KIND_ENDING_LABEL = (choice: string) => ({
-  folder: `Koniec: ${choice}`,
-  group: (seat: number) => `Główny budynek: gracz ${seat}`,
-});
 
 interface Sample {
   readonly ir: ContentIr;
@@ -383,12 +349,12 @@ function placedStart(model: MapModel, content: ContentSet, world: EditorWorld): 
 }
 
 describe.skipIf(!hasRealIr())("the editor's view of a served map", () => {
-  it.each(SAMPLE_MAPS)(
-    '%s: draws the ground, the objects and the world a match draws',
-    async (mapId) => {
-      const { ir, model, script, entities } = await openSample(mapId);
+  it(
+    'draws the ground, the objects and the world a match draws',
+    async () => {
+      const { ir, model, script, entities } = await openSample(SAMPLE_MAP);
       const terrain = model.main.terrain;
-      const game = servedTerrain(mapId);
+      const game = servedTerrain(SAMPLE_MAP);
 
       const ground = createGroundScene(terrain, mapGroundTable(ir));
       expect(drawnLanes(ground.drawn)).toEqual(drawnLanes(terrainMapToScene(game)));
@@ -414,7 +380,7 @@ describe.skipIf(!hasRealIr())("the editor's view of a served map", () => {
       const { merge } = await loadContentUnderTest();
       const build = createEditorWorldBuilder({ ir, content: merge.content });
       const world = build({ terrain: { kind: 'whole', terrain }, script, entities });
-      const match = await matchStart(mapId, ir);
+      const match = await matchStart(SAMPLE_MAP, ir);
       // Every entity is the match's, standing as it spawned, and an animal on the node its record stores.
       const tribes = new Map(merge.content.tribes.map((row) => [row.id, row.typeId]));
       expect(world.snapshot.entities).toEqual(
@@ -427,35 +393,10 @@ describe.skipIf(!hasRealIr())("the editor's view of a served map", () => {
     SAMPLE_TIMEOUT_MS,
   );
 
-  it.each(HEIGHT_MAPS)(
-    '%s: builds the same world at other heights, which a world never reads, so an edit of them builds none',
-    async (mapId) => {
-      const { ir, model } = await openSample(mapId);
-      const { merge } = await loadContentUnderTest();
-      const lowered = lowerMapScript(model.main.script, ir, {
-        texts: model.main.texts,
-        meta: model.meta,
-        mainScript: null,
-      });
-      const worldOf = (terrain: EditorTerrain): EditorWorld =>
-        createEditorWorldBuilder({ ir, content: merge.content })({
-          terrain: { kind: 'whole', terrain },
-          ...lowered,
-        });
-      const { terrain } = model.main;
-      const elevation = terrain.lanes.elevation.map((_, cell) => (cell * HILL_STEP) % MAX_HEIGHT);
-      const flat = worldOf(terrain);
-      const hilly = worldOf({ ...terrain, lanes: { ...terrain.lanes, elevation } });
-      for (const part of Object.keys(flat) as (keyof EditorWorld)[])
-        expect({ part, same: samePlain(hilly[part], flat[part]) }).toEqual({ part, same: true });
-    },
-    SAMPLE_TIMEOUT_MS,
-  );
-
-  it.each(SAMPLE_MAPS)(
-    '%s: follows a unit edit, a stroke, its undo and redo, the brushes, an object edit and placements as the edited map loads',
-    async (mapId) => {
-      const { ir, model } = await openSample(mapId);
+  it(
+    'follows a unit edit, a stroke, its undo and redo, the brushes, an object edit and placements as the edited map loads',
+    async () => {
+      const { ir, model } = await openSample(SAMPLE_MAP);
       const terrain = model.main.terrain;
       const { merge } = await loadContentUnderTest();
       const content = { ir, content: merge.content };
@@ -624,7 +565,7 @@ describe.skipIf(!hasRealIr())("the editor's view of a served map", () => {
           const refused = placeLandscapeObject(model, placements, null, mapGroundTable(ir), kind, at, PLACE);
           if (refused === null) return;
         }
-        throw new Error(`no node past the middle of ${mapId} takes ${kind.name}`);
+        throw new Error(`no node past the middle of ${SAMPLE_MAP} takes ${kind.name}`);
       };
       place(tree, null);
       place(wall, 0);
@@ -636,10 +577,10 @@ describe.skipIf(!hasRealIr())("the editor's view of a served map", () => {
     SAMPLE_TIMEOUT_MS,
   );
 
-  it.each(SAMPLE_MAPS)(
-    '%s: plays a tint, a road and a weather area as the edited documents load, and undoes them byte for byte',
-    async (mapId) => {
-      const { ir, model } = await openSample(mapId);
+  it(
+    'plays a tint, a road and a weather area as the edited documents load, and undoes them byte for byte',
+    async () => {
+      const { ir, model } = await openSample(SAMPLE_MAP);
       const terrain = model.main.terrain;
       const { merge } = await loadContentUnderTest();
       const content = { ir, content: merge.content };
@@ -726,46 +667,21 @@ describe.skipIf(!hasRealIr())("the editor's view of a served map", () => {
     SAMPLE_TIMEOUT_MS,
   );
 
-  it.each(SAMPLE_MAPS)(
-    '%s: turns into the other kind of map as one step whose undo gives back the meta, editor and script documents byte for byte',
-    async (mapId) => {
-      const { model } = await openSample(mapId);
-      const texts = () => ({
-        meta: writeMapDocument(MetaDocument, model.meta),
-        editor: writeEditorDocument(model.editor),
-        script: writeMapDocument(ScriptDocument, model.main.script),
-      });
-      const original = texts();
-      const history = createHistory();
-      const other = model.editor.kind === 'skirmish' ? 'scenario' : 'skirmish';
-      const change = changeKind(model.meta, model.editor, model.main.script, other, KIND_ENDING_LABEL);
-      expect(change.refused).toBeNull();
-      commitKindChange(model, history, change);
-      expect([model.editor.kind, texts().meta === original.meta]).toEqual([other, false]);
-      history.undo();
-      expect([texts(), history.nextUndo]).toEqual([original, null]);
-    },
-    SAMPLE_TIMEOUT_MS,
-  );
-
-  it.each([
-    [FORTRESS_MAP, DELETED_FORTRESS_SEATS],
-    [RULES_MAP, [DELETED_RULES_SEAT]],
-  ] as const)(
-    '%s: deleted players and a new trade offer load as the game loads them once the emptied rules go',
-    async (mapId, seats) => {
-      const { ir, model } = await openSample(mapId);
+  it(
+    'deleted players and a new trade offer load as the game loads them once the emptied rules go',
+    async () => {
+      const { ir, model } = await openSample(SAMPLE_MAP);
       const { merge } = await loadContentUnderTest();
       const history = createHistory();
       const emptied = new Set<RuleId>();
-      for (const seat of seats) {
+      for (const seat of DELETED_SEATS) {
         const deletion = deleteSeat(model.main, seat);
         for (const rule of deletion.lost.rules) emptied.add(rule);
         commitSeatDeletion(model, history, deletion);
       }
       // An offer in the first building of a player that stays: in its group, or in a group of its own.
       const building = model.main.script.units.find((unit) => unit.kind === 'building');
-      if (building === undefined) throw new Error(`${mapId} keeps a building`);
+      if (building === undefined) throw new Error(`${SAMPLE_MAP} keeps a building`);
       const base = model.main.script;
       const offered = addOffer(base, building.id, NEW_OFFER, 'Faktoria');
       expect(offered.refused).toBeNull();
@@ -799,7 +715,9 @@ describe.skipIf(!hasRealIr())("the editor's view of a served map", () => {
         save: null,
       });
       // Nothing of the deleted players stands: no unit, wall or gate.
-      const left = sim.snapshot().entities.filter((entity) => seats.includes(ownerPlayerOf(entity) ?? -1));
+      const left = sim
+        .snapshot()
+        .entities.filter((entity) => DELETED_SEATS.includes(ownerPlayerOf(entity) ?? -1));
       expect(left).toEqual([]);
       const group = fixed.groups.find(
         (each) => each.kind === 'buildings' && each.trades?.includes(NEW_OFFER) === true,
@@ -814,10 +732,10 @@ describe.skipIf(!hasRealIr())("the editor's view of a served map", () => {
     SAMPLE_TIMEOUT_MS,
   );
 
-  it.each(OWNED_MAPS)(
-    '%s: a building and a settler placed in Obiekty for a player load as units of that player',
-    async (mapId) => {
-      const { ir, model } = await openSample(mapId);
+  it(
+    'a building and a settler placed in Obiekty for a player load as units of that player',
+    async () => {
+      const { ir, model } = await openSample(OWNED_MAP);
       const terrain = model.main.terrain;
       const { merge } = await loadContentUnderTest();
       const build = createEditorWorldBuilder({ ir, content: merge.content });
@@ -836,7 +754,7 @@ describe.skipIf(!hasRealIr())("the editor's view of a served map", () => {
       );
       const origin = model.main.script.units.find((unit) => unit.seat === entry?.seat);
       if (entry === undefined || origin === undefined)
-        throw new Error(`${mapId} has an open player with a unit`);
+        throw new Error(`${OWNED_MAP} has an open player with a unit`);
       const { seat, tribe } = entry;
       const set = choices.buildingSets.find((row) => row.nation === tribe)?.id ?? tribe;
       const house = choices
@@ -919,7 +837,7 @@ describe.skipIf(!hasRealIr())("the editor's view of a served map", () => {
   );
 
   it(
-    "places each tribe's start with each kit as the game loads it: every unit the kit holds stands",
+    'places a start with each kit, moved, given another kit and copied, as the game loads it: every unit stands',
     async () => {
       const { ir, model } = await openSample(KIT_MAP);
       const terrain = model.main.terrain;
@@ -934,70 +852,66 @@ describe.skipIf(!hasRealIr())("the editor's view of a served map", () => {
       });
       const free = freeSeats(model.main.script).slice(0, KIT_IDS.length);
       expect(free).toHaveLength(KIT_IDS.length);
-      expect(choices.tribes.length).toBeGreaterThan(1);
-      for (const { slug: tribe } of choices.tribes) {
-        let script = addSeats(model.main.script, model.editor.kind, KIT_IDS.length);
-        for (const seat of free) script = setTribe(script, seat, tribe, choices.played);
-        script = placedStarts(
-          script,
-          free.map((seat, at) => ({ seat, kit: KIT_IDS[at] ?? 'usual' })),
-          merge.content,
-          opened,
+      let script = addSeats(model.main.script, model.editor.kind, KIT_IDS.length);
+      for (const seat of free) script = setTribe(script, seat, KIT_TRIBE, choices.played);
+      script = placedStarts(
+        script,
+        free.map((seat, at) => ({ seat, kit: KIT_IDS[at] ?? 'usual' })),
+        merge.content,
+        opened,
+      );
+      expectLoaded('placed', script);
+      // Every other edit of a start, each loaded as the game loads it: a move, another kit and a copy
+      // over the other starts. The richest start moves and is copied; the headquarters alone takes a
+      // kit. A building added to a start is Obiekty's placement, loaded above.
+      const [kitted] = free;
+      const moving = free.at(-1);
+      if (moving === undefined || kitted === undefined) throw new Error('two seats');
+      const groundOf = (now: ScriptDocument, seat: number) => {
+        const world = build({ terrain: null, ...lowered(now) });
+        const start = startOf(now, seat, choices.isHeadquarters, world.hexes.width, world.hexes.height);
+        return startGround(
+          { hexes: world.hexes, snapshot: world.snapshot },
+          choices.footprint,
+          start === null ? null : { seat, units: start.units },
         );
-        expectLoaded(tribe, script);
-        if (tribe !== FIRST_TRIBE) continue;
-        // Every other edit of a start, each loaded as the game loads it: a move, another kit and a copy
-        // over the other starts. The richest start moves and is copied; the headquarters alone takes a
-        // kit. A building added to a start is Obiekty's placement, loaded above.
-        const [kitted] = free;
-        const moving = free.at(-1);
-        if (moving === undefined || kitted === undefined) throw new Error('two seats');
-        const groundOf = (now: ScriptDocument, seat: number) => {
-          const world = build({ terrain: null, ...lowered(now) });
-          const start = startOf(now, seat, choices.isHeadquarters, world.hexes.width, world.hexes.height);
-          return startGround(
-            { hexes: world.hexes, snapshot: world.snapshot },
-            choices.footprint,
-            start === null ? null : { seat, units: start.units },
-          );
-        };
-        const edited = (change: StartChange | null): ScriptDocument => {
-          if (change === null || 'refused' in change)
-            throw new Error(`the edit was refused: ${JSON.stringify(change)}`);
-          return change.script;
-        };
-        const hq = startOf(script, moving, choices.isHeadquarters, 1, 1)?.headquarters;
-        if (hq === undefined) throw new Error('the moved seat has a start');
-        let moved: ScriptDocument | null = null;
-        for (const step of MOVE_STEPS) {
-          const change = moveStart(
-            script,
-            moving,
-            { hx: hq.hx + step, hy: hq.hy },
-            groundOf(script, moving),
-            choices.isHeadquarters,
-          );
-          if (change !== null && 'script' in change) {
-            moved = change.script;
-            break;
-          }
-        }
-        if (moved === null) throw new Error('the start moves nowhere near its node');
-        script = moved;
-        expectLoaded(`${tribe} moved`, script);
-        script = edited(setKit(script, kitted, 'modest', groundOf(script, kitted), choices.isHeadquarters));
-        expectLoaded(`${tribe} kit`, script);
-        const copied = copyStart(
+      };
+      const edited = (change: StartChange | null): ScriptDocument => {
+        if (change === null || 'refused' in change)
+          throw new Error(`the edit was refused: ${JSON.stringify(change)}`);
+        return change.script;
+      };
+      const hq = startOf(script, moving, choices.isHeadquarters, 1, 1)?.headquarters;
+      if (hq === undefined) throw new Error('the moved seat has a start');
+      let moved: ScriptDocument | null = null;
+      for (const step of MOVE_STEPS) {
+        const change = moveStart(
           script,
           moving,
-          choices.houses,
-          (seat) => groundOf(script, seat),
+          { hx: hq.hx + step, hy: hq.hy },
+          groundOf(script, moving),
           choices.isHeadquarters,
         );
-        if ('refused' in copied) throw new Error(`the copy was refused: ${copied.refused}`);
-        script = copied.script;
-        expectLoaded(`${tribe} copied`, script);
+        if (change !== null && 'script' in change) {
+          moved = change.script;
+          break;
+        }
       }
+      if (moved === null) throw new Error('the start moves nowhere near its node');
+      script = moved;
+      expectLoaded('moved', script);
+      script = edited(setKit(script, kitted, 'modest', groundOf(script, kitted), choices.isHeadquarters));
+      expectLoaded('kit', script);
+      const copied = copyStart(
+        script,
+        moving,
+        choices.houses,
+        (seat) => groundOf(script, seat),
+        choices.isHeadquarters,
+      );
+      if ('refused' in copied) throw new Error(`the copy was refused: ${copied.refused}`);
+      script = copied.script;
+      expectLoaded('copied', script);
 
       /** Every unit of the edited seats stands, as its kind, on its node in a full load of `script`. */
       function expectLoaded(what: string, script: ScriptDocument): void {

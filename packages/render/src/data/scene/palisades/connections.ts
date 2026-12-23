@@ -133,9 +133,11 @@ function buildPalisadeLayout(
   const refsByNode = new Map<string, number>();
   for (const entity of palisades) {
     const component = entity.components.Palisade as
-      | { gfxIndex?: unknown; gate?: unknown; walk?: unknown }
+      | { gfxIndex?: unknown; gate?: unknown; walk?: unknown; piece?: unknown }
       | undefined;
     if (component === undefined || typeof component.gfxIndex !== 'number') continue;
+    // A piece laid on its own draws as its one picture: no posts between anchors, no stagger, no collar.
+    if (component.piece === true) continue;
     const position = readPlacedPosition(entity.components);
     if (position === null) continue;
     const node = nodeOfPosition(position.x as Fixed, position.y as Fixed);
@@ -296,7 +298,8 @@ export function assignPalisadeFields(
   if ('UnderConstruction' in components) {
     // The wood set down on the flag goes into the wall, so the flag alone stands until the strike raises
     // the segment.
-    target.palisadeSite = readPalisadeClaimed(components) ? 'claimed' : 'unclaimed';
+    const piece = (components.Palisade as { piece?: unknown } | undefined)?.piece === true;
+    target.palisadeSite = piece ? 'piece' : readPalisadeClaimed(components) ? 'claimed' : 'unclaimed';
   } else {
     const posts = layout.posts.get(ref);
     if (posts !== undefined && posts.length > 0) target.palisadePosts = posts;

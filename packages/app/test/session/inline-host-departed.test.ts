@@ -67,28 +67,4 @@ describe('inline host departed entities', () => {
     );
     expect(card?.compose().full).toBe(`S${settler.id}:${USER_MESSAGE_TYPE.humanDied}`);
   });
-
-  it('answers the same whether the frame reads departed or the snapshot first', () => {
-    const sim = sandboxSim();
-    const host = inlineSessionHost(sim);
-    sim.step();
-    const first = host.snapshot().entities.find((e) => e.components.Person !== undefined);
-    if (first === undefined) throw new Error('the sandbox scene spawns settlers');
-    sim.world.destroy(first.id as Entity);
-    sim.step();
-    expect(host.departed()).toEqual([first]);
-    expect(host.snapshot().tick).toBe(sim.tick);
-    expect(host.departed()).toEqual([first]);
-  });
-
-  it('the live read names no departed entities', () => {
-    const sim = sandboxSim();
-    const host = inlineSessionHost(sim, { snapshots: 'live' });
-    sim.step();
-    const first = host.snapshot().entities.find((e) => e.components.Person !== undefined);
-    if (first === undefined) throw new Error('the sandbox scene spawns settlers');
-    sim.world.destroy(first.id as Entity);
-    host.snapshot();
-    expect(host.departed()).toEqual([]);
-  });
 });

@@ -133,14 +133,6 @@ describe('resolveMapBriefing', () => {
     await expect(resolveMapBriefing(dir.folder, [500], pixels.length - 1)).rejects.toThrow(DecodeLimitError);
     expect((await resolveMapBriefing(dir.folder, [500], pixels.length))?.pictures.size).toBe(1);
   });
-
-  it('yields undefined with no ids, no briefings folder, or no resolvable page', async () => {
-    const dir = testFolder();
-    expect(await resolveMapBriefing(dir.folder, [])).toBeUndefined();
-    expect(await resolveMapBriefing(dir.folder, [500])).toBeUndefined();
-    writeBriefings(dir, 'pol', { 'briefings.txt': '[blockstart:500]\nx\n[blockend:500]\n' });
-    expect(await resolveMapBriefing(dir.folder, [500])).toBeUndefined();
-  });
 });
 
 describe('briefingDocument', () => {

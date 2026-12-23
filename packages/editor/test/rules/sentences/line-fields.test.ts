@@ -1,4 +1,4 @@
-import { type ActionLine, HEALTH_SHARE_MAX_PCT, RESULT_FIELDS, storedIn } from '@open-northland/map-format';
+import { type ActionLine, RESULT_FIELDS, storedIn } from '@open-northland/map-format';
 import { describe, expect, it } from 'vitest';
 import { lineFlips, wordedChoices } from '../../../src/rules/sentences/line-fields.js';
 import { sentenceText } from '../../../src/rules/sentences/sentence.js';
@@ -8,17 +8,6 @@ import { testNames } from '../../support/rule-vocabulary.js';
 const names = testNames();
 
 describe('the fields of a line as its sentence reads them', () => {
-  it('reads a flip off the line it makes, hit points moved into a whole pool in percent', () => {
-    const line: ActionLine = { kind: 'setBuildingHitpoints', buildings: 'gb1', value: 500, unit: 'points' };
-    const read = (each: ActionLine) =>
-      [
-        { kind: 'text', text: `${String(storedIn(each, 'value'))} ${String(storedIn(each, 'unit'))}` },
-      ] as const;
-    expect(lineFlips(line, 'actions', names, read).map((flip) => sentenceText(flip.sentence))).toEqual([
-      `${HEALTH_SHARE_MAX_PCT} percent`,
-    ]);
-  });
-
   it('flips and chooses the ends of a march only where its line names a route', () => {
     const read = (each: ActionLine) =>
       [

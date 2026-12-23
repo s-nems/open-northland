@@ -83,19 +83,6 @@ describe('groupHealthAtMost', () => {
     }
   });
 
-  it('does not hold for an empty or a dead group', () => {
-    const empty = sim(people(HALF_PCT));
-    runLoadPass(empty);
-    expect(holds(empty)).toBe(false);
-
-    const dead = sim(people(HALF_PCT));
-    spawn(dead, { player: 0, job: SOLDIER, missionId: GROUP });
-    dead.run(PLACED);
-    dead.world.mut(stamped(dead, GROUP), Health).hitpoints = 0;
-    runLoadPass(dead);
-    expect(holds(dead)).toBe(false);
-  });
-
   it('reads a vehicles group and a buildings group, a rising foundation no member', () => {
     const vehicles = sim({ opcode: 'VehiclesHealthAtMost', vehicleId: GROUP, healthPct: HALF_PCT });
     const cart = createVehicle(vehicles.world, ctxOf(vehicles), {

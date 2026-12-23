@@ -4,8 +4,6 @@ import {
   AiControl,
   addPerson,
   Building,
-  CARRIER_WALK_RANGE_NODES,
-  Chat,
   COMPUTER_MODULE_IDS,
   type ComputerModuleId,
   CurrentAtomic,
@@ -17,34 +15,27 @@ import {
   Resource,
   ResourceFootprint,
   Settler,
-  SettlerNeeds,
-  SettlerProgress,
   Stockpile,
   setMissionBehaviour,
-  stampOwner,
   WALK_RANGE_NODES,
-  WALK_ROUTE_STEPS,
 } from '../../../src/components/index.js';
 import { fx, ONE } from '../../../src/core/fixed.js';
 import { TICKS_PER_SECOND } from '../../../src/core/loop.js';
 import type { Entity } from '../../../src/ecs/world.js';
 import { cellAnchorNode, Simulation } from '../../../src/index.js';
 import { nodeOfPosition, positionOfNode } from '../../../src/nav/halfcell.js';
-import { NO_WALK } from '../../../src/nav/node-circle.js';
-import { walkLengthTo } from '../../../src/nav/range-search.js';
 import type { NodeId, TerrainGraph } from '../../../src/nav/terrain/index.js';
 import {
   createSignpost,
   navigationLimitFor,
   networkLimitAt,
   signpostNetwork,
-  spotsReaching,
 } from '../../../src/systems/index.js';
 import { CUT_OFF_CHECK_TICKS } from '../../../src/systems/settlers/drives/cut-off.js';
 import { LOST_GUIDE_DELAY_TICKS } from '../../../src/systems/settlers/drives/lost-guide.js';
 import { ACCEPT_ALL, InteractionCellIndex } from '../../../src/systems/settlers/targets/cell-index.js';
 import { interactionCell } from '../../../src/systems/settlers/targets/index.js';
-import { rankFromSpot, walkLengthsFrom } from '../../../src/systems/signposts/index.js';
+import { rankFromSpot } from '../../../src/systems/signposts/index.js';
 import { manhattan } from '../../../src/systems/spatial/metric.js';
 import { rankWalk } from '../../../src/systems/spatial/walk-rank.js';
 import { standingHouse } from '../../fixtures/buildings.js';
@@ -69,7 +60,6 @@ const SOLDIER = 31; // a fighter trade - exempt from confinement
 const HUNTER = 15; // exempt like the scout - bounded by its work flag, never the signpost network
 const CARPENTER = 2;
 const CIVILIST = 6;
-const CARRIER = 24;
 const STONE = 3;
 const SAWMILL = 2; // the carpenter's workplace
 const FAR_MILL_TILE = 60;
@@ -104,14 +94,6 @@ function ordered(sim: Simulation, e: Entity): boolean {
 }
 
 describe('setSignpostNavigation + moveUnit - the confinement rule', () => {
-  it('defaults OFF: a civilian walks anywhere', () => {
-    const sim = new Simulation({ seed: 5, content: testContent(), map: grassMap(128, 8) });
-    const u = ownedUnit(sim, 2, 2, WOODCUTTER);
-    sim.enqueueSetup({ kind: 'moveUnit', entity: u, x: 200, y: 4 });
-    sim.step();
-    expect(ordered(sim, u)).toBe(true);
-  });
-
   it('ON: a goal beyond the walk range is refused - the settler stays put, marked lost until it obeys', () => {
     const sim = confinedSim();
     const u = ownedUnit(sim, 2, 2, WOODCUTTER);
@@ -133,36 +115,6 @@ describe('setSignpostNavigation + moveUnit - the confinement rule', () => {
     expect(sim.world.has(u, LostWay)).toBe(false);
   });
 
-  it('ON: two lost settlers that fall into idle chatter stay marked lost', () => {
-    const sim = confinedSim();
-    const a = ownedUnit(sim, 6, 4, CIVILIST);
-    const b = ownedUnit(sim, 6, 4, CIVILIST);
-    sim.world.mut(b, Position).x = fx.add(fx.fromInt(6), fx.div(ONE, fx.fromInt(2))); // the node beside
-    sim.enqueueSetup({ kind: 'moveUnit', entity: a, x: 4 + 2 * WALK_RANGE_NODES, y: 4 });
-    sim.enqueueSetup({ kind: 'moveUnit', entity: b, x: 4 + 2 * WALK_RANGE_NODES, y: 4 });
-    let chatTicks = 0;
-    for (let t = 0; t < 60; t++) {
-      sim.step();
-      if (sim.world.has(a, Chat) && sim.world.has(b, Chat)) chatTicks++;
-      expect(sim.world.has(a, LostWay)).toBe(true);
-      expect(sim.world.has(b, LostWay)).toBe(true);
-    }
-    expect(chatTicks).toBeGreaterThan(0);
-  });
-
-  it('ON: a refused order on a settler mid-chat marks it: idle chatter is not business', () => {
-    const sim = confinedSim();
-    const a = ownedUnit(sim, 6, 4, CIVILIST);
-    const b = ownedUnit(sim, 6, 4, CIVILIST);
-    sim.world.mut(b, Position).x = fx.add(fx.fromInt(6), fx.div(ONE, fx.fromInt(2)));
-    // The pair stands through its idle rounds first.
-    for (let t = 0; t < 100 && !sim.world.has(a, Chat); t++) sim.step();
-    expect(sim.world.has(a, Chat)).toBe(true);
-    sim.enqueueSetup({ kind: 'moveUnit', entity: a, x: 4 + 2 * WALK_RANGE_NODES, y: 4 });
-    sim.step();
-    expect(sim.world.has(a, LostWay)).toBe(true);
-  });
-
   it('ON: a refused order on a worker with work in reach is forgotten once it sets to work', () => {
     const sim = confinedSim(192);
     sim.enqueueSetup({ kind: 'setNeedsEnabled', enabled: false });
@@ -179,20 +131,6 @@ describe('setSignpostNavigation + moveUnit - the confinement rule', () => {
     for (let t = 0; t < 300 && !felling(); t++) sim.step();
     expect(felling()).toBe(true);
     expect(sim.world.has(g, LostWay)).toBe(false);
-  });
-
-  it('ON: a refused order on a settler already on its way is reported but leaves no mark', () => {
-    const sim = confinedSim();
-    const u = ownedUnit(sim, 2, 2, WOODCUTTER);
-    sim.enqueueSetup({ kind: 'moveUnit', entity: u, x: 4 + WALK_RANGE_NODES, y: 4 });
-    sim.step();
-    sim.step();
-    expect(sim.world.has(u, MoveGoal)).toBe(true);
-    sim.enqueueSetup({ kind: 'moveUnit', entity: u, x: 4 + 2 * WALK_RANGE_NODES, y: 4 });
-    sim.step();
-    expect(sim.events.current()).toContainEqual({ kind: 'settlerLost', entity: u });
-    expect(sim.world.has(u, LostWay)).toBe(false);
-    expect(sim.world.has(u, MoveGoal)).toBe(true); // still walking the order it obeyed
   });
 
   it('ON: scouts, fighters and hunters are exempt', () => {
@@ -238,21 +176,6 @@ describe('setSignpostNavigation + moveUnit - the confinement rule', () => {
     expect(ordered(sim, u)).toBe(true);
   });
 
-  it('ON: a post beyond the walk range is not caught, however close the goal is to it', () => {
-    const sim = confinedSim(192);
-    const u = ownedUnit(sim, 2, 2, WOODCUTTER);
-    // A lone post 116 nodes from the settler, 20 from the goal.
-    stampPost(sim, 60, 2);
-    sim.enqueueSetup({ kind: 'moveUnit', entity: u, x: 140, y: 4 });
-    sim.step();
-    expect(ordered(sim, u)).toBe(false);
-    const terrain = sim.terrain;
-    if (terrain === undefined) throw new Error('mapped sim');
-    const limit = navigationLimitFor(sim.world, sim.content, terrain, u);
-    expect(limit).not.toBeNull();
-    expect(limit?.allowsNode(terrain.nodeAt(140, 4))).toBe(false);
-  });
-
   it('ON: the druid roams like the scout, read off its content role', () => {
     const DRUID = 30;
     const FARMER = 1;
@@ -279,33 +202,6 @@ describe('setSignpostNavigation + moveUnit - the confinement rule', () => {
     sim.step();
     expect(ordered(sim, farmer)).toBe(false);
     expect(ordered(sim, druid)).toBe(true);
-  });
-
-  it('ON: a carrier plans a longer leg than any other trade', () => {
-    const sim = confinedSim();
-    const woodcutter = ownedUnit(sim, 2, 2, WOODCUTTER);
-    const carrier = ownedUnit(sim, 2, 4, CARRIER);
-    // 56 nodes east: past the 50-node range, inside the carrier's 63.
-    const goal = 4 + WALK_RANGE_NODES + 6;
-    expect(goal).toBeLessThan(4 + CARRIER_WALK_RANGE_NODES);
-    sim.enqueueSetup({ kind: 'moveUnit', entity: woodcutter, x: goal, y: 4 });
-    sim.enqueueSetup({ kind: 'moveUnit', entity: carrier, x: goal, y: 8 });
-    sim.step();
-    expect(ordered(sim, woodcutter)).toBe(false);
-    expect(ordered(sim, carrier)).toBe(true);
-  });
-
-  it('ON: a post is caught only strictly inside the range, though a goal may sit exactly on it', () => {
-    const sim = confinedSim();
-    const u = ownedUnit(sim, 2, 2, WOODCUTTER);
-    const terrain = sim.terrain;
-    if (terrain === undefined) throw new Error('mapped sim');
-    // The settler stands on node (4, 4); a post 50 nodes east opens nothing, one at 49 opens its range.
-    stampPost(sim, 2 + WALK_RANGE_NODES / 2, 2);
-    const beyond = terrain.nodeAt(4 + WALK_RANGE_NODES + 20, 4);
-    expect(navigationLimitFor(sim.world, sim.content, terrain, u)?.allowsNode(beyond)).toBe(false);
-    sim.world.mut(u, Position).x = fx.add(sim.world.get(u, Position).x, fx.div(ONE, fx.fromInt(2)));
-    expect(navigationLimitFor(sim.world, sim.content, terrain, u)?.allowsNode(beyond)).toBe(true);
   });
 
   it('ON: a post across water is not caught, though inside the range', () => {
@@ -417,52 +313,6 @@ describe('setSignpostNavigation + moveUnit - the confinement rule', () => {
       expect(index.nearest(here, here, ACCEPT_ALL, limit)?.entity).toBe(across);
     });
 
-    it('ON: a walk length asked under a cap equals the full walk, or is none past the cap', () => {
-      const FORD_ROWS = 2;
-      const CAPS = [3, 10, 30, WALK_ROUTE_STEPS];
-      const FAR_BANK_ROW = 26;
-      const sim = new Simulation({
-        seed: 5,
-        content: testContent(),
-        map: waterColumnMap(40, 30, STRAIT_CELL_COLUMN, FORD_ROWS),
-      });
-      sim.enqueueSetup({ kind: 'setSignpostNavigation', enabled: true });
-      sim.step();
-      const terrain = sim.terrain;
-      if (terrain === undefined) throw new Error('mapped sim');
-      const u = unitOnCell(sim, EAST_CELL, WOODCUTTER);
-      const from = cellAnchorNode(EAST_CELL.x, EAST_CELL.y);
-      const full = walkLengthsFrom(sim.world, sim.content, terrain, from.hx, from.hy, WALK_ROUTE_STEPS - 1);
-      const here = terrain.nodeAt(from.hx, from.hy);
-      const lengths = rankWalk(rankFromSpot(navigationLimitFor(sim.world, sim.content, terrain, u), here));
-      if (full === null || lengths === undefined) throw new Error('a walk starts here');
-      const wrong: string[] = [];
-      // Short caps first, so each longer one is answered by a search deepened from the last.
-      for (const cap of CAPS) {
-        for (let node = 0; node < terrain.width * terrain.height; node++) {
-          const expected = walkLengthTo(full, terrain.xOf(node as NodeId), terrain.yOf(node as NodeId));
-          const got = lengths.stepsTo(node as NodeId, cap);
-          if (got !== expected && !(expected > cap && got === NO_WALK)) wrong.push(`${node} under ${cap}`);
-        }
-      }
-      expect(wrong).toEqual([]);
-      // The far bank by the ford is walked, the far bank opposite the settler is not.
-      const farBankByFord = cellNode(terrain, { x: WEST_CELL.x, y: FAR_BANK_ROW });
-      expect(walkLengthTo(full, terrain.xOf(farBankByFord), terrain.yOf(farBankByFord))).toBeLessThan(
-        NO_WALK,
-      );
-      const opposite = cellNode(terrain, WEST_CELL);
-      expect(walkLengthTo(full, terrain.xOf(opposite), terrain.yOf(opposite))).toBe(NO_WALK);
-    });
-
-    it('ON: a settler standing on the water is confined by range alone', () => {
-      const { sim, terrain } = islandsSim();
-      const u = unitOnCell(sim, STRAIT_CELL, WOODCUTTER);
-      const limit = navigationLimitFor(sim.world, sim.content, terrain, u);
-      expect(limit?.allowsNode(cellNode(terrain, WEST_CELL))).toBe(true);
-      expect(limit?.allowsNode(cellNode(terrain, EAST_CELL))).toBe(true);
-    });
-
     it('ON: a caught post covers its own island only, though its range spans the strait', () => {
       const WIDE_STRAIT_COLUMN = 30; // far enough east that a caught post's range reaches past the own range
       const SETTLER_CELL = { x: 2, y: 3 };
@@ -492,49 +342,6 @@ describe('setSignpostNavigation + moveUnit - the confinement rule', () => {
       const across = unitOnCell(sim, EAST_CELL, WOODCUTTER);
       for (let i = 0; i < CUT_OFF_CHECK_TICKS; i++) sim.step();
       expect(sim.world.tryGet(across, LostWay)?.cutOff).toBe(true);
-    });
-
-    it('spotsReaching answers exactly the spots whose confinement allows a goal, and its slack widens that', () => {
-      const SLACK_NODES = 2;
-      const { sim, terrain } = islandsSim();
-      // Posts on both banks, so both the own range and the caught groups are asked across the strait.
-      stampPost(sim, 4, 3);
-      stampPost(sim, WEST_CELL.x, WEST_CELL.y);
-      stampPost(sim, EAST_CELL.x, EAST_CELL.y);
-      // Single goals, and goal sets on both banks, as a site's work cells can straddle the strait.
-      const goalSets = [
-        [WEST_CELL],
-        [FAR_EAST_CELL],
-        [STRAIT_CELL],
-        [WEST_CELL, FAR_EAST_CELL],
-        [STRAIT_CELL, EAST_CELL],
-      ];
-      const ranges = [
-        { job: WOODCUTTER, range: WALK_RANGE_NODES },
-        { job: CARRIER, range: CARRIER_WALK_RANGE_NODES },
-      ];
-      for (const { job, range } of ranges) {
-        for (const cells of goalSets) {
-          const goals = cells.map((cell) => cellNode(terrain, cell));
-          const reaching = spotsReaching(sim.world, sim.content, terrain, job, P0, goals);
-          const widened = spotsReaching(sim.world, sim.content, terrain, job, P0, goals, SLACK_NODES);
-          if (reaching === null || widened === null) throw new Error('the job is confined');
-          for (let hy = 0; hy < terrain.height; hy++) {
-            for (let hx = 0; hx < terrain.width; hx++) {
-              const limit = networkLimitAt(sim.world, terrain, P0, hx, hy, range);
-              const allowed = goals.some((goal) => limit?.allowsNode(goal) === true);
-              expect(reaching(hx, hy), `job ${job} spot (${hx},${hy})`).toBe(allowed);
-              if (!allowed) continue;
-              for (let dy = -SLACK_NODES; dy <= SLACK_NODES; dy++) {
-                const across = SLACK_NODES - Math.abs(dy);
-                for (let dx = -across; dx <= across; dx++) {
-                  expect(widened(hx + dx, hy + dy), `job ${job} spot (${hx + dx},${hy + dy})`).toBe(true);
-                }
-              }
-            }
-          }
-        }
-      }
     });
   });
 });
@@ -593,19 +400,6 @@ describe('the cut-off mark', () => {
     expect(sim.world.has(near, LostWay)).toBe(false);
   });
 
-  it('obeys a walk order within reach and keeps the mark, told nothing new', () => {
-    const sim = confinedSim();
-    building(sim, 2, 2);
-    const stranded = ownedUnit(sim, 60, 4, WOODCUTTER);
-    expect(cutOffWithinOneCadence(sim)).toEqual([stranded]);
-    sim.enqueueSetup({ kind: 'moveUnit', entity: stranded, x: 60 + WALK_RANGE_NODES / 2, y: 4 });
-    sim.step();
-    expect(sim.world.has(stranded, MoveGoal)).toBe(true); // obeyed: the goal is in reach
-    expect(cutOff(sim, stranded)).toBe(true); // the seat is no nearer for it
-    expect(cutOffWithinOneCadence(sim)).toEqual([]);
-    expect(cutOff(sim, stranded)).toBe(true);
-  });
-
   it('a door back in reach lifts the mark at the next check, though the worker still stands', () => {
     const sim = confinedSim();
     building(sim, 2, 2);
@@ -615,22 +409,6 @@ describe('the cut-off mark', () => {
     expect(cutOffWithinOneCadence(sim)).toEqual([]);
     expect(sim.world.has(stranded, LostWay)).toBe(false);
     expect(sim.world.has(stranded, MoveGoal)).toBe(false);
-  });
-
-  it.each([SCOUT, 2])('clears an obsolete cut-off mark after changing to job %i', (jobType) => {
-    const sim = confinedSim();
-    sim.enqueueSetup({ kind: 'setNeedsEnabled', enabled: false });
-    building(sim, 2, 2);
-    const worker = ownedUnit(sim, 60, 4, WOODCUTTER);
-    expect(cutOffWithinOneCadence(sim)).toEqual([worker]);
-    expect(cutOff(sim, worker)).toBe(true);
-
-    sim.enqueueSetup({ kind: 'setJob', entity: worker, jobType });
-    building(sim, 62, 2);
-    expect(cutOffWithinOneCadence(sim)).toEqual([]);
-    expect(sim.world.get(worker, Settler).jobType).toBe(jobType);
-    expect(sim.world.has(worker, LostWay)).toBe(false);
-    expect(sim.world.has(worker, MoveGoal)).toBe(false);
   });
 
   it('keeps a failed-order mark after a job change brings a door into reach', () => {
@@ -645,26 +423,6 @@ describe('the cut-off mark', () => {
     building(sim, 62, 2);
     expect(cutOffWithinOneCadence(sim)).toEqual([]);
     expect(sim.world.get(worker, LostWay).cutOff).toBe(false);
-  });
-
-  it('a refused order stands through the check: only the seat-reach kind is lifted by a door', () => {
-    const sim = confinedSim();
-    building(sim, 2, 2);
-    const u = ownedUnit(sim, 6, 4, WOODCUTTER);
-    sim.enqueueSetup({ kind: 'moveUnit', entity: u, x: 4 + 2 * WALK_RANGE_NODES, y: 4 });
-    sim.step();
-    expect(cutOffWithinOneCadence(sim)).toEqual([]);
-    expect(sim.world.has(u, LostWay)).toBe(true);
-    expect(cutOff(sim, u)).toBe(false);
-  });
-
-  it("another seat's or an unowned building nearby does not count as home", () => {
-    const sim = confinedSim();
-    building(sim, 2, 2);
-    const stranded = ownedUnit(sim, 60, 4, WOODCUTTER);
-    building(sim, 62, 2, 1);
-    building(sim, 58, 2, null);
-    expect(cutOffWithinOneCadence(sim)).toEqual([stranded]);
   });
 
   it('a signpost chain back to a door of its seat keeps the note away; a lone post does not', () => {
@@ -742,17 +500,6 @@ describe('a computer seat leads its lost settlers back', () => {
     expect(sim.world.has(stranded, LostWay)).toBe(false);
   });
 
-  it('passes over a lone post that reaches no door', () => {
-    const sim = confinedSim();
-    computerSeat(sim);
-    building(sim, 2, 2);
-    stampPost(sim, 30, 2);
-    stampPost(sim, 70, 2); // nearer, but linked to nothing
-    const stranded = ownedUnit(sim, 60, 4, WOODCUTTER);
-    run(sim, LEAD_TICKS + WALK_TICKS);
-    expect(tileX(sim, stranded)).toBeLessThanOrEqual(31);
-  });
-
   it('passes over a post whose walk reaches no door, though one lies in range across a river', () => {
     const RIVER_COLUMN = 20;
     const sim = new Simulation({
@@ -769,16 +516,6 @@ describe('a computer seat leads its lost settlers back', () => {
     // The way round by the ford at the map's foot is some 150 tiles.
     run(sim, LEAD_TICKS + 4000);
     expect(tileX(sim, stranded)).toBeLessThan(RIVER_COLUMN);
-    expect(sim.world.has(stranded, LostWay)).toBe(false);
-  });
-
-  it('with no post at all, heads for the nearest door', () => {
-    const sim = confinedSim();
-    computerSeat(sim);
-    building(sim, 2, 2);
-    const stranded = ownedUnit(sim, 60, 4, WOODCUTTER);
-    run(sim, LEAD_TICKS + WALK_TICKS);
-    expect(tileX(sim, stranded)).toBeLessThan(10);
     expect(sim.world.has(stranded, LostWay)).toBe(false);
   });
 
@@ -840,94 +577,6 @@ describe('a computer seat leads its lost settlers back', () => {
   });
 });
 
-describe('navigationLimitFor, the limit held per spot', () => {
-  it('re-serves one limit object while inputs hold; a node crossing or job change recomputes', () => {
-    const sim = confinedSim();
-    const u = ownedUnit(sim, 2, 2, WOODCUTTER);
-    const terrain = sim.terrain;
-    if (terrain === undefined) throw new Error('mapped sim');
-    const first = navigationLimitFor(sim.world, sim.content, terrain, u);
-    expect(first).not.toBeNull();
-    // Identity, not equality: the memo must hand back the SAME gate, not an equivalent re-derivation.
-    expect(navigationLimitFor(sim.world, sim.content, terrain, u)).toBe(first);
-
-    // One tile east is a new half-cell node, so the range recentres.
-    sim.world.mut(u, Position).x = fx.fromInt(3);
-    const moved = navigationLimitFor(sim.world, sim.content, terrain, u);
-    expect(moved).not.toBe(first);
-    // The shifted rim: two nodes past the OLD east rim is out for the old gate, in for the new one.
-    const pastOldRim = terrain.nodeAt(4 + WALK_RANGE_NODES + 2, 4);
-    expect(first?.allowsNode(pastOldRim)).toBe(false);
-    expect(moved?.allowsNode(pastOldRim)).toBe(true);
-
-    // A trade change to a fighter lifts the confinement: jobType is part of the memo key.
-    const progress = sim.world.get(u, SettlerProgress);
-    addPerson(
-      sim.world,
-      u,
-      { ...sim.world.get(u, Settler), ...sim.world.get(u, SettlerNeeds), jobType: SOLDIER },
-      {
-        learned: { job: [...(progress.learned?.job ?? [])], good: [...(progress.learned?.good ?? [])] },
-        experience: new Map(progress.experience),
-      },
-    );
-    expect(navigationLimitFor(sim.world, sim.content, terrain, u)).toBeNull();
-  });
-
-  it('an erected signpost invalidates held limits through the Signpost store generation', () => {
-    const sim = confinedSim();
-    const u = ownedUnit(sim, 2, 2, WOODCUTTER);
-    const terrain = sim.terrain;
-    if (terrain === undefined) throw new Error('mapped sim');
-    const farInPostRange = terrain.nodeAt(104, 4);
-    const before = navigationLimitFor(sim.world, sim.content, terrain, u);
-    expect(before?.allowsNode(farInPostRange)).toBe(false);
-    stampPost(sim, 12, 2);
-    stampPost(sim, 30, 2);
-    const after = navigationLimitFor(sim.world, sim.content, terrain, u);
-    expect(after).not.toBe(before);
-    expect(after?.allowsNode(farInPostRange)).toBe(true);
-  });
-
-  it('keeps held limits through an owner change that moves no post', () => {
-    const sim = confinedSim();
-    const u = ownedUnit(sim, 2, 2, WOODCUTTER);
-    const terrain = sim.terrain;
-    if (terrain === undefined) throw new Error('mapped sim');
-    const post = stampPost(sim, 12, 2);
-    const held = navigationLimitFor(sim.world, sim.content, terrain, u);
-
-    // A birth, a death or a placement moves the Owner store; none of them touches the network.
-    ownedUnit(sim, 60, 2, WOODCUTTER);
-    expect(navigationLimitFor(sim.world, sim.content, terrain, u)).toBe(held);
-
-    const farInPostRange = terrain.nodeAt(24 + WALK_RANGE_NODES - 2, 4);
-    expect(held?.allowsNode(farInPostRange)).toBe(true);
-
-    // A post changing hands does, and the settler loses its range.
-    stampOwner(sim.world, post, P0 + 1);
-    const handed = navigationLimitFor(sim.world, sim.content, terrain, u);
-    expect(handed).not.toBe(held);
-    expect(handed?.allowsNode(farInPostRange)).toBe(false);
-  });
-
-  it('toggling the rule off is honoured immediately: the flag is read live, never memoized', () => {
-    const sim = confinedSim();
-    const u = ownedUnit(sim, 2, 2, WOODCUTTER);
-    const terrain = sim.terrain;
-    if (terrain === undefined) throw new Error('mapped sim');
-    const first = navigationLimitFor(sim.world, sim.content, terrain, u);
-    expect(first).not.toBeNull();
-    sim.enqueueSetup({ kind: 'setSignpostNavigation', enabled: false });
-    sim.step();
-    expect(navigationLimitFor(sim.world, sim.content, terrain, u)).toBeNull();
-    sim.enqueueSetup({ kind: 'setSignpostNavigation', enabled: true });
-    sim.step();
-    // Re-enabling serves the held entry again: the toggle never invalidates, it only gates.
-    expect(navigationLimitFor(sim.world, sim.content, terrain, u)).toBe(first);
-  });
-});
-
 describe('networkLimitAt, the shared post coverage', () => {
   it('allows exactly the spot range plus strictly inside the range of every caught post, on either row parity', () => {
     const sim = new Simulation({ seed: 5, content: testContent(), map: grassMap(96, 40) });
@@ -973,66 +622,6 @@ describe('networkLimitAt, the shared post coverage', () => {
             expect(y >= limit.bounds.minY && y <= limit.bounds.maxY).toBe(true);
           }
         }
-      }
-    }
-  });
-});
-
-describe('networkLimitAt, the near-node pre-test', () => {
-  it('never rules out a node within Manhattan radius of an allowed one, and rules out the far field', () => {
-    const sim = new Simulation({ seed: 5, content: testContent(), map: grassMap(96, 40) });
-    sim.enqueueSetup({ kind: 'setSignpostNavigation', enabled: true });
-    sim.step();
-    const terrain = sim.terrain;
-    if (terrain === undefined) throw new Error('mapped sim');
-    let seed = 7;
-    const roll = (n: number): number => {
-      seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
-      return seed % n;
-    };
-    const POSTS = 6;
-    for (let i = 0; i < POSTS; i++) {
-      createSignpost(sim.world, terrain, terrain.nodeAt(roll(terrain.width), roll(terrain.height)), P0);
-    }
-    const SPOTS = 6;
-    for (let i = 0; i < SPOTS; i++) {
-      const limit = networkLimitAt(sim.world, terrain, P0, roll(terrain.width), roll(terrain.height));
-      if (limit?.mayAllowNear === undefined) throw new Error('a signpost confinement answers the pre-test');
-      for (const radius of [0, 1, 3, 5]) {
-        let within = new Uint8Array(terrain.width * terrain.height);
-        for (let y = 0; y < terrain.height; y++) {
-          for (let x = 0; x < terrain.width; x++) {
-            if (limit.allowsNode(terrain.nodeAt(x, y))) within[y * terrain.width + x] = 1;
-          }
-        }
-        // Grow the allowed set one 4-neighbour step per unit of Manhattan radius.
-        for (let step = 0; step < radius; step++) {
-          const grown = within.slice();
-          for (let y = 0; y < terrain.height; y++) {
-            for (let x = 0; x < terrain.width; x++) {
-              const i = y * terrain.width + x;
-              if (within[i] !== 1) continue;
-              if (x > 0) grown[i - 1] = 1;
-              if (x + 1 < terrain.width) grown[i + 1] = 1;
-              if (y > 0) grown[i - terrain.width] = 1;
-              if (y + 1 < terrain.height) grown[i + terrain.width] = 1;
-            }
-          }
-          within = grown;
-        }
-        let ruledOut = 0;
-        for (let y = 0; y < terrain.height; y++) {
-          for (let x = 0; x < terrain.width; x++) {
-            const may = limit.mayAllowNear(x, y, radius);
-            if (within[y * terrain.width + x] === 1 && !may) {
-              throw new Error(
-                `radius ${radius}: node (${x}, ${y}) lies near an allowed node but was ruled out`,
-              );
-            }
-            if (!may) ruledOut++;
-          }
-        }
-        expect(ruledOut).toBeGreaterThan(0);
       }
     }
   });

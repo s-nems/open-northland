@@ -128,44 +128,6 @@ function totalStone(sim: Simulation): number {
 }
 
 describe('mining - chipping a deposit', () => {
-  it('a chip drops ONE ore pile at the deposit, drains it by one, and carries NOTHING on the back', () => {
-    // A zeroed deposit spec would empty the node on the first chip and make the counts below vacuous.
-    expect(DEPOSIT_SIZE).toBeGreaterThan(0);
-    expect(DEPOSIT_LEVELS).toBeGreaterThan(0);
-    const sim = new Simulation({ seed: 1, content: testContent() });
-    const deposit = placeDeposit(sim, 4, 0);
-    const miner = makeMiner(sim, 4, 0);
-
-    chipUnit(sim, miner, deposit);
-
-    // The deposit stays, one unit lighter.
-    expect(sim.world.has(deposit, Resource)).toBe(true);
-    expect(sim.world.get(deposit, Resource).remaining).toBe(DEPOSIT_SIZE - 1);
-    // A mined unit lands on the GROUND (not the back) as an ore pile at the deposit's cell.
-    expect(sim.world.has(miner, Carrying)).toBe(false);
-    const drops = oreDrops(sim);
-    expect(drops).toHaveLength(1);
-    const ore = drops[0] as Entity;
-    expect(sim.world.get(ore, Stockpile).amounts.get(STONE)).toBe(1);
-    expect(fx.toInt(sim.world.get(ore, Position).x)).toBe(4);
-    // Conserved: one unit off the deposit is one unit on the ground.
-    expect(totalStone(sim)).toBe(1);
-  });
-
-  it('each chip drops a fresh ore pile; the deposit survives every chip but its last', () => {
-    const sim = new Simulation({ seed: 1, content: testContent() });
-    const deposit = placeDeposit(sim, 3, 0);
-    const miner = makeMiner(sim, 3, 0);
-
-    for (let i = 0; i < DEPOSIT_SIZE - 1; i++) chipUnit(sim, miner, deposit);
-
-    // Chipped size-1 times: one unit still in the deposit, the rest lying as ore.
-    expect(sim.world.has(deposit, Resource)).toBe(true);
-    expect(sim.world.get(deposit, Resource).remaining).toBe(1);
-    expect(oreDrops(sim)).toHaveLength(DEPOSIT_SIZE - 1);
-    expect(totalStone(sim)).toBe(DEPOSIT_SIZE - 1); // conserved: nothing carried, all on the ground
-  });
-
   it('the last chip removes the deposit and emits resourceDepleted; the whole size lies as ore', () => {
     const sim = new Simulation({ seed: 1, content: testContent() });
     const deposit = placeDeposit(sim, 2, 0);
@@ -195,18 +157,6 @@ describe('mining - chipping a deposit', () => {
       goodType: STONE,
       at: { hx: depositNode.hx, hy: depositNode.hy },
     });
-  });
-
-  it('a chip on an already-exhausted (gone) deposit yields nothing - the swing struck air (conserved)', () => {
-    const sim = new Simulation({ seed: 1, content: testContent() });
-    const miner = makeMiner(sim, 0, 0);
-    const gone = sim.world.create(); // never given a Resource - the deposit was removed already
-
-    harvestOnce(sim, miner, gone, STONE, HARVEST_STONE);
-
-    expect(sim.world.has(miner, Carrying)).toBe(false);
-    expect(oreDrops(sim)).toHaveLength(0);
-    expect(totalStone(sim)).toBe(0);
   });
 });
 

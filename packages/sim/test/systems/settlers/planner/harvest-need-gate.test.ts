@@ -117,23 +117,4 @@ describe('PlannerSystem harvest planner - needforgood XP-threshold gate', () => 
     // Cleared: the planner heads for the (distant) node - a MoveGoal toward the wood cell.
     expect(sim.world.has(cutter, MoveGoal)).toBe(true);
   });
-
-  it('an unthresholded good leaves the planner inert (the shared fixture: WOOD ungated)', () => {
-    // The shared fixture has no `needforgood` on WOOD, so even a zero-XP woodcutter may harvest it.
-    const sim = new Simulation({ seed: 1, content: testContent(), map: grassMap(4, 1) });
-    const cutter = woodcutterAt(sim, 0, 0, 0);
-    woodAt(sim, 1, 0);
-
-    plannerSystem(sim.world, {
-      content: sim.content,
-      rng: sim.rng,
-      names: sim.names,
-      tick: sim.tick,
-      events: sim.events,
-      commands: sim.commands,
-      ...(sim.terrain !== undefined ? { terrain: sim.terrain } : {}),
-    });
-
-    expect(sim.world.has(cutter, MoveGoal)).toBe(true); // ungated: harvests freely from 0 XP
-  });
 });

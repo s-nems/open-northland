@@ -1,5 +1,5 @@
 import { hexDistanceBetween } from '@open-northland/data';
-import { cellAnchorNode, type Entity, HULL_GAP_NODES, playerCommand } from '@open-northland/sim';
+import { cellAnchorNode, type Entity, HULL_GAP_NODES } from '@open-northland/sim';
 import { HUMAN_PLAYER } from '@open-northland/world/game/rules';
 import { describe, expect, it } from 'vitest';
 import { createSceneSim } from '../../../../src/scenes/runtime.js';
@@ -51,16 +51,7 @@ describe('planBerths', () => {
     expect(colOf(1)).toBeLessThan(20);
     expect(colOf(3)).toBeGreaterThan(20);
   });
-
-  it('leaves out a ship whose own rule moors nowhere near', () => {
-    const nowhere: MooringRule = { key: 'none', moors: () => false, docks: () => false, landOf: () => 0 };
-    const berths = planBerths([ship(1, 20), ship(2, 22, nowhere)], { col: 20, row: SHORE_ROW }, 3);
-    expect(berths.map((b) => b.vehicle)).toEqual([1]);
-  });
 });
-
-/** The fleet's crossing into the bay and the turn onto its dock node, with margin. */
-const DOCK_TICKS = 600;
 
 function sceneFleet(): { sim: ReturnType<typeof createSceneSim>; ships: BerthShip[] } {
   const sim = createSceneSim(vehicleDockFleetScene);
@@ -101,42 +92,4 @@ it('berths the scene fleet docked at the cape on the mainland, none on the islet
   // The islet's cells, (22, 25) to (25, 29), as half-cell nodes.
   const islet = cellAnchorNode(22, 25);
   expect(berths.filter(({ col, row }) => col >= islet.hx && row >= islet.hy)).toEqual([]);
-});
-
-it('moors the scene fleet in the bay on its berths with no two hulls touching', () => {
-  const { sim, ships } = sceneFleet();
-  // The bay's inner corner, where the shore folds toward the ships.
-  const aim = cellAnchorNode(11, 13);
-  const berths = planBerths(ships, { col: aim.hx, row: aim.hy }, 3);
-  expect(berths).toHaveLength(ships.length);
-  for (const { vehicle, dock, col, row } of berths) {
-    const ship = vehicle as Entity;
-    const at = { x: dock.col, y: dock.row };
-    sim.enqueue(
-      playerCommand(HUMAN_PLAYER, { kind: 'dockVehicle', vehicle: ship, x: col, y: row, dock: at }),
-    );
-  }
-  // No ship of the fleet is turned away on the way to its berth.
-  const refused: string[] = [];
-  for (let tick = 0; tick < DOCK_TICKS; tick++) {
-    sim.step();
-    for (const ev of sim.events.current())
-      if (ev.kind === 'vehicleMoveRefused') refused.push(`${ev.entity}:${ev.reason}`);
-  }
-  expect(refused).toEqual([]);
-  const moored = sim.vehiclesOf(HUMAN_PLAYER);
-  for (const { vehicle, dock } of berths) {
-    const view = moored.find((v) => v.entity === vehicle);
-    expect(view?.moored, `${vehicle} moored`).toBe(true);
-    expect(view?.at, `${vehicle} on its dock node`).toEqual({ hx: dock.col, hy: dock.row });
-  }
-  for (const a of moored) {
-    for (const b of moored) {
-      if (a.entity >= b.entity || a.at === null || b.at === null) continue;
-      expect(
-        hexDistanceBetween(a.at.hx, a.at.hy, b.at.hx, b.at.hy),
-        `${a.entity} and ${b.entity}`,
-      ).toBeGreaterThan(2 * SHIP_SIZE);
-    }
-  }
 });

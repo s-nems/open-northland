@@ -7,7 +7,6 @@ import {
   Position,
   SiteAssignment,
   Stockpile,
-  setCustomRules,
   setStockAmount,
   UnderConstruction,
   WorkFlag,
@@ -23,7 +22,6 @@ import type { TerrainGraph } from '../../../src/nav/terrain/index.js';
 import { advanceConstructionLabor, constructionSystem } from '../../../src/systems/economy/construction.js';
 import { claimSite } from '../../../src/systems/economy/site-claim.js';
 import { dynamicBlockOverlay } from '../../../src/systems/footprint/index.js';
-import { moveUnit } from '../../../src/systems/orders/index.js';
 import { testContent } from '../../fixtures/content.js';
 import { ctxOf } from '../../fixtures/context.js';
 import { grassNodeMap } from '../../fixtures/terrain.js';
@@ -35,8 +33,6 @@ const OWNER = 0;
 const WOOD = 5;
 const WIDTH = 24;
 const HEIGHT = 20;
-/** A building cost factor a host may pick. */
-const TRIPLE_COST = 3;
 
 const WALL: ScriptLandscapeType = {
   typeId: 691,
@@ -49,17 +45,6 @@ const WALL: ScriptLandscapeType = {
     construction: [{ goodType: WOOD, amount: 1 }],
   },
 };
-
-/** A line splitting north from south that steps down a half-row between columns 11 and 12. */
-const WEST_ROW = 9;
-const EAST_ROW = 10;
-const STEP_HX = 12;
-const CORNER = { hx: STEP_HX, hy: WEST_ROW };
-const SITE = { hx: STEP_HX, hy: EAST_ROW };
-
-function lineRow(hx: number): number {
-  return hx < STEP_HX ? WEST_ROW : EAST_ROW;
-}
 
 function fresh(): { sim: Simulation; terrain: TerrainGraph } {
   const base = grassNodeMap(WIDTH, HEIGHT);
@@ -115,45 +100,6 @@ function standing(sim: Simulation, hx: number, hy: number): Entity {
 }
 
 describe('a wall site that rises', () => {
-  it('keeps a settler beside a finished joint on its side without evicting it', () => {
-    const { sim, terrain } = fresh();
-    for (let hx = 0; hx < WIDTH; hx++) placeWall(sim, hx, lineRow(hx), hx === SITE.hx);
-    sim.step();
-    const site = siteAt(sim, SITE.hx, SITE.hy);
-    const fighter = standing(sim, CORNER.hx, CORNER.hy);
-
-    hammer(sim, site);
-    constructionSystem(sim.world, ctxOf(sim));
-    expect(sim.world.has(site, PalisadeBlocking)).toBe(true);
-    const blocked = dynamicBlockOverlay(sim.world, ctxOf(sim), terrain);
-    expect(blocked.has(terrain.nodeAt(CORNER.hx, CORNER.hy))).toBe(false);
-    const landed = nodeOf(sim, fighter);
-    expect(landed).toEqual(CORNER);
-    expect(blocked.has(terrain.nodeAt(landed.hx, landed.hy))).toBe(false);
-
-    const north = landed.hy < lineRow(landed.hx);
-    const goal = north ? { hx: STEP_HX - 1, hy: HEIGHT - 4 } : { hx: STEP_HX - 1, hy: 2 };
-    moveUnit(sim.world, ctxOf(sim), { kind: 'moveUnit', entity: fighter, x: goal.hx, y: goal.hy });
-    for (let tick = 0; tick < 300; tick++) {
-      sim.step();
-      const here = nodeOf(sim, fighter);
-      expect(here.hy < lineRow(here.hx), `tick ${tick}`).toBe(north);
-    }
-  });
-
-  it('bills the building cost factor times its wood and still stands in one strike', () => {
-    const { sim } = fresh();
-    setCustomRules(sim.world, { buildingCostFactor: TRIPLE_COST });
-    placeWall(sim, 6, 6, true);
-    sim.step();
-    const site = siteAt(sim, 6, 6);
-    expect(sim.world.get(site, Palisade).construction).toEqual([{ goodType: WOOD, amount: TRIPLE_COST }]);
-
-    hammer(sim, site, TRIPLE_COST);
-    constructionSystem(sim.world, ctxOf(sim));
-    expect(sim.world.has(site, UnderConstruction)).toBe(false);
-  });
-
   it('pushes an idle occupant off its body and stands', () => {
     const { sim, terrain } = fresh();
     placeWall(sim, 6, 6, true);

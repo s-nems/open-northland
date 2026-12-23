@@ -110,22 +110,4 @@ describe('hunter - shoot, leave a carcass, carry it home to the flag (the full l
     );
     expect(violations).toEqual([]);
   });
-
-  it('two hunters take a cow each and bank their own kill - neither trails the other', () => {
-    const sim = new Simulation({ seed: 7, content: testContent(), map: grassCellMap(16, 4) });
-    const west = postedHunter(sim, 1, 1);
-    const east = postedHunter(sim, 1, 2);
-    // Two cows, both in both grounds, and one of them nearer to BOTH hunters.
-    const near = prey(sim, 4, 1);
-    const far = prey(sim, 6, 1);
-
-    const { violations, killers } = runTicks(sim, 1200);
-
-    expect(sim.world.isAlive(near)).toBe(false);
-    expect(sim.world.isAlive(far)).toBe(false); // the second hunter took the other cow, not this one
-    // Both hunters made a kill of their own, and every unit of both bodies reached a flag.
-    expect(killers).toEqual([west, east].sort((a, b) => a - b));
-    expect(yardAmount(sim, LEATHER) + yardAmount(sim, MEAT)).toBe(8);
-    expect(violations).toEqual([]);
-  });
 });

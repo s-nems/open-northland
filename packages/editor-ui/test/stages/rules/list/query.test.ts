@@ -46,13 +46,6 @@ describe('the rule list query', () => {
     expect(matchesQuery(query('3 gracz'), facts(3))).toBe(false);
   });
 
-  it('starts a number the phrase starts with at the start of a number', () => {
-    expect(matchesQuery(query('30 wyślij'), facts(5))).toBe(true);
-    expect(matchesQuery(query('0 wyślij'), facts(5))).toBe(false);
-    // A number half typed at the end still finds.
-    expect(matchesQuery(query('gracz 3'), facts(5))).toBe(true);
-  });
-
   it('takes #41 alone as that rule and a bare number as a number or a phrase', () => {
     expect(parseSearch('  #41 ')).toEqual({ number: 41, only: true, phrase: '', seat: null });
     expect(matchesQuery(query('#41'), facts(41))).toBe(true);

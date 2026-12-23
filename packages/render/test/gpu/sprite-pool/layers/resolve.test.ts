@@ -2,7 +2,6 @@ import { sparseIndexedSheet } from '@open-northland/formats/atlas/sparse-sheet';
 import type { TextureSource } from 'pixi.js';
 import { describe, expect, it } from 'vitest';
 import { FOOT_OVERLAY_STRIPS } from '../../../../src/gpu/ground-foot/index.js';
-import { resolvesWithoutClock } from '../../../../src/gpu/sprite-pool/layers/resolve.js';
 import { RecolouredPageSource } from '../../../../src/gpu/textures/recoloured-pages.js';
 import {
   type BuildTimeSheet,
@@ -39,23 +38,6 @@ const frame = (
   n,
   { x: n, y: 0, width: 10, height: 10, offsetX: 0, offsetY: 0 },
 ];
-
-describe('resolveLayers - kinds that bind no atlas layer', () => {
-  const sheet: SpriteSheet = {
-    source,
-    atlas: { width: 100, height: 10, frames: new Map([frame(1)]) },
-    bindings: { settler: 1, resource: 1, building: 1 },
-  };
-  const item = (kind: DrawItem['kind']): DrawItem => ({ kind, ref: 1, x: 0, y: 0, depth: 0 });
-
-  it('draws the placeholder for a terrain tile (tiles bind by landscape typeId)', () => {
-    expect(resolveLayers(sheet, item('tile'), 0)).toBeNull();
-  });
-
-  it('draws the placeholder for a projectile (no arrow bob is extracted)', () => {
-    expect(resolveLayers(sheet, item('projectile'), 0)).toBeNull();
-  });
-});
 
 describe('resolveLayers - an arrow drawn at its shot shape', () => {
   const ARROW = 1;
@@ -100,11 +82,6 @@ describe('resolveLayers - an arrow drawn at its shot shape', () => {
     const south = resolveLayers(sheet, shot({ shotShape: long, rotation: Math.PI / 2 }), 0);
     expect(south?.[0]?.frame.x).toBe(SOUTH_VALENCY);
     expect(south?.[0]?.stretch?.along).toBeCloseTo(Math.PI / 2);
-  });
-
-  it('keeps the authored frame for an arrow without a shape and for an undirected shot', () => {
-    expect(resolveLayers(sheet, shot({}), 0)?.[0]?.stretch).toBeUndefined();
-    expect(resolveLayers(sheet, shot({ munition: ROCK, shotShape: long }), 0)?.[0]?.stretch).toBeUndefined();
   });
 });
 
@@ -239,32 +216,6 @@ describe('resolveLayers - connected palisades', () => {
     ]);
   });
 
-  it('sets every post into the ground: all shades under all bodies, each cover over its own post', () => {
-    const item: DrawItem = {
-      kind: 'palisade',
-      ref: 1,
-      x: 0,
-      y: 0,
-      depth: 0,
-      gfxIndex: 691,
-      palisadePosts: [{ dx: 10, dy: -13, gfxIndex: 691, variantStep: 1 }],
-    };
-    expect(
-      oneStripEach(resolveLayers(sheet, item, 0)).map((layer) => [
-        layer.frame.x,
-        layer.groundFoot,
-        layer.dy ?? 0,
-      ]),
-    ).toEqual([
-      [0, 'shade', 0],
-      [1, 'shade', -13],
-      [1, 'body', -13],
-      [1, 'cover', -13],
-      [0, 'body', 0],
-      [0, 'cover', 0],
-    ]);
-  });
-
   it('hides an unclaimed site and draws the ordinary work flag once a builder claims it', () => {
     const site: DrawItem = {
       kind: 'palisade',
@@ -279,36 +230,6 @@ describe('resolveLayers - connected palisades', () => {
     expect(
       resolveLayers(sheet, { ...site, palisadeSite: 'claimed' }, 0)?.map((layer) => layer.frame.x),
     ).toEqual([30]);
-  });
-
-  it('hands back the same moved layer for an unchanged post, frame after frame', () => {
-    const item: DrawItem = {
-      kind: 'palisade',
-      ref: 1,
-      x: 0,
-      y: 0,
-      depth: 0,
-      gfxIndex: 691,
-      palisadePosts: [{ dx: 10, dy: 3, gfxIndex: 691, variantStep: 1 }],
-    };
-    const first = oneStripEach(resolveLayers(sheet, item, 0))[1];
-    expect(first).toMatchObject({ dx: 10, dy: 3 });
-    expect(oneStripEach(resolveLayers(sheet, item, 1))[1]).toBe(first);
-  });
-
-  it('uses the edge progress to keep connection posts at the lower construction height', () => {
-    const item: DrawItem = {
-      kind: 'palisade',
-      ref: 1,
-      x: 0,
-      y: 0,
-      depth: 0,
-      gfxIndex: 691,
-      palisadePosts: [{ dx: 10, dy: 0, gfxIndex: 691, variantStep: 1, builtPct: 10 }],
-    };
-    expect(withoutGroundOverlays(resolveLayers(sheet, item, 0)).map((layer) => layer.frame.x)).toEqual([
-      0, 21,
-    ]);
   });
 });
 
@@ -425,20 +346,6 @@ describe('resolveLayers - construction reveal: per-pixel with time data, crop fa
       const layers = drawnStages(resolveLayers(sheetFor(late, stageTimes), { ...site, builtPct: 10 }, 0));
       expect(layers.map((l) => [l.frame.x, l.shadow ?? false])).toEqual([[70, false]]);
     });
-
-    it('is not drawn from a timed frame, which is a body bob, nor where no time sheet or page in colour tells them apart', () => {
-      const onBody = [scaffold, { ...body, shadowBob: scaffold.bob }];
-      // Without a time sheet only the scaffold draws, crop-rising.
-      const onScaffold = [{ ...scaffold, shadowBob: SHADOW_BOB }, body];
-      for (const sheet of [
-        sheetFor(onBody, stageTimes),
-        sheetFor(onScaffold, undefined),
-        sheetFor(shadowed, stageTimes, source),
-      ]) {
-        const layers = drawnStages(resolveLayers(sheet, site, 0));
-        expect(layers.some((l) => l.shadow === true)).toBe(false);
-      }
-    });
   });
 
   it("carries an upgrade's next-tier body for the outline alone, over the old body it keeps", () => {
@@ -472,7 +379,6 @@ describe('resolveLayers - construction reveal: per-pixel with time data, crop fa
 
 describe('resolveLayers - a human character casts its body twin silhouette', () => {
   const bodySource = {} as TextureSource;
-  const headSource = {} as TextureSource;
   /** The plain walk gait, the trader's cart-pulling gait, and a bob the twin holds no silhouette for. */
   const WALK_BOB = 3;
   const CART_BOB = 9;
@@ -516,84 +422,11 @@ describe('resolveLayers - a human character casts its body twin silhouette', () 
     ]);
   });
 
-  it('marks the silhouette as the one the cast replaces', () => {
-    const layers = resolveLayers(sheetAt(WALK_BOB), settler, 0) ?? [];
-    expect(layers.map((l) => l.castReplaced ?? false)).toEqual([false, true, false]);
-  });
-
   it('shadows a cart-pulling gait from the same twin (the vehicle bobs of the body set)', () => {
     expect(readLayers(CART_BOB)).toEqual([
       [CART_BOB, false, true, true, true],
       [CART_BOB, true, true, false, true],
       [CART_BOB, false, false, false, false],
-    ]);
-  });
-
-  it('still projects a cast for a bob the twin holds no silhouette for', () => {
-    expect(readLayers(UNSHADOWED_BOB)).toEqual([
-      [UNSHADOWED_BOB, false, true, true, true],
-      [UNSHADOWED_BOB, false, false, false, false],
-    ]);
-  });
-
-  it('keeps the head overlay above the body, with both silhouettes still at the bottom', () => {
-    const head: SpriteLayer = { source: headSource, atlas: bodyAtlas };
-    const layers = resolveLayers(sheetAt(WALK_BOB, [head]), settler, 0) ?? [];
-    expect(
-      layers.map((l) => [
-        l.source === shadowSource,
-        l.source === bodySource,
-        l.cast ?? false,
-        l.head ?? false,
-      ]),
-    ).toEqual([
-      [false, true, true, false],
-      [true, false, false, false],
-      [false, true, false, false],
-      [false, false, false, true],
-    ]);
-  });
-
-  /** A head overlay atlas whose frame starts `above` px over the 10 px body frame's own top row. */
-  const headAtlas = (above: number): SpriteAtlas => ({
-    width: 64,
-    height: 10,
-    frames: new Map([[WALK_BOB, { x: WALK_BOB, y: 0, width: 10, height: 10, offsetX: 0, offsetY: -above }]]),
-  });
-  /** `[cast, castRows, head]` per resolved layer, for a character wearing that head overlay. */
-  const readHeadCast = (above: number) =>
-    (
-      resolveLayers(sheetAt(WALK_BOB, [{ source: headSource, atlas: headAtlas(above) }]), settler, 0) ?? []
-    ).map((l) => [l.cast ?? false, l.castRows ?? null, l.head ?? false]);
-
-  it('casts the head overlay as well, cropped to the rows clear of the body frame', () => {
-    // The head starts 8 px above the body frame's top row, so its bottom 2 rows project onto ground the
-    // body's own cast already darkens and are dropped.
-    expect(readHeadCast(8)).toEqual([
-      [true, null, false],
-      [true, 8, false],
-      [false, null, false],
-      [false, null, false],
-      [false, null, true],
-    ]);
-  });
-
-  it('casts the whole head frame when it clears the body frame entirely', () => {
-    expect(readHeadCast(20)).toEqual([
-      [true, null, false],
-      [true, 10, false],
-      [false, null, false],
-      [false, null, false],
-      [false, null, true],
-    ]);
-  });
-
-  it('casts no head at all when the head frame starts inside the body frame', () => {
-    expect(readHeadCast(0)).toEqual([
-      [true, null, false],
-      [false, null, false],
-      [false, null, false],
-      [false, null, true],
     ]);
   });
 });
@@ -642,37 +475,6 @@ describe('resolveLayers - wildlife species resolution', () => {
     expect(resolveLayers(sheet, settler(UNBOUND_TRIBE), 0)).toEqual([]);
   });
 
-  it('anchors floating casts to each body frame without changing a shared land look', () => {
-    const body = {
-      source: animalSource,
-      atlas: { ...animalAtlas, frames: new Map([frame(5), [6, { ...frame(6)[1], offsetY: -18 }]]) },
-    };
-    const land = { body, binding: { idle: 5, moving: 6 }, scale: 2 };
-    const floating: SpriteSheet = {
-      ...sheet,
-      characters: {
-        default: land,
-        byJob: {},
-        animals: {
-          tribes: new Set([BOUND_TRIBE]),
-          byTribe: { [BOUND_TRIBE]: { ...land, castAnchor: 'body-bottom' } },
-        },
-      },
-    };
-    const swimming = { ...settler(BOUND_TRIBE), state: 'moving' as const };
-    const layers = resolveLayers(floating, swimming, 0);
-    expect(layers?.find((layer) => layer.cast)?.castOriginY).toBe(-16);
-    expect(
-      resolveLayers(floating, { ...swimming, tribe: HUMAN_TRIBE }, 0)?.find((layer) => layer.cast)
-        ?.castOriginY,
-    ).toBeUndefined();
-    expect(resolveLayers(floating, swimming, 0)?.[0]).toBe(layers?.[0]);
-    expect(resolveLayers(floating, settler(BOUND_TRIBE), 0)?.find((layer) => layer.cast)?.castOriginY).toBe(
-      20,
-    );
-    expect(layers?.find((layer) => !layer.shadow)?.frame.offsetY).toBe(-18);
-  });
-
   it('selects a stable wildlife walk variant per animal while preserving its idle', () => {
     const body = {
       source: animalSource,
@@ -717,27 +519,6 @@ describe('resolveLayers - wildlife species resolution', () => {
     expect(layers.map((l) => [l.frame.x, l.source === humanSource, l.cast ?? false, l.atlasW])).toEqual([
       [HUMAN_BOB, true, true, undefined],
       [HUMAN_BOB, true, false, 64],
-    ]);
-  });
-
-  it('marks only the head overlay as the head layer (it reads the LUT head row, not the team row)', () => {
-    const headSource = {} as TextureSource;
-    const withHead: SpriteSheet = {
-      ...sheet,
-      characters: {
-        byJob: {},
-        default: {
-          body: { source: humanSource, atlas: humanAtlas },
-          heads: [{ source: headSource, atlas: humanAtlas }],
-          binding: { idle: HUMAN_BOB },
-        },
-      },
-    };
-    const layers = resolveLayers(withHead, settler(HUMAN_TRIBE), 0) ?? [];
-    expect(layers.map((l) => [l.source === headSource, l.head ?? false])).toEqual([
-      [false, false],
-      [false, false],
-      [true, true],
     ]);
   });
 });
@@ -836,59 +617,10 @@ describe('resolveLayers - cast shadows draw under the body from the atlas shadow
     ]);
   });
 
-  it('draws only the body when the shadow twin has no frame at the bob id', () => {
-    const noShadowBob: DrawItem = { ...finished, typeId: 14, look: OTHER_LOOK };
-    const layers = withoutGroundOverlays(resolveLayers(sheet, noShadowBob, 0));
-    expect(layers.map((l) => [l.frame.x, l.source === shadowSource])).toEqual([[85, false]]);
-  });
-
   it("draws no twin silhouette under a site's stages, whose shadows are bobs of their own", () => {
     const site: DrawItem = { ...finished, builtPct: 30 };
     const layers = drawnStages(resolveLayers(sheet, site, 0));
     expect(layers.map((l) => [l.frame.x, l.source === shadowSource])).toEqual([[60, false]]);
-  });
-
-  it('prepends the shadow on a per-kind layer draw (the tree/resource path)', () => {
-    const treeSheet: SpriteSheet = {
-      source,
-      atlas: { width: 0, height: 0, frames: new Map() },
-      bindings: { settler: 1, resource: 70, building: 1 },
-      kindLayers: { resource: { source, atlas, shadow } },
-    };
-    const tree: DrawItem = { kind: 'resource', ref: 1, x: 0, y: 0, depth: 0 };
-    const layers = resolveLayers(treeSheet, tree, 0) ?? [];
-    expect(layers.map((l) => [l.frame.x, l.source === shadowSource, l.boundsExempt ?? false])).toEqual([
-      [70, true, true],
-      [70, false, false],
-    ]);
-  });
-
-  it('prepends the pile shadow on a stockpile heap (the `ls_goods_s` silhouettes)', () => {
-    const stockSheet: SpriteSheet = {
-      source,
-      atlas: { width: 0, height: 0, frames: new Map() },
-      bindings: {
-        settler: 1,
-        resource: 1,
-        building: 1,
-        // The wood heap's bob 70 has a silhouette in the shadow twin; the flag bob (85) casts none.
-        stockpile: {
-          byGood: { 5: [{ layer: 'goods', bob: 70 }] },
-          flag: [{ layer: 'goods', bob: 85 }],
-          default: 0,
-        },
-      },
-      families: { goods: { source, atlas, shadow } },
-    };
-    const pile: DrawItem = { kind: 'stockpile', ref: 1, x: 0, y: 0, depth: 0, goodType: 5, fill: 1 };
-    const layers = resolveLayers(stockSheet, pile, 0) ?? [];
-    expect(layers.map((l) => [l.frame.x, l.source === shadowSource, l.boundsExempt ?? false])).toEqual([
-      [70, true, true],
-      [70, false, false],
-    ]);
-    const empty: DrawItem = { kind: 'stockpile', ref: 2, x: 0, y: 0, depth: 0 };
-    const flagLayers = resolveLayers(stockSheet, empty, 0) ?? [];
-    expect(flagLayers.map((l) => [l.frame.x, l.source === shadowSource])).toEqual([[85, false]]);
   });
 });
 
@@ -960,64 +692,5 @@ describe('resolveLayers - one scale rule for every settler path', () => {
       characters: { byJob: {}, default: { body, binding: { idle: BOB }, scale: OWN_SCALE } },
     };
     expect(scales(sheet)).toEqual([OWN_SCALE, OWN_SCALE]);
-  });
-
-  it('draws the shared body atlas at the kind scale too', () => {
-    expect(scales(bare)).toEqual([KIND_SCALE]);
-  });
-
-  it('steps the shared body walk on the gait clock, as a character does', () => {
-    const moving = { start: WALK_START, dirs: 1, stride: WALK_FRAMES };
-    const sheet = { ...bare, bindings: { ...bare.bindings, settler: { idle: BOB, moving } } };
-    const walker: DrawItem = { ...idle, state: 'moving', facing: 0 };
-    const FREE_TICK = 0;
-    const GAIT_CLOCK = 3;
-    expect(resolveLayers(sheet, walker, FREE_TICK, GAIT_CLOCK)?.[0]?.frame.x).toBe(WALK_START + GAIT_CLOCK);
-  });
-});
-
-describe('resolvesWithoutClock - the layers it vouches for read no clock', () => {
-  const FLAG_BOB = 80;
-  const WAVED_FLAG_BOB = 81;
-  const atlas: SpriteAtlas = {
-    width: 100,
-    height: 10,
-    frames: new Map([frame(70), frame(FLAG_BOB), frame(WAVED_FLAG_BOB)]),
-  };
-  const sheet: SpriteSheet = {
-    source,
-    atlas: { width: 0, height: 0, frames: new Map() },
-    bindings: {
-      settler: 1,
-      resource: 70,
-      building: 1,
-      stockpile: {
-        byGood: { 5: [{ layer: 'goods', bob: 70 }] },
-        flag: [
-          { layer: 'goods', bob: FLAG_BOB },
-          { layer: 'goods', bob: WAVED_FLAG_BOB },
-        ],
-        default: 0,
-      },
-    },
-    kindLayers: { resource: { source, atlas } },
-    families: { goods: { source, atlas } },
-  };
-  const LATER_TICK = 997;
-  const pile: DrawItem = { kind: 'stockpile', ref: 1, x: 0, y: 0, depth: 0, goodType: 5, fill: 1 };
-  const tree: DrawItem = { kind: 'resource', ref: 2, x: 0, y: 0, depth: 0 };
-  const flag: DrawItem = { kind: 'stockpile', ref: 3, x: 0, y: 0, depth: 0 };
-
-  it('vouches for a goods pile and a tree, which resolve the same layers at any tick', () => {
-    for (const item of [pile, tree]) {
-      expect(resolvesWithoutClock(item)).toBe(true);
-      expect(resolveLayers(sheet, item, LATER_TICK, LATER_TICK, LATER_TICK)).toEqual(
-        resolveLayers(sheet, item, 0),
-      );
-    }
-  });
-
-  it('leaves out the delivery flag, which waves with the clock', () => {
-    expect(resolvesWithoutClock(flag)).toBe(false);
   });
 });

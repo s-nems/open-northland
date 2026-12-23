@@ -99,7 +99,15 @@ export function createPalisadePanel(deps: {
       const gate = model.gateOpen !== null;
       frame.updateHead({
         kicker: '',
-        title: model.roadSite ? hud.roadSite : gate ? hud.gate : hud.palisade,
+        title: model.roadSite
+          ? hud.roadSite
+          : model.stone
+            ? gate
+              ? hud.stoneGate
+              : hud.stoneWall
+            : gate
+              ? hud.gate
+              : hud.palisade,
         browse: null,
         rename: null,
         meta: null,
@@ -119,7 +127,9 @@ export function createPalisadePanel(deps: {
               : copy.passageClosed
             : model.underConstruction
               ? progress
-              : copy.finished,
+              : model.stone
+                ? copy.stoneFinished
+                : copy.finished,
       );
       setHidden(health.element, model.health === null);
       if (model.health !== null) health.update({ ...model.health, tooltip: model.health.hover });
@@ -150,7 +160,9 @@ export function createPalisadePanel(deps: {
         ? hud.cancelRoadSite
         : gate
           ? hud.demolishGate
-          : hud.demolishPalisade;
+          : model.stone
+            ? hud.demolishStoneWall
+            : hud.demolishPalisade;
       setAttribute(remove, 'aria-label', removeLabel);
       setTip(remove, removeLabel);
       setHidden(remove, model.foreign);

@@ -47,6 +47,7 @@ function copiedUnit(
       ...(unit.conditionPct === undefined ? {} : { conditionPct: unit.conditionPct }),
       ...(unit.hitpoints === undefined ? {} : { hitpoints: unit.hitpoints }),
       ...(unit.noUpgrade === undefined ? {} : { noUpgrade: unit.noUpgrade }),
+      ...(unit.noStockLimit === undefined ? {} : { noStockLimit: unit.noStockLimit }),
     };
   }
   if (unit.kind === 'monster') {

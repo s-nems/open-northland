@@ -55,6 +55,10 @@ export const WildHabitat = defineComponent<{
  *  outlives a claim, since the bits belong to the animal rather than to its wild range. */
 export const AnimalFlags = defineComponent<{ bits: number }>('AnimalFlags', 'movement');
 
+/** A wild animal that stands on its own `point`, alone, and leaves it only to fight or flee. The point
+ *  starts on its birth point and stays apart from it, so a script's leash keeps one centre for the group. */
+export const HoldsPlace = defineComponent<{ point: NodeId }>('HoldsPlace', 'movement', { simOnly: true });
+
 export function hasAnimalFlag(world: World, e: Entity, flag: AnimalFlag): boolean {
   return ((world.tryGet(e, AnimalFlags)?.bits ?? 0) & flag) !== 0;
 }

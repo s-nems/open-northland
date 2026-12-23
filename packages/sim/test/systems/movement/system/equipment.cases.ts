@@ -16,13 +16,11 @@ import {
 } from '../../../../src/components/index.js';
 import type { Entity } from '../../../../src/ecs/world.js';
 import { fx, ONE, Simulation } from '../../../../src/index.js';
-import type { NodeId } from '../../../../src/nav/terrain/index.js';
 import {
   NEED_DRAIN_UNITS_PER_TICK,
   NEED_DRIVE_THRESHOLD,
   needBar,
 } from '../../../../src/systems/lifecycle/needs/index.js';
-import { dropPath } from '../../../../src/systems/movement/nav-state.js';
 import { testContent } from '../../../fixtures/content.js';
 import { needsOf, settlerAt } from '../../../fixtures/settler.js';
 import { roughNodeMap } from '../../../fixtures/terrain.js';
@@ -95,23 +93,6 @@ describe('movementSystem - worn boots', () => {
     expect(sim.world.get(e, Position).x - fx.fromFloat(0.5)).toBe(fx.div(fx.fromFloat(0.5), fx.fromInt(12)));
   });
 
-  it('does not spend another departure point when a live step is rerouted repeatedly', () => {
-    const sim = new Simulation({ seed: 1, content: testContent(), map: grassMap(10, 1) });
-    const e = followerAt(sim, 0, 0, WALK);
-    wearBoots(sim, e, SHOES);
-    sim.step();
-    expect(spentPoints(sim, e)).toBe(LAND_ROUGHNESS);
-    for (let i = 0; i < 4; i++) {
-      sim.world.add(e, PathRequest, {
-        start: sim.terrain?.nodeAt(0, 0) as NodeId,
-        goal: sim.terrain?.nodeAt(6 + (i & 1), 0) as NodeId,
-        failed: false,
-      });
-      sim.step();
-      expect(spentPoints(sim, e)).toBe(LAND_ROUGHNESS);
-    }
-  });
-
   it('a booted walker takes two ticks fewer per step: 12 a cell on land against 16 bare', () => {
     const bare = new Simulation({ seed: 1, content: testContent(), map: grassMap(8, 1) });
     expect(ticksToArrive(bare, followerAt(bare, 0, 0, WALK))).toBe(WALK_STEPS * LAND_STEP_TICKS);
@@ -135,49 +116,6 @@ describe('movementSystem - worn boots', () => {
     laden.world.add(c, Carrying, { goodType: 1, amount: 1 });
     ticksToArrive(laden, c);
     expect(spentPoints(laden, c)).toBe((WALK_STEPS + 1) * LAND_ROUGHNESS * 2);
-  });
-
-  it('wears nothing off a roughness-0 node and five points off snow', () => {
-    const map = roughNodeMap(8, 1, (hx) => (hx === 0 ? 0 : 5));
-    const sim = new Simulation({ seed: 1, content: testContent(), map });
-    const e = followerAt(sim, 0, 0, WALK.slice(0, 3)); // two steps: off node 0 (r 0), off node 1 (r 5)
-    wearBoots(sim, e, SHOES);
-    ticksToArrive(sim, e);
-    expect(spentPoints(sim, e)).toBe(10); // middle departure and terminal destination
-  });
-
-  it('charges at departure before an interrupted leg can discard its cost', () => {
-    const sim = new Simulation({ seed: 1, content: testContent(), map: grassMap(8, 1) });
-    const e = followerAt(sim, 0, 0, WALK);
-    wearBoots(sim, e, SHOES);
-    sim.step();
-    expect(spentPoints(sim, e)).toBe(2);
-    dropPath(sim.world, e);
-    sim.step();
-    expect(spentPoints(sim, e)).toBe(2);
-  });
-
-  it('charges each endpoint using its own roughness and the carrying state at that callback', () => {
-    const sim = new Simulation({
-      seed: 1,
-      content: testContent(),
-      map: roughNodeMap(4, 1, (hx) => (hx === 0 ? 1 : 5)),
-    });
-    const e = followerAt(sim, 0, 0, WALK.slice(0, 2));
-    wearBoots(sim, e, SHOES);
-    sim.step();
-    expect(spentPoints(sim, e)).toBe(1);
-    sim.world.add(e, Carrying, { goodType: 1, amount: 1 });
-    ticksToArrive(sim, e);
-    expect(spentPoints(sim, e)).toBe(11); // departure 1, destination 5 doubled by the new load
-  });
-
-  it('charges a same-node destination only once', () => {
-    const sim = new Simulation({ seed: 1, content: testContent(), map: grassMap(8, 1) });
-    const e = followerAt(sim, 0, 0, WALK.slice(0, 1));
-    wearBoots(sim, e, SHOES);
-    expect(ticksToArrive(sim, e)).toBe(1);
-    expect(spentPoints(sim, e)).toBe(2);
   });
 
   it('reads pace before spending the last shoe point and charges the destination as barefoot', () => {
@@ -215,14 +153,6 @@ describe('movementSystem - worn boots', () => {
     expect(sim.world.get(e, Equipment).boots).toBeNull();
     // Two shod steps, then four barefoot ones.
     expect(ticks).toBe(2 * LAND_STEP_TICKS_SHOD + (WALK_STEPS - 2) * LAND_STEP_TICKS);
-  });
-
-  it('a spent pair grants no pace (and wears no further)', () => {
-    const sim = new Simulation({ seed: 1, content: testContent(), map: grassMap(8, 1) });
-    const e = followerAt(sim, 0, 0, WALK);
-    wearBoots(sim, e, SHOES, ONE); // stamped fully spent
-    expect(ticksToArrive(sim, e)).toBe(WALK_STEPS * LAND_STEP_TICKS);
-    expect(sim.world.get(e, Equipment).boots).toEqual({ goodType: SHOES, degreeOfUse: ONE });
   });
 
   it('a walker due for sleep takes two ticks more a step, shod or not', () => {

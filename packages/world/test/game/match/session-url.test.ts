@@ -80,10 +80,6 @@ describe('mapSession', () => {
     });
   });
 
-  it('reads the observer seat, which plays no roster seat', () => {
-    expect(session('map=zatoka&player=observer').localSeat).toBe('observer');
-  });
-
   it('gives each seat its mode and its colour, the claimed seat winning over `?computer=`', () => {
     expect(session('map=zatoka&player=1&computer=1,2').seats).toEqual([
       { player: 0, mode: 'idle', color: 7 },
@@ -138,43 +134,6 @@ describe('mapSession', () => {
     const parsed = session('map=zatoka&colors=0:3,x:1,1:-2,2:99');
     expect(parsed.seats.map((seat) => seat.color)).toEqual([3, 4, 9]);
   });
-
-  it('still plays the seats a map without a roster names, keeping the slot id as the colour', () => {
-    // A map that ships no `.script.json` used to lose `?computer=` entirely once the roster became the
-    // only source of seats.
-    expect(mapSession(new URLSearchParams('map=zatoka&player=1&computer=2&colors=3:5'), []).seats).toEqual([
-      { player: 1, mode: 'human', color: 1 },
-      { player: 2, mode: 'computer', color: 2 },
-      { player: 3, mode: 'idle', color: 5 },
-    ]);
-  });
-
-  it('lists seats in ascending order however the map or the search wrote them', () => {
-    // World assembly enqueues one setup command per AI seat in this order, so it cannot be left to the
-    // order a roster was authored in or a `?computer=` list was typed in.
-    const shuffled: readonly SessionRosterSlot[] = [
-      { player: 2, colorId: 9, tribeId: VIKING, type: 'human', claimable: true },
-      { player: 0, colorId: 7, tribeId: VIKING, type: 'human', claimable: true },
-    ];
-    expect(mapSession(new URLSearchParams('map=zatoka'), shuffled).seats.map((s) => s.player)).toEqual([
-      0, 2,
-    ]);
-    const typed = mapSession(new URLSearchParams('map=zatoka&player=0&computer=2,1'), ROSTER);
-    expect(typed.seats.filter((s) => s.mode === 'computer').map((s) => s.player)).toEqual([1, 2]);
-  });
-});
-
-describe('sceneSession', () => {
-  it('carries the scene, its own seed, and only the rules the URL overrides', () => {
-    const parsed = sceneSession(new URLSearchParams('scene=sandbox&progression=off'), 'sandbox', 11);
-    expect(parsed.world).toEqual({ kind: 'scene', sceneId: 'sandbox' });
-    expect(parsed.seed).toBe(11);
-    expect(parsed.seats).toEqual([]);
-    expect(parsed.rules).toEqual({
-      ...NO_RULE_OVERRIDES,
-      progression: false,
-    });
-  });
 });
 
 describe('sessionSearch', () => {
@@ -183,11 +142,6 @@ describe('sessionSearch', () => {
     const parsed = session(search);
     expect(mapSession(sessionSearch(parsed, ROSTER), ROSTER)).toEqual(parsed);
     expect(session('map=zatoka&ailoot=on&playerloot=on').rules.aiLoot).toBeNull();
-  });
-
-  it('writes only what the person chose, and always the seat and the seed', () => {
-    const parsed = session('map=zatoka&seed=9');
-    expect(sessionSearch(parsed, ROSTER).toString()).toBe('map=zatoka&player=0&computer=2&seed=9');
   });
 
   it('names only the seats played as another civilization than the roster gives them', () => {
@@ -218,22 +172,6 @@ describe('sessionSearch', () => {
     expect(search.get('absent')).toBe('1');
     expect(mapSession(search, ROSTER)).toEqual(parsed);
   });
-
-  it('names a scene without a roster of its own', () => {
-    const parsed = sceneSession(new URLSearchParams('needs=off'), 'sandbox', 11);
-    expect(sessionSearch(parsed).toString()).toBe('scene=sandbox&needs=off');
-  });
-
-  it('carries the weather mode, and writes none when the session has no choice of its own', () => {
-    const parsed = session('map=zatoka&weathermode=map');
-    expect(parsed.rules.weather).toBe('map');
-    expect(sessionSearch(parsed, ROSTER).get('weathermode')).toBe('map');
-    expect(session('map=zatoka&weathermode=rain').rules.weather).toBeNull();
-    expect(sessionSearch(session('map=zatoka'), ROSTER).has('weathermode')).toBe(false);
-    expect(sessionSearch(session('map=zatoka&daynight=on'), ROSTER).get('daynight')).toBe('on');
-    expect(session('map=zatoka&daynight=dusk').rules.dayNight).toBeNull();
-    expect(sessionSearch(session('map=zatoka'), ROSTER).has('daynight')).toBe(false);
-  });
 });
 
 describe('replaySearch', () => {
@@ -259,5 +197,18 @@ describe('the sub-map of a search', () => {
     expect(withSubMapParam(params, 's2').toString()).toBe('map=zatoka&subMap=s2&lang=pl');
     expect(withSubMapParam(params, null).toString()).toBe('map=zatoka&lang=pl');
     expect(params.get('subMap')).toBe('s1');
+  });
+});
+
+describe('sceneSession', () => {
+  it('carries the scene, its own seed, and only the rules the URL overrides', () => {
+    const parsed = sceneSession(new URLSearchParams('scene=sandbox&progression=off'), 'sandbox', 11);
+    expect(parsed.world).toEqual({ kind: 'scene', sceneId: 'sandbox' });
+    expect(parsed.seed).toBe(11);
+    expect(parsed.seats).toEqual([]);
+    expect(parsed.rules).toEqual({
+      ...NO_RULE_OVERRIDES,
+      progression: false,
+    });
   });
 });

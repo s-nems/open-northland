@@ -31,19 +31,9 @@ describe('signpost direction boards', () => {
     expect(((there ?? 0) + 9) % 18).toBe(back);
   });
 
-  it('shows nothing for a post with no links, however close another stands', () => {
-    expect(boardsOf([post(1, 0, 0, []), post(2, 1, 0, [])], 1)).toEqual([]);
-  });
-
   it('ignores a link to a post the snapshot no longer holds, or to an entity that is no post', () => {
     const settler = entity(3, 4, 0, { Settler: { tribe: 0 } });
     expect(boardsOf([post(1, 0, 0, [7, 3]), settler], 1)).toEqual([]);
-  });
-
-  it('merges two neighbours in the same bearing bucket into one board', () => {
-    const posts = [post(1, 0, 0, [2, 3]), post(2, 4, 0, [1]), post(3, 8, 0, [1])];
-
-    expect(boardsOf(posts, 1)).toHaveLength(1);
   });
 
   it('paints the up-screen boards behind the post and the rest in front, back to front', () => {

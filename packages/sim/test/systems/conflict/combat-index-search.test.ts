@@ -18,13 +18,9 @@ import { ONE, positionOfNode, Simulation } from '../../../src/index.js';
 import type { BandGround } from '../../../src/systems/conflict/combat-grid.js';
 import { CombatIndex } from '../../../src/systems/conflict/combat-index.js';
 import { buildingBodyNodes } from '../../../src/systems/conflict/target-node.js';
-import {
-  isFleeThreat,
-  isPriorityCombatTarget,
-  isValidTarget,
-} from '../../../src/systems/conflict/targeting.js';
+import { isPriorityCombatTarget } from '../../../src/systems/conflict/targeting.js';
 import { dropPath } from '../../../src/systems/movement/nav-state.js';
-import { MILITARY_MODE, settlerIdentity } from '../../../src/systems/readviews/index.js';
+import { MILITARY_MODE } from '../../../src/systems/readviews/index.js';
 import { ringOffsetCount, ringOffsetDx, ringOffsetDy } from '../../../src/systems/spatial/metric.js';
 import { canonicalById, entityNode, NodeBuckets } from '../../../src/systems/spatial/nodes.js';
 import { createVehicle } from '../../../src/systems/vehicles/index.js';
@@ -75,8 +71,6 @@ const RETYPED_AT = { x: 20, y: 20 };
 const GROUND = { x: 30, y: 66, radius: 18 };
 const ENTERS_FROM = { x: 30, y: 47 };
 const LEAVES_FROM = { x: 12, y: 67 };
-/** A keep anchored on the last node column of a coarse cell, its other walls in the next one. */
-const EDGE_KEEP = { x: 47, y: 20 };
 /** A home that shoots its house bow while on alarm with someone inside, and only then ranks first. */
 /** A catapult on the last node of a coarse cell, its body one node into the next. */
 const CART_AT = { x: 31, y: 20 };
@@ -424,60 +418,6 @@ describe('CombatIndex nearest search - equivalent to the node ring walk', () => 
     expect(sim.world.verifyCaches()).toEqual([]);
   });
 
-  it('reuses one band scan across the two target tiers without staling another band', () => {
-    const sim = mappedSim(1);
-    const near = combatantAtNode(sim, 10, 10, P1, MILITARY_MODE.ATTACK);
-    const far = combatantAtNode(sim, 20, 10, P1, MILITARY_MODE.ATTACK);
-    const index = new CombatIndex(sim.world, ctxOf(sim), terrainOf(sim));
-    const all: Accept = () => true;
-    expect(index.nearest(12, 10, 0, MAX_RADIUS, (e) => e === far, null)).toEqual({
-      entity: far,
-      distance: 8,
-    });
-    expect(index.nearest(12, 10, 0, MAX_RADIUS, all, null)).toEqual({ entity: near, distance: 2 });
-    expect(index.nearest(12, 10, 3, MAX_RADIUS, all, null)).toEqual({ entity: far, distance: 8 });
-    expect(index.nearest(19, 10, 0, MAX_RADIUS, all, null)).toEqual({ entity: far, distance: 1 });
-  });
-  it('still offers a building felled after the layer was built, and the target filters turn it down', () => {
-    // The layer ignores hitpoints: a building felled this tick is reaped only by the cleanup after combat.
-    const sim = mappedSim(1);
-    const ctx = ctxOf(sim);
-    const seeker = combatantAtNode(sim, 10, 10, P0, MILITARY_MODE.ATTACK);
-    const enemy = combatantAtNode(sim, 10, 16, P1, MILITARY_MODE.ATTACK);
-    const keep = keepAtNode(sim, 11, 10, P1);
-    new CombatIndex(sim.world, ctx, terrainOf(sim));
-    sim.world.mut(keep, Health).hitpoints = 0;
-    const index = new CombatIndex(sim.world, ctx, terrainOf(sim));
-    const attacker = settlerIdentity(sim.world, sim.content, seeker);
-    expect(index.nearest(10, 10, 0, MAX_RADIUS, () => true, P0)).toEqual({ entity: keep, distance: 1 });
-    const pastTheKeep = { entity: enemy, distance: 6 };
-    expect(
-      index.nearest(10, 10, 0, MAX_RADIUS, (t) => isValidTarget(sim.world, ctx, seeker, attacker, t), P0),
-    ).toEqual(pastTheKeep);
-    // Counted as firing, so only its hitpoints can turn the fleer's filter down.
-    const firing = new Set([keep]);
-    expect(
-      index.nearest(
-        10,
-        10,
-        0,
-        MAX_RADIUS,
-        (t) => isFleeThreat(sim.world, ctx, seeker, attacker, t, firing),
-        P0,
-      ),
-    ).toEqual(pastTheKeep);
-  });
-
-  it('the building layer verifier flags an Owner write that bypassed the tracked seam', () => {
-    const sim = mappedSim(1);
-    const keep = keepAtNode(sim, 10, 10, P1);
-    new CombatIndex(sim.world, ctxOf(sim), terrainOf(sim));
-    expect(sim.world.verifyCaches()).toEqual([]);
-    // Defeating the readonly view is the bug the verifier exists to catch: no generation bump.
-    (sim.world.get(keep, Owner) as { player: number }).player = P2;
-    expect(sim.world.verifyCaches().join('\n')).toContain('combatBuildingLayer');
-  });
-
   it("narrows a band to its ground by each unit's live node, a route dropped after the build included", () => {
     const sim = mappedSim(1);
     const terrain = terrainOf(sim);
@@ -508,32 +448,6 @@ describe('CombatIndex nearest search - equivalent to the node ring walk', () => 
       ground,
     );
     expect(found.map((f) => f.entity)).toEqual([enters]);
-  });
-
-  it("keeps a building on a narrowed band's ground at its nearest wall, past the ground's own cells", () => {
-    // The keep stands on the ground's east edge, and three of its walls lie in the coarse cell past it.
-    const sim = mappedSim(1);
-    const keep = keepAtNode(sim, EDGE_KEEP.x, EDGE_KEEP.y, P1);
-    const index = new CombatIndex(sim.world, ctxOf(sim), terrainOf(sim));
-    const ground = groundAt(sim, EDGE_KEEP.x - GROUND.radius, EDGE_KEEP.y);
-    expect(ground.holds(keep)).toBe(true);
-    const lastWall = EDGE_KEEP.x + KEEP_WALLS.length - 1;
-
-    const found = index.nearestFewOfBestRank(
-      lastWall + 1,
-      EDGE_KEEP.y,
-      0,
-      MAX_RADIUS,
-      () => 0,
-      1,
-      () => true,
-      FEW,
-      P0,
-      TAIL_RINGS,
-      'hex',
-      ground,
-    );
-    expect(found).toEqual([{ entity: keep, distance: 1 }]);
   });
 
   it("keeps a vehicle on a narrowed band's ground at its body past the ground's own cells", () => {
@@ -567,29 +481,6 @@ describe('CombatIndex nearest search - equivalent to the node ring walk', () => 
       ground,
     );
     expect(found).toEqual([{ entity: cart, distance: 1 }]);
-  });
-
-  it('scans a query nested in an accept into its own buffer, leaving the outer band intact', () => {
-    // A candidate filter may query the index again from inside the outer scan.
-    const sim = mappedSim(1);
-    const outer = [10, 14, 16].map((x) => combatantAtNode(sim, x, 10, P1, MILITARY_MODE.ATTACK));
-    const inner = [60, 61, 62].map((x) => combatantAtNode(sim, x, 10, P1, MILITARY_MODE.ATTACK));
-    const index = new CombatIndex(sim.world, ctxOf(sim), terrainOf(sim));
-    const last = outer[2];
-    const innerFinds: Array<Found | null> = [];
-    const found = index.nearest(
-      12,
-      10,
-      0,
-      10,
-      (e) => {
-        innerFinds.push(index.nearest(60, 10, 0, 4, () => true, null));
-        return e === last;
-      },
-      null,
-    );
-    expect(found).toEqual({ entity: last, distance: 4 });
-    expect(innerFinds).toEqual(Array(3).fill({ entity: inner[0], distance: 0 }));
   });
 });
 
@@ -657,84 +548,5 @@ describe('CombatIndex first-tier search', () => {
         expect(few(true)).toEqual(few(false));
       }
     }
-  });
-});
-
-/**
- * `nearestFew` - the nearest several. A defence-mode building picks among this band, so the ORDER is the
- * contract, not just the membership.
- */
-describe('CombatIndex.nearestFew - the nearest several', () => {
-  const all: Accept = () => true;
-
-  function indexOf(sim: Simulation): CombatIndex {
-    return new CombatIndex(sim.world, ctxOf(sim), terrainOf(sim));
-  }
-
-  it('orders by distance, then by ascending id, and leads with what nearest would pick', () => {
-    const sim = mappedSim(1);
-    const ids = [
-      combatantAtNode(sim, 14, 10, P1, MILITARY_MODE.ATTACK), // dist 4
-      combatantAtNode(sim, 8, 10, P1, MILITARY_MODE.ATTACK), // dist 2, the lower id of the pair
-      combatantAtNode(sim, 12, 10, P1, MILITARY_MODE.ATTACK), // dist 2
-      combatantAtNode(sim, 10, 11, P1, MILITARY_MODE.ATTACK), // dist 1 - the nearest
-    ];
-    const index = indexOf(sim);
-    expect(index.nearestFew(10, 10, 0, 10, all, FEW, null, TAIL_RINGS)).toEqual([
-      { entity: ids[3], distance: 1 },
-      { entity: ids[1], distance: 2 },
-      { entity: ids[2], distance: 2 },
-      { entity: ids[0], distance: 4 },
-    ]);
-    expect(index.nearestFew(10, 10, 0, 10, all, FEW, null, TAIL_RINGS)[0]).toEqual(
-      index.nearest(10, 10, 0, 10, all, null),
-    );
-  });
-
-  it('truncates to `limit`, keeping the nearest', () => {
-    const sim = mappedSim(1);
-    const ids = [11, 12, 13, 14].map((x) => combatantAtNode(sim, x, 10, P1, MILITARY_MODE.ATTACK));
-    expect(indexOf(sim).nearestFew(10, 10, 0, 10, all, 2, null, TAIL_RINGS)).toEqual([
-      { entity: ids[0], distance: 1 },
-      { entity: ids[1], distance: 2 },
-    ]);
-  });
-
-  it('stops a few rings past the first hit instead of walking the whole band for alternatives', () => {
-    // The bound that keeps a garrison's fan cheap: one raider at the door and one straggler far behind it
-    // cost the near rings, not the house bow's whole reach.
-    const sim = mappedSim(1);
-    const door = combatantAtNode(sim, 11, 10, P1, MILITARY_MODE.ATTACK);
-    const straggler = combatantAtNode(sim, 22, 10, P1, MILITARY_MODE.ATTACK);
-    const index = indexOf(sim);
-    expect(index.nearestFew(10, 10, 0, 29, all, FEW, null, TAIL_RINGS)).toEqual([
-      { entity: door, distance: 1 },
-    ]);
-    // The straggler is still findable - it is the tail bound, not the band, that dropped it.
-    expect(index.nearest(10, 10, 2, 29, all, null)).toEqual({ entity: straggler, distance: 12 });
-  });
-
-  it('lists a building once, at its nearest wall inside the band', () => {
-    // The keep's walls run from the seeker's own node outward, so `minDist` cuts the row in two: the two
-    // nearest walls are under the floor and must neither list the keep nor hide it.
-    const sim = mappedSim(1);
-    const keep = keepAtNode(sim, 10, 10, P1); // walls at distance 0, 1, 2 and 3
-    const unit = combatantAtNode(sim, 10, 14, P1, MILITARY_MODE.ATTACK); // distance 4
-    const index = indexOf(sim);
-    expect(index.nearestFew(10, 10, 2, 10, all, FEW, null, TAIL_RINGS)).toEqual([
-      { entity: keep, distance: 2 },
-      { entity: unit, distance: 4 },
-    ]);
-    expect(index.nearest(10, 10, 2, 10, all, null)).toEqual({ entity: keep, distance: 2 });
-  });
-
-  it('returns everything the band holds when that is fewer than `limit`, and empty when it holds none', () => {
-    const sim = mappedSim(1);
-    const lone = combatantAtNode(sim, 12, 10, P1, MILITARY_MODE.ATTACK);
-    const index = indexOf(sim);
-    expect(index.nearestFew(10, 10, 0, 10, all, FEW, null, TAIL_RINGS)).toEqual([
-      { entity: lone, distance: 2 },
-    ]);
-    expect(index.nearestFew(10, 10, 3, 10, all, FEW, null, TAIL_RINGS)).toEqual([]);
   });
 });

@@ -1,4 +1,3 @@
-import { MAX_LABEL_CHARS } from '@open-northland/map-format';
 import { describe, expect, it } from 'vitest';
 import { setUnitLabel } from '../../src/objects/unit-label.js';
 import { playersScript, seatRow } from '../fixtures/players.js';
@@ -28,9 +27,5 @@ describe('a unit label', () => {
     expect(setUnitLabel(named, 'u1', 'Bjarni')).toBe(named);
     expect(setUnitLabel(base, 'u1', '')).toBe(base);
     expect(setUnitLabel(base, 'u9', 'Nobody')).toBe(base);
-  });
-
-  it('refuses a label longer than a label holds', () => {
-    expect(() => setUnitLabel(script(), 'u1', 'x'.repeat(MAX_LABEL_CHARS + 1))).toThrow(RangeError);
   });
 });

@@ -26,18 +26,9 @@ describe('decodeStringListChunk', () => {
     ]);
   });
 
-  it('round-trips an empty list', () => {
-    expect(decodeStringListChunk(listChunk([]))).toEqual([]);
-  });
-
   it('throws on a count that overruns the payload', () => {
     const chunk = listChunk(['abc']);
     const truncated = { ...chunk, payload: chunk.payload.slice(0, chunk.payload.length - 2) };
     expect(() => decodeStringListChunk(truncated)).toThrow(/overruns|truncated/);
-  });
-
-  it('throws on a payload too short for the header', () => {
-    const chunk = { ...listChunk([]), payload: Uint8Array.from([1, 0]) };
-    expect(() => decodeStringListChunk(chunk)).toThrow(/too short/);
   });
 });

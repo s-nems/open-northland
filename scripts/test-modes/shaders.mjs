@@ -2,7 +2,7 @@
 // Compiles every GL program in the shader catalogue through one ANGLE backend in headless Chromium,
 // or a running one reached with --cdp, draws once with each, and fails on a compile or link error, a
 // slow program at compile or at its first draw, or a renderer that is not the backend asked for
-// (docs/TESTING.md "Shader compile check"). Needs no game content.
+// (docs/TEST-TOOLS.md "Shader compile check"). Needs no game content.
 import { mkdir, writeFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { parseArgs } from 'node:util';

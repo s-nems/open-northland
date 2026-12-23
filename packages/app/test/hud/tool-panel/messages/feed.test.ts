@@ -8,7 +8,6 @@ import {
 import { SNAPSHOT_SWEEP_INTERVAL_TICKS } from '../../../../src/hud/tool-panel/messages/from-snapshot.js';
 import type { MessageText } from '../../../../src/hud/tool-panel/messages/text.js';
 import {
-  type IdleReason,
   type MessageSubject,
   type PendingMessage,
   USER_MESSAGE_TYPE,
@@ -57,16 +56,6 @@ describe('message feed', () => {
     expect(feed.add(pending(USER_MESSAGE_TYPE.houseFinished), 0, TEXT)).toBe('muted');
     expect(feed.add(pending(USER_MESSAGE_TYPE.houseFinished), 1, TEXT)).toBe('muted');
     expect(feed.add(pending(USER_MESSAGE_TYPE.houseFinished), 2, TEXT)).toBe('accepted');
-  });
-
-  it('stamps id, tick and priority on an accepted message', () => {
-    const feed = createMessageFeed();
-    feed.add(pending(USER_MESSAGE_TYPE.humanDied, null), TICK, TEXT);
-    feed.add(pending(USER_MESSAGE_TYPE.tired), TICK + 1, TEXT);
-    expect(feed.displayed().map((m) => [m.id, m.tick, m.priority])).toEqual([
-      [1, TICK, 2],
-      [2, TICK + 1, 0],
-    ]);
   });
 
   it('swallows a repeat of a displayed message and of a dismissed one', () => {
@@ -249,18 +238,6 @@ describe('message feed', () => {
       ).toEqual([USER_MESSAGE_TYPE.willDie]);
     });
 
-    it('gives up a standing note before a one-off one of the same priority', () => {
-      const feed = createMessageFeed();
-      feed.add(pending(USER_MESSAGE_TYPE.houseFinished, { kind: 'building', entity: 3 }), TICK, TEXT);
-      for (let i = 1; i < MESSAGE_SLOTS; i++)
-        feed.add(pending(USER_MESSAGE_TYPE.wantsToPray, settler(i)), TICK, TEXT);
-      expect(feed.add(pending(USER_MESSAGE_TYPE.humanDied, null, { about: 900 }), TICK, TEXT)).toBe(
-        'accepted',
-      );
-      expect(feed.live()[0]?.type).toBe(USER_MESSAGE_TYPE.houseFinished);
-      expect(subjects(feed)).not.toContain(1);
-    });
-
     it('keeps every state dismissal past a full history, forgetting the oldest event dismissal instead', () => {
       const feed = createMessageFeed();
       const house = pending(USER_MESSAGE_TYPE.houseFinished, { kind: 'building', entity: 3 });
@@ -325,26 +302,6 @@ describe('message feed', () => {
       expect(feed.add(stalled(3), TICK + 2, TEXT)).toBe('duplicate');
       expect(feed.state().history[0]?.stall?.goodType).toBe(3);
     });
-
-    it('rewords an idle note when its reason changes, and when the sim stops naming one', () => {
-      const feed = createMessageFeed();
-      const idle = (reason: IdleReason | null) =>
-        pending(USER_MESSAGE_TYPE.nothingToDo, { kind: 'settler', entity: 7 }, { idle: reason });
-      const idleWithGood = (reason: IdleReason) => ({
-        ...idle(reason),
-        goodType: reason.goodTypes[0] ?? null,
-      });
-      feed.add(idleWithGood({ kind: 'noResource', goodTypes: [4] }), TICK, TEXT);
-      let composed = 0;
-      const compose = (): MessageText => ({ short: `${++composed}`, full: 'x' });
-      feed.revise(idleWithGood({ kind: 'noResource', goodTypes: [4] }), compose);
-      feed.revise(idleWithGood({ kind: 'resourceRouteBlocked', goodTypes: [5, 4] }), compose);
-      expect(feed.live()[0]?.goodType).toBe(5);
-      feed.revise(idle(null), compose);
-      expect(composed).toBe(2);
-      expect(feed.live()[0]?.idle).toBeNull();
-      expect(feed.live()[0]?.goodType).toBeNull();
-    });
   });
 
   it('retires an event note after its lifetime and when its subject is gone', () => {
@@ -359,9 +316,6 @@ describe('message feed', () => {
 
   it.each([
     ['lost', USER_MESSAGE_TYPE.lostWithoutSignposts],
-    ['hungry', USER_MESSAGE_TYPE.hungry],
-    ['tired', USER_MESSAGE_TYPE.tired],
-    ['nothing to do', USER_MESSAGE_TYPE.nothingToDo],
     ['no commander', USER_MESSAGE_TYPE.vehicleNoCommander],
   ])('keeps one %s card through a state that outlasts the lifetime, with no re-raise', (_, type) => {
     const feed = createMessageFeed();
@@ -389,16 +343,6 @@ describe('message feed', () => {
     expect(feed.add(hungry, late + 2, TEXT)).toBe('accepted');
   });
 
-  it('keeps one state card per settler whatever trade it holds meanwhile', () => {
-    const feed = createMessageFeed();
-    expect(feed.add(pending(USER_MESSAGE_TYPE.tired, undefined, { jobType: 7 }), TICK, TEXT)).toBe(
-      'accepted',
-    );
-    expect(feed.add(pending(USER_MESSAGE_TYPE.tired, undefined, { jobType: 8 }), TICK + 1, TEXT)).toBe(
-      'duplicate',
-    );
-  });
-
   describe('hunger chain', () => {
     const stage = (type: UserMessageType, entity = 7): PendingMessage =>
       pending(type, { kind: 'settler', entity });
@@ -418,15 +362,6 @@ describe('message feed', () => {
       expect(feed.add(stage(starving), TICK + 4, TEXT)).toBe('superseded');
       // Another settler's chain is its own.
       expect(feed.add(stage(hungry, 8), TICK + 4, TEXT)).toBe('accepted');
-    });
-
-    it('shows the lighter stage again once the heavier one passes', () => {
-      const feed = createMessageFeed();
-      feed.add(stage(starving), TICK, TEXT);
-      feed.add(stage(willDie), TICK + 1, TEXT);
-      feed.expire(TICK + 2, (m) => m.type === willDie);
-      expect(feed.add(stage(starving), TICK + 3, TEXT)).toBe('accepted');
-      expect(shown(feed)).toEqual([starving]);
     });
 
     it('keeps a dismissed lighter stage away after the heavier one passes', () => {

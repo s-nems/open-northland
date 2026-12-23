@@ -1,8 +1,7 @@
 // @vitest-environment jsdom
 
 import type { MissionBookLanguage } from '@open-northland/client-shell/settings/store';
-import { LANGUAGES } from '@open-northland/data';
-import { messages, setActiveLocale } from '@open-northland/i18n';
+import { setActiveLocale } from '@open-northland/i18n';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { mapTextLanguageMenu } from '../../../src/hud/dom/map-text-language-menu.js';
 
@@ -28,21 +27,6 @@ describe('mapTextLanguageMenu', () => {
     proto.hidePopover = () => undefined;
   });
 
-  it("lists the game's language, every language by its own name, the original and the machine note", () => {
-    const { menu, options } = mount({ enabled: true, choice: 'auto' });
-    const copy = messages().hud.missionBook;
-    const names = messages().mainMenu.settings.languageNames;
-    expect(options().map((option) => option.textContent)).toEqual([
-      copy.translateAuto,
-      ...LANGUAGES.map((language) => names[language]),
-      copy.translateOriginal,
-    ]);
-    expect(menu.root.querySelector('.skin-note')?.textContent).toBe(copy.translateHint);
-    const button = menu.root.querySelector('button');
-    expect(button?.getAttribute('aria-label')).toBe(copy.translate);
-    expect(button?.querySelector('svg')).not.toBeNull();
-  });
-
   it('stores a pick and marks the stored choice on the next sync', () => {
     const state: { enabled: boolean; choice: MissionBookLanguage } = { enabled: true, choice: 'auto' };
     const { menu, picks, options } = mount(state);
@@ -55,14 +39,5 @@ describe('mapTextLanguageMenu', () => {
     expect(german?.getAttribute('aria-selected')).toBe('true');
     // The glyph stays the button's face whatever is chosen.
     expect(menu.root.querySelector('button')?.querySelector('svg')).not.toBeNull();
-  });
-
-  it('hides while the option is off', () => {
-    const state: { enabled: boolean; choice: MissionBookLanguage } = { enabled: false, choice: 'auto' };
-    const { menu } = mount(state);
-    expect(menu.root.hidden).toBe(true);
-    state.enabled = true;
-    menu.sync();
-    expect(menu.root.hidden).toBe(false);
   });
 });

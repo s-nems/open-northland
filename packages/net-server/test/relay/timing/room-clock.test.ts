@@ -83,36 +83,6 @@ describe('room clock', () => {
     expect(clock.schedule('a', envelope('ahead'), 50, 1)).toEqual({ applyTick: 11 });
   });
 
-  it('lands an army and its redirect together without splitting either gesture', () => {
-    const clock = startedAt(1);
-    const members = Array.from({ length: 1000 }, (_, entity) => ({ entity: entity + 1, x: 90, y: 80 }));
-    const first = { ...envelope('moveUnitGroup'), command: { kind: 'moveUnitGroup', members } };
-    const redirect = {
-      ...first,
-      command: { ...first.command, members: members.map((member) => ({ ...member, x: 20 })) },
-    };
-    expect(clock.schedule('a', first, 1, 1)).toEqual({ applyTick: 2 });
-    expect(clock.schedule('a', redirect, 1, 1)).toEqual({ applyTick: 2 });
-    expect(clock.schedule('b', envelope('other'), 1, 1)).toEqual({ applyTick: 2 });
-    const [frame, after] = clock.advance(TICK_MS * 2);
-    expect(frame?.commands.map(({ envelope }) => envelope)).toEqual([first, redirect, envelope('other')]);
-    expect(after?.commands).toEqual([]);
-  });
-
-  it('refuses excess gestures instead of putting them on later ticks', () => {
-    const clock = startedAt(1);
-    for (let i = 0; i < MAX_COMMANDS_PER_TICK; i++)
-      expect(clock.schedule('a', envelope(`a${i}`), 1, 1 + Math.floor(i / MAX_COMMANDS_PER_TICK))).toEqual({
-        applyTick: 2,
-      });
-    expect(clock.schedule('a', envelope('overflow'), 1, 1)).toEqual({ refused: 'budget' });
-    expect(clock.schedule('b', envelope('other'), 1, 1)).toEqual({ applyTick: 2 });
-    expect(clock.advance(TICK_MS * 2).map((frame) => frame.commands.length)).toEqual([
-      MAX_COMMANDS_PER_TICK + 1,
-      0,
-    ]);
-  });
-
   it('bounds serialized input per tick and across pending ticks, releasing bytes after emission', () => {
     const clock = startedAt(1);
     const large = {

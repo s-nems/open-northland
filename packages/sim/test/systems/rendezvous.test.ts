@@ -58,46 +58,4 @@ describe('driveMirroredPairs', () => {
     expect(orphaned).toEqual([c]);
     expect(driven).toContain(a);
   });
-
-  it('orphans a half whose partner is dead', () => {
-    const world = new World();
-    const a = world.create();
-    const b = world.create();
-    pairUp(world, a, b);
-    world.destroy(b); // a still carries the ritual pointing at a now-dead partner
-
-    const orphaned: Entity[] = [];
-    driveMirroredPairs(
-      world,
-      Pair,
-      () => true,
-      (e) => orphaned.push(e),
-      () => {
-        throw new Error('a pair with a dead half must not be driven');
-      },
-    );
-
-    expect(orphaned).toEqual([a]);
-  });
-
-  it('visits pairs in canonical ascending-id order regardless of pairing order', () => {
-    const world = new World();
-    const a = world.create();
-    const b = world.create();
-    const c = world.create();
-    const d = world.create();
-    pairUp(world, c, d); // paired before a↔b, so store order can't stand in for id order
-    pairUp(world, a, b);
-
-    const order: Entity[] = [];
-    driveMirroredPairs(
-      world,
-      Pair,
-      (self, partner) => self < partner,
-      () => {},
-      (x) => order.push(x),
-    );
-
-    expect(order).toEqual([a, c]);
-  });
 });

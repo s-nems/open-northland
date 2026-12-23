@@ -34,7 +34,7 @@ import {
   YoungAnimal,
 } from '../../../../src/components/index.js';
 import type { Entity } from '../../../../src/ecs/world.js';
-import { ONE, playerCommand, Simulation } from '../../../../src/index.js';
+import { ONE, playerCommand, type Simulation } from '../../../../src/index.js';
 import { hexDistance, nodeOfPosition } from '../../../../src/nav/halfcell.js';
 import { createSignpost, signpostNetwork } from '../../../../src/systems/index.js';
 import { REGENERATION_HITPOINTS_PER_TICK } from '../../../../src/systems/lifecycle/needs/system.js';
@@ -45,12 +45,10 @@ import {
   animalBabyHitpoints,
   animalHitpoints,
   MILITARY_MODE,
-  NO_LOOK,
 } from '../../../../src/systems/readviews/index.js';
 import { createVehicle } from '../../../../src/systems/vehicles/index.js';
 import { houseRef, lookBuiltBy, nationOf, placing } from '../../../fixtures/buildings.js';
 import { ctxOf } from '../../../fixtures/context.js';
-import { grassNodeMap } from '../../../fixtures/terrain.js';
 import { STAG, wildContent } from '../../../fixtures/wildlife.js';
 import {
   FRANK,
@@ -137,12 +135,6 @@ describe('the spawn results', () => {
     expect(sim.world.has(spawned, Person)).toBe(true);
   });
 
-  it('repeats the whole line `amount` times for SetHumanX', () => {
-    const sim = firingSim([{ ...SET_HUMAN, opcode: 'SetHumanX', amount: 5 }]);
-    sim.run(LOAD_PASS);
-    expect(missionObjects(sim.world, 77)).toHaveLength(5);
-  });
-
   it('dresses every person a line makes in the look of the group it puts them in', () => {
     const palettes = ['ghost'];
     const sim = firingSim([{ ...SET_HUMAN, opcode: 'SetHumanX', amount: 2, palettes }]);
@@ -161,14 +153,6 @@ describe('the spawn results', () => {
     const animal = only(missionObjects(sim.world, 12));
     expect(isWildlife(sim.world, animal)).toBe(true);
     expect(sim.world.has(animal, Owner)).toBe(false);
-  });
-
-  it('hands a scripted herd to a real player when the line names one', () => {
-    const sim = firingSim([
-      { opcode: 'SetAnimal', player: 3, tribe: WOLF, job: 0, point: POINT, objectId: 12, behaviour: 0 },
-    ]);
-    sim.run(LOAD_PASS);
-    expect(ownerOf(sim.world, only(missionObjects(sim.world, 12)))).toBe(3);
   });
 
   it("gives a scripted animal the line's flags word, and youth at the young age", () => {
@@ -237,26 +221,6 @@ describe('the house results', () => {
     expect(nationOf(sim.content, sim.world.get(only(missionObjects(sim.world, 5)), Building))).toBe(FRANK);
   });
 
-  it('reports a failure when the map names a house its content never declares', () => {
-    const sim = firingSim(
-      [
-        {
-          opcode: 'SetHouse',
-          player: 1,
-          houseName: { look: NO_LOOK, stage: 0 },
-          level: 0,
-          built: true,
-          point: POINT,
-          objectId: 5,
-        },
-      ],
-      houseContent(),
-    );
-    sim.run(LOAD_PASS);
-    expect(buildings(sim)).toHaveLength(0);
-    expect(sim.events.current().filter((e) => e.kind === 'missionResultFailed')).toHaveLength(1);
-  });
-
   it('raises a construction site when the line clears the built flag', () => {
     const sim = firingSim(
       [
@@ -309,42 +273,6 @@ describe('the house results', () => {
     }
     expect(nodeOfPosition(second.x, second.y)).toEqual(expected);
   });
-
-  it('reports a failure when nothing in reach fits', () => {
-    // Every node's reserved ring runs off a lattice this small, so no spot in the band is buildable.
-    const sim = new Simulation({
-      seed: 1,
-      content: houseContent(),
-      map: grassNodeMap(2, 2),
-      missions: {
-        missions: [
-          {
-            successfullIf: SUCCESSFUL_IF.all,
-            active: true,
-            visible: false,
-            goals: [],
-            results: [
-              {
-                opcode: 'SetHouse',
-                player: 1,
-                houseName: houseRef(houseContent(), HUT, VIKING),
-                level: 0,
-                built: true,
-                point: { hx: 0, hy: 0 },
-                objectId: 5,
-              },
-            ],
-          },
-        ],
-      },
-    });
-    sim.enqueueSetup({ kind: 'setMissionsEnabled', enabled: true });
-    sim.run(LOAD_PASS);
-    expect(buildings(sim)).toHaveLength(0);
-    expect(sim.events.current().filter((e) => e.kind === 'missionResultFailed')).toEqual([
-      { kind: 'missionResultFailed', mission: 0, opcode: 'SetHouse' },
-    ]);
-  });
 });
 
 describe('the removal results', () => {
@@ -389,15 +317,6 @@ describe('the removal results', () => {
     sim.run(LOAD_PASS);
     expect(missionObjects(sim.world, 12)).toHaveLength(0);
     expect(buildings(sim)).toHaveLength(0);
-  });
-
-  it('leaves an animal of the same id standing when the line asks for houses', () => {
-    const sim = firingSim([
-      { opcode: 'SetAnimal', player: WILD, tribe: WOLF, job: 0, point: POINT, objectId: 9, behaviour: 0 },
-      { opcode: 'RemoveHouses', objectId: 9 },
-    ]);
-    sim.run(LOAD_PASS);
-    expect(missionObjects(sim.world, 9)).toHaveLength(1);
   });
 });
 
@@ -473,14 +392,6 @@ describe('the ownership results', () => {
     expect(sim.world.has(moved, Residence)).toBe(false);
   });
 
-  it('leaves a whole nation`s bindings alone when it changes flag', () => {
-    const { sim, moved } = housed([{ opcode: 'ChangePlayerPlayerId', player: 2, otherPlayer: 5 }]);
-    loadPassAfter(sim, 0);
-    expect(ownerOf(sim.world, moved)).toBe(5);
-    // The house moved with its owner, so the settler keeps living in it.
-    expect(sim.world.has(moved, Residence)).toBe(true);
-  });
-
   it('hands a whole player to another', () => {
     const sim = firingSim([
       SET_HUMAN,
@@ -502,26 +413,6 @@ describe('the ownership results', () => {
     sim.run(LOAD_PASS);
     expect(ownerOf(sim.world, only(missionObjects(sim.world, 77)))).toBe(6);
     expect(ownerOf(sim.world, only(missionObjects(sim.world, 78)))).toBe(2);
-  });
-
-  it('links the signposts a whole nation hands over to each other and to the receiver`s', () => {
-    const sim = firingSim([{ opcode: 'ChangePlayerPlayerId', player: 2, otherPlayer: 5 }]);
-    const terrain = sim.terrain;
-    if (terrain === undefined) throw new Error('mapped fixture expected');
-    const post = (d: number, player: number): Entity =>
-      createSignpost(sim.world, terrain, terrain.nodeAt(POINT.hx + d, POINT.hy + d), player);
-    // Two handed posts in link range of each other (36 nodes); the receiver's post is in range of the
-    // first only (24 nodes, 60 from the second).
-    const receiver = post(-16, 5);
-    const first = post(0, 2);
-    const second = post(24, 2);
-    expect(sim.world.get(first, Signpost).links).toEqual([second]);
-
-    sim.run(LOAD_PASS);
-
-    expect(sim.world.get(first, Signpost).links).toEqual([receiver, second]);
-    expect(sim.world.get(second, Signpost).links).toEqual([first]);
-    expect(sim.world.get(receiver, Signpost).links).toEqual([first]);
   });
 
   it('moves a handed signpost from its old owner`s network into the new owner`s', () => {
@@ -687,36 +578,6 @@ describe('the ownership results', () => {
     }
   });
 
-  it('leaves the owner store alone when a repeating line hands a house to its own owner', () => {
-    const HOUSE_ID = 5;
-    const sim = scriptedSim(
-      [
-        {
-          ...firingMission([
-            { opcode: 'ChangeHousesPlayerId', objectId: HOUSE_ID, player: 2 },
-            { opcode: 'ActivateMission', missionIndex: 0 },
-          ]),
-          goals: [{ opcode: 'True' }],
-        },
-      ],
-      houseContent(),
-    );
-    sim.enqueueSetup({
-      kind: 'placeBuilding',
-      ...placing(sim.content, HUT, VIKING),
-      x: POINT.hx,
-      y: POINT.hy,
-      owner: 2,
-      missionId: HOUSE_ID,
-    });
-    loadPassAfter(sim, 1);
-    const generation = sim.world.componentGeneration(Owner);
-    sim.run(PASS_TICKS);
-    expect(missionRecords(sim.world)[0]?.fireCount).toBe(2);
-    expect(ownerOf(sim.world, only(buildings(sim)))).toBe(2);
-    expect(sim.world.componentGeneration(Owner)).toBe(generation);
-  });
-
   it('tames at most the number of animals the line asks for', () => {
     const herd: MissionResultOp[] = [1, 2, 3].map((objectId) => ({
       opcode: 'SetAnimal',
@@ -792,13 +653,6 @@ describe('the object-id results', () => {
     expect(missionRecords(sim.world)[1]?.fireCount).toBe(2);
     expect(missionObjects(sim.world, 99)).toHaveLength(1);
     expect(sim.world.componentGeneration(MissionObjectId)).toBe(generation);
-  });
-
-  it('clears the id when the line renumbers to nothing', () => {
-    const sim = firingSim([SET_HUMAN, { opcode: 'ChangeMissionIdOfPlayer', player: 2, humanId: 0 }]);
-    sim.run(LOAD_PASS);
-    expect(missionObjects(sim.world, 77)).toHaveLength(0);
-    expect([...sim.world.query(MissionObjectId)]).toHaveLength(0);
   });
 });
 

@@ -7,6 +7,7 @@ import { type Browser, type BrowserContext, chromium } from 'playwright';
 import type { ViteDevServer } from 'vite';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { servedPackageFile, startAppDevServer } from './dev-server.js';
+import { BROWSER_ARGS } from './settings.js';
 
 /** The web map store's writes against Chromium's own IndexedDB, over the app's dev server: what a fake
  *  IndexedDB cannot show, a real transaction's durability, its event order and a browser's quota. */
@@ -32,7 +33,7 @@ let origin = '';
 
 beforeAll(async () => {
   ({ server, origin } = await startAppDevServer());
-  browser = await chromium.launch({ channel: 'chromium', args: ['--mute-audio'] });
+  browser = await chromium.launch({ channel: 'chromium', args: BROWSER_ARGS });
 });
 
 afterAll(async () => {
@@ -60,6 +61,17 @@ async function blankPage(context: BrowserContext) {
   });
   await page.waitForFunction(() => 'storageCheck' in window);
   return page;
+}
+
+/** Deletes the page's databases; one still open fails it. */
+async function emptyIndexedDb(): Promise<void> {
+  for (const { name = '' } of await indexedDB.databases())
+    await new Promise<void>((resolve, reject) => {
+      const request = indexedDB.deleteDatabase(name);
+      request.onsuccess = () => resolve();
+      request.onerror = () => reject(request.error);
+      request.onblocked = () => reject(new Error(`${name} is still open`));
+    });
 }
 
 /** Catalogue map `mapId` at `revision`, holding `size` bytes in its files `suffixes`. */
@@ -154,11 +166,12 @@ describe('the web installed-map store', () => {
   });
 
   it('leaves the map and the download its write evicts wholly old or wholly new when any request fails', async () => {
+    // One page for every case: loading the store's modules anew takes most of a case.
+    const page = await blankPage(await freshContext());
     for (let step = 1; ; step++) {
       let calls = 0;
       for (const failure of ['throws', 'aborts'] as const) {
-        const context = await freshContext();
-        const page = await blankPage(context);
+        await page.evaluate(emptyIndexedDb);
         const outcome = await page.evaluate(
           async ({ old, first, second, written, budget, step, failure }) => {
             const { browserInstalledMapStorage, createInstalledMapStore } = (window as unknown as CheckWindow)
@@ -220,11 +233,11 @@ describe('the web installed-map store', () => {
           outcome.error === null ? { ...AFTER, old: false } : { ...BEFORE, old: true },
         );
         expect(outcome.error === null, label).toBe(calls < step);
-        await context.close();
       }
       if (calls < step) {
         // At least the store's read of its records, the eviction, the sub-map's deletion and three puts.
         expect(step - 1, 'every request of the write failed once').toBeGreaterThanOrEqual(7);
+        await page.context().close();
         return;
       }
     }

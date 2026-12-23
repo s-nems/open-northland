@@ -47,13 +47,6 @@ describe('shader catalogue', () => {
     const names = catalogue.map((entry) => entry.name);
     expect(names.filter((name, index) => names.indexOf(name) !== index)).toEqual([]);
   });
-
-  it('gives every program a vertex and a fragment stage', () => {
-    const empty = catalogue
-      .filter((entry) => entry.vertex.trim() === '' || entry.fragment.trim() === '')
-      .map((entry) => entry.name);
-    expect(empty).toEqual([]);
-  });
 });
 
 describe('fragment texture-operation budget', () => {

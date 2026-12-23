@@ -170,8 +170,12 @@ export const itGame = {
     demolishSignpost: 'Abbatti questo cartello',
     palisade: 'Palizzata',
     gate: 'Cancello',
+    stoneWall: 'Muro di pietra',
+    stoneGate: 'Cancello del muro',
+    stoneGateOpen: 'Cancello del muro, aperto',
     palisadePanel: {
       finished: 'Completato',
+      stoneFinished: 'Completato',
       mode: 'Modalità cancello',
       open: 'Apri',
       close: 'Chiudi',
@@ -183,6 +187,7 @@ export const itGame = {
       waiting: 'In attesa che il passaggio si liberi.',
     },
     demolishPalisade: 'Demolisci palizzata',
+    demolishStoneWall: 'Demolisci muro',
     roadSite: 'Cantiere stradale',
     cancelRoadSite: 'Annulla strada',
     roadSiteNeeds: 'Serve {good}: {have}/{need}',
@@ -297,6 +302,8 @@ export const itGame = {
     matchGoalInhabitants: 'Abitanti',
     matchGoalSoldiers: 'Soldati',
     matchWatch: 'Continua a osservare',
+    ordersRefusedDefeated: 'La tua tribù è stata sconfitta: la tua gente non accetta più ordini.',
+    ordersRefusedWatching: 'Stai osservando la partita e non impartisci ordini.',
     returnToMenu: 'Torna al menu',
     quitConfirm:
       'Abbandonare la partita e tornare al menu principale? I progressi non salvati andranno persi.',
@@ -553,6 +560,7 @@ export const itGame = {
       road: 'Strada',
       palisade: 'Palizzata',
       gate: 'Cancello',
+      stoneWall: 'Muro di pietra',
       wallDemolish: 'Abbatti mura',
       wallDemolishTip:
         'Abbatti mura e cancelli: tieni premuto il tasto sinistro e trascina. Le strade restano.',
@@ -591,6 +599,12 @@ export const itGame = {
       placeWallLineHint:
         'clic sinistro posa la palizzata, con Ctrl/Cmd continua a tracciare, Maiusc la tiene dritta, clic destro scarta la linea',
       placeGateHint: 'indica un tratto dritto di cinque sezioni di palizzata finite',
+      stoneWallHint:
+        'un muro di pietra posato un pezzo alla volta: tratti dritti, angoli e cancelli. Più resistente di una palizzata.',
+      placeWallPieceHint:
+        'il clic posa il pezzo, vicino a un muro si unisce al capo libero, con Maiusc resta staccato',
+      turnWallPieceHint: '{key} passa al pezzo successivo',
+      wallPiece: { straight: 'tratto', corner: 'angolo', gate: 'cancello' },
       wallDemolishHint:
         'tieni premuto il tasto sinistro e trascina sulle tue mura e sui cancelli, le strade restano',
       roadHint:

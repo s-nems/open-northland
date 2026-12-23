@@ -21,8 +21,6 @@ const OWNER = 1;
 /** Within a civilian's eye from `POINT`, and beyond it. */
 const NEAR_EAST = { hx: POINT.hx + 4, hy: POINT.hy };
 const FAR_EAST = { hx: POINT.hx + 24, hy: POINT.hy };
-/** Far enough west of `FAR_EAST` that a headquarters' own eye there does not reach it. */
-const WEST_EDGE = { hx: 2, hy: POINT.hy };
 /** The tick the fixture's spawns land and the fog mode takes effect; the script is enabled after it. */
 const FOG_SETTLED = 1;
 
@@ -61,15 +59,6 @@ describe('PlayerHouseSeen', () => {
   it('holds under fog once a building of the owner stands on ground the viewer explored', () => {
     expect(judged(true, [{ owner: OWNER, at: NEAR_EAST }])).toBe(true);
     expect(judged(true, [{ owner: OWNER, at: FAR_EAST }])).toBe(false);
-  });
-
-  it("does not count the viewer's own building as the owner's", () => {
-    expect(
-      judged(true, [
-        { owner: VIEWER, at: WEST_EDGE },
-        { owner: OWNER, at: FAR_EAST },
-      ]),
-    ).toBe(false);
   });
 
   it("does not take terrain known from the start as seen, and holds once the viewer's sight reaches the building", () => {

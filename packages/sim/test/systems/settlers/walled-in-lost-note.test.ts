@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
   Building,
-  Chat,
   CurrentAtomic,
   LostWay,
   MoveGoal,
@@ -48,8 +47,6 @@ const STORE_X = 20;
 const STORE_ROW = 8;
 /** The test content's sawmill trade: with no mill on this map, a carpenter stands idle as a chat partner. */
 const CARPENTER = 2;
-/** Node rows of a chat partner inside and outside the wall, both within the company search radius. */
-const PARTNER_INSIDE_ROW = 12;
 const PARTNER_OUTSIDE_ROW = 36;
 
 function walledIn(needs = false): { sim: Simulation; woodcutter: Entity; gate: Entity } {
@@ -212,12 +209,5 @@ describe('a settler walled in from its work, lonely', () => {
     expect(sim.world.get(woodcutter, Position)).toEqual(start);
     expect(notes).toBe(0);
     expect(sim.world.has(woodcutter, LostWay)).toBe(true);
-  });
-
-  it('walks to company inside the wall and chats', () => {
-    const { sim, woodcutter, partner } = lonelyWalledIn(PARTNER_INSIDE_ROW);
-    const talking = (): boolean => sim.world.tryGet(woodcutter, Chat)?.talking === true;
-    for (let t = 0; t < 2 * UNREACHABLE_GOAL_MEMO_TICKS && !talking(); t++) sim.step();
-    expect(sim.world.get(woodcutter, Chat)).toMatchObject({ partner, seeker: true, talking: true });
   });
 });

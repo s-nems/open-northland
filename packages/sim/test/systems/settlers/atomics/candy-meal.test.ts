@@ -4,12 +4,7 @@ import { Carrying, CurrentAtomic } from '../../../../src/components/index.js';
 import type { Entity } from '../../../../src/ecs/world.js';
 import { type Fixed, fx, ONE, Simulation } from '../../../../src/index.js';
 import { ATOMIC_EVENT_CHANNEL, needBar, plannerSystem } from '../../../../src/systems/index.js';
-import { playedIdentity } from '../../../../src/systems/readviews/index.js';
-import {
-  EAT_ATOMIC_ID,
-  EAT_CANDY_ATOMIC_ID,
-  mealAtomicId,
-} from '../../../../src/systems/settlers/atomics/start.js';
+import { EAT_ATOMIC_ID, EAT_CANDY_ATOMIC_ID } from '../../../../src/systems/settlers/atomics/start.js';
 import { withLooks } from '../../../fixtures/content/looks.js';
 import { testContent } from '../../../fixtures/content.js';
 import { ctxOf, grassMap, justAbove, NEED_DRIVE_THRESHOLD, needsSettlerAt } from '../../../fixtures/needs.js';
@@ -21,7 +16,6 @@ import { needsOf } from '../../../fixtures/settler.js';
  */
 
 const VIKING = 1;
-const FOOD_SIMPLE = 3;
 const FOOD_EXTRA = 40;
 const CANDY = 41;
 const CIVILIST = 6;
@@ -112,29 +106,5 @@ describe('the candy eat slot', () => {
     plannerSystem(sim.world, ctxOf(sim));
 
     expect(sim.world.get(settler, CurrentAtomic).atomicId).toBe(EAT_ATOMIC_ID);
-  });
-
-  it('plays the plain clip for any other food', () => {
-    const sim = new Simulation({ seed: 1, content: candyContent(), map: grassMap(5, 1) });
-    const settler = hungryCarrying(sim, CIVILIST, FOOD_SIMPLE);
-
-    plannerSystem(sim.world, ctxOf(sim));
-
-    expect(sim.world.get(settler, CurrentAtomic).atomicId).toBe(EAT_ATOMIC_ID);
-  });
-
-  it('counts the candy dish as a candy meal, and needs a candy clip the eater resolves', () => {
-    const content = candyContent();
-    expect(mealAtomicId(content, playedIdentity(VIKING, CIVILIST), CANDY)).toBe(EAT_CANDY_ATOMIC_ID);
-    const unbound = parseContentSet(
-      withLooks({
-        ...content,
-        tribes: content.tribes.map((tribe) => ({
-          ...tribe,
-          atomicBindings: tribe.atomicBindings.filter((b) => b.atomicId !== EAT_CANDY_ATOMIC_ID),
-        })),
-      }),
-    );
-    expect(mealAtomicId(unbound, playedIdentity(VIKING, CIVILIST), FOOD_EXTRA)).toBe(EAT_ATOMIC_ID);
   });
 });

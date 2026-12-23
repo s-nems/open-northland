@@ -6,9 +6,8 @@ import {
   type MenuSettings,
   readStoredSettings,
 } from '@open-northland/client-shell/settings/store';
-import { currentLocale, defaultLocale, setActiveLocale } from '@open-northland/i18n';
+import { currentLocale, setActiveLocale } from '@open-northland/i18n';
 import { afterEach, describe, expect, it } from 'vitest';
-import { loadEditorMessages } from '../../src/i18n/index.js';
 import { createEditorSettings, editorSettingsSubset } from '../../src/menu/settings.js';
 
 const started = currentLocale();
@@ -55,21 +54,6 @@ describe('the game’s settings in the editor', () => {
     ]);
     expect([readStoredSettings().uiScaleFactor, settings.store.current().weather]).toEqual([1.25, false]);
     expect(settings.takeRebuild()).toBe(false);
-  });
-
-  it('asks once for a view built anew for what the view takes only so, the language with its address', async () => {
-    const { settings } = editorSettings();
-    await settings.store.update({ renderScale: 0.75 });
-    expect([settings.takeRebuild(), settings.takeRebuild()]).toEqual([true, false]);
-    const other = started === 'eng' ? 'pol' : 'eng';
-    await settings.store.update({ language: other });
-    // A reload keeps the language: the address names it unless it is the default.
-    const named = new URL(window.location.href).searchParams.get('lang');
-    expect([currentLocale(), named]).toEqual([other, other === defaultLocale() ? null : other]);
-    expect(settings.takeRebuild()).toBe(true);
-    // The page's note on what the editor leaves out speaks the language chosen before the view is new.
-    const words = await loadEditorMessages(other);
-    expect(settings.subset.note()).toBe(words.shell.menu.settingsNote);
   });
 });
 

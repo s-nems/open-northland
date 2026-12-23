@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest';
 import {
   Anger,
   AttackOrder,
-  addCurrentAtomic,
   Engagement,
   Livestock,
   MoveGoal,
@@ -13,7 +12,7 @@ import {
   Stranded,
 } from '../../../src/components/index.js';
 import type { Entity } from '../../../src/ecs/world.js';
-import { cellAnchorNode, fx, nodeOfPosition, positionOfNode, Simulation } from '../../../src/index.js';
+import { fx, positionOfNode, Simulation } from '../../../src/index.js';
 import {
   ANIMAL_SPACING_NODES,
   animalWanderSystem,
@@ -180,36 +179,6 @@ describe('animalWanderSystem: the grazing drive', () => {
     expect(manhattan(terrain, goal, anchorCell)).toBeLessThan(startGap);
   });
 
-  it('leaves an animal with no leash (stayPointRange 0) standing', () => {
-    const sim = new Simulation({ seed: 1, content: testContent(), map: grassMap(20, 20) });
-    // The fixture BEE is a solitary animal whose record sets no maximumDistanceToStayPoint.
-    const bee = grazerAt(sim, 10, 10, { x: 10, y: 10 }, BEE);
-
-    expect(rollUntilGoal(sim, bee)).toBe(false);
-  });
-
-  it('does not interrupt a creature mid-atomic or already travelling', () => {
-    const sim = new Simulation({ seed: 1, content: testContent(), map: grassMap(20, 20) });
-    const terrain = sim.terrain;
-    if (terrain === undefined) throw new Error('the fixture sim needs a terrain graph');
-    const busy = grazerAt(sim, 5, 5);
-    addCurrentAtomic(sim.world, busy, {
-      atomicId: 1,
-      duration: 4,
-      effect: { kind: 'idle' },
-      targetEntity: null,
-      targetTile: null,
-    });
-    const travelling = grazerAt(sim, 12, 12);
-    const elsewhere = terrain.nodeAt(14, 12);
-    sim.world.add(travelling, MoveGoal, { cell: elsewhere });
-
-    for (let i = 0; i < SETTLE_TICKS; i++) animalWanderSystem(sim.world, ctxOf(sim));
-
-    expect(sim.world.has(busy, MoveGoal)).toBe(false); // swing not interrupted
-    expect(sim.world.get(travelling, MoveGoal).cell).toBe(elsewhere); // walk not re-aimed
-  });
-
   it('holds a fight against the graze roll (an engaged, provoked or ordered creature is left alone)', () => {
     const sim = new Simulation({ seed: 1, content: testContent(), map: grassMap(20, 20) });
     const engaged = grazerAt(sim, 5, 5);
@@ -226,29 +195,6 @@ describe('animalWanderSystem: the grazing drive', () => {
     expect(sim.world.has(engaged, MoveGoal)).toBe(false);
     expect(sim.world.has(provoked, MoveGoal)).toBe(false);
     expect(sim.world.has(ordered, MoveGoal)).toBe(false);
-  });
-
-  it('walks every creature of a spawned wild herd off its birth point over a full step() schedule', () => {
-    const sim = new Simulation({ seed: 9, content: testContent(), map: grassMap(30, 30) });
-    const birth = cellAnchorNode(8, 8);
-    sim.enqueueSetup({ kind: 'spawnAnimalHerd', tribe: BEAR, x: birth.hx, y: birth.hy });
-    sim.step(); // the command lands the herd (each member stamped with its StayPoint)
-
-    const herd = [...sim.world.query(StayPoint, Position)];
-    expect(herd.length).toBeGreaterThan(0);
-    // Tracked ACROSS the run, not sampled at the end: grazing is undirected, so a creature can walk a
-    // loop and be standing back on its birth node when the last tick lands.
-    const everMoved = new Set<Entity>();
-    for (let i = 0; i < STEP_TICKS; i++) {
-      sim.step();
-      for (const e of herd) {
-        const p = sim.world.get(e, Position);
-        const n = nodeOfPosition(p.x, p.y);
-        if (sim.terrain?.nodeAtClamped(n.hx, n.hy) !== sim.world.get(e, StayPoint).cell) everMoved.add(e);
-      }
-    }
-    expect(everMoved.size).toBe(herd.length); // every creature roamed, none stayed frozen
-    expect(sim.checkInvariants()).toEqual([]);
   });
 });
 

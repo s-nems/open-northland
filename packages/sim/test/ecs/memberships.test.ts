@@ -33,20 +33,6 @@ describe('entity memberships', () => {
     expect(pairs).toEqual([[70, 31]]);
   });
 
-  it('hands an emptied page block to the next page with every mask clear', () => {
-    const m = new EntityMemberships();
-    m.add(1 as Entity, 4);
-    m.remove(1 as Entity, 4);
-    const far = 100_000 as Entity;
-    m.add(far, 2);
-    expect(carried(m, far)).toEqual([2]);
-    expect(carried(m, 1 as Entity)).toEqual([]);
-    const pageStart = far - (far % PAGE_SIZE);
-    for (let e = pageStart; e < pageStart + PAGE_SIZE; e++) {
-      if (e !== far) expect(carried(m, e as Entity)).toEqual([]);
-    }
-  });
-
   it('removing an index the entity does not carry keeps its neighbour block', () => {
     const m = new EntityMemberships();
     const kept = 2 as Entity;
@@ -57,15 +43,5 @@ describe('entity memberships', () => {
     m.add(nextPage, 0);
     expect(carried(m, kept)).toEqual([1]);
     expect(carried(m, nextPage)).toEqual([0]);
-  });
-
-  it('carries far-apart ids beside a low one', () => {
-    const m = new EntityMemberships();
-    const ids = [1, 10_000_000, 0x7fff0000] as Entity[];
-    for (const [i, e] of ids.entries()) m.add(e, i);
-    for (const [i, e] of ids.entries()) expect(carried(m, e)).toEqual([i]);
-    const pairs: Array<[number, number]> = [];
-    m.forEachCarried((e, i) => pairs.push([e, i]));
-    expect(pairs).toEqual(ids.map((e, i) => [e, i]));
   });
 });

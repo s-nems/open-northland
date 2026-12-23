@@ -1,7 +1,7 @@
 {
   "reason": "Usuwamy typy krajobrazu 31 honeymine, 41 fruit, 45 fish i 46 sausage. Rysowały je tylko cztery rekordy, które usuwa korekta landscapes, i żadne przejście innego typu do nich nie prowadzi.",
   "file": "Data/logic/landscapetypes.ini",
-  "sha256": "2dfebd17bfe8c925c2ea450666ba3ac53a19a1b9f12258db78bde6607eb5b5d8",
+  "sha256": "53856af320b2f4e4962c4620c2ca234776addc7cc23fbfa2766672da6b54548d",
   "lines": [
     {
       "section": "name \"honeymine\"",

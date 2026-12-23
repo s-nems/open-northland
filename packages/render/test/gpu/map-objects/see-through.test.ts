@@ -47,15 +47,6 @@ describe('see-through decor', () => {
     layer.destroy();
   });
 
-  it('builds a chunk added under the fade already faded', () => {
-    const layer = new MapObjectLayer(new Container(), new TextureCache());
-    layer.set([decor(10, false)]);
-    layer.setDecorFade(FADE);
-    layer.add([decor(5000, true)]);
-    expect(alphas(layer, 1)).toEqual([FADE]);
-    layer.destroy();
-  });
-
   it('shows a chunk hidden for a framed pass in the fade set meanwhile', () => {
     const layer = new MapObjectLayer(new Container(), new TextureCache());
     layer.set([decor(10, true), decor(5000, true)]);

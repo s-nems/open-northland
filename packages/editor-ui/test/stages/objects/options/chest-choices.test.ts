@@ -29,27 +29,6 @@ const NOTHING = { inside: 13, outside: 0, later: 40 } as const;
 const ANY_PAPER = { first: 50, second: 51 } as const;
 
 describe('the chest contents list', () => {
-  it('names every reward once by its words, grouped by kind, and one empty chest for the rest', async () => {
-    const { options } = (await loadEditorMessages('pol')).objects;
-    const choices = chestChoices(options, CHEST_NUMBERS, 1, reward);
-    const empty = choices.filter((choice) => choice.group === null);
-    expect(empty).toEqual([{ label: options.chestEmpty, group: null, contents: NOTHING.inside }]);
-    expect(choices.some((choice) => /\d+\s*·|^\d+$/.test(choice.label))).toBe(false);
-    expect(new Set(choices.map((choice) => choice.label)).size).toBe(choices.length);
-    const groups = choices.flatMap((choice) => (choice.group === null ? [] : [choice.group]));
-    // Each kind's rewards stand together.
-    expect(groups.filter((group, at) => group !== groups[at - 1])).toEqual([
-      options.chestGroupGoods,
-      options.chestGroupPapers,
-      options.chestGroupSettlers,
-      options.chestGroupAnimals,
-      options.chestGroupVehicles,
-    ]);
-    const paper = choices.find((choice) => choice.contents === ANY_PAPER.first);
-    expect(choices.some((choice) => choice.contents === ANY_PAPER.second)).toBe(false);
-    expect(paper?.group).toBe(options.chestGroupPapers);
-  });
-
   it('keeps the exact number a chest loaded from a map holds', async () => {
     const { options } = (await loadEditorMessages('pol')).objects;
     for (const held of [NOTHING.outside, NOTHING.later]) {

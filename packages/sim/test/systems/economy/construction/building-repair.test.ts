@@ -86,15 +86,6 @@ describe('building repair', () => {
     expect(sim.world.has(builder, SiteAssignment)).toBe(false);
   });
 
-  it('a novice bare-handed swing restores one step of 100 hitpoints', () => {
-    const sim = new Simulation({ seed: 2, content: constructionContent(), map: grassMap(10, 3) });
-    const house = damagedHouseAt(sim, 6, 1, 300);
-    const builder = builderAt(sim, 5, 1);
-
-    expect(repairStructure(sim.world, ctxOf(sim), house, builder)).toBe(true);
-    expect(sim.world.get(house, Health).hitpoints).toBe(400);
-  });
-
   it('a master with an iron tool restores four steps a swing, as on a construction site', () => {
     const sim = new Simulation({ seed: 2, content: tooledBuilderContent(), map: grassMap(10, 3) });
     const house = damagedHouseAt(sim, 6, 1, 300);

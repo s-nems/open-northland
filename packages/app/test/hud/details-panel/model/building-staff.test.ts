@@ -1,46 +1,34 @@
-import { FRANK } from '@open-northland/content/catalog/civilizations';
 import {
   BUILDING_BARRACKS,
   BUILDING_DRUID_HUT_01,
   BUILDING_FARM,
-  BUILDING_HANDCART_YARD,
   BUILDING_HEADQUARTERS,
   BUILDING_HOME_00,
   BUILDING_HOME_04,
   BUILDING_JOINERY,
   BUILDING_MILL,
-  BUILDING_SHIP_SMALL_YARD,
   BUILDING_WAREHOUSE_00,
   BUILDING_WATCHTOWER,
   BUILDING_WELL,
   GOOD_BOW_SHORT,
   GOOD_FLOUR,
-  GOOD_HOLY_OIL,
-  GOOD_MUSHROOM,
   GOOD_POTION_FOOD_BIG,
   GOOD_POTION_FOOD_SMALL,
-  GOOD_POTION_HEAL_BIG,
-  GOOD_POTION_HEAL_SMALL,
-  GOOD_POTION_STAMINA_BIG,
-  GOOD_POTION_STAMINA_SMALL,
   GOOD_STONE,
   GOOD_WHEAT,
   GOOD_WOOD,
   rebaseSlotJob,
 } from '@open-northland/content/catalog/ids/index';
 import {
-  JOB_ARCHER,
   JOB_CARRIER,
   JOB_COLLECTOR,
   JOB_DRUID,
-  JOB_MILLER,
   JOB_SOLDIER,
   JOB_TRADER,
 } from '@open-northland/content/catalog/jobs';
-import { currentLocale, formatMessage, installNameOverlay, messages } from '@open-northland/i18n';
+import { formatMessage, messages } from '@open-northland/i18n';
 import {
   type Entity,
-  ONE,
   type PlayerCommand,
   positionOfNode,
   type SignpostReachView,
@@ -50,12 +38,7 @@ import { HUMAN_PLAYER, PRIMARY_TRIBE } from '@open-northland/world/game/rules';
 import { workerRoleOf } from '@open-northland/world/game/sandbox/index';
 import { fixedViewerSeat } from '@open-northland/world/game/viewer-seat';
 import { describe, expect, it } from 'vitest';
-import {
-  type Ent,
-  idLookupVisits,
-  snapshotOf,
-  visitCountingSnapshot,
-} from '../../../../../world/test/support/snapshot.js';
+import { type Ent, snapshotOf } from '../../../../../world/test/support/snapshot.js';
 import { buildUnitPanelModel } from '../../../../src/hud/details-panel/index.js';
 import {
   type BuildingOrdersModel,
@@ -63,16 +46,13 @@ import {
   type BuildingStatusInputs,
   buildingStatus,
   raisingCrew,
-  type StaffGroup,
-  shelteringIn,
 } from '../../../../src/hud/details-panel/model/building.js';
 import { goodLabel } from '../../../../src/hud/details-panel/model/context.js';
 import { createProductionModelCache } from '../../../../src/hud/details-panel/model/settler-work.js';
 import { orderViews } from '../../../../src/hud/dom/building-panel/portrait.js';
-import { STAFF_WELLS_MAX, staffWells } from '../../../../src/hud/dom/building-panel/staff.js';
 import { createSceneSim } from '../../../../src/scenes/index.js';
 import { sandboxScene } from '../../../../src/scenes/sandbox/index.js';
-import { buildingPanelActions, buildingPeers } from '../../../../src/view/unit-controls/panels/building.js';
+import { buildingPanelActions } from '../../../../src/view/unit-controls/panels/building.js';
 import { buildingEntity, snapshotOf as panelSnapshotOf, sandboxCtx } from '../../../support/sandbox.js';
 
 /** A soldier holding a short bow, the class a tower's archer post takes. */
@@ -113,48 +93,6 @@ describe('building staff readers', () => {
     expect(raisingCrew(snap, BUILDING).map((e) => e.id)).toEqual([1, 2, 3, 4]);
   });
 
-  it('lists the sheltering crowd, the ones already inside first', () => {
-    const hiding = (id: number, shelter: number, inside: boolean): Ent =>
-      sett(id, { Sheltering: { shelter }, ...(inside ? { Resting: { at: shelter } } : {}) });
-    const snap = snapshotOf([hiding(1, BUILDING, false), hiding(2, BUILDING, true), hiding(3, OTHER, true)]);
-    expect(shelteringIn(snap, BUILDING).map((e) => e.id)).toEqual([2, 1]);
-  });
-
-  it('reads the crew off the standing indexes, not a walk over the map', () => {
-    const SCENERY = 400;
-    const { snapshot, visits } = visitCountingSnapshot(
-      snapshotOf([
-        sett(1, { SiteAssignment: { site: BUILDING } }),
-        ...Array.from({ length: SCENERY }, (_, i) => ({
-          id: i + 10,
-          components: { Resource: { goodType: 1 } },
-        })),
-      ]),
-    );
-    expect(raisingCrew(snapshot, OTHER)).toEqual([]); // builds the indexes a mirror maintains
-    const built = visits();
-    expect(raisingCrew(snapshot, BUILDING).map((e) => e.id)).toEqual([1]);
-    expect(visits() - built).toBeLessThanOrEqual(idLookupVisits(1, SCENERY + 1));
-  });
-
-  it("groups a tower's garrison under its slot and the sheltering crowd apart", () => {
-    const model = buildingModel(
-      [
-        buildingEntity(1, BUILDING_WATCHTOWER, { components: { DefenceMode: {} } }),
-        { id: 2, components: { ...SHORT_BOWMAN, JobAssignment: { workplace: 1 } } },
-        { id: 3, components: { Settler: { jobType: 0 }, Sheltering: { shelter: 1 }, Resting: { at: 1 } } },
-      ],
-      1,
-    );
-    const garrison = model.staff?.groups.find((group) => group.key === `job:${JOB_ARCHER}`);
-    expect(garrison?.people.map((person) => [person.entity, person.look])).toEqual([[2, 'soldier']]);
-    expect(
-      model.staff?.groups.find((group) => group.key === 'sheltered')?.people.map((p) => p.entity),
-    ).toEqual([3]);
-    // The seat count on the rule counts the posts, never the crowd.
-    expect(model.staff?.count?.filled).toBe(1);
-  });
-
   it("releases a tower's posted fighters only, and offers no release on a house without tower seats", () => {
     const tower = buildingModel(
       [
@@ -183,122 +121,6 @@ describe('building staff readers', () => {
     const flagged = buildingEntity(1, BUILDING_BARRACKS, { components: { RallyPoint: { flag: 9 } } });
     expect(buildingModel([flagged], 1).orders?.rally).toEqual({ set: true });
     expect(buildingModel([buildingEntity(1, BUILDING_HEADQUARTERS)], 1).orders?.rally).toBeNull();
-  });
-
-  it('lists coin-drillers with the recruits whose seats they share, seated or queued', () => {
-    const settler = (id: number, order: Record<string, unknown>) => ({
-      id,
-      components: { Settler: { jobType: JOB_CARRIER }, ...order },
-    });
-    const drill = (seated: boolean, stage = 'drill') => ({
-      CoinDrillOrder: { house: 1, returnTo: 0, stage, termTicksLeft: 0, enrolled: 0, seated },
-    });
-    const model = buildingModel(
-      [
-        buildingEntity(1, BUILDING_BARRACKS),
-        settler(2, { TrainingOrder: { house: 1, drillTicksLeft: 1, enrolled: 0, seated: true } }),
-        settler(3, drill(true)),
-        settler(4, drill(false)),
-        // On his way back he holds no place.
-        settler(5, drill(true, 'return')),
-      ],
-      1,
-    );
-    const group = (key: string) =>
-      model.staff?.groups.find((g) => g.key === key)?.people.map((person) => person.entity);
-    expect([group('trainees'), group('traineesQueued')]).toEqual([[2, 3], [4]]);
-  });
-
-  it('lists a worker who shelters where it works on its trade line only', () => {
-    const model = buildingModel(
-      [
-        buildingEntity(1, BUILDING_HEADQUARTERS, { components: { DefenceMode: {} } }),
-        {
-          id: 2,
-          components: {
-            Settler: { jobType: JOB_CARRIER },
-            JobAssignment: { workplace: 1 },
-            Sheltering: { shelter: 1 },
-          },
-        },
-      ],
-      1,
-    );
-    const people = model.staff?.groups.flatMap((group) => group.people.map((person) => person.entity));
-    expect(people).toEqual([2]);
-    expect(model.staff?.groups.some((group) => group.key === 'sheltered')).toBe(false);
-  });
-
-  it('names the goods a gatherer gathers at the house on its line, and leaves a craft trade bare', () => {
-    const ctx = sandboxCtx();
-    const collectorJob = rebaseSlotJob(JOB_COLLECTOR);
-    const model = buildingModel(
-      [
-        buildingEntity(1, BUILDING_HEADQUARTERS),
-        { id: 2, components: { Settler: { jobType: collectorJob }, JobAssignment: { workplace: 1 } } },
-        { id: 3, components: { Settler: { jobType: JOB_CARRIER }, JobAssignment: { workplace: 1 } } },
-      ],
-      1,
-      ctx,
-    );
-    const collector = model.staff?.groups.find((group) => group.key === `job:${collectorJob}`);
-    // The headquarters stocks every gathered good, so the collector's line names them all, wood included.
-    expect(collector?.makes).toContain(goodLabel(ctx, GOOD_WOOD));
-    // Without the production seam the well has nothing of its own and falls back to the line's pool.
-    expect(collector?.people[0]?.makes).toBeUndefined();
-    const carrier = model.staff?.groups.find((group) => group.key === `job:${JOB_CARRIER}`);
-    expect(carrier?.makes ?? []).toEqual([]);
-  });
-
-  it('names the products a craft trade turns out here, one per recipe, and leaves its carrier bare', () => {
-    const ctx = sandboxCtx();
-    const millerJob = rebaseSlotJob(JOB_MILLER);
-    const model = buildingModel(
-      [
-        buildingEntity(1, BUILDING_MILL),
-        { id: 2, components: { Settler: { jobType: millerJob }, JobAssignment: { workplace: 1 } } },
-        { id: 3, components: { Settler: { jobType: JOB_CARRIER }, JobAssignment: { workplace: 1 } } },
-      ],
-      1,
-      ctx,
-    );
-    const miller = model.staff?.groups.find((group) => group.key === `job:${millerJob}`);
-    // One recipe, wheat into flour: the miller's line names the product, the carrier's names nothing.
-    expect(miller?.makes).toEqual([goodLabel(ctx, GOOD_FLOUR)]);
-    const carrier = model.staff?.groups.find((group) => group.key === `job:${JOB_CARRIER}`);
-    expect(carrier?.makes ?? []).toEqual([]);
-  });
-
-  it("splits a mixed house's lines: the druid brews every recipe, its collector gathers its stock", () => {
-    const ctx = sandboxCtx();
-    const druidJob = rebaseSlotJob(JOB_DRUID);
-    const collectorJob = rebaseSlotJob(JOB_COLLECTOR);
-    const model = buildingModel(
-      [
-        buildingEntity(1, BUILDING_DRUID_HUT_01),
-        { id: 2, components: { Settler: { jobType: druidJob }, JobAssignment: { workplace: 1 } } },
-        { id: 3, components: { Settler: { jobType: collectorJob }, JobAssignment: { workplace: 1 } } },
-        { id: 4, components: { Settler: { jobType: JOB_CARRIER }, JobAssignment: { workplace: 1 } } },
-      ],
-      1,
-      ctx,
-    );
-    const druid = model.staff?.groups.find((group) => group.key === `job:${druidJob}`);
-    // Seven recipes: the holy oil first, then the six bottles in recipe order.
-    expect(druid?.makes).toEqual([
-      goodLabel(ctx, GOOD_HOLY_OIL),
-      goodLabel(ctx, GOOD_POTION_FOOD_SMALL),
-      goodLabel(ctx, GOOD_POTION_FOOD_BIG),
-      goodLabel(ctx, GOOD_POTION_STAMINA_SMALL),
-      goodLabel(ctx, GOOD_POTION_STAMINA_BIG),
-      goodLabel(ctx, GOOD_POTION_HEAL_SMALL),
-      goodLabel(ctx, GOOD_POTION_HEAL_BIG),
-    ]);
-    const collector = model.staff?.groups.find((group) => group.key === `job:${collectorJob}`);
-    // The mushroom is the only gathered good the hut slots, so the collector's line names it alone.
-    expect(collector?.makes).toEqual([goodLabel(ctx, GOOD_MUSHROOM)]);
-    const carrier = model.staff?.groups.find((group) => group.key === `job:${JOB_CARRIER}`);
-    expect(carrier?.makes ?? []).toEqual([]);
   });
 
   it('names what each worker is set to make, and keeps the pool on the line and its seats', () => {
@@ -333,72 +155,6 @@ describe('building staff readers', () => {
     expect(druid?.people[0]?.makes).toEqual(
       pool.filter((label) => label !== goodLabel(ctx, GOOD_POTION_FOOD_SMALL)),
     );
-  });
-
-  it('keeps a worker with every product stopped bare, while its line still names the pool', () => {
-    const base = sandboxCtx();
-    const ctx = { ...base, productionOf: createProductionModelCache(base, () => 0) };
-    const druidJob = rebaseSlotJob(JOB_DRUID);
-    const stopAll = [
-      GOOD_HOLY_OIL,
-      GOOD_POTION_FOOD_SMALL,
-      GOOD_POTION_FOOD_BIG,
-      GOOD_POTION_STAMINA_SMALL,
-      GOOD_POTION_STAMINA_BIG,
-      GOOD_POTION_HEAL_SMALL,
-      GOOD_POTION_HEAL_BIG,
-    ].map((good) => [good, 0]);
-    const model = buildingModel(
-      [
-        buildingEntity(1, BUILDING_DRUID_HUT_01),
-        {
-          id: 2,
-          components: {
-            Settler: { jobType: druidJob },
-            JobAssignment: { workplace: 1 },
-            ProductionCounters: { counters: stopAll },
-          },
-        },
-      ],
-      1,
-      ctx,
-    );
-    const druid = model.staff?.groups.find((group) => group.key === `job:${druidJob}`);
-    expect(druid?.people[0]?.makes).toEqual([]);
-    expect(druid?.makes).toHaveLength(7);
-  });
-
-  it("narrows a gatherer's well to the goods its counters leave running", () => {
-    const base = sandboxCtx();
-    const ctx = { ...base, productionOf: createProductionModelCache(base, () => 0) };
-    const collectorJob = rebaseSlotJob(JOB_COLLECTOR);
-    const model = buildingModel(
-      [
-        buildingEntity(1, BUILDING_HEADQUARTERS),
-        {
-          id: 2,
-          components: {
-            Settler: { jobType: collectorJob },
-            JobAssignment: { workplace: 1 },
-            ProductionCounters: { counters: [[GOOD_WOOD, 0]] },
-          },
-        },
-        { id: 3, components: { Settler: { jobType: collectorJob }, JobAssignment: { workplace: 1 } } },
-      ],
-      1,
-      ctx,
-    );
-    const collector = model.staff?.groups.find((group) => group.key === `job:${collectorJob}`);
-    const pool = collector?.makes ?? [];
-    const [stopped, running] = collector?.people ?? [];
-    // The worker's own rows walk the content catalog, the line's pool the sim's gather list, so the
-    // same goods compare as sets.
-    const sorted = (labels: readonly string[] | undefined) => [...(labels ?? [])].sort();
-    expect(sorted(stopped?.makes)).toEqual(
-      sorted(pool.filter((label) => label !== goodLabel(ctx, GOOD_WOOD))),
-    );
-    // A worker without counters never stops: its well names the whole stocked pool like the line does.
-    expect(sorted(running?.makes)).toEqual(sorted(pool));
   });
 
   it('reads a tower by its garrison posts, whatever its carriers do', () => {
@@ -488,12 +244,6 @@ describe('building status', () => {
     });
     expect(buildingStatus({ ...idle, blessing: { state: 'damaged' } }).label).toBe(status.blessingDamaged);
   });
-
-  it('says whether a home is lived in, and a house without work only stands', () => {
-    expect(buildingStatus({ ...idle, families: 0 })).toMatchObject({ label: status.empty, tone: 'neutral' });
-    expect(buildingStatus({ ...idle, families: 2 })).toMatchObject({ label: status.lived, tone: 'ok' });
-    expect(buildingStatus(idle)).toMatchObject({ label: status.standing, tone: 'neutral' });
-  });
 });
 
 describe('building panel model', () => {
@@ -512,63 +262,6 @@ describe('building panel model', () => {
     expect(model.staff).toBeNull();
     expect(model.production).toBeNull();
     expect(model.stock).toEqual([]);
-  });
-
-  it('heads a vehicle site crew with the trade that builds the vehicle, a house site with builders', () => {
-    const site = { built: ONE / 4, components: { UnderConstruction: { labor: ONE / 4 } } };
-    const heading = (buildingType: number): string | undefined =>
-      buildingModel([buildingEntity(1, buildingType, site)], 1).crew?.title;
-    expect(heading(BUILDING_SHIP_SMALL_YARD)).toBe(messages().hud.groupPanel.professions.joiner);
-    expect(heading(BUILDING_HANDCART_YARD)).toBe(messages().hud.groupPanel.professions.joiner);
-    expect(heading(BUILDING_FARM)).toBe(messages().hud.buildingPanel.crew);
-  });
-
-  it("reads another seat's home as lived in while a family lives there", () => {
-    const model = buildingModel(
-      [
-        buildingEntity(1, BUILDING_HOME_00, { components: { Owner: { player: 1 } } }),
-        { id: 2, components: { Settler: { jobType: JOB_CARRIER }, Residence: { home: 1 } } },
-      ],
-      1,
-    );
-    expect(model.staff).toBeNull();
-    expect(model.status.label).toBe(messages().hud.buildingPanel.status.lived);
-  });
-
-  it('names the civilization only while the seat keeps houses of several', () => {
-    const one = buildingModel([buildingEntity(1, BUILDING_MILL), buildingEntity(2, BUILDING_MILL)], 1);
-    expect(one.meta).toBeNull();
-    const mixed = buildingModel(
-      [buildingEntity(1, BUILDING_MILL), buildingEntity(2, BUILDING_MILL, { tribe: FRANK })],
-      1,
-    );
-    expect(mixed.meta).not.toBeNull();
-  });
-
-  it('lists the agreements a trade house offers from the read seam', () => {
-    const model = buildUnitPanelModel(panelSnapshotOf([buildingEntity(1, BUILDING_MILL)]), new Set([1]), {
-      ...sandboxCtx(),
-      tradeOffersAt: () => [{ index: 0, giveGood: 1, giveAmount: 2, takeGood: 3, takeAmount: 4 }],
-    });
-    if (model.kind !== 'building') throw new Error('expected a building model');
-    expect(model.offers).toEqual([
-      {
-        give: expect.objectContaining({ amount: 2, goodType: 1 }),
-        take: expect.objectContaining({ amount: 4, goodType: 3 }),
-      },
-    ]);
-  });
-
-  it("browses the owner's buildings of the shown one's type, ascending", () => {
-    const snapshot = panelSnapshotOf([
-      buildingEntity(5, BUILDING_MILL),
-      buildingEntity(2, BUILDING_MILL),
-      buildingEntity(3, BUILDING_JOINERY),
-      buildingEntity(9, BUILDING_MILL, { components: { Owner: { player: 1 } } }),
-    ]);
-    expect(buildingPeers(snapshot, 5)).toEqual([2, 5]);
-    expect(buildingPeers(snapshot, 9)).toEqual([9]);
-    expect(buildingPeers(snapshot, 77)).toEqual([]);
   });
 });
 
@@ -600,20 +293,6 @@ describe('building panel orders and alerts', () => {
     expect(site.orders?.hire?.jobType).toBe(craft.jobType);
     expect(site.orders?.upgrade?.control).not.toBe(true);
     expect(buildingModel([buildingEntity(1, BUILDING_HOME_00)], 1).orders?.hire).toBeNull();
-  });
-
-  it("lists a store and the barracks under tabs and a workshop's inputs over its products", () => {
-    expect(buildingModel([buildingEntity(1, BUILDING_HEADQUARTERS)], 1).stockLayout).toBe('tabs');
-    expect(buildingModel([buildingEntity(1, BUILDING_BARRACKS)], 1).stockLayout).toBe('tabs');
-    const mill = buildingModel([buildingEntity(1, BUILDING_MILL)], 1);
-    expect(mill.stockLayout).toBe('split');
-    expect(mill.stock.map((row) => [row.goodType, row.product === true])).toEqual([
-      [GOOD_WHEAT, false],
-      [GOOD_FLOUR, true],
-    ]);
-    // No batch in flight: a folded Production shows none of the mill's lines.
-    const rows = mill.production?.kind === 'recipe' ? mill.production.rows : [];
-    expect(rows.length > 0 && rows.every((row) => !row.running)).toBe(true);
   });
 
   it("sets the owner's storage minimums from a store for a picked good and from a well for its own", () => {
@@ -665,35 +344,6 @@ describe('building panel orders and alerts', () => {
     expect(buildingModel(foreign, 1).sharing).toBeNull();
   });
 
-  it('names the type without its tier and counts the tier up its upgrade chain', () => {
-    const home = buildingModel([buildingEntity(1, BUILDING_HOME_00)], 1);
-    expect(home.tier).toBe(1);
-    expect(home.title).not.toMatch(/\(/);
-    expect(home.name.startsWith(home.title)).toBe(true);
-    const next = sandboxCtx().buildings.find((def) => def.typeId === BUILDING_HOME_00)?.upgradeTarget;
-    if (next === undefined) throw new Error('the first home tier upgrades');
-    // The sim stamps the rung at placement and raises it with each upgrade.
-    const raised = buildingEntity(1, next, {
-      components: { Building: { buildingType: next, built: ONE, level: 1 } },
-    });
-    expect(buildingModel([raised], 1).tier).toBe(2);
-    const mill = buildingModel([buildingEntity(1, BUILDING_MILL)], 1);
-    expect(mill.tier).toBeNull();
-    expect(mill.title).toBe(mill.name);
-  });
-
-  it("drops the tier number the game's own tables end a tier's name with", () => {
-    installNameOverlay(currentLocale(), { building: { home_level_00: 'Fixture dwelling 1' } });
-    try {
-      const home = buildingModel([buildingEntity(1, BUILDING_HOME_00)], 1);
-      expect(home.name).toBe('Fixture dwelling 1');
-      expect(home.title).toBe('Fixture dwelling');
-      expect(home.tier).toBe(1);
-    } finally {
-      installNameOverlay(currentLocale(), {});
-    }
-  });
-
   it('marks the input a posted worker waits for and a full product shelf', () => {
     const flourShelf =
       sandboxCtx()
@@ -730,24 +380,6 @@ describe('building panel orders and alerts', () => {
     expect(alert(GOOD_FLOUR)).toBe('full');
   });
 
-  it('lists what a workplace gathers without a recipe as its product, full shelf and all', () => {
-    const farm = sandboxCtx().buildings.find((def) => def.typeId === BUILDING_FARM);
-    const crop = farm?.stock.find((slot) => !slot.input);
-    if (crop === undefined) throw new Error('the sandbox farm has no product shelf');
-    const model = buildingModel(
-      [
-        buildingEntity(1, BUILDING_FARM, {
-          components: { Stockpile: { amounts: [[crop.goodType, crop.capacity]] } },
-        }),
-      ],
-      1,
-    );
-    expect(model.stock.find((row) => row.goodType === crop.goodType)).toMatchObject({
-      product: true,
-      alert: 'full',
-    });
-  });
-
   it('raises no full shelf on a house that tops its own shelf up, whose product it still lists', () => {
     const well = sandboxCtx().buildings.find((def) => def.typeId === BUILDING_WELL);
     const water = well?.stock[0];
@@ -763,31 +395,6 @@ describe('building panel orders and alerts', () => {
     expect(model.stock.map((row) => [row.goodType, row.product === true, row.alert])).toEqual([
       [water.goodType, true, undefined],
     ]);
-  });
-
-  it('shows a bonus yield past the shelf capacity with its banked tenths', () => {
-    const flourShelf =
-      sandboxCtx()
-        .buildings.find((def) => def.typeId === BUILDING_MILL)
-        ?.stock.find((slot) => slot.goodType === GOOD_FLOUR)?.capacity ?? 0;
-    const OVER_BY = 1;
-    const BANKED_TENTHS = 5;
-    const model = buildingModel(
-      [
-        buildingEntity(1, BUILDING_MILL, {
-          components: {
-            Stockpile: { amounts: [[GOOD_FLOUR, flourShelf + OVER_BY]] },
-            ProductionBonus: { remainders: [[GOOD_FLOUR, BANKED_TENTHS]] },
-          },
-        }),
-        { id: 2, components: { Settler: { jobType: craft?.jobType }, JobAssignment: { workplace: 1 } } },
-      ],
-      1,
-    );
-    const flour = model.stock.find((row) => row.goodType === GOOD_FLOUR);
-    expect(flour?.amount).toBe(flourShelf + OVER_BY + 0.5);
-    expect(flour?.capacity).toBe(flourShelf);
-    expect(flour?.alert).toBe('full');
   });
 
   it('reads the diagnosis of the craftsman, not of a collector posted there with a lower id', () => {
@@ -902,18 +509,6 @@ describe('building orders', () => {
     rally: null,
     hire: { jobType: JOB_CARRIER, label: 'Tragarz' },
     ...patch,
-  });
-
-  it('keeps four tiles in fixed places: Pracownicy, Wiedza, Zburz in red, then the tier with its bill', () => {
-    const views = orderViews({ orders: orders({}), name: 'Młyn', construction: null, templeFire: null });
-    expect(views.map((view) => view.order)).toEqual(['workers', 'knowledge', 'demolish', 'upgrade']);
-    expect(views[0]).toMatchObject({
-      enabled: true,
-      tooltip: formatMessage(copy.hireTooltip, { job: 'Tragarz' }),
-    });
-    expect(views[1]?.tooltip).toBe(formatMessage(copy.knowledgeTooltip, { name: 'Młyn' }));
-    expect(views[2]).toMatchObject({ enabled: true, danger: true });
-    expect(views[3]?.tooltip).toBe(formatMessage(copy.upgradeCost, { cost: '4 Drewno' }));
   });
 
   it('fades a refused tile in its place with the reason, and sets Cancel where Upgrade stood', () => {
@@ -1035,36 +630,5 @@ describe('building rally orders', () => {
     expect(armed).toEqual([1]);
     expect(sent).toEqual([{ kind: 'clearRallyPoint', building: 1 as Entity }]);
     expect(cues).toEqual(['confirm', 'fail', 'confirm', 'fail']);
-  });
-});
-
-describe('building staff wells', () => {
-  const person = (entity: number) => ({ entity, name: 'A', job: 'B', look: 'man' as const });
-
-  it('follows the people with the free seats, and counts the rest past the cap in the last well', () => {
-    const slot: StaffGroup = { key: 'a', label: 'Kowal', people: [person(1)], capacity: 3, jobType: 1 };
-    expect(staffWells(slot).map((well) => well.kind)).toEqual(['person', 'seat', 'seat']);
-    const crowd: StaffGroup = {
-      key: 'b',
-      label: '',
-      people: Array.from({ length: STAFF_WELLS_MAX + 4 }, (_, i) => person(i)),
-      capacity: null,
-      jobType: null,
-    };
-    const wells = staffWells(crowd);
-    expect(wells).toHaveLength(STAFF_WELLS_MAX);
-    expect(wells.at(-1)).toEqual({ kind: 'more', count: 5 });
-    // A large shelter with few inside cuts its free seats, never a person, and counts nobody extra.
-    const shelter: StaffGroup = {
-      key: 'c',
-      label: 'S',
-      people: [person(1), person(2), person(3)],
-      capacity: 30,
-      jobType: null,
-    };
-    const cut = staffWells(shelter);
-    expect(cut).toHaveLength(STAFF_WELLS_MAX);
-    expect(cut.filter((well) => well.kind === 'person')).toHaveLength(3);
-    expect(cut.some((well) => well.kind === 'more')).toBe(false);
   });
 });

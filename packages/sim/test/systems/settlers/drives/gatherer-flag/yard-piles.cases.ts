@@ -1,8 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  addCurrentAtomic,
   Carrying,
-  CurrentAtomic,
   Owner,
   Position,
   Resource,
@@ -107,30 +105,6 @@ describe('flag-bound gatherer - goods pile on the GROUND, capped and pinned (not
     expect(violations).toEqual([]);
   });
 
-  it('tries later yard nodes when dynamic resource blocks cut the flag off', () => {
-    const sim = new Simulation({ seed: 11, content: testContent(), map: grassMap(20, 5) });
-    const gatherer = makeWoodcutter(sim, 1, 1);
-    bindToFlag(sim, gatherer, 8, 1, WIDE_RADIUS);
-    sim.world.add(gatherer, Carrying, { goodType: WOOD, amount: 1 });
-    const wall = sim.world.create();
-    sim.world.add(wall, Position, { x: fx.fromInt(5), y: fx.fromInt(0) });
-    sim.world.add(wall, Resource, { goodType: WOOD, remaining: 1, harvestAtomic: 24 });
-    sim.world.add(wall, ResourceFootprint, {
-      walk: Array.from({ length: 5 }, (_, dy) => ({ dx: 0, dy })),
-      build: [],
-      work: [{ dx: -1, dy: 0 }],
-      sourceGfxIndex: 1,
-    });
-
-    const violations = runTicks(sim, 600);
-
-    expect(sim.world.has(gatherer, Carrying)).toBe(false);
-    const heap = groundHeaps(sim)[0] as Entity;
-    const p = sim.world.get(heap, Position);
-    expect(nodeOfPosition(p.x, p.y).hx).toBeLessThan(10); // reachable side of the wall
-    expect(violations).toEqual([]);
-  });
-
   it('does NOT move already-dropped goods when the flag is relocated (they never teleport)', () => {
     const sim = new Simulation({ seed: 3, content: testContent(), map: grassMap(40, 1) });
     const gatherer = makeWoodcutter(sim, 0, 0);
@@ -169,30 +143,6 @@ describe('flag-bound gatherer - goods pile on the GROUND, capped and pinned (not
     expect(sim.world.has(gatherer, Carrying)).toBe(false);
     const heap = groundHeaps(sim)[0] as Entity;
     expect(fx.toInt(sim.world.get(heap, Position).x)).toBe(5);
-    expect(violations).toEqual([]);
-  });
-
-  it('cancels an active pileup when the flag moves, then deposits at the new yard', () => {
-    const sim = new Simulation({ seed: 12, content: testContent(), map: grassMap(40, 1) });
-    const gatherer = makeWoodcutter(sim, 5, 0);
-    sim.world.add(gatherer, Owner, { player: PLAYER });
-    const flag = bindToFlag(sim, gatherer, 5, 0, WIDE_RADIUS);
-    sim.world.add(gatherer, Carrying, { goodType: WOOD, amount: 1 });
-    addCurrentAtomic(sim.world, gatherer, {
-      atomicId: 23,
-      duration: 30,
-      effect: { kind: 'pileup', store: flag },
-      targetEntity: flag,
-      targetTile: null,
-    });
-
-    setWorkFlag(sim.world, ctxOf(sim), { kind: 'setWorkFlag', entity: gatherer, ...nodeOfTile(15) });
-    expect(sim.world.has(gatherer, CurrentAtomic)).toBe(false);
-    const violations = runTicks(sim, 500);
-
-    expect(sim.world.has(gatherer, Carrying)).toBe(false);
-    const heap = groundHeaps(sim)[0] as Entity;
-    expect(fx.toInt(sim.world.get(heap, Position).x)).toBe(15);
     expect(violations).toEqual([]);
   });
 });

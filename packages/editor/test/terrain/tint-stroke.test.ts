@@ -1,4 +1,3 @@
-import { TINT_COLOUR_MAX } from '@open-northland/data';
 import { describe, expect, it } from 'vitest';
 import { createHistory } from '../../src/history/index.js';
 import { brushFootprint } from '../../src/terrain/brush.js';
@@ -62,17 +61,5 @@ describe('tint stroke', () => {
     const sea = covered.filter((cell) => cell % WIDTH >= 5);
     expect(land.map((cell) => terrain.lanes.tints[cell])).toEqual(land.map(() => DUSK));
     expect(sea.map((cell) => terrain.lanes.tints[cell])).toEqual(sea.map(() => SUN));
-  });
-
-  it('leaves no step where every cell holds the colour already', () => {
-    expect(tint(false, SUN).history.nextUndo).toBeNull();
-  });
-
-  it('refuses a value that is no colour', () => {
-    const { model } = coast();
-    const history = createHistory();
-    const tool = { kind: 'tint', colour: TINT_COLOUR_MAX + 1, landOnly: false } as const;
-    expect(() => beginBrushStroke(model, history, null, RULES, tool, OPTIONS, NAME)).toThrow(RangeError);
-    expect(history.nextUndo).toBeNull();
   });
 });

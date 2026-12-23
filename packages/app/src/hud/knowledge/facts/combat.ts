@@ -4,10 +4,12 @@ import {
   CLOSED_GATE_LOGIC_ID,
   POST_STRENGTH,
   playerWallRow,
+  STONE_PIECE_STRENGTH,
   scaledWallRules,
   WALL_LOGIC_ID,
+  wallConstructionBill,
 } from '@open-northland/content/map/palisade-rows';
-import { hexDistanceBetween } from '@open-northland/data';
+import { hexDistanceBetween, STONE_CLOSED_GATE_LOGIC_ID, STONE_WALL_LOGIC_ID } from '@open-northland/data';
 import { systems, TICKS_PER_SECOND } from '@open-northland/sim';
 import {
   coinDrillCoinsOf,
@@ -227,6 +229,14 @@ const segmentRules = (base: KnowledgeBase) => wallRules(base, WALL_LOGIC_ID, POS
 const gateRules = (base: KnowledgeBase) =>
   wallRules(base, CLOSED_GATE_LOGIC_ID, systems.GATE_SPAN_OFFSETS.length);
 
+const stoneWallRules = (base: KnowledgeBase) => wallRules(base, STONE_WALL_LOGIC_ID, STONE_PIECE_STRENGTH);
+const stoneGateRules = (base: KnowledgeBase) =>
+  wallRules(base, STONE_CLOSED_GATE_LOGIC_ID, STONE_PIECE_STRENGTH);
+
+/** How much of `goodId` a stone piece of `role` costs; 0 when its bill names none. */
+const stoneBill = (role: 'wall' | 'gateClosed', goodId: string): number =>
+  wallConstructionBill({ role, material: 'stone' }).find((line) => line.goodId === goodId)?.amount ?? 0;
+
 /** What one blow of a weapon takes off a wall, by the name the walls' table reads it under. */
 const WALL_WEAPONS = [
   ['catapult', VIKING, 'catapult'],
@@ -255,6 +265,13 @@ export const WALL_FACTS: Readonly<Record<string, Fact>> = {
   'wall.gateHp': whole((base) => gateRules(base)?.maxHitpoints),
   'wall.segmentRepair': whole((base) => segmentRules(base)?.repairPerStrike),
   'wall.gateRepair': whole((base) => gateRules(base)?.repairPerStrike),
+  'stoneWall.wallHp': whole((base) => stoneWallRules(base)?.maxHitpoints),
+  'stoneWall.wallRepair': whole((base) => stoneWallRules(base)?.repairPerStrike),
+  'stoneWall.gateHp': whole((base) => stoneGateRules(base)?.maxHitpoints),
+  'stoneWall.gateRepair': whole((base) => stoneGateRules(base)?.repairPerStrike),
+  'stoneWall.wallStone': whole(stoneBill('wall', 'stone')),
+  'stoneWall.gateStone': whole(stoneBill('gateClosed', 'stone')),
+  'stoneWall.gateIron': whole(stoneBill('gateClosed', 'iron')),
   'wall.gateSegments': whole(systems.GATE_SPAN_OFFSETS.length),
   'wall.gateMinHealthPct': whole(systems.GATE_MIN_HEALTH_PCT),
   'wall.heroBow.blow': whole((base) => wallBlow(base, VIKING, 'hero_bow')),

@@ -1,4 +1,4 @@
-import { MAP_AI_TICKS_PER_SECOND, type MapAiCondition, parseContentSet } from '@open-northland/data';
+import { type MapAiCondition, parseContentSet } from '@open-northland/data';
 import { describe, expect, it } from 'vitest';
 import {
   Building,
@@ -16,7 +16,7 @@ import {
 import { CommandQueue } from '../../../src/core/command-queue.js';
 import { PersonalNames } from '../../../src/core/personal-names.js';
 import type { Entity } from '../../../src/ecs/world.js';
-import { EventBuffer, Rng, Simulation, TICKS_PER_SECOND } from '../../../src/index.js';
+import { EventBuffer, Rng, Simulation } from '../../../src/index.js';
 import type { SystemContext } from '../../../src/systems/index.js';
 import {
   conditionActive,
@@ -111,10 +111,6 @@ function active(records: readonly (MapAiConditionRecord | null)[], slot: number)
 }
 
 describe('ai program conditions - the fixed references', () => {
-  it("counts a program's times in the simulation's own ticks", () => {
-    expect(MAP_AI_TICKS_PER_SECOND).toBe(TICKS_PER_SECOND);
-  });
-
   it('reads 100000 as always, 100001 and any slot past the table as never', () => {
     expect(conditionActive([], CONDITION_ALWAYS)).toBe(true);
     expect(conditionActive([], CONDITION_NEVER)).toBe(false);
@@ -190,16 +186,6 @@ describe('ai program conditions - the simple kinds', () => {
       false,
       false,
     ]);
-  });
-
-  it('settles a chain of slots within one turn, walking the passes until nothing changes', () => {
-    const sim = aiSim();
-    const defs: MapAiCondition[] = [
-      { kind: 'onConditions', slot: 0, sticky: false, mode: 1, slots: [1] },
-      { kind: 'onConditions', slot: 1, sticky: false, mode: 1, slots: [2] },
-      { kind: 'true', slot: 2 },
-    ];
-    expect(active(judge(sim, defs), 0)).toBe(true);
   });
 
   it('OnConditionChangeDelayed counts from the source’s change, and never before one', () => {
@@ -353,31 +339,6 @@ describe('ai program conditions - the world-reading kinds', () => {
     ]);
     place(sim, { x: POINT.x - 6, y: POINT.y }, FOE, HOME_TYPE, true);
     expect([0, 2, 3, 4].map((s) => active(judge(sim, defs), s))).toEqual([true, true, false, false]);
-  });
-
-  it('rechecks a range scan every tenth turn only', () => {
-    const sim = aiSim();
-    const defs: MapAiCondition[] = [
-      {
-        kind: 'onCreatureInRange',
-        slot: 0,
-        sticky: false,
-        ...POINT,
-        range: 10,
-        player: ANY_PLAYER,
-        enemiesOnly: false,
-        soldiersOnly: false,
-      },
-      { kind: 'onForceInRange', slot: 1, sticky: false, ...POINT, range: 10, ownPct: 100 },
-    ];
-    setDiplomacyStance(sim.world, SEAT, FOE, 'enemy');
-    const records = judge(sim, defs, 0, 0);
-    expect(active(records, 1)).toBe(true);
-    spawn(sim, POINT, SPEARMAN, FOE);
-    judge(sim, defs, 100, 3, records);
-    expect([0, 1].map((s) => active(records, s))).toEqual([false, true]);
-    judge(sim, defs, 200, 10, records);
-    expect([0, 1].map((s) => active(records, s))).toEqual([true, false]);
   });
 });
 

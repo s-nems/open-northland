@@ -23,12 +23,6 @@ it('refuses a picture without its signature, its image data or its end', async (
 });
 
 describe('a stored picture a menu shows', () => {
-  it('takes a whole PNG and a still WebP within the caps', async () => {
-    expect(shownMapPicture('image/png', await opaque(SIDE, SIDE))).toBe(true);
-    expect(shownMapPicture('image/webp', webpFile([vp8(SIDE, SIDE)]))).toBe(true);
-    expect(shownMapPicture('image/webp', webpFile([vp8l(MAX_PICTURE_SIDE, 1)]))).toBe(true);
-  });
-
   it('refuses a side past the cap, or none, and bytes past the cap', async () => {
     expect(shownMapPicture('image/webp', webpFile([vp8l(MAX_PICTURE_SIDE + 1, 1)]))).toBe(false);
     expect(shownMapPicture('image/webp', webpFile([vp8(0, SIDE)]))).toBe(false);

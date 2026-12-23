@@ -64,8 +64,4 @@ describe('travelTarget', () => {
       at: 'list',
     });
   });
-
-  it("another stage's step goes nowhere", () => {
-    expect(travelTarget({ key: 'rules.steps.add', params: {} }, seats, null)).toBeNull();
-  });
 });

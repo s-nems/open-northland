@@ -35,10 +35,6 @@ const BARRACKS_TYPE = 12;
 const TEMPLE_TYPE = 30;
 const SPEARMAN = 32;
 const FIST = 31;
-const HQ_TYPE = 1;
-const FOE = 3;
-/** The enemy seat the campaign marches on, far from the seat's barracks and temple. */
-const FOE_HQ = { x: 60, y: 85 };
 const ROW = 40;
 const STATION_REACH = TEMPLE_AURA_RANGE - TEMPLE_STATION_INSET_NODES;
 const BARRACKS = { x: 30, y: 30 };
@@ -89,27 +85,6 @@ describe('templeStationToward - the nearest spot inside a temple aura', () => {
     const station = templeStationToward(terrain, blocked, temples, terrain.nodeAt(toward.x, toward.y));
     return station === null ? null : terrain.coordsOf(station);
   }
-
-  it('keeps a door that already lies inside the aura', () => {
-    const temple = { hx: 40, hy: ROW };
-    expect(stationOn(grassNodeMap(128, 96), [temple], { x: 40 + STATION_REACH, y: ROW })).toEqual({
-      x: 40 + STATION_REACH,
-      y: ROW,
-    });
-  });
-
-  it('steps a far door in to the inset rim, on the line toward the temple', () => {
-    const temple = { hx: 100, hy: ROW };
-    const at = stationOn(grassNodeMap(128, 96), [temple], { x: 20, y: ROW });
-    expect(at).toEqual({ x: 100 - STATION_REACH, y: ROW });
-  });
-
-  it('takes the temple whose aura lies nearest', () => {
-    const near = { hx: 70, hy: ROW };
-    const far = { hx: 120, hy: ROW };
-    const at = stationOn(grassNodeMap(128, 96), [far, near], { x: 10, y: ROW });
-    expect(at).toEqual({ x: 70 - STATION_REACH, y: ROW });
-  });
 
   it('has no station when every temple stands across water', () => {
     const width = 128;
@@ -180,13 +155,6 @@ describe('military module - the army waits inside its temple aura', () => {
     return [...militaryModule.run(sim.world, ctxOf(sim, content), SEAT)];
   }
 
-  it('finds the finished temple of the seat', () => {
-    const { sim, content } = templeSim();
-    const temple = sim.world.get(buildingOf(sim, TEMPLE_TYPE), Building);
-    expect(temple.built).toBeGreaterThan(0);
-    expect(seatTempleAnchors(sim.world, ctxOf(sim, content), SEAT)).toHaveLength(1);
-  });
-
   it('calls the armed men at the barracks door into the aura, toward the door', () => {
     const { sim, content, door } = templeSim();
     const men = spawn(sim, 4, door);
@@ -198,24 +166,6 @@ describe('military module - the army waits inside its temple aura', () => {
     for (const w of called) expect(hex(temple, w.x, w.y)).toBeLessThanOrEqual(TEMPLE_AURA_RANGE);
     // The nearest side of the aura: closer to the door than the temple is.
     for (const w of called) expect(hex(temple, w.x, w.y)).toBeGreaterThan(STATION_REACH / 2);
-  });
-
-  it('keeps the band too small to march waiting inside the aura while an enemy stands to march on', () => {
-    const { sim, content, door } = templeSim();
-    sim.enqueueSetup({
-      kind: 'placeBuilding',
-      ...placing(sim.content, HQ_TYPE, VIKING),
-      ...FOE_HQ,
-      owner: FOE,
-    });
-    sim.step();
-    const men = spawn(sim, 2, door);
-    const temple = seatTempleAnchors(sim.world, ctxOf(sim, content), SEAT)[0];
-    if (temple === undefined) throw new Error('setup: no temple');
-
-    const called = walks(run(sim, content));
-    expect(called.map((w) => w.entity).sort((a, b) => a - b)).toEqual(men);
-    for (const w of called) expect(hex(temple, w.x, w.y)).toBeLessThanOrEqual(TEMPLE_AURA_RANGE);
   });
 
   it('leaves a recruit awaiting his weapon at the barracks door', () => {

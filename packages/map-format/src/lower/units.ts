@@ -99,6 +99,7 @@ export function lowerUnits(
           ...(unit.conditionPct === undefined ? {} : { conditionPct: unit.conditionPct }),
           ...(unit.hitpoints === undefined ? {} : { hitpoints: unit.hitpoints }),
           ...(unit.noUpgrade === undefined ? {} : { noUpgrade: unit.noUpgrade }),
+          ...(unit.noStockLimit === undefined ? {} : { noStockLimit: unit.noStockLimit }),
         });
         break;
       }
@@ -207,6 +208,7 @@ export function lowerUnits(
           hy,
           ...missionId(unit, `${where}.group`),
           ...(unit.behavior === undefined ? {} : { behaviour: namesMask(ANIMAL_TRAITS, unit.behavior) }),
+          ...(unit.holdsPlace === true ? { holdsPlace: true as const } : {}),
         });
         break;
       case 'signpost':

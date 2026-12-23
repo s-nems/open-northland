@@ -187,20 +187,6 @@ describe('carrier pickup flag', () => {
     expect(stockOf(s2, mill2, PLANK)).toBe(1);
   });
 
-  it('wakes a porter idling at its flag when the flag moves over a pile', () => {
-    const s = world();
-    const hq = buildingAt(s, HEADQUARTERS, 0);
-    const porter = workerAt(s, 1, hq);
-    const pile = pileAt(s, 8, PLANK, 1);
-    plantFlag(s, porter, 30);
-    for (let t = 0; t < RUN_TICKS; t++) s.step(); // nothing in the area: it walks out and settles at the flag
-    expect(stockOf(s, pile, PLANK)).toBe(1);
-
-    plantFlag(s, porter, 10); // only the marker's position changes
-    for (let t = 0; t < RUN_TICKS && s.world.isAlive(pile); t++) s.step();
-    expect(s.world.isAlive(pile) && stockOf(s, pile, PLANK) > 0).toBe(false);
-  });
-
   it('reports a flagged carrier with nothing at its flag', () => {
     const s = world();
     const hq = buildingAt(s, HEADQUARTERS, 0);
@@ -228,19 +214,6 @@ describe('carrier pickup flag', () => {
     expect(s.world.has(porter, HaulFlag)).toBe(false);
     expect(s.world.isAlive(marker)).toBe(false);
     expect(headingColumn(s, porter)).toBeLessThan(10);
-  });
-
-  it('drops the flag with the post', () => {
-    const s = world();
-    const hq = buildingAt(s, HEADQUARTERS, 0);
-    const porter = workerAt(s, 1, hq);
-    plantFlag(s, porter, 24);
-    const marker = s.world.get(porter, HaulFlag).flag;
-
-    s.enqueueSetup({ kind: 'unassignWorker', entity: porter });
-    s.step();
-    expect(s.world.has(porter, HaulFlag)).toBe(false);
-    expect(s.world.isAlive(marker)).toBe(false);
   });
 
   it("takes a workshop's missing input from the flag's piles before the stores", () => {

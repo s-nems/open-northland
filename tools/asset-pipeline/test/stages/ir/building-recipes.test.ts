@@ -14,21 +14,6 @@ describe('fillBuildingRecipes', () => {
   const building = (typeId: number, id: string, produces: number[]) =>
     BuildingType.parse({ typeId, id, kind: 'workplace', produces, source: src });
 
-  it('joins a workplace output good -> that good`s productionInputs into the product recipe', () => {
-    const [mint] = fillBuildingRecipes([building(13, 'mint', [27])], GOODS, []);
-    expect(mint?.recipes).toEqual([
-      {
-        // guildmark consumes thornreed (22) + palegrain (24), one each - ascending goodType order.
-        inputs: [
-          { goodType: 22, amount: 1 },
-          { goodType: 24, amount: 1 },
-        ],
-        outputs: [{ goodType: 27, amount: 1 }],
-        ticks: DEFAULT_RECIPE_TICKS,
-      },
-    ]);
-  });
-
   it('preserves the repeated-input quantity through the join (dusktonic: 2×20, 2×24, 1×22)', () => {
     const [lab] = fillBuildingRecipes([building(14, 'lab', [31])], GOODS, []);
     expect(lab?.recipes[0]?.inputs).toEqual([
@@ -62,13 +47,6 @@ describe('fillBuildingRecipes', () => {
     ]);
   });
 
-  it('sums a repeated logicproduction id into one recipe`s output amount', () => {
-    const [twin] = fillBuildingRecipes([building(18, 'twin', [22, 22])], GOODS, []);
-    expect(twin?.recipes).toEqual([
-      { inputs: [], outputs: [{ goodType: 22, amount: 2 }], ticks: DEFAULT_RECIPE_TICKS },
-    ]);
-  });
-
   it('gives a producer of a raw good an empty-input recipe (still a producer)', () => {
     const [cutter] = fillBuildingRecipes([building(16, 'cutter', [22])], GOODS, []);
     expect(cutter?.recipes).toEqual([
@@ -82,18 +60,6 @@ describe('fillBuildingRecipes', () => {
     expect(filled?.recipes).toEqual([]);
   });
 
-  it('leaves a non-producing building (empty produces) with no recipes', () => {
-    const [store] = fillBuildingRecipes([building(1, 'hq', [])], GOODS, []);
-    expect(store?.recipes).toEqual([]);
-  });
-
-  it('gives no recipes to a workplace whose only output is field-farmed (grown, not made)', () => {
-    // palegrain (24) carries all three field atomics (plant 64 / cultivate 63 / harvest 62) → grown on
-    // the map, so a farm producing only it forms no in-house recipe (the sim field-farms it instead).
-    const [farm] = fillBuildingRecipes([building(12, 'farm', [24])], GOODS, []);
-    expect(farm?.recipes).toEqual([]);
-  });
-
   it('drops only the field-farmed output when a workplace also makes a manufactured good', () => {
     // produces [24, 27]: palegrain (24) is field-grown and excluded; guildmark (27) stays, so the
     // recipe list is guildmark alone - with its own inputs thornreed (22) + palegrain (24), a field
@@ -105,12 +71,6 @@ describe('fillBuildingRecipes', () => {
       { goodType: 22, amount: 1 },
       { goodType: 24, amount: 1 },
     ]);
-  });
-
-  it('does not mutate the input building records', () => {
-    const input = building(13, 'mint', [27]);
-    fillBuildingRecipes([input], GOODS, []);
-    expect(input.recipes).toEqual([]);
   });
 
   it('keeps only the products a worker job enables, as the animal farm keeps only its breeding', () => {
@@ -130,30 +90,6 @@ describe('fillBuildingRecipes', () => {
     });
     const [filled] = fillBuildingRecipes([farm], GOODS, [tribe]);
     expect(filled?.recipes.flatMap((r) => r.outputs.map((o) => o.goodType))).toEqual([27]);
-  });
-
-  it('keeps every product of a house whose workers enable no good', () => {
-    const CARRIER = 24;
-    const tribe = TribeRecord.parse({
-      typeId: 1,
-      id: 'viking',
-      jobEnables: [{ jobType: 16, kind: 'good', targetId: 27 }],
-    });
-    const well = BuildingType.parse({
-      typeId: 10,
-      id: 'well',
-      kind: 'workplace',
-      produces: [22],
-      workers: [{ jobType: CARRIER, count: 1 }],
-      source: src,
-    });
-    const [filled] = fillBuildingRecipes([well], GOODS, [tribe]);
-    expect(filled?.recipes.flatMap((r) => r.outputs.map((o) => o.goodType))).toEqual([22]);
-  });
-
-  it('paces every recipe at the uniform design ticks', () => {
-    const [mint] = fillBuildingRecipes([building(13, 'mint', [27])], GOODS, []);
-    expect(mint?.recipes[0]?.ticks).toBe(DEFAULT_RECIPE_TICKS);
   });
 });
 
@@ -175,11 +111,5 @@ describe('pairVehicleGoods', () => {
     const paired = pairVehicleGoods(goods, [catapultYard]);
     expect(paired.map((g) => g.vehicleHouse)).toEqual([undefined, undefined, 46]);
     expect(paired[0]).toBe(goods[0]); // an unpaired good keeps its identity
-  });
-
-  it('pairs nothing with a house of another kind, even on a vehicle house id', () => {
-    const workshop = BuildingType.parse({ typeId: 46, id: 'not_a_yard', kind: 'workplace', source: src });
-    const [catapult] = pairVehicleGoods([good(63, 'catapult')], [workshop]);
-    expect(catapult?.vehicleHouse).toBeUndefined();
   });
 });

@@ -6,6 +6,7 @@ import { mountScriptQuestions, type ScriptQuestions } from '../../../src/view/sc
 
 const SEAT = 2;
 const DRUID = 4;
+
 const ELDER = 5;
 const ASKED_TICK = 30;
 const TEXTS: Readonly<Record<number, string>> = {
@@ -27,6 +28,7 @@ const druid: OpenQuestion = {
     { stringId: 4, icon: null },
   ],
 };
+
 const elder: OpenQuestion = {
   question: ELDER,
   askedTick: ASKED_TICK,

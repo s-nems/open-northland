@@ -14,9 +14,13 @@ import { settlerTraversal } from './traversal.js';
  *  farm herd's own cadence is not pinned, and this pace keeps penned stock beside the farm calm. */
 export const LIVESTOCK_WANDER_PERIOD_TICKS = 15 * TICKS_PER_SECOND;
 
-/** Sidestep candidates for a stacked stander, nearest first and in fixed order so the pick is canonical.
- *  The displacement of 2 must stay at or below every recall leash (`maximumleaderdistance`, the claimed
- *  grazing leash, a territory radius) or a sidestep would ping-pong with the recall; content minima are 3. */
+/** How far a sidestep moves a stacked stander, node Manhattan. It must stay at or below every recall
+ *  leash (`maximumleaderdistance`, the claimed grazing leash, a territory radius) or a sidestep would
+ *  ping-pong with the recall; content minima are 3. */
+export const SIDESTEP_REACH_NODES = 2;
+
+/** Sidestep candidates for a stacked stander, each {@link SIDESTEP_REACH_NODES} away, nearest first and in
+ *  fixed order so the pick is canonical. */
 const UNSTACK_OFFSETS: readonly (readonly [number, number])[] = [
   [1, 1],
   [-1, -1],

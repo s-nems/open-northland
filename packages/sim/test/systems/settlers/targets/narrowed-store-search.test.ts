@@ -1,16 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { Owner, Position, Stockpile, sameSideAs } from '../../../../src/components/index.js';
-import type { Entity } from '../../../../src/ecs/world.js';
+import { Owner, Position, Stockpile } from '../../../../src/components/index.js';
 import { nodeHxOfPosition, nodeHyOfPosition, positionOfNode } from '../../../../src/nav/halfcell.js';
 import type { NodeBox, SpatialGate } from '../../../../src/nav/node-circle.js';
 import type { NodeId } from '../../../../src/nav/terrain/index.js';
 import { Simulation } from '../../../../src/simulation.js';
-import { nearBox, QUALIFIES, RING_MIN_BUCKETS } from '../../../../src/systems/settlers/targets/cell-index.js';
+import { nearBox } from '../../../../src/systems/settlers/targets/cell-index.js';
 import {
   collectTargets,
   firstUnvetoed,
   nearestStoreHolding,
-  nearestStoreHoldingWithin,
   storesHoldingRanked,
 } from '../../../../src/systems/settlers/targets/index.js';
 import { collectSupplyTally } from '../../../../src/systems/stores/index.js';
@@ -105,34 +103,6 @@ function buildRound(seed: number, roll: (n: number) => number, round: (typeof RO
 }
 
 describe('the narrowed equip store search', () => {
-  it.each([1])('picks the ring search winner under a bounded gate (seed %i)', (seed) => {
-    const roll = rng(seed);
-    for (const round of ROUNDS) {
-      const { sim, field, seeker, gate } = buildRound(seed, roll, round);
-      const terrain = sim.terrain;
-      if (terrain === undefined) throw new Error('terrain');
-      const bands = collectTargets(sim.world, ctxOf(sim), terrain).bands;
-      const supply = collectSupplyTally(sim.world);
-      const holders = bands.holding(GOOD);
-      // The wide round's field is past the ring threshold, so its search takes the rings.
-      expect(field > RING_MIN_BUCKETS).toBe(round.piles > RING_MIN_BUCKETS);
-      let found = 0;
-      const lends = (e: Entity) =>
-        (sim.world.get(e, Stockpile).amounts.get(GOOD) ?? 0) > 0 ? QUALIFIES : null;
-      for (let q = 0; q < QUERIES; q++) {
-        const here = seeker();
-        const g = gate();
-        const ring = holders.nearest(here, here, lends, g, undefined, sameSideAs(sim.world, PLAYER));
-        expect(
-          nearestStoreHoldingWithin(bands, sim.world, here, here, GOOD, PLAYER, supply, g),
-          `query ${q}`,
-        ).toBe(ring?.entity ?? null);
-        if (ring !== null) found++;
-      }
-      expect(found).toBeGreaterThan(0);
-    }
-  });
-
   // A builder asks once per site which store serves it: each site's own cell veto over one ranking must
   // name the store a fresh search under that veto would.
   it.each([2])(

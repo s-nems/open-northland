@@ -32,7 +32,6 @@ export { ctxOf } from '../../fixtures/context.js';
 /** The societies fixture's catchable cow (tribe 13, `test_cow`, 1000 HP adult). */
 export const COW_TRIBE = 13;
 export const COW_HP = 1000;
-export const CALF_HP = 500;
 /** An animal tribe that is NOT catchable (the aggressive bear) - the capture counter-case. */
 export const BEAR_TRIBE = 10;
 /** The societies fixture's second catchable tribe (14, `test_deer`), the farm's other species: what a
@@ -192,7 +191,7 @@ export function livestockContent(): ContentSet {
   );
 }
 
-export function livestockMap(): ReturnType<typeof grassCellMap> {
+function livestockMap(): ReturnType<typeof grassCellMap> {
   return grassCellMap(32, 32);
 }
 

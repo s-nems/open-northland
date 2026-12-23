@@ -1,11 +1,8 @@
-import type { ContentIr } from '@open-northland/content/ir/rows';
-import { mapLobbySlots } from '@open-northland/data';
-import { components, nodeOfPosition, playerCommand } from '@open-northland/sim';
-import { mapSession } from '@open-northland/world/game/match/session-url';
-import { buildMapWorldFromInputs } from '@open-northland/world/game/world/map-world-inputs';
+import { existsSync } from 'node:fs';
+import { dynamicBlockOverlay, findPath } from '@open-northland/sim';
 import { describe, expect, it } from 'vitest';
-import { hasRealIr, loadContentUnderTest, rawIrUnderTest, servedTerrain } from '../helpers.js';
-import { realLoweredScript } from '../real-map-world.js';
+import { hasRealIr } from '../helpers.js';
+import { realMapPath, realMapWorld } from '../real-map-world.js';
 
 /**
  * A mountain path on wybrzeze_czarow that the original keeps open between stone heaps: the map's own
@@ -15,52 +12,22 @@ import { realLoweredScript } from '../real-map-world.js';
 const MAP_ID = 'wybrzeze_czarow';
 const PATH_TOP = { hx: 16, hy: 226 };
 const PATH_BOTTOM = { hx: 15, hy: 280 };
-const HUMAN_SEAT = 0;
-/** The map's first sword soldier, on the human seat. */
-const SOLDIER_MISSION_ID = 30;
-/** About twice what the straight walk takes; the way round the mountains takes several times longer. */
-const WALK_TICKS = 1500;
-/** Half-cell nodes from the goal that count as arrived: an order may stop beside a taken node. */
-const ARRIVED_NODES = 2;
-const REAL_MAP_TIMEOUT_MS = 120_000;
+/** Nodes a straight walk may take for each row it goes down; the way round the mountains takes several
+ *  times more. */
+const STRAIGHT_NODES_PER_ROW = 1.5;
 
-describe.runIf(hasRealIr())(`${MAP_ID} mountain path`, () => {
-  it('lets a soldier walk straight down the path between the stone heaps', {
-    timeout: REAL_MAP_TIMEOUT_MS,
-  }, async () => {
-    const ir = rawIrUnderTest() as ContentIr;
-    const { merge } = await loadContentUnderTest();
-    const map = servedTerrain(MAP_ID);
-    const lowered = realLoweredScript(MAP_ID);
-    if (lowered === null) throw new Error(`${MAP_ID} ships no script`);
-    const { script, entities } = lowered;
-    const session = mapSession(new URLSearchParams(`map=${MAP_ID}&player=0`), mapLobbySlots(script));
-    const { sim } = buildMapWorldFromInputs({
-      map,
-      ir,
-      script,
-      entities,
-      content: merge.content,
-      session,
-      missions: null,
-      save: null,
-    });
-    const { MissionObjectId, Position, Settler } = components;
-    const soldier = [...sim.world.query(Settler, MissionObjectId)].find(
-      (e) => sim.world.get(e, MissionObjectId).id === SOLDIER_MISSION_ID,
+describe.runIf(hasRealIr() && existsSync(realMapPath(MAP_ID)))(`${MAP_ID} mountain path`, () => {
+  it('leaves a straight way down the path between the stone heaps', async () => {
+    const { sim } = await realMapWorld({ mapId: MAP_ID, machineSeats: [], missions: false });
+    const { terrain } = sim;
+    if (terrain === undefined) throw new Error('expected terrain');
+    const route = findPath(
+      terrain,
+      terrain.nodeAt(PATH_TOP.hx, PATH_TOP.hy),
+      terrain.nodeAt(PATH_BOTTOM.hx, PATH_BOTTOM.hy),
+      dynamicBlockOverlay(sim.world, { content: sim.content }, terrain),
     );
-    if (soldier === undefined) throw new Error(`${MAP_ID} no longer authors soldier ${SOLDIER_MISSION_ID}`);
-
-    sim.enqueueSetup({ kind: 'debugTeleport', target: soldier, x: PATH_TOP.hx, y: PATH_TOP.hy });
-    sim.run(1);
-    sim.enqueue(
-      playerCommand(HUMAN_SEAT, { kind: 'moveUnit', entity: soldier, x: PATH_BOTTOM.hx, y: PATH_BOTTOM.hy }),
-    );
-    sim.run(WALK_TICKS);
-
-    const at = sim.world.get(soldier, Position);
-    const node = nodeOfPosition(at.x, at.y);
-    expect(Math.abs(node.hx - PATH_BOTTOM.hx)).toBeLessThanOrEqual(ARRIVED_NODES);
-    expect(Math.abs(node.hy - PATH_BOTTOM.hy)).toBeLessThanOrEqual(ARRIVED_NODES);
+    expect(route).not.toBeNull();
+    expect(route?.length).toBeLessThan((PATH_BOTTOM.hy - PATH_TOP.hy) * STRAIGHT_NODES_PER_ROW);
   });
 });

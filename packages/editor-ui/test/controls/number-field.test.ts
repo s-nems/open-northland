@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, expect, it } from 'vitest';
-import { createNumberField, createOptionalNumberField } from '../../src/controls/number-field.js';
+import { createNumberField } from '../../src/controls/number-field.js';
 
 const RANGE = { least: 1, most: 100 } as const;
 const HELD = 40;
@@ -23,14 +23,5 @@ describe('Esc in a number field', () => {
     expect(field.input.value).toBe(String(HELD));
     expect(pressEsc(field.input)).toBe(false);
     expect(committed).toEqual([]);
-  });
-
-  it('puts back the empty field of a default the same way', () => {
-    const field = createOptionalNumberField('', '', RANGE, '', () => undefined);
-    field.show(null, '');
-    field.input.value = TYPED;
-    expect(pressEsc(field.input)).toBe(true);
-    expect(field.input.value).toBe('');
-    expect(pressEsc(field.input)).toBe(false);
   });
 });

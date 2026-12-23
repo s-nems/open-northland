@@ -275,6 +275,7 @@
               "hx": 4,
               "hy": 4,
               "missionId": 31,
+              "noStockLimit": true,
               "noUpgrade": true,
               "player": 0,
               "set": "fjord",
@@ -1254,6 +1255,7 @@
             "slotOptions": [
               {
                 "allowed": ["human", "ai"],
+                "noIdle": true,
                 "player": 1
               },
               {
@@ -1938,6 +1940,7 @@
           "animals": [
             {
               "behaviour": 31,
+              "holdsPlace": true,
               "hx": 2,
               "hy": 8,
               "player": 20,
@@ -10066,6 +10069,31 @@
             },
             {
               "active": false,
+              "debugName": "setAnimalsHoldPlace",
+              "descriptionStringId": -1,
+              "goals": [
+                {
+                  "opcode": "True"
+                }
+              ],
+              "other": [],
+              "results": [
+                {
+                  "active": true,
+                  "objectId": 4,
+                  "opcode": "SetAnimalsHoldPlace"
+                },
+                {
+                  "active": false,
+                  "objectId": 0,
+                  "opcode": "SetAnimalsHoldPlace"
+                }
+              ],
+              "successfullIf": 0,
+              "visible": false
+            },
+            {
+              "active": false,
               "debugName": "killPeople",
               "descriptionStringId": -1,
               "goals": [
@@ -13614,6 +13642,10 @@
                   "opcode": "True"
                 },
                 {
+                  "negated": true,
+                  "opcode": "True"
+                },
+                {
                   "good": {
                     "name": "mail",
                     "ref": "name"
@@ -13713,7 +13745,7 @@
                   "slot": 1
                 },
                 {
-                  "missionIndex": 191,
+                  "missionIndex": 192,
                   "opcode": "IfMissionIsActive"
                 }
               ],
@@ -13782,11 +13814,11 @@
                   "place": 9
                 },
                 {
-                  "missionIndex": 191,
+                  "missionIndex": 192,
                   "opcode": "ActivateMission"
                 },
                 {
-                  "missionIndex": 191,
+                  "missionIndex": 192,
                   "opcode": "ActivateMission"
                 }
               ],
@@ -13850,7 +13882,7 @@
                   "slot": 2
                 },
                 {
-                  "missionIndex": 192,
+                  "missionIndex": 193,
                   "opcode": "IfMissionIsActive"
                 }
               ],
@@ -13919,11 +13951,11 @@
                   "place": 11
                 },
                 {
-                  "missionIndex": 192,
+                  "missionIndex": 193,
                   "opcode": "ActivateMission"
                 },
                 {
-                  "missionIndex": 192,
+                  "missionIndex": 193,
                   "opcode": "ActivateMission"
                 }
               ],
@@ -13987,7 +14019,7 @@
                   "slot": 3
                 },
                 {
-                  "missionIndex": 193,
+                  "missionIndex": 194,
                   "opcode": "IfMissionIsActive"
                 }
               ],
@@ -14056,11 +14088,11 @@
                   "place": 12
                 },
                 {
-                  "missionIndex": 193,
+                  "missionIndex": 194,
                   "opcode": "ActivateMission"
                 },
                 {
-                  "missionIndex": 193,
+                  "missionIndex": 194,
                   "opcode": "ActivateMission"
                 }
               ],
@@ -14079,10 +14111,6 @@
               "other": [],
               "results": [
                 {
-                  "missionIndex": 191,
-                  "opcode": "ActivateMission"
-                },
-                {
                   "missionIndex": 192,
                   "opcode": "ActivateMission"
                 },
@@ -14091,8 +14119,12 @@
                   "opcode": "ActivateMission"
                 },
                 {
+                  "missionIndex": 194,
+                  "opcode": "ActivateMission"
+                },
+                {
                   "count": 1,
-                  "missionIndexes": [1, 191, 192, 193],
+                  "missionIndexes": [1, 192, 193, 194],
                   "opcode": "ActivateRandomMissions"
                 }
               ],

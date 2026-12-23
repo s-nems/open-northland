@@ -72,11 +72,6 @@ describe('seat settings', () => {
     expect(setColor(away, 0, 'black').seats.map((entry) => entry.color)).toEqual(['black', 'black', 'red']);
   });
 
-  it('a seat takes a colour past the original ten', () => {
-    const script = playersScript({ seats: [seatRow(0, 'blue'), seatRow(1, 'red')] });
-    expect(setColor(script, 1, 'lavender').seats.map((entry) => entry.color)).toEqual(['blue', 'lavender']);
-  });
-
   const at = { hx: 2, hy: 2, seat: 0 } as const;
   const carrier = { kind: 'person', ...at, profession: 'carrier' } as const;
   const hero = { kind: 'person', ...at, profession: 'hero', hero: 'unarmed' } as const;

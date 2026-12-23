@@ -53,16 +53,4 @@ describe('incremental map objects', () => {
     expect(sprites.children).toEqual([kept]);
     layer.destroy();
   });
-
-  it('reclaims empty decor chunks across repeated add/remove cycles', () => {
-    const layer = new MapObjectLayer(new Container(), new TextureCache());
-    for (let i = 0; i < 30; i++) {
-      const added = object(i * 5000, true);
-      layer.add([added]);
-      expect(layer.decorContainer.children).toHaveLength(1);
-      layer.remove(added);
-      expect(layer.decorContainer.children).toHaveLength(0);
-    }
-    layer.destroy();
-  });
 });

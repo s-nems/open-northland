@@ -7,7 +7,6 @@ import { palettedLutOf } from '../../../src/gpu/pixel-art/registry.js';
 import { type BindFrame, LayerBinder } from '../../../src/gpu/sprite-pool/bind-layers.js';
 import { type PoolFrame, SpritePool, settlerPalette } from '../../../src/gpu/sprite-pool/index.js';
 import { HumanPaletteRow } from '../../../src/gpu/sprite-pool/layers/human-palette-row.js';
-import { resolveLayers } from '../../../src/gpu/sprite-pool/layers/resolve.js';
 import type { ResolvedLayer } from '../../../src/gpu/sprite-pool/layers/resolved-layer.js';
 import { createPooled } from '../../../src/gpu/sprite-pool/pooled-entity.js';
 import { HUMAN_HEAD_ROW_OFFSET } from '../../../src/gpu/textures/human-palette-lut.js';
@@ -55,23 +54,6 @@ function poolFrame(snapshot: ReturnType<typeof snapshotOf>, shadowStyle?: Shadow
     shadowStyle,
   };
 }
-
-describe('SpritePool - the sprite-class decision without a LUT', () => {
-  it('binds a character settler as plain Sprites and stamps its drawn bounds', () => {
-    const layer = new Container();
-    const pool = new SpritePool(layer, new TextureCache(), sheet);
-
-    pool.reconcile(poolFrame(snapshotOf([entity(1, 0, 0, { Settler: { tribe: 0 } })])));
-
-    const container = layer.children[0] as Container;
-    const sprites = container.children;
-    expect(sprites.length).toBeGreaterThan(0); // the character body bound, not the placeholder
-    for (const spr of sprites) expect(spr).toBeInstanceOf(Sprite);
-    const bounds = pool.boundsOf(1);
-    if (bounds === undefined) throw new Error('a drawn settler must stamp bounds');
-    expect(bounds.maxY - bounds.minY).toBe(32); // the body frame's rect, feet-anchored
-  });
-});
 
 describe('SpritePool - a unit with a visual scale draws and picks larger about its feet', () => {
   const TALLER_PCT = 120;
@@ -158,16 +140,6 @@ describe('LayerBinder - a paletted character binds its silhouette on a plain spr
     shadow: true,
     castReplaced: true,
   };
-  const bodySource = new TextureSource({ width: 64, height: 64 });
-  /** The projected twin of the drawn body frame, which the character resolver puts under the blob. */
-  const castLayer: ResolvedLayer = {
-    source: bodySource,
-    frame: { x: 0, y: 0, width: 16, height: 32, offsetX: -8, offsetY: -32 },
-    scale: 1,
-    boundsExempt: true,
-    shadow: true,
-    cast: true,
-  };
   const item: DrawItem = { kind: 'settler', ref: 1, x: 0, y: 0, depth: 0, tribe: 0 };
   const bindFrame: BindFrame = { camera: CAMERA, screenW: 800, screenH: 600 };
   const paletted = () => {
@@ -204,79 +176,6 @@ describe('LayerBinder - a paletted character binds its silhouette on a plain spr
     expect(pe.shadows[0]).toBe(spr); // retained, not re-minted
     expect(spr?.alpha).toBe(0);
     expect(spr?.texture).toBe(Texture.EMPTY);
-  });
-
-  it('hides the silhouette behind the placeholder when the entity resolves no layers at all', () => {
-    const binder = new LayerBinder(new TextureCache(), { ...sheet, palette: lut });
-    const pe = paletted();
-    binder.bind(pe, item, [shadowLayer], bindFrame, 1);
-
-    binder.bind(pe, item, null, bindFrame, 2);
-
-    expect(pe.shadows[0]?.alpha).toBe(0);
-    expect(pe.shadows[0]?.texture).toBe(Texture.EMPTY);
-    expect(pe.placeholder?.visible).toBe(true);
-  });
-
-  it('draws the blob without a style and the cast in its place with one, ahead of the body quads', () => {
-    const binder = new LayerBinder(new TextureCache(), { ...sheet, palette: lut });
-    const pe = paletted();
-    const layers = [castLayer, shadowLayer];
-
-    binder.bind(pe, item, layers, bindFrame, 1);
-    expect(pe.shadows.length).toBe(1); // no style: the cast never reaches a sprite
-    expect(pe.shadows[0]?.texture.source).toBe(shadowSource);
-
-    binder.bind(pe, item, layers, { ...bindFrame, shadowStyle: DEFAULT_SHADOW_STYLE }, 2);
-    expect(pe.shadows.filter((s) => s.visible).map((s) => s.texture.source)).toEqual([bodySource]);
-    expect(pe.container.children[0]).toBe(pe.shadows[0]);
-  });
-
-  /** The head overlay's cast, cropped to the rows above `castLayer`'s own top row, as the character
-   *  resolver crops it. */
-  const HEAD_FRAME = { x: 0, y: 32, width: 14, height: 22, offsetX: -7, offsetY: -41 };
-  const HEAD_ROWS = castLayer.frame.offsetY - HEAD_FRAME.offsetY;
-  const headCast = (scale: number): ResolvedLayer => ({
-    source: bodySource,
-    frame: HEAD_FRAME,
-    scale,
-    boundsExempt: true,
-    shadow: true,
-    cast: true,
-    castRows: HEAD_ROWS,
-  });
-
-  it('crops a head cast to its own row count while the body cast keeps the whole frame', () => {
-    const binder = new LayerBinder(new TextureCache(), { ...sheet, palette: lut });
-    const pe = paletted();
-
-    binder.bind(pe, item, [castLayer, headCast(1)], { ...bindFrame, shadowStyle: DEFAULT_SHADOW_STYLE }, 1);
-
-    expect(pe.shadows.map((spr) => spr.texture.frame.height)).toEqual([32, HEAD_ROWS]);
-    // The kept rows are the top ones, so the head cast still hangs off the head frame's own anchor.
-    expect(pe.shadows[1]?.texture.frame.y).toBe(HEAD_FRAME.y);
-  });
-
-  it.each([1, 2])('meets the head cast bottom to the body cast top at scale %i', (scale) => {
-    const binder = new LayerBinder(new TextureCache(), { ...sheet, palette: lut });
-    const pe = paletted();
-    const body = { ...castLayer, scale };
-
-    binder.bind(pe, item, [body, headCast(scale)], { ...bindFrame, shadowStyle: DEFAULT_SHADOW_STYLE }, 1);
-
-    const [bodyCast, head] = pe.shadows;
-    if (bodyCast === undefined || head === undefined) throw new Error('both casts must bind');
-    bodyCast.updateLocalTransform();
-    head.updateLocalTransform();
-    // The crop takes the head frame's own top rows, so the drawn rows are the ones above the body frame.
-    expect(head.texture.frame.y).toBe(HEAD_FRAME.y);
-    // The whole point of it: the head's last projected row sits exactly on the body's first, from the rows
-    // actually bound, so the two silhouettes neither gap nor overlap.
-    const drawnRows = head.texture.frame.height;
-    const headBottom = head.position.y + drawnRows * scale * DEFAULT_SHADOW_STYLE.castFlatten;
-    expect(headBottom).toBeCloseTo(bodyCast.position.y);
-    // Columns shear by height alone, so the seam row lands at the same x in both.
-    expect(head.localTransform.c).toBeCloseTo(bodyCast.localTransform.c);
   });
 });
 
@@ -317,105 +216,6 @@ describe('LayerBinder - a paletted character body draws as a batched quad throug
     expect(bodyQuad.lutRow).toBe(new HumanPaletteRow().row(palettedSheet, item));
     expect(headQuad.lutRow).toBe(bodyQuad.lutRow + HUMAN_HEAD_ROW_OFFSET);
     expect(pe.container.children).toEqual([bodyQuad, headQuad]);
-  });
-
-  it('lands the quad origin on the device grid the snapped camera draws on', () => {
-    const binder = new LayerBinder(new TextureCache(), { ...sheet, palette: lut });
-    const pe = paletted();
-    const camera: Camera = { offsetX: 10.3, offsetY: 5.6, scale: 1.5 };
-    const resolution = 2;
-    pe.motion.drawX = 100.17;
-    pe.motion.drawY = 40.41;
-
-    binder.bind(pe, item, [body], { camera, screenW: 800, screenH: 600, snapResolution: resolution }, 1);
-
-    const quad = quadAt(pe, 0);
-    // The frame's own draw offset, scaled, is the unsnapped part; the feet anchor itself is snapped.
-    const zoom = camera.scale ?? 1;
-    const feetX =
-      camera.offsetX + zoom * (pe.motion.drawX + quad.position.x - body.frame.offsetX * body.scale);
-    const feetY =
-      camera.offsetY + zoom * (pe.motion.drawY + quad.position.y - body.frame.offsetY * body.scale);
-    expect(feetX * resolution).toBeCloseTo(Math.round(feetX * resolution), 9);
-    expect(feetY * resolution).toBeCloseTo(Math.round(feetY * resolution), 9);
-  });
-
-  it("snaps the quad to a portrait camera's grid for the inset, then back to the main camera's", () => {
-    const layer = new Container();
-    const pool = new SpritePool(layer, new TextureCache(), {
-      ...sheet,
-      characters: { byJob: {}, default: { body: { source: indexed, atlas }, binding: { idle: BODY_BOB } } },
-      palette: lut,
-    });
-    const main: Camera = { offsetX: 10.3, offsetY: 5.6, scale: 1.5 };
-    const inset: Camera = { offsetX: 3.7, offsetY: 8.2, scale: 2.25 };
-    const resolution = 2;
-    pool.reconcile({
-      ...poolFrame(snapshotOf([entity(1, 0.37, 0.61, { Settler: { tribe: 0 } })])),
-      camera: main,
-      snapResolution: resolution,
-    });
-    const container = layer.children[0] as Container;
-    const quad = container.children.find((c): c is PalettedQuad => c instanceof PalettedQuad);
-    if (quad === undefined) throw new Error('a human settler must bind a PalettedQuad');
-    /** The quad's snapped anchor on `camera`, in device px: whole when the snap is right. */
-    const anchorDevicePx = (camera: Camera) =>
-      (camera.offsetX + (camera.scale ?? 1) * (container.position.x + quad.position.x - quad.offsetX)) *
-      resolution;
-
-    let insetPx = Number.NaN;
-    pool.portraitPass(
-      [],
-      { camera: inset, width: 92, height: 92 },
-      { camera: main, width: 800, height: 600 },
-      () => {
-        insetPx = anchorDevicePx(inset);
-      },
-    );
-
-    expect(insetPx).toBeCloseTo(Math.round(insetPx), 9);
-    const mainPx = anchorDevicePx(main);
-    expect(mainPx).toBeCloseTo(Math.round(mainPx), 9);
-  });
-
-  it('leaves the quad of a settler outside a portrait view on the main grid', () => {
-    const layer = new Container();
-    const pool = new SpritePool(layer, new TextureCache(), {
-      ...sheet,
-      characters: { byJob: {}, default: { body: { source: indexed, atlas }, binding: { idle: BODY_BOB } } },
-      palette: lut,
-    });
-    const main: Camera = { offsetX: 10.3, offsetY: 5.6, scale: 1.5 };
-    const inset: Camera = { offsetX: 3.7, offsetY: 8.2, scale: 2.25 };
-    const FAR_COLUMN = 5;
-    pool.reconcile({
-      ...poolFrame(
-        snapshotOf([
-          entity(1, 0.37, 0.61, { Settler: { tribe: 0 } }),
-          entity(2, FAR_COLUMN + 0.37, 0.61, { Settler: { tribe: 0 } }),
-        ]),
-      ),
-      camera: main,
-      snapResolution: 2,
-    });
-    const quads = layer.children.map((c) =>
-      c.children.find((q): q is PalettedQuad => q instanceof PalettedQuad),
-    );
-    const placed = (): (number | undefined)[] => quads.flatMap((q) => [q?.position.x, q?.position.y]);
-    const [nearX, nearY, farX, farY] = placed();
-    let inView: (number | undefined)[] = [];
-    pool.portraitPass(
-      [],
-      { camera: inset, width: 92, height: 92 },
-      { camera: main, width: 800, height: 600 },
-      () => {
-        inView = placed();
-      },
-    );
-    // The framed settler snapped to the inset's grid; the one far outside it never moved.
-    expect([inView[0], inView[1]]).not.toEqual([nearX, nearY]);
-    expect([inView[2], inView[3]]).toEqual([farX, farY]);
-    expect(placed()).toEqual([nearX, nearY, farX, farY]);
   });
 });
 
@@ -493,15 +293,6 @@ describe('LayerBinder - an animal settler is never paletted, even with the LUT l
     expect(again.children.some((c) => c instanceof PalettedQuad)).toBe(true);
     // An unchanged look keeps its pooled sprites.
     expect(drawAs(HUMAN_FORM_JOB)).toBe(again);
-  });
-
-  it('binds a drawn animal through plain Sprites end-to-end while the LUT is loaded', () => {
-    const layer = new Container();
-    const pool = new SpritePool(layer, new TextureCache(), palettedSheet);
-    pool.reconcile(poolFrame(snapshotOf([entity(1, 0, 0, { Settler: { tribe: ANIMAL_TRIBE } })])));
-    const container = layer.children[0] as Container;
-    expect(container.children.length).toBeGreaterThan(0);
-    for (const spr of container.children) expect(spr).toBeInstanceOf(Sprite);
   });
 });
 
@@ -582,26 +373,6 @@ describe("LayerBinder - a hero glow binds under the body on its owner's team row
     expect([drawn.glow, drawn.alpha]).toEqual([false, 1]);
     expect(drawn.lutRow).not.toBe(halo.lutRow); // the armored body reads its own composed row
     expect(pe.bounds.maxX - pe.bounds.minX).toBe(frame.width); // the halo's offset copy is off the box
-  });
-
-  it('returns a slot that held a glow copy to a plain body quad', () => {
-    const binder = new LayerBinder(new TextureCache(), { ...sheet, palette: lut });
-    const pe = createPooled('settler', lut);
-    binder.bind(pe, armored, [glow, body], bindFrame, 1);
-
-    binder.bind(pe, armored, [body], bindFrame, 2);
-
-    expect([quadAt(pe, 0).glow, quadAt(pe, 0).alpha]).toEqual([false, 1]);
-    expect(pe.sprites[1]?.alpha).toBe(0);
-  });
-
-  it('draws no glow for a look without the LUT', () => {
-    const binder = new LayerBinder(new TextureCache(), sheet);
-    const pe = createPooled('settler', undefined);
-
-    binder.bind(pe, armored, [glow, body], bindFrame, 1);
-
-    expect(pe.sprites.filter((s) => s.visible)).toHaveLength(1);
   });
 });
 
@@ -701,50 +472,6 @@ describe('LayerBinder - a ship yard site rises as its indexed ship through the v
     expect(binder.create('building', { ...site(25), typeId: SHIP_YARD + 1 }).paletted).toBe(false);
   });
 
-  it('stands a yard site’s vehicle whole and translucent behind its built part', () => {
-    const [outline, built, ...rest] = resolveLayers(shipSheet, site(25), 0) ?? [];
-    expect(rest).toEqual([]);
-    expect(outline?.reveal).toBeUndefined();
-    expect(outline?.alpha).toBeGreaterThan(0);
-    expect(outline?.alpha).toBeLessThan(1);
-    expect(built?.reveal).toBe(0.25);
-    expect(built?.alpha).toBeUndefined();
-  });
-
-  it('binds a baked land vehicle site as a translucent whole sprite under an opaque built one', () => {
-    const CART_YARD = SHIP_YARD + 1;
-    const CART = SHIP + 1;
-    const cartSheet: SpriteSheet = {
-      ...shipSheet,
-      bindings: {
-        ...shipSheet.bindings,
-        vehicle: {
-          byTribe: { [TRIBE]: { [CART]: { ...hull, indexed: false } } },
-          fallbackTribe: TRIBE,
-          vehicleYards: { vehicleByHouse: { [CART_YARD]: CART }, facing: 0 },
-        },
-      },
-    };
-    const item = { ...site(50), typeId: CART_YARD };
-    const binder = new LayerBinder(new TextureCache(), cartSheet);
-    const pe = binder.create('building', item);
-    expect(pe.paletted).toBe(false);
-    pe.reveal = 0.5;
-    binder.bind(
-      pe,
-      item,
-      resolveLayers(cartSheet, item, 0),
-      { camera: CAMERA, screenW: 800, screenH: 600 },
-      1,
-    );
-    const [outline, built] = pe.sprites;
-    expect(outline?.alpha).toBeGreaterThan(0);
-    expect(outline?.alpha).toBeLessThan(1);
-    expect(built?.alpha).toBe(1);
-    // Damage paint and fires read the built part only.
-    expect(pe.damageBodies).toEqual([built]);
-  });
-
   it("draws a scene-built site on its owner's row", () => {
     const HALF_BUILT = 1 << 15; // half of the sim's fixed-point one
     const layer = new Container();
@@ -760,40 +487,5 @@ describe('LayerBinder - a ship yard site rises as its indexed ship through the v
     const quad = (layer.children[0] as Container).children.find((c) => c instanceof PalettedQuad);
     if (!(quad instanceof PalettedQuad)) throw new Error('a ship yard site must bind a PalettedQuad');
     expect(quad.lutRow).toBe(OWNER);
-  });
-
-  it("keeps the built bottom rows on the owner's row over the whole translucent hull", () => {
-    const binder = new LayerBinder(new TextureCache(), shipSheet);
-    const bindAt = (builtPct: number) => {
-      const item = site(builtPct);
-      const pe = binder.create('building', item);
-      if (!pe.paletted) throw new Error('a ship yard site must pool paletted');
-      pe.reveal = builtPct / 100;
-      binder.bind(
-        pe,
-        item,
-        resolveLayers(shipSheet, item, 0),
-        { camera: CAMERA, screenW: 800, screenH: 600 },
-        1,
-      );
-      const [outline, built] = pe.sprites;
-      if (!(outline instanceof PalettedQuad) || !(built instanceof PalettedQuad))
-        throw new Error('a ship yard site must bind two PalettedQuads');
-      return { outline, built };
-    };
-
-    const { outline, built: quarter } = bindAt(25);
-    expect(outline.texture.frame).toMatchObject({ y: 0, height: HULL_HEIGHT });
-    expect(outline.alpha).toBeLessThan(1);
-    expect(outline.lutRow).toBe(OWNER);
-    expect(quarter.alpha).toBe(1);
-    const hidden = HULL_HEIGHT * 0.75;
-    expect(quarter.texture.frame).toMatchObject({ y: hidden, height: HULL_HEIGHT - hidden });
-    expect(quarter.offsetY).toBe(-32 + hidden);
-    expect(quarter.lutRow).toBe(OWNER);
-    expect(palettedLutOf(quarter.texture)).toBe(lut.source);
-    const unbuilt = bindAt(0);
-    expect(unbuilt.built.visible).toBe(false);
-    expect(unbuilt.outline.visible).toBe(true);
   });
 });

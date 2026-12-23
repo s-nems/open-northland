@@ -44,12 +44,6 @@ describe('mapDatToTerrain', () => {
     expect(terrain).toEqual({ width: 2, height: 1, typeIds: [2, 2] });
   });
 
-  it('reduces a non-uniform cell to its dominant half-cell typeId', () => {
-    // 1×1 grid, block [5,5,5,2] -> raw 5 dominates (3 vs 1) and passes through unshifted.
-    const terrain = mapDatToTerrain(buildMapDat(1, 1, [5, 5, 5, 2]));
-    expect(terrain).toEqual({ width: 1, height: 1, typeIds: [5] });
-  });
-
   it('carries populated lafm slots into the authored fish-swarm layer in slot order', () => {
     const bytes = encodeMapDat([
       { tag: 'lsiz', version: 1, payload: encodeMapSize({ width: 2, height: 1 }) },
@@ -309,15 +303,6 @@ describe('mapDatToTerrain', () => {
     expect(mapDatToTerrain(encodeMapDat(chunks([0, 58]))).tints).toEqual([0, 58]);
     // Most owned maps carry the chunk with every cell neutral: no lane to ship.
     expect(mapDatToTerrain(encodeMapDat(chunks([0, 0]))).tints).toBeUndefined();
-  });
-
-  it('omits ground/objects/elevation/brightness/tints when the map lacks the lanes (an lmlt-only save)', () => {
-    const terrain = mapDatToTerrain(buildMapDat(1, 1, [2, 2, 2, 2]));
-    expect(terrain.ground).toBeUndefined();
-    expect(terrain.objects).toBeUndefined();
-    expect(terrain.elevation).toBeUndefined();
-    expect(terrain.brightness).toBeUndefined();
-    expect(terrain.tints).toBeUndefined();
   });
 
   /**

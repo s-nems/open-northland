@@ -1,6 +1,6 @@
 // The browser lab's start scenarios (`--scenario start`): rooms whose players boot unevenly, hide or
 // freeze a tab, reload or join late, each run through a relay tap that records the start path's relay
-// messages, with every page's own first running tick. Usage in docs/TESTING.md.
+// messages, with every page's own first running tick. Usage in docs/TEST-TOOLS.md.
 import { lobbyUrl, playerNick, roomOfUrl, START_CASE_NAMES } from './plan.mjs';
 import { joinRoom, openPlayer, withTimeout } from './player.mjs';
 import { startRelayTap } from './relay-tap.mjs';

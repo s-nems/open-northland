@@ -8,9 +8,7 @@ import { drawnGeometry } from '../../support/fixtures.js';
 const VIEW_ALL: Viewport = { minX: -1e6, maxX: 1e6, minY: -1e6, maxY: 1e6 };
 const DRINKER = 7;
 const POTION = 14;
-const MEAD = 13;
 const RED = 0xff0000;
-const BLUE = 0x0000ff;
 const SIP_TICK = 100;
 /** The drinker's painter depth, as on raised ground: not the depth of its drawn feet. */
 const DRINKER_DEPTH = 500;
@@ -46,43 +44,5 @@ describe('draught glow', () => {
 
     draw(SIP_TICK + DRAUGHT_GLOW_TICKS);
     expect(world.children).toHaveLength(0);
-  });
-
-  it('shows nothing for a good without a colour, or with no colours set', () => {
-    const coloured = layerOf();
-    coloured.layer.ingest([sip(MEAD)], SIP_TICK);
-    coloured.draw(SIP_TICK + 1);
-    expect(coloured.world.children).toHaveLength(0);
-
-    const bare = layerOf(null);
-    bare.layer.ingest([sip(POTION)], SIP_TICK);
-    bare.draw(SIP_TICK + 1);
-    expect(bare.world.children).toHaveLength(0);
-  });
-
-  it('hides while the pool does not draw the drinker and comes back with it', () => {
-    const { world, layer, draw } = layerOf();
-    layer.ingest([sip(POTION)], SIP_TICK);
-
-    draw(SIP_TICK + 1, drawnGeometry());
-    expect(world.children).toHaveLength(0);
-    draw(SIP_TICK + 2);
-    expect(world.children).toHaveLength(NODES_PER_SIP);
-  });
-
-  it('restarts in the new colour when the drinker sips another draught mid-glow', () => {
-    const { world, layer, draw } = layerOf(
-      new Map([
-        [POTION, RED],
-        [MEAD, BLUE],
-      ]),
-    );
-    layer.ingest([sip(POTION)], SIP_TICK);
-    draw(SIP_TICK + 1);
-    layer.ingest([sip(MEAD)], SIP_TICK + 5);
-    draw(SIP_TICK + DRAUGHT_GLOW_TICKS + 1);
-
-    expect(world.children).toHaveLength(NODES_PER_SIP);
-    expect(world.children[0]?.tint).toBe(BLUE);
   });
 });

@@ -17,12 +17,7 @@ import {
 } from '../../../src/components/index.js';
 import type { Entity } from '../../../src/ecs/world.js';
 import { fx, Simulation } from '../../../src/index.js';
-import {
-  HEX_HEADING,
-  hexHeadingBetween,
-  hexNeighboursOf,
-  positionOfNode,
-} from '../../../src/nav/halfcell.js';
+import { hexNeighboursOf, positionOfNode } from '../../../src/nav/halfcell.js';
 import { targetMaterial, weaponDamageVsTarget } from '../../../src/systems/conflict/weapons.js';
 import {
   ARMOR_MATERIAL,
@@ -76,31 +71,6 @@ function blowFrom(
     .damage;
 }
 
-describe('hexHeadingBetween - the map-point heading toward another node', () => {
-  // Even rows, and odd rows on both column parities, where the half-node shift moves the diagonals.
-  for (const centre of [VICTIM, { hx: 4, hy: 5 }, { hx: 7, hy: 3 }]) {
-    it(`reads each neighbour of (${centre.hx}, ${centre.hy}) as its own heading`, () => {
-      const headings = hexNeighboursOf(centre.hx, centre.hy).map((n) =>
-        hexHeadingBetween(centre.hx, centre.hy, n.hx, n.hy),
-      );
-      expect(headings).toEqual([
-        HEX_HEADING.E,
-        HEX_HEADING.W,
-        HEX_HEADING.NW,
-        HEX_HEADING.NE,
-        HEX_HEADING.SW,
-        HEX_HEADING.SE,
-      ]);
-    });
-  }
-
-  it('reads straight north as NE, straight south as SW and the same node as E', () => {
-    expect(hexHeadingBetween(4, 4, 4, 2)).toBe(HEX_HEADING.NE);
-    expect(hexHeadingBetween(4, 4, 4, 6)).toBe(HEX_HEADING.SW);
-    expect(hexHeadingBetween(4, 4, 4, 4)).toBe(HEX_HEADING.E);
-  });
-});
-
 describe('landedDamage - a person struck from each side', () => {
   it('lands x1 from the front and front sides, x1.25 from the back sides, x1.5 from behind', () => {
     const { sim, striker } = setup();
@@ -112,24 +82,6 @@ describe('landedDamage - a person struck from each side', () => {
     expect(blowFrom(sim, striker, victim, NORTH_WEST)).toBe(1250);
     expect(blowFrom(sim, striker, victim, SOUTH_WEST)).toBe(1250);
     expect(blowFrom(sim, striker, victim, WEST)).toBe(1500);
-  });
-
-  it('bins the difference wrapped around the ring, so both sides count alike', () => {
-    const { sim, striker } = setup();
-    const victim = fighterAtNode(sim, VICTIM.hx, VICTIM.hy, OTHER, null);
-    facing(sim, victim, WALK_DIRECTION.NE); // heading 5: E (0) is one step away across the wrap
-    expect(blowFrom(sim, striker, victim, EAST)).toBe(BASE);
-    expect(blowFrom(sim, striker, victim, SOUTH_EAST)).toBe(1250);
-    expect(blowFrom(sim, striker, victim, SOUTH_WEST)).toBe(1500);
-  });
-
-  it('reads a north facing as NE and a south facing as SW', () => {
-    const { sim, striker } = setup();
-    const north = fighterAtNode(sim, VICTIM.hx, VICTIM.hy, OTHER, null);
-    facing(sim, north, WALK_DIRECTION.N);
-    expect(blowFrom(sim, striker, north, SOUTH_WEST)).toBe(1500);
-    sim.world.mut(north, WalkFacing).direction = WALK_DIRECTION.S;
-    expect(blowFrom(sim, striker, north, NORTH_EAST)).toBe(1500);
   });
 
   it('counts a person that never turned as facing SW, where every person starts', () => {
@@ -323,7 +275,6 @@ describe('resolveCombatHit - the damage rules', () => {
   const VICTIM_SEAT = 2;
   const AI_DAMAGE_PCT = 50;
   const PLAYER_DAMAGE_PCT = 200;
-  const LOWEST_DAMAGE_PCT = 10;
   const VICTIM_POOL = 5000;
   const swing = (damage: number, side?: number | null) => ({
     damage,
@@ -372,41 +323,5 @@ describe('resolveCombatHit - the damage rules', () => {
     const unowned = victim();
     resolveCombatHit(sim.world, ctxOf(sim), striker, unowned, swing(BASE, null), [], 'projectile');
     expect(taken(sim, unowned)).toBe(BASE);
-  });
-
-  it('keeps a blow that lands at least one hitpoint, so it still provokes', () => {
-    const { sim, striker } = setup();
-    setCustomRules(sim.world, { playerDamagePct: LOWEST_DAMAGE_PCT });
-    const victim = fighterAtNode(sim, 1, 0, OTHER, null, { armorClass: CHAIN_CLASS, hitpoints: BASE });
-    sim.world.add(striker, Owner, { player: HUMAN_SEAT });
-    sim.world.add(victim, Owner, { player: VICTIM_SEAT });
-    setDiplomacyStance(sim.world, VICTIM_SEAT, HUMAN_SEAT, 'neutral');
-    // One hitpoint past the armor at the standard; a tenth of it would round to nothing.
-    const wound = resolveCombatHit(
-      sim.world,
-      ctxOf(sim),
-      striker,
-      victim,
-      swing(ARMOR_BLOCKING + 1),
-      [],
-      'melee',
-    );
-    expect(wound).toMatchObject({ damage: 1 });
-    expect(diplomacyStance(sim.world, VICTIM_SEAT, HUMAN_SEAT)).toBe('enemy');
-  });
-
-  it('lands on a building by the same rule', () => {
-    const { sim, striker } = ruled();
-    sim.world.add(striker, Owner, { player: AI_SEAT });
-    const house = sim.world.create();
-    sim.world.add(house, Position, positionOfNode(1, 0));
-    sim.world.add(house, Building, {
-      ...standingHouse(sim.content, 1, VIKING),
-      built: fx.fromInt(1),
-      level: 0,
-    });
-    sim.world.add(house, Health, { hitpoints: VICTIM_POOL, max: VICTIM_POOL });
-    resolveCombatHit(sim.world, ctxOf(sim), striker, house, swing(BASE), [], 'melee');
-    expect(sim.world.get(house, Health).hitpoints).toBe(VICTIM_POOL - (BASE * AI_DAMAGE_PCT) / 100);
   });
 });

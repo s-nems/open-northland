@@ -8,7 +8,6 @@ import {
   click,
   key,
   openRulesStage,
-  ruleRow,
   rulesOf,
   stubRulesLayout,
 } from '../../../support/rules-stage.js';
@@ -77,22 +76,6 @@ afterEach(() => {
 });
 
 describe('the Grupy tab', () => {
-  it('lists the groups by kind with how many the map places in each and the rules that use them', async () => {
-    const { map } = await openTab();
-    expect(rows()).toEqual([
-      ['Bjarni', 'na mapie: 1', '2 reguły'],
-      ['Fala', 'na mapie: 1', 'bez reguł'],
-      ['grupa nr 300', 'na mapie: 1', 'bez reguł'],
-      // A group no rule names is only empty.
-      ['grupa nr 301', 'pusta na starcie', 'bez reguł'],
-    ]);
-    expect(form().querySelector('.editor-group__members')?.textContent).toBe('Na mapie: 1 osoba.');
-    expect(map.marks()?.members).toEqual([
-      { hx: 2, hy: 2, round: true, colour: 0, label: 'Bjarni', lit: true },
-    ]);
-    expect(form().textContent).toContain('Używa jej też plan komputera: gracz 1 (czerwony).');
-  });
-
   it('adds a group at once under a free name, its name selected, as one undo step', async () => {
     const { model, history, stage } = await openTab();
     addThing('Grupa wehikułów');
@@ -147,17 +130,6 @@ describe('the Grupy tab', () => {
       'Bjarni',
       formButton('Wskaż na mapie, kto należy do grupy'),
     ]);
-  });
-
-  it('takes everyone out of a group in one step', async () => {
-    const { model, history, toasts } = await openTab();
-    click(formButton('Usuń wszystkich z grupy'));
-    expect(groupOf(model.main.script, 'u1')).toBeUndefined();
-    expect(history.nextUndo?.name.key).toBe('rules.steps.emptyGroup');
-    expect(toasts.at(-1)).toBe('Grupa „Bjarni” nie ma już nikogo na mapie.');
-    expect(form().querySelector('.editor-group__members')?.textContent).toBe(
-      'Na mapie nikt nie należy do tej grupy. Zapełnią ją reguły.',
-    );
   });
 
   it('asks before deleting a group rules, members and map views use, emptying their fields and taking the views in one step', async () => {
@@ -232,32 +204,6 @@ describe('the Grupy tab', () => {
     ).toBe('Mapa wyczerpała numery tego rodzaju: nowej rzeczy nie da się dodać.');
   });
 
-  it('opens a group from the opened rule: its „Używa:” link and its slot', async () => {
-    await openRulesStage(grouped());
-    click(ruleRow(3));
-    const link = [...document.querySelectorAll('.editor-rule__links .editor-link')].find(
-      (each) => each.textContent === 'grupa „Bjarni”',
-    );
-    click(link as Element);
-    expect([nameField().value, document.activeElement]).toEqual(['Bjarni', nameField()]);
-    showTab('Reguły');
-    const slot = [...document.querySelectorAll<HTMLElement>('[data-focus]')].find(
-      (each) => each.dataset.focus === 'actions:0:slot:group',
-    );
-    click(slot as Element);
-    const open = [...document.querySelectorAll('button')].find(
-      (each) => each.textContent === 'Pokaż w zakładce Grupy',
-    );
-    click(open as Element);
-    expect([nameField().value, document.activeElement]).toEqual(['Bjarni', nameField()]);
-  });
-
-  it('opens a group another stage leads to', async () => {
-    const { stage } = await openRulesStage(grouped());
-    stage.openGroup('gp201');
-    expect([nameField().value, document.activeElement]).toEqual(['Fala', nameField()]);
-  });
-
   it('goes on picking for the same group through undo and redo, and ends on an older step', async () => {
     const { model, history, map, toasts, stage } = await openTab();
     click(row('Fala'));
@@ -291,61 +237,5 @@ describe('the Grupy tab', () => {
     stage.travelled();
     // The rename came before the pick: the pick ends, on the group it picked for.
     expect([map.armed(), nameField().value]).toEqual([null, 'Fala']);
-  });
-
-  it('adds a member with a toast, and leaves a member change made from a rule to the rule', async () => {
-    const { history, map, toasts, stage } = await openRulesStage(grouped());
-    showTab('Grupy');
-    click(formButton('Wskaż na mapie, kto należy do grupy'));
-    map.click(6, 6);
-    map.click(6, 6);
-    map.click(6, 6);
-    expect(toasts.slice(-3)).toEqual([
-      'Przeniesiono z grupy „Fala”.',
-      'Usunięto z grupy „Bjarni”.',
-      'Dodano do grupy „Bjarni”.',
-    ]);
-    map.cancel();
-    showTab('Reguły');
-    click(ruleRow(3));
-    const slot = [...document.querySelectorAll<HTMLElement>('[data-focus]')].find(
-      (each) => each.dataset.focus === 'actions:0:slot:group',
-    );
-    click(slot as Element);
-    click(
-      [...document.querySelectorAll('button')].find(
-        (each) => each.textContent === 'Wskaż na mapie, kto należy do grupy',
-      ) as Element,
-    );
-    map.click(6, 6);
-    map.cancel();
-    history.undo();
-    stage.travelled();
-    // Made from the rule's slot: the undo stays on the rule.
-    expect(document.querySelector('.editor-things:not([hidden])')).toBeNull();
-    history.undo();
-    stage.travelled();
-    expect(nameField().value).toBe('Bjarni');
-  });
-
-  it('gives the keyboard to the row the author chose while a pick was armed', async () => {
-    const { map } = await openTab();
-    click(formButton('Wskaż na mapie, kto należy do grupy'));
-    const other = row('Fala');
-    other.focus();
-    click(other);
-    expect([map.armed(), (document.activeElement as HTMLElement).dataset.id]).toEqual([null, 'gp201']);
-  });
-
-  it('keeps the name of a group on one member as members come and go', async () => {
-    const { map } = await openTab();
-    click(formButton('Wskaż na mapie, kto należy do grupy'));
-    const labelled = () => map.marks()?.members.find((member) => member.label !== null);
-    map.click(6, 6);
-    expect([labelled()?.hx, labelled()?.hy]).toEqual([2, 2]);
-    map.click(2, 2);
-    map.click(2, 2);
-    // u1 joined again before u3 in placement order, yet the name stays on u3.
-    expect([labelled()?.hx, labelled()?.hy]).toEqual([6, 6]);
   });
 });

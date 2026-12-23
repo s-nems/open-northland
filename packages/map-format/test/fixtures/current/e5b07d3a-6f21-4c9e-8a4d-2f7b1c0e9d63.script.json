@@ -1269,6 +1269,11 @@
               "area": null
             },
             {
+              "kind": "setAnimalsHoldPlace",
+              "animals": null,
+              "active": null
+            },
+            {
               "kind": "limitSight",
               "seat": null,
               "range": null

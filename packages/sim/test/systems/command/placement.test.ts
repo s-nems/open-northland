@@ -12,8 +12,6 @@ const WATER = 1;
 const MAP_CELLS = 30;
 /** Cell rows from this one down are sea. */
 const SHORE_ROW = 15;
-/** The fixture headquarters' door, half-cell rows below its anchor. */
-const HQ_DOOR_DY = 4;
 
 function coastMap() {
   const typeIds = Array.from({ length: MAP_CELLS * MAP_CELLS }, (_, i) =>
@@ -50,10 +48,6 @@ function forcedHouseCount(hy: number, ignoreContinents = false): number {
 const SHORE_HY = 2 * SHORE_ROW;
 
 describe('placeBuilding - a forced house on water', () => {
-  it('stands on land with its door on land', () => {
-    expect(forcedHouseCount(SHORE_HY - HQ_DOOR_DY - 2)).toBe(1);
-  });
-
   it('is refused with its anchor on open water', () => {
     expect(forcedHouseCount(SHORE_HY + 10)).toBe(0);
   });

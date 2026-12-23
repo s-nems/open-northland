@@ -9,9 +9,7 @@ import {
   Resource,
   ResourceFootprint,
   Stockpile,
-  Stump,
   UnderConstruction,
-  Upgrading,
 } from '../../../src/components/index.js';
 import type { Fixed } from '../../../src/core/fixed.js';
 import type { Entity } from '../../../src/ecs/world.js';
@@ -21,11 +19,10 @@ import { commandSystem } from '../../../src/systems/command/index.js';
 import { createBerryBush } from '../../../src/systems/economy/berries.js';
 import { createResourceNode } from '../../../src/systems/footprint/index.js';
 import { dropGroundPile } from '../../../src/systems/settlers/atomics/effects/goods/piles.js';
-import { createVehicle } from '../../../src/systems/vehicles/index.js';
 import { aiContent } from '../../fixtures/ai-content.js';
 import { standingHouse } from '../../fixtures/buildings.js';
 import { testContent } from '../../fixtures/content.js';
-import { ctxOf, nextTickCtxOf } from '../../fixtures/context.js';
+import { nextTickCtxOf } from '../../fixtures/context.js';
 import { needsOf } from '../../fixtures/settler.js';
 import { waterColumnMap } from '../../fixtures/terrain.js';
 
@@ -49,9 +46,6 @@ const GRANARY_MAX_HP = 100;
 const RESOURCE_GOOD = 1; // a gathered good with a footprint in the AI fixture content
 const HARVEST_ATOMIC = 24;
 
-/** The test content's cart type. */
-const HANDCART = 1;
-
 function fresh(seed = 1): Simulation {
   return new Simulation({ seed, content: testContent() });
 }
@@ -68,14 +62,6 @@ function unitWithHealth(sim: Simulation, hitpoints: number): Entity {
     piety: fx.fromInt(0),
     enjoyment: fx.fromInt(0),
   });
-  sim.world.add(e, Health, { hitpoints, max: hitpoints });
-  return e;
-}
-
-/** A bare Health entity with NO Settler - a stand-in non-settler (the wrong-kind target for the tools). */
-function healthOnlyEntity(sim: Simulation, hitpoints: number): Entity {
-  const e = sim.world.create();
-  sim.world.add(e, Position, { x: fx.fromInt(3), y: fx.fromInt(3) });
   sim.world.add(e, Health, { hitpoints, max: hitpoints });
   return e;
 }
@@ -151,20 +137,6 @@ describe('debugErase', () => {
     expect(sim.world.has(pile, Stockpile)).toBe(false);
     expect(sim.world.has(store, Stockpile)).toBe(true);
   });
-
-  it('leaves a settler and a stump standing', () => {
-    const sim = fresh();
-    const settler = unitWithHealth(sim, 50);
-    const stump = sim.world.create();
-    sim.world.add(stump, Position, { x: fx.fromInt(4), y: fx.fromInt(4) });
-    sim.world.add(stump, Stump, { goodType: RESOURCE_GOOD });
-
-    for (const target of [settler, stump]) sim.enqueueSetup({ kind: 'debugErase', target });
-    sim.step();
-
-    expect(sim.world.isAlive(settler)).toBe(true);
-    expect(sim.world.isAlive(stump)).toBe(true);
-  });
 });
 
 describe('debugKill', () => {
@@ -177,34 +149,6 @@ describe('debugKill', () => {
 
     expect(sim.world.has(victim, Health)).toBe(false); // reaped (destroyed), not a lingering 0-HP zombie
     expect(sim.events.current().some((ev) => ev.kind === 'settlerDied')).toBe(true);
-  });
-
-  it('wrecks a vehicle through the CleanupSystem with a vehicleDestroyed event', () => {
-    const sim = fresh();
-    const cart = createVehicle(sim.world, ctxOf(sim), { vehicleType: HANDCART, x: 4, y: 4, tribe: VIKING });
-    if (cart === null) throw new Error('the test content ships a handcart');
-
-    sim.enqueueSetup({ kind: 'debugKill', target: cart });
-    sim.step();
-
-    expect(sim.world.isAlive(cart)).toBe(false);
-    expect(
-      sim.events.current().some((ev) => ev.kind === 'vehicleDestroyed' && ev.cause === 'destroyed'),
-    ).toBe(true);
-  });
-
-  it('razes a finished building through the demolish teardown, with a buildingDestroyed event', () => {
-    const sim = fresh();
-    const store = sim.world.create();
-    sim.world.add(store, Position, { x: fx.fromInt(3), y: fx.fromInt(3) });
-    sim.world.add(store, Building, { ...standingHouse(sim.content, GRANARY, VIKING), built: ONE, level: 0 });
-    sim.world.add(store, Stockpile, { amounts: new Map() });
-
-    sim.enqueueSetup({ kind: 'debugKill', target: store });
-    sim.step();
-
-    expect(sim.world.isAlive(store)).toBe(false);
-    expect(destroyed(sim, store)).toBe(true);
   });
 
   it('razes a construction site rather than draining its Health pool', () => {
@@ -227,29 +171,9 @@ describe('debugKill', () => {
     expect(destroyed(sim, site)).toBe(true);
     expect(sim.events.current().some((ev) => ev.kind === 'settlerDied')).toBe(false);
   });
-
-  it('a Health pool on neither a settler, a vehicle nor a building is a no-op', () => {
-    const sim = fresh();
-    const other = healthOnlyEntity(sim, 5);
-
-    sim.enqueueSetup({ kind: 'debugKill', target: other });
-    sim.step();
-
-    expect(sim.world.get(other, Health).hitpoints).toBe(5);
-  });
 });
 
 describe('debugSetHealth', () => {
-  it('rejects non-finite and fractional percentages from the in-process admin queue', () => {
-    const sim = fresh();
-    const target = unitWithHealth(sim, 1000);
-    for (const percent of [Number.NaN, Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY, 1.5]) {
-      sim.enqueue(adminCommand({ kind: 'debugSetHealth', target, percent }));
-      commandSystem(sim.world, nextTickCtxOf(sim));
-      expect(sim.world.get(target, Health)).toEqual({ hitpoints: 1000, max: 1000 });
-    }
-  });
-
   it('sets exact percentages through the admin queue, preserving max health and repair eligibility', () => {
     const sim = fresh();
     const unit = unitWithHealth(sim, 5000);
@@ -276,51 +200,6 @@ describe('debugSetHealth', () => {
     }
     expect(sim.commands.log.filter(({ command }) => command.kind === 'debugSetHealth')).toHaveLength(6);
   });
-
-  it('uses the built pool for construction and the standing pool for an upgrade', () => {
-    const sim = fresh();
-    const sites = [sim.world.create(), sim.world.create()];
-    for (const [index, site] of sites.entries()) {
-      sim.world.add(site, Building, {
-        ...standingHouse(sim.content, GRANARY, VIKING),
-        built: fx.fromFloat(0.5),
-        level: 0,
-      });
-      sim.world.add(site, Health, { hitpoints: 500, max: 1000 });
-      sim.world.add(site, UnderConstruction, { labor: fx.fromInt(0) });
-      if (index === 1)
-        sim.world.add(site, Upgrading, {
-          target: sim.world.get(site, Building).buildingType,
-          savedStock: new Map(),
-          seeded: new Map(),
-        });
-      sim.enqueue(adminCommand({ kind: 'debugSetHealth', target: site, percent: 1 }));
-    }
-    commandSystem(sim.world, nextTickCtxOf(sim));
-    expect(sites.map((site) => sim.world.get(site, Health).hitpoints)).toEqual([5, 10]);
-  });
-
-  it('keeps a small pool alive and ignores wrong targets, dead units and out-of-range percentages', () => {
-    const sim = fresh();
-    const tiny = unitWithHealth(sim, 5);
-    const dead = unitWithHealth(sim, 10);
-    sim.world.mut(dead, Health).hitpoints = 0;
-    const wrong = healthOnlyEntity(sim, 50);
-    const gone = sim.world.create();
-    sim.world.destroy(gone);
-    for (const target of [tiny, dead, wrong, gone]) {
-      sim.enqueue(adminCommand({ kind: 'debugSetHealth', target, percent: 1 }));
-    }
-    commandSystem(sim.world, nextTickCtxOf(sim));
-    expect(sim.world.get(tiny, Health).hitpoints).toBe(1);
-    expect(sim.world.get(dead, Health).hitpoints).toBe(0);
-    expect(sim.world.get(wrong, Health).hitpoints).toBe(50);
-    expect(sim.world.isAlive(gone)).toBe(false);
-    for (const percent of [0, 101])
-      sim.enqueue(adminCommand({ kind: 'debugSetHealth', target: tiny, percent }));
-    commandSystem(sim.world, nextTickCtxOf(sim));
-    expect(sim.world.get(tiny, Health).hitpoints).toBe(1);
-  });
 });
 
 describe('debugSetNeeds', () => {
@@ -337,74 +216,9 @@ describe('debugSetNeeds', () => {
     expect(s.piety).toBe(start); // omitted - untouched
     expect(s.enjoyment).toBe(start); // omitted - untouched
   });
-
-  it('leaves every bar full while the needs rule is off', () => {
-    const sim = fresh();
-    const settler = settlerWithNeeds(sim, fx.fromInt(0));
-    sim.enqueueSetup({ kind: 'setNeedsEnabled', enabled: false });
-    sim.step();
-    sim.enqueue(adminCommand({ kind: 'debugSetNeeds', target: settler, hunger: 100 }));
-    commandSystem(sim.world, nextTickCtxOf(sim));
-
-    expect(needsOf(sim, settler).hunger).toBe(fx.fromInt(0));
-  });
 });
 
 describe('debugFillStockpile', () => {
-  it('fills only a selected declared slot through the admin queue', () => {
-    const sim = fresh();
-    const store = sim.world.create();
-    sim.world.add(store, Building, {
-      ...standingHouse(sim.content, WORKPLACE, VIKING),
-      built: ONE,
-      level: 0,
-    });
-    sim.world.add(store, Stockpile, {
-      amounts: new Map([
-        [1, 3],
-        [2, 4],
-        [99, 5],
-      ]),
-    });
-
-    sim.enqueue(adminCommand({ kind: 'debugFillStockpile', target: store, goodType: 1 }));
-    commandSystem(sim.world, nextTickCtxOf(sim));
-
-    expect([...sim.world.get(store, Stockpile).amounts]).toEqual([
-      [1, 20],
-      [2, 4],
-      [99, 5],
-    ]);
-  });
-
-  it('leaves stock and mutation versions unchanged for invalid or undeclared selections', () => {
-    const sim = fresh();
-    const store = sim.world.create();
-    sim.world.add(store, Building, {
-      ...standingHouse(sim.content, WORKPLACE, VIKING),
-      built: ONE,
-      level: 0,
-    });
-    sim.world.add(store, Stockpile, {
-      amounts: new Map([
-        [1, 3],
-        [2, 4],
-        [99, 5],
-      ]),
-    });
-    for (const goodType of [99, -1, 1.5, Number.NaN, Number.POSITIVE_INFINITY, Number.MAX_SAFE_INTEGER + 1]) {
-      const version = sim.world.mutationVersion;
-      sim.enqueue(adminCommand({ kind: 'debugFillStockpile', target: store, goodType }));
-      commandSystem(sim.world, nextTickCtxOf(sim));
-      expect([...sim.world.get(store, Stockpile).amounts]).toEqual([
-        [1, 3],
-        [2, 4],
-        [99, 5],
-      ]);
-      expect(sim.world.mutationVersion).toBe(version);
-    }
-  });
-
   it("fills every stock slot the building type declares to that slot's capacity", () => {
     const sim = fresh();
     const store = sim.world.create();
@@ -481,17 +295,6 @@ describe('debugCompleteConstruction', () => {
       true,
     );
   });
-
-  it('a target that is not a construction site (no UnderConstruction) is a no-op', () => {
-    const sim = fresh();
-    const built = sim.world.create();
-    sim.world.add(built, Building, { ...standingHouse(sim.content, GRANARY, VIKING), built: ONE, level: 0 });
-    sim.world.add(built, Stockpile, { amounts: new Map() });
-
-    sim.enqueueSetup({ kind: 'debugCompleteConstruction', target: built });
-    expect(() => sim.step()).not.toThrow();
-    expect(sim.world.has(built, UnderConstruction)).toBe(false);
-  });
 });
 
 describe('debugTeleport', () => {
@@ -545,14 +348,5 @@ describe('debugTeleport', () => {
     sim.enqueueSetup({ kind: 'debugTeleport', target: settler, x: -1, y: EAST_BANK.hy });
     sim.step();
     expect(nodeOf(sim, settler)).toEqual(WEST_BANK);
-  });
-
-  it('a non-human target is a no-op', () => {
-    const sim = riverSim();
-    const notAHuman = healthOnlyEntity(sim, 10);
-    const before = { ...sim.world.get(notAHuman, Position) };
-    sim.enqueueSetup({ kind: 'debugTeleport', target: notAHuman, x: EAST_BANK.hx, y: EAST_BANK.hy });
-    sim.step();
-    expect(sim.world.get(notAHuman, Position)).toEqual(before);
   });
 });

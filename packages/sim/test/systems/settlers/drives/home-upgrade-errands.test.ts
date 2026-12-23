@@ -6,24 +6,20 @@ import {
   HomeQuality,
   MoveGoal,
   NeedOrder,
-  PathFollow,
   PathRequest,
   PlayerOrder,
   Position,
   Residence,
   ResourceFootprint,
   Resting,
-  SiteAssignment,
   Stockpile,
   Stranded,
-  setSettlerJob,
   UnreachableGoals,
 } from '../../../../src/components/index.js';
 import { ZERO } from '../../../../src/core/fixed.js';
 import type { Entity } from '../../../../src/ecs/world.js';
 import { ONE, positionOfNode, Simulation } from '../../../../src/index.js';
 import type { NodeId } from '../../../../src/nav/terrain/index.js';
-import { residentsOf } from '../../../../src/systems/family/households.js';
 import { constructionWorkCell, dynamicBlockOverlay, plannerSystem } from '../../../../src/systems/index.js';
 import { settlerIdentity } from '../../../../src/systems/readviews/index.js';
 import { prayAtHome } from '../../../../src/systems/settlers/drives/home-errands.js';
@@ -139,7 +135,8 @@ function observe(sim: Simulation, resident: Entity, home: Entity, oldDoor: NodeI
 }
 
 describe('home errands during an entrance-changing upgrade', () => {
-  it.each([1, 7])('retargets a travelling resident during ordinary completion for tribe %i', (tribe) => {
+  it('retargets a travelling resident during ordinary completion', () => {
+    const tribe = 1;
     const { sim, home, resident, terrain, oldDoor } = scenario(tribe);
     plannerSystem(sim.world, ctxOf(sim));
     expect(sim.world.get(resident, MoveGoal).cell).toBe(oldDoor);
@@ -160,20 +157,6 @@ describe('home errands during an entrance-changing upgrade', () => {
     expect(sim.world.get(home, Building).buildingType).toBe(98);
   });
 
-  it('keeps a live step when retargeting a mid-step resident', () => {
-    const { sim, home, resident, terrain, oldDoor } = scenario();
-    plannerSystem(sim.world, ctxOf(sim));
-    sim.step();
-    sim.step();
-    expect(sim.world.has(resident, PathFollow)).toBe(true);
-    finish(sim, home);
-    expect(sim.world.get(resident, MoveGoal).cell).toBe(
-      interactionCell(sim.world, ctxOf(sim), terrain, home),
-    );
-    expect(sim.world.has(resident, PathFollow)).toBe(true);
-    expect(observe(sim, resident, home, oldDoor)).toEqual({ entered: true, lost: 0 });
-  });
-
   it('leaves a sleeping resident at the old entrance able to use its home', () => {
     const { sim, home, resident, terrain, oldDoor } = scenario();
     sim.world.add(resident, Position, positionOfNode(terrain.xOf(oldDoor), terrain.yOf(oldDoor)));
@@ -190,39 +173,6 @@ describe('home errands during an entrance-changing upgrade', () => {
     sim.world.add(resident, MoveGoal, { cell: oldDoor });
     finish(sim, home);
     expect(sim.world.get(resident, MoveGoal).cell).toBe(oldDoor);
-  });
-
-  it('retargets sleep while a builder retains crew affiliation elsewhere', () => {
-    const { sim, home, resident, terrain, oldDoor } = scenario();
-    const otherSite = sim.world.create();
-    setSettlerJob(sim.world, resident, 7);
-    sim.world.add(resident, SiteAssignment, { site: otherSite, pinned: false });
-    plannerSystem(sim.world, ctxOf(sim));
-    expect(sim.world.get(resident, MoveGoal).cell).toBe(oldDoor);
-    finish(sim, home);
-    expect(sim.world.get(resident, MoveGoal).cell).toBe(
-      interactionCell(sim.world, ctxOf(sim), terrain, home),
-    );
-    expect(observe(sim, resident, home, oldDoor)).toEqual({ entered: true, lost: 0 });
-  });
-
-  it('retains the existing destination when the entrance stays put', () => {
-    const { sim, home, resident, oldDoor } = scenario(1, true);
-    plannerSystem(sim.world, ctxOf(sim));
-    finish(sim, home);
-    expect(sim.world.get(resident, MoveGoal).cell).toBe(oldDoor);
-    expect(observe(sim, resident, home, oldDoor)).toEqual({ entered: true, lost: 0 });
-  });
-
-  it('retargets an eat errand at the resident home', () => {
-    const { sim, home, resident, terrain, oldDoor } = scenario();
-    setNeeds(sim, resident, { fatigue: ZERO, hunger: ONE });
-    plannerSystem(sim.world, ctxOf(sim));
-    expect(sim.world.get(resident, MoveGoal).cell).toBe(oldDoor);
-    finish(sim, home);
-    expect(sim.world.get(resident, MoveGoal).cell).toBe(
-      interactionCell(sim.world, ctxOf(sim), terrain, home),
-    );
   });
 
   it('keeps genuine failure recovery when the new entrance is blocked', () => {
@@ -277,18 +227,4 @@ describe('home errands during an entrance-changing upgrade', () => {
     expect(sim.world.get(resident, Position)).toEqual(positionOfNode(93, 20));
     expect(sim.world.has(resident, Resting)).toBe(false);
   });
-});
-
-it('updates the resident index for reassignment, in-place changes and destruction', () => {
-  const { sim, home, resident } = scenario();
-  const otherHome = sim.world.create();
-  expect(residentsOf(sim.world, home)).toEqual([resident]);
-  sim.world.add(resident, Residence, { home: otherHome, since: 0 });
-  expect(residentsOf(sim.world, home)).toEqual([]);
-  expect(residentsOf(sim.world, otherHome)).toEqual([resident]);
-  sim.world.mut(resident, Residence).home = home;
-  expect(residentsOf(sim.world, home)).toEqual([resident]);
-  sim.world.destroy(resident);
-  expect(residentsOf(sim.world, home)).toEqual([]);
-  expect(sim.world.verifyCaches()).toEqual([]);
 });

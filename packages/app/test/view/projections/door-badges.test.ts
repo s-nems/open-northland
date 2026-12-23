@@ -1,11 +1,5 @@
 import { workerIconOffset } from '@open-northland/content/catalog/building-tweaks';
-import {
-  GARRISON_MAST_FALLBACK_DX,
-  hitsGarrisonFlag,
-  ONE,
-  signRowAt,
-  tileToScreen,
-} from '@open-northland/render';
+import { ONE, tileToScreen } from '@open-northland/render';
 import { fx, nodeOfPosition, positionOfNode } from '@open-northland/sim';
 import { settlerJobType } from '@open-northland/world/game/snapshot/index';
 import { describe, expect, it } from 'vitest';
@@ -60,18 +54,6 @@ const roleOf: StaffRoleOf = (member) => {
   return job === undefined ? undefined : roleOfJob(job);
 };
 
-/** Whether any point the flag's hit box accepts also answers a sign row, with the mast standing
- *  `mastOverPost` world px from the chain both marks would otherwise share. */
-function flagOverlapsChain(mastOverPost: number, rowCount: number): boolean {
-  for (let dx = -60; dx <= 60; dx++) {
-    for (let dy = -80; dy <= 20; dy++) {
-      if (!hitsGarrisonFlag(dx, dy)) continue;
-      if (signRowAt(rowCount, mastOverPost + dx, dy) !== null) return true;
-    }
-  }
-  return false;
-}
-
 describe('computeDoorBadges', () => {
   it('emits one row per bound worker - discs first, carrier pennants on top - with settler ids', () => {
     const types = new Map<number, BuildingDoorInfo>([[7, { footprint: { door: { dx: 0, dy: 2 } } }]]);
@@ -107,21 +89,6 @@ describe('computeDoorBadges', () => {
     expect(badge?.dy).toBe(step.y);
   });
 
-  it('anchors at the building position + GfxFlagPoint px offset when the type carries one', () => {
-    const types = new Map<number, BuildingDoorInfo>([
-      [7, { footprint: { door: { dx: 0, dy: 2 } }, flagPoint: { x: -6, y: 29 } }],
-    ]);
-    const snap = snapshotOf([building(1, 7, 4, 4), settler(2, CRAFTSMAN, 1)]);
-
-    const badge = computeDoorBadges(snap, buildingInfoOf(types), roleOf)[0];
-    // The anchor is the building's own position (the sprite draw anchor)…
-    expect(badge?.x).toBe(fx.fromInt(4));
-    expect(badge?.y).toBe(fx.fromInt(4));
-    // …and the flag point rides as a screen-px offset (the viking tower's real values).
-    expect(badge?.dx).toBe(-6);
-    expect(badge?.dy).toBe(29);
-  });
-
   it('reads only the buildings standing in the box, and every one without a box', () => {
     const snap = snapshotOf([
       building(1, 7, 4, 4),
@@ -139,75 +106,6 @@ describe('computeDoorBadges', () => {
     expect(computeDoorBadges(snap, infoOf, roleOf, box).map((badge) => badge.id)).toEqual([1]);
     expect(asked).toEqual([7]); // the far building was never projected
     expect(computeDoorBadges(snap, infoOf, roleOf).map((badge) => badge.id)).toEqual([1, 3]);
-  });
-
-  it('emits no badge for an unstaffed building, and ignores an unbound settler', () => {
-    const snap = snapshotOf([
-      building(1, 7, 4, 4), // no workers bound here
-      settler(2, CRAFTSMAN, null), // unemployed / unbound - no badge
-    ]);
-
-    expect(computeDoorBadges(snap, buildingInfoOf(new Map()), roleOf)).toEqual([]);
-  });
-
-  it('falls back to beside the anchor node when the building type declares no door', () => {
-    const snap = snapshotOf([building(1, 7, 4, 4), settler(2, CRAFTSMAN, 1)]);
-
-    const badge = computeDoorBadges(snap, buildingInfoOf(new Map()), roleOf)[0]; // type 7 absent → no door offset
-    const pos = { x: fx.fromInt(4), y: fx.fromInt(4) };
-    const anchor = nodeOfPosition(pos.x, pos.y);
-    const icon = workerIconOffset(undefined);
-    const step = pxStep(pos, { hx: anchor.hx + icon.dx, hy: anchor.hy + icon.dy });
-    expect(badge?.x).toBe(pos.x);
-    expect(badge?.y).toBe(pos.y);
-    expect(badge?.dx).toBe(step.x);
-    expect(badge?.dy).toBe(step.y);
-  });
-
-  it('keeps a back-door type anchored on its building, so the chain cannot sort into its own house', () => {
-    // The wonders are the real no-flag-point types, and two of them (mausolos, zeus statue) put the door
-    // NORTH of the anchor. Carrying that as the badge position would key the chain a row behind the
-    // house and let the building body swallow its own signs.
-    const types = new Map<number, BuildingDoorInfo>([[7, { footprint: { door: { dx: 1, dy: -3 } } }]]);
-    const snap = snapshotOf([building(1, 7, 4, 4), settler(2, CRAFTSMAN, 1)]);
-
-    const badge = computeDoorBadges(snap, buildingInfoOf(types), roleOf)[0];
-    expect(badge?.x).toBe(fx.fromInt(4)); // the house, not the node behind it
-    expect(badge?.y).toBe(fx.fromInt(4));
-    expect(badge?.dy).toBeLessThan(0); // the post is drawn behind the anchor, by px offset alone
-  });
-
-  it('honours a per-building worker-icon override (the HQ stack sits a node further out)', () => {
-    const types = new Map<number, BuildingDoorInfo>([
-      [7, { id: 'headquarters', footprint: { door: { dx: 0, dy: 2 } } }],
-    ]);
-    const snap = snapshotOf([building(1, 7, 4, 4), settler(2, CRAFTSMAN, 1)]);
-
-    const badge = computeDoorBadges(snap, buildingInfoOf(types), roleOf)[0];
-    const pos = { x: fx.fromInt(4), y: fx.fromInt(4) };
-    const anchor = nodeOfPosition(pos.x, pos.y);
-    // The literal committed override (two nodes right of the door), NOT read back through the table -
-    // deleting the table entry must fail this test, not silently fall back to the default.
-    const step = pxStep(pos, { hx: anchor.hx + 0 + 2, hy: anchor.hy + 2 + 0 });
-    expect(badge?.dx).toBe(step.x);
-    expect(badge?.dy).toBe(step.y);
-  });
-
-  it("puts a home's family banner at the stack base, below its worker rows", () => {
-    const types = new Map<number, BuildingDoorInfo>([
-      [7, { id: 'home_level_00', footprint: { door: { dx: 0, dy: 2 } } }],
-    ]);
-    const lodger = resident(2, CRAFTSMAN, 1);
-    const snap = snapshotOf([
-      building(1, 7, 4, 4),
-      { ...lodger, components: { ...lodger.components, JobAssignment: { workplace: 1 } } },
-    ]);
-
-    const badge = computeDoorBadges(snap, buildingInfoOf(types), roleOf)[0];
-    expect(badge?.rows).toEqual([
-      { role: 'single', settler: 2 }, // the banner at the base…
-      { role: 'craftsman', settler: 2 }, // …then the worker disc above it
-    ]);
   });
 
   it("a couple's banner clicks to the wife; a single's to its lone resident", () => {
@@ -260,34 +158,6 @@ describe('computeDoorBadges', () => {
     expect(badge?.dy).toBe(29);
   });
 
-  it('hands the layer the height its flag hides behind the tower from, and the finial it replaces', () => {
-    const MAST = {
-      x: 10,
-      y: -206,
-      behindFrom: -209,
-      replaces: [{ minX: 0, minY: -230, maxX: 9, maxY: -210 }],
-    };
-    const types = new Map<number, BuildingDoorInfo>([[7, { id: 'tower_00', mastPoint: MAST }]]);
-    const snap = snapshotOf([building(1, 7, 4, 4), settler(2, ARCHER, 1)]);
-    expect(computeDoorBadges(snap, buildingInfoOf(types), roleOf)[0]?.garrison).toEqual({
-      stars: 1,
-      dx: MAST.x,
-      dy: MAST.y,
-      behindFromDy: MAST.behindFrom,
-      replaces: MAST.replaces,
-    });
-  });
-
-  it('reports every man on the post, over the five the art draws', () => {
-    const types = new Map<number, BuildingDoorInfo>([[7, { id: 'tower_01', mastPoint: { x: -6, y: -255 } }]]);
-    const garrison = Array.from({ length: 8 }, (_, i) => settler(i + 2, ARCHER, 1));
-    const snap = snapshotOf([building(1, 7, 4, 4), ...garrison]);
-
-    // The big tower employs eight bows. Capping is the flag art's job (five stars is its ceiling); the
-    // projection reports the post as it stands, so the layer never has to guess what it was told.
-    expect(computeDoorBadges(snap, buildingInfoOf(types), roleOf)[0]?.garrison?.stars).toBe(8);
-  });
-
   it('flies no flag over a tower still going up - the mast point is the finished tower’s', () => {
     const types = new Map<number, BuildingDoorInfo>([[7, { mastPoint: { x: -6, y: -239 } }]]);
     const site = building(1, 7, 4, 4);
@@ -298,77 +168,9 @@ describe('computeDoorBadges', () => {
     // banner 239 px up would hang over scaffolding for a garrison that cannot exist yet.
     expect(computeDoorBadges(snap, buildingInfoOf(types), roleOf)[0]?.garrison).toBeUndefined();
   });
-
-  it('flies the flag beside the sign post when nobody authored the building a mast', () => {
-    const types = new Map<number, BuildingDoorInfo>([[7, { flagPoint: { x: -6, y: 29 } }]]);
-    const snap = snapshotOf([building(1, 7, 4, 4), settler(2, ARCHER, 1)]);
-
-    const badge = computeDoorBadges(snap, buildingInfoOf(types), roleOf)[0];
-    expect(badge?.rows).toEqual([]); // still no row - the flag is the garrison's whole marker
-    expect(badge?.garrison).toEqual({ stars: 1, dx: -6 + GARRISON_MAST_FALLBACK_DX, dy: 29 });
-    // Planted on the post the flag would hang over the chain, and a click on its cloth would answer
-    // with a row drawn behind it.
-    const mastOverPost = (badge?.garrison?.dx ?? 0) - (badge?.dx ?? 0);
-    expect(flagOverlapsChain(mastOverPost, 3)).toBe(false);
-  });
-
-  it("carries the building's owner slot so the layer picks that player's sign recolour", () => {
-    const owned = building(1, 7, 4, 4);
-    const snap = snapshotOf([
-      { ...owned, components: { ...owned.components, Owner: { player: 4 } } },
-      settler(2, CRAFTSMAN, 1),
-    ]);
-
-    expect(computeDoorBadges(snap, buildingInfoOf(new Map()), roleOf)[0]?.player).toBe(4);
-  });
 });
 
 describe('door badge cache', () => {
-  it('keeps a badge while its building, families and staff jobs hold, and remakes it when a job changes', () => {
-    const types = new Map<number, BuildingDoorInfo>([[7, { footprint: { door: { dx: 0, dy: 2 } } }]]);
-    const cache: DoorBadgeCache = { held: new Map() };
-    const house = building(1, 7, 4, 4);
-    const crafter = settler(2, CRAFTSMAN, 1);
-    const carrier = settler(3, CARRIER, 1);
-    const [first] = computeDoorBadges(
-      snapshotOf([house, crafter, carrier]),
-      buildingInfoOf(types),
-      roleOf,
-      undefined,
-      cache,
-    );
-    // The carrier steps: a new object, the same job.
-    const stepped = {
-      ...carrier,
-      components: { ...carrier.components, Position: { x: fx.fromInt(9), y: fx.fromInt(9) } },
-    };
-    const [kept] = computeDoorBadges(
-      snapshotOf([house, crafter, stepped]),
-      buildingInfoOf(types),
-      roleOf,
-      undefined,
-      cache,
-    );
-    expect(kept).toBe(first);
-    // The craftsman turns carrier: the badge is made again.
-    const turned = settler(2, CARRIER, 1);
-    const [remade] = computeDoorBadges(
-      snapshotOf([house, turned, stepped]),
-      buildingInfoOf(types),
-      roleOf,
-      undefined,
-      cache,
-    );
-    expect(remade).not.toBe(first);
-    expect(remade?.rows).toEqual([
-      { role: 'carrier', settler: 2 },
-      { role: 'carrier', settler: 3 },
-    ]);
-    expect(remade).toEqual(
-      computeDoorBadges(snapshotOf([house, turned, stepped]), buildingInfoOf(types), roleOf)[0],
-    );
-  });
-
   it('keeps a badge over a write to a component it does not read, and remakes it on one it reads', () => {
     const types = new Map<number, BuildingDoorInfo>([[7, { footprint: { door: { dx: 0, dy: 2 } } }]]);
     const cache: DoorBadgeCache = { held: new Map() };

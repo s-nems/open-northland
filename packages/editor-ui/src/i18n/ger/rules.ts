@@ -1293,6 +1293,10 @@ export const rules = {
         on: 'gib der Gruppe {people} Frostschläge',
         off: 'nimm der Gruppe {people} die Frostschläge',
       },
+      setAnimalsHoldPlace: {
+        on: 'lass die Tiere der Gruppe {animals} ihre Stellung halten',
+        off: 'lass die Tiere der Gruppe {animals} wieder frei umherziehen',
+      },
       setPeopleFightExperience: 'setze die Kampferfahrung der Gruppe {people} auf {fightPoints} Punkte',
       setCounter: 'setze Zähler {counter} auf {value}',
       movePlace: 'verlege den Ort {place} dorthin, wo Gruppe {group} jetzt steht',
@@ -1794,6 +1798,7 @@ export const rules = {
         setPeopleMaxHitpoints: 'Lebenspunkte Gesundheit Leben hp Zähigkeit',
         setPeopleScale: 'Größe Wuchs Körpergröße Maßstab Riese Zwerg',
         setPeopleFrostBlows: 'Frost Eis einfrieren Kälte Schläge',
+        setAnimalsHoldPlace: 'Tier Tiere halten Stellung stehen bleiben bewachen Platz Position',
         setPeopleFightExperience: 'Kampferfahrung Erfahrung Kampf Veteran Training xp',
         setCounter: 'Zähler Variable Punkte zurücksetzen setzen',
         movePlace: 'Ort Position Koordinaten merken wo verlegen',

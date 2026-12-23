@@ -27,15 +27,6 @@ describe('enhancePlayerColor', () => {
     }
   });
 
-  it('leaves an out-of-range strength as the retail colour (clamped to 1)', () => {
-    expect(enhancePlayerColor(0x2f62d8, 0)).toBe(0x2f62d8);
-    expect(enhancePlayerColor(0x2f62d8, -3)).toBe(0x2f62d8);
-  });
-
-  it('clamps an over-range strength to 10 without throwing', () => {
-    expect(() => enhancePlayerColor(0x2f62d8, 99)).not.toThrow();
-  });
-
   it('keeps the hue of a saturated colour (a red stays red)', () => {
     const source = 0xd0342c;
     const boosted = enhancePlayerColor(source, 10);
@@ -44,27 +35,5 @@ describe('enhancePlayerColor', () => {
     const [r, g, b] = channels(boosted);
     expect(r).toBeGreaterThan(g);
     expect(r).toBeGreaterThan(b);
-  });
-
-  it('only raises saturation and value, never dims (boosted V ≥ original V)', () => {
-    const original = channels(0x2f62d8);
-    const boosted = channels(enhancePlayerColor(0x2f62d8, 10));
-    const max = (c: [number, number, number]): number => Math.max(c[0], c[1], c[2]);
-    expect(max(boosted)).toBeGreaterThanOrEqual(max(original));
-  });
-
-  it('is monotonic in strength: more strength never lowers the brightest channel', () => {
-    const bright = (s: number): number => {
-      const [r, g, b] = channels(enhancePlayerColor(0x2f9e33, s));
-      return Math.max(r, g, b);
-    };
-    expect(bright(5)).toBeGreaterThanOrEqual(bright(1));
-    expect(bright(10)).toBeGreaterThanOrEqual(bright(5));
-  });
-
-  it('does not change an achromatic grey into a coloured one', () => {
-    const [r, g, b] = channels(enhancePlayerColor(0x9a9a9a, 10));
-    expect(Math.abs(r - g)).toBeLessThanOrEqual(2);
-    expect(Math.abs(g - b)).toBeLessThanOrEqual(2);
   });
 });

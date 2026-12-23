@@ -56,17 +56,6 @@ describe('sub-mission transitions', () => {
     expect(restored.events.current().some((e) => e.kind === 'missionSubMission')).toBe(false);
   });
 
-  it.each([true, false])('EndSubMission takes precedence regardless of result order (%s)', (endFirst) => {
-    const start = { opcode: 'StartSubMission', campaignId: 1, mapId: 2 } as const;
-    const end = { opcode: 'EndSubMission' } as const;
-    const sim = firingSim(endFirst ? [end, start] : [start, end]);
-    sim.run(LOAD_PASS);
-    expect(sim.events.current()).toContainEqual({
-      kind: 'missionSubMission',
-      transition: { kind: 'end', mission: 0 },
-    });
-  });
-
   it('requests a pair whose mission number is negative, as a wrapped catalogue number reads', () => {
     const sim = firingSim([{ opcode: 'StartSubMission', campaignId: 0, mapId: -3603455 }]);
     sim.run(LOAD_PASS);

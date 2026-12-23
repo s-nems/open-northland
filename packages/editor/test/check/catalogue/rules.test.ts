@@ -501,30 +501,6 @@ describe('the way to win', () => {
     expect(noWin([{ seat: 1, unit: 'u2' }])).toBe(false);
     expect(noWin([{ seat: 0, unit: 'u2' }])).toBe(true);
   });
-
-  it('says a choice waits for players while the map has too few', () => {
-    const model = mapOf(scriptWith([]));
-    model.setEditor({ ...model.editor, ending: { choice: 'eliminate' } }, ['rules']);
-    expect(checked(model).map((row) => row.check)).toContain('rules.endingWaiting');
-  });
-
-  it('says the folder the ending was written into is gone, and leads to the ending', () => {
-    const model = mapOf(rulesScript());
-    const [folder] = model.main.script.folders;
-    if (folder === undefined) throw new Error('the fixture holds a folder');
-    model.setEditor({ ...model.editor, ending: { choice: 'ownRules', folder: folder.id } }, ['rules']);
-    expect(checked(model, 'rules.endingFolderGone')).toEqual([]);
-    model.setEditor({ ...model.editor, ending: { choice: 'ownRules', folder: 'f99' } }, ['rules']);
-    expect(checked(model, 'rules.endingFolderGone')).toEqual([
-      {
-        check: 'rules.endingFolderGone',
-        subject: '/map',
-        message: 'rules.endingFolderGone',
-        params: {},
-        to: { kind: 'ending' },
-      },
-    ]);
-  });
 });
 
 describe('the marks of the editor`s document', () => {

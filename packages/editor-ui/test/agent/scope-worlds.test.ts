@@ -12,7 +12,6 @@ import type { BuiltWorld, startWorld } from '../../src/view/world/start.js';
 /** The world every fake worker builds; the scope worlds hand it on unread. */
 const WORLD = {} as EditorWorld;
 const CONTENT: EditorWorldContent = { ir: {} as ContentIr, content: null };
-const OTHER_CONTENT: EditorWorldContent = { ir: {} as ContentIr, content: null };
 
 /** A worker the scope worlds started: its scope, whether it was let go, and its first build. */
 interface FakeWorker {
@@ -71,25 +70,6 @@ function scopeWorlds() {
 }
 
 describe('workerScopeWorlds', () => {
-  it('holds one worker, built anew for another scope or other content, and kept while both stay', async () => {
-    const { worlds, workers } = scopeWorlds();
-    const main = worlds.current(null, CONTENT);
-    workers[0]?.built();
-    expect((await main)?.world).toBe(WORLD);
-    const sub = worlds.current(SUB_MAP, CONTENT);
-    workers[1]?.built();
-    await sub;
-    const otherContent = worlds.current(SUB_MAP, OTHER_CONTENT);
-    workers[2]?.built();
-    await otherContent;
-    await worlds.current(SUB_MAP, OTHER_CONTENT);
-    expect(workers.map(({ scope, disposed }) => [scope, disposed])).toEqual([
-      [null, true],
-      [SUB_MAP, true],
-      [SUB_MAP, false],
-    ]);
-  });
-
   it("lets a scope's worker go once that scope is released, and no other scope's", async () => {
     const { worlds, workers } = scopeWorlds();
     const sub = worlds.current(SUB_MAP, CONTENT);

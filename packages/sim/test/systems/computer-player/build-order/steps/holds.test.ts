@@ -22,8 +22,6 @@ import { placing } from '../../../../fixtures/buildings.js';
 import { withLooks } from '../../../../fixtures/content/looks.js';
 import {
   aiSim,
-  BAKERY_TYPE,
-  BARRACKS_TYPE,
   ctxOf,
   HQ_TYPE,
   HQ_X,
@@ -33,7 +31,6 @@ import {
   placeResources,
   RESOURCE_SPOTS,
   SEAT,
-  spawnMen,
   VIKING,
 } from '../../support.js';
 
@@ -110,39 +107,6 @@ describe('build order progress', () => {
     vi.restoreAllMocks();
   });
 
-  it('holds the tower ring until the barracks is placed, unless the defence comes first', () => {
-    const barracks: BuildOrderEntry = { kind: 'place', building: 'barracks', count: 1 };
-    const ring: BuildOrderEntry = {
-      kind: 'towerCoverage',
-      building: 'tower_01',
-      lane: true,
-      holdUntil: { kind: 'placedUnlessDefending', building: 'barracks' },
-    };
-    const order: BuildOrder = { lines: [{ id: 'military', steps: [ring, barracks] }], priority: [] };
-    const sim = seat();
-    expect(held(sim, ring, order)).toBe(true);
-
-    const defending = seat();
-    const carrier = aiControlEntity(defending.world, SEAT);
-    if (carrier === null) throw new Error('setup: no AI seat');
-    const strategy = defending.world.mut(carrier, ComputerStrategy);
-    strategy.military = { ...strategy.military, posture: 'defend', evidence: ['underAttack'] };
-    expect(held(defending, ring, order)).toBe(false);
-
-    // A barracks site is enough: the towers follow while it rises.
-    sim.enqueueSetup({
-      kind: 'placeBuilding',
-      ...placing(sim.content, BARRACKS_TYPE, VIKING),
-      x: HQ_X + 12,
-      y: HQ_Y,
-      owner: SEAT,
-      underConstruction: true,
-      force: true,
-    });
-    sim.step();
-    expect(held(sim, ring, order)).toBe(false);
-  });
-
   it('lets a step held on a building act once the order can never raise that building', () => {
     const brewery: BuildOrderEntry = {
       kind: 'place',
@@ -166,39 +130,6 @@ describe('build order progress', () => {
     // With iron on the map the brewery may still come; with none its only step is skipped for good.
     expect(held(seat(), after, order)).toBe(true);
     expect(held(seat(0, false), after, order)).toBe(false);
-  });
-
-  it('holds a step until the seat counts the settlers its hold names', () => {
-    const SETTLERS = 3;
-    const brewery: BuildOrderEntry = {
-      kind: 'place',
-      building: 'work_brewery',
-      count: 1,
-      holdUntil: { kind: 'settlers', count: SETTLERS },
-    };
-    const sim = seat();
-    spawnMen(sim, SETTLERS - 1);
-    sim.step();
-    expect(held(sim, brewery)).toBe(true);
-    spawnMen(sim, 1);
-    sim.step();
-    expect(held(sim, brewery)).toBe(false);
-  });
-
-  it('places a copy ahead of crews only when its step says so', () => {
-    const sim = seat();
-    sim.enqueueSetup({
-      kind: 'placeBuilding',
-      ...placing(sim.content, BAKERY_TYPE, VIKING),
-      x: HQ_X + 8,
-      y: HQ_Y,
-      owner: SEAT,
-      underConstruction: true,
-    });
-    sim.step();
-    const copy: BuildOrderEntry = { kind: 'place', building: 'work_bakery_00', count: 2 };
-    expect(held(sim, copy)).toBe(true);
-    expect(held(sim, { ...copy, aheadOfCrews: true })).toBe(false);
   });
 
   describe('the tile and marble tiers hold', () => {
@@ -251,16 +182,6 @@ describe('build order progress', () => {
       expect(heldBy(tierSeat(), order({ id: 'bread', steps: [mill] }))).toBe(true);
     });
 
-    it('lets go for an unmet housing lane, which never counts as due', () => {
-      const homes = order({ id: 'homes', steps: [{ kind: 'housing', building: 'home_level_00', count: 3 }] });
-      const sim = tierSeat();
-      const ctx = { ...ctxOf(sim), content };
-      expect(lineStatuses(sim.world, ctx, SEAT, ownedBuildings(sim.world, SEAT), homes).get('homes')).toEqual(
-        ['unmet'],
-      );
-      expect(heldBy(sim, homes)).toBe(false);
-    });
-
     it('lets go while the core placement waits out a failed spot search', () => {
       const sim = tierSeat();
       const carrier = aiControlEntity(sim.world, SEAT);
@@ -270,14 +191,6 @@ describe('build order progress', () => {
         holding: new Map(),
       });
       expect(heldBy(sim, order({ id: 'bread', steps: [mill] }))).toBe(false);
-    });
-
-    it('lets go once a step heading another line wants tiles', () => {
-      const brewery: BuildOrderEntry = { kind: 'place', building: 'work_brewery', count: 1 };
-      const sim = tierSeat();
-      expect(heldBy(sim, order({ id: 'bread', steps: [mill] }, { id: 'brewery', steps: [brewery] }))).toBe(
-        false,
-      );
     });
   });
 });

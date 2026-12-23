@@ -167,6 +167,8 @@ export interface SessionHost {
   needsEnabled(): boolean;
   fogMode(): FogMode;
   matchOutcome(player: number): MatchOutcome;
+  /** Whether the sim refuses every order of `seat`, as it does a defeated seat's. */
+  seatOrdersRefused(seat: number): boolean;
   /** A goal table's ranking, winners first; empty under any other rule. */
   matchRanking(): readonly MatchRank[];
   missionStatus(): readonly MissionStatus[];

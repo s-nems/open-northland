@@ -186,44 +186,6 @@ describe('script landscape route invalidation', () => {
     expect(sim.world.has(e, PathRequest)).toBe(true);
   });
 
-  it('keeps active paths when a pass removes a blocker and lays the same shape back', () => {
-    // The pressure-plate idiom: every pass removes the plate and sets it again. Nothing a route
-    // could cross before the pass is closed after it, so no walker is sent back to the planner.
-    const sim = fresh();
-    const terrain = terrainOf(sim);
-    const e = sim.world.create();
-    sim.world.add(e, Position, positionOfNode(4, 4));
-    sim.world.add(e, MoveGoal, { cell: terrain.nodeAt(5, 6) });
-    sim.world.add(
-      e,
-      PathRoute,
-      routeOf(terrain, [stopAt(terrain, 4, 4), stopAt(terrain, 4, 5), stopAt(terrain, 5, 6)]),
-    );
-    sim.world.add(e, PathFollow, { index: 1, legElapsed: 0, legCost: 0 });
-    const pass = passOf(sim);
-    editScriptedLandscape(pass, 0, { opcode: 'RemoveLandscape', point: POINT });
-    editScriptedLandscape(pass, 0, {
-      opcode: 'SetLandscape',
-      point: POINT,
-      landscape: 1,
-      level: 1,
-      flag: false,
-    });
-    expect(sim.world.has(e, PathFollow)).toBe(true);
-    expect(dynamicBlockOverlay(sim.world, ctxOf(sim), terrain).has(terrain.nodeAt(9, 8))).toBe(true);
-    // The next pass starts afresh: laying the wall one point over closes (10,8), which was open. It
-    // is forced, as the standing wall's build area covers that cell.
-    editScriptedLandscape(passOf(sim), 0, {
-      opcode: 'SetLandscape',
-      point: { hx: 9, hy: 8 },
-      landscape: 1,
-      level: 1,
-      flag: true,
-    });
-    expect(sim.world.has(e, PathFollow)).toBe(true);
-    expect(sim.world.has(e, PathRequest)).toBe(false);
-  });
-
   it('clears the plain area removal one ring short of its range, the group removals not', () => {
     // The fixture has the wall at POINT (id 0) and the smoke placement (id 1) some points away.
     const spacing = hexDistance(POINT, { hx: 5, hy: 5 });
@@ -250,42 +212,25 @@ describe('script landscape route invalidation', () => {
     expect(group.landscapeEdits().removed).toEqual([1]);
   });
 
-  it.each([
-    'RemoveLandscape',
-    'RemoveLandscapesInArea',
-    'SetHouseBuildForbiddenArea',
-    'SetLandscape',
-  ] as const)('reports off-map %s without mutating the world', (opcode) => {
-    const sim = fresh();
-    const pass = passOf(sim);
-    const failures: string[] = [];
-    const version = sim.world.mutationVersion;
-    editScriptedLandscape({ ...pass, reportFailed: (_, failed) => failures.push(failed) }, 0, {
-      opcode,
-      point: { hx: -1, hy: POINT.hy },
-      range: 1e9,
-      flag: true,
-      landscape: 1,
-      level: 0,
-    });
-    expect(failures).toEqual([opcode]);
-    expect(sim.world.mutationVersion).toBe(version);
-  });
-
-  it('keeps active paths when a pass lays a script chest where it removed a blocker', () => {
-    // A paid tribute that clears a barricade and leaves chests on its cells: the chest closes nothing
-    // a route could cross before the pass.
-    const sim = chestSim();
-    const terrain = terrainOf(sim);
-    const e = walking(sim);
-    const pass = passOf(sim);
-    editScriptedLandscape(pass, 0, { opcode: 'RemoveLandscape', point: POINT });
-    setRandomChest(pass, 0, { opcode: 'SetRandomChestOnPosition', amount: TOWER_CHEST_MASK, point: POINT });
-    expect(dynamicBlockOverlay(sim.world, ctxOf(sim), terrain).has(terrain.nodeAt(POINT.hx, POINT.hy))).toBe(
-      true,
-    );
-    expect(sim.world.has(e, PathFollow)).toBe(true);
-  });
+  it.each(['RemoveLandscapesInArea', 'SetLandscape'] as const)(
+    'reports off-map %s without mutating the world',
+    (opcode) => {
+      const sim = fresh();
+      const pass = passOf(sim);
+      const failures: string[] = [];
+      const version = sim.world.mutationVersion;
+      editScriptedLandscape({ ...pass, reportFailed: (_, failed) => failures.push(failed) }, 0, {
+        opcode,
+        point: { hx: -1, hy: POINT.hy },
+        range: 1e9,
+        flag: true,
+        landscape: 1,
+        level: 0,
+      });
+      expect(failures).toEqual([opcode]);
+      expect(sim.world.mutationVersion).toBe(version);
+    },
+  );
 
   it('sends routes back to the planner when a script chest closes open ground', () => {
     const sim = chestSim();

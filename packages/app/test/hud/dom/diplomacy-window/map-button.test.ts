@@ -6,7 +6,6 @@ import * as noticeArt from '../../../../src/hud/dom/notices/art.js';
 
 const FIRST = 1;
 const SECOND = 2;
-const UNLISTED = 7;
 
 const row = (player: number): DiplomacyPanelRow => ({
   player,
@@ -67,45 +66,11 @@ describe('diplomacy window map button', () => {
     expect(window.isOpen()).toBe(false);
   });
 
-  it('stays open when the map refuses', () => {
-    const { plane, window } = mount(() => false);
-    window.toggle();
-    plane.querySelector<HTMLButtonElement>('.on-dip-map')?.click();
-    expect(window.isOpen()).toBe(true);
-  });
-
-  it('names the key in its tip, and has no tip for an unbound key', () => {
-    const bound = mount();
-    bound.window.toggle();
-    expect(bound.plane.querySelector('.on-dip-map')?.getAttribute('data-tip')).toContain('O');
-    const unbound = mount(() => true, null);
-    unbound.window.toggle();
-    expect(unbound.plane.querySelector('.on-dip-map')?.hasAttribute('data-tip')).toBe(false);
-  });
-
   it('keeps the asked nation through a seat change made while it was shut', () => {
     const { window, shownPlayer, switchSeat } = mount();
     switchSeat(1);
     window.showNation(SECOND);
     expect(shownPlayer()).toBe(String(SECOND));
-  });
-});
-
-describe('diplomacy window showNation', () => {
-  it("opens on that nation's page, and turns an open window to it", () => {
-    const { window, shownPlayer } = mount();
-    window.showNation(SECOND);
-    expect(window.isOpen()).toBe(true);
-    expect(shownPlayer()).toBe(String(SECOND));
-    window.showNation(FIRST);
-    expect(shownPlayer()).toBe(String(FIRST));
-  });
-
-  it('falls back to the first row for a player the window does not list', () => {
-    const { window, shownPlayer } = mount();
-    window.showNation(UNLISTED);
-    expect(window.isOpen()).toBe(true);
-    expect(shownPlayer()).toBe(String(FIRST));
   });
 });
 

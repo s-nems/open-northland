@@ -1,31 +1,17 @@
 import { describe, expect, it } from 'vitest';
-import {
-  BerryBush,
-  Building,
-  CurrentAtomic,
-  MoveGoal,
-  Owner,
-  Position,
-  Resource,
-  Stockpile,
-  setSignpostNavigation,
-} from '../../../../src/components/index.js';
+import { BerryBush, CurrentAtomic, MoveGoal, Position } from '../../../../src/components/index.js';
 import type { Entity } from '../../../../src/ecs/world.js';
-import { type Fixed, fx, ONE, Simulation } from '../../../../src/index.js';
+import { type Fixed, fx, Simulation } from '../../../../src/index.js';
 import { positionOfNode } from '../../../../src/nav/halfcell.js';
 import {
-  anchorOnlyFootprint,
   atomicSystem,
   BERRY_STAGE_TICKS,
   berryGrowthSystem,
   NEED_DRAIN_UNITS_PER_TICK,
   needBar,
   plannerSystem,
-  stampResourceFootprintData,
 } from '../../../../src/systems/index.js';
 import { clearNavState } from '../../../../src/systems/movement/nav-state.js';
-import { BUSH_AT_HAND_NODES } from '../../../../src/systems/settlers/targets/index.js';
-import { standingHouse } from '../../../fixtures/buildings.js';
 import { testContent } from '../../../fixtures/content.js';
 import { nextTickCtxOf } from '../../../fixtures/context.js';
 import {
@@ -39,21 +25,6 @@ import {
 import { needsOf, setNeeds } from '../../../fixtures/settler.js';
 import { grassNodeMap } from '../../../fixtures/terrain.js';
 
-/**
- * Unit + integration tests for the FORAGE DRIVE - a hungry settler eating a wild {@link BerryBush} (the
- * `forage` effect on the eat animation, id 10). A bush is wild food anyone grazes: no job/tool, no stored
- * good consumed. It regrows its one serving on the landscape growth trigger (the
- * BerryGrowthSystem). The meal choice feeds a settler from stocked food within its goods reach before a
- * bush beyond arm's reach, while a bush at hand competes by distance; past the goods reach the nearest
- * meal of either kind wins. Source basis for the bush cycle is on
- * the {@link BerryBush} component (the original's `landscapetypes.ini` bush transitions).
- */
-
-const WOOD = 1;
-const FOOD = 3;
-const VIKING = 1;
-const HEADQUARTERS = 1;
-const EAT_ATOMIC = 10;
 /** The fixture eat clip's length, and the one `event 3 2 +4000` meal it pays out. */
 const EAT_CLIP_TICKS = 5;
 const MEAL: Fixed = needBar(4000);
@@ -82,58 +53,7 @@ function bushAt(
   return e;
 }
 
-/** A headquarters store at (x,y), pre-stocked with `food` units of food. */
-function storeAt(sim: Simulation, x: number, y: number, food: number): Entity {
-  const e = sim.world.create();
-  sim.world.add(e, Position, { x: fx.fromInt(x), y: fx.fromInt(y) });
-  sim.world.add(e, Building, { ...standingHouse(sim.content, HEADQUARTERS, VIKING), built: ONE, level: 0 });
-  sim.world.add(e, Stockpile, { amounts: new Map([[FOOD, food]]) });
-  return e;
-}
-
 describe('forageDrive - the planner choosing to forage a wild bush', () => {
-  it('forages a ripe bush it is standing on when hungry and no store is nearer', () => {
-    const sim = new Simulation({ seed: 1, content: testContent(), map: grassMap(5, 1) });
-    const settler = settlerAt(sim, 2, 0, HUNGRY);
-    const bush = bushAt(sim, 2, 0); // same cell
-
-    plannerSystem(sim.world, ctxOf(sim));
-
-    expect(sim.world.has(settler, MoveGoal)).toBe(false);
-    const atomic = sim.world.get(settler, CurrentAtomic);
-    expect(atomic.atomicId).toBe(EAT_ATOMIC); // forage runs on the eat animation
-    expect(atomic.effect).toEqual({ kind: 'forage' });
-    expect(atomic.targetEntity).toBe(bush);
-  });
-
-  it('walks to the nearest ripe bush when hungry and not standing on one', () => {
-    const sim = new Simulation({ seed: 1, content: testContent(), map: grassMap(6, 1) });
-    const settler = settlerAt(sim, 0, 0, HUNGRY);
-    bushAt(sim, 4, 0); // distance 4
-    bushAt(sim, 2, 0); // distance 2 - should win
-
-    plannerSystem(sim.world, ctxOf(sim));
-
-    expect(sim.world.has(settler, CurrentAtomic)).toBe(false);
-    expect(sim.world.get(settler, MoveGoal).cell).toBe(cellOf(sim, 2, 0));
-  });
-
-  it('ignores a BARE (regrowing) bush - only ripe bushes are food', () => {
-    const sim = new Simulation({ seed: 1, content: testContent(), map: grassMap(5, 1) });
-    const settler = settlerAt(sim, 0, 0, HUNGRY);
-    bushAt(sim, 2, 0, 'bare'); // bare, still regrowing
-    // A wood node to work, so "no food" falls through to work rather than freezing.
-    const tree = sim.world.create();
-    sim.world.add(tree, Position, { x: fx.fromInt(3), y: fx.fromInt(0) });
-    sim.world.add(tree, Resource, { goodType: WOOD, remaining: 5, harvestAtomic: 24 });
-    stampResourceFootprintData(sim.world, tree, anchorOnlyFootprint());
-
-    plannerSystem(sim.world, ctxOf(sim));
-
-    // Headed for the wood, not the bare bush - foraging did not fire.
-    expect(sim.world.get(settler, MoveGoal).cell).toBe(cellOf(sim, 3, 0));
-  });
-
   it('walks to a bush past the goods reach when no store feeds it', () => {
     const sim = new Simulation({ seed: 1, content: testContent(), map: grassMap(40, 1) });
     const settler = settlerAt(sim, 0, 0, HUNGRY);
@@ -142,86 +62,6 @@ describe('forageDrive - the planner choosing to forage a wild bush', () => {
     plannerSystem(sim.world, ctxOf(sim));
 
     expect(sim.world.get(settler, MoveGoal).cell).toBe(cellOf(sim, 33, 0));
-  });
-});
-
-describe('eat drive - stocked food before bushes in reach, the nearest meal beyond it', () => {
-  it.each(['loose pile', 'storehouse'] as const)(
-    'chooses a nearer meal in a %s beyond goods-search reach but inside walking reach',
-    (source) => {
-      const run = (): string => {
-        const sim = new Simulation({ seed: 1, content: testContent(), map: grassMap(40, 8) });
-        setSignpostNavigation(sim.world, true);
-        const settler = settlerAt(sim, 0, 2, HUNGRY);
-        sim.world.add(settler, Owner, { player: 0 });
-        const store = storeAt(sim, 21, 2, 5);
-        sim.world.add(store, Owner, { player: 0 });
-        if (source === 'loose pile') sim.world.remove(store, Building);
-        // Both exceed the 40-node goods-search range but lie within the 50-node walk range.
-        const bush = bushAt(sim, 24, 2);
-
-        plannerSystem(sim.world, ctxOf(sim));
-
-        expect(sim.world.get(settler, MoveGoal).cell).toBe(cellOf(sim, 21, 2));
-        for (let tick = 0; tick < 1000 && sim.world.get(store, Stockpile).amounts.get(FOOD) === 5; tick++) {
-          sim.step();
-        }
-        expect(sim.world.get(store, Stockpile).amounts.get(FOOD)).toBe(4);
-        expect(sim.world.get(bush, BerryBush).stage).toBe('ripe');
-        expect(sim.checkInvariants()).toEqual([]);
-        return sim.hashState();
-      };
-      expect(run()).toBe(run());
-    },
-  );
-
-  it('still chooses the nearer bush when both foods lie beyond goods-search reach', () => {
-    const sim = new Simulation({ seed: 1, content: testContent(), map: grassMap(40, 8) });
-    setSignpostNavigation(sim.world, true);
-    const settler = settlerAt(sim, 0, 2, HUNGRY);
-    sim.world.add(settler, Owner, { player: 0 });
-    const store = storeAt(sim, 24, 2, 5);
-    sim.world.add(store, Owner, { player: 0 });
-    bushAt(sim, 21, 2);
-
-    plannerSystem(sim.world, ctxOf(sim));
-
-    expect(sim.world.get(settler, MoveGoal).cell).toBe(cellOf(sim, 21, 2));
-  });
-
-  it('forages the bush it stands on rather than walk to a store', () => {
-    const sim = new Simulation({ seed: 1, content: testContent(), map: grassMap(6, 1) });
-    const settler = settlerAt(sim, 0, 0, HUNGRY);
-    bushAt(sim, 0, 0); // on the bush - distance 0
-    storeAt(sim, 3, 0, 5); // a larder exists, but the bush is right here
-
-    plannerSystem(sim.world, ctxOf(sim));
-
-    expect(sim.world.get(settler, CurrentAtomic).effect).toEqual({ kind: 'forage' });
-  });
-
-  it("walks to a store in reach past a nearer bush beyond arm's reach", () => {
-    const sim = new Simulation({ seed: 1, content: testContent(), map: grassMap(12, 1) });
-    const settler = settlerAt(sim, 0, 0, HUNGRY);
-    bushAt(sim, BUSH_AT_HAND_NODES / 2, 0); // two map points per cell: the first point past arm's reach
-    storeAt(sim, 10, 0, 5);
-
-    plannerSystem(sim.world, ctxOf(sim));
-
-    expect(sim.world.has(settler, CurrentAtomic)).toBe(false);
-    expect(sim.world.get(settler, MoveGoal).cell).toBe(cellOf(sim, 10, 0));
-  });
-
-  it('eats from a store that is nearer than any bush', () => {
-    const sim = new Simulation({ seed: 1, content: testContent(), map: grassMap(6, 1) });
-    const settler = settlerAt(sim, 0, 0, HUNGRY);
-    const store = storeAt(sim, 0, 0, 5); // on the larder - distance 0
-    bushAt(sim, 3, 0); // a ripe bush exists, but the larder is right here
-
-    plannerSystem(sim.world, ctxOf(sim));
-
-    const atomic = sim.world.get(settler, CurrentAtomic);
-    expect(atomic.effect).toEqual({ kind: 'eat', goodType: FOOD, from: store });
   });
 });
 

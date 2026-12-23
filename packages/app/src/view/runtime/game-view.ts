@@ -129,6 +129,7 @@ import { minimapFeatureOfGoodTypes } from '@open-northland/world-view/minimap/li
 import { minimapPlayerColour } from '@open-northland/world-view/minimap/palette';
 import { nodeBounds } from '@open-northland/world-view/picking';
 import { makeGhostPlotAt } from '@open-northland/world-view/placement/ghost-plot';
+import type { LaidPiece } from '@open-northland/world-view/placement/wall-pieces';
 import { mountScriptTints } from '@open-northland/world-view/script/tints';
 import { createWeatherFeed } from '@open-northland/world-view/weather-feed';
 import { type Application, Container } from 'pixi.js';
@@ -186,6 +187,7 @@ import {
   menuEntriesFromContent,
   mountGameToolPanel,
   palisadeToolsOf,
+  wallJointsOf,
 } from '../game-tool-panel.js';
 import { type NetSignalSource, pingColour } from '../map-ping/pings.js';
 import { createMapPingSession } from '../map-ping/session.js';
@@ -233,6 +235,7 @@ import { createKnowledgeSource } from './knowledge-source.js';
 import { createMissionTexts } from './mission-texts.js';
 import { orderAnswerOf } from './order-answer.js';
 import { ownRoadSiteAt } from './own-road-sites.js';
+import { ownWallPieces } from './own-wall-pieces.js';
 import { createPauseHolds } from './pause-holds.js';
 import { mountPerfReadout } from './perf-readout.js';
 import { createPlaytest } from './playtest.js';
@@ -248,6 +251,7 @@ import {
   savedView,
 } from './save-load/index.js';
 import { otherWorldLoader } from './save-load/other-world.js';
+import { mountQuickSave } from './save-load/quick-save.js';
 import { worldScreenshot, worldThumbnail } from './save-load/thumbnail.js';
 import { noteRestartOnLeave } from './settings-restart.js';
 import {
@@ -456,6 +460,7 @@ export interface GameViewHandle {
 }
 
 const PAUSE_HOLDER_MENU = 'menu';
+const PAUSE_HOLDER_QUICKLOAD = 'quickload';
 const PAUSE_HOLDER_MISSION = 'mission';
 const PAUSE_HOLDER_QUESTION = 'question';
 const PAUSE_HOLDER_VERDICT = 'verdict';
@@ -674,6 +679,16 @@ export async function startGameView(deps: GameViewDeps): Promise<GameViewHandle>
 
     const placementGates = createPlacementGates(host, fogGates, localPlayer);
     cleanup.push(() => placementGates.dispose());
+    const wallJoints = wallJointsOf(host);
+    // Read once per wall layout and seat: the stone wall tool asks on every frame it is held.
+    let wallPieces: { layout: string; owner: number; pieces: readonly LaidPiece[] } | null = null;
+    const wallPiecesFor = (snapshot: WorldSnapshot, owner: number): readonly LaidPiece[] => {
+      const layout = host.palisadeLayoutVersion();
+      if (wallPieces?.layout !== layout || wallPieces.owner !== owner) {
+        wallPieces = { layout, owner, pieces: ownWallPieces(snapshot, owner, wallJoints) };
+      }
+      return wallPieces.pieces;
+    };
     const {
       canPlaceAt,
       canPlaceSignpostAt,
@@ -720,8 +735,15 @@ export async function startGameView(deps: GameViewDeps): Promise<GameViewHandle>
     // the sim on every mousemove.
     const pointerAt = trackCanvasPointer(canvas, lifetime.signal);
 
-    // A spectator drops every HUD command here. Setup commands enqueue on the world's builder.
-    const readOnly = (): boolean => watching;
+    // A spectator, and a seat the sim refuses as a defeated one, drop every HUD command here. Setup
+    // commands enqueue on the world's builder.
+    const readOnly = (): boolean => watching || host.seatOrdersRefused(localPlayer);
+    /** Why the HUD issues no orders, which its standing line says; null while it does. */
+    const ordersRefusal = (): string | null => {
+      const copy = messages().hud;
+      if (deps.observer !== true && host.seatOrdersRefused(localPlayer)) return copy.ordersRefusedDefeated;
+      return watching ? copy.ordersRefusedWatching : null;
+    };
     // A watcher keeps the seat it follows.
     const startWatching = (): void => {
       watching = true;
@@ -742,7 +764,10 @@ export async function startGameView(deps: GameViewDeps): Promise<GameViewHandle>
       saveLoad,
     });
     const issueCommand = (command: PlayerCommand): void => {
-      if (readOnly()) return;
+      if (readOnly()) {
+        uiCue('fail');
+        return;
+      }
       driver.submit(playerCommand(localPlayer, command));
       // The ordered settlers answer at once, as in the original, whatever the sim then makes of the order.
       const answer = orderAnswerOf(command);
@@ -859,6 +884,12 @@ export async function startGameView(deps: GameViewDeps): Promise<GameViewHandle>
     // The DOM plane the redesigned HUD regions mount on; it scales with the Pixi parts.
     const hudDom = mountHudDomRoot(uiscale);
     cleanup.push(() => hudDom.dispose());
+    const quickSave = mountQuickSave(hudDom.element, {
+      ...saveLoad,
+      forcePause: () => pauseHolds.hold(PAUSE_HOLDER_QUICKLOAD),
+      releaseForcedPause: () => pauseHolds.release(PAUSE_HOLDER_QUICKLOAD),
+    });
+    cleanup.push(() => quickSave.dispose());
     // The script's highlights: the HUD parts mark their controls here, the script presentation shows them.
     const dragScrolling = (): boolean => document.body.classList.contains(DRAG_SCROLL_CLASS);
     const highlights = createHighlightOverlay({ scale: () => hudDom.currentScale(), dragScrolling });
@@ -1056,6 +1087,7 @@ export async function startGameView(deps: GameViewDeps): Promise<GameViewHandle>
       ownWallsAt: (points) => unitSelection?.ownWallsAt(points) ?? [],
       placementClickAsks: placementGates,
       palisadeTools: palisadeToolsOf(host),
+      wallPiecesOf: (owner) => wallPiecesFor(host.snapshot(), owner),
       mapSize: deps.mapSize,
       ...(deps.elevation !== undefined ? { elevation: deps.elevation } : {}),
       buildings: menuEntriesFromContent(
@@ -1118,6 +1150,8 @@ export async function startGameView(deps: GameViewDeps): Promise<GameViewHandle>
       onSystemMenu: () => systemMenu?.toggle(),
       onSaveGame: () => systemMenu?.openPage('save'),
       ...(sharedClock ? {} : { onLoadGame: () => systemMenu?.openPage('load') }),
+      onQuickSave: () => void quickSave.save(),
+      ...(sharedClock ? {} : { onQuickLoad: () => void quickSave.load() }),
       onToggleHud: () => toggleHud?.(),
       onToggleReveal: () => {
         revealOn = !revealOn;
@@ -2041,6 +2075,7 @@ export async function startGameView(deps: GameViewDeps): Promise<GameViewHandle>
           notices.frame();
           scriptButtons.frame(snapshot.tick);
           scriptQuestions.frame();
+          toolPanel.controller.setOrdersRefused(ordersRefusal());
           scriptTints.frame(snapshot.tick);
           netOverlays?.refresh();
           // A spectator's seat switch or a rebinding changes what the ping button says.

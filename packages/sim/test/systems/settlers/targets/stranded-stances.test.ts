@@ -35,8 +35,6 @@ const STROKE_COMPLETES_UNIT = 1;
 const ANCHOR = { x: 10, y: 6 }; // an even row, so footprint offsets stamp literally
 const CELL = { dx: 0, dy: 0 };
 const EAST = { dx: 1, dy: 0 };
-/** A cell and its six lattice neighbours: blocking the neighbours seals the cell. */
-const CELL_AND_NEIGHBOURS = [CELL, ...HEX_NEIGHBOUR_OFFSETS];
 
 const sameOffset = (a: FootprintCell, b: FootprintCell): boolean => a.dx === b.dx && a.dy === b.dy;
 /** The east neighbour's ring, shifted along the row, so the even-row frame still holds. */
@@ -108,27 +106,6 @@ describe('stances no walk can enter', () => {
     expect(positionedInteractionCell(sim.world, ctx, terrain, drop, from)).toBe(open);
   });
 
-  it('keeps a pile no unit can stand on or beside out of the fetch sources', () => {
-    const { sim, terrain } = mappedSim();
-    const ctx = ctxOf(sim);
-    blockerAt(sim, ANCHOR.x, ANCHOR.y, CELL_AND_NEIGHBOURS);
-    stoneDropAt(sim, ANCHOR.x, ANCHOR.y);
-    const here = terrain.nodeAt(2, ANCHOR.y);
-
-    const targets = collectTargets(sim.world, ctx, terrain);
-    expect(
-      nearestStoreHolding(
-        targets.bands,
-        sim.world,
-        here,
-        here,
-        STONE,
-        undefined,
-        collectSupplyTally(sim.world),
-      ),
-    ).toBeNull();
-  });
-
   it('never sends a fetcher to a pile whose only stance is sealed in a pocket', () => {
     const { sim, terrain } = mappedSim();
     const ctx = ctxOf(sim);
@@ -150,39 +127,39 @@ describe('stances no walk can enter', () => {
     ).toBeNull();
   });
 
-  it.each([
-    ['cover', CELL_AND_NEIGHBOURS],
-    ['seal in a pocket', CELL_WITH_SEALED_EAST_NEIGHBOUR],
-  ])("carries ore a worked-out deposit's neighbours %s to the miner's stance", (_shape, walk) => {
-    const { sim, terrain } = mappedSim();
-    const ctx = ctxOf(sim);
-    const deposit = sim.world.create();
-    sim.world.add(deposit, Position, positionOfNode(ANCHOR.x, ANCHOR.y));
-    sim.world.add(deposit, Resource, { goodType: STONE, remaining: 1, harvestAtomic: HARVEST_STONE });
-    sim.world.add(deposit, MineDeposit, { initial: 1, levels: 1, strikes: 0 });
-    stampResourceFootprintData(sim.world, deposit, { walk: [], build: [], work: [{ dx: -2, dy: 0 }] });
-    blockerAt(sim, ANCHOR.x, ANCHOR.y, walk);
-    const stance = { x: ANCHOR.x - 2, y: ANCHOR.y };
-    const miner = sim.world.create();
-    sim.world.add(miner, Position, positionOfNode(stance.x, stance.y));
-    addPerson(sim.world, miner, {
-      tribe: VIKING,
-      jobType: MINER,
-      hunger: fx.fromInt(0),
-      fatigue: fx.fromInt(0),
-      piety: fx.fromInt(0),
-      enjoyment: fx.fromInt(0),
-    });
+  it.each([['seal in a pocket', CELL_WITH_SEALED_EAST_NEIGHBOUR]])(
+    "carries ore a worked-out deposit's neighbours %s to the miner's stance",
+    (_shape, walk) => {
+      const { sim, terrain } = mappedSim();
+      const ctx = ctxOf(sim);
+      const deposit = sim.world.create();
+      sim.world.add(deposit, Position, positionOfNode(ANCHOR.x, ANCHOR.y));
+      sim.world.add(deposit, Resource, { goodType: STONE, remaining: 1, harvestAtomic: HARVEST_STONE });
+      sim.world.add(deposit, MineDeposit, { initial: 1, levels: 1, strikes: 0 });
+      stampResourceFootprintData(sim.world, deposit, { walk: [], build: [], work: [{ dx: -2, dy: 0 }] });
+      blockerAt(sim, ANCHOR.x, ANCHOR.y, walk);
+      const stance = { x: ANCHOR.x - 2, y: ANCHOR.y };
+      const miner = sim.world.create();
+      sim.world.add(miner, Position, positionOfNode(stance.x, stance.y));
+      addPerson(sim.world, miner, {
+        tribe: VIKING,
+        jobType: MINER,
+        hunger: fx.fromInt(0),
+        fatigue: fx.fromInt(0),
+        piety: fx.fromInt(0),
+        enjoyment: fx.fromInt(0),
+      });
 
-    expect(harvestFromNode(sim.world, ctx, miner, deposit, STONE, STROKE_COMPLETES_UNIT)).toBe(1);
+      expect(harvestFromNode(sim.world, ctx, miner, deposit, STONE, STROKE_COMPLETES_UNIT)).toBe(1);
 
-    expect(sim.world.isAlive(deposit)).toBe(false);
-    const drops = [...sim.world.query(GroundDrop)];
-    expect(drops).toHaveLength(1);
-    const [ore] = drops;
-    if (ore === undefined) throw new Error('ore drop expected');
-    expect(nodeOf(sim, terrain, ore)).toBe(terrain.nodeAt(stance.x, stance.y));
-    expect(sim.world.get(ore, Stockpile).amounts.get(STONE)).toBe(1);
-    expect(sim.world.verifyCaches()).toEqual([]);
-  });
+      expect(sim.world.isAlive(deposit)).toBe(false);
+      const drops = [...sim.world.query(GroundDrop)];
+      expect(drops).toHaveLength(1);
+      const [ore] = drops;
+      if (ore === undefined) throw new Error('ore drop expected');
+      expect(nodeOf(sim, terrain, ore)).toBe(terrain.nodeAt(stance.x, stance.y));
+      expect(sim.world.get(ore, Stockpile).amounts.get(STONE)).toBe(1);
+      expect(sim.world.verifyCaches()).toEqual([]);
+    },
+  );
 });

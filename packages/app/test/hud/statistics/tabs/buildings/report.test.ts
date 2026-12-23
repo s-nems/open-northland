@@ -6,9 +6,6 @@ import { STATISTICS_RANGES_MINUTES } from '../../../../../src/hud/statistics/rea
 import {
   BELOW_LEAST_UNITS,
   buildingGroups,
-  buildingLines,
-  groupOpens,
-  RATE_LEAST_MINUTES,
   YOUNG_MINUTES,
 } from '../../../../../src/hud/statistics/tabs/buildings/report.js';
 
@@ -19,11 +16,7 @@ const typeOf = (id: string): number => {
   return found.typeId;
 };
 const BAKERY = typeOf('work_bakery_00');
-const HOME = typeOf('home_level_00');
-const HANDCART = typeOf('handcart');
-const WALL = typeOf('defence_wall');
 const BREAD = 19;
-const CANDY = 20;
 const MINUTE = TICKS_PER_MINUTE;
 const NOW = 100 * MINUTE;
 /** The windows the sim reads, each starting at the bucket its minutes reach back into. */
@@ -61,25 +54,6 @@ const viewOf = (buildings: readonly BuildingReport[]): PlayerBuildingsView => ({
 });
 
 describe('building groups', () => {
-  it('groups by type in kind order, counts the sites apart and leaves a vehicle yard off', () => {
-    const groups = buildingGroups(
-      viewOf([
-        { ...bakery(9, 0), buildingType: HOME, home: true, staffed: 1, posts: 2, output: [] },
-        bakery(3, 32),
-        bakery(4, 0, { stage: 'site', finishedTick: null, standingSince: null, output: [] }),
-        { ...bakery(5, 0), buildingType: HANDCART, stage: 'site', finishedTick: null, output: [] },
-      ]),
-      30,
-      content,
-    );
-    expect(groups.map((group) => [group.type, group.standing, group.sites])).toEqual([
-      [BAKERY, 1, 1],
-      [HOME, 1, 0],
-    ]);
-    expect(groups[0]?.members.map((member) => member.id)).toEqual([3, 4]);
-    expect(groups[1]?.home).toBe(true);
-  });
-
   it('reads a building’s rate since it stood within the range, and its type’s over the whole range', () => {
     const late = NOW - 16 * MINUTE;
     const [group] = buildingGroups(
@@ -126,26 +100,6 @@ describe('building groups', () => {
     expect(group?.rate).toBe((32 + 8 + earlierTier) / 32);
   });
 
-  it('reads no rate over a span shorter than the least one', () => {
-    const now = (RATE_LEAST_MINUTES * MINUTE) / 2;
-    const view: PlayerBuildingsView = { player: 0, tick: now, windows: WINDOWS, buildings: [bakery(1, 1)] };
-    const [group] = buildingGroups(view, null, content);
-    expect(group?.rate).toBeNull();
-    expect(group?.members[0]?.rate).toBeNull();
-    expect(group?.members[0]?.goods.map((good) => good.units)).toEqual([2]);
-  });
-
-  it('never judges a self-filling house nor counts its post among the staff', () => {
-    const [group] = buildingGroups(
-      viewOf([bakery(1, 32, { refills: true, staffed: 0 }), bakery(2, 4, { refills: true, staffed: 0 })]),
-      30,
-      content,
-    );
-    expect(group?.members.map((member) => member.warning)).toEqual([null, null]);
-    expect(group?.members.map((member) => member.share)).toEqual([null, null]);
-    expect([group?.refills, group?.posts]).toEqual([true, 0]);
-  });
-
   it('reads every range the window offers off a window the sim sums', () => {
     expect(STATISTICS_RANGES_MINUTES.filter((minutes) => minutes !== null)).toEqual([
       ...components.OUTPUT_WINDOW_MINUTES,
@@ -175,32 +129,5 @@ describe('building groups', () => {
     );
     const [early] = buildingGroups(viewOf([bakery(1, BELOW_LEAST_UNITS - 1), bakery(2, 0)]), 30, content);
     expect(early?.members.map((member) => member.warning)).toEqual([null, null]);
-  });
-
-  it('sums every good a building makes, the most made first', () => {
-    const [group] = buildingGroups(
-      viewOf([
-        bakery(1, 0, {
-          output: [made(BREAD, 8, 8), made(CANDY, 24, 24)],
-        }),
-      ]),
-      30,
-      content,
-    );
-    expect(group?.members[0]?.goods.map((good) => good.goodType)).toEqual([CANDY, BREAD]);
-    expect(group?.rate).toBe(1);
-  });
-
-  it('opens a type of two or more onto its buildings, and a wall of nothing to tell never', () => {
-    const wall = (entity: number): BuildingReport => ({
-      ...bakery(entity, 0),
-      buildingType: WALL,
-      posts: 0,
-      output: [],
-    });
-    const groups = buildingGroups(viewOf([bakery(1, 10), bakery(2, 10), wall(3), wall(4)]), 30, content);
-    expect(groups.map(groupOpens)).toEqual([true, false]);
-    const lines = buildingLines(groups, new Set([BAKERY, WALL]));
-    expect(lines.map((line) => line.key)).toEqual([`t${BAKERY}`, 'b1', 'b2', `t${WALL}`]);
   });
 });

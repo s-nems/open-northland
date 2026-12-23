@@ -103,6 +103,7 @@ export const SCRIPT_DEFAULTS: Readonly<Record<string, FormatDefault>> = {
   'seats.shortName': 'none',
   'seats.neverDies': 'none',
   lobby: 'none',
+  'lobby.offers.noIdle': 'none',
   'lobby.hidden': 'none',
   'lobby.fixedColors': 'none',
   'victory[kind=inhabitants].soldiers': 'none',
@@ -199,6 +200,7 @@ export const SCRIPT_DEFAULTS: Readonly<Record<string, FormatDefault>> = {
   'units[kind=building].conditionPct': 'none',
   'units[kind=building].hitpoints': 'standard',
   'units[kind=building].noUpgrade': 'none',
+  'units[kind=building].noStockLimit': 'none',
   ...absent('units', ['person', 'monster', 'animal'], 'behavior'),
   ...ownPeople('units', ['person', 'vehicle']),
   ...absent('units', ['person'], ...IDENTITY_FIELDS),
@@ -220,6 +222,7 @@ export const SCRIPT_DEFAULTS: Readonly<Record<string, FormatDefault>> = {
   'units[kind=monster].hitpoints': 'standard',
   'units[kind=monster].scalePct': 'none',
   'units[kind=monster].frostBlows': 'none',
+  'units[kind=animal].holdsPlace': 'none',
 };
 
 /** The meta document's optional fields. */

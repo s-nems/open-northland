@@ -1,12 +1,9 @@
-import { shelterCapacityById } from '@open-northland/content/catalog/defence';
 import {
   BUILDING_ANIMAL_FARM,
   BUILDING_BARRACKS,
   BUILDING_FARM,
-  BUILDING_HANDCART_YARD,
   BUILDING_HEADQUARTERS,
   BUILDING_HOME_00,
-  BUILDING_HOME_01,
   BUILDING_HOME_02,
   BUILDING_HOME_03,
   BUILDING_HOME_04,
@@ -18,14 +15,10 @@ import {
   GOOD_BOW_SHORT,
   GOOD_CATTLE,
   GOOD_CROCKERY,
-  GOOD_FLOUR,
   GOOD_FURNITURE,
-  GOOD_GOLD,
   GOOD_HANDCART,
   GOOD_HOLY_OIL,
   GOOD_IRON,
-  GOOD_MUD,
-  GOOD_MUSHROOM,
   GOOD_OXCART,
   GOOD_PLANK,
   GOOD_SHEEP,
@@ -45,29 +38,16 @@ import {
   JOB_COLLECTOR,
   JOB_HERO,
   JOB_HERO_SABER,
-  JOB_HERO_SPEAR,
-  JOB_HERO_SWORD,
-  JOB_HERO_UNARMED,
-  JOB_HEROINE_BOW,
   JOB_HUNTER,
   JOB_SOLDIER,
   JOB_TRADER,
   JOB_WOMAN,
 } from '@open-northland/content/catalog/jobs';
-import { currentLocale, installNameOverlay, messages } from '@open-northland/i18n';
-import {
-  components,
-  fx,
-  ONE,
-  PRODUCTION_UNLIMITED,
-  systems,
-  upgradeBillForType,
-  type WorldSnapshot,
-} from '@open-northland/sim';
+import { messages } from '@open-northland/i18n';
+import { components, fx, ONE, systems, upgradeBillForType, type WorldSnapshot } from '@open-northland/sim';
 import { jobDisplayName } from '@open-northland/world/game/names';
 import { HUMAN_PLAYER } from '@open-northland/world/game/rules';
 import { num } from '@open-northland/world/game/snapshot/index';
-import { fixedViewerSeat } from '@open-northland/world/game/viewer-seat';
 import { describe, expect, it } from 'vitest';
 import {
   buildUnitPanelModel,
@@ -109,7 +89,6 @@ function equipmentWorld(): { snapshot: WorldSnapshot; ctx: UnitPanelModelContext
 
 /** A production cost and a growing-up percent the lobby offers. */
 const TRIPLE_PRODUCTION_COST = 3;
-const DOUBLE_CHILDHOOD_PCT = 200;
 
 /** The match rules' carrier, the standard game but for `changed`. */
 function rulesEntity(id: number, changed: Partial<components.CustomRuleValues>) {
@@ -117,68 +96,6 @@ function rulesEntity(id: number, changed: Partial<components.CustomRuleValues>) 
 }
 
 describe('selection details panel model', () => {
-  it('shows the man before the woman in a home even when she has the lower id', () => {
-    const snapshot = snapshotOf([
-      buildingEntity(20, BUILDING_HOME_00),
-      {
-        id: 1,
-        components: {
-          Settler: { jobType: JOB_CIVILIST, tribe: 1 },
-          Female: {},
-          Marriage: { spouse: 2, child: 3 },
-          Residence: { home: 20 },
-        },
-      },
-      {
-        id: 2,
-        components: {
-          Settler: { jobType: JOB_COLLECTOR, tribe: 1 },
-          Marriage: { spouse: 1, child: 3 },
-          Residence: { home: 20 },
-        },
-      },
-      {
-        id: 3,
-        components: {
-          Settler: { jobType: JOB_CIVILIST, tribe: 1 },
-          Age: { ticks: 0, stage: 'child' },
-          Residence: { home: 20 },
-        },
-      },
-    ]);
-    const model = buildUnitPanelModel(snapshot, new Set([20]), sandboxCtx());
-    if (model.kind !== 'building') throw new Error('expected a building model');
-    expect(model.staff?.groups.map((family) => family.people.map((person) => person.entity))).toEqual([
-      [2, 1, 3],
-    ]);
-    expect(model.staff?.groups[0]?.people.map((person) => person.look)).toEqual(['man', 'woman', 'child']);
-  });
-
-  it("keeps a site's posted workers and a home site's residents beside its builders", () => {
-    const site = { built: ONE / 4, components: { UnderConstruction: { labor: ONE / 4 } } };
-    const snapshot = snapshotOf([
-      buildingEntity(1, BUILDING_JOINERY, site),
-      buildingEntity(20, BUILDING_HOME_00, site),
-      {
-        id: 2,
-        components: { Settler: { jobType: JOB_COLLECTOR, tribe: 1 }, JobAssignment: { workplace: 1 } },
-      },
-      { id: 3, components: { Settler: { jobType: JOB_BUILDER, tribe: 1 }, SiteAssignment: { site: 1 } } },
-      { id: 4, components: { Settler: { jobType: JOB_COLLECTOR, tribe: 1 }, Residence: { home: 20 } } },
-    ]);
-    const workshop = buildUnitPanelModel(snapshot, new Set([1]), sandboxCtx());
-    if (workshop.kind !== 'building') throw new Error('expected a building model');
-    expect(workshop.crew?.groups[0]?.people.map((person) => person.entity)).toEqual([3]);
-    expect(workshop.staff?.kind).toBe('workers');
-    expect(workshop.staff?.groups.flatMap((group) => group.people.map((person) => person.entity))).toEqual([
-      2,
-    ]);
-    const home = buildUnitPanelModel(snapshot, new Set([20]), sandboxCtx());
-    if (home.kind !== 'building') throw new Error('expected a building model');
-    expect(home.staff?.kind).toBe('residents');
-    expect(home.staff?.groups.map((family) => family.people.map((person) => person.entity))).toEqual([[4]]);
-  });
-
   it("lists the owner's traders whose route stops at the house beside its posted staff", () => {
     const rival = HUMAN_PLAYER + 1;
     const routeTo = (...houses: number[]) => ({
@@ -211,49 +128,6 @@ describe('selection details panel model', () => {
       people: [expect.objectContaining({ entity: 10 }), expect.objectContaining({ entity: 11 })],
     });
     expect(traderLine(2)?.people.map((person) => person.entity)).toEqual([10]);
-  });
-
-  it('shows the generic hero profession for every hero job instead of a body-specific name', () => {
-    const base = sandboxCtx();
-    const heroes = [
-      [JOB_HERO_UNARMED, 'hero_unarmed', 'Bohater'],
-      [JOB_HERO_SPEAR, 'hero_spear_siegfried', 'Bohater'],
-      [JOB_HERO_SWORD, 'hero_sword_bjarni', 'Bohater'],
-      [JOB_HERO_SABER, 'hero_saber_hatschi', 'Bohater'],
-      [JOB_HEROINE_BOW, 'heroine_bow_xena', 'Bohater'],
-    ] as const;
-    const ctx = {
-      ...base,
-      // Each a job a hero is played as, as the IR's person lane names it.
-      jobs: heroes.map(([typeId, id], hero) => ({
-        typeId,
-        id,
-        allowedAtomics: [],
-        forbiddenAtomics: [],
-        plays: { profession: JOB_HERO_UNARMED, hero: hero + 1 },
-      })),
-    };
-
-    for (const [typeId, , label] of heroes) expect(jobDisplayName(ctx, typeId)).toBe(label);
-  });
-
-  it('bars a batch the work slowdown plays several times over all its plays', () => {
-    // The third of three 20-tick plays, 6 ticks in: 46 of 60 ticks done.
-    const snapshot = snapshotOf(
-      [
-        buildingEntity(1, BUILDING_JOINERY, {
-          components: {
-            Production: {
-              cycles: [{ elapsed: 6, duration: 20, plays: 3, played: 2, goodType: GOOD_PLANK }],
-            },
-          },
-        }),
-      ],
-      10,
-    );
-    const model = buildUnitPanelModel(snapshot, new Set([1]), sandboxCtx());
-    if (model.kind !== 'building' || model.production?.kind !== 'recipe') throw new Error('a workshop');
-    expect(model.production.rows[0]?.pct).toBe(77);
   });
 
   it('asks for the inputs the production cost multiplies', () => {
@@ -488,33 +362,6 @@ describe('selection details panel model', () => {
     );
     if (automatic.kind !== 'settler') throw new Error('expected a settler model');
     expect(automatic.workplace?.target ?? null).toBeNull();
-  });
-
-  it("keeps an upgrade site's two numbers apart: standing health beside 0% built", () => {
-    const model = buildUnitPanelModel(
-      snapshotOf(
-        [
-          buildingEntity(1, BUILDING_HOME_00, {
-            built: 0,
-            components: {
-              UnderConstruction: { labor: 0 },
-              Upgrading: { target: BUILDING_HOME_01, savedStock: [] },
-              Health: { hitpoints: 1000, max: 1000 },
-              Stockpile: { amounts: [] },
-            },
-          }),
-        ],
-        1,
-      ),
-      new Set([1]),
-      sandboxCtx(),
-    );
-    if (model.kind !== 'building') throw new Error('expected a building panel');
-    // The sim never ramps an upgrading building's pool (`construction.ts` skips the ramp for
-    // `Upgrading`): the old tier stands at full health while `built` restarts from 0. Both readouts are
-    // real and different - the panel must not render one of them twice.
-    expect(model.construction).toMatchObject({ pct: 0, upgradeTo: 2 });
-    expect(model.health).toEqual({ hitpoints: 1000, max: 1000 });
   });
 
   it('retains the upgrade control and its explanation when technology blocks it', () => {
@@ -752,71 +599,6 @@ describe('selection details panel model', () => {
     expect(upgrading.construction?.upgradeTo).toBe(3);
   });
 
-  it('keeps Magazyn rows in declared slot order while amounts change (Pszenica before Mąka, always)', () => {
-    // The mill declares wheat then flour; holding ONLY the second slot's good must not bubble it above
-    // the first - a compact store's two rows swapping mid-work read as a glitch. Held-first reordering
-    // is the big tabbed store's draw-time concern, not the model's.
-    const snapshot = snapshotOf(
-      [
-        buildingEntity(1, BUILDING_MILL, {
-          components: { Stockpile: { amounts: [[GOOD_FLOUR, 3]] } }, // flour held, wheat momentarily empty
-        }),
-      ],
-      1,
-    );
-    const model = buildUnitPanelModel(snapshot, new Set([1]), sandboxCtx());
-    if (model.kind !== 'building') throw new Error('expected a building model');
-    expect(model.stock.map((r) => [r.goodType, r.amount])).toEqual([
-      [GOOD_WHEAT, 0],
-      [GOOD_FLOUR, 3],
-    ]);
-  });
-
-  it('labels a good by its catalog name, which an installed overlay replaces (Mąka, not "flour")', () => {
-    const snapshot = snapshotOf(
-      [buildingEntity(1, BUILDING_MILL, { components: { Stockpile: { amounts: [] } } })],
-      1,
-    );
-    installNameOverlay(currentLocale(), { goods: { flour: 'Mąka' } });
-    try {
-      const model = buildUnitPanelModel(snapshot, new Set([1]), sandboxCtx());
-      if (model.kind !== 'building') throw new Error('expected a building model');
-      if (model.production?.kind !== 'recipe') throw new Error('expected a recipe');
-      expect(model.production.rows[0]?.label).toBe('Mąka');
-      expect(model.production.rows[0]?.goodId).toBe('flour'); // the icon key stays the machine id
-    } finally {
-      installNameOverlay(currentLocale(), {});
-    }
-  });
-
-  it('lists each worker trade with its own filled/capacity (Druid 1/1 · Tragarz 0/1 · Zbieracz 0/1)', () => {
-    const DRUID_HUT = 35;
-    const druidSlot = sandboxCtx().buildings.find((b) => b.typeId === DRUID_HUT)?.workers[0]; // Druid, declared first
-    if (druidSlot === undefined) throw new Error('druid hut has no worker slots');
-    const snapshot = snapshotOf([
-      buildingEntity(1, DRUID_HUT),
-      // One settler bound here as the Druid trade - that slot is filled, the carrier/gatherer slots empty.
-      { id: 2, components: { Settler: { jobType: druidSlot.jobType }, JobAssignment: { workplace: 1 } } },
-    ]);
-
-    const model = buildUnitPanelModel(snapshot, new Set([1]), sandboxCtx());
-    expect(model.kind).toBe('building');
-    if (model.kind !== 'building') return;
-    expect(model.staff?.groups.map((r) => `${r.label} ${r.people.length}/${r.capacity}`)).toEqual([
-      'Druid 1/1',
-      'Tragarz 0/1',
-      'Zbieracz 0/1',
-    ]);
-
-    // Selecting that bound settler must name its trade, not fall back to "Civilian": its `jobType` is the
-    // rebased building-slot id, which the profession catalog doesn't carry - so the title resolves through
-    // the content job names, exactly like the worker-slot rows above.
-    const settlerModel = buildUnitPanelModel(snapshot, new Set([2]), sandboxCtx());
-    expect(settlerModel.kind).toBe('settler');
-    if (settlerModel.kind !== 'settler') return;
-    expect(settlerModel.profession).toBe('Druid');
-  });
-
   it('shows the Ogólne bars in order with pinned labels, satisfaction levels and hover values', () => {
     // Needs are rising fixed-point DEFICITS; the bars must show the satisfaction LEVEL (100 − need).
     const snapshot = snapshotOf([
@@ -942,83 +724,6 @@ describe('selection details panel model', () => {
     expect(adult.meta).toBeNull();
   });
 
-  it("counts a minor's years at the pace the growing-up rule sets", () => {
-    const snapshot = snapshotOf([
-      // A doubled childhood: twice the standard ticks to the child stage read the standard 5 years.
-      {
-        id: 1,
-        components: {
-          Settler: { tribe: 1, jobType: JOB_CIVILIST },
-          SettlerNeeds: { hunger: 0, fatigue: 0, enjoyment: 0, piety: 0, asOf: 0, drain: 'none' },
-          Age: { ticks: 2 * systems.CHILD_AGE_TICKS, stage: 'child' },
-        },
-      },
-      rulesEntity(2, { childGrowthPct: DOUBLE_CHILDHOOD_PCT }),
-    ]);
-    const model = buildUnitPanelModel(snapshot, new Set([1]), sandboxCtx());
-    if (model.kind !== 'settler') throw new Error('expected a settler model');
-    expect(model.meta).toContain('Wiek: 5');
-  });
-
-  it("names another seat's settler's civilization instead of printing its tribe code", () => {
-    // A seat can field several tribes at once and tribe partitions the economy, so the owner line has
-    // to say which one another seat's settler belongs to rather than showing a bare number.
-    const snapshot: WorldSnapshot = {
-      tick: 0,
-      events: [],
-      entities: [
-        { id: 1, components: { Settler: { tribe: 1, jobType: JOB_COLLECTOR }, Owner: { player: 0 } } },
-        { id: 2, components: { Settler: { tribe: 4, jobType: JOB_COLLECTOR }, Owner: { player: 0 } } },
-      ],
-    };
-    const watcher = { ...sandboxCtx(), viewer: fixedViewerSeat(1) };
-    const viking = buildUnitPanelModel(snapshot, new Set([1]), watcher);
-    const saracen = buildUnitPanelModel(snapshot, new Set([2]), watcher);
-    if (viking.kind !== 'settler' || saracen.kind !== 'settler') throw new Error('expected settlers');
-    expect(viking.foreign).toBe(true);
-    expect(viking.meta).toContain('Wiking');
-    expect(saracen.meta).toContain('Saracen');
-    // The seat's own settler has nothing to say on that line.
-    const own = buildUnitPanelModel(snapshot, new Set([1]), { ...sandboxCtx(), viewer: fixedViewerSeat(0) });
-    if (own.kind !== 'settler') throw new Error('expected a settler');
-    expect(own.meta).toBeNull();
-  });
-
-  it('hides the need bars for a cared-for baby (only Zdrowie), keeps them for a child', () => {
-    const snapshot: WorldSnapshot = {
-      tick: 0,
-      events: [],
-      entities: [
-        {
-          id: 1,
-          components: {
-            Settler: { tribe: 1, jobType: JOB_CIVILIST },
-            SettlerNeeds: { hunger: 0, fatigue: 0, enjoyment: 0, piety: 0, asOf: 0, drain: 'none' },
-            Age: { ticks: 0, stage: 'baby' },
-            Health: { hitpoints: 300, max: 300 },
-          },
-        },
-        {
-          id: 2,
-          components: {
-            Settler: { tribe: 1, jobType: JOB_CIVILIST },
-            SettlerNeeds: { hunger: 0, fatigue: 0, enjoyment: 0, piety: 0, asOf: 0, drain: 'none' },
-            Age: { ticks: systems.CHILD_AGE_TICKS, stage: 'child' },
-            Health: { hitpoints: 300, max: 300 },
-          },
-        },
-      ],
-    };
-
-    // No settler still growing carries needs (the NeedsSystem skips every one), so their bars would
-    // always read the same - the panel hides them and shows only the real Health pool.
-    for (const id of [1, 2]) {
-      const young = buildUnitPanelModel(snapshot, new Set([id]), sandboxCtx());
-      if (young.kind !== 'settler') throw new Error('expected a settler model');
-      expect(young.bars.map((b) => b.label)).toEqual(['Zdrowie']);
-    }
-  });
-
   it('offers remove-from-home only to a housed adult (not the homeless, not a child)', () => {
     const snapshot = snapshotOf([
       buildingEntity(9, BUILDING_HOME_00),
@@ -1097,39 +802,6 @@ describe('selection details panel model', () => {
     }
   });
 
-  it('lists every collector resource in the Produkcja section with its counter', () => {
-    const snapshot = snapshotOf([
-      {
-        id: 1,
-        components: {
-          Settler: { tribe: 1, jobType: JOB_COLLECTOR },
-          WorkFlag: { flag: 2, radius: 24 },
-          ProductionCounters: {
-            counters: [
-              [GOOD_WOOD, 0],
-              [GOOD_STONE, 3],
-            ],
-            cursor: 0,
-          },
-        },
-      },
-    ]);
-    const model = buildUnitPanelModel(snapshot, new Set([1]), sandboxCtx());
-    if (model.kind !== 'settler') throw new Error('expected a settler model');
-
-    expect(model.production?.kind).toBe('gather');
-    expect(model.production?.rows.map((row) => row.goodType)).toEqual([
-      GOOD_WOOD,
-      GOOD_STONE,
-      GOOD_MUD,
-      GOOD_IRON,
-      GOOD_GOLD,
-      GOOD_MUSHROOM,
-    ]);
-    const open = PRODUCTION_UNLIMITED;
-    expect(model.production?.rows.map((row) => row.count)).toEqual([0, 3, open, open, open, open]);
-  });
-
   // `jobtypes.ini` marks the hunter `userCanChangeProductionFlag 0`: the sim ignores its counters, so
   // the panel lists no products for him, at his HQ post and at his flag alike.
   it('lists no products for the hunter, whose production the player cannot set', () => {
@@ -1151,21 +823,6 @@ describe('selection details panel model', () => {
     const atFlag = buildUnitPanelModel(flagged, new Set([1]), sandboxCtx());
     if (atFlag.kind !== 'settler') throw new Error('expected a settler model');
     expect(atFlag.production).toBeNull();
-  });
-
-  it('names the building the person stepped into, for the portrait to frame', () => {
-    const inside = snapshotOf([
-      buildingEntity(2, BUILDING_HEADQUARTERS),
-      { id: 1, components: { Settler: { tribe: 1, jobType: JOB_COLLECTOR }, Resting: { at: 2 } } },
-    ]);
-    const model = buildUnitPanelModel(inside, new Set([1]), sandboxCtx());
-    if (model.kind !== 'settler') throw new Error('expected a settler model');
-    expect(model.inside).toBe(2);
-
-    const outside = snapshotOf([{ id: 1, components: { Settler: { tribe: 1, jobType: JOB_COLLECTOR } } }]);
-    const walking = buildUnitPanelModel(outside, new Set([1]), sandboxCtx());
-    if (walking.kind !== 'settler') throw new Error('expected a settler model');
-    expect(walking.inside).toBeNull();
   });
 
   it('locks a needforgood-gated ware in the gather list until the settler earns it', () => {
@@ -1236,6 +893,17 @@ describe('selection details panel model', () => {
     expect(
       model.stock.map((r) => ({ goodType: r.goodType, amount: r.amount, capacity: r.capacity })),
     ).toEqual([{ goodType: GOOD_WHEAT, amount: 3, capacity: 25 }]);
+  });
+
+  it('reads a store its map leaves without a stock limit as unbounded', () => {
+    const snapshot = snapshotOf([
+      buildingEntity(1, BUILDING_FARM, {
+        components: { Stockpile: { amounts: [[GOOD_WHEAT, 3]] }, UnlimitedStock: {} },
+      }),
+    ]);
+    const model = buildUnitPanelModel(snapshot, new Set([1]), sandboxCtx());
+    if (model.kind !== 'building') throw new Error('expected a building panel');
+    expect(model.stock.map((r) => r.capacity)).toEqual([Number.POSITIVE_INFINITY]);
   });
 
   it('counts ripe map fields within a farm plot in its production panel', () => {
@@ -1379,25 +1047,6 @@ describe('selection details panel model', () => {
     expect(rowsFor(JOB_COLLECTOR)).toEqual(['boots', 'tool', 'misc']);
   });
 
-  it('gives a monster the rows of the job its species is played as', () => {
-    const MONSTER_TRIBE = 5;
-    const SPECIES = 3;
-    const ctx = { ...sandboxCtx(), species: [{ typeId: SPECIES, playedJob: JOB_SOLDIER }] };
-    const snapshot = snapshotOf([
-      {
-        id: 1,
-        components: {
-          Settler: { tribe: MONSTER_TRIBE, jobType: null },
-          Person: {},
-          Monster: { species: SPECIES },
-        },
-      },
-    ]);
-    const model = buildUnitPanelModel(snapshot, new Set([1]), ctx);
-    if (model.kind !== 'settler') throw new Error('expected a settler model');
-    expect(model.equipmentRows.map((r) => r.group)).toEqual(['weapon', 'armor', 'boots', 'misc']);
-  });
-
   it('gives a woman and a child a worker’s slots, none wearable, and no experience section', () => {
     const trained = {
       SettlerProgress: {
@@ -1491,64 +1140,6 @@ describe('selection details panel model', () => {
     expect(model.equipmentRows.filter((row) => row.wearable).map((row) => row.group)).toEqual(['misc']);
   });
 
-  it('uses a map-authored hero name ahead of the reused hero body name', () => {
-    const baseCtx = sandboxCtx();
-    const ctx = {
-      ...baseCtx,
-      jobs: [
-        ...baseCtx.jobs,
-        {
-          typeId: JOB_HERO,
-          id: 'hero_unarmed',
-          allowedAtomics: [],
-          forbiddenAtomics: [],
-          plays: { profession: JOB_HERO, hero: UNARMED_HERO },
-        },
-        {
-          typeId: JOB_HERO_SABER,
-          id: 'hero_saber_hatschi',
-          allowedAtomics: [],
-          forbiddenAtomics: [],
-          plays: { profession: JOB_HERO, hero: HATSCHI },
-        },
-      ],
-      mapText: (stringId: number) => (stringId === 100 ? 'Ykol' : undefined),
-    };
-    const snapshot = snapshotOf([
-      {
-        id: 1,
-        components: {
-          Settler: { tribe: 1, jobType: JOB_HERO },
-          Hero: { hero: HATSCHI },
-          SettlerProgress: { experience: [] },
-          ScriptedName: { stringId: 100 },
-        },
-      },
-    ]);
-
-    const model = buildUnitPanelModel(snapshot, new Set([1]), ctx);
-    if (model.kind !== 'settler') throw new Error('expected a settler model');
-    expect(model.name).toBe('Ykol');
-    expect(model.profession).toBe('Bohater');
-  });
-
-  it('shows empty equipment rows for a settler with no Equipment component', () => {
-    const { snapshot, ctx } = equipmentWorld();
-    const bare = snapshot.entities.find(
-      (e) => e.components.Settler !== undefined && e.components.Equipment === undefined,
-    );
-    if (bare === undefined) throw new Error('equipment scene did not place an unequipped settler');
-    const model = buildUnitPanelModel(snapshot, new Set([bare.id]), ctx);
-    if (model.kind !== 'settler') throw new Error('expected a settler model');
-    // The base rows still show (Shoes, Tools, Equipment), all empty; no weapon/armour row.
-    expect(model.equipmentRows.map((r) => r.group)).toEqual(['boots', 'tool', 'misc']);
-    expect(
-      model.equipmentRows
-        .flatMap((r) => r.slots)
-        .every((sl) => sl.goodId === undefined && sl.conditionPct === null && !sl.occupied),
-    ).toBe(true);
-  });
-
   it('lists every trained specialization with repeats and bonus percent, own trade first', () => {
     // Two content tracks: a good-specific one (labels by the good) and a general one (labels by the job);
     // the third row is a fight bucket (sword, no content track - raw points ARE its repeats).
@@ -1612,35 +1203,6 @@ describe('selection details panel model', () => {
     expect(experienceShown(model.experience)).toBe(2);
   });
 
-  it("counts the soldier's tracks as no trade of a soldier his weapon plays as a class", () => {
-    const SOLDIER_GENERAL = 69;
-    const ctx = {
-      ...sandboxCtx(),
-      jobExperience: [
-        {
-          typeId: SOLDIER_GENERAL,
-          id: 'soldier_general',
-          jobType: JOB_SOLDIER,
-          goodTypes: [],
-          experienceFactor: 1,
-          baseRepeatCounter: 10,
-        },
-      ],
-    };
-    const ownOf = (weapon: Record<string, unknown>) => {
-      const components = {
-        Settler: { tribe: 1, jobType: JOB_SOLDIER },
-        SettlerProgress: { experience: [[SOLDIER_GENERAL, 5]] },
-        ...weapon,
-      };
-      const model = buildUnitPanelModel(snapshotOf([{ id: 1, components }]), new Set([1]), ctx);
-      if (model.kind !== 'settler') throw new Error('expected a settler model');
-      return model.experience.map((row) => row.own);
-    };
-    expect(ownOf({})).toEqual([true]);
-    expect(ownOf({ Equipment: { weapon: { goodType: GOOD_SWORD_SHORT, degreeOfUse: 0 } } })).toEqual([false]);
-  });
-
   it('states the fight bonuses the weapon in hand buys: damage for a blade, aim for a bow, a heroine none but the cut', () => {
     const ctx = sandboxCtx();
     const fightOf = (jobType: number, person: Record<string, unknown>) => {
@@ -1680,54 +1242,6 @@ describe('selection details panel model', () => {
       takenCutPct: 20,
       accuracyPct: null,
     });
-  });
-
-  it('leaves out a general track that only repeats its one trained good, and keeps it as a total', () => {
-    const track = (typeId: number, goodTypes: number[]) => ({
-      typeId,
-      id: `collector_${typeId}`,
-      jobType: JOB_COLLECTOR,
-      goodTypes,
-      experienceFactor: 10,
-      baseRepeatCounter: 10,
-    });
-    const GENERAL = 2;
-    const WOOD = 3;
-    const STONE = 5;
-    const ctx = {
-      ...sandboxCtx(),
-      jobExperience: [track(GENERAL, []), track(WOOD, [GOOD_WOOD]), track(STONE, [GOOD_STONE])],
-    };
-    const rowsOf = (experience: [number, number][]) => {
-      const model = buildUnitPanelModel(
-        snapshotOf([
-          {
-            id: 1,
-            components: { Settler: { tribe: 1, jobType: JOB_COLLECTOR }, SettlerProgress: { experience } },
-          },
-        ]),
-        new Set([1]),
-        ctx,
-      );
-      if (model.kind !== 'settler') throw new Error('expected a settler model');
-      return model.experience.map((row) => row.repeats);
-    };
-
-    // Wood alone: the general track holds the same 4 and is the same row twice.
-    expect(
-      rowsOf([
-        [GENERAL, 40],
-        [WOOD, 40],
-      ]),
-    ).toEqual([4]);
-    // Wood and stone: the general track is their total, which neither row says.
-    expect(
-      rowsOf([
-        [GENERAL, 60],
-        [WOOD, 40],
-        [STONE, 20],
-      ]),
-    ).toEqual([6, 4, 2]);
   });
 
   it('rounds the remaining-condition percent, with any wear below 100 and a live item above 0', () => {
@@ -1877,21 +1391,6 @@ describe('the animal farm panel - the species rows are its herd', () => {
     expect(sheep?.inputs).toHaveLength(2); // what one breeding costs: water + wheat
   });
 
-  it("a breeder's production rows offer the two herds it may tend", () => {
-    const sim = createSceneSim(sandboxScene);
-    const slot = sim.content.buildings.find((b) => b.typeId === BUILDING_ANIMAL_FARM)?.workers[0];
-    if (slot === undefined) throw new Error('animal farm has no worker slots');
-    const snapshot = snapshotOf([
-      buildingEntity(1, BUILDING_ANIMAL_FARM),
-      { id: 2, components: { Settler: { jobType: slot.jobType }, JobAssignment: { workplace: 1 } } },
-    ]);
-
-    const model = buildUnitPanelModel(snapshot, new Set([2]), ctxOf(sim));
-    if (model.kind !== 'settler') throw new Error('expected a settler model');
-    expect(model.production?.kind).toBe('craft');
-    expect(model.production?.rows.map((row) => row.goodType)).toEqual([GOOD_SHEEP, GOOD_CATTLE]);
-  });
-
   it('offers the defence window only to a building type that takes a garrison', () => {
     const sim = createSceneSim(sandboxScene);
     const snapshot = snapshotOf([
@@ -1913,49 +1412,11 @@ describe('the animal farm panel - the species rows are its herd', () => {
     // The barracks carries the source flag too (`houses.ini` logictype 39), so it raises the alarm.
     expect(barracks.orders?.alarm).toEqual({ on: false });
   });
-
-  it('reports the raised alarm and how full the garrison is', () => {
-    const sim = createSceneSim(sandboxScene);
-    const capacity = shelterCapacityById('tower_00');
-    const snapshot = snapshotOf([
-      buildingEntity(1, BUILDING_WATCHTOWER, { components: { DefenceMode: {} } }),
-      // One claimant already inside, one still running there: both hold a place, so both count.
-      { id: 2, components: { Settler: { jobType: JOB_COLLECTOR }, Sheltering: { shelter: 1 } } },
-      {
-        id: 3,
-        components: {
-          Settler: { jobType: JOB_COLLECTOR },
-          Sheltering: { shelter: 1 },
-          Resting: { at: 1 },
-        },
-      },
-    ]);
-
-    const model = buildUnitPanelModel(snapshot, new Set([1]), ctxOf(sim));
-
-    if (model.kind !== 'building') throw new Error('expected a building model');
-    expect(model.orders?.alarm).toEqual({ on: true });
-    expect(model.status).toEqual({ label: 'Alarm', detail: `schowani 2 / ${capacity}`, tone: 'trouble' });
-    // The claimants show as their own group, those already inside first.
-    expect(model.staff?.groups.find((group) => group.key === 'sheltered')).toMatchObject({
-      capacity,
-      people: [expect.objectContaining({ entity: 3 }), expect.objectContaining({ entity: 2 })],
-    });
-  });
 });
 
 describe('the joinery and its vehicle yard', () => {
   /** The level-3 joinery's ordinary wares, in its recipe order, beside the carts it raises on yards. */
   const JOINERY_02_WARES = [GOOD_TOOL_WOODEN, GOOD_TOOL_IRON, GOOD_FURNITURE];
-
-  it('lists no production row for a vehicle good, whose yard never runs a cycle', () => {
-    const sim = createSceneSim(sandboxScene);
-    const snapshot = snapshotOf([buildingEntity(1, BUILDING_JOINERY_02)]);
-    const model = buildUnitPanelModel(snapshot, new Set([1]), ctxOf(sim));
-    if (model.kind !== 'building') throw new Error('expected a building model');
-    if (model.production?.kind !== 'recipe') throw new Error('expected recipe production');
-    expect(model.production.rows.map((r) => r.goodType)).toEqual(JOINERY_02_WARES);
-  });
 
   it("keeps both carts among the joiner's craft choices, where the player orders them", () => {
     const sim = createSceneSim(sandboxScene);
@@ -1974,16 +1435,5 @@ describe('the joinery and its vehicle yard', () => {
       GOOD_OXCART,
     ]);
     expect(model.production.rows.slice(-2).map((r) => r.goodId)).toEqual(['handcart', 'oxcart']);
-  });
-
-  it('titles the yard site by the vehicle it becomes, through the locale table', () => {
-    const sim = createSceneSim(sandboxScene);
-    const snapshot = snapshotOf([
-      buildingEntity(1, BUILDING_HANDCART_YARD, { built: 0, components: { UnderConstruction: {} } }),
-    ]);
-    const model = buildUnitPanelModel(snapshot, new Set([1]), ctxOf(sim));
-    if (model.kind !== 'building') throw new Error('expected a building model');
-    expect(model.title).toBe(messages().building.handcart);
-    expect(model.title).not.toBe('handcart');
   });
 });

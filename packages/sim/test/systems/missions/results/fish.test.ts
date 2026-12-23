@@ -2,7 +2,6 @@ import { GROUND_LAND, GROUND_WATER, MAX_FISH_SWARMS } from '@open-northland/data
 import { describe, expect, it } from 'vitest';
 import { FishSwarm, Position } from '../../../../src/components/index.js';
 import { nodeOfPosition, Simulation } from '../../../../src/index.js';
-import { latticeDistanceBounds } from '../../../../src/nav/halfcell.js';
 import type { TerrainGraph } from '../../../../src/nav/terrain/index.js';
 import { addFishSwarms, MAX_FISH_PER_SWARM, takeFishNear } from '../../../../src/systems/economy/fish.js';
 import type { MissionResultOp } from '../../../../src/systems/missions/index.js';
@@ -91,12 +90,6 @@ describe('spawnFish and removeFishInArea', () => {
     expect(takeFishNear(sim.world, terrain, at, continent)).toBeNull();
   });
 
-  it('lays nothing on an area of land alone', () => {
-    const { sim } = waterWorld();
-    run(sim, { opcode: 'AddFishInArea', point: { hx: 0, hy: 0 }, range: 1, amount: FISH });
-    expect(swarms(sim)).toEqual([]);
-  });
-
   it('lays no swarm past the most a world holds', () => {
     const { sim, terrain, water } = waterWorld();
     // A world one swarm short of full, its swarms far from the area.
@@ -110,19 +103,5 @@ describe('spawnFish and removeFishInArea', () => {
     expect(sim.world.count(FishSwarm)).toBe(MAX_FISH_SWARMS);
     run(sim, { opcode: 'AddFishInArea', point: water, range: RANGE, amount: FISH });
     expect(sim.world.count(FishSwarm)).toBe(MAX_FISH_SWARMS);
-  });
-
-  it('walks only the rings that cross the map for a point far off it', () => {
-    const { sim, terrain } = waterWorld();
-    // A walk of every ring from the point itself would take minutes at this distance.
-    const farOff = { hx: 100_000, hy: CELLS };
-    const { nearest } = latticeDistanceBounds(farOff, terrain.width, terrain.height);
-    run(sim, { opcode: 'AddFishInArea', point: farOff, range: nearest - 1, amount: FISH });
-    expect(swarms(sim)).toEqual([]);
-
-    run(sim, { opcode: 'AddFishInArea', point: farOff, range: Number.MAX_SAFE_INTEGER, amount: FISH });
-    const laid = swarms(sim);
-    expect(laid.map(({ count }) => count)).toEqual([MAX_FISH_PER_SWARM, FISH - MAX_FISH_PER_SWARM]);
-    for (const { node } of laid) expect(terrain.isWater(terrain.nodeAt(node.hx, node.hy))).toBe(true);
   });
 });

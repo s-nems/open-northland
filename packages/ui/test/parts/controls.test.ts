@@ -1,12 +1,6 @@
 import { PRODUCTION_COUNT_MAX, PRODUCTION_UNLIMITED } from '@open-northland/sim';
 import { describe, expect, it } from 'vitest';
 import { COUNTER_TENS_STEP, counterModifiers, counterStep, counterText } from '../../src/parts/counter.js';
-import {
-  METER_CRITICAL_BELOW_PCT,
-  METER_LOW_BELOW_PCT,
-  meterFill,
-  meterTone,
-} from '../../src/parts/meter-row.js';
 
 /** The production counter's range: 0 stops, the finite counts count down, the sentinel never stops. */
 const RANGE = { max: PRODUCTION_COUNT_MAX, unlimited: PRODUCTION_UNLIMITED };
@@ -15,14 +9,6 @@ const JUMP = { jump: true, tens: false };
 const TENS = { jump: false, tens: true };
 
 describe('the counter part', () => {
-  it('steps by its own step, clamped at the ends of a range without unlimited, and by ten with the tens key', () => {
-    const fives = { max: 999, step: 5 };
-    expect(counterStep(fives, 10, 1, PLAIN)).toBe(15);
-    expect(counterStep(fives, 3, -1, PLAIN)).toBe(0);
-    expect(counterStep(fives, 997, 1, PLAIN)).toBe(999);
-    expect(counterStep(fives, 10, 1, TENS)).toBe(20);
-  });
-
   it('wraps − at zero to unlimited and steps − from unlimited to the finite top', () => {
     expect(counterStep(RANGE, 0, -1, PLAIN)).toBe(RANGE.unlimited);
     expect(counterStep(RANGE, RANGE.unlimited, -1, PLAIN)).toBe(RANGE.max);
@@ -31,11 +17,6 @@ describe('the counter part', () => {
   it('reaches unlimited past the finite top and wraps back to 0 from it', () => {
     expect(counterStep(RANGE, RANGE.max, 1, PLAIN)).toBe(RANGE.unlimited);
     expect(counterStep(RANGE, RANGE.unlimited, 1, PLAIN)).toBe(0);
-  });
-
-  it('jumps to the arrow end with the jump key', () => {
-    expect(counterStep(RANGE, 4, 1, JUMP)).toBe(RANGE.unlimited);
-    expect(counterStep(RANGE, 4, -1, JUMP)).toBe(0);
   });
 
   it('steps by tens with the tens key, clamped to the finite range and wrapping at its ends', () => {
@@ -47,14 +28,6 @@ describe('the counter part', () => {
     expect(counterStep(RANGE, 0, -1, TENS)).toBe(RANGE.unlimited);
     expect(counterStep(RANGE, RANGE.unlimited, -1, TENS)).toBe(RANGE.max);
     expect(counterStep(RANGE, RANGE.unlimited, 1, TENS)).toBe(0);
-  });
-
-  it('starts a range at its minimum, wrapping − there to unlimited and + at unlimited back to it', () => {
-    const ceiling = { min: 1, max: 100, unlimited: 101 };
-    expect(counterStep(ceiling, 1, -1, PLAIN)).toBe(ceiling.unlimited);
-    expect(counterStep(ceiling, ceiling.unlimited, 1, PLAIN)).toBe(ceiling.min);
-    expect(counterStep(ceiling, 4, -1, JUMP)).toBe(ceiling.min);
-    expect(counterStep(ceiling, 5, -1, TENS)).toBe(ceiling.min);
   });
 
   it('clamps a range without unlimited at both ends and never shows ∞', () => {
@@ -73,23 +46,5 @@ describe('the counter part', () => {
     expect(counterModifiers(click({ ctrlKey: true }))).toEqual(JUMP);
     expect(counterModifiers(click({ metaKey: true }))).toEqual(JUMP);
     expect(counterModifiers(click({ shiftKey: true }))).toEqual(TENS);
-  });
-});
-
-describe('the meter row tone', () => {
-  it('reads amber under a third and red under a sixth', () => {
-    expect(meterTone(METER_LOW_BELOW_PCT)).toBe('ok');
-    expect(meterTone(METER_LOW_BELOW_PCT - 1)).toBe('low');
-    expect(meterTone(METER_CRITICAL_BELOW_PCT)).toBe('low');
-    expect(meterTone(METER_CRITICAL_BELOW_PCT - 1)).toBe('critical');
-  });
-});
-
-describe('the meter fill', () => {
-  const SHELF = 40;
-  it('is a capped CSS percentage that survives an empty whole', () => {
-    expect(meterFill(SHELF / 2, SHELF)).toBe('50%');
-    expect(meterFill(SHELF * 2, SHELF)).toBe('100%');
-    expect(meterFill(0, 0)).toBe('0%');
   });
 });

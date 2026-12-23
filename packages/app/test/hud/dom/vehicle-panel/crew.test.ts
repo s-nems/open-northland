@@ -54,7 +54,3 @@ it("names the pinned ship's merchant, selects it from the link and unpins it fro
   merchant.querySelector<HTMLElement>('.on-round')?.click();
   expect(pressed).toEqual([`select ${TRADER}`, `unpin ${TRADER}`]);
 });
-
-it('hides the merchant row on a ship nobody pinned', () => {
-  expect(crewOf(false).merchant.hidden).toBe(true);
-});

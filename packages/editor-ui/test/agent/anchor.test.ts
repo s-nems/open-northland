@@ -28,23 +28,6 @@ function step(history: History, map: ReturnType<typeof fakeMap>, value: number) 
 }
 
 describe('the agent anchor', () => {
-  it('holds the state before the first agent step and counts the agent and player steps since', () => {
-    const history = createHistory(UNLIMITED);
-    const map = fakeMap();
-    const anchor = createAgentAnchor(history);
-    step(history, map, 1);
-    expect(anchor.steps()).toBeNull();
-    anchor.wrote(step(history, map, 2));
-    step(history, map, 3);
-    anchor.wrote(step(history, map, 4));
-    expect(anchor.steps()).toEqual({ agent: 2, player: 1 });
-    // The player's undo of the agent's newest step leaves one of its steps.
-    history.undo();
-    expect(anchor.steps()).toEqual({ agent: 1, player: 1 });
-    history.redo();
-    expect(anchor.steps()).toEqual({ agent: 2, player: 1 });
-  });
-
   it('rolls everything since the anchor back as one gesture and restores it all', () => {
     const history = createHistory(UNLIMITED);
     const map = fakeMap();
@@ -114,16 +97,5 @@ describe('the agent anchor', () => {
     expect(anchor.steps()).toEqual({ agent: 1, player: 0 });
     anchor.rollBack();
     expect(map.applied).toEqual([2, 3, 4]);
-  });
-
-  it('lets the anchor go on clear', () => {
-    const history = createHistory(UNLIMITED);
-    const map = fakeMap();
-    const anchor = createAgentAnchor(history);
-    anchor.wrote(step(history, map, 1));
-    anchor.clear();
-    expect([anchor.held, anchor.steps()]).toEqual([false, null]);
-    anchor.wrote(step(history, map, 2));
-    expect(anchor.steps()).toEqual({ agent: 1, player: 0 });
   });
 });

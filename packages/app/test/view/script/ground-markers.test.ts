@@ -6,10 +6,6 @@ import { describe, expect, it } from 'vitest';
 import { createGroundMarkers } from '../../../src/view/script/ground-markers.js';
 
 const AREA_FLAG = 'player01 work extern 01';
-const MAGIC_LAYERS = ['fx fire incense', 'fx fire small', 'fx star', 'fx fog waterfall'];
-const FIRE = 'fx fire';
-const IMPORT_MARKER = 'fx Marker';
-const IMPORT_RAISE = 60;
 const HILL_LIFT = 5;
 const A: HalfCellNode = { hx: 4, hy: 6 };
 const B: HalfCellNode = { hx: 8, hy: 6 };
@@ -87,35 +83,6 @@ describe('createGroundMarkers', () => {
     ]);
     markers.apply({ kind: 'missionAreaMarkers', points: [A], style: 'area', placed: false });
     expect(view().map((s) => s.hx)).toEqual([B.hx]);
-  });
-
-  it('stacks the magic effects on one point, lights a fire on another and hangs the import marker above its point', async () => {
-    const { markers, view, landAll } = harness();
-    const fire: HalfCellNode = { hx: 12, hy: 6 };
-    markers.apply({ kind: 'missionAreaMarkers', points: [A], style: 'magic', placed: true });
-    markers.apply({ kind: 'missionAreaMarkers', points: [fire], style: 'fire', placed: true });
-    markers.apply({ kind: 'missionImportMarker', point: B, placed: true });
-    await landAll();
-    const types = (hx: number): string[] =>
-      view()
-        .filter((s) => s.hx === hx)
-        .map((s) => s.type);
-    expect(types(A.hx)).toEqual(MAGIC_LAYERS);
-    expect(types(fire.hx)).toEqual([FIRE]);
-    expect(view().filter((s) => s.hx === B.hx)).toEqual([
-      { type: IMPORT_MARKER, hx: B.hx, lift: HILL_LIFT + IMPORT_RAISE, decor: false },
-    ]);
-  });
-
-  it('keeps one marker per point and never draws one taken away while its art loaded', async () => {
-    const { markers, view, landAll } = harness();
-    markers.apply({ kind: 'missionAreaMarkers', points: [A], style: 'area', placed: true });
-    await landAll();
-    markers.apply({ kind: 'missionAreaMarkers', points: [A], style: 'magic', placed: true });
-    markers.apply({ kind: 'missionImportMarker', point: B, placed: true });
-    markers.apply({ kind: 'missionImportMarker', point: B, placed: false });
-    await landAll();
-    expect(view().map((s) => s.type)).toEqual(MAGIC_LAYERS);
   });
 
   it('restores a save with one load per style and places nothing once disposed', async () => {

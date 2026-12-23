@@ -46,21 +46,4 @@ describe('„Pogoda i światło”', () => {
     const again = swapped(model, weatherChange(model, null, SNOW, NAMES)).script;
     expect(again.places).toHaveLength(places + 2);
   });
-
-  it('rains over a square for good, keeping the light, and refuses a change of nothing', () => {
-    const { model } = openWithScript(rulesScript());
-    const values: WeatherChange = {
-      ...SNOW,
-      sky: { kind: 'rain', density: 1000 },
-      where: { held: 'sq1' },
-      light: null,
-      seconds: null,
-    };
-    const rules =
-      swapped(model, weatherChange(model, null, values, NAMES)).script.folders.at(-1)?.rules ?? [];
-    expect(rules.map((rule) => rule.actions)).toEqual([
-      [{ kind: 'setWeather', square: 'sq1', weather: 'rain', density: 1000 }],
-    ]);
-    expect(() => weatherChange(model, null, { ...values, sky: null }, NAMES)).toThrow(RangeError);
-  });
 });

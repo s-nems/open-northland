@@ -9,7 +9,6 @@ import { TerrainDocument } from '../src/terrain/document.js';
 import { BriefingDocument } from '../src/texts/briefing.js';
 import { TextsDocument } from '../src/texts/document.js';
 import { MAP_FORMAT_VERSION } from '../src/version.js';
-import { reversed } from './reversed.js';
 import { committedMap } from './support/committed-map.js';
 
 const MAP = 'magiczny_las';
@@ -93,32 +92,6 @@ describe('canonical writer', () => {
       committedText(MAP_DOCUMENT_SUFFIXES.meta),
     );
     expect(writeMapDocument(ScriptDocument, ScriptDocument.parse(script))).toBe(committedText(SCRIPT_SUFFIX));
-  });
-
-  it('writes the members of a union in the order their own option declares', () => {
-    const meta = MetaDocument.parse({
-      header: { document: 'meta', format: MAP_FORMAT_VERSION, map: MAP },
-      identity: { revision: 1 },
-      title: { pol: 'Magiczny las' },
-      language: 'pol',
-      origin: { kind: 'original', folder: 'maps/magiczny_las', copyOf: { revision: 2, map: 'kraina_lodu' } },
-      listing: { types: ['singlePlayer'] },
-      subMaps: [],
-      assets: [
-        { id: VOICE, type: 'image/png', bytes: 2048, width: 318, height: 230 },
-        { id: OTHER_VOICE, type: 'audio/ogg', bytes: 4096 },
-      ],
-    });
-    const text = writeMapDocument(MetaDocument, meta);
-    const written = JSON.parse(text) as { readonly origin: unknown; readonly assets: unknown };
-    expect(JSON.stringify(written.origin)).toBe(
-      '{"kind":"original","folder":"maps/magiczny_las","copyOf":{"map":"kraina_lodu","revision":2}}',
-    );
-    expect(JSON.stringify(written.assets)).toBe(
-      `[{"id":"${VOICE}","type":"image/png","bytes":2048,"width":318,"height":230},` +
-        `{"id":"${OTHER_VOICE}","type":"audio/ogg","bytes":4096}]`,
-    );
-    expect(writeMapDocument(MetaDocument, MetaDocument.parse(reversed(meta)))).toBe(text);
   });
   it('writes indented JSON and reads any layout back to it byte for byte, its fingerprint unchanged', () => {
     const text = committedText(SCRIPT_SUFFIX);

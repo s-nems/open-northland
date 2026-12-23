@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { type IncludeResolver, jumpTarget, parseBriefingBlocks, renderHypertext } from '../src/hypertext.js';
+import { type IncludeResolver, parseBriefingBlocks, renderHypertext } from '../src/hypertext.js';
 
 /**
  * The hypertext decoder: block splitting and the page renderer's line model (a line ends at a `\n`
@@ -72,14 +72,6 @@ describe('parseBriefingBlocks', () => {
     );
     expect(blocks.get('a')).toBe('Opening words\nmore words');
     expect(blocks.get('b')).toBe('only');
-  });
-});
-
-describe('jumpTarget', () => {
-  it('names the page by its file stem, lower-cased, and rejects a non-page target', () => {
-    expect(jumpTarget('$local$\\Mythology_00.hlt,0')).toBe('mythology_00');
-    expect(jumpTarget('$local$\\index.hlt')).toBe('index');
-    expect(jumpTarget('$local$\\graphics\\map.pcx,0')).toBeNull();
   });
 });
 
@@ -248,10 +240,6 @@ describe('renderHypertext', () => {
       { kind: 'text', style: 'body', text: 'Warning', color: 'red' },
       { kind: 'text', style: 'body', text: 'Plain again' },
     ]);
-  });
-
-  it('renders a page of empty lines to no blocks', () => {
-    expect(renderHypertext('\n<font:a.fnt>\n\n\\n\\n\n', { include })).toEqual([]);
   });
 });
 

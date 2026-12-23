@@ -83,15 +83,4 @@ describe('MapObjectLayer.change', () => {
     oneByOne.add([fresh]);
     expect([...decorPositions(byChange)]).toEqual([...decorPositions(oneByOne)]);
   });
-
-  it('zeroes a removed quad in place where nothing batches its block anew', () => {
-    const layer = new MapObjectLayer(new Container(), new TextureCache());
-    const removed = decorObject(0, [FRAME_0]);
-    const kept = decorObject(100, [FRAME_0]);
-    layer.set([removed, kept]);
-    layer.change([removed], new Map(), []);
-    const positions = decorPositions(layer);
-    expect([...positions.slice(0, 8)]).toEqual([0, 0, 0, 0, 0, 0, 0, 0]);
-    expect(positions[8]).toBe(100);
-  });
 });

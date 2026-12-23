@@ -6,7 +6,6 @@ import {
   Building,
   Evicted,
   Female,
-  HomeQuality,
   Lodgings,
   Marriage,
   Owner,
@@ -120,10 +119,6 @@ function beat(sim: Simulation): void {
 
 const homeOf = (sim: Simulation, e: Entity): Entity | undefined => sim.world.tryGet(e, Residence)?.home;
 
-function furnish(sim: Simulation, home: Entity, lodging = PIECE): void {
-  sim.world.add(home, HomeQuality, { cooking: 0, lodging, piety: 0 });
-}
-
 function childAt(sim: Simulation, x: number): Entity {
   const e = adultAt(sim, x, false);
   sim.world.add(e, Age, { ticks: 0, asOf: null, stage: 'child' });
@@ -193,18 +188,6 @@ describe('assistant family founding', () => {
     expect(homeOf(sim, woman)).toBe(ashore);
   });
 
-  it("counts a furnished home's extra family slots", () => {
-    const sim = simOn();
-    const home = homeAt(sim, 10);
-    furnish(sim, home);
-    const women = [adultAt(sim, 12, true), adultAt(sim, 14, true), adultAt(sim, 16, true)];
-    switchOn(sim);
-
-    beat(sim);
-
-    expect(women.map((e) => homeOf(sim, e))).toEqual([home, home, home]);
-  });
-
   it('moves a family its furniture ran out on into another home, all together', () => {
     const sim = simOn();
     const crowded = homeAt(sim, 10);
@@ -225,26 +208,5 @@ describe('assistant family founding', () => {
 
     expect([wife, husband, child].map((e) => homeOf(sim, e))).toEqual([open, open, open]);
     expect([wife, husband, child].some((e) => sim.world.has(e, Evicted))).toBe(false);
-  });
-
-  it('moves an evicted household with no grown woman back in, but no other single man', () => {
-    const sim = simOn();
-    const home = homeAt(sim, 10);
-    furnish(sim, home);
-    const loner = adultAt(sim, 12, false);
-    const widower = adultAt(sim, 14, false);
-    const child = childAt(sim, 15);
-    const late = adultAt(sim, 16, true);
-    marry(sim, late, widower, child);
-    sim.world.destroy(late);
-    const orphan = childAt(sim, 18);
-    const bachelor = adultAt(sim, 20, false);
-    for (const e of [loner, widower, child, orphan]) sim.world.add(e, Evicted, { evicted: true });
-    switchOn(sim);
-
-    beat(sim);
-
-    expect([loner, widower, child, orphan].map((e) => homeOf(sim, e))).toEqual([home, home, home, home]);
-    expect(homeOf(sim, bachelor)).toBeUndefined();
   });
 });

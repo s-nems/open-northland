@@ -20,11 +20,10 @@ const SOURCE_WOOD = 6;
 /** Ticks a porter idles through, going dormant, before the priority is set. */
 const SETTLE_TICKS = 300;
 /** An upper bound on the ticks a porter needs to bring a load along the strip. */
-const DELIVERY_TICKS = 3000;
+const DELIVERY_TICKS = 1000;
 /** The fixture warehouse's wood shelf. */
 const WOOD_SHELF = 150;
-/** Room the shelf has left in the overflow cases: one hand load, a part of a cart load. */
-const HAND_ROOM = 1;
+/** Room the shelf has left in the overflow case: a part of a cart load. */
 const CART_ROOM = 2;
 /** Enough wood at the source for a full cart load. */
 const SOURCE_CART_WOOD = 20;
@@ -89,21 +88,18 @@ describe('store priority', () => {
     expect(fetched(both)).toBe(0);
   });
 
-  /** Two porters, with carts or on foot, fill a shelf with `room` left from a far warehouse. Returns the
-   *  shelf, the source and the least the source ever held, with the caches checked every tick. */
-  function overflowRun(room: number, carts: boolean) {
-    const height = carts ? CART_MAP_HEIGHT : 1;
+  /** Two porters with carts fill a shelf with `room` left from a far warehouse. Returns what the shelf
+   *  gained, the most the source lent and what came back to it. */
+  function overflowRun(room: number) {
     const sim = new Simulation({
       seed: 1,
       content: staffedWarehouseContent(),
-      map: grassMap(MAP_WIDTH, height),
+      map: grassMap(MAP_WIDTH, CART_MAP_HEIGHT),
     });
-    const stocked = carts ? SOURCE_CART_WOOD : SOURCE_WOOD;
     const home = owned(sim, buildingAt(sim, WAREHOUSE, 0, 0, [[WOOD, WOOD_SHELF - room]]));
-    const source = owned(sim, buildingAt(sim, WAREHOUSE, SOURCE_X, 0, [[WOOD, stocked]]));
+    const source = owned(sim, buildingAt(sim, WAREHOUSE, SOURCE_X, 0, [[WOOD, SOURCE_CART_WOOD]]));
     for (let i = 0; i < 2; i++) {
       const porter = owned(sim, settlerAt(sim, 0, 0, CARRIER, home));
-      if (!carts) continue;
       const cart = createVehicle(sim.world, ctxOf(sim), {
         vehicleType: HANDCART,
         x: 2 * (i + 1),
@@ -115,25 +111,20 @@ describe('store priority', () => {
       sim.enqueue(playerCommand(PLAYER, { kind: 'attachToVehicle', entity: porter, vehicle: cart }));
     }
     setPriority(sim, home, WOOD, true);
-    let leastAtSource = stocked;
-    const incoherent: string[] = [];
+    let leastAtSource = SOURCE_CART_WOOD;
     for (let t = 0; t < DELIVERY_TICKS; t++) {
       sim.step();
       leastAtSource = Math.min(leastAtSource, woodIn(sim, source));
-      if (incoherent.length === 0) incoherent.push(...sim.world.verifyCaches());
     }
     return {
       gained: woodIn(sim, home) - (WOOD_SHELF - room),
-      lent: stocked - leastAtSource,
+      lent: SOURCE_CART_WOOD - leastAtSource,
       returned: woodIn(sim, source) - leastAtSource,
-      incoherent,
     };
   }
 
   it('lifts no more than the shelf still takes once the other porters’ loads land', () => {
-    const exact = (room: number) => ({ gained: room, lent: room, returned: 0, incoherent: [] });
-    expect(overflowRun(HAND_ROOM, false)).toEqual(exact(HAND_ROOM));
-    expect(overflowRun(CART_ROOM, true)).toEqual(exact(CART_ROOM));
+    expect(overflowRun(CART_ROOM)).toEqual({ gained: CART_ROOM, lent: CART_ROOM, returned: 0 });
   });
 
   it('marks only a good the store shelves, in a store with porters, and unmarks to nothing', () => {

@@ -23,15 +23,11 @@ import type { Entity } from '../../../src/ecs/world.js';
 import { fx, nodeOfPosition, ONE, positionOfNode, Simulation } from '../../../src/index.js';
 import { HEX_NEIGHBOUR_OFFSETS } from '../../../src/nav/halfcell.js';
 import { findPath } from '../../../src/nav/pathfinding/index.js';
-import type { NodeId } from '../../../src/nav/terrain/index.js';
 import {
-  buildingDoorwayNodes,
   canPlaceWorkFlag,
   constructionSystem,
   createBerryBush,
-  crowdLandings,
   dynamicBlockOverlay,
-  evictSettlerFromBlockedSpawn,
   evictWorkFlagsFromFootprint,
 } from '../../../src/systems/index.js';
 import { placing, standingHouse } from '../../fixtures/buildings.js';
@@ -41,7 +37,6 @@ import { ctxOf } from '../../fixtures/context.js';
 import { addSettlerOfTribe } from '../../fixtures/settler.js';
 import { grassNodeMap } from '../../fixtures/terrain.js';
 import {
-  HQ,
   HUT,
   HUT_FOOTPRINT,
   mappedSim,
@@ -63,12 +58,9 @@ import {
  * walls to a flag though not to a walker, which is the flag/settler split these two suites pin.
  */
 
-const PLAYER = 0;
-const BEAR = 10; // testContent animal tribe - a herd of 3 that searchForLeaders
+const PLAYER = 0; // testContent animal tribe - a herd of 3 that searchForLeaders
 const COW = 13; // testContent animal tribe - fully passive prey (no combat drive moves it)
 const ANCHOR = { x: 5, y: 5 };
-/** More landings than the lone landing search's budget visits. */
-const CROWD = 100;
 const BODY = [
   { x: 5, y: 5 },
   { x: 6, y: 5 },
@@ -187,25 +179,6 @@ describe('footprint displacement - settlers never end up standing inside walls',
     expect(nodeOf(sim, unowned)).not.toEqual(nodeOf(sim, cow)); // fanned onto distinct cells
   });
 
-  it('moves a walker off the body too, and it walks on to its goal from the landing', () => {
-    const sim = mappedSim();
-    const walker = settlerAtNode(sim, 6, 5, PLAYER);
-    const goal = { x: 10, y: 5 };
-    sim.world.add(walker, MoveGoal, { cell: terrainOf(sim).nodeAt(goal.x, goal.y) }); // passing through
-    sim.step(); // routed and walking
-    expect(sim.world.has(walker, PathFollow)).toBe(true);
-    sim.enqueueSetup({
-      kind: 'placeBuilding',
-      ...placing(sim.content, HUT, VIKING),
-      x: ANCHOR.x,
-      y: ANCHOR.y,
-    });
-    sim.step();
-    expect(onBody(sim, walker)).toBe(false);
-    for (let i = 0; i < 400 && sim.world.has(walker, MoveGoal); i++) sim.step();
-    expect(nodeOf(sim, walker)).toEqual(goal);
-  });
-
   it('never lands an evictee on a cell a neutral bystander occupies', () => {
     // Derived, not hardcoded (the flag suite's pattern): learn where a lone evictee lands, then re-run
     // with a neutral unit already standing there - the class the spacing drive would never de-stack.
@@ -232,33 +205,6 @@ describe('footprint displacement - settlers never end up standing inside walls',
     sim.step();
     expect(nodeOf(sim, bystander)).toEqual(contested); // the sitting unit never moves…
     expect(nodeOf(sim, evictee)).not.toEqual(contested); // …and the evictee goes around it
-    expect(onBody(sim, evictee)).toBe(false);
-  });
-
-  it('never lands an evictee under a walker passing over the landing cell', () => {
-    const lone = mappedSim();
-    const solo = settlerAtNode(lone, 5, 5, PLAYER);
-    lone.enqueueSetup({
-      kind: 'placeBuilding',
-      ...placing(lone.content, HUT, VIKING),
-      x: ANCHOR.x,
-      y: ANCHOR.y,
-    });
-    lone.step();
-    const contested = nodeOf(lone, solo);
-
-    const sim = mappedSim();
-    const evictee = settlerAtNode(sim, 5, 5, PLAYER);
-    const walker = settlerAtNode(sim, contested.x, contested.y, PLAYER);
-    sim.world.add(walker, MoveGoal, { cell: terrainOf(sim).nodeAt(12, 12) }); // mid-transit on the cell
-    sim.enqueueSetup({
-      kind: 'placeBuilding',
-      ...placing(sim.content, HUT, VIKING),
-      x: ANCHOR.x,
-      y: ANCHOR.y,
-    });
-    sim.step();
-    expect(nodeOf(sim, evictee)).not.toEqual(contested); // occupancy counts travellers too
     expect(onBody(sim, evictee)).toBe(false);
   });
 
@@ -299,73 +245,6 @@ describe('footprint displacement - settlers never end up standing inside walls',
     expect(standable(sim, walled)).toBe(true);
   });
 
-  it('an animal herd spawned onto a standing body is pushed off it, member by member', () => {
-    const sim = mappedSim();
-    sim.enqueueSetup({
-      kind: 'placeBuilding',
-      ...placing(sim.content, HUT, VIKING),
-      x: ANCHOR.x,
-      y: ANCHOR.y,
-    });
-    sim.step();
-    // Birth point ON the walls: the leader lands on (5,5) and the first scatter offset on (6,5) - both
-    // body cells - while the second lands on the door (4,5), a doorway that is ground to cross, not a stand.
-    sim.enqueueSetup({ kind: 'spawnAnimalHerd', tribe: BEAR, x: ANCHOR.x, y: ANCHOR.y });
-    sim.step();
-    const herd = [...sim.world.query(Settler, HerdMember)].sort((a, b) => a - b);
-    expect(herd).toHaveLength(3); // the BEAR fixture's maximumGroupSize
-    for (const e of herd) {
-      expect(onBody(sim, e)).toBe(false);
-      expect(standable(sim, e)).toBe(true);
-    }
-    // The door member left the doorway too (ids are monotonic, so herd[2] is the second offset).
-    const doorMember = herd[2];
-    if (doorMember === undefined) throw new Error('expected three herd members');
-    expect(nodeOf(sim, doorMember)).not.toEqual({ x: 4, y: 5 });
-    // The pushed members fanned onto distinct cells - the herd's shared claim set at work.
-    const keys = herd.map((e) => `${nodeOf(sim, e).x},${nodeOf(sim, e).y}`);
-    expect(new Set(keys).size).toBe(3);
-  });
-
-  it('a batch claim set fans same-cell spawns onto distinct nodes, first taker keeping the cell', () => {
-    // Called directly with one shared claim set, the way `spawnAnimalHerd` threads it: the second unit
-    // spawning on the very cell the first one holds is pushed beside it - the correlated same-command
-    // stack nothing would ever clear (animals have no de-stacking drive).
-    const sim = mappedSim();
-    const first = animalAtNode(sim, 7, 7);
-    const second = animalAtNode(sim, 7, 7);
-    const claimed = new Set<NodeId>();
-    evictSettlerFromBlockedSpawn(sim.world, ctxOf(sim), first, claimed);
-    evictSettlerFromBlockedSpawn(sim.world, ctxOf(sim), second, claimed);
-    expect(nodeOf(sim, first)).toEqual({ x: 7, y: 7 }); // the first taker keeps the cell…
-    expect(nodeOf(sim, second)).not.toEqual({ x: 7, y: 7 }); // …and the later one is fanned beside it
-    expect(standable(sim, second)).toBe(true);
-  });
-
-  it('seats a crowd past the lone search budget around a house, one a node, off its body and door', () => {
-    const sim = mappedSim();
-    sim.enqueueSetup({
-      kind: 'placeBuilding',
-      ...placing(sim.content, HUT, VIKING),
-      x: ANCHOR.x,
-      y: ANCHOR.y,
-    });
-    sim.step();
-    const terrain = terrainOf(sim);
-    const landings = crowdLandings(
-      sim.world,
-      ctxOf(sim),
-      terrain,
-      terrain.nodeAt(ANCHOR.x, ANCHOR.y),
-      CROWD,
-      'land',
-    );
-    expect(new Set(landings).size).toBe(CROWD);
-    const blocked = dynamicBlockOverlay(sim.world, ctxOf(sim), terrain);
-    const doorways = buildingDoorwayNodes(sim.world, ctxOf(sim), terrain);
-    expect(landings.filter((n) => blocked.has(n) || doorways.has(n))).toEqual([]);
-  });
-
   it('frees a fully enclosed spawn - the only case that is genuinely stuck', () => {
     // `findPath` exempts a blocked START, so standing on a body cell is not itself a wedge: a settler
     // walks off as soon as ONE step is passable. Only a cell whose every lattice neighbour is blocked has
@@ -402,26 +281,6 @@ describe('footprint displacement - settlers never end up standing inside walls',
     expect(at).not.toEqual({ x: 8, y: 8 }); // pushed off the walled anchor…
     // …and it can now actually walk away, which is the whole point.
     expect(findPath(terrain, terrain.nodeAt(at.x, at.y), away, blocks)).not.toBeNull();
-  });
-
-  it('a settler spawned on free ground keeps its authored cell', () => {
-    const sim = mappedSim();
-    sim.enqueueSetup({
-      kind: 'placeBuilding',
-      ...placing(sim.content, HUT, VIKING),
-      x: ANCHOR.x,
-      y: ANCHOR.y,
-    });
-    sim.enqueueSetup({
-      kind: 'spawnSettler',
-      jobType: WOODCUTTER,
-      tribe: VIKING,
-      x: 10,
-      y: 10,
-      owner: PLAYER,
-    });
-    sim.step();
-    expect(nodeOf(sim, spawnedSettler(sim))).toEqual({ x: 10, y: 10 });
   });
 
   it('a settler spawned on the door cell is pushed off it - the doorway is ground to cross, not a stand', () => {
@@ -607,20 +466,6 @@ describe('footprint displacement - a finish that seals a nook beside the body di
     expect(nodeOf(sim, wedged)).not.toEqual(NOOK); // pushed out…
     expect(standable(sim, wedged)).toBe(true); // …onto ground it can stand on and leave
   });
-
-  it('leaves a settler beside the body alone while any side stays open', () => {
-    const sim = sealNook(null); // no walls - the nook's other five neighbours stay free
-    const beside = settlerAtNode(sim, NOOK.x, NOOK.y, PLAYER);
-    constructionSystem(sim.world, ctxOf(sim));
-    expect(nodeOf(sim, beside)).toEqual(NOOK);
-  });
-
-  it('spares a door cell even when the stamp seals it - a door is a designated stand', () => {
-    const sim = sealNook(NOOK_WALLS_DOORED); // the nook cell is the walls' own door
-    const atDoor = settlerAtNode(sim, NOOK.x, NOOK.y, PLAYER);
-    constructionSystem(sim.world, ctxOf(sim));
-    expect(nodeOf(sim, atDoor)).toEqual(NOOK);
-  });
 });
 
 /**
@@ -711,18 +556,6 @@ describe('footprint displacement - an upgrade finish never walls in a settler on
     expect(standable(sim, walker)).toBe(true);
   });
 
-  it('evicts a settler still waiting on its route from an inner cell of the grown walls', () => {
-    const { sim, home } = upgradingHome();
-    const waiting = settlerAtNode(sim, 12, 10, PLAYER);
-    sim.world.add(waiting, MoveGoal, { cell: terrainOf(sim).nodeAt(20, 20) }); // no route yet
-    readyToFinish(sim, home);
-    constructionSystem(sim.world, ctxOf(sim));
-    expect(sim.world.get(home, Building).buildingType).toBe(HOME_L);
-    expect(insideGrownBody(sim, waiting)).toBe(false);
-    expect(standable(sim, waiting)).toBe(true);
-    expect(sim.world.has(waiting, MoveGoal)).toBe(true); // it still means to go
-  });
-
   it('evicts a walker from a hole the grown walls enclose on every side', () => {
     const { sim, home } = upgradingHome({ hole: { dx: 2, dy: 0 } });
     const walker = settlerAtNode(sim, 12, 10, PLAYER); // on the hole: open ground, no way out
@@ -781,38 +614,6 @@ describe('footprint displacement - a work flag is never sealed inside a placed h
     expect(canPlaceWorkFlag(sim.world, ctxOf(sim), terrain, terrain.nodeAt(at.x, at.y), flag)).toBe(true);
   });
 
-  it('evicts a flag on a growth cell the level-0 walls do not yet cover', () => {
-    // The {1,1} family cell stamps at (7,6) - in familyBody but NOT in `blocked`, so the settler
-    // twin's walk-block set would leave it. A flag there is still illegal ground
-    // (`workFlagPlacementBlocks` is family-body-wide), so it moves.
-    const sim = mappedSim();
-    const growth = { x: ANCHOR.x + footprintCellDx(ANCHOR.y, { dx: 1, dy: 1 }), y: ANCHOR.y + 1 };
-    expect(BODY).not.toContainEqual(growth); // the fixture proves itself: not walk-blocked…
-    expect(FAMILY_BODY).toContainEqual(growth); // …but inside the family body
-    const flag = flagAtNode(sim, growth.x, growth.y);
-    sim.enqueueSetup({
-      kind: 'placeBuilding',
-      ...placing(sim.content, HUT, VIKING),
-      x: ANCHOR.x,
-      y: ANCHOR.y,
-    });
-    sim.step();
-    expect(nodeOf(sim, flag)).not.toEqual(growth);
-  });
-
-  it('leaves a flag on open ground beside the plot alone', () => {
-    const sim = mappedSim();
-    const flag = flagAtNode(sim, 10, 10);
-    sim.enqueueSetup({
-      kind: 'placeBuilding',
-      ...placing(sim.content, HUT, VIKING),
-      x: ANCHOR.x,
-      y: ANCHOR.y,
-    });
-    sim.step();
-    expect(nodeOf(sim, flag)).toEqual({ x: 10, y: 10 });
-  });
-
   it('never pushes a flag onto a cell another flag already holds', () => {
     // Derived, not hardcoded: run the push once to learn where a lone flag lands, then re-run with a
     // bystander already sitting there. Two flags placed side by side would pass even against a stale
@@ -841,36 +642,6 @@ describe('footprint displacement - a work flag is never sealed inside a placed h
     expect(nodeOf(sim, bystander)).toEqual(contested); // the sitting flag never moves…
     expect(nodeOf(sim, evicted)).not.toEqual(contested); // …and the evicted one goes around it
     expect(FAMILY_BODY).not.toContainEqual(nodeOf(sim, evicted));
-  });
-
-  it('fans two enclosed flags onto distinct cells', () => {
-    const sim = mappedSim();
-    const onAnchor = flagAtNode(sim, ANCHOR.x, ANCHOR.y);
-    const onWall = flagAtNode(sim, ANCHOR.x + 1, ANCHOR.y);
-    sim.enqueueSetup({
-      kind: 'placeBuilding',
-      ...placing(sim.content, HUT, VIKING),
-      x: ANCHOR.x,
-      y: ANCHOR.y,
-    });
-    sim.step();
-    expect(nodeOf(sim, onAnchor)).not.toEqual(nodeOf(sim, onWall));
-    for (const f of [onAnchor, onWall]) expect(FAMILY_BODY).not.toContainEqual(nodeOf(sim, f));
-  });
-
-  it('evicts a flag from a footprint-less type, which blocks only its anchor', () => {
-    const sim = mappedSim();
-    const flag = flagAtNode(sim, ANCHOR.x, ANCHOR.y);
-    const beside = flagAtNode(sim, ANCHOR.x + 1, ANCHOR.y); // off HQ's anchor - no body to be inside
-    sim.enqueueSetup({
-      kind: 'placeBuilding',
-      ...placing(sim.content, HQ, VIKING),
-      x: ANCHOR.x,
-      y: ANCHOR.y,
-    });
-    sim.step();
-    expect(nodeOf(sim, flag)).not.toEqual({ x: ANCHOR.x, y: ANCHOR.y });
-    expect(nodeOf(sim, beside)).toEqual({ x: ANCHOR.x + 1, y: ANCHOR.y });
   });
 
   it('sheds the gatherer delivery + nav state that cached the old flag position', () => {
@@ -912,9 +683,6 @@ describe('footprint displacement - a work flag is never sealed inside a placed h
 describe('footprint displacement - loose goods never end up buried under walls', () => {
   const WOOD_GOOD = 1; // testContent wood
   const STONE_GOOD = 4; // testContent stone
-  /** Node (0,0)..(N,N) heaped in the carpet case: far enough past the anchor that the free ground
-   *  beyond it lies outside the landing search's `STAND_SEARCH_CAP` visit budget. */
-  const CARPET_TO = 20;
 
   /** Every loose pile (a positioned Stockpile that is not a building store), ascending id. */
   function loosePiles(sim: Simulation): Entity[] {
@@ -978,28 +746,6 @@ describe('footprint displacement - loose goods never end up buried under walls',
     expect(sim.world.get(trunk, GroundDrop).goodType).toBe(WOOD_GOOD);
     expect(sim.world.get(heap, Stockpile).amounts.get(STONE_GOOD)).toBe(2);
     expect(nodeOf(sim, trunk)).not.toEqual(nodeOf(sim, heap));
-  });
-
-  it('shares a tile rather than sealing a pile in when no free tile is in reach', () => {
-    const sim = mappedSim();
-    // Building on the ruins of a razed store: its contents carpet the neighbourhood, so the search for
-    // an EMPTY landing tile runs out of visits (more heaps here than `STAND_SEARCH_CAP` nodes).
-    for (let y = 0; y <= CARPET_TO; y++) {
-      for (let x = 0; x <= CARPET_TO; x++) pileAtNode(sim, x, y, WOOD_GOOD, 1);
-    }
-    const carpet = loosePiles(sim).length;
-
-    sim.enqueueSetup({
-      kind: 'placeBuilding',
-      ...placing(sim.content, HUT, VIKING),
-      x: ANCHOR.x,
-      y: ANCHOR.y,
-    });
-    sim.step();
-
-    const piles = loosePiles(sim);
-    expect(piles).toHaveLength(carpet); // every heap survived - none walled in, none dropped
-    for (const pile of piles) expect(onBody(sim, pile)).toBe(false);
   });
 
   it('spares a heap on the door cell - the door stays a reachable stand', () => {

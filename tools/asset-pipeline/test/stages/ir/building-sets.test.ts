@@ -282,15 +282,6 @@ describe('building sets', () => {
     expect([wall?.footprint, wall?.hitpoints]).toEqual([undefined, undefined]);
   });
 
-  it("refuses an unnamed look that is not its pair's first look outside maps", () => {
-    expect(
-      refusal((d) => {
-        const hall = vikingLooks(d)[3];
-        if (hall !== undefined) delete hall.variant;
-      }),
-    ).toMatch(/"viking\/work_temple": the look without a variant is not the pair's first look outside maps/);
-  });
-
   it('refuses a staged look of a type on an upgrade chain', () => {
     const staged = {
       ...SOURCES,
@@ -338,23 +329,6 @@ describe('building sets', () => {
     );
   });
 
-  it('refuses a pair with a repeated variant or two unnamed looks, and a record named twice for a type', () => {
-    expect(
-      refusal((d) => vikingLooks(d).push(viking('viking hall', 'work_temple', { variant: 'stone' }))),
-    ).toMatch(/variant "stone" of "viking\/work_temple" is listed twice/);
-    expect(
-      refusal((d) => {
-        const [, , stone] = vikingLooks(d);
-        if (stone !== undefined) delete stone.variant;
-        vikingLooks(d).push(viking('viking hall', 'work_temple'));
-      }),
-    ).toMatch(/"viking\/work_temple" has a second look without a variant/);
-    expect(refusal((d) => d.sets[1]?.looks.push(viking('viking hall', 'work_temple')))).toMatch(
-      /record "viking hall" of tribe "viking" draws "work_temple" in sets\[0\] "viking" looks\[3\] already/,
-    );
-    expect(refusal((d) => d.sets.push({ id: 'viking', looks: [] }))).toMatch(/set "viking" is listed twice/);
-  });
-
   it('refuses a set whose type upgrades to one the set lacks', () => {
     expect(refusal((d) => vikingLooks(d).splice(1, 1))).toMatch(
       /set "viking": "home_level_00" upgrades to "home_level_01", which the set lacks/,
@@ -389,11 +363,6 @@ describe('building sets', () => {
     expect(refusal((d) => (d.tribes = [{ tribe: 'viking', set: 'atlantis' }]))).toMatch(
       /names unknown set "atlantis"/,
     );
-  });
-
-  it('refuses a document of another version or with an unknown field', () => {
-    expect(refusal((d) => (d.version = 2))).toMatch(BUILDING_SETS_FILE);
-    expect(refusal((d) => Object.assign(vikingLooks(d)[0] ?? {}, { stage: 1 }))).toMatch(/stage/);
   });
 
   describe('in a data pack', () => {

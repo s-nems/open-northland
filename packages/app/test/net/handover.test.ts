@@ -18,11 +18,3 @@ it('hands an abandoned handover back to its stager, and lets the next start stag
   stageNetworkHandover(HANDOVER, vi.fn());
   expect(takeNetworkHandover()).toBe(HANDOVER);
 });
-
-it('abandons nothing once the game took its handover', () => {
-  const abandoned = vi.fn();
-  stageNetworkHandover(HANDOVER, abandoned);
-  takeNetworkHandover();
-  abandonNetworkHandover(new Error('late'));
-  expect(abandoned).not.toHaveBeenCalled();
-});

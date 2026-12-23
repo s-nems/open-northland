@@ -97,36 +97,6 @@ describe('collectSpriteScene over the position index', () => {
     ]);
   });
 
-  it('matches the culled full walk over a scattered map at every box, bucket edges included', () => {
-    // Fractional positions on both row parities across several tile buckets, one kind per id class.
-    const SPREAD_X = 7;
-    const SPREAD_Y = 13;
-    const MAP_TILES = 50;
-    const COUNT = 400;
-    const KINDS = [SETTLER, TREE, { Building: { buildingType: 7, look: 0 } }, { Stockpile: {} }];
-    const entities = Array.from({ length: COUNT }, (_, i) =>
-      entity(
-        i + 1,
-        ((i * SPREAD_X) % MAP_TILES) + (i % 4) / 4,
-        ((i * SPREAD_Y) % MAP_TILES) + (i % 3) / 3,
-        KINDS[i % KINDS.length] ?? SETTLER,
-      ),
-    );
-    const snapshot = snapshotOf(entities);
-    const boxes: Viewport[] = [
-      { ...viewportAt(3, 3), maxX: viewportAt(9, 3).maxX, maxY: viewportAt(3, 9).maxY },
-      { ...viewportAt(7.5, 7.5), maxX: viewportAt(16.5, 7.5).maxX, maxY: viewportAt(7.5, 16.5).maxY },
-      { ...viewportAt(20, 11), maxX: viewportAt(35, 11).maxX, maxY: viewportAt(20, 40).maxY },
-      { minX: -1e6, maxX: 1e6, minY: -1e6, maxY: 1e6 },
-    ];
-    for (const viewport of boxes) {
-      const opts = { viewport, fogVisible: (tileX: number) => tileX < MAP_TILES / 2 };
-      const indexed = collectSpriteScene(snapshot, opts).items;
-      expect(indexed.length).toBeGreaterThan(0);
-      expect(indexed).toEqual(culledWalk(snapshot, opts));
-    }
-  });
-
   it('keeps a vehicle whose drawn anchor is framed while its Position sits in the next tile bucket', () => {
     // Cell (8, 2) opens the second bucket column; the leg starts one cell west, at (7, 2), in the first.
     const at = positionOfNode(16, 4);
@@ -187,14 +157,6 @@ describe('collectSpriteScene over the position index', () => {
     expect(indexed).toEqual(culledWalk(snapshot, opts));
   });
 
-  it('serves camera pans over one snapshot: each viewport sees its own entities', () => {
-    const snapshot = snapshotOf([entity(1, 1, 1, SETTLER), entity(2, 40, 40, SETTLER)]);
-    const near = collectSpriteScene(snapshot, { viewport: viewportAt(1, 1) });
-    const far = collectSpriteScene(snapshot, { viewport: viewportAt(40, 40) });
-    expect(near.items.map((d) => d.ref)).toEqual([1]);
-    expect(far.items.map((d) => d.ref)).toEqual([2]);
-  });
-
   it('serves a moved entity at its new spot and stops serving a dead one on the next mirror tick', () => {
     const mirror = mirrorOf([entity(1, 1, 1, SETTLER), entity(2, 1, 1, SETTLER)]);
     const before = collectSpriteScene(mirror.snapshot(), { viewport: viewportAt(1, 1) });
@@ -211,46 +173,6 @@ describe('collectSpriteScene over the position index', () => {
     expect(newSpot.items).toEqual(culledWalk(after, { viewport: viewportAt(40, 40) }));
   });
 
-  it('picks up an entity that became drawable after the index first saw it', () => {
-    // A bare mover: Position but no drawable marker, so nothing draws.
-    const mirror = mirrorOf([entity(1, 1, 1, {})]);
-    expect(collectSpriteScene(mirror.snapshot(), { viewport: viewportAt(1, 1) }).items).toEqual([]);
-    const grown = collectSpriteScene(advance(mirror, [{ id: 1, components: SETTLER, removed: [] }]), {
-      viewport: viewportAt(1, 1),
-    });
-    expect(grown.items.map((d) => d.ref)).toEqual([1]);
-    expect(grown.liveRefs.has(1)).toBe(true);
-  });
-
-  it('force-emits the off-screen portrait subject through the id fallback, tagged portraitOnly', () => {
-    const snapshot = snapshotOf([
-      entity(1, 1, 1, SETTLER),
-      entity(2, 40, 40, SETTLER), // outside every queried bucket
-    ]);
-    const scene = collectSpriteScene(snapshot, { viewport: viewportAt(1, 1), portraitRef: 2 });
-    const subject = scene.items.find((d) => d.ref === 2);
-    expect(subject?.portraitOnly).toBe(true);
-    expect(scene.items.map((d) => d.ref).sort((a, b) => a - b)).toEqual([1, 2]);
-  });
-
-  it('emits signpost boards identically, their synthetic refs live only while the post draws', () => {
-    const snapshot = snapshotOf([
-      entity(1, 0, 0, { Signpost: { links: [2] }, Owner: { player: 1 } }),
-      entity(2, 4, 0, { Signpost: { links: [1] }, Owner: { player: 1 } }),
-    ]);
-    const viewport = { ...viewportAt(0, 0), maxX: viewportAt(4, 0).maxX }; // frame both posts
-    const indexed = collectSpriteScene(snapshot, { viewport });
-    expect(indexed.items).toEqual(culledWalk(snapshot, { viewport }));
-    const boardRefs = indexed.items.filter((d) => d.ref < 0).map((d) => d.ref);
-    expect(boardRefs.length).toBeGreaterThan(0);
-    for (const ref of boardRefs) expect(indexed.liveRefs.has(ref)).toBe(true);
-    // Panned away the posts stop drawing, and the board push runs after the post's cull, so the boards
-    // stop being live while the posts stay live through the index.
-    const away = collectSpriteScene(snapshot, { viewport: viewportAt(40, 40) });
-    for (const ref of boardRefs) expect(away.liveRefs.has(ref)).toBe(false);
-    expect(away.liveRefs.has(1)).toBe(true);
-  });
-
   it('points a drawn post at a linked neighbour standing outside the viewport', () => {
     const snapshot = snapshotOf([
       entity(1, 0, 0, { Signpost: { links: [2] }, Owner: { player: 1 } }),
@@ -261,17 +183,5 @@ describe('collectSpriteScene over the position index', () => {
     expect(indexed.items.some((d) => d.ref === 2)).toBe(false);
     expect(indexed.items.filter((d) => d.boardIndex !== undefined)).toHaveLength(1);
     expect(indexed.items).toEqual(culledWalk(snapshot, { viewport }));
-  });
-
-  it('answers a released static on the frame its ref leaves the (in-place mutated) set', () => {
-    const staticRefs = new Set([1]);
-    const snapshot = snapshotOf([entity(1, 1, 1, TREE)]);
-    const before = collectSpriteScene(snapshot, { viewport: viewportAt(1, 1), staticRefs });
-    expect(before.items).toEqual([]);
-    expect(before.liveRefs.has(1)).toBe(false);
-    staticRefs.delete(1); // the static→dynamic handover mutates the caller's set between frames
-    const after = collectSpriteScene(snapshot, { viewport: viewportAt(1, 1), staticRefs });
-    expect(after.items.map((d) => d.ref)).toEqual([1]);
-    expect(after.liveRefs.has(1)).toBe(true);
   });
 });

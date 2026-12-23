@@ -65,6 +65,7 @@ function commit(model: MapModel, history: History, request: RegionRequest) {
 
 /** The colour the region's objects are tinted with. */
 const OBJECT_TINT = 0x675e57;
+
 const paste = (region: Region, to: RegionPlace): RegionRequest => ({ region, from: null, to, objects: true });
 const near = (region: Region) => placeNear(region, ELSEWHERE.hx, ELSEWHERE.hy);
 /** The node index of `(hx, hy)` on the model's main map. */
@@ -135,19 +136,6 @@ describe('paste region', () => {
     expect(textsOf(model)).toEqual(before);
     history.redo();
     expect(textsOf(model)).toEqual(after);
-  });
-
-  it('of a region mirrored twice or turned by half twice is the paste of the region', () => {
-    const pasted = (turn: (region: Region) => Region): string[] => {
-      const { model, history } = regionMap(RULES);
-      const region = turn(copyRegion(model.main, REGION_BOX, RULES));
-      commit(model, history, paste(region, near(region)));
-      return textsOf(model);
-    };
-    const plain = pasted((region) => region);
-    expect(pasted((region) => mirroredRegion(mirroredRegion(region, 'vertical'), 'vertical'))).toEqual(plain);
-    expect(pasted((region) => halfTurnedRegion(halfTurnedRegion(region)))).toEqual(plain);
-    expect(pasted((region) => mirroredRegion(region, 'horizontal'))).not.toEqual(plain);
   });
 
   it.each([

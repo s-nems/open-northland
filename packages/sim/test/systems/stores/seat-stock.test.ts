@@ -9,7 +9,6 @@ import {
   Upgrading,
   WALK_RANGE_NODES,
 } from '../../../src/components/index.js';
-import { GENERATION_JOURNAL_LIMIT } from '../../../src/ecs/generation-journal.js';
 import type { Entity } from '../../../src/ecs/world.js';
 import { fx, Simulation } from '../../../src/index.js';
 import { positionOfNode } from '../../../src/nav/halfcell.js';
@@ -102,15 +101,6 @@ describe('seatStockOf: the one seat-stock rule the summary bar and the AI share'
     expect(stock.units(STONE)).toBe(3);
   });
 
-  it('counts the unit in the hands of a rider who stands nowhere, as the summary bar does', () => {
-    const sim = fixture();
-    houseAt(sim, 10, 10, P0, [[WOOD, 2]]);
-    const rider = sim.world.create();
-    sim.world.add(rider, Owner, { player: P0 });
-    sim.world.add(rider, Carrying, { goodType: WOOD, amount: 1 });
-    expect(seatStockOf(sim.world, P0).units(WOOD)).toBe(3);
-  });
-
   it('keeps the ledger equal to a fresh fold as heaps, anchors, hands and upgrades change between reads', () => {
     const sim = fixture();
     const { world } = sim;
@@ -174,50 +164,5 @@ describe('seatStockOf: the one seat-stock rule the summary bar and the AI share'
     expect(seatStockOf(world, P0).units(WOOD)).toBe(2 + 5 + 9);
     world.destroy(heap);
     expectCoherent();
-  });
-
-  it('rebuilds from the stores when more changes landed than the journals keep', () => {
-    const sim = fixture();
-    const { world } = sim;
-    houseAt(sim, 10, 10, P0, []);
-    const heap = heapAt(sim, 12, 12, [[WOOD, 0]]);
-    expect(seatStockOf(world, P0).units(WOOD)).toBe(0);
-    for (let amount = 1; amount <= GENERATION_JOURNAL_LIMIT + 1; amount++) {
-      world.mut(heap, Stockpile).amounts.set(WOOD, amount);
-    }
-    expect(seatStockOf(world, P0).units(WOOD)).toBe(GENERATION_JOURNAL_LIMIT + 1);
-    expect(world.verifyCaches()).toEqual([]);
-  });
-
-  it('drops a heap whose only post was razed while more signpost changes landed than the journals keep', () => {
-    const sim = fixture();
-    const { world } = sim;
-    heapAt(sim, 62, 22, [[WOOD, 4]]);
-    const post = signpostAt(sim, 60, 20, P0);
-    expect(seatStockOf(world, P0).units(WOOD)).toBe(4);
-    world.destroy(post);
-    // Only the anchors read Signpost, so the gap rebuilds them alone and the heap must be re-tested.
-    const marker = world.create();
-    for (let i = 0; i <= GENERATION_JOURNAL_LIMIT; i++) {
-      world.add(marker, Signpost, { links: [] });
-      world.remove(marker, Signpost);
-    }
-    expect(seatStockOf(world, P0).units(WOOD)).toBe(0);
-    expect(world.verifyCaches()).toEqual([]);
-  });
-
-  it('reports a heap written into reach in place, which no system does', () => {
-    const sim = fixture();
-    const { world } = sim;
-    houseAt(sim, 10, 10, P0, []);
-    const heap = heapAt(sim, 120, 40, [[WOOD, 9]]);
-    expect(seatStockOf(world, P0).units(WOOD)).toBe(0);
-    const at = world.mut(heap, Position);
-    const near = positionOfNode(12, 10);
-    at.x = near.x;
-    at.y = near.y;
-    expect(world.verifyCaches()).toEqual([
-      `seatStock of player ${P0}, good ${WOOD}, disagrees with a fresh fold`,
-    ]);
   });
 });

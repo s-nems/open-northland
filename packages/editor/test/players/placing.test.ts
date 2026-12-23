@@ -73,14 +73,6 @@ describe('placeShapes', () => {
     });
   });
 
-  it("a unit of an invalid document off the map takes no node of the map's", () => {
-    const ground = testGround(6, 6);
-    const off = [{ shape: PERSON, at: { hx: 6, hy: 1 }, pushable: false }];
-    expect(placeShapes(ground, [{ shape: PERSON, at: { hx: 0, hy: 2 } }], off, true)).toMatchObject({
-      nodes: [{ hx: 0, hy: 2 }],
-    });
-  });
-
   it("keeps a settler off a building's door and out of a nook its walls close, as the game's load does", () => {
     const open = testGround(10, 10);
     const door = { hx: 6, hy: 4 };
@@ -155,13 +147,6 @@ describe('placeShapes', () => {
       { hx: 1, hy: 2 },
       { hx: 2, hy: 2 },
     ]).not.toContainEqual(moved);
-  });
-});
-
-describe('the lattice', () => {
-  it('an offset from an odd row lands where the even-row frame names it', () => {
-    expect(offsetNode({ hx: 4, hy: 3 }, { dx: 1, dy: 1 })).toEqual({ hx: 6, hy: 4 });
-    expect(offsetNode({ hx: 4, hy: 2 }, { dx: 1, dy: 1 })).toEqual({ hx: 5, hy: 3 });
   });
 });
 

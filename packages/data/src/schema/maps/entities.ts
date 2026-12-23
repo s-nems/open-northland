@@ -63,6 +63,8 @@ export const TerrainEntities = z.strictObject({
         hitpoints: PlacedHitpoints.optional(),
         /** It never rises to a higher tier, which no `StaticObjects` verb writes either. */
         noUpgrade: z.literal(true).optional(),
+        /** Its stock has no ceiling per good it takes, which no `StaticObjects` verb writes either. */
+        noStockLimit: z.literal(true).optional(),
       }),
     )
     .default([]),
@@ -157,6 +159,8 @@ export const TerrainEntities = z.strictObject({
         missionId: MissionObjectId,
         /** The verb's last column, the animal's flags word, verbatim; the sim reads its bits. */
         behaviour: z.number().int().nonnegative().optional(),
+        /** It stands on its own point; only a map made in the editor carries it. */
+        holdsPlace: z.literal(true).optional(),
       }),
     )
     .default([]),

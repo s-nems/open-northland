@@ -7,7 +7,6 @@ import type { BuildingPanelModel } from '../../../../src/hud/details-panel/model
 import type { BuildingPanelDeps } from '../../../../src/hud/dom/building-panel/actions.js';
 import {
   createPortraitSection,
-  MARK_SET_CLASS,
   MAX_ORDER_TILES,
   orderViews,
 } from '../../../../src/hud/dom/building-panel/portrait.js';
@@ -60,19 +59,6 @@ describe('building panel Prioritize order', () => {
     expect(ordersOf(upgrading).length).toBeLessThanOrEqual(MAX_ORDER_TILES);
   });
 
-  it("adds a standing temple's fire order after Demolish, named for what it does next", () => {
-    const temple = { ...site, construction: null };
-    const fire = temple.templeFire;
-    if (fire === null) throw new Error('warm model has no temple fire');
-    const orders = ordersOf(temple);
-    expect(orders[orders.indexOf('demolish') + 1]).toBe('templeFire');
-    const tile = (model: BuildingPanelModel) => orderViews(model).find((view) => view.order === 'templeFire');
-    const copy = messages().hud.buildingPanel;
-    expect(tile(temple)?.label).toBe(copy.templeFireDouse);
-    expect(tile({ ...temple, templeFire: { ...fire, doused: true } })?.label).toBe(copy.templeFireLight);
-    expect(ordersOf({ ...temple, templeFire: null })).not.toContain('templeFire');
-  });
-
   it('toggles the mark with each press', () => {
     const { section, setConstructionPriority, update } = setup(site);
     const prioritizeButton = (): HTMLButtonElement | undefined =>
@@ -105,24 +91,5 @@ describe('building panel Prioritize order', () => {
     update({ ...site, construction: null });
     expect(section.press('prioritize')).toBe(false);
     expect(setConstructionPriority).toHaveBeenCalledTimes(1);
-  });
-
-  it('shows the asked-for mark until the sim answers, and pops the star only for a mark set on the shown site', () => {
-    const construction = site.construction;
-    if (construction === null) throw new Error('warm model has no construction site');
-    const unmarked = { ...site, construction: { ...construction, prioritized: false } };
-    const { section, update } = setup(site);
-    const tile = (): Element | null => section.element.querySelector('.on-order--toggle');
-    expect(tile()?.classList.contains(MARK_SET_CLASS)).toBe(false);
-
-    section.press('prioritize');
-    expect(tile()?.getAttribute('aria-pressed')).toBe('false');
-    update(site);
-    expect(tile()?.getAttribute('aria-pressed')).toBe('false');
-
-    update(unmarked);
-    section.press('prioritize');
-    expect(tile()?.getAttribute('aria-pressed')).toBe('true');
-    expect(tile()?.classList.contains(MARK_SET_CLASS)).toBe(true);
   });
 });

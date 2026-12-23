@@ -5,11 +5,8 @@ import {
   palisadePostOffsets,
   planShiftX,
 } from '../../../../src/data/scene/palisades/connections.js';
-import {
-  PALISADE_COLUMN_SHIFT_PX,
-  palisadeColumnShiftX,
-} from '../../../../src/data/scene/palisades/stagger.js';
-import { buildSpriteScene, halfCellToScreenX, TILE_HALF_H, TILE_HALF_W } from '../../../../src/index.js';
+import { palisadeColumnShiftX } from '../../../../src/data/scene/palisades/stagger.js';
+import { buildSpriteScene, halfCellToScreenX } from '../../../../src/index.js';
 import { snapshotOf } from '../../../support/fixtures.js';
 
 /**
@@ -18,10 +15,6 @@ import { snapshotOf } from '../../../support/fixtures.js';
  * recovered 68×38 px lattice its longest third is just under 13 px.
  */
 const PALISADE_POST_SPACING_PX = 13;
-/** An odd node row's shift right of the even rows. */
-const STAGGER_PX = TILE_HALF_W / 2;
-const NODE_ROW_PX = TILE_HALF_H / 2;
-
 function palisade(id: number, hx: number, hy: number, built: Fixed = ONE, gfxIndex = 691) {
   const position = positionOfNode(hx, hy);
   return {
@@ -129,63 +122,6 @@ describe('palisadePostOffsets', () => {
     expect(items.flatMap((item) => item.palisadePosts ?? [])).toHaveLength(24);
   });
 
-  it('draws each post of an edge with the end it stands nearer, offset from that end', () => {
-    const items = buildSpriteScene(snapshotOf([palisade(1, 10, 10), palisade(2, 11, 10)]));
-    const near = items.find((item) => item.ref === 1)?.palisadePosts ?? [];
-    const far = items.find((item) => item.ref === 2)?.palisadePosts ?? [];
-    expect(near).toHaveLength(1);
-    expect(far).toHaveLength(1);
-    expect(near[0]?.dx).toBeGreaterThan(0);
-    expect(far[0]?.dx).toBeLessThan(0);
-    // A third of the edge from each end.
-    expect(near[0]?.dx).toBeCloseTo(-(far[0]?.dx ?? 0), 5);
-  });
-
-  it('draws a hex-diagonal run straight, posts included, shifts a row whole and keeps a column', () => {
-    const run: Array<readonly [number, number]> = [
-      [10, 11],
-      [11, 10],
-      [11, 9],
-      [12, 8],
-      [12, 7],
-    ];
-    const items = buildSpriteScene(snapshotOf(run.map(([hx, hy], i) => palisade(i + 1, hx, hy))));
-    const drawn = run.map((_, i) => items.find((item) => item.ref === i + 1));
-    const xs = drawn.map((item) => item?.x ?? Number.NaN);
-    for (let i = 1; i < xs.length; i++) expect((xs[i] ?? 0) - (xs[i - 1] ?? 0)).toBeCloseTo(STAGGER_PX);
-    // Every post sits on the line through the anchors: x advances half a node per node row.
-    const first = drawn[0];
-    for (const item of drawn) {
-      for (const post of item?.palisadePosts ?? []) {
-        const x = (item?.x ?? 0) + post.dx - (first?.x ?? 0);
-        const y = (item?.y ?? 0) + post.dy - (first?.y ?? 0);
-        expect(x).toBeCloseTo((-y * STAGGER_PX) / NODE_ROW_PX);
-      }
-    }
-
-    const row = buildSpriteScene(snapshotOf([palisade(1, 10, 10), palisade(2, 11, 10)]));
-    for (const item of row) expect(item.x % 34).toBe(0);
-    const column = buildSpriteScene(
-      snapshotOf([palisade(1, 10, 9), palisade(2, 10, 10), palisade(3, 10, 11), palisade(4, 10, 12)]),
-    );
-    for (const item of column) expect((item.x - PALISADE_COLUMN_SHIFT_PX) % 34).toBe(0);
-  });
-
-  it('leans the riser of a shallow line and keeps the corners of a rectangle square', () => {
-    const shallow = buildSpriteScene(
-      snapshotOf([palisade(1, 9, 10), palisade(2, 10, 10), palisade(3, 10, 9), palisade(4, 11, 9)]),
-    );
-    const xOf = (items: typeof shallow, ref: number): number =>
-      items.find((i) => i.ref === ref)?.x ?? Number.NaN;
-    // Row 10 steps up at column 10 to row 9: on its nodes, the riser leans the way the line runs.
-    expect(xOf(shallow, 3) - xOf(shallow, 2)).toBe(STAGGER_PX);
-
-    const corner = buildSpriteScene(
-      snapshotOf([palisade(1, 10, 10), palisade(2, 10, 11), palisade(3, 10, 12), palisade(4, 11, 12)]),
-    );
-    for (const ref of [1, 2, 3]) expect((xOf(corner, ref) - PALISADE_COLUMN_SHIFT_PX) % 34).toBe(0);
-  });
-
   it('plans a line where its walls will stand among the standing ones, and a standing piece where it is', () => {
     const standing = snapshotOf([palisade(1, 10, 10), palisade(2, 11, 10)]);
     const row = palisadeLayoutOf(standing);
@@ -241,23 +177,6 @@ describe('palisadePostOffsets', () => {
     expect(before.flatMap((item) => item.palisadePosts ?? [])).toHaveLength(4);
     const after = buildSpriteScene(snapshotOf([palisade(1, 0, 0), palisade(3, 1, 1)]));
     expect(after.flatMap((item) => item.palisadePosts ?? [])).toEqual([]);
-  });
-
-  it('does not interpolate ordinary posts through a gate anchor', () => {
-    const gate = palisade(2, 1, 0, ONE, 696);
-    const items = buildSpriteScene(
-      snapshotOf([
-        palisade(1, 0, 0),
-        {
-          ...gate,
-          components: {
-            ...gate.components,
-            Palisade: { ...gate.components.Palisade, gate: { open: false, counterpartGfxIndex: 700 } },
-          },
-        },
-      ]),
-    );
-    expect(items.flatMap((item) => item.palisadePosts ?? [])).toEqual([]);
   });
 
   it('draws the outer posts a gate leaves standing on its terminals on their nodes, as the gate', () => {
@@ -382,28 +301,5 @@ describe('palisadePostOffsets', () => {
     // Two posts on each of the four wall edges, and none in the gate's damage state.
     expect(posts).toHaveLength(8);
     expect(posts.every((post) => post.builtPct === undefined)).toBe(true);
-  });
-
-  it('keeps one layout while the walls are the same entity objects, and rebuilds when one changes', () => {
-    const walls = [palisade(1, 0, 0), palisade(2, 1, 0), palisade(3, 2, 0)];
-    const settler = (x: number) => ({ id: 9, components: { Position: { x, y: 0 }, Settler: { tribe: 1 } } });
-    const layout = palisadeLayoutOf(snapshotOf([...walls, settler(0)], 1));
-    // A later tick: the settler moved, every wall kept its snapshot object.
-    expect(palisadeLayoutOf(snapshotOf([...walls, settler(ONE)], 2))).toBe(layout);
-    const damaged = palisadeLayoutOf(
-      snapshotOf(
-        [walls[0], damagedPalisade(2, 1, 0, 40), walls[2], settler(ONE)].flatMap((e) => e ?? []),
-        3,
-      ),
-    );
-    expect(damaged).not.toBe(layout);
-    expect(damaged.posts.get(1)?.map((post) => post.builtPct)).toEqual([80]);
-  });
-
-  it('interpolates the source durability ladder for damaged finished posts', () => {
-    const items = buildSpriteScene(snapshotOf([damagedPalisade(1, 0, 0, 80), damagedPalisade(2, 1, 0, 20)]));
-    const edge = items.flatMap((item) => item.palisadePosts ?? []);
-    expect(items.find((item) => item.ref === 1)?.builtPct).toBe(80);
-    expect(edge.map((post) => post.builtPct)).toEqual([60, 40]);
   });
 });

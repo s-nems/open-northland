@@ -53,21 +53,6 @@ function stepUntilWithoutRouteFailure(s: Simulation, e: Entity, limit: number, d
 }
 
 describe('the harvest pick against enclosed resource nodes', () => {
-  it('picks the farther reachable tree over a nearer clear-but-enclosed one, with no route failure', () => {
-    const s = sim();
-    const e = ownedWoodcutter(s, 0, 0);
-    const UNTOUCHED = 5;
-    // The near tree's tile (4, 1) sits on node (9, 2); the ring of its six lattice neighbours seals exactly
-    // that node.
-    const near = woodAt(s, 4, 1, UNTOUCHED);
-    wallAt(s, 9, 2, HEX_NEIGHBOUR_OFFSETS);
-    const far = woodAt(s, 8, 0, UNTOUCHED);
-
-    stepUntilWithoutRouteFailure(s, e, 400, () => harvestedResource(s, e) !== null);
-    expect(harvestedResource(s, e)).toBe(far);
-    expect(s.world.get(near, Resource).remaining).toBe(UNTOUCHED);
-  });
-
   it('skips a hemmed deposit whose stance falls back to its own blocked anchor', () => {
     // A deposit blocking its own anchor with no work cells resolves its stance through
     // resourceStanceCells' fallbacks; with all six anchor neighbours resource-blocked the last

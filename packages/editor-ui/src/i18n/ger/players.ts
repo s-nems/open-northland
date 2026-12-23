@@ -122,7 +122,9 @@ export const players = {
       computerNote: 'Lobby: „{computer}“.',
       empty: 'Er darf wegfallen',
       emptyNote: 'Lobby: „{absent}“: Seine Einheiten und Gebäude bleiben aus der Partie heraus.',
-      idle: 'Er kann immer auch stehen, ohne dass jemand ihn spielt: „{idle}“.',
+      idle: 'Er darf untätig bleiben',
+      idleNote: 'Lobby: „{idle}“: Niemand spielt ihn, seine Einheiten und Gebäude bleiben in der Partie.',
+      idleKept: 'Bleibt an, solange ihn weder der Computer spielen noch er wegfallen darf.',
     },
     who: {
       all: 'Mensch, Computer oder niemand',

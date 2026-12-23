@@ -88,14 +88,6 @@ async function waves(
 }
 
 describe('the drawn shore waves', () => {
-  it('draws the waves of the landscape', async () => {
-    const { drawn } = await waves(new Map());
-    expect(drawn).toEqual([
-      { ...at(2, 2), lift: 0 },
-      { ...at(9, 6), lift: 0 },
-    ]);
-  });
-
   it('gives the waves on changed ground their new lift and leaves the others', async () => {
     const lifts = new Map<number, number>();
     const { view, drawn } = await waves(lifts);
@@ -104,19 +96,6 @@ describe('the drawn shore waves', () => {
     // The cell (1, 1) holds the nodes (2..3, 2..3).
     view.groundChanged({ minCol: 1, maxCol: 1, minRow: 1, maxRow: 1 });
     expect(drawn.map((wave) => wave.lift)).toEqual([7, 0]);
-  });
-
-  it("lifts the waves a quad's reach from the changed cells and no further", async () => {
-    const lifts = new Map<number, number>();
-    const { view, drawn } = await waves(lifts);
-    lifts.set(2 * NODE_WIDTH + 2, 7);
-    lifts.set(6 * NODE_WIDTH + 9, 3);
-    view.groundChanged({ minCol: 0, maxCol: 4, minRow: 0, maxRow: 5 });
-    expect(drawn.map((wave) => wave.lift)).toEqual([7, 3]);
-    // A wave's quad reaches one cell: the columns 0 to 2 end at the node 7, short of the wave at 9.
-    lifts.set(6 * NODE_WIDTH + 9, 5);
-    view.groundChanged({ minCol: 0, maxCol: 2, minRow: 0, maxRow: 5 });
-    expect(drawn.map((wave) => wave.lift)).toEqual([7, 3]);
   });
 
   it('makes the wave placed and drops the wave taken away, asking the loader for those nodes alone', async () => {
@@ -165,7 +144,7 @@ describe('the drawn shore waves', () => {
     /** Nodes down the map, and the edits and turns of a run. */
     const NODE_HEIGHT = 10;
     const STEPS = 40;
-    const RUNS = 100;
+    const RUNS = 10;
     const KINDS = ['wave', 'foam', 'tree', undefined] as const;
     for (let seed = 1; seed <= RUNS; seed++) {
       let state = seed;

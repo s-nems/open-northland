@@ -130,7 +130,9 @@ export const players = {
       computerNote: 'W lobby: „{computer}”.',
       empty: 'Może wypaść z meczu',
       emptyNote: 'W lobby: „{absent}”: jego jednostki i budynki nie wchodzą do meczu.',
-      idle: 'Zawsze może też stać bez nikogo, kto by nim grał: „{idle}”.',
+      idle: 'Może stać bezczynnie',
+      idleNote: 'W lobby: „{idle}”: nikt nim nie gra, a jego jednostki i budynki zostają w meczu.',
+      idleKept: 'Zostaje włączone, dopóki komputer nie może nim grać, a on sam nie może wypaść z meczu.',
     },
     who: {
       all: 'Człowiek, komputer lub nikt',

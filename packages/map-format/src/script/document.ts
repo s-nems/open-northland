@@ -132,13 +132,14 @@ const SeatEntry = z.strictObject({
   neverDies: flag,
 });
 
-/** The `[multiplayer]` table: the controls the lobby offers per seat, the seats it hides, whether the
- *  authored colors are fixed. */
+/** The `[multiplayer]` table: the controls the lobby offers per seat, whether a seat nobody takes may
+ *  stand idle, the seats it hides, whether the authored colors are fixed. */
 const Lobby = z.strictObject({
   offers: setOf(
     z.strictObject({
       seat: Seat,
       allowed: setOf(SeatControl, (control) => SeatControl.options.indexOf(control)),
+      noIdle: flag,
     }),
     bySeat,
   ),
@@ -371,6 +372,8 @@ export const Unit = z.discriminatedUnion('kind', [
     hitpoints: PlacedHitpoints.optional(),
     /** It never rises to a higher tier: neither its owner nor a computer seat upgrades it. */
     noUpgrade: z.literal(true).optional(),
+    /** Its stock has no ceiling per good it takes; the goods it takes stay its type's. */
+    noStockLimit: z.literal(true).optional(),
   }),
   Person,
   /** A monster of a species: it joins a `people` group and takes a person's behavior, and has no
@@ -398,6 +401,8 @@ export const Unit = z.discriminatedUnion('kind', [
     species: ContentName,
     group: GroupId.optional(),
     behavior: AnimalBehavior,
+    /** It stands on its own point, alone, and leaves it only to fight or flee. */
+    holdsPlace: flag,
   }),
   z.strictObject({
     id: UnitId,

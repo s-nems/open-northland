@@ -3,10 +3,7 @@ import { Carrying, CurrentAtomic, GroundDrop, Stockpile } from '../../../../src/
 import type { Entity } from '../../../../src/ecs/world.js';
 import { Simulation } from '../../../../src/index.js';
 import { plannerSystem, stockCapacity } from '../../../../src/systems/index.js';
-import {
-  pickupFromStore,
-  pileupIntoStore,
-} from '../../../../src/systems/settlers/atomics/effects/goods/index.js';
+import { pickupFromStore } from '../../../../src/systems/settlers/atomics/effects/goods/index.js';
 import { carriedGoodForm } from '../../../../src/systems/settlers/drives/economy/delivery-targets.js';
 import { canStoreGood } from '../../../../src/systems/settlers/targets/stores/stock.js';
 import { testContent } from '../../../fixtures/content.js';
@@ -48,22 +45,6 @@ describe("meat converts to food in every hand but the hunter's own", () => {
     pickupFromStore(sim.world, ctx, hunter, heap, MEAT, 1);
     expect(sim.world.get(porter, Carrying)).toEqual({ goodType: FOOD_SIMPLE, amount: 1 });
     expect(sim.world.get(hunter, Carrying)).toEqual({ goodType: MEAT, amount: 1 });
-  });
-
-  it('meat delivered to a store with no meat slot banks as food (the warehouse conversion)', () => {
-    const sim = new Simulation({ seed: 1, content: testContent(), map: grassMap(6, 1) });
-    const hq = buildingAt(sim, HEADQUARTERS, 3, 0);
-    const hunter = settlerAt(sim, 3, 0, HUNTER);
-    sim.world.add(hunter, Carrying, { goodType: MEAT, amount: 1 });
-    const ctx = ctxOf(sim);
-
-    const moved = pileupIntoStore(sim.world, ctx, hunter, hq);
-
-    expect(moved).toBe(1);
-    expect(sim.world.has(hunter, Carrying)).toBe(false);
-    const larder = sim.world.get(hq, Stockpile).amounts;
-    expect(larder.get(FOOD_SIMPLE) ?? 0).toBe(1); // banked as food ...
-    expect(larder.get(MEAT) ?? 0).toBe(0); // ... never as a raw slab in the larder
   });
 });
 

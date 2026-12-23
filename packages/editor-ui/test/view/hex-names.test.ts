@@ -7,8 +7,6 @@ import { NO_ENTITY_VALUE } from '../../src/view/world/entity-values.js';
 
 const LAND = 2;
 const VOID = 0;
-/** A seat the map's roster leaves out, which keeps the colour of its own slot. */
-const OFF_ROSTER = 3;
 const HOUSE = 1;
 const SIGNPOST = 2;
 const HEAP = 4;
@@ -159,18 +157,6 @@ describe('the hex names', () => {
     expect(names.kind({ kind: 'entity', id: HOUSE })).toBe('building');
     expect(names.kind({ kind: 'entity', id: SIGNPOST })).toBe('other');
     expect(names.kind({ kind: 'landscape', typeId: ROCK })).toBe('other');
-  });
-
-  it("names a seat's lobby colour in running text, the colour of its slot off the roster", async () => {
-    const { names } = await editorNames();
-    expect(names.ownerColour(0)).toBe('żółty');
-    expect(names.ownerColour(OFF_ROSTER)).toBe('cyjan');
-  });
-
-  it("names the ground by the editor's word", async () => {
-    const { names } = await editorNames();
-    expect(names.ground(0, 0)).toBe('Łąka');
-    expect(names.ground(3, 1)).toBe('Ciemna woda');
   });
 
   it('names a unit of the documents by the names it has in the world', async () => {

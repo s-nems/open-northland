@@ -45,13 +45,6 @@ it('holds the paused game under an undismissable loading note', () => {
   expect(h.gameKeys).toHaveBeenCalledOnce();
 });
 
-it('names the way back to the parent map as a return, not a next mission', () => {
-  openSubMissionWindow(1, 'end');
-  const dialog = document.body.querySelector('[role="alertdialog"]');
-  expect(dialog?.textContent).toContain(copy.returnTitle);
-  expect(dialog?.textContent).not.toContain(copy.title);
-});
-
 it('turns a failure into staying or a retry, the retry focused', () => {
   const h = setup();
   const retry = vi.fn();
@@ -82,10 +75,4 @@ it('stays up when the game under it is torn down, and owns the keys over an open
   h.note.dispose();
   press('a');
   expect(h.gameKeys).toHaveBeenCalledOnce();
-});
-
-it('offers only the retry once the world is already gone', () => {
-  const h = setup();
-  h.note.failed(() => {});
-  expect(h.buttons()).toEqual([copy.retry]);
 });

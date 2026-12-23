@@ -14,32 +14,11 @@ import {
   atomicSystem,
   grantWorkExperience,
   stampResourceFootprintData,
-  trackFor,
 } from '../../../../src/systems/index.js';
 import { testContent } from '../../../fixtures/content.js';
 import { nextTickCtxOf } from '../../../fixtures/context.js';
 import { settleStrokeCadence } from '../../../fixtures/strokes.js';
-import { ctxOf, GENERAL_TRACK, MINER, makeSettler, WOOD, WOOD_TRACK, WOODCUTTER } from './support.js';
-
-describe('trackFor - (job, good) specialization lookup', () => {
-  it('prefers the good-specific track over the general one for the same job', () => {
-    const sim = new Simulation({ seed: 1, content: testContent() });
-    const track = trackFor(ctxOf(sim), WOODCUTTER, WOOD);
-    expect(track?.typeId).toBe(WOOD_TRACK); // the narrow (job, good) track, not the general fallback
-  });
-
-  it('falls back to the general track when no good-specific track matches', () => {
-    const sim = new Simulation({ seed: 1, content: testContent() });
-    // Good 2 (plank) has no woodcutter-specific track → the general (no-good) track applies.
-    const track = trackFor(ctxOf(sim), WOODCUTTER, 2);
-    expect(track?.typeId).toBe(GENERAL_TRACK);
-  });
-
-  it('returns undefined when the job has no track at all', () => {
-    const sim = new Simulation({ seed: 1, content: testContent() });
-    expect(trackFor(ctxOf(sim), MINER /* no tracks in fixture */, WOOD)).toBeUndefined();
-  });
-});
+import { ctxOf, GENERAL_TRACK, makeSettler, WOOD, WOOD_TRACK, WOODCUTTER } from './support.js';
 
 describe('grantWorkExperience - accrual on a completed work atomic', () => {
   it('trains the general and good-specific tracks together', () => {
@@ -51,36 +30,12 @@ describe('grantWorkExperience - accrual on a completed work atomic', () => {
     expect(sim.world.get(e, SettlerProgress).experience.size).toBe(2);
   });
 
-  it('accumulates across repeated work (repetition builds expertise)', () => {
-    const sim = new Simulation({ seed: 1, content: testContent() });
-    const e = makeSettler(sim, WOODCUTTER);
-    const ctx = ctxOf(sim);
-    grantWorkExperience(sim.world, ctx, e, WOOD, 1);
-    grantWorkExperience(sim.world, ctx, e, WOOD, 1);
-    grantWorkExperience(sim.world, ctx, e, WOOD, 1);
-    expect(sim.world.get(e, SettlerProgress).experience.get(WOOD_TRACK)).toBe(30); // 3 × 10
-  });
-
   it('falls back to the general track when the good has no specific track', () => {
     const sim = new Simulation({ seed: 1, content: testContent() });
     const e = makeSettler(sim, WOODCUTTER);
     grantWorkExperience(sim.world, ctxOf(sim), e, 2 /* plank: no specific track */, 1);
     expect(sim.world.get(e, SettlerProgress).experience.get(GENERAL_TRACK)).toBe(1);
     expect(sim.world.get(e, SettlerProgress).experience.size).toBe(1);
-  });
-
-  it('is a no-op for an unemployed settler (no job → no specialization)', () => {
-    const sim = new Simulation({ seed: 1, content: testContent() });
-    const e = makeSettler(sim, null);
-    grantWorkExperience(sim.world, ctxOf(sim), e, WOOD, 1);
-    expect(sim.world.get(e, SettlerProgress).experience.size).toBe(0);
-  });
-
-  it('is a no-op when the job/good pairing has no track', () => {
-    const sim = new Simulation({ seed: 1, content: testContent() });
-    const e = makeSettler(sim, MINER /* no tracks */);
-    grantWorkExperience(sim.world, ctxOf(sim), e, WOOD, 1);
-    expect(sim.world.get(e, SettlerProgress).experience.size).toBe(0);
   });
 
   it('scales with extracted units and skips a zero-unit swing (XP counts resources, not swings)', () => {

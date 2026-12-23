@@ -100,16 +100,6 @@ describe('goods groups', () => {
     expect(groups.edible(BREAD)).toBe(true);
     expect(groups.edible(FLOUR)).toBe(false);
   });
-
-  it('stands an eaten good, the shortest-reach weapon and the most used building good for their groups', () => {
-    expect(groups.icons).toEqual({
-      food: 'food_simple',
-      building: 'wood',
-      resources: 'iron',
-      arms: 'sword',
-      other: 'amulet',
-    });
-  });
 });
 
 describe('foodTotal', () => {

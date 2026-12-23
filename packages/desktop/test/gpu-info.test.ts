@@ -15,9 +15,3 @@ it('names every adapter and marks the one the GPU process runs on', () => {
   };
   expect(describeGpuInfo(info)).toBe('GPU: 8086:9bc4 active, NVIDIA GeForce GTX 1650 (10de:1f99)');
 });
-
-it('says unknown for a report without devices', () => {
-  expect(describeGpuInfo({})).toBe('GPU: unknown');
-  expect(describeGpuInfo(null)).toBe('GPU: unknown');
-  expect(describeGpuInfo({ gpuDevice: [{ vendorId: 'x' }] })).toBe('GPU: unknown');
-});

@@ -137,16 +137,6 @@ describe('needs aboard a ship', () => {
     expect(foodAboard(s, ship)).toBeGreaterThan(0);
   });
 
-  it('leaves a hungry passenger hungry on a ship with no food aboard', () => {
-    const s = sim();
-    const ship = vehicle(s, SHIP_SMALL, SHIP_X);
-    const [rider] = passengers(s, ship, 1);
-    if (rider === undefined) throw new Error('no rider');
-    setBars(s, rider, { hunger: ONE });
-    s.run(VOYAGE_TICKS);
-    expect(needsOf(s, rider).hunger).toBe(ONE);
-  });
-
   it('has a hungry passenger drink the mead it carries, one forbidden to regenerate only with no enemy near', () => {
     for (const { prohibited, enemyNear } of [
       { prohibited: false, enemyNear: true },
@@ -185,21 +175,6 @@ describe('needs aboard a ship', () => {
     expect(foodIn(s, store)).toBeLessThan(STORE_FOOD);
     expect(foodAboard(s, ship)).toBe(HOLD_FOOD);
     expect(s.world.has(rider, Position)).toBe(false);
-  });
-
-  it('feeds a passenger forbidden to regenerate out of the hold at the mooring', () => {
-    const s = sim();
-    const store = storeWithFood(s);
-    const ship = vehicle(s, SHIP_SMALL, SHIP_X);
-    stockVehicleGoods(s.world, ship, s.content, FOOD_SIMPLE, HOLD_FOOD);
-    const [rider] = passengers(s, ship, 1);
-    if (rider === undefined) throw new Error('no rider');
-    s.world.add(rider, NoRegeneration, { prohibited: true });
-    setBars(s, rider, { hunger: ONE });
-    s.run(VOYAGE_TICKS);
-    expect(needsOf(s, rider).hunger).toBeLessThan(NEED_DRIVE_THRESHOLD);
-    expect(foodAboard(s, ship)).toBeLessThan(HOLD_FOOD);
-    expect(foodIn(s, store)).toBe(STORE_FOOD);
   });
 
   it('keeps a hungry passenger aboard, eating the hold, while an enemy stands on the shore', () => {

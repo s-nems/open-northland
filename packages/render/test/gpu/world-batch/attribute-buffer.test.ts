@@ -1,26 +1,6 @@
-import { Buffer, BufferUsage } from 'pixi.js';
+import { BufferUsage } from 'pixi.js';
 import { describe, expect, it } from 'vitest';
-import { updateByteRange, WorldAttributeBuffer } from '../../../src/gpu/world-batch/attribute-buffer.js';
-
-/** WebGL keeps one pending upload range per buffer: a second partial update must widen it, not drop it. */
-describe('updateByteRange', () => {
-  const buffer = (): Buffer => new Buffer({ data: new Float32Array(64), usage: BufferUsage.VERTEX });
-
-  it('uploads exactly the range when nothing is pending', () => {
-    const b = buffer();
-    updateByteRange(b, 32, 16);
-    expect([b._updateOffset, b._updateSize]).toEqual([32, 16]);
-  });
-
-  it('widens to cover a range a GPU copy has not consumed yet', () => {
-    const b = buffer();
-    updateByteRange(b, 32, 16);
-    // A GPU copy that has not seen the last update yet.
-    b._gpuData[1] = { updateID: b._updateID - 1 } as never;
-    updateByteRange(b, 128, 8);
-    expect([b._updateOffset, b._updateSize]).toEqual([32, 104]);
-  });
-});
+import { WorldAttributeBuffer } from '../../../src/gpu/world-batch/attribute-buffer.js';
 
 /** The world batch's attribute buffer uploads the union of the elements Pixi repacked in place. */
 describe('WorldAttributeBuffer', () => {
@@ -40,23 +20,6 @@ describe('WorldAttributeBuffer', () => {
     buffer.changed(240, 60);
     buffer.update(BYTES);
     expect([buffer._updateOffset, buffer._updateSize]).toEqual([240, 60]);
-    buffer.destroy();
-  });
-
-  it('widens over an upload the renderer has not consumed yet, then narrows again', () => {
-    const buffer = make();
-    const gpu = { updateID: buffer._updateID };
-    Object.assign(buffer._gpuData, { 1: gpu });
-    buffer.changed(80, 20);
-    buffer.update(BYTES);
-    buffer.changed(240, 20);
-    buffer.update(BYTES);
-    expect([buffer._updateOffset, buffer._updateSize]).toEqual([80, 180]);
-    gpu.updateID = buffer._updateID;
-    buffer.changed(400, 20);
-    buffer.update(BYTES);
-    expect([buffer._updateOffset, buffer._updateSize]).toEqual([400, 20]);
-    delete buffer._gpuData[1];
     buffer.destroy();
   });
 

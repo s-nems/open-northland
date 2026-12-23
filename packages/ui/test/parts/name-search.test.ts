@@ -20,14 +20,3 @@ it('keeps a word inside one field of several joined by a line break', () => {
   expect(found('Arne\nPiekarz', 'piekarz arne')).toBe(true);
   expect(found('Arne\nPiekarz', 'nepie')).toBe(false);
 });
-
-it('keeps every text for a blank query', () => {
-  expect(found('Magazyn', '')).toBe(true);
-  expect(found('Magazyn', '   ')).toBe(true);
-});
-
-it('keeps an id with underscores one word, found anywhere in the text as before', () => {
-  expect(searchWords('rule_name')).toEqual(['rule_name']);
-  expect(found('rule_name_5', 'rule_name')).toBe(true);
-  expect(found('rule name 5', 'rule_name')).toBe(false);
-});

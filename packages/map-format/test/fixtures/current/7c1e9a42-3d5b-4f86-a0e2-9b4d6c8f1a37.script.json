@@ -6639,6 +6639,28 @@
           ]
         },
         {
+          "id": "r251",
+          "label": "setAnimalsHoldPlace",
+          "require": "all",
+          "conditions": [
+            {
+              "kind": "always"
+            }
+          ],
+          "actions": [
+            {
+              "kind": "setAnimalsHoldPlace",
+              "animals": "ga4",
+              "active": true
+            },
+            {
+              "kind": "setAnimalsHoldPlace",
+              "animals": "untaggedAnimals",
+              "active": false
+            }
+          ]
+        },
+        {
           "id": "r236",
           "label": "killPeople",
           "require": "all",
@@ -9166,6 +9188,10 @@
               "not": true
             },
             {
+              "kind": "always",
+              "not": true
+            },
+            {
               "kind": "peopleCarryEquipment",
               "not": true,
               "group": "gp1",
@@ -9972,7 +9998,8 @@
         "staysClose",
         "takesNoDamage",
         "bit4"
-      ]
+      ],
+      "holdsPlace": true
     },
     {
       "id": "u4",

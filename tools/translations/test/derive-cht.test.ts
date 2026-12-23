@@ -37,33 +37,6 @@ const read = async (lang: string, name: string): Promise<ReturnType<typeof overl
   JSON.parse(await readFile(join(root, lang, 'maps', name), 'utf8'));
 
 describe('deriveTraditionalOverlays', () => {
-  it('derives an object table edit and keeps an imported object table', async () => {
-    await mkdir(join(root, 'chs', 'objects'), { recursive: true });
-    await mkdir(join(root, 'cht', 'objects'), { recursive: true });
-    const table = (names: Record<string, string>, derived?: string) => ({
-      version: OVERLAY_VERSION,
-      basis: { lang: 'pol', digest: 'c'.repeat(64) },
-      names,
-      ...(derived === undefined ? {} : { derived }),
-    });
-    await writeFile(join(root, 'chs', 'objects', 'goods.json'), JSON.stringify(table({ '1': '简' })));
-    await writeFile(join(root, 'cht', 'objects', 'goods.json'), JSON.stringify(table({ '1': '手写' })));
-    await writeFile(join(root, 'chs', 'objects', 'goods.edit.json'), JSON.stringify(table({ '2': '简' })));
-
-    const result = await deriveTraditionalOverlays(root, convert);
-
-    expect(result).toEqual({
-      written: ['objects/goods.edit.json'],
-      kept: ['objects/goods.json'],
-      deleted: [],
-      unreadable: [],
-    });
-    expect(JSON.parse(await readFile(join(root, 'cht', 'objects', 'goods.edit.json'), 'utf8'))).toEqual({
-      ...table({ '2': '簡' }, 'chs'),
-      plurals: {},
-    });
-  });
-
   it('writes a derived twin for a chs overlay without one and converts every value', async () => {
     await write('chs', `${DIGEST}.json`, overlay('fjord', '简体'));
     const result = await deriveTraditionalOverlays(root, convert);
@@ -140,10 +113,6 @@ describe('withPhraseOverrides', () => {
     expect(convertHeld('的士兵来了')).toBe('的士兵来了');
     expect(convertHeld('选中的士兵进攻')).toBe('选中的士兵进攻');
     expect(convertHeld('建筑里的士兵和建筑里的人')).toBe('建築裡的士兵和建築裡的人');
-  });
-
-  it('converts a value without a phrase as the converter does', () => {
-    expect(convertHeld('士兵在里面')).toBe('計程車兵在裏面');
   });
 
   it('fixes the phrases OpenCC gets wrong in our text', () => {

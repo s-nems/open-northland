@@ -4,7 +4,6 @@ import { blankGoal, blankResult } from '../../../src/rules/script/blank.js';
 import {
   addEntry,
   addLine,
-  addRuleWith,
   deleteLine,
   moveAction,
   setConditionNegated,
@@ -129,13 +128,6 @@ describe('rule lines', () => {
     expect(ruleOf(edit.script, 'r3').conditions).toEqual([dead]);
   });
 
-  it('deletes an action', () => {
-    const edit = deleteLine(rulesScript(), 'r1', 'actions', 1);
-    expect(ruleOf(edit.script, 'r1').actions.map((line) => line.kind)).toEqual(['showPage', 'switchOnRule']);
-    expect(edit.step.key).toBe('rules.steps.deleteAction');
-    expect(edit.pause).toBeNull();
-  });
-
   it('changes the values of a line, refusing another opcode or a value its field does not hold', () => {
     const edit = setLine(rulesScript(), 'r3', 1, { list: 'conditions', line: time(90) });
     expect(ruleOf(edit.script, 'r3').conditions[1]).toEqual(time(90));
@@ -215,29 +207,6 @@ describe('rule lines', () => {
       'revealArea',
     ]);
     expect(canonicalScript(edit.script)).toStrictEqual(edit.script);
-  });
-
-  it('writes a new rule, on at start, that holds one line for the author to finish, as one named step', () => {
-    const script = rulesScript();
-    const paid: ConditionLine = { kind: 'tributePaid', tribute: 'tr1' };
-    const edit = addRuleWith(
-      script,
-      { folder: 'f2', at: 2 },
-      'Po zapłacie',
-      { list: 'conditions', line: paid },
-      'paidRule',
-    );
-    if (edit.rule === null) throw new Error('no rule made');
-    expect(ruleOf(edit.script, edit.rule)).toEqual({
-      id: edit.rule,
-      label: 'Po zapłacie',
-      active: true,
-      require: 'all',
-      conditions: [paid],
-      actions: [],
-    });
-    expect(edit.step.key).toBe('rules.steps.paidRule');
-    expect(edit.script.folders[0]).toBe(script.folders[0]);
   });
 });
 

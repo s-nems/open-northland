@@ -30,6 +30,8 @@ export interface HeldMode {
   setErase?(on: boolean): void;
   /** The upgrade-ground key: a wall or road line takes or skirts that ground; false when no line is held. */
   toggleUpgradeGround?(): boolean;
+  /** The turn key: the held wall piece becomes the next that fits; false when no piece is held. */
+  rotate?(): boolean;
 }
 
 export interface ToolPanelInputDeps {
@@ -50,6 +52,8 @@ export interface ToolPanelInputDeps {
   /** Open the game menu straight on its load or save page; absent where the session offers none. */
   readonly openLoad?: () => void;
   readonly openSave?: () => void;
+  readonly quickLoad?: () => void;
+  readonly quickSave?: () => void;
   /** Toggle a beam entry's window, as a press on the beam does. */
   readonly toggleNav: (id: NavEntryId) => void;
   readonly togglePause: () => void;
@@ -67,6 +71,8 @@ export interface ToolPanelInputDeps {
   readonly palisadeTool?: () => void;
   /** Hold the gate tool; absent where the game offers none. */
   readonly gateTool?: () => void;
+  /** Hold the stone wall tool; absent where the game offers none. */
+  readonly stoneWallTool?: () => void;
   /** The GUI click: a held mode called off by right-click or Esc fails (Esc is an approximation: only
    *  the mouse cancel is original behavior). */
   readonly cue: (cue: UiCue) => void;
@@ -231,6 +237,13 @@ export function createToolPanelInput(deps: ToolPanelInputDeps): ToolPanelInput {
         return;
       }
     }
+    // The turn key shares its chord with the shown building's upgrade, which a held piece outranks.
+    if (isActionHotkey(e, deps.bindings, 'turnWallPiece') && !modalOwned(e)) {
+      if (held.some((m) => m.isActive() && m.rotate?.() === true)) {
+        consume(e);
+        return;
+      }
+    }
     // A held see-through key stays the game's: its repeats must not walk the browser's focus away.
     if (e.repeat && matchesKeyboardBinding(e, deps.bindings.revealToggle) && !keyboardOwned(e)) {
       consume(e);
@@ -240,8 +253,11 @@ export function createToolPanelInput(deps: ToolPanelInputDeps): ToolPanelInput {
       ['roadTool', deps.roadTool],
       ['palisadeTool', deps.palisadeTool],
       ['gateTool', deps.gateTool],
+      ['stoneWallTool', deps.stoneWallTool],
       ['loadGame', deps.openLoad],
       ['saveGame', deps.openSave],
+      ['quickLoad', deps.quickLoad],
+      ['quickSave', deps.quickSave],
       ['network', deps.toggleNetwork],
       ['diplomacyMap', deps.toggleDiplomacyMap],
       ['revealToggle', deps.toggleReveal],

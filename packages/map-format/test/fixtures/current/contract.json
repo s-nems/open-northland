@@ -395,6 +395,7 @@
       "lobby": "none",
       "lobby.fixedColors": "none",
       "lobby.hidden": "none",
+      "lobby.offers.noIdle": "none",
       "places[kind=area].follows": "none",
       "places[kind=area].label": "none",
       "places[kind=area].perSeat": "none",
@@ -432,11 +433,13 @@
       "tributes.perSeat": "none",
       "units[kind=animal].behavior": "none",
       "units[kind=animal].group": "none",
+      "units[kind=animal].holdsPlace": "none",
       "units[kind=animal].label": "none",
       "units[kind=building].conditionPct": "none",
       "units[kind=building].group": "none",
       "units[kind=building].hitpoints": "standard",
       "units[kind=building].label": "none",
+      "units[kind=building].noStockLimit": "none",
       "units[kind=building].noUpgrade": "none",
       "units[kind=building].stage": {
         "value": 0
@@ -655,6 +658,7 @@
         "group: group", "destination: pointOrRoute", "fromEnd: flag = false",
         "atEnd: routeEnd = \"stay\"", "peaceful: flag = false"
       ],
+      "setAnimalsHoldPlace": ["animals: animals", "active: flag"],
       "setAreaMarkers": ["area: area", "placed: flag", "step: count", "style: markerStyle"],
       "setBuildBanInArea": ["area: area", "forbidden: flag"],
       "setBuildingBehavior": ["buildings: buildings", "trait: buildingTrait", "active: flag"],

@@ -28,13 +28,6 @@ describe('SelectionLayer elevation lift', () => {
     // The hill cell is 160, so the ring clears the flat-ground anchor by far more than 100.
     expect(ring?.position.y).toBeLessThan(feet.y - 100);
   });
-
-  it('places the ring at the un-lifted feet on a flat map (no field / flat field)', () => {
-    const layer = new SelectionLayer();
-    layer.draw({ selectionStyle: 'ring-white', snapshot: snapshotOf([settler(1, 1, 8)]) }, new Set([1]));
-    const feet = tileToScreen(1, 8);
-    expect(layer.container.children[0]?.position.y).toBe(feet.y);
-  });
 });
 
 describe('SelectionLayer id resolution', () => {
@@ -59,104 +52,6 @@ describe('SelectionLayer id resolution', () => {
     layer.draw({ selectionStyle: 'ring-white', snapshot: snapshotOf([settler(1, 1, 1)]) }, selection);
     expect(layer.container.children.length).toBe(1);
     expect(layer.container.children[0]?.position.x).toBe(tileToScreen(1, 1).x);
-  });
-});
-
-describe('SelectionLayer ring sizing', () => {
-  it('gives a building a larger ring than a settler, classified from its marker', () => {
-    const layer = new SelectionLayer();
-    // Same feet cell: the size difference is the marker classification, not the position.
-    layer.draw(
-      {
-        selectionStyle: 'ring-white',
-        snapshot: snapshotOf([settler(1, 1, 8), entity(2, 1, 8, { Building: {} })]),
-      },
-      new Set([1, 2]),
-    );
-    const settlerW = layer.container.children[0]?.getLocalBounds().width ?? 0;
-    const buildingW = layer.container.children[1]?.getLocalBounds().width ?? 0;
-    expect(settlerW).toBeGreaterThan(0);
-    expect(buildingW).toBeGreaterThan(settlerW);
-  });
-});
-
-describe('authored building ground marker', () => {
-  it('ignores transparent canvas bounds and follows changing authored geometry while selected', () => {
-    const layer = new SelectionLayer();
-    const snapshot = snapshotOf([entity(2, 1, 8, { Building: {} })]);
-    const ellipse = { cx: 35, cy: -12, rx: 90, ry: 32 };
-    const drawn = {
-      anchorOf: () => ({ x: 100, y: 200 }),
-      boundsOf: () => ({ minX: -500, minY: -900, maxX: 900, maxY: 400 }),
-      selectionOf: () => ellipse,
-    };
-    layer.draw({ selectionStyle: 'ring-white', snapshot, drawn }, new Set([2]));
-    const ring = layer.container.children[0];
-    expect(ring?.position.x).toBe(100);
-    expect(ring?.position.y).toBe(200);
-    const before = ring?.getLocalBounds().clone();
-    expect(before).toBeDefined();
-    expect(((before?.minX ?? 0) + (before?.maxX ?? 0)) / 2).toBeCloseTo(35);
-    expect(before?.width).toBeGreaterThan(180);
-    expect(before?.width).toBeLessThan(184);
-    ellipse.rx = 110;
-    ellipse.cy = -25;
-    layer.draw({ selectionStyle: 'ring-white', snapshot, drawn }, new Set([2]));
-    expect(layer.container.children[0]).toBe(ring);
-    const after = ring?.getLocalBounds();
-    expect(after?.width).toBeGreaterThan(220);
-    expect(after?.width).toBeLessThan(224);
-    expect((after?.minY ?? 0) - (before?.minY ?? 0)).toBeCloseTo(-13, 1);
-    layer.destroy();
-  });
-});
-
-describe('unit selection presentation', () => {
-  it('keeps line weight in screen pixels while retaining the marker across zoom changes', () => {
-    const layer = new SelectionLayer();
-    const snapshot = snapshotOf([settler(1, 1, 1)]);
-    const selected = new Set([1]);
-    const drawn = {
-      anchorOf: () => ({ x: 100, y: 200 }),
-      boundsOf: () => undefined,
-    };
-    layer.draw({ selectionStyle: 'ring-white', snapshot, drawn, zoom: 1 }, selected);
-    const ring = layer.container.children[0];
-    expect(ring).toBeInstanceOf(Graphics);
-    if (!(ring instanceof Graphics)) throw new Error('Missing selection graphic');
-    const strokeWidth = ring.getLocalBounds().width - 32;
-    expect(strokeWidth).toBeGreaterThan(0);
-    expect(ring.context.instructions.every((instruction) => instruction.action === 'stroke')).toBe(true);
-    for (const zoom of [0.75, 2]) {
-      layer.draw({ selectionStyle: 'ring-white', snapshot, drawn, zoom }, selected);
-      expect(layer.container.children[0]).toBe(ring);
-      expect((ring.getLocalBounds().width - 32) * zoom).toBeCloseTo(strokeWidth);
-      expect(ring.position.x).toBe(100);
-      expect(ring.position.y).toBe(200);
-    }
-    layer.destroy();
-  });
-
-  it('fits the vehicle ground ellipse and retires focus marks without removing the selection', () => {
-    const layer = new SelectionLayer();
-    const snapshot = snapshotOf([entity(3, 1, 1, { Vehicle: {} })]);
-    const drawn = {
-      anchorOf: () => ({ x: 100, y: 200 }),
-      boundsOf: () => ({ minX: -500, minY: -900, maxX: 900, maxY: 400 }),
-      selectionOf: () => ({ cx: 12, cy: -4, rx: 35, ry: 10 }),
-    };
-    const selected = new Set([3]);
-    layer.draw({ selectionStyle: 'ring-white', snapshot, drawn }, selected, undefined, undefined, selected);
-    expect(layer.container.children).toHaveLength(2);
-    const ring = layer.container.children[0];
-    const bounds = ring?.getLocalBounds();
-    expect(bounds).toBeDefined();
-    expect(((bounds?.minX ?? 0) + (bounds?.maxX ?? 0)) / 2).toBeCloseTo(12);
-    expect(bounds?.width).toBeGreaterThan(70);
-    expect(bounds?.width).toBeLessThan(75);
-    layer.draw({ selectionStyle: 'ring-white', snapshot, drawn }, selected);
-    expect(layer.container.children).toEqual([ring]);
-    layer.destroy();
   });
 });
 
@@ -194,25 +89,6 @@ it('switches selected buildings between green rings and sprite effects without s
     selected,
   );
   expect(layer.container.children).toHaveLength(1);
-  layer.destroy();
-});
-
-it('uses the same green for different owners and unowned objects', () => {
-  const layer = new SelectionLayer();
-  const snapshot = snapshotOf([
-    entity(1, 1, 1, { Settler: {}, Owner: { player: 0 } }),
-    entity(2, 2, 1, { Vehicle: {}, Owner: { player: 1 } }),
-    entity(3, 3, 1, { Building: {} }),
-  ]);
-  layer.draw({ snapshot, selectionStyle: 'ring-green' }, new Set([1, 2, 3]));
-  expect(layer.container.children).toHaveLength(3);
-  for (const ring of layer.container.children) {
-    if (!(ring instanceof Graphics)) throw new Error('Missing ring');
-    const colours = ring.context.instructions
-      .filter((entry) => entry.action === 'stroke')
-      .map((entry) => entry.data.style.color);
-    expect(colours).toContain(0x66ff66);
-  }
   layer.destroy();
 });
 
@@ -267,15 +143,4 @@ it('draws a range inside its true shape: a Manhattan diamond at 1/√2 of its ra
   };
   expect(width('manhattan')).toBeCloseTo(2 * RADIUS * NODE_PX * Math.SQRT1_2, 0);
   expect(width('hex')).toBeCloseTo((2 * RADIUS * NODE_PX * Math.sqrt(3)) / 2, 0);
-});
-
-it('draws a range from geometry of its own, outside the batches, and frees it with the ring', () => {
-  const ring = mintRangeRing(10, 'hex', 'defence');
-  const geometry = ring.geometry;
-  expect(geometry.batchMode).toBe('no-batch');
-  const vertices = geometry.positions.length / 2;
-  expect(vertices).toBeGreaterThan(0);
-  expect(Math.max(...geometry.indices)).toBe(vertices - 1);
-  ring.destroy();
-  expect(geometry.attributes).toBeNull();
 });

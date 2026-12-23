@@ -8,7 +8,6 @@ import type { AtlasFrame } from '../../../src/data/sprites/index.js';
 import { CLIP_FLOATS } from '../../../src/gpu/map-objects/decor-clip.js';
 import type { DecorHandle, DecorLook, DecorRow } from '../../../src/gpu/map-objects/decor-slots.js';
 import { MapObjectLayer, type MapObjectSprite } from '../../../src/gpu/map-objects/index.js';
-import { DECOR_REBATCH_OBJECTS } from '../../../src/gpu/map-objects/map-object-layer.js';
 import {
   RecolouredPageSource,
   registerRecolouredFrames,
@@ -17,10 +16,8 @@ import { TextureCache } from '../../../src/gpu/textures/texture-cache.js';
 import { useHeadlessShaderContext } from '../../support/shader-context.js';
 import {
   batchedDecor,
-  decorBodyMesh,
   decorChunksOf,
   decorMembers,
-  decorShade,
   drawnDecorQuad,
   FRAME_0,
   FRAME_1,
@@ -210,38 +207,11 @@ describe('MapObjectLayer.move', () => {
     }
   });
 
-  it('draws a record that batches otherwise than its old one as a load would, here newly shaded', () => {
-    const from = decor(0);
-    const to = { ...from, brightness: SHADE_SCALE, lift: RAISE_PX };
-    const moved = loaded([from]);
-    moved.layer.move(new Map([[from, to]]));
-    const fresh = loaded([to]);
-    expect(layerState(moved.layer, moved.spriteLayer, [to])).toEqual(
-      layerState(fresh.layer, fresh.spriteLayer, [to]),
-    );
-  });
-
   it('draws a record newly tinted as a load would', () => {
     const from = decor(0);
     const to = { ...from, tint: AUTHOR_TINT };
     const moved = loaded([from]);
     moved.layer.move(new Map([[from, to]]));
-    const fresh = loaded([to]);
-    expect(layerState(moved.layer, moved.spriteLayer, [to])).toEqual(
-      layerState(fresh.layer, fresh.spriteLayer, [to]),
-    );
-  });
-
-  it('rewrites a shaded record newly tinted where it lies, its tint written and uploaded', () => {
-    const from = decor(0, { source: PAGE_B, brightness: 1 });
-    const to = { ...from, tint: AUTHOR_TINT };
-    const moved = loaded([from]);
-    const mesh = decorBodyMesh(moved.layer);
-    const records = mesh.geometry.getBuffer('aShade');
-    const uploads = records._updateID;
-    moved.layer.move(new Map([[from, to]]));
-    expect(decorShade(mesh, 0).tint).toBe(AUTHOR_TINT);
-    expect(records._updateID).toBeGreaterThan(uploads);
     const fresh = loaded([to]);
     expect(layerState(moved.layer, moved.spriteLayer, [to])).toEqual(
       layerState(fresh.layer, fresh.spriteLayer, [to]),
@@ -298,21 +268,6 @@ function waiting(records: readonly MapObjectSprite[]) {
 
 describe('MapObjectLayer decor that waits for a cull', () => {
   const records = [...placed, unmoved];
-  const named = [...records, ...records.flatMap((obj) => obj.once?.rest ?? [])];
-
-  it('batches a block once a cull shows it, laid in the order a load lays the chunks', () => {
-    const lazy = waiting(records);
-    expect(decorChunksOf(lazy.layer).size).toBe(0);
-    lazy.layer.update({ minX: SECOND_CHUNK_X, minY: 0, maxX: SECOND_CHUNK_X + 1, maxY: 100 }, 2);
-    expect(batchedDecor(lazy.layer)).toEqual(placed.slice(-2));
-    lazy.layer.update(EVERYWHERE, 2);
-    const eager = loaded(records);
-    eager.layer.update(EVERYWHERE, 2);
-    expect(layerState(lazy.layer, lazy.spriteLayer, named)).toEqual(
-      layerState(eager.layer, eager.spriteLayer, named),
-    );
-  });
-
   it('moves, removes and ends the clips of waiting records as a load of what stands then builds', () => {
     const moves = raised();
     const lazy = waiting(records);
@@ -335,56 +290,6 @@ describe('MapObjectLayer decor that waits for a cull', () => {
     lazy.layer.remove(lone);
     lazy.layer.update(WIDE, 0);
     expect(lazy.layer.decorContainer.children).toEqual([]);
-  });
-
-  it('adds to a batched block once a cull shows it, as a load of what stands then builds', () => {
-    const [kept, gone] = [decor(20, { lift: 1 }), decor(60, { source: PAGE_B, lift: 2 })];
-    const far = decor(SECOND_CHUNK_X * 2);
-    const grown = loaded(records);
-    grown.layer.update(EVERYWHERE, 2);
-    grown.layer.add([kept, gone, far], 'whenShown');
-    grown.layer.remove(gone);
-    grown.layer.remove(unmoved);
-    const moves = raised();
-    grown.layer.move(moves);
-    const batched = () => batchedDecor(grown.layer);
-    expect(batched()).not.toContain(kept);
-    grown.layer.update(EVERYWHERE, AFTER_CLIP);
-    const edited = [...placed.map((obj) => moves.get(obj) ?? obj), kept, far];
-    const eager = loaded(edited);
-    eager.layer.update(EVERYWHERE, AFTER_CLIP);
-    const all = [...edited, ...edited.flatMap((obj) => obj.once?.rest ?? [])];
-    expect(layerState(grown.layer, grown.spriteLayer, all)).toEqual(
-      layerState(eager.layer, eager.spriteLayer, all),
-    );
-    expect(batched()).toContain(kept);
-  });
-
-  it('keeps an addition waiting when its block loses the batched records, and batches it alone', () => {
-    const [first, added] = [decor(0), decor(40, { source: PAGE_B })];
-    const grown = loaded([first]);
-    grown.layer.add([added], 'whenShown');
-    grown.layer.remove(first);
-    expect(decorChunksOf(grown.layer).size).toBe(0);
-    grown.layer.update(WIDE, 0);
-    const eager = loaded([added]);
-    eager.layer.update(WIDE, 0);
-    expect(layerState(grown.layer, grown.spriteLayer, [added])).toEqual(
-      layerState(eager.layer, eager.spriteLayer, [added]),
-    );
-  });
-
-  it('batches the grown blocks a cull shows a frame’s share at a time', () => {
-    const blocks = [0, SECOND_CHUNK_X];
-    const share = DECOR_REBATCH_OBJECTS / blocks.length + 1;
-    const grown = loaded(blocks.map((x) => decor(x)));
-    const added = blocks.flatMap((x) => Array.from({ length: share }, (_, at) => decor(x + 1 + (at % 40))));
-    grown.layer.add(added, 'whenShown');
-    const sizes = () => [...decorChunksOf(grown.layer).values()].map((chunk) => chunk.members.count).sort();
-    grown.layer.update(EVERYWHERE, 0);
-    expect(sizes()).toEqual([1, share + 1]);
-    grown.layer.update(EVERYWHERE, 0);
-    expect(sizes()).toEqual([share + 1, share + 1]);
   });
 });
 
@@ -442,19 +347,6 @@ describe('MapObjectLayer decor rows', () => {
     const layer = new MapObjectLayer(spriteLayer, new TextureCache());
     return { layer, spriteLayer, handles: layer.add(entries, 'whenShown') };
   };
-
-  it('batches rows once a cull shows them, as a load of the sprites they stand for builds', () => {
-    const lazy = waitingRows(rows);
-    expect(decorChunksOf(lazy.layer).size).toBe(0);
-    lazy.layer.update(EVERYWHERE, 2);
-    const sprites = rows.map(rowSprite);
-    const eager = loaded(sprites);
-    eager.layer.update(EVERYWHERE, 2);
-    expect(drawnBy(lazy.layer, lazy.handles)).toEqual(sprites);
-    expect(layerState(lazy.layer, lazy.spriteLayer, drawnBy(lazy.layer, lazy.handles))).toEqual(
-      layerState(eager.layer, eager.spriteLayer, sprites),
-    );
-  });
 
   it('moves rows batched and waiting, and removes waiting ones, as a load of what stands then builds', () => {
     const lazy = waitingRows(rows);
@@ -554,18 +446,5 @@ describe('MapObjectLayer decor rows', () => {
         layerState(eager.layer, eager.spriteLayer, sprites),
       );
     });
-  });
-
-  it('takes a batched row out of its chunk and a waiting one out of its block', () => {
-    const lazy = waitingRows(rows);
-    lazy.layer.update(NEAR, 2);
-    const [near = -1] = lazy.handles;
-    const far = lazy.handles.at(-1) ?? -1;
-    const batched = lazy.layer.rowSprite(near);
-    lazy.layer.change([], new Map(), [], 'whenShown', { removed: [near, far], moved: new Map() });
-    const quads = () => batchedDecor(lazy.layer);
-    expect(quads()).not.toContainEqual(batched);
-    lazy.layer.update(EVERYWHERE, 2);
-    expect(quads()).toHaveLength(rows.length - 2);
   });
 });

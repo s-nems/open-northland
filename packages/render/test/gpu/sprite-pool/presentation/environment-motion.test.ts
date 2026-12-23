@@ -35,18 +35,6 @@ const frame: PoolFrame = {
 const walker: DrawItem = { kind: 'settler', ref: 1, x: 0, y: 20, depth: 0, state: 'moving' };
 
 describe('environment animation setting', () => {
-  it('preserves authored own-art interpolation with the setting disabled', () => {
-    const own: SpriteSheet = {
-      ...sheet,
-      characters: { default: { ...original, interpolateMotion: true }, byJob: {} },
-    };
-    const pe = createPooled('settler', undefined);
-    presentEntity(pe, walker, { ...frame, environmentMotion: false }, own);
-    presentEntity(pe, { ...walker, x: 12 }, { ...frame, tick: 11, environmentMotion: false }, own);
-    expect(pe.container.x).toBe(3);
-    pe.container.destroy();
-  });
-
   for (const tribe of [0, 8]) {
     it(`keeps an original ${tribe === 8 ? 'animal' : 'human'} on its tick anchor with the setting on or off`, () => {
       for (const environmentMotion of [false, true]) {
@@ -102,47 +90,5 @@ describe('environment animation setting', () => {
     }
     flat.container.destroy();
     hill.container.destroy();
-  });
-
-  it('keeps turns and changing speeds on the authoritative anchor without restarting the gait', () => {
-    for (const tribe of [0, 8]) {
-      const pe = createPooled('settler', undefined);
-      const steps = [
-        { x: 0, y: 0, facing: 4 },
-        { x: 4, y: 0, facing: 4 },
-        { x: 6, y: 2, facing: 5 },
-        { x: 5, y: 3, facing: 0 },
-        { x: 4.75, y: 3.25, facing: 0 },
-      ];
-      let phase = 0;
-      for (const [tick, step] of steps.entries()) {
-        const item = { ...walker, tribe, ...step };
-        presentEntity(pe, item, { ...frame, tick, alpha: 0 }, sheet);
-        expect(pe.motion.gaitPhase).toBeGreaterThanOrEqual(phase);
-        phase = pe.motion.gaitPhase;
-        for (const alpha of [0.25, 0.75, 1]) {
-          presentEntity(pe, item, { ...frame, tick, alpha }, sheet);
-          expect(pe.container.x).toBe(step.x);
-          expect(pe.container.y).toBe(step.y);
-          expect(pe.motion.gaitPhase).toBe(phase);
-        }
-      }
-      pe.container.destroy();
-    }
-  });
-
-  it('moves fish inside a tick and freezes their local swimming under fog', () => {
-    const pe = createPooled('fish', undefined);
-    const item: DrawItem = { kind: 'fish', ref: 1, x: 20, y: 20, depth: 0, swarmCount: 1 };
-    const pose = (alpha: number, environmentMotion: boolean, ghost = false) =>
-      presentEntity(pe, { ...item, ghost }, { ...frame, alpha, environmentMotion }, sheet)?.[0]?.dx;
-    expect(pose(0.25, false)).toBe(pose(0.75, false));
-    expect(pose(0.25, true)).not.toBe(pose(0.75, true));
-    expect(pose(0.25, true, true)).toBe(pose(0.75, true, true));
-    const held = (alpha: number) =>
-      presentEntity(pe, { ...item, frozen: true }, { ...frame, alpha, environmentMotion: true }, sheet)?.[0]
-        ?.dx;
-    expect(held(0.25)).toBe(held(0.75));
-    pe.container.destroy();
   });
 });

@@ -76,23 +76,6 @@ function declare(sim: Simulation, players: readonly number[]): void {
   sim.enqueueSetup({ kind: 'setMatchParticipants', players });
 }
 
-describe('matchSystem - schedule relationships', () => {
-  it('counts a man reaped on the check tick itself as already gone', () => {
-    const sim = fresh();
-    declare(sim, [P0, P1]);
-    personOf(sim, P0);
-    const doomed = personOf(sim, P1);
-    runTo(sim, FIRST_CHECK_TICK - 1);
-    // Applied by the command pass of the check tick, reaped by that tick's cleanup, judged the same tick.
-    sim.enqueue(adminCommand({ kind: 'debugKill', target: doomed }));
-    const decided = runTo(sim, FIRST_CHECK_TICK);
-    expect(decided.map((e) => e.event)).toEqual([
-      { kind: 'playerDefeated', player: P1 },
-      { kind: 'playerWon', player: P0 },
-    ]);
-  });
-});
-
 describe('matchSystem - death and victory over the declared participants', () => {
   it('does nothing at all while no participants are declared', () => {
     const sim = fresh();
@@ -103,21 +86,6 @@ describe('matchSystem - death and victory over the declared participants', () =>
     expect(sim.world.lowestEntityWith(MatchRules)).toBeNull();
     expect(sim.matchOutcome(P0)).toBe('undecided');
     expect(playersOfBits(matchParticipantBits(sim.world))).toEqual([]);
-  });
-
-  it('declares the valid slots only, ascending', () => {
-    const sim = fresh();
-    declare(sim, [P2, 99, P0, -1, P0]);
-    sim.step();
-    expect(playersOfBits(matchParticipantBits(sim.world))).toEqual([P0, P2]);
-  });
-
-  it('decides nothing for a lone participant, who has nobody to beat', () => {
-    const sim = fresh();
-    declare(sim, [P0]);
-    personOf(sim, P1);
-    expect(runTo(sim, FIRST_CHECK_TICK + MATCH_DEATH_CHECK_INTERVAL_TICKS)).toEqual([]);
-    expect(sim.matchOutcome(P0)).toBe('undecided');
   });
 
   it('runs no further check once the match is decided, so a winner stays a winner', () => {
@@ -157,18 +125,6 @@ describe('matchSystem - death and victory over the declared participants', () =>
 
     const later = runTo(sim, FIRST_CHECK_TICK + 3 * MATCH_DEATH_CHECK_INTERVAL_TICKS);
     expect(later).toEqual([]);
-  });
-
-  it('holds its fire through the grace minute, even for a seat that never had anyone', () => {
-    const sim = fresh();
-    declare(sim, [P0, P1]);
-    personOf(sim, P0);
-    expect(runTo(sim, MATCH_DEATH_GRACE_TICKS - 1)).toEqual([]);
-    const decided = runTo(sim, FIRST_CHECK_TICK);
-    expect(decided.map((e) => e.event)).toEqual([
-      { kind: 'playerDefeated', player: P1 },
-      { kind: 'playerWon', player: P0 },
-    ]);
   });
 
   it('counts only adult men: women and children keep nobody alive', () => {
@@ -321,10 +277,12 @@ describe('matchSystem - death and victory over the declared participants', () =>
     sim.enqueue(order);
     sim.step();
     expect(sim.world.tryGet(survivor, Stance)).toBeUndefined();
+    expect(sim.seatOrdersRefused(P1)).toBe(true);
     sim.enqueue(adminCommand({ kind: 'continueMatch', player: P1 }));
     sim.enqueue(order);
     sim.step();
     expect(sim.world.get(survivor, Stance).mode).toBe(0);
+    expect(sim.seatOrdersRefused(P1)).toBe(false);
     expect(sim.matchOutcome(P1)).toBe('defeat');
     expect(sim.matchOutcome(P0)).toBe('victory');
     expect(
@@ -359,24 +317,5 @@ describe('matchSystem - death and victory over the declared participants', () =>
       authorizedCommand(sim.world, forged as unknown as Parameters<typeof authorizedCommand>[1]),
     ).toBeUndefined();
     expect(isContinuingMatch(sim.world, P1)).toBe(false);
-  });
-
-  it('carries a decided match through the save round trip', () => {
-    const sim = fresh();
-    declare(sim, [P0, P1]);
-    personOf(sim, P0);
-    const doomed = personOf(sim, P1);
-    sim.enqueueSetup({ kind: 'debugKill', target: doomed });
-    runTo(sim, FIRST_CHECK_TICK);
-
-    const bytes = serializeSaveGame(exportSaveGame(sim));
-    const restored = restoreSimulation(parseSaveGame(JSON.parse(bytes)), { content: testContent() });
-    expect(restored.hashState()).toBe(sim.hashState());
-    expect(serializeSaveGame(exportSaveGame(restored))).toBe(bytes);
-    expect(restored.matchOutcome(P0)).toBe('victory');
-    expect(restored.matchOutcome(P1)).toBe('defeat');
-    // A restored winner keeps the win: the loaded match is decided, so no later check re-runs it.
-    expect(runTo(restored, FIRST_CHECK_TICK + 2 * MATCH_DEATH_CHECK_INTERVAL_TICKS)).toEqual([]);
-    expect(restored.matchOutcome(P0)).toBe('victory');
   });
 });

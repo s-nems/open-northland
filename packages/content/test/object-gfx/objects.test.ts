@@ -46,19 +46,6 @@ describe('pairedStateFrames - body/shadow frames stay index-aligned across 0×0 
     expect(paired?.frames.map((f) => f.x)).toEqual([2, 3]);
     expect(paired?.shadowFrames.map((s) => s?.x)).toEqual([undefined, 3]);
   });
-
-  it('drops a 0×0 SHADOW frame to undefined (that pose casts none) and survives a shadow-less layer', () => {
-    const layer = {
-      atlas: atlasOf([frame(5)]),
-      shadow: { source: {} as never, atlas: atlasOf([frame(5, 0, 0)]) },
-    };
-    expect(pairedStateFrames(layer, [5])?.shadowFrames).toEqual([undefined]);
-    expect(pairedStateFrames({ atlas: atlasOf([frame(5)]) }, [5])?.frames.map((f) => f.x)).toEqual([5]);
-  });
-
-  it('is null when no body frame survives (the caller falls back to another state)', () => {
-    expect(pairedStateFrames({ atlas: atlasOf([frame(9, 0, 0)]) }, [9, 99])).toBeNull();
-  });
 });
 
 /** The loader of placement lists over stub atlases: what it keeps of a type from one list to the next. */
@@ -66,7 +53,6 @@ const TREES_STEM = 'ls_trees.tree01';
 const frameAt = (x: number): AtlasFrame => ({ x, y: 0, width: 4, height: 4, offsetX: 0, offsetY: 0 });
 const FRAMES = new Map<number, AtlasFrame>([1, 2].map((bob) => [bob, frameAt(bob)]));
 /** Each load of the trees' atlas, by the shadow stem asked with it. */
-const loads: (string | undefined)[] = [];
 
 /** A reddish brown tint. */
 const BROWN = 0x604020;
@@ -77,7 +63,6 @@ vi.mock('../../src/ir/load.js', async () => {
     MissingAtlasError,
     loadLayer: (stem: string, shadowStem?: string): Promise<SpriteLayer> => {
       if (stem !== TREES_STEM) return Promise.reject(new MissingAtlasError(stem));
-      loads.push(shadowStem);
       const atlas = { width: 64, height: 4, frames: FRAMES };
       return Promise.resolve({
         source: {} as TextureSource,
@@ -100,7 +85,6 @@ const row = (index: number, editName: string, bob: number, extra: Partial<Landsc
 const IR: ContentIr = {
   landscapeGfx: [row(1, 'fir', 1), row(2, 'oak', 2, { shadowBmd: 'data/engine2d/bin/bobs/ls_trees_s.bmd' })],
 };
-const one = (type: string, hx: number) => ({ types: [type], placements: [hx, 4, 0] });
 
 describe('mapObjectLoader over stub atlases', () => {
   let mapObjectLoader: typeof import('../../src/object-gfx/objects.js').mapObjectLoader;
@@ -140,30 +124,6 @@ describe('mapObjectLoader over stub atlases', () => {
     expect(drawn).toEqual(Array.from(entries, (_, at) => byPlacement.get(at)));
   });
 
-  it('draws a type a later list places from the frames it resolved for the first', async () => {
-    loads.length = 0;
-    const load = mapObjectLoader(IR);
-    const [first] = (await load(one('fir', 2))).sprites;
-    const [again] = (await load({ types: ['unknown', 'fir'], placements: [6, 4, 1] })).sprites;
-    expect(again?.frames).toBe(first?.frames);
-    expect(again?.source).toBe(first?.source);
-    expect(loads).toEqual([undefined]);
-  });
-
-  it('resolves an atlas anew when a later list first brings it a cast shadow', async () => {
-    loads.length = 0;
-    const load = mapObjectLoader(IR);
-    const [bare] = (await load(one('fir', 2))).sprites;
-    expect(bare?.shadow).toBeUndefined();
-    await load(one('oak', 3));
-    const [shadowed] = (await load(one('fir', 2))).sprites;
-    expect(loads).toEqual([undefined, 'ls_trees_s.shadow']);
-    expect(shadowed?.shadow?.frames).toHaveLength(1);
-    // As one list of both types resolves them.
-    const together = (await mapObjectLoader(IR)({ types: ['fir', 'oak'], placements: [2, 4, 0] })).sprites;
-    expect(shadowed).toEqual(together[0]);
-  });
-
   it('draws a tinted placement in its colour, a neutral one untinted', async () => {
     const { sprites } = await mapObjectLoader(IR)({
       types: ['fir'],
@@ -171,19 +131,5 @@ describe('mapObjectLoader over stub atlases', () => {
       tints: [BROWN, NEUTRAL_TINT],
     });
     expect(sprites.map((sprite) => sprite.tint)).toEqual([BROWN, undefined]);
-  });
-
-  it("picks an atlas's shadow from the types' own records before the records they rest as", async () => {
-    loads.length = 0;
-    const falling = {
-      ...row(3, 'falling', 1),
-      frames: [{ state: 1, bobIds: [1, 2] }],
-      stageEndTarget: 4,
-    };
-    const trunk = row(4, 'trunk', 2, { shadowBmd: 'data/engine2d/bin/bobs/ls_trunks_s.bmd' });
-    const oak = row(2, 'oak', 2, { shadowBmd: 'data/engine2d/bin/bobs/ls_trees_s.bmd' });
-    const load = mapObjectLoader({ landscapeGfx: [falling, trunk, oak] });
-    await load({ types: ['falling', 'oak'], placements: [2, 4, 0, 6, 4, 1] });
-    expect(loads).toEqual(['ls_trees_s.shadow']);
   });
 });

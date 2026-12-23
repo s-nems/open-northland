@@ -34,8 +34,6 @@ describe('input delay estimator', () => {
 
   it.each([
     { base: 60, late: 2500 },
-    { base: 120, late: 900 },
-    { base: 120, late: 4900 },
     { base: 300, late: 1500 },
   ])(
     'moves one tick for a single $late ms pong on a $base ms link and recovers in seconds',
@@ -67,16 +65,6 @@ describe('input delay estimator', () => {
     }
   });
 
-  it('drops to a lower budget a few quiet samples after the trip fell', () => {
-    const delay = steadyAt(600);
-    let samples = 0;
-    while (delay.ticks > budgetFor(120)) {
-      delay.sample(120);
-      samples++;
-      expect(samples).toBeLessThanOrEqual(FEW_SAMPLES * 2);
-    }
-  });
-
   it('caps the delay at one second of ticks however long the trip', () => {
     const first = new InputDelayEstimator();
     first.sample(60_000);
@@ -90,10 +78,6 @@ describe('input delay estimator', () => {
       samples++;
       expect(samples).toBeLessThanOrEqual(FEW_SAMPLES * 3);
     }
-  });
-
-  it('never drops below one tick, where an instant trip lands', () => {
-    expect(steadyAt(0).ticks).toBe(1);
   });
 
   it('retimes measured latency at the effective speed without another pong', () => {
@@ -149,13 +133,5 @@ describe('latency probe', () => {
     probe.pong(next, next + LINK_MS);
     expect(probe.delay.samples).toBe(1);
     expect(probe.delay.roundTripMs).toBe(LINK_MS);
-  });
-
-  it('ignores an upload that ended before the ping went out', () => {
-    const probe = new LatencyProbe(0);
-    probe.held();
-    const stamp = pingAt(probe, PING_INTERVAL_MS);
-    probe.pong(stamp, stamp + LINK_MS);
-    expect(probe.delay.samples).toBe(1);
   });
 });

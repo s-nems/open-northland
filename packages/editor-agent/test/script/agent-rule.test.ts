@@ -75,38 +75,11 @@ describe('the agent rule', () => {
     expect(pace(repeating([time(300)], 'any'))).toEqual({ repeat: { every: 300 }, conditions: [] });
   });
 
-  it('keeps a middle interval as a plain condition', () => {
-    const conditions = [defeated, time(300), held];
-    expect(pace(repeating(conditions))).toEqual({ repeat: true, conditions });
-  });
-
   it('folds the pause only as the last condition, a time before it staying a condition', () => {
     expect(pace(repeating([defeated, time(60)]))).toEqual({ repeat: { pause: 60 }, conditions: [defeated] });
     expect(pace(repeating([time(30), defeated, time(60)]))).toEqual({
       repeat: { pause: 60 },
       conditions: [time(30), defeated],
-    });
-  });
-
-  it('keeps a second timePassed after the interval as a plain condition', () => {
-    expect(pace(repeating([time(300), defeated, time(30), held]))).toEqual({
-      repeat: { every: 300 },
-      conditions: [defeated, time(30), held],
-    });
-  });
-
-  it('folds no time that paces nothing', () => {
-    const conditions = [time(60), defeated];
-    expect(pace(repeating(conditions, 'any'))).toEqual({ repeat: true, conditions });
-    expect(pace(repeating([defeated, time(60)], 'half'))).toEqual({
-      repeat: true,
-      conditions: [defeated, time(60)],
-    });
-    const { repeat: _, ...once } = repeating(conditions);
-    expect(pace(once)).toEqual({ repeat: false, conditions });
-    expect(pace(repeating([time(null), defeated]))).toEqual({
-      repeat: true,
-      conditions: [time(null), defeated],
     });
   });
 

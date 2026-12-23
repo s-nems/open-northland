@@ -379,6 +379,7 @@ const COMMAND_PAYLOAD: { readonly [K in Command['kind']]: PayloadSpec<Extract<Co
       conditionPct: 'integer',
       hitpoints: { least: PLACED_HITPOINTS_MIN, most: PLACED_HITPOINTS_MAX },
       noUpgrade: 'boolean',
+      noStockLimit: 'boolean',
       paper: PAPER,
     },
   },
@@ -529,7 +530,13 @@ const COMMAND_PAYLOAD: { readonly [K in Command['kind']]: PayloadSpec<Extract<Co
   },
   spawnAnimalHerd: {
     required: { tribe: 'integer', ...NODE },
-    optional: { count: 'integer', missionId: 'integer', owner: 'integer', flags: 'integer' },
+    optional: {
+      count: 'integer',
+      missionId: 'integer',
+      owner: 'integer',
+      flags: 'integer',
+      holdsPlace: 'boolean',
+    },
   },
   spawnSettler: {
     required: { ...NODE, tribe: 'integer' },

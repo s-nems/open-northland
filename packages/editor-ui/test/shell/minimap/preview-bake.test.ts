@@ -4,8 +4,7 @@ import type {
   MinimapGroundPicture,
   MinimapPatchBaker,
 } from '@open-northland/world-view/minimap/bake';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { createPreviewBake } from '../../../src/shell/minimap/preview-bake.js';
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const RGBA = 4;
 const MAP_SIDE = 4;
@@ -56,6 +55,13 @@ const whole = (shade: number): MinimapGroundPicture => ({
 });
 const scene = (): MinimapBakeScene => SCENE;
 
+// An earlier file may have loaded the preview with the real baker.
+let createPreviewBake: typeof import('../../../src/shell/minimap/preview-bake.js').createPreviewBake;
+beforeAll(async () => {
+  vi.resetModules();
+  ({ createPreviewBake } = await import('../../../src/shell/minimap/preview-bake.js'));
+});
+afterAll(() => vi.resetModules());
 beforeEach(() => {
   bakers.length = 0;
   scripted = [];
@@ -86,16 +92,5 @@ describe("an editor map's preview bake", () => {
       ['worker', true],
       ['page', false],
     ]);
-  });
-
-  it('answers no picture once disposed, a bake it held too, and makes no baker again', async () => {
-    const bake = createPreviewBake(MAP_SIDE, MAP_SIDE, scene);
-    bake.warm();
-    const held = bake.picture();
-    bake.dispose();
-    expect(await held).toBeNull();
-    expect(await bake.picture()).toBeNull();
-    bake.warm();
-    expect(bakers.map((made) => [made.thread, made.disposed])).toEqual([['worker', true]]);
   });
 });

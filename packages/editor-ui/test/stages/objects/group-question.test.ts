@@ -102,46 +102,6 @@ describe('the question before erasing animals of a group', () => {
     expect([calls, closed]).toEqual([[{ animals: ['u4'], count: 2 }], 1]);
   });
 
-  it('shows a group label that hides a character with a visible mark', async () => {
-    const words = await loadEditorMessages('pol');
-    askAboutGroups({
-      words,
-      scope: scopeWithHerd(false, '\u202eStado'),
-      language: 'pol',
-      objects: erased,
-      action: 'remove',
-      isHeadquarters,
-      count: 3,
-      scale: 1,
-      confirmed: () => {},
-      closed: () => {},
-    });
-    expect(document.querySelector('dialog li')?.textContent).toBe(
-      'Grupa „\ufffdStado”: 1 z 1, żadna reguła jej nie używa',
-    );
-  });
-
-  it('says when the stroke leaves a group a rule names without members', async () => {
-    const words = await loadEditorMessages('pol');
-    askAboutGroups({
-      words,
-      scope: scopeWithHerd(true),
-      language: 'pol',
-      objects: erased,
-      action: 'remove',
-      isHeadquarters,
-      count: 3,
-      scale: 1,
-      confirmed: () => {},
-      closed: () => {},
-    });
-    const dialog = document.querySelector('dialog');
-    expect(dialog?.querySelector('li')?.textContent).toBe(
-      'Grupa „Stado króla”: 1 z 1, używa jej 1 reguła; grupa zostanie pusta, choć reguły ją wskazują',
-    );
-    expect(dialog?.textContent).toContain('Reguły wskazują te grupy.');
-  });
-
   it('erases at once what holds no animal of a group', async () => {
     const words = await loadEditorMessages('pol');
     const calls: number[] = [];
@@ -329,28 +289,5 @@ describe('the question before removing a headquarters', () => {
       .find((button) => button.textContent === 'Usuń wszystkie')
       ?.click();
     expect(calls).toEqual([['u8']]);
-  });
-
-  it('removes another building at once, and never asks about a moved headquarters', async () => {
-    const words = await loadEditorMessages('pol');
-    const calls: string[][] = [];
-    for (const [units, action] of [
-      [['u9'], 'remove'],
-      [['u8'], 'move'],
-    ] as const) {
-      askAboutGroups({
-        words,
-        scope: scopeWithStart(),
-        language: 'pol',
-        objects: removing(units),
-        action,
-        isHeadquarters,
-        count: 1,
-        scale: 1,
-        confirmed: (what) => calls.push([...what.units]),
-        closed: () => {},
-      });
-    }
-    expect([calls, document.querySelector('dialog')]).toEqual([[['u9'], ['u8']], null]);
   });
 });

@@ -33,7 +33,6 @@ import {
   groundViewUnderTest,
   hasRealIr,
   loadContentUnderTest,
-  mapIds,
   mapsDir,
   rawIrUnderTest,
   servedContentFile,
@@ -45,24 +44,28 @@ import {
   journeyWorld,
   makeJourneyEdits,
   modelWorld,
-  PLAYED_MAPS,
   worldFacts,
 } from './editor-journey.js';
 
 /**
- * Every content map as the editor opens it, read once for both parts of this file. The editor's
- * check: a map the game ships has no row that blocks play, and the copy the editor opens of it blocks
- * play exactly where the game refuses that copy once saved, its documents read through every stage of
- * the loader. The journey: the copy takes one edit per stage, is saved over its first save and opened
- * again, and holds exactly those edits; a handful of the edited copies build, from what they saved,
- * the world the editor's documents build, and play.
+ * A few content maps as the editor opens them, read once for both parts of this file; the format's own
+ * checks run over every map in `maps/map-start-check.test.ts`. The editor's check: a map the game ships
+ * has no row that blocks play, and the copy the editor opens of it blocks play exactly where the game
+ * refuses that copy once saved, its documents read through every stage of the loader. The journey: the
+ * copy takes one edit per stage, is saved over its first save and opened again, and holds exactly those
+ * edits; one edited copy builds, from what it saved, the world the editor's documents build, and plays.
  */
 
-/** Reading and checking every map twice, saving each copy twice and reading it back twice; a hang
- *  guard sized for a contended machine. */
-const CORPUS_TIMEOUT_MS = 900_000;
-/** Building a played map's world and running it; the largest map takes the longest. */
-const PLAY_TIMEOUT_MS = 300_000;
+/** The smallest map, a skirmish, and a scenario with rules and sub-maps: between them they hold something
+ *  for each edit of the journey. */
+const SAMPLE_MAPS: readonly string[] = ['demo_mainmenu_10', 'magiczny_las', 'mroczny_swiat'];
+/** The map whose edited copy plays. */
+const PLAYED_MAP = 'mroczny_swiat';
+/** Reading and checking each map twice, saving each copy twice and reading it back twice; a hang guard
+ *  sized for a contended machine. */
+const CORPUS_TIMEOUT_MS = 300_000;
+/** Building the played map's world and running it. */
+const PLAY_TIMEOUT_MS = 120_000;
 const COPY = {
   id: '9a8b7c6d-5e4f-4a3b-8c2d-1e0f9a8b7c6d',
   made: { release: 'dev', at: '2026-11-27T10:00:00Z' },
@@ -70,9 +73,6 @@ const COPY = {
 };
 const SAVED = { release: 'dev', at: '2026-11-27T11:00:00Z' };
 const STAMP = { pack: COPY.pack, release: SAVED.release, build: 'test' };
-/** A test design value: a check that fires on more than this share of the shipped maps says nothing
- *  an author of one map needs, and wants a better rule. */
-const NOISE_SHARE = 0.5;
 
 /** What the check finds on one map and on the copy the editor opens of it. */
 interface Checked {
@@ -121,19 +121,19 @@ const storeFetch =
     return new Response(typeof file === 'string' ? file : new Uint8Array(file));
   };
 
-/** Everything this file reads of the content maps, once. */
+/** Everything this file reads of the sample maps, once. */
 interface Corpus {
   readonly checked: readonly Checked[];
   readonly journeyed: readonly Journeyed[];
-  readonly played: ReadonlyMap<string, Played>;
+  readonly played: Played | null;
 }
 
 let corpus: Promise<Corpus> | null = null;
 
-/** Every content map read once: checked as it ships and as the copy the editor opens, then the copy
- *  taken through the journey. */
+/** Each sample map read once: checked as it ships and as the copy the editor opens, then the copy taken
+ *  through the journey. */
 function readCorpus(): Promise<Corpus> {
-  corpus ??= readEveryMap();
+  corpus ??= readSampleMaps();
   return corpus;
 }
 
@@ -170,7 +170,7 @@ function perStage(stages: readonly { readonly stage: string; readonly count: num
   return stages.map(({ stage, count }) => `${stage} ${count}`);
 }
 
-async function readEveryMap(): Promise<Corpus> {
+async function readSampleMaps(): Promise<Corpus> {
   const ir = rawIrUnderTest() as ContentIr;
   const names = mapContentNamesOf(ir);
   if (names === null) throw new Error('the content has no names to check maps against');
@@ -196,8 +196,8 @@ async function readEveryMap(): Promise<Corpus> {
   const lowering = loweringRowsOf(ir);
   const checked: Checked[] = [];
   const journeyed: Journeyed[] = [];
-  const played = new Map<string, Played>();
-  for (const id of mapIds().filter((stem) => !stem.includes('.'))) {
+  let played: Played | null = null;
+  for (const id of SAMPLE_MAPS) {
     const served = await loadMapDocuments(id, names, servedContentFile, false);
     if (served.map === null) throw new Error(`map ${id} does not open`);
     const original = openMapModel(served.map, served.assets);
@@ -252,8 +252,8 @@ async function readEveryMap(): Promise<Corpus> {
         subMap: edits.subStamp !== null,
       },
     });
-    if (PLAYED_MAPS.includes(id))
-      played.set(id, { files, facts: worldFacts(modelWorld(copy, { ir, content: merge.content })) });
+    if (id === PLAYED_MAP)
+      played = { files, facts: worldFacts(modelWorld(copy, { ir, content: merge.content })) };
   }
   return { checked, journeyed, played };
 }
@@ -273,12 +273,6 @@ describe.runIf(hasRealIr() && existsSync(mapsDir()))("the editor's check of the 
     expect([maps.length > 0, blocking]).toEqual([true, []]);
   });
 
-  it('lists no check on more than half the shipped maps', () => {
-    const { checks } = countsOf(maps);
-    const noisy = Object.entries(checks).filter(([, { maps: on }]) => on > maps.length * NOISE_SHARE);
-    expect(noisy).toEqual([]);
-  });
-
   it("blocks play on no editor's copy of a shipped map, which plays as the map does", () => {
     const refused = maps.filter(({ copyRefusals }) => copyRefusals.length > 0);
     expect(refused.map(({ id, copyRefusals }) => `${id}: ${copyRefusals.join(', ')}`)).toEqual([]);
@@ -295,7 +289,7 @@ describe.runIf(hasRealIr() && existsSync(mapsDir()))("the editor's check of the 
 });
 
 describe.runIf(hasRealIr() && existsSync(mapsDir()))(
-  'the journey of every content map through the editor',
+  'the journey of a content map through the editor',
   () => {
     let read: Corpus | null = null;
     beforeAll(async () => {
@@ -313,11 +307,11 @@ describe.runIf(hasRealIr() && existsSync(mapsDir()))(
       );
     });
 
-    it.each(PLAYED_MAPS)(
-      '%s: builds from what it saved the world its documents build, and plays',
-      async (mapId) => {
-        const saved = read?.played.get(mapId);
-        if (saved === undefined) throw new Error(`${mapId} is not a content map`);
+    it(
+      'builds from what it saved the world its documents build, and plays',
+      async () => {
+        const saved = read?.played ?? null;
+        if (saved === null) throw new Error(`${PLAYED_MAP} was not read`);
         const ir = rawIrUnderTest() as ContentIr;
         const { merge } = await loadContentUnderTest();
         const fetchFile = storeFetch(saved.files);
@@ -326,7 +320,8 @@ describe.runIf(hasRealIr() && existsSync(mapsDir()))(
           loadTerrainMap(COPY.id, fetchFile),
           loadMapScript(COPY.id, ir, fetchFile),
         ]);
-        if (terrain === null || lowered === null) throw new Error(`the saved copy of ${mapId} does not load`);
+        if (terrain === null || lowered === null)
+          throw new Error(`the saved copy of ${PLAYED_MAP} does not load`);
         const sim = journeyWorld(terrain, lowered, { ir, content: merge.content });
         expect(worldFacts(sim)).toEqual(saved.facts);
         sim.run(JOURNEY_TICKS);
@@ -336,31 +331,3 @@ describe.runIf(hasRealIr() && existsSync(mapsDir()))(
     );
   },
 );
-
-/** Per check id, on how many maps it fires and how many findings it gives, of the shipped maps and
- *  of the copies' refusals. */
-function countsOf(maps: readonly Checked[]) {
-  const tally = new Map<string, { maps: number; findings: number }>();
-  for (const { original } of maps) {
-    const seen = new Set<string>();
-    for (const { check } of original) {
-      const row = tally.get(check) ?? { maps: 0, findings: 0 };
-      row.findings += 1;
-      if (!seen.has(check)) row.maps += 1;
-      seen.add(check);
-      tally.set(check, row);
-    }
-  }
-  const copies = new Map<string, number>();
-  for (const { copyRefusals } of maps)
-    for (const stage of copyRefusals)
-      copies.set(stage.split(' ')[0] ?? '', (copies.get(stage.split(' ')[0] ?? '') ?? 0) + 1);
-  return {
-    maps: maps.length,
-    checks: Object.fromEntries([...tally].sort(([a], [b]) => (a < b ? -1 : 1))),
-    copyRefusalStages: Object.fromEntries(copies),
-    copiesRefused: maps
-      .filter(({ copyRefusals }) => copyRefusals.length > 0)
-      .map(({ id, copyRefusals }) => `${id}: ${copyRefusals.join(', ')}`),
-  };
-}

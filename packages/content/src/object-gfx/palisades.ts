@@ -1,8 +1,9 @@
+import { wallTakesOwnerPalette } from '@open-northland/data';
 import type { LayeredBobRef, PalisadeBinding } from '@open-northland/render';
 import { PLAYER_COLOR_COUNT } from '../catalog/roster.js';
 import { playerPaletteAtlasStem, servedAtlasStem } from '../ir/joins.js';
 import type { ContentIr, LandscapeGfxRow } from '../ir/rows.js';
-import { playerWallRows, WALL_LOGIC_ID } from '../map/palisade-rows.js';
+import { isWallPost, playerWallRows } from '../map/palisade-rows.js';
 import { firstBobsByStateAscending } from '../resource-gfx/refs.js';
 
 /** The source landscape rows used by walls and their open/closed gate variants. */
@@ -16,7 +17,7 @@ interface PalisadeRecordRef {
   readonly gfxIndex: number;
   readonly stem: string;
   /** The record's bob baked through each team colour's palette, indexed by colour slot: the original
-   *  draws an owned wall in its owner's palette. */
+   *  draws an owned wall in its owner's palette. Empty for a family that keeps its own. */
   readonly playerStems: readonly string[];
   readonly bobs: readonly number[];
 }
@@ -30,23 +31,25 @@ export function resolvePalisadeGfxRefs(ir: ContentIr | null): PalisadeGfxRefs {
   const records: PalisadeRecordRef[] = [];
   const wallVariantOrder: number[] = [];
   for (const record of ir?.landscapeGfx ?? []) {
-    const logicId = walls.get(record.logicType)?.logicId;
-    if (logicId === undefined) continue;
-    const ref = palisadeRecordRef(record);
+    const wall = walls.get(record.logicType);
+    if (wall === undefined) continue;
+    const ref = palisadeRecordRef(record, wallTakesOwnerPalette(wall));
     if (ref === undefined) continue;
     records.push(ref);
-    if (logicId === WALL_LOGIC_ID && record.editName?.startsWith('wall_0') === true)
+    if (isWallPost(wall) && record.editName?.startsWith('wall_0') === true)
       wallVariantOrder.push(record.index);
   }
   return { records, wallVariantOrder };
 }
 
-function palisadeRecordRef(record: LandscapeGfxRow): PalisadeRecordRef | undefined {
+function palisadeRecordRef(record: LandscapeGfxRow, ownerPalette: boolean): PalisadeRecordRef | undefined {
   const stem = servedAtlasStem(record);
   const bobs = firstBobsByStateAscending(record);
   if (stem === undefined || bobs === undefined || record.bmd === undefined) return undefined;
   const bmd = record.bmd;
-  const playerStems = Array.from({ length: PLAYER_COLOR_COUNT }, (_, p) => playerPaletteAtlasStem(bmd, p));
+  const playerStems = ownerPalette
+    ? Array.from({ length: PLAYER_COLOR_COUNT }, (_, p) => playerPaletteAtlasStem(bmd, p))
+    : [];
   return { gfxIndex: record.index, stem, playerStems, bobs };
 }
 

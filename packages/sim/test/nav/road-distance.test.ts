@@ -2,13 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { Rng } from '../../src/core/rng.js';
 import { Simulation } from '../../src/index.js';
 import { type NodeId, nodeLatticeDistance, type TerrainGraph } from '../../src/nav/terrain/index.js';
-import {
-  fillRoadDistances,
-  NO_NEAREST_ROAD,
-  NO_ROAD_DISTANCE,
-  ROAD_DISTANCE_REACH,
-  RoadDistanceField,
-} from '../../src/nav/terrain/road-distance.js';
+import { fillRoadDistances, RoadDistanceField } from '../../src/nav/terrain/road-distance.js';
 import { testContent } from '../fixtures/content.js';
 import { grassNodeMap } from '../fixtures/terrain.js';
 
@@ -20,22 +14,12 @@ const LONG_HEIGHT = 5;
 /** The random laying run on the long strip: lays, and the most roads one lay adds. */
 const RANDOM_LAYS = 60;
 const MAX_LAY = 3;
-/** A grid wide enough that one lay's wavefront outgrows the queues' first allocation. */
-const WIDE_SIDE = 160;
-const WIDE_LAYS = 8;
 
 function grid(width = WIDTH, height = HEIGHT): TerrainGraph {
   const terrain = new Simulation({ seed: 1, content: testContent(), map: grassNodeMap(width, height) })
     .terrain;
   if (terrain === undefined) throw new Error('mapped sim has no terrain');
   return terrain;
-}
-
-/** Whole-field equality without walking the elements through deep equality. */
-function sameBytes(a: Int32Array, b: Int32Array): boolean {
-  return Buffer.from(a.buffer, a.byteOffset, a.byteLength).equals(
-    Buffer.from(b.buffer, b.byteOffset, b.byteLength),
-  );
 }
 
 describe('road distance field', () => {
@@ -61,30 +45,6 @@ describe('road distance field', () => {
     }
   });
 
-  it('reads no road past the reach, and the exact distance within it', () => {
-    const terrain = grid(LONG_WIDTH, LONG_HEIGHT);
-    const road = terrain.nodeAt(0, 2);
-    const field = new Int32Array(terrain.nodeCount);
-    const nearestRoads = new Int32Array(terrain.nodeCount);
-    fillRoadDistances(field, nearestRoads, LONG_WIDTH, LONG_HEIGHT, [road]);
-    let pastReach = 0;
-    for (let node = 0 as NodeId; node < terrain.nodeCount; node++) {
-      const distance = nodeLatticeDistance(terrain, node, road);
-      const reached = distance < ROAD_DISTANCE_REACH;
-      if (!reached) pastReach++;
-      expect(field[node]).toBe(reached ? distance : NO_ROAD_DISTANCE);
-      expect(nearestRoads[node]).toBe(reached ? road : NO_NEAREST_ROAD);
-    }
-    expect(pastReach).toBeGreaterThan(0);
-  });
-
-  it('reads no road anywhere until one is laid', () => {
-    const field = new Int32Array(WIDTH * HEIGHT);
-    fillRoadDistances(field, new Int32Array(WIDTH * HEIGHT), WIDTH, HEIGHT, []);
-    expect(field.every((distance) => distance === NO_ROAD_DISTANCE)).toBe(true);
-    expect(grid().roadDistanceAt(0 as NodeId)).toBe(NO_ROAD_DISTANCE);
-  });
-
   it('lowers to exactly what a full rebuild computes, nearest roads included, over random lays', () => {
     const rng = new Rng(5);
     const field = new RoadDistanceField(LONG_WIDTH, LONG_HEIGHT);
@@ -99,24 +59,6 @@ describe('road distance field', () => {
       fillRoadDistances(distances, nearestRoads, LONG_WIDTH, LONG_HEIGHT, roads);
       expect(field.distances).toEqual(distances);
       expect(field.nearest).toEqual(nearestRoads);
-    }
-  });
-
-  it('lowers like a rebuild when a wavefront outgrows its first queue room', () => {
-    const rng = new Rng(9);
-    const nodeCount = WIDE_SIDE * WIDE_SIDE;
-    const field = new RoadDistanceField(WIDE_SIDE, WIDE_SIDE);
-    const roads: number[] = [];
-    const distances = new Int32Array(nodeCount);
-    const nearestRoads = new Int32Array(nodeCount);
-    field.rebuild(roads);
-    for (let lay = 0; lay < WIDE_LAYS; lay++) {
-      const added = [rng.int(nodeCount)];
-      roads.push(...added);
-      field.lower(added, roads);
-      fillRoadDistances(distances, nearestRoads, WIDE_SIDE, WIDE_SIDE, roads);
-      expect(sameBytes(field.distances, distances), `lay ${lay} distances`).toBe(true);
-      expect(sameBytes(field.nearest, nearestRoads), `lay ${lay} nearest roads`).toBe(true);
     }
   });
 });

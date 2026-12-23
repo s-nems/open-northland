@@ -28,6 +28,8 @@ The base tree has these source namespaces:
   briefings as `sfx/<language>/NNNN.wav` clips.
 - `maps/format/`: optional; ready maps in the map format, one map editor export per map. See
   [Maps in the map format](#maps-in-the-map-format).
+- `maps/replacements/`: optional; fixed copies of shipped maps, one map editor export per map it
+  replaces. See [Fixed copies of shipped maps](#fixed-copies-of-shipped-maps).
 - `Data/` and `DataX/`: binary resources and base tables; their internal paths are also stored in
   resource references, so these namespaces retain their source spelling.
 - `Usermaps/`: bundled user maps; `extras/`: supplementary source pictures and legacy scenario files.
@@ -138,7 +140,7 @@ publication; the engine reads only the pack layout.
 
 The root manifest has exactly these fields:
 
-- `format`: `open-northland-data`; `version`: `8`; `base`: `base`.
+- `format`: `open-northland-data`; `version`: `9`; `base`: `base`.
 - `components`: records with a stable `id`, `kind` (`base` or `animation`) and source `sha256`.
   Exactly one component is the base. An animation is included only by an explicit release selection.
 - `campaigns`: unique campaign ids; empty until campaign sources are prepared.
@@ -245,6 +247,36 @@ names, an id a base or campaign map converts to, and a script, its own or a sub-
 lower over this pack. The check is the game's loader (`validateMap`) without the game's rules of what a
 placed person may hold and be and which goods a line may give people; the real-content start check
 holds every shipped map to those.
+
+## Fixed copies of shipped maps
+
+`base/maps/replacements/<map-id>.zip` ships in place of the map `<map-id>`, a base or campaign map the
+pack converts: a map fixed in the map editor. The zip is the editor's export of a copy of that map
+as its author sent it, under the copy's own id and title. The copy opened from the shipped map names
+it as the map it copies (`meta.origin.copyOf.map`), and the run refuses a zip whose copy names
+another map or none.
+
+The pipeline checks the zip as it checks a map in the map format, then serves its documents, assets
+and minimap under `<map-id>`. The map keeps what makes it that map in the game, read from its
+conversion: its id, identity, origin, title, author and its place in the menus and its campaign
+(`listing.types`, `campaignMission`, `multiplayerOnly`, `mode`). The rest of its meta document is the
+copy's: description, language, music, room defaults, picture, sub-maps and assets. Its
+`maps-index.json` row is read off the copy's documents with the provenance `{ kind: "mod", folder:
+"maps/replacements/<map-id>.zip" }`, and the copy in that place passes the game's check
+(`validateMap`).
+
+The run fails for a zip of a map the pack does not convert, or that it joins into another map as a
+sub-map, and for a fix of the original that no longer reaches the game, as the copy carries the map's
+terrain, briefings and texts and those of each sub-map joined into it: a correction of a briefing or of
+a `map.dat`, and a map string correction of a string other than the map's title. Delete those. The
+original still gives the map its title and place, so the corrections of its title and `map.cif` stay
+read, and so do its translation overlays, for the title alone: an overlay's other strings and its
+briefings no longer reach the game, and an edit overlay that only translates the removed fixes goes
+with them. The row keeps the sub-maps the original joined (`joined`), so their folders count as
+shipped.
+
+To fix a shipped map again, copy it in the editor, fix and export the copy, and put its zip in place of
+the one before.
 
 ## Ground patterns
 

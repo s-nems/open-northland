@@ -1,4 +1,10 @@
-export { setAnimalOwner, setAnimalTrait, sharedAnimalOwner, sharedAnimalTrait } from './animal-fields.js';
+export {
+  type AnimalSwitch,
+  setAnimalOwner,
+  setAnimalTrait,
+  sharedAnimalOwner,
+  sharedAnimalTrait,
+} from './animal-fields.js';
 export { type ApartNodes, apartNodes, heldSpacingCells } from './apart.js';
 export { type Assortment, assortmentKey } from './assortments/assortment.js';
 export { kindGrounds, kindSowing } from './assortments/habitat.js';
@@ -13,12 +19,13 @@ export {
   type Sowing,
 } from './assortments/sowing.js';
 export {
+  type BuildingFlag,
   setBuildingCondition,
+  setBuildingFlag,
   setBuildingHitpoints,
-  setBuildingNoUpgrade,
   sharedBuildingCondition,
+  sharedBuildingFlag,
   sharedBuildingHitpoints,
-  sharedBuildingNoUpgrade,
 } from './building-fields.js';
 export {
   atHouseStage,

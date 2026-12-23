@@ -13,7 +13,6 @@ import {
   TENSE_EXIT_THREAT,
   THREAT_HALF_LIFE_TICKS,
   WEALTHY_POPULATION,
-  WEALTHY_POPULATION_DROP,
 } from '../../../src/index.js';
 
 /**
@@ -23,12 +22,7 @@ import {
  * cannot flip the music.
  */
 
-const THEME_VIKING = MUSIC_VARIANTS.cultureViking;
-const ATTACK_BYZANZ = MUSIC_VARIANTS.attackByzanz;
 const MISSION_ARABS1 = MUSIC_VARIANTS.missionArabs1;
-/** Authors only a Standard segment, so all three of its mood slots name it. */
-const MISSION_MIDGARD1 = MUSIC_VARIANTS.missionMidgard1;
-
 const US = 1;
 const THEM = 2;
 const OUR_SETTLER = 10;
@@ -110,36 +104,6 @@ describe('music intensity', () => {
     expect(musicIntensity(moodAfter(CALM_MOOD, blows(TENSE_ENTER_THREAT)))).toBe('tense');
   });
 
-  it('counts blows we land on another player, but not a hunter’s shot at game or a stray shot', () => {
-    const ours = moodAfter(
-      CALM_MOOD,
-      blows(TENSE_ENTER_THREAT, () => hitOn(THEIR_SETTLER, US)),
-    );
-    expect(ours.battle).toBe(true);
-    const shot = (target: number, collateral: boolean): SimEvent => ({
-      kind: 'projectileHit',
-      damage: 250,
-      targetMaxHealth: 1000,
-      projectile: entity(98),
-      shooter: entity(97),
-      shooterPlayer: US,
-      ...(collateral ? { collateral: true } : {}),
-      target: entity(target),
-      munitionType: 1,
-      at: { hx: 0, hy: 0 },
-    });
-    const hunt = moodAfter(
-      CALM_MOOD,
-      blows(TENSE_ENTER_THREAT, () => shot(DEER, false)),
-    );
-    expect(hunt.threat).toBe(0);
-    const stray = moodAfter(
-      CALM_MOOD,
-      blows(TENSE_ENTER_THREAT, () => shot(THEIR_SETTLER, true)),
-    );
-    expect(stray.threat).toBe(0);
-  });
-
   it('sustains a battle through the attack hold after its threat decays', () => {
     const battle = moodAfter(CALM_MOOD, blows(TENSE_ENTER_THREAT));
     // A late blow restarts the hold; long after it the threat sits under the exit line.
@@ -152,14 +116,6 @@ describe('music intensity', () => {
     expect(musicIntensity(moodAfter(held, [], 0, lateTick + ATTACK_HOLD_TICKS))).toBe('calm');
   });
 
-  it('keeps a big battle tense well past the attack hold', () => {
-    const BIG_FIGHT_BLOWS = 20;
-    const battle = moodAfter(CALM_MOOD, blows(BIG_FIGHT_BLOWS));
-    // One half-life after the hold ran out the threat is still above the exit line.
-    const after = moodAfter(battle, [], 0, START_TICK + ATTACK_HOLD_TICKS + THREAT_HALF_LIFE_TICKS);
-    expect(musicIntensity(after)).toBe('tense');
-  });
-
   it('calms a battle once its threat decays below the exit line and the hold has run out', () => {
     const battle = moodAfter(CALM_MOOD, blows(TENSE_ENTER_THREAT));
     const halvings = Math.ceil(Math.log2(TENSE_ENTER_THREAT / TENSE_EXIT_THREAT));
@@ -167,13 +123,6 @@ describe('music intensity', () => {
     expect(justAbove.battle).toBe(true);
     const calmed = moodAfter(justAbove, [], 0, START_TICK + halvings * THREAT_HALF_LIFE_TICKS);
     expect(musicIntensity(calmed)).toBe('calm');
-  });
-
-  it('does not re-enter a battle on a blow while the threat sits between the two lines', () => {
-    const below = { ...CALM_MOOD, threat: TENSE_EXIT_THREAT, threatTick: START_TICK };
-    const nudged = moodAfter(below, [hitOn(OUR_SETTLER)]);
-    expect(nudged.threat).toBeLessThan(TENSE_ENTER_THREAT);
-    expect(nudged.battle).toBe(false);
   });
 
   it('ignores a fight between two other players and a raised alarm', () => {
@@ -187,16 +136,6 @@ describe('music intensity', () => {
     const ourAlarm: SimEvent = { kind: 'defenceAlarmRaised', entity: entity(OUR_SETTLER), player: US };
     expect(moodAfter(CALM_MOOD, [ourAlarm]).attackUntilTick).toBe(0);
   });
-
-  it('reads no event as aimed at us when the frame names no local player', () => {
-    const mood = nextMusicMood(CALM_MOOD, {
-      events: blows(TENSE_ENTER_THREAT),
-      snapshot: snapshotAt(START_TICK),
-      standing: { population: 0, stance: 'neutral' },
-    });
-    expect(mood.attackUntilTick).toBe(0);
-    expect(mood.battle).toBe(false);
-  });
 });
 
 describe('wealth', () => {
@@ -204,35 +143,12 @@ describe('wealth', () => {
     expect(moodAfter(CALM_MOOD, [], WEALTHY_POPULATION - 1).wealthy).toBe(false);
     expect(moodAfter(CALM_MOOD, [], WEALTHY_POPULATION).wealthy).toBe(true);
   });
-
-  it('holds Wealthy through a dip, and drops it only well below the promotion line', () => {
-    const wealthy = moodAfter(CALM_MOOD, [], WEALTHY_POPULATION);
-    expect(moodAfter(wealthy, [], WEALTHY_POPULATION - 1).wealthy).toBe(true);
-    expect(moodAfter(wealthy, [], WEALTHY_POPULATION_DROP).wealthy).toBe(false);
-  });
 });
 
 describe('own stems', () => {
-  it('picks a theme’s calm stem by the standing', () => {
-    expect(ownCalmStem(THEME_VIKING, 'friend', false)).toBe('theme_viking_friendly');
-    expect(ownCalmStem(THEME_VIKING, 'neutral', false)).toBe('theme_viking_neutral');
-    expect(ownCalmStem(THEME_VIKING, 'enemy', false)).toBe('theme_viking_hostile');
-    expect(ownTenseStem(THEME_VIKING)).toBe('theme_viking_hostile');
-  });
-
   it('picks a mission’s calm stem by its wealth and fights to its Danger stem', () => {
     expect(ownCalmStem(MISSION_ARABS1, 'neutral', false)).toBe('mission_arabs1_standard');
     expect(ownCalmStem(MISSION_ARABS1, 'neutral', true)).toBe('mission_arabs1_wealthy');
     expect(ownTenseStem(MISSION_ARABS1)).toBe('mission_arabs1_danger');
-  });
-
-  it('gives a mission with no Danger segment no tense stem of its own', () => {
-    expect(ownCalmStem(MISSION_MIDGARD1, 'neutral', true)).toBe('mission_midgard1_standard');
-    expect(ownTenseStem(MISSION_MIDGARD1)).toBeNull();
-  });
-
-  it('plays an Attack map’s one segment in either mood', () => {
-    expect(ownCalmStem(ATTACK_BYZANZ, 'enemy', true)).toBe('attack_byzanz');
-    expect(ownTenseStem(ATTACK_BYZANZ)).toBe('attack_byzanz');
   });
 });

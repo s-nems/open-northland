@@ -121,7 +121,10 @@ export const players = {
       computerNote: 'Lobby: «{computer}».',
       empty: 'Può restare fuori dalla partita',
       emptyNote: 'Lobby: «{absent}»: le sue unità e i suoi edifici restano fuori dalla partita.',
-      idle: 'Può sempre restare senza nessuno che lo giochi: «{idle}».',
+      idle: 'Può restare inattivo',
+      idleNote: 'Lobby: «{idle}»: nessuno lo gioca, e le sue unità e i suoi edifici restano nella partita.',
+      idleKept:
+        'Resta attivo se il computer non può giocarlo e il giocatore non può restare fuori dalla partita.',
     },
     who: {
       all: 'Persona, computer o nessuno',

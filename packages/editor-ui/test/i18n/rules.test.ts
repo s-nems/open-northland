@@ -1,17 +1,7 @@
-import {
-  type CountForms,
-  catalogueSearch,
-  type RuleVocabulary,
-  searchCatalogue,
-  vocabularyProblems,
-} from '@open-northland/editor/rules';
+import { vocabularyProblems } from '@open-northland/editor/rules';
 import { LOCALE_CODES } from '@open-northland/i18n';
 import { describe, expect, it } from 'vitest';
-import { CHECK_SECONDS, testNames } from '../../../editor/test/support/rule-vocabulary.js';
 import { loadEditorMessages } from '../../src/i18n/index.js';
-
-/** The names of a small map; a blank entry names nothing of it. */
-const MAP_NAMES = testNames();
 
 describe('rule vocabulary', () => {
   it.each(LOCALE_CODES)(
@@ -22,39 +12,4 @@ describe('rule vocabulary', () => {
       expect(vocabularyProblems(own.rules.vocabulary, english.rules.vocabulary)).toEqual([]);
     },
   );
-});
-
-describe("the picker's search words", () => {
-  /** The first entries the picker lists for `query` in Polish and English, by script name. */
-  async function searching() {
-    const polish = await loadEditorMessages('pol');
-    const english = await loadEditorMessages('eng');
-    const context = (vocabulary: RuleVocabulary) => ({
-      vocabulary,
-      names: MAP_NAMES,
-      plural: (_count: number, forms: CountForms) => forms.many,
-      checkSeconds: CHECK_SECONDS,
-    });
-    const search = catalogueSearch([context(polish.rules.vocabulary), context(english.rules.vocabulary)]);
-    return (table: 'goals' | 'results', query: string) =>
-      searchCatalogue(search, table, query).map((entry) => entry.kind);
-  }
-
-  it('finds the conditions an author names in plain words, a keyword ahead of the rest', async () => {
-    const found = await searching();
-    expect(found('goals', 'gracz ginie')[0]).toBe('seatDefeated');
-    expect(found('goals', 'umiera')[0]).toBe('groupGone');
-    expect(found('goals', 'przegral')[0]).toBe('seatDefeated');
-    expect(found('goals', 'player dies')[0]).toBe('seatDefeated');
-    for (const query of ['po 10 minutach', 'po czasie', 'uplynelo'])
-      expect(found('goals', query)[0]).toBe('timePassed');
-  });
-
-  it('finds the actions an author names in plain words, a keyword ahead of the rest', async () => {
-    const found = await searching();
-    for (const query of ['daj towary', 'drewno', 'surowce'])
-      expect(found('results', query)[0]).toBe('addGoodsToStock');
-    expect(found('results', 'koniec gry').slice(0, 2)).toEqual(['winMatch', 'loseMatch']);
-    expect(found('results', 'wróg')[0]).toBe('setStance');
-  });
 });

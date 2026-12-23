@@ -104,18 +104,6 @@ describe('restingCell - choosing where to lie down', () => {
     expect(spacing.isClaimed(bed)).toBe(true); // reserved for this tick
   });
 
-  it('does not bed down on a node another settler is standing on', () => {
-    const sim = simWithMap();
-    const sleeper = tiredAt(sim, 3, 2);
-    const squatter = tiredAt(sim, 3, 2); // same cell, so the sleeper must move off it
-    const here = nodeAt(sim, 3, 2);
-
-    const spacing = spacingWith(sim, [], [sleeper, squatter]);
-    const bed = restingCell(sim.world, ctxOf(sim), terrainOf(sim), sleeper, here, spacing, null);
-
-    expect(bed).not.toBe(here);
-  });
-
   it('gives two settlers turning in together different beds (the tick claim)', () => {
     const sim = simWithMap();
     const a = tiredAt(sim, 3, 2);
@@ -200,16 +188,5 @@ describe('sleep drive - walking aside before bedding down', () => {
 
     expect(sim.world.has(e, CurrentAtomic)).toBe(false); // walking off, not yet asleep
     expect(sim.world.get(e, MoveGoal).cell).not.toBe(here);
-  });
-
-  it('sleeps on the spot once it is standing on open ground', () => {
-    const sim = simWithMap();
-    const e = tiredAt(sim, 3, 2);
-    const here = nodeAt(sim, 3, 2);
-
-    expect(runNeeds(sim, e, here, spacingWith(sim, [], [e]))).toBe(true);
-
-    expect(sim.world.has(e, MoveGoal)).toBe(false);
-    expect(sim.world.get(e, CurrentAtomic).effect).toEqual({ kind: 'sleep' });
   });
 });

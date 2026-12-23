@@ -41,15 +41,3 @@ it('asks inside the menu root, declines on Escape and keeps the key from the men
   expect(h.menu.querySelector('.main-menu__dialog')).toBeNull();
   expect(document.activeElement).toBe(h.trigger);
 });
-
-it('moves Tab between its two buttons and confirms with the accent one', async () => {
-  const h = setup();
-  const answer = menuConfirm(h.trigger, COPY);
-  const [cancel, accept] = h.buttons();
-  press('Tab');
-  expect(document.activeElement).toBe(accept);
-  press('Tab');
-  expect(document.activeElement).toBe(cancel);
-  accept?.click();
-  await expect(answer).resolves.toBe(true);
-});

@@ -49,6 +49,7 @@ import {
   playerPaperSlots,
   professionProgressionEnabled,
   Settler,
+  seatOrdersRefused,
   Vehicle,
 } from './components/index.js';
 import { type MatchRulesView, matchRulesView } from './components/match.js';
@@ -546,7 +547,7 @@ export class Simulation {
    *  mapless sim. */
   palisadeProbe(gfxIndex: number, player?: number): PlacementProbe | null {
     if (this.terrain === undefined) return null;
-    const probe = palisadePlacementProbe(this.world, this.content, this.terrain, gfxIndex);
+    const probe = palisadePlacementProbe(this.world, this.content, this.terrain, gfxIndex, false, [], player);
     const peace = peaceGroundFor(this.world, player);
     if (probe === null || peace === null) return probe;
     return { canPlace: (x, y) => probe.canPlace(x, y) && !peace.bars(x, y) };
@@ -843,6 +844,11 @@ export class Simulation {
   /** `player`'s standing in the match the MatchSystem drives; `undecided` for a non-participant too. */
   matchOutcome(player: number): MatchOutcome {
     return matchOutcome(this.world, player);
+  }
+
+  /** Whether every order of `seat` is refused, as a defeated seat's are. */
+  seatOrdersRefused(seat: number): boolean {
+    return seatOrdersRefused(this.world, seat);
   }
 
   /** A goal table's ranking, winners first; empty under any other rule. */

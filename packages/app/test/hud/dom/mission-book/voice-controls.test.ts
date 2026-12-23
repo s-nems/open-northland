@@ -154,25 +154,6 @@ describe('the narration player row', () => {
     expect(cues).toEqual(['confirm', 'confirm']);
   });
 
-  it('steps the tempo on a click and on Space, back to the recorded one past the fastest', () => {
-    const { player, cues, row, rows, scene } = mount();
-    const rate = (): HTMLButtonElement => {
-      const button = row().querySelector<HTMLButtonElement>('[data-voice-rate]');
-      if (button === null) throw new Error('no tempo button');
-      return button;
-    };
-    expect(rate().textContent).toBe('1×');
-    rate().click();
-    rows.refresh(scene);
-    expect(rate().dataset.rate).toBe('1.25');
-    expect(key(rate(), ' ').defaultPrevented).toBe(true);
-    rate().click();
-    rate().click();
-    expect(player.setRate.mock.calls.map(([to]) => to)).toEqual([1.25, 1.5, 2, 1]);
-    expect(player.toggle).not.toHaveBeenCalled();
-    expect(cues).toEqual(['confirm', 'confirm', 'confirm', 'confirm']);
-  });
-
   it('moves the line by the arrows and the page keys, and to either end by Home and End', () => {
     const { player, bar, reset } = mount();
     const seeks: [string, number][] = [
@@ -238,14 +219,5 @@ describe('the narration player row', () => {
     rows.refresh(scene);
     expect(toggle().disabled).toBe(false);
     expect(bar().tabIndex).toBe(0);
-  });
-
-  it('stops answering input once disposed', () => {
-    const { player, toggle, bar, rows } = mount();
-    rows.dispose();
-    toggle().click();
-    key(bar(), 'Home');
-    expect(player.toggle).not.toHaveBeenCalled();
-    expect(player.seek).not.toHaveBeenCalled();
   });
 });

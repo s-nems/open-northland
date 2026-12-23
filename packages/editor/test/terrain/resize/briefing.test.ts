@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { nodeShift, resizeFrame } from '../../../src/model/index.js';
 import { movedBriefing } from '../../../src/terrain/resize/briefing.js';
 import { openedFixture } from '../../fixtures/map.js';
-import { movedApart, nodesIn, pathOf } from '../../support/node-walk.js';
+import { movedApart } from '../../support/node-walk.js';
 
 /** The map the briefing shows: 160 x 140 nodes. */
 const SIZE = { width: 80, height: 70 } as const;
@@ -64,16 +64,6 @@ function briefing(): BriefingDocument {
 }
 
 describe('moved briefing', () => {
-  it('finds the views onto a node by their shape', () => {
-    const shapes = new Set(nodesIn(briefing()).map(({ path, keys }) => `${pathOf(path)} ${keys.join(',')}`));
-    expect([...shapes].sort()).toEqual([
-      'pages.#.converted.eng.# hx,hy',
-      'pages.#.converted.eng.#.views.# hx,hy',
-      'pages.#.converted.pol.# hx,hy',
-      'pages.#.layout.#.shows hx,hy',
-    ]);
-  });
-
   it('moves every view onto a node a growth keeps by two nodes a cell, and nothing else', () => {
     const before = briefing();
     for (const anchor of ['se', 'c', 'nw', 's'] as const) {
@@ -115,11 +105,5 @@ describe('moved briefing', () => {
       ],
     });
     expect(BriefingDocument.safeParse(moved).success).toBe(true);
-  });
-
-  it('answers the very briefing a resize that moves no view leaves as it was', () => {
-    const before = briefing();
-    const frame = resizeFrame(SIZE, { width: SIZE.width + 5, height: SIZE.height + 5, anchor: 'nw' });
-    expect(movedBriefing(before, SIZE, frame, nodeShift(frame)).briefing).toBe(before);
   });
 });

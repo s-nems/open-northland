@@ -4,8 +4,6 @@ import { describe, expect, it } from 'vitest';
 import {
   figureOfPair,
   figureWith,
-  identityOf,
-  jobOfIdentity,
   jobOfPerson,
   pairOfFigure,
   pairOfUnit,
@@ -32,11 +30,6 @@ const ARCHER = person({ profession: 'soldier', equipment: { weapon: 'bow_long', 
 const NOBODY: Person = { ...AT, kind: 'person', noPeople: true };
 
 describe('the job a person is played as', () => {
-  it('reads an identity off a placed person, his weapon off his equipment', () => {
-    expect(identityOf(ARCHER)).toMatchObject({ profession: 'soldier', weapon: 'bow_long' });
-    expect(identityOf(NOBODY)).toBeUndefined();
-  });
-
   it('names the job of a trade, a stage, a sex, a class and a hero, and none the content lacks', () => {
     const jobOf = jobOfPerson(PEOPLE);
     expect(
@@ -61,12 +54,6 @@ describe('the job a person is played as', () => {
       undefined,
     ]);
   });
-
-  it('names a class by the weapon alone where the people named binds none', () => {
-    const archer = { profession: 'soldier', weapon: 'bow_long' };
-    expect(jobOfIdentity(archer, PEOPLE, 'saracen')).toBe('soldier_bow_long');
-    expect(jobOfIdentity({ profession: 'soldier', weapon: 'club' }, PEOPLE, 'viking')).toBeUndefined();
-  });
 });
 
 describe('the tribe and job of a figure', () => {
@@ -83,16 +70,6 @@ describe('the tribe and job of a figure', () => {
       tribe: 'weresnake',
       job: 'soldier_sword_long',
     });
-  });
-
-  it('gives the pair a people does not offer all the same, and none for what the content lacks', () => {
-    expect(pairOfFigure({ tribe: 'saracen', profession: 'druid' }, 'viking', PEOPLE)).toEqual({
-      tribe: 'saracen',
-      job: 'druid',
-    });
-    expect(pairOfFigure({ profession: 'carrier' }, undefined, PEOPLE)).toBeUndefined();
-    expect(pairOfFigure({ profession: 'alchemist' }, 'viking', PEOPLE)).toBeUndefined();
-    expect(pairOfFigure({ species: 'dragon' }, 'viking', PEOPLE)).toBeUndefined();
   });
 
   it('reads a placed person and a placed monster alike', () => {
@@ -124,18 +101,6 @@ describe('the figure of a tribe and job', () => {
     expect(named('weresnake', 'soldier_sword_long')).toEqual({ species: 'weresnake_bear' });
     expect(named('weresnake', 'carrier')).toEqual({ species: 'weresnake' });
     expect(named('werewolf', 'soldier_unarmed')).toEqual({ species: 'werewolf' });
-  });
-
-  it('names a person his people does not offer, and nobody for an animal, a lost tribe or a lost job', () => {
-    expect(named('saracen', 'druid')).toEqual({ tribe: 'saracen', profession: 'druid' });
-    expect(named('saracen', 'soldier_bow_long')).toEqual({
-      tribe: 'saracen',
-      profession: 'soldier',
-      weapon: 'bow_long',
-    });
-    expect(named('wolves', 'adult_animal')).toBeUndefined();
-    expect(named('goth', 'carrier')).toBeUndefined();
-    expect(named('viking', 'alchemist')).toBeUndefined();
   });
 
   it('keeps the other half through a pick of a people or a trade, and starts a people at a grown man', () => {

@@ -20,6 +20,7 @@ import { needsRepair } from '../../../economy/repair.js';
 import {
   claimSite,
   constructionSiteAvailableTo,
+  isBuiltLikeHouse,
   isSoloSite,
   releaseSiteClaim,
   siteClaimHolder,
@@ -643,11 +644,13 @@ function startHammer(
   if (!claims.hasHammerWork(site)) return false;
   const stand = claimWorkCell(world, terrain, e, here, site, spacing, planRank(plan));
   if (stand === null || !claims.claimHammer(site)) return false;
-  const buildAtomic = world.has(site, Palisade)
-    ? BUILD_WALL_ATOMIC_ID
-    : world.has(site, RoadSite)
-      ? BUILD_ROAD_ATOMIC_ID
-      : BUILD_HOUSE_ATOMIC_ID;
+  const buildAtomic = isBuiltLikeHouse(world, site)
+    ? BUILD_HOUSE_ATOMIC_ID
+    : world.has(site, Palisade)
+      ? BUILD_WALL_ATOMIC_ID
+      : world.has(site, RoadSite)
+        ? BUILD_ROAD_ATOMIC_ID
+        : BUILD_HOUSE_ATOMIC_ID;
   atOrWalk(world, e, here, stand, () =>
     startAtomic(
       world,

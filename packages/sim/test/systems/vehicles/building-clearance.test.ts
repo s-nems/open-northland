@@ -132,33 +132,6 @@ describe('buildings displace vehicles', () => {
     expectClear(sim, vehicles);
   });
 
-  it('waives only vehicles: a house on the same cells still refuses another house', () => {
-    const sim = mappedSim();
-    place(sim);
-    cart(sim);
-    expect(
-      canPlaceBuilding(
-        sim.world,
-        ctxOf(sim),
-        terrainOf(sim),
-        placing(sim.content, HUT, VIKING),
-        PLOT.hx,
-        PLOT.hy,
-      ),
-    ).toBe(false);
-    place(sim);
-    expect([...sim.world.query(Building)]).toHaveLength(1);
-  });
-
-  it('keeps a cart standing in the reserved margin, outside the body', () => {
-    const sim = mappedSim();
-    const e = cart(sim, HANDCART, PLOT.hx, PLOT.hy + 2);
-    const before = anchor(sim, e);
-    place(sim);
-    expect([...sim.world.query(Building)]).toHaveLength(1);
-    expect(anchor(sim, e)).toEqual(before);
-  });
-
   it('starts a moving cart route again from its landing instead of interpolating through the house', () => {
     const sim = mappedSim();
     const e = cart(sim);

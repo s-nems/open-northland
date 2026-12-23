@@ -27,6 +27,7 @@ import type { ThingOn } from '../replacing.js';
 import type { ObjectsContent } from '../stage.js';
 import { behaviourRows, behavioursOn, peopleBehaviour } from './behaviour.js';
 import { bodyBlock, type Figure, peopleBody } from './body.js';
+import { buildingSwitchRows } from './building-switches.js';
 import { type Building, type BuildingHealthCaptions, buildingHealthRows } from './condition.js';
 import { createCrew } from './crew.js';
 import { equipmentBlock, peopleHolder } from './equipment.js';
@@ -38,7 +39,6 @@ import { createPeopleLinks, type PeopleLinks } from './people-links.js';
 import { createOwnedPlacing, type OwnedPlacing } from './placing.js';
 import { takenKit } from './placing-kit.js';
 import { createOwnedProperties, type OwnedProperties, type OwnedPropertiesDeps } from './properties.js';
-import { buildingUpgradeLockRow } from './upgrade-lock.js';
 
 /** The buildings, people, monsters, vehicles and signposts of the Obiekty stage. */
 export interface OwnedUnits {
@@ -50,8 +50,8 @@ export interface OwnedUnits {
   /** „Cechy” and „Wyposażenie” of the selected `people`, the monsters among them holding no goods, each
    *  edit one undo step for all of them. */
   peopleSections(people: readonly Figure[]): SectionView[];
-  /** The own pool, the condition and the hold on their tier of the selected `buildings`, the first two
-   *  under `captions`, an edit one undo step for all of them; none for no building. */
+  /** The own pool, the condition, the hold on their tier and the stock limit of the selected `buildings`,
+   *  the first two under `captions`, an edit one undo step for all of them; none for no building. */
   buildingsRows(buildings: readonly Building[], captions: BuildingHealthCaptions): HTMLElement[];
   /** Paints the game's picture of `unit` into `image`; false where it has none. */
   picture(image: HTMLImageElement, unit: OwnedUnit): boolean;
@@ -366,7 +366,7 @@ export function createOwnedUnits(deps: OwnedUnitsDeps): OwnedUnits {
     buildingsRows(buildings, captions) {
       const commit = (
         next: ScriptDocument,
-        step: 'buildingHitpoints' | 'buildingCondition' | 'buildingNoUpgrade',
+        step: 'buildingHitpoints' | 'buildingCondition' | 'buildingNoUpgrade' | 'buildingNoStockLimit',
       ) =>
         commitUnitsEdit(
           model,
@@ -377,14 +377,13 @@ export function createOwnedUnits(deps: OwnedUnitsDeps): OwnedUnits {
         );
       const rowsDeps = { words: deps.words, choices };
       const script = () => scope.script;
-      const lock = buildingUpgradeLockRow(rowsDeps, buildings, script, (next) =>
-        commit(next, 'buildingNoUpgrade'),
-      );
       return [
         ...buildingHealthRows(rowsDeps, buildings, captions, script, (next, step) =>
           commit(next, step === 'hitpoints' ? 'buildingHitpoints' : 'buildingCondition'),
         ),
-        ...(lock === null ? [] : [lock]),
+        ...buildingSwitchRows(rowsDeps, buildings, script, (next, flag) =>
+          commit(next, flag === 'noUpgrade' ? 'buildingNoUpgrade' : 'buildingNoStockLimit'),
+        ),
       ];
     },
     takenAt(hx, hy) {

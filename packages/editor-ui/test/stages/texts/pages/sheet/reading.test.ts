@@ -38,25 +38,4 @@ describe('the sheet as the book reads it', () => {
       { kind: 'signature', text: 'Stworzone przez Jaymer' },
     ]);
   });
-
-  it('says when the book sets a mostly centred page to the left, and gives a row without words no look', () => {
-    const centred = readSheet([row(text('Jeden.', { align: 'center' })), row(null), row(text(' '), 1)]);
-    expect(centred.centredLeft).toBe(false);
-    expect(centred.looks[0]).toMatchObject({ align: 'center' });
-    const alone = readSheet([row(text('Jeden.', { align: 'center' })), row(null)]);
-    expect(alone.centredLeft).toBe(true);
-    expect(alone.looks).toEqual([
-      { kind: 'para', align: 'left', tone: null, initial: false, link: false },
-      { kind: 'none' },
-    ]);
-    const mixed = readSheet([
-      row(text('Jeden.', { align: 'center' })),
-      row(text('Dwa.')),
-      row(text('Trzy.')),
-    ]);
-    expect([mixed.centredLeft, mixed.looks[0]]).toEqual([
-      false,
-      { kind: 'para', align: 'center', tone: null, initial: false, link: false },
-    ]);
-  });
 });

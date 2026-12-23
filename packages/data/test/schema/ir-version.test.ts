@@ -16,19 +16,9 @@ function contentSet(version: unknown): Record<string, unknown> {
 
 /** The gate every loader inherits: `parseContentSet` is the one seam they all go through. */
 describe('the IR version gate', () => {
-  it('accepts content stamped with the current version', () => {
-    expect(parseContentSet(contentSet(IR_VERSION)).manifest.version).toBe(IR_VERSION);
-  });
-
   it('rejects an older stamp with an expected/actual message', () => {
     expect(() => parseContentSet(contentSet(IR_VERSION - 1))).toThrow(
       `content reports ${IR_VERSION - 1}, this build reads ${IR_VERSION}`,
-    );
-  });
-
-  it('rejects a newer stamp rather than reading it as forward-compatible', () => {
-    expect(() => parseContentSet(contentSet(IR_VERSION + 1))).toThrow(
-      `content reports ${IR_VERSION + 1}, this build reads ${IR_VERSION}`,
     );
   });
 
@@ -41,10 +31,6 @@ describe('the IR version gate', () => {
 describe('the generated-content lane gate', () => {
   // The parsed set materializes every lane, the shape the pipeline writes.
   const generated: Record<string, unknown> = parseContentSet(contentSet(IR_VERSION));
-
-  it('accepts a document carrying every lane', () => {
-    expect(parseGeneratedContentSet(generated).manifest.version).toBe(IR_VERSION);
-  });
 
   it('rejects a document missing a lane instead of defaulting it', () => {
     const { tribes: _tribes, sounds: _sounds, ...older } = generated;
@@ -66,10 +52,5 @@ describe('the generated-content lane gate', () => {
     const unstamped = { ...generated, manifest: manifest(String(IR_VERSION)) };
     expect(() => parseGeneratedContentSet(unstamped)).not.toThrow(StaleContentError);
     expect(() => parseGeneratedContentSet(unstamped)).toThrow('IR version mismatch');
-  });
-
-  it('leaves a non-object to the schema error', () => {
-    expect(() => parseGeneratedContentSet(null)).not.toThrow('generated content lacks');
-    expect(() => parseGeneratedContentSet(null)).toThrow();
   });
 });

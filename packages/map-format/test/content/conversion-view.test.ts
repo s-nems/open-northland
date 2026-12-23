@@ -67,6 +67,8 @@ describe('map conversion view', () => {
       ],
       goods: [{ typeId: 1, id: 'wood', name: 'wood', weight: 2 }],
       vehicles: [{ typeId: 1, id: 'handcart', name: 'handcart', hitpoints: 1000, jobId: 50 }],
+      heroes: [{ typeId: 3, id: 'bjarni', playedJob: 42 }, { playedJob: 43 }],
+      species: [{ typeId: 8, id: 'dragon', tribe: 42, playedJob: 31, fights: true }, { id: 'no id' }],
       weapons: [{ tribeType: 1, goodType: 20, jobType: 33, damage: 9 }, { tribeType: 1 }],
       landscape: [
         { typeId: 1, id: 'tree' },
@@ -121,6 +123,8 @@ describe('map conversion view', () => {
         ],
         goods: [{ typeId: 1, id: 'wood' }],
         vehicles: [{ typeId: 1, id: 'handcart', jobId: 50 }],
+        heroes: [{ typeId: 3, id: 'bjarni' }],
+        species: [{ typeId: 8, id: 'dragon' }],
         landscapeGfx: [
           { index: 0, editName: 'tree pine' },
           { index: 2, editName: 'chest wooden' },

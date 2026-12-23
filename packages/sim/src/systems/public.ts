@@ -450,6 +450,7 @@ export {
   MAX_GROUND_STACK,
   scaledBill,
   slotCapacityFactor,
+  UNLIMITED_STOCK_CAPACITY,
 } from './stores/index.js';
 export { canPinTradeShip, type TraderShipState } from './trade/index.js';
 export {

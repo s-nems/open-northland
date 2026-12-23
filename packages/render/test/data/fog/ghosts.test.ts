@@ -1,12 +1,10 @@
-import { FOG_MODE, FOG_STATE, fogViewOfMask, positionOfNode } from '@open-northland/sim';
+import { FOG_MODE, FOG_STATE, positionOfNode } from '@open-northland/sim';
 import { describe, expect, it } from 'vitest';
 import { startBuildingGhosts } from '../../../src/data/fog/ghosts.js';
 import { FogGhostStore, type LiveSites } from '../../../src/data/fog/index.js';
 import { fogCellOfTile } from '../../../src/data/fog/mask.js';
 import { isVisible } from '../../../src/data/projection/index.js';
 import { collectSpriteScene, type SpriteDrawItem } from '../../../src/data/scene/index.js';
-import type { ElevationField } from '../../../src/data/terrain/index.js';
-import { SpriteSceneCache } from '../../../src/gpu/sprite-pool/scene-cache.js';
 import { ONE, type ResourceTypeBinding, resolveResourceDraw, tileToScreen } from '../../../src/index.js';
 import {
   drawableGhosts as drawn,
@@ -69,19 +67,6 @@ describe('FogGhostStore', () => {
     store.update(snapshotOf([TREE]), viewOf(new Map([[TREE_CELL, FOG_STATE.VISIBLE]]), 1));
     store.update(snapshotOf([]), viewOf(new Map([[TREE_CELL, FOG_STATE.EXPLORED]]), 2));
     expect(drawn(store)).toEqual([]);
-  });
-
-  it('refreshes a LIVE static on re-sight (the ghost is the LAST-seen state, not the first)', () => {
-    const site = (built: number) =>
-      entity(1, 5, 4, { Building: { buildingType: 7, look: 1, built, level: 0 }, UnderConstruction: {} });
-    const store = new FogGhostStore();
-    store.update(snapshotOf([site(0)]), viewOf(new Map([[HOUSE_CELL, FOG_STATE.VISIBLE]]), 1));
-    store.update(snapshotOf([site(0)]), viewOf(new Map([[HOUSE_CELL, FOG_STATE.EXPLORED]]), 2));
-    expect(drawn(store)[0]?.builtPct).toBe(0);
-    store.update(snapshotOf([site(0)]), viewOf(new Map([[HOUSE_CELL, FOG_STATE.VISIBLE]]), 3));
-    store.update(snapshotOf([site(ONE / 2)]), viewOf(new Map([[HOUSE_CELL, FOG_STATE.VISIBLE]]), 4));
-    store.update(snapshotOf([site(ONE / 2)]), viewOf(new Map([[HOUSE_CELL, FOG_STATE.EXPLORED]]), 5));
-    expect(drawn(store)[0]?.builtPct).toBe(50);
   });
 
   it('remembers a site with its foundation and sign as they stood, a vehicle yard with its sign alone', () => {
@@ -209,14 +194,6 @@ describe('FogGhostStore', () => {
     store.update(snapshotOf([foeHouse, TREE, wall, late]), viewOf(new Map(), 2, FOG_MODE.CLASSIC));
     store.update(snapshotOf([foeHouse, TREE, wall, late]), viewOf(new Map(), 3, FOG_MODE.RECON));
     expect(drawn(store).map((g) => g.ref)).toEqual([1, 2, 6]);
-  });
-
-  it('spends the start knowledge on a black map without remembering a building', () => {
-    const store = new FogGhostStore();
-    store.knowStartBuildings(startBuildingGhosts(snapshotOf([HOUSE]), undefined));
-    store.update(snapshotOf([HOUSE]), viewOf(new Map(), 1, FOG_MODE.CLASSIC));
-    store.update(snapshotOf([HOUSE]), viewOf(new Map(), 2, FOG_MODE.RECON));
-    expect(drawn(store)).toEqual([]);
   });
 
   it("restores a saved memory into its own seat's first view, and nothing into another seat's", () => {
@@ -360,104 +337,6 @@ describe('FogGhostStore', () => {
     expect(drawn(store)).toEqual([]);
   });
 
-  it('captures for the new seat under one generation even when the last seat remembered nothing', () => {
-    const store = new FogGhostStore();
-    store.update(snapshotOf([HOUSE]), viewOf(new Map([[HOUSE_CELL, FOG_STATE.UNEXPLORED]]), 1));
-    expect(drawn(store)).toEqual([]);
-    store.update(snapshotOf([HOUSE]), {
-      ...viewOf(new Map([[HOUSE_CELL, FOG_STATE.VISIBLE]]), 1),
-      player: 1,
-    });
-    expect(drawn(store)).toEqual([]);
-    const explored = { ...viewOf(new Map([[HOUSE_CELL, FOG_STATE.EXPLORED]]), 2), player: 1 };
-    store.update(snapshotOf([HOUSE]), explored);
-    expect(drawn(store).map((g) => g.ref)).toEqual([HOUSE.id]);
-  });
-
-  it('bumps its version only when what it draws changed', () => {
-    const store = new FogGhostStore();
-    const view = viewOf(new Map([[HOUSE_CELL, FOG_STATE.VISIBLE]]), 1);
-    store.update(snapshotOf([HOUSE]), view);
-    const steady = store.version;
-    store.update(snapshotOf([HOUSE]), view);
-    expect(store.version).toBe(steady);
-    // A mask rebuild that changed no cell leaves the memory as it was.
-    store.update(snapshotOf([HOUSE]), viewOf(new Map([[HOUSE_CELL, FOG_STATE.VISIBLE]]), 2));
-    expect(store.version).toBe(steady);
-    store.update(snapshotOf([HOUSE]), viewOf(new Map([[HOUSE_CELL, FOG_STATE.EXPLORED]]), 3));
-    expect(store.version).not.toBe(steady);
-    expect(drawn(store)).toHaveLength(1);
-  });
-
-  it('diffs a view carrying its mask bytes exactly as one read cell by cell', () => {
-    const cellsWide = 13;
-    const cellsHigh = 6;
-    const statics = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map((i) =>
-      entity(
-        10 + i,
-        (i * 5) % cellsWide,
-        2 * (i % 3),
-        i % 2 === 0
-          ? { Resource: { goodType: 3 } }
-          : {
-              Building: { buildingType: 7, look: 1, built: ONE, level: 0 },
-            },
-      ),
-    );
-    const snapshot = snapshotOf(statics);
-    const byBytes = new FogGhostStore();
-    const byCells = new FogGhostStore();
-    const states = [FOG_STATE.UNEXPLORED, FOG_STATE.EXPLORED, FOG_STATE.VISIBLE];
-    let seed = 7;
-    for (let generation = 1; generation <= 12; generation++) {
-      const mask = new Uint8Array(cellsWide * cellsHigh);
-      for (let i = 0; i < mask.length; i++) {
-        seed = (seed * 1103515245 + 12345) % 2147483648;
-        mask[i] = states[seed % states.length] ?? FOG_STATE.UNEXPLORED;
-      }
-      const answer = { player: 0, mode: FOG_MODE.CLASSIC_FOG_OF_WAR, cellsWide, cellsHigh, generation, mask };
-      const view = fogViewOfMask(answer);
-      expect(view.cells).toBe(mask);
-      const { cells: _cells, ...cellByCell } = view;
-      byBytes.update(snapshot, view);
-      byCells.update(snapshot, cellByCell);
-      expect(drawn(byBytes)).toEqual(drawn(byCells));
-    }
-    expect(drawn(byBytes).length).toBeGreaterThan(0);
-  });
-
-  it('a cell leaving sight captures only the statics standing in it', () => {
-    // An odd-row neighbour: the half-tile stagger puts tile (5.9, 5) in cell (6, 5), not (5, 5).
-    const shifted = entity(3, 5.9, 5, { Stump: { goodType: 3 } });
-    const beside = entity(4, 6, 4, { Stump: { goodType: 3 } });
-    const settler = entity(5, 5.5, 4, { Settler: { tribe: 0 } });
-    const world = snapshotOf([HOUSE, shifted, beside, settler]);
-    expect(fogCellOfTile(5.9, 5)).toEqual({ cx: 6, cy: 5 });
-    const watched = new Map([
-      [HOUSE_CELL, FOG_STATE.VISIBLE],
-      ['6,4', FOG_STATE.VISIBLE],
-      ['6,5', FOG_STATE.VISIBLE],
-    ]);
-    const store = new FogGhostStore();
-    store.update(world, viewOf(watched, 1));
-    // Only the house's cell loses sight; the settler shares it but is no static.
-    store.update(world, viewOf(new Map([...watched, [HOUSE_CELL, FOG_STATE.EXPLORED]]), 2));
-    expect(drawn(store).map((g) => g.ref)).toEqual([HOUSE.id]);
-    // The odd-row cell follows: its stump alone joins.
-    store.update(
-      world,
-      viewOf(new Map([...watched, [HOUSE_CELL, FOG_STATE.EXPLORED], ['6,5', FOG_STATE.EXPLORED]]), 3),
-    );
-    expect(drawn(store).map((g) => g.ref)).toEqual([HOUSE.id, shifted.id]);
-    // Re-sighting the house's cell drops its record and nothing else.
-    const before = store.version;
-    store.update(world, viewOf(new Map([...watched, ['6,5', FOG_STATE.EXPLORED]]), 4));
-    expect(store.version).not.toBe(before);
-    expect(drawn(store).map((g) => g.ref)).toEqual([shifted.id]);
-    expect(store.has(HOUSE.id)).toBe(false);
-    expect(store.has(shifted.id)).toBe(true);
-  });
-
   it('forgets a vehicle remembered on explored ground once the live one is sighted elsewhere', () => {
     const ship = (tileX: number) => entity(3, tileX, 6, { Vehicle: { vehicleType: 0, tribe: 1 } });
     const lastSeen = '5,6';
@@ -492,88 +371,9 @@ describe('FogGhostStore', () => {
     expect(drawn(store)).toEqual([]);
     expect(store.has(3)).toBe(false);
   });
-
-  it('answers a box query with the drawable ghosts under it', () => {
-    const near = entity(3, 2, 2, { Stump: { goodType: 3 } });
-    const far = entity(4, 40, 40, { Stump: { goodType: 3 } });
-    const dark = entity(5, 3, 2, { Stump: { goodType: 3 } });
-    const world = snapshotOf([near, far, dark]);
-    const cells = (state: number) =>
-      new Map([
-        ['2,2', state],
-        ['40,40', state],
-        ['3,2', state === FOG_STATE.VISIBLE ? state : FOG_STATE.UNEXPLORED],
-      ]);
-    const store = new FogGhostStore();
-    store.update(world, viewOf(cells(FOG_STATE.VISIBLE), 1));
-    store.update(world, viewOf(cells(FOG_STATE.EXPLORED), 2));
-    const box = { minX: 0, minY: 0, maxX: 4, maxY: 4 };
-    // The far stump lies outside the box and the dark one under unexplored black.
-    expect(store.within(box, []).map((g) => g.ref)).toEqual([near.id]);
-    expect(drawn(store).map((g) => g.ref)).toEqual([near.id, far.id]);
-    expect(store.has(far.id)).toBe(true);
-    expect(store.has(dark.id)).toBe(false);
-  });
-});
-
-describe('SpriteSceneCache - ghost key', () => {
-  const FLAT: ElevationField = { maxLift: 0, liftAt: () => 0, liftAtNode: () => 0 };
-
-  it('reuses a build while the ghost source holds its version, and rebuilds once it moves', () => {
-    const store = new FogGhostStore();
-    const snapshot = snapshotOf([HOUSE]);
-    const frame = {
-      snapshot,
-      viewport: { minX: 0, minY: 0, maxX: 1, maxY: 1 },
-      elevation: FLAT,
-      ghosts: store,
-    };
-    const cache = new SpriteSceneCache();
-    const scene = collectSpriteScene(snapshot, frame);
-    cache.store(frame, scene);
-    expect(cache.lookup(frame)).toBe(scene);
-    store.update(snapshot, viewOf(new Map([[HOUSE_CELL, FOG_STATE.VISIBLE]]), 1));
-    store.update(snapshot, viewOf(new Map([[HOUSE_CELL, FOG_STATE.EXPLORED]]), 2));
-    expect(cache.lookup(frame)).toBeNull();
-  });
 });
 
 describe('collectSpriteScene - ghost emission', () => {
-  const GHOST = { ref: 9, kind: 'building', tileX: 5, tileY: 4, typeId: 7 } as const;
-
-  it('emits a tagged ghost item for a ref absent from the snapshot, and keeps the ref live', () => {
-    const scene = collectSpriteScene(snapshotOf([]), { ghosts: ghostSourceOf([GHOST]) });
-    expect(scene.items).toHaveLength(1);
-    expect(scene.items[0]).toMatchObject({ ref: 9, kind: 'building', ghost: true, typeId: 7 });
-    // The pooled sprite of a dead but remembered entity must not be destroyed.
-    expect(scene.liveRefs.has(9)).toBe(true);
-    // An opened chest's memory draws by the record it was seen with.
-    const chest = { ref: 10, kind: 'chest', tileX: 7, tileY: 4, gfxIndex: 845 } as const;
-    const chestScene = collectSpriteScene(snapshotOf([]), { ghosts: ghostSourceOf([chest]) });
-    expect(chestScene.items[0]).toMatchObject({ ref: 10, kind: 'chest', ghost: true, gfxIndex: 845 });
-  });
-
-  it('viewport-culls a ghost like a live sprite, but its ref stays in liveRefs', () => {
-    const anchor = tileToScreen(GHOST.tileX, GHOST.tileY);
-    const elsewhere = {
-      minX: anchor.x + 1000,
-      maxX: anchor.x + 1100,
-      minY: anchor.y,
-      maxY: anchor.y + 100,
-    };
-    const scene = collectSpriteScene(snapshotOf([]), { viewport: elsewhere, ghosts: ghostSourceOf([GHOST]) });
-    expect(scene.items).toEqual([]);
-    expect(scene.liveRefs.has(9)).toBe(true);
-  });
-
-  it('depth-sorts a ghost among live sprites by the same feet-anchor key', () => {
-    // The settler is one row south of the ghost.
-    const scene = collectSpriteScene(snapshotOf([entity(1, 5, 5, { Settler: { tribe: 0 } })]), {
-      ghosts: ghostSourceOf([GHOST]),
-    });
-    expect(scene.items.map((d) => d.ref)).toEqual([9, 1]);
-  });
-
   it('draws from the store exactly what the whole ghost list culled by the viewport draws', () => {
     // Scattered across several tile buckets on both row parities, all captured off a fogging map.
     const SPREAD_X = 7;

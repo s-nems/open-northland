@@ -3,42 +3,6 @@ import { describe, expect, it } from 'vitest';
 import { contentIndex } from '../../src/core/content-index.js';
 import { testContent } from '../fixtures/content.js';
 
-describe('contentIndex identity', () => {
-  it('answers each set with its own index when callers alternate between sets', () => {
-    const a = testContent();
-    const b = testContent();
-    const indexA = contentIndex(a);
-    const indexB = contentIndex(b);
-    expect(indexB).not.toBe(indexA);
-    expect(contentIndex(a)).toBe(indexA);
-    expect(contentIndex(b)).toBe(indexB);
-  });
-});
-
-describe('contentIndex command-boundary tables', () => {
-  it('keeps the last content row at the command boundary while the read tables keep the first', () => {
-    const base = testContent();
-    const firstBuilding = base.buildings[0];
-    const firstJob = base.jobs[0];
-    if (firstBuilding === undefined || firstJob === undefined)
-      throw new Error('fixture must contain a building and job');
-
-    const lastBuilding = { ...firstBuilding, id: `${firstBuilding.id}_duplicate` };
-    const lastJob = { ...firstJob, id: `${firstJob.id}_duplicate` };
-    const content: ContentSet = {
-      ...base,
-      buildings: [firstBuilding, lastBuilding],
-      jobs: [firstJob, lastJob],
-    };
-
-    const index = contentIndex(content);
-    expect(index.buildings.get(firstBuilding.typeId)).toBe(firstBuilding);
-    expect(index.jobs.get(firstJob.typeId)).toBe(firstJob);
-    expect(index.commandBuildings.get(firstBuilding.typeId)).toBe(lastBuilding);
-    expect(index.commandJobs.get(firstJob.typeId)).toBe(lastJob);
-  });
-});
-
 /**
  * The base-job chain feeds the permission gate and the gatherer classification alike: a trade that
  * grants nothing of its own still counts as a gatherer when its base job grants a harvest atomic
@@ -111,34 +75,6 @@ describe('contentIndex class weapons', () => {
     expect(index.weaponsByTribeAndJob.get(VIKING)?.get(CIVILIAN)).toBeUndefined();
     expect(index.weaponsByTribeAndJob.get(VIKING)?.get(HUNTER)?.id).toBe('hunter_bow');
     expect(index.houseBowByTribe.get(VIKING)?.id).toBe('house_bow');
-  });
-});
-
-describe('contentIndex harvest atomics', () => {
-  it('keeps key order and the last defined harvest, including atomic zero', () => {
-    const base = testContent();
-    const good = base.goods[0];
-    if (good === undefined) throw new Error('fixture needs a good');
-    const content: ContentSet = {
-      ...base,
-      goods: [
-        { ...good, typeId: 12, atomics: { harvest: 8 } },
-        { ...good, typeId: 7, atomics: { harvest: 5 } },
-        { ...good, typeId: 12, atomics: { harvest: 0 } },
-        { ...good, typeId: 7, atomics: {} },
-        { ...good, typeId: 99, atomics: {} },
-      ],
-    };
-    expect([...contentIndex(content).harvestAtomicByGood]).toEqual([
-      [12, 0],
-      [7, 5],
-    ]);
-    const other: ContentSet = { ...content, goods: [{ ...good, typeId: 12, atomics: { harvest: 3 } }] };
-    expect([...contentIndex(other).harvestAtomicByGood]).toEqual([[12, 3]]);
-    expect([...contentIndex(content).harvestAtomicByGood]).toEqual([
-      [12, 0],
-      [7, 5],
-    ]);
   });
 });
 

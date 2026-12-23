@@ -77,21 +77,28 @@ export function setBuildingHitpoints(
   });
 }
 
-/** Whether every one of `buildings` is held to its tier, or that they differ; null for none. */
-export function sharedBuildingNoUpgrade(buildings: readonly Building[]): SharedField<boolean> | null {
-  return sharedOf(buildings, (building) => building.noUpgrade === true);
+/** A building's switch the format writes as `true` or leaves out: its hold on its tier, its stock limit. */
+export type BuildingFlag = 'noUpgrade' | 'noStockLimit';
+
+/** Whether every one of `buildings` has `flag` on, or that they differ; null for none. */
+export function sharedBuildingFlag(
+  buildings: readonly Building[],
+  flag: BuildingFlag,
+): SharedField<boolean> | null {
+  return sharedOf(buildings, (building) => building[flag] === true);
 }
 
-/** `script` with each building of `ids` held to its tier, or let rise with `held` false, which the format
- *  leaves out; the very script where none changes. */
-export function setBuildingNoUpgrade(
+/** `script` with `flag` of each building of `ids` on, or left out with `on` false; the very script where
+ *  none changes. */
+export function setBuildingFlag(
   script: ScriptDocument,
   ids: ReadonlySet<UnitId>,
-  held: boolean,
+  flag: BuildingFlag,
+  on: boolean,
 ): ScriptDocument {
   return editBuildings(script, ids, (unit) => {
-    if ((unit.noUpgrade === true) === held) return unit;
-    const { noUpgrade: _, ...rest } = unit;
-    return held ? { ...rest, noUpgrade: true } : rest;
+    if ((unit[flag] === true) === on) return unit;
+    const { [flag]: _, ...rest } = unit;
+    return on ? { ...rest, [flag]: true } : rest;
   });
 }

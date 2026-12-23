@@ -1099,6 +1099,9 @@ export const objects = {
     buildingHitpointsResetTip: "Back to its type's pool, for each of the selected.",
     noUpgrade: 'No upgrade',
     noUpgradeTip: 'The building stays at its level: neither its owner nor the computer upgrades it.',
+    noStockLimit: 'No storage limit',
+    noStockLimitTip:
+      'Each good the building stores fills without a limit; it still takes only its own goods.',
     wildAnimal: 'wild',
     wildAnimalTip: 'Wild: it belongs to no player.',
     ownedLivestock:
@@ -1542,6 +1545,7 @@ export const objects = {
       look: 'look: {kind}',
       condition: 'health: {kind}',
       noUpgrade: 'upgrade: {kind}',
+      noStockLimit: 'storage limit: {kind}',
       job: 'trade: {kind}',
       stock: 'stock: {kind}',
       offer: 'trade offer: {kind}',
@@ -1597,6 +1601,10 @@ export const objects = {
         staysClose: {
           label: 'Stays close',
           tip: 'It stays within 5 map points of its place, whatever its species.',
+        },
+        holdsPlace: {
+          label: 'Holds its position',
+          tip: 'It stands on its exact point and leaves it only to fight or flee, then walks back. It joins no herd and has no young.',
         },
         neverBreeds: {
           label: 'The herd does not breed',
@@ -1718,6 +1726,7 @@ export const objects = {
     buildingCondition: 'building health ({count})',
     buildingHitpoints: 'building hit points ({count})',
     buildingNoUpgrade: 'building upgrades ({count})',
+    buildingNoStockLimit: 'building storage limits ({count})',
     infinite: 'infinite deposits ({count})',
     object: 'change: {kind}',
     fish: 'fish of a shoal ({count})',

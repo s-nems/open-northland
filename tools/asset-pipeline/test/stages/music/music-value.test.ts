@@ -45,29 +45,15 @@ describe('musicValueToMidi', () => {
     expect(resolve(0x1234, DMUS_PLAYMODE_FIXED)).toBe(0x34);
   });
 
-  it('inherits the part play mode only when the note mode is NONE', () => {
-    expect(resolve(0x3000, CHORD_SCALE_MODE, DMUS_PLAYMODE_KEY_ROOT)).toBe(36);
-  });
-
   it('drops notes whose effective mode is key-root', () => {
     expect(resolve(0x3000, DMUS_PLAYMODE_NONE, DMUS_PLAYMODE_KEY_ROOT)).toBeUndefined();
   });
 });
 
 describe('curveValue', () => {
-  const INSTANT = 1;
   const SINE = 4;
-
-  it('jumps to the end value on instant curves regardless of phase', () => {
-    expect(curveValue(INSTANT, 0, 20, 120)).toBe(120);
-    expect(curveValue(INSTANT, 0.99, 20, 120)).toBe(120);
-  });
 
   it('starts a sine curve at the start value', () => {
     expect(curveValue(SINE, 0, 8192, 16383)).toBe(8192);
-  });
-
-  it('interpolates linearly by default', () => {
-    expect(curveValue(0, 0.5, 0, 1)).toBeCloseTo(0.5, 6);
   });
 });

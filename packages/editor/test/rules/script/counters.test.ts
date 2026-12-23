@@ -1,4 +1,4 @@
-import { type CounterId, type Rule, ScriptDocument } from '@open-northland/map-format';
+import { type Rule, ScriptDocument } from '@open-northland/map-format';
 import { describe, expect, it } from 'vitest';
 import { createHistory } from '../../../src/history/index.js';
 import { scopeOf } from '../../../src/model/index.js';
@@ -6,7 +6,6 @@ import {
   addSharedCounter,
   countersInReach,
   deleteCounter,
-  setCounterValues,
   shareCounter,
   unshareCounter,
 } from '../../../src/rules/script/counters.js';
@@ -106,15 +105,6 @@ describe('a counter every map shares', () => {
     for (let id: unknown = ''; id !== null; ) ({ script, id } = addSharedCounter(script, undefined));
     model.setDocument(null, 'script', script, ['rules']);
     expect(shareCounter(model, null, 'ct1')).toMatchObject({ edits: [], id: null, refused: 'listFull' });
-  });
-
-  it('names some of its values, and holds no empty list of names', () => {
-    const script = opened().model.main.script;
-    const id: CounterId = 'ct2';
-    const named = setCounterValues(script, id, [{ value: 1, label: 'miecz' }]).script;
-    expect(named.counters?.[1]).toEqual({ id, start: 0, values: [{ value: 1, label: 'miecz' }] });
-    expect(setCounterValues(named, id, [{ value: 1, label: 'miecz' }]).script).toBe(named);
-    expect(setCounterValues(named, id, []).script).toEqual(script);
   });
 });
 

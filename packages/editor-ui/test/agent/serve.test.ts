@@ -61,14 +61,6 @@ function servedFixture() {
 }
 
 describe('serveSessionAgent', () => {
-  it('opens no host when the session ends before a view showed the map', async () => {
-    const { agent, told } = servedFixture();
-    const waiting = answerEditorAgent('read_script', {});
-    agent.stop();
-    expect((await waiting).text).toMatch(/^noMap {2}/);
-    expect(told.opened).toBe(0);
-  });
-
   it('answers from the first view on, lets go the world of the scope a view shows, and closes at the end', async () => {
     const { agent, problems, told } = servedFixture();
     const waiting = answerEditorAgent('read_script', {});

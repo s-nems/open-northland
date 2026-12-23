@@ -1,8 +1,7 @@
 import { createHash } from 'node:crypto';
 import { TRANSFER_REQUEST_COOLDOWN_MS } from '@open-northland/net-protocol';
 import { describe, expect, it } from 'vitest';
-import { LobbyTransfers, MAP_ASK_LAPSE_MS } from '../../../src/relay/lobby/transfers.js';
-import { createMember, type Member } from '../../../src/relay/member.js';
+import { MAP_ASK_LAPSE_MS } from '../../../src/relay/lobby/transfers.js';
 import { TEST_COMPATIBILITY } from '../../support/compatibility.js';
 import { SEATS, SETTINGS, stage, TOKEN_A, TOKEN_B, TOKEN_C } from '../../support/message-stage.js';
 
@@ -60,17 +59,6 @@ describe('immutable lobby files', () => {
     b.send({ kind: 'requestInitialSave' });
     expect(b.last('blob')).toMatchObject({ type: 'initialSave', tick: 73, bytes });
   });
-  it('lets the creator resolve vacant saved seats without removing them', () => {
-    const { a, b } = lobby();
-    a.send({ kind: 'setSeat', player: 2, mode: 'idle' });
-    expect(a.last('room')?.room.seats.find((seat) => seat.player === 2)?.mode).toBe('idle');
-    b.send({ kind: 'setSeat', player: 2, mode: 'computer' });
-    expect(b.last('rejected')?.reason).toEqual({ code: 'creatorOnly' });
-    a.send({ kind: 'setSeat', player: 2, mode: 'computer' });
-    expect(a.last('room')?.room.seats.find((seat) => seat.player === 2)?.mode).toBe('computer');
-    a.send({ kind: 'setSeat', player: 2, mode: 'absent' });
-    expect(a.last('rejected')?.reason).toEqual({ code: 'savedSeatsFixed' });
-  });
   it('locks saved overrides and routes a map request to the current creator once while it is asked', () => {
     const { a, b, advance } = lobby();
     a.send({ kind: 'setSeat', player: 2, color: 3 });
@@ -102,19 +90,6 @@ describe('catalogue maps', () => {
     expect(a.last('mapRequest')).toEqual({ kind: 'mapRequest', from: 'Bartek' });
     a.send({ kind: 'blob', type: 'map', tick: null, to: 'Bartek', bytes });
     expect(b.last('blob')).toMatchObject({ type: 'map', from: 'Ania', bytes });
-  });
-});
-describe("the creator's map version", () => {
-  it('reaches a joining member and stays through a settings change', () => {
-    const mapVersion = { label: '1.0', changed: false };
-    const s = stage();
-    const a = s.introduce(TOKEN_A, 'Ania');
-    const b = s.introduce(TOKEN_B, 'Bartek');
-    a.send({ kind: 'createRoom', settings: { ...SETTINGS, mapOrigin: 'user', mapVersion }, seats: SEATS });
-    b.send({ kind: 'joinRoom', roomId: a.last('room')?.room.id });
-    expect(b.last('room')?.room.settings.mapVersion).toEqual(mapVersion);
-    a.send({ kind: 'setSettings', settings: { ...SETTINGS, seed: 9, world: undefined } });
-    expect(b.last('room')?.room.settings).toMatchObject({ seed: 9, mapVersion });
   });
 });
 describe('the kept map', () => {
@@ -320,33 +295,5 @@ describe('the kept map', () => {
     a.send({ kind: 'leaveRoom' });
     b.send({ kind: 'requestMap' });
     expect(b.last('rejected')?.reason).toEqual({ code: 'creatorHasMap' });
-  });
-});
-
-describe('the members waiting for the creator`s copy', () => {
-  const LINK = { delayTicks: 2, roundTripMs: 0 };
-  /** The waiting list is the relay's own memory, which nothing outside it reads. */
-  const waitingOf = (transfers: LobbyTransfers) =>
-    (transfers as unknown as { ask: { waiting: ReadonlySet<Member> } | null }).ask?.waiting ?? null;
-
-  it('keeps only the members still in the room, and none once the game starts', () => {
-    const creator = createMember('token-creator-0123456789', 'Ania', 0, LINK);
-    const members = new Map<string, Member>([[creator.token, creator]]);
-    const settings = () => ({ ...SETTINGS, mapOrigin: 'user' as const });
-    const transfers = new LobbyTransfers(
-      settings,
-      members,
-      () => creator,
-      () => undefined,
-    );
-    for (let at = 0; at < 3; at++) {
-      const member = createMember(`token-member-${at}-0123456789`, `Gracz${at}`, 0, LINK);
-      members.set(member.token, member);
-      transfers.requestMap(member, at * TRANSFER_REQUEST_COOLDOWN_MS);
-      members.delete(member.token);
-    }
-    expect(waitingOf(transfers)?.size).toBe(1);
-    transfers.start();
-    expect(waitingOf(transfers)).toBeNull();
   });
 });

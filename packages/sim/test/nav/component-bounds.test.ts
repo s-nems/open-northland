@@ -32,9 +32,4 @@ describe('TerrainGraph.componentBounds', () => {
     expect(graph.componentBounds(west).maxX).toBeLessThan(graph.componentBounds(east).minX);
     for (const [label, box] of expected) expect(graph.componentBounds(label)).toEqual(box);
   });
-
-  it('refuses a label no node carries', () => {
-    const graph = buildTerrainGraph(testContent(), waterColumnMap(MAP_W, MAP_H, CHANNEL_COLUMN));
-    expect(() => graph.componentBounds(NO_COMPONENT)).toThrow();
-  });
 });

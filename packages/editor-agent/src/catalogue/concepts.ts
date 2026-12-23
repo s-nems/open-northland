@@ -489,6 +489,7 @@ function concepts(checkSeconds: number): readonly Concept[] {
         'Fields: seat "wild" for a wild animal (a seat owns a tame one, which does not keep the wild range); age "young" gives the young hit points; into names its animals group for rules; behavior: fixedPlace keeps its range where it is, staysClose narrows it, neverBreeds, takesNoDamage (hunters leave it).',
         'No field sets a count, a territory or hit points: write one line per animal, at the node its territory starts from.',
         "sendAnimals walks the wild animals of a group into an area and keeps them there from then on: each grazes no farther from the area's centre than its range (at least 3), and the range no longer drifts from buildings. A fight or a flight may carry one out, and it comes back after; animals bred in the herd stay bound too, the bound animals leave any herd they shared with unbound ones, a later line moves them all again, and a tame animal is not reached. Give a big herd an area with room for it: a crowded one may stand up to 2 points past the edge.",
+        'setAnimalsHoldPlace makes the wild animals of a group stand each on its own point (where it was placed, or the centre sendAnimals sent it to) in no herd, leaving it only to fight or flee and walking straight back; false lets them roam again. A placed animal holds its place with its own holdsPlace field.',
       ],
       terms: [
         'animal',
@@ -501,6 +502,7 @@ function concepts(checkSeconds: number): readonly Concept[] {
         'herd',
         'spawnAnimal',
         'sendAnimals',
+        'setAnimalsHoldPlace',
         'territory',
         'pasture',
       ],

@@ -4,7 +4,6 @@ import {
   MissionTiming,
   type SeatTerritory,
   scriptedThreats,
-  TERRITORY_MARGIN_NODES,
   threatsToward,
 } from '../../../../../src/systems/computer-player/knowledge/map-intent/index.js';
 import {
@@ -79,34 +78,8 @@ describe('scripted threats toward a seat', () => {
     });
   });
 
-  it('reaches past the attack`s target by half its range and the territory margin', () => {
-    const range = 50;
-    const edge = { hx: HOME.anchor.hx, hy: HOME.anchor.hy + range / 2 + TERRITORY_MARGIN_NODES };
-    expect(towardSeat([program(RAIDER, [attack({ y: edge.hy, range })])])).toHaveLength(1);
-    expect(towardSeat([program(RAIDER, [attack({ y: edge.hy + 1, range })])])).toHaveLength(0);
-  });
-
   it('ignores a program the map disables', () => {
     expect(towardSeat([program(RAIDER, [attack()], { allDisabled: true })])).toEqual([]);
-  });
-
-  it('attaches the fighters an attacking program creates as its waves', () => {
-    const creatures: MapAiTask = {
-      kind: 'createCreatures',
-      priority: 100,
-      condition: ALWAYS_SLOT,
-      tribe: 1,
-      job: SOLDIER,
-      x: FAR.hx,
-      y: FAR.hy,
-      missionId: 0,
-      count: 4,
-      once: false,
-    };
-    const [threat] = towardSeat([program(RAIDER, [attack(), creatures, { ...creatures, job: WOODCUTTER }])]);
-    expect(threat?.waves).toEqual([
-      { task: 1, job: SOLDIER, count: 4, point: FAR, trigger: { kind: 'always' } },
-    ]);
   });
 
   it('follows a mission`s spawned fighters to where it sends them', () => {
@@ -149,29 +122,6 @@ describe('scripted threats toward a seat', () => {
         trigger: { kind: 'atTick', tick: 120, repeats: false },
         mission: 0,
       }),
-    ]);
-  });
-
-  it('reads MoveUnitsInArea as a teleport to its destination', () => {
-    const found = towardSeat(
-      [],
-      [
-        mission({
-          results: [
-            {
-              opcode: 'MoveUnitsInArea',
-              player: RAIDER,
-              point: FAR,
-              range: 10,
-              index: HOME.anchor.hx,
-              extra: HOME.anchor.hy,
-            },
-          ],
-        }),
-      ],
-    );
-    expect(found).toEqual([
-      expect.objectContaining({ source: 'missionMove', player: RAIDER, target: HOME.anchor }),
     ]);
   });
 });

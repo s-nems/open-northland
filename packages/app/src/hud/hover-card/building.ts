@@ -7,12 +7,11 @@ import {
   customRulesIn,
   isBuilding,
   type SnapshotEntity,
-  storageCapacityFactorOf,
   storeSharedWithOf,
 } from '@open-northland/world/game/snapshot/index';
 import { pickableSeat } from '@open-northland/world/game/viewer-seat';
 import { healthBar, pct } from '../details-panel/model/bars.js';
-import { constructionBillRows, stockRows } from '../details-panel/model/building-materials.js';
+import { constructionBillRows, shelfFactorOf, stockRows } from '../details-panel/model/building-materials.js';
 import type { BuildingDef, BuildingStockContext } from '../details-panel/model/context.js';
 import type { BuildingHoverModel, HoverCardRow, HoverOwner } from './model.js';
 import { foreignOwner, type HoverOwnerContext } from './owner.js';
@@ -56,7 +55,7 @@ export function buildingHoverModel(
         : sortByLabel(
             site
               ? billRows(ctx, def, ent, customRulesIn(snapshot).buildingCostFactor)
-              : held(ctx, def, ent, storageCapacityFactorOf(snapshot)),
+              : held(ctx, def, ent, shelfFactorOf(def, snapshot, ent)),
           ),
   };
 }
@@ -88,9 +87,9 @@ function held(
   ctx: BuildingStockContext,
   def: BuildingDef | undefined,
   ent: SnapshotEntity,
-  storageFactor: number,
+  shelfFactor: number,
 ): HoverCardRow[] {
-  return stockRows(ctx, def, storageFactor, ent.components.Stockpile, ent.components.ProductionBonus)
+  return stockRows(ctx, def, shelfFactor, ent.components.Stockpile, ent.components.ProductionBonus)
     .filter((row) => row.amount > 0)
     .map((row) => ({
       label: row.label,

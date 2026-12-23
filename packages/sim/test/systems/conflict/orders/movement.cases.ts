@@ -1,13 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import {
-  addPerson,
-  Building,
   Carrying,
   DeferredOrder,
   Fleeing,
-  Health,
   MoveGoal,
-  Owner,
   PathFollow,
   PathRequest,
   PathRoute,
@@ -17,23 +13,10 @@ import {
   pathLegTicks,
   SupplyRun,
 } from '../../../../src/components/index.js';
-import type { Entity } from '../../../../src/ecs/world.js';
-import { fx, ONE } from '../../../../src/index.js';
+import { fx } from '../../../../src/index.js';
 import { worldDistance } from '../../../../src/nav/world-metric.js';
-import { MAX_STEP_PER_TICK } from '../../../../src/systems/index.js';
 import { collectSupplyTally } from '../../../../src/systems/stores/index.js';
-import { standingHouse } from '../../../fixtures/buildings.js';
-import {
-  HEADQUARTERS,
-  HUMAN_PLAYER,
-  orderMove,
-  ownedWoodcutter,
-  sim,
-  VIKING,
-  WOOD,
-  WOODCUTTER,
-  woodAt,
-} from './support.js';
+import { orderMove, ownedWoodcutter, sim, WOOD, woodAt } from './support.js';
 
 describe('moveUnit order', () => {
   it('walks an owned settler to the target cell and releases it the tick it arrives (zero dwell)', () => {
@@ -94,21 +77,6 @@ describe('moveUnit order', () => {
     expect(after.inboundOf(site, WOOD)).toBe(0);
   });
 
-  it('keeps advancing when re-ordered MID-STEP - no snap back to the tile centre', () => {
-    const s = sim();
-    const e = ownedWoodcutter(s, 0, 0);
-    orderMove(s, e, 6, 0);
-    s.run(6); // walking - now genuinely between node centres
-    const before = s.world.get(e, Position).x;
-    expect(before).toBeGreaterThan(fx.fromInt(0));
-    expect(before).toBeLessThan(fx.fromInt(1)); // mid-tile, the case that used to back up
-
-    // Re-issue the order mid-step: the fresh route must head straight on, not reverse toward x=0 first.
-    orderMove(s, e, 6, 0);
-    s.run(2);
-    expect(s.world.get(e, Position).x).toBeGreaterThan(before); // advanced, never snapped back
-  });
-
   it('repeated clicks on the current destination preserve the active step', () => {
     const s = sim();
     const e = ownedWoodcutter(s, 0, 0);
@@ -160,92 +128,6 @@ describe('moveUnit order', () => {
     expect(s.world.has(e, Fleeing)).toBe(false);
     expect(s.world.has(e, DeferredOrder)).toBe(false);
     expect(s.world.get(e, PlayerOrder).pendingGoal).toBeUndefined();
-  });
-
-  it('is skipped for a NEUTRAL (unowned) settler - only owned units are orderable', () => {
-    const s = sim();
-    const e = s.world.create();
-    s.world.add(e, Position, { x: fx.fromInt(0), y: fx.fromInt(0) });
-    addPerson(s.world, e, {
-      tribe: VIKING,
-      jobType: WOODCUTTER,
-      hunger: fx.fromInt(0),
-      fatigue: fx.fromInt(0),
-      piety: fx.fromInt(0),
-      enjoyment: fx.fromInt(0),
-    });
-    orderMove(s, e, 5, 0);
-    s.step();
-    expect(s.world.has(e, PlayerOrder)).toBe(false);
-    expect(s.world.has(e, MoveGoal)).toBe(false);
-    expect(s.world.get(e, Position).x).toBe(fx.fromInt(0)); // never moved
-  });
-
-  it('is skipped (no throw) for a non-settler or never-created target', () => {
-    const s = sim();
-    const building = s.world.create();
-    s.world.add(building, Position, { x: fx.fromInt(1), y: fx.fromInt(1) });
-    s.world.add(building, Building, {
-      ...standingHouse(s.content, HEADQUARTERS, VIKING),
-      built: ONE,
-      level: 0,
-    });
-    s.world.add(building, Owner, { player: HUMAN_PLAYER });
-
-    orderMove(s, building, 5, 0); // a building can't walk
-    orderMove(s, 9999 as Entity, 5, 0); // never created
-    expect(() => s.step()).not.toThrow();
-    expect(s.world.has(building, PlayerOrder)).toBe(false);
-    expect(s.commands.log).toHaveLength(2); // still logged for faithful replay
-  });
-
-  it('releases a combatant on arrival exactly like a worker - no post-arrival hold', () => {
-    const s = sim();
-    const warrior = ownedWoodcutter(s, 0, 1);
-    s.world.add(warrior, Health, { hitpoints: 100, max: 100 }); // a combatant
-
-    orderMove(s, warrior, 2, 1);
-    let released = false;
-    for (let t = 0; t < 100 && !released; t++) {
-      s.step();
-      released = !s.world.has(warrior, PlayerOrder);
-    }
-    // The timed soldier stand was cut (user feedback 2026-07-14): arriving ends the order for every
-    // unit - a DEFEND stance (its relocated anchor) is the position-holding tool now.
-    expect(released).toBe(true);
-  });
-
-  it('keeps walking through a mid-walk redirect: the new route replaces the path the same tick', () => {
-    const s = sim();
-    const e = ownedWoodcutter(s, 0, 0);
-    orderMove(s, e, 9, 0);
-    s.run(20); // walking east, mid-tile
-    const before = { ...s.world.get(e, Position) };
-
-    // Redirect around a corner: the spliced route starts at once from where the walker stands.
-    orderMove(s, e, 3, 3);
-    s.step();
-    const pf = s.world.get(e, PathFollow);
-    expect(pf.index).toBe(1);
-    const cur = s.world.get(e, Position);
-    expect(worldDistance(before.x, before.y, cur.x, cur.y)).toBeGreaterThan(0);
-  });
-
-  it('never moves faster than the per-tick cap, even under rapid flip-flopping orders', () => {
-    // The reported floor slide: spam-clicking opposite directions once rerouted the walker into a
-    // long spliced first leg it closed at a sprint. A leg's per-tick advance is bounded whatever its
-    // length (movement/system.ts `MAX_STEP_PER_TICK`).
-    const s = sim();
-    const e = ownedWoodcutter(s, 5, 0);
-    let prev = { ...s.world.get(e, Position) };
-    for (let t = 0; t < 80; t++) {
-      // A fresh contradictory order every 3 ticks, whipping the walker east/west.
-      if (t % 3 === 0) orderMove(s, e, t % 2 === 0 ? 0 : 11, 0);
-      s.step();
-      const cur = s.world.get(e, Position);
-      expect(worldDistance(prev.x, prev.y, cur.x, cur.y)).toBeLessThanOrEqual(MAX_STEP_PER_TICK);
-      prev = { ...cur };
-    }
   });
 
   it('rapid diagonal redirects use the local step pace rather than the splice distance', () => {

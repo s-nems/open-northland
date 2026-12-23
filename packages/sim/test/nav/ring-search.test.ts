@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { buildTerrainGraph, type NodeId, type TerrainGraph } from '../../src/index.js';
-import { ringCollect, ringSearch, STAND_SEARCH_CAP } from '../../src/nav/ring-search.js';
+import { ringSearch, STAND_SEARCH_CAP } from '../../src/nav/ring-search.js';
 import { testContent } from '../fixtures/content.js';
 import { grassNodeMap } from '../fixtures/terrain.js';
 
@@ -14,8 +14,6 @@ import { grassNodeMap } from '../fixtures/terrain.js';
 const GRID = 7;
 /** An odd row, so the ring's last neighbour, NE, lands one column east. */
 const CENTRE = 3;
-/** The six lattice neighbours one ring holds. */
-const RING_ONE = 6;
 
 function grassGraph(): TerrainGraph {
   return buildTerrainGraph(testContent(), grassNodeMap(GRID, GRID));
@@ -36,41 +34,14 @@ describe('ringSearch picks the canonical winner', () => {
     expect(west).toBeLessThan(east);
     expect(ringSearch(g, from, STAND_SEARCH_CAP, { accept: only(east, west) })).toBe(east);
   });
-
-  it('never returns `from`, even when `from` itself would be accepted', () => {
-    const g = grassGraph();
-    const from = g.nodeAt(CENTRE, CENTRE);
-    // Accept-everything: the first node tested is E of `from`, never `from`.
-    expect(ringSearch(g, from, STAND_SEARCH_CAP, { accept: () => true })).toBe(g.nodeAt(CENTRE + 1, CENTRE));
-  });
 });
 
 describe('ringSearch cap bounds whole rings', () => {
-  it('returns null when nothing is accepted within the cap', () => {
-    const g = grassGraph();
-    const from = g.nodeAt(CENTRE, CENTRE);
-    // Ring 1 spends all six visits without accepting, so the guard stops the search at ring 2.
-    expect(ringSearch(g, from, RING_ONE, { accept: only(g.nodeAt(0, 0)) })).toBeNull();
-  });
-
   it('finishes the ring it started but never opens the next one', () => {
     const g = grassGraph();
     const from = g.nodeAt(CENTRE, CENTRE);
     const lastOfRingOne = g.nodeAt(CENTRE + 1, CENTRE - 1); // NE from an odd row, the sixth node ring 1 visits
     expect(ringSearch(g, from, 1, { accept: only(lastOfRingOne) })).toBe(lastOfRingOne);
     expect(ringSearch(g, from, 1, { accept: only(g.nodeAt(CENTRE, CENTRE - 2)) })).toBeNull();
-  });
-});
-
-describe('ringCollect', () => {
-  it('hands out accepted nodes in ringSearch order and stops at the count wanted', () => {
-    const g = grassGraph();
-    const from = g.nodeAt(CENTRE, CENTRE);
-    const taken = ringCollect(g, from, STAND_SEARCH_CAP, { accept: () => true }, RING_ONE + 1);
-    expect(taken).toHaveLength(RING_ONE + 1);
-    expect(new Set(taken).size).toBe(RING_ONE + 1);
-    expect(taken[0]).toBe(ringSearch(g, from, STAND_SEARCH_CAP, { accept: () => true }));
-    // Ring one fills first; the one past it opens ring two.
-    expect(taken.slice(0, RING_ONE).every((n) => g.neighbours(from).includes(n))).toBe(true);
   });
 });

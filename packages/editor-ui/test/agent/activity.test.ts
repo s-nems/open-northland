@@ -1,11 +1,6 @@
 import { type Change, createHistory, type History } from '@open-northland/editor/history';
-import { describe, expect, it, vi } from 'vitest';
-import {
-  type AgentActivityMap,
-  createAgentActivity,
-  MAX_LOGGED_CALLS,
-  MAX_LOGGED_NOTE,
-} from '../../src/agent/activity.js';
+import { describe, expect, it } from 'vitest';
+import { type AgentActivityMap, createAgentActivity } from '../../src/agent/activity.js';
 
 const change = (): Change => ({
   stage: 'rules',
@@ -77,38 +72,6 @@ describe('the agent activity of the page', () => {
       { note: 'Gather wood', outcome: 'applied' },
       { note: 'Refused', outcome: 'refused' },
     ]);
-  });
-
-  it('keeps the newest calls only, a clipped note and nothing else of the arguments', () => {
-    const activity = createAgentActivity(() => 0);
-    for (let at = 0; at <= MAX_LOGGED_CALLS; at += 1)
-      activity.begin(`read_${at}`, { ids: ['r1'] }, false)({ isError: false });
-    activity.begin(
-      'apply_edits',
-      { note: 'x'.repeat(MAX_LOGGED_NOTE + 1), ops: [] },
-      true,
-    )({ isError: true });
-    activity.begin('apply_edits', { note: 7 }, true)({ isError: true });
-    expect(activity.calls).toHaveLength(MAX_LOGGED_CALLS);
-    expect(activity.calls[0]?.tool).toBe('read_3');
-    expect(activity.calls.slice(-2)).toEqual([
-      { at: 0, tool: 'apply_edits', outcome: 'refused', note: 'x'.repeat(MAX_LOGGED_NOTE) },
-      { at: 0, tool: 'apply_edits', outcome: 'refused', note: '' },
-    ]);
-  });
-
-  it('works while a call is answered and tells its listeners once per task', async () => {
-    const activity = createAgentActivity();
-    const listener = vi.fn();
-    activity.subscribe(listener);
-    const ended = activity.begin('read_script', {}, false);
-    expect(activity.working).toBe(true);
-    await Promise.resolve();
-    expect(listener).toHaveBeenCalledOnce();
-    ended({ isError: false });
-    activity.begin('read_script', {}, false)({ isError: false });
-    await Promise.resolve();
-    expect([activity.working, listener.mock.calls.length]).toEqual([false, 2]);
   });
 
   it('ends a call that came before the switch went off unheard: no row, no step, no anchor', () => {

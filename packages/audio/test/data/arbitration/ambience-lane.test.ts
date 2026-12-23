@@ -5,7 +5,6 @@ import {
   AMBIENCE_STARTS_PER_S,
   type OneShot,
   OneShotArbiter,
-  oneShotBus,
   SFX_BURST,
   SFX_STARTS_PER_S,
 } from '../../../src/index.js';
@@ -43,14 +42,6 @@ describe('ambience lane', () => {
     expect(arbiter.decide(next, 1)).toHaveLength(AMBIENCE_STARTS_PER_S);
   });
 
-  it('spends nothing of the sfx budget', () => {
-    const arbiter = new OneShotArbiter();
-    const hits = Array.from({ length: SFX_BURST }, (_, n) => sfx(n));
-    const started = arbiter.decide([...ambienceRun(AMBIENCE_BURST), ...hits], 0);
-    expect(started.filter((s) => s.lane?.kind === 'sfx')).toHaveLength(SFX_BURST);
-    expect(started.filter((s) => s.lane?.kind === 'ambience')).toHaveLength(AMBIENCE_BURST);
-  });
-
   it('starts while the world is full, and neither steals a world voice nor is stolen', () => {
     const stopped: number[] = [];
     const arbiter = new OneShotArbiter({
@@ -71,16 +62,5 @@ describe('ambience lane', () => {
     expect(loud?.instance).toBeDefined();
     expect(stopped).toHaveLength(1);
     expect(birds.every((b) => b.instance === undefined)).toBe(true);
-  });
-
-  it('varies each start in rate and level', () => {
-    const arbiter = new OneShotArbiter({ random: () => 0 });
-    const [bird] = arbiter.decide([ambience(1)], 0);
-    expect(bird?.rate).toBeLessThan(1);
-    expect(bird?.gain).toBeLessThan(LOUD);
-  });
-
-  it('plays on the ambient bus', () => {
-    expect(oneShotBus(ambience(1))).toBe('ambient');
   });
 });

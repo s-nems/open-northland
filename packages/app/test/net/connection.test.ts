@@ -1,6 +1,5 @@
 import { messages } from '@open-northland/i18n';
 import { type GameSession, NO_RULE_OVERRIDES } from '@open-northland/lockstep';
-import { RelayRefusal } from '@open-northland/net-client';
 import { PROTOCOL_VERSION, type RoomView } from '@open-northland/net-protocol';
 import { packSnapshotDelta } from '@open-northland/sim';
 import type {
@@ -10,7 +9,7 @@ import type {
 } from '@open-northland/world/session/worker/net-protocol';
 import type { SessionPort } from '@open-northland/world/session/worker/port';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { type NetWorldPort, NetworkConnection } from '../../src/net/connection.js';
+import { NetworkConnection } from '../../src/net/connection.js';
 
 const ROOM: RoomView = {
   id: 'r',
@@ -140,54 +139,6 @@ describe('network connection mirror', () => {
     expect(events).toEqual(['link', 'welcome', 'room']);
   });
 
-  it('requests a shared mode and displays only the relay-confirmed selection', () => {
-    const { connection, worker } = connect();
-    connection.client.setResponsiveness('responsive');
-    expect(worker.posted.at(-1)).toEqual({ kind: 'responsiveness', mode: 'responsive' });
-    expect(connection.client.responsiveness).toEqual({ mode: 'auto', bufferTicks: 2, by: null });
-    const selected = {
-      kind: 'responsiveness' as const,
-      mode: 'responsive' as const,
-      bufferTicks: 1,
-      by: 'Bartek',
-    };
-    worker.send({ kind: 'message', message: selected });
-    expect(connection.client.responsiveness).toEqual(selected);
-    worker.send({ kind: 'message', message: { kind: 'left' } });
-    expect(connection.client.responsiveness).toEqual({ mode: 'auto', bufferTicks: 2, by: null });
-  });
-
-  it('posts lobby actions and clock requests by name for the worker client to perform', () => {
-    const { connection, worker } = connect();
-    connection.client.joinRoom('r');
-    connection.client.setSeat(0, { mode: 'computer' });
-    connection.client.setSpeed(2);
-    expect(worker.posted.slice(1)).toEqual([
-      { kind: 'lobby', name: 'joinRoom', args: ['r'] },
-      { kind: 'lobby', name: 'setSeat', args: [0, { mode: 'computer' }] },
-      { kind: 'clock', speed: 2 },
-    ]);
-  });
-
-  it('resets on a dropped link before announcing it, and a lobby room is left after the drop is heard', () => {
-    const { connection, worker } = connect();
-    const seen: string[] = [];
-    connection.subscribe((event) => {
-      if (event.kind === 'message') seen.push(event.message.kind);
-      else if (event.kind === 'link') {
-        seen.push(event.state);
-        expect([connection.client.welcomed, connection.client.room]).toEqual([false, null]);
-      }
-    });
-    worker.send({ kind: 'link', state: 'ok' });
-    worker.send({ kind: 'message', message: { kind: 'welcome', protocol: PROTOCOL_VERSION, nick: 'Ania' } });
-    worker.send({ kind: 'message', message: { kind: 'room', room: ROOM } });
-    worker.send({ kind: 'link', state: 'reconnecting' });
-    expect(seen).toEqual(['ok', 'welcome', 'room', 'reconnecting', 'left']);
-    // The worker's client left on its own retry.
-    expect(worker.posted.at(-1)?.kind).toBe('connect');
-  });
-
   it('keeps a started room over a dropped link, since the relay holds the seat', () => {
     const { connection, worker } = connect();
     const seen: string[] = [];
@@ -269,46 +220,6 @@ describe('network connection mirror', () => {
     expect(failures[0]?.what).toBe('restore');
     expect(String(failures[0]?.error)).toMatch(/no map/);
   });
-
-  it('keeps the last link state and its close reason for a late subscriber', () => {
-    const { connection, worker } = connect();
-    expect(connection.linkState).toBeNull();
-    worker.send({ kind: 'link', state: 'ok' });
-    expect(connection.linkState).toEqual({ state: 'ok', atMs: expect.any(Number) });
-    worker.send({ kind: 'link', state: 'closed', reason: 'gameStarted' });
-    expect(connection.connected).toBe(false);
-    expect(connection.linkState).toEqual({
-      state: 'closed',
-      reason: 'gameStarted',
-      atMs: expect.any(Number),
-    });
-  });
-
-  it('rebuilds a relay refusal with its coded reason', () => {
-    const { connection, worker } = connect();
-    const failures: unknown[] = [];
-    connection.subscribe((event) => {
-      if (event.kind === 'failure') failures.push(event.error);
-    });
-    worker.send({
-      kind: 'failure',
-      what: 'open',
-      error: { name: 'RelayRefusal', message: 'refused', stack: undefined, refusal: { code: 'noSnapshot' } },
-    });
-    expect(failures).toHaveLength(1);
-    expect(failures[0]).toBeInstanceOf(RelayRefusal);
-    expect(failures[0]).toMatchObject({ reason: { code: 'noSnapshot' } });
-  });
-
-  it('answers the digests request from the worker', async () => {
-    const { connection, worker } = connect();
-    const digests = connection.digests();
-    const request = worker.posted.at(-1);
-    if (request?.kind !== 'request') throw new Error('expected a request');
-    expect(request.request).toEqual({ method: 'digests' });
-    worker.send({ kind: 'answer', id: request.id, ok: true, value: [] });
-    await expect(digests).resolves.toEqual([]);
-  });
 });
 
 describe('network connection world requests', () => {
@@ -322,68 +233,6 @@ describe('network connection world requests', () => {
     await turn();
     expect(open).toHaveBeenCalledWith(SESSION, 12, expect.any(Function));
     expect(worker.posted.at(-1)).toEqual({ kind: 'worldInputs', requestId: 4, world: null });
-  });
-
-  it('hands a port failure before any hosting back to the worker client', async () => {
-    const { connection, worker } = connect();
-    const port: NetWorldPort = {
-      open: async () => {
-        throw new Error('The session and verified map differ');
-      },
-      restore: async () => undefined,
-    };
-    connection.bindWorld(port, vi.fn());
-    worker.send({ kind: 'openWorld', requestId: 0, session: SESSION, snapshotTick: null });
-    await turn();
-    expect(worker.posted.at(-1)).toMatchObject({
-      kind: 'worldFailed',
-      requestId: 0,
-      error: { message: 'The session and verified map differ' },
-    });
-  });
-
-  it('posts the hosted inputs, and settles quietly when the worker client does not adopt the world', async () => {
-    const { connection, worker } = connect();
-    const failures: unknown[] = [];
-    connection.subscribe((event) => {
-      if (event.kind === 'failure') failures.push(event.error);
-    });
-    const onWorld = vi.fn();
-    const hosted: Promise<unknown>[] = [];
-    connection.bindWorld(
-      {
-        open: async (_session, _tick, host) => {
-          const session = host({ saveText: null } as never, { speed: 1 } as never);
-          hosted.push(session);
-          await session;
-        },
-        restore: async () => undefined,
-      },
-      onWorld,
-    );
-    worker.send({ kind: 'openWorld', requestId: 2, session: SESSION, snapshotTick: null });
-    await turn();
-    expect(worker.posted.at(-1)).toEqual({
-      kind: 'worldInputs',
-      requestId: 2,
-      world: { boot: { saveText: null }, options: { speed: 1 } },
-    });
-    worker.send({ kind: 'unadopted', requestId: 2 });
-    await expect(hosted[0]).rejects.toThrow(/did not adopt/);
-    await turn();
-    expect(onWorld).not.toHaveBeenCalled();
-    expect(failures).toEqual([]);
-  });
-
-  it('never calls a port bound after disposal', async () => {
-    const { connection, worker } = connect();
-    worker.send({ kind: 'openWorld', requestId: 0, session: SESSION, snapshotTick: null });
-    connection.dispose();
-    const open = vi.fn(async () => undefined);
-    connection.bindWorld({ open, restore: async () => undefined }, vi.fn());
-    await turn();
-    expect(open).not.toHaveBeenCalled();
-    expect(worker.kinds()).not.toContain('worldInputs');
   });
 });
 

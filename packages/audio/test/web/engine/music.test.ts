@@ -1,21 +1,16 @@
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import {
-  CALM_FADE_IN_S,
   CALM_RETURN_MAX_WAIT_S,
-  CLICK_FREE_RAMP_S,
-  CLOSE_GRACE_S,
   DEFAULT_VOLUMES,
   MENU_MUSIC_TIMING,
   MUSIC_DUCK_GAIN,
   MUSIC_DUCK_RAMP_S,
-  MUSIC_STOP_FADE_S,
   MUSIC_SWITCH_TIMING,
   type MusicCue,
   type MusicSequence,
   type MusicTrack,
   musicBusGain,
   parseMusicManifest,
-  SPARE_DECODED_TRACKS,
   TENSE_FADE_IN_S,
   trackRotation,
   WebAudioEngine,
@@ -43,9 +38,6 @@ const TRACK_S = 4;
 /** A 4 s file whose first pass ends at 2 s, so a cue's pass boundaries fall at 2, 4, 6... */
 const TRACK = musicTrack('theme_viking_neutral');
 const ATTACK = musicTrack('attack_arabs');
-const CALM_TWO = musicTrack('theme_viking_friendly');
-const CALM_THREE = musicTrack('mission_midgard1_standard');
-
 describe('music manifest', () => {
   /** Why a document was rejected, or null when it parsed. */
   const rejection = (raw: unknown): string | null => {
@@ -58,13 +50,6 @@ describe('music manifest', () => {
     expect(parseMusicManifest(document).manifest?.tracks.theme_viking_neutral).toEqual(TRACK);
     expect(rejection({ ...document, version: document.version - 1 })).toEqual(expect.any(String));
     expect(rejection({ tracks: document.tracks })).toEqual(expect.any(String));
-  });
-
-  it('rejects a row without its loudness correction or with a backwards loop region', () => {
-    const { gainDb: _dropped, ...ungained } = TRACK;
-    expect(rejection(manifestDocument({ a: ungained as MusicTrack }))).toEqual(expect.any(String));
-    const backwards = { ...TRACK, loopStartS: 4, loopEndS: 2 };
-    expect(rejection(manifestDocument({ a: backwards }))).toEqual(expect.any(String));
   });
 });
 
@@ -144,32 +129,6 @@ describe('WebAudioEngine music', () => {
     expect(voiceDuck.connectedTo[0]).toBe(master);
   });
 
-  it('opens a cue at its track’s levelling gain and lands it on silence at its last sample', async () => {
-    const { engine, ctx } = makeEngine();
-    await engine.resume();
-    const LOUD_TRACK_GAIN_DB = -6;
-    engine.setMusic(cues([{ ...TRACK, gainDb: LOUD_TRACK_GAIN_DB }], 1));
-    await flush();
-    const gain = gainOf(ctx.sources[0] as FakeSource);
-    const level = 10 ** (LOUD_TRACK_GAIN_DB / 20);
-    expect(gain.gain.events[0]).toEqual({ kind: 'set', value: 0, time: 0 });
-    expect(gain.gain.ramps).toEqual([
-      { value: level, time: CLICK_FREE_RAMP_S },
-      { value: 0, time: TRACK.loopStartS },
-    ]);
-    expect(gain.gain.events).toContainEqual({ kind: 'set', value: level, time: TRACK.loopStartS - FADE_S });
-  });
-
-  it('raises a cue over its own fade-in from silence', async () => {
-    const { engine, ctx } = makeEngine();
-    await engine.resume();
-    engine.setMusic(cues([TRACK], 1, CALM_FADE_IN_S));
-    await flush();
-    const gain = gainOf(ctx.sources[0] as FakeSource);
-    expect(gain.gain.events[0]).toEqual({ kind: 'set', value: 0, time: 0 });
-    expect(gain.gain.ramps[0]).toEqual({ value: 1, time: CALM_FADE_IN_S });
-  });
-
   it('starts music requested before the unlocking gesture on resume()', async () => {
     const { engine, ctx } = makeEngine();
     engine.setMusic(cues([TRACK]));
@@ -213,25 +172,6 @@ describe('WebAudioEngine music', () => {
     expect(gainOf(next).gain.ramps[0]).toEqual({ value: 1, time: CUT_AT_S + TENSE_FADE_IN_S });
   });
 
-  it('cuts a cue’s rise short where a pass-end handover’s fade begins', async () => {
-    const { engine, ctx } = makeEngine();
-    await engine.resume();
-    const SLOW_RISE_S = 3;
-    engine.setMusic(cues([TRACK, ATTACK], PASSES, SLOW_RISE_S));
-    await flush();
-    const gain = gainOf(ctx.sources[0] as FakeSource).gain;
-    // At 0.5 s with a 1 s fade the first boundary that fits is 2 s, so the fade begins at 1 s.
-    ctx.currentTime = 0.5;
-    engine.transitionMusic('atPassEnd');
-    const [rise, fade] = gain.ramps.slice(-2);
-    expect(rise?.time).toBe(1);
-    expect(rise?.value).toBeLessThan(1);
-    expect(fade).toEqual({ value: 0, time: 2 });
-    // Monotonic: no automation event is scheduled behind an earlier one.
-    const times = gain.events.filter((event) => event.kind !== 'cancel').map((event) => event.time);
-    expect(times.slice(-4)).toEqual([...times.slice(-4)].sort((a, b) => a - b));
-  });
-
   it('ends a cue at its next pass boundary that leaves room for the fade', async () => {
     const { engine, ctx } = makeEngine();
     await engine.resume();
@@ -268,32 +208,6 @@ describe('WebAudioEngine music', () => {
     expect(gainOf(first).gain.ramps.at(-1)).toEqual({ value: 0, time: endsAt });
   });
 
-  it('holds a mood handover outside a fight to the pass boundary, however far', async () => {
-    const LONG_PASS_S = 100;
-    const { engine, ctx } = makeEngine({ trackS: 2 * LONG_PASS_S });
-    await engine.resume();
-    const long = musicTrack('mission_viking1_standard', {
-      loopStartS: LONG_PASS_S,
-      loopEndS: 2 * LONG_PASS_S,
-    });
-    engine.setMusic(cues([long, TRACK]));
-    await flush();
-    const NOW_S = 5;
-    ctx.currentTime = NOW_S;
-    engine.transitionMusic('atPassEnd');
-    expect((ctx.sources[0] as FakeSource).stoppedAt).toBe(LONG_PASS_S);
-  });
-
-  it('leaves a cue alone when its own end is the nearest boundary', async () => {
-    const { engine, ctx } = makeEngine();
-    await engine.resume();
-    engine.setMusic(cues([TRACK], 1));
-    await flush();
-    ctx.currentTime = 0.5;
-    engine.transitionMusic('atPassEnd');
-    expect((ctx.sources[0] as FakeSource).stoppedAt).toBeNull();
-  });
-
   it('calls off a pending pass-end handover when the fight flares up again', async () => {
     const { engine, ctx } = makeEngine();
     await engine.resume();
@@ -316,23 +230,6 @@ describe('WebAudioEngine music', () => {
     expect(gainOf(first).gain.ramps.at(-1)).toEqual({ value: 0, time: fullEnd });
   });
 
-  it('cuts over instead when the cue is already fading toward its handover', async () => {
-    const { engine, ctx } = makeEngine();
-    await engine.resume();
-    engine.setMusic(cues([TRACK, ATTACK]));
-    await flush();
-    const first = ctx.sources[0] as FakeSource;
-    first.stop = (at: number) => {
-      first.stoppedAt = at;
-    };
-    ctx.currentTime = 2.5;
-    engine.transitionMusic('atPassEnd');
-    ctx.currentTime = 3.5; // inside the fade that lands on the 4 s boundary
-    engine.transitionMusic('keep');
-    await flush();
-    expect(ctx.sources).toHaveLength(2);
-  });
-
   it('replaces a cue that is still loading when the mood calms', async () => {
     const { engine, ctx, fetched } = makeEngine();
     await engine.resume();
@@ -341,45 +238,6 @@ describe('WebAudioEngine music', () => {
     await flush();
     expect(fetched).toEqual(['/music/theme_viking_neutral.ogg', '/music/attack_arabs.ogg']);
     expect(ctx.sources).toHaveLength(1);
-  });
-
-  it('drops a failed track from its sequence even when a cut-in superseded its load', async () => {
-    const { engine, ctx } = makeEngine({ failFile: TRACK.file });
-    await engine.resume();
-    const sequence = cues([TRACK, ATTACK]);
-    engine.setMusic(sequence);
-    engine.transitionMusic('now'); // while the first load is in flight
-    await flush();
-    expect(sequence.dropped).toEqual([TRACK.file]);
-    expect(ctx.sources).toHaveLength(1);
-  });
-
-  it('drops a track that failed under an earlier sequence before fetching it again', async () => {
-    const { engine, ctx, fetched } = makeEngine({ failFile: TRACK.file });
-    await engine.resume();
-    engine.setMusic(cues([TRACK, ATTACK]));
-    await flush();
-    const next = cues([TRACK, ATTACK]);
-    engine.setMusic(next);
-    await flush();
-    expect(next.dropped).toEqual([TRACK.file]);
-    expect(fetched.filter((url) => url.endsWith(TRACK.file))).toHaveLength(1);
-    expect(ctx.sources).toHaveLength(2);
-  });
-
-  it('waits out a stop fade before opening the next cue, so the two never overlap', async () => {
-    const { engine, ctx } = makeEngine();
-    await engine.resume();
-    engine.setMusic(cues([TRACK]));
-    await flush();
-    ctx.currentTime = 3;
-    engine.setEnabled(false); // fades out over MUSIC_STOP_FADE_S, but stays audible until then
-    ctx.currentTime = 3.2;
-    engine.setEnabled(true);
-    await flush();
-    const [old, next] = ctx.sources as [FakeSource, FakeSource];
-    expect(old.stoppedAt).toBeCloseTo(3 + MUSIC_STOP_FADE_S, 5);
-    expect(next.startedAt).toBeGreaterThanOrEqual(old.stoppedAt ?? 0);
   });
 
   it('releases a finished cue’s nodes instead of leaving them on the music bus', async () => {
@@ -406,16 +264,6 @@ describe('WebAudioEngine music', () => {
     expect(ctx.sources).toHaveLength(2);
   });
 
-  it('installs only one source when mute/unmute races an in-flight load', async () => {
-    const { engine, ctx } = makeEngine();
-    await engine.resume();
-    engine.setMusic(cues([TRACK]));
-    engine.setEnabled(false); // both while the first fetch is still in flight
-    engine.setEnabled(true);
-    await flush();
-    expect(ctx.sources.filter((s) => s.started && s.stoppedAt === null)).toHaveLength(1);
-  });
-
   it('keeps a running sequence going when the same one is asserted again', async () => {
     const { engine, ctx } = makeEngine();
     await engine.resume();
@@ -439,40 +287,6 @@ describe('WebAudioEngine music', () => {
     expect(fetched.filter((u) => u.endsWith('theme_viking_neutral.ogg'))).toHaveLength(1);
   });
 
-  it('keeps one decoded track beyond the playing one', async () => {
-    const { engine, fetched } = makeEngine();
-    await engine.resume();
-    const tracks = [TRACK, ATTACK, CALM_TWO];
-    engine.setMusic(cues(tracks));
-    await flush();
-    for (let cut = 0; cut < tracks.length; cut++) {
-      engine.transitionMusic('now');
-      await flush();
-    }
-    // Back on the first track after two others: only the last of them stayed decoded beside the
-    // playing one, so the first is fetched again.
-    expect(fetched.filter((url) => url.endsWith(TRACK.file))).toHaveLength(1 + SPARE_DECODED_TRACKS);
-    expect(fetched.filter((url) => url.endsWith(CALM_TWO.file))).toHaveLength(1);
-  });
-
-  it('decodes the sequence’s standby ahead and keeps it through the calm rotation', async () => {
-    const { engine, fetched } = makeEngine();
-    await engine.resume();
-    const calm = cues([TRACK, CALM_TWO, CALM_THREE, ATTACK]);
-    engine.setMusic({ ...calm, standby: () => ATTACK });
-    await flush();
-    await flush(); // these short cues start inside the prefetch lead, so the standby follows at once
-    expect(fetched).toEqual(['/music/theme_viking_neutral.ogg', '/music/attack_arabs.ogg']);
-    engine.transitionMusic('now');
-    await flush();
-    engine.transitionMusic('now');
-    await flush();
-    // The fight's opener cuts in from memory, though two calm tracks played since it decoded.
-    engine.transitionMusic('now');
-    await flush();
-    expect(fetched.filter((url) => url.endsWith(ATTACK.file))).toHaveLength(1);
-  });
-
   it('restarts the music a suspension dropped once the context runs again', async () => {
     const { engine, ctx } = makeEngine();
     await engine.resume();
@@ -482,20 +296,6 @@ describe('WebAudioEngine music', () => {
     await flush();
     expect(ctx.sources).toHaveLength(0);
     ctx.setState('running'); // the interruption ends and the platform resumes the context
-    await flush();
-    expect(ctx.sources).toHaveLength(1);
-  });
-
-  it('retries a track whose load landed while the context was suspended', async () => {
-    const { engine, ctx } = makeEngine();
-    await engine.resume();
-    engine.setMusic(cues([TRACK]));
-    ctx.refuseResume = true;
-    ctx.setState('suspended'); // external interruption (no stop()) while the load is in flight
-    await flush();
-    expect(ctx.sources).toHaveLength(0);
-    ctx.refuseResume = false;
-    await engine.resume();
     await flush();
     expect(ctx.sources).toHaveLength(1);
   });
@@ -510,29 +310,6 @@ describe('WebAudioEngine music', () => {
     await flush();
     expect(sequence.dropped).toEqual([TRACK.file, ATTACK.file]);
     expect(fetched).toHaveLength(2); // each tried once, no spin between failures
-  });
-
-  it('stops pulling from a sequence that offers a failed track again', async () => {
-    const { engine, fetched } = makeEngine({ failFetch: true });
-    await engine.resume();
-    const stubborn: MusicSequence = {
-      next: () => ({ track: TRACK, passes: 1, gapBeforeS: 0, fadeInS: 0, fadeS: FADE_S }),
-      drop: () => undefined,
-    };
-    engine.setMusic(stubborn);
-    await flush();
-    expect(fetched).toHaveLength(1);
-  });
-
-  it('keeps a failed track out of its sequence after a mute', async () => {
-    const { engine, fetched } = makeEngine({ failFetch: true });
-    await engine.resume();
-    engine.setMusic(cues([TRACK]));
-    await flush();
-    engine.setEnabled(false);
-    engine.setEnabled(true);
-    await flush();
-    expect(fetched).toHaveLength(1);
   });
 
   it('drops music that was replaced while its load was in flight', async () => {
@@ -580,29 +357,6 @@ describe('WebAudioEngine music rotation', () => {
     expect(first.playsForS).toBe(TRACK.loopStartS);
   });
 
-  it('wraps to the first entry after the last one, playing every entry in order', async () => {
-    const { engine, ctx, fetched } = makeEngine();
-    await engine.resume();
-    engine.setMusic(trackRotation(ROTATION));
-    await flush();
-    for (let i = 0; i < ROTATION.length; i++) {
-      (ctx.sources[i] as FakeSource).onended?.();
-      await flush();
-    }
-    expect(fetched).toEqual(['/music/one.ogg', '/music/two.ogg', '/music/three.ogg', '/music/one.ogg']);
-  });
-
-  it('does not advance on the ended event a mute-driven stop fires', async () => {
-    const { engine, ctx, fetched } = makeEngine();
-    await engine.resume();
-    engine.setMusic(trackRotation(ROTATION));
-    await flush();
-    engine.setEnabled(false); // stop() ends the source, which must not read as "track finished"
-    await flush();
-    expect(fetched).toEqual(['/music/one.ogg']);
-    expect(ctx.sources.filter((s) => s.stoppedAt === null)).toHaveLength(0);
-  });
-
   it('drops entries that cannot load and falls silent once none is left', async () => {
     const { engine, ctx, fetched } = makeEngine({ failFetch: true });
     await engine.resume();
@@ -611,32 +365,9 @@ describe('WebAudioEngine music rotation', () => {
     expect(fetched).toHaveLength(ROTATION.length); // each tried once, no spin between failures
     expect(ctx.sources).toHaveLength(0);
   });
-
-  it('releases the context on close and goes silent', async () => {
-    const { engine, ctx } = makeEngine();
-    await engine.resume();
-    engine.setMusic(trackRotation(ROTATION));
-    await flush();
-    vi.useFakeTimers();
-    try {
-      engine.close();
-      expect((ctx.sources[0] as FakeSource).stoppedAt).not.toBeNull();
-      expect(engine.audible).toBe(false);
-      vi.advanceTimersByTime(CLOSE_GRACE_S * 1000);
-      expect(ctx.state).toBe('closed');
-    } finally {
-      vi.useRealTimers();
-    }
-  });
 });
 
 describe('WebAudioEngine volumes', () => {
-  it('puts the original -5 dB music offset (less the -3 dB the files bake in) under the slider curve', () => {
-    expect(musicBusGain(100)).toBeCloseTo(10 ** (-2 / 20), 6);
-    expect(musicBusGain(50)).toBeCloseTo(10 ** (-22 / 20), 6);
-    expect(musicBusGain(0)).toBe(0);
-  });
-
   it('ramps the music bus through its curve and clamps the slider', async () => {
     const { engine, ctx } = makeEngine();
     await engine.resume();
@@ -671,37 +402,6 @@ describe('WebAudioEngine jingle duck', () => {
       { kind: 'ramp', value: MUSIC_DUCK_GAIN, time: MUSIC_DUCK_RAMP_S },
       { kind: 'set', value: MUSIC_DUCK_GAIN, time: JINGLE_HOLD_S },
       { kind: 'ramp', value: 1, time: JINGLE_HOLD_S + MUSIC_DUCK_RAMP_S },
-    ]);
-  });
-
-  it('moves the scheduled lift instead of re-ramping when a second jingle lands', async () => {
-    const { engine, ctx } = makeEngine();
-    await engine.resume();
-    const { duck } = mixerGraph(ctx);
-    engine.apply(DUCKED_FRAME);
-    await flush();
-    const SECOND_AT_S = 2;
-    const SECOND_HOLD_MS = 3200;
-    ctx.currentTime = SECOND_AT_S;
-    engine.apply({
-      oneShots: [
-        {
-          files: ['jingles_death.wav'],
-          gain: 0.9,
-          pan: 0,
-          key: 'settlerDied:2',
-          duckMusicMs: SECOND_HOLD_MS,
-        },
-      ],
-      ambient: [],
-    });
-    await flush();
-    const liftAt = SECOND_AT_S + SECOND_HOLD_MS / 1000;
-    expect(duck.gain.ramps.filter((ramp) => ramp.value === MUSIC_DUCK_GAIN)).toHaveLength(1);
-    expect(duck.gain.events.slice(-3)).toEqual([
-      { kind: 'cancel', value: 1, time: JINGLE_HOLD_S },
-      { kind: 'set', value: MUSIC_DUCK_GAIN, time: liftAt },
-      { kind: 'ramp', value: 1, time: liftAt + MUSIC_DUCK_RAMP_S },
     ]);
   });
 

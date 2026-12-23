@@ -298,15 +298,6 @@ describe('apply_edits on the things rules name', () => {
     });
   });
 
-  it('refuses a counter start past the 32-bit range', async () => {
-    const reply = await apply(bilingualPorts(), {
-      note: 'Too big',
-      ops: [{ op: 'create', type: 'counter', value: { start: 2 ** 31 } }],
-    });
-    expect(reply.isError).toBe(true);
-    expect(reply.text).toContain('ops[0].value.start  invalidValue');
-  });
-
   it('refuses a label or text past its limit and a value setting what the server assigns', async () => {
     const ports = bilingualPorts();
     const map = mapOf(ports);

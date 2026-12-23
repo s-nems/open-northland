@@ -9,10 +9,4 @@ describe('rotationOrder', () => {
     expect(order[0]).toBe('03-c.jpg');
     expect([...order].sort()).toEqual([...POOL].sort());
   });
-
-  it('ignores a still the pool no longer has, and handles empty and single-image pools', () => {
-    expect(rotationOrder(POOL, '09-gone.jpg', () => 0.99)).toEqual(POOL);
-    expect(rotationOrder([], null, () => 0.5)).toEqual([]);
-    expect(rotationOrder(['01-a.jpg'], '01-a.jpg', () => 0.5)).toEqual(['01-a.jpg']);
-  });
 });

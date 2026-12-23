@@ -11,9 +11,9 @@ import {
   type WorldSnapshot,
 } from '@open-northland/sim';
 import { buildingDef, buildingTitle, vehicleTitle } from '@open-northland/world/game/names';
-import { num, storageCapacityFactorOf } from '@open-northland/world/game/snapshot/index';
+import { num } from '@open-northland/world/game/snapshot/index';
 import { goodCategoryTab } from '../../good-categories.js';
-import { stockRows } from './building-materials.js';
+import { shelfFactorOf, stockRows } from './building-materials.js';
 import { goodDef, goodLabel, holdLoadLine, type UnitPanelModelContext } from './context.js';
 
 export { TRADE_LIMIT_NONE, TRADE_ROUTE_HOUSES };
@@ -181,7 +181,8 @@ function houseStock(ctx: UnitPanelModelContext, snapshot: WorldSnapshot, house: 
   const typeId = num((ent?.components.Building as { buildingType?: unknown } | undefined)?.buildingType);
   const upgrading = ent?.components.Upgrading as { savedStock?: unknown } | undefined;
   const stock = upgrading === undefined ? ent?.components.Stockpile : { amounts: upgrading.savedStock };
-  return stockRows(ctx, buildingDef(ctx, typeId), storageCapacityFactorOf(snapshot), stock).map((row) => ({
+  const def = buildingDef(ctx, typeId);
+  return stockRows(ctx, def, shelfFactorOf(def, snapshot, ent), stock).map((row) => ({
     goodType: row.goodType,
     ...(row.goodId !== undefined ? { goodId: row.goodId } : {}),
     label: row.label,

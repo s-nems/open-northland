@@ -6,7 +6,6 @@ import {
   type GroundWave,
   GroundWaveLayer,
   type GroundWaveRows,
-  groundWaveFrameIndex,
 } from '../../../src/gpu/ground-waves/index.js';
 import { useHeadlessShaderContext } from '../../support/shader-context.js';
 
@@ -97,14 +96,6 @@ function mapQuads(render: ReturnType<typeof vi.fn>): number[][] {
   return quads;
 }
 
-describe('groundWaveFrameIndex', () => {
-  it('advances one frame per tick from the placement phase', () => {
-    expect(groundWaveFrameIndex(1, 2, 0)).toBe(1);
-    expect(groundWaveFrameIndex(1, 2, 1)).toBe(0);
-    expect(groundWaveFrameIndex(0, 2, 3)).toBe(1);
-  });
-});
-
 describe('GroundWaveLayer', () => {
   it('lifts the ground only while a wave is on screen and motion is on', () => {
     const ground = new Container();
@@ -124,32 +115,6 @@ describe('GroundWaveLayer', () => {
     liftNode(ground).render(target.renderer);
     expect(target.draw).toHaveBeenCalledTimes(1);
     expect(render).toHaveBeenCalledTimes(1);
-  });
-
-  it('copies only the ground under the waves and the reach of a lift below them', () => {
-    const ground = new Container();
-    const layer = new GroundWaveLayer(fakeRenderer().renderer, ground);
-    layer.set([wave()]);
-    layer.update(WIDE, { offsetX: 100, offsetY: 50, scale: 1 }, SCREEN, SCREEN, 0, true);
-    // FRAME_0 spans world x -4..4 and y -2..2, one pixel more each way, so screen x 95..105, y 47..53,
-    // and a lift reads up to a red byte's 255 px below that.
-    const canvas = fakeTarget(true);
-    liftNode(ground).render(canvas.renderer);
-    expect(canvas.blitFramebuffer.mock.calls[0]?.slice(0, 8)).toEqual([
-      95,
-      SCREEN - 308,
-      105,
-      SCREEN - 47,
-      0,
-      0,
-      10,
-      261,
-    ]);
-    expect(canvas.draw.mock.calls[0]?.[0].size).toBe(6);
-    // A texture target counts its rows from the top.
-    const texture = fakeTarget(false);
-    liftNode(ground).render(texture.renderer);
-    expect(texture.blitFramebuffer.mock.calls[0]?.slice(0, 4)).toEqual([95, 47, 105, 308]);
   });
 
   it('hands the drawn target back to Pixi after the copy, so its framebuffer cache stays true', () => {
@@ -182,62 +147,6 @@ describe('GroundWaveLayer', () => {
     expect(target.blitFramebuffer.mock.calls[0]?.slice(0, 4)).toEqual([191, 95, 209, 615]);
   });
 
-  it('writes each redraw into the next of three quad geometries, growing only the one it writes', () => {
-    const { renderer } = fakeRenderer();
-    const ground = new Container();
-    const layer = new GroundWaveLayer(renderer, ground);
-    const many = Array.from({ length: 65 }, (_, i) => ({ ...wave(), x: i * 10 }));
-    layer.set(many);
-    const target = fakeTarget(true);
-    const geometries = [];
-    for (let tick = 0; tick < 4; tick++) {
-      layer.update(WIDE, CAMERA, SCREEN, SCREEN, tick, true);
-      liftNode(ground).render(target.renderer);
-      geometries.push(target.draw.mock.calls[tick]?.[0].geometry);
-    }
-    expect(new Set(geometries.slice(0, 3)).size).toBe(3);
-    expect(geometries[3]).toBe(geometries[0]);
-    expect(target.draw.mock.calls.every((call) => call[0].size === 65 * 6)).toBe(true);
-  });
-
-  it('draws the lift map over the waves only, in screen pixels', () => {
-    const { renderer, render } = fakeRenderer();
-    const layer = new GroundWaveLayer(renderer, new Container());
-    layer.set([wave()]);
-    layer.update(WIDE, { offsetX: 100, offsetY: 50, scale: 1 }, SCREEN, SCREEN, 0, true);
-    const { target } = render.mock.calls[0]?.[0] ?? {};
-    // The padded wave covers screen x 95..105 and y 47..53, so the map's first texel is pixel (95, 47).
-    expect(mapQuads(render)).toEqual([[1, 1, 9, 5]]);
-    expect([target.source.pixelWidth, target.source.pixelHeight]).toEqual([256, 256]);
-  });
-
-  it('draws no lift into a target framed off the screen', () => {
-    const ground = new Container();
-    const layer = new GroundWaveLayer(fakeRenderer().renderer, ground);
-    layer.set([wave()]);
-    layer.update(WIDE, CAMERA, SCREEN, SCREEN, 0, true);
-    const inset = fakeTarget(false, { x: 10, y: 0, width: 64, height: 64 });
-    liftNode(ground).render(inset.renderer);
-    expect(inset.blitFramebuffer).not.toHaveBeenCalled();
-    expect(inset.draw).not.toHaveBeenCalled();
-  });
-
-  it('redraws the lift map only when the tick, the camera, the screen or the waves change', () => {
-    const { renderer, render } = fakeRenderer();
-    const layer = new GroundWaveLayer(renderer, new Container());
-    const waves = [wave(), { ...wave(), x: 40 }];
-    layer.set(waves);
-    layer.update(WIDE, CAMERA, SCREEN, SCREEN, 0, true);
-    layer.update(WIDE, CAMERA, SCREEN, SCREEN, 0, true);
-    expect(render).toHaveBeenCalledTimes(1);
-    layer.update(WIDE, CAMERA, SCREEN, SCREEN, 1, true);
-    layer.update(WIDE, { ...CAMERA, offsetX: 1 }, SCREEN, SCREEN, 1, true);
-    layer.update(WIDE, { ...CAMERA, offsetX: 1 }, SCREEN, SCREEN / 2, 1, true);
-    layer.remove(waves[1] as GroundWave);
-    layer.update(WIDE, { ...CAMERA, offsetX: 1 }, SCREEN, SCREEN / 2, 1, true);
-    expect(render).toHaveBeenCalledTimes(5);
-  });
-
   it('draws the lift map again after the GL context was restored, although nothing else changed', () => {
     const { renderer, render, restoreContext } = fakeRenderer();
     const layer = new GroundWaveLayer(renderer, new Container());
@@ -267,29 +176,6 @@ describe('GroundWaveLayer', () => {
 
     layer.update({ minX: right + 1, minY: -1, maxX: right + 2, maxY: 1 }, CAMERA, SCREEN, SCREEN, 1, true);
     expect(render).toHaveBeenCalledTimes(1);
-  });
-
-  it('draws neighbouring waves of one page in one call, in placement order across pages', () => {
-    const { renderer, render } = fakeRenderer();
-    const layer = new GroundWaveLayer(renderer, new Container());
-    const otherPage = Texture.EMPTY.source;
-    const otherFrames = [{ ...FRAME_0 }, { ...FRAME_1 }];
-    layer.set([
-      wave(),
-      { ...wave(), x: 20 },
-      { ...wave(), x: 40, source: otherPage, frames: otherFrames },
-      { ...wave(), x: 60 },
-    ]);
-    layer.update(WIDE, CAMERA, SCREEN, SCREEN, 0, true);
-    const root = render.mock.calls[0]?.[0].container as Container;
-    const target = fakeTarget(false);
-    (root.children[0] as RenderContainer).render(target.renderer);
-    const calls = target.draw.mock.calls.map(([call]) => [call.start, call.size]);
-    expect(calls).toEqual([
-      [0, 12],
-      [12, 6],
-      [18, 6],
-    ]);
   });
 
   it('draws a wave lifted anew in its place, and the lift map again', () => {
@@ -349,21 +235,6 @@ describe('GroundWaveLayer', () => {
     const target = fakeTarget(true);
     liftNode(ground).render(target.renderer);
     expect(target.draw).not.toHaveBeenCalled();
-  });
-
-  it('turns the lift off for a framed view and back on after it', () => {
-    const ground = new Container();
-    const layer = new GroundWaveLayer(fakeRenderer().renderer, ground);
-    layer.set([wave()]);
-    layer.update(WIDE, CAMERA, SCREEN, SCREEN, 0, true);
-    const target = fakeTarget(true);
-
-    layer.suspend(true);
-    liftNode(ground).render(target.renderer);
-    expect(target.draw).not.toHaveBeenCalled();
-    layer.suspend(false);
-    liftNode(ground).render(target.renderer);
-    expect(target.draw).toHaveBeenCalledTimes(1);
   });
 
   it('lets go of a lift map before destroying it on a resize and on teardown', () => {

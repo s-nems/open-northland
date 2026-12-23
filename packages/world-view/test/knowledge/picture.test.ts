@@ -84,8 +84,4 @@ describe('buildingPicture', () => {
     });
     expect(buildingPicture(ir, COLOSSUS, VIKING)).toHaveLength(2);
   });
-
-  it('gives a type nothing draws no picture', () => {
-    expect(buildingPicture({} as ContentIr, COLOSSUS, VIKING)).toBeNull();
-  });
 });

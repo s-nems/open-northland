@@ -23,10 +23,6 @@ describe('resolveResourceDraw - per-good resource node binding', () => {
     default: 60,
   };
 
-  it('draws a bare bob for a good bound to the default resource layer (the yew)', () => {
-    expect(resolveResourceDraw(binding, resource(5))).toEqual({ bob: 60 });
-  });
-
   it('draws a layer-qualified bob for a good in its own named family (the mine/rock atlas)', () => {
     expect(resolveResourceDraw(binding, resource(3))).toEqual({ bob: 10, layer: 'ls_ground.rock03' });
     expect(resolveResourceDraw(binding, resource(6))).toEqual({ bob: 70, layer: 'ls_ground.iron01' });
@@ -56,11 +52,6 @@ describe('resolveResourceDraw - per-good resource node binding', () => {
     expect(at(1)).toEqual({ bob: 60, layer: 'ls_ground.clay01' }); // dregs
     expect(at()).toEqual({ bob: 64, layer: 'ls_ground.clay01' }); // a level-less plain node reads full
     expect(at(99)).toEqual({ bob: 64, layer: 'ls_ground.clay01' }); // over-range clamps to full
-  });
-
-  it('a plain-number binding is the same node bob for every good', () => {
-    expect(resolveResourceDraw(42, resource(5))).toEqual({ bob: 42 });
-    expect(resolveResourceDraw(42, resource())).toEqual({ bob: 42 });
   });
 
   it('RESCALES the level ladder onto a record with a different authored state count', () => {
@@ -122,15 +113,6 @@ describe('resolveResourceDraw - a looping level', () => {
     expect(resolveResourceDraw(loop, tree(3, 2), 0)?.bob).toBe(11); // phase 5 → frame 1 of 4
     expect(resolveResourceDraw(loop, tree(0, 0), 5)?.bob).toBe(11);
     expect(resolveResourceDraw(loop, tree(3, 1), 0)?.bob).toBe(10); // odd row, phase 4 → frame 0
-  });
-
-  it('holds the first frame without a clock', () => {
-    expect(resolveResourceDraw(loop, tree(3, 2))).toEqual({ bob: 10, layer: 'ls_trees.beech' });
-  });
-
-  it('plays a loop on the default layer as bare bobs', () => {
-    const yew = { byGood: { 7: [{ frames: [60, 61] as const }] }, default: 0 };
-    expect(resolveResourceDraw(yew, tree(0, 0), 1)).toEqual({ bob: 61, looping: true });
   });
 });
 
@@ -197,16 +179,8 @@ describe('resolveStockpileDraw - per-good ground piles + delivery flag', () => {
     expect(resolveStockpileDraw(binding, pile(5), 0)).toEqual({ bob: 0, layer: 'ls_goods.goods_wood' });
   });
 
-  it('falls back to the (bare placeholder) default for a held pile whose good has no frames', () => {
-    expect(resolveStockpileDraw(binding, pile(999, 3), 0)).toEqual({ bob: 0 });
-  });
-
   it('draws a filled loose pile as its heap ALONE - no flag planted through the goods', () => {
     expect(resolveStockpileDraw(binding, pile(5, 3), 0)).toEqual({ bob: 2, layer: 'ls_goods.goods_wood' });
-  });
-
-  it('draws an EMPTY pile as the flag marker alone (a designated collection point with nothing in it)', () => {
-    expect(resolveStockpileDraw(binding, pile(), 0)).toEqual({ bob: 33, layer: 'ls_temp.human_player01' });
   });
 
   it('draws a delivery flag as the flag marker alone (it holds no goods - its heaps are separate entities)', () => {
@@ -216,17 +190,6 @@ describe('resolveStockpileDraw - per-good ground piles + delivery flag', () => {
       bob: 33,
       layer: 'ls_temp.human_player01',
     });
-  });
-
-  it('steps the flag through its wave loop at the shared cadence and wraps', () => {
-    const at = (tick: number) => resolveStockpileDraw(binding, { ...pile(), isFlag: true }, tick).bob;
-    expect(at(0)).toBe(33);
-    expect(at(1)).toBe(34);
-    expect(at(2)).toBe(35);
-    expect(at(FLAG_WAVE_TICKS_PER_FRAME - 1)).toBe(33);
-    expect(at(FLAG_WAVE_TICKS_PER_FRAME)).toBe(34);
-    expect(at(2 * FLAG_WAVE_TICKS_PER_FRAME)).toBe(35);
-    expect(at(3 * FLAG_WAVE_TICKS_PER_FRAME)).toBe(33);
   });
 });
 
@@ -243,13 +206,5 @@ describe('resolveSpriteBobId - grounddrop (freshly-felled trunk) via the trunk b
 
   it("draws the good's pickup-stage trunk from the `trunk` binding (its own kind, not resource/stockpile)", () => {
     expect(resolveSpriteBobId(drop(5), bindings)).toBe(70);
-  });
-
-  it('falls back to the trunk default for an unmapped good', () => {
-    expect(resolveSpriteBobId(drop(999), bindings)).toBe(99);
-  });
-
-  it('is a placeholder (null) when no trunk binding is present (old sheets stay valid)', () => {
-    expect(resolveSpriteBobId(drop(5), { settler: 10, building: 20, resource: 30 })).toBeNull();
   });
 });

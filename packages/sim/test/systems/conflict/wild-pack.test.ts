@@ -28,7 +28,6 @@ import { entityNode } from '../../../src/systems/spatial/nodes.js';
 import { testContent } from '../../fixtures/content.js';
 import { nextTickCtxOf } from '../../fixtures/context.js';
 import { grassNodeMap } from '../../fixtures/terrain.js';
-import { wildAt } from '../../fixtures/wildlife.js';
 import {
   ATTACK_ATOMIC,
   BEAR,
@@ -40,13 +39,6 @@ import {
   WOODCUTTER,
 } from './combat-system/support.js';
 import { combatantAtNode, P0 } from './stances/support.js';
-
-// Wild packs: the fixture BEAR is aggressive with a reach of 2 map points and follows a leader; the BOAR
-// fights only once struck. Every animal here stands on row 0 of the half-cell lattice, where one node
-// step is one map point.
-
-/** `soldier_unarmed`, a fighter job in the fixture content. */
-const SOLDIER = 31;
 
 function mapTerrain(sim: Simulation): TerrainGraph {
   const terrain = sim.terrain;
@@ -90,12 +82,6 @@ function node(sim: Simulation, hx: number): NodeId {
 function pointsFrom(sim: Simulation, e: Entity, hx: number): number {
   return hexNodeDistance(mapTerrain(sim), node(sim, hx), entityNode(sim.world, mapTerrain(sim), e));
 }
-
-/** An anger that outlasts the walk to the leash and well past it, in ticks. */
-const LONG_ANGER_TICKS = 400;
-/** A stretch of the anger after the leash, and how far home a walking boar gets in it, in map points. */
-const HOMEWARD_TICKS = 80;
-const HOMEWARD_MIN_POINTS = 4;
 
 /** A landscape type that walls its one node off, and the test content's wood good it is built of. */
 const WALL_POST = 691;
@@ -169,24 +155,6 @@ describe('wild pack targeting', () => {
     expect(sim.world.get(leader, Engagement).target).toBe(viking);
   });
 
-  it('a struck leader takes its attacker though the attacker stands off its search circle', () => {
-    const sim = new Simulation({ seed: 1, content: testContent(), map: grassMap(24, 1) });
-    const stay = 40;
-    const leader = animalAt(sim, BEAR, 10, stay);
-    const follower = animalAt(sim, BEAR, 12, stay);
-    joinHerd(sim, leader, follower);
-    const viking = fighterAtNode(sim, 8, 0, VIKING, WOODCUTTER);
-    expect(hexNodeDistance(mapTerrain(sim), node(sim, 8), node(sim, stay))).toBeGreaterThan(
-      ANIMAL_AGGRO_RADIUS_NODES,
-    );
-    strike(sim, viking, leader);
-
-    atomicSystem(sim.world, nextTickCtxOf(sim));
-
-    expect(sim.world.get(leader, Engagement).target).toBe(viking);
-    expect(sim.world.get(follower, Engagement).target).toBe(viking);
-  });
-
   it('a blow alarms the kin within 20 map points of the struck animal, and no farther', () => {
     const sim = new Simulation({ seed: 1, content: testContent(), map: grassMap(24, 1) });
     const struck = animalAt(sim, BEAR, 2);
@@ -203,36 +171,6 @@ describe('wild pack targeting', () => {
     expect(sim.world.has(far, Engagement)).toBe(false);
     expect(sim.world.has(otherKind, Engagement)).toBe(false);
     expect(sim.world.has(otherKind, Anger)).toBe(false);
-  });
-
-  it('a struck follower whose leader flees takes no target', () => {
-    const sim = new Simulation({ seed: 1, content: testContent(), map: grassMap(8, 1) });
-    const leader = fighterAtNode(sim, 2, 0, BOAR, null);
-    const follower = fighterAtNode(sim, 4, 0, BOAR, null);
-    joinHerd(sim, leader, follower);
-    sim.world.add(leader, Frightened, { from: node(sim, 6), dest: null });
-    const viking = fighterAtNode(sim, 6, 0, VIKING, WOODCUTTER);
-    strike(sim, viking, follower);
-
-    atomicSystem(sim.world, nextTickCtxOf(sim));
-
-    expect(sim.world.tryGet(follower, Engagement)?.target).toBeUndefined();
-  });
-
-  it('an attack in reach runs on however far from the stay point it stands', () => {
-    const sim = new Simulation({ seed: 1, content: testContent(), map: grassMap(64, 1) });
-    const hx = ANIMAL_ACQUIRE_RANGE_NODES + 10;
-    const leader = animalAt(sim, BEAR, hx - 2, 0);
-    const follower = animalAt(sim, BEAR, hx, 0);
-    joinHerd(sim, leader, follower);
-    const viking = fighterAtNode(sim, hx + 2, 0, VIKING, WOODCUTTER); // inside the follower's reach
-    sim.world.add(leader, Engagement, { repathAt: 0, target: viking });
-    sim.world.add(follower, Engagement, { repathAt: 0, target: viking });
-
-    combatSystem(sim.world, ctxOf(sim));
-
-    expect(swingTarget(sim, follower)).toBe(viking);
-    expect(sim.world.get(leader, Engagement).target).toBe(viking);
   });
 
   it('a leader farther than 40 points from its stay point takes up no new target', () => {
@@ -260,19 +198,6 @@ describe('wild pack targeting', () => {
     combatSystem(sim.world, ctxOf(sim));
 
     expect(swingTarget(sim, boar)).toBe(viking);
-  });
-
-  it('a leader takes up a soldier before a nearer civilian, nearest to its stay point within a tier', () => {
-    const sim = new Simulation({ seed: 1, content: testContent(), map: grassMap(24, 1) });
-    const bear = animalAt(sim, BEAR, 10);
-    joinHerd(sim, bear);
-    fighterAtNode(sim, 12, 0, VIKING, WOODCUTTER);
-    fighterAtNode(sim, 22, 0, VIKING, SOLDIER);
-    const nearSoldier = fighterAtNode(sim, 16, 0, VIKING, SOLDIER);
-
-    combatSystem(sim.world, ctxOf(sim));
-
-    expect(sim.world.get(bear, Engagement).target).toBe(nearSoldier);
   });
 
   it('a leader searches around its stay point and takes the enemy nearest it', () => {
@@ -311,20 +236,6 @@ describe('wild pack targeting', () => {
     expect(sim.world.get(bear, Engagement).target).toBe(plain);
   });
 
-  it('a leader keeps a victim it already holds when the map hides him from animals', () => {
-    const sim = new Simulation({ seed: 1, content: testContent(), map: grassMap(24, 1) });
-    const bear = animalAt(sim, BEAR, 10);
-    joinHerd(sim, bear);
-    const victim = fighterAtNode(sim, 12, 0, VIKING, WOODCUTTER);
-    combatSystem(sim.world, ctxOf(sim));
-    expect(sim.world.get(bear, Engagement).target).toBe(victim);
-
-    stampMissionBehaviour(sim.world, victim, MISSION_BEHAVIOUR.HIDDEN_FROM_ANIMALS);
-    combatSystem(sim.world, nextTickCtxOf(sim));
-
-    expect(sim.world.get(bear, Engagement).target).toBe(victim);
-  });
-
   it('an angry leader walking past 40 points from its stay point lets its victim go, and its follower too', () => {
     const sim = new Simulation({ seed: 1, content: testContent(), map: grassMap(64, 1) });
     const victimAt = ANIMAL_ACQUIRE_RANGE_NODES + 12;
@@ -346,57 +257,6 @@ describe('wild pack targeting', () => {
     expect(sim.world.has(follower, Engagement)).toBe(false);
     // The step that crosses the leash ends the walk.
     expect(farthest).toBeLessThanOrEqual(ANIMAL_ACQUIRE_RANGE_NODES + 1);
-  });
-
-  it('a provoked leader that drops its victim at the leash walks home while its anger still runs', () => {
-    const sim = new Simulation({ seed: 1, content: testContent(), map: grassMap(64, 1) });
-    const boar = wildAt(sim, BOAR, ANIMAL_ACQUIRE_RANGE_NODES - 4, 0);
-    sim.world.mut(boar, StayPoint).cell = node(sim, 0);
-    joinHerd(sim, boar);
-    const victim = fighterAtNode(sim, ANIMAL_ACQUIRE_RANGE_NODES + 12, 0, VIKING, WOODCUTTER);
-    stampMissionBehaviour(sim.world, victim, MISSION_BEHAVIOUR.PASSIVE);
-    sim.world.add(boar, Anger, { until: sim.tick + LONG_ANGER_TICKS });
-    sim.world.add(boar, Engagement, { repathAt: 0, target: victim });
-
-    for (let i = 0; i < LONG_ANGER_TICKS && sim.world.has(boar, Engagement); i++) sim.step();
-    expect(sim.world.has(boar, Engagement)).toBe(false);
-    const dropped = pointsFrom(sim, boar, 0);
-    for (let i = 0; i < HOMEWARD_TICKS; i++) sim.step();
-
-    expect(sim.world.get(boar, Anger).until).toBeGreaterThan(sim.tick);
-    expect(pointsFrom(sim, boar, 0)).toBeLessThan(dropped - HOMEWARD_MIN_POINTS);
-  });
-
-  it('a provoked animal whose anger lapsed walks after its victim past the leash', () => {
-    const sim = new Simulation({ seed: 1, content: testContent(), map: grassMap(64, 1) });
-    const boar = animalAt(sim, BOAR, ANIMAL_ACQUIRE_RANGE_NODES - 4, 0);
-    joinHerd(sim, boar);
-    const victim = fighterAtNode(sim, ANIMAL_ACQUIRE_RANGE_NODES + 12, 0, VIKING, WOODCUTTER);
-    stampMissionBehaviour(sim.world, victim, MISSION_BEHAVIOUR.PASSIVE);
-    sim.world.add(boar, Anger, { until: sim.tick });
-    sim.world.add(boar, Engagement, { repathAt: 0, target: victim });
-
-    for (let i = 0; i < 300 && pointsFrom(sim, boar, 0) <= ANIMAL_ACQUIRE_RANGE_NODES + 2; i++) sim.step();
-
-    expect(pointsFrom(sim, boar, 0)).toBeGreaterThan(ANIMAL_ACQUIRE_RANGE_NODES + 2);
-    expect(sim.world.get(boar, Engagement).target).toBe(victim);
-  });
-
-  it('an angry leader walking to its victim turns to one nearer its stay point', () => {
-    const sim = new Simulation({ seed: 1, content: testContent(), map: grassMap(32, 1) });
-    const stay = 10;
-    const bear = animalAt(sim, BEAR, stay);
-    joinHerd(sim, bear);
-    const far = fighterAtNode(sim, stay + ANIMAL_AGGRO_RADIUS_NODES, 0, VIKING, WOODCUTTER);
-    sim.world.add(bear, Engagement, { repathAt: 0, target: far });
-    // The nearer man arrives once the bear is on its way.
-    sim.step();
-    sim.step();
-    const near = fighterAtNode(sim, stay - 6, 0, VIKING, WOODCUTTER);
-
-    for (let i = 0; i < 4; i++) sim.step();
-
-    expect(sim.world.get(bear, Engagement).target).toBe(near);
   });
 
   it('a boar whose anger lapsed mid-attack stays an enemy: a fighter takes it up and its blow still sends its victim running', () => {

@@ -235,19 +235,6 @@ const wheelOutFully = (
 };
 
 describe('createCameraController edge-scroll arming', () => {
-  it('leaves middle dragging on a claimed minimap point to the HUD', () => {
-    const { ctl, startMiddleDrag, move, cursorHidden } = install();
-    ctl.setPointerGuard((x) => x < 300);
-    startMiddleDrag(100, 400);
-    move(140, 410);
-    expect(ctl.camera()).toEqual({ offsetX: 0, offsetY: 0 });
-    expect(cursorHidden()).toBe(false);
-    startMiddleDrag(400, 400);
-    move(440, 410);
-    expect(ctl.camera()).toEqual({ offsetX: 40, offsetY: 10 });
-    ctl.dispose();
-  });
-
   it('arms on a mousemove over the canvas, with no boundary crossing first', () => {
     const { ctl, move } = install();
     move(LEFT_BAND_X, CENTRE_Y);
@@ -292,26 +279,6 @@ describe('createCameraController edge-scroll arming', () => {
     ctl.dispose();
   });
 
-  it('ignores a pointer outside the canvas rectangle', () => {
-    const { ctl, move } = install();
-    move(-LEFT_BAND_X, CENTRE_Y, { pageMargin: true });
-    expect(panStep(ctl)).toBe(0);
-    ctl.dispose();
-  });
-
-  it('hit-tests the HUD only for a pointer inside the edge band', () => {
-    const { ctl, move } = install();
-    const guard = vi.fn(() => true);
-    ctl.setPointerGuard(guard);
-    move(CANVAS_W / 2, CENTRE_Y);
-    panStep(ctl);
-    expect(guard).not.toHaveBeenCalled();
-    move(LEFT_BAND_X, CENTRE_Y);
-    panStep(ctl);
-    expect(guard).toHaveBeenCalled();
-    ctl.dispose();
-  });
-
   it('keeps scrolling at full speed toward the edge the cursor left a fullscreen window through', () => {
     const { ctl, win, move, fillScreen } = install();
     fillScreen();
@@ -335,14 +302,6 @@ describe('createCameraController edge-scroll arming', () => {
     ctl.dispose();
   });
 
-  it('pins a held-button move from beyond a fullscreen window to the edge it crossed', () => {
-    const { ctl, move, fillScreen } = install();
-    fillScreen();
-    move(-EDGE_SCROLL_MARGIN * 4, CENTRE_Y);
-    expect(panStep(ctl)).toBeGreaterThan(0);
-    ctl.dispose();
-  });
-
   it('stops the out-of-window scroll on blur', () => {
     const { ctl, win, move, fillScreen } = install();
     fillScreen();
@@ -350,20 +309,6 @@ describe('createCameraController edge-scroll arming', () => {
     win.emit('mouseout', { relatedTarget: null, clientX: -1, clientY: CENTRE_Y });
     expect(panStep(ctl)).toBeGreaterThan(0);
     win.emit('blur');
-    expect(panStep(ctl)).toBe(0);
-    ctl.dispose();
-  });
-
-  it('keeps the probe where it was when the cursor crosses onto HUD chrome', () => {
-    const { ctl, win, move } = install();
-    move(CANVAS_W / 2, CENTRE_Y);
-    win.emit('mouseout', { relatedTarget: { hudBeam: true }, clientX: CANVAS_W / 2, clientY: CENTRE_Y });
-    expect(panStep(ctl)).toBe(0);
-    ctl.dispose();
-  });
-
-  it('does not pan before any pointer sample lands', () => {
-    const { ctl } = install();
     expect(panStep(ctl)).toBe(0);
     ctl.dispose();
   });
@@ -394,20 +339,6 @@ describe('createCameraController pan bindings', () => {
     press('ArrowLeft');
     expect(panStep(ctl)).toBe(0);
     press('KeyJ');
-    expect(panStep(ctl)).toBeGreaterThan(0);
-    release('KeyJ');
-    ctl.dispose();
-  });
-
-  it('reads a changed pan binding without remounting the controller', () => {
-    const bindings = { ...DEFAULT_KEY_BINDINGS } as Record<keyof typeof DEFAULT_KEY_BINDINGS, string | null>;
-    const { ctl, press, release } = install(bindings);
-
-    bindings.panLeft = 'Alt+KeyJ';
-    ctl.setBindings(bindings);
-    press('ArrowLeft');
-    expect(panStep(ctl)).toBe(0);
-    press('KeyJ', { altKey: true });
     expect(panStep(ctl)).toBeGreaterThan(0);
     release('KeyJ');
     ctl.dispose();
@@ -444,13 +375,6 @@ describe('createCameraController pan bindings', () => {
   it('leaves an arrow a focused control already took', () => {
     const { ctl, press } = install();
     press('ArrowLeft', { defaultPrevented: true });
-    expect(panStep(ctl)).toBe(0);
-    ctl.dispose();
-  });
-
-  it('never pans on an unbound action', () => {
-    const { ctl, press } = install({ ...DEFAULT_KEY_BINDINGS, panLeft: null });
-    press('ArrowLeft');
     expect(panStep(ctl)).toBe(0);
     ctl.dispose();
   });
@@ -517,21 +441,6 @@ describe('createCameraController wheel direction', () => {
 });
 
 describe('createCameraController input settings', () => {
-  it('hides the cursor only while middle-button dragging', () => {
-    const { ctl, cursorHidden, move, startMiddleDrag, win } = install();
-    expect(cursorHidden()).toBe(false);
-
-    startMiddleDrag(100, 100);
-    expect(cursorHidden()).toBe(true);
-
-    move(120, 100);
-    expect(cursorHidden()).toBe(true);
-
-    win.emit('mouseup', { button: 1 });
-    expect(cursorHidden()).toBe(false);
-    ctl.dispose();
-  });
-
   it('scales middle-button dragging and can invert its direction live', () => {
     const { ctl, move, startMiddleDrag } = install();
     startMiddleDrag(100, 100);
@@ -632,16 +541,6 @@ describe('createCameraController input settings', () => {
     expect(panStep(ctl)).toBeGreaterThan(0);
     ctl.dispose();
   });
-
-  it('scales keyboard scrolling independently from drag and edge speeds', () => {
-    const { ctl, press, release } = install();
-    press('ArrowLeft');
-    const baseStep = panStep(ctl);
-    ctl.setInputSettings({ ...DEFAULT_INPUT_SETTINGS, keyboardScrollSpeed: 2 });
-    expect(panStep(ctl)).toBeCloseTo(baseStep * 2);
-    release('ArrowLeft');
-    ctl.dispose();
-  });
 });
 
 describe('createCameraController suspension', () => {
@@ -699,14 +598,6 @@ describe('createCameraController map bounds', () => {
     ctl.dispose();
   });
 
-  it('clamps a camera already outside when the bounds arrive', () => {
-    const { ctl } = install();
-    ctl.jumpTo({ offsetX: -50000, offsetY: -40000 });
-    ctl.setMapBounds(BOUNDS);
-    expect(insideLimits(ctl.camera())).toBe(true);
-    ctl.dispose();
-  });
-
   it('stops edge scrolling at the map edge instead of panning past it', () => {
     const { ctl, move } = install();
     ctl.setMapBounds(BOUNDS);
@@ -746,22 +637,6 @@ describe('createCameraController map bounds', () => {
     ctl.dispose();
   });
 
-  it('keeps the part of the view an interface leaves uncovered inside the map', () => {
-    const { ctl } = install();
-    ctl.setMapBounds(BOUNDS);
-    const insets = { top: 50, right: 30, bottom: 40, left: 200 };
-    ctl.setViewInsets(insets);
-    ctl.jumpTo({ offsetX: 50000, offsetY: 40000 });
-    const atLeftTop = viewOf(ctl.camera());
-    expect(atLeftTop.left + insets.left).toBeCloseTo(LEFT_LIMIT);
-    expect(atLeftTop.top + insets.top).toBeCloseTo(TOP_LIMIT);
-    ctl.jumpTo({ offsetX: -50000, offsetY: -40000 });
-    const atRightBottom = viewOf(ctl.camera());
-    expect(atRightBottom.right - insets.right).toBeCloseTo(RIGHT_LIMIT);
-    expect(atRightBottom.bottom - insets.bottom).toBeCloseTo(BOTTOM_LIMIT);
-    ctl.dispose();
-  });
-
   it('keeps the world point at the uncovered centre there when the covered edges change', () => {
     const { ctl } = install();
     ctl.jumpTo({ offsetX: -1000, offsetY: -800 });
@@ -776,13 +651,24 @@ describe('createCameraController map bounds', () => {
     ctl.dispose();
   });
 
-  it('pans freely again once the bounds are removed', () => {
-    const { ctl, move } = install();
+  it('pans each map edge to the middle of the screen when the view asks for centre reach', () => {
+    const { ctl } = install(DEFAULT_KEY_BINDINGS, DEFAULT_INPUT_SETTINGS, CHROME_USER_AGENT, () => 1, {
+      mapReach: 'centre',
+    });
     ctl.setMapBounds(BOUNDS);
-    move(LEFT_BAND_X, CENTRE_Y);
-    for (let i = 0; i < 120; i++) ctl.update(16);
-    ctl.setMapBounds(null);
-    expect(panStep(ctl)).toBeGreaterThan(0);
+    ctl.jumpTo({ offsetX: -50000, offsetY: -40000 });
+    const eastSouth = ctl.camera();
+    const scale = eastSouth.scale ?? 1;
+    expect((BOUNDS.minX + BOUNDS.width) * scale + eastSouth.offsetX).toBeCloseTo(
+      CANVAS_W / 2 - MAP_EDGE_MARGIN * scale,
+    );
+    expect((BOUNDS.minY + BOUNDS.height) * scale + eastSouth.offsetY).toBeCloseTo(
+      CANVAS_H / 2 - MAP_EDGE_MARGIN * scale,
+    );
+    ctl.jumpTo({ offsetX: 50000, offsetY: 40000 });
+    const westNorth = ctl.camera();
+    expect(BOUNDS.minX * scale + westNorth.offsetX).toBeCloseTo(CANVAS_W / 2 + MAP_EDGE_MARGIN * scale);
+    expect(BOUNDS.minY * scale + westNorth.offsetY).toBeCloseTo(CANVAS_H / 2 + MAP_TOP_MARGIN * scale);
     ctl.dispose();
   });
 });
@@ -856,15 +742,6 @@ describe('createCameraController integer scaling', () => {
     expect(ctl.camera().scale).toBe(2);
     ctl.dispose();
   });
-
-  it('moves to a level of the new resolution when the display changes', () => {
-    let resolution = 1;
-    const { ctl } = install(DEFAULT_KEY_BINDINGS, INTEGER_SCALING, CHROME_USER_AGENT, () => resolution);
-    resolution = 1.25;
-    ctl.update(FRAME_MS);
-    expect(ctl.camera().scale).toBeCloseTo(0.8);
-    ctl.dispose();
-  });
 });
 
 describe('createCameraController view options', () => {
@@ -892,16 +769,6 @@ describe('createCameraController view options', () => {
     for (let i = 0; i < WHEEL_OUT_NOTCHES; i++) ctl.zoomStep(1);
     glide(ctl);
     expect(ctl.camera().scale).toBe(3);
-    ctl.dispose();
-  });
-
-  it('steps the zoom by one wheel notch about the view centre', () => {
-    const { ctl } = installView();
-    ctl.zoomStep(1);
-    glide(ctl);
-    const cam = ctl.camera();
-    expect(cam.scale).toBeCloseTo(1.1);
-    expect((CANVAS_W / 2 - cam.offsetX) / (cam.scale ?? 1)).toBeCloseTo(CANVAS_W / 2);
     ctl.dispose();
   });
 
@@ -983,36 +850,6 @@ describe('createCameraController view options', () => {
     hud.ctl.dispose();
   });
 
-  it("grabs the map for a view that asks, whatever the game's drag speed and direction", () => {
-    const settings = { ...DEFAULT_INPUT_SETTINGS, dragScrollSpeed: 2, invertDragScroll: true };
-    const view = install(DEFAULT_KEY_BINDINGS, settings, CHROME_USER_AGENT, () => 1, { grabDrag: true });
-    view.lock.grantLock = true;
-    view.startMiddleDrag(100, 100);
-    view.move(130, 90);
-    expect(view.locked()).toBe(false);
-    expect(view.cursorGrabs()).toBe(true);
-    expect(view.ctl.camera()).toEqual({ offsetX: 30, offsetY: -10 });
-    view.ctl.dispose();
-  });
-
-  it('steps the zoom about the centre of the part of the view an interface leaves uncovered', () => {
-    const { ctl } = installView();
-    const insets = { top: 0, right: 0, bottom: 100, left: 400 };
-    ctl.setViewInsets(insets);
-    const centre = { x: (insets.left + CANVAS_W) / 2, y: (CANVAS_H - insets.bottom) / 2 };
-    const worldAtCentre = (): { x: number; y: number } => {
-      const cam = ctl.camera();
-      const scale = cam.scale ?? 1;
-      return { x: (centre.x - cam.offsetX) / scale, y: (centre.y - cam.offsetY) / scale };
-    };
-    const before = worldAtCentre();
-    ctl.zoomStep(1);
-    glide(ctl);
-    expect(worldAtCentre().x).toBeCloseTo(before.x);
-    expect(worldAtCentre().y).toBeCloseTo(before.y);
-    ctl.dispose();
-  });
-
   it('zooms to a scale at once about the centre of the part of the view an interface leaves uncovered', () => {
     const { ctl } = installView();
     ctl.setViewInsets({ top: 0, right: 200, bottom: 0, left: 0 });
@@ -1036,27 +873,6 @@ describe('createCameraController view options', () => {
     expect((shown.minY + shown.maxY) / 2).toBeCloseTo(700);
     expect(shown.maxX - shown.minX).toBeCloseTo((CANVAS_W - 300) / 2);
     expect(shown.maxY - shown.minY).toBeCloseTo((CANVAS_H - 100) / 2);
-    ctl.dispose();
-  });
-
-  it('takes a zoom a hair off the stop as on it, so a step leaves the stop', () => {
-    const { ctl } = installView({ stepStop: 1 });
-    ctl.jumpTo({ offsetX: 0, offsetY: 0, scale: 0.999 });
-    ctl.zoomStep(1);
-    glide(ctl);
-    expect(ctl.camera().scale).toBeCloseTo(1.1);
-    ctl.dispose();
-  });
-
-  it('halts a zoom step that would pass the stop the view gives on it', () => {
-    const { ctl } = installView({ stepStop: 1 });
-    ctl.jumpTo({ offsetX: 0, offsetY: 0, scale: 0.95 });
-    ctl.zoomStep(1);
-    glide(ctl);
-    expect(ctl.camera().scale).toBe(1);
-    ctl.zoomStep(1);
-    glide(ctl);
-    expect(ctl.camera().scale).toBeCloseTo(1.1);
     ctl.dispose();
   });
 

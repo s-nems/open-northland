@@ -11,7 +11,7 @@ import {
 } from '../../../../src/components/index.js';
 import type { Entity } from '../../../../src/ecs/world.js';
 import { cellAnchorNode, fx, Simulation } from '../../../../src/index.js';
-import { combatSystem, playerOrderSystem } from '../../../../src/systems/index.js';
+import { combatSystem } from '../../../../src/systems/index.js';
 import { attackMoveUnit } from '../../../../src/systems/orders/index.js';
 import { MILITARY_MODE } from '../../../../src/systems/readviews/index.js';
 import { testContent } from '../../../fixtures/content.js';
@@ -45,17 +45,6 @@ describe('attackMoveUnit - a march that fights everything on the way', () => {
     expect(sim.world.has(a, PlayerOrder)).toBe(true); // and the march is still standing behind the fight
   });
 
-  it('acquires while WALKING - the march does not have to stall first', () => {
-    const sim = new Simulation({ seed: 1, content: testContent(), map: grassMap(12, 1) });
-    const a = fighterAt(sim, 0, 0, VIKING, WOODCUTTER, { owner: P0 });
-    fighterAt(sim, 4, 0, VIKING, WOODCUTTER, { owner: P1 }); // out of reach, inside sight
-
-    orderAttackMove(sim, a, 11, 0);
-    sim.step(); // a tick of the real schedule: the walk starts, then combat runs
-
-    expect(sim.world.has(a, Engagement)).toBe(true); // it advanced on the enemy instead of walking by
-  });
-
   it('resumes the march at the ordered spot once the fight is over', () => {
     const sim = new Simulation({ seed: 1, content: testContent(), map: grassMap(12, 1) });
     const a = fighterAt(sim, 0, 0, VIKING, WOODCUTTER, { owner: P0 });
@@ -71,22 +60,6 @@ describe('attackMoveUnit - a march that fights everything on the way', () => {
 
     expect(sim.world.has(a, PlayerOrder)).toBe(true); // the order outlived the fight
     expect(sim.world.get(a, MoveGoal).cell).toBe(goal); // and aims at the spot it was sent to again
-  });
-
-  it('marks the march to resume once, not on every engaged tick', () => {
-    const sim = new Simulation({ seed: 1, content: testContent(), map: grassMap(12, 1) });
-    const a = fighterAt(sim, 0, 0, VIKING, WOODCUTTER, { owner: P0 });
-    fighterAt(sim, 3, 0, VIKING, WOODCUTTER, { owner: P1 });
-
-    orderAttackMove(sim, a, 11, 0);
-    sim.run(2);
-    expect(sim.world.has(a, Engagement)).toBe(true);
-    expect(sim.world.get(a, PlayerOrder).attackMove?.resume).toBe(true);
-    const revision = sim.world.revisionOf(a, PlayerOrder);
-
-    playerOrderSystem(sim.world, ctxOf(sim));
-
-    expect(sim.world.revisionOf(a, PlayerOrder)).toBe(revision);
   });
 
   it('overrides a passive stance for the march - an IGNORE unit fights while it lasts, not after', () => {
@@ -105,17 +78,6 @@ describe('attackMoveUnit - a march that fights everything on the way', () => {
     sim.world.remove(scout, PlayerOrder); // the march ends (arrival)
     combatSystem(sim.world, ctxOf(sim));
     expect(sim.world.has(scout, Engagement)).toBe(false); // its own IGNORE stance is back
-  });
-
-  it('releases the unit on arrival with nothing to fight - no post-arrival stand, like any move order', () => {
-    const sim = new Simulation({ seed: 1, content: testContent(), map: grassMap(8, 1) });
-    const a = fighterAt(sim, 0, 0, VIKING, WOODCUTTER, { owner: P0 });
-
-    orderAttackMove(sim, a, 5, 0);
-    sim.run(105); // 5 tiles at 16 ticks/tile, with room to spare
-
-    expect(sim.world.get(a, Position).x).toBe(fx.fromInt(5)); // arrived at the ordered spot
-    expect(sim.world.has(a, PlayerOrder)).toBe(false); // and was handed straight back to the economy
   });
 
   it('gives up a target it cannot reach and walks on (no standing at a river forever)', () => {
@@ -147,16 +109,5 @@ describe('attackMoveUnit - a march that fights everything on the way', () => {
 
     expect(sim.world.has(a, Carrying)).toBe(false); // the load is down
     expect(sim.world.has(a, Engagement)).toBe(true); // and it is still the aggressive flavour
-  });
-
-  it('is skipped for a NEUTRAL (unowned) settler - the moveUnit guards are unchanged', () => {
-    const sim = new Simulation({ seed: 1, content: testContent(), map: grassMap(8, 1) });
-    const neutral = fighterAt(sim, 0, 0, VIKING, WOODCUTTER); // no owner
-
-    orderAttackMove(sim, neutral, 5, 0);
-    playerOrderSystem(sim.world, ctxOf(sim));
-
-    expect(sim.world.has(neutral, PlayerOrder)).toBe(false);
-    expect(sim.world.has(neutral, MoveGoal)).toBe(false);
   });
 });

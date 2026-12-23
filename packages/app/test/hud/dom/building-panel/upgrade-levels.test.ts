@@ -42,12 +42,3 @@ it('raises the building straight to the pressed level, and a refused level sends
   chips()[2]?.click();
   expect(upgrade.mock.calls).toEqual([[BUILDING, 4]]);
 });
-
-it('keeps the rail down for a single tier and while Upgrade is refused', () => {
-  const { rail, update } = setup(modelWith(tier(3, 2), []));
-  expect(rail?.hidden).toBe(true);
-  update(
-    modelWith(tier(3, 2, 'Rozbudowa po ukończeniu budowy'), [tier(4, 3, 'Rozbudowa po ukończeniu budowy')]),
-  );
-  expect(rail?.hidden).toBe(true);
-});

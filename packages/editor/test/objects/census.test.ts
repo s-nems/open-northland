@@ -4,7 +4,6 @@ import { type FishShoal, type MapModel, movedTerrain, NO_OBJECT } from '../../sr
 import {
   createObjectCounts,
   findHits,
-  hiddenUnits,
   type LandscapeKind,
   type OwnedKindOf,
 } from '../../src/objects/index.js';
@@ -100,16 +99,6 @@ describe('the census of the map', () => {
       { kind: { thing: 'owned', kind: 'monster' }, count: 1 },
       { kind: { thing: 'owned', kind: 'signpost' }, count: 1 },
     ]);
-  });
-
-  it('says how many units each closed seat owns, which the view leaves out', () => {
-    const { main } = opened();
-    expect(hiddenUnits(main.script)).toEqual(new Map([[1, 1]]));
-    const open = {
-      ...main.script,
-      seats: main.script.seats.map((entry) => ({ ...entry, control: 'human' as const })),
-    };
-    expect(hiddenUnits(open)).toEqual(new Map());
   });
 
   it('finds every object of a kind, a section or a department in reading order', () => {

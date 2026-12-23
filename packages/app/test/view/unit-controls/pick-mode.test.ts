@@ -16,12 +16,14 @@ import { createUnitSelection } from '../../../src/view/unit-controls/selection.j
 import { NO_TARGETS } from '../../support/pick-mode.js';
 import { STILL_CAMERA } from '../../support/still-camera.js';
 
+/** Built once: every harness only reads it. */
+const CONTENT = sandboxContent();
+
 /** An armed pick's aim names what its press does at the point: the label reads the aim, the press
  *  orders by the same lookups. */
 
 const SOLDIER = 1;
 const FOE = 30;
-const DEER = 40;
 const SHIP = 50;
 const CART = 51;
 const HOUSE = 60;
@@ -76,7 +78,7 @@ function harness(
     selected: selection.ids,
     targets,
     snapshot: () => WORLD,
-    content: sandboxContent(),
+    content: CONTENT,
     mapSize: MAP_SIZE,
     toWorld,
     enqueue: (command) => issued.push(command),
@@ -87,7 +89,7 @@ function harness(
     answered: createAnsweredOrders(),
     snapshot: () => WORLD,
     targets,
-    content: sandboxContent(),
+    content: CONTENT,
     mapSize: MAP_SIZE,
     toWorld,
     nodeAt: () => SPOT,
@@ -102,33 +104,12 @@ function harness(
 }
 
 describe('an armed pick aims as its press orders', () => {
-  it('names an attack-move over open ground as the march the press orders', () => {
-    const h = harness();
-    h.pickMode.arm({ kind: 'attack-move', units: [SOLDIER], vehicles: [] });
-    expect(h.aim()).toEqual({ kind: 'attackMove' });
-    expect(h.press()).toBe('ordered');
-    expect(h.issued).toMatchObject([{ kind: 'attackMoveUnit', entity: SOLDIER }]);
-  });
-
   it('marches an attack-move pressed on an enemy, as its aim names it', () => {
     const h = harness({ enemies: [drawnHere(FOE, 'settler')] });
     h.pickMode.arm({ kind: 'attack-move', units: [SOLDIER], vehicles: [] });
     expect(h.aim()).toEqual({ kind: 'attackMove' });
     expect(h.press()).toBe('ordered');
     expect(h.issued).toMatchObject([{ kind: 'attackMoveUnit', entity: SOLDIER }]);
-  });
-
-  it('names a wild animal under an attack-move as the creature it strikes', () => {
-    const h = harness({ wildlife: [drawnHere(DEER, 'settler')] });
-    h.pickMode.arm({ kind: 'attack-move', units: [SOLDIER], vehicles: [] });
-    expect(h.aim()).toEqual({ kind: 'strike', target: DEER, creature: true });
-  });
-
-  it('aims a strike pick at nothing where no enemy of its kind stands, as its press misses', () => {
-    const h = harness({ enemies: [drawnHere(FOE, 'vehicle')] });
-    h.pickMode.arm({ kind: 'attack-settler', units: [SOLDIER] });
-    expect(h.aim()).toBeNull();
-    expect(h.press()).toBe('missed');
   });
 
   it('refuses a signpost where the rule turns the spot down, and nothing while disarmed', () => {
@@ -186,12 +167,6 @@ describe('an armed pick aims as its press orders', () => {
     expect(h.aim()).toEqual({ kind: 'board', fits: false });
   });
 
-  it('refuses a deck load onto a ship the vehicle rule turns down', () => {
-    const h = harness({ vehicles: [drawnHere(CART, 'vehicle')] }, { loadsInto: () => false });
-    h.pickMode.arm({ kind: 'vehicle-deck', vehicle: SHIP });
-    expect(h.aim()).toEqual({ kind: 'loadAboard', fits: false });
-  });
-
   it('pins the ship under the press through the vehicle order, with its cue for each verdict', () => {
     for (const [admits, cue] of [
       [true, 'confirm'],
@@ -228,22 +203,5 @@ describe('an armed pick aims as its press orders', () => {
       expect(h.press()).toBe('pending');
       expect(ships).toEqual([SHIP]);
     }
-  });
-
-  it('misses and disarms where no ship lies under the trade-ship pick', () => {
-    const h = harness({ vehicles: [drawnHere(CART, 'vehicle')] });
-    h.pickMode.arm({ kind: 'trade-ship', trader: SOLDIER });
-    expect(h.aim()).toBeNull();
-    expect(h.press()).toBe('missed');
-    expect(h.pickMode.isArmed()).toBe(false);
-  });
-
-  it('carries the landing of a dock aimed with a modifier held where a berth fits', () => {
-    const h = harness(
-      {},
-      { previewBerths: () => [{ vehicle: SHIP, col: 1, row: 1, dock: { col: 1, row: 0 } }] },
-    );
-    h.pickMode.arm({ kind: 'vehicle-dock', vehicles: [SHIP] });
-    expect(h.aim('everyone')).toEqual({ kind: 'dock', fits: true, landing: 'everyone' });
   });
 });

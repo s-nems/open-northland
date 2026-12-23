@@ -1,0 +1,423 @@
+# Test tools
+
+How the suites and tools outside `npm test` work, one section each. [TESTING.md](TESTING.md) says when
+they run: most of them belong to the nightly run and the release check, not to a task.
+
+## Cross-engine determinism
+
+The determinism tests of `npm test` run in one Node process. Lockstep multiplayer needs the same state from every
+JavaScript engine that ships the game, so `test:engines` boots the app in each engine, pauses the
+session, steps the sim through the `window.__opennorthland` handle the performance probes use (its
+`host.run` and `host.hashState` answer Promises, which the probe awaits), and compares the state-hash
+sequence with a Node run of the same world.
+
+```bash
+npm run test:engines                              # Electron, Chromium, WebKit, Firefox
+ON_ENGINES=electron,chromium npm run test:engines # a subset
+ON_ENGINE_HEADLESS=off npm run test:engines       # visible browser windows
+```
+
+Electron and Chromium are gates, so a mismatch fails the run. WebKit and Firefox are informative:
+their verdict is printed, never asserted, and a divergence there is filed as a sim ticket naming the
+first diverging tick. A divergence names the first compared tick that differs.
+
+| Variable | Effect |
+| --- | --- |
+| `ON_ENGINES` | Engine subset. An unknown or empty selection fails the run instead of passing with nothing compared. |
+| `ON_ENGINE_HEADLESS` | `on` or `off`; unset keeps Playwright's headless default. `off` is for a local software GPU that stalls before the game boots. It does not change Electron's launch, and browser output stays muted. A headed result validates that browser configuration; it does not establish that the failing software GPU boots correctly or that the default headless run passed. |
+| `ON_CONTENT_DIR` | Refused: the app serves the checkout's `content/` only. |
+
+It needs generated content (the browser entries halt without it) and the Playwright browsers of the
+repository's Playwright version. `npm ci` installs none of them, so run
+`npx playwright install chromium webkit firefox` once; Electron comes with the desktop package.
+
+The workloads are the `sandbox` scene over its acceptance run, hashed every 20 ticks, and 2000 ticks
+of `magiczny_las` with six AI seats and seed 7, hashed every 100 because a full hash of that world is
+slow. The map workload boots the `?map=` entry, so its sim runs in the worker host there.
+
+## Shader compile check
+
+`npm run test:shaders` compiles and links every GL program of the shader catalogue
+(`packages/render/src/gpu/shaders/catalog.ts`), after Pixi's preprocessing, in headless Chromium
+through one ANGLE backend, then draws one degenerate triangle with each program. It needs no game
+content. It exists for two costs the render contract describes
+([shader size is a budget](../packages/render/AGENTS.md#shader-size-is-a-budget)): Direct3D pays for
+a shader's inlined size at link, which only a Windows run measures, and a software renderer such as
+SwiftShader pays for it in its JIT at the first draw, which the SwiftShader run measures on any
+machine. A Metal run catches compile errors only.
+
+It fails on a compile or link error, a program whose compile and link or whose first draw is over
+`--max-ms`, a total over `--max-total-ms`, or a renderer string that is not the requested backend,
+since a silent fallback would time the wrong compiler. The budgets default per backend, seconds on
+Metal and SwiftShader and minutes on Direct3D 11; the table in `scripts/test-modes/shaders.mjs` records the
+measurements behind them. Variants declaring more samplers than the device has texture units are
+skipped, as the game never builds them there. CI runs it on `windows-latest` when a shader-relevant
+path changes, or through the CI workflow's manual `shaders` checkbox.
+
+| Option | Effect |
+| --- | --- |
+| `--relink` | Once every program has linked, links each a second time in another context with the renderer's context attributes and prints that time beside the first. It measures the browser's program cache, which lets the renderer's own links behind the loading card answer from the shader warm-up (`gpu/shaders/warmup.ts`) instead of compiling again, so CI passes it on Direct3D. |
+| `--dump-translated=<dir>` | Writes each program's source as the backend compiles it (HLSL on Direct3D, MSL on Metal) through `WEBGL_debug_shaders`, so a Windows run shows whether FXC got a sampler chain it must flatten. |
+| `--cdp=<endpoint>` | Drives a Chromium already running at that DevTools endpoint instead of launching one, such as Windows Chrome reached from WSL. Start it fresh for the run, with a new profile, `--use-gl=angle --use-angle=<backend> --disable-gpu-shader-disk-cache`: a browser that has compiled these programs before answers from its program cache and times nothing. |
+
+```bash
+npm run test:shaders                              # d3d11 on Windows, metal on macOS, else swiftshader
+npm run test:shaders -- --angle=swiftshader --json=shaders.json
+npm run test:shaders -- --angle=d3d11 --relink    # second column: the cached relink
+npm run test:shaders -- --dump-translated=hlsl    # one .vert.txt and .frag.txt per program
+npm run test:shaders -- --angle=d3d11 --cdp=http://127.0.0.1:9333   # a running Windows Chrome
+gh workflow run ci.yml --ref <branch> -f shaders=true
+```
+
+## Boot check
+
+`npm run test:boot` serves the production build (`packages/app/dist`) with generated content laid over
+it, as the web image does, and boots each map as a match, `?map=<id>&player=0&seed=7`, and in the
+editor, `?editor=<id>`, in headless Chromium, one fresh browser per ANGLE backend, map and route. It
+proves that the production build boots and draws on those backends, not that the picture is right or
+that a real GPU boots as fast. It needs local content and a built `dist`, so it never runs in CI.
+
+A boot passes when, within `--boot-timeout-ms` (default 90000), the loading screen closes, the world
+draws at least three frames with sprites, the screen centre is not a blank canvas, the page logs no
+error, and the renderer linked its catalogue programs during the `shaders` step without linking a
+program of those families again once the world draws. An editor boot passes three animation frames
+after its view mounts. Its frames and drawn columns stay empty. A boot notice, the editor's notice or a
+problem report fails the boot. A renderer string that is not the requested backend is refused, since Chromium falls back to SwiftShader silently. The table
+lists the renderer string, when each boot phase began, the boot time and the frames drawn; a failed
+boot leaves a screenshot under `bench-out/boot-check/`.
+
+| Option | Default and effect |
+| --- | --- |
+| `--angle` | The machine's own backend (`metal` on macOS, `d3d11` on Windows), then `swiftshader`: the software device a machine without GPU acceleration, a virtual machine or a remote desktop falls back to, whose JIT compiles each shader at its first draw rather than at link. |
+| `--maps` | `magiczny_las`, two maps picked by id from `maps-index.json` and one joined sub-map, printed at the start. An entry is a map id, `<map>.sub-<sN>` or `map=<map>&subMap=<sN>`; a sub-map boots as a match only, since the editor opens its map whole. |
+| `--build` | Rebuilds `dist` first. |
+| `--docker` | Runs the check in the Playwright image of the installed Playwright version on Linux SwiftShader. `--angle=gl` there is ANGLE over Mesa's llvmpipe; `vulkan` is SwiftShader again and is refused. llvmpipe is opt-in because it reaches the drawn world a minute or more after the `hud` phase and then runs at about a frame a second, although every catalogue program compiles and draws first within 2 s there. No player device falls back to it, as Chromium without a GPU uses SwiftShader. |
+
+```bash
+ON_CONTENT_DIR=<primary checkout>/content npm run test:boot      # metal + swiftshader on macOS
+npm run test:boot -- --build --maps=magiczny_las --angle=metal       # rebuild dist first, one backend
+npm run test:boot -- --docker                                        # Linux SwiftShader in the Playwright image
+npm run test:boot -- --docker --angle=gl --boot-timeout-ms=240000    # Mesa llvmpipe, slow by design
+```
+
+## Editor journey
+
+The editor journey runs an author's path end to end: copy a game map, edit, save, reload, play, return
+to the editor, export and reimport. It catches breaks between the editor's documents, the game's loaders
+and the map stores. Its maps, edits and tick count live in
+`packages/app/test/real-content/editor/editor-journey.ts`.
+
+| Run | Test file under `packages/app/` | Needs |
+| --- | --- | --- |
+| `test:content` | `test/real-content/editor/editor-corpus.test.ts`: three content maps take each edit kind and read back with exactly those edits; one then builds and runs | local content |
+| `test:content` | `test/real-content/editor/editor-from-disk.test.ts`: the same through the original-format entrance, from `map.dat` files written in code; no original file is read | local content |
+| `test:gate`, `test:desktop` | `test-e2e/editor-journey/`, in the browser and in the shell: also a folder in the old game's format read in from the first screen, every stage opened, a raised stroke and a placed tree that show on the map and undo, a resize and a new sub-map that redraw the view, and the question before „Nowa mapa” leaves unsaved changes; any console error fails it | `piracka_utopia_1_0`; the gate run skips without it |
+
+`ON_JOURNEY_MAPS=walhalla,magiczny_las` runs the browser and shell journeys once per named map instead,
+and fails on a named map the content lacks.
+
+## Sim worker host
+
+Paths are under `packages/app/test/`.
+
+| Tests | Check |
+| --- | --- |
+| `session/worker/*.test.ts` | Run the worker host under Node's `worker_threads`. Node runs the worker as plain JavaScript, so the tests first bundle it and the workspace packages from source with esbuild. Four acceptance scenes reach the same state in the worker as inline, and the runtime's side sees every tick the worker stepped. |
+| `session/worker/idle-poll.test.ts` | In process: a worker waiting for relay frames polls at its idle period instead of spinning. |
+| `net/net-worker-*.test.ts` | The page's `NetworkConnection` against the worker's `serveRelay` in process over a scripted relay link: lobby, a hosted world, relay frames, the link's lifecycle and the answers a closed worker still owes. |
+| `net/relayed-worlds.test.ts` | A world the client dropped before its entry hosted it. |
+| `net/relay-slow-display.test.ts` | Draws the runtime's frames 2 s apart: the relay governs the room to the drawn rate and releases it once the frames recover, and the mirror saw every tick. |
+| third case of `real-content/session/relay-map-parity.test.ts` | The worker client's digests and final state match the inline client's on `magiczny_las`. |
+
+The in-process tests hand the worker's messages over Node `MessageChannel` ports in one thread. Run
+them on Node 26: Node 22 loses a large port message under load now and then, and the test then waits
+out its limit instead of failing.
+
+The last two run the worker under `worker_threads` beside inline headless clients on the virtual
+relay. The worker cannot follow a virtual clock, so `PacedStage` (`test/support/net-worker/`)
+advances the network and relay by the real time each turn took.
+
+## Browser gate
+
+`npm run test:gate` runs the files under `packages/app/test-e2e/` in headless Chromium, each over a Vite
+dev server of its own on a free port. It needs `npx playwright install chromium`, and the files that copy
+a content map skip without it. CI does not run it.
+`ON_E2E_BROWSER_ARGS` adds launch arguments a machine needs to draw on its graphics card, here and in
+`npm run test:desktop`.
+
+| File | Checks | Needs |
+| --- | --- | --- |
+| `original-game-gate.test.ts` | The browser build's original-game folder check, which the dev server runs only when the URL carries `originalGameCheck`: a fresh profile sees the gate, an unrecognized folder shows the failure line, a synthetic install opens the menu, an unverified `?map=` link lands on the gate, and a seeded flag skips it. | nothing |
+| `installed-map-storage.test.ts` | What only Chromium's own IndexedDB shows of the installed-map store: writes stay atomic when a request fails, and a full quota reaches the page as `MapStorageFullError`. `npm test` covers its write rules over `fake-indexeddb` (`packages/app/test/content/map-source/store.test.ts`). | nothing |
+| `catalogue-import-menu.test.ts` | The map catalogue's import panel opens the folder picker on a mouse press, which moves focus off the file choice the panel focused, and stays open while another window has the keyboard. Escape closes a modal dialog over the screen without leaving it. | nothing |
+| `editor-journey.test.ts` | The [editor journey](#editor-journey). | `piracka_utopia_1_0` |
+| `map-list.test.ts` | How New Game lists, refuses and starts the author's maps: a saved copy, a draft naming a tribe the game lacks and a map in a newer map format, each with its tags and reason; the draft's link refused with the reason; the draft's card opening the editor on Sprawdzenie with the reason marked. Any console error fails it. | `lowcypustyni2` |
+
+Every browser harness that opens the menu or a map seeds the original-game flag: the gate's files
+through `test-e2e/settings.ts`, the scripts through `scripts/browser/harness-settings.mjs` or a helper of
+their own.
+
+## Desktop boot and persistence
+
+`npm run test:desktop` builds the app and shell, then launches Electron on `app://` with an isolated
+temporary profile. It needs converted content including `magiczny_las` (`ON_CONTENT_DIR` selects the
+content tree), opens real windows, and runs locally rather than in CI. Every launch goes through
+`packages/desktop/test-e2e/launch.ts`, which points the catalogue and bug report server at a closed
+local port. It checks:
+
+- menu map previews and both sprite URL spellings;
+- save, relaunch and load with the same tick and state hash;
+- that development starts windowed on both a fresh profile and a profile remembering fullscreen;
+- the editor's save, relaunch and second save through the shell's port (`editor-save.test.ts`);
+- the [editor journey](#editor-journey) with stubbed file dialogs (`editor-journey.test.ts`);
+- a second launch, which finds no original game and opens on the gate screen: a store link goes to
+  the system browser, and picks answered through a stubbed folder dialog show the failure line, then
+  open the menu and record the install;
+- that a renderer crash leaves a `renderer-gone` fault, reloads the start page and that page clears
+  the fault, and that `app://` pages carry the `Document-Policy` header that lets the shell read a
+  hung page's call stack;
+- that a canvas gets its WebGL context back after the GPU process dies twice, which Chromium would
+  otherwise answer by blocking WebGL for the page;
+- that an agent reaches the editor's tools over the shell's MCP server (`editor-agent.test.ts`): with
+  the switch held on, nothing serves in the menu until the editor opens a map, a request with an
+  `Origin` is refused, and on an open map a read and an `apply_edits` land as one undo step the rules
+  list redraws for, then a person placed at the first node `find_spots` gives near a seat stands in
+  the map and is named by `read_terrain` on that node, and the quit lets the port go;
+- that the editor's AI switch starts and stops that server (`editor-agent-switch.test.ts`): off on a
+  fresh profile with the port closed, on and answering `tools/list` after a click, the port closed on
+  leaving the editor and serving again on the next map, still on after a relaunch on the same profile
+  but serving only once a map opens, and the port closed again once switched off, the choice written
+  and the environment's port not;
+- that the Claude Desktop extension the editor saves runs a proxy that reaches the open map
+  (`editor-agent-proxy.test.ts`), and once the page leaves the editor for the menu answers a tool call
+  that the game is not running;
+- that the AI popover lists the agent's calls and rolls its chat back with the player's step between,
+  and „Przywróć” redoes it all (`editor-agent-rollback.test.ts`).
+
+A profile from `openProfile` in `launch.ts` opens its window at `ON_BENCH_WINDOW_POSITION=x,y`.
+
+`ON_DESKTOP_RESTORE_WINDOW=1 npm run test:desktop` also checks fullscreen on first launch, the
+settings switch and Alt+Enter, Escape preserving fullscreen, and restoring the window mode across
+relaunches. This opt-in opens real fullscreen windows. The test exercises the built shell; installer
+resource inclusion and visual and audio quality still need platform and human checks.
+
+## Real-content test modes
+
+These need local game data and do not run in CI. Tests must skip cleanly when local content is
+deliberately unavailable; synthetic fixtures remain the committed regression tests.
+
+| Command | Runs | Use for |
+| --- | --- | --- |
+| `npm run test:content` | code paths that consume an existing generated content set | loaders, id joins, overlay behavior, scenarios based on real extracted rows |
+| `npm run test:pipeline` | a fresh conversion into a temporary directory, then the real-content checks against that result, including those reading the original's map files from the pack and those over each map's script import report, written beside the output (`ON_SCRIPT_REPORT`); reads the unpacked data pack at `ON_DATA_ROOT`, `.cache/data/unpacked` by default | source parsing, schemas, decoders, map conversion, output layout |
+
+The relayed-session runs in `test:content` play a few hundred ticks by default; `ON_RELAY_TICKS=10000`
+lengthens them. `relay-map-parity.test.ts` is more than half of the suite's runtime, so `test:content`
+skips it unless `ON_RELAY_PARITY=on`; the release check runs it.
+
+## Mission playtests
+
+A mission playtest drives one real map's script to its end and reports what a player would meet on
+the way: goals that do not fire, results the build cannot run, briefings that promise what the script
+does not do. The headless layer is `packages/app/test/real-content/playtest/drive.ts`: it boots the
+`?map=` world the way the entry does, steps it, sends the player's own seat commands for what a
+playthrough plays and the replayable admin commands for what it forces (a teleport instead of a long
+walk, a spawned army instead of a trained one, a filled store instead of porters), and logs every
+forced step.
+
+A session writes its probe for one map under the gitignored
+`packages/app/test/real-content/playtest/local/` and runs it alone:
+
+```bash
+npx vitest run --project=content packages/app/test/real-content/playtest/local/<map>.test.ts
+```
+
+A probe reports with `missionTable`, `pagesOpened`, `problems` and the log's `forced` list, and
+round-trips a save mid-run with `saveRoundTrip`. It proves the script's chain and the engine's
+handling of it, not the fidelity of a mechanic or what the screen shows; the browser pass in
+[BROWSER-DEVELOPMENT.md](BROWSER-DEVELOPMENT.md#mission-playtest-preparation) owns those. Sub-mission
+transitions are not driven headlessly yet; play them in the browser.
+
+Probes are session tools, not committed tests: a full playthrough takes minutes, breaks on every
+script or balance change, and its findings become tickets or fixes with their own narrow tests.
+`npm run mission:script -- <map id>` prints the map's script, and `npm run map:convert -- <map id>`
+re-converts the map to check a correction to it ([DEVELOPMENT.md](DEVELOPMENT.md#local-game-content)).
+[PLAYTESTS.md](PLAYTESTS.md) lists every map's status and when a session updates its row.
+
+## Visual and audio checks
+
+The deterministic screenshot harness renders a stable scene input; options include `--atlas [real]`,
+`--terrain`, `--zoom <n>`, and `--no-hud`:
+
+```bash
+npm run shot -- --seed 7 --ticks 20 --out shot.png
+```
+
+The PNG is not an automatic pass. GPU output is not treated as byte-stable across machines, and a
+human still needs to judge composition, animation, clipping, and fidelity. Sound changes likewise
+need listening in a browser or desktop build.
+
+## Benchmarks and long runs
+
+[PERFORMANCE.md](PERFORMANCE.md) owns the benchmarks: which tool answers which question, their knobs,
+checkpoints and validity rules. Absolute timing is machine-dependent, so compare runs on the same
+machine. Beyond it:
+
+- `npm run bench:sim` needs no generated content, so it runs on any checkout, and checks that
+  repeated runs end at the same hash.
+- `npm run bench:map` cuts its real-map run into windows, so a system whose cost grows as the
+  settlement develops shows as a curve rather than hiding in one average. Without generated content
+  it fails loudly, because a benchmark that measures nothing must not read as a clean run.
+  `npm run bench:profile` prints the per-system table for the same ticks beside its function profile.
+- Both real-map reports record the machine they were taken on and judge it: a contended box, a
+  machine whose own speed drifted mid-run, or a window spiking far above its median leads the report
+  with an untrustworthy banner.
+- `npm run bench:compare` gives its per-system delta table a noise band. Besides different worlds
+  it refuses different run lengths, and refuses by name a report written under another report
+  layout version; re-run the benchmark then.
+
+### Multiplayer load lab
+
+`npm run bench:net-lab` plays one relayed session on a real decoded map: headless human clients
+over the in-memory relay on a virtual clock, computer seats beside them, each client running its own
+sim. It needs generated content and fails without it. The runner bundles the program from source,
+so it needs no workspace build. `--help` lists every flag with its default.
+
+```sh
+npm run bench:net-lab -- --help
+npm run bench:net-lab -- --map diamentowa_dolina --humans 6 --computers 2 --ticks 3000 \
+  --links home,home,far,lan,bad,home --out bench-out/net-lab.json
+npm run bench:net-lab -- --humans 3 --ticks 900 --chaos cut@200:1:3000,freeze@400:2:6000,relink@600:0:1500
+```
+
+What the help does not say:
+
+- Humans take the first claimable seats, computers the next ones. The hashes are compared at
+  `--ticks`.
+- Each `--links` profile in `packages/app/bench/net-lab/config.ts` is a round trip and a jitter in ms
+  and an upload and download rate in bytes per second; `home` is a 40 ms round trip at 1 / 6 MiB/s.
+  They are not the [chaos proxy](DEVELOPMENT.md#network-chaos-proxy)'s profiles of the same names,
+  whose latency is one way. `--link 2=bad,latencyMs=600` overrides one client; `up` and `down` take
+  at least 1.
+- The `--mix` kinds, such as `--mix move=5,build=1,assistant=2,job=2`, are group moves, building
+  sites, assistant counters and profession changes for the human's own seat. Each order is checked
+  against the sim's own placement, formation and profession queries before it is sent.
+
+| `--chaos` kind | Effect on the client for `ms` |
+| --- | --- |
+| `cut` | Blackholes the client, then reconnects it. |
+| `relink` | Closes its socket and reconnects after `ms`; the client keeps its world and the relay replays the frames it missed. |
+| `freeze` | Holds its messages and frames, then takes them in one frame, as a frozen tab does. |
+| `reload` | Closes the socket and comes back after `ms` as a reloaded page: a new client with the same identity and no world, which the relay restores from the room's cached snapshot and the frames after it. |
+
+The summary prints one line per client and the room's spikes. A spike is a tick ranked by its
+median wall cost across the clients, with the systems and the commands applied on that tick.
+`outside systems` is the part of a tick no system timer covers, such as the digest seal and the
+acknowledgement, so the shares of where a client's time went add up to its whole tick time. A spike
+whose breakdown no client kept prints `not kept`; `-` means `--systems off`. A tick that is slow on
+every client is the sim's own cost; one slow client alone is scheduling or garbage collection. The
+JSON report adds per-client worst ticks, where the sim time went, lag and buffer timelines, relay
+bytes per message kind, governor changes and the fired chaos events.
+
+Everything under `wallClock` is wall time on this machine: tick costs, spikes, the relay's poll.
+Compare those numbers only between runs on the same machine. Everything else runs on the virtual
+clock and repeats for a seed: hashes, lag, waits, orders, bytes and click-to-apply times. The
+`deterministic digest` in the summary shows this; two runs with one seed print the same digest.
+Clients report their tick load to the relay on the virtual clock, so the relay governs the room on
+lag only, never on a client's machine load. A cut or relink lets the relay learn of the close at
+once, where a real relay would wait for silent pings.
+
+#### Rooms from a developed world
+
+`build-save` runs a map with its claimable seats played by the computer and nobody else, on the plain
+sim without a relay, and writes the canonical save; `build-save --help` lists its flags and the
+default path under the ignored `bench-out/`. The file is gzip of the save JSON, the snapshot codec's
+own encoding, so its base64 is a valid snapshot payload. The save is derived from decoded content:
+never commit it.
+
+```sh
+npm run bench:net-lab -- build-save --map magiczny_las --difficulty hard --ticks 40000
+npm run bench:net-lab -- --save bench-out/net-lab/magiczny_las-hard-t40000.save.gz --humans 6 \
+  --ticks 3000 --links home,home,far,lan,bad,home --chaos relink@1000:2:2000,reload@2000:4:1000
+```
+
+`--save` starts the room from that save as the lobby does: the creator uploads it as the
+`initialSave` blob, every member reports its fingerprint, and the seats come from the save's roster,
+humans taking the seats its computers held in seat order. The room refuses `--map` and
+`--difficulty`, which the save sets. The summary adds the save's sizes, the decode time and one line
+per restore: the tick, the snapshot's size and the world build's wall time, plus, after a `reload`,
+the virtual time from the reload to its first tick.
+
+The headless client always opens a saved start from the snapshot the relay serves. The app opens
+its verified lobby copy instead, so the lab's saved start sends each client the save twice.
+
+### Browser multiplayer lab
+
+`node scripts/net-lab/browser-lab.mjs` plays one relayed session with real game pages: one headless
+Chromium, a browser context per player so each nick keeps its own reconnect token. The pages join
+through the developer lobby URLs of [DEVELOPMENT.md](DEVELOPMENT.md#relay-server) and order
+through the HUD, so the join path, the command path under `?relay=` and a reload's rejoin run as a
+player's do. It needs generated content (`ON_CONTENT_DIR` as for the dev server). `--help` lists the
+options and their defaults.
+
+```sh
+node scripts/net-lab/browser-lab.mjs --help
+ON_CONTENT_DIR=/abs/primary/content node scripts/net-lab/browser-lab.mjs --players 3 --seconds 90 \
+  --profiles home,far,bad
+node scripts/net-lab/browser-lab.mjs --relay wss://test-relay.opennorthland.org --profiles home --no-chaos
+```
+
+Without `--relay` it starts a relay, rebuilding a stale `packages/net-server/dist` first. Without
+`--app` it starts an app server that runs the checkout's Vite config without hot reload and without
+the restart on a source edit, so an edit elsewhere in the checkout neither reloads the pages nor
+splits them across client builds. `--profiles` puts a
+[chaos proxy](DEVELOPMENT.md#network-chaos-proxy) per player on 8780-8789, with the proxy's
+profiles, not the load lab's. Every process it started is stopped by its PID at
+the end, on a failure and on SIGINT, SIGTERM or SIGHUP too.
+
+A run measures, per page:
+
+- join times from navigation: the room view, the world shown, the first running tick;
+- orders through the HUD, each confirmed in the page's own world: a marquee group and a right-click
+  walk (applied when a route ends by the clicked point), a Shift queued walk or an attack-move,
+  the defence keys `V` and `Shift+V`, and a building from the construction window placed on the
+  ground. The proxy logs count the `command` frames each page sent;
+- measurement windows from `perf()`: frame p95 and worst frame, delivered speed, round trip, input
+  delay and click-to-apply. A hidden window or one that drew no frame is dropped;
+- the seat each page commands, read as the owner of the settlers it selects, before the chaos
+  and at the end.
+
+With proxies, three chaos events fire at 30, 50 and 70 % of the window, each followed until the page
+runs again, and every player orders again after each: a 1006 cut of the second player's link, a
+half-open proxy on the third (its profile's flapping off) held for 35 s, and a reload of the
+creator. The half-open proxy holds every connection, so it tests the client replacing a quiet
+socket, a replacement that stalls too, and the relay's 30 s silence close. Each reports when the
+page saw its link lost (or that the poll never saw it), when its world ran again, and how long the
+room's clock stood still on another page.
+
+The summary prints one line per player, the chaos events, the seat check and the distinct console
+and page errors. The JSON report, the step log, the servers' logs and the proxies' frame logs land
+beside `--out`; with a relay it started, the report adds the relay's log lines about the room. Times
+are wall time on this machine and vary with its load; read them as a smoke test of the real client,
+and the load lab above for numbers that repeat.
+
+`--scenario start` plays no window: it runs the start scenarios, each in a room of its own of three
+players behind a relay tap that records the start path's relay messages (`start`, `loading`,
+`loaded`, `clock`, `waiting`, refusals, closes, each page's first frame and acknowledgement) with
+their wall time. `--cases` picks some of them:
+
+| Case | Page condition |
+| --- | --- |
+| `uneven` | One page's main thread throttled 6x and one page's downloads slowed. |
+| `frozenLoad`, `frozenRunning`, `frozenLong` | A page frozen for 30 s right after `start`, or for 20 s or 45 s (past the relay's silence close) once the room runs. Headless Chromium ignores `Page.setWebLifecycleState`, so the debugger pauses the page and its workers. |
+| `noFrame`, `hiddenRunning` | A page hidden from its first load, or for 20 s once the room runs: its animation frames stop and `document.hidden` is set. |
+| `reload` | A page reloads right after `start`. |
+| `lateJoin` | A fourth page asks to join once it started. |
+| `speed` | The room plays at speed 3 from its start, one page's main thread throttled 6x. |
+
+Each case reports, per page, when `loaded` went, its first acknowledged tick and when its display
+first ran, the room's longest hold as the creator saw it, and what each page showed meanwhile.
+
+```sh
+node scripts/net-lab/browser-lab.mjs --scenario start --cases uneven,noFrame
+```

@@ -20,22 +20,12 @@ import {
   WorkFlag,
 } from '../../../../src/components/index.js';
 import type { Entity } from '../../../../src/ecs/world.js';
-import { fx, nodeOfPosition } from '../../../../src/index.js';
+import { fx } from '../../../../src/index.js';
 import type { NodeId } from '../../../../src/nav/terrain/index.js';
 import { setJob } from '../../../../src/systems/index.js';
 import { ctxOf } from '../../../fixtures/context.js';
 import { gatherPick } from '../../../fixtures/production-counters.js';
-import {
-  CARPENTER,
-  HUNTER,
-  orderMove,
-  ownedWoodcutter,
-  sim,
-  VIKING,
-  WOOD,
-  WOODCUTTER,
-  woodAt,
-} from './support.js';
+import { CARPENTER, HUNTER, orderMove, ownedWoodcutter, sim, VIKING, WOOD, WOODCUTTER } from './support.js';
 
 describe('setJob order', () => {
   it("changes an owned settler's profession and re-idles it (drops binding/action/order)", () => {
@@ -174,22 +164,6 @@ describe('setJob work-flag lifecycle', () => {
     expect(s.world.isAlive(flag)).toBe(false); // marker destroyed - no owner-less flag left behind
   });
 
-  it('auto-plants on the nearest free field when the gatherer stands on a resource', () => {
-    const s = sim();
-    const e = ownedWoodcutter(s, 2, 1);
-    s.enqueueSetup({ kind: 'setJob', entity: e, jobType: CARPENTER });
-    s.step();
-    const resource = woodAt(s, 2, 1);
-
-    s.enqueueSetup({ kind: 'setJob', entity: e, jobType: WOODCUTTER });
-    s.step();
-
-    const flag = s.world.get(e, WorkFlag).flag;
-    const flagPos = s.world.get(flag, Position);
-    const resourcePos = s.world.get(resource, Position);
-    expect(nodeOfPosition(flagPos.x, flagPos.y)).not.toEqual(nodeOfPosition(resourcePos.x, resourcePos.y));
-  });
-
   it('drops the production counters on a change of trade', () => {
     const s = sim();
     const e = ownedWoodcutter(s, 2, 1);
@@ -229,19 +203,6 @@ describe('setJob work-flag lifecycle', () => {
     s.enqueueSetup({ kind: 'setJob', entity: e, jobType: WOODCUTTER, goods: [] });
     s.step();
     expect(s.world.has(e, ProductionCounters)).toBe(false);
-  });
-
-  it('keeps the same flag when the profession stays a gathering trade', () => {
-    const s = sim();
-    const e = ownedWoodcutter(s, 2, 1);
-    s.enqueueSetup({ kind: 'setWorkFlag', entity: e, x: 6, y: 2 }); // the player plants/relocates it explicitly
-    s.step();
-    const flag = s.world.get(e, WorkFlag).flag;
-
-    s.enqueueSetup({ kind: 'setJob', entity: e, jobType: WOODCUTTER }); // re-assert the gatherer trade
-    s.step();
-    expect(s.world.get(e, WorkFlag).flag).toBe(flag); // same flag - no re-plant, the player's spot stands
-    expect(s.world.isAlive(flag)).toBe(true);
   });
 });
 

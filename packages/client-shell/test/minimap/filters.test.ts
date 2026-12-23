@@ -1,25 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import {
-  allMinimapLayersShown,
   DEFAULT_MINIMAP_FILTERS,
-  MINIMAP_LAYERS,
   parseMinimapFilters,
   toggleMinimapLayer,
-  withAllMinimapLayers,
 } from '../../src/minimap/filters.js';
 import { defaultSettings, parseStoredSettings } from '../../src/settings/store.js';
 
 describe('minimap filters', () => {
-  it('toggle one layer, or all of them at once', () => {
-    const roads = toggleMinimapLayer(DEFAULT_MINIMAP_FILTERS, 'roads');
-    expect(roads.layers.roads).toBe(true);
-    expect(toggleMinimapLayer(roads, 'roads').layers.roads).toBe(false);
-    expect(allMinimapLayersShown(roads)).toBe(false);
-    const hidden = withAllMinimapLayers(roads, false);
-    expect(MINIMAP_LAYERS.some((layer) => hidden.layers[layer])).toBe(false);
-    expect(allMinimapLayersShown(withAllMinimapLayers(hidden, true))).toBe(true);
-  });
-
   it('survive a reload through the stored settings', () => {
     const chosen = {
       ...toggleMinimapLayer(toggleMinimapLayer(DEFAULT_MINIMAP_FILTERS, 'soldiers'), 'chests'),

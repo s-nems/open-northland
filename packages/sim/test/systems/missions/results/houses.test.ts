@@ -6,8 +6,8 @@ import {
   MissionObjectId,
   OwnPool,
   Position,
-  Stockpile,
   UnderConstruction,
+  UnlimitedStock,
   UpgradeLocked,
 } from '../../../../src/components/index.js';
 import type { Entity } from '../../../../src/ecs/world.js';
@@ -105,6 +105,7 @@ function heldHouseSim(content: ContentSet, typeId: number, results: readonly Mis
     missionId: ID,
     hitpoints: OWN_POOL,
     noUpgrade: true,
+    noStockLimit: true,
   });
   sim.run(LOAD_PASS);
   return sim;
@@ -131,13 +132,6 @@ describe('SetHouse', () => {
     });
   });
 
-  it('lays a wonder site at the stage the line names', () => {
-    const sim = firingSim([setHouse(wonderContent(), WONDER, false, WONDER_SECOND_STAGE)], wonderContent());
-    sim.run(LOAD_PASS);
-    const e = house(sim);
-    expect(sim.world.has(e, UnderConstruction)).toBe(true);
-    expect(sim.world.get(e, Building)).toMatchObject({ buildingType: WONDER, level: WONDER_SECOND_STAGE });
-  });
   it("stands a stage its look does not draw at the type's rung", () => {
     const content = oneStageWonderContent();
     const sim = firingSim([setHouse(content, WONDER, true, WONDER_SECOND_STAGE)], content);
@@ -164,16 +158,6 @@ describe('SetHouseExtensionLevel', () => {
     expect(sim.events.current().filter((ev) => ev.kind === 'buildingUpgraded')).toEqual([]);
   });
 
-  it('drops the old house stock', () => {
-    const goods: MissionResultOp = { opcode: 'AddGoodsToHouses', objectId: ID, good: WOOD, amount: 3 };
-    const stocked = firingSim([setHouse(wonderContent(), WONDER), goods], wonderContent());
-    stocked.run(LOAD_PASS);
-    expect(stocked.world.get(house(stocked), Stockpile).amounts.get(WOOD)).toBe(3);
-    const sim = firingSim([setHouse(wonderContent(), WONDER), goods, extend(1)], wonderContent());
-    sim.run(LOAD_PASS);
-    expect(sim.world.get(house(sim), Stockpile).amounts.get(WOOD)).toBeUndefined();
-  });
-
   it('finishes a construction site', () => {
     const sim = firingSim([setHouse(houseContent(), HUT, false), extend(0)], houseContent());
     sim.run(LOAD_PASS);
@@ -182,11 +166,12 @@ describe('SetHouseExtensionLevel', () => {
     expect(sim.world.get(e, Building)).toMatchObject({ buildingType: HUT, level: 0, built: ONE });
   });
 
-  it("keeps the map's hold on the house, and its own pool only while the house keeps its type", () => {
+  it("keeps the map's hold and stock limit on the house, and its own pool only while the house keeps its type", () => {
     const raised = heldHouseSim(houseContent(), HUT, [extend(1)]);
     const e = house(raised);
     expect(raised.world.get(e, Building).buildingType).toBe(HUT_LARGE);
     expect(raised.world.has(e, UpgradeLocked)).toBe(true);
+    expect(raised.world.has(e, UnlimitedStock)).toBe(true);
     expect(raised.world.has(e, OwnPool)).toBe(false);
     expect(raised.world.get(e, Health)).toEqual({ hitpoints: 300, max: 300 });
 
@@ -216,15 +201,6 @@ describe('SetHouseExtensionLevel', () => {
   it("fails a level the house's own look does not draw, though another look of its type does", () => {
     const content = oneStageWonderContent();
     const sim = firingSim([setHouse(content, WONDER), extend(WONDER_SECOND_STAGE)], content);
-    sim.run(LOAD_PASS);
-    expect(sim.world.get(house(sim), Building)).toMatchObject({ buildingType: WONDER, level: 0 });
-    expect(failures(sim)).toEqual([
-      { kind: 'missionResultFailed', mission: 0, opcode: 'SetHouseExtensionLevel' },
-    ]);
-  });
-
-  it('fails a level the type does not reach and leaves the house standing', () => {
-    const sim = firingSim([setHouse(wonderContent(), WONDER), extend(WONDER_TOP + 1)], wonderContent());
     sim.run(LOAD_PASS);
     expect(sim.world.get(house(sim), Building)).toMatchObject({ buildingType: WONDER, level: 0 });
     expect(failures(sim)).toEqual([

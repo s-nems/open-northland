@@ -1,9 +1,4 @@
-import {
-  decodeOriginalGoal,
-  decodeOriginalResult,
-  MapScript,
-  PLAYER_COLOR_NAMES,
-} from '@open-northland/data';
+import { MapScript, PLAYER_COLOR_NAMES } from '@open-northland/data';
 import { lowerScript, ScriptDocument } from '@open-northland/map-format';
 import { describe, expect, it } from 'vitest';
 import { liftScript } from '../../src/script/lift.js';
@@ -94,28 +89,6 @@ describe('a lifted script, lowered', () => {
     expect(back.document.seats.map((entry) => entry.color)).toEqual(['azure']);
   });
 
-  it('gives back the program the mission decoder read', () => {
-    const ini =
-      '[playerdata]\nplayer 0 1 1 0\n' +
-      ruleOf(
-        'active 1',
-        'successfullif 1',
-        'goal "TimeGone" 30',
-        'goal "FindPosByHumans" 200 12 8 4',
-        'result "SetHumanX" 0 "viking" "collector" 6 4 201 0 8',
-        'result "ExploreArea" 0 3 3 9',
-        'result "NoSuchResult" 1 2',
-        'result "ActivateMission" 0',
-      );
-    const [source] = scriptOf(ini).script.missions;
-    const [mission] = relowered(ini).script.missions;
-    expect(mission).toMatchObject({ active: true, successfullIf: 1, descriptionStringId: -1 });
-    expect(mission?.goals).toEqual(source?.goals.map((line) => decodeOriginalGoal(line)));
-    // The game does nothing for a result it does not know, so the lowered rule has none there.
-    const known = source?.results.filter((line) => line.values[0] !== 'NoSuchResult');
-    expect(mission?.results).toEqual(known?.map((line) => decodeOriginalResult(line)));
-  });
-
   it('lowers the typed rows in the order the game read them, the lost ones left out', () => {
     const ini =
       '[playerdata]\nplayer 0 1 1 0\n' +
@@ -140,6 +113,19 @@ describe('a lifted script, lowered', () => {
     // condition and a false one hold for none either.
     expect(script.missions[0]).toMatchObject({ successfullIf: 0 });
     expect(script.missions[0]?.goals).toEqual([{ opcode: 'TimeGone', seconds: 5 }, { opcode: 'False' }]);
+  });
+
+  it('lowers a plan task that makes a monster or a hero', () => {
+    const ini =
+      '[AIData]\nAI_SetCondition_True 0 0\n' +
+      'AI_MainTask_CreateCreatures 0 1 0 42 30 4 4 0 2 0\n' +
+      'AI_MainTask_CreateCreatures 0 1 0 1 42 4 4 0 2 0\n';
+    const { script, report } = relowered(ini);
+    expect(script.ai[0]?.tasks).toMatchObject([
+      { kind: 'createCreatures', tribe: 42, species: 8 },
+      { kind: 'createCreatures', tribe: 1, hero: 3 },
+    ]);
+    expect(report.lost).toEqual({});
   });
 
   it('gives each house its trades in the order the source wrote them', () => {

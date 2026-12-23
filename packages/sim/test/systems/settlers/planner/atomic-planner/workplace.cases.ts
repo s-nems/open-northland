@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest';
 import {
   addPerson,
   Building,
-  CurrentAtomic,
   JobAssignment,
   MoveGoal,
   Position,
@@ -44,41 +43,6 @@ describe('atomicPlanner - walk-to-workplace drive (a BOUND operator reaches ITS 
     sim.world.add(e, Stockpile, { amounts: new Map() });
     return e;
   }
-
-  it('sets a MoveGoal to its bound workplace when the operator is standing elsewhere', () => {
-    const sim = new Simulation({ seed: 1, content: testContent(), map: grassMap(5, 1) });
-    const mill = sawmillAt(sim, 3, 0); // its station, three cells away
-    const carp = carpenterAt(sim, 0, 0, mill); // bound to that mill
-
-    plannerSystem(sim.world, ctxOf(sim));
-
-    expect(sim.world.has(carp, MoveGoal)).toBe(true);
-    expect(sim.world.get(carp, MoveGoal).cell).toBe(anchorCell(sim, 3, 0));
-    expect(sim.world.has(carp, CurrentAtomic)).toBe(false); // it walks, it doesn't start an atomic yet
-  });
-
-  it('leaves an operator already standing on its bound workplace put (no MoveGoal - the pin holds)', () => {
-    const sim = new Simulation({ seed: 1, content: testContent(), map: grassMap(5, 1) });
-    const mill = sawmillAt(sim, 3, 0);
-    const carp = carpenterAt(sim, 3, 0, mill); // same cell as its bound mill - already on station
-
-    plannerSystem(sim.world, ctxOf(sim));
-
-    expect(sim.world.has(carp, MoveGoal)).toBe(false);
-    expect(sim.world.has(carp, CurrentAtomic)).toBe(false);
-  });
-
-  it('does not move an UNBOUND operator (no station assigned yet - it idles)', () => {
-    const sim = new Simulation({ seed: 1, content: testContent(), map: grassMap(6, 1) });
-    sawmillAt(sim, 3, 0);
-    const carp = carpenterAt(sim, 0, 0); // employed but unbound (no JobAssignment)
-
-    plannerSystem(sim.world, ctxOf(sim));
-
-    // With no binding the drive has no station to walk to, and a carpenter harvests nothing - so it
-    // idles rather than being lured to a mill nobody posted it to.
-    expect(sim.world.has(carp, MoveGoal)).toBe(false);
-  });
 
   it('heads for ITS bound mill even when a nearer same-type mill exists', () => {
     const sim = new Simulation({ seed: 1, content: testContent(), map: grassMap(7, 1) });

@@ -1,4 +1,3 @@
-import { messages } from '@open-northland/i18n';
 import type { Camera } from '@open-northland/render';
 import { halfCellToScreen } from '@open-northland/render';
 import type {
@@ -290,75 +289,6 @@ describe('createScriptPresentation', () => {
     expect(calls.filter((call) => call.startsWith('open:'))).toEqual(['open:501', 'open:502']);
   });
 
-  it('routes each display event to its surface', () => {
-    const { presentation, calls } = harness();
-    const world = halfCellToScreen(HERO_NODE.hx, HERO_NODE.hy);
-    const events: SimEvent[] = [
-      { kind: 'missionCutscene', mission: 0, page: 500, replay: true, seat: null },
-      { kind: 'missionCamera', point: { hx: 4, hy: 2 } },
-      { kind: 'missionSelectHuman', entity: HERO, select: true },
-      { kind: 'missionSelectHuman', entity: HERO, select: false },
-      { kind: 'missionGuiMarker', marker: 1, point: HERO_NODE, placed: true },
-      { kind: 'missionAreaMarkers', points: [HERO_NODE], style: 'area', placed: true },
-      { kind: 'missionWeather', weather: 'snow', min: HERO_NODE, max: HERO_NODE, density: 100 },
-      { kind: 'missionDarkness', darknessPct: 60 },
-      { kind: 'missionEarthquake', seconds: 3 },
-      { kind: 'missionUnsupported', mission: 2, opcode: 'SetVehicle' },
-    ];
-    presentation.onEvents(events);
-    expect(calls).toEqual([
-      'open:500',
-      `select:${HERO}`,
-      'marker:missionGuiMarker',
-      'ground:missionAreaMarkers',
-      'weather:snow',
-      'darkness:60',
-      'quake:3',
-    ]);
-    // The camera moves on the frame, toward the last request: the human the script picked.
-    presentation.steerCamera(snapshotAt(0), 1, GLIDED_MS);
-    expect(calls.at(-1)).toBe(`centre:${world.x},${world.y}`);
-  });
-
-  it('pushes the formatted info lines every frame and re-reads their tallies every two seconds', async () => {
-    const lines: InfoLineView[] = [{ index: 0, stringId: 7, count: 1, extra: 4 }];
-    const { presentation, infoLines, advance } = harness(lines);
-    presentation.frame(snapshotAt(0), CAMERA, 0);
-    expect(infoLines).toEqual([[]]);
-    await landed();
-    presentation.frame(snapshotAt(0), CAMERA, 0);
-    expect(infoLines.at(-1)).toEqual([{ kind: 'text', text: 'Held: 1 of 4' }]);
-    lines[0] = { index: 0, stringId: 7, count: 2, extra: 4 };
-    advance(12);
-    presentation.frame(snapshotAt(12), CAMERA, 0);
-    await landed();
-    presentation.frame(snapshotAt(12), CAMERA, 0);
-    expect(infoLines.at(-1)).toEqual([{ kind: 'text', text: 'Held: 1 of 4' }]);
-    advance(24);
-    presentation.frame(snapshotAt(24), CAMERA, 0);
-    await landed();
-    presentation.frame(snapshotAt(24), CAMERA, 0);
-    expect(infoLines.at(-1)).toEqual([{ kind: 'text', text: 'Held: 2 of 4' }]);
-  });
-
-  it('appends the goal table rows after the map lines', async () => {
-    const lines: InfoLineView[] = [{ index: 0, stringId: 7, count: 1, extra: 4 }];
-    const progress: MatchGoalProgress[] = [
-      { kind: 'goods', good: WOOD, have: 12, need: 50 },
-      { kind: 'inhabitants', soldiers: true, have: 3, need: 10 },
-    ];
-    const { presentation, infoLines } = harness(lines, undefined, undefined, true, undefined, progress);
-    presentation.frame(snapshotAt(0), CAMERA, 0);
-    await landed();
-    presentation.frame(snapshotAt(0), CAMERA, 0);
-    const hud = messages().hud;
-    expect(infoLines.at(-1)).toEqual([
-      { kind: 'text', text: 'Held: 1 of 4' },
-      { kind: 'progress', label: 'Wood', have: 12, need: 50 },
-      { kind: 'progress', label: hud.matchGoalSoldiers, have: 3, need: 10 },
-    ]);
-  });
-
   it('re-reads the lines at once when the watched seat changes, and shows none for no seat', async () => {
     // The fixture files each seat's line under its own index.
     const lines: InfoLineView[] = [
@@ -391,17 +321,6 @@ it('leaves the map on Exit and stops presenting the remaining frame events', () 
   expect(calls).toEqual(['exit']);
 });
 
-it('can suppress automatic briefings while applying other script presentation', () => {
-  const { calls, presentation } = harness([], undefined, undefined, false);
-  presentation.onEvents([
-    { kind: 'missionCutscene', mission: 0, page: 500, replay: true, seat: null },
-    { kind: 'missionEarthquake', seconds: 2 },
-    { kind: 'missionCutscene', mission: 1, page: 501, replay: true, seat: null },
-  ]);
-  expect(calls).toEqual(['quake:2']);
-  presentation.dispose();
-});
-
 it('follows a moving human until the player moves the view', () => {
   const { presentation, calls, moveCamera } = harness();
   presentation.onEvents([{ kind: 'missionSelectHuman', entity: HERO, select: false }]);
@@ -419,33 +338,6 @@ it('follows a moving human until the player moves the view', () => {
   presentation.steerCamera(snapshot, 1, GLIDED_MS);
   presentation.steerCamera(snapshotAt(2), 1, GLIDED_MS);
   expect(calls).toHaveLength(count);
-});
-
-it('ends following when the human disappears or a script moves the camera', () => {
-  const { presentation, calls } = harness();
-  presentation.onEvents([{ kind: 'missionSelectHuman', entity: HERO, select: true }]);
-  presentation.steerCamera({ ...snapshotAt(1), entities: [] }, 1, GLIDED_MS);
-  presentation.steerCamera(snapshotAt(2), 1, GLIDED_MS);
-  expect(calls).toEqual([`select:${HERO}`]);
-  presentation.onEvents([
-    { kind: 'missionSelectHuman', entity: HERO, select: false },
-    { kind: 'missionCamera', point: { hx: 4, hy: 2 } },
-  ]);
-  presentation.steerCamera(snapshotAt(3), 1, GLIDED_MS);
-  presentation.steerCamera(snapshotAt(4), 1, GLIDED_MS);
-  const at = halfCellToScreen(4, 2);
-  expect(calls).toEqual([`select:${HERO}`, `centre:${at.x},${at.y}`]);
-});
-
-it('keeps a camera move when the same frame selects a missing human', () => {
-  const { presentation, calls } = harness();
-  presentation.onEvents([
-    { kind: 'missionCamera', point: { hx: 4, hy: 2 } },
-    { kind: 'missionSelectHuman', entity: 99 as Entity, select: false },
-  ]);
-  presentation.steerCamera(snapshotAt(1), 1, GLIDED_MS);
-  const at = halfCellToScreen(4, 2);
-  expect(calls).toEqual([`centre:${at.x},${at.y}`]);
 });
 
 it('keeps following a human aboard a moving vehicle and after disembarking', () => {

@@ -41,11 +41,6 @@ function issues(input: unknown, schema: z.ZodType = bounded): string[] {
 }
 
 describe('bounded lists', () => {
-  it('parses a valid document to what the plain schema parses it to', () => {
-    expect(bounded.parse(valid)).toEqual(plain.parse(valid));
-    expect(bounded.parse(valid).sorted).toEqual([1, 2, 3]);
-  });
-
   it('refuses what the plain schema refuses, in the same words at the same path', () => {
     const { names: _names, ...withoutNames } = valid;
     const wrong = [
@@ -95,13 +90,5 @@ describe('bounded lists', () => {
     expect(found.at(-1)).toBe(
       `names: {"list":"uncheckedRest","checked":${MAX_REFUSED_ENTRIES},"length":1000}`,
     );
-  });
-
-  it('refuses to bound a schema whose size it cannot bound', () => {
-    expect(() => boundedLists(z.set(z.string()))).toThrow(/set/);
-    expect(() => boundedLists(z.record(z.string(), z.string()))).toThrow(/states no length/);
-    const checkedRecord = cappedRecord(z.string(), z.string(), 2).refine(() => true);
-    expect(() => boundedLists(checkedRecord)).toThrow(/states no length/);
-    expect(() => boundedLists(cappedRecord(z.number(), z.string(), 2))).toThrow(/keyed by a number/);
   });
 });

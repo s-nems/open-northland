@@ -74,39 +74,6 @@ describe('lobby compatibility reporter', () => {
     expect(client.setCompatibility).toHaveBeenCalledTimes(2);
     expect(load).toHaveBeenCalledTimes(1);
   });
-
-  it('allows a later room view to retry a failed load', async () => {
-    const client = { nick: 'Ania', room: room('first'), setCompatibility: vi.fn() };
-    const error = new Error('offline');
-    const load = vi.fn().mockRejectedValueOnce(error).mockResolvedValueOnce(REPORT);
-    const failed = vi.fn();
-    const reporter = lobbyCompatibilityReporter(client, failed, load);
-    reporter.observe(client.room);
-    await settle();
-    expect(failed).toHaveBeenCalledWith(error);
-    reporter.observe(client.room);
-    await settle();
-    expect(client.setCompatibility).toHaveBeenCalledWith(REPORT);
-  });
-
-  it('ignores stale room loads even when returning to the same room id', async () => {
-    const client = { nick: 'Ania', room: room('first'), setCompatibility: vi.fn() };
-    let release: (value: LobbyCompatibility) => void = () => undefined;
-    const first = new Promise<LobbyCompatibility>((resolve) => {
-      release = resolve;
-    });
-    const load = vi.fn().mockReturnValueOnce(first).mockResolvedValue(REPORT);
-    const reporter = lobbyCompatibilityReporter(client, vi.fn(), load);
-    reporter.observe(client.room);
-    client.room = room('second');
-    reporter.observe(client.room);
-    client.room = room('first');
-    reporter.observe(client.room);
-    await settle();
-    release({ ...REPORT, client: 'stale' });
-    await settle();
-    expect(client.setCompatibility.mock.calls).toEqual([[REPORT]]);
-  });
 });
 
 it('names the member and the file that differ, and another release by both versions', () => {

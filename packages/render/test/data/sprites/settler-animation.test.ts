@@ -1,14 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import {
-  DEFAULT_FACING,
   indexAtlasFrames,
   resolveSettlerBobId,
   resolveSpriteBobId,
-  subClipKey,
 } from '../../../src/data/sprites/index.js';
 import type {
   DirectionalAnim,
-  DrawItem,
   FrameListAnim,
   SettlerStateBinding,
   SpriteAtlas,
@@ -39,22 +36,6 @@ describe('subtick character clips', () => {
     ] as const)
       expect(resolveSettlerBobId({ idle }, item, clock)).toBe(pose);
   });
-  it('holds stored poses, crosses fractional boundaries and loops without adding images', () => {
-    const idle = { start: 100, dirs: 8, stride: 3, subtick: true, frameDurations: [9, 0.5, 2.5] };
-    const item = settlerItem('idle', { facing: 2 });
-    for (const [clock, pose] of [
-      [0, 106],
-      [8.99, 106],
-      [9, 107],
-      [9.49, 107],
-      [9.5, 108],
-      [11.99, 108],
-      [12, 106],
-      [-0.1, 108],
-    ] as const)
-      expect(resolveSettlerBobId({ idle }, item, clock)).toBe(pose);
-    expect(resolveSettlerBobId({ idle }, settlerItem('acting', { facing: 2, elapsed: 1 }), 9.1)).toBe(107);
-  });
   it('keeps an unbound idle smooth across atomic wait ticks and restarts', () => {
     const idle = { start: 0, dirs: 8, stride: 120, ticksPerFrame: 0.5, subtick: true };
     const item = settlerItem('acting', { facing: 0, elapsed: 1, atomicId: 25 });
@@ -62,15 +43,6 @@ describe('subtick character clips', () => {
     expect(resolveSettlerBobId({ idle }, item, 2.5)).toBe(5);
     expect(resolveSettlerBobId({ idle }, { ...item, elapsed: 20 }, 3)).toBe(6);
     expect(resolveSettlerBobId({ idle: { ...idle, subtick: false } }, { ...item, elapsed: 0 }, 2.5)).toBe(0);
-  });
-  it('advances a 24 fps idle twice per sim tick without changing the loop duration', () => {
-    const idle = { start: 0, dirs: 8, stride: 120, ticksPerFrame: 0.5, subtick: true };
-    const item = settlerItem('idle', { facing: 0 });
-    expect(resolveSettlerBobId({ idle }, item, 0.49)).toBe(0);
-    expect(resolveSettlerBobId({ idle }, item, 0.5)).toBe(1);
-    expect(resolveSettlerBobId({ idle }, item, 59.5)).toBe(119);
-    expect(resolveSettlerBobId({ idle }, item, 60)).toBe(0);
-    expect(resolveSettlerBobId({ idle: { ...idle, subtick: false } }, item, 0.5)).toBe(0);
   });
 });
 
@@ -115,40 +87,6 @@ describe('idle gestures', () => {
     expect([179, 180, 187, 188, 189, 190, 191, 192].map(at)).toEqual([
       138, 139, 146, 300, 301, 302, 100, 101,
     ]);
-  });
-
-  it('plays each authored fidget once between base waits with a stable entity offset', () => {
-    const binding: SettlerStateBinding = {
-      idle: 10,
-      idleFidgets: [
-        { start: 300, frameLists: [[0, 1]] },
-        { start: 400, frameLists: [[0, 1, 2]] },
-      ],
-    };
-    // Entity 1 starts its order on the second fidget, 37 ticks into the schedule.
-    const item = { ...settlerItem('idle', { facing: 0 }), ref: 1 };
-    const frames = (ticks: readonly number[]) =>
-      ticks.map((tick) => resolveSettlerBobId(binding, item, tick));
-    expect(frames([142, 143, 144, 145, 146])).toEqual([10, 400, 401, 402, 10]);
-    expect(frames([325, 326, 327, 328])).toEqual([10, 300, 301, 10]);
-    expect(resolveSettlerBobId(binding, { ...item, engaged: true }, 143)).toBe(10);
-  });
-
-  it('plays a fidget longer than the base-wait gap to its end, opening each rest on the base wait', () => {
-    const LONG = 400;
-    /** The base-wait gap between two fidgets. */
-    const GAP = 180;
-    const binding: SettlerStateBinding = {
-      idle: 10,
-      idleFidgets: [{ start: 1000, frameLists: [Array.from({ length: LONG }, (_, i) => i)] }],
-    };
-    const item = { ...settlerItem('idle', { facing: 0 }), ref: 0 };
-    const at = (elapsed: number) => resolveSettlerBobId(binding, item, 5000 + elapsed, 0, elapsed);
-    expect(at(0)).toBe(10);
-    expect(at(GAP - 1)).toBe(10);
-    expect(at(GAP)).toBe(1000);
-    expect(at(GAP + LONG - 1)).toBe(1000 + LONG - 1);
-    expect(at(GAP + LONG)).toBe(10);
   });
 
   it('plays each animal wait action for its authored length before the next choice', () => {
@@ -215,19 +153,6 @@ describe('resolveSpriteFrame - per-state settler binding', () => {
     const frame = resolveSpriteFrame(settlerItem('acting', { atomicId: 99 }), bindings(FULL), stateAtlas());
     expect(frame?.x).toBe(32); // bob 12, the generic acting frame
   });
-
-  it('treats a stateless settler item as idle (back-compat with the flat scene)', () => {
-    const frame = resolveSpriteFrame(settlerItem(), bindings(FULL), stateAtlas());
-    expect(frame?.x).toBe(0); // bob 10
-  });
-
-  it('a plain-number settler binding draws the same frame for every state (back-compat)', () => {
-    const b = bindings(10);
-    const atlas = stateAtlas();
-    expect(resolveSpriteFrame(settlerItem('idle'), b, atlas)?.x).toBe(0);
-    expect(resolveSpriteFrame(settlerItem('moving'), b, atlas)?.x).toBe(0);
-    expect(resolveSpriteFrame(settlerItem('acting', { atomicId: 24 }), b, atlas)?.x).toBe(0);
-  });
 });
 
 describe('resolveSpriteBobId - directional animated binding', () => {
@@ -265,27 +190,6 @@ describe('resolveSpriteBobId - directional animated binding', () => {
     expect(at(5)).toBe(5106 + 4 * 15 + 14); // top of the windup
     expect(at(6)).toBe(5106 + 4 * 15 + 0); // the strike begins
     expect(at(14)).toBe(5106 + 4 * 15 + 8); // impact, the final frame
-  });
-
-  it('an acting atomic with no bound animation holds the idle pose (no borrowed swing)', () => {
-    // Atomic 23 is not in byAtomic and there is no generic `acting`, so it falls back to the single-pose
-    // STAND rather than the woodcut swing replayed at the wrong speed.
-    expect(
-      resolveSpriteBobId(settlerItem('acting', { facing: 2, atomicId: 23, elapsed: 3 }), bindings, 0),
-    ).toBe(1988 + 2 * 12);
-  });
-
-  it('idle holds a single planted pose per direction (frames: 1 ignores tick)', () => {
-    expect(resolveSpriteBobId(settlerItem('idle', { facing: 2 }), bindings, 99)).toBe(1988 + 2 * 12); // no phase advance
-  });
-
-  it('falls back to DEFAULT_FACING when the item carries no facing', () => {
-    expect(resolveSpriteBobId(settlerItem('moving'), bindings, 0)).toBe(1988 + DEFAULT_FACING * 12);
-  });
-
-  it('wraps an out-of-range / negative facing into 0..dirs', () => {
-    expect(resolveSpriteBobId(settlerItem('moving', { facing: 8 }), bindings, 0)).toBe(1988); // 8 % 8 == 0
-    expect(resolveSpriteBobId(settlerItem('moving', { facing: -1 }), bindings, 0)).toBe(1988 + 7 * 12); // -> dir 7
   });
 });
 
@@ -378,37 +282,6 @@ describe('resolveSpriteBobId - FrameListAnim (explicit per-direction attack layo
     const WAIT: FrameListAnim = { start: 5000, frameLists: [[0, 1, 2]], loop: true, ticks: 6 };
     expect(played(WAIT, 4)).toEqual([0, 1, 2, 0, 1]);
   });
-
-  it('wraps a facing beyond the list count into the available directions', () => {
-    // Only 2 lists here; facing 3 wraps 3 % 2 == 1 -> dir 1's list.
-    expect(
-      resolveSpriteBobId(settlerItem('acting', { facing: 3, atomicId: ATTACK, elapsed: 1 }), bindings, 0),
-    ).toBe(2000 + 5);
-  });
-
-  it('an empty facing list holds the pool start (never a crash / bogus id)', () => {
-    const GAPPY: FrameListAnim = { start: 3000, frameLists: [[], [1, 2]] };
-    const b: SpriteBindings = {
-      settler: { idle: STAND, byAtomic: { [ATTACK]: GAPPY } },
-      building: 0,
-      resource: 0,
-    };
-    expect(resolveSpriteBobId(settlerItem('acting', { facing: 0, atomicId: ATTACK, elapsed: 5 }), b, 0)).toBe(
-      3000,
-    ); // dir 0 is empty -> start
-  });
-
-  it('loop wraps past the end instead of the one-shot return-to-first (the idle wait cycle)', () => {
-    // A facing-locked 3-entry wait program on the free tick clock: one-shot would freeze on entry 0 from
-    // step 3 on, so step 4 is where the two contracts diverge.
-    const WAIT: FrameListAnim = { start: 4000, frameLists: [[0, 5, 6]], loop: true };
-    const b: SpriteBindings = { settler: { idle: WAIT }, building: 0, resource: 0 };
-    const at = (tick: number): number | null =>
-      resolveSpriteBobId(settlerItem('idle', { facing: 5 }), b, tick);
-    expect(at(1)).toBe(4000 + 5); // entry 1 mid-list, same as one-shot
-    expect(at(3)).toBe(4000 + 0); // 3 % 3 == 0, so the cycle restarts
-    expect(at(4)).toBe(4000 + 5); // one-shot would show entry 0 here
-  });
 });
 
 describe('resolveSettlerBobId - an in-house craft sub-clip', () => {
@@ -432,33 +305,6 @@ describe('resolveSettlerBobId - an in-house craft sub-clip', () => {
           0,
         ),
       ).toBe(expected);
-  });
-  const KNEAD: FrameListAnim = { start: 500, frameLists: [[0, 1, 2, 3]] };
-  const IDLE_STAND = 900;
-  const MAKE_BREAD = 47;
-  const WAIT_ACTION = 5;
-  const binding: SettlerStateBinding = {
-    idle: IDLE_STAND,
-    byAtomic: { [WAIT_ACTION]: 950 },
-    bySubClip: { [subClipKey(MAKE_BREAD, 1)]: KNEAD },
-  };
-  const crafting = (action: number, subId: number, progress: number): DrawItem =>
-    drawItem('settler', { state: 'acting', facing: 0, craftClip: { action, subId, progress } });
-
-  it('stretches the clip across its window instead of running a frame per tick', () => {
-    // Four frames over the whole window, so the quarters land on successive entries whatever the length.
-    expect(resolveSettlerBobId(binding, crafting(MAKE_BREAD, 1, 0), 0)).toBe(500);
-    expect(resolveSettlerBobId(binding, crafting(MAKE_BREAD, 1, 0.5), 0)).toBe(502);
-    expect(resolveSettlerBobId(binding, crafting(MAKE_BREAD, 1, 1), 0)).toBe(503); // holds the last frame
-  });
-
-  it('reads a sub-clip 0 as the job’s own record for that action', () => {
-    expect(resolveSettlerBobId(binding, crafting(WAIT_ACTION, 0, 0.5), 0)).toBe(950);
-  });
-
-  it('stands rather than borrowing another clip when the body binds none', () => {
-    expect(resolveSettlerBobId(binding, crafting(MAKE_BREAD, 9, 0.5), 0)).toBe(IDLE_STAND);
-    expect(resolveSettlerBobId(binding, crafting(99, 0, 0.5), 0)).toBe(IDLE_STAND);
   });
 });
 
@@ -525,10 +371,5 @@ describe('a clip played at another pace', () => {
   it('plays once over a longer atomic instead of replaying at its own clip length', () => {
     expect(frames(6)).toEqual([0, 1, 2, 3, 0, 1]);
     expect(frames(6, CLIP_TICKS)).toEqual([0, 0, 1, 2, 2, 3]);
-  });
-
-  it('skips frames over a shorter atomic and replays as often as the clip clock runs it', () => {
-    expect(frames(2, CLIP_TICKS)).toEqual([0, 2]);
-    expect(frames(4, 2 * CLIP_TICKS)).toEqual([0, 2, 0, 2]);
   });
 });

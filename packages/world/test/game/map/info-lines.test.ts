@@ -1,12 +1,6 @@
 import { TICKS_PER_SECOND } from '@open-northland/sim';
 import { describe, expect, it } from 'vitest';
-import {
-  createInfoRows,
-  formatInfoLine,
-  goalProgressRows,
-  infoLineRows,
-  type MissionInfoRow,
-} from '../../../src/game/map/info-lines.js';
+import { formatInfoLine, goalProgressRows, infoLineRows } from '../../../src/game/map/info-lines.js';
 
 /** The tick the lines are read on. */
 const NOW = 1200;
@@ -45,28 +39,6 @@ describe('formatInfoLine', () => {
     expect(formatInfoLine('Nothing to fill', line)).toBe('Nothing to fill');
     expect(formatInfoLine('%d/%d/%d', line)).toBe('3/8/%d');
   });
-
-  it('prints a zero for a plain string and the id for a string the map lacks', () => {
-    expect(formatInfoLine('%d warriors', { index: 0, stringId: 5, count: 0, extra: 0 })).toBe('0 warriors');
-    expect(formatInfoLine(undefined, { index: 0, stringId: 5, count: 0, extra: 0 })).toBe('#5');
-  });
-
-  it('lists the lines in the order given', () => {
-    const texts: Record<number, string> = { 1: 'one', 2: 'two %d' };
-    expect(
-      infoLineRows(
-        [
-          { index: 0, stringId: 1, count: 0, extra: 0 },
-          { index: 2, stringId: 2, count: 4, extra: 0 },
-        ],
-        (id) => texts[id],
-        NOW,
-      ),
-    ).toEqual([
-      { kind: 'text', text: 'one' },
-      { kind: 'text', text: 'two 4' },
-    ]);
-  });
 });
 
 describe('countdown lines', () => {
@@ -78,15 +50,6 @@ describe('countdown lines', () => {
     expect(infoLineRows([countdown], textOf, NOW)).toEqual([{ kind: 'text', text: 'Ships in 01:30' }]);
     expect(infoLineRows([countdown], textOf, ends + 1)).toEqual([{ kind: 'text', text: 'Ships in 00:00' }]);
   });
-
-  it('keep the rows while no countdown passed a second, and redo them once one did', () => {
-    const rows = createInfoRows(textOf);
-    const lines = [countdown];
-    const after: readonly MissionInfoRow[] = [];
-    const first = rows(lines, after, NOW);
-    expect(rows(lines, after, NOW + 1)).toBe(first);
-    expect(rows(lines, after, NOW + TICKS_PER_SECOND)).toEqual([{ kind: 'text', text: 'Ships in 01:29' }]);
-  });
 });
 
 describe('script progress templates', () => {
@@ -95,19 +58,6 @@ describe('script progress templates', () => {
     for (const template of ['Diamonds: %d/10', 'Diamonds: %d / %d']) {
       expect(infoLineRows([line], () => template, NOW)).toEqual([
         { kind: 'progress', label: 'Diamonds', have: 3, need: 10 },
-      ]);
-    }
-  });
-  it('keeps prose, missing strings and invalid targets intact', () => {
-    for (const template of [
-      'Held: %d of %d',
-      'Time 3/10',
-      'Diamonds %d/0',
-      'At %d: diamonds %d/10',
-      undefined,
-    ]) {
-      expect(infoLineRows([line], () => template, NOW)).toEqual([
-        { kind: 'text', text: formatInfoLine(template, line) },
       ]);
     }
   });

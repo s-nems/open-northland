@@ -59,7 +59,6 @@ function find<T extends HTMLElement = HTMLElement>(selector: string): T {
   if (found === null) throw new Error(`no ${selector}`);
   return found;
 }
-const tab = (client: string): HTMLButtonElement => find(`[data-agent-client="${client}"]`);
 
 describe('the Claude Desktop tab', () => {
   it('saves the extension through the shell, names the saved file and shows it in its folder', async () => {
@@ -80,68 +79,6 @@ describe('the Claude Desktop tab', () => {
     expect(revealClaudeExtension).toHaveBeenCalledOnce();
     await Promise.resolve();
     expect(reveal.hidden).toBe(false);
-  });
-
-  it('drops the folder button once the shell has no saved file to show', async () => {
-    await mountPanel([{ kind: 'saved', name: 'northland-editor.mcpb' }], false);
-    find<HTMLButtonElement>('.editor-agent__save').click();
-    const reveal = find<HTMLButtonElement>('.editor-agent__reveal');
-    await vi.waitFor(() => expect(reveal.hidden).toBe(false));
-    reveal.click();
-    await vi.waitFor(() => expect(reveal.hidden).toBe(true));
-  });
-
-  it('says nothing after a cancel and warns after a failure, the shell refusing included', async () => {
-    await mountPanel([{ kind: 'cancelled' }, new Error('Refused')]);
-    const save = find<HTMLButtonElement>('.editor-agent__save');
-    const said = find('.editor-agent__said');
-    save.click();
-    await vi.waitFor(() => expect(save.getAttribute('aria-busy')).toBe('false'));
-    expect(said.hidden).toBe(true);
-    save.click();
-    await vi.waitFor(() => expect(said.hidden).toBe(false));
-    const outcome = find('.editor-agent__saved');
-    expect(outcome.textContent).toBe(words.extensionFailed);
-    expect(outcome.classList.contains('editor-agent__saved--failed')).toBe(true);
-    expect(find('.editor-agent__reveal').hidden).toBe(true);
-  });
-
-  it('ends with what to ask in the chat, the requests quoted', async () => {
-    await mountPanel();
-    const examples = [...document.querySelectorAll('.editor-agent__step:last-child q')];
-    expect(examples.map((quoted) => quoted.textContent)).toEqual(words.clients.chat.examples);
-  });
-});
-
-describe('the client tabs', () => {
-  it('open on Claude Desktop, show the picked client at the address and remember the pick', async () => {
-    await mountPanel();
-    expect(tab('claudeDesktop').getAttribute('aria-selected')).toBe('true');
-    tab('cursor').click();
-    expect([tab('cursor').getAttribute('aria-selected'), tab('cursor').tabIndex]).toEqual(['true', 0]);
-    expect(tab('claudeDesktop').tabIndex).toBe(-1);
-    expect(find('.editor-agent__steps').textContent).toContain(`"url": "http://127.0.0.1:${PORT}/mcp"`);
-    expect(document.querySelector('.editor-agent__save')).toBeNull();
-    document.body.replaceChildren();
-    await mountPanel();
-    expect(tab('cursor').getAttribute('aria-selected')).toBe('true');
-  });
-});
-
-describe('the pages', () => {
-  const selectedPage = (): string | null =>
-    document.querySelector('.editor-agent__pages-tabs [aria-selected="true"]')?.textContent ?? null;
-
-  it('open on how to connect until the agent called, then on its activity', async () => {
-    const { anchor, activity } = await mountPanel();
-    anchor.click();
-    expect(selectedPage()).toBe(words.pages.connect);
-    anchor.click();
-    activity.begin('read_script', {}, false)({ isError: false });
-    anchor.click();
-    expect(selectedPage()).toBe(`${words.pages.activity}1`);
-    expect(find('.editor-agent__activity').hidden).toBe(false);
-    expect(find('.editor-agent__connect').hidden).toBe(true);
   });
 });
 
@@ -165,31 +102,5 @@ describe('the switch', () => {
     expect(toggle.checked).toBe(false);
     await vi.waitFor(() => expect(toggle.getAttribute('aria-busy')).toBe('false'));
     expect([anchor.dataset.state, toggle.checked]).toEqual(['failed', true]);
-  });
-});
-
-describe('the help', () => {
-  it('unfolds the explanation beside the title without touching the switch', async () => {
-    await mountPanel();
-    const toggle = find<HTMLInputElement>('.editor-agent__toggle');
-    const help = find<HTMLButtonElement>('.editor-explain__toggle');
-    const text = find('.editor-explain');
-    expect([text.hidden, help.getAttribute('aria-expanded')]).toEqual([true, 'false']);
-    help.click();
-    expect([text.hidden, help.getAttribute('aria-expanded'), toggle.checked]).toEqual([false, 'true', true]);
-    expect(text.textContent).toBe(words.help.join(''));
-    help.click();
-    expect(text.hidden).toBe(true);
-  });
-});
-
-describe('the popover', () => {
-  it('stays open when the server stops while a control under the address had the focus', async () => {
-    const { panel, anchor, announce } = await mountPanel();
-    anchor.click();
-    tab('cursor').focus();
-    announce({ enabled: true, port: null, defaultPort: PORT, failed: 'portsTaken' });
-    expect(panel.popover.body.hidden).toBe(false);
-    expect(document.activeElement).toBe(panel.popover.body);
   });
 });

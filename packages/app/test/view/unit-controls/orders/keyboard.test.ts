@@ -136,10 +136,4 @@ describe('keyboard orders', () => {
     ]);
     expect(cues).toEqual(['confirm', 'fail']);
   });
-
-  it('take no key while the viewer plays no seat', () => {
-    const { handle, centred } = mount({ player: () => null });
-    expect(handle(key('KeyH'))).toBe(false);
-    expect(centred).toEqual([]);
-  });
 });

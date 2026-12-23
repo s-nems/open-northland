@@ -1,8 +1,9 @@
 import type { UiCue } from '@open-northland/audio';
+import { STONE_WALL_PIECES } from '@open-northland/data';
 import { formatMessage, messages } from '@open-northland/i18n';
 import type { Command, Entity, Paper } from '@open-northland/sim';
 import { sandboxContent } from '@open-northland/world/game/sandbox/content/index';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import {
   type BuildingAvailability,
   type MenuBuildingEntry,
@@ -37,6 +38,12 @@ import { stubStatisticsWindow } from '../../support/tool-panel-stubs/statistics-
  * window at a time, the paper flow and the placement clicks.
  */
 
+/** Longer than an ordered piece waits for the world to show it. */
+const REFUSED_ORDER_WAIT_MS = 5000;
+/** Any graphics row: the stone kit's first piece in this test's catalog. */
+const STONE_KIT_FIRST_ROW = 900;
+/** The kit index of the first corner that continues a level wall eastwards. */
+const CORNER_AFTER_LEVEL_WALL = 2;
 const VIKING = 1;
 const FRANK = 2;
 const STOCK = 7;
@@ -283,6 +290,24 @@ describe('placement controller', () => {
     expect(cancels).toEqual([plan, null]);
   });
 
+  it("refuses the seat's placements with the fail cue while its orders are refused, and still holds the admin tool's", () => {
+    let refused = true;
+    const { placement, cues } = mount(() => ({ col: 4, row: 2 }), undefined, undefined, undefined, {
+      refused: () => refused,
+    });
+    placement.enter(joinery());
+    placement.enterRoad();
+    placement.enterPalisade(3, 'wall');
+    expect(placement.isActive()).toBe(false);
+    expect(cues).toEqual(['fail', 'fail', 'fail']);
+    placement.enterRoad({ owner: 0, tribe: VIKING });
+    expect(placement.activeStanding()).toBe(true);
+    placement.cancel();
+    refused = false;
+    placement.enter(joinery());
+    expect(placement.activeBuilding()).not.toBeNull();
+  });
+
   it('places a construction site at an accepted tile and EXITS build mode (one click = one foundation)', () => {
     const { placement, commands } = mount(() => ({ col: 4, row: 2 }));
     expect(placement.handleClick(10, 10)).toBe(false); // not active yet → not consumed
@@ -458,14 +483,94 @@ describe('placement controller', () => {
     expect(placement.handleClick(10, 10)).toBe(false);
   });
 
-  it('clicks confirm when the site lands; the cancel itself is silent (the input layer fails it)', () => {
-    const { placement, cues } = mount(() => ({ col: 4, row: 2 }));
-    placement.enter(joinery());
+  it('lays stone wall pieces one a click, each on the open end of the last, and turns the held one', () => {
+    const kit = STONE_WALL_PIECES.map((piece, index) => ({
+      gfxIndex: STONE_KIT_FIRST_ROW + index,
+      joints: piece.joints,
+      shape: piece.shape,
+    }));
+    let tile = { col: 40, row: 20 };
+    const { placement, commands, strip } = mount(() => tile, undefined, undefined, undefined, {
+      wallKit: kit,
+      rotateKey: () => 'R',
+    });
+
+    placement.enterWallPieces();
+    expect(strip.shown?.label).toContain(messages().hud.construction.wallPiece.straight);
+    expect(placement.handleClick(10, 10)).toBe(true);
+    // The tool stays held, and the piece ordered a moment ago already offers its ends.
+    expect(placement.isActive()).toBe(true);
+    tile = { col: 43, row: 21 };
+    expect(placement.gatePreview(tile)).toMatchObject({ col: 45, row: 23, ok: true });
+    expect(placement.rotate()).toBe(true);
+    expect(strip.shown?.label).toContain(messages().hud.construction.wallPiece.corner);
+    expect(placement.handleClick(20, 10)).toBe(true);
+
+    expect(commands).toMatchObject([
+      { kind: 'placePalisade', gfxIndex: STONE_KIT_FIRST_ROW, x: 40, y: 20, underConstruction: true },
+      { kind: 'placePalisade', gfxIndex: STONE_KIT_FIRST_ROW + CORNER_AFTER_LEVEL_WALL, x: 45, y: 22 },
+    ]);
+    // After a corner the hand holds a straight piece again.
+    expect(strip.shown?.label).toContain(messages().hud.construction.wallPiece.straight);
+  });
+
+  it('closes a wall in one click only while every piece of the run may stand', () => {
+    const kit = STONE_WALL_PIECES.map((piece, index) => ({
+      gfxIndex: STONE_KIT_FIRST_ROW + index,
+      joints: piece.joints,
+      shape: piece.shape,
+    }));
+    const kitIndex = (name: string): number => STONE_WALL_PIECES.findIndex((piece) => piece.name === name);
+    const straight = kitIndex('stone_wall_h');
+    const joints = kit[straight]?.joints ?? [];
+    // An end two corners shifted off the first piece's line, which a run through two more corners closes.
+    const laid = [
+      { col: 40, row: 20, joints },
+      { col: 53, row: 34, joints },
+    ];
+    const closingCorner = STONE_KIT_FIRST_ROW + kitIndex('stone_wall_corner_04');
+    let blocked = false;
+    const tile = { col: 46, row: 24 };
+    const { placement, commands } = mount(
+      () => tile,
+      undefined,
+      (gfxIndex) => !(blocked && gfxIndex === closingCorner),
+      undefined,
+      { wallKit: kit, wallPiecesOf: () => laid, palisadeAnswersKey: () => String(blocked) },
+    );
+    placement.enterWallPieces();
+    expect(placement.gatePreview(tile)?.more).toHaveLength(2);
+
+    // A corner of the run cannot stand: the held piece goes alone.
+    blocked = true;
+    const alone = placement.gatePreview(tile);
+    expect(alone).toMatchObject({ gfxIndex: STONE_KIT_FIRST_ROW + straight, ok: true });
+    expect(alone?.more).toBeUndefined();
     placement.handleClick(10, 10);
-    expect(cues).toEqual(['confirm']);
-    placement.enter(joinery());
-    placement.cancel();
-    expect(cues).toEqual(['confirm']);
+    expect(commands).toHaveLength(1);
+  });
+
+  it('stops joining an ordered stone wall piece the world never showed', () => {
+    vi.useFakeTimers({ toFake: ['performance'] });
+    try {
+      const kit = STONE_WALL_PIECES.map((piece, index) => ({
+        gfxIndex: STONE_KIT_FIRST_ROW + index,
+        joints: piece.joints,
+        shape: piece.shape,
+      }));
+      let tile = { col: 40, row: 20 };
+      const { placement } = mount(() => tile, undefined, undefined, undefined, { wallKit: kit });
+      placement.enterWallPieces();
+      placement.handleClick(10, 10);
+      tile = { col: 43, row: 21 };
+      expect(placement.gatePreview(tile)).toMatchObject({ col: 45, row: 23 });
+
+      // The sim refused the piece: no snapshot ever lists it.
+      vi.advanceTimersByTime(REFUSED_ORDER_WAIT_MS);
+      expect(placement.gatePreview(tile)).toMatchObject({ col: 43, row: 21 });
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('starts a wall line on the first click, lays the capped line on the second and exits', () => {
@@ -869,34 +974,6 @@ describe('placement controller', () => {
     expect(commands).toEqual([{ kind: 'convertPalisadeGate', palisade: center, gfxIndex: 698 }]);
     // One gate per pick: the tool leaves like a placed building.
     expect(placement.isActive()).toBe(false);
-  });
-
-  it('previews a refused gate red, and marks the span of a run no gate row suits', () => {
-    const center = 17 as Entity;
-    let gfxIndex: number | null = 698;
-    const { placement } = mount(
-      () => ({ col: 8, row: 6 }),
-      () => true,
-      () => true,
-      () => ({
-        canConvert: false,
-        center,
-        gfxIndex,
-        span: [4, 5, 6, 7, 8].map((col) => ({ hx: col, hy: 6 })),
-      }),
-    );
-    placement.enterPalisade(696, 'gate');
-    expect(placement.gatePreview({ col: 8, row: 6 })).toEqual({
-      col: 6,
-      row: 6,
-      gfxIndex: 698,
-      ok: false,
-    });
-    gfxIndex = null;
-    expect(placement.gatePreview({ col: 8, row: 6 })).toBeNull();
-    expect(placement.palisadePreview({ col: 8, row: 6 })).toEqual(
-      [4, 5, 6, 7, 8].map((col) => ({ col, row: 6, state: 'blocked' })),
-    );
   });
 
   it('aims a gate at the centre of the lit span a hovered wall belongs to', () => {

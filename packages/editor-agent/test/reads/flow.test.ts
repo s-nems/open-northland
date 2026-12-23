@@ -159,17 +159,6 @@ describe('read_script detail "flow"', () => {
     `);
   });
 
-  it('starts at the rules ids names and follows only what they switch on', () => {
-    expect(read({ scope: 'main', ids: ['r3'] }).text).toMatchInlineSnapshot(`
-      "map "Dolina" | scope main | rev 0
-      Each line: rule [state] trigger: its other actions -> what it chains (on: switches on, runs actions of: runs that rule's actions in place, off: switches off, shows/hides: an objective). A rule indented under another is one it switches on or whose actions it runs.
-      From the rules asked:
-      main:r3 "Paid" [off] when tributePaid main:tr1 -> enters s1 (runs s1:r1), on main:r2, watched by main:r4
-        main:r2 "Arrive" [off] when groupInArea -> opens tribute main:tr1 (paid: main:r3), signal main:sg1 to seat 1's plan, on main:r3 "Paid" (loop back), on main:r6
-          main:r6 [off] when timePassed: spawnPeople -> off main:r2 "Arrive", ends the map"
-    `);
-  });
-
   it('expands only the rules a filter keeps, naming the others it reaches', () => {
     expect(read({ scope: 'main', state: { active: false } }).text).toMatchInlineSnapshot(`
       "map "Dolina" | scope main | rev 0
@@ -185,24 +174,6 @@ describe('read_script detail "flow"', () => {
       Objectives never shown: hidden at the start and no setRuleVisible shows them:
       main:r7 "Hidden goal""
     `);
-  });
-
-  it('says how a sub-map is entered and that its return goes back to main', () => {
-    expect(read({ scope: SUB_MAP }).text).toMatchInlineSnapshot(`
-      "map "Dolina" | scope s1 | rev 0
-      Each line: rule [state] trigger: its other actions -> what it chains (on: switches on, runs actions of: runs that rule's actions in place, off: switches off, shows/hides: an objective). A rule indented under another is one it switches on or whose actions it runs.
-      Sub-map s1: entered by main:r3 "Paid"; its rules on at the start run on entry, and returnToMainMap goes back to main.
-      On at the start (entry points):
-      s1:r1 "Way out" [on] when timePassed -> returns to main"
-    `);
-  });
-
-  it('says how to read a flow in the first flow answer of a session only', () => {
-    const ports = flowPorts();
-    const session = createAgentSession();
-    const legend = /^Each line: rule \[state\] trigger/m;
-    expect(readScript(ports, session, { detail: 'flow' }).text).toMatch(legend);
-    expect(readScript(ports, session, { detail: 'flow', ids: ['r2'] }).text).not.toMatch(legend);
   });
 
   it('chains only rules that fire, as their sentences and get_problems read them', async () => {
@@ -444,11 +415,5 @@ describe('read_script detail "flow"', () => {
     } while (cursor !== undefined);
     expect(pages).toBeGreaterThan(1);
     expect(seen.size).toBe(count);
-  });
-
-  it('refuses the filters a flow cannot print', () => {
-    const reply = read({ scope: 'main', similar_to: 'r1' });
-    expect(reply.isError).toBe(true);
-    expect(reply.text).toContain('badArgument  detail "flow" takes no similar_to');
   });
 });

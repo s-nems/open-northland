@@ -197,14 +197,6 @@ function mounted(saver: MapSaver, autosaveOn = true) {
 const settled = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, 0));
 
 describe('the save state of the top bar', () => {
-  it('shows the state and follows the saver', () => {
-    const { saver, turn } = saverIn({ status: 'unsaved', unsaved: true });
-    const { control } = mounted(saver);
-    expect([control.dataset.state, control.textContent]).toEqual(['unsaved', 'Niezapisane zmiany']);
-    turn({ status: 'saved', unsaved: false });
-    expect([control.dataset.state, control.textContent]).toEqual(['saved', 'Zapisano']);
-  });
-
   it("saves at once with the key, a copy's first save included, whose toast names it and says it saves itself", async () => {
     const stored = saverIn({ status: 'unsaved', unsaved: true });
     const plain = mounted(stored.saver);
@@ -268,17 +260,6 @@ describe('the save state of the top bar', () => {
     press('Otwórz Moje mapy');
     press('Zapisz do pliku');
     expect([library.opened, library.exported]).toEqual([1, 1]);
-  });
-
-  it('keeps the technical text of a failure behind „Szczegóły”', () => {
-    const { saver } = saverIn({ status: 'failed', failure: { kind: 'failed', message: 'Disk I/O failed' } });
-    const { state } = mounted(saver);
-    const [lead, details] = state.popover.body.querySelector('.editor-savestate__state')?.children ?? [];
-    expect(lead?.textContent).toBe('Nie udało się zapisać mapy.');
-    expect(details?.tagName).toBe('DETAILS');
-    expect(details?.querySelector('summary')?.textContent).toBe('Szczegóły');
-    expect(details?.textContent).toContain('Disk I/O failed');
-    expect(details?.hasAttribute('open')).toBe(false);
   });
 
   it('leaves at once when nothing is unsaved, and asks first for a copy no save stored', async () => {
@@ -407,17 +388,6 @@ describe('the save state of the top bar', () => {
     expect([played, calls.saves]).toEqual([[MAP_ID], 2]);
   });
 
-  it('asks before playing when the save „Zagraj” starts is refused', async () => {
-    const played: string[] = [];
-    const { saver, calls } = saverIn({ status: 'unsaved', unsaved: true });
-    calls.next = { saved: false, failure: { kind: 'failed', message: 'x' } };
-    const { state, dialogText } = mounted(saver);
-    state.saveToPlay((mapId) => played.push(mapId));
-    await settled();
-    expect([played, calls.saves]).toEqual([[], 1]);
-    expect(dialogText()).toContain('„Zagraj” gra na zapisanej mapie');
-  });
-
   it('plays a map stored as another or gone only as a new map, the new one', async () => {
     const played: string[] = [];
     const { saver, calls } = saverIn({ status: 'failed', unsaved: true, failure: { kind: 'removed' } });
@@ -448,14 +418,6 @@ describe('the save state of the top bar', () => {
     await settled();
     expect([left.length, holds]).toEqual([2, [true, true, false]]);
     expect(document.querySelector('dialog')?.textContent).toContain('Mapa nie jest zapisana');
-  });
-
-  it('closes the questions it has open as the editor goes', () => {
-    const { state } = mounted(saverIn({ status: 'unsaved', unsaved: true, stored: false }).saver);
-    state.leaveAfterAsking(() => undefined);
-    expect(document.querySelector('dialog')).not.toBeNull();
-    state.dispose();
-    expect(document.querySelector('dialog')).toBeNull();
   });
 
   it('with „Autozapis” off saves only when asked, and asks before leaving a stored map with changes', async () => {

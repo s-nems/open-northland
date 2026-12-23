@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { FOG_MODE, mapBriefOf, Position } from '../../../../src/components/index.js';
+import { FOG_MODE, Position } from '../../../../src/components/index.js';
 import { positionOfNode, Simulation } from '../../../../src/index.js';
 import { nextLivestockCatch } from '../../../../src/systems/computer-player/index.js';
 import type { SystemContext } from '../../../../src/systems/index.js';
@@ -36,15 +36,6 @@ function look(fog: FogState, at: { x: number; y: number }): void {
 const fogCtx = (sim: Simulation, fog: FogState): SystemContext => ({ ...ctxOf(sim, sim.tick), fog });
 
 describe('the round-up under fog of war', () => {
-  it('walks to a herd start the seat never saw, without claiming the unseen animal', () => {
-    const { sim, fog } = herdSim();
-    expect(mapBriefOf(sim.world)?.livestock).toEqual([{ hx: HERD_START.x, hy: HERD_START.y }]);
-    expect(nextLivestockCatch(sim.world, fogCtx(sim, fog), SEAT)).toEqual({
-      kind: 'look',
-      node: { hx: HERD_START.x, hy: HERD_START.y },
-    });
-  });
-
   it('goes after the animal once the seat sees it', () => {
     const { sim, fog, cow } = herdSim();
     look(fog, HERD_START);

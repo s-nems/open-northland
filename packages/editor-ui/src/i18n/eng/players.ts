@@ -119,7 +119,9 @@ export const players = {
       computerNote: 'Lobby: “{computer}”.',
       empty: 'It may be left out',
       emptyNote: 'Lobby: “{absent}”: its units and buildings stay out of the match.',
-      idle: 'It can always stand with nobody playing it: “{idle}”.',
+      idle: 'It may stand idle',
+      idleNote: 'Lobby: “{idle}”: nobody plays it, and its units and buildings stay in the match.',
+      idleKept: 'Stays on while the computer may not play it and it may not be left out.',
     },
     who: {
       all: 'Person, computer or nobody',

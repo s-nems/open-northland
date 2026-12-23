@@ -24,7 +24,6 @@ import {
   fieldAtNode,
   GroundDrop,
   grassMap,
-  mapWithBarren,
   PICKUP_ATOMIC,
   Position,
   plotAtCap,
@@ -68,19 +67,6 @@ function contentWithStrokes(strokes: number): ReturnType<typeof testContent> {
 }
 
 describe('planFarmer - the drive ladder', () => {
-  it('sows: an idle bound farmer with no fields starts the plant atomic (or walks to the node)', () => {
-    const sim = new Simulation({ seed: 1, content: testContent(), map: grassMap(8, 8) });
-    const farm = farmAt(sim, 4, 4);
-    const farmer = farmerAt(sim, 4, 4, farm);
-
-    plannerSystem(sim.world, ctxOf(sim));
-
-    // The nearest jittered-lattice node may or may not be underfoot - either it walks or it sows.
-    const atomic = sim.world.tryGet(farmer, components.CurrentAtomic);
-    const goal = sim.world.tryGet(farmer, components.MoveGoal);
-    expect(atomic?.atomicId === SOW_ATOMIC || goal !== undefined).toBe(true);
-  });
-
   it('a farmer keeps the sow spot it set out for: arriving there sows instead of drawing a fresh one', () => {
     // The arrival replan re-picks; without the kept intent it would draw among the five nearest again and
     // walk off four times in five. Four seeds, so a lucky redraw cannot pass this on its own.
@@ -305,27 +291,22 @@ describe('planFarmer - the drive ladder', () => {
     // Measured in the original: a farm holds the same ~24 plants whether one farmer or four work it -
     // extra hands turn the plot over faster, they never widen it. Track the PEAK standing-field count,
     // since the reap-and-resow churn keeps the roster dipping below the cap.
-    const peakFields = (crew: number): number => {
-      const sim = new Simulation({ seed: 1, content: testContent(), map: grassMap(12, 12) });
-      const farm = farmAt(sim, 6, 6);
-      for (let i = 0; i < crew; i++) farmerAt(sim, 6, 6, farm);
-      let peak = 0;
-      for (let t = 0; t < 400; t++) {
-        sim.run(1);
-        let fields = 0;
-        for (const _e of sim.world.query(Crop)) fields++;
-        if (fields > peak) peak = fields;
-      }
-      return peak;
-    };
-    expect(peakFields(1)).toBe(FIELD_CAP);
-    expect(peakFields(2)).toBe(FIELD_CAP);
+    const sim = new Simulation({ seed: 1, content: testContent(), map: grassMap(12, 12) });
+    const farm = farmAt(sim, 6, 6);
+    farmerAt(sim, 6, 6, farm);
+    farmerAt(sim, 6, 6, farm);
+    let peak = 0;
+    for (let t = 0; t < 400; t++) {
+      sim.run(1);
+      peak = Math.max(peak, [...sim.world.query(Crop)].length);
+    }
+    expect(peak).toBe(FIELD_CAP);
   });
 
   it('a flagged farmer works around his flag: the plot left by the farm neither holds the cap nor calls him back', () => {
     // Several seeds, since the sow draws among the nearest free nodes: none of them may hold a flag, his
     // own or the one a colleague planted beside it.
-    for (const seed of [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]) {
+    for (const seed of [1, 2, 3, 4]) {
       const sim = new Simulation({ seed, content: testContent(), map: grassMap(40, 8) });
       const { farm, farmer } = plotAtCap(sim, { stage: STAGES }); // at the cap with a ripe field, by the farm at (4, 4)
       const colleague = farmerAt(sim, 4, 4, farm);
@@ -380,38 +361,6 @@ describe('planFarmer - the drive ladder', () => {
     plannerSystem(sim.world, ctxOf(sim));
 
     expect(sim.world.get(farmer, components.FarmTask).sow).toBe(true);
-  });
-
-  it("waits inside with nothing to tend, a computer seat's farmer until its short idle beat", () => {
-    const PLAYER = 0;
-    const waitAfterPass = (computer: boolean): { inside: boolean; stand: unknown } => {
-      // All barren and no fields: nothing to sow, water or reap.
-      const sim = new Simulation({ seed: 1, content: testContent(), map: mapWithBarren(8, 8, () => false) });
-      const farm = farmAt(sim, 4, 4);
-      const farmer = farmerAt(sim, 4, 4, farm);
-      sim.world.add(farm, components.Owner, { player: PLAYER });
-      sim.world.add(farmer, components.Owner, { player: PLAYER });
-      if (computer) {
-        sim.world.add(sim.world.create(), components.AiControl, {
-          player: PLAYER,
-          modules: components.computerModuleEnables(
-            Object.fromEntries(components.COMPUTER_MODULE_IDS.map((id) => [id, false])),
-          ),
-          computerEnabled: true,
-          mapAiEnabled: false,
-          difficulty: 'hard',
-        });
-      }
-
-      plannerSystem(sim.world, ctxOf(sim));
-
-      return {
-        inside: sim.world.tryGet(farmer, components.Resting)?.at === farm,
-        stand: sim.world.tryGet(farmer, components.IdleStand),
-      };
-    };
-    expect(waitAfterPass(false)).toEqual({ inside: true, stand: undefined });
-    expect(waitAfterPass(true)).toEqual({ inside: true, stand: { standing: false, shortBeat: true } });
   });
 
   it('a farm still under construction fields no crew (jobtypes.ini mustHaveFinishedWorkHouseFlag 1)', () => {

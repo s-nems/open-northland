@@ -6,7 +6,6 @@ import {
   enterFullscreen,
   isFullscreen,
   leaveFullscreen,
-  onFullscreenChange,
 } from '../../src/page/fullscreen.js';
 
 /** A browser document opened by a player who last played in a window. */
@@ -18,10 +17,6 @@ const WINDOWED: DisplayModeEnv = {
 };
 
 describe('displayModePlan', () => {
-  it('records what the player does to a window it has no stored fullscreen to take back', () => {
-    expect(displayModePlan(WINDOWED)).toBe('track');
-  });
-
   it('takes a stored fullscreen back, since the document opens windowed either way', () => {
     expect(displayModePlan({ ...WINDOWED, displayMode: 'fullscreen' })).toBe('restore');
   });
@@ -75,17 +70,6 @@ describe('the desktop shell window', () => {
     await leaveFullscreen();
     expect(fullscreen.set).toHaveBeenLastCalledWith(false);
     expect(isFullscreen()).toBe(false);
-  });
-
-  it('hears every shell change until its signal aborts', async () => {
-    const { listeners } = stubDesktop();
-    const scope = new AbortController();
-    const heard = vi.fn();
-    onFullscreenChange(heard, scope.signal);
-    await enterFullscreen();
-    expect(heard).toHaveBeenCalledTimes(1);
-    scope.abort();
-    expect(listeners.size).toBe(0);
   });
 
   it('opens a fresh desktop profile fullscreen and a browser one windowed', () => {

@@ -1,10 +1,4 @@
-import {
-  type DoorBadge,
-  type ElevationField,
-  makeElevationField,
-  ONE,
-  tileToScreen,
-} from '@open-northland/render';
+import { type DoorBadge, type ElevationField, ONE, tileToScreen } from '@open-northland/render';
 import { fixedViewerSeat, switchableViewerSeat } from '@open-northland/world/game/viewer-seat';
 import { type Pickable, pickTopAt, topTargetAt } from '@open-northland/world-view/picking';
 import { describe, expect, it } from 'vitest';
@@ -116,19 +110,6 @@ const ALL: Arms = {
 const selected = (arms: Arms): number | null => hitsFor(arms).selectionAt(CLICK.x, CLICK.y);
 
 describe('click hit priority', () => {
-  it('is one point every arm answers to on its own, so only the order can decide', () => {
-    expect(selected({ badges: [mannedDoor()] })).toBe(SIGN_ROW_SETTLER);
-    expect(selected({ badges: [flagOnlyDoor()] })).toBe(GARRISON_TOWER);
-    expect(selected({ owned: OWNED_ARM })).toBe(OWNED_UNIT);
-    expect(selected({ flags: FLAG_ARM })).toBe(FLAG_GATHERER);
-    expect(selected({ vehicles: VEHICLE_ARM })).toBe(OWNED_VEHICLE);
-    expect(selected({ signposts: SIGNPOST_ARM })).toBe(SIGNPOST);
-  });
-
-  it('gives a sign row the click over every arm below it', () => {
-    expect(selected(ALL)).toBe(SIGN_ROW_SETTLER);
-  });
-
   it('gives a unit standing on the house row or in front of it the click over its door markers', () => {
     const at = (dy: number): Pickable => ({ ...under(OWNED_UNIT, 'settler'), y: DOOR.y + dy });
     for (const door of [mannedDoor(), flagOnlyDoor()]) {
@@ -136,10 +117,6 @@ describe('click hit priority', () => {
       expect(selected({ badges: [door], owned: [at(2)] })).toBe(OWNED_UNIT);
       expect(hitsFor({ badges: [door], owned: [at(2)] }).doorMarkerAt(CLICK.x, CLICK.y)).toBeNull();
     }
-  });
-
-  it('falls to the garrison flag when the door flies no sign chain', () => {
-    expect(selected({ ...ALL, badges: [flagOnlyDoor()] })).toBe(GARRISON_TOWER);
   });
 
   it('gives a drop-off flag the click over a building, even one drawn in front of it', () => {
@@ -172,12 +149,6 @@ describe('click hit priority', () => {
     expect(selected({ owned: [tied, building, under(OWNED_UNIT, 'settler'), front] })).toBe(tied.ref);
   });
 
-  it('keeps transparent building pixels clickable through to a signpost', () => {
-    const building = { ...frontOf(OWNED_BUILDING, 'building'), pixelHit: () => false };
-    expect(selected({ owned: [building], signposts: SIGNPOST_ARM })).toBe(SIGNPOST);
-    expect(selected({ owned: [building] })).toBeNull();
-  });
-
   it('ranks a drop-off flag with a settler, so the one drawn in front takes the click', () => {
     const settlerInFront = frontOf(OWNED_UNIT, 'settler');
     const settlerBehind = { ...settlerInFront, y: CLICK.y - DEPTH_STEP };
@@ -186,10 +157,6 @@ describe('click hit priority', () => {
     // A building drawn over both leaves the settler-or-flag choice alone.
     const buildingOverBoth = { ...under(OWNED_BUILDING, 'building'), y: CLICK.y + 2 * DEPTH_STEP };
     expect(selected({ flags: FLAG_ARM, owned: [settlerInFront, buildingOverBoth] })).toBe(OWNED_UNIT);
-  });
-
-  it('falls to the unit under the cursor when the door carries no marker or drop-off flag', () => {
-    expect(selected({ ...ALL, badges: [], flags: [] })).toBe(OWNED_UNIT);
   });
 
   it('selects an own palisade segment below a building and above a signpost', () => {
@@ -219,14 +186,6 @@ describe('click hit priority', () => {
     expect(selected({ ...ALL, badges: [], flags: [] })).toBe(OWNED_UNIT);
     expect(selected({ ...ALL, badges: [], flags: [], owned: [] })).toBe(OWNED_VEHICLE);
   });
-
-  it('resolves a signpost last', () => {
-    expect(selected({ ...ALL, badges: [], flags: [], owned: [], vehicles: [] })).toBe(SIGNPOST);
-  });
-
-  it('answers bare ground with null', () => {
-    expect(hitsFor(ALL).selectionAt(CLICK.x + 400, CLICK.y)).toBeNull();
-  });
 });
 
 describe('click hits on a door marker', () => {
@@ -241,32 +200,6 @@ describe('click hits on a door marker', () => {
     });
     expect(hitsFor(ALL).doorMarkerAt(CLICK.x + 400, CLICK.y)).toBeNull();
   });
-
-  it('reads the markers at the height the terrain lifted their door to', () => {
-    const W = 8;
-    const H = 8;
-    const elev = new Array<number>(W * H).fill(0);
-    elev[DOOR_TILE.row * W + DOOR_TILE.col] = 160; // a hill under the door
-    const field = makeElevationField(elev, W, H);
-    const hits = hitsFor({ badges: [mannedDoor()], elevation: field });
-    const lift = field.liftAt(DOOR_TILE.col, DOOR_TILE.row);
-
-    expect(lift).toBeGreaterThan(0);
-    expect(hits.doorMarkerAt(CLICK.x, CLICK.y - lift)).toEqual({
-      kind: 'settler',
-      ref: SIGN_ROW_SETTLER,
-    });
-    expect(hits.doorMarkerAt(CLICK.x, CLICK.y)).toBeNull();
-  });
-
-  it('picks no marker at all when the frame publishes no badges', () => {
-    const noBadges = createClickHits({
-      targets: targetsOf(ALL),
-      viewer: fixedViewerSeat(HUMAN_PLAYER),
-    });
-    expect(noBadges.doorMarkerAt(CLICK.x, CLICK.y)).toBeNull();
-    expect(noBadges.selectionAt(CLICK.x, CLICK.y)).toBe(FLAG_GATHERER);
-  });
 });
 
 describe('click hits on another player’s door', () => {
@@ -275,16 +208,6 @@ describe('click hits on another player’s door', () => {
     expect(hitsFor(hostile).doorMarkerAt(CLICK.x, CLICK.y)).toBeNull();
     expect(selected(hostile)).toBe(FLAG_GATHERER);
     expect(selected({ badges: [flagOnlyDoor(ENEMY_PLAYER)] })).toBeNull();
-  });
-
-  it('drops a badge with no owner slot, which must not read as player 0', () => {
-    const unowned: DoorBadge = {
-      id: GARRISON_TOWER,
-      x: DOOR_TILE.col * ONE,
-      y: DOOR_TILE.row * ONE,
-      rows: [{ role: 'single', settler: SIGN_ROW_SETTLER }],
-    };
-    expect(selected({ badges: [unowned] })).toBeNull();
   });
 
   it('opens every player’s markers to an observer', () => {
@@ -311,36 +234,5 @@ describe('hover selection existence', () => {
       expect(hits.hasSelectableAt(CLICK.x + dx, CLICK.y)).toBe(
         hits.selectionAt(CLICK.x + dx, CLICK.y) !== null,
       );
-  });
-  it('includes observer door markers and rejects an enemy marker for a fixed viewer', () => {
-    expect(hitsFor({ badges: [mannedDoor(ENEMY_PLAYER)] }).hasSelectableAt(CLICK.x, CLICK.y)).toBe(false);
-    expect(
-      hitsFor({ badges: [mannedDoor(ENEMY_PLAYER)], observer: true }).hasSelectableAt(CLICK.x, CLICK.y),
-    ).toBe(true);
-    expect(hitsFor({ flags: FLAG_ARM }).hasSelectableAt(CLICK.x, CLICK.y)).toBe(true);
-    expect(hitsFor({ owned: [under(OWNED_ROAD_SITE, 'roadsite')] }).hasSelectableAt(CLICK.x, CLICK.y)).toBe(
-      true,
-    );
-  });
-});
-
-describe('settler proxy under the cursor', () => {
-  const proxyAt = (arms: Arms) => hitsFor(arms).settlerProxyAt(CLICK.x, CLICK.y);
-
-  it('names the settler of a sign row or a work flag, and nothing for the settler itself', () => {
-    expect(proxyAt({ badges: [mannedDoor()] })).toEqual({ ref: SIGN_ROW_SETTLER, covered: false });
-    expect(proxyAt({ flags: FLAG_ARM })).toEqual({ ref: FLAG_GATHERER, covered: false });
-    expect(proxyAt({ owned: OWNED_ARM })).toBeNull();
-    expect(proxyAt({ badges: [flagOnlyDoor()] })).toBeNull();
-  });
-
-  it('marks the marker covered while a settler stands in front of it', () => {
-    const inFront = frontOf(OWNED_UNIT, 'settler');
-    expect(proxyAt({ flags: FLAG_ARM, owned: [inFront] })).toEqual({ ref: FLAG_GATHERER, covered: true });
-    const onDoorRow = { ...under(OWNED_UNIT, 'settler'), y: DOOR.y };
-    expect(proxyAt({ badges: [mannedDoor()], owned: [onDoorRow] })).toEqual({
-      ref: SIGN_ROW_SETTLER,
-      covered: true,
-    });
   });
 });

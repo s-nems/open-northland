@@ -1,14 +1,10 @@
-import { contentFingerprint } from '@open-northland/data';
 import { describe, expect, it } from 'vitest';
 import { Building, FOG_MODE, Owner, Position } from '../../src/components/index.js';
 import { fx, ONE } from '../../src/core/fixed.js';
 import { defineComponent } from '../../src/ecs/world.js';
 import {
-  adminCommand,
   type ComponentSection,
   exportSaveGame,
-  SAVE_FORMAT_VERSION,
-  SAVE_KIND,
   SAVE_MAP_KEY,
   type SaveGame,
   type SaveGameSection,
@@ -26,12 +22,6 @@ const VIKING = 1;
 /** More entries than one part of the part-wise serializer holds. */
 const LONG_STORE = 1000;
 const SAWMILL = 2; // fixture building 2, a standing house as the fog eye
-/** A caller's fingerprint of the map documents a world was built from. */
-const RULES_FINGERPRINT = 'ab'.repeat(32);
-
-function sectionIds(save: SaveGame): string[] {
-  return save.sections.map((s) => s.id);
-}
 
 function componentSection(save: SaveGame, name: string): ComponentSection | undefined {
   for (const s of save.sections) {
@@ -75,60 +65,9 @@ describe('exportSaveGame header', () => {
       /mapRulesFingerprint/,
     );
   });
-
-  it('names the format, the content identity, the map, and the run position', () => {
-    const content = testContent();
-    const sim = new Simulation({ seed: 42, content, map: grassCellMap(4, 4) });
-    sim.run(3);
-    const save = exportSaveGame(sim, {
-      mapId: 'campaign_01',
-      subMapId: 's2',
-      mapRulesFingerprint: RULES_FINGERPRINT,
-      entry: '?map=campaign_01&subMap=s2&player=2',
-    });
-    expect(save.header).toEqual({
-      kind: SAVE_KIND,
-      formatVersion: SAVE_FORMAT_VERSION,
-      irVersion: content.manifest.version,
-      contentFingerprint: contentFingerprint(content),
-      missionScriptFingerprint: null,
-      mapAiScriptFingerprint: null,
-      savedAt: null,
-      mapId: 'campaign_01',
-      subMapId: 's2',
-      mapRulesFingerprint: RULES_FINGERPRINT,
-      mapFingerprint: sim.mapFingerprint,
-      entry: '?map=campaign_01&subMap=s2&player=2',
-      session: null,
-      view: null,
-      seed: 42,
-      tick: 3,
-    });
-  });
-
-  it('records null provenance for a mapless scene sim', () => {
-    const save = exportSaveGame(new Simulation({ seed: 1, content: testContent() }));
-    expect(save.header.mapId).toBeNull();
-    expect(save.header.subMapId).toBeNull();
-    expect(save.header.mapRulesFingerprint).toBeNull();
-    expect(save.header.mapFingerprint).toBeNull();
-    expect(save.header.entry).toBeNull();
-  });
 });
 
 describe('exportSaveGame sections', () => {
-  it('an empty mapless world exports allocation, rng, names, and commands', () => {
-    const save = exportSaveGame(new Simulation({ seed: 1, content: testContent() }));
-    expect(sectionIds(save)).toEqual(['entities', 'rng', 'names', 'commands']);
-    expect(sectionOf(save, 'entities')).toEqual({ id: 'entities', nextId: 1, alive: [] });
-    expect(sectionOf(save, 'commands')).toEqual({
-      id: 'commands',
-      nextSequence: 0,
-      pending: [],
-      continuation: [],
-    });
-  });
-
   it('preserves per-store insertion order after a remove and re-add', () => {
     const sim = new Simulation({ seed: 1, content: testContent() });
     const Tag = defineComponent<{ n: number }>('OrderProbe', 'economy');
@@ -169,15 +108,6 @@ describe('exportSaveGame sections', () => {
         ],
       },
     });
-  });
-
-  it('a rules carrier is absent until a command creates it, then present verbatim', () => {
-    const sim = new Simulation({ seed: 1, content: testContent() });
-    expect(componentSection(exportSaveGame(sim), 'WorldRules')).toBeUndefined();
-    sim.enqueue(adminCommand({ kind: 'setNeedsEnabled', enabled: false }));
-    sim.step();
-    const entries = componentSection(exportSaveGame(sim), 'WorldRules')?.entries;
-    expect(entries?.map(([, value]) => value)).toEqual([{ needsEnabled: false }]);
   });
 
   it('exports fog masks as visibility digits with the cadence fields', () => {

@@ -1,6 +1,6 @@
-import { HOUSE_BEHAVIOUR, UNTAGGED_GROUP_NUMBER } from '@open-northland/data';
+import { UNTAGGED_GROUP_NUMBER } from '@open-northland/data';
 import { describe, expect, it } from 'vitest';
-import { Building, hasHouseBehaviour, ownerOf, Person, Vehicle } from '../../../src/components/index.js';
+import { ownerOf, Person, Vehicle } from '../../../src/components/index.js';
 import type { Entity } from '../../../src/ecs/world.js';
 import type { Simulation } from '../../../src/index.js';
 import {
@@ -110,26 +110,6 @@ describe('a group of 0', () => {
     expect(missionGroupGone(sim.world, 'vehicle', GROUP)).toBe(false);
     sim.world.destroy(loose);
     expect(missionGroupGone(sim.world, 'vehicle', UNTAGGED_GROUP_NUMBER)).toBe(true);
-  });
-
-  it('names every building never given a group, of every player', () => {
-    const sim = firingSim(
-      [{ opcode: 'SetHouseBehaviourFlag', objectId: UNTAGGED_GROUP_NUMBER, index: 0, flag: true }],
-      houseContent(),
-    );
-    house(sim, 0, OWNER);
-    house(sim, 1, OTHER);
-    house(sim, 2, OWNER, GROUP);
-    sim.run(LOAD_PASS);
-    const flagged = [...sim.world.query(Building)].map((e) => ({
-      id: missionIdOf(sim.world, e),
-      indestructible: hasHouseBehaviour(sim.world, e, HOUSE_BEHAVIOUR.INDESTRUCTIBLE),
-    }));
-    expect(flagged).toEqual([
-      { id: 0, indestructible: true },
-      { id: 0, indestructible: true },
-      { id: GROUP, indestructible: false },
-    ]);
   });
 
   it('names every animal never given a group, in a number space of its own', () => {

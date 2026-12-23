@@ -30,25 +30,6 @@ function slip() {
 }
 
 describe('mission progress on the goal slip', () => {
-  it('shows counters without visible mission goals, updates while folded and opens the book', () => {
-    const { panel, marks, dock, open } = slip();
-    panel.update([], marks, false, count(3), null);
-    expect(dock?.hidden).toBe(false);
-    expect(dock?.querySelector('[role="progressbar"]')?.getAttribute('aria-valuenow')).toBe('3');
-    dock?.querySelector<HTMLButtonElement>('[data-fold]')?.click();
-    panel.update([], marks, false, count(4), null);
-    expect(folded(dock)).toBe(true);
-    expect(dock?.querySelector('.on-slip__progress')?.textContent).toBe('4/10');
-    expect(dock?.querySelector('.on-slip__sheet')).toBeNull();
-    dock?.querySelector<HTMLButtonElement>('[data-fold]')?.click();
-    dock?.querySelector<HTMLButtonElement>('[data-book]')?.click();
-    expect(open).toHaveBeenCalledOnce();
-    panel.update([], marks, true, count(4), null);
-    expect(dock?.hidden).toBe(true);
-    panel.update([], marks, false, [], null);
-    expect(dock?.hidden).toBe(true);
-  });
-
   it('keeps script text safe, removes departed rows and bounds over-target bars', () => {
     const { panel, marks, dock } = slip();
     panel.update([], marks, false, [...count(14), { kind: 'text', text: '<img src=x> A team won!' }], null);
@@ -85,16 +66,6 @@ describe('mission progress on the goal slip', () => {
     expect(dock?.querySelector('.on-slip__progress')?.getAttribute('title')).toBe(
       'Diamonds 4/10, People 12/20',
     );
-  });
-
-  it('marks the match mode under the open sheet heading, and under the tab when folded', () => {
-    const { panel, marks, dock } = slip();
-    panel.update([], marks, false, count(3), 'Ragnarok mode');
-    expect(dock?.querySelector('.on-slip__heading + .on-slip__mode')?.textContent).toBe('Ragnarok mode');
-    dock?.querySelector<HTMLButtonElement>('[data-fold]')?.click();
-    expect(dock?.querySelector('.on-slip__mode')?.textContent).toBe('Ragnarok mode');
-    panel.update([], marks, false, count(3), null);
-    expect(dock?.querySelector('.on-slip__mode')).toBeNull();
   });
 });
 

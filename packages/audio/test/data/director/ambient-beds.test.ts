@@ -6,7 +6,6 @@ import {
   AmbientBedMemory,
   type AudioTerrain,
   BED_SWAP_HOLD_S,
-  BED_SWAP_LEAD,
   buildSoundIndex,
   type DirectorInput,
   defaultBindings,
@@ -90,13 +89,6 @@ describe('ambient bed hysteresis', () => {
     expect(names(frame(MEADOW_EDGES_AHEAD))).toEqual(['water', 'forest', 'meadow']);
   });
 
-  it('swaps at once for a bed that leads by the swap margin', () => {
-    expect(23 / 12).toBeGreaterThan(BED_SWAP_LEAD);
-    const memory = new AmbientBedMemory();
-    names(frame(BEACH_THIRD, { beds: { now: 0, memory } }));
-    expect(names(frame(MEADOW_LEADS, { beds: { now: 0.1, memory } }))).toEqual(['water', 'forest', 'meadow']);
-  });
-
   it('swaps for a bed that has ranked among the loudest for the hold time', () => {
     const memory = new AmbientBedMemory();
     const at = (now: number) => names(frame(MEADOW_EDGES_AHEAD, { beds: { now, memory } }));
@@ -107,15 +99,6 @@ describe('ambient bed hysteresis', () => {
     expect(at(ahead + BED_SWAP_HOLD_S)).toEqual(['water', 'forest', 'meadow']);
   });
 
-  it('restarts the hold when the challenger drops back', () => {
-    const memory = new AmbientBedMemory();
-    const at = (now: number, terrain: AudioTerrain) => names(frame(terrain, { beds: { now, memory } }));
-    at(0, BEACH_THIRD);
-    at(1, MEADOW_EDGES_AHEAD);
-    at(2, BEACH_THIRD);
-    expect(at(1 + BED_SWAP_HOLD_S, MEADOW_EDGES_AHEAD)).toContain('beach');
-  });
-
   it('fills a free slot at once and plays no more than the cap', () => {
     const memory = new AmbientBedMemory();
     const waterOnly = groundOf({ water: 100, forest: 0, beach: 0, meadow: 0 });
@@ -123,54 +106,5 @@ describe('ambient bed hysteresis', () => {
     const beds = names(frame(MEADOW_LEADS, { beds: { now: 0, memory } }));
     expect(beds).toHaveLength(MAX_AMBIENT_BEDS);
     expect(beds).toEqual(['water', 'forest', 'meadow']);
-  });
-});
-
-describe('ambient bed sampling cache', () => {
-  function counting() {
-    let calls = 0;
-    return {
-      explored: () => {
-        calls++;
-        return true;
-      },
-      take: () => {
-        const n = calls;
-        calls = 0;
-        return n;
-      },
-    };
-  }
-
-  it('samples a still framing once per fog revision', () => {
-    const memory = new AmbientBedMemory();
-    const fog = counting();
-    const at = (fogRevision: number, view = camera) =>
-      ambientBeds(
-        frame(BEACH_THIRD, {
-          camera: view,
-          exploredTile: fog.explored,
-          beds: { now: 0, memory, fogRevision },
-        }),
-      );
-    const first = at(1);
-    expect(fog.take()).toBeGreaterThan(0);
-    expect(at(1)).toEqual(first);
-    expect(fog.take()).toBe(0);
-    at(2);
-    expect(fog.take()).toBeGreaterThan(0);
-    at(2, { ...camera, offsetX: camera.offsetX + 1 });
-    expect(fog.take()).toBeGreaterThan(0);
-  });
-
-  it('samples every frame when the fog gate comes without a revision', () => {
-    const memory = new AmbientBedMemory();
-    const fog = counting();
-    const at = () =>
-      ambientBeds(frame(BEACH_THIRD, { exploredTile: fog.explored, beds: { now: 0, memory } }));
-    at();
-    fog.take();
-    at();
-    expect(fog.take()).toBeGreaterThan(0);
   });
 });

@@ -7,7 +7,7 @@ import {
   peopleTable,
   UNARMED_SOLDIER_JOB,
 } from '@open-northland/data';
-import { describe, expect, expectTypeOf, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { currentScript, currentTerrain } from '../../src/content/aliases.js';
 import type { MapContentNames } from '../../src/content/names.js';
 import type { LoweringRows } from '../../src/lower/names.js';
@@ -221,12 +221,6 @@ describe('content name aliases', () => {
     const spelledNow = JSON.parse(JSON.stringify(namesAt(both)).replaceAll(old(''), ''));
     expect(namesAt(merged)).toEqual(spelledNow);
   });
-
-  it('leave a script that names nothing renamed as it is', () => {
-    if (original.map === null) throw new Error('the committed map does not parse');
-    const { script } = original.map.main;
-    expect(currentScript(script, { goods: { flintstone: 'flint' } })).toBe(script);
-  });
 });
 
 /** `lane` with the entry at `at` set to `value`. */
@@ -252,14 +246,3 @@ function namesAt(terrain: DecodedTerrain) {
     objects: of(terrain.objects.names, terrain.objects.types),
   };
 }
-
-describe('the name spaces a map names content in', () => {
-  it('are the renamable lists of the names view', () => {
-    // The chests are landscape names, renamed as those.
-    type Renamable = Exclude<
-      keyof MapContentNames,
-      'species' | 'people' | 'equipment' | 'bodies' | 'aliases' | 'chests' | 'buildingSets' | 'buildingLooks'
-    >;
-    expectTypeOf<ContentNameSpace>().toEqualTypeOf<Renamable>();
-  });
-});

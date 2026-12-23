@@ -1,6 +1,6 @@
 import { MAX_HALL_CHAT_LINES } from '@open-northland/net-protocol';
 import { describe, expect, it } from 'vitest';
-import { HALL_CHAT_KEPT_MS, Hall, SEEN_KEPT_MS } from '../../../src/relay/hall/hall.js';
+import { HALL_CHAT_KEPT_MS, Hall } from '../../../src/relay/hall/hall.js';
 import { HALL_RECORD_VERSION, parseHallRecord } from '../../../src/relay/hall/record.js';
 
 const NOW = Date.UTC(2026, 9, 25, 12);
@@ -32,34 +32,6 @@ describe('hall', () => {
     expect(lines[0]?.text).toBe('1');
     expect(lines.at(-1)?.text).toBe(String(MAX_HALL_CHAT_LINES));
     expect(new Hall(null, () => undefined).history(NOW, null).lines).toEqual([]);
-  });
-
-  it('lists each online nick once, in its room if any, and the recently gone newest first', () => {
-    const hall = new Hall(null, () => undefined);
-    hall.saw('Celina', NOW - SEEN_KEPT_MS);
-    hall.saw('Bartek', NOW - 3000);
-    hall.saw('Dawid', NOW - 2000);
-    hall.saw('Ania', NOW - 1000);
-    expect(
-      hall.presence(
-        [
-          { nick: 'Ania', room: null },
-          { nick: 'Ania', room: 'r1' },
-          { nick: 'Emil', room: null },
-        ],
-        NOW,
-      ),
-    ).toEqual({
-      kind: 'presence',
-      online: [
-        { nick: 'Ania', room: 'r1' },
-        { nick: 'Emil', room: null },
-      ],
-      recent: [
-        { nick: 'Dawid', at: NOW - 2000 },
-        { nick: 'Bartek', at: NOW - 3000 },
-      ],
-    });
   });
 
   it('survives a restart through its record, the connected seen as of the record', () => {

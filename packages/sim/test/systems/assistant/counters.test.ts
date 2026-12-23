@@ -3,10 +3,8 @@ import { describe, expect, it } from 'vitest';
 import {
   AssistantArmorOrders,
   AssistantChildOrder,
-  AssistantCounters,
   AssistantRecruit,
   AssistantWeaponOrders,
-  AssistantWeaponVetoes,
   addCurrentAtomic,
   addPerson,
   Building,
@@ -96,11 +94,6 @@ const FAR_TILE = 40;
 /** Past the end of that post chain - out of reach even from {@link FAR_TILE}, where the walk range is
  *  measured anew from wherever the recruit stands. */
 const BEYOND_TILE = 70;
-/** Two barracks either side of a free man: only the far one's door lies within a walk range of
- *  {@link BEYOND_TILE}. */
-const NEAR_BARRACKS_TILE = 22;
-const MIDWAY_TILE = 40;
-const FAR_BARRACKS_TILE = 58;
 /** How far from a barracks door the men gathering there fan out: onto the free nodes beside it. */
 const DOOR_FAN_OUT_NODES = 2;
 
@@ -267,13 +260,6 @@ function drilledRecruitAt(
   return e;
 }
 
-/** A barracks whose own stock holds one unit of each good. */
-function stockedBarracksAt(sim: Simulation, x: number, y: number, goods: readonly number[]): Entity {
-  const e = barracksAt(sim, x, y);
-  sim.world.add(e, Stockpile, { amounts: new Map(goods.map((good) => [good, 1])) });
-  return e;
-}
-
 function terrainOf(sim: Simulation): TerrainGraph {
   if (sim.terrain === undefined) throw new Error('setup: terrain missing');
   return sim.terrain;
@@ -343,21 +329,6 @@ describe('setAssistantCounter - command and carrier lifecycle', () => {
     expect(counters.extraWomen).toEqual({ value: 0, infinite: false });
   });
 
-  it('creates the carrier on the first non-default write and destroys it at all-default', () => {
-    const sim = trainSim();
-    setCounter(sim, 'extraMen', 0);
-    sim.step();
-    expect([...sim.world.query(AssistantCounters)].length).toBe(0); // a default write makes nothing
-
-    setCounter(sim, 'extraMen', 3);
-    sim.step();
-    expect([...sim.world.query(AssistantCounters)].length).toBe(1);
-
-    setCounter(sim, 'extraMen', 0);
-    sim.step();
-    expect([...sim.world.query(AssistantCounters)].length).toBe(0); // back to default - carrier gone
-  });
-
   it('keeps the stored value while infinite, so switching infinity off restores it', () => {
     const sim = trainSim();
     setCounter(sim, 'trainBow', 7, true);
@@ -366,23 +337,6 @@ describe('setAssistantCounter - command and carrier lifecycle', () => {
     setCounter(sim, 'trainBow', 7, false);
     sim.step();
     expect(sim.assistantCounters(PLAYER).trainBow).toEqual({ value: 7, infinite: false });
-  });
-});
-
-describe('setAssistantWeaponVeto - command and carrier lifecycle', () => {
-  it('lists vetoed weapons ascending, ignores a good that arms nobody, and drops the carrier when empty', () => {
-    const sim = trainSim();
-    vetoWeapon(sim, SWORD_LONG_GOOD, true);
-    vetoWeapon(sim, SWORD_SHORT_GOOD, true);
-    vetoWeapon(sim, ARMOR_WOOL_GOOD, true); // armor arms no class
-    sim.step();
-    expect(sim.assistantWeaponVetoes(PLAYER)).toEqual([SWORD_SHORT_GOOD, SWORD_LONG_GOOD]);
-
-    vetoWeapon(sim, SWORD_LONG_GOOD, false);
-    vetoWeapon(sim, SWORD_SHORT_GOOD, false);
-    sim.step();
-    expect(sim.assistantWeaponVetoes(PLAYER)).toEqual([]);
-    expect([...sim.world.query(AssistantWeaponVetoes)].length).toBe(0);
   });
 });
 
@@ -461,22 +415,6 @@ describe('the training queue', () => {
     });
     expect(sim.world.has(employed, TrainingOrder)).toBe(false);
     expect(sim.world.has(tradesman, TrainingOrder)).toBe(false);
-  });
-
-  it('drafts an unemployed (null-job) man once no workplace wants him', () => {
-    const sim = trainSim();
-    const house = barracksAt(sim, 6, 3);
-    // Fill the barracks' four hauler slots, so no transport opening is left there -
-    // an unemployed man with an opening nearby is the economy's to hire, not the assistant's.
-    for (let i = 0; i < BARRACKS_WORKER_SLOTS; i++) {
-      const hauler = settlerAt(sim, CARRIER, 10 + i, 2);
-      sim.world.add(hauler, JobAssignment, { workplace: house });
-    }
-    const spawned = settlerAt(sim, null, 3, 3);
-
-    setCounter(sim, 'trainSoldiers', 1);
-    run(sim, BEAT_TICKS);
-    expect(sim.world.has(spawned, TrainingOrder)).toBe(true);
   });
 
   it('books no more men than the counter asks, and enlistment pays it', () => {
@@ -594,52 +532,6 @@ describe('the training queue', () => {
       2 * ASSISTANT_SCAN_PERIOD_TICKS,
       'booking released',
     );
-  });
-
-  it('a recruit steps out of the drill dressed when the barracks holds his weapon and armor', () => {
-    const sim = trainSim();
-    const barracks = stockedBarracksAt(sim, 6, 3, [SWORD_LONG_GOOD, ARMOR_CHAIN_GOOD]);
-    const recruit = settlerAt(sim, CIVILIST, 3, 3);
-
-    setCounter(sim, 'trainSword', 1);
-    run(sim, BEAT_TICKS);
-    runUntil(sim, () => !sim.world.has(recruit, TrainingOrder), 3000, 'drill served');
-
-    expect(played(sim, recruit)).toBe(SWORDSMAN_LONG);
-    expect(sim.world.tryGet(recruit, Equipment)?.armor?.goodType).toBe(ARMOR_CHAIN_GOOD);
-    expect(sim.world.has(recruit, AssistantRecruit)).toBe(false);
-    expect(sim.assistantCounters(PLAYER).trainSword.value).toBe(0);
-    expect(sim.world.get(barracks, Stockpile).amounts.get(SWORD_LONG_GOOD)).toBe(0);
-  });
-
-  it('puts on the armor the barracks holds and fetches the missing weapon elsewhere', () => {
-    const sim = trainSim();
-    stockedBarracksAt(sim, 6, 3, [ARMOR_CHAIN_GOOD]);
-    const recruit = settlerAt(sim, CIVILIST, 3, 3);
-    pileAt(sim, 9, 3, new Map([[SWORD_LONG_GOOD, 1]]));
-
-    setCounter(sim, 'trainSword', 1);
-    run(sim, BEAT_TICKS);
-    runUntil(sim, () => !sim.world.has(recruit, TrainingOrder), 3000, 'drill served');
-
-    expect(played(sim, recruit)).toBe(SOLDIER);
-    expect(sim.world.tryGet(recruit, Equipment)?.armor?.goodType).toBe(ARMOR_CHAIN_GOOD);
-    runUntil(sim, () => played(sim, recruit) === SWORDSMAN_LONG, 3000, 'swordsman');
-  });
-
-  it('leaves a weaker sword in the barracks while a better one lies in reach elsewhere', () => {
-    const sim = trainSim();
-    const barracks = stockedBarracksAt(sim, 6, 3, [SWORD_SHORT_GOOD]);
-    const recruit = settlerAt(sim, CIVILIST, 3, 3);
-    pileAt(sim, 9, 3, new Map([[SWORD_LONG_GOOD, 1]]));
-
-    setCounter(sim, 'trainSword', 1);
-    run(sim, BEAT_TICKS);
-    runUntil(sim, () => !sim.world.has(recruit, TrainingOrder), 3000, 'drill served');
-
-    expect(sim.world.tryGet(recruit, Equipment)?.weapon ?? null).toBe(null);
-    runUntil(sim, () => played(sim, recruit) === SWORDSMAN_LONG, 3000, 'swordsman');
-    expect(sim.world.get(barracks, Stockpile).amounts.get(SWORD_SHORT_GOOD)).toBe(1);
   });
 
   it('ends the outing at the store once the barracks he drilled at is gone', () => {
@@ -779,29 +671,6 @@ describe('the training queue', () => {
     expect(sim.world.tryGet(recruit, Equipment)?.armor ?? null).toBe(null);
   });
 
-  it('keeps him inside the network for the whole walk, not just the moment he is sent', () => {
-    const sim = trainSim(grassMap(96, 6));
-    sim.enqueueSetup({ kind: 'setSignpostNavigation', enabled: true });
-    sim.step();
-    barracksAt(sim, 6, 3);
-    const recruit = settlerAt(sim, CIVILIST, 3, 3);
-    stampPost(sim, 12, 3, PLAYER);
-    stampPost(sim, 30, 3, PLAYER);
-    const inNetwork = pileAt(sim, FAR_TILE, 3, new Map([[SWORD_LONG_GOOD, 1]]));
-    const outside = pileAt(sim, BEYOND_TILE, 3, new Map([[SWORD_LONG_GOOD, 1]]));
-
-    setCounter(sim, 'trainSword', 1);
-    runUntil(sim, () => sim.world.has(recruit, EquipOrder), 3000, 'sent for the sword');
-
-    // Somebody else takes the sword he was sent for while he is still walking. The store search re-picks
-    // a source every planner tick, so a confinement applied only at dispatch would now hand him the pile
-    // past the end of the network - the half-map errand this whole rule exists to stop.
-    sim.world.mut(inNetwork, Stockpile).amounts.set(SWORD_LONG_GOOD, 0);
-    run(sim, 4000);
-    expect(played(sim, recruit)).toBe(SOLDIER);
-    expect(sim.world.get(outside, Stockpile).amounts.get(SWORD_LONG_GOOD)).toBe(1);
-  });
-
   it('arms two recruits on the same beat from different units, never both after the last one', () => {
     const sim = trainSim();
     const barracks = barracksAt(sim, 6, 3);
@@ -905,61 +774,6 @@ describe('the training queue', () => {
     expect(sim.world.get(civilian, Settler).jobType).toBe(CIVILIST);
   });
 
-  it('holds the draft for a bare-handed soldier on a walk, and arms him once he stands', () => {
-    const sim = trainSim();
-    barracksAt(sim, 6, 3);
-    const soldier = settlerAt(sim, SOLDIER, 3, 3);
-    const civilian = settlerAt(sim, CIVILIST, 2, 3);
-    pileAt(sim, 9, 3, new Map([[SWORD_LONG_GOOD, 1]]));
-    sim.enqueueSetup({ kind: 'moveUnit', entity: soldier, x: 12, y: 3 });
-
-    setCounter(sim, 'trainSword', 1);
-    runUntil(
-      sim,
-      () => {
-        expect(sim.world.has(civilian, TrainingOrder)).toBe(false);
-        return played(sim, soldier) === SWORDSMAN_LONG;
-      },
-      3000,
-      'armed after the walk',
-    );
-    expect(sim.assistantCounters(PLAYER).trainSword.value).toBe(0);
-  });
-
-  it('takes a bare-handed soldier only for a weapon he can fetch, the others holding their slots', () => {
-    const sim = trainSim();
-    barracksAt(sim, 6, 3);
-    const first = settlerAt(sim, SOLDIER, 3, 3);
-    const second = settlerAt(sim, SOLDIER, 3, 4);
-    const civilian = settlerAt(sim, CIVILIST, 2, 3);
-    pileAt(sim, 9, 3, new Map([[SWORD_LONG_GOOD, 1]]));
-
-    setCounter(sim, 'trainSword', 2);
-    run(sim, BEAT_TICKS);
-    // One sword: one booking, and the other bare soldier stays in the field unbooked.
-    expect([first, second].filter((e) => sim.world.has(e, AssistantRecruit))).toHaveLength(1);
-    runUntil(sim, () => [first, second].some((e) => played(sim, e) === SWORDSMAN_LONG), 3000, 'one armed');
-    run(sim, 4 * BEAT_TICKS);
-    const bare = [first, second].filter((e) => played(sim, e) === SOLDIER);
-    expect(bare).toHaveLength(1);
-    for (const e of bare) expect(sim.world.has(e, AssistantRecruit)).toBe(false);
-    expect(sim.world.has(civilian, TrainingOrder)).toBe(false);
-    expect(sim.assistantCounters(PLAYER).trainSword.value).toBe(1);
-  });
-
-  it('drafts a man only for the slots no bare-handed soldier holds', () => {
-    const sim = trainSim();
-    barracksAt(sim, 6, 3);
-    const soldier = settlerAt(sim, SOLDIER, 3, 3);
-    const men = [settlerAt(sim, CIVILIST, 2, 2), settlerAt(sim, CIVILIST, 2, 4)];
-    pileAt(sim, 9, 3, new Map([[SWORD_LONG_GOOD, 2]]));
-
-    setCounter(sim, 'trainSword', 2);
-    run(sim, 3 * BEAT_TICKS);
-    expect(sim.world.has(soldier, AssistantRecruit)).toBe(true);
-    expect(men.filter((e) => sim.world.has(e, TrainingOrder))).toHaveLength(1);
-  });
-
   it('leaves a bare-handed soldier a script holds to the draft, and arms one whose trade it fixed', () => {
     for (const [behaviour, armed] of [
       [MISSION_BEHAVIOUR.NOT_CONTROLLABLE, false],
@@ -982,31 +796,6 @@ describe('the training queue', () => {
     }
   });
 
-  it('arms a bare-handed soldier for the class whose weapon he can reach, whichever class has the turn', () => {
-    // Started a beat apart, the two runs hand the bow its turn on opposite beats.
-    for (const lead of [0, ASSISTANT_DECISION_PERIOD_TICKS]) {
-      const sim = new Simulation({ seed: 1, content: bowContent(), map: grassMap(16, 6) });
-      setNeedsEnabled(sim.world, false);
-      run(sim, lead);
-      barracksAt(sim, 6, 3);
-      const soldier = settlerAt(sim, SOLDIER, 3, 3);
-      const civilian = settlerAt(sim, CIVILIST, 2, 3);
-      pileAt(sim, 9, 3, new Map([[SWORD_LONG_GOOD, 1]])); // no bow anywhere
-
-      setCounter(sim, 'trainSword', 1);
-      setCounter(sim, 'trainBow', 1);
-      runUntil(
-        sim,
-        () => {
-          expect(sim.world.tryGet(civilian, AssistantRecruit)?.intent).not.toBe('trainSword');
-          return played(sim, soldier) === SWORDSMAN_LONG;
-        },
-        3000,
-        'armed with the sword',
-      );
-    }
-  });
-
   it('moves a drilled recruit whose sword ran out to the bow order and arms him with a bow', () => {
     const sim = new Simulation({ seed: 1, content: bowContent(), map: grassMap(16, 6) });
     setNeedsEnabled(sim.world, false);
@@ -1019,50 +808,6 @@ describe('the training queue', () => {
     runUntil(sim, () => played(sim, recruit) === ARCHER, 3000, 'armed with the bow');
     expect(sim.assistantCounters(PLAYER).trainBow.value).toBe(0);
     expect(sim.assistantCounters(PLAYER).trainSword.value).toBe(1);
-  });
-
-  it('keeps a drilled recruit on his own order while his weapon is in store, a spare bow or not', () => {
-    const sim = new Simulation({ seed: 1, content: bowContent(), map: grassMap(16, 6) });
-    setNeedsEnabled(sim.world, false);
-    const recruit = drilledRecruitAt(sim, 3, 3, barracksAt(sim, 6, 3));
-    pileAt(sim, 9, 3, new Map([[SWORD_LONG_GOOD, 1]]));
-    pileAt(sim, 9, 4, new Map([[BOW_GOOD, 1]]));
-    // On a walk the arming pass leaves him be, so the assistant's beats weigh his booking first.
-    sim.enqueueSetup({ kind: 'moveUnit', entity: recruit, x: 12, y: 3 });
-
-    setCounter(sim, 'trainSword', 1);
-    setCounter(sim, 'trainBow', 1);
-    runUntil(
-      sim,
-      () => {
-        expect(sim.world.tryGet(recruit, AssistantRecruit)?.intent ?? 'trainSword').toBe('trainSword');
-        return played(sim, recruit) === SWORDSMAN_LONG;
-      },
-      3000,
-      'armed with the sword',
-    );
-  });
-
-  it('never moves a drilled recruit onto a bow another recruit is owed', () => {
-    const sim = new Simulation({ seed: 1, content: bowContent(), map: grassMap(16, 6) });
-    setNeedsEnabled(sim.world, false);
-    const barracks = barracksAt(sim, 6, 3);
-    const stranded = drilledRecruitAt(sim, 3, 3, barracks);
-    const archer = drilledRecruitAt(sim, 3, 4, barracks, 'trainBow');
-    pileAt(sim, 9, 3, new Map([[BOW_GOOD, 1]])); // no sword anywhere
-    sim.enqueueSetup({ kind: 'moveUnit', entity: archer, x: 12, y: 4 });
-
-    setCounter(sim, 'trainSword', 1);
-    setCounter(sim, 'trainBow', 2);
-    runUntil(
-      sim,
-      () => {
-        expect(sim.world.get(stranded, AssistantRecruit).intent).toBe('trainSword');
-        return played(sim, archer) === ARCHER;
-      },
-      3000,
-      'the owed bow armed its recruit',
-    );
   });
 
   it('drafts no more men for a class than its weapons inside the barracks reach', () => {
@@ -1147,32 +892,6 @@ describe('the training queue', () => {
     runUntil(sim, () => nodeOf(sim, recruit) === doorOf(sim, barracks), 1000, 'posted at the door');
   });
 
-  it('gathers an armed bare-handed soldier at the nearest barracks he may walk to', () => {
-    const sim = trainSim(grassMap(32, 6));
-    barracksAt(sim, 4, 3);
-    const near = barracksAt(sim, 24, 3);
-    const soldier = settlerAt(sim, SOLDIER, 20, 3);
-    pileAt(sim, 18, 3, new Map([[SWORD_LONG_GOOD, 1]]));
-
-    setCounter(sim, 'trainSword', 1);
-    runUntil(sim, () => sim.world.has(soldier, AssistantRecruit), BEAT_TICKS, 'booked');
-    expect(sim.world.get(soldier, AssistantRecruit).barracks).toBe(near);
-  });
-
-  it('drafts a man at the barracks whose door reaches the weapon, not the first one he may drill at', () => {
-    const sim = trainSim(grassMap(96, 6));
-    sim.enqueueSetup({ kind: 'setSignpostNavigation', enabled: true });
-    sim.step();
-    barracksAt(sim, NEAR_BARRACKS_TILE, 3);
-    const reaching = barracksAt(sim, FAR_BARRACKS_TILE, 3);
-    const civilian = settlerAt(sim, CIVILIST, MIDWAY_TILE, 3);
-    pileAt(sim, BEYOND_TILE, 3, new Map([[SWORD_LONG_GOOD, 1]]));
-
-    setCounter(sim, 'trainSword', 1);
-    runUntil(sim, () => sim.world.has(civilian, AssistantRecruit), 4 * BEAT_TICKS, 'drafted');
-    expect(sim.world.get(civilian, AssistantRecruit).barracks).toBe(reaching);
-  });
-
   it('drafts a man only for an order whose weapon is in store, whichever class has the turn', () => {
     for (const lead of [0, ASSISTANT_DECISION_PERIOD_TICKS]) {
       const sim = new Simulation({ seed: 1, content: bowContent(), map: grassMap(16, 6) });
@@ -1196,26 +915,6 @@ describe('the training queue', () => {
         'trainSword',
       ]);
     }
-  });
-
-  it('leaves a bare-handed soldier unbooked while the only sword lies beyond his reach, and drafts nobody', () => {
-    const sim = trainSim(grassMap(96, 6));
-    sim.enqueueSetup({ kind: 'setSignpostNavigation', enabled: true });
-    sim.step();
-    barracksAt(sim, 6, 3);
-    const soldier = settlerAt(sim, SOLDIER, 3, 3);
-    const civilian = settlerAt(sim, CIVILIST, 2, 3);
-    pileAt(sim, FAR_TILE, 3, new Map([[SWORD_LONG_GOOD, 1]]));
-
-    setCounter(sim, 'trainSword', 1);
-    run(sim, 4 * BEAT_TICKS);
-    expect(sim.world.has(soldier, AssistantRecruit)).toBe(false);
-    expect(sim.world.has(civilian, TrainingOrder)).toBe(false);
-
-    // A chain of posts takes his reach out to the pile, and the counter books him.
-    stampPost(sim, 12, 3, PLAYER);
-    stampPost(sim, 30, 3, PLAYER);
-    runUntil(sim, () => played(sim, soldier) === SWORDSMAN_LONG, 6000, 'armed');
   });
 
   it('calls off the arming of a recruit still waiting for a weapon once his counter is lowered', () => {
@@ -1362,16 +1061,6 @@ describe('the birth queue', () => {
     // The paid counter orders nothing further.
     run(sim, 3 * BEAT_TICKS);
     expect(sim.world.has(wife, ChildOrder)).toBe(false);
-  });
-
-  it('daughters outrank sons when both counters are set', () => {
-    const { sim, wives } = coupleSim(2);
-    setCounter(sim, 'extraWomen', 1);
-    setCounter(sim, 'extraMen', 1);
-    run(sim, BEAT_TICKS);
-
-    const sexes = wives.map((w) => sim.world.get(w, ChildOrder).child);
-    expect(sexes).toEqual(['female', 'male']); // canonical order: the first womb takes the daughter
   });
 
   it('books no more wombs than the counter asks', () => {

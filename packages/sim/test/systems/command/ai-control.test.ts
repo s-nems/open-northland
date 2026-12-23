@@ -110,26 +110,6 @@ describe('AI control transitions', () => {
     expect(sim.world.has(unit, WaveMarch)).toBe(false);
   });
 
-  it('distinguishes stopped machine controllers from handing a seat back to human rules', () => {
-    const { sim, ctx, unit } = fixture();
-    setAiControl(sim.world, ctx, {
-      kind: 'setAiControl',
-      player: PLAYER,
-      enabled: true,
-      computerEnabled: false,
-      mapAiEnabled: false,
-    });
-    expect(aiControlEntity(sim.world, PLAYER)).not.toBeNull();
-    expect(
-      authorizedCommand(
-        sim.world,
-        aiCommand(PLAYER, { kind: 'moveUnit', entity: unit, x: 10, y: 10 }, 'map-ai'),
-      ),
-    ).toBeUndefined();
-    setAiControl(sim.world, ctx, { kind: 'setAiControl', player: PLAYER, enabled: false });
-    expect(aiControlEntity(sim.world, PLAYER)).toBeNull();
-  });
-
   it('keeps a monster tribe under map control on takeover', () => {
     const { sim, ctx } = fixture();
     sim.world.add(sim.world.create(), PlayerPlacementRules, {

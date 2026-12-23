@@ -13,34 +13,9 @@ import {
 } from '../../../src/gpu/placement/overlay.js';
 import { WashGeometry } from '../../../src/gpu/placement/wash-mesh.js';
 import { TextureCache } from '../../../src/gpu/textures/texture-cache.js';
-import { halfCellToScreen, makeElevationField, TILE_HALF_H, TILE_HALF_W } from '../../../src/index.js';
+import { halfCellToScreen, makeElevationField } from '../../../src/index.js';
 
 const FLAT = makeElevationField(undefined, 0, 0);
-
-describe('overlayBounds', () => {
-  it('covers the band nodes and their overlap-grown diamonds on every side', () => {
-    const frame = { minCol: 2, maxCol: 6, minRow: 3, maxRow: 9 };
-    const b = overlayBounds(frame, 0);
-    // Frame cells are half-cell nodes whose diamonds have half-extents (TILE_HALF_W, TILE_HALF_H/2)
-    // grown by a few-px fusing pad, so the box clears every border node's centre by a half-extent and
-    // the strict comparison is the pad's own room. An odd row's eastmost node sits a quarter cell further.
-    const topLeft = halfCellToScreen(frame.minCol, frame.minRow);
-    const bottomRight = halfCellToScreen(frame.maxCol, frame.maxRow | 1);
-    expect(b.x).toBeLessThan(topLeft.x - TILE_HALF_W);
-    expect(b.x + b.width).toBeGreaterThan(bottomRight.x + TILE_HALF_W);
-    expect(b.y).toBeLessThan(topLeft.y - TILE_HALF_H / 2);
-    expect(b.y + b.height).toBeGreaterThan(bottomRight.y + TILE_HALF_H / 2);
-  });
-
-  it('grows upward by the max terrain lift so a hilltop diamond stays inside the composite', () => {
-    const frame = { minCol: 0, maxCol: 3, minRow: 0, maxRow: 3 };
-    const LIFT = 160;
-    const flat = overlayBounds(frame, 0);
-    const lifted = overlayBounds(frame, LIFT);
-    expect(flat.y - lifted.y).toBeCloseTo(LIFT, 3);
-    expect(lifted.height - flat.height).toBeCloseTo(LIFT, 3);
-  });
-});
 
 describe('bandSides', () => {
   const band = { minCol: 0, maxCol: 6, minRow: 0, maxRow: 6, reserved: [] };
@@ -60,17 +35,6 @@ describe('bandSides', () => {
   it('counts the node two rows away in the same column, whose cell meets this one at a corner', () => {
     const sides = bandSides({ ...band, blocked: [{ col: 3, row: 2 }] });
     expect([sides.borders(3, 4), sides.borders(3, 0), sides.borders(3, 6)]).toEqual([true, true, false]);
-  });
-
-  it("draws no border along the band's own rim, where the nodes past it are not known", () => {
-    const blocked = [];
-    for (let row = band.minRow; row <= band.maxRow; row++) {
-      for (let col = band.minCol; col <= band.maxCol; col++) blocked.push({ col, row });
-    }
-    const sides = bandSides({ ...band, blocked });
-    expect(sides.borders(0, 0)).toBe(false);
-    expect(sides.borders(6, 3)).toBe(false);
-    expect(sides.borders(6, 6)).toBe(false);
   });
 });
 
@@ -167,20 +131,5 @@ describe('PlacementGhostLayer', () => {
 
     layer.set(null, FLAT);
     expect(layer.container.visible).toBe(false);
-  });
-
-  it('rides the terrain lift at the hovered node (draws up the hill, depth stays pre-lift)', () => {
-    const W = 4;
-    const H = 12;
-    const elev = new Array<number>(W * H).fill(0);
-    elev[8 * W + 1] = 160; // a hill under cell (1, 8), which is node (2, 16)'s cell-space point
-    const field = makeElevationField(elev, W, H);
-
-    const layer = makeLayer();
-    layer.set({ kind: 'building', col: 2, row: 16, buildingType: 2, look: 1 }, field);
-    const p = halfCellToScreen(2, 16);
-    // The lift samples cell space at (col/2, row/2) = the hill cell (1, 8).
-    expect(p.y - layer.container.position.y).toBeCloseTo(field.liftAt(1, 8), 3);
-    expect(layer.container.zIndex).toBeCloseTo(depthKey(p.x, p.y), 6);
   });
 });

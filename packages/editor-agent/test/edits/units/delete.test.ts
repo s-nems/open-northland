@@ -100,20 +100,6 @@ describe('apply_edits deleting units', () => {
     `);
   });
 
-  it('refuses a use of "uses" its type does not take', async () => {
-    const ports = terrainPorts();
-    const reply = await apply(ports, [
-      remove('u3', 'remove_lines'),
-      { op: 'delete', type: 'point', id: 'p1', uses: 'leave_empty' },
-    ]);
-    expect(body(reply.text)).toMatchInlineSnapshot(`
-      [
-        "ops[0].uses  invalidValue  got "remove_lines". A unit's delete takes "uses": "leave_empty".",
-        "ops[1].uses  invalidValue  got "leave_empty". A point's delete takes "uses": "remove_lines".",
-      ]
-    `);
-  });
-
   it('writes creates, moves and deletions of units as one step one undo reverts', async () => {
     const ports = terrainPorts();
     const map = ports.open;

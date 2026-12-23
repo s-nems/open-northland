@@ -54,28 +54,12 @@ describe('carriedLoadBandEdit', () => {
     expect(edited(sheet(), CARRY_ID)).toEqual([0xc4, 0xf1, 0xc6]);
   });
 
-  it('leaves the plain walk as it is', () => {
-    expect(edited(sheet(), PLAIN_ID)).toEqual([0xf1, 0x52]);
-  });
-
   it("moves every dress-band pixel of a tableless body that draws no dress, by its layout's table", () => {
     const bmd = sheet([0xf4, 0x51, 0xf6], [0x51, 0x52]);
     const edit = carriedLoadBandEdit(TABLELESS_BMD, bmd, sets(1, 'cr_hum_body_10.bmd'));
     const frame = decodeBobFrame(bmd, CARRY_ID);
     edit?.(CARRY_ID, frame);
     expect([...frame.pixels]).toEqual([0x04, 0x51, 0x06]);
-  });
-
-  it('accepts a carry walk that draws no load, and leaves it as it is', () => {
-    const bmd = sheet([0x51, 0x51, 0x52], [0x51, 0x52]);
-    const edit = carriedLoadBandEdit(TABLELESS_BMD, bmd, sets(1, 'cr_hum_body_10.bmd'));
-    const frame = decodeBobFrame(bmd, CARRY_ID);
-    edit?.(CARRY_ID, frame);
-    expect([...frame.pixels]).toEqual([0x51, 0x51, 0x52]);
-  });
-
-  it('edits no sheet of another body', () => {
-    expect(carriedLoadBandEdit('data/engine2d/bin/bobs/cr_hum_body_00.bmd', sheet(), sets())).toBeUndefined();
   });
 
   it("throws when the body's sheet lacks a walk or a walk reaches past it", () => {

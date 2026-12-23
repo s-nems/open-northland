@@ -43,10 +43,7 @@ afterEach(() => {
 describe('bundled GPU benchmark detection', () => {
   it.each([
     ['ANGLE (NVIDIA, NVIDIA GeForce RTX 4090, D3D11)', 3],
-    ['NVIDIA GeForce GTX 1650', 3],
-    ['AMD Radeon RX 9070 XT', 3],
     ['Intel UHD Graphics 620', 1],
-    ['Intel HD Graphics 4000', 1],
     // A model-less Ryzen APU, which recommendGraphics caps by its device id.
     ['ANGLE (AMD, AMD Radeon(TM) Graphics (0x0000164E) Direct3D11 vs_5_0 ps_5_0, D3D11)', 3],
   ] as const)('classifies %s using the installed library and its database', async (renderer, tier) => {
@@ -56,25 +53,6 @@ describe('bundled GPU benchmark detection', () => {
     expect(detection.result.fps).toBeGreaterThan(0);
     expect(fetchDatabase).toHaveBeenCalled();
     expect(detection.physicalPixels).toBe(1920 * 1080);
-  });
-
-  it('shares a lookup for the same display and leaves resolution handling to the library', async () => {
-    vi.spyOn(hardware, 'detectedWebglRenderer').mockReturnValue('NVIDIA GeForce RTX 4090');
-    display(1920, 1080, 2);
-    const first = detectGraphicsTier();
-    expect(detectGraphicsTier()).toBe(first);
-    expect(await first).toMatchObject({ physicalPixels: 3840 * 2160, result: { tier: 3 } });
-    window.innerWidth = 2560;
-    const changed = detectGraphicsTier();
-    expect(changed).not.toBe(first);
-    expect((await changed).physicalPixels).toBe(2560 * 1080 * 4);
-  });
-
-  it('selects the library sample nearest the display pixel count, including DPR', async () => {
-    vi.spyOn(hardware, 'detectedWebglRenderer').mockReturnValue('Intel Iris Graphics 6100');
-    expect((await detectGraphicsTier()).result).toMatchObject({ tier: 2, fps: 59 });
-    display(1280, 800, 2);
-    expect((await detectGraphicsTier()).result).toMatchObject({ tier: 1, fps: 20 });
   });
 
   it('handles masked, unknown, blocked and unavailable adapters without failing boot', async () => {

@@ -387,6 +387,25 @@ describe('units', () => {
     expect(lifted.report.changed).toMatchObject({ clampedValue: 1 });
   });
 
+  it('keeps a unit with experience on no track, and the 32 bits the game reads of a longer mask', () => {
+    const lifted = liftIni(
+      ROSTER +
+        objects(
+          'sethuman 0 "viking" "collector" 4 4 0 4294967298',
+          'setexpierence 100 5',
+          'sethuman 1 "dragon" "soldier_unarmed" 5 5 0 4294967297',
+          'setanimal 20 "cattle" "adult" 6 6 0 4294967296',
+        ),
+    );
+    expect(lifted.document.units).toEqual([
+      { id: 'u1', kind: 'person', hx: 4, hy: 4, seat: 0, profession: 'collector', behavior: ['idle'] },
+      { id: 'u2', kind: 'monster', hx: 5, hy: 5, seat: 1, species: 'dragon', behavior: ['needsFrozen'] },
+      { id: 'u3', kind: 'animal', hx: 6, hy: 6, seat: 'wild', species: 'cattle' },
+    ]);
+    expect(lifted.report.dropped).toEqual({ unreadExperience: 1 });
+    expect(lifted.report.changed).toMatchObject({ unsignedMask: 3 });
+  });
+
   it('lays names, palettes and trades on the groups of their numbers', () => {
     const lifted = liftIni(
       '[misc_humannames]\nsetname 30 100\nsetname 30 101\n' +

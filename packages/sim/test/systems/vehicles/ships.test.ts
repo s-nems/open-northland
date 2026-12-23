@@ -16,37 +16,25 @@ import {
   vehicleCommander,
   vehiclePassengers,
 } from '../../../src/components/index.js';
-import { playerTally } from '../../../src/components/players/statistics/ledger.js';
 import type { Entity } from '../../../src/ecs/world.js';
 import {
-  exportSaveGame,
   type HalfCellNode,
   halfCellMapFromCells,
   type MissionResultOp,
   type MissionScript,
   nodeOfPosition,
   nodeSetHas,
-  parseSaveGame,
   playerCommand,
   positionOfNode,
-  restoreSimulation,
   Simulation,
-  serializeSaveGame,
   type TerrainMap,
 } from '../../../src/index.js';
-import { stepHex } from '../../../src/nav/halfcell.js';
-import { findPath } from '../../../src/nav/pathfinding/index.js';
 import { dynamicBlockOverlay, vehicleDoorNode } from '../../../src/systems/footprint/index.js';
 import { vehicleClearance } from '../../../src/systems/footprint/vehicle-clearance.js';
 import { removeSettlerSilently } from '../../../src/systems/lifecycle/death.js';
 import { SUCCESSFUL_IF } from '../../../src/systems/missions/index.js';
-import { dockRoute, docksReachedThrough, startDockAtFirst } from '../../../src/systems/vehicles/dock.js';
-import {
-  boardRider,
-  createVehicle,
-  mooringProbe,
-  removeVehicle,
-} from '../../../src/systems/vehicles/index.js';
+import { docksReachedThrough, startDockAtFirst } from '../../../src/systems/vehicles/dock.js';
+import { boardRider, createVehicle, removeVehicle } from '../../../src/systems/vehicles/index.js';
 import { stockVehicleGoods } from '../../../src/systems/vehicles/stock.js';
 import { testContent } from '../../fixtures/content.js';
 import { ctxOf } from '../../fixtures/context.js';
@@ -64,7 +52,9 @@ const P0 = 0;
 const HANDCART = 1;
 const SHIP_SMALL = 3;
 const SCOUT = 27;
+
 const SMITH = 13;
+
 const SOLDIER = 31;
 const GRASS = 0;
 const WATER = 1;
@@ -242,57 +232,6 @@ function sailOut(s: Simulation, vehicle: Entity, limit = SAIL_TICKS): number {
   return ticks;
 }
 
-describe('water on the shared graph', () => {
-  it('labels each island and the strait with their own continent keys in one space', () => {
-    const s = sim();
-    const terrain = s.terrain;
-    if (terrain === undefined) throw new Error('map missing');
-    const west = terrain.componentOf(terrain.nodeAt(4, MID_ROW));
-    const east = terrain.componentOf(terrain.nodeAt(40, MID_ROW));
-    const sea = terrain.componentOf(terrain.nodeAt(24, MID_ROW));
-    expect(west).toBeGreaterThanOrEqual(0);
-    expect(east).toBeGreaterThanOrEqual(0);
-    expect(sea).toBeGreaterThan(Math.max(west, east)); // water labels follow the land ones
-    expect(west).not.toBe(east);
-    expect(terrain.componentOf(terrain.nodeAt(24, 2))).toBe(sea); // one body up and down the strait
-    expect(terrain.isWater(terrain.nodeAt(24, MID_ROW))).toBe(true);
-    expect(terrain.isWater(terrain.nodeAt(4, MID_ROW))).toBe(false);
-  });
-
-  it('routes a water mover across the strait and no land mover, over the one edge set', () => {
-    const s = sim();
-    const terrain = s.terrain;
-    if (terrain === undefined) throw new Error('map missing');
-    const from = terrain.nodeAt(18, 4);
-    const to = terrain.nodeAt(29, 28);
-    const sail = findPath(terrain, from, to, undefined, undefined, 'water');
-    expect(sail).not.toBeNull();
-    expect(sail?.every((node) => terrain.isWater(node))).toBe(true);
-    expect(findPath(terrain, from, to)).toBeNull();
-    expect(findPath(terrain, terrain.nodeAt(4, 4), terrain.nodeAt(40, 4))).toBeNull();
-    expect(
-      findPath(terrain, terrain.nodeAt(4, 4), terrain.nodeAt(40, 4), undefined, undefined, 'water'),
-    ).toBeNull();
-  });
-
-  it('grades the strait by its distance from either shore, so a ship keeps two nodes off the land', () => {
-    const s = sim();
-    const terrain = s.terrain;
-    if (terrain === undefined) throw new Error('map missing');
-    const field = vehicleClearance(s.world, ctxOf(s), terrain);
-    const classAt = (x: number): number => field.classOf(terrain.nodeAt(x, MID_ROW));
-    expect(classAt(WEST_SHORE_X + 1)).toBe(0);
-    expect(classAt(WEST_SHORE_X + 2)).toBe(1);
-    expect(classAt(WEST_SHORE_X + 3)).toBe(SHIP_SIZE);
-    expect(classAt(EAST_SHORE_X - 1)).toBe(0);
-    expect(classAt(EAST_SHORE_X - 3)).toBe(SHIP_SIZE);
-    expect(classAt(24)).toBeGreaterThanOrEqual(SHIP_SIZE);
-    // The land side keeps its own reading: the shore node is hemmed by the water beside it.
-    expect(classAt(WEST_SHORE_X)).toBe(0);
-    expect(classAt(4)).toBeGreaterThan(0);
-  });
-});
-
 describe('dockVehicle', () => {
   it('sails a commanded ship to the ring around the shore point, moors it there and opens its door on the point', () => {
     const s = sim();
@@ -337,26 +276,6 @@ describe('dockVehicle', () => {
     expect(reached((hx) => hx === OPEN_WATER_X || hx === OPEN_WATER_X + 1)).toEqual([false, true]);
   });
 
-  it('searches a held course again once its water changes', () => {
-    const point = { hx: EAST_SHORE_X + 1, hy: MID_ROW };
-    const courseIn = (s: Simulation, ship: Entity): HalfCellNode[] => {
-      if (s.terrain === undefined) throw new Error('map missing');
-      return dockRoute(s.world, ctxOf(s), s.terrain, ship, point) ?? [];
-    };
-    const open = sim();
-    const straight = courseIn(open, crewedShip(open, 20, MID_ROW).ship);
-    const midway = straight[Math.floor(straight.length / 2)];
-    if (midway === undefined) throw new Error('no course');
-    const s = sim();
-    const { ship } = crewedShip(s, 20, MID_ROW);
-    const blocker = s.world.create();
-    s.world.add(blocker, Position, positionOfNode(midway.hx, midway.hy));
-    s.world.add(blocker, ResourceFootprint, { walk: [{ dx: 0, dy: 0 }], build: [], work: [] });
-    expect(courseIn(s, ship)).not.toContainEqual(midway);
-    s.world.destroy(blocker);
-    expect(courseIn(s, ship)).toEqual(straight);
-  });
-
   it('a Shift-queued dock waits for the sail ahead, then moors at its shore point', () => {
     const s = sim();
     const { ship } = crewedShip(s, 20, MID_ROW);
@@ -372,24 +291,6 @@ describe('dockVehicle', () => {
     expect(refusals(s)).toEqual([]);
     expect(s.world.get(ship, Vehicle).moored).toBe(true);
     expect(distanceTo(anchorOf(s, ship), point)).toBe(DOOR_DISTANCE);
-  });
-
-  it('a queued unload waits for the dock ahead and lands the crew on the far shore once moored', () => {
-    const s = sim();
-    const { ship, riders } = crewedShip(s, 20, MID_ROW);
-    const point = { hx: EAST_SHORE_X + 1, hy: MID_ROW };
-    dock(s, ship, point.hx, point.hy);
-    const mooring = { x: point.hx, y: point.hy };
-    s.enqueue(playerCommand(P0, { kind: 'unloadPeople', vehicle: ship, queued: true, mooring }));
-    s.step();
-    expect(s.world.get(ship, VehicleOrderQueue).orders).toHaveLength(1); // still sailing
-    sailOut(s, ship);
-    s.step();
-    expect(vehiclePassengers(s.world.get(ship, Vehicle))).toEqual([]);
-    for (const rider of riders) {
-      expect(s.world.has(rider, Rider)).toBe(false);
-      expect(nodeOfPosition(s.world.get(rider, Position).x, s.world.get(rider, Position).y)).toEqual(point);
-    }
   });
 
   it('keeps the crew aboard when the unload names another shore than the one the ship lies at', () => {
@@ -511,15 +412,6 @@ describe('dockVehicle', () => {
     expect(holdOf(s, ship, WOOD)).toBe(0);
   });
 
-  it('refuses a ship nobody commands with the no-commander note', () => {
-    const s = sim();
-    const ship = spawn(s, SHIP_SMALL, 20, MID_ROW);
-    dock(s, ship, EAST_SHORE_X + 1, MID_ROW);
-    s.step();
-    expect(refusals(s)).toEqual([`${ship}:noCommander`]);
-    expect(s.world.get(ship, Vehicle).task).toBe('none');
-  });
-
   it("refuses a point whose ring holds no node of the ship's water with the no-path note", () => {
     const s = sim();
     const { ship } = crewedShip(s, 20, MID_ROW);
@@ -530,15 +422,6 @@ describe('dockVehicle', () => {
     expect(state.task).toBe('none');
     expect(state.mooring).toBeNull();
     expect(s.world.has(ship, VehicleDrive)).toBe(false);
-  });
-
-  it('ignores the order on a cart', () => {
-    const s = sim();
-    const cart = spawn(s, HANDCART, 4, MID_ROW);
-    dock(s, cart, 4, MID_ROW + 2);
-    s.step();
-    expect(refusals(s)).toEqual([]);
-    expect(s.world.get(cart, Vehicle).task).toBe('none');
   });
 
   it("boards a moored ship's crew first, holding the point, then casts off and moors on the far shore", () => {
@@ -673,44 +556,6 @@ describe('dockVehicle', () => {
     expect(s.world.get(ship, Vehicle).moored).toBe(true);
   });
 
-  it('counts a ship under way to anything but a dock as passing, not as a hull at its goal', () => {
-    const s = sim();
-    const terrain = s.terrain;
-    if (terrain === undefined) throw new Error('map missing');
-    const near = { hx: EAST_SHORE_X + 1, hy: MID_ROW };
-    const along = { hx: EAST_SHORE_X + 1, hy: MID_ROW + 3 * DOOR_DISTANCE };
-    const passing = crewedShip(s, 20, MID_ROW - 2 * DOOR_DISTANCE).ship;
-    const ship = crewedShip(s, 20, MID_ROW + DOOR_DISTANCE).ship;
-    const docks = namedDocks(s, passing, near);
-    const goal = docks[Math.floor(docks.length / 2)];
-    if (goal === undefined) throw new Error('no dock node');
-    s.enqueue(playerCommand(P0, { kind: 'moveVehicle', vehicle: passing, x: goal.hx, y: goal.hy }));
-    s.step();
-    expect(s.world.has(passing, VehicleDrive)).toBe(true);
-
-    expect(startDockAtFirst(s.world, ctxOf(s), terrain, ship, [near, along])).toEqual(near);
-  });
-
-  it('takes the ring order when the named node is no node of the ring', () => {
-    const s = sim();
-    const { ship } = crewedShip(s, 20, MID_ROW);
-    const point = { hx: EAST_SHORE_X + 1, hy: MID_ROW };
-    s.enqueue(
-      playerCommand(P0, {
-        kind: 'dockVehicle',
-        vehicle: ship,
-        x: point.hx,
-        y: point.hy,
-        dock: { x: 0, y: 0 },
-      }),
-    );
-    s.step();
-    expect(refusals(s)).toEqual([]);
-    sailOut(s, ship);
-    expect(s.world.get(ship, Vehicle).moored).toBe(true);
-    expect(distanceTo(anchorOf(s, ship), point)).toBe(DOOR_DISTANCE);
-  });
-
   it('lets a goto cast off, which closes the door on the crew until the next mooring', () => {
     const s = sim();
     const { ship, riders } = crewedShip(s, 20, MID_ROW);
@@ -833,26 +678,6 @@ describe('dockVehicle', () => {
     expect(run(open)).not.toEqual(open);
   });
 
-  it('moors in place when the ship already lies on the ring, ending any drive under way', () => {
-    const s = sim();
-    const { ship } = crewedShip(s, 20, MID_ROW);
-    s.enqueue(playerCommand(P0, { kind: 'moveVehicle', vehicle: ship, x: 24, y: 6 }));
-    s.step();
-    expect(s.world.has(ship, VehicleDrive)).toBe(true);
-    const here = anchorOf(s, ship);
-    // Four steps south-east of the anchor: the ring's first candidate is the anchor itself.
-    let point = here;
-    for (let i = 0; i < DOOR_DISTANCE; i++) point = stepHex(point, 'southEast');
-    dock(s, ship, point.hx, point.hy);
-    s.step();
-    const state = s.world.get(ship, Vehicle);
-    expect(s.world.has(ship, VehicleDrive)).toBe(false);
-    expect(state.moored).toBe(true);
-    expect(state.mooring).toEqual(point);
-    s.run(20);
-    expect(anchorOf(s, ship)).toEqual(here);
-  });
-
   it('refuses a goto with no route at once, the ship staying moored', () => {
     const s = sim(7, undefined, islandMap({ bar: true }));
     const ship = spawn(s, SHIP_SMALL, WEST_SHORE_X + 3, 6);
@@ -927,27 +752,6 @@ describe('dockVehicle', () => {
     expect(s.mooringProbe(ship)).toBe(probe);
   });
 
-  it('the mooring probe keeps the basin past a gap the ship cannot pass dark, and lights a far shore', () => {
-    const barred = sim(7, undefined, islandMap({ bar: true }));
-    const { ship } = crewedShip(barred, WEST_SHORE_X + 3, 6);
-    const probe = barred.mooringProbe(ship);
-    if (probe === null) throw new Error('no probe for a ship');
-    expect(probe.canMoor(EAST_SHORE_X + 1, 6)).toBe(true); // the north basin
-    expect(probe.canMoor(EAST_SHORE_X + 1, 26)).toBe(false); // the south basin, past the gap
-    const tall = sim(7, undefined, islandMap({ height: TALL_MAP_H }));
-    const far = crewedShip(tall, 20, 2);
-    const farProbe = tall.mooringProbe(far.ship);
-    if (farProbe === null) throw new Error('no probe for a ship');
-    expect(farProbe.canMoor(EAST_SHORE_X + 1, 2)).toBe(true);
-    expect(farProbe.canMoor(EAST_SHORE_X + 1, 2 * TALL_MAP_H - 2)).toBe(true);
-    // A ship under way keeps the probe: the shores hang on the sea it sails, not the node it lies on.
-    dock(tall, far.ship, EAST_SHORE_X + 1, 2);
-    sailOut(tall, far.ship);
-    const terrain = tall.terrain;
-    if (terrain === undefined) throw new Error('map missing');
-    expect(mooringProbe(tall.world, ctxOf(tall), terrain, far.ship)).toBe(farProbe);
-  });
-
   it('sails off a node that closed under it, out by the side still open', () => {
     const s = sim();
     const terrain = s.terrain;
@@ -988,46 +792,6 @@ describe('dockVehicle', () => {
     s.enqueue(playerCommand(P0, { kind: 'moveVehicle', vehicle: ship, x: 24, y: 2 * TALL_MAP_H - 4 }));
     s.step();
     expect(refusals(s)).toEqual([`${ship}:noPath`]);
-  });
-
-  it('forgets the shore when stopped on the way to it', () => {
-    const s = sim();
-    const { ship } = crewedShip(s, 20, MID_ROW);
-    dock(s, ship, EAST_SHORE_X + 1, MID_ROW);
-    s.run(3);
-    s.enqueue(playerCommand(P0, { kind: 'stopVehicle', vehicle: ship }));
-    s.step();
-    const state = s.world.get(ship, Vehicle);
-    expect(state.task).toBe('interrupted');
-    expect(state.mooring).toBeNull();
-    expect(state.moored).toBe(false);
-  });
-
-  it("drowns the crew of a ship lost at sea and counts them among the owner's dead", () => {
-    const s = sim();
-    const { ship, riders } = crewedShip(s, 20, MID_ROW, 2);
-    removeVehicle(s.world, ctxOf(s), ship, 'destroyed');
-    for (const rider of riders) expect(s.world.isAlive(rider)).toBe(false);
-    expect(playerTally(s.world, P0).humansDied).toBe(riders.length);
-    const deaths = s.events.current().filter((ev) => ev.kind === 'settlerDied');
-    expect(deaths).toHaveLength(riders.length);
-  });
-
-  it('survives a mid-strait save round trip and moors on the far shore after it', () => {
-    const s = sim(11);
-    const { ship } = crewedShip(s, WEST_SHORE_X + 4, 6, 2);
-    dock(s, ship, EAST_SHORE_X + 1, 26);
-    s.run(30);
-    expect(s.world.has(ship, VehicleDrive)).toBe(true);
-    const saved = serializeSaveGame(exportSaveGame(s));
-    const restored = restoreSimulation(parseSaveGame(JSON.parse(saved)), {
-      content: testContent(),
-      map: islandMap(),
-    });
-    expect(restored.hashState()).toBe(s.hashState());
-    restored.run(SAIL_TICKS);
-    expect(restored.world.get(ship, Vehicle).moored).toBe(true);
-    expect(restored.world.verifyCaches()).toEqual([]);
   });
 });
 

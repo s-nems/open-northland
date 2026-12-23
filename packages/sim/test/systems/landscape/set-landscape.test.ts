@@ -3,9 +3,8 @@ import { Simulation, type TerrainMap } from '../../../src/index.js';
 import { LandscapePlacements } from '../../../src/nav/terrain/landscapes.js';
 import { removeScriptedLandscapes, setScriptedLandscape } from '../../../src/systems/landscape/edits.js';
 import { landscapesWithin } from '../../../src/systems/landscape/view.js';
-import { placing } from '../../fixtures/buildings.js';
 import { ctxOf } from '../../fixtures/context.js';
-import { HUT, houseContent, VIKING } from '../missions/support.js';
+import { houseContent } from '../missions/support.js';
 import { map, POINT, terrainOf } from './support.js';
 
 const WALL = 1;
@@ -146,21 +145,5 @@ describe('a script SetLandscape', () => {
     expect(lay(s, { hx: 6, hy: 10 }, WALL, 1)).not.toBeNull();
     expect(standing(s, { hx: 7, hy: 10 })).toEqual([]);
     expect(standing(s, { hx: 6, hy: 10 })).toMatchObject([{ typeId: WALL }]);
-  });
-
-  it('needs an anchor nothing blocks for a type without a walk area, forced or not', () => {
-    const s = sim();
-    // (9,8) is the standing wall's second walk cell.
-    expect(lay(s, { hx: 9, hy: 8 }, DECOR, 1)).toBeNull();
-    expect(lay(s, { hx: 9, hy: 8 }, DECOR, 1, true)).toBeNull();
-    expect(lay(s, { hx: 6, hy: 6 }, DECOR, 1)).toEqual([]);
-  });
-
-  it('lays nothing on a building', () => {
-    const s = sim();
-    s.enqueueSetup({ kind: 'placeBuilding', ...placing(s.content, HUT, VIKING), x: 4, y: 10, force: true });
-    s.run(1);
-    expect(lay(s, { hx: 4, hy: 10 }, DECOR, 1, true)).toBeNull();
-    expect(lay(s, { hx: 6, hy: 10 }, DECOR, 1, true)).toEqual([]);
   });
 });

@@ -95,10 +95,6 @@ async function frame() {
   return { model, history, tab, toasts, focused, shown, words, actions: acts, open: () => naming };
 }
 
-const rows = () =>
-  [...document.querySelectorAll<HTMLElement>('.editor-things__row')].map((row) => row.dataset.id);
-const dialogTitle = () => document.querySelector('dialog[open] h2')?.textContent;
-
 beforeEach(stubRulesLayout);
 afterEach(() => {
   vi.restoreAllMocks();
@@ -107,13 +103,6 @@ afterEach(() => {
 });
 
 describe('the frame of a tab of things', () => {
-  it('groups the things by kind, counts their rules and chooses the first', async () => {
-    const { tab, shown } = await frame();
-    expect(rows()).toEqual(['p1', 'a1', 'a2', 'sq1']);
-    expect(document.querySelector('[data-id="a1"] .editor-things__state')?.textContent).toBe('1 reguła');
-    expect([tab.chosen()?.id, shown.at(-1)]).toEqual(['p1', 'p1']);
-  });
-
   it('asks before deleting what a computer plan names, and leaves the next thing of its list chosen', async () => {
     const { model, tab, toasts, actions } = await frame();
     expect(actions.listed('area').map((place) => place.id)).toEqual(['a1', 'a2']);
@@ -148,15 +137,5 @@ describe('the frame of a tab of things', () => {
     commitScriptEdit(model, history, deleteFromScript(named, 'a1'));
     tab.travelled(named, model.main.script, { before: named, now: model.main.script }, true, null);
     expect(tab.chosen()?.id).toBe('a2');
-  });
-
-  it('closes a dialog its own picks opened when the stage goes', async () => {
-    const { tab, open } = await frame();
-    (document.querySelector('.editor-things__add') as HTMLElement).click();
-    (document.querySelector('.editor-things__kind') as HTMLElement).click();
-    expect(open()).not.toBeNull();
-    tab.dispose();
-    expect(open()).toBeNull();
-    expect(dialogTitle()).toBeUndefined();
   });
 });

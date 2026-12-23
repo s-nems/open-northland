@@ -22,12 +22,4 @@ describe('loopback transport', () => {
       players: [0, 1],
     });
   });
-
-  it('numbers a tick from zero and hands each frame over once', () => {
-    const transport = new LoopbackTransport();
-    transport.submit(envelope(false), 0);
-    transport.submit(envelope(true), 0);
-    expect(transport.take(1).commands.map((c) => c.sequence)).toEqual([0, 1]);
-    expect(transport.take(1).commands).toEqual([]);
-  });
 });

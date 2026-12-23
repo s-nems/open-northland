@@ -1020,6 +1020,8 @@ export const objects = {
     buildingHitpointsResetTip: '为每个选中的建筑恢复其类型的数值。',
     noUpgrade: '不可升级',
     noUpgradeTip: '建筑保持当前等级：其所有者和电脑都不会升级它。',
+    noStockLimit: '无容量上限',
+    noStockLimitTip: '建筑存放的每种货物都没有上限；它仍只接收自己的货物。',
     wildAnimal: '野生',
     wildAnimalTip: '野生：不属于任何玩家。',
     ownedLivestock:
@@ -1450,6 +1452,7 @@ export const objects = {
       look: '外观：{kind}',
       condition: '耐久：{kind}',
       noUpgrade: '升级：{kind}',
+      noStockLimit: '容量上限：{kind}',
       job: '职业：{kind}',
       stock: '存货：{kind}',
       offer: '交易报价：{kind}',
@@ -1499,6 +1502,10 @@ export const objects = {
         staysClose: {
           label: '不远离',
           tip: '无论是什么物种，它都待在离其位置 5 格的范围内。',
+        },
+        holdsPlace: {
+          label: '坚守原位',
+          tip: '它站在自己的确切位置上，只在战斗或逃跑时离开，之后会回来。它不加入兽群，也不繁殖。',
         },
         neverBreeds: {
           label: '兽群不繁殖',
@@ -1615,6 +1622,7 @@ export const objects = {
     buildingCondition: '建筑耐久（{count}）',
     buildingHitpoints: '建筑耐久值（{count}）',
     buildingNoUpgrade: '建筑升级（{count}）',
+    buildingNoStockLimit: '建筑容量上限（{count}）',
     infinite: '无限矿脉（{count}）',
     object: '修改：{kind}',
     fish: '鱼群中的鱼（{count}）',

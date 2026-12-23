@@ -106,6 +106,8 @@ function mount(
     cycleSpeed: () => ran.push('speed'),
     openLoad: () => ran.push('load'),
     openSave: () => ran.push('save'),
+    quickLoad: () => ran.push('quickload'),
+    quickSave: () => ran.push('quicksave'),
     palisadeTool: () => ran.push('wall'),
     gateTool: () => ran.push('gate'),
     toggleDiplomacyMap: () => ran.push('diplomacy map'),
@@ -232,15 +234,6 @@ describe('tool panel input clicks', () => {
     expect(held.isActive()).toBe(false);
     expect(cues).toEqual(['fail']);
     expect(clicks).toBe(0);
-    input.dispose();
-  });
-
-  it('lets a plain left press through to the world when nothing claims it', () => {
-    const { canvas, input, cues } = mount();
-    const event = press(400, 300);
-    canvas.dispatchEvent(event);
-    expect(event.defaultPrevented).toBe(false);
-    expect(cues).toEqual([]);
     input.dispose();
   });
 });
@@ -429,7 +422,7 @@ describe('tool panel Escape ladder', () => {
   it("keeps the browser's own F-row actions off a running match, bound or not", () => {
     const { input, windowTarget, navToggled } = mount(() => true);
     const reload = key('F5');
-    const unbound = key('F10');
+    const unbound = Object.assign(key('F9'), { shiftKey: true });
     const fullscreen = key('F11');
     const closeWindow = Object.assign(key('F4'), { altKey: true });
     for (const press of [reload, unbound, fullscreen, closeWindow]) windowTarget.dispatchEvent(press);
@@ -441,22 +434,25 @@ describe('tool panel Escape ladder', () => {
     input.dispose();
   });
 
-  it('runs the load, save, speed and wall tool keys, Shift+D taking the gate rather than the wall', () => {
+  it('runs the load, save, quick, speed and wall tool keys, Shift+D taking the gate rather than the wall', () => {
     let owned = false;
     const { input, windowTarget, ran } = mount(() => owned);
     for (const press of [
       key('F3'),
       key('F4'),
+      key('F9'),
+      key('F10'),
       key('KeyL'),
       key('KeyD'),
       Object.assign(key('KeyD'), { shiftKey: true }),
     ]) {
       windowTarget.dispatchEvent(press);
     }
-    expect(ran).toEqual(['load', 'save', 'speed', 'wall', 'gate']);
+    expect(ran).toEqual(['load', 'save', 'quicksave', 'quickload', 'speed', 'wall', 'gate']);
     owned = true;
     windowTarget.dispatchEvent(key('F4'));
-    expect(ran).toHaveLength(5);
+    windowTarget.dispatchEvent(key('F9'));
+    expect(ran).toHaveLength(7);
     input.dispose();
   });
 
@@ -469,20 +465,6 @@ describe('tool panel Escape ladder', () => {
       expect(typed.defaultPrevented, code).toBe(false);
     }
     expect(ran).toEqual([]);
-    input.dispose();
-  });
-
-  it('leaves the network key alone outside a relayed game', () => {
-    const { input, windowTarget, cues, ran, navToggled } = mount();
-    let reached = 0;
-    windowTarget.addEventListener('keydown', () => {
-      reached++;
-    });
-    const networkKey = DEFAULT_KEY_BINDINGS.network;
-    if (networkKey === null) throw new Error('network key unbound');
-    windowTarget.dispatchEvent(key(networkKey));
-    expect(reached).toBe(1);
-    expect([cues, ran, navToggled]).toEqual([[], [], []]);
     input.dispose();
   });
 

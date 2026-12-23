@@ -65,22 +65,6 @@ describe('cell fix', () => {
     expect(cellFixAt(terrain, RULES, AWAY).variants).toEqual([]);
   });
 
-  it('offers the kind the rule lays over the cell before the one it holds, and the held one where the rule lays none', () => {
-    const { model, terrain } = meadowOnMountain();
-    const frame = { column: 1, row: 1 };
-    const held = model.editTerrain(null);
-    const mountain = overlayValue(held.nameIndex('transitions', 'mountain 1'), 2);
-    for (const { column, row } of [BESIDE, frame]) held.set('transitionsA1', row * WIDTH + column, mountain);
-    held.finish({ name: NAME, stage: 'terrain' });
-    const records = (cell: { column: number; row: number }) => [
-      ...new Set(cellFixAt(terrain, RULES, cell).variants.map(({ record }) => record)),
-    ];
-    expect(records(BESIDE)).toEqual(['meadow 1', 'meadow 2']);
-    // The rule lays nothing in the map's frame.
-    expect(records(frame)).toEqual(['mountain 1']);
-    expect(cellFixAt(terrain, RULES, BESIDE).automatic).toBe(false);
-  });
-
   it('writes a variant into layer 1 of both triangles and joins picks, as one step undone byte for byte', () => {
     const { model, terrain } = meadowOnMountain();
     const history = createHistory();

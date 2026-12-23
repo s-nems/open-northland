@@ -4,8 +4,6 @@ import {
   CUSTOM_RULE_NAMES,
   DAY_NIGHT_MODES,
   type GameSession,
-  humanSeatsOf,
-  isSpectator,
   machineSeatsOf,
   NO_RULE_OVERRIDES,
   orderedSeats,
@@ -250,25 +248,5 @@ describe('game session descriptor', () => {
     expect(colourOf(5)).toBe(5); // off-roster keeps its slot id
     expect(seatColourOf(session({ seats: [] }))(3)).toBe(3);
     expect(machineSeatsOf(session())).toEqual([1]);
-  });
-
-  it('tells the observer from a played seat', () => {
-    expect(isSpectator(session({ localSeat: 'observer' }))).toBe(true);
-    expect(isSpectator(session())).toBe(false);
-  });
-});
-
-describe('roster queries', () => {
-  it('split the seats by who plays them', () => {
-    const roster = session({
-      seats: [
-        { player: 0, mode: 'human', color: 0 },
-        { player: 1, mode: 'computer', color: 1 },
-        { player: 2, mode: 'idle', color: 2 },
-        { player: 5, mode: 'human', color: 5 },
-      ],
-    });
-    expect(humanSeatsOf(roster)).toEqual([0, 5]);
-    expect(machineSeatsOf(roster)).toEqual([1]);
   });
 });

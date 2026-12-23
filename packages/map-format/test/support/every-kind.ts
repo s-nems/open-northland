@@ -469,6 +469,7 @@ const script = {
       seat: 'wild',
       species: 'elk',
       behavior: ['fixedPlace', 'neverBreeds', 'staysClose', 'takesNoDamage', 'bit4'],
+      holdsPlace: true,
     },
     {
       id: 'u4',

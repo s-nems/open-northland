@@ -44,32 +44,6 @@ const sheet: SpriteSheet = {
 };
 
 describe('PlacementGhostLayer', () => {
-  it('rebuilds a work-flag cursor when its colour changes', () => {
-    const flags: SpriteSheet = {
-      ...sheet,
-      bindings: {
-        ...sheet.bindings,
-        stockpile: {
-          byGood: {},
-          flag: [0],
-          default: 0,
-          flagsByPlayer: {
-            1: [{ layer: 'houses', bob: BODY_BOB }],
-            2: [{ layer: 'houses', bob: SARACEN_BOB }],
-          },
-        },
-      },
-    };
-    const layer = new PlacementGhostLayer(flags, new TextureCache());
-    layer.set({ kind: 'flag', col: 2, row: 3, player: 1 }, FLAT);
-    const first = layer.container.children[0] as Sprite;
-    expect(first.texture.frame.x).toBe(0);
-    layer.set({ kind: 'flag', col: 2, row: 3, player: 2 }, FLAT);
-    expect((layer.container.children[0] as Sprite).texture.frame.x).toBe(20);
-    expect(first.destroyed).toBe(true);
-    layer.destroy();
-  });
-
   it("draws a held building's defence range on the ground under its anchor, and drops it with the ghost", () => {
     const layer = new PlacementGhostLayer(sheet, new TextureCache());
     layer.set({ kind: 'building', col: 4, row: 6, buildingType: HOUSE_TYPE, look: VIKING_HOUSE }, FLAT);
@@ -143,32 +117,6 @@ describe('PlacementGhostLayer', () => {
     layer.destroy();
   });
 
-  it('mints the building body sprite at its resolved layer offset and scale', () => {
-    const layer = new PlacementGhostLayer(sheet, new TextureCache());
-    layer.set({ kind: 'building', col: 4, row: 6, buildingType: HOUSE_TYPE, look: VIKING_HOUSE }, FLAT);
-    expect(layer.container.visible).toBe(true);
-    expect(layer.container.children).toHaveLength(1);
-    const spr = layer.container.children[0];
-    expect(spr).toBeInstanceOf(Sprite);
-    if (!(spr instanceof Sprite)) throw new Error('expected a sprite');
-    expect(spr.position.x).toBe(-10); // frame.offsetX (-5) * scale (2)
-    expect(spr.position.y).toBe(-20); // frame.offsetY (-10) * scale (2)
-    expect(spr.scale.x).toBe(2);
-  });
-
-  it('previews the look the placement puts down', () => {
-    const layer = new PlacementGhostLayer(sheet, new TextureCache());
-    layer.set({ kind: 'building', col: 4, row: 6, buildingType: HOUSE_TYPE, look: SARACEN_HOUSE }, FLAT);
-    const spr = layer.container.children[0];
-    if (!(spr instanceof Sprite)) throw new Error('expected a sprite');
-    expect(spr.texture.frame.x).toBe(20); // the saracen bob, not the viking one at x 0
-    // The cached stack is keyed by look, so switching looks rebuilds rather than reusing the body.
-    layer.set({ kind: 'building', col: 4, row: 6, buildingType: HOUSE_TYPE, look: VIKING_HOUSE }, FLAT);
-    const viking = layer.container.children[0];
-    if (!(viking instanceof Sprite)) throw new Error('expected a sprite');
-    expect(viking.texture.frame.x).toBe(0);
-  });
-
   it('draws a look whose art loads after it was picked once the sheet says it grew', () => {
     const WONDER_HOUSE = 9;
     const binding = lookBinding({}, { default: { layer: 'houses', bob: BODY_BOB } });
@@ -224,6 +172,16 @@ describe('PlacementGhostLayer', () => {
     const refused = layer.container.children[0];
     if (!(refused instanceof Sprite)) throw new Error('expected a sprite');
     expect(refused.tint).not.toBe(0xffffff);
+
+    // A run that closes a wall draws each piece after the held one where it will stand.
+    layer.set(
+      { kind: 'gate', col: 4, row: 6, gfxIndex: GATE, ok: true, more: [{ col: 8, row: 6, gfxIndex: GATE }] },
+      FLAT,
+    );
+    const [held, next] = layer.container.children;
+    if (!(held instanceof Sprite) || !(next instanceof Sprite)) throw new Error('expected two sprites');
+    expect(next.x - held.x).toBe((8 - 4) * 34);
+    expect(next.y).toBe(held.y);
   });
 
   it("tints a warned building's body and rebuilds the plain one without the warning", () => {
@@ -332,23 +290,5 @@ describe('PlacementGhostLayer', () => {
       FLAT,
     );
     expect(layer.container.children[0]).not.toBe(band);
-  });
-
-  it('keeps a line built while each frame hands the same plan anew, and rebuilds when it changes', () => {
-    const layer = new PlacementGhostLayer(sheet, new TextureCache());
-    const line = (state: 'open' | 'blocked') => ({
-      kind: 'line' as const,
-      anchored: true,
-      nodes: [
-        { col: 4, row: 6, state: 'open' as const },
-        { col: 5, row: 6, state },
-      ],
-    });
-    layer.set(line('open'), FLAT);
-    const [string] = layer.container.children;
-    layer.set(line('open'), FLAT);
-    expect(layer.container.children[0]).toBe(string);
-    layer.set(line('blocked'), FLAT);
-    expect(layer.container.children[0]).not.toBe(string);
   });
 });

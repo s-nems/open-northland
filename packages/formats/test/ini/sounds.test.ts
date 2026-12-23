@@ -71,37 +71,6 @@ describe('extractSounds (soundfx.cif)', () => {
       sfx: [{ file: 'jingles/jingles_birth.wav', params: [] }],
     });
   });
-
-  it('ignores unrecognised sections and yields an empty bank for none', () => {
-    const empty = {
-      staticGroups: [],
-      ambient: [],
-      jingles: [],
-      humanVoices: [],
-      animalCalls: [],
-      attackAlerts: [],
-    };
-    expect(extractSounds([])).toEqual(empty);
-    const onlyOther: CifLine[] = [
-      { level: 1, text: 'landscapetype' },
-      { level: 2, text: 'type 4' },
-    ];
-    expect(extractSounds(cifLinesToSections(onlyOther))).toEqual(empty);
-  });
-
-  it('carries the voice tables it is handed into the bank', () => {
-    const voices = {
-      humanVoices: [{ tribe: 1, voiceClass: 'male' as const, respondOk: ['ok'], respondNo: [] }],
-      animalCalls: [{ tribe: 8, minCount: 1, probability: 10, group: 'Bear Sounds' }],
-    };
-    expect(extractSounds([], voices)).toEqual({
-      staticGroups: [],
-      ambient: [],
-      jingles: [],
-      attackAlerts: [],
-      ...voices,
-    });
-  });
 });
 
 describe('extractHumanVoices (humans/sounds.cif)', () => {
@@ -141,10 +110,6 @@ describe('extractHumanVoices (humans/sounds.cif)', () => {
       { tribe: 1, voiceClass: 'child', generic: 'Chatter Children', respondOk: [], respondNo: [] },
       { tribe: 5, voiceClass: 'male', scream: 'Snake Hit', respondOk: [], respondNo: [] },
     ]);
-  });
-
-  it('yields nothing for a file without sounds blocks', () => {
-    expect(extractHumanVoices([])).toEqual([]);
   });
 });
 

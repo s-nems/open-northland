@@ -91,7 +91,10 @@ export function jobDisplayName(
 /** A wall's or a gate's name. */
 export function palisadeTitle(ent: SnapshotEntity): string {
   const hud = messages().hud;
-  return (ent.components.Palisade as { gate?: unknown } | undefined)?.gate != null ? hud.gate : hud.palisade;
+  const wall = ent.components.Palisade as { gate?: unknown; piece?: unknown } | undefined;
+  // The stone kit is the one wall laid piece by piece.
+  if (wall?.piece === true) return wall.gate != null ? hud.stoneGate : hud.stoneWall;
+  return wall?.gate != null ? hud.gate : hud.palisade;
 }
 
 /** The decoded `misclogic` rows naming each stance. */

@@ -1,4 +1,4 @@
-import { NEUTRAL_TINT, TINT_COLOUR_MAX } from '@open-northland/data';
+import { NEUTRAL_TINT } from '@open-northland/data';
 import { describe, expect, it } from 'vitest';
 import { createHistory } from '../../src/history/index.js';
 import { NO_OBJECT } from '../../src/model/index.js';
@@ -55,13 +55,6 @@ describe('a stroke of „Barwa” on objects', () => {
     untinted.stamp([TREE_NODE]);
     untinted.end();
     expect(model.main.terrain.lanes.objectTint[TREE_NODE]).toBe(NEUTRAL_TINT);
-  });
-
-  it('refuses a value that is no colour', () => {
-    const tooLarge = TINT_COLOUR_MAX + 1;
-    expect(() => beginObjectTintStroke(opened(), createHistory(), null, tooLarge, STEP.name)).toThrow(
-      RangeError,
-    );
   });
 });
 

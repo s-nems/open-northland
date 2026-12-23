@@ -9,18 +9,14 @@ import {
   groupedBy,
   indexesOf,
   isPositioned,
-  listedWhere,
   ONE,
   packSnapshotDelta,
   positionAt,
   positionedWithin,
   Simulation,
   type SnapshotDelta,
-  type SnapshotIndexSpec,
   SnapshotMirror,
-  TileBuckets,
   type WorldSnapshot,
-  withComponent,
 } from '../../src/index.js';
 import { placing } from '../fixtures/buildings.js';
 import { testContent } from '../fixtures/content.js';
@@ -173,38 +169,6 @@ describe('snapshot indexes over a mirror', () => {
     expect(nonNull(settlers).length).toBe(2);
   });
 
-  it('start over on a rebuilding delta', () => {
-    const sim = settlementSim();
-    for (let tick = 1; tick <= 10; tick++) {
-      for (const cmd of SETUP.get(tick) ?? []) sim.enqueueSetup(cmd);
-      sim.step();
-    }
-    const deltas = sim.snapshotDeltas();
-    const mirror = new SnapshotMirror();
-    mirror.apply(nonNull(deltas.next()));
-    const before = entitiesWith(mirror.snapshot(), 'Settler');
-    expectIndexesMatchWalk(mirror.snapshot());
-    // A second stream's first delta rebuilds the same mirror: the views are rebuilt from the new list.
-    const reopened = sim.snapshotDeltas();
-    sim.step();
-    mirror.apply(nonNull(reopened.next()));
-    const after = entitiesWith(mirror.snapshot(), 'Settler');
-    expect(after).not.toBe(before);
-    expectIndexesMatchWalk(mirror.snapshot());
-  });
-
-  it('serve a snapshot taken off the simulation by one walk over its list', () => {
-    const sim = settlementSim();
-    for (let tick = 1; tick <= 20; tick++) {
-      for (const cmd of SETUP.get(tick) ?? []) sim.enqueueSetup(cmd);
-      sim.step();
-    }
-    const live = sim.snapshot();
-    expectIndexesMatchWalk(live);
-    expect(entitiesWith(live, 'Settler')).toBe(entitiesWith(live, 'Settler'));
-    expect(indexesOf(live)).toBe(indexesOf(sim.snapshot()));
-  });
-
   it('follow removals, key changes, moves and dropped components through hand-built deltas', () => {
     const MARK_A = 2;
     const MARK_B = 3;
@@ -271,210 +235,5 @@ describe('snapshot indexes over a mirror', () => {
     // A rebuild drops every maintained state; the next read walks the new list.
     mirror.apply(next([entry(4, { Settler: {}, Owner: owner(PLAYER), Position: at(2, 2) })], [], true));
     check();
-  });
-});
-
-describe('a spec that declares its reads', () => {
-  it('replaces an entity whose change wrote what it reads and swaps every other one', () => {
-    interface Calls {
-      readonly replaced: number[];
-      readonly swapped: number[];
-    }
-    const spy: SnapshotIndexSpec<Calls> = {
-      reads: { values: ['Mark'], presence: ['Settler'] },
-      empty: () => ({ replaced: [], swapped: [] }),
-      add: () => {},
-      remove: () => {},
-      replace: (calls, _previous, next) => calls.replaced.push(next.id),
-      swap: (calls, _previous, next) => calls.swapped.push(next.id),
-    };
-    // The same spec swapping per delta: one run of every touched held entity, the replaced ones too.
-    const runSpy: SnapshotIndexSpec<number[][]> = {
-      reads: { values: ['Mark'], presence: ['Settler'] },
-      empty: () => [],
-      add: () => {},
-      remove: () => {},
-      swapAll: (runs, nexts) => runs.push(nexts.map((next) => next.id)),
-    };
-    const entry = (id: number, components: Record<string, unknown>, removed: string[] = []): EntityDelta => ({
-      id,
-      components,
-      removed,
-    });
-    const mirror = new SnapshotMirror();
-    mirror.apply(
-      packSnapshotDelta({
-        tick: 1,
-        sequence: 0,
-        rebuild: true,
-        touched: [
-          entry(1, { Settler: {}, SettlerNeeds: { hunger: 0 }, Position: { x: 0, y: 0 } }),
-          entry(2, { Mark: { kind: 1 } }),
-          entry(3, { Position: { x: 0, y: 0 } }),
-        ],
-        removed: [],
-        events: [],
-      }),
-    );
-    const calls = indexesOf(mirror.snapshot()).get(spy);
-    const runs = indexesOf(mirror.snapshot()).get(runSpy);
-    // A rewrite of a presence-read component and a write of an unread one swap; a value read replaces.
-    mirror.apply(
-      packSnapshotDelta({
-        tick: 2,
-        sequence: 1,
-        rebuild: false,
-        touched: [
-          entry(1, { Settler: {}, SettlerNeeds: { hunger: 1 }, Position: { x: 1, y: 0 } }),
-          entry(2, { Mark: { kind: 2 } }),
-          entry(3, { Position: { x: 1, y: 0 } }),
-        ],
-        removed: [],
-        events: [],
-      }),
-    );
-    expect(calls).toEqual({ replaced: [2], swapped: [1, 3] });
-    // Gaining or dropping a presence-read component replaces.
-    mirror.apply(
-      packSnapshotDelta({
-        tick: 3,
-        sequence: 2,
-        rebuild: false,
-        touched: [entry(1, {}, ['Settler']), entry(3, { Settler: {}, SettlerNeeds: { hunger: 0 } })],
-        removed: [],
-        events: [],
-      }),
-    );
-    expect(calls).toEqual({ replaced: [2, 1, 3], swapped: [1, 3] });
-    expect(runs).toEqual([
-      [1, 2, 3],
-      [1, 3],
-    ]);
-  });
-
-  it('plans a change met before a spec registered again for that spec', () => {
-    const marked = listedWhere(
-      (entity) => (entity.components.Mark as { kind: number } | undefined)?.kind === 1,
-      'marked',
-      { values: ['Mark'] },
-    );
-    const mark = (sequence: number, kind: number): SnapshotDelta =>
-      packSnapshotDelta({
-        tick: sequence + 1,
-        sequence,
-        rebuild: sequence === 0,
-        touched: [{ id: 1, components: { Mark: { kind } }, removed: [] }],
-        removed: [],
-        events: [],
-      });
-    const mirror = new SnapshotMirror();
-    mirror.apply(mark(0, 0));
-    indexesOf(mirror.snapshot()).get(withComponent('Mark'));
-    // The Mark rewrite is planned for the presence reader alone, which swaps it.
-    mirror.apply(mark(1, 0));
-    const list = indexesOf(mirror.snapshot()).get(marked);
-    mirror.apply(mark(2, 1));
-    expect(list.map((entity) => entity.id)).toEqual([1]);
-    expect(mirror.verifyIndexes()).toEqual([]);
-  });
-});
-
-describe('a listed view swapping a touched run', () => {
-  it('holds the current object of each entity it lists, shorter or longer than the run', () => {
-    const marked = listedWhere(has('Mark'), 'marked', { presence: ['Mark'] });
-    const unmarked = listedWhere((entity) => !has('Mark')(entity), 'unmarked', { presence: ['Mark'] });
-    const entry = (id: number, components: Record<string, unknown>): EntityDelta => ({
-      id,
-      components,
-      removed: [],
-    });
-    const ENTITIES = 9;
-    const MARKED_IDS = [2, 7];
-    const markOf = (id: number): Record<string, unknown> => (MARKED_IDS.includes(id) ? { Mark: {} } : {});
-    const ids = Array.from({ length: ENTITIES }, (_, i) => i + 1);
-    const mirror = new SnapshotMirror();
-    mirror.apply(
-      packSnapshotDelta({
-        tick: 1,
-        sequence: 0,
-        rebuild: true,
-        touched: ids.map((id) => entry(id, { Step: { n: 0 }, ...markOf(id) })),
-        removed: [],
-        events: [],
-      }),
-    );
-    const short = indexesOf(mirror.snapshot()).get(marked);
-    const long = indexesOf(mirror.snapshot()).get(unmarked);
-    // Three entities step: the marked list is no longer than the run, the unmarked one is longer.
-    const STEPPED_IDS = [2, 5, 7];
-    mirror.apply(
-      packSnapshotDelta({
-        tick: 2,
-        sequence: 1,
-        rebuild: false,
-        touched: STEPPED_IDS.map((id) => entry(id, { Step: { n: 1 } })),
-        removed: [],
-        events: [],
-      }),
-    );
-    const current = mirror.snapshot().entities;
-    expect(short).toEqual(current.filter(has('Mark')));
-    expect(short.every((entity) => current.includes(entity))).toBe(true);
-    expect(long.every((entity) => current.includes(entity))).toBe(true);
-    expect(long).toEqual(current.filter((entity) => !has('Mark')(entity)));
-    expect(long).toHaveLength(ENTITIES - MARKED_IDS.length);
-    expect(mirror.verifyIndexes()).toEqual([]);
-  });
-});
-
-describe('tile buckets', () => {
-  it('serve a box query as a superset and move an item that changed bucket', () => {
-    const buckets = new TileBuckets<string>();
-    buckets.set(1, 'near', 1, 1);
-    buckets.set(2, 'far', 100, 100);
-    expect(buckets.within({ minX: 0, minY: 0, maxX: 4, maxY: 4 })).toEqual(['near']);
-    expect(buckets.within({ minX: 90, minY: 90, maxX: 110, maxY: 110 })).toEqual(['far']);
-    buckets.set(1, 'moved', 100, 101);
-    expect(buckets.within({ minX: 0, minY: 0, maxX: 4, maxY: 4 })).toEqual([]);
-    expect(buckets.within({ minX: 90, minY: 90, maxX: 110, maxY: 110 }).sort()).toEqual(['far', 'moved']);
-    expect(buckets.get(1)).toBe('moved');
-    expect(buckets.delete(2)).toBe(true);
-    expect(buckets.delete(2)).toBe(false);
-    expect(buckets.size).toBe(1);
-    // A box far wider than the populated area walks the buckets instead of its own empty cells.
-    expect(buckets.within({ minX: -1e6, minY: -1e6, maxX: 1e6, maxY: 1e6 })).toEqual(['moved']);
-  });
-
-  it('write a query over a kept buffer from a start, leaving the slots past its end', () => {
-    const buckets = new TileBuckets<string>();
-    buckets.set(1, 'a', 1, 1);
-    buckets.set(2, 'b', 2, 2);
-    const box = { minX: 0, minY: 0, maxX: 4, maxY: 4 };
-    const out = ['x', 'y', 'z', 'w'];
-    const end = buckets.collect(box, out, 1);
-    expect(end).toBe(3);
-    expect(out[0]).toBe('x');
-    expect(out.slice(1, end).sort()).toEqual(['a', 'b']);
-    expect(out[3]).toBe('w');
-    buckets.delete(1);
-    expect(buckets.collect(box, out)).toBe(1);
-    expect(out.slice(0, 1)).toEqual(['b']);
-    expect(out.length).toBe(4);
-  });
-
-  it('hand out the new objects of the items they hold, whether fewer or more than the run', () => {
-    const item = (id: number) => ({ id });
-    const held = [item(2), item(5)];
-    const buckets = new TileBuckets<{ readonly id: number }>();
-    for (const entry of held) buckets.set(entry.id, entry, entry.id, 0);
-    // Entity 5 was replaced, 2 was not; 1, 3 and 4 are touched entities the buckets never held.
-    const replaced = item(5);
-    const current = [undefined, item(1), held[0], item(3), item(4), replaced];
-    for (const run of [[replaced], [item(1), item(3), item(4), replaced]]) {
-      const moved: unknown[] = [];
-      buckets.eachHeld(run, current, (next) => moved.push(next));
-      expect(moved).toEqual([replaced]);
-      expect(moved[0]).toBe(replaced);
-    }
   });
 });

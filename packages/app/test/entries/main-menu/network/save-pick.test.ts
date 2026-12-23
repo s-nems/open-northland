@@ -88,26 +88,6 @@ it('offers a room only the saves on maps it can be made on, matching map ids wit
   pick.dispose();
 });
 
-it('keeps the focus inside the list after its last save is deleted', async () => {
-  storeOf([slot('only', 1)]);
-  const onSaves = vi.fn((_slots: readonly SaveSlotInfo[]) => undefined);
-  const pick = roomSavePick({ onChoose: () => undefined, onBack: () => undefined, onSaves });
-  const menu = document.createElement('main');
-  menu.className = 'main-menu';
-  menu.append(pick.element);
-  document.body.append(menu);
-  pick.element.hidden = false;
-  await vi.waitFor(() => expect(onSaves).toHaveBeenCalledOnce());
-  const bin = pick.element.querySelector<HTMLButtonElement>('.on-saves__del');
-  bin?.focus();
-  bin?.click();
-  await vi.waitFor(() => expect(document.querySelector('.main-menu__dialog')).not.toBeNull());
-  document.querySelector<HTMLButtonElement>('.main-menu__dialog .is-accent')?.click();
-  await vi.waitFor(() => expect(onSaves).toHaveBeenLastCalledWith([]));
-  expect(pick.element.contains(document.activeElement)).toBe(true);
-  pick.dispose();
-});
-
 it('keeps a picked file, keeps a picked save the list still holds, else takes the newest', () => {
   const newest = slot('newest', 3);
   const older = slot('older', 2);

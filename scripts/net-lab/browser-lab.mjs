@@ -1,6 +1,6 @@
 // The browser multiplayer lab: real game pages play one relayed session, each joining through the
 // developer lobby, ordering through the HUD and, behind chaos proxies, losing and regaining its link.
-// Usage in docs/TESTING.md ("Browser multiplayer lab"); `--help` lists the options.
+// Usage in docs/TEST-TOOLS.md ("Browser multiplayer lab"); `--help` lists the options.
 import { appendFileSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { platform } from 'node:os';
 import { dirname, join, resolve } from 'node:path';

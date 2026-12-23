@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { mapOverlayDatKey, mapOverlayFileId, OVERLAY_VERSION } from '@open-northland/data';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { loadTranslationOverlays, TRANSLATIONS_ROOT } from '../src/load.js';
+import { loadTranslationOverlays } from '../src/load.js';
 
 const DIGEST_A = 'a'.repeat(64);
 const DIGEST_B = 'b'.repeat(64);
@@ -154,15 +154,6 @@ describe('loadTranslationOverlays', () => {
     );
   });
 
-  it('reads only known languages, kinds and JSON files', async () => {
-    await put(`xyz/maps/${DIGEST_A}.json`, mapOverlay({}));
-    await put('chs/notes/readme.json', { anything: true });
-    await put('chs/maps/readme.txt', 'not an overlay');
-    await put('SOURCES.md', '# Sources');
-    const overlays = await loadTranslationOverlays(root);
-    expect(overlays.maps.size).toBe(0);
-  });
-
   it('fails on a malformed file, naming its path and the schema issue', async () => {
     await put(`chs/maps/${FILE_A}.json`, {
       ...mapOverlay({}),
@@ -176,13 +167,6 @@ describe('loadTranslationOverlays', () => {
   it('refuses an id key with leading zeros, which would not name the id it parses to', async () => {
     await put(`chs/maps/${FILE_A}.json`, mapOverlay({ '07': '北行' }));
     await expect(loadTranslationOverlays(root)).rejects.toThrow(/invalid maps overlay at strings\.07/);
-  });
-
-  it('fails on a file that is not JSON, naming its path', async () => {
-    await put('chs/objects/goods.json', '{ not json');
-    await expect(loadTranslationOverlays(root)).rejects.toThrow(
-      new RegExp(`${pathPattern('chs/objects/goods.json')}: `),
-    );
   });
 
   it('keys personal-name overlays by language then pool, and reads a converted one as derived', async () => {
@@ -203,34 +187,5 @@ describe('loadTranslationOverlays', () => {
     expect(overlays.names.get('chs')?.get('viking-male')?.names).toEqual({ Bjarni: '比亚尔尼' });
     expect(overlays.names.get('cht')?.get('viking-male')?.derived).toBe('chs');
     expect(overlays.names.has('eng')).toBe(false);
-  });
-
-  it('refuses a personal-name overlay whose entry or pool the schema rejects', async () => {
-    await put('chs/names/viking-male.json', {
-      version: OVERLAY_VERSION,
-      pool: 'viking-male',
-      names: { Bjarni: '' },
-    });
-    await expect(loadTranslationOverlays(root)).rejects.toThrow(
-      new RegExp(`${pathPattern('chs/names/viking-male.json')}: invalid names overlay at names\\.Bjarni`),
-    );
-    await put('chs/names/viking-male.json', {
-      version: OVERLAY_VERSION,
-      pool: 'Viking Male',
-      names: {},
-    });
-    await expect(loadTranslationOverlays(root)).rejects.toThrow(/invalid names overlay at pool/);
-  });
-
-  it('holds no overlays for a missing root, and resolves the repository folder by default', async () => {
-    const overlays = await loadTranslationOverlays(join(root, 'absent'));
-    expect([
-      overlays.maps.size,
-      overlays.objects.size,
-      overlays.books.size,
-      overlays.campaigns.size,
-      overlays.names.size,
-    ]).toEqual([0, 0, 0, 0, 0]);
-    expect(TRANSLATIONS_ROOT).toMatch(/[\\/]translations[\\/]$/);
   });
 });

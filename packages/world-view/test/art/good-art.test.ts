@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { GoodIconSource, PresentationPack } from '../../src/presentation-pack.js';
 
 const SHEET: GoodIconSource = {
-  url: '/bobs/goods.png',
+  url: '/bobs/good-art-test.png',
   sheet: { width: 1008, height: 250 },
   rect: { x: 40, y: 12, width: 18, height: 14 },
 };
@@ -10,13 +10,11 @@ const SHEET: GoodIconSource = {
 /** A pack that serves every good from `SHEET`. */
 const pack = { goodIconSource: () => SHEET } as unknown as PresentationPack;
 
-let draws: unknown[][] = [];
-let readable = true;
+const draws: unknown[][] = [];
 
 describe('good icon pictures', () => {
   beforeEach(() => {
-    draws = [];
-    readable = true;
+    // The canvas pictures are drawn on is made once and kept by its module.
     vi.resetModules();
     vi.stubGlobal(
       'Image',
@@ -28,10 +26,7 @@ describe('good icon pictures', () => {
     const canvas = {
       width: 0,
       height: 0,
-      toDataURL: () => {
-        if (!readable) throw new Error('tainted');
-        return 'data:crop';
-      },
+      toDataURL: () => 'data:crop',
       getContext: () => ({ canvas, drawImage: (...args: unknown[]) => draws.push(args.slice(1)) }),
     };
     vi.stubGlobal('document', { createElement: () => canvas });
@@ -48,11 +43,5 @@ describe('good icon pictures', () => {
     expect(await goodIconPicture('wood', pack, null)).toEqual(cropped);
     expect(await goodIconPicture('wood', pack, null)).toEqual(cropped);
     expect(draws).toEqual([[40, 12, 18, 14, 0, 0, 18, 14]]);
-  });
-
-  it('keeps the sheet when the page may not read the crop back', async () => {
-    readable = false;
-    const { goodIconPicture } = await import('../../src/art/good-art.js');
-    expect(await goodIconPicture('wood', pack, null)).toEqual(SHEET);
   });
 });

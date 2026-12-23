@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Guard + runner for the manual cross-engine determinism check (docs/TESTING.md "Cross-engine
+// Guard + runner for the manual cross-engine determinism check (docs/TEST-TOOLS.md "Cross-engine
 // determinism"): it needs generated content, Playwright browsers, so it never
 // runs in CI. `ON_ENGINES` picks the engines (default `all`); the suite skips without it.
 import { spawnSync } from 'node:child_process';

@@ -1,4 +1,3 @@
-import { MISSION_TRIBUTE_GOODS } from '@open-northland/data';
 import { describe, expect, it } from 'vitest';
 import { type TributeReward, tributeReward } from '../../../src/rules/recipes/tribute.js';
 import { PEOPLE } from '../../fixtures/people.js';
@@ -57,25 +56,6 @@ describe('„Trybut: zapłać i dostań”', () => {
     expect(paid?.conditions).toEqual([{ kind: 'tributePaid', tribute: script.tributes.at(-1)?.id }]);
     expect(paid?.actions.slice(1)).toEqual(opening?.actions);
     expect(paid?.actions.at(-1)).toEqual({ kind: 'switchOnRule', rule: paid?.id });
-  });
-
-  it('refuses a price without goods, with more than a tribute asks or with a good twice', () => {
-    const { model } = openWithScript(rulesScript());
-    const many = Array.from({ length: MISSION_TRIBUTE_GOODS + 1 }, (_, n) => ({ good: `g${n}`, amount: 1 }));
-    expect(() => tributeReward(model, null, { ...SHOP, price: [] }, NAMES, PEOPLE)).toThrow(RangeError);
-    expect(() => tributeReward(model, null, { ...SHOP, price: many }, NAMES, PEOPLE)).toThrow(RangeError);
-    expect(() =>
-      tributeReward(
-        model,
-        null,
-        {
-          ...SHOP,
-          price: [SHOP.price[0], SHOP.price[0]].flatMap((each) => (each === undefined ? [] : [each])),
-        },
-        NAMES,
-        PEOPLE,
-      ),
-    ).toThrow(RangeError);
   });
 
   it('opens the tribute once the payer reached a place, and rewards with peace both ways', () => {

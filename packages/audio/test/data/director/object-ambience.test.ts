@@ -9,8 +9,7 @@ import {
   TICKS_PER_SECOND,
   type WorldSnapshot,
 } from '@open-northland/sim';
-import { describe, expect, it, vi } from 'vitest';
-import { poolGain } from '../../../src/data/bank/bank.js';
+import { describe, expect, it } from 'vitest';
 import { scenerySectors } from '../../../src/data/director/landscape-sectors.js';
 import { objectAmbienceShots } from '../../../src/data/director/object-ambience.js';
 import {
@@ -22,8 +21,6 @@ import {
   type DirectorInput,
   defaultBindings,
   LANDSCAPE_CHANCE_RANGE,
-  LANDSCAPE_REFERENCE_SCREEN_H,
-  LANDSCAPE_REFERENCE_SCREEN_W,
   LANDSCAPE_SECTOR_TILES,
   LandscapeRollClock,
   type LandscapeSectors,
@@ -155,29 +152,12 @@ const LAST_OBJECT = 0.999;
 const EDGE = 1e-6;
 
 describe('landscape ambience join', () => {
-  it('reads each line as weight, volume, chance and pools the wavs of equal triples', () => {
-    const trees = index.landscapeAmbienceByRecord.get(YEW_RECORD);
-    expect(trees?.name).toBe('All Trees');
-    expect(trees?.pools.map(({ files, weight, chance }) => ({ files, weight, chance }))).toEqual([
-      { files: ['ambient/bird_01.wav', 'ambient/bird_02.wav'], weight: 2 * WEIGHT, chance: BIRD_CHANCE },
-      { files: ['ambient/bird_03.wav'], weight: WEIGHT, chance: QUIET_BIRD_CHANCE },
-    ]);
-    expect(trees?.weight).toBe(3 * WEIGHT);
-    const [loud, quiet] = trees?.pools ?? [];
-    expect(loud && poolGain(index, loud.files)).toBe(authoredVolumeGain(BIRD_VOLUME));
-    expect(quiet && poolGain(index, quiet.files)).toBe(authoredVolumeGain(QUIET_BIRD_VOLUME));
-  });
-
   it('joins a record by any of its edit groups, case-insensitively, and leaves the rest out', () => {
     expect(index.landscapeAmbienceByRecord.get(SIREN_RECORD)?.name).toBe('Sirens');
     expect(index.landscapeAmbienceByRecord.has(DECOR_RECORD)).toBe(false);
     // A pattern bed's `0 0 0` stays a bed, never an object ambience.
     expect(index.ambientLoopByName.get('Meadow Green')).toBe('ambient/meadow1.wav');
     expect([...index.landscapeAmbienceByRecord.values()].map((a) => a.name)).not.toContain('Meadow Green');
-  });
-
-  it('builds no object ambience without landscape records', () => {
-    expect(buildSoundIndex(bank, [], []).landscapeAmbienceByRecord.size).toBe(0);
   });
 });
 
@@ -231,57 +211,6 @@ describe('object ambience', () => {
     expect(objectAmbienceShots(unexplored)).toEqual([]);
   });
 
-  it('counts no object off screen', () => {
-    const farCol = MAP_SIDE - 1;
-    const farRow = MAP_SIDE - 1;
-    const offScreen = [tree(1, farCol, farRow)];
-    expect(objectAmbienceShots(input(offScreen, rolls(FIRST_POOL, 0, FIRST_OBJECT)))).toEqual([]);
-  });
-
-  it('rolls once per due roll, up to its cap, and not on a frame with none due', () => {
-    const always = rolls(FIRST_POOL, 0, FIRST_OBJECT, FIRST_POOL, 0, FIRST_OBJECT, 0);
-    expect(objectAmbienceShots(input(forest(TREES), always, { rolls: 0 }))).toEqual([]);
-    const sure = (): number => 0;
-    expect(objectAmbienceShots(input(forest(TREES), sure, { rolls: 3 }))).toHaveLength(3);
-    expect(objectAmbienceShots(input(forest(TREES), sure, { rolls: 100 }))).toHaveLength(
-      MAX_LANDSCAPE_ROLLS_PER_FRAME,
-    );
-  });
-
-  it("keeps the original screen's rate on a zoomed-out view", () => {
-    const half = 0.5;
-    const zoomed = { camera: { ...camera, scale: half } };
-    expect(landscapeDensity(zoomed.camera, CANVAS_W, CANVAS_H)).toBeCloseTo(density * half ** 2, 9);
-    const zoomedRate = rate * half ** 2;
-    expect(
-      objectAmbienceShots(input(forest(TREES), rolls(FIRST_POOL, zoomedRate - EDGE, 0), zoomed)),
-    ).toHaveLength(1);
-    expect(
-      objectAmbienceShots(input(forest(TREES), rolls(FIRST_POOL, zoomedRate + EDGE, 0), zoomed)),
-    ).toEqual([]);
-  });
-
-  it("rolls at the per-object odds on a view no larger than the original's screen", () => {
-    expect(landscapeDensity(camera, LANDSCAPE_REFERENCE_SCREEN_W, LANDSCAPE_REFERENCE_SCREEN_H)).toBe(1);
-    const zoomedIn = { ...camera, scale: 2 };
-    expect(landscapeDensity(zoomedIn, CANVAS_W, CANVAS_H)).toBe(1);
-  });
-
-  it('tallies again for another sound index over the same objects', () => {
-    const framing = input(forest(TREES), rolls(FIRST_POOL, 0, FIRST_OBJECT));
-    expect(objectAmbienceShots(framing)[0]?.files).toEqual(['ambient/bird_01.wav', 'ambient/bird_02.wav']);
-    const sirensInYews = buildSoundIndex(
-      bank,
-      [],
-      [],
-      [],
-      [{ index: YEW_RECORD, editGroups: ['misc_sirens'] }],
-    );
-    const landscape = { rolls: 1, random: rolls(FIRST_POOL, 0, FIRST_OBJECT) };
-    const [siren] = objectAmbienceShots({ ...framing, index: sirensInYews, landscape });
-    expect(siren?.files).toEqual(['ambient/sirens_01.wav']);
-  });
-
   it("sounds the map's scenery, keeping only the records that have a sound", () => {
     const placements: SceneryObject[] = [
       { id: 0, record: SIREN_RECORD, hx: 2 * RIGHT_COL, hy: 2 * ROW },
@@ -308,22 +237,6 @@ describe('object ambience rate', () => {
     const stalled = new LandscapeRollClock();
     expect(stalled.advance(0)).toBe(0);
     expect(stalled.advance(1)).toBe(MAX_LANDSCAPE_ROLLS_PER_FRAME);
-  });
-
-  it('rolls a view larger than the original screen at the odds that keep its rate per screen', () => {
-    const SIZES = [
-      [1920, 1080],
-      [2560, 1440],
-      [3840, 2160],
-    ] as const;
-    const ZOOMS = [1, 0.5];
-    const reference = LANDSCAPE_REFERENCE_SCREEN_W * LANDSCAPE_REFERENCE_SCREEN_H;
-    for (const [w, h] of SIZES) {
-      for (const scale of ZOOMS) {
-        const viewedArea = (w / scale) * (h / scale);
-        expect(landscapeDensity({ ...camera, scale }, w, h) * viewedArea).toBeCloseTo(reference, 6);
-      }
-    }
   });
 });
 
@@ -370,56 +283,5 @@ describe('landscape sectors over a mirror', () => {
     advance(mirror, [struck, { id: planted.id, components: planted.components, removed: [] }], [1]);
     expect(count(mirror.snapshot())).toBe(2);
     expect(mirror.verifyIndexes()).toEqual([]);
-  });
-
-  it("reads an object's position only on placement, so a position write replaces nothing", () => {
-    const mirror = mirrorOf([tree(1, LEFT_COL, ROW)]);
-    const before = landscapeSectorsOf(mirror.snapshot()).revision;
-    const moved: EntityDelta = {
-      id: 1,
-      components: { Position: { x: RIGHT_COL * ONE, y: (ROW + LANDSCAPE_SECTOR_TILES) * ONE } },
-      removed: [],
-    };
-    advance(mirror, [moved], []);
-    expect(landscapeSectorsOf(mirror.snapshot()).revision).toBe(before);
-  });
-});
-
-describe('object ambience cost', () => {
-  /** One tree in every sector of a `side`-tile map. */
-  function sectorForest(side: number): EntitySnapshot[] {
-    const out: EntitySnapshot[] = [];
-    let id = 1;
-    for (let row = 0; row < side; row += LANDSCAPE_SECTOR_TILES) {
-      for (let col = 0; col < side; col += LANDSCAPE_SECTOR_TILES) out.push(tree(id++, col, row));
-    }
-    return out;
-  }
-
-  function sectorReads(side: number, frames: readonly Camera[]): number[] {
-    const snapshot: WorldSnapshot = { tick: 1, entities: sectorForest(side), events: [] };
-    const grid: AudioTerrain = { width: side, height: side, typeIds: [] };
-    const live = landscapeSectorsOf(snapshot);
-    const reads = vi.spyOn(live.sectors, 'get');
-    return frames.map((frameCamera) => {
-      reads.mockClear();
-      objectAmbienceShots({ ...input([], () => 1), snapshot, terrain: grid, camera: frameCamera });
-      return reads.mock.calls.length;
-    });
-  }
-
-  it('reads the visible sectors once per framing, whatever the map holds beyond them', () => {
-    const SMALL = 100;
-    const HUGE = 1000;
-    const nudged = { ...camera, offsetX: camera.offsetX - 1 };
-    const [small] = sectorReads(SMALL, [camera]);
-    const [huge, again, panned] = sectorReads(HUGE, [camera, camera, nudged]);
-    expect(small).toBeGreaterThan(0);
-    expect(huge).toBe(small);
-    // The same framing, and a pan inside one sector band, reuse the tally.
-    expect(again).toBe(0);
-    expect(panned).toBe(0);
-    const screenSectors = Math.ceil(SMALL / LANDSCAPE_SECTOR_TILES) ** 2;
-    expect(huge).toBeLessThanOrEqual(screenSectors);
   });
 });

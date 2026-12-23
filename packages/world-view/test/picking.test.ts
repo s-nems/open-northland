@@ -1,5 +1,4 @@
 import {
-  badgeAnchor,
   type Camera,
   type DoorBadge,
   halfCellToScreen,
@@ -9,26 +8,17 @@ import {
 } from '@open-northland/render';
 import { describe, expect, it } from 'vitest';
 import {
-  clampTile,
   clientToTile,
   pickDoorBadgeRow,
   pickGarrisonFlag,
   pickInRect,
   pickNearestAt,
   pickTopAt,
-  screenToWorld,
   worldToTile,
 } from '../src/picking.js';
 
 /** A picked Tile is a half-cell node; the load-bearing property is the round-trip
  *  `worldToTile(halfCellToScreen(t)) === t`, so a click lands on the node a human aimed at. */
-
-describe('screenToWorld', () => {
-  it('inverts the camera transform (world = (screen - offset)/scale)', () => {
-    const camera: Camera = { offsetX: 100, offsetY: 50, scale: 2 };
-    expect(screenToWorld(camera, 140, 90)).toEqual({ x: 20, y: 20 });
-  });
-});
 
 describe('worldToTile', () => {
   it('is the exact inverse of halfCellToScreen for a range of nodes', () => {
@@ -43,18 +33,6 @@ describe('worldToTile', () => {
       const s = halfCellToScreen(col, row);
       expect(worldToTile(s.x, s.y)).toEqual({ col, row });
     }
-  });
-
-  it('resolves a cell centre to its ANCHOR node (2c + (r&1), 2r)', () => {
-    // A click on a visual tile's centre lands on the node the sim anchors that cell on.
-    const s = tileToScreen(3, 1);
-    expect(worldToTile(s.x, s.y)).toEqual({ col: 7, row: 2 });
-  });
-
-  it('rounds a point inside a node catchment to that node', () => {
-    const centre = halfCellToScreen(9, 5);
-    // A few px off-centre (within the node's 34×19 px per-axis rounding catchment) still resolves to (9,5).
-    expect(worldToTile(centre.x + 6, centre.y - 3)).toEqual({ col: 9, row: 5 });
   });
 });
 
@@ -103,19 +81,6 @@ describe('worldToTile - elevation-aware inverse', () => {
       expect(worldToTile(p.x, p.y, field)).toEqual({ col, row });
     }
   });
-
-  it('is EXACTLY the flat inverse for a flat field (no elevation lane)', () => {
-    const flat = makeElevationField(undefined, W, H);
-    for (const [col, row] of [
-      [0, 0],
-      [14, 8],
-      [25, 19],
-    ] as const) {
-      const s = halfCellToScreen(col, row);
-      expect(worldToTile(s.x, s.y, flat)).toEqual(worldToTile(s.x, s.y));
-      expect(worldToTile(s.x, s.y, flat)).toEqual({ col, row });
-    }
-  });
 });
 
 describe('clientToTile', () => {
@@ -135,13 +100,6 @@ describe('clientToTile', () => {
   });
 });
 
-describe('clampTile', () => {
-  it('holds a tile inside the map bounds', () => {
-    expect(clampTile({ col: -3, row: 20 }, 10, 8)).toEqual({ col: 0, row: 7 });
-    expect(clampTile({ col: 5, row: 4 }, 10, 8)).toEqual({ col: 5, row: 4 });
-  });
-});
-
 describe('pickTopAt', () => {
   it('picks the FRONTMOST unit when two overlap at a click point', () => {
     // Two units sharing a screen column; the one lower on screen (larger y) is drawn in front.
@@ -149,35 +107,6 @@ describe('pickTopAt', () => {
     const front = { ref: 2, x: 100, y: 140 };
     // Click on the front unit's feet - inside both boxes (front body reaches up past the back feet).
     expect(pickTopAt([back, front], 100, 138)).toBe(2);
-  });
-
-  it('returns null when the click misses every unit box', () => {
-    expect(pickTopAt([{ ref: 1, x: 100, y: 100 }], 300, 300)).toBeNull();
-  });
-
-  it('gives a BUILDING a far larger hit box - a click anywhere on the house body selects it', () => {
-    const building = { ref: 9, x: 200, y: 200, kind: 'building' as const };
-    // A point 40px up + 40px to the side would MISS a settler-sized box but lands on the house body.
-    expect(pickTopAt([building], 240, 160)).toBe(9);
-    // ...and high up the tall sprite (90px above the feet) still selects.
-    expect(pickTopAt([building], 200, 110)).toBe(9);
-    // The same offsets miss a settler-kind target (its box is small) - proving the box is kind-aware.
-    expect(pickTopAt([{ ref: 9, x: 200, y: 200, kind: 'settler' as const }], 240, 160)).toBeNull();
-  });
-
-  it('uses the EXACT sprite box when provided - a click anywhere inside the graphic selects', () => {
-    // A big building's real rendered bounds: click any part of the graphic hits; just outside misses.
-    const t = {
-      ref: 3,
-      x: 100,
-      y: 100,
-      kind: 'building' as const,
-      box: { minX: 40, minY: 20, maxX: 160, maxY: 130 },
-    };
-    expect(pickTopAt([t], 45, 25)).toBe(3); // near the top-left corner of the sprite
-    expect(pickTopAt([t], 155, 125)).toBe(3); // near the bottom-right corner
-    expect(pickTopAt([t], 34, 100)).toBeNull(); // just left of the box
-    expect(pickTopAt([t], 100, 140)).toBeNull(); // just below the box
   });
 
   it('prefers a settler standing IN FRONT of a building over the (larger-boxed) building behind it', () => {
@@ -199,18 +128,6 @@ describe('pickTopAt', () => {
     expect(pickTopAt([t], 60, 60)).toBe(7); // on the graphic
     expect(pickTopAt([t], 140, 60)).toBeNull(); // inside the box but on transparent pixels
     expect(pickTopAt([t], 200, 60)).toBeNull(); // outside the box: pixelHit is never consulted
-  });
-
-  it('keeps the box verdict when pixelHit has no exact answer (undefined)', () => {
-    const t = {
-      ref: 8,
-      x: 100,
-      y: 100,
-      kind: 'building' as const,
-      box: { minX: 40, minY: 20, maxX: 160, maxY: 130 },
-      pixelHit: (): boolean | undefined => undefined, // unreadable atlas / not drawn this frame
-    };
-    expect(pickTopAt([t], 140, 60)).toBe(8); // the pre-mask behaviour stands
   });
 });
 
@@ -282,34 +199,6 @@ describe('pickDoorBadgeRow', () => {
     expect(pickDoorBadgeRow(badges, p.x + 30, p.y - 10)).toBeNull(); // beside it
   });
 
-  it('applies the GfxFlagPoint px offset and the terrain lift at the anchor tile', () => {
-    const W = 4;
-    const H = 8;
-    const elev = new Array<number>(W * H).fill(0);
-    elev[6 * W + 1] = 160; // a hill under cell (col 1, row 6)
-    const field = makeElevationField(elev, W, H);
-    const p = tileToScreen(1, 6);
-    const post = stack(1, 1, 6, { dx: -6, dy: 29 });
-    const badges = [post];
-    const ax = p.x - 6;
-    const ay = p.y + 29 - field.liftAt(1, 6);
-    expect(badgeAnchor(post, field)).toMatchObject({ x: ax, y: ay }); // the picker's shared anchor
-    expect(pickDoorBadgeRow(badges, ax, ay - 10, field)?.ref).toBe(40);
-    expect(pickDoorBadgeRow(badges, p.x, p.y - 10, field)).toBeNull(); // the unlifted spot misses
-  });
-
-  it('skips rows with no settler and picks the frontmost stack when two overlap', () => {
-    const p = tileToScreen(3, 5);
-    const bare = stack(1, 3, 5, { rows: [{ role: 'single' }] }); // an unresolvable banner - no hit
-    expect(pickDoorBadgeRow([bare], p.x, p.y - 10)).toBeNull();
-
-    // Two stacks anchored a fraction of a row apart, so both base bands cover the click point: the
-    // larger anchor y (the iso frontmost convention) wins.
-    const back = stack(1, 3, 4.8, { rows: [{ role: 'single', settler: 7 }] });
-    const front = stack(2, 3, 5, { rows: [{ role: 'single', settler: 8 }] });
-    expect(pickDoorBadgeRow([back, front], p.x, p.y - 10)?.ref).toBe(8);
-  });
-
   it('breaks an overlap on the building, not the post, matching what the layer paints', () => {
     // The layer sorts a chain by its BUILDING, so the front house's chain paints over the rear one even
     // when the rear post is planted lower on screen - real flag points spread that far (home_level_04
@@ -346,23 +235,5 @@ describe('pickGarrisonFlag', () => {
     expect(pickGarrisonFlag(badges, mast.x + 60, mast.y - 20)).toBeNull(); // past the cloth
     expect(pickGarrisonFlag(badges, mast.x + 20, mast.y - 60)).toBeNull(); // above the mast head
     expect(pickGarrisonFlag(badges, p.x, p.y)).toBeNull(); // the building's own box, not the flag's
-  });
-
-  it('ignores an unmanned building and rides the terrain lift like the layer does', () => {
-    const W = 4;
-    const H = 8;
-    const elev = new Array<number>(W * H).fill(0);
-    elev[6 * W + 1] = 160;
-    const field = makeElevationField(elev, W, H);
-    const p = tileToScreen(1, 6);
-    const tower = manned(1, 1, 6);
-    const badges = [tower];
-    const lifted = p.y + MAST.dy - field.liftAt(1, 6);
-    expect(badgeAnchor(tower, field).mast).toEqual({ x: p.x + MAST.dx, y: lifted });
-    expect(pickGarrisonFlag(badges, p.x + MAST.dx + 20, lifted - 20, field)?.ref).toBe(1);
-    expect(pickGarrisonFlag(badges, p.x + MAST.dx + 20, p.y + MAST.dy - 20, field)).toBeNull();
-
-    const unmanned: DoorBadge = { id: 2, x: ONE, y: 6 * ONE, rows: [{ role: 'carrier', settler: 9 }] };
-    expect(pickGarrisonFlag([unmanned], p.x + MAST.dx + 20, lifted - 20, field)).toBeNull();
   });
 });

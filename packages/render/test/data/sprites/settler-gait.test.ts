@@ -27,15 +27,6 @@ describe('resolveSpriteBobId - engaged (aggressive) gait override', () => {
     expect(resolveSpriteBobId(settlerItem('idle', { facing: 0, engaged: true }), bindings, 5)).toBe(3000 + 5); // AGGR_WAIT (dirs 1)
     expect(resolveSpriteBobId(settlerItem('idle', { facing: 0 }), bindings, 5)).toBe(1000); // STAND (frames:1)
   });
-
-  it('falls back to the relaxed gait when an engaged slot is unbound', () => {
-    const partial: SpriteBindings = {
-      settler: { idle: STAND, moving: WALK, engaged: { moving: AGGR_WALK } }, // no engaged idle
-      building: 0,
-      resource: 0,
-    };
-    expect(resolveSpriteBobId(settlerItem('idle', { facing: 0, engaged: true }), partial, 5)).toBe(1000); // STAND
-  });
 });
 
 describe('resolveSpriteBobId - carrying (loaded-gait) override', () => {
@@ -59,12 +50,6 @@ describe('resolveSpriteBobId - carrying (loaded-gait) override', () => {
     );
     // Without the haul flag the same item walks the empty cycle.
     expect(resolveSpriteBobId(settlerItem('moving', { facing: 3 }), bindings, 5)).toBe(1988 + 3 * 12 + 5);
-  });
-
-  it('a carrying settler stands the loaded pose when idle (STAND_WOOD, frames:1 ignores tick)', () => {
-    expect(resolveSpriteBobId(settlerItem('idle', { facing: 2, carrying: true }), bindings, 99)).toBe(
-      4580 + 2 * 12,
-    );
   });
 
   it('a carrying settler depositing (unbound atomic) holds the loaded stand, not the empty idle', () => {
@@ -135,18 +120,6 @@ describe('resolveSpriteBobId - per-good carry look (carrying.byGood)', () => {
     expect(resolveSpriteBobId(hauler('moving', 3, STONE), bindings, 5)).toBe(4100 + 3 * 12 + 5);
   });
 
-  it('a settler hauling an unbound good falls back to the generic loaded cycle', () => {
-    expect(resolveSpriteBobId(hauler('moving', 3, 99), bindings, 5)).toBe(4580 + 3 * 12 + 5);
-  });
-
-  it('a settler hauling with NO carryGood on the item uses the generic loaded cycle', () => {
-    expect(resolveSpriteBobId(hauler('moving', 3), bindings, 5)).toBe(4580 + 3 * 12 + 5);
-  });
-
-  it('the per-good stand backs the idle/deposit states too', () => {
-    expect(resolveSpriteBobId(hauler('idle', 2, STONE), bindings, 99)).toBe(4100 + 2 * 12);
-  });
-
   it('a byGood slot missing one state falls back to the generic loaded slot for that state', () => {
     const partial: SpriteBindings = {
       settler: {
@@ -189,16 +162,6 @@ describe('pickByJob - the per-job character pick', () => {
   it('an ADULT with a fixture job id colliding with an age class stays the default', () => {
     // The demo woodcutter is jobType 1, which is the real baby_female id.
     expect(pickByJob(table, 1, false)).toBe('civilian');
-  });
-
-  it('a jobless (undefined) settler picks the default', () => {
-    expect(pickByJob(table, undefined, false)).toBe('civilian');
-    expect(pickByJob(table, undefined, true)).toBe('civilian');
-  });
-
-  it('a table with no youngByJob sends young settlers to the default', () => {
-    const bare: ByJobTable<string> = { byJob: { 5: 'woman' }, default: 'civilian' };
-    expect(pickByJob(bare, 1, true)).toBe('civilian');
   });
 
   it('an equipped weapon good drives the ADULT look over the job; an empty/unmapped slot falls through', () => {

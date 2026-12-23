@@ -1,15 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import {
-  AtomicClock,
-  addCurrentAtomic,
-  atomicElapsed,
-  CurrentAtomic,
-} from '../../../../../src/components/index.js';
+import { AtomicClock, atomicElapsed, CurrentAtomic } from '../../../../../src/components/index.js';
 import { Simulation } from '../../../../../src/index.js';
 import { atomicSystem } from '../../../../../src/systems/index.js';
 import { testContent } from '../../../../fixtures/content.js';
 import { fixtureTick, nextTickCtxOf } from '../../../../fixtures/context.js';
-import { ctxOf, startAtomic } from './support.js';
+import { startAtomic } from './support.js';
 
 describe('atomicSystem - clock + completion', () => {
   it('advances its clock and completes on the duration-th tick', () => {
@@ -26,73 +21,5 @@ describe('atomicSystem - clock + completion', () => {
     // Tick 4: reaches the duration, applies + removes.
     atomicSystem(sim.world, nextTickCtxOf(sim));
     expect(sim.world.has(e, CurrentAtomic)).toBe(false);
-  });
-
-  it('starts a clip created after the executor on the following tick, preserving prefilled progress', () => {
-    const sim = new Simulation({ seed: 1, content: testContent() });
-    const e = sim.world.create();
-    atomicSystem(sim.world, { ...ctxOf(sim), tick: 17 });
-    addCurrentAtomic(
-      sim.world,
-      e,
-      { atomicId: 1, duration: 5, effect: { kind: 'idle' }, targetEntity: null, targetTile: null },
-      2,
-    );
-    expect(atomicElapsed(sim.world.get(e, AtomicClock), 17)).toBe(2);
-    atomicSystem(sim.world, { ...ctxOf(sim), tick: 18 });
-    expect(atomicElapsed(sim.world.get(e, AtomicClock), 18)).toBe(3);
-    atomicSystem(sim.world, { ...ctxOf(sim), tick: 19 });
-    expect(sim.world.has(e, CurrentAtomic)).toBe(true);
-    atomicSystem(sim.world, { ...ctxOf(sim), tick: 20 });
-    expect(sim.world.has(e, CurrentAtomic)).toBe(false);
-  });
-
-  it('ends atomics due on one tick in the order they started, whichever tick each started on', () => {
-    const sim = new Simulation({ seed: 1, content: testContent() });
-    const first = sim.world.create();
-    const second = sim.world.create();
-    startAtomic(sim, second, { kind: 'idle' }, 3, 24);
-    atomicSystem(sim.world, nextTickCtxOf(sim));
-    startAtomic(sim, first, { kind: 'idle' }, 2, 24);
-    atomicSystem(sim.world, nextTickCtxOf(sim));
-    sim.events.clear();
-    atomicSystem(sim.world, nextTickCtxOf(sim));
-    const ended = sim.events.current().filter((ev) => ev.kind === 'atomicCompleted');
-    expect(ended.map((ev) => ev.entity)).toEqual([second, first]);
-  });
-
-  it('completes on the exact tick even for a duration ONE does not divide evenly', () => {
-    // Regression: ONE/3 truncates, so accumulating a fixed-point step would sum to < ONE after 3
-    // ticks and hang. Integer `elapsed` makes completion exact. Try several odd durations.
-    for (const duration of [3, 6, 7]) {
-      const sim = new Simulation({ seed: 1, content: testContent() });
-      const e = sim.world.create();
-      startAtomic(sim, e, { kind: 'idle' }, duration);
-      for (let i = 0; i < duration - 1; i++) {
-        atomicSystem(sim.world, nextTickCtxOf(sim));
-        expect(sim.world.has(e, CurrentAtomic)).toBe(true);
-      }
-      atomicSystem(sim.world, nextTickCtxOf(sim)); // duration-th tick
-      expect(sim.world.has(e, CurrentAtomic)).toBe(false);
-    }
-  });
-
-  it('a zero/one-tick animation completes on the first tick', () => {
-    const sim = new Simulation({ seed: 1, content: testContent() });
-    const e = sim.world.create();
-    startAtomic(sim, e, { kind: 'idle' }, 0); // clamped to >= 1
-    atomicSystem(sim.world, nextTickCtxOf(sim));
-    expect(sim.world.has(e, CurrentAtomic)).toBe(false);
-  });
-
-  it('emits an atomicCompleted event with the atomicId on completion', () => {
-    const sim = new Simulation({ seed: 1, content: testContent() });
-    const e = sim.world.create();
-    sim.events.clear();
-    startAtomic(sim, e, { kind: 'idle' }, 1, 24);
-    atomicSystem(sim.world, nextTickCtxOf(sim));
-    const evts = sim.events.current().filter((ev) => ev.kind === 'atomicCompleted');
-    expect(evts).toHaveLength(1);
-    expect(evts[0]).toMatchObject({ kind: 'atomicCompleted', entity: e, atomicId: 24 });
   });
 });

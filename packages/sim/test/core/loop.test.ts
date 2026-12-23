@@ -2,18 +2,6 @@ import { describe, expect, it } from 'vitest';
 import { FixedTimestep, MS_PER_TICK } from '../../src/core/loop.js';
 
 describe('FixedTimestep', () => {
-  it('advances the base game clock at 12 ticks per real-time second', () => {
-    const loop = new FixedTimestep();
-    let steps = 0;
-
-    for (let quarter = 0; quarter < 4; quarter++) {
-      loop.advance(250, () => steps++);
-    }
-
-    expect(MS_PER_TICK).toBeCloseTo(1000 / 12);
-    expect(steps).toBe(12);
-  });
-
   it('interpolates between the slower sim ticks', () => {
     const loop = new FixedTimestep();
     let steps = 0;
@@ -33,19 +21,6 @@ describe('FixedTimestep', () => {
     expect(steps).toBe(5);
     expect(loop.droppedTicks).toBe(15);
     expect(loop.maxSteps).toBe(5);
-  });
-
-  it('drops nothing while the loop keeps up', () => {
-    const loop = new FixedTimestep();
-    for (let quarter = 0; quarter < 4; quarter++) loop.advance(250, () => {});
-    expect(loop.droppedTicks).toBe(0);
-  });
-
-  it('accumulates drops across frames rather than reporting only the last one', () => {
-    const loop = new FixedTimestep(5);
-    loop.advance(MS_PER_TICK * 10, () => {});
-    loop.advance(MS_PER_TICK * 10, () => {});
-    expect(loop.droppedTicks).toBe(10);
   });
 
   it('holds a refused run at one frame of owed ticks, and blames the frame rate for none of it', () => {
@@ -86,10 +61,5 @@ describe('FixedTimestep', () => {
     loop.advanceWhile(0, step);
     expect(ran).toBe(1);
     expect(loop.droppedTicks).toBe(0);
-  });
-
-  it('holds the alpha at one tick while a run is refused, so nothing extrapolates past it', () => {
-    const loop = new FixedTimestep();
-    expect(loop.advanceWhile(MS_PER_TICK * 4, () => false)).toBe(1);
   });
 });

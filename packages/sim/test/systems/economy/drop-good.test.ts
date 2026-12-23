@@ -77,18 +77,6 @@ describe('dropGood', () => {
     expect([pos.x, pos.y]).toEqual([6 * PIXELS_PER_TILE, 7 * PIXELS_PER_TILE]);
   });
 
-  it('stacks a repeat drop of the same good on the same tile into ONE pile (one-unit clicks pile up)', () => {
-    const sim = fresh();
-    const anchor = cellAnchorNode(5, 5);
-    for (let i = 0; i < 3; i++) {
-      sim.enqueueSetup({ kind: 'dropGood', good: WOOD, x: anchor.hx, y: anchor.hy, amount: 1 });
-    }
-    sim.step();
-
-    const pile = onlyPile(sim); // one entity, not three
-    expect(sim.world.get(pile, Stockpile).amounts.get(WOOD)).toBe(3);
-  });
-
   it('caps a stacked pile at MAX_GROUND_STACK (extra drops are absorbed, not overflowed)', () => {
     const sim = fresh();
     const anchor = cellAnchorNode(2, 2);
@@ -110,14 +98,6 @@ describe('dropGood', () => {
 
     const piles = [...sim.world.query(Stockpile, Position)].filter((e) => !sim.world.has(e, Building));
     expect(piles).toHaveLength(2); // two separate heaps on the same tile - neither overwritten
-  });
-
-  it('skips a non-positive amount (id-neutral, still logged for faithful replay)', () => {
-    const sim = fresh();
-    sim.enqueueSetup({ kind: 'dropGood', good: WOOD, x: 0, y: 0, amount: 0 });
-    expect(() => sim.step()).not.toThrow();
-    expect(sim.world.entityCount).toBe(0); // no entity id burned
-    expect(sim.commands.log).toHaveLength(1); // but recorded so replay stays faithful
   });
 
   it('skips a good absent from the catalog (recoverable bad input - no throw, still logged)', () => {

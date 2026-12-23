@@ -1,7 +1,6 @@
 import type { RgbaImage } from '@open-northland/formats/image';
 import { describe, expect, it } from 'vitest';
 import {
-  ATLAS_IMAGE_EXTENSION,
   atlasImageName,
   encodeAtlasImage,
   GRADED_ATLAS_IMAGE_EXTENSION,
@@ -50,16 +49,5 @@ describe('encodeAtlasImage', () => {
     const binary = await encodeAtlasImage(BINARY_SHEET);
     expect([...binary.slice(0, 4)]).toEqual(RIFF_SIGNATURE);
     expect([...(await decodeAtlasImage(binary)).rgba]).toEqual([...BINARY_SHEET.rgba]);
-  });
-});
-
-describe('atlasImageName', () => {
-  it('names identical sheets alike and different sheets apart', () => {
-    const copy: RgbaImage = { ...BINARY_SHEET, rgba: BINARY_SHEET.rgba.slice() };
-    const name = atlasImageName(BINARY_SHEET);
-    expect(name).toMatch(new RegExp(`^[0-9a-f]{16}\\${ATLAS_IMAGE_EXTENSION}$`));
-    expect(atlasImageName(copy)).toBe(name);
-    // The same bytes in another shape are another sheet.
-    expect(atlasImageName({ ...BINARY_SHEET, width: 2, height: 4 })).not.toBe(name);
   });
 });

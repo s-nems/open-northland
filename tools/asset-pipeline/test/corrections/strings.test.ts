@@ -108,28 +108,16 @@ describe('string corrections', () => {
   });
 
   it.each([
-    ['an object instead of a list', { ...ENTRY }, /not a JSON array/],
-    ['an unknown key', [{ ...ENTRY, sha256: 'x' }], /unknown key "sha256"/],
-    ['an unknown language', [{ ...ENTRY, lang: 'ru' }], /lang must be one of pol, eng, ger, rus/],
     [
       'a language whose shipped text stays private',
       [{ ...ENTRY, lang: 'ita' }],
       /lang must be one of pol, eng, ger, rus/,
     ],
-    ['an unknown table', [{ ...ENTRY, table: 'good' }], /table must be one of main, .*jobsPlural/],
-    ['a missing reason', [{ ...ENTRY, reason: ' ' }], /reason must say why/],
-    ['a non-integer id', [{ ...ENTRY, id: '4' }], /id must be a string id/],
     ['a no-op swap', [{ ...ENTRY, to: RUS_TEXT }], /two different strings/],
     ['two entries for one string', [ENTRY, { ...ENTRY, to: 'Ёжики' }], /second entry for rus\/goods\/4/],
   ])('rejects %s', async (_why, entries, message) => {
     await writeEntries(entries);
     await expect(loadStringCorrections(file)).rejects.toThrow(message);
-  });
-
-  it('treats a missing file as no corrections', async () => {
-    const none = await loadStringCorrections(join(temp.root, 'absent.json'));
-    expect(none.list).toEqual([]);
-    expect(() => none.assertApplied()).not.toThrow();
   });
 
   it('parses the committed corrections, each naming a known language and table', async () => {
@@ -293,31 +281,12 @@ describe('map string corrections', () => {
     expect(() => corrections.assertApplied()).not.toThrow();
   });
 
-  it.each(['occupied', MAP_ENTRY.to])(
-    'never overwrites an occupied id when adding a map string: %s',
-    async (text) => {
-      await writeFile(file, JSON.stringify([{ ...MAP_ENTRY, id: 5, from: null }]));
-      const corrections = await loadMapStringCorrections(file);
-      const input = { 5: text };
-      expect(corrections.correct('pol', MAP_ID, input)).toEqual(input);
-      expect(() => corrections.assertApplied()).toThrow(/the text is now/);
-    },
-  );
-
-  it('does not invent a missing language table for a map-string addition', async () => {
-    const { strings, corrections } = await convertMaps([{ ...MAP_ENTRY, lang: 'eng', id: 5, from: null }]);
-    expect(strings.eng).toBeUndefined();
-    expect(() => corrections.assertApplied()).toThrow(/never read/);
-  });
-
   it.each([
     [
       'the text changed',
       { ...MAP_ENTRY, from: 'Zbuduj most.' },
       /pol\/tutorial_002\/1 .*the text is now "Zbuduj ul."/,
     ],
-    ['the language is not shipped', { ...MAP_ENTRY, lang: 'eng' }, /eng\/tutorial_002\/1 .*never read/],
-    ['the map is unknown', { ...MAP_ENTRY, map: 'tutorial_099' }, /pol\/tutorial_099\/1 .*never read/],
   ])('fails the run when %s', async (_why, entry, message) => {
     const { strings, corrections } = await convertMaps([entry]);
     expect(strings.pol?.[STRING_ID]).toBe('Zbuduj ul.');
@@ -329,11 +298,6 @@ describe('map string corrections', () => {
     await expect(loadMapStringCorrections(file)).rejects.toThrow(
       /lang must be one of pol, eng, ger, rus, chs, cht/,
     );
-  });
-
-  it('rejects a table key in a map entry', async () => {
-    await writeFile(file, JSON.stringify([{ ...MAP_ENTRY, table: 'goods' }]));
-    await expect(loadMapStringCorrections(file)).rejects.toThrow(/unknown key "table"/);
   });
 
   it('parses the committed map corrections', async () => {

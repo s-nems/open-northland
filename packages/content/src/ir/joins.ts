@@ -3,6 +3,7 @@ import {
   type GfxInHouseProgram,
   inheritedAtomicBinding,
   UNLOADED_GOOD_TYPE,
+  wallTakesOwnerPalette,
 } from '@open-northland/data';
 import type { InHouseProgramLookup, SpriteAtlas } from '@open-northland/render';
 import { ATTACK_ATOMIC } from '../catalog/atomics.js';
@@ -142,7 +143,8 @@ export function shadowStemsByAtlasStem(ir: ContentIr | null): Map<string, string
   const walls = playerWallRows(ir);
   for (const row of ir?.landscapeGfx ?? []) {
     put(servedAtlasStem(row), row.shadowBmd);
-    if (walls.has(row.logicType) && row.bmd !== undefined) {
+    const wall = walls.get(row.logicType);
+    if (wall !== undefined && wallTakesOwnerPalette(wall) && row.bmd !== undefined) {
       for (let p = 0; p < PLAYER_COLOR_COUNT; p++) put(playerPaletteAtlasStem(row.bmd, p), row.shadowBmd);
     }
   }

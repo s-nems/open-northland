@@ -171,6 +171,7 @@ export const CONVERSION_VIEW: MapConversionView = {
       { typeId: SPEARMAN, id: 'soldier_spear_wooden', baseJob: UNARMED },
       { typeId: SWORDSMAN, id: 'soldier_sword_short', baseJob: UNARMED },
       { typeId: UNARMED, id: 'soldier_unarmed' },
+      { typeId: 41, id: 'hero_unarmed' },
       { typeId: 42, id: 'hero_sword_bjarni' },
       // Two trades share one slug, so the second has no slug of its own.
       { typeId: 50, id: 'trader' },
@@ -208,6 +209,8 @@ export const CONVERSION_VIEW: MapConversionView = {
       { typeId: 6, id: 'oxcart' },
       { typeId: 2, id: 'oxcart' },
     ],
+    heroes: [{ typeId: 3, id: 'bjarni' }],
+    species: [{ typeId: 8, id: 'dragon' }],
     weapons: [1, 2, 3].flatMap((tribeType) => [
       { tribeType, goodType: SPEAR, jobType: SPEARMAN },
       { tribeType, goodType: SWORD, jobType: SWORDSMAN },

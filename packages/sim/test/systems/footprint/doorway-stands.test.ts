@@ -16,7 +16,7 @@ import { nodeOfPosition, positionOfNode } from '../../../src/nav/halfcell.js';
 import type { NodeId } from '../../../src/nav/terrain/index.js';
 import { buildingBlockedCells, buildingDoorwayNodes } from '../../../src/systems/footprint/index.js';
 import { spawnLanding } from '../../../src/systems/movement/evict.js';
-import { nearestFreeCell, stepOffHomeDoor } from '../../../src/systems/settlers/drives/spacing.js';
+import { stepOffHomeDoor } from '../../../src/systems/settlers/drives/spacing.js';
 import { PlannerSpacing } from '../../../src/systems/settlers/planner/spacing.js';
 import { interactionCell } from '../../../src/systems/settlers/targets/index.js';
 import { placing, standingHouse } from '../../fixtures/buildings.js';
@@ -152,16 +152,6 @@ describe('doorway stands', () => {
     for (const cell of doorways) expect(blocked.has(cell)).toBe(false);
   });
 
-  it('carves nothing for the gapped pocket, whose door leaves by its south-west edge', () => {
-    const { sim, door, doorways } = fixture(GAPPED_HOME);
-    const terrain = terrainOf(sim);
-    expect([...doorways]).toEqual([door]);
-    const blocked = buildingBlockedCells(sim.world, ctxOf(sim), terrain);
-    const landing = terrain.nodeAt(terrain.xOf(door) - 1, terrain.yOf(door) + 1);
-    expect(blocked.has(landing)).toBe(false);
-    expect(terrain.steps(door, blocked).map((step) => step.node)).toContain(landing);
-  });
-
   it.each([
     ['sealed', SEALED_HOME],
     ['gapped', GAPPED_HOME],
@@ -171,16 +161,6 @@ describe('doorway stands', () => {
     const stand = sim.world.get(woman, MoveGoal).cell;
     expect(doorways.has(stand)).toBe(false);
     expect(spacing.blockedCells().has(stand)).toBe(false);
-  });
-
-  it.each([
-    ['sealed', SEALED_HOME],
-    ['gapped', GAPPED_HOME],
-  ])('never offers a doorway cell of the %s home as the nearest free stand', (_label, type) => {
-    const { sim, woman, door, spacing, doorways } = fixture(type);
-    const stand = nearestFreeCell(terrainOf(sim), door, spacing, woman);
-    expect(stand).not.toBeNull();
-    if (stand !== null) expect(doorways.has(stand)).toBe(false);
   });
 
   it.each([

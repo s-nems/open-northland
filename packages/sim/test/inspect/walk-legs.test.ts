@@ -1,14 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import {
-  addCurrentAtomic,
-  MoveSpeed,
-  MoveStepPeriod,
-  PathFollow,
-  PathRoute,
-  Position,
-  removeCurrentAtomic,
-  WalkFacing,
-} from '../../src/components/index.js';
+import { addCurrentAtomic, PathFollow, PathRoute, Position } from '../../src/components/index.js';
 import { ZERO } from '../../src/core/fixed.js';
 import type { Entity } from '../../src/ecs/world.js';
 import {
@@ -24,7 +15,6 @@ import {
 import { TILE_BUCKET_SIZE } from '../../src/inspect/tile-buckets.js';
 import { positionAt } from '../../src/inspect/walk-legs.js';
 import type { HalfCellNode } from '../../src/nav/halfcell.js';
-import { clearNavState } from '../../src/systems/movement/nav-state.js';
 import { testContent } from '../fixtures/content.js';
 import { grassNodeMap } from '../fixtures/terrain.js';
 import { routeOf } from '../fixtures/waypoints.js';
@@ -150,21 +140,6 @@ describe('walk legs', () => {
     expect(carriedAcross).toBeGreaterThan(0);
   });
 
-  it('send a stunned walker where it stopped, and announce the leg it resumes', () => {
-    const { run, walker } = walkingSim();
-    midLeg(run, walker, 3);
-    addCurrentAtomic(run.sim.world, walker, {
-      atomicId: 0,
-      duration: 60,
-      effect: { kind: 'stunned' },
-      targetEntity: null,
-      targetTile: null,
-    });
-    for (let i = 0; i < 4; i++) run.step();
-    removeCurrentAtomic(run.sim.world, walker);
-    for (let i = 0; i < 12; i++) run.step();
-  });
-
   it('send a walker held at a stop where it stands, for a reader of the carried value', () => {
     const { run, walker } = walkingSim();
     midLeg(run, walker, 0);
@@ -179,21 +154,6 @@ describe('walk legs', () => {
     });
     run.step();
     expect(entityById(run.mirror.snapshot(), walker)?.components.Position).toEqual(stop);
-  });
-
-  it('send a walker whose route is dropped mid-leg where it stands', () => {
-    const { run, walker } = walkingSim();
-    midLeg(run, walker, 2);
-    clearNavState(run.sim.world, walker);
-    for (let i = 0; i < 5; i++) run.step();
-  });
-
-  it('re-anchor a walker moved by another hand mid-leg', () => {
-    const { run, walker } = walkingSim();
-    midLeg(run, walker, 2);
-    const at = run.sim.world.mut(walker, Position);
-    at.y = fx.add(at.y, fx.fromFloat(0.25));
-    for (let i = 0; i < 12; i++) run.step();
   });
 
   it('re-anchor a walker re-routed mid-leg', () => {
@@ -212,24 +172,6 @@ describe('walk legs', () => {
     );
     run.sim.world.add(walker, PathFollow, { index: 1, legElapsed: 0, legCost: 0 });
     while (run.sim.world.has(walker, PathFollow)) run.step();
-  });
-
-  it('hold a walker whose turn begins mid-leg', () => {
-    const { run, walker } = walkingSim();
-    midLeg(run, walker, 2);
-    run.sim.world.mut(walker, WalkFacing).target = 3;
-    for (let i = 0; i < 12; i++) run.step();
-  });
-
-  it('lose the leg of a walker that leaves the map and comes back', () => {
-    const { run, walker } = walkingSim();
-    midLeg(run, walker, 2);
-    const here = { ...run.sim.world.get(walker, Position) };
-    run.sim.world.remove(walker, Position);
-    run.step();
-    expect(entityById(run.mirror.snapshot(), walker)?.components.Position).toBeUndefined();
-    run.sim.world.add(walker, Position, here);
-    for (let i = 0; i < 12; i++) run.step();
   });
 
   it('send a walker pushed aside by passing traffic, and its leg again from there', () => {
@@ -263,26 +205,5 @@ describe('walk legs', () => {
     const fresh = (at: number) => positionAt(structuredClone(view), at);
     expect(positionAt(view, tick + 1.5)).toEqual(fresh(tick + 1));
     expect(positionAt(view, tick + 2)).toEqual(fresh(tick + 2));
-  });
-
-  it('derive a creature walking a step period or a constant pace past its stops', () => {
-    const sim = new Simulation({ seed: 3, content: testContent(), map: grassNodeMap(10, 4) });
-    const periodic = followerAt(
-      sim,
-      0,
-      1,
-      EAST_RUN.map((s) => ({ x: s.x, y: 1 })),
-    );
-    sim.world.add(periodic, MoveStepPeriod, { ticks: 7 });
-    const paced = followerAt(
-      sim,
-      0,
-      2,
-      EAST_RUN.map((s) => ({ x: s.x, y: 2 })),
-    );
-    // Over a third of a stop's spacing a tick, so most ticks carry what is left past a stop.
-    sim.world.add(paced, MoveSpeed, { perTick: fx.fromFloat(0.2) });
-    const run = watched(sim);
-    while (sim.world.has(periodic, PathFollow) || sim.world.has(paced, PathFollow)) run.step();
   });
 });

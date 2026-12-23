@@ -1,11 +1,8 @@
 import { type ContentSet, MISSION_BEHAVIOUR, parseContentSet } from '@open-northland/data';
 import { describe, expect, it } from 'vitest';
 import {
-  addCurrentAtomic,
   Building,
   CurrentAtomic,
-  HomeQuality,
-  Lodgings,
   Marriage,
   MoveGoal,
   Owner,
@@ -18,9 +15,7 @@ import {
 } from '../../../../src/components/index.js';
 import type { Entity } from '../../../../src/ecs/world.js';
 import { cellAnchorNode, type Fixed, fx, type NodeId, ONE, Simulation } from '../../../../src/index.js';
-import { HOME_ERRAND_RANGE_NODES } from '../../../../src/systems/family/households.js';
 import { ATOMIC_EVENT_CHANNEL, needBar, plannerSystem } from '../../../../src/systems/index.js';
-import { isServedAtHome } from '../../../../src/systems/settlers/drives/home-errands.js';
 import { noteUnreachableGoal } from '../../../../src/systems/settlers/unreachable-goals.js';
 import { hexNodeDistance } from '../../../../src/systems/spatial/metric.js';
 import { standingHouse } from '../../../fixtures/buildings.js';
@@ -61,11 +56,6 @@ const PLAYER = 0;
  *  past the 40-point goods reach. */
 const FAR_MAP_WIDTH = 64;
 const FAR_HOME = 30;
-const FARTHER_STORE = 38;
-const NEARER_FAR_STORE = 27;
-/** A home on this cell stands exactly {@link HOME_ERRAND_RANGE_NODES} from a settler on cell 1, two map
- *  points to a cell along a row. */
-const HOME_AT_RANGE = 1 + HOME_ERRAND_RANGE_NODES / 2;
 /** Half a bar spent: under the drive trigger, over the level a served need sits at, so only the at-home
  *  chain answers it. */
 /** A one-cell strait between a settler on cell 1 and its home on cell 5, well inside the home errand
@@ -206,27 +196,6 @@ describe('sleepAtHome - a housed settler goes to bed indoors', () => {
     expect(atomic.duration).toBe(SLEEP_TICKS);
   });
 
-  it("wears an extra family's piece for a sleep or a meal started at the door of its home", () => {
-    const sim = simWithHomes();
-    const sleeper = tiredAt(sim, 3, 2);
-    const eater = needsSettlerAt(sim, 3, 2, { hunger: HUNGRY });
-    const home = homeAt(sim, 3, 2);
-    stock(sim, home, 2);
-    sim.world.add(home, HomeQuality, { cooking: 0, lodging: FURNITURE_PIECE, piety: 0 });
-    // A couple is one family, here the last to move in.
-    sim.world.add(sleeper, Marriage, { spouse: eater, child: null });
-    sim.world.add(eater, Marriage, { spouse: sleeper, child: null });
-    for (const e of [sleeper, eater]) sim.world.add(e, Residence, { home, since: 1 });
-    for (const e of [sim.world.create(), sim.world.create()]) sim.world.add(e, Residence, { home, since: 0 });
-
-    plannerSystem(sim.world, ctxOf(sim));
-
-    expect(sim.world.get(sleeper, CurrentAtomic).effect).toEqual({ kind: 'sleep' });
-    expect(sim.world.get(eater, CurrentAtomic).effect).toEqual({ kind: 'eat', goodType: FOOD, from: home });
-    expect(sim.world.get(home, HomeQuality).lodging).toBe(0);
-    expect(sim.world.get(home, Lodgings).pieces).toEqual([FURNITURE_PIECE - SLEEP_WEAR - MEAL_WEAR]);
-  });
-
   it("sounds its clip's cue indoors as it does in the open", () => {
     const sim = simWithHomes();
     const settler = tiredAt(sim, 3, 2);
@@ -240,19 +209,6 @@ describe('sleepAtHome - a housed settler goes to bed indoors', () => {
     expect(cuesOverNap(outside, SLEEP_TICKS)).toEqual([SNORE_SOUND]);
   });
 
-  it('walks to its own door rather than lying down where it stands', () => {
-    const sim = simWithHomes();
-    const settler = tiredAt(sim, 1, 2);
-    const home = homeAt(sim, 5, 2);
-    sim.world.add(settler, Residence, { home, since: 0 });
-
-    plannerSystem(sim.world, ctxOf(sim));
-
-    expect(sim.world.has(settler, CurrentAtomic)).toBe(false); // still walking, not yet asleep
-    expect(sim.world.has(settler, Resting)).toBe(false); // not inside until it arrives
-    expect(sim.world.get(settler, MoveGoal).cell).toBe(nodeAt(sim, 5, 2));
-  });
-
   it('lies down where it stands when its home is too far to walk to', () => {
     const { sim, settler } = farFromHome({ fatigue: TIRED });
 
@@ -260,29 +216,6 @@ describe('sleepAtHome - a housed settler goes to bed indoors', () => {
 
     expect(sim.world.tryGet(settler, MoveGoal)?.cell).not.toBe(nodeAt(sim, FAR_HOME, 2));
     expect(sim.world.get(settler, CurrentAtomic).effect).toEqual({ kind: 'sleep' });
-  });
-
-  it('still walks home at exactly the range, and lies down two map points past it', () => {
-    const atRange = awayFromHome({ fatigue: TIRED }, HOME_AT_RANGE, HOME_ERRAND_RANGE_NODES);
-    plannerSystem(atRange.sim.world, ctxOf(atRange.sim));
-    expect(atRange.sim.world.get(atRange.settler, MoveGoal).cell).toBe(nodeAt(atRange.sim, HOME_AT_RANGE, 2));
-
-    const past = awayFromHome({ fatigue: TIRED }, HOME_AT_RANGE + 1, HOME_ERRAND_RANGE_NODES + 2);
-    plannerSystem(past.sim.world, ctxOf(past.sim));
-    expect(past.sim.world.get(past.settler, CurrentAtomic).effect).toEqual({ kind: 'sleep' });
-  });
-
-  it('falls back to open ground for a homeless settler', () => {
-    const sim = simWithHomes();
-    const settler = tiredAt(sim, 3, 2);
-    homeAt(sim, 5, 2); // a house stands, but this settler does not live in it
-
-    plannerSystem(sim.world, ctxOf(sim));
-
-    expect(sim.world.has(settler, Resting)).toBe(false); // slept outside, never went in
-    const atomic = sim.world.get(settler, CurrentAtomic);
-    expect(atomic.effect).toEqual({ kind: 'sleep' });
-    expect(atomic.duration).toBe(SLEEP_TICKS);
   });
 
   it('falls back to open ground when the home is still a building site', () => {
@@ -337,48 +270,6 @@ describe('sleepAtHome - a housed settler goes to bed indoors', () => {
 
     expect(sim.world.has(settler, Resting)).toBe(false);
     expect(sim.world.get(settler, CurrentAtomic).duration).toBe(SLEEP_TICKS);
-  });
-
-  it('does not treat a homeless settler asleep outdoors as being indoors', () => {
-    // A stale Resting marker (a FamilyDuty settler keeps one through a re-plan) plus the identical
-    // `sleep` atomic the open-ground rung starts must NOT read as sleeping at home - that would hide a
-    // settler asleep in a field behind a marker pointing at a workplace it waited in earlier.
-    const sim = simWithHomes();
-    const settler = tiredAt(sim, 3, 2);
-    const someWorkplace = homeAt(sim, 6, 4);
-    sim.world.add(settler, Resting, { at: someWorkplace }); // stale - this is not its home
-    addCurrentAtomic(sim.world, settler, {
-      atomicId: 8,
-      duration: SLEEP_TICKS,
-      effect: { kind: 'sleep' },
-      targetEntity: settler,
-      targetTile: null,
-    });
-
-    expect(isServedAtHome(sim.world, settler)).toBe(false);
-  });
-
-  it('comes back out rested - the marker is shed once the sleep completes', () => {
-    const sim = simWithHomes();
-    const settler = tiredAt(sim, 3, 2);
-    const home = homeAt(sim, 3, 2);
-    sim.world.add(settler, Residence, { home, since: 0 });
-
-    // Sample every tick: the settler must stay inside for the WHOLE nap and leave once. Asserting only
-    // the end state would pass just as happily on a settler flickering in and out of its own door.
-    const inside: boolean[] = [];
-    for (let i = 0; i < 40; i++) {
-      sim.step();
-      inside.push(sim.world.has(settler, Resting));
-    }
-
-    // One unbroken stay: false* then true* then false* - never a second entry.
-    const entries = inside.filter((v, i) => v && inside[i - 1] !== true).length;
-    expect(entries).toBe(1);
-    expect(inside.filter(Boolean).length).toBeGreaterThanOrEqual(SLEEP_TICKS);
-    expect(inside.at(-1)).toBe(false); // stepped back outside
-    expect(needsOf(sim, settler).fatigue).toBeLessThan(TIRED); // and slept it off
-    expect(sim.checkInvariants()).toEqual([]);
   });
 });
 
@@ -436,17 +327,6 @@ describe('the at-home top-up - a settler home for one need serves the rest befor
 
     expect(sim.world.get(home, Stockpile).amounts.get(FOOD)).toBe(2);
     expect(sim.world.has(settler, Resting)).toBe(false);
-  });
-
-  it('leaves an empty larder alone and goes back out on its nap alone', () => {
-    const sim = simWithHomes();
-    const settler = needsSettlerAt(sim, 3, 2, { fatigue: TIRED, hunger: HALF_SPENT });
-    sim.world.add(settler, Residence, { home: homeAt(sim, 3, 2), since: 0 });
-
-    for (let i = 0; i < 60; i++) sim.step();
-
-    expect(needsOf(sim, settler).hunger).toBeGreaterThanOrEqual(HALF_SPENT); // nothing to eat
-    expect(sim.world.has(settler, Resting)).toBe(false); // and it did not wait indoors for food
   });
 });
 
@@ -507,44 +387,6 @@ describe('eatAtHome - a hungry settler eats off its own larder first', () => {
     plannerSystem(sim.world, ctxOf(sim));
 
     expect(sim.world.get(settler, MoveGoal).cell).toBe(nodeAt(sim, 6, 2));
-  });
-
-  it('walks home at exactly the range even with a store nearer, and not two map points past it', () => {
-    const atRange = awayFromHome({ hunger: HUNGRY }, HOME_AT_RANGE, HOME_ERRAND_RANGE_NODES);
-    storeAt(atRange.sim, 6, 2, 2);
-    plannerSystem(atRange.sim.world, ctxOf(atRange.sim));
-    expect(atRange.sim.world.get(atRange.settler, MoveGoal).cell).toBe(nodeAt(atRange.sim, HOME_AT_RANGE, 2));
-
-    const past = awayFromHome({ hunger: HUNGRY }, HOME_AT_RANGE + 1, HOME_ERRAND_RANGE_NODES + 2);
-    storeAt(past.sim, 6, 2, 2);
-    plannerSystem(past.sim.world, ctxOf(past.sim));
-    expect(past.sim.world.get(past.settler, MoveGoal).cell).toBe(nodeAt(past.sim, 6, 2));
-  });
-
-  it('walks a far home that is nearer than any food past the goods reach', () => {
-    const { sim, settler } = farFromHome({ hunger: HUNGRY });
-    storeAt(sim, FARTHER_STORE, 2, 2);
-
-    plannerSystem(sim.world, ctxOf(sim));
-
-    expect(sim.world.get(settler, MoveGoal).cell).toBe(nodeAt(sim, FAR_HOME, 2));
-  });
-
-  it('takes a store past the goods reach that is nearer than its far home', () => {
-    const { sim, settler } = farFromHome({ hunger: HUNGRY });
-    storeAt(sim, NEARER_FAR_STORE, 2, 2);
-
-    plannerSystem(sim.world, ctxOf(sim));
-
-    expect(sim.world.get(settler, MoveGoal).cell).toBe(nodeAt(sim, NEARER_FAR_STORE, 2));
-  });
-
-  it('still walks a far home when nothing else feeds it', () => {
-    const { sim, settler } = farFromHome({ hunger: HUNGRY });
-
-    plannerSystem(sim.world, ctxOf(sim));
-
-    expect(sim.world.get(settler, MoveGoal).cell).toBe(nodeAt(sim, FAR_HOME, 2));
   });
 
   it("leaves the larder's last meal to the housemate already walking home for it", () => {

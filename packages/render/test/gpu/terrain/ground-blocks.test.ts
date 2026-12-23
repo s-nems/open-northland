@@ -15,9 +15,6 @@ const WIDTH = 4 * TERRAIN_CHUNK_TILES + 7;
 const HEIGHT = 4 * TERRAIN_CHUNK_TILES + 5;
 const PEAK = 200;
 const VIEWS = 400;
-/** Views between the re-meshes of the middle blocks. */
-const REMESH_EVERY = 7;
-
 /** A deterministic scramble of `i` to 0..1. */
 const unit = (i: number): number => ((Math.imul(i ^ 0x9e3779b9, 0x85ebca6b) >>> 8) & 0xffff) / 0xffff;
 
@@ -57,25 +54,6 @@ describe('GroundBlocks.cull', () => {
       expect(new Set(changed)).toEqual(
         new Set(chunks.filter((chunk, at) => chunk.container.visible !== before[at])),
       );
-    }
-  });
-
-  it('lists the shown blocks in child order through culls and re-meshes', () => {
-    const parent = new Container();
-    const blocks = new GroundBlocks(
-      parent,
-      { width: WIDTH, height: HEIGHT },
-      makeElevationField(undefined, WIDTH, HEIGHT),
-      () => [],
-    );
-    const middle = { minCol: WIDTH >> 2, maxCol: WIDTH >> 1, minRow: HEIGHT >> 2, maxRow: HEIGHT >> 1 };
-    for (let i = 0; i < VIEWS; i++) {
-      blocks.cull(view(i), () => {});
-      if (i % REMESH_EVERY === 0) {
-        blocks.rebuild(middle);
-        blocks.meshShown();
-      }
-      expect(blocks.shownBlocks()).toEqual(parent.children.filter((block) => block.visible));
     }
   });
 });

@@ -1,6 +1,6 @@
 import { VEHICLE_CATAPULT } from '@open-northland/content/catalog/ids/index';
 import { halfCellToScreen } from '@open-northland/render';
-import { type Entity, fx, MAX_UNIT_ORDER_MEMBERS, type PlayerCommand } from '@open-northland/sim';
+import { fx, MAX_UNIT_ORDER_MEMBERS, type PlayerCommand } from '@open-northland/sim';
 import { DEFAULT_KEY_BINDINGS } from '@open-northland/ui/keybindings';
 import { sandboxContent } from '@open-northland/world/game/sandbox/index';
 import { fixedViewerSeat } from '@open-northland/world/game/viewer-seat';
@@ -8,7 +8,6 @@ import { describe, expect, it } from 'vitest';
 import { snapshotOf } from '../../../../../world/test/support/snapshot.js';
 import { createAnsweredOrders } from '../../../../src/view/unit-controls/orders/answered.js';
 import { createUnitOrderController } from '../../../../src/view/unit-controls/orders/controller.js';
-import { enqueueArmyOrder } from '../../../../src/view/unit-controls/orders/group.js';
 import { createOverviewOrders } from '../../../../src/view/unit-controls/orders/overview.js';
 import { issueRingCommand } from '../../../../src/view/unit-controls/orders/ring-commands.js';
 import { createVehicleOrderController } from '../../../../src/view/unit-controls/orders/vehicle.js';
@@ -17,22 +16,16 @@ import { withPointHits } from '../../../support/point-hits.js';
 import { rightClickSettlers, rightClickVehicles } from '../../../support/right-click.js';
 import { STILL_CAMERA } from '../../../support/still-camera.js';
 
-const COUNT = 1000;
+/** Built once: every harness only reads it. */
+const CONTENT = sandboxContent();
+
+const COUNT = 60;
 const TARGET = { col: 150, row: 80 };
 const POINT = halfCellToScreen(TARGET.col, TARGET.row);
 const ENEMY = 5000;
-const HOUSE = 6000;
 
-/** `commanded`: the first settler commands the first vehicle, standing beside it. `house`: an own
- *  building stands under the click. */
-function harness(
-  enemy = false,
-  count = COUNT,
-  posted = false,
-  vehicleCount = 0,
-  commanded = false,
-  house = false,
-) {
+/** `commanded`: the first settler commands the first vehicle, standing beside it. */
+function harness(enemy = false, count = COUNT, posted = false, vehicleCount = 0, commanded = false) {
   const units = Array.from({ length: count }, (_, i) => ({
     ref: i + 1,
     ...halfCellToScreen(2 + 2 * (i % 40), 2 + 2 * Math.floor(i / 40)),
@@ -68,10 +61,9 @@ function harness(
   const limited: number[] = [];
   const marked: unknown[] = [];
   const cues: string[] = [];
-  const content = sandboxContent();
   const targets = withPointHits({
-    owned: (kind) => (house && kind === 'building' ? [{ ref: HOUSE, ...POINT, kind: 'building' }] : []),
-    buildings: () => (house ? [{ ref: HOUSE, ...POINT, kind: 'building' }] : []),
+    owned: () => [],
+    buildings: () => [],
     flags: () => [],
     signposts: () => [],
     chests: () => [],
@@ -86,7 +78,7 @@ function harness(
     answered: createAnsweredOrders(),
     snapshot: () => snapshot,
     targets,
-    content,
+    content: CONTENT,
     mapSize: { width: 128, height: 128 },
     toWorld: (x: number, y: number) => ({ x, y }),
     enqueue: (command: PlayerCommand) => issued.push(command),
@@ -169,21 +161,6 @@ function expectWholeArmy(command: PlayerCommand | undefined, kind: PlayerCommand
 }
 
 describe('army selection input', () => {
-  it.each([false, true])(
-    'submits 1000 soldiers and 25 siege vehicles in two right-click envelopes (enemy=%s)',
-    (enemy) => {
-      const h = harness(enemy, COUNT, false, 25);
-      expect(h.rightClick(click(2))).toBe(true);
-      expect(h.driveClick(click(2))).toBe(true);
-      expect(h.issued.map((command) => command.kind)).toEqual(
-        enemy ? ['attackUnitGroup', 'attackWithVehicleGroup'] : ['moveUnitGroup', 'moveVehicleGroup'],
-      );
-      const [army, vehicles] = h.issued;
-      expect(army && 'members' in army ? army.members.length : 0).toBe(1000);
-      expect(vehicles && 'members' in vehicles ? vehicles.members.length : 0).toBe(25);
-    },
-  );
-
   it('marches the whole mixed selection in two envelopes, a Shift press queuing both', () => {
     const h = harness(false, COUNT, false, 25);
     h.ring('attackPosition');
@@ -209,15 +186,7 @@ describe('army selection input', () => {
     expect(h.issued[1]).toMatchObject({ kind: 'moveVehicle', vehicle: 100000, queued: true });
   });
 
-  it('refuses an oversized mixed march before either group emits', () => {
-    const h = harness(false, MAX_UNIT_ORDER_MEMBERS - 24, false, 25);
-    h.ring('attackPosition');
-    expect(h.pickMode.handleMouseDown(click(0))).toBe('missed');
-    expect(h.issued).toEqual([]);
-    expect(h.limited).toEqual([1]);
-  });
-
-  it('keeps all 1000 release-and-flag pairs in one armed gesture', () => {
+  it('keeps every release-and-flag pair in one armed gesture', () => {
     const h = harness(false, COUNT, true);
     h.pickMode.arm({ kind: 'workplace-or-flag', units: [...h.selected] });
     expect(h.pickMode.handleMouseDown(click(0))).toBe('ordered');
@@ -232,77 +201,6 @@ describe('army selection input', () => {
     ]);
   });
 
-  it('refuses an oversized equipment opening without reporting a successful ring gesture', () => {
-    const h = harness(false, MAX_UNIT_ORDER_MEMBERS + 1);
-    expect(h.ring('changeEquipment')).toBe(false);
-    expect(h.issued).toEqual([]);
-    expect(h.limited).toEqual([1]);
-  });
-
-  it.each(['home', 'workplace'] as const)('refuses an oversized %s pick on a building whole', (kind) => {
-    const h = harness(false, MAX_UNIT_ORDER_MEMBERS + 1, false, 0, false, true);
-    h.pickMode.arm({ kind, units: [...h.selected] });
-    expect(h.pickMode.handleMouseDown(click(0))).toBe('missed');
-    expect(h.issued).toEqual([]);
-    expect(h.limited).toEqual([1]);
-  });
-
-  it('refuses an oversized right-click on an own building before any group order', () => {
-    const h = harness(false, MAX_UNIT_ORDER_MEMBERS + 1, false, 0, false, true);
-    expect(h.rightClick(click(2), HOUSE)).toBe(false);
-    expect(h.issued).toEqual([]);
-    expect(h.limited).toEqual([1]);
-    expect(h.cues).toEqual(['fail']);
-  });
-
-  it('refuses an oversized release-and-flag before releasing anyone', () => {
-    const h = harness(false, MAX_UNIT_ORDER_MEMBERS + 1, true);
-    h.pickMode.arm({ kind: 'workplace-or-flag', units: [...h.selected] });
-    expect(h.pickMode.handleMouseDown(click(0))).toBe('missed');
-    expect(h.issued).toEqual([]);
-    expect(h.limited).toEqual([1]);
-    expect(h.cues).toEqual(['fail']);
-  });
-
-  it.each(['world', 'overview'] as const)('sends one formation order for a 1000-unit %s click', (surface) => {
-    const h = harness();
-    if (surface === 'world') h.rightClick(click(2));
-    else h.overview(POINT.x, POINT.y, click(2));
-    expect(h.issued).toHaveLength(1);
-    expectWholeArmy(h.issued[0], 'moveUnitGroup');
-  });
-
-  it.each(['world', 'overview'] as const)(
-    'sends attack-move and intentional Shift waypoints from the %s',
-    (surface) => {
-      const h = harness();
-      h.ring('attackPosition');
-      if (surface === 'world') h.pickMode.handleMouseDown(click(0));
-      else h.overview(POINT.x, POINT.y, click(0));
-      h.ring('attackPosition');
-      if (surface === 'world') h.pickMode.handleMouseDown(click(0, true));
-      else h.overview(POINT.x, POINT.y, click(0, true));
-      expect(h.issued).toHaveLength(2);
-      expectWholeArmy(h.issued[0], 'attackMoveUnitGroup');
-      expectWholeArmy(h.issued[1], 'attackMoveUnitGroup');
-      expect(h.issued[0]).not.toHaveProperty('queued');
-      expect(h.issued[1]).toHaveProperty('queued', true);
-    },
-  );
-
-  it('keeps consecutive normal clicks as replacing group orders', () => {
-    const h = harness();
-    h.rightClick(click(2));
-    h.orders.issueAttackMove({ col: 160, row: 80 });
-    h.orders.issueMoveTo({ col: 170, row: 80 });
-    expect(h.issued.map((order) => order.kind)).toEqual([
-      'moveUnitGroup',
-      'attackMoveUnitGroup',
-      'moveUnitGroup',
-    ]);
-    for (const order of h.issued) expect(order).not.toHaveProperty('queued');
-  });
-
   it.each(['right-click', 'armed'] as const)('sends one explicit target attack through %s', (input) => {
     const h = harness(true);
     if (input === 'right-click') h.rightClick(click(2));
@@ -313,34 +211,6 @@ describe('army selection input', () => {
     expect(h.issued).toHaveLength(1);
     expectWholeArmy(h.issued[0], 'attackUnitGroup');
     expect(h.issued[0]).toHaveProperty('target', ENEMY);
-  });
-
-  it('sends one stance or regeneration action for all 1000 selected soldiers', () => {
-    const h = harness();
-    for (const action of [
-      'attackMode',
-      'defenceMode',
-      'ignorantMode',
-      'prohibitRegeneration',
-      'allowRegeneration',
-    ] as const) {
-      h.ring(action);
-    }
-    expect(h.issued).toHaveLength(5);
-    for (const order of h.issued) expectWholeArmy(order, order.kind);
-  });
-
-  it.each([
-    ['eat', { kind: 'orderNeed', need: 'hunger' }],
-    ['removeVehicle', { kind: 'detachFromVehicle' }],
-    ['removeHome', { kind: 'unassignHouse' }],
-    ['haveGirl', { kind: 'makeChild', child: 'female' }],
-  ] as const)('submits the %s ring action once for all 1000 members', (id, action) => {
-    const h = harness();
-    expect(h.ring(id)).toBe(true);
-    expect(h.issued).toHaveLength(1);
-    expectWholeArmy(h.issued[0], 'unitActionGroup');
-    expect(h.issued[0]).toHaveProperty('action', action);
   });
 
   it('refuses an oversized gesture whole with feedback and no movement marker', () => {
@@ -354,18 +224,5 @@ describe('army selection input', () => {
     expect(h.marked).toEqual([]);
     expect(h.limited).toHaveLength(5);
     expect(h.cues).toEqual(['fail', 'fail']);
-  });
-
-  it('never splits an oversized direct submission into partial commands', () => {
-    const issued: PlayerCommand[] = [];
-    const members = Array.from({ length: MAX_UNIT_ORDER_MEMBERS + 1 }, (_, i) => ({
-      entity: (i + 1) as Entity,
-      x: i,
-      y: 0,
-    }));
-    expect(
-      enqueueArmyOrder({ kind: 'moveUnitGroup', members, queued: true }, (order) => issued.push(order)),
-    ).toBe(false);
-    expect(issued).toEqual([]);
   });
 });

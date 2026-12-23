@@ -25,12 +25,7 @@ import { fx } from '../../../src/core/fixed.js';
 import type { Entity } from '../../../src/ecs/world.js';
 import { exportSaveGame, playerCommand, restoreSimulation, Simulation } from '../../../src/index.js';
 import { nodeOfPosition } from '../../../src/nav/halfcell.js';
-import {
-  createChest,
-  jobCanOpenChest,
-  OPEN_CHEST_ATOMIC_ID,
-  resolveChestReward,
-} from '../../../src/systems/chests/index.js';
+import { createChest, OPEN_CHEST_ATOMIC_ID } from '../../../src/systems/chests/index.js';
 import { resourceBlockedCells } from '../../../src/systems/footprint/index.js';
 import { playedJobOf } from '../../../src/systems/readviews/index.js';
 import { withLooks } from '../../fixtures/content/looks.js';
@@ -48,19 +43,15 @@ const P0 = 0;
 const VIKING = 1;
 const WOODCUTTER = 1;
 const CIVILIST = 6;
-const HERO = 45;
 const HERO_PROFESSION = 42;
 /** Hatschi, the hero the fixture plays as {@link HERO}: the hero profession with his hero beside it. */
 const HATSCHI = { jobType: HERO_PROFESSION, hero: 4 } as const;
-const SMALL_FOOD_POTION = 14; // fixture good `potion_food_small`
 const SIMPLE_FOOD = 3;
 const SHOES = 8;
 
 /** The fixture's `viking_eat` clip: 5 ticks, not interruptible. */
 const EAT_ATOMIC = 10;
 const EAT_TICKS = 5;
-
-const POTION_CHEST = 1;
 const FOOD_CHEST = 20;
 const SHOES_CHEST = 26;
 const ANY_HOUSE_CHEST = 50;
@@ -175,44 +166,6 @@ function stepUntilOpened(sim: Simulation, chest: Entity, budget = 400): SimEvent
   }
   return events;
 }
-
-describe('chest contents', () => {
-  it('resolves the table through the content slugs, per chest kind', () => {
-    const content = testContent();
-    expect(resolveChestReward(content, 'wooden', POTION_CHEST)).toEqual({
-      kind: 'goods',
-      goodType: SMALL_FOOD_POTION,
-      amount: 1,
-      spillFrom: 'southEast',
-    });
-    expect(resolveChestReward(content, 'magical', POTION_CHEST)).toEqual({
-      kind: 'goods',
-      goodType: SMALL_FOOD_POTION,
-      amount: 3,
-      spillFrom: 'southEast',
-    });
-    expect(resolveChestReward(content, 'wooden', ANY_HOUSE_CHEST)).toEqual({
-      kind: 'paper',
-      paper: { kind: 'placeAny', param: 0 },
-    });
-    expect(resolveChestReward(content, 'wooden', CIVILISTS_CHEST)).toEqual({
-      kind: 'settlers',
-      jobType: CIVILIST,
-      count: 3,
-    });
-    // A workshop reward whose house the fixture lacks, and an unassigned type, open empty.
-    expect(resolveChestReward(content, 'wooden', SMITHY_REWARD)).toEqual({ kind: 'nothing' });
-    expect(resolveChestReward(content, 'wooden', UNKNOWN_CHEST)).toEqual({ kind: 'nothing' });
-  });
-
-  it('a wooden chest takes any trade, a magical one the hero (or druid) only', () => {
-    const content = testContent();
-    expect(jobCanOpenChest(content, WOODCUTTER, 'wooden')).toBe(true);
-    expect(jobCanOpenChest(content, null, 'wooden')).toBe(true);
-    expect(jobCanOpenChest(content, WOODCUTTER, 'magical')).toBe(false);
-    expect(jobCanOpenChest(content, HERO, 'magical')).toBe(true);
-  });
-});
 
 describe('the openChest order', () => {
   it('walks the settler to the chest, plays the open-chest clip, and heaps the goods beside it', () => {

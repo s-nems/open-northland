@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { fill, parseTemplate, withoutAsides } from '../../../src/rules/sentences/template.js';
+import { parseTemplate, withoutAsides } from '../../../src/rules/sentences/template.js';
 
 describe('templates', () => {
   it('splits text, slots and optional parts', () => {
@@ -24,11 +24,6 @@ describe('templates', () => {
     expect(() => parseTemplate('[no slot]')).toThrow('without one slot');
     expect(() => parseTemplate('[{a} {b}]')).toThrow('without one slot');
     expect(() => parseTemplate('{1a}')).toThrow('stray brace');
-  });
-
-  it('fills a template and refuses one it cannot fill', () => {
-    expect(fill('{number} ({name})', { number: 2, name: 'red' })).toBe('2 (red)');
-    expect(() => fill('{number} ({name})', { number: 2 })).toThrow('name');
   });
 
   it('leaves out the asides of a template, their slots, and a part whose slot was in one', () => {

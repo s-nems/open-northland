@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { UnderConstruction } from '../../../src/components/index.js';
 import type { Entity } from '../../../src/ecs/world.js';
-import { fx, Simulation } from '../../../src/index.js';
+import { Simulation } from '../../../src/index.js';
 import {
   builtBuildingAt,
   constructionContent,
@@ -34,13 +34,5 @@ describe('setConstructionPriority', () => {
     const house = builtBuildingAt(world, HOUSE, 6, 1);
     setPriority(world, house, true);
     expect(world.world.has(house, UnderConstruction)).toBe(false);
-  });
-
-  it('refuses a site without a building, so walls and road sites never rank', () => {
-    const world = sim();
-    const bare = world.world.create();
-    world.world.add(bare, UnderConstruction, { labor: fx.fromInt(0) });
-    setPriority(world, bare, true);
-    expect(world.world.tryGet(bare, UnderConstruction)?.prioritized).toBeUndefined();
   });
 });

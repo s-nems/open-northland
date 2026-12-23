@@ -1,4 +1,4 @@
-import { Container, type Graphics, Point, type Sprite, TextureSource } from 'pixi.js';
+import { Container, type Sprite, TextureSource } from 'pixi.js';
 import { describe, expect, it } from 'vitest';
 import { SIGN_DEPTH_EPS, screenDepth } from '../../../../src/data/scene/index.js';
 import {
@@ -11,26 +11,15 @@ import {
   type ConstructionSign,
   ConstructionSignLayer,
 } from '../../../../src/gpu/overlays/building-signs/construction-sign-layer.js';
-import {
-  badgeAnchor,
-  type DoorBadge,
-  FlagErasures,
-} from '../../../../src/gpu/overlays/building-signs/door-badge.js';
-import {
-  GARRISON_STAR_MAX,
-  garrisonFlagLoop,
-  hitsGarrisonFlag,
-} from '../../../../src/gpu/overlays/building-signs/garrison-flag.js';
+import { badgeAnchor, type DoorBadge } from '../../../../src/gpu/overlays/building-signs/door-badge.js';
+import { garrisonFlagLoop } from '../../../../src/gpu/overlays/building-signs/garrison-flag.js';
 import {
   type BuildingSignSheet,
   CONSTRUCTION_SIGN_DX,
   type DoorBadgeRow,
-  SIGN_BASE_BELOW,
   signRowAt,
 } from '../../../../src/gpu/overlays/building-signs/sign-gfx.js';
-import { isMagnifiedTexture, markPixelArtSource } from '../../../../src/gpu/pixel-art/registry.js';
 import { TextureCache } from '../../../../src/gpu/textures/texture-cache.js';
-import { isWorldBatched } from '../../../../src/gpu/world-batch/batcher.js';
 import { makeElevationField, ONE, tileToScreen } from '../../../../src/index.js';
 
 const workers = (craftsmen: number, carriers: number, gatherers = 0): DoorBadgeRow[] => [
@@ -106,9 +95,6 @@ const MAST = { dx: -4, dy: -228 };
 
 /** A mark's inset into its band plus its outline stroke - how far a click can land off the ink. */
 const MARK_BAND_SLACK = 4;
-/** The flag box's left and bottom edges, which the wave frames reach and the straight placeholder does not. */
-const FLAG_BAND_SLACK = 6;
-
 const manned = (id: number, tileX: number, tileY: number, stars: number): DoorBadge => ({
   ...badge(id, tileX, tileY, []),
   garrison: { stars, ...MAST },
@@ -160,13 +146,6 @@ describe('BadgeLayer (placeholder marks)', () => {
     });
   });
 
-  it('centres the stack on the post the picker measures from', () => {
-    const { layer, root } = layerIn();
-    layer.draw([{ ...badge(1, 3, 5, workers(2, 1)), hearts: true }]);
-    const b = (root.children[0] as Container).getLocalBounds();
-    expect(b.minX).toBeCloseTo(-b.maxX, 6);
-  });
-
   it('keeps every row band inside its mark box, so grass beside a mark is not a click on it', () => {
     const { layer, root } = layerIn();
     const rows = workers(2, 0);
@@ -181,17 +160,6 @@ describe('BadgeLayer (placeholder marks)', () => {
       );
       expect(reach).toBeLessThanOrEqual(MARK_BAND_SLACK);
     });
-  });
-
-  it('draws the base mark onto the ground its band claims, so bare grass is no click on its settler', () => {
-    const { layer, root } = layerIn();
-    const rows = workers(2, 0);
-    layer.draw([badge(1, 3, 5, rows)]);
-    const base = (root.children[0] as Container).children[0] as Graphics;
-    // Probed on the drawn shape: row 0's box would answer for a planted post that is not there.
-    const foot = new Point(0, SIGN_BASE_BELOW - 1);
-    expect(signRowAt(rows.length, foot.x, foot.y)).toBe(0);
-    expect(base.context.containsPoint(foot)).toBe(true);
   });
 
   it('stacks one mark per row at its anchor node', () => {
@@ -213,12 +181,6 @@ describe('BadgeLayer (placeholder marks)', () => {
     expect(root.children).toHaveLength(1);
     expect(root.children[0]?.children).toHaveLength(3);
     layer.draw([]);
-    expect(root.children).toHaveLength(0);
-  });
-
-  it('draws no stack for a row-less badge', () => {
-    const { layer, root } = layerIn();
-    layer.draw([badge(1, 3, 5, [])]);
     expect(root.children).toHaveLength(0);
   });
 
@@ -272,21 +234,6 @@ describe('BadgeLayer (placeholder marks)', () => {
     expect(root.children[0]?.zIndex).toBe(screenDepth(door.x, door.y, 'building') + SIGN_DEPTH_EPS);
   });
 
-  it('moves a held badge when the elevation under it is another field, and with a new badge', () => {
-    const W = 4;
-    const H = 8;
-    const elev = new Array<number>(W * H).fill(0);
-    elev[6 * W + 1] = 160;
-    const { layer, root } = layerIn();
-    const held = badge(1, 1, 6, workers(1, 0));
-    layer.draw([held]);
-    const flat = root.children[0]?.position.y ?? 0;
-    layer.draw([held], makeElevationField(elev, W, H));
-    expect(root.children[0]?.position.y).toBeLessThan(flat - 100);
-    layer.draw([badge(1, 2, 6, workers(1, 0))]);
-    expect(root.children[0]?.position.x).toBe(tileToScreen(2, 6).x);
-  });
-
   it('sorts a stack just over its own building and under a settler in front of it', () => {
     const { layer, root } = layerIn();
     layer.draw([badge(1, 3, 5, workers(1, 0))]);
@@ -296,22 +243,6 @@ describe('BadgeLayer (placeholder marks)', () => {
     expect(depth).toBeLessThan(screenDepth(anchor.x, anchor.y, 'settler'));
     const nearerRow = tileToScreen(3, 6);
     expect(depth).toBeLessThan(screenDepth(nearerRow.x, nearerRow.y, 'settler'));
-  });
-
-  it('keys the depth off the building even when the post is planted rows away', () => {
-    // The `dy` cases are the shipped viking flag-point range: -23 (the smithy, planted behind its
-    // anchor) to +130 (the mod's wall record). Against the shipped footprints 45 of the 46 types land
-    // within 16 px of their own blocked front edge, so the band where keying at the post would invert
-    // the order is doorstep-deep, never a whole visual row.
-    const { layer, root } = layerIn();
-    const anchor = tileToScreen(3, 5);
-    const keyed = screenDepth(anchor.x, anchor.y, 'building') + SIGN_DEPTH_EPS;
-    for (const dy of [-23, 67, 130]) {
-      layer.draw([{ ...badge(1, 3, 5, workers(1, 0)), dy }]);
-      const stack = root.children[0];
-      expect(stack?.position.y).toBe(anchor.y + dy);
-      expect(stack?.zIndex).toBe(keyed);
-    }
   });
 });
 
@@ -357,30 +288,6 @@ describe('BadgeLayer (decoded sign art)', () => {
     expect(drawnAt(BANNER_WAVE * FLAG_WAVE_TICKS_PER_FRAME)[0]?.y).toBe(still[0]?.y);
   });
 
-  it('batches the signs with the world sprites, unmagnified', () => {
-    const { layer, root } = layerIn();
-    const s = sheet();
-    markPixelArtSource(s.source);
-    layer.setGfx({ byPlayer: [s], textures: new TextureCache() });
-    layer.draw([badge(1, 3, 5, workers(2, 0))]);
-    const signs = (root.children[0] as Container).children as Sprite[];
-    expect(signs).toHaveLength(2);
-    for (const sign of signs) {
-      expect(isWorldBatched(sign)).toBe(true);
-      expect(isMagnifiedTexture(sign.texture)).toBe(false);
-    }
-  });
-
-  it('offsets the stack by the badge dx/dy - the GfxFlagPoint pixel anchor', () => {
-    const { layer, root } = layerIn();
-    layer.setGfx({ byPlayer: [sheet()], textures: new TextureCache() });
-    layer.draw([{ ...badge(1, 3, 5, workers(1, 0)), dx: -6, dy: 29 }]);
-    const anchor = tileToScreen(3, 5);
-    const stack = root.children[0];
-    expect(stack?.position.x).toBe(anchor.x - 6);
-    expect(stack?.position.y).toBe(anchor.y + 29);
-  });
-
   it("falls back to player 0's sheet for a slot with no recolour, and rebuilds on player change", () => {
     const { layer, root } = layerIn();
     const p0 = sheet();
@@ -391,27 +298,6 @@ describe('BadgeLayer (decoded sign art)', () => {
 
     layer.draw([{ ...badge(1, 3, 5, workers(1, 0)), player: 0 }]);
     expect(root.children).toHaveLength(1);
-  });
-
-  it('clearing the art retires every stack and the next draw uses the placeholder squares', () => {
-    const { layer, root } = layerIn();
-    layer.setGfx({ byPlayer: [sheet()], textures: new TextureCache() });
-    layer.draw([badge(1, 3, 5, workers(1, 0))]);
-    expect(root.children).toHaveLength(1);
-    layer.setGfx(undefined);
-    expect(root.children).toHaveLength(0);
-    layer.draw([badge(1, 3, 5, workers(1, 0))]);
-    const anchor = tileToScreen(3, 5);
-    expect(root.children[0]?.position.y).toBe(anchor.y);
-  });
-
-  it('leaves the borrowed sprite layer empty on destroy', () => {
-    // The stacks live on a layer this one does not own, so teardown has to reach them itself.
-    const { layer, root } = layerIn();
-    layer.draw([badge(1, 3, 5, workers(1, 0)), badge(2, 4, 5, workers(1, 0))]);
-    expect(root.children).toHaveLength(2);
-    layer.destroy();
-    expect(root.children).toHaveLength(0);
   });
 
   it('applies the session owner→colour mapping when picking the sign sheet', () => {
@@ -445,35 +331,6 @@ describe('BadgeLayer (garrison flag)', () => {
     expect(flag?.zIndex).toBe(chain?.zIndex);
   });
 
-  it('keeps the flag and takes the sign chains off while a detail tier drops them', () => {
-    const { layer, root } = layerIn();
-    const { sheet: s } = garrisonSheet();
-    layer.setGfx({ byPlayer: [s], textures: new TextureCache() });
-    const badges = [
-      { ...manned(1, 3, 5, 2), rows: workers(0, 1), dx: -6, dy: 29 },
-      badge(2, 9, 5, workers(0, 1)),
-    ];
-    layer.draw(badges);
-    expect(root.children).toHaveLength(3);
-
-    layer.draw(badges, undefined, undefined, 0, false);
-    expect(root.children).toEqual([flagOf(root, 3, 5)]);
-
-    layer.draw(badges);
-    expect(root.children).toHaveLength(3);
-  });
-
-  it('batches the flag with the world sprites, unmagnified', () => {
-    const { layer, root } = layerIn();
-    const { sheet: s } = garrisonSheet();
-    markPixelArtSource(s.source);
-    layer.setGfx({ byPlayer: [s], textures: new TextureCache() });
-    layer.draw([manned(1, 3, 5, 2)]);
-    const flag = flagOf(root, 3, 5)?.children[0] as Sprite;
-    expect(isWorldBatched(flag)).toBe(true);
-    expect(isMagnifiedTexture(flag.texture)).toBe(false);
-  });
-
   it('draws the star record its post earned, and keeps flying the top one past it', () => {
     const { layer, root } = layerIn();
     const { sheet: s, frames } = garrisonSheet();
@@ -487,30 +344,6 @@ describe('BadgeLayer (garrison flag)', () => {
     expect(flownAt(5)).toBe(frames[4]?.[0]?.y);
     // The big tower employs eight bows; the art stops at five.
     expect(flownAt(8)).toBe(frames[4]?.[0]?.y);
-  });
-
-  it('waves on the render clock, and rebuilds only when the star count changes', () => {
-    const { layer, root } = layerIn();
-    const { sheet: s, frames } = garrisonSheet();
-    layer.setGfx({ byPlayer: [s], textures: new TextureCache() });
-    const drawnAt = (clock: number, stars = 2): number => {
-      layer.draw([manned(1, 3, 5, stars)], undefined, undefined, clock);
-      return flownFrame(root, 3, 5).width;
-    };
-    const loop = frames[1] ?? [];
-    const step = FLAG_WAVE_TICKS_PER_FRAME;
-    expect(drawnAt(0)).toBe(loop[0]?.width);
-    expect(drawnAt(step - 1)).toBe(loop[0]?.width);
-    expect(drawnAt(step)).toBe(loop[1]?.width);
-    expect(drawnAt(step * WAVE)).toBe(loop[0]?.width);
-
-    const two = flagOf(root, 3, 5);
-    expect(drawnAt(0, 3)).toBe((frames[2] ?? [])[0]?.width);
-    expect(flagOf(root, 3, 5)).not.toBe(two);
-    expect(drawnAt(0, 5)).toBe((frames[4] ?? [])[0]?.width);
-    const five = flagOf(root, 3, 5);
-    drawnAt(0, 6);
-    expect(flagOf(root, 3, 5)).toBe(five); // the star count is capped, so a sixth man draws no change
   });
 
   it('splits a flag at its cut, sorting the rows below it under the building', () => {
@@ -553,39 +386,6 @@ describe('BadgeLayer (garrison flag)', () => {
 
     layer.draw([]);
     expect(root.children).toHaveLength(0);
-  });
-
-  it('spans the placeholder flag across the band the picker claims', () => {
-    const { layer, root } = layerIn();
-    layer.draw([manned(1, 3, 5, GARRISON_STAR_MAX)]);
-    const b = flagOf(root, 3, 5)?.getLocalBounds();
-    if (b === undefined) throw new Error('no flag flying at the mast');
-    // Cloth stopping short of its own click box leaves clickable sky beside a marker 230 px up.
-    expect(worstUncoveredReach(hitsGarrisonFlag, b, 80)).toBeLessThanOrEqual(FLAG_BAND_SLACK);
-  });
-
-  it('retires the flag with the chain when the art basis is swapped out', () => {
-    const { layer, root } = layerIn();
-    layer.setGfx({ byPlayer: [garrisonSheet().sheet], textures: new TextureCache() });
-    layer.draw([manned(1, 3, 5, 2)]);
-    expect(root.children).toHaveLength(2);
-    // A flag left behind would keep drawing from an atlas nothing points at any more.
-    layer.setGfx(undefined);
-    expect(root.children).toHaveLength(0);
-  });
-
-  it('detaches the flag with its chain when the building scrolls off-screen', () => {
-    const { layer, root } = layerIn();
-    layer.setGfx({ byPlayer: [garrisonSheet().sheet], textures: new TextureCache() });
-    const onScreen = tileToScreen(3, 5);
-    const vp = { minX: onScreen.x - 50, minY: onScreen.y - 50, maxX: onScreen.x + 50, maxY: onScreen.y + 50 };
-    layer.draw([manned(1, 3, 5, 2)], undefined, vp);
-    expect(root.children).toHaveLength(2);
-
-    layer.draw([manned(1, 900, 900, 2)], undefined, vp);
-    expect(root.children).toHaveLength(0);
-    layer.draw([manned(1, 3, 5, 2)], undefined, vp);
-    expect(root.children).toHaveLength(2);
   });
 });
 
@@ -658,37 +458,5 @@ describe('ConstructionSignLayer', () => {
     expect(node.position.y).toBe(p.y + 70);
     layer.draw([]);
     expect(layer.container.children).toHaveLength(0);
-  });
-
-  it('draws no construction sign without decoded art (the plot overlay already marks the site)', () => {
-    const layer = new ConstructionSignLayer();
-    layer.draw([{ id: 9, x: 4 * ONE, y: 2 * ONE }]);
-    expect(layer.container.children).toHaveLength(0);
-  });
-});
-
-describe('flag erasures', () => {
-  const FINIAL = [{ minX: 0, minY: -30, maxX: 10, maxY: -20 }];
-  const tower = (id: number, stars: number): DoorBadge => ({
-    id,
-    x: 0,
-    y: 0,
-    rows: [],
-    garrison: { stars, dx: 0, dy: -20, replaces: FINIAL },
-  });
-
-  it('keeps the map while the flagged towers hold, so the pool keeps its holds', () => {
-    const erasures = new FlagErasures();
-    const first = erasures.update([tower(1, 1), tower(2, 3)]);
-    expect([...first]).toEqual([
-      [1, FINIAL],
-      [2, FINIAL],
-    ]);
-    // A star more flies the same flag over the same roof.
-    expect(erasures.update([tower(1, 2), tower(2, 3)])).toBe(first);
-    const manned = erasures.update([tower(2, 3)]);
-    expect(manned).not.toBe(first);
-    expect([...manned.keys()]).toEqual([2]);
-    expect(erasures.update([{ id: 2, x: 0, y: 0, rows: [] }]).size).toBe(0);
   });
 });

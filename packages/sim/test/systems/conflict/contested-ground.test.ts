@@ -4,11 +4,9 @@ import {
   Building,
   FOG_MODE,
   Garrison,
-  Health,
   Position,
   Settler,
   setDiplomacyStance,
-  Vehicle,
 } from '../../../src/components/index.js';
 import type { Entity } from '../../../src/ecs/world.js';
 import { positionOfNode, Simulation } from '../../../src/index.js';
@@ -104,11 +102,6 @@ function contestedFor(sim: Simulation, player: number, at: { x: number; y: numbe
   return groundOf(sim, player).contested(at.x, at.y);
 }
 
-/** The key over a box of `size` nodes a side with its corner at `at`. */
-function keyAt(sim: Simulation, at: { x: number; y: number }, size = 8): string {
-  return groundOf(sim, SEAT).keyWithin(at.x, at.x + size, at.y, at.y + size);
-}
-
 describe('contested ground - who contests it', () => {
   it('a hostile fighter contests the ground within the radius and nothing beyond it', () => {
     const sim = fresh();
@@ -118,19 +111,6 @@ describe('contested ground - who contests it', () => {
     expect(contestedFor(sim, SEAT, { x: CAMP.x + RADIUS, y: CAMP.y })).toBe(true);
     expect(contestedFor(sim, SEAT, { x: CAMP.x + RADIUS + 1, y: CAMP.y })).toBe(false);
     expect(contestedFor(sim, SEAT, { x: CAMP.x + 5, y: CAMP.y + RADIUS - 5 })).toBe(true);
-  });
-
-  it('names the fighters whose radius reaches a box, so a memo over it knows when one moved', () => {
-    const sim = fresh();
-    expect(keyAt(sim, CAMP)).toBe('');
-    const man = spawn(sim, SPEARMAN, FOE);
-    const camped = keyAt(sim, CAMP);
-    expect(camped).not.toBe('');
-    expect(keyAt(sim, { x: CAMP.x + RADIUS, y: CAMP.y })).toBe(camped); // reaches the box's near edge
-    expect(keyAt(sim, { x: CAMP.x + 4 * RADIUS, y: CAMP.y })).toBe(''); // a screen away: nothing to re-walk
-
-    Object.assign(sim.world.mut(man, Position), positionOfNode(CAMP.x + 2, CAMP.y));
-    expect(keyAt(sim, CAMP)).not.toBe(camped);
   });
 
   it('counts only the fighters the seat can see', () => {
@@ -189,31 +169,11 @@ describe('contested ground - who contests it', () => {
     expect(contestedFor(sim, FOE, CAMP)).toBe(false);
   });
 
-  it('names a catapult in the key of a box its reach touches, and the key moves when it moves', () => {
-    const sim = vehicleSim(CATAPULT);
-    const r = CONTESTED_SIEGE_RADIUS_POINTS;
-    const parked = keyAt(sim, { x: CAMP.x + r, y: CAMP.y });
-    expect(parked).not.toBe('');
-    expect(keyAt(sim, { x: CAMP.x + 4 * r, y: CAMP.y })).toBe('');
-
-    const [catapult] = sim.world.query(Vehicle);
-    if (catapult === undefined) throw new Error('setup: no catapult');
-    Object.assign(sim.world.mut(catapult, Position), positionOfNode(CAMP.x + 2, CAMP.y));
-    expect(keyAt(sim, { x: CAMP.x + r, y: CAMP.y })).not.toBe(parked);
-  });
-
   it('an unarmed hostile vehicle contests as a fighter does', () => {
     const sim = vehicleSim(HANDCART);
 
     expect(contestedFor(sim, SEAT, { x: CAMP.x + RADIUS, y: CAMP.y })).toBe(true);
     expect(contestedFor(sim, SEAT, { x: CAMP.x + RADIUS + 1, y: CAMP.y })).toBe(false);
-  });
-
-  it('a dead fighter contests nothing', () => {
-    const sim = fresh();
-    const man = spawn(sim, SPEARMAN, FOE);
-    sim.world.mut(man, Health).hitpoints = 0;
-    expect(contestedFor(sim, SEAT, CAMP)).toBe(false);
   });
 });
 

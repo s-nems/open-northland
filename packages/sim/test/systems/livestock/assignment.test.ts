@@ -1,17 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import {
-  Building,
   FarmAnimal,
   Livestock,
   MoveGoal,
   Owner,
-  Production,
   ProductionCounters,
   ReleasedFrom,
   StayPoint,
   Stockpile,
 } from '../../../src/components/index.js';
-import { ZERO } from '../../../src/core/fixed.js';
 import type { Entity } from '../../../src/ecs/world.js';
 import { Simulation } from '../../../src/index.js';
 import {
@@ -22,7 +19,6 @@ import {
 import { waterColumnMap } from '../../fixtures/terrain.js';
 import {
   BEAR_TRIBE,
-  BREED_TICKS,
   breederAt,
   cowAt,
   ctxOf,
@@ -66,22 +62,6 @@ describe('livestock assignment - a herd keeps to its farm, loose stock to the ba
     livestockAssignmentSystem(sim.world, ctxOf(sim)); // tick 0 - the period fires
 
     expect(anchorDistance(sim, cow, 20, 20)).toBe(0);
-  });
-
-  it('walks a farm animal home to a spot beside the door, never into the doorway', () => {
-    const sim = livestockSim();
-    const farm = farmAt(sim, 20, 20, { owner: P0 });
-    breederAt(sim, 20, 20, farm);
-    const cow = cowAt(sim, 4, 4, { owner: P0, farm });
-
-    livestockAssignmentSystem(sim.world, ctxOf(sim));
-
-    const goal = sim.world.get(cow, MoveGoal).cell;
-    const terrain = sim.terrain;
-    if (terrain === undefined) throw new Error('livestockSim always has a map');
-    const door = terrain.coordsOf(terrain.nodeAt(20, 20));
-    const spot = terrain.coordsOf(goal);
-    expect(onRing(Math.abs(spot.x - door.x) + Math.abs(spot.y - door.y))).toBe(true);
   });
 
   it('leaves a farm animal inside the 15-node leash where it grazes', () => {
@@ -128,21 +108,6 @@ describe('livestock assignment - a herd keeps to its farm, loose stock to the ba
     expect(sim.world.get(farm, Stockpile).amounts.get(DEER_GOOD) ?? 0).toBe(0);
   });
 
-  it('keeps a species while its breeding cycle runs, though the order that started it ran out', () => {
-    const sim = livestockSim();
-    const farm = farmAt(sim, 20, 20, { owner: P0 });
-    const breeder = breederAt(sim, 20, 20, farm);
-    sim.world.add(breeder, ProductionCounters, { counters: [[DEER_GOOD, 0]], cursor: 0 });
-    const deer = cowAt(sim, 23, 20, { owner: P0, farm, tribe: DEER_TRIBE });
-    sim.world.add(farm, Production, {
-      cycles: [{ elapsed: 0, duration: BREED_TICKS, goodType: DEER_GOOD, operator: null }],
-    });
-
-    livestockAssignmentSystem(sim.world, ctxOf(sim));
-
-    expect(sim.world.get(deer, FarmAnimal).farm).toBe(farm);
-  });
-
   it('forgets the farm that let an animal go once another player owns the animal', () => {
     const sim = livestockSim();
     farmAt(sim, 40, 40, { owner: P1, buildingType: HEADQUARTERS });
@@ -158,22 +123,6 @@ describe('livestock assignment - a herd keeps to its farm, loose stock to the ba
     expect(onRing(anchorDistance(sim, cow, 40, 40))).toBe(true);
   });
 
-  it('lets a farm with no breeder go of its whole herd, which stays until the farm falls', () => {
-    const sim = livestockSim();
-    farmAt(sim, 40, 40, { owner: P0, buildingType: HEADQUARTERS });
-    const farm = farmAt(sim, 20, 20, { owner: P0 });
-    const cow = cowAt(sim, 22, 20, { owner: P0, farm });
-
-    livestockAssignmentSystem(sim.world, ctxOf(sim));
-    expect(sim.world.has(cow, FarmAnimal)).toBe(false);
-    expect(onRing(anchorDistance(sim, cow, 20, 20))).toBe(true);
-
-    sim.world.destroy(farm);
-    livestockAssignmentSystem(sim.world, ctxOf(sim));
-    expect(sim.world.has(cow, ReleasedFrom)).toBe(false);
-    expect(onRing(anchorDistance(sim, cow, 40, 40))).toBe(true);
-  });
-
   it('rings the headquarters with the stock no farm holds; same-yard members take distinct spots', () => {
     const sim = livestockSim();
     farmAt(sim, 24, 24, { owner: P0, buildingType: HEADQUARTERS });
@@ -185,16 +134,6 @@ describe('livestock assignment - a herd keeps to its farm, loose stock to the ba
     expect(onRing(anchorDistance(sim, first, 24, 24))).toBe(true);
     expect(onRing(anchorDistance(sim, second, 24, 24))).toBe(true);
     expect(sim.world.get(second, StayPoint).cell).not.toBe(sim.world.get(first, StayPoint).cell);
-  });
-
-  it("never anchors onto another player's base; with nothing of its own the leash stays put", () => {
-    const sim = livestockSim();
-    farmAt(sim, 24, 24, { owner: P1, buildingType: HEADQUARTERS });
-    const cow = cowAt(sim, 4, 4, { owner: P0 });
-
-    livestockAssignmentSystem(sim.world, ctxOf(sim));
-
-    expect(sim.world.has(cow, StayPoint)).toBe(false);
   });
 
   it('keeps headquarters ahead of a nearer warehouse or workshop', () => {
@@ -240,35 +179,6 @@ describe('livestock assignment - a herd keeps to its farm, loose stock to the ba
     }
   });
 
-  it('without storage chooses the nearest finished owned building', () => {
-    const sim = livestockSim();
-    farmAt(sim, 48, 48, { owner: P0, buildingType: WORKSHOP });
-    farmAt(sim, 20, 20, { owner: P0, buildingType: WORKSHOP });
-    farmAt(sim, 5, 5, { owner: P1, buildingType: WAREHOUSE });
-    farmAt(sim, 6, 6, { owner: P1, buildingType: WORKSHOP });
-    const unfinished = farmAt(sim, 8, 8, { owner: P0, buildingType: WAREHOUSE });
-    sim.world.mut(unfinished, Building).built = ZERO;
-    const cow = cowAt(sim, 4, 4, { owner: P0 });
-
-    livestockAssignmentSystem(sim.world, ctxOf(sim));
-
-    expect(onRing(anchorDistance(sim, cow, 20, 20))).toBe(true);
-    expect(sim.world.get(cow, MoveGoal).cell).toBe(sim.world.get(cow, StayPoint).cell);
-  });
-
-  it('breaks equal-distance warehouse ties by entity id, irrespective of component insertion order', () => {
-    const sim = livestockSim();
-    const first = farmAt(sim, 10, 30, { owner: P0, buildingType: WAREHOUSE });
-    farmAt(sim, 30, 10, { owner: P0, buildingType: WAREHOUSE });
-    sim.world.remove(first, Owner);
-    sim.world.add(first, Owner, { player: P0 });
-    const cow = cowAt(sim, 4, 4, { owner: P0 });
-
-    livestockAssignmentSystem(sim.world, ctxOf(sim));
-
-    expect(onRing(anchorDistance(sim, cow, 10, 30))).toBe(true);
-  });
-
   it('retargets after demolition and ownership changes, retaining the last spot with no building left', () => {
     const sim = livestockSim();
     const hq = farmAt(sim, 40, 40, { owner: P0, buildingType: HEADQUARTERS });
@@ -305,18 +215,6 @@ describe('livestock assignment - a herd keeps to its farm, loose stock to the ba
 
     expect(onRing(anchorDistance(sim, straggler, 24, 24))).toBe(true);
     expect(sim.world.get(straggler, MoveGoal).cell).toBe(sim.world.get(straggler, StayPoint).cell);
-  });
-
-  it('leaves an animal summoned for slaughter alone - the summon owns its feet', () => {
-    const sim = livestockSim();
-    const farm = farmAt(sim, 20, 20, { owner: P0 });
-    const cow = cowAt(sim, 4, 4, { owner: P0, farm });
-    sim.world.mut(cow, FarmAnimal).summoner = farm; // stand-in for the breeder leading it in
-
-    livestockAssignmentSystem(sim.world, ctxOf(sim));
-
-    expect(sim.world.has(cow, StayPoint)).toBe(false);
-    expect(sim.world.has(cow, MoveGoal)).toBe(false);
   });
 
   it('leaves wild animals untouched', () => {

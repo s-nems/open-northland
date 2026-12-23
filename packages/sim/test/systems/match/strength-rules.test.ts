@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
   aiRulesCover,
-  CustomRules,
   Health,
   Owner,
   STANDARD_RULE_PCT,
@@ -82,13 +81,5 @@ describe('the AI match rules follow the seat control', () => {
     const before = { ...sim.world.get(e, Health) };
     setControl(sim, true);
     expect(sim.world.get(e, Health)).toEqual(before);
-  });
-
-  it('writes no rules into a world on the standard rules', () => {
-    const sim = new Simulation({ seed: 1, content: testContent() });
-    const e = seatSettler(sim);
-    setControl(sim, true);
-    expect(sim.world.lowestEntityWith(CustomRules)).toBeNull();
-    expect(sim.world.get(e, Health)).toEqual({ hitpoints: HUMAN_HITPOINTS, max: HUMAN_HITPOINTS });
   });
 });

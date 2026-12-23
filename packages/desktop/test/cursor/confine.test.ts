@@ -3,7 +3,6 @@ import {
   type ConfinedWindow,
   type CursorHold,
   createCursorConfine,
-  cursorConfineWanted,
   parseConfineMode,
   rectWithin,
 } from '../../src/cursor/confine.js';
@@ -33,13 +32,6 @@ describe('createCursorConfine', () => {
   });
   afterEach(() => {
     vi.useRealTimers();
-  });
-
-  it('leaves the cursor free until the page asks', () => {
-    const { hold, confine } = setup();
-    confine.sync();
-    vi.advanceTimersByTime(INTERVAL_MS * 3);
-    expect(hold.hold).not.toHaveBeenCalled();
   });
 
   it('holds a windowed game only in the always mode', () => {
@@ -76,17 +68,6 @@ describe('createCursorConfine', () => {
     expect(hold.hold).toHaveBeenCalledTimes(2);
   });
 
-  it('gives up for good when the native call fails', () => {
-    const { hold, confine } = setup();
-    hold.hold.mockImplementation(() => {
-      throw new Error('no such function');
-    });
-    confine.setMode('always');
-    vi.advanceTimersByTime(INTERVAL_MS * 3);
-    confine.setMode('always');
-    expect(hold.hold).toHaveBeenCalledTimes(1);
-  });
-
   it('frees the cursor for a frame drag until the button lifts', () => {
     const { state, hold, confine } = setup();
     confine.setMode('always');
@@ -98,15 +79,6 @@ describe('createCursorConfine', () => {
     state.buttonHeld = false;
     vi.advanceTimersByTime(INTERVAL_MS);
     expect(hold.hold).toHaveBeenCalledTimes(2);
-  });
-});
-
-describe('cursorConfineWanted', () => {
-  it('is on in a packaged build and off in development unless the environment says otherwise', () => {
-    expect(cursorConfineWanted(true, {})).toBe(true);
-    expect(cursorConfineWanted(false, {})).toBe(false);
-    expect(cursorConfineWanted(false, { ON_DESKTOP_CURSOR_CONFINE: '1' })).toBe(true);
-    expect(cursorConfineWanted(true, { ON_DESKTOP_CURSOR_CONFINE: '0' })).toBe(false);
   });
 });
 

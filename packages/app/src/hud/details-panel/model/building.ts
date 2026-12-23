@@ -28,7 +28,6 @@ import {
   type SnapshotEntity,
   shelterClaimCount,
   staffOf,
-  storageCapacityFactorOf,
   storePriorityGoodsOf,
   storeSharedWithOf,
 } from '@open-northland/world/game/snapshot/index';
@@ -39,6 +38,7 @@ import {
   constructionModel,
   type StockAlert,
   type StockRow,
+  shelfFactorOf,
   stockRows,
   type UpgradeCostRow,
   upgradeCostRows,
@@ -682,7 +682,7 @@ export function buildingPanelModel(
     ? stockRows(
         ctx,
         def,
-        storageCapacityFactorOf(snapshot),
+        shelfFactorOf(def, snapshot, ent),
         ent.components.Stockpile,
         ent.components.ProductionBonus,
       )
@@ -696,7 +696,7 @@ export function buildingPanelModel(
           stockRows(
             ctx,
             def,
-            storageCapacityFactorOf(snapshot),
+            shelfFactorOf(def, snapshot, ent),
             ent.components.Stockpile,
             ent.components.ProductionBonus,
           ),

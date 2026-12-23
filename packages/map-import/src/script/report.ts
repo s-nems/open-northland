@@ -99,7 +99,7 @@ export type DropReason =
   | 'linkUnfit'
   /** A builder's attachment to a construction site, which the format does not hold. */
   | 'builderLink'
-  /** Experience on the original's training track, which nothing reads. */
+  /** Experience on the original's training track, which nothing reads, or on a number that is no track. */
   | 'unreadExperience';
 
 /** How many tokens of a resolved line its note names; a line of the corpus has at most seven. */
@@ -145,7 +145,8 @@ export type ChangeKind =
   /** A number past what the game reads of it, stored as the last value the game tells apart: a
    *  weather density, a landscape size, a negative count of a condition, a fight counter past full. */
   | 'clampedValue'
-  /** A mask written as a negative number, stored as the unsigned number of the same bits. */
+  /** A mask written as a negative number, or a placed unit's past 32 bits, stored as the unsigned number of
+   *  the 32 bits the game reads. */
   | 'unsignedMask'
   /** A group number 0 on a line that makes or marks, stored as `none`; a marker sent to the origin,
    *  stored as `clear`; an animal handover of no limit, stored as `all`. */

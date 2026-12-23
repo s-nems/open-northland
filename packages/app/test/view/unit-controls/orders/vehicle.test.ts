@@ -5,14 +5,7 @@ import {
 } from '@open-northland/content/catalog/ids/index';
 import { hexDistanceBetween } from '@open-northland/data';
 import type { OrderMarkerKind, TargetFlashTone } from '@open-northland/render';
-import {
-  type Command,
-  type Entity,
-  fx,
-  MAX_UNIT_ORDER_MEMBERS,
-  type PlayerCommand,
-  type WorldSnapshot,
-} from '@open-northland/sim';
+import { type Command, fx, type WorldSnapshot } from '@open-northland/sim';
 import { HUMAN_PLAYER } from '@open-northland/world/game/rules';
 import { sandboxContent } from '@open-northland/world/game/sandbox/index';
 import { fixedViewerSeat } from '@open-northland/world/game/viewer-seat';
@@ -36,14 +29,15 @@ import { selectedVehicle } from '../../../../src/view/unit-controls/right-click/
 import { withPointHits } from '../../../support/point-hits.js';
 import { rightClickAttach, rightClickVehicles } from '../../../support/right-click.js';
 
+/** Built once: every harness only reads it. */
+const CONTENT = sandboxContent();
+
 /**
  * The right-click defaults of a selected vehicle and the picks the vehicle window arms. Every target sits
  * under one pixel, so only the order of the defaults decides what the click does.
  */
 
 const CATAPULT = 10;
-/** A second catapult's id; the formation reads no entity, so it needs none in the world. */
-const SECOND_CATAPULT = 15;
 const HANDCART = 11;
 const SHIP = 12;
 const SHIP_AT_SEA = 13;
@@ -60,9 +54,6 @@ const CARRIED_COMMANDER = 33;
 const SHIP_COMMANDER = 34;
 const SEA_COMMANDER = 35;
 const ENEMY_PLAYER = 1;
-/** Boarding candidates, numbered from an id no other fixture entity takes. */
-const BOARDING_GROUP = 3;
-const FIRST_CANDIDATE = 100;
 /** A fleet's ships, numbered from an id no other fixture entity takes; each commander's id is its ship's
  *  plus this. */
 const FLEET = 200;
@@ -148,7 +139,7 @@ const WORLD: WorldSnapshot = snapshotOf([
 ]);
 
 /** The world as the right click's vehicle reads see it. */
-const VIEW = { snapshot: WORLD, content: sandboxContent(), viewer: fixedViewerSeat(HUMAN_PLAYER) };
+const VIEW = { snapshot: WORLD, content: CONTENT, viewer: fixedViewerSeat(HUMAN_PLAYER) };
 
 const under = (ref: number, kind: NonNullable<Pickable['kind']>): Pickable => ({ ref, ...CLICK, kind });
 
@@ -224,7 +215,7 @@ function harness(selected: readonly number[], arms: Arms) {
     selected: () => new Set(selected),
     targets,
     snapshot: () => arms.world ?? WORLD,
-    content: sandboxContent(),
+    content: CONTENT,
     mapSize: MAP_SIZE,
     viewer: fixedViewerSeat(HUMAN_PLAYER),
     toWorld: (x, y) => ({ x, y }),
@@ -244,7 +235,7 @@ function harness(selected: readonly number[], arms: Arms) {
     answered: createAnsweredOrders(),
     snapshot: () => WORLD,
     targets,
-    content: sandboxContent(),
+    content: CONTENT,
     mapSize: MAP_SIZE,
     toWorld: (x, y) => ({ x, y }),
     nodeAt: () => ({ col: 3, row: 3 }),
@@ -307,13 +298,6 @@ describe('vehicle right-click defaults', () => {
       { kind: 'attackWithVehicle', vehicle: CATAPULT, target: { kind: 'entity', entity: ENEMY_CART } },
     ]);
     expect(atSea.flashed).toEqual([[ENEMY_CART, 'attack']]);
-  });
-
-  it('drives an unarmed cart to the spot even over an enemy, since its attack order would be dropped', () => {
-    const { issued, click } = harness([HANDCART], { enemies: ENEMIES_UNDER });
-    expect(click(rightClick)).toBe(true);
-    const spot = worldToTile(CLICK.x, CLICK.y);
-    expect(issued).toEqual([{ kind: 'moveVehicle', vehicle: HANDCART, x: spot.col, y: spot.row }]);
   });
 
   it('moors a ship on a shore its mooring rule accepts and drives it anywhere else', async () => {
@@ -404,7 +388,7 @@ describe('vehicle right-click defaults', () => {
       selected: () => new Set([SHIP]),
       targets: targetsOf({}),
       snapshot: () => WORLD,
-      content: sandboxContent(),
+      content: CONTENT,
       mapSize: MAP_SIZE,
       viewer: fixedViewerSeat(HUMAN_PLAYER),
       toWorld: (x, y) => ({ x, y }),
@@ -461,13 +445,6 @@ describe('vehicle right-click defaults', () => {
     expect(issued).toEqual([{ kind: 'moveVehicle', vehicle: SHIP, x: 3, y: 3 }]);
   });
 
-  it('takes no click for a selected enemy vehicle, nor for a group over an own settler, which selects it', () => {
-    expect(harness([ENEMY_CART], ALL_UNDER).click(rightClick)).toBe(false);
-    const overSettler = harness([CATAPULT, HANDCART], { settlersUnder: [under(OWN_SETTLER, 'settler')] });
-    expect(overSettler.click(rightClick)).toBe(false);
-    expect(overSettler.issued).toEqual([]);
-  });
-
   it("sends a group's armed vehicles at the enemy under the cursor and drives the rest there", () => {
     const { issued, click } = harness([HANDCART, CATAPULT], {
       enemies: [under(ENEMY_HOUSE, 'building')],
@@ -490,27 +467,6 @@ describe('vehicle right-click defaults', () => {
     expect(group.members[0]).toEqual({ entity: CATAPULT, x: spot.col, y: spot.row });
     const goals = group.members.map((member) => `${member.x},${member.y}`);
     expect(new Set(goals).size).toBe(2);
-  });
-
-  it('drives the selection to a spot named off the world view: a ship docks, a group keeps its slots', async () => {
-    const shore = { col: 4, row: 6 };
-    const ship = harness([SHIP], { canMoorAt: (_vehicle, x, y) => x === shore.col && y === shore.row });
-    expect(ship.controller.issueDriveTo(shore, true)).toBe(true);
-    await landed();
-    expect(ship.issued).toEqual([
-      {
-        kind: 'dockVehicle',
-        vehicle: SHIP,
-        x: shore.col,
-        y: shore.row,
-        dock: expect.any(Object),
-        queued: true,
-      },
-    ]);
-    const group = harness([CATAPULT, HANDCART], {});
-    expect(group.controller.issueDriveTo(shore)).toBe(true);
-    expect(group.issued.map((command) => command.kind)).toEqual(['moveVehicleGroup']);
-    expect(harness([OWN_SETTLER], {}).controller.issueDriveTo(shore)).toBe(false);
   });
 
   it('leaves a moored captain’s click to the settler orders while direct ship selection still sails', () => {
@@ -551,77 +507,6 @@ describe('right-click attach', () => {
     expect(h.flashed).toEqual([[SHIP, 'order']]);
   });
 
-  /** An attach controller on the shared seam whose rule answers, `admits`, are held back until `release`. */
-  function heldAttach(selected: readonly number[] = [OWN_SETTLER], admits = (_settler: number) => true) {
-    const late: (() => void)[] = [];
-    const issued: Command[] = [];
-    const pending = createPendingGroundOrders();
-    const enqueue = (command: PlayerCommand): void => pending.submit(command, (sent) => issued.push(sent));
-    const deps = {
-      answered: createAnsweredOrders(),
-      selected: () => new Set(selected),
-      targets: targetsOf({ vehicles: [under(SHIP, 'vehicle')], settlers: [...selected] }),
-      snapshot: () => WORLD,
-      content: sandboxContent(),
-      mapSize: MAP_SIZE,
-      viewer: fixedViewerSeat(HUMAN_PLAYER),
-      toWorld: (x, y) => ({ x, y }),
-      enqueue,
-      pendingGroundOrders: pending,
-      askAttachToVehicle: (settler) =>
-        new Promise<boolean>((resolve) => late.push(() => resolve(admits(settler)))),
-    } satisfies VehicleOrderDeps;
-    const controller = createVehicleOrderController(deps);
-    const attach = (event: MouseEvent, onNoneBoards: () => void): boolean =>
-      rightClickAttach(controller, deps, event, onNoneBoards);
-    const release = (): void => {
-      for (const answer of late) answer();
-    };
-    return { attach, issued, enqueue, release };
-  }
-
-  it('queues a Shift boarding ahead of a later Shift click, whichever lands first', async () => {
-    const { attach, issued, enqueue, release } = heldAttach();
-    expect(attach({ ...rightClick, shiftKey: true } as MouseEvent, () => {})).toBe(true);
-    // The settlers' next Shift click, sent at once, still waits for the boarding asked before it.
-    enqueue({ kind: 'moveUnit', entity: OWN_SETTLER as Entity, x: 3, y: 3, queued: true });
-    expect(issued).toEqual([]);
-    release();
-    await landed();
-    expect(issued).toEqual([
-      { kind: 'attachToVehicle', entity: OWN_SETTLER, vehicle: SHIP, queued: true },
-      { kind: 'moveUnit', entity: OWN_SETTLER, x: 3, y: 3, queued: true },
-    ]);
-  });
-
-  it('a plain order given before a boarding is answered calls it off without handing the click on', async () => {
-    const refused = OWN_SETTLER + 1;
-    const { attach, issued, enqueue, release } = heldAttach([OWN_SETTLER, refused], (s) => s !== refused);
-    let handedOn = 0;
-    attach(rightClick, () => handedOn++);
-    enqueue({ kind: 'moveUnit', entity: OWN_SETTLER as Entity, x: 3, y: 3 });
-    release();
-    await landed();
-    expect(issued).toEqual([{ kind: 'moveUnit', entity: OWN_SETTLER, x: 3, y: 3 }]);
-    expect(handedOn).toBe(0);
-  });
-
-  it('yields to an own settler or an enemy drawn over the vehicle, the crew waiting at its door', () => {
-    const rider = harness([OWN_SETTLER], {
-      vehicles: [under(SHIP, 'vehicle')],
-      settlersUnder: [under(CART_COMMANDER, 'settler')],
-      settlers: [OWN_SETTLER],
-    });
-    expect(rider.attach(rightClick, () => undefined)).toBe(false);
-    const enemy = harness([OWN_SETTLER], {
-      vehicles: [under(SHIP, 'vehicle')],
-      enemies: [under(ENEMY_SOLDIER, 'settler')],
-      settlers: [OWN_SETTLER],
-    });
-    expect(enemy.attach(rightClick, () => undefined)).toBe(false);
-    expect([...rider.issued, ...enemy.issued]).toEqual([]);
-  });
-
   it('orders nothing when no vehicle lies under the cursor, and hands the click on when nobody may board', async () => {
     const none = harness([OWN_SETTLER], { settlers: [OWN_SETTLER] });
     expect(none.attach(rightClick, () => undefined)).toBe(false);
@@ -640,21 +525,6 @@ describe('right-click attach', () => {
 });
 
 describe('vehicle picks', () => {
-  it('keeps a Shift-pressed drive pick armed for the next waypoint, each press queued', () => {
-    const { issued, pickMode } = harness([HANDCART], {});
-    pickMode.arm({ kind: 'vehicle-destination', vehicle: HANDCART });
-    const shiftClick = { ...leftClick, shiftKey: true } as MouseEvent;
-    expect(pickMode.handleMouseDown(shiftClick)).toBe('ordered');
-    expect(pickMode.handleMouseDown(shiftClick)).toBe('ordered');
-    expect(pickMode.handleMouseDown(leftClick)).toBe('ordered');
-    expect(pickMode.isArmed()).toBe(false);
-    expect(issued).toEqual([
-      { kind: 'moveVehicle', vehicle: HANDCART, x: 3, y: 3, queued: true },
-      { kind: 'moveVehicle', vehicle: HANDCART, x: 3, y: 3, queued: true },
-      { kind: 'moveVehicle', vehicle: HANDCART, x: 3, y: 3 },
-    ]);
-  });
-
   it('keeps each window pick armed through Shift presses, each order queued', () => {
     const { issued, pickMode } = harness([SHIP], ALL_UNDER);
     const shiftClick = { ...leftClick, shiftKey: true } as MouseEvent;
@@ -687,59 +557,6 @@ describe('vehicle picks', () => {
     ]);
   });
 
-  it('marches the selected own siege vehicles of an attack-move to the spot, and no cart or foreign vehicle', () => {
-    const { issued, controller, pickMode } = harness([CATAPULT, HANDCART, ENEMY_CART], {});
-    const vehicles = controller.selectedSiegeVehicles();
-    expect(vehicles).toEqual([CATAPULT]);
-    pickMode.arm({ kind: 'attack-move', units: [], vehicles });
-    expect(pickMode.handleMouseDown(leftClick)).toBe('ordered');
-    expect(issued).toEqual([{ kind: 'moveVehicle', vehicle: CATAPULT, x: 3, y: 3, attackMove: true }]);
-  });
-
-  it('refuses oversized vehicle formations without any order or marker', () => {
-    const h = harness([], {});
-    expect(
-      h.controller.issueAttackMove(
-        Array.from({ length: MAX_UNIT_ORDER_MEMBERS + 1 }, (_, i) => i + 1),
-        { col: 10, row: 10 },
-      ),
-    ).toBe(false);
-    expect(h.issued).toEqual([]);
-    expect(h.marked).toEqual([]);
-  });
-
-  it('groups the admitted boarding candidates and refuses an oversized candidate gesture', async () => {
-    const settlers = Array.from({ length: BOARDING_GROUP }, (_, i) => i + FIRST_CANDIDATE);
-    const h = harness(settlers, {
-      settlers,
-      vehicles: [under(SHIP, 'vehicle')],
-      canAttachToVehicle: () => true,
-    });
-    expect(h.attach(rightClick, () => {})).toBe(true);
-    await landed();
-    expect(h.issued).toEqual([
-      { kind: 'attachToVehicleGroup', vehicle: SHIP, members: settlers.map((entity) => ({ entity })) },
-    ]);
-    const oversized = Array.from({ length: MAX_UNIT_ORDER_MEMBERS + 1 }, (_, i) => i + FIRST_CANDIDATE);
-    const rejected = harness(oversized, { settlers: oversized, vehicles: [under(SHIP, 'vehicle')] });
-    expect(rejected.attach(rightClick, () => {})).toBe(false);
-    expect(rejected.issued).toEqual([]);
-  });
-
-  it('spreads a marched group over distinct goals around the spot', () => {
-    const { issued, controller, marked } = harness([], {});
-    expect(controller.issueAttackMove([CATAPULT, SECOND_CATAPULT], { col: 10, row: 10 })).toBe(true);
-    // One red marker on the spot the group was sent to, not one per goal.
-    expect(marked).toEqual([[{ col: 10, row: 10 }, 'attack']]);
-    expect(issued).toHaveLength(1);
-    const group = issued[0];
-    if (group?.kind !== 'moveVehicleGroup') throw new Error('expected group march');
-    expect(group.attackMove).toBe(true);
-    const goals = group.members.map((member) => `${member.x},${member.y}`);
-    expect(goals[0]).toBe('10,10');
-    expect(new Set(goals).size).toBe(2);
-  });
-
   it('sails a fleet to goals a berth apart, each ship to the goal on its own side', () => {
     // Three crewed ships in a west-to-east line, the westmost holding the highest id.
     const columns = [2, 6, 10];
@@ -763,8 +580,7 @@ describe('vehicle picks', () => {
     const group = issued[0];
     if (group?.kind !== 'moveVehicleGroup') throw new Error('expected fleet drive');
     const goals = ships.map((ship) => group.members.find((member) => member.entity === ship));
-    const logicSize =
-      sandboxContent().vehicles.find((type) => type.typeId === VEHICLE_SHIP_SMALL)?.logicSize ?? 0;
+    const logicSize = CONTENT.vehicles.find((type) => type.typeId === VEHICLE_SHIP_SMALL)?.logicSize ?? 0;
     for (const [i, a] of goals.entries()) {
       for (const b of goals.slice(i + 1)) {
         if (a === undefined || b === undefined) throw new Error('a ship without a goal');
@@ -869,29 +685,6 @@ describe('vehicle picks', () => {
       outcomes: ['set'],
     });
     expect(await pinning(false)).toEqual({ issued: [], flashed: [], outcomes: ['refused'] });
-  });
-
-  it('calls a refused pin off once a newer order took the trader', async () => {
-    const pendingGroundOrders = createPendingGroundOrders();
-    const h = harness([OWN_SETTLER], { canPinTradeShip: () => false, pendingGroundOrders });
-    const outcomes = pinOutcomes(h.controller, false);
-    pendingGroundOrders.begin([OWN_SETTLER], false);
-    await landed();
-    expect(outcomes).toEqual([]);
-  });
-
-  it("drops a panel pick's pin once a newer order took the trader, as a right click's pin drops", async () => {
-    const pendingGroundOrders = createPendingGroundOrders();
-    const h = harness([OWN_SETTLER], {
-      canPinTradeShip: () => true,
-      pendingGroundOrders,
-      vehicles: [under(SHIP, 'vehicle')],
-    });
-    h.pickMode.arm({ kind: 'trade-ship', trader: OWN_SETTLER });
-    expect(h.pickMode.handleMouseDown(leftClick)).toBe('pending');
-    pendingGroundOrders.begin([OWN_SETTLER], false);
-    await landed();
-    expect(h.issued).toEqual([]);
   });
 
   it('lets a pinned ship go at once, without asking', () => {

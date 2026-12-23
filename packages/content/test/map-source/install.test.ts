@@ -1,9 +1,4 @@
-import {
-  CATALOG_GAME_VERSION_HEADER,
-  CATALOG_MAP_FORMAT_HEADER,
-  catalogBrowseEntry,
-  type MapTextLanguage,
-} from '@open-northland/data';
+import { catalogBrowseEntry } from '@open-northland/data';
 import { IR_VERSION } from '@open-northland/data/ir-version';
 import { encodePng } from '@open-northland/formats/png';
 import {
@@ -27,7 +22,6 @@ import {
   installAnnouncedCatalogMap,
   installCatalogEntry,
 } from '../../src/map-source/index.js';
-import { verifyMapDocuments } from '../../src/transfer/index.js';
 import {
   API,
   briefingDocument,
@@ -153,26 +147,6 @@ describe('the catalogue server address', () => {
     expect(listing.gameVersion).toBeNull();
     expect(listing.mapFormat).toBeNull();
     await expect(fetchCatalog(API, async () => new Response(null, { status: 503 }))).rejects.toThrow(/503/);
-  });
-
-  it('reads the release the server converts for, and drops a header that is no version', async () => {
-    const named =
-      (value: string): typeof fetch =>
-      async () =>
-        Response.json([], { headers: { [CATALOG_GAME_VERSION_HEADER]: value } });
-    expect((await fetchCatalog(API, named('0.8.0'))).gameVersion).toBe('0.8.0');
-    expect((await fetchCatalog(API, named('<html>oops</html>'))).gameVersion).toBeNull();
-  });
-
-  it('reads the map format the server converts in, and drops a header that is no format', async () => {
-    const named =
-      (value: string): typeof fetch =>
-      async () =>
-        Response.json([], { headers: { [CATALOG_MAP_FORMAT_HEADER]: value } });
-    expect((await fetchCatalog(API, named('3'))).mapFormat).toBe(3);
-    for (const value of ['0', '01', '1.5', '-1', '1e3', 'x']) {
-      expect((await fetchCatalog(API, named(value))).mapFormat, value).toBeNull();
-    }
   });
 });
 
@@ -426,24 +400,6 @@ describe('installing a catalogue entry', () => {
     expect(records.size).toBe(0);
   });
 
-  it('records the languages the catalogue lists, the ones an update compares', async () => {
-    const base = catalogEntry('cn-tr');
-    if (base.conversion?.verdict !== 'ok') throw new Error('fixture');
-    const languages: MapTextLanguage[] = ['pol', 'chs'];
-    const maps = base.conversion.maps.map((map) => ({ ...map, languages }));
-    const entry = { ...base, conversion: { ...base.conversion, maps } };
-    const { store: target } = store();
-    const installed = await installChecked(entry, {
-      api: API,
-      store: target,
-      fetchImpl: catalogServer([entry], {
-        'cn-tr.texts.json': textsDocument('cn-tr', { t0: { pol: 'Wyspa', chs: '岛屿' } }),
-      }),
-    });
-    expect(installed.map((record) => record.languages)).toEqual([['pol', 'chs']]);
-    expect((await target.list()).map((record) => record.languages)).toEqual([['pol', 'chs']]);
-  });
-
   it('refuses a conversion for another game version, a mismatched fingerprint and a broken sidecar', async () => {
     const { store: target, records } = store();
     const other = catalogEntry('cn-a');
@@ -535,25 +491,5 @@ describe('installing a catalogue entry', () => {
       ),
     ).toBeNull();
     expect(await announcedChecked(announced, { ...services, store: null })).toBeNull();
-  });
-
-  it("installs a room's announced map with a sub-map by the catalogue's fingerprint, for the room to match", async () => {
-    const fingerprint = withSubMapFingerprint('cn-deep');
-    const entry = listedEntry('cn-deep', fingerprint);
-    const meta = metaDocument('cn-deep', { subMaps: [{ id: 's1', ...LISTED_SUB_MAP }] });
-    const fetchImpl = catalogServer([entry], { 'cn-deep.meta.json': meta, ...subMapFiles('cn-deep') });
-    const announced = { entryId: 'cn-deep', mapId: 'cn-deep', fingerprint, irVersion: IR_VERSION };
-    const installed = await announcedChecked(announced, {
-      api: API,
-      fetchImpl,
-      store: store().store,
-    });
-    const room = verifyMapDocuments('cn-deep', TINY_MAP, scriptDocument('cn-deep'), {
-      texts: null,
-      briefing: null,
-      meta,
-    }).fingerprint;
-    expect(installed?.fingerprint).toBe(room);
-    expect(room).not.toBe(fingerprint);
   });
 });

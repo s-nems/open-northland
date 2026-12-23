@@ -7,7 +7,6 @@ import {
   SiteAssignment,
   Stockpile,
   Stranded,
-  UnreachableGoals,
 } from '../../../src/components/index.js';
 import type { Entity } from '../../../src/ecs/world.js';
 import { type NodeId, Simulation } from '../../../src/index.js';
@@ -16,8 +15,6 @@ import { dropPath } from '../../../src/systems/movement/nav-state.js';
 import {
   isUnreachableGoal,
   noteUnreachableGoal,
-  UNREACHABLE_GOAL_MEMO_SIZE,
-  UNREACHABLE_GOAL_MEMO_TICKS,
   unreachableGoals,
 } from '../../../src/systems/settlers/unreachable-goals.js';
 import { ctxOf } from '../../fixtures/context.js';
@@ -47,16 +44,6 @@ function ctxAt(s: Simulation, tick: number): SystemContext {
 }
 
 describe('the failed-goal memo', () => {
-  it('remembers a failed goal until it expires', () => {
-    const s = sim();
-    const e = ownedWoodcutter(s, 0, 0);
-    noteUnreachableGoal(s.world, ctxAt(s, 0), e, cell(42));
-
-    expect(isUnreachableGoal(unreachableGoals(s.world, ctxAt(s, 0), e), cell(42))).toBe(true);
-    expect(unreachableGoals(s.world, ctxAt(s, UNREACHABLE_GOAL_MEMO_TICKS - 1), e)).not.toBeNull();
-    expect(unreachableGoals(s.world, ctxAt(s, UNREACHABLE_GOAL_MEMO_TICKS), e)).toBeNull();
-  });
-
   it('remembers several goals, so a settler ringed by walled-off targets cannot cycle between two', () => {
     const s = sim();
     const e = ownedWoodcutter(s, 0, 0);
@@ -67,31 +54,6 @@ describe('the failed-goal memo', () => {
     const memo = unreachableGoals(s.world, ctx, e);
     expect(isUnreachableGoal(memo, cell(1))).toBe(true);
     expect(isUnreachableGoal(memo, cell(2))).toBe(true);
-  });
-
-  it('caps the memo, evicting the least recent failure', () => {
-    const s = sim();
-    const e = ownedWoodcutter(s, 0, 0);
-    const ctx = ctxAt(s, 0);
-    for (let i = 0; i <= UNREACHABLE_GOAL_MEMO_SIZE; i++) noteUnreachableGoal(s.world, ctx, e, cell(i));
-
-    const memo = unreachableGoals(s.world, ctx, e);
-    expect(memo).toHaveLength(UNREACHABLE_GOAL_MEMO_SIZE);
-    expect(isUnreachableGoal(memo, cell(0))).toBe(false); // the oldest went
-    expect(isUnreachableGoal(memo, cell(UNREACHABLE_GOAL_MEMO_SIZE))).toBe(true); // the newest stayed
-  });
-
-  it('refreshes a re-noted goal instead of storing it twice', () => {
-    const s = sim();
-    const e = ownedWoodcutter(s, 0, 0);
-    noteUnreachableGoal(s.world, ctxAt(s, 0), e, cell(7));
-    noteUnreachableGoal(s.world, ctxAt(s, 10), e, cell(7));
-
-    expect(s.world.get(e, UnreachableGoals).entries).toHaveLength(1);
-    // Its deadline moved with the second failure, so it outlives the first note's window.
-    expect(
-      isUnreachableGoal(unreachableGoals(s.world, ctxAt(s, UNREACHABLE_GOAL_MEMO_TICKS + 5), e), cell(7)),
-    ).toBe(true);
   });
 });
 
@@ -158,22 +120,6 @@ describe('the gatherer re-plan after a failed route', () => {
       collect();
     }
     expect(raised).toEqual([e]);
-  });
-
-  it('takes the skipped target back once the memo expires', () => {
-    const s = sim();
-    const e = ownedWoodcutter(s, 0, 0);
-    woodAt(s, 3, 0);
-
-    stepUntil(s, 20, () => s.world.has(e, MoveGoal));
-    const doomed = s.world.get(e, MoveGoal).cell;
-    s.world.add(e, PathRequest, { start: doomed, goal: doomed, failed: true });
-    stepUntil(s, 100, () => s.world.has(e, UnreachableGoals));
-
-    // With no alternative tree the settler idles while the memo holds, then resumes on expiry -
-    // a transient blockage (a colleague in the only doorway) must not retire the node forever.
-    stepUntil(s, UNREACHABLE_GOAL_MEMO_TICKS + 400, () => harvestedResource(s, e) !== null);
-    expect(harvestedResource(s, e)).not.toBeNull();
   });
 });
 

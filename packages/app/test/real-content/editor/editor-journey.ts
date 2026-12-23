@@ -50,18 +50,6 @@ import { buildMapWorldFromInputs } from '@open-northland/world/game/world/map-wo
 
 /** Ticks a saved map's world runs before the journey calls it played. */
 export const JOURNEY_TICKS = 100;
-/** The maps whose edited copies play: the smallest, the largest, the scenario with the most rules, a
- *  skirmish and a mission with a sub-map. */
-export const PLAYED_MAPS: readonly string[] = [
-  'demo_mainmenu_10',
-  'lowcypustyni2',
-  'wonder-campaign_03_03',
-  'magiczny_las',
-  'saga-campaign_04_05',
-];
-/** The maps whose ground goes in from disk through the original-format entrance: the smallest, a
- *  skirmish and the largest. */
-export const FROM_DISK_MAPS: readonly string[] = ['demo_mainmenu_10', 'magiczny_las', 'lowcypustyni2'];
 /** The brush every stroke of the journey stamps once, at the scope's middle vertex. */
 const BRUSH = { size: 5, shape: 'circle' } as const;
 /** Cells round a stamp its upkeep may rewrite: the overlays of the triangles touching a covered vertex,

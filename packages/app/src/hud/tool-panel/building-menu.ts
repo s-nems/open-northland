@@ -39,8 +39,9 @@ export interface MenuBuildingEntry {
 }
 
 /** The quick row's tools, in the row's order: the line and gate tools lay the half-cell lattice, not a
- *  building footprint, and the wall brush tears walls and gates down. */
-export const CONSTRUCTION_TOOLS = ['road', 'palisade', 'gate', 'wallDemolish'] as const;
+ *  building footprint, the stone wall tool lays its kit piece by piece, and the wall brush tears walls
+ *  and gates down. */
+export const CONSTRUCTION_TOOLS = ['road', 'palisade', 'gate', 'stoneWall', 'wallDemolish'] as const;
 export type ConstructionTool = (typeof CONSTRUCTION_TOOLS)[number];
 
 /** The five category tabs, in the original's order. */

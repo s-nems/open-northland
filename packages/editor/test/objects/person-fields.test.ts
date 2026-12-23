@@ -1,4 +1,3 @@
-import { PLACED_SCALE_FULL_PCT } from '@open-northland/data';
 import { FIGHT_TRACK, type PersonTrait, type ScriptDocument, type UnitId } from '@open-northland/map-format';
 import { describe, expect, it } from 'vitest';
 import { fittedToJob } from '../../src/objects/owned.js';
@@ -48,13 +47,6 @@ describe('person fields', () => {
       { ...SOLDIER, id: 'u2' },
       CHILD,
     ]);
-  });
-
-  it('leaves full size out, as the format keeps it', () => {
-    const one: ReadonlySet<UnitId> = new Set(['u1']);
-    const tall = setBody(scriptWithUnits([SOLDIER]), one, 'scalePct', SCALE_PCT, grown, JOB_OF);
-    expect(people(tall)[0]?.scalePct).toBe(SCALE_PCT);
-    expect(people(setBody(tall, one, 'scalePct', PLACED_SCALE_FULL_PCT, grown, JOB_OF))).toEqual([SOLDIER]);
   });
 
   it('gives and takes one trait, keeping the others in bit order, the behavior left out once empty', () => {

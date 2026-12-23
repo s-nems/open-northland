@@ -120,6 +120,9 @@ export interface PlayerChoices {
   hitpoints(house: BuildingHouse): number | undefined;
   /** Whether a building of `house` has a higher tier to rise to; false for a house the content lacks. */
   upgrades(house: BuildingHouse): boolean;
+  /** Whether a building of `house` may go without a stock limit: a storehouse, the barracks or a tower
+   *  that stores goods; false for a house the content lacks. */
+  unlimitedStock(house: BuildingHouse): boolean;
   /** The ground a building of `house` takes with its anchor at `at`, as the game's placement reads its
    *  footprint; null for one without a footprint. */
   footprint(house: BuildingHouse, at: MapNode): BuildingGround | null;
@@ -253,6 +256,14 @@ const LIFE_STAGES: readonly PersonIdentity[] = [civilian('baby', true), civilian
 
 /** The one seat a vehicle keeps for its commander. */
 const COMMANDER_SEATS = 1;
+
+/** The kinds of building a map may leave without a stock limit, of which those that store goods take it:
+ *  storehouses and the headquarters, the barracks (a school stores none) and towers. */
+const UNLIMITED_STOCK_KINDS: ReadonlySet<string> = new Set([
+  BUILDING_KIND.storage,
+  BUILDING_KIND.training,
+  BUILDING_KIND.tower,
+]);
 
 const NO_BANS: Readonly<Record<BanKind, readonly NamedSlug[]>> = {
   profession: [],
@@ -539,6 +550,11 @@ export function playerChoices(
     upgrades(house) {
       const type = houseType(house);
       return type !== undefined && buildings.get(type.typeId)?.upgradeTarget !== undefined;
+    },
+    unlimitedStock(house) {
+      const type = houseType(house);
+      const kind = type === undefined ? undefined : buildings.get(type.typeId)?.kind;
+      return kind !== undefined && UNLIMITED_STOCK_KINDS.has(kind) && (stockSlots(house)?.size ?? 0) > 0;
     },
     houseWater(house) {
       const type = houseType(house);

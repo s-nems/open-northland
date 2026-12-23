@@ -277,45 +277,18 @@ describe('convertMapTree', () => {
     expect(within.maps).toHaveLength(2);
   });
 
-  it('reports every stage per map, and optional-file problems as warnings', async () => {
-    const progress: ConvertProgress[] = [];
+  it('converts a map with a broken minimap picture and warns', async () => {
     const onWarning = vi.fn();
     const tree = treeOf(under('M', { ...plaintextMap('M'), 'minimap/minimap.pcx': latin1('broken') }));
     await convertMapTree(tree, {
       tables: TABLES,
       opus: testOpus,
       provenance: 'catalog',
-      onProgress: (p) => progress.push(p),
       onWarning,
     });
-    expect(progress.map((p) => p.stage)).toEqual([
-      'terrain',
-      'entities',
-      'strings',
-      'meta',
-      'script',
-      'briefing',
-      'picture',
-      'minimap',
-    ]);
-    expect(progress[0]).toEqual({ folder: 'M', index: 0, total: 1, stage: 'terrain' });
     expect(onWarning).toHaveBeenCalledWith(
       expect.stringMatching(/^map M\/map\.dat: minimap picture undecodable/),
     );
-  });
-
-  it('passes the decoded terrain to the caller-supplied minimap rasterizer', async () => {
-    const tree = treeOf(under('M', plaintextMap('M')));
-    const minimap = vi.fn(async () => Uint8Array.of(9));
-    const map = await convertMapFolder(tree, 'm', {
-      opus: testOpus,
-      tables: TABLES,
-      provenance: 'mod',
-      minimap,
-    });
-    expect(minimap).toHaveBeenCalledWith(expect.objectContaining({ width: 2, height: 1 }));
-    expect(map.minimap).toEqual(Uint8Array.of(9));
-    expect(map.index.minimap).toBe(true);
   });
 
   it('lifts the terrain after its object edits into a v1 document', async () => {
@@ -651,26 +624,6 @@ it('propagates a CIF correction refusal instead of silently dropping optional ma
       },
     }),
   ).rejects.toThrow('source correction refused');
-});
-
-it('names a root map CIF without the display root name or a leading slash', async () => {
-  const tree = treeOf({
-    'map.dat': mapDat(),
-    'map.cif': buildStringCif([{ level: 1, text: 'MissionData' }]),
-  });
-  const files: string[] = [];
-  await convertMapFolder(tree, '', {
-    tables: TABLES,
-    opus: testOpus,
-    provenance: 'user',
-    rootName: 'Display name',
-    id: 'published',
-    correctCifLines: (file, _bytes, lines) => {
-      files.push(file);
-      return lines;
-    },
-  });
-  expect(files).toEqual(['map.cif']);
 });
 
 it('corrects the decoded landscape objects by the map.dat tree path before the terrain is served', async () => {

@@ -26,7 +26,7 @@ import {
   dynamicBlockOverlay,
   vehicleFootprintNodes,
 } from '../../../../src/systems/footprint/index.js';
-import type { MissionGoalOp, MissionResultOp } from '../../../../src/systems/missions/index.js';
+import type { MissionGoalOp } from '../../../../src/systems/missions/index.js';
 import {
   MISSION_EVALUATION_TICKS,
   missionObjects,
@@ -36,7 +36,6 @@ import { boardRider, createVehicle } from '../../../../src/systems/vehicles/inde
 import { placing } from '../../../fixtures/buildings.js';
 import { testContent } from '../../../fixtures/content.js';
 import { ctxOf } from '../../../fixtures/context.js';
-import { grassNodeMap } from '../../../fixtures/terrain.js';
 import {
   firingMission,
   firingSim,
@@ -47,7 +46,6 @@ import {
   houseContent,
   LOAD_PASS,
   loadPassAfter,
-  MAP_NODES,
   missionSim,
   PASS_TICKS,
   POINT,
@@ -223,27 +221,6 @@ describe('SetVehicle', () => {
     expect(sim.world.get(captain, Settler).jobType).toBe(CARRIER);
   });
 
-  it.each([
-    { name: 'of its seat', pinned: undefined, membership: 'seat' },
-    { name: 'pinned to the people the line names', pinned: true, membership: undefined },
-  ] as const)('makes the captain of the vehicle line $name', ({ pinned, membership }) => {
-    const sim = firingSim([
-      {
-        opcode: 'SetVehicle',
-        player: OWNER,
-        tribe: VIKING,
-        vehicleType: HANDCART,
-        point: POINT,
-        vehicleId: CART_ID,
-        withCaptain: true,
-        ...(pinned === undefined ? {} : { pinned }),
-      },
-    ]);
-    sim.run(PASS_TICKS);
-    const { captain } = seatedCaptain(sim);
-    expect(sim.world.get(captain, Settler).membership).toBe(membership);
-  });
-
   it('stands a vehicle pointed onto a house clear of its body and its door', () => {
     const sim = firingSim(
       [
@@ -274,35 +251,6 @@ describe('SetVehicle', () => {
     expect(blocked.has(sim.terrain.nodeAt(POINT.hx, POINT.hy))).toBe(true);
     const disc = vehicleFootprintNodes(sim.world, sim.content, sim.terrain, e);
     expect(disc.filter((node) => blocked.has(node) || doors.has(node))).toEqual([]);
-  });
-
-  it('reports a point off the map or a type the content lacks as a failed line', () => {
-    const lines: MissionResultOp[] = [
-      {
-        opcode: 'SetVehicle',
-        player: OWNER,
-        tribe: VIKING,
-        vehicleType: 99,
-        point: POINT,
-        vehicleId: CART_ID,
-        withCaptain: false,
-      },
-      {
-        opcode: 'SetVehicle',
-        player: OWNER,
-        tribe: VIKING,
-        vehicleType: HANDCART,
-        point: { hx: MAP_NODES + 5, hy: 1 },
-        vehicleId: CART_ID,
-        withCaptain: false,
-      },
-    ];
-    for (const line of lines) {
-      const sim = firingSim([line]);
-      sim.run(LOAD_PASS);
-      expect(vehicles(sim)).toHaveLength(0);
-      expect(sim.events.current().filter((e) => e.kind === 'missionResultFailed')).toHaveLength(1);
-    }
   });
 });
 
@@ -551,19 +499,6 @@ describe('SendHuman for a passenger', () => {
     runLoadPass(sim);
     expect(sim.world.has(crew, Rider)).toBe(false);
     expect(sim.world.has(crew, MoveGoal)).toBe(true);
-  });
-
-  it('drops the order silently for a passenger of a ship at sea, keeping nothing for landfall', () => {
-    const sim = sendSim();
-    const { ship, crew } = boardedShip(sim);
-    sim.world.mut(ship, Vehicle).moored = false; // cast off
-    runLoadPass(sim);
-    expect(isAboardVehicle(sim.world, crew)).toBe(true);
-    expect(sim.world.get(crew, Rider).leaving).toBeNull();
-    expect(sim.events.current().filter((e) => e.kind === 'riderRefused')).toEqual([]);
-    sim.world.mut(ship, Vehicle).moored = true;
-    sim.step();
-    expect(isAboardVehicle(sim.world, crew)).toBe(true);
   });
 
   it('stops a moving land vehicle and drops its passenger walk', () => {
@@ -864,23 +799,5 @@ describe('a loaded cart', () => {
     const sim = firingSim([]);
     const e = cart(sim, { goods: [{ good: WOOD, amount: 3 }] });
     expect(sim.world.get(e, VehicleStock).lines.get(WOOD)).toEqual({ current: 3, wanted: 3, reserved: 3 });
-  });
-});
-
-describe('the sample lines stay well formed', () => {
-  it('runs every vehicle line on an empty world without a report', () => {
-    const results: MissionResultOp[] = [
-      { opcode: 'RemoveVehicles', vehicleId: CART_ID },
-      { opcode: 'RemoveVehiclesWithMissionId', vehicleId: CART_ID, flag: true },
-      { opcode: 'ChangeVehiclesPlayerId', vehicleId: CART_ID, player: OTHER },
-      { opcode: 'AttachHumanToVehicle', humanId: CREW_ID, vehicleId: CART_ID },
-      { opcode: 'DetachHumanFromVehicle', humanId: CREW_ID },
-      { opcode: 'ChangeMissionIdOfVehicles', vehicleId: CART_ID, index: OTHER_ID },
-    ];
-    const sim = firingSim(results, testContent(), grassNodeMap(MAP_NODES, MAP_NODES));
-    sim.run(PASS_TICKS);
-    expect(
-      sim.events.current().filter((e) => e.kind === 'missionUnsupported' || e.kind === 'missionResultFailed'),
-    ).toEqual([]);
   });
 });

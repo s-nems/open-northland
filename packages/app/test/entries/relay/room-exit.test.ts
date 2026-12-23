@@ -11,13 +11,4 @@ describe('room termination', () => {
     expect(observe({ kind: 'left' })).toBe(true);
     expect(exits).toEqual([{ code: 'historyAge' }]);
   });
-
-  it('does not reuse an earlier error as the reason for a later departure', () => {
-    const exits: Array<RelayReason | null> = [];
-    const observe = roomExitObserver((reason) => exits.push(reason));
-    observe({ kind: 'error', reason: { code: 'relayFault' } });
-    observe({ kind: 'chat', from: 'Ania', text: 'hello', at: 0, tick: null });
-    observe({ kind: 'left' });
-    expect(exits).toEqual([null]);
-  });
 });

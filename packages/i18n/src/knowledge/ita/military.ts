@@ -678,17 +678,45 @@ export const MILITARY: ArticleGroup = {
           ],
         },
         {
-          h: 'Muro difensivo',
+          h: 'Muro di pietra',
         },
         {
-          p: 'Il [[building:defence_wall|Muro difensivo]] è un edificio normale e subisce i danni della colonna Edificio. Un soldato lo tratta come una palizzata.',
+          table: {
+            head: ['Parte', 'Salute', 'Riparazione per colpo', 'Costo'],
+            rows: [
+              [
+                'Tratto o angolo',
+                '{{stoneWall.wallHp}}',
+                '{{stoneWall.wallRepair}}',
+                '[[good:stone|pietra grezza]] ×{{stoneWall.wallStone}}',
+              ],
+              [
+                'Cancello',
+                '{{stoneWall.gateHp}}',
+                '{{stoneWall.gateRepair}}',
+                '[[good:stone|pietra grezza]] ×{{stoneWall.gateStone}}, [[good:iron|ferro]] ×{{stoneWall.gateIron}}',
+              ],
+            ],
+            num: [1, 2],
+          },
+        },
+        {
+          list: [
+            'Un muro di pietra si posa un pezzo alla volta: un tratto dritto in due direzioni, quattro angoli e un cancello. Il pezzo si sceglie nella fila di icone della striscia dello strumento o con il tasto di rotazione. Il pezzo successivo si unisce da solo al capo libero del muro.',
+            'Se un pezzo finirebbe accanto a un altro capo del muro senza raggiungerlo, lo strumento mostra i pochi pezzi che chiudono il muro e li posa con un clic.',
+            'I costruttori alzano un muro come un edificio: su un pezzo lavorano in parecchi insieme, e un pezzo richiede tanto lavoro quanto costa.',
+            'Il cancello è un pezzo a sé. Si apre e si chiude come il cancello di una palizzata. Un cancello finito parte in modalità automatica.',
+            'Un muro di pietra subisce i danni come una palizzata, dalla colonna Edificio, e un soldato lo tratta allo stesso modo.',
+            'Un Muro difensivo che una mappa colloca come edificio resta un edificio. I muri dei sotterranei sulle mappe sono scenografia e non si possono abbattere.',
+          ],
         },
       ],
       see: [
         'article:damage',
         'article:catapult',
         'article:construction',
-        'building:defence_wall',
+        'good:stone',
+        'good:iron',
         'good:wood',
       ],
     },

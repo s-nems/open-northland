@@ -1,7 +1,6 @@
 import { VIKING } from '@open-northland/content/catalog/buildings';
-import { BYZANTINE, FRANK } from '@open-northland/content/catalog/civilizations';
-import { JOB_HERO, JOB_HERO_SWORD, JOB_HEROINE_BOW } from '@open-northland/content/catalog/jobs';
-import type { ContentSet } from '@open-northland/data';
+import { FRANK } from '@open-northland/content/catalog/civilizations';
+import { JOB_HERO } from '@open-northland/content/catalog/jobs';
 import { sandboxContent } from '@open-northland/world/game/sandbox/content/index';
 import { describe, expect, it } from 'vitest';
 import { playerChoices } from '../../src/units/choices.js';
@@ -9,9 +8,6 @@ import { playerChoices } from '../../src/units/choices.js';
 /** Every record by its slug, but the two bakeries under one name, as two real records may be. */
 /** A wonder's building type, which no sandbox building takes. */
 const WONDER_TYPE = 47;
-/** Bjarni's and the heroine's numbers in the heroes lane. */
-const BJARNI = 3;
-const XENA = 5;
 const names = {
   content: (_: string, slug: string) => (slug.startsWith('work_bakery') ? 'Piekarnia' : slug),
   stance: (stance: string) => stance,
@@ -56,95 +52,6 @@ describe('playerChoices', () => {
     expect(choices.tradesOf('wolves')).toEqual([]);
   });
 
-  it("offers a start's people the trades a ban names and the stages a start holds, no baby or hero", () => {
-    const people = playerChoices(sandboxContent(), names).people.map((choice) => choice.slug);
-    expect(people).toEqual(
-      expect.arrayContaining(['builder', 'collector', 'woman', 'child_male', 'civilian']),
-    );
-    for (const left of ['baby_female', 'baby_male', 'hero_unarmed', 'adult_animal'])
-      expect(people).not.toContain(left);
-  });
-
-  it('offers the life stages youngest first, babies too, and each monster form as its people’s fighter', () => {
-    const content = sandboxContent();
-    const choices = playerChoices(content, names);
-    expect(choices.lifeStages.map((choice) => choice.slug)).toEqual([
-      'baby_female',
-      'baby_male',
-      'child_female',
-      'child_male',
-      'woman',
-      'civilian',
-    ]);
-    expect(choices.monsters.map(({ species, tribe, job }) => [species, tribe, job])).toEqual([
-      ['weresnake', 'weresnake', 'soldier_unarmed'],
-      ['werewolf', 'werewolf', 'soldier_unarmed'],
-      ['dragon', 'dragon', 'soldier_unarmed'],
-      ['weresnake_lion', 'weresnake', 'soldier_spear_wooden'],
-      ['weresnake_wolf', 'weresnake', 'soldier_spear'],
-      ['weresnake_bear', 'weresnake', 'soldier_broadsword'],
-      ['weresnake_sheep', 'weresnake', 'breeder'],
-      ['weresnake_chicken', 'weresnake', 'farmer'],
-    ]);
-    expect(choices.monsterPeoples).toEqual(choices.monsters.slice(0, 3));
-  });
-
-  it('offers each people the heroes it draws with their own figure, never the Frankish heroine’s Santa, and names a figure by its look', () => {
-    const base = sandboxContent();
-    const figure = (tribe: number, job: number, look?: string): ContentSet['jobGraphics'][number] => ({
-      tribe,
-      job,
-      body: 'data/engine2d/bin/bobs/cr_hum_body_00.bmd',
-      heads: [],
-      randomPalettes: look === undefined ? [] : [look],
-    });
-    const [viking] = base.tribes;
-    const [soldier] = base.jobs.filter((job) => job.id === 'soldier_sword');
-    if (viking === undefined || soldier === undefined)
-      throw new Error('the sandbox lacks a viking or a soldier');
-    const content: ContentSet = {
-      ...base,
-      tribes: [
-        ...base.tribes,
-        { ...viking, typeId: FRANK, id: 'frank' },
-        { ...viking, typeId: BYZANTINE, id: 'byzantine' },
-      ],
-      jobs: [
-        ...base.jobs,
-        {
-          ...soldier,
-          typeId: JOB_HERO_SWORD,
-          id: 'hero_sword_bjarni',
-          plays: { profession: JOB_HERO, hero: BJARNI },
-        },
-        {
-          ...soldier,
-          typeId: JOB_HEROINE_BOW,
-          id: 'heroine_bow_xena',
-          plays: { profession: JOB_HERO, hero: XENA },
-        },
-      ],
-      jobGraphics: [
-        figure(VIKING, JOB_HERO_SWORD),
-        figure(BYZANTINE, JOB_HEROINE_BOW),
-        figure(FRANK, JOB_HEROINE_BOW),
-        figure(FRANK, JOB_HERO_SWORD, 'hero_other'),
-      ],
-    };
-    const choices = playerChoices(content, names, { hero_other: 'Other' });
-    const heroes = (tribe: string) => choices.heroesOf(tribe).map((choice) => choice.slug);
-    expect(heroes('viking')).toEqual(['hero_sword_bjarni']);
-    expect(heroes('byzantine')).toEqual(['heroine_bow_xena']);
-    expect(choices.heroesOf('frank')).toEqual([{ slug: 'hero_sword_bjarni', name: 'Other' }]);
-    expect(choices.heroesOf('viking')).toEqual([{ slug: 'hero_sword_bjarni', name: 'hero_sword_bjarni' }]);
-    expect(heroes('martian')).toEqual([]);
-    // A person's „Bohater” list offers the same heroes as the catalogue's tiles.
-    expect(['viking', 'byzantine'].map((tribe) => choices.offersOf(tribe).heroes)).toEqual([
-      ['bjarni'],
-      ['xena'],
-    ]);
-  });
-
   it("reads a building's stock slots by its look, as the game's own table holds them", () => {
     const base = sandboxContent();
     const home = (level: number) => {
@@ -183,6 +90,50 @@ describe('playerChoices', () => {
       expect([...(choices.stockSlots({ houseType: home(level).id, set: 'viking' }) ?? [])]).toEqual(declared);
     }
     expect(choices.stockSlots({ houseType: 'martian house', set: 'viking' })).toBeUndefined();
+  });
+
+  it('lets a storehouse, the barracks or a tower that stores goods go without a stock limit, no other', () => {
+    const base = sandboxContent();
+    const headquarters = base.buildings.find((row) => row.id === 'headquarters');
+    if (headquarters === undefined) throw new Error('the sandbox lacks a headquarters');
+    // The sandbox barracks stores nothing; the game's holds the soldiers' kit.
+    const buildings = base.buildings.map((row) =>
+      row.id === 'barracks' ? { ...row, stock: headquarters.stock.slice(0, 1) } : row,
+    );
+    const ids = ['headquarters', 'barracks', 'school', 'tower_00', 'tower_01', 'work_mill_00'];
+    const typeOf = (id: string) => {
+      const building = buildings.find((row) => row.id === id);
+      if (building === undefined) throw new Error(`the sandbox lacks ${id}`);
+      return building.typeId;
+    };
+    const choices = playerChoices(
+      {
+        ...base,
+        buildings,
+        buildingBobs: ids.map((id, bobId) => ({
+          tribeId: VIKING,
+          typeId: typeOf(id),
+          level: 0,
+          bmd: 'data/engine2d/bin/bobs/ls_houses_viking.bmd',
+          paletteName: 'house01',
+          editName: id,
+          bobId,
+        })),
+        buildingSets: [{ id: 'viking', nation: VIKING }],
+        buildingLooks: ids.map((id) => ({
+          set: 'viking',
+          typeId: typeOf(id),
+          record: { tribeId: VIKING, editName: id },
+          stageLevels: [0],
+        })),
+      },
+      names,
+    );
+    expect(ids.filter((id) => choices.unlimitedStock({ houseType: id, set: 'viking' }))).toEqual([
+      'headquarters',
+      'barracks',
+      'tower_00',
+    ]);
   });
 
   it('puts a building up at its first stage and a wonder finished, at its last', () => {

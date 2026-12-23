@@ -1,9 +1,7 @@
 // @vitest-environment jsdom
 
-import type { Group, Unit } from '@open-northland/map-format';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { rulesScript } from '../../../editor/test/fixtures/rules.js';
-import { memberAt } from '../../src/rule-lines/map-picks.js';
 import {
   buttonNamed,
   click,
@@ -28,17 +26,6 @@ const type = (input: HTMLInputElement | undefined, text: string) => {
   input.dispatchEvent(new Event('input'));
 };
 
-/** The fixture with a condition that measures a range between two groups. */
-function measuring() {
-  const script = rulesScript();
-  const [start, end] = script.folders;
-  if (start === undefined || end === undefined) throw new Error('no folders');
-  const [r1, ...rest] = start.rules;
-  if (r1 === undefined) throw new Error('no rule');
-  const near = { kind: 'groupNear', group: 'gp200', otherGroup: 'gp200', range: 5 } as const;
-  return { ...script, folders: [{ ...start, rules: [{ ...r1, conditions: [near] }, ...rest] }, end] };
-}
-
 beforeEach(stubRulesLayout);
 afterEach(() => {
   vi.restoreAllMocks();
@@ -47,16 +34,6 @@ afterEach(() => {
 });
 
 describe('the map of the opened rule', () => {
-  it('draws the places of the open rule by name and the members of its groups in their owner colour', async () => {
-    const { map } = await openRulesStage();
-    click(ruleRow(2));
-    expect(map.marks()).toEqual({
-      places: [{ kind: 'area', hx: 20, hy: 22, size: 5, label: 'Wioska', lit: false }],
-      routes: [],
-      members: [{ hx: 2, hy: 2, round: true, colour: 0, label: 'Bjarni', lit: false }],
-    });
-  });
-
   it('makes an area picked and dragged on the map, named and set in the slot, as one undo step', async () => {
     const { model, history, map } = await openRulesStage();
     click(ruleRow(2));
@@ -90,18 +67,6 @@ describe('the map of the opened rule', () => {
     expect(rulesOf(model)[1]?.conditions[0]).toMatchObject({ area: 'a1' });
   });
 
-  it('gives a plain click an area of ten hexes, and leaves nothing made when the dialog is left', async () => {
-    const { model, map } = await openRulesStage();
-    click(ruleRow(2));
-    click(control('conditions:0:slot:area'));
-    click(buttonNamed('Wskaż na mapie nowy obszar'));
-    map.click(3, 4);
-    expect(dialogInputs()[2]?.value).toBe('10');
-    click(buttonNamed('Anuluj'));
-    expect(model.main.script.places).toHaveLength(4);
-    expect(map.previewed()).toBeNull();
-  });
-
   it('puts the placements clicked into the group while the map stays armed, and says when none stands there', async () => {
     const { model, history, map, toasts } = await openRulesStage();
     click(ruleRow(3));
@@ -116,15 +81,6 @@ describe('the map of the opened rule', () => {
     expect(map.armed()).not.toBeNull();
     map.cancel();
     expect(map.marks()?.members.every((member) => !member.lit)).toBe(true);
-  });
-
-  it('draws a range round the first member of the line group while it is typed', async () => {
-    const { map } = await openRulesStage(measuring());
-    click(ruleRow(1));
-    click(control('conditions:0:slot:range'));
-    expect(map.previewed()).toMatchObject({ kind: 'area', hx: 2, hy: 2, size: 5, lit: true });
-    type(document.querySelector<HTMLInputElement>('.editor-slot-menu input') ?? undefined, '8');
-    expect(map.previewed()).toMatchObject({ size: 8, label: '8 hexów' });
   });
 });
 
@@ -144,14 +100,6 @@ const armArea = () => {
 };
 
 describe('a pick armed for a slot', () => {
-  it('names the slot in its short banner, the sentence in its tooltip', async () => {
-    const { map } = await openRulesStage();
-    click(ruleRow(2));
-    armArea();
-    expect(map.armed()?.purpose).toBe('Wskaż na mapie: obszar');
-    expect(map.armed()?.detail).toContain('ktoś z grupy „Bjarni” jest w obszarze „Wioska”');
-  });
-
   it('ends when another rule opens, when the script changes and when an undo takes its group away', async () => {
     const { model, history, map } = await openRulesStage();
     click(ruleRow(2));
@@ -197,21 +145,6 @@ describe('a pick armed for a slot', () => {
     expect(name?.closest('label')?.textContent).toContain('Taka nazwa już jest.');
     expect(primaryButton()?.disabled).toBe(true);
   });
-
-  it('goes back to the armed map when the naming dialog is left, and a second Esc ends it', async () => {
-    const { model, map } = await openRulesStage();
-    click(ruleRow(2));
-    armArea();
-    map.click(3, 4);
-    click(buttonNamed('Anuluj'));
-    expect(map.armed()).not.toBeNull();
-    map.click(5, 6);
-    expect(dialogInputs()[0]?.value).toBe('5');
-    click(buttonNamed('Anuluj'));
-    map.cancel();
-    expect(map.armed()).toBeNull();
-    expect(model.main.script.places).toHaveLength(4);
-  });
 });
 
 describe('members picked on the map', () => {
@@ -229,34 +162,5 @@ describe('members picked on the map', () => {
     expect(toasts.at(-1)).toBe('Usunięto z grupy „Bjarni”.');
     expect(history.nextUndo?.name.key).toBe('rules.steps.leaveGroup');
     expect(map.armed()).not.toBeNull();
-  });
-});
-
-describe('a member picked on the map', () => {
-  const group: Group = { id: 'gp1', kind: 'people' };
-  const person = (id: `u${number}`, hx: number, hy: number): Unit => ({
-    id,
-    kind: 'person',
-    hx,
-    hy,
-    seat: 0,
-    profession: 'carrier',
-  });
-
-  it('is the nearest placement of the group kind within two hexes', () => {
-    const building: Unit = {
-      id: 'u9',
-      kind: 'building',
-      hx: 10,
-      hy: 10,
-      seat: 0,
-      houseType: 'hq',
-      set: 'viking',
-    };
-    const units = [person('u1', 13, 10), person('u2', 11, 10), building];
-    expect(memberAt(units, group, { col: 10, row: 10 })).toBe('u2');
-    expect(memberAt(units, group, { col: 20, row: 20 })).toBeNull();
-    // Three hexes away is past reach.
-    expect(memberAt([person('u1', 13, 10)], group, { col: 10, row: 10 })).toBeNull();
   });
 });

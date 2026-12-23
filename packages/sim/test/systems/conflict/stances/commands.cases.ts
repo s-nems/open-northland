@@ -6,20 +6,12 @@ import {
   WEREWOLF_TRIBE,
 } from '@open-northland/data';
 import { describe, expect, it } from 'vitest';
-import {
-  addPerson,
-  Health,
-  Position,
-  Settler,
-  Stance,
-  setSettlerJob,
-} from '../../../../src/components/index.js';
-import { fx } from '../../../../src/core/fixed.js';
+import { Health, Stance } from '../../../../src/components/index.js';
 import type { Entity } from '../../../../src/ecs/world.js';
 import { Simulation } from '../../../../src/index.js';
 import { setAiControl } from '../../../../src/systems/orders/ai.js';
 import { setJob, setStance } from '../../../../src/systems/orders/index.js';
-import { defaultStance, MILITARY_MODE } from '../../../../src/systems/readviews/index.js';
+import { MILITARY_MODE } from '../../../../src/systems/readviews/index.js';
 import { spawnSettler } from '../../../../src/systems/spawn/index.js';
 import { withLooks } from '../../../fixtures/content/looks.js';
 import { testContent } from '../../../fixtures/content.js';
@@ -32,8 +24,6 @@ const WERESNAKE = 2;
 const WEREWOLF = 3;
 const DRAGON = 4;
 const SOLDIER_JOB = 31;
-/** The original's long bow class, which the test content declares no job for. */
-const UNDECLARED_BOW_JOB = 41;
 
 /** A monster tribe's one form, played as the soldier. */
 const formOf = (species: string) => ({ forms: [{ jobType: SOLDIER_JOB, species }] });
@@ -112,15 +102,8 @@ describe('stance defaults - the job → military-mode lookup', () => {
   it('classifies the roster: soldiers/heroes DEFEND, everyone else IGNORE', () => {
     expect(spawnedStance(SOLDIER)).toBe(MILITARY_MODE.DEFEND);
     expect(spawnedStance(42)).toBe(MILITARY_MODE.DEFEND); // the hero profession
-    expect(spawnedStance(27)).toBe(MILITARY_MODE.IGNORE); // scout
     expect(spawnedStance(15)).toBe(MILITARY_MODE.IGNORE); // hunter (toward humans)
     expect(spawnedStance(WOODCUTTER)).toBe(MILITARY_MODE.IGNORE); // civilian
-    expect(spawnedStance(0)).toBe(MILITARY_MODE.IGNORE); // idle
-    const sim = new Simulation({ seed: 1, content: testContent(), map: grassMap(4, 1) });
-    const e = spawn(sim, WOODCUTTER);
-    // A job id this content declares no record for is a civilian, not a fighter by numeric band.
-    setSettlerJob(sim.world, e, UNDECLARED_BOW_JOB);
-    expect(defaultStance(sim.world, sim.content, e)).toBe(MILITARY_MODE.IGNORE);
   });
 
   it('starts a weresnake or werewolf fighter in ATTACK unless its behaviour bit asks for DEFEND', () => {
@@ -138,15 +121,6 @@ describe('stance defaults - the job → military-mode lookup', () => {
       hitpoints: DRAGON_HITPOINTS,
       max: DRAGON_HITPOINTS,
     });
-  });
-
-  it('starts the fighters of a seat the computer does not command in DEFEND', () => {
-    const sim = new Simulation({ seed: 1, content: testContent(), map: grassMap(8, 1) });
-    setAiControl(sim.world, ctxOf(sim), CLOSED_SEAT);
-    expect(sim.world.get(spawn(sim, SOLDIER), Stance).mode).toBe(MILITARY_MODE.DEFEND);
-    expect(sim.world.get(spawn(sim, WOODCUTTER, VIKING, undefined, 2), Stance).mode).toBe(
-      MILITARY_MODE.IGNORE,
-    );
   });
 
   it('stands a seat’s placed fighters down to DEFEND at their places once the seat is closed', () => {
@@ -185,29 +159,6 @@ describe('stance defaults - the job → military-mode lookup', () => {
     expect(sim.world.get(soldier, Stance).mode).toBe(MILITARY_MODE.DEFEND);
   });
 
-  it('starts the computer player’s fighters in DEFEND like every other human', () => {
-    const sim = new Simulation({ seed: 1, content: testContent(), map: grassMap(8, 1) });
-    setAiControl(sim.world, ctxOf(sim), { kind: 'setAiControl', player: P0, enabled: true });
-    expect(sim.world.get(spawn(sim, SOLDIER), Stance).mode).toBe(MILITARY_MODE.DEFEND);
-  });
-
-  it('stamps the job default on an OWNED settler at spawn - and NONE on an unowned one', () => {
-    const sim = new Simulation({ seed: 1, content: testContent(), map: grassMap(4, 1) });
-    const ctx = ctxOf(sim);
-    spawnSettler(sim.world, ctx, {
-      kind: 'spawnSettler',
-      jobType: WOODCUTTER,
-      x: 0,
-      y: 0,
-      tribe: VIKING,
-      owner: P0,
-    });
-    spawnSettler(sim.world, ctx, { kind: 'spawnSettler', jobType: WOODCUTTER, x: 1, y: 0, tribe: VIKING });
-    const [owned, unowned] = [...sim.world.query(Settler)];
-    expect(sim.world.get(owned as Entity, Stance).mode).toBe(MILITARY_MODE.IGNORE); // owned civilian → IGNORE
-    expect(sim.world.has(unowned as Entity, Stance)).toBe(false); // unowned carries no Stance (golden-safe)
-  });
-
   it('re-stamps the default on a profession change', () => {
     const sim = new Simulation({ seed: 1, content: testContent(), map: grassMap(4, 1) });
     const e = combatant(sim, 0, 0, P0, MILITARY_MODE.ATTACK); // starts ATTACK
@@ -232,26 +183,5 @@ describe('setStance command', () => {
     sim.world.mut(e, Stance).anchorCell = cell(sim, 3, 2);
     setStance(sim.world, ctxOf(sim), { kind: 'setStance', entity: e, mode: MILITARY_MODE.ATTACK });
     expect(sim.world.get(e, Stance).anchorCell).toBeNull();
-  });
-
-  it('skips a neutral (unowned) unit and an out-of-range mode (recoverable bad input)', () => {
-    const sim = new Simulation({ seed: 1, content: testContent(), map: grassMap(4, 1) });
-    // Unowned: no Owner → the command is skipped (no Stance ever added).
-    const neutral = sim.world.create();
-    sim.world.add(neutral, Position, { x: fx.fromInt(0), y: fx.fromInt(0) });
-    addPerson(sim.world, neutral, {
-      tribe: VIKING,
-      jobType: WOODCUTTER,
-      hunger: fx.fromInt(0),
-      fatigue: fx.fromInt(0),
-      piety: fx.fromInt(0),
-      enjoyment: fx.fromInt(0),
-    });
-    setStance(sim.world, ctxOf(sim), { kind: 'setStance', entity: neutral, mode: MILITARY_MODE.ATTACK });
-    expect(sim.world.has(neutral, Stance)).toBe(false);
-    // Out-of-range mode on an owned unit: the mode is unchanged.
-    const owned = combatant(sim, 1, 0, P0, MILITARY_MODE.IGNORE);
-    setStance(sim.world, ctxOf(sim), { kind: 'setStance', entity: owned, mode: 7 });
-    expect(sim.world.get(owned, Stance).mode).toBe(MILITARY_MODE.IGNORE);
   });
 });

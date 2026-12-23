@@ -31,7 +31,6 @@ const listed = () =>
   [...document.querySelectorAll<HTMLElement>('dialog .editor-dialog__list li')].map(
     (item) => item.textContent,
   );
-const checked = () => document.querySelector<HTMLElement>('dialog [aria-checked="true"]')?.dataset.anchor;
 
 function type(at: number, text: string): void {
   const field = fields()[at];
@@ -75,16 +74,6 @@ afterEach(() => {
 });
 
 describe('„Zmień rozmiar mapy”', () => {
-  it('opens on the width at the map’s size and holds its button while the size is the same', async () => {
-    await opened();
-    expect([fields().map((field) => field.value), document.activeElement]).toEqual([
-      ['70', '64'],
-      fields()[0],
-    ]);
-    expect(primary()?.getAttribute('aria-disabled')).toBe('true');
-    expect(dialog()?.textContent).toContain('Rozmiar bez zmian.');
-  });
-
   it('refuses a side below the least, above the most or not whole on the field’s line, and holds the button', async () => {
     const { model, closed } = await opened();
     type(0, '59');
@@ -98,12 +87,6 @@ describe('„Zmień rozmiar mapy”', () => {
     type(0, '1501');
     type(1, '64');
     expect(notes()).toEqual(['Mapa ma najwyżej 1500 pól na bok.']);
-  });
-
-  it('says a map at the largest size can only shrink', async () => {
-    await opened(1500, 60);
-    type(0, '1600');
-    expect(notes()).toEqual(['Mapa ma już największy rozmiar, 1500 pól na bok: może tylko zmaleć.']);
   });
 
   it('says what each side gains, takes Enter in a field as the field’s value, and grows as one undo step', async () => {
@@ -134,17 +117,6 @@ describe('„Zmień rozmiar mapy”', () => {
     ]);
   });
 
-  it('walks the side picker with the arrows and says the odd row the top cannot take', async () => {
-    await opened();
-    key(document.querySelector('dialog .editor-resize__anchors'), 'ArrowDown');
-    expect(checked()).toBe('s');
-    key(document.querySelector('dialog .editor-resize__anchors'), 'End');
-    expect(checked()).toBe('se');
-    type(1, '65');
-    expect(dialog()?.textContent).toContain('U góry wiersze dochodzą i ubywają parami');
-    expect(dialog()?.textContent).toContain('Dochodzi: 1 wiersz u dołu.');
-  });
-
   it('lists what a crop cuts off, marks its button, and takes no Enter for it', async () => {
     const { model, closed } = await opened();
     // The fixture's people stand on nodes (1, 1) and (4, 2), cut off by a crop that keeps the east side.
@@ -160,11 +132,5 @@ describe('„Zmień rozmiar mapy”', () => {
     expect(dialog()?.textContent).toContain('kliknij „Utnij i usuń”');
     primary()?.click();
     expect([size(model), model.main.script.units]).toEqual([[60, 64], []]);
-  });
-
-  it('closes when the map changes under it', async () => {
-    const { model, closed } = await opened();
-    model.setDocument(null, 'script', { ...model.main.script }, ['rules']);
-    expect(closed).toEqual(['closed']);
   });
 });

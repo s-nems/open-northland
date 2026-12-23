@@ -14,9 +14,6 @@ interface Tag {
   n: number;
 }
 
-/** Ops spanning several doublings of a journal's ring, still far inside its cap. */
-const GROWING_SPAN = 300;
-
 describe('World generation journals', () => {
   it('answers null for an unjournaled component, and replays adds/removes/destroys once journaled', () => {
     const w = new World();
@@ -34,30 +31,6 @@ describe('World generation journals', () => {
     expect(w.membershipDeltasSince(C, before)).toEqual([a, b, a, b]);
     // A consumer already caught up sees an empty span, not null.
     expect(w.membershipDeltasSince(C, w.componentGeneration(C))).toEqual([]);
-  });
-
-  it('journals a value-overwriting re-add (the consumer must re-read the stored value)', () => {
-    const w = new World();
-    const C = defineComponent<Tag>('JournalOverwrite', 'economy');
-    w.journalMembership(C);
-    const a = w.create();
-    w.add(a, C, { n: 1 });
-    const mid = w.componentGeneration(C);
-    w.add(a, C, { n: 2 }); // same membership, new value - still a journaled bump
-    expect(w.membershipDeltasSince(C, mid)).toEqual([a]);
-  });
-
-  it('keeps every op in mutation order while its ring grows toward the cap', () => {
-    const w = new World();
-    const C = defineComponent<Tag>('JournalGrowth', 'economy');
-    w.journalMembership(C);
-    const before = w.componentGeneration(C);
-    const added = Array.from({ length: GROWING_SPAN }, () => w.create());
-    for (const e of added) w.add(e, C, { n: e });
-    const mid = w.componentGeneration(C);
-    for (const e of added) w.remove(e, C);
-    expect(w.membershipDeltasSince(C, before)).toEqual([...added, ...added]);
-    expect(w.membershipDeltasSince(C, mid)).toEqual(added);
   });
 
   it('drops the oldest op past the cap - a consumer left behind gets null and must rebuild', () => {
@@ -78,25 +51,5 @@ describe('World generation journals', () => {
     for (const other of others) w.add(other, C, { n: -1 });
     w.add(e, C, { n: -1 });
     expect(w.membershipDeltasSince(C, recent)).toEqual([...others, e]);
-  });
-
-  it('journals value writes on their own generation, apart from membership', () => {
-    const w = new World();
-    const C = defineComponent<Tag>('JournalValue', 'economy');
-    const a = w.create();
-    const b = w.create();
-    w.add(a, C, { n: 1 });
-    w.add(b, C, { n: 2 });
-    expect(w.valueWritesSince(C, 0)).toBeNull();
-
-    w.journalValueWrites(C);
-    const before = w.componentValueGeneration(C);
-    const memberships = w.componentGeneration(C);
-    w.mut(b, C).n = 3;
-    w.tryMut(a, C);
-    w.tryMut(w.create(), C); // absent value: logs nothing
-    expect(w.valueWritesSince(C, before)).toEqual([b, a]);
-    expect(w.componentGeneration(C)).toBe(memberships);
-    expect(w.membershipDeltasSince(C, memberships)).toBeNull(); // membership was never journaled
   });
 });

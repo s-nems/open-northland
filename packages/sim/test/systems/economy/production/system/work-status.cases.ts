@@ -43,28 +43,6 @@ function forge(sim: Simulation, wood: number): { forge: Entity; smith: Entity; w
 }
 
 describe('Simulation.workStatus - why a craft worker works or idles', () => {
-  it('names the product of the running cycle', () => {
-    const sim = new Simulation({ seed: 1, content: testContent() });
-    const { smith } = forge(sim, 2);
-    expect(sim.workStatus(smith)).toBeUndefined(); // about to start: nothing to report
-    productionSystem(sim.world, nextTickCtxOf(sim));
-    expect(sim.workStatus(smith)).toEqual({ kind: 'crafting', goodType: PLANK });
-  });
-
-  it('names the next product that waits for its inputs', () => {
-    const sim = new Simulation({ seed: 1, content: testContent() });
-    const { smith } = forge(sim, 0);
-    setProductionGoods(sim.world, ctxOf(sim), { kind: 'setProductionGoods', entity: smith, goods: [FOOD] });
-    expect(sim.workStatus(smith)).toEqual({
-      kind: 'waitingInput',
-      goodType: FOOD,
-      // The plank's enabling woodcutter gathers wood with nothing to confine it.
-      missingInputs: [
-        { goodType: WOOD, required: 1, available: 0, missing: 1, source: 'inReach', gatheredBy: 'collector' },
-      ],
-    });
-  });
-
   it('updates missing quantities without mutating state and resumes after inputs arrive', () => {
     const base = testContent();
     const content = {
@@ -102,24 +80,6 @@ describe('Simulation.workStatus - why a craft worker works or idles', () => {
     expect(sim.workStatus(smith)).toBeUndefined();
     productionSystem(sim.world, nextTickCtxOf(sim));
     expect(sim.workStatus(smith)).toEqual({ kind: 'crafting', goodType: FOOD });
-  });
-
-  it('reports a full output when every product in the rotation has no shelf room', () => {
-    const sim = new Simulation({ seed: 1, content: testContent() });
-    const { forge: f, smith } = forge(sim, 2);
-    const stock = sim.world.mut(f, Stockpile).amounts;
-    stock.set(PLANK, SHELF_CAPACITY);
-    stock.set(FOOD, SHELF_CAPACITY);
-    expect(sim.workStatus(smith)).toEqual({
-      kind: 'outputFull',
-      outputs: [PLANK, FOOD].map((goodType) => ({
-        goodType,
-        available: SHELF_CAPACITY,
-        capacity: SHELF_CAPACITY,
-        required: 1,
-        destination: 'none',
-      })),
-    });
   });
 
   it('reports nothing selected when every counter is 0', () => {

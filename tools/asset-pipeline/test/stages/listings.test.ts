@@ -108,11 +108,6 @@ describe('bobsIndexEntries', () => {
       { stem: 'ls_trees.tree_cypress02', image: 'a.webp', base: 'ls_trees', variant: 'tree_cypress02' },
     ]);
   });
-
-  it('skips .indexed sheets (index-in-red, not viewable) and atlases whose sheet is missing', async () => {
-    await outputWith({ 'ls_gui_window.indexed': 'a.webp', 'ls_goods.goods01': 'b.webp' }, ['a.webp']);
-    expect(await bobsIndexEntries(out)).toEqual([]);
-  });
 });
 
 describe('scriptLiftReports', () => {

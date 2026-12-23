@@ -13,7 +13,7 @@ import { type PlayersView, seatName } from './view.js';
 type SeatEntry = ScriptDocument['seats'][number];
 
 /** The controls of a player the keyboard can be handed to: its row of the list (`number`), and in its
- *  detail its name, colour, tribe, control, the room's offers (`computer`, `empty`) and team, and the
+ *  detail its name, colour, tribe, control, the room's offers (`computer`, `empty`, `idle`) and team, and the
  *  button that deletes it. */
 export type RowControl =
   | 'number'
@@ -23,6 +23,7 @@ export type RowControl =
   | 'control'
   | 'computer'
   | 'empty'
+  | 'idle'
   | 'team'
   | 'remove';
 

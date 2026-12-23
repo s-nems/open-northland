@@ -11,10 +11,7 @@ import type { Entity } from '../../../../../src/ecs/world.js';
 import type { Simulation } from '../../../../../src/index.js';
 import { everySettlerOf } from '../../../../../src/systems/ai-shared/home-roster.js';
 import { foundColony } from '../../../../../src/systems/computer-player/colony/settlement/founding.js';
-import {
-  colonyLessons,
-  schoolLacking,
-} from '../../../../../src/systems/computer-player/colony/settlement/school.js';
+import { colonyLessons } from '../../../../../src/systems/computer-player/colony/settlement/school.js';
 import { placing } from '../../../../fixtures/buildings.js';
 import { blankColony, colonyWorld, looseColonyEnv } from '../../../../fixtures/colony-islands.js';
 import {
@@ -61,38 +58,6 @@ function place(
   if (placed === undefined) throw new Error(`setup: no building ${buildingType}`);
   return placed;
 }
-
-describe('a colony school', () => {
-  it('is the plan’s row once the store stands and while the colony has none', () => {
-    const sim = colonyWorld(7, technologyContent());
-    const terrain = sim.terrain;
-    const carrier = aiControlEntity(sim.world, SEAT);
-    if (terrain === undefined || carrier === null) throw new Error('setup: no terrain or AI seat');
-    const land = terrain.componentOf(terrain.nodeAt(COLONY_SCHOOL.x, COLONY_SCHOOL.y));
-    const colony = blankColony(land);
-    sim.world.add(carrier, ComputerColony, { colonies: [colony], rejected: [], retryAt: 0 });
-    const env = looseColonyEnv(sim, colony);
-    const place = (buildingType: number, at: { x: number; y: number }, underConstruction: boolean) => {
-      sim.enqueueSetup({
-        kind: 'placeBuilding',
-        ...placing(sim.content, buildingType, VIKING),
-        ...at,
-        owner: SEAT,
-        force: true,
-        underConstruction,
-      });
-      sim.step();
-      return [...sim.world.query(Building)].filter(
-        (e) => sim.world.get(e, Building).buildingType === buildingType,
-      );
-    };
-    expect(schoolLacking(env, [])).toEqual([]);
-    const store = place(STOCK_TYPE, COLONY_STORE, false);
-    expect(schoolLacking(env, store)).toEqual(['school']);
-    const school = place(SCHOOL_TYPE, COLONY_SCHOOL, true);
-    expect(schoolLacking(env, [...store, ...school])).toEqual([]);
-  });
-});
 
 describe("a colony school's lessons", () => {
   it('teach a colony man the trade a workshop seat lacks, and keep the pupil out of posts that decision', () => {

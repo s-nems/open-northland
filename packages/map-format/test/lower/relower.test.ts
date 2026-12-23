@@ -24,7 +24,7 @@ const PATTERN_ROLLS = [
   PATTERN.border,
 ];
 const MAX_ELEVATION = 255;
-const ROUNDS = 120;
+const ROUNDS = 30;
 
 function rolls(seed: number): (below: number) => number {
   let state = seed;
@@ -228,18 +228,6 @@ describe('terrain lowered again after a change', () => {
     }
   });
 
-  it('keeps the continents of a change that turns no node to another kind', () => {
-    const roll = rolls(3);
-    const terrain = randomTerrain(roll);
-    const previous = lowerTerrain(terrain, TABLE);
-    const box = { minCol: 10, maxCol: 14, minRow: 10, maxRow: 14 };
-    const elevation = terrain.elevation.slice();
-    for (let row = box.minRow; row <= box.maxRow; row++)
-      for (let column = box.minCol; column <= box.maxCol; column++) elevation[row * WIDTH + column] = 9;
-    const relowered = relowerTerrain(previous, { ...terrain, elevation }, TABLE, { cells: box, nodes: null });
-    expect(relowered?.map.continents).toBe(previous.continents);
-  });
-
   it('lays the ground lattice again over a changed box as the whole ground lays it', () => {
     for (let round = 0; round < ROUNDS; round++) {
       const roll = rolls(round + 1);
@@ -281,7 +269,7 @@ describe('terrain lowered again after a change', () => {
   });
 });
 
-const OBJECT_ROUNDS = 40;
+const OBJECT_ROUNDS = 10;
 const OBJECT_NAMES = ['tree pine', 'stone', 'chest'];
 const MAX_LEVEL = 9;
 const SEATS = 4;

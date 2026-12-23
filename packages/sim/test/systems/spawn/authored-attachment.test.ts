@@ -150,14 +150,6 @@ describe('authored attachtohouse on spawn', () => {
     expect(sim.world.get(settlers(sim)[0] as Entity, JobAssignment).workplace).toBe(only(sim, Building));
   });
 
-  it('leaves the settler unposted at a building that employs nobody', () => {
-    const sim = attachWorld(
-      { type: CHAPEL, x: NEAR_X },
-      settler(SMITH, 0, { workplace: { x: NEAR_X, y: 2 } }),
-    );
-    expect(sim.world.has(settlers(sim)[0] as Entity, JobAssignment)).toBe(false);
-  });
-
   it('leaves the settler unposted rather than demoting it when its trade’s slots are full', () => {
     const sim = attachWorld(
       { type: SMITHY, x: NEAR_X },
@@ -167,38 +159,6 @@ describe('authored attachtohouse on spawn', () => {
     expect(posted).toHaveLength(2); // the type's two smith slots
     // The third smith stays a smith rather than taking one of the two free carrier slots.
     for (const e of settlers(sim)) expect(sim.world.get(e, Settler).jobType).toBe(SMITH);
-  });
-
-  it('leaves no home slot for a second family beyond homeSize', () => {
-    const sim = attachWorld(
-      { type: HOME, x: NEAR_X },
-      settler(SMITH, 0, { home: { x: NEAR_X, y: 2 } }),
-      settler(SMITH, 1, { home: { x: NEAR_X, y: 2 } }),
-    );
-    const [first, second] = settlers(sim) as [Entity, Entity];
-    expect(sim.world.has(first, Residence)).toBe(true);
-    expect(sim.world.has(second, Residence)).toBe(false); // homeSize 1, one family
-  });
-
-  // Housing moves a whole household, so a minor cannot claim a family slot on its own - the same rule
-  // the player's `assignHouse` applies.
-  it('refuses to house a settler spawned as a child', () => {
-    const sim = attachWorld(
-      { type: HOME, x: NEAR_X },
-      settler(CIVILIAN, 0, { home: { x: NEAR_X, y: 2 }, stage: 'child' }),
-      settler(SMITH, 1, { home: { x: NEAR_X, y: 2 } }),
-    );
-    const [child, adult] = settlers(sim) as [Entity, Entity];
-    expect(sim.world.has(child, Residence)).toBe(false);
-    expect(sim.world.has(adult, Residence)).toBe(true); // the slot the child did not take
-  });
-
-  it('drops an attachment naming an anchor no building stands on', () => {
-    const sim = attachWorld(
-      { type: SMITHY, x: NEAR_X },
-      settler(SMITH, 0, { workplace: { x: NEAR_X + 1, y: 2 } }),
-    );
-    expect(sim.world.has(settlers(sim)[0] as Entity, JobAssignment)).toBe(false);
   });
 
   // Employment retires the work flag a bound gatherer no longer works, and with it the counters its

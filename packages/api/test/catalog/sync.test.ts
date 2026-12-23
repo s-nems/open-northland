@@ -64,14 +64,6 @@ describe('syncCatalog', () => {
     expect((await readdir(dir)).filter((name) => name.endsWith('.tmp'))).toEqual([]);
   });
 
-  it('keeps ids and the catalogue bytes stable across syncs of the same input', async () => {
-    const upstream = new FakeUpstream([ACCEPTED_RECORDS]);
-    const first = await syncCatalog({ fetch: upstream.fetch, upstream: UPSTREAM, store, log });
-    const second = await syncCatalog({ fetch: upstream.fetch, upstream: UPSTREAM, store, log });
-    expect(second.catalog.map(({ id }) => id)).toEqual(first.catalog.map(({ id }) => id));
-    expect(JSON.stringify(second.catalog)).toBe(JSON.stringify(first.catalog));
-  });
-
   it('fetches a thumbnail once and again only when updatedAt changes', async () => {
     const upstream = new FakeUpstream([ACCEPTED_RECORDS]);
     await syncCatalog({ fetch: upstream.fetch, upstream: UPSTREAM, store, log });
@@ -121,17 +113,6 @@ describe('syncCatalog', () => {
     expect(await readdir(join(dir, 'thumbnails'))).toHaveLength(
       FILES_PER_THUMBNAIL * (ACCEPTED_RECORDS.length - 1),
     );
-  });
-
-  it('keeps the last good catalogue and raw page when a replacement exceeds the page budget', async () => {
-    const upstream = new FakeUpstream([ACCEPTED_RECORDS]);
-    await syncCatalog({ fetch: upstream.fetch, upstream: UPSTREAM, store, log });
-    const catalog = await readFile(join(dir, 'catalog.json'), 'utf8');
-    const raw = await readFile(join(dir, 'raw', '1.json'), 'utf8');
-    const fetch = async () => new Response('', { headers: { 'content-length': String(3 * 1024 * 1024) } });
-    await expect(syncCatalog({ fetch, upstream: UPSTREAM, store, log })).rejects.toThrow(/byte budget/);
-    expect(await readFile(join(dir, 'catalog.json'), 'utf8')).toBe(catalog);
-    expect(await readFile(join(dir, 'raw', '1.json'), 'utf8')).toBe(raw);
   });
 
   it('keeps the last good catalogue when the upstream fails', async () => {

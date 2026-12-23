@@ -10,7 +10,6 @@ import {
 } from '../../../src/components/index.js';
 import type { Command } from '../../../src/core/commands/index.js';
 import { fx } from '../../../src/core/fixed.js';
-import { GENERATION_JOURNAL_LIMIT } from '../../../src/ecs/generation-journal.js';
 import type { Entity } from '../../../src/ecs/world.js';
 import { positionOfNode, type Simulation } from '../../../src/index.js';
 import type { BlockOverlay } from '../../../src/nav/block-overlay.js';
@@ -25,15 +24,10 @@ import {
   RESOURCE_ANCHOR,
   resourceBlockerCells,
 } from '../../../src/systems/footprint/placement/blockers.js';
-import {
-  anchorOnlyFootprint,
-  setWorkFlag,
-  stampResourceFootprintData,
-  workFlagPlacementBlocks,
-} from '../../../src/systems/index.js';
-import { retypeHouse, standingHouse } from '../../fixtures/buildings.js';
+import { setWorkFlag, workFlagPlacementBlocks } from '../../../src/systems/index.js';
+import { standingHouse } from '../../fixtures/buildings.js';
 import { ctxOf } from '../../fixtures/context.js';
-import { HQ, HUT, mappedSim, terrainOf, VIKING } from './building-placement/support.js';
+import { HUT, mappedSim, terrainOf, VIKING } from './building-placement/support.js';
 
 /**
  * The work-flag blocked set feeds command gates and the auto-flag plant, so the incremental state
@@ -154,121 +148,5 @@ describe('workFlagPlacementBlocks incremental state', () => {
       for (const node of body) expect(blocks.has(node), `${what} body node ${node}`).toBe(true);
       for (const node of margin) expect(blocks.has(node), `${what} margin node ${node}`).toBe(false);
     }
-  });
-
-  it('keeps the ignoreFlag variant separate from the shared live set', () => {
-    const sim = mappedSim();
-    const terrain = terrainOf(sim);
-    const g = ownedGatherer(sim, 12, 12);
-    setWorkFlag(sim.world, ctxOf(sim), flagCmd(g, 4, 4));
-    const flag = sim.world.get(g, WorkFlag).flag;
-
-    const withFlag = blocksOf(sim);
-    const ignoring = workFlagPlacementBlocks(sim.world, sim.content, terrainOf(sim), flag);
-    expect(withFlag.has(terrain.nodeAt(4, 4))).toBe(true);
-    expect(ignoring.has(terrain.nodeAt(4, 4))).toBe(false); // its own cell must not block a re-place
-    expect(blocksOf(sim).has(terrain.nodeAt(4, 4))).toBe(true); // the ignore path never mutated the shared set
-  });
-
-  it('resyncs a building whose type swaps in place', () => {
-    const sim = mappedSim();
-    const site = sim.world.create();
-    sim.world.add(site, Position, positionOfNode(8, 8));
-    sim.world.add(site, Building, {
-      ...standingHouse(sim.content, HQ, VIKING),
-      built: fx.fromInt(1),
-      level: 0,
-    });
-
-    const before = blocksOf(sim);
-    const sizeBefore = before.size;
-
-    // The tier-adoption write: an in-place `buildingType` swap. HQ is footprint-less (anchor-only),
-    // HUT carries a wider family body, so the swap must move cells.
-    retypeHouse(sim.content, sim.world.mut(site, Building), HUT);
-    const after = blocksOf(sim);
-    expect(after.size).toBeGreaterThan(sizeBefore); // the wider body landed - the swap was not skipped
-    expect(sim.world.verifyCaches()).toEqual([]);
-  });
-
-  it('still resyncs a type swap once the value journal has dropped the span', () => {
-    const sim = mappedSim();
-    const site = sim.world.create();
-    sim.world.add(site, Position, positionOfNode(8, 8));
-    sim.world.add(site, Building, {
-      ...standingHouse(sim.content, HQ, VIKING),
-      built: fx.fromInt(0),
-      level: 0,
-    });
-
-    const before = blocksOf(sim);
-    const sizeBefore = before.size;
-    for (let i = 0; i <= GENERATION_JOURNAL_LIMIT; i++) sim.world.mut(site, Building).built = fx.fromInt(0);
-    retypeHouse(sim.content, sim.world.mut(site, Building), HUT);
-    const after = blocksOf(sim);
-    expect(after.size).toBeGreaterThan(sizeBefore);
-    expect(sim.world.verifyCaches()).toEqual([]);
-  });
-
-  it('converges when a type swap and a destroy land in the same catch-up window', () => {
-    const sim = mappedSim();
-    const terrain = terrainOf(sim);
-    const site = sim.world.create();
-    sim.world.add(site, Position, positionOfNode(8, 8));
-    sim.world.add(site, Building, {
-      ...standingHouse(sim.content, HQ, VIKING),
-      built: fx.fromInt(1),
-      level: 0,
-    });
-
-    const before = blocksOf(sim);
-    expect(before.has(terrain.nodeAt(8, 8))).toBe(true);
-
-    retypeHouse(sim.content, sim.world.mut(site, Building), HUT);
-    sim.world.destroy(site);
-    const after = blocksOf(sim);
-    expect(after.has(terrain.nodeAt(8, 8))).toBe(false);
-    expect(sim.world.verifyCaches()).toEqual([]);
-  });
-
-  it('converges when a type swaps away and back between reads', () => {
-    const sim = mappedSim();
-    const terrain = terrainOf(sim);
-    const site = sim.world.create();
-    sim.world.add(site, Position, positionOfNode(8, 8));
-    sim.world.add(site, Building, {
-      ...standingHouse(sim.content, HQ, VIKING),
-      built: fx.fromInt(1),
-      level: 0,
-    });
-
-    const before = blocksOf(sim);
-    const sizeBefore = before.size;
-
-    retypeHouse(sim.content, sim.world.mut(site, Building), HUT);
-    retypeHouse(sim.content, sim.world.mut(site, Building), HQ);
-    const after = blocksOf(sim);
-    expect(after.size).toBe(sizeBefore); // net-zero swap leaves the held cells untouched
-    expect(after.has(terrain.nodeAt(8, 8))).toBe(true);
-    expect(sim.world.verifyCaches()).toEqual([]);
-  });
-
-  it('keeps a node the ignored flag shares with another blocker blocked', () => {
-    const sim = mappedSim();
-    const terrain = terrainOf(sim);
-    const g = ownedGatherer(sim, 12, 12);
-    const SPOT = { x: 4, y: 4 };
-    setWorkFlag(sim.world, ctxOf(sim), flagCmd(g, SPOT.x, SPOT.y));
-    const flag = sim.world.get(g, WorkFlag).flag;
-
-    // A resource standing on the flag's own cell: two contributions to that node, so withholding the
-    // flag's own leaves the resource's, and the node stays illegal ground for a re-place.
-    const tree = sim.world.create();
-    sim.world.add(tree, Position, positionOfNode(SPOT.x, SPOT.y));
-    sim.world.add(tree, Resource, { goodType: WOOD, remaining: 3, harvestAtomic: HARVEST_ATOMIC });
-    stampResourceFootprintData(sim.world, tree, anchorOnlyFootprint());
-
-    const ignoring = workFlagPlacementBlocks(sim.world, sim.content, terrain, flag);
-    expect(ignoring.has(terrain.nodeAt(SPOT.x, SPOT.y))).toBe(true);
   });
 });

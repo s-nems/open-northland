@@ -54,27 +54,6 @@ describe('saved accepted order wire contract', () => {
     ])
       expect(() => parse({ ...response, frames })).toThrow();
   });
-  it('enforces the serialized response budget before parsing large opaque payloads', () => {
-    expect(() =>
-      parse({
-        ...response,
-        frames: [
-          {
-            tick: 7,
-            commands: [
-              {
-                ...command,
-                envelope: {
-                  ...command.envelope,
-                  command: { kind: 'opaque', data: 'x'.repeat(MAX_SAVE_ORDERS_BYTES) },
-                },
-              },
-            ],
-          },
-        ],
-      }),
-    ).toThrow(/byte budget/);
-  });
 
   it('counts serialized UTF-8 bytes at the limit for every code-unit width and escaped lone surrogates', () => {
     const unit = 'ą雪😀\ud800';
@@ -101,5 +80,6 @@ describe('saved accepted order wire contract', () => {
     expect(saveOrdersText(message)).toBe(serialized);
     expect(parse(message)).toEqual(message);
     expect(() => saveOrdersText(withText(`${data}x`))).toThrow(/byte budget/);
+    expect(() => parse(withText(`${data}x`))).toThrow(/byte budget/);
   });
 });

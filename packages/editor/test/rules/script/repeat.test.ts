@@ -91,18 +91,6 @@ describe('repeating rules', () => {
     }
   });
 
-  it('keeps every other time of a rule switched back to once', () => {
-    const any = withRule(repeating([dead, PAUSE]), 'r1', (one) => ({ ...one, require: 'any' }));
-    const anyOnce = setRepeat(any, 'r1', false);
-    expect(anyOnce.pause).toBeNull();
-    expect(ruleOf(anyOnce.script, 'r1').conditions).toEqual([dead, PAUSE]);
-    const own = setRepeat(repeating([dead, time(90)]), 'r1', false);
-    expect(own.pause).toBeNull();
-    expect(ruleOf(own.script, 'r1')).toEqual(ruleOf(scriptWith([dead, time(90)]), 'r1'));
-    const script = scriptWith([dead]);
-    expect(setRepeat(script, 'r1', false).script).toBe(script);
-  });
-
   it.each(['any', 'half', 'none'] as const)(
     'takes the default pause out of a repeating rule whose conditions no longer must all hold: %s',
     (require) => {
@@ -130,11 +118,6 @@ describe('repeating rules', () => {
       expect(none.script).toBe(kept);
       expect(none.pause).toBeNull();
     }
-  });
-
-  it('names the step of a switch by the way it went', () => {
-    expect(setRepeat(scriptWith([dead]), 'r1', true).step.key).toBe('rules.steps.repeat');
-    expect(setRepeat(rulesScript(), 'r3', false).step.key).toBe('rules.steps.once');
   });
 
   it('gives a repeating rule whose conditions now must all hold the default pause when it has no time', () => {

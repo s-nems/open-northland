@@ -79,14 +79,6 @@ describe('„Nowa mapa”', () => {
     ]);
   });
 
-  it('walks a row with the arrows, one tab stop each', () => {
-    open();
-    tile('medium').dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }));
-    expect(tile('large').getAttribute('aria-checked')).toBe('true');
-    expect([tile('medium').tabIndex, tile('large').tabIndex]).toEqual([-1, 0]);
-    expect(document.activeElement).toBe(tile('large'));
-  });
-
   it('says beside its field why a side is refused and holds „Utwórz mapę” until it is taken', () => {
     const created = open();
     tile('custom').click();

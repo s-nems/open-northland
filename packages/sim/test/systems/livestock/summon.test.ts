@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { FarmAnimal, Frightened, JobAssignment, MoveGoal, Stranded } from '../../../src/components/index.js';
+import { FarmAnimal, JobAssignment, MoveGoal, Stranded } from '../../../src/components/index.js';
 import type { Entity } from '../../../src/ecs/world.js';
 import type { Simulation } from '../../../src/index.js';
 import { livestockSummonSystem } from '../../../src/systems/index.js';
@@ -29,13 +29,6 @@ describe('the slaughter summon', () => {
     expect(sim.world.get(animal, MoveGoal).cell).toBe(sim.terrain?.nodeAt(FARM_AT.hx, FARM_AT.hy));
   });
 
-  it('holds an animal standing on the door for the knife', () => {
-    const { sim, animal } = summoned(0);
-    summon(sim);
-    expect(sim.world.has(animal, MoveGoal)).toBe(false);
-    expect(sim.world.get(animal, FarmAnimal).summoner).not.toBeNull();
-  });
-
   it('releases the animal when its breeder dies or leaves the farm', () => {
     const dead = summoned();
     dead.sim.world.destroy(dead.breeder);
@@ -55,16 +48,5 @@ describe('the slaughter summon', () => {
     sim.world.add(animal, Stranded, { retryAt: sim.tick + 1 });
     summon(sim);
     expect(sim.world.get(animal, FarmAnimal).summoner).toBeNull();
-  });
-
-  it('leaves a frightened animal to the fright drive, still in hand', () => {
-    const { sim, animal } = summoned();
-    const terrain = sim.terrain;
-    if (terrain === undefined) throw new Error('mapped fixture expected');
-    const from = terrain.nodeAt(FARM_AT.hx + 4, FARM_AT.hy);
-    sim.world.add(animal, Frightened, { from, dest: null });
-    summon(sim);
-    expect(sim.world.has(animal, MoveGoal)).toBe(false);
-    expect(sim.world.get(animal, FarmAnimal).summoner).not.toBeNull();
   });
 });

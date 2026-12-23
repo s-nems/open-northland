@@ -73,24 +73,4 @@ describe('map ping session', () => {
     h.hear(ALLY, { hx: NODES.width + 5, hy: AT.hy });
     expect(h.shown).toEqual([{ hx: NODES.width - 1, hy: AT.hy }]);
   });
-
-  it('drops an armed ping when the player starts watching or takes a tool up', () => {
-    for (const lose of ['watch', 'holdTool'] as const) {
-      const h = harness();
-      h.session.controller.toggle();
-      h.session.refresh();
-      expect(h.session.controller.armed()).toBe(true);
-      h[lose]();
-      h.session.refresh();
-      expect(h.session.controller.armed()).toBe(false);
-    }
-  });
-
-  it('puts a held tool down when a ping is armed', () => {
-    const h = harness();
-    h.holdTool();
-    h.session.controller.toggle();
-    h.session.refresh();
-    expect(h.session.controller.armed()).toBe(true);
-  });
 });

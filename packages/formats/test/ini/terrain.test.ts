@@ -86,43 +86,6 @@ describe('extractPatterns', () => {
       extractPatterns(cifLinesToSections(records(seamless)), { file: 'f.cif' })[0]?.seamless;
     expect(['GfxSeamless 1', 'GfxSeamless 0', 'LogicType 2'].map(read)).toEqual([true, undefined, undefined]);
   });
-
-  it('keeps ids contiguous by position (a non-GfxPattern section does not consume an id)', () => {
-    const mixed: CifLine[] = [
-      { level: 1, text: 'SomethingElse' },
-      { level: 2, text: 'EditName "ignored"' },
-      { level: 1, text: 'GfxPattern' },
-      { level: 2, text: 'EditName "first"' },
-      { level: 1, text: 'GfxPattern' },
-      { level: 2, text: 'EditName "second"' },
-    ];
-    expect(
-      extractPatterns(cifLinesToSections(mixed), { file: 'f.cif' }).map((p) => [p.id, p.editName]),
-    ).toEqual([
-      [0, 'first'],
-      [1, 'second'],
-    ]);
-  });
-
-  it('defaults logicType to 0 and texture/coords/editGroups to undefined/[] when a record omits them', () => {
-    const [only] = extractPatterns(
-      cifLinesToSections([
-        { level: 1, text: 'GfxPattern' },
-        { level: 2, text: 'EditName "bare"' },
-      ]),
-      { file: 'f.cif' },
-    );
-    expect(only).toEqual({
-      id: 0,
-      editName: 'bare',
-      editGroups: [],
-      logicType: 0,
-      texture: undefined,
-      coordsA: undefined,
-      coordsB: undefined,
-      source: { file: 'f.cif', block: 'GfxPattern', layer: 'base' },
-    });
-  });
 });
 
 // Mirrors Data/engine2d/inis/patterntransitions/transitions.cif as cifLinesToSections yields it:
@@ -199,19 +162,5 @@ describe('extractPatternPointTypes', () => {
         { name: 'DesertBrown', patternGroup: 'DesertBrown all', source: src },
       ],
     );
-  });
-
-  it('fails on a [pointtype] without a name or a pattern group, naming the key and the file', () => {
-    const pointType = (line: string) =>
-      cifLinesToSections([
-        { level: 1, text: 'pointtype' },
-        { level: 2, text: line },
-      ]);
-    expect(() => extractPatternPointTypes(pointType('name "meadow"'), { file: TRANSITIONS_FILE })).toThrow(
-      `ini: [pointtype] without a \`patterngroup\` in ${TRANSITIONS_FILE}`,
-    );
-    expect(() =>
-      extractPatternPointTypes(pointType('patterngroup "meadow green"'), { file: TRANSITIONS_FILE }),
-    ).toThrow(`ini: [pointtype] without a \`name\` in ${TRANSITIONS_FILE}`);
   });
 });

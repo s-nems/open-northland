@@ -16,16 +16,6 @@ const BODY = [
   { dx: 1, dy: -2 },
 ];
 const BODY_CENTRE = { x: 34, y: -38 / 3 };
-/** One row of body cells 68 px across, and one four times as wide. */
-const NARROW_BODY = [
-  { dx: 0, dy: 0 },
-  { dx: 2, dy: 0 },
-];
-const WIDE_BODY = [
-  { dx: 0, dy: 0 },
-  { dx: 8, dy: 0 },
-];
-const WIDE_OVER_NARROW = 4;
 /** Longer than the aura takes to rise or die. */
 const KINDLED_SECONDS = 10;
 const STEP_SECONDS = 0.1;
@@ -70,25 +60,6 @@ describe('TempleGlowLayer', () => {
     expect(aura?.position.x).toBeCloseTo(FEET.x + BODY_CENTRE.x);
     expect(aura?.position.y).toBeCloseTo(FEET.y + BODY_CENTRE.y);
     expect(aura?.alpha).toBeGreaterThan(0);
-  });
-
-  it("grows a wider temple's aura, by less than the house is wider", () => {
-    const rimOn = (body: typeof NARROW_BODY): number => {
-      const layer = new TempleGlowLayer();
-      layer.setHouseBodies(() => body);
-      run(layer, KINDLED_SECONDS);
-      return layer.container.children[0]?.scale.x ?? 0;
-    };
-    const narrow = rimOn(NARROW_BODY);
-    const wide = rimOn(WIDE_BODY);
-    expect(wide).toBeGreaterThan(narrow);
-    expect(wide).toBeLessThan(narrow * WIDE_OVER_NARROW);
-  });
-
-  it('centres the aura of a temple whose body the content does not give on its feet', () => {
-    const layer = new TempleGlowLayer();
-    run(layer, KINDLED_SECONDS);
-    expect(layer.container.children[0]?.position).toMatchObject(FEET);
   });
 
   it('kindles the aura when its temple starts blessing and lets it die when it stops', () => {

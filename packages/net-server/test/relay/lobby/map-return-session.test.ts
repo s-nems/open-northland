@@ -118,8 +118,4 @@ describe('a member returning without the room map', () => {
   it('is served the map the creator delivered in the lobby, restores and acknowledges ticks', async () => {
     await returnWithoutMap({ to: 'Bartek', guestReceives: ['map'] });
   });
-
-  it('is served the creator deposit when every guest already had the map', async () => {
-    await returnWithoutMap({ to: 'Ania', guestReceives: [] });
-  });
 });

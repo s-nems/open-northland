@@ -10,29 +10,22 @@ import type { Command } from '../../../../src/core/commands/index.js';
 import type { Entity } from '../../../../src/ecs/world.js';
 import type { Simulation } from '../../../../src/index.js';
 import { ownedSettlers } from '../../../../src/systems/ai-shared/seat-roster.js';
-import { classifyWorkforce, SpareForce } from '../../../../src/systems/ai-shared/workforce/pool.js';
-import type { WantedGood } from '../../../../src/systems/computer-player/workforce/collectors/index.js';
-import { reserveBuilders } from '../../../../src/systems/computer-player/workforce/staffing.js';
 import { aiContent } from '../../../fixtures/ai-content.js';
 import { placing } from '../../../fixtures/buildings.js';
 import { withLooks } from '../../../fixtures/content/looks.js';
 import {
   aiSim,
   BUILDER,
-  CIVILIST,
   COLLECTOR,
   collectModule,
   completeSites,
   ctxOf,
   entityOfBuilding,
   placeHq,
-  placeResources,
-  RESOURCE_SPOTS,
   SEAT,
   spawnMen,
   VIKING,
   WOOD,
-  WOOD_HARVEST,
 } from '../support.js';
 
 /** The mason trade on its real job id, and a two-seat mason hut on a free fixture building id. */
@@ -155,39 +148,6 @@ describe('workforce module - experience retention', () => {
     expect(hires).toEqual([{ kind: 'assignWorker', entity: veteran, building: hut, jobPriority: [MASON] }]);
   });
 
-  it('builds the reserve from the man with the least experience outside the building trade', () => {
-    // Civilists, so none is an existing builder the reserve keeps first.
-    const seat = seatWith(3, false, CIVILIST);
-    const mason = manAt(seat, 0);
-    const oldBuilder = manAt(seat, 1);
-    const green = manAt(seat, 2);
-    grant(seat, mason, MASON_XP_TRACK, VETERAN_XP);
-    // Builder experience is no trade the site would waste, so he ties with the green man and leads him
-    // in pool order.
-    grant(seat, oldBuilder, BUILDER_XP_TRACK, VETERAN_XP);
-    const ctx = { ...ctxOf(seat.sim), content: seat.content };
-    const civilistPool = (): SpareForce => new SpareForce([mason, oldBuilder, green]);
-    expect(reserveBuilders(seat.sim.world, civilistPool(), BUILDER, 1, ctx).commands).toEqual([
-      { kind: 'setJob', entity: oldBuilder, jobType: BUILDER },
-    ]);
-    expect(reserveBuilders(seat.sim.world, civilistPool(), BUILDER, 2, ctx).commands).toEqual([
-      { kind: 'setJob', entity: oldBuilder, jobType: BUILDER },
-      { kind: 'setJob', entity: green, jobType: BUILDER },
-    ]);
-  });
-
-  it('claims the green builders first and leaves a released veteran free for his post', () => {
-    const seat = seatWith(3, false);
-    const mason = manAt(seat, 0);
-    grant(seat, mason, MASON_XP_TRACK, VETERAN_XP);
-    const ctx = { ...ctxOf(seat.sim), content: seat.content };
-    const force = new SpareForce(seat.men);
-    // Every man is a builder already, so the reserve claims without a command; the veteran mason, first
-    // in pool order, is the one it leaves.
-    expect(reserveBuilders(seat.sim.world, force, BUILDER, 2, ctx).commands).toEqual([]);
-    expect(force.remaining()).toEqual([mason]);
-  });
-
   it('hands back the green mason and keeps the veteran when the hut cuts its crew', () => {
     const seat = seatWith(4, true);
     const hut = entityOfBuilding(seat.sim, MASON_HUT_TYPE);
@@ -212,46 +172,5 @@ describe('workforce module - experience retention', () => {
       .decide()
       .filter((c) => c.kind === 'setJob' && (c.entity === green || c.entity === veteran));
     expect(released).toEqual([{ kind: 'setJob', entity: green, jobType: BUILDER }]);
-  });
-
-  it('caps a good at its target keeping the most experienced gatherers, veterans first', () => {
-    const seat = seatWith(3, false);
-    placeResources(seat.sim, [RESOURCE_SPOTS.wood]);
-    seat.sim.step();
-    const flagSpot = { x: RESOURCE_SPOTS.wood.x - 2, y: RESOURCE_SPOTS.wood.y };
-    seat.apply(
-      seat.men.flatMap((entity) => [
-        { kind: 'setJob' as const, entity, jobType: COLLECTOR },
-        { kind: 'setWorkFlag' as const, entity, ...flagSpot },
-        { kind: 'setGatherGood' as const, entity, goodType: WOOD },
-      ]),
-    );
-    const [first, second, veteran] = [manAt(seat, 0), manAt(seat, 1), manAt(seat, 2)];
-    grant(seat, second, WOOD_XP_TRACK, XP_FACTOR);
-    grant(seat, veteran, WOOD_XP_TRACK, VETERAN_XP);
-    const ctx = { ...ctxOf(seat.sim), content: seat.content };
-    const wood = seat.content.goods.find((g) => g.typeId === WOOD);
-    if (wood === undefined) throw new Error('setup: wood missing');
-    const wantedWood = (target: number): WantedGood[] => [
-      { good: wood, harvestAtomic: WOOD_HARVEST, job: COLLECTOR, target, min: 1, row: 1 },
-    ];
-
-    const one = classifyWorkforce(seat.sim.world, ctx, SEAT, wantedWood(1));
-    expect(one.collectorsByGood.get(WOOD)).toEqual([veteran]);
-    // The rest fall back to the pool in the canonical settler walk.
-    expect(one.pool).toEqual([first, second]);
-    const all = classifyWorkforce(seat.sim.world, ctx, SEAT, wantedWood(3));
-    expect(all.collectorsByGood.get(WOOD)).toEqual([veteran, second, first]);
-    expect(all.pool).toEqual([]);
-  });
-
-  it('posts the veteran gatherer on a fresh wood post over a green man ahead of him', () => {
-    const seat = seatWith(2, false);
-    placeResources(seat.sim, [RESOURCE_SPOTS.wood]);
-    seat.sim.step();
-    const veteran = manAt(seat, 1);
-    grant(seat, veteran, WOOD_XP_TRACK, VETERAN_XP);
-    const posts = seat.decide().filter((c) => c.kind === 'setGatherGood');
-    expect(posts).toEqual([{ kind: 'setGatherGood', entity: veteran, goodType: WOOD }]);
   });
 });

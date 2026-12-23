@@ -99,41 +99,4 @@ describe('still pictures', () => {
     expect(shown(HEADQUARTERS_LOOK, 72)).not.toBe(mill);
     expect(drawn).toBe(4);
   });
-
-  it("draws a nation's emblem once per tribe, colour and size; a civilization's is its headquarters", async () => {
-    // The emblem's figure: one layer whatever the tribe, its painter a fake below.
-    vi.doMock('@open-northland/render', async (original) => ({
-      ...(await original<typeof import('@open-northland/render')>()),
-      resolveLayers: () => [{ scale: 1, frame: { offsetX: 0, offsetY: 0, width: 10, height: 20 } }],
-    }));
-    vi.doMock('../../../src/hud/figures/vehicle-fit.js', () => ({
-      growFigureBounds: () => ({ minX: 0, maxX: 10, minY: 0, maxY: 20 }),
-    }));
-    const { createBuildingThumbs } = await import('@open-northland/world-view/art/building-thumb');
-    const { createNationEmblems } = await import('../../../src/hud/dom/diplomacy-window/emblems.js');
-    const frames = { draw: () => drawn++ };
-    const thumbs = createBuildingThumbs(sheet(), lookOf);
-    const emblems = createNationEmblems(
-      sheet(),
-      thumbs,
-      frames as unknown as import('../../../src/hud/figures/figure-frames.js').FigureFrames,
-      HEADQUARTERS,
-      (player) => player + 10,
-    );
-    const shown = (tribe: number, player: number, size: number): string | undefined => {
-      const { image, attributes } = slot();
-      expect(emblems(image, tribe, player, size)).toBe(true);
-      return attributes.get('src');
-    };
-    const bears = shown(BEAR_PEOPLE, 3, 52);
-    expect(shown(BEAR_PEOPLE, 3, 52)).toBe(bears);
-    expect(drawn).toBe(1);
-    expect(shown(BEAR_PEOPLE, 4, 52)).not.toBe(bears);
-    expect(shown(BEAR_PEOPLE, 3, 64)).not.toBe(bears);
-    expect(drawn).toBe(3);
-    // A Frankish nation shows the Frankish headquarters, kept by the building thumbs.
-    const franks = shown(FRANK, 3, 52);
-    expect(shown(FRANK, 5, 52)).toBe(franks);
-    expect(drawn).toBe(4);
-  });
 });

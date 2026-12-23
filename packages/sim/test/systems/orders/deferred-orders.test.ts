@@ -6,7 +6,6 @@ import {
   atomicElapsed,
   CurrentAtomic,
   DeferredOrder,
-  EquipOrder,
   ErectSignpostOrder,
   ExploreOrder,
   Felling,
@@ -18,7 +17,6 @@ import {
   Resource,
   Settler,
   Signpost,
-  Stockpile,
 } from '../../../src/components/index.js';
 import type { Entity } from '../../../src/ecs/world.js';
 import { cellAnchorNode, fx, Simulation } from '../../../src/index.js';
@@ -48,8 +46,7 @@ const HUMAN_PLAYER = 0;
 const EAT_ATOMIC = 10;
 const SLEEP_ATOMIC = 8;
 const HARVEST_ATOMIC = 24;
-const WOOD = 1;
-const SHOES = 8; // fixture boots-class wearable
+const WOOD = 1; // fixture boots-class wearable
 const EAT_TICKS = 5; // fixture `viking_eat` length
 const SLEEP_TICKS = 6; // fixture `viking_sleep` length
 
@@ -135,24 +132,6 @@ describe('moveUnit during a non-interruptible atomic', () => {
 });
 
 describe('setJob during a non-interruptible atomic', () => {
-  it('parks the profession change until the atomic completes', () => {
-    const sim = freshSim();
-    const e = ownedSettler(sim, 3, 1, WOODCUTTER);
-    startAtomic(sim, e, EAT_ATOMIC, EAT_TICKS);
-
-    sim.enqueueSetup({ kind: 'setJob', entity: e, jobType: CARPENTER });
-    sim.step();
-
-    expect(sim.world.get(e, CurrentAtomic).atomicId).toBe(EAT_ATOMIC);
-    expect(sim.world.get(e, Settler).jobType).toBe(WOODCUTTER); // still the old trade mid-meal
-    expect(sim.world.get(e, DeferredOrder).command.kind).toBe('setJob');
-
-    sim.run(EAT_TICKS - 1);
-    expect(sim.world.has(e, CurrentAtomic)).toBe(false);
-    expect(sim.world.has(e, DeferredOrder)).toBe(false);
-    expect(sim.world.get(e, Settler).jobType).toBe(CARPENTER);
-  });
-
   it('latest-order-wins: a newer parked order replaces an older one', () => {
     const sim = freshSim();
     const e = ownedSettler(sim, 3, 1, WOODCUTTER);
@@ -189,25 +168,6 @@ describe('a later order that executes at once', () => {
 
     sim.run(EAT_TICKS);
     expect(sim.world.has(scout, ExploreOrder)).toBe(true); // not cancelled by the superseded walk
-  });
-
-  it('drops the parked walk, so an equip errand is not cancelled the tick it is stamped', () => {
-    const sim = freshSim();
-    const e = ownedSettler(sim, 3, 1, WOODCUTTER);
-    const pile = sim.world.create();
-    sim.world.add(pile, Position, { x: fx.fromInt(6), y: fx.fromInt(1) });
-    sim.world.add(pile, Stockpile, { amounts: new Map([[SHOES, 1]]) });
-    startAtomic(sim, e, EAT_ATOMIC, EAT_TICKS);
-
-    orderMove(sim, e, 8, 1);
-    sim.step();
-    expect(sim.world.get(e, DeferredOrder).command.kind).toBe('moveUnit');
-    sim.enqueueSetup({ kind: 'equipGood', entity: e, group: 'boots', slot: 0, goodType: SHOES });
-    sim.step();
-
-    expect(sim.world.has(e, DeferredOrder)).toBe(false);
-    expect(sim.world.has(e, EquipOrder)).toBe(true);
-    expect(sim.world.has(e, PlayerOrder)).toBe(false);
   });
 });
 

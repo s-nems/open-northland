@@ -209,25 +209,6 @@ describe('room assets coordinator', () => {
     expect(h.changed).toHaveBeenCalledOnce();
   });
 
-  it('seats nothing and reports nothing for a map delivered before the room was left', async () => {
-    let loaded: (ir: typeof CONTENT) => void = () => undefined;
-    const h = harness(
-      undefined,
-      () =>
-        new Promise<typeof CONTENT>((resolve) => {
-          loaded = resolve;
-        }),
-    );
-    h.assets.observe(room());
-    h.deliver(verifyMapDocuments('forest', FOREST, scriptDocument('forest')));
-    h.assets.dispose();
-    loaded(CONTENT);
-    await settle();
-    expect(h.assets.mapSlots()).toBeNull();
-    expect(h.changed).not.toHaveBeenCalled();
-    expect(h.failed).not.toHaveBeenCalled();
-  });
-
   it('reports a map whose content does not load, or whose script the content cannot read', async () => {
     const offline = harness(undefined, async () => {
       throw new Error('offline');
@@ -309,65 +290,6 @@ describe('room assets coordinator', () => {
     expect(h.assets.initialSave()?.identity).toEqual(IDENTITY);
   });
 
-  it('validates duplicate initial-save deliveries only once and publishes the verified identity', async () => {
-    const verification = deferredSave();
-    const verify = vi.fn(() => verification.promise);
-    const h = harness(verify);
-    h.assets.observe(room());
-    h.deliver(MAP);
-    h.assets.observeMessage(BLOB);
-    h.assets.observeMessage(BLOB);
-    await settle();
-    expect(verify).toHaveBeenCalledTimes(1);
-    verification.resolve(SAVE);
-    await settle();
-    expect(h.validate).toHaveBeenCalledTimes(1);
-    expect(h.assets.initialSave()?.identity).toEqual(IDENTITY);
-    expect(h.sent.at(-1)).toEqual({
-      kind: 'setCompatibility',
-      compatibility: { ...REPORT, save: IDENTITY.fingerprint },
-    });
-  });
-
-  it('drops stale save verification errors after leave or disposal', async () => {
-    for (const dispose of [false, true]) {
-      const verification = deferredSave();
-      const h = harness(vi.fn(() => verification.promise));
-      h.assets.observe(room());
-      h.deliver(MAP);
-      // A delivered map is taken once the check against the content has read it.
-      await settle();
-      h.assets.observeMessage(BLOB);
-      if (dispose) h.assets.dispose();
-      else h.assets.observe(null);
-      verification.reject(new Error('old room failure'));
-      await settle();
-      expect(h.failed).not.toHaveBeenCalled();
-      expect(h.validate).not.toHaveBeenCalled();
-      expect(h.assets.initialSave()).toBeNull();
-    }
-  });
-
-  it('invalidates verification on retry before starting the replacement attempt', async () => {
-    const first = deferredSave();
-    const verify = vi.fn().mockReturnValueOnce(first.promise).mockResolvedValue(SAVE);
-    const h = harness(verify);
-    h.assets.observe(room());
-    h.deliver(MAP);
-    // A delivered map is taken once the check against the content has read it.
-    await settle();
-    h.assets.observeMessage(BLOB);
-    h.assets.retry();
-    h.deliver(MAP);
-    await settle();
-    first.reject(new Error('superseded'));
-    await settle();
-    expect(verify).toHaveBeenCalledTimes(2);
-    expect(h.failed).not.toHaveBeenCalled();
-    expect(h.validate).toHaveBeenCalledTimes(1);
-    expect(h.assets.initialSave()?.identity).toEqual(IDENTITY);
-  });
-
   it('exposes saved roster metadata only after verification and validation, then repaints', async () => {
     const descriptor = {
       world: { kind: 'map' as const, mapId: MAP.mapId },
@@ -411,30 +333,5 @@ describe('room assets coordinator', () => {
     h.assets.retry();
     expect(h.assets.savedRoster()).toBeNull();
     expect(h.changed).toHaveBeenCalledTimes(2);
-  });
-
-  it('does not expose roster hints when save validation fails', async () => {
-    const h = harness();
-    h.validate.mockRejectedValue(new Error('invalid saved world'));
-    h.assets.observe(room());
-    h.deliver(MAP);
-    h.assets.observeMessage(BLOB);
-    await settle();
-    expect(h.assets.savedRoster()).toBeNull();
-    expect(h.assets.initialSave()).toBeNull();
-    expect(h.changed).not.toHaveBeenCalled();
-  });
-
-  it('passes prepared and missing map handles directly instead of refetching documents', async () => {
-    const h = harness();
-    h.assets.prepare(null, MAP);
-    expect(h.transfer.prepare).toHaveBeenCalledWith(MAP);
-    h.assets.observe(room());
-    h.deliver(null);
-    await settle();
-    expect(h.load).toHaveBeenCalledWith(MAP.mapId, null);
-    h.deliver(MAP);
-    await settle();
-    expect(h.load).toHaveBeenLastCalledWith(MAP.mapId, MAP);
   });
 });

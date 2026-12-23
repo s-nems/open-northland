@@ -1104,6 +1104,9 @@ export const objects = {
     buildingHitpointsResetTip: 'Wraca do puli jego typu u każdego z zaznaczonych.',
     noUpgrade: 'Bez rozbudowy',
     noUpgradeTip: 'Budynek zostaje na swoim poziomie: nie rozbuduje go ani właściciel, ani komputer.',
+    noStockLimit: 'Bez limitu pojemności',
+    noStockLimitTip:
+      'Każdy towar, który budynek przechowuje, mieści się w nim bez limitu; nadal przyjmuje tylko swoje towary.',
     wildAnimal: 'dzikie',
     wildAnimalTip: 'Dzikie: nie należy do żadnego gracza.',
     ownedLivestock:
@@ -1544,6 +1547,7 @@ export const objects = {
       look: 'wygląd: {kind}',
       condition: 'zdrowie: {kind}',
       noUpgrade: 'rozbudowa: {kind}',
+      noStockLimit: 'limit pojemności: {kind}',
       job: 'zawód: {kind}',
       stock: 'zapasy: {kind}',
       offer: 'oferta handlowa: {kind}',
@@ -1598,6 +1602,10 @@ export const objects = {
         staysClose: {
           label: 'Nie odchodzi daleko',
           tip: 'Zostaje w promieniu 5 pól od swojego miejsca, jakikolwiek jest jego gatunek.',
+        },
+        holdsPlace: {
+          label: 'Trzyma pozycję',
+          tip: 'Stoi dokładnie na swoim punkcie i schodzi z niego tylko, by walczyć lub uciec, a potem wraca. Nie dołącza do stada i nie ma młodych.',
         },
         neverBreeds: {
           label: 'Stado się nie rozmnaża',
@@ -1719,6 +1727,7 @@ export const objects = {
     buildingCondition: 'zdrowie budynków ({count})',
     buildingHitpoints: 'punkty życia budynków ({count})',
     buildingNoUpgrade: 'rozbudowa budynków ({count})',
+    buildingNoStockLimit: 'limity pojemności budynków ({count})',
     infinite: 'nieskończone złoża ({count})',
     object: 'zmiana: {kind}',
     fish: 'ryby w ławicy ({count})',

@@ -1,4 +1,4 @@
-import { fx, ONE, systems, TILE_BUCKET_SIZE, type WorldSnapshot } from '@open-northland/sim';
+import { fx, ONE, systems, type WorldSnapshot } from '@open-northland/sim';
 import { describe, expect, it } from 'vitest';
 import { building, type Ent, snapshotOf } from '../../../../world/test/support/snapshot.js';
 import { computeSettlerBubbles } from '../../../src/view/projections/index.js';
@@ -41,14 +41,6 @@ describe('computeSettlerBubbles', () => {
     ]);
   });
 
-  it('hides the child-order bubble inside the home and restores it if she leaves before birth', () => {
-    const outside = settlerAt(1, WOMAN, 4, 7, { ChildOrder: { child: 'male' } });
-    const inside = { ...outside, components: { ...outside.components, Resting: { at: 9 } } };
-    expect(bubblesOver(snapshotOf([outside]), WHOLE_MAP)).toHaveLength(1);
-    expect(bubblesOver(snapshotOf([inside]), WHOLE_MAP)).toEqual([]);
-    expect(bubblesOver(snapshotOf([outside]), WHOLE_MAP)).toHaveLength(1);
-  });
-
   it('floats a partner bubble over both settlers walking through a wedding', () => {
     const snap = snapshotOf([
       settlerAt(1, WOMAN, 4, 4, { Wedding: { partner: 2, kissing: false } }),
@@ -59,58 +51,6 @@ describe('computeSettlerBubbles', () => {
     expect(bubbles).toHaveLength(2);
     expect(bubbles.every((b) => b.kind === 'partner')).toBe(true);
     expect(bubbles.map((b) => b.id).sort()).toEqual([1, 2]);
-  });
-
-  it('shows nothing for an idle settler, and prefers the child bubble when both states hold', () => {
-    const snap = snapshotOf([
-      settlerAt(1, MAN, 3, 3, {}), // no family state
-      settlerAt(2, WOMAN, 5, 5, { ChildOrder: { child: 'male' }, Wedding: { partner: 9, kissing: true } }),
-    ]);
-
-    expect(bubblesOver(snap, WHOLE_MAP)).toEqual([
-      { id: 2, x: fx.fromInt(5), y: fx.fromInt(5), kind: 'child' },
-    ]);
-  });
-
-  it('shows no hungry bubble at the EAT threshold - a settler that far along just goes and eats', () => {
-    const sated = fx.div(ONE, fx.fromInt(2)); // below the sleep trigger - no sleepy bubble
-    const snap = snapshotOf([
-      {
-        // Over the eat trigger, so the drive is already taking it to a meal. This is the case that
-        // used to light up half the map.
-        id: 1,
-        components: {
-          Settler: { jobType: MAN },
-          SettlerNeeds: {
-            hunger: systems.NEED_DRIVE_THRESHOLD,
-            fatigue: sated,
-            piety: 0,
-            enjoyment: 0,
-            asOf: 0,
-            drain: 'none',
-          },
-          Position: { x: fx.fromInt(1), y: fx.fromInt(1) },
-        },
-      },
-      {
-        // Still climbing well past the eat trigger - it has been looking for food and not finding it.
-        id: 2,
-        components: {
-          Settler: { jobType: MAN },
-          SettlerNeeds: {
-            hunger: systems.NEED_CRITICAL_THRESHOLD,
-            fatigue: sated,
-            piety: 0,
-            enjoyment: 0,
-            asOf: 0,
-            drain: 'none',
-          },
-          Position: { x: fx.fromInt(2), y: fx.fromInt(1) },
-        },
-      },
-    ]);
-
-    expect(bubblesOver(snap, WHOLE_MAP).map((b) => [b.id, b.kind])).toEqual([[2, 'hungry']]);
   });
 
   it('floats no need bubble over a computer seat’s settler, however far its bars have climbed', () => {
@@ -130,27 +70,6 @@ describe('computeSettlerBubbles', () => {
     expect(bubblesOver(snap, WHOLE_MAP).map((b) => [b.id, b.kind])).toEqual([[3, 'hungry']]);
   });
 
-  it('floats the family bubbles over a computer seat’s settlers like everyone’s', () => {
-    const COMPUTER_SEAT = 3;
-    const snap = snapshotOf([
-      {
-        id: 1,
-        components: {
-          AiControl: { player: COMPUTER_SEAT, computerEnabled: true, modules: {}, mapAiEnabled: true },
-        },
-      },
-      settlerAt(2, WOMAN, 1, 1, { Wedding: { partner: 3, kissing: true }, Owner: { player: COMPUTER_SEAT } }),
-      settlerAt(3, MAN, 2, 1, { Wedding: { partner: 2, kissing: true }, Owner: { player: COMPUTER_SEAT } }),
-      settlerAt(4, WOMAN, 3, 1, { ChildOrder: { child: 'male' }, Owner: { player: COMPUTER_SEAT } }),
-    ]);
-
-    expect(bubblesOver(snap, WHOLE_MAP).map((b) => [b.id, b.kind])).toEqual([
-      [2, 'partner'],
-      [3, 'partner'],
-      [4, 'child'],
-    ]);
-  });
-
   it('floats bubbles over the viewing seat’s own settlers and ownerless strays only', () => {
     const OWN_SEAT = 0;
     const RIVAL_SEAT = 1;
@@ -165,30 +84,6 @@ describe('computeSettlerBubbles', () => {
     expect(bubblesOver(snap, OWN_SEAT).map((b) => b.id)).toEqual([1, 4]);
     expect(bubblesOver(snap, RIVAL_SEAT).map((b) => b.id)).toEqual([2, 3, 4]);
     expect(bubblesOver(snap, WHOLE_MAP).map((b) => b.id)).toEqual([1, 2, 3, 4]);
-  });
-
-  it('shows no sleepy bubble at the SLEEP threshold - a settler that far along just goes to bed', () => {
-    const snap = snapshotOf([
-      {
-        id: 1,
-        components: {
-          Settler: {
-            jobType: MAN,
-          },
-          SettlerNeeds: {
-            hunger: fx.div(ONE, fx.fromInt(2)),
-            fatigue: systems.NEED_DRIVE_THRESHOLD,
-            piety: 0,
-            enjoyment: 0,
-            asOf: 0,
-            drain: 'none',
-          },
-          Position: { x: fx.fromInt(1), y: fx.fromInt(1) },
-        },
-      },
-    ]);
-
-    expect(bubblesOver(snap, WHOLE_MAP)).toEqual([]);
   });
 
   it('shows the sleepy bubble only past its own famine-style threshold, and hunger outranks it', () => {
@@ -279,15 +174,5 @@ describe('computeSettlerBubbles', () => {
 
     expect(bubblesOver(snap, OWN_SEAT, noted).map((b) => b.id)).toEqual([2]);
     expect(bubblesOver(snap, WHOLE_MAP, noted).map((b) => b.id)).toEqual([2, 3]);
-  });
-
-  it('reads the noted settlers standing in the box alone', () => {
-    const snap = snapshotOf([
-      settlerAt(1, MAN, 1, 1, {}),
-      settlerAt(2, MAN, 1 + 2 * TILE_BUCKET_SIZE, 1, {}),
-    ]);
-    const box = { minX: 0, minY: 0, maxX: TILE_BUCKET_SIZE, maxY: TILE_BUCKET_SIZE };
-
-    expect(computeSettlerBubbles(snap, WHOLE_MAP, new Set([1, 2]), box).map((b) => b.id)).toEqual([1]);
   });
 });

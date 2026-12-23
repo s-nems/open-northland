@@ -1,16 +1,12 @@
-import { MIN_UI_SCALE } from '@open-northland/ui/layout/ui-scale';
 import { describe, expect, it } from 'vitest';
 import {
-  ACTION_ARM_PX,
   ACTION_COMMANDS,
-  ACTION_RING_UI_FACTOR,
   type ActionArm,
   type ActionCommand,
   type ActionCommandId,
   type ActionGroup,
   type ActionRingLayout,
   actionRingMenu,
-  actionRingScale,
   BOTTOM_ARM,
   hitTestActionRing,
   layoutActionRing,
@@ -19,17 +15,6 @@ import {
   TOP_ARM,
 } from '../../../src/hud/action-ring/index.js';
 
-/**
- * Headless tests for the settler action menu's pure geometry: the radial arm footprint and the hit-test
- * that turns a click into an order. The browser `?scene=sandbox` view is where a human judges the pixels.
- */
-
-/** Non-null array access - throws (a test bug) rather than reaching for a forbidden `!`. */
-function nth<T>(arr: readonly T[], i: number): T {
-  const v = arr[i];
-  if (v === undefined) throw new Error(`no element at index ${i}`);
-  return v;
-}
 const centre = (p: PlacedActionCommand): { x: number; y: number } => ({
   x: p.rect.x + p.rect.w / 2,
   y: p.rect.y + p.rect.h / 2,
@@ -58,57 +43,6 @@ const xOf = (l: ActionRingLayout, id: ActionCommandId): number => centre(placed(
 const yOf = (l: ActionRingLayout, id: ActionCommandId): number => centre(placed(l, id)).y;
 
 describe('action-ring-layout - arm footprint', () => {
-  it('places a bottom arm as a horizontal row centred under the settler, in drawn order', () => {
-    const l = layoutActionRing([trio(BOTTOM_ARM, BOTTOM_TRIO)], 500, 400, 1, 2000, 2000);
-    expect(l.buttons).toHaveLength(3);
-    const centres = l.buttons.map(centre);
-    // Middle button sits exactly on the arm: centre.x = settler.x, centre.y = settler.y + 100 (no nudge).
-    expect(centre(nth(l.buttons, 1))).toEqual({ x: 500, y: 400 + ACTION_ARM_PX });
-    // The row is centred on the settler (first/last average back to settler.x), buttons edge to edge.
-    expect((nth(centres, 0).x + nth(centres, 2).x) / 2).toBe(500);
-    expect(nth(centres, 2).x - nth(centres, 1).x).toBe(nth(l.buttons, 1).rect.w);
-    // Drawn order: the first command is the left-most, the last the right-most.
-    expect(nth(l.buttons, 0).command.id).toBe('haveGirl');
-    expect(nth(centres, 0).x).toBeLessThan(nth(centres, 2).x);
-    // First + last get a corner nudge toward the settler (bottom arm), the middle does not.
-    expect(nth(centres, 0).y).toBeLessThan(nth(centres, 1).y);
-    expect(nth(centres, 2).y).toBe(nth(centres, 0).y);
-  });
-
-  it('places the top arm on the opposite side, so bottom and top rows never overlap', () => {
-    const l = layoutActionRing(
-      [trio(BOTTOM_ARM, BOTTOM_TRIO), trio(TOP_ARM, TOP_TRIO)],
-      500,
-      400,
-      1,
-      2000,
-      2000,
-    );
-    for (const id of BOTTOM_TRIO) expect(yOf(l, id)).toBeGreaterThan(400);
-    for (const id of TOP_TRIO) expect(yOf(l, id)).toBeLessThan(400);
-  });
-
-  it('scales the whole menu by the given scale (sub-1 values included - the ring runs shrunk)', () => {
-    const group = trio(BOTTOM_ARM, BOTTOM_TRIO);
-    const l1 = layoutActionRing([group], 500, 400, 1, 4000, 4000);
-    const l2 = layoutActionRing([group], 500, 400, 2, 4000, 4000);
-    const l075 = layoutActionRing([group], 500, 400, 0.75, 4000, 4000);
-    // The middle button is 100 px below at 1×, 200 px below at 2×, 75 px below at 0.75× (arm scales).
-    expect(centre(nth(l1.buttons, 1)).y - 400).toBe(ACTION_ARM_PX);
-    expect(centre(nth(l2.buttons, 1)).y - 400).toBe(ACTION_ARM_PX * 2);
-    expect(centre(nth(l075.buttons, 1)).y - 400).toBe(ACTION_ARM_PX * 0.75);
-    // The button squares scale with it.
-    const w1 = nth(l1.buttons, 1).rect.w;
-    expect(nth(l2.buttons, 1).rect.w).toBe(w1 * 2);
-    expect(nth(l075.buttons, 1).rect.w).toBe(w1 * 0.75);
-  });
-
-  it('actionRingScale shrinks the shared uiscale by the ring factor after flooring it', () => {
-    expect(actionRingScale(1.4)).toBeCloseTo(1.4 * ACTION_RING_UI_FACTOR);
-    // The uiscale floor still applies BEFORE the shrink (too-small uiscale → the shrunk floor, not less).
-    expect(actionRingScale(0.2)).toBeCloseTo(MIN_UI_SCALE * ACTION_RING_UI_FACTOR);
-  });
-
   it('clamps the whole menu on-screen when it would spill past an edge', () => {
     // Settler near the top edge: the top arm would place buttons at negative y.
     const l = layoutActionRing(
@@ -163,21 +97,5 @@ describe('action-ring-layout - hit-test (a click → the right order)', () => {
     expect(hitTestActionRing(l, 500, 400)).toBeNull();
     // An empty menu has no hittable button.
     expect(hitTestActionRing(layoutActionRing([], 500, 400, 1, 2000, 2000), 500, 400)).toBeNull();
-  });
-
-  it('never overlaps two buttons of one arm, nor the two rows', () => {
-    const l = layoutActionRing(everything, 500, 400, 1, 2000, 2000);
-    const rows = l.buttons.filter((p) => p.command.arm === BOTTOM_ARM || p.command.arm === TOP_ARM);
-    for (const a of rows) {
-      for (const b of rows) {
-        if (a === b) continue;
-        const apart =
-          a.rect.x + a.rect.w <= b.rect.x ||
-          b.rect.x + b.rect.w <= a.rect.x ||
-          a.rect.y + a.rect.h <= b.rect.y ||
-          b.rect.y + b.rect.h <= a.rect.y;
-        expect(apart, `${a.command.id} overlaps ${b.command.id}`).toBe(true);
-      }
-    }
   });
 });

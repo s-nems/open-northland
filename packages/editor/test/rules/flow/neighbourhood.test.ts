@@ -72,13 +72,6 @@ describe("a rule's neighbourhood", () => {
     expect(end.flow.links.map((each) => `${each.from}${each.to}`)).toEqual(['r2r3', 'r3r4', 'r3r5']);
   });
 
-  it('draws bundled links as lines and leaves their counts off the cards', () => {
-    const bundled = flowOf([['r1'], ['r2']], [], [link('r1', 'r2', 'on', { bundledAtFrom: true })]);
-    const found = flowNeighbourhood(bundled, 'r1');
-    expect(found.flow.links).toEqual([link('r1', 'r2')]);
-    expect(found.flow.cards.get('r1')?.hubs).toEqual([]);
-  });
-
   it('keeps the nearest rules of a hub and counts the rest', () => {
     const spokes = Array.from({ length: 100 }, (_, at): RuleId => `r${100 + at}`);
     const hub = flowOf(

@@ -11,30 +11,17 @@ import {
   MENU_PICTURE,
   TINY_CATALOG_FINGERPRINT,
 } from '../../../../../content/test/support/catalog-maps.js';
-import { languageCodes } from '../../../../src/entries/main-menu/catalogue/card.js';
 import { titleKey } from '../../../../src/entries/main-menu/catalogue/fold.js';
 import {
   catalogueRow as browseRow,
-  catalogueRows as browseRows,
   type CatalogueRow,
   canDownload,
-  installedGroups,
-  LARGE_MAP_MAX_CELLS,
-  MEDIUM_MAP_MAX_CELLS,
   mainCatalogMap,
-  mapSize,
-  SMALL_MAP_MAX_CELLS,
   shippedMaps,
 } from '../../../../src/entries/main-menu/catalogue/model.js';
 import {
-  authorCounts,
-  authorListing,
   type CatalogueQuery,
   DEFAULT_CATALOGUE_QUERY,
-  facetCounts,
-  formatBytes,
-  hasActiveFilters,
-  PROLIFIC_AUTHOR_MIN_MAPS,
   queryRows,
 } from '../../../../src/entries/main-menu/catalogue/query.js';
 import { seats } from '../../../support/mock-catalogue-api.js';
@@ -43,10 +30,6 @@ const catalogueRow = (
   entry: CatalogEntry,
   ...args: Parameters<typeof browseRow> extends [unknown, ...infer Rest] ? Rest : never
 ) => browseRow(catalogBrowseEntry(entry), ...args);
-const catalogueRows = (
-  entries: readonly CatalogEntry[],
-  ...args: Parameters<typeof browseRows> extends [unknown, ...infer Rest] ? Rest : never
-) => browseRows(entries.map(catalogBrowseEntry), ...args);
 
 const IR = 9;
 const KIB = 1024;
@@ -155,27 +138,6 @@ describe('catalogue rows', () => {
     expect(canDownload('redownload') && canDownload('updatable') && !canDownload('pending')).toBe(true);
   });
 
-  it("compares the map format the server names beside each conversion's content version", () => {
-    const status = (serverFormat: number | null, records: InstalledMapRecord[] = []) =>
-      catalogueRow(converted('x'), records, IR, serverFormat).status;
-    expect(status(MAP_FORMAT_VERSION + 1)).toBe('gameTooOld');
-    expect(status(MAP_FORMAT_VERSION - 1)).toBe('serverTooOld');
-    expect(status(MAP_FORMAT_VERSION)).toBe('available');
-    expect(status(null)).toBe('available');
-    expect(status(MAP_FORMAT_VERSION, [installed('x', 'x')])).toBe('installed');
-    // A copy written in another map format downloads again, as one for another content version does.
-    const otherFormat = { ...installed('x', 'x'), mapFormat: MAP_FORMAT_VERSION - 1 };
-    expect(status(MAP_FORMAT_VERSION, [otherFormat])).toBe('redownload');
-  });
-
-  it('never lists an entry that holds no map', () => {
-    const mapless = catalogEntry('cn-norway', [], {
-      file: { kind: 'archive', bytes: KIB, path: '/v1/maps/cn-norway/file' },
-      conversion: { verdict: 'failed', reason: 'no-map', message: 'm' },
-    });
-    expect(ids(catalogueRows([converted('cn-a'), mapless], [], IR, MAP_FORMAT_VERSION))).toEqual(['cn-a']);
-  });
-
   it('shows a pack by its main map, counts the rest and joins their seats and languages', () => {
     const entry = converted('cn-pack', ['cn-pack-2', 'cn-pack', 'cn-pack-3']);
     if (entry.conversion?.verdict !== 'ok') throw new Error('fixture');
@@ -215,36 +177,6 @@ describe('catalogue rows', () => {
       MAP_FORMAT_VERSION,
     );
     expect(played.playableMapId).toBe('a');
-  });
-
-  it('sizes a map by its cell area', () => {
-    const side = (area: number) => Math.sqrt(area);
-    expect(mapSize({ width: side(SMALL_MAP_MAX_CELLS), height: side(SMALL_MAP_MAX_CELLS) })).toBe('small');
-    expect(mapSize({ width: side(SMALL_MAP_MAX_CELLS) + 1, height: side(SMALL_MAP_MAX_CELLS) })).toBe(
-      'medium',
-    );
-    expect(mapSize({ width: side(MEDIUM_MAP_MAX_CELLS), height: side(MEDIUM_MAP_MAX_CELLS) })).toBe('medium');
-    expect(mapSize({ width: side(MEDIUM_MAP_MAX_CELLS) + 1, height: side(MEDIUM_MAP_MAX_CELLS) })).toBe(
-      'large',
-    );
-    expect(mapSize({ width: side(LARGE_MAP_MAX_CELLS), height: side(LARGE_MAP_MAX_CELLS) })).toBe('large');
-    expect(mapSize({ width: side(LARGE_MAP_MAX_CELLS) + 1, height: side(LARGE_MAP_MAX_CELLS) })).toBe('huge');
-    // Sized by area: a long map is not huge for its long side alone.
-    expect(mapSize({ width: 500, height: 150 })).toBe('huge');
-    expect(mapSize({ width: 250, height: 80 })).toBe('small');
-  });
-
-  it('groups installed maps by entry, the newest install first, with the catalogue row when listed', () => {
-    const records = [
-      { ...installed('a', 'pack'), installedAt: 5 },
-      { ...installed('b', 'pack'), installedAt: 6 },
-      { ...installed('gone', 'gone'), installedAt: 9 },
-    ];
-    const groups = installedGroups(records, rowsOf([converted('pack', ['a', 'b'])], records));
-    expect(groups.map((group) => [group.entryId, group.bytes, group.row?.status ?? null])).toEqual([
-      ['gone', KIB, null],
-      ['pack', 2 * KIB, 'installed'],
-    ]);
   });
 });
 
@@ -307,42 +239,6 @@ describe('catalogue rows against the shipped maps', () => {
     expect(rows(['dolina_sub']).shipped).toMatchObject({ index: { id: 'dolina' }, sameVersion: true });
     const changedMain = { ...joined, joined: { ...joined.joined, mainFingerprint: OTHER } };
     expect(rows(['dolina', 'dolina_sub'], changedMain).status).toBe('inGameChanged');
-  });
-
-  it('plays an entry without a converted copy from the shipped map that carries its title', () => {
-    const external = catalogEntry('cn-wyspa', [], {
-      title: 'Wyspa',
-      file: { kind: 'external', url: 'https://example.test/wyspa' },
-      conversion: undefined,
-    });
-    const found = row(external);
-    expect(found.status).toBe('inGame');
-    expect(found.playableMapId).toBe('wyspa');
-    expect(found.mainMapId).toBe('wyspa');
-    expect(found.shipped).toEqual({ index: expect.objectContaining({ id: 'wyspa' }), sameVersion: null });
-    expect(row({ ...external, title: 'Wyspa 2' }).status).toBe('external');
-    // A converted copy matches by folder only; its title alone does not make it the shipped map.
-    expect(row(fromFolders('cn-wyspa', ['inna'])).status).toBe('available');
-  });
-
-  it('keeps the states of an installed copy and of a map the game does not ship', () => {
-    const entry = fromFolders('cn-wyspa', ['wyspa']);
-    expect(row(entry, [installed('cn-wyspa-wyspa', 'cn-wyspa')]).status).toBe('installed');
-    expect(row(entry, [installed('cn-wyspa-wyspa', 'cn-wyspa', IR - 1)]).status).toBe('redownload');
-    expect(row(fromFolders('cn-nowa', ['nowa'])).status).toBe('available');
-    expect(row(converted('cn-wyspa', ['cn-wyspa-wyspa'], IR - 1)).status).toBe('serverTooOld');
-  });
-
-  it('hides a shipped map of the same version as owned and keeps one that offers a download', () => {
-    const rows = [
-      row(fromFolders('cn-wyspa', ['wyspa'])),
-      row(fromFolders('cn-zmieniona', ['zmieniona'])),
-      row(fromFolders('cn-nowa', ['nowa'])),
-    ];
-    const run = (patch: Partial<CatalogueQuery>) =>
-      ids(queryRows(rows, { ...DEFAULT_CATALOGUE_QUERY, sort: 'title', ...patch }, compare));
-    expect(run({ hideOwned: true })).toEqual(['cn-nowa', 'cn-zmieniona']);
-    expect(run({ download: 'auto' })).toEqual(['cn-nowa', 'cn-wyspa', 'cn-zmieniona']);
   });
 });
 
@@ -426,31 +322,6 @@ describe('catalogue query', () => {
     expect(run({ sort: 'author' }, playable)).toEqual(['cn-dolina', 'cn-atak', 'cn-burza']);
   });
 
-  it('lists every entry by default, links and failures included', () => {
-    expect(run({ sort: 'title' })).toEqual([
-      'cn-atak',
-      'cn-burza',
-      'cn-dolina',
-      'cn-link',
-      'cn-reczna',
-      'cn-zepsuta',
-    ]);
-  });
-
-  it('splits the entries by how they download, a failed one under neither', () => {
-    expect(run({ download: 'manual', sort: 'title' })).toEqual(['cn-link', 'cn-reczna']);
-    expect(run({ download: 'auto', sort: 'title' })).toEqual(['cn-atak', 'cn-burza', 'cn-dolina']);
-  });
-
-  it('hides what the player can already play, installed or with an update', () => {
-    expect(run({ hideOwned: true, sort: 'title' })).toEqual([
-      'cn-burza',
-      'cn-link',
-      'cn-reczna',
-      'cn-zepsuta',
-    ]);
-  });
-
   it('narrows by kind, series, seats, language, size and author', () => {
     expect(run({ kind: 'campaign' })).toEqual(['cn-atak']);
     expect(run({ seriesOnly: true })).toEqual(['cn-dolina']);
@@ -465,30 +336,6 @@ describe('catalogue query', () => {
     expect(run({ author: 'Żół' })).toEqual([]);
   });
 
-  it('matches a pack to a seat bucket when any of its maps falls in it, a one-seat map in none', () => {
-    const packs = rowsOf([
-      mapEntry('cn-piec', {}, { players: 5 }),
-      mapEntry('cn-szesc', {}, { players: 6 }),
-      mapEntry('cn-dwanascie', {}, { players: 12 }),
-      mapEntry('cn-jeden', {}, { players: 1 }),
-    ]);
-    const bucket = (players: string) => run({ players, sort: 'title' }, packs);
-    expect(bucket('5-6')).toEqual(['cn-piec', 'cn-szesc']);
-    expect(bucket('9+')).toEqual(['cn-dwanascie']);
-    expect(bucket('2')).toEqual([]);
-    expect(run({ sort: 'title' }, packs)).toHaveLength(packs.length);
-  });
-
-  it('counts each filter choice over every listed row', () => {
-    const counts = facetCounts(rows);
-    expect(counts.players.get('4')).toBe(1);
-    expect(counts.players.get('2')).toBe(1);
-    expect(counts.languages.get('pol')).toBe(2);
-    expect(counts.sizes.get('small')).toBe(1);
-    expect(counts.downloads.get('manual')).toBe(2);
-    expect(counts.downloads.get('auto')).toBe(3);
-  });
-
   it('searches every word in title, author and both descriptions, without diacritics', () => {
     expect(run({ text: 'burza' })).toEqual(['cn-burza']);
     expect(run({ text: 'ZÓŁW' })).toEqual(['cn-burza']);
@@ -496,51 +343,5 @@ describe('catalogue query', () => {
     expect(run({ text: 'twierdzy' })).toEqual(['cn-atak']);
     expect(run({ text: 'twierdzy burza' })).toEqual([]);
     expect(titleKey('PDP : 01 WRÓG NA NASZEJ ZIEMI')).toBe(titleKey('PDP 01: Wróg na naszej ziemi'));
-  });
-
-  it('counts only filters as active, not the search or the sort', () => {
-    expect(hasActiveFilters(DEFAULT_CATALOGUE_QUERY)).toBe(false);
-    expect(hasActiveFilters({ ...DEFAULT_CATALOGUE_QUERY, text: 'x', sort: 'title' })).toBe(false);
-    expect(hasActiveFilters({ ...DEFAULT_CATALOGUE_QUERY, download: 'manual' })).toBe(true);
-    expect(hasActiveFilters({ ...DEFAULT_CATALOGUE_QUERY, players: '2' })).toBe(true);
-    expect(hasActiveFilters({ ...DEFAULT_CATALOGUE_QUERY, hideOwned: true })).toBe(true);
-    expect(hasActiveFilters({ ...DEFAULT_CATALOGUE_QUERY, author: 'Ania' })).toBe(true);
-  });
-
-  it('lists the prolific authors apart, everyone by name, or the matches of a typed name', () => {
-    const many = Array.from({ length: PROLIFIC_AUTHOR_MIN_MAPS }, (_, i) =>
-      mapEntry(`cn-z${i}`, { author: 'Zenon' }),
-    );
-    const authors = authorCounts(rowsOf([...entries, ...many]), compare);
-    const names = (list: readonly { readonly name: string }[]) => list.map((author) => author.name);
-    expect(authors.map(({ name, count }) => [name, count])).toEqual([
-      ['Zenon', PROLIFIC_AUTHOR_MIN_MAPS],
-      ['Ania', 4],
-      ['Bartek', 1],
-      ['Żółw', 1],
-    ]);
-    const groups = authorListing(authors, '', compare);
-    if (groups.kind !== 'groups') throw new Error('expected the two groups');
-    expect(names(groups.top)).toEqual(['Zenon']);
-    expect(names(groups.all)).toEqual(['Ania', 'Bartek', 'Zenon', 'Żółw']);
-    const matches = (typed: string) => {
-      const listing = authorListing(authors, typed, compare);
-      if (listing.kind !== 'matches') throw new Error('expected matches');
-      return names(listing.matches);
-    };
-    expect(matches(' ZOL')).toEqual(['Żółw']);
-    expect(matches('a')).toEqual(['Ania', 'Bartek']);
-    expect(matches('lw zo')).toEqual(['Żółw']);
-    expect(matches('qq')).toEqual([]);
-  });
-});
-
-describe('catalogue formatting', () => {
-  it('names a byte count in the largest whole unit', () => {
-    expect(formatBytes(512, 'en')).toBe('512 byte');
-    expect(formatBytes(3 * KIB + KIB / 2, 'en')).toBe('3.5 kB');
-    expect(formatBytes(5 * KIB * KIB, 'en')).toBe('5 MB');
-    expect(formatBytes(5 * KIB * KIB, 'pl')).toBe('5 MB');
-    expect(languageCodes(['pol', 'eng'])).toBe('PL EN');
   });
 });

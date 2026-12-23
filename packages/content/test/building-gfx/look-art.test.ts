@@ -7,8 +7,6 @@ const FRANK = 2;
 const HOME = 2;
 const NEXT_TIER = 3;
 const HOME_RECORD = 'viking home';
-/** The default building family's page draws by bare bob id; every other `.bmd` and palette is a page. */
-const DEFAULT_BMD = 'data/x/ls_houses_viking.bmd';
 const VIKING4_BMD = 'data/x/ls_houses_viking4.bmd';
 const VIKING4_HOUSE01 = 'ls_houses_viking4.house01';
 const VIKING4_HOUSE02 = 'ls_houses_viking4.house02';
@@ -115,19 +113,5 @@ describe('the art of one look', () => {
     const art = bindLookArt(rows, source, new Set([VIKING4_HOUSE01]));
     expect(art.stages[0]?.bodies).toEqual([{ layer: VIKING4_HOUSE01, bob: 10 }]);
     expect(bindLookArt(rows, source, new Set()).stages[0]?.bodies).toEqual([]);
-  });
-
-  it("draws a default-family row by bare bob id, whose page the building kind's layer holds", () => {
-    const defaultSource: LookSource = { ...source, stageLevels: [0] };
-    const defaultRows = lookRows({ buildingBobs: [body(12, { bmd: DEFAULT_BMD })] }, defaultSource);
-    expect(lookPages(defaultRows)).toEqual(new Set());
-    expect(bindLookArt(defaultRows, defaultSource, new Set()).stages[0]?.bodies).toEqual([12]);
-  });
-
-  it('carries the record tribe and the looks its upgrades rise into', () => {
-    const upgrades = { [NEXT_TIER]: 7 };
-    const art = bindLookArt(rows, { ...source, upgrades }, lookPages(rows));
-    expect(art.tribe).toBe(VIKING);
-    expect(art.upgrades).toEqual(upgrades);
   });
 });

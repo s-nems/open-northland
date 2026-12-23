@@ -190,6 +190,8 @@ export interface WorldFacts {
   readonly fogMode: FogMode;
   /** Indexed by player. */
   readonly matchOutcomes: readonly MatchOutcome[];
+  /** Indexed by player. */
+  readonly ordersRefused: readonly boolean[];
   readonly matchRanking: readonly MatchRank[];
   readonly missionStatus: readonly MissionStatus[];
 }

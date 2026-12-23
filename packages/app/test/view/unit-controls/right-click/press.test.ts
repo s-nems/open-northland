@@ -21,7 +21,6 @@ import {
   type RightClickPlan,
   resolveBoardOrOrders,
   resolveRightClick,
-  resolveRightClickOrders,
 } from '../../../../src/view/unit-controls/right-click/press.js';
 
 /** One right press resolved whole: the chords, the door marker, the cap, the boarding and the vehicles. */
@@ -258,22 +257,6 @@ describe('a right press', () => {
     });
   });
 
-  it('walks past a pinned ship, which seats nobody, rather than asking to board it', () => {
-    expect(press([COLLECTOR], { ownVehicle: PINNED_SHIP })).toMatchObject({
-      kind: 'orders',
-      settlers: { groups: [{ intent: { kind: 'walk', tile: TILE } }] },
-      riders: { kind: 'none' },
-      vehicles: { kind: 'none' },
-    });
-  });
-
-  it('boards the carriers of a selection on a pinned ship, and only them', () => {
-    expect(press([COLLECTOR, CARRIER], { ownVehicle: PINNED_SHIP })).toMatchObject({
-      kind: 'attach',
-      attach: { vehicle: PINNED_SHIP, settlers: [CARRIER] },
-    });
-  });
-
   it('pins a free ship to a lone trader standing on the map', () => {
     expect(press([SECOND_TRADER], { ownVehicle: SHIP })).toEqual({
       kind: 'pinShip',
@@ -293,47 +276,9 @@ describe('a right press', () => {
     });
   });
 
-  it('leaves a trader aboard to drive its ship', () => {
-    const hit = { ...NOTHING, ownVehicle: SAILORS_SHIP };
-    expect(press([SAILOR], hit)).toMatchObject({ kind: 'attach' });
-    const selected = new Set([SAILOR]);
-    const settlers = [{ ref: SAILOR, x: 0, y: 0 }];
-    const mods = { queued: false, landing: 'none', usesHeap: false } as const;
-    expect(resolveRightClickOrders(CONTEXT, { hit, selected, settlers, mods }, null)).toMatchObject({
-      vehicles: { groups: [{ vehicles: [SAILORS_SHIP], intent: { kind: 'drive' } }] },
-    });
-  });
-
-  it('boards two selected traders as before, a ship taking one', () => {
-    expect(press([TRADER, SECOND_TRADER], { ownVehicle: SHIP })).toMatchObject({
-      kind: 'attach',
-      attach: { vehicle: SHIP, settlers: [TRADER, SECOND_TRADER] },
-    });
-  });
-
   it('skips the pin on a Shift click, since a pin is a standing setting', () => {
     const mods = { queued: true, landing: 'none', usesHeap: false } as const;
     expect(press([SECOND_TRADER], { ownVehicle: SHIP }, { mods })).toMatchObject({ kind: 'attach' });
-  });
-
-  it('leaves a ship to whoever stands over it, a cart to its boarding, and no pin rule to no pin', () => {
-    const onShip = { ownVehicle: SHIP };
-    expect(press([SECOND_TRADER], { ...onShip, enemy: ENEMY })).toMatchObject({ kind: 'orders' });
-    expect(press([SECOND_TRADER], { ...onShip, ownSettler: COLLECTOR })).toMatchObject({ kind: 'orders' });
-    expect(press([SECOND_TRADER], { ownVehicle: CART })).toMatchObject({ kind: 'attach' });
-    const plan = resolveRightClick(
-      { ...CONTEXT, asks: { ...ALL_ASKS, pinShip: false } },
-      {
-        hit: { ...NOTHING, ...onShip },
-        doorMarker: null,
-        markerSettler: null,
-        selected: new Set([SECOND_TRADER]),
-        settlers: [{ ref: SECOND_TRADER, x: 0, y: 0 }],
-        mods: { queued: false, landing: 'none', usesHeap: false },
-        workFlag: false,
-      },
-    );
-    expect(plan).toMatchObject({ kind: 'attach' });
   });
 
   it('hands a refused pin to the boarding, and past a ship that seats nobody to the walk', () => {

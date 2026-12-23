@@ -1285,6 +1285,10 @@ export const rules = {
         on: 'włącz ludziom z grupy {people} lodowe ciosy',
         off: 'wyłącz ludziom z grupy {people} lodowe ciosy',
       },
+      setAnimalsHoldPlace: {
+        on: 'niech zwierzęta z grupy {animals} trzymają swoje pozycje',
+        off: 'niech zwierzęta z grupy {animals} znów chodzą swobodnie',
+      },
       setPeopleFightExperience: 'ustaw ludziom z grupy {people} doświadczenie w walce na {fightPoints} pkt',
       setCounter: 'ustaw licznik {counter} na {value}',
       movePlace: 'przenieś miejsce {place} tam, gdzie stoi teraz grupa {group}',
@@ -1787,6 +1791,7 @@ export const rules = {
         setPeopleMaxHitpoints: 'zdrowie życie punkty hp wytrzymałość',
         setPeopleScale: 'wzrost rozmiar wielkość skala olbrzym karzeł',
         setPeopleFrostBlows: 'mróz lód lodowe ciosy zamrożenie chłód',
+        setAnimalsHoldPlace: 'zwierzę zwierzęta trzymaj pozycja stój pilnuj miejsce stoi',
         setPeopleFightExperience: 'doświadczenie walka weteran trening wprawa xp',
         setCounter: 'licznik zmienna wynik wyzeruj ustaw',
         movePlace: 'miejsce pozycja współrzędne zapamiętaj gdzie przesuń przenieś',

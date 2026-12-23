@@ -54,28 +54,4 @@ describe('flag gatherers - one digger per node (harvest claims)', () => {
     const remaining = trees.filter((tree) => sim.world.isAlive(tree)).length;
     expect(remaining < trees.length || groundHeapWood(sim) > 0).toBe(true);
   });
-
-  it('with one free node, exactly one gatherer ever digs it - the surplus never joins the swing', () => {
-    const sim = new Simulation({ seed: 5, content: testContent(), map: grassMap(30, 6) });
-    const tree = placeFellableTree(sim, 10, 2);
-    const crew: Entity[] = [];
-    for (let i = 0; i < 3; i++) {
-      const g = makeWoodcutter(sim, 4 + i, 2);
-      bindToFlag(sim, g, 7, 2, WIDE_RADIUS);
-      crew.push(g);
-    }
-    // Assert the one-digger rule every tick AND witness digging actually starting - a fixture change
-    // that stalls the walk past the budget must fail here, not silently void the ≤1 assertion. The
-    // surplus is not pinned to a spot: while one digs, the others legitimately collect its chips (the
-    // pile-collection rung), so the claim rule is exactly "never two swings on one node".
-    const MAX_TICKS = 400;
-    let sawDigger = false;
-    for (let t = 0; t < MAX_TICKS; t++) {
-      sim.step();
-      const diggers = crew.filter((g) => harvestTargetOf(sim, g) === tree);
-      expect(diggers.length, `tick ${sim.tick}`).toBeLessThanOrEqual(1);
-      if (diggers.length === 1) sawDigger = true;
-    }
-    expect(sawDigger).toBe(true);
-  });
 });

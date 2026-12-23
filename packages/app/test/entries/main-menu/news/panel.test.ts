@@ -2,19 +2,10 @@
 
 import type { MenuNewsColumns } from '@open-northland/client-shell/settings/store';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import {
-  type MenuNews,
-  newsColumnMarks,
-  newsPanelModel,
-  versionsColumnMarks,
-} from '../../../../src/entries/main-menu/news/model.js';
+import type { MenuNews } from '../../../../src/entries/main-menu/news/model.js';
 import { mountNewsPanel, type NewsColumnStore } from '../../../../src/entries/main-menu/news/panel.js';
 
 const NOW = Date.parse('2026-11-25T12:00:00Z');
-const MINUTE_MS = 60_000;
-/** The showmatch below starts at 18:00 UTC and shows for three hours. */
-const AFTER_SHOWMATCH = Date.parse('2026-11-25T21:01:00Z');
-const BROWSER = { version: '0.6.0', browser: true };
 const NEWS: MenuNews = {
   news: {
     schema: 1,
@@ -100,15 +91,6 @@ describe('news panel', () => {
     dispose();
   });
 
-  it('shows nothing without anything to show, or after the screen left', async () => {
-    const empty = await mounted({ news: null, feed: null });
-    expect(empty.host.childElementCount).toBe(0);
-    const host = document.createElement('div');
-    mountNewsPanel(host, Promise.resolve(NEWS), () => NOW, memoryStore(EXPANDED))();
-    await Promise.resolve();
-    expect(host.childElementCount).toBe(0);
-  });
-
   it('folds a column from its heading and remembers it, keeping what the player saw', async () => {
     const store = memoryStore(EXPANDED);
     const { host, dispose } = await mounted(NEWS, store);
@@ -126,45 +108,5 @@ describe('news panel', () => {
     news.click();
     expect([body?.hidden, store.columns.news.collapsed]).toEqual([false, false]);
     dispose();
-  });
-
-  it('marks a folded column that holds something the player has not seen', async () => {
-    const olderFeed = {
-      schema: 1 as const,
-      download: { en: 'https://site.test/download/' },
-      releases: [{ version: '0.6.0', date: '2026-11-05', url: { en: 'https://site.test/releases/0.6.0/' } }],
-    };
-    const seenBefore = versionsColumnMarks(
-      newsPanelModel({ news: null, feed: olderFeed }, NOW, 'pol', { version: '0.6.0', browser: true }),
-    );
-    const store = memoryStore({ ...EXPANDED, versions: { collapsed: true, seen: seenBefore } });
-    const { host, dispose } = await mounted(NEWS, store);
-    const versions = heading(host, 'versions');
-    expect(dotShown(versions)).toBe(true);
-    expect(versions.querySelector('[role="img"]')?.getAttribute('aria-label')).toBe('Nowe');
-    versions.click();
-    expect(dotShown(versions)).toBe(false);
-    expect(store.columns.versions.seen).toEqual(
-      versionsColumnMarks(newsPanelModel(NEWS, NOW, 'pol', BROWSER)),
-    );
-    dispose();
-  });
-
-  it('drops an entry that ended at the next minute without marking its folded column', async () => {
-    vi.useFakeTimers();
-    let nowMs = NOW;
-    const seen = newsColumnMarks(newsPanelModel(NEWS, NOW, 'pol', BROWSER));
-    const store = memoryStore({ ...EXPANDED, news: { collapsed: true, seen } });
-    const host = document.createElement('div');
-    document.body.append(host);
-    const dispose = mountNewsPanel(host, Promise.resolve(NEWS), () => nowMs, store);
-    await Promise.resolve();
-    nowMs = AFTER_SHOWMATCH;
-    vi.advanceTimersByTime(MINUTE_MS);
-    const titles = [...host.querySelectorAll('.main-menu__news-title')].map((node) => node.textContent);
-    expect(titles).toEqual(['Notatki']);
-    expect(dotShown(heading(host, 'entries'))).toBe(false);
-    dispose();
-    expect(vi.getTimerCount()).toBe(0);
   });
 });

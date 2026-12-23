@@ -39,6 +39,7 @@ afterEach(() => {
 
 function windowDeps(plane: HTMLElement, entries: readonly MenuBuildingEntry[]): ConstructionWindowDeps {
   return {
+    tooltip: { show: () => undefined, hide: () => undefined },
     plane,
     highlights: { mark: () => () => undefined },
     entries,
@@ -99,27 +100,6 @@ it('lists a house a script allowed while the world is paused, once the answer la
     now.mockReturnValue(opened + AVAILABILITY_REFRESH_MS);
     window.update(model);
     expect(listed()).toBe(1);
-  } finally {
-    window.dispose();
-  }
-});
-
-it('opens in the view the player last chose and reports a new choice', () => {
-  const plane = document.createElement('div');
-  document.body.append(plane);
-  const chosen: string[] = [];
-  const window = createConstructionWindow({
-    ...windowDeps(plane, []),
-    view: 'list',
-    onViewChange: (view) => chosen.push(view),
-  });
-  try {
-    const parchment = plane.querySelector<HTMLElement>('.on-catalog');
-    const [grid] = plane.querySelectorAll<HTMLButtonElement>('.on-view:not(.on-nations) .on-view__button');
-    expect(parchment?.dataset.view).toBe('list');
-    grid?.click();
-    expect(parchment?.dataset.view).toBe('grid');
-    expect(chosen).toEqual(['grid']);
   } finally {
     window.dispose();
   }

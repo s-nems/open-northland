@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Runner for the synthetic simulation benchmark (docs/TESTING.md "Benchmarks and long runs").
+// Runner for the synthetic simulation benchmark (docs/TEST-TOOLS.md "Benchmarks and long runs").
 import { rebuildWorkspace, runBenchProgram } from './run.mjs';
 
 rebuildWorkspace();

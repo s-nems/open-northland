@@ -11,6 +11,7 @@ export {
   slotCapacityFactor,
   slottedGoods,
   stockCapacity,
+  UNLIMITED_STOCK_CAPACITY,
 } from './capacity.js';
 export {
   addUndeliveredConstructionGoods,

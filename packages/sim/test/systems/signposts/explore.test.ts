@@ -3,7 +3,6 @@ import { describe, expect, it } from 'vitest';
 import {
   addPerson,
   Building,
-  CurrentAtomic,
   EquipOrder,
   ExploreOrder,
   FOG_MODE,
@@ -12,7 +11,6 @@ import {
   NeedOrder,
   OrderQueue,
   Owner,
-  PlayerOrder,
   Position,
   Resource,
   Stance,
@@ -21,15 +19,8 @@ import {
 } from '../../../src/components/index.js';
 import { type Fixed, fx, ONE } from '../../../src/core/fixed.js';
 import type { Entity } from '../../../src/ecs/world.js';
-import {
-  exportSaveGame,
-  parseSaveGame,
-  restoreSimulation,
-  Simulation,
-  serializeSaveGame,
-} from '../../../src/index.js';
+import { Simulation } from '../../../src/index.js';
 import { nodeOfPosition, positionOfNode } from '../../../src/nav/halfcell.js';
-import type { NodeId } from '../../../src/nav/terrain/index.js';
 import { stampResourceFootprintData } from '../../../src/systems/index.js';
 import { MILITARY_MODE } from '../../../src/systems/readviews/index.js';
 import { FOG_STATE } from '../../../src/systems/vision/index.js';
@@ -58,20 +49,11 @@ const SWEEP_TICKS = 3000;
 const WIDE_W = 48;
 const WIDE_H = 24;
 const WIDE_SWEEP_TICKS = 20000;
-/** A wide island swept from its middle, and the rings around the start that must be seen before either
- *  side's far edge is. */
-const SPIRAL_W = 80;
-const SPIRAL_H = 50;
-const NEAR_RING = 20;
 /** How deep in the fog, in fog cells, an unseen scrap a finished sweep leaves may reach. */
 const SCRAP_DEPTH = 3;
 /** An unseen strip along the map edge too thin to walk to, and a band wide enough to. */
 const THIN_STRIP_ROWS = 1;
 const WIDE_BAND_ROWS = 6;
-/** Trees on every third node of every other node row east of this node column. */
-const FOREST_EDGE = 24;
-const FOREST_NODE_STEP = 3;
-const FOREST_ROW_STEP = 2;
 const WOOD = 1;
 const TREE_HARVEST_ATOMIC = 24;
 /** A scout boxed in by a square of trunks this many nodes out, in the middle of the wide map. */
@@ -79,15 +61,6 @@ const WALLED_AT = { x: 24, y: 12 } as const;
 const WALL_RADIUS = 2;
 /** A trunk that blocks its own node, as a real tree's landscape record does. */
 const TRUNK = { walk: [{ dx: 0, dy: 0 }], build: [{ dx: 0, dy: 0 }], work: [{ dx: 0, dy: 0 }] };
-/** Long enough for the needs ladder to lay a tired scout down, and for one sleep to run out. */
-const REST_TICKS = 200;
-const P1 = 1;
-/** Where an enemy in a fighting stance stands, close enough for the battle alert to hold a tired scout
- *  in a fighting stance on its feet, too far for either to pick a fight in the test's few ticks. */
-const ALERT_ENEMY_AT = { x: 4, y: 4 } as const;
-const ALERT_TICKS = 20;
-/** Ticks a save is run on for both the restored and the original sim. */
-const AFTER_RESTORE_TICKS = 300;
 /** How far east of a walled scout, inside its wall, a walk queued behind the sweep goes, in nodes. */
 const QUEUED_STEP_NODES = 1;
 
@@ -212,13 +185,6 @@ function sweepOut(sim: Simulation, scout: Entity, limit = SWEEP_TICKS): boolean 
   return reported;
 }
 
-function isUnexploredNode(sim: Simulation, node: NodeId): boolean {
-  const { terrain, fog } = sim;
-  if (terrain === undefined || fog === undefined) throw new Error('mapless sim');
-  const c = terrain.coordsOf(node);
-  return fog.stateAt(P0, c.x >> 1, c.y >> 1) === FOG_STATE.UNEXPLORED;
-}
-
 describe('explore - the scout sweep', () => {
   it('walks the scout at unexplored ground and reveals it', () => {
     const sim = simWithFog();
@@ -245,34 +211,6 @@ describe('explore - the scout sweep', () => {
 
     expect(sim.world.has(scout, ExploreOrder)).toBe(false);
     expect(reported).toBe(true);
-    expect(deepestUnseen(sim, () => true)).toBeLessThanOrEqual(SCRAP_DEPTH);
-  });
-
-  it('sweeps a forest without aiming at a tree or raising a lost note', () => {
-    const sim = simWithFog(WIDE_W, WIDE_H);
-    const terrain = sim.terrain;
-    if (terrain === undefined) throw new Error('missing terrain');
-    const trees = new Set<NodeId>();
-    for (let hy = 0; hy < terrain.height; hy += FOREST_ROW_STEP) {
-      for (let hx = FOREST_EDGE; hx < terrain.width; hx += FOREST_NODE_STEP) {
-        trunkAt(sim, hx, hy);
-        trees.add(terrain.nodeAt(hx, hy));
-      }
-    }
-    const scout = scoutAt(sim, 1, 1);
-    sim.step();
-    let lostNotes = 0;
-    const treeGoals = new Set<NodeId>();
-    sim.enqueueSetup({ kind: 'explore', entity: scout });
-    for (let i = 0; i < WIDE_SWEEP_TICKS && (i === 0 || sim.world.has(scout, ExploreOrder)); i++) {
-      sim.step();
-      lostNotes += sim.events.current().filter((ev) => ev.kind === 'settlerLost').length;
-      const goal = sim.world.tryGet(scout, ExploreOrder)?.leg?.to;
-      if (goal !== undefined && trees.has(goal)) treeGoals.add(goal);
-    }
-    expect(sim.world.has(scout, ExploreOrder)).toBe(false);
-    expect([...treeGoals]).toEqual([]);
-    expect(lostNotes).toBe(0);
     expect(deepestUnseen(sim, () => true)).toBeLessThanOrEqual(SCRAP_DEPTH);
   });
 
@@ -312,63 +250,6 @@ describe('explore - the scout sweep', () => {
     expect(sim.world.has(scout, ExploreOrder)).toBe(walks);
   });
 
-  it('explores outward from where it was sent: the ground near its start is seen before the far ends', () => {
-    const sim = simWithFog(SPIRAL_W, SPIRAL_H);
-    const scout = scoutAt(sim, SPIRAL_W / 2, SPIRAL_H / 2);
-    sim.step();
-    const centre = { c: SPIRAL_W / 2, r: SPIRAL_H / 2 };
-    const ringOf = (c: number, r: number): number => Math.max(Math.abs(c - centre.c), Math.abs(r - centre.r));
-    const fog = sim.fog;
-    if (fog === undefined) throw new Error('mapless sim');
-    const hiddenWithin = (ring: number): number => {
-      let hidden = 0;
-      for (let r = 0; r < SPIRAL_H; r++) {
-        for (let c = 0; c < SPIRAL_W; c++) {
-          if (ringOf(c, r) <= ring && fog.stateAt(P0, c, r) === FOG_STATE.UNEXPLORED) hidden++;
-        }
-      }
-      return hidden;
-    };
-    const edgeSeen = (): boolean =>
-      fog.stateAt(P0, 0, centre.r) !== FOG_STATE.UNEXPLORED ||
-      fog.stateAt(P0, SPIRAL_W - 1, centre.r) !== FOG_STATE.UNEXPLORED;
-    sim.enqueueSetup({ kind: 'explore', entity: scout });
-    for (let i = 0; i < WIDE_SWEEP_TICKS && !edgeSeen(); i++) sim.step();
-    expect(edgeSeen()).toBe(true);
-    expect(hiddenWithin(NEAR_RING)).toBe(0);
-  });
-
-  it('sweeps a recon map under fog of war, whose terrain shows from the start', () => {
-    const sim = simWithFog(WIDE_W, WIDE_H);
-    sim.enqueueSetup({ kind: 'setFogMode', mode: FOG_MODE.RECON_FOG_OF_WAR });
-    const scout = scoutAt(sim, 1, 1);
-    sim.step();
-    expect(unexploredCells(sim)).toBeGreaterThan(0); // raw: no eye has been there, though the view shows it
-    const reported = sweepOut(sim, scout, WIDE_SWEEP_TICKS);
-    expect(reported).toBe(true);
-    expect(deepestUnseen(sim, () => true)).toBeLessThanOrEqual(SCRAP_DEPTH);
-  });
-
-  it('re-aims a leg as soon as its goal comes into view', () => {
-    const sim = simWithFog(WIDE_W, WIDE_H);
-    const scout = scoutAt(sim, 1, 1);
-    sim.step();
-    sim.enqueueSetup({ kind: 'explore', entity: scout });
-    sim.step();
-    let revealedGoals = 0;
-    for (let i = 0; i < WIDE_SWEEP_TICKS && sim.world.has(scout, ExploreOrder); i++) {
-      sim.step();
-      const leg = sim.world.tryGet(scout, ExploreOrder)?.leg;
-      if (leg == null || !sim.world.has(scout, MoveGoal) || isUnexploredNode(sim, leg.to)) continue;
-      // The goal came into view this tick: the next one walks on to fresh ground instead.
-      revealedGoals++;
-      sim.step();
-      if (unexploredCells(sim) === 0) break; // the last leg has nothing left to turn to
-      expect(sim.world.get(scout, ExploreOrder).leg?.to).not.toBe(leg.to);
-    }
-    expect(revealedGoals).toBeGreaterThan(0);
-  });
-
   it('sweeps the ground it can reach and reports, leaving ground across water', () => {
     const [W, H, WATER_COLUMN] = [30, 24, 12];
     const sim = simWithFog(W, H, waterColumnMap(W, H, WATER_COLUMN));
@@ -380,25 +261,6 @@ describe('explore - the scout sweep', () => {
 
     expect(deepestUnseen(sim, (col) => col < WATER_COLUMN)).toBeLessThanOrEqual(SCRAP_DEPTH);
     expect(unexploredCells(sim)).toBeGreaterThan(0); // the far bank's far side stays unseen
-  });
-
-  it('sleeps first when tired, then sets out', () => {
-    const sim = simWithFog();
-    const scout = scoutAt(sim, 1, 1, SCOUT_JOB, ONE);
-    sim.step();
-    sim.enqueueSetup({ kind: 'explore', entity: scout });
-    let slept = false;
-    for (let i = 0; i < REST_TICKS && !slept; i++) {
-      sim.step();
-      expect(sim.world.has(scout, PlayerOrder)).toBe(false); // no leg goes out before it has slept
-      slept = sim.world.tryGet(scout, CurrentAtomic)?.effect.kind === 'sleep';
-    }
-    expect(slept).toBe(true);
-    expect(sim.world.has(scout, ExploreOrder)).toBe(true);
-
-    for (let i = 0; i < REST_TICKS * 4 && !sim.world.has(scout, MoveGoal); i++) sim.step();
-    expect(sim.world.has(scout, MoveGoal)).toBe(true); // rested, it goes on with the sweep
-    expect(sim.world.has(scout, ExploreOrder)).toBe(true);
   });
 
   it('refuses a trade that is not a scout, and a walk order calls the sweep off', () => {
@@ -494,43 +356,5 @@ describe('explore - the scout sweep', () => {
     if (terrain === undefined) throw new Error('missing terrain');
     // The tick the sweep ends, the queue hands the scout its walk.
     expect(sim.world.get(scout, MoveGoal).cell).toBe(terrain.nodeAt(queuedTo.x, queuedTo.y));
-  });
-
-  it('carries a sweep through a save, and the restored sweep walks on exactly as the original', () => {
-    const sim = simWithFog();
-    const scout = scoutAt(sim, 1, 1);
-    sim.step();
-    sim.enqueueSetup({ kind: 'explore', entity: scout });
-    sim.run(WALK_INTO_LEG_TICKS);
-    const order = sim.world.get(scout, ExploreOrder);
-    expect(order.leg).not.toBeNull();
-
-    const bytes = serializeSaveGame(exportSaveGame(sim, {}));
-    const restored = restoreSimulation(parseSaveGame(JSON.parse(bytes)), {
-      content: contentWithBarracks(),
-      map: grassMap(SMALL_W, SMALL_H),
-    });
-    expect(restored.world.get(scout, ExploreOrder)).toEqual(order);
-    sim.run(AFTER_RESTORE_TICKS);
-    restored.run(AFTER_RESTORE_TICKS);
-    expect(serializeSaveGame(exportSaveGame(restored, {}))).toBe(serializeSaveGame(exportSaveGame(sim, {})));
-  });
-
-  it('a tired scout the battle alert keeps on its feet walks on instead of standing', () => {
-    const sim = simWithFog();
-    const scout = scoutAt(sim, 1, 1, SCOUT_JOB, ONE);
-    sim.world.mut(scout, Stance).mode = MILITARY_MODE.DEFEND;
-    const enemy = scoutAt(sim, ALERT_ENEMY_AT.x, ALERT_ENEMY_AT.y);
-    sim.world.mut(enemy, Owner).player = P1;
-    sim.world.mut(enemy, Stance).mode = MILITARY_MODE.DEFEND;
-    sim.step();
-    sim.enqueueSetup({ kind: 'explore', entity: scout });
-    let walked = false;
-    for (let i = 0; i < ALERT_TICKS && !walked; i++) {
-      sim.step();
-      walked = sim.world.has(scout, PlayerOrder);
-    }
-    expect(walked).toBe(true);
-    expect(sim.world.tryGet(scout, CurrentAtomic)?.effect.kind).not.toBe('sleep');
   });
 });

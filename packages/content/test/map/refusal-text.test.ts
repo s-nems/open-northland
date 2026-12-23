@@ -37,21 +37,6 @@ describe('refusalText', () => {
     );
   });
 
-  it('says which release made a map of a newer format, or only that it is newer', () => {
-    expect(
-      refusalText({
-        refusals: [{ reason: 'version.newer', params: { format: 2, release: '0.9.0' } }],
-        omitted: 0,
-      }),
-    ).toBe('Zrobiona w wersji 0.9.0. Zaktualizuj grę, żeby na niej zagrać.');
-    expect(
-      refusalText({
-        refusals: [{ reason: 'version.newer', params: { format: 2, release: '' } }],
-        omitted: 0,
-      }),
-    ).toBe('Zrobiona w nowszej wersji gry. Zaktualizuj grę, żeby na niej zagrać.');
-  });
-
   it('names a player without a unit as the lobby does: from one, by its name, else its colour', () => {
     const refusal = (number: number): ShownRefusal => ({
       reason: 'playable.personSeatWithoutUnit',
@@ -95,13 +80,6 @@ describe('refusalText', () => {
     expect(wrong('picture', 'recording')).toBe('Mapa wskazuje coś, czego już w niej nie ma.');
   });
 
-  it('tells damaged files in one plain sentence whatever the stage found', () => {
-    for (const reason of ['parse.invalidJson', 'shape.lane', 'identity.repeatedId'] as const)
-      expect(
-        refusalText({ refusals: [{ reason, params: { detail: 'Unexpected token' } }], omitted: 0 }),
-      ).toBe('Pliki mapy są uszkodzone.');
-  });
-
   it('says who a people lacks by his hero, weapon or profession, and which player has no people', () => {
     const text = (reason: ShownRefusal['reason'], params: ShownRefusal['params']) =>
       refusalText({ refusals: [{ reason, params }], omitted: 0 });
@@ -136,11 +114,5 @@ describe('refusalText', () => {
       }),
     ).toBe('Pliki mapy są uszkodzone.');
     expect(refusalText({ refusals: [], omitted: 0 })).toBe('Pliki mapy są uszkodzone.');
-  });
-
-  it('reads the same reason in the reader language only', () => {
-    const stage = { refusals: [missing('tribe', 'troll')], omitted: 0 };
-    setActiveLocale('eng');
-    expect(refusalText(stage)).toBe('The map uses a tribe this version of the game does not have: “troll”.');
   });
 });

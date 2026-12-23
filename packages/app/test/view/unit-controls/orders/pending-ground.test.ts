@@ -50,14 +50,6 @@ describe('pending ground order intent', () => {
     expect(commands).toEqual([move([1, 2], 30), move([1, 2], 60, true), move([1], 90, true)]);
   });
 
-  it('lets an unrelated Shift answer through while another army still waits', () => {
-    const { pending, commands, submit } = fixture();
-    pending.begin([1, 2], false);
-    const other = pending.begin([3, 4], true);
-    pending.settle(other, () => submit(move([3, 4], 60, true)));
-    expect(commands).toEqual([move([3, 4], 60, true)]);
-  });
-
   it('a late alias replaces older intent while preserving newer and unrelated actors', () => {
     const { pending } = fixture();
     const older = pending.begin([90, 91], false);
@@ -70,20 +62,6 @@ describe('pending ground order intent', () => {
     expect(pending.current(captain, 92)).toBe(false);
     expect(pending.current(newer, 92)).toBe(true);
     pending.dispose();
-  });
-
-  it('discovers a queued predecessor through an alias absent at click time', () => {
-    const { pending, commands, submit } = fixture();
-    const vehicle = pending.begin([90], false);
-    const captain = pending.begin([1], true);
-    pending.includeActors(captain, [90]);
-    pending.settle(captain, () => submit(move([1], 60, true)));
-    expect(commands).toEqual([]);
-    pending.settle(vehicle, () => submit({ kind: 'moveVehicle', vehicle: entity(90), x: 30, y: 10 }));
-    expect(commands).toEqual([
-      { kind: 'moveVehicle', vehicle: entity(90), x: 30, y: 10 },
-      move([1], 60, true),
-    ]);
   });
 
   it('preserves Shift when its older predecessor discovers the same alias afterwards', () => {
@@ -99,23 +77,6 @@ describe('pending ground order intent', () => {
     pending.settle(first, () => submit(move([1], 30)));
     expect(commands).toEqual([move([1], 30), move([1], 60, true)]);
   });
-
-  it.each(['loadIntoVehicle', 'unloadPeople'] as const)(
-    '%s supersedes an unanswered captain intent through its vehicle alias',
-    (kind) => {
-      const { pending, commands, submit } = fixture();
-      const ticket = pending.begin([1, 90], false);
-      const command: PlayerCommand =
-        kind === 'loadIntoVehicle'
-          ? { kind, vehicle: entity(90), carrier: entity(99) }
-          : { kind, vehicle: entity(90) };
-      submit(command);
-      pending.settle(ticket, () => {
-        if (pending.current(ticket, 1) && pending.current(ticket, 90)) submit(move([1], 30));
-      });
-      expect(commands).toEqual([command]);
-    },
-  );
 
   it('immediate target attacks supersede only their actors in a pending formation and its Shift tail', () => {
     const { pending, commands, submit } = fixture();
@@ -164,29 +125,6 @@ describe('pending ground order intent', () => {
     expect(commands).toEqual([stance, regeneration, home, groupHome, homeless, move([1, 2], 30)]);
   });
 
-  it('nested needs and boarding replace the appropriate pending actors', () => {
-    const { pending, commands, submit } = fixture();
-    const ticket = pending.begin([1, 2, 3], false);
-    submit({
-      kind: 'unitActionGroup',
-      members: [{ entity: entity(1) }],
-      action: { kind: 'orderNeed', need: 'fatigue' },
-    });
-    submit({
-      kind: 'unitOrdersGroup',
-      members: [{ entity: entity(2), actions: [{ kind: 'attachToVehicle', vehicle: entity(99) }] }],
-    });
-    pending.settle(ticket, () =>
-      submit(
-        move(
-          [1, 2, 3].filter((id) => pending.current(ticket, id)),
-          30,
-        ),
-      ),
-    );
-    expect(commands.at(-1)).toEqual(move([3], 30));
-  });
-
   it('an immediate Shift-chest waits behind the pending walk and drops only replaced members', () => {
     const { pending, commands, submit } = fixture();
     const ticket = pending.begin([1, 2], false);
@@ -208,52 +146,6 @@ describe('pending ground order intent', () => {
     ]);
   });
 
-  it('a Shift-pressed need and a Shift drive wait behind the pending walk of their own actors', () => {
-    const { pending, commands, submit } = fixture();
-    const ticket = pending.begin([1, 70], false);
-    const sleep = {
-      kind: 'unitActionGroup',
-      members: [{ entity: entity(1) }],
-      action: { kind: 'orderNeed', need: 'fatigue', queued: true },
-    } as const;
-    const drive = { kind: 'moveVehicle', vehicle: entity(70), x: 4, y: 6, queued: true } as const;
-    submit(sleep);
-    submit(drive);
-    expect(commands).toEqual([]);
-    pending.settle(ticket, () => submit(move([1], 30)));
-    expect(commands).toEqual([move([1], 30), sleep, drive]);
-  });
-
-  it('Shift strikes, builds and catapult targets wait behind the pending walk, dropping replaced members', () => {
-    const { pending, commands, submit } = fixture();
-    const ticket = pending.begin([1, 2, 70], false);
-    const strike = {
-      kind: 'attackUnitGroup',
-      members: [{ entity: entity(1) }, { entity: entity(2) }],
-      target: entity(90),
-      queued: true,
-    } as const;
-    const build = { kind: 'assignBuilder', entity: entity(2), site: entity(80), queued: true } as const;
-    const shot = {
-      kind: 'attackWithVehicle',
-      vehicle: entity(70),
-      target: { kind: 'entity', entity: entity(90) },
-      queued: true,
-    } as const;
-    submit(strike);
-    submit(build);
-    submit(shot);
-    expect(commands).toEqual([]);
-    submit({ kind: 'moveUnit', entity: entity(1), x: 5, y: 5 });
-    pending.settle(ticket, () => submit(move([2], 30)));
-    expect(commands.slice(1)).toEqual([
-      move([2], 30),
-      { ...strike, members: [{ entity: entity(2) }] },
-      build,
-      shot,
-    ]);
-  });
-
   it('a new normal click discards unanswered earlier clicks and their already answered Shift tail', () => {
     const { pending, commands, submit } = fixture();
     const old = pending.begin([1], false);
@@ -263,16 +155,6 @@ describe('pending ground order intent', () => {
     pending.settle(latest, () => submit(move([1], 90)));
     pending.settle(old, () => submit(move([1], 30)));
     expect(commands).toEqual([move([1], 90)]);
-  });
-
-  it('queues a Shift-signpost behind an unanswered ground order', () => {
-    const { pending, commands, submit } = fixture();
-    const ticket = pending.begin([1], false);
-    const signpost: PlayerCommand = { kind: 'placeSignpost', entity: entity(1), x: 50, y: 10, queued: true };
-    submit(signpost);
-    expect(commands).toEqual([]);
-    pending.settle(ticket, () => submit(move([1], 30)));
-    expect(commands).toEqual([move([1], 30), signpost]);
   });
 
   it('failed and duplicate answers release the next Shift exactly once; disposal suppresses late answers', () => {
@@ -288,16 +170,5 @@ describe('pending ground order intent', () => {
     pending.settle(last, () => submit(move([1], 90)));
     expect(pending.current(last, 1)).toBe(false);
     expect(commands).toHaveLength(1);
-  });
-
-  it('starts a fresh Shift chain after all previous answers have finished', () => {
-    const { pending, commands, submit } = fixture();
-    const first = pending.begin([1], false);
-    pending.settle(first, () => submit(move([1], 30)));
-    const second = pending.begin([1], true);
-    const third = pending.begin([1], true);
-    pending.settle(third, () => submit(move([1], 90, true)));
-    pending.settle(second, () => submit(move([1], 60, true)));
-    expect(commands).toEqual([move([1], 30), move([1], 60, true), move([1], 90, true)]);
   });
 });

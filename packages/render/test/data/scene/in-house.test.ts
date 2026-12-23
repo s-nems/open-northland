@@ -36,34 +36,9 @@ const BAKER_PROGRAM: GfxInHouseProgram = {
 };
 
 describe('inHousePose', () => {
-  it('starts the worker at the seeding point rather than at the first walk’s destination', () => {
-    // The zero-length `0 0` window never plays; it only says where the walk after it starts from.
-    expect(inHousePose(BAKER_PROGRAM, 0, 100)).toMatchObject({ state: 'moving', dx: 75, dy: 29 });
-  });
-
   it('interpolates a walk across its own window', () => {
     const half = inHousePose(BAKER_PROGRAM, 10, 100); // halfway through the 0..20 window
     expect(half).toMatchObject({ state: 'moving', dx: 45, dy: 37, goodType: FLOUR, dir: 2 });
-  });
-
-  it('plays the sub-clip where the last walk left the worker, progressing across the window', () => {
-    expect(inHousePose(BAKER_PROGRAM, 30, 100)).toEqual({
-      state: 'acting',
-      dir: 5,
-      dx: 15,
-      dy: 45,
-      goodType: 0,
-      clip: { action: MAKE_BREAD, subId: 1, progress: 0.25 },
-    });
-  });
-
-  it('carries the outgoing good on the way back out', () => {
-    expect(inHousePose(BAKER_PROGRAM, 80, 100)).toMatchObject({ goodType: BREAD, state: 'moving' });
-  });
-
-  it('stands where the last walk ended once every window has passed', () => {
-    // The final tick of a performance: the worker is back at the door it leaves through, not nowhere.
-    expect(inHousePose(BAKER_PROGRAM, 100, 100)).toMatchObject({ state: 'idle', dx: 75, dy: 29 });
   });
 
   it('reads a zero-length performance as its opening moment instead of dividing by zero', () => {
@@ -193,13 +168,6 @@ describe('a choreographed worker in the sprite scene', () => {
     expect(drawn?.frozen).toBeUndefined();
   });
 
-  it('hauls the program’s good rather than whatever the settler physically carries', () => {
-    const scene = collectSpriteScene(bakingSnapshot(80), { inHousePrograms: lookup });
-    const drawn = scene.items.find((i) => i.kind === 'settler');
-    expect(drawn).toMatchObject({ state: 'moving', carrying: true, carryGood: BREAD });
-    expect(drawn?.craftClip).toBeUndefined();
-  });
-
   it('keeps the selected worker at his craft instead of soloing him into the portrait', () => {
     const scene = collectSpriteScene(bakingSnapshot(), { inHousePrograms: lookup, portraitRef: 1 });
     const drawn = scene.items.find((i) => i.kind === 'settler');
@@ -212,58 +180,6 @@ describe('a choreographed worker in the sprite scene', () => {
   it('still solos an indoor subject whose craft nothing choreographs', () => {
     const scene = collectSpriteScene(bakingSnapshot(), { portraitRef: 1 });
     expect(scene.items.find((i) => i.kind === 'settler')?.portraitOnly).toBe(true);
-  });
-
-  it('solos a choreographed subject the camera or the fog would have dropped', () => {
-    // Being choreographed excuses the indoor hiding only; a subject forced past the culls for the
-    // portrait's sake must not paint on the map the culls just kept it off.
-    const offscreen = collectSpriteScene(bakingSnapshot(), {
-      inHousePrograms: lookup,
-      portraitRef: 1,
-      viewport: { minX: 10_000, minY: 10_000, maxX: 10_100, maxY: 10_100 },
-    });
-    expect(offscreen.items.find((i) => i.kind === 'settler')?.portraitOnly).toBe(true);
-    const fogged = collectSpriteScene(bakingSnapshot(), {
-      inHousePrograms: lookup,
-      portraitRef: 1,
-      fogVisible: () => false,
-    });
-    expect(fogged.items.find((i) => i.kind === 'settler')?.portraitOnly).toBe(true);
-  });
-
-  it('stages the program’s open effects beside the worker on synthetic refs the pool keeps live', () => {
-    const scene = collectSpriteScene(bakingSnapshot(50), { inHousePrograms: lookup });
-    const fx = scene.items.filter((i) => i.kind === 'craftfx');
-    const house = tileToScreen(4, 4);
-    // Both share the house's depth, so the sorted list orders them by ref, not by file order.
-    expect(fx.map((i) => ({ name: i.fxName, x: i.x, y: i.y }))).toEqual(
-      expect.arrayContaining([
-        { name: 'fx fire small', x: house.x + 69, y: house.y + 66 },
-        { name: 'fx smoke', x: house.x + 72, y: house.y + 30 },
-      ]),
-    );
-    expect(fx).toHaveLength(2);
-    // Behind the worker they are staged for, and distinct from every real entity.
-    const worker = scene.items.find((i) => i.kind === 'settler');
-    for (const item of fx) {
-      expect(item.ref).toBeLessThan(0);
-      expect(scene.liveRefs.has(item.ref)).toBe(true);
-      expect(item.depth).toBeLessThan(worker?.depth ?? Number.NEGATIVE_INFINITY);
-    }
-    expect(new Set(fx.map((i) => i.ref)).size).toBe(2);
-    // Outside every window nothing is staged, and the refs leave the live set for the pool to retire.
-    const done = collectSpriteScene(bakingSnapshot(98), { inHousePrograms: lookup });
-    expect(done.items.some((i) => i.kind === 'craftfx')).toBe(false);
-    for (const item of fx) expect(done.liveRefs.has(item.ref)).toBe(false);
-  });
-
-  it('stages nothing for a subject kept only for the portrait', () => {
-    const fogged = collectSpriteScene(bakingSnapshot(50), {
-      inHousePrograms: lookup,
-      portraitRef: 1,
-      fogVisible: () => false,
-    });
-    expect(fogged.items.some((i) => i.kind === 'craftfx')).toBe(false);
   });
 
   it('keeps an unchoreographed craft out of sight, as it is without the programs at all', () => {

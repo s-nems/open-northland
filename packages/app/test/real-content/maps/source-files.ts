@@ -9,8 +9,10 @@ const BASE_DIR = 'base';
 const CAMPAIGNS_DIR = 'campaigns';
 const CAMPAIGN_FILE = 'campaign.json';
 const CAMPAIGN_MAPS_DIR = 'maps';
-/** Where the pack carries its maps in the map format, which the pipeline serves unconverted. */
-const FORMAT_MAPS_DIR = 'maps/format/';
+/** Where the pack carries its maps in the map format and its fixed copies of shipped maps, which the
+ *  pipeline serves unconverted. */
+const FORMAT_MAP_DIRS = ['maps/format/', 'maps/replacements/'];
+const REPLACEMENTS_DIR = 'maps/replacements/';
 
 interface CampaignFiles {
   readonly maps: readonly { readonly id: string; readonly shared: Readonly<Record<string, string>> }[];
@@ -61,12 +63,23 @@ export function sourceFolders(stems: readonly string[]): ReadonlyMap<string, str
   return folders;
 }
 
+/** The ids of the maps served from a fixed copy in the pack: the import still converts the map each
+ *  replaces, which no longer ships. */
+export function replacedMapIds(): ReadonlySet<string> {
+  return new Set(
+    servedIndex()
+      .filter((entry) => entry.provenance?.folder.startsWith(REPLACEMENTS_DIR) === true)
+      .map((entry) => entry.id),
+  );
+}
+
 /** The stems of `stems` the pipeline converted, which the import's reports and the original's files
- *  cover: every map's and sub-map's but those of a map the pack carries in the format. */
+ *  cover: every map's and sub-map's but those of a map the pack carries in the format, a fixed copy
+ *  of a shipped map among them. */
 export function convertedStems(stems: readonly string[]): string[] {
   const inFormat = new Set(
     servedIndex()
-      .filter((entry) => entry.provenance?.folder.startsWith(FORMAT_MAPS_DIR) === true)
+      .filter((entry) => FORMAT_MAP_DIRS.some((dir) => entry.provenance?.folder.startsWith(dir) === true))
       .map((entry) => entry.id),
   );
   return stems.filter((stem) => !inFormat.has(mapIdOfStem(stem)));

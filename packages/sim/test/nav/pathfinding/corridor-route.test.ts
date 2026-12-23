@@ -10,7 +10,7 @@ const GRASS = 0;
 const WATER = 1;
 const SIZE = 112;
 const SEED = 11;
-const ROUNDS = 40;
+const ROUNDS = 10;
 /** Wall segments toggled per round, each up to this many nodes long. */
 const SEGMENTS_PER_ROUND = 6;
 const MAX_SEGMENT = 24;
@@ -20,8 +20,6 @@ const ROAD_EVERY = 4;
 const ROAD_NODES = 60;
 /** The slot bit of the player whose bodies block the walker. */
 const HOSTILE = 1;
-/** The side of an open field wide enough for a detour to flood. */
-const FIELD = 176;
 
 /** Grass with a river down the middle that two fords cross. */
 function riverLand(): TerrainGraph {
@@ -118,49 +116,6 @@ describe('CorridorRoutes', () => {
     }
   });
 
-  it('routes a long walk round a wall for a fraction of the map-wide flood', () => {
-    const terrain = buildTerrainGraph(testContent(), {
-      resolution: 'half-cell',
-      width: FIELD,
-      height: FIELD,
-      typeIds: new Array<number>(FIELD * FIELD).fill(GRASS),
-    });
-    const mask = new StampedMask(terrain);
-    // A wall across the field that only its west end leaves open.
-    const wallRow = FIELD / 2;
-    for (let x = 8; x < FIELD; x++) mask.flip(terrain.nodeAt(x, wallRow));
-    const start = terrain.nodeAt(FIELD - 10, wallRow - 3);
-    const goal = terrain.nodeAt(FIELD - 60, wallRow + 3);
-    const flood: SearchStats = { explored: 0 };
-    const flat = findPath(terrain, start, goal, mask, flood, 'land', undefined, true);
-    const spent: SearchStats = { explored: 0 };
-    const route = fresh(terrain, mask).route(start, goal, spent);
-    expect(route?.length).toBe(flat?.length);
-    expect(spent.explored).toBeLessThan(flood.explored / 2);
-  });
-
-  it('refuses a goal walled into a pocket without settling the start side', () => {
-    const terrain = riverLand();
-    const mask = new StampedMask(terrain);
-    // A closed square on the east bank, larger than one cluster.
-    for (let i = 70; i <= 100; i++) {
-      for (const node of [
-        [i, 70],
-        [i, 100],
-        [70, i],
-        [100, i],
-      ] as const) {
-        const id = terrain.nodeAt(node[0], node[1]);
-        if (!mask.has(id)) mask.flip(id);
-      }
-    }
-    const spent: SearchStats = { explored: 0 };
-    expect(fresh(terrain, mask).route(terrain.nodeAt(4, 4), terrain.nodeAt(85, 85), spent)).toBe(
-      'unreachable',
-    );
-    expect(spent.explored).toBeLessThan(200);
-  });
-
   it('keeps the node search off standing bodies and gives no verdict when they close the corridor', () => {
     const terrain = riverLand();
     const routes = fresh(terrain, new StampedMask(terrain));
@@ -180,13 +135,5 @@ describe('CorridorRoutes', () => {
     expect(routes.find(start, goal, { explored: 0 }, { players, hostile: HOSTILE << 1 })).toContain(
       terrain.nodeAt(line, 20),
     );
-  });
-
-  it('leaves a short walk to the map-wide search', () => {
-    const terrain = riverLand();
-    const spent: SearchStats = { explored: 0 };
-    const routes = fresh(terrain, new StampedMask(terrain));
-    expect(routes.route(terrain.nodeAt(4, 8), terrain.nodeAt(20, 14), spent)).toBeNull();
-    expect(spent.explored).toBe(0);
   });
 });

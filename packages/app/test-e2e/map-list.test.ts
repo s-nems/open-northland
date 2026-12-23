@@ -6,7 +6,7 @@ import type { ViteDevServer } from 'vite';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { checkoutRoot } from '../test/support/checkout-root.js';
 import { servedPackageFile, startAppDevServer } from './dev-server.js';
-import { PAST_THE_GATE, seedSettings } from './settings.js';
+import { BROWSER_ARGS, PAST_THE_GATE, seedSettings } from './settings.js';
 
 /** How the game's New Game list shows, refuses and starts the author's maps of the editor, in Chromium
  *  over the app's dev server: a saved copy, a draft naming a tribe the game lacks and a map of a newer
@@ -206,7 +206,7 @@ const rowTitled = (page: Page, title: string) =>
 describe.skipIf(!existsSync(CONTENT_MAP))(`the map list (needs ${SAVED_MAP} in the content)`, () => {
   beforeAll(async () => {
     ({ server, origin } = await startAppDevServer());
-    browser = await chromium.launch({ channel: 'chromium', headless: true, args: ['--mute-audio'] });
+    browser = await chromium.launch({ channel: 'chromium', headless: true, args: BROWSER_ARGS });
     const context = await browser.newContext({ viewport: VIEWPORT });
     await seedSettings(context, PAST_THE_GATE);
     page = await context.newPage();

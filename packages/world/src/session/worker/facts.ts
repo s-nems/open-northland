@@ -67,6 +67,7 @@ export class WorldFactsReader {
   private assistantVersion: number | null = null;
   private assistants: readonly AssistantFacts[] = [];
   private matchOutcomes: readonly MatchOutcome[] = [];
+  private ordersRefused: readonly boolean[] = [];
   private matchRanking: readonly MatchRank[] = [];
 
   constructor(private readonly sim: Simulation) {}
@@ -85,6 +86,8 @@ export class WorldFactsReader {
     }
     const outcomes = SEATS.map((player) => sim.matchOutcome(player));
     this.matchOutcomes = sameOr(this.matchOutcomes, outcomes, (a, b) => a === b);
+    const refused = SEATS.map((player) => sim.seatOrdersRefused(player));
+    this.ordersRefused = sameOr(this.ordersRefused, refused, (a, b) => a === b);
     this.matchRanking = sameOr(this.matchRanking, sim.matchRanking(), sameRank);
     return {
       constructionPlots: sim.constructionPlots(),
@@ -100,6 +103,7 @@ export class WorldFactsReader {
       needsEnabled: sim.needsEnabled(),
       fogMode: sim.fogMode(),
       matchOutcomes: this.matchOutcomes,
+      ordersRefused: this.ordersRefused,
       matchRanking: this.matchRanking,
       missionStatus: sim.missionStatus(),
     };
@@ -130,6 +134,7 @@ export function changedFacts(last: WorldFacts, next: WorldFacts): Partial<WorldF
   if (next.needsEnabled !== last.needsEnabled) changed.needsEnabled = next.needsEnabled;
   if (next.fogMode !== last.fogMode) changed.fogMode = next.fogMode;
   if (next.matchOutcomes !== last.matchOutcomes) changed.matchOutcomes = next.matchOutcomes;
+  if (next.ordersRefused !== last.ordersRefused) changed.ordersRefused = next.ordersRefused;
   if (next.matchRanking !== last.matchRanking) changed.matchRanking = next.matchRanking;
   if (next.missionStatus !== last.missionStatus && !samePlainData(next.missionStatus, last.missionStatus))
     changed.missionStatus = next.missionStatus;

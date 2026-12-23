@@ -661,17 +661,45 @@ export const MILITARY: ArticleGroup = {
           ],
         },
         {
-          h: 'Mauer',
+          h: 'Steinmauer',
         },
         {
-          p: 'Die [[building:defence_wall|Mauer]] ist ein normales Gebäude und bekommt Schaden aus der Spalte Gebäude. Ein Soldat behandelt sie wie eine Palisade.',
+          table: {
+            head: ['Element', 'Gesundheit', 'Reparatur je Arbeitsschlag', 'Kosten'],
+            rows: [
+              [
+                'Mauerstück oder Ecke',
+                '{{stoneWall.wallHp}}',
+                '{{stoneWall.wallRepair}}',
+                '[[good:stone|Bruchstein]] ×{{stoneWall.wallStone}}',
+              ],
+              [
+                'Tor',
+                '{{stoneWall.gateHp}}',
+                '{{stoneWall.gateRepair}}',
+                '[[good:stone|Bruchstein]] ×{{stoneWall.gateStone}}, [[good:iron|Eisen]] ×{{stoneWall.gateIron}}',
+              ],
+            ],
+            num: [1, 2],
+          },
+        },
+        {
+          list: [
+            'Eine Steinmauer setzt du Stück für Stück: ein gerades Stück in zwei Richtungen, vier Ecken und ein Tor. Das Stück wählst du in der Symbolreihe im Werkzeughinweis oder mit der Drehtaste. Das nächste Stück schließt von selbst am offenen Ende der Mauer an.',
+            'Würde ein Stück neben einem anderen Ende der Mauer enden, ohne es zu treffen, zeigt das Werkzeug die wenigen Stücke, die die Mauer schließen, und setzt sie mit einem Klick.',
+            'Baumeister errichten eine Mauer wie ein Gebäude: An einem Stück arbeiten mehrere zugleich, und ein Stück braucht so viel Arbeit, wie es kostet.',
+            'Das Tor ist ein eigenes Stück. Es öffnet und schließt wie ein Palisadentor. Ein fertiges Tor steht gleich im Automatikmodus.',
+            'Eine Steinmauer bekommt Schaden wie eine Palisade, aus der Spalte Gebäude, und ein Soldat behandelt sie genauso.',
+            'Eine Mauer, die eine Karte als Gebäude hinstellt, bleibt ein Gebäude. Die Kerkermauern auf Karten sind Kulisse und lassen sich nicht einreißen.',
+          ],
         },
       ],
       see: [
         'article:damage',
         'article:catapult',
         'article:construction',
-        'building:defence_wall',
+        'good:stone',
+        'good:iron',
         'good:wood',
       ],
     },

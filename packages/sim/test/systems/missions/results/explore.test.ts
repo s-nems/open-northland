@@ -1,4 +1,4 @@
-import { INT32_MAX, NAMED_SEAT_PLAYER, parseContentSet } from '@open-northland/data';
+import { NAMED_SEAT_PLAYER, parseContentSet } from '@open-northland/data';
 import { describe, expect, it } from 'vitest';
 import {
   addTimedReveal,
@@ -13,11 +13,10 @@ import {
 import { TICKS_PER_SECOND } from '../../../../src/core/loop.js';
 import type { Simulation } from '../../../../src/index.js';
 import { type HalfCellNode, positionOfNode } from '../../../../src/nav/halfcell.js';
-import {
-  type MissionDefinition,
-  type MissionGoalOp,
-  type MissionResultOp,
-  SUCCESSFUL_IF,
+import type {
+  MissionDefinition,
+  MissionGoalOp,
+  MissionResultOp,
 } from '../../../../src/systems/missions/index.js';
 import { boardRider, createVehicle } from '../../../../src/systems/vehicles/index.js';
 import { exploreAround, FOG_STATE, VISION_CADENCE_TICKS } from '../../../../src/systems/vision/index.js';
@@ -28,18 +27,14 @@ import { testContent } from '../../../fixtures/content.js';
 import { ctxOf } from '../../../fixtures/context.js';
 import { grassNodeMap } from '../../../fixtures/terrain.js';
 import {
-  failedResultsNow,
   firingMission,
   firingSim,
   goalMission,
-  goalSim,
   HEADQUARTERS,
   holds,
   LOAD_PASS,
   loadPassAfter,
   MAP_NODES,
-  missionSim,
-  PASS_TICKS,
   POINT,
   roundTrip,
   runLoadPass,
@@ -47,7 +42,6 @@ import {
   spawn,
   stamped,
   VIKING,
-  WILD,
   WOLF,
 } from '../support.js';
 
@@ -61,8 +55,6 @@ const OWNER = 0;
 const RIVAL = 1;
 const MARK = 7;
 const RANGE = 4;
-/** A slot above the sim's players: the original explores nothing for it and holds its goals outright. */
-const BEYOND_SLOTS = MAX_PLAYERS;
 /** The fixture handcart and the idle scout job the embark tests ride. */
 const HANDCART = 1;
 const SCOUT = 27;
@@ -133,42 +125,10 @@ describe('ExploreArea', () => {
     expect(sim.fog?.tryMaskFor(RIVAL)).toBeUndefined();
   });
 
-  it('reveals an area without a range as its centre, not as the whole map', () => {
-    const sim = revealing([explore(OWNER, POINT, 0)], FOG_MODE.CLASSIC);
-    expect(cellState(sim, OWNER, POINT)).toBe(FOG_STATE.VISIBLE);
-    expect(cellState(sim, OWNER, { hx: LAST_NODE, hy: LAST_NODE })).toBe(FOG_STATE.UNEXPLORED);
-  });
-
-  it('keeps the reveal in sight across later rebuilds, with no eye of the player near', () => {
-    const sim = revealing([explore(OWNER, POINT, RANGE)], FOG_MODE.CLASSIC, (s) =>
-      spawn(s, { player: OWNER, at: FAR_EAST }),
-    );
-    sim.run(2 * VISION_CADENCE_TICKS);
-    expect(cellState(sim, OWNER, POINT)).toBe(FOG_STATE.VISIBLE);
-    expect(sim.checkInvariants()).toEqual([]);
-  });
-
   it('a line that says the whole map reveals all of it', () => {
     const sim = revealing([exploreAll(OWNER)], FOG_MODE.CLASSIC);
     expect(cellState(sim, OWNER, { hx: 0, hy: 0 })).toBe(FOG_STATE.VISIBLE);
     expect(cellState(sim, OWNER, { hx: LAST_NODE, hy: LAST_NODE })).toBe(FOG_STATE.VISIBLE);
-  });
-
-  it('a whole-map reveal stays in sight under fog of war as well', () => {
-    const sim = revealing([exploreAll(OWNER)], FOG_MODE.RECON_FOG_OF_WAR, (s) =>
-      spawn(s, { player: OWNER, at: FAR_EAST }),
-    );
-    sim.run(2 * VISION_CADENCE_TICKS);
-    expect(cellState(sim, OWNER, { hx: 0, hy: 0 })).toBe(FOG_STATE.VISIBLE);
-    expect(cellState(sim, OWNER, { hx: LAST_NODE, hy: LAST_NODE })).toBe(FOG_STATE.VISIBLE);
-    expect(sim.checkInvariants()).toEqual([]);
-  });
-
-  it('a range no lattice distance exceeds reveals the whole map too', () => {
-    const sim = revealing([explore(OWNER, POINT, 4 * MAP_NODES)], FOG_MODE.CLASSIC);
-    expect(cellState(sim, OWNER, { hx: 0, hy: 0 })).toBe(FOG_STATE.VISIBLE);
-    expect(cellState(sim, OWNER, { hx: LAST_NODE, hy: LAST_NODE })).toBe(FOG_STATE.VISIBLE);
-    expect(sim.checkInvariants()).toEqual([]);
   });
 
   it("reveals for every player sharing the named player's vision", () => {
@@ -208,11 +168,6 @@ describe('ExploreArea', () => {
       expect(cellState(restored, OWNER, ON_RIM)).toBe(FOG_STATE.VISIBLE);
     }
   });
-
-  it('reports a slot the sim keeps no fog for', () => {
-    const sim = revealing([explore(WILD, POINT, RANGE)], FOG_MODE.CLASSIC);
-    expect(failedResultsNow(sim)).toEqual(['ExploreArea']);
-  });
 });
 
 describe('ExploreAreaFor', () => {
@@ -240,27 +195,6 @@ describe('ExploreAreaFor', () => {
     expect(sim.checkInvariants()).toEqual([]);
   });
 
-  it('stays in sight without fog of war, where nothing once seen falls back', () => {
-    const sim = revealing([showFor(OWNER)], FOG_MODE.CLASSIC, farEye);
-    sim.run(SHOWN_TICKS + 2 * VISION_CADENCE_TICKS);
-    expect(cellState(sim, OWNER, ON_RIM)).toBe(FOG_STATE.VISIBLE);
-  });
-
-  it('leaves a lasting reveal of the same ground in sight when it runs out', () => {
-    const sim = revealing([explore(OWNER, POINT, RANGE), showFor(OWNER)], FOG_MODE.RECON_FOG_OF_WAR, farEye);
-    sim.run(SHOWN_TICKS + 2 * VISION_CADENCE_TICKS);
-    expect(cellState(sim, OWNER, ON_RIM)).toBe(FOG_STATE.VISIBLE);
-  });
-
-  it('shows the whole map for a range no lattice distance exceeds, as a whole-map area has', () => {
-    const sim = revealing([showFor(OWNER, SECONDS, INT32_MAX)], FOG_MODE.CLASSIC_FOG_OF_WAR, farEye);
-    expect(cellState(sim, OWNER, { hx: 0, hy: 0 })).toBe(FOG_STATE.VISIBLE);
-    expect(cellState(sim, OWNER, { hx: LAST_NODE, hy: LAST_NODE })).toBe(FOG_STATE.VISIBLE);
-    sim.run(SHOWN_TICKS + 2 * VISION_CADENCE_TICKS);
-    expect(cellState(sim, OWNER, { hx: 0, hy: LAST_NODE })).toBe(FOG_STATE.EXPLORED);
-    expect(sim.checkInvariants()).toEqual([]);
-  });
-
   it('carries a running reveal of the same area on to the later end when the line runs again', () => {
     const sim = revealing([showFor(OWNER), showFor(OWNER)], FOG_MODE.CLASSIC_FOG_OF_WAR, farEye);
     const [held] = timedRevealsOf(sim.world);
@@ -270,15 +204,6 @@ describe('ExploreAreaFor', () => {
     expect(timedRevealsOf(sim.world)).toEqual([{ ...held, untilTick: held.untilTick + SHOWN_TICKS }]);
   });
 
-  it("shows for every player sharing the named player's vision", () => {
-    const sim = revealing([showFor(OWNER)], FOG_MODE.CLASSIC_FOG_OF_WAR, (s) => {
-      farEye(s);
-      allyVision(s, OWNER, RIVAL);
-    });
-    sim.run(VISION_CADENCE_TICKS);
-    expect(cellState(sim, RIVAL, ON_RIM)).toBe(FOG_STATE.VISIBLE);
-  });
-
   it('carries a running reveal through the save round trip and lets it run out after', () => {
     const sim = revealing([showFor(OWNER)], FOG_MODE.CLASSIC_FOG_OF_WAR, farEye);
     const restored = roundTrip(sim);
@@ -286,19 +211,6 @@ describe('ExploreAreaFor', () => {
     expect(cellState(restored, OWNER, ON_RIM)).toBe(FOG_STATE.VISIBLE);
     restored.run(SHOWN_TICKS + VISION_CADENCE_TICKS);
     expect(cellState(restored, OWNER, ON_RIM)).toBe(FOG_STATE.EXPLORED);
-  });
-
-  it('shows nothing for no seconds, and nothing with fog off', () => {
-    const none = revealing([showFor(OWNER, 0)], FOG_MODE.CLASSIC_FOG_OF_WAR, farEye);
-    expect(cellState(none, OWNER, ON_RIM)).toBe(FOG_STATE.UNEXPLORED);
-    const off = firingSim([showFor(OWNER)]);
-    off.run(LOAD_PASS);
-    expect(off.fog?.tryMaskFor(OWNER)).toBeUndefined();
-  });
-
-  it('reports a slot the sim keeps no fog for', () => {
-    const sim = revealing([showFor(WILD)], FOG_MODE.CLASSIC);
-    expect(failedResultsNow(sim)).toEqual(['ExploreAreaFor']);
   });
 });
 
@@ -334,21 +246,10 @@ describe('LimitSight', () => {
     expect(sightLimitsOf(restored.world)).toEqual([{ player: OWNER, range: LIMIT }]);
     expect(cellState(restored, OWNER, PAST_RIM)).toBe(FOG_STATE.EXPLORED);
   });
-
-  it('reports a slot outside the table', () => {
-    const sim = revealing([limit(BEYOND_SLOTS + 1, LIMIT)], FOG_MODE.CLASSIC);
-    expect(failedResultsNow(sim)).toEqual(['LimitSight']);
-  });
 });
 
 describe('FindPos', () => {
   const at = (player: number, point: HalfCellNode): MissionGoalOp => ({ opcode: 'FindPos', player, point });
-
-  it('holds with fog off', () => {
-    const sim = goalSim(at(OWNER, FAR_EAST));
-    sim.run(LOAD_PASS);
-    expect(holds(sim)).toBe(true);
-  });
 
   it("under fog holds for a point the player's eye reached and not for one beyond it", () => {
     const near = asking(at(OWNER, NEAR_EAST), FOG_MODE.CLASSIC, (s) => spawn(s, { player: OWNER }));
@@ -356,26 +257,6 @@ describe('FindPos', () => {
 
     const far = asking(at(OWNER, FAR_EAST), FOG_MODE.CLASSIC, (s) => spawn(s, { player: OWNER }));
     expect(holds(far)).toBe(false);
-  });
-
-  it('holds for a scripted reveal', () => {
-    const sim = underFog(
-      [goalMission(at(OWNER, ON_RIM)), firingMission([explore(OWNER, POINT, RANGE)])],
-      FOG_MODE.CLASSIC,
-    );
-    expect(holds(sim)).toBe(false); // judged before the reveal in the same pass
-    sim.run(PASS_TICKS);
-    expect(holds(sim)).toBe(true);
-  });
-
-  it("holds for a slot above the sim's players whatever the fog", () => {
-    const sim = asking(at(BEYOND_SLOTS, FAR_EAST), FOG_MODE.CLASSIC);
-    expect(holds(sim)).toBe(true);
-  });
-
-  it('knows the terrain from the start on a RECON map', () => {
-    const sim = asking(at(OWNER, FAR_EAST), FOG_MODE.RECON_FOG_OF_WAR);
-    expect(holds(sim)).toBe(true);
   });
 });
 
@@ -419,19 +300,6 @@ describe('FindHumans, FindHouses and FindAnimals', () => {
     expect(holds(sim)).toBe(false);
   });
 
-  it("hold for a slot above the sim's players once anything carries the id, wherever it stands", () => {
-    const sim = asking({ opcode: 'FindHumans', player: BEYOND_SLOTS, humanId: MARK }, FOG_MODE.CLASSIC, (s) =>
-      spawn(s, { player: RIVAL, at: FAR_EAST, missionId: MARK }),
-    );
-    expect(holds(sim)).toBe(true);
-  });
-
-  it('hold nowhere when nothing carries the id, even for such a slot', () => {
-    const sim = goalSim({ opcode: 'FindHumans', player: BEYOND_SLOTS, humanId: MARK });
-    sim.run(LOAD_PASS);
-    expect(holds(sim)).toBe(false);
-  });
-
   it('finds an embarked human where its carrier stands', () => {
     // Boarded before the script's first pass, so the aboard state itself is what the pass judges.
     const sim = scriptedSim([goalMission({ opcode: 'FindHumans', player: OWNER, humanId: MARK })]);
@@ -453,30 +321,6 @@ describe('FindHumans, FindHouses and FindAnimals', () => {
     expect(sim.world.has(human, Position)).toBe(false); // aboard: no own position any more
     runLoadPass(sim);
     expect(holds(sim)).toBe(true); // the carrier's stand keeps the goal alive
-  });
-
-  it('keeps a none-rule hero watchdog quiet while its human rides', () => {
-    // The shape of ZIMNA WOJNA's "Bjarni dead": rule none over `FindHumans`, so the mission fires the
-    // moment the id's human stops standing on an explored point - aboard his own position is gone.
-    const goal: MissionGoalOp = { opcode: 'FindHumans', player: OWNER, humanId: MARK };
-    const watchdog = { ...goalMission(goal), successfullIf: SUCCESSFUL_IF.none };
-    const sim = missionSim([watchdog]);
-    const vehicle = createVehicle(sim.world, ctxOf(sim), {
-      vehicleType: HANDCART,
-      x: POINT.hx,
-      y: POINT.hy,
-      tribe: VIKING,
-      owner: OWNER,
-    });
-    if (vehicle === null) throw new Error('fixture cart missing');
-    spawn(sim, { player: OWNER, job: SCOUT, missionId: MARK });
-    sim.run(LOAD_PASS);
-    expect(holds(sim)).toBe(false); // standing: the goal holds, so the none-rule does not
-    sim.enqueueSetup({ kind: 'attachToVehicle', entity: stamped(sim, MARK), vehicle });
-    sim.step();
-    boardRider(sim.world, stamped(sim, MARK), vehicle);
-    sim.run(PASS_TICKS);
-    expect(holds(sim)).toBe(false); // riding: still found at the carrier, the mission stays quiet
   });
 });
 

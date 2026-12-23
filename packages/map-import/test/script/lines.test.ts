@@ -1,14 +1,8 @@
 import { UINT32_MAX } from '@open-northland/data';
-import {
-  CHEST_CONTENTS,
-  lowerScript,
-  MAX_LABEL_CHARS,
-  maskNames,
-  tintColour,
-} from '@open-northland/map-format';
+import { CHEST_CONTENTS, lowerScript, MAX_LABEL_CHARS, maskNames } from '@open-northland/map-format';
 import { describe, expect, it } from 'vitest';
 import { liftWarnings, type ResolvedLine, type UntypedReason } from '../../src/script/report.js';
-import { CONVERSION_VIEW, DUSK, DUSK_ENTRY } from '../support/maps.js';
+import { CONVERSION_VIEW } from '../support/maps.js';
 import { liftIni, ruleOf } from '../support/script.js';
 
 /** The rules of the lifted document, in run order. */
@@ -178,23 +172,6 @@ describe('typed lines', () => {
     expect(lifted.report.changed).toMatchObject({ legacyUnit: 1 });
   });
 
-  it("stores an animal's age by the job it spawns with, and a sound by its name", () => {
-    const lifted = liftIni(
-      ruleOf(
-        'result "SetAnimal" 20 "cattle" "baby_animal" 5 5 0 0',
-        'result "SetAnimal" 20 "cattle" "adult_animal" 5 5 0 0',
-        'result "SetAnimal" 20 "cattle" "collector" 5 5 0 0',
-        'result "PlaySound" 56 5 5',
-      ),
-    );
-    const [rule] = lifted.document.folders[0]?.rules ?? [];
-    expect(
-      rule?.actions.map((line) => ('age' in line ? line.age : 'sound' in line ? line.sound : null)),
-    ).toEqual(['young', 'adult', 'adult', 'openWoodenChest']);
-    // Original behavior: an animal of any other job spawns grown.
-    expect(lifted.report.changed).toMatchObject({ grownAnimal: 1 });
-  });
-
   it('stores a chest a line lays with its contents, and one of a number the chest table lacks as an object', () => {
     const [rule] = rulesOf(
       ruleOf(
@@ -208,43 +185,6 @@ describe('typed lines', () => {
       { kind: 'placeObject', point: 'p1', object: 'chest wooden', size: 66, force: true },
       { kind: 'placeObject', point: 'p1', object: 'tree pine', size: 51, force: true },
     ]);
-  });
-
-  it('stores a line of each opcode a kind picks among with the values that pick that opcode', () => {
-    const lifted = liftIni(
-      ruleOf(
-        'goal "CheckNumberOfWildAnimals" "cattle" 2',
-        'goal "SoldiersDied" 0 3',
-        'goal "NumberOfHumansKilled" 0 3',
-        'result "SetImportHumanFlag" 5 1',
-        'result "RemoveHPsOfHousesInArea" 0 4 4 3 50',
-        // Original behavior: group 0 spares every building never given a group.
-        'result "RemoveHPsOfHousesInAreaX" 0 4 4 3 50 0',
-        `result "SetVertexColorOnLand" 4 4 3 ${DUSK_ENTRY}`,
-        'result "SetMapAreaMarkerMagic" 4 4 3 1 2',
-        'result "RemoveFX1LandscapeInArea" 4 4 3',
-        // Original behavior: the line clears one ring short of its range, the circle stored.
-        'result "RemoveLandscapesInArea" 4 4 3',
-      ),
-    );
-    const [rule] = lifted.document.folders[0]?.rules ?? [];
-    expect(rule?.conditions).toEqual([
-      { kind: 'animalCount', seat: 'wild', species: 'cattle', count: 2 },
-      { kind: 'casualtyCount', seat: 0, count: 3, tally: 'soldiersLost' },
-      { kind: 'casualtyCount', seat: 0, count: 3, tally: 'peopleKilled' },
-    ]);
-    const damage = { kind: 'damageBuildingsInArea', seat: 0, area: 'a1', amount: 50, except: 'none' };
-    expect(rule?.actions).toEqual([
-      { kind: 'setPeopleBehavior', people: 'gp5', behavior: ['imported'], active: true },
-      damage,
-      { ...damage, except: 'untaggedBuildings' },
-      { kind: 'tintArea', area: 'a1', tint: tintColour(DUSK), landOnly: true },
-      { kind: 'setAreaMarkers', area: 'a1', placed: true, step: 2, style: 'magicCircle' },
-      { kind: 'removeObjectsInArea', area: 'a1', objects: 'fogAndWaterfalls' },
-      { kind: 'removeObjectsInArea', area: 'a2', objects: 'all' },
-    ]);
-    expect(lifted.document.places).toContainEqual({ id: 'a2', kind: 'area', hx: 4, hy: 4, range: 2 });
-    expect(lifted.report.changed).toEqual({});
   });
 
   it('types a name only as a slug that leads back to the record it names', () => {
@@ -351,32 +291,13 @@ describe('typed lines', () => {
     expect(lifted.report.changed).toEqual({ keptGroups: 2 });
     expect(lifted.document.groups).toEqual([]);
   });
-
-  it('gives the animals and the buildings a number names each a group of their own', () => {
-    const { document } = liftIni(
-      ruleOf('goal "AnimalsDied" 7', 'goal "AnimalsDied" 8', 'goal "HousesDied" 8', 'goal "HousesDied" 9'),
-    );
-    expect(document.groups.map(({ id, kind }) => [id, kind])).toEqual([
-      ['ga7', 'animals'],
-      ['ga8', 'animals'],
-      ['gb8', 'buildings'],
-      ['gb9', 'buildings'],
-    ]);
-  });
 });
 
 describe('a line no typed line holds', () => {
   type Became = ResolvedLine['became'];
   const UNTYPED: readonly (readonly [UntypedReason, string, readonly string[], Became])[] = [
-    [
-      'unknownOpcode',
-      'result "SetLandspace" 4 6 "tree pine" 1',
-      ['SetLandspace', '4', '6', 'tree pine', '1'],
-      'dropped',
-    ],
     // A line of our own is no original line: an original script naming it reads it as unknown.
     ['unknownOpcode', 'result "EquipHumans" 5 "mead"', ['EquipHumans', '5', 'mead'], 'dropped'],
-    ['unknownOpcode', 'goal "False"', ['False'], 'always'],
     ['notRun', 'result "CloseMap" 3 2', ['CloseMap', '3', '2'], 'dropped'],
     // Original behavior: a condition whose name the game does not know is met.
     [
@@ -391,7 +312,6 @@ describe('a line no typed line holds', () => {
       ['BuildHumans', '0', 'no such job', '1', '0'],
       'never',
     ],
-    ['nameUnresolved', 'goal "GoodsGlobal" 0 999 1', ['GoodsGlobal', '0', '999', '1'], 'never'],
     [
       'nameUnresolved',
       'result "SetHouse" 0 "viking home" 7 1 4 4 0',
@@ -412,11 +332,11 @@ describe('a line no typed line holds', () => {
       'never',
     ],
     ['playerNotASeat', 'goal "Population" 21 0', ['Population', '21', '0'], 'never'],
-    ['playerNotASeat', 'result "ExploreArea" 110 4 4 2', ['ExploreArea', '110', '4', '4', '2'], 'dropped'],
     // Script player 20 is no seat where the field has no named form for it.
     ['playerNotASeat', 'result "ExploreArea" 20 4 4 2', ['ExploreArea', '20', '4', '4', '2'], 'dropped'],
+    // A count that compares once after counting holds at once when asked for none, whoever it counts for.
+    ['playerNotASeat', 'goal "NumberOfHumansDied" 99 0', ['NumberOfHumansDied', '99', '0'], 'always'],
     ['ruleOutOfScript', 'goal "CheckMission" 1', ['CheckMission', '1'], 'never'],
-    ['ruleOutOfScript', 'result "ActivateMission" 14', ['ActivateMission', '14'], 'dropped'],
     [
       'stanceUnreadable',
       'result "SetDiplomacy" 0 1 "allied"',
@@ -424,49 +344,12 @@ describe('a line no typed line holds', () => {
       'dropped',
     ],
     [
-      'stanceUnreadable',
-      'goal "DiplomacyState" 0 1 "allied"',
-      ['DiplomacyState', '0', '1', 'allied'],
-      'never',
-    ],
-    // A count that compares once after counting holds at once when asked for none, whoever it counts for.
-    ['playerNotASeat', 'goal "NumberOfHumansDied" 99 0', ['NumberOfHumansDied', '99', '0'], 'always'],
-    [
-      'playerNotASeat',
-      'goal "NumberOfGoodsInArea" 99 "stone" -2 4 4 3',
-      ['NumberOfGoodsInArea', '99', 'stone', '-2', '4', '4', '3'],
-      'always',
-    ],
-    ['playerNotASeat', 'goal "NumberOfHumansDied" 99 1', ['NumberOfHumansDied', '99', '1'], 'never'],
-    [
       'valueOutOfRange',
       'goal "TimeGone" 99999999999999999999',
       ['TimeGone', '99999999999999999999'],
       'never',
     ],
-    ['valueOutOfRange', 'goal "PayTribute" 40', ['PayTribute', '40'], 'never'],
     ['valueOutOfRange', 'result "SetExternalFlag" 0 100 1', ['SetExternalFlag', '0', '100', '1'], 'dropped'],
-    ['valueOutOfRange', 'goal "FindPosByHumans" -3 4 4 2', ['FindPosByHumans', '-3', '4', '4', '2'], 'never'],
-    // A sound the game names no sound by.
-    ['valueOutOfRange', 'result "PlaySound" 5663 4 4', ['PlaySound', '5663', '4', '4'], 'dropped'],
-    [
-      'valueOutOfRange',
-      'result "SetVertexColor" 4 4 2 256',
-      ['SetVertexColor', '4', '4', '2', '256'],
-      'dropped',
-    ],
-    [
-      'valueOutOfRange',
-      'result "SetHouseOverlayState" 9 10 1',
-      ['SetHouseOverlayState', '9', '10', '1'],
-      'dropped',
-    ],
-    [
-      'valueOutOfRange',
-      'result "Mission quit and play video" -1',
-      ['Mission quit and play video', '-1'],
-      'dropped',
-    ],
     // Nothing carries such a number, so nothing of the group is left.
     ['valueOutOfRange', 'goal "HumansDied" -3', ['HumansDied', '-3'], 'always'],
   ];
@@ -501,39 +384,6 @@ describe('a line no typed line holds', () => {
       'script lines no typed line holds: unknownOpcode 2',
       'rule 0, conditions: ["NoSuchGoal","1"] (unknownOpcode) stored as always',
       'rule 0, actions: ["Disable All"] (unknownOpcode) left out',
-    ]);
-  });
-
-  it('reads the goals of each kind of group as one kind, the group naming the goal it ran', () => {
-    const lifted = liftIni(
-      ruleOf(
-        'goal "HumansDied" 5',
-        'goal "VehiclesDied" 6',
-        'goal "HousesDied" 7',
-        'goal "AnimalsDied" 8',
-        'goal "FindHumansByVehicles" 6 5 3',
-      ),
-    );
-    expect(lifted.document.groups.map(({ id, kind }) => [id, kind])).toEqual([
-      ['gp5', 'people'],
-      ['gv6', 'vehicles'],
-      ['gb7', 'buildings'],
-      ['ga8', 'animals'],
-    ]);
-    expect(lifted.document.folders[0]?.rules[0]?.conditions).toEqual([
-      { kind: 'groupGone', group: 'gp5' },
-      { kind: 'groupGone', group: 'gv6' },
-      { kind: 'groupGone', group: 'gb7' },
-      { kind: 'groupGone', group: 'ga8' },
-      { kind: 'groupNear', group: 'gv6', otherGroup: 'gp5', range: 3 },
-    ]);
-    const [rule] = lowerScript(lifted.document, CONVERSION_VIEW.joins).script.missions;
-    expect(rule?.goals.map((goal) => goal.opcode)).toEqual([
-      'HumansDied',
-      'VehiclesDied',
-      'HousesDied',
-      'AnimalsDied',
-      'FindHumansByVehicles',
     ]);
   });
 

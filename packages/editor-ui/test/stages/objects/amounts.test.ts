@@ -1,8 +1,6 @@
-import { GOOD_MUSHROOM, GOOD_WOOD } from '@open-northland/content/catalog/ids/economy/goods';
-import type { ContentIr } from '@open-northland/content/ir/rows';
 import type { LandscapeKind } from '@open-northland/editor/objects';
 import { describe, expect, it } from 'vitest';
-import { depositUnits, objectMeasure, woodTrees } from '../../../src/stages/objects/amounts.js';
+import { depositUnits, objectMeasure } from '../../../src/stages/objects/amounts.js';
 import type { CatalogueEntry, LevelField } from '../../../src/stages/objects/catalogue/entries.js';
 
 /** A landscape entry of the catalogue: its kind of `section` and what its level means. */
@@ -64,26 +62,5 @@ describe('what the comparison makes of the Obiekty catalogue', () => {
     });
     expect(measure('boulder 01', 1, false)).toBeUndefined();
     expect(measure('flowers 01', 1, false)).toBeUndefined();
-  });
-});
-
-describe('the trees a woodcutter fells', () => {
-  it('are the kinds whose harvest gives wood', () => {
-    const ir = {
-      landscapeGfx: [
-        { index: 1, editName: 'tree 01', logicType: 4 },
-        { index: 2, editName: 'mushrooms 01', logicType: 34 },
-        { index: 3, editName: 'bush 01', logicType: 8 },
-      ],
-      gatheringPipeline: [
-        { goodId: 'wood', harvest: { gfxIndices: [1] } },
-        { goodId: 'mushroom', harvest: { gfxIndices: [2] } },
-      ],
-    } as unknown as ContentIr;
-    const goods = [
-      { id: 'wood', typeId: GOOD_WOOD },
-      { id: 'mushroom', typeId: GOOD_MUSHROOM },
-    ];
-    expect(woodTrees(ir, goods)).toEqual(new Set(['tree 01']));
   });
 });

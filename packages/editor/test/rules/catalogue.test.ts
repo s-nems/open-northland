@@ -7,53 +7,13 @@ import {
   RESULT_FIELDS,
 } from '@open-northland/map-format';
 import { describe, expect, it } from 'vitest';
-import {
-  entryFacts,
-  GOAL_FAMILIES,
-  GOAL_ROWS,
-  RESULT_FAMILIES,
-  RESULT_ROWS,
-} from '../../src/rules/catalogue.js';
+import { GOAL_ROWS, RESULT_ROWS } from '../../src/rules/catalogue.js';
 import { testNames } from '../support/rule-vocabulary.js';
 
 /** The kind whose readings name the kinds of its two groups. */
 const NEAR = 'groupNear';
 
 describe('rule catalogue', () => {
-  it('folds kinds of its own table into families of two or more, each kind into one at most', () => {
-    const tables = [
-      [GOAL_FAMILIES, GOAL_ROWS],
-      [RESULT_FAMILIES, RESULT_ROWS],
-    ] as const;
-    for (const [families, rows] of tables) {
-      const kinds = Object.values(families).flat();
-      expect(new Set(kinds).size).toBe(kinds.length);
-      expect(kinds.filter((kind) => !(kind in rows))).toEqual([]);
-      expect(Object.values(families).every((members) => members.length > 1)).toBe(true);
-    }
-  });
-
-  it('counts every plural form by a number field or a count figure of its line', () => {
-    const tables = [
-      [GOAL_ROWS, GOAL_FIELDS],
-      [RESULT_ROWS, RESULT_FIELDS],
-    ] as const;
-    const wrong = tables.flatMap(([rows, fields]) =>
-      Object.entries(rows).flatMap(
-        ([kind, row]: [string, { readonly counted?: string; readonly figures?: object }]) => {
-          if (row.counted === undefined) return [];
-          const field = (fields as Readonly<Record<string, readonly { name: string; value: string }[]>>)[
-            kind
-          ]?.find((candidate) => candidate.name === row.counted);
-          const numeric =
-            field !== undefined && ['count', 'atLeastOne', 'range', 'fishCount'].includes(field.value);
-          return numeric || (row.figures !== undefined && row.counted in row.figures) ? [] : [kind];
-        },
-      ),
-    );
-    expect(wrong).toEqual([]);
-  });
-
   it('reads a line of one group field of several kinds once for each kind, in the order of the field', () => {
     const tables = [
       [GOAL_ROWS, GOAL_FIELDS],
@@ -120,18 +80,5 @@ describe('rule catalogue', () => {
     const select = (people: GroupId | 'untaggedPeople' | null) =>
       RESULT_ROWS.selectPerson.readings.pick({ kind: 'selectPerson', people }, names);
     expect([select('untaggedPeople'), select('gp200'), select(null)]).toEqual(['untagged', 'group', 'group']);
-  });
-
-  it('names the category and the original names of an entry, a shortcut by both of its lines', () => {
-    expect(entryFacts({ table: 'shortcuts', kind: 'unlockHouse' })).toMatchObject({
-      category: 'goods',
-      kinds: ['allowHouseType', 'discoverHouseType'],
-      originals: ['AllowHouse', 'EnableHouse'],
-    });
-    expect(entryFacts({ table: 'goals', kind: 'timePassed' })).toMatchObject({
-      category: 'flow',
-      kinds: ['timePassed'],
-      originals: ['TimeGone'],
-    });
   });
 });

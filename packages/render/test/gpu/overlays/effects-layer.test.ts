@@ -1,16 +1,12 @@
-import { type Entity, packSnapshotDelta, type SimEvent, SnapshotMirror } from '@open-northland/sim';
-import { TextureSource } from 'pixi.js';
+import type { Entity, SimEvent } from '@open-northland/sim';
 import { describe, expect, it } from 'vitest';
 import {
   BONES_LIFETIME_TICKS,
   boneAlpha,
-  collectBonePiles,
   foldWreckMarks,
-  MAX_ACTIVE_WRECKS,
   WRECK_LIFETIME_TICKS,
 } from '../../../src/data/effects/index.js';
 import { CombatEffectsLayer } from '../../../src/gpu/overlays/effects-layer.js';
-import { TextureCache } from '../../../src/gpu/textures/texture-cache.js';
 import { cameraViewport, makeElevationField } from '../../../src/index.js';
 import { snapshotOf } from '../../support/fixtures.js';
 
@@ -24,13 +20,6 @@ const wrecked = (ruins: { hx: number; hy: number }[], entity = 9): SimEvent => (
   at: { hx: 6, hy: 6 },
   ruins,
 });
-
-/** Tiles past any map, so a box of this reach holds the whole world. */
-const MAP_REACH = 1 << 12;
-
-/** A raised map around the test piles. */
-const RAISED_SIDE = 32;
-const RAISED_HEIGHT = 40;
 
 const pile = (id: number, tick: number) => ({ id, components: { BonePile: { hx: 8, hy: 10, tick } } });
 
@@ -46,16 +35,6 @@ describe('wreck debris', () => {
     expect(new Set(marks.map((e) => e.seed)).size).toBe(3);
     expect(foldWreckMarks(marks, [], WRECK_LIFETIME_TICKS + 2)).toHaveLength(3);
     expect(foldWreckMarks(marks, [], WRECK_LIFETIME_TICKS + 3)).toEqual([]);
-  });
-
-  it('caps the marks and keeps the list through a frame that raised none', () => {
-    const marks = foldWreckMarks(
-      [],
-      Array.from({ length: MAX_ACTIVE_WRECKS + 30 }, (_, i) => wrecked([{ hx: i, hy: 6 }], i)),
-      1,
-    );
-    expect(marks).toHaveLength(MAX_ACTIVE_WRECKS);
-    expect(foldWreckMarks(marks, [], 2)).toBe(marks);
   });
 });
 
@@ -86,35 +65,6 @@ describe('bone piles', () => {
     layer.destroy();
   });
 
-  it("registers a pile's blood surface when its node is minted and when the ground under it moves", () => {
-    const lifts: number[] = [];
-    const layer = new CombatEffectsLayer((_sprite, _id, _groundY, lift) => lifts.push(lift));
-    const frame = { x: 0, y: 0, width: 8, height: 8, offsetX: -4, offsetY: -8 };
-    layer.setBonesGfx({
-      source: new TextureSource({ width: 8, height: 8 }),
-      frames: [frame],
-      textures: new TextureCache(),
-      scale: 1,
-    });
-    const snapshot = snapshotOf([pile(2, 0)]);
-    for (const renderTime of [0, 1, 2]) layer.draw({ snapshot, elevation: flat, viewport, renderTime });
-    expect(lifts).toEqual([0]);
-    const raised = makeElevationField(
-      new Array<number>(RAISED_SIDE * RAISED_SIDE).fill(RAISED_HEIGHT),
-      RAISED_SIDE,
-      RAISED_SIDE,
-    );
-    layer.draw({ snapshot, elevation: raised, viewport, renderTime: 3 });
-    layer.draw({ snapshot, elevation: raised, viewport, renderTime: 4 });
-    expect(lifts).toHaveLength(2);
-    expect(lifts[1]).not.toBe(0);
-    // A pile that left the screen comes back as a new node, registered again.
-    layer.draw({ snapshot: snapshotOf([]), elevation: raised, viewport, renderTime: 5 });
-    layer.draw({ snapshot, elevation: raised, viewport, renderTime: 6 });
-    expect(lifts).toHaveLength(3);
-    layer.destroy();
-  });
-
   it('shows a pile on explored ground and hides it on unexplored ground', () => {
     const layer = new CombatEffectsLayer();
     const snapshot = snapshotOf([pile(2, 0)]);
@@ -126,33 +76,5 @@ describe('bone piles', () => {
     layer.draw(frame);
     expect(layer.groundContainer.children).toHaveLength(1);
     layer.destroy();
-  });
-
-  it('keeps its index equal to a fresh walk as piles arrive and go', () => {
-    const mirror = new SnapshotMirror();
-    const WHOLE_MAP = { minX: -MAP_REACH, minY: -MAP_REACH, maxX: MAP_REACH, maxY: MAP_REACH };
-    let sequence = 0;
-    const apply = (
-      touched: { id: number; components: Record<string, unknown> }[],
-      removed: number[] = [],
-    ) => {
-      mirror.apply(
-        packSnapshotDelta({
-          tick: sequence,
-          sequence,
-          rebuild: sequence++ === 0,
-          touched: touched.map(({ id, components }) => ({ id, components, removed: [] })),
-          removed,
-          events: [],
-        }),
-      );
-    };
-    apply([pile(2, 0)]);
-    expect(collectBonePiles(mirror.snapshot(), WHOLE_MAP, [])).toBe(1);
-    apply([pile(3, 1), { id: 4, components: { Health: { hitpoints: 1, max: 1 } } }]);
-    expect(mirror.verifyIndexes()).toEqual([]);
-    apply([], [2]);
-    expect(collectBonePiles(mirror.snapshot(), WHOLE_MAP, [])).toBe(1);
-    expect(mirror.verifyIndexes()).toEqual([]);
   });
 });

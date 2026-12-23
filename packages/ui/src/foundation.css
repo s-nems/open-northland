@@ -368,6 +368,15 @@ body.on-game :is(input, textarea, .on-net-chat__list, .on-report__json) {
   width: 18px;
   height: 18px;
 }
+/* A quick-row tool shown by its glyph alone, square to the row's height. */
+.on-hud .on-toolrow .on-button--glyph {
+  min-width: var(--hud-control-height);
+  justify-content: center;
+}
+.on-hud .on-toolrow .on-button--glyph .on-glyph {
+  width: 20px;
+  height: 20px;
+}
 .on-hud .on-toolrow .on-button:disabled {
   cursor: var(--cursor-not-allowed, not-allowed);
   color: #b7ab92;
@@ -2807,7 +2816,8 @@ body.on-game :is(input, textarea, .on-net-chat__list, .on-report__json) {
 .on-hud .on-action[aria-pressed="true"] {
   color: #fff4d5;
 }
-.on-hud .on-action:disabled {
+.on-hud .on-action:disabled,
+.on-hud .on-action[aria-disabled="true"] {
   opacity: 0.38;
   cursor: var(--cursor-not-allowed, not-allowed);
 }
@@ -10359,6 +10369,26 @@ body.on-game :is(input, textarea, .on-net-chat__list, .on-report__json) {
   line-height: 1.4;
   text-shadow: 0 1px 2px #000000cc;
 }
+.on-hud .on-refusal-line {
+  position: absolute;
+  /* Below the top bar and the status line a relayed game hangs beside it. */
+  top: 60px;
+  left: 50%;
+  width: max-content;
+  max-width: min(640px, 70%);
+  margin: 0;
+  padding: 4px 28px 6px;
+  transform: translateX(-50%);
+  text-align: center;
+  pointer-events: none;
+  color: var(--bronze-hi);
+  font: 600 15px / 1.35 var(--font-body);
+  text-shadow: 0 1px 2px #000000cc;
+  background: radial-gradient(ellipse at center, #182521cc 0%, #18252199 55%, #18252100 100%);
+}
+.on-hud .on-refusal-line[hidden] {
+  display: none;
+}
 @keyframes on-centre-notice-life {
   0% {
     opacity: 0;
@@ -11108,4 +11138,62 @@ body.on-game :is(input, textarea, .on-net-chat__list, .on-report__json) {
   flex: 1;
   font-size: 11px;
   color: var(--muted);
+}
+
+/* The stone wall kit in its own row inside the placement strip while the wall tool is held: the held
+   piece lights. */
+.on-hud .on-strip:not([hidden]):has(> .on-strip__row:not([hidden])) {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  row-gap: 6px;
+}
+.on-hud .on-strip__row {
+  grid-column: 1 / -1;
+}
+.on-hud .on-piece-palette {
+  display: flex;
+  gap: 3px;
+  justify-content: center;
+  pointer-events: auto;
+}
+.on-hud .on-piece-palette[hidden] {
+  display: none;
+}
+.on-hud .on-piece-palette__piece {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 1px solid #ffffff1a;
+  border-radius: 3px;
+  background: #0003;
+  color: #f0e4c8;
+  cursor: var(--cursor-pointer, pointer);
+}
+.on-hud .on-piece-palette__piece:hover {
+  border-color: var(--bronze);
+}
+.on-hud .on-piece-palette__piece[aria-pressed="true"] {
+  border-color: var(--bronze-hi);
+  background: #c9a46a40;
+}
+.on-hud .on-piece-palette__icon {
+  width: 20px;
+  height: 20px;
+  fill: currentColor;
+  stroke: currentColor;
+  stroke-width: 2.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.on-hud .on-piece-palette__icon path {
+  fill: none;
+}
+.on-hud .on-piece-palette__icon .on-piece-palette__door {
+  stroke-width: 1.2;
+  stroke-dasharray: 1.6 1.2;
+}
+.on-hud .on-piece-palette__piece[aria-pressed="true"] .on-piece-palette__icon {
+  color: var(--bronze-hi);
 }

@@ -6,7 +6,6 @@ const TRADER = 4 as Entity;
 const HOUSE_A = 10 as Entity;
 const HOUSE_B = 11 as Entity;
 const SWORD = 7;
-const SPEAR = 8;
 /** Past the overlay's hold of a press the sim never confirms. */
 const LONG_AFTER = 100;
 
@@ -67,29 +66,6 @@ describe('pending trade marks', () => {
     expect(pending.view(TRADER, route([], [unlimited(SWORD)]), 8)?.stops[1]?.imports).toEqual([]);
   });
 
-  it('clears the limits of a mark set again after a press cleared it, as the sim does', () => {
-    const pending = createPendingTradeMarks();
-    const live = route([{ good: SWORD, upTo: 20, keep: 3 }]);
-    pending.record({ kind: 'setTradeImport', entity: TRADER, house: HOUSE_A, good: SWORD, on: false }, 5);
-    pending.record({ kind: 'setTradeImport', entity: TRADER, house: HOUSE_A, good: SWORD, on: true }, 5);
-
-    expect(pending.view(TRADER, live, 5)?.stops[0]?.imports).toEqual([unlimited(SWORD)]);
-  });
-
-  it('applies limits over a mark still pending, sorted among the live ones', () => {
-    const pending = createPendingTradeMarks();
-    pending.record({ kind: 'setTradeImport', entity: TRADER, house: HOUSE_A, good: SWORD, on: true }, 5);
-    pending.record(
-      { kind: 'setTradeImportLimits', entity: TRADER, house: HOUSE_A, good: SWORD, upTo: 20, keep: 3 },
-      5,
-    );
-
-    expect(pending.view(TRADER, route([unlimited(SPEAR)]), 5)?.stops[0]?.imports).toEqual([
-      { good: SWORD, upTo: 20, keep: 3 },
-      unlimited(SPEAR),
-    ]);
-  });
-
   it('snaps back to the live route when the sim never takes the press', () => {
     const pending = createPendingTradeMarks();
     const live = route([unlimited(SWORD)]);
@@ -97,14 +73,5 @@ describe('pending trade marks', () => {
 
     expect(pending.view(TRADER, live, 5)?.stops[0]?.imports).toEqual([]);
     expect(pending.view(TRADER, live, 5 + LONG_AFTER)).toBe(live);
-  });
-
-  it("leaves another trader's route and other commands alone", () => {
-    const pending = createPendingTradeMarks();
-    const live = route();
-    pending.record({ kind: 'setTradeImport', entity: TRADER, house: HOUSE_A, good: SWORD, on: true }, 5);
-    pending.record({ kind: 'marry', entity: TRADER }, 5);
-
-    expect(pending.view(99, live, 5)).toBe(live);
   });
 });

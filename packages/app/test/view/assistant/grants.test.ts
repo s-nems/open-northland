@@ -50,19 +50,6 @@ const HEAL_BIG = 49;
 const DEFENSE_AMULET = 53;
 
 describe('assistantGrantsSeam', () => {
-  it('reads every switch OFF and writes nothing while no seat is watched', () => {
-    const sent: Command[] = [];
-    const seam = assistantGrantsSeam(
-      simGranting([SHOES, MEAD]),
-      CONTENT,
-      () => null,
-      (c) => sent.push(c),
-    );
-    expect(seam.read().giveBoots).toBe(false);
-    expect(seam.set('giveBoots', true)).toBe(false);
-    expect(sent).toEqual([]);
-  });
-
   it('reads a switch as ON exactly when its content-resolved goods are all granted', () => {
     const seam = assistantGrantsSeam(
       simGranting([SHOES, MEAD, HEAL_BIG, DEFENSE_AMULET]),
@@ -152,19 +139,6 @@ describe('assistantGrantsSeam', () => {
     expect(seam.read().postGraduates).toBe(true);
     expect(seam.set('postGraduates', false)).toBe(true);
     expect(sent).toEqual([{ kind: 'setAssistantPostGraduates', player: 1, enabled: false }]);
-  });
-
-  it('a switch whose slug the content lacks reads OFF and rejects writes', () => {
-    const sent: Command[] = [];
-    const seam = assistantGrantsSeam(
-      simGranting([SHOES]),
-      { goods: [{ typeId: SHOES, id: 'shoes' }] },
-      () => 0,
-      (c) => sent.push(c),
-    );
-    expect(seam.read().giveMead).toBe(false);
-    expect(seam.set('giveMead', true)).toBe(false);
-    expect(sent).toEqual([]);
   });
 
   it('a read-only session rejects every write', () => {

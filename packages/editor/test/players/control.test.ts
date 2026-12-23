@@ -2,7 +2,6 @@ import { mapLobbySlots } from '@open-northland/data';
 import { type LoweringRows, lowerScript, type ScriptDocument } from '@open-northland/map-format';
 import { describe, expect, it } from 'vitest';
 import {
-  isBlankPlan,
   type MapKind,
   reopenedControl,
   reopenSeat,
@@ -197,11 +196,6 @@ describe('setControl', () => {
     expect(change.script.seats.map((entry) => seatControl(change.script, entry))).toEqual(['mapAi', 'human']);
   });
 
-  it('a plan with only a switch set holds something, so taking it away is not silent', () => {
-    expect(isBlankPlan({ ...heldPlan(1), conditions: [] })).toBe(true);
-    expect(isBlankPlan({ ...heldPlan(1), conditions: [], planOnly: true })).toBe(false);
-  });
-
   it('„Komputer” takes a plan away and says which, and an unchanged control writes nothing', () => {
     const script = twoSeats({ computer: [heldPlan(1)] });
     const change = setControl(script, 'scenario', 1, 'computer');
@@ -224,26 +218,41 @@ describe('setRoomOffers', () => {
   /** What the lobby lets the room do with seat 1 when nobody takes it, once the script is lowered. */
   const lobbyLets = (script: ScriptDocument) => {
     const slot = mapLobbySlots(lowered(script)).find((row) => row.player === 1);
-    return { claimable: slot?.claimable, computer: slot?.aiAllowed, empty: slot?.noneAllowed };
+    return {
+      claimable: slot?.claimable,
+      computer: slot?.aiAllowed,
+      empty: slot?.noneAllowed,
+      idle: slot?.noIdle !== true,
+    };
   };
   const roomSeat = () => setControl(twoSeats(), 'skirmish', 1, 'room').script;
   const seatOne = (script: ScriptDocument) => script.seats[1] as ScriptDocument['seats'][number];
 
   it('writes every combination the lobby honours, and each stays the room’s choice on a skirmish', () => {
     for (const computer of [true, false])
-      for (const empty of [true, false]) {
-        const next = setRoomOffers(roomSeat(), 1, { computer, empty });
-        expect(lobbyLets(next)).toEqual({ claimable: true, computer, empty });
-        expect(roomOffers(next, seatOne(next))).toEqual({ computer, empty });
-        expect(shownControl(next, 'skirmish', seatOne(next))).toBe('room');
-      }
+      for (const empty of [true, false])
+        for (const idle of [true, false]) {
+          const next = setRoomOffers(roomSeat(), 1, { computer, empty, idle });
+          // A seat neither the computer plays nor the room leaves out keeps idling.
+          const kept = { computer, empty, idle: idle || !(computer || empty) };
+          expect(lobbyLets(next)).toEqual({ claimable: true, ...kept });
+          expect(roomOffers(next, seatOne(next))).toEqual(kept);
+          expect(shownControl(next, 'skirmish', seatOne(next))).toBe('room');
+        }
+  });
+
+  it('lets idle back when the last other offer goes', () => {
+    const absentOnly = setRoomOffers(roomSeat(), 1, { computer: false, empty: true, idle: false });
+    expect(absentOnly.lobby?.offers).toEqual([{ seat: 1, allowed: ['human', 'none'], noIdle: true }]);
+    const personOnly = setRoomOffers(absentOnly, 1, { computer: false, empty: false, idle: false });
+    expect(personOnly.lobby?.offers).toEqual([{ seat: 1, allowed: ['human'] }]);
   });
 
   it('leaves a seat no person may take as it is, and an unchanged choice writes nothing', () => {
     const computer = setControl(twoSeats(), 'skirmish', 1, 'computer').script;
     expect(roomOffers(computer, seatOne(computer))).toBeNull();
-    expect(setRoomOffers(computer, 1, { computer: true, empty: false })).toBe(computer);
+    expect(setRoomOffers(computer, 1, { computer: true, empty: false, idle: true })).toBe(computer);
     const room = roomSeat();
-    expect(setRoomOffers(room, 1, { computer: true, empty: true })).toBe(room);
+    expect(setRoomOffers(room, 1, { computer: true, empty: true, idle: true })).toBe(room);
   });
 });

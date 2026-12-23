@@ -8,7 +8,7 @@ import { KEY_ATTRIBUTE } from '../../controls/control-key.js';
 import { noteLine } from '../../controls/note.js';
 import { countedLabel, listHead } from '../../units/list.js';
 import { buildingName, contentName, personName } from '../../units/names.js';
-import { stockList } from '../../units/stock.js';
+import { buildingShelves, stockList } from '../../units/stock.js';
 import type { PlayersContext } from './context.js';
 import type { PlayersView } from './view.js';
 
@@ -58,7 +58,7 @@ export function startHolds(ctx: PlayersContext, view: PlayersView, entry: SeatEn
       stock: start.headquarters.stock ?? [],
       enabled: true,
       goods: ctx.choices.goods,
-      slots: ctx.choices.stockSlots(start.headquarters),
+      slots: buildingShelves(ctx.choices, start.headquarters),
       goodName: (good) => contentName(ctx.words, ctx.choices, 'good', good),
       goodIcons: ctx.goodIcons,
       told: ctx.told,

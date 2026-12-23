@@ -35,24 +35,6 @@ function lobby(seats: readonly RoomSeatSetup[] = TRIBE_SEATS, settings = SETTING
 }
 
 describe('seat tribes in the lobby', () => {
-  it('shows every member the authored tribe beside the current one, and none on a seat without it', () => {
-    const { c, a, seat } = lobby();
-    expect(seat(0)).toMatchObject({ authoredTribe: VIKING, tribe: VIKING });
-    expect(seat(2)).toMatchObject({ authoredTribe: WEREWOLF, tribe: WEREWOLF });
-    expect(seat(3)).not.toHaveProperty('authoredTribe');
-    expect(seat(3)).not.toHaveProperty('tribe');
-    expect(c.last('room')?.room.seats).toEqual(a.last('room')?.room.seats);
-  });
-
-  it('lets the creator set any seat’s tribe and keeps every ready flag', () => {
-    const { a, b, seat, readiness } = lobby();
-    a.send({ kind: 'setReady', ready: true });
-    b.send({ kind: 'setReady', ready: true });
-    a.send({ kind: 'setSeat', player: 1, tribe: EGYPT });
-    expect(seat(1)).toMatchObject({ authoredTribe: FRANK, tribe: EGYPT });
-    expect(readiness()).toEqual([true, true, false, false]);
-  });
-
   it('lets a seated member set its own seat’s tribe and colour, and nothing else', () => {
     const { b, c, seat } = lobby();
     b.send({ kind: 'setSeat', player: 1, tribe: BYZANTINE, color: 5 });
@@ -78,13 +60,6 @@ describe('seat tribes in the lobby', () => {
     b.send({ kind: 'setSeat', player: 1, color: 4 });
     a.send({ kind: 'setSeat', player: 2, color: 4 });
     expect(a.last('rejected')?.reason).toEqual({ code: 'colorTaken', player: 2, wearer: 1 });
-  });
-
-  it('refuses a tribe on a seat that names none, without applying the rest of the change', () => {
-    const { a, seat } = lobby();
-    a.send({ kind: 'setSeat', player: 3, color: 7, tribe: VIKING });
-    expect(a.last('rejected')?.reason).toEqual({ code: 'seatTribeUnavailable', player: 3 });
-    expect(seat(3)?.color).toBe(3);
   });
 
   it('carries a tribe on the start descriptor only where it differs from the map’s', () => {

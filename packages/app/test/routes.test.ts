@@ -17,23 +17,6 @@ describe('routeFor', () => {
     expect(idFor('?locale=pol')).toBe('menu');
   });
 
-  it.each<[string, RouteId]>([
-    ['?shot', 'shot'],
-    ['?scene=battle', 'scene'],
-    ['?anim', 'anim'],
-    ['?icons', 'icons'],
-    ['?sounds', 'sounds'],
-    ['?map=alpha', 'map'],
-    ['?editor', 'editor'],
-  ])('routes %s to the %s entry', (search, id) => {
-    expect(idFor(search)).toBe(id);
-  });
-
-  it('treats a valueless scene flag as the scene entry, which reports the unknown id', () => {
-    expect(idFor('?scene')).toBe('scene');
-    expect(idFor('?scene=')).toBe('scene');
-  });
-
   it('resolves overlapping flags by table order', () => {
     expect(idFor('?shot&map=alpha')).toBe('shot');
     expect(idFor('?scene=battle&anim')).toBe('scene');

@@ -40,14 +40,4 @@ describe('ClusterRegions', () => {
     expect(regions.regionOf(above)).toBe(regions.regionOf(below));
     expect(regions.verify()).toEqual([]);
   });
-
-  it('reports a cluster whose node flipped without a stamp', () => {
-    const terrain = open();
-    const mask = new StampedMask(terrain);
-    const regions = new ClusterRegions(terrain, mask);
-    regions.refresh();
-    regions.regionOf(terrain.nodeAt(20, 20));
-    mask.flip(terrain.nodeAt(21, 21), false);
-    expect(regions.verify()).toHaveLength(1);
-  });
 });

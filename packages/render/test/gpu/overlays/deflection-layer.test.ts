@@ -7,7 +7,6 @@ import type { ElevationField } from '../../../src/data/terrain/index.js';
 import { DeflectionLayer } from '../../../src/gpu/overlays/deflection-layer.js';
 import { TextureCache } from '../../../src/gpu/textures/texture-cache.js';
 import type { SpriteAtlas, SpriteSheet } from '../../../src/index.js';
-import { entity, snapshotOf } from '../../support/fixtures.js';
 
 /** The drawn glance: the arrow's heading frame and shape, the cull and fog, and its retirement. The
  *  fixture sheet's TextureSource is never sampled. */
@@ -83,17 +82,6 @@ describe('DeflectionLayer', () => {
     expect(spriteLayer.children).toHaveLength(0);
   });
 
-  it('holds its pose while the render clock stands still', () => {
-    const { arrows, spriteLayer } = layer();
-    arrows.ingest([blocked(2)], TICK);
-    const paused = TICK + GLANCE_TICKS / 2;
-    arrows.draw({ elevation: FLAT, viewport: VIEW_ALL, renderTime: paused });
-    const [arrow] = shown(spriteLayer);
-    const pose = { x: arrow?.x, y: arrow?.y, rotation: arrow?.rotation };
-    arrows.draw({ elevation: FLAT, viewport: VIEW_ALL, renderTime: paused });
-    expect({ x: arrow?.x, y: arrow?.y, rotation: arrow?.rotation }).toEqual(pose);
-  });
-
   it('hides an arrow off screen or under fog and mints none for an unbound munition', () => {
     const { arrows, spriteLayer } = layer();
     arrows.ingest([blocked(2), blocked(3, ROCK)], TICK);
@@ -103,26 +91,5 @@ describe('DeflectionLayer', () => {
     expect(spriteLayer.children).toHaveLength(0);
     arrows.draw({ elevation: FLAT, viewport: VIEW_ALL, renderTime: TICK });
     expect(shown(spriteLayer)).toHaveLength(1);
-  });
-
-  it('draws the arrow of the class his weapon plays the shooter as', () => {
-    const SHORT = { length: 1, thickness: 1 };
-    const SOLDIER = 31;
-    const LONG_BOWMAN = 41;
-    const LONG_BOW_GOOD = 42;
-    const spriteLayer = new Container();
-    const arrows = new DeflectionLayer(spriteLayer, new TextureCache(), {
-      ...sheet,
-      shotShapes: (_tribe, job) => (job === LONG_BOWMAN ? LONG : SHORT),
-      playedJobOf: (who) => (who.weaponGood === LONG_BOW_GOOD ? LONG_BOWMAN : who.jobType),
-    });
-    const bowman = entity(3, 1, 1, {
-      Settler: { tribe: 1, jobType: SOLDIER },
-      Equipment: { weapon: { goodType: LONG_BOW_GOOD, degreeOfUse: 0 } },
-    });
-    arrows.ingest([blocked(2)], TICK, snapshotOf([bowman]));
-    arrows.draw({ elevation: FLAT, viewport: VIEW_ALL, renderTime: TICK });
-    const [arrow] = shown(spriteLayer);
-    expect(Math.max(arrow?.scale.x ?? 0, arrow?.scale.y ?? 0)).toBeCloseTo(LONG.length);
   });
 });

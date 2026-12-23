@@ -30,11 +30,11 @@ import { createOwnerChips } from '../inspector/owner-chips.js';
 import { type InspectorNotes, inspectorRow, type Section } from '../inspector/parts.js';
 import { positionRow } from '../inspector/position-row.js';
 import type { OwnerChoice } from '../options/options.js';
+import { buildingSwitchRows } from './building-switches.js';
 import { buildingHealthRows } from './condition.js';
 import { droppedBy, gathersList, type IdentityHolder, identityLists, weaponList } from './identity-lists.js';
 import { LOOK_KEYS, type LookRowsDeps, lookRows } from './look-rows.js';
 import type { OwnedPlacing } from './placing.js';
-import { buildingUpgradeLockRow } from './upgrade-lock.js';
 
 type Unit = ScriptDocument['units'][number];
 type Person = Extract<OwnedUnit, { kind: 'person' }>;
@@ -74,6 +74,7 @@ export interface BasicsDeps extends LookRowsDeps {
       | 'condition'
       | 'hitpoints'
       | 'noUpgrade'
+      | 'noStockLimit'
       | 'job'
       | 'gathers',
     unit: OwnedUnit,
@@ -195,11 +196,10 @@ export function basicsSection(deps: BasicsDeps, notes: InspectorNotes): Section<
     return [setRow, ...rows];
   }
 
-  /** „Punkty życia”, „Zdrowie (%)” and „Bez rozbudowy” of a building. */
+  /** „Punkty życia”, „Zdrowie (%)”, „Bez rozbudowy” and „Bez limitu pojemności” of a building. */
   function buildingRows(unit: Extract<OwnedUnit, { kind: 'building' }>): HTMLElement[] {
     const { options } = deps.words.objects;
     const script = () => scope.script;
-    const lock = buildingUpgradeLockRow(deps, [unit], script, (next) => deps.commit(next, 'noUpgrade', unit));
     return [
       ...buildingHealthRows(
         deps,
@@ -208,7 +208,7 @@ export function basicsSection(deps: BasicsDeps, notes: InspectorNotes): Section<
         script,
         (next, step) => deps.commit(next, step, unit),
       ),
-      ...(lock === null ? [] : [lock]),
+      ...buildingSwitchRows(deps, [unit], script, (next, flag) => deps.commit(next, flag, unit)),
     ];
   }
 

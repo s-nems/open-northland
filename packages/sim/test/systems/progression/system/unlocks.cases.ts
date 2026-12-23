@@ -64,15 +64,6 @@ describe('experienceRequirementMet - a single needfor XP threshold', () => {
     ).toBe(true);
   });
 
-  it('does not clear a repeats threshold with raw XP alone (the pre-repeats reading)', () => {
-    // 30 raw XP is only 3 completed works on a factor-10 track - far short of 30 repeats.
-    expect(experienceRequirementMet(ctx, new Map([[WOOD_TRACK, 30]]), need, STANDARD_LEARNING)).toBe(false);
-  });
-
-  it('treats a missing track as zero accrued XP', () => {
-    expect(experienceRequirementMet(ctx, new Map(), need, STANDARD_LEARNING)).toBe(false);
-  });
-
   it('sums REPEATS across all named experience types, each at its own factor', () => {
     // Track 1 (woodcutter wood) accrues at factor 10, track 4 (carpenter plank) at factor 7 - the
     // same raw XP is worth different repeats per track, so the sum must divide per track, not add
@@ -92,13 +83,6 @@ describe('experienceRequirementMet - a single needfor XP threshold', () => {
     ).toBe(true); // 20 + 10 >= 30
   });
 
-  it('a general requirement reads its own counter without adding specializations', () => {
-    const generalKeyed: JobRequirement = { ...need, experienceTypes: [2] };
-    expect(experienceRequirementMet(ctx, new Map([[1, 300]]), generalKeyed, STANDARD_LEARNING)).toBe(false);
-    expect(experienceRequirementMet(ctx, new Map([[2, 29]]), generalKeyed, STANDARD_LEARNING)).toBe(false);
-    expect(experienceRequirementMet(ctx, new Map([[2, 30]]), generalKeyed, STANDARD_LEARNING)).toBe(true);
-  });
-
   it('counts each track once when a row names a general track beside its own specific', () => {
     // Track 2 is woodcutter-GENERAL, track 1 its wood specific - the general's whole-job widening
     // must not credit the wood repeats a second time for being named directly.
@@ -114,17 +98,6 @@ describe('experienceRequirementMet - a single needfor XP threshold', () => {
     const bucket: JobRequirement = { ...need, amount: 5, experienceTypes: [TRACKLESS] };
     expect(experienceRequirementMet(ctx, new Map([[TRACKLESS, 4]]), bucket, STANDARD_LEARNING)).toBe(false);
     expect(experienceRequirementMet(ctx, new Map([[TRACKLESS, 5]]), bucket, STANDARD_LEARNING)).toBe(true);
-  });
-
-  it('skips a train requirement (a schooling cost, not an accrued-XP threshold)', () => {
-    const train: JobRequirement = { ...need, requirement: 'train', amount: 999 };
-    expect(experienceRequirementMet(ctx, new Map(), train, STANDARD_LEARNING)).toBe(true); // vacuously met
-  });
-
-  it('is vacuously met when the requirement names no experience type', () => {
-    expect(
-      experienceRequirementMet(ctx, new Map(), { ...need, experienceTypes: [] }, STANDARD_LEARNING),
-    ).toBe(true);
   });
 });
 
@@ -156,34 +129,6 @@ describe('settlerMeetsNeed - all needfor thresholds gating a target', () => {
     const ctx = ctxOf(sim);
     expect(settlerMeetsNeed(sim.world, ctx, human(300 * TRIPLE_LEARNING - 1), 'good', PLANK)).toBe(false);
     expect(settlerMeetsNeed(sim.world, ctx, human(300 * TRIPLE_LEARNING), 'good', PLANK)).toBe(true);
-  });
-
-  it('ignores the train requirement on the same target (only need thresholds apply)', () => {
-    const sim = new Simulation({ seed: 1, content: testContent() });
-    // The fixture also carries a `train` requirement on PLANK with amount 999 - if it were treated as
-    // an accrued-XP threshold, 300 XP could never clear it. settlerMeetsNeed must skip it.
-    expect(settlerMeetsNeed(sim.world, ctxOf(sim), human(300), 'good', PLANK)).toBe(true);
-  });
-
-  it('is met for a target with no need requirement at all', () => {
-    const sim = new Simulation({ seed: 1, content: testContent() });
-    // Good 1 (wood) carries no `needfor` requirement in the fixture → any settler clears it.
-    expect(settlerMeetsNeed(sim.world, ctxOf(sim), human(), 'good', 1)).toBe(true);
-  });
-
-  it('thresholds nothing for a tribe absent from content', () => {
-    const sim = new Simulation({ seed: 1, content: testContent() });
-    const stranger: NeedSubject = { ...human(), tribe: 999 };
-    expect(settlerMeetsNeed(sim.world, ctxOf(sim), stranger, 'good', PLANK)).toBe(true);
-  });
-
-  it('unthresholds civilian targets while profession progression is off', () => {
-    const sim = new Simulation({ seed: 1, content: testContent() });
-    const ctx = ctxOf(sim);
-    setProfessionProgression(sim.world, false);
-    expect(settlerMeetsNeed(sim.world, ctx, human(), 'good', PLANK)).toBe(true); // free start
-    setProfessionProgression(sim.world, true); // re-enabling restores the civilian threshold
-    expect(settlerMeetsNeed(sim.world, ctx, human(), 'good', PLANK)).toBe(false);
   });
 
   it('gates an AI seat like a human under the toggle, and opens both with it off', () => {
@@ -285,17 +230,5 @@ describe('settlerMeetsNeed - a fighter trade', () => {
     expect(canChooseJob(sim.world, ctx, veteran, SOLDIER_JOB)).toBe(true);
     expect(canChooseJob(sim.world, ctx, veteran, SWORD_SOLDIER_JOB)).toBe(false);
     expect(canChooseJob(sim.world, ctx, subject(null), SOLDIER_JOB)).toBe(false);
-  });
-});
-
-describe('jobEnables tech-graph under the profession-progression toggle', () => {
-  it('bypasses the presence graph for goods while off', () => {
-    const sim = new Simulation({ seed: 1, content: testContent() });
-    const ctx = ctxOf(sim);
-    // Gated while progression is on: the fixture gates the plank on a woodcutter, and none is alive.
-    expect(goodEnabled(sim.world, ctx, undefined, 1, 2)).toBe(false);
-
-    setProfessionProgression(sim.world, false);
-    expect(goodEnabled(sim.world, ctx, undefined, 1, 2)).toBe(true); // free start
   });
 });

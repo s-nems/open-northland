@@ -15,6 +15,8 @@ export interface PlacementStripView {
 export interface PlacementStrip {
   show(view: PlacementStripView): void;
   clear(): void;
+  /** Hang `row` under the strip's text, inside its frame, for a tool's own controls. */
+  attach(row: HTMLElement): void;
   dispose(): void;
 }
 
@@ -45,6 +47,10 @@ export function createPlacementStrip(plane: HTMLElement): PlacementStrip {
     },
     clear: () => {
       element.hidden = true;
+    },
+    attach: (row) => {
+      row.classList.add('on-strip__row');
+      element.append(row);
     },
     dispose: () => element.remove(),
   };

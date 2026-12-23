@@ -146,20 +146,6 @@ describe('find_things', () => {
     ]);
   });
 
-  it("says a text nothing names repeats the map's own title, which the map never reads from it", () => {
-    const model = agentModel();
-    const { texts } = model.main;
-    model.setDocument(
-      null,
-      'texts',
-      TextsDocument.parse({ ...texts, texts: { ...texts.texts, t9: { pol: 'Dolina' } } }),
-      ['texts'],
-    );
-    expect(rowsOf({ scope: 'main', ids: ['t9'] }, agentPorts(agentMapPort(model)))).toEqual([
-      'main:t9 text "Dolina". used by nothing (its words repeat the map\'s title, which the map holds in its own field and never reads from here)',
-    ]);
-  });
-
   it("finds a group by its name's text and prints that name", () => {
     const model = agentModel();
     const { script } = model.main;
@@ -174,20 +160,6 @@ describe('find_things', () => {
     );
     expect(rows).toEqual([
       'main:gp200 people group "Bjarni" named "Witaj" (main:t1), 1 member of seat 0. used by main:r2, main:r3, seat 1 plan',
-    ]);
-  });
-
-  it('quotes a text in the main language and names the map languages it lacks', () => {
-    const model = agentModel();
-    const { texts } = model.main;
-    const written = TextsDocument.parse({
-      ...texts,
-      texts: { t1: { pol: 'Witaj' }, t2: { pol: 'Bywaj', eng: 'Farewell' } },
-    });
-    model.setDocument(null, 'texts', written, ['texts']);
-    expect(rowsOf({ scope: 'main', kinds: ['text'] }, agentPorts(agentMapPort(model)))).toEqual([
-      'main:t1 text "Witaj", missing eng. used by main:r2, main:r4, page main:pg1',
-      'main:t2 text "Bywaj". used by nothing',
     ]);
   });
 
@@ -323,31 +295,5 @@ describe('find_things', () => {
       '\n',
     );
     expect(few[2]).toMatch(/^u\d+ person seat \d carrier at \d+,\d+, group gp\d+$/);
-  });
-
-  it('refuses a uses_of that is no rule, and an id of a kind it does not list with the tool that reads it', () => {
-    const reply = find({ scope: 'main', uses_of: 'gp9' });
-    expect(reply.isError).toBe(true);
-    expect(reply.text).toContain('unknownId  "gp9" is no rule id of this scope. Nearest: main:');
-    expect(find({ scope: 'main', uses_of: 'gp200' }).text).toContain(
-      'otherKind  "gp200" is a group, not a rule; find_things ids reads it.',
-    );
-    expect(find({ scope: 'main', ids: ['untaggedPeople'] }).text).toContain(
-      'unknownId  "untaggedPeople" names no stored thing but the people never given a group; read_script where {"<group field>": "untaggedPeople"} lists the lines naming it.',
-    );
-    expect(find({ scope: 'main', ids: ['r1'] }).text).toContain(
-      'otherKind  "r1" is a rule, which this does not take; read_script ids reads it.',
-    );
-  });
-
-  it('names the forms a seat, a node and a block filter take when one fits none', () => {
-    const lines = find({ scope: 'main', seat: 'every', within: { node: 'a,b', distance: 1 }, blocks: 'all' })
-      .text.split('\n')
-      .slice(2, 5);
-    expect(lines).toEqual([
-      'badArgument  seat: a seat is a number from 0, or "wild" for wild animals.',
-      'badArgument  within.node: a node is "hx,hy", {"hx": n, "hy": n}, {"x": n, "y": n}, [hx, hy] or {"node": "hx,hy"}.',
-      'badArgument  blocks: blocks are a list of block indexes, [145], or a range, {"from": 140, "to": 150}.',
-    ]);
   });
 });

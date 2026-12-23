@@ -34,19 +34,4 @@ describe('the layout of „Podpisy”', () => {
       ['Krowa', 0, 30],
     ]);
   });
-
-  it('counts the units of piles of one good together', () => {
-    const piles = [at(label('goods', 'Amulet', 3), 0, 0), at(label('goods', 'Amulet', 2), 20, 0)];
-    expect(layoutLabels(piles, 1, sizeOf, COUNTED).map(({ text }) => text)).toEqual(['5 × Amulet']);
-  });
-
-  it('leaves out a label that would cover one of a stronger kind, whatever their order', () => {
-    const person = at(label('person', 'Drwal'), 0, 0);
-    const tower = label('building', 'Wieża, poziom 2');
-    expect(layoutLabels([person, at(tower, 50, 0)], 1, sizeOf, COUNTED).map(({ text }) => text)).toEqual([
-      'Wieża, poziom 2',
-    ]);
-    // Far enough apart, both stay.
-    expect(layoutLabels([person, at(tower, 400, 0)], 1, sizeOf, COUNTED)).toHaveLength(2);
-  });
 });

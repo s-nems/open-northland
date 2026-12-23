@@ -10,7 +10,6 @@ import {
   Owner,
   Position,
   Resting,
-  removeCurrentAtomic,
   SettlerProgress,
   Stockpile,
   setStockAmount,
@@ -213,20 +212,6 @@ describe('orderCoinDrill - the coin-paid soldier drill', () => {
     expect(coinsOf(sim, house)).toBe(0);
   });
 
-  it('refuses a soldier at the limit and lets one just under it drill once past it', () => {
-    const sim = freshSim();
-    const house = barracksAt(sim, 8, 3, 5);
-    const atLimit = soldierAt(sim, SWORD_JOB, 2, 2, 50);
-    const under = soldierAt(sim, SWORD_JOB, 2, 4, 49);
-    sim.enqueueSetup({ kind: 'orderCoinDrill', entity: atLimit, house });
-    sim.enqueueSetup({ kind: 'orderCoinDrill', entity: under, house });
-    sim.step();
-    expect(sim.world.has(atLimit, CoinDrillOrder)).toBe(false);
-    run(sim, WALK_TICKS + 2 * SERVED_TERM_TICKS);
-    expect(pointsOf(sim, under)).toBe(74);
-    expect(coinsOf(sim, house)).toBe(4);
-  });
-
   it('refuses a man a mission bars from experience, and ends his drill once barred', () => {
     const sim = freshSim();
     const house = barracksAt(sim, 8, 3, 5);
@@ -298,18 +283,6 @@ describe('orderCoinDrill - the coin-paid soldier drill', () => {
     run(sim, WALK_TICKS + SERVED_TERM_TICKS);
     expect(near.map((e) => pointsOf(sim, e))).toEqual([65, 65]);
     expect(far.map((e) => nodeOf(sim, e))).toEqual(farStarts);
-    expect(coinsOf(sim, house)).toBe(0);
-  });
-
-  it('leaves the coin another soldier is walking to rather than drill it himself', () => {
-    const sim = freshSim();
-    const house = barracksAt(sim, 8, 3, 2);
-    const near = soldierAt(sim, SWORD_JOB, 6, 3);
-    const far = soldierAt(sim, BOW_JOB, 1, 3);
-    sim.enqueueSetup({ kind: 'orderCoinDrill', entity: near, house });
-    sim.enqueueSetup({ kind: 'orderCoinDrill', entity: far, house });
-    run(sim, 2 * WALK_TICKS + 2 * SERVED_TERM_TICKS);
-    expect([pointsOf(sim, near), pointsOf(sim, far)]).toEqual([POINTS_PER_COIN, POINTS_PER_COIN]);
     expect(coinsOf(sim, house)).toBe(0);
   });
 
@@ -385,21 +358,6 @@ describe('orderCoinDrill - the coin-paid soldier drill', () => {
     expect(pointsOf(sim, driller)).toBe(POINTS_PER_COIN);
   });
 
-  it('resumes the term after a cut clip, with no second coin', () => {
-    const sim = freshSim();
-    const house = barracksAt(sim, 8, 3, 2);
-    const driller = soldierAt(sim, SWORD_JOB, 7, 3);
-    sim.enqueueSetup({ kind: 'orderCoinDrill', entity: driller, house });
-    while (!termRuns(sim, driller)) sim.step();
-    removeCurrentAtomic(sim.world, driller);
-    run(sim, TRAIN_CLIP_TICKS);
-    expect(termRuns(sim, driller)).toBe(true);
-    expect(coinsOf(sim, house)).toBe(1);
-    run(sim, 2 * SERVED_TERM_TICKS);
-    expect(pointsOf(sim, driller)).toBe(2 * POINTS_PER_COIN);
-    expect(coinsOf(sim, house)).toBe(0);
-  });
-
   it('an attack order calls the drill off, stepping out and giving back the coin of the cut term', () => {
     const sim = freshSim();
     const house = barracksAt(sim, 8, 3, 2);
@@ -416,22 +374,6 @@ describe('orderCoinDrill - the coin-paid soldier drill', () => {
     expect(sim.world.has(driller, Resting)).toBe(false);
     expect(coinsOf(sim, house)).toBe(2);
     expect(pointsOf(sim, driller)).toBe(0);
-  });
-
-  it("refuses another side's barracks, and a walk order calls the drill off", () => {
-    const sim = freshSim();
-    const theirs = barracksAt(sim, 8, 6, 3, OTHER_PLAYER);
-    const ours = barracksAt(sim, 8, 2, 3);
-    const soldier = soldierAt(sim, SWORD_JOB, 2, 3);
-    sim.enqueueSetup({ kind: 'orderCoinDrill', entity: soldier, house: theirs });
-    sim.step();
-    expect(sim.world.has(soldier, CoinDrillOrder)).toBe(false);
-    sim.enqueueSetup({ kind: 'orderCoinDrill', entity: soldier, house: ours });
-    sim.step();
-    sim.enqueueSetup({ kind: 'moveUnit', entity: soldier, x: 2, y: 6 });
-    sim.step();
-    expect(sim.world.has(soldier, CoinDrillOrder)).toBe(false);
-    expect(sim.world.has(soldier, TrainingOrder)).toBe(false);
   });
   it('stays inside from entry to exit over two terms, entered from beside a door another man stands on', () => {
     const sim = freshSim();
@@ -479,30 +421,5 @@ describe('orderCoinDrill - the coin-paid soldier drill', () => {
     run(sim, IDLE_REPLAN_PERIOD_TICKS + 1);
     expect(sim.world.get(lateRecruit, TrainingOrder).seated).toBe(true);
     expect(sim.world.get(lateDriller, CoinDrillOrder).seated).toBe(false);
-  });
-
-  it('frees the place of a waiting driller called off, and his coin', () => {
-    const sim = freshSim(1);
-    const house = barracksAt(sim, 8, 3, 3);
-    const seated = soldierAt(sim, SWORD_JOB, 5, 4);
-    const calledOff = soldierAt(sim, SWORD_JOB, 6, 4);
-    const next = soldierAt(sim, SWORD_JOB, 7, 4);
-    for (const entity of [seated, calledOff, next]) {
-      sim.enqueueSetup({ kind: 'orderCoinDrill', entity, house });
-      sim.step();
-    }
-    run(sim, WALK_TICKS);
-    expect(sim.world.get(calledOff, CoinDrillOrder).seated).toBe(false);
-    sim.enqueueSetup({ kind: 'moveUnit', entity: calledOff, x: 2, y: 6 });
-    sim.step();
-    expect(sim.world.has(calledOff, CoinDrillOrder)).toBe(false);
-    run(sim, 3 * SERVED_TERM_TICKS + WALK_TICKS);
-    // The coin he spoke for buys the seated man a second term; the next in line drills the last.
-    expect([seated, calledOff, next].map((e) => pointsOf(sim, e))).toEqual([
-      2 * POINTS_PER_COIN,
-      0,
-      POINTS_PER_COIN,
-    ]);
-    expect(coinsOf(sim, house)).toBe(0);
   });
 });

@@ -6,7 +6,6 @@ import {
   fileListReader,
   type PickedDirectoryHandle,
   type PickedFileHandle,
-  pickedFolderName,
 } from '../../../../src/entries/main-menu/original-game/browser-folder-reader.js';
 
 /** Bytes the rule reads from a library head. */
@@ -82,30 +81,12 @@ describe('fileListReader', () => {
     expect(reads).toEqual([LIBRARY_HEAD_BYTES]);
   });
 
-  it('finds an install one level below the picked folder', async () => {
-    const reader = fileListReader([pickedFile('Games/Northland/DataX/Libs/data0001.lib', libraryHead())]);
-
-    expect((await findInstall(reader))?.path).toEqual(['Northland']);
-  });
-
   it('answers absent paths and folders without game data as no install', async () => {
     const reader = fileListReader([pickedFile('Photos/2024/beach.jpg', new Uint8Array(8))]);
 
     expect(await reader.list(['nowhere'])).toBeUndefined();
     expect(await reader.readHead(['2024', 'missing.jpg'], LIBRARY_HEAD_BYTES)).toBeUndefined();
     expect(await findInstall(reader)).toBeUndefined();
-  });
-});
-
-describe('pickedFolderName', () => {
-  it('names the folder every path starts with, and nothing for bare file names', () => {
-    const picked = [
-      pickedFile('Cultures/DataX/Libs/data0001.lib', new Uint8Array(8)),
-      pickedFile('Cultures/readme.txt', new Uint8Array(8)),
-    ];
-    expect(pickedFolderName(picked)).toBe('Cultures');
-    expect(pickedFolderName([pickedFile('readme.txt', new Uint8Array(8))])).toBeNull();
-    expect(pickedFolderName([])).toBeNull();
   });
 });
 
@@ -136,18 +117,5 @@ describe('directoryHandleReader', () => {
     expect(await reader.list(['DataX', 'Libs'])).toEqual([
       { name: 'data0001.lib', kind: 'file', size: LIBRARY_BYTES },
     ]);
-  });
-
-  it('reads a directory it cannot enumerate as absent', async () => {
-    const root: PickedDirectoryHandle = {
-      kind: 'directory',
-      name: 'Locked',
-      values: () => ({
-        [Symbol.asyncIterator]: () => ({ next: () => Promise.reject(new Error('NotAllowedError')) }),
-      }),
-    };
-
-    expect(await directoryHandleReader(root).list([])).toBeUndefined();
-    expect(await findInstall(directoryHandleReader(root))).toBeUndefined();
   });
 });

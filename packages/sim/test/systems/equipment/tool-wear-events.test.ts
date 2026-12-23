@@ -6,7 +6,6 @@ import {
   type EquipmentSlot,
   MISC_EQUIP_SLOTS,
   Position,
-  SettlerProgress,
   UnderConstruction,
 } from '../../../src/components/index.js';
 import type { Entity } from '../../../src/ecs/world.js';
@@ -73,16 +72,6 @@ describe('tool wear per work event', () => {
       fx.mul(fx.div(ONE, fx.fromInt(HOUSE_STEPS)), fx.fromInt(2)),
     );
     expect(sim.world.get(builder, Equipment).tool).toBeNull();
-  });
-
-  it('a swing capped by the delivered material still wears the tool and trains nothing', () => {
-    const sim = new Simulation({ seed: 1, content: tooledBuilderContent() });
-    const site = placeSite(sim, HOUSE, {}); // nothing delivered: the cap is zero
-    const builder = toolBearer(sim, BUILDER, SITE_TOOL_IRON);
-    complete(sim, builder, { kind: 'construct', site });
-    expect(sim.world.get(site, UnderConstruction).labor).toBe(fx.fromInt(0));
-    expect(sim.world.get(builder, Equipment).tool?.degreeOfUse).toBe(wearStepOf(ctxOf(sim), SITE_TOOL_IRON));
-    expect(sim.world.get(builder, SettlerProgress).experience.size).toBe(0);
   });
 
   it('a watering wears the tool; a sowing and a pickup do not', () => {

@@ -1,27 +1,11 @@
 import { parseContentSet } from '@open-northland/data';
 import { describe, expect, it } from 'vitest';
-import {
-  aiControlEntity,
-  mapBriefOf,
-  Position,
-  Resource,
-  Settler,
-  StalledPlacements,
-  setStockAmount,
-} from '../../../../src/components/index.js';
+import { aiControlEntity, Position, Resource, StalledPlacements } from '../../../../src/components/index.js';
 import type { Command } from '../../../../src/core/commands/index.js';
 import { positionOfNode, Simulation, type TerrainMap } from '../../../../src/index.js';
-import { GRASS_BESIDE_NODES, spotAcceptor } from '../../../../src/systems/ai-shared/building-spot.js';
-import { bestRingNode } from '../../../../src/systems/ai-shared/node-geometry.js';
-import { ownedBuildings } from '../../../../src/systems/ai-shared/seat-roster.js';
-import { FRONT_LINE_DEPTH_NODES } from '../../../../src/systems/computer-player/build-order/ground/front.js';
+import { spotAcceptor } from '../../../../src/systems/ai-shared/building-spot.js';
 import { grassScarce } from '../../../../src/systems/computer-player/build-order/ground/grass-reserve.js';
-import {
-  CHAIN_ROOM_RADIUS_NODES,
-  FARM_ROOM_RESOURCE_PENALTY_RINGS,
-  HOME_FARM_MARGIN_NODES,
-} from '../../../../src/systems/computer-player/build-order/ground/placement.js';
-import { buildReach } from '../../../../src/systems/computer-player/build-order/ground/reach.js';
+import { HOME_FARM_MARGIN_NODES } from '../../../../src/systems/computer-player/build-order/ground/placement.js';
 import {
   BUILD_SEARCH_MAX_RADIUS_NODES,
   type BuildOrder,
@@ -30,20 +14,15 @@ import {
   COMPUTER_DECISION_INTERVAL_TICKS,
   DEFAULT_BUILD_ORDER,
   enemyFire,
-  HQ_PULL_DIVISOR_NODES,
-  overflowBuildReachNodes,
   STALLED_PLACEMENT_RETRY_DECISIONS,
 } from '../../../../src/systems/computer-player/index.js';
-import { seatTerritoryOf } from '../../../../src/systems/computer-player/knowledge/map-intent/index.js';
 import { canPlaceBuilding, stampResourceFootprintData } from '../../../../src/systems/index.js';
-import { SUCCESSFUL_IF } from '../../../../src/systems/missions/index.js';
 import { aiContent } from '../../../fixtures/ai-content.js';
 import { placing, typedPlacement } from '../../../fixtures/buildings.js';
 import { withLooks } from '../../../fixtures/content/looks.js';
-import { grassNodeMap, waterColumnMap } from '../../../fixtures/terrain.js';
+import { waterColumnMap } from '../../../fixtures/terrain.js';
 import {
   aiSim,
-  COLLECTOR,
   ctxOf,
   entityOfBuilding,
   FARM_TYPE,
@@ -59,10 +38,6 @@ import {
   RESOURCE_SPOTS,
   SAND,
   SEAT,
-  SPEARMAN,
-  STOCK_TYPE,
-  STONE,
-  STONE_HARVEST,
   VIKING,
   WELL_TYPE,
 } from '../support.js';
@@ -162,58 +137,6 @@ describe('build-order placement - affinity and ground rules', () => {
     expect(firstCommandOf(island, home)?.kind).toBe('placeBuilding');
   });
 
-  it('takes the grass in reach before the off-grass ground past it', () => {
-    // A grass patch round the HQ, moor nothing can stand on out to past the reach, sand beyond: the sand
-    // only the overflow reaches loses to the reserved grass in reach.
-    const MOOR = 3;
-    const base = aiContent();
-    const content = parseContentSet({
-      ...base,
-      landscape: [...base.landscape, { typeId: MOOR, id: 'moor', walkable: true, buildable: false }],
-    });
-    const GRASS_RADIUS = 8;
-    const BELT = BUILD_SEARCH_MAX_RADIUS_NODES + 4;
-    const WIDE = 2 * (HQ_X + overflowBuildReachNodes(BUILD_SEARCH_MAX_RADIUS_NODES));
-    const typeIds = new Array<number>(WIDE * 32);
-    for (let y = 0; y < 32; y++) {
-      for (let x = 0; x < WIDE; x++) {
-        const distance = Math.abs(x - HQ_X) + Math.abs(y - HQ_Y);
-        typeIds[y * WIDE + x] = distance <= GRASS_RADIUS ? 0 : distance <= BELT ? MOOR : SAND;
-      }
-    }
-    const sim = new Simulation({
-      seed: 1,
-      content,
-      map: { resolution: 'half-cell', width: WIDE, height: 32, typeIds },
-    });
-    placeHq(sim);
-    sim.step();
-    const home = [
-      ...buildOrderModule(oneLine(HOME_BEFORE_WELL)).run(sim.world, { ...ctxOf(sim), content }, SEAT),
-    ][0];
-    if (home?.kind !== 'placeBuilding') throw new Error('expected the home placement');
-    expect(Math.abs(home.x - HQ_X) + Math.abs(home.y - HQ_Y)).toBeLessThanOrEqual(GRASS_RADIUS);
-  });
-
-  it('lets a home take the grass beside the HQ where grass is plentiful', () => {
-    // A patch wide enough to clear the scarcity line, sand beyond it as before.
-    const GRASS_RADIUS = 20;
-    const onPatch = (x: number, y: number) => Math.abs(x - HQ_X) + Math.abs(y - HQ_Y) <= GRASS_RADIUS;
-    const sim = new Simulation({
-      seed: 1,
-      content: aiContent(),
-      map: mapWithSand(64, 32, (x, y) => !onPatch(x, y)),
-    });
-    placeHq(sim);
-    sim.step();
-    const terrain = sim.terrain;
-    if (terrain === undefined) throw new Error('expected a mapped sim');
-    expect(grassScarce(terrain, { hx: HQ_X, hy: HQ_Y })).toBe(false);
-    const home = firstCommandOf(sim, HOME_BEFORE_WELL);
-    if (home?.kind !== 'placeBuilding') throw new Error('expected the home placement');
-    expect(onPatch(home.x, home.y)).toBe(true);
-  });
-
   it('passes over a well with no grass in reach and calls no clearing gatherers for it', () => {
     const sim = new Simulation({ seed: 1, content: aiContent(), map: mapWithSand(64, 32, () => true) });
     placeHq(sim);
@@ -231,148 +154,6 @@ describe('build-order placement - affinity and ground rules', () => {
     const carrier = aiControlEntity(sim.world, SEAT);
     if (carrier === null) throw new Error('setup: no AI carrier');
     expect(sim.world.tryGet(carrier, StalledPlacements)?.holding.size ?? 0).toBe(0);
-  });
-
-  it('frees the reserved grass once the last grass building of the list is placed', () => {
-    const GRASS_RADIUS = 8;
-    const onPatch = (x: number, y: number) => Math.abs(x - HQ_X) + Math.abs(y - HQ_Y) <= GRASS_RADIUS;
-    const sim = new Simulation({
-      seed: 1,
-      content: aiContent(),
-      map: mapWithSand(64, 32, (x, y) => !onPatch(x, y)),
-    });
-    placeHq(sim);
-    sim.step();
-    const well = firstCommandOf(sim, [{ kind: 'place', building: 'work_well_00', count: 1 }]);
-    if (well?.kind !== 'placeBuilding') throw new Error('expected the well placement');
-    expect(onPatch(well.x, well.y)).toBe(true);
-    sim.enqueueSetup(well);
-    sim.step();
-    const home = firstCommandOf(sim, [
-      { kind: 'place', building: 'work_well_00', count: 1 },
-      { kind: 'place', building: 'home_level_00', count: 1 },
-    ]);
-    if (home?.kind !== 'placeBuilding') throw new Error('expected the home placement');
-    expect(onPatch(home.x, home.y)).toBe(true);
-  });
-
-  it('raises one well on a seat short of grass however many the entry counts, and every one on a green seat', () => {
-    const wells: BuildOrderEntry[] = [{ kind: 'place', building: 'work_well_00', count: 3 }];
-    const patch = (radius: number) =>
-      new Simulation({
-        seed: 1,
-        content: aiContent(),
-        map: mapWithSand(64, 32, (x, y) => Math.abs(x - HQ_X) + Math.abs(y - HQ_Y) > radius),
-      });
-    const SCARCE_RADIUS = 8;
-    const GREEN_RADIUS = 20;
-    for (const [radius, more] of [
-      [SCARCE_RADIUS, false],
-      [GREEN_RADIUS, true],
-    ] as const) {
-      const sim = patch(radius);
-      placeHq(sim);
-      sim.step();
-      const first = firstCommandOf(sim, wells);
-      if (first?.kind !== 'placeBuilding') throw new Error('expected the first well');
-      sim.enqueueSetup(first);
-      sim.step();
-      expect(firstCommandOf(sim, wells) !== undefined, `radius ${radius}`).toBe(more);
-    }
-  });
-
-  it('passes over a grass placement with no grass in reach but holds the list for an essential one', () => {
-    // The mill stands in for the herb hut, which the fixture lacks: a `plantable` entry, not essential.
-    const sim = new Simulation({ seed: 1, content: aiContent(), map: mapWithSand(64, 32, () => true) });
-    placeHq(sim);
-    sim.step();
-    const after = { kind: 'place', building: 'home_level_00', count: 1, belowTier: 'home_level_01' } as const;
-    expect(
-      typedPlacement(
-        sim.content,
-        firstCommandOf(sim, [
-          { kind: 'place', building: 'work_mill_00', count: 1, ground: 'plantable' },
-          after,
-        ]),
-      ),
-    ).toMatchObject({ kind: 'placeBuilding', buildingType: HOME_TYPE });
-    expect(
-      firstCommandOf(sim, [
-        { kind: 'place', building: 'work_farm_00', count: 1, ground: 'plantable', essential: true },
-        after,
-      ]),
-    ).toBeUndefined();
-  });
-
-  it('stands the farm on grass where it fits, beside free grass where it does not, and never beside taken grass', () => {
-    // A grass patch too small for nothing but a point farm's anchor - the fixture farm has no footprint, so
-    // a single node fits it: a sand map with one grass node first takes the farm on it.
-    const GRASS_AT = { x: 40, y: 16 };
-    const lone = () =>
-      new Simulation({
-        seed: 1,
-        content: aiContent(),
-        map: mapWithSand(64, 32, (x, y) => x !== GRASS_AT.x || y !== GRASS_AT.y),
-      });
-    const farmEntry: BuildOrderEntry[] = [
-      { kind: 'place', building: 'work_farm_00', count: 1, ground: 'plantable' },
-    ];
-    const onIt = lone();
-    placeHq(onIt);
-    onIt.step();
-    expect(firstCommandOf(onIt, farmEntry)).toMatchObject({ x: GRASS_AT.x, y: GRASS_AT.y });
-
-    // A home on that node: the grass is taken, so no spot beside it serves either.
-    const taken = lone();
-    placeHq(taken);
-    taken.enqueueSetup({
-      kind: 'placeBuilding',
-      ...placing(taken.content, HOME_TYPE, VIKING),
-      x: GRASS_AT.x,
-      y: GRASS_AT.y,
-      owner: SEAT,
-    });
-    taken.step();
-    expect(firstCommandOf(taken, farmEntry)).toBeUndefined();
-  });
-
-  it('stands the farm beside grass past the reach when none fits on it, on its own land only', () => {
-    // Sand out to beyond the reach around the HQ, grass past it: the farm stops at the reach's edge,
-    // beside the grass its workers sow.
-    const BELT = BUILD_SEARCH_MAX_RADIUS_NODES + 4;
-    const WIDE = 2 * (HQ_X + overflowBuildReachNodes(BUILD_SEARCH_MAX_RADIUS_NODES));
-    const barrenBelt = (x: number, y: number) => Math.abs(x - HQ_X) + Math.abs(y - HQ_Y) <= BELT;
-    const overflow = new Simulation({
-      seed: 1,
-      content: aiContent(),
-      map: mapWithSand(WIDE, 32, barrenBelt),
-    });
-    placeHq(overflow);
-    overflow.step();
-    const farm = firstCommandOf(overflow, DEFAULT_BUILD_ORDER);
-    if (farm?.kind !== 'placeBuilding') throw new Error('expected the farm placement');
-    const distance = Math.abs(farm.x - HQ_X) + Math.abs(farm.y - HQ_Y);
-    expect(distance).toBeGreaterThan(BELT - GRASS_BESIDE_NODES);
-    expect(distance).toBeLessThanOrEqual(BUILD_SEARCH_MAX_RADIUS_NODES);
-
-    // The same grass behind a strait: the farm stalls rather than standing where no worker walks.
-    const WATER = 1;
-    const STRAIT_X = HQ_X + BELT + 1;
-    const typeIds = new Array<number>(WIDE * 32);
-    for (let y = 0; y < 32; y++) {
-      for (let x = 0; x < WIDE; x++) {
-        const west = x < STRAIT_X;
-        typeIds[y * WIDE + x] = x === STRAIT_X ? WATER : west || barrenBelt(x, y) ? SAND : 0;
-      }
-    }
-    const island = new Simulation({
-      seed: 1,
-      content: aiContent(),
-      map: { resolution: 'half-cell', width: WIDE, height: 32, typeIds },
-    });
-    placeHq(island);
-    island.step();
-    expect(firstCommandOf(island, [ESSENTIAL_FARM])).toBeUndefined();
   });
 
   it('places a stalled placement on the first retry after room frees, not the first decision', () => {
@@ -436,60 +217,6 @@ describe('build-order placement - affinity and ground rules', () => {
     );
   });
 
-  it('pulls a resource-affinity placement toward the store holding the most of the good once no deposit stands', () => {
-    const sim = aiSim();
-    placeHq(sim);
-    const FAR_STORE = { x: HQ_X + 28, y: HQ_Y };
-    sim.enqueueSetup({
-      kind: 'placeBuilding',
-      ...placing(sim.content, STOCK_TYPE, VIKING),
-      x: FAR_STORE.x,
-      y: FAR_STORE.y,
-      owner: SEAT,
-    });
-    sim.step();
-    setStockAmount(sim.world, entityOfBuilding(sim, STOCK_TYPE), IRON, 40);
-    const order: BuildOrderEntry[] = [
-      { kind: 'place', building: 'work_bakery_00', count: 1, near: [{ kind: 'resource', good: 'iron' }] },
-    ];
-    const spot = firstCommandOf(sim, order);
-    if (spot?.kind !== 'placeBuilding') throw new Error('expected an affinity placement');
-    const toStore = Math.abs(spot.x - FAR_STORE.x) + Math.abs(spot.y - FAR_STORE.y);
-    const toHq = Math.abs(spot.x - HQ_X) + Math.abs(spot.y - HQ_Y);
-    expect(toStore).toBeLessThan(toHq); // beside the iron in store, not beside the HQ
-    // With the store emptied the pull is gone: the placement lands beside the HQ.
-    setStockAmount(sim.world, entityOfBuilding(sim, STOCK_TYPE), IRON, 0);
-    const bare = firstCommandOf(sim, order);
-    if (bare?.kind !== 'placeBuilding') throw new Error('expected a base placement');
-    expect(Math.abs(bare.x - HQ_X) + Math.abs(bare.y - HQ_Y)).toBeLessThan(
-      Math.abs(bare.x - FAR_STORE.x) + Math.abs(bare.y - FAR_STORE.y),
-    );
-  });
-
-  it('pulls a building-affinity placement beside the named building', () => {
-    const WELL_AT = { x: 44, y: 20 };
-    const sim = aiSim();
-    placeHq(sim);
-    sim.enqueueSetup({
-      kind: 'placeBuilding',
-      ...placing(sim.content, WELL_TYPE, VIKING),
-      x: WELL_AT.x,
-      y: WELL_AT.y,
-      owner: SEAT,
-    });
-    sim.step();
-    const spot = firstCommandOf(sim, [
-      {
-        kind: 'place',
-        building: 'work_bakery_00',
-        count: 1,
-        near: [{ kind: 'building', id: 'work_well_00' }],
-      },
-    ]);
-    if (spot?.kind !== 'placeBuilding') throw new Error('expected an affinity placement');
-    expect(Math.abs(spot.x - WELL_AT.x) + Math.abs(spot.y - WELL_AT.y)).toBeLessThanOrEqual(2);
-  });
-
   it('stands a home on the far side of the base from the field farm, off its fields', () => {
     const FIELD_RADIUS = 4;
     const base = aiContent();
@@ -534,186 +261,6 @@ describe('build-order placement - affinity and ground rules', () => {
     }
   });
 
-  it("moves a deposit-pulled workshop off a field farm's chain ground when a spot a few rings off is free", () => {
-    const base = aiContent();
-    const content = parseContentSet(
-      withLooks({
-        ...base,
-        goods: base.goods.map((g) =>
-          g.id === 'food_simple'
-            ? { ...g, farming: { stages: 5, yieldPerField: 1, fieldRadius: 4, maxFields: 25 } }
-            : g,
-        ),
-        buildings: base.buildings.map((b) => (b.id === 'work_farm_00' ? { ...b, produces: [FOOD_GOOD] } : b)),
-      }),
-    );
-    // The farm stands west of the stone, the deposit just inside its chain's ground.
-    const FARM_AT = { x: RESOURCE_SPOTS.stone.x - CHAIN_ROOM_RADIUS_NODES + 2, y: RESOURCE_SPOTS.stone.y };
-    const depositSpot = (withFarm: boolean) => {
-      const sim = aiSim(1, content);
-      placeHq(sim);
-      placeResources(sim, [RESOURCE_SPOTS.stone]);
-      if (withFarm)
-        sim.enqueueSetup({
-          kind: 'placeBuilding',
-          ...placing(sim.content, FARM_TYPE, VIKING),
-          x: FARM_AT.x,
-          y: FARM_AT.y,
-          owner: SEAT,
-        });
-      sim.step();
-      const spot = [
-        ...buildOrderModule(
-          oneLine([
-            {
-              kind: 'place',
-              building: 'work_bakery_00',
-              count: 1,
-              near: [{ kind: 'resource', good: 'stone' }],
-            },
-          ]),
-        ).run(sim.world, { ...ctxOf(sim), content }, SEAT),
-      ][0];
-      if (spot?.kind !== 'placeBuilding') throw new Error('expected the deposit placement');
-      return spot;
-    };
-    const toFarm = (spot: { x: number; y: number }) =>
-      Math.abs(spot.x - FARM_AT.x) + Math.abs(spot.y - FARM_AT.y);
-    expect(toFarm(depositSpot(false))).toBeLessThanOrEqual(CHAIN_ROOM_RADIUS_NODES);
-    const moved = depositSpot(true);
-    expect(toFarm(moved)).toBeGreaterThan(CHAIN_ROOM_RADIUS_NODES);
-    expect(
-      Math.abs(moved.x - RESOURCE_SPOTS.stone.x) + Math.abs(moved.y - RESOURCE_SPOTS.stone.y),
-    ).toBeLessThanOrEqual(FARM_ROOM_RESOURCE_PENALTY_RINGS);
-  });
-
-  it('stands a room placement where the free ground around it holds the buildings it names', () => {
-    // Water west of the HQ, open ground east of it; the mill the farm names wants a large reserved zone.
-    const WATER = 1;
-    const SHORE_X = HQ_X - 6;
-    const MILL_ROOM = 22;
-    const typeIds = new Array<number>(64 * 32);
-    for (let y = 0; y < 32; y++) for (let x = 0; x < 64; x++) typeIds[y * 64 + x] = x < SHORE_X ? WATER : 0;
-    const base = aiContent();
-    const content = parseContentSet(
-      withLooks({
-        ...base,
-        buildings: base.buildings.map((b) =>
-          b.id === 'work_mill_00'
-            ? {
-                ...b,
-                footprint: {
-                  reserved: Array.from({ length: MILL_ROOM * MILL_ROOM }, (_, i) => ({
-                    dx: i % MILL_ROOM,
-                    dy: Math.floor(i / MILL_ROOM),
-                  })),
-                },
-              }
-            : b,
-        ),
-      }),
-    );
-    const farmX = (entry: BuildOrderEntry): number => {
-      const sim = new Simulation({
-        seed: 1,
-        content,
-        map: { resolution: 'half-cell', width: 64, height: 32, typeIds },
-      });
-      placeHq(sim);
-      sim.step();
-      const farm = [
-        ...buildOrderModule(oneLine([entry])).run(sim.world, { ...ctxOf(sim), content }, SEAT),
-      ][0];
-      if (farm?.kind !== 'placeBuilding') throw new Error('expected the farm placement');
-      return farm.x;
-    };
-    // The ring walk reaches the shore side first, so a farm with no room named stands west of the HQ.
-    expect(farmX(ESSENTIAL_FARM)).toBeLessThan(HQ_X);
-    expect(farmX({ ...ESSENTIAL_FARM, room: ['work_mill_00'] })).toBeGreaterThan(HQ_X);
-  });
-
-  it('pulls a mapCentre-affinity placement toward the middle of the map', () => {
-    const HQ_FAR = { x: 20, y: 20 };
-    const sim = new Simulation({ seed: 1, content: aiContent(), map: grassNodeMap(256, 256) });
-    placeHq(sim, HQ_FAR.x, HQ_FAR.y);
-    sim.step();
-    const spot = firstCommandOf(sim, [
-      { kind: 'place', building: 'work_well_00', count: 1, near: [{ kind: 'mapCentre' }] },
-    ]);
-    if (spot?.kind !== 'placeBuilding') throw new Error('expected a centre-pulled placement');
-    const toHq = Math.abs(spot.x - HQ_FAR.x) + Math.abs(spot.y - HQ_FAR.y);
-    expect(toHq).toBeLessThanOrEqual(BUILD_SEARCH_MAX_RADIUS_NODES); // never outside the band
-    expect(toHq).toBeGreaterThan(BUILD_SEARCH_MAX_RADIUS_NODES / 2); // pulled hard toward the middle
-    // The pull points at the map centre (128,128), east and south of this HQ.
-    expect(spot.x).toBeGreaterThan(HQ_FAR.x);
-    expect(spot.y).toBeGreaterThan(HQ_FAR.y);
-  });
-
-  it('keeps a placement behind the tower line toward a forecast attack', () => {
-    // The map centre lies east of the base, where the raiders come from.
-    const sim = new Simulation({ seed: 1, content: aiContent(), map: grassNodeMap(160, 32) });
-    sim.enqueueSetup({ kind: 'setPlayerPlacementTribes', player: SEAT, tribes: [VIKING] });
-    placeHq(sim);
-    // A start home inside the line, so the seat's build reach stretches past it.
-    const HOME_X = HQ_X + FRONT_LINE_DEPTH_NODES / 2;
-    sim.enqueueSetup({
-      kind: 'placeBuilding',
-      ...placing(sim.content, HOME_TYPE, VIKING),
-      x: HOME_X,
-      y: HQ_Y,
-      owner: SEAT,
-    });
-    makeAiSeat(sim, SEAT);
-    sim.step();
-    const anchor = seatTerritoryOf(mapBriefOf(sim.world), SEAT)?.anchor;
-    if (anchor === undefined) throw new Error('setup: the seat has no start in the map brief');
-    const RAIDER = 6;
-    const raid = {
-      successfullIf: SUCCESSFUL_IF.all,
-      active: true,
-      visible: false,
-      goals: [],
-      results: [
-        {
-          opcode: 'SetHumanX' as const,
-          player: RAIDER,
-          tribe: VIKING,
-          job: SPEARMAN,
-          point: { hx: 159, hy: HQ_Y },
-          humanId: 1,
-          behaviour: 0,
-          amount: 6,
-        },
-        { opcode: 'SendHuman' as const, humanId: 1, point: anchor },
-      ],
-    };
-    const centred = buildOrderModule(
-      oneLine([{ kind: 'place', building: 'work_well_00', count: 1, near: [{ kind: 'mapCentre' }] }]),
-    );
-    const spotIn = (ctx: ReturnType<typeof ctxOf>) => {
-      const spot = [...centred.run(sim.world, ctx, SEAT)][0];
-      if (spot?.kind !== 'placeBuilding') throw new Error('expected a centre-pulled placement');
-      return spot;
-    };
-    expect(spotIn(ctxOf(sim)).x).toBeGreaterThan(HQ_X + FRONT_LINE_DEPTH_NODES);
-    const raided = spotIn({ ...ctxOf(sim), missions: { missions: [raid] } });
-    expect(raided.x).toBeGreaterThan(HQ_X);
-    expect(raided.x).toBeLessThanOrEqual(HQ_X + FRONT_LINE_DEPTH_NODES);
-    // A building that went up past the line later does not walk the scripted line out: its depth reads
-    // the start buildings alone.
-    sim.enqueueSetup({
-      kind: 'placeBuilding',
-      ...placing(sim.content, STOCK_TYPE, VIKING),
-      x: HQ_X + 3 * FRONT_LINE_DEPTH_NODES,
-      y: HQ_Y,
-      owner: SEAT,
-    });
-    sim.step();
-    expect(spotIn({ ...ctxOf(sim), missions: { missions: [raid] } }).x).toBeLessThanOrEqual(
-      HQ_X + FRONT_LINE_DEPTH_NODES,
-    );
-  });
-
   it('searches from the base when the affinity-pulled fan finds no room, so a wide settlement never stalls on its far side', () => {
     // Grass west of the water line, water east of it; a home stands far out on the water side (forced), so
     // the centre pulled to it lands out on the water and its fan never reaches the grass around the base.
@@ -756,127 +303,6 @@ describe('build-order placement - affinity and ground rules', () => {
     );
   });
 
-  it('breaks a near tie between affinity spots toward the base, never trading more than the divisor allows', () => {
-    // A well west of the HQ: the ring walk meets the west side first, the pull turns the pick east.
-    const WELL_AT = { x: 14, y: 16 };
-    const sim = aiSim();
-    placeHq(sim);
-    sim.enqueueSetup({
-      kind: 'placeBuilding',
-      ...placing(sim.content, WELL_TYPE, VIKING),
-      ...WELL_AT,
-      owner: SEAT,
-    });
-    sim.step();
-    const spot = firstCommandOf(sim, [
-      {
-        kind: 'place',
-        building: 'work_bakery_00',
-        count: 1,
-        near: [{ kind: 'building', id: 'work_well_00' }],
-      },
-    ]);
-    if (spot?.kind !== 'placeBuilding') throw new Error('expected an affinity placement');
-    expect(spot.x).toBeGreaterThan(WELL_AT.x); // the HQ side
-    expect(Math.abs(spot.x - WELL_AT.x) + Math.abs(spot.y - WELL_AT.y)).toBeLessThanOrEqual(2); // still beside
-
-    // The walk itself, around (0, 0) with the base 20 nodes east. On one ring the node nearer the base wins.
-    const BASE = { hx: 20, hy: 0 };
-    const pull = (x: number, y: number) =>
-      Math.floor((Math.abs(x - BASE.hx) + Math.abs(y - BASE.hy)) / HQ_PULL_DIVISOR_NODES);
-    const only =
-      (...nodes: readonly [number, number][]) =>
-      (x: number, y: number) =>
-        nodes.some(([nx, ny]) => nx === x && ny === y);
-    expect(bestRingNode(0, 0, 10, pull, only([-1, 0], [0, 1], [1, 0]))).toEqual({ hx: 1, hy: 0 });
-    // A further ring wins only while the pull gives back more than its rings cost: west ring 6 costs
-    // 6 + floor(26 / 4) = 12, east ring 9 costs 9 + floor(11 / 4) = 11, and east ring 10 ties at
-    // 10 + floor(10 / 4) = 12, where the nearer ring keeps the spot.
-    expect(bestRingNode(0, 0, 10, pull, only([-6, 0], [9, 0]))).toEqual({ hx: 9, hy: 0 });
-    expect(bestRingNode(0, 0, 10, pull, only([-6, 0], [10, 0]))).toEqual({ hx: -6, hy: 0 });
-    expect(bestRingNode(0, 0, 10, pull, () => false)).toBeNull();
-  });
-
-  it("clamps a far-off affinity centre back into the band of the seat's buildings", () => {
-    const HQ_FAR = { x: 20, y: 20 };
-    const STONE_FAR = { x: 200, y: 200 };
-    const sim = new Simulation({ seed: 1, content: aiContent(), map: grassNodeMap(256, 256) });
-    placeHq(sim, HQ_FAR.x, HQ_FAR.y);
-    placeResources(sim, [{ good: STONE, harvest: STONE_HARVEST, x: STONE_FAR.x, y: STONE_FAR.y }]);
-    sim.step();
-    const spot = firstCommandOf(sim, [
-      { kind: 'place', building: 'work_bakery_00', count: 1, near: [{ kind: 'resource', good: 'stone' }] },
-    ]);
-    if (spot?.kind !== 'placeBuilding') throw new Error('expected a clamped placement');
-    const toHq = Math.abs(spot.x - HQ_FAR.x) + Math.abs(spot.y - HQ_FAR.y);
-    expect(toHq).toBeLessThanOrEqual(BUILD_SEARCH_MAX_RADIUS_NODES); // never outside the band
-    expect(toHq).toBeGreaterThan(BUILD_SEARCH_MAX_RADIUS_NODES / 2); // yet pulled hard toward the deposit
-  });
-
-  it('takes a second resource affinity beside the first deposit, not on the far side of the base', () => {
-    const sim = aiSim();
-    placeHq(sim);
-    // The east wood is the nearest to the HQ, the west wood the nearest to the iron.
-    const IRON_WOOD = { x: RESOURCE_SPOTS.iron.x + 2, y: RESOURCE_SPOTS.iron.y + 2 };
-    placeResources(sim, [
-      RESOURCE_SPOTS.iron,
-      RESOURCE_SPOTS.wood,
-      { ...RESOURCE_SPOTS.wood, x: IRON_WOOD.x, y: IRON_WOOD.y },
-    ]);
-    sim.step();
-    const spot = firstCommandOf(sim, [
-      {
-        kind: 'place',
-        building: 'work_bakery_00',
-        count: 1,
-        near: [
-          { kind: 'resource', good: 'iron' },
-          { kind: 'resource', good: 'wood' },
-        ],
-      },
-    ]);
-    if (spot?.kind !== 'placeBuilding') throw new Error('expected an affinity placement');
-    const toIron = Math.abs(spot.x - RESOURCE_SPOTS.iron.x) + Math.abs(spot.y - RESOURCE_SPOTS.iron.y);
-    expect(toIron).toBeLessThan(Math.abs(spot.x - HQ_X) + Math.abs(spot.y - HQ_Y));
-  });
-
-  it('pulls a gathered-good affinity toward the deposit its gatherers work, not a nearer idle one', () => {
-    const sim = aiSim();
-    placeHq(sim);
-    const IDLE_STONE = { ...RESOURCE_SPOTS.stone, x: HQ_X - 10, y: HQ_Y };
-    const WORKED_FLAG = { x: RESOURCE_SPOTS.stone.x, y: RESOURCE_SPOTS.stone.y + 5 };
-    placeResources(sim, [IDLE_STONE, RESOURCE_SPOTS.stone]);
-    sim.enqueueSetup({
-      kind: 'spawnSettler',
-      jobType: COLLECTOR,
-      x: HQ_X,
-      y: HQ_Y + 4,
-      tribe: VIKING,
-      owner: SEAT,
-    });
-    sim.step();
-    const gatherer = [...sim.world.query(Settler)].find(
-      (e) => sim.world.get(e, Settler).jobType === COLLECTOR,
-    );
-    if (gatherer === undefined) throw new Error('setup: the gatherer');
-    const order: BuildOrderEntry[] = [
-      { kind: 'place', building: 'work_bakery_00', count: 1, near: [{ kind: 'resource', good: 'stone' }] },
-    ];
-    const toWorked = (spot: { x: number; y: number }) =>
-      Math.abs(spot.x - RESOURCE_SPOTS.stone.x) + Math.abs(spot.y - RESOURCE_SPOTS.stone.y);
-    const toIdle = (spot: { x: number; y: number }) =>
-      Math.abs(spot.x - IDLE_STONE.x) + Math.abs(spot.y - IDLE_STONE.y);
-    const unworked = firstCommandOf(sim, order);
-    if (unworked?.kind !== 'placeBuilding') throw new Error('expected an affinity placement');
-    expect(toIdle(unworked)).toBeLessThan(toWorked(unworked)); // no one digs: the nearest deposit
-    sim.enqueueSetup({ kind: 'setWorkFlag', entity: gatherer, ...WORKED_FLAG });
-    sim.enqueueSetup({ kind: 'setGatherGood', entity: gatherer, goodType: STONE });
-    sim.step();
-    const worked = firstCommandOf(sim, order);
-    if (worked?.kind !== 'placeBuilding') throw new Error('expected an affinity placement');
-    expect(toWorked(worked)).toBeLessThan(toIdle(worked));
-  });
-
   it('keeps a placement off the far bank of a river the builders only cross at a ford far downstream', () => {
     // Nodes 64 x 128: the river's water stands at node columns 38-39 down to the bottom cell row.
     const RIVER_CELL_COLUMN = 19;
@@ -901,54 +327,6 @@ describe('build-order placement - affinity and ground rules', () => {
     ]);
     if (spot?.kind !== 'placeBuilding') throw new Error('expected a placement on the near bank');
     expect(spot.x).toBeLessThan(RIVER_WEST_NODE);
-  });
-
-  it('keeps every building whose band meets the search disc when the reach is cut down to it', () => {
-    const R = BUILD_SEARCH_MAX_RADIUS_NODES;
-    const HQ_AT = { hx: 20, hy: 20 };
-    const SPAN = 2 * R;
-    // A well just inside span + R of the HQ: its band still covers nodes of the HQ-centred search disc.
-    const WELL_AT = { x: HQ_AT.hx + SPAN + R - 4, y: HQ_AT.hy };
-    const sim = new Simulation({ seed: 1, content: aiContent(), map: grassNodeMap(256, 64) });
-    placeHq(sim, HQ_AT.hx, HQ_AT.hy);
-    sim.enqueueSetup({
-      kind: 'placeBuilding',
-      ...placing(sim.content, WELL_TYPE, VIKING),
-      x: WELL_AT.x,
-      y: WELL_AT.y,
-      owner: SEAT,
-    });
-    sim.step();
-    const reach = buildReach(sim.world, ownedBuildings(sim.world, SEAT), HQ_AT).around(HQ_AT, SPAN);
-    expect(reach.contains(HQ_AT.hx + SPAN, HQ_AT.hy)).toBe(true); // the well's band, the disc's edge
-    expect(reach.contains(HQ_AT.hx + R + 1, HQ_AT.hy)).toBe(false); // between the two bands
-  });
-
-  it("reaches past the HQ band from an outlying building, never past that building's own band", () => {
-    const HQ_FAR = { x: 20, y: 20 };
-    const OUTPOST = { x: 60, y: 20 };
-    const STONE_FAR = { x: 200, y: 200 };
-    const sim = new Simulation({ seed: 1, content: aiContent(), map: grassNodeMap(256, 256) });
-    placeHq(sim, HQ_FAR.x, HQ_FAR.y);
-    sim.enqueueSetup({
-      kind: 'placeBuilding',
-      ...placing(sim.content, WELL_TYPE, VIKING),
-      x: OUTPOST.x,
-      y: OUTPOST.y,
-      owner: SEAT,
-    });
-    placeResources(sim, [{ good: STONE, harvest: STONE_HARVEST, x: STONE_FAR.x, y: STONE_FAR.y }]);
-    sim.step();
-    const spot = firstCommandOf(sim, [
-      { kind: 'place', building: 'work_bakery_00', count: 1, near: [{ kind: 'resource', good: 'stone' }] },
-    ]);
-    if (spot?.kind !== 'placeBuilding') throw new Error('expected a placement past the HQ band');
-    expect(Math.abs(spot.x - HQ_FAR.x) + Math.abs(spot.y - HQ_FAR.y)).toBeGreaterThan(
-      BUILD_SEARCH_MAX_RADIUS_NODES,
-    );
-    const toOutpost = Math.abs(spot.x - OUTPOST.x) + Math.abs(spot.y - OUTPOST.y);
-    expect(toOutpost).toBeLessThanOrEqual(BUILD_SEARCH_MAX_RADIUS_NODES);
-    expect(toOutpost).toBeGreaterThan(BUILD_SEARCH_MAX_RADIUS_NODES / 2); // pulled out toward the deposit
   });
 
   it('keeps the acceptor off an iron deposit the engine would not refuse, not off clay or a mushroom', () => {

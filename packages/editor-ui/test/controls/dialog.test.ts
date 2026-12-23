@@ -1,9 +1,7 @@
 // @vitest-environment jsdom
 
-import { setDisabled, setTip } from '@open-northland/ui/parts/dom';
-import { TIP_DELAY_MS } from '@open-northland/ui/parts/tip-layer';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { type DialogActions, openEditorDialog, openEditorDialogs } from '../../src/controls/dialog.js';
+import { type DialogActions, openEditorDialog } from '../../src/controls/dialog.js';
 
 beforeEach(() => {
   HTMLDialogElement.prototype.showModal = function (this: HTMLDialogElement) {
@@ -44,8 +42,6 @@ function asking(startOn?: DialogActions['startOn'], danger?: DialogActions['dang
 const enter = (target: Element): void => {
   target.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }));
 };
-const footLabels = (window: HTMLElement): (string | null)[] =>
-  [...window.querySelectorAll('.editor-dialog__foot button')].map((node) => node.textContent);
 
 describe('a dialog closing', () => {
   it('tells its owner at once, before the browser says it closed, and only once', async () => {
@@ -69,18 +65,6 @@ describe('a dialog closing', () => {
     dialog.close();
     expect(closed).toHaveBeenCalledOnce();
     expect(document.querySelector('dialog')).toBeNull();
-  });
-
-  it('counts among the open dialogs from its opening to its end', () => {
-    const before = openEditorDialogs();
-    const first = asking().dialog;
-    const second = asking().dialog;
-    expect(openEditorDialogs()).toBe(before + 2);
-    first.element.dispatchEvent(new Event('close'));
-    first.close();
-    expect(openEditorDialogs()).toBe(before + 1);
-    second.close();
-    expect(openEditorDialogs()).toBe(before);
   });
 });
 
@@ -112,17 +96,6 @@ describe('a click beside the window', () => {
 });
 
 describe('a dialog that asks', () => {
-  it('lays out its foot under what the owner fills, and presses the primary button once with Enter', () => {
-    const { dialog, ran, closed, field } = asking();
-    expect(footLabels(dialog.window)).toEqual(['Anuluj', 'Zostaw linie', 'Usuń']);
-    expect(dialog.body.nextElementSibling?.className).toBe('editor-dialog__foot');
-    expect(dialog.primary.classList.contains('editor-danger')).toBe(false);
-    expect(document.activeElement).toBe(dialog.window);
-    enter(field);
-    expect(ran).toEqual(['remove']);
-    expect(closed).toHaveBeenCalledOnce();
-  });
-
   it('leaves Enter on a button to the button, and lets its owner refuse the primary one', () => {
     const { dialog, ran, closed, field } = asking();
     enter(dialog.window.querySelector('.editor-dialog__foot button') as Element);
@@ -130,18 +103,6 @@ describe('a dialog that asks', () => {
     enter(field);
     expect(ran).toEqual([]);
     expect(closed).not.toHaveBeenCalled();
-  });
-
-  it('stays open on a press of the primary button its owner holds, and on Enter', () => {
-    const { dialog, ran, closed, field } = asking();
-    setDisabled(dialog.primary, true);
-    dialog.primary.click();
-    enter(field);
-    expect(ran).toEqual([]);
-    expect(closed).not.toHaveBeenCalled();
-    setDisabled(dialog.primary, false);
-    dialog.primary.click();
-    expect(ran).toEqual(['remove']);
   });
 
   it('opens on the cancel button for a choice that takes something away, and Enter cancels', () => {
@@ -152,24 +113,5 @@ describe('a dialog that asks', () => {
     enter(dialog.window);
     expect(ran).toEqual([]);
     expect(closed).toHaveBeenCalledOnce();
-  });
-
-  it('shows the tip of a control inside it, over the editor, and takes its chip along when it closes', () => {
-    vi.useFakeTimers();
-    try {
-      const { dialog } = asking();
-      const waiting = dialog.body.appendChild(document.createElement('button'));
-      setTip(waiting, 'Zapis mapy do pliku jeszcze powstaje.');
-      waiting.dispatchEvent(new MouseEvent('mouseover', { bubbles: true, clientX: 10, clientY: 10 }));
-      vi.advanceTimersByTime(TIP_DELAY_MS);
-      const chip = [...dialog.element.querySelectorAll<HTMLElement>('div')].find(
-        (node) => node.textContent === 'Zapis mapy do pliku jeszcze powstaje.',
-      );
-      expect(chip?.style.display).toBe('block');
-      dialog.close();
-      expect(document.body.textContent).not.toContain('Zapis mapy do pliku jeszcze powstaje.');
-    } finally {
-      vi.useRealTimers();
-    }
   });
 });

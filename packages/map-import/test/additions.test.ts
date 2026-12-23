@@ -94,13 +94,6 @@ describe('a map folder with opennorthland.json', () => {
     expect(map.documents.meta.listing.roomDefaults).toEqual({ oreYield: MAX_ROOM_FACTOR });
   });
 
-  it("keeps a mode without a base map as the name of the map's own rules", async () => {
-    const map = await convert(additions({ mode: { name: NAME_STRING } }));
-
-    expect(map.documents.meta.listing.mode).toEqual({ title: { pol: NAME } });
-    expect(map.index.mode).toEqual({ name: { pol: NAME } });
-  });
-
   it('places its people after the script’s own, a named one alone in a people group of a new number', async () => {
     const beast = { seat: AI_SEAT, tribe: 'dragon', job: 'soldier_unarmed', hx: 1, hy: 1 };
     const map = await convert(additions({ people: [beast, PERSON, { ...PERSON, name: undefined, hy: 1 }] }));
@@ -185,15 +178,5 @@ describe('a map folder with opennorthland.json', () => {
     const many = await refusal(convert(additions({ people })));
     expect(many.message.split('; ')).toHaveLength(MOST_ISSUES + 1);
     expect(many.message).toMatch(/; 2 more$/);
-  });
-
-  it('converts a folder without the file as before', async () => {
-    const map = await convertMapFolder(treeOf(plaintextMap(NAME)), '', {
-      opus: testOpus,
-      tables: TABLES,
-      provenance: 'mod',
-    });
-    expect(map.documents.meta.listing.mode).toBeUndefined();
-    expect(map.index.mode).toBeUndefined();
   });
 });

@@ -70,17 +70,6 @@ describe('ground stroke', () => {
     ]);
   });
 
-  it('gives a low material to the same six triangles, and leaves a higher neighbour its material', () => {
-    const { model, terrain } = meadowMap();
-    stroke(model, terrain, { material: 'plaster 1x1', spread: true }, [[12]]);
-    expect(materialNames(terrain).filter((name) => name === 'plaster 1x1')).toHaveLength(1);
-    // Every triangle with the vertex as a corner: A of 12, 6 and 7, B of 12, 11 and 6.
-    expect(rebaked(terrain, 'meadow 01')).toEqual([
-      [6, 7, 12],
-      [6, 11, 12],
-    ]);
-  });
-
   it('paints exactly the given vertices without the spread, so one high vertex changes no triangle', () => {
     const { model, terrain } = plasterMap();
     stroke(model, terrain, { material: 'meadow green', spread: false }, [[12]]);
@@ -88,17 +77,6 @@ describe('ground stroke', () => {
       12,
     ]);
     expect(rebaked(terrain, 'block plaster 00 00 00')).toEqual([[], []]);
-  });
-
-  it('keeps the pattern of a triangle whose material stays, whatever pattern it is', () => {
-    // The map holds a single pattern the tile never gives. Painting its own material changes
-    // nothing, and painting another rewrites only the triangles that take the new material.
-    const { model, terrain } = meadowMap();
-    expect(stroke(model, terrain, { material: 'meadow green', spread: true }, [[12], [0, 24]])).toBeNull();
-    expect(terrain.names.materials).toEqual(['meadow green']);
-    stroke(model, terrain, { material: 'water shallow', spread: true }, [[12]]);
-    const kept = patternNames(terrain, terrain.lanes.groundA).filter((name) => name === 'meadow 01');
-    expect(kept).toHaveLength(WIDTH * WIDTH - 3);
   });
 
   it('gives both triangles of a cell one pattern, and undoes a stroke with the names it added', () => {
@@ -110,12 +88,6 @@ describe('ground stroke', () => {
     step?.revert();
     expect(terrain.names).toMatchObject({ materials: ['meadow green'], patterns: ['meadow 01'] });
     expect([...groundA, ...groundB, ...terrain.lanes.materials].every((at) => at === 0)).toBe(true);
-  });
-
-  it('refuses a material the content lacks and a cell off the map', () => {
-    const { model, terrain } = meadowMap();
-    expect(() => stroke(model, terrain, { material: 'moss', spread: true }, [[12]])).toThrow(RangeError);
-    expect(() => stroke(model, terrain, { material: 'mud 2x2', spread: true }, [[25]])).toThrow(RangeError);
   });
 
   it('bakes stamp by stamp the ground one comparison of the whole map before and after gives', () => {

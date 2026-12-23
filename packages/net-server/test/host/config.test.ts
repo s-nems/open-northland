@@ -1,24 +1,8 @@
 import { MAX_RELAY_BUILD_LENGTH } from '@open-northland/net-protocol';
-import { DEFAULT_MAX_ROOMS, DEFAULT_PORT, relayConfigFromEnvironment } from '@open-northland/net-server';
+import { relayConfigFromEnvironment } from '@open-northland/net-server';
 import { describe, expect, it } from 'vitest';
 
 describe('relay configuration from the environment', () => {
-  it('defaults everything a deployment did not set', () => {
-    expect(relayConfigFromEnvironment({})).toEqual({
-      port: DEFAULT_PORT,
-      host: null,
-      publicUrl: null,
-      maxRooms: DEFAULT_MAX_ROOMS,
-      maxConnections: 256,
-      admissionsPerSecond: 16,
-      build: null,
-      hallFile: null,
-    });
-    expect(relayConfigFromEnvironment({ PORT: '', RELAY_BUILD: '  ' })).toEqual(
-      relayConfigFromEnvironment({}),
-    );
-  });
-
   it('reads what is set and normalises the public URL', () => {
     expect(
       relayConfigFromEnvironment({

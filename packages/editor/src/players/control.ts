@@ -64,8 +64,16 @@ export function planOf(script: ScriptDocument, seat: Seat): ComputerSeat | undef
 
 /** What the lobby lets a person and the machine do with a seat (MAP-FORMAT.md "Seats and the lobby"). */
 export function seatEligibility(script: ScriptDocument, entry: SeatEntry) {
-  const allowed = lobbyRow(script, entry.seat)?.allowed.map((control) => SEAT_PLAYER_TYPES[control]);
-  return mapSlotEligibility(SEAT_PLAYER_TYPES[entry.control], allowed);
+  const row = lobbyRow(script, entry.seat);
+  return mapSlotEligibility(
+    SEAT_PLAYER_TYPES[entry.control],
+    row === undefined
+      ? undefined
+      : {
+          allowed: row.allowed.map((control) => SEAT_PLAYER_TYPES[control]),
+          ...(row.noIdle === true ? { noIdle: row.noIdle } : {}),
+        },
+  );
 }
 
 /**
@@ -91,30 +99,35 @@ export function shownControl(script: ScriptDocument, kind: MapKind, entry: SeatE
   return kind === 'skirmish' && control === 'human' ? 'room' : control;
 }
 
-/** What the lobby may do with a seat a person may take that nobody takes, besides leaving it idle: hand
- *  it to the computer, or leave it out of the match with everything it owns. */
+/** What the lobby may do with a seat a person may take that nobody takes: hand it to the computer, leave
+ *  it out of the match with everything it owns, or leave it idle. Idle stays allowed while neither of
+ *  the others is. */
 export interface RoomOffers {
   readonly computer: boolean;
   readonly empty: boolean;
+  readonly idle: boolean;
 }
 
 /** The {@link RoomOffers} of a seat a person may take; null for any other seat, whose lobby mode the
  *  map fixes. */
 export function roomOffers(script: ScriptDocument, entry: SeatEntry): RoomOffers | null {
-  const { claimable, aiAllowed, noneAllowed } = seatEligibility(script, entry);
-  return claimable ? { computer: aiAllowed, empty: noneAllowed } : null;
+  const { claimable, aiAllowed, noneAllowed, idleAllowed } = seatEligibility(script, entry);
+  return claimable ? { computer: aiAllowed, empty: noneAllowed, idle: idleAllowed } : null;
 }
 
-/** `script` with the lobby row of `seat`, a seat a person may take, offering a person and `offers`;
- *  the same script for any other seat or offers it already has. */
+/** `script` with the lobby row of `seat`, a seat a person may take, offering a person and `offers`, idle
+ *  kept while it offers nothing else; the same script for any other seat or offers it already has. */
 export function setRoomOffers(script: ScriptDocument, seat: Seat, offers: RoomOffers): ScriptDocument {
   const entry = script.seats.find((row) => row.seat === seat);
   const held = entry === undefined ? null : roomOffers(script, entry);
-  if (held === null || (held.computer === offers.computer && held.empty === offers.empty)) return script;
+  const noIdle = !offers.idle && (offers.computer || offers.empty);
+  const same =
+    held !== null && held.computer === offers.computer && held.empty === offers.empty && held.idle !== noIdle;
+  if (held === null || same) return script;
   const allowed: LobbyControl[] = ['human'];
   if (offers.computer) allowed.push('computer');
   if (offers.empty) allowed.push('none');
-  return withLobbyRow(script, seat, allowed);
+  return withLobbyRow(script, seat, allowed, noIdle);
 }
 
 /** A blank plan: the computer runs every module and the plan holds no line. */
@@ -131,23 +144,31 @@ export function isBlankPlan(plan: ComputerSeat): boolean {
   );
 }
 
-/** `script` with the seat's lobby row `allowed`, or without any row of it for undefined; a missing
- *  table is made for a row. */
+/** `script` with the seat's lobby row `allowed`, barring idle with `noIdle`, or without any row of it for
+ *  undefined; a missing table is made for a row. */
 function withLobbyRow(
   script: ScriptDocument,
   seat: Seat,
   allowed: readonly LobbyControl[] | undefined,
+  noIdle = false,
 ): ScriptDocument {
   const lobby = script.lobby;
   const held = lobby?.offers.filter((offer) => offer.seat === seat) ?? [];
+  const first = held[0];
   const same =
     allowed === undefined
       ? held.length === 0
-      : held.length === 1 && sameControls(held[0]?.allowed ?? [], allowed);
+      : held.length === 1 &&
+        first !== undefined &&
+        sameControls(first.allowed, sortedControls(allowed)) &&
+        (first.noIdle === true) === noIdle;
   if (same) return script;
   if (lobby === undefined && allowed === undefined) return script;
   const others = (lobby?.offers ?? []).filter((offer) => offer.seat !== seat);
-  const row = allowed === undefined ? [] : [{ seat, allowed: sortedControls(allowed) }];
+  const row =
+    allowed === undefined
+      ? []
+      : [{ seat, allowed: sortedControls(allowed), ...(noIdle ? { noIdle: true as const } : {}) }];
   const offers = [...others, ...row].sort((a, b) => a.seat - b.seat);
   return { ...script, lobby: { ...(lobby ?? EMPTY_LOBBY), offers } };
 }
