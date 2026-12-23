@@ -135,7 +135,7 @@ export function createMapsMenu(frame: HTMLElement, anchor: HTMLButtonElement, de
       popover.close();
       actions.remove(id);
     });
-    const field = quietTextField(element('input', 'editor-scope__field'));
+    const field = quietTextField(element('input', 'editor-textfield editor-scope__field'));
     field.type = 'text';
     field.maxLength = MAX_TITLE_CHARS;
     field.setAttribute('aria-label', said.title);

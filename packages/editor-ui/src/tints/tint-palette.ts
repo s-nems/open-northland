@@ -185,7 +185,7 @@ export function createTintPalette(
     const label = tintName(own, colour);
     swatch.setAttribute('aria-label', label);
     setTip(swatch, label);
-    swatch.append(element('i', 'editor-swatch__chip'));
+    swatch.append(element('i', 'editor-groundchip editor-swatch__chip'));
     paint(swatch);
     setAttribute(swatch, 'aria-pressed', String(colour === chosen));
     swatch.addEventListener('click', () => pick(colour));
@@ -200,7 +200,7 @@ export function createTintPalette(
         : formatMessage(things.sampleThing, { thing: nameOf(material) });
     chip.setAttribute('aria-label', label);
     setTip(chip, label);
-    chip.append(element('i', 'editor-swatch__chip'));
+    chip.append(element('i', 'editor-groundchip editor-swatch__chip'));
     chip.addEventListener('click', () => showOn(material));
     return chip;
   };

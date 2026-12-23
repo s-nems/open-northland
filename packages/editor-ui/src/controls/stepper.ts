@@ -39,9 +39,9 @@ export function createStepper(words: EditorMessages['players']['start'], spec: S
   const note = createNote();
   const { range, value } = spec;
   const min = range.min ?? 0;
-  const less = button('editor-stepper__button', GLYPH.minus);
-  const more = button('editor-stepper__button', GLYPH.plus);
-  const field = quietTextField(element('input', 'editor-stepper__field'));
+  const less = button('editor-square-button editor-stepper__button', GLYPH.minus);
+  const more = button('editor-square-button editor-stepper__button', GLYPH.plus);
+  const field = quietTextField(element('input', 'editor-textfield editor-stepper__field'));
   field.type = 'text';
   field.inputMode = 'numeric';
   field.value = String(value);

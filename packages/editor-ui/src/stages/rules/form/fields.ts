@@ -100,7 +100,7 @@ function typedInput(
   className: string,
   settle: (input: HTMLInputElement) => void,
 ): HTMLInputElement {
-  const input = quietTextField(element('input', `editor-form__input ${className}`));
+  const input = quietTextField(element('input', `editor-textfield editor-form__input ${className}`));
   input.type = 'text';
   return typedField(input, key, label, settle);
 }
@@ -111,7 +111,10 @@ function typedLines(
   label: string,
   settle: (input: HTMLTextAreaElement) => void,
 ): HTMLTextAreaElement {
-  const input = element('textarea', 'editor-form__input editor-form__text editor-form__lines');
+  const input = element(
+    'textarea',
+    'editor-textfield editor-form__input editor-form__text editor-form__lines',
+  );
   input.rows = TEXT_LINES_SHOWN;
   input.spellcheck = false;
   return typedField(input, key, label, settle);

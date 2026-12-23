@@ -108,7 +108,7 @@ export function createIdentity(
   const keyed = (control: HTMLElement, part: Parameters<typeof rowKey>[1], seat: Seat): void =>
     control.setAttribute(KEY_ATTRIBUTE, rowKey(seat, part));
 
-  const name = quietTextField(element('input', 'editor-players__name'));
+  const name = quietTextField(element('input', 'editor-textfield editor-players__name'));
   name.type = 'text';
   name.spellcheck = false;
   const nameNote = createNote();

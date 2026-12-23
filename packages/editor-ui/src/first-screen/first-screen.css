@@ -130,14 +130,6 @@
 }
 .on-hud .editor-first__chip {
   align-self: stretch;
-  height: 28px;
-  border: 1px solid #0009;
-  border-radius: 2px;
-  /* The ground's own pattern, scaled to cover the chip, over its mean colour. */
-  background-color: var(--editor-ground, #0004);
-  background-position: center;
-  background-repeat: no-repeat;
-  background-size: cover;
 }
 .on-hud .editor-first__custom {
   margin-top: 8px;

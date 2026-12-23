@@ -45,7 +45,7 @@ function rangedField(
   { held: first, takesEmpty }: { readonly held: number | null; readonly takesEmpty: boolean },
   onCommit: (value: number | null) => void,
 ): OptionalNumberField {
-  const input = quietTextField(element('input', 'editor-number'));
+  const input = quietTextField(element('input', 'editor-textfield editor-number'));
   input.type = 'number';
   // It sets the brush, not the map.
   input.dataset.toolSetting = '';

@@ -90,12 +90,12 @@ export function createTopBar(
     writeStored(name, stored);
   });
   takeBackOnEscape(name, () => stored);
-  const versions = button('editor-top__versions editor-versions-button', SHELL_GLYPH.history);
+  const versions = button('editor-top__versions editor-topchip editor-versions-button', SHELL_GLYPH.history);
   const versionsLabel = element('span', 'editor-versions-button__label');
   versions.append(versionsLabel);
   setHidden(versions, true);
   map.append(name, versions, refusal);
-  const scope = button('editor-top__scope editor-scope');
+  const scope = button('editor-top__scope editor-topchip editor-scope');
 
   const save = button('editor-top__save editor-save');
   const agent = button('editor-top__agent editor-agent');

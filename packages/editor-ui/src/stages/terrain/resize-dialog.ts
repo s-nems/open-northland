@@ -101,7 +101,7 @@ export function openResizeDialog(deps: ResizeDialogDeps): { close(): void } {
     const wrap = element('label', 'editor-resize__field');
     const caption = element('span', '');
     write(caption, label);
-    const input = quietTextField(element('input', 'editor-number editor-resize__number'));
+    const input = quietTextField(element('input', 'editor-textfield editor-number editor-resize__number'));
     input.type = 'text';
     input.inputMode = 'numeric';
     input.value = String(value);

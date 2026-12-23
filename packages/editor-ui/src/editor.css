@@ -69,3 +69,14 @@
   text-decoration: underline;
   text-underline-offset: 3px;
 }
+/* A sample of a ground on its choice: the ground's own pattern, scaled to cover the chip, over its mean
+   colour. */
+.on-hud .editor-groundchip {
+  height: 28px;
+  border: 1px solid #0009;
+  border-radius: 2px;
+  background-color: var(--editor-ground, #0004);
+  background-position: center;
+  background-repeat: no-repeat;
+  background-size: cover;
+}

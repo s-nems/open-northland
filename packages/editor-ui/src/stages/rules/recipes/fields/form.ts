@@ -142,8 +142,8 @@ export function textField(
   multiline = false,
 ): FormControl & { readonly input: HTMLInputElement | HTMLTextAreaElement } {
   const input = multiline
-    ? element('textarea', 'editor-form__input editor-recipe__text')
-    : quietTextField(element('input', 'editor-form__input editor-form__text'));
+    ? element('textarea', 'editor-textfield editor-form__input editor-recipe__text')
+    : quietTextField(element('input', 'editor-textfield editor-form__input editor-form__text'));
   if (input instanceof HTMLInputElement) input.type = 'text';
   input.setAttribute(KEY_ATTRIBUTE, key);
   input.setAttribute('aria-label', label);

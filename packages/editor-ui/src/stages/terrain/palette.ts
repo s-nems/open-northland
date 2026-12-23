@@ -73,7 +73,7 @@ export function groundSwatch(
   const swatch = button('editor-swatch');
   swatch.dataset.ground = material;
   swatch.tabIndex = -1;
-  const chip = element('i', 'editor-swatch__chip');
+  const chip = element('i', 'editor-groundchip editor-swatch__chip');
   const name = element('span', '');
   const ground = groundName(words, material);
   write(name, ground);
