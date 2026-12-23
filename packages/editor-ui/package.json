@@ -43,6 +43,6 @@
   "devDependencies": {
     "@open-northland/net-protocol": "*",
     "fake-indexeddb": "^6.2.9",
-    "fflate": "0.8.3"
+    "fflate": "0.8.4"
   }
 }
