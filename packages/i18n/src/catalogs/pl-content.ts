@@ -1049,6 +1049,11 @@ export const plContent = {
       summary:
         'Trzy niedźwiedzie pasą się poza zasięgiem. Miecznicy wysłani na jednego prawym klikiem lub atakiem w marszu uderzają, cywile tylko podchodzą; Shift + prawy klik na kolejnych niedźwiedziach kolejkuje ataki jeden po drugim.',
     },
+    'druid-bear': {
+      title: 'Druid niedźwiedź',
+      summary:
+        'Linia skryptu zmienia druida w niedźwiedzia na starcie; zaznacz go i wydawaj mu rozkazy ruchu, ataku i postawy jak żołnierzowi. Drugi druid po kilku sekundach staje się niedźwiedziem, a potem znów osobą.',
+    },
     'wolf-pack': {
       title: 'Wataha wilków',
       summary:

@@ -1,6 +1,7 @@
 import { MISSION_BEHAVIOUR } from '@open-northland/data';
 import {
   Age,
+  AnimalForm,
   AttackOrder,
   Building,
   Engagement,
@@ -257,7 +258,7 @@ export class EngagementSpecs {
           : owned &&
               !ordered &&
               stance.mode === MILITARY_MODE.IGNORE &&
-              isFighterJob(ctx.content, attacker.jobType)
+              (isFighterJob(ctx.content, attacker.jobType) || world.has(e, AnimalForm))
             ? 'ignore'
             : 'advance';
     this.input ??= { e, here, attacker, weapon, bank, givenUp, anchor, kind, post: stance.post };
@@ -582,8 +583,8 @@ type PickTier = (world: World, ctx: SystemContext, index: CombatIndex, t: Entity
 const PICK_TIERS: readonly PickTier[] = [
   (world, ctx, index, t) => isPriorityCombatTarget(world, ctx, t, index.firingNow),
   (world, _ctx, index, t) => world.has(t, Building) && !index.isLowPriorityBuilding(t),
-  (world, _ctx, _index, t) => isWildlife(world, t),
-  (world, _ctx, _index, t) => world.has(t, Person),
+  (world, _ctx, _index, t) => isWildlife(world, t) && !world.has(t, AnimalForm),
+  (world, _ctx, _index, t) => world.has(t, Person) || world.has(t, AnimalForm),
   (world, _ctx, _index, t) => world.has(t, Vehicle),
   (world, _ctx, _index, t) => world.has(t, Building),
 ];

@@ -1,6 +1,7 @@
 import { MISSION_BEHAVIOUR } from '@open-northland/data';
 import {
   AiOrder,
+  AnimalForm,
   AttackOrder,
   Carrying,
   CurrentAtomic,
@@ -33,6 +34,7 @@ import { clearNavState, isTravelling, redirectRoute } from '../movement/nav-stat
 import { faceToward } from '../movement/turning.js';
 import {
   isAnimalTribe,
+  isControlledAnimal,
   isFighterJob,
   isHunterJob,
   MILITARY_MODE,
@@ -136,7 +138,7 @@ export function engageCombatant(
       disengage(world, e);
       return;
     }
-    if (ignoresCombat(ctx, stance, attacker)) {
+    if (ignoresCombat(world, ctx, e, stance, attacker)) {
       disengage(world, e);
       return;
     }
@@ -330,7 +332,7 @@ function liveAttackOrder(
       !strayedPastLeash(world, ctx.terrain, order.leash, order.target);
     if (!holds) {
       const owner = world.tryGet(e, Owner);
-      if (owner !== undefined && !isFighterJob(ctx.content, attacker.jobType)) {
+      if (owner !== undefined && !isFighterJob(ctx.content, attacker.jobType) && !world.has(e, AnimalForm)) {
         noteDrivenOff(world, owner.player, order.target);
       }
       world.remove(e, AttackOrder);
@@ -384,12 +386,19 @@ function resolveFleeState(
 /** The passive stance auto-engages only a fighter's in-reach enemies. A hunter is exempt too: predation is
  *  an economic drive independent of the military mode, so it falls through to the engage path under a
  *  predation-only filter. */
-function ignoresCombat(ctx: SystemContext, stance: CombatantStance, attacker: SettlerIdentity): boolean {
+function ignoresCombat(
+  world: World,
+  ctx: SystemContext,
+  e: Entity,
+  stance: CombatantStance,
+  attacker: SettlerIdentity,
+): boolean {
   return (
     stance.mode === MILITARY_MODE.IGNORE &&
     !stance.ordered &&
     !isHunterJob(ctx.content, attacker.jobType) &&
-    !isFighterJob(ctx.content, attacker.jobType)
+    !isFighterJob(ctx.content, attacker.jobType) &&
+    !isControlledAnimal(world, e)
   );
 }
 

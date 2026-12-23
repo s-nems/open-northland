@@ -183,6 +183,11 @@ farm, while the stock farmer keeps slaughtering cattle and the farm's leather gr
 chicken, lion, wolf and bear. The lion, wolf and bear forms have soldiers nearby for observing their
 combat motions; the sheep and chicken forms remain clear for inspecting their idle and walk poses.
 
+`?scene=druid-bear` turns one of your druids into a bear by script at the start and stands a sheep to
+the east as a target. Select the bear and give it move, attack and stance orders like a soldier; its
+name and owner stay its own. A second druid turns into a bear after a few seconds and back into a
+person again.
+
 `?scene=army-control` starts 1000 swordsmen with one attack-move gesture. Box-select the company,
 redirect it across the clearing, and switch between movement and attack-move. All members should
 respond together, allowing for their existing turns, collisions and combat. Shift deliberately

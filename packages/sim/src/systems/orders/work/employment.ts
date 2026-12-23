@@ -42,7 +42,7 @@ import { detachBeforeOrder } from '../../vehicles/crew.js';
 import { groupPlacementOrder } from '../group-placement.js';
 import {
   deferOrderDuringAtomic,
-  isOrderableSettler,
+  isPersonOrderable,
   isTradeAssignable,
   mayChangeTrade,
   supersedeStandingOrders,
@@ -198,7 +198,7 @@ export function assignBuilder(
   command: Extract<Command, { kind: 'assignBuilder' }>,
 ): void {
   const e = command.entity;
-  if (!isOrderableSettler(world, e)) return;
+  if (!isPersonOrderable(world, e)) return;
   if (world.has(e, Age)) return; // a growing child's job class is GrowthSystem's, not the player's
   const site = command.site;
   if (!world.isAlive(site)) return;
@@ -250,7 +250,7 @@ export function unassignBuilder(
   command: Extract<Command, { kind: 'unassignBuilder' }>,
 ): void {
   const e = command.entity;
-  if (!isOrderableSettler(world, e)) return;
+  if (!isPersonOrderable(world, e)) return;
   // Never pinned nor on a road or wall run - nothing to release.
   if (world.tryGet(e, SiteAssignment)?.pinned !== true && !world.has(e, BuildMode)) return;
   releaseSiteClaim(world, e);

@@ -1,6 +1,7 @@
 import { ANIMAL_FLAG, HOUSE_BEHAVIOUR, type WeaponArrowBlock } from '@open-northland/data';
 import {
   Age,
+  AnimalForm,
   FatalBlow,
   frostFromDamage,
   Health,
@@ -263,9 +264,10 @@ export function resolveCombatHit(
   if (!survives) {
     spawnCarcasses(world, ctx, attacker, target);
     // The side that struck is credited as the cleanup reaps the target; a hunted animal counts nowhere.
-    if (!isWildlife(world, target)) world.add(target, FatalBlow, { player: side ?? UNOWNED_KEY });
+    if (!isWildlife(world, target) || world.has(target, AnimalForm))
+      world.add(target, FatalBlow, { player: side ?? UNOWNED_KEY });
     // Only humans are counted: a razed house belongs to no kill tally a goal reads.
-    if (world.has(target, Person)) recordHumanKill(world, side);
+    if (world.has(target, Person) || world.has(target, AnimalForm)) recordHumanKill(world, side);
   } else {
     // All reactions are applied after the caller's loop.
     if (dealt > 0) {

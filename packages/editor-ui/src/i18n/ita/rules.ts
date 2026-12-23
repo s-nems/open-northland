@@ -1310,6 +1310,8 @@ export const rules = {
       },
       setPeopleFightExperience:
         "imposta l'esperienza in combattimento del gruppo {people} a {fightPoints} punti",
+      turnPeopleIntoAnimals: 'trasforma le persone del gruppo {people} in animali: {species}',
+      turnAnimalsIntoPeople: 'trasforma gli animali del gruppo {animals} di nuovo in persone',
       setCounter: 'imposta il contatore {counter} a {value}',
       movePlace: 'sposta il luogo {place} dove si trova ora il gruppo {group}',
       addToCounter: {
@@ -1815,6 +1817,8 @@ export const rules = {
         setPeopleFrostBlows: 'gelo ghiaccio congelare freddo colpi',
         setAnimalsHoldPlace: 'animale animali mantieni posizione fermo resta guardia posto',
         setPeopleFightExperience: 'esperienza combattimento veterano addestramento xp',
+        turnPeopleIntoAnimals: 'animale animali forma trasformare muta mutazione persona persone ritorno',
+        turnAnimalsIntoPeople: 'animale animali forma trasformare muta mutazione persona persone ritorno',
         setCounter: 'contatore variabile punteggio azzera imposta',
         movePlace: 'luogo posizione coordinate ricorda dove sposta',
         addToCounter: 'contatore variabile punteggio aumenta diminuisci conta sottrai moltiplica dividi metà',

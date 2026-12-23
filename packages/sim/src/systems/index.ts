@@ -40,6 +40,7 @@ export * from './progression/index.js';
 export * from './readviews/index.js';
 export * from './settlers/atomics/system.js';
 export * from './settlers/planner/system.js';
+export * from './settlers/shapeshift.js';
 export * from './signposts/index.js';
 export * from './social/index.js';
 export * from './spatial/metric.js';

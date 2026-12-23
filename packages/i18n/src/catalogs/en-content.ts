@@ -1051,6 +1051,11 @@ export const enContent = {
       summary:
         'Three bears graze out of reach. Swordsmen sent at one with a right click or an attack-move strike it, civilians only walk there; Shift + right click on each bear queues the strikes one after another.',
     },
+    'druid-bear': {
+      title: 'Druid bear',
+      summary:
+        'A scripted line turns a druid into a bear at the start; select it and give it move, attack and stance orders like a soldier. A second druid turns into a bear after a few seconds and back into a person again.',
+    },
     'wolf-pack': {
       title: 'Wolf pack',
       summary:

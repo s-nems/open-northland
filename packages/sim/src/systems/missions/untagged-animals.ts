@@ -1,9 +1,9 @@
-import { isWildlife, MissionObjectId, Person, Settler } from '../../components/index.js';
+import { AnimalForm, isWildlife, MissionObjectId, Person, Settler } from '../../components/index.js';
 import { insertSortedById, ownId, removeSortedById } from '../../core/sorted-id.js';
 import type { ChangeFeed, Entity, World } from '../../ecs/world.js';
 
 /** The stores whose membership decides whether a unit is an animal never given a mission object id. */
-const DECIDING_STORES = [Settler, Person, MissionObjectId];
+const DECIDING_STORES = [Settler, Person, MissionObjectId, AnimalForm];
 
 interface UntaggedAnimals {
   readonly feed: ChangeFeed;

@@ -17,7 +17,7 @@ import { atomicDuration } from '../readviews/animations.js';
 import { isScoutJob, settlerIdentity } from '../readviews/index.js';
 import { canPlaceSignpost } from '../signposts/index.js';
 import { recordAiOrder } from './ai-lifecycle.js';
-import { deferOrderDuringAtomic, isOrderableSettler } from './guards.js';
+import { deferOrderDuringAtomic, isPersonOrderable } from './guards.js';
 import { moveUnit } from './movement.js';
 
 /**
@@ -42,7 +42,7 @@ export function placeSignpost(
   const terrain = ctx.terrain;
   if (terrain === undefined) return false; // mapless sim: no cells to erect on
   const e = command.entity;
-  if (!isOrderableSettler(world, e)) return false;
+  if (!isPersonOrderable(world, e)) return false;
   if (!isScoutJob(ctx.content, world.get(e, Settler).jobType)) return false; // only scouts erect signposts
   const goal = terrain.nodeAtClamped(command.x, command.y);
   const player = world.get(e, Owner).player;

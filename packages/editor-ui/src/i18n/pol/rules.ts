@@ -1290,6 +1290,8 @@ export const rules = {
         off: 'niech zwierzęta z grupy {animals} znów chodzą swobodnie',
       },
       setPeopleFightExperience: 'ustaw ludziom z grupy {people} doświadczenie w walce na {fightPoints} pkt',
+      turnPeopleIntoAnimals: 'zamień ludzi z grupy {people} w zwierzęta: {species}',
+      turnAnimalsIntoPeople: 'zamień zwierzęta z grupy {animals} z powrotem w ludzi',
       setCounter: 'ustaw licznik {counter} na {value}',
       movePlace: 'przenieś miejsce {place} tam, gdzie stoi teraz grupa {group}',
       addToCounter: {
@@ -1793,6 +1795,8 @@ export const rules = {
         setPeopleFrostBlows: 'mróz lód lodowe ciosy zamrożenie chłód',
         setAnimalsHoldPlace: 'zwierzę zwierzęta trzymaj pozycja stój pilnuj miejsce stoi',
         setPeopleFightExperience: 'doświadczenie walka weteran trening wprawa xp',
+        turnPeopleIntoAnimals: 'zwierzę zwierzęta zmiana kształt przemiana zamień człowiek ludzie powrót',
+        turnAnimalsIntoPeople: 'zwierzę zwierzęta zmiana kształt przemiana zamień człowiek ludzie powrót',
         setCounter: 'licznik zmienna wynik wyzeruj ustaw',
         movePlace: 'miejsce pozycja współrzędne zapamiętaj gdzie przesuń przenieś',
         addToCounter:

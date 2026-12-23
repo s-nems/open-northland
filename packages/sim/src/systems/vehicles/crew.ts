@@ -39,7 +39,7 @@ import {
 import { clearNavState } from '../movement/nav-state.js';
 import { recordAiOrder } from '../orders/ai-lifecycle.js';
 import { anchorAtFeet } from '../orders/combat.js';
-import { isOrderableSettler } from '../orders/guards.js';
+import { isPersonOrderable } from '../orders/guards.js';
 import { sendUnit } from '../orders/movement.js';
 import { personJobOf } from '../readviews/people/stage.js';
 import { isShipVehicle } from '../readviews/vehicles.js';
@@ -70,7 +70,7 @@ export function passengerJobAllowed(type: VehicleType, jobType: number | null): 
  * cannot reach the door.
  */
 export function canAttachToVehicle(world: World, ctx: MapContext, settler: Entity, vehicle: Entity): boolean {
-  if (!isOrderableSettler(world, settler)) return false;
+  if (!isPersonOrderable(world, settler)) return false;
   const state = world.tryGet(vehicle, Vehicle);
   if (state === undefined || ownerOf(world, vehicle) !== ownerOf(world, settler)) return false;
   if (world.tryGet(settler, Rider)?.vehicle === vehicle) return true;
@@ -193,7 +193,7 @@ export function attachToVehicle(
 ): boolean {
   const e = command.entity;
   const vehicle = command.vehicle;
-  if (!isOrderableSettler(world, e)) return false;
+  if (!isPersonOrderable(world, e)) return false;
   const state = world.tryGet(vehicle, Vehicle);
   if (state === undefined || ownerOf(world, vehicle) !== ownerOf(world, e)) return false;
   const current = world.tryGet(e, Rider);

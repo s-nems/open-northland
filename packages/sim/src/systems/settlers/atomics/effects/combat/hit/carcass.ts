@@ -1,4 +1,5 @@
 import {
+  AnimalForm,
   LeftCarcass,
   Position,
   type ResourceLayer,
@@ -29,6 +30,7 @@ import { animalRecord, isHunterJob } from '../../../../../readviews/index.js';
 export function spawnCarcasses(world: World, ctx: SystemContext, attacker: Entity, target: Entity): void {
   const hunter = world.tryGet(attacker, Settler);
   if (hunter === undefined || !isHunterJob(ctx.content, hunter.jobType)) return;
+  if (world.has(target, AnimalForm)) return; // a person in animal form leaves no animal cadaver
   const prey = world.tryGet(target, Settler);
   if (prey === undefined) return;
   const record = animalRecord(ctx.content, prey.tribe);

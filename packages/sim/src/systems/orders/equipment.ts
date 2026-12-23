@@ -26,7 +26,7 @@ import {
   isHeroJob,
   mayChangeEquipSlot,
 } from '../readviews/index.js';
-import { isOrderableSettler, supersedeStandingOrders } from './guards.js';
+import { isPersonOrderable, supersedeStandingOrders } from './guards.js';
 
 /**
  * The equip order handlers validate and stamp the {@link EquipOrder} errand; a drive runs it.
@@ -46,7 +46,7 @@ function isValidSlotAddress(group: EquipCategory, slot: number): boolean {
  *  plans one, so its errand would sit inert forever. */
 function isEquipOrderable(world: World, ctx: SystemContext, e: Entity, group: EquipCategory): boolean {
   return (
-    isOrderableSettler(world, e) &&
+    isPersonOrderable(world, e) &&
     world.has(e, Position) &&
     mayChangeEquipSlot(world, e, group) &&
     heldJobOf(world, ctx.content, e) !== null

@@ -1,5 +1,6 @@
 import { NAMED_SEAT_PLAYER, UNTAGGED_GROUP_NUMBER } from '@open-northland/data';
 import {
+  AnimalForm,
   Building,
   Health,
   isValidPlayer,
@@ -97,6 +98,14 @@ export function someMissionMember(
 /** Whether no unit of `kind` carries the id. Id 0 stops at the first untagged unit, which nearly every
  *  map has at once. */
 export function missionGroupGone(world: World, kind: MissionKind, id: number): boolean {
+  // A person in a scripted animal body still lives: its human group is not gone while any living
+  // animal-form member carries the same id (including the untagged group 0).
+  if (
+    kind === 'human' &&
+    someMissionMember(world, 'animal', id, (e) => world.has(e, AnimalForm) && isLiving(world, e))
+  ) {
+    return false;
+  }
   return !someMissionMember(world, kind, id, () => true);
 }
 

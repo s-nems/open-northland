@@ -1064,6 +1064,11 @@ export const itContent = {
       summary:
         "Tre orsi pascolano fuori portata. Gli spadaccini mandati contro uno con un clic destro o un attacco in movimento lo colpiscono, i civili ci vanno soltanto; Maiusc + clic destro su ogni orso mette in coda gli attacchi uno dopo l'altro.",
     },
+    'druid-bear': {
+      title: 'Druido orso',
+      summary:
+        "Una riga di script trasforma un druido in orso all'inizio; selezionalo e dagli ordini di movimento, attacco e postura come a un soldato. Un secondo druido diventa orso dopo qualche secondo e poi torna persona.",
+    },
     'wolf-pack': {
       title: 'Branco di lupi',
       summary:
