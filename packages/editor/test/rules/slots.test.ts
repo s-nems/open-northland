@@ -17,6 +17,10 @@ describe('what a slot takes', () => {
   it('reads a tribe beside a seat as a civilization, one on its own as an animal species, and who a line makes whole', () => {
     expect(slotPick(action(blankResult('spawnVehicle')), 'tribe')).toEqual({ kind: 'tribe' });
     expect(slotPick(action(blankResult('spawnAnimal')), 'species')).toEqual({ kind: 'species' });
+    expect(slotPick(action(blankResult('turnPeopleIntoAnimals')), 'species')).toEqual({
+      kind: 'species',
+      monsters: true,
+    });
     expect(slotPick(action(blankResult('spawnAnimal')), 'age')).toEqual({ kind: 'age' });
     expect(slotPick(action(blankResult('spawnPeople')), 'figure')).toEqual({ kind: 'figure' });
     expect(slotPick(condition(blankGoal('personCount')), 'identity')).toEqual({ kind: 'identity' });

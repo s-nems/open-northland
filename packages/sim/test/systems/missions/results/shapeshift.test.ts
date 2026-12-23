@@ -6,6 +6,7 @@ import {
   Health,
   MISC_EQUIP_SLOTS,
   MissionObjectId,
+  Monster,
   MoveGoal,
   NameIdentity,
   Owner,
@@ -119,7 +120,7 @@ describe('turning people into animals by script', () => {
     turnScriptedHumansIntoAnimals(passOf(sim), {
       opcode: 'TurnHumansIntoAnimals',
       humanId: ACTOR,
-      species: WOLF,
+      tribe: WOLF,
     });
 
     expect(isAnimalForm(sim.world, adult)).toBe(true);
@@ -163,7 +164,7 @@ describe('turning people into animals by script', () => {
     turnScriptedHumansIntoAnimals(passOf(sim), {
       opcode: 'TurnHumansIntoAnimals',
       humanId: ACTOR,
-      species: WOLF,
+      tribe: WOLF,
     });
     expect(isAnimalForm(sim.world, adult)).toBe(true);
     turnScriptedAnimalsIntoHumans(passOf(sim), { opcode: 'TurnAnimalsIntoHumans', objectId: ACTOR });
@@ -175,6 +176,51 @@ describe('turning people into animals by script', () => {
     expect(sim.world.get(adult, Health)).toEqual(beforeHealth);
     expect(sim.world.get(adult, SettlerProgress).experience.get(EXPERIENCE)).toBe(fx.fromInt(3));
     expect(sim.world.get(adult, Equipment).weapon?.goodType).toBe(SWORD);
+  });
+
+  it('refuses a species without an adult hit point pool, such as a decorative butterfly', () => {
+    const sim = scriptedSim([], testContent());
+    spawn(sim, { player: OWNER, job: CIVILIST, missionId: ACTOR });
+    sim.run(1);
+    const [adult] = sim.world.query(Settler);
+    if (adult === undefined) throw new Error('unplaced');
+    turnScriptedHumansIntoAnimals(passOf(sim), {
+      opcode: 'TurnHumansIntoAnimals',
+      humanId: ACTOR,
+      tribe: 15,
+    });
+    expect(sim.world.has(adult, Person)).toBe(true);
+    expect(sim.world.has(adult, AnimalForm)).toBe(false);
+    expect(sim.world.has(adult, StashedPerson)).toBe(false);
+  });
+
+  it('turns a person into a monster of a placeable species and back', () => {
+    const sim = scriptedSim([], testContent());
+    spawn(sim, { player: OWNER, job: SOLDIER, missionId: ACTOR });
+    sim.run(1);
+    const [adult] = sim.world.query(Settler);
+    if (adult === undefined) throw new Error('unplaced');
+    const beforeHealth = { ...sim.world.get(adult, Health) };
+    turnScriptedHumansIntoAnimals(passOf(sim), {
+      opcode: 'TurnHumansIntoAnimals',
+      humanId: ACTOR,
+      tribe: 1, // the test content's monster species
+      monster: true,
+    });
+    expect(sim.world.has(adult, AnimalForm)).toBe(true);
+    expect(sim.world.has(adult, Monster)).toBe(true);
+    expect(sim.world.get(adult, Monster).species).toBe(1);
+    expect(sim.world.has(adult, Person)).toBe(true);
+    expect(sim.world.get(adult, Settler)).toEqual({ tribe: 16, jobType: null });
+    expect(missionAnimals(sim.world, ACTOR)).toEqual([adult]);
+    expect(missionGroupGone(sim.world, 'human', ACTOR)).toBe(false);
+    turnScriptedAnimalsIntoHumans(passOf(sim), { opcode: 'TurnAnimalsIntoHumans', objectId: ACTOR });
+    expect(sim.world.has(adult, AnimalForm)).toBe(false);
+    expect(sim.world.has(adult, Monster)).toBe(false);
+    expect(sim.world.has(adult, Person)).toBe(true);
+    expect(sim.world.get(adult, Settler).tribe).toBe(VIKING);
+    expect(sim.world.get(adult, Settler).jobType).toBe(SOLDIER);
+    expect(sim.world.get(adult, Health)).toEqual(beforeHealth);
   });
 
   it('leaves ordinary animals and never-transformed people alone on the reverse line', () => {
@@ -198,7 +244,7 @@ describe('turning people into animals by script', () => {
     turnScriptedHumansIntoAnimals(passOf(sim), {
       opcode: 'TurnHumansIntoAnimals',
       humanId: ACTOR,
-      species: WOLF,
+      tribe: WOLF,
     });
     sim.enqueue(playerCommand(OWNER, { kind: 'setJob', entity: soldier, jobType: WOODCUTTER }));
     sim.enqueue(playerCommand(OWNER, { kind: 'setStance', entity: soldier, mode: MILITARY_MODE.ATTACK }));
@@ -225,7 +271,7 @@ describe('turning people into animals by script', () => {
     turnScriptedHumansIntoAnimals(passOf(sim), {
       opcode: 'TurnHumansIntoAnimals',
       humanId: ACTOR,
-      species: WOLF,
+      tribe: WOLF,
     });
 
     // The move order is accepted and the animal-form walker changes node.
@@ -256,7 +302,7 @@ describe('turning people into animals by script', () => {
     turnScriptedHumansIntoAnimals(passOf(sim), {
       opcode: 'TurnHumansIntoAnimals',
       humanId: ACTOR,
-      species: WOLF,
+      tribe: WOLF,
     });
     // The enemy is armed and well fed, so neither a missing weapon nor hunger holds its attack order.
     armSoldier(sim.world, enemy);
@@ -291,7 +337,7 @@ describe('turning people into animals by script', () => {
     turnScriptedHumansIntoAnimals(passOf(sim), {
       opcode: 'TurnHumansIntoAnimals',
       humanId: ACTOR,
-      species: WOLF,
+      tribe: WOLF,
     });
     const saved = parseSaveGame(JSON.parse(JSON.stringify(exportSaveGame(sim))));
     const copy = restoreSimulation(saved, {
@@ -332,7 +378,7 @@ describe('turning people into animals by script', () => {
     turnScriptedHumansIntoAnimals(passOf(sim), {
       opcode: 'TurnHumansIntoAnimals',
       humanId: ACTOR,
-      species: WOLF,
+      tribe: WOLF,
     });
     sim.world.mut(adult, Health).hitpoints = 0;
     sim.step();

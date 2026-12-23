@@ -42,7 +42,15 @@ export interface SeatScopes {
  *  documents. */
 type Surroundings = Pick<
   LineScope,
-  'subMaps' | 'recordings' | 'films' | 'building' | 'figure' | 'identity' | 'professionJob' | 'seatTribe'
+  | 'subMaps'
+  | 'recordings'
+  | 'films'
+  | 'building'
+  | 'isMonster'
+  | 'figure'
+  | 'identity'
+  | 'professionJob'
+  | 'seatTribe'
 >;
 
 /** Each thing a seat has one of, by its id and then by its seat. */

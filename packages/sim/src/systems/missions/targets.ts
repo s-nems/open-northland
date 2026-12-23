@@ -35,12 +35,12 @@ export function entityPoint(world: World, e: Entity): HalfCellNode | undefined {
 export type MissionKind = 'human' | 'vehicle' | 'house' | 'animal';
 
 export function isMissionAnimal(world: World, e: Entity): boolean {
-  return isWildlife(world, e);
+  return isWildlife(world, e) || world.has(e, AnimalForm);
 }
 
 /** Whether `e` is a unit of `kind`. */
 const IS_KIND: Readonly<Record<MissionKind, (world: World, e: Entity) => boolean>> = {
-  human: (world, e) => world.has(e, Person),
+  human: (world, e) => world.has(e, Person) && !world.has(e, AnimalForm),
   vehicle: (world, e) => world.has(e, Vehicle),
   house: (world, e) => world.has(e, Building),
   animal: isMissionAnimal,

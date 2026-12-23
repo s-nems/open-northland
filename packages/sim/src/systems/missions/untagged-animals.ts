@@ -48,5 +48,5 @@ function derive(world: World): Entity[] {
 }
 
 function isUntaggedAnimal(world: World, e: Entity): boolean {
-  return isWildlife(world, e) && !world.has(e, MissionObjectId);
+  return (isWildlife(world, e) || world.has(e, AnimalForm)) && !world.has(e, MissionObjectId);
 }

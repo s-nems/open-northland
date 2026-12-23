@@ -161,6 +161,30 @@ describe('the entries of a slot list', () => {
     expect(entries?.find((entry) => entry.label === 'woman')).not.toHaveProperty('detail');
   });
 
+  it('adds placeable monsters to the shapeshift species list only', async () => {
+    const from = await source();
+    const choices = {
+      ...from.choices,
+      species: [{ slug: 'wolves', name: 'Wolves' }],
+      monsters: [{ species: 'weresnake_bear', tribe: 'weresnake', job: 'soldier_sword_long' }],
+    };
+    const shift = slotChoices(
+      { kind: 'species', monsters: true },
+      { ...from, choices },
+      { list: 'actions', line: blankResult('turnPeopleIntoAnimals') },
+    );
+    expect(shift?.map(({ value, section }) => ({ value, section }))).toEqual([
+      { value: 'wolves', section: undefined },
+      { value: 'weresnake_bear', section: from.words.slots.figures.monsters },
+    ]);
+    const animal = slotChoices(
+      { kind: 'species' },
+      { ...from, choices },
+      { list: 'actions', line: blankResult('spawnAnimal') },
+    );
+    expect(animal?.map(({ value }) => value)).toEqual(['wolves']);
+  });
+
   it('offers no armed soldier on a line that permits a profession, where the weapon means nothing', async () => {
     const from = await source(rulesScript());
     const offersOf = (tribe: string) => identityOffers(PEOPLE_TABLE, STORED_NAMES.people, tribe);

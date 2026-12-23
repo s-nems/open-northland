@@ -82,14 +82,14 @@ export const druidBearScene: SceneDefinition = {
         active: true,
         visible: false,
         goals: [{ opcode: 'TimeGone', seconds: 0 }],
-        results: [{ opcode: 'TurnHumansIntoAnimals', humanId: STAYED_BEAR, species: ANIMAL_TRIBE_BEARS }],
+        results: [{ opcode: 'TurnHumansIntoAnimals', humanId: STAYED_BEAR, tribe: ANIMAL_TRIBE_BEARS }],
       },
       {
         successfullIf: SUCCESSFUL_IF.all,
         active: true,
         visible: false,
         goals: [{ opcode: 'TimeGone', seconds: TURN_AT_SECONDS }],
-        results: [{ opcode: 'TurnHumansIntoAnimals', humanId: RETURNING, species: ANIMAL_TRIBE_BEARS }],
+        results: [{ opcode: 'TurnHumansIntoAnimals', humanId: RETURNING, tribe: ANIMAL_TRIBE_BEARS }],
       },
       {
         successfullIf: SUCCESSFUL_IF.all,

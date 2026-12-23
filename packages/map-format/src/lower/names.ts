@@ -101,6 +101,8 @@ export interface LoweringNames {
   hero(name: string, where: string): number;
   /** The `species[].typeId` of the monster species of name `name`. */
   monster(name: string, where: string): number;
+  /** Whether `name` is a monster species slug. */
+  isMonster(name: string): boolean;
   houseType(name: string, where: string): number;
   vehicleType(name: string, where: string): number;
   /** The look a building's identity names exactly, with the record level of its stage. */
@@ -194,6 +196,7 @@ export function loweringNames(rows: LoweringRows): LoweringNames {
     good: known((name) => joins.good(name)),
     hero: known((name) => joins.hero(name)),
     monster: known((name) => joins.monster(name)),
+    isMonster: (name) => joins.monster(name) !== undefined,
     houseType: known((name) => joins.buildingType(name)),
     vehicleType: known((name) => joins.vehicleType(name)),
     building(identity, where) {

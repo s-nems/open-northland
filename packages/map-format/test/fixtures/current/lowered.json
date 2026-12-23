@@ -7324,7 +7324,7 @@
                 {
                   "humanId": 1,
                   "opcode": "TurnHumansIntoAnimals",
-                  "species": {
+                  "tribe": {
                     "name": "elk",
                     "ref": "name"
                   }
@@ -7332,7 +7332,7 @@
                 {
                   "humanId": 1,
                   "opcode": "TurnHumansIntoAnimals",
-                  "species": {
+                  "tribe": {
                     "name": "elk",
                     "ref": "name"
                   }
