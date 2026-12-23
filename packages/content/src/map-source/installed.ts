@@ -467,7 +467,8 @@ export class MigrationNotKeptError extends Error {
   }
 }
 
-/** A removal of an author's map the system's trash refused on the desktop: the map stays where it lay. */
+/** A removal of an author's map the system's trash refused on the desktop: the map stays where it lay
+ *  for the page to keep in its own bin. */
 export class MapNotTrashedError extends Error {
   constructor() {
     super('The system trash refused the map');

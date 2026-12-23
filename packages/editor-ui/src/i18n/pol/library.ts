@@ -90,7 +90,6 @@ export const library = {
     keptChanged: 'Mapy zmienione w międzyczasie w innym oknie zostały tam, gdzie są teraz.',
     failed: 'Nie udało się zmienić listy map. Lista pokazuje mapy tak, jak są zapisane.',
     trashed: 'Mapa „{name}” jest w koszu systemowym.',
-    notTrashed: 'Kosz systemowy nie przyjął mapy, więc została na miejscu.',
     unpackFull: 'Za mało miejsca na dysku, żeby rozpakować plik ZIP. Plik został na miejscu.',
     unpackFailed: 'Nie udało się rozpakować pliku ZIP. Plik został na miejscu.',
   },
@@ -116,7 +115,7 @@ export const library = {
   },
   removeToTrash: {
     title: 'Usunąć mapę „{name}”?',
-    body: 'Mapa trafi do kosza systemowego.',
+    body: 'Mapa trafi do kosza.',
     confirm: 'Usuń',
   },
   removeMissing: {

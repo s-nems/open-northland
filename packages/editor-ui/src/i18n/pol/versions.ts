@@ -93,14 +93,14 @@ export const versions = {
   },
   remove: {
     title: 'Usunąć „{version}”?',
-    trash: 'Wersja trafi do kosza systemu.',
+    trash: 'Wersja trafi do kosza.',
     permanent: 'Wersja zniknie na zawsze. Tego nie da się cofnąć.',
     confirm: 'Usuń',
   },
   toast: {
     named: 'Zapisano wersję „{version}”.',
     replaced: 'Zastąpiono wersję „{version}” bieżącym stanem.',
-    replacedTrash: 'Zastąpiono wersję „{version}”. Poprzednia trafiła do kosza systemu.',
+    replacedTrash: 'Zastąpiono wersję „{version}”. Poprzednia trafiła do kosza.',
     removed: 'Usunięto wersję „{version}”.',
     trashed: 'Wersja „{version}” trafiła do kosza.',
     removeFailed: 'Nie udało się usunąć wersji.',

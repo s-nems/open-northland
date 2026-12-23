@@ -1,9 +1,10 @@
-import { authorMapsCache, authorMapsRoot, installedMapsRoot } from '../paths.js';
+import { authorMapsCache, authorMapsRoot, installedMapsRoot, ownTrashRoot } from '../paths.js';
 import { type MapDisk, nodeMapDisk } from './disk.js';
 import { type AuthorMapCommit, type AuthorMapStore, createAuthorMapStore } from './folders/store.js';
 import { parseInstalledMapId } from './installed.js';
 import { object } from './manifest.js';
 import { createDesktopMapStore, MAX_COMMIT_MAPS } from './store.js';
+import { cleanOwnTrash, createRemovalTrash } from './trash.js';
 import { createDesktopVersionStore } from './versions.js';
 
 type InstalledStore = ReturnType<typeof createDesktopMapStore>;
@@ -54,16 +55,27 @@ export function combinedMapStore(installed: InstalledStore, authors: AuthorMapSt
 export type DesktopMapStore = ReturnType<typeof combinedMapStore>;
 
 /** The map stores of the profile in `userData`: what the page sees, the versions, and the author's
- *  maps' own store, which the shell asks to show and rename folders. */
+ *  maps' own store, which the shell asks to show and rename folders. A map removed from the list uses
+ *  only the system's trash; the page keeps it in the app's bin when that refuses it. A map out of the
+ *  bin or a version falls back to the profile's own trash, whose old entries a cleanup at start
+ *  removes. */
 export function createShellMapStores(
   userData: string,
   trash: (path: string) => Promise<void>,
   disk: MapDisk = nodeMapDisk,
 ) {
-  const authors = createAuthorMapStore(authorMapsRoot(userData), authorMapsCache(userData), trash, disk);
+  const ownTrash = ownTrashRoot(userData);
+  void cleanOwnTrash(ownTrash, Date.now(), disk);
+  const removal = createRemovalTrash(ownTrash, trash, disk);
+  const authors = createAuthorMapStore(
+    authorMapsRoot(userData),
+    authorMapsCache(userData),
+    (path, fromBin) => (fromBin ? removal.systemOrOwn(path) : removal.fromList(path)),
+    disk,
+  );
   return {
     authors,
     maps: combinedMapStore(createDesktopMapStore(installedMapsRoot(userData), disk), authors),
-    versions: createDesktopVersionStore(authors, trash, disk),
+    versions: createDesktopVersionStore(authors, (path) => removal.systemOrOwn(path), disk),
   };
 }

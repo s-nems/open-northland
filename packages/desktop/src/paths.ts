@@ -15,6 +15,9 @@ const AUTHOR_MAPS_DIR = 'Maps';
 const AUTHOR_MAPS_CACHE = 'maps-folder.json';
 /** The folder under Electron's `userData` that holds the faults the shell recorded for the page. */
 const FAULTS_DIR = 'faults';
+/** The folder under Electron's `userData` that keeps what the system's trash refused: removed maps,
+ *  versions and map files, for the user to take back. Entries are deleted after 30 days. */
+const TRASH_DIR = 'trash';
 
 /** The env override Vite honours too: an absolute path or one relative to the repo root. */
 export const CONTENT_DIR_ENV = 'ON_CONTENT_DIR';
@@ -68,6 +71,11 @@ export function authorMapsRoot(userDataPath: string): string {
 /** Where the shell caches what it read of the author's maps folder: records, sizes, times, digests. */
 export function authorMapsCache(userDataPath: string): string {
   return join(userDataPath, AUTHOR_MAPS_CACHE);
+}
+
+/** Where removed maps and versions go when the system's trash refuses them. */
+export function ownTrashRoot(userDataPath: string): string {
+  return join(userDataPath, TRASH_DIR);
 }
 
 /** Where recorded shell faults wait for the page: `<userData>/faults/<id>.json`. */

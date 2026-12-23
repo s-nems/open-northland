@@ -25,11 +25,13 @@ Losing or silently changing an author's work is the worst fault here.
 - Two different contents never share a revision within a session, exports included, so two copies can
   be told apart.
 - Versions (`versions/`) are immutable export zips kept outside the map store; they leave only with
-  their map, and pruning touches automatic ones only. The first save of a session that overwrites a
-  stored map keeps the old state as one, and a failure there is reported without blocking the save.
-  Restoring, and saving a map stored in an older format, need that copy first and refuse without it.
+  their map (on desktop a removed version goes to the system trash, or to the shell's own `trash/`
+  folder where the system refuses it), and pruning touches automatic ones only. The first save of a
+  session that overwrites a stored map keeps the old state as one, and a failure there is reported
+  without blocking the save. Restoring, and saving a map stored in an older format, need that copy
+  first and refuse without it.
 - On the web „Usuń” moves a map to the bin; on desktop its folder goes to the system trash after a
-  confirmation.
+  confirmation, and stays in the library's bin where the system's trash refuses it.
 - The editor never edits a map held as a zip: editing unpacks it first, playing does not. A map folder
   the build cannot use stays untouched and is listed with the reason.
 - A saved fragment (`fragments/`) is a map zip in a store of its own, with no link to any map. One this

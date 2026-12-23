@@ -137,7 +137,7 @@ export interface DesktopMapWrite {
 }
 /** A full disk, a stored map that left the revision a write keeps files from, and an author's map the
  *  system's trash refused, are answers rather than rejections, whose message alone would reach the
- *  page. */
+ *  page. A refused removal leaves the map in the list for the page to keep in its own bin. */
 export type DesktopMapCommit = 'committed' | 'full' | 'changed' | 'notTrashed';
 
 export type DesktopZipUnpack = 'unpacked' | 'changed' | 'full';
@@ -153,7 +153,8 @@ export interface DesktopMapVersions {
     madeAt: number,
   ): Promise<MapVersionEntry | 'full'>;
   readVersion(mapId: string, name: string): Promise<Uint8Array | null>;
-  /** Moves the version into the system's trash; `failed` keeps it where it lay. */
+  /** Moves the version into the system's trash or the shell's own trash; `failed` keeps it where it
+   *  lay. */
   removeVersion(mapId: string, name: string): Promise<'removed' | 'failed'>;
 }
 

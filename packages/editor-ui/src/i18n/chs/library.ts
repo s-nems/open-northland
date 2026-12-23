@@ -84,7 +84,6 @@ export const library = {
     keptChanged: '在此期间于另一个窗口中更改的地图保持现状。',
     failed: '无法更改地图列表。列表显示的是已保存的地图。',
     trashed: '地图“{name}”已移到系统回收站。',
-    notTrashed: '系统回收站没有接收这张地图，它留在了原处。',
     unpackFull: '磁盘空间不足，无法解压 ZIP 文件。文件留在原处。',
     unpackFailed: '无法解压 ZIP 文件。文件留在原处。',
   },
@@ -110,7 +109,7 @@ export const library = {
   },
   removeToTrash: {
     title: '删除地图“{name}”？',
-    body: '该地图会移到系统回收站。',
+    body: '该地图会移到回收站。',
     confirm: '删除',
   },
   removeMissing: {
