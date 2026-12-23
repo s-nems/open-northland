@@ -2,7 +2,7 @@ import { Vehicle } from '../../../../components/index.js';
 import { contentIndex } from '../../../../core/content-index.js';
 import type { Entity, World } from '../../../../ecs/world.js';
 import { type HalfCellNode, hexDistance, nodeManhattan } from '../../../../nav/halfcell.js';
-import { nearestUnblockedNode } from '../../../../nav/nearest.js';
+import { hasOpenSide, nearestUnblockedNode } from '../../../../nav/nearest.js';
 import { findPath } from '../../../../nav/pathfinding/index.js';
 import type { NodeId, TerrainGraph } from '../../../../nav/terrain/index.js';
 import { towardNode, walkableLandOf } from '../../../ai-shared/node-geometry.js';
@@ -69,7 +69,8 @@ function walkPath(
   objective: NodeId,
 ): HalfCellNode[] | null {
   const blocks = dynamicBlockOverlay(world, ctx, terrain);
-  const stand = nearestUnblockedNode(terrain, objective, blocks);
+  const open = !blocks.has(objective) && hasOpenSide(terrain, objective, blocks);
+  const stand = open ? objective : nearestUnblockedNode(terrain, objective, blocks);
   const path = stand === null ? null : findPath(terrain, start, stand, blocks);
   return path?.map((n) => nodeOf(terrain, n)) ?? null;
 }
