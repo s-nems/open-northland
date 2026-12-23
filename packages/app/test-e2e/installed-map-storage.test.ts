@@ -124,7 +124,7 @@ const AFTER = {
 };
 
 describe('the web installed-map store', () => {
-  it('writes one document in a strict transaction and leaves the other files byte-equal', async () => {
+  it('writes one document of an author’s map in a strict transaction and leaves the other files byte-equal', async () => {
     const context = await freshContext();
     const page = await blankPage(context);
     const stored = await page.evaluate(
@@ -159,7 +159,11 @@ describe('the web installed-map store', () => {
           ),
         };
       },
-      { first: FIRST, second: SECOND, written: WRITTEN },
+      {
+        first: { ...FIRST, source: 'editor' as const },
+        second: { ...SECOND, source: 'editor' as const },
+        written: WRITTEN,
+      },
     );
     expect(stored).toEqual({ ...AFTER, durability: ['strict'] });
     await context.close();
