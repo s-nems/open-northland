@@ -1,5 +1,5 @@
 import { entityById, type WorldSnapshot } from '@open-northland/sim';
-import { BufferImageSource, type Container, Rectangle, Sprite, Texture } from 'pixi.js';
+import { type Container, Sprite } from 'pixi.js';
 import {
   WIND_GUST_ALPHA,
   WIND_GUST_EVERY_TICKS,
@@ -23,6 +23,7 @@ import { isVisible, type Viewport } from '../../data/projection/index.js';
 import { SHADOW_DEPTH_EPS } from '../../data/scene/index.js';
 import { readCarriesLiveGood } from '../../data/scene/snapshot-readers/index.js';
 import type { DrawnGeometry, DrawnWalker } from '../sprite-pool/index.js';
+import { PaintedSheet } from '../textures/painted-sheet.js';
 import { worldBatched } from '../world-batch/batcher.js';
 
 export interface WindTrailFrame {
@@ -63,40 +64,6 @@ interface Gust {
   frame: number;
 }
 
-/** The gust frames, painted on first use: a game without a fast walker never builds them. */
-class WindGustTextures {
-  private source: BufferImageSource | undefined;
-  private readonly frames: Texture[] = [];
-
-  frame(shape: number, index: number): Texture | undefined {
-    if (this.source === undefined) {
-      const frameW = WIND_GUST_FRAME_W * WIND_GUST_TEXELS_PER_PX;
-      const frameH = WIND_GUST_FRAME_H * WIND_GUST_TEXELS_PER_PX;
-      const source = new BufferImageSource({
-        resource: windGustSheet(),
-        width: frameW * WIND_GUST_FRAMES,
-        height: frameH * WIND_GUST_SHAPES,
-        alphaMode: 'premultiplied-alpha',
-        scaleMode: 'linear',
-      });
-      this.source = source;
-      for (let row = 0; row < WIND_GUST_SHAPES; row++)
-        for (let i = 0; i < WIND_GUST_FRAMES; i++)
-          this.frames.push(
-            new Texture({ source, frame: new Rectangle(i * frameW, row * frameH, frameW, frameH) }),
-          );
-    }
-    return this.frames[shape * WIND_GUST_FRAMES + index];
-  }
-
-  destroy(): void {
-    for (const frame of this.frames) frame.destroy();
-    this.frames.length = 0;
-    this.source?.destroy();
-    this.source = undefined;
-  }
-}
-
 /**
  * The wind a walker trails while it carries a live good that shortens its step (`data/effects/wind-trail.ts`).
  * The app names those goods. The gusts sit in the depth-sorted sprite layer just under their walker, so
@@ -109,7 +76,14 @@ export class WindTrailLayer {
   private readonly gusts: Gust[] = [];
   /** The drawn walkers carrying one of the goods in the last snapshot read. */
   private readonly carriers = new Set<number>();
-  private readonly textures = new WindGustTextures();
+  /** A row of frames per gust shape. */
+  private readonly sheet = new PaintedSheet(() => ({
+    pixels: windGustSheet(),
+    frameWidth: WIND_GUST_FRAME_W * WIND_GUST_TEXELS_PER_PX,
+    frameHeight: WIND_GUST_FRAME_H * WIND_GUST_TEXELS_PER_PX,
+    columns: WIND_GUST_FRAMES,
+    rows: WIND_GUST_SHAPES,
+  }));
   private lastSnapshot: WorldSnapshot | undefined;
 
   constructor(private readonly spriteLayer: Container) {}
@@ -138,7 +112,7 @@ export class WindTrailLayer {
 
   destroy(): void {
     this.clear();
-    this.textures.destroy();
+    this.sheet.destroy();
   }
 
   /** Once a snapshot: keep a trail for every drawn walker that carries one of the goods. */
@@ -234,9 +208,7 @@ export class WindTrailLayer {
         continue;
       }
       if (index !== gust.frame) {
-        const texture = this.textures.frame(gust.shape, index);
-        if (texture === undefined) continue;
-        node.texture = texture;
+        node.texture = this.sheet.frame(gust.shape * WIND_GUST_FRAMES + index);
         gust.frame = index;
       }
       // A walker heading up the screen sorts ever further back: its gusts stay under it.

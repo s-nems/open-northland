@@ -1,5 +1,5 @@
 import { entityById, type SimEvent, type WorldSnapshot } from '@open-northland/sim';
-import { BufferImageSource, type Container, Rectangle, Sprite, Texture } from 'pixi.js';
+import { type Container, Sprite, type Texture } from 'pixi.js';
 import {
   ICE_BLOCK_VARIANTS,
   ICE_CHUNKS,
@@ -32,6 +32,7 @@ import {
 import { retireUndrawn } from '../overlays/retained-pool.js';
 import { WalkerHits } from '../overlays/walker-hits.js';
 import type { DrawnGeometry, DrawnWalker } from '../sprite-pool/index.js';
+import { PaintedSheet } from '../textures/painted-sheet.js';
 import { worldBatched } from '../world-batch/batcher.js';
 
 /** A body whose drawn bounds are not known this frame, world px. */
@@ -89,10 +90,19 @@ interface Shatter {
  * one under the body and one over it; a broken block's pieces and dust are frames of the piece strip.
  */
 export class IceLayer {
-  private source: BufferImageSource | undefined;
-  private textures: Texture[] | undefined;
-  private shardSource: BufferImageSource | undefined;
-  private shardTextures: Texture[] | undefined;
+  private readonly blockSheet = new PaintedSheet(() => ({
+    pixels: iceBlockAtlas(),
+    frameWidth: ICE_FRAME_W,
+    frameHeight: ICE_FRAME_H,
+    columns: ICE_BLOCK_VARIANTS,
+  }));
+  /** The pieces, then the dust. */
+  private readonly shardSheet = new PaintedSheet(() => ({
+    pixels: iceShardStrip(),
+    frameWidth: ICE_SHARD_FRAME_PX,
+    frameHeight: ICE_SHARD_FRAME_PX,
+    columns: ICE_SHARD_FRAMES + 1,
+  }));
   private readonly blocks = new Map<number, Block>();
   private readonly seen = new Set<number>();
   private readonly shatters: Shatter[] = [];
@@ -148,20 +158,14 @@ export class IceLayer {
     this.blocks.clear();
     for (const shatter of this.shatters) destroyShards(shatter);
     this.shatters.length = 0;
-    for (const texture of this.shardTextures ?? []) texture.destroy();
-    this.shardTextures = undefined;
-    this.shardSource?.destroy();
-    this.shardSource = undefined;
-    for (const texture of this.textures ?? []) texture.destroy();
-    this.textures = undefined;
-    this.source?.destroy();
-    this.source = undefined;
+    this.shardSheet.destroy();
+    this.blockSheet.destroy();
   }
 
   private blockOf(ref: number): Block {
     let block = this.blocks.get(ref);
     if (block !== undefined) return block;
-    const texture = this.blockTextures()[ref % ICE_BLOCK_VARIANTS] ?? Texture.EMPTY;
+    const texture = this.blockSheet.frame(ref % ICE_BLOCK_VARIANTS);
     const back = this.sprite(texture);
     back.tint = BACK_TINT;
     const front = this.sprite(texture);
@@ -195,16 +199,15 @@ export class IceLayer {
   }
 
   private shatter(block: Block, ref: number, tick: number): void {
-    const textures = this.splinterTextures();
     const seed = Math.floor(frac(ref, tick) * SEED_SPAN);
     const shards = Array.from({ length: ICE_SHARDS }, (_, i) => {
-      const shard = this.sprite(textures[iceShardFrame(i, seed)] ?? Texture.EMPTY);
+      const shard = this.sprite(this.shardSheet.frame(iceShardFrame(i, seed)));
       shard.anchor.set(0.5);
       // The bulk lies under the splinters thrown over it.
       shard.zIndex = block.depth + SHADOW_DEPTH_EPS * (i < ICE_CHUNKS ? 1 : 2);
       return shard;
     });
-    const dust = this.sprite(textures[ICE_DUST_FRAME] ?? Texture.EMPTY);
+    const dust = this.sprite(this.shardSheet.frame(ICE_DUST_FRAME));
     dust.anchor.set(0.5);
     dust.position.set(block.x, block.y - block.height / 2);
     dust.zIndex = block.depth + SHADOW_DEPTH_EPS * 3;
@@ -248,34 +251,6 @@ export class IceLayer {
     }
     this.shatters.length = kept;
   }
-
-  private blockTextures(): readonly Texture[] {
-    if (this.textures !== undefined) return this.textures;
-    const source = new BufferImageSource({
-      resource: iceBlockAtlas(),
-      width: ICE_FRAME_W * ICE_BLOCK_VARIANTS,
-      height: ICE_FRAME_H,
-      alphaMode: 'premultiplied-alpha',
-      scaleMode: 'linear',
-    });
-    this.source = source;
-    this.textures = stripTextures(source, ICE_BLOCK_VARIANTS, ICE_FRAME_W, ICE_FRAME_H);
-    return this.textures;
-  }
-
-  private splinterTextures(): readonly Texture[] {
-    if (this.shardTextures !== undefined) return this.shardTextures;
-    const source = new BufferImageSource({
-      resource: iceShardStrip(),
-      width: ICE_SHARD_FRAME_PX * (ICE_SHARD_FRAMES + 1),
-      height: ICE_SHARD_FRAME_PX,
-      alphaMode: 'premultiplied-alpha',
-      scaleMode: 'linear',
-    });
-    this.shardSource = source;
-    this.shardTextures = stripTextures(source, ICE_SHARD_FRAMES + 1, ICE_SHARD_FRAME_PX, ICE_SHARD_FRAME_PX);
-    return this.shardTextures;
-  }
 }
 
 function destroyBlock(block: Block): void {
@@ -286,12 +261,4 @@ function destroyBlock(block: Block): void {
 function destroyShards(shatter: Shatter): void {
   shatter.dust.destroy();
   for (const shard of shatter.shards) shard.destroy();
-}
-
-/** The `count` frames, each `width` by `height`, laid side by side in `source`. */
-function stripTextures(source: BufferImageSource, count: number, width: number, height: number): Texture[] {
-  return Array.from(
-    { length: count },
-    (_, i) => new Texture({ source, frame: new Rectangle(i * width, 0, width, height) }),
-  );
 }

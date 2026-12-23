@@ -27,9 +27,11 @@ import {
   WET_STEP_FOOT_Y,
   WET_STEP_FRAME_H,
   WET_STEP_FRAME_W,
+  WET_STEP_FRAMES,
   WET_STEP_LIFE_TICKS,
   wetStepFrame,
   wetStepStrength,
+  wetStepStrip,
 } from '../../data/effects/index.js';
 import {
   halfCellToScreenX,
@@ -44,10 +46,10 @@ import { type ParticleRef, particleFrame } from '../../data/sprites/index.js';
 import { type ElevationField, terrainLiftAtNode } from '../../data/terrain/index.js';
 import type { DrawnWalker } from '../sprite-pool/index.js';
 import { layeredLayerFor } from '../sprite-pool/layers/layered.js';
+import { PaintedSheet } from '../textures/painted-sheet.js';
 import type { SpriteSheet } from '../textures/sprite-sheet.js';
 import type { TextureCache } from '../textures/texture-cache.js';
 import { worldBatched } from '../world-batch/batcher.js';
-import { WetStepTextures } from './wet-step-textures.js';
 
 /** One frame's inputs: the pool's drawn walkers and the clock and cull box the marks draw by. */
 export interface FootfallFrame {
@@ -128,7 +130,13 @@ export class FootfallLayer {
   private lastSnapshot: WorldSnapshot | undefined;
   /** The layer lookup's argument, reused across marks. */
   private readonly lookup = { layer: '', bob: 0 };
-  private readonly splashes = new WetStepTextures();
+  private readonly splashes = new PaintedSheet(() => ({
+    pixels: wetStepStrip(),
+    frameWidth: WET_STEP_FRAME_W,
+    frameHeight: WET_STEP_FRAME_H,
+    columns: WET_STEP_FRAMES,
+    scaleMode: 'nearest',
+  }));
 
   constructor(
     private readonly spriteLayer: Container,
@@ -283,9 +291,8 @@ export class FootfallLayer {
   /** Draw a splash's frame for its age; every other node's splash mirrors, so a column of walkers varies. */
   private placeSplash(mark: Footfall, frame: FootfallFrame): void {
     const index = wetStepFrame(frame.renderTime - mark.tick);
-    const texture = index < 0 ? undefined : this.splashes.frame(index);
     let node = mark.node;
-    if (texture === undefined || !isVisible(frame.viewport, mark.x, mark.y)) {
+    if (index < 0 || !isVisible(frame.viewport, mark.x, mark.y)) {
       if (node !== undefined) node.visible = false;
       return;
     }
@@ -299,7 +306,7 @@ export class FootfallLayer {
       mark.node = node;
     }
     if (index !== mark.bob) {
-      node.texture = texture;
+      node.texture = this.splashes.frame(index);
       mark.bob = index;
     }
     node.visible = true;

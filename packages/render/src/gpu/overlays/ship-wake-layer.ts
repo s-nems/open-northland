@@ -1,4 +1,4 @@
-import { BufferImageSource, Container, Sprite, Texture } from 'pixi.js';
+import { Container, Sprite } from 'pixi.js';
 import {
   CRESTS_PER_ARM,
   crestMark,
@@ -15,6 +15,7 @@ import {
 } from '../../data/effects/index.js';
 import { NO_WATER, type WaterField, waterSurfaceAt } from '../../data/terrain/index.js';
 import type { DrawnGeometry, ShipAfloat } from '../sprite-pool/index.js';
+import { PaintedSheet, type SheetPainting } from '../textures/painted-sheet.js';
 import { retireUndrawn } from './retained-pool.js';
 
 /** The white water, and the shaded water on a crest's inner flank. */
@@ -34,18 +35,16 @@ function softAlpha(r2: number, peak: number): number {
   return r2 >= 1 ? 0 : peak * (1 - r2) * (1 - r2);
 }
 
-/** A mark's baked texture and the anchor that centres its ridge. */
-interface BakedMark {
-  readonly texture: Texture;
-  readonly anchorY: number;
-}
+/** Units a mark's frame reaches over the middle of its ridge; under it lies one unit. */
+const FOAM_ABOVE = 1;
+const CREST_ABOVE = 1 + TROUGH_OFFSET;
 
 /**
- * Unit soft ellipses baked into a premultiplied RGBA buffer, so a mark is one quad: tessellated soft
- * ellipses cost tens of thousands of vertices per ship.
+ * Unit soft ellipses in one frame, so a mark is one quad: tessellated soft ellipses cost tens of
+ * thousands of vertices per ship.
  */
-function bakeMark(withTrough: boolean): BakedMark {
-  const above = withTrough ? 1 + TROUGH_OFFSET : 1;
+function paintMark(above: number): SheetPainting {
+  const withTrough = above > FOAM_ABOVE;
   const width = 2 * TEXELS_PER_UNIT;
   const height = Math.ceil((above + 1) * TEXELS_PER_UNIT);
   const data = new Uint8Array(width * height * 4);
@@ -63,18 +62,8 @@ function bakeMark(withTrough: boolean): BakedMark {
       data[i + 3] = Math.round(255 * (ridge + trough));
     }
   }
-  const source = new BufferImageSource({
-    resource: data,
-    width,
-    height,
-    alphaMode: 'premultiplied-alpha',
-    scaleMode: 'linear',
-  });
-  return { texture: new Texture({ source }), anchorY: above / (above + 1) };
+  return { pixels: data, frameWidth: width, frameHeight: height };
 }
-
-let foamTexture: BakedMark | undefined;
-let crestTexture: BakedMark | undefined;
 
 interface WakeNode {
   /** At the anchor, squashed onto the water plane. */
@@ -104,6 +93,8 @@ const shore = { field: NO_WATER, x: 0, y: 0, cos: 1, sin: 0 };
  */
 export class ShipWakeLayer {
   readonly container = new Container();
+  private readonly foam = new PaintedSheet(() => paintMark(FOAM_ABOVE));
+  private readonly crest = new PaintedSheet(() => paintMark(CREST_ABOVE));
   private readonly nodes = new Map<number, WakeNode>();
   private readonly seen = new Set<number>();
 
@@ -116,7 +107,7 @@ export class ShipWakeLayer {
       if (anchor === undefined) continue;
       let node = this.nodes.get(ship.ref);
       if (node === undefined) {
-        node = makeWakeNode(ship.sailing, time);
+        node = this.makeNode(ship.sailing, time);
         this.container.addChild(node.root);
         this.nodes.set(ship.ref, node);
       }
@@ -139,29 +130,30 @@ export class ShipWakeLayer {
   destroy(): void {
     this.container.destroy({ children: true });
     this.nodes.clear();
+    this.foam.destroy();
+    this.crest.destroy();
     shore.field = NO_WATER;
   }
-}
 
-function makeWakeNode(sailing: boolean, time: number): WakeNode {
-  const root = new Container();
-  root.scale.set(1, WATER_PLANE_SQUASH);
-  const frame = new Container();
-  root.addChild(frame);
-  foamTexture ??= bakeMark(false);
-  crestTexture ??= bakeMark(true);
-  const marks = (count: number, baked: BakedMark): Sprite[] =>
-    Array.from({ length: count }, () => {
-      const sprite = new Sprite(baked.texture);
-      sprite.anchor.set(0.5, baked.anchorY);
-      return frame.addChild(sprite);
-    });
-  // Paint order: the V and the wash under the lapping foam that hugs the hull.
-  const starboard = marks(CRESTS_PER_ARM, crestTexture);
-  const port = marks(CRESTS_PER_ARM, crestTexture);
-  const wash = marks(WASH_PUFFS, foamTexture);
-  const laps = marks(LAP_MARKS, foamTexture);
-  return { root, frame, laps, starboard, port, wash, sail: sailing ? 1 : 0, lastTime: time };
+  private makeNode(sailing: boolean, time: number): WakeNode {
+    const root = new Container();
+    root.scale.set(1, WATER_PLANE_SQUASH);
+    const frame = new Container();
+    root.addChild(frame);
+    const marks = (count: number, sheet: PaintedSheet, above: number): Sprite[] =>
+      Array.from({ length: count }, () => {
+        const sprite = new Sprite(sheet.frame());
+        // On the middle of the ridge.
+        sprite.anchor.set(0.5, above / (above + 1));
+        return frame.addChild(sprite);
+      });
+    // Paint order: the V and the wash under the lapping foam that hugs the hull.
+    const starboard = marks(CRESTS_PER_ARM, this.crest, CREST_ABOVE);
+    const port = marks(CRESTS_PER_ARM, this.crest, CREST_ABOVE);
+    const wash = marks(WASH_PUFFS, this.foam, FOAM_ABOVE);
+    const laps = marks(LAP_MARKS, this.foam, FOAM_ABOVE);
+    return { root, frame, laps, starboard, port, wash, sail: sailing ? 1 : 0, lastTime: time };
+  }
 }
 
 function placeWake(node: WakeNode, seed: number, time: number): void {

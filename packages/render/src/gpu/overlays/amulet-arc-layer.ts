@@ -1,5 +1,5 @@
 import { entityById, type WorldSnapshot } from '@open-northland/sim';
-import { BufferImageSource, type Container, Rectangle, Sprite, Texture } from 'pixi.js';
+import { type Container, Sprite } from 'pixi.js';
 import {
   ARC_DOTS,
   ARC_DRAW_SCALE,
@@ -12,6 +12,7 @@ import { isVisible, type Viewport } from '../../data/projection/index.js';
 import { SHADOW_DEPTH_EPS } from '../../data/scene/index.js';
 import { readEquipmentMisc } from '../../data/scene/snapshot-readers/index.js';
 import type { DrawnGeometry, DrawnWalker } from '../sprite-pool/index.js';
+import { PaintedSheet } from '../textures/painted-sheet.js';
 import { worldBatched } from '../world-batch/batcher.js';
 import { retireUndrawn } from './retained-pool.js';
 import { WalkerHits } from './walker-hits.js';
@@ -51,8 +52,8 @@ export interface AmuletArcFrame {
  */
 export class AmuletArcLayer {
   private colourOfGood: ReadonlyMap<number, number> | undefined;
-  private source: BufferImageSource | undefined;
-  private readonly textures: Texture[] = [];
+  /** A dot frame per colour. */
+  private strip: PaintedSheet | undefined;
   private readonly nodes = new Map<number, ArcNode>();
   private readonly seen = new Set<number>();
   private readonly dot: ArcDot = { x: 0, y: 0, scale: 1, alpha: 1, front: true };
@@ -68,7 +69,8 @@ export class AmuletArcLayer {
   /** Good type → the colour (0xRRGGBB) of the arc a carrier of that good shows; `null` draws none. */
   setColours(colourOfGood: ReadonlyMap<number, number> | null): void {
     this.retireAll();
-    this.dropTextures();
+    this.strip?.destroy();
+    this.strip = undefined;
     this.colourOfGood = undefined;
     this.wearers.forget();
     if (colourOfGood === null || colourOfGood.size === 0) return;
@@ -79,30 +81,25 @@ export class AmuletArcLayer {
       if (index === -1 && colours.length < MAX_ARC_COLOURS) index = colours.push(colour) - 1;
       if (index !== -1) indexOfGood.set(good, index);
     }
-    const source = new BufferImageSource({
-      resource: arcDotStrip(colours),
-      width: ARC_FRAME_PX * colours.length,
-      height: ARC_FRAME_PX,
-      alphaMode: 'premultiplied-alpha',
-      scaleMode: 'linear',
-    });
-    this.source = source;
-    for (let i = 0; i < colours.length; i++)
-      this.textures.push(
-        new Texture({ source, frame: new Rectangle(i * ARC_FRAME_PX, 0, ARC_FRAME_PX, ARC_FRAME_PX) }),
-      );
+    this.strip = new PaintedSheet(() => ({
+      pixels: arcDotStrip(colours),
+      frameWidth: ARC_FRAME_PX,
+      frameHeight: ARC_FRAME_PX,
+      columns: colours.length,
+    }));
     this.colourOfGood = indexOfGood;
   }
 
   draw(frame: AmuletArcFrame): void {
     this.seen.clear();
-    if (this.colourOfGood !== undefined) {
+    const { strip } = this;
+    if (strip !== undefined) {
       for (const { ref, value: worn } of this.wearers.of(frame.snapshot, frame.walkers)) {
         const feet = frame.drawn.anchorOf(ref);
         const depth = frame.drawn.depthOf?.(ref);
         if (feet === undefined || depth === undefined) continue;
         if (!isVisible(frame.viewport, feet.x, feet.y)) continue;
-        this.place(this.nodeOf(ref, worn), ref, feet, depth, frame.renderTime);
+        this.place(this.nodeOf(ref, worn, strip), ref, feet, depth, frame.renderTime);
         this.seen.add(ref);
       }
     }
@@ -111,10 +108,15 @@ export class AmuletArcLayer {
 
   destroy(): void {
     this.retireAll();
-    this.dropTextures();
+    this.strip?.destroy();
   }
 
-  private nodeOf(ref: number, worn: number): ArcNode {
+  private retireAll(): void {
+    for (const node of this.nodes.values()) destroyNode(node);
+    this.nodes.clear();
+  }
+
+  private nodeOf(ref: number, worn: number, strip: PaintedSheet): ArcNode {
     let node = this.nodes.get(ref);
     if (node === undefined) {
       node = { sprites: [], colours: 0 };
@@ -123,9 +125,9 @@ export class AmuletArcLayer {
     if (node.colours === worn) return node;
     node.colours = worn;
     let used = 0;
-    for (let colour = 0; colour < this.textures.length; colour++) {
-      const texture = (worn & (1 << colour)) === 0 ? undefined : this.textures[colour];
-      if (texture === undefined) continue;
+    for (let colour = 0; worn >> colour !== 0; colour++) {
+      if ((worn & (1 << colour)) === 0) continue;
+      const texture = strip.frame(colour);
       for (let slot = 0; slot < SPRITES_PER_ARC; slot++) {
         let sprite = node.sprites[used];
         if (sprite === undefined) {
@@ -165,18 +167,6 @@ export class AmuletArcLayer {
       back.zIndex = depth - SHADOW_DEPTH_EPS;
       front.zIndex = depth + SHADOW_DEPTH_EPS;
     }
-  }
-
-  private retireAll(): void {
-    for (const node of this.nodes.values()) destroyNode(node);
-    this.nodes.clear();
-  }
-
-  private dropTextures(): void {
-    for (const texture of this.textures) texture.destroy();
-    this.textures.length = 0;
-    this.source?.destroy();
-    this.source = undefined;
   }
 }
 
