@@ -8,7 +8,7 @@ const NO_GOODS: readonly number[] = [];
  * panel words it; null when the diagnosis names none the note can put in words: nothing in the way, a
  * search too large to finish or a workplace it does not diagnose. A craft operator's gates (inputs,
  * shelves, locked products) never reach the note, since a resting workshop's operators leave it to the
- * stall note, nor do a missing workplace or trade, since the note needs a finished workplace, nor a store
+ * stall note, nor do a missing workplace or trade, since the note needs a finished workplace, nor a
  * carrier's empty round, which is no blocker, nor a workplace beyond signpost reach, which the lost note
  * names; the sim reports no missing tool.
  */

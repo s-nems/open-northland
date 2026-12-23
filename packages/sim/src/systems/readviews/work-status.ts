@@ -1,16 +1,19 @@
 import type { Recipe } from '@open-northland/data';
 import {
   Building,
+  Carrying,
   IdleStand,
   JobAssignment,
   ownerOf,
   ownersCompatible,
   Person,
+  PickupClaim,
   Production,
   ProductionCounters,
   productionCountOf,
   Settler,
   Stockpile,
+  SupplyRun,
   UnderConstruction,
 } from '../../components/index.js';
 import { CIVILIST_JOB } from '../../core/content-index/jobs.js';
@@ -122,7 +125,7 @@ export type WorkStatus =
   | { readonly kind: 'workplaceOutOfReach' }
   /** A carrier holding a pickup flag finds nothing to lift around it. */
   | { readonly kind: 'nothingAtFlag' }
-  /** A store's carrier left idle by its ladder: nothing in reach for it to take to a store. */
+  /** A carrier its ladder left idle: nothing in reach to fetch for its workplace or take to a store. */
   | { readonly kind: 'nothingToCarry' }
   /** A hunter's prey search finds no free game in its hunting ground. */
   | { readonly kind: 'noGame' }
@@ -165,16 +168,13 @@ export function workStatus(world: World, ctx: SystemContext, entity: Entity): Wo
       ? builderWorkStatus(world, ctx, entity)
       : { kind: 'unknown', reason: 'constructionSearch' };
   }
-  if (isCarrierJob(ctx, jobType) && liveHaulFlag(world, entity) !== undefined)
-    return { kind: 'nothingAtFlag' };
-  // A store's carrier reaches the idle tail of its ladder only after the porter and haul rungs found
-  // nothing in reach a store would take.
-  if (
-    isCarrierJob(ctx, jobType) &&
-    isBoundToStorageSink(world, ctx, entity) &&
-    world.tryGet(entity, IdleStand)?.standing === true
-  )
-    return { kind: 'nothingToCarry' };
+  if (isCarrierJob(ctx, jobType)) {
+    if (liveHaulFlag(world, entity) !== undefined) return { kind: 'nothingAtFlag' };
+    // A carrier hauls only for the house that hired it.
+    if (workplace === undefined) return { kind: 'noWorkplace' };
+    const status = carrierWorkStatus(world, ctx, entity, workplace, jobType);
+    if (status !== undefined) return status;
+  }
   if (workplace === undefined) {
     if (isScoutJob(ctx.content, jobType)) return { kind: 'awaitingOrders' };
     const index = contentIndex(ctx.content);
@@ -288,6 +288,40 @@ export function workStatus(world: World, ctx: SystemContext, entity: Entity): Wo
   return stranded !== undefined
     ? { kind: 'noOutputDestination', goodType: stranded.goodType, reason: 'outOfReach' }
     : { kind: 'outputFull', outputs };
+}
+
+/** The delivery reason of a product whose stores do not lie in reach. */
+const NO_DESTINATION = { none: 'noStorage', outOfReach: 'outOfReach', undecided: 'unknown' } as const;
+
+/**
+ * What leaves `workplace`'s carrier without an errand: a finished product no store takes, else nothing to
+ * carry. Undefined while it runs one, the wait at a well for its refill included.
+ */
+function carrierWorkStatus(
+  world: World,
+  ctx: SystemContext,
+  carrier: Entity,
+  workplace: Entity,
+  jobType: number,
+): WorkStatus | undefined {
+  // A store's carrier reaches the idle tail of its ladder only after the porter and haul rungs found
+  // nothing in reach a store would take. A workshop's loiters by the door instead, unmarked.
+  const idle = isBoundToStorageSink(world, ctx, carrier)
+    ? world.tryGet(carrier, IdleStand)?.standing === true
+    : !isWorkplaceOperator(world, ctx, workplace, jobType) &&
+      !world.has(carrier, SupplyRun) &&
+      !world.has(carrier, PickupClaim) &&
+      !world.has(carrier, Carrying);
+  if (!idle) return undefined;
+  const sinks = StoreSinks.of(world, ctx);
+  for (const [goodType, amount] of world.tryGet(workplace, Stockpile)?.amounts ?? []) {
+    if (amount <= 0 || !isWorkplaceOutput(world, ctx, workplace, goodType)) continue;
+    const takers = new Set(sinks.sinks(carriedGoodForm(world, ctx, carrier, goodType), false));
+    takers.delete(workplace);
+    const reach = storeReach(world, ctx, carrier, takers);
+    if (reach !== 'inReach') return { kind: 'noOutputDestination', goodType, reason: NO_DESTINATION[reach] };
+  }
+  return { kind: 'nothingToCarry' };
 }
 
 /**
