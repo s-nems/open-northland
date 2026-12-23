@@ -98,6 +98,9 @@ function croppedIcon(source: GoodIconSource): Promise<GoodIconSource> {
   return cropped;
 }
 
+/** Long enough for a page being left to be gone. */
+const DECODE_FAILURE_REPORT_DELAY_MS = 1000;
+
 async function cropIcon(source: GoodIconSource, key: string): Promise<GoodIconSource> {
   const { rect } = source;
   try {
@@ -112,7 +115,11 @@ async function cropIcon(source: GoodIconSource, key: string): Promise<GoodIconSo
       rect: { x: 0, y: 0, width: rect.width, height: rect.height },
     };
   } catch (error) {
-    diag.warn('hud', `good icon crop ${source.url}: ${String(error)}`);
+    // Leaving the page breaks off its decodes with the same error; the page is then gone before the timer.
+    setTimeout(
+      () => diag.warn('hud', `good icon crop ${source.url}: ${String(error)}`),
+      DECODE_FAILURE_REPORT_DELAY_MS,
+    );
     return source;
   }
 }
