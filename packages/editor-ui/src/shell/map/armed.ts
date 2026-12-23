@@ -4,8 +4,9 @@ import { hexDistanceBetween } from '@open-northland/data';
 import { isTypingTarget } from '@open-northland/ui/hotkeys';
 import { button, element, setTip, write } from '@open-northland/ui/parts/dom';
 import type { Tile } from '@open-northland/world-view/picking';
+import { joinRightPress } from '../../brush/joined-right.js';
 import { createFlash } from '../../controls/flash.js';
-import { CLICK_TOLERANCE_PX, LEFT_BUTTON, LEFT_HELD } from '../../controls/pointer-buttons.js';
+import { CLICK_TOLERANCE_PX, LEFT_BUTTON, LEFT_HELD, RIGHT_HELD } from '../../controls/pointer-buttons.js';
 import type { EditorMessages } from '../../i18n/index.js';
 
 /** What every pick of the map answers: a press picks the node under the pointer; where `drag` names a
@@ -116,8 +117,8 @@ function sizeOf(drag: MapPick['drag'], from: Tile, to: Tile): number {
 
 /**
  * The map's armed state: the banner with its purpose and „Anuluj”, the pick a left press makes (a press the
- * camera takes for its Space grab picks nothing), and the right button, which cancels a banner pick. One pick
- * at a time: arming again cancels the one before.
+ * camera takes for its Space grab picks nothing), and the right button, which takes back a press the left
+ * holds, else cancels a banner pick. One pick at a time: arming again cancels the one before.
  */
 export function createArmedMap(deps: ArmedMapDeps): ArmedMap {
   const lifetime = new AbortController();
@@ -197,6 +198,7 @@ export function createArmedMap(deps: ArmedMapDeps): ArmedMap {
     picking.enter(at);
   });
 
+  const rightTaken = joinRightPress(deps.canvas, signal);
   deps.canvas.addEventListener(
     'pointerdown',
     (event) => {
@@ -216,8 +218,10 @@ export function createArmedMap(deps: ArmedMapDeps): ArmedMap {
     'pointermove',
     (event) => {
       if (pick === null || pressed === null || pressed.pointer !== event.pointerId) return;
-      // Another button joined the press: the view moves under it, and the press is taken back.
+      // Another button joined the press, which is taken back: the right one steps back once by it, and the
+      // others move the view.
       if ((event.buttons & ~LEFT_HELD) !== 0) {
+        if ((event.buttons & RIGHT_HELD) !== 0) rightTaken();
         pressed = null;
         pick.dropped?.();
         return;
