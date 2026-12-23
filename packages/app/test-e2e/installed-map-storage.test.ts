@@ -103,6 +103,22 @@ function record(
   };
 }
 
+/** `stored` as a map of the editor. */
+function authored(stored: InstalledMapRecord): InstalledMapRecord {
+  return {
+    ...stored,
+    source: 'editor',
+    index: { ...stored.index, provenance: { kind: 'user', folder: stored.mapId } },
+    editor: {
+      width: 1,
+      height: 1,
+      copyOf: null,
+      binnedAt: null,
+      check: { pack: null, release: '', build: null, format: null, refused: [] },
+    },
+  };
+}
+
 /** A budget the update below passes only by evicting the older download `OLD`. */
 const BUDGET = 100;
 const OLD = record('old', 0, ['.json'], 40);
@@ -159,11 +175,7 @@ describe('the web installed-map store', () => {
           ),
         };
       },
-      {
-        first: { ...FIRST, source: 'editor' as const },
-        second: { ...SECOND, source: 'editor' as const },
-        written: WRITTEN,
-      },
+      { first: authored(FIRST), second: authored(SECOND), written: WRITTEN },
     );
     expect(stored).toEqual({ ...AFTER, durability: ['strict'] });
     await context.close();
