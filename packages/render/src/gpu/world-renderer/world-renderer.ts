@@ -1094,6 +1094,8 @@ export class WorldRenderer {
   /** Every sub-layer is destroyed explicitly so its retained pool or Map is cleared, not just its
    *  container tree-walked away below. */
   dispose(): void {
+    // Before the scene light: its shader still binds the night's light map.
+    this.offscreen.destroy();
     this.groundWaves.destroy();
     this.weatherGround.destroy();
     this.weatherSky.destroy();
@@ -1110,7 +1112,8 @@ export class WorldRenderer {
     this.entranceMarks.destroy();
     this.hud.destroy();
     this.chrome.destroy();
-    this.offscreen.destroy();
+    this.portrait.destroy();
+    this.mapViews.destroy();
     this.scene.destroy({ children: true });
     this.prescaler.destroy();
     this.textureCache.clear();

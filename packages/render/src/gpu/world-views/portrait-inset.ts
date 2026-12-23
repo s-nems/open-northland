@@ -212,6 +212,10 @@ export class PortraitInsetLayer {
     for (const f of this.frames) this.drawOne(f, mainCamera, terrain);
   }
 
+  destroy(): void {
+    this.backdrop.destroy();
+  }
+
   private drawOne(f: PortraitInsetFrame, mainCamera: Camera, terrain?: InsetCull): void {
     if (f.rect.w < 1 || f.rect.h < 1) return;
     const w = Math.round(f.rect.w);

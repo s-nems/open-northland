@@ -116,6 +116,9 @@ export class SceneLight {
   private readonly added = new GlowSprites(this.mapRoot, 'add');
   private readonly flares = new GlowSprites(this.container, 'add');
   private map: RenderTexture | null = null;
+  /** The light map a resize replaced. The composite's shader binds it until it draws, and destroying a
+   *  bound source is a Pixi warning, so it goes with the next night frame. */
+  private replacedMap: RenderTexture | null = null;
   /** Baked when the first night asks for it. */
   private glow: Texture | null = null;
   private target: LightGrade = NEUTRAL_GRADE;
@@ -244,6 +247,8 @@ export class SceneLight {
   destroy(): void {
     this.mapRoot.destroy({ children: true });
     this.container.destroy({ children: true });
+    this.replacedMap?.destroy(true);
+    this.replacedMap = null;
     this.map?.destroy(true);
     this.map = null;
     this.glow?.destroy(true);
@@ -292,6 +297,8 @@ export class SceneLight {
     const height = Math.max(1, Math.ceil(screenH));
     const resolution = renderer.resolution * LIGHT_MAP_SCALE;
     const map = this.map;
+    this.replacedMap?.destroy(true);
+    this.replacedMap = null;
     if (
       map !== null &&
       map.width === width &&
@@ -303,7 +310,7 @@ export class SceneLight {
     const next = RenderTexture.create({ width, height, resolution, antialias: false });
     next.source.scaleMode = 'linear';
     this.map = next;
-    map?.destroy(true);
+    this.replacedMap = map;
     return next;
   }
 }

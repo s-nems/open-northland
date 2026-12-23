@@ -82,6 +82,10 @@ export class MapViewLayer {
     for (const view of this.views) this.drawView(view, scene, world);
   }
 
+  destroy(): void {
+    this.floor.destroy();
+  }
+
   private drawView(view: MapViewFrame, scene: MapViewScene, world: MapViewWorld): void {
     // A scrolling window places its boxes at fractional px; the render frame takes whole ones.
     const x = Math.round(view.clip.x);
