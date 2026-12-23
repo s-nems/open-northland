@@ -16,7 +16,6 @@ import {
   Sheltering,
   Stance,
   Stockpile,
-  stampOwner,
 } from '../../../src/components/index.js';
 import type { Entity } from '../../../src/ecs/world.js';
 import {
@@ -419,20 +418,6 @@ describe('defence mode', () => {
     // standing, it would aim the shooter at a target it can neither reach nor step out to.
     expect(sim.world.has(farmer, AttackOrder)).toBe(false);
     expect(insideOf(sim, farmer)).toBe(tower);
-  });
-
-  it('turns out a civilian a script hands to another player', () => {
-    const sim = new Simulation({ seed: 1, content: defenceContent(), map: grass(12, 4) });
-    const tower = buildingAt(sim, 5, 1, TOWER, P1);
-    const farmer = settlerAt(sim, 4, 1, P1, FARMER);
-
-    sim.enqueueSetup({ kind: 'setDefenceMode', building: tower, enabled: true });
-    stepUntil(sim, 400, () => insideOf(sim, farmer) === tower);
-    stampOwner(sim.world, farmer, P2);
-    sim.step();
-
-    expect(sim.world.has(farmer, Sheltering)).toBe(false);
-    expect(sim.world.has(farmer, Resting)).toBe(false);
   });
 
   it('puts a garrison back on the map when its tower is razed under it, without dropping the tick', () => {

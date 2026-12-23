@@ -61,7 +61,11 @@ function spawnPerson(
   sim: Simulation,
   jobType: number,
   at: { x: number; y: number },
-  { workplace, owner = OLD_SEAT }: { workplace?: { x: number; y: number }; owner?: number } = {},
+  {
+    workplace,
+    owner = OLD_SEAT,
+    missionId,
+  }: { workplace?: { x: number; y: number }; owner?: number; missionId?: number } = {},
 ): Entity {
   const before = new Set(sim.world.query(Settler));
   sim.enqueueSetup({
@@ -72,6 +76,7 @@ function spawnPerson(
     y: at.y,
     owner,
     ...(workplace === undefined ? {} : { workplace }),
+    ...(missionId === undefined ? {} : { missionId }),
   });
   sim.step();
   const spawned = [...sim.world.query(Settler)].find((e) => !before.has(e));
@@ -147,5 +152,22 @@ describe('ChangeHousesPlayerId', () => {
 
     expect(ownerOf(sim.world, resident)).toBe(NEW_SEAT);
     expect(sim.world.get(resident, Residence).home).toBe(home);
+  });
+});
+
+describe('ChangeHumanPlayerId', () => {
+  it("turns a civilian under cover out of its old player's shelter", () => {
+    const sim = handingSim([{ opcode: 'ChangeHumanPlayerId', humanId: HANDED_ID, player: NEW_SEAT }]);
+    const hq = place(sim, HQ_TYPE, HQ_AT);
+    const civilian = spawnPerson(sim, CIVILIAN, HQ_AT, { missionId: HANDED_ID });
+    sim.enqueueSetup({ kind: 'setDefenceMode', building: hq, enabled: true });
+    sim.run(WALK_IN_TICKS);
+    if (sim.world.tryGet(civilian, Resting)?.at !== hq) throw new Error('setup: civilian not under cover');
+
+    runLoadPass(sim);
+
+    expect(ownerOf(sim.world, civilian)).toBe(NEW_SEAT);
+    expect(sim.world.has(civilian, Sheltering)).toBe(false);
+    expect(sim.world.has(civilian, Resting)).toBe(false);
   });
 });
