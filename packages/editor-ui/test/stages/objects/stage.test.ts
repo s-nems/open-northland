@@ -172,6 +172,21 @@ describe('the Objects stage', () => {
     stage.dispose();
   });
 
+  it('leads from the search onto the first tile with the down arrow, but not with an input method’s', async () => {
+    const { stage } = await placingStage();
+    const search = stage.element.querySelector<HTMLInputElement>(
+      '.editor-objects__picker:not([hidden]) input[type="search"]',
+    );
+    search?.focus();
+    const down = (isComposing: boolean) =>
+      search?.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true, isComposing }));
+    down(true);
+    expect(document.activeElement).toBe(search);
+    down(false);
+    expect(document.activeElement?.className).toContain('editor-objects__tile');
+    stage.dispose();
+  });
+
   it('lays a wall that belongs to nobody once the player it was chosen for is deleted', async () => {
     const { stage, model, seen } = await placingStage();
     chooseChip(stage.element, 'Palisady');
