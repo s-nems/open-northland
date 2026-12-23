@@ -18,13 +18,13 @@
     "@open-northland/map-format": "*",
     "@open-northland/map-import": "*",
     "@open-northland/ownership": "*",
-    "@types/node": "^26.6.11",
-    "electron": "^45.6.2",
+    "@types/node": "^26.6.12",
+    "electron": "^45.7.0",
     "electron-builder": "^26.18.0",
     "esbuild": "^0.28.2",
-    "fflate": "0.8.4"
+    "fflate": "^0.8.4"
   },
   "dependencies": {
-    "koffi": "3.4.1"
+    "koffi": "3.5.0"
   }
 }

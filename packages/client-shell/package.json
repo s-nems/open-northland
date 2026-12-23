@@ -25,7 +25,7 @@
     "@open-northland/sim": "*",
     "@open-northland/ui": "*",
     "@open-northland/world": "*",
-    "@pmndrs/detect-gpu": "6.0.34"
+    "@pmndrs/detect-gpu": "6.0.35"
   },
   "devDependencies": {
     "@open-northland/editor": "*"

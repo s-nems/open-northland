@@ -31,6 +31,6 @@
   },
   "devDependencies": {
     "@open-northland/world": "*",
-    "@types/node": "^26.6.11"
+    "@types/node": "^26.6.12"
   }
 }
