@@ -1,39 +1,20 @@
 import type { UiCue } from '@open-northland/audio';
-import { type BuildingType, type ContentSet, lastByTypeId, withPlayedPosts } from '@open-northland/data';
 import { diag } from '@open-northland/platform/log';
-import type { TargetFlashTone, TargetMark } from '@open-northland/render';
+import type { TargetMark } from '@open-northland/render';
 import {
   type Entity,
   entitiesWith,
   entityById,
   MAX_UNIT_ORDER_MEMBERS,
-  type PlayerCommand,
-  type UnitSelectionCommand,
   type WorldSnapshot,
 } from '@open-northland/sim';
 import { ownerPlayerOf } from '@open-northland/world/game/snapshot/index';
 import { clampTile, nodeBounds, pickTopAt, type Tile } from '@open-northland/world-view/picking';
 import { memoBySnapshot } from '../projections/index.js';
-import {
-  coinDrillHighlight,
-  computeAssignHighlight,
-  computeHouseHighlight,
-  drillPick,
-  houseAssignableAt,
-  markOf,
-  schoolPick,
-  sitePick,
-  type TradeHouseRule,
-  type TradeShipRule,
-  tradeHousePick,
-  tradeShipPick,
-  workerGroupAt,
-} from './highlights/index.js';
-import type { AnsweredOrders } from './orders/answered.js';
+import { type BuildingPickKind, type BuildingPicksDeps, createBuildingPicks } from './building-picks.js';
+import { markOf, type TradeShipRule, tradeShipPick } from './highlights/index.js';
 import { DOCK_PICK_SNAP_NODES } from './orders/berths.js';
-import { coinDrillersAt, isFighterSettler } from './orders/coin-drill.js';
 import type { UnitOrderController } from './orders/controller.js';
-import { enqueueUnitSelection } from './orders/group.js';
 import type { VehicleOrderController } from './orders/vehicle.js';
 import { enemyAt, ownSettlerAt, ownVehicleAt, preyAt } from './pick-targets.js';
 import { type DockLanding, dockLandingOf } from './right-click/context.js';
@@ -71,9 +52,6 @@ export type PickMode =
 /** The orders one scout resolves by clicking a spot on the map. */
 type ScoutPickKind = 'signpost';
 
-/** The orders that resolve by clicking one of the player's own buildings. */
-export type BuildingPickKind = 'workplace' | 'home' | 'building-site' | 'learning-place' | 'trade-house';
-
 /** The selection-wide orders that resolve against a spot on the ground; the attack-move also marches the
  *  selected siege vehicles there. */
 type SpotPickKind = 'destination' | 'work-area';
@@ -110,99 +88,20 @@ type SpotMode = Extract<
   }
 >;
 
-/** A highlight reads the content: its goods' furniture adds family slots to a home. */
-interface BuildingPick {
-  readonly highlight: (
-    snapshot: WorldSnapshot,
-    settlers: readonly number[],
-    byType: ReadonlyMap<number, BuildingType>,
-    canTrade: TradeHouseRule,
-    content: ContentSet,
-  ) => TargetMark[];
-  /** The orders a click on `building` issues, empty when it orders nothing; null for
-   *  the trade-house pick, whose click asks the sim first. */
-  readonly orders:
-    | ((
-        snapshot: WorldSnapshot,
-        settlers: readonly number[],
-        building: number,
-        byType: ReadonlyMap<number, BuildingType>,
-        content: ContentSet,
-      ) => PlayerCommand[])
-    | null;
-}
-
-/**
- * The capacity-bound placements go out as one group order, so the sim seats unplaced members first at
- * the tick it applies them: a quick second click then places the rest, even before the snapshot shows
- * the first click's result. Other placements share one bounded selection envelope.
- */
-const BUILDING_PICKS: Readonly<Record<BuildingPickKind, BuildingPick>> = {
-  workplace: {
-    highlight: (snapshot, settlers, byType, _canTrade, content) =>
-      computeAssignHighlight(content, snapshot, settlers, byType),
-    // This mode places each settler's current trade only; it never re-trades.
-    orders: (snapshot, settlers, building, byType, content) => {
-      const workers = workerGroupAt(content, snapshot, building, settlers, byType);
-      return workers === null || workers.length === 0
-        ? []
-        : [{ kind: 'assignWorkerGroup', building: building as Entity, members: workers }];
-    },
-  },
-  home: {
-    highlight: (snapshot, settlers, byType, _canTrade, content) =>
-      computeHouseHighlight(snapshot, settlers, byType, content.goods),
-    orders: (snapshot, settlers, building, byType, content) =>
-      houseAssignableAt(snapshot, building, settlers, byType, content.goods)
-        ? [
-            {
-              kind: 'assignHouseGroup',
-              members: settlers.map((e) => ({ entity: e as Entity })),
-              house: building as Entity,
-            },
-          ]
-        : [],
-  },
-  'building-site': {
-    highlight: sitePick.highlight,
-    orders: (snapshot, settlers, building, byType) =>
-      settlers
-        .filter((settler) => sitePick.assignableAt(snapshot, building, settler, byType))
-        .map((settler) => ({ kind: 'assignBuilder', entity: settler as Entity, site: building as Entity })),
-  },
-  // The one building pick that reaches beyond the player's own houses: a trader's exchange happens at
-  // another tribe's house that offers an agreement.
-  'trade-house': {
-    highlight: (snapshot, settlers, _byType, canTrade) =>
-      tradeHousePick.highlight(snapshot, settlers, canTrade),
-    orders: null,
-  },
-  // A school is resolved before these orders: its pick opens the course dialog instead. A barracks enlists
-  // the civilians and coin-drills the soldiers it has coins for.
-  'learning-place': {
-    highlight: (snapshot, settlers, byType, _canTrade, content) => {
-      const fighters = settlers.filter((settler) => isFighterSettler(content, snapshot, settler));
-      const fighting = new Set(fighters);
-      const recruits = settlers.filter((settler) => !fighting.has(settler));
-      return [
-        ...litByAny([
-          drillPick.highlight(snapshot, recruits, byType),
-          coinDrillHighlight(content, snapshot, fighters, byType),
-        ]),
-        ...schoolPick.highlight(snapshot, settlers, byType),
-      ];
-    },
-    orders: (snapshot, settlers, building, byType) =>
-      settlers
-        .filter((settler) => drillPick.assignableAt(snapshot, building, settler, byType))
-        .map((settler) => ({ kind: 'trainSoldier', entity: settler as Entity, house: building as Entity })),
-  },
-};
-
 /** The building pick a mode lights up and resolves against, null for a mode that names no building. */
 const buildingPickOf = (mode: PickMode): BuildingPickKind | null => {
-  if (mode.kind === 'workplace-or-flag') return 'workplace';
-  return Object.hasOwn(BUILDING_PICKS, mode.kind) ? (mode.kind as BuildingPickKind) : null;
+  switch (mode.kind) {
+    case 'workplace-or-flag':
+      return 'workplace';
+    case 'workplace':
+    case 'home':
+    case 'building-site':
+    case 'learning-place':
+    case 'trade-house':
+      return mode.kind;
+    default:
+      return null;
+  }
 };
 
 const SPOT_MODES: ReadonlySet<PickMode['kind']> = new Set<
@@ -295,18 +194,14 @@ const QUEUEABLE_MODES: ReadonlySet<PickMode['kind']> = new Set<QueueableKind>([
   'vehicle-deck',
 ]);
 
-export interface PickModeDeps {
-  readonly onOrderLimit?: (() => void) | undefined;
-  readonly snapshot: () => WorldSnapshot;
+export interface PickModeDeps extends Omit<BuildingPicksDeps, 'targets' | 'orders'> {
   /** Bumped when an attach rule's answer lands anew, which re-lights the picks under one snapshot. */
   readonly answersVersion?: () => number;
   readonly targets: UnitTargets;
-  readonly content: ContentSet;
   readonly mapSize: { readonly width: number; readonly height: number };
   readonly toWorld: (clientX: number, clientY: number) => { x: number; y: number };
   /** The half-cell node a click on the world view names. */
   readonly nodeAt: (clientX: number, clientY: number) => Tile;
-  readonly enqueue: (command: PlayerCommand) => void;
   /** The order controller owns every selection-wide order, so a walk fans a group out through the same
    *  formation spread whether it was armed here or right-clicked. Read at click time: it is built after
    *  this controller. */
@@ -318,13 +213,6 @@ export interface PickModeDeps {
   /** The sim's attach rule as its last answer, which the "Assign Vehicle" pick lights the settler's own
    *  vehicles by; absent, the pick lights nothing. */
   readonly canAttachToVehicle?: ((settler: number, vehicle: number) => boolean) | undefined;
-  /** The sim's trade-stop rule as its last answer, which the trade-house pick lights by; absent, the
-   *  pick lights nothing. */
-  readonly canAttachTradeHouse?: TradeHouseRule | undefined;
-  /** Says why the sim kept a house off a route; absent, the refusal is silent. */
-  readonly onTradeRefused?: ((house: number) => void) | undefined;
-  /** The same rule asked as the pick's click lands, which it orders by; absent, it orders nothing. */
-  readonly askAttachTradeHouse?: ((trader: number, house: number) => Promise<boolean>) | undefined;
   /** The sim's ship pin rule as its last answer, which the trade-ship pick lights by; absent, the pick
    *  lights nothing. */
   readonly canPinTradeShip?: TradeShipRule | undefined;
@@ -337,10 +225,6 @@ export interface PickModeDeps {
   readonly tradeShipPinAnswer?: ((trader: number, ship: number) => boolean | undefined) | undefined;
   /** Feedback for a signpost click whose verdict arrives after the synchronous pointer handler. */
   readonly cue?: ((cue: UiCue) => void) | undefined;
-  /** Where the orders a host answer decides wait for it. */
-  readonly answered: AnsweredOrders;
-  /** Flashes an order's target once; absent, nothing is drawn. */
-  readonly flashTarget?: ((entity: number, tone: TargetFlashTone) => void) | undefined;
 }
 
 /**
@@ -424,17 +308,8 @@ function computeVehicleHighlight(
   return items;
 }
 
-/** One mark per target over several judgings of it: lit where any of them lit it. */
-function litByAny(judgings: readonly (readonly TargetMark[])[]): TargetMark[] {
-  const lit = new Map<number, boolean>();
-  for (const marks of judgings)
-    for (const mark of marks) lit.set(mark.id, lit.get(mark.id) === true || mark.tone === 'candidate');
-  return [...lit].map(([id, candidate]) => markOf(id, candidate));
-}
-
 export function createPickModeController(deps: PickModeDeps): PickModeController {
-  const buildingsByType = lastByTypeId(deps.content.buildings.map((b) => withPlayedPosts(deps.content, b)));
-  const canTrade: TradeHouseRule = deps.canAttachTradeHouse ?? (() => false);
+  const buildings = createBuildingPicks(deps);
   let pickMode: PickMode | null = null;
   let pickVersion = 0;
   /** The armed mode was kept armed by a queued Shift press rather than armed by the player. */
@@ -452,130 +327,10 @@ export function createPickModeController(deps: PickModeDeps): PickModeController
   };
   const cancel = (): void => setMode(null);
 
-  const buildingAt = (clientX: number, clientY: number, kind: BuildingPickKind): number | null => {
-    const w = deps.toWorld(clientX, clientY);
-    const candidates =
-      kind === 'trade-house'
-        ? deps.targets.buildings()
-        : kind === 'building-site'
-          ? [
-              ...deps.targets.owned('building'),
-              ...deps.targets.owned('palisade'),
-              ...deps.targets.owned('roadsite'),
-            ]
-          : deps.targets.owned('building');
-    return pickTopAt(candidates, w.x, w.y);
-  };
+  const buildingAt = (clientX: number, clientY: number, kind: BuildingPickKind): number | null =>
+    buildings.at(deps.toWorld(clientX, clientY), kind);
   const buildingUnder = (event: MouseEvent, kind: BuildingPickKind): number | null =>
     buildingAt(event.clientX, event.clientY, kind);
-
-  /** The settlers among `settlers` that may take a course at the school `building`. */
-  const learnersAt = (building: number, settlers: readonly number[]): readonly number[] =>
-    settlers.filter((settler) =>
-      schoolPick.assignableAt(deps.snapshot(), building, settler, buildingsByType),
-    );
-
-  /** How many of `settlers` a press on the barracks `building` coin-drills and how many it enlists. The
-   *  coin drill is never queued. */
-  const barracksTakes = (building: number, settlers: readonly number[], queued: boolean) => {
-    const snapshot = deps.snapshot();
-    const drillers = queued
-      ? 0
-      : coinDrillersAt(deps.content, snapshot, building, settlers, buildingsByType).length;
-    const recruits = settlers.filter(
-      (settler) =>
-        !isFighterSettler(deps.content, snapshot, settler) &&
-        drillPick.assignableAt(snapshot, building, settler, buildingsByType),
-    ).length;
-    return { drillers, recruits };
-  };
-
-  /** A `queued` press lines a site or a drill up behind each settler's current order. */
-  const orderAtBuilding = (
-    building: number,
-    kind: BuildingPickKind,
-    settlers: readonly number[],
-    queued = false,
-  ): boolean => {
-    if (settlers.length > MAX_UNIT_ORDER_MEMBERS) {
-      deps.onOrderLimit?.();
-      return false;
-    }
-    const snapshot = deps.snapshot();
-    if (kind === 'learning-place') {
-      const learners = learnersAt(building, settlers);
-      if (learners.length > 0) return deps.orders().openSchool(building, learners);
-    }
-    const pick = BUILDING_PICKS[kind].orders;
-    if (pick === null) return attachTradeHouse(settlers, building);
-    // At a barracks a soldier who may coin-drill drills there while its coins last; the order is never
-    // queued. A soldier never enlists again, so one who may not drill gets no order.
-    const learningPlace = kind === 'learning-place';
-    const drillers =
-      learningPlace && !queued
-        ? coinDrillersAt(deps.content, snapshot, building, settlers, buildingsByType)
-        : [];
-    const drills = drillers.map(
-      (settler): UnitSelectionCommand => ({
-        kind: 'orderCoinDrill',
-        entity: settler as Entity,
-        house: building as Entity,
-      }),
-    );
-    const orders = pick(
-      snapshot,
-      learningPlace
-        ? settlers.filter((settler) => !isFighterSettler(deps.content, snapshot, settler))
-        : settlers,
-      building,
-      buildingsByType,
-      deps.content,
-    );
-    const selectedOrders: UnitSelectionCommand[] = [
-      ...orders
-        .filter(
-          (order): order is Extract<UnitSelectionCommand, { kind: 'assignBuilder' | 'trainSoldier' }> =>
-            order.kind === 'assignBuilder' || order.kind === 'trainSoldier',
-        )
-        .map((order) => (queued ? { ...order, queued } : order)),
-      ...drills,
-    ];
-    let ordered: boolean;
-    if (selectedOrders.length > 0) {
-      ordered = enqueueUnitSelection(selectedOrders, deps.enqueue, deps.onOrderLimit);
-    } else {
-      for (const order of orders) deps.enqueue(order);
-      ordered = orders.length > 0;
-    }
-    if (ordered) deps.flashTarget?.(building, 'assign');
-    return ordered;
-  };
-
-  const resolveBuilding = (
-    event: MouseEvent,
-    kind: BuildingPickKind,
-    settlers: readonly number[],
-    queued: boolean,
-  ): boolean => {
-    const building = buildingUnder(event, kind);
-    return building !== null && orderAtBuilding(building, kind, settlers, queued);
-  };
-
-  /** Put `house` on the route of each trader the sim admits, once it answered. */
-  const attachTradeHouse = (traders: readonly number[], house: number): boolean => {
-    const ask = deps.askAttachTradeHouse;
-    if (ask === undefined || traders.length === 0) return false;
-    deps.answered.after(Promise.all(traders.map((trader) => ask(trader, house))), (verdicts) => {
-      const commands: UnitSelectionCommand[] = traders.flatMap((trader, index) =>
-        verdicts[index] === true
-          ? [{ kind: 'attachTradeHouse', entity: trader as Entity, house: house as Entity }]
-          : [],
-      );
-      enqueueUnitSelection(commands, deps.enqueue, deps.onOrderLimit);
-      if (commands.length < traders.length) deps.onTradeRefused?.(house);
-    });
-    return true;
-  };
 
   /** The frontmost own ship at the point: a cart parked by the door never takes a ship pick's press. */
   const ownShipAt = (world: { readonly x: number; readonly y: number }): number | null => {
@@ -710,15 +465,17 @@ export function createPickModeController(deps: PickModeDeps): PickModeController
       case 'home':
       case 'building-site':
       case 'learning-place':
-      case 'trade-house':
-        return resolveBuilding(event, mode.kind, mode.units, queued);
+      case 'trade-house': {
+        const building = buildingUnder(event, mode.kind);
+        return building !== null && buildings.order(building, mode.kind, mode.units, queued);
+      }
       case 'workplace-or-flag': {
         // A building under the click answers for the press: one that turns the settler down refuses it,
         // and the flag goes only where no own building stands.
         const building = buildingUnder(event, 'workplace');
         return building === null
           ? resolveFlag(mode.units, deps.nodeAt(event.clientX, event.clientY))
-          : orderAtBuilding(building, 'workplace', mode.units);
+          : buildings.order(building, 'workplace', mode.units, false);
       }
       case 'attack-settler':
       case 'attack-building':
@@ -786,7 +543,7 @@ export function createPickModeController(deps: PickModeDeps): PickModeController
     if (!event.shiftKey || !QUEUEABLE_MODES.has(mode.kind)) return false;
     if (mode.kind !== 'learning-place') return true;
     const building = buildingUnder(event, mode.kind);
-    return building === null || learnersAt(building, mode.units).length === 0;
+    return building === null || buildings.learnersAt(building, mode.units).length === 0;
   };
 
   /** A Shift press queues a queueable order for the units it names and keeps the mode armed while Shift
@@ -844,7 +601,7 @@ export function createPickModeController(deps: PickModeDeps): PickModeController
       // Only the building picks light targets up; the rest show on the ground or the cursor.
       const kind = buildingPickOf(mode);
       if (kind === null || !('units' in mode)) return null;
-      return BUILDING_PICKS[kind].highlight(snapshot, mode.units, buildingsByType, canTrade, deps.content);
+      return buildings.highlight(snapshot, kind, mode.units);
     },
     () => pickVersion + (deps.answersVersion?.() ?? 0),
   );
@@ -937,10 +694,11 @@ export function createPickModeController(deps: PickModeDeps): PickModeController
         const aimed = { kind: 'building', pick, building: judged.target } as const;
         if (pick !== 'learning-place')
           return { ...aimed, fits: judged.fits, school: false, coinDrill: false };
-        if (learnersAt(judged.target, mode.units).length > 0)
+        if (buildings.learnersAt(judged.target, mode.units).length > 0)
           return { ...aimed, fits: judged.fits, school: true, coinDrill: false };
-        const { drillers, recruits } = barracksTakes(judged.target, mode.units, queued);
-        return { ...aimed, fits: drillers + recruits > 0, school: false, coinDrill: drillers > recruits };
+        const { drillers, recruits } = buildings.drillsAt(judged.target, mode.units, queued);
+        const fits = drillers.length + recruits.length > 0;
+        return { ...aimed, fits, school: false, coinDrill: drillers.length > recruits.length };
       }
       case 'destination':
         return { kind: 'walk' };
