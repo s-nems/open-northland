@@ -212,8 +212,8 @@ export function staffBuildings(
 
 /**
  * Post each spare man of a trade the seat has not discovered, as a map's given joiner, in a standing
- * workplace of it while its plan wants a hand there. It runs before any other work claims from `force`: a
- * man retrained out of such a trade cannot take it back.
+ * workplace of it with a post free, whether or not its plan wants a hand there: a man retrained out of such
+ * a trade cannot take it back. It runs before any other work claims from `force`.
  */
 export function staffGivenCraftsmen(
   world: World,
@@ -231,10 +231,7 @@ export function staffGivenCraftsmen(
       if (!isOperatorJob(ctx, slot.jobType)) continue;
       const given = (e: Entity): boolean =>
         world.get(e, Settler).jobType === slot.jobType && !seatKnowsJob(world, ctx, seat, e, slot.jobType);
-      if (!force.any(given)) continue;
-      const plan = buildingStaffing(world, ctx, seat, building, type, heldAt(ctx, tally, building));
-      const want = plan === null ? 0 : Math.min(slot.count, mostOperators(plan));
-      for (let held = tally.get(building)?.get(slot.jobType) ?? 0; held < want; held++) {
+      for (let held = tally.get(building)?.get(slot.jobType) ?? 0; held < slot.count; held++) {
         const man = force.take(given);
         if (man === null) break;
         commands.push({ kind: 'assignWorker', entity: man, building, jobPriority: [slot.jobType] });
@@ -388,7 +385,8 @@ interface StaffRow {
  * Hand back as builders each built building's staff of the `role` trades beyond the plan's `keep` count,
  * per trade. The most experienced on the trade's general track keep their posts, the lowest id on a tie,
  * so the kept set is deterministic. A man mid-action or holding a load is left until he is free, since
- * the trade change would cancel the one or drop the other.
+ * the trade change would cancel the one or drop the other, and a man of a trade the seat has not discovered
+ * ({@link staffGivenCraftsmen}) keeps his post until it has.
  */
 function releaseSurplus(
   world: World,
@@ -440,6 +438,7 @@ function releaseSurplus(
         const e = surplus[k] as Entity;
         if (world.has(e, CurrentAtomic) || world.has(e, Carrying)) continue;
         if (seat.apprentices?.has(e) ?? false) continue; // earning a discovery at this post
+        if (!seatKnowsJob(world, ctx, seat, e, job)) continue;
         commands.push({ kind: 'setJob', entity: e, jobType: builderJob });
       }
     }
