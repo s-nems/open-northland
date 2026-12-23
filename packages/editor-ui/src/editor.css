@@ -29,6 +29,49 @@
   width: var(--editor-min-target);
   height: var(--editor-min-target);
 }
+/* The HUD's parts as every screen of the editor shows them. `body` weighs these rules over the HUD's own
+   sheet and a stage's, whichever of them the page loads last. */
+body .on-hud.editor .on-button {
+  min-height: var(--editor-min-target);
+  padding: 4px 10px;
+  border-radius: 3px;
+}
+body .on-hud.editor .on-button[aria-pressed="true"] {
+  background: linear-gradient(#e8c479, #b58a3f);
+  color: var(--ink);
+  font-weight: 700;
+  box-shadow: inset 0 1px 3px #0006;
+}
+/* A refused control keeps a readable label; the dashed edge, not faintness alone, says "not now". Its
+   focus ring stays. A dialog's primary button the dialog refuses is disabled outright. */
+body .on-hud.editor :is(.on-button, .on-medallion):is([aria-disabled="true"], :disabled) {
+  border-style: dashed;
+  border-color: #fff4;
+  background: #0003;
+  color: #b3ab99;
+  text-shadow: none;
+  cursor: var(--cursor-not-allowed, not-allowed);
+}
+body .on-hud.editor :is(.on-button, .on-medallion):is([aria-disabled="true"], :disabled):not(:focus-visible) {
+  box-shadow: none;
+}
+/* Light enough for a button's own sheet to say how faint. */
+.on-hud:where(.editor) .on-button[aria-disabled="true"] {
+  opacity: 0.7;
+}
+/* A refused button's glyph takes its faded label's colour, over the glyph's own. */
+body .on-hud.editor :is(.on-button, .on-medallion)[aria-disabled="true"] .on-glyph {
+  color: inherit;
+}
+body .on-hud.editor .on-glyph {
+  width: 18px;
+  height: 18px;
+}
+/* The game's unselected tab label measures 4.2:1 on the lightest part of its wood; the editor uses the
+   brighter label colour. */
+body .on-hud.editor .on-tab:not([aria-selected="true"]) {
+  color: #fff6de;
+}
 /* A note beside a control, on every screen of the editor. */
 .on-hud .editor-note {
   margin: 0;

@@ -134,7 +134,7 @@
   width: 14px;
   height: 14px;
 }
-.on-hud :is(.editor-form__remove, .on-button)[aria-disabled="true"] {
+.on-hud .editor-form__remove[aria-disabled="true"] {
   border-style: dashed;
   opacity: 0.7;
 }
