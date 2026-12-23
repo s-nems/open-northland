@@ -679,20 +679,9 @@
   padding-block: calc(var(--u) * 5);
   font-size: calc(var(--u) * 15);
 }
-/* The screen's form look would draw the slider's track as a text field. */
 .network-room .main-menu__advanced .main-menu__settings-range {
-  width: auto;
-  min-height: 0;
+  min-width: 0;
   height: calc(var(--u) * 5);
-  padding: 0;
-  border: 0;
-  border-radius: calc(var(--u) * 3);
-  background-color: rgb(var(--accent-rgb) / 0.2);
-  background-image: linear-gradient(
-    90deg,
-    var(--accent) calc(var(--fill, 0) * 1%),
-    transparent calc(var(--fill, 0) * 1%)
-  );
 }
 .network-room .main-menu__advanced .main-menu__rule-slider .main-menu__settings-value {
   width: calc(var(--u) * 50);

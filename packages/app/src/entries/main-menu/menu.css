@@ -3,7 +3,7 @@
    interface scale (--ui-factor, set by the menu from its settings).
    This file holds the tokens, the main screen and the controls every sub-screen shares; the backdrop
    is menu-backdrop.css's, and each sub-screen adds its own sheet (map-select.css, lobby.css,
-   settings.css, credits.css).
+   settings.css, credits.css), the multiplayer, catalogue and campaign ones over bronze.css.
    The typefaces and their tokens come from fonts.css. */
 
 .main-menu {
@@ -338,16 +338,6 @@
   background: var(--accent);
   color: var(--bg-base);
   font-weight: 700;
-}
-
-.main-menu__seg-btn.is-coming-soon {
-  cursor: var(--cursor-default, default);
-  color: rgba(219, 232, 227, 0.25);
-}
-
-.main-menu__seg-btn.is-coming-soon:hover,
-.main-menu__seg-btn.is-coming-soon:focus-visible {
-  color: rgba(219, 232, 227, 0.25);
 }
 
 /* A choice list behind one button, for choices too wide to sit side by side in a row. */

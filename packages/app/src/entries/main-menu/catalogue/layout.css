@@ -1,5 +1,5 @@
-/* The map catalogue in the reworked look the multiplayer screens use (network.css). Inside a room it
-   takes the multiplayer screen's scale and controls; as a main-menu screen it sets them itself. */
+/* The map catalogue in the look of bronze.css, as a main-menu screen and inside the multiplayer
+   screen, which gives it its scale and controls there. */
 
 /* The room's map list is a flex row, which outweighs the UA's `[hidden]` while the catalogue shows
    in its place. */
@@ -7,90 +7,11 @@
   display: none;
 }
 
-/* ---- The main-menu screen: the multiplayer screen's scale, tokens and controls ---- */
+/* ---- The main-menu screen ---- */
 
-.main-menu__screen.catalogue-screen {
-  --u-unscaled: clamp(1px, 100vh / 1440, 1.3px);
-  --u: clamp(
-    var(--u-dense-floor),
-    var(--u-unscaled) *
-    var(--ui-factor),
-    max(var(--u-dense-width-cap), var(--u-unscaled))
-  );
-  --accent: var(--bronze);
-  --accent-bright: var(--bronze-hi);
-  --accent-rgb: 201 162 98;
-  --text-primary: var(--text-hi);
-  --text-body: var(--text);
-  --text-muted: var(--muted);
+.catalogue-screen {
   --text-label: var(--muted);
   width: min(100%, calc(var(--u) * 2400));
-  margin-inline: auto;
-  padding: calc(var(--u) * 32);
-  gap: calc(var(--u) * 20);
-  color: var(--text);
-  font: calc(var(--u) * 17) / 1.4 var(--font-body);
-}
-
-.catalogue-screen *,
-.catalogue-screen *::before,
-.catalogue-screen *::after {
-  box-sizing: border-box;
-}
-
-.catalogue-screen .main-menu__screen-head {
-  flex-wrap: wrap;
-  margin: 0;
-  gap: calc(var(--u) * 24);
-}
-
-.catalogue-screen .main-menu__screen-title {
-  font-size: calc(var(--u) * 30);
-  line-height: 1.2;
-}
-
-.catalogue-screen .main-menu__back {
-  font: inherit;
-  color: var(--muted);
-  padding-block: calc(var(--u) * 10);
-}
-
-.catalogue-screen :is(.main-menu__primary, .main-menu__ghost) {
-  display: inline-flex;
-  justify-content: center;
-  align-items: center;
-  min-height: calc(var(--u) * 40);
-  padding: calc(var(--u) * 8) calc(var(--u) * 16);
-  border: 1px solid var(--wood-hi);
-  border-radius: 3px;
-  background: var(--fill);
-  color: var(--text);
-  box-shadow: none;
-  font: 500 calc(var(--u) * 16) / 1.25 var(--font-body);
-  letter-spacing: 0;
-  cursor: var(--cursor-pointer, pointer);
-  text-align: center;
-  text-decoration: none;
-  transform: none;
-}
-
-.catalogue-screen .main-menu__primary {
-  color: var(--ink);
-  border-color: var(--bronze-hi);
-  background: linear-gradient(var(--bronze-hi), var(--bronze));
-  font-weight: 700;
-}
-
-.catalogue-screen :is(button, a):hover:not(:disabled) {
-  border-color: var(--bronze-hi);
-  filter: brightness(1.1);
-  transform: none;
-  box-shadow: none;
-}
-
-.catalogue-screen button:disabled {
-  opacity: 0.45;
-  cursor: var(--cursor-default, default);
 }
 
 /* ---- Shared by both hosts ---- */
@@ -170,18 +91,6 @@
 .catalogue h2 {
   color: var(--text-hi);
   font: 700 calc(var(--u) * 22) / 1.25 var(--font-title);
-}
-
-/* A panel as the room's cards frame one: deep green, a bronze line and an inset rule. */
-.catalogue-detail,
-.catalogue-installed {
-  border: 1px solid var(--bronze-lo);
-  border-radius: 4px;
-  background: linear-gradient(135deg, #273832f5, #182521fa);
-  box-shadow:
-    0 12px 36px #0005,
-    inset 0 0 0 3px #182521,
-    inset 0 0 0 4px #7a5f4040;
 }
 
 .catalogue__empty,
