@@ -19,7 +19,7 @@ import {
 } from '../../../../src/systems/ai-shared/home-roster.js';
 import { isTraderJob } from '../../../../src/systems/readviews/index.js';
 import { colonyContent, colonyState } from '../../../fixtures/colony-islands.js';
-import { routedWorld, standingTrader } from '../../../fixtures/colony-scenarios.js';
+import { sailedRoute, standingTrader } from '../../../fixtures/colony-scenarios.js';
 import { ctxOf } from '../../../fixtures/context.js';
 import { SEAT } from '../support.js';
 
@@ -33,7 +33,7 @@ describe('a colony toggle turned off', () => {
       ...base,
       goods: [...base.goods, { typeId: BRICK, id: 'brick', weight: 1 }],
     });
-    const { sim, ship } = routedWorld(content);
+    const { sim, ship } = sailedRoute(content);
     const trader = standingTrader(sim);
     const homeStop = sim.world.get(trader, TradeRoute).stops[0]?.house;
     if (homeStop === undefined) throw new Error('setup: no home stop');

@@ -9,7 +9,7 @@ import {
   TradeShip,
 } from '../../src/components/index.js';
 import type { Entity } from '../../src/ecs/world.js';
-import type { Simulation } from '../../src/index.js';
+import { exportSaveGame, type Simulation, serializeSaveGame } from '../../src/index.js';
 import { everySettlerOf } from '../../src/systems/ai-shared/home-roster.js';
 import { DEFAULT_BUILD_ORDER } from '../../src/systems/computer-player/build-order/order/default-order.js';
 import {
@@ -30,6 +30,7 @@ import {
   colonyWorld,
   mooredShip,
   overflowContent,
+  restoredColony,
   SMALL_SHIP,
   stepUntil,
 } from './colony-islands.js';
@@ -68,12 +69,27 @@ export function standingTrader(sim: Simulation): Entity {
   return trader;
 }
 
-/** A colony landed and its trade route standing. */
-export function routedWorld(content?: ContentSet): {
+interface RoutedWorld {
   readonly sim: Simulation;
   readonly ship: Entity;
   readonly scout: Entity;
-} {
+}
+
+/** The {@link routedWorld} of the default content at its save, the voyage being most of such a test's time. */
+let routed: { readonly save: string; readonly ship: Entity; readonly scout: Entity } | undefined;
+
+/** A colony landed and its trade route standing. Every call plays on from the same tick of the same game. */
+export function routedWorld(): RoutedWorld {
+  if (routed === undefined) {
+    const { sim, ship, scout } = sailedRoute(colonyContent());
+    routed = { save: serializeSaveGame(exportSaveGame(sim)), ship, scout };
+  }
+  const { save, ship, scout } = routed;
+  return { sim: restoredColony(save, colonyContent()), ship, scout };
+}
+
+/** A colony landed and its trade route standing, sailed over `content`. */
+export function sailedRoute(content: ContentSet): RoutedWorld {
   const sim = colonyWorld(undefined, content);
   stepUntil(sim, SITE_DUE_TICKS, () => colonyState(sim) !== undefined);
   const scout = mooredShip(sim);
