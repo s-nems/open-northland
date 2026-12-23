@@ -108,16 +108,11 @@
   text-shadow: 0 2px #160b05;
 }
 
-/* The loading tip (boot/loading-tips.ts of @open-northland/client-shell): a carved plaque low on the
-   screen, so the bar keeps the centre and the tip reads as something to look at while waiting rather
-   than part of the progress. */
-.boot-tip {
-  position: absolute;
-  bottom: clamp(28px, 9vh, 96px);
-  left: 50%;
+/* The carved plaque of the tip, the players and a failed start. */
+.boot-tip,
+.boot-roster,
+.boot-notice {
   box-sizing: border-box;
-  width: min(620px, calc(100vw - 32px));
-  padding: 14px 26px 16px;
   border: 1px solid rgba(177, 122, 57, 0.75);
   border-radius: 4px;
   background: linear-gradient(rgba(36, 22, 11, 0.9), rgba(20, 12, 6, 0.92));
@@ -125,9 +120,24 @@
     inset 0 0 0 1px rgba(10, 6, 3, 0.9),
     inset 0 1px rgba(255, 233, 180, 0.12),
     0 10px 28px rgba(0, 0, 0, 0.6);
-  text-align: center;
+}
+
+.boot-tip,
+.boot-roster {
+  left: 50%;
   transform: translateX(-50%);
   animation: boot-tip-in 600ms ease-out 200ms both;
+}
+
+/* The loading tip (boot/loading-tips.ts of @open-northland/client-shell): low on the screen, so the bar
+   keeps the centre and the tip reads as something to look at while waiting rather than part of the
+   progress. */
+.boot-tip {
+  position: absolute;
+  bottom: clamp(28px, 9vh, 96px);
+  width: min(620px, calc(100vw - 32px));
+  padding: 14px 26px 16px;
+  text-align: center;
 }
 
 /* The heading sits between two gold rules ending in a small lozenge. */
@@ -197,23 +207,12 @@
   position: fixed;
   z-index: 1001;
   top: clamp(24px, 8vh, 88px);
-  left: 50%;
-  box-sizing: border-box;
   width: min(460px, calc(100vw - 32px));
   max-height: calc(50vh - 80px);
   overflow-y: auto;
   padding: 12px 22px 14px;
-  border: 1px solid rgba(177, 122, 57, 0.75);
-  border-radius: 4px;
-  background: linear-gradient(rgba(36, 22, 11, 0.9), rgba(20, 12, 6, 0.92));
-  box-shadow:
-    inset 0 0 0 1px rgba(10, 6, 3, 0.9),
-    inset 0 1px rgba(255, 233, 180, 0.12),
-    0 10px 28px rgba(0, 0, 0, 0.6);
   color: #ead8aa;
   font-family: var(--font-body);
-  transform: translateX(-50%);
-  animation: boot-tip-in 600ms ease-out 200ms both;
 }
 
 /* The notice of a world rebuilt after a desync (view/net/resync-plaque.ts), in the roster's place: over
@@ -305,16 +304,9 @@
 /* A start that failed (mountBootNotice): the tip's plaque in the centre, where the bar stood. */
 .boot-notice {
   position: relative;
-  box-sizing: border-box;
   width: min(520px, calc(100vw - 32px));
   padding: 16px 28px 20px;
-  border: 1px solid rgba(177, 122, 57, 0.75);
-  border-radius: 4px;
   background: linear-gradient(rgba(36, 22, 11, 0.94), rgba(20, 12, 6, 0.96));
-  box-shadow:
-    inset 0 0 0 1px rgba(10, 6, 3, 0.9),
-    inset 0 1px rgba(255, 233, 180, 0.12),
-    0 10px 28px rgba(0, 0, 0, 0.6);
   text-align: center;
 }
 
