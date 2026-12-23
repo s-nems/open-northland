@@ -182,8 +182,10 @@ export class FootfallLayer {
   private track(frame: FootfallFrame, ground: FootfallGround | null): void {
     const snapshot = frame.snapshot;
     if (snapshot === this.lastSnapshot) return;
-    this.lastSnapshot = snapshot;
     const tick = snapshot.tick;
+    // Nobody walks while the clock stands: the map editor placed the person anew, or built another world.
+    const placed = tick === this.lastSnapshot?.tick;
+    this.lastSnapshot = snapshot;
     this.dropExpired(tick);
     this.walking.clear();
     for (const walker of frame.walkers) {
@@ -203,8 +205,9 @@ export class FootfallLayer {
         continue;
       }
       if (steps.hx !== hx || steps.hy !== hy) {
+        if (placed) steps.stepping = false;
         // The middle row of a column step is passed over, never reached: the step runs on to (hx, hy).
-        if (!steps.stepping || !skipsColumnMiddle(steps.fromHx, steps.fromHy, steps.hy, hx, hy)) {
+        else if (!steps.stepping || !skipsColumnMiddle(steps.fromHx, steps.fromHy, steps.hy, hx, hy)) {
           if (steps.stepping) this.land(steps, walker.marksGround, components, frame, ground, tick);
           steps.stepping = hexDistanceBetween(steps.hx, steps.hy, hx, hy) <= MAX_STEP_NODES;
           steps.fromHx = steps.hx;
