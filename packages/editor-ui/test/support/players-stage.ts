@@ -206,6 +206,9 @@ export interface StageOptions {
   readonly openFlow?: (seat: number, opener: HTMLElement) => void;
 }
 
+/** The stages a test opened, disposed after it as the terrain stage's are. */
+const opened: { dispose(): void }[] = [];
+
 export async function openPlayersStage(
   fields: Readonly<Record<string, unknown>>,
   kind: 'skirmish' | 'scenario',
@@ -298,6 +301,7 @@ export async function openPlayersStage(
     trail: (label, back) => trails.push({ label, back }),
     openFlow: options.openFlow ?? (() => {}),
   });
+  opened.push(stage);
   document.body.append(stage.element);
   // Shown, as the shell opens it.
   stage.opened();
@@ -358,9 +362,10 @@ export const drawn = () => Promise.resolve();
 /** A plain press on the map, without Alt. */
 export const PRESS = { alt: false, clientX: 0, clientY: 0 };
 
-/** A clean page after each test of the stage. */
+/** Dispose each opened stage and clean the page after its test. */
 export function usePlayersStageDom(): void {
   afterEach(() => {
+    for (const stage of opened.splice(0)) stage.dispose();
     vi.restoreAllMocks();
     document.body.replaceChildren();
   });

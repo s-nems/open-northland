@@ -102,6 +102,9 @@ const BEECH_ROWS: readonly LandscapeGroupRow[] = [
   ]),
 ];
 
+/** The stages a test opened, disposed after it as the terrain stage's are. */
+const opened: { dispose(): void }[] = [];
+
 export async function openObjectsStage(
   model = openMapModel(openedFixture().map),
   openSeat: (seat: number) => void = () => {},
@@ -302,6 +305,7 @@ export async function openObjectsStage(
     openText: (text) => seen.opened.push(text),
     clipboard,
   });
+  opened.push(stage);
   document.body.append(stage.element);
   stage.opened();
   return { stage, model, history, canvas, seen };
@@ -497,6 +501,7 @@ export const key = (key: string, modifiers: { ctrlKey?: boolean } = {}): void =>
 };
 
 /** Stub what jsdom lays out nothing for, and clear the page after each test. */
+/** Stub what jsdom lacks, and dispose each opened stage after its test. */
 export function useObjectsStageDom(): void {
   beforeEach(() => {
     vi.stubGlobal(
@@ -516,6 +521,7 @@ export function useObjectsStageDom(): void {
     );
   });
   afterEach(() => {
+    for (const stage of opened.splice(0)) stage.dispose();
     vi.restoreAllMocks();
     vi.unstubAllGlobals();
     document.body.replaceChildren();
