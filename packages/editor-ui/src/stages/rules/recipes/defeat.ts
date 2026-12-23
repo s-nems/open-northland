@@ -34,15 +34,10 @@ export function createDefeatForm(ctx: RecipeContext): RecipeView {
         draft.loser = unit.seat;
     },
   });
-  const loser = seatField(
-    ctx,
-    'recipe.defeat.loser',
-    said.loser,
-    () => draft.loser ?? humanSeat(ctx.scope),
-    (seat) => {
-      draft.loser = seat;
-    },
-  );
+  const loserSeat = (): Seat | null => liveSeat(ctx.scope, draft.loser ?? humanSeat(ctx.scope));
+  const loser = seatField(ctx, 'recipe.defeat.loser', said.loser, loserSeat, (seat) => {
+    draft.loser = seat;
+  });
   const page = pageField(ctx, {
     key: 'recipe.defeat.page',
     label: said.page,
@@ -53,7 +48,6 @@ export function createDefeatForm(ctx: RecipeContext): RecipeView {
   const lobby = element('div', 'editor-recipe__lobby');
   const root = element('div', 'editor-recipe__fields');
   root.append(hero.element, loser.element, page.element, lobby);
-  const loserSeat = (): Seat | null => liveSeat(ctx.scope, draft.loser ?? humanSeat(ctx.scope));
 
   return {
     players: true,

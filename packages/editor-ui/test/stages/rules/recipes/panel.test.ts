@@ -260,7 +260,7 @@ describe('„Gotowe reguły”', () => {
     });
   });
 
-  it('read a place or page the map lost meanwhile as not chosen, and never write it', async () => {
+  it('read a place, player or page the map lost meanwhile as not chosen, and never write it', async () => {
     const { model } = await openRulesStage(rulesScript(), CHOICES);
     click(card('waves'));
     pickChoice('recipe.waves.troop.add', 'Łucznik', panel());
@@ -278,7 +278,19 @@ describe('„Gotowe reguły”', () => {
     expect(missing()).toBe('Brakuje: gdzie się pojawia, dokąd idzie.');
     expect(create()?.getAttribute('aria-disabled')).toBe('true');
     expect(panel().querySelector('[data-key="recipe.waves.spawn"]')?.textContent).toBe('wybierz');
-    click(panel().querySelector('.editor-recipe__head .on-button') as Element);
+    const back = () => click(panel().querySelector('.editor-recipe__head .on-button') as Element);
+    back();
+    click(card('defeat'));
+    pickChoice('recipe.defeat.loser', 'gracz 1', panel());
+    const { seats } = model.main.script;
+    model.setDocument(
+      null,
+      'script',
+      { ...model.main.script, seats: seats.filter((row) => row.seat !== 1) },
+      ['rules'],
+    );
+    expect(panel().querySelector('[data-key="recipe.defeat.loser"]')?.textContent).toBe('wybierz');
+    back();
     click(card('opening'));
     pickChoice('recipe.opening.page', 'Strona 1', panel());
     expect(missing()).toBe('');
