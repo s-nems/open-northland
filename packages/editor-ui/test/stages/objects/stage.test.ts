@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 
 import { HALF_CELLS_PER_CELL } from '@open-northland/data';
-import { IN_SET, NO_OBJECT, openMapModel, scopeOf } from '@open-northland/editor/model';
+import { IN_SET, NO_OBJECT, NO_OWNER, openMapModel, scopeOf } from '@open-northland/editor/model';
 import { eraseObjects, type LandscapeKind, landscapeKinds } from '@open-northland/editor/objects';
 import { MAX_LONG_LIST_ENTRIES } from '@open-northland/map-format';
 import { describe, expect, it, vi } from 'vitest';
@@ -169,6 +169,30 @@ describe('the Objects stage', () => {
     expect(owners().map((chip) => chip.textContent)).toEqual(['0']);
     seen.pick?.picked({ col: 5, row: 5 }, 1, { alt: false, clientX: 0, clientY: 0 });
     expect(model.main.script.units.at(-1)).toMatchObject({ kind: 'person', seat: 0, hx: 5, hy: 5 });
+    stage.dispose();
+  });
+
+  it('lays a wall that belongs to nobody once the player it was chosen for is deleted', async () => {
+    const { stage, model, seen } = await placingStage();
+    chooseChip(stage.element, 'Palisady');
+    chooseTile(stage.element, 'Palisada');
+    const owners = () => [...stage.element.querySelectorAll<HTMLButtonElement>('.editor-objects__owner')];
+    owners()
+      .find((chip) => chip.textContent === '1')
+      ?.click();
+    stage.left();
+    const { script } = model.main;
+    const seats = script.seats.filter(({ seat }) => seat !== 1);
+    model.setDocument(null, 'script', { ...script, seats }, ['seats']);
+    stage.opened();
+    const chosen = owners().filter((chip) => chip.getAttribute('aria-checked') === 'true');
+    expect(chosen.map((chip) => chip.textContent)).toEqual(['niczyje']);
+    seen.pick?.picked(FREE_NODE, 1, { alt: false, clientX: 0, clientY: 0 });
+    const { objectOwner, objectType } = model.main.terrain.lanes;
+    const width = model.main.terrain.width * HALF_CELLS_PER_CELL;
+    const node = FREE_NODE.row * width + FREE_NODE.col;
+    expect(objectType[node]).not.toBe(NO_OBJECT);
+    expect(objectOwner[node]).toBe(NO_OWNER);
     stage.dispose();
   });
 
