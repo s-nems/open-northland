@@ -43,6 +43,14 @@ describe('a slot list with a search', () => {
     // An input method's Enter takes its candidate, not the entry.
     typed('zato', true);
     expect(picked).toEqual([]);
+    // Its down arrow walks its candidates, and only the search's own leads into the list.
+    search.focus();
+    const down = (isComposing: boolean) =>
+      search.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true, isComposing }));
+    down(true);
+    expect(document.activeElement).toBe(search);
+    down(false);
+    expect(document.activeElement?.textContent).toContain('Zatoka');
     typed('zato');
     expect(picked).toEqual(['Zatoka']);
   });

@@ -206,8 +206,10 @@ export function createPicker<Entry extends PickerEntry>(deps: PickerDeps<Entry>)
     },
   );
   search.input.addEventListener('keydown', (event) => {
+    // An input method's keys walk and take its candidates.
+    if (event.isComposing) return;
     if (event.key === 'ArrowDown' && tiles.focusFirst()) event.preventDefault();
-    if (event.key !== 'Enter' || event.isComposing) return;
+    if (event.key !== 'Enter') return;
     const first = shownNow().groups.flatMap((group) => group.entries)[0];
     if (first === undefined) return;
     event.preventDefault();

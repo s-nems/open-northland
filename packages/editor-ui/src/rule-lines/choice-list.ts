@@ -172,6 +172,8 @@ export function choiceList(
   // The search, then the entries drawn.
   const stops = (): HTMLElement[] => [...(search === null ? [] : [search]), ...drawn.map((each) => each.row)];
   root.addEventListener('keydown', (event) => {
+    // An input method's arrows walk its candidates.
+    if (event.isComposing) return;
     if (event.target === search && (event.key === 'Home' || event.key === 'End')) return;
     const all = stops();
     const at = event.target instanceof HTMLElement ? all.indexOf(event.target) : -1;
