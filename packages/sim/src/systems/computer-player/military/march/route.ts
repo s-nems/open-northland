@@ -33,7 +33,8 @@ const STRAIGHT_STEP_NODES = 12;
  * the enemy `towers`; null when `start` stands that near already, and the wave goes straight in. The route
  * is the lead catapult's own when it has one, so the catapults can stand there too, else a man's walk
  * around what blocks him to the open ground nearest `objective`, which lies under a remembered building's
- * body, else the nodes of `start`'s land along the straight line. One path search per launch or retarget.
+ * body or in a gap it shuts in, else the nodes of `start`'s land along the straight line. One path search
+ * per launch or retarget.
  */
 export function gatheringPoint(
   world: World,
@@ -68,7 +69,7 @@ function walkPath(
   objective: NodeId,
 ): HalfCellNode[] | null {
   const blocks = dynamicBlockOverlay(world, ctx, terrain);
-  const stand = blocks.has(objective) ? nearestUnblockedNode(terrain, objective, blocks) : objective;
+  const stand = nearestUnblockedNode(terrain, objective, blocks);
   const path = stand === null ? null : findPath(terrain, start, stand, blocks);
   return path?.map((n) => nodeOf(terrain, n)) ?? null;
 }

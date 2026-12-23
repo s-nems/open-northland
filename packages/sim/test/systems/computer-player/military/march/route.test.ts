@@ -34,11 +34,14 @@ function gatherWith(walls: readonly { x: number; y: number }[]): {
 }
 
 describe('gatheringPoint', () => {
-  it('lies on the walk round the water to a building whose body covers the objective', () => {
-    const body = [-1, 0, 1].flatMap((dx) =>
-      [-1, 0, 1].map((dy) => ({ x: OBJECTIVE.x + dx, y: OBJECTIVE.y + dy })),
-    );
-    const { at, walkable } = gatherWith(body);
+  const body = [-1, 0, 1].flatMap((dx) =>
+    [-1, 0, 1].map((dy) => ({ x: OBJECTIVE.x + dx, y: OBJECTIVE.y + dy })),
+  );
+  it.each([
+    { covers: 'covers', walls: body },
+    { covers: 'shuts in', walls: body.filter(({ x, y }) => x !== OBJECTIVE.x || y !== OBJECTIVE.y) },
+  ])('lies on the walk round the water to a building whose body $covers the objective', ({ walls }) => {
+    const { at, walkable } = gatherWith(walls);
     expect(walkable).toBe(true);
     const short = nodeManhattan(at, { hx: OBJECTIVE.x, hy: OBJECTIVE.y });
     expect(short).toBeGreaterThan(GATHER_STANDOFF_NODES);
