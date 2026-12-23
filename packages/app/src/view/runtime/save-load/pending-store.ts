@@ -32,7 +32,8 @@ export async function storePendingReplay(bytes: SaveBytes): Promise<void> {
   await storePendingSession({ kind: 'replay', bytes });
 }
 
-async function storePendingSession(session: PendingSession): Promise<void> {
+/** Stage a session as it was taken, for a second boot of it. */
+export async function storePendingSession(session: PendingSession): Promise<void> {
   const db = await openPendingDb();
   try {
     const txn = db.transaction(STORE_NAME, 'readwrite');

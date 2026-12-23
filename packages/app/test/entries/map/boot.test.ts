@@ -76,7 +76,8 @@ vi.mock('@open-northland/platform/browser-support', async (original) => ({
   webglAvailable: mocks.webgl,
 }));
 
-import { setActiveLocale } from '@open-northland/i18n';
+import { installNavigationGuard } from '@open-northland/client-shell/page/navigation-guard';
+import { messages, setActiveLocale } from '@open-northland/i18n';
 import {
   MAP_DOCUMENT_SUFFIXES,
   MAP_FORMAT_VERSION,
@@ -241,6 +242,26 @@ describe('assembleMapWorld with the world hosted during the art load', () => {
     ]);
     expect(hostWorld).not.toHaveBeenCalled();
     expect(mocks.appDestroy).toHaveBeenCalledTimes(4);
+  });
+
+  it('says so when the map files are lost on the way, and a reload plays the staged session after all', async () => {
+    const steps: string[] = [];
+    const uninstall = installNavigationGuard(() => steps.push('reload'));
+    const lost: ServedMap = { ...SERVED, fetch: () => Promise.reject(new TypeError('Failed to fetch')) };
+    const restage = async (): Promise<void> => void steps.push('restage');
+    try {
+      expect(await assemble({ ...plan(mocks.hostWorld), mapId: MAP_ID, served: lost, restage })).toBeNull();
+      const notice = document.querySelector('[role="alert"]');
+      const { net, updateNotice, hud } = messages();
+      expect(notice?.textContent).toContain(net.startFailedTitle);
+      const buttons = [...(notice?.querySelectorAll('button') ?? [])];
+      expect(buttons.map((button) => button.textContent)).toEqual([updateNotice.reload, hud.returnToMenu]);
+      buttons[0]?.click();
+      await vi.waitFor(() => expect(steps).toEqual(['restage', 'reload']));
+    } finally {
+      uninstall();
+      document.body.replaceChildren();
+    }
   });
 
   it('offers the editor on a refused map of the editor, and not on one of a newer format', async () => {

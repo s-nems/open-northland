@@ -82,6 +82,7 @@ import { presentationPack } from '../../presentation/pack.js';
 import { HERO_PRESETS } from '../../view/admin-debug/spawn-catalog.js';
 import { worldTokenOf } from '../../view/runtime/save-load/world-names.js';
 import { freeWorldRenderer } from '../../view/runtime/world/teardown.js';
+import { haltOnLostDownload } from './lost-download.js';
 import { haltOnRefusedMap } from './refused.js';
 
 export { type MapRuntime, presentMapWorld } from './present.js';
@@ -141,6 +142,8 @@ export interface MapBootPlan<H extends HostedMapWorld> {
   readonly stagedSave: RestoredSave | null;
   /** A staged recording is consumed like a staged save: a failed boot of one halts too. */
   readonly stagedReplay?: boolean;
+  /** Stages again what this boot took, for the reload that asks for lost map files once more. */
+  readonly restage?: () => Promise<void>;
   readonly verifiedMap?: VerifiedMapDocuments;
   /** The session once the map's roster is known. A relayed boot ignores the roster: its descriptor was
    *  broadcast whole. */
@@ -348,10 +351,17 @@ export async function assembleMapWorld<H extends HostedMapWorld>(
   try {
     await boot.begin('map');
     // An installed catalogue map loads from its own store; every other map from the page's `/maps/`.
-    const stored =
-      verified === undefined && mapId !== null && plan.served !== undefined
-        ? await readMapFiles(mapId, plan.served.fetch, plan.served.editorDocument)
-        : null;
+    let stored: ReadMapFiles | null = null;
+    if (verified === undefined && mapId !== null && plan.served !== undefined) {
+      try {
+        stored = await readMapFiles(mapId, plan.served.fetch, plan.served.editorDocument);
+      } catch (err) {
+        // What a fetch, or a body cut short, rejects with when the network gives way.
+        if (!(err instanceof TypeError)) throw err;
+        haltOnLostDownload(err, plan.restage);
+        return null;
+      }
+    }
     // The rules of the very files the world is built from, which its saves record: for a relayed world
     // the room fingerprint, which every member holds of the main map a room plays.
     const mapRulesFingerprint = plan.verifiedMap?.fingerprint ?? plan.served?.rules ?? null;

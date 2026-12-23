@@ -6,7 +6,7 @@ import { diag } from '@open-northland/platform/log';
 import { parseSaveGame, type SaveGame } from '@open-northland/sim';
 import { decodeSaveText, saveDocumentOf } from '@open-northland/world/session/save-files/codec';
 import { parseReplayDocument, type ReplayDocument } from '@open-northland/world/session/save-files/replay';
-import { takePendingSession } from './pending-store.js';
+import { storePendingSession, takePendingSession } from './pending-store.js';
 import { worldTokenOf } from './world-names.js';
 
 /** Parse staged text through the same seam that accepted it, and pin it to this boot's world, whose
@@ -38,9 +38,17 @@ export interface StagedSession {
   readonly text: string | null;
   readonly resume: boolean;
   readonly replay: StagedReplay | null;
+  /** Stages the same session again, for the boot that follows one a lost download ended. */
+  readonly restage: () => Promise<void>;
 }
 
-const NOTHING_STAGED: StagedSession = { save: null, text: null, resume: false, replay: null };
+const NOTHING_STAGED: StagedSession = {
+  save: null,
+  text: null,
+  resume: false,
+  replay: null,
+  restage: async () => undefined,
+};
 
 /**
  * The staged session this boot must pick up - a save to restore or a replay to play - or nothing
@@ -60,6 +68,7 @@ export async function takeStagedSession(
     return NOTHING_STAGED;
   }
   if (pending === null) return NOTHING_STAGED;
+  const restage = (): Promise<void> => storePendingSession(pending);
   const text = await decodeSaveText(pending.bytes);
   if (pending.kind === 'replay') {
     const document = parseReplayDocument(text);
@@ -75,7 +84,9 @@ export async function takeStagedSession(
       text: document.initialSave === null ? null : JSON.stringify(document.initialSave),
       resume: false,
       replay: { document, text },
+      restage,
     };
   }
-  return { save: stagedSaveFrom(text, worldToken, mapRules), text, resume: pending.resume, replay: null };
+  const save = stagedSaveFrom(text, worldToken, mapRules);
+  return { save, text, resume: pending.resume, replay: null, restage };
 }
