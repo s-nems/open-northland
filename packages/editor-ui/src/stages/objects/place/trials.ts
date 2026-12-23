@@ -44,7 +44,10 @@ import { runsAsLine } from './run.js';
  *  would not stand there, null where it would, what it takes off to stand there, and the unit a click
  *  places, shown before it is placed. */
 export interface OwnedTried {
-  readonly script: object;
+  /** The map's generation and the facts of the world shown as it was tried: that world is built behind
+   *  the edits. */
+  readonly generation: number;
+  readonly hexes: object;
   readonly entry: OwnedEntry;
   readonly owner: number | null;
   readonly kit: PersonKit | undefined;
@@ -78,6 +81,7 @@ export const plainTrial = (refusal: string | null, cover: GroundCover = NO_COVER
 export type PlaceTrialsDeps = Pick<
   PlaceToolDeps,
   | 'words'
+  | 'model'
   | 'scope'
   | 'grounds'
   | 'free'
@@ -173,12 +177,14 @@ export function createPlaceTrials(deps: PlaceTrialsDeps): PlaceTrials {
   /** The last trial of an owned unit, which a pointer resting on its node and the click there share. */
   let tried: OwnedTried | null = null;
   const ownedTrial = (at: Tile, entry: OwnedEntry, placing: Placing): OwnedTried => {
-    const { script } = scope;
+    const { generation } = deps.model;
+    const { hexes } = map.world();
     const { owner, kit } = placing;
     const house = placing.house ?? null;
     const replace = deps.replaces();
     const same =
-      tried?.script === script &&
+      tried?.generation === generation &&
+      tried.hexes === hexes &&
       tried.entry === entry &&
       tried.owner === owner &&
       tried.kit === kit &&
@@ -191,7 +197,7 @@ export function createPlaceTrials(deps: PlaceTrialsDeps): PlaceTrials {
     const unit =
       'refusal' in made || (made.kind !== 'person' && made.kind !== 'monster') ? made : withKit(made, kit);
     const node = { hx: at.col, hy: at.row };
-    const base = { script, entry, owner, kit, house, at, replace, cleared: NO_OBJECTS };
+    const base = { generation, hexes, entry, owner, kit, house, at, replace, cleared: NO_OBJECTS };
     if ('refusal' in unit) {
       tried = { ...base, refusal: unit.refusal, unit: null, shown: null };
       return tried;

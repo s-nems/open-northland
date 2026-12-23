@@ -159,6 +159,8 @@ async function toolOver(
     spot: null as SignpostSpot | null,
     held: [] as (HeldSignpost | null)[],
     spotListeners: [] as (() => void)[],
+    /** The editor world the view shows. */
+    world: WORLD,
   };
   const tool = createPlaceTool({
     words,
@@ -204,7 +206,7 @@ async function toolOver(
       unitAt: () => null,
       unitOfEntity: () => null,
       units: { hover: () => {}, hold: () => {} },
-      world: () => WORLD,
+      world: () => seen.world,
       // The pointer at client point (9, 9) is on the wall of node 20.
       objectAt: (x, y) => (x === DRAWN_WALL.x && y === DRAWN_WALL.y ? { col: 2, row: 3 } : null),
       walkable: (hx, hy) => hx !== UNWALKED_COLUMN && !(hx === UNWALKED_LAND.col && hy === UNWALKED_LAND.row),
@@ -495,6 +497,22 @@ describe('the place tool', () => {
     expect(state()).toEqual(before);
     history.redo();
     expect(state()).toEqual(after);
+  });
+
+  it('tries a unit anew under a resting pointer once the world built behind an edit shows', async () => {
+    let refusal: string | null = 'zajęte: Drzewo 1';
+    const { owned, entry } = buildingOver(NO_OBJECTS, () => undefined);
+    const { pick, seen } = await armedTool({ entry, level: 0, owner: 0 }, false, () => null, {
+      ...owned,
+      refusalAt: () => refusal,
+    });
+    pick.hovering?.(TREE_NODE, false);
+    expect(seen.ghosts.at(-1)?.refusal).toBe('zajęte: Drzewo 1');
+    // The tree is gone from the world built next, and the shell hovers the pointer's node again.
+    refusal = null;
+    seen.world = { ...WORLD, hexes: { ...WORLD.hexes } };
+    pick.hovering?.(TREE_NODE, false);
+    expect(seen.ghosts.at(-1)?.refusal).toBeNull();
   });
 
   it('says why when the placement after a replacement places nothing, and takes nothing off', async () => {
