@@ -1,4 +1,4 @@
-import { MISSION_BEHAVIOUR } from '@open-northland/data';
+import { HOUSE_BEHAVIOUR, MISSION_BEHAVIOUR } from '@open-northland/data';
 import { describe, expect, it } from 'vitest';
 import {
   AttackOrder,
@@ -23,6 +23,7 @@ import {
   SIGNPOST_SPACING_NODES,
   Signpost,
   Stockpile,
+  setHouseBehaviour,
   setMissionBehaviour,
   stampOwner,
 } from '../../../src/components/index.js';
@@ -32,6 +33,7 @@ import type { Entity } from '../../../src/ecs/world.js';
 import {
   cellAnchorNode,
   exportSaveGame,
+  ONE,
   parseSaveGame,
   restoreSimulation,
   Simulation,
@@ -61,6 +63,8 @@ const POTION_FOOD_SMALL = 14;
 const FIGHT_BUDGET = 2000;
 /** One blow fells it, so each strike ends on its first hit. */
 const FRAIL_HITPOINTS = 1;
+/** More than a fighter deals within a test's budget. */
+const STURDY_HITPOINTS = 1_000_000;
 
 const MAP = { width: 48, height: 8 };
 
@@ -390,6 +394,30 @@ describe('order queue', () => {
       for (const cow of cows) if (felled(sim, cow) && !fellOrder.includes(cow)) fellOrder.push(cow);
     }
     expect(fellOrder).toEqual(cows);
+    expect(sim.world.has(e, OrderQueue)).toBe(false);
+  });
+
+  it('walks on from a strike once a script makes the house indestructible', () => {
+    const sim = freshSim();
+    const e = fighterAt(sim, 2, 2, VIKING, WOODCUTTER, { owner: HUMAN_PLAYER });
+    const house = sim.world.create();
+    sim.world.add(house, Position, { x: fx.fromInt(6), y: fx.fromInt(2) });
+    sim.world.add(house, Building, {
+      ...standingHouse(sim.content, SAWMILL, VIKING),
+      built: ONE,
+      level: 0,
+    });
+    sim.world.add(house, Health, { hitpoints: STURDY_HITPOINTS, max: STURDY_HITPOINTS });
+    sim.world.add(house, Owner, { player: HUMAN_PLAYER + 1 });
+    sim.enqueueSetup(strike(e, house));
+    sim.enqueueSetup(walk(e, 14, 2, true));
+    sim.step();
+    expect(sim.world.get(e, AttackOrder).target).toBe(house);
+    expect(sim.world.get(e, OrderQueue).orders).toHaveLength(1);
+
+    setHouseBehaviour(sim.world, house, HOUSE_BEHAVIOUR.INDESTRUCTIBLE, true);
+    stepUntil(sim, () => standsAt(sim, e, 14, 2));
+    expect(standsAt(sim, e, 14, 2)).toBe(true);
     expect(sim.world.has(e, OrderQueue)).toBe(false);
   });
 

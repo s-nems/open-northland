@@ -11,6 +11,7 @@ import {
   ErectSignpostOrder,
   ExploreOrder,
   hasMissionBehaviour,
+  isIndestructible,
   MealBreak,
   NeedOrder,
   OpenChestOrder,
@@ -60,7 +61,8 @@ export function isQueuedOrder(command: Command): command is QueueableOrderComman
  * with its closing swing, a strike, a drill or course, a sweep, a need order being answered, a road or
  * wall run, or an order parked behind an atomic; or hunger has taken it off its orders for a meal or a
  * drink of its mead (`meal-break.ts`). The settler's other doings are not waited for: a fight it picked,
- * a breach of its own, or an assistant's errand. A need order nothing answers is dropped by the drive ladder while orders wait
+ * a breach of its own, a strike at a house a script made indestructible, which never ends, or an
+ * assistant's errand. A need order nothing answers is dropped by the drive ladder while orders wait
  * (`dropUnservedNeedOrder`). A pinned site holds only the orders queued behind it ({@link holdsFor}).
  */
 function holdsCurrentOrder(world: World, e: Entity): boolean {
@@ -81,7 +83,8 @@ function holdsCurrentOrder(world: World, e: Entity): boolean {
   if (world.tryGet(e, EquipOrder)?.issuer === 'player') return true;
   if (world.has(e, BuildMode)) return true;
   const attack = world.tryGet(e, AttackOrder);
-  if (attack !== undefined && attack.breach?.enemy === undefined) return true;
+  if (attack !== undefined && attack.breach?.enemy === undefined && !isIndestructible(world, attack.target))
+    return true;
   const effect = world.tryGet(e, CurrentAtomic)?.effect.kind;
   return effect === 'erectSignpost' || effect === 'openChest' || effect === 'drink';
 }
