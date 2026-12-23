@@ -63,6 +63,7 @@ import {
 } from '@open-northland/world/game/character-names/pet-names';
 import type { MissionBriefSource } from '@open-northland/world/game/map/mission-brief';
 import type { ObserverSeatEntry } from '@open-northland/world/game/match/observer-seats';
+import { numberedSeat } from '@open-northland/world/game/match/seat-names';
 import { HUMAN_PLAYER, PRIMARY_TRIBE } from '@open-northland/world/game/rules';
 import {
   customRulesIn,
@@ -793,9 +794,7 @@ export async function startGameView(deps: GameViewDeps): Promise<GameViewHandle>
       replayUntilTick: deps.replayUntilTick,
     });
     const seatName = (seat: number): string =>
-      deps.playerNickOf?.(seat) ??
-      deps.seatNameOf?.(seat) ??
-      formatMessage(messages().hud.matchRankSeat, { n: seat + 1 });
+      deps.playerNickOf?.(seat) ?? deps.seatNameOf?.(seat) ?? numberedSeat(seat);
     const seatColour = (player: number): number =>
       minimapPlayerColour(teamSwatch(deps.playerColourOf?.(player) ?? player));
     const toolPanel = await mountGameToolPanel({

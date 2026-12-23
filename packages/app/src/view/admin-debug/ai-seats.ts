@@ -1,5 +1,6 @@
 import { formatMessage, type Messages } from '@open-northland/i18n';
 import { components, entitiesWith, fx, systems, type WorldSnapshot } from '@open-northland/sim';
+import { seatNumber } from '@open-northland/world/game/match/seat-names';
 import type { AdminAiSeat, AdminAiTable } from '../../hud/dom/admin-panel/model.js';
 import {
   type AiScriptInputs,
@@ -96,7 +97,7 @@ export function aiSeatRows(seats: readonly AiSeatReading[], msgs: Messages): Adm
   const goodName = (id: string): string => goodNames[id] ?? id;
   return seats.map((seat) => {
     const title = formatMessage(copy.seat, {
-      player: seat.player,
+      player: seatNumber(seat.player),
       difficulty: msgs.mainMenu.lobby.difficulty[seat.difficulty],
     });
     const economy = seat.strategy?.economy;
@@ -154,7 +155,7 @@ export function aiSeatRows(seats: readonly AiSeatReading[], msgs: Messages): Adm
       tables.push({
         head: [copy.seatColumn, copy.direction, copy.distance, copy.land],
         rows: brief.others.map((other) => [
-          formatMessage(copy.player, { player: other.player }),
+          formatMessage(copy.player, { player: seatNumber(other.player) }),
           copy.directions[other.direction],
           String(Math.round(fx.toFloat(other.distance))),
           other.sameLand ? copy.sameLand : copy.overSea,

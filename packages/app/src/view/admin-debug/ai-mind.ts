@@ -8,6 +8,7 @@ import {
   TICKS_PER_SECOND,
   type WorldSnapshot,
 } from '@open-northland/sim';
+import { seatNumber } from '@open-northland/world/game/match/seat-names';
 import { technologyName } from '@open-northland/world/game/technology';
 import type { AdminAiTable } from '../../hud/dom/admin-panel/model.js';
 
@@ -178,7 +179,7 @@ export function militaryTable(
         military.targetOwner === null
           ? NO_VALUE
           : formatMessage(copy.targetValue, {
-              player: military.targetOwner,
+              player: seatNumber(military.targetOwner),
               points: count(military.targetPoints),
             }),
       ],
@@ -194,7 +195,7 @@ export function militaryTable(
  *  stalest start zones; a seat without intel yet gets only its own row. */
 export function intelTables(mind: SeatMind, ownPoints: number | null, msgs: Messages): AdminAiTable[] {
   const copy = msgs.admin.ai;
-  const player = (p: number): string => formatMessage(copy.player, { player: p });
+  const player = (p: number): string => formatMessage(copy.player, { player: seatNumber(p) });
   const forces: string[][] = [[copy.own, count(ownPoints), NO_VALUE, NO_VALUE, NO_VALUE, NO_VALUE]];
   const intel = mind.intel;
   for (const owner of intel?.summary.owners ?? []) {
@@ -255,7 +256,7 @@ export function intentTables(mind: SeatMind, msgs: Messages): AdminAiTable[] {
       head: [copy.threat, copy.attacker, copy.trigger, copy.inMinutes],
       rows: intent.threats.map((t) => [
         t.source,
-        t.player === null ? NO_VALUE : formatMessage(copy.player, { player: t.player }),
+        t.player === null ? NO_VALUE : formatMessage(copy.player, { player: seatNumber(t.player) }),
         t.trigger.kind,
         triggerMinutes(t.trigger, mind.tick),
       ]),

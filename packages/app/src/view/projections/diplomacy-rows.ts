@@ -1,7 +1,7 @@
 import { teamSwatch, teamSwatchHex } from '@open-northland/client-shell/accessibility/team-colour';
 import type { MapRelationFlag } from '@open-northland/data';
-import { formatMessage, messages } from '@open-northland/i18n';
 import type { DiplomacyState, OpenTribute, TradeOffer } from '@open-northland/sim';
+import { numberedSeat } from '@open-northland/world/game/match/seat-names';
 import type { SessionHost } from '@open-northland/world/session/index';
 import type { StoreSharingPartner } from '../../hud/details-panel/model/index.js';
 import type { DiplomacyMapNation } from '../../hud/diplomacy-map/labels.js';
@@ -124,7 +124,7 @@ export function storeSharingPartners(
     )
     .map((player) => ({
       player,
-      name: opts.seatNameOf?.(player) ?? formatMessage(messages().hud.matchRankSeat, { n: player + 1 }),
+      name: opts.seatNameOf?.(player) ?? numberedSeat(player),
       colour: teamSwatchHex(opts.playerColourOf?.(player) ?? player),
     }));
 }

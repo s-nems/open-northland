@@ -15,6 +15,7 @@ import {
   type ServerMessage,
 } from '@open-northland/net-protocol';
 import { otherRelease } from '@open-northland/platform/build-version';
+import { seatNumber } from '@open-northland/world/game/match/seat-names';
 import type { LinkReport } from '@open-northland/world/session/worker/net-protocol';
 import type { FailureSource } from './connection.js';
 
@@ -56,11 +57,6 @@ export function relayReasonText(
       return formatMessage(templates[code], values);
     }
   }
-}
-
-/** Seats travel as 0-based indices; players count them from 1, as the lobby shows them. */
-function seatNumber(player: number): number {
-  return player + 1;
 }
 
 /** A room member whose files differ from the creator's, as one line for the lobby. */

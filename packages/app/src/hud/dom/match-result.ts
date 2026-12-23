@@ -1,11 +1,12 @@
 import { isReportDialog } from '@open-northland/client-shell/diag/report/dialog';
-import { formatMessage, messages } from '@open-northland/i18n';
+import { messages } from '@open-northland/i18n';
 import type { MatchOutcome, MatchRank, SimEvent } from '@open-northland/sim';
 import { createSystemConfirm, type SystemConfirmCopy } from '@open-northland/ui/confirm';
 import { GLYPH } from '@open-northland/ui/icons';
 import type { PlaneSize } from '@open-northland/ui/layout/plane-size';
 import { createHudPlane, type HudPlane } from '@open-northland/ui/root';
 import { createHudWindow } from '@open-northland/ui/window';
+import { numberedSeat } from '@open-northland/world/game/match/seat-names';
 import { cancelOpenChoices } from './choice-window.js';
 
 export interface MatchResultDeps {
@@ -248,9 +249,7 @@ export function createMatchResultOverlay(deps: MatchResultDeps): MatchResultOver
         if (rank.player === deps.localPlayer) row.dataset.local = 'true';
         row.dataset.outcome = rank.outcome;
         const name =
-          deps.playerNickOf?.(rank.player) ??
-          deps.seatNameOf?.(rank.player) ??
-          formatMessage(copy.matchRankSeat, { n: rank.player + 1 });
+          deps.playerNickOf?.(rank.player) ?? deps.seatNameOf?.(rank.player) ?? numberedSeat(rank.player);
         row.append(
           line('span', 'on-result__rank-no', `${index + 1}.`),
           line('span', 'on-result__rank-name', name),

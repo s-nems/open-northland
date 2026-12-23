@@ -12,7 +12,7 @@ import {
   write,
 } from '@open-northland/ui/parts/dom';
 import { pictureSlot } from '@open-northland/ui/static-picture';
-import { seatNumber } from '@open-northland/world/game/match/seat-names';
+import { numberedSeat } from '@open-northland/world/game/match/seat-names';
 import type { NationEmblemPainter } from '../dom/diplomacy-window/emblems.js';
 
 /** One nation as the map labels it. `relation` is absent on the viewer's own and on a whole-map view,
@@ -94,7 +94,7 @@ export function createNationPlaque(
     element: root,
     update: (nation, viewer) => {
       player = nation.hasPage ? nation.player : null;
-      const shownName = nation.name ?? `${messages().hud.player} ${seatNumber(nation.player)}`;
+      const shownName = nation.name ?? numberedSeat(nation.player);
       write(name, shownName);
       setClass(root, 'on-dipmap-plaque--own', nation.own);
       setClass(root, 'on-dipmap-plaque--passive', !nation.hasPage);

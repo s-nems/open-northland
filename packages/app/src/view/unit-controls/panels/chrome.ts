@@ -506,6 +506,7 @@ export async function createUnitChrome(
     ...(opts.workStatus !== undefined ? { workStatus: opts.workStatus } : {}),
     productionOf: (snapshot, ent) => productionCache?.(snapshot, ent) ?? null,
     ...(opts.diplomacyStance !== undefined ? { diplomacyStance: opts.diplomacyStance } : {}),
+    seatNameOf: opts.seatNameOf,
     ...(opts.storeSharingPartners !== undefined ? { storeSharingPartners: opts.storeSharingPartners } : {}),
   };
   productionCache = createProductionModelCache(modelContext, opts.technologyVersion ?? (() => 0));

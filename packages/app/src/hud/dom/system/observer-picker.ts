@@ -3,7 +3,12 @@ import { messages } from '@open-northland/i18n';
 import { GLYPH } from '@open-northland/ui/icons';
 import { type KeyBindings, keyDisplayLabel } from '@open-northland/ui/keybindings';
 import type { ObserverSeatEntry } from '@open-northland/world/game/match/observer-seats';
-import { seatNumber, withComputerLevel, withSeatNick } from '@open-northland/world/game/match/seat-names';
+import {
+  numberedSeat,
+  seatNumber,
+  withComputerLevel,
+  withSeatNick,
+} from '@open-northland/world/game/match/seat-names';
 import { PLAYERS_SIGHT, type ViewerSeat, type WatchTarget } from '@open-northland/world/game/viewer-seat';
 import { watchActionOf } from '../../spectator-keys.js';
 
@@ -40,13 +45,12 @@ export function observerSeatLabels(
   seats: readonly ObserverSeatEntry[],
   nickOf?: (player: number) => string | undefined,
 ): (seat: number) => string {
-  const copy = messages().hud;
   const nameCount = new Map<string, number>();
   for (const { name } of seats) {
     if (name !== undefined) nameCount.set(name, (nameCount.get(name) ?? 0) + 1);
   }
   const numbered = (seat: number, name: string | undefined): string => {
-    if (name === undefined) return `${copy.player} ${seatNumber(seat)}`;
+    if (name === undefined) return numberedSeat(seat);
     return (nameCount.get(name) ?? 0) > 1 ? `${name} ${seatNumber(seat)}` : name;
   };
   return (seat) => {

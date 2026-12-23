@@ -10,6 +10,7 @@ import {
   type TradeStopView,
   type WorldSnapshot,
 } from '@open-northland/sim';
+import { seatNumber } from '@open-northland/world/game/match/seat-names';
 import { buildingDef, buildingTitle, vehicleTitle } from '@open-northland/world/game/names';
 import { num } from '@open-northland/world/game/snapshot/index';
 import { goodCategoryTab } from '../../good-categories.js';
@@ -205,10 +206,12 @@ function houseLabel(
   const ent = entityById(snapshot, house);
   const typeId = num((ent?.components.Building as { buildingType?: unknown } | undefined)?.buildingType);
   const title = buildingTitle(ctx, typeId);
+  if (!foreign) return title;
   const owner = num((ent?.components.Owner as { player?: unknown } | undefined)?.player);
-  return foreign
-    ? formatMessage(messages().hud.tradeForeignHouse, { house: title, player: owner ?? '-' })
-    : title;
+  const name = owner === undefined ? undefined : ctx.seatNameOf?.(owner);
+  if (name !== undefined) return `${title} · ${name}`;
+  const player = owner === undefined ? '-' : seatNumber(owner);
+  return formatMessage(messages().hud.tradeForeignHouse, { house: title, player });
 }
 
 function directionOf(atA: boolean, atB: boolean): TradeDirection | null {

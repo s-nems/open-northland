@@ -9,6 +9,11 @@ export function seatNumber(player: number): number {
   return player + 1;
 }
 
+/** What a seat without a name is called: "Player 2". */
+export function numberedSeat(player: number): string {
+  return formatMessage(messages().hud.matchRankSeat, { n: seatNumber(player) });
+}
+
 /** `name` with the computer's level beside it, "Wikingowie 1 (Trudny)". */
 export function withComputerLevel(name: string, level: ComputerDifficulty): string {
   const copy = messages();
