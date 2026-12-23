@@ -159,7 +159,10 @@ export function createRuleTexts(deps: RuleTextsDeps): RuleTexts {
     describe: (row) => rowView(row, currentEntry(row), context()),
     commit(row, language, value, joined) {
       deps.commitText(currentEntry(row), language, value);
-      if (joined) deps.toast(table.joinedLines);
+      // A name the format requires keeps its last language, so emptying it changed nothing.
+      const kept = value.trim() === '' && currentEntry(row).words[language] !== undefined;
+      if (kept) deps.toast(words.rules.things.nameEmpty);
+      else if (joined) deps.toast(table.joinedLines);
     },
     open: openRow,
     drop(row) {

@@ -350,6 +350,27 @@ describe('the „Mapa” tab', () => {
     expect([model.meta.title.pol, refusal?.hidden]).toEqual(['\u200fשלום', true]);
   });
 
+  it('says why the last name of a mode or a sub-map stays when it is emptied', async () => {
+    const { model, toasts } = await open();
+    const refusal = 'Nazwa nie może być pusta.';
+    const { mode } = model.meta.listing;
+    click(tabNamed('Mapa'));
+    change(field('Nazwa trybu, English'), '');
+    const name = field('Nazwa trybu, Polski');
+    change(name, ' ');
+    expect(model.meta.listing.mode?.title).toEqual({ pol: mode?.title.pol });
+    expect(name.closest('.editor-texts__pair')?.querySelector('.editor-fieldnote')?.textContent).toBe(
+      refusal,
+    );
+
+    click(tabNamed('Teksty reguł'));
+    click(buttonNamed('Tylko brakujące'));
+    const title = model.meta.subMaps[0]?.title;
+    commit(cell('Mapa podrzędna „Jaskinia”Nazwa', 'pol'), '');
+    expect(model.meta.subMaps[0]?.title).toEqual(title);
+    expect(toasts.at(-1)).toBe(refusal);
+  });
+
   it('writes the author and the music piece, each one undo step', async () => {
     const { model, history } = await open();
     click(tabNamed('Mapa'));

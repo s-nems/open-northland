@@ -294,8 +294,10 @@ export function createTextsStage(deps: TextsStageDeps): TextsStage {
         const typed = field === 'title' ? typedMapName(value) : value;
         if (entry !== undefined) commitText(entry, language, typed);
         showMap();
-        const kept = field === 'title' && typed === '' && model.meta.title[language] !== undefined;
-        return kept ? words.shell.mapNameEmpty : null;
+        // A name the format requires keeps its last language, so emptying that one changed nothing.
+        const kept = typed.trim() === '' && texts.entryOf({ kind: field })?.words[language] !== undefined;
+        if (!kept) return null;
+        return field === 'title' ? words.shell.mapNameEmpty : words.rules.things.nameEmpty;
       },
       author(value) {
         const edit = setAuthor(model, value);
