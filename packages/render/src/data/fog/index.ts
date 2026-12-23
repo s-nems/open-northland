@@ -13,6 +13,7 @@ export {
   FOG_GHOST_TINT,
   FOG_UNEXPLORED_ALPHA,
   fogGhostTint,
+  fogOpenAtNode,
   fogTileExplored,
   fogTileVisible,
 } from './mask.js';

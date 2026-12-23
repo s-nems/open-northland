@@ -6,11 +6,11 @@ import {
   Deflections,
   deflectionPose,
 } from '../../data/effects/deflection.js';
+import { fogOpenAtNode } from '../../data/fog/index.js';
 import {
   halfCellToScreenX,
   halfCellToScreenY,
   isVisible,
-  rowStagger,
   type Viewport,
 } from '../../data/projection/index.js';
 import { type ShotShape, screenDepth, shooterShotShape } from '../../data/scene/index.js';
@@ -90,9 +90,10 @@ export class DeflectionLayer {
     const groundX = halfCellToScreenX(d.hx, d.hy) + this.pose.dx;
     const groundY = halfCellToScreenY(d.hy) + this.pose.dy;
     const y = groundY - terrainLiftAtNode(frame.elevation, d.hx, d.hy) - this.pose.lift;
-    const watched =
-      frame.fogVisible === undefined || frame.fogVisible((d.hx - rowStagger(d.hy / 2)) / 2, d.hy / 2);
-    if (!watched || !isVisible(frame.viewport, groundX, y, CULL_MARGIN_PX)) {
+    if (
+      !fogOpenAtNode(frame.fogVisible, d.hx, d.hy) ||
+      !isVisible(frame.viewport, groundX, y, CULL_MARGIN_PX)
+    ) {
       if (node !== undefined) node.sprite.visible = false;
       return;
     }

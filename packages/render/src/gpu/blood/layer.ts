@@ -12,11 +12,11 @@ import {
 } from '../../data/effects/blood.js';
 import type { TribeMarkLookup } from '../../data/effects/blood-appearance.js';
 import { BloodHistory } from '../../data/effects/blood-history.js';
+import { fogOpenAtNode } from '../../data/fog/index.js';
 import {
   halfCellToScreenX,
   halfCellToScreenY,
   isVisible,
-  rowStagger,
   type Viewport,
 } from '../../data/projection/index.js';
 import { screenDepth } from '../../data/scene/index.js';
@@ -397,9 +397,7 @@ function riseOf(mark: BloodMark, frame: BloodFrame): number {
 
 /** Whether the viewer watches the burst's ground: only a watched burst stains the scenery. */
 function watched(mark: BloodMark, frame: BloodFrame): boolean {
-  return (
-    frame.fogVisible === undefined || frame.fogVisible((mark.hx - rowStagger(mark.hy / 2)) / 2, mark.hy / 2)
-  );
+  return fogOpenAtNode(frame.fogVisible, mark.hx, mark.hy);
 }
 
 function sameView(a: Viewport | undefined, b: Viewport): boolean {
