@@ -334,7 +334,7 @@ function holdAimOf(world: World, ctx: SystemContext, terrain: TerrainGraph, seat
 /** Ticks until the nearest forecast scripted attack on `seat` by an enemy or an unknown owner: 0 inside a
  *  window or within {@link THREAT_ARRIVAL_GRACE_TICKS} past an exact tick; null for none ahead. A
  *  conditional trigger has no forecast tick and is left out (gap: it waits on world state). */
-export function nearestThreatIn(world: World, ctx: SystemContext, seat: number): number | null {
+function nearestThreatIn(world: World, ctx: SystemContext, seat: number): number | null {
   let nearest: number | null = null;
   for (const threat of seatThreatsOf(ctx, mapBriefOf(world), seat)) {
     if (threat.player !== null && diplomacyStance(world, seat, threat.player) !== 'enemy') continue;

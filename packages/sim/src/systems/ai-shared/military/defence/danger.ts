@@ -11,6 +11,7 @@ import {
   type SeatOffender,
   Settler,
   Vehicle,
+  vehicleCommander,
   wearsArmor,
 } from '../../../../components/index.js';
 import type { DeepReadonly, Entity, World } from '../../../../ecs/world.js';
@@ -116,10 +117,8 @@ export const NO_THREAT: SeatThreat = { zones: [] };
 export function unitDanger(world: World, ctx: SystemContext, e: Entity): number {
   if ((world.tryGet(e, Health)?.hitpoints ?? 0) <= 0) return 0;
   const vehicle = world.tryGet(e, Vehicle);
-  if (vehicle !== undefined) {
-    const commander = vehicle.passengers[vehicle.passengers.length - 1];
-    return commander === null || commander === undefined ? VEHICLE_DANGER : COMMANDED_VEHICLE_DANGER;
-  }
+  if (vehicle !== undefined)
+    return vehicleCommander(vehicle) === null ? VEHICLE_DANGER : COMMANDED_VEHICLE_DANGER;
   const settler = world.tryGet(e, Settler);
   if (settler === undefined || isAnimalTribe(ctx.content, settler.tribe)) return 0;
   if (!isFighter(world, ctx.content, e)) return CIVILIAN_DANGER;

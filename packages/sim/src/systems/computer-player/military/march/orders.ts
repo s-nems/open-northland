@@ -25,7 +25,7 @@ import { nodeOf } from './geometry.js';
 /** Whether the wave may order `e` now: free, walking out one of its own attack-moves, which a new order
  *  replaces, or on a walk no order, errand, need or fight owns, as a guard's stale way back to his anchor,
  *  which would otherwise keep him out of the wave's walk. */
-export function orderable(world: World, e: Entity): boolean {
+function orderable(world: World, e: Entity): boolean {
   if (!spokenFor(world, e)) return true;
   const order = world.tryGet(e, PlayerOrder);
   if (order !== undefined) return order.attackMove !== undefined;
