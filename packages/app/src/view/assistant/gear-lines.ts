@@ -10,7 +10,7 @@ export function assistantArmorSeam(
   host: Pick<SessionHost, 'assistantArmorOrder'>,
   player: () => number | null,
   enqueue: (command: PlayerCommand) => void,
-  writable = true,
+  writable: () => boolean = () => true,
 ): AssistantGearSeam {
   return {
     read: (intent) => {
@@ -19,7 +19,7 @@ export function assistantArmorSeam(
     },
     set: (intent, choice) => {
       const seat = player();
-      if (!writable || seat === null) return false;
+      if (!writable() || seat === null) return false;
       enqueue({ kind: 'setAssistantArmorOrder', player: seat, intent, order: choice.order, off: choice.off });
       return true;
     },
@@ -33,7 +33,7 @@ export function assistantWeaponSeam(
   host: Pick<SessionHost, 'assistantWeaponOrder' | 'assistantWeaponVetoes'>,
   player: () => number | null,
   enqueue: (command: PlayerCommand) => void,
-  writable = true,
+  writable: () => boolean = () => true,
 ): AssistantGearSeam {
   return {
     read: (intent) => {
@@ -45,7 +45,7 @@ export function assistantWeaponSeam(
     },
     set: (intent, choice) => {
       const seat = player();
-      if (!writable || seat === null) return false;
+      if (!writable() || seat === null) return false;
       enqueue({ kind: 'setAssistantWeaponOrder', player: seat, intent, order: choice.order });
       for (const goodType of choice.order) {
         enqueue({

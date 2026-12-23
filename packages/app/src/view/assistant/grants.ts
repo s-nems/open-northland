@@ -63,7 +63,7 @@ export function assistantGrantsSeam(
   content: GrantContent,
   player: () => number | null,
   enqueue: (command: PlayerCommand) => void,
-  writable = true,
+  writable: () => boolean = () => true,
 ): AssistantSwitchesSeam {
   const grantGoods = resolveGrantGoods(content);
   return {
@@ -83,7 +83,7 @@ export function assistantGrantsSeam(
     },
     set: (id, enabled) => {
       const seat = player();
-      if (!writable || seat === null) return false;
+      if (!writable() || seat === null) return false;
       if (isSimSwitch(id)) {
         enqueue({ kind: SIM_SWITCH_COMMANDS[id], player: seat, enabled });
         return true;
@@ -109,7 +109,7 @@ export function assistantGrantsSeam(
     },
     setAudience: (id, groups) => {
       const seat = player();
-      if (!writable || seat === null) return false;
+      if (!writable() || seat === null) return false;
       const goods = grantGoods.get(id);
       if (goods === undefined) return false;
       for (const goodType of goods) {

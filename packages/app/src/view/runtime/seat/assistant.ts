@@ -19,7 +19,8 @@ export function createSeatAssistant(
 ): AssistantSource {
   const { host, seat, submit, tooltip, paintGood } = deps;
   const { viewer } = seat;
-  const writable = !seat.readOnly();
+  // Asked at each press: a defeated seat that plays on gets its orders back.
+  const writable = (): boolean => !seat.readOnly();
   const bookingsFor = memoBySnapshot(
     (snapshot) => seatBookingsOf(snapshot, viewer.seat()),
     () => viewer.version(),
