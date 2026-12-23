@@ -186,8 +186,9 @@ export interface ViewLayers {
    *  `box` or anywhere: the layers that draw it are drawn again there where the view shows them. The
    *  ground's layers take their flat colours anew. */
   changed(what: LayerChange, box?: CellBox): void;
-  /** An edit of the ground in `box` ended: whether the ends of the „Wysokości” wash moved, which draws
-   *  its wash again. */
+  /** An edit of the ground in `box` ended: the world's layers, which lie on its heights, are drawn again
+   *  there, as an edit of the heights alone builds no new world. Whether the ends of the „Wysokości” wash
+   *  moved, which draws its wash again. */
   groundSettled(box: CellBox): boolean;
   /** The map's objects changed inside `box`: what the layers draw of them there is drawn again. */
   objectsChanged(box: NodeRange): void;
@@ -359,6 +360,25 @@ export function createViewLayers({
     hovered.draw(shown, last?.scale ?? 1);
   };
 
+  const changed = (what: LayerChange, box?: CellBox): void => {
+    const colours = flatColours();
+    if (what === 'ground' && colours !== flatFrom) {
+      // Another palette: the dictionary gained a pattern.
+      flatTiles.invalidate(null);
+      flat.dispose();
+      flatFrom = colours;
+      flat = createFlatLayer(cells, colours);
+    }
+    const touched = box === undefined ? null : touchedBy(box);
+    for (const part of PARTS_CHANGED[what]) {
+      const tiles = tiled.get(part);
+      if (tiles !== undefined) tiles.invalidate(touched);
+      else drawn.delete(part);
+      if (part === 'numbers') heights.forgetNumbers(touched);
+    }
+    if (last !== null) redraw(last.view, last.scale);
+  };
+
   return {
     get heights() {
       return heights.range;
@@ -390,25 +410,9 @@ export function createViewLayers({
       hex = next;
       outline();
     },
-    changed(what, box) {
-      const colours = flatColours();
-      if (what === 'ground' && colours !== flatFrom) {
-        // Another palette: the dictionary gained a pattern.
-        flatTiles.invalidate(null);
-        flat.dispose();
-        flatFrom = colours;
-        flat = createFlatLayer(cells, colours);
-      }
-      const touched = box === undefined ? null : touchedBy(box);
-      for (const part of PARTS_CHANGED[what]) {
-        const tiles = tiled.get(part);
-        if (tiles !== undefined) tiles.invalidate(touched);
-        else drawn.delete(part);
-        if (part === 'numbers') heights.forgetNumbers(touched);
-      }
-      if (last !== null) redraw(last.view, last.scale);
-    },
+    changed,
     groundSettled(box) {
+      changed('world', box);
       if (!heights.settled(box)) return false;
       washTiles.invalidate(null);
       if (last !== null) redraw(last.view, last.scale);
