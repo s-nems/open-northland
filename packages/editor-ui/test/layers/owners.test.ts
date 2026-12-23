@@ -54,4 +54,21 @@ describe('„Właściciele”', () => {
     expect(pennant()).toEqual({ at: footOf(HOME), number: String(OWNER) });
     layer.dispose();
   });
+
+  it('follows the ground raised under a unit that stays', () => {
+    const raised = 12;
+    let lift = 0;
+    const layer = createOwnersLayer(
+      () => world(HOME, OWNER),
+      { liftAt: () => lift, liftAtNode: () => lift, maxLift: raised },
+      (player) => player,
+    );
+    layer.draw(RANGE);
+    const [pennant] = layer.container.children;
+    const flat = pennant?.position.y ?? 0;
+    lift = raised;
+    layer.draw(RANGE);
+    expect(pennant?.position.y).toBe(flat - raised);
+    layer.dispose();
+  });
 });
