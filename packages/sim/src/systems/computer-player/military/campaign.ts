@@ -105,17 +105,6 @@ export function campaignObjective(
   return nearestReachable(terrain, people, rally, home, approachOf);
 }
 
-/** {@link campaignObjective}'s entity. */
-export function campaignTarget(
-  world: World,
-  ctx: SystemContext,
-  terrain: TerrainGraph,
-  player: number,
-  rally: NodeId,
-): Entity | null {
-  return campaignObjective(world, ctx, terrain, player, rally)?.entity ?? null;
-}
-
 /** Where a wave walks to reach a live objective: a building is measured and reached by its interaction
  *  cell (its own node is unwalkable), a person by the node he stands on. */
 function objectiveNode(world: World, ctx: SystemContext, terrain: TerrainGraph, target: Entity): NodeId {

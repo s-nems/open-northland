@@ -5,7 +5,7 @@ import { Simulation } from '../../../src/index.js';
 import type { NodeId, TerrainGraph } from '../../../src/nav/terrain/index.js';
 import { seatRaiders } from '../../../src/systems/ai-shared/military/defence/index.js';
 import { ownedBuildings } from '../../../src/systems/ai-shared/seat-roster.js';
-import { campaignObjective, campaignTarget, waveBandAt } from '../../../src/systems/computer-player/index.js';
+import { campaignObjective, waveBandAt } from '../../../src/systems/computer-player/index.js';
 import {
   believedDefendingPoints,
   strongestBelievedEnemy,
@@ -136,7 +136,8 @@ describe('computer seat reads under fog of war', () => {
     const start = ownedBuildings(sim.world, OTHER)[0];
     const tower = place(sim, TOWER_TYPE, OTHER_LATER);
     const fog = fogOfWar(sim);
-    const target = () => campaignTarget(sim.world, fogCtx(sim, fog), terrainOf(sim), SEAT, rallyOf(sim));
+    const target = () =>
+      campaignObjective(sim.world, fogCtx(sim, fog), terrainOf(sim), SEAT, rallyOf(sim))?.entity;
     const front = () =>
       nearestEnemyBuilding(sim.world, fogCtx(sim, fog), SEAT, { hx: RALLY.x, hy: RALLY.y })?.entity;
     expect(target()).toBe(start);

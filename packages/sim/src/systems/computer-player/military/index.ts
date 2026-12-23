@@ -25,7 +25,7 @@ export {
   TOWER_GARRISON_ARCHERS,
   threatWatchNodes,
 } from '../../ai-shared/military/defence/index.js';
-export { campaignObjective, campaignTarget } from './campaign.js';
+export { campaignObjective } from './campaign.js';
 export {
   GATHER_MARCH_TIMEOUT_TICKS,
   GATHER_STANDOFF_NODES,
@@ -40,10 +40,6 @@ export {
   rallyAt,
   WAVE_MIN_SOLDIERS,
 } from './muster.js';
-export {
-  type OperationView,
-  seatOperationsOf,
-} from './operations/index.js';
 export {
   RAID_BAND_MEN,
   RAID_LOOK_EVERY_DECISIONS,

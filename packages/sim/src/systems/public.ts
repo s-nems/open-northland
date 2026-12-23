@@ -60,17 +60,13 @@ export {
 } from './computer-player/knowledge/seat-brief.js';
 // The garrison an acceptance scene pins, and the outfit the real-content plan test resolves.
 export { SOLDIER_OUTFIT_GOOD_IDS, TOWER_GARRISON_ARCHERS } from './computer-player/military/index.js';
-// A seat's military operations (the marching wave, raids) as plain data, for a debug view.
-export { type OperationView, seatOperationsOf } from './computer-player/military/operations/index.js';
-// A seat's strategy (economy, military plan and posture) and the seat brief it was chosen from, and its
-// army, strongest believed enemy and next forecast attack, for a debug view.
+// A seat's strategy (economy, military plan and posture) and the seat brief it was chosen from, for a
+// debug view.
 export {
   type MilitaryOrders,
   militaryOrdersOf,
   ordersFor,
-  type SeatMilitaryView,
   type SeatStrategyView,
-  seatMilitaryViewOf,
   sendsFlankRaids,
 } from './computer-player/strategy/index.js';
 // The discoveries a seat earns ahead of time and the men pinned on them, for a debug view.

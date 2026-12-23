@@ -40,7 +40,7 @@ import {
   AI_PROFILES,
   ARMY_CAP_SOLDIERS,
   ASSAULT_RING_RADIUS_NODES,
-  campaignTarget,
+  campaignObjective,
   militaryModule,
   OPENING_WAVE,
   RALLY_HOLD_RADIUS_NODES,
@@ -602,7 +602,8 @@ describe('military module - the campaign', () => {
 
 describe('military module - the objective', () => {
   function targetOf(sim: Simulation): Entity | null {
-    return campaignTarget(sim.world, ctxOf(sim), terrainOf(sim), SEAT, rallyOf(sim).node);
+    const objective = campaignObjective(sim.world, ctxOf(sim), terrainOf(sim), SEAT, rallyOf(sim).node);
+    return objective?.entity ?? null;
   }
 
   it('falls back to another standing enemy building, then to enemy people', () => {

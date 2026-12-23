@@ -28,14 +28,12 @@ import { believedEnemyBuildings } from '../knowledge/intel/index.js';
 import { type SeatThreat, seatThreatsOf } from '../knowledge/map-intent/index.js';
 import { campaignObjective } from '../military/campaign.js';
 import {
-  type BelievedArmy,
   believedDefendingPoints,
   ownArmyPoints,
   strongestBelievedEnemy,
 } from '../military/enemy-strength.js';
 import { friendHoldsArea, holdAreaOf, postOf, stayingGuardians } from '../military/operations/hold-area.js';
 import { launchRatioReached, WAVE_GATHER_TICKS } from '../military/plan.js';
-import type { ArmyPoints } from '../military/points.js';
 import { seaRouteOf } from '../sea-route.js';
 
 const SECONDS_PER_MINUTE = 60;
@@ -473,22 +471,4 @@ function holdsIn(plan: MilitaryPlan, posture: MilitaryPosture, evidence: readonl
     case 'attack':
       return true;
   }
-}
-
-/** A seat's army as its posture review reads it, for a debug view. */
-export interface SeatMilitaryView {
-  readonly orders: MilitaryOrders;
-  readonly own: ArmyPoints;
-  readonly strongestEnemy: BelievedArmy;
-  /** {@link nearestThreatIn}. */
-  readonly threatInTicks: number | null;
-}
-
-export function seatMilitaryViewOf(world: World, ctx: SystemContext, seat: number): SeatMilitaryView {
-  return {
-    orders: militaryOrdersOf(world, seat),
-    own: ownArmyPoints(world, ctx, seat),
-    strongestEnemy: strongestBelievedEnemy(world, ctx, seat),
-    threatInTicks: nearestThreatIn(world, ctx, seat),
-  };
 }

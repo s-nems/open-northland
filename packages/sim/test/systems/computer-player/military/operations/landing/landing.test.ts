@@ -40,7 +40,6 @@ import {
 import type { TerrainGraph } from '../../../../../../src/nav/terrain/index.js';
 import { COMPUTER_DECISION_INTERVAL_TICKS } from '../../../../../../src/systems/ai-shared/cadence.js';
 import { computerProfileOf } from '../../../../../../src/systems/computer-player/difficulty.js';
-import { type OperationView, seatOperationsOf } from '../../../../../../src/systems/computer-player/index.js';
 import {
   COLONY_RAID_LEAST_MEN,
   LANDING_EDGE,
@@ -68,6 +67,7 @@ import { placing } from '../../../../../fixtures/buildings.js';
 import { blankColony } from '../../../../../fixtures/colony-islands.js';
 import { withLooks } from '../../../../../fixtures/content/looks.js';
 import { ctxOf } from '../../../../../fixtures/context.js';
+import { type OperationView, seatOperationsOf } from '../view.js';
 
 const VIKING = 1;
 const SEAT = 2;

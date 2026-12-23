@@ -12,7 +12,6 @@ import type { Entity } from '../../../../../src/ecs/world.js';
 import { halfCellMapFromCells, Simulation, type TerrainMap } from '../../../../../src/index.js';
 import { COMPUTER_DECISION_INTERVAL_TICKS } from '../../../../../src/systems/ai-shared/cadence.js';
 import { computerProfileOf } from '../../../../../src/systems/computer-player/difficulty.js';
-import { type OperationView, seatOperationsOf } from '../../../../../src/systems/computer-player/index.js';
 import { believedBuildings } from '../../../../../src/systems/computer-player/knowledge/intel/index.js';
 import { SEA_SCOUT_TRIP_TIMEOUT_TICKS } from '../../../../../src/systems/computer-player/military/operations/sea-scout.js';
 import {
@@ -24,6 +23,7 @@ import { createVehicle } from '../../../../../src/systems/vehicles/index.js';
 import { aiContent } from '../../../../fixtures/ai-content.js';
 import { placing } from '../../../../fixtures/buildings.js';
 import { ctxOf } from '../../../../fixtures/context.js';
+import { type OperationView, seatOperationsOf } from './view.js';
 
 const VIKING = 1;
 const SEAT = 2;
