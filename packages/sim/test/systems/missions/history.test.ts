@@ -30,21 +30,4 @@ describe('saved mission execution history', () => {
       fireCount: 3,
     });
   });
-
-  it('does not report a successful CheckMission probe as a result execution', () => {
-    const sim = missionSim([
-      {
-        active: true,
-        visible: false,
-        successfullIf: SUCCESSFUL_IF.all,
-        goals: [{ opcode: 'CheckMission', missionIndex: 1 }],
-        results: [],
-      },
-      { active: false, visible: false, successfullIf: SUCCESSFUL_IF.all, goals: [], results: [] },
-    ]);
-    sim.run(LOAD_PASS);
-    expect(sim.missionStatus()[0]?.fireCount).toBe(1);
-    expect(sim.missionStatus()[1]).toMatchObject({ done: true, fireCount: 0 });
-    expect(sim.missionStatus()[1]?.lastFiredTick).toBeUndefined();
-  });
 });

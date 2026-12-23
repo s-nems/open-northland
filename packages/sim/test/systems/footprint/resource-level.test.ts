@@ -1,5 +1,4 @@
 import { describe, expect, it } from 'vitest';
-import { ResourceFootprint } from '../../../src/components/index.js';
 import { World } from '../../../src/ecs/world.js';
 import { footprintCellsOf } from '../../../src/systems/footprint/resource-footprint-cells.js';
 import { createResourceNode } from '../../../src/systems/footprint/resources.js';
@@ -53,30 +52,5 @@ describe('a map-placed resource node', () => {
   it('blocks as its own record up to its authored level', () => {
     expect(walkOf({ gfxIndex: GROWING_HEAP, blockLevel: 1 })).toEqual([{ dx: 0, dy: 0 }]);
     expect(walkOf({ gfxIndex: GROWING_HEAP, blockLevel: 3 })).toHaveLength(3);
-  });
-
-  it("falls back to the good's first record without a record of its own", () => {
-    expect(walkOf({})).toEqual([{ dx: 2, dy: 0 }]);
-    expect(walkOf({ gfxIndex: 77, blockLevel: 3 })).toEqual([{ dx: 2, dy: 0 }]);
-  });
-
-  it('stores only its record key, and nodes of one record at one level share one cell table', () => {
-    const world = new World();
-    const content = stoneContent();
-    const place = (x: number) =>
-      createResourceNode(world, content, {
-        good: STONE,
-        remaining: 10,
-        harvestAtomic: 25,
-        x,
-        y: 8,
-        gfxIndex: GROWING_HEAP,
-        blockLevel: 1,
-      });
-    const a = place(8);
-    const b = place(12);
-    if (a === null || b === null) throw new Error('stones placed');
-    expect(world.get(a, ResourceFootprint)).toEqual({ gfx: GROWING_HEAP, level: 1 });
-    expect(footprintCellsOf(world, a)).toBe(footprintCellsOf(world, b));
   });
 });

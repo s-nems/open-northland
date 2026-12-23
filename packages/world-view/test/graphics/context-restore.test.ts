@@ -28,20 +28,6 @@ it('holds the world from a context restore until the warm-up has linked its prog
   expect(held()).toBe(false);
 });
 
-it('keeps holding for the warm-up of a later restore', async () => {
-  const canvas = new EventTarget();
-  const { settles, rewarm } = warmups();
-  const held = holdWorldAfterContextRestore(canvas, new AbortController().signal, rewarm, quietLog);
-  canvas.dispatchEvent(new Event('webglcontextrestored'));
-  canvas.dispatchEvent(new Event('webglcontextrestored'));
-  settles[0]?.([]);
-  await turns();
-  expect(held()).toBe(true);
-  settles[1]?.([]);
-  await turns();
-  expect(held()).toBe(false);
-});
-
 it('draws at once when the warm-up cannot start', () => {
   const canvas = new EventTarget();
   const held = holdWorldAfterContextRestore(

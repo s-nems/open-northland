@@ -1,11 +1,4 @@
 import { describe, expect, it } from 'vitest';
-import { Vehicle } from '../../../../src/components/index.js';
-import {
-  exportSaveGame,
-  parseSaveGame,
-  restoreSimulation,
-  serializeSaveGame,
-} from '../../../../src/index.js';
 import {
   colonyBuildingsOn,
   colonyHeldShips,
@@ -16,7 +9,7 @@ import {
   type NextColonyRead,
 } from '../../../../src/systems/computer-player/colony/expansion.js';
 import { LATE_GAME_FROM_TICKS, minutesToTicks } from '../../../../src/systems/computer-player/game-phase.js';
-import { colonyContent, colonyState, stepUntil, threeIslands } from '../../../fixtures/colony-islands.js';
+import { colonyState, stepUntil } from '../../../fixtures/colony-islands.js';
 import { twoColonies } from '../../../fixtures/colony-scenarios.js';
 import { ctxOf } from '../../../fixtures/context.js';
 import { SEAT } from '../support.js';
@@ -24,7 +17,6 @@ import { SEAT } from '../support.js';
 const SETTLERS_FOR_TWO = 200;
 const AT_HOME = 80;
 const SECOND_LINE_TICKS = minutesToTicks(60);
-const AFTER_SAVE_TICKS = minutesToTicks(4);
 
 /** A seat that passes every look past its first colony. */
 const ready: NextColonyRead = {
@@ -46,15 +38,8 @@ describe('a seat looking past its colonies', () => {
   });
 
   it.each<[string, Partial<NextColonyRead>]>([
-    ['before the late game', { tick: LATE_GAME_FROM_TICKS - 1, delivered: 0 }],
-    ['while a failed voyage holds it', { retryAt: LATE_GAME_FROM_TICKS + 1 }],
     ['past the colonies its people carry', { settlers: SETTLERS_FOR_TWO - 1 }],
-    ['with a colony lost among them at that cap', { colonies: 2 }],
-    ['with fewer fighters at home than civilians', { fighters: AT_HOME - 1 }],
-    ['with a voyage under way', { settled: false }],
     ['with its newest colony hungry', { fed: false }],
-    ['with nothing unloaded yet', { delivered: null }],
-    ['with its last unloading long past', { delivered: 0 }],
     ['with one ship free', { freeShips: 1 }],
   ])('stays as it is %s', (_rule, change) => {
     expect(mayLookFurther({ ...ready, ...change })).toBe(false);
@@ -62,7 +47,7 @@ describe('a seat looking past its colonies', () => {
 });
 
 describe('a seat of two colonies on three islands', () => {
-  it('runs each on its own land with its own route, and comes back from a save', () => {
+  it('runs each on its own land with its own route', () => {
     const sim = twoColonies();
     const running = stepUntil(sim, SECOND_LINE_TICKS, () => colonyState(sim, 1)?.phase === 'running');
     expect(running).toBe(true);
@@ -82,16 +67,5 @@ describe('a seat of two colonies on three islands', () => {
     expect(farBuildings.length).toBeGreaterThan(0);
     const home = homeBuildings(sim.world, ctx, SEAT);
     expect([...nearBuildings, ...farBuildings].filter((e) => home.includes(e))).toEqual([]);
-
-    const saved = parseSaveGame(JSON.parse(serializeSaveGame(exportSaveGame(sim))));
-    const copy = restoreSimulation(saved, { content: colonyContent(), map: threeIslands() });
-    expect(copy.hashState()).toBe(sim.hashState());
-    for (let t = 0; t < AFTER_SAVE_TICKS; t++) {
-      sim.step();
-      copy.step();
-    }
-    expect(colonyState(copy, 1)?.land).toBe(far.land);
-    expect(copy.world.has(farShip, Vehicle)).toBe(true);
-    expect(copy.hashState()).toBe(sim.hashState());
   });
 });

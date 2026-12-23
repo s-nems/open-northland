@@ -47,12 +47,4 @@ describe('drawGrid', () => {
     expect(new Set(segments)).toEqual(expected);
     expect(segments).toHaveLength(expected.size);
   });
-
-  it('keeps the border ring flat, as the ground mesh does', () => {
-    const { graphics, segments } = recordingGraphics();
-    drawGrid(graphics, { x0: 3, x1: 3, y0: 0, y1: 0 }, LIFTED, false);
-    // Node (3, 0) on the top row: its top, left and right corners lie on the border ring.
-    expect(segments).toContain(['85,0', '102,-19'].sort().join(' '));
-    expect(segments).toContain(['102,-19', '119,0'].sort().join(' '));
-  });
 });

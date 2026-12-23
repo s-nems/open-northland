@@ -28,6 +28,9 @@ import {
 } from '../support/map-envelope.js';
 import { tinyTerrainDocument } from '../support/world-maps.js';
 
+/** Checks a settling promise at once, not at the 50 ms default. */
+const SOON = { interval: 1 };
+
 const MAP = tinyTerrainDocument();
 const handle = verifyMapDocuments('island', MAP, null);
 function room(): RoomView {
@@ -125,13 +128,13 @@ const blob = {
 it('requests a missing user map and retains only creator-verified bytes', async () => {
   const s = setup();
   s.transfer.observe(room());
-  await vi.waitFor(() => expect(s.client.requestMap).toHaveBeenCalledOnce());
+  await vi.waitFor(() => expect(s.client.requestMap).toHaveBeenCalledOnce(), SOON);
   s.transfer.observeBlob({ ...blob, from: 'Other' });
   expect(s.transfer.verified()).toBeNull();
   expect(s.onError).toHaveBeenCalledOnce();
   s.transfer.observeBlob(blob);
-  await vi.waitFor(() => expect(s.transfer.verified()?.fingerprint).toBe(handle.fingerprint));
-  await vi.waitFor(() => expect(s.onVerified).toHaveBeenLastCalledWith(s.transfer.verified()));
+  await vi.waitFor(() => expect(s.transfer.verified()?.fingerprint).toBe(handle.fingerprint), SOON);
+  await vi.waitFor(() => expect(s.onVerified).toHaveBeenLastCalledWith(s.transfer.verified()), SOON);
   s.transfer.observeBlob(blob);
   expect(s.onError).toHaveBeenCalledOnce();
   s.transfer.dispose();
@@ -141,25 +144,25 @@ it('never requests missing maps with unknown room origin and retries corrupt del
   const forbidden = room();
   delete (forbidden.settings as { mapOrigin?: string }).mapOrigin;
   blocked.transfer.observe(forbidden);
-  await vi.waitFor(() => expect(blocked.onVerified).toHaveBeenCalled());
+  await vi.waitFor(() => expect(blocked.onVerified).toHaveBeenCalled(), SOON);
   expect(blocked.client.requestMap).not.toHaveBeenCalled();
   blocked.transfer.dispose();
   const s = setup();
   s.transfer.observe(room());
-  await vi.waitFor(() => expect(s.client.requestMap).toHaveBeenCalledOnce());
+  await vi.waitFor(() => expect(s.client.requestMap).toHaveBeenCalledOnce(), SOON);
   s.transfer.observeBlob({ ...blob, bytes: 'bad' });
   expect(s.transfer.verified()).toBeNull();
-  await vi.waitFor(() => expect(s.onError).toHaveBeenCalledOnce());
+  await vi.waitFor(() => expect(s.onError).toHaveBeenCalledOnce(), SOON);
   s.transfer.retry();
-  await vi.waitFor(() => expect(s.client.requestMap).toHaveBeenCalledTimes(2));
+  await vi.waitFor(() => expect(s.client.requestMap).toHaveBeenCalledTimes(2), SOON);
   s.transfer.observeBlob(blob);
-  await vi.waitFor(() => expect(s.transfer.verified()).not.toBeNull());
+  await vi.waitFor(() => expect(s.transfer.verified()).not.toBeNull(), SOON);
   s.transfer.dispose();
 });
 it('creator uploads one copy for every request, and only when the local catalog permits delivery', async () => {
   const s = setup(true, 'Host');
   s.transfer.observe(room());
-  await vi.waitFor(() => expect(s.onVerified).toHaveBeenCalled());
+  await vi.waitFor(() => expect(s.onVerified).toHaveBeenCalled(), SOON);
   // Every page serves a map its own index lists, so nothing goes up before someone asks.
   expect(s.client.sendBlob).not.toHaveBeenCalled();
   for (const from of ['Guest', 'Guest2', 'Guest3', 'Guest4'])
@@ -179,7 +182,7 @@ it('creator uploads one copy for every request, and only when the local catalog 
   s.transfer.dispose();
   const denied = setup(true, 'Host', transport(true, 'unknown'));
   denied.transfer.observe(room());
-  await vi.waitFor(() => expect(denied.onVerified).toHaveBeenCalled());
+  await vi.waitFor(() => expect(denied.onVerified).toHaveBeenCalled(), SOON);
   denied.transfer.observeBlob({ kind: 'mapRequest', from: 'Guest' });
   expect(denied.client.sendBlob).not.toHaveBeenCalled();
   denied.transfer.dispose();
@@ -213,9 +216,9 @@ it('uses creation-time verified documents instead of reloading a changed local m
   const s = setup(true, 'Host', fetchImpl);
   s.transfer.prepare(handle);
   s.transfer.observe(room());
-  await vi.waitFor(() => expect(s.onVerified).toHaveBeenCalledWith(handle));
+  await vi.waitFor(() => expect(s.onVerified).toHaveBeenCalledWith(handle), SOON);
   s.transfer.retry();
-  await vi.waitFor(() => expect(s.onVerified).toHaveBeenCalledTimes(2));
+  await vi.waitFor(() => expect(s.onVerified).toHaveBeenCalledTimes(2), SOON);
   expect(s.onError).not.toHaveBeenCalled();
   s.transfer.dispose();
 });
@@ -236,7 +239,7 @@ it('vetoes delivery of a locally known unknown-origin map even when its id casin
       : new Response('', { status: 404 });
   const s = setup(false, 'Guest', fetchImpl);
   s.transfer.observe(room());
-  await vi.waitFor(() => expect(s.onVerified).toHaveBeenCalledWith(null));
+  await vi.waitFor(() => expect(s.onVerified).toHaveBeenCalledWith(null), SOON);
   expect(s.client.requestMap).not.toHaveBeenCalled();
   expect(s.onError).toHaveBeenCalled();
   s.transfer.dispose();
@@ -260,10 +263,13 @@ it('waits for persistence before readiness and drops late persistence completion
     cacheWrite,
   });
   transfer.observe(room());
-  await vi.waitFor(() => expect(client.requestMap).toHaveBeenCalled());
+  await vi.waitFor(() => expect(client.requestMap).toHaveBeenCalled(), SOON);
   transfer.observeBlob(blob);
   // The delivered text is persisted as it arrived, not encoded a second time.
-  await vi.waitFor(() => expect(cacheWrite).toHaveBeenCalledWith(transfer.verified(), 'user', blob.bytes));
+  await vi.waitFor(
+    () => expect(cacheWrite).toHaveBeenCalledWith(transfer.verified(), 'user', blob.bytes),
+    SOON,
+  );
   expect(onVerified).toHaveBeenLastCalledWith(null);
   transfer.observe(null);
   finish();
@@ -286,7 +292,7 @@ it('retrieves exact cached inputs in a running room without requesting another t
     cacheRead,
   });
   transfer.observe(active);
-  await vi.waitFor(() => expect(onVerified).toHaveBeenCalledWith(handle));
+  await vi.waitFor(() => expect(onVerified).toHaveBeenCalledWith(handle), SOON);
   expect(cacheRead).toHaveBeenCalledWith('island', { fingerprint: handle.fingerprint, origin: 'user' });
   expect(client.requestMap).not.toHaveBeenCalled();
   transfer.dispose();
@@ -303,7 +309,7 @@ it('asks once more after a copy had time to come down, and gives up with a reaso
       gaveUpAt = performance.now();
     });
     s.transfer.observe(room());
-    await vi.waitFor(() => expect(asks).toHaveLength(1));
+    await vi.waitFor(() => expect(asks).toHaveLength(1), SOON);
     await vi.advanceTimersByTimeAsync(MAP_DELIVERY_PATIENCE_MS);
     const [first = 0] = asks;
     // Two asks that could each bring a copy: at the start and once a copy had half the patience.
@@ -314,7 +320,7 @@ it('asks once more after a copy had time to come down, and gives up with a reaso
 
     const served = setup();
     served.transfer.observe(room());
-    await vi.waitFor(() => expect(served.client.requestMap).toHaveBeenCalledOnce());
+    await vi.waitFor(() => expect(served.client.requestMap).toHaveBeenCalledOnce(), SOON);
     served.transfer.observeBlob(blob);
     await vi.advanceTimersByTimeAsync(MAP_DELIVERY_PATIENCE_MS);
     expect(served.client.requestMap).toHaveBeenCalledOnce();
@@ -330,7 +336,7 @@ it('asks again after the cooldown when an ask was refused as too soon, and not a
   try {
     const s = setup();
     s.transfer.observe(room());
-    await vi.waitFor(() => expect(s.client.requestMap).toHaveBeenCalledOnce());
+    await vi.waitFor(() => expect(s.client.requestMap).toHaveBeenCalledOnce(), SOON);
     const refused = (code: 'retryTooSoon' | 'mapProviderAway') =>
       s.transfer.observeBlob({ kind: 'rejected', of: 'requestMap', reason: { code } });
     refused('mapProviderAway');
@@ -346,17 +352,17 @@ it('asks again after the cooldown when an ask was refused as too soon, and not a
 it('sends no second copy for „Sprawdź pliki ponownie”, and deposits at once a copy that found no one', async () => {
   const s = setup(true, 'Host');
   s.transfer.observe(room());
-  await vi.waitFor(() => expect(s.onVerified).toHaveBeenCalled());
+  await vi.waitFor(() => expect(s.onVerified).toHaveBeenCalled(), SOON);
   s.transfer.observeBlob({ kind: 'mapRequest', from: 'Guest' });
-  await vi.waitFor(() => expect(s.client.sendBlob).toHaveBeenCalledOnce());
+  await vi.waitFor(() => expect(s.client.sendBlob).toHaveBeenCalledOnce(), SOON);
   s.transfer.retry();
-  await vi.waitFor(() => expect(s.onVerified).toHaveBeenCalledTimes(2));
+  await vi.waitFor(() => expect(s.onVerified).toHaveBeenCalledTimes(2), SOON);
   s.transfer.observeBlob({ kind: 'mapRequest', from: 'Guest' });
   await new Promise((resolve) => setTimeout(resolve, 0));
   expect(s.client.sendBlob).toHaveBeenCalledOnce();
   // A copy refused for a member who had left goes up again at once, as a deposit, and no more after.
   s.transfer.observeBlob({ kind: 'rejected', of: 'blob', reason: { code: 'noRecipient', nick: 'Guest' } });
-  await vi.waitFor(() => expect(s.client.sendBlob).toHaveBeenCalledTimes(2));
+  await vi.waitFor(() => expect(s.client.sendBlob).toHaveBeenCalledTimes(2), SOON);
   expect(s.client.sendBlob).toHaveBeenLastCalledWith(expect.objectContaining({ to: 'Host' }));
   s.transfer.observeBlob({ kind: 'mapRequest', from: 'Guest' });
   await new Promise((resolve) => setTimeout(resolve, 0));
@@ -386,11 +392,11 @@ it('lets the creator upload again on the next request after its write failed', a
     envelopes,
   });
   transfer.observe(room());
-  await vi.waitFor(() => expect(transfer.verified()).not.toBeNull());
+  await vi.waitFor(() => expect(transfer.verified()).not.toBeNull(), SOON);
   transfer.observeBlob({ kind: 'mapRequest', from: 'Guest' });
-  await vi.waitFor(() => expect(onError).toHaveBeenCalledOnce());
+  await vi.waitFor(() => expect(onError).toHaveBeenCalledOnce(), SOON);
   transfer.observeBlob({ kind: 'mapRequest', from: 'Guest' });
-  await vi.waitFor(() => expect(client.sendBlob).toHaveBeenCalledOnce());
+  await vi.waitFor(() => expect(client.sendBlob).toHaveBeenCalledOnce(), SOON);
   transfer.dispose();
 });
 
@@ -403,9 +409,9 @@ it('tells the creator when its own copy of the map has a damaged or missing file
     String(input) === '/maps/island.meta.json' ? Response.json(meta) : served(input, init);
   const s = setup(true, 'Host', fetchImpl);
   s.transfer.observe(room());
-  await vi.waitFor(() => expect(s.onVerified).toHaveBeenCalled());
+  await vi.waitFor(() => expect(s.onVerified).toHaveBeenCalled(), SOON);
   s.transfer.observeBlob({ kind: 'mapRequest', from: 'Guest' });
-  await vi.waitFor(() => expect(s.client.sendBlob).toHaveBeenCalledOnce());
+  await vi.waitFor(() => expect(s.client.sendBlob).toHaveBeenCalledOnce(), SOON);
   expect(s.onError).toHaveBeenCalledWith(expect.any(MapFilesDamagedError));
   s.transfer.dispose();
 });
@@ -441,9 +447,9 @@ it('tells the creator that films stay behind, a damaged one before those too lar
   ] as const) {
     const s = filmsLeftBehind(reasons);
     s.transfer.observe(room());
-    await vi.waitFor(() => expect(s.transfer.verified()).not.toBeNull());
+    await vi.waitFor(() => expect(s.transfer.verified()).not.toBeNull(), SOON);
     s.transfer.observeBlob({ kind: 'mapRequest', from: 'Guest' });
-    await vi.waitFor(() => expect(s.client.sendBlob).toHaveBeenCalledOnce());
+    await vi.waitFor(() => expect(s.client.sendBlob).toHaveBeenCalledOnce(), SOON);
     // Films that stayed behind with every other file are not called too large themselves.
     expect(s.onError.mock.calls.map(([error]) => error)).toEqual(
       said === null ? [] : [new MapFilmsLeftOutError(said)],
@@ -457,10 +463,10 @@ it('tells a member whose copy came without films, and takes the copy', async () 
   const meta = filesMeta([pictureAsset(PICTURE), filmAsset(film, PICTURE)]);
   const s = setup();
   s.transfer.observe(room());
-  await vi.waitFor(() => expect(s.client.requestMap).toHaveBeenCalledOnce());
+  await vi.waitFor(() => expect(s.client.requestMap).toHaveBeenCalledOnce(), SOON);
   s.transfer.observeBlob({ ...blob, bytes: wire(documents({ script: null, meta }), [file(PICTURE)]) });
-  await vi.waitFor(() => expect(s.transfer.verified()).not.toBeNull());
-  await vi.waitFor(() => expect(s.onVerified).toHaveBeenLastCalledWith(s.transfer.verified()));
+  await vi.waitFor(() => expect(s.transfer.verified()).not.toBeNull(), SOON);
+  await vi.waitFor(() => expect(s.onVerified).toHaveBeenLastCalledWith(s.transfer.verified()), SOON);
   expect(s.onError).toHaveBeenCalledOnce();
   expect(s.onError).toHaveBeenCalledWith(new MapFilmsLeftOutError('notReceived'));
   s.transfer.dispose();

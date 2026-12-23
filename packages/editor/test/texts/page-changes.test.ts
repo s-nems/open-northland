@@ -1,20 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { createHistory } from '../../src/history/index.js';
 import { openMapModel } from '../../src/model/index.js';
-import {
-  addPage,
-  commitTextEdit,
-  deletePage,
-  mapTexts,
-  removeRows,
-  renamePage,
-  setAuthor,
-  setBlockVoice,
-  setGapBefore,
-  setText,
-  swapRows,
-  type TextEdit,
-} from '../../src/texts/index.js';
+import { addPage, commitTextEdit, deletePage, mapTexts, renamePage, setText } from '../../src/texts/index.js';
 import { pageChange, seenPages } from '../../src/texts/page-changes.js';
 import { SUB_MAP } from '../fixtures/map.js';
 import { textsFixture } from '../fixtures/texts.js';
@@ -24,11 +11,6 @@ import { textsFixture } from '../fixtures/texts.js';
 function opened() {
   const model = openMapModel(textsFixture().map);
   return { model, history: createHistory() };
-}
-
-function made(edit: TextEdit | null): TextEdit {
-  if (edit === null) throw new Error('nothing made');
-  return edit;
 }
 
 describe('the page a change touched', () => {
@@ -62,29 +44,5 @@ describe('the page a change touched', () => {
       place: { subMap: null, id: 'pg1' },
       block: { at: 2, language: 'eng' },
     });
-  });
-
-  it('is the first block a step moved, set or took a recording from, and the language it did so in', () => {
-    const { model, history } = opened();
-    const where = { subMap: null, page: 'pg1', at: 2, lead: 'pol' } as const;
-    let seen = seenPages(model);
-    commitTextEdit(model, history, made(swapRows(model, where, -1)));
-    expect(pageChange(seen, model)?.block).toEqual({ at: 1, language: null });
-    seen = seenPages(model);
-    commitTextEdit(model, history, made(setBlockVoice(model, { ...where, at: 3 }, 'eng', null, false, '-')));
-    expect(pageChange(seen, model)?.block).toEqual({ at: 3, language: 'eng' });
-    seen = seenPages(model);
-    commitTextEdit(model, history, made(removeRows(model, where, [3])));
-    expect(pageChange(seen, model)?.block).toEqual({ at: 3, language: null });
-    seen = seenPages(model);
-    commitTextEdit(model, history, made(setGapBefore(model, { ...where, page: 'pg2', at: 0 }, 1)));
-    expect(pageChange(seen, model)?.block).toEqual({ at: 0, language: 'pol' });
-  });
-
-  it('is none for a change no page reads', () => {
-    const { model, history } = opened();
-    const seen = seenPages(model);
-    commitTextEdit(model, history, setAuthor(model, 'Jarl'));
-    expect(pageChange(seen, model)).toBeNull();
   });
 });

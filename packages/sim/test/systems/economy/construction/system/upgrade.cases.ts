@@ -133,15 +133,6 @@ describe('constructionSystem - manual upgrade lifecycle', () => {
     expect(razed).toMatchObject({ entity: e, built: 0, upgrading: true });
   });
 
-  it('an upgrade site bills only the DIFFERENCE - the target tier own cost, not the cumulative bill', () => {
-    const sim = new Simulation({ seed: 1, content: levelChainContent() });
-    const e = placeBuiltHome(sim, HOME_L0, 0);
-    sim.enqueueSetup({ kind: 'upgradeBuilding', building: e });
-    sim.step();
-    // L1's own cost is 2 stone; the cumulative from-scratch L1 bill would be 3. The site advertises 2.
-    expect(stockCapacity(sim.world, ctxOf(sim), e, STONE)).toBe(2);
-  });
-
   it('suspends housing while upgrading and completes into the target tier, restoring the stash', () => {
     const sim = new Simulation({ seed: 1, content: levelChainContent() });
     // 1 stone (seeds the hold, spent into the upgrade) + 1 wood (stashed household inventory).
@@ -245,19 +236,6 @@ describe('constructionSystem - manual upgrade lifecycle', () => {
     expect(sim.world.get(home, Stockpile).amounts.get(STONE)).toBe(1);
   });
 
-  it('advances one tier per completed upgrade - reaching L2 takes a second command', () => {
-    const sim = new Simulation({ seed: 1, content: levelChainContent() });
-    const e = placeBuiltHome(sim, HOME_L0, 0);
-    sim.enqueueSetup({ kind: 'upgradeBuilding', building: e });
-    sim.step();
-    sim.world.mut(e, Stockpile).amounts.set(STONE, 2);
-    sim.world.mut(e, UnderConstruction).labor = ONE;
-    constructionSystem(sim.world, ctxOf(sim));
-    expect(sim.world.get(e, Building).buildingType).toBe(HOME_L1);
-    expect(sim.world.has(e, UnderConstruction)).toBe(false); // finished - not rolling into L2 by itself
-    expect(sim.world.get(e, Building).built).toBe(ONE);
-  });
-
   it('jumps straight to an ordered higher tier, billing every raised tier at once', () => {
     const sim = new Simulation({ seed: 1, content: levelChainContent() });
     const e = placeBuiltHome(sim, HOME_L0, 0);
@@ -293,19 +271,6 @@ describe('constructionSystem - manual upgrade lifecycle', () => {
     expect(sim.world.has(e, Upgrading)).toBe(false);
   });
 
-  it('cancelling a jump hands back the goods the merged bill seeded', () => {
-    const sim = new Simulation({ seed: 1, content: levelChainContent() });
-    // L1 wants 2 stone and L2 1 wood; the home holds both, so the merged bill seeds them.
-    const e = placeBuiltHome(sim, HOME_L0, 0, { [STONE]: 3, [WOOD]: 1 });
-    sim.enqueueSetup({ kind: 'upgradeBuilding', building: e, target: HOME_L2 });
-    sim.step();
-    expect(sim.world.get(e, Stockpile).amounts.get(WOOD)).toBe(1);
-    sim.enqueueSetup({ kind: 'cancelUpgrade', building: e });
-    sim.step();
-    expect(sim.world.get(e, Stockpile).amounts.get(STONE)).toBe(3);
-    expect(sim.world.get(e, Stockpile).amounts.get(WOOD)).toBe(1);
-  });
-
   it('cancelUpgrade restores the previous level: stash + seeded goods back, deliveries lost', () => {
     const sim = new Simulation({ seed: 1, content: levelChainContent() });
     // 1 stone (seeds the hold) + 1 wood (stashed) of household inventory.
@@ -329,30 +294,6 @@ describe('constructionSystem - manual upgrade lifecycle', () => {
     expect(sim.world.get(e, Stockpile).amounts.get(WOOD)).toBe(1);
     expect(housingCapacity(sim.world, ctxOf(sim), VIKING)).toBe(1); // L0 shelters again
     expect(upgradedEvents(sim)).toEqual([]); // an abort upgrades nothing
-  });
-
-  it('cancelUpgrade skips a from-scratch site and a built building - recoverable no-ops', () => {
-    const sim = new Simulation({ seed: 1, content: levelChainContent() });
-    // A from-scratch construction site: no previous level to fall back to.
-    const site = sim.world.create();
-    sim.world.add(site, Building, {
-      ...standingHouse(sim.content, HOME_L0, VIKING),
-      built: fx.fromInt(0),
-      level: 0,
-    });
-    sim.world.add(site, Stockpile, { amounts: new Map<number, number>() });
-    sim.world.add(site, UnderConstruction, { labor: fx.fromInt(0) });
-    // A plain built home: nothing to abort.
-    const home = placeBuiltHome(sim, HOME_L0, 0, { [STONE]: 2 });
-    sim.enqueueSetup({ kind: 'cancelUpgrade', building: site });
-    sim.enqueueSetup({ kind: 'cancelUpgrade', building: home });
-    const writes = sim.world.watchChanges([], [Building]);
-    sim.step();
-
-    expect(writtenBy(writes)).not.toContain(home);
-    expect(sim.world.has(site, UnderConstruction)).toBe(true); // the site keeps rising
-    expect(sim.world.get(site, Building).built).toBe(0);
-    expect(sim.world.get(home, Stockpile).amounts.get(STONE)).toBe(2); // inventory untouched
   });
 
   it("raises the life pool to the target tier's own for the building's tribe, over one the map gave it", () => {

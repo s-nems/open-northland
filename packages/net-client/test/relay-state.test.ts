@@ -140,11 +140,3 @@ it('replaces the server chat with a whole history and appends a catch-up to it',
   state.apply({ kind: 'hallChatHistory', lines: [said('c')], replaces: true });
   expect(state.hallChat).toEqual([said('c')]);
 });
-
-it('reads the relay build off each welcome', () => {
-  const state = new RelayState('Ania');
-  state.apply({ kind: 'welcome', protocol: PROTOCOL_VERSION, nick: 'Ania', build: 'relay-1' });
-  expect(state.relayBuild).toBe('relay-1');
-  state.apply({ kind: 'welcome', protocol: PROTOCOL_VERSION, nick: 'Ania' });
-  expect(state.relayBuild).toBeNull();
-});

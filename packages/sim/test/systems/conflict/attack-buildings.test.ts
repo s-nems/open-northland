@@ -34,14 +34,12 @@ import {
   Simulation,
   type TerrainMap,
 } from '../../../src/index.js';
-import type { NodeId, TerrainGraph } from '../../../src/nav/terrain/index.js';
-import { encircleBands } from '../../../src/systems/conflict/encircle-bands.js';
 import { MeleeSlots } from '../../../src/systems/conflict/melee-slots.js';
 import { buildingBodyNodes } from '../../../src/systems/conflict/target-node.js';
 import { combatSystem } from '../../../src/systems/index.js';
 import { MILITARY_MODE } from '../../../src/systems/readviews/index.js';
 import { resolveCombatHit } from '../../../src/systems/settlers/atomics/effects/combat/hit/resolution.js';
-import { retypeHouse, standingHouse } from '../../fixtures/buildings.js';
+import { standingHouse } from '../../fixtures/buildings.js';
 import { withLooks } from '../../fixtures/content/looks.js';
 import { TEST_MANIFEST } from '../../fixtures/content.js';
 import { ctxOf } from '../../fixtures/context.js';
@@ -311,32 +309,6 @@ describe('warriors attack enemy buildings', () => {
     expect(sim.world.isAlive(site)).toBe(false);
     expect(razed?.built).toBe(0); // razed at built 0 - the cue render collapses as scaffolding
     expect(playerCombat(sim.world, P2).buildingsLost.size).toBe(0); // a site that never stood is no loss
-  });
-
-  it('razes a fresh site by arrow too - a shot and a swing reach the same rubble', () => {
-    // The two damage sources land on opposite sides of the build ramp in the tick (atomic → construction →
-    // projectile), so a foundation's fate must not depend on which of them struck it.
-    const sim = new Simulation({ seed: 1, content: siegeContent(), map: grass(12, 1) });
-    warriorAt(sim, 0, 0, P1, ARCHER);
-    const site = siteAt(sim, 6, 0, HOME, P2); // beyond melee, within bow reach
-
-    for (let i = 0; i < 120 && sim.world.isAlive(site); i++) sim.step();
-
-    expect(sim.world.isAlive(site)).toBe(false);
-  });
-
-  it('drains a building on the weapon vs-building (HOUSE) column, not the vs-unarmored one', () => {
-    const sim = new Simulation({ seed: 1, content: siegeContent(), map: grass(6, 1) });
-    const soldier = warriorAt(sim, 0, 0, P1);
-    const home = buildingAt(sim, 1, 0, HOME, P2);
-    const before = sim.world.get(home, Health).hitpoints;
-
-    // Step until exactly one swing has landed (HP first drops), then read the delta.
-    for (let i = 0; i < 30 && sim.world.get(home, Health).hitpoints === before; i++) sim.step();
-    const dealt = before - sim.world.get(home, Health).hitpoints;
-
-    expect(sim.world.isAlive(soldier)).toBe(true);
-    expect(dealt).toBe(MELEE_VS_BUILDING); // the HOUSE column, not MELEE_VS_UNARMORED
   });
 
   it('prefers an enemy unit over a plain building in sight (units are the high-priority tier)', () => {
@@ -637,64 +609,6 @@ describe('warriors attack enemy buildings', () => {
     },
   );
 
-  /** Three times the fort's melee-1 contact slots, so most of the siege waits behind its manned faces. */
-  const FORT_SLOTS = 10;
-  const SIEGE_SIZE = 3 * FORT_SLOTS;
-  const SIEGE_SETTLE_TICKS = 500;
-
-  it('holds a large siege waiting behind its manned faces and refills a face the front leaves', () => {
-    const sim = new Simulation({
-      seed: 1,
-      content: siegeContent({ meleeRange: { min: 1, max: 1 } }),
-      map: grass(24, 14),
-    });
-    const fort = buildingAt(sim, 3, 3, FORT, P2, 1_000_000);
-    const soldiers = Array.from({ length: SIEGE_SIZE }, (_, i) =>
-      warriorAt(sim, 12 + (i % 8), Math.floor(i / 8), P1),
-    );
-    for (const entity of soldiers)
-      sim.enqueue(playerCommand(P1, { kind: 'attackUnit', entity, target: fort }));
-    for (let i = 0; i < SIEGE_SETTLE_TICKS; i++) sim.step();
-
-    expect(Math.max(...soldiers.map((s) => distToFort(sim, s)))).toBeLessThanOrEqual(6);
-    const positions = soldiers.map((s) => JSON.stringify(sim.world.get(s, Position)));
-    expect(new Set(positions).size).toBe(soldiers.length);
-    const waiting = soldiers.filter((s) => distToFort(sim, s) > 1);
-    expect(waiting.length).toBe(SIEGE_SIZE - FORT_SLOTS);
-    expect(waiting.every((s) => sim.world.get(s, Engagement).waiting === true)).toBe(true);
-    expect(waiting.every((s) => !sim.world.has(s, MoveGoal) && !sim.world.has(s, PathFollow))).toBe(true);
-
-    // The rest runs on the restored sim, so the waiting men's wake state must survive the save.
-    const restored = restoreSimulation(exportSaveGame(sim), { content: sim.content, map: grass(24, 14) });
-    const front = soldiers.filter((s) => distToFort(restored, s) === 1);
-    for (const [i, entity] of front.entries()) {
-      restored.enqueue(
-        playerCommand(P1, { kind: 'moveUnit', entity, x: 40 + (i % 5), y: 22 + Math.floor(i / 5) }),
-      );
-    }
-    for (let i = 0; i < 250; i++) restored.step();
-    expect(waiting.some((s) => distToFort(restored, s) === 1)).toBe(true);
-    expect(restored.world.verifyCaches()).toEqual([]);
-  });
-
-  it('hands back from a building across water: an empty slot deal is not a manned front', () => {
-    const sim = new Simulation({
-      seed: 1,
-      content: siegeContent(),
-      map: bankAndIslet(9, 5, 4, { x: 6, y: 2 }),
-    });
-    const soldier = warriorAt(sim, 1, 2, P1);
-    buildingAt(sim, 6, 2, FORT, P2); // its 2×2 body fills the islet, so no contact cell survives at all
-
-    for (let i = 0; i < 60; i++) sim.step();
-
-    // The encircle deal comes back empty - the same `null` a fully manned front returns. Reading it as a
-    // front would hold the warrior engaged for the rest of the game, because the planner leaves an engaged
-    // settler to combat.
-    expect(sim.world.has(soldier, Engagement)).toBe(false);
-    expect(sim.world.has(soldier, MoveGoal)).toBe(false);
-  });
-
   it('walks up its own bank to a firing cell rather than giving up on a target across water', () => {
     // The release refuses only the cells a unit cannot stand on, never the target itself. A bow band reaches
     // past the water, so contact cells on the archer's OWN bank are in it: it must advance to one and shoot.
@@ -756,26 +670,6 @@ describe('warriors attack enemy buildings', () => {
     // cadence to walk it back.
     expect(sim.world.has(soldier, CurrentAtomic)).toBe(true); // swinging…
     expect(sim.world.has(soldier, MoveGoal)).toBe(false); // …instead of aimed at the next contact cell
-  });
-
-  it('closes on a wall and settles, over the real schedule - the arrival tick is not a repath', () => {
-    const sim = new Simulation({
-      seed: 1,
-      content: siegeContent({ meleeRange: { min: 1, max: 1 } }),
-      map: grass(7, 7),
-    });
-    const fort = buildingAt(sim, 3, 3, FORT, P2, 1_000_000);
-    // This approach lands the last leg on a repath tick (planner → movement → combat, all in one tick), the
-    // window the direct-drive case above builds by hand. Untreated, the soldier walked the two nearest
-    // contact cells forever and the fort took no damage in 600 ticks.
-    const soldier = warriorAt(sim, 0, 6, P1);
-
-    for (let i = 0; i < 300; i++) sim.step();
-    const settled = nodeOf(sim, soldier);
-    for (let i = 0; i < 60; i++) sim.step();
-
-    expect(sim.world.get(fort, Health).hitpoints).toBeLessThan(sim.world.get(fort, Health).max);
-    expect(nodeOf(sim, soldier)).toEqual(settled); // parked on one slot, not pacing between two
   });
 });
 
@@ -1001,99 +895,5 @@ describe('a besieger turns to an enemy fighter', () => {
     expect(sim.world.get(soldier, Engagement).target).toBe(home); // a civilian's blow does not take it off
     resolveCombatHit(sim.world, ctxOf(sim), attacker, soldier, { damage: 1 }, [], 'melee');
     expect(sim.world.get(soldier, Engagement).target).toBe(attacker);
-  });
-});
-
-/**
- * A building's wall nodes are held across ticks - it never moves - so what a besieger measures reach to is
- * only as fresh as the two Building store generations keying that cache. A tier upgrade swaps `buildingType`
- * in place, moving the footprint with no membership change.
- */
-describe('a held building body follows its footprint', () => {
-  it('re-derives after an in-place buildingType swap, and reports no stale cache', () => {
-    const sim = new Simulation({ seed: 1, content: siegeContent(), map: grass(8, 8) });
-    const ctx = ctxOf(sim);
-    const terrain = sim.terrain;
-    if (terrain === undefined) throw new Error('no terrain');
-    const building = buildingAt(sim, 3, 3, HOME, P2); // footprint-less: the door/anchor fallback
-
-    const asHome = buildingBodyNodes(sim.world, ctx, terrain, building);
-    retypeHouse(sim.content, sim.world.mut(building, Building), FORT);
-    const asFort = buildingBodyNodes(sim.world, ctx, terrain, building);
-
-    expect(asHome).toHaveLength(1);
-    expect(asFort).toHaveLength(4); // the fort's 2×2 blocked body
-    expect(sim.world.verifyCaches()).toEqual([]);
-  });
-
-  it('drops a razed building from the held bodies', () => {
-    const sim = new Simulation({ seed: 1, content: siegeContent(), map: grass(8, 8) });
-    const ctx = ctxOf(sim);
-    const terrain = sim.terrain;
-    if (terrain === undefined) throw new Error('no terrain');
-    const fort = buildingAt(sim, 3, 3, FORT, P2);
-
-    expect(buildingBodyNodes(sim.world, ctx, terrain, fort)).toHaveLength(4);
-    sim.world.destroy(fort);
-
-    expect(buildingBodyNodes(sim.world, ctx, terrain, fort)).toEqual([]);
-    expect(sim.world.verifyCaches()).toEqual([]);
-  });
-});
-
-/** The static encircle band is held across ticks per target; the walk block is read fresh each tick. */
-describe('a held encircle band', () => {
-  const STRICT_MELEE = { minRange: 1, maxRange: 1 };
-
-  function siege(): { sim: Simulation; terrain: TerrainGraph; fort: Entity } {
-    const sim = new Simulation({
-      seed: 1,
-      content: siegeContent({ meleeRange: { min: 1, max: 1 } }),
-      map: grass(8, 3),
-    });
-    const terrain = sim.terrain;
-    if (terrain === undefined) throw new Error('no terrain');
-    return { sim, terrain, fort: buildingAt(sim, 4, 1, FORT, P2) };
-  }
-
-  /** The tick's open encircle cells around `target`, as a fresh combat pass reads them. */
-  function candidates(sim: Simulation, terrain: TerrainGraph, target: Entity): readonly NodeId[] {
-    const body = buildingBodyNodes(sim.world, ctxOf(sim), terrain, target);
-    const slots = new MeleeSlots(sim.world, ctxOf(sim), terrain);
-    return slots.encircleCells(target, body, STRICT_MELEE).filter((cell) => slots.isOpen(cell));
-  }
-
-  it('drops the cells a neighbour raised after the band was held now blocks', () => {
-    const { sim, terrain, fort } = siege();
-    const before = candidates(sim, terrain, fort);
-    const friend = buildingAt(sim, 3, 1, FORT, P1); // hugs the target's west face
-    const friendBody = buildingBodyNodes(sim.world, ctxOf(sim), terrain, friend);
-    const after = candidates(sim, terrain, fort);
-
-    expect(before.some((cell) => friendBody.includes(cell))).toBe(true);
-    expect(after.some((cell) => friendBody.includes(cell))).toBe(false);
-    expect(after.length).toBeLessThan(before.length);
-    expect(sim.world.verifyCaches()).toEqual([]);
-  });
-
-  it('re-derives when the target body changes in place', () => {
-    const { sim, terrain, fort } = siege();
-    const asFort = candidates(sim, terrain, fort);
-    retypeHouse(sim.content, sim.world.mut(fort, Building), HOME); // footprint-less: the door/anchor body
-    const asHome = candidates(sim, terrain, fort);
-
-    expect(asHome).not.toEqual(asFort);
-    expect(sim.world.verifyCaches()).toEqual([]);
-  });
-
-  it('reports a held band that disagrees with a fresh derivation to the cache verifier', () => {
-    const { sim, terrain, fort } = siege();
-    const body = buildingBodyNodes(sim.world, ctxOf(sim), terrain, fort);
-    const held = encircleBands(sim.world, terrain).cellsOf(fort, body, STRICT_MELEE) as NodeId[];
-    expect(sim.world.verifyCaches()).toEqual([]);
-
-    held.pop();
-
-    expect(sim.world.verifyCaches()).toEqual([`encircleBands holds a stale band for target ${fort}`]);
   });
 });

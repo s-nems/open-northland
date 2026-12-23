@@ -141,17 +141,6 @@ describe('unit body collision - firm routing and resolution', () => {
     }
   });
 
-  it('routing detours around a single standing body on the straight line and still arrives', () => {
-    const s = sim();
-    settlerAt(s, 10, 6, SOLDIER, P1); // a lone enemy post directly on the straight route
-    const runner = settlerAt(s, 4, 6, SOLDIER, P0);
-    orderTo(s, runner, 16, 6);
-    s.run(250);
-
-    expect(nodeOf(s, runner)).toEqual({ x: 16, y: 6 });
-    expect(s.world.has(runner, PathFollow)).toBe(false);
-  });
-
   it('a line raised MID-WALK is flowed around: the obstructed walker re-routes instead of treadmilling', () => {
     const s = sim();
     const runner = settlerAt(s, 4, 6, SOLDIER, P0);

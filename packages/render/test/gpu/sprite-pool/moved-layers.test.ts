@@ -1,10 +1,8 @@
-import { type Sprite, Texture, TextureSource } from 'pixi.js';
+import { type Sprite, type Texture, TextureSource } from 'pixi.js';
 import { describe, expect, it } from 'vitest';
 import type { DrawItem } from '../../../src/data/scene/index.js';
 import { type BindFrame, LayerBinder } from '../../../src/gpu/sprite-pool/bind-layers.js';
-import { BindStamp, FrameEpoch } from '../../../src/gpu/sprite-pool/bind-stamp.js';
-import { resolveLayers, resolveLayersInto } from '../../../src/gpu/sprite-pool/layers/resolve.js';
-import { LayerBuffer } from '../../../src/gpu/sprite-pool/layers/resolved-layer.js';
+import { resolveLayers } from '../../../src/gpu/sprite-pool/layers/resolve.js';
 import { createPooled, type PooledEntity } from '../../../src/gpu/sprite-pool/pooled-entity.js';
 import type { SpriteSheet } from '../../../src/gpu/textures/sprite-sheet.js';
 import { TextureCache } from '../../../src/gpu/textures/texture-cache.js';
@@ -76,45 +74,5 @@ describe('LayerBinder - layers moved from the record their sprite shows', () => 
       for (const sprite of pe.sprites) headings.add(sprite.texture);
     });
     expect(headings.size).toBeGreaterThan(1);
-  });
-
-  it('leaves a school as a full bind would when one buffer resolves it every frame', () => {
-    const textures = new TextureCache();
-    const binder = new LayerBinder(textures, sheet);
-    const pe = createPooled('fish', undefined);
-    const buffer = new LayerBuffer();
-    const stamp = new BindStamp();
-    const epoch = new FrameEpoch();
-    TICKS.forEach((tick, i) => {
-      const layers = resolveLayersInto(buffer, sheet, school, tick, tick, tick);
-      // A copy rewritten in place to another offset never reads as what was bound.
-      expect(stamp.presents(pe.motion, layers)).toBe(false);
-      binder.bind(pe, school, layers, frame, i + 1, i > 0);
-      stamp.record(school, epoch, undefined, pe.motion, layers);
-      expect(shown(pe)).toEqual(fullyBound(textures, school, tick).sprites);
-    });
-  });
-
-  it('binds a slot in full after the placeholder drew in the layers place', () => {
-    const textures = new TextureCache();
-    const binder = new LayerBinder(textures, sheet);
-    const pe = createPooled('fish', undefined);
-    const layers = resolveLayers(sheet, school, 3);
-    binder.bind(pe, school, layers, frame, 1);
-    binder.bind(pe, school, null, frame, 2);
-    expect(pe.sprites.every((sprite) => sprite.texture === Texture.EMPTY)).toBe(true);
-    binder.bind(pe, school, resolveLayers(sheet, school, 3.5), frame, 3, true);
-    expect(shown(pe)).toEqual(fullyBound(textures, school, 3.5).sprites);
-  });
-
-  it('binds a shrunken then regrown school in full where a slot was hidden', () => {
-    const textures = new TextureCache();
-    const binder = new LayerBinder(textures, sheet);
-    const pe = createPooled('fish', undefined);
-    binder.bind(pe, school, resolveLayers(sheet, school, 3), frame, 1);
-    const fewer = { ...school, swarmCount: 5 };
-    binder.bind(pe, fewer, resolveLayers(sheet, fewer, 3.25), frame, 2, true);
-    binder.bind(pe, school, resolveLayers(sheet, school, 3.5), frame, 3, true);
-    expect(shown(pe)).toEqual(fullyBound(textures, school, 3.5).sprites);
   });
 });

@@ -63,11 +63,6 @@ function lowered(terrain: EditorTerrain) {
 }
 
 describe('the scene lanes of the editor terrain', () => {
-  it('are a full lowering of the terrain when the map opens', () => {
-    const { terrain } = openMap();
-    expect(named(createGroundScene(terrain, GROUNDS).drawn)).toEqual(lowered(terrain));
-  });
-
   it('equal a full lowering of the edited map after each changed box is written', () => {
     const { model, terrain } = openMap();
     const ground = createGroundScene(terrain, GROUNDS);

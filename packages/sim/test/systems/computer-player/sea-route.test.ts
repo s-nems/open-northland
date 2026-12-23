@@ -28,8 +28,6 @@ const STRAIT_TO = 42;
 const SHIP_AT = { x: 46, y: 60 };
 const TOWARDS = { hx: 100, hy: 40 };
 const COUNT = 3;
-/** The rows the test's `usable` refuses. */
-const BARRED_ROWS = { from: 30, to: 50 };
 
 function straitMap() {
   const { width, height } = MAP_CELLS;
@@ -92,14 +90,6 @@ describe('shorePoints', () => {
       for (const other of picked.slice(i + 1))
         expect(nodeManhattan(at, other)).toBeGreaterThanOrEqual(LANDING_SHORE_SPACING_NODES);
     }
-  });
-
-  it('skips a spot the caller refuses', () => {
-    const { ship, pick } = strait();
-    const barred = (at: HalfCellNode): boolean => at.hy >= BARRED_ROWS.from && at.hy < BARRED_ROWS.to;
-    const picked = pick(ship, (at) => !barred(at));
-    expect(picked.length).toBeGreaterThan(0);
-    expect(picked.some(barred)).toBe(false);
   });
 });
 

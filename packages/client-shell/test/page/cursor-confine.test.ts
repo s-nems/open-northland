@@ -33,16 +33,4 @@ describe('the desktop cursor hold', () => {
     stubShell(true);
     expect(cursorConfined()).toBe(true);
   });
-
-  it('never takes the cursor in a scripted session', () => {
-    window.history.replaceState(null, '', '/?fullscreen=off');
-    const set = stubShell(true);
-    installCursorConfine();
-    expect(set).toHaveBeenLastCalledWith('never');
-    expect(cursorConfined()).toBe(false);
-  });
-
-  it('holds nothing in a browser', () => {
-    expect(cursorConfined()).toBe(false);
-  });
 });

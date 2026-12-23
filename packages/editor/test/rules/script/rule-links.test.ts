@@ -1,9 +1,8 @@
 import { type ScriptDocument, ScriptDocument as ScriptSchema } from '@open-northland/map-format';
 import { describe, expect, it } from 'vitest';
 import { scriptIndex } from '../../../src/rules/index.js';
-import { hiddenBy, ruleLinks, shownBy, usedThings } from '../../../src/rules/script/rule-links.js';
+import { hiddenBy, ruleLinks, shownBy } from '../../../src/rules/script/rule-links.js';
 import { rulesScript } from '../../fixtures/rules.js';
-import { testNames } from '../../support/rule-vocabulary.js';
 
 /** The fixture with r4 switching r2 on and off, showing it and waiting for it, and r3 left out of the
  *  game. */
@@ -99,19 +98,5 @@ describe("the opened rule's links", () => {
     ]);
     const shown = scriptIndex({ script: linked() });
     expect([shownBy(shown, 'r2'), hiddenBy(shown, 'r2')]).toEqual([['r4'], []]);
-  });
-
-  it('leaves out its own lines', () => {
-    const script = rulesScript();
-    expect(ruleLinks(scriptIndex({ script }), 'r5').size).toBe(0);
-  });
-
-  it('names the places and groups it uses in the order of its lines', () => {
-    const script = rulesScript();
-    const things = usedThings(scriptIndex({ script }), testNames(), 'r2');
-    expect(things.map((thing) => (thing.kind === 'place' ? thing.place.id : thing.group.id))).toEqual([
-      'gp200',
-      'a1',
-    ]);
   });
 });

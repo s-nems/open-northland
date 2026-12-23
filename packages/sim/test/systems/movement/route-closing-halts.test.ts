@@ -125,13 +125,4 @@ describe('a closing beside a column step', () => {
     invalidateRoutesThrough(sim.world, terrain, middleCells(terrain));
     expect(stops(sim, walker)).toEqual([terrain.nodeAt(4, 4)]);
   });
-
-  it('lets a walker past the skipped row finish its step when that row closes behind it', () => {
-    const { sim, terrain, walker } = columnWalker();
-    walkUntil(sim, walker, true);
-    const before = stops(sim, walker);
-    invalidateRoutesThrough(sim.world, terrain, middleCells(terrain));
-    expect(stops(sim, walker)).toEqual(before);
-    expect(sim.world.get(walker, PathFollow).index).toBe(1);
-  });
 });

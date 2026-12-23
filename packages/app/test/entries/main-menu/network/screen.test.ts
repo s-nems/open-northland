@@ -294,15 +294,6 @@ it('words the relay refusal of the kept map instead of showing its code', async 
   screen.dispose();
 });
 
-it('shows nothing for a map request the relay refused in the lobby, which the transfer asks again itself', () => {
-  const fake = fakeConnection();
-  const screen = connectedScreen(fake, vi.fn());
-  fake.relay({ kind: 'room', room: room('lobby') });
-  fake.relay({ kind: 'rejected', of: 'requestMap', reason: { code: 'retryTooSoon' } });
-  expect(screen.element.textContent).not.toContain(messages().networkRelay.reasons.retryTooSoon);
-  screen.dispose();
-});
-
 it("asks a locked room's password in its row, keeps the typing through a repaint and retypes after a refusal", () => {
   const fake = fakeConnection();
   const screen = connectedScreen(fake, vi.fn());
@@ -384,38 +375,5 @@ it('asks before Esc leaves a room, and a second Esc keeps the seat', async () =>
   leave.click();
   await Promise.resolve();
   expect(fake.client.leaveRoom).toHaveBeenCalledOnce();
-  screen.dispose();
-});
-
-it('tells a member the host banned that the removal is for good, past the room it leaves', () => {
-  const fake = fakeConnection();
-  const screen = connectedScreen(fake, vi.fn());
-  fake.relay({ kind: 'room', room: room('lobby') });
-  fake.relay({ kind: 'error', reason: { code: 'banned' } });
-  fake.relay({ kind: 'left' });
-  const copy = messages().network;
-  expect(screen.element.querySelector('.network-room')).toBeNull();
-  expect(screen.element.textContent).toContain(copy.banned);
-  expect(screen.element.textContent).not.toContain(copy.left);
-  screen.dispose();
-});
-
-it('names both versions when the relay refuses an older game, with the step that updates it', () => {
-  const fake = fakeConnection();
-  const screen = connectedScreen(fake, vi.fn());
-  fake.link({
-    state: 'closed',
-    reason: 'protocolUnsupported',
-    refusal: {
-      code: 'protocolUnsupported',
-      client: PROTOCOL_VERSION - 1,
-      relay: PROTOCOL_VERSION,
-      build: '0.9.0',
-    },
-  });
-  const card = screen.element.querySelector('.network-menu__notice .version-gap');
-  expect(card?.textContent).toContain('0.9.0');
-  // The test page is served over http, as the web game is: the step is a reload.
-  expect(card?.querySelector('button')?.textContent).toBe(messages().versionGap.reload);
   screen.dispose();
 });

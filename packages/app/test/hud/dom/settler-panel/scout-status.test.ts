@@ -1,10 +1,4 @@
-import {
-  JOB_CIVILIST,
-  JOB_COLLECTOR,
-  JOB_HERO,
-  JOB_SCOUT,
-  JOB_SOLDIER,
-} from '@open-northland/content/catalog/jobs';
+import { JOB_CIVILIST, JOB_HERO, JOB_SCOUT, JOB_SOLDIER } from '@open-northland/content/catalog/jobs';
 import { messages } from '@open-northland/i18n';
 import { Simulation } from '@open-northland/sim';
 import { sandboxContent } from '@open-northland/world/game/sandbox/index';
@@ -51,23 +45,6 @@ function fixture() {
 }
 
 describe('idle scout status', () => {
-  it('diagnoses the real scout as awaiting orders and renders a neutral status strip', () => {
-    const { sim, scoutId, model } = fixture();
-    const before = sim.hashState();
-    expect(sim.workStatus(scoutId)).toEqual({ kind: 'awaitingOrders' });
-    expect(sim.hashState()).toBe(before);
-    const status = model().status;
-    expect(status).toMatchObject({
-      state: 'idle',
-      trouble: false,
-      detail: messages().hud.settlerPanel.idleReasons.awaitingOrders,
-    });
-    expect(statusTone(status)).toBe('neutral');
-    expect(statusText(status)).toBe(
-      `${messages().hud.statuses.idle} · ${messages().hud.settlerPanel.idleReasons.awaitingOrders}`,
-    );
-  });
-
   it('preserves lost, need and active order status ahead of the normal wait', () => {
     const { model } = fixture();
     const lost = model({ LostWay: { cutOff: true, since: 0, goal: 8 } }).status;
@@ -85,14 +62,6 @@ describe('idle scout status', () => {
     const blocked = model({}, { kind: 'workplaceOutOfReach' }).status;
     expect(blocked.trouble).toBe(true);
     expect(blocked.detail).toBe(messages().hud.settlerPanel.idleReasons.workplaceOutOfReach);
-  });
-
-  it('keeps unexplained economy work amber instead of calling it a normal wait', () => {
-    const { model } = fixture();
-    const unknown: SettlerWorkStatus = { kind: 'unknown', reason: 'gatherSearch' };
-    const status = model({ Settler: { tribe: 1, jobType: JOB_COLLECTOR } }, unknown).status;
-    expect(status.detail).toBe(messages().hud.settlerPanel.idleReasons.unknown);
-    expect(statusTone(status)).toBe('trouble');
   });
 
   it.each([

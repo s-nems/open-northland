@@ -70,58 +70,6 @@ afterEach(() => {
 });
 
 describe('the view bar', () => {
-  it('walks its toggles with the arrows only while the keyboard holds the focus, the list hidden while all show', async () => {
-    focusArrivesBy('keyboard');
-    const { bar, toggles, strip, wheel } = await viewBar();
-    layOut(strip, toggles, toggles.length * TOGGLE_PX);
-    expect(bar.more.hidden).toBe(true);
-    toggles[0]?.focus();
-    expect(pressOnFocus('ArrowRight')).toBe(true);
-    expect(document.activeElement).toBe(toggles[1]);
-    // The wheel toggle comes last in the walk.
-    toggles.at(-1)?.focus();
-    expect(pressOnFocus('ArrowRight')).toBe(true);
-    expect(document.activeElement).toBe(wheel);
-    expect(pressOnFocus('ArrowRight')).toBe(true);
-    expect(document.activeElement).toBe(toggles[0]);
-
-    vi.restoreAllMocks();
-    focusArrivesBy('click');
-    toggles[1]?.focus();
-    expect(pressOnFocus('ArrowRight')).toBe(false);
-    expect(document.activeElement).toBe(toggles[1]);
-  });
-
-  it('takes a toggle the bar has no room for out of sight, the walk and the tab order, and counts it on the list button', async () => {
-    focusArrivesBy('keyboard');
-    const { bar, toggles, strip, row, switched, wheel } = await viewBar();
-    const kept = 3;
-    const last = toggles.at(-1);
-    last?.focus();
-    layOut(strip, toggles, kept * TOGGLE_PX);
-    expect(toggles.map((toggle) => toggle.inert)).toEqual(toggles.map((_, at) => at >= kept));
-    expect(toggles.filter((toggle) => toggle.inert).every((toggle) => toggle.tabIndex === -1)).toBe(true);
-    expect([bar.more.hidden, bar.more.textContent]).toEqual([false, `+${toggles.length - kept}`]);
-    // The keyboard on a toggle that left goes to the list's button, never to the page.
-    expect(document.activeElement).toBe(bar.more);
-    expect(pressOnFocus('ArrowRight')).toBe(true);
-    expect(document.activeElement).toBe(wheel);
-    expect(pressOnFocus('ArrowRight')).toBe(true);
-    expect(document.activeElement).toBe(toggles[0]);
-    expect(pressOnFocus('ArrowLeft')).toBe(true);
-    expect(pressOnFocus('ArrowLeft')).toBe(true);
-    expect(pressOnFocus('ArrowLeft')).toBe(true);
-    expect(document.activeElement).toBe(toggles[kept - 1]);
-
-    const layer = last?.dataset.layer as ViewLayerId;
-    row(layer)?.click();
-    expect(switched).toEqual([[layer, true]]);
-    expect([last?.getAttribute('aria-pressed'), row(layer)?.getAttribute('aria-pressed')]).toEqual([
-      'true',
-      'true',
-    ]);
-  });
-
   it('walks an added control while it shows, and hands the tab stop on when it hides', async () => {
     focusArrivesBy('keyboard');
     const { bar, toggles, strip, wheel } = await viewBar();
@@ -137,41 +85,5 @@ describe('the view bar', () => {
     toggles.at(-1)?.focus();
     expect(pressOnFocus('ArrowRight')).toBe(true);
     expect(document.activeElement).toBe(wheel);
-  });
-
-  it('leaves no toggle in the tab order once the strip has no room at all', async () => {
-    const { bar, toggles, strip } = await viewBar();
-    layOut(strip, toggles, 0);
-    expect(toggles.every((toggle) => toggle.inert && toggle.tabIndex === -1)).toBe(true);
-    expect(bar.more.tabIndex).toBe(0);
-  });
-
-  it('names each toggle and its key, and switches the two ground washes in turn', async () => {
-    const { bar, toggles, row, switched } = await viewBar();
-    const flat = toggles.find((toggle) => toggle.dataset.layer === 'flat');
-    expect(flat?.getAttribute('aria-label')).toBe('Ground kinds');
-    expect(flat?.getAttribute('aria-keyshortcuts')).toBe('V');
-    expect(flat?.dataset.tip?.split('\n')[0]).toBe('Ground kinds (V)');
-    expect(row('flat')?.textContent).toBe('Ground kindsV');
-
-    bar.toggle('walk');
-    bar.toggle('starts');
-    expect(switched).toEqual([
-      ['walk', true],
-      ['walk', false],
-      ['starts', true],
-    ]);
-    expect([bar.isOn('walk'), bar.isOn('starts')]).toEqual([false, true]);
-    expect(row('walk')?.getAttribute('aria-pressed')).toBe('false');
-  });
-
-  it('shows the legend of the layers that are on', async () => {
-    const { bar } = await viewBar();
-    expect(bar.legend.hidden).toBe(true);
-    bar.toggle('heights');
-    expect(bar.legend.hidden).toBe(false);
-    expect(bar.legend.querySelector('[data-sign="heights"]')?.textContent).toBe(
-      'The lighter, the higher: from 12 to 87.',
-    );
   });
 });

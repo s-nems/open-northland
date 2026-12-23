@@ -3,6 +3,13 @@ import { describe, expect, it } from 'vitest';
 import type { z } from 'zod';
 import { writeMapDocument } from '../src/canonical.js';
 import {
+  BRIEFING_DEFAULTS,
+  META_DEFAULTS,
+  SCRIPT_DEFAULTS,
+  TERRAIN_DEFAULTS,
+  TEXTS_DEFAULTS,
+} from '../src/defaults.js';
+import {
   documentOfSuffix,
   MAP_DOCUMENT_SUFFIXES,
   type MapDocuments,
@@ -110,21 +117,22 @@ const NAME_TABLES: Readonly<Record<string, readonly string[]>> = {
 const OUT_OF_REACH: Readonly<Record<string, string>> = {
   'terrain.materials.cells.encoding = u16': 'a lane of values past 255 needs a dictionary of 256 names',
   'terrain.tints.cells.encoding = u32': 'a set past index 65,535 needs a map past 65,536 cells',
-  'script.folders.rules.conditions[kind=casualtyCount].since = start':
-    'a field at its default is left out, as a line written before the field',
-  'script.folders.rules.actions[kind=playMusic].play = loop':
-    'a field at its default is left out, as a line written before the field',
-  'script.folders.rules.actions[kind=showInfoGoodsAmountInArea].countedSeat = own':
-    'a field at its default is left out, as a line written before the field',
-  'script.folders.rules.actions[kind=addToCounter].operation = add':
-    'a field at its default is left out, as a line written before the field',
-  'script.folders.rules.conditions[kind=groupHealthAtMost].comparison = atMost':
-    'a field at its default is left out, as a line written before the field',
-  'script.folders.rules.conditions[kind=peopleCarryEquipment].members = some':
-    'a field at its default is left out',
-  'script.folders.rules.actions[kind=sendGroup].atEnd = stay':
-    'a field at its default is left out, as a line written before the field',
 };
+
+/** Every field of the format at its default, which its writers leave out: no corpus map holds one. */
+const LEFT_OUT: ReadonlySet<string> = new Set(
+  Object.entries({
+    terrain: TERRAIN_DEFAULTS,
+    script: SCRIPT_DEFAULTS,
+    meta: META_DEFAULTS,
+    texts: TEXTS_DEFAULTS,
+    briefing: BRIEFING_DEFAULTS,
+  }).flatMap(([document, fields]) =>
+    Object.entries(fields).flatMap(([path, named]) =>
+      typeof named === 'object' ? [`${document}.${path} = ${String(named.value)}`] : [],
+    ),
+  ),
+);
 
 const SCOPE_WRITERS: { readonly [Kind in SubMapDocumentKind]: (scope: MapScope) => string } = {
   terrain: (scope) => writeMapDocument(TerrainDocument, encodeTerrain(scope.terrain)),
@@ -335,7 +343,7 @@ describe('the map format freeze', () => {
       }),
     );
     expect(
-      unused.filter((part) => !(part in OUT_OF_REACH) && !reachedByTable.has(part)),
+      unused.filter((part) => !(part in OUT_OF_REACH) && !LEFT_OUT.has(part) && !reachedByTable.has(part)),
       `no map of the current corpus holds these parts, which every future migration step must lift: write them into a corpus map of test/support/ or corpus-lines.json. ${CHANGED}`,
     ).toEqual([]);
     expect(

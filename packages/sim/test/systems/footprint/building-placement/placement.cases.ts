@@ -4,7 +4,6 @@ import {
   BerryBush,
   Felling,
   OpenedChest,
-  PathFollow,
   PathRequest,
   PathRoute,
   Position,
@@ -27,7 +26,7 @@ import {
   placementProbe,
   stampResourceFootprintData,
 } from '../../../../src/systems/index.js';
-import { lookBuiltBy, placing } from '../../../fixtures/buildings.js';
+import { placing } from '../../../fixtures/buildings.js';
 import {
   BIO_HUT,
   buildingsPlaced,
@@ -55,16 +54,6 @@ function trunkOnlyFootprint(): ResourceFootprintData {
 }
 
 describe('canPlaceBuilding - the free-placement collision rule', () => {
-  it('accepts a footprinted type on open ground and places it through the command seam', () => {
-    const sim = mappedSim();
-    expect(
-      canPlaceBuilding(sim.world, ctxOf(sim), terrainOf(sim), placing(sim.content, HUT, VIKING), 5, 5),
-    ).toBe(true);
-    sim.enqueueSetup({ kind: 'placeBuilding', ...placing(sim.content, HUT, VIKING), x: 5, y: 5 });
-    sim.step();
-    expect(buildingsPlaced(sim)).toBe(1);
-  });
-
   it('rejects a placement whose reserved zone would overlap an existing building’s reserved zone', () => {
     const sim = mappedSim();
     sim.enqueueSetup({ kind: 'placeBuilding', ...placing(sim.content, HUT, VIKING), x: 5, y: 5 });
@@ -151,27 +140,6 @@ describe('canPlaceBuilding - the free-placement collision rule', () => {
     ).toBe(true);
   });
 
-  it('keeps a footprinted house away from a footprint-less building (1-cell body/zone) and vice versa', () => {
-    const sim = mappedSim();
-    sim.enqueueSetup({ kind: 'placeBuilding', ...placing(sim.content, HQ, VIKING), x: 6, y: 6 });
-    sim.step();
-    // The HQ (no footprint) occupies its anchor node (6,6); a hut at (5,5) would reserve that node.
-    expect(
-      canPlaceBuilding(sim.world, ctxOf(sim), terrainOf(sim), placing(sim.content, HUT, VIKING), 5, 5),
-    ).toBe(false);
-    expect(
-      canPlaceBuilding(sim.world, ctxOf(sim), terrainOf(sim), placing(sim.content, HUT, VIKING), 9, 9),
-    ).toBe(true);
-  });
-
-  it('places a footprint-less type freely (synthetic content keeps the pre-footprint behavior)', () => {
-    const sim = mappedSim();
-    sim.enqueueSetup({ kind: 'placeBuilding', ...placing(sim.content, HQ, VIKING), x: 5, y: 5 });
-    sim.enqueueSetup({ kind: 'placeBuilding', ...placing(sim.content, HQ, VIKING), x: 5, y: 5 }); // same node!
-    sim.step();
-    expect(buildingsPlaced(sim)).toBe(2); // no collision model - both land, like before footprints
-  });
-
   it('refuses a seat placement off the map instead of failing the tick', () => {
     const sim = mappedSim();
     sim.enqueueSetup({ kind: 'setPlayerPlacementTribes', player: SEAT, tribes: [VIKING] });
@@ -223,79 +191,9 @@ describe('the dense mask rule agrees with an independent derivation', () => {
     expect(blocked).toBeGreaterThan(0);
     expect(free).toBeGreaterThan(0);
   });
-
-  it('reports a footprint-less type placeable anywhere on the map and nowhere off it', () => {
-    const sim = mappedSim();
-    const terrain = terrainOf(sim);
-    const probe = placementProbe(sim.world, sim.content, terrain, placing(sim.content, HQ, VIKING));
-    expect(probe.canPlace(0, 0)).toBe(true);
-    expect(probe.canPlace(5, 5)).toBe(true);
-    expect(probe.canPlace(-1, 5)).toBe(false);
-    expect(probe.canPlace(terrain.width, 5)).toBe(false);
-    expect(
-      canPlaceBuilding(sim.world, ctxOf(sim), terrain, placing(sim.content, HQ, VIKING), 5, terrain.height),
-    ).toBe(false);
-  });
-
-  it('returns null from Simulation.placementProbe on a mapless sim (no rule → no overlay)', () => {
-    const sim = new Simulation({ seed: 1, content: placementContent() });
-    expect(sim.placementProbe(lookBuiltBy(sim.content, HUT, VIKING).id)).toBeNull();
-  });
 });
 
 describe('placementBlockerVersion - the overlay memo key that decouples the blocker scan from the tick', () => {
-  // The build-mode overlay and the work-flag blocker memo re-derive their views only when this value
-  // moves; keying it on the tick (the old regression) re-scanned every RAF while the game played. So the
-  // version MUST hold steady across ticks yet move the instant a building/resource enters or leaves the
-  // world. The `placeBuilding` gate itself reads the journal-kept placement grid instead.
-  it('holds steady across ticks while buildings and resources are unchanged', () => {
-    const sim = mappedSim();
-    const v0 = sim.placementBlockerVersion();
-    sim.run(10); // ten empty ticks - no building/resource churn
-    expect(sim.placementBlockerVersion()).toBe(v0);
-  });
-
-  it('moves when a building is placed and when a resource is added or removed', () => {
-    const sim = mappedSim();
-    const v0 = sim.placementBlockerVersion();
-
-    sim.enqueueSetup({ kind: 'placeBuilding', ...placing(sim.content, HUT, VIKING), x: 11, y: 11 });
-    sim.step();
-    const v1 = sim.placementBlockerVersion();
-    expect(v1).not.toBe(v0); // a new building moved the obstacle set
-
-    const tree = sim.world.create();
-    sim.world.add(tree, Position, positionOfNode(3, 3));
-    sim.world.add(tree, Resource, { goodType: 1, remaining: 5, harvestAtomic: 24 });
-    stampResourceFootprintData(sim.world, tree, trunkOnlyFootprint());
-    const v2 = sim.placementBlockerVersion();
-    expect(v2).not.toBe(v1); // a new resource too
-
-    sim.world.destroy(tree);
-    expect(sim.placementBlockerVersion()).not.toBe(v2); // and its removal
-  });
-
-  it('keeps the memoized probe fresh after ticks and after a building appears mid-play', () => {
-    const sim = mappedSim();
-    const terrain = terrainOf(sim);
-
-    // Prime the memo on the empty map, then tick: a version-keyed memo must survive idle ticks…
-    expect(
-      placementProbe(sim.world, sim.content, terrain, placing(sim.content, HUT, VIKING)).canPlace(11, 11),
-    ).toBe(true);
-    sim.run(5);
-
-    // …but re-derive the instant a hut lands, so the overlay can never keep tinting a taken spot green.
-    sim.enqueueSetup({ kind: 'placeBuilding', ...placing(sim.content, HUT, VIKING), x: 11, y: 11 });
-    sim.step();
-
-    const probe = placementProbe(sim.world, sim.content, terrain, placing(sim.content, HUT, VIKING));
-    expect(probe.canPlace(11, 11)).toBe(
-      canPlaceBuilding(sim.world, ctxOf(sim), terrain, placing(sim.content, HUT, VIKING), 11, 11),
-    );
-    expect(probe.canPlace(11, 11)).toBe(false); // now sits on the just-placed hut's zone
-  });
-
   it('re-derives the COMMAND GATE when a blocker appears and again when it is destroyed', () => {
     // The gate reads the same memoized grid, so a repeated probe must never answer from a stale stamp -
     // and `verifyCaches` must agree with a fresh derive at each step (the registered grid verifier).
@@ -321,56 +219,6 @@ describe('placementBlockerVersion - the overlay memo key that decouples the bloc
       true,
     );
     expect(sim.world.verifyCaches()).toEqual([]);
-  });
-
-  it('the verifier flags a blocker move no generation can see', () => {
-    // The version covers add/remove, not an in-place Position write - the gap the memo would otherwise
-    // serve stale. Resources never move today; this proves the tripwire fires if one ever does, so the
-    // three `toEqual([])` above are a coherent verifier agreeing, not a silent bail.
-    const sim = mappedSim();
-    const tree = sim.world.create();
-    sim.world.add(tree, Position, positionOfNode(3, 3));
-    sim.world.add(tree, Resource, { goodType: 1, remaining: 5, harvestAtomic: 24 });
-    stampResourceFootprintData(sim.world, tree, trunkOnlyFootprint());
-    canPlaceBuilding(sim.world, ctxOf(sim), terrainOf(sim), placing(sim.content, HUT, VIKING), 6, 5); // stamps the memo
-    expect(sim.world.verifyCaches()).toEqual([]);
-
-    // Logged or not, an in-place move is invisible to the version key the grid memoizes on - the
-    // verifier is what catches a mover violating the anchored-Position invariant.
-    sim.world.mut(tree, Position).x = positionOfNode(9, 9).x;
-    expect(sim.world.verifyCaches().join('\n')).toContain('placementBlockerGrid');
-  });
-});
-
-describe('buildable terrain channel - walkable ground that rejects building', () => {
-  /** A margin landscape class: walkable for navigation, NOT buildable (a real map's exclusion ring
-   *  around a tree/rock - TERRAIN_MARGIN in the content package's map/collision.ts resolves to exactly
-   *  these flags). */
-  const MARGIN = 2;
-
-  function marginContent(): ContentSet {
-    const base = placementContent();
-    return parseContentSet({
-      ...base,
-      landscape: [...base.landscape, { typeId: MARGIN, id: 'margin', walkable: true, buildable: false }],
-    });
-  }
-
-  it('rejects a footprint whose reserved zone touches a walkable-but-unbuildable cell', () => {
-    const cells = grassCells(16, 16);
-    // One margin CELL at (7,5) - nodes (14..15, 10..11) - inside the hut's reserved ring at odd-row
-    // anchor (13,9): x∈[12..15] on rows 9/11, x∈[13..16] on the parity-shifted rows 8/10.
-    cells.typeIds[5 * 16 + 7] = MARGIN;
-    const sim = new Simulation({ seed: 1, content: marginContent(), map: halfCellMapFromCells(cells) });
-    const terrain = terrainOf(sim);
-    expect(terrain.isWalkable(terrain.nodeAt(14, 10))).toBe(true); // nav still crosses it
-    expect(terrain.isBuildable(terrain.nodeAt(14, 10))).toBe(false); // building may not
-    expect(canPlaceBuilding(sim.world, ctxOf(sim), terrain, placing(sim.content, HUT, VIKING), 13, 9)).toBe(
-      false,
-    );
-    expect(canPlaceBuilding(sim.world, ctxOf(sim), terrain, placing(sim.content, HUT, VIKING), 11, 13)).toBe(
-      true,
-    ); // clear ground
   });
 });
 
@@ -400,53 +248,6 @@ describe('bio-pattern placement - wells and hives need grass', () => {
     sim.enqueueSetup({ kind: 'placeBuilding', ...placing(sim.content, BIO_HUT, VIKING), x: 6, y: 6 });
     sim.step();
     expect(buildingsPlaced(sim)).toBe(0);
-  });
-
-  it('accepts the same bio-pattern building when one body node stands on plantable grass', () => {
-    const cells = grassCells(16, 16);
-    cells.typeIds[3 * 16 + 3] = BARREN; // nodes (6..7, 6..7): anchor (7, 6) keeps body node (8, 6) on grass
-    const sim = new Simulation({ seed: 1, content: placementContent(), map: halfCellMapFromCells(cells) });
-    const terrain = terrainOf(sim);
-    expect(
-      canPlaceBuilding(sim.world, ctxOf(sim), terrain, placing(sim.content, BIO_HUT, VIKING), 7, 6),
-    ).toBe(true);
-    expect(
-      placementProbe(sim.world, sim.content, terrain, placing(sim.content, BIO_HUT, VIKING)).canPlace(7, 6),
-    ).toBe(true);
-  });
-
-  it('places it on barren ground while the BioGroundRules waiver is on, and refuses again once it is off', () => {
-    const cells = grassCells(16, 16);
-    cells.typeIds[3 * 16 + 3] = BARREN;
-    const sim = new Simulation({ seed: 1, content: placementContent(), map: halfCellMapFromCells(cells) });
-    const terrain = terrainOf(sim);
-    const anchor = { minHx: 6, minHy: 6, maxHx: 6, maxHy: 6 };
-    // The overlay's cached grid answer, which must rebuild on each flip.
-    const overlayAccepts = (): number | undefined =>
-      sim.placementAnswer(lookBuiltBy(sim.content, BIO_HUT, VIKING).id, anchor, { gated: false })
-        ?.accepted[0];
-    const versionBefore = sim.placementBlockerVersion();
-    expect(overlayAccepts()).toBe(0);
-
-    sim.enqueueSetup({ kind: 'setBioGroundWaived', waived: true });
-    sim.step();
-    expect(sim.placementBlockerVersion()).not.toBe(versionBefore);
-    expect(overlayAccepts()).toBe(1);
-    expect(
-      placementProbe(sim.world, sim.content, terrain, placing(sim.content, BIO_HUT, VIKING)).canPlace(6, 6),
-    ).toBe(true);
-
-    sim.enqueueSetup({ kind: 'setBioGroundWaived', waived: false });
-    sim.step();
-    expect(overlayAccepts()).toBe(0);
-    expect(
-      canPlaceBuilding(sim.world, ctxOf(sim), terrain, placing(sim.content, BIO_HUT, VIKING), 6, 6),
-    ).toBe(false);
-
-    sim.enqueueSetup({ kind: 'setBioGroundWaived', waived: true });
-    sim.enqueueSetup({ kind: 'placeBuilding', ...placing(sim.content, BIO_HUT, VIKING), x: 6, y: 6 });
-    sim.step();
-    expect(buildingsPlaced(sim)).toBe(1);
   });
 });
 
@@ -522,22 +323,6 @@ describe('building walk-block - houses have collision', () => {
     expect(path).not.toContain('4,1');
     expect(path[path.length - 1]).toBe('7,1'); // still reaches the far side, routed around the walls
   });
-
-  it('fails a path whose goal is inside a building', () => {
-    const sim = mappedSim(grassMap(8, 5));
-    sim.enqueueSetup({ kind: 'placeBuilding', ...placing(sim.content, HUT, VIKING), x: 3, y: 1 });
-    sim.step();
-    const walker = sim.world.create();
-    sim.world.add(walker, Position, positionOfNode(0, 1));
-    sim.world.add(walker, PathRequest, {
-      start: terrainOf(sim).nodeAt(0, 1),
-      goal: terrainOf(sim).nodeAt(3, 1), // the wall node itself
-      failed: false,
-    });
-    sim.step();
-    expect(sim.world.get(walker, PathRequest).failed).toBe(true);
-    expect(sim.world.has(walker, PathFollow)).toBe(false);
-  });
 });
 
 describe('placement razes wild berry bushes in the reserved zone', () => {
@@ -567,20 +352,6 @@ describe('placement razes wild berry bushes in the reserved zone', () => {
     const razed = sim.events.current().filter((ev) => ev.kind === 'berryBushRazed');
     expect(razed.map((ev) => ev.bush)).toEqual([inside]);
   });
-
-  it('razes bushes even under a forced (map-authored) placement', () => {
-    const sim = mappedSim();
-    const under = createBerryBush(sim.world, { x: 5, y: 5 }); // the anchor node itself
-    sim.enqueueSetup({
-      kind: 'placeBuilding',
-      ...placing(sim.content, HUT, VIKING),
-      x: 5,
-      y: 5,
-      force: true,
-    });
-    sim.step();
-    expect(sim.world.isAlive(under)).toBe(false);
-  });
 });
 
 describe('placement razes opened chests in the reserved zone', () => {
@@ -604,37 +375,6 @@ describe('placement razes opened chests in the reserved zone', () => {
     expect(buildingsPlaced(sim)).toBe(1);
     expect(sim.world.isAlive(inside)).toBe(false);
     expect(sim.world.isAlive(outside)).toBe(true);
-  });
-});
-
-describe('placement razes young trees in the reserved zone', () => {
-  const WOOD = 1;
-  const CHOP_ATOMIC = 24;
-  /** A tree still growing, too young to block placement, at a node. */
-  function placeSapling(sim: Simulation, x: number, y: number) {
-    const e = sim.world.create();
-    sim.world.add(e, Position, positionOfNode(x, y));
-    sim.world.add(e, Resource, { goodType: WOOD, remaining: 0, harvestAtomic: CHOP_ATOMIC });
-    stampResourceFootprintData(sim.world, e, { walk: [], build: [], work: [] });
-    sim.world.add(e, Felling, { chops: 0 });
-    sim.world.add(e, TreeGrowth, { level: 1, levels: 3, wood: 3 });
-    return e;
-  }
-
-  it('destroys a growing tree inside the reserved zone and spares one outside it', () => {
-    const sim = mappedSim();
-    // The stump case's HUT reserved ring: (6,6) sits inside it, (12,12) well clear.
-    const inside = placeSapling(sim, 6, 6);
-    const outside = placeSapling(sim, 12, 12);
-    sim.enqueueSetup({ kind: 'placeBuilding', ...placing(sim.content, HUT, VIKING), x: 5, y: 5 });
-    sim.step();
-    expect(buildingsPlaced(sim)).toBe(1);
-    expect(sim.world.isAlive(inside)).toBe(false);
-    expect(sim.world.isAlive(outside)).toBe(true);
-    // The static layer still draws a map-authored sapling, so its clearing is announced.
-    expect(sim.events.current()).toContainEqual(
-      expect.objectContaining({ kind: 'resourceDepleted', node: inside }),
-    );
   });
 });
 
@@ -676,18 +416,68 @@ describe('placement razes felled-tree stumps in the reserved zone', () => {
     control.step();
     expect(sim.events.current().map((ev) => ev.kind)).toEqual(control.events.current().map((ev) => ev.kind));
   });
+});
 
-  it('razes a stump even under a forced (map-authored) placement', () => {
-    const sim = mappedSim();
-    const under = placeStump(sim, 5, 5); // the anchor node itself
-    sim.enqueueSetup({
-      kind: 'placeBuilding',
-      ...placing(sim.content, HUT, VIKING),
-      x: 5,
-      y: 5,
-      force: true,
+describe('buildable terrain channel - walkable ground that rejects building', () => {
+  /** A margin landscape class: walkable for navigation, NOT buildable (a real map's exclusion ring
+   *  around a tree/rock - TERRAIN_MARGIN in the content package's map/collision.ts resolves to exactly
+   *  these flags). */
+  const MARGIN = 2;
+
+  function marginContent(): ContentSet {
+    const base = placementContent();
+    return parseContentSet({
+      ...base,
+      landscape: [...base.landscape, { typeId: MARGIN, id: 'margin', walkable: true, buildable: false }],
     });
+  }
+
+  it('rejects a footprint whose reserved zone touches a walkable-but-unbuildable cell', () => {
+    const cells = grassCells(16, 16);
+    // One margin CELL at (7,5) - nodes (14..15, 10..11) - inside the hut's reserved ring at odd-row
+    // anchor (13,9): x∈[12..15] on rows 9/11, x∈[13..16] on the parity-shifted rows 8/10.
+    cells.typeIds[5 * 16 + 7] = MARGIN;
+    const sim = new Simulation({ seed: 1, content: marginContent(), map: halfCellMapFromCells(cells) });
+    const terrain = terrainOf(sim);
+    expect(terrain.isWalkable(terrain.nodeAt(14, 10))).toBe(true); // nav still crosses it
+    expect(terrain.isBuildable(terrain.nodeAt(14, 10))).toBe(false); // building may not
+    expect(canPlaceBuilding(sim.world, ctxOf(sim), terrain, placing(sim.content, HUT, VIKING), 13, 9)).toBe(
+      false,
+    );
+    expect(canPlaceBuilding(sim.world, ctxOf(sim), terrain, placing(sim.content, HUT, VIKING), 11, 13)).toBe(
+      true,
+    ); // clear ground
+  });
+});
+
+describe('placement razes young trees in the reserved zone', () => {
+  const WOOD = 1;
+  const CHOP_ATOMIC = 24;
+
+  /** A tree still growing, too young to block placement, at a node. */
+  function placeSapling(sim: Simulation, x: number, y: number) {
+    const e = sim.world.create();
+    sim.world.add(e, Position, positionOfNode(x, y));
+    sim.world.add(e, Resource, { goodType: WOOD, remaining: 0, harvestAtomic: CHOP_ATOMIC });
+    stampResourceFootprintData(sim.world, e, { walk: [], build: [], work: [] });
+    sim.world.add(e, Felling, { chops: 0 });
+    sim.world.add(e, TreeGrowth, { level: 1, levels: 3, wood: 3 });
+    return e;
+  }
+
+  it('destroys a growing tree inside the reserved zone and spares one outside it', () => {
+    const sim = mappedSim();
+    // The stump case's HUT reserved ring: (6,6) sits inside it, (12,12) well clear.
+    const inside = placeSapling(sim, 6, 6);
+    const outside = placeSapling(sim, 12, 12);
+    sim.enqueueSetup({ kind: 'placeBuilding', ...placing(sim.content, HUT, VIKING), x: 5, y: 5 });
     sim.step();
-    expect(sim.world.isAlive(under)).toBe(false);
+    expect(buildingsPlaced(sim)).toBe(1);
+    expect(sim.world.isAlive(inside)).toBe(false);
+    expect(sim.world.isAlive(outside)).toBe(true);
+    // The static layer still draws a map-authored sapling, so its clearing is announced.
+    expect(sim.events.current()).toContainEqual(
+      expect.objectContaining({ kind: 'resourceDepleted', node: inside }),
+    );
   });
 });

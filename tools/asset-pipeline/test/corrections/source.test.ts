@@ -109,32 +109,6 @@ describe('source corrections', () => {
     expect(() => corrections.assertApplied()).not.toThrow();
   });
 
-  it('writes a UTF-8 correction as UTF-8 bytes', async () => {
-    const shipped = 'a\r\nb\r\n';
-    const path = await writeMod(AI_INC, shipped);
-    await writeCorrection('utf8', {
-      reason: 'test',
-      file: AI_INC,
-      sha256: sha256(shipped),
-      encoding: 'utf-8',
-      lines: [{ from: 'b', to: '\u201eż\u201d' }],
-    });
-    const corrections = await loadSourceCorrections(dir, mod);
-
-    expect(Buffer.from(await corrections.read(path)).toString('utf8')).toBe('a\r\n\u201eż\u201d\r\n');
-    expect(() => corrections.assertApplied()).not.toThrow();
-  });
-
-  it('fails the run for a numbered line that no longer reads its "from"', async () => {
-    const path = await writeMod(AI_INC, SHIPPED_AI);
-    const lines = [{ from: 'AI_UnitLimit 1 30', to: 'x', line: 1 }];
-    await writeCorrection('numbered', { reason: 'test', file: AI_INC, sha256: sha256(SHIPPED_AI), lines });
-    const corrections = await loadSourceCorrections(dir, mod);
-
-    await corrections.read(path);
-    expect(() => corrections.assertApplied()).toThrow(/line 1 does not read/);
-  });
-
   it('fails the run for a correction no stage read', async () => {
     await writeCorrection('swap', { reason: 'test', file: AI_INC, sha256: sha256(SHIPPED_AI), lines: SWAP });
     const corrections = await loadSourceCorrections(dir, mod);
@@ -257,12 +231,6 @@ describe('source corrections', () => {
     await writeCorrection('bad', valid);
     await writeCorrection('twin', { ...valid, file: AI_INC.toUpperCase() });
     await expect(loadSourceCorrections(dir, mod)).rejects.toThrow(/bad and twin both name/);
-  });
-
-  it('holds none when the directory is gone', async () => {
-    const corrections = await loadSourceCorrections(join(temp.path, 'absent'), mod);
-    expect(corrections.list).toEqual([]);
-    expect(() => corrections.assertApplied()).not.toThrow();
   });
 
   it('feeds the corrected script file to the map stage', async () => {

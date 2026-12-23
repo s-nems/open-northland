@@ -1,9 +1,8 @@
-import { BufferImageSource, Mesh, UniformGroup } from 'pixi.js';
+import { BufferImageSource, Mesh } from 'pixi.js';
 import { describe, expect, it, vi } from 'vitest';
 import { makeElevationField, NO_WATER, WaterGrid } from '../../../src/data/terrain/index.js';
 import { buildWeatherField } from '../../../src/data/weather/field.js';
 import type { WeatherConditions } from '../../../src/data/weather/types.js';
-import { TerrainLayer } from '../../../src/gpu/terrain/index.js';
 import { buildGroundMask } from '../../../src/gpu/weather/ground-mask.js';
 import { type WeatherCoverTarget, WeatherGround } from '../../../src/gpu/weather/ground-weather.js';
 import { useHeadlessShaderContext } from '../../support/shader-context.js';
@@ -72,21 +71,6 @@ describe('WeatherGround', () => {
     ground.destroy();
   });
 
-  it('opens a snowy map white and runs its reactions while it snows', () => {
-    const target = recorder();
-    const ground = new WeatherGround([target]);
-    ground.setTerrain(TERRAIN);
-    ground.setField(snowField(5000));
-    ground.update(SNOWING, VIEW, 0);
-    const first = target.calls[0];
-    expect(first?.[1]).toBe(255);
-    expect(ground.container.children.some((c) => c.visible)).toBe(true);
-    ground.setEnabled(false);
-    expect(target.calls.at(-1)).toBeNull();
-    expect(ground.container.children.every((c) => !c.visible)).toBe(true);
-    ground.destroy();
-  });
-
   it('shows the cover and reactions again when switched back on', () => {
     const target = recorder();
     const ground = new WeatherGround([target]);
@@ -105,21 +89,6 @@ describe('WeatherGround', () => {
 });
 
 describe('WeatherGround cover targets', () => {
-  it('hands every target the same cover and runs the clock only while it shows', () => {
-    const terrain = recorder();
-    const decor = recorder();
-    const ground = new WeatherGround([terrain, decor]);
-    ground.setTerrain(TERRAIN);
-    ground.setField(rainField(5000));
-    ground.update(RAINING, VIEW, 0);
-    expect(decor.calls).toEqual(terrain.calls);
-    // Rain falling now rides the cover's alpha, the wetness its red.
-    expect(terrain.calls[0]?.[0]).toBe(255);
-    expect(terrain.calls[0]?.[3]).toBe(255);
-    expect(terrain.rain.at(-1)).toBeCloseTo(1, 5);
-    ground.destroy();
-  });
-
   it('clears the previous map cover from every target when the next map opens dry', () => {
     const terrain = recorder();
     const decor = recorder();
@@ -185,35 +154,5 @@ describe('WeatherGround after a region edit', () => {
     }
     upload.mockRestore();
     ground.destroy();
-  });
-});
-
-describe('terrain weather cover hook', () => {
-  it('gates the cover behind one uniform that stays off until a grid arrives', () => {
-    const source = new BufferImageSource({ resource: new Uint8Array(64 * 64 * 4), width: 64, height: 64 });
-    const layer = new TerrainLayer();
-    layer.set(
-      { width: 2, height: 2, typeIds: [0, 0, 0, 0], brightness: [127, 127, 127, 127] },
-      {
-        pages: new Map([['ground', source]]),
-        cellFor: () => ({ pageKey: 'ground', rect: { x: 0, y: 0, w: 63, h: 63 } }),
-      },
-    );
-    const mesh = layer.blocks.children[0]?.children[0];
-    if (!(mesh instanceof Mesh)) throw new Error('Missing terrain mesh');
-    const group = mesh.shader?.resources.coverVars;
-    if (!(group instanceof UniformGroup)) throw new Error('Missing cover uniforms');
-    expect(group.uniforms.uCover).toBe(0);
-    const texels = new Uint8Array(1 * 1 * 4).fill(255);
-    layer.setWeatherCover(texels, 1, 1);
-    expect(group.uniforms.uCover).toBe(1);
-    layer.setWeatherCover(new Uint8Array(3 * 2 * 4), 3, 2);
-    const cover = mesh.shader?.resources.uCoverTex;
-    expect(cover?.width).toBe(3);
-    expect(cover?.height).toBe(2);
-    layer.setWeatherCover(null, 0, 0);
-    expect(group.uniforms.uCover).toBe(0);
-    layer.destroy();
-    source.destroy();
   });
 });

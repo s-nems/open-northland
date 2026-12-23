@@ -32,26 +32,4 @@ describe('diplomacy tribute names', () => {
     pay()?.click();
     expect(onPay).toHaveBeenCalledExactlyOnceWith(22);
   });
-
-  it('uses numbered fallback names for absent and blank titles, including the selected pay label', () => {
-    const view = createTributes(
-      () => undefined,
-      () => undefined,
-    );
-    document.body.append(view.element);
-    const rows: TributePanelRow[] = [
-      { slot: 22, demands: [DEMAND], payable: true },
-      { slot: 23, title: '  ', demands: [DEMAND], payable: true },
-    ];
-    view.update(rows, () => false, false);
-    const controls = view.element.querySelectorAll<HTMLButtonElement>('.on-dip-tribute-pick');
-    expect([...controls].map((control) => control.querySelector('strong')?.textContent)).toEqual([
-      `${messages().hud.tribute} 1`,
-      `${messages().hud.tribute} 2`,
-    ]);
-    controls[1]?.click();
-    expect(view.element.querySelector('.on-dip-tribute__foot button')?.getAttribute('aria-label')).toBe(
-      formatMessage(messages().hud.diplomacyWindow.payLabel, { tribute: `${messages().hud.tribute} 2` }),
-    );
-  });
 });

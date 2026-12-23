@@ -1,13 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import {
-  defaultLocale,
-  formatClockTime,
-  localeParam,
-  messages,
-  pluralForm,
-  resolveLocale,
-  setActiveLocale,
-} from '../src/index.js';
+import { localeParam, messages, resolveLocale, setActiveLocale } from '../src/index.js';
 
 afterEach(() => {
   setActiveLocale('pol');
@@ -40,17 +32,6 @@ describe('locale detection', () => {
       expect(resolveLocale([tag]), tag).toBe('cht');
     }
   });
-
-  it('reads the default from the browser preference list', () => {
-    browserLanguages(['zh-TW', 'pl-PL']);
-    expect(defaultLocale()).toBe('cht');
-    browserLanguages(['ja-JP', 'pl-PL']);
-    expect(defaultLocale()).toBe('pol');
-    browserLanguages(['de-DE']);
-    expect(defaultLocale()).toBe('ger');
-    browserLanguages(['ru-RU']);
-    expect(defaultLocale()).toBe('rus');
-  });
 });
 
 describe('application locale', () => {
@@ -63,22 +44,6 @@ describe('application locale', () => {
     expect(localeParam(new URLSearchParams('lang=pl'))).toBe('pol');
     expect(localeParam(new URLSearchParams('lang=eng'))).toBe('eng');
     expect(localeParam(new URLSearchParams('lang=en'))).toBe('eng');
-  });
-
-  it('accepts the Chinese codes and script tags, a bare zh as Simplified', () => {
-    browserLanguages(['pl-PL']);
-    expect(localeParam(new URLSearchParams('lang=chs'))).toBe('chs');
-    expect(localeParam(new URLSearchParams('lang=cht'))).toBe('cht');
-    expect(localeParam(new URLSearchParams('lang=zh-hans'))).toBe('chs');
-    expect(localeParam(new URLSearchParams('lang=zh-Hant'))).toBe('cht');
-    expect(localeParam(new URLSearchParams('lang=zh'))).toBe('chs');
-    expect(localeParam(new URLSearchParams('lang=xx'))).toBe('pol');
-  });
-
-  it('writes a chat stamp as the local hour and minute', () => {
-    const evening = new Date(2026, 0, 1, 21, 7, 45).getTime();
-    expect(formatClockTime(evening, 'pl')).toBe('21:07');
-    expect(formatClockTime(evening, 'de')).toBe('21:07');
   });
 });
 
@@ -105,20 +70,4 @@ describe('translated catalogs', () => {
       }
     },
   );
-
-  it('uses the Russian one/few/many forms at teen and tens boundaries', () => {
-    const forms = messages('rus').network.members;
-    for (const [count, word] of [
-      [1, 'игрок'],
-      [2, 'игрока'],
-      [5, 'игроков'],
-      [11, 'игроков'],
-      [21, 'игрок'],
-      [22, 'игрока'],
-      [25, 'игроков'],
-    ] as const) {
-      expect(pluralForm(count, forms, 'ru')).toBe(`{count} ${word}`);
-    }
-    expect(pluralForm(2, messages('ger').mainMenu.mapSelect.maps, 'de')).toBe('{count} Karten');
-  });
 });

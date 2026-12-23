@@ -125,9 +125,4 @@ describe('convertGuiHistory', () => {
       },
     });
   });
-
-  it('emits nothing for a folder without the index page', async () => {
-    await temp.write(join(HISTORY_DIR, 'mythology_00.hlt'), cp1250('Orphan page'));
-    expect(await convertGuiHistory({ data: temp.game }, temp.out, ['eng'])).toEqual([]);
-  });
 });

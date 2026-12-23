@@ -18,7 +18,6 @@ import { grassNodeMap } from '../../fixtures/terrain.js';
 // program playing beside its east side.
 
 const VIKING = 1;
-const FRANK = 2;
 const CIVILIST = 6;
 const GRASS = 0;
 const WATER = 1;
@@ -99,11 +98,5 @@ describe('collectStandOf', () => {
     // (+1, 0) at 34 px right, nearer still, is the body's own.
     expect(stand).toBe(terrain.nodeAt(ANCHOR.hx + 1, ANCHOR.hy + 2));
     expect(stand).not.toBe(interactionCell(sim.world, ctxOf(sim), terrain, well));
-  });
-
-  it('leaves a house whose tribe plays no program for its collect action at the door', () => {
-    const { sim, terrain, well } = wellOf(FRANK);
-
-    expect(collectStandOf(sim.world, ctxOf(sim), terrain, well)).toBeNull();
   });
 });

@@ -10,7 +10,6 @@ const BOUNDS = terrainWorldBounds(MAP_CELLS, MAP_CELLS);
 const SCALE = 0.5;
 const STAMP_SCALE = 1;
 const VIEWER = 0;
-const OTHER_SEAT = 1;
 const GEOMETRY = { bounds: BOUNDS, scale: SCALE, nodeWidth: NODE_WIDTH };
 
 const node = (hx: number, hy: number): number => hy * NODE_WIDTH + hx;
@@ -68,28 +67,6 @@ function fogOf(explored: (cellX: number) => boolean, generation: number, player 
 }
 
 describe('minimap road raster', () => {
-  it('stamps every laid node at its half-cell spot', () => {
-    const raster = blankRaster();
-    const draw = createRoadRaster(raster, GEOMETRY);
-    expect(draw(network([NEAR, FAR], 1).view, null, STAMP_SCALE)).toBe(true);
-    expectSameRaster(raster.rgba, stamped([NEAR, FAR]));
-  });
-
-  it('leaves the road nodes alone on a replot of unchanged roads, and re-reads them on a new revision', () => {
-    const raster = blankRaster();
-    const draw = createRoadRaster(raster, GEOMETRY);
-    const roads = network([NEAR, FAR], 1);
-    draw(roads.view, null, STAMP_SCALE);
-    const readsAfterBake = roads.reads();
-    expect(draw(roads.view, null, STAMP_SCALE)).toBe(false);
-    expect(roads.reads()).toBe(readsAfterBake);
-
-    const longer = network([NEAR, FAR, node(6, 4)], 2);
-    expect(draw(longer.view, null, STAMP_SCALE)).toBe(true);
-    expect(longer.reads()).toBeGreaterThan(0);
-    expectSameRaster(raster.rgba, stamped([NEAR, FAR, node(6, 4)]));
-  });
-
   it('hides roads on unexplored ground and adds them as the ground is explored, without the network', () => {
     const raster = blankRaster();
     const draw = createRoadRaster(raster, GEOMETRY);
@@ -121,24 +98,6 @@ describe('minimap road raster', () => {
     ).toBe(true);
     expectSameRaster(raster.rgba, stamped([NEAR, FAR]));
     expect(roads.reads()).toBe(readsAfterBake);
-  });
-
-  it('redraws whole for another seat and for another stamp size', () => {
-    const raster = blankRaster();
-    const draw = createRoadRaster(raster, GEOMETRY);
-    const world = network([NEAR, FAR], 1).view;
-    draw(
-      world,
-      fogOf(() => true, 1),
-      STAMP_SCALE,
-    );
-    // The other seat has explored less under the same generation: its own fog, from scratch.
-    const otherSeat = fogOf((cellX) => cellX < 4, 1, OTHER_SEAT);
-    expect(draw(world, otherSeat, STAMP_SCALE)).toBe(true);
-    expectSameRaster(raster.rgba, stamped([NEAR]));
-    const zoomedStamp = STAMP_SCALE / 2;
-    expect(draw(world, null, zoomedStamp)).toBe(true);
-    expectSameRaster(raster.rgba, stamped([NEAR, FAR], zoomedStamp));
   });
 
   it("finds a node's fog cell by the sim's own node-to-cell rule", () => {

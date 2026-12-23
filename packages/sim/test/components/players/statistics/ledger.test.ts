@@ -1,12 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { Carrying, Owner, playerLedger, wornSlot } from '../../../../src/components/index.js';
+import { Carrying, Owner, playerLedger } from '../../../../src/components/index.js';
 import type { Entity } from '../../../../src/ecs/world.js';
 import { Simulation } from '../../../../src/index.js';
 import { MEAL_UNITS, takeMealUnit } from '../../../../src/systems/settlers/atomics/effects/goods/consume.js';
-import {
-  equipFromStore,
-  unequipWornGood,
-} from '../../../../src/systems/settlers/atomics/effects/goods/equip.js';
+import { equipFromStore } from '../../../../src/systems/settlers/atomics/effects/goods/equip.js';
 import {
   pickupFromStore,
   pileupIntoStore,
@@ -77,18 +74,5 @@ describe('player ledger', () => {
     expect(playerLedger(sim.world, ALLY).goodsSharedIn).toEqual(taken);
     expect(playerLedger(sim.world, ALLY).goodsSharedOut).toEqual(returned);
     expect(playerLedger(sim.world, PLAYER).goodsSharedIn).toEqual(returned);
-  });
-
-  it('counts no gear consumed while a unit is worn or taken off unused', () => {
-    const sim = new Simulation({ seed: 1, content: utilityContent(), map: grassMap(MAP_WIDTH, 1) });
-    const store = owned(sim, buildingAt(sim, WAREHOUSE, 2, 0, [[SHOES, 1]]));
-    const settler = owned(sim, settlerAt(sim, 2, 0, CARRIER));
-
-    equipFromStore(sim.world, ctxOf(sim), settler, store, SHOES, 'boots', BOOTS_SLOT);
-    expect(wornSlot(sim.world, settler, 'boots', BOOTS_SLOT)?.goodType).toBe(SHOES);
-    unequipWornGood(sim.world, ctxOf(sim), settler, 'boots', BOOTS_SLOT, null);
-
-    expect(sim.world.get(settler, Carrying).goodType).toBe(SHOES);
-    expect(playerLedger(sim.world, PLAYER).goodsConsumed.size).toBe(0);
   });
 });

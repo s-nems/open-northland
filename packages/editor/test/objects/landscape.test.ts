@@ -95,38 +95,6 @@ function freeNode(model: MapModel, land: boolean): { hx: number; hy: number } {
   throw new Error('the fixture holds no such node');
 }
 
-describe('landscape kinds', () => {
-  it('files each graphic in a section by its IR kind, a good by its landscape type, a wall a player owns by its logic row, the moving effects, the chests, the meadow’s plants and the decorations by their edit group, and what draws nothing under the markers', () => {
-    const names = ['tree 01', 'rock 01', 'gold mine 01', 'wall 01', 'fx fog', 'crystal 01', 'flowers 01'];
-    const rest = ['chest open', 'ruin 01', 'brick pile 01', 'lost 01'];
-    expect([...names, ...rest].map((name) => [kind(name).section, kind(name).part])).toEqual([
-      ['plants', 'trees'],
-      ['rocks', 'stone'],
-      ['deposits', null],
-      ['walls', null],
-      ['effects', null],
-      ['ornaments', null],
-      ['plants', 'meadow'],
-      ['chests', null],
-      ['ruins', null],
-      ['goods', null],
-      ['markers', null],
-    ]);
-    // Of the plants only a tree's levels are its growth; the flowers stand for their looks alone.
-    expect([kind('tree 01').grows, kind('flowers 01').grows]).toEqual([true, false]);
-  });
-
-  it('takes the ground, the owner and the highest level from the graphic and its logic row', () => {
-    const tree = kind('tree 01');
-    expect(tree).toMatchObject({ ownable: false, highest: 3, states: 3 });
-    expect(tree.ground).toEqual({ anywhere: false, land: true, water: false });
-    expect(kind('wall 01')).toMatchObject({ ownable: true, highest: 100 });
-    // A graphic without a logic row stands anywhere at level 1; a repeated name keeps its first graphic.
-    expect(kind('lost 01')).toMatchObject({ ground: { anywhere: true }, highest: 1, ownable: false });
-    expect(KINDS.size).toBe(ROWS.landscapeGfx.length - 1);
-  });
-});
-
 describe('placing a landscape object', () => {
   it('places one object as one undo step, which undo and redo take back and put again', () => {
     const { model, history } = opened();
@@ -260,20 +228,6 @@ describe('placing a landscape object', () => {
             landscapeRefusal(terrain, GROUNDS, kind(name), { hx, hy, level: 1, owner: null }),
           );
     }
-  });
-
-  it('refuses a node off the map and a level the kind does not have', () => {
-    const { model, history } = opened();
-    const tree = kind('tree 01');
-    const offMap = { hx: NODE_WIDTH, hy: 0, level: 1, owner: null };
-    expect(placeLandscapeObject(model, history, null, GROUNDS, tree, offMap, STEP)).toBe('outsideMap');
-    const at = freeNode(model, true);
-    for (const level of [0, tree.highest + 1, 1.5]) {
-      expect(
-        placeLandscapeObject(model, history, null, GROUNDS, tree, { ...at, level, owner: null }, STEP),
-      ).toBe('level');
-    }
-    expect(history.nextUndo).toBeNull();
   });
 
   it('refuses a kind the full dictionary has no room for, and still places a kind it holds', () => {

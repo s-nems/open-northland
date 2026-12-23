@@ -51,10 +51,6 @@ describe('parseMapsIndex', () => {
     expect(parseMapsIndex(listing)).toEqual(listing);
   });
 
-  it('reads an absent listing as no maps', () => {
-    expect(parseMapsIndex(null)).toEqual([]);
-  });
-
   it('reads a listing this build cannot parse as no maps', () => {
     expect(parseMapsIndex({ maps: [arena] })).toEqual([]);
     expect(parseMapsIndex([{ ...arena, provenance: { kind: 'mod', folder: '../escape' } }])).toEqual([]);

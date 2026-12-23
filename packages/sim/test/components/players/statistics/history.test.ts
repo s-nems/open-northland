@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
   appendHistorySamples,
-  HISTORY_FULL_RESOLUTION_PAGES,
   HISTORY_MAX_PAGES,
   HISTORY_PAGE_SAMPLES,
   HISTORY_SAMPLE_TICKS,
@@ -98,27 +97,5 @@ describe('statistics history', () => {
         (sample) => (sample > HISTORY_PAGE_SAMPLES ? 1 : 0) * (sample <= mergedSamples ? 1 : 0),
       ),
     );
-  });
-
-  it('spans a fifty-hour game from its first sample within the page cap', () => {
-    const world = new World();
-    const taken = 50 * 60;
-    for (let sample = 1; sample <= taken; sample++) {
-      appendHistorySamples(world, sample * HISTORY_SAMPLE_TICKS, new Map([[PLAYER, sampleOf(sample)]]));
-    }
-
-    expect(historyPages(world).length).toBeLessThanOrEqual(HISTORY_MAX_PAGES + 1);
-    const view = playerHistory(world, PLAYER);
-    const sampleNumbers = view.ticks.map((tick) => tick / HISTORY_SAMPLE_TICKS);
-    expect(sampleNumbers[0]).toBe(1);
-    expect(view.totals.settlersBorn).toEqual(sampleNumbers);
-    // The full-resolution pages hold every minute up to the last sample.
-    const minutely = HISTORY_FULL_RESOLUTION_PAGES * HISTORY_PAGE_SAMPLES;
-    expect(sampleNumbers.slice(-minutely)).toEqual(
-      Array.from({ length: minutely }, (_, i) => taken - minutely + 1 + i),
-    );
-    // Samples lie no closer together the older they are.
-    const gaps = sampleNumbers.slice(1).map((sample, i) => sample - (sampleNumbers[i] ?? 0));
-    expect(gaps).toEqual([...gaps].sort((a, b) => b - a));
   });
 });

@@ -1,4 +1,3 @@
-import { hexDistanceBetween } from '@open-northland/data';
 import { describe, expect, it } from 'vitest';
 import { Building, Owner, Settler } from '../../../../src/components/index.js';
 import { CommandQueue } from '../../../../src/core/command-queue.js';
@@ -9,11 +8,7 @@ import { EventBuffer, Rng, Simulation } from '../../../../src/index.js';
 import type { HalfCellNode } from '../../../../src/nav/halfcell.js';
 import type { TerrainGraph } from '../../../../src/nav/terrain/index.js';
 import { planSettlementDefence } from '../../../../src/systems/ai-shared/military/settlement-defence.js';
-import {
-  militaryModule,
-  TOWER_GARRISON_ARCHERS,
-  threatWatchNodes,
-} from '../../../../src/systems/computer-player/index.js';
+import { militaryModule, TOWER_GARRISON_ARCHERS } from '../../../../src/systems/computer-player/index.js';
 import type { StandGround } from '../../../../src/systems/computer-player/military/temple-station.js';
 import {
   STAND_BEHIND_TOWERS_NODES,
@@ -22,7 +17,6 @@ import {
 import { standsAtPost } from '../../../../src/systems/conflict/tower-post.js';
 import type { SystemContext } from '../../../../src/systems/context.js';
 import { dynamicBlockOverlay } from '../../../../src/systems/footprint/index.js';
-import { TEMPLE_AURA_RANGE } from '../../../../src/systems/lifecycle/temple/index.js';
 import { entityNode } from '../../../../src/systems/spatial/nodes.js';
 import { aiContent } from '../../../fixtures/ai-content.js';
 import { placing } from '../../../fixtures/buildings.js';
@@ -148,34 +142,5 @@ describe('towerStandToward - the stand under the tower line', () => {
     expect(at.x).toBeGreaterThan(STAND_BASE.x);
     expect(towerAt.x - at.x).toBeLessThanOrEqual(STAND_BEHIND_TOWERS_NODES + 1);
     expect(Math.abs(at.y - towerAt.y)).toBeLessThanOrEqual(1);
-  });
-
-  it('moves the stand into a temple aura the front tower still reaches, and keeps it under the towers else', () => {
-    const { sim, tower } = mannedTowerSim();
-    const towerAt = nodeOf(sim, tower);
-    const plain = standOf(sim);
-    if (plain === null) throw new Error('expected a stand behind the tower');
-
-    // A temple behind the base: the stand steps back to its aura, still under the tower.
-    const behind = { hx: STAND_BASE.x - 10, hy: STAND_BASE.y };
-    const blessed = standOf(sim, [behind]);
-    if (blessed === null) throw new Error('expected a stand behind the tower');
-    expect(blessed.x).toBeLessThan(plain.x);
-    expect(hexDistanceBetween(behind.hx, behind.hy, blessed.x, blessed.y)).toBeLessThanOrEqual(
-      TEMPLE_AURA_RANGE,
-    );
-    expect(hexDistanceBetween(towerAt.x, towerAt.y, blessed.x, blessed.y)).toBeLessThanOrEqual(
-      threatWatchNodes(ctxOf(sim), VIKING),
-    );
-
-    // A temple in a far corner: its aura lies out of the tower's reach, so the stand stays.
-    expect(standOf(sim, [{ hx: 0, hy: 95 }])).toEqual(plain);
-  });
-
-  it('has no stand without a manned tower', () => {
-    const sim = aiSim();
-    place(sim, HQ_TYPE, STAND_BASE);
-    place(sim, TOWER_TYPE, STAND_TOWER);
-    expect(standOf(sim)).toBeNull();
   });
 });

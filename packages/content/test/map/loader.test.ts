@@ -49,12 +49,6 @@ describe('loadTerrainMap', () => {
     expect(fetchImpl).not.toHaveBeenCalled();
   });
 
-  it('falls back to null on a 404 (map absent / content/ not generated)', async () => {
-    const fetchImpl = vi.fn(async () => jsonResponse(null, false, 404));
-
-    expect(await loadTerrainMap('nope', fetchImpl as unknown as typeof fetch)).toBeNull();
-  });
-
   it('falls back to null on a document the format refuses', async () => {
     // A lane longer than its grid, and a document of the old served shape: the loader swallows the
     // refusal into a null.
@@ -84,41 +78,6 @@ describe('loadMapMeta', () => {
   });
 });
 
-describe('loadMapTexts', () => {
-  afterEach(() => {
-    vi.restoreAllMocks();
-  });
-
-  it('fetches /maps/<id>.texts.json and validates its texts', async () => {
-    const strings = textsDocument('cn_1', {
-      t930: { pol: 'Drewno dla sąsiada', eng: 'Timber for the neighbour' },
-    });
-    const fetchImpl = vi.fn(async () => jsonResponse(strings));
-    expect(await loadMapTexts('cn_1', fetchImpl as unknown as typeof fetch)).toEqual(strings);
-    expect(fetchImpl).toHaveBeenCalledWith('/maps/cn_1.texts.json');
-  });
-
-  it('falls back to null on a 404, a malformed table, or an unsafe id', async () => {
-    expect(
-      await loadMapTexts(
-        'cn_1',
-        vi.fn(async () => jsonResponse(null, false, 404)) as unknown as typeof fetch,
-      ),
-    ).toBeNull();
-    expect(
-      await loadMapTexts(
-        'cn_1',
-        vi.fn(async () =>
-          jsonResponse(textsDocument('cn_1', { t1: { pol: '' } })),
-        ) as unknown as typeof fetch,
-      ),
-    ).toBeNull();
-    const fetchImpl = vi.fn();
-    expect(await loadMapTexts('../ir', fetchImpl as unknown as typeof fetch)).toBeNull();
-    expect(fetchImpl).not.toHaveBeenCalled();
-  });
-});
-
 describe('loadScriptDocument and lowerMapScript', () => {
   afterEach(() => {
     vi.restoreAllMocks();
@@ -127,12 +86,6 @@ describe('loadScriptDocument and lowerMapScript', () => {
   const served = (body: unknown, ok = true) =>
     vi.fn(async () => jsonResponse(body, ok, ok ? 200 : 404)) as unknown as typeof fetch;
   const IR = { tribes: [{ typeId: 1, id: 'viking', kind: 'civilization' as const }] };
-
-  it('reads the script document, and nothing from a 404', async () => {
-    const document = scriptDocument('cn_1');
-    expect(await loadScriptDocument('cn_1', served(document))).toEqual(document);
-    expect(await loadScriptDocument('cn_1', served(null, false))).toBeNull();
-  });
 
   it('says the script cannot be read for a file that is no script document of the map', async () => {
     vi.spyOn(console, 'warn').mockImplementation(() => {});

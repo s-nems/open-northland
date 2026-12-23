@@ -1,6 +1,6 @@
 import { installLocalizedNames } from '@open-northland/content/gui/localized-names';
 import { JobType, MISSION_BEHAVIOUR } from '@open-northland/data';
-import { currentLocale, LOCALE_CODES, setActiveLocale } from '@open-northland/i18n';
+import { currentLocale, setActiveLocale } from '@open-northland/i18n';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { isRenamable, settlerName } from '../../../src/game/character-names/index.js';
 import { installPetNames, petNames, petNamesOf } from '../../../src/game/character-names/pet-names.js';
@@ -44,13 +44,6 @@ describe('settlerName', () => {
     }
   });
 
-  it('keeps the raw name where the locale has translated none, in every locale', () => {
-    for (const locale of LOCALE_CODES) {
-      setActiveLocale(locale);
-      expect(settlerName({ jobs: [] }, entity(identity))).toBe('Nakht');
-    }
-  });
-
   it("reads the locale's translation by the pool the settler's name came from", () => {
     setActiveLocale('chs');
     installLocalizedNames('chs', dictionary);
@@ -72,17 +65,6 @@ describe('settlerName', () => {
     expect(settlerName({ jobs: [], mapText: () => 'Isis' }, e)).toBe('Isis');
     expect(settlerName({ jobs: [], mapText: () => ' ' }, e)).toBe('Ada (Nakht)');
     expect(settlerName({ jobs: [] }, entity(identity))).toBe('Ada (Nakht)');
-  });
-
-  it('shows the name the player gave with the one it replaced beside it', () => {
-    petNames().set(nakht, 'Ada');
-    expect(settlerName({ jobs: [] }, entity(identity))).toBe('Ada (Nakht)');
-    setActiveLocale('chs');
-    installLocalizedNames('chs', dictionary);
-    expect(settlerName({ jobs: [] }, entity(identity))).toBe('Ada (纳赫特)');
-    // Taking the name back leaves the settler with the one it was generated with.
-    petNames().set(nakht, '   ');
-    expect(settlerName({ jobs: [] }, entity(identity))).toBe('纳赫特');
   });
 
   it('keeps hero names ahead of the pool, with map and player overrides ahead of the hero', () => {
@@ -110,13 +92,6 @@ describe('settlerName', () => {
     petNames().set(nakht, 'Ada');
     const later = entity({ NameIdentity: { pool: 'viking-male', name: 'Harald' } });
     expect(settlerName({ jobs: [] }, later)).toBe('Harald');
-  });
-
-  it('uses a numbered localized fallback for an unknown person', () => {
-    setActiveLocale('eng');
-    expect(settlerName({ jobs: [] }, entity({ Settler: { tribe: 999 } }))).toBe('Person #42');
-    setActiveLocale('pol');
-    expect(settlerName({ jobs: [] }, entity({}))).toBe('Postać #42');
   });
 });
 

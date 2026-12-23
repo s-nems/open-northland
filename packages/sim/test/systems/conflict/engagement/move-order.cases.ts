@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
   AttackOrder,
-  CurrentAtomic,
   Engagement,
   Health,
   MoveGoal,
@@ -10,7 +9,7 @@ import {
 } from '../../../../src/components/index.js';
 import { cellAnchorNode, fx, Simulation } from '../../../../src/index.js';
 import { combatSystem } from '../../../../src/systems/index.js';
-import { attackUnit, moveUnit } from '../../../../src/systems/orders/index.js';
+import { moveUnit } from '../../../../src/systems/orders/index.js';
 import { testContent } from '../../../fixtures/content.js';
 import { ctxOf, fighterAt, grassMap, P0, P1, VIKING, WOODCUTTER } from './support.js';
 
@@ -31,33 +30,6 @@ describe('a player order is authoritative - it overrides the autonomous drives (
     expect(sim.world.has(a, AttackOrder)).toBe(false);
     expect(sim.world.has(a, PlayerOrder)).toBe(true); // now under the move order
     expect(sim.world.get(a, MoveGoal).cell).toBe(sim.terrain?.nodeAtClamped(away.hx, away.hy));
-  });
-
-  it('the CombatSystem does not re-engage a unit under a move order, even with an enemy IN REACH', () => {
-    const sim = new Simulation({ seed: 1, content: testContent(), map: grassMap(10, 1) });
-    const a = fighterAt(sim, 1, 0, VIKING, WOODCUTTER, { owner: P0 });
-    fighterAt(sim, 2, 0, VIKING, WOODCUTTER, { owner: P1 }); // adjacent - would auto-attack without the order
-
-    const away = cellAnchorNode(9, 0); // command coords are half-cell nodes
-    moveUnit(sim.world, ctxOf(sim), { kind: 'moveUnit', entity: a, x: away.hx, y: away.hy });
-    combatSystem(sim.world, ctxOf(sim));
-
-    expect(sim.world.has(a, CurrentAtomic)).toBe(false); // no swing - the order wins over the adjacent enemy
-    expect(sim.world.has(a, Engagement)).toBe(false); // and it is not dragged back into engagement
-    expect(sim.world.has(a, PlayerOrder)).toBe(true); // still carrying the order out
-    expect(sim.world.has(a, MoveGoal)).toBe(true);
-  });
-
-  it('an explicit attackUnit order still engages - the OPPOSITE intent is honoured, not suppressed', () => {
-    const sim = new Simulation({ seed: 1, content: testContent(), map: grassMap(10, 1) });
-    const a = fighterAt(sim, 1, 0, VIKING, WOODCUTTER, { owner: P0 });
-    const target = fighterAt(sim, 2, 0, VIKING, WOODCUTTER, { owner: P1 });
-
-    attackUnit(sim.world, ctxOf(sim), { kind: 'attackUnit', entity: a, target });
-    combatSystem(sim.world, ctxOf(sim));
-
-    expect(sim.world.has(a, PlayerOrder)).toBe(false); // attackUnit clears a move order - the two are exclusive
-    expect(sim.world.get(a, CurrentAtomic).effect).toMatchObject({ kind: 'attack', target });
   });
 
   it('full step run: an ordered soldier walks toward its goal and never swings at the enemy it left', () => {

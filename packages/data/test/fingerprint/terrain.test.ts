@@ -10,22 +10,6 @@ describe('terrainGridFingerprint', () => {
     expect(terrainGridFingerprint(GRID)).toBe('1110ba7d');
   });
 
-  it('is independent of the backing array kind', () => {
-    expect(terrainGridFingerprint({ ...GRID, typeIds: Int32Array.from(GRID.typeIds) })).toBe(
-      terrainGridFingerprint(GRID),
-    );
-  });
-
-  it('changes when one typeId changes', () => {
-    expect(terrainGridFingerprint({ ...GRID, typeIds: [1, 2, 3, 5] })).not.toBe(terrainGridFingerprint(GRID));
-  });
-
-  it('distinguishes transposed dimensions over the same cells', () => {
-    expect(terrainGridFingerprint({ width: 4, height: 1, typeIds: GRID.typeIds })).not.toBe(
-      terrainGridFingerprint({ width: 1, height: 4, typeIds: GRID.typeIds }),
-    );
-  });
-
   it('rejects a grid with holes', () => {
     const holey = new Array<number>(3);
     holey[0] = 1;

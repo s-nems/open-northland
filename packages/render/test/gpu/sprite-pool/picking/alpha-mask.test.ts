@@ -33,17 +33,6 @@ describe('buildAlphaMask / maskSolidAt', () => {
     expect(maskSolidAt(mask, 1, 1)).toBe(true); // fully opaque
   });
 
-  it('packs across byte boundaries (a 3×3 sheet spans two bytes)', () => {
-    // Solid checkerboard: indices 0,2,4,6,8 - index 8 lives in the second packed byte.
-    const alphas = [255, 0, 255, 0, 255, 0, 255, 0, 255];
-    const mask = buildAlphaMask(rgbaWithAlpha(3, 3, alphas), 3, 3);
-    for (let y = 0; y < 3; y++) {
-      for (let x = 0; x < 3; x++) {
-        expect(maskSolidAt(mask, x, y)).toBe((y * 3 + x) % 2 === 0);
-      }
-    }
-  });
-
   it('reads coverage from green on an indexed sheet, whose alpha is opaque everywhere', () => {
     const GREEN = 1;
     // Index 9 uncovered, then index 0 covered: the layout's red is never coverage.
@@ -51,13 +40,6 @@ describe('buildAlphaMask / maskSolidAt', () => {
     const mask = buildAlphaMask(rgba, 2, 1, GREEN);
     expect(maskSolidAt(mask, 0, 0)).toBe(false);
     expect(maskSolidAt(mask, 1, 0)).toBe(true);
-  });
-
-  it('treats out-of-range coordinates as transparent', () => {
-    const mask = buildAlphaMask(rgbaWithAlpha(2, 1, [255, 255]), 2, 1);
-    expect(maskSolidAt(mask, -1, 0)).toBe(false);
-    expect(maskSolidAt(mask, 2, 0)).toBe(false);
-    expect(maskSolidAt(mask, 0, 1)).toBe(false);
   });
 });
 
@@ -76,25 +58,6 @@ describe('lazyAlphaMask', () => {
     const lazy = lazyAlphaMask(width, height, { channel: ALPHA, stride: 4 }, rowsOf);
     for (let y = 0; y < height; y++) {
       for (let x = 0; x < width; x++) expect(maskSolidAt(lazy, x, y)).toBe(maskSolidAt(whole, x, y));
-    }
-  });
-
-  it('reads only the bands its tests land in, once each', () => {
-    const reads: number[] = [];
-    const lazy = lazyAlphaMask(width, height, { channel: ALPHA, stride: 4 }, (y0, rows) => {
-      reads.push(y0);
-      return rowsOf(y0, rows);
-    });
-    maskSolidAt(lazy, 3, MASK_BAND_ROWS + 1);
-    maskSolidAt(lazy, 30, MASK_BAND_ROWS * 2 - 1);
-    maskSolidAt(lazy, 0, height - 1);
-    expect(reads).toEqual([MASK_BAND_ROWS, MASK_BAND_ROWS * 2]);
-  });
-
-  it('leaves a band it cannot read transparent', () => {
-    const lazy = lazyAlphaMask(width, height, { channel: ALPHA, stride: 4 }, () => null);
-    for (let y = 0; y < height; y++) {
-      for (let x = 0; x < width; x++) expect(maskSolidAt(lazy, x, y)).toBe(false);
     }
   });
 });

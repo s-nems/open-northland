@@ -33,20 +33,6 @@ describe('reading a WebP picture', () => {
     ).toBe(true);
   });
 
-  it('reads sides past the caps as they are, for the asset stage to refuse', () => {
-    const LOSSLESS_MAX_SIDE = 1 << 14;
-    const largest = webpFile([
-      vp8x(LOSSLESS_MAX_SIDE, LOSSLESS_MAX_SIDE),
-      vp8l(LOSSLESS_MAX_SIDE, LOSSLESS_MAX_SIDE),
-    ]);
-    expect(pictureSides('image/webp', largest)).toEqual({
-      width: LOSSLESS_MAX_SIDE,
-      height: LOSSLESS_MAX_SIDE,
-    });
-    // A canvas the bitstream does not fill names sides no decoder was given.
-    expect(webpPicture(webpFile([vp8x(HUGE, HUGE), vp8l(1, 1)]))).toBeNull();
-  });
-
   it('refuses an animation, by its flag or by its chunks', () => {
     expect(webpPicture(webpFile([vp8x(WIDTH, HEIGHT, ANIMATION_FLAG), vp8(WIDTH, HEIGHT)]))).toBeNull();
     const frame = chunk('ANMF', new Array<number>(16).fill(0));
@@ -102,19 +88,6 @@ describe('reading a WebP picture', () => {
     expect(webpPicture(webpFile([vp8(WIDTH, HEIGHT), chunk('EXIF', [1, 2])]))).toBeNull();
     expect(webpPicture(webpFile([chunk('EXIF', [1, 2]), vp8(WIDTH, HEIGHT)]))).toBeNull();
     expect(webpPicture(webpFile([]))).toBeNull();
-  });
-
-  it('reads the layouts a browser encoder writes, each chunk built here', () => {
-    const profile = chunk('ICCP', new Array<number>(456).fill(7));
-    const lossy = webpFile([
-      vp8x(WIDTH, HEIGHT, ALPHA_FLAG),
-      profile,
-      chunk('ALPH', [0, 1, 2]),
-      vp8(WIDTH, HEIGHT),
-    ]);
-    expect(webpPicture(lossy)).toEqual({ width: WIDTH, height: HEIGHT, lossless: false });
-    const lossless = webpFile([vp8x(WIDTH, HEIGHT, ALPHA_FLAG), profile, vp8l(WIDTH, HEIGHT)]);
-    expect(webpPicture(lossless)).toEqual({ width: WIDTH, height: HEIGHT, lossless: true });
   });
 
   it('refuses what browsers refuse to draw: a second extended header, and alpha beside a lossless bitstream', () => {

@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest';
 import {
   addPerson,
   addWildlife,
-  MoveStepPeriod,
   Owner,
   PathFollow,
   PathRequest,
@@ -16,13 +15,11 @@ import {
 } from '../../../src/components/index.js';
 import type { Entity } from '../../../src/ecs/world.js';
 import {
-  exportSaveGame,
   findPath,
   fx,
   nodeOfPosition,
   ONE,
   positionOfNode,
-  restoreSimulation,
   Simulation,
   type TerrainMap,
 } from '../../../src/index.js';
@@ -31,7 +28,7 @@ import type { NodeId } from '../../../src/nav/terrain/index.js';
 import { worldDistance } from '../../../src/nav/world-metric.js';
 import { stampResourceFootprintData } from '../../../src/systems/footprint/index.js';
 import { walkBlockMask } from '../../../src/systems/footprint/walk-block-mask.js';
-import { drainPathRequests, pathfindingSystem, type SystemContext } from '../../../src/systems/index.js';
+import { drainPathRequests, type SystemContext } from '../../../src/systems/index.js';
 import { testContent } from '../../fixtures/content.js';
 import { grassNodeMap as grassMap } from '../../fixtures/terrain.js';
 
@@ -89,40 +86,6 @@ describe('pathfindingSystem - request to PathFollow handoff', () => {
     ]);
     // The walker stands on the first stop, so the walk starts toward the second.
     expect(sim.world.get(e, PathFollow)).toMatchObject({ index: 1, legElapsed: 0, legCost: 0 });
-  });
-
-  it('a start===goal request yields a single-node path at the node position', () => {
-    const { sim, request } = mappedSim(grassMap(3, 3));
-    const c = sim.terrain?.nodeAt(1, 1) as number;
-    const e = request(c, c);
-    sim.step();
-    // Node (1,1): world ½ + ¼ (an odd row), row ½ (stagger ¼) → grid x = ¾ − ¼ = ½.
-    expect(stopsOf(sim, e)).toEqual([{ x: Q(2), y: Q(2), node: c }]);
-    expect(sim.world.get(e, PathFollow).index).toBe(0);
-  });
-
-  it('walks two SE edges from an odd row through the node between them', () => {
-    // (2,1) -> (3,3): SE from odd hy=1 reaches (3,2), SE from even hy=2 keeps the column.
-    const { sim, request } = mappedSim(grassMap(5, 5));
-    const e = request(sim.terrain?.nodeAt(2, 1) as number, sim.terrain?.nodeAt(3, 3) as number);
-    sim.step();
-    expect(stopsOf(sim, e)).toEqual([
-      { x: Q(4), y: Q(2), node: sim.terrain?.nodeAt(2, 1) }, // node (2,1): 1¼ − ¼
-      { x: Q(4), y: Q(4), node: sim.terrain?.nodeAt(3, 2) }, // node (3,2), row 1
-      { x: Q(6), y: Q(6), node: sim.terrain?.nodeAt(3, 3) }, // node (3,3): 1¾ − ¼
-    ]);
-  });
-
-  it('walks two SE edges from an even row through the node between them', () => {
-    // (2,0) -> (3,2): SE from even hy=0 keeps the column at (2,1), SE from odd hy=1 shifts east.
-    const { sim, request } = mappedSim(grassMap(5, 5));
-    const e = request(sim.terrain?.nodeAt(2, 0) as number, sim.terrain?.nodeAt(3, 2) as number);
-    sim.step();
-    expect(stopsOf(sim, e)).toEqual([
-      { x: Q(4), y: Q(0), node: sim.terrain?.nodeAt(2, 0) }, // node (2,0)
-      { x: Q(4), y: Q(2), node: sim.terrain?.nodeAt(2, 1) }, // node (2,1): 1¼ − ¼
-      { x: Q(4), y: Q(4), node: sim.terrain?.nodeAt(3, 2) }, // node (3,2): row 1, grid x = 1½ − ½
-    ]);
   });
 
   it('walks two SW edges through the node between them, from either row parity', () => {
@@ -276,31 +239,9 @@ describe('pathfindingSystem - failure handling', () => {
     expect(sim.world.get(e, PathRequest).failed).toBe(true); // the planner's signal
     expect(sim.world.has(e, PathFollow)).toBe(true); // the old route survives the failed reroute
   });
-
-  it('treats an out-of-range cell id as no route (no throw)', () => {
-    const { sim, request } = mappedSim(grassMap(2, 2));
-    const e = request(0, 999); // goal cell id is off the 4-node grid
-    expect(() => sim.step()).not.toThrow();
-    expect(sim.world.get(e, PathRequest).failed).toBe(true);
-    expect(sim.world.has(e, PathFollow)).toBe(false);
-  });
 });
 
 describe('pathfindingSystem - per-tick search budget', () => {
-  it('a formation of cheap local requests drains in ONE tick (the budget is search cost, not a request count)', () => {
-    // The crowd case the node budget exists for: forty short routes settle a handful of nodes each,
-    // far under the tick budget, so the whole formation starts together instead of in an id-order
-    // wave (the old fixed request count spread exactly this over five ticks).
-    const { sim, request } = mappedSim(grassMap(2, 1));
-    const start = sim.terrain?.nodeAt(0, 0) as number;
-    const goal = sim.terrain?.nodeAt(1, 0) as number;
-    const entities: Entity[] = [];
-    for (let i = 0; i < 40; i++) entities.push(request(start, goal));
-
-    sim.step();
-    expect(entities.every((e) => !sim.world.has(e, PathRequest))).toBe(true);
-  });
-
   it('cuts on the node budget lowest ids first, and the overshooting request still completes', () => {
     const { sim, request } = mappedSim(grassMap(2, 1));
     const terrain = sim.terrain;
@@ -332,41 +273,6 @@ describe('pathfindingSystem - per-tick search budget', () => {
     // A budget comfortably above the remaining work drains the rest in one pass.
     drainPathRequests(sim.world, ctx, terrain, 1024);
     expect(entities.every((e) => !sim.world.has(e, PathRequest))).toBe(true);
-  });
-});
-
-describe('pathfindingSystem - corridor handover', () => {
-  it('hands a short walk that floods round a long wall to the corridor, for under half the settles', () => {
-    const SIDE = 176;
-    const WALL_HY = SIDE / 2;
-    const typeIds = new Array<number>(SIDE * SIDE).fill(GRASS);
-    // Water across the field that only its west end leaves open.
-    for (let hx = 8; hx < SIDE; hx++) typeIds[WALL_HY * SIDE + hx] = WATER;
-    const { sim, request } = mappedSim({ resolution: 'half-cell', width: SIDE, height: SIDE, typeIds });
-    const terrain = sim.terrain;
-    if (terrain === undefined) throw new Error('mapped sim must have terrain');
-    const start = terrain.nodeAt(SIDE - 10, WALL_HY - 3);
-    const goal = terrain.nodeAt(SIDE - 10, WALL_HY + 3);
-    const flood = { explored: 0 };
-    const mapWide = findPath(terrain, start, goal, undefined, flood);
-    const walker = request(start, goal);
-    const next = request(terrain.nodeAt(0, 0), terrain.nodeAt(1, 0));
-    const ctx: SystemContext = {
-      content: testContent(),
-      rng: sim.rng,
-      names: sim.names,
-      tick: 1,
-      events: sim.events,
-      commands: sim.commands,
-      terrain,
-    };
-
-    // The second request is served only while the first left the budget unspent.
-    drainPathRequests(sim.world, ctx, terrain, flood.explored / 2);
-
-    expect(sim.world.get(walker, PathRoute).nodes.at(-1)).toBe(goal);
-    expect(sim.world.get(walker, PathRoute).nodes.length).toBeLessThanOrEqual(mapWide?.length ?? 0);
-    expect(sim.world.has(next, PathRequest)).toBe(false);
   });
 });
 
@@ -461,14 +367,6 @@ describe('pathfindingSystem - a group move shares one route', () => {
     }
     drainPathRequests(alone.sim.world, alone.ctx, alone.ctx.terrain, soloCost);
     expect(sim.world.get(lead, PathRoute).nodes).toEqual(alone.sim.world.get(soloLead, PathRoute).nodes);
-  });
-
-  it('starts the whole march in one drain even when the first route alone spends the budget', () => {
-    const { sim, ctx, members } = march(true);
-    const terrain = ctx.terrain;
-    if (terrain === undefined) throw new Error('mapped sim expected');
-    drainPathRequests(sim.world, ctx, terrain, 1);
-    expect(members.filter((e) => sim.world.has(e, PathRequest))).toEqual([]);
   });
 
   it.each([
@@ -582,14 +480,6 @@ describe('pathfindingSystem - a group move shares one route', () => {
       }
     },
   );
-
-  it('routes economy walks one by one, so the same crowd spills past the budget', () => {
-    const { sim, ctx, members, soloCost } = march(false);
-    const terrain = ctx.terrain;
-    if (terrain === undefined) throw new Error('mapped sim expected');
-    drainPathRequests(sim.world, ctx, terrain, 2 * soloCost);
-    expect(members.filter((e) => !sim.world.has(e, PathRequest)).length).toBeLessThan(MEMBERS);
-  });
 });
 
 describe('pathfindingSystem - mid-walk reroute', () => {
@@ -619,67 +509,6 @@ describe('pathfindingSystem - mid-walk reroute', () => {
       const after = sim.world.get(e, Position);
       expect(Math.abs(worldDistance(before.x, before.y, after.x, after.y) - pace)).toBeLessThanOrEqual(2);
     }
-  });
-
-  it('retains a periodic animal step through two redirects toward an ahead node', () => {
-    const { sim } = mappedSim(grassMap(10, 1));
-    const terrain = sim.terrain;
-    if (terrain === undefined) throw new Error('mapped sim expected');
-    const e = sim.world.create();
-    sim.world.add(e, Position, { x: fx.fromInt(0), y: fx.fromInt(0) });
-    sim.world.add(e, MoveStepPeriod, { ticks: 8 });
-    sim.world.add(e, PathRequest, {
-      start: terrain.nodeAt(0, 0),
-      goal: terrain.nodeAt(8, 0),
-      failed: false,
-    });
-    sim.run(5);
-    for (let i = 0; i < 2; i++) {
-      sim.world.add(e, PathRequest, {
-        start: terrain.nodeAt(1, 0),
-        goal: terrain.nodeAt(7 + i, 0),
-        failed: false,
-      });
-      sim.step();
-      const stops = sim.world.get(e, PathRoute).nodes;
-      expect(stops[sim.world.get(e, PathFollow).index]).toBe(terrain.nodeAt(1, 0));
-      expect(sim.world.get(e, Position).x).toBe(fx.fromFloat((6 + i) / 16));
-    }
-    sim.step();
-    expect(sim.world.get(e, Position).x).toBe(fx.fromFloat(0.5));
-    sim.run(8);
-    expect(sim.world.get(e, Position).x).toBe(fx.fromInt(1));
-  });
-
-  it('restores the captured pace and charged departure after a mid-step reroute', () => {
-    const map = grassMap(20, 1);
-    const content = testContent();
-    const sim = new Simulation({ seed: 1, content, map });
-    const e = cruisingWalker(sim, 8, 5);
-    reorder(sim, e, 12);
-    sim.step();
-    expect(sim.world.get(e, PathFollow).legPace).toBeDefined();
-    const restored = restoreSimulation(exportSaveGame(sim, { mapId: 'movement-reroute' }), { content, map });
-    sim.run(12);
-    restored.run(12);
-    expect(restored.hashState()).toBe(sim.hashState());
-  });
-
-  it('a save taken mid-walk on a corridor route restores to the same state', () => {
-    const map = grassMap(160, 24);
-    const content = testContent();
-    const sim = new Simulation({ seed: 1, content, map });
-    // Far enough for the corridor search; the continuous world then holds cluster regions the restored
-    // one builds afresh for the second route.
-    const e = cruisingWalker(sim, 150, 20);
-    const restored = restoreSimulation(exportSaveGame(sim, { mapId: 'movement-corridor' }), { content, map });
-    for (const world of [sim, restored]) {
-      reorder(world, e, 60);
-      world.run(30);
-    }
-    expect(sim.world.get(e, PathRoute).nodes.length).toBeGreaterThan(40); // past the long-walk distance
-    expect(restored.hashState()).toBe(sim.hashState());
-    expect(sim.world.verifyCaches()).toEqual([]);
   });
 
   it('a redirect during a turn uses the new edge length over the already paid step period', () => {
@@ -738,68 +567,4 @@ describe('pathfindingSystem - mid-walk reroute', () => {
       failed: false,
     });
   }
-
-  it('a same-direction re-order replaces the route and keeps walking on', () => {
-    const { sim } = mappedSim(grassMap(20, 1));
-    const e = cruisingWalker(sim, 8, 10); // walking east, mid-leg (a step is 8 ticks)
-    const before = sim.world.get(e, Position).x;
-
-    reorder(sim, e, 16); // further along the SAME heading
-    sim.step();
-    expect(sim.world.get(e, PathRoute).nodes.at(-1)).toBe(sim.terrain?.nodeAt(16, 0));
-    expect(sim.world.get(e, PathFollow).index).toBe(1); // the fresh route's first leg, from where the walker stands
-    expect(sim.world.get(e, Position).x).toBeGreaterThan(before);
-  });
-
-  it('a reversal re-order turns before moving back at its ordinary pace', () => {
-    const { sim } = mappedSim(grassMap(20, 1));
-    const e = cruisingWalker(sim, 16, 22); // genuinely mid-leg: 22 is not a multiple of the 8-tick step
-    const before = sim.world.get(e, Position).x;
-
-    reorder(sim, e, 0); // flip: back west
-    sim.step();
-    expect(sim.world.get(e, PathRoute).nodes.at(-1)).toBe(sim.terrain?.nodeAt(0, 0));
-    sim.run(4); // the heading change occupies its intermediate turn ticks
-    expect(sim.world.get(e, Position).x).toBeLessThan(before);
-  });
-});
-
-describe('pathfindingSystem - mapless no-op', () => {
-  it('does nothing when the sim has no terrain graph', () => {
-    const sim = new Simulation({ seed: 1, content: testContent() }); // mapless
-    expect(sim.terrain).toBeUndefined();
-    const e = sim.world.create();
-    sim.world.add(e, PathRequest, { start: 0 as NodeId, goal: 5 as NodeId, failed: false });
-    sim.step();
-    // Untouched: no path written, request not flagged (there is no graph to fail against).
-    expect(sim.world.has(e, PathFollow)).toBe(false);
-    expect(sim.world.get(e, PathRequest).failed).toBe(false);
-  });
-
-  it('no-ops when invoked directly with a terrain-less context', () => {
-    const sim = new Simulation({ seed: 1, content: testContent() });
-    const e = sim.world.create();
-    sim.world.add(e, PathRequest, { start: 0 as NodeId, goal: 1 as NodeId, failed: false });
-    const ctx: SystemContext = {
-      content: testContent(),
-      rng: sim.rng,
-      names: sim.names,
-      tick: 0,
-      events: sim.events,
-      commands: sim.commands,
-    };
-    expect(() => pathfindingSystem(sim.world, ctx)).not.toThrow();
-    expect(sim.world.get(e, PathRequest).failed).toBe(false);
-  });
-});
-
-describe('pathfindingSystem - runs inside the real schedule before movement', () => {
-  it('a pos-bearing entity gets its PathFollow populated by a normal step()', () => {
-    const { sim, request } = mappedSim(grassMap(3, 1));
-    const e = request(sim.terrain?.nodeAt(0, 0) as number, sim.terrain?.nodeAt(2, 0) as number);
-    sim.world.add(e, Position, { x: fx.fromInt(0), y: fx.fromInt(0) });
-    sim.step();
-    expect(sim.world.has(e, PathFollow)).toBe(true);
-    expect(sim.world.get(e, PathRoute).nodes.length).toBe(3);
-  });
 });

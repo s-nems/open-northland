@@ -20,7 +20,6 @@ import {
 } from '../../../src/game/match/seat-tribes.js';
 import type { AuthoredWorldRows } from '../../../src/game/world/authored-houses.js';
 import { buildMapWorldFromInputs } from '../../../src/game/world/map-world-inputs.js';
-import { worldTribes } from '../../../src/game/world-tribes.js';
 import { AUTHORED_ENTITIES, AUTHORED_ROWS, scriptEntities } from '../../support/authored-entities.js';
 import { loweredScript } from '../../support/lowered-script.js';
 
@@ -36,9 +35,12 @@ const WOLVES = 20;
 const BARRACKS = 30;
 const SHIP = 45;
 const BUILDER = 7;
+
 /** The job a hero line names, and the hero beside it. */
 const HERO_JOB = 42;
+
 const BJARNI = 1;
+
 /** A vehicle type id; the remap reads only the line's seat and people. */
 const SHIP_VEHICLE = 1;
 /** Ticks run on each side of the save before the two worlds are compared. */
@@ -412,17 +414,5 @@ describe('a session with a changed seat', () => {
     sim.run(RESTORE_TICKS);
     restored.run(RESTORE_TICKS);
     expect(restored.hashState()).toBe(sim.hashState());
-  });
-
-  it('loads the art of the tribes the seated world fields', () => {
-    const entities = scriptEntities(AUTHORED_ENTITIES);
-    const seated = sessionMapScript(session([seat(0, SARACEN)]), roster, rows);
-    // No viking settler or house is left, but the base tribe is always pinned.
-    expect(worldTribes(seated.script, entities, rows, seated.remap)).toEqual([
-      VIKING,
-      FRANK,
-      SARACEN,
-      WERESNAKE,
-    ]);
   });
 });

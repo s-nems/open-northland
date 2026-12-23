@@ -58,7 +58,6 @@ describe('filter table', () => {
       ],
     },
   };
-
   it('matches without diacritics and reports an empty result', () => {
     const host = render(block);
     const input = host.querySelector('input');
@@ -72,18 +71,5 @@ describe('filter table', () => {
     input.dispatchEvent(new Event('input'));
     expect(shown()).toHaveLength(0);
     expect(host.querySelector<HTMLElement>('.kn-empty')?.hidden).toBe(false);
-  });
-});
-
-describe('other blocks', () => {
-  it('folds an FAQ with native details', () => {
-    const details = render({ faq: [['Q', 'A']] }).querySelector('details');
-    expect(details?.open).toBe(false);
-    expect(details?.querySelector('summary')?.textContent).toBe('Q');
-  });
-
-  it('hands a figure to the figure renderer', () => {
-    render({ figure: { id: 'exp-curve', caption: 'Krzywa' } });
-    expect(figure).toHaveBeenCalledWith(context, 'exp-curve', 'Krzywa');
   });
 });

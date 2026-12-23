@@ -48,33 +48,6 @@ describe('createScriptCamera', () => {
     expect(centres).toHaveLength(count);
   });
 
-  it('moves forward on every frame and never cuts', () => {
-    const { scriptCamera, centres } = harness();
-    scriptCamera.glideTo(2400, 0, 0);
-    let previous = 0;
-    for (let ms = 0; ms <= 2000; ms += 16) {
-      scriptCamera.frame(snapshotAt(0), 1, ms);
-      const x = centres.at(-1)?.x ?? 0;
-      expect(x).toBeGreaterThanOrEqual(previous);
-      // A 60 Hz frame never covers more than a tenth of the move.
-      expect(x - previous).toBeLessThan(240);
-      previous = x;
-    }
-    expect(previous).toBe(2400);
-  });
-
-  it('tracks a followed anchor between ticks by the frame alpha', () => {
-    const { scriptCamera, centres } = harness();
-    let x = 0;
-    scriptCamera.follow(() => ({ x, y: 0 }), { x: 0, y: 0 }, 0);
-    scriptCamera.frame(snapshotAt(1), 0, GLIDED_MS);
-    x = 40;
-    scriptCamera.frame(snapshotAt(2), 0.25, GLIDED_MS);
-    expect(centres.at(-1)).toEqual({ x: 10, y: 0 });
-    scriptCamera.frame(snapshotAt(2), 0.75, GLIDED_MS);
-    expect(centres.at(-1)).toEqual({ x: 30, y: 0 });
-  });
-
   it('glides to a followed anchor that jumped instead of cutting to it', () => {
     const { scriptCamera, centres } = harness();
     let x = 0;

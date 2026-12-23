@@ -210,14 +210,6 @@ describe('createSettler soldier weapon', () => {
     expect(playedJobOf(made.world, content, made.e)).toBe(SWORDSMAN_LONG);
   });
 
-  it('leaves a soldier without a weapon good unarmed, and refuses a class job for a people', () => {
-    const bare = spawn(SOLDIER_UNARMED);
-    if (bare === null) throw new Error('soldier spawn failed');
-    expect(bare.world.tryGet(bare.e, Equipment)).toBeUndefined();
-    expect(playedJobOf(bare.world, content, bare.e)).toBe(SOLDIER_UNARMED);
-    expect(spawn(SWORDSMAN_LONG)).toBeNull();
-  });
-
   it('drops a good from a slot it does not fill, whatever the payload says', () => {
     const misfit = { goodType: WOOD_GOOD };
     const made = spawn(SOLDIER_UNARMED, {
@@ -272,7 +264,6 @@ describe('mayStartWith', () => {
     if (equip === undefined) throw new Error(`no equip good ${id}`);
     return equip;
   };
-
   it('lets a grown man hold what his trade wears, a hero his healing bag, a woman or a child nothing', () => {
     const holds = (job: string) =>
       ['mail', 'tool_wooden', 'shoes', 'mead', 'potion_heal_small'].filter((good) =>

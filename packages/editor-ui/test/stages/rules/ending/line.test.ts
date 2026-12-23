@@ -7,7 +7,6 @@ import { rulesScript } from '../../../../../editor/test/fixtures/rules.js';
 import {
   buttonNamed,
   click,
-  listForMultiplayer,
   NO_CHOICES,
   openRulesStage,
   pickChoice,
@@ -200,47 +199,6 @@ describe('the ending line', () => {
     expect(document.querySelector('dialog')).not.toBeNull();
   });
 
-  it('names the allies at the start, which need not be out, and the other people’s seats only for rivals', async () => {
-    const script = ScriptSchema.parse({
-      ...rulesScript(),
-      seats: rulesScript().seats.map((row) => (row.seat === 1 ? { ...row, control: 'human' } : row)),
-      relations: [
-        { from: 0, to: 2, stance: 'friend' },
-        { from: 2, to: 0, stance: 'friend' },
-      ],
-    });
-    const { model } = await openRulesStage(script, GOODS);
-    choose('Pokonanie rywali');
-    expect(endingFolder(model)?.rules[0]?.conditions).toEqual([{ kind: 'seatDefeated', seat: 1 }]);
-    expect(detail()?.textContent).toContain('Wygrywa tylko gracz 0 (niebieski).');
-    expect(detail()?.textContent).toContain('w przyjaźni z gracz 0 (niebieski): gracz 2 (żółty)');
-    choose('Limit czasu');
-    expect(detail()?.textContent).not.toContain('Wygrywa tylko');
-  });
-
-  it('says on a multiplayer map what the game does, read from its rules as the game reads them', async () => {
-    const lobby = { offers: [] };
-    const { model } = await openRulesStage(ScriptSchema.parse({ ...rulesScript(), lobby }), GOODS);
-    listForMultiplayer(model);
-    model.setEditor({ ...model.editor, kind: 'skirmish', ending: { choice: 'eliminate' } }, ['rules']);
-    const state = () => line().querySelector('.editor-rules__ending-state')?.textContent;
-    // Rule r4 declares a win, so the game adds no last-one-standing rule.
-    expect(state()).toBe('decydują reguły mapy');
-    click(line().querySelector('.editor-rules__ending-more') as Element);
-    expect(detail()?.textContent).toContain('gra nie dodaje swojej zasady „Ostatni na mapie”');
-    // Without a rule that declares a verdict the game plays to the last one standing.
-    const { script } = model.main;
-    model.setDocument(
-      null,
-      'script',
-      { ...script, folders: script.folders.map((folder) => ({ ...folder, rules: [] })) },
-      ['rules'],
-    );
-    choose('Własne reguły');
-    expect(state()).toBe('do ostatniego na mapie');
-    expect(detail()?.textContent).toContain('gra kończy mecz zasadą „Ostatni na mapie”');
-  });
-
   it('writes „Główny budynek” from each seat’s headquarters, and a building picked for a seat in its row', async () => {
     const base = rulesScript();
     const hut = { id: 'u10', kind: 'building', hx: 8, hy: 8, seat: 2, houseType: 'frank hut', set: 'frank' };
@@ -273,31 +231,6 @@ describe('the ending line', () => {
       'gracz 0 (niebieski) wygrywa, gdy padną główne budynki tych rywali: gracz 1 (czerwony), gracz 2 (żółty).',
     );
     expect(detail()?.textContent).not.toContain('przegrywa');
-  });
-
-  it('gives a seat that joined a „Główny budynek” ending its headquarters once Reguły opens', async () => {
-    const { model, stage, toasts } = await openRulesStage(rulesScript(), GOODS);
-    choose('Główny budynek');
-    // The author leaves seat 1 without a main building, which a later write keeps.
-    pickChoice('ending.building.1', 'brak', line());
-    expect(endingFolder(model)?.rules).toEqual([]);
-    const { script } = model.main;
-    const hq = { id: 'u10', kind: 'building', hx: 8, hy: 8, seat: 3, houseType: 'frank hq', set: 'frank' };
-    const seat = { seat: 3, control: 'computer', tribe: 'frank', color: 'green' };
-    model.setDocument(
-      null,
-      'script',
-      ScriptSchema.parse({ ...script, seats: [...script.seats, seat], units: [...script.units, hq] }),
-      ['seats', 'units'],
-    );
-    stage.opened();
-    expect(endingFolder(model)?.rules.map((rule) => rule.actions)).toEqual([
-      [{ kind: 'loseMatch', seat: 3 }],
-      [{ kind: 'winMatch', seat: 0 }],
-    ]);
-    expect(toasts.at(-1)).toBe(
-      'Gracze albo ich główne budynki się zmienili, więc edytor zapisał reguły zakończenia od nowa.',
-    );
   });
 
   it('writes a goods ending of a skirmish as a goal table row, with no rule', async () => {

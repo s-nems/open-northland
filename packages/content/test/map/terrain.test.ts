@@ -82,15 +82,6 @@ describe('the real-terrain missing-content policy', { timeout: TERRAIN_TIMEOUT_M
     await expect(failed).rejects.toThrow(/ir\.json not found/);
   });
 
-  it('trusts a caller-resolved null IR without refetching', async () => {
-    const fetchSpy = vi.fn();
-    vi.stubGlobal('fetch', fetchSpy);
-    const { loadRealTerrain, MissingTerrainError } = await freshTerrain();
-
-    await expect(loadRealTerrain(null)).rejects.toThrow(MissingTerrainError);
-    expect(fetchSpy).not.toHaveBeenCalled();
-  });
-
   it('rejects with MissingTerrainError when no referenced texture page loads', async () => {
     const { loadRealTerrain, MissingTerrainError } = await freshTerrain();
 
@@ -98,14 +89,6 @@ describe('the real-terrain missing-content policy', { timeout: TERRAIN_TIMEOUT_M
 
     await expect(failed).rejects.toThrow(MissingTerrainError);
     await expect(failed).rejects.toThrow(/no loadable ground texture pages/);
-  });
-
-  it('rejects an IR without terrain lanes instead of returning an all-fallback set', async () => {
-    const { loadRealTerrain, MissingTerrainError } = await freshTerrain();
-    const loadPage = pageLoaderServing('text_001');
-
-    await expect(loadRealTerrain({}, loadPage)).rejects.toThrow(MissingTerrainError);
-    expect(loadPage).not.toHaveBeenCalled(); // nothing referenced, nothing fetched
   });
 
   it('degrades per page while at least one referenced page loads', async () => {

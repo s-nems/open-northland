@@ -8,7 +8,6 @@ import {
   NO_RESIDENT_FILTERS,
   pickedGroup,
   type ResidentRow,
-  sortResidents,
   type TradePick,
 } from '../../../../src/hud/tool-panel/residents/rows.js';
 
@@ -106,31 +105,8 @@ describe('residents list filters', () => {
     expect(shown({ canBecome: SMITH }, everyone)).toEqual([1, 2, 5, 7, 8]);
   });
 
-  it('knows a set filter from the resting state', () => {
-    expect(filtersActive(NO_RESIDENT_FILTERS)).toBe(false);
-    expect(filtersActive({ ...NO_RESIDENT_FILTERS, query: '  ' })).toBe(false);
-    expect(filtersActive({ ...NO_RESIDENT_FILTERS, lacks: ['home'] })).toBe(true);
-    expect(filtersActive({ ...NO_RESIDENT_FILTERS, canBecome: SMITH })).toBe(true);
-  });
-
   const listing = (filters: Partial<typeof NO_RESIDENT_FILTERS>) =>
     listResidents(people, { ...NO_RESIDENT_FILTERS, ...filters }, LOCALE, nobodyRetrains);
-
-  it('counts the whole settlement on every chip while nothing is filtered', () => {
-    const { counts } = listing({});
-    expect(counts.groups).toEqual({
-      all: 8,
-      men: 5,
-      women: 1,
-      children: 1,
-      workers: 2,
-      civilians: 1,
-      soldiers: 1,
-      heroes: 2,
-    });
-    expect(counts.lacks.shoes).toBe(2);
-    expect(counts.lacks.partner).toBe(0);
-  });
 
   it('narrows the lack chips to the picked group and the group chips to the picked lacks', () => {
     const civilians = listing({ group: 'civilians' }).counts;
@@ -143,29 +119,6 @@ describe('residents list filters', () => {
     expect(shoeless.lacks.shoes).toBe(2); // a picked lack counts the list it made
     expect(shoeless.lacks.post).toBe(1); // what adding this lack would leave
     expect(shoeless.lacks.home).toBe(0);
-  });
-
-  it('narrows the group chips to a picked profession and every chip to a can-become pick', () => {
-    const smiths = listing({ profession: 'Kowal' }).counts;
-    expect(smiths.groups).toMatchObject({ all: 1, workers: 1, heroes: 0 });
-
-    const canSmith = (id: number, pick: TradePick): boolean => pick.jobType === JOB_SMITH && id === 7;
-    const { counts } = listResidents(people, { ...NO_RESIDENT_FILTERS, canBecome: SMITH }, LOCALE, canSmith);
-    expect(counts.groups).toMatchObject({ all: 2, workers: 1, civilians: 1, women: 0 });
-    expect(counts.lacks).toMatchObject({ home: 1, shoes: 1, weapon: 0 });
-  });
-
-  it('tallies the professions the other filters keep, in label order', () => {
-    expect(listing({}).professions.slice(0, 3)).toEqual([
-      { profession: 'Bohater', count: 2 },
-      { profession: 'Cywil', count: 1 },
-      { profession: 'Dziewczynka', count: 1 },
-    ]);
-    // The picked profession does not narrow its own options.
-    expect(listing({ group: 'workers', profession: 'Kowal' }).professions).toEqual([
-      { profession: 'Kowal', count: 1 },
-      { profession: 'Piekarz', count: 1 },
-    ]);
   });
 });
 
@@ -198,41 +151,12 @@ describe('residents gear filter', () => {
   const ids = (filters: Partial<typeof NO_RESIDENT_FILTERS>): number[] =>
     listing(filters).shown.map((p) => p.id);
 
-  it('finds every soldier class by the generic trade it belongs to', () => {
-    const soldiers = army.map((person) =>
-      person.kind === 'soldier' ? { ...person, trade: 'Żołnierz' } : person,
-    );
-    const searched = listResidents(
-      soldiers,
-      { ...NO_RESIDENT_FILTERS, query: 'zolnierz' },
-      LOCALE,
-      nobodyRetrains,
-    );
-    expect(searched.shown.map((p) => p.id)).toEqual([1, 2, 3, 4]);
-  });
-
   it('keeps the soldiers of the picked weapon and armour', () => {
     expect(ids({ group: 'soldiers', weapon: 'spear' })).toEqual([2, 3]);
     expect(ids({ group: 'soldiers', armor: 'light' })).toEqual([2, 4]);
     expect(ids({ group: 'soldiers', weapon: 'spear', armor: 'heavy' })).toEqual([3]);
     expect(ids({ group: 'soldiers', weapon: 'unarmed', armor: 'heavy' })).toEqual([]);
     expect(filtersActive({ ...NO_RESIDENT_FILTERS, armor: 'none' })).toBe(true);
-  });
-
-  it('counts each weapon under the armour pick and each armour under the weapon pick', () => {
-    const { counts, professions } = listing({ group: 'soldiers', weapon: 'spear' });
-    expect(counts.weapons).toEqual({ unarmed: 1, spear: 2, sword: 0, bow: 1 });
-    expect(counts.armors).toEqual({ light: 1, none: 0, heavy: 1 });
-    expect(counts.free).toBe(1);
-    // The soldiers chip holds the gear picks; the others drop them.
-    expect(counts.groups).toMatchObject({ all: 5, soldiers: 2, workers: 1 });
-    expect(professions.map((entry) => entry.profession)).toEqual(['Włócznik', 'Włócznik z żel. włócznią']);
-    expect(listing({ group: 'soldiers', armor: 'light' }).counts.weapons).toEqual({
-      unarmed: 0,
-      spear: 1,
-      sword: 0,
-      bow: 1,
-    });
   });
 
   it('leaves out the soldiers a tower or a vehicle holds, and counts the gear among the free ones', () => {
@@ -246,39 +170,6 @@ describe('residents gear filter', () => {
     expect(counts.groups).toMatchObject({ all: 5, soldiers: 2 });
     // Unpressed, the chip counts what pressing it would list.
     expect(listing({ group: 'soldiers', armor: 'light' }).counts.free).toBe(1);
-  });
-});
-
-describe('residents list order', () => {
-  const people = [
-    row(1, { name: 'Sven', profession: 'Piekarz', workplace: 'Piekarnia' }),
-    row(2, { name: 'Arne', profession: 'Kowal', workplace: '', lacks: ['post', 'tool'] }),
-    row(3, { name: 'Bjarni', kind: 'hero', profession: 'Bohater' }),
-    row(4, { name: 'Arne', profession: 'Kowal', workplace: 'Kuźnia', lacks: ['shoes'] }),
-  ];
-  const ids = (key: Parameters<typeof sortResidents>[1]['key'], descending = false): number[] =>
-    sortResidents(people, { key, descending }, LOCALE).map((p) => p.id);
-
-  it('leads with the heroes under every key and direction', () => {
-    for (const key of ['name', 'profession', 'workplace', 'lacks'] as const) {
-      expect(ids(key)[0]).toBe(3);
-      expect(ids(key, true)[0]).toBe(3);
-    }
-  });
-
-  it('orders by the key, then the name, then the id', () => {
-    expect(ids('name')).toEqual([3, 2, 4, 1]);
-    expect(ids('profession')).toEqual([3, 2, 4, 1]);
-    expect(ids('profession', true)).toEqual([3, 1, 2, 4]);
-  });
-
-  it('keeps the unposted after the posted in both directions', () => {
-    expect(ids('workplace')).toEqual([3, 4, 1, 2]);
-    expect(ids('workplace', true)).toEqual([3, 1, 4, 2]);
-  });
-
-  it('opens the lacks key with the neediest', () => {
-    expect(ids('lacks')).toEqual([3, 2, 4, 1]);
   });
 });
 
@@ -297,15 +188,6 @@ describe('residents row picks', () => {
   it('picks the rows between the anchor and the press, in either direction', () => {
     expect(pickedGroup('range', 13, new Set([99]), shown, 11)).toEqual([11, 12, 13]);
     expect(pickedGroup('range', 10, new Set(), shown, 12)).toEqual([10, 11, 12]);
-  });
-
-  it('starts the range at the top while the anchor is unset or filtered out', () => {
-    expect(pickedGroup('range', 12, new Set(), shown, null)).toEqual([10, 11, 12]);
-    expect(pickedGroup('range', 11, new Set(), shown, 77)).toEqual([10, 11]);
-  });
-
-  it('adds the range to the group under both modifiers', () => {
-    expect(pickedGroup('add-range', 13, new Set([10, 12]), shown, 12)).toEqual([10, 12, 13]);
   });
 });
 

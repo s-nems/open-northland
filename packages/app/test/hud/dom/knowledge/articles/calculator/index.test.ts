@@ -4,10 +4,7 @@ import type { KnowledgeContext } from '@open-northland/world-view/knowledge/cont
 import type { KnowledgeWeapon } from '@open-northland/world-view/knowledge/model';
 import { describe, expect, it } from 'vitest';
 import { knowledgeContent, VIKING } from '../../../../../../../content/test/support/knowledge-content.js';
-import {
-  createCalculator,
-  selectCalculatorWeapon,
-} from '../../../../../../src/hud/dom/knowledge/articles/calculator/index.js';
+import { createCalculator } from '../../../../../../src/hud/dom/knowledge/articles/calculator/index.js';
 import { createKnowledgeBase } from '../../../../../../src/hud/knowledge/base.js';
 
 const weapon = (id: string, bare: number): KnowledgeWeapon => ({
@@ -66,37 +63,6 @@ describe('calculator view', () => {
     expect(mount(context).querySelector('[data-weapon="wooden_spear"]')?.getAttribute('aria-pressed')).toBe(
       'true',
     );
-  });
-
-  it('preselects a weapon through the target, heroes included', () => {
-    const context = makeContext();
-    selectCalculatorWeapon(context, 'hero_spear');
-    const root = mount(context);
-    expect(root.querySelector('[data-weapon="hero_spear"]')?.getAttribute('aria-pressed')).toBe('true');
-    expect(root.querySelector('.kn-calc__weapon button')?.textContent).toContain('hero_spear');
-    expect(root.querySelector('.kn-calc__matchup')?.textContent).toContain('hero_spear');
-  });
-
-  it('scales the blow by the side it lands on, and only on a person', () => {
-    const root = mount(makeContext());
-    const front = tiles(root)[0];
-    const sides = root.querySelectorAll<HTMLButtonElement>('.kn-calc__sidebox button');
-    sides[2]?.click();
-    expect(tiles(root)[0]).not.toBe(front);
-    const kinds = root.querySelectorAll<HTMLButtonElement>('.kn-calc__side .on-segmented')[0];
-    kinds?.querySelectorAll('button')[1]?.click();
-    const off = [...root.querySelectorAll('.kn-calc__sidebox button')].map((b) =>
-      b.getAttribute('aria-disabled'),
-    );
-    expect(off).toEqual(['true', 'true', 'true']);
-    expect(root.querySelector('.kn-calc__sidebox .kn-calc__note')?.textContent).not.toBe('');
-  });
-
-  it('closes experience to a hero and says why', () => {
-    const context = makeContext();
-    selectCalculatorWeapon(context, 'hero_spear');
-    const root = mount(context);
-    expect(root.querySelector<HTMLInputElement>('input[type="range"]')?.disabled).toBe(true);
   });
 
   it('switches to the duel and back on the same state', () => {

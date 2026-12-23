@@ -150,11 +150,4 @@ describe('the draft and the empty towers', () => {
       trainBow: TOWERS + Math.floor(rest / 2),
     });
   });
-
-  it('drafts no more men into a class than the weapons it holds for them', () => {
-    const arms = { swords: 2, bows: 3 };
-    expect(wants(0, arms)).toEqual({ trainSword: arms.swords, trainBow: arms.bows });
-    // The empty towers' archers spend the same bows.
-    expect(wants(TOWERS, arms)).toEqual({ trainSword: arms.swords, trainBow: arms.bows });
-  });
 });

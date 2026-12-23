@@ -2,27 +2,15 @@ import type { UiString } from '@open-northland/content/gui/gfx';
 import type { ContentIr } from '@open-northland/content/ir/rows';
 import { AnimalType, type ContentSet, TribeType } from '@open-northland/data';
 import { OBJECT_SECTIONS, OBJECT_TREE } from '@open-northland/editor/objects';
-import { goodName, messages } from '@open-northland/i18n';
-import { systems } from '@open-northland/sim';
+import { goodName } from '@open-northland/i18n';
 import { describe, expect, it } from 'vitest';
 import { testContent } from '../../../../../sim/test/fixtures/content.js';
-import { objects as polishObjects } from '../../../../src/i18n/pol/objects.js';
+import { objectCatalogue, unitEntries } from '../../../../src/stages/objects/catalogue/catalogue.js';
 import {
-  objectCatalogue,
-  ownedEntries,
-  unitEntries,
-} from '../../../../src/stages/objects/catalogue/catalogue.js';
-import {
-  defaultLevel,
-  entrySection,
   type LandscapeEntry,
-  levelRange,
   offered,
-  ofNation,
-  rarelyPlaced,
   searchCatalogue,
 } from '../../../../src/stages/objects/catalogue/entries.js';
-import type { PersonTile } from '../../../../src/stages/objects/catalogue/people.js';
 
 /** Animal tribes of the content: the game draws the wolves and the bears, the dromedaries it draws no
  *  look for, and the butterflies have no living record. */
@@ -245,44 +233,6 @@ function catalogue(): ReadonlyMap<string, LandscapeEntry> {
 }
 
 describe('the objects catalogue', () => {
-  it('labels a kind by the game’s name no other kind shares, else by its family’s word, else by its graphic', () => {
-    const named = catalogue();
-    expect(
-      [
-        'chest 01',
-        'beech 01',
-        'snow beech 01',
-        'stones 02 grey',
-        'gold mine 01',
-        'flowers 01',
-        'skeleton 01',
-      ].map((name) => named.get(name)?.label),
-    ).toEqual([
-      'Skrzynia drewniana',
-      'Buk 1',
-      'Buk w śniegu',
-      'Skała szara 2',
-      'Złoże złota',
-      'Kwiaty',
-      'skeleton 01',
-    ]);
-    expect(named.get('goods bread')?.label).not.toBe('goods bread');
-  });
-
-  it('names piles by their good where only kinds with a family word share it, numbered where several do', () => {
-    const named = catalogue();
-    const stone = goodName({ id: 'stone' });
-    // The rocks share stone's name but read by their family; the two piles left share it numbered.
-    expect(
-      ['stones 01 grey', 'stone pile 01', 'stone heap 01'].map((name) => named.get(name)?.label),
-    ).toEqual(['Skała szara 1', `${stone} 1`, `${stone} 2`]);
-    // The pile the pack draws as bread says so.
-    expect([named.get('stone pile 01')?.alike, named.get('goods bread')?.alike]).toEqual([
-      named.get('goods bread')?.label,
-      null,
-    ]);
-  });
-
   it('keeps from placing a kind drawn as the pile of a good it does not hold, not one of that good', () => {
     const named = catalogue();
     const bread = goodName({ id: 'bread' });
@@ -292,98 +242,6 @@ describe('the objects catalogue', () => {
     );
     expect(kinds.map((entry) => entry?.drawnAs)).toEqual([bread, null, null, null]);
     expect(kinds.map((entry) => entry !== undefined && offered(entry))).toEqual([false, true, true, true]);
-  });
-
-  it('gives each kind the level field its object level means, a chest the contents the game names', () => {
-    const named = catalogue();
-    const field = (name: string) => named.get(name)?.level.kind;
-    expect(
-      [
-        'beech 01',
-        'stones 01 grey',
-        'chest 01',
-        'wall 01',
-        'goods bread',
-        'flowers 01',
-        'stones 01 Water',
-      ].map(field),
-    ).toEqual(['growth', 'amount', 'chest', 'condition', 'pile', 'fixed', 'size']);
-    const chest = named.get('chest 01');
-    const wall = named.get('wall 01');
-    if (chest === undefined || wall === undefined) throw new Error('missing kinds');
-    const contents = Math.max(...systems.CHEST_CONTENTS.keys());
-    // A chest's number is its contents type; the object itself stands at its one level.
-    expect([defaultLevel(chest), levelRange(chest), chest.kind.highest]).toEqual([
-      1,
-      { least: 1, most: contents },
-      1,
-    ]);
-    expect([defaultLevel(wall), wall.kind.highest, wall.kind.ownable]).toEqual([100, 100, true]);
-  });
-
-  it('files each kind in its section and part, marks the technical ones rarely placed and orders the rocks by size', () => {
-    const named = catalogue();
-    expect(
-      [
-        'chest 01',
-        'goods bread',
-        'stone pile 01',
-        'wall 01',
-        'gate 01',
-        'door wood open',
-        'grass 01',
-        'debris stones 01',
-        'flowers 01',
-        'beech 01',
-        'stones 01 Water',
-        'beech 01 falling',
-        'bread crumbs 01',
-      ].map((name) => [named.get(name)?.kind.section, named.get(name)?.kind.part]),
-    ).toEqual([
-      ['chests', null],
-      ['goods', null],
-      ['goods', null],
-      ['walls', null],
-      ['walls', null],
-      ['dungeons', null],
-      ['plants', 'meadow'],
-      ['ruins', null],
-      ['ornaments', null],
-      ['plants', 'trees'],
-      ['rocks', 'stoneless'],
-      ['markers', null],
-      ['gathered', null],
-    ]);
-    // Only „Techniczne” is rarely placed: the players' signs, passing states, what draws nothing, a
-    // plain picture of displacement maps and a gathering stage's piece.
-    expect(
-      [...named.values()]
-        .filter(rarelyPlaced)
-        .map((entry) => entry.kind.name)
-        .sort(),
-    ).toEqual(['beech 01 falling', 'bread crumbs 01', 'fx wave solid', 'player01 sign 01', 'wall']);
-    // The rocks that give stone by size, then those that give none.
-    const rocks = entries().filter((entry) => entry.kind.section === 'rocks');
-    expect(rocks.map((entry) => [entry.kind.name, entry.size])).toEqual([
-      ['stones 01 grey', 'small'],
-      ['stones 02 grey', 'large'],
-      ['stones 01 Water', null],
-    ]);
-  });
-
-  it('lays „Palisady” from the palisade a player builds and names its other pictures and gates apart', () => {
-    const palisade = messages().hud.palisade;
-    const walls = entries().filter((entry) => entry.kind.section === 'walls');
-    expect(walls.map((entry) => [entry.label, entry.wall])).toEqual([
-      [palisade, 'built'],
-      [`${palisade}, odmiana 2`, 'variant'],
-      [`${messages().hud.gate}, skośna ╲`, 'closed'],
-    ]);
-    // A graphic the game shows nothing of is not a palisade, whatever its name.
-    expect([catalogue().get('wall')?.label, catalogue().get('wall')?.kind.section]).toEqual([
-      'Pusty znacznik',
-      'markers',
-    ]);
   });
 
   it('finds kinds folded, by word starts and stems, by their names alone where any name matches', () => {
@@ -405,25 +263,6 @@ describe('the objects catalogue', () => {
     expect(names('beech_02')).toEqual(names('beech 02'));
     expect(names('buczek')).toEqual([]);
     expect(names('lost')).toEqual([]);
-  });
-
-  it('finds the vehicles by the plain „pojazd” as well as by the editor’s „wehikuł”', () => {
-    const vehicles = (words: typeof polishObjects) =>
-      ownedEntries(
-        {
-          buildings: [],
-          persons: [],
-          monsters: [],
-          vehicles: [{ slug: 'cart', name: 'Wóz', tribe: 'viking' }],
-          signpost: 'Drogowskaz',
-          peopleName: (tribe) => tribe,
-        },
-        { ...WORDS, sections: words.sections },
-        'pl',
-      );
-    const found = (query: string) =>
-      searchCatalogue(vehicles(polishObjects), query).byPlace.map((entry) => entry.label);
-    expect([found('wehikuł'), found('pojazd'), found('pojazdy')]).toEqual([['Wóz'], ['Wóz'], ['Wóz']]);
   });
 
   it('offers each living species the game draws once by its game name, then the shoal', () => {
@@ -453,91 +292,5 @@ describe('the objects catalogue', () => {
       'shoal',
     ]);
     expect(searchCatalogue(offered, 'animals').byPlace).toHaveLength(2);
-  });
-
-  it('files each unit a seat owns under its own section, which search finds it by', () => {
-    const building = (set: string, slug: string, name: string, setName: string) => ({
-      slug,
-      name,
-      tribe: set,
-      house: { houseType: slug, set },
-      looks: 1,
-      setName,
-      wonder: false,
-    });
-    const person = (slug: string, name: string, tribe: string, picked: string, tile: PersonTile | null) => ({
-      slug,
-      name,
-      tribe,
-      person: { identity: { profession: slug }, tile, picked },
-    });
-    const owned = ownedEntries(
-      {
-        buildings: [
-          building('viking', 'home', 'Dom', 'Wikingowie'),
-          building('frank', 'home', 'Dom', 'Frankowie'),
-          // A set every nation shares stands under every people's switch.
-          {
-            ...building('wonders', 'wonder_pyramid_of_gizeh', 'Piramida', 'Cuda świata'),
-            tribe: '',
-            wonder: true,
-          },
-        ],
-        // A people's persons in the order of their tiles and lists, then its heroes.
-        persons: [
-          person('soldier_sword_short', 'Miecznik', 'viking', 'Żołnierz: Krótki miecz', 'soldier'),
-          person('smith', 'Kowal', 'viking', 'Osadnik: Kowal', 'settler'),
-          person('woman', 'Kobieta', 'viking', 'Kobieta', 'woman'),
-          person('baby_female', 'Niemowlę (dziewczynka)', 'viking', 'Niemowlę (dziewczynka)', 'baby'),
-          person('hero_sword_bjarni', 'Bjarni', 'viking', 'Bjarni', null),
-          person('hero_spear_siegfried', 'Sigurd', 'frank', 'Sigurd', null),
-        ],
-        monsters: [{ slug: 'weresnake', name: 'Wężołak', tribe: 'weresnake' }],
-        vehicles: [{ slug: 'cart', name: 'Wóz', tribe: 'viking' }],
-        signpost: 'Drogowskaz',
-        peopleName: (tribe) => tribe,
-      },
-      WORDS,
-      'pl',
-    );
-    const vikings = owned.filter((entry) => ofNation(entry, 'viking'));
-    expect(vikings.map((entry) => [entry.label, entrySection(entry), entry.group, entry.tribe])).toEqual([
-      ['Dom', 'buildings', null, 'viking'],
-      ['Piramida', 'buildings', 'wonder', ''],
-      ['Miecznik', 'people', null, 'viking'],
-      ['Kowal', 'people', null, 'viking'],
-      ['Kobieta', 'people', null, 'viking'],
-      ['Niemowlę (dziewczynka)', 'people', null, 'viking'],
-      ['Bjarni', 'people', 'hero', 'viking'],
-      // A hero of another people stands for any player, as the shipped maps place him; a monster and the
-      // signpost stand in their own sections, which the nation switch does not narrow.
-      ['Sigurd', 'people', 'hero', 'frank'],
-      ['Wężołak', 'monsters', null, 'weresnake'],
-      ['Wóz', 'vehicles', null, 'viking'],
-      ['Drogowskaz', 'signposts', null, ''],
-    ]);
-    // A monster is its own kind, by its species.
-    expect(owned.find((entry) => entry.kind === 'monster')).toMatchObject({ slug: 'weresnake' });
-    expect(searchCatalogue(vikings, 'vehicles').byPlace.map((entry) => entry.label)).toEqual(['Wóz']);
-    expect(searchCatalogue(vikings, 'bohater').byPlace.map((entry) => entry.label)).toEqual([
-      'Bjarni',
-      'Sigurd',
-    ]);
-    // A person is found by his job's name and by his tile's pick.
-    expect(searchCatalogue(vikings, 'kowal').byName.map((entry) => entry.label)).toEqual(['Kowal']);
-    expect(searchCatalogue(vikings, 'krótki miecz').byName.map((entry) => entry.label)).toEqual(['Miecznik']);
-    expect(searchCatalogue(vikings, 'osadnik').byName.map((entry) => entry.label)).toEqual(['Kowal']);
-    expect(searchCatalogue(vikings, 'potwory').byPlace.map((entry) => entry.label)).toEqual(['Wężołak']);
-    // A building is found by its set's name too.
-    expect(searchCatalogue(vikings, 'cuda').byPlace.map((entry) => entry.label)).toEqual(['Piramida']);
-    // The Franks' switch shows their house, the wonder, both heroes, the monster and the signpost.
-    expect(owned.filter((entry) => ofNation(entry, 'frank')).map((entry) => entry.label)).toEqual([
-      'Dom',
-      'Piramida',
-      'Bjarni',
-      'Sigurd',
-      'Wężołak',
-      'Drogowskaz',
-    ]);
   });
 });

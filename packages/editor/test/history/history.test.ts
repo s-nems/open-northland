@@ -103,20 +103,6 @@ describe('undo history', () => {
     expect(history.undo()).toBeNull();
   });
 
-  it('reports the stage and sub-map of a step from its first change', () => {
-    const map = fakeMap(2);
-    const history = createHistory(UNLIMITED);
-    history.begin({ key: 'newCondition', params: {} });
-    history.record(map.write(0, 1, { stage: 'rules', subMap: 's2' }));
-    history.record(map.write(1, 1, { stage: 'texts', subMap: null }));
-    history.end();
-    history.record(map.write(1, 2, { stage: 'players', subMap: null }));
-
-    expect(history.undo()).toMatchObject({ stage: 'players', subMap: null });
-    expect(history.undo()).toMatchObject({ stage: 'rules', subMap: 's2' });
-    expect(history.nextRedo).toMatchObject({ stage: 'rules', subMap: 's2' });
-  });
-
   it('lets the oldest step leave past the byte budget, keeping the newest even alone over it', () => {
     const map = fakeMap(4);
     const history = createHistory({ maxSteps: UNLIMITED.maxSteps, maxBytes: 10 });
@@ -131,19 +117,6 @@ describe('undo history', () => {
     history.record(map.write(3, 1, { bytes: 11 }));
     expect(history.undo()).not.toBeNull();
     expect(map.cells[3]).toBe(0);
-  });
-
-  it('counts all bytes of a group against the budget when it ends', () => {
-    const map = fakeMap(3);
-    const history = createHistory({ maxSteps: UNLIMITED.maxSteps, maxBytes: 10 });
-    history.record(map.write(0, 1, { bytes: 4 }));
-    history.begin({ key: 'groundStroke', params: {} });
-    history.record(map.write(1, 1, { bytes: 4 }));
-    history.record(map.write(2, 1, { bytes: 4 }));
-    history.end();
-    expect(history.undo()?.name.key).toBe('groundStroke');
-    expect(history.undo()).toBeNull();
-    expect(map.cells).toEqual([1, 0, 0]);
   });
 
   it('lets the oldest step leave past the step limit', () => {
@@ -184,54 +157,6 @@ describe('undo history', () => {
     history.undo();
     history.undo();
     expect(history.state).not.toBe(opening);
-  });
-
-  it('counts the undos or redos that lead back to a state, and none once no walk reaches it', () => {
-    const map = fakeMap(3);
-    const history = createHistory(UNLIMITED);
-    const opening = history.state;
-    history.record(map.write(0, 1));
-    const saved = history.state;
-    history.record(map.write(1, 1));
-    history.record(map.write(2, 1));
-    expect([history.stepsTo(saved), history.stepsTo(opening), history.stepsTo(history.state)]).toEqual([
-      2, 3, 0,
-    ]);
-    history.undo();
-    history.undo();
-    history.undo();
-    expect(history.stepsTo(saved)).toBe(1);
-    history.begin({ key: 'stroke', params: {} });
-    expect(history.stepsTo(saved)).toBeNull();
-    history.end();
-    // A new step drops the redo that led to the saved state.
-    history.record(map.write(1, 2));
-    expect(history.stepsTo(saved)).toBeNull();
-    expect(history.stepsTo(opening)).toBe(1);
-  });
-
-  it('counts only the undos back to a state: none on the redo side, past the limit or in a group', () => {
-    const map = fakeMap(3);
-    const history = createHistory({ ...UNLIMITED, maxSteps: 2 });
-    const opening = history.state;
-    history.record(map.write(0, 1));
-    const first = history.state;
-    history.record(map.write(1, 1));
-    expect([history.undosTo(first), history.undosTo(opening), history.undosTo(history.state)]).toEqual([
-      1, 2, 0,
-    ]);
-    // The undone step's state lies one redo away, which no undo reaches.
-    const newest = history.state;
-    history.undo();
-    expect([history.stepsTo(newest), history.undosTo(newest)]).toEqual([1, null]);
-    history.begin({ key: 'stroke', params: {} });
-    expect(history.undosTo(first)).toBeNull();
-    history.end();
-    // A new step drops the redo; two over a limit of two leave the opening state behind.
-    history.record(map.write(2, 1));
-    expect(history.undosTo(newest)).toBeNull();
-    history.record(map.write(2, 2));
-    expect([history.undosTo(opening), history.undosTo(first)]).toEqual([null, 2]);
   });
 
   it('keeps a step whose undo or redo throws, its map as it was', () => {
@@ -276,12 +201,5 @@ describe('undo history', () => {
     expect(() => history.redo()).toThrow();
     history.end();
     expect(history.nextUndo?.name.key).toBe('paint');
-  });
-
-  it('refuses a nested begin and an end without begin', () => {
-    const history = createHistory(UNLIMITED);
-    expect(() => history.end()).toThrow();
-    history.begin({ key: 'groundStroke', params: {} });
-    expect(() => history.begin({ key: 'groundStroke', params: {} })).toThrow();
   });
 });

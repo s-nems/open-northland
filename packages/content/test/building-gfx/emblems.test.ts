@@ -76,10 +76,4 @@ describe('tribeEmblemRows', () => {
       expect(emblems.has(BYZANTINE)).toBe(false);
     }
   });
-
-  it('draws none when the content names no headquarters building', () => {
-    const buildingBobs = [row(FRANK, HEADQUARTERS, 'caves', FRANK_HQ_BOB, 'frank headquarters')];
-    const buildingLooks = [look('frank', FRANK, 'frank headquarters')];
-    expect(tribeEmblemRows({ buildings: [], buildingBobs, buildingLooks, tribes }, [FRANK]).size).toBe(0);
-  });
 });

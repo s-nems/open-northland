@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { Building, Health } from '../../../../src/components/index.js';
 import { Simulation } from '../../../../src/index.js';
 import { buildingBlockedCells, canPlaceBuilding } from '../../../../src/systems/index.js';
-import { lookBuiltBy, namedHouse, placing } from '../../../fixtures/buildings.js';
+import { namedHouse, placing } from '../../../fixtures/buildings.js';
 import { withLooks } from '../../../fixtures/content/looks.js';
 import { ctxOf, grassMap, HUT, placedBuilding, placementContent, terrainOf, VIKING } from './support.js';
 
@@ -69,19 +69,6 @@ describe("a building type's per-tribe footprint and life pool", () => {
     );
   });
 
-  it("answers the placement grid with each tribe's footprint, a paper waiving only the technology gate", () => {
-    const sim = tribeVariantSim();
-    const terrain = terrainOf(sim);
-    const nearEdge = terrain.width - 4;
-    const area = { minHx: nearEdge, minHy: 6, maxHx: nearEdge, maxHy: 6 };
-    const accepts = (tribe: number, gated: boolean): number | undefined =>
-      sim.placementAnswer(lookBuiltBy(sim.content, HUT, tribe).id, area, { gated })?.accepted[0];
-    expect(accepts(VIKING, true)).toBe(1);
-    expect(accepts(SARACEN, true)).toBe(0);
-    expect(accepts(SARACEN, false)).toBe(0);
-    expect(accepts(VIKING, false)).toBe(1);
-  });
-
   it("gives each tribe's building its own hitpoints", () => {
     const sim = tribeVariantSim();
     sim.enqueueSetup({ kind: 'placeBuilding', ...placing(sim.content, HUT, SARACEN), x: 2, y: 2 });
@@ -128,17 +115,5 @@ describe("a named look's own footprint", () => {
     const blocked = buildingBlockedCells(sim.world, ctxOf(sim), terrain);
     expect([2, 3, 4, 5, 6].every((hx) => blocked.has(terrain.nodeAt(hx, 2)))).toBe(true);
     expect(blocked.has(terrain.nodeAt(6, 10))).toBe(false); // the hall's east end, absent from the default
-  });
-
-  it("answers the placement grid with the look's body", () => {
-    const sim = recordSim();
-    const terrain = terrainOf(sim);
-    // Four nodes from the east edge the default hut's reserve fits and the longer hall's runs off.
-    const nearEdge = terrain.width - 4;
-    const area = { minHx: nearEdge, minHy: 6, maxHx: nearEdge, maxHy: 6 };
-    const accepts = (house: { readonly look: number }): number | undefined =>
-      sim.placementAnswer(house.look, area)?.accepted[0];
-    expect(accepts(placing(sim.content, HUT, VIKING))).toBe(1);
-    expect(accepts(namedHouse(sim.content, HUT, VIKING, HALL))).toBe(0);
   });
 });

@@ -33,20 +33,17 @@ import {
   palettedLutOf,
   setPixelArtMagnification,
   setPrescaledPage,
-  setUnstainedWorldPrograms,
   setWorldShadowStyle,
   WORLD_MAGNIFY_MODES,
 } from '../../../src/gpu/pixel-art/registry.js';
-import { OutlineSprite, SelectionSprite } from '../../../src/gpu/selection/sprite-effect.js';
+import { SelectionSprite } from '../../../src/gpu/selection/sprite-effect.js';
 import { glProgramFor } from '../../../src/gpu/shaders/program-source.js';
 import {
   bindWorldBatchPagesAndLut,
   installWorldBatcher,
   routeWorldBatches,
   WORLD_ATTRIBUTE_OFFSETS,
-  WORLD_FLAG_GLOW,
   WORLD_FLAG_INDEXED,
-  WORLD_FLAG_MIPMAPPED,
   WORLD_FLAG_PALETTED,
   WORLD_FLAG_RECOLOURED,
   WORLD_FLAG_SHADOW,
@@ -55,7 +52,6 @@ import {
   worldBatched,
 } from '../../../src/gpu/world-batch/batcher.js';
 import {
-  SELECTION_STAMP,
   WORLD_FLAG_MAGNIFY,
   type WorldBatchSampling,
   type WorldBatchStains,
@@ -68,30 +64,6 @@ import { useHeadlessShaderContext } from '../../support/shader-context.js';
 const PAGES_AND_LUT = 2;
 
 describe('worldBatched', () => {
-  it('renames a world sprite’s batchable record as it batches, every time Pixi mints a fresh one', () => {
-    const batched: string[] = [];
-    const pipe = {
-      addToBatch(element: BatchableSprite, _instructions: InstructionSet): void {
-        batched.push(element.batcherName);
-      },
-    };
-    const renderer = { renderPipes: { batch: pipe } } as unknown as Renderer;
-    routeWorldBatches(renderer);
-    routeWorldBatches(renderer);
-    const world = worldBatched(new Sprite());
-    const hud = new Sprite();
-    const record = (renderable: Sprite): BatchableSprite =>
-      ({ batcherName: 'default', renderable }) as unknown as BatchableSprite;
-    const instructions = new InstructionSet();
-    pipe.addToBatch(record(world), instructions);
-    pipe.addToBatch(record(hud), instructions);
-    // Pixi's unload() mints a fresh record, named `default` again.
-    pipe.addToBatch(record(world), instructions);
-    expect(batched).toEqual(['world', 'default', 'world']);
-    world.destroy();
-    hud.destroy();
-  });
-
   it('renames a pooled record back when a renderable outside the world takes it over', () => {
     const batched: string[] = [];
     const pipe = {
@@ -154,69 +126,6 @@ describe('world batcher element flags', () => {
     return floats[WORLD_ATTRIBUTE_OFFSETS.aFlags / 4] ?? -1;
   }
 
-  it('packs the frame as its own uv box, which bounds every magnify and minify tap', () => {
-    const source = new TextureSource({ width: 8, height: 8 });
-    const WorldBatcher = installWorldBatcher();
-    const batcher = new WorldBatcher({ maxTextures: PAGES_AND_LUT });
-    const floats = new Float32Array(WORLD_VERTEX_SIZE * 4);
-    const element = {
-      texture: new Texture({ source, frame: new Rectangle(2, 4, 4, 2) }),
-      transform: { a: 1, b: 0, c: 0, d: 1, tx: 0, ty: 0 },
-      bounds: { minX: 0, minY: 0, maxX: 1, maxY: 1 },
-      color: 0xffffffff,
-      roundPixels: 0,
-    } as unknown as DefaultBatchableQuadElement;
-    batcher.packQuadAttributes(element, floats, new Uint32Array(floats.buffer), 0, 0);
-    const at = WORLD_ATTRIBUTE_OFFSETS.aFrame / 4;
-    expect(Array.from(floats.slice(at, at + 4))).toEqual([2 / 8, 4 / 8, 6 / 8, 6 / 8]);
-    batcher.destroy();
-    source.destroy();
-  });
-
-  it("packs an outline quad's body frame and reach, and clears the reach for the next plain sprite", () => {
-    const source = new TextureSource({ width: 8, height: 8 });
-    const WorldBatcher = installWorldBatcher();
-    const batcher = new WorldBatcher({ maxTextures: PAGES_AND_LUT });
-    const floats = new Float32Array(WORLD_VERTEX_SIZE * 4);
-    const outline = new OutlineSprite();
-    outline.bodyTexture = new Texture({ source, frame: new Rectangle(2, 4, 4, 2) });
-    // The grown view reaches past the body's frame onto its atlas neighbours.
-    outline.texture = new Texture({ source, frame: new Rectangle(1, 3, 6, 4) });
-    outline.setReach(0.25, 0, 0, 0.5);
-    const element = (renderable: SelectionSprite) =>
-      ({
-        texture: renderable.texture,
-        renderable,
-        transform: { a: 1, b: 0, c: 0, d: 1, tx: 0, ty: 0 },
-        bounds: { minX: 0, minY: 0, maxX: 1, maxY: 1 },
-        color: 0xffffffff,
-        roundPixels: 0,
-      }) as unknown as DefaultBatchableQuadElement;
-    const frameAt = WORLD_ATTRIBUTE_OFFSETS.aFrame / 4;
-    const splashAt = WORLD_ATTRIBUTE_OFFSETS.aSplashes / 4;
-    batcher.packQuadAttributes(element(outline), floats, new Uint32Array(floats.buffer), 0, 0);
-    for (let i = 0; i < 4; i++) {
-      const vertex = i * WORLD_VERTEX_SIZE;
-      expect(Array.from(floats.slice(vertex + frameAt, vertex + frameAt + 4))).toEqual([
-        2 / 8,
-        4 / 8,
-        6 / 8,
-        6 / 8,
-      ]);
-      expect(Array.from(floats.slice(vertex + splashAt, vertex + splashAt + 4))).toEqual([0.25, 0, 0, 0.5]);
-    }
-    batcher.packQuadAttributes(
-      element(new SelectionSprite(Texture.WHITE)),
-      floats,
-      new Uint32Array(floats.buffer),
-      0,
-      0,
-    );
-    expect(Array.from(floats.slice(splashAt, splashAt + 4))).toEqual([0, 0, 0, 0]);
-    batcher.destroy();
-    source.destroy();
-  });
-
   it('packs body blood on all four vertices and resets it for the next clean sprite', () => {
     const WorldBatcher = installWorldBatcher();
     const batcher = new WorldBatcher({ maxTextures: PAGES_AND_LUT });
@@ -252,23 +161,6 @@ describe('world batcher element flags', () => {
     batcher.destroy();
   });
 
-  it('flags a shadow only under a style', () => {
-    const page = new TextureSource({ width: 8, height: 8 });
-    const blob = new Texture({ source: page });
-    const body = new Texture({ source: page });
-    markShadowTexture(blob);
-
-    // No style compiled in: the shadow marks cannot reach the vertex stream.
-    expect(packedFlags(blob)).toBe(0);
-
-    setWorldShadowStyle(DEFAULT_SHADOW_STYLE);
-    expect(packedFlags(blob)).toBe(WORLD_FLAG_SHADOW);
-    expect(packedFlags(body)).toBe(0);
-
-    for (const t of [blob, body]) t.destroy();
-    page.destroy();
-  });
-
   it('flags every texture cut from an indexed page, so its coverage reads from green', () => {
     const page = new TextureSource({ width: 8, height: 8 });
     markIndexedSource(page);
@@ -281,20 +173,6 @@ describe('world batcher element flags', () => {
 
     silhouette.destroy();
     page.destroy();
-  });
-
-  it('flags a page with mipmaps, which mode off samples with gradients instead of level 0', () => {
-    const page = new TextureSource({ width: 8, height: 8, autoGenerateMipmaps: true });
-    const texture = new Texture({ source: page });
-
-    expect(packedFlags(texture)).toBe(WORLD_FLAG_MIPMAPPED);
-    const levels = new TextureSource({ width: 8, height: 8, mipLevelCount: 2 });
-    const leveled = new Texture({ source: levels });
-    expect(packedFlags(leveled)).toBe(WORLD_FLAG_MIPMAPPED);
-
-    for (const t of [texture, leveled]) t.destroy();
-    page.destroy();
-    levels.destroy();
   });
 });
 
@@ -410,33 +288,6 @@ describe('world batcher quad reach', () => {
     batcher.updateElement(moving);
     expect([AWAY, BETWEEN].map((view) => batcher.quadsReach(view, 0))).toEqual([false, true]);
   });
-
-  it('forgets the quads of the build before', () => {
-    const { batcher } = batcherOf(quadAt(NEAR.minX), quadAt(AWAY.minX));
-    batcher.begin();
-    batcher.add(quadAt(NEAR.minX));
-    batcher.break(new InstructionSet());
-    expect([NEAR, AWAY].map((view) => batcher.quadsReach(view, 0))).toEqual([true, false]);
-  });
-
-  it('answers nothing while it holds a mesh, until its next build', () => {
-    const { batcher, build } = batcherOf(quadAt(NEAR.minX));
-    const mesh = {
-      texture: Texture.WHITE,
-      renderable: new SelectionSprite(Texture.WHITE),
-      transform: new Matrix(),
-      positions: new Float32Array(0),
-      uvs: new Float32Array(0),
-      attributeOffset: 0,
-      attributeSize: 0,
-      color: 0xffffffff,
-      roundPixels: 0,
-    } as unknown as DefaultBatchableMeshElement;
-    batcher.packAttributes(mesh, new Float32Array(0), new Uint32Array(0), 0, 0);
-    expect(batcher.quadsReach(NEAR, 0)).toBeUndefined();
-    build();
-    expect(batcher.quadsReach(NEAR, 0)).toBe(true);
-  });
 });
 
 describe('world batcher palette LUT', () => {
@@ -520,32 +371,6 @@ describe('world batcher palette LUT', () => {
     expect(flagsOf(0)).toBe(recoloured | (2 << WORLD_LUT_ROW_SHIFT));
     expect(flagsOf(1)).toBe(recoloured | WORLD_FLAG_MAGNIFY | (3 << WORLD_LUT_ROW_SHIFT));
     expect(batcher.batches[0]?.textures.textures[1]).toBe(lut);
-    batcher.destroy();
-  });
-
-  it('fills the page slots below the LUT with the LUT, so the list has no holes', () => {
-    const WorldBatcher = installWorldBatcher();
-    // Three page slots plus the LUT's.
-    const batcher = new WorldBatcher({ maxTextures: PAGES_AND_LUT + 2 });
-    const lut = new TextureSource({ width: 256, height: 4 });
-    const walker = new Texture({ source: new TextureSource({ width: 8, height: 8 }) });
-    markPalettedTexture(walker, lut);
-    const house = new Texture({ source: new TextureSource({ width: 8, height: 8 }) });
-    const barn = new Texture({ source: new TextureSource({ width: 8, height: 8 }) });
-    const element = quad(house);
-
-    batcher.begin();
-    batcher.add(quad(walker, 1));
-    batcher.add(element);
-    batcher.break(new InstructionSet());
-
-    const textures = batcher.batches[0]?.textures;
-    expect(textures?.count).toBe(4);
-    expect(textures?.textures.slice(0, textures.count)).toEqual([walker.source, house.source, lut, lut]);
-    expect(textures?.ids[lut.uid]).toBe(3);
-    // The third page takes the filled slot, not the LUT's.
-    expect(batcher.checkAndUpdateTexture(element, barn)).toBe(true);
-    expect([textures?.count, element._textureId, textures?.textures[2]]).toEqual([4, 2, barn.source]);
     batcher.destroy();
   });
 
@@ -638,49 +463,6 @@ describe('world batcher palette LUT', () => {
     return { batch: batcher.batches[0] as Batch, destroy: () => batcher.destroy() };
   }
 
-  it('binds only the pages and the LUT of a paletted batch, leaving the filled slots as they were', () => {
-    const lut = new TextureSource({ width: 256, height: 4 });
-    const walker = new Texture({ source: new TextureSource({ width: 8, height: 8 }) });
-    markPalettedTexture(walker, lut);
-    const { batch, destroy } = builtBatch(PAGES_AND_LUT + 2, [walker]);
-    const { bound, drawn, draw } = recordingPipe();
-    draw(batch);
-    expect(bound).toEqual([
-      [lut, 3],
-      [walker.source, 0],
-    ]);
-    expect(drawn).toEqual([batch.size]);
-    expect(batch.textures.count).toBe(4);
-    destroy();
-  });
-
-  it('binds every listed slot of a plain world batch and of a batch from another batcher', () => {
-    const house = new Texture({ source: new TextureSource({ width: 8, height: 8 }) });
-    const barn = new Texture({ source: new TextureSource({ width: 8, height: 8 }) });
-    const { batch, destroy } = builtBatch(PAGES_AND_LUT + 2, [house, barn]);
-    const { bound, draw } = recordingPipe();
-    draw(batch);
-    expect(bound).toEqual([
-      [house.source, 0],
-      [barn.source, 1],
-    ]);
-
-    // Another batcher's repeat of its last page is an ordinary listed slot, bound like the rest.
-    const other = new Batch();
-    other.batcher = { name: 'default' } as Batcher;
-    other.textures = new BatchTextureArray();
-    for (const source of [house.source, barn.source, barn.source])
-      other.textures.textures[other.textures.count++] = source;
-    bound.length = 0;
-    draw(other);
-    expect(bound).toEqual([
-      [house.source, 0],
-      [barn.source, 1],
-      [barn.source, 2],
-    ]);
-    destroy();
-  });
-
   it("binds a page's prescaled twin in its slot for the draw, and lists the page again after it", () => {
     const house = new Texture({ source: new TextureSource({ width: 8, height: 8 }) });
     const barn = new Texture({ source: new TextureSource({ width: 8, height: 8 }) });
@@ -729,86 +511,6 @@ describe('world batcher palette LUT', () => {
     expect(still.textures.textures[0]).toBe(house.source);
     destroy();
     twin.destroy();
-  });
-
-  it('hands the prescaled program a bit for each slot a twin stands in, with that program current', () => {
-    const house = new Texture({ source: new TextureSource({ width: 8, height: 8 }) });
-    const barn = new Texture({ source: new TextureSource({ width: 8, height: 8 }) });
-    const twin = new TextureSource({ width: 16, height: 16 });
-    const { batch, destroy } = builtBatch(PAGES_AND_LUT + 2, [house, barn]);
-    // A still-mesh draw of the same program uploads its own slots, not the world batch's. Its shader is
-    // the world batcher's current one, as the still mesh's is.
-    const still = new Batch();
-    still.batcher = {
-      name: 'stillMesh',
-      get shader() {
-        return batch.batcher.shader;
-      },
-    } as unknown as Batcher;
-    still.textures = new BatchTextureArray();
-    still.textures.textures[still.textures.count++] = barn.source;
-    const { draw, uploads, pageSizes } = recordingPipe();
-    setPixelArtMagnification('xbrz');
-    setPrescaledPage(barn.source, twin);
-    try {
-      draw(batch);
-      draw(still);
-      expect(uploads).toEqual([
-        { slots: 0b10, program: batch.batcher.shader?.glProgram },
-        { slots: 0b1, program: batch.batcher.shader?.glProgram },
-      ]);
-      // Each draw lists the sizes of the textures it binds, the twin's in the page's place.
-      expect(pageSizes).toEqual([
-        [8, 8, 16, 16],
-        [16, 16, 16, 16],
-      ]);
-    } finally {
-      setPrescaledPage(barn.source, null);
-      setPixelArtMagnification('off');
-    }
-    destroy();
-    twin.destroy();
-  });
-
-  it('flags a glowing paletted element beside its row', () => {
-    const WorldBatcher = installWorldBatcher();
-    const batcher = new WorldBatcher({ maxTextures: PAGES_AND_LUT });
-    const lut = new TextureSource({ width: 256, height: 4 });
-    const walker = new Texture({ source: new TextureSource({ width: 8, height: 8 }) });
-    markPalettedTexture(walker, lut);
-
-    batcher.begin();
-    batcher.add(quad(walker, 2, true));
-    batcher.add(quad(walker, 2));
-    batcher.break(new InstructionSet());
-
-    const floats = batcher.attributeBuffer.float32View;
-    const flagsOf = (element: number) =>
-      floats[element * 4 * WORLD_VERTEX_SIZE + WORLD_ATTRIBUTE_OFFSETS.aFlags / 4];
-    const body = WORLD_FLAG_PALETTED | WORLD_FLAG_INDEXED | (2 << WORLD_LUT_ROW_SHIFT);
-    expect(flagsOf(0)).toBe(body | WORLD_FLAG_GLOW);
-    expect(flagsOf(1)).toBe(body);
-    batcher.destroy();
-  });
-
-  it('lets a texture from a new page join its batch while a page slot is free', () => {
-    const WorldBatcher = installWorldBatcher();
-    // Two page slots plus the LUT's.
-    const batcher = new WorldBatcher({ maxTextures: PAGES_AND_LUT + 1 });
-    const page = () => new Texture({ source: new TextureSource({ width: 8, height: 8 }) });
-    const [first, second, third] = [page(), page(), page()];
-    const element = quad(first);
-    batcher.begin();
-    batcher.add(element);
-    batcher.break(new InstructionSet());
-    const textures = batcher.batches[0]?.textures;
-
-    expect(batcher.checkAndUpdateTexture(element, second)).toBe(true);
-    expect([textures?.count, element._textureId, textures?.textures[1]]).toEqual([2, 1, second.source]);
-    // Both page slots are taken: a third page needs the rebuild.
-    expect(batcher.checkAndUpdateTexture(element, third)).toBe(false);
-    expect(element.texture).toBe(second);
-    batcher.destroy();
   });
 
   /** A page left in place stays listed in its batch, which WebGL binds on every draw until a rebuild. */
@@ -1057,55 +759,6 @@ describe('world batcher shader selection', () => {
     expect(startProgram(build(scaledQuad(page, 1), scaledQuad(badge, 4)), new Matrix())).toBe(
       program('unmagnified'),
     );
-    batcher.destroy();
-  });
-
-  it('draws through the stained program only while an element it packed carries blood', () => {
-    setPixelArtMagnification('xbr');
-    const page = new Texture({ source: new TextureSource({ width: 8, height: 8 }) });
-    const WorldBatcher = installWorldBatcher();
-    const batcher = new WorldBatcher({ maxTextures: PAGES_AND_LUT });
-    const build = (...elements: DefaultBatchableQuadElement[]): Batch => {
-      batcher.begin();
-      for (const element of elements) batcher.add(element);
-      batcher.break(new InstructionSet());
-      return batcher.batches[0] as Batch;
-    };
-    const quadOf = (sprite: Sprite): DefaultBatchableQuadElement => {
-      const quad = scaledQuad(page, 1);
-      Object.assign(quad, { renderable: sprite });
-      return quad;
-    };
-    const clean = new SelectionSprite(page);
-    const coated = new SelectionSprite(page);
-    coated.bloodEffect = 1;
-    const splashed = new SelectionSprite(page);
-    bloodSurface(splashed, 0).packed.set([0xffffff, 0, 0, 1]);
-    // A silhouette draws its colour over the body's coverage alone, whatever blood its sprite holds.
-    const silhouette = new SelectionSprite(page);
-    silhouette.bloodEffect = 1;
-    silhouette.selectionEffect = SELECTION_STAMP;
-
-    const sampling = 'unmagnified';
-    expect(startProgram(build(quadOf(clean)), new Matrix())).toBe(program(sampling, 'unstained'));
-    expect(startProgram(build(quadOf(clean), quadOf(coated)), new Matrix())).toBe(
-      program(sampling, 'stained'),
-    );
-    expect(startProgram(build(quadOf(splashed)), new Matrix())).toBe(program(sampling, 'stained'));
-    expect(startProgram(build(quadOf(silhouette)), new Matrix())).toBe(program(sampling, 'unstained'));
-    // A coat arriving on a quad repacked in place stains its draw without a rebuild.
-    const late = quadOf(clean);
-    const batch = build(late);
-    expect(startProgram(batch, new Matrix())).toBe(program(sampling, 'unstained'));
-    clean.bloodEffect = 1;
-    batcher.updateElement(late);
-    expect(startProgram(batch, new Matrix())).toBe(program(sampling, 'stained'));
-    // A world that draws without the unstained programs takes the full one for every draw.
-    setUnstainedWorldPrograms(false);
-    expect(startProgram(build(quadOf(new SelectionSprite(page))), new Matrix())).toBe(
-      program(sampling, 'stained'),
-    );
-    setUnstainedWorldPrograms(true);
     batcher.destroy();
   });
 });

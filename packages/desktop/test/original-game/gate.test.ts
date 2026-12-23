@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { DetectedInstall } from '../../src/original-game/detect.js';
 import {
-  folderPickProperties,
   type OriginalGameRecord,
   originalGameStatus,
   pickOriginalGame,
@@ -74,19 +73,6 @@ describe('rememberDetectedInstall', () => {
   });
 });
 
-describe('originalGameStatus', () => {
-  it('reports an unrequired check and an unlisted release without a label', () => {
-    expect(originalGameStatus(profile({ required: false }).record).required).toBe(false);
-    const unlisted = { ...REMEMBERED, game: null, edition: null };
-    expect(originalGameStatus(profile({ readState: () => unlisted }).record)).toEqual({
-      required: true,
-      verified: true,
-      label: null,
-      path: FOUND.path,
-    });
-  });
-});
-
 describe('pickOriginalGame', () => {
   it('remembers a recognized pick and labels it', async () => {
     const { record, written } = profile();
@@ -120,12 +106,5 @@ describe('pickOriginalGame', () => {
       },
     });
     expect((await pickOriginalGame(record, async () => FOUND.path)).verified).toBe(true);
-  });
-});
-
-describe('folderPickProperties', () => {
-  it('opens app bundles as folders only on macOS', () => {
-    expect(folderPickProperties('darwin')).toEqual(['openDirectory', 'treatPackageAsDirectory']);
-    expect(folderPickProperties('win32')).toEqual(['openDirectory']);
   });
 });

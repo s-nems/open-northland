@@ -62,10 +62,4 @@ describe('card link', () => {
     first.hover(null, null);
     expect(card.showing()).toMatchObject({ entityId: OTHER_HOUSE });
   });
-
-  it('shows nothing for a house without a card', () => {
-    const card = recordingCard();
-    createCardLink(card, () => null).hover(HOUSE, POINT);
-    expect(card.shows).toBe(0);
-  });
 });

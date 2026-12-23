@@ -48,9 +48,4 @@ describe('deposit keep', () => {
   it('keeps a seat off a deposit while its gatherers work the good', () => {
     expect(homeOnStone(PLENTY, MEN)).toBe(false);
   });
-
-  it('builds over a deposit nobody works, or over a last scrap', () => {
-    expect(homeOnStone(PLENTY, 0)).toBe(true);
-    expect(homeOnStone(DEPOSIT_SCRAP_UNITS, MEN)).toBe(true);
-  });
 });

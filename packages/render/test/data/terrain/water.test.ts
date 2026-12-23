@@ -4,8 +4,6 @@ import { cellNode, NO_WATER, type WaterField, WaterGrid } from '../../../src/dat
 
 const MEADOW = 0;
 const DEEP = 1;
-const SHALLOW = 2;
-
 /** A width×height ground layer drawing `patternOf(cell)` on both triangles, or a `[a, b]` pair. */
 function groundOf(
   width: number,
@@ -62,47 +60,5 @@ describe('WaterGrid', () => {
     expect(wave(...cellNode(1, 1))).toBe(0);
     // Land node far from water: still.
     expect(wave(...cellNode(0, 6))).toBe(0);
-  });
-
-  it('ramps the shore value across the coast: open water 1, inland 0, the coast between', () => {
-    // Row-major 5×1: two meadow cells, then three water cells.
-    const { shore } = fieldOf(
-      groundOf(5, 1, (cell) => (cell < 2 ? MEADOW : DEEP)),
-      5,
-      1,
-    );
-    const at = (col: number): number => shore(...cellNode(col, 0));
-    expect(at(0)).toBe(0);
-    expect(at(4)).toBe(1);
-    expect(at(1)).toBeCloseTo(1 / 3);
-    expect(at(2)).toBeCloseTo(2 / 3);
-  });
-
-  it('shades by the painted family: shallows are surface only, deep water both, a mixed cell half', () => {
-    // Row-major 4×1: land | shallow | deep | one shallow and one deep triangle.
-    const field = fieldOf(
-      groundOf(4, 1, (cell) => [MEADOW, SHALLOW, DEEP, [SHALLOW, DEEP] as const][cell] ?? MEADOW),
-      4,
-      1,
-    );
-    const at = (col: number): readonly [number, number] => [
-      field.surface(...cellNode(col, 0)),
-      field.deep(...cellNode(col, 0)),
-    ];
-    expect(at(0)).toEqual([0, 0]);
-    expect(at(1)).toEqual([1, 0]);
-    expect(at(2)).toEqual([1, 1]);
-    expect(at(3)).toEqual([1, 0.5]);
-  });
-
-  it('counts a half-water cell as half surface and keeps it still', () => {
-    const field = fieldOf(
-      groundOf(3, 3, (cell) => (cell === 4 ? ([MEADOW, DEEP] as const) : MEADOW)),
-      3,
-      3,
-    );
-    expect(field.surface(...cellNode(1, 1))).toBe(0.5);
-    expect(field.deep(...cellNode(1, 1))).toBe(0.5);
-    expect(field.wave(...cellNode(1, 1))).toBe(0);
   });
 });

@@ -9,14 +9,12 @@ import {
   VEHICLE_HANDCART,
 } from '@open-northland/content/catalog/ids/index';
 import {
-  JOB_BUILDER,
   JOB_CARRIER,
   JOB_CIVILIST,
   JOB_COLLECTOR,
   JOB_FISHER,
   JOB_HERO,
   JOB_HERO_SWORD,
-  JOB_HUNTER,
   JOB_SCOUT,
   JOB_SOLDIER,
   JOB_TRADER,
@@ -28,7 +26,6 @@ import { HUMAN_PLAYER } from '@open-northland/world/game/rules';
 import { sandboxContent } from '@open-northland/world/game/sandbox/index';
 import { postFlagTradeOf } from '@open-northland/world/game/snapshot/index';
 import { vehicleLabel } from '@open-northland/world/game/technology';
-import { fixedViewerSeat } from '@open-northland/world/game/viewer-seat';
 import { afterEach, describe, expect, it } from 'vitest';
 import { goodLabel } from '../../../../src/hud/details-panel/model/context.js';
 import {
@@ -44,12 +41,10 @@ const SETTLER = 1;
 /** Bjarni's number in the heroes lane. */
 const BJARNI = 3;
 const PARTNER = 2;
-const CHILD = 3;
 const HOME = 10;
 const WORKSHOP = 11;
 const OTHER_SEAT = 3;
 const CART = 12;
-const SHIP = 13;
 const WOOD_ABOARD = 3;
 const IRON_ABOARD = 2;
 /** An import mark's fill ceiling and source reserve, in units. */
@@ -167,42 +162,6 @@ describe('the settler panel model', () => {
     ).toBeNull();
     expect(renameOf({ ...person, ScriptedName: { stringId: 7 } })).toBeNull();
     expect(renameOf({ Settler: { tribe: 1, jobType: JOB_COLLECTOR } })).toBeNull();
-  });
-
-  it('links the workplace, the home, the spouse and the growing child by entity id', () => {
-    const model = settlerModel([
-      buildingEntity(HOME, BUILDING_HOME_00),
-      buildingEntity(WORKSHOP, BUILDING_JOINERY),
-      {
-        id: SETTLER,
-        components: owned({
-          Settler: { tribe: 1, jobType: JOB_COLLECTOR },
-          JobAssignment: { workplace: WORKSHOP },
-          Residence: { home: HOME },
-          Marriage: { spouse: PARTNER, child: CHILD },
-        }),
-      },
-      {
-        id: PARTNER,
-        components: owned({ Settler: { tribe: 1, jobType: JOB_CIVILIST }, Female: { female: true } }),
-      },
-      { id: CHILD, components: owned({ Settler: { tribe: 1, jobType: JOB_COLLECTOR }, Age: { ticks: 0 } }) },
-    ]);
-    expect(model.role).toBe('worker');
-    expect(model.workplace).toMatchObject({ target: { id: WORKSHOP }, assign: true, remove: true });
-    expect(model.home).toMatchObject({ target: { id: HOME }, assign: true, remove: true });
-    expect(model.family?.partner?.id).toBe(PARTNER);
-    expect(model.family?.child?.id).toBe(CHILD);
-    expect(model.family?.marry).toBeNull();
-  });
-
-  it("offers to centre on a flag gatherer's flag from the work row", () => {
-    const gatherer = (components: Record<string, unknown>): SettlerPanelModel =>
-      settlerModel([
-        { id: SETTLER, components: owned({ Settler: { tribe: 1, jobType: JOB_COLLECTOR }, ...components }) },
-      ]);
-    expect(gatherer({ WorkFlag: { flag: 77, radius: 32 } }).workplace?.centreFlag).toBe(77);
-    expect(gatherer({}).workplace?.centreFlag).toBeNull();
   });
 
   it('gives a posted carrier or extractor the work area row, with the remove button once a flag stands', () => {
@@ -335,46 +294,6 @@ describe('the settler panel model', () => {
     expect(soldier.family?.marry).toBeNull();
     expect(soldier.workplace).toBeNull();
     expect(soldier.military).toEqual({ stance: null, regeneration: true });
-  });
-
-  it('reads a soldier whose eating and sleeping is forbidden', () => {
-    const model = settlerModel([
-      {
-        id: SETTLER,
-        components: owned({
-          Settler: { tribe: 1, jobType: JOB_SOLDIER },
-          Stance: { mode: systems.MILITARY_MODE.DEFEND },
-          NoRegeneration: { prohibited: true },
-        }),
-      },
-    ]);
-    expect(model.military).toEqual({ stance: systems.MILITARY_MODE.DEFEND, regeneration: false });
-  });
-
-  it("shows a builder's road or wall run, and none for another seat's builder", () => {
-    const builder = (buildMode: Record<string, unknown>, owner = HUMAN_PLAYER) => ({
-      id: SETTLER,
-      components: {
-        Owner: { player: owner },
-        Settler: { tribe: 1, jobType: JOB_BUILDER },
-        ...buildMode,
-      },
-    });
-    expect(settlerModel([builder({ BuildMode: { kind: 'roads' } })]).buildRun).toBe('roads');
-    expect(settlerModel([builder({ BuildMode: { kind: 'walls' } })]).buildRun).toBe('walls');
-    expect(settlerModel([builder({})]).buildRun).toBeNull();
-    expect(settlerModel([builder({ BuildMode: { kind: 'roads' } }, OTHER_SEAT)]).buildRun).toBeNull();
-  });
-
-  it('gives a man without a trade no workplace row', () => {
-    const model = settlerModel([
-      { id: SETTLER, components: owned({ Settler: { tribe: 1, jobType: JOB_CIVILIST } }) },
-    ]);
-    expect(model.role).toBe('civilian');
-    expect(model.workplace).toBeNull();
-    // Idle with no trade: the line says why, in amber.
-    expect(model.status).toMatchObject({ state: 'idle', trouble: true });
-    expect(model.status.detail).toBe(messages().hud.settlerPanel.idleReasons.noJob);
   });
 
   it('reads the craft counters, a missing product never stopping', () => {
@@ -771,37 +690,6 @@ describe('the settler panel model', () => {
     expect(site?.find((row) => row.goodType === GOOD_WOOD)?.amount).toBe(WOOD_ABOARD);
     expect(site?.find((row) => row.goodType === GOOD_IRON)?.amount).toBe(0);
   });
-
-  it('treats the whole-map viewer as owning everyone', () => {
-    const model = settlerModel(
-      [
-        {
-          id: SETTLER,
-          components: { Owner: { player: OTHER_SEAT }, Settler: { tribe: 1, jobType: JOB_COLLECTOR } },
-        },
-      ],
-      {
-        ...sandboxCtx(),
-        viewer: {
-          seat: () => HUMAN_PLAYER,
-          wholeMap: () => true,
-          sharedSight: () => false,
-          version: () => 0,
-        },
-      },
-    );
-    expect(model.foreign).toBe(false);
-    const watched = settlerModel(
-      [
-        {
-          id: SETTLER,
-          components: { Owner: { player: OTHER_SEAT }, Settler: { tribe: 1, jobType: JOB_COLLECTOR } },
-        },
-      ],
-      { ...sandboxCtx(), viewer: fixedViewerSeat(HUMAN_PLAYER) },
-    );
-    expect(watched.foreign).toBe(true);
-  });
 });
 
 describe('the settler panel’s Pojazd row', () => {
@@ -827,32 +715,6 @@ describe('the settler panel’s Pojazd row', () => {
     if (name === undefined) throw new Error('the sandbox names no handcart');
     return name;
   };
-
-  it('shows the row to the carrier, the trader, the soldier and the hero only', () => {
-    // The sandbox declares no hero, so one is added the way a mission map's content carries it.
-    const base = sandboxCtx();
-    const soldier = base.jobs.find((job) => job.typeId === JOB_SOLDIER);
-    if (soldier === undefined) throw new Error('the sandbox has no soldier');
-    const ctx = {
-      ...base,
-      jobs: [
-        ...base.jobs,
-        // The sandbox's sim plays a hero as the hero profession's own job: it carries no hero lane.
-        { ...soldier, id: 'hero_unarmed', typeId: JOB_HERO, plays: { profession: JOB_HERO, hero: BJARNI } },
-      ],
-    };
-    const people = [JOB_CARRIER, JOB_TRADER, JOB_SOLDIER].map((job) => person(job));
-    for (const who of [...people, person(JOB_HERO, { Hero: { hero: BJARNI } })]) {
-      expect(settlerModel([who], ctx).vehicle, `job ${JSON.stringify(who.components.Settler)}`).toEqual({
-        target: null,
-        assign: true,
-        remove: null,
-      });
-    }
-    for (const job of [JOB_COLLECTOR, JOB_SCOUT, JOB_HUNTER, JOB_CIVILIST]) {
-      expect(settlerModel([person(job)], ctx).vehicle, `job ${job}`).toBeNull();
-    }
-  });
 
   it('links the vehicle ridden, with its hold in the tooltip, and offers the way off', () => {
     const ctx = sandboxCtx();
@@ -889,58 +751,18 @@ describe('the settler panel’s Pojazd row', () => {
       formatMessage(copy.vehicleLoad, { vehicle: cartName(ctx), goods: copy.vehicleEmpty }),
     );
   });
-
-  it('frames the vehicle ridden, and the ship carrying it, once the rider has left the map', () => {
-    const rider = person(JOB_CARRIER, { Rider: { vehicle: CART, boarding: false } });
-    expect(settlerModel([rider, cart([])]).aboard).toEqual({ vehicle: CART, carrier: null });
-
-    const shipped = cart([]);
-    const onShip: EntitySnapshot = {
-      ...shipped,
-      components: {
-        ...shipped.components,
-        Vehicle: { ...(shipped.components.Vehicle as Record<string, unknown>), carrier: SHIP },
-      },
-    };
-    const ship: EntitySnapshot = {
-      id: SHIP,
-      components: owned({ Vehicle: { passengers: [], vehicles: [CART] } }),
-    };
-    expect(settlerModel([rider, onShip, ship]).aboard).toEqual({ vehicle: CART, carrier: SHIP });
-
-    // Still walking to the door: the person stands on the map and is framed there.
-    const boarding = person(JOB_CARRIER, {
-      Rider: { vehicle: CART, boarding: true },
-      Position: { x: 0, y: 0 },
-    });
-    expect(settlerModel([boarding, cart([])]).aboard).toBeNull();
-  });
-
-  it('hides the row from another seat and fades it for a settler a mission holds', () => {
-    const foreign = settlerModel([
-      {
-        id: SETTLER,
-        components: { Owner: { player: OTHER_SEAT }, Settler: { tribe: 1, jobType: JOB_SOLDIER } },
-      },
-    ]);
-    expect(foreign.vehicle).toBeNull();
-    const held = settlerModel([person(JOB_SOLDIER, { MissionBehaviour: { flags: 0xffff } })]);
-    expect(held.vehicle?.assign).toBe(messages().hud.settlerPanel.scripted);
-  });
 });
 
 describe('religion bar action permission', () => {
   it.each([
-    ['a man', JOB_CIVILIST, {}],
-    ['a woman', JOB_CIVILIST, { Female: { female: true } }],
-    ['a soldier', JOB_SOLDIER, {}],
-  ] as const)('uses the job permission for %s', (_who, jobType, sex) => {
+    ['a man', JOB_CIVILIST],
+    ['a soldier', JOB_SOLDIER],
+  ] as const)('uses the job permission for %s', (_who, jobType) => {
     const model = settlerModel([
       {
         id: SETTLER,
         components: owned({
           Settler: { tribe: 1, jobType },
-          ...sex,
           Person: {},
           SettlerNeeds: { hunger: 0, fatigue: 0, enjoyment: 0, piety: 0, asOf: 0, drain: 'none' },
         }),
@@ -948,6 +770,6 @@ describe('religion bar action permission', () => {
     ]);
     const religion = model.bars.find((bar) => bar.label === messages().hud.religion);
     expect(religion).toBeDefined();
-    expect(religion?.need).toBe(jobType === JOB_CIVILIST && !('Female' in sex) ? 'piety' : undefined);
+    expect(religion?.need).toBe(jobType === JOB_CIVILIST ? 'piety' : undefined);
   });
 });

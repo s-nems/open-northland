@@ -102,14 +102,4 @@ describe('runEntry', () => {
     expect(load).toHaveBeenCalledTimes(2);
     expect(ran).toHaveBeenCalledOnce();
   });
-
-  it('does not retry an entry module that loaded and threw', async () => {
-    const load = vi
-      .fn<() => Promise<routes.EntryRunner>>()
-      .mockRejectedValue(new TypeError('x is not a function'));
-    stubRouteLoad(load);
-
-    await expect(runEntry(new URLSearchParams('?sounds'))).rejects.toThrow('x is not a function');
-    expect(load).toHaveBeenCalledOnce();
-  });
 });

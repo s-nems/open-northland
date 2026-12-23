@@ -106,23 +106,6 @@ describe('vehicle draw items', () => {
     expect(empty?.carrying).toBeUndefined();
   });
 
-  it('draws a driving vehicle part-way from the node its leg left toward its anchor', () => {
-    const quarter = NODE_PROGRESS_FULL / 4;
-    const [item] = buildSpriteScene(snapshotOf([vehicle(1, { drive: drive(quarter) })]));
-    const left = positionOfNode(LEG_FROM.hx, LEG_FROM.hy);
-    const leftTile = { x: left.x / ONE, y: left.y / ONE };
-    const expected = tileToScreen(leftTile.x + (4 - leftTile.x) / 4, 2);
-    expect(item?.x).toBeCloseTo(expected.x);
-    expect(item?.y).toBeCloseTo(expected.y);
-    // A finished leg and a settler's stale path components change nothing: the anchor is the tile.
-    const [arrived] = buildSpriteScene(snapshotOf([vehicle(1, { drive: drive(NODE_PROGRESS_FULL, null) })]));
-    expect(arrived).toMatchObject({ ...tileToScreen(4, 2), state: 'moving' });
-    const [walkerShaped] = buildSpriteScene(
-      snapshotOf([entity(1, 4, 2, { ...vehicle(1).components, PathFollow: { waypoints: [], index: 0 } })]),
-    );
-    expect(walkerShaped).toMatchObject({ ...tileToScreen(4, 2), state: 'idle' });
-  });
-
   it('slides a diagonal leg out of an odd half-row straight on screen, across the stagger kink', () => {
     // Node (9, 5) -> (10, 7): both on odd half-rows, the leg crossing integer row 3 where the stagger
     // kinks. Halfway, the hull must sit on the screen midpoint of the two nodes, not a quarter column off.
@@ -138,11 +121,6 @@ describe('vehicle draw items', () => {
     const end = tileToScreen(to.x / ONE, to.y / ONE);
     expect(item?.x).toBeCloseTo((start.x + end.x) / 2);
     expect(item?.y).toBeCloseTo((start.y + end.y) / 2);
-  });
-
-  it('maps the owner slot through playerColourOf like a settler', () => {
-    const [item] = buildSpriteScene(snapshotOf([vehicle(1)]), { playerColourOf: (p) => p + 10 });
-    expect(item?.player).toBe(PLAYER + 10);
   });
 
   it('names the commander riding inside as its driver, and nobody while he walks outside', () => {

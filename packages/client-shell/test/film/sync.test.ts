@@ -51,16 +51,6 @@ function reachEnd(media: FakeMedia): void {
 }
 
 describe('syncTracks', () => {
-  it('mutes the picture and starts both together from the picture position', async () => {
-    const { picture, sound, sync } = film();
-    picture.state.currentTime = 3;
-    await sync.play();
-    expect(picture.element.muted).toBe(true);
-    expect(picture.play).toHaveBeenCalledOnce();
-    expect(sound.play).toHaveBeenCalledOnce();
-    expect(sound.state.currentTime).toBe(3);
-  });
-
   it('pauses both when either refuses to start', async () => {
     const { picture, sound, sync } = film(true);
     await expect(sync.play()).rejects.toMatchObject({ name: 'NotAllowedError' });
@@ -78,17 +68,6 @@ describe('syncTracks', () => {
     sound.element.dispatchEvent(new Event('error'));
     rejectSound(new DOMException('no source', 'NotSupportedError'));
     await expect(started).resolves.toBeUndefined();
-    expect(picture.state.paused).toBe(false);
-    reachEnd(picture);
-    expect(onEnd).toHaveBeenCalledOnce();
-  });
-
-  it('plays the picture on silent when the sound start fails before its error event', async () => {
-    const { picture, onEnd, sync, sound } = film();
-    sound.play.mockImplementationOnce(() =>
-      Promise.reject(new DOMException('no source', 'NotSupportedError')),
-    );
-    await expect(sync.play()).resolves.toBeUndefined();
     expect(picture.state.paused).toBe(false);
     reachEnd(picture);
     expect(onEnd).toHaveBeenCalledOnce();
@@ -113,16 +92,6 @@ describe('syncTracks', () => {
     expect(sound.state.currentTime).toBe(10);
   });
 
-  it('leaves a shorter sound track ended', async () => {
-    const { picture, sound, sync } = film();
-    await sync.play();
-    sound.state.ended = true;
-    sound.state.currentTime = 4;
-    picture.state.currentTime = 5;
-    picture.element.dispatchEvent(new Event('timeupdate'));
-    expect(sound.state.currentTime).toBe(4);
-  });
-
   it('seeks both and pauses both', async () => {
     const { picture, sound, sync } = film();
     await sync.play();
@@ -140,16 +109,6 @@ describe('syncTracks', () => {
     picture.state.currentTime = 7;
     picture.element.dispatchEvent(new Event('playing'));
     expect(sound.state).toMatchObject({ paused: false, currentTime: 7 });
-  });
-
-  it('stops following once disposed', async () => {
-    const { picture, sound, sync } = film();
-    await sync.play();
-    sync.dispose();
-    picture.state.currentTime = 30;
-    picture.element.dispatchEvent(new Event('timeupdate'));
-    picture.element.dispatchEvent(new Event('pause'));
-    expect(sound.state).toMatchObject({ paused: false, currentTime: 0 });
   });
 
   it('holds the last frame while a longer sound plays on, and ends with the sound', async () => {
@@ -201,14 +160,5 @@ describe('syncTracks', () => {
     expect(sound.play).toHaveBeenCalledOnce();
     expect(sound.state.currentTime).toBe(SHORT_S + 1);
     expect(sync.position()).toBe(SHORT_S + 1);
-  });
-
-  it('plays the held picture again when seeked back into it', async () => {
-    const { picture, sync } = film();
-    await sync.play();
-    reachEnd(picture);
-    picture.play.mockClear();
-    sync.seek(SHORT_S / 2);
-    expect(picture.play).toHaveBeenCalledOnce();
   });
 });

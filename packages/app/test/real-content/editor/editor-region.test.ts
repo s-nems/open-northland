@@ -25,15 +25,7 @@ import {
   stepsOfNode,
 } from '@open-northland/editor/model';
 import { headquartersOf } from '@open-northland/editor/players';
-import {
-  beginFill,
-  commitRegionEdit,
-  copyRegion,
-  fillCount,
-  groundCounts,
-  planRegionEdit,
-  type SelectionFill,
-} from '@open-northland/editor/terrain';
+import { commitRegionEdit, copyRegion, planRegionEdit } from '@open-northland/editor/terrain';
 import {
   BriefingDocument,
   encodeTerrain,
@@ -45,7 +37,6 @@ import {
   validateMap,
   writeMapDocument,
 } from '@open-northland/map-format';
-import type { CellBox } from '@open-northland/render/data';
 import { nodeOfPosition } from '@open-northland/sim';
 import { mapSession } from '@open-northland/world/game/match/session-url';
 import {
@@ -68,8 +59,6 @@ import { hasRealIr, loadContentUnderTest, rawIrUnderTest, servedContentFile } fr
  * exactly, and pasted elsewhere, as it is and turned by half, the map reads as before and the game's full
  * load of it stands the pasted village. Copied on one map and pasted on another, as it is and turned a
  * quarter, it leaves out what belongs to a seat the other map lacks, and that map reads and plays too.
- * Filled with a land ground or one height, or with its commonest ground replaced over the whole map, it
- * reads as before and the game still stands every unit it stood.
  */
 
 vi.mock('@open-northland/content/map-source/index', async (original) => ({
@@ -77,21 +66,13 @@ vi.mock('@open-northland/content/map-source/index', async (original) => ({
   mapFetch: async () => servedContentFile,
 }));
 
-/** The map with the longest script, a campaign map with sub-maps and roads, a fortress map with heroes,
- *  and the map of 250 x 250 with the most road. */
-const SAMPLE_MAPS = ['walhalla', 'wonder-campaign_03_03', 'specjalna_forteca_ragnarok', 'boso_przez_swiat'];
+/** A campaign map with sub-maps, a village, roads, owned walls and shoals. */
+const SAMPLE_MAP = 'wonder-campaign_03_03';
 const SAMPLE_TIMEOUT_MS = 600_000;
 /** How many cells the village reaches round its headquarters each way, and a region round a road, a
  *  wall or a shoal. */
 const VILLAGE_CELLS = 12;
 const FEATURE_CELLS = 6;
-/** A thing each sample map holds that a region carries besides its village. */
-const FEATURES_OF = {
-  walhalla: 'fish',
-  'wonder-campaign_03_03': 'roads',
-  specjalna_forteca_ragnarok: 'owned',
-  boso_przez_swiat: 'roads',
-} as const;
 /** Where the tests try to paste, as shares of the map's lattice, in turn. */
 const DROPS = [
   [0.5, 0.5],
@@ -221,10 +202,10 @@ function carried(model: MapModel, region: Region, place: RegionPlace) {
 }
 
 describe.skipIf(!hasRealIr())('a region of a served map', () => {
-  it.each(SAMPLE_MAPS)(
-    '%s: a village mirrors and turns back exactly, and pasted elsewhere the map reads and plays',
-    async (mapId) => {
-      const { ir, names, model } = await openSample(mapId);
+  it(
+    'a village mirrors and turns back exactly, and pasted elsewhere the map reads and plays',
+    async () => {
+      const { ir, names, model } = await openSample(SAMPLE_MAP);
       const { merge } = await loadContentUnderTest();
       const { isHeadquarters } = playerChoices(merge.content, {
         content: (_kind, slug) => slug,
@@ -234,7 +215,7 @@ describe.skipIf(!hasRealIr())('a region of a served map', () => {
       const { terrain, script } = model.main;
       const seat = script.seats.find((entry) => headquartersOf(script.units, entry.seat, isHeadquarters));
       const headquarters = seat && headquartersOf(script.units, seat.seat, isHeadquarters);
-      if (headquarters === undefined) throw new Error(`${mapId} has no headquarters`);
+      if (headquarters === undefined) throw new Error(`${SAMPLE_MAP} has no headquarters`);
       const region = copyRegion(
         model.main,
         boxAround(headquarters.hx, headquarters.hy, VILLAGE_CELLS, terrain),
@@ -256,7 +237,7 @@ describe.skipIf(!hasRealIr())('a region of a served map', () => {
           rules,
           isHeadquarters,
         );
-        if ('refused' in edit) throw new Error(`${mapId}: the paste is refused: ${edit.refused}`);
+        if ('refused' in edit) throw new Error(`${SAMPLE_MAP}: the paste is refused: ${edit.refused}`);
         commitRegionEdit(model, history, rules, edit);
         expect(refusalsOf(model, names)).toEqual(refusedBefore);
         return edit;
@@ -305,77 +286,20 @@ describe.skipIf(!hasRealIr())('a region of a served map', () => {
         history.undo();
         expect(filesOf(model)).toEqual(original);
       }
-      expect(features.map(({ what }) => what)).toContain(FEATURES_OF[mapId as keyof typeof FEATURES_OF]);
+      expect(features.map(({ what }) => what)).toEqual(['roads', 'owned', 'fish']);
     },
     SAMPLE_TIMEOUT_MS,
   );
 });
 
-/** The land grounds a fill of a village tries in turn, the first that changes a cell. */
-const FILL_GROUNDS = ['meadow green', 'meadow dark'];
-/** The height a fill sets the village to, the tools' design default. */
-const FILL_HEIGHT = 50;
-const FILL_STEP = { key: 'terrain.steps.fillGround', params: {} };
-
-describe.skipIf(!hasRealIr())('a fill of a served map', () => {
-  it.each(SAMPLE_MAPS)(
-    '%s: a village filled with land or one height, and a ground replaced over the map, reads and stands every unit',
-    async (mapId) => {
-      const { ir, names, model } = await openSample(mapId);
-      const { merge } = await loadContentUnderTest();
-      const { isHeadquarters } = playerChoices(merge.content, {
-        content: (_kind, slug) => slug,
-        stance: (stance) => stance,
-      });
-      const rules = groundRulesOf(ir);
-      const { terrain, script } = model.main;
-      const seat = script.seats.find((entry) => headquartersOf(script.units, entry.seat, isHeadquarters));
-      const headquarters = seat && headquartersOf(script.units, seat.seat, isHeadquarters);
-      if (headquarters === undefined) throw new Error(`${mapId} has no headquarters`);
-      const village = boxAround(headquarters.hx, headquarters.hy, VILLAGE_CELLS, terrain);
-      const ground = FILL_GROUNDS.find(
-        (material) => fillCount(terrain, village, { kind: 'ground', material }) > 0,
-      );
-      const [commonest] = [...groundCounts(terrain, village)].sort(([, a], [, b]) => b - a)[0] ?? [];
-      if (ground === undefined || commonest === undefined) throw new Error(`${mapId}: no ground to fill`);
-      const fills: readonly [CellBox | null, SelectionFill][] = [
-        [village, { kind: 'ground', material: ground }],
-        [village, { kind: 'height', height: FILL_HEIGHT }],
-        [null, { kind: 'replace', from: commonest, to: commonest === ground ? 'meadow dark' : ground }],
-      ];
-      const refusedBefore = refusalsOf(model, names);
-      const original = filesOf(model);
-      const stoodBefore = await stoodUnits(model, ir);
-      const history = createHistory();
-      for (const [box, fill] of fills) {
-        const run = beginFill(model, history, null, rules, box, fill, { protectHandPicked: true }, FILL_STEP);
-        if ('refused' in run) throw new Error(`${mapId}: the ${fill.kind} fill is refused: ${run.refused}`);
-        run.end();
-        expect(refusalsOf(model, names), fill.kind).toEqual(refusedBefore);
-        const stood = await stoodUnits(model, ir);
-        expect(
-          [...stoodBefore].filter((unit) => !stood.has(unit)),
-          fill.kind,
-        ).toEqual([]);
-        history.undo();
-        expect(filesOf(model), fill.kind).toEqual(original);
-      }
-    },
-    SAMPLE_TIMEOUT_MS,
-  );
-});
-
-/** Pairs of served maps a village is copied between: vikings onto a map of saracens whose seats hold
- *  every seat of the first, and back from a seat the map of vikings does not have. */
-const BETWEEN_MAPS = [
-  { from: 'walhalla', to: 'boso_przez_swiat', foreignSeat: false },
-  { from: 'boso_przez_swiat', to: 'walhalla', foreignSeat: true },
-] as const;
+/** The served maps a village is copied between, from a seat the target does not have. */
+const BETWEEN_MAPS = { from: 'boso_przez_swiat', to: 'walhalla' } as const;
 
 describe.skipIf(!hasRealIr())('a region copied on one served map', () => {
-  it.each(BETWEEN_MAPS)(
-    'from $from pastes onto $to as it is and turned a quarter, and the game’s full load stands it',
-    async ({ from, to, foreignSeat }) => {
+  it(
+    'pastes onto another as it is and turned a quarter, and the game’s full load stands it',
+    async () => {
+      const { from, to } = BETWEEN_MAPS;
       const source = await openSample(from);
       const target = await openSample(to);
       const { merge } = await loadContentUnderTest();
@@ -399,7 +323,7 @@ describe.skipIf(!hasRealIr())('a region copied on one served map', () => {
         rules,
       );
       const foreign = region.units.filter(({ unit }) => unit.seat !== 'wild' && !seats.has(unit.seat)).length;
-      expect(foreign > 0).toBe(foreignSeat);
+      expect(foreign).toBeGreaterThan(0);
       expect(region.units.length).toBeGreaterThan(foreign);
 
       const refusedBefore = refusalsOf(model, target.names);

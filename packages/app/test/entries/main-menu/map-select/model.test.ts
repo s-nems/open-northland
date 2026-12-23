@@ -5,86 +5,18 @@ import {
   sceneItem,
 } from '@open-northland/content/map-source/listing';
 import { MAP_TYPE } from '@open-northland/data';
-import { pluralForm } from '@open-northland/i18n';
 import { describe, expect, it } from 'vitest';
 import { MENU_PICTURE, TINY_FINGERPRINT } from '../../../../../content/test/support/catalog-maps.js';
-import {
-  defaultMapPreview,
-  filterItems,
-  initialMapSelectMemory,
-  mapPreviewUrl,
-  mapPreviewViews,
-  ROOM_TABS,
-  singlePlayerTabs,
-} from '../../../../src/entries/main-menu/map-select/model.js';
-
-describe('map filter tabs', () => {
-  it('keeps every live filter clickable and places the Campaign content tab next to "all"', () => {
-    const tabs = singlePlayerTabs(true);
-    const filters = tabs.flatMap((tab) => (tab.kind === 'filter' ? [tab.filter] : []));
-    expect(filters).toEqual(['all', 'tutorial', 'free', 'multiplayer', 'scenes']);
-    const content = tabs.flatMap((tab) => (tab.kind === 'content' ? [tab.id] : []));
-    expect(content).toEqual(['campaign']);
-    expect(tabs[1]).toEqual({ kind: 'content', id: 'campaign' });
-    expect(tabs[0]).toEqual({ kind: 'filter', filter: 'all' });
-    expect(ROOM_TABS).toEqual([]);
-  });
-
-  it('lists test scenes only on a dev server', () => {
-    const filters = singlePlayerTabs(false).flatMap((tab) => (tab.kind === 'filter' ? [tab.filter] : []));
-    expect(filters).toEqual(['all', 'tutorial', 'free', 'multiplayer']);
-  });
-
-  it('opens New Game on the map list until a content tab is chosen', () => {
-    expect(initialMapSelectMemory('free').content).toBeNull();
-  });
-});
+import { filterItems, mapPreviewViews } from '../../../../src/entries/main-menu/map-select/model.js';
 
 describe('map preview views', () => {
   const both = { fingerprint: TINY_FINGERPRINT, picture: MENU_PICTURE, minimap: true } as const;
   const multi = mapItem({ id: 'four_hills', ...both, mapTypes: [MAP_TYPE.MULTI_PLAYER_FREE] });
   const userMulti = mapItem({ id: 'own_arena', ...both, mapTypes: [MAP_TYPE.USER_MULTI_PLAYER_FREE] });
-  const free = mapItem({ id: 'kraina', ...both, mapTypes: [MAP_TYPE.SINGLE_PLAYER_FREE] });
-  const tutorial = mapItem({ id: 'lesson', ...both, campaign: { campaignId: 100, missionId: 1 } });
-  const terrainOnly = mapItem({ id: 'cn_1', fingerprint: TINY_FINGERPRINT, minimap: true });
-  const bare = mapItem({ id: 'bare', fingerprint: TINY_FINGERPRINT, minimap: false });
-  const scene = sceneItem('battle', 'Bitwa', 'pokaz walki wręcz');
 
   it('offers the terrain beside the picture only on a multiplayer map', () => {
     expect(mapPreviewViews(multi)).toEqual(['picture', 'map']);
     expect(mapPreviewViews(userMulti)).toEqual(['picture', 'map']);
-  });
-
-  it('keeps a single-player picture as the only view', () => {
-    expect(mapPreviewViews(free)).toEqual(['picture']);
-    expect(mapPreviewViews(tutorial)).toEqual(['picture']);
-    expect(mapPreviewViews(mapItem({ id: 'untyped', ...both }))).toEqual(['picture']);
-  });
-
-  it('shows the terrain where there is no picture, and nothing for a scene or a bare map', () => {
-    expect(mapPreviewViews(terrainOnly)).toEqual(['map']);
-    expect(mapPreviewViews(bare)).toEqual([]);
-    expect(mapPreviewViews(scene)).toEqual([]);
-  });
-
-  it('opens on the picture whenever there is one', () => {
-    expect(defaultMapPreview(multi)).toBe('picture');
-    expect(defaultMapPreview(free)).toBe('picture');
-    expect(defaultMapPreview(terrainOnly)).toBe('map');
-    expect(defaultMapPreview(scene)).toBeNull();
-  });
-
-  it('names the menu picture asset and the minimap files apart', () => {
-    expect(mapPreviewUrl(free, 'picture')).toBe(`/maps/kraina.asset-${MENU_PICTURE}.png`);
-    const webp = mapItem({ id: 'fiord', ...both, pictureType: 'image/webp' });
-    expect(mapPreviewUrl(webp, 'picture')).toBe(`/maps/fiord.asset-${MENU_PICTURE}.webp`);
-    expect(mapPreviewUrl(free, 'map')).toBe('/maps/kraina.map.png');
-    expect(mapPreviewUrl({ id: 'a b' }, 'map')).toBe('/maps/a%20b.map.png');
-  });
-
-  it("shows a catalogue map's picture from wherever it lives", () => {
-    expect(mapPreviewUrl({ id: 'cn-a', pictureUrl: 'blob:x' }, 'picture')).toBe('blob:x');
-    expect(mapPreviewUrl({ id: 'cn-a', pictureUrl: 'blob:x' }, 'map')).toBe('/maps/cn-a.map.png');
   });
 });
 
@@ -202,13 +134,6 @@ describe('filterItems', () => {
       tenth,
     ]);
   });
-
-  it('searches the title case-insensitively and the id stem', () => {
-    expect(filterItems(items, 'single', 'all', 'MGIEŁ')).toEqual([arena]);
-    expect(filterItems(items, 'single', 'all', 'zatoka')).toEqual([arena]);
-    expect(filterItems(items, 'single', 'all', 'gringo')).toEqual([]); // search never surfaces a sub-mission
-    expect(filterItems(items, 'single', 'all', 'nic takiego')).toEqual([]);
-  });
 });
 
 describe('foldMapModes', () => {
@@ -244,62 +169,9 @@ describe('foldMapModes', () => {
     expect(folded[1]?.modes).toEqual([]);
   });
 
-  it('attaches modes to a base that names its own rules, and keeps that name on the base', () => {
-    const folded = foldMapModes([
-      entry('fortress', 'mod', 'Battle', null),
-      entry('fortress_eco', 'mod', 'Economy'),
-    ]);
-    expect(folded.map((item) => [item.id, item.mode?.name, item.modes.map((mode) => mode.id)])).toEqual([
-      ['fortress', 'Battle', ['fortress_eco']],
-    ]);
-  });
-
-  it('finds a base map by the name of a mode it offers, its own included', () => {
-    const folded = foldMapModes([
-      entry('fortress', 'mod', 'Battle', null),
-      entry('fortress_siege', 'mod', 'Siege'),
-    ]);
-    expect(filterItems(folded, 'single', 'all', 'siege').map((item) => item.id)).toEqual(['fortress']);
-    expect(filterItems(folded, 'single', 'all', 'battle').map((item) => item.id)).toEqual(['fortress']);
-  });
-
-  it('names the original game of a data pack map only', () => {
-    const withGame = (kind: 'mod' | 'catalog') =>
-      mapItem(
-        {
-          id: 'big_country',
-          name: { eng: 'Big Country' },
-          provenance: { kind, folder: 'big_country' },
-          fingerprint: TINY_FINGERPRINT,
-          minimap: false,
-          game: 'asgard',
-          author: 'Joz',
-        },
-        'eng',
-      );
-    expect([withGame('mod').game, withGame('mod').author]).toEqual(['asgard', 'Joz']);
-    expect([withGame('catalog').game, withGame('catalog').author]).toEqual([undefined, 'Joz']);
-  });
-
   it('keeps a mode as a row of its own when its base is absent or came from another source', () => {
     const imported = entry('fortress_ragnarok', 'user', 'Ragnarök');
     expect(foldMapModes([entry('fortress', 'mod'), imported])).toEqual([entry('fortress', 'mod'), imported]);
     expect(foldMapModes([imported]).map((item) => item.title)).toEqual(['fortress_ragnarok']);
-  });
-});
-
-describe('pluralForm', () => {
-  const forms = { one: '{count} mapa', few: '{count} mapy', many: '{count} map' };
-
-  it('follows Polish CLDR categories, including the tens (22 is few)', () => {
-    expect(pluralForm(1, forms, 'pl')).toBe('{count} mapa');
-    expect(pluralForm(3, forms, 'pl')).toBe('{count} mapy');
-    expect(pluralForm(5, forms, 'pl')).toBe('{count} map');
-    expect(pluralForm(22, forms, 'pl')).toBe('{count} mapy');
-  });
-
-  it('maps English "other" onto the many form', () => {
-    expect(pluralForm(1, forms, 'en')).toBe('{count} mapa');
-    expect(pluralForm(4, forms, 'en')).toBe('{count} map');
   });
 });

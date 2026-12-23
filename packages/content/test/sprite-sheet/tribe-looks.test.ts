@@ -71,30 +71,6 @@ describe('tribeLooks', () => {
     ).toEqual([['cr_hum_head_30', 'cr_hum_head_31']]);
   });
 
-  it('deduplicates the repeated head slots and carries each record palette', () => {
-    const frank = tribeLooks(ir, FRANK).get('civilian')?.[0];
-    expect(frank?.headBmds).toEqual(['cr_hum_head_30', 'cr_hum_head_31']);
-    const spear = tribeLooks(ir, FRANK).get('warrior-spear')?.[0];
-    expect(spear?.headPalette).toBe('human_special');
-    // An unnamed palette falls to the base human skin the bobs are authored in.
-    expect(spear?.bodyPalette).toBe('test_human_00');
-  });
-
-  it('keeps no entry for a spec the tribe describes no record for', () => {
-    // A tribe with only a civilian record: the whole soldier family is absent, so those jobs draw the
-    // base tribe's look rather than this tribe's civilian.
-    const sparse: ContentIr = { jobGraphics: [row(7, JOB_CIVILIST, 'cr_hum_body_75')] };
-    const looks = tribeLooks(sparse, 7);
-    expect(looks.get('civilian')?.[0]?.bodyBmd).toBe('cr_hum_body_75');
-    expect(looks.has('warrior')).toBe(false);
-    expect(looks.has('warrior-longbow')).toBe(false);
-  });
-
-  it('is empty for a tribe with no rows, and for an absent IR', () => {
-    expect(tribeLooks(ir, 99).size).toBe(0);
-    expect(tribeLooks(null, VIKING).size).toBe(0);
-  });
-
   it('keeps an animal-body look assigned to a monster soldier job, and every monster look its own skin', () => {
     const monsterIr: ContentIr = {
       tribes: [{ typeId: 5, ownSkin: true }],

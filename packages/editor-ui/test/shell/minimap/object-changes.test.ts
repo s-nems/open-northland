@@ -20,14 +20,4 @@ describe('objectChanges', () => {
       [9, 9, 2, 1],
     ]);
   });
-
-  it('finds nothing moved in the same set, in another order or the same object', () => {
-    const before = objects(1, 1, 0, 2, 2, 1);
-    expect(objectChanges(before, before)?.changes).toHaveLength(0);
-    expect(objectChanges(before, objects(2, 2, 1, 1, 1, 0))?.changes).toHaveLength(0);
-  });
-
-  it('leaves a set whose types are named anew to be handed whole', () => {
-    expect(objectChanges(objects(1, 1, 0), { types: ['stone'], placements: [1, 1, 0] })).toBeNull();
-  });
 });

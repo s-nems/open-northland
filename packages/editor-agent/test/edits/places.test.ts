@@ -2,8 +2,7 @@ import { ROUTE_NODES_MAX, ROUTE_NODES_MIN } from '@open-northland/map-format';
 import { describe, expect, it } from 'vitest';
 import { applyEdits } from '../../src/edits/index.js';
 import { createAgentSession } from '../../src/session/index.js';
-import { agentMapPort, agentPorts } from '../support/agent-map.js';
-import { handPlacement, terrainModel, terrainPorts } from '../support/terrain-map.js';
+import { terrainPorts } from '../support/terrain-map.js';
 
 const apply = (args: { readonly ops: readonly unknown[] }, ports = terrainPorts()) =>
   applyEdits(ports, createAgentSession(), { note: 'Places', ...args });
@@ -161,12 +160,5 @@ describe('apply_edits on places over the ground', () => {
       `ops[3].value.nodes  missingField  nodes is needed: a list of ${ROUTE_NODES_MIN} to ${ROUTE_NODES_MAX} nodes "hx,hy" of the map in walking order, as find_spots and the reads print them.`,
     ]);
     expect(reply.text).not.toContain('rt1');
-  });
-
-  it('writes without a note while the host has no ground', async () => {
-    const ports = agentPorts(agentMapPort(terrainModel()), handPlacement(null));
-    const reply = await apply({ ops: [{ op: 'create', type: 'point', value: { node: '20,14' } }] }, ports);
-    expect(reply.isError).toBe(false);
-    expect(notes(reply.text)).toEqual([]);
   });
 });

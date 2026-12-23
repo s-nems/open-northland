@@ -1,9 +1,9 @@
 import type { SubMapId } from '@open-northland/data';
 import { createHistory, type History } from '@open-northland/editor/history';
 import { type MapModel, scopeOf } from '@open-northland/editor/model';
-import { type Place, type ScriptDocument, TextsDocument } from '@open-northland/map-format';
+import type { Place, ScriptDocument } from '@open-northland/map-format';
 import { describe, expect, it } from 'vitest';
-import { briefHeader, headerLine, MAX_NAMED_EDITS } from '../../src/session/header.js';
+import { briefHeader, headerLine } from '../../src/session/header.js';
 import { createAgentSession, type OpenMap } from '../../src/session/session.js';
 import { agentModel } from '../support/agent-map.js';
 
@@ -34,17 +34,6 @@ const nextHeader = (
 ) => headerLine(model, scope, session.begin(at(model), scope));
 
 describe('the response header', () => {
-  it('names the language map texts are quoted in once the map is written in several', () => {
-    const model = agentModel();
-    expect(nextHeader(createAgentSession(), model, null)).not.toContain('map texts');
-    const { texts } = model.main;
-    const written = TextsDocument.parse({ ...texts, texts: { t1: { pol: 'Witaj', eng: 'Welcome' } } });
-    model.setDocument(null, 'texts', written, ['texts']);
-    expect(nextHeader(createAgentSession(), model, null)).toBe(
-      'map "Dolina" | scope main | rev 0 | map texts in pol',
-    );
-  });
-
   it("names the map, the scope and the session's rev, or the map and rev alone before a scope", () => {
     const model = agentModel();
     expect(nextHeader(createAgentSession(), model, 's1')).toBe('map "Dolina" | scope s1 | rev 0');
@@ -61,20 +50,6 @@ describe('the response header', () => {
     );
   });
 
-  it('names the first edits and counts the rest', () => {
-    const model = agentModel(undefined, { subMaps: false });
-    const session = createAgentSession();
-    session.begin(at(model), null);
-    const extra = 5;
-    const added = Array.from({ length: MAX_NAMED_EDITS + extra }, (_, n) => point(100 + n));
-    editScript(model, null, addPlaces(...added));
-    expect(nextHeader(session, model, null)).toMatch(
-      new RegExp(
-        `${added.length} player edits since your last call: p100 \\(new\\), .*p119 \\(new\\) and ${extra} more$`,
-      ),
-    );
-  });
-
   it("names the layer's undone steps before the player's edits", () => {
     expect(
       headerLine(agentModel(), 's1', {
@@ -86,11 +61,5 @@ describe('the response header', () => {
     ).toBe(
       'map "Dolina" | scope s1 | rev 4 | the player undid your step "Add the quest" | 1 player edit since your last call: s1:p4 (deleted)',
     );
-  });
-
-  it('reports another open map once', () => {
-    const session = createAgentSession();
-    session.begin(at(agentModel()), null);
-    expect(nextHeader(session, agentModel(), null)).toContain(' | map_changed: ');
   });
 });

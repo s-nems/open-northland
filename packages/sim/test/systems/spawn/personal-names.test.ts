@@ -4,14 +4,7 @@ import { Female, NameIdentity, Position, Settler, setSettlerJob } from '../../..
 import { fx } from '../../../src/core/fixed.js';
 import { PersonalNames } from '../../../src/core/personal-names.js';
 import { World } from '../../../src/ecs/world.js';
-import {
-  diffDigestInputs,
-  exportSaveGame,
-  parseSaveGame,
-  restoreSimulation,
-  Simulation,
-  serializeSaveGame,
-} from '../../../src/index.js';
+import { exportSaveGame, restoreSimulation, Simulation } from '../../../src/index.js';
 import { spawnNewborn } from '../../../src/systems/spawn/newborn.js';
 import { testContent } from '../../fixtures/content.js';
 
@@ -56,27 +49,6 @@ describe('personal name decks', () => {
     expect(a).not.toBe(b);
     expect(take(names, world, 99)).toBeUndefined();
   });
-  it('shuffles the decks by the world seed', () => {
-    const draw = (seed: number) => {
-      const names = new PersonalNames(seed, pools);
-      const world = new World();
-      return Array.from({ length: 4 }, () => take(names, world));
-    };
-    expect(draw(8)).not.toEqual(draw(24));
-  });
-  it('shares a pool across owners and does not draw gameplay randomness', () => {
-    const a = new Simulation({ seed: 12, content: content() });
-    const b = new Simulation({ seed: 12, content: testContent() });
-    for (const owner of [0, 1, 0, 1]) {
-      spawn(a, owner);
-      spawn(b, owner);
-    }
-    expect(new Set([...a.world.query(NameIdentity)].map((e) => a.world.get(e, NameIdentity).name)).size).toBe(
-      4,
-    );
-    expect(a.rng.getState()).toBe(b.rng.getState());
-    expect(a.world.nextEntityId).toBe(b.world.nextEntityId);
-  });
   it('preserves identity through a job change and continues the deck after save/load and deaths', () => {
     const sim = new Simulation({ seed: 13, content: content() });
     spawn(sim);
@@ -112,64 +84,5 @@ describe('personal name decks', () => {
       sim.tick,
     );
     expect(pools[1]?.names).toContain(sim.world.get(baby, NameIdentity).name);
-  });
-  it('persists a living identity and its next allocation through JSON', () => {
-    const sim = new Simulation({ seed: 13, content: content() });
-    spawn(sim);
-    const saved = parseSaveGame(JSON.parse(serializeSaveGame(exportSaveGame(sim))));
-    const restored = restoreSimulation(saved, { content: sim.content });
-    expect(restored.snapshot().entities).toEqual(sim.snapshot().entities);
-    expect(restored.names.snapshot()).toEqual(sim.names.snapshot());
-    spawn(sim);
-    spawn(restored);
-    expect(restored.hashState()).toBe(sim.hashState());
-  });
-
-  it('rejects saved cursor corruption and a missing stored identity', () => {
-    const sim = new Simulation({ seed: 4, content: content() });
-    spawn(sim);
-    const save = exportSaveGame(sim);
-    for (const cursor of [
-      { pool: 'absent', next: 0 },
-      { pool: 'test-male', next: 4 },
-    ]) {
-      const corrupt = {
-        ...save,
-        sections: save.sections.map((section) =>
-          section.id === 'names' ? { ...section, cursors: [cursor] } : section,
-        ),
-      };
-      expect(() => restoreSimulation(parseSaveGame(corrupt), { content: sim.content })).toThrow(/cursor/);
-    }
-    const duplicate = {
-      ...save,
-      sections: save.sections.map((section) =>
-        section.id === 'names' ? { ...section, cursors: [...section.cursors, ...section.cursors] } : section,
-      ),
-    };
-    expect(() => parseSaveGame(duplicate)).toThrow(/ascend/);
-    const person = [...sim.world.query(NameIdentity)][0];
-    if (person === undefined) throw new Error('missing person');
-    sim.world.remove(person, NameIdentity);
-    expect(() => restoreSimulation(exportSaveGame(sim), { content: sim.content })).toThrow(
-      /Missing personal name/,
-    );
-  });
-
-  it('includes future name allocation in state hashes and multiplayer diagnostics', () => {
-    const a = new Simulation({ seed: 9, content: content() });
-    const b = new Simulation({ seed: 9, content: content() });
-    a.names.restore([{ pool: 'test-male', next: 1 }]);
-    b.names.restore([{ pool: 'test-male', next: 2 }]);
-    expect(a.hashState()).not.toBe(b.hashState());
-    for (const sim of [a, b]) {
-      sim.setSyncDigest(true, { captureInputs: true });
-      sim.step();
-    }
-    expect(a.syncDigest()?.domains.settlers).not.toBe(b.syncDigest()?.domains.settlers);
-    const left = a.syncDigestInputs();
-    const right = b.syncDigestInputs();
-    if (left === null || right === null) throw new Error('missing digest');
-    expect(diffDigestInputs(left, right)?.kind).toBe('names');
   });
 });

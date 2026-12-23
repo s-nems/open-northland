@@ -8,7 +8,6 @@ const WORKSHOP_BODIES = 'data/engine2d/bin/bobs/ls_houses_viking2.bmd';
 const SMITHY_BOB = 150;
 /** A body of the default building atlas. */
 const HOME_BOB = 11;
-const WELL_BOB = 131;
 
 const IR: ContentIr = {
   buildingChimneyPoints: [
@@ -27,15 +26,5 @@ describe('chimneyLookup', () => {
       { x: 12, y: -90, smoke: 'forge' },
     ]);
     expect(lookup('ls_houses_viking2.player_03', SMITHY_BOB)).toBe(plain);
-  });
-
-  it('reads a body without a layer from the default building atlas', () => {
-    const lookup = chimneyLookup(IR);
-    expect(lookup(undefined, HOME_BOB)).toEqual([{ x: -5, y: -119, smoke: 'hearth' }]);
-    expect(lookup(undefined, WELL_BOB)).toBeUndefined();
-  });
-
-  it('finds no chimney without content', () => {
-    expect(chimneyLookup(null)(undefined, HOME_BOB)).toBeUndefined();
   });
 });

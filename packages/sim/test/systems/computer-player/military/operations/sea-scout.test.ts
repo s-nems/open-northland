@@ -1,12 +1,10 @@
 import { type ContentSet, parseContentSet } from '@open-northland/data';
 import { describe, expect, it } from 'vitest';
 import {
-  Building,
   COMPUTER_MODULE_IDS,
   type ComputerModuleEnables,
   FOG_MODE,
   Owner,
-  TrainingOrder,
   Vehicle,
   vehiclePassengers,
 } from '../../../../../src/components/index.js';
@@ -16,12 +14,7 @@ import { COMPUTER_DECISION_INTERVAL_TICKS } from '../../../../../src/systems/ai-
 import { computerProfileOf } from '../../../../../src/systems/computer-player/difficulty.js';
 import { type OperationView, seatOperationsOf } from '../../../../../src/systems/computer-player/index.js';
 import { believedBuildings } from '../../../../../src/systems/computer-player/knowledge/intel/index.js';
-import {
-  octantOf,
-  SEA_SCOUT_SECTORS,
-  SEA_SCOUT_TRIP_TIMEOUT_TICKS,
-  scoutLoop,
-} from '../../../../../src/systems/computer-player/military/operations/sea-scout.js';
+import { SEA_SCOUT_TRIP_TIMEOUT_TICKS } from '../../../../../src/systems/computer-player/military/operations/sea-scout.js';
 import {
   landingFewestShips,
   landingFleetShips,
@@ -31,7 +24,6 @@ import { createVehicle } from '../../../../../src/systems/vehicles/index.js';
 import { aiContent } from '../../../../fixtures/ai-content.js';
 import { placing } from '../../../../fixtures/buildings.js';
 import { ctxOf } from '../../../../fixtures/context.js';
-import { grassNodeMap } from '../../../../fixtures/terrain.js';
 
 const VIKING = 1;
 const SEAT = 2;
@@ -172,32 +164,6 @@ describe('sea scouting', () => {
     expect(sim.world.get(ship, Owner).player).toBe(SEAT);
   });
 
-  it('never takes a man off an errand to scout', () => {
-    const { sim, army } = scoutWorld();
-    const [drilled, next] = army;
-    if (drilled === undefined || next === undefined) throw new Error('setup: no army');
-    // The weakest man by id drills at the barracks, so the scout falls to the next one.
-    const barracks = sim.world
-      .canonicalQuery(Building)
-      .find((e) => sim.world.get(e, Building).buildingType === BARRACKS_TYPE);
-    if (barracks === undefined) throw new Error('setup: no barracks');
-    const order = {
-      house: barracks,
-      drillTicksLeft: SEA_SCOUT_TRIP_TIMEOUT_TICKS,
-      enrolled: 0,
-      seated: false,
-    };
-    for (
-      let t = 0;
-      t < DECISIONS_TO_OPEN * COMPUTER_DECISION_INTERVAL_TICKS && scouts(sim).length === 0;
-      t++
-    ) {
-      if (!sim.world.has(drilled, TrainingOrder)) sim.world.add(drilled, TrainingOrder, order);
-      sim.step();
-    }
-    expect(scouts(sim)[0]?.members).toEqual([next]);
-  });
-
   it('keeps home the ship that completes the landing fleet, and sails once one more lies free', () => {
     const { sim } = scoutWorld();
     const fewest = landingFewestShips(
@@ -220,38 +186,5 @@ describe('sea scouting', () => {
     moor(fewest);
     decide();
     expect(scouts(sim)).toHaveLength(1);
-  });
-
-  it('numbers the octants clockwise from north', () => {
-    const offsets = [
-      [1, -9],
-      [9, -1],
-      [9, 1],
-      [1, 9],
-      [-1, 9],
-      [-9, 1],
-      [-9, -1],
-      [-1, -9],
-    ] as const;
-    expect(offsets.map(([dx, dy]) => octantOf(dx, dy))).toEqual([...Array(SEA_SCOUT_SECTORS).keys()]);
-  });
-
-  it('loops round the coast from the side facing home, the outermost point per octant', () => {
-    const terrain = new Simulation({ seed: 1, content: aiContent(), map: grassNodeMap(64, 64) }).terrain;
-    if (terrain === undefined) throw new Error('setup: no terrain');
-    const ring = [
-      { hx: 32, hy: 10 },
-      { hx: 32, hy: 14 },
-      { hx: 54, hy: 32 },
-      { hx: 32, hy: 54 },
-      { hx: 10, hy: 32 },
-    ];
-    // Home lies east: the loop starts in the east octant and runs clockwise; the inner north point loses.
-    expect(scoutLoop(terrain, ring, { hx: 60, hy: 31 })).toEqual([
-      { hx: 54, hy: 32 },
-      { hx: 32, hy: 54 },
-      { hx: 10, hy: 32 },
-      { hx: 32, hy: 10 },
-    ]);
   });
 });

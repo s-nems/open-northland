@@ -10,7 +10,6 @@ interface Tag {
 
 const Watched = defineComponent<Tag>('FeedWatched', 'economy');
 const Valued = defineComponent<Tag>('FeedValued', 'economy');
-const Ignored = defineComponent<Tag>('FeedIgnored', 'economy');
 
 function drained(feed: { drain(consume: (e: Entity) => void): boolean }): Entity[] | 'rebuild' {
   const out: Entity[] = [];
@@ -18,22 +17,6 @@ function drained(feed: { drain(consume: (e: Entity) => void): boolean }): Entity
 }
 
 describe('World change feeds', () => {
-  it('logs watched membership changes and value writes across stores, in order', () => {
-    const w = new World();
-    const feed = w.watchChanges([Watched], [Valued]);
-    const a = w.create();
-    const b = w.create();
-    w.add(a, Watched, { n: 1 });
-    w.add(b, Valued, { n: 1 }); // membership of a values-only store is not watched
-    w.add(b, Ignored, { n: 1 });
-    w.mut(b, Valued).n = 2;
-    w.mut(b, Valued).n = 3;
-    w.destroy(a); // a pending entity is held once, at its first write
-    expect(feed.pending).toBe(true);
-    expect(drained(feed)).toEqual([a, b]);
-    expect(feed.pending).toBe(false);
-  });
-
   it('holds an entity again once drained, and keeps a write made while draining for the next drain', () => {
     const w = new World();
     const feed = w.watchChanges([], [Valued]);

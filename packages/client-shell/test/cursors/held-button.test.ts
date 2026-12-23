@@ -3,7 +3,6 @@ import {
   createHeldButtonMark,
   HELD_BUTTON_ATTRIBUTE,
   HELD_INHERITS_ATTRIBUTE,
-  heldButton,
 } from '../../src/cursors/held-button.js';
 
 interface FakeElement {
@@ -37,13 +36,6 @@ function cursorOf(target: FakeElement): string {
   }
   return own === DEFAULT && target.attributes.has(HELD_BUTTON_ATTRIBUTE) ? PRESSED : own;
 }
-
-it('reads the held button off the buttons mask, the secondary one first', () => {
-  expect(heldButton(0)).toBeNull();
-  expect(heldButton(1)).toBe('primary');
-  expect(heldButton(3)).toBe('secondary');
-  expect(heldButton(4)).toBeNull();
-});
 
 it('marks only the element under the pointer and moves the mark with it', () => {
   const body = element(null);

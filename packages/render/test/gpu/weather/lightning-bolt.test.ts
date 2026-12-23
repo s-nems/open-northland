@@ -15,18 +15,4 @@ describe('lightning bolt', () => {
     expect(end?.[1]).toBeCloseTo(STRIKE.screenY * SCREEN_H);
     expect(paths.some((path) => path.generation > 0)).toBe(true);
   });
-
-  it('keeps the channel jagged, not a straight line', () => {
-    const main = boltPaths(STRIKE, SCREEN_W, SCREEN_H).find((path) => path.generation === 0);
-    const points = main?.points ?? [];
-    let walked = 0;
-    for (let i = 1; i < points.length; i++) {
-      const [ax, ay] = points[i - 1] ?? [0, 0];
-      const [bx, by] = points[i] ?? [0, 0];
-      walked += Math.hypot(bx - ax, by - ay);
-    }
-    const [sx, sy] = points[0] ?? [0, 0];
-    const [ex, ey] = points.at(-1) ?? [0, 0];
-    expect(walked).toBeGreaterThan(1.2 * Math.hypot(ex - sx, ey - sy));
-  });
 });

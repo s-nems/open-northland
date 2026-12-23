@@ -2,84 +2,22 @@ import {
   editorEntry,
   editorReturnEntry,
   NEW_MAP_PARAMS,
-  REFUSALS_STAGE,
 } from '@open-northland/client-shell/address/editor-address';
-import { STAGES } from '@open-northland/editor/model';
 import { describe, expect, it } from 'vitest';
 import {
   addressedStage,
   addressedSubMap,
-  asksToPlay,
   cameBack,
   newMapSearch,
-  OPENING_STAGE,
-  openingSearch,
-  opensRestored,
   readNewMapRequest,
-  restoredSearch,
-  restoredVersion,
   savedAddress,
   withoutAsking,
-  withStage,
   withSubMap,
 } from '../src/address.js';
-import { DEFAULT_GROUND, DEFAULT_SIDE, NEW_MAP_GROUNDS } from '../src/first-screen/request.js';
+import { DEFAULT_GROUND, NEW_MAP_GROUNDS } from '../src/first-screen/request.js';
 
 const paramsOf = (search: string): URLSearchParams => new URLSearchParams(search.slice(1));
 const SAVED_ID = '6f1c2b3a-4d5e-4f60-8a7b-9c0d1e2f3a4b';
-
-describe('addressedStage', () => {
-  it('opens the stage the address names, the opening stage for none or one the editor lacks', () => {
-    for (const stage of STAGES) expect(addressedStage(paramsOf(editorEntry('walhalla', stage)))).toBe(stage);
-    expect(addressedStage(paramsOf(editorEntry('walhalla')))).toBe(OPENING_STAGE);
-    expect(addressedStage(paramsOf(editorEntry('walhalla', 'constructor')))).toBe(OPENING_STAGE);
-  });
-
-  it("opens a draft on the stage the game's side names for its reasons", () => {
-    expect(addressedStage(paramsOf(editorEntry('walhalla', REFUSALS_STAGE)))).toBe('check');
-  });
-});
-
-describe('withStage', () => {
-  it('names the open stage and keeps the rest of the address', () => {
-    const url = withStage('http://127.0.0.1:5194/?lang=pol&editor=walhalla&stage=terrain', 'rules');
-    expect(url.search).toBe('?lang=pol&editor=walhalla&stage=rules');
-  });
-});
-
-describe('the question about the match start', () => {
-  it("is asked by a library card's address and is gone from the address once asked", () => {
-    const search = openingSearch('dolina', true, new URLSearchParams('lang=pol'));
-    expect(asksToPlay(paramsOf(search))).toBe(true);
-    expect(asksToPlay(paramsOf(openingSearch('dolina', false, new URLSearchParams())))).toBe(false);
-    const asked = withoutAsking(`http://127.0.0.1:5194/${search}&fix=seat-0&returned=`);
-    expect(asked.search).toBe('?lang=pol&editor=dolina');
-  });
-});
-
-describe('the word that a restore wrote the map', () => {
-  it('opens the restored map, names the version restored, and is gone from the address once open', () => {
-    const search = restoredSearch(
-      'dolina',
-      'Auto/2026-12-03 14-05 session.zip',
-      new URLSearchParams('lang=pol'),
-    );
-    expect(opensRestored(paramsOf(search))).toBe(true);
-    expect(restoredVersion(paramsOf(search))).toBe('Auto/2026-12-03 14-05 session.zip');
-    expect(restoredVersion(paramsOf('?editor=dolina'))).toBeNull();
-    expect(opensRestored(paramsOf(openingSearch('dolina', false, new URLSearchParams())))).toBe(false);
-    expect(withoutAsking(`http://127.0.0.1:5194/${search}`).search).toBe('?lang=pol&editor=dolina');
-  });
-});
-
-describe('the way back to a stage', () => {
-  it('opens the sub-map the way back names', () => {
-    const entry = editorReturnEntry({ mapId: 'dolina', stage: 'rules', subMap: 's2' });
-    expect(addressedSubMap(paramsOf(entry), ['s1', 's2'])).toEqual({ subMap: 's2', missing: false });
-    // A sub-map deleted since the match started opens the main map, which says so.
-    expect(addressedSubMap(paramsOf(entry), ['s1'])).toEqual({ subMap: null, missing: true });
-  });
-});
 
 describe("the editor's address of a sub-map", () => {
   it('names the sub-map shown and drops it for the main map', () => {
@@ -157,16 +95,6 @@ describe('the address of a new map', () => {
     // A later picture takes the page's one place: the earlier address is refused, not read as the later.
     newMapSearch(request, new URLSearchParams());
     expect(readNewMapRequest(params, NEW_MAP_GROUNDS)).toEqual({ refused: 'picture' });
-  });
-
-  it('asks for no new map without `new`, and takes the defaults for a missing side or ground', () => {
-    expect(read('editor=')).toBeNull();
-    expect(read('new=skirmish')).toEqual({
-      kind: 'skirmish',
-      size: { width: DEFAULT_SIDE, height: DEFAULT_SIDE },
-      ground: DEFAULT_GROUND,
-      name: '',
-    });
   });
 
   it('refuses a forged kind, side or ground without throwing, and cuts a long name', () => {

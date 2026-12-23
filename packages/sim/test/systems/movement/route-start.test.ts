@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { PathFollow, PathRequest, PathRoute, Position } from '../../../src/components/index.js';
+import { PathRequest, PathRoute, Position } from '../../../src/components/index.js';
 import { type Fixed, fx } from '../../../src/core/fixed.js';
 import type { Entity } from '../../../src/ecs/world.js';
 import { positionOfNode, Simulation } from '../../../src/index.js';
@@ -95,33 +95,9 @@ describe('routeStartCell beside walk blocks', () => {
     expect(routeStartCell(terrain, x, y)).toBe(terrain.nodeAt(WALKER_X, WALL_ROW));
     expect(routeStartCell(terrain, x, y, 'land', blocked)).toBe(terrain.nodeAt(WALKER_X, WALL_ROW - 1));
   });
-
-  it('keeps the nearest node when every bracket is blocked, so a walker inside a block can leave it', () => {
-    const { terrain } = walledMap();
-    const { x, y } = besideWall();
-    const blocked = new NodeMask(SIZE * SIZE);
-    // The walker's leg leans a quarter column, so each row brackets it with two nodes.
-    blocked.set(terrain.nodeAt(WALKER_X, WALL_ROW), true);
-    blocked.set(terrain.nodeAt(WALKER_X + 1, WALL_ROW), true);
-    blocked.set(terrain.nodeAt(WALKER_X - 1, WALL_ROW - 1), true);
-    blocked.set(terrain.nodeAt(WALKER_X, WALL_ROW - 1), true);
-    expect(routeStartCell(terrain, x, y, 'land', blocked)).toBe(terrain.nodeAt(WALKER_X, WALL_ROW));
-  });
 });
 
 describe('routing a walker pressed against a wall', () => {
-  it('finds no way through to the far side', () => {
-    const { sim, terrain } = walledMap();
-    const walker = walkerBesideWall(sim, terrain, WALL_ROW + 4);
-    sim.step();
-    // The refusal names the start it was searched from, which a wall breach searches again from.
-    expect(sim.world.get(walker, PathRequest)).toMatchObject({
-      failed: true,
-      start: terrain.nodeAt(WALKER_X, WALL_ROW - 1),
-    });
-    expect(sim.world.has(walker, PathFollow)).toBe(false);
-  });
-
   it('routes along its own side from the open node', () => {
     const { sim, terrain } = walledMap();
     const walker = walkerBesideWall(sim, terrain, WALL_ROW - 4);

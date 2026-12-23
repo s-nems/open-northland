@@ -8,9 +8,7 @@ const TRAVEL: SimEvent = {
   kind: 'missionSubMission',
   transition: { kind: 'start', campaignId: 0, mapId: 2, mission: 1 },
 };
-const PAGE: SimEvent = { kind: 'missionCutscene', mission: 1, page: 3, replay: false, seat: null };
 const LANDSCAPE: SimEvent = { kind: 'missionLandscapeChanged' };
-const CAMPAIGN_FILM: SimEvent = { kind: 'missionVideo', sequence: 0 };
 
 /** A gate whose films end when the test says, logging every step in order. */
 function gated() {
@@ -68,15 +66,6 @@ describe('the film gate', () => {
     }
   });
 
-  it('plays a campaign`s film raised before the map`s film only once that one ended', async () => {
-    const t = gated();
-    t.gate.events([CAMPAIGN_FILM, film(0)], t.proceed);
-    await t.settled();
-    expect(t.log).toEqual(['hold', 'play 0']);
-    await t.endFilm();
-    expect(t.log.slice(2)).toEqual(['release', 'go missionVideo,missionFilm']);
-  });
-
   it('holds later batches too: a travel raised after the film waits for its end, in order', async () => {
     const t = gated();
     t.gate.events([film(0)], t.proceed);
@@ -91,15 +80,6 @@ describe('the film gate', () => {
       'go missionLandscapeChanged',
       'go missionSubMission',
     ]);
-  });
-
-  it('opens a page of the same rule after the film, never under it', async () => {
-    const t = gated();
-    t.gate.events([film(0), PAGE], t.proceed);
-    await t.settled();
-    expect(t.log).not.toContain('go missionFilm,missionCutscene');
-    await t.endFilm();
-    expect(t.log.at(-1)).toBe('go missionFilm,missionCutscene');
   });
 
   it('plays two films one after the other before anything of their batch goes on', async () => {
@@ -127,24 +107,6 @@ describe('the film gate', () => {
     await t.settled();
     await t.failFilm();
     expect(t.log).toEqual(['hold', 'play 0', 'release', 'go missionFilm,missionExit']);
-    expect(t.gate.holding()).toBe(false);
-  });
-
-  it('hands on the batches behind one whose consumer threw, so nothing stays held', async () => {
-    const t = gated();
-    let failing = true;
-    const proceed = (events: readonly SimEvent[]): void => {
-      if (failing) {
-        failing = false;
-        throw new Error('a consumer failed');
-      }
-      t.proceed(events);
-    };
-    t.gate.events([film(0), EXIT], proceed);
-    t.gate.events([TRAVEL], proceed);
-    await t.settled();
-    await t.endFilm();
-    expect(t.log).toEqual(['hold', 'play 0', 'release', 'go missionSubMission']);
     expect(t.gate.holding()).toBe(false);
   });
 

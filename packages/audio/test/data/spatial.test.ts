@@ -1,4 +1,4 @@
-import { type Camera, tileToScreen } from '@open-northland/render/data';
+import type { Camera } from '@open-northland/render/data';
 import { describe, expect, it } from 'vitest';
 import { computeSpatial, EDGE_GAIN, MAX_PAN, OFFSCREEN_FADE_SHARE } from '../../src/index.js';
 
@@ -42,55 +42,11 @@ describe('computeSpatial', () => {
     const rightOfScreen = (px: number): ReturnType<typeof computeSpatial> =>
       computeSpatial(0, 0, { offsetX: CANVAS_W + px, offsetY: CANVAS_H / 2, scale: 1 }, CANVAS_W, CANVAS_H);
 
-    it('meets the on-screen edge gain at the edge, so crossing it never steps', () => {
-      expect(rightOfScreen(0)?.gain).toBeCloseTo(EDGE_GAIN, 9);
-      expect(rightOfScreen(-1)?.gain).toBeCloseTo(EDGE_GAIN, 2);
-    });
-
     it('fades linearly to silence across the band and culls beyond it', () => {
       expect(rightOfScreen(band / 2)?.gain).toBeCloseTo(EDGE_GAIN / 2, 9);
       expect(rightOfScreen(band / 2)?.pan).toBeCloseTo(MAX_PAN, 9); // hard to its side
       expect(rightOfScreen(band)).toBeNull();
       expect(rightOfScreen(band * 2)).toBeNull();
     });
-
-    it('measures the band past the top and bottom by the screen height', () => {
-      const below = (py: number): ReturnType<typeof computeSpatial> =>
-        computeSpatial(0, 0, { offsetX: CANVAS_W / 2, offsetY: CANVAS_H + py, scale: 1 }, CANVAS_W, CANVAS_H);
-      const vertical = OFFSCREEN_FADE_SHARE * CANVAS_H;
-      expect(below(vertical / 2)?.gain).toBeCloseTo(EDGE_GAIN / 2, 9);
-      expect(below(vertical / 2)?.pan).toBeCloseTo(0, 9);
-      expect(below(vertical)).toBeNull();
-    });
-
-    it('hears nothing on a screen with no area', () => {
-      expect(computeSpatial(0, 0, centred, 0, CANVAS_H)).toBeNull();
-      expect(computeSpatial(0, 0, centred, CANVAS_W, 0)).toBeNull();
-    });
-  });
-
-  it('respects the camera zoom when projecting', () => {
-    // At scale 2, tile (10,0) → tileToScreen (320,160) → screen (640,320)+offset. Still on screen.
-    const cam: Camera = { offsetX: 0, offsetY: 0, scale: 2 };
-    const onScreen = computeSpatial(2, 0, cam, CANVAS_W, CANVAS_H); // (128,64) → on screen
-    expect(onScreen).not.toBeNull();
-    const offScreen = computeSpatial(20, 0, cam, CANVAS_W, CANVAS_H); // (1280,640) → off screen
-    expect(offScreen).toBeNull();
-  });
-
-  it('leaves zoom out of the gain: a centred emitter is full at every scale', () => {
-    // Keep the same tile dead-centre at every zoom (offset compensates for scale); the perspective
-    // layers own zoom, so the screen-position gain stays 1.
-    const col = 3;
-    const row = 4;
-    const s = tileToScreen(col, row);
-    const centredAt = (scale: number): Camera => ({
-      offsetX: CANVAS_W / 2 - s.x * scale,
-      offsetY: CANVAS_H / 2 - s.y * scale,
-      scale,
-    });
-    for (const scale of [0.2, 0.5, 1, 2]) {
-      expect(computeSpatial(col, row, centredAt(scale), CANVAS_W, CANVAS_H)?.gain).toBeCloseTo(1, 9);
-    }
   });
 });

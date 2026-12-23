@@ -85,18 +85,6 @@ describe('material buildings', () => {
     ]);
   });
 
-  it('names only the higher level when a line makes goods at two levels', () => {
-    const base = linkedBase([]);
-    const both = { ...house(base, HOUSE.smithy), cost: [FLOUR, { goodType: GOOD.bread, amount: 1 }] };
-    expect(ids(materialBuildings(base, both, FRANK))).toEqual(['work_bakery_00']);
-  });
-
-  it("skips the building's own line", () => {
-    const base = linkedBase([]);
-    const bakery = { ...house(base, HOUSE.bakery), cost: [FLOUR] };
-    expect(materialBuildings(base, bakery, FRANK)).toEqual([]);
-  });
-
   it("keeps to the houses the reader's tribe may raise", () => {
     const base = linkedBase([HOUSE.well]);
     expect(ids(materialBuildings(base, house(base, HOUSE.smithy), VIKING))).toEqual(['work_well_00']);

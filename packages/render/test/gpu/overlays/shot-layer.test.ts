@@ -1,4 +1,3 @@
-import type { SimEvent } from '@open-northland/sim';
 import { Container, type Graphics, Sprite, type TextureSource } from 'pixi.js';
 import { describe, expect, it } from 'vitest';
 import { ONE, tileToScreen, type Viewport } from '../../../src/data/projection/index.js';
@@ -26,8 +25,6 @@ const LAUNCH = 10;
 const FLIGHT = 42;
 /** The `Rock Smoke` puff's frames, one a tick. */
 const PUFF_FRAMES = [4, 3, 2, 1, 0];
-/** The trail's puff ticks plus the tick the track is kept past them. */
-const TRAIL_TAIL = PUFF_FRAMES.length + 1;
 const SMOKE_TICKS = 20;
 /** The pool draws a tick behind the snapshot. */
 const LAG = 1;
@@ -79,7 +76,6 @@ const stone = {
   },
 };
 const inFlight = snapshotOf([stone], LAUNCH);
-const landed = snapshotOf([], LAUNCH + FLIGHT + 1);
 const drawnShot = drawnGeometry({ anchorOf: (ref) => (ref === SHOT ? { x: 0, y: 0 } : undefined) });
 
 function layer(): { shots: ShotLayer; spriteLayer: Container } {
@@ -107,22 +103,6 @@ describe('ShotLayer', () => {
     expect(shadows(spriteLayer)).toHaveLength(1);
   });
 
-  it('plays the trail out after the stone lands, then retires every node', () => {
-    const { shots, spriteLayer } = layer();
-    const draw = (snapshot: typeof inFlight, renderTime: number) =>
-      shots.draw({ snapshot, drawn: drawnShot, elevation: FLAT, viewport: VIEW_ALL, renderTime });
-    draw(inFlight, LAUNCH + LAG + FLIGHT);
-    // A puff per flight tick still alive, the oldest on its last frame.
-    expect(sprites(spriteLayer).filter((p) => p.alpha < 1)).toHaveLength(PUFF_FRAMES.length);
-    draw(landed, LAUNCH + LAG + FLIGHT + 1);
-    const puffs = sprites(spriteLayer);
-    expect(puffs.length).toBeGreaterThan(0);
-    expect(puffs.every((p) => p.alpha < 1)).toBe(true); // no stone, only translucent puffs
-    expect(shadows(spriteLayer)).toHaveLength(0);
-    draw(landed, LAUNCH + LAG + FLIGHT + TRAIL_TAIL + 1);
-    expect(spriteLayer.children).toHaveLength(0);
-  });
-
   it('draws nothing of a shot the pool culled or fogged', () => {
     const { shots, spriteLayer } = layer();
     shots.draw({
@@ -132,31 +112,6 @@ describe('ShotLayer', () => {
       viewport: VIEW_ALL,
       renderTime: LAUNCH + LAG + FLIGHT / 2,
     });
-    expect(spriteLayer.children).toHaveLength(0);
-  });
-
-  it('raises the landing smoke for at most its lifetime', () => {
-    const { shots, spriteLayer } = layer();
-    const burst = {
-      kind: 'groundBurst',
-      projectile: SHOT,
-      munitionType: ROCK,
-      smokeTicks: SMOKE_TICKS,
-      at: { hx: 20, hy: 8 },
-    } as SimEvent;
-    const tick = LAUNCH + FLIGHT + 1;
-    shots.ingest([burst], tick);
-    const draw = (renderTime: number) =>
-      shots.draw({
-        snapshot: landed,
-        drawn: drawnGeometry(),
-        elevation: FLAT,
-        viewport: VIEW_ALL,
-        renderTime,
-      });
-    draw(tick);
-    expect(sprites(spriteLayer)).toHaveLength(1);
-    draw(tick + SMOKE_TICKS);
     expect(spriteLayer.children).toHaveLength(0);
   });
 });

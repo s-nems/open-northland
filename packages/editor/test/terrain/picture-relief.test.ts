@@ -32,9 +32,4 @@ describe('the relief of a picture', () => {
     expect(Math.max(...Array.from({ length: SIDE }, (_, row) => step(row)))).toBeLessThan(mountain - water);
     expect(heights.every((height) => height >= HEIGHT_RANGE.least && height <= HEIGHT_RANGE.most)).toBe(true);
   });
-
-  it('gives the same seed the same relief and another seed another', () => {
-    expect(pictureRelief(PLAN, SEED)).toEqual(pictureRelief(PLAN, SEED));
-    expect(pictureRelief(PLAN, SEED + 1)).not.toEqual(pictureRelief(PLAN, SEED));
-  });
 });

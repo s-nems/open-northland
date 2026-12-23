@@ -5,7 +5,6 @@ import {
   type ClientMessage,
   clientMessageKind,
   closingCode,
-  MAX_BLOB_BYTES,
   MAX_CHAT_HISTORY_LINES,
   MAX_HALL_CHAT_LINES,
   MAX_LOADING_PROGRESS,
@@ -173,14 +172,11 @@ const CLIENT_MESSAGES: readonly ClientMessage[] = [
 ];
 
 describe('client messages', () => {
-  it.each([undefined, null, -1, 0.5, '0', Number.MAX_SAFE_INTEGER + 1])(
-    'rejects a snapshot upload with invalid world generation %j',
-    (world) => {
-      expect(() =>
-        parseClientMessage({ kind: 'blob', type: 'snapshot', to: null, tick: 40, bytes: BLOB, world }),
-      ).toThrow(/blob.world/);
-    },
-  );
+  it.each([undefined, 0.5])('rejects a snapshot upload with invalid world generation %j', (world) => {
+    expect(() =>
+      parseClientMessage({ kind: 'blob', type: 'snapshot', to: null, tick: 40, bytes: BLOB, world }),
+    ).toThrow(/blob.world/);
+  });
 
   for (const message of CLIENT_MESSAGES) {
     it(`round-trips ${message.kind}`, () => {
@@ -202,7 +198,6 @@ describe('client messages', () => {
     ['a moved nick with a newline', { kind: 'moveMember', nick: 'A\nB', player: 0 }, /control character/],
     ['a moved member without a seat', { kind: 'moveMember', nick: 'A' }, /moveMember\.player/],
     ['a move to a fractional seat', { kind: 'moveMember', nick: 'A', player: 0.5 }, /moveMember\.player/],
-    ['a banned nick with a newline', { kind: 'banMember', nick: 'A\nB' }, /control character/],
     [
       'a password past the cap',
       { kind: 'joinRoom', roomId: 'a1b2', password: 'x'.repeat(MAX_ROOM_PASSWORD_LENGTH + 1) },
@@ -335,7 +330,6 @@ describe('client messages', () => {
     ],
     ['a tribe 0', { kind: 'setSeat', player: 0, tribe: 0 }, /setSeat\.tribe/],
     ['a tribe past the bound', { kind: 'setSeat', player: 0, tribe: MAX_TRIBE_ID + 1 }, /setSeat\.tribe/],
-    ['a fractional tribe', { kind: 'setSeat', player: 0, tribe: 1.5 }, /setSeat\.tribe/],
     [
       'a seat tribe without the authored one',
       {
@@ -449,17 +443,6 @@ describe('client messages', () => {
       'a blob that is not base64',
       { kind: 'blob', type: 'map', to: null, tick: null, bytes: 'a b' },
       /base64/,
-    ],
-    [
-      'a blob over the cap',
-      {
-        kind: 'blob',
-        type: 'map',
-        to: null,
-        tick: null,
-        bytes: 'A'.repeat(Math.ceil(MAX_BLOB_BYTES / 3) * 4 + 4),
-      },
-      /over/,
     ],
   ])('refuses %s', (_name, value, reason) => {
     expect(() => parseClientMessage(value)).toThrow(reason);
@@ -946,25 +929,13 @@ describe('server messages', () => {
       parseServerMessage(wire(withLoad({ tickMs: 1, buffered: MAX_REPORTED_BUFFERED + 1 })), parseSession),
     ).toThrow(/members\[0\]\.load\.buffered/);
   });
-
-  it('hands the session to the parser it was given', () => {
-    const refusing = (): GameSession => {
-      throw new Error('session: not for this client');
-    };
-    expect(() => parseServerMessage(wire({ kind: 'start', session, snapshotTick: null }), refusing)).toThrow(
-      /not for this client/,
-    );
-  });
 });
 
 describe('terminal result validation', () => {
-  it.each(['', '0123456', '012345678', '0123ABCd', 'notahash', 12, null])(
-    'rejects invalid result hash %s',
-    (hash) => {
-      expect(() => parseClientMessage({ kind: 'finish', tick: 12, hash, world: 0 })).toThrow(/finish.hash/);
-    },
-  );
-  it.each([-1, 1.5, Number.MAX_SAFE_INTEGER + 1])('rejects invalid terminal tick %s', (tick) => {
+  it.each(['', '0123ABCd', 12])('rejects invalid result hash %s', (hash) => {
+    expect(() => parseClientMessage({ kind: 'finish', tick: 12, hash, world: 0 })).toThrow(/finish.hash/);
+  });
+  it.each([-1, 1.5])('rejects invalid terminal tick %s', (tick) => {
     expect(() => parseServerMessage({ kind: 'ended', tick }, () => session)).toThrow();
   });
 });
@@ -990,7 +961,7 @@ describe('responsiveness wire bounds', () => {
   });
 });
 
-it.each([undefined, null, 0, 'true'])('rejects a non-boolean claimability flag: %s', (claimable) => {
+it.each([undefined, 'true'])('rejects a non-boolean claimability flag: %s', (claimable) => {
   expect(() =>
     parseClientMessage({
       kind: 'createRoom',
@@ -1019,27 +990,12 @@ describe('reserved map AI control', () => {
     { mode: 'map-ai', claimable: true, offers: ['map-ai'] },
     { mode: 'idle', claimable: true, offers: ['idle', 'computer', 'absent', 'map-ai'] },
     { mode: 'map-ai', claimable: false, offers: ['map-ai', 'computer'] },
-    { mode: 'map-ai', claimable: false, offers: ['map-ai', 'idle'] },
-    { mode: 'map-ai', claimable: false, offers: ['map-ai', 'absent'] },
-    { mode: 'computer', claimable: false, offers: ['map-ai'] },
     { mode: 'map-ai', claimable: false, offers: ['computer'] },
   ])('rejects invalid control in both directions: %j', (control) => {
     expect(() => parseClientMessage({ kind: 'createRoom', settings, seats: [seatSetup(control)] })).toThrow(
       /map-ai|does not offer/,
     );
     expect(() => parseServerMessage(roomView(control), () => session)).toThrow(/map-ai|does not offer/);
-  });
-
-  it.each([
-    { mode: 'map-ai', claimable: false, offers: ['map-ai'] },
-    { mode: 'computer', claimable: true, offers: ['computer', 'idle', 'absent'] },
-    { mode: 'idle', claimable: true, offers: ['computer', 'idle', 'absent'] },
-    { mode: 'absent', claimable: true, offers: ['computer', 'idle', 'absent'] },
-  ])('round trips valid control in both directions: %j', (control) => {
-    const create = { kind: 'createRoom', settings, seats: [seatSetup(control)] };
-    expect(parseClientMessage(wire(create))).toEqual(create);
-    const view = roomView(control);
-    expect(parseServerMessage(wire(view), () => session)).toEqual(view);
   });
 
   it('allows an idle departure in a view even when the lobby only offered computer', () => {

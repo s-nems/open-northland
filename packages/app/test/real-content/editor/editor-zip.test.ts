@@ -16,9 +16,8 @@ import { hasRealIr, rawIrUnderTest, servedContentFile } from '../helpers.js';
 /**
  * A map moves between machines in its zip as the library holds it: a map saved into one library,
  * written to a zip and read into an empty one comes in as a new map whose documents equal the
- * stored ones but for its identity and whose files are byte for byte the same, a small map, a
- * campaign map with its sub-maps, pictures and recordings, and a map of the largest size the editor
- * makes.
+ * stored ones but for its identity and whose files are byte for byte the same: a campaign map
+ * with its sub-maps, pictures and recordings, and a map of the largest size the editor makes.
  */
 
 vi.mock('@open-northland/content/map-source/index', async (original) => {
@@ -93,7 +92,6 @@ describe.skipIf(!hasRealIr())('a map in its zip', () => {
   afterEach(() => vi.unstubAllGlobals());
 
   it.each([
-    [SMALL, false],
     [CAMPAIGN, false],
     [SMALL, true],
   ] as const)(

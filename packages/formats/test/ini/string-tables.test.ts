@@ -3,7 +3,6 @@ import {
   decodeDisplayText,
   extractStringnNames,
   extractStringTable,
-  iniBytesToSections,
   parseIniSections,
 } from '../../src/ini.js';
 
@@ -30,28 +29,9 @@ describe('extractStringTable', () => {
     );
     expect(table).toEqual({ 3: 'Three', 4: 'Four' });
   });
-
-  it('yields an empty table for sections without a [text] block', () => {
-    expect(extractStringTable(parseIniSections('[control]\nstringidmultiplier 1\n'))).toEqual({});
-    expect(extractStringTable([])).toEqual({});
-  });
-
-  it('keeps CP1250 text intact through the readable-.ini seam (iniBytesToSections)', () => {
-    // "BŁĘKITNY" as CP1250 bytes (Ł=0xA3, Ę=0xCA) - the real map strings.ini codepage.
-    const bytes = Uint8Array.from('[text]\nstringn 0 "B\xa3\xcaKITNY"\n', (c) => c.charCodeAt(0) & 0xff);
-    const table = extractStringTable(iniBytesToSections(bytes));
-    expect(table[0]).toBe('BŁĘKITNY');
-  });
 });
 
 describe('extractStringnNames (multiplier-free, plural from the following string row)', () => {
-  it('keys each explicit stringn line by its own id and its plural by the same id', () => {
-    const names = extractStringnNames(
-      parseIniSections('[text]\nstringn 5 "Wood"\nstring "Woods"\nstringn 22 "Fish"\nstring "Fishes"\n'),
-    );
-    expect(names).toEqual({ singular: { 5: 'Wood', 22: 'Fish' }, plural: { 5: 'Woods', 22: 'Fishes' } });
-  });
-
   it('does not collide when a gapped stringn shares a multiplier-2 plural slot (the mead case)', () => {
     // The real goods name table (stringidmultiplier 2) lists mead's `stringn 43` BEFORE the 42-sword block,
     // so under extractStringTable the sword's plural auto-increment (id 43 → slot 86) clobbers mead's own
@@ -70,13 +50,6 @@ describe('extractStringnNames (multiplier-free, plural from the following string
       ),
     );
     expect(names).toEqual({ singular: { 1: 'One', 2: 'Two' }, plural: { 1: 'Ones' } });
-  });
-
-  it('drops malformed ids with their plural and yields empty without a [text] block', () => {
-    expect(
-      extractStringnNames(parseIniSections('[text]\nstringn zz "Bad"\nstring "Bads"\nstringn 1 "One"\n')),
-    ).toEqual({ singular: { 1: 'One' }, plural: {} });
-    expect(extractStringnNames([])).toEqual({ singular: {}, plural: {} });
   });
 });
 

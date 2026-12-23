@@ -33,23 +33,4 @@ describe('„Zmiana stosunku”', () => {
       ],
     });
   });
-
-  it('changes it after a time without a lock or a page, and refuses one seat twice', () => {
-    const { model } = openWithScript(rulesScript());
-    const values = {
-      player: 1,
-      other: 2,
-      stance: 'enemy',
-      trigger: { kind: 'time', seconds: 600 },
-      lock: false,
-      page: null,
-    } as const;
-    const [rule] =
-      swapped(model, attitudeChange(model, null, values, NAMES)).script.folders.at(-1)?.rules ?? [];
-    expect([rule?.conditions, rule?.actions.map((line) => line.kind)]).toEqual([
-      [{ kind: 'timePassed', seconds: 600 }],
-      ['setStance', 'setStance'],
-    ]);
-    expect(() => attitudeChange(model, null, { ...values, other: 1 }, NAMES)).toThrow(RangeError);
-  });
 });

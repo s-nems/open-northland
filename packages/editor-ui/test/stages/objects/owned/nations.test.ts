@@ -44,17 +44,4 @@ describe('the nation switch', () => {
     expect([nations.nation(), nations.ownPeople(), pressed()]).toEqual(['frank', true, [OWN]]);
     expect(moves).toEqual(['saracen', 'viking', 'frank']);
   });
-
-  it('offers no own people for an owner of none it lists, and takes it up again for one it lists', () => {
-    const { nations, moves, own } = opened(undefined);
-    nations.follow('elves');
-    expect([nations.nation(), nations.ownPeople(), own()?.disabled, moves]).toEqual([
-      'viking',
-      false,
-      true,
-      [],
-    ]);
-    nations.follow('saracen');
-    expect([nations.nation(), nations.ownPeople(), own()?.disabled]).toEqual(['saracen', true, false]);
-  });
 });

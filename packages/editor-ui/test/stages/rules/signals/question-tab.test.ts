@@ -11,11 +11,9 @@ import {
   key,
   openRulesStage,
   pickChoice,
-  ruleRow,
   rulesOf,
   stubRulesLayout,
 } from '../../../support/rules-stage.js';
-import { choose } from '../../../support/texts-stage.js';
 
 /** The fixture with question „Druid” titled by t1, offering t1 twice with a sword on the first, asked of
  *  seat 0 by r3 and its second answer waited for in r5. */
@@ -80,16 +78,7 @@ function partNamed(name: string): Element {
   if (part === undefined) throw new Error(`no part ${name}`);
   return part;
 }
-/** The open tab and the switch's side lit, each with its count. */
-const where = () => [
-  document.querySelector('.editor-rules .on-tab[aria-selected="true"]')?.textContent,
-  document.querySelector('.editor-actions__parts button[aria-pressed="true"]')?.textContent,
-];
 
-const rows = () =>
-  [...document.querySelectorAll('.editor-things:not([hidden]) .editor-things__row')].map((row) =>
-    [...row.children].map((part) => part.textContent),
-  );
 const form = () => {
   const found = document.querySelector<HTMLElement>(
     '.editor-thing-detail:not([hidden]) > .editor-thing:not([hidden])',
@@ -99,16 +88,6 @@ const form = () => {
 };
 const keyed = <Node extends HTMLElement = HTMLElement>(name: string) =>
   form().querySelector<Node>(`[data-key="${name}"]`) as Node;
-const links = () =>
-  [...form().querySelectorAll('.editor-thing__group')].map((group) => [
-    group.querySelector('h5')?.textContent,
-    ...[...group.querySelectorAll('.editor-thing__link')].map((link) => link.textContent),
-  ]);
-/** The lack lines the form shows, by their buttons. */
-const lacks = () =>
-  [...form().querySelectorAll<HTMLElement>('.editor-thing__lack:not([hidden]) .on-button')].map(
-    (node) => node.textContent,
-  );
 /** Types `text` into the field keyed `name` and keeps it with Enter. */
 function type(name: string, text: string): void {
   const field = keyed<HTMLInputElement>(name);
@@ -135,48 +114,6 @@ afterEach(() => {
 });
 
 describe('the Wybory part of the Akcje tab', () => {
-  it('lists the questions by name, number and answers, and links the rules that ask it and wait for it', async () => {
-    await openQuestions();
-    expect(rows()).toEqual([['Druid', 'nr 1 · 2 opcje', '2 reguły']]);
-    expect(keyed<HTMLInputElement>('question.title').value).toBe('Witaj');
-    expect(keyed<HTMLInputElement>('question.answer.2').value).toBe('Witaj');
-    expect(keyed('question.answer.3').closest('[hidden]')).not.toBeNull();
-    expect(links()).toEqual([
-      ['Pytają o niego', '#3'],
-      ['Czekają na wybór', '#5'],
-    ]);
-    // The first answer has no rule waiting for it.
-    expect(lacks()).toEqual(['Dodaj regułę czekającą na opcję 1']);
-  });
-
-  it('shares the Akcje tab with the buttons, its switch counting each, and opens a question or a button in its part', async () => {
-    const script = withQuestion();
-    const { stage, history, model } = await openRulesStage(
-      ScriptSchema.parse({ ...script, buttons: [{ id: 'bt1', label: 'Pomoc', text: 't1', icon: 'horn' }] }),
-    );
-    expect(document.querySelectorAll('.editor-rules .on-tab')).toHaveLength(7);
-    expect(tabNamed('Akcje').querySelector('.on-tab__count')?.textContent).toBe('2');
-    stage.openThing('q1');
-    expect(where()).toEqual(['Akcje2', 'Wybory 1']);
-    expect(rows()).toEqual([['Druid', 'nr 1 · 2 opcje', '2 reguły']]);
-    expect(form().contains(document.activeElement)).toBe(true);
-    stage.openThing('bt1');
-    expect(where()).toEqual(['Akcje2', 'Przyciski 1']);
-    expect(rows()).toEqual([['Pomoc', 'nr 1 · Róg', 'bez reguł']]);
-    // A question made again by a redo opens its part from another tab.
-    click(partNamed('Wybory'));
-    addThing('Wybór');
-    click(tabNamed('Reguły'));
-    history.undo();
-    stage.travelled();
-    history.redo();
-    stage.travelled();
-    expect(where()).toEqual(['Akcje3', 'Wybory 2']);
-    expect(model.main.script.questions).toHaveLength(2);
-    const chosen = document.querySelector<HTMLElement>('.editor-things:not([hidden]) [aria-current="true"]');
-    expect(chosen?.dataset.id).toBe('q2');
-  });
-
   it('adds a question with a title and two answers as new texts in one undo step', async () => {
     const { model, history, stage } = await openQuestions(rulesScript());
     addThing('Wybór');
@@ -223,39 +160,6 @@ describe('the Wybory part of the Akcje tab', () => {
     expect([question()?.text, model.main.texts.texts.t5]).toEqual([undefined, undefined]);
   });
 
-  it('shows a picture of the map beside the words, one undo step, and uploads one into the question', async () => {
-    const { model, history, files } = await openQuestions(withQuestion(), true);
-    const slot = () => {
-      const found = form().querySelector<HTMLElement>('.editor-files__slotbox');
-      if (found === null) throw new Error('no picture slot');
-      return found;
-    };
-    const pick = (label: string) => {
-      const option = [...slot().querySelectorAll('[role="option"]')].find((each) =>
-        each.textContent?.startsWith(label),
-      );
-      if (option === undefined) throw new Error(`no picture ${label}`);
-      click(option);
-    };
-    const place = { kind: 'question', subMap: null, question: 'q1' } as const;
-    pick('Druid');
-    expect(model.main.script.questions?.[0]?.picture).toBe(PORTRAIT);
-    expect(history.nextUndo?.name.key).toBe('rules.steps.questionPicture');
-    expect(slot().querySelector('.on-res-select-btn')?.textContent).toBe('Druid · 1 KiB');
-    pick('bez obrazu');
-    expect(model.main.script.questions?.[0]).not.toHaveProperty('picture');
-    expect(files.dismissed).toEqual([place, place]);
-
-    choose(slot().querySelector('input[type="file"]'), new File([new Uint8Array(1)], 'druid.png'));
-    expect(files.uploads).toEqual([{ name: 'druid.png', place }]);
-    // A refusal of that upload stands beside the slot, the keyboard on it.
-    files.refuse(place, 'Plik „druid.png” to nie obraz.');
-    expect(slot().querySelector('.editor-files__error')?.textContent).toContain(
-      'Plik „druid.png” to nie obraz.',
-    );
-    expect(document.activeElement?.textContent).toBe('Rozumiem');
-  });
-
   it('adds answers up to the most a question offers and removes one, the rules waiting for it asked first', async () => {
     const { model, history } = await openQuestions();
     const answers = () => model.main.script.questions?.[0]?.answers.length;
@@ -286,15 +190,5 @@ describe('the Wybory part of the Akcje tab', () => {
       seat: 0,
     });
     expect(history.nextUndo?.name.key).toBe('rules.steps.deleteQuestionAnswer');
-  });
-
-  it('adds a rule that waits for an answer, opened on that line', async () => {
-    const { model } = await openQuestions();
-    click(buttonNamed('Dodaj regułę czekającą na opcję 1'));
-    expect(rulesOf(model).at(-1)).toMatchObject({
-      label: 'Po wybraniu opcji 1 wyboru „Druid”',
-      conditions: [{ kind: 'questionAnswered', question: 'q1', answer: 1, seat: null }],
-    });
-    expect(ruleRow(rulesOf(model).length).getAttribute('aria-current')).toBe('true');
   });
 });

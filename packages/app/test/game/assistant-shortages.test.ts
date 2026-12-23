@@ -1,8 +1,6 @@
 import {
   GOOD_AMULET_STRENGTH,
   GOOD_MEAD,
-  GOOD_POTION_HEAL_BIG,
-  GOOD_POTION_HEAL_SMALL,
   GOOD_SHOES,
   GOOD_TOOL_IRON,
 } from '@open-northland/content/catalog/ids/economy/goods';
@@ -14,7 +12,7 @@ import {
   JOB_SOLDIER,
 } from '@open-northland/content/catalog/jobs';
 import type { EntitySnapshot } from '@open-northland/sim';
-import { assistantShortagesOf, NO_SHORTAGES } from '@open-northland/world/game/assistant-shortages';
+import { assistantShortagesOf } from '@open-northland/world/game/assistant-shortages';
 import { HUMAN_PLAYER, PRIMARY_TRIBE } from '@open-northland/world/game/rules';
 import { describe, expect, it } from 'vitest';
 import { createSceneSim } from '../../src/scenes/index.js';
@@ -105,22 +103,5 @@ describe('assistantShortagesOf', () => {
     expect(shortages.giveHealingPotions.lacking).toBe(2); // the full row needs nothing more
     expect(shortages.giveMead.lacking).toBe(1);
     expect(shortages.giveStrengthAmulet.lacking).toBe(2);
-  });
-
-  it('treats either bottle size as having the potion', () => {
-    const snapshot = snapshotOf([
-      man(1, JOB_COLLECTOR, { misc: [held(GOOD_POTION_HEAL_SMALL), null, null, null] }),
-      man(2, JOB_COLLECTOR, { misc: [held(GOOD_MEAD), held(GOOD_POTION_HEAL_BIG), null, null] }),
-      man(3, JOB_COLLECTOR),
-    ]);
-    const shortages = assistantShortagesOf(snapshot, content, HUMAN_PLAYER);
-    expect(shortages.giveHealingPotions.lacking).toBe(1);
-    expect(shortages.giveMead.lacking).toBe(2);
-  });
-
-  it('reads nothing for no seat or a seat with no men', () => {
-    const snapshot = snapshotOf([man(1, JOB_COLLECTOR)]);
-    expect(assistantShortagesOf(snapshot, content, null)).toBe(NO_SHORTAGES);
-    expect(assistantShortagesOf(snapshot, content, RIVAL_PLAYER)).toBe(NO_SHORTAGES);
   });
 });

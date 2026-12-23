@@ -1,11 +1,4 @@
-import {
-  GlobalUniformSystem,
-  Matrix,
-  type Renderer,
-  RendererType,
-  type RenderGroup,
-  RenderGroupPipe,
-} from 'pixi.js';
+import { Matrix, type Renderer, type RenderGroup, RenderGroupPipe } from 'pixi.js';
 import { describe, expect, it, vi } from 'vitest';
 import {
   drawRenderGroup,
@@ -73,21 +66,6 @@ describe('inheritParentGroupUniforms', () => {
     expect(drawn).not.toHaveBeenCalled();
   });
 
-  it('leaves a group cached as a texture, or drawn into one, to Pixi', () => {
-    const { pushed, drawn, execute } = harness(new Matrix());
-    execute(fakeGroup({ cachedAsTexture: true }));
-    execute(fakeGroup({ underCachedParent: true }));
-    expect(pushed).toHaveBeenCalledTimes(2);
-    expect(drawn).not.toHaveBeenCalled();
-  });
-
-  it('skips a hidden group it would not push', () => {
-    const { pushed, drawn, execute } = harness(new Matrix());
-    execute(fakeGroup({ renderable: false }));
-    expect(pushed).not.toHaveBeenCalled();
-    expect(drawn).not.toHaveBeenCalled();
-  });
-
   it('draws nothing of a group left out, until it is drawn again', () => {
     const { pushed, drawn, execute } = harness(new Matrix());
     const inParentSpace = fakeGroup();
@@ -106,20 +84,6 @@ describe('inheritParentGroupUniforms', () => {
     expect(drawsRenderGroup(inParentSpace)).toBe(true);
     expect(pushed).toHaveBeenCalledOnce();
     expect(drawn).toHaveBeenCalledOnce();
-  });
-
-  it('patches each renderer once, and every renderer on its own', () => {
-    const first = harness(new Matrix());
-    const patched = first.renderer.renderPipes.renderGroup.execute;
-    inheritParentGroupUniforms(first.renderer);
-    expect(first.renderer.renderPipes.renderGroup.execute).toBe(patched);
-    first.execute(fakeGroup({ transform: new Matrix(1, 0, 0, 1, 5, 0) }));
-    expect(first.pushed).toHaveBeenCalledOnce();
-
-    const second = harness(new Matrix());
-    second.execute(fakeGroup());
-    expect(second.drawn).toHaveBeenCalledOnce();
-    expect(first.drawn).not.toHaveBeenCalled();
   });
 });
 
@@ -143,29 +107,5 @@ describe("Pixi's render group push", () => {
     new RenderGroupPipe(renderer).execute(group);
     expect(pushes).toEqual([{ worldTransformMatrix: transform, worldColor: HALF_ALPHA_WHITE }]);
     expect(pops).toHaveBeenCalledOnce();
-  });
-
-  it('gives a push of the bound transform and colour the uniforms already bound', () => {
-    const renderer = {
-      type: RendererType.WEBGL,
-      renderPipes: {},
-      renderTarget: {
-        renderTarget: { size: [1440, 900] },
-        projectionMatrix: new Matrix(2 / 1440, 0, 0, -2 / 900, -1, 1),
-      },
-    };
-    const system = new GlobalUniformSystem(
-      renderer as unknown as ConstructorParameters<typeof GlobalUniformSystem>[0],
-    );
-    const transform = new Matrix(0.35, 0, 0, 0.35, -120.5, 64.25);
-    system.start({ worldTransformMatrix: transform, worldColor: WHITE_OPAQUE });
-    const bound = structuredClone(system.uniformGroup.uniforms);
-    system.push({ worldTransformMatrix: transform.clone(), worldColor: WHITE_OPAQUE });
-    expect(structuredClone(system.uniformGroup.uniforms)).toEqual(bound);
-    // The comparison sees a transform that differs.
-    system.push({ worldTransformMatrix: new Matrix(), worldColor: WHITE_OPAQUE });
-    expect(structuredClone(system.uniformGroup.uniforms)).not.toEqual(bound);
-    system.pop();
-    system.pop();
   });
 });

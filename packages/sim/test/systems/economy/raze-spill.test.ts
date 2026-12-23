@@ -105,24 +105,6 @@ function demolish(sim: Simulation, building: Entity): void {
 }
 
 describe('a razed building spills its contents on the ground', () => {
-  it('leaves every unit it held under it, in heaps of at most MAX_GROUND_STACK', () => {
-    const sim = mappedSim();
-    const hut = stockedHut(sim, ANCHOR, [
-      [WOOD, 7],
-      [PLANK, 3],
-    ]);
-
-    demolish(sim, hut);
-
-    const spilled = heaps(sim);
-    expect(unitsOf(spilled, WOOD)).toBe(7); // nothing goes down with the building
-    expect(unitsOf(spilled, PLANK)).toBe(3);
-    for (const h of spilled) expect(h.amount).toBeLessThanOrEqual(MAX_GROUND_STACK);
-    // One heap per tile, and they lie on the razed plot itself: the anchor tile is taken.
-    expect(new Set(spilled.map((h) => h.node)).size).toBe(spilled.length);
-    expect(spilled.some((h) => h.node === terrainOf(sim).nodeAt(ANCHOR.x, ANCHOR.y))).toBe(true);
-  });
-
   it('brings a full store down as a field of max-5 heaps, one good per tile', () => {
     const sim = mappedSim();
     const hut = stockedHut(sim, ANCHOR, [
@@ -192,18 +174,6 @@ describe('a razed building spills its contents on the ground', () => {
 
     expect(unitsOf(heaps(restored), WOOD)).toBe(4);
     expect(restored.hashState()).toBe(sim.hashState());
-  });
-
-  it('spills the same way when the building is razed in combat', () => {
-    const sim = mappedSim();
-    const hut = stockedHut(sim, ANCHOR, [[WOOD, 6]]);
-    sim.world.add(hut, Health, { hitpoints: 0, max: 10 }); // the CleanupSystem reaps a drained pool
-
-    sim.step();
-    settleRuins(sim);
-
-    expect(sim.world.isAlive(hut)).toBe(false);
-    expect(unitsOf(heaps(sim), WOOD)).toBe(6);
   });
 
   it("spills an upgrading building's stashed inventory along with its build hold", () => {

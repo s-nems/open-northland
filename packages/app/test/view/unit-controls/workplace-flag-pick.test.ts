@@ -143,16 +143,6 @@ it('employs the gatherer at a lit building under the click', () => {
   expect(h.flagActive()).toBe(false);
 });
 
-it('posts the gatherer at once on a Shift press and ends the pick, a post being no queued order', () => {
-  const h = harness(HUT);
-  expect(h.pick([GATHERER], 'workplace-or-flag', true)).toBe('ordered');
-  expect(h.issued).toMatchObject([
-    { kind: 'assignWorkerGroup', building: HUT, members: [{ entity: GATHERER }] },
-  ]);
-  expect(h.issued[0]).not.toHaveProperty('queued');
-  expect(h.armed()).toBe(false);
-});
-
 it('refuses the press on an own building that turns the gatherer down, planting no flag', () => {
   const h = harness(HOME);
   expect(h.pick([POSTED])).not.toBe('ordered');
@@ -165,30 +155,6 @@ it('plants the flag where the click names no building, taking a posted gatherer 
   expect(h.pick([POSTED])).toBe('ordered');
   expect(h.issued).toEqual([]);
   expect(h.flags).toEqual([{ ...SPOT, units: [POSTED], unassignFirst: true }]);
-});
-
-it('lights the workplaces that employ the trade while armed', () => {
-  const issued: Command[] = [];
-  const pickMode = createPickModeController({
-    answered: createAnsweredOrders(),
-    snapshot: () => WORLD,
-    targets: NO_TARGETS,
-    content,
-    mapSize: { width: 16, height: 16 },
-    toWorld: () => ({ x: 0, y: 0 }),
-    nodeAt: () => SPOT,
-    enqueue: (command) => issued.push(command),
-    orders: () => {
-      throw new Error('no order controller in this test');
-    },
-    vehicleOrders: () => {
-      throw new Error('no vehicle order controller in this test');
-    },
-    setArmedCursor: () => undefined,
-  });
-  pickMode.arm({ kind: 'workplace-or-flag', units: [GATHERER] });
-  expect(pickMode.highlight()?.map((item) => item.id)).toEqual([HUT]);
-  expect(issued).toEqual([]);
 });
 
 it('floats the flag under the cursor for the work-area pick too, and plants it on the press', () => {

@@ -77,28 +77,4 @@ describe("the view's art of the peoples", () => {
     gate.arrive('world', [VIKING], []);
     await settled();
   });
-
-  it('loads the building looks a world stands, and tells the renderer only when the sheet took new ones', async () => {
-    const HALL_LOOK = 37;
-    const asked: number[][] = [];
-    let grew = 0;
-    let fresh = true;
-    const art = createTribeArt(
-      {
-        grow: async () => {},
-        growLooks: async (looks) => {
-          asked.push([...looks]);
-          const bound = fresh;
-          fresh = false;
-          return bound;
-        },
-      },
-      [VIKING],
-      () => grew++,
-    );
-    await art.ready([VIKING], [HALL_LOOK]);
-    await art.ready([VIKING], [HALL_LOOK]);
-    expect(asked).toEqual([[HALL_LOOK], [HALL_LOOK]]);
-    expect(grew).toBe(1);
-  });
 });

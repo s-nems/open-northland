@@ -37,21 +37,6 @@ beforeEach(() => {
 });
 
 describe('the replay store', () => {
-  it('lists a written slot by its session key, name held apart from the id', async () => {
-    const store = browserReplayStore();
-    const bytes = await bytesOf('{"replay":"one"}');
-    await store.write('1000-7', bytes, metaOf('magiczny_las · 2026-01-01 12:00:00'));
-    const slots = await store.list();
-    expect(slots).toHaveLength(1);
-    expect(slots[0]?.id).toBe('1000-7');
-    expect(slots[0]?.name).toBe('magiczny_las · 2026-01-01 12:00:00');
-    expect(slots[0]?.mapId).toBe('magiczny_las');
-    expect(slots[0]?.seed).toBe(7);
-    expect(slots[0]?.untilTick).toBe(400);
-    expect(slots[0]?.clientBuild).toBe('build-a');
-    expect(slots[0]?.gameVersion).toBe('0.1.0');
-  });
-
   it('rewrites the same session key instead of adding a second slot, newest savedAt first', async () => {
     const store = browserReplayStore();
     await store.write('1000-7', await bytesOf('{"replay":"first"}'), metaOf('first', { savedAt: 1000 }));

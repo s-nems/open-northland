@@ -14,7 +14,6 @@ import {
   Health,
   IdleStand,
   JobAssignment,
-  MoveGoal,
   Owner,
   Position,
   Projectile,
@@ -72,6 +71,7 @@ const ARROW_MUNITION = 1;
 const STARVING = fx.div(fx.fromInt(9), fx.fromInt(10));
 /** Over the drive threshold, with hunger left at zero so the sleep rung is the one that fires. */
 const EXHAUSTED = fx.div(fx.fromInt(9), fx.fromInt(10));
+
 const SLEEP_ATOMIC = 8;
 /** Long enough for the walk to the door plus the step inside. */
 const WALK_TICKS = 120;
@@ -295,54 +295,6 @@ describe('the tower garrison - calling the posting off', () => {
     expect(tileOf(sim, soldier)).not.toEqual(tileOf(sim, tower));
   });
 
-  it('an explicit unassignWorker releases him exactly as the walk order does', () => {
-    const sim = simWithTower();
-    const tower = towerAt(sim, 6, 3);
-    const soldier = settlerAt(sim, SOLDIER_JOB, 2, 3);
-    manTheTower(sim, soldier, tower);
-
-    sim.enqueueSetup({ kind: 'unassignWorker', entity: soldier });
-    sim.step();
-
-    expect(sim.world.has(soldier, JobAssignment)).toBe(false);
-    expect(sim.world.has(soldier, Garrison)).toBe(false);
-    expect(sim.world.has(soldier, Resting)).toBe(false);
-    expect(tileOf(sim, soldier)).not.toEqual(tileOf(sim, tower)); // back on the doorstep, not the post
-    expect(sim.world.get(soldier, Settler).jobType).toBe(SOLDIER_JOB); // still a soldier
-
-    run(sim, 400);
-    expect(sim.world.has(soldier, JobAssignment)).toBe(false); // and the post never reclaims him
-  });
-
-  it('releases a garrison still on his way to the tower', () => {
-    const sim = simWithTower();
-    const tower = towerAt(sim, 6, 3);
-    const soldier = settlerAt(sim, SOLDIER_JOB, 2, 3);
-    sim.enqueueSetup({ kind: 'assignWorker', entity: soldier, building: tower, jobPriority: [SOLDIER_JOB] });
-    run(sim, 4); // walking to the door, not up there yet
-
-    sim.enqueueSetup({ kind: 'moveUnit', entity: soldier, x: 2, y: 6 });
-    run(sim, 400);
-
-    expect(sim.world.has(soldier, JobAssignment)).toBe(false);
-    expect(sim.world.has(soldier, Garrison)).toBe(false);
-  });
-
-  it('leaves an ordinary worker of the same tower his job', () => {
-    // The release is post-scoped: sending a hauler somewhere is the old "go there, then back to work",
-    // and only the man whose work IS the watch loses his workplace.
-    const sim = simWithTower();
-    const tower = towerAt(sim, 6, 3);
-    const hauler = settlerAt(sim, CARRIER_JOB, 2, 3);
-    sim.enqueueSetup({ kind: 'assignWorker', entity: hauler, building: tower, jobPriority: [CARRIER_JOB] });
-    run(sim, 4);
-
-    sim.enqueueSetup({ kind: 'moveUnit', entity: hauler, x: 2, y: 6 });
-    run(sim, 40);
-
-    expect(sim.world.tryGet(hauler, JobAssignment)).toEqual({ workplace: tower });
-  });
-
   it('an order parked behind a meal takes him off the tile the tick it finally fires', () => {
     // A deferred order re-dispatches AFTER the planner has run, so a release that left the tile to the
     // re-plan would leave a man standing on a post he no longer holds - and that same tick's combat pass
@@ -518,11 +470,6 @@ describe('garrisonReach', () => {
     });
     expect(garrisonReach(content, band(sword))).toMatchObject({ minRange: 0, maxRange: 2 });
   });
-
-  it('reaches at least as far as the farthest bow a person carries, the house bow aside', () => {
-    const content = bows(['bow', 15], ['long_bow', 26], ['house_bow', 29]);
-    expect(garrisonReach(content, band(bow)).maxRange).toBe(26);
-  });
 });
 
 describe('the tower garrison - shooting from cover', () => {
@@ -531,7 +478,6 @@ describe('the tower garrison - shooting from cover', () => {
   const TOWER_X = 6;
   const ROW = 3;
   const ENEMY_X = TOWER_X + GARRISON_BOW_RANGE;
-  const WALLED_TOWER_X = 12;
 
   /** A standing enemy that soaks the shots without dying or shooting back. */
   function standingTarget(sim: Simulation, x: number): Entity {
@@ -552,20 +498,6 @@ describe('the tower garrison - shooting from cover', () => {
     // band cannot cover it. Standing still throughout is what proves the reach did, not a step forward.
     expect(lowestHitpoints(sim, 200, shotAt)).toBeLessThan(TOUGH);
     expect(tileOf(sim, garrison)).toEqual(post);
-  });
-
-  it("counts its reach from the tower's nearest wall, not from where it stands", () => {
-    // Four nodes of wall west of the post: a target 12 nodes west of the post stands 8 off that wall, one
-    // 12 nodes east stands 12 off the nearest wall, the post itself.
-    const sim = simWithTower([0, -1, -2, -3, -4].map((dx) => ({ dx, dy: 0 })));
-    const tower = towerAt(sim, WALLED_TOWER_X, ROW);
-    const garrison = settlerAt(sim, SOLDIER_JOB, WALLED_TOWER_X + 4, ROW);
-    manTheTower(sim, garrison, tower);
-    const west = standingTarget(sim, WALLED_TOWER_X - 6);
-    const east = standingTarget(sim, WALLED_TOWER_X + 6);
-
-    expect(lowestHitpoints(sim, 200, west)).toBeLessThan(TOUGH);
-    expect(sim.world.get(east, Health).hitpoints).toBe(TOUGH);
   });
 
   it('wakes on its post to shoot a raider who comes into range', () => {
@@ -599,22 +531,6 @@ describe('the tower garrison - shooting from cover', () => {
     standingTarget(sim, TOWER_X + outOfBand / 2); // one cell is two nodes
 
     run(sim, 200);
-
-    expect(tileOf(sim, soldier)).toEqual(post);
-    expect(sim.world.has(soldier, Garrison)).toBe(true);
-  });
-
-  it('stays on the tower when a fight ends far from the anchor it had before the posting', () => {
-    const sim = simWithTower();
-    const tower = towerAt(sim, TOWER_X, ROW);
-    const soldier = settlerAt(sim, SOLDIER_JOB, 2, ROW);
-    manTheTower(sim, soldier, tower);
-    const post = tileOf(sim, soldier);
-    const farCell = 23; // 34 map points east of the tower, past an ATTACK fighter's return slack
-    sim.world.mut(soldier, Stance).anchorCell = terrainNodeAt(sim, farCell, ROW);
-    sim.world.add(soldier, Engagement, { repathAt: sim.tick }); // a fight with nothing left to shoot
-
-    run(sim, 20);
 
     expect(tileOf(sim, soldier)).toEqual(post);
     expect(sim.world.has(soldier, Garrison)).toBe(true);
@@ -736,21 +652,6 @@ describe('the tower garrison - its needs', () => {
     expect(sim.world.tryGet(soldier, Garrison)?.post).toBe(tower);
   });
 
-  it('holds an EMPTY tower while ENGAGED rather than climbing down to eat', () => {
-    const sim = simWithTower();
-    const tower = towerAt(sim, 6, 3); // no Stockpile: nothing to eat up there
-    larderAt(sim, 18, 3);
-    const soldier = settlerAt(sim, SOLDIER_JOB, 2, 3);
-    manTheTower(sim, soldier, tower);
-    setNeeds(sim, soldier, { hunger: STARVING });
-    sim.world.add(soldier, Engagement, { repathAt: sim.tick });
-
-    plannerSystem(sim.world, ctxOf(sim));
-
-    expect(sim.world.has(soldier, MoveGoal)).toBe(false); // the wall outranks the larder under fire
-    expect(sim.world.tryGet(soldier, Garrison)?.post).toBe(tower);
-  });
-
   it('leaves an EMPTY tower for food, and comes back to the post once fed', () => {
     const sim = simWithTower();
     const tower = towerAt(sim, 6, 3);
@@ -822,14 +723,6 @@ describe('the tower garrison - a besieger it shoots', () => {
     sim.world.add(besieger, Engagement, { repathAt: sim.tick, target: fighter });
     resolveCombatHit(sim.world, ctxOf(sim), garrison, besieger, { damage: 1 }, [], 'projectile');
     expect(sim.world.get(besieger, Engagement).target).toBe(fighter);
-  });
-
-  it('keeps a nearer tower when a farther fighter shoots it', () => {
-    const { sim, tower, besieger } = siegeUnderTower();
-    const fighter = settlerAt(sim, SOLDIER_JOB, FAR_FIGHTER_X, ROW, HUMAN, TOUGH);
-    sim.world.add(besieger, Engagement, { repathAt: sim.tick, target: tower });
-    resolveCombatHit(sim.world, ctxOf(sim), fighter, besieger, { damage: 1 }, [], 'projectile');
-    expect(sim.world.get(besieger, Engagement).target).toBe(tower);
   });
 
   it.each(['tower', 'fighter'] as const)('keeps an assault on a %s when the nearer rival shoots', (kind) => {

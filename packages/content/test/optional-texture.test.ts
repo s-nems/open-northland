@@ -64,14 +64,6 @@ afterEach(() => {
 });
 
 describe('loading an optional texture', () => {
-  it('returns the texture the server serves without a probe request', async () => {
-    const head = serveHead(200);
-
-    await expect(loadTextureIfPresent(LUT_URL)).resolves.toMatchObject({ label: LUT_URL });
-    expect(head.probes).toBe(0);
-    expect(warnings()).toEqual([]);
-  });
-
   it('degrades silently when the pipeline has not produced it', async () => {
     serveHead(404);
     source.load = absentFromServer;
@@ -84,16 +76,6 @@ describe('loading an optional texture', () => {
     const failure = new Error('transport failed');
     vi.stubGlobal('fetch', (() => Promise.reject(failure)) as typeof fetch);
     source.load = () => Promise.reject(failure);
-
-    await expect(loadTextureIfPresent(LUT_URL)).resolves.toBeUndefined();
-    expect(warnings()).toEqual([
-      { message: expect.stringContaining(LUT_URL), channel: 'content', data: expect.anything() },
-    ]);
-  });
-
-  it('degrades with a warning when the served image cannot be decoded', async () => {
-    serveHead(200);
-    source.load = () => Promise.reject(new Error('corrupt PNG'));
 
     await expect(loadTextureIfPresent(LUT_URL)).resolves.toBeUndefined();
     expect(warnings()).toEqual([

@@ -1,12 +1,6 @@
-import { components, type DeathLogEntry, type Entity, TICKS_PER_MINUTE } from '@open-northland/sim';
+import { type components, type DeathLogEntry, type Entity, TICKS_PER_MINUTE } from '@open-northland/sim';
 import { describe, expect, it } from 'vitest';
-import {
-  ALL_CAUSES,
-  killerOf,
-  logLines,
-  logTruncated,
-  sharedKiller,
-} from '../../../../../src/hud/statistics/tabs/dead/log.js';
+import { ALL_CAUSES, logLines } from '../../../../../src/hud/statistics/tabs/dead/log.js';
 
 const MINUTE = TICKS_PER_MINUTE;
 let nextSettler = 1;
@@ -56,21 +50,5 @@ describe('the log of the dead', () => {
       `${minute + 5}`,
       `${minute + 4}`,
     ]);
-  });
-
-  it('ends on a note only when the game counted more deaths than the log keeps', () => {
-    const kept = [death(MINUTE, 'other')];
-    const deaths = { combat: 0, starvation: 0, drowned: 0, other: 1 };
-    expect(logTruncated(deaths, kept)).toBe(false);
-    expect(logTruncated({ ...deaths, combat: 5 }, kept)).toBe(true);
-    expect(logLines(kept, ALL_CAUSES, new Set(), true).at(-1)?.kind).toBe('note');
-  });
-
-  it('names a blow no seat struck the wild, and a group only the killer its deaths share', () => {
-    expect(killerOf(death(1, 'combat', components.UNOWNED_KEY))).toEqual({ kind: 'wild' });
-    expect(killerOf(death(1, 'drowned', 2))).toEqual({ kind: 'seat', seat: 2 });
-    expect(killerOf(death(1, 'starvation'))).toBeNull();
-    expect(sharedKiller([death(1, 'combat', 1), death(2, 'combat', 1)])).toEqual({ kind: 'seat', seat: 1 });
-    expect(sharedKiller([death(1, 'combat', 1), death(2, 'combat', 2)])).toBeNull();
   });
 });

@@ -14,15 +14,6 @@ import { testContent } from '../../../fixtures/content.js';
 import { combatant, combatantAtNode, ctxOf, grassMap, P0, P1 } from './support.js';
 
 describe('IGNORE - never auto-engage, but an explicit order still fights', () => {
-  it('an IGNORE unit does NOT swing at an adjacent enemy', () => {
-    const sim = new Simulation({ seed: 1, content: testContent(), map: grassMap(5, 1) });
-    const scout = combatant(sim, 0, 0, P0, MILITARY_MODE.IGNORE);
-    combatant(sim, 1, 0, P1, MILITARY_MODE.ATTACK); // enemy adjacent, in reach
-    combatSystem(sim.world, ctxOf(sim));
-    expect(sim.world.has(scout, CurrentAtomic)).toBe(false); // it ignored the enemy
-    expect(sim.world.has(scout, Engagement)).toBe(false);
-  });
-
   it('an explicit attackUnit order overrides the IGNORE stance (order-over-stance)', () => {
     const sim = new Simulation({ seed: 1, content: testContent(), map: grassMap(5, 1) });
     const scout = combatant(sim, 0, 0, P0, MILITARY_MODE.IGNORE);

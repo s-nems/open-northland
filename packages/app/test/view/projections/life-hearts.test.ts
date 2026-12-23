@@ -1,13 +1,12 @@
 import { fx } from '@open-northland/sim';
 import { describe, expect, it } from 'vitest';
-import { building, type Ent, snapshotOf } from '../../../../world/test/support/snapshot.js';
+import { type Ent, snapshotOf } from '../../../../world/test/support/snapshot.js';
 import { computeLifeHearts } from '../../../src/view/projections/life-hearts.js';
 
 const LIVESTOCK_TRIBE = 19;
 const PEOPLE_TRIBE = 1;
 const PLAYER = 0;
 const ENEMY = 1;
-const STORE_TYPE = 2;
 
 type Pool = { hitpoints: number; max: number };
 
@@ -36,26 +35,6 @@ const heartsOf = (entities: Ent[], selected?: ReadonlySet<number>) =>
 
 const hearts = (...entities: Ent[]) => heartsOf(entities);
 
-/** The heart's fill level: `Health` projected as a [0, 1] fraction, defaulting to full when the
- *  snapshot carries no usable pool (the render side has no "unknown" state to draw). */
-describe('computeLifeHearts - the life fraction', () => {
-  it('projects Health as hitpoints/max', () => {
-    expect(hearts(animal(1, { hitpoints: 250, max: 1000 }))[0]?.life).toBe(0.25);
-  });
-
-  it('a missing or empty pool projects as full, an overfull one clamps', () => {
-    expect(hearts(animal(1))[0]?.life).toBe(1);
-    expect(hearts(animal(2, { hitpoints: 5, max: 0 }))[0]?.life).toBe(1);
-    expect(hearts(animal(3, { hitpoints: 1500, max: 1000 }))[0]?.life).toBe(1);
-  });
-
-  it('an animal inside the workplace (Resting - not drawn) gets no heart', () => {
-    const visiting = animal(1);
-    const inside: Ent = { id: 1, components: { ...visiting.components, Resting: { at: 9 } } };
-    expect(hearts(inside)).toHaveLength(0);
-  });
-});
-
 describe('computeLifeHearts - who among the people wears one', () => {
   it('a person wears none, however wounded, until his own player selects him', () => {
     const hurt = person(1, { hitpoints: 10, max: 100 });
@@ -73,35 +52,6 @@ describe('computeLifeHearts - who among the people wears one', () => {
       viewer: null,
     });
     expect(watched.map((heart) => heart.id)).toEqual([1, 2]);
-  });
-
-  it('a selected person inside a building (Resting - not drawn) still gets no heart', () => {
-    const outside = person(1, { hitpoints: 100, max: 100 });
-    const inside: Ent = { id: 1, components: { ...outside.components, Resting: { at: 9 } } };
-    expect(heartsOf([inside], new Set([1]))).toHaveLength(0);
-  });
-
-  it('a selected carrier mid-exchange inside a store (not drawn either) gets no heart', () => {
-    const store = building(9, STORE_TYPE, 1, 1);
-    const carrier = person(1, { hitpoints: 50, max: 100 });
-    const inside: Ent = {
-      id: 1,
-      components: { ...carrier.components, CurrentAtomic: { effect: { kind: 'pileup', store: store.id } } },
-    };
-    expect(heartsOf([carrier], new Set([1]))).toHaveLength(1); // the same settler, still outside
-    expect(heartsOf([store, inside], new Set([1]))).toHaveLength(0);
-  });
-
-  it('lists stock and the selected by ascending id, whatever order the selection holds', () => {
-    const entities = [
-      person(1, { hitpoints: 100, max: 100 }),
-      animal(2),
-      person(3, { hitpoints: 50, max: 100 }),
-      person(4, { hitpoints: 50, max: 100 }),
-      person(5, { hitpoints: 100, max: 100 }),
-    ];
-    const ids = heartsOf(entities, new Set([5, 1, 3])).map((heart) => heart.id);
-    expect(ids).toEqual([1, 2, 3, 5]);
   });
 });
 

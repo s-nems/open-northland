@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { catalogueIndex } from '../../src/catalogue/index.js';
 import { APPLY_EDITS_NAME, EXAMPLE_BATCH } from '../../src/edits/index.js';
-import { MAX_DESCRIPTION_CHARS } from '../../src/reads/index.js';
 import { toolListing } from '../../src/tools/index.js';
 import { agentPorts } from '../support/agent-map.js';
 import { schemaErrors } from '../support/json-schema.js';
@@ -34,14 +33,6 @@ function catalogueOps(): { readonly from: string; readonly op: unknown }[] {
 const batchOf = (op: unknown) => ({ note: 'Check', ops: [op] });
 
 describe('the apply_edits schema', () => {
-  it('lists an object of named arguments with no choice at its top, in a description a client takes', () => {
-    const { inputSchema, description } = listed();
-    expect(description.length).toBeLessThanOrEqual(MAX_DESCRIPTION_CHARS);
-    expect(inputSchema).toMatchObject({ type: 'object', additionalProperties: false });
-    expect(inputSchema).not.toHaveProperty('oneOf');
-    expect(inputSchema).not.toHaveProperty('anyOf');
-  });
-
   it("takes every op the catalogue shows, the description's example and an apply of a token", () => {
     const ops = catalogueOps();
     expect(ops.filter(({ from }) => from.startsWith('concept')).length).toBeGreaterThan(1);

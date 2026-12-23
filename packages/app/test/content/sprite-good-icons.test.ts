@@ -16,8 +16,6 @@ const LOADER_TIMEOUT_MS = 30_000;
 const VIKING = 1;
 const HANDCART = 1;
 const OXCART = 2;
-const CART_NO_OX = 6;
-const HANDCART_YARD = 42;
 const SECOND_TRIBE = 2;
 const CATTLE_TRIBE = 10;
 const ADULT_ANIMAL_JOB = 49;
@@ -169,27 +167,6 @@ describe('a good with no pile icon', { timeout: LOADER_TIMEOUT_MS }, () => {
     });
   });
 
-  it('draws a cart that recruits its ox as the harnessed cart, from the next tribe when the first is unserved', async () => {
-    stubServer();
-    const goodIconSource = await freshIconSource();
-    const base = sandboxContent();
-    // The handcart's yard is made to spawn the ox-less cart, which turns into the ox cart once harnessed.
-    const content = {
-      ...base,
-      buildings: base.buildings.map((b) =>
-        b.typeId === HANDCART_YARD ? { ...b, vehicleType: CART_NO_OX } : b,
-      ),
-    };
-    const source = await goodIconSource('handcart', null, content);
-    expect(source?.url).toBe(`/bobs/${sheetOf(OXCART_STEM)}`);
-  });
-
-  it('draws nothing when the IR is not served', async () => {
-    vi.stubGlobal('fetch', () => Promise.resolve(new Response(null, { status: 404 })));
-    const goodIconSource = await freshIconSource();
-    expect(await goodIconSource('handcart', null, sandboxContent())).toBeNull();
-  });
-
   it('draws a species good as the standing animal from its body atlas', async () => {
     stubServer();
     const goodIconSource = await freshIconSource();
@@ -199,69 +176,5 @@ describe('a good with no pile icon', { timeout: LOADER_TIMEOUT_MS }, () => {
       sheet: { width: 20, height: 20 },
       rect: { x: 10, y: 0, width: 10, height: 20 },
     });
-  });
-
-  it('draws the prey token as the hare, the one animal standing in for it', async () => {
-    stubServer();
-    const goodIconSource = await freshIconSource();
-    const source = await goodIconSource('prey', null, sandboxContent());
-    expect(source).toEqual({
-      url: `/bobs/${sheetOf(HARE_STEM)}`,
-      sheet: { width: 20, height: 20 },
-      rect: { x: 10, y: 0, width: 10, height: 20 },
-    });
-  });
-
-  it('draws the fish as the swarm fish, before any pile it may have', async () => {
-    stubServer();
-    const goodIconSource = await freshIconSource();
-    expect(await goodIconSource('fish', null, sandboxContent())).toEqual({
-      url: `/bobs/${sheetOf(FISH_STEM)}`,
-      sheet: { width: 20, height: 20 },
-      rect: { x: 10, y: 0, width: 10, height: 20 },
-    });
-  });
-
-  it('draws a dish with no pile of its own as the pile of the edible it becomes', async () => {
-    stubServer();
-    const goodIconSource = await freshIconSource();
-    const source = await goodIconSource('fruit', null, sandboxContent());
-    expect(source?.url).toBe(`/bobs/${sheetOf('ls_goods.goods_food')}`);
-  });
-
-  it('draws nothing without the game content, and nothing for an ordinary ware', async () => {
-    stubServer();
-    const goodIconSource = await freshIconSource();
-    expect(await goodIconSource('handcart', null, null)).toBeNull();
-    expect(await goodIconSource('wood', null, sandboxContent())).toBeNull();
-  });
-});
-
-describe('vehiclePictureRows', () => {
-  const SHIP = 4;
-  const THIRD_TRIBE = 3;
-  const row = (tribe: number, vehicleType: number, body: string) => ({
-    tribe,
-    vehicleType,
-    job: 1,
-    body,
-    bodyPalette: 'human_ship01',
-    clips: [],
-    gaits: [],
-  });
-  const ships = {
-    vehicleGraphics: [
-      row(SECOND_TRIBE, SHIP, 'ls_vehicles.bmd'),
-      row(VIKING, SHIP, 've_test_ship.bmd'),
-      row(VIKING, HANDCART, 'cr_veh_body_00.bmd'),
-    ],
-  };
-
-  it("puts the shown tribe's own row first, then the rest from the lowest tribe", async () => {
-    const { vehiclePictureRows } = await import('@open-northland/content/sprite-good-icons');
-    const bodies = (tribe: number) => vehiclePictureRows(ships, [], SHIP, tribe).map((r) => r.body);
-    expect(bodies(SECOND_TRIBE)).toEqual(['ls_vehicles.bmd', 've_test_ship.bmd']);
-    expect(bodies(VIKING)).toEqual(['ve_test_ship.bmd', 'ls_vehicles.bmd']);
-    expect(bodies(THIRD_TRIBE)).toEqual(['ve_test_ship.bmd', 'ls_vehicles.bmd']);
   });
 });

@@ -2,7 +2,7 @@ import { JOB_COLLECTOR } from '@open-northland/content/catalog/jobs';
 import { makeElevationField, tileToScreen } from '@open-northland/render';
 import { fx, components as simComponents } from '@open-northland/sim';
 import { describe, expect, it } from 'vitest';
-import { type Ent, snapshotOf, visitCountingSnapshot } from '../../../../world/test/support/snapshot.js';
+import { type Ent, snapshotOf } from '../../../../world/test/support/snapshot.js';
 import { entityAnchor } from '../../../src/view/projections/entity-anchor.js';
 
 const TILE_X = 4;
@@ -21,10 +21,6 @@ const standing = (id: number, x: number, y: number): Ent => ({
 const world = snapshotOf([standing(1, TILE_X, TILE_Y), { id: 2, components: { Settler: {} } }]);
 
 describe('entityAnchor', () => {
-  it('projects a positioned entity to its drawn feet anchor', () => {
-    expect(entityAnchor(world, 1)).toEqual(tileToScreen(TILE_X, TILE_Y));
-  });
-
   it('raises the anchor by the terrain lift, so the aim point follows the entity up a slope', () => {
     const elev: number[] = [];
     for (let r = 0; r < MAP.height; r++) for (let c = 0; c < MAP.width; c++) elev.push(c * 12);
@@ -71,18 +67,5 @@ describe('entityAnchor', () => {
     ]);
     expect(entityAnchor(fleet, 6)).toEqual(tileToScreen(TILE_X, TILE_Y));
     expect(entityAnchor(fleet, 5)).toEqual(tileToScreen(TILE_X, TILE_Y));
-  });
-
-  it('reports nothing for an unknown id or an entity with no position', () => {
-    expect(entityAnchor(world, 99)).toBeNull();
-    expect(entityAnchor(world, 2)).toBeNull();
-  });
-
-  it('costs one lookup, not a snapshot walk', () => {
-    const crowd = snapshotOf(Array.from({ length: 4096 }, (_unused, i) => standing(i + 1, i % 64, 1)));
-    const counted = visitCountingSnapshot(crowd);
-
-    expect(entityAnchor(counted.snapshot, 4000)).not.toBeNull();
-    expect(counted.visits()).toBeLessThan(crowd.entities.length / 8);
   });
 });

@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // The executable form of the "pipeline/schema changes need a real pipeline run" gate
-// (docs/TESTING.md "Real-content test modes"): run the full asset pipeline against the local data pack
+// (docs/TEST-TOOLS.md "Real-content test modes"): run the full asset pipeline against the local data pack
 // into a throwaway directory, then run the real-content suite over that FRESH output via
 // `ON_CONTENT_DIR` - the checkout's `content/` is never touched. Manual/local only: it needs the
 // unpacked data pack (`ON_DATA_ROOT`, default `.cache/data/unpacked`). On failure the output

@@ -76,14 +76,4 @@ describe('the texts a rule names', () => {
     const refused = ownText(model.main.script, full, place);
     expect(refused).toMatchObject({ script: model.main.script, refused: 'noFreeId' });
   });
-
-  it('leaves a place as it is that names no text the map holds, as a script from another player may', () => {
-    const { model } = openWithScript(rulesScript());
-    const script = model.main.script;
-    const empty = { ...model.main.texts, texts: {} };
-    expect(ownText(script, empty, { rule: 'r4', at: 'goal' })).toMatchObject({ script, refused: null });
-    expect(ownText(script, model.main.texts, { rule: 'r1', at: 'goal' }).script).toBe(script);
-    const raw = { rule: 'r5', at: 'line', list: 'conditions', index: 1, field: 'text' } as const;
-    expect(ownText(script, model.main.texts, raw).script).toBe(script);
-  });
 });

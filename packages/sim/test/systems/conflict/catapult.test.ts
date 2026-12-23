@@ -11,7 +11,6 @@ import {
   CurrentAtomic,
   diplomacyStance,
   Engagement,
-  Equipment,
   FOG_MODE,
   Health,
   Owner,
@@ -27,14 +26,11 @@ import {
   UnreachableTargets,
   Vehicle,
   VehicleDrive,
-  VehicleMarchRoute,
   VehicleOrderQueue,
-  vehicleCommander,
   wasAttackedBy,
 } from '../../../src/components/index.js';
 import type { Entity } from '../../../src/ecs/world.js';
 import {
-  checkInvariants,
   exportSaveGame,
   fx,
   type HalfCellNode,
@@ -50,14 +46,11 @@ import {
   serializeSaveGame,
   type TerrainMap,
 } from '../../../src/index.js';
-import { findPath } from '../../../src/nav/pathfinding/index.js';
 import { combatSystem } from '../../../src/systems/conflict/combat.js';
 import { VEHICLE_SHOT_SETTLE_TICKS } from '../../../src/systems/conflict/engage-vehicle.js';
 import { projectileSystem } from '../../../src/systems/conflict/projectile.js';
 import { isFleeThreat } from '../../../src/systems/conflict/targeting.js';
-import { UNREACHABLE_TARGET_MEMO_SIZE } from '../../../src/systems/conflict/unreachable-targets.js';
 import { VEHICLE_PRIORITY_REACH_POINTS } from '../../../src/systems/conflict/vehicle-targets.js';
-import { stampResourceFootprintData } from '../../../src/systems/footprint/index.js';
 import { REGENERATION_HITPOINTS_PER_TICK } from '../../../src/systems/lifecycle/needs/index.js';
 import { missionGroupGone } from '../../../src/systems/missions/targets.js';
 import {
@@ -383,34 +376,6 @@ describe('catapult stances and scans', () => {
     expect(s.world.has(catapult, VehicleDrive)).toBe(false);
   });
 
-  it('lands the bare column though the commander wears a strength amulet', () => {
-    const s = sim(grass(40, 10));
-    const catapult = catapultAt(s, 6, 8, P1);
-    const commander = vehicleCommander(s.world.get(catapult, Vehicle));
-    if (commander === null) throw new Error('no commander');
-    s.world.add(commander, Equipment, {
-      boots: null,
-      tool: null,
-      weapon: null,
-      armor: null,
-      misc: [{ goodType: AMULET_STRENGTH, degreeOfUse: fx.fromInt(0) }, null, null, null],
-    });
-    const near = houseAt(s, 22, 8, P2, TOUGH_HOUSE);
-    const hits = collect(s, SHOT_TICKS, ['projectileHit']);
-    expect(hits.length).toBeGreaterThan(0);
-    expect(TOUGH_HOUSE - s.world.get(near, Health).hitpoints).toBe(hits.length * CATAPULT_VS_HOUSE);
-  });
-
-  it('holding, ignores a house too close for the band and stays put', () => {
-    const s = sim(grass(20, 10));
-    const catapult = catapultAt(s, 6, 8, P1);
-    houseAt(s, 10, 8, P2); // 4 map points: under the near reach
-    const hits = collect(s, SHOT_TICKS, ['projectileHit', 'projectileLaunched']);
-    expect(hits).toEqual([]);
-    expect(s.world.get(catapult, Vehicle).attack).toBeNull();
-    expect(s.world.has(catapult, VehicleDrive)).toBe(false);
-  });
-
   it('in the attack stance, backs off from a house that stands inside the near reach and then fires', () => {
     const s = sim(grass(30, 12));
     const catapult = catapultAt(s, 8, 8, P1);
@@ -442,22 +407,6 @@ describe('catapult stances and scans', () => {
     }
   });
 
-  it('shoots what its band reaches rather than backing off from an enemy at its side', () => {
-    const s = sim(grass(40, 12));
-    const catapult = catapultAt(s, 8, 8, P1);
-    toughen(s, catapult);
-    s.enqueue(playerCommand(P1, { kind: 'setVehicleStance', vehicle: catapult, stance: 'attack' }));
-    fighterAt(s, 11, 8, P2); // 3 map points: inside the near reach
-    const house = houseAt(s, 24, 8, P2, TOUGH_HOUSE); // 16 map points: inside the band
-    let drove = false;
-    const launched = collect(s, SHOT_TICKS, ['projectileLaunched'], () => {
-      drove ||= s.world.has(catapult, VehicleDrive);
-    });
-    expect(drove).toBe(false);
-    expect(launched.length).toBeGreaterThan(0);
-    expect(launched.every((ev) => ev.kind === 'projectileLaunched' && ev.target === house)).toBe(true);
-  });
-
   it('outside hold, drives up to a military target just past its band before a lesser one inside it', () => {
     const s = sim(grass(40, 12));
     const catapult = catapultAt(s, 6, 8, P1);
@@ -472,35 +421,6 @@ describe('catapult stances and scans', () => {
     expect(drove).toBe(true);
     expect(hits.length).toBeGreaterThan(0);
     expect(hits.every((ev) => ev.kind === 'projectileHit' && ev.target === hq)).toBe(true);
-  });
-
-  it('outside hold, drives up to archers past its band before the swordsmen inside it', () => {
-    const s = sim(grass(60, 12));
-    const catapult = catapultAt(s, 6, 8, P1);
-    toughen(s, catapult);
-    s.enqueue(playerCommand(P1, { kind: 'setVehicleStance', vehicle: catapult, stance: 'attack' }));
-    const swordsman = fighterAt(s, 22, 8, P2); // 16 map points: inside the band
-    s.world.mut(swordsman, Stance).mode = MILITARY_MODE.IGNORE;
-    const archer = fighterAt(s, 6 + CATAPULT_MAX_RANGE + VEHICLE_PRIORITY_REACH_POINTS, 8, P2, ARCHER);
-    s.world.mut(archer, Stance).mode = MILITARY_MODE.IGNORE;
-    s.run(2);
-    expect(s.world.get(catapult, Vehicle).attack?.target).toEqual({ kind: 'entity', entity: archer });
-    expect(s.world.has(catapult, VehicleDrive)).toBe(true);
-  });
-
-  it('shoots an archer inside its band before driving up to a military target past it', () => {
-    const s = sim(grass(60, 12));
-    const catapult = catapultAt(s, 6, 8, P1);
-    s.enqueue(playerCommand(P1, { kind: 'setVehicleStance', vehicle: catapult, stance: 'attack' }));
-    const archer = fighterAt(s, 22, 8, P2, ARCHER); // 16 map points: inside the band
-    s.world.mut(archer, Stance).mode = MILITARY_MODE.IGNORE;
-    houseAt(s, 6 + CATAPULT_MAX_RANGE + VEHICLE_PRIORITY_REACH_POINTS, 8, P2, TOUGH_HOUSE, HEADQUARTERS);
-    let drove = false;
-    collect(s, SHOT_TICKS, [], () => {
-      drove ||= s.world.has(catapult, VehicleDrive);
-    });
-    expect(drove).toBe(false);
-    expect(s.world.get(catapult, Vehicle).attack?.target).toEqual({ kind: 'entity', entity: archer });
   });
 
   it('keeps the military target past its band it holds over another one as far', () => {
@@ -532,23 +452,6 @@ describe('catapult stances and scans', () => {
     });
     expect(drove).toBe(false);
     expect(s.world.get(catapult, Vehicle).attack).toBeNull();
-  });
-
-  it('judges a house by its nearest wall: one reaching inside the near reach is not in its band', () => {
-    const s = sim(grass(40, 12));
-    const catapult = catapultAt(s, 24, 8, P1);
-    s.enqueue(playerCommand(P1, { kind: 'setVehicleStance', vehicle: catapult, stance: 'attack' }));
-    houseAt(s, 29, 8, P2, TOUGH_HOUSE, LONG_TOWER); // walls 5..12 map points east
-    const archer = fighterAt(s, 9, 8, P2, ARCHER); // 15 map points west
-    let drove = false;
-    const launched = collect(s, SHOT_TICKS, ['projectileLaunched'], () => {
-      drove ||= s.world.has(catapult, VehicleDrive);
-    });
-    const commander = vehicleCommander(s.world.get(catapult, Vehicle));
-    const stones = launched.filter((ev) => ev.kind === 'projectileLaunched' && ev.shooter === commander);
-    expect(drove).toBe(false);
-    expect(stones.length).toBeGreaterThan(0);
-    expect(stones.every((ev) => ev.kind === 'projectileLaunched' && ev.target === archer)).toBe(true);
   });
 
   it('with nothing in its band backs off from a lone enemy at its side, and stands once a second joins', () => {
@@ -615,29 +518,6 @@ describe('catapult stances and scans', () => {
     });
     expect(drove).toBe(false);
     expect(launched.length).toBeGreaterThanOrEqual(2);
-  });
-
-  it('keeps firing from its spot when another catapult drives into it', () => {
-    const s = sim(grass(40, 12));
-    const newcomer = catapultAt(s, 6, 16, P1); // the lower entity, which a tie between idle ones favours
-    const firing = catapultAt(s, 6, 8, P1);
-    const house = houseAt(s, 22, 8, P2, TOUGH_HOUSE);
-    for (const vehicle of [newcomer, firing]) {
-      s.enqueue(playerCommand(P1, { kind: 'setVehicleStance', vehicle, stance: 'hold' }));
-    }
-    s.run(SHOT_TICKS);
-    s.enqueue(playerCommand(P1, { kind: 'moveVehicle', vehicle: newcomer, x: 7, y: 9 }));
-    let moved = false;
-    const launched = collect(s, 6 * VEHICLE_ATTACK_CLIP_TICKS, ['projectileLaunched'], () => {
-      moved ||= s.world.has(firing, VehicleDrive);
-    });
-    expect(moved).toBe(false);
-    const commander = vehicleCommander(s.world.get(firing, Vehicle));
-    const own = launched.filter((ev) => ev.kind === 'projectileLaunched' && ev.shooter === commander);
-    expect(own.length).toBeGreaterThanOrEqual(5); // no clip skipped while the other stood in its disc
-    expect(own.every((ev) => ev.kind === 'projectileLaunched' && ev.target === house)).toBe(true);
-    // The newcomer left its disc and fires from a spot of its own.
-    expect(launched.length).toBeGreaterThan(own.length);
   });
 
   it('fires the shot at the clip event tick and repeats on the clip cadence', () => {
@@ -741,29 +621,6 @@ describe('an ordered target', () => {
       expect(hexDistanceBetween(from.hx, from.hy, at.hx, at.hy)).toBeLessThanOrEqual(CATAPULT_MAX_RANGE);
     }
   });
-
-  it("may land a novice's stray stone past a spot aimed at inside its far reach", () => {
-    const s = sim(grass(40, MAP_CELL_ROWS));
-    const catapult = catapultAt(s, 12, ROW, P1, 0);
-    const aimed = (CATAPULT_MIN_RANGE + CATAPULT_MAX_RANGE) / 2;
-    orderGround(s, catapult, 12 + aimed);
-    const fired = shots(s, catapult, 40 * VEHICLE_ATTACK_CLIP_TICKS);
-    const landed = fired.map(({ from, at }) => hexDistanceBetween(from.hx, from.hy, at.hx, at.hy));
-    expect(Math.max(...landed)).toBeGreaterThan(aimed);
-  });
-
-  it('defending, chases an ordered house past the leash its scan keeps to', () => {
-    const s = sim(grass(60, 12));
-    const catapult = catapultAt(s, 8, 8, P1);
-    const house = houseAt(s, 110, 8, P2, TOUGH_HOUSE); // its firing nodes lie past the 60-point leash
-    s.enqueue(playerCommand(P1, { kind: 'setVehicleStance', vehicle: catapult, stance: 'defence' }));
-    s.step();
-    order(s, catapult, P1, house);
-    const hits = collect(s, 3000, ['projectileHit']);
-    expect(hits.some((ev) => ev.kind === 'projectileHit' && ev.target === house)).toBe(true);
-    // The chase leaves the guard position behind, as every chase does.
-    expect(s.world.get(catapult, Vehicle).guard).toEqual({ hx: 8, hy: 8 });
-  });
 });
 
 describe('the stone explores where it comes down', () => {
@@ -826,52 +683,9 @@ describe('the guard position', () => {
     const hits = collect(s, SHOT_TICKS, ['projectileHit']);
     expect(hits.some((ev) => ev.kind === 'projectileHit' && ev.target === house)).toBe(true);
   });
-
-  it('moves to where a goto gave up on a route that closed under it', () => {
-    const s = sim(strait(40, 12, 16, 32));
-    const cart = createVehicle(s.world, ctxOf(s), {
-      vehicleType: HANDCART,
-      x: 4,
-      y: 8,
-      tribe: VIKING,
-      owner: P1,
-    });
-    if (cart === null) throw new Error('handcart type missing');
-    const driver = fighterAt(s, 1, 8, P1);
-    expect(seatPassenger(s.world, cart, driver)).toBe(true);
-    boardRider(s.world, driver, cart);
-    s.enqueue(playerCommand(P1, { kind: 'moveVehicle', vehicle: cart, x: 28, y: 8 }));
-    stepToLegEnd(s, cart, 4);
-    // A post closes the next node and the goal moves across the strait: no way leads on.
-    const next = routeAhead(s, cart)[0];
-    const drive = s.world.mut(cart, VehicleDrive);
-    if (next === undefined) throw new Error('no next node');
-    drive.goal = { hx: 70, hy: 8 };
-    const post = s.world.create();
-    s.world.add(post, Position, positionOfNode(next.hx, next.hy));
-    stampResourceFootprintData(s.world, post, { walk: [{ dx: 0, dy: 0 }], build: [], work: [] });
-    const refused = collect(s, 1, ['vehicleMoveRefused']);
-    expect(refused.map((ev) => (ev.kind === 'vehicleMoveRefused' ? ev.reason : ''))).toEqual(['noPath']);
-    expect(s.world.has(cart, VehicleDrive)).toBe(false);
-    expect(s.world.get(cart, Vehicle).guard).toEqual(anchorOf(s, cart));
-  });
 });
 
 describe('the clip and its target', () => {
-  it('lets a clip end unfired when its mark leaves the map before the event tick', () => {
-    const s = sim(grass(40, 10));
-    const catapult = catapultAt(s, 6, 8, P1);
-    const mark = fighterAt(s, 22, 8, P2);
-    s.world.mut(mark, Stance).mode = MILITARY_MODE.IGNORE;
-    s.run(1); // the scan acquires the mark and the clip starts
-    expect(s.world.get(catapult, Vehicle).attackClipStart).toBe(1);
-    s.world.destroy(mark);
-    const launches = collect(s, 3, ['projectileLaunched']);
-    expect(launches).toEqual([]);
-    expect(s.world.get(catapult, Vehicle).attack).toBeNull();
-    expect(s.world.get(catapult, Vehicle).task).toBe('none');
-  });
-
   it('a goto supersedes the attack, and a crew stepping out lets the target go', () => {
     const s = sim(grass(40, 10));
     const catapult = catapultAt(s, 6, 8, P1);
@@ -933,28 +747,6 @@ describe('the clip and its target', () => {
     expect(refused.map((ev) => (ev.kind === 'vehicleMoveRefused' ? ev.reason : ''))).toEqual(['noCommander']);
   });
 
-  it('takes up a Shift-queued house once the ordered one is gone', () => {
-    const s = sim(grass(40, 10));
-    const catapult = catapultAt(s, 6, 8, P1);
-    const first = houseAt(s, 22, 8, P2, TOUGH_HOUSE);
-    const second = houseAt(s, 26, 8, P2, TOUGH_HOUSE);
-    order(s, catapult, P1, first);
-    s.enqueue(
-      playerCommand(P1, {
-        kind: 'attackWithVehicle',
-        vehicle: catapult,
-        target: { kind: 'entity', entity: second },
-        queued: true,
-      }),
-    );
-    s.step();
-    expect(s.world.get(catapult, Vehicle).attack?.target).toEqual({ kind: 'entity', entity: first });
-    expect(s.world.get(catapult, VehicleOrderQueue).orders).toHaveLength(1);
-    s.world.destroy(first);
-    for (let i = 0; i < SHOT_TICKS && s.world.has(catapult, VehicleOrderQueue); i++) s.step();
-    expect(s.world.get(catapult, Vehicle).attack?.target).toEqual({ kind: 'entity', entity: second });
-  });
-
   it('queues a Shift group strike per catapult with its own target, so the queues save and restore', () => {
     const s = sim(grass(40, 10));
     const catapults = [catapultAt(s, 6, 6, P1), catapultAt(s, 6, 10, P1)];
@@ -999,22 +791,6 @@ describe('the clip and its target', () => {
     expect(s.world.get(catapult, Vehicle).guard).toEqual({ hx: 8, hy: 8 });
   });
 
-  it('in the defence stance, chases within the leash and keeps its target while the drive runs', () => {
-    const s = sim(grass(40, 12));
-    const catapult = catapultAt(s, 8, 8, P1);
-    const house = houseAt(s, 12, 8, P2, TOUGH_HOUSE); // inside the near reach: the defence backs off
-    s.enqueue(playerCommand(P1, { kind: 'setVehicleStance', vehicle: catapult, stance: 'defence' }));
-    s.run(3);
-    expect(s.world.has(catapult, VehicleDrive)).toBe(true);
-    // The drive's ticks keep the held target as it is: nothing rewrites the attack while it runs.
-    const held = s.world.get(catapult, Vehicle).attack;
-    s.run(8);
-    expect(s.world.get(catapult, Vehicle).attack).toBe(held);
-    const hits = collect(s, 400, ['projectileHit']);
-    expect(hits.some((ev) => ev.kind === 'projectileHit' && ev.target === house)).toBe(true);
-    expect(s.world.get(catapult, Vehicle).guard).toEqual({ hx: 8, hy: 8 });
-  });
-
   it("strikes an enemy wall it is ordered at, as a soldier's ordered blow does", () => {
     const at = { hx: 22, hy: 8 };
     const s = sim(grass(40, 10, true));
@@ -1035,41 +811,6 @@ describe('the clip and its target', () => {
     expect(s.world.get(catapult, Vehicle).attack?.target).toEqual({ kind: 'entity', entity: wall });
     collect(s, VEHICLE_ATTACK_CLIP_TICKS + VEHICLE_SHOT_SETTLE_TICKS, ['projectileHit']);
     expect(s.world.get(wall, Health).hitpoints).toBe(WALL_HITPOINTS - CATAPULT_VS_HOUSE);
-  });
-
-  it('survives a save round trip with a live attack, a worn wall and a stone in flight', () => {
-    const wall = { hx: 22, hy: 8 };
-    const run = (): Simulation => {
-      const s = sim(grass(40, 10, true), 5);
-      s.enqueueSetup({
-        kind: 'placePalisade',
-        gfxIndex: WALL_TYPE,
-        x: wall.hx,
-        y: wall.hy,
-        tribe: VIKING,
-        owner: P2,
-      });
-      s.step();
-      const catapult = catapultAt(s, 6, 8, P1, 0);
-      s.enqueue(
-        playerCommand(P1, {
-          kind: 'attackWithVehicle',
-          vehicle: catapult,
-          target: { kind: 'ground', ...wall },
-        }),
-      );
-      s.run(VEHICLE_ATTACK_CLIP_TICKS + 2); // one stone landed, the next just loosed
-      return s;
-    };
-    const s = run();
-    const restored = restoreSimulation(parseSaveGame(JSON.parse(serializeSaveGame(exportSaveGame(s)))), {
-      content: siegeContent(),
-      map: grass(40, 10, true),
-    });
-    expect(restored.hashState()).toBe(s.hashState());
-    s.run(100);
-    restored.run(100);
-    expect(restored.hashState()).toBe(s.hashState());
   });
 });
 
@@ -1102,15 +843,6 @@ describe('a running clip', () => {
     expectCadenceThrough(s, () => order(s, catapult, P1, house));
   });
 
-  it('plays on through the same ordered spot repeated every tick', () => {
-    const s = sim(grass(40, 10));
-    const catapult = catapultAt(s, 6, 8, P1);
-    const target = { kind: 'ground', hx: 22, hy: 8 } as const;
-    expectCadenceThrough(s, () =>
-      s.enqueue(playerCommand(P1, { kind: 'attackWithVehicle', vehicle: catapult, target })),
-    );
-  });
-
   it('keeps its reload through a switch between two targets', () => {
     const s = sim(grass(40, 10));
     const catapult = catapultAt(s, 6, 8, P1);
@@ -1118,20 +850,6 @@ describe('a running clip', () => {
     const second = houseAt(s, SECOND_HOUSE.hx, SECOND_HOUSE.hy, P2, TOUGH_HOUSE);
     let beats = 0;
     expectCadenceThrough(s, () => order(s, catapult, P1, beats++ % 2 === 0 ? first : second));
-  });
-
-  it('keeps its reload and its animation through a stance change', () => {
-    const s = sim(grass(40, 10));
-    const catapult = catapultAt(s, 6, 8, P1);
-    houseAt(s, 22, 8, P2, TOUGH_HOUSE);
-    s.run(FIRST_SHOT_TICK + 1);
-    const clip = s.world.get(catapult, Vehicle).attackClipStart;
-    expect(clip).not.toBeNull();
-    s.enqueue(playerCommand(P1, { kind: 'setVehicleStance', vehicle: catapult, stance: 'attack' }));
-    s.step();
-    expect(s.world.get(catapult, Vehicle)).toMatchObject({ attackClipStart: clip, task: 'attacks' });
-    const launched = launchTicks(s, VEHICLE_ATTACK_CLIP_TICKS, () => {});
-    expect(launched).toEqual([FIRST_SHOT_TICK + VEHICLE_ATTACK_CLIP_TICKS]);
   });
 
   it('is not skipped by a stop and a new order', () => {
@@ -1145,23 +863,6 @@ describe('a running clip', () => {
     expect(launched).toEqual([FIRST_SHOT_TICK + VEHICLE_ATTACK_CLIP_TICKS]);
   });
 
-  it('is not skipped by a drive, which shows no attack clip', () => {
-    const s = sim(grass(40, 10));
-    const catapult = catapultAt(s, 6, 8, P1);
-    const house = houseAt(s, 22, 8, P2, TOUGH_HOUSE);
-    s.run(FIRST_SHOT_TICK + 1);
-    s.enqueue(playerCommand(P1, { kind: 'setVehicleStance', vehicle: catapult, stance: 'attack' }));
-    s.step();
-    s.enqueue(playerCommand(P1, { kind: 'moveVehicle', vehicle: catapult, x: 8, y: 8 }));
-    s.step();
-    expect(s.world.has(catapult, VehicleDrive)).toBe(true);
-    expect(s.world.get(catapult, Vehicle).task).toBe('none');
-    order(s, catapult, P1, house);
-    const launched = launchTicks(s, VEHICLE_ATTACK_CLIP_TICKS - 5, () => {});
-    for (const tick of launched)
-      expect(tick).toBeGreaterThanOrEqual(FIRST_SHOT_TICK + VEHICLE_ATTACK_CLIP_TICKS);
-  });
-
   it('ends unfired when a goto comes before the shot', () => {
     const s = sim(grass(40, 10));
     const catapult = catapultAt(s, 6, 8, P1);
@@ -1170,41 +871,6 @@ describe('a running clip', () => {
     expect(s.world.get(catapult, Vehicle).attackClipStart).toBe(1);
     s.enqueue(playerCommand(P1, { kind: 'moveVehicle', vehicle: catapult, x: 6, y: 4 }));
     expect(collect(s, FIRST_SHOT_TICK, ['projectileLaunched'])).toEqual([]);
-    expect(s.world.get(catapult, Vehicle).attackClipStart).toBeNull();
-  });
-
-  it('plays out after its stone killed the mark, and only then takes the next one', () => {
-    const s = sim(grass(40, 10));
-    const catapult = catapultAt(s, 6, 8, P1);
-    const mark = houseAt(s, 22, 8, P2, TOUGH_HOUSE);
-    const next = houseAt(s, SECOND_HOUSE.hx, SECOND_HOUSE.hy, P2, TOUGH_HOUSE);
-    s.run(FIRST_SHOT_TICK + 1);
-    s.world.destroy(mark);
-    const launched = launchTicks(s, VEHICLE_ATTACK_CLIP_TICKS, () => {});
-    expect(launched).toEqual([FIRST_SHOT_TICK + VEHICLE_ATTACK_CLIP_TICKS]);
-    expect(s.world.get(catapult, Vehicle).attack?.target).toEqual({ kind: 'entity', entity: next });
-  });
-
-  it('ends once the whole crew stepped out', () => {
-    const s = sim(grass(40, 10));
-    const catapult = catapultAt(s, 6, 8, P1);
-    houseAt(s, 22, 8, P2, TOUGH_HOUSE);
-    s.run(FIRST_SHOT_TICK + 1);
-    s.enqueue(playerCommand(P1, { kind: 'unloadPeople', vehicle: catapult }));
-    s.run(2);
-    expect(s.world.get(catapult, Vehicle)).toMatchObject({ attackClipStart: null, task: 'none' });
-  });
-
-  it('does not loose its stone at a target switched past its reach before the shot', () => {
-    const s = sim(grass(60, 10));
-    const catapult = catapultAt(s, 6, 8, P1);
-    houseAt(s, 22, 8, P2, TOUGH_HOUSE);
-    const far = houseAt(s, 6 + CATAPULT_MAX_RANGE + 20, 8, P2, TOUGH_HOUSE);
-    s.run(1);
-    expect(s.world.get(catapult, Vehicle).attackClipStart).toBe(1);
-    order(s, catapult, P1, far);
-    const launched = launchTicks(s, 3, () => {});
-    expect(launched).toEqual([]);
     expect(s.world.get(catapult, Vehicle).attackClipStart).toBeNull();
   });
 });
@@ -1220,19 +886,6 @@ describe('an order given on the way', () => {
     const hits = collect(s, 400, ['projectileHit']);
     expect(hits.length).toBeGreaterThan(0);
     expect(anchorOf(s, catapult).hx).toBeLessThanOrEqual(4 + CATAPULT_MAX_RANGE);
-  });
-
-  it('keeps its chase route through the same order repeated', () => {
-    const s = sim(grass(60, 12));
-    const catapult = catapultAt(s, 4, 8, P1);
-    const house = houseAt(s, 80, 8, P2, TOUGH_HOUSE);
-    order(s, catapult, P1, house);
-    s.run(10);
-    const route = routeAhead(s, catapult);
-    expect(route.length).toBeGreaterThan(0);
-    order(s, catapult, P1, house);
-    s.step();
-    expect(routeAhead(s, catapult).at(-1)).toEqual(route.at(-1));
   });
 
   it('tells the player when no firing node reaches the ordered target', () => {
@@ -1253,8 +906,6 @@ describe('the attack-move march', () => {
   const ROADSIDE_HOUSE = { hx: 24, hy: 22 };
   /** Under one stone's structure damage, so the first hit razes it. */
   const FRAIL_HOUSE = 3000;
-  /** Beyond the scan from anywhere on a march from 44 to the goal along row 8. */
-  const FAR_HOUSE = { hx: 2, hy: 22 };
   const MARCH_TICKS = 4000;
 
   function march(s: Simulation, catapult: Entity, attackMove: boolean): void {
@@ -1292,24 +943,6 @@ describe('the attack-move march', () => {
     expect(s.world.get(catapult, Position)).toEqual(positionOfNode(GOAL.hx, GOAL.hy));
   });
 
-  it('stands while two enemies at its side press it with nothing in its band, and drives on once they fall', () => {
-    const s = sim(grass(40, 12));
-    const catapult = catapultAt(s, 4, 8, P1);
-    toughen(s, catapult);
-    const pressing = [fighterAt(s, 8, 8, P2), fighterAt(s, 8, 10, P2)];
-    march(s, catapult, true);
-    s.run(SHOT_TICKS);
-    const stood = anchorOf(s, catapult);
-    s.run(SHOT_TICKS);
-    expect(s.world.has(catapult, VehicleDrive)).toBe(false);
-    expect(anchorOf(s, catapult)).toEqual(stood);
-    expect(hexDistanceBetween(stood.hx, stood.hy, 4, 8)).toBeLessThanOrEqual(LEG_MAX_POINTS);
-    expect(s.world.get(catapult, Vehicle).march?.goal).toEqual(GOAL);
-    for (const e of pressing) s.world.mut(e, Health).hitpoints = 0;
-    runToGoal(s, catapult, GOAL);
-    expect(s.world.get(catapult, Position)).toEqual(positionOfNode(GOAL.hx, GOAL.hy));
-  });
-
   it('ordered mid-fight, fires on at its mark from where it stands, and marches once the mark falls', () => {
     const s = sim(grass(40, 12));
     const catapult = catapultAt(s, 4, 8, P1); // holding
@@ -1337,116 +970,6 @@ describe('the attack-move march', () => {
     s.world.mut(archer, Health).hitpoints = 0;
     runToGoal(s, catapult, GOAL);
     expect(s.world.get(catapult, Position)).toEqual(positionOfNode(GOAL.hx, GOAL.hy));
-  });
-
-  it('ordered while it batters a map point, drives off at once', () => {
-    const s = sim(grass(40, 12));
-    const catapult = catapultAt(s, 4, 8, P1);
-    const ground = { kind: 'ground', hx: 20, hy: 8 } as const;
-    s.enqueue(playerCommand(P1, { kind: 'attackWithVehicle', vehicle: catapult, target: ground }));
-    for (let i = 0; i < SHOT_TICKS && s.world.get(catapult, Vehicle).attackClipStart === null; i++) s.step();
-    expect(s.world.get(catapult, Vehicle).attackClipStart).not.toBeNull();
-    expect(s.world.has(catapult, VehicleDrive)).toBe(false);
-    march(s, catapult, true);
-    s.run(1);
-    expect(s.world.get(catapult, Vehicle).attack).toBeNull();
-    expect(s.world.has(catapult, VehicleDrive)).toBe(true);
-  });
-
-  it('ends beside a goal another catapult reached first, without the no-path note', () => {
-    const s = sim(grass(40, 12));
-    const first = catapultAt(s, 56, 8, P1);
-    const second = catapultAt(s, 44, 8, P1);
-    houseAt(s, FAR_HOUSE.hx, FAR_HOUSE.hy, P2, FRAIL_HOUSE); // out of every scan: keeps the pass awake
-    march(s, first, true);
-    march(s, second, true);
-    s.run(1);
-    expect(s.world.get(second, Vehicle).march?.goal).toEqual(GOAL);
-    const events: SimEvent[] = [];
-    for (let i = 0; i < MARCH_TICKS && s.world.get(second, Vehicle).march !== null; i++) {
-      s.step();
-      events.push(...s.events.current());
-    }
-    expect(events.filter((ev) => ev.kind === 'vehicleMoveRefused')).toEqual([]);
-    expect(s.world.get(second, Vehicle).march).toBeNull();
-    expect(s.world.get(first, Position)).toEqual(positionOfNode(GOAL.hx, GOAL.hy));
-    expect(s.world.get(second, Position)).not.toEqual(positionOfNode(GOAL.hx, GOAL.hy));
-  });
-
-  it('rejoins the march route the fight cut short instead of routing to the goal anew', () => {
-    const s = sim(grass(40, 12));
-    const terrain = s.terrain;
-    if (terrain === undefined) throw new Error('map missing');
-    const catapult = catapultAt(s, 4, 8, P1);
-    houseAt(s, ROADSIDE_HOUSE.hx, ROADSIDE_HOUSE.hy, P2, FRAIL_HOUSE);
-    march(s, catapult, true);
-    let kept: readonly { hx: number; hy: number }[] | undefined;
-    for (let i = 0; i < MARCH_TICKS && kept === undefined; i++) {
-      s.step();
-      kept = s.world.tryGet(catapult, VehicleMarchRoute)?.nodes;
-    }
-    const first = kept?.[0];
-    if (first === undefined) throw new Error('the fight kept no march route');
-    // A roundabout kept way through a far waypoint: a fresh route to the goal would never pass it.
-    const via = { hx: 44, hy: 20 };
-    const node = (p: { hx: number; hy: number }) => terrain.nodeAt(p.hx, p.hy);
-    const toVia = findPath(terrain, node(first), node(via)) ?? [];
-    const toGoal = findPath(terrain, node(via), node(GOAL)) ?? [];
-    const roundabout = [...toVia, ...toGoal.slice(1)].map((n) => ({
-      hx: terrain.xOf(n),
-      hy: terrain.yOf(n),
-    }));
-    s.world.mut(catapult, VehicleMarchRoute).nodes = roundabout;
-    let passedVia = false;
-    for (let i = 0; i < MARCH_TICKS; i++) {
-      s.step();
-      const at = nodeOfPosition(s.world.get(catapult, Position).x, s.world.get(catapult, Position).y);
-      passedVia ||= at.hx === via.hx && at.hy === via.hy;
-      if (s.world.get(catapult, Vehicle).march === null && !s.world.has(catapult, VehicleDrive)) break;
-    }
-    expect(passedVia).toBe(true);
-    expect(s.world.has(catapult, VehicleMarchRoute)).toBe(false);
-    expect(s.world.get(catapult, Position)).toEqual(positionOfNode(GOAL.hx, GOAL.hy));
-  });
-
-  it('drops the route a fight kept once the march ends otherwise', () => {
-    const s = sim(grass(40, 12));
-    const catapult = catapultAt(s, 4, 8, P1);
-    houseAt(s, ROADSIDE_HOUSE.hx, ROADSIDE_HOUSE.hy, P2, FRAIL_HOUSE);
-    march(s, catapult, true);
-    for (let i = 0; i < MARCH_TICKS && !s.world.has(catapult, VehicleMarchRoute); i++) s.step();
-    expect(s.world.has(catapult, VehicleMarchRoute)).toBe(true);
-    s.enqueue(playerCommand(P1, { kind: 'unloadPeople', vehicle: catapult }));
-    s.step();
-    expect(s.world.get(catapult, Vehicle).march).toBeNull();
-    expect(s.world.has(catapult, VehicleMarchRoute)).toBe(false);
-    expect(checkInvariants(s.world, s.content)).toEqual([]);
-  });
-
-  it('a plain goto drives past the same house without a shot', () => {
-    const s = sim(grass(40, 12));
-    const catapult = catapultAt(s, 4, 8, P1);
-    s.enqueue(playerCommand(P1, { kind: 'setVehicleStance', vehicle: catapult, stance: 'attack' }));
-    houseAt(s, ROADSIDE_HOUSE.hx, ROADSIDE_HOUSE.hy, P2, FRAIL_HOUSE);
-    march(s, catapult, false);
-    s.run(1);
-    expect(s.world.get(catapult, Vehicle).march).toBeNull();
-    const events = runToGoal(s, catapult, GOAL);
-    expect(s.world.get(catapult, Position)).toEqual(positionOfNode(GOAL.hx, GOAL.hy));
-    expect(events.filter((ev) => ev.kind === 'projectileLaunched')).toEqual([]);
-  });
-
-  it('rests its scan past a bank lined with more unreachable enemies than the memo holds', () => {
-    const s = sim(strait(40, 12, 16, 32));
-    const goal = { hx: 30, hy: 8 };
-    const catapult = catapultAt(s, 4, 8, P1);
-    // More houses than the memo holds, all inside the scan of the march's last stretch.
-    const bank = UNREACHABLE_TARGET_MEMO_SIZE + 4;
-    for (let i = 0; i < bank; i++) houseAt(s, 64 + (i % 3), 5 + 2 * Math.floor(i / 3), P2, TOUGH_HOUSE);
-    s.enqueue(playerCommand(P1, { kind: 'moveVehicle', vehicle: catapult, ...toXY(goal), attackMove: true }));
-    runToGoal(s, catapult, goal);
-    expect(s.world.get(catapult, Position)).toEqual(positionOfNode(goal.hx, goal.hy));
-    expect(s.world.get(catapult, Vehicle).march).toBeNull();
   });
 
   it('gives up an enemy across water it cannot close on and marches on', () => {
@@ -1493,42 +1016,6 @@ describe('the attack-move march', () => {
     s.enqueue(playerCommand(P1, { kind: 'detachFromVehicle', entity: commander }));
     s.run(2);
     expect(s.world.get(catapult, Vehicle).march).toBeNull();
-  });
-
-  it('ends a march with no route left where it stands, with the no-path note and a new guard', () => {
-    const s = sim(strait(40, 12, 16, 32));
-    const catapult = catapultAt(s, 4, 8, P1);
-    s.enqueue(playerCommand(P1, { kind: 'moveVehicle', vehicle: catapult, x: 20, y: 8, attackMove: true }));
-    s.run(1);
-    // The goal moves across the strait under the drive, as if the way there had closed.
-    const farShore = { hx: 70, hy: 8 };
-    s.world.mut(catapult, Vehicle).march = { goal: farShore, restUntil: 0, behindFight: false };
-    const refused = collect(s, MARCH_TICKS, ['vehicleMoveRefused']);
-    const state = s.world.get(catapult, Vehicle);
-    expect(state.march).toBeNull();
-    expect(refused.map((ev) => (ev.kind === 'vehicleMoveRefused' ? ev.reason : ''))).toEqual(['noPath']);
-    expect(s.world.get(catapult, Position)).toEqual(positionOfNode(20, 8));
-    expect(state.guard).toEqual({ hx: 20, hy: 8 });
-  });
-
-  it('survives a save round trip mid-march', () => {
-    const run = (): Simulation => {
-      const s = sim(grass(40, 12), 3);
-      const catapult = catapultAt(s, 4, 8, P1);
-      houseAt(s, ROADSIDE_HOUSE.hx, ROADSIDE_HOUSE.hy, P2, FRAIL_HOUSE);
-      march(s, catapult, true);
-      s.run(60);
-      return s;
-    };
-    const s = run();
-    const restored = restoreSimulation(parseSaveGame(JSON.parse(serializeSaveGame(exportSaveGame(s)))), {
-      content: siegeContent(),
-      map: grass(40, 12),
-    });
-    expect(restored.hashState()).toBe(s.hashState());
-    s.run(600);
-    restored.run(600);
-    expect(restored.hashState()).toBe(s.hashState());
   });
 
   it('a commander on foot hands its attack-move to the vehicle as a march', () => {

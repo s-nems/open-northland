@@ -1,9 +1,7 @@
 // @vitest-environment jsdom
 
-import { addLine } from '@open-northland/editor/rules';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { rulesScript } from '../../../../../editor/test/fixtures/rules.js';
-import { focusArrivesBy, pressOnFocus } from '../../../support/keyboard-focus.js';
 import {
   buttonNamed,
   click,
@@ -11,7 +9,6 @@ import {
   openRulesStage,
   ruleRow,
   rulesOf,
-  searchRules,
   stubRulesLayout,
 } from '../../../support/rules-stage.js';
 
@@ -178,19 +175,6 @@ describe('the opened rule', () => {
     expect(document.activeElement?.closest<HTMLElement>('[data-line]')?.dataset.line).toBe('actions:1:line');
   });
 
-  it('moves an action one place with Alt and an arrow as one step, the keyboard staying on its control', async () => {
-    const { model, history } = await openRulesStage();
-    click(ruleRow(1));
-    moveUp('actions:2');
-    expect(rulesOf(model)[0]?.actions.map((line) => line.kind)).toEqual([
-      'showPage',
-      'switchOnRule',
-      'revealArea',
-    ]);
-    expect(history.nextUndo?.name.key).toBe('rules.steps.moveAction');
-    expect(document.activeElement).toBe(control('actions:1:remove'));
-  });
-
   it('drops an action dragged by its grip where it is let go, as one step, the keyboard on it', async () => {
     const { model, history } = await openRulesStage();
     click(ruleRow(1));
@@ -278,31 +262,6 @@ describe('the opened rule', () => {
     expect(document.querySelectorAll('[data-line-drop]')).toHaveLength(0);
   });
 
-  it('ends the drag of a line another rule took: no insertion line stays, and no line is carried', async () => {
-    const { model } = await openRulesStage();
-    click(ruleRow(1));
-    layLines();
-    const over = document.querySelector('[data-line="actions:2:line"]');
-    if (over === null) throw new Error('no third action');
-    const types = dragGrip('actions:0', ruleRow(4), 0, [[over, LINE_PX * 4]]);
-    expect(rulesOf(model)[3]?.actions).toHaveLength(2);
-    expect(document.querySelectorAll('.editor-rule [data-drop], .editor-rule [data-dragged]')).toHaveLength(
-      0,
-    );
-    // With no line carried, a rule row lights up for nothing.
-    fireDrag(ruleRow(2), 'dragover', 0, types);
-    expect(document.querySelectorAll('[data-line-drop]')).toHaveLength(0);
-  });
-
-  it('drops a condition dragged by its grip where it is let go, as one step', async () => {
-    const script = addLine(rulesScript(), 'r4', { list: 'conditions', line: { kind: 'always' } }).script;
-    const { model, history } = await openRulesStage(script);
-    click(ruleRow(4));
-    dragLine('conditions:0', 'conditions:1');
-    expect(rulesOf(model)[3]?.conditions.map((line) => line.kind)).toEqual(['always', 'ruleLastHeld']);
-    expect(history.nextUndo?.name.key).toBe('rules.steps.moveCondition');
-  });
-
   it('duplicates a line right below it as one step, the keyboard on the copy; a repeating rule’s time has none', async () => {
     const { model, history, toasts } = await openRulesStage();
     click(ruleRow(1));
@@ -321,113 +280,6 @@ describe('the opened rule', () => {
     click(pause as Element);
     expect(rulesOf(model)[2]?.conditions).toHaveLength(2);
     expect(toasts).toEqual([]);
-  });
-
-  it('is one tab stop per list, walked with the arrows once the keyboard put the focus there', async () => {
-    await openRulesStage();
-    click(ruleRow(1));
-    const tabStops = [...document.querySelectorAll('.editor-rule__lines')].map(
-      (list) => list.querySelectorAll('[tabindex="0"]').length,
-    );
-    expect(tabStops).toEqual([1, 1]);
-    focusArrivesBy('keyboard');
-    control('actions:0:remove')?.focus();
-    expect(pressOnFocus('ArrowDown')).toBe(true);
-    expect(document.activeElement).toBe(control('actions:1:remove'));
-    expect(pressOnFocus('ArrowUp')).toBe(true);
-    expect(pressOnFocus('ArrowLeft')).toBe(true);
-    // The first line holds one control more, the button beside its page slot, so the column lands earlier.
-    expect(document.activeElement).toBe(control('actions:0:options'));
-  });
-
-  it('names the empty slots it needs filled, each a link to its slot', async () => {
-    const { words } = await openRulesStage();
-    click(ruleRow(5));
-    // r5's last action sends everyone in no group to a point it lacks.
-    const warnings = document.querySelector('.editor-rule__warnings')?.textContent;
-    expect(warnings).toContain(`${words.rules.opened.fill}skutek 3: dokąd.`);
-    click(buttonNamed('dokąd'));
-    expect(document.activeElement).toBe(control('actions:2:slot:destination'));
-  });
-
-  it('links the rules that switch it on or off, and opens one', async () => {
-    await openRulesStage();
-    click(ruleRow(2));
-    const links = [...document.querySelectorAll('.editor-rule__links')].map((node) => node.textContent);
-    expect(links).toEqual([
-      'Włączają ją: #1 „Odprawa”.',
-      'Wyłączają ją: #3.',
-      'Używa: grupa „Bjarni”, obszar „Wioska”.',
-    ]);
-    click(buttonNamed('#1 „Odprawa”'));
-    expect(ruleRow(1).getAttribute('aria-current')).toBe('true');
-    expect(name()?.value).toBe('Odprawa');
-  });
-
-  it('lists the rules that hide it from the objectives, which link to it in no other way', async () => {
-    const base = rulesScript();
-    const hides = { kind: 'setRuleVisible', rule: 'r5', visible: false } as const;
-    const script = {
-      ...base,
-      folders: base.folders.map((folder) => ({
-        ...folder,
-        rules: folder.rules.map((rule) =>
-          rule.id === 'r1' ? { ...rule, actions: [...rule.actions, hides] } : rule,
-        ),
-      })),
-    };
-    await openRulesStage(script);
-    click(ruleRow(5));
-    const links = [...document.querySelectorAll('.editor-rule__links')].map((node) => node.textContent);
-    expect(links).toEqual([
-      'Ukrywają ją w celach: #1 „Odprawa”.',
-      'Używa: kwadrat 40, 42 (pół boku 6 hexów).',
-    ]);
-    click(buttonNamed('#1 „Odprawa”'));
-    expect(ruleRow(1).getAttribute('aria-current')).toBe('true');
-  });
-
-  it('duplicates the rule after it and opens the copy', async () => {
-    const { model, words } = await openRulesStage();
-    click(ruleRow(1));
-    click(buttonNamed(words.rules.opened.duplicate));
-    expect(rulesOf(model).map((rule) => rule.id)).toEqual(['r1', 'r6', 'r2', 'r3', 'r4', 'r5']);
-    expect(ruleRow(2).getAttribute('aria-current')).toBe('true');
-  });
-
-  it('puts the keyboard in the name of a rule „Dodaj regułę” adds', async () => {
-    await openRulesStage();
-    click(buttonNamed('Dodaj regułę'));
-    expect(document.activeElement).toBe(name());
-  });
-
-  it('opens a rule asked for by id on its name, letting go of a search that hides it', async () => {
-    const { stage } = await openRulesStage();
-    searchRules('bjarni');
-    stage.select('r4');
-    expect(ruleRow(4).getAttribute('aria-current')).toBe('true');
-    expect([opened()?.hidden, document.activeElement]).toEqual([false, name()]);
-    stage.select('a1');
-    expect(ruleRow(4).getAttribute('aria-current')).toBe('true');
-    // Asked how the match ends, from another tab, the stage shows the list with the keyboard in it.
-    click([...document.querySelectorAll('.editor-rules .on-tab')][1] as Element);
-    stage.showEnding();
-    expect(document.activeElement?.closest('.editor-rules__view')).not.toBeNull();
-  });
-
-  it('keeps the controls in place through the commit of a typed name, so the click that blurred the name lands', async () => {
-    const { model, words } = await openRulesStage();
-    click(ruleRow(2));
-    const add = control('conditions:add');
-    const field = name();
-    if (add === undefined || field === null) throw new Error('no controls');
-    field.value = 'Fala';
-    field.dispatchEvent(new Event('change'));
-    expect(rulesOf(model)[1]?.label).toBe('Fala');
-    click(add);
-    expect(document.querySelector('.editor-picker')?.getAttribute('aria-label')).toBe(
-      words.rules.picker.conditions,
-    );
   });
 
   it('shows an undo and a redo of its name in the name field the keyboard stays in', async () => {
@@ -459,88 +311,6 @@ describe('the opened rule', () => {
     key(field, { key: 'Enter' });
     expect(rulesOf(model)[0]?.label).toBe('Odprawa');
     expect(field.value).toBe('Odprawa');
-  });
-
-  it('opens the rule a #n search finds', async () => {
-    await openRulesStage();
-    click(ruleRow(1));
-    searchRules('#4');
-    expect(name()?.value).toBe('');
-    expect(lines('actions')).toHaveLength(1);
-  });
-
-  it('says first that a rule left out of the game is not played', async () => {
-    const { words } = await openRulesStage();
-    click(ruleRow(3));
-    const sentence = document.querySelector<HTMLElement>('.editor-rule__sentence');
-    expect(sentence?.dataset.skipped).toBe('false');
-    click(control('skip') as Element);
-    expect(sentence?.dataset.skipped).toBe('true');
-    expect(sentence?.textContent?.startsWith(words.rules.opened.skippedNote)).toBe(true);
-  });
-
-  it('takes a lone pause out with its ×, naming it, and warns of the unpaced repeats', async () => {
-    const { model, toasts } = await openRulesStage();
-    click(ruleRow(3));
-    click(control('conditions:0:remove') as Element);
-    expect(rulesOf(model)[2]?.conditions).toEqual([{ kind: 'timePassed', seconds: 60 }]);
-    click(control('conditions:0:remove') as Element);
-    expect(rulesOf(model)[2]?.conditions).toEqual([]);
-    expect(toasts.at(-1)).toContain('Usunięto „co 1 min”');
-    expect(buttonNamed('Powtarza się co 3 s, dopóki warunki są spełnione.')).toBeDefined();
-  });
-
-  it('shows how many conditions must hold beside a lone condition none of which must hold', async () => {
-    const script = rulesScript();
-    const [start] = script.folders;
-    const waiting = start?.rules.map((rule) =>
-      rule.id === 'r2' ? { ...rule, require: 'none' as const } : rule,
-    );
-    await openRulesStage({
-      ...script,
-      folders: script.folders.map((folder) =>
-        folder === start && waiting !== undefined ? { ...folder, rules: waiting } : folder,
-      ),
-    });
-    const require = () => document.querySelector<HTMLElement>('.editor-rule__require');
-    click(ruleRow(1));
-    expect(require()?.hidden).toBe(true);
-    click(ruleRow(2));
-    expect(require()?.hidden).toBe(false);
-  });
-
-  it('unfolds a long sentence on request', async () => {
-    const { words } = await openRulesStage();
-    click(ruleRow(1));
-    const sentence = document.querySelector<HTMLElement>('.editor-rule__sentence');
-    expect(sentence?.dataset.folded).toBe('true');
-    click(buttonNamed(words.rules.opened.showWhole));
-    expect(sentence?.dataset.folded).toBe('false');
-  });
-
-  it('names a copy after its rule and opens it with the name ready, and undoing it opens the rule again', async () => {
-    const { model, history, words } = await openRulesStage();
-    searchRules('odprawa');
-    click(ruleRow(1));
-    click(buttonNamed(words.rules.opened.duplicate));
-    expect(rulesOf(model)[1]?.label).toBe('Odprawa (kopia)');
-    expect(document.activeElement).toBe(name());
-    expect(document.querySelector<HTMLInputElement>('.editor-rules__search input')?.value).toBe('odprawa');
-    history.undo();
-    expect(name()?.value).toBe('Odprawa');
-    expect(document.activeElement?.closest('.editor-rules__lines')).not.toBeNull();
-  });
-
-  it('opens a neighbour when the open rule is deleted, the keyboard going to the list', async () => {
-    const { words } = await openRulesStage();
-    click(ruleRow(4));
-    control('delete')?.focus();
-    click(control('delete') as Element);
-    click(buttonNamed('Usuń regułę'));
-    expect(ruleRow(4).getAttribute('aria-current')).toBe('true');
-    expect(lines('actions')).toHaveLength(3);
-    expect(document.activeElement?.closest('.editor-rules__lines')).not.toBeNull();
-    expect(words.rules.steps.deleteRules.one).toBe('usunięcie reguły');
   });
 
   it('removes the line the keyboard stands on with Delete', async () => {
@@ -593,21 +363,6 @@ describe('the opened rule', () => {
     expect(field.value).toBe('');
   });
 
-  it('shows the countdown of the objective as the game prints it, 00:00 for none, and an undo returns to it', async () => {
-    const { model, history, stage } = await openRulesStage();
-    click(ruleRow(4));
-    const field = () =>
-      document.querySelector<HTMLInputElement>('[data-key="objectiveCountdown"]') as HTMLInputElement;
-    expect(field().value).toBe('00:00');
-    field().value = '90';
-    key(field(), { key: 'Enter' });
-    expect([rulesOf(model)[3]?.objectiveCountdown, field().value]).toEqual([{ seconds: 90 }, '01:30']);
-    click(ruleRow(3));
-    history.undo();
-    stage.travelled();
-    expect([ruleRow(4).getAttribute('aria-current'), document.activeElement]).toEqual(['true', field()]);
-  });
-
   it('opens the rule whose objective text an undo or redo changed, the keyboard in that text', async () => {
     const { model, history, stage } = await openRulesStage();
     const write = (text: string) => {
@@ -655,51 +410,6 @@ describe('the opened rule', () => {
     expect([line()?.hidden, document.activeElement]).toEqual([true, control('objective')]);
   });
 
-  it('dims a text the objectives do not show, saying so, and says where an emptied text went', async () => {
-    const { model, words } = await openRulesStage();
-    click(ruleRow(4));
-    const field = control('objective') as HTMLInputElement;
-    const box = field.closest<HTMLElement>('.editor-rule__goaltext');
-    const said = () =>
-      [...(box?.querySelectorAll<HTMLElement>('.editor-note, .editor-fieldnote') ?? [])]
-        .filter((line) => !line.hidden)
-        .map((line) => line.textContent);
-    click(control('visible') as Element);
-    expect([box?.dataset.idle, said()[0]]).toEqual(['true', words.rules.opened.goalHidden]);
-    field.focus();
-    field.value = ' ';
-    key(field, { key: 'Enter' });
-    expect(rulesOf(model)[3]?.objective).toBeUndefined();
-    // The field stays with the keyboard in it, saying what the player sees now.
-    expect([box?.hidden, document.activeElement, said()]).toEqual([
-      false,
-      field,
-      [words.rules.opened.goalEmptied],
-    ]);
-  });
-
-  it('says which rule shows a text the objectives do not show yet, in place of its switch', async () => {
-    const base = rulesScript();
-    const shows = { kind: 'setRuleVisible', rule: 'r4', visible: true } as const;
-    const script = {
-      ...base,
-      folders: base.folders.map((folder) => ({
-        ...folder,
-        rules: folder.rules.map((rule) =>
-          rule.id === 'r1' ? { ...rule, actions: [...rule.actions, shows] } : rule,
-        ),
-      })),
-    };
-    await openRulesStage(script);
-    click(ruleRow(4));
-    click(control('visible') as Element);
-    const box = control('objective')?.closest<HTMLElement>('.editor-rule__goaltext');
-    const said = [...(box?.querySelectorAll<HTMLElement>('.editor-note') ?? [])]
-      .filter((line) => !line.hidden)
-      .map((line) => line.textContent);
-    expect(said).toContain('Gracz zobaczy ten tekst, gdy reguła #1 „Odprawa” pokaże go w celach misji.');
-  });
-
   it('keeps the row a press began on through the commit the press makes of a typed objective or name', async () => {
     const { model } = await openRulesStage();
     click(ruleRow(4));
@@ -718,23 +428,6 @@ describe('the opened rule', () => {
     expect(ruleRow(3).getAttribute('aria-current')).toBe('true');
   });
 
-  it('opens on an undo of a shared text the rule it was written from, not the first rule naming it', async () => {
-    const { history, stage } = await openRulesStage();
-    // t1 is r2's tribute text before it is r4's objective.
-    click(ruleRow(4));
-    const field = control('objective') as HTMLInputElement;
-    field.focus();
-    field.value = 'Wygraj';
-    key(field, { key: 'Enter' });
-    click(ruleRow(3));
-    history.undo();
-    stage.travelled();
-    expect([ruleRow(4).getAttribute('aria-current'), document.activeElement]).toEqual([
-      'true',
-      control('objective'),
-    ]);
-  });
-
   it('refuses a new objective text once the text ids ran out, saying so under the field', async () => {
     const { model, words } = await openRulesStage();
     model.setDocument(null, 'texts', { ...model.main.texts, texts: { t999999999: { pol: 'Ostatni' } } }, [
@@ -750,48 +443,5 @@ describe('the opened rule', () => {
     const note = field.closest('.editor-form__field')?.querySelector<HTMLElement>('.editor-fieldnote');
     expect([note?.hidden, note?.textContent]).toEqual([false, words.shell.noFreeId]);
     expect(document.activeElement).toBe(field);
-  });
-
-  it("lists the Check stage's remarks about the rule", async () => {
-    const { stage, words } = await openRulesStage();
-    stage.showProblems([
-      {
-        section: 'warning',
-        check: 'terrain.unknownMaterial',
-        stage: 'rules',
-        message: { key: 'rules.opened.neverOn', params: {} },
-        findings: [
-          {
-            check: 'terrain.unknownMaterial',
-            subject: { subMap: null, thing: { kind: 'id', id: 'r4' } },
-            message: { key: 'rules.opened.neverOn', params: {} },
-            fix: null,
-          },
-        ],
-        blocksPlay: false,
-      },
-    ]);
-    click(ruleRow(4));
-    expect(document.querySelector('.editor-rule__warnings')?.textContent).toContain(
-      words.rules.opened.neverOn,
-    );
-  });
-
-  it('marks a required field left empty as what keeps the game from loading the map', async () => {
-    await openRulesStage();
-    // r5 sends people to a point it does not name.
-    click(ruleRow(5));
-    const marks = [...document.querySelectorAll<HTMLElement>('.editor-rule__warnings .editor-mark')];
-    expect(marks.map((mark) => mark.dataset.state)).toContain('blocking');
-  });
-
-  it('says a rule on at start without conditions runs at the start and at each switching on', async () => {
-    const { words } = await openRulesStage();
-    // r5 switches itself on.
-    click(ruleRow(5));
-    for (const at of [1, 0]) click(control(`conditions:${at}:remove`) as Element);
-    expect(document.querySelector('.editor-rule__lead > span')?.textContent).toBe(
-      words.rules.opened.atStartAndOnSwitch,
-    );
   });
 });

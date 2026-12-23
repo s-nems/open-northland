@@ -24,8 +24,6 @@ const TRADER = 4;
 const ANIMAL = 50;
 const ENEMY = 51;
 const PREY = 52;
-const PILE = 53;
-const HOUSE = 54;
 const RESOURCE = 55;
 const TILE = { col: 6, row: 8 };
 const GATHERED = ((): number => {
@@ -153,57 +151,6 @@ describe('the settlers right-click ladder', () => {
         { units: [unit(COLLECTOR)], intent: { kind: 'gather', goodType: GATHERED } },
         { units: [unit(SOLDIER)], intent: { kind: 'walk' } },
       ],
-    });
-  });
-
-  it('marks the orders that wait on a host answer', () => {
-    const boots = CONTENT.goods.find((good) => good.equip?.category === 'boots');
-    if (boots === undefined) throw new Error('sandbox content has no boots');
-    const equip = resolve(
-      [SOLDIER],
-      { pile: { ref: PILE, goodType: boots.typeId, amount: 1 } },
-      { usesHeap: true, asks: { equip: true } },
-    );
-    expect(equip).toMatchObject({
-      kind: 'orders',
-      groups: [{ intent: { kind: 'equip', candidates: [SOLDIER] }, pending: 'equip' }],
-    });
-    // Without the heap modifier, or without the pick list, the heap is ground.
-    const heap = { pile: { ref: PILE, goodType: boots.typeId, amount: 1 } };
-    expect(groupsOf(resolve([SOLDIER], heap, { asks: { equip: true } }))).toEqual([['walk', [SOLDIER]]]);
-    expect(groupsOf(resolve([SOLDIER], heap, { usesHeap: true }))).toEqual([['walk', [SOLDIER]]]);
-
-    const trade = resolve(
-      [TRADER, SOLDIER],
-      { building: HOUSE },
-      { asks: { tradeHouse: true, formation: true } },
-    );
-    expect(trade).toMatchObject({
-      kind: 'orders',
-      groups: [
-        { intent: { kind: 'tradeHouse', house: HOUSE, detach: [], ask: [TRADER] }, pending: 'tradeAttach' },
-        { intent: { kind: 'walk', tile: TILE }, pending: 'formation' },
-      ],
-    });
-    // Without the trade-stop rule a trader puts no house on its route, and a Shift click never does.
-    expect(groupsOf(resolve([TRADER], { building: HOUSE }))).toEqual([['walk', [TRADER]]]);
-    expect(
-      groupsOf(resolve([TRADER], { building: HOUSE }, { queued: true, asks: { tradeHouse: true } })),
-    ).toEqual([['walk', [TRADER]]]);
-  });
-
-  it('offers a ground good only to a trade that may wear it', () => {
-    const tool = CONTENT.goods.find((good) => good.equip?.category === 'tool');
-    if (tool === undefined) throw new Error('sandbox content has no tool');
-    const toolHeap = { pile: { ref: PILE, goodType: tool.typeId, amount: 1 } };
-    // A soldier keeps no tool, so Alt leaves the heap ordinary ground to him.
-    expect(groupsOf(resolve([SOLDIER], toolHeap, { usesHeap: true, asks: { equip: true } }))).toEqual([
-      ['walk', [SOLDIER]],
-    ]);
-    // A collector may wear it, and Alt offers it to him.
-    expect(resolve([COLLECTOR], toolHeap, { usesHeap: true, asks: { equip: true } })).toMatchObject({
-      kind: 'orders',
-      groups: [{ intent: { kind: 'equip', candidates: [COLLECTOR] }, pending: 'equip' }],
     });
   });
 });

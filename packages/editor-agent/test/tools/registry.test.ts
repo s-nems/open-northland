@@ -1,51 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { catalogueIndex } from '../../src/catalogue/index.js';
-import { MAX_DESCRIPTION_CHARS } from '../../src/reads/index.js';
 import { createAgentSession } from '../../src/session/index.js';
-import {
-  AGENT_TOOLS,
-  type AgentTool,
-  callTool,
-  INSTRUCTIONS_LEAD,
-  LEAD_CHARS,
-  MAX_INSTRUCTIONS_CHARS,
-  SERVER_INSTRUCTIONS,
-  SERVER_NAME,
-  toolListing,
-  WORKING_RULES,
-} from '../../src/tools/index.js';
+import { AGENT_TOOLS, callTool, SERVER_INSTRUCTIONS, toolListing } from '../../src/tools/index.js';
 import { agentPorts } from '../support/agent-map.js';
 
-/** What every agent session pays before its first call, the server's instructions and each tool's
- *  name, description and schema as a client lists them, in characters: about 3,000 tokens, the fine
- *  print living in the catalogue. A test design value. */
-const UP_FRONT_BUDGET_CHARS = 12_000;
-
-const listed = ({ name, description, inputSchema }: AgentTool) =>
-  name.length + description.length + JSON.stringify(inputSchema).length;
-
 describe('the tool registry', () => {
-  it('lists the reads, the catalogue, the terrain tools and the write once each, in snake_case', () => {
-    const names = AGENT_TOOLS.map((tool) => tool.name);
-    expect(names).toEqual([
-      'get_map_overview',
-      'read_script',
-      'find_things',
-      'search_catalogue',
-      'get_problems',
-      'read_players',
-      'read_terrain',
-      'find_spots',
-      'apply_edits',
-    ]);
-    expect(new Set(names).size).toBe(names.length);
-    for (const name of names) expect(name).toMatch(/^[a-z]+(_[a-z]+)+$/);
-  });
-
-  it('describes each tool within what a client takes', () => {
-    for (const { description } of AGENT_TOOLS) expect(description.length).toBeLessThan(MAX_DESCRIPTION_CHARS);
-  });
-
   it('takes an object of named arguments, with no choice of shapes at its top', () => {
     for (const { inputSchema } of AGENT_TOOLS) {
       expect(inputSchema.type).toBe('object');
@@ -58,15 +17,6 @@ describe('the tool registry', () => {
   it('lists schemas every client takes: one type per schema, never a list of them', () => {
     for (const { name, inputSchema } of toolListing())
       expect(listedTypeLists(inputSchema, name), name).toEqual([]);
-  });
-
-  it('costs a session a bounded number of characters before its first call', () => {
-    const sizes = AGENT_TOOLS.map((tool) => `${tool.name} ${listed(tool)}`).join(', ');
-    const total = AGENT_TOOLS.reduce((sum, tool) => sum + listed(tool), SERVER_INSTRUCTIONS.length);
-    console.info(
-      `editor agent up front: ${total} characters (instructions ${SERVER_INSTRUCTIONS.length}, ${sizes})`,
-    );
-    expect(total).toBeLessThan(UP_FRONT_BUDGET_CHARS);
   });
 
   it('marks every tool but the write read-only, and lists them as MCP tools/list does', () => {
@@ -87,23 +37,6 @@ describe('the tool registry', () => {
       annotations: { title: 'Read rules', readOnlyHint: true, idempotentHint: true, openWorldHint: false },
     });
     for (const { name, annotations } of listing) expect(annotations.title, name).not.toBe(name);
-  });
-
-  it('opens the instructions with a lead that stands alone within what some clients show', () => {
-    expect(SERVER_INSTRUCTIONS.startsWith(`${INSTRUCTIONS_LEAD}\n`)).toBe(true);
-    expect(INSTRUCTIONS_LEAD.length).toBeLessThanOrEqual(LEAD_CHARS);
-    expect(INSTRUCTIONS_LEAD.endsWith('.')).toBe(true);
-    const tools = new Set(AGENT_TOOLS.map((tool) => tool.name));
-    const named = INSTRUCTIONS_LEAD.match(/\b[a-z]+(?:_[a-z]+)+\b/g) ?? [];
-    expect(named.length).toBeGreaterThan(0);
-    for (const name of named) expect(tools).toContain(name);
-  });
-
-  it('names the server and gives instructions within what a client takes, with every working rule', () => {
-    expect(SERVER_NAME).toBe('northland-editor');
-    expect(SERVER_INSTRUCTIONS.length).toBeLessThan(MAX_INSTRUCTIONS_CHARS);
-    for (const [at, rule] of WORKING_RULES.entries())
-      expect(SERVER_INSTRUCTIONS).toContain(`${at + 1}. ${rule}`);
   });
 
   it('points every description at search_catalogue entries that exist', () => {

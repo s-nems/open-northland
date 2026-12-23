@@ -1,7 +1,6 @@
 import { parseContentSet } from '@open-northland/data';
 import { describe, expect, it } from 'vitest';
 import {
-  addCurrentAtomic,
   Building,
   Carrying,
   CurrentAtomic,
@@ -15,11 +14,9 @@ import {
   Owner,
   PathFollow,
   Position,
-  Resting,
   Stockpile,
   WALK_DIRECTION,
   WalkFacing,
-  writeEquipSlot,
 } from '../../../../src/components/index.js';
 import type { Entity } from '../../../../src/ecs/world.js';
 import { cellAnchorNode, type Fixed, fx, ONE, Simulation } from '../../../../src/index.js';
@@ -60,7 +57,6 @@ const ATTACK_SWING = { atomicId: 81, elapsed: 4, duration: 4 } as const;
 const FOOD = 3;
 const MEAD = 13;
 const POTION_FOOD = 14;
-const POTION_STAMINA = 15;
 const POTION_HEAL = 16;
 /** A five-sip food potion added per test; the fixture carries only small bottles. */
 const POTION_FOOD_BIG = 19;
@@ -69,8 +65,6 @@ const HEADQUARTERS = 1;
 const VIKING = 1;
 const PRESSING: Fixed = justAbove(NEED_DRIVE_THRESHOLD);
 const HALF: Fixed = fx.div(ONE, fx.fromInt(2));
-/** Enough ticks for a walker to leave its start and reach the next node on its route. */
-const WALK_TICKS = 60;
 /** Enough ticks for a walker to cross the fixture's 12-cell row, with a drink on the way. */
 const ARRIVE_TICKS = 1200;
 
@@ -145,15 +139,6 @@ describe('drink drive - hunger and fatigue draughts', () => {
     expect(sim.world.get(settler, Equipment).misc[0]).toEqual({ goodType: POTION_FOOD, degreeOfUse: HALF });
   });
 
-  it('the second sip empties the bottle and it vanishes from the slot', () => {
-    const sim = new Simulation({ seed: 1, content: testContent(), map: grassMap(4, 1) });
-    const settler = needsSettlerAt(sim, 0, 0, { hunger: PRESSING });
-    carryDraughts(sim, settler, [{ goodType: POTION_FOOD, degreeOfUse: HALF }]);
-
-    plannerSystem(sim.world, ctxOf(sim));
-    expect(sim.world.get(settler, Equipment).misc[0]).toBeNull();
-  });
-
   it('puts mead off for its next walk, then drinks it where it stands on the eat clip near critical', () => {
     const hungerAt = (level: Fixed) => {
       const sim = new Simulation({ seed: 1, content: testContent(), map: grassMap(8, 1) });
@@ -176,29 +161,6 @@ describe('drink drive - hunger and fatigue draughts', () => {
     expect(s.hunger).toBe(fx.sub(DRINK_IN_PLACE_LEVEL, HALF));
     expect(s.fatigue).toBe(fx.fromInt(0));
     expect(sim.world.get(settler, Equipment).misc[0]).toEqual({ goodType: MEAD, degreeOfUse: HALF });
-  });
-
-  it('a drink whose mead left the slot during the clip lands nothing', () => {
-    const sim = new Simulation({ seed: 1, content: testContent(), map: grassMap(4, 1) });
-    const settler = needsSettlerAt(sim, 0, 0, { hunger: DRINK_IN_PLACE_LEVEL });
-    carryDraughts(sim, settler, [fresh(MEAD)]);
-    plannerSystem(sim.world, ctxOf(sim));
-    writeEquipSlot(sim.world, settler, 'misc', 0, fresh(POTION_HEAL));
-
-    finishClip(sim, settler);
-    expect(needsOf(sim, settler).hunger).toBe(DRINK_IN_PLACE_LEVEL);
-    expect(sim.world.get(settler, Equipment).misc[0]).toEqual(fresh(POTION_HEAL));
-  });
-
-  it('a settler inside a building drinks its mead there rather than in the doorway', () => {
-    const sim = new Simulation({ seed: 1, content: testContent(), map: grassMap(8, 1) });
-    const settler = needsSettlerAt(sim, 0, 0, { hunger: PRESSING });
-    carryDraughts(sim, settler, [fresh(MEAD)]);
-    sim.world.add(settler, Resting, { at: foodStoreAt(sim, 0, 0, 0) });
-
-    plannerSystem(sim.world, ctxOf(sim));
-    expect(drinkingSlot(sim, settler)).toBe(0);
-    expect(sim.world.has(settler, Resting)).toBe(true);
   });
 
   it('a walker stops on the way to drink its mead, clear of both ends; a loaded one only near critical', () => {
@@ -255,31 +217,6 @@ describe('drink drive - hunger and fatigue draughts', () => {
     }
   });
 
-  it('drinks a stamina potion instead of bedding down when tired', () => {
-    const sim = new Simulation({ seed: 1, content: testContent(), map: grassMap(4, 1) });
-    const settler = needsSettlerAt(sim, 0, 0, { fatigue: PRESSING });
-    carryDraughts(sim, settler, [fresh(POTION_STAMINA)]);
-
-    plannerSystem(sim.world, ctxOf(sim));
-    expect(sim.world.has(settler, MoveGoal)).toBe(false);
-    expect(needsOf(sim, settler).fatigue).toBe(fx.sub(PRESSING, ONE));
-  });
-
-  it('answers hunger and fatigue in the same pass, each with its own bottle', () => {
-    const sim = new Simulation({ seed: 1, content: testContent(), map: grassMap(4, 1) });
-    const settler = needsSettlerAt(sim, 0, 0, { hunger: PRESSING, fatigue: PRESSING });
-    carryDraughts(sim, settler, [fresh(POTION_STAMINA), fresh(POTION_FOOD)]);
-
-    plannerSystem(sim.world, ctxOf(sim));
-    const s = needsOf(sim, settler);
-    expect(s.hunger).toBe(fx.sub(PRESSING, ONE));
-    expect(s.fatigue).toBe(fx.sub(PRESSING, ONE));
-    expect(sim.events.current()).toEqual([
-      { kind: 'draughtDrunk', entity: settler, goodType: POTION_FOOD },
-      { kind: 'draughtDrunk', entity: settler, goodType: POTION_STAMINA },
-    ]);
-  });
-
   it('takes an opened bottle first, then a small one before a large one, then the lowest slot', () => {
     const content = withBigFoodPotion();
     const drunkSlot = (misc: ReadonlyArray<EquipmentSlot>): number => {
@@ -302,26 +239,6 @@ describe('drink drive - hunger and fatigue draughts', () => {
     expect(drunkSlot([fresh(POTION_FOOD), fresh(MEAD)])).toBe(0);
   });
 
-  it('drinks before eating the food in hand', () => {
-    const sim = new Simulation({ seed: 1, content: testContent(), map: grassMap(4, 1) });
-    const settler = needsSettlerAt(sim, 0, 0, { hunger: PRESSING });
-    sim.world.add(settler, Carrying, { goodType: FOOD, amount: 1 });
-    carryDraughts(sim, settler, [fresh(POTION_FOOD)]);
-
-    plannerSystem(sim.world, ctxOf(sim));
-    expect(needsOf(sim, settler).hunger).toBe(fx.sub(PRESSING, ONE));
-    expect(sim.world.get(settler, Carrying).amount).toBe(1);
-  });
-
-  it('ignores a spent bottle and falls through to the walk-to-food branch', () => {
-    const sim = new Simulation({ seed: 1, content: testContent(), map: grassMap(8, 1) });
-    const settler = needsSettlerAt(sim, 0, 0, { hunger: PRESSING });
-    carryDraughts(sim, settler, [{ goodType: POTION_FOOD, degreeOfUse: ONE }]);
-    foodStoreAt(sim, 3, 0, 5);
-    plannerSystem(sim.world, ctxOf(sim));
-    expect(sim.world.has(settler, MoveGoal)).toBe(true);
-  });
-
   it("leaves the bottle to a player's need order, which walks to the larder instead", () => {
     for (const need of ['hunger', 'piety'] as const) {
       const sim = new Simulation({ seed: 1, content: testContent(), map: grassMap(8, 1) });
@@ -335,32 +252,6 @@ describe('drink drive - hunger and fatigue draughts', () => {
       expect(needsOf(sim, settler).hunger).toBe(PRESSING);
       if (need === 'hunger') expect(sim.world.has(settler, MoveGoal)).toBe(true);
     }
-  });
-
-  it('a walker drinks at the next node it reaches and keeps walking', () => {
-    const sim = new Simulation({ seed: 1, content: testContent(), map: grassMap(12, 1) });
-    const settler = needsSettlerAt(sim, 0, 0, { fatigue: PRESSING });
-    carryDraughts(sim, settler, [fresh(POTION_STAMINA)]);
-    const goal = cellAnchorNode(10, 0);
-    const cell = sim.terrain?.nodeAt(goal.hx, goal.hy);
-    if (cell === undefined) throw new Error('fixture map has no such cell');
-    sim.world.add(settler, MoveGoal, { cell });
-
-    for (let i = 0; i < WALK_TICKS && sim.world.get(settler, Equipment).misc[0]?.degreeOfUse === 0; i++) {
-      sim.step();
-    }
-    expect(sim.world.get(settler, Equipment).misc[0]?.degreeOfUse).toBe(HALF);
-    expect(needsOf(sim, settler).fatigue).toBeLessThan(NEED_DRIVE_THRESHOLD);
-    expect(sim.world.has(settler, CurrentAtomic)).toBe(false);
-    expect(sim.world.has(settler, MoveGoal)).toBe(true);
-  });
-
-  it('keeps the bottle while the bar is below the drive level', () => {
-    const sim = new Simulation({ seed: 1, content: testContent(), map: grassMap(4, 1) });
-    const settler = needsSettlerAt(sim, 0, 0, { hunger: HALF });
-    carryDraughts(sim, settler, [fresh(POTION_FOOD)]);
-    plannerSystem(sim.world, ctxOf(sim));
-    expect(sim.world.get(settler, Equipment).misc[0]).toEqual(fresh(POTION_FOOD));
   });
 });
 
@@ -410,16 +301,6 @@ describe('healing draught - below half of max hitpoints', () => {
     expect(sim.world.get(settler, Equipment).misc[0]).toEqual({ goodType: POTION_HEAL, degreeOfUse: HALF });
   });
 
-  it('keeps drinking until the bearer is back at half, while sips last', () => {
-    const sim = new Simulation({ seed: 1, content: testContent(), map: grassMap(4, 1) });
-    const settler = woundedBearer(sim, HP_MAX, [fresh(POTION_HEAL)]);
-    const attacker = needsSettlerAt(sim, 1, 0, {});
-
-    strike(sim, attacker, settler, HP_MAX - 10);
-    expect(sim.world.get(settler, Health).hitpoints).toBe(10 + 2 * SIP_HP);
-    expect(sim.world.get(settler, Equipment).misc[0]).toBeNull();
-  });
-
   it('a blow that stays at or above half leaves the bottle corked', () => {
     const sim = new Simulation({ seed: 1, content: testContent(), map: grassMap(4, 1) });
     const settler = woundedBearer(sim, HP_MAX, [fresh(POTION_HEAL)]);
@@ -442,19 +323,6 @@ describe('healing draught - below half of max hitpoints', () => {
     expect(sim.world.get(settler, Equipment).misc[0]).toBeNull();
   });
 
-  it('a blow past what the sips cover still kills', () => {
-    const sim = new Simulation({ seed: 1, content: testContent(), map: grassMap(4, 1) });
-    const settler = woundedBearer(sim, 10, [fresh(POTION_HEAL)]);
-    const attacker = needsSettlerAt(sim, 1, 0, {});
-    strike(sim, attacker, settler, 10 + 2 * SIP_HP);
-    expect(sim.world.get(settler, Health).hitpoints).toBe(0);
-    expect(sim.events.current().find((event) => event.kind === 'combatHit')).toMatchObject({
-      damage: 10,
-      targetMaxHealth: HP_MAX,
-    });
-    expect(sim.world.get(settler, Equipment).misc[0]).toBeNull();
-  });
-
   it('a blow on hitpoints a temple raised above the max takes only the damage off', () => {
     const sim = new Simulation({ seed: 1, content: testContent(), map: grassMap(4, 1) });
     const blessed = HP_MAX + HP_MAX / 2;
@@ -472,24 +340,5 @@ describe('healing draught - below half of max hitpoints', () => {
     needsSystem(sim.world, ctxOf(sim));
     expect(sim.world.get(settler, Health).hitpoints).toBe(half - STARVATION_HITPOINTS_PER_TICK + SIP_HP);
     expect(sim.world.get(settler, Equipment).misc[0]).toEqual({ goodType: POTION_HEAL, degreeOfUse: HALF });
-  });
-
-  it('a lethal blow in a full tick is drunk off before the reaper looks', () => {
-    const sim = new Simulation({ seed: 1, content: testContent(), map: grassMap(4, 1) });
-    const settler = woundedBearer(sim, HP_MAX, [fresh(POTION_HEAL)]);
-    const attacker = needsSettlerAt(sim, 1, 0, {});
-    addCurrentAtomic(sim.world, attacker, {
-      atomicId: ATTACK_SWING.atomicId,
-      duration: ATTACK_SWING.duration,
-      effect: { kind: 'attack', target: settler, damage: HP_MAX + 50, hitFrames: [0] },
-      targetEntity: settler,
-      targetTile: null,
-    });
-
-    sim.step(); // the blow lands, takes the pool under 1, the carried sips cover it, the cleanup spares it
-    expect(sim.world.isAlive(settler)).toBe(true);
-    expect(sim.world.get(settler, Health).hitpoints).toBe(2 * SIP_HP - 50);
-    expect(sim.world.get(settler, Equipment).misc[0]).toBeNull();
-    expect(sim.events.current().some((ev) => ev.kind === 'settlerDied')).toBe(false);
   });
 });

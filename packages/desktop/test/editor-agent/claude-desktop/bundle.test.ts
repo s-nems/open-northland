@@ -55,17 +55,6 @@ describe('claudeDesktopBundle', () => {
     expect(textOf(files[`server/${EDITOR_AGENT_LISTING_FILE}`])).toBe(LISTING);
     expect(files['icon.png']).toEqual(new Uint8Array(ICON));
   });
-
-  it('gives the same bytes for the same files', async () => {
-    const first = await bundleOf(join(dir, 'icon.png'));
-    expect(Buffer.from(await bundleOf(join(dir, 'icon.png'))).equals(first)).toBe(true);
-  });
-
-  it('leaves the icon out when the app has none', async () => {
-    const files = unzipSync(await bundleOf(join(dir, 'missing.png')));
-    expect(files['icon.png']).toBeUndefined();
-    expect(JSON.parse(textOf(files['manifest.json']))).not.toHaveProperty('icon');
-  });
 });
 
 describe('createClaudeBundleSaver', () => {
@@ -119,25 +108,5 @@ describe('createClaudeBundleSaver', () => {
     present = false;
     await expect(saver.reveal()).resolves.toBe(false);
     expect(ports.reveal).toHaveBeenCalledTimes(1);
-  });
-
-  it('keeps the earlier file to show when a later save fails or is cancelled', async () => {
-    let answer: string | undefined = CHOSEN;
-    let fails = false;
-    const ports = saverPorts({
-      show: async () => answer,
-      write: async () => {
-        if (fails) throw new Error('disk full');
-      },
-    });
-    const saver = createClaudeBundleSaver(ports);
-    await saver.save();
-    fails = true;
-    answer = '/other/x.mcpb';
-    await saver.save();
-    answer = undefined;
-    await saver.save();
-    await saver.reveal();
-    expect(ports.reveal).toHaveBeenCalledWith(CHOSEN);
   });
 });

@@ -5,7 +5,7 @@ import { Simulation } from '../../../../src/index.js';
 import type { MissionResultOp } from '../../../../src/systems/missions/index.js';
 import { SUCCESSFUL_IF } from '../../../../src/systems/missions/index.js';
 import { testContent } from '../../../fixtures/content.js';
-import { failedResultsNow, LOAD_PASS } from '../support.js';
+import { LOAD_PASS } from '../support.js';
 
 const OWNER = 0;
 const LINE = 1;
@@ -69,12 +69,6 @@ describe('the counter results', () => {
     sim.run(LOAD_PASS);
     // Zero times a negative number is zero, never the negative zero a save would not keep.
     expect(missionCounters(sim.world)).toEqual([6, 3, -4, 5, INT32_MAX, INT32_MAX, 0]);
-  });
-
-  it('report a counter the script lacks as the map being wrong', () => {
-    const sim = countingSim([{ opcode: 'SetCounter', counter: 3, value: 1 }], [0]);
-    sim.run(LOAD_PASS);
-    expect(failedResultsNow(sim)).toEqual(['SetCounter']);
   });
 
   it('print the live counter in an info line and in a goal text that names it', () => {

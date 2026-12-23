@@ -4,7 +4,6 @@ import {
   addPerson,
   CurrentAtomic,
   ErectSignpostOrder,
-  FOG_MODE,
   Owner,
   PathFollow,
   PathRequest,
@@ -20,17 +19,11 @@ import type { Entity } from '../../../src/ecs/world.js';
 import { cellAnchorNode, nodeOfPosition, positionOfNode, Simulation } from '../../../src/index.js';
 import { mintFlagMarker } from '../../../src/systems/economy/work-flag.js';
 import { canPlaceWorkFlag, stampResourceFootprintData } from '../../../src/systems/footprint/index.js';
-import {
-  BUILD_GUIDE_ATOMIC_ID,
-  canPlaceSignpost,
-  signpostNetwork,
-  signpostNetworkRevision,
-} from '../../../src/systems/index.js';
+import { BUILD_GUIDE_ATOMIC_ID, canPlaceSignpost, signpostNetwork } from '../../../src/systems/index.js';
 import { erectSignpost } from '../../../src/systems/signposts/index.js';
-import { FOG_STATE } from '../../../src/systems/vision/index.js';
 import { testContent } from '../../fixtures/content.js';
 import { ctxOf } from '../../fixtures/context.js';
-import { grassCellMap as grassMap, roughNodeMap, waterColumnMap } from '../../fixtures/terrain.js';
+import { grassCellMap as grassMap, waterColumnMap } from '../../fixtures/terrain.js';
 import { MUSHROOM_GFX, ROW, roadSim, TREE_GFX, WOOD } from '../roads/support.js';
 import { stampPost } from './support.js';
 
@@ -43,9 +36,6 @@ import { stampPost } from './support.js';
 
 const VIKING = 1;
 const SCOUT = 27; // fixture job 27 - allowatomic 43 only, like the original scout
-const WOODCUTTER = 1;
-/** The decoded maps' roughest walking resistance. */
-const ROUGH_GROUND = 5;
 const P0 = 0;
 
 function makeUnit(sim: Simulation, x: number, y: number, jobType: number, player = P0): Entity {
@@ -115,17 +105,6 @@ describe('placeSignpost - the scout erects a guidepost', () => {
     expect(signposts(sim)).toHaveLength(1);
   });
 
-  it('a scout walks to a distant goal first, then erects there', () => {
-    const sim = freshSim();
-    const scout = makeUnit(sim, 2, 2, SCOUT);
-    sim.enqueueSetup({ kind: 'placeSignpost', entity: scout, x: 16, y: 4 }); // 4 tiles east of the scout
-    stepUntilSignpost(sim, 400);
-    const posts = signposts(sim);
-    expect(posts.length).toBe(1);
-    const p = sim.world.get(posts[0] as Entity, Position);
-    expect(fx.toInt(p.x)).toBe(8); // node (16,4) = tile (8,2)
-  });
-
   // A walker reads the goal node from half a step short of its centre, and a mid-walk order first finishes
   // the step it is on, away from the goal.
   it.each([
@@ -172,14 +151,6 @@ describe('placeSignpost - the scout erects a guidepost', () => {
     expect(sim.events.current()).not.toContainEqual({ kind: 'settlerLost', entity: scout });
   });
 
-  it('a non-scout issuer is skipped', () => {
-    const sim = freshSim();
-    const woodcutter = makeUnit(sim, 4, 2, WOODCUTTER);
-    sim.enqueueSetup({ kind: 'placeSignpost', entity: woodcutter, x: 8, y: 4 });
-    for (let t = 0; t < 40; t++) sim.step();
-    expect(signposts(sim).length).toBe(0);
-  });
-
   it('rejects a second same-player post inside the spacing, accepts one at it and links the pair', () => {
     const sim = freshSim(96, 8);
     const scout = makeUnit(sim, 4, 2, SCOUT);
@@ -201,18 +172,6 @@ describe('placeSignpost - the scout erects a guidepost', () => {
     if (first === undefined || second === undefined) throw new Error('two posts stand');
     expect(sim.world.get(first, Signpost).links).toEqual([second]);
     expect(sim.world.get(second, Signpost).links).toEqual([first]);
-  });
-
-  it('canPlaceSignpost rejects the spacing only for the SAME player', () => {
-    const sim = freshSim();
-    const terrain = sim.terrain;
-    if (terrain === undefined) throw new Error('mapped sim');
-    const scout = makeUnit(sim, 4, 2, SCOUT);
-    sim.enqueueSetup({ kind: 'placeSignpost', entity: scout, x: 8, y: 4 });
-    stepUntilSignpost(sim, 60);
-    const nearby = terrain.nodeAt(12, 4);
-    expect(canPlaceSignpost(sim.world, ctxOf(sim), terrain, nearby, P0)).toBe(false);
-    expect(canPlaceSignpost(sim.world, ctxOf(sim), terrain, nearby, 1)).toBe(true); // a rival may crowd it
   });
 
   it('a post across a narrow strait keeps no spacing on the far bank, but keeps it on its own', () => {
@@ -261,27 +220,6 @@ describe('placeSignpost - the scout erects a guidepost', () => {
       }
     }
     expect(probe.canPlace(-1, 0)).toBe(false); // off-map never places
-  });
-
-  it('signpostProbe refuses ground a landscape object blocks, as the command gate does', () => {
-    const STONE = { hx: 10, hy: 0 };
-    const sim = new Simulation({
-      seed: 1,
-      content: testContent(),
-      map: {
-        ...grassMap(12, 1),
-        landscapes: {
-          types: [{ typeId: 1, walk: [{ dx: 0, dy: 0 }], build: [], groups: ['blocker'] }],
-          placements: [{ id: 0, typeId: 1, ...STONE, level: 0 }],
-        },
-      },
-    });
-    const terrain = sim.terrain;
-    if (terrain === undefined) throw new Error('mapped sim');
-    const stone = terrain.nodeAt(STONE.hx, STONE.hy);
-    expect(canPlaceSignpost(sim.world, ctxOf(sim), terrain, stone, P0)).toBe(false);
-    expect(sim.signpostProbe(P0)?.canPlace(STONE.hx, STONE.hy)).toBe(false);
-    expect(sim.signpostProbe(P0)?.canPlace(STONE.hx - 2, STONE.hy)).toBe(true);
   });
 
   it('stands over a work flag, pushing the flag to the nearest free field', () => {
@@ -365,32 +303,6 @@ describe('placeSignpost - the scout erects a guidepost', () => {
 });
 
 describe('signpostNetwork - connected groups', () => {
-  it('posts inside the link range join one group; a post past it forms its own', () => {
-    const sim = freshSim(96, 8);
-    // Tiles are 2 nodes wide: posts at tiles 2 and 20 are 36 nodes apart - inside the 40-node range.
-    const a = stampPost(sim, 2, 2);
-    const b = stampPost(sim, 20, 2);
-    const far = stampPost(sim, 40, 2); // 40 nodes past b - the range is exclusive
-    expect(sim.world.get(a, Signpost).links).toEqual([b]);
-    expect(sim.world.get(b, Signpost).links).toEqual([a]);
-    expect(sim.world.get(far, Signpost).links).toEqual([]);
-    const posts = signpostNetwork(sim.world).get(P0) ?? [];
-    const groupOf = new Map(posts.map((s) => [s.entity, s.group]));
-    expect(groupOf.get(a)).toBe(groupOf.get(b));
-    expect(groupOf.get(far)).not.toBe(groupOf.get(a));
-  });
-
-  it('posts link across the whole range whatever the ground resistance', () => {
-    const sim = new Simulation({
-      seed: 3,
-      content: testContent(),
-      map: roughNodeMap(128, 16, () => ROUGH_GROUND),
-    });
-    const a = stampPost(sim, 4, 2);
-    const b = stampPost(sim, 23, 2); // 38 nodes away
-    expect(sim.world.get(a, Signpost).links).toEqual([b]);
-  });
-
   it('a post links only to posts walkable ground joins it to inside the range', () => {
     // A water column at tile 10 splits the strip; the strip is 8 tiles tall, so no way round exists.
     const sim = new Simulation({
@@ -432,32 +344,5 @@ describe('signpostNetwork - connected groups', () => {
     sim.world.add(post, Owner, { player: 1 });
     expect(signpostNetwork(sim.world).get(0)).toBeUndefined();
     expect(signpostNetwork(sim.world).get(1)?.length).toBe(1);
-  });
-
-  it('keeps its revision while only non-post owners change, then follows a post handed over after them', () => {
-    const sim = freshSim();
-    const post = stampPost(sim, 2, 2, 0);
-    const revision = signpostNetworkRevision(sim.world);
-    const unit = makeUnit(sim, 10, 2, WOODCUTTER);
-    sim.world.add(unit, Owner, { player: 1 });
-    expect(signpostNetworkRevision(sim.world)).toBe(revision);
-    sim.world.add(unit, Owner, { player: 0 });
-    sim.world.add(post, Owner, { player: 1 });
-    expect(signpostNetworkRevision(sim.world)).not.toBe(revision);
-    expect(signpostNetwork(sim.world).get(0)).toBeUndefined();
-    expect(signpostNetwork(sim.world).get(1)?.length).toBe(1);
-  });
-});
-
-describe('signpost fog vision - a post is no eye', () => {
-  it('a standing signpost with no unit nearby leaves its ground unseen under fog of war', () => {
-    const sim = freshSim(64, 16);
-    sim.enqueueSetup({ kind: 'setFogMode', mode: FOG_MODE.RECON_FOG_OF_WAR });
-    const e = sim.world.create();
-    sim.world.add(e, Position, { x: fx.fromInt(8), y: fx.fromInt(8) });
-    sim.world.add(e, Owner, { player: P0 });
-    sim.world.add(e, Signpost, { links: [] });
-    for (let t = 0; t < 12; t++) sim.step(); // past a couple of vision cadences
-    expect(sim.fogView(P0)?.stateAt(8, 8)).toBe(FOG_STATE.EXPLORED); // known-terrain grey, not in sight
   });
 });

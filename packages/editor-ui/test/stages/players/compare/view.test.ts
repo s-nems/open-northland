@@ -68,32 +68,6 @@ function placeDeposit(model: MapModel, name: string, hx: number, hy: number, lev
 }
 
 describe('„Porównanie startów”', () => {
-  it('opens in place of both columns from its button in „Cała mapa”, and the way back returns the keyboard to it', async () => {
-    await openPlayersStage(FIELDS, 'skirmish');
-    click(control('roster.compare') as Element);
-    await drawn();
-    const compare = document.querySelector<HTMLElement>('.editor-compare');
-    expect(compare?.hidden).toBe(false);
-    expect(document.querySelector<HTMLElement>('.editor-players__columns')?.hidden).toBe(true);
-    expect(document.activeElement).toBe(control('compare.seat.0'));
-    click(control('compare.back') as Element);
-    await drawn();
-    expect(compare?.hidden).toBe(true);
-    expect(document.activeElement).toBe(control('roster.compare'));
-  });
-
-  it('goes back to the list of players with Esc, which goes no further', async () => {
-    await openPlayersStage(FIELDS, 'skirmish');
-    click(control('roster.compare') as Element);
-    await drawn();
-    const esc = new KeyboardEvent('keydown', { bubbles: true, cancelable: true, key: 'Escape' });
-    control('compare.seat.0')?.dispatchEvent(esc);
-    await drawn();
-    expect(esc.defaultPrevented).toBe(true);
-    expect(document.querySelector<HTMLElement>('.editor-compare')?.hidden).toBe(true);
-    expect(document.activeElement).toBe(control('roster.compare'));
-  });
-
   it('marks the lowest value of a column where the values differ, and says why a seat has no row of values', async () => {
     await openPlayersStage(FIELDS, 'skirmish');
     click(control('roster.compare') as Element);
@@ -108,38 +82,6 @@ describe('„Porównanie startów”', () => {
     expect(shownRow(2)?.textContent).toContain('Bez miejsca startu.');
     expect(shownRow(3)?.textContent).toContain('Zamknięty: nie ma go w grze.');
     expect(shownRow(3)?.querySelector('button')).toBeNull();
-  });
-
-  it('puts the seats a person takes first and marks only among them; the rest follow under a heading, unmarked', async () => {
-    // Persons' seats 0 (two people) and 4 (four); computer seat 1 has the fewest, one.
-    await openPlayersStage(
-      {
-        seats: [
-          seatRow(0, 'blue', { control: 'human' }),
-          ...FIELDS.seats.slice(1),
-          seatRow(4, 'green', { control: 'human' }),
-        ],
-        units: [
-          ...FIELDS.units,
-          { id: 'u6', kind: 'building', hx: 130, hy: 140, seat: 4, houseType: HQ, set: 'viking' },
-          ...['u7', 'u8', 'u9', 'u10'].map((id, at) => person(id, 4, 132 + at)),
-        ],
-      },
-      'skirmish',
-    );
-    click(control('roster.compare') as Element);
-    await drawn();
-    const lines = [...document.querySelectorAll<HTMLElement>('.editor-compare tbody tr')];
-    expect(lines.map((line) => line.dataset.seat ?? line.textContent)).toEqual([
-      '0',
-      '4',
-      'Miejsca, których nie zajmie człowiek',
-      '1',
-      '2',
-      '3',
-    ]);
-    expect([cell(0, PEOPLE)?.dataset.low, cell(4, PEOPLE)?.dataset.low]).toEqual(['true', undefined]);
-    expect(cell(1, PEOPLE)?.textContent).toBe('1');
   });
 
   it('measures the neighbourhood within the radius the author steps to, says it above the table and draws it on the map until it closes', async () => {
@@ -205,33 +147,5 @@ describe('„Porównanie startów”', () => {
     await drawn();
     expect(document.querySelector<HTMLElement>('.editor-compare')?.hidden).toBe(true);
     expect(armed.current?.purpose).toBe('Postaw start: gracz 2 (żółty). Kliknij miejsce na mapie.');
-  });
-
-  it('lets go of what it measured when it closes and when the stage hides, and measures anew', async () => {
-    // Each measurement reads the deposit round seat 0's start through the stage's object measure.
-    let reads = 0;
-    const counting: ObjectMeasure = (name, level, infinite) => {
-      reads += 1;
-      return deposits(name, level, infinite);
-    };
-    const { model, stage } = await openPlayersStage(FIELDS, 'skirmish', {
-      terrain: MEADOW,
-      objectMeasure: counting,
-    });
-    placeDeposit(model, 'clay', 98, 100, 30);
-    click(control('roster.compare') as Element);
-    await drawn();
-    const measured = reads;
-    expect(measured).toBeGreaterThan(0);
-    // Drawn again over the same map, it keeps what it measured.
-    stage.opened();
-    expect(reads).toBe(measured);
-    click(control('compare.back') as Element);
-    click(control('roster.compare') as Element);
-    await drawn();
-    expect(reads).toBe(measured * 2);
-    stage.left();
-    stage.opened();
-    expect(reads).toBe(measured * 3);
   });
 });

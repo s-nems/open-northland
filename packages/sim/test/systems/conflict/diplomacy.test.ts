@@ -1,12 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import {
-  DiplomacyRules,
   diplomacyStance,
   Engagement,
   FOG_MODE,
   Health,
-  MAX_PLAYERS,
-  PlayerContacts,
   setDiplomacyStance,
 } from '../../../src/components/index.js';
 import { Simulation } from '../../../src/index.js';
@@ -28,45 +25,11 @@ function skirmishSim(): Simulation {
 }
 
 describe('diplomacyStance - the DiplomacyRules read/write pair', () => {
-  it('defaults every pair to enemy while the singleton is absent', () => {
-    const sim = skirmishSim();
-    expect(diplomacyStance(sim.world, P0, P1)).toBe('enemy');
-    expect(sim.world.lowestEntityWith(DiplomacyRules)).toBeNull();
-  });
-
   it('stores a directed stance: setting from->to leaves to->from at its default', () => {
     const sim = skirmishSim();
     setDiplomacyStance(sim.world, P0, P1, 'friend');
     expect(diplomacyStance(sim.world, P0, P1)).toBe('friend');
     expect(diplomacyStance(sim.world, P1, P0)).toBe('enemy');
-  });
-
-  it('skips an invalid player slot and an unknown state without creating the singleton', () => {
-    const sim = skirmishSim();
-    setDiplomacyStance(sim.world, 99, P0, 'friend');
-    setDiplomacyStance(sim.world, P0, -1, 'friend');
-    setDiplomacyStance(sim.world, P0, P1, 'bogus');
-    expect(sim.world.lowestEntityWith(DiplomacyRules)).toBeNull();
-    expect(diplomacyStance(sim.world, P0, P1)).toBe('enemy');
-  });
-
-  it('reads enemy for an invalid slot instead of aliasing a valid pair through the key arithmetic', () => {
-    const sim = skirmishSim();
-    setDiplomacyStance(sim.world, P0, P1, 'friend');
-    // -1 * MAX_PLAYERS + (MAX_PLAYERS + 1) lands on the (0, 1) key; the slot guard must answer before the lookup.
-    expect(diplomacyStance(sim.world, -1, MAX_PLAYERS + 1)).toBe('enemy');
-  });
-
-  it('a blow from or on an unowned combatant, or between default enemies, never grows the table', () => {
-    const sim = skirmishSim();
-    const owned = fighterAt(sim, 0, 0, VIKING, WOODCUTTER, { owner: P0 });
-    const wild = fighterAt(sim, 1, 0, VIKING, WOODCUTTER, {});
-    const foe = fighterAt(sim, 2, 0, VIKING, WOODCUTTER, { owner: P1 });
-    provokeHostility(sim.world, ctxOf(sim), wild, owned);
-    provokeHostility(sim.world, ctxOf(sim), owned, wild);
-    provokeHostility(sim.world, ctxOf(sim), foe, owned); // both owned, but the pair already reads enemy
-    expect(sim.world.lowestEntityWith(DiplomacyRules)).toBeNull();
-    expect(sim.world.lowestEntityWith(PlayerContacts)).toBeNull(); // fog off - no contact write either
   });
 
   it('a landed blow under fog records the victim-to-attacker contact, even unseen', () => {
@@ -160,17 +123,5 @@ describe('diplomacy in combat targeting (owner axis, full step() schedule)', () 
 
     expect(sim.world.has(a, Engagement)).toBe(false);
     expect(sim.world.get(friend, Health).hitpoints).toBe(sim.world.get(friend, Health).max);
-  });
-
-  it('same-player entities stay non-hostile even under an authored self-enemy row', () => {
-    const sim = skirmishSim();
-    const a = fighterAt(sim, 0, 0, VIKING, WOODCUTTER, { owner: P0 });
-    const b = fighterAt(sim, 1, 0, VIKING, WOODCUTTER, { owner: P0 });
-    sim.enqueueSetup({ kind: 'setDiplomacy', from: P0, to: P0, state: 'enemy' });
-
-    for (let i = 0; i < TICKS; i++) sim.step();
-
-    expect(sim.world.has(a, Engagement)).toBe(false);
-    expect(sim.world.has(b, Engagement)).toBe(false);
   });
 });

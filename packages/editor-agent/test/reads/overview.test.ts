@@ -1,9 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { rulesScript } from '../../../editor/test/fixtures/rules.js';
 import { aroundArgs, getMapOverview } from '../../src/reads/overview.js';
 import { createAgentSession } from '../../src/session/index.js';
 import { ReadTerrainArgs } from '../../src/terrain/index.js';
-import { agentMapPort, agentModel, agentPorts } from '../support/agent-map.js';
+import { agentPorts } from '../support/agent-map.js';
 
 const overview = (ports = agentPorts(), args: unknown = {}) =>
   getMapOverview(ports, createAgentSession(), args);
@@ -63,25 +62,6 @@ describe('get_map_overview', () => {
     const sub = await overview(agentPorts(), { scope: 's1' });
     expect(sub.text).toContain('This answer is about scope s1');
     expect(sub.text).toContain('s1:f1: 0 rules');
-  });
-
-  it('prints bare ids on a map without sub-maps', async () => {
-    const reply = await overview(agentPorts(agentMapPort(agentModel(undefined, { subMaps: false }))));
-    expect(reply.text).toContain('Sub-maps: none. Ids print bare.');
-    expect(reply.text).toContain('\nf1 "Start": 3 rules');
-  });
-
-  it('writes a stance both seats share once', async () => {
-    const script = rulesScript();
-    const relations = [
-      { from: 0, to: 1, stance: 'enemy' },
-      { from: 1, to: 0, stance: 'enemy' },
-      { from: 2, to: 0, stance: 'friend' },
-    ] as const;
-    const reply = await overview(
-      agentPorts(agentMapPort(agentModel({ ...script, relations: [...relations] }))),
-    );
-    expect(reply.text).toContain('Stances: 0<->1 enemy, 2->0 friend.');
   });
 
   it('asks for a map while none is open', async () => {

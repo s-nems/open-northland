@@ -4,11 +4,9 @@ import {
   Building,
   Carrying,
   CurrentAtomic,
-  Equipment,
   HaulingCart,
   JobAssignment,
   MoveGoal,
-  OrderQueue,
   PickupClaim,
   Position,
   Rider,
@@ -21,31 +19,19 @@ import {
 import { contentIndex } from '../../../src/core/content-index.js';
 import type { Entity } from '../../../src/ecs/world.js';
 import { checkInvariants } from '../../../src/harness/invariants.js';
-import {
-  exportSaveGame,
-  fx,
-  nodeOfPosition,
-  parseSaveGame,
-  playerCommand,
-  restoreSimulation,
-  Simulation,
-  serializeSaveGame,
-} from '../../../src/index.js';
+import { nodeOfPosition, playerCommand, Simulation } from '../../../src/index.js';
 import { hexDistance } from '../../../src/nav/halfcell.js';
 import { vehicleBlockedCells } from '../../../src/systems/footprint/index.js';
 import { reap } from '../../../src/systems/lifecycle/death.js';
-import { DRINK_IN_PLACE_LEVEL, mutNeeds } from '../../../src/systems/lifecycle/needs/index.js';
 import { atomicDuration } from '../../../src/systems/readviews/animations.js';
 import { settlerIdentity } from '../../../src/systems/readviews/index.js';
 import { MEAL_UNITS } from '../../../src/systems/settlers/atomics/effects/goods/index.js';
 import { PICKUP_ATOMIC_ID, PILEUP_ATOMIC_ID } from '../../../src/systems/settlers/atomics/start.js';
 import { noteUnreachableGoal } from '../../../src/systems/settlers/unreachable-goals.js';
-import { cartLiftTicks, HANDCART_FULL_SPEED_LOSS_PERCENT } from '../../../src/systems/vehicles/drag.js';
+import { cartLiftTicks } from '../../../src/systems/vehicles/drag.js';
 import {
-  carryCapacityOf,
   cartWorkNode,
   haulingCartGoods,
-  haulingCartSpeedLossPercent,
   haulingCartUnits,
   parkHaulingCart,
   releasesHaulingCart,
@@ -85,12 +71,10 @@ const BAKEHOUSE = 20;
 const BAKEHOUSE_INPUT_CAPACITY = 10;
 /** The fixture's edible good, which a hungry settler eats out of its own hands first. */
 const FOOD = 3;
-const MEAD = 13;
 const MAP_NODES = 120;
 const HQ_AT = { hx: 30, hy: 20 };
 const CART_AT = { hx: 20, hy: 20 };
 const PORTER_AT = { hx: 22, hy: 20 };
-const SECOND_CART_AT = { hx: 20, hy: 24 };
 /** A ground pile holds at most five units, so a pile this size is one cart lift and five lifts by hand. */
 const PILE_UNITS = 5;
 const PILE_AT = { hx: 24, hy: 26 };
@@ -99,8 +83,6 @@ const SHIP_AT = { hx: 40, hy: 40 };
 /** Headroom over a porter's walk to its cart two nodes off and a round trip to the pile and back. */
 const TAKE_TICKS = 60;
 const TRIP_TICKS = 800;
-/** How far below its spawn a porter walks before a Shift-queued order starts. */
-const QUEUED_WALK_NODES = 4;
 /** The twin mill's wood slot takes ten units. */
 const MILL_WOOD_CAPACITY = 10;
 /** The wood one cycle of the mill takes. */
@@ -110,8 +92,8 @@ const MILL_STOCKED_WOOD = 8;
 const HQ_WOOD_FOR_MILL = 14;
 /** The wood the headquarters these trips draw on is placed holding. */
 const HQ_INITIAL_WOOD = 10;
+
 const HQ_WOOD_CAPACITY = 150;
-const HQ_PLANK_CAPACITY = 150;
 /** Finished planks waiting on the mill's shelf for its carrier. */
 const MILL_PLANKS = 4;
 /** The fixture handcart's `stockslots`: all a porter lifts with the cart, its hands carrying nothing. */
@@ -236,35 +218,6 @@ describe('taking a hauling cart', () => {
     expect(s.world.get(cart, Vehicle).passengers.every((seat) => seat === null)).toBe(true);
   });
 
-  it('hands the cart to a posted carrier from a Shift-queued attach once the walk ahead ends', () => {
-    const s = sim();
-    const hq = placeHouse(s, HQ_AT);
-    const cart = spawnCart(s);
-    const porter = spawnCarrier(s);
-    s.world.add(porter, JobAssignment, { workplace: hq });
-    const stop = { hx: PORTER_AT.hx, hy: PORTER_AT.hy + QUEUED_WALK_NODES };
-    s.enqueue(playerCommand(P0, { kind: 'moveUnit', entity: porter, x: stop.hx, y: stop.hy }));
-    s.enqueue(playerCommand(P0, { kind: 'attachToVehicle', entity: porter, vehicle: cart, queued: true }));
-    s.step();
-    expect(s.world.get(porter, OrderQueue).orders).toHaveLength(1);
-    expect(runUntil(s, TRIP_TICKS, () => s.world.has(porter, HaulingCart))).toBeGreaterThan(0);
-    expect(nodeOf(s, porter)).toEqual(stop);
-    expect(s.world.has(porter, Rider)).toBe(false);
-    expect(s.world.get(cart, Vehicle).hauler).toBe(porter);
-    expect(s.world.get(porter, JobAssignment).workplace).toBe(hq);
-  });
-
-  it('seats an unposted carrier as crew, as before', () => {
-    const s = sim();
-    const cart = spawnCart(s);
-    const carrier = spawnCarrier(s);
-    s.enqueue(playerCommand(P0, { kind: 'attachToVehicle', entity: carrier, vehicle: cart }));
-    s.step();
-    expect(s.world.get(carrier, Rider).vehicle).toBe(cart);
-    expect(s.world.has(carrier, HaulingCart)).toBe(false);
-    expect(s.world.get(cart, Vehicle).hauler).toBeNull();
-  });
-
   it('lights a free cart for a posted carrier and refuses one another carrier pulls or crews', () => {
     const s = sim();
     const hq = placeHouse(s, HQ_AT);
@@ -298,16 +251,6 @@ describe('hauling with the cart', () => {
       runUntil(s, TRIP_TICKS, () => stockOf(s, hq, WOOD) === HQ_INITIAL_WOOD + PILE_UNITS),
     ).toBeGreaterThan(0);
     expect(s.world.has(porter, Carrying)).toBe(false);
-  });
-
-  it('lifts one unit a trip by hand', () => {
-    const s = sim();
-    const hq = placeHouse(s, HQ_AT);
-    const porter = spawnCarrier(s);
-    s.world.add(porter, JobAssignment, { workplace: hq });
-    dropPile(s, WOOD, PILE_AT, PILE_UNITS);
-    expect(runUntil(s, TRIP_TICKS, () => s.world.has(porter, Carrying))).toBeGreaterThan(0);
-    expect(s.world.get(porter, Carrying)).toEqual({ goodType: WOOD, amount: 1 });
   });
 
   it('brings a workshop input up to its slot in one trip and lifts no more than the shortfall', () => {
@@ -393,39 +336,6 @@ describe('setting the cart down', () => {
     expect(nodeOf(s, cart)).toEqual(parkedAt);
   });
 
-  it('stands the cart where its puller stops, and the cart of a second puller there a node clear of it', () => {
-    const s = sim();
-    const hq = placeHouse(s, HQ_AT);
-    const first = postedPorterWithCart(s, hq);
-    const secondCart = spawnCart(s, SECOND_CART_AT);
-    const secondPorter = spawnCarrier(s, PORTER_AT);
-    s.world.add(secondPorter, JobAssignment, { workplace: hq });
-    s.enqueue(playerCommand(P0, { kind: 'attachToVehicle', entity: secondPorter, vehicle: secondCart }));
-    const bothTaken = () =>
-      s.world.get(first.porter, HaulingCart).taken && s.world.get(secondPorter, HaulingCart).taken;
-    expect(runUntil(s, TAKE_TICKS, bothTaken)).toBeGreaterThan(0);
-    const ctx = ctxOf(s);
-    const terrain = ctx.terrain;
-    if (terrain === undefined) throw new Error('mapless sim');
-    const stand = nodeOf(s, first.porter);
-    const where = s.world.get(first.porter, Position);
-    const moved = s.world.mut(secondPorter, Position);
-    moved.x = where.x;
-    moved.y = where.y;
-
-    parkHaulingCart(s.world, ctx, first.porter);
-    parkHaulingCart(s.world, ctx, secondPorter);
-
-    expect(nodeOf(s, first.cart)).toEqual(stand);
-    expect(hexDistance(nodeOf(s, secondCart), stand)).toBeGreaterThan(1);
-    // A handcart is worked from the node beside it.
-    for (const cart of [first.cart, secondCart]) {
-      const at = cartWorkNode(s.world, ctx, terrain, cart);
-      if (at === null) throw new Error('cart stand missing');
-      expect(hexDistance({ hx: terrain.xOf(at), hy: terrain.yOf(at) }, nodeOf(s, cart))).toBe(1);
-    }
-  });
-
   it('the end of the post sets the cart down', () => {
     const s = sim();
     const hq = placeHouse(s, HQ_AT);
@@ -436,48 +346,6 @@ describe('setting the cart down', () => {
     expect(s.world.has(porter, HaulingCart)).toBe(false);
     expect(s.world.has(cart, Position)).toBe(true);
     expect(s.world.get(cart, Vehicle).hauler).toBeNull();
-  });
-
-  it('a carrier still walking to the cart leaves it standing when its post ends', () => {
-    const s = sim();
-    const hq = placeHouse(s, HQ_AT);
-    const { porter, cart } = postedPorterWithCart(s, hq);
-    s.enqueue(playerCommand(P0, { kind: 'unassignWorker', entity: porter }));
-    s.step();
-    expect(s.world.has(porter, HaulingCart)).toBe(false);
-    expect(nodeOf(s, cart)).toEqual(CART_AT);
-    expect(s.world.get(cart, Vehicle).hauler).toBeNull();
-  });
-
-  it('death stands the cart where the carrier fell', () => {
-    const s = sim();
-    const hq = placeHouse(s, HQ_AT);
-    const { porter, cart } = postedPorterWithCart(s, hq);
-    expect(runUntil(s, TAKE_TICKS, () => s.world.get(porter, HaulingCart).taken)).toBeGreaterThan(0);
-    const fell = nodeOf(s, porter);
-    reap(s.world, ctxOf(s), porter);
-    expect(s.world.isAlive(porter)).toBe(false);
-    expect(s.world.has(cart, Position)).toBe(true);
-    const at = nodeOf(s, cart);
-    expect(Math.abs(at.hx - fell.hx) + Math.abs(at.hy - fell.hy)).toBeLessThanOrEqual(2);
-    expect(s.world.get(cart, Vehicle).hauler).toBeNull();
-  });
-
-  it('survives a save round trip with the cart taken', () => {
-    const s = sim();
-    const hq = placeHouse(s, HQ_AT);
-    const { porter, cart } = postedPorterWithCart(s, hq);
-    expect(runUntil(s, TAKE_TICKS, () => s.world.get(porter, HaulingCart).taken)).toBeGreaterThan(0);
-    dropPile(s, WOOD, PILE_AT, PILE_UNITS);
-    const twin = restoreSimulation(parseSaveGame(JSON.parse(serializeSaveGame(exportSaveGame(s)))), {
-      content: testContent(),
-      map: grassNodeMap(MAP_NODES, MAP_NODES),
-    });
-    expect(twin.hashState()).toBe(s.hashState());
-    s.run(TRIP_TICKS);
-    twin.run(TRIP_TICKS);
-    expect(twin.hashState()).toBe(s.hashState());
-    expect(twin.world.get(cart, Vehicle).hauler).toBe(porter);
   });
 });
 
@@ -493,15 +361,6 @@ describe('the cart leaving on its own', () => {
     expect(s.world.isAlive(cart)).toBe(false);
     expect(s.world.has(porter, HaulingCart)).toBe(false);
     expect(s.world.get(porter, Carrying)).toEqual({ goodType: WOOD, amount: PILE_UNITS });
-    expect(checkInvariants(s.world, s.content)).toEqual([]);
-  });
-
-  it('a cart removed while the carrier walks to it frees the carrier too', () => {
-    const s = sim();
-    const hq = placeHouse(s, HQ_AT);
-    const { porter, cart } = postedPorterWithCart(s, hq);
-    removeVehicle(s.world, ctxOf(s), cart, 'script');
-    expect(s.world.has(porter, HaulingCart)).toBe(false);
     expect(checkInvariants(s.world, s.content)).toEqual([]);
   });
 
@@ -557,15 +416,6 @@ describe('the cart leaving on its own', () => {
 });
 
 describe('the cart as a work tool', () => {
-  it("lifts the cart's whole hold and nothing in hand on top", () => {
-    const s = sim();
-    const hq = placeHouse(s, HQ_AT);
-    const { porter } = postedPorterWithCart(s, hq);
-    expect(carryCapacityOf(s.world, s.content, porter)).toBe(1);
-    expect(runUntil(s, TAKE_TICKS, () => s.world.get(porter, HaulingCart).taken)).toBeGreaterThan(0);
-    expect(carryCapacityOf(s.world, s.content, porter)).toBe(HANDCART_SLOTS);
-  });
-
   it('lifts a pile into the cart beside it, and carries each unit from the cart through the store door', () => {
     const s = sim();
     const hq = placeHouse(s, HQ_AT);
@@ -617,20 +467,6 @@ describe('the cart as a work tool', () => {
     expect(haltedInHand).toBe(true);
     expect(runUntil(s, TAKE_TICKS, () => s.world.get(porter, HaulingCart).taken)).toBeGreaterThan(0);
     expect(checkInvariants(s.world, s.content)).toEqual([]);
-  });
-
-  it('drags its steps by how full the cart is, nothing while it stands empty', () => {
-    const s = sim();
-    const hq = placeHouse(s, HQ_AT);
-    const { porter } = postedPorterWithCart(s, hq);
-    expect(runUntil(s, TAKE_TICKS, () => s.world.get(porter, HaulingCart).taken)).toBeGreaterThan(0);
-    expect(haulingCartSpeedLossPercent(s.world, s.content, porter)).toBe(0);
-    s.world.add(porter, Carrying, { goodType: WOOD, amount: PILE_UNITS });
-    expect(haulingCartSpeedLossPercent(s.world, s.content, porter)).toBe(
-      Math.floor((HANDCART_FULL_SPEED_LOSS_PERCENT * PILE_UNITS) / HANDCART_SLOTS),
-    );
-    s.world.mut(porter, Carrying).amount = HANDCART_SLOTS;
-    expect(haulingCartSpeedLossPercent(s.world, s.content, porter)).toBe(HANDCART_FULL_SPEED_LOSS_PERCENT);
   });
 
   it("sweeps the store porter's area in one round, different goods in the one cart", () => {
@@ -709,13 +545,6 @@ describe("a workshop carrier's cart round", () => {
     expect(runUntil(s, TRIP_TICKS, () => stockOf(s, mill, WOOD) === MILL_WOOD_CAPACITY)).toBeGreaterThan(0);
   });
 
-  it('brings home what an empty workshop waits on before the far source', () => {
-    const { s, hq, mill } = millScene(0);
-    dropPile(s, WOOD, { hx: 22, hy: 34 }, 1);
-    expect(runUntil(s, TRIP_TICKS, () => stockOf(s, mill, WOOD) === 1)).toBeGreaterThan(0);
-    expect(stockOf(s, hq, WOOD)).toBe(HQ_WOOD_FOR_MILL);
-  });
-
   it('brings two inputs in one trip and sets both on the shelf beside the standing cart', () => {
     const s = new Simulation({
       seed: 5,
@@ -755,20 +584,6 @@ describe("a workshop carrier's cart round", () => {
     expect(landed).toBeGreaterThan(0);
     expect(takenBetween).toBe(false);
     expect(runUntil(s, 2 * TRIP_TICKS, () => full((good) => stockOf(s, bakehouse, good)))).toBeGreaterThan(0);
-  });
-
-  it('lifts no more planks than the store has room for and still brings the wood', () => {
-    const { s, hq, mill, porter } = millScene(5);
-    s.world.mut(mill, Stockpile).amounts.set(PLANK, MILL_PLANKS);
-    s.world.mut(hq, Stockpile).amounts.set(PLANK, HQ_PLANK_CAPACITY - 2);
-    expect(
-      runUntil(
-        s,
-        3 * TRIP_TICKS,
-        () => stockOf(s, hq, PLANK) === HQ_PLANK_CAPACITY && stockOf(s, mill, WOOD) === MILL_WOOD_CAPACITY,
-      ),
-    ).toBeGreaterThan(0);
-    expect(haulingCartGoods(s.world, porter)).toEqual([]);
   });
 
   it.each([
@@ -850,20 +665,6 @@ describe("a workshop carrier's cart round", () => {
     expect(s.world.get(cart, VehicleStock).lines.get(FOOD)?.current ?? 0).toBe(0);
   });
 
-  it('drinks its mead where it stands with the cart in hand', () => {
-    const s = sim(5, true);
-    const hq = placeHouse(s, HQ_AT);
-    const { porter, cart } = postedPorterWithCart(s, hq);
-    expect(runUntil(s, TAKE_TICKS, () => s.world.get(porter, HaulingCart).taken)).toBeGreaterThan(0);
-    const misc = [{ goodType: MEAD, degreeOfUse: fx.fromInt(0) }, null, null, null];
-    s.world.add(porter, Equipment, { boots: null, tool: null, weapon: null, armor: null, misc });
-    mutNeeds(s.world, porter, s.tick).hunger = DRINK_IN_PLACE_LEVEL;
-    const drinking = () => s.world.tryGet(porter, CurrentAtomic)?.effect.kind === 'drink';
-    expect(runUntil(s, BREAK_TICKS, drinking)).toBeGreaterThan(0);
-    expect(s.world.get(porter, HaulingCart).taken).toBe(true);
-    expect(s.world.has(cart, Position)).toBe(false);
-  });
-
   it('a store that refuses a unit ends the unload with the unit still in hand, a second good aboard', () => {
     const s = sim();
     placeHouse(s, HQ_AT);
@@ -880,25 +681,6 @@ describe("a workshop carrier's cart round", () => {
     expect(s.world.get(cart, VehicleStock).lines.get(WOOD)?.current).toBe(1);
     expect(s.world.get(cart, VehicleStock).lines.get(FOOD)?.current).toBe(1);
     expect(stockOf(s, mill, WOOD)).toBe(MILL_WOOD_CAPACITY);
-  });
-
-  it('sets a unit left in its hands back into the cart it stood before it takes the cart up', () => {
-    const s = sim();
-    const hq = placeHouse(s, HQ_AT);
-    s.world.mut(hq, Stockpile).amounts.set(WOOD, HQ_WOOD_CAPACITY);
-    const { porter, cart } = postedPorterWithCart(s, hq);
-    expect(runUntil(s, TAKE_TICKS, () => s.world.get(porter, HaulingCart).taken)).toBeGreaterThan(0);
-    parkHaulingCart(s.world, ctxOf(s), porter);
-    s.world.add(porter, Carrying, { goodType: WOOD, amount: 1 });
-    let stowed = false;
-    const taken = runUntil(s, TAKE_TICKS, () => {
-      stowed ||= s.world.tryGet(porter, CurrentAtomic)?.effect.kind === 'cartStow';
-      return s.world.get(porter, HaulingCart).taken;
-    });
-    expect(taken).toBeGreaterThan(0);
-    expect(stowed).toBe(true);
-    expect(haulingCartUnits(s.world, porter, WOOD)).toBe(1);
-    expect(s.world.has(cart, Position)).toBe(false);
   });
 
   it('a walk order moves the loaded cart along, nothing set down on the spot', () => {

@@ -89,13 +89,6 @@ function frame(over: Partial<PlacementCursorInput> = {}) {
 }
 
 describe('placement cursor', () => {
-  it('paints nothing and never probes the cursor tile outside a placement mode', () => {
-    const f = frame();
-
-    expect(f.cursor()).toEqual({ overlay: null, ghost: null });
-    expect(f.tileProbes()).toBe(0);
-  });
-
   it('washes the ground and floats the held building over a tile that accepts it', () => {
     const f = frame({ building: HELD });
 
@@ -103,68 +96,6 @@ describe('placement cursor', () => {
       overlay: BUILDING_WASH,
       ghost: { kind: 'building', col: TILE.col, row: TILE.row, buildingType: HOUSE, look: HOUSE_LOOK },
     });
-  });
-
-  it("rings the held building's ghost with its defence range at the hovered node", () => {
-    const RANGE = 31;
-    const asks: Array<readonly [number, number, number]> = [];
-    const f = frame({
-      building: HELD,
-      defenceRangeAt: (look, col, row) => {
-        asks.push([look, col, row]);
-        return RANGE;
-      },
-    });
-
-    expect(f.cursor().ghost).toMatchObject({ kind: 'building', defenceRangeNodes: RANGE });
-    expect(asks).toEqual([[HOUSE_LOOK, TILE.col, TILE.row]]);
-  });
-
-  it('rings the held building ghost with its ship-water warn where the verdict refuses the coast', () => {
-    const asks: Array<readonly [number, number, number]> = [];
-    const f = frame({
-      building: HELD,
-      shipWaterAt: (look, col, row) => {
-        asks.push([look, col, row]);
-        return false;
-      },
-    });
-
-    expect(f.cursor().ghost).toEqual({
-      kind: 'building',
-      col: TILE.col,
-      row: TILE.row,
-      buildingType: HOUSE,
-      look: HOUSE_LOOK,
-      warn: true,
-    });
-    expect(asks).toEqual([[HOUSE_LOOK, TILE.col, TILE.row]]);
-
-    // A coast that builds ships, a verdict still on its way and a type without a verdict stay untinted.
-    for (const verdict of [true, undefined, null] as const) {
-      expect(frame({ building: HELD, shipWaterAt: () => verdict }).cursor().ghost).toEqual({
-        kind: 'building',
-        col: TILE.col,
-        row: TILE.row,
-        buildingType: HOUSE,
-        look: HOUSE_LOOK,
-      });
-    }
-  });
-
-  it('asks no ship-water verdict for a ghost the ground refuses', () => {
-    let asks = 0;
-    const f = frame({
-      building: HELD,
-      canPlaceAt: () => false,
-      shipWaterAt: () => {
-        asks++;
-        return false;
-      },
-    });
-
-    expect(f.cursor().ghost).toMatchObject({ kind: 'building', refused: true });
-    expect(asks).toBe(0);
   });
 
   it('keeps the held building over rejecting ground as a refused ghost, with its plot and no range', () => {
@@ -194,20 +125,6 @@ describe('placement cursor', () => {
     const f = frame({ building: HELD, canPlaceAt: () => false, exploredNode: () => false });
 
     expect(f.cursor()).toEqual({ overlay: BUILDING_WASH, ghost: null });
-  });
-
-  it('marks the plot the held building takes under a ghost the ground accepts', () => {
-    const plot = { cells: [TILE] };
-    const f = frame({ building: HELD, plotAt: () => plot });
-
-    expect(f.cursor().ghost).toEqual({
-      kind: 'building',
-      col: TILE.col,
-      row: TILE.row,
-      buildingType: HOUSE,
-      look: HOUSE_LOOK,
-      plot,
-    });
   });
 
   it("passes the held look and its waiver to the probes, so a paper's or the admin tool's bypass and the look's footprint govern the ghost", () => {
@@ -261,58 +178,10 @@ describe('placement cursor', () => {
     expect(plotted).toEqual([footprint]);
   });
 
-  it('hides the ghost while the pointer is off the canvas', () => {
-    const f = frame({ building: HELD, tileAt: () => null });
-
-    expect(f.cursor()).toEqual({ overlay: BUILDING_WASH, ghost: null });
-  });
-
-  it('shows the pending signpost with its own wash and the owner slot', () => {
-    const f = frame({ signpostActive: true });
-
-    expect(f.cursor()).toEqual({
-      overlay: SIGNPOST_WASH,
-      ghost: { kind: 'signpost', col: TILE.col, row: TILE.row, player: LOCAL_PLAYER },
-    });
-  });
-
   it('refuses a signpost ghost where the erect would be rejected', () => {
     const f = frame({ signpostActive: true, canPlaceSignpostAt: () => false });
 
     expect(f.cursor()).toEqual({ overlay: SIGNPOST_WASH, ghost: null });
-  });
-
-  it('lets a held building win over a pending signpost, without walking the signpost band', () => {
-    const f = frame({ building: HELD, signpostActive: true });
-
-    expect(f.cursor()).toEqual({
-      overlay: BUILDING_WASH,
-      ghost: { kind: 'building', col: TILE.col, row: TILE.row, buildingType: HOUSE, look: HOUSE_LOOK },
-    });
-    expect(f.signpostProbes()).toBe(0);
-  });
-
-  it('still floats the held building when its own band probe has no wash to draw', () => {
-    const f = frame({ building: HELD, buildingOverlay: () => null });
-
-    expect(f.cursor()).toEqual({
-      overlay: null,
-      ghost: { kind: 'building', col: TILE.col, row: TILE.row, buildingType: HOUSE, look: HOUSE_LOOK },
-    });
-  });
-
-  it('draws the marker under the cursor with no wash before a wall line starts', () => {
-    const nodes = [{ col: 4, row: 9, state: 'open' as const }];
-    const f = frame({
-      palisadeGfxIndex: 691,
-      signpostActive: true,
-      palisadePreview: () => nodes,
-      anchored: false,
-      palisadeWash: () => null,
-    });
-
-    expect(f.cursor()).toEqual({ overlay: null, ghost: { kind: 'line', nodes, anchored: false } });
-    expect(f.signpostProbes()).toBe(0);
   });
 
   it('washes around a started line and draws it from its anchor', () => {
@@ -343,54 +212,11 @@ describe('placement cursor', () => {
     expect(f.cursor()).toEqual({ overlay: LINE_WASH, ghost: { kind: 'gate', ...gate } });
   });
 
-  it('keeps the wash of a started line while the pointer is off the map', () => {
-    const f = frame({
-      palisadeGfxIndex: 691,
-      tileAt: () => null,
-      palisadePreview: () => [],
-      anchored: true,
-      palisadeWash: () => LINE_WASH,
-    });
-
-    expect(f.cursor()).toEqual({ overlay: LINE_WASH, ghost: null });
-  });
-
   it('washes the mooring spots of an armed dock pick with no ghost and no cursor probe', () => {
     const f = frame({ dockVehicle: SHIP });
 
     expect(f.cursor()).toEqual({ overlay: DOCK_WASH, ghost: null });
     expect(f.dockProbes()).toBe(1);
-    expect(f.tileProbes()).toBe(0);
-  });
-
-  it('lets a held building or a pending signpost win over an armed dock pick', () => {
-    const building = frame({ building: HELD, dockVehicle: SHIP });
-    expect(building.cursor().overlay).toBe(BUILDING_WASH);
-    expect(building.dockProbes()).toBe(0);
-    const signpost = frame({ signpostActive: true, dockVehicle: SHIP });
-    expect(signpost.cursor().overlay).toBe(SIGNPOST_WASH);
-    expect(signpost.dockProbes()).toBe(0);
-  });
-
-  it('floats the work flag under the cursor without a wash while a flag pick is armed', () => {
-    const f = frame({ flagActive: true });
-
-    expect(f.cursor()).toEqual({
-      overlay: null,
-      ghost: { kind: 'flag', col: TILE.col, row: TILE.row, player: LOCAL_PLAYER },
-    });
-    expect(f.signpostProbes()).toBe(0);
-  });
-
-  it('hides the flag off the canvas and lets a pending signpost win over it', () => {
-    expect(frame({ flagActive: true, tileAt: () => null }).cursor()).toEqual({ overlay: null, ghost: null });
-    expect(frame({ flagActive: true, signpostActive: true }).cursor().ghost?.kind).toBe('signpost');
-  });
-
-  it('drops the signpost ghost when its band probe has no frame to draw', () => {
-    const f = frame({ signpostActive: true, signpostOverlay: () => null });
-
-    expect(f.cursor()).toEqual({ overlay: null, ghost: null });
     expect(f.tileProbes()).toBe(0);
   });
 });

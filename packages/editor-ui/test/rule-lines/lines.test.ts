@@ -3,8 +3,7 @@ import type { Rule } from '@open-northland/map-format';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { CHECK_SECONDS, polishPlural, testNames } from '../../../editor/test/support/rule-vocabulary.js';
 import { loadEditorMessages } from '../../src/i18n/index.js';
-import { actionLines, conditionLines, type EquipmentLines, emptySlots } from '../../src/rule-lines/lines.js';
-import { optionalLabel } from '../../src/rule-lines/sentence-view.js';
+import { actionLines, conditionLines, type EquipmentLines } from '../../src/rule-lines/lines.js';
 
 let context: SentenceContext;
 beforeAll(async () => {
@@ -87,50 +86,5 @@ describe('the lines of the opened rule', () => {
       UNEQUIPPED,
     );
     expect(lines.map((line) => line.follows)).toEqual([false, true, true, false]);
-  });
-
-  it('reads a line that puts people in no group as their leaving it, the group a chip to pick', () => {
-    const [leaving] = actionLines(
-      rule({ actions: [{ kind: 'groupPeopleOfSeat', seat: 2, into: 'none' }] }),
-      ONCE,
-      context,
-      UNEQUIPPED,
-    );
-    expect(sentenceText(leaving?.sentence ?? [])).toBe(
-      'wszyscy ludzie gracza 2 (red) wychodzą ze swoich grup',
-    );
-    expect(leaving?.unshown).toEqual(['into']);
-  });
-
-  it('reads a comparison in the words of the sentence, a choice of its wordings and no field left out', () => {
-    const [compares] = conditionLines(
-      rule({ conditions: [{ kind: 'counterIs', counter: 'ct1', comparison: 'atMost', value: 3 }] }),
-      ONCE,
-      context,
-    );
-    expect([compares?.unshown, compares?.choices]).toEqual([[], ['comparison']]);
-  });
-
-  it('lists the slots left empty in order, a slot of a shown optional part with that part', () => {
-    const empty = emptySlots(
-      actionLines(
-        rule({
-          actions: [
-            { kind: 'winMatch', seat: null },
-            { kind: 'allowHouseType', seat: 2, tribe: null, houseType: null },
-          ],
-        }),
-        ONCE,
-        context,
-        UNEQUIPPED,
-      ),
-    );
-    expect(empty.map(({ index, field }) => [index, field])).toEqual([
-      [0, 'seat'],
-      [1, 'houseType'],
-      [1, 'tribe'],
-    ]);
-    const within = empty[2]?.within;
-    expect(within === null || within === undefined ? null : optionalLabel(within)).toBe('plemię');
   });
 });

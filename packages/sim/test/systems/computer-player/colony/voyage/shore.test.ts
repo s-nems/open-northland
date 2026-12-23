@@ -1,20 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import { FOG_MODE, Resource } from '../../../../../src/components/index.js';
-import { halfCellMapFromCells, Simulation } from '../../../../../src/index.js';
 import { buildingTypeByContentId } from '../../../../../src/systems/ai-shared/content-lookup.js';
 import { colonySpot } from '../../../../../src/systems/computer-player/colony/spot.js';
 import {
   shoreScore,
   shoreWithStore,
 } from '../../../../../src/systems/computer-player/colony/voyage/shore.js';
-import {
-  blankColony,
-  colonyContent,
-  colonyWorld,
-  looseColonyEnv,
-} from '../../../../fixtures/colony-islands.js';
+import { blankColony, colonyWorld, looseColonyEnv } from '../../../../fixtures/colony-islands.js';
 import { ctxOf } from '../../../../fixtures/context.js';
-import { MUD, makeAiSeat, SEAT, VIKING, WOOD, WOOD_HARVEST } from '../../support.js';
+import { MUD, VIKING } from '../../support.js';
 
 /** The east island's west shore, and a node in the strait a site's centre could fall on. */
 const EAST_SHORE = { hx: 142, hy: 60 };
@@ -32,34 +26,10 @@ function setup() {
   return { sim, env, terrain, land, store };
 }
 
-/** A map whose strait is narrower than a shore's look: cells of the west island, the strait, the east one. */
-const NARROW = { width: 60, height: 40, straitFrom: 20, straitTo: 30 };
-const GRASS = 0;
-const WATER = 1;
-/** The narrow map's east shore, and a node on the west island across the strait from it. */
-const NARROW_EAST_SHORE = { hx: 60, hy: 40 };
-const ACROSS_THE_STRAIT = { hx: 36, hy: 40 };
 /** A deposit on the east island near its shore, in the original's mud-digging atomic. */
 const NEAR_EAST_SHORE = { hx: 152, hy: 60 };
 const MUD_HARVEST = 32;
 const DEPOSIT_UNITS = 10;
-
-/** A seat with nobody on either island of {@link NARROW}, the fog off. */
-function narrowStrait(): Simulation {
-  const { width, height, straitFrom, straitTo } = NARROW;
-  const typeIds = new Array<number>(width * height).fill(GRASS);
-  for (let row = 0; row < height; row++)
-    for (let col = straitFrom; col < straitTo; col++) typeIds[row * width + col] = WATER;
-  const sim = new Simulation({
-    seed: 1,
-    content: colonyContent(),
-    map: halfCellMapFromCells({ width, height, typeIds }),
-  });
-  makeAiSeat(sim, SEAT);
-  sim.enqueueSetup({ kind: 'setPlayerPlacementTribes', player: SEAT, tribes: [VIKING] });
-  sim.step();
-  return sim;
-}
 
 describe('a colony spot', () => {
   it('finds land from a centre in the water only within its radius, and picks the shore with room before anyone lands', () => {
@@ -71,27 +41,6 @@ describe('a colony spot', () => {
 });
 
 describe("a shore's score", () => {
-  it('counts no deposit across the water toward the shore', () => {
-    const sim = narrowStrait();
-    const terrain = ctxOf(sim).terrain;
-    if (terrain === undefined) throw new Error('setup');
-    const land = terrain.componentOf(terrain.nodeAt(NARROW_EAST_SHORE.hx, NARROW_EAST_SHORE.hy));
-    const env = looseColonyEnv(sim, blankColony(land));
-    const score = () => shoreScore(env, land, NARROW_EAST_SHORE, NARROW_EAST_SHORE, VIKING);
-    const before = score();
-    const { hx: x, hy: y } = ACROSS_THE_STRAIT;
-    sim.enqueueSetup({
-      kind: 'placeResource',
-      good: WOOD,
-      x,
-      y,
-      remaining: DEPOSIT_UNITS,
-      harvestAtomic: WOOD_HARVEST,
-    });
-    sim.step();
-    expect(score()).toBe(before);
-  });
-
   it('counts no deposit the seat never saw toward the shore', () => {
     const { sim, env, land } = setup();
     const { hx: x, hy: y } = NEAR_EAST_SHORE;

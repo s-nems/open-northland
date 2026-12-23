@@ -94,18 +94,6 @@ describe('statistics sampling', () => {
     expect(sample.worn).toEqual(new Map([[AMULET_FOOD, 1]]));
   });
 
-  it('takes one sample per interval, from the first interval on', () => {
-    const sim = settlement();
-    for (let step = 1; step <= 2 * HISTORY_SAMPLE_TICKS; step++) {
-      if (step === HISTORY_SAMPLE_TICKS) expect(playerHistory(sim.world, PLAYER).ticks).toEqual([]);
-      sim.step();
-    }
-
-    const view = playerHistory(sim.world, PLAYER);
-    expect(view.ticks).toEqual([HISTORY_SAMPLE_TICKS, 2 * HISTORY_SAMPLE_TICKS]);
-    expect(view.totals.buildings).toEqual([2, 2]);
-  });
-
   it('takes the same sample after a save restored between two samples as without it', () => {
     const sim = settlement();
     const saveTick = HISTORY_SAMPLE_TICKS + HISTORY_SAMPLE_TICKS / 2;

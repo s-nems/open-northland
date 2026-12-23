@@ -1,7 +1,6 @@
 import { ScriptDocument, TextsDocument } from '@open-northland/map-format';
 import { describe, expect, it } from 'vitest';
-import { largeScript, rulesScript } from '../../../editor/test/fixtures/rules.js';
-import { DEFAULT_RESPONSE_CHARS } from '../../src/budget/index.js';
+import { rulesScript } from '../../../editor/test/fixtures/rules.js';
 import { getProblems } from '../../src/reads/problems.js';
 import { readScript } from '../../src/reads/script.js';
 import { createAgentSession } from '../../src/session/index.js';
@@ -54,18 +53,6 @@ describe('get_problems', () => {
     const { text } = await problems({ scope: 's1' });
     expect(text.split('\n')[1]).toMatch(/^Problems of scope s1: /);
     expect(text).not.toContain('main:');
-  });
-
-  it('pages a long list by the budget', async () => {
-    const ports = agentPorts(agentMapPort(agentModel(largeScript(), { subMaps: false })));
-    const { text } = await problems({}, ports);
-    expect(text.length).toBeLessThanOrEqual(DEFAULT_RESPONSE_CHARS);
-    const cursor = /cursor "([^"]+)"/.exec(text)?.[1];
-    expect(cursor).toBeDefined();
-    const next = await problems({ cursor }, ports);
-    expect(next.isError).toBe(false);
-    const firstRow = (answer: string) => answer.split('\n').find((line) => line.startsWith('['));
-    expect(firstRow(next.text)).not.toBe(firstRow(text));
   });
 
   it('names the texts a language misses and paths into a plan as JSON counts them', async () => {

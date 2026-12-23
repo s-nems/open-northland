@@ -3,6 +3,9 @@
 import type { Messages } from '@open-northland/i18n/en';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 
+/** Checks a settling promise at once, not at the 50 ms default. */
+const SOON = { interval: 1 };
+
 vi.mock('@open-northland/platform/host', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@open-northland/platform/host')>()),
   releaseServedByBrowser: () => true,
@@ -48,7 +51,7 @@ const settled = (): Promise<void> => new Promise((resolve) => setTimeout(resolve
 
 /** The banner's text and buttons, once the check the failure started has answered. */
 async function bannerAfterCheck(): Promise<readonly string[]> {
-  await vi.waitFor(() => expect(document.body.querySelector('[role="status"]')).not.toBeNull());
+  await vi.waitFor(() => expect(document.body.querySelector('[role="status"]')).not.toBeNull(), SOON);
   const banner = document.body.querySelector('[role="status"]');
   return [...(banner?.children ?? [])].map((child) => child.textContent ?? '');
 }
@@ -94,11 +97,11 @@ describe('update watcher after a module failed to download', () => {
   it('says nothing of a load a browser extension failed or a caller recovered from, until one escapes', async () => {
     const asked = vi.fn();
     const copy = await watcherOver({ version: '1.0.0', build: RUNNING, restore: null }, asked);
-    await vi.waitFor(() => expect(asked).toHaveBeenCalledTimes(1));
+    await vi.waitFor(() => expect(asked).toHaveBeenCalledTimes(1), SOON);
     await settled();
     failToFetchModule('chrome-extension://abcdef');
     window.dispatchEvent(new Event('vite:preloadError'));
-    await vi.waitFor(() => expect(asked).toHaveBeenCalledTimes(2));
+    await vi.waitFor(() => expect(asked).toHaveBeenCalledTimes(2), SOON);
     await settled();
     expect(document.body.querySelector('[role="status"]')).toBeNull();
 

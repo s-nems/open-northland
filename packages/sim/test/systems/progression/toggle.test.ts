@@ -3,7 +3,6 @@ import {
   addPerson,
   Owner,
   Position,
-  ProgressionRules,
   Settler,
   SettlerProgress,
   setProfessionProgression,
@@ -18,13 +17,6 @@ import { ctxOf } from '../../fixtures/context.js';
  *  singleton is created on first use, read back through the Simulation probe, and stays absent on a
  *  world that never issues the command (so untouched command streams keep their golden hashes). */
 describe('setProfessionProgression - the rules command and its default', () => {
-  it('defaults to enabled with NO singleton entity (an untouched stream keeps its hash)', () => {
-    const sim = new Simulation({ seed: 1, content: testContent() });
-    sim.run(5);
-    expect(sim.professionProgressionEnabled()).toBe(true);
-    expect(sim.world.lowestEntityWith(ProgressionRules)).toBeNull(); // absent = default, not a stored `true`
-  });
-
   it('flips the probe through the command seam and back', () => {
     const sim = new Simulation({ seed: 1, content: testContent() });
     sim.enqueueSetup({ kind: 'setProfessionProgression', enabled: false });

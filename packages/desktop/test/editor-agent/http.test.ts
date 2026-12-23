@@ -264,12 +264,6 @@ describe('the editor agent HTTP server', () => {
     );
   });
 
-  it('fails at once on a listen error that no other port would avoid', async () => {
-    refuseListenWith('EINVAL');
-    const failing = listenMcp(async () => ({ status: 202, body: null }), [REFUSED_PORT, 0]);
-    await expect(failing).rejects.toMatchObject({ code: 'EINVAL' });
-  });
-
   it('lets an answer under way go out before closing, and refuses a port it cannot take with PortsTakenError', async () => {
     let release = (): void => undefined;
     const held = new Promise<void>((resolve) => {

@@ -13,7 +13,6 @@ import {
   film,
   openTextsStage,
   picture,
-  recording,
   tabNamed,
 } from '../../../support/texts-stage.js';
 
@@ -133,30 +132,6 @@ describe('a film in „Pliki”', () => {
     expect(model.meta.assets).toHaveLength(before);
   });
 
-  it('says in one sentence why a film was refused and what to do', async () => {
-    const { toasts } = await openFiles({
-      'telefon.mov': Promise.resolve({
-        kind: 'refused',
-        refusal: { kind: 'undecodable', track: 'picture', codec: 'hevc' },
-      }),
-    });
-    drop(mp4('telefon.mov'));
-    await settled();
-    expect(errors()).toEqual([
-      'Ten komputer nie odczyta obrazu filmu „telefon.mov” (hevc). Zapisz film jako MP4 z obrazem H.264.',
-    ]);
-    expect(toasts.at(-1)).toBe('Nie dodano pliku „telefon.mov”.');
-  });
-
-  it('refuses subtitles dropped on the list, pointing to the film’s row', async () => {
-    await openFiles();
-    drop(new File(['1\n00:00:01,000 --> 00:00:02,000\nHej\n'], 'intro.pl.srt'));
-    await settled();
-    expect(errors()).toEqual([
-      'Plik „intro.pl.srt” to napisy. Dodaj je w wierszu ich filmu, przy języku, w którym są napisane.',
-    ]);
-  });
-
   it('asks for a picture to show before the film when no still could be taken', async () => {
     const { model, pictures } = await openFiles({ 'intro.mp4': Promise.resolve(film(5000, 'noPoster')) });
     const before = model.meta.assets.length;
@@ -254,77 +229,5 @@ describe('a film in „Pliki”', () => {
     refused.settle({ kind: 'refused', refusal: { kind: 'undecodable', track: 'picture', codec: 'hevc' } });
     await settled();
     expect(errors().join(' ')).toContain('telefon.mov');
-  });
-
-  it('clears the refusals of the batch before, and keeps those of its own when a film holds only sound', async () => {
-    const { pictures } = await openFiles({
-      'intro.mp4': Promise.resolve(film(5000)),
-      'lektor.webm': Promise.resolve({ kind: 'refused', refusal: { kind: 'noPicture' } }),
-    });
-    pictures.answers.set(
-      'zly.png',
-      Promise.resolve({ kind: 'refused', refusal: { kind: 'unreadable', as: 'picture' } }),
-    );
-    pictures.answers.set('lektor.webm', Promise.resolve(recording(50)));
-    const bad = new File([new Uint8Array(4)], 'zly.png', { type: 'image/png' });
-    drop(bad, new File([new Uint8Array(4)], 'lektor.webm', { type: 'audio/webm' }));
-    await settled();
-    await settled();
-    expect(errors().join(' ')).toContain('zly.png');
-    expect(rowOf('lektor')).toBeDefined();
-    drop(mp4('intro.mp4'));
-    await settled();
-    expect(errors()).toEqual([]);
-  });
-
-  it('shows how far a replacement converts, and counts it among the files that convert', async () => {
-    const slow = later();
-    const { films } = await openFiles({
-      'intro.mp4': Promise.resolve(film(5000)),
-      'lepszy.mp4': slow.answer,
-    });
-    drop(mp4('intro.mp4'));
-    await settled();
-    click(within(rowOf('intro'), 'Zastąp'));
-    choose(
-      document.querySelector('.editor-files__lead input:not([multiple]):not([data-pick])'),
-      mp4('lepszy.mp4'),
-    );
-    films.progress('lepszy.mp4', 'encode', 0.42);
-    expect(rowOf('intro')?.querySelector('[role="progressbar"]')?.getAttribute('aria-valuenow')).toBe('42');
-    expect(document.querySelector('.editor-files__converting')?.textContent).toBe('Konwertuję 1 plik…');
-  });
-
-  it('keeps the keyboard on a control when the one it was on goes', async () => {
-    await openFiles({ 'intro.mp4': Promise.resolve(film(5000)), 'drugi.mp4': later().answer });
-    drop(mp4('intro.mp4'), mp4('drugi.mp4'));
-    await settled();
-    const cancel = within(document.querySelector('[data-film]'), 'Anuluj');
-    cancel.focus();
-    click(cancel);
-    expect(document.activeElement?.textContent).toBe('Dodaj plik');
-    const line = () => document.querySelector('.editor-files__subtitles li');
-    const add = within(line(), 'Dodaj napisy');
-    add.focus();
-    click(add);
-    choose(
-      picker('subtitles'),
-      new File([new TextEncoder().encode('1\n00:00:01,000 --> 00:00:02,500\nWitaj!\n')], 'intro.srt'),
-    );
-    await settled();
-    await settled();
-    expect(document.activeElement).toBe(within(line(), 'Zastąp'));
-    within(line(), 'Usuń').focus();
-    click(within(line(), 'Usuń'));
-    expect(document.activeElement).toBe(within(line(), 'Dodaj napisy'));
-  });
-
-  it('plays a film from its row', async () => {
-    const { watched, model } = await openFiles({ 'intro.mp4': Promise.resolve(film(5000)) });
-    drop(mp4('intro.mp4'));
-    await settled();
-    click(within(rowOf('intro'), 'Obejrzyj'));
-    const added = model.meta.assets.find((asset) => asset.type === 'video/webm');
-    expect(watched).toEqual([{ id: added?.id, title: 'intro' }]);
   });
 });

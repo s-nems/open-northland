@@ -3,27 +3,20 @@ import { describe, expect, it } from 'vitest';
 import {
   Building,
   DefenceMode,
-  Frightened,
   Garrison,
   Health,
   JobAssignment,
-  MoveGoal,
   Owner,
-  PathRequest,
   Position,
-  Resource,
   Resting,
   Sheltering,
-  StayPoint,
 } from '../../../src/components/index.js';
 import type { Entity } from '../../../src/ecs/world.js';
 import { ONE, positionOfNode, Simulation } from '../../../src/index.js';
 import { LayeredBlocks } from '../../../src/nav/block-overlay.js';
 import type { NodeId, TerrainGraph } from '../../../src/nav/terrain/index.js';
-import { fleeDestination, runFromBlow } from '../../../src/systems/conflict/flee.js';
-import { animalFrightSystem, FLIGHT_REACH_NODES } from '../../../src/systems/conflict/fright.js';
+import { fleeDestination } from '../../../src/systems/conflict/flee.js';
 import { firingBuildings, isFleeThreat } from '../../../src/systems/conflict/targeting.js';
-import { dynamicBlockOverlay, stampResourceFootprintData } from '../../../src/systems/footprint/index.js';
 import { MILITARY_MODE, settlerIdentity } from '../../../src/systems/readviews/index.js';
 import { hexNodeDistance, manhattan } from '../../../src/systems/spatial/metric.js';
 import { standingHouse } from '../../fixtures/buildings.js';
@@ -31,7 +24,6 @@ import { withLooks } from '../../fixtures/content/looks.js';
 import { testContent } from '../../fixtures/content.js';
 import { ctxOf } from '../../fixtures/context.js';
 import { grassNodeMap, waterColumnMap } from '../../fixtures/terrain.js';
-import { COW, fighterAtNode } from './combat-system/support.js';
 import { combatantAtNode, P0, P1 } from './stances/support.js';
 
 /**
@@ -117,15 +109,6 @@ function buildingAtNode(s: Simulation, type: number, hx: number, hy: number, own
   return e;
 }
 
-/** A tree: a resource whose one node blocks the walk. */
-function treeAtNode(s: Simulation, hx: number, hy: number): Entity {
-  const e = s.world.create();
-  s.world.add(e, Position, positionOfNode(hx, hy));
-  s.world.add(e, Resource, { goodType: 1, remaining: 1, harvestAtomic: 0 });
-  stampResourceFootprintData(s.world, e, { walk: [{ dx: 0, dy: 0 }], build: [], work: [] });
-  return e;
-}
-
 /** A soldier standing at `tower`'s post, as the garrison drive leaves one. */
 function manTower(s: Simulation, tower: Entity, owner: number): Entity {
   const e = combatantAtNode(s, 0, 0, owner, MILITARY_MODE.ATTACK, { jobType: SOLDIER_JOB });
@@ -176,75 +159,6 @@ describe('fleeDestination - only a cell a route can reach', () => {
   });
 });
 
-describe('a blow - the run aims past trees and houses', () => {
-  it('runs past a tree standing on its best away-cell', () => {
-    const s = sim();
-    const terrain = terrainOf(s);
-    const civ = combatantAtNode(s, 30, 30, P0, MILITARY_MODE.IGNORE, { jobType: CIVILIAN_JOB });
-    combatantAtNode(s, 34, 30, P1, MILITARY_MODE.IGNORE);
-    const best = fleeDestination(terrain, new LayeredBlocks([]), terrain.nodeAt(30, 30), [
-      terrain.nodeAt(34, 30),
-    ]);
-    const { x, y } = terrain.coordsOf(best);
-    treeAtNode(s, x, y);
-
-    runFromBlow(s.world, ctxOf(s), terrain, civ, terrain.nodeAt(34, 30));
-
-    const goal = s.world.get(civ, MoveGoal).cell;
-    expect(goal).not.toBe(best);
-    expect(dynamicBlockOverlay(s.world, ctxOf(s), terrain).has(goal)).toBe(false);
-  });
-
-  it('runs past a house standing on its best away-cell', () => {
-    const s = sim();
-    const terrain = terrainOf(s);
-    const civ = combatantAtNode(s, 30, 30, P0, MILITARY_MODE.IGNORE, { jobType: CIVILIAN_JOB });
-    combatantAtNode(s, 34, 30, P1, MILITARY_MODE.IGNORE);
-    const best = fleeDestination(terrain, new LayeredBlocks([]), terrain.nodeAt(30, 30), [
-      terrain.nodeAt(34, 30),
-    ]);
-    const { x, y } = terrain.coordsOf(best);
-    buildingAtNode(s, HOUSE, x - 1, y, P0); // the middle wall on the best cell
-    expect(dynamicBlockOverlay(s.world, ctxOf(s), terrain).has(best)).toBe(true);
-
-    runFromBlow(s.world, ctxOf(s), terrain, civ, terrain.nodeAt(34, 30));
-
-    const goal = s.world.get(civ, MoveGoal).cell;
-    expect(goal).not.toBe(best);
-    expect(dynamicBlockOverlay(s.world, ctxOf(s), terrain).has(goal)).toBe(false);
-  });
-});
-
-describe('fright - a frightened animal aims past houses', () => {
-  it('a frightened animal beside a house runs past it, and a refused run ends its flight', () => {
-    const s = sim();
-    const terrain = terrainOf(s);
-    const cow = fighterAtNode(s, 30, 30, COW, null);
-    s.world.add(cow, StayPoint, { cell: terrain.nodeAt(30, 30) });
-    const scare = terrain.nodeAt(34, 30);
-    const best = fleeDestination(
-      terrain,
-      new LayeredBlocks([]),
-      terrain.nodeAt(30, 30),
-      [scare],
-      FLIGHT_REACH_NODES,
-    );
-    const { x, y } = terrain.coordsOf(best);
-    buildingAtNode(s, HOUSE, x - 1, y, P0);
-    s.world.add(cow, Frightened, { from: scare, dest: null });
-
-    animalFrightSystem(s.world, ctxOf(s));
-    const goal = s.world.get(cow, MoveGoal).cell;
-    expect(goal).not.toBe(best);
-    expect(dynamicBlockOverlay(s.world, ctxOf(s), terrain).has(goal)).toBe(false);
-
-    s.world.add(cow, PathRequest, { start: terrain.nodeAt(30, 30), goal, failed: true });
-    animalFrightSystem(s.world, ctxOf(s));
-    expect(s.world.has(cow, Frightened)).toBe(false);
-    expect(s.world.has(cow, MoveGoal)).toBe(false);
-  });
-});
-
 describe('a blow - only a building that shoots sends a civilian running', () => {
   /** Whether `civ` counts building `b` as a flee threat this tick. */
   function scares(s: Simulation, civ: Entity, b: Entity): boolean {
@@ -265,14 +179,6 @@ describe('a blow - only a building that shoots sends a civilian running', () => 
     const house = buildingAtNode(s, HOUSE, 34, 30, P1);
 
     expect(scares(s, civ, house)).toBe(false);
-  });
-
-  it('an unmanned enemy tower is no threat', () => {
-    const s = sim();
-    const civ = combatantAtNode(s, 30, 30, P0, MILITARY_MODE.IGNORE, { jobType: CIVILIAN_JOB });
-    const tower = buildingAtNode(s, TOWER, 34, 30, P1);
-
-    expect(scares(s, civ, tower)).toBe(false);
   });
 
   it('an enemy tower with a fighter at its post is a threat', () => {

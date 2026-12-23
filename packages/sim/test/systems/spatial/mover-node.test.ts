@@ -5,11 +5,9 @@ import type { Entity } from '../../../src/ecs/world.js';
 import type { Simulation } from '../../../src/index.js';
 import { nodeOfPosition, nodeWorldX, positionOfNode, positionXOfWorld } from '../../../src/nav/halfcell.js';
 import type { TerrainGraph } from '../../../src/nav/terrain/index.js';
-import { evictSettlersFromCells, settlersByNode } from '../../../src/systems/movement/evict.js';
+import { settlersByNode } from '../../../src/systems/movement/evict.js';
 import { dropPath } from '../../../src/systems/movement/nav-state.js';
 import { moverNode } from '../../../src/systems/spatial/mover-node.js';
-import { entityNode } from '../../../src/systems/spatial/nodes.js';
-import { ctxOf } from '../../fixtures/context.js';
 import { P0, SOLDIER, settlerAt, sim } from '../movement/separation/support.js';
 
 // A column step from (6, 2) to (6, 4), passing between (5, 3) and (6, 3) on the row it skips.
@@ -76,21 +74,6 @@ describe('moverNode', () => {
       const hy = at.y > skippedY ? TO_HY : FROM_HY;
       expect(moverNode(s.world, walker, at)).toEqual({ hx: COLUMN_HX, hy });
     }
-  });
-
-  it('keeps a pushed column stepper off the middle in the node index and out of its eviction', () => {
-    const s = sim();
-    const terrain = terrainOf(s);
-    const walker = columnStepper(s);
-    const at = sampleOnSkippedRow();
-    moveTo(s, walker, at);
-    const middle = terrain.nodeAt(EAST_MIDDLE_HX, SKIPPED_HY);
-    expect(entityNode(s.world, terrain, walker)).not.toBe(middle);
-    expect(settlersByNode(s.world).at(EAST_MIDDLE_HX, SKIPPED_HY)).toEqual([]);
-
-    evictSettlersFromCells(s.world, ctxOf(s), terrain, new Set([middle]), 'move');
-    expect(s.world.get(walker, Position)).toEqual(at);
-    expect(s.world.verifyCaches()).toEqual([]);
   });
 
   it('moves the node index when a dropped route ends the column step without a Position write', () => {

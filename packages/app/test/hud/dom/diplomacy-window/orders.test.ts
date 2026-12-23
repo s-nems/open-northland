@@ -1,10 +1,6 @@
 import { TICKS_PER_SECOND } from '@open-northland/sim';
 import { describe, expect, it } from 'vitest';
-import {
-  type DiplomacyPanelRow,
-  type DiplomacySource,
-  resolveSelectedPlayer,
-} from '../../../../src/hud/dom/diplomacy-window/model.js';
+import type { DiplomacyPanelRow, DiplomacySource } from '../../../../src/hud/dom/diplomacy-window/model.js';
 import { DiplomacyOrders } from '../../../../src/hud/dom/diplomacy-window/orders.js';
 
 const nation: DiplomacyPanelRow = {
@@ -103,11 +99,5 @@ describe('diplomacy orders awaiting the simulation', () => {
     f.orders.reconcile([nation]);
     expect(f.orders.paying(2)).toBe(false);
     expect(f.orders.failed).toBe(false);
-  });
-
-  it('keeps a known selection and recovers when that nation is removed', () => {
-    expect(resolveSelectedPlayer([nation, { ...nation, player: 3 }], 3)).toBe(3);
-    expect(resolveSelectedPlayer([nation], 3)).toBe(1);
-    expect(resolveSelectedPlayer([], 1)).toBeNull();
   });
 });

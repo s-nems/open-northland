@@ -3,7 +3,6 @@ import {
   atHouseStage,
   contentHouses,
   houseKey,
-  houseOf,
   houseStage,
   withHouse,
 } from '../../src/objects/building-house.js';
@@ -12,12 +11,6 @@ const HALL = { houseType: 'headquarters', set: 'viking', variant: 'hall' } as co
 const LAST_STAGE = 2;
 
 describe('a building’s house', () => {
-  it('is written without a first stage or a variant it lacks, and nothing else of its unit', () => {
-    const unit = { id: 'u1', houseType: 'home', set: 'viking', stage: 0, hx: 4, hy: 6 };
-    expect(houseOf(unit)).toEqual({ houseType: 'home', set: 'viking' });
-    expect(houseOf({ ...HALL, stage: LAST_STAGE })).toEqual({ ...HALL, stage: LAST_STAGE });
-  });
-
   it('replaces the whole house of a unit, leaving no variant or stage of the old one', () => {
     const unit = { id: 'u1', hx: 4, hy: 6, ...HALL, stage: LAST_STAGE };
     expect(withHouse(unit, { houseType: 'home', set: 'frank' })).toEqual({

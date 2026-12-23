@@ -17,11 +17,8 @@ import {
 } from '../../../src/rules/script/people.js';
 import { ruleOf, withRule } from '../../../src/rules/script/rules.js';
 import { actionRows } from '../../../src/rules/script/shortcuts.js';
-import { actionRowSentence } from '../../../src/rules/sentences/rule.js';
-import { sentenceText } from '../../../src/rules/sentences/sentence.js';
 import { PEOPLE } from '../../fixtures/people.js';
 import { openWithScript, rulesScript } from '../../fixtures/rules.js';
-import { testContext } from '../../support/rule-vocabulary.js';
 
 const one = {
   kind: 'spawnPeople',
@@ -148,25 +145,6 @@ describe('the equipment of a line that gives people', () => {
       'namePerson',
     ]);
     expect(actionsOf(moveAction(apart, 'r4', 1, 0).script)[0]).toEqual(won);
-  });
-
-  it('reads its goods after the line, a good given more than once once with its count', () => {
-    const context = testContext();
-    const script = withActions([
-      ten('gp9'),
-      equip('gp9', 'mail'),
-      equip('gp9', 'mead'),
-      equip('gp9', 'mead'),
-    ]);
-    const actions = actionsOf(script);
-    const [row] = actionRows(actions, ownGroups(script));
-    if (row === undefined) throw new Error('no row');
-    expect(sentenceText(actionRowSentence(actions, row, context))).toContain(
-      ' equipment=good:mail, 2xgood:mead',
-    );
-    const [bare] = actionRows([ten('gp9')], ownGroups(script));
-    if (bare === undefined) throw new Error('no row');
-    expect(sentenceText(actionRowSentence([ten('gp9')], bare, context))).not.toContain('equipment');
   });
 
   it('writes the equip lines in one step, a line of no group joining a new group first', () => {

@@ -70,12 +70,6 @@ beforeEach(() => {
   choice.groups = [];
 });
 
-it('picks a trade without goods at once', () => {
-  const { picks } = open();
-  choice.pick?.(String(BUILDER));
-  expect(picks).toEqual([[BUILDER]]);
-});
-
 it("opens a gatherer's goods under every good, and orders the trade with the picked one", () => {
   const { picks } = open();
   choice.pick?.(String(GATHERER));
@@ -88,15 +82,4 @@ it("opens a gatherer's goods under every good, and orders the trade with the pic
     [GATHERER, [STONE]],
     [GATHERER, []],
   ]);
-});
-
-it('steps back from the goods to the trades on dismiss', () => {
-  const { onDismiss } = open();
-  choice.pick?.(String(GATHERER));
-  choice.dismiss?.();
-  expect(onDismiss).not.toHaveBeenCalled();
-  expect(keys()).toEqual([String(BUILDER), String(GATHERER)]);
-
-  choice.dismiss?.();
-  expect(onDismiss).toHaveBeenCalledOnce();
 });

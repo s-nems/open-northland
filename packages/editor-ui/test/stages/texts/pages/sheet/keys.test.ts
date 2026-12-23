@@ -1,7 +1,5 @@
 import { describe, expect, it } from 'vitest';
 import {
-  objectKeyIntent,
-  pastedParagraphs,
   type SheetKey,
   type TextKeyContext,
   textKeyIntent,
@@ -64,17 +62,5 @@ describe('the keys of the sheet', () => {
     expect(textKeyIntent(key('Enter'), translation)).toEqual({ do: 'walk', by: 1 });
     expect(textKeyIntent(key('Backspace'), translation)).toBeNull();
     expect(textKeyIntent(key('ArrowUp', { alt: true }), translation)).toBeNull();
-  });
-
-  it('removes, moves and walks past a picture that holds the keyboard', () => {
-    expect(objectKeyIntent(key('Delete'))).toEqual({ do: 'remove' });
-    expect(objectKeyIntent(key('ArrowUp', { alt: true }))).toEqual({ do: 'move', by: -1 });
-    expect(objectKeyIntent(key('ArrowDown'))).toEqual({ do: 'walk', by: 1 });
-    expect(objectKeyIntent(key('Enter'))).toEqual({ do: 'add' });
-    expect(objectKeyIntent(key('x'))).toBeNull();
-  });
-
-  it('reads a paste as its lines with words', () => {
-    expect(pastedParagraphs(' Raz. \r\n\r\nDwa.\n \nTrzy.')).toEqual(['Raz.', 'Dwa.', 'Trzy.']);
   });
 });

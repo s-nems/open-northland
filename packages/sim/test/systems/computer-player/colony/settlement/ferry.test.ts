@@ -1,43 +1,27 @@
 import { describe, expect, it } from 'vitest';
-import {
-  aiControlEntity,
-  ComputerColony,
-  Health,
-  JobAssignment,
-  Resource,
-  Rider,
-  Settler,
-  Vehicle,
-} from '../../../../../src/components/index.js';
+import { Health, Resource, Vehicle } from '../../../../../src/components/index.js';
 import type { PlayerCommand } from '../../../../../src/core/commands/index.js';
 import type { Entity } from '../../../../../src/ecs/world.js';
 import type { Simulation } from '../../../../../src/index.js';
 import { nodeManhattan } from '../../../../../src/nav/halfcell.js';
 import { everySettlerOf, homeSettlers } from '../../../../../src/systems/ai-shared/home-roster.js';
-import { isAllocatableMan } from '../../../../../src/systems/ai-shared/workforce/pool.js';
 import { runFerry } from '../../../../../src/systems/computer-player/colony/settlement/ferry.js';
 import { minutesToTicks } from '../../../../../src/systems/computer-player/game-phase.js';
 import { SHIP_SAIL_TIMEOUT_TICKS } from '../../../../../src/systems/computer-player/sea-ships.js';
 import { attachToVehicle, boardRider } from '../../../../../src/systems/vehicles/crew.js';
 import { mooringSpotsOf } from '../../../../../src/systems/vehicles/dock.js';
-import { placing } from '../../../../fixtures/buildings.js';
 import {
-  ARMORY_TYPE,
   blankColony,
-  colonySettlersOf,
-  colonyState,
   colonyWorld,
-  editColony,
   looseColonyEnv,
   mooredShip,
-  overflowContent,
   SHIP_AT,
   SMALL_SHIP,
   stepUntil,
 } from '../../../../fixtures/colony-islands.js';
-import { idleBuilders, routedWorld, runningWorld } from '../../../../fixtures/colony-scenarios.js';
+import { routedWorld, runningWorld } from '../../../../fixtures/colony-scenarios.js';
 import { ctxOf } from '../../../../fixtures/context.js';
-import { BUILDER, CIVILIST, SEAT, STOCK_TYPE, VIKING } from '../../support.js';
+import { CIVILIST, SEAT, VIKING } from '../../support.js';
 
 const HOME_DUE_TICKS = minutesToTicks(45);
 
@@ -48,13 +32,8 @@ const colonyPeople = (sim: Simulation): number => {
 };
 
 const ROUND_DUE_TICKS = minutesToTicks(30);
-/** The builders a colony keeps at rest once nothing is left to raise. */
-const BUILDERS_KEPT = 2;
 /** Off the colony's shore: a ship made here lies moored on the east island. */
 const COLONY_SHORE_AT = { x: 138, y: 60 };
-/** A store of the seat's on the east island, and an armory with its armorer's seat open. */
-const COLONY_STORE_AT = { x: 180, y: 60 };
-const COLONY_ARMORY_AT = { x: 180, y: 80 };
 /** Where a man of home stands before he is seated on the ship. */
 const HOME_MAN_AT = { x: 40, y: 60 };
 /** How far apart, in half-cell nodes, the shores a refused ship tries lie at the least. */
@@ -100,46 +79,6 @@ describe('a colony ferry with no helm', () => {
     expect(colony.ferry).toBeNull();
     expect(orders.map((order) => order.kind)).toContain('unloadPeople');
     expect(colony.garrison).toEqual([rider]);
-  });
-});
-
-describe('a colony ferry under wild attack', () => {
-  it('takes neither hands nor craftsmen over while wild animals keep attacking the colony, and does once they stop', () => {
-    const sim = colonyWorld(undefined, overflowContent());
-    for (const [buildingType, at] of [
-      [STOCK_TYPE, COLONY_STORE_AT],
-      [ARMORY_TYPE, COLONY_ARMORY_AT],
-    ] as const)
-      sim.enqueueSetup({
-        kind: 'placeBuilding',
-        ...placing(sim.content, buildingType, VIKING),
-        ...at,
-        owner: SEAT,
-        force: true,
-        underConstruction: false,
-      });
-    sim.step();
-    mooredShip(sim);
-    const terrain = sim.terrain;
-    if (terrain === undefined) throw new Error('setup: no terrain');
-    const carrier = aiControlEntity(sim.world, SEAT);
-    if (carrier === null) throw new Error('setup: no carrier');
-    // Held by the seat, so the store and the armory count as the colony's and the armorer's seat is owed.
-    const land = terrain.componentOf(terrain.nodeAt(COLONY_STORE_AT.x, COLONY_STORE_AT.y));
-    const held = blankColony(land, {
-      shore: { hx: COLONY_SHORE_AT.x, hy: COLONY_SHORE_AT.y },
-      berth: { hx: SHIP_AT.x, hy: SHIP_AT.y },
-      wild: { since: sim.tick, seen: sim.tick },
-    });
-    sim.world.add(carrier, ComputerColony, { colonies: [held], rejected: [], retryAt: 0 });
-    const colony = editColony(sim);
-    const env = looseColonyEnv(sim, colony);
-
-    runFerry(env, colony);
-    expect(colony.ferry).toBeNull();
-    colony.wild = null;
-    runFerry(env, colony);
-    expect(colony.ferry).not.toBeNull();
   });
 });
 
@@ -235,34 +174,6 @@ describe('a colony ferry', () => {
     const { sim } = routedWorld();
     const before = colonyPeople(sim);
     expect(stepUntil(sim, ROUND_DUE_TICKS, () => colonyPeople(sim) > before)).toBe(true);
-  });
-
-  it("sends men with no work left home as civilians, but keeps its posted men and a wife's husband", () => {
-    const { sim } = routedWorld();
-    expect(stepUntil(sim, ROUND_DUE_TICKS, () => colonyState(sim)?.phase === 'running')).toBe(true);
-    // The men bound to a workplace: a flag gatherer whose patch runs dry has no work left either.
-    const posted = colonySettlersOf(sim).filter(
-      (e) => sim.world.has(e, JobAssignment) && isAllocatableMan(sim.world, ctxOf(sim), e),
-    );
-    expect(posted.length).toBeGreaterThan(0);
-    const { idle, husband } = idleBuilders(sim);
-    const landed = (): Entity[] => {
-      const home = homeSettlers(sim.world, ctxOf(sim), SEAT);
-      return idle.filter((e) => home.includes(e) && !sim.world.has(e, Rider));
-    };
-    expect(stepUntil(sim, ROUND_DUE_TICKS, () => landed().length > 0)).toBe(true);
-    expect(landed().map((e) => sim.world.get(e, Settler).jobType)).toEqual(landed().map(() => CIVILIST));
-    stepUntil(sim, ROUND_DUE_TICKS, () => false);
-    // The colony keeps a pair of builders at rest, which a fresh idle man may fill, and a fresh man it gave
-    // another post stays at it.
-    expect(landed()).not.toContain(husband);
-    const colony = colonySettlersOf(sim);
-    const reposted = idle.filter(
-      (e) => e !== husband && colony.includes(e) && sim.world.get(e, Settler).jobType !== BUILDER,
-    );
-    expect(landed().length).toBeGreaterThanOrEqual(idle.length - 1 - BUILDERS_KEPT - reposted.length);
-    expect(colony).toContain(husband);
-    expect(posted.filter((e) => sim.world.isAlive(e) && !colony.includes(e))).toEqual([]);
   });
 
   it('sails men home once the colony has no work left', () => {

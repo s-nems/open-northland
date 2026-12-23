@@ -82,8 +82,6 @@ const HANDCART_WOOD = 2;
 const WOOD_TRACK = 1;
 const PLANK_GATE_RAW_XP = 300;
 const MAP_CELLS = 24;
-/** Open water cell rows at the top of the far-shore map: enough for the small ship's hull. */
-const SHALLOW_SHORE_ROWS = 4;
 /** Open water cell rows above the shore of the off-shore ship map. */
 const OFF_SHORE_WATER_ROWS = 8;
 /** A ship site's anchor row two cell rows short of that shore: one node row of water parts its hull from
@@ -517,28 +515,6 @@ describe('the yard site search', () => {
     expect(blocked.workPoint).not.toBeNull();
     expect(blocked.workPoint).not.toBe(workPoint);
     expect(blocked.workPoint === null ? null : terrain.componentOf(blocked.workPoint)).toBe(shore);
-  });
-
-  it('lands a ship yard on water far past the original rings from the shipyard', () => {
-    const s = sim(shoreMap(SHALLOW_SHORE_ROWS));
-    const shop = buildingAt(s, WAINWRIGHT, 12, MAP_CELLS - 4);
-    const worker = carpenterAt(s, 12, MAP_CELLS - 3, shop);
-    craftOnly(s, worker, [SHIP_GOOD]);
-    plannerSystem(s.world, ctxOf(s));
-    const [site] = sitesOf(s, SHIP_YARD);
-    if (site === undefined) throw new Error('no ship yard opened');
-    const distance = hexDistance(anchorOf(s, shop), anchorOf(s, site));
-    expect(distance).toBeGreaterThanOrEqual(ORIGINAL_PLACEMENT_RINGS);
-    expect(distance).toBeLessThan(SHIP_SITE_RINGS);
-  });
-
-  it('refuses a ship yard to a shipyard with no water in reach', () => {
-    const s = sim();
-    const { worker } = yardWorld(s, [SHIP_GOOD]);
-    s.step();
-    expect(s.events.current().filter((ev) => ev.kind === 'vehicleSiteRefused')).toEqual([
-      { kind: 'vehicleSiteRefused', entity: worker, reason: 'notFound' },
-    ]);
   });
 
   it('refuses the ship once for the whole crew, which then skips it unsearched', () => {

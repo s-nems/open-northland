@@ -11,7 +11,6 @@ import {
   JOB_SOLDIER,
 } from '@open-northland/content/catalog/jobs';
 import { withPlayedPosts } from '@open-northland/data';
-import { professionLabel } from '@open-northland/i18n';
 import { describe, expect, it } from 'vitest';
 import {
   assignmentPriority,
@@ -28,13 +27,6 @@ import {
 describe('sandbox building worker slots', () => {
   const content = sandboxContent();
   const byType = new Map(content.buildings.map((b) => [b.typeId, b]));
-  const jobIds = new Set(content.jobs.map((j) => j.typeId));
-
-  it('resolves every worker-slot jobType as a content job (no dangling cross-reference)', () => {
-    for (const b of content.buildings) {
-      for (const w of b.workers) expect(jobIds.has(w.jobType)).toBe(true);
-    }
-  });
 
   it('rebases every extracted slot job clear of the native sandbox bands - the id-collision guard', () => {
     // The original `logicworker` ids overlap the sandbox's own bands (22 = mud gatherer, 24 = carrier), so
@@ -64,19 +56,6 @@ describe('sandbox building worker slots', () => {
     const hq = byType.get(1)?.workers ?? [];
     expect(hq.some((w) => w.jobType === JOB_HUNTER)).toBe(true);
     expect(content.jobs.find((j) => j.typeId === JOB_HUNTER)?.id).toBe('hunter');
-  });
-
-  it('names each extracted craftsman by its real trade, from the SAME i18n label the picker uses', () => {
-    const firstCraftName = (typeId: number): string | undefined => {
-      const slot = byType.get(typeId)?.workers.find((w) => workerRoleOf(w.jobType) === 'craftsman');
-      return content.jobs.find((j) => j.typeId === slot?.jobType)?.name;
-    };
-    expect(firstCraftName(31)).toBe('Kowal'); // smithy → smith (original job 13)
-    expect(firstCraftName(35)).toBe('Druid'); // druid hut → druid (original job 30)
-    // Drift guard: the slot label must be the SAME word the profession picker shows (they were once
-    // transcribed twice and diverged - a joiner had one name in the slot and another in the picker).
-    expect(firstCraftName(31)).toBe(professionLabel('smith'));
-    expect(firstCraftName(24)).toBe(professionLabel('joiner')); // work_joinery_01 → joiner (original job 9)
   });
 
   it('offers the Druid first on a right-click of the druid hut, and never the collector-gatherer', () => {

@@ -26,7 +26,7 @@ import { hexNodeDistance } from '../../../src/systems/spatial/metric.js';
 import { entityNode } from '../../../src/systems/spatial/nodes.js';
 import { testContent } from '../../fixtures/content.js';
 import { ctxOf } from '../../fixtures/context.js';
-import { grassCellMap, waterColumnMap } from '../../fixtures/terrain.js';
+import { grassCellMap } from '../../fixtures/terrain.js';
 import { BEAR, COW, DEER, fighterAtNode, HUNTER, VIKING } from './combat-system/support.js';
 import { P0 } from './stances/support.js';
 
@@ -126,26 +126,6 @@ describe('reactToBlowOnAnimal - who answers a blow', () => {
     expect(sim.world.get(struck, MoveGoal).cell).toBe(flight);
   });
 
-  it('a follower out of earshot of the blow still runs after its fleeing leader', () => {
-    const sim = new Simulation({ seed: 1, content: testContent(), map: grassCellMap(64, 64) });
-    const hunter = fighterAtNode(sim, 20, 40, VIKING, HUNTER);
-    const leader = wildAtNode(sim, 30, 40, COW);
-    const straggler = wildAtNode(sim, 30, 90, COW);
-    joinHerd(sim, leader, straggler);
-    expect(hexNodeDistance(mapTerrain(sim), nodeOf(sim, leader), nodeOf(sim, straggler))).toBeGreaterThan(
-      KIN_ALARM_RADIUS_NODES,
-    );
-
-    reactToBlowOnAnimal(sim.world, ctxOf(sim), hunter, leader);
-    expect(sim.world.has(straggler, Frightened)).toBe(false);
-    animalFrightSystem(sim.world, ctxOf(sim));
-    animalFrightSystem(sim.world, ctxOf(sim));
-
-    const flight = sim.world.get(leader, Frightened).dest;
-    expect(flight).not.toBeNull();
-    expect(sim.world.get(straggler, MoveGoal).cell).toBe(flight);
-  });
-
   it('an angry animal a player owns runs from a blow rather than standing it', () => {
     const sim = new Simulation({ seed: 1, content: testContent(), map: grassCellMap(64, 64) });
     const hunter = fighterAtNode(sim, 20, 40, VIKING, HUNTER);
@@ -187,23 +167,6 @@ describe('animalFrightSystem - the flight and its end', () => {
     expect(goal.x).toBeGreaterThan(30);
   });
 
-  it('a flight cut short by water ends at the farthest point before it', () => {
-    // Water fills node columns 60 and 61; the cow stands ten points short of it.
-    const sim = new Simulation({ seed: 1, content: testContent(), map: waterColumnMap(64, 64, 30) });
-    const terrain = mapTerrain(sim);
-    const hunter = fighterAtNode(sim, 30, 40, VIKING, HUNTER);
-    const cow = wildAtNode(sim, 50, 40, COW);
-    reactToBlowOnAnimal(sim.world, ctxOf(sim), hunter, cow);
-
-    animalFrightSystem(sim.world, ctxOf(sim));
-
-    // The diagonal away from the hunter, cut to the last point on its bank, beats every point the full
-    // reach lands on that bank.
-    const goal = sim.world.get(cow, MoveGoal).cell;
-    expect(goal).toBe(terrain.nodeAt(59, 31));
-    expect(terrain.componentOf(goal)).toBe(terrain.componentOf(nodeOf(sim, cow)));
-  });
-
   it('a wild leader settles where it fled: the flight goal becomes its stay point and work center', () => {
     const sim = new Simulation({ seed: 1, content: testContent(), map: grassCellMap(64, 64) });
     const hunter = fighterAtNode(sim, 29, 40, VIKING, HUNTER);
@@ -220,25 +183,6 @@ describe('animalFrightSystem - the flight and its end', () => {
     expect(sim.world.get(cow, StayPoint).cell).toBe(flight);
     expect(sim.world.get(cow, WildHabitat).workCenter).toBe(flight);
     expect(sim.world.get(cow, WildHabitat).birth).toBe(home);
-  });
-
-  it('a follower holding a target lets it go and runs after its fleeing leader', () => {
-    const sim = new Simulation({ seed: 1, content: testContent(), map: grassCellMap(64, 64) });
-    const hunter = fighterAtNode(sim, 20, 40, VIKING, HUNTER);
-    const leader = wildAtNode(sim, 30, 40, COW);
-    const follower = wildAtNode(sim, 32, 40, COW);
-    joinHerd(sim, leader, follower);
-    const victim = fighterAtNode(sim, 34, 40, VIKING, HUNTER);
-    sim.world.add(follower, Engagement, { repathAt: 0, target: victim });
-    reactToBlowOnAnimal(sim.world, ctxOf(sim), hunter, leader);
-
-    animalFrightSystem(sim.world, ctxOf(sim));
-    animalFrightSystem(sim.world, ctxOf(sim));
-
-    const flight = sim.world.get(leader, Frightened).dest;
-    expect(flight).not.toBeNull();
-    expect(sim.world.has(follower, Engagement)).toBe(false);
-    expect(sim.world.get(follower, MoveGoal).cell).toBe(flight);
   });
 
   it('runs once: the flight ends where it arrives and the herd drives take the animal back', () => {

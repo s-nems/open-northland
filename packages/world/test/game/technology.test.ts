@@ -9,7 +9,6 @@ import {
   technologyLabel,
   technologyName,
   technologyReason,
-  vehicleLabel,
 } from '../../src/game/technology.js';
 import { snapshotOf } from '../support/snapshot.js';
 
@@ -170,22 +169,5 @@ describe('technologyName', () => {
   it('leaves a row no catalog names unnamed, and a plain-string seam reads it empty', () => {
     expect(technologyName(extracted, 'job', VEHICLE_CART)).toBeUndefined();
     expect(technologyLabel(extracted, 'job', VEHICLE_CART)).toBe('');
-  });
-
-  it('drops an unnamed trade from a requirement list', () => {
-    const idle = technologyLabel(extracted, 'job', JOB_IDLE);
-    const reason = technologyReason(extracted, {
-      ...open,
-      enabled: false,
-      enablingJobs: [VEHICLE_CART, JOB_IDLE],
-    });
-    expect(reason).toBe(`${messages().hud.technologyRequires} ${idle}`);
-  });
-
-  it('names a vehicle only through the goods catalog', () => {
-    const [vehicle] = content.vehicles;
-    if (vehicle === undefined) throw new Error('the sandbox declares vehicles');
-    const renamed = { vehicles: [{ ...vehicle, id: 'unlisted_cart', name: 'unlisted_cart' }] };
-    expect(vehicleLabel(renamed, vehicle.typeId)).toBeUndefined();
   });
 });

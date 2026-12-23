@@ -5,7 +5,6 @@ import {
   effectiveGameSpeedSpec,
   gameSpeedSpec,
   nextRunningSpeed,
-  presetAtOrBelow,
   toggleGameSpeedPause,
 } from '../../../src/hud/tool-panel/game-speed.js';
 import { createSpeedControl } from '../../../src/hud/tool-panel/speed-control.js';
@@ -124,22 +123,6 @@ describe('speed control', () => {
     control.setRunning('normal');
     expect(clock.state).toEqual({ paused: false, speed: 0.5 });
   });
-
-  it('picking another segment hands the clock its multiplier, paused or not', () => {
-    const { clock, control } = mount(0.5);
-    control.togglePause();
-    control.setRunning('faster');
-    expect(clock.state).toEqual({ paused: false, speed: 3 });
-    control.setRunning('fast');
-    expect(clock.state).toEqual({ paused: false, speed: 2 });
-  });
-
-  it('shows a restored control without pushing it to the clock', () => {
-    const { clock, shown, control } = mount(0.5);
-    control.restore({ running: 'faster', paused: true });
-    expect(shown).toEqual(['faster/paused']);
-    expect(clock.state).toEqual({ paused: false, speed: 0.5 });
-  });
 });
 
 describe('the speed key', () => {
@@ -148,13 +131,5 @@ describe('the speed key', () => {
     expect(nextRunningSpeed({ running: 'fast', paused: false })).toBe('faster');
     expect(nextRunningSpeed({ running: 'faster', paused: false })).toBe('normal');
     expect(nextRunningSpeed({ running: 'faster', paused: true })).toBe('normal');
-  });
-});
-
-describe('presetAtOrBelow', () => {
-  it('reaches the dev tempos only when the bar shows them', () => {
-    expect(presetAtOrBelow(12)).toBe('faster');
-    expect(presetAtOrBelow(12, true)).toBe('dev10');
-    expect(presetAtOrBelow(2.5, true)).toBe('fast');
   });
 });

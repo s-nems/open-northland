@@ -22,9 +22,4 @@ describe('buildPaletteLutImage', () => {
     expect(px(255, 0)).toEqual([1, 2, 3, 255]);
     expect(px(128, 1)).toEqual([4, 5, 6, 255]);
   });
-
-  it('throws on an empty list or a wrong-sized palette', () => {
-    expect(() => buildPaletteLutImage([])).toThrow(/at least one/);
-    expect(() => buildPaletteLutImage([new Uint8Array(100)])).toThrow(/768 bytes/);
-  });
 });

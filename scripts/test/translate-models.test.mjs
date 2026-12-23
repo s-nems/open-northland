@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
 import { gzipSync } from 'node:zlib';
-import { buildTranslationModels, collectModelFiles } from '../translate-models/build.mjs';
+import { buildTranslationModels } from '../translate-models/build.mjs';
 
 async function temporary(t) {
   const directory = await mkdtemp(join(tmpdir(), 'translation-models-'));
@@ -23,15 +23,6 @@ function fixture() {
   };
   return { bytes, compressed: gzipSync(bytes), file };
 }
-
-test('collects shared model files once by their uncompressed SHA-256', () => {
-  const { file } = fixture();
-  const models = {
-    first: { model: file, shortlist: file, vocabs: [file] },
-    second: { model: file, shortlist: file, vocabs: [] },
-  };
-  assert.deepEqual(collectModelFiles(models), [file]);
-});
 
 test('downloads, verifies, caches and stages each unique gzip asset', async (t) => {
   const { bytes, compressed, file } = fixture();

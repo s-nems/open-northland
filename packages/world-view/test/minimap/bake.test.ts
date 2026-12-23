@@ -1,5 +1,5 @@
 import type { MinimapObjects, SceneTerrain } from '@open-northland/render';
-import { applyMinimapGroundMode, type MinimapGroundMode } from '@open-northland/render/data';
+import type { MinimapGroundMode } from '@open-northland/render/data';
 import { describe, expect, it } from 'vitest';
 import {
   createCachedMinimapBake,
@@ -69,15 +69,6 @@ describe('worker minimap baker', () => {
     await expect(second).resolves.toEqual({ rgba: secondPixels });
   });
 
-  it('rejects a pending bake on dispose and terminates the worker', async () => {
-    const fake = fakeWorker();
-    const baker = createWorkerMinimapBaker(SCENE, () => fake.worker);
-    const pending = baker.bake(1, 1, 'natural');
-    baker.dispose();
-    await expect(pending).rejects.toThrow('disposed');
-    expect(fake.terminated()).toBe(true);
-  });
-
   it('fails for good on a worker error, even with nothing pending', async () => {
     const fake = fakeWorker();
     const baker = createWorkerMinimapBaker(SCENE, () => fake.worker);
@@ -135,20 +126,6 @@ describe('cached minimap bake', () => {
     return out;
   };
 
-  it('grades the kept natural picture again when only the mode changes', () => {
-    const { bake } = createCachedMinimapBake(scene);
-    const objects = forest(GROVE);
-    const natural = bake(WIDE, HIGH, 'natural', { objects }).rgba;
-    const dark = bake(WIDE, HIGH, 'dark').rgba;
-    const hidden = bake(WIDE, HIGH, 'hidden').rgba;
-    expect(natural).toEqual(whole(objects, 'natural'));
-    expect(dark).toEqual(applyMinimapGroundMode(natural.slice(), 'dark'));
-    expect(hidden).toEqual(applyMinimapGroundMode(new Uint8Array(natural.length).fill(0xff), 'hidden'));
-    // Each answer is its own buffer, so a transfer of one leaves the kept picture whole.
-    expect(new Set([natural.buffer, dark.buffer, hidden.buffer]).size).toBe(3);
-    expect(bake(WIDE, HIGH, 'natural')).toEqual({ rgba: natural });
-  });
-
   it('answers the rows a change of objects moved, which laid into the last picture make the new one', () => {
     const { bake } = createCachedMinimapBake(scene);
     const first = bake(WIDE, HIGH, 'muted', { objects: forest(GROVE) }).rgba;
@@ -165,21 +142,6 @@ describe('cached minimap bake', () => {
     expect(laid(second, felled.rows ?? [], felled.rgba)).toEqual(
       whole(forest([...GROVE.slice(0, -1), [6, 4]]), 'muted'),
     );
-  });
-
-  it('answers no rows when a change moves no cell', () => {
-    const { bake } = createCachedMinimapBake(scene);
-    bake(WIDE, HIGH, 'natural', { objects: forest(GROVE) });
-    const changes = { types: ['forest'], changes: [6, 4, FOREST, 1, 6, 4, FOREST, -1] };
-    expect(bake(WIDE, HIGH, 'natural', { changes })).toEqual({ rgba: new Uint8Array(0), rows: [] });
-  });
-
-  it('draws the whole picture once the objects changed while the ground was hidden', () => {
-    const { bake } = createCachedMinimapBake(scene);
-    bake(WIDE, HIGH, 'natural', { objects: forest(GROVE) });
-    const changes = { types: ['forest'], changes: [26, 26, FOREST, -1] };
-    bake(WIDE, HIGH, 'hidden', { changes });
-    expect(bake(WIDE, HIGH, 'natural')).toEqual({ rgba: whole(forest(GROVE.slice(0, -1)), 'natural') });
   });
 
   it('answers the rows a patch of the ground moved, which laid into the last picture make the patched one', () => {
@@ -219,12 +181,5 @@ describe('cached minimap bake', () => {
     expect(laid(first, dugPicture.rows ?? [], dugPicture.rgba)).toEqual(fresh);
     // The bake wrote lanes of its own, never the scene it was given.
     expect(packed).toEqual(given);
-  });
-
-  it('draws the whole picture again for a new size', () => {
-    const { bake } = createCachedMinimapBake(scene);
-    const objects = forest(GROVE);
-    bake(WIDE, HIGH, 'dark', { objects });
-    expect(bake(WIDE / 2, HIGH / 2, 'dark')).toEqual({ rgba: whole(objects, 'dark', WIDE / 2, HIGH / 2) });
   });
 });

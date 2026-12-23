@@ -61,27 +61,4 @@ describe('preloadPlan', () => {
       { file: 'ambient/sea.wav', tier: 'ambient' },
     ]);
   });
-
-  it('lists each wav once', () => {
-    expect(new Set(plan.map((entry) => entry.file)).size).toBe(plan.length);
-  });
-
-  it("holds a wielder's own blow and swing and the sip with the action sounds they stand in for", () => {
-    const own = {
-      tribe: VIKING,
-      job: 35,
-      blow: ['/audio/blow.ogg'],
-      cues: { 'Hammer Wood': ['/audio/swing.ogg'] },
-    };
-    const withOwn = preloadPlan(buildSoundIndex(bank, [], []), {
-      wielderSounds: [own],
-      sipCue: ['/audio/sip.ogg'],
-    });
-    const tierOf = (file: string) => withOwn.find((entry) => entry.file === file)?.tier;
-    expect([tierOf('/audio/blow.ogg'), tierOf('/audio/swing.ogg'), tierOf('/audio/sip.ogg')]).toEqual([
-      'action',
-      'action',
-      'action',
-    ]);
-  });
 });

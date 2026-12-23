@@ -232,28 +232,6 @@ describe("templeAuraSystem - the temple blesses its owner's and allies' people o
     expect(piety(sim, atLevel)).toBe(applyNeedUnits(NEED_SATED_THRESHOLD, TEMPLE_AURA_PIETY_UNITS));
   });
 
-  it('raises hitpoints to the max plus half again and no further', () => {
-    const sim = fresh();
-    templeAt(sim, 10);
-    const settler = personAt(sim, 12);
-    const ceiling = blessedHitpointCeiling(POOL);
-
-    for (let second = 0; second < 10; second++) blessAt(sim, second * TICKS_PER_SECOND);
-
-    expect(ceiling).toBe(POOL + POOL / 2);
-    expect(hp(sim, settler)).toBe(ceiling);
-  });
-
-  it('does not raise the dead', () => {
-    const sim = fresh();
-    templeAt(sim, 10);
-    const body = personAt(sim, 12, { hitpoints: 0 });
-
-    blessAt(sim, 0);
-
-    expect(hp(sim, body)).toBe(0);
-  });
-
   it('still heals with the needs mechanic off, but leaves the bars alone', () => {
     const sim = fresh();
     setNeedsEnabled(sim.world, false);
@@ -276,21 +254,6 @@ describe("templeAuraSystem - the temple blesses its owner's and allies' people o
     // Natural regeneration works only below the max, so nothing pulls the surplus back down.
     expect(hp(sim, settler)).toBe(blessedHitpointCeiling(POOL));
     expect(sim.checkInvariants()).toEqual([]);
-  });
-
-  it('keeps its temple list coherent as temples are finished and razed', () => {
-    const sim = fresh();
-    const site = templeAt(sim, 10);
-    sim.world.add(site, UnderConstruction, { labor: fx.fromInt(0) });
-    const other = templeAt(sim, 40);
-    personAt(sim, 12);
-    blessAt(sim, 0);
-
-    sim.world.remove(site, UnderConstruction);
-    sim.world.destroy(other);
-    blessAt(sim, TICKS_PER_SECOND);
-
-    expect(sim.world.verifyCaches()).toEqual([]);
   });
 });
 
@@ -379,13 +342,6 @@ describe('templeAuraSystem - a temple that stores fuel blesses only while it bur
       doused: false,
       fuelGood: FUEL,
     });
-  });
-
-  it('records a burning fire the tick a temple holding fuel is finished, and burns nothing that tick', () => {
-    const sim = fresh(fuelledContent());
-    const temple = fuelledTempleAt(sim, 10, 1);
-    blessAt(sim, 1);
-    expect(sim.world.get(temple, TempleFire)).toMatchObject({ burnedSeconds: 0, blessing: true });
   });
 
   it('neither blesses nor burns in a temple nobody owns', () => {

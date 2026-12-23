@@ -4,7 +4,7 @@ Describe the outcome and why it belongs in Open Northland.
 
 ## Verification
 
-List the commands you ran and their result. Use the matching gates from `docs/TESTING.md`; mark a
+List the commands you ran and their result. `npm run test:changed` is the usual one; mark a
 local-content or human check as not available when another person must perform it.
 
 - Commands:

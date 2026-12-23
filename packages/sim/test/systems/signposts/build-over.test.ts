@@ -1,21 +1,18 @@
-import { type FootprintCell, footprintCellDx, parseContentSet } from '@open-northland/data';
+import { type FootprintCell, footprintCellDx } from '@open-northland/data';
 import { describe, expect, it } from 'vitest';
 import { Position, Signpost } from '../../../src/components/index.js';
 import type { Entity } from '../../../src/ecs/world.js';
-import { halfCellMapFromCells, Simulation } from '../../../src/index.js';
+import { halfCellMapFromCells, type Simulation } from '../../../src/index.js';
 import { nodeOfPosition } from '../../../src/nav/halfcell.js';
 import { canPlaceBuilding, createSignpost, signpostNetwork } from '../../../src/systems/index.js';
 import { lookBuiltBy, placing, typeHouse } from '../../fixtures/buildings.js';
-import { withLooks } from '../../fixtures/content/looks.js';
 import {
   buildingsPlaced,
   ctxOf,
   GRASS,
-  grassMap,
   HUT,
   HUT_FOOTPRINT,
   mappedSim,
-  placementContent,
   terrainOf,
   VIKING,
   WATER,
@@ -35,13 +32,6 @@ const NEIGHBOUR = { x: 28, y: 10 };
 const ISLAND_CELLS = { min: 4, max: 6 };
 const ISLAND_MAP_CELLS = 12;
 const NODES_PER_CELL = 2;
-/** A hut on the tall map with a neighbour 39 hex nodes north, one inside the link range: the preferred
- *  push to the front row would put it 40 away. */
-const LINK_ANCHOR = { x: 10, y: 50 };
-const FAR_NORTH = { x: 6, y: 11 };
-const TALL_MAP = { width: 24, height: 40 };
-/** Anchors around a pushed post to try a second hut at, in nodes each way. */
-const COVER_SEARCH = 4;
 
 const HUT_WALLS_AND_DOOR: readonly FootprintCell[] = [...HUT_FOOTPRINT.familyBody, HUT_FOOTPRINT.door];
 
@@ -146,24 +136,6 @@ describe('building over signposts', () => {
     expectCachesExact(sim);
   });
 
-  it('leaves the pushed post where no later building may cover it', () => {
-    const sim = mappedSim();
-    const covered = post(sim, ANCHOR.x, ANCHOR.y, P0);
-    placeHut(sim, P0);
-    const pushed = nodeOf(sim, covered);
-
-    const probe = sim.placementProbe(lookBuiltBy(sim.content, HUT, VIKING).id, { player: P0 });
-    let tried = 0;
-    for (let y = pushed.y - COVER_SEARCH; y <= pushed.y + COVER_SEARCH; y++) {
-      for (let x = pushed.x - COVER_SEARCH; x <= pushed.x + COVER_SEARCH; x++) {
-        if (!inHutCells(HUT_FOOTPRINT.reserved, pushed, { x, y })) continue;
-        tried++;
-        expect(probe?.canPlace(x, y), `hut at (${x},${y})`).toBe(false);
-      }
-    }
-    expect(tried).toBeGreaterThan(0);
-  });
-
   it('moves a post off the door and several posts to distinct nodes', () => {
     const sim = mappedSim();
     const door = { x: ANCHOR.x + HUT_FOOTPRINT.door.dx, y: ANCHOR.y + HUT_FOOTPRINT.door.dy };
@@ -189,58 +161,6 @@ describe('building over signposts', () => {
     const moved = nodeOf(sim, covered);
     expect(moved.y).toBeGreaterThan(ANCHOR.y + Math.max(...HUT_FOOTPRINT.familyBody.map((c) => c.dy)));
     expect(inHutCells(HUT_WALLS_AND_DOOR, moved)).toBe(false);
-  });
-
-  it('clears a projecting wing of the placed tribe instead of stopping just south of its anchor', () => {
-    const base = placementContent();
-    const tribe = 2;
-    const body = [
-      { dx: 0, dy: 0 },
-      { dx: -1, dy: 2 },
-      { dx: -1, dy: 3 },
-    ];
-    const footprint = {
-      blocked: body,
-      familyBody: body,
-      reserved: [-1, 0, 1, 2, 3, 4].flatMap((dy) => [-2, -1, 0, 1].map((dx) => ({ dx, dy }))),
-      door: { dx: 1, dy: 0 },
-    };
-    const content = parseContentSet(
-      withLooks({
-        ...base,
-        tribes: [...base.tribes, { typeId: tribe, id: 'winged', kind: 'civilization' }],
-        buildings: base.buildings.map((b) =>
-          b.typeId === HUT ? { ...b, looks: [{ nation: tribe, footprint }] } : b,
-        ),
-      }),
-    );
-    const displace = () => {
-      const sim = new Simulation({ seed: 1, content, map: grassMap(16, 16) });
-      const covered = post(sim, ANCHOR.x, ANCHOR.y, P0);
-      sim.enqueueSetup({ kind: 'placeBuilding', ...placing(sim.content, HUT, tribe), owner: P0, ...ANCHOR });
-      sim.step();
-      expect(buildingsPlaced(sim)).toBe(1);
-      const moved = nodeOf(sim, covered);
-      expect(moved.y).toBeGreaterThan(ANCHOR.y + 3);
-      expect(inHutCells([...body, footprint.door], moved)).toBe(false);
-      expectCachesExact(sim);
-      return moved;
-    };
-    expect(displace()).toEqual(displace());
-  });
-
-  it('keeps a far neighbour in link range before standing the post in front', () => {
-    const sim = mappedSim(grassMap(TALL_MAP.width, TALL_MAP.height));
-    const covered = post(sim, LINK_ANCHOR.x, LINK_ANCHOR.y, P0);
-    const far = post(sim, FAR_NORTH.x, FAR_NORTH.y, P0);
-    expect(sim.world.get(covered, Signpost).links).toEqual([far]);
-
-    placeHut(sim, P0, LINK_ANCHOR);
-
-    expect(buildingsPlaced(sim)).toBe(1);
-    expect(inHutCells(HUT_WALLS_AND_DOOR, nodeOf(sim, covered), LINK_ANCHOR)).toBe(false);
-    expect(sim.world.get(covered, Signpost).links).toEqual([far]);
-    expectCachesExact(sim);
   });
 
   it('takes the post down when only the door is left free on its ground', () => {

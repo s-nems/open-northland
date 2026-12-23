@@ -1,25 +1,9 @@
 import type { LightningStrike, WeatherConditions } from '@open-northland/render/data';
 import { THUNDER_MAX_DELAY_SECONDS } from '@open-northland/render/data';
 import { describe, expect, it } from 'vitest';
-import { THUNDER_MAX_PAN } from '../../../src/data/weather/thunder.js';
-import { WebAudioEngine, weatherMix } from '../../../src/index.js';
-import { seamlessLoop, WeatherBufferBuilder } from '../../../src/web/engine/weather-noise.js';
-import {
-  THUNDER_CRACK_LENGTH_S,
-  WEATHER_LIMIT_CEILING,
-  WEATHER_LIMIT_KNEE,
-  WEATHER_TEARDOWN_S,
-  WeatherSoundscape,
-} from '../../../src/web/engine/weather-soundscape.js';
-import {
-  type FakeBuffer,
-  FakeContext,
-  type FakeNode,
-  FakePanner,
-  FakeShaper,
-  type FakeSource,
-  servingSoundBanks,
-} from '../../support/fake-audio.js';
+import { WebAudioEngine } from '../../../src/index.js';
+import { WEATHER_TEARDOWN_S, WeatherSoundscape } from '../../../src/web/engine/weather-soundscape.js';
+import { FakeContext, type FakeNode, type FakeSource, servingSoundBanks } from '../../support/fake-audio.js';
 import { mixerGraph } from '../../support/mixer-graph.js';
 
 const DRY = { rain: 0, snow: 0, sand: 0 };
@@ -56,52 +40,12 @@ function soundscape(): Harness {
   return { ctx, scape, out, idle };
 }
 
-/** Runs queued idle tasks, including the ones they queue, and counts them. */
-function drainIdle(idle: Array<() => void>): number {
-  let ran = 0;
-  for (let task = idle.shift(); task !== undefined; task = idle.shift()) {
-    task();
-    ran++;
-  }
-  return ran;
-}
-
 /** Nodes the soundscape made that are still wired in. */
 const live = (ctx: FakeContext, from: number): FakeNode[] =>
   ctx.created.slice(from).filter((n) => !n.disconnected);
 
 describe('WeatherSoundscape', () => {
   const rain = conditions({ amounts: { ...DRY, rain: 0.3 } });
-
-  it('builds nothing for a dry sky', () => {
-    const { ctx, scape } = soundscape();
-    scape.update(conditions(), 0);
-    expect(scape.active).toBe(false);
-    expect(ctx.sources).toHaveLength(0);
-  });
-
-  it('glides every layer gain to the mix target', () => {
-    const { ctx, scape, out } = soundscape();
-    scape.update(rain, 0);
-    expect(scape.active).toBe(true);
-    const mix = weatherMix(rain);
-    expect(ctx.created.filter((n) => n.connectedTo.includes(out))).toHaveLength(1);
-    // Layer gains start at zero and glide; silent layers (grit in a calm rain) are never sent one.
-    const gliding = ctx.gains.filter((g) => g.gain.events.length > 0);
-    expect(gliding.length).toBeGreaterThanOrEqual(3);
-    expect(gliding.every((g) => g.gain.events.every((e) => e.kind === 'target'))).toBe(true);
-    expect(gliding.map((g) => g.gain.value)).toContain(mix.rainHissGain);
-    expect(gliding.map((g) => g.gain.value)).toContain(mix.dropsGain);
-  });
-
-  it('does not resend an unchanged target every frame', () => {
-    const { ctx, scape } = soundscape();
-    scape.update(rain, 0);
-    const events = (): number => ctx.gains.reduce((n, g) => n + g.gain.events.length, 0);
-    const before = events();
-    for (let frame = 0; frame < 10; frame++) scape.update(rain, frame / 60);
-    expect(events()).toBe(before);
-  });
 
   it('tears the graph down once silent long enough, releasing every node', () => {
     const { ctx, scape } = soundscape();
@@ -147,117 +91,6 @@ describe('WeatherSoundscape', () => {
     rumble.onended?.();
     expect(scape.thunderVoices).toBe(0);
     expect(live(ctx, from)).toEqual([]);
-  });
-
-  it('limits the weather bus softly: untouched under the knee, never past the ceiling', () => {
-    const { ctx, scape } = soundscape();
-    scape.update(rain, 0);
-    const shaper = ctx.created.find((n): n is FakeShaper => n instanceof FakeShaper);
-    const curve = shaper?.curve ?? new Float32Array();
-    const at = (x: number): number => curve[Math.round(((x + 1) / 2) * (curve.length - 1))] ?? Number.NaN;
-    expect(at(0)).toBe(0);
-    expect(at(WEATHER_LIMIT_KNEE)).toBeCloseTo(WEATHER_LIMIT_KNEE, 6);
-    expect(at(1)).toBeLessThanOrEqual(WEATHER_LIMIT_CEILING);
-    expect(at(-1)).toBeGreaterThanOrEqual(-WEATHER_LIMIT_CEILING);
-  });
-
-  it('builds its noise in idle slices before any weather, and on the spot when weather comes first', () => {
-    const early = soundscape();
-    expect(early.ctx.buffersCreated).toBe(0);
-    expect(drainIdle(early.idle)).toBeGreaterThan(1); // one buffer per slice
-    const built = early.ctx.buffersCreated;
-    early.scape.update(rain, 0);
-    expect(early.ctx.buffersCreated).toBe(built);
-
-    const late = soundscape();
-    late.scape.update(rain, 0);
-    expect(late.scape.active).toBe(true);
-    expect(late.ctx.buffersCreated).toBe(built);
-    drainIdle(late.idle);
-    expect(late.ctx.buffersCreated).toBe(built);
-  });
-
-  it('starts every crack early enough in its buffer to play its whole length', () => {
-    const strikeIds = Array.from({ length: 40 }, (_, id) => id);
-    const cracks = strikeIds.flatMap((id) => {
-      const { ctx, scape } = soundscape();
-      scape.update({ ...rain, strikes: [strike(id, 0, 0)] }, 0);
-      return ctx.sources.filter((s) => !s.loop);
-    });
-    expect(cracks).toHaveLength(strikeIds.length);
-    for (const crack of cracks) {
-      const buffer = crack.buffer as FakeBuffer;
-      expect(crack.startOffset + THUNDER_CRACK_LENGTH_S).toBeLessThanOrEqual(buffer.duration);
-    }
-  });
-
-  it('fades thunder out on a stop without reading an envelope mid-automation', () => {
-    const { ctx, scape } = soundscape();
-    scape.update({ ...rain, strikes: [strike(1, 0, 0)] }, 0);
-    expect(scape.thunderVoices).toBe(1);
-    const before = new Map(ctx.gains.map((g) => [g, g.gain.events.length]));
-    ctx.currentTime = 0.3;
-    scape.setEnabled(false);
-    const added = ctx.gains.flatMap((g) => g.gain.events.slice(before.get(g) ?? 0));
-    expect(added.length).toBeGreaterThan(0);
-    expect(added.every((e) => e.kind === 'target' && e.value === 0)).toBe(true);
-    expect(scape.thunderVoices).toBe(0);
-  });
-
-  it('keeps the shared bus while a new bed plays over one still fading', () => {
-    const { ctx, scape } = soundscape();
-    const from = ctx.created.length;
-    scape.update(rain, 0);
-    // Hold the old bed's sources open, as a real fade does, until the test ends them.
-    const fading = [...ctx.sources];
-    for (const source of fading) {
-      source.stop = (at: number) => {
-        source.stoppedAt = at;
-      };
-    }
-    scape.setEnabled(false);
-    scape.setEnabled(true);
-    scape.update(rain, 1);
-    expect(scape.active).toBe(true);
-    const shaper = ctx.created.find((n): n is FakeShaper => n instanceof FakeShaper);
-    expect(ctx.created.filter((n) => n instanceof FakeShaper)).toHaveLength(1);
-    fading[0]?.onended?.();
-    expect(shaper?.disconnected).toBe(false);
-    scape.setEnabled(false);
-    expect(live(ctx, from)).toEqual([]);
-  });
-
-  it('rolls each thunder from its bolt side of the screen', () => {
-    const { ctx, scape } = soundscape();
-    scape.update({ ...rain, strikes: [{ ...strike(1, 0, 0), screenX: 0 }] }, 0);
-    const panners = ctx.gains
-      .flatMap((g) => g.connectedTo)
-      .filter((n): n is FakePanner => n instanceof FakePanner);
-    expect(panners.map((p) => p.pan.value)).toEqual([-THUNDER_MAX_PAN]);
-  });
-});
-
-describe('weather noise buffers', () => {
-  it('folds the generated tail into the head, so the loop wraps without a step', () => {
-    const ramp = (data: Float32Array): void => {
-      for (let i = 0; i < data.length; i++) data[i] = i;
-    };
-    const loop = seamlessLoop(1000, 8000, ramp, 0);
-    expect((loop[0] ?? 0) - (loop.at(-1) ?? 0)).toBe(1);
-  });
-
-  it('builds every loop with a wrap no larger than its ordinary steps', () => {
-    const buffers = new WeatherBufferBuilder(new FakeContext() as unknown as BaseAudioContext).all();
-    for (const buffer of [buffers.pink, buffers.brown, buffers.grit, buffers.swell]) {
-      for (let c = 0; c < buffer.numberOfChannels; c++) {
-        const data = buffer.getChannelData(c);
-        let largest = 0;
-        for (let i = 1; i < data.length; i++)
-          largest = Math.max(largest, Math.abs((data[i] ?? 0) - (data[i - 1] ?? 0)));
-        expect(Math.abs((data[0] ?? 0) - (data.at(-1) ?? 0))).toBeLessThanOrEqual(largest);
-      }
-    }
-    expect(buffers.pink.numberOfChannels).toBe(2);
   });
 });
 

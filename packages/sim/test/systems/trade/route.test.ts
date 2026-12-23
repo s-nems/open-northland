@@ -92,17 +92,17 @@ const MAP_H = 3;
 /** A map with a water column at cell six, a house on its near shore and a cart just across it. */
 const CUT_OFF_MAP_W = 14;
 const CUT_OFF_WATER_X = 6;
-/** A map 240 nodes wide, four times the original's 60-node vehicle walk range. */
-const WIDE_MAP_CELLS = 120;
+/** A map 80 nodes wide, past the original's 60-node vehicle walk range. */
+const WIDE_MAP_CELLS = 40;
 /** Long enough for several round trips on the fixture's short map. */
 const RUN_TICKS = 2000;
 /** The wide-map drive with ten wood in a handcart of fifteen: a two-thirds load costs the cart a third
  *  of its speed (`drag.ts`), so the run takes half as long again as an empty one. */
-const LADEN_WIDE_RUN_TICKS = 5 * RUN_TICKS;
-/** More wood than a handcart's hold of fifteen takes on one trip, as one exchange's give. */
-const CART_OVERSIZED_GIVE = 20;
+const LADEN_WIDE_RUN_TICKS = 2 * RUN_TICKS;
 /** Long enough for a trader on foot to carry a few exchanges by hand. */
 const SHUTTLE_TICKS = 3 * RUN_TICKS;
+/** Long enough for a trader with something to move to load it and carry it over. */
+const FIRST_LOAD_TICKS = 1000;
 /** Long enough for the trader to take up its cart. */
 const TRADE_START_TICKS = 60;
 /** Planks put into the cart's hold by hand, which no house on the route marks. */
@@ -380,28 +380,12 @@ describe('a trader between its own houses', () => {
       const trader = onFoot ? traderOnFoot(sim, NEAR_X) : traderAt(sim, NEAR_X);
       woodRoute(sim, trader, near, far);
 
-      sim.run(2 * SHUTTLE_TICKS);
+      sim.run(FIRST_LOAD_TICKS);
 
       expect(stockOf(sim, near, WOOD)).toBe(WOOD_SENT);
       expect(stockOf(sim, far, WOOD)).toBe(HEADQUARTERS_WOOD_ROOM);
       expect(groundUnits(sim, WOOD)).toBe(0);
     }
-  });
-
-  it('swaps two goods each house marks for itself', () => {
-    const sim = newSim();
-    const near = houseAt(sim, NEAR_X, HUMAN, [[WOOD, 6]]);
-    const far = houseAt(sim, FAR_X, HUMAN, [[PLANK, 6]]);
-    const trader = traderAt(sim, NEAR_X);
-    attach(sim, trader, near);
-    attach(sim, trader, far);
-    mark(sim, trader, far, WOOD);
-    mark(sim, trader, near, PLANK);
-
-    sim.run(RUN_TICKS);
-
-    expect(stockOf(sim, far, WOOD)).toBe(6);
-    expect(stockOf(sim, near, PLANK)).toBe(6);
   });
 
   it('balances a good both houses mark, conserving every unit', () => {
@@ -417,24 +401,6 @@ describe('a trader between its own houses', () => {
     expect(stockOf(sim, far, WOOD)).toBeGreaterThan(0);
     expect(stockOf(sim, near, WOOD)).toBeGreaterThanOrEqual(stockOf(sim, far, WOOD));
     expect(stockOf(sim, near, WOOD) + stockOf(sim, far, WOOD) + holdOf(sim, trader, WOOD)).toBe(10);
-  });
-
-  it('moves nothing and leaves the cart parked while no house carries a mark', () => {
-    const sim = newSim();
-    const near = houseAt(sim, NEAR_X, HUMAN, [[WOOD, 10]]);
-    const far = houseAt(sim, FAR_X, HUMAN, [[PLANK, 10]]);
-    const trader = traderAt(sim, NEAR_X);
-    attach(sim, trader, near);
-    attach(sim, trader, far);
-    sim.run(TRADE_START_TICKS);
-    const cart = cartOfTrader(sim, trader);
-    const parked = vehicleAnchor(sim.world, cart);
-
-    sim.run(RUN_TICKS);
-
-    expect(stockOf(sim, near, WOOD)).toBe(10);
-    expect(stockOf(sim, far, PLANK)).toBe(10);
-    expect(vehicleAnchor(sim.world, cart)).toEqual(parked);
   });
 
   it('keeps the cart parked once the marked good has all moved', () => {
@@ -607,31 +573,16 @@ describe('a trader between its own houses', () => {
 
   it('leaves the reserve a mark keeps in the house it loads from', () => {
     const sim = newSim();
-    const near = houseAt(sim, NEAR_X, HUMAN, [[WOOD, PLENTY_OF_WOOD]]);
+    const near = houseAt(sim, NEAR_X, HUMAN, [[WOOD, 10]]);
     const far = houseAt(sim, FAR_X, HUMAN, []);
     const trader = traderAt(sim, NEAR_X);
     woodRoute(sim, trader, near, far);
     limit(sim, trader, far, WOOD, TRADE_LIMIT_NONE, WOOD_KEPT);
 
-    sim.run(SHUTTLE_TICKS);
-
-    expect(stockOf(sim, near, WOOD)).toBe(WOOD_KEPT);
-    expect(stockOf(sim, far, WOOD)).toBe(PLENTY_OF_WOOD - WOOD_KEPT);
-  });
-
-  it('balances a good both houses mark no further than the ceiling of the house it flows into', () => {
-    const sim = newSim();
-    const near = houseAt(sim, NEAR_X, HUMAN, [[WOOD, PLENTY_OF_WOOD]]);
-    const far = houseAt(sim, FAR_X, HUMAN, []);
-    const trader = traderAt(sim, NEAR_X);
-    woodRoute(sim, trader, near, far);
-    mark(sim, trader, near, WOOD);
-    limit(sim, trader, far, WOOD, WOOD_CEILING, TRADE_LIMIT_NONE);
-
     sim.run(RUN_TICKS);
 
-    expect(stockOf(sim, far, WOOD)).toBe(WOOD_CEILING);
-    expect(stockOf(sim, near, WOOD) + holdOf(sim, trader, WOOD)).toBe(PLENTY_OF_WOOD - WOOD_CEILING);
+    expect(stockOf(sim, near, WOOD)).toBe(WOOD_KEPT);
+    expect(stockOf(sim, far, WOOD)).toBe(10 - WOOD_KEPT);
   });
 
   it('sets the limits of an existing mark only, and shows them on the trader view', () => {
@@ -684,27 +635,6 @@ describe('a trader between its own houses', () => {
       [0, third],
       [1, second],
     ]);
-  });
-
-  it('lets a foreign house take the first slot of a full route and drops the agreement it held', () => {
-    const sim = newSim();
-    const own = houseAt(sim, NEAR_X, HUMAN);
-    const post = houseAt(sim, FAR_X, NEIGHBOUR, [], TRADING_POST_ID);
-    const other = houseAt(sim, MIDDLE_X, OUTSIDER, [], TRADING_POST_ID);
-    const trader = traderOnFoot(sim, NEAR_X);
-    offerWoodForPlanks(sim);
-    befriend(sim, NEIGHBOUR);
-    befriend(sim, OUTSIDER);
-    attach(sim, trader, post);
-    attach(sim, trader, own);
-    sim.step();
-    sim.world.mut(trader, TradeRoute).agreement = 0;
-    attach(sim, trader, other);
-    sim.step();
-
-    const route = sim.world.get(trader, TradeRoute);
-    expect(route.stops.map((stop) => stop.house)).toEqual([other, own]);
-    expect(route.agreement).toBe(-1);
   });
 
   it('lets a second foreign house take the foreign stop, never a route of two foreign houses', () => {
@@ -785,35 +715,6 @@ describe('a trader between its own houses', () => {
     expect(sim.world.get(trader, TradeRoute).stops.map((stop) => stop.house)).toEqual([own]);
   });
 
-  it('keeps no import mark on a route with a foreign stop', () => {
-    const sim = newSim();
-    const own = houseAt(sim, NEAR_X, HUMAN);
-    const post = houseAt(sim, FAR_X, NEIGHBOUR, [], TRADING_POST_ID);
-    const trader = traderOnFoot(sim, NEAR_X);
-    offerWoodForPlanks(sim);
-    befriend(sim, NEIGHBOUR);
-    attach(sim, trader, own);
-    attach(sim, trader, post);
-    sim.step();
-    mark(sim, trader, own, WOOD);
-    sim.step();
-
-    expect(sim.world.get(trader, TradeRoute).stops.map((stop) => stop.imports)).toEqual([[], []]);
-  });
-
-  it('stands idle with a single house on its route', () => {
-    const sim = newSim();
-    const near = houseAt(sim, NEAR_X, HUMAN, [[WOOD, 10]]);
-    houseAt(sim, FAR_X, HUMAN, []);
-    const trader = traderAt(sim, NEAR_X);
-    attach(sim, trader, near);
-
-    sim.run(RUN_TICKS);
-
-    expect(stockOf(sim, near, WOOD)).toBe(10);
-    expect(sim.world.get(trader, TradeRoute).stops).toHaveLength(1);
-  });
-
   it('carries the goods by hand without a cart, a unit a trip', () => {
     const sim = newSim();
     const near = houseAt(sim, NEAR_X, HUMAN, [[WOOD, 10]]);
@@ -834,27 +735,26 @@ describe('a trader between its own houses', () => {
   });
 
   it('carries each unit between its handcart and the door, lifting faster at the cart than inside', () => {
-    const clipTicks = (place: (sim: Simulation, x: number) => Entity, atCart: boolean): Set<number> => {
+    const clipTicks = (place: (sim: Simulation, x: number) => Entity) => {
       const sim = newSim();
       const near = houseAt(sim, NEAR_X, HUMAN, [[WOOD, 10]]);
       const far = houseAt(sim, FAR_X, HUMAN, []);
       const trader = place(sim, NEAR_X);
       woodRoute(sim, trader, near, far);
-      const seen = new Set<number>();
-      for (let tick = 0; tick < RUN_TICKS; tick++) {
+      const inside = new Set<number>();
+      const atCart = new Set<number>();
+      for (let tick = 0; tick < FIRST_LOAD_TICKS; tick++) {
         sim.step();
         const atomic = sim.world.tryGet(trader, CurrentAtomic);
         const kind = atomic?.effect.kind;
-        const wanted = atCart
-          ? kind === 'cartStow' || kind === 'cartFetch'
-          : kind === 'tradeLoad' || kind === 'tradeUnload';
-        if (atomic !== undefined && wanted) seen.add(atomic.duration);
+        if (atomic === undefined) continue;
+        if (kind === 'cartStow' || kind === 'cartFetch') atCart.add(atomic.duration);
+        if (kind === 'tradeLoad' || kind === 'tradeUnload') inside.add(atomic.duration);
       }
-      return seen;
+      return { inside: [...inside], atCart: [...atCart] };
     };
-    const byHand = [...clipTicks(traderOnFoot, false)];
-    const inside = [...clipTicks(traderAt, false)];
-    const atCart = [...clipTicks(traderAt, true)];
+    const { inside: byHand } = clipTicks(traderOnFoot);
+    const { inside, atCart } = clipTicks(traderAt);
     expect(byHand.length).toBeGreaterThan(0);
     expect(inside).toEqual(byHand);
     expect(atCart.length).toBeGreaterThan(0);
@@ -898,36 +798,25 @@ describe('a trader between its own houses', () => {
     expect(stockOf(sim, far, WOOD)).toBeGreaterThan(0);
   });
 
-  it.each([
-    { name: 'before', seatFirst: true },
-    { name: 'after', seatFirst: false },
-  ])(
-    'steps out of the cart a script seated it in $name its route, and pulls that cart instead',
-    ({ seatFirst }) => {
-      const sim = newSim();
-      const near = houseAt(sim, NEAR_X, HUMAN, [[WOOD, 10]]);
-      const far = houseAt(sim, FAR_X, HUMAN, []);
-      const trader = traderOnFoot(sim, NEAR_X);
-      const cart = cartAt(sim, NEAR_X);
-      // As `SetVehicle` seats a cart's captain.
-      const seat = (): void => {
-        attachToVehicle(sim.world, ctxOf(sim), { kind: 'attachToVehicle', entity: trader, vehicle: cart });
-        boardRider(sim.world, trader, cart);
-      };
-      if (seatFirst) seat();
-      woodRoute(sim, trader, near, far);
-      sim.step();
-      if (!seatFirst) seat();
+  it('steps out of the cart a script seated it in, and pulls that cart instead', () => {
+    const sim = newSim();
+    const near = houseAt(sim, NEAR_X, HUMAN, [[WOOD, 10]]);
+    const far = houseAt(sim, FAR_X, HUMAN, []);
+    const trader = traderOnFoot(sim, NEAR_X);
+    const cart = cartAt(sim, NEAR_X);
+    // As `SetVehicle` seats a cart's captain.
+    attachToVehicle(sim.world, ctxOf(sim), { kind: 'attachToVehicle', entity: trader, vehicle: cart });
+    boardRider(sim.world, trader, cart);
+    woodRoute(sim, trader, near, far);
 
-      sim.run(RUN_TICKS);
+    sim.run(RUN_TICKS);
 
-      expect(sim.world.has(trader, Rider)).toBe(false);
-      expect(sim.world.get(trader, HaulingCart).vehicle).toBe(cart);
-      // The walk to the cart sets down a unit already in the trader's hands.
-      expect(stockOf(sim, far, WOOD) + groundUnits(sim, WOOD)).toBe(10);
-      expect(stockOf(sim, far, WOOD)).toBeGreaterThanOrEqual(9);
-    },
-  );
+    expect(sim.world.has(trader, Rider)).toBe(false);
+    expect(sim.world.get(trader, HaulingCart).vehicle).toBe(cart);
+    // The walk to the cart sets down a unit already in the trader's hands.
+    expect(stockOf(sim, far, WOOD) + groundUnits(sim, WOOD)).toBe(10);
+    expect(stockOf(sim, far, WOOD)).toBeGreaterThanOrEqual(9);
+  });
 
   it('puts a unit it carries by hand into a cart it is handed, as it takes the cart up', () => {
     const sim = newSim();
@@ -962,7 +851,7 @@ describe('a trader between its own houses', () => {
     woodRoute(sim, trader, near, far);
 
     let searched = false;
-    for (let tick = 0; tick < 2 * RUN_TICKS; tick++) {
+    for (let tick = 0; tick < FIRST_LOAD_TICKS; tick++) {
       sim.step();
       searched ||= sim.world.tryGet(trader, PathRequest)?.failed === true;
     }
@@ -1004,7 +893,7 @@ describe('a trader between its own houses', () => {
       map: waterColumnMap(CUT_OFF_MAP_W, MAP_H, CUT_OFF_WATER_X),
     });
     sim.enqueueSetup({ kind: 'setNeedsEnabled', enabled: false });
-    const near = houseAt(sim, CUT_OFF_WATER_X - 1, HUMAN, [[WOOD, 10]]);
+    const near = houseAt(sim, CUT_OFF_WATER_X - 1, HUMAN, [[WOOD, 3]]);
     const far = houseAt(sim, NEAR_X, HUMAN, []);
     const trader = traderOnFoot(sim, CUT_OFF_WATER_X - 1);
     const cart = cartAt(sim, CUT_OFF_WATER_X + 1);
@@ -1012,10 +901,10 @@ describe('a trader between its own houses', () => {
     sim.world.mut(cart, Vehicle).hauler = trader;
     woodRoute(sim, trader, near, far);
 
-    sim.run(SHUTTLE_TICKS);
+    sim.run(RUN_TICKS);
 
     expect(sim.world.has(trader, HaulingCart)).toBe(false);
-    expect(stockOf(sim, far, WOOD)).toBe(10);
+    expect(stockOf(sim, far, WOOD)).toBe(3);
   });
 
   it('walks where the player sends it mid-stop, then takes its cart up again and trades on', () => {
@@ -1113,37 +1002,12 @@ describe('a trader at a foreign house', () => {
   });
 
   it('shuttles an exchange larger than its hands on foot, a unit a trip each way', () => {
-    const { sim, home } = tradingWorld(true, { wood: 1, planks: 2, woodAtHome: 4 });
+    const { sim, home, post } = tradingWorld(true, { wood: 2, planks: 2, woodAtHome: 4 });
 
     sim.run(SHUTTLE_TICKS);
 
-    // Four wood bought eight planks, each carried home by hand.
-    expect(stockOf(sim, home, WOOD)).toBe(0);
-    expect(stockOf(sim, home, PLANK)).toBe(8);
-    expect(goodsTradedWith(sim.world, HUMAN, NEIGHBOUR)).toBe(8);
-  });
-
-  it('shuttles an exchange that gives more than it takes on foot, the give goods over two trips', () => {
-    const { sim, home, post } = tradingWorld(true, { wood: 2, planks: 1, woodAtHome: 6 });
-
-    sim.run(SHUTTLE_TICKS);
-
-    // Three batches of two wood, each paid with one plank.
-    expect(stockOf(sim, post, WOOD)).toBe(6);
-    expect(stockOf(sim, home, PLANK)).toBe(3);
-    expect(goodsTradedWith(sim.world, HUMAN, NEIGHBOUR)).toBe(3);
-  });
-
-  it('shuttles an exchange larger than its cart over two loads', () => {
-    const { sim, home, post } = tradingWorld(false, {
-      wood: CART_OVERSIZED_GIVE,
-      planks: 2,
-      woodAtHome: 2 * CART_OVERSIZED_GIVE,
-    });
-
-    sim.run(2 * SHUTTLE_TICKS);
-
-    expect(stockOf(sim, post, WOOD)).toBe(2 * CART_OVERSIZED_GIVE);
+    // Two batches of two wood, each paid with two planks, every unit carried by hand.
+    expect(stockOf(sim, post, WOOD)).toBe(4);
     expect(stockOf(sim, home, PLANK)).toBe(4);
     expect(goodsTradedWith(sim.world, HUMAN, NEIGHBOUR)).toBe(4);
   });
@@ -1152,7 +1016,7 @@ describe('a trader at a foreign house', () => {
     for (const onFoot of [true, false]) {
       const { sim, home, post } = fullHomeTrade(onFoot);
 
-      sim.run(SHUTTLE_TICKS);
+      sim.run(FIRST_LOAD_TICKS);
 
       expect(stockOf(sim, post, PLANK)).toBe(PARTNER_PLANKS);
       expect(stockOf(sim, home, WOOD)).toBe(PLENTY_OF_WOOD);

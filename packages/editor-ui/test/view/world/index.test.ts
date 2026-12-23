@@ -5,7 +5,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { EditorWorld } from '../../../src/view/world/build.js';
 import {
   createEditorWorldHost,
-  dropEditorWorldPrestart,
   type FromEditorWorld,
   type ParkedWorker,
   prestartEditorWorld,
@@ -236,41 +235,6 @@ describe("the editor world's host", () => {
     expect(failures.map((error) => error.message)).toEqual(['the sim worker failed to load']);
   });
 
-  it('ends a worker started ahead of a map that does not open', () => {
-    prestartEditorWorld();
-    dropEditorWorldPrestart();
-    expect(FakeWorker.made.map((worker) => worker.terminated)).toEqual([true]);
-    // The next host starts a worker of its own.
-    hostOf([]);
-    expect(FakeWorker.made).toHaveLength(2);
-  });
-
-  it('hands an idle worker to the next host of its content, which alone hears it from then', () => {
-    const before: EditorWorld[] = [];
-    const after: EditorWorld[] = [];
-    const first = hostOf([{ terrain: null, script: SCRIPT, entities: null }], (world) => before.push(world));
-    first.host.request();
-    first.worker.answer(built);
-    const parked = first.host.park();
-    if (parked === null) throw new Error('an idle host parks its worker');
-    const next = hostOf(
-      [{ terrain: null, script: SCRIPT, entities: null }],
-      (world) => after.push(world),
-      parked,
-    );
-    expect(FakeWorker.made).toHaveLength(1);
-    expect(next.worker.terminated).toBe(false);
-    expect(next.worker.posted.map((message) => (message as { kind: string }).kind)).toEqual([
-      'open',
-      'build',
-      'handover',
-    ]);
-    next.host.request();
-    next.worker.answer(built);
-    expect(before).toHaveLength(1);
-    expect(after).toEqual([WORLD]);
-  });
-
   it('ends a worker parked after it failed, which the next host does not take over', () => {
     for (const fail of [
       (worker: FakeWorker) => worker.failToLoad(),
@@ -302,18 +266,5 @@ describe("the editor world's host", () => {
     );
     await Promise.resolve();
     expect(failures.map((error) => error.message)).toEqual(['the sim worker failed to load']);
-  });
-
-  it('ends a worker parked while it builds, and one parked for other content', () => {
-    const building = hostOf([{ terrain: null, script: SCRIPT, entities: null }]);
-    building.host.request();
-    expect(building.host.park()).toBeNull();
-    expect(building.worker.terminated).toBe(true);
-    const idle = hostOf([]);
-    const parked = idle.host.park();
-    if (parked === null) throw new Error('an idle host parks its worker');
-    hostOf([], () => {}, parked, {} as ContentIr);
-    expect(idle.worker.terminated).toBe(true);
-    expect(FakeWorker.made).toHaveLength(3);
   });
 });

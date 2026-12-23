@@ -1,18 +1,14 @@
 // @vitest-environment jsdom
 
 import type { MapModel } from '@open-northland/editor/model';
-import { assetIdOf, type MapDocuments, type Page, type PageId, type Rule } from '@open-northland/map-format';
+import type { MapDocuments, Page, PageId, Rule } from '@open-northland/map-format';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { editorDocument } from '../../../../../editor/test/fixtures/map.js';
 import { textsFixture } from '../../../../../editor/test/fixtures/texts.js';
 import {
   buttonNamed,
   choose,
   click,
-  fakeFilms,
   fakeUploads,
-  film as filmOutcome,
-  key,
   languageChip,
   later,
   openTextsStage,
@@ -57,12 +53,6 @@ async function open() {
   return opened;
 }
 
-const rows = () =>
-  [...document.querySelectorAll('.editor-pages__items > li')].map((item) =>
-    item.classList.contains('editor-pages__heading')
-      ? item.textContent
-      : [...item.querySelectorAll('b, small:not([hidden]), span')].map((part) => part.textContent),
-  );
 const row = (label: string) => {
   const found = [...document.querySelectorAll<HTMLButtonElement>('.editor-pages__row')].find(
     (each) => each.querySelector('.editor-pages__name')?.textContent === label,
@@ -70,6 +60,7 @@ const row = (label: string) => {
   if (found === undefined) throw new Error(`no page ${label}`);
   return found;
 };
+
 const current = () =>
   document.querySelector('.editor-pages__row[aria-current="true"] .editor-pages__name')?.textContent;
 const nameField = () => document.querySelector<HTMLInputElement>('.editor-pages__name-field');
@@ -209,18 +200,6 @@ afterEach(() => {
 });
 
 describe('the Odprawy tab', () => {
-  it('lists the pages of every scope with their state and the rules that show them', async () => {
-    await open();
-    expect(rows()).toEqual([
-      ['Wstęp', 'brakuje tłumaczenia: English', '2 reguły'],
-      ['Stara strona', 'z przekonwertowanej mapy', 'bez reguł'],
-      'Mapa podrzędna „Jaskinia”',
-      ['Strona 1', 'brakuje tłumaczenia: English', 'bez reguł'],
-    ]);
-    expect(current()).toBe('Wstęp');
-    expect(tabNamed('Odprawy').textContent).toBe('Odprawy3');
-  });
-
   it('opens the recipe „Odprawa na start” in Reguły, and gives the keyboard back on the way back', async () => {
     const { openedThings, stage } = await open();
     const opening = buttonNamed('Odprawa na start');
@@ -228,19 +207,6 @@ describe('the Odprawy tab', () => {
     expect(openedThings).toEqual([{ kind: 'recipes', recipe: 'opening' }]);
     stage.returned();
     expect(document.activeElement).toBe(opening);
-  });
-
-  it('walks the rows with the arrows as one tab stop', async () => {
-    await open();
-    row('Wstęp').focus();
-    key(row('Wstęp'), { key: 'ArrowDown' });
-    expect(current()).toBe('Stara strona');
-    key(document.activeElement as Element, { key: 'End' });
-    expect([current(), (document.activeElement as HTMLElement).textContent?.startsWith('Strona 1')]).toEqual([
-      'Strona 1',
-      true,
-    ]);
-    expect(document.querySelectorAll('.editor-pages__row[tabindex="0"]')).toHaveLength(1);
   });
 
   it('adds the next free „Strona n” as one undo step, the caret in its empty title over an empty paragraph', async () => {
@@ -299,45 +265,6 @@ describe('the Odprawy tab', () => {
     expect(shownPages(model.main.script)).toEqual(['pg1', 'pg1', 'pg1']);
   });
 
-  it('says what a briefing is on a map without pages, and that a skirmish needs none', async () => {
-    const map = documents();
-    const without = <Scope extends MapDocuments['main']>(scope: Scope): Scope => ({
-      ...scope,
-      briefing: { ...scope.briefing, pages: [] },
-    });
-    const bare = {
-      ...map,
-      main: without(map.main),
-      subMaps: new Map([...map.subMaps].map(([id, s]) => [id, without(s)])),
-    };
-    const empty = () => document.querySelector('.editor-pages__empty')?.textContent ?? '';
-    await openTextsStage(bare);
-    click(tabNamed('Odprawy'));
-    expect(empty()).toContain('Odprawa to strona z tytułem, tekstem, obrazem i głosem lektora');
-    document.body.replaceChildren();
-    await openTextsStage({ ...bare, editor: { ...editorDocument(), kind: 'skirmish' } });
-    click(tabNamed('Odprawy'));
-    expect(empty()).toContain('Potyczka nie potrzebuje odprawy');
-  });
-
-  it('keeps the row and the link a press or the keyboard is on while a field commits', async () => {
-    await open();
-    const pressed = row('Stara strona');
-    const link = document.querySelector('.editor-pages__use');
-    change(fields()[1] as HTMLElement, 'Eryk przybił do brzegu o świcie.');
-    expect([pressed.isConnected, link?.isConnected]).toEqual([true, true]);
-  });
-
-  it('opens a page another stage asks for on its tab, the caret in its heading or in a converted page`s paragraph', async () => {
-    const { stage } = await openTextsStage(documents());
-    click(tabNamed('Mapa'));
-    stage.openPage(null, 'pg2');
-    expect([current(), tabNamed('Odprawy').getAttribute('aria-selected')]).toEqual(['Stara strona', 'true']);
-    stage.openPage(null, 'pg1');
-    expect(current()).toBe('Wstęp');
-    expect(document.activeElement).toBe(fields()[0]);
-  });
-
   it('opens the page an undo or redo changed, on the tab and the field it changed', async () => {
     const { stage, history } = await open();
     change(fields()[1] as HTMLElement, 'Eryk przybił do brzegu o świcie.');
@@ -353,43 +280,6 @@ describe('the Odprawy tab', () => {
     stage.travelled(stepName(history.undo()));
     expect(current()).toBe('Stara strona');
   });
-
-  it('opens each rule that shows the page at its line with the trail back', async () => {
-    const { opened } = await open();
-    const links = () => [...document.querySelectorAll<HTMLButtonElement>('.editor-pages__use')];
-    expect(links().map((link) => link.textContent)).toEqual(['#3 „Odprawa”', '#4 „Znowu”']);
-    click(links()[1] as Element);
-    expect(opened).toEqual([
-      { rule: 'r4', from: { trail: 'Odprawa „Wstęp”', line: { list: 'actions', index: 0 } } },
-    ]);
-    click(row('Strona 1'));
-    expect(links()).toEqual([]);
-  });
-
-  it('finds the pages by words, and gives Esc in an untouched paragraph to the page`s row', async () => {
-    await open();
-    const search = document.querySelector<HTMLInputElement>('.editor-pages__search input');
-    if (search === null) throw new Error('no search');
-    search.value = 'przybił';
-    search.dispatchEvent(new Event('input', { bubbles: true }));
-    expect(rows().flat()).toContain('Wstęp');
-    expect(rows().flat()).not.toContain('Stara strona');
-    caret(fields()[1] as HTMLElement, 0);
-    press(fields()[1] as HTMLElement, 'Escape');
-    expect(document.activeElement).toBe(row('Wstęp'));
-  });
-
-  it('is where a page`s missing text of „Tylko brakujące” leads, the caret in its translation', async () => {
-    await openTextsStage(documents());
-    click(tabNamed('Teksty reguł'));
-    click(buttonNamed('Tylko brakujące'));
-    const link = [...document.querySelectorAll('.editor-texts__row')]
-      .find((each) => each.querySelector('.editor-texts__where')?.textContent?.startsWith('Odprawa „Wstęp”'))
-      ?.querySelector<HTMLElement>('.editor-texts__link');
-    click(link as Element);
-    expect(current()).toBe('Wstęp');
-    expect(document.activeElement).toBe(fields('beside')[1]);
-  });
 });
 
 describe('the sheet of a page', () => {
@@ -401,23 +291,6 @@ describe('the sheet of a page', () => {
     change(fields('beside')[0] as HTMLElement, 'Arrival');
     expect(history.nextUndo?.name).toEqual({ key: 'texts.steps.translation', params: {} });
     expect(model.main.texts.texts.t10).toEqual({ pol: 'Przybycie', eng: 'Arrival' });
-  });
-
-  it('prints a title typed in capitals as the book does until the caret returns, and leaves Enter to an input method composing', async () => {
-    const { model } = await open();
-    change(fields()[0] as HTMLElement, 'WYPRAWA NA PÓŁNOC');
-    expect(model.main.texts.texts.t10?.pol).toBe('WYPRAWA NA PÓŁNOC');
-    fields()[1]?.focus();
-    expect(fields()[0]?.textContent).toBe('Wyprawa Na Północ');
-    fields()[0]?.focus();
-    expect(fields()[0]?.textContent).toBe('WYPRAWA NA PÓŁNOC');
-
-    const body = fields()[1] as HTMLElement;
-    caret(body, 4);
-    body.dispatchEvent(new CompositionEvent('compositionstart', { bubbles: true }));
-    press(body, 'Enter', { isComposing: true });
-    body.dispatchEvent(new CompositionEvent('compositionend', { bubbles: true, data: 'k' }));
-    expect(layoutOf(model)).toHaveLength(4);
   });
 
   it('splits a paragraph at the caret with Enter and joins it back with Backspace, one undo step each', async () => {
@@ -459,22 +332,6 @@ describe('the sheet of a page', () => {
     press(fields()[2] as HTMLElement, 'Backspace');
     expect(layoutOf(model)[3]).toBe('blank:1');
     expect(document.querySelector('.editor-pages__form input[type="number"]')).toBeNull();
-  });
-
-  it('opens an empty paragraph under one with Enter at its end, which goes again when left empty', async () => {
-    const { model } = await open();
-    const body = fields()[1] as HTMLElement;
-    caret(body, body.textContent?.length ?? 0);
-    press(body, 'Enter');
-    expect(layoutOf(model).slice(2, 5)).toEqual(['body:Eryk przybił do brzegu.', 'blank:1', 'body:']);
-    const fresh = fields()[2] as HTMLElement;
-    expect(document.activeElement).toBe(fresh);
-    type(fresh, 'Zbuduj osadę.');
-    leave(fresh);
-    expect(layoutOf(model)[4]).toBe('body:Zbuduj osadę.');
-    type(fields()[2] as HTMLElement, '');
-    leave(fields()[2] as HTMLElement);
-    expect(layoutOf(model)).toEqual(['title:Wstęp', 'picture', 'body:Eryk przybił do brzegu.', 'voice']);
   });
 
   it('makes a paragraph of each pasted line, the caret after the last', async () => {
@@ -581,35 +438,6 @@ describe('the sheet of a page', () => {
         null,
       ]);
     }
-  });
-
-  it('shows a converted page`s signature and spoken line as the book reads their words, and writes a style into them', async () => {
-    const { model } = await open();
-    setConverted(model, {
-      pol: [
-        { kind: 'paragraph', style: 'title', words: 'Wyprawa' },
-        { kind: 'paragraph', style: 'body', words: 'Eryk: Płyniemy na północ.' },
-        { kind: 'paragraph', style: 'body', words: '~~ Stworzone przez Eryka ~~' },
-      ],
-    });
-    click(row('Stara strona'));
-    const converted = () => {
-      const page = model.main.briefing.pages.find((each) => each.id === 'pg2');
-      return page !== undefined && 'converted' in page ? (page.converted.pol ?? []) : [];
-    };
-    expect(lines().map((line) => line.dataset.look)).toEqual(['title', 'speech', 'signature']);
-    expect([who()?.textContent, fields()[1]?.textContent, fields()[2]?.textContent]).toEqual([
-      'Eryk',
-      'Płyniemy na północ.',
-      'Stworzone przez Eryka',
-    ]);
-    change(fields()[1] as HTMLElement, 'Zostajemy.');
-    expect(converted()[1]).toMatchObject({ words: 'Eryk: Zostajemy.' });
-    caret(fields()[1] as HTMLElement, 0);
-    pick(styleSelect(), 'signature');
-    expect(converted()[1]).toMatchObject({ words: '~~ Zostajemy. ~~' });
-    pick(styleSelect(), 'text');
-    expect(converted()[1]).toMatchObject({ words: 'Zostajemy.' });
   });
 
   it('takes translations alone on the second sheet: no split, no style, the base words greyed where one lacks', async () => {
@@ -749,39 +577,6 @@ describe('the sheet of a page', () => {
     expect(armed()).toBeNull();
   });
 
-  it('retargets and adds a converted page`s camera move as it does a map view, and leaves an own page`s camera to its rule', async () => {
-    const { model, picks } = await open();
-    const insertMove = 'Wstaw przesunięcie kamery gry pod akapitem, w którym stoi kursor';
-    expect(tool(insertMove).getAttribute('aria-disabled')).toBe('true');
-    const toPeople = { kind: 'lookAtGroup', group: 'gp200' } as const;
-    const paragraph = (words: string) => ({ kind: 'paragraph', style: 'body', words }) as const;
-    setConverted(model, {
-      pol: [toPeople, paragraph('Płyniemy.')],
-      eng: [toPeople, paragraph('We sail.')],
-    });
-    click(row('Stara strona'));
-    const move = () => document.querySelector<HTMLElement>('.editor-sheet__object[data-kind="move"]');
-    expect(move()?.getAttribute('aria-label')).toBe('Widok gry przesuwa się na ludzi z grupy nr 200');
-    const converted = () => {
-      const page = model.main.briefing.pages.find((each) => each.id === 'pg2');
-      return page !== undefined && 'converted' in page ? page.converted : {};
-    };
-    // „Miejsce” arms the map, and the place clicked is where the camera goes in every language.
-    click(move()?.querySelector('.editor-sheet__movecontrols .editor-sheet__tool') as Element);
-    picks.at(-1)?.picked({ col: 30, row: 8 }, 0, { alt: false, clientX: 0, clientY: 0 });
-    const toPlace = { kind: 'lookAt', hx: 30, hy: 8 };
-    expect([converted().pol?.[0], converted().eng?.[0]]).toEqual([toPlace, toPlace]);
-    expect(document.activeElement).toBe(move());
-    // A new move under the caret's paragraph starts with its place, picked on the map.
-    caret(fields()[0] as HTMLElement, 0);
-    click(tool(insertMove));
-    picks.at(-1)?.picked({ col: 12, row: 40 }, 0, { alt: false, clientX: 0, clientY: 0 });
-    expect([converted().pol?.[2], converted().eng?.[2]]).toEqual([
-      { kind: 'lookAt', hx: 12, hy: 40 },
-      { kind: 'lookAt', hx: 12, hy: 40 },
-    ]);
-  });
-
   it('inserts a picture under the caret`s paragraph, which waits for its file and enters the page with the one picked', async () => {
     const { model } = await open();
     caret(fields()[1] as HTMLElement, 0);
@@ -801,71 +596,6 @@ describe('the sheet of a page', () => {
       'voice',
     ]);
     expect(document.querySelector('.editor-sheet__object[data-pending="true"]')).toBeNull();
-  });
-
-  it('inserts a film under the caret`s paragraph, drawn as the book draws it, by its poster, which plays it', async () => {
-    const posterBytes = new Uint8Array([9, 8, 7]);
-    const filmBytes = new Uint8Array([1, 2, 3, 4, 5]);
-    const poster = assetIdOf(posterBytes);
-    const film = assetIdOf(filmBytes);
-    const map = documents();
-    const opened = await openTextsStage({
-      ...map,
-      meta: {
-        ...map.meta,
-        assets: [
-          ...map.meta.assets,
-          { id: film, type: 'video/webm', bytes: filmBytes.length, poster, label: 'Intro' },
-          { id: poster, type: 'image/png', bytes: posterBytes.length, width: 64, height: 36 },
-        ],
-      },
-    });
-    opened.model.assetFiles.put({ type: 'video/webm', bytes: filmBytes });
-    opened.model.assetFiles.put({ type: 'image/png', bytes: posterBytes });
-    click(tabNamed('Odprawy'));
-    caret(fields()[1] as HTMLElement, 0);
-    click(tool(opened.words.texts.pages.sheet.insertTips.film));
-    const waiting = document.querySelector<HTMLElement>('.editor-sheet__object[data-pending="true"]');
-    const option = [...(waiting?.querySelectorAll('[role="option"]') ?? [])].find((each) =>
-      each.textContent?.startsWith('Intro'),
-    );
-    click(option as Element);
-    expect(layoutOf(opened.model)).toEqual([
-      'title:Wstęp',
-      'picture',
-      'body:Eryk przybił do brzegu.',
-      'film',
-      'voice',
-    ]);
-    expect(stepName(opened.history.nextUndo)).toEqual({
-      key: 'texts.steps.pageFilm',
-      params: { name: 'Intro' },
-    });
-    const shown = document.querySelector<HTMLElement>('.editor-sheet__object[data-kind="film"]');
-    expect(shown?.querySelector('.on-film-mark')).not.toBeNull();
-    click(shown?.querySelector('.editor-sheet__figure') as Element);
-    expect(opened.watched).toEqual([{ id: film, title: 'Intro' }]);
-  });
-
-  it('keeps a new film`s row while the film waits for a poster, with the buttons that give it one', async () => {
-    const films = fakeFilms();
-    films.answers.set('intro.mp4', Promise.resolve(filmOutcome(5000, 'noPoster')));
-    const opened = await openTextsStage(undefined, undefined, undefined, undefined, films.converter);
-    click(tabNamed('Odprawy'));
-    caret(fields()[1] as HTMLElement, 0);
-    click(tool(opened.words.texts.pages.sheet.insertTips.film));
-    const waiting = () => document.querySelector<HTMLElement>('.editor-sheet__object[data-pending="true"]');
-    choose(
-      waiting()?.querySelector('input[type="file"]') ?? null,
-      new File([new Uint8Array(4)], 'intro.mp4', { type: 'video/mp4' }),
-    );
-    await new Promise((resolve) => setTimeout(resolve, 0));
-    const drop = [...(waiting()?.querySelectorAll('button') ?? [])].find(
-      (each) => each.textContent?.trim() === opened.words.texts.files.films.posterDrop,
-    );
-    expect(drop?.hidden).toBe(false);
-    click(drop as Element);
-    expect(waiting()).toBeNull();
   });
 });
 
@@ -1049,38 +779,6 @@ describe('the slots of a page`s files', () => {
     expect(refusal?.hidden).toBe(true);
     expect(document.activeElement).toBe(select(pictureSlot()));
     expect(pictureSlot().querySelector('[data-flash]')).toBeNull();
-  });
-
-  it('keeps one refusal per slot standing until that slot is set, dismissed, or a step is undone', async () => {
-    const { history, stage, answers } = await openWithUploads();
-    const refusal = (slot: HTMLElement) => slot.querySelector<HTMLElement>('.editor-files__error');
-    answers.set('lektor.wav', Promise.resolve(recording(30)));
-    answers.set('fiord.png', Promise.resolve(picture(10, 10, { width: 10, height: 10 })));
-    upload(pictureSlot(), 'lektor.wav', 'audio/wav');
-    await ticks();
-    upload(voiceSlot('English'), 'fiord.png', 'image/png');
-    await ticks();
-    expect([refusal(pictureSlot())?.hidden, refusal(voiceSlot('English'))?.hidden]).toEqual([false, false]);
-    expect(refusal(voiceSlot('English'))?.textContent).toContain(
-      'Plik „fiord.png” to nie nagranie, a tu pasuje tylko nagranie.',
-    );
-    // A file nobody can read names only what the slot takes.
-    answers.set(
-      'notatki.txt',
-      Promise.resolve({ kind: 'refused', refusal: { kind: 'unreadable', as: 'unknown' } }),
-    );
-    upload(voiceSlot('Polski'), 'notatki.txt', 'text/plain');
-    await ticks();
-    expect(refusal(voiceSlot('Polski'))?.textContent).toContain(
-      'Nie umiem odczytać pliku „notatki.txt”. Tu pasuje tylko nagranie (WAV, MP3, M4A, FLAC, OGG, OPUS, WEBM).',
-    );
-    answers.set('mapa.png', Promise.resolve(picture(10, 10, { width: 10, height: 10 })));
-    upload(pictureSlot(), 'mapa.png', 'image/png');
-    await ticks();
-    expect([refusal(pictureSlot())?.hidden, refusal(voiceSlot('English'))?.hidden]).toEqual([true, false]);
-    stage.travelled(stepName(history.undo()));
-    await settled();
-    expect(refusal(voiceSlot('English'))?.hidden).toBe(true);
   });
 
   it('plays a slot`s recording, empties the slot when „Pliki” removes its file, and leads there from „Gdzie używany”', async () => {

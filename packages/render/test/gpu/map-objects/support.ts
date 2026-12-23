@@ -75,15 +75,6 @@ export function quadField(mesh: Mesh, name: string, quad: number, floats: number
   return [...data.slice(at, at + floats)];
 }
 
-/** A body quad's shade: its brightness, tint, LUT row and page. */
-export function decorShade(
-  mesh: Mesh,
-  quad: number,
-): { brightness: number; tint: number; lutRow: number; page: number } {
-  const [brightness = 0, tint = 0, lutRow = 0, page = 0] = quadField(mesh, 'aShade', quad, 4);
-  return { brightness, tint, lutRow, page };
-}
-
 export interface TallSprite {
   readonly x: number;
   readonly y: number;

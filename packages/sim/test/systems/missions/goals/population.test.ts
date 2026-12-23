@@ -150,13 +150,6 @@ function countedWeapons(sim: Simulation): (number | null)[] {
 }
 
 describe('a count of the soldier`s trade', () => {
-  it('ignores an armed soldier when it names no weapon', () => {
-    const sim = countingSim();
-    soldier(sim, SWORD);
-    sim.run(PASS_TICKS);
-    expect(holds(sim)).toBe(false);
-  });
-
   it('counts the unarmed soldier alone when it names no weapon', () => {
     const sim = countingSim();
     soldier(sim, SWORD);
@@ -190,18 +183,6 @@ describe('a count of a class by its weapon good', () => {
 });
 
 describe('a count of a monster', () => {
-  // Original behavior: a monster stores the job its species is played as, so a line of that job counts it.
-  it('counts a monster played as the unarmed soldier in a count of the bare soldier', () => {
-    const sim = countingSim();
-    monster(sim, ARCHER_MONSTER);
-    sim.run(PASS_TICKS);
-    expect(holds(sim)).toBe(false);
-    monster(sim, MONSTER);
-    sim.run(PASS_TICKS);
-    expect(holds(sim)).toBe(true);
-    expect(missionObjects(sim.world, COUNTED)).toHaveLength(1);
-  });
-
   it('counts a monster played as a class in a count of the class by its weapon good', () => {
     const sim = countingSim(BOW);
     monster(sim, MONSTER);

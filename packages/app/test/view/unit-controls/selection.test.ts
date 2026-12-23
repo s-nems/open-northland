@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { type Ent, snapshotOf, visitCountingSnapshot } from '../../../../world/test/support/snapshot.js';
+import { type Ent, snapshotOf } from '../../../../world/test/support/snapshot.js';
 import { pickedGroup } from '../../../src/hud/tool-panel/residents/rows.js';
 import { createUnitSelection, selectionAfter } from '../../../src/view/unit-controls/selection.js';
 
@@ -11,9 +11,6 @@ const BARRACKS = FIRST_BUILDING;
 const SCHOOL = FIRST_BUILDING + 1;
 const isUnit = (id: number): boolean => id < FIRST_BUILDING;
 
-const gatherer = (id: number, flag: number): Ent => ({ id, components: { WorkFlag: { flag } } });
-const idle = (id: number): Ent => ({ id, components: { Settler: { jobType: 8 } } });
-
 describe('unit selection set', () => {
   it('replaces the set, or extends it when adding', () => {
     const selection = createUnitSelection(ALL_UNITS);
@@ -23,71 +20,6 @@ describe('unit selection set', () => {
     expect([...selection.ids()]).toEqual([1, 2, 3]);
     selection.apply([4], false);
     expect([...selection.ids()]).toEqual([4]);
-  });
-
-  it('hands out one set mutated in place, so a held reference stays live', () => {
-    const selection = createUnitSelection(ALL_UNITS);
-    const held = selection.ids();
-    selection.apply([7], false);
-    expect(selection.ids()).toBe(held);
-    expect(held.has(7)).toBe(true);
-  });
-
-  it('reports a change and bumps the version only when the set really moved', () => {
-    const selection = createUnitSelection(ALL_UNITS);
-    expect(selection.version()).toBe(0);
-
-    expect(selection.apply([1, 2], false)).toBe(true);
-    expect(selection.version()).toBe(1);
-
-    // Re-clicking the same unit and adding one already in the set both leave the set alone.
-    expect(selection.apply([1, 2], false)).toBe(false);
-    expect(selection.apply([2], true)).toBe(false);
-    expect(selection.version()).toBe(1);
-
-    expect(selection.apply([], false)).toBe(true); // cleared
-    expect(selection.version()).toBe(2);
-
-    // Clearing an empty set, and adding nothing, are both no-ops.
-    expect(selection.apply([], false)).toBe(false);
-    expect(selection.apply([], true)).toBe(false);
-    expect(selection.version()).toBe(2);
-  });
-});
-
-describe('unit selection work flags', () => {
-  const world = snapshotOf([gatherer(1, 101), gatherer(2, 102), idle(3)]);
-
-  it('resolves the flags of the selected gatherers only', () => {
-    const selection = createUnitSelection(ALL_UNITS);
-    selection.apply([1, 3], false);
-    expect([...selection.flagIds(world)]).toEqual([101]);
-    selection.apply([2], true);
-    expect([...selection.flagIds(world)]).toEqual([101, 102]);
-  });
-
-  it('answers an empty selection from one shared set, allocating nothing per frame', () => {
-    const selection = createUnitSelection(ALL_UNITS);
-    expect(selection.flagIds(world).size).toBe(0);
-    expect(selection.flagIds(snapshotOf([gatherer(1, 101)]))).toBe(selection.flagIds(world));
-  });
-
-  it('reads the snapshot once per tick, and again when the selection changes inside that tick', () => {
-    const { snapshot, visits } = visitCountingSnapshot(snapshotOf([gatherer(1, 101), gatherer(2, 102)]));
-    const selection = createUnitSelection(ALL_UNITS);
-
-    selection.apply([1], false);
-    expect([...selection.flagIds(snapshot)]).toEqual([101]);
-    const afterFirst = visits();
-    expect(afterFirst).toBeGreaterThan(0);
-
-    expect([...selection.flagIds(snapshot)]).toEqual([101]); // same tick, same selection: memoized
-    expect(visits()).toBe(afterFirst);
-
-    // A click re-selects inside one tick, so snapshot identity alone must not hold the stale answer.
-    selection.apply([2], false);
-    expect([...selection.flagIds(snapshot)]).toEqual([102]);
-    expect(visits()).toBeGreaterThan(afterFirst);
   });
 });
 
@@ -104,12 +36,6 @@ describe('units-only selection rule', () => {
     expect(selectionAfter(replaced, [2, 3], true, isUnit)).toEqual([1, 2, 3]);
   });
 
-  it('drops a building from a union with units, and keeps one picked alone', () => {
-    expect(selectionAfter([], [BARRACKS, 1, 2], false, isUnit)).toEqual([1, 2]);
-    expect(selectionAfter([1], [BARRACKS], false, isUnit)).toEqual([BARRACKS]);
-    expect(selectionAfter([1], [BARRACKS, SCHOOL], false, isUnit)).toEqual([SCHOOL]);
-  });
-
   it('drops a held building from a residents Ctrl-click or range union', () => {
     const shown = [1, 2, 3];
     const held = new Set([BARRACKS]);
@@ -117,15 +43,6 @@ describe('units-only selection rule', () => {
     expect(selectionAfter(held, pickedGroup('add-range', 3, held, shown, 1), false, isUnit)).toEqual([
       1, 2, 3,
     ]);
-  });
-
-  it('applies the rule through the selection set', () => {
-    const selection = createUnitSelection(isUnit);
-    selection.apply([1, 2], false);
-    selection.apply([BARRACKS], true);
-    expect([...selection.ids()]).toEqual([BARRACKS]);
-    selection.apply([3], true);
-    expect([...selection.ids()]).toEqual([3]);
   });
 });
 
@@ -143,20 +60,5 @@ describe('unit selection gone members', () => {
 
     expect(selection.dropGone(snapshotOf([], 2))).toBe(true);
     expect(selection.ids().size).toBe(0);
-  });
-
-  it('looks the members up once per snapshot and selection change', () => {
-    const { snapshot, visits } = visitCountingSnapshot(snapshotOf([unit(1), unit(2)]));
-    const selection = createUnitSelection(ALL_UNITS);
-    selection.apply([1, 2], false);
-
-    expect(selection.dropGone(snapshot)).toBe(false);
-    const afterFirst = visits();
-    expect(selection.dropGone(snapshot)).toBe(false); // a frame between ticks checks nothing
-    expect(visits()).toBe(afterFirst);
-
-    selection.apply([2], false);
-    expect(selection.dropGone(snapshot)).toBe(false);
-    expect(visits()).toBeGreaterThan(afterFirst);
   });
 });

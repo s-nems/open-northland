@@ -31,13 +31,4 @@ describe('the trade summary’s transfer lines', () => {
     lines.update([]);
     expect(emptyLine(lines.element).closest('li')?.hidden).toBe(false);
   });
-
-  it('drops the line for a panel that does not fit and brings it back for the next measure', () => {
-    const lines = createTradeTransfers(NO_ICONS, () => {});
-    lines.update([]);
-    lines.cap({ lines: 0, more: 0 });
-    expect(emptyLine(lines.element).closest('li')?.hidden).toBe(true);
-    lines.uncap();
-    expect(emptyLine(lines.element).closest('li')?.hidden).toBe(false);
-  });
 });

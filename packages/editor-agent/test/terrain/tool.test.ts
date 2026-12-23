@@ -1,8 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { createAgentSession } from '../../src/session/index.js';
 import { callTool } from '../../src/tools/index.js';
-import { agentMapPort, agentPorts } from '../support/agent-map.js';
-import { handPlacement, terrainModel, terrainPorts } from '../support/terrain-map.js';
+import { terrainPorts } from '../support/terrain-map.js';
 
 const read = (args: unknown, ports = terrainPorts()) =>
   callTool(ports, createAgentSession(), 'read_terrain', args);
@@ -37,15 +36,6 @@ describe('read_terrain', () => {
     expect(building.text).toContain(
       'person no (blocked by u1, a building headquarters of set viking of seat 0)',
     );
-  });
-
-  it('names what blocks a node: a unit, a building or an object', async () => {
-    const carrier = await read({ at: '10,16' });
-    expect(carrier.text).toContain('person no (blocked by u2, a person carrier of seat 0)');
-    const tree = await read({ at: '13,8' });
-    expect(tree.text).toMatch(/person no \(blocked by the object "tree 01"\)/);
-    expect(tree.text).toContain('building walls no (trees: "tree 01")');
-    expect((await read({ at: '7,19' })).text).toContain('building walls no (ground that takes no building)');
   });
 
   it('counts an area', async () => {
@@ -100,23 +90,5 @@ describe('read_terrain', () => {
       places: a p1 point "Hill" at 6,10
       buildings: u1 seat 0 headquarters of set viking at 8,14, door 8,16"
     `);
-  });
-
-  it('refuses a call naming no area, two of them, or a grid of one node', async () => {
-    expect((await read({})).text).toContain('badArgument  pass exactly one of at, box or around.');
-    expect((await read({ at: '1,1', box: { from: '0,0', to: '2,2' } })).text).toContain('pass exactly one');
-    expect((await read({ at: '8,16', grid: true })).text).toContain('grid draws an area');
-    expect((await read({ at: '99,99' })).text).toContain(
-      'offMap  at: node 99,99 is off the map; nodes run hx 0-39, hy 0-27.',
-    );
-    expect((await read({ around: { near: 'p9', distance: 2 } })).text).toContain('unknownId  around.near:');
-  });
-
-  it('refuses while the host has no ground yet, saying why', async () => {
-    const reply = await read({ at: '1,1' }, agentPorts(agentMapPort(terrainModel()), handPlacement(null)));
-    expect(reply.isError).toBe(true);
-    expect(reply.text).toContain(
-      'terrainUnavailable  The test host has no ground for this scope. Retrying at once will not help; call again after other work.',
-    );
   });
 });

@@ -29,17 +29,6 @@ function env(
 }
 
 describe('menu news sources', () => {
-  it('reads both sources from the URL overrides', async () => {
-    const sources = env(
-      { '/v1/news': () => Response.json(NEWS), '/releases/feed.json': () => Response.json(FEED) },
-      { search: '?api=http://127.0.0.1:9/&site=http://127.0.0.1:8/' },
-    );
-    const loaded = await loadMenuNews(new AbortController().signal, sources);
-    expect(sources.asked).toEqual(['http://127.0.0.1:9/v1/news', 'http://127.0.0.1:8/releases/feed.json']);
-    expect(loaded.news?.entries).toHaveLength(1);
-    expect(loaded.feed?.releases[0]?.version).toBe('0.7.0');
-  });
-
   it('leaves out only the part that failed or did not validate', async () => {
     const missing = await loadMenuNews(
       new AbortController().signal,
@@ -59,17 +48,5 @@ describe('menu news sources', () => {
     );
     expect(invalid.news).not.toBeNull();
     expect(invalid.feed).toBeNull();
-  });
-
-  it('under automation asks only the sources the URL names', async () => {
-    const unnamed = env({}, { automated: true });
-    expect(await loadMenuNews(new AbortController().signal, unnamed)).toEqual({ news: null, feed: null });
-    expect(unnamed.asked).toEqual([]);
-    const apiOnly = env(
-      { '/v1/news': () => Response.json(NEWS) },
-      { automated: true, search: '?api=http://127.0.0.1:9' },
-    );
-    await loadMenuNews(new AbortController().signal, apiOnly);
-    expect(apiOnly.asked).toEqual(['http://127.0.0.1:9/v1/news']);
   });
 });

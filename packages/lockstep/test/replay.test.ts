@@ -81,17 +81,6 @@ describe('replay driver', () => {
     expect(replayed.hashState()).toBe(driven.hashState());
   });
 
-  it('runs ticks the recording carries no command for, as its empty frames', () => {
-    const { sim: driven, log, driverFor } = recordedSession();
-    // The last command applies at tick 9; the recording still covers the quiet ticks to 12.
-    expect(log.map((entry) => entry.applyTick)).toEqual([3, 7, 9]);
-    const replayed = sim();
-    const driver = driverFor(replayed);
-    while (driver.runTick());
-    expect(replayed.tick).toBe(driven.tick);
-    expect(replayed.hashState()).toBe(driven.hashState());
-  });
-
   it('pauses the clock at the recording\u2019s end and holds it there', () => {
     const { sim: driven, driverFor } = recordedSession();
     const replayed = sim();

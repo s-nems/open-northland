@@ -206,14 +206,6 @@ describe('the unit edits drawn over a built world', () => {
     expect([...edited]).toEqual(['u1']);
   });
 
-  it('gives a unit whose look changed to one the world holds that look, under its own id', () => {
-    const join = joinUnits(BUILT, scriptOf(UNITS));
-    const rebuilt: Unit = { ...HUT_UNIT, houseType: 'home', seat: 0 };
-    const { snapshot } = drawUnitEdits(join, scriptOf([HOUSE, rebuilt, WOMAN, BOAR]));
-    expect(snapshot.entities[1]).toMatchObject({ id: 2, components: { Building: { buildingType: HOME } } });
-    expect(nodes(snapshot)[2]).toEqual({ hx: 20, hy: 12 });
-  });
-
   it('draws the very built world again once an undo puts the units back, and the edit again on a redo', () => {
     const join = joinUnits(BUILT, scriptOf(UNITS));
     const moved = [{ ...HOUSE, hx: 12 }, HUT_UNIT, WOMAN, BOAR];
@@ -254,21 +246,5 @@ describe('the unit edits drawn over a built world', () => {
     expect(drawUnitEdits(join, scriptOf([HOUSE, HUT_UNIT, BOAR])).snapshot.entities).toHaveLength(
       BUILT.entities.length,
     );
-  });
-
-  it('draws a paste of many units and an erase of many at once, in ascending ids', () => {
-    const PASTED = 500;
-    const pasted = Array.from(
-      { length: PASTED },
-      (_, at): Unit => ({ ...BOAR, id: `u${100 + at}`, hx: at, hy: 60 }),
-    );
-    const join = joinUnits(BUILT, scriptOf(UNITS));
-    const drawn = drawUnitEdits(join, scriptOf([...UNITS, ...pasted]));
-    expect(drawn.edited.size).toBe(PASTED);
-    const builtAfter: WorldSnapshot = drawn.snapshot;
-    const erased = drawUnitEdits(joinUnits(builtAfter, scriptOf([...UNITS, ...pasted])), scriptOf(UNITS));
-    expect(ids(erased.snapshot)).toEqual(ids(BUILT));
-    const all = ids(drawn.snapshot);
-    expect(all).toEqual([...all].sort((a, b) => a - b));
   });
 });

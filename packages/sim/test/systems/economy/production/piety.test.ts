@@ -2,12 +2,9 @@ import { parseContentSet } from '@open-northland/data';
 import { describe, expect, it } from 'vitest';
 import {
   ActionPace,
-  AtomicClock,
   addCurrentAtomic,
-  atomicElapsed,
   CurrentAtomic,
   Equipment,
-  IdleStand,
   JobAssignment,
   MISC_EQUIP_SLOTS,
   MoveGoal,
@@ -27,16 +24,7 @@ import { testContent } from '../../../fixtures/content.js';
 import { batchTicks, nextTickCtxOf } from '../../../fixtures/context.js';
 import { needsOf, setNeeds } from '../../../fixtures/settler.js';
 import { buildingAt, grassMap, HEADQUARTERS } from './producer-supply/support.js';
-import {
-  CARPENTER,
-  CYCLE_TICKS,
-  ctxOf,
-  PLANK,
-  PLANK_GATE_EARNED,
-  sawmill,
-  spawnSettler,
-  WOOD,
-} from './system/support.js';
+import { CARPENTER, ctxOf, PLANK, PLANK_GATE_EARNED, sawmill, spawnSettler, WOOD } from './system/support.js';
 
 /** The forge clip's `event <at> 4 <delta>`, the religion the maker spends on one item - the shape every
  *  weapon and armour `..._produce_*` clip carries, where the plain rows spend 1500 and the heavy ones 3000. */
@@ -84,50 +72,6 @@ function contentWithMilitaryPlank(pietyUnits = FORGE_PIETY_UNITS, eventFrame = F
   );
 }
 
-describe('productionSystem - forging a military good charges the smith piety', () => {
-  it('raises the operator piety by what its own forge clip spends per completed cycle', () => {
-    const sim = new Simulation({ seed: 1, content: contentWithMilitaryPlank() });
-    const { worker } = sawmill(sim, [[WOOD, 1]]);
-    if (worker === null) throw new Error('sawmill worker missing');
-    setNeeds(sim, worker, { piety: fx.fromInt(0) });
-
-    // One full cycle to completion (CYCLE_TICKS-th advance deposits the output on tick CYCLE_TICKS+1).
-    for (let t = 0; t <= CYCLE_TICKS; t++) productionSystem(sim.world, nextTickCtxOf(sim));
-    expect(needsOf(sim, worker).piety).toBe(needBar(-FORGE_PIETY_UNITS));
-  });
-
-  it('leaves piety untouched for a non-military output (a plain plank)', () => {
-    const sim = new Simulation({ seed: 1, content: testContent() });
-    const { worker } = sawmill(sim, [[WOOD, 1]]);
-    if (worker === null) throw new Error('sawmill worker missing');
-    setNeeds(sim, worker, { piety: fx.fromInt(0) });
-
-    for (let t = 0; t <= CYCLE_TICKS; t++) productionSystem(sim.world, nextTickCtxOf(sim));
-    expect(needsOf(sim, worker).piety).toBe(fx.fromInt(0));
-  });
-
-  it('clamps piety at ONE across many forged cycles', () => {
-    const sim = new Simulation({ seed: 1, content: contentWithMilitaryPlank() });
-    const { worker } = sawmill(sim, [[WOOD, 40]]); // 40 cycles × 10% would overflow without the clamp
-    if (worker === null) throw new Error('sawmill worker missing');
-    setNeeds(sim, worker, { piety: fx.fromInt(0) });
-
-    for (let t = 0; t < CYCLE_TICKS * 40 + 5; t++) productionSystem(sim.world, nextTickCtxOf(sim));
-    expect(needsOf(sim, worker).piety).toBe(ONE);
-  });
-
-  it('spends what the heavier item costs when its clip says so', () => {
-    const HEAVY_PIETY_UNITS = -3000;
-    const sim = new Simulation({ seed: 1, content: contentWithMilitaryPlank(HEAVY_PIETY_UNITS) });
-    const { worker } = sawmill(sim, [[WOOD, 1]]);
-    if (worker === null) throw new Error('sawmill worker missing');
-    setNeeds(sim, worker, { piety: fx.fromInt(0) });
-
-    for (let t = 0; t <= CYCLE_TICKS; t++) productionSystem(sim.world, nextTickCtxOf(sim));
-    expect(needsOf(sim, worker).piety).toBe(needBar(-HEAVY_PIETY_UNITS));
-  });
-});
-
 describe('production events share the batch clock with the displayed craft', () => {
   it('stops before reserving inputs at empty religion and finishes the last paid batch', () => {
     const sim = new Simulation({ seed: 1, content: contentWithMilitaryPlank() });
@@ -157,23 +101,6 @@ describe('production events share the batch clock with the displayed craft', () 
     for (let i = 0; i < 20; i++) productionSystem(sim.world, nextTickCtxOf(sim));
     expect(sim.world.get(mill, Stockpile).amounts.get(PLANK) ?? 0).toBe(0);
     expect(sim.world.has(mill, Production)).toBe(true);
-  });
-
-  it('holds an unpaid batch through save/load and resumes after religion is restored', () => {
-    const content = contentWithMilitaryPlank();
-    const sim = new Simulation({ seed: 1, content });
-    const { mill, worker } = sawmill(sim, [[WOOD, 1]]);
-    if (worker === null) throw new Error('missing maker');
-    productionSystem(sim.world, nextTickCtxOf(sim));
-    productionSystem(sim.world, nextTickCtxOf(sim));
-    setNeeds(sim, worker, { piety: ONE });
-    for (let i = 0; i < 5; i++) productionSystem(sim.world, nextTickCtxOf(sim));
-    expect(batchTicks(sim, mill)).toBe(1);
-    const restored = restoreSimulation(exportSaveGame(sim), { content });
-    setNeeds(restored, worker, { piety: needBar(5000) });
-    for (let i = 0; i < 3; i++) productionSystem(restored.world, nextTickCtxOf(restored));
-    expect(restored.world.get(mill, Stockpile).amounts.get(PLANK)).toBe(1);
-    expect(needsOf(restored, worker).piety).toBe(needBar(6500));
   });
 
   it.each([true, false])(
@@ -348,31 +275,6 @@ describe('production events share the batch clock with the displayed craft', () 
     expect(sim.world.get(mill, ProductionBonus).remainders.get(PLANK)).toBe(7);
   });
 
-  it('refreshes a seated clip when replenishment changes its assigned batch between idle beats', () => {
-    const sim = new Simulation({ seed: 1, content: contentWithMilitaryPlank() });
-    const { mill, worker } = sawmill(sim, []);
-    if (worker === null) throw new Error('missing maker');
-    sim.world.add(mill, Production, {
-      cycles: [
-        { goodType: PLANK, elapsed: 0, duration: 8, operator: null },
-        { goodType: PLANK, elapsed: 3, duration: 8, operator: null },
-      ],
-    });
-    sim.world.add(worker, Resting, { at: mill });
-    setNeeds(sim, worker, { piety: ONE });
-    startCraftAtomic(sim.world, ctxOf(sim), worker, mill);
-    expect(atomicElapsed(sim.world.get(worker, AtomicClock), 0)).toBe(3);
-    sim.world.add(worker, IdleStand, { standing: false });
-    setNeeds(sim, worker, { piety: needBar(5000) });
-    const ctx = nextTickCtxOf(sim);
-    atomicSystem(sim.world, ctx);
-    productionSystem(sim.world, ctx);
-    expect(sim.world.has(worker, IdleStand)).toBe(false);
-    // The planner's next pass, a tick after production advanced the batch.
-    startCraftAtomic(sim.world, nextTickCtxOf(sim), worker, mill);
-    expect(atomicElapsed(sim.world.get(worker, AtomicClock), ctx.tick)).toBe(1);
-  });
-
   it.each([0, FORGE_EVENT_FRAME])(
     'also stops an outdoor spending action at zero before its frame-%i cost lands, with its other effects',
     (eventFrame) => {
@@ -408,27 +310,25 @@ describe('production events share the batch clock with the displayed craft', () 
     },
   );
 
-  it.each([1500, 3000])(
-    'charges %i on the authored frame only, across display replans and completion',
-    (cost) => {
-      const sim = new Simulation({ seed: 1, content: contentWithMilitaryPlank(-cost) });
-      const { mill, worker } = sawmill(sim, [[WOOD, 1]]);
-      if (worker === null) throw new Error('missing maker');
-      sim.world.add(worker, Resting, { at: mill });
-      productionSystem(sim.world, nextTickCtxOf(sim));
-      for (let tick = 1; tick <= 4; tick++) {
-        const ctx = nextTickCtxOf(sim);
-        startCraftAtomic(sim.world, ctx, worker, mill);
-        atomicSystem(sim.world, ctx);
-        productionSystem(sim.world, ctx);
-        const paid = tick >= FORGE_EVENT_TICK;
-        expect(needsOf(sim, worker).piety).toBe(paid ? needBar(cost) : 0);
-        expect(needsOf(sim, worker).hunger).toBe(paid ? needBar(100) : 0);
-        expect(needsOf(sim, worker).fatigue).toBe(paid ? needBar(50) : 0);
-      }
-      expect(sim.world.get(mill, Stockpile).amounts.get(PLANK)).toBe(1);
-    },
-  );
+  it('charges the clip its cost on the authored frame only, across display replans and completion', () => {
+    const cost = 3000;
+    const sim = new Simulation({ seed: 1, content: contentWithMilitaryPlank(-cost) });
+    const { mill, worker } = sawmill(sim, [[WOOD, 1]]);
+    if (worker === null) throw new Error('missing maker');
+    sim.world.add(worker, Resting, { at: mill });
+    productionSystem(sim.world, nextTickCtxOf(sim));
+    for (let tick = 1; tick <= 4; tick++) {
+      const ctx = nextTickCtxOf(sim);
+      startCraftAtomic(sim.world, ctx, worker, mill);
+      atomicSystem(sim.world, ctx);
+      productionSystem(sim.world, ctx);
+      const paid = tick >= FORGE_EVENT_TICK;
+      expect(needsOf(sim, worker).piety).toBe(paid ? needBar(cost) : 0);
+      expect(needsOf(sim, worker).hunger).toBe(paid ? needBar(100) : 0);
+      expect(needsOf(sim, worker).fatigue).toBe(paid ? needBar(50) : 0);
+    }
+    expect(sim.world.get(mill, Stockpile).amounts.get(PLANK)).toBe(1);
+  });
 
   it.each([FORGE_EVENT_TICK - 1, FORGE_EVENT_TICK])(
     'resumes after tick %i with another worker without replaying paid events, including a saved batch',

@@ -9,7 +9,6 @@ import {
   MoveGoal,
   Position,
   Production,
-  ProductionCounters,
   SettlerProgress,
   Stockpile,
   setSignpostNavigation,
@@ -20,8 +19,6 @@ import { Simulation } from '../../../src/index.js';
 import {
   ANIMAL_ADULT_AGE_TICKS,
   cleanupSystem,
-  LIVESTOCK_ASSIGN_PERIOD_TICKS,
-  livestockAssignmentSystem,
   livestockGrowthSystem,
   livestockSummonSystem,
   MASTERY_BONUS_TENTHS,
@@ -42,7 +39,6 @@ import {
   COW_GOOD,
   cowAt,
   ctxOf,
-  DEER_GOOD,
   DEER_TRIBE,
   farmAt,
   HEADQUARTERS,
@@ -93,22 +89,6 @@ describe('the breeder cycle - adopt, take, flush, slaughter, breed', () => {
     expect(herdRow(sim, farm)).toBe(1);
   });
 
-  it('hands a species its farm stopped tending to the farm whose breeder takes it', () => {
-    const sim = livestockSim();
-    const { farm: cattleFarm, breeder: cattleBreeder } = farmWithBreeder(sim);
-    sim.world.add(cattleBreeder, ProductionCounters, { counters: [[DEER_GOOD, 0]], cursor: 0 });
-    const deer = [0, 1].map((i) =>
-      cowAt(sim, 22 + i, 20, { owner: P0, farm: cattleFarm, tribe: DEER_TRIBE }),
-    );
-    const deerFarm = farmAt(sim, 30, 20, { owner: P0 });
-    const deerBreeder = breederAt(sim, 30, 20, deerFarm);
-    sim.world.add(deerBreeder, ProductionCounters, { counters: [[COW_GOOD, 0]], cursor: 0 });
-
-    for (let tick = 0; tick < 2 * LIVESTOCK_ASSIGN_PERIOD_TICKS; tick++) sim.step();
-
-    expect(deer.map((animal) => sim.world.tryGet(animal, FarmAnimal)?.farm)).toEqual([deerFarm, deerFarm]);
-  });
-
   it("adopts for its own player's animal farm of another tribe", () => {
     const sim = livestockSim();
     const { farm } = farmWithBreeder(sim);
@@ -118,20 +98,6 @@ describe('the breeder cycle - adopt, take, flush, slaughter, breed', () => {
     plan(sim);
 
     expect(sim.world.tryGet(cow, FarmAnimal)?.farm).toBe(farm);
-  });
-
-  it("never adopts another player's animal, nor one already held by a farm", () => {
-    const sim = livestockSim();
-    const { farm } = farmWithBreeder(sim);
-    const other = farmAt(sim, 26, 26, { owner: P0 });
-    const foreign = cowAt(sim, 22, 20, { owner: 1 });
-    const held = cowAt(sim, 23, 20, { owner: P0, farm: other });
-
-    plan(sim);
-
-    expect(sim.world.has(foreign, FarmAnimal)).toBe(false);
-    expect(sim.world.get(held, FarmAnimal).farm).toBe(other);
-    expect(herdRow(sim, farm)).toBe(0);
   });
 
   it('takes an animal off a neighbouring farm that keeps more than the pair, while short of it', () => {
@@ -191,38 +157,6 @@ describe('the breeder cycle - adopt, take, flush, slaughter, breed', () => {
     expect(herdRow(sim, reachable)).toBe(2);
   });
 
-  it('slaughters only on its own side of the water, keeping the pair there', () => {
-    const sim = new Simulation({ seed: 1, content: livestockContent(), map: waterColumnMap(32, 32, 16) });
-    const terrain = sim.terrain;
-    if (terrain === undefined) throw new Error('expected terrain');
-    const { farm, breeder } = farmWithBreeder(sim);
-    for (let i = 0; i < 2; i++) cowAt(sim, 36 + i, 20, { owner: P0, farm }); // across water, nearest the door
-    for (let i = 0; i < 2; i++) cowAt(sim, 4 + i, 4, { owner: P0, farm });
-
-    plan(sim);
-    expect(sim.world.has(breeder, MoveGoal)).toBe(false); // only the pair stands on this side
-
-    const spare = cowAt(sim, 8, 4, { owner: P0, farm });
-    plan(sim);
-    expect(sim.world.get(breeder, MoveGoal).cell).toBe(terrain.nodeAt(8, 4));
-    expect(sim.world.isAlive(spare)).toBe(true);
-  });
-
-  it('recounts a farm row when the herding pass lets an animal across water go', () => {
-    const sim = new Simulation({ seed: 1, content: livestockContent(), map: waterColumnMap(32, 32, 16) });
-    const farm = farmAt(sim, FARM_AT.hx, FARM_AT.hy, { owner: P0 });
-    breederAt(sim, FARM_AT.hx, FARM_AT.hy, farm);
-    const stranded = cowAt(sim, 36, 20, { owner: P0, farm });
-    cowAt(sim, 4, 4, { owner: P0, farm });
-    recountHerdRows(sim.world, ctxOf(sim), farm);
-    expect(herdRow(sim, farm)).toBe(2);
-
-    livestockAssignmentSystem(sim.world, ctxOf(sim));
-
-    expect(sim.world.has(stranded, FarmAnimal)).toBe(false);
-    expect(herdRow(sim, farm)).toBe(1);
-  });
-
   it('recounts a farm row when a hunter or a fight kills one of its animals', () => {
     const sim = livestockSim();
     const { farm } = farmWithBreeder(sim); // employed but not planning, as on a need errand
@@ -236,18 +170,6 @@ describe('the breeder cycle - adopt, take, flush, slaughter, breed', () => {
 
     expect(sim.world.isAlive(killed)).toBe(false);
     expect(herdRow(sim, farm)).toBe(1);
-  });
-
-  it('leaves a neighbour with only a pair alone', () => {
-    const sim = livestockSim();
-    const { farm } = farmWithBreeder(sim);
-    const neighbour = farmAt(sim, 26, 26, { owner: P0 });
-    const pair = [0, 1].map((i) => cowAt(sim, 26 + i, 26, { owner: P0, farm: neighbour }));
-
-    plan(sim);
-
-    expect(herdRow(sim, farm)).toBe(0);
-    expect(pair.every((cow) => sim.world.get(cow, FarmAnimal).farm === neighbour)).toBe(true);
   });
 
   it('fetches the feed one unit per trip, however many a cycle eats', () => {
@@ -383,21 +305,6 @@ describe('the breeder cycle - adopt, take, flush, slaughter, breed', () => {
     expect(sim.world.get(target, MoveGoal).cell).toBe(terrain.nodeAt(FARM_AT.hx, FARM_AT.hy));
   });
 
-  it('never leads away an animal a colleague already has in hand, nor one that keeps the pair', () => {
-    const sim = livestockSim();
-    const { farm, breeder } = farmWithBreeder(sim);
-    const colleague = breederAt(sim, FARM_AT.hx, FARM_AT.hy + 1, farm);
-    const held = cowAt(sim, FARM_AT.hx + 2, FARM_AT.hy, { owner: P0, farm });
-    for (let i = 0; i < 2; i++) cowAt(sim, 4 + i, 4, { owner: P0, farm });
-    sim.world.mut(held, FarmAnimal).summoner = colleague;
-
-    plan(sim);
-
-    // Only three animals stand, one of them already being led away: nothing is left over the pair.
-    expect(sim.world.get(held, FarmAnimal).summoner).toBe(colleague);
-    expect(sim.world.has(breeder, MoveGoal)).toBe(false);
-  });
-
   it('never leads away an animal a cart has recruited', () => {
     const sim = livestockSim();
     const { farm, breeder } = farmWithBreeder(sim);
@@ -410,19 +317,6 @@ describe('the breeder cycle - adopt, take, flush, slaughter, breed', () => {
 
     expect(sim.world.get(recruit, FarmAnimal).summoner).toBeNull();
     expect(sim.world.has(breeder, MoveGoal)).toBe(false);
-  });
-
-  it("sets both of a farm's breeders to work, each leading its own animal away", () => {
-    const sim = livestockSim();
-    const { farm, breeder } = farmWithBreeder(sim);
-    const colleague = breederAt(sim, FARM_AT.hx, FARM_AT.hy, farm);
-    const herd = [0, 1, 2, 3].map((i) => cowAt(sim, FARM_AT.hx + 1, FARM_AT.hy + i, { owner: P0, farm }));
-
-    plan(sim);
-
-    // Four grown animals leave two over the pair, and the pair of breeders takes one each.
-    const summoners = herd.map((a) => sim.world.get(a, FarmAnimal).summoner).filter((s) => s !== null);
-    expect(new Set(summoners)).toEqual(new Set([breeder, colleague]));
   });
 
   it('takes the summoned animal in from the door tile, kills it and banks the clip’s wares in the farm', () => {

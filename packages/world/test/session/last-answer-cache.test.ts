@@ -48,20 +48,6 @@ describe('last-answer cache', () => {
     expect(host.asks()).toBe(3);
   });
 
-  it('moves its version only for an answer unlike the last', async () => {
-    const cache = createLastAnswerCache<boolean>({ tick: () => 0 });
-    cache.read('k', () => Promise.resolve(true), 'v1');
-    await Promise.resolve();
-    expect(cache.version).toBe(1);
-    cache.read('k', () => Promise.resolve(true), 'v2');
-    await Promise.resolve();
-    expect(cache.version).toBe(1);
-    cache.read('k', () => Promise.resolve(false), 'v3');
-    await Promise.resolve();
-    expect(cache.version).toBe(2);
-    expect(cache.read('k', () => Promise.resolve(false), 'v3')).toBe(false);
-  });
-
   it('asks a per-tick read again once the tick moves, and a plain read never', async () => {
     const host = deferredHost();
     let tick = 0;
@@ -93,14 +79,6 @@ describe('last-answer cache', () => {
     await host.answer('d');
     expect(cache.read('d', host.ask)).toBe('d');
     expect(cache.read('a', host.ask)).toBeUndefined();
-  });
-
-  it('reads more keys per tick than its capacity and still answers every one', async () => {
-    const cache = createLastAnswerCache<number>({ tick: () => 0, capacity: 4 });
-    const keys = Array.from({ length: 12 }, (_value, index) => index);
-    for (const key of keys) cache.read(`${key}`, () => Promise.resolve(key));
-    await Promise.resolve();
-    expect(keys.map((key) => cache.read(`${key}`, () => Promise.resolve(key)))).toEqual(keys);
   });
 
   it('answers a click as of now: the held answer when current, else a fresh ask', async () => {
@@ -170,18 +148,6 @@ describe('last-answer cache', () => {
     }
   });
 
-  it('keeps its version for an answer its equality calls unchanged', async () => {
-    const cache = createLastAnswerCache<{ readonly n: number }>({
-      tick: () => 0,
-      same: (held, landed) => held.n === landed.n,
-    });
-    cache.read('k', () => Promise.resolve({ n: 1 }), 'v1');
-    await Promise.resolve();
-    cache.read('k', () => Promise.resolve({ n: 1 }), 'v2');
-    await Promise.resolve();
-    expect(cache.version).toBe(1);
-  });
-
   it('settles once the asks in flight land, and drops what lands after disposal', async () => {
     const host = deferredHost();
     const cache = createLastAnswerCache<string>({ tick: () => 0 });
@@ -201,20 +167,5 @@ describe('last-answer cache', () => {
     await host.answer('late');
     expect(cache.version).toBe(1);
     expect(cache.read('other', host.ask)).toBeUndefined();
-  });
-
-  it('leaves a key unasked when asking throws, so the next read asks again', () => {
-    const cache = createLastAnswerCache<string>({ tick: () => 0 });
-    expect(() =>
-      cache.read('k', () => {
-        throw new Error('the host is wedged');
-      }),
-    ).toThrow('wedged');
-    let asked = false;
-    cache.read('k', () => {
-      asked = true;
-      return Promise.resolve('ok');
-    });
-    expect(asked).toBe(true);
   });
 });

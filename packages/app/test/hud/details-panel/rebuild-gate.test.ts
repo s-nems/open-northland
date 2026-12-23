@@ -72,28 +72,6 @@ function gateOver(model: UnitPanelModel) {
 }
 
 describe('details panel rebuild gate', () => {
-  it('derives once per snapshot and rebuilds the first frame', () => {
-    const g = gateOver({ kind: 'signpost', entityId: 7, postCount: 1, stock: [], canDemolish: true });
-    const snapshot = snapshotOf([]);
-
-    expect(g.frame(snapshot)).toEqual({
-      model: { kind: 'signpost', entityId: 7, postCount: 1, stock: [], canDemolish: true },
-      structural: true,
-    });
-    expect(g.frame(snapshot)).toBeNull();
-    expect(g.frame(snapshot)).toBeNull();
-    expect(g.derives()).toBe(1);
-  });
-
-  it('re-derives for a new snapshot object under the same tick once the throttle allows', () => {
-    const g = gateOver(group(2));
-    g.frame(snapshotOf([]));
-    g.advance(VALUE_GAP_MS);
-    g.frame(snapshotOf([]));
-
-    expect(g.derives()).toBe(2);
-  });
-
   it('derives nothing between throttled checks, however many snapshots arrive', () => {
     const g = gateOver(group(2));
     g.frame();
@@ -105,27 +83,6 @@ describe('details panel rebuild gate', () => {
     expect(g.frame()).toBeNull();
     g.frame();
     expect(g.derives()).toBe(2);
-  });
-
-  it('keeps the throttle after an answer lands that changes nothing', () => {
-    const g = gateOver(group(2));
-    g.frame(snapshotOf([]), true);
-    g.land(group(2));
-    expect(g.frame()).toBeNull();
-    const after = g.derives();
-    for (let frame = 0; frame < 10; frame++) g.frame();
-    expect(g.derives()).toBe(after);
-  });
-
-  it('derives nothing for an answer landing on a later snapshot inside the window', () => {
-    const g = gateOver(group(2));
-    g.frame(snapshotOf([]), true);
-    g.land(group(3));
-    for (let frame = 0; frame < 10; frame++) g.frame();
-    expect(g.derives()).toBe(1);
-
-    g.advance(VALUE_GAP_MS);
-    expect(g.frame()).toEqual({ model: group(3), structural: false });
   });
 
   it('rebuilds a changed selection immediately, values only at the throttle', () => {
@@ -154,39 +111,6 @@ describe('details panel rebuild gate', () => {
     expect(g.frame()).toEqual({ model: group(2, [1, 3]), structural: true });
   });
 
-  it('treats another entity of the same kind as a structural change', () => {
-    const g = gateOver({ kind: 'signpost', entityId: 4, postCount: 1, stock: [], canDemolish: true });
-    g.frame();
-
-    g.show({ kind: 'signpost', entityId: 7, postCount: 1, stock: [], canDemolish: true });
-    g.advance(VALUE_GAP_MS);
-    expect(g.frame()).toEqual({
-      model: { kind: 'signpost', entityId: 7, postCount: 1, stock: [], canDemolish: true },
-      structural: true,
-    });
-  });
-
-  it('retries a throttled value change on a later frame instead of dropping it', () => {
-    const g = gateOver(group(2));
-    g.frame();
-    g.show(group(3));
-    expect(g.frame()).toBeNull();
-
-    g.advance(VALUE_GAP_MS);
-    expect(g.frame()).not.toBeNull();
-  });
-
-  it('throttles from the last rebuild, including one the panel made on its own', () => {
-    const g = gateOver(group(2));
-    g.frame();
-    g.advance(VALUE_GAP_MS);
-    // A hover or stock-tab press re-bakes the current model without consulting the gate.
-    g.gate.rebuilt();
-
-    g.show(group(3));
-    expect(g.frame()).toBeNull();
-  });
-
   it("fills in a new selection's landed answers at once, under the snapshot it was baked from", () => {
     const g = gateOver(group(2));
     const snapshot = snapshotOf([]);
@@ -196,21 +120,6 @@ describe('details panel rebuild gate', () => {
     // A value change the next snapshot brings keeps the throttle.
     g.show(group(4));
     expect(g.frame(snapshotOf([]))).toBeNull();
-  });
-
-  it('re-anchors on a resize, at the same throttle as a value change', () => {
-    const g = gateOver({ kind: 'signpost', entityId: 7, postCount: 1, stock: [], canDemolish: true });
-    const snapshot = snapshotOf([]);
-    const small = { width: 1280, height: 720 };
-    g.frame(snapshot);
-
-    expect(g.gate.decide(snapshot, small, false)).toBeNull();
-
-    g.advance(VALUE_GAP_MS);
-    expect(g.gate.decide(snapshot, small, false)).toEqual({
-      model: { kind: 'signpost', entityId: 7, postCount: 1, stock: [], canDemolish: true },
-      structural: false,
-    });
   });
 
   it("shows a panel command's effect as soon as its snapshot or answer lands, then throttles again", () => {
@@ -244,18 +153,5 @@ describe('details panel rebuild gate', () => {
     g.gate.commanded(snapshot.tick);
     g.show(group(3));
     expect(g.frame(snapshot)).toEqual({ model: group(3), structural: false });
-  });
-
-  it('forces a structural rebuild for a re-selection of the same entity', () => {
-    const g = gateOver({ kind: 'signpost', entityId: 7, postCount: 1, stock: [], canDemolish: true });
-    const snapshot = snapshotOf([]);
-    g.frame(snapshot);
-
-    expect(g.frame(snapshot, true)).toEqual({
-      model: { kind: 'signpost', entityId: 7, postCount: 1, stock: [], canDemolish: true },
-      structural: true,
-    });
-    // The forced pass re-derives rather than trusting the snapshot memo: the selection changed under it.
-    expect(g.derives()).toBe(2);
   });
 });

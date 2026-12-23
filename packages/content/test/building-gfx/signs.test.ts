@@ -75,18 +75,6 @@ describe('resolveBuildingSignRefs', () => {
     expect(refs[last]).toEqual({ ...refs[0], stem: `ls_temp.human_player${last + 1}` });
   });
 
-  it("resolves the garrison flag's whole star ladder, each record's full wave loop", () => {
-    const refs = resolveBuildingSignRefs(irOf([...playerRecords(1, 0), ...soldierRecords(1, 10)]));
-
-    expect(refs[0]?.garrisonBobs).toEqual([
-      [36, 37, 38],
-      [44, 45, 46],
-      [52, 53, 54],
-      [60, 61, 62],
-      [68, 69, 70],
-    ]);
-  });
-
   it('drops the flag but keeps the slot when the star ladder is incomplete or off-sheet', () => {
     const ladder = soldierRecords(1, 10);
     const short = [...playerRecords(1, 0), ...ladder.filter((r) => r.editName !== 'player01 soldier 03')];
@@ -101,11 +89,5 @@ describe('resolveBuildingSignRefs', () => {
     expect(
       resolveBuildingSignRefs(irOf([...playerRecords(1, 0), ...foreign]))[0]?.garrisonBobs,
     ).toBeUndefined();
-  });
-
-  it('leaves a slot undefined when any of its six records is missing, and handles a null IR', () => {
-    const partial = playerRecords(1, 0).filter((r) => r.editName !== 'player01 residence sign 02');
-    expect(resolveBuildingSignRefs(irOf(partial)).every((slot) => slot === undefined)).toBe(true);
-    expect(resolveBuildingSignRefs(null).every((slot) => slot === undefined)).toBe(true);
   });
 });

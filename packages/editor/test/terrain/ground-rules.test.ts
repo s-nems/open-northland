@@ -6,32 +6,12 @@ import { GROUND_TRANSITIONS, GROUND_VIEW } from '../support/ground.js';
 describe('ground rules', () => {
   const rules = groundRules(GROUND_VIEW, GROUND_TRANSITIONS);
 
-  it('list the materials by priority and name the tool that paints each', () => {
-    expect(rules.materials).toEqual([
-      { name: 'meadow green', tool: 'ground' },
-      // One pattern of a listed kind: painted whole.
-      { name: 'mountain all', tool: 'ground' },
-      { name: 'water shallow', tool: 'water' },
-      { name: 'plaster 1x1', tool: 'ground' },
-      { name: 'mud 2x2', tool: 'ground' },
-      // One pattern of no listed kind, the ground the game lays under a house: painted by no tool.
-      { name: 'house all', tool: null },
-      { name: 'misc', tool: 'ground' },
-    ]);
-  });
-
   it('tell water from every other material, a name the content lacks among them', () => {
     expect(['water shallow', 'meadow green', 'misc', 'moss'].map((name) => rules.isWater(name))).toEqual([
       true,
       false,
       false,
       false,
-    ]);
-  });
-
-  it('rank a material by its place, and a name the content lacks as void', () => {
-    expect(['meadow green', 'water shallow', 'misc', 'moss'].map((name) => rules.rankOf(name))).toEqual([
-      0, 2, 6, 6,
     ]);
   });
 

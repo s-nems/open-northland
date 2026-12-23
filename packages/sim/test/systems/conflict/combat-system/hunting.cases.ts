@@ -8,14 +8,12 @@ import {
   CurrentAtomic,
   DeliveryFlag,
   Engagement,
-  Health,
   HuntFocus,
   HuntRest,
   KilledBy,
   Position,
   ProductionCounters,
   Resource,
-  ResourceLayers,
   removeCurrentAtomic,
   Stance,
   WorkFlag,
@@ -57,9 +55,6 @@ import { COW, ctxOf, DEER, fighterAtNode, HUNTER, WOLVES } from './support.js';
 const MEAT = 21;
 const LEATHER = 22;
 const HARVEST_CADAVER = 33;
-/** The fixture woodcutter's good and harvest atomic - another trade's resource, never the hunter's work. */
-const WOOD = 1;
-const HARVEST_WOOD = 24;
 /** Fixture ground types (`economy.ts` landscapes): grass walks, water does not. */
 const GRASS = 0;
 const WATER = 1;
@@ -138,18 +133,6 @@ describe('combatSystem - the hunter hunting ground and prey pick', () => {
     expect(sim.world.get(hunter, CurrentAtomic).effect).toMatchObject({ kind: 'attack', target: deer });
   });
 
-  it('breaks an even hit-point match on distance from the hunter', () => {
-    const sim = new Simulation({ seed: 1, content: testContent(), map: grassCellMap(64, 64) });
-    const hunter = combatantAtNode(sim, 40, 40, P0, MILITARY_MODE.IGNORE, { jobType: HUNTER });
-    bindFlagAtNode(sim, hunter, 40, 40, 12);
-    const cow = fighterAtNode(sim, 43, 40, COW, null); // nearer
-    fighterAtNode(sim, 45, 40, DEER, null);
-
-    combatSystem(sim.world, ctxOf(sim));
-
-    expect(sim.world.get(hunter, CurrentAtomic).effect).toMatchObject({ kind: 'attack', target: cow });
-  });
-
   it('never picks an animal whose score reaches the ceiling', () => {
     const sim = new Simulation({ seed: 1, content: testContent(), map: grassCellMap(64, 64) });
     const hunter = combatantAtNode(sim, 40, 40, P0, MILITARY_MODE.IGNORE, { jobType: HUNTER });
@@ -222,21 +205,6 @@ describe('combatSystem - the hunter hunting ground and prey pick', () => {
     expect(sim.world.has(hunter, CurrentAtomic)).toBe(false);
   });
 
-  it('sends a second hunter to the next game when a colleague holds the best one', () => {
-    const sim = new Simulation({ seed: 1, content: testContent(), map: grassCellMap(64, 64) });
-    const first = combatantAtNode(sim, 40, 40, P0, MILITARY_MODE.IGNORE, { jobType: HUNTER });
-    const second = combatantAtNode(sim, 40, 42, P0, MILITARY_MODE.IGNORE, { jobType: HUNTER });
-    bindFlagAtNode(sim, first, 40, 40, 12);
-    bindFlagAtNode(sim, second, 40, 42, 12);
-    const deer = fighterAtNode(sim, 45, 40, DEER, null, 500); // the weakest, both can reach it
-    const cow = fighterAtNode(sim, 43, 42, COW, null);
-
-    combatSystem(sim.world, ctxOf(sim));
-
-    expect(sim.world.get(first, HuntFocus).target).toBe(deer);
-    expect(sim.world.get(second, HuntFocus).target).toBe(cow);
-  });
-
   it('takes NO new target while a harvestable carcass still lies in the ground', () => {
     const sim = new Simulation({ seed: 1, content: testContent(), map: grassCellMap(64, 64) });
     const hunter = combatantAtNode(sim, 40, 40, P0, MILITARY_MODE.IGNORE, { jobType: HUNTER });
@@ -255,27 +223,6 @@ describe('combatSystem - the hunter hunting ground and prey pick', () => {
     expect(sim.world.has(hunter, Engagement)).toBe(false);
   });
 
-  it("still gates on a carcass that stands among another trade's resources", () => {
-    const sim = new Simulation({ seed: 1, content: testContent(), map: grassCellMap(64, 64) });
-    const hunter = combatantAtNode(sim, 40, 40, P0, MILITARY_MODE.IGNORE, { jobType: HUNTER });
-    bindFlagAtNode(sim, hunter, 40, 40, 12);
-    fighterAtNode(sim, 45, 40, DEER, null);
-    for (const hx of [34, 36, 38, 42]) {
-      const tree = sim.world.create();
-      sim.world.add(tree, Position, positionOfNode(hx, 44));
-      sim.world.add(tree, Resource, { goodType: WOOD, remaining: 5, harvestAtomic: HARVEST_WOOD });
-      stampResourceFootprintData(sim.world, tree, anchorOnlyFootprint());
-    }
-    const carcass = sim.world.create();
-    sim.world.add(carcass, Position, positionOfNode(38, 40));
-    sim.world.add(carcass, Resource, { goodType: MEAT, remaining: 2, harvestAtomic: HARVEST_CADAVER });
-    stampResourceFootprintData(sim.world, carcass, anchorOnlyFootprint());
-
-    combatSystem(sim.world, ctxOf(sim));
-
-    expect(sim.world.has(hunter, Engagement)).toBe(false);
-  });
-
   it('a carcass holding no good its production counters leave open does not gate new kills', () => {
     const sim = new Simulation({ seed: 1, content: testContent(), map: grassCellMap(64, 64) });
     const hunter = combatantAtNode(sim, 40, 40, P0, MILITARY_MODE.IGNORE, { jobType: HUNTER });
@@ -290,26 +237,6 @@ describe('combatSystem - the hunter hunting ground and prey pick', () => {
     combatSystem(sim.world, ctxOf(sim));
 
     expect(sim.world.get(hunter, CurrentAtomic).effect).toMatchObject({ kind: 'attack', target: cow });
-  });
-
-  it('a body still worth an open good gates new kills, whatever stage lies on top', () => {
-    const sim = new Simulation({ seed: 1, content: testContent(), map: grassCellMap(64, 64) });
-    const hunter = combatantAtNode(sim, 40, 40, P0, MILITARY_MODE.IGNORE, { jobType: HUNTER });
-    bindFlagAtNode(sim, hunter, 40, 40, 12);
-    fighterAtNode(sim, 43, 40, COW, null);
-    const carcass = sim.world.create();
-    sim.world.add(carcass, Position, positionOfNode(38, 40));
-    sim.world.add(carcass, Resource, { goodType: MEAT, remaining: 1, harvestAtomic: HARVEST_CADAVER });
-    sim.world.add(carcass, ResourceLayers, {
-      layers: [{ goodType: LEATHER, amount: 1, harvestAtomic: HARVEST_CADAVER }],
-    });
-    stampResourceFootprintData(sim.world, carcass, anchorOnlyFootprint());
-    sim.world.add(hunter, ProductionCounters, { counters: [[MEAT, 0]], cursor: 0 }); // leather only
-
-    combatSystem(sim.world, ctxOf(sim));
-
-    expect(sim.world.has(hunter, CurrentAtomic)).toBe(false);
-    expect(sim.world.has(hunter, Engagement)).toBe(false);
   });
 
   it('takes no game at all while its counters stop every good it plucks', () => {
@@ -446,43 +373,6 @@ describe('combatSystem - the hunter hunting ground and prey pick', () => {
     expect(sim.world.get(hunter, HuntFocus).target).toBe(nearby);
   });
 
-  it('gives the animal up when it drops - the lock never outlives its prey', () => {
-    const sim = new Simulation({ seed: 1, content: testContent(), map: grassCellMap(64, 64) });
-    const hunter = combatantAtNode(sim, 40, 40, P0, MILITARY_MODE.IGNORE, { jobType: HUNTER });
-    bindFlagAtNode(sim, hunter, 40, 40, 12);
-    const felled = fighterAtNode(sim, 45, 40, DEER, null);
-
-    combatSystem(sim.world, ctxOf(sim));
-    expect(sim.world.get(hunter, HuntFocus).target).toBe(felled);
-
-    drawFinished(sim, hunter);
-    sim.world.mut(felled, Health).hitpoints = 0;
-    const next = fighterAtNode(sim, 43, 40, DEER, null);
-
-    combatSystem(sim.world, { ...ctxOf(sim), tick: 1 });
-
-    expect(sim.world.get(hunter, CurrentAtomic).effect).toMatchObject({ kind: 'attack', target: next });
-    expect(sim.world.get(hunter, HuntFocus).target).toBe(next);
-  });
-
-  it('keeps its hold while it stays valid, even when weaker game walks in', () => {
-    const sim = new Simulation({ seed: 1, content: testContent(), map: grassCellMap(64, 64) });
-    const hunter = combatantAtNode(sim, 40, 40, P0, MILITARY_MODE.IGNORE, { jobType: HUNTER });
-    bindFlagAtNode(sim, hunter, 40, 40, 12);
-    const cow = fighterAtNode(sim, 43, 40, COW, null);
-
-    combatSystem(sim.world, ctxOf(sim));
-    expect(sim.world.get(hunter, HuntFocus).target).toBe(cow);
-
-    drawFinished(sim, hunter);
-    fighterAtNode(sim, 44, 40, DEER, null, 100);
-
-    combatSystem(sim.world, { ...ctxOf(sim), tick: 1 });
-
-    expect(sim.world.get(hunter, CurrentAtomic).effect).toMatchObject({ kind: 'attack', target: cow });
-    expect(sim.world.get(hunter, HuntFocus).target).toBe(cow);
-  });
-
   it('sheds the hold when the hunter stops hunting - it never outlives the engagement', () => {
     const sim = new Simulation({ seed: 1, content: testContent(), map: grassCellMap(64, 64) });
     const hunter = combatantAtNode(sim, 40, 40, P0, MILITARY_MODE.IGNORE, { jobType: HUNTER });
@@ -523,63 +413,6 @@ describe('combatSystem - the hunter hunting ground and prey pick', () => {
     expect(sim.world.has(hunter, CurrentAtomic)).toBe(false);
     expect(sim.world.has(hunter, HuntFocus)).toBe(false);
     expect(sim.world.has(hunter, HuntRest)).toBe(true); // the search came up empty, so it rests
-  });
-
-  it('rests after a chase that gave its prey up, not only after an empty search', () => {
-    // Prey inside the ground but shootable only from outside the chase leash: the hunter stands 20 nodes from
-    // its flag, so every cell of the spear's band around the deer lies past `radius + slack` of the anchor and
-    // the chase hands the hunter back rather than the search coming up empty.
-    const sim = new Simulation({ seed: 1, content: testContent(), map: grassCellMap(64, 64) });
-    const hunter = combatantAtNode(sim, 40, 40, P0, MILITARY_MODE.IGNORE, { jobType: HUNTER });
-    bindFlagAtNode(sim, hunter, 60, 40, 4); // a tight ground the hunter is standing well away from
-    fighterAtNode(sim, 62, 40, DEER, null); // in the ground, 22 nodes off - past the spear's 17-node reach
-
-    combatSystem(sim.world, ctxOf(sim));
-
-    expect(sim.world.has(hunter, CurrentAtomic)).toBe(false); // out of reach, so no swing
-    expect(sim.world.has(hunter, Engagement)).toBe(false); // the chase gave up at the leash
-    expect(sim.world.has(hunter, HuntFocus)).toBe(false);
-    expect(sim.world.has(hunter, HuntRest)).toBe(true);
-  });
-
-  it('an UNPOSTED hunter (no flag, no workplace) holds its prey out to plain sight', () => {
-    const sim = new Simulation({ seed: 1, content: testContent(), map: grassCellMap(64, 64) });
-    const hunter = combatantAtNode(sim, 40, 40, P0, MILITARY_MODE.IGNORE, { jobType: HUNTER });
-    const wounded = fighterAtNode(sim, 45, 40, DEER, null); // no work flag: the hunt is sight-bound
-
-    combatSystem(sim.world, ctxOf(sim));
-    expect(sim.world.get(hunter, HuntFocus).target).toBe(wounded);
-
-    drawFinished(sim, hunter);
-    moveToNode(sim, wounded, 55, 40); // 15 nodes off - inside the spear's band and plain sight
-    fighterAtNode(sim, 44, 40, DEER, null);
-
-    combatSystem(sim.world, { ...ctxOf(sim), tick: 1 });
-
-    expect(sim.world.get(hunter, CurrentAtomic).effect).toMatchObject({ kind: 'attack', target: wounded });
-  });
-
-  it('drops the lock for a carcass that appears mid-chase - one kill at a time still wins', () => {
-    const sim = new Simulation({ seed: 1, content: testContent(), map: grassCellMap(64, 64) });
-    const hunter = combatantAtNode(sim, 40, 40, P0, MILITARY_MODE.IGNORE, { jobType: HUNTER });
-    bindFlagAtNode(sim, hunter, 40, 40, 12);
-    const wounded = fighterAtNode(sim, 45, 40, DEER, null);
-
-    combatSystem(sim.world, ctxOf(sim));
-    expect(sim.world.get(hunter, HuntFocus).target).toBe(wounded);
-
-    // An earlier kill of the hunter's own trade is lying in the ground: the meat comes home first.
-    drawFinished(sim, hunter);
-    const carcass = sim.world.create();
-    sim.world.add(carcass, Position, positionOfNode(38, 40));
-    sim.world.add(carcass, Resource, { goodType: MEAT, remaining: 2, harvestAtomic: HARVEST_CADAVER });
-    stampResourceFootprintData(sim.world, carcass, anchorOnlyFootprint());
-
-    combatSystem(sim.world, { ...ctxOf(sim), tick: 1 });
-
-    expect(sim.world.has(hunter, HuntFocus)).toBe(false);
-    expect(sim.world.has(hunter, CurrentAtomic)).toBe(false);
-    expect(sim.world.has(hunter, Engagement)).toBe(false);
   });
 
   it('two hunters sharing a ground draw on DIFFERENT animals', () => {

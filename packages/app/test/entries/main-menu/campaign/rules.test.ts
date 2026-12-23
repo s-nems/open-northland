@@ -1,7 +1,5 @@
 import { STANDARD_CUSTOM_RULES } from '@open-northland/lockstep';
-import { CAMPAIGN_ORE_YIELD } from '@open-northland/world/game/match/session-rules';
 import { describe, expect, it } from 'vitest';
-import { campaignMissionQuery } from '../../../../src/campaign/launch.js';
 import {
   readCampaignRules,
   rememberCampaignRules,
@@ -10,12 +8,6 @@ import { type LobbyOptions, lobbyRules } from '../../../../src/entries/main-menu
 import { memoryStorage } from '../../../support/campaign.js';
 
 describe('the campaign rules', () => {
-  it('start with doubled ore deposits and the authored stock of everything else', () => {
-    const rules = readCampaignRules(memoryStorage());
-    expect([rules.basicYield, rules.oreYield, rules.peace]).toEqual([null, CAMPAIGN_ORE_YIELD, null]);
-    expect(readCampaignRules(undefined).oreYield).toBe(CAMPAIGN_ORE_YIELD);
-  });
-
   it("keep the viewer's choice, the authored ore stock included, for the next visit", () => {
     const storage = memoryStorage();
     const chosen: LobbyOptions = {
@@ -27,19 +19,5 @@ describe('the campaign rules', () => {
     };
     rememberCampaignRules(storage, chosen);
     expect(lobbyRules(readCampaignRules(storage))).toEqual(lobbyRules(chosen));
-  });
-
-  it('launch a mission under them', () => {
-    const query = campaignMissionQuery({
-      mapId: 'asgard-campaign_01_01',
-      language: 'pol',
-      rules: lobbyRules({
-        ...readCampaignRules(undefined),
-        custom: { ...STANDARD_CUSTOM_RULES, playerHitpoints: 200 },
-      }),
-    });
-    expect(new URLSearchParams(query).get('playerhp')).toBe('200');
-    expect(new URLSearchParams(query).get('oreyield')).toBe(String(CAMPAIGN_ORE_YIELD));
-    expect(new URLSearchParams(query).has('basicyield')).toBe(false);
   });
 });

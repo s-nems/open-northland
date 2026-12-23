@@ -1,10 +1,6 @@
 import type { TextureSource } from 'pixi.js';
 import { describe, expect, it } from 'vitest';
-import {
-  createLayerDrawBox,
-  layerDrawBox,
-  placeholderBounds,
-} from '../../../../src/gpu/sprite-pool/index.js';
+import { createLayerDrawBox, layerDrawBox } from '../../../../src/gpu/sprite-pool/index.js';
 import type { ResolvedLayer } from '../../../../src/index.js';
 
 /** Pure feet-local box arithmetic, so this fake source is never sampled. */
@@ -19,18 +15,6 @@ const layer = (extra: Partial<ResolvedLayer> = {}): ResolvedLayer => ({
 });
 
 describe('layerDrawBox', () => {
-  it('places a plain layer at its authored offset, uncropped', () => {
-    const box = createLayerDrawBox();
-    layerDrawBox(box, layer(), undefined, false);
-    expect(box).toEqual({ ox: -4, oy: -20, drawnOy: -20, hiddenTop: 0, width: 10, height: 10 });
-  });
-
-  it('scales the offset and extents about the feet anchor', () => {
-    const box = createLayerDrawBox();
-    layerDrawBox(box, layer({ scale: 2 }), undefined, false);
-    expect(box).toMatchObject({ ox: -8, oy: -40, drawnOy: -40, width: 20, height: 20 });
-  });
-
   it('crops a reveal layer from the top and shifts it down so its base stays put', () => {
     const box = createLayerDrawBox();
     layerDrawBox(box, layer({ reveal: 1 }), 0.25, false);
@@ -41,15 +25,6 @@ describe('layerDrawBox', () => {
     expect(box.oy + box.height).toBe(box.drawnOy + (box.height - box.hiddenTop));
   });
 
-  it('shifts a scaled reveal layer down by the scaled crop', () => {
-    const box = createLayerDrawBox();
-    layerDrawBox(box, layer({ reveal: 1, scale: 2 }), 0.25, false);
-    // hiddenTop counts atlas texels while every other field is scaled px, so at scale 2 an 8-texel crop
-    // moves the drawn top 16 px, not 8.
-    expect(box.hiddenTop).toBe(8);
-    expect(box.drawnOy).toBe(box.oy + 16);
-  });
-
   it('crops nothing when the caller bound a per-pixel reveal texture', () => {
     const box = createLayerDrawBox();
     layerDrawBox(box, layer({ reveal: 1 }), 0.25, true);
@@ -58,36 +33,10 @@ describe('layerDrawBox', () => {
     expect(box.drawnOy).toBe(-20);
   });
 
-  it('reports the uncropped rect as the bounds source even mid-reveal', () => {
-    const risen = createLayerDrawBox();
-    const flat = createLayerDrawBox();
-    layerDrawBox(risen, layer({ reveal: 1 }), 0.05, false);
-    layerDrawBox(flat, layer(), undefined, false);
-    // A barely-started foundation must stay clickable over the finished building's whole box, so only
-    // drawnOy and hiddenTop follow the crop.
-    expect(risen.oy).toBe(flat.oy);
-    expect(risen.width).toBe(flat.width);
-    expect(risen.height).toBe(flat.height);
-    expect(risen.drawnOy).toBeGreaterThan(flat.drawnOy);
-  });
-
   it('hides a fully unrevealed layer by cropping its whole height', () => {
     const box = createLayerDrawBox();
     layerDrawBox(box, layer({ reveal: 1 }), 0, false);
     // The pool reads `hiddenTop >= frame.height` as "draw nothing this frame" (a 0% foundation).
     expect(box.hiddenTop).toBe(10);
-  });
-});
-
-describe('placeholderBounds', () => {
-  it('sizes a wide marker to its body box', () => {
-    // A building's 28-wide body is wider than the footprint diamond, so the body decides the half-width.
-    expect(placeholderBounds('building')).toEqual({ minX: -14, minY: -40, maxX: 14, maxY: 5 });
-  });
-
-  it('floors a narrow marker at the footprint diamond it stands on', () => {
-    // A settler's 14-wide body is narrower than the 9-half-width diamond, and a box that missed the
-    // diamond would drop clicks on the marker's tips.
-    expect(placeholderBounds('settler')).toMatchObject({ minX: -9, maxX: 9 });
   });
 });

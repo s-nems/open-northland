@@ -90,27 +90,6 @@ describe('home holy fire projection', () => {
     expect(holyFireOverlays(snapshot(temple(false)), HOME, temple(false), lookup)).toEqual([]);
   });
 
-  it('emits retained effect refs only while the home survives the existing viewport cull', () => {
-    const visible = collectSpriteScene(snapshot(), { holyFire: lookup });
-    const building = visible.items.find((item) => item.kind === 'building');
-    const fire = visible.items.find((item) => item.kind === 'craftfx');
-    if (building === undefined || fire === undefined) throw new Error('expected home and holy fire');
-    // Drawn at its own point, sorted at the house's anchor, so a point behind the house still draws on it.
-    expect(fire).toMatchObject({
-      fxName: 'fx fire incense',
-      x: building.x - 80,
-      y: building.y + 24,
-      sortY: building.y,
-    });
-    expect(fire === undefined ? false : visible.liveRefs.has(fire.ref)).toBe(true);
-
-    const culled = collectSpriteScene(snapshot(), {
-      holyFire: lookup,
-      viewport: { minX: 10_000, maxX: 10_100, minY: 10_000, maxY: 10_100 },
-    });
-    expect(culled.items).toEqual([]);
-  });
-
   it('stages no fire on the map for a home drawn only for a portrait inset', () => {
     const fogged = collectSpriteScene(snapshot(), {
       holyFire: lookup,

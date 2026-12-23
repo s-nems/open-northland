@@ -1,5 +1,5 @@
 // The browser multiplayer lab's pure parts: its options, the developer-lobby addresses, the chaos
-// schedule, the proxy-log tally and the report's summary. Usage in docs/TESTING.md.
+// schedule, the proxy-log tally and the report's summary. Usage in docs/TEST-TOOLS.md.
 import { parseArgs } from 'node:util';
 
 export const DEFAULT_MAP = 'magiczny_las';

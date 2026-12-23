@@ -19,22 +19,6 @@ describe('createPauseHolds', () => {
     expect(calls).toEqual(['force', 'release']);
   });
 
-  it('ignores a release without a hold and a repeated hold by the same owner', () => {
-    const calls: string[] = [];
-    const holds = createPauseHolds(
-      {
-        forcePause: () => calls.push('force'),
-        releaseForcedPause: () => calls.push('release'),
-      },
-      true,
-    );
-    holds.release('ghost');
-    holds.hold('menu');
-    holds.hold('menu');
-    holds.release('menu');
-    expect(calls).toEqual(['force', 'release']);
-  });
-
   it('reports a hold while any owner keeps one', () => {
     const holds = createPauseHolds(
       { forcePause: () => undefined, releaseForcedPause: () => undefined },

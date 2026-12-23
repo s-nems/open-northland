@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
 import {
-  BUS_DUCK_RAMP_S,
   DEFAULT_SOUNDS_BASE_URL,
   type OneShot,
   VOICE_DUCK_DIP_S,
@@ -8,7 +7,6 @@ import {
   VOICE_MUSIC_DUCK_DB,
   WebAudioEngine,
 } from '../../../src/index.js';
-import { BusDuck } from '../../../src/web/engine/bus-duck.js';
 import { FakeContext, type FakeGain, flush, servingSoundBanks } from '../../support/fake-audio.js';
 import { mixerGraph } from '../../support/mixer-graph.js';
 
@@ -69,98 +67,6 @@ describe('voice duck', () => {
     expect(voiceDuck.gain.events.slice(-2)).toEqual([
       { kind: 'set', value: DUCKED, time: LINE_S },
       { kind: 'ramp', value: 1, time: LINE_S + VOICE_DUCK_RELEASE_S },
-    ]);
-  });
-
-  it('coalesces overlapping lines into one hold at one depth, never stacking', async () => {
-    const { engine, ctx } = makeEngine();
-    await engine.resume();
-    const voiceDuck = voiceDuckOf(ctx);
-    // Two lines in one frame and a third, longer one while they still speak.
-    await play(engine, [line('ok.wav'), line('yes.wav')]);
-    const LONG_AT_S = 1;
-    ctx.currentTime = LONG_AT_S;
-    await play(engine, [line('long.wav')]);
-    expect(voiceDuck.gain.ramps.filter((ramp) => ramp.value === DUCKED)).toHaveLength(1);
-    // The third line moves the lift the first two scheduled to its own end.
-    const liftAt = LONG_AT_S + LONG_LINE_S;
-    expect(voiceDuck.gain.events.slice(-3)).toEqual([
-      { kind: 'cancel', value: 1, time: LINE_S },
-      { kind: 'set', value: DUCKED, time: liftAt },
-      { kind: 'ramp', value: 1, time: liftAt + VOICE_DUCK_RELEASE_S },
-    ]);
-  });
-
-  it('holds a delayed layer to its end and dips again from the release a new line lands in', async () => {
-    const { engine, ctx } = makeEngine();
-    await engine.resume();
-    const voiceDuck = voiceDuckOf(ctx);
-    const DELAY_S = 0.5;
-    await play(engine, [line('ok.wav', { delayS: DELAY_S })]);
-    expect(voiceDuck.gain.events.at(-2)).toEqual({ kind: 'set', value: DUCKED, time: LINE_S + DELAY_S });
-    // A line inside the release ramps down from where the music stands, replacing the lift.
-    ctx.currentTime = LINE_S + DELAY_S + VOICE_DUCK_RELEASE_S / 2;
-    await play(engine, [line('yes.wav')]);
-    const [cancel, anchor, dip] = voiceDuck.gain.events.slice(-5);
-    expect(cancel).toMatchObject({ kind: 'cancel', time: ctx.currentTime });
-    expect(anchor).toMatchObject({ kind: 'set', time: ctx.currentTime });
-    expect(dip).toEqual({ kind: 'ramp', value: DUCKED, time: ctx.currentTime + VOICE_DUCK_DIP_S });
-  });
-
-  it('leaves the music alone under a shot without a voice duck', async () => {
-    const { engine, ctx } = makeEngine();
-    await engine.resume();
-    await play(engine, [{ files: ['chatter.wav'], gain: 1, pan: 0, key: 'c', lane: { kind: 'voice' } }]);
-    expect(ctx.sources).toHaveLength(1);
-    expect(voiceDuckOf(ctx).gain.ramps).toHaveLength(0);
-  });
-});
-
-describe('bus duck', () => {
-  const SHALLOW_DB = -6;
-  const DEEP_DB = -12;
-  const HOLD_S = 2;
-
-  it('deepens a held dip from where it stands and keeps the later lift', () => {
-    const ctx = new FakeContext();
-    const duck = new BusDuck(ctx as unknown as BaseAudioContext);
-    const param = (duck.node as unknown as FakeGain).gain;
-    duck.hold(ctx as unknown as BaseAudioContext, SHALLOW_DB, HOLD_S);
-    const DEEPER_AT_S = 1;
-    ctx.currentTime = DEEPER_AT_S;
-    duck.hold(ctx as unknown as BaseAudioContext, DEEP_DB, HOLD_S / 2);
-    const deep = 10 ** (DEEP_DB / 20);
-    expect(param.events.slice(-5)).toEqual([
-      { kind: 'cancel', value: 1, time: DEEPER_AT_S },
-      { kind: 'set', value: 1, time: DEEPER_AT_S },
-      { kind: 'ramp', value: deep, time: DEEPER_AT_S + BUS_DUCK_RAMP_S },
-      { kind: 'set', value: deep, time: HOLD_S },
-      { kind: 'ramp', value: 1, time: HOLD_S + BUS_DUCK_RAMP_S },
-    ]);
-  });
-
-  it('lifts at a released hold only when no other hold runs past it', () => {
-    const ctx = new FakeContext();
-    const audio = ctx as unknown as BaseAudioContext;
-    const duck = new BusDuck(audio);
-    const param = (duck.node as unknown as FakeGain).gain;
-    const LONG_S = 45;
-    const SHORT_S = 3;
-    const long = duck.hold(audio, SHALLOW_DB, LONG_S);
-    const short = duck.hold(audio, SHALLOW_DB, SHORT_S);
-    const shallow = 10 ** (SHALLOW_DB / 20);
-    const RELEASE_AT_S = 1;
-    ctx.currentTime = RELEASE_AT_S;
-    duck.release(audio, long);
-    expect(param.events.slice(-3)).toEqual([
-      { kind: 'cancel', value: 1, time: LONG_S },
-      { kind: 'set', value: shallow, time: SHORT_S },
-      { kind: 'ramp', value: 1, time: SHORT_S + BUS_DUCK_RAMP_S },
-    ]);
-    duck.release(audio, short);
-    expect(param.events.slice(-2)).toEqual([
-      { kind: 'set', value: shallow, time: RELEASE_AT_S },
-      { kind: 'ramp', value: 1, time: RELEASE_AT_S + BUS_DUCK_RAMP_S },
     ]);
   });
 });

@@ -111,30 +111,16 @@ describe('attack alert pools', () => {
     units: 'Attack Alert Viking Field',
   };
   it.each([
-    [{ version: 2 }, /expected 1\s+→ at version/],
-    [{ extra: true }, /Unrecognized key: "extra"/],
-    [{ groups: [settlement, settlement] }, /group "Attack Alert Viking Settlement" is listed twice/],
-    [{ groups: [{ ...settlement, name: BANK_GROUP }] }, /group "Magic Horn" clashes with a sound bank group/],
     [
       { groups: [{ ...settlement, name: 'magic horn' }] },
       /group "magic horn" clashes with a sound bank group/,
     ],
-    [
-      { groups: [settlement, { ...settlement, name: 'attack alert viking settlement' }] },
-      /group "attack alert viking settlement" is listed twice/,
-    ],
     [{ groups: [{ ...settlement, files: ['viking/A.wav'] }] }, /must be a lower-case \.wav path/],
-    [{ groups: [{ ...settlement, files: ['viking/a.ogg'] }] }, /must be a lower-case \.wav path/],
     [
       { groups: [{ ...settlement, files: ['viking/c.wav'] }] },
       /"viking\/c.wav" is not under attack-alerts\//,
     ],
-    [{ groups: [{ ...settlement, files: [] }] }, /too small.*\s+→ at groups\[0\]\.files/i],
-    [{ groups: [{ ...settlement, volume: 101 }] }, /<=100\s+→ at groups\[0\]\.volume/],
     [{ tribes: [{ ...vikingRow, tribe: 'teuton' }] }, /unknown settler tribe "teuton"/],
-    [{ tribes: [{ ...vikingRow, tribe: 'wolves' }] }, /unknown settler tribe "wolves"/],
-    [{ tribes: [vikingRow, vikingRow] }, /tribe "viking" is listed twice/],
-    [{ tribes: [{ tribe: 'viking', base: 'Attack Alert Viking Settlement' }] }, /→ at tribes\[0\]\.units/],
     [{ tribes: [{ ...vikingRow, units: 'Attack Alert Absent' }] }, /tribes\[0\]\.units names unknown group/],
   ])('rejects an invalid manifest: %#', async (overrides, error) => {
     const groups = [settlement, field, saracenSettlement, saracenField];

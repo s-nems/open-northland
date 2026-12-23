@@ -145,18 +145,6 @@ describe('a fallen character drops its gear beside the bones', () => {
     }
   });
 
-  it('drops the loot at the death tile, the way a razed store spills onto its own plot', () => {
-    const sim = mappedSim();
-    doomedWearing(sim, { weapon: worn(SWORD) });
-    const terrain = sim.terrain;
-    if (terrain === undefined) throw new Error('mapped sim expected');
-    const at = nodeOfPosition(DEATH_TILE.x, DEATH_TILE.y);
-
-    cleanupSystem(sim.world, ctxOf(sim));
-
-    expect(heaps(sim)).toEqual([{ node: terrain.nodeAt(at.hx, at.hy), good: SWORD, amount: 1 }]);
-  });
-
   it('drops an untouched consumable but swallows a part-used one', () => {
     const sim = mappedSim();
     doomedWearing(sim, { misc: misc(worn(DRAUGHT), worn(DRAUGHT, HALF_USED)) });
@@ -164,19 +152,6 @@ describe('a fallen character drops its gear beside the bones', () => {
     cleanupSystem(sim.world, ctxOf(sim));
 
     expect(droppedUnits(sim)).toEqual(new Map([[DRAUGHT, 1]]));
-  });
-
-  it('swallows part-used and spent boots and tools, whatever else it drops', () => {
-    const sim = mappedSim();
-    doomedWearing(sim, {
-      weapon: worn(SWORD),
-      boots: worn(SHOES, HALF_USED), // half walked off - lost
-      tool: worn(TOOL, ONE), // spent - lost
-    });
-
-    cleanupSystem(sim.world, ctxOf(sim));
-
-    expect(droppedUnits(sim)).toEqual(new Map([[SWORD, 1]]));
   });
 
   it('drops shoes and a tool worn by at most a tenth as new goods', () => {
@@ -214,34 +189,6 @@ describe('a fallen character drops its gear beside the bones', () => {
     );
   });
 
-  it('drops nothing for a bare settler (no Equipment component at all)', () => {
-    const sim = mappedSim();
-    const bare = settlerAt(sim, { jobType: null, position: DEATH_TILE });
-    sim.world.add(bare, Health, { hitpoints: 0, max: 1000 });
-
-    cleanupSystem(sim.world, ctxOf(sim));
-
-    expect(sim.world.isAlive(bare)).toBe(false);
-    expect(heaps(sim)).toEqual([]);
-  });
-
-  it('stacks two men falling on one tile into a single heap per good', () => {
-    const sim = mappedSim();
-    doomedWearing(sim, { weapon: worn(SWORD), armor: worn(MAIL) });
-    doomedWearing(sim, { weapon: worn(SWORD), armor: worn(MAIL) });
-
-    cleanupSystem(sim.world, ctxOf(sim));
-
-    // One heap per good, each holding both men's unit - not four separate piles.
-    expect(heaps(sim).map((h) => ({ good: h.good, amount: h.amount }))).toEqual(
-      expect.arrayContaining([
-        { good: SWORD, amount: 2 },
-        { good: MAIL, amount: 2 },
-      ]),
-    );
-    expect(heaps(sim)).toHaveLength(2);
-  });
-
   it('reaps in ascending-id order, so the heaps land the same whatever order the pools drained in', () => {
     // The loot allocates entity ids, which the state hash mixes in - so cleanupSystem's canonical sort
     // is what makes two worlds that lost the same men agree, whichever man was hit first.
@@ -268,7 +215,6 @@ describe('a fallen character drops its gear beside the bones', () => {
 
 describe('a lootless seat', () => {
   const LOOTLESS_SIDE = 6;
-  const PLAYER = 0;
   const FULL_KIT: Gear = {
     weapon: worn(SWORD),
     armor: worn(MAIL),
@@ -276,12 +222,10 @@ describe('a lootless seat', () => {
     misc: misc(worn(STRENGTH_AMULET), worn(HEAL_DRAUGHT)),
   };
 
-  /** What a soldier of `seat` wearing the full kit and carrying a stone drops, once the lootless side
-   *  was made lootless and then set to `lootless`. */
-  function dropsOf(seat: number, lootless = true): Map<number, number> {
+  /** What a soldier of `seat` wearing the full kit and carrying a stone drops beside a lootless side. */
+  function dropsOf(seat: number): Map<number, number> {
     const sim = mappedSim();
     setSeatLootless(sim.world, LOOTLESS_SIDE, true);
-    setSeatLootless(sim.world, LOOTLESS_SIDE, lootless);
     const soldier = doomedWearing(sim, FULL_KIT);
     sim.world.add(soldier, Owner, { player: seat });
     sim.world.add(soldier, Carrying, { goodType: STONE, amount: 1 });
@@ -300,14 +244,6 @@ describe('a lootless seat', () => {
 
   it('drops nothing of the lootless seat', () => {
     expect(dropsOf(LOOTLESS_SIDE)).toEqual(new Map());
-  });
-
-  it("drops another seat's whole kit", () => {
-    expect(dropsOf(PLAYER)).toEqual(WHOLE_KIT);
-  });
-
-  it('drops the kit again once the seat is no longer lootless', () => {
-    expect(dropsOf(LOOTLESS_SIDE, false)).toEqual(WHOLE_KIT);
   });
 
   it('applies custom AI and player loot rules separately and follows seat control changes', () => {

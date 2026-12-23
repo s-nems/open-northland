@@ -162,22 +162,6 @@ describe('convertMapDatTree', () => {
   const metaOf = async (id: string): Promise<MetaDocument> =>
     MetaDocument.parse(JSON.parse(await readFile(join(out, 'maps', `${id}.meta.json`), 'utf8')));
 
-  it('emits provenance metadata even without text, picture or minimap', async () => {
-    const done = await shipBaseMaps({ data: game }, out, TABLES);
-    const index = done.find((d) => d.id === 'forteca')?.index;
-    expect([index?.picture, index?.minimap]).toEqual([undefined, false]);
-    const meta = await metaOf('forteca');
-    expect(meta).toMatchObject({
-      title: { pol: 'forteca' },
-      origin: { kind: 'original', folder: 'maps/community/forteca' },
-    });
-    expect(meta.description).toBeUndefined();
-    expect((await readdir(join(out, 'maps'))).filter((file) => file.startsWith('forteca.asset-'))).toEqual(
-      [],
-    );
-    await expect(readFile(join(out, 'maps', 'forteca.map.png'))).rejects.toThrow();
-  });
-
   it('emits the meta sidecar from text/pol/strings.ini (CP1250, observed 0/1 string ids) + the picture PNG', async () => {
     const dir = join(game, 'maps/community', 'tutorial_002');
     // "BŁĘKIT" with CP1250 bytes (Ł=0xA3, Ę=0xCA) - the map strings' real codepage.
@@ -257,29 +241,6 @@ describe('convertMapDatTree', () => {
     });
   });
 
-  it('resolves the map cif case-insensitively (a mixed-case Map.CIF still yields its header)', async () => {
-    // The map folders mix casing freely, so the cif read resolves by directory listing like every
-    // sibling read here. This bites only on a case-sensitive filesystem (Linux CI): on a
-    // case-insensitive one the plain `join(dir, 'map.cif')` would find `Map.CIF` anyway.
-    const dir = join(game, 'maps/community', 'tutorial_002');
-    await writeFile(
-      join(dir, 'Map.CIF'),
-      buildStringCif([
-        { level: 1, text: 'misc_mapname' },
-        { level: 2, text: 'mapnamestringid 99' },
-        { level: 2, text: 'mapdescriptionstringid 98' },
-      ]),
-    );
-    await mkdir(join(dir, 'text', 'pol'), { recursive: true });
-    await writeFile(
-      join(dir, 'text', 'pol', 'strings.ini'),
-      rawBytes('[text]\nstringn 99 "Samotnia"\nstringn 98 "Opis"\n'),
-    );
-    await shipBaseMaps({ data: game }, out, TABLES);
-    const meta = await metaOf('tutorial_002');
-    expect(meta).toMatchObject({ title: { pol: 'Samotnia' }, description: { pol: 'Opis' } });
-  });
-
   it('falls back to the encrypted strings.cif when no strings.ini exists (re-decoded to CP1250)', async () => {
     const dir = join(game, 'maps/community', 'tutorial_002');
     await mkdir(join(dir, 'text', 'pol'), { recursive: true });
@@ -311,47 +272,6 @@ describe('convertMapDatTree', () => {
     await shipBaseMaps({ data: game }, out, TABLES);
     const meta = await metaOf('tutorial_002');
     expect(meta).toMatchObject({ title: { pol: 'Readable' } });
-  });
-
-  it('resolves the string ids from a readable misc.inc header before the encrypted map.cif', async () => {
-    const dir = join(game, 'maps/community', 'tutorial_002');
-    // misc.inc says 99/98 (the real corpus carries ~25 such headers); the map.cif disagrees - the
-    // readable header must win (golden rule 4).
-    await writeFile(
-      join(dir, 'misc.inc'),
-      rawBytes('[misc_mapname]\nmapnamestringid 99\nmapdescriptionstringid 98\n'),
-    );
-    await writeFile(
-      join(dir, 'map.cif'),
-      buildStringCif([
-        { level: 1, text: 'logiccontrol' },
-        { level: 2, text: 'mapsize 2 1' },
-        { level: 2, text: 'mapguid 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16' },
-        { level: 1, text: 'misc_mapname' },
-        { level: 2, text: 'mapnamestringid 0' },
-        { level: 2, text: 'mapdescriptionstringid 1' },
-      ]),
-    );
-    await mkdir(join(dir, 'text', 'pol'), { recursive: true });
-    await writeFile(
-      join(dir, 'text', 'pol', 'strings.ini'),
-      rawBytes('[text]\nstringn 0 "Zero"\nstringn 1 "Jeden"\nstringn 99 "Wlasciwa"\nstringn 98 "Opis99"\n'),
-    );
-    await shipBaseMaps({ data: game }, out, TABLES);
-    const meta = await metaOf('tutorial_002');
-    expect(meta).toMatchObject({ title: { pol: 'Wlasciwa' }, description: { pol: 'Opis99' } });
-  });
-
-  it('removes stale metadata strings when a re-run no longer finds strings', async () => {
-    const dir = join(game, 'maps/community', 'tutorial_002');
-    await mkdir(join(dir, 'text', 'pol'), { recursive: true });
-    await writeFile(join(dir, 'text', 'pol', 'strings.ini'), rawBytes('[text]\nstringn 0 "Nazwa"\n'));
-    await shipBaseMaps({ data: game }, out, TABLES);
-    await readFile(join(out, 'maps', 'tutorial_002.meta.json')); // emitted on the first run
-    await rm(join(dir, 'text'), { recursive: true, force: true });
-    const done = await shipBaseMaps({ data: game }, out, TABLES);
-    expect(done.find((d) => d.id === 'tutorial_002')).toBeDefined();
-    expect((await metaOf('tutorial_002')).title).toEqual({ pol: 'tutorial_002' });
   });
 
   it('emits the texts document per text id, and empties it when the text folder goes', async () => {

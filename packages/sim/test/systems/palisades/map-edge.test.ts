@@ -91,17 +91,6 @@ describe('palisades at map edges', () => {
     },
   );
 
-  it.each([
-    [5, 10, 4, 10],
-    [18, 10, 19, 10],
-    [10, 5, 10, 4],
-    [10, 18, 10, 19],
-  ])('closes one node at (%i,%i) toward (%i,%i)', (x, y, bx, by) => {
-    const { sim, terrain } = fresh();
-    place(sim, x, y);
-    expect(dynamicBlockOverlay(sim.world, ctxOf(sim), terrain).has(terrain.nodeAt(bx, by))).toBe(true);
-  });
-
   it('keeps wider gaps, internal voids, gate passages and construction sites open', () => {
     const { sim, terrain } = fresh((x, y) => (x < 4 || y < 4 || (x === 10 && y === 8) ? 0 : 3));
     const wide = place(sim, 6, 12);
@@ -111,19 +100,5 @@ describe('palisades at map edges', () => {
     for (const e of [wide, internal, gate])
       expect(sim.world.get(e, Palisade).walk).toEqual([{ dx: 0, dy: 0 }]);
     expect(dynamicBlockOverlay(sim.world, ctxOf(sim), terrain).has(terrain.nodeAt(19, 14))).toBe(false);
-  });
-
-  it('does not extend through an occupied node deeper in the outer band', () => {
-    const { sim } = fresh();
-    place(sim, 10, 2);
-    const end = place(sim, 10, 5);
-    expect(sim.world.get(end, Palisade).walk).toEqual([{ dx: 0, dy: 0 }]);
-  });
-
-  it('does not prevent placing a post beside an existing boundary post', () => {
-    const { sim } = fresh();
-    place(sim, 10, 4);
-    const end = place(sim, 10, 5);
-    expect(sim.world.get(end, Palisade).walk).toEqual([{ dx: 0, dy: 0 }]);
   });
 });

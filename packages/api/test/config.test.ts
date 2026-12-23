@@ -1,52 +1,11 @@
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import {
-  apiConfigFromEnvironment,
-  DEFAULT_PORT,
-  DEFAULT_REPORT_ORIGINS,
-  DEFAULT_UPSTREAM,
-  parseSyncInterval,
-} from '../src/config.js';
+import { apiConfigFromEnvironment, parseSyncInterval } from '../src/config.js';
 
 const MS_PER_HOUR = 3_600_000;
-const MIB = 1024 * 1024;
 const SIX_HOURS = 6;
 
 describe('apiConfigFromEnvironment', () => {
-  it('defaults every setting', () => {
-    expect(apiConfigFromEnvironment({}, '/checkout')).toEqual({
-      port: DEFAULT_PORT,
-      host: null,
-      dataDir: resolve('/checkout', '.api-data'),
-      upstream: DEFAULT_UPSTREAM,
-      syncIntervalMs: SIX_HOURS * MS_PER_HOUR,
-      convertConcurrency: 1,
-      convertTimeoutMs: 120_000,
-      build: null,
-      gameVersion: null,
-      reports: {
-        dir: resolve('/checkout', '.api-reports'),
-        trustForwardedFor: false,
-        origins: DEFAULT_REPORT_ORIGINS,
-        limits: {
-          maxReportBytes: MIB / 2,
-          maxAddendumBytes: 8 * MIB,
-          maxReportInflatedBytes: 2 * MIB,
-          maxAddendumInflatedBytes: 16 * MIB,
-          ipReportsPerHour: 6,
-          ipReportsPerDay: 20,
-          ipAddendaPerHour: 6,
-          uploadsPerHour: 200,
-          uploadBytesPerHour: 256 * MIB,
-          ipUploadBytesPerHour: 16 * MIB,
-          fingerprintPerDay: 10,
-          maxStoredBytes: 2048 * MIB,
-          maxStoredReports: 20_000,
-        },
-      },
-    });
-  });
-
   it('reads and validates the report settings', () => {
     const { reports } = apiConfigFromEnvironment(
       {

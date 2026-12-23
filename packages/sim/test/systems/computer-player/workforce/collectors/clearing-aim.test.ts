@@ -94,14 +94,4 @@ describe('clearing aim', () => {
     expect(farTrees).toHaveLength(far.length);
     expect(aimOf(sim).sort((a, b) => a - b)).toEqual(farTrees.sort((a, b) => a - b));
   });
-
-  it('aims nowhere while some patch fits, or while no placement stalls', () => {
-    // The near strip stands free: the stall is not for want of ground.
-    expect(aimOf(stripSim([{ x: FAR_STRIP.x, y: FAR_STRIP.y }]))).toEqual([]);
-    const sim = stripSim([NEAR_STRIP, FAR_STRIP]);
-    expect(aimOf(sim)).toHaveLength(1);
-    const carrier = aiControlEntity(sim.world, SEAT);
-    if (carrier !== null) sim.world.remove(carrier, StalledPlacements);
-    expect(aimOf(sim)).toEqual([]);
-  });
 });

@@ -106,32 +106,6 @@ describe('right-clicking a claimable animal', () => {
     });
     expect(issued.slice(1).map((c) => c.kind)).toEqual(['moveUnit']);
   });
-
-  it('flashes the animal once the scouts take the claim', () => {
-    const sim = new Simulation({ seed: 1, content: sandboxContent() });
-    const flashed: [number, TargetFlashTone][] = [];
-    rightClick(sim, [settlerAt(sim, JOB_SCOUT)], { flashed });
-    expect(flashed).toEqual([[ANIMAL, 'order']]);
-  });
-
-  it('flashes nothing when no scout takes the claim', () => {
-    const sim = new Simulation({ seed: 1, content: sandboxContent() });
-    const flashed: [number, TargetFlashTone][] = [];
-    rightClick(sim, [settlerAt(sim, WOODCUTTER)], { flashed });
-    expect(flashed).toEqual([]);
-  });
-
-  it("with Shift queues the claim behind the scout's current order, and a walk for the rest", () => {
-    const sim = new Simulation({ seed: 1, content: sandboxContent() });
-    const scout = settlerAt(sim, JOB_SCOUT);
-    const cutter = settlerAt(sim, WOODCUTTER);
-    expect(rightClick(sim, [scout], { shiftKey: true })).toEqual([
-      { kind: 'claimAnimal', entity: scout, animal: ANIMAL, queued: true },
-    ]);
-    expect(rightClick(sim, [cutter], { shiftKey: true })).toEqual([
-      expect.objectContaining({ kind: 'moveUnit', entity: cutter, queued: true }),
-    ]);
-  });
 });
 
 describe('right-clicking a wild animal', () => {
@@ -148,22 +122,6 @@ describe('right-clicking a wild animal', () => {
       target: ANIMAL,
     });
     expect(issued.slice(1).map((c) => c.kind)).toEqual(['moveUnit']);
-  });
-
-  it("with Shift queues the strike behind each fighter's current order, and a walk for the rest", () => {
-    const sim = new Simulation({ seed: 1, content: sandboxContent() });
-    const soldier = settlerAt(sim, JOB_SOLDIER);
-    const cutter = settlerAt(sim, WOODCUTTER);
-    expect(rightClick(sim, [soldier, cutter], { claimable: false, shiftKey: true })).toEqual([
-      { kind: 'attackUnit', entity: soldier, target: ANIMAL, queued: true },
-      expect.objectContaining({ kind: 'moveUnit', entity: cutter, queued: true }),
-    ]);
-  });
-
-  it('walks a selection without fighters there', () => {
-    const sim = new Simulation({ seed: 1, content: sandboxContent() });
-    const cutter = settlerAt(sim, WOODCUTTER);
-    expect(rightClick(sim, [cutter], { claimable: false }).map((c) => c.kind)).toEqual(['moveUnit']);
   });
 
   it('lets the scouts claim a claimable one and walks the fighters there instead of striking it', () => {

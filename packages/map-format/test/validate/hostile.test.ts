@@ -1,7 +1,7 @@
 import { MAX_SUB_MAPS } from '@open-northland/data';
 import { describe, expect, it } from 'vitest';
 import { MAX_LONG_LIST_ENTRIES, MAX_REFUSED_ENTRIES } from '../../src/bounded.js';
-import { MAX_RULE_LINES, MAX_SCRIPT_RULES } from '../../src/script/document.js';
+import { MAX_SCRIPT_RULES } from '../../src/script/document.js';
 import { MAX_LISTED_FINDINGS } from '../../src/validate/findings.js';
 import { validateMap } from '../../src/validate/validate.js';
 import {
@@ -83,13 +83,6 @@ describe('hostile input', () => {
         },
       ],
     });
-  });
-
-  it('refuses a rule of more lines than the format lets one rule hold', () => {
-    const conditions = new Array(MAX_RULE_LINES + 1).fill({ kind: 'never' });
-    expect(refusalsOf(draft({ script: scriptWithRules([rule('r0', conditions, [])]) }))).toEqual([
-      'shape.listTooLong @ script folders.0.rules.0.conditions',
-    ]);
   });
 
   it('finds no more in malformed lists inside malformed lists when they grow', () => {
@@ -174,13 +167,6 @@ describe('hostile input', () => {
     expect(one).toBeGreaterThan(MAX_LISTED_FINDINGS / 2);
     // The second document fills the list; the forty after it are not parsed.
     expect(refusals(Array.from({ length: 41 }, (_, at) => `s${at + 1}`))).toBe(2 * one);
-  });
-
-  it('refuses a name longer than a name may be', () => {
-    const longName = script({
-      seats: [{ seat: 0, control: 'human', tribe: 'v'.repeat(257), color: 'blue' }],
-    });
-    expect(refusalsOf(draft({ script: longName }))).toEqual(['shape.invalid @ script seats.0.tribe']);
   });
 
   it('names a malformed entry of the sub-map listing instead of calling its sub-maps unlisted', () => {

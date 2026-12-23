@@ -8,7 +8,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { checkoutRoot } from '../test/support/checkout-root.js';
 import { startAppDevServer } from './dev-server.js';
 import { editorJourney, JOURNEY_LANGUAGE, JOURNEY_MAP, journeyMaps } from './editor-journey/journey.js';
-import { PAST_THE_GATE, seedSettings } from './settings.js';
+import { BROWSER_ARGS, PAST_THE_GATE, seedSettings } from './settings.js';
 
 /** The author's journey with a map of the game in Chromium over the app's dev server, which serves the
  *  checkout's content. */
@@ -36,7 +36,7 @@ describe.skipIf(!chosen && !existsSync(contentMap(JOURNEY_MAP)))(
   () => {
     beforeAll(async () => {
       ({ server, origin } = await startAppDevServer());
-      browser = await chromium.launch({ channel: 'chromium', headless: true, args: ['--mute-audio'] });
+      browser = await chromium.launch({ channel: 'chromium', headless: true, args: BROWSER_ARGS });
       scratch = await mkdtemp(join(tmpdir(), 'northland-journey-'));
     });
 

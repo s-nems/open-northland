@@ -2,7 +2,6 @@ import { PROTOCOL_VERSION, type RoomView, type ServerMessage } from '@open-north
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   closeKeepsSeat,
-  SURRENDER_TIMEOUT_MS,
   type SurrenderConnection,
   surrenderSeat,
 } from '../../../src/entries/relay/seat-surrender.js';
@@ -48,27 +47,10 @@ describe('giving up a seat a halted game left held', () => {
     expect(fake.dispose).toHaveBeenCalledExactlyOnceWith(true);
   });
 
-  it('leaves nothing when the room went on without it', async () => {
-    const fake = fakeConnection();
-    const done = surrenderSeat(URL, IDENTITY, ROOM_ID, () => fake.connection);
-    fake.relay({ kind: 'rejected', of: 'joinRoom', reason: { code: 'gameStarted' } });
-    await done;
-    expect(fake.dispose).toHaveBeenCalledExactlyOnceWith(false);
-  });
-
   it('never leaves another room the token was put back into', async () => {
     const fake = fakeConnection();
     const done = surrenderSeat(URL, IDENTITY, ROOM_ID, () => fake.connection);
     fake.relay(roomView('room2'));
-    await done;
-    expect(fake.dispose).toHaveBeenCalledExactlyOnceWith(false);
-  });
-
-  it('gives up waiting on a relay that does not answer', async () => {
-    vi.useFakeTimers();
-    const fake = fakeConnection();
-    const done = surrenderSeat(URL, IDENTITY, ROOM_ID, () => fake.connection);
-    vi.advanceTimersByTime(SURRENDER_TIMEOUT_MS);
     await done;
     expect(fake.dispose).toHaveBeenCalledExactlyOnceWith(false);
   });

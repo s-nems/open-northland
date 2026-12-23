@@ -45,7 +45,7 @@ jobs, buildings, controls, and sound bindings belong in the sandbox catalog, not
    scene, so Vitest spreads the runs over workers. `registry.test.ts` counts the files in the domain
    folders and fails until it exists.
 4. Add its title and summary to both locale catalogs.
-5. Run `npm test -- scenes`.
+5. Run the new test file and `packages/app/test/scenes/registry.test.ts`.
 6. Open `http://localhost:5173/?scene=<id>` and perform the human checks named by the ticket.
 
 Keep instructions out of the game view. Put durable assertions in tests and short review notes in the
@@ -213,7 +213,7 @@ automatic script execution and `debug=missions`. The menu lists it under test sc
 so save/load uses the real map identity. Explicit mission and fog overrides remain effective.
 
 Real-map scenes live in `scenes/map-scenes.ts`, separately from synthetic `SceneDefinition` worlds.
-Their headless checks require owned content and run under `npm run test:content`:
+Their headless checks need generated content (`npx vitest run --project=content <file>`):
 `packages/app/test/real-content/missions/mission-acceptance.test.ts` exercises the untouched script's opening,
 the hero's ordinary move order to reinforcements, and identical continuation after save/load.
 `packages/app/test/scenes/map-scenes.test.ts` checks routing and the execution-log projection without

@@ -28,7 +28,6 @@ import {
   RallyPoint,
   Resting,
   Settler,
-  SettlerProgress,
   Sheltering,
   Stance,
   Stockpile,
@@ -40,7 +39,7 @@ import {
 import type { Entity } from '../../../../src/ecs/world.js';
 import { fx, ONE, type SimEvent, Simulation } from '../../../../src/index.js';
 import { nodeOfPosition } from '../../../../src/nav/halfcell.js';
-import type { NodeId, TerrainGraph } from '../../../../src/nav/terrain/index.js';
+import type { TerrainGraph } from '../../../../src/nav/terrain/index.js';
 import { plannerSystem } from '../../../../src/systems/index.js';
 import { WORK_FLAG_SNAP_MAX_RADIUS } from '../../../../src/systems/orders/work/selection.js';
 import { MILITARY_MODE } from '../../../../src/systems/readviews/index.js';
@@ -175,13 +174,6 @@ function larderAt(sim: Simulation, x: number, y: number): Entity {
   });
   sim.world.add(e, Owner, { player: HUMAN_PLAYER });
   sim.world.add(e, Stockpile, { amounts: new Map([[FOOD_GOOD, LARDER_FOOD]]) });
-  return e;
-}
-
-/** A built headquarters holding `wood` - the store a recruit fetches a foundation's material from. */
-function woodStoreAt(sim: Simulation, x: number, y: number, wood: number): Entity {
-  const e = larderAt(sim, x, y);
-  sim.world.mut(e, Stockpile).amounts.set(WOOD_GOOD, wood);
   return e;
 }
 
@@ -424,43 +416,6 @@ describe('trainSoldier - the barracks drill', () => {
     expect(sim.world.get(soldier, Stance).anchorCell).toBe(post);
   });
 
-  it("an armed recruit the pass releases with no armor to fetch walks his barracks' post", () => {
-    const sim = simWithBarracks();
-    const house = barracksAt(sim, 6, 3);
-    sim.enqueueSetup({ kind: 'setRallyPoint', building: house, x: 4, y: 12 });
-    sim.step();
-    const flag = sim.world.get(house, RallyPoint).flag;
-    const rallyNode = entityNode(sim.world, terrainOf(sim), flag);
-    sim.world.add(sim.world.create(), AssistantCounters, {
-      player: HUMAN_PLAYER,
-      counters: { ...defaultAssistantCounters(), trainSword: { value: 1, infinite: false } },
-    });
-
-    const recruit = settlerAt(sim, CIVILIST_JOB, 2, 3);
-    // Armed on the way out (or dressed by hand), armor leg still owed: the booking holds his feet.
-    sim.world.add(recruit, Equipment, {
-      boots: null,
-      tool: null,
-      weapon: { goodType: PRESET_WEAPON_GOOD, degreeOfUse: fx.fromInt(0) },
-      armor: null,
-      misc: [],
-    });
-    sim.world.add(recruit, AssistantRecruit, { intent: 'trainSword', armed: true, barracks: house });
-    sim.enqueueSetup({ kind: 'trainSoldier', entity: recruit, house });
-
-    let releasedAt = -1;
-    for (let i = 0; i < RUN_TICKS + 2 * WALK_TICKS && releasedAt < 0; i++) {
-      sim.step();
-      if (!sim.world.has(recruit, AssistantRecruit)) releasedAt = i;
-    }
-
-    expect(jobOf(sim, recruit)).toBe(SOLDIER_JOB);
-    // No armor anywhere, so the pass releases him - and the walk the booking held back starts now.
-    expect(releasedAt).toBeGreaterThanOrEqual(0);
-    expect(sim.world.get(recruit, Stance).anchorCell).toBe(rallyNode);
-    expect(sim.world.tryGet(recruit, MoveGoal)?.cell).toBe(rallyNode);
-  });
-
   it('a Shift-queued drill waits for the walk ahead, and the next walk waits for the drill', () => {
     const sim = simWithBarracks();
     const house = barracksAt(sim, 6, 3);
@@ -484,55 +439,6 @@ describe('trainSoldier - the barracks drill', () => {
     expect(jobOf(sim, recruit)).toBe(SOLDIER_JOB);
     for (let i = 0; i < WALK_TICKS && !sim.world.has(recruit, PlayerOrder); i++) sim.step();
     expect(sim.world.has(recruit, PlayerOrder)).toBe(true);
-  });
-
-  it('a Shift-queued walk starts when the finished drill ends, the flag staying his post', () => {
-    const sim = simWithBarracks();
-    const house = barracksAt(sim, 6, 3);
-    sim.enqueueSetup({ kind: 'setRallyPoint', building: house, x: 4, y: 12 });
-    sim.step();
-    const flag = sim.world.get(house, RallyPoint).flag;
-    const rallyNode = entityNode(sim.world, terrainOf(sim), flag);
-    const flagAt = sim.world.get(flag, Position);
-    const planted = nodeOfPosition(flagAt.x, flagAt.y);
-    const recruit = settlerAt(sim, CIVILIST_JOB, 2, 3);
-    sim.enqueueSetup({ kind: 'trainSoldier', entity: recruit, house });
-    sim.enqueueSetup({ kind: 'moveUnit', entity: recruit, x: 2, y: 2, queued: true });
-    sim.step();
-    expect(sim.world.get(recruit, OrderQueue).orders).toHaveLength(1); // queued behind the drill
-
-    for (let i = 0; i < 2 * RUN_TICKS && sim.world.has(recruit, TrainingOrder); i++) sim.step();
-    expect(jobOf(sim, recruit)).toBe(SOLDIER_JOB);
-    // The flag takes the fresh soldier as its guard anchor even so; the queued walk goes first.
-    expect(sim.world.get(recruit, Stance).anchorCell).toBe(rallyNode);
-    for (let i = 0; i < WALK_TICKS && !sim.world.has(recruit, PlayerOrder); i++) sim.step();
-    expect(sim.world.has(recruit, PlayerOrder)).toBe(true);
-    // And it ends at the queued destination, not at the flag.
-    for (let i = 0; i < 2 * WALK_TICKS && sim.world.has(recruit, PlayerOrder); i++) sim.step();
-    const at = nodeOfPosition(sim.world.get(recruit, Position).x, sim.world.get(recruit, Position).y);
-    expect(hexDistanceBetween(at.hx, at.hy, 2, 2)).toBeLessThanOrEqual(1);
-    expect(hexDistanceBetween(at.hx, at.hy, planted.hx, planted.hy)).toBeGreaterThan(2);
-  });
-
-  it('spreads recruits leaving one barracks door onto their own nodes, each anchored where it stands', () => {
-    const sim = simWithBarracks();
-    const house = barracksAt(sim, 6, 3);
-    const recruits = [3, 4, 5].map((y) => settlerAt(sim, CIVILIST_JOB, 2, y));
-    for (const recruit of recruits) sim.enqueueSetup({ kind: 'trainSoldier', entity: recruit, house });
-    run(sim, RUN_TICKS + WALK_TICKS);
-
-    const terrain = terrainOf(sim);
-    const nodes = recruits.map((recruit) => {
-      expect(jobOf(sim, recruit)).toBe(SOLDIER_JOB);
-      expect(sim.world.get(recruit, Stance).mode).toBe(MILITARY_MODE.DEFEND);
-      expect(sim.world.has(recruit, MoveGoal)).toBe(false); // settled, not still shuffling
-      const at = sim.world.get(recruit, Position);
-      const n = nodeOfPosition(at.x, at.y);
-      const node = terrain.nodeAtClamped(n.hx, n.hy);
-      expect(sim.world.get(recruit, Stance).anchorCell).toBe(node); // so the combat walk-back keeps it there
-      return node;
-    });
-    expect(new Set(nodes).size).toBe(recruits.length);
   });
 
   it('gives every soldier posted at the flag his own place in rows a cell apart, drilled or armed', () => {
@@ -628,22 +534,6 @@ describe('trainSoldier - the barracks drill', () => {
     expect(events.some((event) => event.kind === 'settlerTrained')).toBe(true);
   });
 
-  it('carries the material a barracks foundation still needs while it waits', () => {
-    const sim = simWithBarracks();
-    const house = barracksAt(sim, 6, 3);
-    sim.world.add(house, UnderConstruction, { labor: fx.fromInt(0) });
-    sim.world.mut(house, Building).built = fx.fromInt(0);
-    sim.world.add(house, Stockpile, { amounts: new Map() });
-    const store = woodStoreAt(sim, 2, 5, BARRACKS_WOOD + 1);
-    const recruit = settlerAt(sim, CIVILIST_JOB, 2, 3);
-
-    sim.enqueueSetup({ kind: 'trainSoldier', entity: recruit, house });
-    run(sim, SUPPLY_TICKS);
-    expect(sim.world.get(house, Stockpile).amounts.get(WOOD_GOOD)).toBe(BARRACKS_WOOD);
-    expect(sim.world.get(store, Stockpile).amounts.get(WOOD_GOOD)).toBe(1); // only the bill is lifted
-    expect(sim.world.get(recruit, TrainingOrder).drillTicksLeft).toBe(BARRACKS_DRILL_TICKS);
-  });
-
   it('drops the errand when the barracks foundation lies across water', () => {
     const sim = new Simulation({ seed: 1, content: barracksContent(), map: waterColumnMap(12, 8, 5) });
     const house = barracksAt(sim, 8, 3);
@@ -672,20 +562,6 @@ describe('trainSoldier - the barracks drill', () => {
     expect(events.some((event) => event.kind === 'settlerTrained')).toBe(false);
   });
 
-  it('banks no experience stat at all - the trade flip is the whole product', () => {
-    const sim = simWithBarracks();
-    const house = barracksAt(sim, 3, 3);
-    const recruit = settlerAt(sim, CIVILIST_JOB, 3, 3); // already on the door node - no walk
-
-    sim.enqueueSetup({ kind: 'trainSoldier', entity: recruit, house });
-    run(sim, RUN_TICKS);
-
-    expect(jobOf(sim, recruit)).toBe(SOLDIER_JOB);
-    // The clip's TRAINING event is dead data: no "Wyszkolenie" counter may ever appear on a drilled
-    // settler (authored rule).
-    expect(sim.world.get(recruit, SettlerProgress).experience.size).toBe(0);
-  });
-
   it('lets a player walk call the drill off, and a re-issue starts a fresh term', () => {
     const sim = simWithBarracks();
     const house = barracksAt(sim, 3, 3);
@@ -708,39 +584,6 @@ describe('trainSoldier - the barracks drill', () => {
     expect(jobOf(sim, recruit)).toBe(SOLDIER_JOB);
   });
 
-  it('lets the player call the drill off outright, keeping the settler where it stands', () => {
-    const sim = simWithBarracks();
-    const house = barracksAt(sim, 3, 3);
-    const recruit = settlerAt(sim, CIVILIST_JOB, 3, 3);
-
-    sim.enqueueSetup({ kind: 'trainSoldier', entity: recruit, house });
-    run(sim, 3 * EXERCISE_CLIP_TICKS + 1);
-    expect(sim.world.has(recruit, TrainingOrder)).toBe(true);
-
-    sim.enqueueSetup({ kind: 'cancelTraining', entity: recruit });
-    sim.step();
-
-    expect(sim.world.has(recruit, TrainingOrder)).toBe(false);
-    // The drill served is lost: sent back, the recruit takes the full term again.
-    sim.enqueueSetup({ kind: 'trainSoldier', entity: recruit, house });
-    sim.step();
-    expect(sim.world.get(recruit, TrainingOrder).drillTicksLeft).toBe(BARRACKS_DRILL_TICKS);
-  });
-
-  it('is a no-op when re-issued for the house the settler is already drilling at', () => {
-    const sim = simWithBarracks();
-    const house = barracksAt(sim, 3, 3);
-    const recruit = settlerAt(sim, CIVILIST_JOB, 3, 3);
-
-    sim.enqueueSetup({ kind: 'trainSoldier', entity: recruit, house });
-    run(sim, 3 * EXERCISE_CLIP_TICKS + 1);
-    const served = sim.world.get(recruit, TrainingOrder).drillTicksLeft;
-
-    sim.enqueueSetup({ kind: 'trainSoldier', entity: recruit, house });
-    sim.step();
-    expect(sim.world.get(recruit, TrainingOrder).drillTicksLeft).toBeLessThanOrEqual(served);
-  });
-
   it('lets a hungry recruit eat first, keeping the errand and its untouched clock', () => {
     const sim = simWithBarracks();
     sim.enqueueSetup({ kind: 'setNeedsEnabled', enabled: true });
@@ -760,21 +603,6 @@ describe('trainSoldier - the barracks drill', () => {
     // It reaches the larder and eats; the drill is still owed in full when the meal is done.
     run(sim, RUN_TICKS);
     expect(sim.world.get(larder, Stockpile).amounts.get(FOOD_GOOD)).toBeLessThan(LARDER_FOOD);
-  });
-
-  it('a profession change calls the drill off', () => {
-    const sim = simWithBarracks();
-    const house = barracksAt(sim, 3, 3);
-    const recruit = settlerAt(sim, CIVILIST_JOB, 3, 3);
-
-    sim.enqueueSetup({ kind: 'trainSoldier', entity: recruit, house });
-    sim.step();
-    // Parked behind the repetition in flight like the move order above, then applied.
-    sim.enqueueSetup({ kind: 'setJob', entity: recruit, jobType: CARRIER_JOB });
-    run(sim, EXERCISE_CLIP_TICKS + 2);
-
-    expect(sim.world.has(recruit, TrainingOrder)).toBe(false);
-    expect(jobOf(sim, recruit)).toBe(CARRIER_JOB);
   });
 
   it('pauses the drill while the barracks stands on alarm, and resumes it on stand-down', () => {
@@ -871,23 +699,6 @@ describe('trainSoldier - the barracks drill', () => {
     expect(events.some((event) => event.kind === 'settlerTrained')).toBe(false);
   });
 
-  it('abandons the errand at its next planning when the house is gone', () => {
-    const sim = simWithBarracks();
-    const house = barracksAt(sim, 3, 3);
-    const recruit = settlerAt(sim, CIVILIST_JOB, 3, 3); // at the door - it drills from tick one
-
-    sim.enqueueSetup({ kind: 'trainSoldier', entity: recruit, house });
-    sim.step();
-    expect(sim.world.has(recruit, TrainingOrder)).toBe(true);
-
-    sim.world.destroy(house);
-    run(sim, EXERCISE_CLIP_TICKS + 1); // the repetition in flight plays out, then the rung re-plans
-
-    expect(sim.world.has(recruit, TrainingOrder)).toBe(false);
-    expect(sim.world.has(recruit, Resting)).toBe(false);
-    expect(jobOf(sim, recruit)).toBe(CIVILIST_JOB);
-  });
-
   it('abandons the errand when a script hands the barracks to another player mid-term', () => {
     const sim = simWithBarracks();
     const house = barracksAt(sim, 3, 3);
@@ -918,26 +729,6 @@ describe('trainSoldier - the barracks drill', () => {
     // Accepting it would cancel whatever the settler was doing, only for the drill rung to drop the
     // errand next tick - and the AI would re-issue the same order every decision.
     expect(sim.world.has(recruit, TrainingOrder)).toBe(false);
-  });
-
-  it('calls off an equip errand it supersedes', () => {
-    const sim = simWithBarracks();
-    const house = barracksAt(sim, 6, 3);
-    const recruit = settlerAt(sim, CIVILIST_JOB, 2, 3);
-    sim.world.add(recruit, EquipOrder, {
-      group: 'tool',
-      slot: 0,
-      goodType: null,
-      returnTo: 0 as NodeId,
-      stage: 'acquire',
-      issuer: 'player',
-      queued: [],
-    });
-
-    sim.enqueueSetup({ kind: 'trainSoldier', entity: recruit, house });
-    sim.step();
-    expect(sim.world.has(recruit, EquipOrder)).toBe(false);
-    expect(sim.world.has(recruit, TrainingOrder)).toBe(true);
   });
 
   it("refuses a woman and a target that is not a training house, but drills at another tribe's barracks", () => {

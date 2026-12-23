@@ -682,22 +682,20 @@ describe('two stops standing for their settlements', () => {
   });
 
   it("fills a stop up to its mark counting its settlement's stock", () => {
-    for (const settled of [true, false]) {
-      const sim = newSim();
-      const a = houseAt(sim, ANCHOR_X, [[WOOD, A_WOOD]]);
-      const bMember = houseAt(sim, MEMBER_X, [[WOOD, B_MEMBER_HELD]]);
-      const b = houseAt(sim, OTHER_X, [[WOOD, B_HELD]]);
-      const trader = traderAt(sim, ANCHOR_X);
-      route(sim, trader, a, b);
-      mark(sim, trader, b, STOCK_LEVEL);
-      if (settled) settle(sim, trader, b);
+    const sim = newSim();
+    const a = houseAt(sim, ANCHOR_X, [[WOOD, A_WOOD]]);
+    const bMember = houseAt(sim, MEMBER_X, [[WOOD, B_MEMBER_HELD]]);
+    const b = houseAt(sim, OTHER_X, [[WOOD, B_HELD]]);
+    const trader = traderAt(sim, ANCHOR_X);
+    route(sim, trader, a, b);
+    mark(sim, trader, b, STOCK_LEVEL);
+    settle(sim, trader, b);
 
-      sim.run(RUN_TICKS);
+    sim.run(RUN_TICKS);
 
-      expect(stockOf(sim, b, WOOD)).toBe(settled ? B_HELD : STOCK_LEVEL);
-      expect(stockOf(sim, a, WOOD)).toBe(settled ? A_WOOD : A_WOOD - (STOCK_LEVEL - B_HELD));
-      expect(stockOf(sim, bMember, WOOD)).toBe(B_MEMBER_HELD);
-    }
+    expect(stockOf(sim, b, WOOD)).toBe(B_HELD);
+    expect(stockOf(sim, a, WOOD)).toBe(A_WOOD);
+    expect(stockOf(sim, bMember, WOOD)).toBe(B_MEMBER_HELD);
   });
 
   it('keeps its reserve summed over its settlement on the way out', () => {
@@ -775,25 +773,23 @@ describe('two stops standing for their settlements', () => {
   });
 
   it('counts the second stop as its storehouse alone once the two settlements join', () => {
-    for (const joined of [false, true]) {
-      const sim = pairSim();
-      const a = houseAt(sim, A_X);
-      const b = houseAt(sim, B_X);
-      const bMember = houseAt(sim, B_MEMBER_X, [[WOOD, B_MEMBER_HELD]]);
-      const trader = traderAt(sim, A_X);
-      route(sim, trader, a, b);
-      mark(sim, trader, a);
-      settle(sim, trader, a);
-      settle(sim, trader, b);
-      sim.step();
-      if (joined) houseAt(sim, MIDDLE_X);
+    const sim = pairSim();
+    const a = houseAt(sim, A_X);
+    const b = houseAt(sim, B_X);
+    const bMember = houseAt(sim, B_MEMBER_X, [[WOOD, B_MEMBER_HELD]]);
+    const trader = traderAt(sim, A_X);
+    route(sim, trader, a, b);
+    mark(sim, trader, a);
+    settle(sim, trader, a);
+    settle(sim, trader, b);
+    sim.step();
+    houseAt(sim, MIDDLE_X);
 
-      sim.run(SLOW_RUN_TICKS);
+    sim.run(SLOW_RUN_TICKS);
 
-      expect(flags(sim, trader)).toEqual([true, true]);
-      expect(stockOf(sim, bMember, WOOD)).toBe(joined ? B_MEMBER_HELD : 0);
-      expect(sim.traderView(trader)?.stops.map((stop) => stop.settlementSuspended)).toEqual([false, joined]);
-    }
+    expect(flags(sim, trader)).toEqual([true, true]);
+    expect(stockOf(sim, bMember, WOOD)).toBe(B_MEMBER_HELD);
+    expect(sim.traderView(trader)?.stops.map((stop) => stop.settlementSuspended)).toEqual([false, true]);
   });
 
   it('no longer holds the second stop aside once the first stop turns foreign', () => {

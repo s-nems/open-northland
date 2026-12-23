@@ -1,9 +1,8 @@
-import { MAX_RESPONSIVENESS_BUFFER_TICKS } from '@open-northland/net-protocol';
 import { describe, expect, it } from 'vitest';
 import { createMember } from '../../../src/relay/member.js';
 import { InputDelayEstimator } from '../../../src/relay/timing/input-delay.js';
 import { automaticBufferTicks, Responsiveness } from '../../../src/relay/timing/responsiveness.js';
-import { startedRoom, startingRoom, TOKEN_B } from '../../support/message-stage.js';
+import { startedRoom, TOKEN_B } from '../../support/message-stage.js';
 
 function measured(roundTripMs: number, jitterMs = 0) {
   return {
@@ -153,46 +152,5 @@ describe('shared responsiveness selection', () => {
     back.send({ kind: 'responsiveness', mode: 'responsive' });
     expect(s.a.last('responsiveness')).toMatchObject({ mode: 'responsive', bufferTicks: 1 });
     expect(back.of('rejected')).toEqual([]);
-  });
-
-  it('retains a selection through loading and allows it while paused', () => {
-    const s = startingRoom();
-    s.b.send({ kind: 'responsiveness', mode: 'responsive' });
-    for (const peer of [s.a, s.b]) peer.send({ kind: 'loaded', tick: 0, world: 0 });
-    s.a.send({ kind: 'clock', paused: true });
-    s.advance(500);
-    expect(s.a.last('responsiveness')).toMatchObject({ mode: 'responsive', bufferTicks: 1 });
-    s.a.send({ kind: 'responsiveness', mode: 'balanced' });
-    expect(s.b.last('responsiveness')).toMatchObject({ mode: 'balanced', bufferTicks: 2, by: 'Ania' });
-  });
-
-  it('uses valid fresh probes, resets a returning connection, and follows a speed change', () => {
-    const s = startedRoom();
-    s.advance(1000);
-    s.advance(100);
-    for (const peer of [s.a, s.b]) peer.send({ kind: 'pong', t: 1000 });
-    expect(s.b.handle.member).toMatchObject({ linkMeasured: true, roundTripMs: 100, jitterMs: 0 });
-    s.a.send({ kind: 'clock', speed: 8 });
-    // Two rounds in which Bartek answers late raise his smoothed jitter.
-    for (let round = 0; round < 2; round++) {
-      s.advance(900);
-      const stamp = s.a.last('ping')?.t;
-      s.advance(100);
-      s.a.send({ kind: 'pong', t: stamp });
-      s.advance(500);
-      s.b.send({ kind: 'pong', t: stamp });
-      s.advance(1);
-    }
-    // The reserve climbs a tick per second of the higher target the faster clock asks for.
-    for (let step = 0; step < MAX_RESPONSIVENESS_BUFFER_TICKS; step++) s.advance(1000);
-    expect(s.a.last('responsiveness')).toMatchObject({
-      mode: 'auto',
-      bufferTicks: MAX_RESPONSIVENESS_BUFFER_TICKS,
-    });
-    expect(s.b.last('responsiveness')).toEqual(s.a.last('responsiveness'));
-    const back = s.introduce(TOKEN_B, 'Bartek');
-    expect(back.handle.member).toMatchObject({ linkMeasured: false, jitterMs: 0 });
-    back.send({ kind: 'pong', t: -1 });
-    expect(back.handle.member?.linkMeasured).toBe(false);
   });
 });

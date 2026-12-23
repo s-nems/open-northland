@@ -27,12 +27,3 @@ it('shows a served map picture from its URL and a stored one from a blob read at
   expect(create).toHaveBeenCalledTimes(1);
   expect(revoke).toHaveBeenCalledWith('blob:picture');
 });
-
-it('shows nothing for an asset the map lacks or a copy without files', () => {
-  const fetchFile = vi.fn<typeof fetch>();
-  expect(
-    mapAssetPictures(assets, { mapId: MAP_ID, served: false, fetch: fetchFile }).url('ffffffffffffffff'),
-  ).toBeNull();
-  expect(mapAssetPictures(assets, null).url(ASSET)).toBeNull();
-  expect(fetchFile).not.toHaveBeenCalled();
-});

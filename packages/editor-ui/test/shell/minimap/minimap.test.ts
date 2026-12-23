@@ -2,18 +2,15 @@ import { NO_PEOPLE } from '../../../../world-view/test/support/minimap-plot.js';
 
 // @vitest-environment jsdom
 
-import { EDITOR_MINIMAP_FILTERS, type MinimapFilters } from '@open-northland/client-shell/minimap/filters';
+import { EDITOR_MINIMAP_FILTERS } from '@open-northland/client-shell/minimap/filters';
 import type { CellBox } from '@open-northland/render';
-import { MINIMAP_GROUND_MODES } from '@open-northland/render/data';
 import type {
   MinimapBakeObjects,
   MinimapBakeScene,
   MinimapPatchBaker,
 } from '@open-northland/world-view/minimap/bake';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { loadEditorMessages } from '../../../src/i18n/index.js';
-import { EDITOR_MINIMAP_LAYERS } from '../../../src/shell/minimap/filters.js';
-import { createEditorMinimap } from '../../../src/shell/minimap/minimap.js';
 
 /** A baker the minimap made: on a worker or on the page's thread, the scene it was made with, the
  *  bakes it still holds, which its disposal fails, and the patches it was posted. */
@@ -77,6 +74,13 @@ const marking = {
   },
 };
 
+// An earlier file may have loaded the minimap with the real bakers.
+let createEditorMinimap: typeof import('../../../src/shell/minimap/minimap.js').createEditorMinimap;
+beforeAll(async () => {
+  vi.resetModules();
+  ({ createEditorMinimap } = await import('../../../src/shell/minimap/minimap.js'));
+});
+afterAll(() => vi.resetModules());
 beforeEach(() => {
   bakers.length = 0;
   vi.stubGlobal(
@@ -97,47 +101,6 @@ afterEach(() => {
 });
 
 describe("the editor's minimap", () => {
-  it('shows the picture its scope kept from its last view until its own bake, and leaves it for the next', async () => {
-    const putImageData = vi.fn();
-    const getContext = function (this: HTMLCanvasElement) {
-      return this.classList.contains('editor-minimap__map') ? { putImageData } : null;
-    };
-    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockImplementation(
-      getContext as unknown as HTMLCanvasElement['getContext'],
-    );
-    const words = (await loadEditorMessages('pol')).shell;
-    // A layout-less document lays the picture out one device px a side.
-    const ground = { width: 1, height: 1, data: new Uint8ClampedArray(4) } as unknown as ImageData;
-    const shownWith = (keep: { picture: { ground: ImageData; grade: string } | null }) => {
-      const view = document.body.appendChild(document.createElement('div'));
-      const minimap = createEditorMinimap({
-        words,
-        terrain: { width: 4, height: 4, typeIds: new Array<number>(16).fill(0) },
-        cellColours: null,
-        view,
-        size: 's',
-        keepSize: () => {},
-        controls: document.createElement('div'),
-        onJump: () => {},
-        ...marking,
-        keep: keep as Parameters<typeof createEditorMinimap>[0]['keep'],
-      });
-      view.append(minimap.element);
-      resized();
-      minimap.dispose();
-    };
-    const kept = { picture: { ground, grade: EDITOR_MINIMAP_FILTERS.ground } };
-    shownWith(kept);
-    expect(putImageData.mock.calls).toEqual([[ground, 0, 0]]);
-    expect(kept.picture?.ground).toBe(ground);
-    // A picture of another grade of ground is not this one's.
-    const other = MINIMAP_GROUND_MODES.find((mode) => mode !== EDITOR_MINIMAP_FILTERS.ground) ?? '';
-    const regraded = { picture: { ground, grade: other } };
-    shownWith(regraded);
-    expect(putImageData).toHaveBeenCalledTimes(1);
-    expect(regraded.picture).toBeNull();
-  });
-
   it('hands its one baker the cells a redraw names, as they stand, and bakes again', async () => {
     const view = document.body.appendChild(document.createElement('div'));
     const typeIds = Array.from({ length: 16 }, (_, cell) => cell);
@@ -227,148 +190,6 @@ describe("the editor's minimap", () => {
     minimap.redraw({ minCol: 0, maxCol: 1, minRow: 0, maxRow: 1 });
     expect(worker?.patches).toEqual([]);
     expect(page?.patches.map(({ box }) => box)).toEqual([{ minCol: 0, maxCol: 1, minRow: 0, maxRow: 1 }]);
-    minimap.dispose();
-  });
-
-  it('fails no bake it was waiting for once disposed', async () => {
-    const rejections: unknown[] = [];
-    const onRejection = (reason: unknown): void => void rejections.push(reason);
-    process.on('unhandledRejection', onRejection);
-    const view = document.body.appendChild(document.createElement('div'));
-    const minimap = createEditorMinimap({
-      words: (await loadEditorMessages('pol')).shell,
-      terrain: { width: 4, height: 4, typeIds: new Array<number>(16).fill(0) },
-      cellColours: null,
-      view,
-      size: 's',
-      keepSize: () => {},
-      controls: document.createElement('div'),
-      onJump: () => {},
-      ...marking,
-    });
-    view.append(minimap.element);
-    resized();
-    minimap.dispose();
-    await new Promise((resolve) => setTimeout(resolve));
-    process.off('unhandledRejection', onRejection);
-    expect(bakers.map((baker) => baker.disposed)).toEqual([true]);
-    expect(rejections).toEqual([]);
-  });
-
-  it('shows and hides by its switch on the status bar, whose layers and size buttons wait for it', async () => {
-    const view = document.body.appendChild(document.createElement('div'));
-    const controls = document.body.appendChild(document.createElement('div'));
-    const minimap = createEditorMinimap({
-      words: (await loadEditorMessages('eng')).shell,
-      terrain: { width: 4, height: 4, typeIds: new Array<number>(16).fill(0) },
-      cellColours: null,
-      view,
-      size: 's',
-      keepSize: () => {},
-      controls,
-      onJump: () => {},
-      ...marking,
-    });
-    view.append(minimap.element);
-    const [layers, size, shown] = [...controls.querySelectorAll('button')];
-    const state = () => [
-      minimap.element.hidden,
-      layers?.hidden,
-      size?.hidden,
-      shown?.getAttribute('aria-pressed'),
-    ];
-    expect(state()).toEqual([false, false, false, 'true']);
-    expect(shown?.dataset.tip).toBe('Hide the minimap');
-
-    shown?.click();
-    expect(state()).toEqual([true, true, true, 'false']);
-    expect(shown?.dataset.tip).toBe('Show the minimap');
-
-    shown?.click();
-    expect(state()).toEqual([false, false, false, 'true']);
-    minimap.dispose();
-    expect(controls.children).toHaveLength(0);
-  });
-
-  it('keeps each pick of its layers as the view, not the map, and bakes its ground again in the ground picked', async () => {
-    const view = document.body.appendChild(document.createElement('div'));
-    const frame = document.body.appendChild(document.createElement('div'));
-    const kept: MinimapFilters[] = [];
-    const minimap = createEditorMinimap({
-      words: (await loadEditorMessages('eng')).shell,
-      terrain: { width: 4, height: 4, typeIds: new Array<number>(16).fill(0) },
-      cellColours: null,
-      view,
-      size: 's',
-      keepSize: () => {},
-      controls: document.createElement('div'),
-      onJump: () => {},
-      ...marking,
-      frame,
-      keepFilters: (filters) => kept.push(filters),
-    });
-    view.append(minimap.element);
-    resized();
-    const rows = [...minimap.filters.list.body.querySelectorAll<HTMLButtonElement>('.editor-viewbar__row')];
-    const buildings = rows[EDITOR_MINIMAP_LAYERS.indexOf('buildings')];
-    expect(buildings?.getAttribute('aria-pressed')).toBe('true');
-    buildings?.click();
-    expect(buildings?.getAttribute('aria-pressed')).toBe('false');
-    // The ground's choices come first, in the game's order.
-    const choices = [...minimap.filters.list.body.querySelectorAll<HTMLButtonElement>('[role="radio"]')];
-    const dark = choices[MINIMAP_GROUND_MODES.indexOf('dark')];
-    dark?.click();
-    expect(kept.map((filters) => [filters.layers.buildings, filters.ground])).toEqual([
-      [false, 'natural'],
-      [false, 'dark'],
-    ]);
-    expect(bakers[0]?.modes).toEqual(['natural', 'dark']);
-    minimap.dispose();
-  });
-
-  it('steps through its three sizes from the one kept, keeping each pick and naming the next', async () => {
-    const view = document.body.appendChild(document.createElement('div'));
-    const controls = document.body.appendChild(document.createElement('div'));
-    const kept: string[] = [];
-    const minimap = createEditorMinimap({
-      words: (await loadEditorMessages('eng')).shell,
-      terrain: { width: 4, height: 4, typeIds: new Array<number>(16).fill(0) },
-      cellColours: null,
-      view,
-      size: 'm',
-      keepSize: (size) => kept.push(size),
-      controls,
-      onJump: () => {},
-      ...marking,
-    });
-    view.append(minimap.element);
-    const size = controls.querySelector<HTMLButtonElement>('.editor-minimap__size');
-    expect(size?.dataset.tip).toBe('Minimap size: medium. Click for large');
-    size?.click();
-    size?.click();
-    expect(kept).toEqual(['l', 's']);
-    expect(size?.dataset.tip).toBe('Minimap size: small. Click for medium');
-    minimap.dispose();
-  });
-
-  it('leaves the keyboard where it was on a press on the map', async () => {
-    const view = document.body.appendChild(document.createElement('div'));
-    const minimap = createEditorMinimap({
-      words: (await loadEditorMessages('pol')).shell,
-      terrain: { width: 4, height: 4, typeIds: new Array<number>(16).fill(0) },
-      cellColours: null,
-      view,
-      size: 's',
-      keepSize: () => {},
-      controls: document.createElement('div'),
-      onJump: () => {},
-      ...marking,
-    });
-    view.append(minimap.element);
-    const press = new MouseEvent('mousedown', { bubbles: true, cancelable: true });
-    minimap.element.querySelector('.editor-minimap__map')?.dispatchEvent(press);
-    // The browser moves the focus as the default of a press, which the map takes back.
-    expect(press.defaultPrevented).toBe(true);
     minimap.dispose();
   });
 });

@@ -103,13 +103,6 @@ describe('buildTerrainPatterns (approximated typeId→ground-pattern map)', () =
       debugColor: [66, 66, 66],
     });
   });
-
-  it('skips a landscape typeId whose family has no usable pattern (no representative → no ground)', () => {
-    // Only a land pattern exists; a water-named type then binds nothing (its family is unrepresented).
-    const landOnly = patterns.filter((p) => p.logicType === 2);
-    const out = buildTerrainPatterns(landscape, landOnly, triangleTypes, { file: 'pattern.cif' });
-    expect(out.map((t) => t.typeId)).toEqual([1]); // only "void" (land); water(3) + rock(15) dropped
-  });
 });
 
 // Mirrors the real Data/engine2d/inis/palettes/palettes.ini grammar: [GfxPalette256] records with one

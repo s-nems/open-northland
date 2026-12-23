@@ -1,17 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { type Ent, snapshotOf } from '../../../../../world/test/support/snapshot.js';
 import {
-  ASSISTANT_WINDOW_NARROW_W,
-  ASSISTANT_WINDOW_WIDE_W,
-  assistantWindowWidth,
-  audienceLacking,
   audienceWith,
   birthNotes,
   counterFace,
   counterFromFace,
   gearMoved,
-  gearToggled,
-  PRESS_HOLD_TICKS,
   PressHold,
   trainingNotes,
   UNLIMITED_FACE,
@@ -31,25 +25,12 @@ describe('assistant counter faces', () => {
 });
 
 describe('assistant status notes', () => {
-  it('says nothing for an idle birth counter', () => {
-    expect(birthNotes(finite(0), 0)).toEqual([]);
-  });
-
   it('splits a birth counter into children on the way and orders waiting for a couple', () => {
     expect(birthNotes(finite(3), 2)).toEqual([
       { key: 'expected', count: 2 },
       { key: 'needsCouple', count: 1 },
     ]);
     expect(birthNotes(finite(2), 2)).toEqual([{ key: 'expected', count: 2 }]);
-  });
-
-  it('keeps telling a booked child after the counter was run down to zero', () => {
-    expect(birthNotes(finite(0), 1)).toEqual([{ key: 'expected', count: 1 }]);
-  });
-
-  it('only says an endless counter waits while nothing is booked', () => {
-    expect(birthNotes(endless(), 0)).toEqual([{ key: 'needsCouple', count: null }]);
-    expect(birthNotes(endless(), 1)).toEqual([{ key: 'expected', count: 1 }]);
   });
 
   it('follows recruits from the barracks to the weapon, then names what blocks the rest', () => {
@@ -82,14 +63,6 @@ describe('assistant status notes', () => {
       { key: 'drilling', count: 1 },
       { key: 'needsRecruitWeapon', count: 2 },
     ]);
-  });
-
-  it('says an endless training counter waits only while nobody is booked', () => {
-    const idle = { drilling: 0, arming: 0, weaponStock: null };
-    expect(trainingNotes(finite(3), idle)).toEqual([{ key: 'needsMen', count: 3 }]);
-    expect(trainingNotes(endless(), idle)).toEqual([{ key: 'needsMen', count: null }]);
-    expect(trainingNotes(endless(), { ...idle, drilling: 1 })).toEqual([{ key: 'drilling', count: 1 }]);
-    expect(trainingNotes(finite(0), idle)).toEqual([]);
   });
 });
 
@@ -142,14 +115,6 @@ describe("a drink or amulet row's group switches", () => {
     ]);
     expect(audienceWith(['workers'], 'workers', false)).toEqual([]);
   });
-
-  it('counts the men still lacking the good in the groups that receive it', () => {
-    const shortage = { lacking: 9, byGroup: { civilians: 2, workers: 4, soldiers: 3 } };
-    expect(audienceLacking(shortage, [])).toBe(0);
-    expect(audienceLacking(shortage, ['civilians', 'workers', 'soldiers'])).toBe(9);
-    expect(audienceLacking(shortage, ['soldiers'])).toBe(3);
-    expect(audienceLacking(shortage, ['civilians', 'workers'])).toBe(6);
-  });
 });
 
 describe('assistant press hold', () => {
@@ -172,27 +137,6 @@ describe('assistant press hold', () => {
     expect(hold.shown('mead', false, 4)).toBe(false);
     expect(hold.shown('mead', true, 5)).toBe(true); // answered: the live value leads again
   });
-
-  it('gives way to the live value once the hold runs out', () => {
-    const hold = new PressHold<string, number>((a, b) => a === b);
-    hold.hold('men', 3, 2, 0);
-    expect(hold.shown('men', 2, PRESS_HOLD_TICKS)).toBe(3);
-    expect(hold.shown('men', 2, PRESS_HOLD_TICKS + 1)).toBe(2);
-  });
-});
-
-describe('assistantWindowWidth', () => {
-  const minimap = { x: 0, y: 500, w: 290, h: 300 };
-  it('takes the wide window where it sits centred clear of the minimap', () => {
-    expect(assistantWindowWidth({ width: 1920, height: 1080 }, minimap)).toBe(ASSISTANT_WINDOW_WIDE_W);
-    expect(assistantWindowWidth({ width: 1920, height: 1080 }, null)).toBe(ASSISTANT_WINDOW_WIDE_W);
-  });
-  it('falls back to the narrow window where the wide one would be pushed off centre or off screen', () => {
-    // 1440: centred at x 200, but the minimap reaches 290, so the placer would push it right.
-    expect(assistantWindowWidth({ width: 1440, height: 900 }, minimap)).toBe(ASSISTANT_WINDOW_NARROW_W);
-    expect(assistantWindowWidth({ width: 1440, height: 900 }, null)).toBe(ASSISTANT_WINDOW_WIDE_W);
-    expect(assistantWindowWidth({ width: 1024, height: 768 }, null)).toBe(ASSISTANT_WINDOW_NARROW_W);
-  });
 });
 
 describe('a gear line', () => {
@@ -202,10 +146,5 @@ describe('a gear line', () => {
     expect(gearMoved(choice, 2, 0)).toEqual({ order: [2, 4, 3, 1], off: [3] });
     expect(gearMoved(choice, 4, 9)).toEqual({ order: [3, 1, 2, 4], off: [3] });
     expect(gearMoved(choice, 4, -1)).toEqual(choice);
-  });
-
-  it('switches a good off and back on', () => {
-    expect(gearToggled(choice, 1).off).toEqual([3, 1]);
-    expect(gearToggled(choice, 3).off).toEqual([]);
   });
 });

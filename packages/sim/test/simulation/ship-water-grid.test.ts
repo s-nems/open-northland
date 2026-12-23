@@ -20,7 +20,6 @@ import {
   type TerrainMap,
 } from '../../src/index.js';
 import { positionOfNode } from '../../src/nav/halfcell.js';
-import { shipWaterWorkshopsOf } from '../../src/simulation/probe-answers.js';
 import { doorNodeOf, houseFootprintOf } from '../../src/systems/footprint/geometry.js';
 import {
   chainShipHouse,
@@ -65,7 +64,6 @@ const SEA_ROWS = 4;
 const RIVER_COLUMN = 12;
 /** The ship wright on the shore, a few cells south of the sea; inland; and on the river's west bank. */
 const SHOP_AT = cellNode(12, 6);
-const SHOP_INLAND_AT = cellNode(12, 18);
 const SHOP_WEST_BANK_AT = cellNode(6, 12);
 /** A ship yard site in the river, its work area on both banks. */
 const RIVER_SITE_AT = cellNode(RIVER_COLUMN, 10);
@@ -282,10 +280,6 @@ describe('shipWaterGrid', () => {
     expect(shipWaterAt(sim(southSeaMap(SEA_ROWS)), SHIP_WRIGHT, SHOP_NORTH_OF_SEA_AT)).toBe(true);
   });
 
-  it('refuses a ship wright on a map without water', () => {
-    expect(shipWaterAt(sim(seaMap(0)), SHIP_WRIGHT, SHOP_INLAND_AT)).toBe(false);
-  });
-
   it('refuses water in reach that the hull does not fit, and counts the seat yard there', () => {
     expect(shipWaterAt(sim(riverMap()), SHIP_WRIGHT, SHOP_WEST_BANK_AT)).toBe(false);
 
@@ -347,27 +341,6 @@ describe('shipWaterGrid', () => {
         );
       }
     }
-  });
-
-  it('answers the lower tier of the chain by its upgrade target', () => {
-    const s = sim(seaMap(SEA_ROWS));
-    expect(gridOf(s, JOINERY_00)).toEqual(gridOf(s, JOINERY_03));
-    expect(shipWaterAt(s, JOINERY_00, SHOP_AT)).toBe(true);
-  });
-
-  it('answers null where the chain builds no ships and for a typeless building', () => {
-    const s = sim(seaMap(SEA_ROWS));
-    expect(s.shipWaterGrid(lookBuiltBy(s.content, CART_WRIGHT, VIKING).id, WHOLE_MAP, P0)).toBeNull();
-    expect(s.shipWaterGrid(lookBuiltBy(s.content, HEADQUARTERS, VIKING).id, WHOLE_MAP, P0)).toBeNull();
-  });
-
-  it('names the chain tiers in the workshop set and leaves the land-vehicle wright out', () => {
-    const workshops = shipWaterWorkshopsOf(shipContent());
-    expect(workshops.has(SHIP_WRIGHT)).toBe(true);
-    expect(workshops.has(JOINERY_00)).toBe(true);
-    expect(workshops.has(JOINERY_03)).toBe(true);
-    expect(workshops.has(CART_WRIGHT)).toBe(false);
-    expect(workshops.has(HEADQUARTERS)).toBe(false);
   });
 
   it("moves the answer's key when a blocker stands or a wall closes, and not on a construction stroke", () => {

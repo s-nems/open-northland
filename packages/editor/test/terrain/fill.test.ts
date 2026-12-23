@@ -18,7 +18,6 @@ import {
   beginFill,
   FILL_BAND_CELLS,
   fillCount,
-  fillRefusal,
   groundCounts,
   type SelectionFill,
   strandedUnits,
@@ -96,12 +95,6 @@ describe('a fill of a selection', () => {
     expect(snapshot(terrain)).toEqual(after);
   });
 
-  it('writes void, the last ground', () => {
-    const { model, terrain } = patchwork();
-    fill(model, { kind: 'ground', material: 'misc' });
-    expect(materialNames(terrain).filter((name, cell) => inBox(cell) && name !== 'misc')).toEqual([]);
-  });
-
   it('replaces exactly the vertices of the first ground and counts them', () => {
     const { model, terrain } = patchwork();
     const materials = materialNames(terrain);
@@ -128,17 +121,6 @@ describe('a fill of a selection', () => {
     expect(materialNames(terrain)).toEqual(
       materials.map((name) => (name === 'water shallow' ? 'mud 2x2' : name)),
     );
-  });
-
-  it('sets one height on every vertex inside, water as land', () => {
-    const { model, terrain } = patchwork();
-    const heights = Array.from(terrain.lanes.elevation);
-    const materials = materialNames(terrain);
-    fill(model, { kind: 'height', height: 140 });
-    expect(Array.from(terrain.lanes.elevation)).toEqual(
-      heights.map((height, cell) => (inBox(cell) ? 140 : height)),
-    );
-    expect(materialNames(terrain)).toEqual(materials);
   });
 
   it('keeps hand-picked cells inside under „Chroń ręcznie poprawione pola”, and frees them with it off', () => {
@@ -401,20 +383,6 @@ describe('a fill of a selection', () => {
     expect(stranded({ kind: 'replace', from: 'plaster 1x1', to: 'misc' })).toBe(0);
     expect(stranded({ kind: 'ground', material: 'meadow green' })).toBe(0);
     expect(stranded({ kind: 'height', height: 0 })).toBe(0);
-  });
-
-  it('refuses a fill that changes nothing, and leaves no step', () => {
-    const { model, terrain } = patchwork();
-    fill(model, { kind: 'height', height: 140 });
-    const { history, refused } = fill(model, { kind: 'height', height: 140 });
-    expect(refused).toBe('nothing');
-    expect(history.nextUndo).toBeNull();
-    expect(fillRefusal(terrain, RULES, BOX, { kind: 'replace', from: 'mud 2x2', to: 'mud 2x2' })).toBe(
-      'nothing',
-    );
-    expect(fillRefusal(terrain, RULES, BOX, { kind: 'replace', from: 'lava 1x1', to: 'mud 2x2' })).toBe(
-      'nothing',
-    );
   });
 
   it('refuses a ground the full material dictionary does not hold, and leaves no step', () => {

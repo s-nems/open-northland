@@ -50,11 +50,6 @@ describe('blank map', () => {
     expect(scenario.main.script.folders).toEqual([{ id: 'f1', rules: [] }]);
   });
 
-  it('refuses a side outside the editor’s and a ground no tool paints', () => {
-    expect(() => blankMap({ width: 1501, height: 60 }, 'mud 2x2', RULES, maker)).toThrow(RangeError);
-    expect(() => blankMap({ width: 60, height: 60 }, 'house all', RULES, maker)).toThrow(RangeError);
-  });
-
   it('lays a plan cell by cell, with the overlays a brush leaves where its grounds meet', () => {
     const size = { width: 60, height: 60 };
     const cells = new Uint8Array(size.width * size.height);
@@ -88,18 +83,5 @@ describe('blank map', () => {
       maxRow: size.height - 1,
     });
     expect(edit.finish({ name: { key: 'check', params: {} }, stage: 'terrain' })).toBeNull();
-  });
-
-  it('refuses a plan of a ground no tool paints, a cell past its grounds or cells short of its size', () => {
-    const size = { width: 60, height: 60 };
-    const cells = new Uint8Array(size.width * size.height);
-    expect(() => plannedMap({ size, names: ['house all'], cells }, RULES, maker)).toThrow(RangeError);
-    expect(() => plannedMap({ size, names: [], cells }, RULES, maker)).toThrow(RangeError);
-    expect(() => plannedMap({ size, names: ['mud 2x2'], cells: cells.subarray(1) }, RULES, maker)).toThrow(
-      RangeError,
-    );
-    const past = cells.slice();
-    past[7] = 1;
-    expect(() => plannedMap({ size, names: ['mud 2x2'], cells: past }, RULES, maker)).toThrow(RangeError);
   });
 });

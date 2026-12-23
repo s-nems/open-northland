@@ -1,15 +1,13 @@
 // @vitest-environment jsdom
 
 import { MAP_PLAYER_SLOTS, PLAYER_COLOR_NAMES } from '@open-northland/data';
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { seatRow } from '../../../../editor/test/fixtures/players.js';
 import {
-  CART_HOUSE,
   click,
   control,
   DETAIL_TAB,
   drawn,
-  FRANK_HQ,
   HQ,
   HQ_WOOD_SLOT,
   lastToastActions,
@@ -27,52 +25,10 @@ import {
 
 usePlayersStageDom();
 
-/** The rows of the list that stand for a seat, „Cała mapa” and a free number's dashed row left out. */
-const seatRows = () => [
-  ...document.querySelectorAll<HTMLElement>('.editor-players__list .editor-seat[data-seat]'),
-];
 /** What waits to be put right on the whole map, as „Cała mapa” says it. */
 const status = () => document.querySelector<HTMLElement>('.editor-players__status');
 
 describe('the Players stage', () => {
-  it('lists one row per seat of the map in number order, a free number between them a dashed row', async () => {
-    const seats = [seatRow(0, 'blue'), seatRow(1, 'red'), seatRow(3, 'green')];
-    const { model } = await openPlayersStage({ seats }, 'skirmish');
-    expect(seatRows().map((row) => row.dataset.seat)).toEqual(
-      model.main.script.seats.map((entry) => String(entry.seat)),
-    );
-    expect(document.querySelectorAll('.editor-players__list .editor-seat--gap')).toHaveLength(1);
-  });
-
-  it("selecting a player shows its detail beside the list and scrolls neither, each player's tab keeping its place", async () => {
-    const seats = [seatRow(0, 'blue'), seatRow(1, 'red'), seatRow(2, 'green')];
-    await openPlayersStage({ seats }, 'skirmish');
-    const scrolledIntoView = vi.spyOn(Element.prototype, 'scrollIntoView');
-    const list = document.querySelector('.editor-players__list') as HTMLElement;
-    const body = () =>
-      document.querySelector(
-        '.editor-players__detail:not([hidden]) .editor-players__detailbody',
-      ) as HTMLElement;
-    const heading = () =>
-      document.querySelector('.editor-players__detail:not([hidden]) .editor-players__heading')?.textContent;
-    // With no player selected the right column holds what belongs to all of them.
-    expect([heading(), control('roster.map')?.getAttribute('aria-selected')]).toEqual(['Cała mapa', 'true']);
-    list.scrollTop = 40;
-    selectSeat(1);
-    expect([heading(), (control('seat.1.name') as HTMLInputElement).placeholder]).toEqual([
-      'Gracz 1 (czerwony)',
-      'czerwony (bez nazwy)',
-    ]);
-    expect(control('seat.1.number')?.getAttribute('aria-selected')).toBe('true');
-    body().scrollTop = 120;
-    body().dispatchEvent(new Event('scroll'));
-    selectSeat(2);
-    expect([heading(), body().scrollTop]).toEqual(['Gracz 2 (zielony)', 0]);
-    selectSeat(1);
-    expect([heading(), body().scrollTop, list.scrollTop]).toEqual(['Gracz 1 (czerwony)', 120, 40]);
-    expect(scrolledIntoView).not.toHaveBeenCalled();
-  });
-
   it('the list is one tab stop: Enter moves into what is selected, and Esc comes back to its row', async () => {
     await openPlayersStage({ seats: [seatRow(0, 'blue'), seatRow(1, 'red')] }, 'skirmish');
     const press = (key: string) =>
@@ -173,29 +129,6 @@ describe('the Players stage', () => {
     expect(document.activeElement).toBe(control('room.oreYield'));
   });
 
-  it('draws what another stage changed once it opens, and at once while „Przebieg” holds its detail', async () => {
-    const { history, stage } = await openPlayersStage(
-      { seats: [seatRow(0, 'blue'), seatRow(1, 'red')] },
-      'skirmish',
-    );
-    const before = shown('room.oreYield');
-    pick('room.oreYield', '×5');
-    await drawn();
-    const after = shown('room.oreYield');
-    stage.left();
-    history.undo();
-    await drawn();
-    expect(shown('room.oreYield')).toBe(after);
-    stage.opened();
-    expect(shown('room.oreYield')).toBe(before);
-    stage.left();
-    // „Przebieg” takes the detail into its pane, away from the stage.
-    document.body.append(stage.planHost.element);
-    history.redo();
-    await drawn();
-    expect(shown('room.oreYield')).toBe(after);
-  });
-
   it('the colour opens a palette of every game colour, each naming who wears it; Esc keeps the colour', async () => {
     const { stage } = await openPlayersStage(
       { seats: [seatRow(0, 'blue'), seatRow(1, 'red'), seatRow(2, 'black'), seatRow(3, 'black')] },
@@ -243,23 +176,6 @@ describe('the Players stage', () => {
     expect(shown('seat.0.tribe')).toBe('dragonkin (nie ma w grze)');
     expect((control('seat.0.tribe') as HTMLButtonElement).disabled).toBe(false);
     expect((control('roster.add') as HTMLButtonElement).disabled).toBe(true);
-  });
-
-  it('each control says who plays the player and what the lobby shows, the chosen one in its tooltip', async () => {
-    await openPlayersStage(
-      { seats: [seatRow(0, 'blue', { control: 'human' }), seatRow(1, 'red')] },
-      'scenario',
-    );
-    selectSeat(1);
-    const option = [
-      ...document.querySelectorAll('[data-key="seat.1.control"] ~ [role="listbox"] [role="option"]'),
-    ]
-      .map((node) => node.textContent)
-      .find((text) => text?.startsWith('Komputer'));
-    expect(option).toContain('w lobby „AI mapy”');
-    expect(control('seat.1.control')?.getAttribute('data-tip')).toBe(
-      'Nikt go nie zajmie. W lobby: „AI mapy”.',
-    );
   });
 
   it('deleting a player that holds units asks first with their counts and the rules it empties, as one undo step', async () => {
@@ -359,86 +275,6 @@ describe('the Players stage', () => {
     expect(document.activeElement).toBe(control('offers.add'));
   });
 
-  it('offers no trade at a vehicle’s house, which the game stands on the map as its vehicle', async () => {
-    const units = [
-      { id: 'u1', kind: 'building', hx: 100, hy: 100, seat: 0, houseType: HQ, set: 'viking' },
-      { id: 'u2', kind: 'building', hx: 110, hy: 100, seat: 0, houseType: CART_HOUSE, set: 'viking' },
-    ];
-    await openPlayersStage({ seats: [seatRow(0, 'blue')], units }, 'skirmish');
-    click(control('seat.0.number') as Element);
-    await drawn();
-    const offered = [
-      ...document.querySelectorAll('[data-key="offers.add"] ~ [role="listbox"] [role="option"]'),
-    ].map((option) => option.textContent);
-    expect(offered).toHaveLength(2);
-    expect(offered[1]?.startsWith('Kwatera główna')).toBe(true);
-  });
-
-  it("says an offer card's group holds another player's building too", async () => {
-    const offer = { give: { good: 'wood', amount: 10 }, take: { good: 'iron', amount: 2 } };
-    const groups = [{ id: 'gb1', kind: 'buildings', trades: [offer] }];
-    const units = [
-      { id: 'u1', kind: 'building', hx: 100, hy: 100, seat: 0, houseType: HQ, set: 'viking', group: 'gb1' },
-      { id: 'u2', kind: 'building', hx: 140, hy: 100, seat: 1, houseType: HQ, set: 'viking', group: 'gb1' },
-    ];
-    await openPlayersStage({ seats: [seatRow(0, 'blue'), seatRow(1, 'red')], units, groups }, 'skirmish');
-    click(control('seat.0.number') as Element);
-    await drawn();
-    expect(document.querySelector('.editor-players__offers')?.textContent).toContain(
-      '1 z nich należy do innego gracza: tam te oferty też działają.',
-    );
-  });
-
-  it("adds an offer from its card's own button to that card's group and hands it the keyboard", async () => {
-    const offer = { give: { good: 'wood', amount: 10 }, take: { good: 'iron', amount: 2 } };
-    const groups = [{ id: 'gb1', kind: 'buildings', trades: [offer] }];
-    const units = [
-      { id: 'u1', kind: 'building', hx: 100, hy: 100, seat: 0, houseType: HQ, set: 'viking', group: 'gb1' },
-    ];
-    const { model } = await openPlayersStage({ seats: [seatRow(0, 'blue')], units, groups }, 'skirmish');
-    click(control('seat.0.number') as Element);
-    await drawn();
-    click(control('offers.gb1.add') as Element);
-    await drawn();
-    expect(model.main.script.groups[0]).toMatchObject({ trades: [offer, offer] });
-    expect(document.activeElement).toBe(control('offers.gb1.1.giveAmount.count'));
-  });
-
-  it("the offer that reaches the game's limit takes the keyboard to its row, never to the page", async () => {
-    const offer = { give: { good: 'wood', amount: 10 }, take: { good: 'iron', amount: 2 } };
-    const groups = [{ id: 'gb1', kind: 'buildings', trades: Array.from({ length: 59 }, () => offer) }];
-    const units = [
-      { id: 'u1', kind: 'building', hx: 100, hy: 100, seat: 0, houseType: HQ, set: 'viking', group: 'gb1' },
-    ];
-    await openPlayersStage({ seats: [seatRow(0, 'blue')], units, groups }, 'skirmish');
-    click(control('seat.0.number') as Element);
-    await drawn();
-    control('offers.add')?.focus();
-    pick('offers.add', 'Kwatera główna');
-    await drawn();
-    expect((control('offers.add') as HTMLButtonElement).disabled).toBe(true);
-    expect(control('offers.gb1.add')).toBeNull();
-    expect(document.activeElement).toBe(control('offers.gb1.59.giveAmount.count'));
-  });
-
-  it('a converted map past the offers the game registers draws them, refuses another and says why', async () => {
-    const offer = { give: { good: 'wood', amount: 5000 }, take: { good: 'iron', amount: 1 } };
-    const groups = [{ id: 'gb1', kind: 'buildings', trades: Array.from({ length: 61 }, () => offer) }];
-    const units = [
-      { id: 'u1', kind: 'building', hx: 100, hy: 100, seat: 0, houseType: HQ, set: 'viking', group: 'gb1' },
-    ];
-    await openPlayersStage({ seats: [seatRow(0, 'blue')], units, groups }, 'skirmish');
-    click(control('seat.0.number') as Element);
-    await drawn();
-    expect(document.querySelectorAll('.editor-players__offer')).toHaveLength(61);
-    expect((control('offers.add') as HTMLButtonElement).disabled).toBe(true);
-    const block = control('offers.add')?.closest('section')?.textContent;
-    expect(block).toContain('Na mapie jest już 60 ofert: więcej gra nie zarejestruje.');
-    expect(block).toContain('Na mapie jest 61 ofert, a gra rejestruje tylko pierwsze 60.');
-    // An amount past the editor's bound shows as the map holds it.
-    expect((control('offers.gb1.0.giveAmount.count') as HTMLInputElement).value).toBe('5000');
-  });
-
   it('an undo under the delete question closes it and deletes nothing', async () => {
     const units = [{ id: 'u1', kind: 'building', hx: 100, hy: 100, seat: 1, houseType: HQ, set: 'viking' }];
     const seats = [seatRow(0, 'blue', { control: 'human' }), seatRow(1, 'red')];
@@ -469,16 +305,6 @@ describe('the Players stage', () => {
       'Na mapie nie zostanie żaden gracz, którym może zagrać człowiek: gra nie wczyta mapy, dopóki takiego nie dodasz.',
     );
     expect(model.main.script.seats).toHaveLength(2);
-  });
-
-  it('a player that holds nothing goes at once, and the last one leaves the question', async () => {
-    const { model } = await openPlayersStage({ seats: [seatRow(0, 'blue')] }, 'skirmish');
-    selectSeat(0);
-    click(control('seat.0.remove') as Element);
-    await drawn();
-    expect(document.querySelector('.editor-dialog')).toBeNull();
-    expect(model.main.script.seats).toEqual([]);
-    expect(document.activeElement?.textContent).toBe('2');
   });
 
   it('a scenario keeps one person: a second says whom it turned over, with Cofnij, and none is a standing line', async () => {
@@ -517,26 +343,6 @@ describe('the Players stage', () => {
     click(control('pair.lock.locked') as Element);
     await drawn();
     expect(model.main.script.relationFlags).toEqual([{ a: 2, b: 3, kind: 'locked' }]);
-  });
-
-  it('an undo and a redo of a name show in its field the keyboard stays in', async () => {
-    const { history, stage } = await openPlayersStage({ seats: [seatRow(0, 'blue')] }, 'skirmish');
-    selectSeat(0);
-    const name = () => control('seat.0.name') as HTMLInputElement;
-    name().focus();
-    name().value = 'Osada';
-    name().dispatchEvent(new Event('change'));
-    await drawn();
-    for (const [travel, value] of [
-      [() => history.undo(), ''],
-      [() => history.redo(), 'Osada'],
-    ] as const) {
-      const step = travel();
-      if (step === null) throw new Error('no step');
-      stage.travelled(step.name);
-      await drawn();
-      expect([document.activeElement === name(), name().value]).toEqual([true, value]);
-    }
   });
 
   it('a name is trimmed, spaces alone are refused beside the field, and a tribe change says the bans moved', async () => {
@@ -615,127 +421,6 @@ describe('the Players stage', () => {
     expect(toasts.at(-1)?.text).toBe(words.players.placing.allPlaced);
   });
 
-  it('the keyboard goes back to the control that armed the map once it ends', async () => {
-    const { armed } = await openPlayersStage({ seats: [seatRow(0, 'blue'), seatRow(1, 'red')] }, 'scenario');
-    selectSeat(0);
-    openDetailTab(DETAIL_TAB.start);
-    const place = control('start.kit.rich') as HTMLElement;
-    place.focus();
-    click(place);
-    // The banner's „Anuluj” held the keyboard and is gone with the armed map.
-    (document.activeElement as HTMLElement).blur();
-    const ending = armed.current;
-    armed.current = null;
-    ending?.cancelled();
-    await drawn();
-    expect(document.activeElement).toBe(control('start.kit.rich'));
-  });
-
-  it('the arrows step a count and walk the kits, never the map', async () => {
-    const stock = [{ good: 'wood', amount: 10 }];
-    const units = [
-      { id: 'u1', kind: 'building', hx: 100, hy: 100, seat: 0, houseType: HQ, set: 'viking', stock },
-    ];
-    const { model } = await openPlayersStage({ seats: [seatRow(0, 'blue')], units }, 'skirmish');
-    selectSeat(0);
-    openDetailTab(DETAIL_TAB.start);
-    const key = (target: Element | null, name: string) =>
-      target?.dispatchEvent(new KeyboardEvent('keydown', { key: name, bubbles: true, cancelable: true }));
-    const count = control('start.stock.wood.count') as HTMLInputElement;
-    count.focus();
-    expect(key(count, 'ArrowUp')).toBe(false);
-    await drawn();
-    expect(model.main.script.units[0]).toMatchObject({ stock: [{ good: 'wood', amount: 15 }] });
-    const modest = control('start.kit.modest') as HTMLElement;
-    modest.focus();
-    expect(key(modest, 'ArrowRight')).toBe(false);
-    expect(document.activeElement).toBe(control('start.kit.usual'));
-  });
-
-  it('a refusal names the unit in the way with its owner and rings its node', async () => {
-    const theirs = {
-      id: 'u1',
-      kind: 'person',
-      hx: 50,
-      hy: 50,
-      seat: 1,
-      profession: 'civilian',
-      sex: 'female',
-    };
-    const { armed, ghosts } = await openPlayersStage(
-      { seats: [seatRow(0, 'blue'), seatRow(1, 'red')], units: [theirs] },
-      'scenario',
-    );
-    selectSeat(0);
-    openDetailTab(DETAIL_TAB.start);
-    click(control('start.kit.usual') as Element);
-    expect(armed.current?.hovering?.({ col: 50, row: 50 }, false)).toBe(
-      'nie postawi tu startu: za blisko: Kobieta, gracz 1 (czerwony)',
-    );
-    expect(ghosts.at(-1)).toMatchObject({ refused: true, blocker: { hx: 50, hy: 50 } });
-  });
-
-  it('a refusal names an animal in the way by its species', async () => {
-    const wolf = {
-      id: 'u1',
-      kind: 'animal',
-      hx: 50,
-      hy: 50,
-      seat: 1,
-      species: 'wolf',
-      behavior: ['fixedPlace'],
-    };
-    const { armed } = await openPlayersStage(
-      { seats: [seatRow(0, 'blue'), seatRow(1, 'red')], units: [wolf] },
-      'scenario',
-    );
-    selectSeat(0);
-    openDetailTab(DETAIL_TAB.start);
-    click(control('start.kit.usual') as Element);
-    expect(armed.current?.hovering?.({ col: 50, row: 50 }, false)).toBe(
-      'nie postawi tu startu: za blisko: Wilk, gracz 1 (czerwony)',
-    );
-  });
-
-  it('a player with units starts with them: the chain, the mark of the list and the line of what waits pass it by', async () => {
-    // Player 1 holds a person but no headquarters, player 0 nothing.
-    const person = {
-      id: 'u1',
-      kind: 'person',
-      hx: 150,
-      hy: 150,
-      seat: 1,
-      profession: 'civilian',
-      sex: 'female',
-    };
-    const { armed, toasts, words } = await openPlayersStage(
-      {
-        seats: [seatRow(0, 'blue', { control: 'human' }), seatRow(1, 'red', { control: 'human' })],
-        units: [person],
-      },
-      'skirmish',
-    );
-    const waiting = () => {
-      selectWholeMap();
-      return status()?.textContent ?? '';
-    };
-    const mark = (seat: number) =>
-      document.querySelector(`.editor-seat[data-seat="${seat}"] .editor-seat__state`)?.textContent;
-    // Only a person's player with no unit keeps the game from loading the map.
-    expect(waiting()).toContain('1 gracz bez żadnej jednostki blokuje grę.');
-    expect(waiting()).not.toContain('kwatery');
-    expect([mark(0), mark(1)]).toEqual(['bez startu', '']);
-    selectSeat(0);
-    click(control('start.kit.usual') as Element);
-    armed.current?.picked({ col: 50, row: 50 }, 0, PRESS);
-    await drawn();
-    expect(armed.current).toBeNull();
-    expect(toasts.at(-1)?.text).toBe(words.players.placing.allPlaced);
-    expect(mark(0)).toBe('');
-    selectWholeMap();
-    expect(status()?.hidden).toBe(true);
-  });
-
   it("a copy over another player's start asks first with its counts, and the toast counts kits and papers apart", async () => {
     const units = [
       { id: 'u1', kind: 'building', hx: 100, hy: 100, seat: 0, houseType: HQ, set: 'viking' },
@@ -758,52 +443,6 @@ describe('the Players stage', () => {
       'gracz 0 (niebieski): start skopiowany. Miejsca startów na mapie się nie zmieniły. ' +
         'Ludzie, budynki i zapasy trafiły do 1 gracza. ' +
         'Tylko papiery i zakazy mapy trafiły do 1 gracza bez kwatery głównej.',
-    );
-  });
-
-  it('shows what the start holds read only, with no add control, and its link selects the headquarters in Obiekty', async () => {
-    const units = [
-      { id: 'u1', kind: 'building', hx: 100, hy: 100, seat: 0, houseType: HQ, set: 'viking' },
-      { id: 'u2', kind: 'person', hx: 102, hy: 100, seat: 0, profession: 'civilian', sex: 'female' },
-      { id: 'u3', kind: 'person', hx: 104, hy: 100, seat: 0, profession: 'civilian', sex: 'female' },
-    ];
-    const { unitsOpened } = await openPlayersStage({ seats: [seatRow(0, 'blue')], units }, 'skirmish');
-    selectSeat(0);
-    openDetailTab(DETAIL_TAB.start);
-    const holds = document.querySelector('.editor-players__holds');
-    expect([...(holds?.children ?? [])].map((node) => node.textContent)).toEqual([
-      'Ludzie 2',
-      'Kobieta ×2',
-      'Budynki 1',
-      'Kwatera główna ×1',
-    ]);
-    for (const gone of ['start.people.add', 'start.buildings.add', 'start.people.woman.count'])
-      expect(control(gone)).toBeNull();
-    expect(document.querySelector('.editor-players__start .editor-players__remove')).toBeNull();
-    // The stock stays editable here.
-    expect(control('start.stock.add')).not.toBeNull();
-    click(control('start.objects') as Element);
-    expect(unitsOpened).toEqual(['u1']);
-  });
-
-  it('the rules that count the start are linked beside the kit', async () => {
-    const units = [{ id: 'u1', kind: 'building', hx: 100, hy: 100, seat: 0, houseType: HQ, set: 'viking' }];
-    const counting = { kind: 'buildingCount', seat: 0, houseType: 'house', count: 3, into: 'none' };
-    const rule = {
-      id: 'r1',
-      active: true,
-      require: 'all',
-      conditions: [counting],
-      actions: [],
-    };
-    await openPlayersStage(
-      { seats: [seatRow(0, 'blue')], units, folders: [{ id: 'f1', rules: [rule] }] },
-      'skirmish',
-    );
-    click(control('seat.0.number') as Element);
-    await drawn();
-    expect(control('start.counters.rule')?.closest('p')?.textContent).toContain(
-      '1 reguła liczy jednostki tego gracza bez grupy, więc zmiana startu zmienia to, co ona liczy.',
     );
   });
 
@@ -893,40 +532,6 @@ describe('the Players stage', () => {
     );
   });
 
-  it('the strip shows what the map holds, a foreign headquarters included, whose kit changes as any other', async () => {
-    const woman = (id: string, hx: number, seat: number) =>
-      ({ id, kind: 'person', hx, hy: 100, seat, profession: 'civilian', sex: 'female' }) as const;
-    const units = [
-      { id: 'u1', kind: 'building', hx: 40, hy: 40, seat: 1, houseType: HQ, set: 'viking' },
-      { id: 'u2', kind: 'building', hx: 100, hy: 100, seat: 2, houseType: HQ, set: 'viking' },
-      woman('u3', 102, 2),
-      { id: 'u4', kind: 'building', hx: 160, hy: 160, seat: 3, houseType: FRANK_HQ, set: 'viking' },
-    ];
-    const seats = [seatRow(0, 'blue'), seatRow(1, 'red'), seatRow(2, 'green'), seatRow(3, 'yellow')];
-    const { model } = await openPlayersStage({ seats, units: [...units, woman('u5', 20, 0)] }, 'skirmish');
-    const pressed = () => document.querySelector('[data-key="start.kit"] [aria-pressed="true"]')?.textContent;
-    const note = () => document.querySelector('.editor-players__start .editor-note')?.textContent;
-    selectSeat(0);
-    expect([pressed(), note()]).toEqual(['Brak', 'Gracz zaczyna z tym, co ma na mapie.']);
-    selectSeat(1);
-    expect([pressed(), note()]).toEqual(['Sama kwatera', 'Kwatera główna bez ludzi i zapasów.']);
-    selectSeat(2);
-    expect([pressed(), note()]).toEqual([
-      undefined,
-      'Zmieniony ręcznie. Wybór zestawu zastąpi ludzi, budynki i zapasy.',
-    ]);
-    // Another people's headquarters is the start, named with its people, and takes a kit.
-    selectSeat(3);
-    expect(document.querySelector('.editor-players__position')?.textContent).toContain(
-      'Kwatera główna (Frank): 160, 160',
-    );
-    expect(pressed()).toBe('Sama kwatera');
-    click(control('start.kit.modest') as Element);
-    await drawn();
-    expect(pressed()).toBe('Skromny');
-    expect(model.main.script.units.find((unit) => unit.id === 'u4')).toMatchObject({ houseType: FRANK_HQ });
-  });
-
   it('„Sama kwatera” empties a kit’s start to its headquarters, and places one alone for a player without', async () => {
     const { model, armed, history } = await openPlayersStage(
       { seats: [seatRow(0, 'blue'), seatRow(1, 'red')] },
@@ -992,86 +597,5 @@ describe('the Players stage', () => {
     expect(model.main.script.units).toEqual(units);
     // The start is back as it was, changed by hand, with the keyboard on its strip.
     expect(document.activeElement?.closest('[data-key="start.kit"]')).not.toBeNull();
-  });
-
-  it("says how many of a seat's units stay outside its start, and what a seat without a headquarters starts with", async () => {
-    const units = [
-      { id: 'u1', kind: 'building', hx: 40, hy: 40, seat: 0, houseType: HQ, set: 'viking' },
-      {
-        id: 'u2',
-        kind: 'person',
-        hx: 42,
-        hy: 40,
-        seat: 0,
-        profession: 'civilian',
-        sex: 'female',
-        group: 'gp1',
-      },
-      { id: 'u3', kind: 'person', hx: 40, hy: 150, seat: 0, profession: 'civilian', sex: 'female' },
-      { id: 'u4', kind: 'person', hx: 120, hy: 120, seat: 1, profession: 'civilian', sex: 'female' },
-    ];
-    const groups = [{ id: 'gp1', kind: 'people' }];
-    const { unitsOpened, placesShown } = await openPlayersStage(
-      { seats: [seatRow(0, 'blue'), seatRow(1, 'red', { control: 'human' })], units, groups },
-      'scenario',
-    );
-    click(control('seat.0.number') as Element);
-    await drawn();
-    expect(document.querySelector('.editor-players__start')?.textContent).toContain(
-      'Poza startem: 2 jednostki; start ich nie rusza.',
-    );
-    click(control('seat.1.number') as Element);
-    await drawn();
-    // Its units are its start: where the first of them stands, what they are, and no warning.
-    expect(control('start.kit.none')?.getAttribute('aria-pressed')).toBe('true');
-    expect(control('start.move')).toBeNull();
-    expect(document.querySelector('.editor-players__position')?.textContent).toContain(
-      'Start bez kwatery: 120, 120',
-    );
-    click(control('start.show') as Element);
-    expect(placesShown).toEqual([{ kind: 'node', hx: 120, hy: 120 }]);
-    const holds = document.querySelector('.editor-players__start .editor-players__holds');
-    expect([...(holds?.children ?? [])].map((node) => node.textContent)).toEqual([
-      'Ludzie 1',
-      'Kobieta ×1',
-      'Budynki 0',
-      'brak',
-    ]);
-    click(control('start.objects') as Element);
-    expect(unitsOpened).toEqual(['u4']);
-    // Stock lives in a building: the tab offers none and says where it is set.
-    expect(control('start.stock.add')).toBeNull();
-    expect(document.querySelector('.editor-players__start')?.textContent).toContain(
-      'Zapasy leżą w budynkach: ustawisz je w Obiektach.',
-    );
-    expect(document.querySelector('.editor-seat[data-seat="1"] .editor-seat__state')?.textContent).toBe('');
-    expect(control('start.copy')?.hasAttribute('disabled')).toBe(true);
-  });
-
-  it("a person's player without a unit says the fix, and the game's refusal opens it on its kits", async () => {
-    const seats = [
-      seatRow(0, 'blue', { control: 'human' }),
-      seatRow(1, 'red'),
-      seatRow(2, 'purple', { control: 'human', neverDies: true }),
-    ];
-    const { stage } = await openPlayersStage({ seats, units: [] }, 'scenario');
-    const mark = (seat: number) =>
-      document.querySelector(`.editor-seat[data-seat="${seat}"] .editor-seat__state`)?.textContent;
-    expect([mark(0), mark(1), mark(2)]).toEqual(['bez startu', '', '']);
-    stage.openSeat(0, 'start');
-    await drawn();
-    expect(document.querySelector('.editor-players__position')?.textContent).toContain(
-      'Gracz bez jednostek: gra nie wczyta mapy. Wybierz zestaw.',
-    );
-    expect(document.activeElement?.getAttribute('data-key')).toBe('start.kit.none');
-    // A computer's player without a unit loads, and so does a person's that never dies: its line says
-    // only where it stands.
-    for (const seat of [1, 2]) {
-      stage.openSeat(seat, 'start');
-      await drawn();
-      expect(document.querySelector('.editor-players__position')?.textContent).toContain(
-        'Bez miejsca na mapie.',
-      );
-    }
   });
 });

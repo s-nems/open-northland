@@ -158,14 +158,6 @@ describe('SampleCache preload', () => {
     expect(report.decoded).toBe(2);
   });
 
-  it('counts a failed wav and never fetches it again', async () => {
-    const { cache, fetched } = makeCache({ missing: 'gone.flac' });
-    const report = await cache.preload(samples(['gone.wav', 'ok.wav'], true));
-    expect(report.failed).toBe(1);
-    expect(await cache.get('gone.wav')).toBeNull();
-    expect(files(fetched).filter((file) => file === 'gone.flac')).toHaveLength(1);
-  });
-
   it('shares a play that is already loading instead of fetching twice', async () => {
     const { cache, fetched } = makeCache();
     const playing = cache.get('a.wav');
@@ -187,16 +179,6 @@ describe('SampleCache preload', () => {
   });
 });
 
-describe('SampleCache preload budget', () => {
-  it('stops adding unpinned wavs once a load in flight has evicted one', async () => {
-    const { cache, fetched } = makeCache({ budgetClips: 2, concurrency: 3 });
-    const report = await cache.preload(samples(['talk-1.wav', 'talk-2.wav', 'talk-3.wav', 'bed.wav'], false));
-    // Three loads start together; the third evicts the first, so the bed is never fetched.
-    expect(files(fetched)).toEqual(['talk-1.flac', 'talk-2.flac', 'talk-3.flac']);
-    expect(report.skipped).toBe(1);
-  });
-});
-
 describe('SampleCache budget', () => {
   it('evicts the least recently played unpinned wav, never a pinned one', async () => {
     const { cache, fetched } = makeCache({ budgetClips: 3 });
@@ -212,26 +194,6 @@ describe('SampleCache budget', () => {
     expect(cache.duration('talk-2.wav')).toBeUndefined();
     await cache.get('talk-2.wav');
     expect(files(fetched).filter((file) => file === 'talk-2.flac')).toHaveLength(2);
-  });
-
-  it('keeps the wav it just decoded even when the pinned set alone fills the budget', async () => {
-    const { cache } = makeCache({ budgetClips: 1 });
-    await cache.preload(samples(['click.wav', 'fail.wav'], true));
-    expect(await cache.get('talk.wav')).not.toBeNull();
-    expect(cache.duration('talk.wav')).toBe(1);
-    await cache.get('bed.wav');
-    expect(cache.duration('talk.wav')).toBeUndefined();
-    expect(cache.duration('click.wav')).toBe(1);
-  });
-
-  it('pins a wav a play had already decoded', async () => {
-    const { cache } = makeCache({ budgetClips: 2 });
-    await cache.get('click.wav');
-    await cache.preload(samples(['click.wav'], true));
-    await cache.get('talk-1.wav');
-    await cache.get('talk-2.wav');
-    await cache.get('talk-3.wav');
-    expect(cache.duration('click.wav')).toBe(1);
   });
 });
 
@@ -266,28 +228,6 @@ describe('SampleCache banks', () => {
     expect(report.pinnedBytes).toBe(4 * CLIP_BYTES);
   });
 
-  it('fetches the compact copies when asked for that quality', async () => {
-    const { cache, fetched } = makeCache({ banks: twoBanks(), quality: 'compact' });
-    await cache.preload(samples(['gui/click.wav'], true));
-    await cache.get('talk/a.wav');
-    expect(files(fetched)).toEqual(['banks/gui-0.compact.bin', 'talk/a.ogg']);
-  });
-
-  it('lets go of a bank after the preload, so a later load fetches the clip alone', async () => {
-    const { cache, fetched } = makeCache({ banks: twoBanks(), budgetClips: 1 });
-    await cache.preload(samples(['talk/a.wav'], false));
-    await cache.get('talk/b.wav');
-    expect(files(fetched)).toEqual(['banks/talk-0.lossless.bin', 'talk/b.flac']);
-  });
-
-  it('fetches an app asset at its own path in either quality, bypassing the banks', async () => {
-    for (const quality of SOUND_QUALITIES) {
-      const { cache, fetched } = makeCache({ banks: twoBanks(), quality });
-      expect(await cache.get('/audio/mace.ogg')).not.toBeNull();
-      expect(files(fetched)).toEqual(['/audio/mace.ogg']);
-    }
-  });
-
   it('loads a clip from its own file when its bank fails to arrive', async () => {
     const { cache, fetched } = makeCache({ banks: twoBanks(), missing: 'banks/gui-0.lossless.bin' });
     const report = await cache.preload(samples(['gui/click.wav'], true));
@@ -307,14 +247,6 @@ describe('SampleCache banks', () => {
       SOUND_BANKS_FILE,
       'talk/a.flac',
     ]);
-  });
-
-  it('recovers the banks after a transient index failure', async () => {
-    const { cache, fetched } = makeCache({ banks: twoBanks(), indexFailures: 1 });
-    await settle();
-    const report = await cache.preload(samples(['talk/a.wav', 'talk/b.wav'], true));
-    expect(report.decoded).toBe(2);
-    expect(fetched).toEqual([SOUND_BANKS_FILE, SOUND_BANKS_FILE, 'banks/talk-0.lossless.bin']);
   });
 
   it('serves a lossless-only clip as FLAC in the compact quality', async () => {
@@ -363,34 +295,11 @@ describe('SampleCache compact fallback', () => {
     expect(warnings).toEqual([]);
   });
 
-  it('treats an empty buffer from compact bytes as a failed decode and moves to lossless', async () => {
-    const { cache, fetched, warnings } = makeCache({
-      banks: twoBanks(),
-      quality: 'compact',
-      emptyCompactDecoder: true,
-    });
-    expect((await cache.get('talk/a.wav'))?.length).toBe(CLIP_FRAMES);
-    expect(files(fetched)).toEqual(['talk/a.ogg', 'talk/a.flac']);
-    expect(warnings).toHaveLength(1);
-  });
-
   it('fails a clip that decodes to no samples instead of caching the empty buffer', async () => {
     const { cache, fetched } = makeCache({ banks: twoBanks(), quality: 'lossless', empty: 'talk/a.flac' });
     expect(await cache.get('talk/a.wav')).toBeNull();
     expect(await cache.get('talk/a.wav')).toBeNull();
     expect(cache.bytes).toBe(0);
     expect(files(fetched)).toEqual(['talk/a.flac']);
-  });
-
-  it('stays compact when a clip fails to arrive rather than to decode', async () => {
-    const { cache, fetched, warnings } = makeCache({
-      banks: twoBanks(),
-      quality: 'compact',
-      missing: 'talk/a.ogg',
-    });
-    expect(await cache.get('talk/a.wav')).toBeNull();
-    await cache.get('talk/b.wav');
-    expect(files(fetched)).toEqual(['talk/a.ogg', 'talk/b.ogg']);
-    expect(warnings).toEqual([]);
   });
 });

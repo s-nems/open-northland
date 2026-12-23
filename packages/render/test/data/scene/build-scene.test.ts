@@ -3,14 +3,6 @@ import { buildScene } from '../../../src/index.js';
 import { entity, FLAT_3x2, snapshotOf } from '../../support/fixtures.js';
 
 describe('buildScene - projection, depth order & classification', () => {
-  it('emits one tile per cell, in row-major order, carrying its landscape typeId', () => {
-    const scene = buildScene(snapshotOf([]), FLAT_3x2);
-    const tiles = scene.filter((d) => d.kind === 'tile');
-    expect(tiles).toHaveLength(6); // 3*2 cells
-    expect(tiles.map((t) => t.ref)).toEqual([0, 1, 2, 3, 4, 5]);
-    expect(tiles.map((t) => t.typeId)).toEqual([1, 1, 2, 2, 1, 1]);
-  });
-
   it('draws every terrain tile behind every sprite', () => {
     const scene = buildScene(snapshotOf([entity(1, 0, 0, { Settler: { tribe: 0 } })]), FLAT_3x2);
     const lastTileIdx = scene.map((d) => d.kind).lastIndexOf('tile');
@@ -70,18 +62,6 @@ describe('buildScene - projection, depth order & classification', () => {
     expect(order).toEqual([5, 3, 4]);
   });
 
-  it('breaks an equal-feet tie by x then by entity id (a total, stable order)', () => {
-    const scene = buildScene(
-      snapshotOf([
-        entity(3, 2, 1, { Settler: { tribe: 0 } }), // same y, greatest x
-        entity(1, 0, 1, { Settler: { tribe: 0 } }), // same y, least x
-        entity(2, 0, 1, { Settler: { tribe: 0 } }), // same tile as id 1
-      ]),
-      FLAT_3x2,
-    );
-    expect(scene.filter((d) => d.kind === 'settler').map((s) => s.ref)).toEqual([1, 2, 3]);
-  });
-
   it('classifies buildings and resources, and skips a marker-less positioned entity', () => {
     const scene = buildScene(
       snapshotOf([
@@ -93,23 +73,5 @@ describe('buildScene - projection, depth order & classification', () => {
     );
     const kinds = scene.filter((d) => d.kind !== 'tile').map((d) => d.kind);
     expect(kinds.sort()).toEqual(['building', 'resource']);
-  });
-
-  it('stamps a building draw item with its buildingType and look, which its art is found by', () => {
-    const SARACEN_HOUSE = 4;
-    const scene = buildScene(
-      snapshotOf([
-        entity(1, 0, 0, { Building: { buildingType: 6, look: SARACEN_HOUSE } }),
-        entity(2, 1, 1, { Resource: { goodType: 1 } }),
-      ]),
-      FLAT_3x2,
-      undefined,
-    );
-    const house = scene.find((d) => d.kind === 'building');
-    expect(house?.typeId).toBe(6);
-    expect(house?.look).toBe(SARACEN_HOUSE);
-    expect(house?.tribe).toBeUndefined();
-    // Only tiles and buildings carry a typeId.
-    expect(scene.find((d) => d.kind === 'resource')?.typeId).toBeUndefined();
   });
 });

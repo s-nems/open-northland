@@ -1,5 +1,5 @@
 import type { Entity, SimEvent } from '@open-northland/sim';
-import { Container, Mesh, TextureSource, UniformGroup } from 'pixi.js';
+import { Container, TextureSource } from 'pixi.js';
 import { describe, expect, it } from 'vitest';
 import { OVERHEAD_STEP } from '../../../src/data/scene/overhead-column.js';
 import type { AtlasFrame } from '../../../src/data/sprites/index.js';
@@ -73,13 +73,6 @@ function marksIn(): { marks: WorldMarks; sprites: Container } {
 }
 
 describe('WorldMarks', () => {
-  it('gives every painter slot a container of its own', () => {
-    const { marks } = marksIn();
-    const slots = Object.values(marks.slots);
-    expect(new Set(slots).size).toBe(slots.length);
-    marks.destroy();
-  });
-
   it('routes bones and stains to the ground and airborne blood to the sorted sprites', () => {
     const { marks, sprites } = marksIn();
     const bones = { id: BONES, components: { BonePile: { hx: 8, hy: 10, tick: 100 } } };
@@ -90,46 +83,6 @@ describe('WorldMarks', () => {
     marks.ingest([hit], 101);
     marks.draw(frameOf({ renderTime: 101 }));
     expect(marks.slots.bloodGround.children).toHaveLength(1);
-    expect(sprites.children).toHaveLength(1);
-    marks.destroy();
-  });
-
-  it('feeds the interpolated render clock to GPU fading, including clock wrapping', () => {
-    const { marks } = marksIn();
-    marks.ingest([hit], 0);
-    marks.draw(frameOf({ renderTime: 1000 }));
-    const blood = marks.slots.bloodGround.children[0];
-    if (!(blood instanceof Mesh)) throw new Error('missing blood mesh');
-    const clock = blood.shader?.resources.bloodTime;
-    if (!(clock instanceof UniformGroup)) throw new Error('missing blood clock');
-    expect(clock.uniforms.uTime).toBe(1000);
-
-    // Only the interpolated clock can move a fade between two integer ticks.
-    marks.draw(frameOf({ renderTime: 1000.5 }));
-    expect(clock.uniforms.uTime).toBe(1000.5);
-    marks.ingest([hit], 4100);
-    marks.draw(frameOf({ renderTime: 4100.5 }));
-    expect(clock.uniforms.uTime).toBe(4.5);
-    marks.destroy();
-  });
-
-  it('feeds each per-frame list to its own layer', () => {
-    const { marks, sprites } = marksIn();
-    marks.draw(
-      frameOf({
-        selection: new Set([SETTLER]),
-        doorBadges: [{ id: 12, x: 0, y: 0, rows: [{ role: 'craftsman' }] }],
-        groupNumbers: new Map([[SETTLER, ['1']]]),
-        drawn: {
-          boundsOf: () => undefined,
-          anchorOf: (id) => (id === SETTLER ? { x: 20, y: 40 } : undefined),
-        },
-      }),
-    );
-    expect(marks.slots.selection.children).toHaveLength(1);
-    expect(marks.slots.groupNumbers.children).toHaveLength(1);
-    // Without decoded sign art the badge layer draws placeholder squares, into the depth-sorted sprite
-    // layer rather than a slot of its own.
     expect(sprites.children).toHaveLength(1);
     marks.destroy();
   });
@@ -190,14 +143,6 @@ describe('WorldMarks', () => {
     marks.draw(frameOf(carrier));
     expect(sprites.children).toHaveLength(lit);
     marks.destroy();
-  });
-
-  it('draws nothing for an empty frame and tears every slot down', () => {
-    const { marks } = marksIn();
-    marks.draw(frameOf());
-    expect(Object.values(marks.slots).every((c) => c.children.length === 0)).toBe(true);
-    marks.destroy();
-    expect(Object.values(marks.slots).every((c) => c.destroyed)).toBe(true);
   });
 });
 

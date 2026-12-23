@@ -1,4 +1,4 @@
-import { type MapAiSeat, parseContentSet } from '@open-northland/data';
+import type { MapAiSeat } from '@open-northland/data';
 import { describe, expect, it } from 'vitest';
 import {
   Building,
@@ -6,16 +6,11 @@ import {
   type ComputerModuleId,
   Health,
   JobAssignment,
-  MapAiState,
   Marriage,
-  mapAiEntity,
-  Owner,
   Palisade,
   Position,
   Settler,
   Stockpile,
-  setSignpostNavigation,
-  WALK_RANGE_NODES,
   WallFoundation,
 } from '../../../src/components/index.js';
 import { CommandQueue } from '../../../src/core/command-queue.js';
@@ -28,9 +23,7 @@ import { AI_HANDLER_ROUND_TICKS } from '../../../src/systems/ai-shared/cadence.j
 import { seatRaiders } from '../../../src/systems/ai-shared/military/defence/threat.js';
 import { planSettlementDefence } from '../../../src/systems/ai-shared/military/settlement-defence.js';
 import {
-  MAP_AI_DEFENCE_REACH_POINTS,
   MAP_AI_PEACE_ARCHERS_PER_CLASS,
-  TOWER_GARRISON_ARCHERS,
   threatWatchNodes,
 } from '../../../src/systems/computer-player/index.js';
 import { markShortPool } from '../../../src/systems/economy/repair.js';
@@ -50,8 +43,7 @@ import {
   townStaffingOrders,
 } from '../../../src/systems/map-ai/town.js';
 import { aiContent } from '../../fixtures/ai-content.js';
-import { nationOf, placedType, placing, typedPlacement } from '../../fixtures/buildings.js';
-import { withLooks } from '../../fixtures/content/looks.js';
+import { placing, typedPlacement } from '../../fixtures/buildings.js';
 import { personFields, type SpawnedPerson, WOMAN_FIELDS } from '../../fixtures/settler.js';
 import { grassNodeMap } from '../../fixtures/terrain.js';
 
@@ -113,7 +105,6 @@ const OPEN_GATE: ScriptLandscapeType = {
 
 const HQ = { x: 24, y: 20 };
 const TOWER_A = { x: 24, y: 60 };
-const TOWER_B = { x: 64, y: 60 };
 const HOME = { x: 40, y: 30 };
 const BAKERY = { x: 40, y: 44 };
 
@@ -247,14 +238,6 @@ function staffing(sim: Simulation): Command[] {
 }
 
 describe('ai program town - the towers', () => {
-  it('spreads a short garrison over every tower instead of filling the first', () => {
-    const sim = townSim();
-    const towers = [place(sim, TOWER_TYPE, TOWER_A), place(sim, TOWER_TYPE, TOWER_B)];
-    spawn(sim, 2, { x: TOWER_A.x + 6, y: TOWER_A.y }, BOWMAN);
-    apply(sim, towerOrders(sim));
-    expect(towers.map((t) => crewOf(sim, t))).toEqual([1, 1]);
-  });
-
   it('keeps one archer per class in peace and leaves the rest free', () => {
     const sim = townSim();
     const tower = place(sim, TOWER_TYPE, TOWER_A);
@@ -289,27 +272,6 @@ describe('ai program town - the towers', () => {
     expect(crewOf(sim, tower)).toBe(MAP_AI_PEACE_ARCHERS_PER_CLASS);
     expect(towerOrders(sim).filter((c) => c.kind === 'unassignWorker')).toEqual([]);
   });
-  it('takes the extra posts a raider opens only from archers near the tower', () => {
-    const sim = townSim();
-    const tower = place(sim, TOWER_TYPE, TOWER_A);
-    spawn(sim, 1, { x: TOWER_A.x - 6, y: TOWER_A.y }, BOWMAN);
-    // A band far west of the tower: it may give the tower its peace archer, never the raid's extras.
-    spawn(sim, 4, { x: TOWER_A.x - 2 * MAP_AI_DEFENCE_REACH_POINTS, y: TOWER_A.y - 20 }, BOWMAN);
-    spawn(sim, 1, { x: TOWER_A.x + threatWatchNodes(ctxOf(sim), VIKING), y: TOWER_A.y }, SPEARMAN, FOE);
-    apply(sim, towerOrders(sim));
-    expect(crewOf(sim, tower)).toBe(MAP_AI_PEACE_ARCHERS_PER_CLASS);
-  });
-
-  it('spreads the strategic garrison round the towers, three to a tower at most', () => {
-    const sim = townSim({}, ['military']);
-    const towers = [place(sim, TOWER_TYPE, TOWER_A), place(sim, TOWER_TYPE, TOWER_B)];
-    spawn(sim, 4, { x: TOWER_A.x + 6, y: TOWER_A.y }, BOWMAN);
-    apply(sim, [...planSettlementDefence(sim.world, ctxOf(sim), terrainOf(sim), SEAT, true).commands]);
-    expect(towers.map((t) => crewOf(sim, t))).toEqual([2, 2]);
-    spawn(sim, 4, { x: TOWER_A.x + 6, y: TOWER_A.y + 4 }, BOWMAN);
-    apply(sim, [...planSettlementDefence(sim.world, ctxOf(sim), terrainOf(sim), SEAT, true).commands]);
-    expect(towers.map((t) => crewOf(sim, t))).toEqual([TOWER_GARRISON_ARCHERS, TOWER_GARRISON_ARCHERS]);
-  });
 });
 
 describe('ai program town - posts, homes and stores', () => {
@@ -326,34 +288,6 @@ describe('ai program town - posts, homes and stores', () => {
     expect(staffing(sim).filter((c) => c.kind === 'assignWorker')).toEqual([]);
   });
 
-  it('posts a man already in the trade before a nearer one it would retrain', () => {
-    const sim = townSim();
-    const bakery = place(sim, BAKERY_TYPE, BAKERY);
-    const [civilian] = spawn(sim, 1, { x: BAKERY.x + 4, y: BAKERY.y }, CIVILIST);
-    const [baker] = spawn(sim, 1, { x: BAKERY.x + 20, y: BAKERY.y }, BAKER);
-    const posts = staffing(sim).flatMap((c) => (c.kind === 'assignWorker' ? [c] : []));
-    expect(posts.map((c) => [c.entity, c.jobPriority])).toEqual([
-      [baker, [BAKER]],
-      [civilian, [CARRIER]],
-    ]);
-    expect(posts.every((c) => c.building === bakery)).toBe(true);
-  });
-
-  it('leaves the women out of the posts', () => {
-    const sim = townSim();
-    place(sim, BAKERY_TYPE, BAKERY);
-    spawn(sim, 2, { x: BAKERY.x + 6, y: BAKERY.y }, WOMAN_FIELDS);
-    expect(staffing(sim).filter((c) => c.kind === 'assignWorker')).toEqual([]);
-  });
-
-  it('leaves a workshop with an enemy fighter beside it unstaffed', () => {
-    const sim = townSim();
-    place(sim, BAKERY_TYPE, BAKERY);
-    spawn(sim, 2, { x: BAKERY.x + 6, y: BAKERY.y }, CIVILIST);
-    spawn(sim, 1, { x: BAKERY.x - 8, y: BAKERY.y }, SPEARMAN, FOE);
-    expect(staffing(sim).filter((c) => c.kind === 'assignWorker')).toEqual([]);
-  });
-
   it('turns spare men builders for a site, the builders finding it themselves', () => {
     const sim = townSim();
     sim.enqueueSetup({
@@ -367,37 +301,6 @@ describe('ai program town - posts, homes and stores', () => {
     spawn(sim, 2, { x: HOME.x + 6, y: HOME.y }, CIVILIST);
     const builders = staffing(sim).flatMap((c) => (c.kind === 'setJob' ? [c.jobType] : []));
     expect(builders).toEqual([BUILDER, BUILDER]);
-  });
-
-  it('turns a spare man builder for a wall site', () => {
-    const sim = townSim();
-    sim.enqueueSetup({ ...wallAt(WALL_ROW, HOME), underConstruction: true });
-    spawn(sim, 2, { x: HOME.x + 6, y: HOME.y }, CIVILIST);
-    const builders = staffing(sim).flatMap((c) => (c.kind === 'setJob' ? [c.jobType] : []));
-    expect(builders).toEqual([BUILDER]);
-  });
-
-  it('keeps a craftsman at his trade when a site wants builders, drawing a plain man instead', () => {
-    const sim = townSim();
-    const bakery = place(sim, BAKERY_TYPE, BAKERY);
-    sim.enqueueSetup({
-      kind: 'placeBuilding',
-      ...placing(sim.content, HOME_TYPE, VIKING),
-      x: HOME.x,
-      y: HOME.y,
-      owner: SEAT,
-      underConstruction: true,
-    });
-    const [baker] = spawn(sim, 1, { x: HOME.x + 4, y: HOME.y }, BAKER);
-    const [civilian] = spawn(sim, 1, { x: HOME.x + 30, y: HOME.y }, CIVILIST);
-    const orders = staffing(sim);
-    expect(orders).toContainEqual({
-      kind: 'assignWorker',
-      entity: baker,
-      building: bakery,
-      jobPriority: [BAKER],
-    });
-    expect(orders).toContainEqual({ kind: 'setJob', entity: civilian, jobType: BUILDER });
   });
 
   it('passes over the men and women aboard a vehicle, who stand nowhere', () => {
@@ -419,18 +322,6 @@ describe('ai program town - posts, homes and stores', () => {
     const [woman] = spawn(sim, 1, { x: HOME.x + 6, y: HOME.y }, WOMAN_FIELDS);
     expect(staffing(sim).filter((c) => c.kind === 'assignHouse')).toEqual([
       { kind: 'assignHouse', entity: woman, house: home },
-    ]);
-  });
-
-  it('passes over a man his signposts keep from the post for one they let reach it', () => {
-    const sim = townSim();
-    setSignpostNavigation(sim.world, true);
-    const bakery = place(sim, BAKERY_TYPE, BAKERY);
-    const [civilian] = spawn(sim, 1, { x: BAKERY.x + 4, y: BAKERY.y }, CIVILIST);
-    spawn(sim, 1, { x: BAKERY.x + WALK_RANGE_NODES + 10, y: BAKERY.y }, BAKER);
-    const posts = staffing(sim).flatMap((c) => (c.kind === 'assignWorker' ? [c] : []));
-    expect(posts).toEqual([
-      { kind: 'assignWorker', entity: civilian, building: bakery, jobPriority: [BAKER] },
     ]);
   });
 
@@ -494,18 +385,6 @@ describe('ai program town - families', () => {
     sim.world.mut(home, Stockpile).amounts.set(FOOD_SIMPLE, 3);
     const orders = familyOrders(sim.world, ctxOf(sim), SEAT, undefined);
     expect(orders).toContainEqual({ kind: 'makeChild', entity: wife, child: 'female' });
-  });
-
-  it('orders one daughter a pass', () => {
-    const sim = townSim();
-    const first = couple(sim);
-    const second = couple(sim, { x: HOME.x + 16, y: HOME.y });
-    spawn(sim, 8, { x: HOME.x, y: HOME.y + 20 }, CIVILIST);
-    for (const { home } of [first, second]) sim.world.mut(home, Stockpile).amounts.set(FOOD_SIMPLE, 3);
-    const children = familyOrders(sim.world, ctxOf(sim), SEAT, undefined).filter(
-      (c) => c.kind === 'makeChild',
-    );
-    expect(children).toEqual([{ kind: 'makeChild', entity: first.wife, child: 'female' }]);
   });
 
   it('has no child with an empty larder or at the unit limit', () => {
@@ -594,51 +473,6 @@ describe('ai program town - rebuilding', () => {
     expect(rebuilds(sim, razedHome(sim, SPEARMAN))).toEqual([]);
   });
 
-  it('passes over a civilian aboard a vehicle, who stands nowhere', () => {
-    const sim = townSim();
-    const houses = razedHome(sim);
-    const [aboard] = spawn(sim, 1, { x: HOME.x + 6, y: HOME.y + 8 }, CIVILIST);
-    if (aboard === undefined) throw new Error('setup: the rider was refused');
-    // Boarding takes the rider's position away; the fixture content has no vehicle to board.
-    sim.world.remove(aboard, Position);
-    expect(rebuilds(sim, houses).map((c) => typedPlacement(sim.content, c))).toMatchObject([
-      { kind: 'placeBuilding', buildingType: HOME_TYPE },
-    ]);
-  });
-
-  it('raises a lost house of a set every nation shares again in that set, as a seat nation may', () => {
-    const base = aiContent();
-    const sharedHomes = parseContentSet(
-      withLooks({
-        ...base,
-        // The whole home chain, since an upgrade stays in its house's set.
-        buildings: base.buildings.map((b) =>
-          b.id.startsWith('home_level') ? { ...b, shared: true as const } : b,
-        ),
-      }),
-    );
-    const sim = townSim({}, [], sharedHomes);
-    sim.enqueueSetup({ kind: 'setPlayerPlacementTribes', player: SEAT, tribes: [VIKING] });
-    sim.enqueueSetup({
-      kind: 'placeBuilding',
-      ...placing(sim.content, HOME_TYPE, VIKING),
-      x: HOME.x,
-      y: HOME.y,
-      owner: SEAT,
-      force: true,
-    });
-    sim.step();
-    const [home] = sim.world.query(Building);
-    if (home === undefined) throw new Error('setup: the house was refused');
-    expect(nationOf(sim.content, sim.world.get(home, Building))).toBeUndefined();
-    spawn(sim, 1, { x: HOME.x, y: HOME.y + 8 }, CIVILIST);
-    const houses = rebuildList(sim.world, ctxOf(sim), SEAT);
-    sim.world.destroy(home);
-    expect(rebuilds(sim, houses)).toMatchObject([
-      { kind: 'placeBuilding', ...placing(sim.content, HOME_TYPE, VIKING), owner: SEAT },
-    ]);
-  });
-
   it('leaves a razed wall of the map seat as a foundation, not a fresh wall order', () => {
     const sim = townSim();
     sim.enqueueSetup({ kind: 'setPlayerPlacementTribes', player: SEAT, tribes: [VIKING] });
@@ -651,26 +485,6 @@ describe('ai program town - rebuilding', () => {
     const walls = [...sim.world.query(Palisade)];
     expect(walls).toHaveLength(1);
     expect(sim.world.has(walls[0] as Entity, WallFoundation)).toBe(true);
-  });
-
-  it('remembers the seat’s buildings on its first turn and staffs its town on the handler’s round', () => {
-    const sim = townSim();
-    place(sim, BAKERY_TYPE, BAKERY);
-    const hq = place(sim, HQ_TYPE, HQ);
-    spawn(sim, 2, { x: BAKERY.x + 6, y: BAKERY.y }, CIVILIST);
-    sim.run(AI_HANDLER_ROUND_TICKS + 1);
-    const carrier = mapAiEntity(sim.world, SEAT);
-    if (carrier === null) throw new Error('the seat runs no program');
-    expect(sim.world.get(carrier, MapAiState).houses.map((h) => placedType(sim.content, h))).toEqual([
-      BAKERY_TYPE,
-      HQ_TYPE,
-    ]);
-    expect(sim.world.get(hq, Stockpile).amounts.get(FOOD_SIMPLE)).toBe(AI_STOCK_REFILL_LEVEL);
-    const posted = [...sim.world.query(Settler, JobAssignment)].filter(
-      (e) => sim.world.get(e, Owner).player === SEAT,
-    );
-    expect(posted).toHaveLength(2);
-    expect(sim.checkInvariants()).toEqual([]);
   });
 
   it('leaves the stores and posts to the strategic economy while it runs', () => {

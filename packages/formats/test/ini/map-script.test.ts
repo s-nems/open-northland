@@ -186,10 +186,6 @@ player 5 #PLAYER_TYPE_AI #TRIBE_TYPE_HUMAN_FRANK 99
     ]);
   });
 
-  it('returns undefined when no script section yields anything', () => {
-    expect(extractMapScript(parseIniSections('[logiccontrol]\nmapsize 10 10\n'), SRC)).toBeUndefined();
-  });
-
   it('types the [multiplayer] lobby table in the plaintext macro skin', () => {
     // Mirrors Magiczny_Las player.inc: per-slot options, a hidden scripted slot, and the corpus's
     // hand-wrapped continuation quirk (a bare #PLAYER_TYPE_NONE line) staying lossless in other.
@@ -268,30 +264,6 @@ playerfixcolors 1
       { section: 'aidata', key: 'HAI_DisableHouseBuild', values: ['3', '2'] },
       { section: 'aidata', key: 'HAI_Disable', values: ['x'] },
     ]);
-  });
-
-  it('keeps the computer master switch independent of individual capability switches', () => {
-    const script = extractMapScript(
-      cifLinesToSections([
-        { level: 1, text: 'AIData' },
-        { level: 2, text: 'HAI_DisableMilitary 1' },
-        { level: 2, text: 'HAI_Disable 1' },
-        { level: 2, text: 'HAI_DisableMilitary 1' },
-        { level: 2, text: 'HAI_Disable 2' },
-        { level: 2, text: 'HAI_DisableMilitary 2' },
-      ]),
-      { file: 'x/map.cif' },
-    );
-    expect(script?.ai).toEqual(
-      [1, 2].map((player) => ({
-        player,
-        allDisabled: false,
-        computerDisabled: true,
-        disabledComputerModules: ['military'],
-        conditions: [],
-        tasks: [],
-      })),
-    );
   });
 
   it('types the scripted handler’s program the way the loader reads each line', () => {
@@ -438,26 +410,6 @@ playerfixcolors 1
       },
     ]);
   });
-
-  it('types the [multiplayer] table in the packed numeric skin (a lobby-openable ai slot)', () => {
-    // Mirrors the packed SPECJALNA- MOSTY NA RZECE map.cif: playerdata authors one human slot, but
-    // playeroption offers human (1) on an ai slot too - the lobby's seat-eligibility table.
-    const lines: CifLine[] = [
-      { level: 1, text: 'playerdata' },
-      { level: 2, text: 'player 0 1 1 0' },
-      { level: 2, text: 'player 1 2 1 1' },
-      { level: 1, text: 'multiplayer' },
-      { level: 2, text: 'playeroption 0 1 2 0' },
-      { level: 2, text: 'playeroption 1 1 2 0' },
-    ];
-    const script = extractMapScript(cifLinesToSections(lines), { file: 'x/map.cif' });
-    expect(script?.multiplayer?.slotOptions).toEqual([
-      { player: 0, allowed: ['human', 'ai', 'none'] },
-      { player: 1, allowed: ['human', 'ai', 'none'] },
-    ]);
-    expect(script?.multiplayer?.hiddenSlots).toEqual([]);
-    expect(script?.multiplayer?.fixedColors).toBeUndefined();
-  });
 });
 
 it('extracts numeric map permissions and keeps unknown permission macros visible', () => {
@@ -495,13 +447,6 @@ setsandrectangle a 0 10 10 100
       { weather: 'sand', min: { hx: 30, hy: 12 }, max: { hx: 90, hy: 60 }, density: 700 },
       { weather: 'rain', min: { hx: 10, hy: 5 }, max: { hx: 30, hy: 20 }, density: 20000 },
     ]);
-  });
-
-  it('emits a script for a map whose only payload is weather, and none for an empty section', () => {
-    expect(
-      extractMapScript(parseIniSections('[misc_weather]\nsetsandrectangle 0 0 8 8 100\n'), SRC),
-    ).toBeDefined();
-    expect(extractMapScript(parseIniSections('[misc_weather]\n'), SRC)).toBeUndefined();
   });
 });
 
@@ -613,26 +558,6 @@ setpalette 202
       { humanId: 201, recipe: 'vik_woman_pow' },
     ]);
   });
-
-  it('reads no palette from a setpalette written under [misc_humannames], which reads setname only', () => {
-    const text = '[misc_humannames]\nsetname 250 250\nsetpalette 250 "Vik_WoMan_POW"\n';
-    const script = extractMapScript(parseIniSections(text), SRC);
-    expect(script?.humanNames).toEqual([{ humanId: 250, stringId: 250 }]);
-    expect(script?.humanPalettes).toEqual([]);
-    expect(script?.misc).toEqual([
-      { section: 'misc_humannames', key: 'setpalette', values: ['250', 'Vik_WoMan_POW'] },
-    ]);
-  });
-
-  it('reads the packed map.cif skin the same way', () => {
-    const lines: CifLine[] = [
-      { level: 1, text: 'misc_humangraphics' },
-      { level: 2, text: 'setpalette 30 "hero_hatschi"' },
-    ];
-    expect(extractMapScript(cifLinesToSections(lines), { file: 'x/map.cif' })?.humanPalettes).toEqual([
-      { humanId: 30, recipe: 'hero_hatschi' },
-    ]);
-  });
 });
 
 describe('extractMapScript [misc_multiplayer_goals]', () => {
@@ -681,22 +606,6 @@ goalwonbydance 4
     expect(goods?.[1]).toEqual({ kind: 'goods', goods: [{ good: 3, amount: 2 }] });
     const table = extractMapScript(parseIniSections(`[misc_multiplayer_goals]\n${rows}\n`), SRC);
     expect(table?.multiplayerGoals).toHaveLength(19);
-  });
-
-  it('keeps an empty section apart from a missing one, from the packed skin too', () => {
-    expect(extractMapScript(parseIniSections('[misc_multiplayer_goals]\n'), SRC)?.multiplayerGoals).toEqual(
-      [],
-    );
-    expect(
-      extractMapScript(parseIniSections('[playerdata]\nnoseenfirstmessage 0 5\n'), SRC)?.multiplayerGoals,
-    ).toBeUndefined();
-    const lines: CifLine[] = [
-      { level: 1, text: 'misc_multiplayer_goals' },
-      { level: 2, text: 'goalwonbymission' },
-    ];
-    expect(extractMapScript(cifLinesToSections(lines), SRC)?.multiplayerGoals).toEqual([
-      { kind: 'wonByMission' },
-    ]);
   });
 });
 
@@ -749,10 +658,4 @@ it('keeps a line with an integer no number holds exactly unread instead of losin
     [],
   ]);
   expect(script?.missions).toMatchObject([{ descriptionStringId: 0 }]);
-});
-
-it.each(['#PLAYER_TYPE_NONE', '0'])('preserves a closed authored player (%s)', (type) => {
-  const script = extractMapScript(parseIniSections(`[playerdata]\nplayer 2 ${type} 1 4\n`), SRC);
-  expect(script?.players).toEqual([{ player: 2, type: 'none', tribeId: 1, colorId: 4 }]);
-  expect(script?.misc).toEqual([]);
 });

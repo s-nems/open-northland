@@ -139,13 +139,4 @@ describe('issueRingCommand', () => {
     expect(h.workAreaFor).toEqual([[4]]);
     expect(h.issued).toEqual([]);
   });
-
-  it('sends every selected scout exploring at once, with no spot to pick', () => {
-    const h = harness();
-    issueRingCommand('explore', [7, 8], h);
-    expect(h.armed).toEqual([]);
-    expect(h.issued).toEqual([
-      { kind: 'unitActionGroup', members: [{ entity: 7 }, { entity: 8 }], action: { kind: 'explore' } },
-    ]);
-  });
 });

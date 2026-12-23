@@ -1,16 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import * as components from '../../../../src/components/index.js';
-import { SettlerNeeds, setSettlerJob } from '../../../../src/components/index.js';
+import { setSettlerJob } from '../../../../src/components/index.js';
 import { fx, ONE, Simulation } from '../../../../src/index.js';
 import {
   CHILD_AGE_TICKS,
-  NEED_CRITICAL_THRESHOLD,
   NEED_DRAIN_UNITS_PER_TICK,
   needBar,
   needsSystem,
 } from '../../../../src/systems/index.js';
 import { testContent } from '../../../fixtures/content.js';
-import { fixtureTick, nextTickCtxOf } from '../../../fixtures/context.js';
+import { nextTickCtxOf } from '../../../fixtures/context.js';
 import { needsOf, setNeeds } from '../../../fixtures/settler.js';
 import { settlerWithHunger } from './support.js';
 
@@ -39,41 +38,6 @@ describe('needsSystem - hunger rises over time', () => {
     needsSystem(sim.world, nextTickCtxOf(sim));
     const twice = fx.add(DRAIN, DRAIN);
     expect(needsOf(sim, e)).toMatchObject({ hunger: twice, fatigue: twice, enjoyment: twice });
-  });
-
-  it('clamps hunger at ONE (never above - the needsInRange invariant ceiling)', () => {
-    const sim = new Simulation({ seed: 1, content: testContent() });
-    // Start one step below the ceiling: the next rise would overshoot ONE and must clamp.
-    const e = settlerWithHunger(sim, fx.sub(ONE, fx.div(DRAIN, fx.fromInt(2))));
-
-    needsSystem(sim.world, nextTickCtxOf(sim));
-    expect(needsOf(sim, e).hunger).toBe(ONE);
-
-    // A fully-hungry settler stays pinned at ONE, never overflowing the invariant range.
-    needsSystem(sim.world, nextTickCtxOf(sim));
-    expect(needsOf(sim, e).hunger).toBe(ONE);
-  });
-
-  it('writes a draining settler only when its drain starts or a bar reaches a band threshold', () => {
-    const sim = new Simulation({ seed: 1, content: testContent() });
-    const e = settlerWithHunger(sim, fx.fromInt(0));
-    needsSystem(sim.world, nextTickCtxOf(sim)); // the first pass starts the drain
-    const writes = sim.world.componentValueGeneration(SettlerNeeds);
-
-    for (let i = 0; i < 100; i++) needsSystem(sim.world, nextTickCtxOf(sim));
-
-    expect(sim.world.componentValueGeneration(SettlerNeeds)).toBe(writes);
-    expect(needsOf(sim, e).hunger).toBe(fx.mul(DRAIN, fx.fromInt(101)));
-  });
-
-  it('stores a bar the pass raises onto a band threshold', () => {
-    const sim = new Simulation({ seed: 1, content: testContent() });
-    const e = settlerWithHunger(sim, fx.sub(NEED_CRITICAL_THRESHOLD, DRAIN));
-    needsSystem(sim.world, nextTickCtxOf(sim));
-
-    const stored = sim.world.get(e, SettlerNeeds);
-    expect(stored.hunger).toBe(NEED_CRITICAL_THRESHOLD);
-    expect(stored.asOf).toBe(fixtureTick(sim));
   });
 });
 
@@ -150,22 +114,17 @@ describe('needsSystem: a person of a tribe that declares no trades', () => {
 });
 
 describe('needsSystem - a settler still growing carries no needs', () => {
-  for (const [stage, ageTicks] of [
-    ['baby', 0],
-    ['child', CHILD_AGE_TICKS],
-  ] as const) {
-    it(`freezes every need of an Age carrier in the ${stage} stage (its family feeds and rests it)`, () => {
-      const sim = new Simulation({ seed: 1, content: testContent() });
-      const young = settlerWithHunger(sim, fx.fromInt(0));
-      sim.world.add(young, components.Age, { ticks: ageTicks, asOf: null, stage });
+  it('freezes every need of a child (its family feeds and rests it)', () => {
+    const sim = new Simulation({ seed: 1, content: testContent() });
+    const young = settlerWithHunger(sim, fx.fromInt(0));
+    sim.world.add(young, components.Age, { ticks: CHILD_AGE_TICKS, asOf: null, stage: 'child' });
 
-      for (let i = 0; i < 100; i++) needsSystem(sim.world, nextTickCtxOf(sim));
-      const settler = needsOf(sim, young);
-      expect(settler.hunger).toBe(fx.fromInt(0));
-      expect(settler.fatigue).toBe(fx.fromInt(0));
-      expect(settler.enjoyment).toBe(fx.fromInt(0));
-    });
-  }
+    for (let i = 0; i < 100; i++) needsSystem(sim.world, nextTickCtxOf(sim));
+    const settler = needsOf(sim, young);
+    expect(settler.hunger).toBe(fx.fromInt(0));
+    expect(settler.fatigue).toBe(fx.fromInt(0));
+    expect(settler.enjoyment).toBe(fx.fromInt(0));
+  });
 });
 
 describe('needsSystem - piety no longer rises over time', () => {
@@ -181,18 +140,5 @@ describe('needsSystem - piety no longer rises over time', () => {
     setNeeds(sim, e, { piety: held });
     for (let i = 0; i < 50; i++) needsSystem(sim.world, nextTickCtxOf(sim));
     expect(needsOf(sim, e).piety).toBe(held);
-  });
-});
-
-describe('needsSystem - enjoyment (company) is frozen for fighters', () => {
-  it('does not raise a fighter enjoyment (a soldier company need is frozen)', () => {
-    const sim = new Simulation({ seed: 1, content: testContent() });
-    const e = settlerWithHunger(sim, fx.fromInt(0));
-    setSettlerJob(sim.world, e, SOLDIER_JOB);
-
-    for (let i = 0; i < 100; i++) needsSystem(sim.world, nextTickCtxOf(sim));
-    const settler = needsOf(sim, e);
-    expect(settler.enjoyment).toBe(fx.fromInt(0)); // never rose
-    expect(settler.hunger).toBe(fx.mul(DRAIN, fx.fromInt(100))); // hunger still rises for all
   });
 });

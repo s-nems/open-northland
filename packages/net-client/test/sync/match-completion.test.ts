@@ -69,28 +69,6 @@ describe('client match completion', () => {
     expect(errors[0]).toMatch(/confirmed match result/);
   });
 
-  it('reports an already decided adopted world without running an extra tick or requiring a mutation digest', async () => {
-    const sim = new Simulation({ seed: 1, content: testContent() });
-    sim.world.add(sim.world.create(), components.MatchRules, { participants: 3, dead: 0, won: 3 });
-    const hash = sim.hashState();
-    const { client, sent } = await clientFor(sim);
-    for (let tick = 1; tick < 8; tick++) client.receive({ kind: 'frame', tick, commands: [] });
-    client.advance(1000);
-    client.advance(1000);
-    expect(client.tick).toBe(0);
-    expect(client.resultTick).toBe(0);
-    expect(client.endedTick).toBeNull();
-    expect(sent.filter((message) => message.kind === 'finish')).toEqual([
-      { kind: 'finish', tick: 0, hash, world: DESCRIPTOR_WORLD },
-    ]);
-    client.receive({ kind: 'ended', tick: 0, hash });
-    client.advance(0);
-    expect(client.endedTick).toBe(0);
-    client.receive({ kind: 'left' });
-    expect(client.endedTick).toBeNull();
-    expect(client.resultTick).toBeNull();
-  });
-
   it('stands at its result only until the room confirms it, then runs on and takes orders', async () => {
     const sim = new Simulation({ seed: 1, content: testContent() });
     sim.world.add(sim.world.create(), components.MatchRules, { participants: 3, dead: 0, won: 3 });

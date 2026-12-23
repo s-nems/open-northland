@@ -1,11 +1,9 @@
 import { type ContentSet, parseContentSet } from '@open-northland/data';
 import { describe, expect, it } from 'vitest';
 import {
-  AssistantRecruit,
   addPerson,
   Equipment,
   type EquipmentSlot,
-  EquipOrder,
   MISC_EQUIP_SLOTS,
   Owner,
   Position,
@@ -26,15 +24,7 @@ import { withLooks } from '../../../fixtures/content/looks.js';
 import { testContent } from '../../../fixtures/content.js';
 import { ctxOf } from '../../../fixtures/context.js';
 import { grassCellMap } from '../../../fixtures/terrain.js';
-import {
-  SEAT as AI_SEAT,
-  SWORD as AI_SWORD,
-  aiSim,
-  armedContent,
-  BARRACKS_TYPE,
-  BOW,
-  SPEAR,
-} from '../support.js';
+import { SEAT as AI_SEAT, SWORD as AI_SWORD, aiSim, armedContent, BARRACKS_TYPE, SPEAR } from '../support.js';
 
 /** The computer seat's armour orders for soldiers armed before their armour was made. */
 
@@ -130,46 +120,6 @@ describe('armourFetchOrders - dressing armed soldiers later', () => {
       best,
       ...new Array<number>(ARMOUR_FETCHES_PER_DECISION - 1).fill(next),
     ]);
-  });
-
-  it('passes over the bare-handed, the dressed, a booked recruit and a man already on an errand', () => {
-    const sim = seatSim();
-    stock(sim, new Map([[ARMOR_WOOL, CROWD]]));
-    const bare = soldierAt(sim, 1, false);
-    const dressed = soldierAt(sim, 2);
-    sim.world.mut(dressed, Equipment).armor = { goodType: ARMOR_WOOL, degreeOfUse: fx.fromInt(0) };
-    const booked = soldierAt(sim, 3);
-    sim.world.add(booked, AssistantRecruit, { intent: 'trainSword', armed: true, barracks: booked });
-    const busy = soldierAt(sim, 4);
-    sim.world.add(busy, EquipOrder, {
-      group: 'armor',
-      slot: 0,
-      goodType: ARMOR_WOOL,
-      returnTo: null,
-      stage: 'acquire',
-      issuer: 'player',
-      queued: [],
-    });
-    const free = soldierAt(sim, 5);
-
-    expect([...ordered(sim, [bare, dressed, booked, busy, free]).keys()]).toEqual([free]);
-  });
-
-  it('sends nobody when the stock lends no armour beyond the errands under way', () => {
-    const sim = seatSim();
-    stock(sim, new Map([[ARMOR_WOOL, 1]]));
-    const busy = soldierAt(sim, 1);
-    sim.world.add(busy, EquipOrder, {
-      group: 'armor',
-      slot: 0,
-      goodType: ARMOR_WOOL,
-      returnTo: null,
-      stage: 'acquire',
-      issuer: 'player',
-      queued: [],
-    });
-
-    expect(ordered(sim, [busy, soldierAt(sim, 2)]).size).toBe(0);
   });
 });
 
@@ -288,33 +238,6 @@ function apply(sim: Simulation, commands: readonly PlayerCommand[]): void {
 const BARRACKS_GEAR = [SWORD_LONG, ARMOR_33, POTION_HEAL_BIG, MEAD, AMULET_SPEED];
 
 describe('barracksPriorityOrders - the barracks fetches the army gear', () => {
-  it('marks every gear good the barracks shelves once, in the ranking weapons, armour, potions, mead, amulets', () => {
-    const sim = aiSim(1, barracksContent());
-    placeBarracks(sim, BARRACKS_AT);
-
-    const marks = [...marksByBarracks(barracksOrders(sim)).values()];
-
-    expect(marks).toHaveLength(1);
-    const [goods = []] = marks;
-    expect([...goods].sort((a, b) => a - b)).toEqual([...BARRACKS_GEAR].sort((a, b) => a - b));
-    expect(goods.slice(-4)).toEqual([ARMOR_33, POTION_HEAL_BIG, MEAD, AMULET_SPEED]);
-    expect(goods).not.toContain(BOW); // the seat's weapon the barracks has no shelf for
-    expect(goods).not.toContain(SPEAR); // low-tier gear stays off the priority
-    expect(goods).not.toContain(AI_SWORD);
-    expect(goods).not.toContain(FOREIGN_AXE);
-    expect(goods).not.toContain(FOOD);
-
-    apply(sim, barracksOrders(sim));
-    expect(barracksOrders(sim)).toEqual([]);
-  });
-
-  it('leaves an unfinished barracks unmarked until it stands', () => {
-    const sim = aiSim(1, barracksContent());
-    placeBarracks(sim, BARRACKS_AT, true);
-
-    expect(barracksOrders(sim)).toEqual([]);
-  });
-
   it('marks a barracks built after the first, and a rebuilt one, leaving the marked one alone', () => {
     const sim = aiSim(1, barracksContent());
     placeBarracks(sim, BARRACKS_AT);

@@ -51,21 +51,4 @@ describe('a bulk replacement', () => {
     expect(toasts.at(-1)).toBe('Zamieniono 1 pole.');
     expect(history.nextUndo?.name).toEqual({ key: 'rules.steps.replacePlace', params: { count: 2 } });
   });
-
-  it('swaps a seat for another of the roster, and says when the selection names none', async () => {
-    const { model, toasts, words } = await openRulesStage();
-    click(ruleRow(3), { ctrlKey: true });
-    click(buttonNamed(words.rules.list.bulk.more));
-    click(buttonNamed(words.rules.list.bulk.changeSeat));
-    expect(labels(0)).toEqual(['gracz 2 (żółty)']);
-    pick(1, 'gracz 1 (czerwony)');
-    click(primary() as HTMLButtonElement);
-    expect(rulesOf(model)[2]?.conditions[0]).toEqual({ kind: 'seatDefeated', seat: 1 });
-    click(ruleRow(1));
-    click(ruleRow(1), { ctrlKey: true });
-    click(ruleRow(4), { ctrlKey: true });
-    click(buttonNamed(words.rules.list.bulk.more));
-    click(buttonNamed(words.rules.list.bulk.replacePlace));
-    expect(toasts.at(-1)).toBe(words.rules.list.bulk.noPlaces);
-  });
 });

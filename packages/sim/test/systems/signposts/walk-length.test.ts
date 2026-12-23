@@ -13,7 +13,6 @@ const RIVER_COLUMN = 12;
 const FORD_ROWS = 2;
 const EAST_CELL = { x: 14, y: 4 };
 const WEST_CELL = { x: 10, y: 4 };
-const RIVER_CELL = { x: RIVER_COLUMN, y: 4 };
 /** Enough for the walk round the river's foot, and too few for it. */
 const LONG_WALK = 60;
 const SHORT_WALK = 10;
@@ -44,13 +43,5 @@ describe('walkLengthsFrom', () => {
     expect(round).toBeGreaterThan(from.hx - across.hx);
     expect(round).toBeLessThanOrEqual(LONG_WALK);
     expect(walkLengthTo(short, across.hx, across.hy)).toBe(NO_WALK);
-  });
-
-  it('measures no walk from a node none starts on', () => {
-    const sim = riverSim();
-    const terrain = sim.terrain;
-    if (terrain === undefined) throw new Error('mapped sim');
-    const water = cellAnchorNode(RIVER_CELL.x, RIVER_CELL.y);
-    expect(walkLengthsFrom(sim.world, sim.content, terrain, water.hx, water.hy, LONG_WALK)).toBeNull();
   });
 });

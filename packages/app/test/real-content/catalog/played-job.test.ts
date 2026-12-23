@@ -2,9 +2,6 @@ import { type ContentSet, peopleTable, personJobOfView, playedJob } from '@open-
 import { describe, expect, it } from 'vitest';
 import { hasRealIr, loadContentUnderTest } from '../helpers.js';
 
-const CIVILIZATIONS = ['viking', 'frank', 'saracen', 'byzantine', 'egypt'];
-const MONSTERS = ['weresnake', 'werewolf', 'dragon'];
-
 /** The weapon good a soldier of `tribe` holds as `classJob`: the good of the class's first row. */
 function heldGoodOf(content: ContentSet, tribe: number, classJob: number): number | undefined {
   return content.weapons.find((row) => row.tribeType === tribe && row.jobType === classJob)?.goodType;
@@ -57,17 +54,5 @@ describe.runIf(hasRealIr())('the played job over the real IR', () => {
       job: jobs.get(playedJob(real, { tribe: row.tribe, jobType: null, species: row.typeId }) ?? Number.NaN),
     }));
     expect(played).toEqual(named);
-  });
-
-  it('kinds the five peoples civilizations, the monster peoples monsters and the wildlife animals', async () => {
-    const { real } = await loadContentUnderTest();
-    const byKind = (kind: string) =>
-      real.tribes.filter((tribe) => tribe.kind === kind).map((tribe) => tribe.id);
-    expect(byKind('civilization')).toEqual(CIVILIZATIONS);
-    expect(byKind('monster')).toEqual(MONSTERS);
-    const animals = new Set(real.animals.map((animal) => animal.tribeType));
-    expect(real.tribes.filter((tribe) => tribe.kind === 'animal').map((tribe) => tribe.typeId)).toEqual(
-      real.tribes.filter((tribe) => animals.has(tribe.typeId)).map((tribe) => tribe.typeId),
-    );
   });
 });

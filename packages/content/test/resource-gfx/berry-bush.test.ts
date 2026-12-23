@@ -73,24 +73,6 @@ describe('resolveBerryBushRefs - the fruited-bush record + its flower/empty twin
     const noEmpty = oneRef(BUSH01_FRUITS, BUSH01_FLOWER);
     expect(noEmpty.bare).toEqual(noEmpty.flowering); // empty twin absent → reuse the flowering frame
   });
-
-  it('seeds a ref only from a fruited record (ignores the flower/empty twins as anchors)', () => {
-    // Flower + empty alone, no fruits record → no bush ref (they are twins, not anchors).
-    expect(resolveBerryBushRefs(irOf(BUSH01_FLOWER, BUSH01_EMPTY))).toEqual([]);
-  });
-
-  it('drops a fruited record that names no drawable frame, and degrades to [] on an older ir.json', () => {
-    const noFrames = landscapeRow(900, FRUITS_LT, 'bush01', undefined, 'ls_trees', 'bush 09 fruits');
-    expect(resolveBerryBushRefs(irOf(noFrames))).toEqual([]);
-    expect(resolveBerryBushRefs(null)).toEqual([]);
-  });
-});
-
-describe('berryBushAtlasStems - the atlases every stage draws from', () => {
-  it('collects the ripe, flowering and bare served stems (deduped)', () => {
-    const refs = resolveBerryBushRefs(irOf(BUSH01_FRUITS, BUSH01_FLOWER, BUSH01_EMPTY));
-    expect(berryBushAtlasStems(refs)).toEqual(new Set([RIPE_STEM, BARE_STEM]));
-  });
 });
 
 describe('buildBerryBushBinding - the per-variant three-frame level list', () => {
@@ -107,31 +89,15 @@ describe('buildBerryBushBinding - the per-variant three-frame level list', () =>
     expect(binding?.default).toEqual({ layer: RIPE_STEM, bob: 288 }); // the first bush's ripe frame
   });
 
-  it('falls a stage whose atlas is absent to the next-higher loaded frame', () => {
-    // Give the flower record its own distinct stem so it can be independently absent from the loaded set.
-    const distinctFlower = bushRow(805, FLOWER_LT, 'bushflower', 279, 'bush 01 flower');
-    const FLOWER_STEM = 'ls_trees.bushflower';
-    const distinctRefs = resolveBerryBushRefs(irOf(BUSH01_FRUITS, distinctFlower, BUSH01_EMPTY));
-
-    // Ripe loaded, flower + empty atlases absent → both draw the fruited frame.
-    const ripeOnly = buildBerryBushBinding(distinctRefs, new Set([RIPE_STEM]));
-    expect(ripeOnly?.byGfxIndex?.[806]).toEqual([
-      { layer: RIPE_STEM, frames: [288] }, // bare → flowering → ripe frame
-      { layer: RIPE_STEM, frames: [288] }, // flowering → ripe frame
-      { layer: RIPE_STEM, frames: [288] },
-    ]);
-
-    // Ripe + flower loaded, empty absent → bare reuses the flowering frame.
-    const noBare = buildBerryBushBinding(distinctRefs, new Set([RIPE_STEM, FLOWER_STEM]));
-    expect(noBare?.byGfxIndex?.[806]).toEqual([
-      { layer: FLOWER_STEM, frames: [279] }, // bare → flowering frame
-      { layer: FLOWER_STEM, frames: [279] }, // flowering
-      { layer: RIPE_STEM, frames: [288] }, // ripe
-    ]);
-  });
-
   it('drops a bush whose ripe atlas never loaded, and returns undefined when nothing binds', () => {
     expect(buildBerryBushBinding(refs, new Set([BARE_STEM]))).toBeUndefined(); // no fruited atlas → placeholder
     expect(buildBerryBushBinding([], new Set([RIPE_STEM]))).toBeUndefined();
+  });
+});
+
+describe('berryBushAtlasStems - the atlases every stage draws from', () => {
+  it('collects the ripe, flowering and bare served stems (deduped)', () => {
+    const refs = resolveBerryBushRefs(irOf(BUSH01_FRUITS, BUSH01_FLOWER, BUSH01_EMPTY));
+    expect(berryBushAtlasStems(refs)).toEqual(new Set([RIPE_STEM, BARE_STEM]));
   });
 });

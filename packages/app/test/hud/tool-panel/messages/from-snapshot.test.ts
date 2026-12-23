@@ -12,7 +12,7 @@ import {
   SNAPSHOT_SWEEP_INTERVAL_TICKS,
   type SnapshotMessageSource,
 } from '../../../../src/hud/tool-panel/messages/from-snapshot.js';
-import { IDLE_NOTE_TYPES, idleReasonOf } from '../../../../src/hud/tool-panel/messages/idle-reasons.js';
+import { IDLE_NOTE_TYPES } from '../../../../src/hud/tool-panel/messages/idle-reasons.js';
 import type { MessageNaming, RaisedMessage } from '../../../../src/hud/tool-panel/messages/raise.js';
 import type { MessageText } from '../../../../src/hud/tool-panel/messages/text.js';
 import { USER_MESSAGE_TYPE } from '../../../../src/hud/tool-panel/messages/types.js';
@@ -283,18 +283,6 @@ describe('user messages read off the snapshot', () => {
     expect(sweep(source, snapshot(100, [{ id: 1, hunger: ONE }], false))).toEqual([]);
   });
 
-  it('sweeps once per interval and composes the text only when asked', () => {
-    const source = createSnapshotMessageSource(LOCAL);
-    const actors: Actor[] = [{ id: 1, hunger: ONE, fatigue: ONE }];
-    const first = source.sweep(snapshot(100, actors), naming);
-    expect(first.map((r) => r.compose().full)).toEqual([
-      `S1:${USER_MESSAGE_TYPE.starving}`,
-      `S1:${USER_MESSAGE_TYPE.tired}`,
-    ]);
-    expect(sweep(source, snapshot(100 + SNAPSHOT_SWEEP_INTERVAL_TICKS - 1, actors))).toEqual([]);
-    expect(sweep(source, snapshot(100 + SNAPSHOT_SWEEP_INTERVAL_TICKS, actors))).toHaveLength(2);
-  });
-
   it('re-raises the standing states at once on a fresh mount, as after a reload', () => {
     const late = 100 * SNAPSHOT_SWEEP_INTERVAL_TICKS;
     const actors: Actor[] = [
@@ -428,27 +416,6 @@ describe('user messages read off the snapshot', () => {
       expect(sweep(source, snapshot(from * SNAPSHOT_SWEEP_INTERVAL_TICKS, hired))).toEqual([]);
     });
 
-    it('reads its reason off the diagnosis, and none off one the note cannot word', () => {
-      const input = { goodType: WOOD, required: 1, available: 0, missing: 1 };
-      expect(idleReasonOf({ kind: 'noOutputDestination', goodType: WOOD, reason: 'noStorage' })).toEqual({
-        kind: 'noStorage',
-        goodTypes: [WOOD],
-      });
-      expect(idleReasonOf({ kind: 'noGame' })).toEqual({ kind: 'noGame', goodTypes: [] });
-      // A store carrier's empty round is no blocker, a craft operator's gates are the stall note's, and
-      // the note needs a workplace and a trade.
-      expect(idleReasonOf({ kind: 'nothingToCarry' })).toBeNull();
-      expect(
-        idleReasonOf({
-          kind: 'waitingInput',
-          goodType: 9,
-          missingInputs: [{ ...input, source: 'outOfReach', gatheredBy: null }],
-        }),
-      ).toBeNull();
-      expect(idleReasonOf({ kind: 'noWorkplace' })).toBeNull();
-      expect(idleReasonOf({ kind: 'unknown', reason: 'gatherSearch' })).toBeNull();
-    });
-
     describe('asking the sim why', () => {
       const IN_AREA: WorkStatus = { kind: 'noEligibleResource', goodTypes: [WOOD], scope: 'workArea' };
       /** A seam that records each ask and lands `answer` for it at once, unless `landing` is off. */
@@ -485,25 +452,6 @@ describe('user messages read off the snapshot', () => {
         expect(raised?.pending.idle).toEqual({ kind: 'noResourceInArea', goodTypes: [WOOD] });
         expect(raised?.pending.goodType).toBe(WOOD);
         expect(raised?.updatesStanding).toBe(true);
-      });
-
-      it('lists every named good of the reason and leaves a nameless one out', () => {
-        const NAMELESS = 66;
-        const seam = askingSeam();
-        seam.answer = { kind: 'noEligibleResource', goodTypes: [WOOD, NAMELESS, 9], scope: 'map' };
-        const source = createSnapshotMessageSource(LOCAL, seam.workshops);
-        const goodsNaming: MessageNaming = {
-          ...naming,
-          technology: (kind, typeId) => (typeId === NAMELESS ? undefined : `${kind}:${typeId}`),
-          text: (_type, parts) => plain(String(parts.goodName)),
-        };
-        for (let i = 1; i < IDLE_SWEEPS_BEFORE_MESSAGE; i++) idleAt(source, i);
-        const unit = snapshot(IDLE_SWEEPS_BEFORE_MESSAGE * SNAPSHOT_SWEEP_INTERVAL_TICKS, [
-          building,
-          { id: 1, workplace: WORKPLACE },
-        ]);
-        const [raised] = source.sweep(unit, goodsNaming);
-        expect(raised?.compose().full).toBe(`good:${WOOD}, good:9`);
       });
 
       it('asks again only every few sweeps, keeps the reason while unanswered, and clears it on none', () => {

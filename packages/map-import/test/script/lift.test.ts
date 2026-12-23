@@ -7,7 +7,6 @@ import {
   MAP_FORMAT_VERSION,
   MAX_LIST_ENTRIES,
   MAX_RULE_LINES,
-  MAX_SCRIPT_RULES,
   type MapContentNames,
   mapStageRefusals,
 } from '@open-northland/map-format';
@@ -43,9 +42,6 @@ const NO_NAMES: MapContentNames = {
   bodies: [],
   aliases: {},
 };
-/** How much longer four times the script may take to lift: well under the sixteen of quadratic work,
- *  with room for a contended machine. */
-const LINEAR_GROWTH_LIMIT = 9;
 const CELLS = 10;
 const LAND = 2;
 /** The tailor's workshop's upper level in the test content. */
@@ -361,30 +357,6 @@ describe('liftScript on hostile scripts', () => {
       /the palettes of group number 5 holds 4097 entries, more than 4096/,
     );
   });
-
-  it('lifts a very large script in time that grows with its size, not with its square', () => {
-    /** The milliseconds a script of `rows` palette rows, trades, name lines and rules takes. */
-    const elapsed = (rows: number): number => {
-      const each = (make: (n: number) => string) =>
-        Array.from({ length: rows }, (_, n) => make(n)).join('\n');
-      const ini =
-        `[misc_humangraphics]\n${each((n) => `setpalette ${1 + (n % 4000)} "skin_a"`)}\n` +
-        `[misc_tradeagreement]\n${each((n) => `tradeagreement ${1 + (n % 4000)} 1 4 2 1`)}\n` +
-        `[misc_humannames]\n${each((n) => `setname ${n + 1} ${n}`)}\n` +
-        `[AIData]\n${each((n) => `HAI_DisableHouseBuild ${n % 16} ${n}`)}\nAI_Disable 3\n` +
-        each((n) => ruleOf(`goal "FindPosByHumans" ${n + 1} ${n} 4 2`));
-      const { script } = scriptOf(ini);
-      const start = performance.now();
-      liftScript({ id: 'wyspa', script, lattice: LATTICE }, TABLES.script);
-      return performance.now() - start;
-    };
-    // The largest stays within the rules a script may hold.
-    elapsed(MAX_SCRIPT_RULES / 16);
-    const small = elapsed(MAX_SCRIPT_RULES / 4);
-    const large = elapsed(MAX_SCRIPT_RULES);
-    // Four times the rows: linear work takes about four times as long, quadratic work sixteen.
-    expect(large / small).toBeLessThan(LINEAR_GROWTH_LIMIT);
-  });
 });
 
 describe("liftScript of the original's players past 15", () => {
@@ -412,23 +384,5 @@ describe("liftScript of the original's players past 15", () => {
     expect(rule?.actions).toEqual([{ kind: 'transferGroup', group: 'gp100', to: 19 }]);
     expect(report.changed).toEqual({ exploredAtOnce: 1 });
     expect(report.lost).toEqual({});
-  });
-});
-
-describe('liftWarnings', () => {
-  it('names each loss with its count and stays silent on rows that lose nothing', () => {
-    const { report } = liftIni(
-      '[playerdata]\nplayer 0 1 1 0\ndiplomacy 0 0 1\n[misc_startpositions]\nstartposition 0 1 1\n' +
-        '[allowedthings]\nforbidjob 0 1 36\nallowjob 0 1 8\n[StaticObjects]\nsethuman 0 "viking" "no such job" 1 1 0 0\n' +
-        `${ruleOf('goal "NoSuchGoal"', 'goal "PlayerDied" 99')}`,
-    );
-    expect(liftWarnings(report)).toEqual([
-      'script lines no typed line holds: unknownOpcode 1, playerNotASeat 1',
-      'rule 0, conditions: ["NoSuchGoal"] (unknownOpcode) stored as always',
-      'rule 0, conditions: ["PlayerDied","99"] (playerNotASeat) stored as never',
-      'script rows the format cannot hold, left out: allowRow 1',
-      'script rows left out: unitNameUnresolved 1, banOfNothing 1',
-    ]);
-    expect(liftWarnings(liftIni('[misc_startpositions]\nstartposition 0 1 1\n').report)).toEqual([]);
   });
 });

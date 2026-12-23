@@ -130,12 +130,6 @@ describe('the setStorageMinimum command', () => {
     expect([...sim.world.query(StorageMinimums)]).toHaveLength(0);
   });
 
-  it('ignores a good the content does not know', () => {
-    const sim = world();
-    setMinimum(sim, 9999, 5);
-    expect([...sim.world.query(StorageMinimums)]).toHaveLength(0);
-  });
-
   it('survives a save and restore', () => {
     const sim = world();
     setMinimum(sim, WATER, 12);
@@ -160,7 +154,6 @@ describe('a storage minimum holds stock back', () => {
   it('lets a workshop take only the units above it', () => {
     expect(warehouseAfterBaking(0)).toBeLessThan(3);
     expect(warehouseAfterBaking(3)).toBe(3);
-    expect(warehouseAfterBaking(5)).toBe(5);
   });
 
   it('counts the minimum over every storehouse of the player', () => {

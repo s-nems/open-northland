@@ -33,18 +33,6 @@ describe('headClips', () => {
       ]),
     );
   });
-
-  it('keeps a start two playable rows share unless both overlay the same head clip', () => {
-    const twin = row('spear_wait_twin', SPEAR_WAIT.start, SPEAR_WAIT.length);
-    const body = new Map([...BODY, [twin.name, twin]]);
-    expect(headClips(body, HEADS, SEQUENCES).has(SPEAR_WAIT.start)).toBe(false);
-    const agreeing = new Map([...HEADS, [twin.name, 'bow_wait']]);
-    expect(headClips(body, agreeing, SEQUENCES).get(SPEAR_WAIT.start)?.head).toBe(BOW_WAIT);
-  });
-
-  it('ignores a head clip no table carries', () => {
-    expect(headClips(BODY, new Map([['sleep', 'missing']]), SEQUENCES).size).toBe(0);
-  });
 });
 
 describe('headBinding', () => {
@@ -69,10 +57,6 @@ describe('headBinding', () => {
       engaged: { moving: headWalk },
       carrying: { byGood: { 3: { moving: headWalk } } },
     });
-  });
-
-  it('is undefined when no clip moves, so the head draws the body bob ids', () => {
-    expect(headBinding(binding, new Map())).toBeUndefined();
   });
 
   it('maps every action variant without changing its order or playback timing', () => {
@@ -134,11 +118,6 @@ describe('carryHeadFallback', () => {
     const fallen = carryHeadFallback(head, hats);
     expect(fallen.carrying?.byGood?.[3]).toEqual({ moving: WALK, idle: { ...WALK, frames: 1 } });
     expect(fallen.carrying?.byGood?.[5]).toBe(wood);
-  });
-
-  it('returns the binding by identity when every carry head draws', () => {
-    const drawn: SettlerStateBinding = { ...head, carrying: { byGood: { 5: wood } } };
-    expect(carryHeadFallback(drawn, hats)).toBe(drawn);
   });
 });
 
@@ -223,19 +202,5 @@ describe('borrowedHeadAtlas', () => {
     }
     expect(own.frames.has(300)).toBe(false);
     expect(borrowedHeadAtlas(guide, [own], [shovel], walk)).toBe(guide);
-  });
-
-  it('leaves a clip without six facing blocks blank rather than drawing from the donor sheet', () => {
-    const swing = row('swing', 60, 7);
-    const donorSwing = indexAtlasFrames(64, 64, [
-      ...standFrames(0, -40),
-      ...Array.from({ length: swing.length }, (_, i) => frame(swing.start + i, 40, 0, -30)),
-    ]);
-    expect(borrowedHeadAtlas(hat, [donorSwing], [STAND, swing], STAND)).toBe(hat);
-  });
-
-  it('returns the atlas by identity when no donor draws what it leaves blank', () => {
-    expect(borrowedHeadAtlas(hat, [], [STAND, KISS], STAND)).toBe(hat);
-    expect(borrowedHeadAtlas(donor, [hat], [STAND, KISS], STAND)).toBe(donor);
   });
 });

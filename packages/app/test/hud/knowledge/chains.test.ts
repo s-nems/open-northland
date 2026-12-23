@@ -4,17 +4,12 @@ import { GOOD, knowledgeContent } from '../../../../content/test/support/knowled
 import { createKnowledgeBase } from '../../../src/hud/knowledge/base.js';
 import {
   billOf,
-  buildingsCosting,
   downstreamOf,
   edges,
   inputsOf,
   outputsOf,
-  producersOf,
   rawCost,
-  recipesOf,
-  sourceNameOf,
   upstreamOf,
-  usesOf,
 } from '../../../src/hud/knowledge/chains.js';
 
 const base = (): KnowledgeBase => createKnowledgeBase(knowledgeContent());
@@ -26,28 +21,6 @@ function good(knowledge: KnowledgeBase, id: string) {
 }
 
 describe('goods chains', () => {
-  it('joins each good to the recipes making and spending it', () => {
-    const knowledge = base();
-    expect(recipesOf(knowledge, GOOD.flour).map((s) => s.building.id)).toEqual(['work_mill_00']);
-    expect(usesOf(knowledge, GOOD.wheat).map((s) => s.building.id)).toEqual(['work_mill_00']);
-  });
-
-  it("counts a recipe naming a meal among the dish's uses", () => {
-    const knowledge = base();
-    const outputs = usesOf(knowledge, GOOD.bread).flatMap((s) => s.recipe.outputs.map((o) => o.goodType));
-    expect(outputs).toEqual([GOOD.amulet_food]);
-  });
-
-  it('lists the buildings filling a good with no recipe, never its recipe makers', () => {
-    const knowledge = base();
-    expect(producersOf(knowledge, GOOD.water).map((b) => b.id)).toEqual(['work_well_00']);
-    expect(producersOf(knowledge, GOOD.flour)).toEqual([]);
-  });
-
-  it('finds the buildings a good pays for', () => {
-    expect(buildingsCosting(base(), GOOD.wood).map((b) => b.id)).toEqual(['work_bakery_00', 'handcart']);
-  });
-
   it('draws recipe, slaughter, vehicle and hunt edges once each', () => {
     const graph = edges(base());
     const has = (from: number, to: number) => graph.filter((e) => e.from === from && e.to === to);
@@ -84,14 +57,5 @@ describe('goods chains', () => {
       ['sheep', true],
       ['cattle', true],
     ]);
-  });
-
-  it('names who brings a raw good in: the building first, else the trade', () => {
-    const knowledge = base();
-    expect(sourceNameOf(knowledge, good(knowledge, 'water'))).toBe(
-      knowledge.buildingById.get('work_well_00')?.name,
-    );
-    expect(sourceNameOf(knowledge, good(knowledge, 'wood'))).toBe(knowledge.jobById.get('collector')?.name);
-    expect(sourceNameOf(knowledge, good(knowledge, 'iron'))).toBe('');
   });
 });

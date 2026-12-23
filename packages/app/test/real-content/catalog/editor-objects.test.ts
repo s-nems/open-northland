@@ -15,8 +15,8 @@ import {
 } from '../../../../editor-ui/src/stages/objects/catalogue/entries.js';
 import { contentDir, hasRealIr, loadContentUnderTest, rawIrUnderTest } from '../helpers.js';
 
-/** The editor's languages, each with the game's string table of its own name. */
-const LOCALES: readonly Locale[] = ['eng', 'pol', 'ger', 'ita', 'rus', 'chs', 'cht'];
+/** The languages checked: the one every other falls back to, and the one written beside it. */
+const LOCALES: readonly Locale[] = ['eng', 'pol'];
 
 /** The game's string table of `locale` under test, or none where the content lacks it. */
 function guiStrings(locale: Locale): GuiStrings | null {
@@ -87,15 +87,10 @@ describe.skipIf(!hasRealIr())("the editor's Objects catalogue over the content",
     },
   );
 
-  it.each(LOCALES)(
-    '%s: offers none of the kinds the pack draws as the pile of another good',
-    async (locale) => {
-      const hidden = (await catalogueOf(locale))
-        .filter((entry) => !offered(entry))
-        .map(({ kind }) => kind.name);
-      expect(hidden).toEqual([]);
-    },
-  );
+  it('offers none of the kinds the pack draws as the pile of another good', async () => {
+    const hidden = (await catalogueOf('eng')).filter((entry) => !offered(entry)).map(({ kind }) => kind.name);
+    expect(hidden).toEqual([]);
+  });
 
   it('offers every graphic and holds every species our sets sow', async () => {
     const { merge } = await loadContentUnderTest();

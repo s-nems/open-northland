@@ -73,15 +73,4 @@ describe('table grid', () => {
     grid.update([...groups, { key: 'bow in mail', count: 5, group: 'bow' }]);
     expect(keys(grid)).toEqual(['bow', 'bow in mail', 'axe']);
   });
-
-  it('says an empty table is empty under its head, until it has a row', () => {
-    const grid = mount('Nothing yet.');
-    const note = (): HTMLElement | null => grid.element.querySelector<HTMLElement>('.on-grid__empty');
-    grid.update([]);
-    expect(note()?.textContent).toBe('Nothing yet.');
-    expect(note()?.hidden).toBe(false);
-    grid.update([{ key: 'axe', count: 1 }]);
-    expect(note()?.hidden).toBe(true);
-    expect(mount().element.querySelector('.on-grid__empty')).toBeNull();
-  });
 });

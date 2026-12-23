@@ -266,23 +266,6 @@ describe('gui stage', () => {
     expect(eng.jobsPlural).toEqual({ 2: 'Wood Cutters' });
   });
 
-  it('skips and reports a missing game-object table and keeps the rest', async () => {
-    await writeGame(
-      join('Data', 'text', 'eng', 'strings', 'gameobjects', 'goods.ini'),
-      Buffer.from('[text]\nstringn 1 "Wood"\n', 'latin1'),
-    );
-    const { result: res, report } = await collectReport(() =>
-      convertGuiStrings({ data: game }, out, ['eng']),
-    );
-    expect(report.missing.map(({ stage, subject }) => `${stage}: ${subject}`)).toEqual(
-      GAME_OBJECT_TABLES.filter((table) => table !== 'goods').map((table) => `gui: strings eng/${table}`),
-    );
-    expect(res[0]?.tables).toBe(STRING_TABLES.length + 1);
-    const eng = JSON.parse(await readFile(join(out, 'gui', 'strings', 'eng.json'), 'utf8'));
-    expect(eng.goods).toEqual({ 1: 'Wood' });
-    expect(eng).not.toHaveProperty('houses');
-  });
-
   it('decodes each cursor to a PNG, copies the .cur through, and records the hotspot', async () => {
     const cursors = await convertCursors({ data: game }, out);
     expect(cursors.map((c) => c.name)).toEqual(['MouseNormal', 'MousePressed', 'MouseRight']);

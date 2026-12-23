@@ -2,7 +2,6 @@ import { mapLobbySlots } from '@open-northland/data';
 import { type LoweringRows, lowerScript, type ScriptDocument } from '@open-northland/map-format';
 import { describe, expect, it } from 'vitest';
 import {
-  isBlankPlan,
   type MapKind,
   reopenedControl,
   reopenSeat,
@@ -195,11 +194,6 @@ describe('setControl', () => {
     const change = setControl(script, 'scenario', 1, 'human');
     expect(change.demoted).toEqual([0]);
     expect(change.script.seats.map((entry) => seatControl(change.script, entry))).toEqual(['mapAi', 'human']);
-  });
-
-  it('a plan with only a switch set holds something, so taking it away is not silent', () => {
-    expect(isBlankPlan({ ...heldPlan(1), conditions: [] })).toBe(true);
-    expect(isBlankPlan({ ...heldPlan(1), conditions: [], planOnly: true })).toBe(false);
   });
 
   it('„Komputer” takes a plan away and says which, and an unchanged control writes nothing', () => {

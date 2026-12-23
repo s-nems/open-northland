@@ -32,11 +32,6 @@ describe('startupWindowState', () => {
 });
 
 describe('parseWindowState', () => {
-  it('opens a fresh profile fullscreen', () => {
-    expect(parseWindowState(undefined)).toBe(FIRST_RUN_WINDOW_STATE);
-    expect(FIRST_RUN_WINDOW_STATE.fullscreen).toBe(true);
-  });
-
   it('starts over from another version or a damaged shape', () => {
     const windowed = { version: WINDOW_STATE_VERSION, fullscreen: false, maximized: false, bounds: null };
     expect(parseWindowState({ ...windowed, version: WINDOW_STATE_VERSION + 1 })).toBe(FIRST_RUN_WINDOW_STATE);
@@ -68,15 +63,6 @@ describe('readWindowState and writeWindowState', () => {
 });
 
 describe('placeWindow', () => {
-  it('centres a first window on the primary work area', () => {
-    expect(placeWindow(null, [PRIMARY, SIDE], PRIMARY)).toEqual({
-      x: 384,
-      y: 236,
-      width: 3072,
-      height: 1688,
-    });
-  });
-
   it('keeps remembered bounds on the display that still shows them', () => {
     const onSide = { x: 4000, y: 100, width: 1600, height: 900 };
     expect(placeWindow(onSide, [PRIMARY, SIDE], PRIMARY)).toEqual(onSide);

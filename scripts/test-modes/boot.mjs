@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Boots the production build with real content in headless Chromium on each requested ANGLE backend,
 // each map as a match and in the editor, and fails a boot that hangs, errors or draws nothing
-// (docs/TESTING.md "Boot check"). Local only: CI has no game content.
+// (docs/TEST-TOOLS.md "Boot check"). Local only: CI has no game content.
 import { spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, rmSync } from 'node:fs';
 import { resolve } from 'node:path';

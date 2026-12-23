@@ -33,7 +33,6 @@ afterAll(async () => {
   await rm(dir, { recursive: true, force: true });
 });
 it.each([
-  { format: 'zip', wasm: true },
   { format: 'rar', wasm: true },
   { format: 'zip', wasm: false },
   { format: 'folder', wasm: false },

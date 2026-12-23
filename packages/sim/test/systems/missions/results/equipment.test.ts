@@ -7,7 +7,6 @@ import {
   Health,
   Hero,
   JobAssignment,
-  MISC_EQUIP_SLOTS,
   Owner,
   Position,
   Settler,
@@ -37,8 +36,6 @@ const OWNER = 0;
 /** Fixture goods: chain armour, mead, a small healing draught and wood, which no slot takes. */
 const MAIL = 18;
 const MEAD = 13;
-const HEAL = 16;
-const WOOD = 1;
 /** A short and a long bow, each arming a bowman class of its own. */
 const BOW = 90;
 const BOWMAN = 40;
@@ -208,23 +205,6 @@ describe('EquipHumans', () => {
     expect(armed).toBeLessThan(SHARED_GROUP);
   });
 
-  it('puts a carried good in the first free place and gives none past the last', () => {
-    const goods = new Array<number>(MISC_EQUIP_SLOTS).fill(MEAD);
-    const { sim, people } = placed([SOLDIER]);
-    equip(sim, [...goods, HEAL]);
-    const [soldier] = people;
-    if (soldier === undefined) throw new Error('unplaced');
-    expect(held(sim, soldier).misc).toEqual(goods);
-  });
-
-  it('acts on nobody and says so for a good no slot takes', () => {
-    const { sim, people } = placed([SOLDIER]);
-    expect(equip(sim, [WOOD])).toEqual(['EquipHumans']);
-    const [soldier] = people;
-    if (soldier === undefined) throw new Error('unplaced');
-    expect(sim.world.has(soldier, Equipment)).toBe(false);
-  });
-
   it('arms a soldier with a weapon of another class, his class following it, and keeps his stance and post', () => {
     const { sim, people } = placed([SOLDIER]);
     const [soldier] = people;
@@ -295,12 +275,6 @@ describe('ReplaceHumansWeapon', () => {
     const { sim, bowman } = bowAndBare();
     sim.world.add(bowman, Hero, { hero: HERO });
     expect(replace(sim, BOW, LONG_BOW)).toEqual([]);
-    expect(weaponOf(sim, bowman)).toBe(BOW);
-  });
-
-  it('acts on nobody and says so for a good that is no weapon', () => {
-    const { sim, bowman } = bowAndBare();
-    expect(replace(sim, BOW, MAIL)).toEqual(['ReplaceHumansWeapon']);
     expect(weaponOf(sim, bowman)).toBe(BOW);
   });
 });

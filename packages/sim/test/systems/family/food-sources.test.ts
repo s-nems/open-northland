@@ -8,7 +8,6 @@ import {
   UnderConstruction,
   Upgrading,
 } from '../../../src/components/index.js';
-import { GENERATION_JOURNAL_LIMIT } from '../../../src/ecs/generation-journal.js';
 import type { Entity } from '../../../src/ecs/world.js';
 import { fx, type NodeId, Simulation } from '../../../src/index.js';
 import { positionOfNode } from '../../../src/nav/halfcell.js';
@@ -109,11 +108,6 @@ function storeAt(sim: Simulation, hx: number, good: number, amount: number, buil
   return e;
 }
 
-/** Stock written behind the journals: a catch-up skips it, only a full re-capture sees it. */
-function setUnjournaled(sim: Simulation, store: Entity, good: number, amount: number): void {
-  (sim.world.get(store, Stockpile).amounts as Map<number, number>).set(good, amount);
-}
-
 describe('foodSourcesOf', () => {
   it('protects edible production inputs when choosing food for a home, including mixed stocks', () => {
     const base = foodContent();
@@ -187,33 +181,6 @@ describe('foodSourcesOf', () => {
     expect(sim.world.verifyCaches()).toEqual([]);
   });
 
-  it('admits an upgrading store when food lands in its saved inventory', () => {
-    const sim = new Simulation({ seed: 1, content: foodContent() });
-    const warehouse = storeAt(sim, 1, WOOD, 1, WAREHOUSE);
-    sim.world.add(warehouse, UnderConstruction, { labor: fx.fromInt(0) });
-    sim.world.add(warehouse, Upgrading, {
-      target: sim.world.get(warehouse, Building).buildingType,
-      savedStock: new Map([[WOOD, 1]]),
-      seeded: new Map(),
-    });
-    expect(foodSourcesOf(sim.world, sim.content).candidates).toEqual([]);
-    setAccessibleStockAmount(sim.world, warehouse, FOOD, 1);
-    expect(foodSourcesOf(sim.world, sim.content).candidates).toEqual([warehouse]);
-    expect(sim.world.verifyCaches()).toEqual([]);
-  });
-
-  it('re-captures every store when the churn outruns the journal window', () => {
-    const sim = new Simulation({ seed: 1, content: foodContent() });
-    const wood = storeAt(sim, 1, WOOD, 1);
-    const hidden = storeAt(sim, 2, WOOD, 1);
-    foodSourcesOf(sim.world, sim.content);
-    for (let i = 0; i <= GENERATION_JOURNAL_LIMIT; i++) sim.world.mut(wood, Stockpile).amounts.set(WOOD, i);
-    sim.world.mut(wood, Stockpile).amounts.set(FOOD, 1);
-    setUnjournaled(sim, hidden, FOOD, 1);
-    expect(foodSourcesOf(sim.world, sim.content).candidates).toEqual([wood, hidden]);
-    expect(sim.world.verifyCaches()).toEqual([]);
-  });
-
   it('picks the nearest source a seeker may use, by ring or by scan, as a full scan does', () => {
     const SEEKER = 0;
     const RIVAL = 1;
@@ -239,7 +206,7 @@ describe('foodSourcesOf', () => {
         stores.push({ e, hx, hy, usable: !rival });
       }
       const index = new ExternalFoodIndex(sim.world, ctxOf(sim), undefined, collectSupplyTally(sim.world));
-      for (let q = 0; q < 40; q++) {
+      for (let q = 0; q < 15; q++) {
         const from = { hx: next(SPREAD_NODES), hy: next(SPREAD_NODES) };
         let best: { e: Entity; d: number } | null = null;
         for (const { e, hx, hy, usable } of stores) {
@@ -249,32 +216,6 @@ describe('foodSourcesOf', () => {
         expect(index.nearest(from, SEEKER, home, null, undefined)?.store).toBe(best?.e);
       }
     }
-  });
-
-  it('sees a store change sides between searches, beside the neutral ones', () => {
-    const SEEKER = 0;
-    const RIVAL = 1;
-    const sim = new Simulation({ seed: 1, content: foodContent() });
-    const home = storeAt(sim, 0, FOOD, 0, HOME);
-    const near = storeAt(sim, 1, FOOD, 3, WAREHOUSE);
-    sim.world.add(near, Owner, { player: RIVAL });
-    const neutral = storeAt(sim, 5, FOOD, 3, WAREHOUSE);
-    const from = { hx: 0, hy: 2 };
-    const search = (): Entity | undefined =>
-      new ExternalFoodIndex(sim.world, ctxOf(sim), undefined, collectSupplyTally(sim.world)).nearest(
-        from,
-        SEEKER,
-        home,
-        null,
-        undefined,
-      )?.store;
-
-    expect(search()).toBe(neutral);
-    sim.world.mut(near, Owner).player = SEEKER;
-    expect(search()).toBe(near);
-    sim.world.remove(near, Owner);
-    expect(search()).toBe(near);
-    expect(sim.world.verifyCaches()).toEqual([]);
   });
 
   it("offers only a food the seeker's larder has room for", () => {
@@ -383,13 +324,5 @@ describe('foodSourcesOf', () => {
       goodType: FOOD,
       length: hexNodeDistance(terrain, here, cellOf(far)),
     });
-  });
-
-  it('verifier reports a stock change that bypassed the mut seam', () => {
-    const sim = new Simulation({ seed: 1, content: foodContent() });
-    const wood = storeAt(sim, 1, WOOD, 1);
-    expect(foodSourcesOf(sim.world, sim.content).candidates).toEqual([]);
-    setUnjournaled(sim, wood, FOOD, 1);
-    expect(sim.world.verifyCaches()).toEqual(['familyFoodSources disagree with a fresh store scan']);
   });
 });

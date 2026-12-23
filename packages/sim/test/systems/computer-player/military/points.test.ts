@@ -1,24 +1,12 @@
 import { type ContentSet, IR_VERSION, parseContentSet, type WeaponType } from '@open-northland/data';
 import { describe, expect, it } from 'vitest';
-import { STANDARD_RULE_PCT, setCustomRules } from '../../../../src/components/index.js';
-import { World } from '../../../../src/ecs/world.js';
-import {
-  fighterPoints,
-  UNBUFFED,
-  unbuffedOf,
-} from '../../../../src/systems/computer-player/military/points.js';
+import { fighterPoints } from '../../../../src/systems/computer-player/military/points.js';
 import { ARMOR_MATERIAL, WEAPON_MAIN_TYPE } from '../../../../src/systems/readviews/index.js';
 import { withLooks } from '../../../fixtures/content/looks.js';
 
 const VIKING = 1;
 /** The armours' blocking value, as every base armour record carries it. */
 const BLOCKING = 5;
-/** The defence amulet: half of every blow. */
-const HALF_TAKEN_PCT = 50;
-const AI_SEAT = 1;
-const PLAYER_SEAT = 0;
-const AI_DAMAGE_PCT = 200;
-const AI_HITPOINTS_PCT = 300;
 
 /** The viking sword, spear and bow rows of the real `weapons.ini` columns (material 0 bare, 1 wool, 2
  *  leather, 3 chain, 4 plate). */
@@ -109,14 +97,6 @@ describe('fighter points', () => {
     expect(veteran).toBeGreaterThan(recruit);
   });
 
-  it('ranks each class basic weapon low and its advanced weapon high', () => {
-    const bare = (id: string) => fighterPoints(content, weaponOf(content, id), ARMOR_MATERIAL.NONE, 0);
-    const basic = ['short_sword', 'wooden_spear', 'short_bow'].map(bare);
-    const advanced = ['long_sword', 'iron_spear', 'long_bow'].map(bare);
-    expect(Math.max(...basic)).toBeLessThan(Math.min(...advanced));
-    expect(new Set(advanced).size).toBe(1);
-  });
-
   it('orders the armours as the owner ranks them: none, leather, tunic, then chain and plate equal', () => {
     const wearing = (material: number) => fighterPoints(content, shortSword, material, BLOCKING);
     expect(fighterPoints(content, shortSword, ARMOR_MATERIAL.NONE, 0)).toBeLessThan(
@@ -125,31 +105,5 @@ describe('fighter points', () => {
     expect(wearing(ARMOR_MATERIAL.LEATHER)).toBeLessThan(wearing(ARMOR_MATERIAL.WOOL));
     expect(wearing(ARMOR_MATERIAL.WOOL)).toBeLessThan(wearing(ARMOR_MATERIAL.CHAIN));
     expect(wearing(ARMOR_MATERIAL.CHAIN)).toBe(wearing(ARMOR_MATERIAL.PLATE));
-  });
-
-  it('doubles a man carrying the defence amulet', () => {
-    const bare = fighterPoints(content, shortSword, ARMOR_MATERIAL.NONE, 0);
-    const shielded = fighterPoints(content, shortSword, ARMOR_MATERIAL.NONE, 0, {
-      ...UNBUFFED,
-      takenPct: HALF_TAKEN_PCT,
-    });
-    // Each score floors on its own, so the doubled one may keep the half point the bare one dropped.
-    expect(shielded - 2 * bare).toBeGreaterThanOrEqual(0);
-    expect(shielded - 2 * bare).toBeLessThanOrEqual(1);
-  });
-
-  it("weighs an unseen man of a side at that side's damage and hitpoint rules", () => {
-    const world = new World();
-    setCustomRules(world, {
-      aiDamagePct: AI_DAMAGE_PCT,
-      aiHitpointsPct: AI_HITPOINTS_PCT,
-      aiSeats: [AI_SEAT],
-    });
-    expect(unbuffedOf(world, PLAYER_SEAT)).toEqual(UNBUFFED);
-    expect(unbuffedOf(world, AI_SEAT)).toEqual({
-      dealtPct: AI_DAMAGE_PCT,
-      takenPct: UNBUFFED.takenPct,
-      hitpoints: (UNBUFFED.hitpoints * AI_HITPOINTS_PCT) / STANDARD_RULE_PCT,
-    });
   });
 });

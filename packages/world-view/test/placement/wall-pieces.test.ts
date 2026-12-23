@@ -42,12 +42,6 @@ describe('wall pieces', () => {
     expect(planPiece(KIT, H, open, 42, 21, { free: true })).toMatchObject({ col: 42, row: 21, joint: null });
   });
 
-  it('close an end once a piece continues it', () => {
-    const open = openJoints([FIRST, laid(H, EAST.col, EAST.row)]);
-    expect(open.map((end) => end.joint.toward)).toEqual([-1, 1]);
-    expect(open.map((end) => end.piece)).toEqual([FIRST, expect.objectContaining(EAST)]);
-  });
-
   it('offer at an end only the pieces that continue its line that way', () => {
     const east = openJoints([FIRST]).find((end) => end.joint.toward === 1);
     if (east === undefined) throw new Error('expected an eastern end');

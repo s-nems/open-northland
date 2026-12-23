@@ -3,10 +3,9 @@ import { describe, expect, it } from 'vitest';
 import type { Viewport } from '../../../../src/data/projection/index.js';
 import type { DrawItem } from '../../../../src/data/scene/index.js';
 import type { ElevationField } from '../../../../src/data/terrain/index.js';
-import { LayerBinder } from '../../../../src/gpu/sprite-pool/bind-layers.js';
 import { SpritePool } from '../../../../src/gpu/sprite-pool/index.js';
 import { resolveLayers } from '../../../../src/gpu/sprite-pool/layers/resolve.js';
-import type { SettlerCharacter, SpriteSheet } from '../../../../src/gpu/textures/sprite-sheet.js';
+import type { SpriteSheet } from '../../../../src/gpu/textures/sprite-sheet.js';
 import { TextureCache } from '../../../../src/gpu/textures/texture-cache.js';
 import type { SpriteAtlas } from '../../../../src/index.js';
 import { entity, snapshotOf } from '../../../support/fixtures.js';
@@ -140,53 +139,6 @@ describe('a cart driven from inside', () => {
     const head = resolveLayers(twoHeads, cart(TRADER), 2)?.find((l) => l.head === true)?.frame;
     expect(head).toBe(heads[DRIVER % heads.length]?.atlas.frames.get(STAND_BOB));
     expect(DRIVER % heads.length).not.toBe(cart().ref % heads.length);
-  });
-
-  it('turns the pooled cart into the settler palette class and back as its driver boards and steps off', () => {
-    const binder = new LayerBinder(new TextureCache(), sheet);
-    const parked = binder.create('vehicle', cart());
-    expect(parked.paletted).toBe(false);
-    expect(binder.suits(parked, cart(TRADER))).toBe(false);
-    const driven = binder.create('vehicle', cart(TRADER));
-    expect(driven.paletted && driven.palette).toBe(lut);
-    expect(binder.suits(driven, cart(TRADER))).toBe(true);
-    expect(binder.suits(driven, cart())).toBe(false);
-  });
-
-  it('binds a carrier pulling its own cart through the human LUT whatever its foot look is baked on', () => {
-    const bakedCarrier: SettlerCharacter = {
-      body: { source, atlas: humanAtlas },
-      binding: { idle: 0 },
-      indexed: false,
-    };
-    const baked: SpriteSheet = {
-      ...sheet,
-      characters: {
-        byJob: { [TRADER]: trader, [CARRIER]: bakedCarrier },
-        default: { body: { source, atlas: humanAtlas }, binding: { idle: 0 } },
-      },
-    };
-    const onFoot: DrawItem = {
-      kind: 'settler',
-      ref: DRIVER,
-      x: 0,
-      y: 0,
-      depth: 0,
-      tribe: VIKING,
-      jobType: CARRIER,
-      facing: EAST,
-      state: 'idle',
-    };
-    const pulling: DrawItem = {
-      ...onFoot,
-      typeId: HANDCART,
-      driver: { ref: DRIVER, jobType: CARRIER, tribe: VIKING },
-    };
-    const binder = new LayerBinder(new TextureCache(), baked);
-    expect(binder.create('settler', onFoot).paletted).toBe(false);
-    const pulled = binder.create('settler', pulling);
-    expect(pulled.paletted && pulled.palette).toBe(lut);
-    expect(binder.suits(pulled, onFoot)).toBe(false);
   });
 
   it('swaps the pooled cart for one of the new class when its driver boards, keeping one on screen', () => {

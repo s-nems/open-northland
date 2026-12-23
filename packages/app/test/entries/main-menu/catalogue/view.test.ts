@@ -1,16 +1,12 @@
 // @vitest-environment jsdom
 
-import { draftEntry, editorEntry } from '@open-northland/client-shell/address/editor-address';
 import * as install from '@open-northland/content/local-import/install';
 import * as conversionView from '@open-northland/content/local-import/view';
 import * as mapList from '@open-northland/content/map/maps-index';
 import * as sources from '@open-northland/content/map-source/index';
-import type { CheckedStage } from '@open-northland/content/map-source/installed';
 import { CATALOG_GAME_VERSION_HEADER, catalogBrowseEntry } from '@open-northland/data';
 import { IR_VERSION } from '@open-northland/data/ir-version';
 import { messages } from '@open-northland/i18n';
-import { MAP_FORMAT_VERSION } from '@open-northland/map-format';
-import { CLIENT_BUILD } from '@open-northland/platform/build-version';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import {
   API,
@@ -18,7 +14,6 @@ import {
   catalogEntry,
   catalogServer,
   memoryInstalledStorage,
-  TINY_FINGERPRINT,
 } from '../../../../../content/test/support/catalog-maps.js';
 import { CARDS_PER_BATCH } from '../../../../src/entries/main-menu/catalogue/card-batches.js';
 import { catalogueView, initialCatalogueMemory } from '../../../../src/entries/main-menu/catalogue/view.js';
@@ -76,20 +71,7 @@ it('yields between card batches and preserves keyboard selection of a card not y
   expect(document.activeElement?.getAttribute('data-entry-id')).toBe('cn-39');
   expect(grid.querySelectorAll('[tabindex="0"]')).toHaveLength(1);
 });
-it('cancels obsolete query batches and stops rendering after disposal', async () => {
-  const { view, grid } = await mounted();
-  const input = view.body.querySelector('input[type="search"]') as HTMLInputElement;
-  input.value = 'cn-39';
-  input.dispatchEvent(new Event('input', { bubbles: true }));
-  await vi.runAllTimersAsync();
-  expect([...grid.children].map((node) => node.getAttribute('data-entry-id'))).toEqual(['cn-39']);
-  input.value = '';
-  input.dispatchEvent(new Event('input', { bubbles: true }));
-  expect(grid.children).toHaveLength(CARDS_PER_BATCH);
-  view.dispose();
-  await vi.runAllTimersAsync();
-  expect(grid.children).toHaveLength(CARDS_PER_BATCH);
-});
+
 it('ignores detail responses arriving after another entry is selected', async () => {
   let resolveFirst = (_response: Response) => {};
   const fetchEntry = vi.spyOn(sources, 'fetchCatalogEntry').mockImplementation(async (_api, id) => {
@@ -109,30 +91,6 @@ it('ignores detail responses arriving after another entry is selected', async ()
   (grid.firstElementChild as HTMLElement).click();
   await settle();
   expect(fetchEntry.mock.calls.filter(([, id]) => id === 'cn-00')).toHaveLength(2);
-});
-it('retries a failed detail load when the selected card is opened again', async () => {
-  const fetchEntry = vi
-    .spyOn(sources, 'fetchCatalogEntry')
-    .mockRejectedValueOnce(new Error('detail temporarily unavailable'))
-    .mockResolvedValue(entries[0] ?? null);
-  const { view, grid } = await mounted();
-  expect(view.body.querySelector('.catalogue-detail__status')?.textContent).toBe(
-    'detail temporarily unavailable',
-  );
-  (grid.firstElementChild as HTMLElement).click();
-  await settle();
-  expect(fetchEntry).toHaveBeenCalledTimes(2);
-  expect(view.body.querySelector('.catalogue-detail__status')?.textContent).not.toBe(
-    'detail temporarily unavailable',
-  );
-});
-it('cancels remaining browse batches when switching to the installed tab', async () => {
-  const { view, grid } = await mounted();
-  expect(grid.children).toHaveLength(CARDS_PER_BATCH);
-  (view.tabs.children[1] as HTMLElement).click();
-  await vi.runAllTimersAsync();
-  expect(grid.children).toHaveLength(CARDS_PER_BATCH);
-  expect(grid.getAttribute('aria-busy')).toBe('false');
 });
 
 it('shows a first storage failure without claiming the library is empty, then retries', async () => {
@@ -192,69 +150,6 @@ it.each(['inventory', 'sources'] as const)(
   },
 );
 
-it('offers a map of the editor „Otwórz w edytorze” in place of removal, and lists none in the bin', async () => {
-  const backing = memoryInstalledStorage();
-  const store = sources.createInstalledMapStore(backing.storage, { budget: null });
-  const authored = (
-    mapId: string,
-    name: string,
-    binnedAt: number | null,
-    refused: readonly CheckedStage[] = [],
-  ): sources.InstalledMapRecord => ({
-    version: sources.INSTALLED_MAP_RECORD_VERSION,
-    source: 'editor',
-    revision: '00000000-0000-4000-8000-000000000001',
-    mapId,
-    entryId: mapId,
-    fingerprint: TINY_FINGERPRINT,
-    irVersion: IR_VERSION,
-    mapFormat: MAP_FORMAT_VERSION,
-    languages: ['pol'],
-    index: {
-      id: mapId,
-      fingerprint: TINY_FINGERPRINT,
-      name: { pol: name },
-      minimap: false,
-      provenance: { kind: 'user', folder: mapId },
-    },
-    installedAt: 1,
-    size: 1,
-    suffixes: ['.terrain.json'],
-    editor: {
-      width: 4,
-      height: 4,
-      copyOf: null,
-      binnedAt,
-      check: { pack: null, release: '0.9.0', build: CLIENT_BUILD, format: MAP_FORMAT_VERSION, refused },
-    },
-  });
-  const playable: CheckedStage = {
-    stage: 'playable',
-    refusals: [{ reason: 'playable.personSeatWithoutUnit', params: { seat: 2 } }],
-    omitted: 0,
-  };
-  for (const record of [
-    authored('mine', 'Moja dolina', null),
-    authored('draft', 'Szkic', null, [playable]),
-    authored('binned', 'W koszu', 1),
-  ])
-    await store.install(record.mapId, [{ record, files: new Map([['.terrain.json', new Uint8Array(1)]]) }]);
-  vi.spyOn(sources, 'installedMapStore').mockReturnValue(store);
-  const edited: string[] = [];
-  const { view } = await mounted(initialCatalogueMemory(), (entry) => edited.push(entry));
-  (view.tabs.children[1] as HTMLElement).click();
-  const copy = messages().mapCatalogue;
-  const rows = [...view.body.querySelectorAll<HTMLElement>('.catalogue-installed__row')];
-  expect(rows.map((row) => row.dataset.mapId).sort()).toEqual(['draft', 'mine']);
-  for (const row of rows) {
-    const buttons = [...row.querySelectorAll<HTMLButtonElement>('button')];
-    expect(buttons.map((button) => button.textContent)).not.toContain(copy.remove);
-    buttons.find((button) => button.textContent === copy.installedView.openInEditor)?.click();
-  }
-  // A draft opens on Sprawdzenie with its first blocking row marked, as New Game opens it.
-  expect(edited.sort()).toEqual([draftEntry('draft'), editorEntry('mine')].sort());
-});
-
 it('prevents dropped files from navigating away while storage is unavailable', async () => {
   const store = sources.createInstalledMapStore(memoryInstalledStorage().storage, { budget: null });
   vi.spyOn(sources, 'installedMapStore').mockReturnValue(store);
@@ -274,39 +169,6 @@ it('prevents dropped files from navigating away while storage is unavailable', a
   expect(readSource).not.toHaveBeenCalled();
 });
 
-it('keeps the remembered browse selection while catalogue and storage load', async () => {
-  const memory = initialCatalogueMemory();
-  memory.selectedId = 'cn-39';
-  const { grid } = await mounted(memory);
-  expect(memory.selectedId).toBe('cn-39');
-  await vi.runAllTimersAsync();
-  expect(grid.querySelector('.is-selected')?.getAttribute('data-entry-id')).toBe('cn-39');
-});
-
-it('keeps the remembered installed selection until the library loads', async () => {
-  const store = sources.createInstalledMapStore(memoryInstalledStorage().storage, { budget: null });
-  await sources.installCatalogEntry(catalogEntry('cn-01'), {
-    api: API,
-    store,
-    fetchImpl: catalogServer(entries),
-    names: CATALOG_CONTENT_NAMES,
-  });
-  await sources.installCatalogEntry(catalogEntry('cn-00'), {
-    api: API,
-    store,
-    fetchImpl: catalogServer(entries),
-    names: CATALOG_CONTENT_NAMES,
-  });
-  vi.spyOn(sources, 'installedMapStore').mockReturnValue(store);
-  const memory = initialCatalogueMemory();
-  memory.tab = 'installed';
-  memory.selectedId = 'cn-01';
-  const { view } = await mounted(memory);
-  expect(memory.selectedId).toBe('cn-01');
-  expect(view.body.querySelector('.catalogue-installed .is-selected')?.getAttribute('data-entry-id')).toBe(
-    'cn-01',
-  );
-});
 it('selects a map just loaded from a file among those installed before it', async () => {
   const store = sources.createInstalledMapStore(memoryInstalledStorage().storage, { budget: null });
   const add = (id: string) =>

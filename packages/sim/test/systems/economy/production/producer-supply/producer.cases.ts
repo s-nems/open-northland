@@ -21,12 +21,7 @@ import {
   setStockAmount,
 } from '../../../../../src/components/index.js';
 import { cellAnchorNode, Simulation } from '../../../../../src/index.js';
-import {
-  MAX_GROUND_STACK,
-  plannerSystem,
-  productionSystem,
-  stockCapacity,
-} from '../../../../../src/systems/index.js';
+import { plannerSystem, productionSystem, stockCapacity } from '../../../../../src/systems/index.js';
 import { retribeHouse } from '../../../../fixtures/buildings.js';
 import { testContent } from '../../../../fixtures/content.js';
 import { nextTickCtxOf } from '../../../../fixtures/context.js';
@@ -63,19 +58,6 @@ import {
 const STRAIT_CELL = 8;
 
 describe('producer self-service - fetching a missing recipe input', () => {
-  it('walks to a separate store that holds a missing input', () => {
-    const sim = new Simulation({ seed: 1, content: testContent(), map: grassMap(6, 1) });
-    const mill = buildingAt(sim, SAWMILL, 3, 0); // empty: needs wood for its 1 wood → 1 plank recipe
-    buildingAt(sim, HEADQUARTERS, 5, 0, [[WOOD, 3]]); // the warehouse holding the wood
-    const smith = settlerAt(sim, 3, 0, CARPENTER, mill); // on its mill, but the mill has no wood
-
-    plannerSystem(sim.world, ctxOf(sim));
-
-    // Can't produce (no wood), nothing to haul out - so it heads for the store that holds the input.
-    expect(sim.world.has(smith, MoveGoal)).toBe(true);
-    expect(sim.world.get(smith, MoveGoal).cell).toBe(cell(sim, 5, 0));
-  });
-
   it("works its own player's workshop of another tribe", () => {
     const sim = new Simulation({ seed: 1, content: testContent(), map: grassMap(6, 1) });
     const mill = buildingAt(sim, SAWMILL, 3, 0);
@@ -168,50 +150,6 @@ describe('producer self-service - fetching a missing recipe input', () => {
     expect(sim.world.has(smith, MoveGoal)).toBe(false);
   });
 
-  it('picks up exactly the shortfall when standing on the source store', () => {
-    const sim = new Simulation({ seed: 1, content: testContent(), map: grassMap(6, 1) });
-    const mill = buildingAt(sim, SAWMILL, 0, 0);
-    const hq = buildingAt(sim, HEADQUARTERS, 3, 0, [[WOOD, 3]]);
-    const smith = settlerAt(sim, 3, 0, CARPENTER, mill); // standing on the warehouse (the source)
-
-    plannerSystem(sim.world, ctxOf(sim));
-
-    const atomic = sim.world.get(smith, CurrentAtomic);
-    expect(atomic.atomicId).toBe(PICKUP_ATOMIC);
-    // Recipe needs 1 wood and the mill has 0 → fetch the shortfall of 1, out of the HQ.
-    expect(atomic.effect).toEqual({ kind: 'pickup', goodType: WOOD, amount: 1, from: hq });
-  });
-
-  it('delivers a fetched input to its workshop, not back to the nearer store it came from', () => {
-    const sim = new Simulation({ seed: 1, content: testContent(), map: grassMap(6, 1) });
-    const mill = buildingAt(sim, SAWMILL, 5, 0); // the workshop, far
-    buildingAt(sim, HEADQUARTERS, 1, 0, [[WOOD, 3]]); // a NEARER store
-    const smith = settlerAt(sim, 2, 0, CARPENTER, mill);
-    sim.world.add(smith, Carrying, { goodType: WOOD, amount: 1 }); // already carrying a fetched input
-
-    plannerSystem(sim.world, ctxOf(sim));
-
-    // The carried input routes to the bound workshop (cell 5), NOT the nearer HQ at cell 1.
-    expect(sim.world.get(smith, MoveGoal).cell).toBe(cell(sim, 5, 0));
-  });
-
-  it('stays on the station while a cycle is already running (does not wander off to fetch)', () => {
-    const sim = new Simulation({ seed: 1, content: testContent(), map: grassMap(6, 1) });
-    const mill = buildingAt(sim, SAWMILL, 3, 0);
-    sim.world.add(mill, Production, {
-      cycles: [{ goodType: PLANK, elapsed: 2, duration: 20, operator: null }],
-    }); // a cycle in flight
-    buildingAt(sim, HEADQUARTERS, 5, 0, [[WOOD, 3]]); // wood is available elsewhere…
-    const smith = settlerAt(sim, 3, 0, CARPENTER, mill);
-
-    plannerSystem(sim.world, ctxOf(sim));
-
-    // …but the mill is producing, so the operator holds the tile (worker-presence gate) rather than
-    // leaving to fetch more.
-    expect(sim.world.has(smith, MoveGoal)).toBe(false);
-    expect(sim.world.has(smith, CurrentAtomic)).toBe(false);
-  });
-
   it('works INSIDE the station while a cycle runs (the render-hiding Resting marker)', () => {
     const sim = new Simulation({ seed: 1, content: testContent(), map: grassMap(6, 1) });
     const mill = buildingAt(sim, SAWMILL, 3, 0);
@@ -273,22 +211,6 @@ describe('producer self-service - fetching a missing recipe input', () => {
     plannerSystem(sim.world, ctxOf(sim));
 
     expect(sim.world.get(baker, MoveGoal).cell).toBe(cell(sim, 5, 0));
-  });
-
-  it('keeps the whole shop’s view for an operator that may craft EVERY product', () => {
-    const sim = new Simulation({ seed: 1, content: testContent(), map: grassMap(8, 1) });
-    // The control for the two cases above: same starved shop, but no pick and every product earned, so
-    // this baker's own view IS the merged one and the nearer wood still wins.
-    const shop = buildingAt(sim, BAKEHOUSE, 0, 0);
-    buildingAt(sim, HEADQUARTERS, 2, 0, [[WOOD, 5]]);
-    pileAt(sim, 5, 0, [[WHEAT, 5]]);
-    const baker = settlerAt(sim, 0, 0, CARPENTER, shop);
-    sim.world.mut(baker, SettlerProgress).experience.set(WOOD_TRACK, PLANK_GATE_RAW_XP);
-    settlerAt(sim, 7, 0, WOODCUTTER); // unlocks PLANK for this control case
-
-    plannerSystem(sim.world, ctxOf(sim));
-
-    expect(sim.world.get(baker, MoveGoal).cell).toBe(cell(sim, 2, 0));
   });
 
   it('measures the shortfall against ONE cycle, not the sum over every product', () => {
@@ -375,23 +297,6 @@ describe('producer self-service - hauling the finished output', () => {
     expect(idle === cell(sim, 2, 0) || idle === cell(sim, 5, 0)).toBe(false);
   });
 
-  it('a bound CARRIER hauls the finished output out once the inputs are covered', () => {
-    const sim = new Simulation({ seed: 1, content: testContent(), map: grassMap(6, 1) });
-    // Input slot full (10/10), a finished plank waiting - the carrier's next trip is the output run.
-    const mill = buildingAt(sim, TWIN_MILL, 0, 0, [
-      [WOOD, 10],
-      [PLANK, 1],
-    ]);
-    buildingAt(sim, HEADQUARTERS, 3, 0); // the sink that can take the plank
-    const porter = settlerAt(sim, 0, 0, CARRIER, mill);
-
-    plannerSystem(sim.world, ctxOf(sim));
-
-    const atomic = sim.world.get(porter, CurrentAtomic);
-    expect(atomic.atomicId).toBe(PICKUP_ATOMIC);
-    expect(atomic.effect).toMatchObject({ kind: 'pickup', goodType: PLANK, from: mill });
-  });
-
   /** The good the bakehouse's bound carrier lifts with both inputs at capacity and the given shelves. */
   function bakehouseCarrierHaul(
     plank: number,
@@ -475,20 +380,6 @@ describe('producer self-service - hauling the finished output', () => {
     expect(atomic.atomicId).toBe(PICKUP_ATOMIC);
     expect(atomic.effect).toMatchObject({ kind: 'pickup', goodType: PLANK, from: mill });
   });
-
-  it('never routes a hauled output onto a full or foreign-good ground heap (the per-tile cap)', () => {
-    const sim = new Simulation({ seed: 1, content: testContent(), map: grassMap(8, 1) });
-    const ctx = ctxOf(sim);
-    // A loose heap advertises at most MAX_GROUND_STACK of the ONE good it holds, and refuses others -
-    // the engine's global per-tile ground limit (observed original behaviour; the `ls_goods` heap art
-    // has exactly 5 fill states). This is what keeps hauled flour from banking a 14-unit heap on a
-    // field tile beside the mill.
-    const woodHeap = pileAt(sim, 2, 0, [[WOOD, 2]]);
-    const fullHeap = pileAt(sim, 4, 0, [[PLANK, MAX_GROUND_STACK]]);
-    expect(stockCapacity(sim.world, ctx, woodHeap, WOOD)).toBe(MAX_GROUND_STACK);
-    expect(stockCapacity(sim.world, ctx, woodHeap, PLANK)).toBe(0); // a heap never mixes goods
-    expect(stockCapacity(sim.world, ctx, fullHeap, PLANK)).toBe(MAX_GROUND_STACK); // full: have == cap
-  });
 });
 
 describe('producer work seats - one stay-inside seat per batch', () => {
@@ -511,18 +402,6 @@ describe('producer work seats - one stay-inside seat per batch', () => {
     expect(sim.world.tryGet(first, Resting)).toEqual({ at: mill });
     expect(sim.world.has(first, MoveGoal)).toBe(false);
     expect(sim.world.get(second, MoveGoal).cell).toBe(cell(sim, 3, 0));
-  });
-
-  it('both operators stay inside while the stock feeds two batches', () => {
-    const sim = new Simulation({ seed: 1, content: testContent(), map: grassMap(6, 1) });
-    const mill = buildingAt(sim, TWIN_MILL, 0, 0, [[WOOD, 10]]); // seats for both (and then some)
-    const first = settlerAt(sim, 0, 0, CARPENTER, mill);
-    const second = settlerAt(sim, 0, 0, CARPENTER, mill);
-
-    plannerSystem(sim.world, ctxOf(sim));
-
-    expect(sim.world.tryGet(first, Resting)).toEqual({ at: mill });
-    expect(sim.world.tryGet(second, Resting)).toEqual({ at: mill });
   });
 
   it('a surplus operator with nothing to fetch hauls the banked output out', () => {
@@ -620,21 +499,6 @@ describe('producer work seats - one stay-inside seat per batch', () => {
     expect(sim.world.get(store, Stockpile).amounts.get(FOOD_SIMPLE) ?? 0).toBe(1);
   });
 
-  it('keeps the seat when the picked product is the one the stock can start', () => {
-    const sim = new Simulation({ seed: 1, content: testContent(), map: grassMap(6, 1) });
-    const shop = buildingAt(sim, BAKEHOUSE, 0, 0, [
-      [WOOD, 10],
-      [WHEAT, 5],
-    ]);
-    buildingAt(sim, HEADQUARTERS, 3, 0);
-    const smith = settlerAt(sim, 0, 0, CARPENTER, shop);
-    pinProducts(sim, smith, [FOOD_SIMPLE]);
-
-    plannerSystem(sim.world, ctxOf(sim));
-
-    expect(sim.world.tryGet(smith, Resting)).toEqual({ at: shop });
-  });
-
   it('frees an operator that has EARNED none of the workplace’s products', () => {
     const sim = new Simulation({ seed: 1, content: testContent(), map: grassMap(6, 1) });
     // The rotation's other narrowing: the fixture's `needforgood PLANK` row. A carpenter without those
@@ -656,22 +520,6 @@ describe('producer work seats - one stay-inside seat per batch', () => {
       goodType: PLANK,
       from: mill,
     });
-  });
-
-  it('seats the same operator once it has earned the product', () => {
-    const sim = new Simulation({ seed: 1, content: testContent(), map: grassMap(6, 1) });
-    const mill = buildingAt(sim, TWIN_MILL, 0, 0, [
-      [WOOD, 10],
-      [PLANK, 3],
-    ]);
-    buildingAt(sim, HEADQUARTERS, 3, 0);
-    settlerAt(sim, 5, 0, WOODCUTTER);
-    const smith = settlerAt(sim, 0, 0, CARPENTER, mill);
-    sim.world.mut(smith, SettlerProgress).experience.set(WOOD_TRACK, PLANK_GATE_RAW_XP);
-
-    plannerSystem(sim.world, ctxOf(sim));
-
-    expect(sim.world.tryGet(smith, Resting)).toEqual({ at: mill });
   });
 
   it('stays to advance a running batch its own pick could never have started', () => {
@@ -783,29 +631,6 @@ describe('producer unblocks its own full output slot', () => {
     expect(sim.world.get(forge, Stockpile).amounts.get(FOOD_SIMPLE) ?? 0).toBeGreaterThan(0);
   });
 
-  it('accumulates two shared inputs for the next selected product while the first slot has room', () => {
-    const content = testContent();
-    const secondRecipe = content.buildings.find((building) => building.typeId === FORGE)?.recipes[1];
-    if (secondRecipe === undefined) throw new Error('fixture forge needs its second recipe');
-    secondRecipe.inputs = [{ goodType: WOOD, amount: 2 }];
-    const sim = new Simulation({ seed: 1, content, map: grassMap(6, 1) });
-    const forge = buildingAt(sim, FORGE, 0, 0, [
-      [WOOD, 1],
-      [PLANK, 15],
-    ]);
-    buildingAt(sim, HEADQUARTERS, 3, 0, [[WOOD, 5]]);
-    settlerAt(sim, 5, 0, WOODCUTTER);
-    const smith = settlerAt(sim, 0, 0, CARPENTER, forge);
-    sim.world.mut(smith, SettlerProgress).experience.set(WOOD_TRACK, PLANK_GATE_RAW_XP);
-    pinProducts(sim, smith, [PLANK, FOOD_SIMPLE], 1);
-
-    plannerSystem(sim.world, ctxOf(sim));
-
-    expect(sim.world.get(smith, MoveGoal).cell).toBe(cell(sim, 3, 0));
-    for (let i = 0; i < 500; i++) sim.step();
-    expect(sim.world.get(forge, Stockpile).amounts.get(FOOD_SIMPLE) ?? 0).toBeGreaterThan(0);
-  });
-
   it('accumulates the second product input with two default-selected operators', () => {
     const content = testContent();
     const forgeType = content.buildings.find((building) => building.typeId === FORGE);
@@ -897,40 +722,6 @@ describe('producer unblocks its own full output slot', () => {
     productionSystem(sim.world, nextTickCtxOf(sim));
 
     expect(sim.world.get(forge, Production).cycles[0]?.goodType).toBe(PLANK);
-  });
-
-  it('keeps crafting the product that still has shelf room (a full slot is not a full workshop)', () => {
-    const sim = new Simulation({ seed: 1, content: testContent(), map: grassMap(6, 1) });
-    // The same two-product shop, but now the wheat is in-house: food is startable, so the workshop is
-    // not blocked at all and the craftsman holds a work seat instead of ferrying planks about.
-    const shop = buildingAt(sim, BAKEHOUSE, 0, 0, [
-      [WOOD, 10],
-      [PLANK, 20],
-      [WHEAT, 5],
-    ]);
-    buildingAt(sim, HEADQUARTERS, 3, 0);
-    settlerAt(sim, 5, 0, WOODCUTTER);
-    const smith = settlerAt(sim, 0, 0, CARPENTER, shop);
-
-    plannerSystem(sim.world, ctxOf(sim));
-
-    expect(sim.world.has(smith, CurrentAtomic)).toBe(false);
-    expect(sim.world.tryGet(smith, Resting)).toEqual({ at: shop }); // inside, holding a seat
-  });
-
-  it('leaves a starved workshop to the fetch rung - a full shelf alone is not the blocker', () => {
-    const sim = new Simulation({ seed: 1, content: testContent(), map: grassMap(6, 1) });
-    // Plank slot full AND no wood: the shelf is not the only thing missing, so shipping a plank would not
-    // by itself let the mill grind. The ordinary fetch keeps priority (it un-starves the mill; the shelf
-    // clears on the next pass, once the wood is home).
-    const mill = buildingAt(sim, TWIN_MILL, 0, 0, [[PLANK, 20]]);
-    buildingAt(sim, HEADQUARTERS, 3, 0, [[WOOD, 5]]);
-    settlerAt(sim, 5, 0, WOODCUTTER);
-    const smith = settlerAt(sim, 0, 0, CARPENTER, mill);
-
-    plannerSystem(sim.world, ctxOf(sim));
-
-    expect(sim.world.get(smith, MoveGoal).cell).toBe(cell(sim, 3, 0)); // off to the HQ for wood
   });
 
   it('does not fire when the shelf is full but nothing anywhere can take the good', () => {

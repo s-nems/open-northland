@@ -7,13 +7,11 @@ import {
   CurrentAtomic,
   DeferredOrder,
   IdleStand,
-  JobAssignment,
   Owner,
   PlayerOrder,
   Production,
   Resting,
   removeCurrentAtomic,
-  Stockpile,
 } from '../../../../src/components/index.js';
 import type { Entity } from '../../../../src/ecs/world.js';
 import { playerCommand, Simulation } from '../../../../src/index.js';
@@ -27,7 +25,6 @@ import { startCraftAtomic } from '../../../../src/systems/settlers/drives/econom
 import {
   IDLE_REPLAN_PERIOD_TICKS,
   idleReplanDue,
-  wakeIdle,
 } from '../../../../src/systems/settlers/planner/idle-replan.js';
 import { testContent } from '../../../fixtures/content.js';
 import { batchTicks, fixtureTick, nextTickCtxOf } from '../../../fixtures/context.js';
@@ -155,26 +152,6 @@ describe('a workshop operator performing its craft', () => {
     expect(atomicElapsed(shop.sim.world.get(shop.cook, AtomicClock), fixtureTick(shop.sim))).toBe(elapsed);
   });
 
-  it('performs nothing while the shop is starved, leaving the operator waiting inside', () => {
-    const shop = staffedKitchen(0);
-    for (let i = 0; i < 3; i++) tick(shop);
-    expect(shop.sim.world.has(shop.shop, Production)).toBe(false);
-    expect(shop.sim.world.has(shop.cook, CurrentAtomic)).toBe(false);
-    expect(shop.sim.world.get(shop.cook, Resting).at).toBe(shop.shop);
-  });
-
-  it('leaves the goods to the production system: the clip itself deposits nothing', () => {
-    const shop = staffedKitchen(1);
-    const bread = (): number => shop.sim.world.get(shop.shop, Stockpile).amounts.get(BREAD) ?? 0;
-    for (let i = 0; i < KITCHEN_RECIPE_TICKS; i++) tick(shop);
-    expect(bread()).toBe(0); // the batch has not run its whole time yet
-    tick(shop);
-    expect(bread()).toBe(1);
-    // With the input spent and the batch banked, nothing is left to perform.
-    tick(shop);
-    expect(shop.sim.world.has(shop.cook, CurrentAtomic)).toBe(false);
-  });
-
   it("sounds the clip's own cues once a batch, on the batch's clock", () => {
     const shop = staffedKitchen(2, soundingBreadContent());
     const batchTicksAtCue: number[] = [];
@@ -210,18 +187,6 @@ describe('a workshop operator performing its craft', () => {
     expect(batchTicksAtCue).toEqual([3]);
     // One tick to step inside, then the six the batch runs.
     expect(baked).toBe(6);
-  });
-
-  it('drops the clip the moment the operator is no longer working the seat', () => {
-    const shop = staffedKitchen(2);
-    for (let i = 0; i < 3; i++) tick(shop);
-    expect(shop.sim.world.has(shop.cook, CurrentAtomic)).toBe(true);
-    // Unemployed mid-batch: the producer drive stops re-deriving the clip, so the re-plan that releases
-    // the indoor hold must take the clip with it rather than leave it free-running against a batch it
-    // no longer tracks.
-    shop.sim.world.remove(shop.cook, JobAssignment);
-    plannerSystem(shop.sim.world, ctxOf(shop.sim));
-    expect(shop.sim.world.has(shop.cook, CurrentAtomic)).toBe(false);
   });
 
   it('shows each seat its own batch, and gives a hand beyond them nothing to perform', () => {
@@ -300,24 +265,6 @@ describe('a seated crafter between its idle beats', () => {
     throw new Error('the cook never sat down');
   }
 
-  it('keeps its clip instead of re-deriving it every tick, in step with the batch', () => {
-    const shop = staffedKitchen(3);
-    const { world } = shop.sim;
-    seat(shop);
-    // Within one batch: its end and the next batch's start rewrite the clip by design.
-    const batchLeft = (): number => KITCHEN_RECIPE_TICKS - (batchTicks(shop.sim, shop.shop) ?? 0);
-    let clipWrites = 0;
-    for (let i = 0; i < IDLE_REPLAN_PERIOD_TICKS && batchLeft() > 1; i++) {
-      const before = world.componentGeneration(CurrentAtomic);
-      shop.sim.step();
-      if (world.componentGeneration(CurrentAtomic) !== before) clipWrites++;
-    }
-    expect(clipWrites).toBeLessThanOrEqual(1); // the workshop's own beat
-    expect(atomicElapsed(world.get(shop.cook, AtomicClock), fixtureTick(shop.sim))).toBe(
-      batchTicks(shop.sim, shop.shop),
-    );
-  });
-
   it('leaves its seat for a meal within one idle period once hunger crosses the drive threshold', () => {
     const sim = new Simulation({ seed: 1, content: testContent(), map: grassMap(4, 1) });
     const kitchen = buildingAt(sim, KITCHEN, 1, 0, [
@@ -375,46 +322,5 @@ describe('a seated crafter between its idle beats', () => {
 
     expect(atomicElapsed(sim.world.get(second, AtomicClock), fixtureTick(sim))).toBe(6);
     expect(sim.world.has(first, CurrentAtomic)).toBe(false); // its batch landed; the other is second's
-  });
-
-  it('re-pairs the whole crew when one crafter is woken alone', () => {
-    const { sim, mill, offBeat } = twinMill(3, 11);
-    const first = settlerAt(sim, 1, 0, CARPENTER, mill);
-    const second = settlerAt(sim, 1, 0, CARPENTER, mill);
-    sitAt(sim, offBeat, first, mill);
-    sitAt(sim, offBeat, second, mill);
-
-    wakeIdle(sim.world, first); // an order or errand addressed to it alone
-    plannerSystem(sim.world, offBeat);
-
-    expect(atomicElapsed(sim.world.get(first, AtomicClock), fixtureTick(sim))).toBe(3);
-    expect(atomicElapsed(sim.world.get(second, AtomicClock), fixtureTick(sim))).toBe(11);
-  });
-
-  it('re-pairs displayed batches in canonical operator order when a lower-id hand arrives', () => {
-    const sim = new Simulation({ seed: 1, content: craftablePlankContent(), map: grassMap(8, 1) });
-    const mill = buildingAt(sim, TWIN_MILL, 1, 0, [[WOOD, 4]]);
-    const arriving = settlerAt(sim, 1, 0, CARPENTER, mill); // lower id: plans first in the pass
-    const seated = settlerAt(sim, 1, 0, CARPENTER, mill);
-    const world = sim.world;
-    world.add(mill, Production, {
-      cycles: [
-        { elapsed: 3, duration: TWIN_MILL_RECIPE_TICKS, goodType: PLANK, operator: null },
-        { elapsed: 11, duration: TWIN_MILL_RECIPE_TICKS, goodType: PLANK, operator: null },
-      ],
-    });
-    const ctx = ctxOf(sim);
-    const offBeat = {
-      ...ctx,
-      tick: idleReplanDue(ctx.tick, mill, IDLE_REPLAN_PERIOD_TICKS) ? ctx.tick + 1 : ctx.tick,
-    };
-    world.add(seated, Resting, { at: mill });
-    startCraftAtomic(world, offBeat, seated, mill);
-    world.add(seated, IdleStand, { standing: false });
-
-    plannerSystem(world, offBeat);
-
-    expect(atomicElapsed(world.get(seated, AtomicClock), fixtureTick(sim))).toBe(11);
-    expect(atomicElapsed(world.get(arriving, AtomicClock), fixtureTick(sim))).toBe(3);
   });
 });

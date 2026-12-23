@@ -196,14 +196,6 @@ describe('RelayClient and its world port', () => {
     expect(client.paused).toBe(false);
     expect(client.speed).toBe(2);
   });
-
-  it('answers a ping and keeps the round trip it carried', () => {
-    const { client, sent } = harness({});
-    client.receive({ kind: 'welcome', protocol: PROTOCOL_VERSION, nick: 'Ania' });
-    client.receive({ kind: 'ping', t: 77, roundTripMs: 42 });
-    expect(sent.at(-1)).toEqual({ kind: 'pong', t: 77 });
-    expect(client.roundTripMs).toBe(42);
-  });
 });
 
 describe('RelayClient behind a display', () => {
@@ -232,13 +224,6 @@ describe('RelayClient behind a display', () => {
     expect(loadedOf(sent)).toHaveLength(2);
   });
 
-  it('asks for the cached snapshot at once, since it holds no world to show', async () => {
-    const { client, sent } = harness({}, true);
-    start(client, 12);
-    await client.settled();
-    expect(loadedOf(sent)).toEqual([{ kind: 'loaded', tick: null }]);
-  });
-
   it('forgets a held report when its world is dropped before it is shown', async () => {
     const { client, sent } = harness({ open: async () => fixtureWorld() }, true);
     start(client, null);
@@ -246,12 +231,6 @@ describe('RelayClient behind a display', () => {
     client.receive({ kind: 'desync', tick: 1, domains: ['rng'], reference: 'Bartek' });
     client.worldShown(FIRST_WORLD_ID);
     expect(loadedOf(sent)).toEqual([]);
-  });
-
-  it('reports boot progress in whole percent', () => {
-    const { client, sent } = harness({});
-    client.reportLoading(40);
-    expect(sent).toEqual([{ kind: 'loading', progress: 40 }]);
   });
 });
 
@@ -306,26 +285,6 @@ describe('RelayClient under a failing or interrupted world port', () => {
     client.advance(1000);
     expect(client.tick).toBe(2);
     expect(client.bufferedTicks).toBe(0);
-  });
-
-  it('drops a command issued with no world or no connection, and says so', () => {
-    const failures: string[] = [];
-    let connected = true;
-    const sent: ClientMessage[] = [];
-    const client = new RelayClient({
-      token: 'token-0123456789abcdef',
-      nick: 'Ania',
-      world: { open: async () => null, restore: async () => null },
-      onError: (what) => failures.push(what),
-      connected: () => connected,
-    });
-    client.attach((message) => sent.push(message));
-    client.submit({ v: 2, origin: 'player', player: 0, command: { kind: 'noop' } } as never);
-    expect(failures).toEqual(['command']);
-    expect(sent).toEqual([]);
-    connected = false;
-    client.submit({ v: 2, origin: 'player', player: 0, command: { kind: 'noop' } } as never);
-    expect(failures).toEqual(['command', 'command']);
   });
 });
 

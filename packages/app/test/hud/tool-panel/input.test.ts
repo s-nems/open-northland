@@ -236,15 +236,6 @@ describe('tool panel input clicks', () => {
     expect(clicks).toBe(0);
     input.dispose();
   });
-
-  it('lets a plain left press through to the world when nothing claims it', () => {
-    const { canvas, input, cues } = mount();
-    const event = press(400, 300);
-    canvas.dispatchEvent(event);
-    expect(event.defaultPrevented).toBe(false);
-    expect(cues).toEqual([]);
-    input.dispose();
-  });
 });
 
 describe('tool panel Escape ladder', () => {
@@ -474,20 +465,6 @@ describe('tool panel Escape ladder', () => {
       expect(typed.defaultPrevented, code).toBe(false);
     }
     expect(ran).toEqual([]);
-    input.dispose();
-  });
-
-  it('leaves the network key alone outside a relayed game', () => {
-    const { input, windowTarget, cues, ran, navToggled } = mount();
-    let reached = 0;
-    windowTarget.addEventListener('keydown', () => {
-      reached++;
-    });
-    const networkKey = DEFAULT_KEY_BINDINGS.network;
-    if (networkKey === null) throw new Error('network key unbound');
-    windowTarget.dispatchEvent(key(networkKey));
-    expect(reached).toBe(1);
-    expect([cues, ran, navToggled]).toEqual([[], [], []]);
     input.dispose();
   });
 

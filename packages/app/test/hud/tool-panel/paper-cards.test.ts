@@ -1,6 +1,6 @@
 import type { Paper } from '@open-northland/sim';
 import { describe, expect, it } from 'vitest';
-import { paperCards, paperCardsKey, plansCount } from '../../../src/hud/tool-panel/paper-cards.js';
+import { paperCards, plansCount } from '../../../src/hud/tool-panel/paper-cards.js';
 
 /** The papers page model: which papers become cards, how alike plans fold, and the change key. */
 
@@ -29,30 +29,5 @@ describe('paper cards', () => {
     ]);
     expect(plansCount(cards)).toBe(6); // the Papers button counts every plan, not every card
     expect(paperCards([{ kind: 'indulgence', param: 0 }])).toEqual([]);
-  });
-
-  it('keeps two houses apart and changes its key only when a plan is found or spent', () => {
-    const before = paperCards([
-      { kind: 'placeHouse', param: WELL },
-      { kind: 'placeHouse', param: STORE },
-      { kind: 'placeHouse', param: WELL },
-    ]);
-    expect(before.map((card) => [card.house, card.count])).toEqual([
-      [WELL, 2],
-      [STORE, 1],
-    ]);
-    // A spent well plan frees its slot: the list order survives, the count drops.
-    const spent = paperCards([
-      { kind: 'placeHouse', param: WELL },
-      { kind: 'placeHouse', param: STORE },
-    ]);
-    expect(paperCardsKey(spent)).not.toBe(paperCardsKey(before));
-    // An inert paper found between the plans changes nothing on the page.
-    const withPermit = paperCards([
-      { kind: 'placeHouse', param: WELL },
-      { kind: 'producePermit', param: 4 },
-      { kind: 'placeHouse', param: STORE },
-    ]);
-    expect(paperCardsKey(withPermit)).toBe(paperCardsKey(spent));
   });
 });

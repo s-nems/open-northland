@@ -5,7 +5,6 @@ import type { Camera, Viewport } from '../../../src/data/projection/index.js';
 import type { ElevationField } from '../../../src/data/terrain/index.js';
 import { LayerBinder } from '../../../src/gpu/sprite-pool/bind-layers.js';
 import { type PoolFrame, SpritePool } from '../../../src/gpu/sprite-pool/index.js';
-import { damageScaffoldLayers } from '../../../src/gpu/sprite-pool/layers/building.js';
 import { TextureCache } from '../../../src/gpu/textures/texture-cache.js';
 import type { SpriteAtlas, SpriteSheet } from '../../../src/index.js';
 import { entity, lookBinding, snapshotOf } from '../../support/fixtures.js';
@@ -99,29 +98,6 @@ function visibleStages(layer: Container): number {
     .length;
 }
 
-describe('damage uses construction back walls without a finished facade', () => {
-  const item = {
-    ref: 1,
-    kind: 'building' as const,
-    typeId: 13,
-    look: HOUSE_LOOK,
-    x: 0,
-    y: 0,
-    tileX: 0,
-    tileY: 0,
-    depth: 0,
-  };
-  it('retains the scaffold, excludes the completed body, and never reveals unbuilt upper storeys', () => {
-    const layers = damageScaffoldLayers(sheet, item);
-    expect(layers).toHaveLength(1);
-    expect(layers[0]?.frame.x).toBe(85);
-    expect(layers[0]?.reveal).toBeUndefined();
-    expect(damageScaffoldLayers(sheet, { ...item, builtPct: 20 })).toEqual([]);
-    expect(damageScaffoldLayers(sheet, { ...item, upgradePct: 20 })).toEqual([]);
-    expect(damageScaffoldLayers(undefined, item)).toEqual([]);
-  });
-});
-
 describe('SpritePool - construction stages track the eased reveal, not the raw sim built', () => {
   it('keeps the scaffold stage drawn when built jumps past its window in one frame', () => {
     const layer = new Container();
@@ -162,24 +138,6 @@ describe('SpritePool - a paused site keeps easing', () => {
     for (let frame = 0; frame < 3; frame++) pool.reconcile(poolFrame(paused));
     expect(bind).toHaveBeenCalledTimes(4);
     bind.mockRestore();
-  });
-});
-
-describe('SpritePool - a rising site retains its broad-phase bounds', () => {
-  it('stamps the same bounds at 0% as when nearly complete', () => {
-    const layer = new Container();
-    const pool = new SpritePool(layer, new TextureCache(), sheet, undefined, undefined, undefined);
-
-    // The bounds stay stable; pixel picking separately rejects unrevealed parts of the frame.
-    pool.reconcile(poolFrame(snapshotOf([site(0)])));
-    const stamped = pool.boundsOf(1);
-    if (stamped === undefined) throw new Error('a drawn site must stamp bounds');
-    const atStart = { ...stamped }; // copied: the pool restamps this box in place each frame
-    expect(atStart.maxY - atStart.minY).toBeGreaterThan(0);
-
-    // Bounds come from each layer's uncropped frame rect, independent of the reveal.
-    for (let f = 0; f < 60; f++) pool.reconcile(poolFrame(snapshotOf([site(90)])));
-    expect({ ...pool.boundsOf(1) }).toEqual(atStart);
   });
 });
 

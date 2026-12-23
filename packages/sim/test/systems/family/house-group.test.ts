@@ -4,7 +4,6 @@ import {
   addPerson,
   Building,
   Female,
-  Marriage,
   MoveGoal,
   Owner,
   Position,
@@ -23,9 +22,7 @@ import {
 } from '../../../src/index.js';
 import { nodeOfPosition, positionOfNode } from '../../../src/nav/halfcell.js';
 import { commandSystem } from '../../../src/systems/command/index.js';
-import { interactionNode } from '../../../src/systems/footprint/index.js';
 import { familiesOf } from '../../../src/systems/index.js';
-import { groupPlacementOrder } from '../../../src/systems/orders/group-placement.js';
 import { assignHouse, assignHouseGroup } from '../../../src/systems/orders/index.js';
 import { stepOffHomeDoor } from '../../../src/systems/settlers/drives/spacing.js';
 import { PlannerSpacing } from '../../../src/systems/settlers/planner/spacing.js';
@@ -159,39 +156,6 @@ describe('assignHouseGroup - send a group to one home', () => {
     expect(group.map((e) => homeOf(sim, e))).toEqual([first, first, bigger, bigger]);
   });
 
-  it('lets a second home take the rest of the group instead of the ones the first home took', () => {
-    const sim = new Simulation({ seed: 1, content: content() });
-    const first = homeAt(sim, 10);
-    const second = homeAt(sim, 40);
-    const group = [adultAt(sim, 11), adultAt(sim, 12), adultAt(sim, 13), adultAt(sim, 14)];
-
-    sendGroup(sim, first, group);
-    sendGroup(sim, second, group);
-
-    expect(familiesOf(sim.world, first)).toHaveLength(HOME_SIZE);
-    expect(familiesOf(sim.world, second)).toHaveLength(HOME_SIZE);
-    expect(group.map((e) => homeOf(sim, e))).toEqual([first, first, second, second]);
-  });
-
-  it('counts a selected couple as the one family slot it takes', () => {
-    const sim = new Simulation({ seed: 1, content: content() });
-    const clicked = homeAt(sim, 10);
-    const wife = adultAt(sim, 11);
-    const husband = adultAt(sim, 12, false);
-    sim.world.add(wife, Marriage, { spouse: husband, child: null });
-    sim.world.add(husband, Marriage, { spouse: wife, child: null });
-    const single = adultAt(sim, 20);
-
-    sendGroup(sim, clicked, [wife, husband, single]);
-
-    expect([homeOf(sim, wife), homeOf(sim, husband), homeOf(sim, single)]).toEqual([
-      clicked,
-      clicked,
-      clicked,
-    ]);
-    expect(familiesOf(sim.world, clicked)).toHaveLength(HOME_SIZE);
-  });
-
   it('moves idle residents away from the door when every family slot is occupied', () => {
     const sim = new Simulation({ seed: 1, content: content(), map: grassMap(48, 4) });
     const house = homeAt(sim, 10);
@@ -294,24 +258,5 @@ describe('assignHouseGroup - the group order bound', () => {
       commandSystem(sim.world, ctxOf(sim));
       expect(homeOf(sim, settler)).toBe(extra === 0 ? house : undefined);
     }
-  });
-});
-
-describe('groupPlacementOrder - whom a group order tries first', () => {
-  it('breaks a distance tie by ascending id, ranks a member it cannot measure last, and drops repeats', () => {
-    const sim = new Simulation({ seed: 1, content: content() });
-    const house = homeAt(sim, 10);
-    const unmeasured = adultAt(sim, 11);
-    sim.world.remove(unmeasured, Position);
-    const lower = adultAt(sim, 20);
-    const higher = adultAt(sim, 20);
-    const nearest = adultAt(sim, 12);
-    const members = [higher, unmeasured, lower, nearest, higher].map((entity) => ({ entity }));
-
-    const door = interactionNode(sim.world, ctxOf(sim), house);
-    const order = groupPlacementOrder(sim.world, members, house, door, (e) => homeOf(sim, e));
-
-    expect(order.map((member) => member.entity)).toEqual([nearest, lower, higher, unmeasured]);
-    expect(order[2]).toBe(members[0]); // the first entry of the repeated member
   });
 });

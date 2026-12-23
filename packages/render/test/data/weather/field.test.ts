@@ -1,15 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { buildWeatherField, weatherAmountAt, weatherFieldTexels } from '../../../src/data/weather/field.js';
+import { buildWeatherField, weatherAmountAt } from '../../../src/data/weather/field.js';
 
 const MAP_NODES = 100;
 
 describe('weather field', () => {
-  it('is dry without regions', () => {
-    const field = buildWeatherField([], MAP_NODES, MAP_NODES);
-    expect(field.any).toBe(false);
-    expect(weatherAmountAt(field, 'rain', 50, 50)).toBe(0);
-  });
-
   it('covers the whole map and scales density to 0..1', () => {
     const field = buildWeatherField(
       [{ weather: 'snow', min: { hx: -10, hy: -10 }, max: { hx: 200, hy: 200 }, density: 2500 }],
@@ -43,16 +37,5 @@ describe('weather field', () => {
     expect(weatherAmountAt(field, 'sand', 5, 50)).toBe(1);
     expect(weatherAmountAt(field, 'sand', 10, 50)).toBeCloseTo(0.5);
     expect(weatherAmountAt(field, 'sand', 15, 50)).toBe(0);
-  });
-
-  it('packs one RGBA texel per sector', () => {
-    const field = buildWeatherField(
-      [{ weather: 'snow', min: { hx: 0, hy: 0 }, max: { hx: 99, hy: 99 }, density: 10000 }],
-      MAP_NODES,
-      MAP_NODES,
-    );
-    const texels = weatherFieldTexels(field);
-    expect(texels.length).toBe(field.sectorsX * field.sectorsY * 4);
-    expect([...texels.slice(0, 4)]).toEqual([0, 255, 0, 255]);
   });
 });

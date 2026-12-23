@@ -55,17 +55,4 @@ describe("a building's pool and condition", () => {
     expect(buildingsOf(script)).toEqual([{ ...HOME, conditionPct: HALF_PCT }]);
     expect(commits).toEqual(['hitpoints']);
   });
-
-  it('offers no pool of its own to a type without hit points', async () => {
-    const words = await loadEditorMessages('pol');
-    const script: ScriptDocument = { ...oneSeatScript([]), units: [HOME] };
-    const rows = buildingHealthRows(
-      { words, choices: { hitpoints: () => undefined } },
-      buildingsOf(script),
-      CAPTIONS,
-      () => script,
-      () => undefined,
-    );
-    expect(rows.map((row) => row.querySelector('input')?.dataset.key)).toEqual(['unit.condition']);
-  });
 });

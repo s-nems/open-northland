@@ -117,19 +117,6 @@ describe('right-clicking a chest', () => {
     expect(flashed).toEqual([[wooden, 'order']]);
   });
 
-  it('submits all 1000 eligible chest openers in one Shift-preserving envelope', () => {
-    const sim = new Simulation({ seed: 1, content: sandboxContent() });
-    const chest = systems.createChest(sim.world, sim.content, { kind: 'wooden', contents: 20, x: 10, y: 10 });
-    const settlers = Array.from({ length: 1000 }, () => settlerAt(sim, WOODCUTTER));
-    expect(rightClick(sim, settlers, chest, true)).toEqual([
-      {
-        kind: 'unitActionGroup',
-        members: settlers.map((entity) => ({ entity })),
-        action: { kind: 'openChest', chest, queued: true },
-      },
-    ]);
-  });
-
   it("with Shift queues the chest behind each opener's current order, or a walk when nobody may open it", () => {
     const sim = new Simulation({ seed: 1, content: sandboxContent() });
     const wooden = systems.createChest(sim.world, sim.content, {

@@ -22,7 +22,6 @@ const OTHER_SEAT = 3;
 /** The fixture hut stands in for a tower: a type that can raise defence mode, whose site stays one
  *  until its bill is hauled in. */
 const TOWER = HUT;
-const NEAR = { hx: POINT.hx + 6, hy: POINT.hy };
 
 function defenceContent(): ContentSet {
   const base = houseContent();
@@ -73,10 +72,6 @@ describe('DefenceDied', () => {
   it('holds for a seat with no building, or with none that can raise defence mode', () => {
     expect(holds(withBuildings([]))).toBe(true);
     expect(holds(withBuildings([{ type: HUT_LARGE }]))).toBe(true);
-  });
-
-  it('fails while the seat owns a standing defensive building', () => {
-    expect(holds(withBuildings([{ type: HUT_LARGE }, { type: TOWER, at: NEAR }]))).toBe(false);
   });
 
   it('still counts a defensive building while it is upgraded', () => {

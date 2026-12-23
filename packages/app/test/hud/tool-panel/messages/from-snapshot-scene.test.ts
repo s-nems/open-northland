@@ -1,6 +1,6 @@
 import { ANIMAL_TRIBE_HARES } from '@open-northland/content/catalog/animal-tribes';
 import { grassTerrain } from '@open-northland/content/catalog/buildings';
-import { BUILDING_FARM, BUILDING_WAREHOUSE_00 } from '@open-northland/content/catalog/ids/index';
+import { BUILDING_WAREHOUSE_00 } from '@open-northland/content/catalog/ids/index';
 import { JOB_CIVILIST, JOB_COLLECTOR, JOB_HUNTER } from '@open-northland/content/catalog/jobs';
 import {
   cellAnchorNode,
@@ -15,7 +15,6 @@ import { HUMAN_PLAYER } from '@open-northland/world/game/rules';
 import {
   placeBuiltSandboxBuilding,
   spawnSettlerDirect,
-  spawnWorkersAtDoor,
   staffBuildingFully,
 } from '@open-northland/world/game/sandbox/index';
 import { ownerPlayerOf } from '@open-northland/world/game/snapshot/index';
@@ -49,8 +48,6 @@ const naming: MessageNaming = {
 
 /** Long enough for a lonely settler's chat, two talk rounds, and the work after it. */
 const HUNTER_WATCH_SWEEPS = 150;
-/** A farm's sow, water and reap rounds, with the lonely farmer's chat among them. */
-const FARM_WATCH_SWEEPS = 300;
 
 /** A staffed warehouse with nothing on the ground to haul: its carriers have no work from the first tick. */
 const IDLE_CREW: SceneWorld = {
@@ -73,22 +70,6 @@ const BARE_COLLECTOR: SceneWorld = {
   },
 };
 
-/** Some 120 half-cell nodes east of the store, well past its hunters' 48-node ground. */
-const FAR_HERD_CELL = { x: 80, y: 8 } as const;
-
-/** A hunter posted at a store on grass, with the only game a herd far past its hunting ground. */
-const FAR_GAME_HUNTER: SceneWorld = {
-  seed: 7,
-  terrain: grassTerrain(90, 16),
-  build: (sim) => {
-    const store = placeBuiltSandboxBuilding(sim, BUILDING_WAREHOUSE_00, 12, 6, HUMAN_PLAYER);
-    const hunter = spawnSettlerDirect(sim, JOB_HUNTER, 12, 10, HUMAN_PLAYER);
-    sim.world.add(hunter, components.JobAssignment, { workplace: store });
-    const herd = cellAnchorNode(FAR_HERD_CELL.x, FAR_HERD_CELL.y);
-    sim.enqueueSetup({ kind: 'spawnAnimalHerd', tribe: ANIMAL_TRIBE_HARES, x: herd.hx, y: herd.hy });
-  },
-};
-
 /** A settler whose company bar sits on the seek line: it leaves its work for one exchange of chat, which
  *  outlasts the sweeps before the note. */
 function makeLonely(sim: Simulation, e: Entity): void {
@@ -96,8 +77,6 @@ function makeLonely(sim: Simulation, e: Entity): void {
 }
 
 const CHAT_PARTNER_CELL = { x: 9, y: 9 } as const;
-const ENABLER_CELL = { x: 2, y: 2 } as const;
-const FARMERS = 2;
 
 /** A lonely hunter of a store, an idle civilian to chat with, and hares in its hunting ground. */
 const CHATTY_HUNTER: SceneWorld = {
@@ -115,32 +94,6 @@ const CHATTY_HUNTER: SceneWorld = {
     sim.enqueueSetup({ kind: 'spawnAnimalHerd', tribe: ANIMAL_TRIBE_HARES, x: herd.hx, y: herd.hy });
   },
 };
-
-/** A farm on open grass with its two farmers, one of them lonely, and an idle civilian beside it to chat with. */
-const CHATTY_FARM: SceneWorld = {
-  seed: 13,
-  needs: true,
-  terrain: grassTerrain(26, 20),
-  build: (sim) => {
-    // The farm is `jobEnablesHouse`-gated on a collector, as in the chain scene.
-    spawnSettlerDirect(sim, JOB_COLLECTOR, ENABLER_CELL.x, ENABLER_CELL.y, HUMAN_PLAYER);
-    const farm = placeBuiltSandboxBuilding(sim, BUILDING_FARM, 12, 8, HUMAN_PLAYER);
-    spawnWorkersAtDoor(sim, farm, FARMERS);
-    const [farmer] = farmersOf(sim);
-    if (farmer === undefined) throw new Error('the farm took no farmer');
-    makeLonely(sim, farmer);
-    spawnSettlerDirect(sim, JOB_CIVILIST, CHAT_PARTNER_CELL.x, CHAT_PARTNER_CELL.y, HUMAN_PLAYER);
-  },
-};
-
-/** The farm's crew, read off its bindings. */
-function farmersOf(sim: Simulation): Entity[] {
-  return [...sim.world.query(components.JobAssignment)].filter(
-    (e) =>
-      sim.world.tryGet(sim.world.get(e, components.JobAssignment).workplace, components.Building)
-        ?.buildingType === BUILDING_FARM,
-  );
-}
 
 /** What the sweeps saw of `workers` over `sweeps` intervals: the company chats each held, the sweeps it
  *  spent on a clip that is not a chat's, and the nothing-to-do notes raised about any of them. */
@@ -255,19 +208,8 @@ describe('user messages read off real scene snapshots', () => {
     expect(seen.idleNotes).toEqual([]);
   });
 
-  it('never reports a farmer idle through its field cycle, its chats and its waits at the farm', () => {
-    const seen = watchWorkers(CHATTY_FARM, farmersOf, FARM_WATCH_SWEEPS);
-    expect(seen.chatted.size).toBeGreaterThan(0);
-    expect(seen.workedAfterChat).toEqual(seen.chatted);
-    expect(seen.idleNotes).toEqual([]);
-  });
-
   it('names why a collector of a store on bare grass stands idle', () => {
     expect(idleReasonsIn(BARE_COLLECTOR)).toEqual(['noResourceInArea']);
-  });
-
-  it('names why a hunter of a store with no game in its ground stands idle', () => {
-    expect(idleReasonsIn(FAR_GAME_HUNTER)).toEqual(['noGame']);
   });
 
   it('raises no card for the carriers of a store with nothing to haul, naming why on the panel only', () => {

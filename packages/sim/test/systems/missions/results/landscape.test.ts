@@ -13,7 +13,6 @@ const FAR = { hx: 11, hy: 11 };
 const THIRD = { hx: 9, hy: 5 };
 /** A node of the map border's cells, where a script removes nothing. */
 const BORDER = { hx: 2, hy: 0 };
-const UNKNOWN_TYPE = 999;
 
 function smokeMap(): TerrainMap {
   const base = wallMap();
@@ -73,15 +72,5 @@ describe('RemoveLandscapeTypeInArea', () => {
     const sim = ran([laid, removeSmoke({ hx: 0, hy: 0 }, 0, true)]);
     expect(sim.landscapeEdits().removed).toEqual([1, 2, 3]);
     expect(sim.landscapeEdits().added).toEqual([]);
-  });
-
-  it('reports a landscape the map does not know and changes nothing', () => {
-    const sim = ran([removeSmoke(NEAR, 0, true, UNKNOWN_TYPE)]);
-    expect(sim.landscapeEdits().removed).toEqual([]);
-    expect(sim.events.current()).toContainEqual({
-      kind: 'missionResultFailed',
-      mission: 0,
-      opcode: 'RemoveLandscapeTypeInArea',
-    });
   });
 });

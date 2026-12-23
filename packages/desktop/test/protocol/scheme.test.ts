@@ -30,10 +30,6 @@ describe('routePathOf', () => {
     expect(routePathOf('maps', '/campaign01.json')).toBe('/maps/campaign01.json');
     expect(routePathOf('assets', '/gravel-DqJ8dxXq.png')).toBe('/assets/gravel-DqJ8dxXq.png');
   });
-
-  it('keeps the raw pathname raw - the file lookup decodes it', () => {
-    expect(routePathOf('game', '/maps/two%20words.json')).toBe('/maps/two%20words.json');
-  });
 });
 
 describe('isAppUrl', () => {

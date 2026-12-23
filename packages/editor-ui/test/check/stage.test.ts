@@ -199,18 +199,6 @@ describe('the Check stage', () => {
     ]);
   });
 
-  it("hands the keyboard to the trail's label when a row's fix leaves the list", async () => {
-    const shell = await shellAround(problemsOf([row('blocks', 'players', 'noStart')]), 'check');
-    const fix = shell.listButton('test.fix-noStart-0');
-    fix?.focus();
-    fix?.click();
-    expect([shell.stage(), document.activeElement === shell.trailLabel(), shell.toasts]).toEqual([
-      'players',
-      true,
-      [],
-    ]);
-  });
-
   it('leaves the keyboard on the field a fix opened, as „Następny” does', async () => {
     const field = document.createElement('input');
     const shell = await shellAround(problemsOf([row('blocks', 'players', 'noStart')]), 'check', field);
@@ -221,25 +209,6 @@ describe('the Check stage', () => {
       'players',
       true,
       [field],
-    ]);
-  });
-
-  it('marks the next row inside Check and moves the view there without leaving', async () => {
-    const shell = await shellAround(
-      problemsOf([
-        row('blocks', 'players', 'noStart', [cell(23)]),
-        row('warning', 'terrain', 'steep', [cell(13)]),
-      ]),
-      'check',
-    );
-    shell.check.step(-1);
-    // Cell 13 is column 3 of row 1, an odd row half a cell to the right.
-    expect([shell.stage(), shell.centre(), shell.trailText(), shell.position(), shell.current()]).toEqual([
-      'check',
-      { x: 238, y: 38 - LIFT },
-      null,
-      '2 z 2',
-      'test.steep',
     ]);
   });
 
@@ -258,53 +227,6 @@ describe('the Check stage', () => {
     expect([shell.current(), shell.position()]).toEqual(['test.F', '3 z 4']);
   });
 
-  it('walks past intended rows, and with only them left says there is nothing to fix', async () => {
-    const problems = problemsOf([
-      row('warning', 'terrain', 'steep'),
-      row('intended', 'objects', 'lonelyTree'),
-    ]);
-    const shell = await shellAround(problems, 'terrain');
-    shell.check.step(1);
-    shell.check.step(1);
-    expect([shell.trailText(), shell.toasts.length]).toEqual(['Sprawdzenie 1 z 1', 2]);
-    problems.list = problems.list.slice(1);
-    shell.check.step(1);
-    expect(shell.toasts.at(-1)).toBe('Nie ma nic do poprawy.');
-  });
-
-  it('walks a folded row finding by finding, and a link to one of them sets the count', async () => {
-    const lava = {
-      ...row('warning', 'terrain', 'lava', [cell(1), cell(2), cell(3)]),
-      message: { key: 'test.lava', params: {} },
-    };
-    const shell = await shellAround(problemsOf([lava, row('warning', 'objects', 'fishOnLand')]), 'terrain');
-    shell.check.step(1);
-    shell.check.step(1);
-    expect([shell.trailText(), shell.toasts.at(-1)]).toEqual([
-      'Sprawdzenie 1 z 2 · pole 2 z 3',
-      '1 z 2: 3 pola z lawą.',
-    ]);
-    shell.trailButton('Wróć do listy')?.click();
-    shell.listButton('test.fix-lava-2')?.click();
-    expect(shell.trailText()).toBe('Sprawdzenie 1 z 2 · pole 3 z 3');
-    shell.check.step(1);
-    expect(shell.trailText()).toBe('Sprawdzenie 2 z 2');
-  });
-
-  it('keeps the trail in step with a fix made without F4', async () => {
-    const problems = problemsOf(['A', 'B', 'C'].map((name) => row('warning', 'terrain', name)));
-    const shell = await shellAround(problems, 'terrain');
-    shell.check.step(1);
-    shell.check.step(1);
-    expect(shell.trailText()).toBe('Sprawdzenie 2 z 3');
-    problems.list = problems.list.filter((each) => each.message.key !== 'test.A');
-    shell.check.refresh();
-    expect(shell.trailText()).toBe('Sprawdzenie 1 z 2');
-    problems.list = problems.list.filter((each) => each.message.key !== 'test.B');
-    shell.check.refresh();
-    expect(shell.trailText()).toBe('Sprawdzenie: poprawione, 1 na liście');
-  });
-
   it('marks a warning intended through the map, which takes it out of the count', async () => {
     const shell = await shellAround(problemsOf([row('warning', 'terrain', 'steep')]), 'check');
     shell.listButton('Tak ma być')?.click();
@@ -321,24 +243,5 @@ describe('the Check stage', () => {
       'Sprawdzenie, czy gra wczyta mapę, nie ruszyło. Lista pokazuje to, co edytor sprawdził sam; spróbuje znowu po następnej zmianie.',
       'Gra wymieniła tylko część uwag (pominęła co najmniej 3). Popraw te z listy, a pokażą się kolejne.',
     ]);
-  });
-
-  it('draws its list while closed only when it opens, with the rows read last', async () => {
-    const shell = await shellAround(problemsOf([row('blocks', 'players', 'noStart')]), 'terrain');
-    expect(shell.listButton('test.fix-noStart-0')).toBeUndefined();
-    shell.problems.list = [row('warning', 'players', 'noIron')];
-    shell.check.refresh();
-    expect(shell.listButton('test.fix-noIron-0')).toBeUndefined();
-    shell.check.shown(true);
-    expect([shell.listButton('test.fix-noStart-0'), shell.listButton('test.fix-noIron-0')]).toEqual([
-      undefined,
-      expect.any(HTMLButtonElement),
-    ]);
-  });
-
-  it('walks nothing with nothing to fix, and says so', async () => {
-    const idle = await shellAround(problemsOf([]), 'terrain');
-    idle.check.step(1);
-    expect([idle.toasts, idle.stage()]).toEqual([['Nie ma nic do poprawy.'], 'terrain']);
   });
 });

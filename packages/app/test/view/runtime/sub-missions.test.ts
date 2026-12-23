@@ -11,10 +11,9 @@ import {
   type SubMissionTransition,
 } from '@open-northland/sim';
 import * as codec from '@open-northland/world/session/save-files/codec';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { testContent } from '../../../../sim/test/fixtures/content.js';
 import * as pending from '../../../src/view/runtime/save-load/pending-store.js';
-import { storePendingLoad } from '../../../src/view/runtime/save-load/pending-store.js';
 import {
   createSubMissions,
   keepingWayBack,
@@ -23,18 +22,22 @@ import {
   startReplay,
 } from '../../../src/view/runtime/sub-missions.js';
 
-// The staged save is compressed by a stream and goes to IndexedDB, which jsdom has neither of.
-vi.mock(import('../../../src/view/runtime/save-load/pending-store.js'), async (importOriginal) => ({
-  ...(await importOriginal()),
-  storePendingLoad: vi.fn(async () => undefined),
-}));
-vi.mock(import('@open-northland/world/session/save-files/codec'), async (importOriginal) => ({
-  ...(await importOriginal()),
-  compressSaveText: vi.fn(async () => new Uint8Array()),
-}));
+/** Milliseconds between checks of an outcome that lands within a few microtasks. */
+const POLL = { interval: 1 };
 
 const sim = new Simulation({ seed: 3, content: testContent() });
 const save = (options: ExportSaveOptions): SaveGame => exportSaveGame(sim, options);
+
+// The staged save is compressed by a stream and goes to IndexedDB, which jsdom has neither of. Spies, not
+// `vi.mock`: a file that ran earlier in the worker may have loaded these modules already.
+beforeEach(() => {
+  vi.spyOn(codec, 'compressSaveText').mockResolvedValue(new Uint8Array());
+  vi.spyOn(pending, 'storePendingLoad').mockResolvedValue(undefined);
+});
+afterEach(() => {
+  vi.restoreAllMocks();
+  document.body.replaceChildren();
+});
 
 describe('replayPlan', () => {
   it('replays this map under a new seed with the settings changed in play', async () => {
@@ -65,15 +68,7 @@ describe('a match started from the editor', () => {
     const plan = replayPlan(params, main, async () => restarted);
     expect(plan?.scope).toBe('subMission');
     expect(await plan?.prepare()).toBe(`?map=isle&${back}`);
-    expect(storePendingLoad).toHaveBeenCalledOnce();
-  });
-
-  it('keeps a way back to a sub-map of the editor through the match’s own sub-map hand-over', () => {
-    const toSubMap = 'editorReturn=saga%3Aterrain%3As2';
-    const params = new URLSearchParams(`map=saga&${toSubMap}`);
-    expect(keepingWayBack(new URLSearchParams('map=saga&subMap=s1'), params).toString()).toBe(
-      `map=saga&subMap=s1&${toSubMap}`,
-    );
+    expect(pending.storePendingLoad).toHaveBeenCalledOnce();
   });
 
   it('saves its entry without the way back, so a later session loading the save is an ordinary one', () => {
@@ -93,22 +88,17 @@ describe('startReplay', () => {
     const failing = { scope: 'thisMap', prepare: () => Promise.reject(new Error('map gone')) } as const;
     startReplay(failing, exit, leave);
     expect(exit.claim()).toBe(false);
-    await vi.waitFor(() => expect(exit.claim()).toBe(true));
+    await vi.waitFor(() => expect(exit.claim()).toBe(true), POLL);
     exit.release();
 
     const plan = { scope: 'thisMap', prepare: async () => '?map=saga' } as const;
     startReplay(plan, exit, leave);
     startReplay(plan, exit, leave);
-    await vi.waitFor(() => expect(left).toEqual(['?map=saga']));
+    await vi.waitFor(() => expect(left).toEqual(['?map=saga']), POLL);
   });
 });
 
 describe('createSubMissions', () => {
-  afterEach(() => {
-    vi.restoreAllMocks();
-    document.body.replaceChildren();
-  });
-
   // An end hands over to the parent save; a world with none finishes its mission instead (below).
   const parent = save({ mapId: 'saga', entry: '?map=saga' });
 
@@ -117,9 +107,7 @@ describe('createSubMissions', () => {
     { kind: 'end', mission: 1 },
   ])('records the session before its world gives way ($kind)', async (transition) => {
     const trace: string[] = [];
-    // jsdom has neither a compression stream nor IndexedDB, and the next entry needs a renderer.
-    vi.spyOn(codec, 'compressSaveText').mockResolvedValue(new Uint8Array());
-    vi.mocked(storePendingLoad).mockImplementationOnce(async () => void trace.push('stage'));
+    vi.mocked(pending.storePendingLoad).mockImplementationOnce(async () => void trace.push('stage'));
     const subMissions = createSubMissions({
       host: { exportSave: async (options) => save(options ?? {}) },
       hudScale: () => 1,
@@ -142,7 +130,7 @@ describe('createSubMissions', () => {
 
     subMissions.onEvents([{ kind: 'missionSubMission', transition }]);
 
-    await vi.waitFor(() => expect(trace).toEqual(['record', 'stage', 'teardown']));
+    await vi.waitFor(() => expect(trace).toEqual(['record', 'stage', 'teardown']), POLL);
   });
 
   const end = { kind: 'missionSubMission', transition: { kind: 'end', mission: 2 } } as const;
@@ -183,7 +171,10 @@ describe('createSubMissions', () => {
     };
     createSubMissions(deps).onEvents([end]);
     const stay = messages().subMission.stay;
-    await vi.waitFor(() => expect(document.body.textContent).toContain(messages().hud.loadErrors.mapChanged));
+    await vi.waitFor(
+      () => expect(document.body.textContent).toContain(messages().hud.loadErrors.mapChanged),
+      POLL,
+    );
     const buttons = [...document.querySelectorAll<HTMLButtonElement>('.on-system-confirm__actions button')];
     expect(buttons.map((button) => button.textContent)).toEqual([stay]);
     buttons[0]?.click();

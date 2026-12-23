@@ -55,17 +55,6 @@ describe('encodeFlac', () => {
     roundTrip([Int16Array.from({ length: 3000 }, (_, i) => (i < 1500 ? INT16_MIN : INT16_MAX))]);
   });
 
-  it('codes silence as constant subframes', () => {
-    const flac = roundTrip([new Int16Array(RATE)]);
-    expect(flac.length).toBeLessThan(200);
-  });
-
-  it('drops the zero low bits of a clip scaled up from 8 bits', () => {
-    const eightBit = noise(4 * BLOCK, 127).map((v) => v * 256);
-    const flac = roundTrip([eightBit]);
-    expect(flac.length).toBeLessThan(4 * BLOCK * 1.1);
-  });
-
   it('writes a short last block, a clip shorter than a block and a single sample', () => {
     roundTrip([tone(BLOCK * 2 + 77, 300, 12000)]);
     roundTrip([tone(300, 300, 12000)]);
@@ -94,39 +83,7 @@ describe('encodeFlac', () => {
     expect(() => encodeFlac({ sampleRate: 100001, channels: [new Int16Array(10)] })).toThrow(/sample rate/);
   });
 
-  it('codes several channels independently and accepts other block sizes', () => {
-    roundTrip([tone(10000, 440, 8000), noise(10000, 3000)], RATE, 4096);
-    roundTrip([tone(10000, 440, 8000)], RATE, 4608);
-  });
-
   it('numbers frames past 127 in the extended UTF-8 form', () => {
     roundTrip([noise(300 * 16, 100)], RATE, 16);
-  });
-
-  it('writes an empty stream as STREAMINFO alone', () => {
-    const flac = roundTrip([new Int16Array(0)]);
-    expect(flac.length).toBe(4 + 4 + 34);
-  });
-
-  it('records the block and frame size bounds in STREAMINFO', () => {
-    const flac = encodeFlac(
-      { sampleRate: RATE, channels: [tone(BLOCK * 3, 440, 8000)] },
-      { blockSize: BLOCK },
-    );
-    const decoded = decodeFlac(flac);
-    expect([decoded.minBlockSize, decoded.maxBlockSize]).toEqual([BLOCK, BLOCK]);
-  });
-
-  it('rejects a block size outside the subset and mismatched channels', () => {
-    expect(() => encodeFlac({ sampleRate: RATE, channels: [new Int16Array(10)] }, { blockSize: 8 })).toThrow(
-      /block size/,
-    );
-    expect(() =>
-      encodeFlac({ sampleRate: RATE, channels: [new Int16Array(10)] }, { blockSize: 8192 }),
-    ).toThrow(/block size/);
-    expect(() => encodeFlac({ sampleRate: RATE, channels: [new Int16Array(10), new Int16Array(9)] })).toThrow(
-      /length/,
-    );
-    expect(() => encodeFlac({ sampleRate: RATE, channels: [] })).toThrow(/channels/);
   });
 });

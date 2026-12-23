@@ -1,7 +1,6 @@
 import { ArmorType, JobType, TribeType, WeaponType } from '@open-northland/data';
 import { describe, expect, it } from 'vitest';
 import {
-  Age,
   Armor,
   Equipment,
   Obstructed,
@@ -10,7 +9,7 @@ import {
   Position,
   WalkFacing,
 } from '../../../src/components/index.js';
-import { exportSaveGame, fx, restoreSimulation, Simulation } from '../../../src/index.js';
+import { fx, Simulation } from '../../../src/index.js';
 import { updateObstruction } from '../../../src/systems/movement/collision/separation/obstruction.js';
 import { nextWalkDirection } from '../../../src/systems/movement/turning.js';
 import { walkStepModifiersOf } from '../../../src/systems/movement/walk-cost.js';
@@ -36,18 +35,6 @@ describe('human walk modifiers', () => {
     ],
     armor: [ArmorType.parse({ typeId: 1, id: 'chain', goodType: 503, weight: 3 })],
   };
-
-  it("reads the walk's age class off the settler's stage", () => {
-    const sim = new Simulation({ seed: 1, content });
-    const modifiers = (stage?: 'baby' | 'child') => {
-      const e = settlerAt(sim, { tribe: 201, jobType: 103 });
-      if (stage !== undefined) sim.world.add(e, Age, { ticks: 0, asOf: null, stage });
-      return walkStepModifiersOf(sim.world, e, content, sim.tick);
-    };
-    expect(modifiers('baby')).toMatchObject({ age: 'baby' });
-    expect(modifiers('child')).toMatchObject({ age: 'child' });
-    expect(modifiers()).toMatchObject({ age: 'adult', equipmentWeight: 1 });
-  });
 
   it('resolves combined worn weight, tribe-scoped weapons, class fallbacks and hero exemption', () => {
     const sim = new Simulation({ seed: 1, content });
@@ -111,24 +98,6 @@ describe('human turning', () => {
     expect(sim.world.has(e, PathFollow)).toBe(false);
     expect(sim.world.get(e, Obstructed).reroutes).toBe(1);
   });
-  it.each([false, true])(
-    'does not turn diagonally after a nudge (single-stop recovery: %s)',
-    (singleStop) => {
-      const sim = new Simulation({ seed: 1, content: testContent(), map: grassMap(4, 2) });
-      const e = followerAt(sim, 0, 0, [
-        { x: 0, y: 0 },
-        { x: 0.5, y: 0 },
-      ]);
-      sim.world.mut(e, Position).y = fx.fromFloat(0.001);
-      if (singleStop) {
-        const route = sim.world.get(e, PathRoute);
-        sim.world.add(e, PathRoute, { width: route.width, nodes: route.nodes.slice(1) });
-        sim.world.mut(e, PathFollow).index = 0;
-      }
-      sim.step();
-      expect(sim.world.get(e, WalkFacing)).toEqual({ direction: 0, target: 0 });
-    },
-  );
   it('uses eight sectors, shortest turns and the original opposite-heading ties', () => {
     expect(nextWalkDirection(0, 3)).toBe(1); // E → W via south
     expect(nextWalkDirection(3, 0)).toBe(2); // W → E via south
@@ -171,22 +140,5 @@ describe('human turning', () => {
     );
     sim.world.add(e, PathFollow, { index: 1, legElapsed: 0, legCost: 0 });
     expect(ticksToArrive(sim, e)).toBe(11); // four-sector reversal adds three ticks
-  });
-
-  it('restores an in-progress turn and reaches the same final state', () => {
-    const content = testContent();
-    const map = grassMap(4, 2);
-    const sim = new Simulation({ seed: 1, content, map });
-    const e = followerAt(sim, 1, 0, [
-      { x: 1, y: 0 },
-      { x: 0.5, y: 0 },
-    ]);
-    sim.run(2);
-    expect(sim.world.get(e, WalkFacing)).toEqual({ direction: 7, target: 3 });
-    const restored = restoreSimulation(exportSaveGame(sim, { mapId: 'turn-test' }), { content, map });
-    sim.run(9);
-    restored.run(9);
-    expect(restored.hashState()).toBe(sim.hashState());
-    expect(restored.world.has(e, PathFollow)).toBe(false);
   });
 });

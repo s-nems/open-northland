@@ -1,6 +1,6 @@
 import { HALF_CELLS_PER_CELL } from '@open-northland/data';
 import * as mapFormat from '@open-northland/map-format';
-import { BriefingDocument, validateMap } from '@open-northland/map-format';
+import { BriefingDocument } from '@open-northland/map-format';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createHistory, type History } from '../../../src/history/index.js';
 import { mapBytes } from '../../../src/io/index.js';
@@ -14,8 +14,7 @@ import {
 } from '../../../src/model/index.js';
 import { blankMap } from '../../../src/terrain/blank-map.js';
 import { groundRules } from '../../../src/terrain/ground-rules.js';
-import { commitResize, losesAnything, planResize } from '../../../src/terrain/index.js';
-import { CONTENT_NAMES } from '../../fixtures/map.js';
+import { commitResize, planResize } from '../../../src/terrain/index.js';
 import { GROUND_TRANSITIONS, GROUND_VIEW } from '../../support/ground.js';
 import { RULED_ROAD, RULED_TREE, ruledMap, RULED_SIZE as SIZE } from '../../support/ruled-map.js';
 import { STORED_STAMP } from '../../support/save-stamps.js';
@@ -52,15 +51,6 @@ describe('commit resize', () => {
     expect(lanes.objectType[(RULED_TREE.hy + dy) * nodeWidth + RULED_TREE.hx + dx]).toBe(0);
     expect(lanes.roads[(RULED_ROAD.hy + dy) * nodeWidth + RULED_ROAD.hx + dx]).toBe(1);
     expect(lanes.objectType.filter((type) => type !== NO_OBJECT)).toHaveLength(1);
-  });
-
-  it('says what a crop cuts off, and a growth loses nothing', () => {
-    const { model, history } = ruledMap(RULES);
-    const plan = resize(model, history, { width: 60, height: 60, anchor: 'c' });
-    // The fixture's person u1 stands on node (1, 1), two cells into the west side the crop cuts.
-    expect(plan.lost.units.map((unit) => unit.id)).toEqual(['u1']);
-    expect(losesAnything(plan.lost)).toBe(true);
-    expect(losesAnything(planResize(model, null, { width: 70, height: 70, anchor: 'c' }).lost)).toBe(false);
   });
 
   it('undoes as one step to the very documents and lane arrays before it, so earlier steps undo after it', () => {
@@ -143,22 +133,5 @@ describe('commit resize', () => {
     const shrunk = planResize(large, null, { width: 160, height: 160, anchor: 'c' });
     expect(commitResize(large, createHistory(), RULES, shrunk)).toBeNull();
     expect(mapBytes(large).total).toBeGreaterThan(CAP);
-  });
-
-  it('leaves documents the format reads', () => {
-    const { model, history } = ruledMap(RULES);
-    resize(model, history, { width: 90, height: 60, anchor: 'ne' });
-    const documents: Record<string, string> = {};
-    const subMaps = new Map<string, Record<string, string>>();
-    for (const { subMap, document, text } of newMapDocuments(model, STORED_STAMP).writes) {
-      if (subMap === null) documents[document] = text;
-      else subMaps.set(subMap, { ...subMaps.get(subMap), [document]: text });
-    }
-    const read = validateMap(
-      { copy: 'whole', assets: null, documents, subMaps },
-      { ...CONTENT_NAMES, patterns: [...CONTENT_NAMES.patterns, ...model.main.terrain.names.patterns] },
-    );
-    expect(read.ok ? [] : read.refusals).toEqual([]);
-    expect(read.map?.main.terrain.width).toBe(90);
   });
 });

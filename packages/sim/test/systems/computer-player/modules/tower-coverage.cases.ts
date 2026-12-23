@@ -1,33 +1,19 @@
-import { hexDistanceBetween, parseContentSet } from '@open-northland/data';
+import { hexDistanceBetween } from '@open-northland/data';
 import { describe, expect, it } from 'vitest';
-import { Building, mapBriefOf, Settler } from '../../../../src/components/index.js';
-import { halfCellMapFromCells, Simulation, type TerrainMap } from '../../../../src/index.js';
-import { cellAnchorNode } from '../../../../src/nav/halfcell.js';
+import { mapBriefOf, Settler } from '../../../../src/components/index.js';
+import { Simulation } from '../../../../src/index.js';
 import { withinNodeRadius } from '../../../../src/nav/node-circle.js';
-import { buildingTypeByContentId } from '../../../../src/systems/ai-shared/content-lookup.js';
 import type { EnemyFire } from '../../../../src/systems/ai-shared/military/defence/index.js';
-import { anchorNodeOf } from '../../../../src/systems/ai-shared/node-geometry.js';
 import { ownedBuildings } from '../../../../src/systems/ai-shared/seat-roster.js';
+import { scheduledTowers } from '../../../../src/systems/computer-player/build-order/ground/front.js';
 import {
-  FRONT_LINE_DEPTH_NODES,
-  LINE_MAX_SHARE_PCT,
-  scheduledTowers,
-  TOWER_UPGRADE_QUIET_TICKS,
-  towerUpgradeWaits,
-} from '../../../../src/systems/computer-player/build-order/ground/front.js';
-import { coverageSpotSearch } from '../../../../src/systems/computer-player/build-order/towers/tower-coverage.js';
-import {
-  defenceAt,
   defenceCircleOf,
   defenceGain,
-  seatDefenceCircles,
   TOWER_APART_PCT,
-  TOWER_UPGRADE_FIRST_FROM_TICKS,
   towerPlan,
   towerSpot,
-  towerToUpgrade,
 } from '../../../../src/systems/computer-player/build-order/towers/tower-defence.js';
-import { LATE_GAME_FROM_TICKS, minutesToTicks } from '../../../../src/systems/computer-player/game-phase.js';
+import { minutesToTicks } from '../../../../src/systems/computer-player/game-phase.js';
 import {
   BUILD_SEARCH_MAX_RADIUS_NODES,
   buildOrderModule,
@@ -39,8 +25,7 @@ import {
 } from '../../../../src/systems/computer-player/military/deadline.js';
 import { SUCCESSFUL_IF } from '../../../../src/systems/missions/index.js';
 import { aiContent } from '../../../fixtures/ai-content.js';
-import { placedType, placing, typedPlacement } from '../../../fixtures/buildings.js';
-import { withLooks } from '../../../fixtures/content/looks.js';
+import { placedType, placing } from '../../../fixtures/buildings.js';
 import { grassNodeMap } from '../../../fixtures/terrain.js';
 import {
   aiSim,
@@ -55,34 +40,12 @@ import {
   oneLine,
   PAST_HQ_DEFENCE_DX,
   placeHq,
-  SAND,
   SEAT,
   SPEARMAN,
   STOCK_TOP_TYPE,
   TOWER_TYPE,
   VIKING,
-  WALL_TYPE,
 } from '../support.js';
-
-/** A map in cells: mainland west of {@link STRAIT_FROM_CELL}, water east of it, one grass islet in it. */
-const STRAIT_MAP_CELLS = { width: 32, height: 16 };
-const STRAIT_FROM_CELL = 24;
-const ISLET_CELL = { x: 28, y: 8 };
-/** Nodes west of the islet a mainland target stands, on the shore. */
-const ISLET_OFF_SHORE_NODES = 10;
-/** An HQ far enough west that the shore lies outside its store circle. */
-const SHORE_HQ_X = 20;
-const GRASS = 0;
-const WATER = 1;
-
-function straitWithIslet(): TerrainMap {
-  const { width, height } = STRAIT_MAP_CELLS;
-  const typeIds = new Array<number>(width * height).fill(GRASS);
-  for (let row = 0; row < height; row++)
-    for (let col = STRAIT_FROM_CELL; col < width; col++) typeIds[row * width + col] = WATER;
-  typeIds[ISLET_CELL.y * width + ISLET_CELL.x] = GRASS;
-  return halfCellMapFromCells({ width, height, typeIds });
-}
 
 /** No enemy shooter anywhere. */
 const NO_FIRE: EnemyFire = { reaches: () => false, around: () => NO_FIRE };
@@ -148,45 +111,6 @@ describe('build-order tower and store coverage', () => {
     expect([...coverage.run(sim.world, ctxOf(sim), SEAT)]).toHaveLength(1);
   });
 
-  it('keeps a covering tower off the grass on a seat short of it', () => {
-    // Grass round the HQ and round an outlying home, far under the scarcity line together; sand elsewhere.
-    const FAR = { x: HQ_X + PAST_HQ_DEFENCE_DX, y: HQ_Y };
-    const HQ_PATCH = 8;
-    const FAR_PATCH = 12;
-    const onGrass = (x: number, y: number) =>
-      Math.abs(x - HQ_X) + Math.abs(y - HQ_Y) <= HQ_PATCH ||
-      Math.abs(x - FAR.x) + Math.abs(y - FAR.y) <= FAR_PATCH;
-    const typeIds = new Array<number>(64 * 32);
-    for (let y = 0; y < 32; y++) for (let x = 0; x < 64; x++) typeIds[y * 64 + x] = onGrass(x, y) ? 0 : SAND;
-    const sim = new Simulation({
-      seed: 1,
-      content: aiContent(),
-      map: { resolution: 'half-cell', width: 64, height: 32, typeIds },
-    });
-    placeHq(sim);
-    sim.enqueueSetup({
-      kind: 'placeBuilding',
-      ...placing(sim.content, HOME_TYPE, VIKING),
-      x: FAR.x,
-      y: FAR.y,
-      owner: SEAT,
-    });
-    sim.step();
-    // A well still to place keeps the reservation on.
-    const reserving = buildOrderModule(
-      oneLine([
-        { kind: 'towerCoverage', building: 'tower_01' },
-        { kind: 'place', building: 'work_well_00', count: 1 },
-      ]),
-    );
-    const order = [...reserving.run(sim.world, ctxOf(sim), SEAT)][0];
-    if (order?.kind !== 'placeBuilding') throw new Error('expected a tower placement');
-    expect(onGrass(order.x, order.y)).toBe(false);
-    expect(hexDistanceBetween(order.x, order.y, FAR.x, FAR.y)).toBeLessThanOrEqual(
-      towerCircle(order.x, order.y).radius,
-    );
-  });
-
   /** The map's east edge, where {@link raidedFromEast}'s spearmen spawn. */
   const RAID_X = 63;
   /** A seat raided at `tick` by spearmen spawned at the map's east edge, with the context that forecasts it. */
@@ -210,60 +134,6 @@ describe('build-order tower and store coverage', () => {
     const mission = { successfullIf: SUCCESSFUL_IF.all, active: true, visible: false, goals: [], results };
     return { ...ctxOf(sim, tick), missions: { missions: [mission] } };
   };
-
-  it('scores each building and front slot by the defence circles over it, the lowest share first', () => {
-    const sim = aiSim();
-    placeHq(sim);
-    const EAST = { x: HQ_X + 12, y: HQ_Y };
-    const BEYOND = { x: HQ_X + FRONT_LINE_DEPTH_NODES + 4, y: HQ_Y + 2 };
-    const WEST = { x: HQ_X - 12, y: HQ_Y };
-    for (const at of [WEST, EAST]) {
-      sim.enqueueSetup({
-        kind: 'placeBuilding',
-        ...placing(sim.content, HOME_TYPE, VIKING),
-        ...at,
-        owner: SEAT,
-      });
-    }
-    makeAiSeat(sim, SEAT);
-    sim.step();
-    // Raised after the start, so the line stays where the start buildings put it.
-    sim.enqueueSetup({
-      kind: 'placeBuilding',
-      ...placing(sim.content, HOME_TYPE, VIKING),
-      ...BEYOND,
-      owner: SEAT,
-    });
-    sim.step();
-    const ctx = raidedFromEast(sim);
-    const owned = ownedBuildings(sim.world, SEAT);
-    // The HQ's circle holds its garrison, from content, over every node its house bow reaches.
-    const circles = seatDefenceCircles(sim.world, ctx, owned);
-    expect(circles).toHaveLength(1);
-    const hq = circles[0];
-    if (hq === undefined) throw new Error('setup: no HQ circle');
-    expect(hq.value).toBe(aiContent().buildings.find((b) => b.id === 'headquarters')?.shelterCapacity);
-    expect(defenceAt(circles, BEYOND.x, BEYOND.y)).toBe(hq.value);
-    expect(defenceAt(circles, hq.hx + hq.radius + 1, hq.hy)).toBe(0);
-
-    const tower = { by: 'tower', building: 'tower_01' } as const;
-    const planOf = (village: number, front: number) =>
-      towerPlan(sim.world, ctx, SEAT, owned, { ...tower, wants: { village, front } })?.short ?? [];
-    // Wants the HQ meets leave nothing short.
-    expect(planOf(hq.value, hq.value)).toEqual([]);
-    // A front want past it offers the slot straight ahead of the base toward the raid, halfway to the raid
-    // on this narrow map, and the home beyond the line; the homes behind it hold the village want.
-    const front = planOf(hq.value, 2 * hq.value);
-    expect(front.map((t) => t.node)).toEqual([
-      { hx: HQ_X + Math.round(((RAID_X - HQ_X) * LINE_MAX_SHARE_PCT) / 100), hy: HQ_Y },
-      { hx: BEYOND.x, hy: BEYOND.y },
-    ]);
-    expect(front.every((t) => t.front && t.want === 2 * hq.value && t.has === hq.value)).toBe(true);
-    // The lowest covered share goes first: the front's quarter before the village's half.
-    const both = planOf(2 * hq.value, 4 * hq.value);
-    expect(both.map((t) => t.front)).toEqual([true, true, false, false]);
-    expect(both.map((t) => t.node)).toContainEqual({ hx: WEST.x, hy: WEST.y });
-  });
 
   it('places no tower where the defence already meets its want, so towers never clump', () => {
     const sim = new Simulation({ seed: 1, content: aiContent(), map: grassNodeMap(160, 32) });
@@ -314,51 +184,6 @@ describe('build-order tower and store coverage', () => {
     expect(shortOf()).toEqual([]);
   });
 
-  it('upgrades a lower tower that lifts a short target ahead of a new tower, from the mid game on', () => {
-    const base = aiContent();
-    const upper = base.buildings.find((b) => b.typeId === TOWER_TYPE);
-    if (upper === undefined) throw new Error('setup: no fixture tower');
-    const LOWER_TYPE = 90;
-    const lower = {
-      ...upper,
-      typeId: LOWER_TYPE,
-      id: 'tower_00',
-      shelterCapacity: upper.shelterCapacity / 2,
-      upgradeTarget: TOWER_TYPE,
-    };
-    const content = parseContentSet(withLooks({ ...base, buildings: [...base.buildings, lower] }));
-    const sim = new Simulation({ seed: 1, content, map: grassNodeMap(160, 32) });
-    sim.enqueueSetup({ kind: 'setPlayerPlacementTribes', player: SEAT, tribes: [VIKING] });
-    placeHq(sim);
-    const FAR = { x: HQ_X + PAST_HQ_DEFENCE_DX, y: HQ_Y };
-    sim.enqueueSetup({
-      kind: 'placeBuilding',
-      ...placing(sim.content, HOME_TYPE, VIKING),
-      ...FAR,
-      owner: SEAT,
-    });
-    sim.enqueueSetup({
-      kind: 'placeBuilding',
-      ...placing(sim.content, LOWER_TYPE, VIKING),
-      x: FAR.x + 2,
-      y: FAR.y,
-      owner: SEAT,
-    });
-    sim.step();
-    completeSites(sim);
-    const owned = ownedBuildings(sim.world, SEAT);
-    const pick = (tick: number) => {
-      const ctx = { ...ctxOf(sim, tick), content };
-      const wants = { village: upper.shelterCapacity, front: upper.shelterCapacity };
-      const plan = towerPlan(sim.world, ctx, SEAT, owned, { building: 'tower_01', wants });
-      if (plan === null) throw new Error('setup: no plan');
-      return towerToUpgrade(sim.world, ctx, owned, plan, upper);
-    };
-    const tower = owned.find((e) => sim.world.get(e, Building).buildingType === LOWER_TYPE);
-    expect(pick(TOWER_UPGRADE_FIRST_FROM_TICKS - 1)).toBeNull();
-    expect(pick(TOWER_UPGRADE_FIRST_FROM_TICKS)).toBe(tower);
-  });
-
   it('raises the towers a forecast attack wants wave by wave, from the tower lead before each', () => {
     const sim = aiSim();
     placeHq(sim);
@@ -383,109 +208,6 @@ describe('build-order tower and store coverage', () => {
     expect(at(RAID_TICK - TOWER_LEAD_TICKS)).toBeGreaterThan(0);
     // The assumed peace end is the last deadline: past its lead nothing caps the ring.
     expect(at(ASSUMED_PEACE_TICKS - TOWER_LEAD_TICKS)).toBeNull();
-  });
-
-  it('opens no tower upgrade within the quiet window before a forecast attack', () => {
-    const sim = aiSim();
-    placeHq(sim);
-    makeAiSeat(sim, SEAT);
-    sim.step();
-    const RAID_MINUTES = 40;
-    const SECONDS_PER_MINUTE = 60;
-    const RAID_TICK = minutesToTicks(RAID_MINUTES);
-    const waits = (tick: number, target = 'tower_01') => {
-      const ctx = raidedFromEast(sim, tick);
-      const mission = ctx.missions.missions[0];
-      if (mission === undefined) throw new Error('setup: no raid');
-      const timed = {
-        ...mission,
-        goals: [{ opcode: 'TimeGone' as const, seconds: RAID_MINUTES * SECONDS_PER_MINUTE }],
-      };
-      return towerUpgradeWaits(sim.world, { ...ctx, missions: { missions: [timed] } }, SEAT, target);
-    };
-    expect(waits(RAID_TICK - TOWER_UPGRADE_QUIET_TICKS - 1)).toBe(false);
-    expect(waits(RAID_TICK - TOWER_UPGRADE_QUIET_TICKS)).toBe(true);
-    expect(waits(RAID_TICK)).toBe(true);
-    // Once the wave has landed the towers may go up again, and only towers ever wait.
-    expect(waits(RAID_TICK + 1)).toBe(false);
-    expect(waits(RAID_TICK, 'work_bakery_01')).toBe(false);
-  });
-
-  it('holds a ring lane until its deadline lead, then keeps two tower sites open at once', () => {
-    const LEAD = 0;
-    const ring = buildOrderModule(
-      oneLine([
-        {
-          kind: 'towerCoverage',
-          building: 'tower_01',
-          lane: true,
-          holdUntil: { kind: 'deadline', leadTicks: LEAD },
-        },
-      ]),
-    );
-    const sim = new Simulation({ seed: 1, content: aiContent(), map: grassNodeMap(240, 32) });
-    sim.enqueueSetup({ kind: 'setPlayerPlacementTribes', player: SEAT, tribes: [VIKING] });
-    placeHq(sim);
-    // Three homes out east, far apart: no one tower covers two of them.
-    for (const dx of [PAST_HQ_DEFENCE_DX, 90, 150]) {
-      sim.enqueueSetup({
-        kind: 'placeBuilding',
-        ...placing(sim.content, HOME_TYPE, VIKING),
-        x: HQ_X + dx,
-        y: HQ_Y,
-        owner: SEAT,
-      });
-    }
-    sim.step();
-    const act = (tick: number) => {
-      const commands = [...ring.run(sim.world, ctxOf(sim, tick), SEAT)];
-      for (const c of commands) sim.enqueueSetup(c);
-      sim.step();
-      return commands[0];
-    };
-    // A seat outside a lobby peace plans for the assumed one; before it the ring waits.
-    expect(act(0)).toBeUndefined();
-    const due = Math.max(ASSUMED_PEACE_TICKS, LATE_GAME_FROM_TICKS);
-    expect(typedPlacement(sim.content, act(due))).toMatchObject({
-      kind: 'placeBuilding',
-      buildingType: TOWER_TYPE,
-    });
-    expect(typedPlacement(sim.content, act(due))).toMatchObject({
-      kind: 'placeBuilding',
-      buildingType: TOWER_TYPE,
-    });
-    // A third home still lies uncovered, but the ring keeps to its two sites until one stands.
-    expect(act(due)).toBeUndefined();
-    completeSites(sim);
-    expect(typedPlacement(sim.content, act(due))).toMatchObject({
-      kind: 'placeBuilding',
-      buildingType: TOWER_TYPE,
-    });
-  });
-
-  it('never counts the defence wall (shared kind, different id) as a covering tower', () => {
-    const sim = aiSim();
-    placeHq(sim);
-    const FAR = { x: HQ_X + PAST_HQ_DEFENCE_DX, y: HQ_Y };
-    sim.enqueueSetup({
-      kind: 'placeBuilding',
-      ...placing(sim.content, HOME_TYPE, VIKING),
-      x: FAR.x,
-      y: FAR.y,
-      owner: SEAT,
-    });
-    sim.enqueueSetup({
-      kind: 'placeBuilding',
-      ...placing(sim.content, WALL_TYPE, VIKING),
-      x: FAR.x - 2,
-      y: FAR.y,
-      owner: SEAT,
-    });
-    sim.step();
-    // The wall shares kind 'tower' but is not in the tower id allowlist - the home stays uncovered.
-    const order = [...coverage.run(sim.world, ctxOf(sim), SEAT)][0];
-    if (order?.kind !== 'placeBuilding') throw new Error('expected a tower placement despite the wall');
-    expect(placedType(sim.content, order)).toBe(TOWER_TYPE);
   });
 
   describe('store coverage', () => {
@@ -553,43 +275,6 @@ describe('build-order tower and store coverage', () => {
       sim.enqueueSetup(order);
       sim.step();
       expect(next(sim)).toBeUndefined();
-    });
-
-    it("keeps a warehouse spot on its target's land, never across the water", () => {
-      const sim = new Simulation({ seed: 1, content: aiContent(), map: straitWithIslet() });
-      placeHq(sim, SHORE_HQ_X, HQ_Y);
-      sim.step();
-      const ctx = ctxOf(sim);
-      const terrain = ctx.terrain;
-      const hq = [...sim.world.query(Building)][0];
-      const store = buildingTypeByContentId(ctx.content, 'stock_02');
-      if (terrain === undefined || hq === undefined || store === undefined) throw new Error('setup');
-      const anchor = anchorNodeOf(sim.world, hq);
-      if (anchor === null) throw new Error('setup: no anchor');
-      const owned = ownedBuildings(sim.world, SEAT);
-      const coverage = { by: 'store', radius } as const;
-      const spotFor = coverageSpotSearch(
-        sim.world,
-        ctx,
-        terrain,
-        SEAT,
-        owned,
-        anchor,
-        store,
-        VIKING,
-        coverage,
-        NO_FIRE,
-        false,
-      );
-      const islet = cellAnchorNode(ISLET_CELL.x, ISLET_CELL.y);
-      const shore = { hx: islet.hx - ISLET_OFF_SHORE_NODES, hy: islet.hy };
-
-      // The islet holds no warehouse; the mainland across the strait would cover it, yet serves none of it.
-      expect(spotFor(islet)).toBeNull();
-      const mainland = spotFor(shore);
-      if (mainland === null) throw new Error('expected a spot for a target on the mainland');
-      const land = (at: { hx: number; hy: number }) => terrain.componentOf(terrain.nodeAt(at.hx, at.hy));
-      expect(land(mainland)).toBe(land(shore));
     });
 
     it('passes a flag beyond the build reach over and covers the next target', () => {

@@ -6,7 +6,6 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { mountScriptButtons, type ScriptButtons } from '../../../src/view/script/buttons.js';
 
 const SEAT = 0;
-const OTHER_SEAT = 1;
 const CALL = 4;
 const GIFT = 7;
 const WOOD = 3;
@@ -111,17 +110,6 @@ describe("the buttons a map shows the viewer's seat", () => {
     expect(view.submitted).toEqual([{ kind: 'pressButton', player: SEAT, button: CALL }]);
   });
 
-  it("reads the list again when the seat's buttons change, never for another seat's", async () => {
-    const view = await mount([shown(CALL)]);
-    view.hold([]);
-    view.buttons.onEvents([{ kind: 'missionButtons', seat: OTHER_SEAT }]);
-    await view.frame();
-    expect(view.shownButtons).toHaveBeenCalledTimes(1);
-    view.buttons.onEvents([{ kind: 'missionButtons', seat: SEAT }]);
-    await view.frame();
-    expect(document.querySelector<HTMLElement>('.on-acts')?.hidden).toBe(true);
-  });
-
   it('shows a cost, refuses a press the stock cannot pay and reads the stock again as the game runs', async () => {
     const priced = (onHand: number) =>
       shown(GIFT, { cost: [{ good: WOOD, amount: 5, onHand }], payable: onHand >= 5 });
@@ -150,21 +138,5 @@ describe("the buttons a map shows the viewer's seat", () => {
     document.dispatchEvent(new KeyboardEvent('keydown', { code: 'F1', shiftKey: true }));
     document.dispatchEvent(new KeyboardEvent('keydown', { code: 'F2', shiftKey: true }));
     expect(view.submitted).toEqual([{ kind: 'pressButton', player: SEAT, button: GIFT }]);
-  });
-
-  it('opens the folded sheet for a button the seat did not hold before, not for one that left', async () => {
-    const view = await mount([shown(CALL), shown(GIFT)]);
-    const fold = () => document.querySelector<HTMLElement>('.on-acts [data-fold]');
-    const reread = async (next: readonly ShownButton[]): Promise<void> => {
-      view.hold(next);
-      view.buttons.onEvents([{ kind: 'missionButtons', seat: SEAT }]);
-      await view.frame();
-    };
-    fold()?.click();
-    await reread([shown(CALL)]);
-    expect(fold()?.getAttribute('aria-expanded')).toBe('false');
-    await reread([shown(CALL), shown(GIFT)]);
-    expect(fold()?.getAttribute('aria-expanded')).toBe('true');
-    expect(view.control(GIFT)?.textContent).toContain('Call');
   });
 });

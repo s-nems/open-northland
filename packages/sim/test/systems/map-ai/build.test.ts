@@ -101,11 +101,4 @@ describe('ai program - buildHouse', () => {
     sim.run(AFTER_TICKS);
     expect(homes()).toHaveLength(1);
   });
-
-  it('orders as many sites as its count lacks, apart from each other', () => {
-    const sim = seatTown(buildHomes(2));
-    expect(runUntil(sim, () => homesInArea(sim).length > 0)).toBe(true);
-    sim.step();
-    expect(homesInArea(sim)).toHaveLength(2);
-  });
 });

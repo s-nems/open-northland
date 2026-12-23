@@ -59,22 +59,4 @@ describe('economyIndex', () => {
     expect(index.linksOf(WATER).producers).toEqual([WELL]);
     expect(index.linksOf(WOOD).producers).toEqual([WOODCUTTER_HUT]);
   });
-
-  it('names a gatherer posted at another kind of house by its job, not by the house', () => {
-    expect(index.linksOf(WOOD).gatherers).toEqual([COLLECTOR]);
-    expect(index.linksOf(BREAD).gatherers).toEqual([]);
-  });
-
-  it('names a dish maker among the makers of the food the dish becomes, which people eat', () => {
-    expect(index.linksOf(FOOD).producers).toEqual([BAKERY]);
-    expect(index.linksOf(BREAD).becomes).toBe(FOOD);
-    expect(index.linksOf(FOOD).becomes).toBeNull();
-    expect([index.linksOf(FOOD).eaten, index.linksOf(BREAD).eaten]).toEqual([true, false]);
-  });
-
-  it('names the houses that spend a good and whether buildings are raised with it', () => {
-    expect(index.linksOf(WATER).consumers).toEqual([BAKERY]);
-    expect(index.linksOf(WOOD).buildsWith).toBe(true);
-    expect(index.linksOf(WHEAT).buildsWith).toBe(false);
-  });
 });

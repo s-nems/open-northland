@@ -28,17 +28,12 @@ import {
   Simulation,
 } from '../../../src/index.js';
 import {
-  COMPUTER_DECISION_INTERVAL_TICKS,
-  WORKFORCE_EVERY_DECISIONS,
-} from '../../../src/systems/ai-shared/cadence.js';
-import {
   type BuildLineId,
   type BuildOrder,
   type BuildOrderEntry,
   DEFAULT_BUILD_ORDER,
   workforceModule,
 } from '../../../src/systems/computer-player/index.js';
-import { FLAG_RELOCATE_EVERY_RUNS } from '../../../src/systems/computer-player/workforce/collectors/upkeep.js';
 import { shelterFireRadius } from '../../../src/systems/conflict/shelter-fire.js';
 import type { SystemContext } from '../../../src/systems/index.js';
 import { createSignpost, stampResourceFootprintData } from '../../../src/systems/index.js';
@@ -57,17 +52,6 @@ import { grassNodeMap } from '../../fixtures/terrain.js';
 
 export const VIKING = 1;
 export const SEAT = 2;
-/** A tick of the first decision round after zero on which `holder`'s collector flag is re-aimed. The round
- *  is judged by decision alone, so a module run directly needs no seat slot. */
-export function flagRelocationTick(holder: Entity): number {
-  const run = FLAG_RELOCATE_EVERY_RUNS - (holder % FLAG_RELOCATE_EVERY_RUNS);
-  return COMPUTER_DECISION_INTERVAL_TICKS * WORKFORCE_EVERY_DECISIONS * run;
-}
-
-/** The decision just before `holder`'s {@link flagRelocationTick}, an ordinary one for his flag. */
-export function ordinaryDecisionTick(holder: Entity): number {
-  return flagRelocationTick(holder) - COMPUTER_DECISION_INTERVAL_TICKS;
-}
 export const CIVILIST = 6;
 export const BUILDER = 7;
 export const COLLECTOR = 8;
@@ -90,8 +74,6 @@ export const BAKERY_TYPE = 8;
 export const BAKERY_TOP_TYPE = 9;
 export const BREWERY_TYPE = 10;
 export const JOINERY_TYPE = 11;
-/** The joinery's lower tier, which upgrades into {@link JOINERY_TYPE}. */
-export const JOINERY_00_TYPE = 91;
 export const BARRACKS_TYPE = 12;
 export const STOCK_TYPE = 13;
 export const STOCK_TOP_TYPE = 14;
@@ -544,12 +526,6 @@ export function placeAnimal(sim: Simulation, x: number, y: number, player?: numb
   sim.world.add(animal, Livestock, {});
   if (player !== undefined) sim.world.add(animal, Owner, { player });
   return animal;
-}
-
-/** A breeding pair of cows owned by `player`, so the seat keeps cattle (`computer-player/herd.ts`). */
-export function keepCattle(sim: Simulation, player: number = SEAT): void {
-  placeAnimal(sim, 4, 4, player);
-  placeAnimal(sim, 5, 4, player);
 }
 
 /** A standing wall Resource whose footprint walk-blocks exactly `cells` - anchored on remote open

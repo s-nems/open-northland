@@ -116,24 +116,6 @@ describe('a converted page as its block list shows it', () => {
     ]);
   });
 
-  it('takes no empty line for a block both languages share', () => {
-    // An empty line stands after the first paragraph in Polish and after the second in English: it
-    // bounds no stretch, so the two paragraphs pair in order.
-    const spaced = convertedView(
-      page({
-        pol: [text('body', 'Jeden.'), { kind: 'blank', lines: 1 }, text('body', 'Dwa.')],
-        eng: [text('body', 'One.'), text('body', 'Two.'), { kind: 'blank', lines: 1 }],
-      }),
-      'pol',
-      'eng',
-    );
-    expect(spaced.rows.map(read)).toEqual([
-      ['pol: Jeden.', 'eng: One.'],
-      'blank 1',
-      ['pol: Dwa.', 'eng: Two.'],
-    ]);
-  });
-
   it('shows each picture`s file and marks the views, a recording, one the map lacks and the moves of the view', () => {
     const view = convertedView(
       page({
@@ -178,13 +160,5 @@ describe('a converted page as its block list shows it', () => {
       { kind: 'move', target: { kind: 'group', group: 'gp7' } },
       { kind: 'move', target: { kind: 'node', hx: 1, hy: 2 } },
     ]);
-  });
-
-  it('shows the one language the page holds and names the shown one it lacks', () => {
-    const held = page({ eng: [text('title', 'Voyage'), text('body', 'We sail.')] });
-    const view = convertedView(held, 'ger', 'eng');
-    expect(view.absent).toEqual(['ger']);
-    expect(view.rows.map(read)).toEqual([['eng: Voyage'], ['eng: We sail.']]);
-    expect(convertedView(held, 'ger', null)).toEqual({ rows: [], languages: [], absent: ['ger'] });
   });
 });

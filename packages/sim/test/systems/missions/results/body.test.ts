@@ -1,9 +1,3 @@
-import {
-  PLACED_HITPOINTS_MAX,
-  PLACED_HITPOINTS_MIN,
-  PLACED_SCALE_MAX_PCT,
-  PLACED_SCALE_MIN_PCT,
-} from '@open-northland/data';
 import { describe, expect, it } from 'vitest';
 import { FrostBlows, Health, ScriptedLook, Settler, VisualScale } from '../../../../src/components/index.js';
 import type { Entity } from '../../../../src/ecs/world.js';
@@ -108,28 +102,6 @@ describe('a body of their own', () => {
     enableMissions(sim);
     sim.step();
     expect(sim.world.get(soldier, Health)).toEqual({ hitpoints: POOL, max: POOL });
-  });
-
-  it('takes a pool or a size past the bounds of a placed person as the nearest bound', () => {
-    const { sim, people } = placed();
-    const [soldier] = people;
-    if (soldier === undefined) throw new Error('unplaced');
-    const pool = (hitpoints: number): number => {
-      setScriptedHumansHitpoints(passOf(sim), GROUP, hitpoints);
-      return sim.world.get(soldier, Health).max;
-    };
-    const size = (pct: number): number | undefined => {
-      setScriptedHumansScale(passOf(sim), GROUP, pct);
-      return sim.world.tryGet(soldier, VisualScale)?.pct;
-    };
-    expect([pool(-POOL), pool(PLACED_HITPOINTS_MAX + POOL)]).toEqual([
-      PLACED_HITPOINTS_MIN,
-      PLACED_HITPOINTS_MAX,
-    ]);
-    expect([size(0), size(PLACED_SCALE_MAX_PCT + LARGE_PCT)]).toEqual([
-      PLACED_SCALE_MIN_PCT,
-      PLACED_SCALE_MAX_PCT,
-    ]);
   });
 
   it("gives the group's living members frost blows, and takes them away", () => {

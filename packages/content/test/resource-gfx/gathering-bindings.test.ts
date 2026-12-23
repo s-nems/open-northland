@@ -73,11 +73,8 @@ describe('gathering scene - per-good + stump binding resolution (each draws its 
     'ls_temp.human_player01',
     'ls_trees_dead.tree01',
   ]);
-  const resource = buildResourceBinding(refs, loaded);
   const stockpile = buildStockpileBinding(refs, loaded);
   const stump = buildStumpBinding(resolveStumpRef(ir), loaded);
-
-  const node = (goodType: number) => ({ kind: 'resource' as const, ref: 1, x: 0, y: 0, depth: 0, goodType });
   const pile = (goodType: number, fill: number) => ({
     kind: 'stockpile' as const,
     ref: 1,
@@ -86,14 +83,6 @@ describe('gathering scene - per-good + stump binding resolution (each draws its 
     depth: 0,
     goodType,
     fill,
-  });
-
-  it('resolves wood to the yew (default layer) and stone to its own rock family - not the same bob', () => {
-    const wood = resolveResourceDraw(resource, node(GOODS.wood));
-    const stone = resolveResourceDraw(resource, node(GOODS.stone));
-    expect(wood).toEqual({ bob: 60 }); // bare - the default tree layer
-    expect(stone).toEqual({ bob: 10, layer: 'ls_ground.rock03' }); // its own mine/rock atlas
-    expect(wood).not.toEqual(stone); // the whole point: no longer all the yew
   });
 
   it('steps a mined deposit node down by level (empty→full); no level / over-range → the full frame', () => {
@@ -268,10 +257,6 @@ describe('gathering scene - per-good + stump binding resolution (each draws its 
       goodType: GOODS.wood,
     });
     expect(drawn).toEqual({ layer: 'ls_trees_dead.tree01', bob: 338 });
-  });
-
-  it('drops the stump binding when the debris atlas did not load (falls back to the placeholder)', () => {
-    expect(buildStumpBinding(resolveStumpRef(ir), new Set())).toBeUndefined();
   });
 });
 

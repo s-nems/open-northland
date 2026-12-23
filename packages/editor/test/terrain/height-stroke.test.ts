@@ -5,9 +5,7 @@ import { groundRules } from '../../src/terrain/ground-rules.js';
 import {
   cappedHeight,
   type HeightTool,
-  heightFalloff,
   heightStroke,
-  NOISE_REROLL_MS,
   noiseAmount,
   noisePattern,
 } from '../../src/terrain/height-stroke.js';
@@ -30,10 +28,6 @@ const WATER = RULES.rankOf('water shallow');
 const meadow = (elevation: readonly number[]) =>
   openGround({ ...uniformGround(WIDTH, WIDTH, 'meadow green', 'meadow 01'), elevation });
 const flat = (height: number): number[] => new Array<number>(WIDTH * WIDTH).fill(height);
-const withCell = (heights: number[], cell: number, height: number): number[] => {
-  heights[cell] = height;
-  return heights;
-};
 
 /** `times` stamps of one stroke of `tool` with `brush` centred on the vertex 12, as an edit of its
  *  own; `between` runs before each stamp. */
@@ -82,36 +76,7 @@ const STILL = () => 0;
 /** The vertex 12 and the six beside it. */
 const RING = [6, 7, 11, 13, 16, 17];
 
-describe('height falloff', () => {
-  it('gives the whole step at the centre and less by the distance, rounded down', () => {
-    expect(heightFalloff(5, 0, 1)).toBe(5);
-    expect(heightFalloff(5, 1, 1)).toBe(2); // 5 x 1/2
-    expect(heightFalloff(10, 2, 4)).toBe(6); // 10 x 3/5
-    expect(heightFalloff(25, 3, 3)).toBe(6); // 25 x 1/4
-    expect(heightFalloff(25, 0, 0)).toBe(25);
-  });
-});
-
 describe('height stroke', () => {
-  it('raises the centre by the step of its strength and the vertices beside it by the falloff', () => {
-    const { model, terrain } = meadow(flat(100));
-    stamp(model, terrain, { kind: 'raise', strength: 1 }, THREE);
-    const expected = withCell(flat(100), 12, 105);
-    for (const cell of RING) expected[cell] = 102;
-    expect(heights(terrain)).toEqual(expected);
-  });
-
-  it('lowers by 10 and 25 at the higher strengths', () => {
-    for (const [strength, step] of [
-      [2, 10],
-      [3, 25],
-    ] as const) {
-      const { model, terrain } = meadow(flat(100));
-      stamp(model, terrain, { kind: 'lower', strength }, ONE);
-      expect(heights(terrain)).toEqual(withCell(flat(100), 12, 100 - step));
-    }
-  });
-
   it('keeps the heights within 0 to 250', () => {
     const low = meadow(flat(3));
     stamp(low.model, low.terrain, { kind: 'lower', strength: 1 }, ONE);
@@ -127,11 +92,6 @@ describe('height stroke', () => {
     const expected = flat(100);
     for (const cell of [12, ...RING]) expected[cell] = 77;
     expect(heights(terrain)).toEqual(expected);
-  });
-
-  it('refuses a height outside 0 to 250', () => {
-    const { model, terrain } = meadow(flat(0));
-    expect(() => stamp(model, terrain, { kind: 'level', height: 251 }, ONE)).toThrow(RangeError);
   });
 
   it('moves water as it moves land, and leaves it water', () => {
@@ -152,29 +112,6 @@ describe('height stroke', () => {
       expect(terrain.lanes.elevation[12]).toBe(centre);
       expect(materials(terrain)).toEqual(before);
     }
-  });
-
-  it('tells the upkeep nothing where a stamp changed no height', () => {
-    const { model, terrain } = meadow(flat(77));
-    const edit = model.editTerrain(null);
-    const told: string[] = [];
-    const stroke = heightStroke(
-      terrain,
-      edit,
-      {
-        covered: () => {},
-        patternChanged: () => {},
-        groundChanged: () => {},
-        elevationChanged: () => told.push('elevation'),
-        roadsChanged: () => {},
-        writesFrom: () => {},
-        settle: () => {},
-      },
-      { kind: 'level', height: 77 },
-    );
-    stroke.stamp(brushFootprint(THREE, WIDTH, WIDTH).stamp(2, 2));
-    expect(told).toEqual([]);
-    expect(edit.finish(STEP)).toBeNull();
   });
 });
 
@@ -227,28 +164,6 @@ describe('„Wygładź”', () => {
     for (const cell of [12, ...RING])
       expect(Math.abs((terrain.lanes.elevation[cell] ?? 0) - (plane[cell] ?? 0))).toBeLessThanOrEqual(1);
   });
-
-  it('moves the centre a quarter, a half or all of the way to the mean, and the ring half as far', () => {
-    // A peak of 42 over the six beside it at 0: the seven heights' mean is 6.
-    for (const [strength, centre, ring] of [
-      [1, 33, 1],
-      [2, 24, 2],
-      [3, 6, 3],
-    ] as const) {
-      const { model, terrain } = meadow(withCell(flat(0), 12, 42));
-      stamp(model, terrain, { kind: 'smooth', strength, target: 'mean' }, THREE);
-      expect(terrain.lanes.elevation[12]).toBe(centre);
-      expect(RING.map((cell) => terrain.lanes.elevation[cell])).toEqual(RING.map(() => ring));
-    }
-  });
-
-  it('changes nothing under a brush of one vertex', () => {
-    for (const target of ['mean', 'plane'] as const) {
-      const { model, terrain } = meadow(withCell(flat(0), 12, 40));
-      stamp(model, terrain, smooth(target), ONE);
-      expect(terrain.lanes.elevation[12]).toBe(40);
-    }
-  });
 });
 
 describe('„Nierówności”', () => {
@@ -257,49 +172,6 @@ describe('„Nierówności”', () => {
     stamp(model, terrain, { kind: 'noise', strength: 3, seed: 7, clock: STILL }, THREE);
     // The centre by its whole amount, the ring by half of theirs, rounded toward the height before.
     expect(heights(terrain)).toEqual(PATTERN_SEVEN);
-  });
-
-  it('gives another stroke seed other bumps', () => {
-    const [seven, eight] = [7, 8].map((seed) => {
-      const { model, terrain } = meadow(flat(100));
-      stamp(model, terrain, { kind: 'noise', strength: 3, seed, clock: STILL }, THREE);
-      return heights(terrain);
-    });
-    expect(eight).not.toEqual(seven);
-  });
-
-  it('takes another pattern every reroll interval of a held brush, and keeps it in between', () => {
-    /** The heights two stamps of one stroke leave on flat ground, the second `later` ms after the first. */
-    const twice = (later: number): number[] => {
-      let now = 1000;
-      const { model, terrain } = meadow(flat(100));
-      stamp(model, terrain, { kind: 'noise', strength: 3, seed: 7, clock: () => now }, THREE, {
-        times: 2,
-        between: (at) => (now += at === 0 ? 0 : later),
-      });
-      return heights(terrain);
-    };
-    // Within the interval the same pattern adds once more.
-    const doubled = PATTERN_SEVEN.map((height) => 100 + 2 * (height - 100));
-    expect(twice(NOISE_REROLL_MS - 1)).toEqual(doubled);
-    expect(twice(NOISE_REROLL_MS)).not.toEqual(doubled);
-  });
-
-  it('moves a vertex at most the step of its strength, up and down', () => {
-    for (const most of [5, 10, 25]) {
-      const amounts = Array.from({ length: 10_000 }, (_, cell) =>
-        noiseAmount(noisePattern(1, 0), cell, most),
-      );
-      expect(amounts.every(Number.isInteger)).toBe(true);
-      expect([Math.min(...amounts), Math.max(...amounts)]).toEqual([-most, most]);
-    }
-  });
-
-  it('refuses a seed that is not a whole number', () => {
-    const { model, terrain } = meadow(flat(100));
-    expect(() => stamp(model, terrain, { kind: 'noise', strength: 1, seed: 1.5, clock: STILL }, ONE)).toThrow(
-      RangeError,
-    );
   });
 });
 

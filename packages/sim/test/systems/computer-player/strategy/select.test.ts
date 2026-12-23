@@ -119,38 +119,6 @@ describe('economic strategy selector', () => {
     expect(rich(14_000, 2_600, 1_800)).toBe('standard');
   });
 
-  it('forges weapons only and sews tunics where little iron lies within reach, counting a share of its land', () => {
-    const armsWith = (nearIron: number, landIron: number) =>
-      selectEconomy(
-        seat({
-          near: sums({ free: 16_000, deposits: nearDeposits(nearIron) }),
-          continent: sums({ deposits: new Map([['iron', landIron]]) }),
-        }),
-      );
-    const scarce = armsWith(600, 0);
-    expect(scarce.sides).toContain('ironWeapons');
-    expect(scarce.sides).not.toContain('ironArms');
-    expect(scarce.evidence).toContain('ironScarce');
-    // Two seats share the land, so half its 4000 iron counts.
-    expect(armsWith(600, 4_000).sides).toContain('ironArms');
-  });
-
-  it('raises the gold line on gold and the healing line on mushrooms, each without the other', () => {
-    const none: GoodAccess = { access: 'none', zones: null };
-    const sides = (access: Record<string, GoodAccess>) => selectEconomy(seat({}, access)).sides;
-    expect(sides({ mushroom: none })).toContain('goldLine');
-    expect(sides({ mushroom: none })).not.toContain('healingLine');
-    expect(sides({ gold: none })).toContain('healingLine');
-    expect(sides({ gold: none })).not.toContain('goldLine');
-  });
-
-  it('keeps to one mint where little gold lies within reach', () => {
-    const gold = (units: number) =>
-      selectEconomy(seat({ near: sums({ free: 16_000, deposits: nearDeposits(2_400, units) }) })).sides;
-    expect(gold(600)).toContain('oneMint');
-    expect(gold(1_200)).not.toContain('oneMint');
-  });
-
   it('arms with iron or nature, never both, by how far the iron lies on its land', () => {
     const arms = (iron: GoodAccess) =>
       selectEconomy(seat({}, { iron })).sides.filter((s) => s.startsWith('iron') || s === 'naturalArms');

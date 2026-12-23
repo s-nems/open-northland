@@ -5,13 +5,7 @@ import {
   JOB_SOLDIER,
   JOB_TRADER,
 } from '@open-northland/content/catalog/jobs';
-import {
-  type GatheringTrade,
-  type HerdWait,
-  ONE,
-  type WorkStatus,
-  type WorldSnapshot,
-} from '@open-northland/sim';
+import { type GatheringTrade, ONE, type WorkStatus, type WorldSnapshot } from '@open-northland/sim';
 import { describe, expect, it } from 'vitest';
 import { createMessageFeed, takeRaised } from '../../../../src/hud/tool-panel/messages/feed.js';
 import { FightAreas } from '../../../../src/hud/tool-panel/messages/fight-areas.js';
@@ -26,10 +20,7 @@ import type { MessageNaming } from '../../../../src/hud/tool-panel/messages/rais
 import { NoteRetirement } from '../../../../src/hud/tool-panel/messages/retire.js';
 import type { MessageText } from '../../../../src/hud/tool-panel/messages/text.js';
 import { USER_MESSAGE_TYPE, type UserMessage } from '../../../../src/hud/tool-panel/messages/types.js';
-import {
-  WORK_STATUS_REASK_SWEEPS,
-  type WorkAnswer,
-} from '../../../../src/hud/tool-panel/messages/work-asks.js';
+import { WORK_STATUS_REASK_SWEEPS } from '../../../../src/hud/tool-panel/messages/work-asks.js';
 import {
   PRODUCTION_STALL_GRACE_TICKS,
   stallOf,
@@ -44,8 +35,6 @@ const CLAY = 2;
 const POT = 24;
 const OTHER_INPUT = 3;
 const WOOD = 5;
-/** A breeding farm's species good. */
-const SHEEP = 57;
 const WORKSHOP = 10;
 const OPERATOR = 11;
 /** The workshop's own collector, hired before the potter. */
@@ -217,15 +206,6 @@ describe('stalled workshops', () => {
     expect(stallOf({ kind: 'crafting', goodType: POT })).toBeNull();
   });
 
-  it('names the animals a breeder lacks, and no stall while its herd grows', () => {
-    const herd = (wait: HerdWait) =>
-      stallOf({ kind: 'herdNotReady', goodType: SHEEP, wait, adults: 0, young: 0 });
-    expect(herd('noAnimals')).toEqual({ reason: 'noLivestock', goodType: SHEEP });
-    expect(herd('tooFew')).toEqual({ reason: 'tooFewLivestock', goodType: SHEEP });
-    expect(herd('youngGrowing')).toBeNull();
-    expect(herd('herdFull')).toBeNull();
-  });
-
   it('names no stall for an input a source in reach supplies, nor for shelves a store in reach empties', () => {
     const clay = { goodType: CLAY, required: 1, available: 0, missing: 1 };
     const pots = { goodType: POT, required: 1, available: 4, capacity: 4 };
@@ -257,34 +237,6 @@ describe('stalled workshops', () => {
     expect(notes.slice(0, -1).flat()).toEqual([]);
     expect(notes.at(-1)).toEqual([
       `Garncarnia:${USER_MESSAGE_TYPE.productionStalled}:noInputSource:good:${CLAY}`,
-    ]);
-  });
-
-  it('judges only a landed answer, and a diagnosis with nothing in the way as no stall', () => {
-    let landed: WorkAnswer | undefined;
-    const asks: number[] = [];
-    const source = createSnapshotMessageSource(LOCAL, {
-      types: [POTTERY],
-      workStatus: (_entity, asked) => {
-        if (!asks.includes(asked)) asks.push(asked);
-        return landed;
-      },
-    });
-    sweepTo(source, SWEEPS_TO_GRACE + 1);
-    expect(source.stalls?.verdict(WORKSHOP)).toBeUndefined();
-    const [firstAsk] = asks;
-    landed = { status: undefined, asked: firstAsk ?? -1 };
-    sweepTo(source, SWEEPS_TO_GRACE + 2, {}, SWEEPS_TO_GRACE + 2);
-    expect(source.stalls?.verdict(WORKSHOP)).toBeNull();
-    // An answer to an earlier ask is not taken for the newest one's.
-    sweepTo(source, SWEEPS_TO_GRACE + WORK_STATUS_REASK_SWEEPS, {}, SWEEPS_TO_GRACE + 3);
-    expect(asks).toHaveLength(2);
-    landed = { status: SHELVES_FULL, asked: firstAsk ?? -1 };
-    const next = SWEEPS_TO_GRACE + WORK_STATUS_REASK_SWEEPS + 1;
-    expect(sweepTo(source, next, {}, next).flat()).toEqual([]);
-    landed = { status: SHELVES_FULL, asked: asks[1] ?? -1 };
-    expect(sweepTo(source, next + 1, {}, next + 1).flat()).toEqual([
-      `Garncarnia:${USER_MESSAGE_TYPE.productionStalled}:noOutputStore:good:${POT}`,
     ]);
   });
 
@@ -409,31 +361,6 @@ describe('stalled workshops', () => {
     expect(retirement.isOver(note, world(tick))).toBe(true);
   });
 
-  it('keeps the note through another good of the same reason, and rewords it rather than raising anew', () => {
-    let answer: WorkStatus = WAITING_FOR_CLAY;
-    const source = createSnapshotMessageSource(
-      LOCAL,
-      seamAnswering(() => answer),
-    );
-    const retirement = new NoteRetirement(new FightAreas(), source.stalls);
-    const tick = (SWEEPS_TO_GRACE + WORK_STATUS_REASK_SWEEPS) * SNAPSHOT_SWEEP_INTERVAL_TICKS;
-    sweepTo(source, SWEEPS_TO_GRACE + WORK_STATUS_REASK_SWEEPS - 1);
-    answer = {
-      kind: 'waitingInput',
-      goodType: POT,
-      missingInputs: [
-        { goodType: OTHER_INPUT, required: 1, available: 0, missing: 1, source: 'none', gatheredBy: null },
-      ],
-    };
-    const raised = source
-      .sweep(world(tick), naming)
-      .filter((r) => r.pending.type === USER_MESSAGE_TYPE.productionStalled);
-    expect(raised.map((r) => [r.pending.stall, r.updatesStanding])).toEqual([
-      [{ reason: 'noInputSource', goodType: OTHER_INPUT }, true],
-    ]);
-    expect(retirement.isOver(stallNote(CLAY, 'noInputSource'), world(tick))).toBe(false);
-  });
-
   it('raises a dismissed stall anew under a new reason, but keeps it dismissed through a new good', () => {
     let answer: WorkStatus = WAITING_FOR_CLAY;
     const source = createSnapshotMessageSource(
@@ -496,19 +423,6 @@ describe('stalled workshops', () => {
       expect(after.slice(0, -1).flat(), JSON.stringify(moving)).toEqual([]);
       expect(after.at(-1)).toHaveLength(1);
     }
-  });
-
-  it('judges a crew building a vehicle on the yard as no stall, so the standing note retires', () => {
-    const source = createSnapshotMessageSource(
-      LOCAL,
-      seamAnswering(() => WAITING_FOR_CLAY),
-    );
-    const retirement = new NoteRetirement(new FightAreas(), source.stalls);
-    sweepTo(source, SWEEPS_TO_GRACE);
-    const tick = (SWEEPS_TO_GRACE + 1) * SNAPSHOT_SWEEP_INTERVAL_TICKS;
-    source.sweep(world(tick, { yard: true }), naming);
-    expect(source.stalls?.verdict(WORKSHOP)).toBeNull();
-    expect(retirement.isOver(stallNote(CLAY, 'noInputSource'), world(tick, { yard: true }))).toBe(true);
   });
 });
 

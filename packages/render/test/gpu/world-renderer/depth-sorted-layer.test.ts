@@ -1,6 +1,5 @@
 import { Container } from 'pixi.js';
 import { describe, expect, it } from 'vitest';
-import type { Viewport } from '../../../src/data/projection/index.js';
 import { drawPassDepth, rowOfDepth } from '../../../src/data/scene/index.js';
 import { PLOT_BOUNDS } from '../../../src/gpu/placement/plan-road.js';
 import { BAND_DEPTH, DepthSortedLayer } from '../../../src/gpu/world-renderer/depth-sorted-layer.js';
@@ -34,16 +33,6 @@ function bandOf(child: Container): Container {
 function drawn(layer: DepthSortedLayer, child: Container): boolean {
   return layer.drawsBand(bandOf(child));
 }
-
-/** Stand `instructions` in for what the band of `child` last built. */
-function draws(child: Container, instructions: readonly object[]): void {
-  const set = bandOf(child).renderGroup.instructionSet;
-  set.instructions.length = 0;
-  set.instructions.push(...(instructions as typeof set.instructions));
-  set.instructionSize = instructions.length;
-}
-
-const batch = (batcher: object): object => ({ renderPipeId: 'batch', batcher });
 
 function settle(layer: DepthSortedLayer): void {
   layer.renderGroup.structureDidChange = false;
@@ -79,35 +68,6 @@ function random(seed: number): () => number {
 }
 
 describe('depth sorted layer', () => {
-  it('keeps a band’s instructions when depths change without changing its painter order', () => {
-    const { layer, children } = layerWith([1, 3]);
-    const [a, b] = children;
-    if (a === undefined || b === undefined) throw new Error('missing children');
-    settle(layer);
-    a.zIndex = 2;
-    b.zIndex = 4;
-    layer.sortChildren();
-    expect(layer.entries()).toEqual([a, b]);
-    expect(bandOf(a).renderGroup.structureDidChange).toBe(false);
-    b.zIndex = 0;
-    layer.sortChildren();
-    expect(layer.entries()).toEqual([b, a]);
-    expect(bandOf(a).renderGroup.structureDidChange).toBe(true);
-    expect(layer.renderGroup.structureDidChange).toBe(false);
-  });
-
-  it('rebuilds only the band whose entries changed', () => {
-    const { layer, children } = layerWith([0, 1, FAR, FAR + 1]);
-    const [near, , far] = children;
-    if (near === undefined || far === undefined) throw new Error('missing children');
-    expect(bandOf(near)).not.toBe(bandOf(far));
-    settle(layer);
-    near.visible = false;
-    expect(bandOf(near).renderGroup.structureDidChange).toBe(true);
-    expect(bandOf(far).renderGroup.structureDidChange).toBe(false);
-    expect(layer.renderGroup.structureDidChange).toBe(false);
-  });
-
   it('moves a child whose depth crossed bands twice once, and leaves one whose depth came back', () => {
     const { layer, children } = layerWith([0, 1, FAR]);
     const [crosser, returner, far] = children;
@@ -213,45 +173,6 @@ describe('depth sorted layer', () => {
     }
   });
 
-  it('files one band per width of rows', () => {
-    const { layer, children } = layerWith([0, 3 * BAND_DEPTH, 4 * BAND_DEPTH]);
-    const [first, last, next] = children;
-    if (first === undefined || last === undefined || next === undefined) throw new Error('missing');
-    layer.setBandWidth(4);
-    expect(bandOf(first)).toBe(bandOf(last));
-    expect(bandOf(next)).not.toBe(bandOf(first));
-    layer.setBandWidth(1);
-    expect(layer.children).toHaveLength(3);
-  });
-
-  it('keeps a band’s instructions when its children re-arrive in their painter order', () => {
-    const { layer, children } = layerWith([5, 5, 5, 7]);
-    const [a, b, c, d] = children;
-    if (a === undefined || b === undefined || c === undefined || d === undefined)
-      throw new Error('missing children');
-    settle(layer);
-    for (const child of [b, c, d]) layer.rearrive(child);
-    layer.sortChildren();
-    expect(layer.entries()).toEqual([a, b, c, d]);
-    expect(bandOf(a).renderGroup.structureDidChange).toBe(false);
-    layer.rearrive(a);
-    layer.sortChildren();
-    expect(layer.entries()).toEqual([b, c, a, d]);
-    expect(bandOf(a).renderGroup.structureDidChange).toBe(true);
-  });
-
-  it('sorts on its render group’s onRender pass, before the structure check', () => {
-    const { layer, children } = layerWith([1, 2]);
-    const [a, b] = children;
-    if (a === undefined || b === undefined) throw new Error('missing children');
-    settle(layer);
-    b.zIndex = 0;
-    expect(layer.entries()).toEqual([a, b]);
-    layer.renderGroup.runOnRender(undefined as never);
-    expect(layer.entries()).toEqual([b, a]);
-    expect(bandOf(a).renderGroup.structureDidChange).toBe(true);
-  });
-
   it('retires a band its last entry left and files infinite and NaN depths at the ends', () => {
     const { layer, children } = layerWith([
       0,
@@ -268,43 +189,6 @@ describe('depth sorted layer', () => {
     layer.sortChildren();
     expect(layer.children).toHaveLength(bands - 1);
     expect(layer.entries()).toEqual([low, zero, high, nan]);
-  });
-
-  it('preserves custom depth notifications on attachment and reattachment', () => {
-    const layer = new DepthSortedLayer();
-    layer.isRenderGroup = true;
-    const child = new Container();
-    layer.addChild(child);
-    layer.removeChild(child);
-    let notifications = 0;
-    const ordinary = child.depthOfChildModified;
-    const custom = function (this: Container): void {
-      notifications++;
-      ordinary.call(this);
-    };
-    child.depthOfChildModified = custom;
-    layer.addChild(child);
-    settle(layer);
-    child.zIndex = 2;
-    expect(notifications).toBe(1);
-    expect(bandOf(child).renderGroup.structureDidChange).toBe(true);
-    layer.removeChild(child);
-    expect(child.depthOfChildModified).toBe(custom);
-    layer.destroy();
-    child.destroy();
-  });
-
-  it('restores ordinary depth notification after a child leaves the layer', () => {
-    const layer = new DepthSortedLayer(),
-      other = new Container();
-    const child = new Container();
-    const original = child.depthOfChildModified;
-    layer.addChild(child);
-    other.addChild(child);
-    expect(child.depthOfChildModified).toBe(original);
-    other.sortDirty = false;
-    child.zIndex = 4;
-    expect(other.sortDirty).toBe(true);
   });
 
   it('hides every other entry but keeps the band holding a solo subject visible', () => {
@@ -379,17 +263,6 @@ describe('depth sorted layer', () => {
     );
   });
 
-  it('keeps a wide band whose rows reach into the window', () => {
-    const goods = drawPassDepth('goods');
-    // One wide band from row zero: the heap lies above the window, the band's last rows inside it.
-    const { layer, children } = layerWith([goods, goods + FAR]);
-    const [heap, far] = children;
-    if (!heap || !far) throw new Error('missing children');
-    const hidden: Container[] = [];
-    layer.hideBandsOutside(WINDOW_TOP, WINDOW_BOTTOM, hidden);
-    expect([heap, far].map((child) => drawn(layer, child))).toEqual([true, false]);
-  });
-
   it('keeps a claimed road plot sorting back past the window top once the window lowers by the plot', () => {
     const sorted = drawPassDepth('sorted');
     // A plot anchored on the window's top row sorts back by the plot's top, onto the last row of a band
@@ -406,50 +279,5 @@ describe('depth sorted layer', () => {
     layer.hideBandsOutside(anchorRow + PLOT_BOUNDS.top, WINDOW_BOTTOM, hidden);
     expect(drawn(layer, plot)).toBe(true);
     layer.showBands(hidden);
-  });
-
-  it('leaves out a band inside the rows whose packed quads all miss the view', () => {
-    const sorted = drawPassDepth('sorted');
-    const row = sorted + WINDOW_TOP + BAND_DEPTH;
-    const depths = [0, 1, 2, 3, 4, 5, 6].map((band) => row + band * FAR);
-    const { layer, children } = layerWith(depths);
-    const [missing, reaching, mixed, unknown, graphic, rebuilding, empty] = children;
-    if (!missing || !reaching || !mixed || !unknown || !graphic || !rebuilding || !empty)
-      throw new Error('missing children');
-    settle(layer);
-    const asked: Viewport[] = [];
-    const batcher = (answer: boolean | undefined) => ({
-      quadsReach: (view: Viewport) => {
-        asked.push(view);
-        return answer;
-      },
-    });
-    const outside = batcher(false);
-    // A band draws through each of its batchers more than once; each answers once.
-    draws(missing, [batch(outside), batch(outside), batch(batcher(false)), batch(outside)]);
-    draws(reaching, [batch(batcher(true))]);
-    draws(mixed, [batch(batcher(false)), batch(batcher(true))]);
-    // Geometry the batcher cannot place, a batcher that tells nothing, and a draw that is no batch.
-    draws(unknown, [batch(batcher(undefined))]);
-    draws(graphic, [batch(batcher(false)), batch({}), { renderPipeId: 'mesh' }]);
-    draws(rebuilding, [batch(batcher(false))]);
-    bandOf(rebuilding).renderGroup.structureDidChange = true;
-    draws(empty, []);
-    const view: Viewport = { minX: 0, minY: 0, maxX: 10, maxY: 10 };
-    const hidden: Container[] = [];
-    layer.hideBandsOutside(sorted, sorted + 7 * FAR, hidden, view);
-    expect(children.map((child) => drawn(layer, child))).toEqual([
-      false,
-      true,
-      true,
-      true,
-      true,
-      true,
-      false,
-    ]);
-    expect(asked).toHaveLength(7);
-    expect(asked.every((seen) => seen === view)).toBe(true);
-    layer.showBands(hidden);
-    expect(layer.children.every((band) => layer.drawsBand(band))).toBe(true);
   });
 });

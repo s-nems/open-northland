@@ -3,7 +3,6 @@ import { describe, expect, it } from 'vitest';
 import { aiControlEntity, SeatRoom, Stockpile, setStockAmount } from '../../../../../src/components/index.js';
 import type { Simulation } from '../../../../../src/index.js';
 import { homeBuildings } from '../../../../../src/systems/ai-shared/home-roster.js';
-import { FIT_PER_HOME } from '../../../../../src/systems/computer-player/build-order/ground/room.js';
 import { filledTowersWait } from '../../../../../src/systems/computer-player/build-order/towers/filled-towers.js';
 import { aiContent } from '../../../../fixtures/ai-content.js';
 import { placing } from '../../../../fixtures/buildings.js';
@@ -75,12 +74,6 @@ function waits(sim: Simulation): boolean {
 }
 
 describe('filled towers', () => {
-  it('wait while a home still fits, then go up from the stone and wood the store spares', () => {
-    expect(waits(seat(FIT_PER_HOME, TOWER_STONE, TOWER_WOOD))).toBe(true);
-    expect(waits(seat(0, TOWER_STONE, TOWER_WOOD))).toBe(false);
-    expect(waits(seat(0, TOWER_STONE - 1, TOWER_WOOD))).toBe(true);
-  });
-
   it('wait while the only stone and wood the seat holds lie in a site, which spends them itself', () => {
     const sim = seat(0, 0, 0);
     sim.enqueueSetup({

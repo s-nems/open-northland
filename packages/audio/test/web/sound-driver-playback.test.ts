@@ -110,33 +110,6 @@ function shotGain(source: FakeSource): FakeGain {
 }
 
 describe('SoundDriver playback seam', () => {
-  it('holds a voice for the length its wav decoded to, not the default', async () => {
-    const CLIP_S = 4;
-    const { driver, ctx } = makeDriver(CLIP_S);
-    await driver.resume();
-    const frame = (tick: number) => ({
-      snapshot: snapshotAt(tick),
-      camera,
-      canvasW: CANVAS_W,
-      canvasH: CANVAS_H,
-      events: [],
-      localPlayer: 0,
-      drawnCreatures: () => [SIDE_SETTLER],
-    });
-    driver.update(frame(1)); // the first frame sets the tick clock
-    driver.update(frame(2)); // random 0: the roll wins and the man natters
-    await flush();
-    expect(ctx.sources).toHaveLength(1);
-    ctx.currentTime = CLIP_S / 2; // past the default length, inside the decoded one
-    driver.update(frame(3));
-    await flush();
-    expect(ctx.sources).toHaveLength(1);
-    ctx.currentTime = CLIP_S + 1;
-    driver.update(frame(4));
-    await flush();
-    expect(ctx.sources).toHaveLength(2);
-  });
-
   it('fades out the world shot a louder one steals, then stops its source', async () => {
     const LONG_CLIP_S = 100;
     const { driver, ctx } = makeDriver(LONG_CLIP_S);

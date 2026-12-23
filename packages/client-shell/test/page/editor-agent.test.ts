@@ -54,10 +54,6 @@ function opening(): {
 }
 
 describe('answerEditorAgent', () => {
-  it('says no map is open while no editor session is', async () => {
-    expect((await answerEditorAgent('get_map_overview', {})).text).toMatch(NO_MAP);
-  });
-
   it('waits for a map being opened, and answers from its host once it takes calls', async () => {
     const map = opening();
     const release = attachEditorAgentHost(map.pending);

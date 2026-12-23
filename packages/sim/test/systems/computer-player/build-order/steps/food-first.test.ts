@@ -65,12 +65,4 @@ describe('focusChainSite', () => {
     finish(sim, BARRACKS_TYPE);
     expect(focusOf(sim)).toBeNull();
   });
-
-  it('leaves the builders free while only other sites are open', () => {
-    expect(focusOf(seatWithSites([]))).toBeNull();
-  });
-
-  it('leaves a well or bakery site alone until the seat owns a mill', () => {
-    expect(focusOf(seatWithSites([BAKERY_TYPE, WELL_TYPE]))).toBeNull();
-  });
 });

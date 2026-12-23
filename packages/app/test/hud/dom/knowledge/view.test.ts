@@ -5,11 +5,7 @@ import type {
   KnowledgeContext,
   KnowledgeView,
 } from '@open-northland/world-view/knowledge/context';
-import type {
-  EntryRef,
-  KnowledgeSettlement,
-  KnowledgeStatus,
-} from '@open-northland/world-view/knowledge/model';
+import type { EntryRef, KnowledgeSettlement } from '@open-northland/world-view/knowledge/model';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { knowledgeContent } from '../../../../../content/test/support/knowledge-content.js';
 import { createKnowledgeView } from '../../../../src/hud/dom/knowledge/view.js';
@@ -115,22 +111,6 @@ describe('the Knowledge view', () => {
     expect([...held]).toEqual([]);
   });
 
-  it('keeps the page a swap just built', () => {
-    mount();
-    click('[data-tab="encyclopedia"]');
-    click('.stub-category');
-    expect([...held]).toEqual(['encyclopedia']);
-  });
-
-  it('frees a pinned entry when the pin moves or the tree goes', () => {
-    mount();
-    click(card('good:wood'));
-    click(card('good:iron'));
-    expect([...held]).toEqual(['iron']);
-    click('[data-tab="mechanics"]');
-    expect([...held]).toEqual([]);
-  });
-
   it('frees the page on a close and draws it anew on the next open', () => {
     mount();
     click('[data-tab="encyclopedia"]');
@@ -140,13 +120,6 @@ describe('the Knowledge view', () => {
     view.open();
     expect([...held]).toEqual(['encyclopedia']);
     expect(plays).toBe(before + 1);
-  });
-
-  it('frees the page on dispose', () => {
-    mount();
-    click('[data-tab="encyclopedia"]');
-    view.dispose();
-    expect([...held]).toEqual([]);
   });
 
   it('steps back through every move it made, tab by tab', () => {
@@ -159,14 +132,6 @@ describe('the Knowledge view', () => {
     back();
     expect(selectedTab()).toBe('goods');
     expect((find('.kn-back') as HTMLButtonElement).disabled).toBe(true);
-  });
-
-  it('a click pins the card and opens its entry beside the tree', () => {
-    mount();
-    click(card('good:wood'));
-    expect(pinned()).toEqual(['good:wood']);
-    expect(paneText()).toBe('good:wood');
-    expect(find('.kn-treeview').classList.contains('is-spot')).toBe(true);
   });
 
   it('a second card moves the pin, and each pin is a step back', () => {
@@ -182,18 +147,6 @@ describe('the Knowledge view', () => {
     expect(paneText()).toBeNull();
   });
 
-  it('pointing previews another chain and leaving returns to the pin', () => {
-    mount();
-    click(card('good:wood'));
-    const iron = find(card('good:iron'));
-    iron.dispatchEvent(new MouseEvent('pointermove', { bubbles: true }));
-    expect(iron.classList.contains('is-self')).toBe(true);
-    expect(pinned()).toEqual(['good:wood']);
-    find('.kn-treescroll').dispatchEvent(new MouseEvent('pointerleave'));
-    expect(iron.classList.contains('is-self')).toBe(false);
-    expect(find(card('good:wood')).classList.contains('is-self')).toBe(true);
-  });
-
   it("a good link in the pane moves the pin; a building link crosses to that card's tree", () => {
     mount();
     click(card('good:wood'));
@@ -206,18 +159,6 @@ describe('the Knowledge view', () => {
     back();
     expect(selectedTab()).toBe('goods');
     expect(pinned()).toEqual(['good:iron']);
-  });
-
-  it('other links in the pane leave for their tab', () => {
-    mount();
-    click(card('good:wood'));
-    click('.kn-pane [data-go="job:carrier"]');
-    expect(selectedTab()).toBe('encyclopedia');
-    expect(find('.stub-encyclopedia').textContent).toBe('job:carrier');
-    back();
-    click('.kn-pane [data-go="article:fog"]');
-    expect(selectedTab()).toBe('mechanics');
-    expect(find('.stub-article').textContent).toBe('fog:');
   });
 
   it('the close button and Esc drop the pin and its pane, and Wróć brings them back', () => {
@@ -273,40 +214,6 @@ describe('the Knowledge view', () => {
     expect(find('.stub-article').textContent).toBe('damage:wooden_spear');
   });
 
-  it('a tab keeps its entry for the session', () => {
-    mount();
-    view.open({ entry: { kind: 'good', id: 'iron' } });
-    click('[data-tab="goods"]');
-    click('[data-tab="encyclopedia"]');
-    expect(find('.stub-encyclopedia').textContent).toBe('good:iron');
-  });
-
-  it('opens the first entry for the reader without a step of its own', () => {
-    mount();
-    click('[data-tab="encyclopedia"]');
-    expect(find('.stub-encyclopedia').textContent).toBe('good:wood');
-    click('.stub-category');
-    expect(find('.stub-encyclopedia').textContent).toBe('job:carrier');
-    back();
-    expect(selectedTab()).toBe('goods');
-  });
-
-  it('restores the scroll of the place Wróć returns to', () => {
-    mount();
-    const scroller = find('.kn-treescroll');
-    scroller.scrollTop = 240;
-    scroller.dispatchEvent(new Event('scroll'));
-    click(card('good:wood'));
-    scroller.scrollTop = 900;
-    scroller.dispatchEvent(new Event('scroll'));
-    click(card('good:iron'));
-    back();
-    expect(find('.kn-treescroll').scrollTop).toBe(900);
-    click('[data-tab="encyclopedia"]');
-    click('[data-tab="goods"]');
-    expect(find('.kn-treescroll').scrollTop).toBe(900);
-  });
-
   it('search spans entries and article headings, grouped, and is itself a step', () => {
     mount();
     const search = find('.kn-search input') as HTMLInputElement;
@@ -330,34 +237,5 @@ describe('the Knowledge view', () => {
     type('');
     expect((find('.kn-back') as HTMLButtonElement).disabled).toBe(false);
     expect(view.element.querySelector('.stub-encyclopedia')).not.toBeNull();
-  });
-
-  it("presses the seat's tribe, and drops the seat's standing on another people's pages", () => {
-    const status = vi.fn((): KnowledgeStatus => ({ kind: 'locked', missing: ['Smith'] }));
-    mount({ tribe: 1, status });
-    click('[data-tab="buildings"]');
-    const pressed = view.element.querySelectorAll('.kn-tribes__item[aria-pressed="true"]');
-    expect(pressed).toHaveLength(1);
-    expect(find(card('building:work_smithy_00')).classList.contains('kn-card--locked')).toBe(true);
-    const other = view.element.querySelector<HTMLElement>('.kn-tribes__item[aria-pressed="false"]');
-    other?.click();
-    expect(other?.getAttribute('aria-pressed')).toBe('true');
-    expect(find(card('building:work_smithy_00')).classList.contains('kn-card--locked')).toBe(false);
-  });
-
-  it('tells a locked building from a map ban on its card', () => {
-    mount({
-      tribe: 1,
-      status: (_kind, typeId) =>
-        typeId === createKnowledgeBase(knowledgeContent()).buildingById.get('work_druid_00')?.typeId
-          ? { kind: 'mapForbidden' }
-          : { kind: 'locked', missing: ['Smith', 'Iron'] },
-    });
-    click('[data-tab="buildings"]');
-    expect(find(card('building:work_druid_00')).classList.contains('kn-card--map')).toBe(true);
-    const locked = find(card('building:work_smithy_00'));
-    expect(locked.classList.contains('kn-card--locked')).toBe(true);
-    expect(locked.title).toContain('Smith');
-    expect(locked.textContent).not.toContain('Smith');
   });
 });

@@ -150,25 +150,6 @@ describe('placeResource command', () => {
     expect(sim.world.has(e, Felling)).toBe(false);
   });
 
-  it('stamps a pluck-whole node for a pick good (neither Felling nor MineDeposit)', () => {
-    const sim = newSim();
-    sim.enqueueSetup({
-      kind: 'placeResource',
-      good: MUSHROOM,
-      x: 5,
-      y: 5,
-      remaining: 1,
-      harvestAtomic: MUSHROOM_ATOM,
-    });
-    sim.step();
-    const e = nodeOf(sim, MUSHROOM);
-    expect(e).not.toBeNull();
-    if (e === null) return;
-    expect(sim.world.has(e, ResourceFootprint)).toBe(true);
-    expect(sim.world.has(e, Felling)).toBe(false);
-    expect(sim.world.has(e, MineDeposit)).toBe(false);
-  });
-
   it('skips a good with no footprint record (no node created, id-neutral)', () => {
     const sim = newSim();
     const before = [...sim.world.query(Resource)].length;

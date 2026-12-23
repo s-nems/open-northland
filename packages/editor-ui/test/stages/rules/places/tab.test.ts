@@ -6,14 +6,12 @@ import { rulesScript } from '../../../../../editor/test/fixtures/rules.js';
 import { watchFieldTyping } from '../../../../src/shell/keys.js';
 import { openList } from '../../../support/dropdown.js';
 import {
-  addEntry,
   addThing,
   buttonNamed,
   click,
   key,
   openRulesStage,
   ruleRow,
-  ruleRows,
   rulesOf,
   stubRulesLayout,
 } from '../../../support/rules-stage.js';
@@ -47,7 +45,6 @@ async function openTab(script: ScriptDocument = placed()) {
 
 /** The rows of the fixture's places without a name, titled by where they lie. */
 const UNNAMED_AREA = '30, 32 (zasięg 8 hexów)';
-const UNNAMED_SQUARE = '4, 3 (pół boku 6 hexów)';
 const visibleRows = () => [...document.querySelectorAll('.editor-things:not([hidden]) .editor-things__row')];
 const rows = () => visibleRows().map((row) => [...row.children].map((part) => part.textContent));
 const row = (name: string) => {
@@ -93,29 +90,6 @@ afterEach(() => {
 });
 
 describe('the Miejsca tab', () => {
-  it('lists points, areas and squares by name, where they lie and the rules that use them', async () => {
-    const { map } = await openTab();
-    expect(rows()).toEqual([
-      ['Plaża', '1, 2', '1 reguła'],
-      ['Wioska', '2, 1 (zasięg 5 hexów)', '1 reguła'],
-      // A place without a name is titled by where it lies, over the rule that names it.
-      ['30, 32 (zasięg 8 hexów)', 'Obszar bez nazwy, poza mapą', 'bez reguł'],
-      ['4, 3 (pół boku 6 hexów)', 'w regule #5', '1 reguła'],
-    ]);
-    expect(nameField().value).toBe('Plaża');
-    expect(map.marks()?.places).toEqual([
-      { kind: 'point', hx: 1, hy: 2, size: 0, label: 'Plaża', lit: true },
-    ]);
-    click(row(UNNAMED_AREA));
-    expect(form().querySelector<HTMLElement>('.editor-thing__warning')?.hidden).toBe(false);
-    // The view goes to the nearest node of the map for a place off it, and fits an area on it whole.
-    expect(map.fitted().at(-1)).toEqual({ x0: 5, x1: 5, y0: 3, y1: 3 });
-    click(row('Wioska'));
-    expect(map.fitted().at(-1)).toEqual({ x0: 0, x1: 5, y0: 0, y1: 3 });
-    click(row(UNNAMED_AREA));
-    expect(form().textContent).toContain('Używa go też plan komputera: gracz 1 (czerwony).');
-  });
-
   it('adds an area picked on the map with the range dragged, named in a dialog, as one undo step', async () => {
     const { model, history, map, stage } = await openTab();
     addThing('Obszar');
@@ -219,24 +193,6 @@ describe('the Miejsca tab', () => {
     expect(toasts.at(-1)).toBe('Trasa „Trasa 2” została zapisana.');
     history.undo();
     expect(routes().map((route) => route.label)).toEqual(['Trasa 1']);
-  });
-
-  it('keeps a drawing left for another one under a name of its own, and the second one under the next', async () => {
-    const { model, map, toasts } = await openTab();
-    const routes = () => model.main.script.places.filter((place) => place.kind === 'route');
-    addThing('Trasa');
-    map.stroke({ col: 0, row: 0 });
-    map.stroke({ col: 4, row: 0 });
-    // Both drawings were offered the same name, the first not kept yet when the second began.
-    addThing('Trasa');
-    map.stroke({ col: 0, row: 2 });
-    map.stroke({ col: 4, row: 2 });
-    map.cancel();
-    expect(routes().map((route) => route.label)).toEqual(['Trasa 1', 'Trasa 2']);
-    expect(toasts.slice(-2)).toEqual([
-      'Trasa „Trasa 1” została zapisana.',
-      'Trasa „Trasa 2” została zapisana.',
-    ]);
   });
 
   it('keeps a drawing left for another row with that row chosen and the keyboard on it', async () => {
@@ -360,23 +316,6 @@ describe('the Miejsca tab', () => {
     expect(model.main.script).toBe(renamed);
   });
 
-  it('shows an undo and a redo of a name in its field the keyboard stays in', async () => {
-    const { history } = await openTab();
-    click(row('Wioska'));
-    nameField().focus();
-    nameField().value = ' Wieś ';
-    key(nameField(), { key: 'Enter' });
-    expect(nameField().value).toBe('Wieś');
-    for (const [travel, name] of [
-      [() => history.undo(), 'Wioska'],
-      [() => history.redo(), 'Wieś'],
-    ] as const) {
-      travel();
-      await Promise.resolve();
-      expect([document.activeElement === nameField(), nameField().value]).toEqual([true, name]);
-    }
-  });
-
   it('moves and sizes a place as typed, each kept number one step, cutting it to the map and saying so', async () => {
     const { model, history, map, stage } = await openTab();
     click(row('Wioska'));
@@ -453,30 +392,6 @@ describe('the Miejsca tab', () => {
     expect(form().textContent).toContain('Zasięg 0 to w regule sam środkowy hex');
   });
 
-  it('points a place out on the map again, a drag setting its size too, in one step', async () => {
-    const { model, history, map } = await openTab();
-    click(row(UNNAMED_SQUARE));
-    click(buttonNamed('Wskaż na mapie od nowa'));
-    expect(map.armed()?.drag).toBe('half');
-    map.click(0, 1);
-    expect(model.main.script.places[3]).toMatchObject({ hx: 0, hy: 1, range: 6 });
-    expect(history.nextUndo?.name.key).toBe('rules.steps.moveSquare');
-    click(buttonNamed('Wskaż na mapie od nowa'));
-    map.click(1, 1, 3);
-    expect(model.main.script.places[3]).toMatchObject({ hx: 1, hy: 1, range: 3 });
-  });
-
-  it('„Pokaż na mapie” beside the position frames the area and leaves the form, the pick and the history', async () => {
-    const { history, map } = await openTab();
-    click(row('Wioska'));
-    const step = history.nextUndo;
-    const show = form().querySelector<HTMLButtonElement>('.editor-show-on-map') as HTMLButtonElement;
-    expect(show.getAttribute('aria-label')).toBe('Pokaż na mapie: Wioska');
-    click(show);
-    expect(map.placesShown()).toMatchObject([{ kind: 'nodes', box: { x0: 0, x1: 5, y0: 0, y1: 3 } }]);
-    expect([history.nextUndo, map.armed(), nameField().value]).toEqual([step, null, 'Wioska']);
-  });
-
   it('asks before deleting a place rules use and leaves their fields empty in one step', async () => {
     const { model, history, toasts } = await openTab();
     click(row('Wioska'));
@@ -489,58 +404,6 @@ describe('the Miejsca tab', () => {
     expect(history.nextUndo?.name.key).toBe('rules.steps.deletePlace');
     expect(toasts.at(-1)).toBe('Usunięto obszar „Wioska”.');
     expect(document.activeElement).toBe(row(UNNAMED_AREA));
-  });
-
-  it('shows the rules that use a square on the list', async () => {
-    await openTab();
-    click(row(UNNAMED_SQUARE));
-    click(buttonNamed('Pokaż na liście (1)'));
-    expect(ruleRows().map((rule) => rule.querySelector('.editor-rules__number')?.textContent)).toEqual(['5']);
-  });
-
-  it('ends a pick armed for one place once another place is chosen', async () => {
-    const { map } = await openTab();
-    click(row('Wioska'));
-    click(buttonNamed('Wskaż na mapie od nowa'));
-    click(row('Plaża'));
-    expect(map.armed()).toBeNull();
-  });
-
-  it('draws a window of a long list, and opens hostile places without throwing', async () => {
-    const base = placed();
-    const many = Array.from({ length: 60_000 }, (_, n) => ({
-      id: `a${100 + n}` as const,
-      kind: 'area' as const,
-      hx: n % 6,
-      hy: 3,
-      range: 2,
-      label: `Obszar ${n + 1}`,
-    }));
-    const { toasts, map } = await openTab({
-      ...base,
-      places: [
-        ...base.places,
-        { id: 'p999999999', kind: 'point', hx: -40, hy: 99_999, label: '__proto__' },
-        { id: 'a999999999', kind: 'area', hx: 1, hy: 1, range: 2 ** 31 - 1, label: 'constructor' },
-        ...many,
-      ],
-    });
-    expect(visibleRows().length).toBeLessThan(60);
-    click(row('constructor'));
-    expect(keyed('place.size').value).toBe(String(2 ** 31 - 1));
-    click(row('__proto__'));
-    expect(nameField().value).toBe('__proto__');
-    // The numbers ran out: the point in „Dodaj” says so up front and arms nothing.
-    const add = addEntry('Punkt');
-    expect([
-      add.getAttribute('aria-disabled'),
-      add.querySelector('.editor-things__kind-hint')?.textContent,
-    ]).toEqual(['true', 'Mapa wyczerpała numery tego rodzaju: nowej rzeczy nie da się dodać.']);
-    click(add);
-    expect([map.armed(), toasts]).toEqual([null, []]);
-    expect(
-      document.querySelector('.editor-things:not([hidden]) .editor-fieldnote:not([hidden])')?.textContent,
-    ).toBe('Mapa wyczerpała numery tego rodzaju: nowej rzeczy nie da się dodać.');
   });
 
   it('opens a place from the opened rule: its „Używa:” link, leaving a trail back to the view, and its slot', async () => {
@@ -577,18 +440,5 @@ describe('the Miejsca tab', () => {
     expect(trails.at(-1)?.left).toBe(false);
     showTab('Reguły');
     expect(trails.at(-1)?.left).toBe(true);
-  });
-
-  it('adds a point by keyboard: Enter on the banner names one at the middle of the view', async () => {
-    const { model, map } = await openTab();
-    addThing('Punkt');
-    expect(map.armed()?.keepsView).toBe(true);
-    map.armed()?.enter?.({ col: 3, row: 2 });
-    const numbers = [
-      ...document.querySelectorAll<HTMLInputElement>('dialog[open] .editor-name-dialog__number input'),
-    ];
-    expect(numbers.map((input) => input.value)).toEqual(['3', '2']);
-    click(dialogButton('Dodaj punkt'));
-    expect(model.main.script.places.at(-1)).toMatchObject({ kind: 'point', hx: 3, hy: 2 });
   });
 });

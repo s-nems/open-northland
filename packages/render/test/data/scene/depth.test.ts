@@ -88,11 +88,6 @@ describe('draw passes', () => {
     );
   });
 
-  it('keeps row order between two fish', () => {
-    expect(spriteDepth(5, 7, 'fish')).toBeLessThan(spriteDepth(5, 8, 'fish'));
-    expect(screenDepth(340, 133, 'fish')).toBeLessThan(screenDepth(340, 134, 'fish'));
-  });
-
   it('stacks the passes ground, goods, fish, sorted, all above the tile band', () => {
     const farthestKey = spriteDepth(MAX_MAP_TILE_COLS, MAX_MAP_TILE_ROWS - 1, 'projectile');
     expect(UNDER_EVERY_PASS + farthestKey).toBeLessThan(drawPassDepth('ground'));

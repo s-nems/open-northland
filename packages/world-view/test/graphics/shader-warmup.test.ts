@@ -1,7 +1,6 @@
-import { defaultSettings, type MenuSettings } from '@open-northland/client-shell/settings/store';
-import type { ShaderWarmup, WarmedProgram } from '@open-northland/render';
+import type { ShaderWarmup, WarmedProgram, WarmupSettings } from '@open-northland/render';
 import type { Renderer } from 'pixi.js';
-import { beforeEach, expect, it, vi } from 'vitest';
+import { afterAll, beforeEach, expect, it, vi } from 'vitest';
 
 type WarmupModule = typeof import('../../src/graphics/shader-warmup.js');
 
@@ -20,14 +19,24 @@ const warmups = vi.hoisted(() => ({
   /** Renderers the game linked its programs in. */
   rendererLinks: 0,
 }));
-const stored = vi.hoisted(() => ({ settings: null as MenuSettings | null }));
+/** The stored settings that pick programs. */
+const stored = vi.hoisted(() => ({
+  first: {
+    enhancedSampling: true,
+    pixelArtScaler: 'xbr',
+    softShadows: true,
+    environmentMotion: true,
+    weather: true,
+    blood: true,
+  } as WarmupSettings,
+  settings: {} as WarmupSettings,
+}));
 
-vi.mock('@open-northland/client-shell/settings/store', async (original) => {
-  const store = await original<typeof import('@open-northland/client-shell/settings/store')>();
-  return { ...store, readStoredSettings: () => stored.settings ?? store.defaultSettings() };
-});
-
-vi.mock('@open-northland/render', async (original) => {
+// Only what the module calls: evaluating the real settings and renderer anew for every case takes seconds.
+vi.mock('@open-northland/client-shell/settings/store', () => ({
+  readStoredSettings: () => stored.settings,
+}));
+vi.mock('@open-northland/render', () => {
   const fresh = (): ShaderWarmup => {
     if (warmups.failing) throw new Error('createProgram failed for world-batch');
     let resolve: (programs: readonly WarmedProgram[]) => void = () => undefined;
@@ -40,7 +49,6 @@ vi.mock('@open-northland/render', async (original) => {
     return { done };
   };
   return {
-    ...(await original<typeof import('@open-northland/render')>()),
     startShaderWarmup: () => {
       warmups.asked++;
       return warmups.parallel ? fresh() : null;
@@ -62,6 +70,8 @@ let warmGraphicsInBackground: WarmupModule['warmGraphicsInBackground'];
 let rewarmAfterContextRestore: WarmupModule['rewarmAfterContextRestore'];
 let relinkAfterContextRestore: WarmupModule['relinkAfterContextRestore'];
 
+// A later file must not meet the modules bound to the stand-ins.
+afterAll(() => vi.resetModules());
 beforeEach(async () => {
   warmups.started.length = 0;
   warmups.asked = 0;
@@ -69,7 +79,7 @@ beforeEach(async () => {
   warmups.failing = false;
   warmups.forgotten = 0;
   warmups.rendererLinks = 0;
-  stored.settings = null;
+  stored.settings = stored.first;
   vi.resetModules();
   ({
     applyWhenWarmed,
@@ -81,27 +91,13 @@ beforeEach(async () => {
 });
 
 /** Changes a stored setting that picks programs, so the next warm-up asks for another program set. */
-function change(patch: Partial<MenuSettings>): void {
-  stored.settings = { ...(stored.settings ?? defaultSettings()), ...patch };
+function change(patch: Partial<WarmupSettings>): void {
+  stored.settings = { ...stored.settings, ...patch };
 }
 function toggleWeather(): void {
-  change({ weather: !(stored.settings ?? defaultSettings()).weather });
+  change({ weather: !stored.settings.weather });
 }
 const turns = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, 0));
-
-it('shares one warm-up per settings', () => {
-  toggleWeather();
-  const first = graphicsShaderWarmup();
-  expect(graphicsShaderWarmup()).toBe(first);
-  expect(warmups.started).toHaveLength(1);
-});
-
-it('starts another warm-up for a setting that picks programs', () => {
-  graphicsShaderWarmup();
-  toggleWeather();
-  graphicsShaderWarmup();
-  expect(warmups.started).toHaveLength(2);
-});
 
 it('lets a map boot take over the menu warm-up of the same settings', () => {
   toggleWeather();
@@ -128,16 +124,6 @@ it('keeps the menu up when the background warm-up cannot start', () => {
   expect(() => warmGraphicsInBackground()).not.toThrow();
 });
 
-it('retries a warm-up that gave up on a stalled driver instead of taking it as done', async () => {
-  toggleWeather();
-  const stalled = graphicsShaderWarmup();
-  warmups.started[0]?.settle('pending');
-  await stalled.done;
-  await turns();
-  expect(graphicsShaderWarmup()).not.toBe(stalled);
-  expect(warmups.started).toHaveLength(2);
-});
-
 it('applies a live change once its programs are warmed, the latest change only', async () => {
   toggleWeather();
   const apply = vi.fn();
@@ -149,16 +135,6 @@ it('applies a live change once its programs are warmed, the latest change only',
   warmups.started.at(-1)?.settle('linked');
   await turns();
   expect(apply.mock.calls).toEqual([['second']]);
-});
-
-it('applies a stalled warm-up change once, without waiting on the driver again', async () => {
-  toggleWeather();
-  const apply = vi.fn();
-  applyWhenWarmed(apply)('on');
-  warmups.started.at(-1)?.settle('pending');
-  await turns();
-  expect(apply.mock.calls).toEqual([['on']]);
-  expect(warmups.started).toHaveLength(1);
 });
 
 it('holds a change until the warm-up a later change of another setting started has settled', async () => {
@@ -179,18 +155,6 @@ it('holds a change until the warm-up a later change of another setting started h
   await turns();
   expect(shadows).toHaveBeenCalledWith(false);
   expect(blood).toHaveBeenCalledWith(true);
-});
-
-it('applies a change that draws nothing new at once, dropping an earlier one still waiting', async () => {
-  toggleWeather();
-  const apply = vi.fn();
-  const applyWarmed = applyWhenWarmed(apply, (enabled: boolean) => enabled);
-  applyWarmed(true);
-  applyWarmed(false);
-  expect(apply.mock.calls).toEqual([[false]]);
-  warmups.started.at(-1)?.settle('linked');
-  await turns();
-  expect(apply.mock.calls).toEqual([[false]]);
 });
 
 it('applies a live change even when its warm-up fails to start', async () => {

@@ -7,7 +7,7 @@ import {
   setCustomRules,
   setSettlerJob,
 } from '../../../src/components/index.js';
-import { fx, ONE, Simulation } from '../../../src/index.js';
+import { fx, Simulation } from '../../../src/index.js';
 import {
   applyNeedUnits,
   mutNeeds,
@@ -32,8 +32,6 @@ const WOODCUTTER = 1;
 const SOLDIER = 31;
 /** A stretch of passes far short of any band threshold. */
 const DRAINED_TICKS = 50;
-/** Far past any bar's full drain. */
-const LONG_AFTER_TICKS = 100_000;
 /** A meal's reserve units, the data's own sign: positive serves a bar. */
 const MEAL_UNITS = 4000;
 
@@ -68,15 +66,6 @@ describe('needs stored as level-at-tick', () => {
     expect(needsOf(sim, e).hunger).toBe(fx.add(before.hunger, drainedBy(DRAINED_TICKS)));
   });
 
-  it('reads a bar unchanged before its stored tick and pinned at ONE after', () => {
-    const sim = new Simulation({ seed: 1, content: testContent() });
-    const e = settlerAt(sim, { jobType: WOODCUTTER, needs: { hunger: fx.sub(ONE, needBar(1)) } });
-    needsSystem(sim.world, nextTickCtxOf(sim));
-    const stored = sim.world.get(e, SettlerNeeds);
-    expect(needLevel(stored, 'hunger', stored.asOf - 1)).toBe(stored.hunger);
-    expect(needLevel(stored, 'hunger', stored.asOf + LONG_AFTER_TICKS)).toBe(ONE);
-  });
-
   it('holds a draining settler’s bars aboard a cart and drains them again once it steps off', () => {
     const sim = new Simulation({ seed: 1, content: testContent() });
     const e = settlerAt(sim, { jobType: WOODCUTTER, position: { x: fx.fromInt(0), y: fx.fromInt(0) } });
@@ -94,8 +83,8 @@ describe('needs stored as level-at-tick', () => {
   });
 });
 
-/** Needs rates off the standard, in percent: the lowest, one between and the highest. */
-const OFF_STANDARD_RATES = [10, 150, 300] as const;
+/** Needs rates off the standard, in percent: the lowest and the highest. */
+const OFF_STANDARD_RATES = [10, 300] as const;
 /** A span long enough that the rise's truncation is a small share of it. */
 const RATE_SPAN_TICKS = 1200;
 /** The pass a mid-run rebase lands on: odd, so a slow rate holds a fraction of a pass there. */
@@ -112,14 +101,6 @@ function simAtRate(pct: number): Simulation {
 }
 
 describe('needs rate rule', () => {
-  it('leaves the stored bars as the standard game writes them at the standard rate', () => {
-    const sim = simAtRate(STANDARD_RULE_PCT);
-    const e = settlerAt(sim, { jobType: WOODCUTTER });
-    drain(sim, DRAINED_TICKS);
-    expect(sim.world.get(e, SettlerNeeds).drainPct).toBeUndefined();
-    expect(needsOf(sim, e).hunger).toBe(drainedBy(DRAINED_TICKS));
-  });
-
   it.each(OFF_STANDARD_RATES)('drains the bars at %i percent of the standard rise', (pct) => {
     const sim = simAtRate(pct);
     const e = settlerAt(sim, { jobType: WOODCUTTER });

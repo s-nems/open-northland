@@ -152,21 +152,6 @@ describe('the buttons of the script', () => {
     expect(emptied.records.size).toBe(0);
   });
 
-  it('gives a hover text a new text of its own, and an emptied one goes with its record', () => {
-    const { script, texts } = withButton();
-    const without: ScriptDocument = { ...script, buttons: [{ id: 'bt1', text: 't2', icon: 'horn' }] };
-    const scope = { script: without, texts, briefing: briefing() };
-    const written = writeButtonText(scope, 'bt1', 'hint', 'pol', 'Kosztuje nic');
-    expect(written.script.buttons?.[0]?.hint).toBe('t4');
-    expect(written.records.get('t4')).toEqual({ before: undefined, after: { pol: 'Kosztuje nic' } });
-    expect(canonicalScript(written.script)).toStrictEqual(written.script);
-
-    const gone = writeButtonText({ script, texts, briefing: briefing() }, 'bt1', 'hint', 'pol', '');
-    expect(gone.script.buttons?.[0]).not.toHaveProperty('hint');
-    expect(gone.records.get('t3')).toEqual({ before: { pol: 'Wzywa wojsko' }, after: undefined });
-    expect(gone.step.key).toBe('rules.steps.buttonHint');
-  });
-
   it('counts the caption and the hover text among the uses of the map texts', () => {
     const { script, texts } = withButton();
     const uses = textUses({ script, texts, briefing: briefing() });

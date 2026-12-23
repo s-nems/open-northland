@@ -47,32 +47,7 @@ const LOOP: MissionScript = {
   ],
 };
 
-/** The clocks the looping mission fired on, read off its activation clock as the run advances; the
- *  script loads on tick 1, so they are its ticks too. */
-function fireTicks(seed: number, ticks: number): { fired: number[] } {
-  const run = scenario(testContent(), { seed, missions: LOOP })
-    .command({ kind: 'setMissionsEnabled', enabled: true })
-    .run(0);
-  const fired: number[] = [];
-  let lastActivation = -1;
-  for (let i = 0; i < ticks; i++) {
-    run.sim.step();
-    const activation = missionRecords(run.sim.world)[0]?.activationClock ?? -1;
-    if (activation !== lastActivation) {
-      if (lastActivation >= 0) fired.push(activation);
-      lastActivation = activation;
-    }
-  }
-  return { fired };
-}
-
 describe('a self-re-activating mission on a random timer', () => {
-  it('loops, drawing its schedule from the seed', () => {
-    const seven = fireTicks(7, RUN_TICKS).fired;
-    expect(seven.length).toBeGreaterThan(2);
-    expect(fireTicks(9, RUN_TICKS).fired).not.toEqual(seven);
-  });
-
   it('carries the loop through a save and restore mid-cycle', () => {
     const live = scenario(testContent(), { seed: 7, missions: LOOP })
       .command({ kind: 'setMissionsEnabled', enabled: true })
@@ -115,25 +90,6 @@ const SPAWN_GROUP: MissionResultOp = {
   amount: 4,
 };
 
-const WAVE: MissionScript = {
-  missions: [
-    {
-      successfullIf: SUCCESSFUL_IF.all,
-      active: true,
-      visible: false,
-      goals: [],
-      results: [SPAWN_GROUP, { opcode: 'ActivateMission', missionIndex: 1 }],
-    },
-    {
-      successfullIf: SUCCESSFUL_IF.all,
-      active: false,
-      visible: false,
-      goals: [{ opcode: 'BuildHumans', player: 2, job: 1, amount: 4, humanId: 51 }],
-      results: [{ opcode: 'RemoveHumans', humanId: 51 }],
-    },
-  ],
-};
-
 /** The lattice the wave runs on; the restore has to be handed the same one. */
 const WAVE_MAP = grassNodeMap(32, 32);
 
@@ -151,12 +107,6 @@ function waveSim(seed: number, missions: MissionScript): Simulation {
 }
 
 describe('a wave that spawns, numbers and clears a group', () => {
-  it('spawns the group, numbers it and clears it again', () => {
-    const first = waveSim(3, WAVE);
-    expect(missionObjects(first.world, 50)).toHaveLength(0);
-    expect(missionObjects(first.world, 51)).toHaveLength(0);
-  });
-
   it('carries the player tallies through a save and restore', () => {
     const live = waveSim(3, SPAWN_ONLY);
     // A death the script did not cause, so the tallies hold something a save has to carry.

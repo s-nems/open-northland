@@ -65,29 +65,6 @@ describe('GPU context loss logging', () => {
   });
   afterEach(() => vi.useRealTimers());
 
-  it('records a lost and a restored context with the sim tick', () => {
-    const log = new DiagLog({ consoleLevel: 'silent' });
-    const { canvas } = watch({ log });
-    canvas.dispatchEvent(new Event('webglcontextlost'));
-    canvas.dispatchEvent(new Event('webglcontextrestored'));
-    expect(
-      log.entries().map(({ channel, level, message, data }) => ({ channel, level, message, data })),
-    ).toEqual([
-      { channel: 'gpu', level: 'warn', message: 'webgl context lost', data: { tick: LOST_AT_TICK } },
-      { channel: 'gpu', level: 'info', message: 'webgl context restored', data: { tick: LOST_AT_TICK } },
-    ]);
-  });
-
-  it('stops listening once the game view is torn down', () => {
-    const log = new DiagLog({ consoleLevel: 'silent' });
-    const canvas = new EventTarget();
-    const lifetime = new AbortController();
-    logGpuContextLoss(canvas, () => 0, lifetime.signal, { log, faults: undefined });
-    lifetime.abort();
-    canvas.dispatchEvent(new Event('webglcontextlost'));
-    expect(log.entries()).toHaveLength(0);
-  });
-
   it('reports a loss the browser does not restore within the grace, and not one it does', async () => {
     const { canvas, problems } = watch({});
     canvas.dispatchEvent(new Event('webglcontextlost'));

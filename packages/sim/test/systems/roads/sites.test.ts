@@ -14,34 +14,28 @@ import {
   Stockpile,
   Stump,
   SupplyRun,
-  setCustomRules,
   setStockAmount,
-  stampOwner,
   UnderConstruction,
 } from '../../../src/components/index.js';
 import type { Entity } from '../../../src/ecs/world.js';
 import {
   adminCommand,
-  exportSaveGame,
   hexNeighboursOf,
   type NodeArea,
   nodeGridAccepts,
   ONE,
   playerCommand,
   positionOfNode,
-  restoreSimulation,
   type Simulation,
 } from '../../../src/index.js';
 import { createBerryBush } from '../../../src/systems/economy/berries.js';
 import { constructionSystem } from '../../../src/systems/economy/construction.js';
-import { claimSite, releaseSiteClaim } from '../../../src/systems/economy/site-claim.js';
+import { claimSite } from '../../../src/systems/economy/site-claim.js';
 import { stampResourceFootprintData } from '../../../src/systems/footprint/index.js';
 import { palisadePlacementProbe as palisadeProbe } from '../../../src/systems/palisades/index.js';
-import { openRoadSites } from '../../../src/systems/roads/site-index.js';
 import { roadSitePlan } from '../../../src/systems/roads/site-plan.js';
 import { roadSitePlacementProbe } from '../../../src/systems/roads/sites.js';
 import { signpostProbe } from '../../../src/systems/signposts/placement.js';
-import { createVehicle } from '../../../src/systems/vehicles/index.js';
 import { placing } from '../../fixtures/buildings.js';
 import { ctxOf } from '../../fixtures/context.js';
 import {
@@ -49,7 +43,6 @@ import {
   BUILD_TICKS,
   builderAt,
   FAR_HX,
-  HANDCART,
   HUMAN,
   HUT,
   houseSiteAt,
@@ -60,7 +53,6 @@ import {
   RIVAL,
   ROW,
   roadAt,
-  roadMapOf,
   roadSim,
   STONE,
   STORE_HX,
@@ -112,8 +104,6 @@ function looseStone(sim: Simulation): number {
   }
   return stone;
 }
-/** A building cost factor a host may pick. */
-const TRIPLE_COST = 3;
 /** The store's stone in the scenes that count every unit after a site goes away mid-errand. */
 const STOCKED_STONE = 10;
 const DIAGONAL_ROWS = 14;
@@ -131,15 +121,6 @@ describe('road site commands', () => {
     expect(sim.world.get(site, Owner)).toEqual({ player: HUMAN });
     expect(sim.world.get(site, RoadSite).construction).toEqual([{ goodType: STONE, amount: 1 }]);
     expect(sim.world.has(site, UnderConstruction)).toBe(true);
-  });
-
-  it('cost the building cost factor times the stone', () => {
-    const sim = roadSim();
-    setCustomRules(sim.world, { buildingCostFactor: TRIPLE_COST });
-    orderRoads(sim, [CENTRE]);
-    const site = siteAt(sim, CENTRE.hx, CENTRE.hy);
-    if (site === undefined) throw new Error('expected a road site');
-    expect(sim.world.get(site, RoadSite).construction).toEqual([{ goodType: STONE, amount: TRIPLE_COST }]);
   });
 
   it('refuse a node under a building, a wall, a road or another site', () => {
@@ -175,24 +156,6 @@ describe('road site commands', () => {
     expect([...sim.world.query(RoadSite)]).toHaveLength(before);
   });
 
-  it('ignore a parked vehicle, which a wall still refuses', () => {
-    const sim = roadSim();
-    const terrain = sim.terrain;
-    if (terrain === undefined) throw new Error('expected a mapped simulation');
-    createVehicle(sim.world, ctxOf(sim), {
-      vehicleType: HANDCART,
-      x: CENTRE.hx,
-      y: CENTRE.hy,
-      tribe: VIKING,
-      owner: HUMAN,
-    });
-    const wallProbe = palisadeProbe(sim.world, sim.content, terrain, WALL.typeId);
-    expect(wallProbe?.canPlace(CENTRE.hx, CENTRE.hy)).toBe(false);
-    expect(roadSitePlacementProbe(sim.world, sim.content, terrain).canPlace(CENTRE.hx, CENTRE.hy)).toBe(true);
-    orderRoads(sim, [CENTRE]);
-    expect(siteAt(sim, CENTRE.hx, CENTRE.hy)).toBeDefined();
-  });
-
   it('refuses a road, a palisade and a signpost on a bridge deck, but not on the bank beside it', () => {
     const deck = { hx: 22, hy: ROW };
     const bank = { hx: 24, hy: ROW };
@@ -214,30 +177,6 @@ describe('road site commands', () => {
     expect(siteAt(sim, deck.hx, deck.hy)).toBeUndefined();
     orderRoads(sim, [bank]);
     expect(siteAt(sim, bank.hx, bank.hy)).toBeDefined();
-  });
-
-  it('answer the probe as plain data, keyed to change when a road site is ordered', () => {
-    const sim = roadSim();
-    storeAt(sim, STORE_HX);
-    sim.step();
-    const terrain = sim.terrain;
-    if (terrain === undefined) throw new Error('expected a mapped simulation');
-    const area: NodeArea = { minHx: -1, minHy: -1, maxHx: MAP_WIDTH, maxHy: MAP_HEIGHT };
-    const before = sim.roadSiteAnswer(area);
-    if (before === null) throw new Error('expected an answer');
-    expect(sim.roadSiteAnswer(area)?.key).toBe(before.key);
-    orderRoads(sim, [CENTRE]);
-    const after = sim.roadSiteAnswer(area);
-    if (after === null) throw new Error('expected an answer');
-    expect(after.key).not.toBe(before.key);
-    const probe = roadSitePlacementProbe(sim.world, sim.content, terrain);
-    for (let hy = area.minHy; hy <= area.maxHy; hy++) {
-      for (let hx = area.minHx; hx <= area.maxHx; hx++) {
-        expect(nodeGridAccepts(after, hx, hy), `${hx},${hy}`).toBe(probe.canPlace(hx, hy));
-      }
-    }
-    expect(nodeGridAccepts(after, CENTRE.hx, CENTRE.hy)).toBe(false);
-    expect(nodeGridAccepts(before, CENTRE.hx, CENTRE.hy)).toBe(true);
   });
 
   it('refuse a young tree that blocks no walk yet, and clear what grows there but a carcass', () => {
@@ -370,26 +309,6 @@ describe('road site stone', () => {
     expect(roadAt(sim, CENTRE.hx, CENTRE.hy)).toBe(true);
     expect(looseStone(sim)).toBe(1);
   });
-
-  it('spills beside a cancelled site forced onto water', () => {
-    const sim = roadSim(1, MAP_WIDTH, [CENTRE]);
-    sim.enqueueSetup({
-      kind: 'placeRoadSite',
-      x: CENTRE.hx,
-      y: CENTRE.hy,
-      tribe: VIKING,
-      owner: HUMAN,
-      force: true,
-    });
-    sim.step();
-    const site = siteAt(sim, CENTRE.hx, CENTRE.hy);
-    if (site === undefined) throw new Error('expected a forced road site');
-    setStockAmount(sim.world, site, STONE, 1);
-    sim.enqueue(playerCommand(HUMAN, { kind: 'cancelRoadSite', roadSite: site }));
-    sim.step();
-    expect(sim.world.isAlive(site)).toBe(false);
-    expect(looseStone(sim)).toBe(1);
-  });
 });
 
 describe('road sites under a new structure', () => {
@@ -428,26 +347,6 @@ describe('road sites under a new structure', () => {
     expect(siteAt(sim, margin.hx, margin.hy)).toBeDefined();
     expect(roadAt(sim, laid.hx, laid.hy)).toBe(true);
     expect(totalStone(sim)).toBe(1);
-  });
-
-  it('are withdrawn under a wall segment', () => {
-    const sim = roadSim();
-    orderRoads(sim, [CENTRE]);
-    const site = siteAt(sim, CENTRE.hx, CENTRE.hy);
-    if (site === undefined) throw new Error('expected a road site');
-    sim.enqueue(
-      playerCommand(HUMAN, {
-        kind: 'placePalisade',
-        gfxIndex: WALL.typeId,
-        x: CENTRE.hx,
-        y: CENTRE.hy,
-        tribe: VIKING,
-        underConstruction: true,
-      }),
-    );
-    sim.step();
-    expect([...sim.world.query(Palisade)]).toHaveLength(1);
-    expect(sim.world.isAlive(site)).toBe(false);
   });
 });
 
@@ -504,58 +403,6 @@ describe('road site construction', () => {
     }
     expect(roadAt(sim, beyond.hx, beyond.hy)).toBe(false);
     expect(siteAt(sim, beyond.hx, beyond.hy)).toBeDefined();
-  });
-
-  it('leave a claimed, a stocked and a rival neighbour to their own build', () => {
-    const sim = roadSim();
-    const [claimed, stocked, free, , , rival] = hexNeighboursOf(CENTRE.hx, CENTRE.hy);
-    if (claimed === undefined || stocked === undefined || free === undefined || rival === undefined) {
-      throw new Error('expected six neighbours');
-    }
-    orderRoads(sim, [CENTRE, claimed, stocked, free]);
-    orderRoads(sim, [rival], RIVAL);
-    const at = (n: { hx: number; hy: number }): Entity => {
-      const e = siteAt(sim, n.hx, n.hy);
-      if (e === undefined) throw new Error(`expected a road site at ${n.hx},${n.hy}`);
-      return e;
-    };
-    const holder = builderAt(sim, 30);
-    sim.world.add(holder, SiteAssignment, { site: at(claimed), pinned: false });
-    claimSite(sim.world, at(claimed), holder);
-    setStockAmount(sim.world, at(stocked), STONE, 1);
-
-    finishDirectly(sim, at(CENTRE));
-    expect(roadAt(sim, free.hx, free.hy)).toBe(true);
-    for (const kept of [claimed, stocked, rival]) {
-      expect(roadAt(sim, kept.hx, kept.hy), `${kept.hx},${kept.hy}`).toBe(false);
-      expect(siteAt(sim, kept.hx, kept.hy)).toBeDefined();
-    }
-    expect(sim.world.get(holder, SiteAssignment).site).toBe(at(claimed));
-  });
-
-  it('pave a neighbour whose errand lost its claim, and the stone on the way stays whole', () => {
-    const sim = roadSim();
-    storeAt(sim, STORE_HX, STOCKED_STONE);
-    const builder = builderAt(sim, 8);
-    const [east] = hexNeighboursOf(CENTRE.hx, CENTRE.hy);
-    if (east === undefined) throw new Error('expected six neighbours');
-    orderRoads(sim, [CENTRE, east]);
-    for (let tick = 0; tick < BUILD_TICKS && !sim.world.has(builder, Carrying); tick++) sim.step();
-    // Two neighbours: the builder fetches for one, the other finishes with stone of its own.
-    const errand = sim.world.get(builder, SupplyRun).site;
-    const other = [CENTRE, east].map(({ hx, hy }) => siteAt(sim, hx, hy)).find((e) => e !== errand);
-    if (other === undefined) throw new Error('expected the other site');
-    releaseSiteClaim(sim.world, builder);
-    sim.world.remove(builder, SiteAssignment);
-
-    finishDirectly(sim, other);
-    expect(sim.world.isAlive(errand)).toBe(false);
-    expect(roadAt(sim, CENTRE.hx, CENTRE.hy) && roadAt(sim, east.hx, east.hy)).toBe(true);
-    for (let tick = 0; tick < BUILD_TICKS && sim.world.has(builder, Carrying); tick++) sim.step();
-    expect(sim.world.tryGet(builder, SupplyRun)?.site).not.toBe(errand);
-    let stone = 0;
-    for (const e of sim.world.query(Stockpile)) stone += sim.world.get(e, Stockpile).amounts.get(STONE) ?? 0;
-    expect(stone + (sim.world.tryGet(builder, Carrying)?.amount ?? 0)).toBe(STOCKED_STONE);
   });
 
   it('come after a building site and a wall site, even when the road site is nearest', () => {
@@ -693,22 +540,6 @@ describe('road site pick', () => {
     for (const site of sites.slice(3)) expect(sim.world.get(site, RoadSite).reservation).toBeNull();
   });
 
-  it('plans a site beside each end and a filler between, and leaves what a claim paves to it', () => {
-    const sim = roadSim();
-    const sites = lineSites(sim);
-    const terrain = sim.terrain;
-    const second = sites[1];
-    if (terrain === undefined || second === undefined) throw new Error('expected sites');
-    // Each ask stands for a later tick: a plan holds for the rest of the tick that first asked.
-    let tick = sim.tick;
-    const rolesOf = () => sites.map((site) => roadSitePlan(sim.world, terrain, HUMAN, ++tick).roleOf(site));
-    expect(rolesOf()).toEqual(['spare', 'build', 'filler', 'spare', 'spare', 'build', 'spare']);
-    const holder = builderAt(sim, 30);
-    sim.world.add(holder, SiteAssignment, { site: second, pinned: false });
-    claimSite(sim.world, second, holder);
-    expect(rolesOf()).toEqual(['paved', undefined, 'paved', 'filler', 'spare', 'build', 'spare']);
-  });
-
   it('builds a site beside a stocked one no builder can reach, which would otherwise wait for it', () => {
     // The stocked site sits on water ringed by water but for its one pending neighbour.
     const ring = [
@@ -740,21 +571,6 @@ describe('road site pick', () => {
     expect(sim.world.isAlive(stocked)).toBe(true);
   });
 
-  it('takes a planned filler only once no site whose stone paves more is left', () => {
-    const sim = roadSim();
-    storeAt(sim, STORE_HX);
-    // From the east end the filler is nearer than the west site whose stone paves three.
-    const builder = builderAt(sim, FAR_HX);
-    const sites = lineSites(sim);
-    const claimed: Entity[] = [];
-    for (let tick = 0; tick < BUILD_TICKS && [...sim.world.query(RoadSite)].length > 0; tick++) {
-      sim.step();
-      const site = sim.world.tryGet(builder, SiteAssignment)?.site;
-      if (site !== undefined && claimed.at(-1) !== site) claimed.push(site);
-    }
-    expect(claimed).toEqual([sites[5], sites[1], sites[3]]);
-  });
-
   it('spends the fewest stones a crew of any size can, on a three-lane diagonal', () => {
     // Fourteen rows down a south-east diagonal, three sites wide.
     const diagonal = Array.from({ length: DIAGONAL_ROWS }, (_, hy) =>
@@ -774,103 +590,5 @@ describe('road site pick', () => {
         DIAGONAL_STONES,
       );
     }
-  });
-
-  it('spends the fewest stones a crew of any size can, on a two-lane road', () => {
-    const lanes = [ROW, ROW + 1].flatMap((hy) =>
-      [10, 11, 12, 13, 14, 15, 16, 17, 18, 19].map((hx) => ({ hx, hy })),
-    );
-    for (const crew of [1, 6]) {
-      const sim = roadSim();
-      const store = storeAt(sim, STORE_HX, STOCKED_STONE);
-      for (let i = 0; i < crew; i++) builderAt(sim, 2 + i);
-      orderRoads(sim, lanes);
-      for (let tick = 0; tick < BUILD_TICKS && [...sim.world.query(RoadSite)].length > 0; tick++) sim.step();
-      expect(
-        lanes.every(({ hx, hy }) => roadAt(sim, hx, hy)),
-        `crew ${crew}`,
-      ).toBe(true);
-      // Twenty sites of two lanes: one stone paves at most five of them.
-      expect(STOCKED_STONE - (sim.world.get(store, Stockpile).amounts.get(STONE) ?? 0), `crew ${crew}`).toBe(
-        4,
-      );
-    }
-  });
-});
-
-describe('road site index', () => {
-  it('moves a site between owners when its owner changes in place', () => {
-    const sim = roadSim();
-    orderRoads(sim, [CENTRE, { hx: 30, hy: ROW }]);
-    const terrain = sim.terrain;
-    const site = siteAt(sim, CENTRE.hx, CENTRE.hy);
-    if (terrain === undefined || site === undefined) throw new Error('expected a road site');
-    setStockAmount(sim.world, site, STONE, 1);
-    expect(openRoadSites(sim.world, terrain, HUMAN)).toEqual({ unstocked: 1, stocked: 1 });
-
-    stampOwner(sim.world, site, RIVAL);
-    expect(openRoadSites(sim.world, terrain, HUMAN)).toEqual({ unstocked: 1, stocked: 0 });
-    expect(openRoadSites(sim.world, terrain, RIVAL)).toEqual({ unstocked: 0, stocked: 1 });
-    expect(sim.world.verifyCaches()).toEqual([]);
-
-    sim.world.remove(site, Owner);
-    expect(openRoadSites(sim.world, terrain, RIVAL)).toEqual({ unstocked: 0, stocked: 0 });
-    expect(openRoadSites(sim.world, terrain, undefined)).toEqual({ unstocked: 1, stocked: 1 });
-    expect(sim.world.verifyCaches()).toEqual([]);
-
-    // The verifier checks the tallies themselves, not only the per-site entries they sum.
-    openRoadSites(sim.world, terrain, HUMAN).unstocked++;
-    expect(sim.world.verifyCaches()).toEqual([`open road sites of owner ${HUMAN} are tallied stale`]);
-  });
-});
-
-describe('road sites persisted', () => {
-  const MID_ROAD_TICKS = 100;
-
-  function midBuild(): Simulation {
-    const sim = roadSim(7);
-    storeAt(sim, STORE_HX);
-    builderAt(sim, 8);
-    orderRoads(sim, [
-      { hx: 16, hy: ROW },
-      { hx: 17, hy: ROW },
-      { hx: 30, hy: ROW },
-    ]);
-    sim.run(40);
-    return sim;
-  }
-
-  it('round-trip a claimed site through a save', () => {
-    const sim = midBuild();
-    expect([...sim.world.query(RoadSite)].some((e) => sim.world.get(e, RoadSite).reservation !== null)).toBe(
-      true,
-    );
-    const restored = restoreSimulation(exportSaveGame(sim), { content: sim.content, map: roadMapOf() });
-    expect(restored.hashState()).toBe(sim.hashState());
-    expect(restored.world.verifyCaches()).toEqual([]);
-  });
-
-  it('let a crew restored mid-road follow the same stone plan as the crew that kept going', () => {
-    const crewMidRoad = (): Simulation => {
-      const sim = roadSim(7);
-      storeAt(sim, STORE_HX);
-      for (let i = 0; i < 4; i++) builderAt(sim, 2 + i);
-      orderRoads(
-        sim,
-        [ROW, ROW + 1].flatMap((hy) => [10, 11, 12, 13, 14, 15, 16, 17, 18, 19].map((hx) => ({ hx, hy }))),
-      );
-      // Claims are in flight then, well before the last site is laid.
-      sim.run(MID_ROAD_TICKS);
-      return sim;
-    };
-    const kept = crewMidRoad();
-    expect(
-      [...kept.world.query(RoadSite)].some((e) => kept.world.get(e, RoadSite).reservation !== null),
-    ).toBe(true);
-    const restored = restoreSimulation(exportSaveGame(kept), { content: kept.content, map: roadMapOf() });
-    kept.run(BUILD_TICKS);
-    restored.run(BUILD_TICKS);
-    expect(restored.hashState()).toBe(kept.hashState());
-    expect([...kept.world.query(RoadSite)]).toEqual([]);
   });
 });

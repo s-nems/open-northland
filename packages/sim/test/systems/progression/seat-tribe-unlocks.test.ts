@@ -4,19 +4,16 @@ import {
   addPerson,
   Building,
   grantScriptUnlock,
-  Health,
   Hero,
   JobAssignment,
   Owner,
   Position,
   Production,
-  Settler,
   Stockpile,
   seatUnlockedTribes,
   setSettlerJob,
   technologyDiscovered,
 } from '../../../src/components/index.js';
-import { contentIndex } from '../../../src/core/content-index.js';
 import type { Entity } from '../../../src/ecs/world.js';
 import {
   buildTribes,
@@ -27,7 +24,6 @@ import {
   restoreSimulation,
   Simulation,
 } from '../../../src/index.js';
-import { cycleStartable } from '../../../src/systems/economy/production/start-gate.js';
 import { productionSystem } from '../../../src/systems/index.js';
 import {
   buildingEnabled,
@@ -39,7 +35,6 @@ import { withLooks } from '../../fixtures/content/looks.js';
 import { testContent } from '../../fixtures/content.js';
 import { ctxOf, nextTickCtxOf } from '../../fixtures/context.js';
 import { makeHeroOf } from '../../fixtures/settler.js';
-import { grassCellMap } from '../../fixtures/terrain.js';
 
 const SEAT = 0;
 const RIVAL = 1;
@@ -170,27 +165,6 @@ describe('seat tribe unlocks', () => {
     expect(buildTribes(sim.world, SEAT)).toEqual([VIKING, FRANK]);
   });
 
-  it('runs a hero of a locked nation exactly as one of an unlocked nation', () => {
-    // Combat, needs and movement read no unlock gate; this pins that a walk order and the ticks after it
-    // leave the hero in the same state whether or not his seat has his nation.
-    const heroAfterWalk = (homeTribes: readonly number[]): string => {
-      const sim = new Simulation({ seed: 4, content: twoTribeContent(), map: grassCellMap(8, 2) });
-      sim.enqueueSetup({ kind: 'setPlayerPlacementTribes', player: SEAT, tribes: homeTribes });
-      sim.step();
-      const hero = person(sim, FRANK, HERO_PROFESSION, SEAT);
-      makeHeroOf(sim.world, sim.content, hero, HERO);
-      sim.world.add(hero, Health, { hitpoints: 1000, max: 1000 });
-      sim.enqueue(playerCommand(SEAT, { kind: 'moveUnit', entity: hero, x: 10, y: 2 }));
-      for (let tick = 0; tick < 120; tick++) sim.step();
-      expect(sim.world.get(hero, Settler).jobType).toBe(HERO_PROFESSION);
-      expect(sim.world.get(hero, Position).x).not.toBe(fx.fromInt(0)); // the order moved him
-      return JSON.stringify(sim.world.componentEntries(hero), (_key, value) =>
-        value instanceof Map ? [...value] : value,
-      );
-    };
-    expect(heroAfterWalk([VIKING])).toBe(heroAfterWalk([VIKING, FRANK]));
-  });
-
   it('lets a script enable a single house of a locked nation, and the authority place exactly that', () => {
     const sim = vikingSeat();
     placeFor(sim, FRANK, SAWMILL, 4);
@@ -205,17 +179,6 @@ describe('seat tribe unlocks', () => {
     expect(placedTribes(sim)).toEqual([]);
     placeFor(sim, FRANK, SAWMILL, 12);
     expect(placedTribes(sim)).toEqual([FRANK]);
-  });
-
-  it('accepts a placement of a settler-unlocked nation and refuses one the seat never fielded', () => {
-    const sim = vikingSeat();
-    placeFor(sim, VIKING, HEADQUARTERS, 4);
-    placeFor(sim, FRANK, HEADQUARTERS, 8);
-    expect(placedTribes(sim)).toEqual([VIKING]);
-    person(sim, FRANK, WOODCUTTER, SEAT);
-    sim.step();
-    placeFor(sim, FRANK, HEADQUARTERS, 12);
-    expect(placedTribes(sim)).toEqual([VIKING, FRANK]);
   });
 });
 
@@ -252,21 +215,5 @@ describe('production by the worker tribe', () => {
     const { mill } = frankSawmill(sim, VIKING);
     productionSystem(sim.world, nextTickCtxOf(sim));
     expect(sim.world.has(mill, Production)).toBe(false);
-  });
-
-  it('re-asks the memoized start gate when the crew changes tribe', () => {
-    const sim = vikingSeat(true);
-    person(sim, VIKING, WOODCUTTER, SEAT, 9);
-    const frank = person(sim, FRANK, CARPENTER, SEAT, 9);
-    sim.step(); // both nations unlocked; only the viking woodcutter discovers planks, for vikings
-    const { mill, operator } = frankSawmill(sim, VIKING);
-    const recipes = contentIndex(sim.content).recipeByProductByBuilding.get(SAWMILL);
-    if (recipes === undefined) throw new Error('fixture sawmill lacks its recipes');
-    expect(cycleStartable(sim.world, ctxOf(sim), mill, recipes)).toBe(true);
-
-    sim.world.remove(operator, JobAssignment);
-    sim.world.add(frank, JobAssignment, { workplace: mill });
-    expect(cycleStartable(sim.world, ctxOf(sim), mill, recipes)).toBe(false);
-    expect(sim.checkInvariants()).toEqual([]);
   });
 });

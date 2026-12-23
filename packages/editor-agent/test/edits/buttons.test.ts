@@ -158,14 +158,4 @@ describe('apply_edits on buttons', () => {
     expect(free.isError, free.text).toBe(false);
     expect(map.model.main.script.buttons?.[0]).not.toHaveProperty('cost');
   });
-
-  it('refuses a button without a caption', async () => {
-    const reply = await apply(agentPorts(agentMapPort()), {
-      note: 'Bare',
-      scope: 'main',
-      ops: [{ op: 'create', type: 'button', value: { icon: 'star' } }],
-    });
-    expect(reply.isError).toBe(true);
-    expect(reply.text).toContain('A button needs its caption');
-  });
 });

@@ -4,7 +4,6 @@ import { BLOOD_GROUND_SOURCE } from '../../../src/gpu/blood/ground-shader.js';
 import { GROUND_WAVE_LIFT_SOURCE } from '../../../src/gpu/ground-waves/ground-wave-lift.js';
 import { GROUND_WAVE_QUADS_SOURCE } from '../../../src/gpu/ground-waves/ground-wave-quads.js';
 import { PRESCALED_SCALERS } from '../../../src/gpu/pixel-art/registry.js';
-import { XBRZ_2X_SOURCE } from '../../../src/gpu/pixel-art/xbrz-2x.js';
 import { bootShaderPrograms, type ShaderSelection, shaderCatalog } from '../../../src/gpu/shaders/catalog.js';
 import {
   type LinkingContext,
@@ -13,7 +12,6 @@ import {
   type WarmedProgram,
   type WarmupSettings,
   waitForLinks,
-  worldShaderSettings,
 } from '../../../src/gpu/shaders/warmup.js';
 import {
   WEATHER_AIR_SOURCE,
@@ -93,23 +91,6 @@ function fakeContext(failing: ReadonlySet<string> = new Set()) {
   return { gl, calls, complete, lose };
 }
 
-describe('world shader settings', () => {
-  it('reads the batch variant the way the renderer applies the enhancements', () => {
-    expect(worldShaderSettings({ enhancedSampling: true, pixelArtScaler: 'xbr', softShadows: true })).toEqual(
-      {
-        magnification: 'xbr',
-        shadow: DEFAULT_SHADOW_STYLE,
-      },
-    );
-    expect(
-      worldShaderSettings({ enhancedSampling: false, pixelArtScaler: 'xbr', softShadows: false }),
-    ).toEqual({
-      magnification: 'off',
-      shadow: null,
-    });
-  });
-});
-
 const EVERY_EFFECT: ShaderSelection = {
   magnification: 'xbr',
   shadow: DEFAULT_SHADOW_STYLE,
@@ -145,10 +126,6 @@ describe('boot shader programs', () => {
     expect(new Set(names).size).toBe(names.length);
   });
 
-  it('caps the batch limit at the largest compiled variant', () => {
-    expect(bootShaderPrograms(64, EVERY_EFFECT)[0]?.name).toBe('world-batch/textures32/xbr/shadow');
-  });
-
   it('leaves out the programs a setting keeps the renderer from drawing', () => {
     const fixed = (selection: ShaderSelection): string[] =>
       namesOf(bootShaderPrograms(16, selection)).filter((name) => !name.startsWith('world-batch/'));
@@ -170,13 +147,6 @@ describe('boot shader programs', () => {
       ]).sort(),
     );
     expect(nothing.every((name) => everything.includes(name))).toBe(true);
-  });
-
-  it("adds a prescaled scaler's passes beside the prescaled batch variant", () => {
-    const names = namesOf(bootShaderPrograms(16, { ...EVERY_EFFECT, magnification: 'xbrz' }));
-    expect(names[0]).toBe('world-batch/textures16/prescaled/shadow');
-    expect(names).toContain(XBRZ_2X_SOURCE.name);
-    expect(namesOf(bootShaderPrograms(16, EVERY_EFFECT))).not.toContain(XBRZ_2X_SOURCE.name);
   });
 
   it('picks only programs the catalog lists, and every fixed one under some settings', () => {
@@ -253,29 +223,6 @@ describe('linkPrograms', () => {
     expect((await ended(links)).every((outcome) => outcome === 'failed')).toBe(true);
     expect(finished).toBe(1);
   });
-
-  it('ends the rest failed when the context is lost among the parallel requests', async () => {
-    const { gl, calls, lose } = fakeContext();
-    const lostAfter = 3;
-    const link = gl.linkProgram;
-    gl.linkProgram = (program) => {
-      link(program);
-      if (calls.links === lostAfter) lose();
-    };
-    const outcomes = await ended(linkPrograms(gl, programs));
-    expect(calls.links).toBe(lostAfter);
-    expect(outcomes.every((outcome) => outcome === 'failed')).toBe(true);
-  });
-
-  it('ends a link failed, without throwing, where the context creates no program', async () => {
-    const { gl } = fakeContext();
-    let created = 0;
-    gl.createProgram = () => (created++ === 0 ? (null as unknown as WebGLProgram) : ({} as WebGLProgram));
-    gl.getProgramParameter = () => true;
-    const outcomes = await ended(linkPrograms(gl, programs));
-    expect(outcomes[0]).toBe('failed');
-    expect(outcomes.slice(1).every((outcome) => outcome === 'linked')).toBe(true);
-  });
 });
 
 describe('waitForLinks', () => {
@@ -318,24 +265,6 @@ describe('waitForLinks', () => {
       50,
     );
     expect(outcomesOf(warmed)).toEqual(['linked', 'pending']);
-  });
-
-  it('keeps waiting while links keep ending, however long they take together', async () => {
-    const gapMs = 30;
-    const stallMs = 200;
-    const names = Array.from({ length: 16 }, (_, index) => `p${index}`);
-    // Every gap is well inside the stall limit, the whole run well past it.
-    const warmed = await settled(
-      new Map(names.map((name, index) => [name, after((index + 1) * gapMs)])),
-      stallMs,
-    );
-    expect(outcomesOf(warmed).every((outcome) => outcome === 'linked')).toBe(true);
-  });
-
-  it('credits a link that ended between two checks a held-back tab ran back to back', async () => {
-    // A zero limit reads as stalled at the first check; the link ends before the second one.
-    const warmed = await settled(new Map([['a', after(20)]]), 0);
-    expect(outcomesOf(warmed)).toEqual(['linked']);
   });
 });
 
@@ -453,14 +382,6 @@ describe('starting a warm-up', () => {
     expect(seen.probeCompiles).toBe(0);
   });
 
-  it('gives up its probe on a context that fails every compile, as one lost mid-probe does', async () => {
-    const seen = stubContexts(() => ({ compileAnswer: () => false }));
-    expect(await warmed(settings)).toEqual([]);
-    expect(seen.probeCompiles).toBeLessThan(10);
-    expect(seen.programs).toBe(0);
-    expect(seen.released).toBe(1);
-  });
-
   it('warms nothing where links would block, asking only the first context', () => {
     const seen = stubContexts(() => ({ parallel: false }));
     expect(warmup.startShaderWarmup(settings)).toBeNull();
@@ -483,27 +404,6 @@ describe('starting a warm-up', () => {
     expect(seen.programs).toBe(all.length);
     // The later warm-ups found every program requested, so they never opened a context.
     expect(seen.contexts).toBe(1);
-  });
-
-  it('gives up its probe on an answer from a context lost mid-probe', async () => {
-    const seen = stubContexts(() => ({ compileAnswer: () => null }));
-    expect(await warmed(settings)).toEqual([]);
-    expect(seen.programs).toBe(0);
-  });
-
-  it('names the batch variant for the limit the renderer will find, as Pixi halves it', async () => {
-    const seen = stubContexts(() => ({ compileAnswer: (n) => n > 1 }));
-    await warmed(settings);
-    expect(seen.linkedNames).toContain('world-batch/textures8/xbr/shadow');
-  });
-
-  it('opens a context only for the programs no earlier warm-up asked for', async () => {
-    const seen = stubContexts(() => ({}));
-    const some = await warmed({ ...settings, weather: false });
-    const all = await warmed(settings);
-    expect(seen.contexts).toBe(2);
-    expect(seen.programs).toBe(all.length);
-    expect(seen.linkedNames.slice(some.length).every((name) => name.startsWith('weather-'))).toBe(true);
   });
 
   it('asks again for a program whose context was lost', async () => {

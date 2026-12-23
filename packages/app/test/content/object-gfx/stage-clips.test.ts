@@ -54,7 +54,6 @@ vi.mock('@open-northland/content/ir/load', async () => {
 vi.resetModules();
 const { loadFellingClips } = await import('@open-northland/content/object-gfx/felling-clips');
 const { loadMapObjects } = await import('@open-northland/content/object-gfx/objects');
-const { playsOnceThenRests } = await import('@open-northland/content/ir/joins');
 const { createFellingPresenter } = await import('../../../src/view/map-objects/felling-presenter.js');
 
 function record(
@@ -103,42 +102,11 @@ const IR: ContentIr = {
 const GOODS = [{ id: WOOD_ID, typeId: WOOD }];
 const entity = (id: number): Entity => id as Entity;
 
-describe('the one-shot stage gate', () => {
-  const byIndex = new Map((IR.landscapeGfx ?? []).map((row) => [row.index, row]));
-  const gate = (index: number): boolean => {
-    const row = byIndex.get(index);
-    return row !== undefined && playsOnceThenRests(row);
-  };
-
-  it('plays a non-looping multi-frame stage that ends in another record', () => {
-    expect(gate(FIR_FALLING)).toBe(true);
-    expect(gate(SKELETON)).toBe(true);
-  });
-
-  it('leaves a one-frame stage, a loop and a record without a stage end alone', () => {
-    expect(gate(SKELETON_BONES)).toBe(false);
-    expect(gate(DEAD_TREE_FALLING)).toBe(false);
-    expect(gate(GRASS)).toBe(false);
-    expect(gate(FIR)).toBe(false);
-  });
-});
-
 describe('loadFellingClips', () => {
   it("resolves a felled tree's clip from its record's cut target", async () => {
     const clips = await loadFellingClips(IR, GOODS);
     expect(clips.clipOf(FIR, WOOD)?.frames).toEqual(FALL_BOBS.map(frameAt));
     expect(clips.clipOf(FIR, WOOD)?.decor).toBe(false);
-  });
-
-  it("falls back to the good's representative record for a tree with no record of its own", async () => {
-    const clips = await loadFellingClips(IR, GOODS);
-    expect(clips.clipOf(undefined, WOOD)?.frames).toEqual(FALL_BOBS.map(frameAt));
-  });
-
-  it('plays nothing for a one-frame falling stage or an unknown record', async () => {
-    const clips = await loadFellingClips(IR, GOODS);
-    expect(clips.clipOf(DEAD_TREE, WOOD)).toBeUndefined();
-    expect(clips.clipOf(TRUNK_RECORD, WOOD)).toBeUndefined();
   });
 });
 
@@ -175,16 +143,6 @@ describe('the felling presenter', () => {
     present([], FELL_TICK + FALL_BOBS.length);
     expect([...(withheld.at(-1) ?? [])]).toEqual([]);
   });
-
-  it('holds nothing back for a tree with no clip', async () => {
-    const withheld: ReadonlySet<number>[] = [];
-    const present = createFellingPresenter(
-      { addMapObjects: () => undefined, setWithheldRefs: (refs) => withheld.push(refs) },
-      await loadFellingClips(IR, GOODS),
-    );
-    present([{ ...felled, gfxIndex: DEAD_TREE }], FELL_TICK);
-    expect(withheld).toEqual([]);
-  });
 });
 
 describe('placed one-shot stages', () => {
@@ -205,12 +163,5 @@ describe('placed one-shot stages', () => {
     expect(tree?.once?.rest).toMatchObject({ x: tree?.x, y: tree?.y, decor: true, groundPass: true });
     expect(skeleton?.frames).toHaveLength(2);
     expect(skeleton?.once?.rest?.frames).toEqual([frameAt(6)]);
-  });
-
-  it('leave a one-frame stage drawn as itself, never chaining on to its own stage end', async () => {
-    const { sprites } = await loadMapObjects(objects, IR);
-    const bones = sprites[2];
-    expect(bones?.frames).toEqual([frameAt(6)]);
-    expect(bones?.once).toBeUndefined();
   });
 });

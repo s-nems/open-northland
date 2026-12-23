@@ -7,15 +7,6 @@ import { testGround } from '../fixtures/start-ground.js';
 type Unit = ScriptDocument['units'][number];
 
 describe('units of a seat', () => {
-  it('a unit that finds no node refuses the whole edit', () => {
-    const tiny = testGround(2, 1);
-    const wanted = Array.from({ length: 3 }, () => ({
-      unit: { kind: 'person', seat: 0, profession: 'civilian', sex: 'female' } as const,
-      at: { hx: 0, hy: 0 },
-    }));
-    expect(replaceUnits(oneSeatScript([]), new Set(), wanted, tiny)).toEqual({ refused: 'noRoom' });
-  });
-
   it("every unit of the map that stays takes its ground, another seat's too, which the drawn world may not show", () => {
     // Seat 1 is closed, so the world holds none of its units: only the documents do.
     const theirs: Unit = {

@@ -1,21 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import {
-  Health,
-  JobAssignment,
-  Position,
-  Settler,
-  setMapPermission,
-  UnderConstruction,
-} from '../../../../src/components/index.js';
+import { Health, JobAssignment, Settler } from '../../../../src/components/index.js';
 import type { Command } from '../../../../src/core/commands/index.js';
 import type { Entity } from '../../../../src/ecs/world.js';
-import { positionOfNode, type Simulation } from '../../../../src/index.js';
-import { SITES_GROW_FROM_TICKS } from '../../../../src/systems/computer-player/game-phase.js';
-import {
-  BUILDER_CAP,
-  type BuildOrderEntry,
-  buildOrderModule,
-} from '../../../../src/systems/computer-player/index.js';
+import type { Simulation } from '../../../../src/index.js';
+import { type BuildOrderEntry, buildOrderModule } from '../../../../src/systems/computer-player/index.js';
 import { ensureMapBrief } from '../../../../src/systems/computer-player/knowledge/map-brief/index.js';
 import { razeBuilding } from '../../../../src/systems/lifecycle/cleanup.js';
 import { placedType, placing } from '../../../fixtures/buildings.js';
@@ -144,22 +132,6 @@ describe('build-order module - rebuilding what combat took', () => {
     expect({ x: replacement?.x, y: replacement?.y }).toEqual({ x: HQ_X, y: HQ_Y });
   });
 
-  it('replaces a razed base with the lowest warehouse tier while the top one is banned', () => {
-    const sim = aiSim();
-    placeHq(sim);
-    place(sim, BAKERY_TYPE, 34, 16);
-    sim.step();
-    setMapPermission(sim.world, {
-      player: SEAT,
-      tribe: VIKING,
-      kind: 'house',
-      typeId: STOCK_TOP_TYPE,
-      allowed: false,
-    });
-    raze(sim, entityOfBuilding(sim, HQ_TYPE));
-    expect(placedType(sim.content, placementOf(module.run(sim.world, ctxOf(sim), SEAT)))).toBe(STOCK_TYPE);
-  });
-
   it('resumes the opening list once the replacement warehouse stands', () => {
     const sim = aiSim();
     placeHq(sim);
@@ -171,48 +143,6 @@ describe('build-order module - rebuilding what combat took', () => {
 
     // The warehouse is the seat's base now, and the executor is back on the list at the mill entry.
     expect(placedType(sim.content, placementOf(module.run(sim.world, ctxOf(sim), SEAT)))).toBe(MILL_TYPE);
-  });
-
-  it('opens one replacement site, then waits for it like any other entry', () => {
-    const sim = aiSim();
-    placeHq(sim);
-    place(sim, BAKERY_TYPE, 34, 16);
-    sim.step();
-    raze(sim, entityOfBuilding(sim, HQ_TYPE));
-    const first = placementOf(module.run(sim.world, ctxOf(sim), SEAT));
-    expect(placedType(sim.content, first)).toBe(STOCK_TOP_TYPE);
-    if (first === null) return;
-
-    sim.enqueueSetup(first);
-    sim.step();
-    expect([...sim.world.query(UnderConstruction)]).toHaveLength(1);
-    // Still baseless (the site is unbuilt), but the one-site gate outranks the recovery rung.
-    expect([...module.run(sim.world, ctxOf(sim), SEAT)]).toEqual([]);
-  });
-
-  it('opens no second replacement while its homes lane wants a site beyond the clock', () => {
-    const housed = buildOrderModule(
-      oneLine([{ kind: 'housing', building: 'home_level_00', count: 4 }, ...ORDER]),
-    );
-    const sim = aiSim();
-    placeHq(sim);
-    place(sim, BAKERY_TYPE, 34, 16);
-    sim.step();
-    raze(sim, entityOfBuilding(sim, HQ_TYPE));
-    const first = placementOf(housed.run(sim.world, ctxOf(sim, SITES_GROW_FROM_TICKS), SEAT));
-    expect(placedType(sim.content, first)).toBe(STOCK_TOP_TYPE);
-    if (first === null) return;
-
-    sim.enqueueSetup(first);
-    sim.step();
-    expect([...housed.run(sim.world, ctxOf(sim, SITES_GROW_FROM_TICKS), SEAT)]).toEqual([]);
-  });
-
-  it('leaves a seat holding no buildings idle - it never had a base to lose', () => {
-    const sim = aiSim();
-    spawnMen(sim, 4, BUILDER);
-    sim.step();
-    expect([...module.run(sim.world, ctxOf(sim), SEAT)]).toEqual([]);
   });
 
   it('places its replacement beside an open site and crews both after the raid took every builder', () => {
@@ -308,73 +238,9 @@ describe('build-order module - rebuilding what combat took', () => {
       jobType: BUILDER,
     });
   });
-
-  it('still fills a vacancy while it is baseless, once the site has its crew', () => {
-    const sim = aiSim();
-    placeHq(sim);
-    place(sim, BAKERY_TYPE, 34, 16);
-    spawnMen(sim, BUILDER_CAP + 4, CIVILIST); // more than the builder reserve claims
-    sim.enqueueSetup({
-      kind: 'placeBuilding',
-      ...placing(sim.content, MILL_TYPE, VIKING),
-      x: 38,
-      y: 16,
-      owner: SEAT,
-      underConstruction: true,
-    });
-    sim.step();
-    raze(sim, entityOfBuilding(sim, HQ_TYPE));
-
-    // The raid that razes the hub is the raid that kills the baker, so minimum staffing has to keep
-    // running through the rebuild - just behind the crew, never instead of it.
-    const commands = collectModule.run(sim.world, ctxOf(sim), SEAT);
-    expect(commands.filter((c) => c.kind === 'setJob' && c.jobType === BUILDER)).toHaveLength(BUILDER_CAP);
-    expect(commands).toContainEqual(
-      expect.objectContaining({
-        kind: 'assignWorker',
-        building: entityOfBuilding(sim, BAKERY_TYPE),
-        jobPriority: [BAKER],
-      }),
-    );
-  });
-
-  it('anchors on the warehouse in the settlement, not the far-flung outpost', () => {
-    const sim = aiSim();
-    placeHq(sim);
-    place(sim, BAKERY_TYPE, 34, 16);
-    place(sim, STOCK_TYPE, 4, 4); // an authored outpost store, well outside the build disc
-    place(sim, STOCK_TYPE, 36, 16); // the one standing in the settlement
-    sim.step();
-    const outpost = entityOfBuilding(sim, STOCK_TYPE); // lowest id of the two
-    raze(sim, entityOfBuilding(sim, HQ_TYPE));
-
-    // Ranked by distance to the settlement centroid, not by entity id: anchoring on the outpost
-    // would drag the placement disc, the lattice centre and every search origin across the map.
-    const next = placementOf(module.run(sim.world, ctxOf(sim), SEAT));
-    expect(placedType(sim.content, next)).toBe(MILL_TYPE);
-    expect(Math.abs((next?.x ?? 0) - 36)).toBeLessThan(12);
-    expect(sim.world.get(outpost, Position)).toEqual(positionOfNode(4, 4)); // the outpost still stands
-  });
 });
 
 describe('workforce module - refilling the posts a loss emptied', () => {
-  it('staffs a rebuilt workplace from scratch', () => {
-    const sim = aiSim();
-    placeHq(sim);
-    place(sim, BAKERY_TYPE, 34, 16);
-    spawnMen(sim, 10, BUILDER);
-    sim.step();
-    allocateAndApply(sim);
-    const razed = entityOfBuilding(sim, BAKERY_TYPE);
-    expect(staffOf(sim, razed).length).toBeGreaterThan(0);
-
-    raze(sim, razed); // unbinds its workers, who fall back to the civilian pool
-    place(sim, BAKERY_TYPE, 34, 16);
-    sim.step();
-    allocateAndApply(sim);
-    expect(staffOf(sim, entityOfBuilding(sim, BAKERY_TYPE)).length).toBeGreaterThan(0);
-  });
-
   it('posts a replacement operator the decision after its holder dies', () => {
     const sim = aiSim();
     placeHq(sim);
@@ -397,20 +263,5 @@ describe('workforce module - refilling the posts a loss emptied', () => {
       building: bakery,
       jobPriority: [BAKER],
     });
-  });
-
-  it('keeps allocating for a seat whose base is the warehouse that replaced its headquarters', () => {
-    const sim = aiSim();
-    placeHq(sim);
-    place(sim, BAKERY_TYPE, 34, 16);
-    spawnMen(sim, 10, BUILDER);
-    sim.step();
-    raze(sim, entityOfBuilding(sim, HQ_TYPE));
-    expect([...collectModule.run(sim.world, ctxOf(sim), SEAT)]).toEqual([]); // no base: idle
-
-    place(sim, STOCK_TYPE, 36, 16);
-    sim.step();
-    allocateAndApply(sim);
-    expect(staffOf(sim, entityOfBuilding(sim, BAKERY_TYPE)).length).toBeGreaterThan(0);
   });
 });

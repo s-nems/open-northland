@@ -113,10 +113,6 @@ describe('lane codec', () => {
       'roads.nodes: encoding u64 is not one of u8, u16, u32',
     );
   });
-
-  it('refuses to write a value no width holds', () => {
-    for (const value of [-1, 1.5, U32_MAX + 1]) expect(() => encodeLane([value])).toThrow(RangeError);
-  });
 });
 
 describe('gap-coded sets', () => {

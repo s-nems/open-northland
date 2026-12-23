@@ -22,9 +22,6 @@ export function snapshotOf(entities: readonly Ent[], tick = 0): WorldSnapshot {
   return { tick, entities: canonical, events: [] } as unknown as WorldSnapshot;
 }
 
-/** An empty tick-0 snapshot - the "no entities" case (a bare scene assembly). */
-export const EMPTY_SNAPSHOT: WorldSnapshot = { tick: 0, entities: [], events: [] };
-
 /** The look a {@link building} stands as: the first row of a test's look list. */
 const BUILDING_LOOK = 0;
 
@@ -68,28 +65,6 @@ export function resident(id: number, jobType: number, home: number): Ent {
 }
 
 /**
- * A snapshot that counts every read of `entities` - the O(N) lane every projection walks, and the seam a
- * per-frame memo has to stop hitting. Compare counts relatively; the absolute number is an implementation
- * detail of the projection under test.
- */
-export function countingSnapshot(source: WorldSnapshot): {
-  snapshot: WorldSnapshot;
-  scans: () => number;
-} {
-  let scans = 0;
-  return {
-    snapshot: {
-      ...source,
-      get entities() {
-        scans++;
-        return source.entities;
-      },
-    },
-    scans: () => scans,
-  };
-}
-
-/**
  * A snapshot that counts every ENTITY it hands out, not every read of the lane - the measure that tells a
  * probe driven by the world apart from one driven by its own small input (a selection, a work list).
  */
@@ -105,10 +80,4 @@ export function visitCountingSnapshot(source: WorldSnapshot): {
     },
   });
   return { snapshot: { ...source, entities }, visits: () => visits };
-}
-
-/** The most entities resolving `ids` ascending ids can visit in a lane of `lane` entities: each lookup
- *  searches its way to the id, at most a gallop and a binary search, and never walks the lane. */
-export function idLookupVisits(ids: number, lane: number): number {
-  return ids * 2 * Math.ceil(Math.log2(lane + 1));
 }

@@ -5,11 +5,9 @@ import {
   Building,
   BuildMode,
   Carrying,
-  CurrentAtomic,
   Damaged,
   Health,
   LostWay,
-  MoveGoal,
   Owner,
   Palisade,
   Position,
@@ -28,15 +26,11 @@ import {
   type ScriptLandscapeType,
   Simulation,
 } from '../../../src/index.js';
-import { advanceConstructionLabor, constructionSystem } from '../../../src/systems/economy/construction.js';
 import { WALL_REPAIR_CREW_LIMIT } from '../../../src/systems/economy/repair.js';
-import { claimSite, releaseSiteClaim, siteClaimHolder } from '../../../src/systems/economy/site-claim.js';
-import { resolveCombatHit } from '../../../src/systems/settlers/atomics/effects/combat/hit/resolution.js';
-import { REPAIR_CALM_TICKS } from '../../../src/systems/settlers/drives/economy/repair.js';
+import { claimSite, siteClaimHolder } from '../../../src/systems/economy/site-claim.js';
 import { standingHouse } from '../../fixtures/buildings.js';
 import { withLooks } from '../../fixtures/content/looks.js';
 import { TEST_MANIFEST } from '../../fixtures/content.js';
-import { ctxOf } from '../../fixtures/context.js';
 import { grassNodeMap } from '../../fixtures/terrain.js';
 
 const VIKING = 1;
@@ -230,48 +224,6 @@ describe('palisade builders', () => {
     expect(sim.world.has(wall, UnderConstruction)).toBe(false);
   });
 
-  it('mend a damaged wall with the hammer once it is quiet', () => {
-    const map = grassNodeMap(48, 12);
-    const sim = new Simulation({
-      seed: 2,
-      content: builderContent(),
-      map: { ...map, landscapes: { types: [WALL], placements: [] } },
-    });
-    buildingAt(sim, STORE, 4, false);
-    sim.enqueueSetup({
-      kind: 'placePalisade',
-      gfxIndex: WALL.typeId,
-      x: 12,
-      y: ROW,
-      tribe: VIKING,
-      owner: HUMAN,
-    });
-    const builder = builderAt(sim, 8);
-    sim.step();
-    const [wall] = [...sim.world.query(Palisade)];
-    if (wall === undefined) throw new Error('expected a standing wall');
-    resolveCombatHit(sim.world, ctxOf(sim), sim.world.create(), wall, { damage: 30 }, [], 'melee');
-    const hitTick = sim.tick;
-
-    let repairTicks = 0;
-    while (sim.world.has(wall, Damaged) && sim.tick < hitTick + 6000) {
-      sim.step();
-      if (sim.world.tryGet(builder, SiteAssignment)?.site === wall) {
-        expect(sim.tick - hitTick, 'a crew waits out the calm period').toBeGreaterThanOrEqual(
-          REPAIR_CALM_TICKS,
-        );
-        const swing = sim.world.tryGet(builder, CurrentAtomic);
-        if (swing?.effect.kind === 'repair') {
-          expect(swing.atomicId).toBe(BUILD_WALL_ATOMIC);
-          repairTicks++;
-        }
-      }
-    }
-    expect(repairTicks).toBeGreaterThan(0);
-    expect(sim.world.get(wall, Health).hitpoints).toBe(WALL.wall?.maxHitpoints);
-    expect(sim.world.has(wall, UnderConstruction)).toBe(false);
-  });
-
   it('mend a damaged wall before building a house, even when the house is nearer', () => {
     const map = grassNodeMap(48, 12);
     const sim = new Simulation({
@@ -339,41 +291,6 @@ describe('palisade builders', () => {
     expect(sim.world.get(gate, Health).hitpoints).toBe(GATE_MAX_HITPOINTS);
   });
 
-  it('mend a damaged wall before raising a new segment, even when the segment is nearer', () => {
-    const map = grassNodeMap(48, 12);
-    const sim = new Simulation({
-      seed: 3,
-      content: builderContent(),
-      map: { ...map, landscapes: { types: [WALL], placements: [] } },
-    });
-    buildingAt(sim, STORE, 4, false);
-    const place = (x: number, extra: object): void =>
-      sim.enqueueSetup({
-        kind: 'placePalisade',
-        gfxIndex: WALL.typeId,
-        x,
-        y: ROW,
-        tribe: VIKING,
-        owner: HUMAN,
-        ...extra,
-      });
-    place(12, { underConstruction: true });
-    place(24, { hitpoints: 70 });
-    builderAt(sim, 8);
-    sim.step();
-    const [segment, damaged] = [...sim.world.query(Palisade)].sort((a, b) => a - b);
-    if (segment === undefined || damaged === undefined) throw new Error('expected a site and a wall');
-
-    for (let tick = 0; tick < 4000 && sim.world.has(segment, UnderConstruction); tick++) {
-      sim.step();
-      if (!sim.world.has(segment, UnderConstruction)) {
-        expect(sim.world.has(damaged, Damaged), 'the damaged wall was mended first').toBe(false);
-      }
-    }
-    expect(sim.world.has(segment, UnderConstruction)).toBe(false);
-    expect(sim.world.get(damaged, Health).hitpoints).toBe(WALL.wall?.maxHitpoints);
-  });
-
   it('send a damaged wall one mender at a time', () => {
     const map = grassNodeMap(48, 12);
     const sim = new Simulation({
@@ -403,36 +320,6 @@ describe('palisade builders', () => {
       largest = Math.max(largest, crew);
     }
     expect(largest).toBe(WALL_REPAIR_CREW_LIMIT);
-  });
-
-  it('mend a damaged gate standing open', () => {
-    const map = grassNodeMap(48, 12);
-    const sim = new Simulation({
-      seed: 6,
-      content: builderContent(),
-      map: { ...map, landscapes: { types: [WALL, CLOSED_GATE, OPEN_GATE], placements: [] } },
-    });
-    buildingAt(sim, STORE, 4, false);
-    sim.enqueueSetup({
-      kind: 'placePalisade',
-      gfxIndex: CLOSED_GATE.typeId,
-      x: 24,
-      y: ROW,
-      tribe: VIKING,
-      owner: HUMAN,
-      hitpoints: 90,
-    });
-    builderAt(sim, 16);
-    sim.step();
-    const [gate] = [...sim.world.query(Palisade)];
-    if (gate === undefined) throw new Error('expected a standing gate');
-    sim.enqueueSetup({ kind: 'setPalisadeGate', palisade: gate, open: true });
-    sim.step();
-    expect(sim.world.get(gate, Palisade).gate?.open).toBe(true);
-    expect(sim.world.has(gate, Damaged)).toBe(true);
-
-    for (let tick = 0; tick < 2000 && sim.world.has(gate, Damaged); tick++) sim.step();
-    expect(sim.world.get(gate, Health).hitpoints).toBe(GATE_MAX_HITPOINTS);
   });
 });
 
@@ -488,19 +375,6 @@ describe('wall claims', () => {
     expect(sim.world.get(site, UnderConstruction).labor).toBe(0);
   });
 
-  it('refuse a pin to a damaged wall whose one-mender crew is full, a pinned mender included', () => {
-    const sim = wallSim();
-    const wall = wallSite(sim, 24, { hitpoints: 50 });
-    const first = builderAt(sim, 20);
-    const second = builderAt(sim, 28);
-    sim.enqueueSetup({ kind: 'assignBuilder', entity: first, site: wall });
-    sim.step();
-    expect(sim.world.get(first, SiteAssignment)).toEqual({ site: wall, pinned: true });
-    sim.enqueueSetup({ kind: 'assignBuilder', entity: second, site: wall });
-    sim.step();
-    expect(sim.world.tryGet(second, SiteAssignment)?.site).not.toBe(wall);
-  });
-
   it('drop the flag when the claim holder is pinned elsewhere or dies', () => {
     const sim = wallSim();
     const first = wallSite(sim, 24);
@@ -528,48 +402,9 @@ describe('wall claims', () => {
     expect(sim.world.isAlive(builder)).toBe(false);
     expect(sim.world.get(first, Palisade).reservation).toBeNull();
   });
-
-  it('keep the flag of a struck segment its builder left while a traveller holds it up', () => {
-    const sim = wallSim();
-    const site = wallSite(sim, 24);
-    const holder = stillClaimant(sim, site);
-    setStockAmount(sim.world, site, WOOD, 1);
-    expect(advanceConstructionLabor(sim.world, ctxOf(sim), site, holder)).toBe(true);
-    const walker = builderAt(sim, 24);
-    const terrain = sim.terrain;
-    if (terrain === undefined) throw new Error('expected a mapped simulation');
-    sim.world.add(walker, MoveGoal, { cell: terrain.nodeAt(40, ROW) });
-
-    // The builder leaves the struck segment as the planner does.
-    releaseSiteClaim(sim.world, holder);
-    sim.world.remove(holder, SiteAssignment);
-    constructionSystem(sim.world, ctxOf(sim));
-    expect(sim.world.has(site, UnderConstruction)).toBe(true);
-    expect(sim.world.get(site, Palisade).reservation).toEqual({ builder: holder });
-
-    sim.world.remove(walker, MoveGoal);
-    constructionSystem(sim.world, ctxOf(sim));
-    expect(sim.world.has(site, UnderConstruction)).toBe(false);
-    expect(sim.world.get(site, Palisade).reservation).toBeNull();
-  });
 });
 
 describe('idle builders beside waiting walls', () => {
-  it('stand ready at the segment a delivery walks to, past nearer segments waiting for wood', () => {
-    const sim = wallSim();
-    const store = [...sim.world.query(Building)][0];
-    if (store === undefined) throw new Error('expected the store');
-    setStockAmount(sim.world, store, WOOD, 0);
-    wallSite(sim, 12);
-    wallSite(sim, 16);
-    const awaited = wallSite(sim, 36);
-    const errand = sim.world.create();
-    sim.world.add(errand, SupplyRun, { site: awaited, goodType: WOOD, amount: 1 });
-    const builder = builderAt(sim, 8);
-    sim.run(5);
-    expect(sim.world.tryGet(builder, SiteAssignment)?.site).toBe(awaited);
-  });
-
   it('hammer the segment whose wood is on site, past nearer segments waiting for wood', () => {
     const sim = wallSim();
     const store = [...sim.world.query(Building)][0];

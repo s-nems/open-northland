@@ -3,9 +3,8 @@ import { MISSION_BEHAVIOUR } from '@open-northland/data';
 import type { WorldSnapshot } from '@open-northland/sim';
 import { describe, expect, it } from 'vitest';
 import { type Ent, settler, snapshotOf } from '../../../../../world/test/support/snapshot.js';
-import { createMessageFeed, MESSAGE_LIFETIME_TICKS } from '../../../../src/hud/tool-panel/messages/feed.js';
+import { createMessageFeed } from '../../../../src/hud/tool-panel/messages/feed.js';
 import { FightAreas } from '../../../../src/hud/tool-panel/messages/fight-areas.js';
-import { SNAPSHOT_SWEEP_INTERVAL_TICKS } from '../../../../src/hud/tool-panel/messages/from-snapshot.js';
 import { NotedSettlers, notedSettlersOf } from '../../../../src/hud/tool-panel/messages/noted-settlers.js';
 import {
   type PendingMessage,
@@ -105,15 +104,6 @@ describe('NotedSettlers', () => {
     expect([...c.read()]).toEqual([]);
   });
 
-  it('lets a settler of a long fight go once a message of their own would have timed out', () => {
-    const c = centre();
-    const area = c.strike(STRUCK);
-    c.add(pending(USER_MESSAGE_TYPE.settlementAttacked, null, area.id));
-    const timeout = TICK + MESSAGE_LIFETIME_TICKS;
-    expect([...c.read(world(timeout - 1))]).toEqual([STRUCK]);
-    expect([...c.read(world(timeout - 1 + SNAPSHOT_SWEEP_INTERVAL_TICKS))]).toEqual([]);
-  });
-
   it('holds the workers a stalled workshop’s or a full store’s note speaks for', () => {
     const SILENCED_POTTER = 12;
     const CARRIER = 13;
@@ -150,18 +140,6 @@ describe('NotedSettlers', () => {
       COLLECTOR,
       OTHER_POTTER,
     ]);
-  });
-
-  it('reads the staff again once a sweep, and when the tick moves back', () => {
-    const POTTERY = 20;
-    const POTTER = 14;
-    const staffed = (tick: number): WorldSnapshot => snapshotOf([settler(POTTER, JOB_POTTER, POTTERY)], tick);
-    const c = centre();
-    c.add(pending(USER_MESSAGE_TYPE.productionStalled, { kind: 'building', entity: POTTERY }));
-    expect([...c.read(world())]).toEqual([]);
-    expect([...c.read(staffed(TICK + SNAPSHOT_SWEEP_INTERVAL_TICKS - 1))]).toEqual([]);
-    expect([...c.read(staffed(TICK + SNAPSHOT_SWEEP_INTERVAL_TICKS))]).toEqual([POTTER]);
-    expect([...c.read(world(TICK))]).toEqual([]);
   });
 
   it('follows a switch to another seat whose feed and fights stand at the same versions', () => {

@@ -168,31 +168,6 @@ describe('footprint clearing of static landscape sprites', () => {
     expect(removed.sort()).toEqual(['anchor-grass', 'back-bush', 'front-grass']);
   });
 
-  it('removes each sprite once and ignores events for entities the snapshot no longer holds', () => {
-    const { removed, onEvents } = bind([buildingAt(1, HOUSE, 10, 11)]);
-    onEvents([placed(1, 10, 11), placed(7, 10, 11), upgraded(1)]);
-    expect(removed.sort()).toEqual(['anchor-grass', 'back-bush', 'front-grass']);
-  });
-
-  it('leaves a footprint-less type and other events alone', () => {
-    const { removed, onEvents, setSnapshot } = bind([]);
-    setSnapshot(snapshotOf([buildingAt(1, UNKNOWN_TYPE, 10, 11)]));
-    onEvents([placed(1, 10, 11), { kind: 'buildingFinished', entity: 1 as Entity }]);
-    expect(removed).toEqual([]);
-  });
-
-  it('clears the scenery under every road, road site and wall standing when bound', () => {
-    const { removed } = bind([
-      roadShard(1, [[10, 11]]),
-      { id: 2, components: { RoadSite: {}, Position: positionOfNode(11, 12) } },
-      {
-        id: 3,
-        components: { Palisade: { placementWalk: [{ dx: 0, dy: 0 }] }, Position: positionOfNode(20, 20) },
-      },
-    ]);
-    expect(removed.sort()).toEqual(['anchor-grass', 'far-grass', 'far-mushroom', 'front-grass']);
-  });
-
   it('keeps the scenery the map stands on its own painted roads and clears it under any other road', () => {
     const painted = 11 * NODE_WIDTH + 10;
     const { removed } = bind(

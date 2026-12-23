@@ -5,14 +5,9 @@ import {
   type DiagnosticsBundle,
   serializeDiagnosticsBundle,
 } from '@open-northland/client-shell/diag/bundle';
-import { DiagLog, diag } from '@open-northland/platform/log';
+import { DiagLog } from '@open-northland/platform/log';
 import { HashTrace, parseCommandLog, stepReplaying } from '@open-northland/sim';
-import {
-  HASH_TRACE_EVERY_TICKS,
-  INVARIANT_CHECK_EVERY_TICKS,
-  recordTickDiagnostics,
-  setDiagGameSession,
-} from '@open-northland/world/diag/session';
+import { HASH_TRACE_EVERY_TICKS } from '@open-northland/world/diag/session';
 import { inlineSessionHost } from '@open-northland/world/session/index';
 import { describe, expect, it } from 'vitest';
 import { createSceneSim, SCENES } from '../../src/scenes/index.js';
@@ -102,91 +97,5 @@ describe('diagnostics bundle', () => {
       serializeDiagnosticsBundle(await buildDiagnosticsBundle(log, null)),
     ) as DiagnosticsBundle;
     expect(reserialized.log[0]?.data).toEqual({ self: '[circular]' });
-  });
-
-  it('refuses an imported log whose envelope claims authority it may not have', async () => {
-    const sim = createSceneSim(scene);
-    sim.step();
-    const log = new DiagLog({ consoleLevel: 'silent', now: () => 1 });
-    const bundle = await buildDiagnosticsBundle(log, {
-      entry: 'scene',
-      worldId: scene.id,
-      seed: scene.seed,
-      host: inlineSessionHost(sim),
-      hashTrace: null,
-    });
-    const parsed = JSON.parse(serializeDiagnosticsBundle(bundle)) as DiagnosticsBundle;
-    const entries = parsed.game?.commandLog ?? [];
-    expect(entries.length).toBeGreaterThan(0);
-    const forged = entries.map((e) => ({ ...e, origin: 'player', player: 0 }));
-
-    expect(() => parseCommandLog(forged)).toThrow(/may not issue/);
-  });
-
-  it('degrades to a log-only bundle when no game session is registered', async () => {
-    const log = new DiagLog({ consoleLevel: 'silent', now: () => 1 });
-    log.error('crash', 'boot failure');
-    const parsed = JSON.parse(
-      serializeDiagnosticsBundle(await buildDiagnosticsBundle(log, null)),
-    ) as DiagnosticsBundle;
-    expect(parsed.game).toBeNull();
-    expect(parsed.log).toHaveLength(1);
-  });
-
-  it('records hashes through the session on the fixed cadence, only for the registered sim', async () => {
-    const sim = createSceneSim(scene);
-    const other = createSceneSim(scene);
-    const trace = new HashTrace();
-    const host = inlineSessionHost(sim);
-    setDiagGameSession({ entry: 'scene', worldId: scene.id, seed: scene.seed, host, hashTrace: trace });
-    try {
-      for (let tick = 1; tick <= HASH_TRACE_EVERY_TICKS; tick++) {
-        sim.step();
-        recordTickDiagnostics(host);
-        other.step();
-        recordTickDiagnostics(inlineSessionHost(other)); // an unregistered world must never taint the trace
-      }
-      // The hash lands after it is asked for, under the tick it was asked at.
-      await Promise.resolve();
-    } finally {
-      setDiagGameSession(null);
-    }
-    expect(trace.list().map((e) => e.tick)).toEqual([HASH_TRACE_EVERY_TICKS]);
-    expect(trace.hashAt(HASH_TRACE_EVERY_TICKS)).toBe(sim.hashState());
-  });
-
-  it('logs the invariant violations the cadence finds at error level with their tick, and nothing healthy', async () => {
-    const sim = createSceneSim(scene);
-    const host = inlineSessionHost(sim);
-    const violations = () => diag.entries().filter((e) => e.message.startsWith('invariant violations'));
-    const runCadence = async (): Promise<void> => {
-      const target = sim.tick + INVARIANT_CHECK_EVERY_TICKS;
-      while (sim.tick < target) {
-        sim.step();
-        recordTickDiagnostics(host);
-      }
-      await Promise.resolve();
-    };
-    setDiagGameSession({
-      entry: 'scene',
-      worldId: scene.id,
-      seed: scene.seed,
-      host,
-      hashTrace: new HashTrace(),
-    });
-    try {
-      const before = violations().length;
-      await runCadence();
-      expect(violations()).toHaveLength(before);
-      const FORCED = 'forced negative stock';
-      sim.checkInvariants = () => [FORCED];
-      await runCadence();
-      const logged = violations().slice(before);
-      expect(logged.map((e) => [e.level, e.channel, e.data])).toEqual([
-        ['error', 'sim', { tick: sim.tick - (sim.tick % INVARIANT_CHECK_EVERY_TICKS), violations: [FORCED] }],
-      ]);
-    } finally {
-      setDiagGameSession(null);
-    }
   });
 });

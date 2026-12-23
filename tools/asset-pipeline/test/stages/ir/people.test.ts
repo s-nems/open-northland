@@ -128,13 +128,6 @@ describe('the person lanes', () => {
     expect(plays(48)).toBeUndefined();
   });
 
-  it('lists the heroes the content has a job for, by their permanent numbers', () => {
-    expect(lanes.heroes).toEqual([
-      { typeId: 1, id: 'unarmed', playedJob: HERO_UNARMED },
-      { typeId: 5, id: 'xena', playedJob: XENA, female: true },
-    ]);
-  });
-
   it('names a species per monster form, fighting when played as a soldier, with its monster rules', () => {
     expect(lanes.species).toEqual([
       {

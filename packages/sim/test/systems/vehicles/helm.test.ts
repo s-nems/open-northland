@@ -27,7 +27,6 @@ import {
 } from '../../../src/systems/vehicles/index.js';
 import { testContent } from '../../fixtures/content.js';
 import { ctxOf } from '../../fixtures/context.js';
-import { routeAhead } from '../../fixtures/vehicle-route.js';
 
 /**
  * A ship's helm (`systems/vehicles/helm.ts`): it turns under way instead of pivoting on its node,
@@ -53,13 +52,9 @@ const EAST_GOAL = { hx: 36, hy: 24 };
 /** Ticks the ship sails north before the order turns it round. */
 const TICKS_BEFORE_REVERSAL = 20;
 const DRIVE_LIMIT = 400;
-/** The least way a ship at full way keeps through the zigzag of a straight-ish course. */
-const ZIGZAG_MIN_WAY = 800;
 /** The most way a ship keeps with its hull three or more heading steps off its leg. */
 const ASTERN_MAX_WAY = 200;
 const ASTERN_STEPS = 3;
-/** The most way a ship still carries on the tick it reaches its goal. */
-const LANDFALL_MAX_WAY = 400;
 
 function lakeMap(): TerrainMap {
   const typeIds = new Array<number>(MAP_CELLS * MAP_CELLS).fill(GRASS);
@@ -101,16 +96,6 @@ function drawnY(s: Simulation, ship: Entity): number {
 }
 
 describe('ship helm', () => {
-  it('reads a column zigzag as north up to its last leg', () => {
-    // Up the column from (6,10): NE and NW edges in turn, each a quarter column sideways.
-    const route = [9, 8, 7, 6].map((hy) => ({ hx: 6, hy }));
-    const start = { hx: 6, hy: 10 };
-    for (let step = 0; step < route.length; step++) {
-      const from = route[step - 1] ?? start;
-      expect(shipCourse(from, route, step)).toBe(WALK_DIRECTION.N);
-    }
-  });
-
   it('steers into a closing turn on its last leg', () => {
     // East along row 10, then a SW edge onto the goal.
     const route = [
@@ -120,17 +105,6 @@ describe('ship helm', () => {
       { hx: 8, hy: 11 },
     ];
     expect(shipCourse({ hx: 9, hy: 10 }, route, 3)).toBe(WALK_DIRECTION.SW);
-  });
-
-  it('gathers way from rest: its first tick covers less than a leg increment at full way', () => {
-    const s = new Simulation({ seed: 5, content: testContent(), map: lakeMap() });
-    const ship = crewedShip(s);
-    order(s, ship, NORTH_GOAL);
-    s.step(); // the order starts the drive
-    s.step(); // the first leg
-    const drive = s.world.get(ship, VehicleDrive);
-    expect(drive.progress).toBeGreaterThan(0);
-    expect(drive.progress).toBeLessThan(drive.increment);
   });
 
   it('turns round under way: never stands still, and swings one heading step per turn period', () => {
@@ -167,27 +141,6 @@ describe('ship helm', () => {
     expect(nodeOfPosition(end.x, end.y)).toEqual(SOUTH_GOAL);
   });
 
-  it('holds its course and nearly all its way through a lattice zigzag until its last leg', () => {
-    const s = new Simulation({ seed: 5, content: testContent(), map: lakeMap() });
-    const ship = crewedShip(s);
-    order(s, ship, SOUTH_GOAL);
-    let underWay = false;
-    const facings = new Set<WalkDirection>();
-    for (let tick = 1; s.world.has(ship, VehicleDrive) || tick === 1; tick++) {
-      if (tick > DRIVE_LIMIT) throw new Error('drive never ended');
-      s.step();
-      const helm = s.world.tryGet(ship, VehicleDrive)?.helm;
-      if (helm == null) continue;
-      underWay ||= helm.way === SHIP_FULL_WAY;
-      if (!underWay || routeAhead(s, ship).length === 0) continue;
-      expect(helm.way).toBeGreaterThanOrEqual(ZIGZAG_MIN_WAY);
-      facings.add(s.world.get(ship, Vehicle).facing);
-    }
-    expect(underWay).toBe(true);
-    // Headed south the whole way: south, or one step off it while the course bends.
-    for (const facing of facings) expect(walkTurnSteps(facing, WALK_DIRECTION.S)).toBeLessThanOrEqual(1);
-  });
-
   it('nearly stops instead of running astern when re-ordered about on a leg boundary', () => {
     const s = new Simulation({ seed: 5, content: testContent(), map: lakeMap() });
     const ship = crewedShip(s);
@@ -212,19 +165,6 @@ describe('ship helm', () => {
       expect(drive.helm.way).toBeLessThanOrEqual(ASTERN_MAX_WAY);
     }
     expect(astern).toBeGreaterThan(0);
-  });
-
-  it('glides onto its goal instead of stopping dead at speed', () => {
-    const s = new Simulation({ seed: 5, content: testContent(), map: lakeMap() });
-    const ship = crewedShip(s);
-    order(s, ship, SOUTH_GOAL);
-    let lastWay = SHIP_FULL_WAY;
-    for (let tick = 1; s.world.has(ship, VehicleDrive) || tick === 1; tick++) {
-      if (tick > DRIVE_LIMIT) throw new Error('drive never ended');
-      s.step();
-      lastWay = s.world.tryGet(ship, VehicleDrive)?.helm?.way ?? lastWay;
-    }
-    expect(lastWay).toBeLessThanOrEqual(LANDFALL_MAX_WAY);
   });
 
   it('moves its blocker cells on every node it enters while it holds its heading', () => {

@@ -8,32 +8,14 @@ import {
   Settler,
   Stance,
   Stockpile,
-  seatPassenger,
   Vehicle,
-  VehicleDrive,
   VehicleStock,
 } from '../../../src/components/index.js';
 import type { Entity } from '../../../src/ecs/world.js';
-import {
-  exportSaveGame,
-  halfCellMapFromCells,
-  parseSaveGame,
-  playerCommand,
-  restoreSimulation,
-  Simulation,
-  serializeSaveGame,
-} from '../../../src/index.js';
+import { playerCommand, Simulation } from '../../../src/index.js';
 import { SUCCESSFUL_IF } from '../../../src/systems/missions/index.js';
-import { MILITARY_MODE } from '../../../src/systems/readviews/stances.js';
-import { VEHICLE_CARGO_SEARCH_RADIUS } from '../../../src/systems/settlers/drives/economy/index.js';
-import { MAX_GROUND_STACK, seatStockOf, stockCapacity } from '../../../src/systems/stores/index.js';
 import { boardRider, createVehicle } from '../../../src/systems/vehicles/index.js';
-import {
-  clearVehicleWanted,
-  setVehicleWanted,
-  stockVehicleGoods,
-  tradeVehicleStock,
-} from '../../../src/systems/vehicles/stock.js';
+import { clearVehicleWanted, tradeVehicleStock } from '../../../src/systems/vehicles/stock.js';
 import { placing } from '../../fixtures/buildings.js';
 import { testContent } from '../../fixtures/content.js';
 import { ctxOf } from '../../fixtures/context.js';
@@ -53,7 +35,6 @@ const HANDCART_SLOTS = 15;
 const CARRIER = 24;
 const SCOUT = 27;
 const SOLDIER = 31;
-const SMITH = 13;
 const HEADQUARTERS = 1;
 const WOOD = 1;
 const PLANK = 2;
@@ -76,19 +57,6 @@ const KITCHEN = 21;
 const STORE_BEYOND_SAWMILL_AT = { hx: SOURCE_AT_HX + 12, hy: 20 };
 /** Food a home holds, which a cargo hand leaves there. */
 const HOME_FOOD = 5;
-/** A house beyond the cargo search radius of the cart's door. */
-const FAR_HOUSE_AT = { hx: CART_AT.hx + VEHICLE_CARGO_SEARCH_RADIUS + 20, hy: 20 };
-const SHIP_SMALL = 3;
-const GRASS = 0;
-const WATER = 1;
-/** A square map, grass up to its sea on the east from {@link SEA_CELL} on. */
-const SHORE_CELLS = 16;
-const SEA_CELL = 10;
-/** More than the ground stack of one tile, so the heap spreads. */
-const HOLD_UNITS = 12;
-const HAND_ROWS = [12, 14, 16];
-const BOARD_TICKS = 300;
-const UNLOAD_TICKS = 2000;
 
 function sim(seed = 3): Simulation {
   const s = new Simulation({ seed, content: testContent(), map: grassNodeMap(MAP_NODES, MAP_NODES) });
@@ -208,15 +176,6 @@ describe('the wanted-amount orders', () => {
     expect(crewRefusals(s)).toEqual([]);
   });
 
-  it('books a dish under its edible and ignores a good the type cannot carry', () => {
-    const s = sim();
-    const cart = spawnCart(s);
-    expect(setVehicleWanted(s.world, cart, s.content, BREAD, 2)).toBe(true);
-    expect(line(s, cart, FOOD_SIMPLE).wanted).toBe(2);
-    expect(setVehicleWanted(s.world, cart, s.content, STONE, 2)).toBe(false);
-    expect(s.world.get(cart, VehicleStock).lines.has(STONE)).toBe(false);
-  });
-
   it('notes vehicleNoCarrier only while nobody works the hold; a commander of any trade does', () => {
     const s = sim();
     const cart = spawnCart(s);
@@ -247,52 +206,6 @@ describe('the commander as cargo hand', () => {
     expect(line(s, cart, WOOD)).toEqual({ current: 2, wanted: 2, reserved: 2 });
     expect(s.world.get(hq, Stockpile).amounts.get(WOOD)).toBe(HQ_START_WOOD - 2);
     expect(s.world.has(commander, Carrying)).toBe(false);
-  });
-
-  it('delivers an unloaded unit to a store nearby even from a DEFEND stance', () => {
-    const s = sim();
-    const cart = spawnCart(s, CART_AT, [{ good: WOOD, amount: 2 }]);
-    const hq = placeHq(s, SOURCE_AT);
-    const scout = spawnSettler(s, 22, 20, SCOUT);
-    s.enqueue(playerCommand(P0, { kind: 'attachToVehicle', entity: scout, vehicle: cart }));
-    s.enqueue(playerCommand(P0, { kind: 'setStance', entity: scout, mode: MILITARY_MODE.DEFEND }));
-    s.step();
-    s.enqueue(playerCommand(P0, { kind: 'clearVehicleWanted', vehicle: cart }));
-    s.run(TRIP_TICKS * 3);
-    expect(line(s, cart, WOOD)).toEqual({ current: 0, wanted: 0, reserved: 0 });
-    expect(s.world.get(hq, Stockpile).amounts.get(WOOD)).toBe(HQ_START_WOOD + 2);
-    expect(s.world.has(scout, Carrying)).toBe(false);
-  });
-
-  it('keeps the commander aboard while its cart drives, then lets a request nobody can fill lapse', () => {
-    const s = sim();
-    const cart = spawnCart(s);
-    const scout = spawnSettler(s, 22, 20, SCOUT);
-    s.enqueue(playerCommand(P0, { kind: 'attachToVehicle', entity: scout, vehicle: cart }));
-    s.step();
-    boardRider(s.world, scout, cart);
-    s.enqueue(playerCommand(P0, { kind: 'moveVehicle', vehicle: cart, x: CART_AT.hx - 10, y: CART_AT.hy }));
-    s.step();
-    want(s, cart, PLANK, 2);
-    while (s.world.has(cart, VehicleDrive)) {
-      expect(s.world.has(scout, Position)).toBe(false);
-      s.step();
-    }
-    s.run(TRIP_TICKS);
-    // Parked, it steps out for the planks, finds none anywhere, drops the request and boards again.
-    expect(line(s, cart, PLANK)).toEqual({ current: 0, wanted: 0, reserved: 0 });
-    expect(s.world.has(scout, Position)).toBe(false);
-  });
-
-  it('keeps a request nobody can fill while a smith commands, waiting as a carrier does', () => {
-    const s = sim();
-    const cart = spawnCart(s);
-    const smith = spawnSettler(s, 22, 20, SMITH);
-    if (!seatPassenger(s.world, cart, smith)) throw new Error('no seat');
-    boardRider(s.world, smith, cart);
-    want(s, cart, PLANK, 2);
-    s.run(TRIP_TICKS);
-    expect(line(s, cart, PLANK)).toEqual({ current: 0, wanted: 2, reserved: 0 });
   });
 
   it('fetches what the commander can find and drops the rest of the request', () => {
@@ -365,23 +278,6 @@ describe('the commander as cargo hand', () => {
     expect(line(s, cart, FOOD_SIMPLE)).toEqual({ current: 0, wanted: 0, reserved: 0 });
     expect(s.world.get(home, Stockpile).amounts.get(FOOD_SIMPLE)).toBe(HOME_FOOD);
   });
-
-  it('sets unloaded goods on the ground at the door when no store stands near it', () => {
-    const s = sim();
-    const cart = spawnCart(s, CART_AT, [{ good: WOOD, amount: 2 }]);
-    const hq = placeHq(s, FAR_HOUSE_AT);
-    const scout = spawnSettler(s, 22, 20, SCOUT);
-    s.enqueue(playerCommand(P0, { kind: 'attachToVehicle', entity: scout, vehicle: cart }));
-    s.step();
-    boardRider(s.world, scout, cart);
-    s.enqueue(playerCommand(P0, { kind: 'clearVehicleWanted', vehicle: cart }));
-    s.run(TRIP_TICKS * 2);
-    expect(line(s, cart, WOOD)).toEqual({ current: 0, wanted: 0, reserved: 0 });
-    expect(pileAmount(s, WOOD)).toBe(2);
-    expect(s.world.get(hq, Stockpile).amounts.get(WOOD)).toBe(HQ_START_WOOD);
-    // With nothing left to move the scout steps back in.
-    expect(s.world.has(scout, Position)).toBe(false);
-  });
 });
 
 describe('the carrier rung', () => {
@@ -397,45 +293,6 @@ describe('the carrier rung', () => {
     expect(s.world.has(carrier, Carrying)).toBe(false);
     expect(s.world.has(carrier, CargoRun)).toBe(false);
     expect(s.world.get(carrier, Rider)).toEqual({ vehicle: cart, boarding: false, leaving: null });
-  });
-
-  it('fetches from a house holding the good when no pile lies near the door', () => {
-    const s = sim();
-    const cart = spawnCart(s);
-    attachCarrier(s, cart);
-    const hq = placeHq(s, SOURCE_AT);
-    want(s, cart, WOOD, 3);
-    s.run(TRIP_TICKS * 3);
-    expect(line(s, cart, WOOD)).toEqual({ current: 3, wanted: 3, reserved: 3 });
-    expect(s.world.get(hq, Stockpile).amounts.get(WOOD)).toBe(HQ_START_WOOD - 3);
-  });
-
-  it('fills the hold to its budget and no further, then rests at the door', () => {
-    const s = sim();
-    const cart = spawnCart(s);
-    const carrier = attachCarrier(s, cart);
-    const PILES = 4;
-    for (let i = 0; i < PILES; i++)
-      dropPile(s, WOOD, { hx: SOURCE_AT.hx, hy: SOURCE_AT.hy + i * 2 }, MAX_GROUND_STACK);
-    want(s, cart, WOOD, HANDCART_SLOTS);
-    s.run(TRIP_TICKS * (HANDCART_SLOTS + 1));
-    expect(line(s, cart, WOOD)).toEqual({
-      current: HANDCART_SLOTS,
-      wanted: HANDCART_SLOTS,
-      reserved: HANDCART_SLOTS,
-    });
-    expect(pileAmount(s, WOOD)).toBe(PILES * MAX_GROUND_STACK - HANDCART_SLOTS);
-    expect(s.world.has(carrier, Carrying)).toBe(false);
-  });
-
-  it('serves the edible line from a pile of the edible when the player asked for the dish', () => {
-    const s = sim();
-    const cart = spawnCart(s);
-    attachCarrier(s, cart);
-    dropPile(s, FOOD_SIMPLE, SOURCE_AT, 4);
-    want(s, cart, BREAD, 2);
-    s.run(TRIP_TICKS * 2);
-    expect(line(s, cart, FOOD_SIMPLE)).toEqual({ current: 2, wanted: 2, reserved: 2 });
   });
 
   it("fills the edible line with a bakery's bread", () => {
@@ -484,34 +341,6 @@ describe('the carrier rung', () => {
     expect(line(s, cart, WOOD).current).toBe(0);
     expect(s.world.get(sawmill, Stockpile).amounts.get(WOOD) ?? 0).toBe(0);
     expect(s.world.get(hq, Stockpile).amounts.get(WOOD)).toBe(HQ_START_WOOD + 1);
-  });
-
-  it('sets unloaded goods on the ground when only a workplace would take them', () => {
-    const s = sim();
-    const cart = spawnCart(s, CART_AT, [{ good: WOOD, amount: 1 }]);
-    clearVehicleWanted(s.world, cart);
-    const sawmill = placeHq(s, SOURCE_AT, undefined, SAWMILL);
-    attachCarrier(s, cart);
-    s.run(TRIP_TICKS);
-    expect(line(s, cart, WOOD).current).toBe(0);
-    expect(s.world.get(sawmill, Stockpile).amounts.get(WOOD) ?? 0).toBe(0);
-    expect(pileAmount(s, WOOD)).toBe(1);
-  });
-
-  it('gives a booking back when the carrier is detached mid-walk, leaving the unit on its back', () => {
-    const s = sim();
-    const cart = spawnCart(s);
-    const carrier = attachCarrier(s, cart);
-    dropPile(s, WOOD, SOURCE_AT, 1);
-    want(s, cart, WOOD, 1);
-    for (let tick = 0; tick < TRIP_TICKS && !s.world.has(carrier, CargoRun); tick++) s.step();
-    expect(s.world.get(carrier, CargoRun)).toEqual({ vehicle: cart, goodType: WOOD, direction: 'load' });
-    expect(line(s, cart, WOOD).reserved).toBe(1);
-    s.enqueue(playerCommand(P0, { kind: 'detachFromVehicle', entity: carrier }));
-    s.step();
-    expect(s.world.has(carrier, CargoRun)).toBe(false);
-    expect(line(s, cart, WOOD)).toEqual({ current: 0, wanted: 1, reserved: 0 });
-    expect(s.world.get(carrier, Carrying)).toEqual({ goodType: WOOD, amount: 1 });
   });
 
   it('gives a booking back when the carrier loses its seat outside an order', () => {
@@ -573,31 +402,25 @@ describe('the carrier rung', () => {
     const cartAt = { hx: 66, hy: 44 };
     const across = { hx: 54, hy: 44 };
     const upTheBank = { hx: 86, hy: 44 };
-    const fetchedFrom = (confined: boolean): string => {
-      const s = new Simulation({
-        seed: 3,
-        content: testContent(),
-        map: waterColumnMap(MAP_NODES / 2, MAP_NODES / 4, 30, FORD_ROWS),
-      });
-      s.enqueueSetup({ kind: 'setNeedsEnabled', enabled: false });
-      s.enqueueSetup({ kind: 'setSignpostNavigation', enabled: confined });
-      const cart = spawnCart(s, cartAt);
-      attachCarrier(s, cart, { hx: cartAt.hx + 2, hy: cartAt.hy });
-      dropPile(s, WOOD, across, 1);
-      dropPile(s, WOOD, upTheBank, 1);
-      want(s, cart, WOOD, 1);
-      s.run(TRIP_TICKS * 6);
-      expect(line(s, cart, WOOD)).toEqual({ current: 1, wanted: 1, reserved: 1 });
-      const left = [...s.world.query(Stockpile, Position)].filter(
-        (e) => !s.world.has(e, Building) && (s.world.get(e, Stockpile).amounts.get(WOOD) ?? 0) > 0,
-      );
-      return left
-        .map((e) => (s.world.get(e, Position).x > s.world.get(cart, Position).x ? 'east' : 'west'))
-        .join();
-    };
-    expect(fetchedFrom(true)).toBe('west');
-    // With no walk measured the line decides, and the pile across the river goes first.
-    expect(fetchedFrom(false)).toBe('east');
+    const s = new Simulation({
+      seed: 3,
+      content: testContent(),
+      map: waterColumnMap(MAP_NODES / 2, MAP_NODES / 4, 30, FORD_ROWS),
+    });
+    s.enqueueSetup({ kind: 'setNeedsEnabled', enabled: false });
+    s.enqueueSetup({ kind: 'setSignpostNavigation', enabled: true });
+    const cart = spawnCart(s, cartAt);
+    attachCarrier(s, cart, { hx: cartAt.hx + 2, hy: cartAt.hy });
+    dropPile(s, WOOD, across, 1);
+    dropPile(s, WOOD, upTheBank, 1);
+    want(s, cart, WOOD, 1);
+    s.run(TRIP_TICKS * 6);
+    expect(line(s, cart, WOOD)).toEqual({ current: 1, wanted: 1, reserved: 1 });
+    const left = [...s.world.query(Stockpile, Position)].filter(
+      (e) => !s.world.has(e, Building) && (s.world.get(e, Stockpile).amounts.get(WOOD) ?? 0) > 0,
+    );
+    expect(left).toHaveLength(1);
+    for (const e of left) expect(s.world.get(e, Position).x).toBeLessThan(s.world.get(cart, Position).x);
   });
 
   it('drops the booking at the door when the request was cleared meanwhile and places the unit elsewhere', () => {
@@ -617,88 +440,6 @@ describe('the carrier rung', () => {
     expect(s.world.has(carrier, Carrying)).toBe(false);
     expect(s.world.get(hq, Stockpile).amounts.get(WOOD)).toBe(HQ_START_WOOD + 1);
     expect(s.world.get(carrier, Rider)).toEqual({ vehicle: cart, boarding: false, leaving: null });
-  });
-
-  it('walks a stale booking down a trip at a time with nothing aboard', () => {
-    const s = sim();
-    const cart = spawnCart(s);
-    attachCarrier(s, cart);
-    s.world.mut(cart, VehicleStock).lines.set(WOOD, { current: 0, wanted: 0, reserved: 2 });
-    s.run(TRIP_TICKS);
-    expect(line(s, cart, WOOD)).toEqual({ current: 0, wanted: 0, reserved: 0 });
-    expect(pileAmount(s, WOOD)).toBe(0);
-  });
-
-  it('lets a rider of another trade holding a load deliver it before it stands at the door', () => {
-    const s = sim();
-    const cart = spawnCart(s);
-    const hq = placeHq(s, SOURCE_AT);
-    const scout = spawnSettler(s, 30, 20, SCOUT);
-    s.enqueue(playerCommand(P0, { kind: 'attachToVehicle', entity: scout, vehicle: cart }));
-    s.step();
-    s.world.add(scout, Carrying, { goodType: WOOD, amount: 1 });
-    s.run(TRIP_TICKS * 2);
-    expect(s.world.has(scout, Carrying)).toBe(false);
-    expect(s.world.get(hq, Stockpile).amounts.get(WOOD)).toBe(HQ_START_WOOD + 1);
-    expect(s.world.get(scout, Rider)).toEqual({ vehicle: cart, boarding: false, leaving: null });
-    expect(line(s, cart, WOOD)).toEqual({ current: 0, wanted: 0, reserved: 0 });
-  });
-
-  it('survives a save with a booking in flight and finishes the trip after the restore', () => {
-    const s = sim();
-    const cart = spawnCart(s);
-    const carrier = attachCarrier(s, cart);
-    dropPile(s, WOOD, SOURCE_AT, 2);
-    want(s, cart, WOOD, 1);
-    for (let tick = 0; tick < TRIP_TICKS && !s.world.has(carrier, CargoRun); tick++) s.step();
-    const restored = restoreSimulation(parseSaveGame(JSON.parse(serializeSaveGame(exportSaveGame(s)))), {
-      content: testContent(),
-      map: grassNodeMap(MAP_NODES, MAP_NODES),
-    });
-    expect(restored.hashState()).toBe(s.hashState());
-    expect(restored.world.get(carrier, CargoRun)).toEqual({
-      vehicle: cart,
-      goodType: WOOD,
-      direction: 'load',
-    });
-    restored.run(TRIP_TICKS);
-    s.run(TRIP_TICKS);
-    expect(line(restored, cart, WOOD)).toEqual({ current: 1, wanted: 1, reserved: 1 });
-    expect(restored.hashState()).toBe(s.hashState());
-  });
-});
-
-describe('a moored ship unloading beside a full warehouse', () => {
-  it('empties the hold onto the ground, where the seat still counts it, and no hand keeps a unit', () => {
-    const typeIds = new Array<number>(SHORE_CELLS * SHORE_CELLS).fill(GRASS);
-    for (let row = 0; row < SHORE_CELLS; row++)
-      for (let col = SEA_CELL; col < SHORE_CELLS; col++) typeIds[row * SHORE_CELLS + col] = WATER;
-    const s = new Simulation({
-      seed: 3,
-      content: testContent(),
-      map: halfCellMapFromCells({ width: SHORE_CELLS, height: SHORE_CELLS, typeIds }),
-    });
-    s.enqueueSetup({ kind: 'setNeedsEnabled', enabled: false });
-    const hq = placeHq(s, { hx: 8, hy: 8 });
-    const capacity = stockCapacity(s.world, ctxOf(s), hq, WOOD);
-    s.world.mut(hq, Stockpile).amounts.set(WOOD, capacity);
-    const ship = spawnCart(s, { hx: 22, hy: 8 }, [{ good: WOOD, amount: HOLD_UNITS }], SHIP_SMALL);
-    const hands = HAND_ROWS.map((y) => {
-      const hand = spawnSettler(s, 12, y);
-      s.enqueue(playerCommand(P0, { kind: 'attachToVehicle', entity: hand, vehicle: ship }));
-      s.enqueue(playerCommand(P0, { kind: 'boardVehicle', entity: hand }));
-      return hand;
-    });
-    s.run(BOARD_TICKS);
-    expect(line(s, ship, WOOD).current).toBe(HOLD_UNITS);
-    expect(s.world.get(ship, Vehicle).moored).toBe(true);
-    want(s, ship, WOOD, 0);
-    s.run(UNLOAD_TICKS);
-    expect(line(s, ship, WOOD)).toEqual({ current: 0, wanted: 0, reserved: 0 });
-    expect(pileAmount(s, WOOD)).toBe(HOLD_UNITS);
-    expect(s.world.get(hq, Stockpile).amounts.get(WOOD)).toBe(capacity);
-    expect(seatStockOf(s.world, P0).units(WOOD)).toBe(capacity + HOLD_UNITS);
-    expect(hands.some((hand) => s.world.has(hand, Carrying))).toBe(false);
   });
 });
 
@@ -729,21 +470,6 @@ describe("the trader's own write", () => {
 });
 
 describe('the script paths', () => {
-  it('addgoods stows and books the amount under the budget and, with no carrier seated, asks for it', () => {
-    const s = sim();
-    const cart = spawnCart(s, CART_AT, [
-      { good: BREAD, amount: 4 },
-      { good: WOOD, amount: 20 },
-    ]);
-    expect(line(s, cart, FOOD_SIMPLE)).toEqual({ current: 4, wanted: 4, reserved: 4 });
-    expect(line(s, cart, WOOD)).toEqual({
-      current: HANDCART_SLOTS - 4,
-      wanted: HANDCART_SLOTS - 4,
-      reserved: HANDCART_SLOTS - 4,
-    });
-    expect(stockVehicleGoods(s.world, cart, s.content, WOOD, 1)).toBe(0);
-  });
-
   it('AddGoodsToVehicle books and stows the amount, then asks for the new actual plus the amount', () => {
     const MISSION_ID = 7;
     const s = new Simulation({

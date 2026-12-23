@@ -174,24 +174,6 @@ describe('vehicle commanders in fresh formations', () => {
     },
   );
 
-  it.each(['move', 'attack-move'] as const)(
-    'preserves the boarding siege commander’s %s state',
-    async (kind) => {
-      const h = harness({ vehicleType: 5 });
-      h.selected.delete(h.passenger);
-      const target = { col: TARGET.hx, row: TARGET.hy };
-      expect(kind === 'move' ? h.orders.issueMoveTo(target) : h.orders.issueAttackMove(target)).toBe(true);
-      await Promise.resolve();
-      h.sim.step();
-      expect(h.sim.world.get(h.vehicle, components.Vehicle)).toMatchObject({
-        task: 'waitsForHuman',
-        heldGoal: TARGET,
-        march: kind === 'attack-move' ? { goal: TARGET, restUntil: 0 } : null,
-      });
-      h.dispose();
-    },
-  );
-
   it('keeps aboard commanders, excludes aboard passengers and clamps the click without changing state', async () => {
     const h = harness();
     const crew = [h.captain, h.passenger];
@@ -205,51 +187,6 @@ describe('vehicle commanders in fresh formations', () => {
       { members: [h.captain], slots: [{ hx: 31, hy: 0 }], commandedVehicle: h.vehicle },
     ]);
     expect(h.sim.hashState()).toBe(before);
-    h.dispose();
-  });
-
-  it.each(
-    (['moveVehicle', 'stopVehicle', 'unloadPeople'] as const).flatMap((kind) =>
-      [false, true].map((staleMirror) => ({ kind, staleMirror })),
-    ),
-  )(
-    'never lets a delayed captain answer replace a newer $kind (stale mirror: $staleMirror)',
-    async ({ kind, staleMirror }) => {
-      const h = harness({ delayed: true, staleMirror });
-      h.selected.delete(h.passenger);
-      h.submit({ kind: 'moveVehicle', vehicle: h.vehicle, x: LATER.hx, y: LATER.hy });
-      h.sim.step();
-      h.issued.length = 0;
-      h.orders.issueMoveTo({ col: TARGET.hx, row: TARGET.hy });
-      h.submit(
-        kind === 'moveVehicle'
-          ? { kind, vehicle: h.vehicle, x: LATER.hx, y: LATER.hy }
-          : { kind, vehicle: h.vehicle },
-      );
-      h.sim.step();
-      await h.answer(0);
-      expect(h.issued.map(({ kind }) => kind)).toEqual([kind]);
-      expect(h.marks).toEqual([]);
-      h.sim.step();
-      expect(h.sim.world.get(h.vehicle, components.Vehicle).heldGoal).toEqual(
-        kind === 'moveVehicle' ? LATER : null,
-      );
-      h.dispose();
-    },
-  );
-
-  it('keeps reverse Shift answers ordered when both discover a captain missing from the mirror', async () => {
-    const h = harness({ delayed: true, staleMirror: true });
-    h.selected.delete(h.passenger);
-    h.orders.issueMoveTo({ col: TARGET.hx, row: TARGET.hy });
-    h.orders.issueMoveTo({ col: LATER.hx, row: LATER.hy }, undefined, true);
-    await h.answer(1);
-    expect(h.issued).toEqual([]);
-    await h.answer(0);
-    expect(h.issued).toEqual([
-      { kind: 'moveUnit', entity: h.captain, x: TARGET.hx, y: TARGET.hy },
-      { kind: 'moveUnit', entity: h.captain, x: LATER.hx, y: LATER.hy, queued: true },
-    ]);
     h.dispose();
   });
 

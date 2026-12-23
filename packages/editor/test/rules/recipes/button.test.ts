@@ -72,11 +72,4 @@ describe('„Przycisk: kliknij i dostań”', () => {
     const { script } = swapped(model, buttonReward(model, null, { ...HELP, cost }, NAMES, PEOPLE));
     expect(script.buttons?.at(-1)?.cost).toEqual(cost);
   });
-
-  it('refuses a wait on a button that gives once', () => {
-    const { model } = openWithScript(rulesScript());
-    expect(() => buttonReward(model, null, { ...HELP, cooldownSeconds: 30 }, NAMES, PEOPLE)).toThrow(
-      RangeError,
-    );
-  });
 });

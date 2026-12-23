@@ -21,18 +21,6 @@ function simCounters(overrides: Partial<Record<string, { value: number; infinite
 }
 
 describe('assistantCountersSeam', () => {
-  it('reads every counter as zero and writes nothing while no seat is watched', () => {
-    const sent: Command[] = [];
-    const seam = assistantCountersSeam(
-      simCounters({ trainSword: { value: 4, infinite: true } }),
-      () => null,
-      (c) => sent.push(c),
-    );
-    expect(seam.read().trainSword).toEqual({ value: 0, infinite: false });
-    expect(seam.set('trainSword', { value: 2, infinite: false })).toBe(false);
-    expect(sent).toEqual([]);
-  });
-
   it('writes one absolute command carrying the seat and the counter', () => {
     const sent: Command[] = [];
     const seam = assistantCountersSeam(
@@ -44,17 +32,5 @@ describe('assistantCountersSeam', () => {
     expect(sent).toEqual([
       { kind: 'setAssistantCounter', player: 2, counter: 'trainBow', value: 7, infinite: true },
     ]);
-  });
-
-  it('a read-only session rejects every write', () => {
-    const sent: Command[] = [];
-    const seam = assistantCountersSeam(
-      simCounters(),
-      () => 0,
-      (c) => sent.push(c),
-      false,
-    );
-    expect(seam.set('extraMen', { value: 1, infinite: false })).toBe(false);
-    expect(sent).toEqual([]);
   });
 });

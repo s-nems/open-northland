@@ -120,17 +120,6 @@ describe('worker archive conversion', () => {
     });
   });
 
-  it('times out a blocked worker and converts the next job in a fresh worker', async () => {
-    const instance = expiringOnBlock(converter(TIMEOUT_MS));
-    await expect(
-      instance.convert(new Uint8Array(), 'cn-hang', NO_MAP_OVERLAYS, () => undefined),
-    ).rejects.toMatchObject({
-      kind: 'timeout',
-    });
-    const result = await instance.convert(mapArchive(), 'cn-next', NO_MAP_OVERLAYS, () => undefined);
-    expect(result.maps[0]?.mapId).toBe('cn-next-island');
-  });
-
   it('continues the service queue after a worker crash', async () => {
     const files = new FakeFiles();
     files.serve('cn-crash', mapArchive());

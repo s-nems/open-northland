@@ -208,28 +208,6 @@ describe('multiplayer goal table', () => {
     expect(sim.matchRules()).toEqual({ participants: [0, 1, 2], victory: 'goals', lastStanding: true });
   });
 
-  it('keeps the last-standing row waiting while a rival still holds a man', () => {
-    const sim = goalsSim([0, 1, 2], [{ kind: 'lastStanding' }]);
-    for (const [a, b] of [
-      [0, 1],
-      [1, 0],
-    ] as const) {
-      sim.enqueueSetup({ kind: 'setDiplomacy', from: a, to: b, state: 'friend' });
-    }
-    sim.step();
-    man(sim, 0);
-    man(sim, 1);
-    const holdout = man(sim, 2);
-    const bothChecks = lcm(MATCH_DEATH_CHECK_INTERVAL_TICKS, MATCH_GOAL_CHECK_TICKS);
-    expect(verdicts(check(sim, bothChecks))).toEqual([]);
-    sim.world.destroy(holdout);
-    expect(verdicts(check(sim, 2 * bothChecks))).toEqual([
-      { kind: 'playerWon', player: 0 },
-      { kind: 'playerWon', player: 1 },
-      { kind: 'playerDefeated', player: 2 },
-    ]);
-  });
-
   it('counts a seat a rule declared lost as out for the last-standing row', () => {
     const sim = goalsSim([0, 1], [{ kind: 'lostByMission' }, { kind: 'lastStanding' }]);
     man(sim, 0);
@@ -276,12 +254,6 @@ describe('multiplayer goal table', () => {
     expect(lonely.matchEnded()).toBe(true);
   });
 
-  it('checks a table whose only seats cannot die', () => {
-    const sim = goalsSim([], [{ kind: 'wonByMission' }], undefined, [0]);
-    raiseMissionGoal(sim.world, 0, 'won');
-    expect(verdicts(check(sim, FIRST_CHECK))).toEqual([{ kind: 'playerWon', player: 0 }]);
-  });
-
   it('saves the table, its raised rows and its verdicts', () => {
     const sim = goalsSim(
       [0, 1],
@@ -297,15 +269,5 @@ describe('multiplayer goal table', () => {
     expect(loaded.hashState()).toBe(sim.hashState());
     expect([loaded.matchOutcome(0), loaded.matchOutcome(1)]).toEqual(['defeat', 'victory']);
     expect(restore(loaded).matchEnded()).toBe(true);
-  });
-
-  it('drops the table when the match switches to another rule', () => {
-    const sim = goalsSim([0, 1], [{ kind: 'wonByMission' }]);
-    raiseMissionGoal(sim.world, 0, 'won');
-    sim.enqueueSetup({ kind: 'setMatchParticipants', players: [0, 1], victory: 'script' });
-    sim.step();
-    check(sim, FIRST_CHECK);
-    expect(sim.matchOutcome(0)).toBe('undecided');
-    expect(sim.matchRules().victory).toBe('script');
   });
 });

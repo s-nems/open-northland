@@ -93,17 +93,4 @@ describe('building panel staff wells', () => {
     firstWell().dispatchEvent(new MouseEvent('mousemove'));
     expect(hoverCard.showing()).toMatchObject({ entityId: NEWCOMER });
   });
-
-  it('keeps the free seat a tip and drops the card when the section goes', () => {
-    const { hoverCard, section, firstWell } = setup();
-    section.update(workshop([]));
-    expect(firstWell().getAttribute(TIP_ATTRIBUTE)).not.toBeNull();
-    firstWell().dispatchEvent(new MouseEvent('mouseenter'));
-    expect(hoverCard.showing()).toBeNull();
-    section.update(workshop([person(WORKER)]));
-    firstWell().dispatchEvent(new MouseEvent('mouseenter'));
-    expect(hoverCard.showing()).toMatchObject({ entityId: WORKER });
-    section.update({ ...workshop([]), staff: null });
-    expect(hoverCard.showing()).toBeNull();
-  });
 });

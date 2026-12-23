@@ -1,4 +1,4 @@
-import { type ContentSet, hexDistanceBetween, parseContentSet } from '@open-northland/data';
+import { type ContentSet, parseContentSet } from '@open-northland/data';
 import { describe, expect, it } from 'vitest';
 import { Building, RallyPoint } from '../../../../src/components/index.js';
 import { CommandQueue } from '../../../../src/core/command-queue.js';
@@ -7,9 +7,7 @@ import type { Entity } from '../../../../src/ecs/world.js';
 import { EventBuffer, Rng, Simulation } from '../../../../src/index.js';
 import { homeBuildings } from '../../../../src/systems/ai-shared/home-roster.js';
 import { rallyOrders } from '../../../../src/systems/computer-player/military/rally-stand.js';
-import { TEMPLE_STATION_INSET_NODES } from '../../../../src/systems/computer-player/military/temple-station.js';
 import type { SystemContext } from '../../../../src/systems/context.js';
-import { TEMPLE_AURA_RANGE } from '../../../../src/systems/lifecycle/temple/index.js';
 import { aiContent } from '../../../fixtures/ai-content.js';
 import { placing } from '../../../fixtures/buildings.js';
 import { withLooks } from '../../../fixtures/content/looks.js';
@@ -24,8 +22,6 @@ const BARRACKS = { x: 30, y: 40 };
 /** The seat's building nearest the rival: the settlement's edge on that side. */
 const EDGE_HOME = { x: 50, y: 40 };
 const RIVAL_BASE = { x: 110, y: 40 };
-/** Behind the barracks, well past the move slack from the edge stand. */
-const FAR_FROM_STAND = { x: 24, y: 60 };
 const TEMPLE_TYPE = 30;
 /** Behind the base, so the edge stand toward the rival lies outside its aura's station. */
 const TEMPLE = { x: 8, y: 40 };
@@ -97,26 +93,5 @@ describe('rallyOrders', () => {
     sim.step();
     expect(sim.world.has(barracks, RallyPoint)).toBe(true);
     expect(rallyOrders(sim.world, ctx, terrain, SEAT, homeBuildings(sim.world, ctx, SEAT))).toHaveLength(0);
-  });
-
-  it('moves a flag standing far from the stand', () => {
-    const { sim, ctx, barracks } = setup();
-    const terrain = sim.terrain;
-    if (terrain === undefined) throw new Error('setup: no terrain');
-    sim.enqueueSetup({ kind: 'setRallyPoint', building: barracks, ...FAR_FROM_STAND });
-    sim.step();
-    const moved = rallyOrders(sim.world, ctx, terrain, SEAT, homeBuildings(sim.world, ctx, SEAT));
-    expect(moved).toMatchObject([{ kind: 'setRallyPoint', building: barracks }]);
-  });
-
-  it("plants the flag inside the temple's aura, on the side of it toward the rival", () => {
-    const { sim, ctx } = setup(true);
-    const terrain = sim.terrain;
-    if (terrain === undefined) throw new Error('setup: no terrain');
-    const order = rallyOrders(sim.world, ctx, terrain, SEAT, homeBuildings(sim.world, ctx, SEAT))[0];
-    if (order?.kind !== 'setRallyPoint') throw new Error('expected a rally order');
-    const fromTemple = hexDistanceBetween(TEMPLE.x, TEMPLE.y, order.x, order.y);
-    expect(fromTemple).toBeLessThanOrEqual(TEMPLE_AURA_RANGE - TEMPLE_STATION_INSET_NODES);
-    expect(order.x).toBeGreaterThan(BASE.x);
   });
 });

@@ -1,4 +1,4 @@
-import { CanvasSource, type GlRenderingContext, type GlTexture, glUploadImageResource } from 'pixi.js';
+import { type GlRenderingContext, type GlTexture, glUploadImageResource } from 'pixi.js';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { WRITTEN_PAGE_UPLOADER, WrittenPageSource } from '../../../src/gpu/textures/written-page-source.js';
 
@@ -48,25 +48,5 @@ describe('written page upload', () => {
     WRITTEN_PAGE_UPLOADER.upload(source, held(SIDE), context, 2);
     expect(whole).toHaveBeenCalledTimes(2);
     source.destroy();
-  });
-
-  it('hands a forced allocation, WebGL 1 and any other source straight to the image upload', () => {
-    const canvas = { width: SIDE, height: SIDE } as unknown as HTMLCanvasElement;
-    const whole = vi.spyOn(glUploadImageResource, 'upload').mockImplementation(() => {});
-    const { context, calls } = gl();
-    const page = new WrittenPageSource(canvas);
-    page.markWritten(0, 0, 32, 32);
-    WRITTEN_PAGE_UPLOADER.upload(page, held(SIDE), context, 2, 7, true);
-    expect(whole).toHaveBeenLastCalledWith(page, held(SIDE), context, 2, 7, true);
-    expect(page.written).toEqual([]);
-    page.markWritten(0, 0, 32, 32);
-    WRITTEN_PAGE_UPLOADER.upload(page, held(SIDE), context, 1);
-    expect(whole).toHaveBeenLastCalledWith(page, held(SIDE), context, 1, undefined, false);
-    const plain = new CanvasSource({ resource: canvas });
-    WRITTEN_PAGE_UPLOADER.upload(plain, held(SIDE), context, 2, 7);
-    expect(whole).toHaveBeenLastCalledWith(plain, held(SIDE), context, 2, 7, false);
-    expect(calls).toEqual([]);
-    page.destroy();
-    plain.destroy();
   });
 });

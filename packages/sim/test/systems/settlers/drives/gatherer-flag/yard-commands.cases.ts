@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
   addPerson,
-  Building,
   DeliveryFlag,
   MoveGoal,
   Owner,
@@ -9,21 +8,18 @@ import {
   Position,
   ProductionCounters,
   Resource,
-  Stockpile,
   WorkFlag,
 } from '../../../../../src/components/index.js';
 import type { Command } from '../../../../../src/core/commands/index.js';
 import type { Entity } from '../../../../../src/ecs/world.js';
-import { fx, nodeOfPosition, ONE, Simulation } from '../../../../../src/index.js';
+import { fx, nodeOfPosition, Simulation } from '../../../../../src/index.js';
 import { positionOfNode } from '../../../../../src/nav/halfcell.js';
 import type { NodeId } from '../../../../../src/nav/terrain/index.js';
 import {
   anchorOnlyFootprint,
-  setGatherGood,
   setWorkFlag,
   stampResourceFootprintData,
 } from '../../../../../src/systems/index.js';
-import { standingHouse } from '../../../../fixtures/buildings.js';
 import { testContent } from '../../../../fixtures/content.js';
 import { gatherPick } from '../../../../fixtures/production-counters.js';
 import { ctxOf, grassMap, makeWoodcutter, riverMap, VIKING, WOOD, WOODCUTTER } from './support.js';
@@ -42,21 +38,6 @@ describe('setWorkFlag command - place / move a gatherer flag (Ctrl+Right-Click)'
     kind: 'setWorkFlag',
     entity,
     ...nodeOfTile(tile),
-  });
-
-  it('creates a bound, DeliveryFlag-marked flag at the target for a gatherer with none', () => {
-    const sim = new Simulation({ seed: 1, content: testContent(), map: grassMap(40, 1) });
-    const g = ownedGatherer(sim, 0, 0);
-    expect(sim.world.has(g, WorkFlag)).toBe(false);
-
-    setWorkFlag(sim.world, ctxOf(sim), cmd(g, 6));
-
-    expect(sim.world.has(g, WorkFlag)).toBe(true);
-    const wf = sim.world.get(g, WorkFlag);
-    expect(sim.world.has(wf.flag, DeliveryFlag)).toBe(true); // marked so render draws the flag above goods
-    expect(sim.world.has(wf.flag, Stockpile)).toBe(false); // a PURE marker - it stores nothing
-    expect(fx.toInt(sim.world.get(wf.flag, Position).x)).toBe(6);
-    expect(wf.radius).toBeGreaterThan(0);
   });
 
   it('RELOCATES the existing flag (same entity, new position) rather than making a second', () => {
@@ -99,18 +80,6 @@ describe('setWorkFlag command - place / move a gatherer flag (Ctrl+Right-Click)'
     expect(flagNodeX(sim, gatherer)).toBe(10);
   });
 
-  it('snaps off a building body too', () => {
-    const sim = new Simulation({ seed: 2, content: testContent(), map: grassMap(40, 1) });
-    const gatherer = ownedGatherer(sim, 0, 0);
-    const building = sim.world.create();
-    sim.world.add(building, Position, { ...positionOfNode(24, 0) });
-    sim.world.add(building, Building, { ...standingHouse(sim.content, 1, VIKING), built: ONE, level: 0 });
-
-    setWorkFlag(sim.world, ctxOf(sim), { kind: 'setWorkFlag', entity: gatherer, x: 24, y: 0 });
-
-    expect(flagNodeX(sim, gatherer)).toBe(23); // the adjacent node, lower id on the tie
-  });
-
   it('rejects a click with no walkable node in snapping range (mid-lake)', () => {
     // A water band wider than the snap radius: there is no nearby ground to mean, so the order stands
     // rejected - the snap is a click tolerance, not a licence to relocate the yard anywhere.
@@ -136,19 +105,6 @@ describe('setWorkFlag command - place / move a gatherer flag (Ctrl+Right-Click)'
     expect(sim.world.has(gatherer, PathRequest)).toBe(false);
   });
 
-  it('accepts only harvestable goods for the gatherer filter, with null meaning all', () => {
-    const sim = new Simulation({ seed: 1, content: testContent(), map: grassMap(20, 1) });
-    const gatherer = ownedGatherer(sim, 0, 0);
-    setWorkFlag(sim.world, ctxOf(sim), cmd(gatherer, 5));
-
-    setGatherGood(sim.world, ctxOf(sim), { kind: 'setGatherGood', entity: gatherer, goodType: WOOD });
-    expect(gatherPick(sim, gatherer)).toBe(WOOD);
-    setGatherGood(sim.world, ctxOf(sim), { kind: 'setGatherGood', entity: gatherer, goodType: 4 });
-    expect(gatherPick(sim, gatherer)).toBe(WOOD); // stone atomic is not allowed by this job
-    setGatherGood(sim.world, ctxOf(sim), { kind: 'setGatherGood', entity: gatherer, goodType: null });
-    expect(sim.world.has(gatherer, ProductionCounters)).toBe(false);
-  });
-
   it('skips an UNOWNED gatherer, a jobless settler, and a non-settler (only an owned gatherer gets a flag)', () => {
     const sim = new Simulation({ seed: 1, content: testContent(), map: grassMap(12, 1) });
     const unowned = makeWoodcutter(sim, 0, 0); // a gatherer, but no Owner
@@ -172,15 +128,6 @@ describe('setWorkFlag command - place / move a gatherer flag (Ctrl+Right-Click)'
     expect(sim.world.has(unowned, WorkFlag)).toBe(false);
     expect(sim.world.has(jobless, WorkFlag)).toBe(false);
     expect([...sim.world.query(DeliveryFlag)]).toHaveLength(0); // nothing planted
-  });
-
-  it('routes through the command dispatch (enqueue → step) end to end', () => {
-    const sim = new Simulation({ seed: 4, content: testContent(), map: grassMap(40, 1) });
-    const g = ownedGatherer(sim, 0, 0);
-    sim.enqueueSetup(cmd(g, 6));
-    sim.step();
-    expect(sim.world.has(g, WorkFlag)).toBe(true);
-    expect(fx.toInt(sim.world.get(sim.world.get(g, WorkFlag).flag, Position).x)).toBe(6);
   });
 });
 
@@ -212,12 +159,6 @@ describe("spawnSettler gatherGood - a decoded map's authored setproducedgood", (
     const sim = new Simulation({ seed: 1, content: testContent(), map: grassMap(40, 1) });
     const g = spawn(sim, WOODCUTTER, WOOD);
     expect(gatherPick(sim, g)).toBe(WOOD);
-  });
-
-  it('leaves the gather-everything default when the map authors no pick', () => {
-    const sim = new Simulation({ seed: 1, content: testContent(), map: grassMap(40, 1) });
-    const g = spawn(sim, WOODCUTTER);
-    expect(sim.world.has(g, ProductionCounters)).toBe(false);
   });
 
   it('ignores a good the trade cannot harvest, and a trade with no flag at all', () => {

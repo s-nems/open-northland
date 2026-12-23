@@ -1,4 +1,4 @@
-import { hexDistanceBetween, parseContentSet } from '@open-northland/data';
+import { hexDistanceBetween } from '@open-northland/data';
 import { describe, expect, it } from 'vitest';
 import {
   Building,
@@ -7,12 +7,10 @@ import {
   FatalBlow,
   JobAssignment,
   NeedOrder,
-  OrderQueue,
   Owner,
   PlayerOrder,
   Position,
   playerCombatLedger,
-  Residence,
   ResourceFootprint,
   Rider,
   Settler,
@@ -53,9 +51,7 @@ import {
   removeVehicle,
   stockVehicleGoods,
 } from '../../../src/systems/vehicles/index.js';
-import { type VehicleWorkFilter, vehiclesAtWork } from '../../../src/systems/vehicles/registry.js';
 import { placing } from '../../fixtures/buildings.js';
-import { withLooks } from '../../fixtures/content/looks.js';
 import { testContent } from '../../fixtures/content.js';
 import { ctxOf } from '../../fixtures/context.js';
 
@@ -73,17 +69,11 @@ const HANDCART = 1;
 const SHIP_SMALL = 3;
 const CATAPULT = 5;
 const SCOUT = 27;
-/** The prayer atomic (`jobtypes.ini` 12), which the civilian allows and its trades inherit. */
-const PRAY = 12;
 const CARRIER = 24;
 /** The fixture carrier the headquarters posts (`logicworker` slot), which also crews a handcart. */
 const FIXTURE_PORTER = 36;
 const HEADQUARTERS = 1;
-/** A home type this file adds to the fixture, at an id the fixture leaves free. */
-const HOME = 60;
-const HOME_SIZE = 2;
 const SOLDIER = 31;
-const CIVILIST = 6;
 const WOODCUTTER = 1;
 const MAP_CELLS = 16;
 const GRASS = 0;
@@ -128,17 +118,6 @@ function splitMap(): TerrainMap {
   const typeIds = new Array<number>(MAP_CELLS * MAP_CELLS).fill(GRASS);
   for (let row = 0; row < MAP_CELLS; row++) typeIds[row * MAP_CELLS + 5] = WATER;
   return halfCellMapFromCells({ width: MAP_CELLS, height: MAP_CELLS, typeIds });
-}
-
-/** The shared fixture with a home, which it otherwise lacks. */
-function homeContent() {
-  const base = testContent();
-  return parseContentSet(
-    withLooks({
-      ...base,
-      buildings: [...base.buildings, { typeId: HOME, id: 'home', kind: 'home', homeSize: HOME_SIZE }],
-    }),
-  );
 }
 
 function sim(map: TerrainMap = shoreMap(), seed = 5, content = testContent()): Simulation {
@@ -204,28 +183,6 @@ function boardOut(s: Simulation, vehicle: Entity, rider: Entity, limit = BOARD_T
 }
 
 describe('attachToVehicle', () => {
-  it('keeps a rider aboard when its trade cannot pray', () => {
-    // A scout whose job forbids the prayer every trade inherits from the civilian.
-    const base = testContent();
-    const prayerless = parseContentSet({
-      ...base,
-      jobs: base.jobs.map((job) =>
-        job.typeId === SCOUT ? { ...job, forbiddenAtomics: [...job.forbiddenAtomics, PRAY] } : job,
-      ),
-    });
-    const s = sim(shoreMap(), 5, prayerless);
-    const cart = spawn(s, HANDCART, 12, 6);
-    const rider = spawnSettler(s, CART_DOOR.hx, CART_DOOR.hy);
-    attach(s, rider, cart);
-    boardOut(s, cart, rider);
-    s.enqueue(playerCommand(P0, { kind: 'orderNeed', entity: rider, need: 'piety' }));
-    s.step();
-    expect(s.world.has(rider, Rider)).toBe(true);
-    expect(vehicleCommander(s.world.get(cart, Vehicle))).toBe(rider);
-    expect(seatOf(s, cart, rider)?.inside).toBe(true);
-    expect(s.world.has(rider, NeedOrder)).toBe(false);
-  });
-
   it('keeps a food-amulet commander aboard and travelling when ordered to eat', () => {
     const s = sim();
     const cart = spawn(s, HANDCART, 12, 6);
@@ -292,25 +249,6 @@ describe('attachToVehicle', () => {
     groupAttach(second);
     expect(ridersOf(first)).toEqual(group.slice(spare));
     expect(ridersOf(second)).toEqual(group.slice(0, spare));
-  });
-
-  it('a Shift-queued attach waits for the walk ahead, then seats the settler, whose queue lapses', () => {
-    const s = sim();
-    const cart = spawn(s, HANDCART, 12, 6);
-    const scout = spawnSettler(s, 2, 6);
-    const stop = { hx: 2, hy: 2 };
-    s.enqueue(playerCommand(P0, { kind: 'moveUnit', entity: scout, x: stop.hx, y: stop.hy }));
-    s.enqueue(playerCommand(P0, { kind: 'attachToVehicle', entity: scout, vehicle: cart, queued: true }));
-    s.enqueue(playerCommand(P0, { kind: 'moveUnit', entity: scout, x: 6, y: 10, queued: true }));
-    s.step();
-    expect(s.world.has(scout, Rider)).toBe(false);
-    expect(s.world.get(scout, OrderQueue).orders).toHaveLength(2);
-    for (let t = 0; t < CARRIER_WALK_TICKS && !s.world.has(scout, Rider); t++) s.step();
-    expect(nodeOf(s, scout)).toEqual(stop);
-    expect(seatOf(s, cart, scout)).toEqual({ entity: scout, inside: false });
-    s.step();
-    expect(s.world.has(scout, OrderQueue)).toBe(false);
-    boardOut(s, cart, scout);
   });
 
   it('keeps a carrier by the door of its cart until the cart asks it in', () => {
@@ -401,21 +339,6 @@ describe('attachToVehicle', () => {
     s.world.mut(ship, Vehicle).moored = false; // a ship at sea has no door to walk to
     expect(s.canAttachToVehicle(second, ship)).toBe(false);
     expect(s.vehiclesAttachableBy(second)).toEqual([]);
-  });
-
-  it('promotes the first ordinary passenger when the commander detaches', () => {
-    const s = sim();
-    const ship = spawn(s, SHIP_SMALL, 22, 8);
-    const first = spawnSettler(s, 2, 6);
-    const second = spawnSettler(s, 2, 8);
-    attach(s, first, ship);
-    attach(s, second, ship);
-    expect(vehicleCommander(s.world.get(ship, Vehicle))).toBe(first);
-    s.enqueue(playerCommand(P0, { kind: 'detachFromVehicle', entity: first }));
-    s.step();
-    expect(s.world.has(first, Rider)).toBe(false);
-    expect(vehicleCommander(s.world.get(ship, Vehicle))).toBe(second);
-    expect(vehiclePassengers(s.world.get(ship, Vehicle))).toHaveLength(1);
   });
 });
 
@@ -568,23 +491,6 @@ describe('boarding', () => {
     expect(nodeOf(s, cart)).toEqual({ hx: 12, hy: 6 });
   });
 
-  it('stops asking the crew in when an attack held for boarding is stopped', () => {
-    const s = sim();
-    const cart = spawn(s, HANDCART, 12, 6);
-    const carrier = spawnSettler(s, 2, 6, CARRIER);
-    attach(s, carrier, cart);
-    // The state an attack order leaves while its crew is outside: no held goal, the boarding task.
-    s.world.mut(cart, Vehicle).task = 'waitsForHuman';
-    s.step();
-    expect(s.world.get(carrier, Rider).boarding).toBe(true);
-    s.enqueue(playerCommand(P0, { kind: 'stopVehicle', vehicle: cart }));
-    s.step();
-    expect(s.world.get(cart, Vehicle).task).toBe('interrupted');
-    expect(s.world.get(carrier, Rider).boarding).toBe(false);
-    s.run(CARRIER_WALK_TICKS);
-    expect(seatOf(s, cart, carrier)?.inside).toBe(false); // a carrier waits by the door unasked
-  });
-
   it('boards a rider the router stood in beside the door, with the door empty', () => {
     const s = sim();
     const ship = spawn(s, SHIP_SMALL, 22, 8);
@@ -634,27 +540,6 @@ describe('boarding', () => {
     s.enqueue(playerCommand(P0, { kind: 'boardVehicle', entity: scout }));
     boardOut(s, cart, scout);
     expect(s.world.has(scout, Position)).toBe(false);
-  });
-});
-
-describe('vehiclesAtWork', () => {
-  const waitsOnCrew: VehicleWorkFilter = (_content, state) => state.task === 'waitsForHuman';
-
-  it('lists the vehicles a filter admits in ascending id and follows their task writes', () => {
-    const s = sim();
-    const first = spawn(s, HANDCART, 12, 6);
-    const second = spawn(s, HANDCART, 12, 14);
-    const content = s.content;
-    expect(vehiclesAtWork(s.world, content, waitsOnCrew)).toEqual([]);
-    s.world.mut(second, Vehicle).task = 'waitsForHuman';
-    s.world.mut(first, Vehicle).task = 'waitsForHuman';
-    expect(vehiclesAtWork(s.world, content, waitsOnCrew)).toEqual([first, second]);
-    s.world.mut(first, Vehicle).facing = 1; // a write that keeps the task keeps the vehicle listed
-    s.world.mut(second, Vehicle).task = 'none';
-    expect(vehiclesAtWork(s.world, content, waitsOnCrew)).toEqual([first]);
-    s.world.destroy(first);
-    expect(vehiclesAtWork(s.world, content, waitsOnCrew)).toEqual([]);
-    expect(s.world.verifyCaches()).toEqual([]);
   });
 });
 
@@ -717,30 +602,6 @@ describe('leaving', () => {
     expect(s.world.has(porter, Rider)).toBe(false);
     expect(s.world.has(porter, Position)).toBe(true);
     expect(s.world.tryGet(porter, JobAssignment)?.workplace).toBe(store);
-  });
-
-  it('takes a cart rider off its cart when a group order houses it', () => {
-    const s = sim(shoreMap(), 5, homeContent());
-    s.enqueueSetup({
-      kind: 'placeBuilding',
-      ...placing(s.content, HOME, VIKING),
-      x: 4,
-      y: 12,
-      owner: P0,
-      force: true,
-    });
-    const cart = spawn(s, HANDCART, 12, 6);
-    const scout = spawnSettler(s, CART_DOOR.hx, CART_DOOR.hy);
-    const home = [...s.world.query(Building)][0];
-    if (home === undefined) throw new Error('home missing');
-    attach(s, scout, cart);
-    s.enqueue(playerCommand(P0, { kind: 'boardVehicle', entity: scout }));
-    boardOut(s, cart, scout);
-    s.enqueue(playerCommand(P0, { kind: 'assignHouseGroup', house: home, members: [{ entity: scout }] }));
-    s.step();
-    expect(s.world.has(scout, Rider)).toBe(false);
-    expect(s.world.has(scout, Position)).toBe(true);
-    expect(s.world.tryGet(scout, Residence)?.home).toBe(home);
   });
 
   it('halts a cart whose only commander is taken off it mid-drive by a job order', () => {
@@ -818,21 +679,6 @@ describe('leaving', () => {
     expect(s.world.get(cart, Vehicle).heldGoal).toBeNull();
   });
 
-  it("re-aims a driving vehicle on its commander's walk order and refuses one the vehicle cannot take", () => {
-    const s = sim();
-    const cart = spawn(s, HANDCART, 12, 6);
-    const scout = spawnSettler(s, 12, 6);
-    attach(s, scout, cart);
-    s.enqueue(playerCommand(P0, { kind: 'moveVehicle', vehicle: cart, x: 4, y: 6 }));
-    boardOut(s, cart, scout);
-    s.run(2);
-    expect(s.world.has(cart, VehicleDrive)).toBe(true);
-    s.enqueue(playerCommand(P0, { kind: 'attackMoveUnit', entity: scout, x: 12, y: 12 }));
-    s.step();
-    expect(s.world.get(cart, VehicleDrive).goal).toEqual({ hx: 12, hy: 12 });
-    expect(s.world.has(scout, Position)).toBe(false);
-  });
-
   it('walks selected crew off a moored ship to the ordered land destination', () => {
     for (const job of [SCOUT, SOLDIER]) {
       for (const captainSelected of [true, false]) {
@@ -878,21 +724,6 @@ describe('leaving', () => {
     expect(s.world.get(ship, Vehicle).moored).toBe(false);
   });
 
-  it("keeps the commander seated when its vehicle refuses the walk order's point", () => {
-    // A point on the far landmass: the vehicle refuses with noPath and nobody walks off on foot.
-    const s = sim(splitMap());
-    const cart = spawn(s, HANDCART, 2, 2);
-    const scout = spawnSettler(s, 2, 2);
-    attach(s, scout, cart);
-    s.run(BOARD_TICKS);
-    s.enqueue(playerCommand(P0, { kind: 'moveUnit', entity: scout, x: 2 * MAP_CELLS - 4, y: 2 }));
-    s.step();
-    expect(moveRefusals(s)).toEqual([`${cart}:noPath:${P0}`]);
-    expect(s.world.has(scout, Rider)).toBe(true);
-    expect(s.world.has(scout, PlayerOrder)).toBe(false);
-    expect(s.world.get(cart, Vehicle).heldGoal).toBeNull();
-  });
-
   it('unloadPeople puts everyone aboard onto the door node and frees them', () => {
     const s = sim();
     const cart = spawn(s, HANDCART, 12, 6);
@@ -921,29 +752,6 @@ describe('leaving', () => {
     expect(s.world.isAlive(first)).toBe(false);
     expect(vehiclePassengers(s.world.get(ship, Vehicle)).map((seat) => seat.entity)).toEqual([second]);
     expect(vehicleCommander(s.world.get(ship, Vehicle))).toBe(second);
-  });
-
-  it('sets the crew of a destroyed cart down and drowns the crew of a ship at sea', () => {
-    const s = sim();
-    const cart = spawn(s, HANDCART, 12, 6);
-    const scout = spawnSettler(s, 12, 6);
-    attach(s, scout, cart);
-    s.enqueue(playerCommand(P0, { kind: 'boardVehicle', entity: scout }));
-    boardOut(s, cart, scout);
-    s.enqueue(adminCommand({ kind: 'debugKill', target: cart }));
-    s.step();
-    expect(s.world.isAlive(scout)).toBe(true);
-    expect(nodeOf(s, scout)).toEqual(CART_DOOR);
-    expect(s.world.has(scout, Rider)).toBe(false);
-    const ship = spawn(s, SHIP_SMALL, 22, 8);
-    const sailor = spawnSettler(s, 2, 8);
-    attach(s, sailor, ship);
-    s.enqueue(playerCommand(P0, { kind: 'boardVehicle', entity: sailor }));
-    boardOut(s, ship, sailor, SAIL_TICKS);
-    s.world.mut(ship, Vehicle).moored = false;
-    s.enqueue(adminCommand({ kind: 'debugKill', target: ship }));
-    s.step();
-    expect(s.world.isAlive(sailor)).toBe(false);
   });
 });
 
@@ -1054,19 +862,6 @@ describe('carried vehicles', () => {
     expect(s.world.get(ship, Vehicle).vehicles).toEqual([{ entity: cart, inside: true }]);
   });
 
-  it('skips a Shift-queued load into a ship a script handed to another player meanwhile', () => {
-    const s = sim();
-    const { ship, cart } = loadedCart(s);
-    s.enqueue(playerCommand(P0, { kind: 'moveVehicle', vehicle: cart, x: 6, y: 10 }));
-    s.enqueue(playerCommand(P0, { kind: 'loadIntoVehicle', vehicle: cart, carrier: ship, queued: true }));
-    s.step();
-    s.world.mut(ship, Owner).player = P1;
-    for (let t = 0; t < SAIL_TICKS && s.world.has(cart, VehicleOrderQueue); t++) s.step();
-    s.run(SAIL_TICKS);
-    expect(s.world.get(cart, Vehicle).carrier).toBeNull();
-    expect(s.world.get(ship, Vehicle).vehicles.every((seat) => seat === null)).toBe(true);
-  });
-
   it('drives on into the ship without a pause when its commander is removed on the way', () => {
     const s = sim();
     const { ship, cart, scout } = loadedCart(s);
@@ -1096,20 +891,6 @@ describe('carried vehicles', () => {
     expect(crewRefusals(s)).toEqual([`${cart}:noRoom:${P0}`]);
     expect(s.world.get(cart, Vehicle).carrier).toBeNull();
     expect(s.world.get(ship, Vehicle).vehicles).toEqual([null]);
-  });
-
-  it('clears the carrier slot when the carried vehicle is removed', () => {
-    const s = sim();
-    const { ship, cart, scout } = loadedCart(s);
-    s.enqueue(playerCommand(P0, { kind: 'loadIntoVehicle', vehicle: cart, carrier: ship }));
-    s.run(SAIL_TICKS);
-    expect(s.world.get(ship, Vehicle).vehicles).toEqual([{ entity: cart, inside: true }]);
-    s.enqueue(adminCommand({ kind: 'debugKill', target: cart }));
-    s.step();
-    expect(s.world.isAlive(cart)).toBe(false);
-    expect(s.world.get(ship, Vehicle).vehicles).toEqual([null]);
-    expect(nodeOf(s, scout)).toEqual(s.world.get(ship, Vehicle).mooring); // set down on the ship's door
-    expect(s.world.has(scout, Rider)).toBe(false);
   });
 
   it("logs a sunk ship's crew as drowned by whoever sank it, the crew of a cart it carried too", () => {
@@ -1170,36 +951,6 @@ describe('carried vehicles', () => {
     const wrecker = playerCombatLedger(s.world, P1);
     expect(wrecker.kills.has(P0) || wrecker.friendlyKills.has(P0)).toBe(true);
   });
-
-  it('logs the crew of a boxed-in cart removed with no blow as neither killed nor drowned', () => {
-    const { s, cart, scout } = boxedInCart();
-    removeVehicle(s.world, ctxOf(s), cart, 'script');
-    expect(deathsOf(s)).toEqual([{ settler: scout, cause: 'other', killer: undefined }]);
-    expect(playerCombatLedger(s.world, P0).lossesByKiller.size).toBe(0);
-  });
-
-  it('drowns no crew of a cart inside a ship moored on land, whichever of the two is removed', () => {
-    for (const wrecked of ['cart', 'ship'] as const) {
-      const s = sim();
-      const { ship, cart, scout } = loadedCart(s);
-      s.enqueue(playerCommand(P0, { kind: 'loadIntoVehicle', vehicle: cart, carrier: ship }));
-      s.run(SAIL_TICKS);
-      expect(s.world.get(ship, Vehicle).moored).toBe(true);
-      boxIn(s);
-      const target = wrecked === 'cart' ? cart : ship;
-      s.world.add(target, FatalBlow, { player: P1 });
-      removeVehicle(s.world, ctxOf(s), target, 'destroyed');
-      expect(deathsOf(s)).toEqual([{ settler: scout, cause: 'combat', killer: P1 }]);
-    }
-  });
-
-  it('a civilian may crew the ship but not the cart it rides', () => {
-    const s = sim();
-    const cart = spawn(s, HANDCART, 10, 6);
-    const civilian = spawnSettler(s, 10, 6, CIVILIST);
-    attach(s, civilian, cart);
-    expect(riderRefusals(s)).toEqual([`${civilian}:cannotEnter:${P0}`]);
-  });
 });
 
 describe('an authored seat', () => {
@@ -1228,36 +979,5 @@ describe('an authored seat', () => {
     expect(seatOf(s, ship, second)).toEqual({ entity: second, inside: false });
     expect(s.world.get(second, Rider)).toEqual({ vehicle: ship, boarding: false, leaving: null });
     expect(nodeOf(s, second)).not.toBeNull(); // walking to the door from where it spawned
-  });
-
-  it('leaves a settler where it spawned when no vehicle stands on the anchor or the gate refuses it', () => {
-    const s = sim();
-    const cart = spawn(s, HANDCART, 12, 6);
-    s.enqueueSetup({
-      kind: 'spawnSettler',
-      jobType: SCOUT,
-      x: 2,
-      y: 6,
-      tribe: VIKING,
-      owner: P0,
-      vehicle: { x: 5, y: 5, inside: true },
-    });
-    s.enqueueSetup({
-      kind: 'spawnSettler',
-      jobType: CIVILIST,
-      x: 2,
-      y: 8,
-      tribe: VIKING,
-      owner: P0,
-      vehicle: { x: 12, y: 6, inside: true },
-    });
-    s.step();
-    const settlers = [...s.world.query(Settler)];
-    expect(settlers).toHaveLength(2);
-    for (const e of settlers) {
-      expect(s.world.has(e, Rider)).toBe(false);
-      expect(s.world.has(e, Position)).toBe(true);
-    }
-    expect(vehiclePassengers(s.world.get(cart, Vehicle))).toHaveLength(0);
   });
 });

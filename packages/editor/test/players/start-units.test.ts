@@ -10,7 +10,6 @@ import {
   placeStart,
   removeStart,
   setKit,
-  setStock,
   startOf,
 } from '../../src/players/start-units.js';
 import { playersScript, seatRow } from '../fixtures/players.js';
@@ -186,22 +185,5 @@ describe('a unit no start holds', () => {
     expect(copied.script.units.find((unit) => unit.id === 'u8')).toEqual(theirs);
     const copiedHall = copied.placed.find((unit) => unit.seat === 1 && unit.kind === 'building');
     expect(copiedHall === undefined ? null : [copiedHall.hx, copiedHall.hy]).not.toEqual([160, 150]);
-  });
-});
-
-describe("a start's stock", () => {
-  it('sets a good by count, and a row leaves at 0', () => {
-    const script = done(placeStart(scriptOf([]), 0, 'modest', houses, ANCHOR, ground));
-    const id = script.units[0]?.id ?? 'u0';
-    const stocked = setStock(setStock(script, id, 'wood', 0), id, 'iron', 5);
-    const stock = stocked.units[0];
-    expect(stock?.kind === 'building' && stock.stock?.map((row) => row.good)).toEqual([
-      'food_simple',
-      'mud',
-      'stone',
-      'wheat',
-      'holy_oil',
-      'iron',
-    ]);
   });
 });

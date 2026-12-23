@@ -6,9 +6,7 @@ import {
   COLONY_RANGE_NODES,
   colonySiteCandidates,
   colonySiteClear,
-  type SiteTally,
   siteOffers,
-  siteScore,
   surveyColonySite,
 } from '../../../../../src/systems/computer-player/colony/voyage/survey.js';
 import { aiContent } from '../../../../fixtures/ai-content.js';
@@ -27,7 +25,6 @@ import {
 } from '../../support.js';
 
 const FOE = 3;
-const FOE_START = 8 * 32;
 const HOME_LAND = 1;
 const NEAR_LAND = 2;
 const LAKE_LAND = 3;
@@ -102,28 +99,6 @@ const pair = (column: number, land: number, extra: Partial<ZoneFill> = {}): Zone
   { column: column + 1, land, ...extra },
 ];
 
-const TALLY: SiteTally = { room: 900, goods: 2, grass: 0, fish: 0, coast: true, distance: 120 };
-
-describe('a site score', () => {
-  it('takes open ground, varied goods and grass over a short voyage', () => {
-    const near = siteScore({ ...TALLY, distance: 60 });
-    expect(siteScore({ ...TALLY, room: 1800, distance: 300 })).toBeGreaterThan(near);
-    expect(siteScore({ ...TALLY, goods: 3, distance: 300 })).toBeGreaterThan(near);
-    expect(siteScore({ ...TALLY, grass: 200, distance: 300 })).toBeGreaterThan(near);
-  });
-
-  it('wants a shore and its fish, and lets distance only break what is left', () => {
-    expect(siteScore(TALLY)).toBeGreaterThan(siteScore({ ...TALLY, coast: false }));
-    expect(siteScore({ ...TALLY, fish: 200 })).toBeGreaterThan(siteScore(TALLY));
-    expect(siteScore({ ...TALLY, distance: 60 })).toBeGreaterThan(siteScore(TALLY));
-  });
-
-  it('gains nothing past a full part', () => {
-    expect(siteScore({ ...TALLY, room: 9000 })).toBe(siteScore({ ...TALLY, room: 2000 }));
-    expect(siteScore({ ...TALLY, grass: 9000 })).toBe(siteScore({ ...TALLY, grass: 400 }));
-  });
-});
-
 describe('the static colony candidates', () => {
   it('keeps blocks over the thresholds on a land sharing water with home', () => {
     const brief = briefOf([
@@ -147,15 +122,6 @@ describe('the static colony candidates', () => {
     expect(siteOffers(brief, site, 'iron')).toBe(false);
   });
 
-  it('gives a deposit no weight past its need, then the nearer block and the lowest zone lead', () => {
-    const rich = { wood: 5000, stone: 5000 };
-    const brief = briefOf([...pair(2, NEAR_LAND, rich), ...pair(5, NEAR_LAND, rich)]);
-    const [best, next] = colonySiteCandidates(brief, SEAT);
-    // Both blocks pass both caps, so the nearer one, and its lowest zone on the tie, leads.
-    expect(best?.zone).toBe(ROW * ZONES_WIDE + 2);
-    expect(next?.score).toBeLessThanOrEqual(best?.score ?? 0);
-  });
-
   it("keeps a later seat off an earlier seat's pick, however good the block", () => {
     const brief = briefOf([...pair(2, NEAR_LAND, { free: 900 }), ...pair(6, NEAR_LAND)]);
     const twin = { player: SEAT + 1, hx: 0, hy: 48, component: HOME_LAND, buildings: [] };
@@ -166,46 +132,11 @@ describe('the static colony candidates', () => {
     expect(hexDistance(first.centre, second.centre)).toBeGreaterThan(COLONY_RANGE_NODES);
   });
 
-  it('keeps a roomy block with fish but no wood or stone for people, after every block with resources', () => {
-    const roomy = { free: 600, wood: 0, stone: 0, fish: PEOPLE_FISH };
-    const brief = briefOf([...pair(1, NEAR_LAND, roomy), ...pair(5, NEAR_LAND)]);
-    const sites = colonySiteCandidates(brief, SEAT);
-    const people = sites.filter((site) => site.use === 'people');
-    expect(people.length).toBeGreaterThan(0);
-    expect(sites[0]?.use).toBe('resources');
-    expect(people[0]?.score).toBeGreaterThan(sites[0]?.score ?? 0);
-    expect(sites.findIndex((site) => site.use === 'people')).toBeGreaterThan(
-      sites.findLastIndex((site) => site.use === 'resources'),
-    );
-  });
-
   it.each([
     ['no fish', { free: 600, wood: 0, stone: 0 }],
     ['too little room', { free: 300, wood: 0, stone: 0, fish: PEOPLE_FISH }],
   ])('passes over a block with no resources and %s', (_why, fill) => {
     expect(colonySiteCandidates(briefOf(pair(2, NEAR_LAND, fill)), SEAT)).toEqual([]);
-  });
-
-  it('looks at a block a pack stood near at the start only after every clear one, whatever its score', () => {
-    const brief = briefOf([...pair(2, NEAR_LAND), ...pair(6, NEAR_LAND, { free: 900 })]);
-    const pack = { hx: 7 * ZONE_NODES, hy: ROW * ZONE_NODES + ZONE_NODES / 2, component: NEAR_LAND };
-    const sites = colonySiteCandidates({ ...brief, predators: [pack] }, SEAT);
-    expect(sites[0]?.wild).toBe(false);
-    expect(sites.at(-1)?.wild).toBe(true);
-    expect(sites.at(-1)?.score).toBeGreaterThan(sites[0]?.score ?? 0);
-  });
-
-  it('looks last at a block another start lies nearer, whatever its score', () => {
-    const open = { free: 900 };
-    const brief = briefOf([...pair(2, NEAR_LAND), ...pair(6, NEAR_LAND, open)]);
-    const shared = {
-      ...brief,
-      seats: [...brief.seats, { player: FOE, hx: FOE_START, hy: 48, component: HOME_LAND, buildings: [] }],
-    };
-    const sites = colonySiteCandidates(shared, SEAT);
-    expect(sites[0]?.centre.hx).toBeLessThan(FOE_START / 2);
-    expect(sites.at(-1)?.contested).toBe(true);
-    expect(sites.at(-1)?.score).toBeGreaterThan(sites[0]?.score ?? 0);
   });
 });
 

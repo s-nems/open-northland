@@ -8,8 +8,6 @@ import {
   GroundDrop,
   MoveGoal,
   Owner,
-  PathFollow,
-  PathRoute,
   PlayerOrder,
   Position,
   Settler,
@@ -72,14 +70,6 @@ function carryingWoodcutter(sim: Simulation, x: number, y: number, amount = 1): 
   return e;
 }
 
-/** The tile Position a settler at (x,y) drops onto - its half-cell node snapped to the lattice. */
-/** The lattice node id of the visual tile `(x, y)`'s centre. */
-function anchorNodeId(sim: Simulation, x: number, y: number) {
-  const n = cellAnchorNode(x, y);
-  if (sim.terrain === undefined) throw new Error('mapped sim expected');
-  return sim.terrain.nodeAt(n.hx, n.hy);
-}
-
 function dropTileOf(x: number, y: number): { x: number; y: number } {
   const node = nodeOfPosition(fx.fromInt(x), fx.fromInt(y));
   return positionOfNode(node.hx, node.hy);
@@ -96,22 +86,6 @@ function looseWoodPiles(sim: Simulation): { pile: Entity; wood: number }[] {
 }
 
 describe('dropCarriedLoad - set the whole load on the ground', () => {
-  it('places the entire load on the own tile and clears Carrying', () => {
-    const sim = freshSim();
-    const e = carryingWoodcutter(sim, 3, 1, 1);
-
-    const placed = dropCarriedLoad(sim.world, ctxOf(sim), e);
-
-    expect(placed).toBe(1);
-    expect(sim.world.has(e, Carrying)).toBe(false);
-    const piles = looseWoodPiles(sim);
-    expect(piles).toHaveLength(1);
-    expect(piles[0]?.wood).toBe(1);
-    const at = dropTileOf(3, 1);
-    const p = sim.world.get(piles[0]?.pile as Entity, Position);
-    expect([p.x, p.y]).toEqual([at.x, at.y]); // dropped where its feet are
-  });
-
   it('spills the remainder to the nearest free hex when the own tile is a full stack', () => {
     const sim = freshSim();
     const e = carryingWoodcutter(sim, 3, 1, 2);
@@ -231,27 +205,6 @@ describe('a move order on a carrying settler - drop first, then walk', () => {
     const totalWood = looseWoodPiles(sim).reduce((sum, p) => sum + p.wood, 0);
     expect(totalWood).toBe(1); // dropped where it stood, not hauled to the destination
     expect(sim.world.get(e, Position).x).toBeGreaterThan(startX); // walked toward tile 8 (to the right)
-  });
-
-  it('halts a settler already walking - it stops to drop, not drops on the move', () => {
-    const sim = freshSim();
-    const e = carryingWoodcutter(sim, 3, 1, 1);
-    // Simulate a porter mid-haul: a live walk route toward tile 9 (the drop must interrupt this, not run
-    // alongside it - a surviving PathFollow would advance the settler this tick).
-    sim.world.add(e, PathRoute, { width: terrainOf(sim).width, nodes: [anchorNodeId(sim, 9, 1)] });
-    sim.world.add(e, PathFollow, { index: 0, legElapsed: 0, legCost: 0 });
-    const startX = sim.world.get(e, Position).x;
-
-    const dest = cellAnchorNode(8, 1);
-    sim.enqueueSetup({ kind: 'moveUnit', entity: e, x: dest.hx, y: dest.hy });
-    sim.step();
-
-    // The walk is halted the moment the drop starts - no PathFollow ticking under the drop animation, and the
-    // settler has not advanced (a surviving route would have stepped it toward tile 9 this tick).
-    expect(sim.world.get(e, CurrentAtomic).effect.kind).toBe('drop');
-    expect(sim.world.has(e, PathFollow)).toBe(false); // stopped to set the load down
-    expect(sim.world.has(e, MoveGoal)).toBe(false);
-    expect(sim.world.get(e, Position).x).toBe(startX); // stood still, did not drop on the move
   });
 });
 

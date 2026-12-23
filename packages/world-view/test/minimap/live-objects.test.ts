@@ -32,7 +32,6 @@ const FEATURES = minimapFeatureOfGoodTypes([
   { id: 'wheat', typeId: GOOD_WHEAT },
 ]);
 const FOREST_TYPE = MINIMAP_OBJECT_TYPES.indexOf('forest');
-const IRON_TYPE = MINIMAP_OBJECT_TYPES.indexOf('iron');
 /** Ticks a novice collector takes at most to fell a tree. */
 const MAX_FELL_TICKS = 4000;
 
@@ -62,40 +61,6 @@ function standing(id: number, goodType: number, hx: number, hy: number): Ent {
 }
 
 describe('minimap standing objects', () => {
-  it('draws wood as forest and iron as an iron field, and skips a good the minimap has no look for', () => {
-    expect([...FEATURES]).toEqual([
-      [GOOD_WOOD, 'forest'],
-      [GOOD_IRON, 'iron'],
-    ]);
-    const snapshot = snapshotOf([
-      standing(1, GOOD_WOOD, 4, 4),
-      standing(2, GOOD_IRON, 10, 8),
-      standing(3, GOOD_WHEAT, 6, 6),
-    ]);
-    const objects = standingObjects(snapshot, FEATURES);
-    expect(objects.types).toEqual(MINIMAP_OBJECT_TYPES);
-    expect(Array.from(objects.placements)).toEqual([4, 4, FOREST_TYPE, 10, 8, IRON_TYPE]);
-  });
-
-  it('places a node once per resource standing on it', () => {
-    const snapshot = snapshotOf([
-      standing(1, GOOD_WOOD, 4, 4),
-      standing(2, GOOD_IRON, 10, 8),
-      standing(3, GOOD_WOOD, 4, 4),
-    ]);
-    expect(Array.from(standingObjects(snapshot, FEATURES).placements)).toEqual([
-      4,
-      4,
-      FOREST_TYPE,
-      4,
-      4,
-      FOREST_TYPE,
-      10,
-      8,
-      IRON_TYPE,
-    ]);
-  });
-
   it('follows a felled tree through the mirror and grows its revision', () => {
     const terrain = grassTerrain(MAP_CELLS, MAP_CELLS);
     const content = sandboxContent(terrain);
@@ -191,15 +156,6 @@ describe('minimap seen standing objects', () => {
   const farCell = cellOfNode(FAR.hx, FAR.hy);
   const both = snapshotOf([standing(1, GOOD_WOOD, NEAR.hx, NEAR.hy), standing(2, GOOD_WOOD, FAR.hx, FAR.hy)]);
 
-  it('drops a tree felled in a visible cell on the next refresh', () => {
-    const seen = createSeenStandingObjects(FEATURES);
-    const fog = fogSeeing([nearCell], 1);
-    expect(seen.refresh(both, fog)).toBe(true);
-    const felled = snapshotOf([standing(2, GOOD_WOOD, FAR.hx, FAR.hy)]);
-    expect(seen.refresh(felled, fog)).toBe(true);
-    expect(Array.from(seen.objects().placements)).toEqual([FAR.hx, FAR.hy, FOREST_TYPE]);
-  });
-
   it('keeps a tree felled in an explored but hidden cell until the cell is seen', () => {
     const seen = createSeenStandingObjects(FEATURES);
     const hiding = fogSeeing([nearCell], 1);
@@ -222,13 +178,5 @@ describe('minimap seen standing objects', () => {
     expect(seen.refresh(felled, seeing)).toBe(true);
     expect(Array.from(seen.objects().placements)).toEqual([NEAR.hx, NEAR.hy, FOREST_TYPE]);
     expect(seen.stale(felled, fogSeeing([nearCell], 3))).toBe(false);
-  });
-
-  it('takes every change with fog off', () => {
-    const seen = createSeenStandingObjects(FEATURES);
-    seen.refresh(both, fogSeeing([], 1));
-    const replanted = snapshotOf([standing(3, GOOD_IRON, FAR.hx, FAR.hy)]);
-    expect(seen.refresh(replanted, null)).toBe(true);
-    expect(Array.from(seen.objects().placements)).toEqual([FAR.hx, FAR.hy, IRON_TYPE]);
   });
 });

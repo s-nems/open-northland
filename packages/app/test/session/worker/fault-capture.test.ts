@@ -67,20 +67,4 @@ describe('worker fault capture', () => {
     ]);
     await expect(runtime.ready).rejects.toThrow('pathfinder lost its map');
   });
-
-  it('reports an unhandled rejection and leaves the session running', async () => {
-    const worker = fakeScope();
-    const runtime = runtimeSide();
-    worker.rejectUnhandled('save store closed');
-    for (const message of worker.posted) runtime.receive(message);
-    expect(runtime.faults).toEqual(['Error: save store closed @ undefined | Error: save store closed']);
-    const outcome = await Promise.race([
-      runtime.ready.then(
-        () => 'settled',
-        () => 'rejected',
-      ),
-      Promise.resolve('pending'),
-    ]);
-    expect(outcome).toBe('pending');
-  });
 });

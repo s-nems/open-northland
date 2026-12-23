@@ -10,8 +10,6 @@ type TierRamps = readonly (ArmorRamp | undefined)[];
  */
 const MAIL_GRAIN: readonly number[] = [1, 0, 3, 2, 5, 4, 7, 6, 9, 8, 11, 10, 13, 12, 15, 14];
 const ramp = (name: string): ArmorRamp => ({ ramp: name });
-/** The `TArmorType` of chain mail. */
-const CHAIN_TIER = 3;
 
 /** A large garment: wool stays warm cloth, leather dark red-brown, chain mail grained silver and plate
  *  dull gold, so no two tiers read alike. */
@@ -31,8 +29,16 @@ const TRIM: TierRamps = [
   ramp('colors_pale yellow dark'),
 ];
 
-/** Thin stripes: the {@link MAIN} colours, chain mail smooth since a grain breaks a stripe apart. */
-const STRIPES: TierRamps = MAIN.map((tier, index) => (index === CHAIN_TIER ? ramp('special silver') : tier));
+/** Thin stripes across a team-coloured headdress: the {@link MAIN} colours, chain mail smooth since a grain
+ *  breaks a stripe apart. Without armor they are charcoal, which no armor wears: in the team colour the
+ *  whole headdress glares. */
+const STRIPES: TierRamps = [
+  ramp('hair black dark'),
+  ramp('colors_pale grey bright'),
+  ramp('hair brown dark'),
+  ramp('special silver'),
+  ramp('special gold'),
+];
 
 const band = (id: number, tiers: TierRamps): ArmorBand => ({ band: id, tiers });
 

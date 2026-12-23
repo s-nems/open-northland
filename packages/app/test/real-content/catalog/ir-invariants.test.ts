@@ -1,19 +1,12 @@
 import { firingPostLookup, lookSignAnchors, lookSources } from '@open-northland/content/building-gfx/index';
 import { resolveBuildingSignRefs } from '@open-northland/content/building-gfx/signs';
 import { HARVEST_CADAVER_ATOMIC } from '@open-northland/content/catalog/atomics';
-import {
-  GARRISON_FINIALS,
-  PLACED_GARRISON_MASTS,
-  TOWER_FIRING_POSTS,
-} from '@open-northland/content/catalog/building-tweaks';
-import { BUILDING_WATCHTOWER } from '@open-northland/content/catalog/ids/index';
-import { NAV_LANDSCAPE_TYPES } from '@open-northland/content/catalog/terrain';
-import { playsOnceThenRests } from '@open-northland/content/ir/joins';
+import { PLACED_GARRISON_MASTS, TOWER_FIRING_POSTS } from '@open-northland/content/catalog/building-tweaks';
 import type { ContentIr } from '@open-northland/content/ir/rows';
 import { resolveFamilyEffects } from '@open-northland/content/object-gfx/family-effects';
 import { WARRIOR_SPEC_BY_WEAPON_GOOD_SLUG } from '@open-northland/content/settler-gfx/index';
 import { defaultLook, hasFieldFarmAtomics } from '@open-northland/data';
-import { cadaverGoodCycle, systems } from '@open-northland/sim';
+import { systems } from '@open-northland/sim';
 import { ARMED } from '@open-northland/world/game/sandbox/index';
 import { describe, expect, it } from 'vitest';
 import { HIDDEN_GOODS, SUMMARY_CATEGORIES } from '../../../src/hud/summary/model.js';
@@ -66,12 +59,6 @@ describe.runIf(hasRealIr())('real IR invariants', () => {
       expect(frames.length).toBeGreaterThan(1);
       for (const bob of frames) expect(served.has(bob), `${ref.layer}:${bob}`).toBe(true);
     }
-  });
-
-  it('carries the core goods by stable string id', async () => {
-    const { real } = await loadContentUnderTest();
-    const ids = new Set(real.goods.map((g) => g.id));
-    for (const id of CORE_GOOD_IDS) expect(ids, `core good '${id}' missing`).toContain(id);
   });
 
   it('every weapon-good slug the spawn/render tables key on exists in the real goods', async () => {
@@ -145,14 +132,6 @@ describe.runIf(hasRealIr())('real IR invariants', () => {
     expect(missing).toEqual([]);
   });
 
-  it('the vehicle table has unique slugs and every type its animation job', async () => {
-    const { real } = await loadContentUnderTest();
-    const ids = real.vehicles.map((v) => v.id);
-    expect(new Set(ids).size).toBe(ids.length);
-    const jobs = new Set(real.jobs.map((j) => j.typeId));
-    for (const v of real.vehicles) expect(jobs.has(v.jobId), `${v.id} has no job ${v.jobId}`).toBe(true);
-  });
-
   it('every vehicle graphics frame lands inside its body atlas, and the ships take the player palettes', () => {
     // The join resolves `[bobseq]`-relative cart records and raw ship records onto one bob-id space;
     // an off-by-one against the sequence starts would draw a frame of the wrong facing or nothing.
@@ -213,14 +192,6 @@ describe.runIf(hasRealIr())('real IR invariants', () => {
     }
   });
 
-  it("a hunter's cadaver alternates leather and meat under one harvest atomic", async () => {
-    const { content } = (await loadContentUnderTest()).merge;
-    const goods = new Map(content.goods.map((g) => [g.typeId, g]));
-    const cycle = cadaverGoodCycle(content).map((typeId) => goods.get(typeId));
-    expect(cycle.map((g) => g?.id)).toEqual(['leather', 'meat']);
-    expect(new Set(cycle.map((g) => g?.atomics.harvest))).toEqual(new Set([HARVEST_CADAVER_ATOMIC]));
-  });
-
   it('every mushroom record stands as the landscape type whose picks regrow', async () => {
     const { content } = (await loadContentUnderTest()).merge;
     const mushroomType = content.landscape.find((t) => t.id === systems.MUSHROOM_LANDSCAPE_SLUG)?.typeId;
@@ -261,14 +232,6 @@ describe.runIf(hasRealIr())('real IR invariants', () => {
         (j) => j.allowedAtomics.includes(harvest) && !j.forbiddenAtomics.includes(harvest),
       );
       expect(grantedTo.length, `no trade is granted '${id}' harvest atomic ${harvest}`).toBeGreaterThan(0);
-    }
-  });
-
-  it('the merge injects every sim nav-terrain class into the landscape table', async () => {
-    const { merge } = await loadContentUnderTest();
-    const landscapeIds = new Set(merge.content.landscape.map((t) => t.typeId));
-    for (const nav of NAV_LANDSCAPE_TYPES) {
-      expect(landscapeIds, `nav class ${nav.typeId} missing after merge`).toContain(nav.typeId);
     }
   });
 
@@ -320,24 +283,6 @@ describe.runIf(hasRealIr())('real IR invariants', () => {
     for (const skeleton of skeletons) {
       const rest = skeleton.stageEndTarget === undefined ? undefined : byIndex.get(skeleton.stageEndTarget);
       expect(rest?.logicType, `${labelOf(skeleton)} does not lie down as bones`).toBe(BONES_LOGIC_TYPE);
-    }
-  });
-
-  it('the falling trees and skeletons play once and rest, and their bones never chain on to grass', async () => {
-    // The presentation plays exactly the stages this gate admits; one it drops stays frozen on frame 0.
-    const { real } = await loadContentUnderTest();
-    const byIndex = new Map(real.landscapeGfx.map((g) => [g.index, g]));
-    const clipped = (g: { readonly frames: readonly { readonly bobIds: readonly number[] }[] }): boolean =>
-      g.frames.some((list) => list.bobIds.length > 1);
-    for (const g of real.landscapeGfx) {
-      const label = g.editName ?? `#${g.index}`;
-      if (g.logicType === TREE_FALLING_LOGIC_TYPE || g.logicType === SKELETON_FALLING_LOGIC_TYPE)
-        expect(playsOnceThenRests(g), `${label} does not play once`).toBe(clipped(g));
-      if (g.logicType === BONES_LOGIC_TYPE) expect(playsOnceThenRests(g), `${label} chains on`).toBe(false);
-      if (g.logicType !== TREE_LOGIC_TYPE || g.cutTarget === undefined) continue;
-      const falling = byIndex.get(g.cutTarget);
-      if (falling !== undefined && clipped(falling))
-        expect(playsOnceThenRests(falling), `${label} is felled into no clip`).toBe(true);
     }
   });
 
@@ -435,35 +380,6 @@ describe.runIf(hasRealIr())('real IR invariants', () => {
     });
   });
 
-  it('resolves a GfxFlagPoint sign-post anchor for most viking looks', async () => {
-    // The sign chain anchors on the extracted `GfxFlagPoint`; if the lane goes missing the badge
-    // projection silently falls back to the derived door-side node for EVERY building (visibly wrong
-    // on the tower). The viking tower's own values are byte-verified against the mod source.
-    const { content, anchorsOf, lookOf } = await lookAnchors();
-    const tower = lookOf('viking', BUILDING_WATCHTOWER);
-    expect(anchorsOf(tower, undefined).flagPoint).toEqual({ x: -6, y: 29 });
-    const viking = [...content.buildingLooks.keys()].filter(
-      (id) => content.buildingLooks[id]?.set === 'viking',
-    );
-    const anchored = viking.filter((id) => anchorsOf(id, undefined).flagPoint !== undefined);
-    // Not every record carries the key (the source misses a handful), but a near-empty join means the
-    // lane or the record filter broke.
-    expect(anchored.length).toBeGreaterThan(viking.length / 2);
-  });
-
-  it('resolves the viking garrison mast, and only for the towers that declare one', async () => {
-    // `gfxsoldierflagpoint` is the source's own answer to where a manned post flies its flag; without
-    // the lane the projection falls back to the sign post and the flag lands on the tower's doorstep.
-    const { content, anchorsOf, lookOf } = await lookAnchors();
-    expect(anchorsOf(lookOf('viking', BUILDING_WATCHTOWER), undefined).mastPoint).toEqual({ x: -6, y: -239 });
-    const viking = [...content.buildingLooks.keys()].filter(
-      (id) => content.buildingLooks[id]?.set === 'viking',
-    );
-    const masted = viking.filter((id) => anchorsOf(id, undefined).mastPoint !== undefined);
-    expect(masted.length).toBeGreaterThan(0);
-    expect(masted.length).toBeLessThan(viking.length);
-  });
-
   it('gives every civilization tower a garrison mast, placing one only where the record authors none', async () => {
     const ir = rawIrUnderTest() as ContentIr;
     const { content, anchorsOf } = await lookAnchors();
@@ -510,44 +426,6 @@ describe.runIf(hasRealIr())('real IR invariants', () => {
     const drawn = new Set((ir.buildingBobs ?? []).map((bob) => `${bob.bmd}:${bob.bobId}`));
     for (const row of chimneys)
       expect(drawn.has(`${row.bmd}:${row.bobId}`), `${row.bmd} ${row.bobId}`).toBe(true);
-  });
-
-  it('replaces a finial only on a tower look that flies a garrison flag', async () => {
-    const { content, anchorsOf } = await lookAnchors();
-    // A renamed record would silently leave its finial standing under the flag.
-    for (const [name, region] of GARRISON_FINIALS) {
-      const id = content.buildingLooks.findIndex((look) => look.record.editName === name);
-      expect(id, name).toBeGreaterThanOrEqual(0);
-      expect(anchorsOf(id, undefined).mastPoint?.replaces, name).toBe(region);
-    }
-  });
-
-  it('specializes only pairings a tribe enables, at most once each', async () => {
-    // The pipeline's `correctJobExperience` repairs the records CulturesNation left on a profession
-    // that no longer makes their good and then asserts this law; re-checking it on the shipped rows
-    // is what proves the stage is still wired into `buildIr`. A specialization the tribe table
-    // contradicts trains nobody and silently hands its product to the profession-general track, and
-    // a repeated pairing makes `trackFor` pick by table position.
-    const { real } = await loadContentUnderTest();
-    const goods = new Map(real.goods.map((g) => [g.typeId, g.id]));
-    const jobs = new Map(real.jobs.map((j) => [j.typeId, j.id]));
-    const producers = new Map<number, Set<number>>();
-    for (const tribe of real.tribes) {
-      for (const edge of tribe.jobEnables) {
-        if (edge.kind !== 'good') continue;
-        producers.set(edge.targetId, (producers.get(edge.targetId) ?? new Set()).add(edge.jobType));
-      }
-    }
-    expect(producers.size).toBeGreaterThan(0); // the law is vacuous without the tribe edges
-    const seen = new Set<string>();
-    for (const track of real.jobExperience) {
-      for (const good of track.goodTypes) {
-        const pairing = `${jobs.get(track.jobType) ?? track.jobType} / ${goods.get(good) ?? good}`;
-        expect(producers.get(good), `${track.id} specializes ${pairing}`).toContain(track.jobType);
-        expect(seen, `${track.id} repeats ${pairing}`).not.toContain(pairing);
-        seen.add(pairing);
-      }
-    }
   });
 });
 

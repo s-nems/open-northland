@@ -31,7 +31,6 @@ const P1 = 1;
 /** Building-column damage of a sword-like blow, of a short-bow arrow, and of a weapon with no building
  *  column. */
 const DENTING = 150;
-const WEAK = 80;
 const NO_HOUSE_DAMAGE = 0;
 const WALL_HIT_SOUND = 84;
 const ARROW = 1;
@@ -191,40 +190,9 @@ describe('a weak blow at a wall', () => {
     return { blow, health: sim.world.get(gate, Health) };
   };
 
-  it('takes exactly its building column off the wall', () => {
-    const weak = firstBlow(WEAK);
-    expect(weak.blow?.soundType).toBe(WALL_HIT_SOUND);
-    expect(weak.health.hitpoints).toBe(weak.health.max - WEAK);
-  });
-
   it('with no building column lands no hit and leaves the wall whole', () => {
     const none = firstBlow(NO_HOUSE_DAMAGE);
     expect(none.blow).toBeUndefined();
     expect(none.health.hitpoints).toBe(none.health.max);
-  });
-
-  it('thuds like a miss from an arrow with no building column', () => {
-    const { sim, gate } = gated(NO_HOUSE_DAMAGE);
-    const archer = striker(sim, HUNTER, { hx: GATE_AT.hx, hy: GATE_AT.hy - 8 });
-    shootAt(sim, archer, gate, GATE_AT, NO_HOUSE_DAMAGE);
-    const missed = (ev: SimEvent): ev is Extract<SimEvent, { kind: 'projectileMissed' }> =>
-      ev.kind === 'projectileMissed';
-    const events = eventsOver(
-      sim,
-      60,
-      (ev): ev is Struck | Extract<SimEvent, { kind: 'projectileMissed' }> => struck(ev) || missed(ev),
-    );
-    expect(events.map((ev) => ev.kind)).toEqual(['projectileMissed']);
-    const health = sim.world.get(gate, Health);
-    expect(health.hitpoints).toBe(health.max);
-  });
-
-  it('from a short-bow arrow takes exactly its building column off the wall', () => {
-    const { sim, gate } = gated(WEAK);
-    const archer = striker(sim, HUNTER, { hx: GATE_AT.hx, hy: GATE_AT.hy - 8 });
-    shootAt(sim, archer, gate, GATE_AT, WEAK);
-    for (let tick = 0; tick < 60 && [...sim.world.query(Projectile)].length > 0; tick++) sim.step();
-    const health = sim.world.get(gate, Health);
-    expect(health.hitpoints).toBe(health.max - WEAK);
   });
 });

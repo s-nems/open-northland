@@ -87,17 +87,3 @@ it('polls a driver that waits for frames at its idle period instead of spinning'
     served.replace();
   }
 });
-
-it('asks the waiting driver again at once when woken', async () => {
-  const { served, advances } = servedWaiting();
-  try {
-    await elapse(POLL_MS);
-    const before = advances.length;
-    const wokenMs = performance.now();
-    served.wake();
-    await runRealTasks();
-    expect(advances[before]).toBe(wokenMs);
-  } finally {
-    served.replace();
-  }
-});

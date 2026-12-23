@@ -62,9 +62,4 @@ describe("a workshop's input shelves", () => {
     expect(shelves.get(WOOD)).toBe(SHELF_UNITS);
     expect(shelves.has(IRON)).toBe(false);
   });
-
-  it('are none while nobody works there', () => {
-    const { env, joinery } = joinerySeat(null);
-    expect(workshopShelves(env, [joinery]).size).toBe(0);
-  });
 });

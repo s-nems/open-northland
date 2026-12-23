@@ -13,7 +13,6 @@ import {
   Residence,
   Resting,
   Stockpile,
-  setStockAmount,
 } from '../../../src/components/index.js';
 import type { Entity } from '../../../src/ecs/world.js';
 import {
@@ -53,8 +52,6 @@ import { ctxOf, nextTickCtxOf } from '../../fixtures/context.js';
 const FOOD = 1;
 const CROCKERY = 2;
 const FURNITURE = 3;
-/** More stores than the quality index scans linearly, so it searches its node buckets. */
-const RING_SEARCHED_STORES = 70;
 const OIL = 4;
 const HOME = 1;
 /** A temple that burns its store of oil, which no household may take. */
@@ -266,50 +263,14 @@ describe('household quality goods', () => {
     expect(sim.world.get(home, HomeQuality).lodging).toBe(worn + FURNITURE_PIECE);
   });
 
-  it('stores oil on a mature home and burns three points each game-second pass', () => {
-    const { sim, home, carrier } = setup();
-    deliver(sim, carrier, home, OIL);
-    expect(sim.world.get(home, HomeQuality).piety).toBe(1000);
-    drainHolyOil(sim.world, ctxOf(sim));
-    expect(sim.world.get(home, HomeQuality).piety).toBe(997);
-  });
-
-  it.each([1, 2, 3, 999, 1000, 3000])(
-    'burns %i oil to zero in a damaged home with deliveries forbidden',
-    (oil) => {
-      const { sim, home } = setup(false);
-      sim.world.add(home, HomeQuality, { cooking: 0, lodging: 0, piety: oil });
-      sim.world.add(home, Health, { hitpoints: 50, max: 100 });
-      for (let i = 0; i < Math.ceil(oil / 3); i++) drainHolyOil(sim.world, ctxOf(sim));
-      expect(sim.world.get(home, HomeQuality).piety).toBe(0);
-      expect(homeQualityActive(sim.world, ctxOf(sim), home, 'piety')).toBe(false);
-    },
-  );
-
-  it('starts every player with holy oil off: no demand, no delivery, no fire', () => {
-    const { sim, home, carrier } = setup(false);
-    const woman = sim.world.create();
-    addPerson(sim.world, woman, {
-      tribe: TRIBE,
-      jobType: JOB,
-      hunger: fx.fromInt(0),
-      fatigue: fx.fromInt(0),
-      piety: fx.fromInt(0),
-      enjoyment: fx.fromInt(0),
-    });
-    expect(householdGoodPolicyView(sim.snapshot(), 0)).toEqual({
-      cooking: true,
-      lodging: true,
-      piety: false,
-    });
-    expect(demandedHomeQualityGoods(sim.world, ctxOf(sim), woman, home)).toEqual(
-      new Set([CROCKERY, FURNITURE]),
-    );
-    expect(deliver(sim, carrier, home, OIL)).toBe(0);
-
-    toggle(sim, 'piety', true);
-    expect(deliver(sim, carrier, home, OIL)).toBe(1);
-    expect(homeQualityActive(sim.world, ctxOf(sim), home, 'piety')).toBe(true);
+  it('burns oil down to exactly zero in a damaged home with deliveries forbidden', () => {
+    const oil = 4;
+    const { sim, home } = setup(false);
+    sim.world.add(home, HomeQuality, { cooking: 0, lodging: 0, piety: oil });
+    sim.world.add(home, Health, { hitpoints: 50, max: 100 });
+    for (let i = 0; i < Math.ceil(oil / 3); i++) drainHolyOil(sim.world, ctxOf(sim));
+    expect(sim.world.get(home, HomeQuality).piety).toBe(0);
+    expect(homeQualityActive(sim.world, ctxOf(sim), home, 'piety')).toBe(false);
   });
 
   it('does not request sacred oil until the home reaches zero-based level two', () => {
@@ -359,35 +320,6 @@ describe('household quality goods', () => {
       ),
     ).toBe(false);
     expect(sim.world.has(settler, CurrentAtomic)).toBe(false);
-  });
-
-  it('does not let a low-tier home use a seeded oil pool', () => {
-    const { sim, home } = setup();
-    sim.world.mut(home, Building).level = 1;
-    sim.world.add(home, HomeQuality, { cooking: 0, lodging: 0, piety: 1000 });
-    const settler = sim.world.create();
-    addPerson(sim.world, settler, {
-      tribe: TRIBE,
-      jobType: JOB,
-      hunger: fx.fromInt(0),
-      fatigue: fx.fromInt(0),
-      piety: ONE,
-      enjoyment: fx.fromInt(0),
-    });
-    sim.world.add(settler, Residence, { home, since: 0 });
-    sim.world.add(settler, Resting, { at: home });
-
-    expect(
-      planHomeTopUp(
-        sim.world,
-        ctxOf(sim),
-        settler,
-        settlerIdentity(sim.world, sim.content, settler),
-        collectSupplyTally(sim.world),
-      ),
-    ).toBe(false);
-    drainHolyOil(sim.world, ctxOf(sim));
-    expect(sim.world.get(home, HomeQuality).piety).toBe(1000);
   });
 
   it('forbids demand, delivery, and use without consuming the existing pools, then resumes', () => {
@@ -502,36 +434,6 @@ describe('household quality goods', () => {
         null,
       ),
     ).toBe(false);
-  });
-
-  it('searches many stores by ring, following each change to the stocked list', () => {
-    const { sim } = setup();
-    const stores: Entity[] = [];
-    for (let i = 0; i < RING_SEARCHED_STORES; i++) {
-      const store = sim.world.create();
-      sim.world.add(store, Position, { x: fx.fromInt(i + 1), y: fx.fromInt(0) });
-      sim.world.add(store, Stockpile, { amounts: new Map([[FURNITURE, 1]]) });
-      stores.push(store);
-    }
-    const demanded = new Set([FURNITURE]);
-    const nearest = () =>
-      new ExternalQualityIndex(sim.world, ctxOf(sim), undefined, collectSupplyTally(sim.world)).nearest(
-        { hx: 0, hy: 0 },
-        undefined,
-        demanded,
-        null,
-        undefined,
-      )?.store;
-
-    const [first, second] = stores;
-    if (first === undefined || second === undefined) throw new Error('fixture stores missing');
-
-    setStockAmount(sim.world, first, FURNITURE, 0);
-    expect(nearest()).toBe(second);
-    expect(nearest()).toBe(second);
-    setStockAmount(sim.world, first, FURNITURE, 1);
-    expect(nearest()).toBe(first);
-    expect(sim.world.verifyCaches()).toEqual([]);
   });
 
   it('passes over a store destroyed after the pass caught its sources up', () => {

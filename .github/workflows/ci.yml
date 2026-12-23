@@ -44,8 +44,20 @@ jobs:
           ON_REQUIRE_APP_BUILD: 'on'
       - run: npm run check:translations
 
+  # The parts of `npm test` and the slow tier side by side, so the run ends with its longest part.
   test:
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        part:
+          - npm run test:scripts && npm run typecheck
+          - npx vitest run --project=app
+          # The API's tests start its compiled workers.
+          - npx tsc --build && npx vitest run --project=core
+          # Its shader tests skip without the browser.
+          - npx playwright install --no-shell chromium && npm run test:slow
+    name: ${{ matrix.part }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
@@ -53,8 +65,7 @@ jobs:
           node-version: 26
           cache: npm
       - run: npm ci
-      - run: npm test
-      - run: npm run test:slow
+      - run: ${{ matrix.part }}
 
   test-windows:
     if: ${{ inputs.windows }}

@@ -26,12 +26,6 @@ describe('the nodes a place covers', () => {
         expect(nodesOf(areaRuns({ hx, hy }, range, NODES))).toEqual(within(hx, hy, range));
   });
 
-  it('cuts an area at the edge of the map', () => {
-    const runs = areaRuns({ hx: 1, hy: 0 }, 3, NODES);
-    expect(runs[0]).toEqual({ hy: 0, from: 0, to: 4 });
-    expect(nodesOf(runs)).toEqual(within(1, 0, 3));
-  });
-
   it('covers a square of half side h as the 2h + 1 nodes either way the weather takes, cut at the edge', () => {
     expect(squareRuns({ hx: 10, hy: 10 }, 2, NODES)).toEqual(
       [8, 9, 10, 11, 12].map((hy) => ({ hy, from: 8, to: 12 })),

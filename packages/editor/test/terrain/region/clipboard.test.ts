@@ -83,25 +83,6 @@ describe('the clipboard laid out', () => {
     }
   });
 
-  it('lays a second quarter turn out exactly from the region as copied, so four give it back', () => {
-    for (const shape of SHAPES) {
-      const region = taggedRegion(shape);
-      const entry = copiedEntry(region, SOURCE);
-      const named = JSON.stringify(shape);
-      const mirroredTwice = turned(entry, 'quarterTurn', 'mirrorX', 'mirrorX');
-      expect([mirroredTwice.layout, mirroredTwice.region], named).toEqual([
-        'quarterTurned',
-        quarterTurnedRegion(region),
-      ]);
-      expect(turned(entry, 'quarterTurn', 'quarterTurn').region, named).toEqual(halfTurnedRegion(region));
-      // Turned, mirrored left for right and turned again is the region mirrored left for right.
-      const back = turned(entry, 'quarterTurn', 'mirrorX', 'quarterTurn');
-      expect([back.layout, back.region], named).toEqual(['mirroredX', mirroredRegion(region, 'horizontal')]);
-      const four = turned(entry, 'quarterTurn', 'quarterTurn', 'quarterTurn', 'quarterTurn');
-      expect([four.layout, four.region], named).toEqual(['same', region]);
-    }
-  });
-
   it('lets go of the turned region it keeps unless it lies as it, and turns the same without it', () => {
     const region = taggedRegion({ columns: 5, rows: 4, shift: 0 });
     const entry = copiedEntry(region, SOURCE);

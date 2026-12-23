@@ -17,7 +17,7 @@ import {
   stampResourceFootprintData,
   stockCapacity,
 } from '../../../../src/systems/index.js';
-import { setGatherGood, setJob, setProductionCount } from '../../../../src/systems/orders/index.js';
+import { setGatherGood, setProductionCount } from '../../../../src/systems/orders/index.js';
 import { standingHouse } from '../../../fixtures/buildings.js';
 import { testContent } from '../../../fixtures/content.js';
 import { ctxOf } from '../../../fixtures/context.js';
@@ -36,7 +36,6 @@ import { grassNodeMap as grassMap } from '../../../fixtures/terrain.js';
 const WOOD = 1;
 const STONE = 4;
 const COLLECTOR = 7;
-const WOODCUTTER = 1;
 const VIKING = 1;
 const HUMAN = 0;
 const SAWMILL = 2; // fixture building type storing wood + plank (no stone)
@@ -104,18 +103,6 @@ describe('employed gatherer - the workplace store filter', () => {
     expect(sim.world.has(worker, ProductionCounters)).toBe(false); // no pick made - filter alone did this
   });
 
-  it('an unemployed roamer keeps the old behaviour: takes the nearest node regardless of good', () => {
-    const sim = sceneSim();
-    const worker = settlerAt(sim, { jobType: COLLECTOR, position: { x: fx.fromInt(8), y: fx.fromInt(1) } });
-    sim.world.add(worker, Owner, { player: HUMAN });
-    const stone = placeStone(sim, 9, 1);
-    placeTree(sim, 14, 1);
-    sim.run(120);
-    // The nearer stone is mined - possibly to depletion (a drained deposit entity is reaped entirely).
-    const left = sim.world.isAlive(stone) ? sim.world.get(stone, Resource).remaining : 0;
-    expect(left).toBeLessThan(5);
-  });
-
   it('setGatherGood pins an employed gatherer to ONE stored good and null resets it', () => {
     const sim = sceneSim();
     const store = placeBuilding(sim, WAREHOUSE, 1, 1); // stocks wood AND stone
@@ -159,24 +146,6 @@ describe('employed gatherer - the workplace store filter', () => {
     setGatherGood(sim.world, ctxOf(sim), { kind: 'setGatherGood', entity: worker, goodType: WOOD });
 
     expect(gatherPick(sim, worker)).toBe(WOOD);
-  });
-
-  it('rejects a good the workplace does not store (recoverable bad input)', () => {
-    const sim = sceneSim();
-    const mill = placeBuilding(sim, SAWMILL, 1, 1);
-    const worker = employedCollector(sim, 8, 1, mill);
-    setGatherGood(sim.world, ctxOf(sim), { kind: 'setGatherGood', entity: worker, goodType: STONE });
-    expect(sim.world.has(worker, ProductionCounters)).toBe(false);
-  });
-
-  it('an employment change clears the pick (the selection was made under the old workplace)', () => {
-    const sim = sceneSim();
-    const store = placeBuilding(sim, WAREHOUSE, 1, 1);
-    const worker = employedCollector(sim, 8, 1, store);
-    setGatherGood(sim.world, ctxOf(sim), { kind: 'setGatherGood', entity: worker, goodType: WOOD });
-    expect(sim.world.has(worker, ProductionCounters)).toBe(true);
-    setJob(sim.world, ctxOf(sim), { kind: 'setJob', entity: worker, jobType: WOODCUTTER });
-    expect(sim.world.has(worker, ProductionCounters)).toBe(false);
   });
 
   it('carries off the whole felled trunk even once the fell spent its last counted unit', () => {

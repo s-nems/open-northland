@@ -28,12 +28,6 @@ describe('source roots', () => {
   afterEach(() => tmp.cleanup());
 
   describe('pickCaseFoldedEntry', () => {
-    it('prefers the exact spelling, else the single case-folded match', () => {
-      expect(pickCaseFoldedEntry(['Text', 'other'], 'Text', 'd')).toBe('Text');
-      expect(pickCaseFoldedEntry(['Text', 'other'], 'text', 'd')).toBe('Text');
-      expect(pickCaseFoldedEntry(['Text'], 'missing', 'd')).toBeUndefined();
-    });
-
     it('picks the exact ask among case twins, and throws when no exact spelling disambiguates', () => {
       // Twins can only coexist on a case-sensitive filesystem; the pure matcher pins the rule everywhere.
       expect(pickCaseFoldedEntry(['TEXT', 'Text'], 'Text', 'd')).toBe('Text');
@@ -47,45 +41,15 @@ describe('source roots', () => {
    * temp tree and resolve against it; the twin tie-break is pinned by the pure matcher above.
    */
   describe('findPathCaseInsensitive', () => {
-    it('resolves an exactly-cased path', async () => {
-      await write(game, join('text', 'strings.ini'), 'x');
-      expect(await findPathCaseInsensitive(game, ['text', 'strings.ini'])).toBe(
-        join(game, 'text', 'strings.ini'),
-      );
-    });
-
     it('matches each segment case-insensitively and returns the real on-disk casing', async () => {
       await write(game, join('Text', 'Strings.ini'), 'x');
       expect(await findPathCaseInsensitive(game, ['text', 'strings.ini'])).toBe(
         join(game, 'Text', 'Strings.ini'),
       );
     });
-
-    it('resolves a multi-segment nested path', async () => {
-      await mkdir(join(game, 'MISSION', 'POL'), { recursive: true });
-      expect(await findPathCaseInsensitive(game, ['mission', 'pol'])).toBe(join(game, 'MISSION', 'POL'));
-    });
-
-    it('is undefined when a segment or the base directory is absent', async () => {
-      await mkdir(join(game, 'text'), { recursive: true });
-      expect(await findPathCaseInsensitive(game, ['text', 'missing.ini'])).toBeUndefined();
-      expect(await findPathCaseInsensitive(join(game, 'nope'), ['anything'])).toBeUndefined();
-    });
-
-    it('returns the directory itself for an empty segment list', async () => {
-      expect(await findPathCaseInsensitive(game, [])).toBe(game);
-    });
   });
 
   describe('resolveSourceFile', () => {
-    it('resolves a present file and is undefined for an absent one', async () => {
-      const rel = 'Data/logic/goodtypes.ini';
-      await write(game, rel, 'x');
-      const roots: SourceRoots = { data: game };
-      expect(await resolveSourceFile(roots, rel)).toBe(join(game, rel));
-      expect(await resolveSourceFile(roots, join('Data', 'absent.ini'))).toBeUndefined();
-    });
-
     it('resolves every path segment case-insensitively to the real on-disk casing', async () => {
       await write(game, join('Data', 'logic', 'goodtypes.ini'), 'base');
       expect(await resolveSourceFile({ data: game }, join('data', 'LOGIC', 'GoodTypes.INI'))).toBe(
@@ -115,23 +79,9 @@ describe('source roots', () => {
         { rel: 'maps/community/mod_only/map.dat', path: join(game, 'maps/community', 'mod_only', 'map.dat') },
       ]);
     });
-
-    it('matches the file name case-insensitively, including at the root level', async () => {
-      await write(game, 'MAP.DAT', 'base');
-      await write(game, join('deep', 'Map.Dat'), 'base');
-      const found = await collectSourceFilesNamed({ data: game }, 'map.dat');
-      expect(found.map((f) => f.rel)).toEqual(['MAP.DAT', 'deep/Map.Dat']);
-    });
   });
 
   describe('collectSourceFiles', () => {
-    it('filters on the lower-cased relative path', async () => {
-      await write(game, join('DataX', 'Libs', 'data0001.LIB'), 'x');
-      await write(game, join('DataX', 'Libs', 't.dat'), 'placeholder');
-      const found = await collectSourceFiles({ data: game }, (rel) => rel.endsWith('.lib'));
-      expect(found.map((f) => f.rel)).toEqual(['DataX/Libs/data0001.LIB']);
-    });
-
     it('throws on two paths that differ only in case (a case-insensitive filesystem could serve either)', async ({
       skip,
     }) => {

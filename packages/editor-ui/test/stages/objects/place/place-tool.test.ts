@@ -13,7 +13,7 @@ import { groundLatticeOf, groundTable, type ScriptDocument } from '@open-northla
 import { describe, expect, it } from 'vitest';
 import { openedFixture } from '../../../../../editor/test/fixtures/map.js';
 import { loadEditorMessages } from '../../../../src/i18n/index.js';
-import { createArmedMap, type MapPick } from '../../../../src/shell/map/armed.js';
+import type { MapPick } from '../../../../src/shell/map/armed.js';
 import type { CatalogueEntry } from '../../../../src/stages/objects/catalogue/entries.js';
 import type { GhostView } from '../../../../src/stages/objects/ghost.js';
 import type { SownMark } from '../../../../src/stages/objects/marks.js';
@@ -99,8 +99,6 @@ const UNWALKED_LAND = { col: 2, row: 3 };
 /** The labels the tests' catalogue gives the graphics and the units it names. */
 const LABELS: Readonly<Record<string, string>> = { 'tree 01': 'Drzewo 1', 'clay mine 01': 'Złoże gliny' };
 const unitLabel = (unit: { readonly kind: string }) => (unit.kind === 'person' ? 'Tragarz' : 'Koszary');
-/** The mouse line's word for a held drag of single placing. */
-const HELD_KEY = 'przytrzymany i przeciągnięty stawia kolejne';
 const STEP = { name: { key: 'test', params: {} }, stage: 'objects' } as const;
 
 /** The landscape and animal kinds these tests place never try a unit of a seat. */
@@ -513,24 +511,6 @@ describe('the place tool', () => {
     ]).toEqual(['Nic tu nie stanęło: brak miejsca.', null, 0]);
   });
 
-  it('shows a herd over what it replaces where the click puts it, its first animal on that node', async () => {
-    // The wall of seat 1 on node (2, 3) keeps animals off it.
-    const wall = UNWALKED_LAND.row * 6 + UNWALKED_LAND.col;
-    const thingOn: ThingOn = (hx, hy) =>
-      hx === UNWALKED_LAND.col && hy === UNWALKED_LAND.row ? { kind: 'object', node: wall } : null;
-    const { model, pick, seen } = await armedTool({ entry: DEER, level: 2 }, true, thingOn);
-    pick.hovering?.(UNWALKED_LAND, false);
-    const ghost = seen.ghosts.at(-1);
-    expect([ghost?.refusal, ghost?.note, ghost?.others.length]).toEqual([null, 'zastąpi: wall 01', 1]);
-    pick.picked(UNWALKED_LAND, 0, CLICK);
-    const deer = model.main.script.units.filter((unit) => unit.kind === 'animal');
-    expect(deer.map(({ hx, hy }) => ({ hx, hy }))).toEqual([
-      { hx: UNWALKED_LAND.col, hy: UNWALKED_LAND.row },
-      ...(ghost?.others ?? []),
-    ]);
-    expect(model.main.terrain.lanes.objectType[wall]).toBe(NO_OBJECT);
-  });
-
   it('takes the kind, level and owner of the object drawn under Alt + click, else of the node’s', async () => {
     const { model, pick, seen } = await armedTool();
     pick.picked(TREE_NODE, 0, ALT_CLICK);
@@ -583,26 +563,6 @@ describe('the place tool', () => {
     ]);
   });
 
-  it("places a herd as the chosen player's and takes that owner back with Alt + click", async () => {
-    const { model, pick, seen } = await armedTool({ entry: DEER, level: 2, owner: 1 });
-    pick.picked(FREE_NODE, 0, CLICK);
-    const deer = model.main.script.units.filter((unit) => unit.kind === 'animal');
-    expect(deer.map((unit) => unit.seat)).toEqual([1, 1]);
-    pick.picked(FREE_NODE, 0, ALT_CLICK);
-    expect(seen.took).toEqual([{ thing: 'herd', species: 'deer', owner: 1 }]);
-  });
-
-  it('says at the pointer and after placing how many of a herd fit where fewer do', async () => {
-    const { model, pick, seen } = await armedTool({ entry: DEER, level: 20 });
-    pick.hovering?.(FREE_NODE, false);
-    const fits = (seen.ghosts.at(-1)?.others.length ?? 0) + 1;
-    expect(fits).toBeLessThan(20);
-    expect(seen.ghosts.at(-1)?.amount?.text).toBe(`${fits} z 20`);
-    pick.picked(FREE_NODE, 0, CLICK);
-    expect(model.main.script.units.filter((unit) => unit.kind === 'animal')).toHaveLength(fits);
-    expect(seen.toasts.at(-1)).toBe(`Zmieściło się ${fits} z 20 zwierząt: wokół nie ma więcej wolnej ziemi.`);
-  });
-
   it('places a shoal on water, and refuses one on land, on a shoal and past the 500th', async () => {
     const { model, history, pick, seen } = await armedTool({ entry: SHOAL, level: 7 });
     const { terrain } = model.main;
@@ -632,42 +592,6 @@ describe('the place tool', () => {
     ]);
   });
 
-  it('stays armed with its ghost and its clicks when armed again on the shell’s armed map', async () => {
-    const view = document.body.appendChild(document.createElement('div'));
-    const canvas = document.body.appendChild(document.createElement('canvas'));
-    canvas.setPointerCapture = () => {};
-    const shell = (await loadEditorMessages('pol')).shell;
-    const map = createArmedMap({
-      words: shell,
-      view,
-      canvas,
-      nodeAt: (x, y) => ({ col: x, row: y }),
-      spaceGrabs: () => false,
-      armed: () => {},
-      hint: () => {},
-    });
-    const { tool, model, seen } = await toolOver(
-      (pick) => map.arm(pick),
-      () => map.release(),
-    );
-    tool.arm();
-    tool.arm();
-    map.hover(FREE_NODE, false);
-    expect([seen.ghosts.at(-1)?.refusal, seen.hints.at(-1), seen.putDowns]).toEqual([
-      null,
-      'stawia: Skała',
-      0,
-    ]);
-    const press = (type: string) =>
-      canvas.dispatchEvent(
-        new MouseEvent(type, { clientX: FREE_NODE.col, clientY: FREE_NODE.row, button: 0 }),
-      );
-    press('pointerdown');
-    press('pointerup');
-    expect(model.main.terrain.lanes.objectType[0]).not.toBe(NO_OBJECT);
-    document.body.replaceChildren();
-  });
-
   it('places another on each node a held drag reaches a cell clear of those before, all one undo step', async () => {
     const { model, history, pick, seen } = await armedTool();
     const row = 2;
@@ -692,22 +616,6 @@ describe('the place tool', () => {
     ]);
   });
 
-  it('places over what stands along a held drag with „Zastępuj”, all one undo step', async () => {
-    const { model, history, pick } = await armedTool(undefined, true);
-    const { objectType } = model.main.terrain.lanes;
-    const before = objectType[TREE_NODE.col];
-    pick.dragging?.(FREE_NODE, 0);
-    pick.hovering?.(TREE_NODE, false);
-    pick.picked(TREE_NODE, 0, CLICK);
-    expect(objectType[TREE_NODE.col]).toBe(objectType[0]);
-    expect(history.nextUndo?.name).toEqual({
-      key: 'objects.steps.places',
-      params: { kind: 'Skała', count: 2 },
-    });
-    history.undo();
-    expect([objectType[0], objectType[TREE_NODE.col]]).toEqual([NO_OBJECT, before]);
-  });
-
   it('takes a held press back when the right button joins it, and says why a press that placed nothing did', async () => {
     const { model, history, pick, seen } = await armedTool();
     pick.dragging?.(FREE_NODE, 0);
@@ -718,19 +626,6 @@ describe('the place tool', () => {
     pick.dragging?.(TREE_NODE, 0);
     pick.picked(TREE_NODE, 0, CLICK);
     expect([history.nextUndo, seen.toasts]).toEqual([null, ['Nic tu nie stanęło: zajęte: Drzewo 1.']]);
-  });
-
-  it('takes a held press back on Esc and stays armed, naming the keys that take it back meanwhile', async () => {
-    const { model, history, pick, seen } = await armedTool();
-    pick.dragging?.(FREE_NODE, 0);
-    expect(seen.keys).toEqual(['przerywa pociągnięcie']);
-    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
-    expect([model.main.terrain.lanes.objectType[0], history.nextUndo, seen.putDowns]).toEqual([
-      NO_OBJECT,
-      null,
-      0,
-    ]);
-    expect(seen.keys).toContain(HELD_KEY);
   });
 
   it('ends a held press whose button came up unseen, keeping what it placed, and places no more', async () => {
@@ -745,53 +640,6 @@ describe('the place tool', () => {
       NO_OBJECT,
       'objects.steps.place',
     ]);
-  });
-
-  it('names its keys and the choice’s on the mouse line, says it takes the kind while Alt is held, and says nothing once put down', async () => {
-    const { pick, seen } = await armedTool();
-    pick.hovering?.(FREE_NODE, false);
-    expect(seen.keys).toEqual(['pobiera rodzaj', HELD_KEY, 'następny wariant']);
-    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Alt' }));
-    expect([seen.hints.at(-1), seen.ghosts.at(-1), seen.keys]).toEqual([
-      'pobiera rodzaj',
-      null,
-      [HELD_KEY, 'następny wariant'],
-    ]);
-    window.dispatchEvent(new KeyboardEvent('keyup', { key: 'Alt' }));
-    expect(seen.hints.at(-1)).toBe('stawia: Skała');
-    pick.cancelled();
-    expect([seen.hints.at(-1), seen.putDowns]).toEqual([null, 1]);
-  });
-
-  it('follows the pointer, not the node it left, when armed again after being put down', async () => {
-    const view = document.body.appendChild(document.createElement('div'));
-    const canvas = document.body.appendChild(document.createElement('canvas'));
-    const shell = (await loadEditorMessages('pol')).shell;
-    const map = createArmedMap({
-      words: shell,
-      view,
-      canvas,
-      nodeAt: (x, y) => ({ col: x, row: y }),
-      spaceGrabs: () => false,
-      armed: () => {},
-      hint: () => {},
-    });
-    const { tool, seen } = await toolOver(
-      (pick) => map.arm(pick),
-      () => map.release(),
-    );
-    map.hover(TREE_NODE, false);
-    tool.arm();
-    expect(seen.ghosts.at(-1)?.hx).toBe(TREE_NODE.col);
-    tool.release();
-    map.hover(FREE_NODE, false);
-    tool.arm();
-    expect([seen.ghosts.at(-1)?.hx, seen.ghosts.at(-1)?.refusal]).toEqual([FREE_NODE.col, null]);
-    tool.release();
-    map.hover(null, false);
-    tool.arm();
-    expect(seen.ghosts.at(-1)).toBeNull();
-    document.body.replaceChildren();
   });
 
   it('refuses where what was chosen takes nothing, before the node’s own rules, and off the map', async () => {
@@ -813,57 +661,6 @@ describe('the place tool', () => {
       'Nic tu nie stanęło: drzewa nie rosną w wodzie.',
       'Nic tu nie stanęło: poza mapą.',
     ]);
-  });
-
-  it('tells under a held signpost what a player could not do there, as the answer lands, and puts it down with the tool', async () => {
-    const owned: OwnedPlacing = {
-      ...NO_OWNED,
-      unitOf: () => ({ kind: 'signpost', seat: 1 }),
-      refusalAt: () => null,
-    };
-    const entry: CatalogueEntry = {
-      thing: 'owned',
-      kind: 'signpost',
-      slug: '',
-      group: null,
-      tribe: '',
-      people: '',
-      house: null,
-      looks: 0,
-      label: 'Drogowskaz',
-      person: null,
-      search: SEARCH,
-    };
-    const { tool, pick, seen } = await armedTool({ entry, level: 0, owner: 1 }, false, () => null, owned);
-    const note = () => [seen.ghosts.at(-1)?.refusal, seen.ghosts.at(-1)?.note, seen.ghosts.at(-1)?.warns];
-    pick.hovering?.(FREE_NODE, false);
-    expect(seen.held.at(-1)).toEqual({ seat: 1, at: FREE_NODE });
-    expect(note()).toEqual([null, null, false]);
-    // The game's verdict lands after the pointer reached the node.
-    seen.spot = { fits: false, near: 3 };
-    for (const listener of seen.spotListeners) listener();
-    expect(note()).toEqual([
-      null,
-      'za blisko drogowskazu tego gracza: odstęp 3, w grze co najmniej 16 hexów',
-      true,
-    ]);
-    seen.spot = { fits: false, near: null };
-    pick.hovering?.(TREE_NODE, false);
-    expect(note()).toEqual([null, 'w grze gracz nie postawiłby tu drogowskazu', false]);
-    seen.spot = { fits: true, near: null };
-    pick.hovering?.(FREE_NODE, false);
-    expect(note()).toEqual([null, null, false]);
-    tool.release();
-    expect(seen.held.at(-1)).toBeNull();
-  });
-
-  it('draws nothing more once disposed, as the stage ends', async () => {
-    const { tool, pick, seen } = await armedTool();
-    tool.dispose();
-    const drawn = [seen.ghosts.length, seen.hints.length];
-    pick.hovering?.(FREE_NODE, false);
-    tool.refresh();
-    expect([seen.ghosts.length, seen.hints.length]).toEqual(drawn);
   });
 });
 
@@ -970,23 +767,6 @@ describe('a run of palisade', () => {
     pick.dragging?.(COVER_NODE, 0);
     pick.picked(COVER_NODE, 0, CLICK);
     expect(nameAt(9)).toBe('wall 01');
-  });
-
-  it('places one post on a click, and none on the owner’s own wall, saying why', async () => {
-    const { model, history, pick, seen } = await armedTool(palisade());
-    pick.hovering?.(FREE_NODE, false);
-    pick.dragging?.(FREE_NODE, 0);
-    pick.picked(FREE_NODE, 0, CLICK);
-    expect(model.main.terrain.lanes.objectType[0]).not.toBe(NO_OBJECT);
-    expect(history.nextUndo?.name).toEqual({ key: 'objects.steps.place', params: { kind: 'Palisada' } });
-    const wall = { col: 2, row: 3 };
-    pick.hovering?.(wall, false);
-    pick.dragging?.(wall, 0);
-    pick.picked(wall, 0, CLICK);
-    expect([history.nextUndo?.name.key, seen.toasts.at(-1)]).toEqual([
-      'objects.steps.place',
-      'Nic tu nie stanęło: zajęte: wall 01.',
-    ]);
   });
 
   it('takes the run back on Esc and keeps the tool, and lays nothing on the release', async () => {

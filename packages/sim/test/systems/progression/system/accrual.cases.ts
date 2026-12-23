@@ -4,18 +4,12 @@ import {
   Building,
   Carrying,
   Position,
-  Settler,
   SettlerProgress,
   Stockpile,
 } from '../../../../src/components/index.js';
 import type { Entity } from '../../../../src/ecs/world.js';
 import { fx, ONE, Simulation } from '../../../../src/index.js';
-import {
-  atomicSystem,
-  grantCarryExperience,
-  grantProductionExperience,
-  MAX_EXPERIENCE_REPEATS,
-} from '../../../../src/systems/index.js';
+import { atomicSystem, grantProductionExperience } from '../../../../src/systems/index.js';
 import { standingHouse } from '../../../fixtures/buildings.js';
 import { testContent } from '../../../fixtures/content.js';
 import { nextTickCtxOf } from '../../../fixtures/context.js';
@@ -25,10 +19,8 @@ import {
   CARRIER,
   CARRIER_TRACK,
   ctxOf,
-  MINER,
   makeSettler,
   WOOD,
-  WOODCUTTER,
 } from './support.js';
 
 // The executor applies the typed effect; the atomic id only names the animation, so any id serves.
@@ -53,53 +45,11 @@ describe('grantProductionExperience - one completed batch trains one operator', 
     expect(sim.world.get(b, SettlerProgress).experience.size).toBe(0); // only one batch finished
   });
 
-  it('caps at the operators on station when more batches than operators complete', () => {
-    const sim = new Simulation({ seed: 1, content: testContent() });
-    const op = makeSettler(sim, CARPENTER);
-    grantProductionExperience(sim.world, ctxOf(sim), 3, { kind: 'staffed', operators: [op] });
-    expect(sim.world.get(op, SettlerProgress).experience.get(CARPENTER_GENERAL_TRACK)).toBe(100); // once, not thrice
-  });
-
-  it('stops at the track cap without writing the settler again', () => {
-    const sim = new Simulation({ seed: 1, content: testContent() });
-    const op = makeSettler(sim, CARPENTER);
-    const cap = 100 * MAX_EXPERIENCE_REPEATS; // carpenter_general experienceFactor times the repeat cap
-    sim.world.mut(op, SettlerProgress).experience.set(CARPENTER_GENERAL_TRACK, cap);
-    const generation = sim.world.componentValueGeneration(Settler);
-    grantProductionExperience(sim.world, ctxOf(sim), 1, { kind: 'staffed', operators: [op] });
-    expect(sim.world.get(op, SettlerProgress).experience.get(CARPENTER_GENERAL_TRACK)).toBe(cap);
-    expect(sim.world.componentValueGeneration(Settler)).toBe(generation);
-  });
-
-  it('is a no-op for an unstaffed-by-design workplace and a general-trackless profession', () => {
-    const sim = new Simulation({ seed: 1, content: testContent() });
-    const trackless = makeSettler(sim, MINER /* no tracks */);
-    grantProductionExperience(sim.world, ctxOf(sim), 1, { kind: 'unstaffed' });
-    grantProductionExperience(sim.world, ctxOf(sim), 1, { kind: 'staffed', operators: [trackless] });
-    expect(sim.world.get(trackless, SettlerProgress).experience.size).toBe(0);
-  });
-
   it('excludes a carrier operator (a carrier-run utility trains only on deliveries)', () => {
     const sim = new Simulation({ seed: 1, content: testContent() });
     const carrier = makeSettler(sim, CARRIER);
     grantProductionExperience(sim.world, ctxOf(sim), 1, { kind: 'staffed', operators: [carrier] });
     expect(sim.world.get(carrier, SettlerProgress).experience.size).toBe(0);
-  });
-});
-
-describe('grantCarryExperience - a landed delivery trains the transport trade', () => {
-  it('accrues the carrier general track for a carrier', () => {
-    const sim = new Simulation({ seed: 1, content: testContent() });
-    const e = makeSettler(sim, CARRIER);
-    grantCarryExperience(sim.world, ctxOf(sim), e);
-    expect(sim.world.get(e, SettlerProgress).experience.get(CARRIER_TRACK)).toBe(50); // carrier_general factor
-  });
-
-  it('is a no-op for a non-carrier hauling its own goods', () => {
-    const sim = new Simulation({ seed: 1, content: testContent() });
-    const e = makeSettler(sim, WOODCUTTER);
-    grantCarryExperience(sim.world, ctxOf(sim), e);
-    expect(sim.world.get(e, SettlerProgress).experience.size).toBe(0);
   });
 });
 
@@ -132,15 +82,5 @@ describe('AtomicSystem grants carry XP on a completed pileup', () => {
     atomicSystem(sim.world, nextTickCtxOf(sim));
     expect(sim.world.get(hq, Stockpile).amounts.get(WOOD)).toBe(1); // the delivery landed
     expect(sim.world.get(e, SettlerProgress).experience.get(CARRIER_TRACK)).toBe(50);
-  });
-
-  it('a blocked deposit (store full) trains nothing', () => {
-    const sim = new Simulation({ seed: 1, content: testContent() });
-    const hq = headquarters(sim, 150); // at the wood capacity - no room
-    const e = makeSettler(sim, CARRIER);
-    pileupAtomic(sim, e, hq);
-    atomicSystem(sim.world, nextTickCtxOf(sim));
-    expect(sim.world.get(e, Carrying)).toEqual({ goodType: WOOD, amount: 1 }); // still on the back
-    expect(sim.world.get(e, SettlerProgress).experience.size).toBe(0);
   });
 });

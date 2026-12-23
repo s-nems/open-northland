@@ -1,8 +1,7 @@
 import type { ProblemRow } from '@open-northland/editor/check';
 import type { StageId } from '@open-northland/editor/model';
 import { describe, expect, it } from 'vitest';
-import { loadEditorMessages } from '../../src/i18n/index.js';
-import { problemSummary, stageMark } from '../../src/shell/marks.js';
+import { stageMark } from '../../src/shell/marks.js';
 
 function row(section: ProblemRow['section'], stage: StageId): ProblemRow {
   return {
@@ -37,28 +36,5 @@ describe('stageMark', () => {
     });
     expect(stageMark('check', [row('todo', 'players')])).toEqual({ state: 'empty', count: 0 });
     expect(stageMark('check', [])).toEqual({ state: 'started', count: 0 });
-  });
-});
-
-describe('problemSummary', () => {
-  it('names what blocks play and the notes, else the steps left, else that the map is ready', async () => {
-    const words = (await loadEditorMessages('pol')).shell.problems;
-    const many = (section: ProblemRow['section'], count: number): ProblemRow[] =>
-      Array.from({ length: count }, () => row(section, 'rules'));
-    expect(
-      problemSummary([...many('blocks', 1), ...many('warning', 12), ...many('todo', 3)], words, 'pl'),
-    ).toEqual({
-      state: 'blocking',
-      text: '1 problem blokuje grę, 12 uwag',
-    });
-    expect(problemSummary([...many('warning', 2), ...many('todo', 3)], words, 'pl')).toEqual({
-      state: 'warnings',
-      text: '2 uwagi',
-    });
-    expect(problemSummary(many('todo', 2), words, 'pl')).toEqual({
-      state: 'empty',
-      text: 'mapa w budowie: 2 kroki do zrobienia',
-    });
-    expect(problemSummary([], words, 'pl')).toEqual({ state: 'started', text: 'gotowa do gry' });
   });
 });

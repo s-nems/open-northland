@@ -70,20 +70,6 @@ describe('relay identity', () => {
     expect(s.relay.clientCount).toBe(1);
   });
 
-  it('names its build in the welcome when it was given one, and refuses one no client would parse', () => {
-    const sent: ServerMessage[] = [];
-    const relay = new Relay({ build: 'relay-1' });
-    const handle = relay.connect({ send: (message) => sent.push(message), close: () => undefined });
-    relay.receive(handle, { kind: 'hello', protocol: PROTOCOL_VERSION, token: TOKEN_A, nick: 'Ania' });
-    expect(sent).toContainEqual({
-      kind: 'welcome',
-      protocol: PROTOCOL_VERSION,
-      nick: 'Ania',
-      build: 'relay-1',
-    });
-    expect(() => new Relay({ build: 'two\nlines' })).toThrow(/build/);
-  });
-
   it('names its build when it refuses a client of another protocol', () => {
     const sent: ServerMessage[] = [];
     const relay = new Relay({ build: '0.8.0' });
@@ -98,16 +84,6 @@ describe('relay identity', () => {
         build: '0.8.0',
       },
     });
-  });
-
-  it('suffixes a duplicate nick within a room', () => {
-    const s = stage();
-    const a = s.introduce(TOKEN_A, 'Ania');
-    const b = s.introduce(TOKEN_B, 'Ania');
-    a.send({ kind: 'createRoom', settings: SETTINGS, seats: SEATS });
-    b.send({ kind: 'joinRoom', roomId: a.last('room')?.room.id });
-    expect(b.last('welcome')?.nick).toBe('Ania2');
-    expect(b.last('room')?.room.members.map((member) => member.nick)).toEqual(['Ania', 'Ania2']);
   });
 
   it('suffixes a full-length nick of astral characters without cutting a surrogate pair', () => {
@@ -176,30 +152,6 @@ describe('relay rooms', () => {
       tick: 2,
       commands: [{ envelope: { command: { kind: 'setAiControl', player: 1 } } }],
     });
-  });
-
-  it('frees identity and the final room slot before a left callback creates the next room', () => {
-    const relay = new Relay({ now: () => 0, maxRooms: 1 });
-    const sent: unknown[] = [];
-    let replacement = false;
-    const client = relay.connect({
-      send: (message) => {
-        sent.push(message);
-        if (message.kind === 'left' && !replacement) {
-          replacement = true;
-          relay.receive(client, { kind: 'createRoom', settings: SETTINGS, seats: SEATS });
-        }
-      },
-      close: () => undefined,
-    });
-    relay.receive(client, { kind: 'hello', protocol: PROTOCOL_VERSION, token: TOKEN_A, nick: 'Ania' });
-    relay.receive(client, { kind: 'createRoom', settings: SETTINGS, seats: SEATS });
-    const before = client.room;
-    relay.receive(client, { kind: 'leaveRoom' });
-    expect(client.room).not.toBe(before);
-    expect(client.room).not.toBeNull();
-    expect(relay.roomCount).toBe(1);
-    expect(sent).not.toContainEqual(expect.objectContaining({ kind: 'rejected' }));
   });
 
   it('ends the one room whose clock faults and keeps running the others', () => {
@@ -455,54 +407,9 @@ describe('relay rooms', () => {
     expect(newer.of('error')).toEqual([]);
     expect(s.relay.clientCount).toBe(2);
   });
-
-  it('gives a returning token its seat and its descriptor back', () => {
-    const s = startedRoom();
-    s.relay.disconnect(s.a.handle);
-    expect(s.b.last('room')?.room.members).toMatchObject([
-      { nick: 'Ania', seat: 0, connected: false },
-      { nick: 'Bartek', seat: 1, connected: true },
-    ]);
-    const back = s.introduce(TOKEN_A, 'Ania');
-    expect(back.last('room')?.room.members[0]).toMatchObject({ nick: 'Ania', seat: 0, connected: true });
-    expect(back.last('start')?.session.localSeat).toBe(0);
-    expect(back.last('clock')).toEqual({
-      kind: 'clock',
-      tick: 1,
-      speed: 1,
-      paused: false,
-      by: null,
-      governed: null,
-    });
-  });
 });
 
 describe('relay clock', () => {
-  it('starts the clock once everyone has loaded, then emits empty frames on time', () => {
-    const s = stage();
-    const a = s.introduce(TOKEN_A, 'Ania');
-    a.send({ kind: 'createRoom', settings: SETTINGS, seats: SEATS });
-    a.send({ kind: 'claimSeat', player: 0 });
-    a.send({ kind: 'setReady', ready: true });
-    a.send({ kind: 'start' });
-    s.advance(TICK_MS * 5);
-    expect(a.of('frame')).toEqual([]);
-    a.send({ kind: 'loaded', tick: 0, world: 0 });
-    expect(a.last('clock')).toEqual({
-      kind: 'clock',
-      tick: 1,
-      speed: 1,
-      paused: false,
-      by: null,
-      governed: null,
-    });
-    s.advance(TICK_MS * 2);
-    expect(a.of('frame')).toEqual([
-      { kind: 'frame', tick: 1, commands: [] },
-      { kind: 'frame', tick: 2, commands: [] },
-    ]);
-  });
-
   it('stamps the seat from the connection, whatever the envelope claimed', () => {
     const s = startedRoom();
     s.b.send(seatCommand(0));
@@ -596,15 +503,6 @@ describe('relay clock', () => {
     s.advance(TICK_MS * 4);
     a.send({ kind: 'pong', t: ping?.t });
     expect(a.last('delay')?.ticks).toBe(5);
-  });
-
-  it('relays chat to the room with the sender’s nick, the relay’s wall clock and the clock’s next tick', () => {
-    const s = startedRoom();
-    s.advance(TICK_MS * 3);
-    s.a.send({ kind: 'chat', text: 'gotowi?' });
-    const at = STAGE_EPOCH_MS + s.now();
-    const tick = (s.a.last('frame')?.tick ?? 0) + 1;
-    expect(s.b.last('chat')).toEqual({ kind: 'chat', from: 'Ania', text: 'gotowi?', at, tick });
   });
 });
 

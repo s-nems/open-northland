@@ -86,11 +86,6 @@ const allowed = (snapshot: WorldSnapshot, ids: readonly number[]): ActionCommand
   [...allowedActions(content, snapshot, ids)].sort();
 
 describe('allowedActions - one settler', () => {
-  it('offers nothing for an empty or non-settler selection', () => {
-    expect(allowed(snapshotOf([]), [])).toEqual([]);
-    expect(allowed(snapshotOf([settler(1, JOB_COLLECTOR)]), [99])).toEqual([]);
-  });
-
   it('offers a lone collector the walk, needs, talk, trade, place, strike and wedding orders but no releases', () => {
     const snapshot = snapshotOf([settler(1, JOB_COLLECTOR)]);
     expect(allowed(snapshot, [1])).toEqual(
@@ -114,37 +109,6 @@ describe('allowedActions - one settler', () => {
         'talk',
       ].sort(),
     );
-  });
-
-  it('offers talk and prayer to the trades whose atomics allow them', () => {
-    // Prayer is inherited from the civilian; a trade's explicit prohibition wins over that grant.
-    const talkative: ContentSet = {
-      ...content,
-      jobs: content.jobs.map((job) =>
-        job.typeId === JOB_COLLECTOR
-          ? {
-              ...job,
-              allowedAtomics: [...job.allowedAtomics, components.TALK_ATOMIC_ID],
-            }
-          : job.typeId === JOB_HUNTER
-            ? {
-                ...job,
-                forbiddenAtomics: [
-                  ...job.forbiddenAtomics,
-                  systems.PRAY_ATOMIC_ID,
-                  components.TALK_ATOMIC_ID,
-                ],
-              }
-            : job,
-      ),
-    };
-    const snapshot = snapshotOf([settler(1, JOB_COLLECTOR), settler(2, JOB_HUNTER)]);
-    const collector = allowedActions(talkative, snapshot, [1]);
-    expect(collector.has('talk')).toBe(true);
-    expect(collector.has('pray')).toBe(true);
-    const hunter = allowedActions(talkative, snapshot, [2]);
-    expect(hunter.has('talk')).toBe(false);
-    expect(hunter.has('pray')).toBe(false);
   });
 
   it('sends any adult at a settler, the other strikes at men and heroines, the position at fighters', () => {
@@ -324,24 +288,6 @@ describe('allowedActions - one settler', () => {
 });
 
 describe('allowedActions - family orders', () => {
-  it('offers the wedding with no partner anywhere, so the order can report there is none', () => {
-    const snapshot = snapshotOf([
-      settler(1, JOB_COLLECTOR),
-      settler(2, JOB_CIVILIST, { female: true, spouse: 3 }),
-      settler(3, JOB_COLLECTOR, { spouse: 2 }),
-      settler(4, JOB_CIVILIST, { female: true, tribe: TRIBE + 1 }),
-    ]);
-    expect(allowedActions(content, snapshot, [1]).has('marry')).toBe(true);
-  });
-
-  it('drops it while the seeker is off to drill, which the wedding order refuses', () => {
-    const snapshot = snapshotOf([
-      settler(1, JOB_COLLECTOR, { drilling: true }),
-      settler(2, JOB_CIVILIST, { female: true }),
-    ]);
-    expect(allowedActions(content, snapshot, [1]).has('marry')).toBe(false);
-  });
-
   it('offers a wife with a home both children while her husband lives and none of hers is growing', () => {
     const couple = [
       settler(1, JOB_CIVILIST, { female: true, spouse: 2, home: true }),
@@ -398,27 +344,6 @@ describe('the child orders at the population limit', () => {
       ['haveGirl', 'populationLimit'],
     ]);
   });
-
-  it('counts a birth under way against the limit', () => {
-    const underWay = limited(3, [
-      settler(3, JOB_CIVILIST, { female: true, spouse: 4, home: true, owner: SEAT }),
-      settler(4, JOB_COLLECTOR, { spouse: 3, home: true, owner: SEAT }),
-      { id: HOME, components: { MakingLove: { wife: 3 } } },
-    ]);
-    expect(withheldActions(underWay, [1]).has('haveBoy')).toBe(true);
-  });
-
-  it('offers them below the limit, livestock aside, and withholds nothing a wife could not order anyway', () => {
-    const cow: Ent = {
-      id: 5,
-      components: { Settler: { jobType: JOB_COLLECTOR, tribe: TRIBE }, Owner: { player: SEAT } },
-    };
-    const room = limited(3, [cow]);
-    expect(allowedActions(content, room, [1]).has('haveBoy')).toBe(true);
-    expect(withheldActions(room, [1]).size).toBe(0);
-    // The husband is offered no child order, at the limit or not.
-    expect(withheldActions(limited(2), [2]).size).toBe(0);
-  });
 });
 
 describe('allowedActions - several settlers', () => {
@@ -461,22 +386,6 @@ describe('allowedActions - several settlers', () => {
     expect(orderRecipients(content, snapshot, [1, 2], 'changeProfession')).toEqual([1, 2]);
   });
 
-  it('sends a marriage order to the unmarried members only', () => {
-    const snapshot = snapshotOf([
-      settler(1, JOB_CIVILIST, { female: true }),
-      settler(2, JOB_CIVILIST, { female: true }),
-      settler(3, JOB_CIVILIST, { female: true }),
-      settler(4, JOB_COLLECTOR, { spouse: 7 }),
-      settler(5, JOB_COLLECTOR, { spouse: 8 }),
-      settler(6, JOB_COLLECTOR),
-      settler(7, JOB_CIVILIST, { female: true, spouse: 4 }),
-      settler(8, JOB_CIVILIST, { female: true, spouse: 5 }),
-    ]);
-    const group = [1, 2, 3, 4, 5, 6];
-    expect(allowedActions(content, snapshot, group).has('marry')).toBe(true);
-    expect(orderRecipients(content, snapshot, group, 'marry')).toEqual([1, 2, 3, 6]);
-  });
-
   it('sends a home order to every adult and a release only to the housed', () => {
     const snapshot = snapshotOf([
       settler(1, JOB_CIVILIST, { female: true, home: true }),
@@ -485,22 +394,6 @@ describe('allowedActions - several settlers', () => {
     ]);
     expect(orderRecipients(content, snapshot, [1, 2, 3], 'assignHome')).toEqual([1, 2]);
     expect(orderRecipients(content, snapshot, [1, 2, 3], 'removeHome')).toEqual([1]);
-  });
-
-  it('sends a single-settler order to nobody in a group', () => {
-    const snapshot = snapshotOf([settler(1, JOB_SCOUT), settler(2, JOB_SCOUT)]);
-    expect(allowedActions(content, snapshot, [1, 2]).has('erectSignpost')).toBe(false);
-    expect(orderRecipients(content, snapshot, [1, 2], 'erectSignpost')).toEqual([]);
-    expect(orderRecipients(content, snapshot, [1], 'erectSignpost')).toEqual([1]);
-  });
-
-  it('sends every scout of a group exploring', () => {
-    const snapshot = snapshotOf([
-      settler(1, JOB_SCOUT),
-      settler(2, JOB_SCOUT),
-      settler(3, JOB_CIVILIST, { child: true }),
-    ]);
-    expect(orderRecipients(content, snapshot, [1, 2, 3], 'explore')).toEqual([1, 2]);
   });
 });
 

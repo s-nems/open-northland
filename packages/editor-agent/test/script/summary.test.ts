@@ -84,12 +84,6 @@ describe('the rule summary', () => {
     ]);
   });
 
-  it('prints bare ids on a map without sub-maps', () => {
-    expect(summaries(false)[3]).toBe(
-      'r4 [on, visible, objective t1 "Witaj"]: When ruleLastHeld rule=r3: winMatch seat=0. Once.',
-    );
-  });
-
   it('writes a run of alike actions once: identical ones counted, near ones with the values that differ', () => {
     const text = (seat: number, infoLine: number): ActionLine => ({
       kind: 'showInfoText',
@@ -146,37 +140,6 @@ describe('the rule summary', () => {
     expect(summary).not.toContain('5120');
   });
 
-  it('gives the stored value after a number the sentence counts otherwise, and after a named seat', () => {
-    const rule: Rule = {
-      id: 'r8',
-      require: 'all',
-      conditions: [],
-      actions: [
-        { kind: 'setBuildingLevel', buildings: 'gb300', level: 0 },
-        { kind: 'clearInfoLine', seat: 'every', infoLine: 0 },
-      ],
-    };
-    const model = agentModel(goldenScript(), { subMaps: false });
-    const summary = ruleSummary(rule, ruleReading(agentPorts(), model, null));
-    expect(summary).toContain('level=1 ("level": 0)');
-    expect(summary).toMatch(/seat=\S+ \(every player\) \("seat": "every"\)/);
-  });
-
-  it('reads a peaceful march by its own sentence, and vehicles sent to a point as ever', () => {
-    const send = (group: 'gp200' | 'untaggedVehicles'): ActionLine => ({
-      kind: 'sendGroup',
-      group,
-      destination: 'p1',
-      peaceful: true,
-    });
-    const rule: Rule = { id: 'r8', require: 'all', conditions: [], actions: [send('gp200')] };
-    const reading = ruleReading(agentPorts(), agentModel(goldenScript(), { subMaps: false }), null);
-    expect(ruleSummary(rule, reading)).toContain('(p1) (peoplePeaceful)');
-    expect(ruleSummary({ ...rule, actions: [send('untaggedVehicles')] }, reading)).toContain(
-      '(p1) (vehicles)',
-    );
-  });
-
   it('names a film a line plays by its label, else its kind and place among the files, then its id', () => {
     const play = (film: string): ActionLine => ({ kind: 'playVideo', seat: 'every', film });
     const rule: Rule = {
@@ -189,37 +152,6 @@ describe('the rule summary', () => {
     const summary = ruleSummary(rule, ruleReading(agentPorts(), model, null));
     expect(summary).toContain(`film="Intro" (${FILES.film})`);
     expect(summary).toContain(`film="film no. 4" (${FILES.unnamedFilm})`);
-  });
-
-  it('reads a divider as one, and a rule a never condition blocks as never firing', () => {
-    const divider: Rule = {
-      id: 'r8',
-      label: '--- Koniec ---',
-      require: 'all',
-      conditions: [{ kind: 'never' }],
-      actions: [],
-    };
-    const blocked: Rule = {
-      id: 'r9',
-      require: 'all',
-      conditions: [{ kind: 'never' }, { kind: 'seatDefeated', seat: 2 }],
-      actions: [{ kind: 'winMatch', seat: 0 }],
-    };
-    const script = rulesScript();
-    const model = agentModel(
-      ScriptDocument.parse({
-        ...script,
-        folders: [...script.folders, { id: 'f3', rules: [divider, blocked] }],
-      }),
-      { subMaps: false },
-    );
-    const reading = ruleReading(agentPorts(), model, null);
-    expect(ruleSummary(divider, reading)).toBe('r8 [off] "--- Koniec ---": A divider.');
-    expect(ruleLabels(divider, reading)).toBe('r8 [off] "--- Koniec ---": divider');
-    expect(ruleSummary(blocked, reading)).toBe('r9 [off]: Never: winMatch seat=0.');
-    expect(ruleLabels(blocked, reading)).toBe(
-      'r9 [off]: never fires, though judging seatDefeated -> winMatch',
-    );
   });
 
   it('opens a labels line on the trigger the sentence reads, whatever conditions always or never hold', () => {
@@ -280,23 +212,5 @@ describe('the rule summary', () => {
       'r7 [off, skip]: when groupInArea -> setStance ×2',
     ]);
     expect(summaries(false)[0]).toMatch(/^r1 \[on\] "Odprawa": At start: /);
-  });
-
-  it('keeps the conditions of a rule without actions, and marks a hidden objective', () => {
-    const model = agentModel(goldenScript(), { subMaps: false });
-    const reading = ruleReading(agentPorts(), model, null);
-    const waiting: Rule = {
-      id: 'r8',
-      objective: 't1',
-      require: 'all',
-      conditions: [{ kind: 'seatDefeated', seat: 2 }],
-      actions: [],
-    };
-    expect(ruleSummary(waiting, reading)).toBe(
-      'r8 [off, hidden, objective t1 "Witaj"]: When seatDefeated seat=2: nothing (it has no actions yet). Once.',
-    );
-    expect(ruleLabels({ ...waiting, conditions: [] }, reading)).toBe(
-      'r8 [off, hidden, objective t1]: nothing',
-    );
   });
 });

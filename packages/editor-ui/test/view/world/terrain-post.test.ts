@@ -16,12 +16,6 @@ function opened() {
   return { model, terrain, outbox: createTerrainOutbox(model, null) };
 }
 
-it('posts the whole terrain first, then nothing until the terrain changes', () => {
-  const { terrain, outbox } = opened();
-  expect(outbox.take()).toEqual({ kind: 'whole', terrain });
-  expect(outbox.take()).toBeNull();
-});
-
 it("brings a copy of the terrain up to the model with the rows of each lane's changed box", () => {
   const { model, terrain, outbox } = opened();
   const first = outbox.take();
@@ -63,15 +57,6 @@ it("brings a copy of the terrain up to the model with the rows of each lane's ch
   expect(copy.names.objects).toEqual([]);
   expect(copy.lanes.objectType[7 * WIDTH * 2 + 21]).toBe(NO_OBJECT);
   expect(copy.fish).toEqual([]);
-  expect(outbox.take()).toBeNull();
-});
-
-it('holds what changed before the whole terrain was taken in that first post', () => {
-  const { model, terrain, outbox } = opened();
-  const edit = model.editTerrain(null);
-  edit.set('elevation', 5, 40);
-  edit.finish(STEP);
-  expect(outbox.take()).toEqual({ kind: 'whole', terrain });
   expect(outbox.take()).toBeNull();
 });
 

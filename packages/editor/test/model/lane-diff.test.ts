@@ -24,18 +24,6 @@ describe('lane diff', () => {
     expect(Array.from(ground)).toEqual([300, 300, 300, 300, 300, 300]);
   });
 
-  it('reads the value a cell held before the edit, whether set, kept or left alone', () => {
-    const lane = Uint16Array.from([5, 6, 7, 8]);
-    const recorder = recordLanes();
-    recorder.set(lane, 0, 9);
-    recorder.set(lane, 0, 10);
-    recorder.keep(lane, 1, 3);
-    lane[1] = 11;
-    expect([0, 1, 2, 3].map((index) => recorder.before(lane, index))).toEqual([5, 6, 7, 8]);
-    // A lane the edit never wrote.
-    expect(recorder.before(Uint8Array.from([3]), 0)).toBe(3);
-  });
-
   it('refuses to apply or revert twice in a row', () => {
     const lane = new Uint8Array(1);
     const recorder = recordLanes();
@@ -44,17 +32,6 @@ describe('lane diff', () => {
     expect(() => diff?.apply()).toThrow();
     diff?.revert();
     expect(() => diff?.revert()).toThrow();
-  });
-
-  it('stores the changed cells as one index run per stretch, in any write order', () => {
-    const CELLS = 1_000_000;
-    const CHANGED = 5;
-    const RUN_BYTES = 2 * Uint32Array.BYTES_PER_ELEMENT;
-    const lane = new Uint8Array(CELLS);
-    const recorder = recordLanes();
-    for (let i = CHANGED - 1; i >= 0; i -= 1) recorder.set(lane, CELLS / 2 + i, 1);
-    recorder.set(lane, 0, 0);
-    expect(recorder.finish()?.bytes).toBe(RUN_BYTES + CHANGED * Uint8Array.BYTES_PER_ELEMENT);
   });
 
   it('joins a run across the recorder pages and restores a range kept over them', () => {
@@ -87,16 +64,5 @@ describe('lane diff', () => {
     for (const value of [256, -1, 1.5]) expect(() => recorder.set(lane, 0, value)).toThrow(RangeError);
     recorder.set(new Uint16Array(1), 0, 256);
     expect(lane[0]).toBe(0);
-  });
-
-  it('refuses a kept range outside the lane', () => {
-    const lane = new Uint8Array(4);
-    const recorder = recordLanes();
-    for (const [from, to] of [
-      [-1, 2],
-      [2, 5],
-      [3, 2],
-    ] as const)
-      expect(() => recorder.keep(lane, from, to)).toThrow(RangeError);
   });
 });

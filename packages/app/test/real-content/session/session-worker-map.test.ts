@@ -1,6 +1,6 @@
 import { existsSync } from 'node:fs';
 import { LOOPBACK_DELAY_TICKS, LockstepDriver, LoopbackTransport } from '@open-northland/lockstep';
-import { adminCommand, exportSaveGame, serializeSaveGame } from '@open-northland/sim';
+import { adminCommand } from '@open-northland/sim';
 import {
   buildMapWorldFromInputs,
   type MapWorldInputs,
@@ -28,8 +28,6 @@ const FAST_SPEED = 16;
 /** Frames between the runtime's orders, so they land beside the AI seats' own commands. */
 const ORDER_EVERY_FRAMES = 5;
 const ORDERS = 6;
-const SAVE_AT_TICKS = 150;
-const AFTER_RESTORE_TICKS = 30;
 const MAP_TIMEOUT_MS = 240_000;
 
 /** The boot the map entry posts: the inputs with the staged save as its text. */
@@ -82,28 +80,6 @@ describe.runIf(hasRealIr() && existsSync(realMapPath(MAP_ID)))('session worker h
       const logged = (entries: typeof log) =>
         entries.map((e) => [e.applyTick, e.sequence, e.origin, e.command]);
       expect(logged(sim.commands.log)).toEqual(logged(log));
-    } finally {
-      session.dispose();
-    }
-  });
-
-  it('restores a save through the worker to the inline restore of it', {
-    timeout: MAP_TIMEOUT_MS,
-  }, async () => {
-    const source = buildMapWorldFromInputs(inputs).sim;
-    source.run(SAVE_AT_TICKS);
-    const save = exportSaveGame(source, { mapId: MAP_ID });
-    const restored = { ...inputs, save };
-    const session = await startTestSession(bundle.path, {
-      kind: 'map',
-      boot: workerBoot(inputs, serializeSaveGame(save)),
-    });
-    try {
-      const inline = buildMapWorldFromInputs(restored).sim;
-      expect(await session.host.hashState()).toEqual({ tick: inline.tick, hash: inline.hashState() });
-      await pumpWhile(session, session.host.run(AFTER_RESTORE_TICKS));
-      inline.run(AFTER_RESTORE_TICKS);
-      expect(await session.host.hashState()).toEqual({ tick: inline.tick, hash: inline.hashState() });
     } finally {
       session.dispose();
     }

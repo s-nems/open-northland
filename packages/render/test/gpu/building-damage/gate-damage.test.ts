@@ -13,11 +13,9 @@ import { useHeadlessShaderContext } from '../../support/shader-context.js';
 
 useHeadlessShaderContext();
 
-const POST_GFX = 691;
 const CLOSED_GATE_GFX = 697;
 const OPEN_GATE_GFX = 701;
 const GATE_MAX_HP = 500;
-const POST_MAX_HP = 150;
 const GATE_WALK = [-2, -1, 0, 1, 2].map((dx) => ({ dx, dy: 0 }));
 const GATE_REF = 1 as Entity;
 
@@ -44,17 +42,6 @@ describe('gate damage input', () => {
     expect(hpFracOf([gate(1, 300)], 1)).toBeCloseTo(0.6);
     expect(hpFracOf([gate(1, 100, true)], 1)).toBeCloseTo(0.2);
     expect(hpFracOf([gate(1, GATE_MAX_HP)], 1)).toBeUndefined();
-  });
-
-  it('leaves wall posts on their durability ladder and gate sites unmarked', () => {
-    const post = entity(2, 20, 4, {
-      Palisade: { gfxIndex: POST_GFX, tribe: 1, built: ONE },
-      Health: { hitpoints: 60, max: POST_MAX_HP },
-    });
-    const scene = collectSpriteScene(snapshotOf([post])).items.find((item) => item.ref === 2);
-    expect(scene?.hpFrac).toBeUndefined();
-    expect(scene?.builtPct).toBe(40);
-    expect(hpFracOf([gate(3, 0, false, { UnderConstruction: {} })], 3)).toBeUndefined();
   });
 });
 

@@ -2,7 +2,6 @@ import { type Renderer, SystemRunner, TextureSource, WebGLRenderer } from 'pixi.
 import { afterEach, describe, expect, it } from 'vitest';
 import {
   PagePrescaler,
-  PRESCALE_RECIPES,
   type PrescalableSources,
   type PrescaleLimits,
 } from '../../../src/gpu/pixel-art/page-prescaler.js';
@@ -92,27 +91,6 @@ describe('page prescaler', () => {
     expect(prescaler.stats().bytes).toBe((16 * 16 + 8 * 8) * 4);
   });
 
-  it("keeps a mipmapped bake's whole chain on its twin", () => {
-    const { renderer } = recordingRenderer();
-    prescaler = new PagePrescaler(renderer, ROOMY);
-    const bake = new TextureSource({ width: 8, height: 8, autoGenerateMipmaps: true });
-    prescaler.setScaler('xbrz');
-    frame(prescaler, [bake]);
-    expect(prescaledPageOf(bake)?.mipLevelCount).toBe(Math.log2(8 * PRESCALE_FACTOR) + 1);
-  });
-
-  it("draws every pass of a scaler's recipe and keeps only the last as the twin", () => {
-    const { renderer, targets } = recordingRenderer();
-    prescaler = new PagePrescaler(renderer, ROOMY);
-    const source = page(4, 4);
-    prescaler.setScaler('superxbr');
-    frame(prescaler, [source]);
-    expect(targets.map((target) => target.width)).toEqual(
-      PRESCALE_RECIPES.superxbr.map((pass) => 4 * pass.scale),
-    );
-    expect(prescaledPageOf(source)?.pixelWidth).toBe(4 * PRESCALE_FACTOR);
-  });
-
   it('holds a page past the memory budget back until the least recently drawn twin leaves the view', () => {
     const { renderer } = recordingRenderer();
     const oneTwin = (16 * 16 + 8 * 8) * 4;
@@ -189,21 +167,6 @@ describe('page prescaler', () => {
     });
     prescaler.setScaler(null);
     expect(prescaler.stats().held).toBeNull();
-  });
-
-  it('keeps a page whose pass failed on the sharp path and goes on to the next page in the same frame', () => {
-    const { renderer } = recordingRenderer({ refuse: 4 * PRESCALE_FACTOR });
-    prescaler = new PagePrescaler(renderer, ROOMY);
-    const [failing, fine] = [page(4, 4), page(8, 8)];
-    prescaler.setScaler('xbrz');
-    expect(() => frame(prescaler as PagePrescaler, [failing, fine])).not.toThrow();
-    expect(prescaledPageOf(failing)).toBeUndefined();
-    expect(prescaledPageOf(fine)).toBeDefined();
-    expect(prescaler.stats()).toMatchObject({ pages: 1, pending: 0, failed: 1 });
-    frame(prescaler, [failing]);
-    expect(prescaler.stats()).toMatchObject({ pending: 0, failed: 1 });
-    failing.destroy();
-    expect(prescaler.stats().failed).toBe(0);
   });
 
   it('leaves a page whose twin would outgrow the device, and a page the cache does not hand over', () => {

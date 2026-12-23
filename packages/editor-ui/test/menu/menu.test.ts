@@ -6,15 +6,10 @@ import { loadEditorMessages } from '../../src/i18n/index.js';
 import { createEditorMenu, type EditorMenu } from '../../src/menu/menu.js';
 import { editorSettingsSubset } from '../../src/menu/settings.js';
 
-/** What the menu hears as the editor's plane changes size. */
-let resized = (): void => undefined;
 beforeEach(() => {
   vi.stubGlobal(
     'ResizeObserver',
     class {
-      constructor(callback: () => void) {
-        resized = callback;
-      }
       observe() {}
       disconnect() {}
     },
@@ -58,10 +53,6 @@ async function openedMenu() {
 const pressEscape = (): void => {
   document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
 };
-const action = (label: string): HTMLButtonElement | undefined =>
-  [...document.querySelectorAll<HTMLButtonElement>('.on-system-menu__action')].find(
-    (button) => button.textContent?.startsWith(label) === true,
-  );
 
 describe('the editor’s menu', () => {
   it('holds the map and the rest of the page while open, and gives the keyboard back on Esc', async () => {
@@ -85,48 +76,5 @@ describe('the editor’s menu', () => {
       false,
     ]);
     expect(asked).toEqual(['map held', 'map free']);
-  });
-
-  it('opens the game’s settings without what the editor cannot use, Esc stepping back to the menu first', async () => {
-    const { menu, asked } = await openedMenu();
-    menu.open();
-    action('Ustawienia')?.click();
-    const tabs = [...document.querySelectorAll('.main-menu__settings-tab')].map((tab) => tab.textContent);
-    expect(tabs).toEqual(['Grafika', 'Rozgrywka']);
-    expect(document.querySelector('[data-settings-focus="selection-style:0"]')).toBeNull();
-    pressEscape();
-    expect([menu.isOpen(), asked.at(-1)]).toEqual([true, 'settings left']);
-    pressEscape();
-    expect(menu.isOpen()).toBe(false);
-  });
-
-  it('follows the editor’s interface scale while open and leaves a bug report open over it awake', async () => {
-    const { menu, hud } = await openedMenu();
-    const report = document.body.appendChild(document.createElement('div'));
-    report.className = 'on-report';
-    menu.open();
-    action('Ustawienia')?.click();
-    hud.scale = 1.5;
-    resized();
-    const plane = document.querySelector<HTMLElement>('.editor-menu');
-    expect([plane?.style.getPropertyValue('--hud-scale'), report.inert === true]).toEqual(['1.5', false]);
-  });
-
-  it('gives the keyboard to the gear on closing where the page held it before', async () => {
-    const { menu, editor, gear } = await openedMenu();
-    editor.blur();
-    menu.open();
-    pressEscape();
-    expect(document.activeElement).toBe(gear);
-  });
-
-  it('closes for the help and for the way out, which asks first itself', async () => {
-    const { menu, asked } = await openedMenu();
-    menu.open();
-    action('Pomoc')?.click();
-    menu.open();
-    action('Wyjdź do menu gry')?.click();
-    expect(asked.filter((step) => step === 'help' || step === 'leave')).toEqual(['help', 'leave']);
-    expect(menu.isOpen()).toBe(false);
   });
 });

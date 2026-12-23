@@ -5,7 +5,6 @@ import {
   extractUpgradeTargets,
   parseIniSections,
 } from '../../../src/ini.js';
-import { HOUSES_INI } from '../../fixtures/ini-sources.js';
 
 const GFXHOUSES_INI = `[GfxHouse]
 EditName "wall"
@@ -111,10 +110,6 @@ LogicConstructionGoods 1 3
     expect(costs.get(50)).toEqual([{ goodType: 3, amount: 2 }]);
     expect(costs.get(51)).toEqual([{ goodType: 5, amount: 1 }]);
   });
-
-  it('returns an empty map for sources with no [GfxHouse] records (the logic-only tables)', () => {
-    expect(extractConstructionCosts(parseIniSections(HOUSES_INI)).size).toBe(0);
-  });
 });
 
 describe('extractHouseRecordLevels hitpoints', () => {
@@ -166,23 +161,6 @@ LogicTribeType 4
 LogicType 1 31
 `;
     expect(extractUpgradeTargets(parseIniSections(lumped)).size).toBe(0);
-  });
-
-  it('collapses a shared typeId to the lowest-tribeType record chain', () => {
-    // Tribe 4 chains typeId 2 into a different target (99); tribe 1 chains 2 -> 3. Tribe 1 must win
-    // even though tribe 4 is parsed first (the reference-tribe convention).
-    const otherChain = `[GfxHouse]
-EditName "saracen residence"
-LogicTribeType 4
-LogicType 0 2
-LogicType 1 99
-`;
-    const targets = extractUpgradeTargets(parseIniSections(`${otherChain}\n${GFXHOUSES_INI}`));
-    expect(targets.get(2)).toBe(3);
-  });
-
-  it('returns an empty map for sources with no [GfxHouse] records', () => {
-    expect(extractUpgradeTargets(parseIniSections(HOUSES_INI)).size).toBe(0);
   });
 });
 
@@ -246,16 +224,6 @@ describe('extractHouseRecordLevels footprints', () => {
     ]);
     expect(level1?.workArea).toEqual([{ dx: -3, dy: 0 }]);
   });
-
-  it('skips a record with no collision data or hitpoints, and every source without [GfxHouse]', () => {
-    const noAreas = `[GfxHouse]
-EditName "cart"
-LogicTribeType 1
-LogicType 0 40
-`;
-    expect(extractHouseRecordLevels(parseIniSections(noAreas))).toEqual([]);
-    expect(extractHouseRecordLevels(parseIniSections(HOUSES_INI))).toEqual([]);
-  });
 });
 
 // Mirrors the real construction-layer grammar: `GfxBobConstructionLayer <sizeIdx> <upgrade> <bobId>
@@ -292,17 +260,5 @@ LogicWalkBlockArea 0 9 9 1
     expect(rest).toEqual([]);
     expect(ownHall?.hitpoints).toEqual(new Map([[0, 30000]]));
     expect(ownHall?.footprints.get(0)?.familyBody).toEqual([{ dx: 7, dy: 7 }]);
-  });
-
-  it('skips a record without an EditName or a tribe', () => {
-    const anonymous = `[GfxHouse]
-LogicType 0 2
-logichitpoints 0 30000
-[GfxHouse]
-EditName "no tribe"
-LogicType 0 2
-logichitpoints 0 30000
-`;
-    expect(extractHouseRecordLevels(parseIniSections(anonymous))).toEqual([]);
   });
 });

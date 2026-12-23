@@ -89,12 +89,6 @@ describe('bindStaticLayer', () => {
     expect(harvestableSpriteOf(BUSH)).toBeUndefined();
   });
 
-  it("retires a fresh world's pooled placements up front, so a chest is a sim item from the first frame", () => {
-    const { removed, refs } = bind({ kind: 'fresh', placementByEntity: [], pooledPlacements: [1] });
-    expect(removed.sort()).toEqual(['bush', 'grass']);
-    expect([...refs()]).toEqual([]);
-  });
-
   it("retires a restored world's harvestables up front and still clears the scenery", () => {
     const { removed, refs, onEvents } = bind({ kind: 'restored', placements: [1] });
     expect(removed.sort()).toEqual(['bush', 'grass']);

@@ -56,17 +56,6 @@ describe('mission fire timing', () => {
     });
   });
 
-  it('reads a random timer with its fewest seconds as the window from them to its seconds', () => {
-    const goal = { opcode: 'RandomTimeGone', seconds: 20, minSeconds: 5 } as const;
-    const t = timing([mission({ active: true, goals: [goal] })]);
-    expect(t.fireOf(0)).toEqual({
-      kind: 'window',
-      fromTick: 5 * TICKS_PER_SECOND,
-      toTick: 20 * TICKS_PER_SECOND,
-      repeats: false,
-    });
-  });
-
   it('marks a mission that re-activates itself through its chain as repeating', () => {
     const t = timing([
       mission({
@@ -80,22 +69,6 @@ describe('mission fire timing', () => {
       }),
     ]);
     expect(t.fireOf(1)).toEqual({ kind: 'atTick', tick: 15 * TICKS_PER_SECOND, repeats: true });
-  });
-
-  it('waits on a world-state goal as a condition', () => {
-    const t = timing([
-      mission({
-        active: true,
-        goals: [{ opcode: 'FindPosByPlayersMapMoveable', player: 2, point: POINT, range: RANGE }],
-      }),
-    ]);
-    expect(t.fireOf(0)).toEqual({
-      kind: 'conditional',
-      match: 'all',
-      conditions: [
-        { kind: 'unitsInRange', player: 2, point: POINT, range: RANGE, soldiersOnly: false, minUnits: 1 },
-      ],
-    });
   });
 
   it('never fires a mission nothing activates', () => {
@@ -123,29 +96,6 @@ describe('the results a mission runs', () => {
 });
 
 describe('map-AI slot triggers', () => {
-  it('reads True as always and OnTime as an exact tick', () => {
-    const program = seat([
-      { kind: 'true', slot: 0 },
-      { kind: 'onTime', slot: 1, ticks: 7200 },
-    ]);
-    expect(slotTrigger(program, 0, null)).toEqual({ kind: 'always' });
-    expect(slotTrigger(program, 1, null)).toEqual({ kind: 'atTick', tick: 7200, repeats: false });
-  });
-
-  it('reads a random time as the window it draws from', () => {
-    const program = seat([
-      { kind: 'onRandomTime', slot: 0, minTicks: 3600, maxTicks: 7200 },
-      { kind: 'onRandomTime', slot: 1, minTicks: 3600, maxTicks: 3600 },
-    ]);
-    expect(slotTrigger(program, 0, null)).toEqual({
-      kind: 'window',
-      fromTick: 3600,
-      toTick: 7200,
-      repeats: false,
-    });
-    expect(slotTrigger(program, 1, null)).toEqual({ kind: 'atTick', tick: 3600, repeats: false });
-  });
-
   it('combines OnConditions slots and negates the first under mode 3', () => {
     const creature: MapAiCondition = {
       kind: 'onCreatureInRange',

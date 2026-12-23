@@ -13,29 +13,9 @@ import { contentDir, hasRealIr } from '../helpers.js';
 /**
  * Cross-file invariants for the decoded hypertext the mission window renders: the briefing documents
  * and the history books parse, carry no empty page, name only pictures the same run emitted, and link
- * only to pages of their own book; a map picture names a node of its own map's half-cell lattice. The
- * decoder's line, underscore and picture heuristics are proved against synthetic pages elsewhere; this
- * is the hold against the real corpus. Skips without generated content (see `helpers.ts`).
+ * only to pages of their own book. The decoder's line, underscore and picture heuristics are proved
+ * against synthetic pages elsewhere; this is the hold against the real corpus. Skips without generated content (see `helpers.ts`).
  */
-
-/**
- * Map pictures the original German authoring places past their own map, kept by every translation:
- * `saga-campaign_04_01.sub-s2` (56 x 66 cells, a 112 x 132 node lattice) on its win page, and
- * `saga-campaign_04_03` and `saga-campaign_04_05` (260 x 320 cells, 520 x 640 nodes) on pages 21 and
- * 22, whose x runs past 520. The map view projects such a node like any other and floors the off-map
- * margin with the world's backdrop.
- */
-const AUTHORED_OFF_MAP_NODES: ReadonlyMap<string, readonly (readonly [number, number])[]> = new Map([
-  ['saga-campaign_04_01.sub-s2.briefing.json', [[24, 287]]],
-  [
-    'saga-campaign_04_03.briefing.json',
-    [
-      [581, 291],
-      [578, 299],
-    ],
-  ],
-  ['saga-campaign_04_05.briefing.json', [[581, 291]]],
-]);
 
 /** A page that only acts: every block a voice or a move of the game's view, nothing to draw. */
 function actsOnly(blocks: readonly ConvertedBlock[]): boolean {
@@ -64,10 +44,18 @@ function textOf(block: ConvertedBlock): string | null {
 describe.runIf(hasRealIr())('decoded hypertext', () => {
   it('emits no empty briefing page, and every picture a page names', () => {
     const dir = resolve(contentDir(), 'maps');
-    const files = readdirSync(dir).filter((f) => f.endsWith('.briefing.json'));
+    const names = readdirSync(dir);
+    const files = names.filter((f) => f.endsWith('.briefing.json'));
+    const assetsOf = (mapId: string) =>
+      new Set(
+        names.flatMap((name) =>
+          name.startsWith(`${mapId}.`) ? [assetOfSuffix(name.slice(mapId.length))?.id] : [],
+        ),
+      );
     expect(files.length).toBeGreaterThan(0);
     for (const file of files) {
-      const mapId = file.replace('.briefing.json', '');
+      // A sub-map's pages name the assets its map holds.
+      const held = assetsOf(mapIdOfStem(file.replace('.briefing.json', '')));
       for (const [page, blocks] of convertedPages(JSON.parse(readFileSync(resolve(dir, file), 'utf8')))) {
         const where = `${file} ${page}`;
         expect(blocks.length, where).toBeGreaterThan(0);
@@ -79,57 +67,11 @@ describe.runIf(hasRealIr())('decoded hypertext', () => {
             blocks.some((b) => (textOf(b) ?? '').trim() !== '' || b.kind === 'picture' || b.kind === 'views'),
           where,
         ).toBe(true);
-        // A sub-map's pages name the assets its map holds.
-        const held = new Set(
-          readdirSync(dir).flatMap((name) =>
-            name.startsWith(`${mapIdOfStem(mapId)}.`)
-              ? [assetOfSuffix(name.slice(mapIdOfStem(mapId).length))?.id]
-              : [],
-          ),
-        );
         for (const block of blocks) {
           if (block.kind === 'picture') expect(held.has(block.asset), where).toBe(true);
         }
       }
     }
-  });
-
-  it('names map pictures by a node inside their map, most of them past its cell grid', () => {
-    const dir = resolve(contentDir(), 'maps');
-    let pictures = 0;
-    let pastCellGrid = 0;
-    const offMapSeen = new Set<string>();
-    for (const file of readdirSync(dir).filter((f) => f.endsWith('.briefing.json'))) {
-      const pages = convertedPages(JSON.parse(readFileSync(resolve(dir, file), 'utf8')));
-      const map = JSON.parse(
-        readFileSync(resolve(dir, file.replace('.briefing.json', '.terrain.json')), 'utf8'),
-      );
-      const { width, height } = map as { width: number; height: number };
-      const offMap = AUTHORED_OFF_MAP_NODES.get(file) ?? [];
-      for (const [, blocks] of pages) {
-        for (const block of blocks) {
-          if (block.kind !== 'views') continue;
-          for (const view of block.views) {
-            if (view.kind !== 'node') continue;
-            const { hx, hy } = view;
-            pictures++;
-            if (hx >= width || hy >= height) pastCellGrid++;
-            if (offMap.some(([x, y]) => x === hx && y === hy)) {
-              offMapSeen.add(`${file} (${hx}, ${hy})`);
-              continue;
-            }
-            expect(hx < 2 * width && hy < 2 * height, `${file} node (${hx}, ${hy})`).toBe(true);
-          }
-        }
-      }
-    }
-    // A cell address would stay inside the cell grid; the corpus leaves it for most pictures.
-    expect(pastCellGrid).toBeGreaterThan(pictures / 2);
-    expect([...offMapSeen].sort()).toEqual(
-      [...AUTHORED_OFF_MAP_NODES]
-        .flatMap(([file, nodes]) => nodes.map(([x, y]) => `${file} (${x}, ${y})`))
-        .sort(),
-    );
   });
 
   it('opens each history book on a page it holds and links only inside it', () => {

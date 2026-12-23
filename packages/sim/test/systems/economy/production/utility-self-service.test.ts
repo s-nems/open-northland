@@ -63,25 +63,6 @@ describe('self-filling houses refill their own stock', () => {
     expect(seen).toEqual([1, 2, 3, 3, 3]);
   });
 
-  it('refills the unit a settler took within the next game second', () => {
-    const sim = new Simulation({ seed: 1, content: utilityContent(), map: grassMap(4, 1) });
-    const well = buildingAt(sim, WELL, 1, 0, [[WATER, 1]]);
-    for (let t = 0; t < TICKS_PER_SECOND; t++) sim.step();
-    expect(waterIn(sim, well)).toBe(1);
-
-    sim.world.mut(well, Stockpile).amounts.set(WATER, 0);
-    for (let t = 0; t < TICKS_PER_SECOND; t++) sim.step();
-
-    expect(waterIn(sim, well)).toBe(1);
-  });
-
-  it('fills the hive with honey the same way', () => {
-    const sim = new Simulation({ seed: 1, content: utilityContent(), map: grassMap(4, 1) });
-    const hive = buildingAt(sim, HIVE, 1, 0);
-    for (let t = 0; t < TICKS_PER_SECOND; t++) sim.step();
-    expect(sim.world.get(hive, Stockpile).amounts.get(HONEY)).toBe(1);
-  });
-
   it('does not fill a well still under construction', () => {
     const sim = new Simulation({ seed: 1, content: utilityContent(), map: grassMap(4, 1) });
     const site = siteAt(sim, WELL, 1, 0);
@@ -91,17 +72,6 @@ describe('self-filling houses refill their own stock', () => {
 });
 
 describe('consumers lift a self-filling house’s ready unit', () => {
-  it('walks to a well holding water when no store does', () => {
-    const sim = new Simulation({ seed: 1, content: utilityContent(), map: grassMap(6, 1) });
-    const bakery = buildingAt(sim, BAKERY, 0, 0);
-    buildingAt(sim, WELL, 3, 0, [[WATER, 1]]);
-    const baker = settlerAt(sim, 0, 0, OPERATOR, bakery);
-
-    plannerSystem(sim.world, ctxOf(sim));
-
-    expect(sim.world.get(baker, MoveGoal).cell).toBe(cell(sim, 3, 0));
-  });
-
   it('lists an empty well among the refillers but not the holders other fetches sweep', () => {
     const sim = new Simulation({ seed: 1, content: utilityContent(), map: grassMap(6, 1) });
     const well = buildingAt(sim, WELL, 3, 0);

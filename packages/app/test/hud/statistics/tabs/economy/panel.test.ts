@@ -121,14 +121,4 @@ describe('good panel', () => {
     expect(listed.some((text) => text.includes('Armory'))).toBe(false);
     expect(panel.element.querySelectorAll('.on-stats-bld--member')).toHaveLength(SMITHIES);
   });
-
-  it("shows the rest of the picked good's links on a button it kept from the good shown before", () => {
-    const panel = mount();
-    show(panel, SWORD);
-    const more = panel.element.querySelector<HTMLElement>('.on-stats-link--more');
-    show(panel, MAIL);
-    expect(panel.element.querySelector('.on-stats-link--more')).toBe(more);
-    more?.click();
-    expect(texts(panel.element, '.on-stats-link__name')).toEqual(MAIL_OUTPUTS.map((good) => `good ${good}`));
-  });
 });

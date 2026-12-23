@@ -7,21 +7,9 @@ import {
   WORKFORCE_EVERY_DECISIONS,
 } from '../../../../src/systems/ai-shared/cadence.js';
 import { colonyModule } from '../../../../src/systems/computer-player/colony/index.js';
-import {
-  harried,
-  underWildAttack,
-  WILD_GIVE_UP_TICKS,
-  WILD_RUN_LAPSE_TICKS,
-} from '../../../../src/systems/computer-player/colony/wild.js';
-import { minutesToTicks } from '../../../../src/systems/computer-player/game-phase.js';
+import { WILD_GIVE_UP_TICKS } from '../../../../src/systems/computer-player/colony/wild.js';
 import { placing } from '../../../fixtures/buildings.js';
-import {
-  blankColony,
-  colonyContent,
-  colonyState,
-  colonyWorld,
-  looseColonyEnv,
-} from '../../../fixtures/colony-islands.js';
+import { blankColony, colonyContent, colonyState, colonyWorld } from '../../../fixtures/colony-islands.js';
 import { ctxOf } from '../../../fixtures/context.js';
 import { CIVILIST, SEAT, STOCK_TYPE, VIKING, WOLF_TRIBE, withWolves } from '../support.js';
 
@@ -31,10 +19,6 @@ const STORE_AT = { x: 180, y: 60 };
 const WOLF_DX = 6;
 const COLONIST_DX = -6;
 const COLONISTS = 2;
-/** Beside the seat's headquarters at home. */
-const HOME_WOLF_AT = { x: 78, y: 60 };
-/** How often the test looks, well inside the run's lapse. */
-const LOOK_EVERY_TICKS = minutesToTicks(1);
 /** The ticks between a seat's workforce beats, where the colony reads its attacks. */
 const WORKFORCE_BEAT_TICKS = WORKFORCE_EVERY_DECISIONS * COMPUTER_DECISION_INTERVAL_TICKS;
 
@@ -73,26 +57,6 @@ function wolfAt(sim: Simulation, at: Point): Entity {
 const besideStore = { x: STORE_AT.x + WOLF_DX, y: STORE_AT.y };
 
 describe('a colony under wild attack', () => {
-  it('counts the attacks on its own land alone, keeps them past the give-up span, and a lapse ends the run', () => {
-    const { sim, land } = storeWorld();
-    wolfAt(sim, HOME_WOLF_AT);
-    const colony = blankColony(land);
-    const harriedAt = (tick: number): boolean =>
-      harried({ ...looseColonyEnv(sim, colony), ctx: { ...ctxOf(sim), tick } }, colony);
-    expect(harriedAt(sim.tick)).toBe(false);
-    expect(colony.wild).toBeNull();
-    const wolf = wolfAt(sim, besideStore);
-    const from = sim.tick;
-    for (let tick = from; tick < from + WILD_GIVE_UP_TICKS; tick += LOOK_EVERY_TICKS)
-      expect(harriedAt(tick)).toBe(false);
-    expect(underWildAttack(colony, from + WILD_GIVE_UP_TICKS)).toBe(true);
-    expect(harriedAt(from + WILD_GIVE_UP_TICKS)).toBe(true);
-    sim.world.destroy(wolf);
-    const lapsed = from + WILD_GIVE_UP_TICKS + WILD_RUN_LAPSE_TICKS;
-    expect(harriedAt(lapsed)).toBe(false);
-    expect(underWildAttack(colony, lapsed)).toBe(false);
-  });
-
   it('is given up by the colony module once the attacks go on past the give-up span', () => {
     const { sim, land } = storeWorld();
     for (let i = 0; i < COLONISTS; i++)

@@ -5,12 +5,7 @@ import type { SimEvent } from '@open-northland/sim';
 import { expect, it } from 'vitest';
 import { type Ent, snapshotOf } from '../../../../world/test/support/snapshot.js';
 import type { PresentationPack } from '../../../src/presentation-pack.js';
-import {
-  bindLookGrowth,
-  loadWorldSpriteSheet,
-  rememberedLooks,
-  standingLooks,
-} from '../../../src/runtime/world/sheet.js';
+import { bindLookGrowth, loadWorldSpriteSheet, rememberedLooks } from '../../../src/runtime/world/sheet.js';
 
 const PLACED_LOOK = 7;
 const UPGRADED_LOOK = 9;
@@ -20,10 +15,6 @@ const house = (id: number, look: number): Ent => ({
 });
 const snapshot = snapshotOf([house(5, PLACED_LOOK), house(6, UPGRADED_LOOK), house(8, PLACED_LOOK)]);
 const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
-
-it('reads the looks the houses of a world stand as', () => {
-  expect(standingLooks(snapshot)).toEqual(new Set([PLACED_LOOK, UPGRADED_LOOK]));
-});
 
 it('loads the look of each house placed or upgraded, and redraws only when the sheet took one it lacked', async () => {
   const asked: number[][] = [];

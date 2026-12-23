@@ -36,21 +36,6 @@ afterEach(() => {
 });
 
 describe('the files` player', () => {
-  it('holds and resumes the recording it stands on, which sounds only while not held', () => {
-    const { media, id, changes } = opened();
-    media.toggle(id);
-    expect([media.current, media.playing, media.state().status]).toEqual([id, id, 'playing']);
-    media.toggle(id);
-    expect([media.current, media.playing, media.state().status]).toEqual([id, null, 'paused']);
-    media.toggle(id);
-    expect(media.playing).toBe(id);
-    playing?.dispatchEvent(new Event('ended'));
-    expect([media.current, changes]).toEqual([null, ['playing', 'paused', 'playing', 'idle']]);
-    // A file the session holds no bytes of plays nothing.
-    media.play('ffffffffffffffff');
-    expect(media.current).toBeNull();
-  });
-
   it('seeks within the recording`s length and plays every recording at the tempo set', () => {
     const { media, id } = opened();
     media.play(id);

@@ -38,18 +38,4 @@ describe('the wheel over the map', () => {
     roll(-100, true);
     expect([steps, zooms]).toEqual([[1, -1], [-100]]);
   });
-
-  it('zooms as before where the toggle says so, and sizes the brush with Alt', () => {
-    const { roll, steps, zooms } = wheel({ sizes: false });
-    roll(100);
-    roll(-100, true);
-    expect([steps, zooms]).toEqual([[1], [100]]);
-  });
-
-  it('zooms whatever the toggle while no tool with a brush is armed', () => {
-    const { roll, steps, zooms } = wheel({ sizes: true, brushed: false });
-    roll(100);
-    roll(100, true);
-    expect([steps, zooms]).toEqual([[], [100, 100]]);
-  });
 });

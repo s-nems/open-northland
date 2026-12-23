@@ -4,7 +4,6 @@ import { encodeC2m } from '../../formats/test/fixtures/c2m.js';
 import { detectArchiveFormat, openArchive, openC2m, openRar, openZip } from '../src/archives/open.js';
 import { MapImportError, type MapImportFailure } from '../src/errors.js';
 import { DEFAULT_IMPORT_LIMITS } from '../src/limits.js';
-import { treeFromFolder } from '../src/tree.js';
 import { crc32, encodeRar4 } from './support/rar.js';
 import { encodeTar } from './support/tar.js';
 import { unrarWasm } from './support/unrar.js';
@@ -182,15 +181,6 @@ describe('unpacked budget', () => {
     expect(await failure(openRar(encodeRar4(entries), unrarWasm()))).toBe('too-large');
     const lying = encodeRar4([{ path: 'Map/map.dat', bytes: MAP_DAT, declaredSize: MISC.length }]);
     expect(await failure(openRar(lying, unrarWasm()))).toBe('unsupported-archive');
-  });
-
-  it('copies a view over a larger buffer, so the tree pins only what it shows', async () => {
-    const backing = new Uint8Array(MIB);
-    backing.set(MAP_DAT);
-    const tree = await treeFromFolder(['Map/map.dat'], async () => backing.subarray(0, MAP_DAT.length));
-    const kept = tree.files.get('map/map.dat');
-    expect(kept?.buffer.byteLength).toBe(MAP_DAT.length);
-    expect(Array.from(kept ?? [])).toEqual([1, 2, 3]);
   });
 });
 

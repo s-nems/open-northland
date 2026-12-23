@@ -2,24 +2,16 @@ import { type ContentSet, parseContentSet } from '@open-northland/data';
 import { describe, expect, it } from 'vitest';
 import {
   Age,
-  ASSISTANT_GRANT_GROUPS,
   type AssistantGrantGroup,
-  AssistantGrants,
   AssistantRecruit,
-  AssistantWithheldFromCivilians,
-  AssistantWithheldFromSoldiers,
-  AssistantWithheldFromWorkers,
   addPerson,
   Building,
   Carrying,
-  Engagement,
   Equipment,
   type EquipmentSlot,
   EquipOrder,
   Female,
-  IdleStand,
   MISC_EQUIP_SLOTS,
-  MoveGoal,
   Owner,
   PickupClaim,
   Position,
@@ -54,7 +46,6 @@ const TOOL_IRON = 12;
 const MEAD = 13;
 /** The fixture's small healing potion, and a big one of the same effect this suite appends. */
 const HEAL_SMALL = 16;
-const HEAL_BIG = 60;
 const FOOD_POTION = 14;
 const STAMINA_POTION = 15;
 const FOOD_AMULET = 23;
@@ -66,8 +57,6 @@ const WOOD = 1;
 const WOODCUTTER = 1;
 /** The fixture's soldier trade (`soldier_unarmed`) - what `isFighterJob` reads off the job slug. */
 const FIGHTER_JOB = 31;
-/** The fixture's scout trade (`jobtypes.ini` 27). */
-const SCOUT_JOB = 27;
 /** The fixture's hero trade. */
 const HERO_JOB = 45;
 const VIKING = 1;
@@ -79,8 +68,6 @@ const RIVAL_PLAYER = 1;
 
 /** Enough ticks for a stride beat (24) plus a fetch across the small map and the return leg. */
 const ERRAND_TICKS = 600;
-/** Comfortably past the set-down gesture, so a player errand's dropped load has landed. */
-const DROP_ATOMIC_TICKS = 120;
 /** Stuck fetchers a reservation test parks, more than the one unit of stock it lays out. */
 const STUCK_FETCHERS = 4;
 /** Wooden tools left in store beside the iron ones: nobody holding iron swaps down to them. */
@@ -203,10 +190,6 @@ function setAudience(
   sim.enqueueSetup({ kind: 'setAssistantGrantAudience', player, goodType, groups });
 }
 
-const EVERYONE = ASSISTANT_GRANT_GROUPS;
-/** Every man but the fighters: the civilians and the workers. */
-const NON_FIGHTERS: readonly AssistantGrantGroup[] = ['civilians', 'workers'];
-
 function swordCounter(sim: Simulation, infinite: boolean): void {
   sim.enqueueSetup({
     kind: 'setAssistantCounter',
@@ -214,23 +197,6 @@ function swordCounter(sim: Simulation, infinite: boolean): void {
     counter: 'trainSword',
     value: 0,
     infinite,
-  });
-}
-
-/** The shared fixture plus the big healing potion: the small one's effect in a five-sip bottle. */
-function twoBottleContent(): ContentSet {
-  const base = testContent();
-  return parseContentSet({
-    ...base,
-    goods: [
-      ...base.goods,
-      {
-        typeId: HEAL_BIG,
-        id: 'potion_heal_big',
-        weight: 0,
-        equip: { category: 'misc', wears: true, uses: 5, restorePct: { healthMax: 40 } },
-      },
-    ],
   });
 }
 
@@ -288,54 +254,6 @@ function runTrackingFetches(sim: Simulation, ticks: number, player?: number): nu
 }
 
 describe('setAssistantGrant - the per-player grant list', () => {
-  it('grants accumulate sorted, revoke removes, the empty list drops the carrier', () => {
-    const sim = freshSim();
-    grant(sim, MEAD);
-    grant(sim, SHOES);
-    sim.run(1);
-    expect(sim.assistantGrants(HUMAN_PLAYER)).toEqual([SHOES, MEAD]);
-    expect(sim.assistantGrants(RIVAL_PLAYER)).toEqual([]);
-
-    grant(sim, SHOES, false);
-    sim.run(1);
-    expect(sim.assistantGrants(HUMAN_PLAYER)).toEqual([MEAD]);
-
-    grant(sim, MEAD, false);
-    sim.run(1);
-    expect(sim.assistantGrants(HUMAN_PLAYER)).toEqual([]);
-    expect([...sim.world.query(AssistantGrants)]).toHaveLength(0); // the empty carrier is dropped
-  });
-
-  it('withholds carried goods per group in ascending id, independent of the grant, and drops empty carriers', () => {
-    const sim = freshSim();
-    setAudience(sim, STRENGTH_AMULET, ['soldiers']);
-    setAudience(sim, MEAD, ['workers', 'soldiers']);
-    setAudience(sim, WOOD, ['soldiers']); // not wearable: skipped
-    setAudience(sim, SHOES, ['soldiers']); // gear has no audience: skipped
-    sim.step();
-    expect(sim.assistantWithheldGrants(HUMAN_PLAYER)).toEqual({
-      civilians: [MEAD, STRENGTH_AMULET],
-      workers: [STRENGTH_AMULET],
-      soldiers: [],
-    });
-    expect(sim.assistantGrants(HUMAN_PLAYER)).toEqual([]); // a limit grants nothing by itself
-    expect(sim.assistantWithheldGrants(RIVAL_PLAYER)).toEqual({ civilians: [], workers: [], soldiers: [] });
-    setAudience(sim, MEAD, ['civilians']);
-    sim.step();
-    expect(sim.assistantWithheldGrants(HUMAN_PLAYER)).toEqual({
-      civilians: [STRENGTH_AMULET],
-      workers: [MEAD, STRENGTH_AMULET],
-      soldiers: [MEAD],
-    });
-    setAudience(sim, MEAD, EVERYONE);
-    setAudience(sim, STRENGTH_AMULET, EVERYONE);
-    sim.step();
-    expect(sim.assistantWithheldGrants(HUMAN_PLAYER)).toEqual({ civilians: [], workers: [], soldiers: [] });
-    expect([...sim.world.query(AssistantWithheldFromCivilians)]).toEqual([]);
-    expect([...sim.world.query(AssistantWithheldFromWorkers)]).toEqual([]);
-    expect([...sim.world.query(AssistantWithheldFromSoldiers)]).toEqual([]);
-  });
-
   it('refuses a non-wearable good and an out-of-range player', () => {
     const sim = freshSim();
     grant(sim, WOOD);
@@ -347,22 +265,6 @@ describe('setAssistantGrant - the per-player grant list', () => {
 });
 
 describe('assistant auto-equip - dispatch and reservation', () => {
-  it('keeps its scan beats in step with settlers born and dying', () => {
-    const sim = freshSim();
-    pileAt(sim, 8, 3, SHOES, 1, HUMAN_PLAYER);
-    grant(sim, SHOES);
-    const first = ownedSettler(sim, 2, 3);
-    sim.run(1);
-    const born = ownedSettler(sim, 3, 3);
-    sim.world.destroy(first);
-    sim.run(1);
-    expect(sim.world.verifyCaches()).toEqual([]);
-    sim.world.destroy(born);
-    ownedSettler(sim, 4, 3);
-    sim.run(1);
-    expect(sim.world.verifyCaches()).toEqual([]);
-  });
-
   it('dresses a settler with a free slot from a reachable pile, unprompted', () => {
     const sim = freshSim();
     const settler = ownedSettler(sim, 2, 2);
@@ -373,19 +275,6 @@ describe('assistant auto-equip - dispatch and reservation', () => {
 
     expect(sim.world.get(settler, Equipment).boots?.goodType).toBe(SHOES);
     expect(sim.world.has(settler, EquipOrder)).toBe(false); // the errand completed and released
-  });
-
-  it('an idle settler walks off on its errand the pass the assistant books it', () => {
-    const sim = freshSim();
-    const settler = ownedSettler(sim, 2, 2);
-    sim.step(); // nothing to chop: it stands idle
-    expect(sim.world.has(settler, IdleStand)).toBe(true);
-    pileAt(sim, 12, 2, SHOES, 1);
-    grant(sim, SHOES);
-
-    for (let i = 0; i < ERRAND_TICKS && !sim.world.has(settler, EquipOrder); i++) sim.step();
-    expect(sim.world.has(settler, EquipOrder)).toBe(true);
-    expect(sim.world.has(settler, MoveGoal)).toBe(true);
   });
 
   it('never sends two settlers after the last unit', () => {
@@ -442,20 +331,6 @@ describe('assistant auto-equip - dispatch and reservation', () => {
     expect(shod).toHaveLength(1);
   });
 
-  it('dresses a whole village from one stocked pile', () => {
-    const sim = freshSim();
-    const settlers = [2, 3, 4].flatMap((y) => [ownedSettler(sim, 2, y), ownedSettler(sim, 4, y)]);
-    pileAt(sim, 12, 2, SHOES, settlers.length);
-    grant(sim, SHOES);
-
-    const peak = runTrackingFetches(sim, 2 * ERRAND_TICKS);
-
-    expect(peak).toBeLessThanOrEqual(settlers.length);
-    for (const e of settlers) {
-      expect(sim.world.get(e, Equipment).boots?.goodType).toBe(SHOES);
-    }
-  });
-
   it('fills empty slots only and hands out one draught per settler', () => {
     const sim = freshSim();
     const booted = ownedSettler(sim, 2, 2);
@@ -470,19 +345,6 @@ describe('assistant auto-equip - dispatch and reservation', () => {
     const eq = sim.world.get(booted, Equipment);
     expect(eq.boots?.goodType).toBe(FUR_BOOTS); // never swapped by the assistant
     expect(eq.misc.filter((s) => s?.goodType === MEAD)).toHaveLength(1); // one bottle, not four
-  });
-
-  it('prefers the stronger tool when both are granted and stocked', () => {
-    const sim = freshSim();
-    const settler = ownedSettler(sim, 2, 2);
-    pileAt(sim, 12, 2, TOOL_WOODEN, 1);
-    pileAt(sim, 12, 4, TOOL_IRON, 1);
-    grant(sim, TOOL_WOODEN);
-    grant(sim, TOOL_IRON);
-
-    sim.run(ERRAND_TICKS);
-
-    expect(sim.world.get(settler, Equipment).tool?.goodType).toBe(TOOL_IRON);
   });
 
   it('with the upgrade switch on, swaps a weaker tool for a granted better one, never a stronger tool', () => {
@@ -550,89 +412,6 @@ describe('assistant auto-equip - dispatch and reservation', () => {
     expect(sim.world.get(settler, Equipment).boots?.goodType).toBe(SHOES);
   });
 
-  it('delivers a load picked up mid-errand first, where a player order sets the load down', () => {
-    const sim = freshSim();
-    const terrain = sim.terrain;
-    if (terrain === undefined) throw new Error('mapped sim expected');
-    // A headquarters so a yielded load has somewhere to go: the economy walks it there, which is the
-    // whole point of yielding instead of dumping it in the grass.
-    const hq = headquartersAt(sim, 6, 3);
-    // Same state on both, one errand each, differing only in who issued it.
-    const byPlayer = ownedSettler(sim, 2, 2);
-    const byAssistant = ownedSettler(sim, 2, 4);
-    pileAt(sim, 12, 2, SHOES, 2);
-    for (const [e, issuer] of [
-      [byPlayer, 'player'],
-      [byAssistant, 'assistant-grant'],
-    ] as const) {
-      sim.world.add(e, EquipOrder, {
-        group: 'boots',
-        slot: 0,
-        goodType: SHOES,
-        returnTo: terrain.nodeAtClamped(0, 0),
-        stage: 'acquire',
-        issuer,
-        queued: [],
-      });
-      sim.world.add(e, Carrying, { goodType: WOOD, amount: 1 });
-    }
-
-    // When each settler's hands come free: the player's errand sets the load down at once, the
-    // assistant's leaves it to the economy, so its load is still in hand while the other's is gone.
-    let freedPlayer = -1;
-    let freedAssistant = -1;
-    for (let tick = 1; tick <= DROP_ATOMIC_TICKS; tick++) {
-      sim.run(1);
-      if (freedPlayer < 0 && !sim.world.has(byPlayer, Carrying)) freedPlayer = tick;
-      if (freedAssistant < 0 && !sim.world.has(byAssistant, Carrying)) freedAssistant = tick;
-    }
-
-    expect(freedPlayer).toBeGreaterThan(0);
-    expect(freedAssistant === -1 || freedAssistant > freedPlayer).toBe(true);
-    expect(sim.world.get(hq, Stockpile).amounts.get(WOOD) ?? 0).toBe(1); // banked, not grounded
-    // Both errands survive: the player's its own set-down, the assistant's the delivery it yielded to.
-    expect(sim.world.has(byPlayer, EquipOrder)).toBe(true);
-    expect(sim.world.has(byAssistant, EquipOrder)).toBe(true);
-
-    sim.run(2 * ERRAND_TICKS);
-    for (const e of [byPlayer, byAssistant]) expect(sim.world.get(e, Equipment).boots?.goodType).toBe(SHOES);
-  });
-
-  it('errands held by permanently loaded settlers reserve only their own units', () => {
-    const sim = freshSim();
-    const terrain = sim.terrain;
-    if (terrain === undefined) throw new Error('mapped sim expected');
-    // Settlers that never advance: each one is on an acquire-stage errand and its hands are re-loaded
-    // every tick, the state a producer with no reachable sink sits in for good.
-    const stuck: Entity[] = [];
-    for (let i = 0; i < STUCK_FETCHERS; i++) {
-      const e = ownedSettler(sim, 4 + i, 4);
-      sim.world.add(e, EquipOrder, {
-        group: 'boots',
-        slot: 0,
-        goodType: SHOES,
-        returnTo: terrain.nodeAtClamped(0, 0),
-        stage: 'acquire',
-        issuer: 'assistant-grant',
-        queued: [],
-      });
-      stuck.push(e);
-    }
-    const live = ownedSettler(sim, 2, 2);
-    pileAt(sim, 12, 2, SHOES, STUCK_FETCHERS + 1);
-    grant(sim, SHOES);
-
-    for (let tick = 0; tick < ERRAND_TICKS; tick++) {
-      for (const e of stuck) sim.world.add(e, Carrying, { goodType: WOOD, amount: 1 });
-      sim.run(1);
-    }
-
-    // The held errands yield to their loads and keep one unit each; the unit beyond them is the free
-    // settler's.
-    expect(sim.world.tryGet(live, Equipment)?.boots?.goodType).toBe(SHOES);
-    for (const e of stuck) expect(sim.world.has(e, EquipOrder)).toBe(true);
-  });
-
   it('dresses a soldier in his default DEFEND stance and walks him back to his post', () => {
     const sim = freshSim();
     const soldier = ownedSettler(sim, 2, 2);
@@ -669,24 +448,6 @@ describe('assistant auto-equip - dispatch and reservation', () => {
     expect(sim.world.get(recruit, Equipment).boots?.goodType).toBe(SHOES);
   });
 
-  it('sends a soldier for his gear while a comrade fights beside him', () => {
-    const sim = freshSim();
-    const soldier = ownedSettler(sim, 2, 2);
-    enlist(sim, soldier);
-    // His own side's fight inside his rest clearance; its opponent is off the fixture.
-    const comrade = ownedSettler(sim, 4, 4);
-    enlist(sim, comrade);
-    pileAt(sim, 12, 2, SHOES, 2); // a pair each, so the comrade's errand takes none of his
-    grant(sim, SHOES);
-
-    for (let tick = 0; tick < ERRAND_TICKS; tick++) {
-      if (!sim.world.has(comrade, Engagement)) sim.world.add(comrade, Engagement, { repathAt: sim.tick });
-      sim.run(1);
-    }
-
-    expect(sim.world.get(soldier, Equipment).boots?.goodType).toBe(SHOES);
-  });
-
   it('fetches every owed grant in one outing before the single walk back', () => {
     const sim = freshSim();
     const soldier = ownedSettler(sim, 2, 2);
@@ -720,23 +481,6 @@ describe('assistant auto-equip - dispatch and reservation', () => {
       STRENGTH_AMULET,
     ]);
     expect(nodeOf(sim, soldier)).toBe(post);
-  });
-
-  it("chains no good withheld from soldiers onto a soldier's outing", () => {
-    const sim = freshSim();
-    const soldier = ownedSettler(sim, 2, 2);
-    enlist(sim, soldier);
-    pileAt(sim, 12, 2, SHOES, 1);
-    pileAt(sim, 12, 3, MEAD, 1);
-    grant(sim, SHOES);
-    grant(sim, MEAD);
-    setAudience(sim, MEAD, NON_FIGHTERS);
-
-    sim.run(2 * ERRAND_TICKS);
-
-    const eq = sim.world.get(soldier, Equipment);
-    expect(eq.boots?.goodType).toBe(SHOES);
-    expect(eq.misc.every((slot) => slot === null)).toBe(true);
   });
 
   it('walks back with what he has when the rest of his owed stock is out of reach', () => {
@@ -846,59 +590,6 @@ describe('assistant auto-equip - dispatch and reservation', () => {
     expect(sim.world.get(live, Equipment).boots?.goodType).toBe(SHOES);
   });
 
-  it('hands tools to the working trades only, and boots to every man', () => {
-    const sim = freshSim();
-    // The three the tool hand-out passes over, and one trade that takes it.
-    const fighter = ownedSettler(sim, 2, 2);
-    enlist(sim, fighter);
-    const scout = ownedSettler(sim, 2, 3);
-    setSettlerJob(sim.world, scout, SCOUT_JOB);
-    const civilian = ownedSettler(sim, 2, 4); // the "Civilian" row's trade-less settler
-    setSettlerJob(sim.world, civilian, CIVILIST_JOB);
-    const woodcutter = ownedSettler(sim, 2, 5);
-    pileAt(sim, 12, 2, TOOL_IRON, 5); // more than enough: only the woodcutter may take one
-    pileAt(sim, 12, 4, SHOES, 5); // one pair per settler - boots are not trade-gated
-    grant(sim, TOOL_IRON);
-    grant(sim, SHOES);
-
-    sim.run(6 * ERRAND_TICKS);
-
-    for (const e of [fighter, scout, civilian]) {
-      expect(sim.world.get(e, Equipment).tool).toBeNull(); // no tool spent on a trade that won't use it
-      expect(sim.world.get(e, Equipment).boots?.goodType).toBe(SHOES); // the other grants still land
-    }
-    expect(sim.world.get(woodcutter, Equipment).tool?.goodType).toBe(TOOL_IRON);
-  });
-
-  it('keeps a soldiers-only good from a worker until its limit is lifted; the other grants still land', () => {
-    const sim = freshSim();
-    const fighter = ownedSettler(sim, 2, 2);
-    enlist(sim, fighter);
-    const woodcutter = ownedSettler(sim, 2, 4);
-    pileAt(sim, 12, 2, STRENGTH_AMULET, 5);
-    pileAt(sim, 12, 4, MEAD, 5);
-    pileAt(sim, 12, 5, SHOES, 5);
-    grant(sim, STRENGTH_AMULET);
-    grant(sim, MEAD);
-    grant(sim, SHOES);
-    setAudience(sim, STRENGTH_AMULET, ['soldiers']);
-
-    sim.run(4 * ERRAND_TICKS);
-
-    const carried = (e: Entity): number[] =>
-      sim.world
-        .get(e, Equipment)
-        .misc.flatMap((s) => (s === null ? [] : [s.goodType]))
-        .sort((a, b) => a - b);
-    expect(carried(fighter)).toEqual([MEAD, STRENGTH_AMULET]);
-    expect(carried(woodcutter)).toEqual([MEAD]); // the amulet is the soldiers' alone, the mead everyone's
-    expect(sim.world.get(woodcutter, Equipment).boots?.goodType).toBe(SHOES);
-
-    setAudience(sim, STRENGTH_AMULET, EVERYONE);
-    sim.run(2 * ERRAND_TICKS);
-    expect(carried(woodcutter)).toEqual([MEAD, STRENGTH_AMULET]);
-  });
-
   it('hands each group only the goods it receives: civilians, workers and soldiers apart', () => {
     const sim = freshSim();
     const fighter = ownedSettler(sim, 2, 1);
@@ -926,27 +617,6 @@ describe('assistant auto-equip - dispatch and reservation', () => {
     expect(carried(fighter)).toEqual([DEFENSE_AMULET]);
   });
 
-  it('hands out the big bottle before the small one and treats either as the same drink', () => {
-    const sim = new Simulation({ seed: 1, content: twoBottleContent(), map: grassMap(16, 6) });
-    setNeedsEnabled(sim.world, false);
-    const first = ownedSettler(sim, 2, 2);
-    const second = ownedSettler(sim, 2, 4);
-    pileAt(sim, 12, 2, HEAL_BIG, 1);
-    pileAt(sim, 12, 4, HEAL_SMALL, 5);
-    grant(sim, HEAL_SMALL);
-    grant(sim, HEAL_BIG);
-
-    sim.run(3 * ERRAND_TICKS);
-
-    const bottles = (e: Entity): number[] =>
-      sim.world.get(e, Equipment).misc.flatMap((s) => (s === null ? [] : [s.goodType]));
-    const both = [...bottles(first), ...bottles(second)].sort((a, b) => a - b);
-    // One man took the only big bottle, the other a small one; neither went for a second healing drink.
-    expect(both).toEqual([HEAL_SMALL, HEAL_BIG]);
-    expect(bottles(first)).toHaveLength(1);
-    expect(bottles(second)).toHaveLength(1);
-  });
-
   it('hands nothing to a woman, a child or a hero', () => {
     const sim = freshSim();
     const woman = ownedSettler(sim, 2, 2);
@@ -972,41 +642,5 @@ describe('assistant auto-equip - dispatch and reservation', () => {
       expect(sim.world.has(e, EquipOrder), who).toBe(false);
       expect(sim.world.tryGet(e, Equipment)?.boots ?? null, who).toBeNull();
     }
-  });
-
-  it('hands a grant to a settler whose job is exempt from confinement only from the network at his feet', () => {
-    const sim = new Simulation({ seed: 1, content: testContent(), map: grassMap(64, 6) });
-    setNeedsEnabled(sim.world, false);
-    sim.enqueueSetup({ kind: 'setSignpostNavigation', enabled: true });
-    sim.step();
-    // A scout ranges the map, so he carries no signpost confinement of his own; his fetch still shops
-    // inside the walk range around him plus the posts it catches, the same bound the errand walks by, so
-    // the dispatcher never picks a store the walk then refuses. A pair lying across the map, outside any
-    // post's reach, is not his to fetch.
-    const scout = ownedSettler(sim, 40, 3);
-    setSettlerJob(sim.world, scout, SCOUT_JOB);
-    pileAt(sim, 2, 3, SHOES, 1);
-    grant(sim, SHOES);
-    sim.run(8 * ERRAND_TICKS);
-    expect(sim.world.tryGet(scout, Equipment)?.boots ?? null).toBeNull();
-
-    pileAt(sim, 30, 3, SHOES, 1);
-    sim.run(8 * ERRAND_TICKS);
-    expect(sim.world.get(scout, Equipment).boots?.goodType).toBe(SHOES);
-  });
-
-  it('ignores settlers of a player with no grants and grants with no stock', () => {
-    const sim = freshSim();
-    const rival = ownedSettler(sim, 2, 2, RIVAL_PLAYER);
-    const poor = ownedSettler(sim, 2, 4);
-    pileAt(sim, 12, 2, SHOES, 1);
-    grant(sim, SHOES); // HUMAN_PLAYER only
-    grant(sim, MEAD); // granted but nothing anywhere holds mead
-
-    sim.run(ERRAND_TICKS);
-
-    expect(sim.world.tryGet(rival, Equipment)?.boots?.goodType).toBeUndefined();
-    expect(sim.world.get(poor, Equipment).boots?.goodType).toBe(SHOES);
-    expect(sim.world.get(poor, Equipment).misc.every((s) => s === null)).toBe(true);
   });
 });

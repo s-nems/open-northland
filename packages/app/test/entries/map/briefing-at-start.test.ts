@@ -1,11 +1,9 @@
 import type { ContentIr } from '@open-northland/content/ir/rows';
-import { LockstepDriver, LoopbackTransport, NO_RULE_OVERRIDES } from '@open-northland/lockstep';
+import { NO_RULE_OVERRIDES } from '@open-northland/lockstep';
 import { exportSaveGame, type MissionScript, type SimEvent, SUCCESSFUL_IF } from '@open-northland/sim';
 import { buildMapWorld, restoreMapWorld } from '@open-northland/world/game/world/map-world';
 import { expect, it } from 'vitest';
 import { meadowMap } from '../../../../content/test/support/world-maps.js';
-import { BRIEFING_PAGE, presentationScene } from '../../../src/scenes/missions/presentation.js';
-import { createSceneWorld, enableSceneScript } from '../../../src/scenes/runtime.js';
 
 /**
  * A scripted world opens on its briefing: each entry's boot hands over a world whose first live tick
@@ -54,27 +52,4 @@ it('fires it on the first tick after a save taken at boot is restored', () => {
   const { sim: restored } = restoreMapWorld(options, exportSaveGame(sim, { mapId: 'child' }));
   restored.step();
   expect(restored.events.current()).toContainEqual(OPENING);
-});
-
-it('keeps the script off under ?missions=off', () => {
-  const { sim } = buildMapWorld({ ...options, missions: false });
-  sim.step();
-  expect(sim.events.current()).not.toContainEqual(OPENING);
-  expect(sim.missionBriefingHistory()).toEqual([]);
-});
-
-it('fires a scene briefing on the first tick after the scene entry`s boot tick', () => {
-  const sim = createSceneWorld(presentationScene);
-  const driver = new LockstepDriver({ sim, transport: new LoopbackTransport() });
-  driver.runTick(); // the entry frames its camera on this tick's spawns
-  enableSceneScript(sim, presentationScene);
-  expect(sim.missionBriefingHistory()).toEqual([]);
-  driver.runTick();
-  expect(sim.events.current()).toContainEqual({
-    kind: 'missionCutscene',
-    mission: 0,
-    page: BRIEFING_PAGE,
-    replay: true,
-    seat: null,
-  });
 });

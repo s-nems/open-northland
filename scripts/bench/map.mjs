@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Guard + runner for the real-map benchmark (docs/TESTING.md "Benchmarks and long runs"). A
+// Guard + runner for the real-map benchmark (docs/TEST-TOOLS.md "Benchmarks and long runs"). A
 // benchmark that skips on missing content reports nothing and still looks green, so this mode
 // hard-fails instead: the caller asked to measure a real map, and not measuring one is an error.
 import { existsSync } from 'node:fs';

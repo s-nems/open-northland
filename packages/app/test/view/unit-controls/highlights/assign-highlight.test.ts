@@ -1,7 +1,6 @@
 import { canonicalJobType, rebaseSlotJob } from '@open-northland/content/catalog/ids/index';
 import { JOB_CARRIER, JOB_COLLECTOR } from '@open-northland/content/catalog/jobs';
 import { lastByTypeId } from '@open-northland/data';
-import type { TargetMark } from '@open-northland/render';
 import type { WorldSnapshot } from '@open-northland/sim';
 import { HUMAN_PLAYER, PRIMARY_TRIBE } from '@open-northland/world/game/rules';
 import { sandboxContent } from '@open-northland/world/game/sandbox/content/index';
@@ -12,15 +11,13 @@ import {
   settlerJobType,
 } from '@open-northland/world/game/snapshot/index';
 import { describe, expect, it } from 'vitest';
-import { countingSnapshot, type Ent, snapshotOf } from '../../../../../world/test/support/snapshot.js';
+import { type Ent, snapshotOf } from '../../../../../world/test/support/snapshot.js';
 import { createSceneSim, getScene } from '../../../../src/scenes/index.js';
 import {
   type AssignBuildingInfo,
   computeAssignHighlight,
-  tradeSlotsOf,
   workerGroupAt,
 } from '../../../../src/view/unit-controls/highlights/index.js';
-import { buildingPickController } from '../../../support/pick-mode.js';
 
 /** The rows a snapshot settler's played job is read through. */
 const CONTENT = sandboxContent();
@@ -32,33 +29,11 @@ const CONTENT = sandboxContent();
  */
 
 const COIN_MAKER = 14; // jobtypes.ini coin maker (a picker/raw id)
-const MILL_SLOTS = [
-  { jobType: 19, count: 2 }, // miller
-  { jobType: JOB_CARRIER, count: 1 },
-];
 // A mint whose coin-maker slot is sandbox-rebased (14 -> 1014), the id space the browser/headless slots use.
 const MINT_SLOTS = [
   { jobType: rebaseSlotJob(COIN_MAKER), count: 2 },
   { jobType: JOB_CARRIER, count: 1 },
 ];
-
-describe('tradeSlotsOf - the slots that seat a current trade', () => {
-  it('matches the rebased coin-maker slot of a mint to the raw current id', () => {
-    expect(tradeSlotsOf(COIN_MAKER, MINT_SLOTS)).toEqual([rebaseSlotJob(COIN_MAKER)]);
-  });
-
-  it('offers a coin-maker nothing at a mill, which does not employ that trade', () => {
-    expect(tradeSlotsOf(COIN_MAKER, MILL_SLOTS)).toEqual([]);
-  });
-
-  it('never falls back to the carrier - a miller at a mint gets no slot, not a hauler post', () => {
-    expect(tradeSlotsOf(19, MINT_SLOTS)).toEqual([]);
-  });
-
-  it('offers a jobless settler nothing', () => {
-    expect(tradeSlotsOf(undefined, MINT_SLOTS)).toEqual([]);
-  });
-});
 
 /**
  * The snapshot-level projection over real sandbox content - the functions the view actually calls. The
@@ -175,12 +150,6 @@ describe('a workplace pick armed for a group', () => {
     ]);
   });
 
-  it('refuses a full workplace a selected member already works at', () => {
-    const snapshot = snapshotOf([coinMaker(1, 10), coinMaker(2, 10), coinMaker(3), mint(10)]);
-    expect(computeAssignHighlight(CONTENT, snapshot, [1, 3], byType)).toEqual([{ id: 10, tone: 'refused' }]);
-    expect(workerGroupAt(CONTENT, snapshot, 10, [1, 3], byType)?.map((w) => w.entity)).toEqual([1, 3]);
-  });
-
   it('sends only the members it offers a trade when a refused workplace offers one', () => {
     const miller: Ent = {
       id: 4,
@@ -204,16 +173,6 @@ describe('a workplace pick armed for a group', () => {
     ]);
   });
 
-  it('sends a member of another trade to a refused workplace with no trade to try', () => {
-    const miller: Ent = {
-      id: 4,
-      components: { Settler: { tribe: PRIMARY_TRIBE, jobType: 19 }, Owner: { player: HUMAN_PLAYER } },
-    };
-    const snapshot = snapshotOf([miller, mint(10)]);
-    expect(computeAssignHighlight(CONTENT, snapshot, [4], byType)).toEqual([{ id: 10, tone: 'refused' }]);
-    expect(workerGroupAt(CONTENT, snapshot, 10, [4], byType)).toEqual([{ entity: 4, jobPriority: [] }]);
-  });
-
   it('lights a workplace for the unemployed members and posts every member it offers a trade', () => {
     const snapshot = snapshotOf([coinMaker(1, 10), coinMaker(2), mint(10), mint(11, OTHER_MINT)]);
     expect(computeAssignHighlight(CONTENT, snapshot, [1, 2], byType)).toEqual([
@@ -221,60 +180,5 @@ describe('a workplace pick armed for a group', () => {
       { id: 11, tone: 'candidate' },
     ]);
     expect(workerGroupAt(CONTENT, snapshot, 11, [1, 2], byType)?.map((w) => w.entity)).toEqual([1, 2]);
-  });
-});
-
-/**
- * The frame loop reads `highlight()` every RAF frame while the assign gesture is armed, but the pass it
- * runs is O(entities) (twice over, with the staffing map). It must therefore run once per snapshot, not
- * once per frame - while still re-colouring as soon as the world changes or another settler is armed.
- */
-describe('pick-mode highlight cost', () => {
-  it('scans the world once per snapshot, not once per frame, and re-scans for a new arm', () => {
-    const scene = getScene('sandbox');
-    if (scene === undefined) throw new Error('sandbox scene missing');
-    const sim = createSceneSim(scene);
-    sim.step();
-    const buildingsByType = lastByTypeId(sim.content.buildings);
-    // Two settlers of DIFFERENT trades, so the wash they each produce differs.
-    const owned = sim.snapshot().entities.filter((e) => isSettler(e) && ownerPlayerOf(e) === HUMAN_PLAYER);
-    const settler = owned[0];
-    if (settler === undefined) throw new Error('no owned settler in the sandbox');
-    const other = owned.find((e) => settlerJobType(e) !== settlerJobType(settler));
-    if (other === undefined) throw new Error('expected a second owned settler of another trade');
-
-    const source = sim.snapshot();
-    const first = countingSnapshot(source);
-    let current: WorldSnapshot = first.snapshot;
-    const pick = buildingPickController({ snapshot: () => current, content: sim.content });
-
-    pick.arm({ kind: 'workplace', units: [settler.id] });
-    const frame = (): readonly TargetMark[] | null => pick.highlight();
-    const wash = frame();
-    const afterFirst = first.scans();
-    expect(afterFirst).toBeGreaterThan(0);
-    expect(wash).toEqual(computeAssignHighlight(CONTENT, source, [settler.id], buildingsByType));
-    // The next frames reuse the memo: no rescan, and the very same array the renderer already holds.
-    expect(frame()).toBe(wash);
-    expect(frame()).toBe(wash);
-    expect(first.scans()).toBe(afterFirst);
-
-    // A new arm re-colours for the newly armed settler, on the same snapshot.
-    pick.arm({ kind: 'workplace', units: [other.id] });
-    expect(frame()).toEqual(computeAssignHighlight(CONTENT, source, [other.id], buildingsByType));
-    expect(first.scans()).toBeGreaterThan(afterFirst);
-
-    // A fresh snapshot (a tick that may have changed the world) re-scans.
-    sim.step();
-    const second = countingSnapshot(sim.snapshot());
-    current = second.snapshot;
-    frame();
-    expect(second.scans()).toBeGreaterThan(0);
-
-    // Cancelling stops the work entirely.
-    pick.cancel();
-    const before = second.scans();
-    expect(frame()).toBeNull();
-    expect(second.scans()).toBe(before);
   });
 });

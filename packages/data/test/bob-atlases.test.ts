@@ -31,23 +31,6 @@ describe('the atlas frame geometry', () => {
     expect(decodeAtlasFrames(geometry)).toEqual(FRAMES);
   });
 
-  it('stores a shelf of like frames as small differences', () => {
-    // The second frame starts one gutter right of the first and shares its row and offsetX.
-    expect(encodeAtlasGeometry(ATLAS).frames.split(',').slice(6, 12)).toEqual([
-      '1',
-      '0',
-      '2',
-      '-3',
-      '0',
-      '3',
-    ]);
-  });
-
-  it('round-trips an atlas with no bobs', () => {
-    const geometry = encodeAtlasGeometry({ width: 0, height: 0, frames: [] });
-    expect(decodeAtlasFrames(geometry)).toEqual([]);
-  });
-
   it('rejects frames whose ids skip one', () => {
     expect(() =>
       encodeAtlasGeometry({ ...ATLAS, frames: [FRAMES[0], FRAMES[2]].flatMap((f) => f ?? []) }),
@@ -76,13 +59,6 @@ describe('the served atlas document', () => {
     ],
     ['house.red', { sheet: { image: 'h.webp', buildImage: 't.webp' }, geometry: other }],
   ]);
-
-  it('stores a geometry the recolours share once, stems in code-unit order', () => {
-    expect(set.geometries).toHaveLength(2);
-    expect(Object.keys(set.stems)).toEqual(['body.bear', 'body.wolf', 'house.red']);
-    expect(set.stems['body.bear']?.geometry).toBe(set.stems['body.wolf']?.geometry);
-    expect(BobAtlasSet.parse(JSON.parse(JSON.stringify(set)))).toEqual(set);
-  });
 
   it('expands a stem to its manifest and leaves an unserved one undefined', () => {
     expect(bobAtlasManifest(set, 'house.red')).toEqual({

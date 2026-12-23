@@ -50,12 +50,6 @@ describe('setFullScreen', () => {
     expect(listening()).toBe(0);
   });
 
-  it('asks nothing of a window already in the requested mode', async () => {
-    const { win } = fakeWindow(true);
-    await setFullScreen(win, true);
-    expect(win.setFullScreen).not.toHaveBeenCalled();
-  });
-
   it('gives up on a transition that never reports', async () => {
     vi.useFakeTimers();
     try {

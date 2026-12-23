@@ -1,6 +1,7 @@
-import { existsSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { constants, setPriority } from 'node:os';
 import { configDefaults, defineConfig } from 'vitest/config';
+import { BaseSequencer, type TestSpecification } from 'vitest/node';
 
 // Suites from several worktrees run side by side; the forked workers inherit the lowered priority,
 // so the desktop and agent CLIs stay responsive. Some hosts refuse the change; run anyway.
@@ -16,6 +17,7 @@ const TEST_TIMEOUT_MS = 120_000;
 const SHARED = { isolate: false, testTimeout: TEST_TIMEOUT_MS, hookTimeout: TEST_TIMEOUT_MS };
 
 const APP_SETUP_FILES = [
+  './packages/app/test/support/clean-worker.ts',
   './packages/app/test/support/silence-diag.ts',
   './packages/app/test/support/fixed-locale.ts',
   './packages/app/test/support/dom-shims.ts',
@@ -31,7 +33,7 @@ const CONTENT_TESTS = 'packages/app/test/real-content/**/*.test.ts';
 
 /**
  * The slow tier: scale, long-run and real-time files that `npm run test:slow` and CI run, and
- * `npm test` skips. docs/TESTING.md says which changes run them before integration.
+ * `npm test` skips.
  */
 const SLOW_APP_TESTS = [
   'packages/app/test/view/unit-controls/orders/army-march.test.ts',
@@ -46,7 +48,13 @@ const SLOW_APP_TESTS = [
   'packages/content/test/transfer/relay-delivery.test.ts',
 ];
 const SLOW_CORE_TESTS = [
+  // Compares the combat filter with the full ladder every tick: a unit wrongly left out just stands there.
+  'packages/sim/test/systems/conflict/acting-filter-oracle.test.ts',
   'packages/sim/test/systems/movement/army-geometry.test.ts',
+  // Shader output read back in Chromium: the only check of these shaders against the CPU's maths.
+  'packages/render/test/gpu/map-objects/decor-clip-parity.test.ts',
+  'packages/render/test/gpu/terrain/row-depth-gpu.test.ts',
+  'packages/render/test/gpu/terrain/shading.test.ts',
   'packages/net-server/test/host/socket-recovery.test.ts',
   'packages/net-server/test/host/army-socket.test.ts',
   'packages/net-server/test/host/map-requests.test.ts',
@@ -59,6 +67,22 @@ for (const file of [...SLOW_APP_TESTS, ...SLOW_CORE_TESTS]) {
     throw new Error(`vitest.config.ts: slow test ${file} is missing`);
 }
 
+const DOM_ENVIRONMENT = /^\/\/ @vitest-environment jsdom$/m;
+
+/**
+ * Runs the files of one environment together. Vitest keeps a worker, with every module it has loaded,
+ * only while the next queued file has the same environment; its own order by duration mixes them and
+ * makes most app files load the app anew.
+ */
+class EnvironmentSequencer extends BaseSequencer {
+  override async sort(files: TestSpecification[]): Promise<TestSpecification[]> {
+    const groups = Map.groupBy(await super.sort(files), ({ project, moduleId }) =>
+      JSON.stringify([project.name, DOM_ENVIRONMENT.test(readFileSync(moduleId, 'utf8'))]),
+    );
+    return [...groups.values()].flat();
+  }
+}
+
 /**
  * `app` needs setup files, `core` is the plain default run, each with a `-slow` twin, and `content`
  * is opt-in. No project isolates modules, so a test file must not depend on being the first to
@@ -69,6 +93,8 @@ export default defineConfig({
   ssr: { resolve: { conditions: ['source', 'module', 'node', 'development|production'] } },
   test: {
     maxWorkers: MAX_WORKERS,
+    // In the listed order: the first setup file may drop the modules the next ones configure.
+    sequence: { sequencer: EnvironmentSequencer, setupFiles: 'list' },
     // Keeps transformed modules in node_modules/.vitest-cache, so a focused rerun skips the
     // ~5 s an app test spends transforming its import graph. Edits to any dependency invalidate.
     fsModuleCache: true,

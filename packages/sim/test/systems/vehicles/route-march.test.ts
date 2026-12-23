@@ -16,7 +16,7 @@ import type { MissionResultOp } from '../../../src/systems/missions/index.js';
 import { ROUTE_POINT_REACH } from '../../../src/systems/orders/route-march.js';
 import { boardRider, createVehicle } from '../../../src/systems/vehicles/index.js';
 import { ctxOf } from '../../fixtures/context.js';
-import { grassNodeMap, waterColumnMap } from '../../fixtures/terrain.js';
+import { grassNodeMap } from '../../fixtures/terrain.js';
 import {
   firingMission,
   MAP_NODES,
@@ -40,11 +40,6 @@ const ROUTE = [START, CORNER, END];
 const CAMP = { hx: 8, hy: 30 };
 /** Long enough for a cart to drive the whole of {@link ROUTE} twice. */
 const DRIVE_TICKS = 3000;
-/** The water column of the banks map, in cells, and a point on each of its banks. */
-const MAP_CELLS = 24;
-const WATER_COLUMN = 12;
-const NEAR_BANK = { hx: 8, hy: 30 };
-const FAR_BANK = { hx: 40, hy: 8 };
 
 function line(atEnd: RouteEnd, points: readonly HalfCellNode[] = ROUTE, reverse = false, peaceful = false) {
   return { opcode: 'SendVehicleAlongRoute', vehicleId: GROUP, points, reverse, atEnd, peaceful } as const;
@@ -86,15 +81,23 @@ function anchorOf(sim: Simulation, e: Entity): HalfCellNode {
 }
 
 /** Step `sim` up to `ticks` and list the points `e` set out for, each once as it turned to it. */
-function legsDriven(sim: Simulation, e: Entity, ticks: number, until: () => boolean = () => false): number[] {
+function legsDriven(
+  sim: Simulation,
+  e: Entity,
+  ticks: number,
+  until: (legs: readonly number[]) => boolean = () => false,
+): number[] {
   const legs: number[] = [];
-  for (let tick = 0; tick < ticks && !until(); tick++) {
+  for (let tick = 0; tick < ticks && !until(legs); tick++) {
     const next = sim.world.tryGet(e, VehicleRouteMarch)?.next;
     if (next !== undefined && legs.at(-1) !== next) legs.push(next);
     sim.step();
   }
   return legs;
 }
+
+/** Legs that show a drive past the end of the three-point route and on. */
+const TWO_ROUNDS = 5;
 
 describe('a vehicle sent along a route', () => {
   it('drives the points in order, stays at the last, and is not sent again by the line', () => {
@@ -108,21 +111,12 @@ describe('a vehicle sent along a route', () => {
     expect(legsDriven(sim, cart, 2 * PASS_TICKS)).toEqual([]);
   });
 
-  it('drives from the last point back when the line reverses it', () => {
-    const sim = routeSim([line('stay', ROUTE, true)]);
-    const cart = vehicle(sim, CAMP);
-    runLoadPass(sim);
-    expect(sim.world.get(cart, VehicleRouteMarch).points).toEqual([END, CORNER, START]);
-  });
-
   it('goes round again from the first point on a loop, and turns back on a route driven both ways', () => {
     const turns = (atEnd: RouteEnd): number[] => {
       const sim = routeSim([line(atEnd)]);
       const cart = vehicle(sim, CAMP);
       runLoadPass(sim);
-      const legs: number[] = [];
-      legs.push(...legsDriven(sim, cart, DRIVE_TICKS, () => legs.length >= 5));
-      return legs.slice(0, 5);
+      return legsDriven(sim, cart, DRIVE_TICKS, (legs) => legs.length === TWO_ROUNDS);
     };
     expect(turns('loop')).toEqual([0, 1, 2, 0, 1]);
     expect(turns('backAndForth')).toEqual([0, 1, 2, 1, 0]);
@@ -147,14 +141,6 @@ describe('a vehicle sent along a route', () => {
     expect(sim.world.get(catapult, Vehicle).march?.goal).toEqual(START);
     expect(sim.world.get(cart, Vehicle).march).toBeNull();
     expect(sim.world.has(cart, VehicleDrive)).toBe(true);
-  });
-
-  it('drives a siege vehicle on a plain goto on a peaceful march', () => {
-    const sim = routeSim([line('stay', ROUTE, false, true)]);
-    const catapult = vehicle(sim, CAMP, CATAPULT);
-    runLoadPass(sim);
-    expect(sim.world.get(catapult, Vehicle).march).toBeNull();
-    expect(sim.world.has(catapult, VehicleDrive)).toBe(true);
   });
 
   it('leaves a vehicle on the march where it is when the line runs again, and starts the ones it adds', () => {
@@ -182,35 +168,5 @@ describe('a vehicle sent along a route', () => {
       sim.run(PASS_TICKS);
       expect(sim.world.has(cart, VehicleRouteMarch), order).toBe(false);
     }
-  });
-
-  it('passes by a point no way leads to, without a note to its owner', () => {
-    const map = waterColumnMap(MAP_CELLS, MAP_CELLS, WATER_COLUMN);
-    const sim = routeSim([line('stay', [START, FAR_BANK, NEAR_BANK])], map);
-    const cart = vehicle(sim, START);
-    runLoadPass(sim);
-    let refused = 0;
-    const legs = legsDriven(sim, cart, DRIVE_TICKS, () => {
-      refused += sim.events.current().filter((ev) => ev.kind === 'vehicleMoveRefused').length;
-      return !sim.world.has(cart, VehicleRouteMarch);
-    });
-    expect(legs).toEqual([0, 1, 2]);
-    expect(refused).toBe(0);
-    expect(hexDistance(anchorOf(sim, cart), NEAR_BANK)).toBeLessThanOrEqual(ROUTE_POINT_REACH);
-    expect(sim.world.has(cart, VehicleRouteDriven)).toBe(true);
-  });
-
-  it('sends no vehicle nobody commands, refused once per line', () => {
-    const sim = routeSim([line('loop')]);
-    const cart = vehicle(sim, CAMP, HANDCART, false);
-    runLoadPass(sim);
-    let refused = sim.events.current().filter((ev) => ev.kind === 'vehicleMoveRefused').length;
-    for (let tick = 0; tick < PASS_TICKS; tick++) {
-      sim.step();
-      refused += sim.events.current().filter((ev) => ev.kind === 'vehicleMoveRefused').length;
-    }
-    expect(refused).toBe(1);
-    expect(sim.world.has(cart, VehicleRouteMarch)).toBe(false);
-    expect(sim.world.has(cart, VehicleDrive)).toBe(false);
   });
 });

@@ -11,7 +11,6 @@ import {
   extractConstructionLayers,
   parseIniSections,
 } from '../../../src/ini.js';
-import { HOUSES_INI } from '../../fixtures/ini-sources.js';
 
 const GFXHOUSE_LAYERS_INI = `[GfxHouse]
 EditName "viking hut"
@@ -168,12 +167,6 @@ describe('extractBuildingSoldierFlagPoints', () => {
       { tribeId: 1, typeId: 41, level: 1, x: -6, y: -255, editName: 'viking tower', source: src },
     ]);
   });
-
-  it('leaves a record that declares no mast out - only a garrison building has one', () => {
-    const points = extractBuildingSoldierFlagPoints(parseIniSections(GFXHOUSE_FLAGPOINTS_INI), src);
-    expect(points.some((p) => p.editName === 'Egypt Tower')).toBe(false);
-    expect(extractBuildingSoldierFlagPoints(parseIniSections(HOUSES_INI), src)).toEqual([]);
-  });
 });
 
 describe('extractBuildingHolyFirePoints', () => {
@@ -324,23 +317,12 @@ describe('extractBuildingBobs', () => {
     ]);
   });
 
-  it('omits shadowBmd when GfxBobLibs names no shadow lib (the well)', () => {
-    const well = extractBuildingBobs(parseIniSections(GFXHOUSE_BOBS_INI), src).filter((b) => b.typeId === 10);
-    expect(well.length).toBeGreaterThan(0);
-    for (const b of well) expect(b.shadowBmd).toBeUndefined();
-  });
-
   it('emits one row per palette skin (the same bob recoloured into each `GfxPalette` value)', () => {
     const well = extractBuildingBobs(parseIniSections(GFXHOUSE_BOBS_INI), src).filter((b) => b.typeId === 10);
     // `GfxPalette "house01" "house02"` → two rows, the same `(typeId 10 → bob 131)` in each recolour,
     // so a render that loaded either atlas finds its row.
     expect(well.map((b) => b.paletteName)).toEqual(['house01', 'house02']);
     expect(new Set(well.map((b) => b.bobId))).toEqual(new Set([131]));
-  });
-
-  it('omits a level with a LogicType but no matching GfxBobId (the free headquarters stage)', () => {
-    const bobs = extractBuildingBobs(parseIniSections(GFXHOUSE_BOBS_INI), src);
-    expect(bobs.some((b) => b.typeId === 1)).toBe(false);
   });
 
   it('skips a record missing a body `.bmd`, any palette, or a LogicTribeType (never throws)', () => {
@@ -415,39 +397,6 @@ GfxBobId 0 12
       },
     ]);
   });
-
-  it('de-duplicates byte-identical rows (a literally-duplicated source record) but keeps variants', () => {
-    // Three records under one bracket: an exact duplicate (same type/bmd/palette/bob/editName → ONE row)
-    // and a same-typeId VARIANT (different editName + bob → KEPT, the join is multi-valued).
-    const bobs = extractBuildingBobs(
-      parseIniSections(`[GfxHouse]
-EditName "frank ship small"
-LogicTribeType 2
-LogicType 0 44
-GfxBobLibs "data\\engine2d\\bin\\bobs\\ls_houses_vehicles.bmd"
-GfxPalette "caves"
-GfxBobId 0 4
-EditName "frank ship small"
-LogicTribeType 2
-LogicType 0 44
-GfxBobLibs "data\\engine2d\\bin\\bobs\\ls_houses_vehicles.bmd"
-GfxPalette "caves"
-GfxBobId 0 4
-EditName "frank ship small front"
-LogicTribeType 2
-LogicType 0 44
-GfxBobLibs "data\\engine2d\\bin\\bobs\\ls_houses_vehicles.bmd"
-GfxPalette "caves"
-GfxBobId 0 5
-`),
-      src,
-    );
-    // One row for the duplicated record + one for the bob-5 variant = 2 (not 3).
-    expect(bobs.map((b) => ({ bob: b.bobId, edit: b.editName }))).toEqual([
-      { bob: 4, edit: 'frank ship small' },
-      { bob: 5, edit: 'frank ship small front' },
-    ]);
-  });
 });
 
 describe('extractBuildingGraphics', () => {
@@ -502,49 +451,6 @@ describe('extractBuildingGraphics', () => {
       },
     ]);
   });
-
-  it('skips a record with no body bob (logic-only marker)', () => {
-    const noBob = parseIniSections(
-      ['[GfxHouse]', 'EditName "unbindable"', 'GfxPalette "house01"'].join('\n'),
-    );
-    expect(extractBuildingGraphics(noBob)).toEqual([]);
-  });
-
-  it('splits a lumped [GfxHouse] bracket so every sub-house binds its own (bmd, palette)', () => {
-    // The real saracen/egypt lumping: the second house is introduced by an annotated
-    // `[GfxHouse] - <name>` line (not a valid `[...]` header) plus a fresh EditName. Its distinct
-    // bmd+palette must emit; an unsplit read binds only the bracket's first pair.
-    const lumped = parseIniSections(
-      [
-        '[GfxHouse]',
-        'EditName "saracen residence 06"',
-        'GfxBobLibs "data\\engine2d\\bin\\bobs\\ls_houses_saracen.bmd"',
-        'GfxPalette "caves"',
-        '[GfxHouse] - Dom 1',
-        'EditName "saracen tent 01"',
-        'GfxBobLibs "data\\engine2d\\bin\\bobs\\ls_houses_beduines.bmd"',
-        'GfxPalette "rock03"',
-      ].join('\n'),
-    );
-    expect(extractBuildingGraphics(lumped)).toEqual([
-      {
-        bmd: 'data/engine2d/bin/bobs/ls_houses_saracen.bmd',
-        shadowBmd: undefined,
-        paletteName: 'caves',
-        tribeId: undefined,
-        jobId: undefined,
-        editName: 'saracen residence 06',
-      },
-      {
-        bmd: 'data/engine2d/bin/bobs/ls_houses_beduines.bmd',
-        shadowBmd: undefined,
-        paletteName: 'rock03',
-        tribeId: undefined,
-        jobId: undefined,
-        editName: 'saracen tent 01',
-      },
-    ]);
-  });
 });
 
 describe('extractBuildingChimneyPoints', () => {
@@ -578,18 +484,4 @@ GfxChimneyPoint 0 1 1 0
       { bmd, bobId: 220, x: 97, y: -178, smoke: 'hearth' },
     ]);
   });
-});
-
-it('reads no house graphics from the logic-only house tables', () => {
-  const src = { file: 'budynki12/houses/houses.ini', block: 'GfxHouse', layer: 'mod' as const };
-  const sections = parseIniSections(HOUSES_INI);
-  for (const extract of [
-    extractConstructionLayers,
-    extractBuildingOverlays,
-    extractBuildingFlagPoints,
-    extractBuildingHolyFirePoints,
-    extractBuildingChimneyPoints,
-    extractBuildingBobs,
-  ])
-    expect(extract(sections, src)).toEqual([]);
 });

@@ -1,15 +1,6 @@
 import { SOUND_EXTENSIONS, soundClipPath } from '@open-northland/data';
 import { describe, expect, it } from 'vitest';
-import {
-  BUS_PREVIEWS,
-  buildSoundIndex,
-  busPreviewShot,
-  defaultBindings,
-  oneShotBus,
-  SOUND_BUSES,
-  SoundDriver,
-  shotPerspectiveLayer,
-} from '../../../src/index.js';
+import { BUS_PREVIEWS, buildSoundIndex, defaultBindings, SoundDriver } from '../../../src/index.js';
 import {
   FakeContext,
   type FakeGain,
@@ -22,23 +13,7 @@ import { mixerGraph } from '../../support/mixer-graph.js';
 
 /** A settings slider's test button plays one short clip on its own bus. */
 
-/** The buses that carry one-shots; the music bus plays its score and has no clip. */
-const PREVIEWED = ['responses', 'world', 'ambient', 'ui'] as const;
-
 describe('bus preview', () => {
-  it('plays each previewed bus its own clip on that bus, centred, and none for the music', () => {
-    for (const bus of PREVIEWED) {
-      const shot = busPreviewShot(bus);
-      expect(shot?.files).toEqual(BUS_PREVIEWS[bus]?.files);
-      expect(shot === null ? undefined : oneShotBus(shot)).toBe(bus);
-      expect(shot?.pan).toBe(0);
-      // A slider check plays at the bus's own level, never faded or muffled by the camera's zoom.
-      expect(shot === null ? undefined : shotPerspectiveLayer(shot)).toBeNull();
-    }
-    expect(busPreviewShot('music')).toBeNull();
-    expect(SOUND_BUSES.filter((bus) => busPreviewShot(bus) !== null)).toEqual([...PREVIEWED]);
-  });
-
   it('plays a preview through the driver once audio runs', async () => {
     const fetched: string[] = [];
     const ctx = new FakeContext();

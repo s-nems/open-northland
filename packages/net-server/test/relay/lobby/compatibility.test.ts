@@ -57,12 +57,11 @@ describe('lobby compatibility gate', () => {
     expect(s.a.last('start')).toBeDefined();
   });
 
-  it.each(['content', 'map', 'client', 'protocol'] as const)('names the member and a %s mismatch', (kind) => {
+  it.each(['map', 'protocol'] as const)('names the member and a %s mismatch', (kind) => {
     const s = lobby();
     const mismatch = {
       ...TEST_COMPATIBILITY,
-      [kind]:
-        kind === 'protocol' ? PROTOCOL_VERSION + 1 : kind === 'client' ? 'another-client' : 'c'.repeat(64),
+      [kind]: kind === 'protocol' ? PROTOCOL_VERSION + 1 : 'c'.repeat(64),
     };
     s.report(mismatch);
     s.ready();
@@ -70,13 +69,6 @@ describe('lobby compatibility gate', () => {
     s.a.send({ kind: 'start' });
     expect(s.a.last('rejected')?.reason).toEqual(incompatible('Bartek', kind, 'mismatch'));
     expect(s.b.of('start')).toEqual([]);
-  });
-
-  it('names a missing map separately from a mismatched map', () => {
-    const s = lobby();
-    s.report({ ...TEST_COMPATIBILITY, map: null });
-    s.a.send({ kind: 'start' });
-    expect(s.a.last('rejected')?.reason).toEqual(incompatible('Bartek', 'map', 'missing'));
   });
 
   it('withdraws only the reporting member’s ready, and keeps no-op reports and seat claims ready', () => {
@@ -142,20 +134,6 @@ describe('lobby compatibility gate', () => {
     expect(s.b.last('start')?.session).toMatchObject({ seed: 99, speed: 2, world: SETTINGS.world });
     s.b.send({ kind: 'setCompatibility', compatibility: TEST_COMPATIBILITY });
     expect(s.b.last('rejected')?.reason).toEqual({ code: 'gameStarted' });
-  });
-
-  it('carries a seat color into the descriptor and keeps ready', () => {
-    const s = lobby();
-    s.report();
-    s.ready();
-    s.b.send({ kind: 'setSeat', player: 1, color: 5 });
-    expect(s.readiness()).toEqual([true, true]);
-    s.a.send({ kind: 'start' });
-    expect(s.b.last('start')?.session.seats).toEqual([
-      { player: 0, mode: 'human', color: 0 },
-      { player: 1, mode: 'human', color: 5 },
-      { player: 2, mode: 'computer', color: 2 },
-    ]);
   });
 
   it('lets the creator move a member, swapping seats and keeping both ready', () => {

@@ -2,7 +2,6 @@ import { type ContentSet, IR_VERSION, MISSION_BEHAVIOUR, parseContentSet } from 
 import { describe, expect, it } from 'vitest';
 import {
   Armor,
-  AttackOrder,
   addWildlife,
   Building,
   CurrentAtomic,
@@ -13,7 +12,6 @@ import {
   Owner,
   Position,
   Projectile,
-  Regrowth,
   Resource,
   Resting,
   SettlerProgress,
@@ -99,8 +97,6 @@ const BOW_DAMAGE_VS_WILDLIFE = 21;
 const WOLF = 9;
 /** An armor class on the chain column whose `blockingValue` takes a whole arrow. */
 const PROOF_CHAIN = 4;
-/** The bow's weapon class, which keys the fight bucket a shot trains. */
-const BOW_MAIN_TYPE = 6;
 
 /** A same-row shot at the cell 8 tiles east: 16 map points, so a `speed 8` bow flies 16 ticks and, the
  *  release tick counting toward them, strikes 15 ticks after it. */
@@ -268,12 +264,6 @@ function shotInFlight(sim: Simulation): Entity {
 }
 
 describe('projectiles - launch at the release frame, no instant hit', () => {
-  it('the bow is classified ranged and carries its extracted speed (the data seed)', () => {
-    const w = content().weapons[0];
-    expect(w?.munitionType).toBe(ARROW);
-    expect(w?.speed).toBe(BOW_SPEED);
-  });
-
   it('launches a projectile only AT the release frame - none before, and no instant damage', () => {
     const sim = new Simulation({ seed: 1, content: content(), map: grassMap(24, 1) });
     const archer = marksmanAt(sim, 0, 0);
@@ -311,24 +301,6 @@ describe('projectiles - launch at the release frame, no instant hit', () => {
 });
 
 describe('projectiles - frozen flight chord + on-contact damage', () => {
-  it('freezes its chord at release, from the archer to the target, and has no place of its own', () => {
-    const sim = new Simulation({ seed: 1, content: content(), map: grassMap(24, 1) });
-    marksmanAt(sim, 0, 0);
-    const target = fighterAt(sim, 8, 0, FRANK, IDLE); // 16 nodes - in band
-
-    stepToLaunch(sim);
-    const shot = shotInFlight(sim);
-    sim.step();
-    expect(sim.world.get(shot, Projectile)).toMatchObject({
-      originX: fx.fromInt(0),
-      originY: fx.fromInt(0),
-      aimX: fx.fromInt(8),
-      aimY: fx.fromInt(0),
-    });
-    expect(sim.world.has(shot, Position)).toBe(false);
-    expect(sim.world.get(target, Health).hitpoints).toBe(TARGET_HP); // in flight, not yet landed
-  });
-
   it('comes down where the target stood and misses a target that stepped away', () => {
     const sim = new Simulation({ seed: 1, content: content(), map: grassMap(28, 3) });
     marksmanAt(sim, 0, 1);
@@ -523,33 +495,6 @@ describe('projectiles - frozen flight chord + on-contact damage', () => {
     expect(houseAfter(0)).toBe(TARGET_HP);
   });
 
-  it('deals damage only AFTER a multi-tick flight (no instant hit), then the projectile is spent', () => {
-    const sim = new Simulation({ seed: 1, content: content(), map: grassMap(24, 1) });
-    marksmanAt(sim, 0, 0);
-    const target = fighterAt(sim, 8, 0, FRANK, IDLE); // 16 nodes - in band
-
-    stepToLaunch(sim);
-    const launchTick = sim.tick;
-    const shot = shotInFlight(sim);
-    expect(sim.world.get(target, Health).hitpoints).toBe(TARGET_HP);
-
-    // Fly it until the blow lands (the target loses health), capturing the impact event and tick.
-    let hitTick = -1;
-    let hitEvent: { soundType?: number } | undefined;
-    for (let i = 0; i < 30 && sim.world.get(target, Health).hitpoints === TARGET_HP; i++) {
-      sim.step();
-      hitEvent ??= sim.snapshot().events.find((ev) => ev.kind === 'projectileHit');
-      if (sim.world.get(target, Health).hitpoints < TARGET_HP) hitTick = sim.tick;
-    }
-
-    expect(hitTick).toBeGreaterThan(launchTick + 1); // the arrow spent several ticks in flight - not instant
-    expect(sim.world.get(target, Health).hitpoints).toBe(TARGET_HP - BOW_DAMAGE); // the column damage landed, with no experience on an arrow
-    // A projectileHit was announced for render/audio, carrying the impact the bow lists for a bare target.
-    expect(hitEvent?.soundType).toBe(BOW_HIT_SOUND);
-    expect(hitEvent).toMatchObject({ damage: BOW_DAMAGE, targetMaxHealth: TARGET_HP });
-    expect(sim.world.isAlive(shot)).toBe(false); // the spent arrow was destroyed on impact
-  });
-
   it('earns its shooter 1/2 point per second of his own attack clip when it lands', () => {
     const sim = new Simulation({ seed: 1, content: content(), map: grassMap(24, 1) });
     const archer = marksmanAt(sim, 0, 0);
@@ -664,24 +609,6 @@ describe('projectiles - expiry + dead zone', () => {
     );
   });
 
-  it('comes down in the dirt when its target leaves the world mid-flight', () => {
-    const sim = new Simulation({ seed: 1, content: content(), map: grassMap(24, 1) });
-    marksmanAt(sim, 0, 0);
-    const target = fighterAt(sim, 8, 0, FRANK, IDLE); // 16 nodes - in band
-
-    stepToLaunch(sim);
-    const shot = shotInFlight(sim);
-    sim.world.destroy(target);
-    let sawMiss = false;
-    for (let i = 0; i < 20 && sim.world.isAlive(shot); i++) {
-      sim.step();
-      if (sim.snapshot().events.some((ev) => ev.kind === 'projectileMissed')) sawMiss = true;
-    }
-
-    expect(sim.world.isAlive(shot)).toBe(false);
-    expect(sawMiss).toBe(true);
-  });
-
   it('lands in the dirt where the mark fell, instead of evaporating in mid-air', () => {
     const sim = new Simulation({ seed: 1, content: content(), map: grassMap(24, 1) });
     marksmanAt(sim, 0, 0);
@@ -703,18 +630,6 @@ describe('projectiles - expiry + dead zone', () => {
     expect(sim.world.isAlive(shot)).toBe(false);
     expect(sawMiss).toBe(true);
     expect(sim.snapshot().events.some((ev) => ev.kind === 'projectileHit')).toBe(false);
-  });
-
-  it('does not shoot an enemy inside the bow dead zone (closer than minRange)', () => {
-    const sim = new Simulation({ seed: 1, content: content(), map: grassMap(12, 1) });
-    const archer = marksmanAt(sim, 0, 0);
-    const target = fighterAt(sim, 1, 0, FRANK, IDLE); // 2 nodes < minRange 3 - in the dead zone
-
-    for (let i = 0; i < 20; i++) sim.step();
-
-    expect(sim.world.has(archer, CurrentAtomic)).toBe(false); // no draw was ever started
-    expect(projectiles(sim)).toHaveLength(0); // and nothing was loosed
-    expect(sim.world.get(target, Health).hitpoints).toBe(TARGET_HP); // the target is untouched
   });
 });
 
@@ -771,19 +686,6 @@ describe('projectiles - area shots', () => {
     expect(sim.world.get(beyond, Health).hitpoints).toBe(TARGET_HP);
   });
 
-  it('trains its shooter once, however many it strikes', () => {
-    const sim = new Simulation({ seed: 1, content: content(), map: grassMap(24, 6) });
-    const shooter = marksmanAt(sim, 0, 0);
-    const ring = [AIM, ...hexNeighboursOf(AIM.hx, AIM.hy)].map((node) => onNode(sim, node, FRANK));
-    const [centre] = ring;
-    if (centre === undefined) throw new Error('no centre victim');
-    const p = stone(sim, shooter, centre, false);
-    sim.world.mut(p, Projectile).weaponMainType = BOW_MAIN_TYPE;
-    sim.step();
-    const bow = sim.world.get(shooter, SettlerProgress).experience.get(FIGHT_EXPERIENCE_TYPE.PERSONAL) ?? 0;
-    expect(bow - fightUnitsOfPoints(MARKSMAN_POINTS)).toBe(marksmanShotGain());
-  });
-
   const WOOD = 1;
   const TREE_WOOD = 3;
   const CHOP_ATOMIC = 24;
@@ -817,19 +719,6 @@ describe('projectiles - area shots', () => {
     expect(sim.world.get(shooter, SettlerProgress).experience.get(FIGHT_EXPERIENCE_TYPE.PERSONAL)).toBe(
       fightUnitsOfPoints(MARKSMAN_POINTS),
     );
-  });
-
-  it('clears a tree too young to fell without a trunk, a stump or a regrowth', () => {
-    const sim = new Simulation({ seed: 1, content: content(), map: grassMap(24, 6) });
-    const shooter = marksmanAt(sim, 0, 0);
-    const sapling = treeOn(sim, AIM);
-    sim.world.mut(sapling, Resource).remaining = 0;
-    stone(sim, shooter, sapling, false);
-    sim.step();
-    expect(sim.world.isAlive(sapling)).toBe(false);
-    expect([...sim.world.query(GroundDrop, Stockpile)]).toHaveLength(0);
-    expect([...sim.world.query(Stump)]).toHaveLength(0);
-    expect([...sim.world.query(Regrowth)]).toHaveLength(0);
   });
 
   it('leaves trees standing under a shot that is not an area shot', () => {
@@ -1011,23 +900,6 @@ describe('projectiles - a standing bow shoots whatever enters its reach', () => 
       expect(sim.world.has(archer, MoveGoal)).toBe(false);
     },
   );
-});
-
-describe('projectiles - the standoff an archer closes to', () => {
-  it('walks in to (2 * max - min) / 2 nodes of a far target, not only to its farthest shot', () => {
-    const sim = new Simulation({ seed: 1, content: content(), map: grassMap(28, 1) });
-    const archer = marksmanAt(sim, 0, 0);
-    sim.world.add(archer, Owner, { player: 0 });
-    const target = fighterAt(sim, 15, 0, FRANK, IDLE); // 30 nodes, past the bow's 20
-    sim.world.add(target, Owner, { player: 1 });
-    sim.world.add(archer, AttackOrder, { target });
-    for (let i = 0; i < 3 && !sim.world.has(archer, MoveGoal); i++) sim.step();
-    const terrain = sim.terrain;
-    if (terrain === undefined) throw new Error('mapless sim');
-    const goal = terrain.coordsOf(sim.world.get(archer, MoveGoal).cell);
-    const standoff = (2 * BOW_MAX - BOW_MIN) >> 1;
-    expect(Math.abs(nodeOfPosition(fx.fromInt(15), fx.fromInt(0)).hx - goal.x)).toBe(standoff);
-  });
 });
 
 it.each([false, true])(

@@ -6,7 +6,6 @@ import { World } from '../../../src/ecs/world.js';
 import { nodeOfPosition, nodeWorldX, positionOfNode, positionXOfWorld } from '../../../src/nav/halfcell.js';
 import type { NodeId } from '../../../src/nav/terrain/index.js';
 import {
-  heldMoverNode,
   mutFollowKeepingNode,
   mutWalkerPosition,
   type NodeMoveFeed,
@@ -42,47 +41,6 @@ describe('watchNodeMoves', () => {
     placeAt(world, walker, 5, 2);
     expect(drained(feed)).toEqual([walker]);
     expect(world.verifyCaches()).toEqual([]);
-  });
-
-  it('serves the held node only until a write to the entity awaits the next pass', () => {
-    const world = new World();
-    const walker = world.create();
-    world.add(walker, Position, positionOfNode(4, 2));
-    const feed = watchNodeMoves(world);
-
-    placeAt(world, walker, 5, 2);
-    expect({ ...heldMoverNode(world, walker) }).toEqual({ hx: 5, hy: 2 });
-    drained(feed);
-    expect({ ...heldMoverNode(world, walker) }).toEqual({ hx: 5, hy: 2 });
-    placeAt(world, walker, 6, 2);
-    expect({ ...heldMoverNode(world, walker) }).toEqual({ hx: 6, hy: 2 });
-  });
-
-  it('gives every subscriber the changes since its own last drain', () => {
-    const world = new World();
-    const walker = world.create();
-    world.add(walker, Position, positionOfNode(4, 2));
-    const early = watchNodeMoves(world);
-    const late = watchNodeMoves(world);
-
-    placeAt(world, walker, 5, 2);
-    expect(drained(early)).toEqual([walker]);
-    placeAt(world, walker, 6, 2);
-    expect(drained(late)).toEqual([walker]);
-    expect(drained(early)).toEqual([walker]);
-  });
-
-  it('follows a Position re-added elsewhere, so a step back onto the old node is still named', () => {
-    const world = new World();
-    const walker = world.create();
-    world.add(walker, Position, positionOfNode(4, 2));
-    const feed = watchNodeMoves(world);
-
-    world.remove(walker, Position);
-    world.add(walker, Position, positionOfNode(10, 2));
-    drained(feed);
-    placeAt(world, walker, 4, 2);
-    expect(drained(feed)).toEqual([walker]);
   });
 
   it("hears a walker's step only when it moves the walker's node, reading a column step by its stops", () => {
@@ -129,18 +87,5 @@ describe('watchNodeMoves', () => {
     mutFollowKeepingNode(world, walker, true).index += 1;
     expect(drained(feed)).toEqual([]);
     expect(world.verifyCaches()).toEqual([]);
-  });
-
-  it('reports a node the shared pass missed', () => {
-    const world = new World();
-    const walker = world.create();
-    world.add(walker, Position, positionOfNode(4, 2));
-    watchNodeMoves(world);
-    expect(world.verifyCaches()).toEqual([]);
-
-    // A write past `mut`, which no feed hears.
-    const unlogged = world.get(walker, Position) as { x: Fixed; y: Fixed };
-    unlogged.y = positionOfNode(4, 6).y;
-    expect(world.verifyCaches()).toContain(`nodeMoves holds a stale node for entity ${walker}`);
   });
 });

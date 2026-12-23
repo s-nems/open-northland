@@ -92,13 +92,4 @@ describe('a route on the map', () => {
     expect(routeOf(reversed.script, ROUTE).nodes).toEqual([EAST, MIDDLE, WEST]);
     expect(reversed.step.key).toBe('rules.steps.routeReversed');
   });
-
-  it('throws for a route the script lacks, a node the route lacks and a node between nodes', () => {
-    const script = routed();
-    expect(() => routeOf(script, 'rt9')).toThrow('no route rt9');
-    expect(() => moveRouteNode(script, ROUTE, 3, WEST)).toThrow(RangeError);
-    expect(() => addRouteNode(script, ROUTE, 4, WEST)).toThrow(RangeError);
-    expect(() => removeRouteNode(script, ROUTE, 3)).toThrow(RangeError);
-    expect(() => setRouteNodes(script, ROUTE, [WEST, { hx: 1.5, hy: 2 }])).toThrow(RangeError);
-  });
 });

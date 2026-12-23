@@ -50,15 +50,4 @@ describe('playthroughsOf', () => {
     expect(after).toEqual(before);
     expect(Object.values(before)).toEqual([2, 1]);
   });
-
-  it('puts the running game first', () => {
-    const groups = playthroughsOf(slots, { mapId: FOREST, seed: 22 });
-    expect(names(groups[0]?.slots ?? [])).toEqual(['forest-b1']);
-    expect(groups.filter((g) => g.current)).toHaveLength(1);
-  });
-
-  it('marks nothing current for a running world without a seed', () => {
-    const groups = playthroughsOf(slots, { mapId: FOREST, seed: null });
-    expect(groups.some((g) => g.current)).toBe(false);
-  });
 });

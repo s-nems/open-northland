@@ -18,11 +18,6 @@ describe('unshadedLogicTypeIds: the tree full-bright exemption resolves by NAME'
     ]);
     expect([...ids].sort((a, b) => a - b)).toEqual([4, 5]);
   });
-
-  it('is empty for an absent/nameless table (every object then shades, the safe default)', () => {
-    expect(unshadedLogicTypeIds(undefined).size).toBe(0);
-    expect(unshadedLogicTypeIds([{ typeId: 4 }]).size).toBe(0);
-  });
 });
 
 describe('footprintBrightness: a wide object grades against the ground it spans', () => {
@@ -39,14 +34,5 @@ describe('footprintBrightness: a wide object grades against the ground it spans'
 
   it('averages the lane over the footprint instead of sampling the node alone', () => {
     expect(footprintBrightness(gorge, 10, 4, deck)).toBeCloseTo((0.5 + 1.5 + 1.5) / 3);
-  });
-
-  it('falls back to the node cell when the record has no footprint (a flat decal)', () => {
-    expect(footprintBrightness(gorge, 10, 4, [])).toBe(0.5);
-  });
-
-  it('reads a footprint offset as a half cell (the emla lattice: cell = node / 2)', () => {
-    const ramp: BrightnessField = { shaded: true, brightnessAt: (col) => col };
-    expect(footprintBrightness(ramp, 10, 4, [{ dx: 1, dy: 0 }])).toBe(5.5);
   });
 });

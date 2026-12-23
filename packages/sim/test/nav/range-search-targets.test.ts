@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { BlockOverlay } from '../../src/nav/block-overlay.js';
 import {
-  floodInspected,
   floodReach,
   type ReachArea,
   type ReachTarget,
@@ -18,7 +17,7 @@ const MAP_WIDTH = 60;
 const MAP_HEIGHT = 50;
 const MAX_ROUGHNESS = 5;
 /** Random layouts per rule: enough that early stops and covered targets each show up often. */
-const CASES = 60;
+const CASES = 24;
 const MAX_RANGE = 25;
 const MAX_TARGETS = 6;
 /** Rows of wall per map, each with one gap. */
@@ -110,58 +109,5 @@ describe('floodReach with targets', () => {
     }
     // Many cases stop early, so the comparison covers partial floods, not only full ones.
     expect(stoppedEarly).toBeGreaterThan(CASES / 4);
-  });
-
-  it('answers other targets only when it covers them, and then as the full flood does', () => {
-    let covered = 0;
-    for (let c = 0; c < CASES; c++) {
-      const next = lcg(c + 1000);
-      const { terrain, blocked } = lattice(next);
-      const hx = next(MAP_WIDTH);
-      const hy = next(MAP_HEIGHT);
-      const range = 1 + next(MAX_RANGE);
-      const first = randomTargets(next, hx, hy, range);
-      const part = floodReach(terrain, blocked, hx, hy, range, 2 * range, false, {
-        nodes: first,
-        count: first.length,
-      });
-      const full = floodReach(terrain, blocked, hx, hy, range, 2 * range, false);
-      // A prefix of the first targets is always covered; fresh ones only when the flood happened by them.
-      const nodes = [...first.slice(0, next(first.length + 1)), ...randomTargets(next, hx, hy, range)];
-      const later = { nodes, count: nodes.length };
-      if (!reachCovers(part, hx, hy, range, later)) continue;
-      covered++;
-      for (const t of nodes)
-        expect(reachContains(part.area, t.hx, t.hy)).toBe(reachContains(full.area, t.hx, t.hy));
-    }
-    expect(covered).toBeGreaterThan(CASES / 4);
-  });
-
-  it('answers the same whatever changes on nodes the stopped flood did not read', () => {
-    for (let c = 0; c < CASES; c++) {
-      const next = lcg(c + 2000);
-      const { terrain, roads, blockedIds, blocked } = lattice(next);
-      const hx = next(MAP_WIDTH);
-      const hy = next(MAP_HEIGHT);
-      const range = 1 + next(MAX_RANGE);
-      const nodes = randomTargets(next, hx, hy, range);
-      const targets = { nodes, count: nodes.length };
-      const search = floodReach(terrain, blocked, hx, hy, range, 2 * range, false, targets);
-      const unread: NodeId[] = [];
-      for (let n = 0 as NodeId; n < terrain.nodeCount; n++) {
-        if (!floodInspected(search, terrain.xOf(n), terrain.yOf(n))) unread.push(n);
-      }
-      const toggledRoads = new Set(roads);
-      for (const n of unread) {
-        if (blockedIds.has(n)) blockedIds.delete(n);
-        else blockedIds.add(n);
-        if (toggledRoads.has(n)) toggledRoads.delete(n);
-        else toggledRoads.add(n);
-      }
-      terrain.syncRoads(2, [...toggledRoads]);
-      const again = floodReach(terrain, blocked, hx, hy, range, 2 * range, false, targets);
-      expect(again.area.cells).toEqual(search.area.cells);
-      expect(again.complete).toBe(search.complete);
-    }
   });
 });

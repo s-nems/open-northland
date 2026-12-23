@@ -4,7 +4,7 @@ import { CONTENT_NAMES } from '../../../editor/test/fixtures/map.js';
 import { GROUND_TRANSITIONS, GROUND_VIEW } from '../../../editor/test/support/ground.js';
 import { REGION_BOX, regionMap } from '../../../editor/test/support/region-map.js';
 import { STORED_STAMP } from '../../../editor/test/support/save-stamps.js';
-import { fragmentName, fragmentOfZip, renamedFragmentZip, savedFragment } from '../../src/fragments/saved.js';
+import { fragmentOfZip, renamedFragmentZip, savedFragment } from '../../src/fragments/saved.js';
 
 const RULES = groundRules(GROUND_VIEW, GROUND_TRANSITIONS);
 const ID = '0b0e6a3c-4f52-4c1e-9d7a-3f1c2a5b6d7e';
@@ -59,10 +59,5 @@ describe('a saved fragment`s zip', () => {
   it('is none for bytes that are no zip of a map', async () => {
     expect(await fragmentOfZip(Uint8Array.of(1, 2, 3), RULES, CONTENT_NAMES)).toBeNull();
     expect(await renamedFragmentZip(Uint8Array.of(1, 2, 3), 'x')).toBeNull();
-  });
-
-  it('names a fragment by what was typed, trimmed, or by the fallback', () => {
-    expect(fragmentName('  Wyspa ', 'Fragment')).toBe('Wyspa');
-    expect(fragmentName('   ', 'Fragment')).toBe('Fragment');
   });
 });

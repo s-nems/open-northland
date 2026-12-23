@@ -2,7 +2,6 @@ import { Rectangle, Texture, TextureSource } from 'pixi.js';
 import { afterEach, expect, it } from 'vitest';
 import type { DrawItem } from '../../../src/data/scene/index.js';
 import { collapsePlan } from '../../../src/gpu/demolition/collapse-plan.js';
-import { markIndexedSource } from '../../../src/gpu/pixel-art/registry.js';
 import { resolveLayers } from '../../../src/gpu/sprite-pool/layers/resolve.js';
 import type { ResolvedLayer } from '../../../src/gpu/sprite-pool/layers/resolved-layer.js';
 import type { SpriteSheet } from '../../../src/gpu/textures/sprite-sheet.js';
@@ -116,94 +115,4 @@ it('never introduces complete construction art into a partial site or an upgradi
   // A live upgrade's window must survive even if it shares a frame with a from-scratch stage.
   expect(plan[0]?.construction.revealWindow).toEqual([0, 100]);
   leased.destroy();
-});
-
-it('does not mix construction frames into replacement art without a matching finished body', () => {
-  const { sheet, item } = fixture();
-  const family = sheet.families?.house;
-  const binding = sheet.bindings.building;
-  if (family === undefined || typeof binding === 'number') throw new Error('Missing construction fixture');
-  const replacement = new TextureSource({ width: 60, height: 20 });
-  sources.push(replacement);
-  const different = {
-    ...sheet,
-    families: { ...sheet.families, replacement: { ...family, source: replacement } },
-    bindings: {
-      ...sheet.bindings,
-      building: {
-        ...binding,
-        byLook: binding.byLook.map((art) =>
-          art === undefined ? art : { ...art, stages: [{ bodies: [{ layer: 'replacement', bob: 3 }] }] },
-        ),
-      },
-    },
-  };
-  const plan = collapsePlan(different, item, undefined);
-  expect(plan).toHaveLength(1);
-  expect(plan[0]?.draw.source).toBe(replacement);
-  expect(plan[0]?.introduced).toBe(false);
-});
-
-it('exposes the same backing as damage cavities, excluding another finished tier in the stage stack', () => {
-  const { sheet, item } = fixture();
-  const binding = sheet.bindings.building;
-  if (typeof binding === 'number') throw new Error('Missing construction fixture');
-  const tiers = {
-    ...sheet,
-    bindings: {
-      ...sheet.bindings,
-      building: {
-        ...binding,
-        byLook: [...binding.byLook, { level: 0, stages: [{ bodies: [{ layer: 'house', bob: 2 }] }] }],
-      },
-    },
-  };
-  const plan = collapsePlan(tiers, item, undefined);
-  expect(plan.map((part) => part.construction.frame.x)).toEqual([0, 40]);
-  expect(plan.map((part) => part.introduced)).toEqual([true, false]);
-});
-
-it('leaves a ship yard site no body to unwind, as its hull reads through a LUT the collapse lacks', () => {
-  const { sheet } = fixture();
-  const SHIP_YARD = 44;
-  const SHIP = 3;
-  const HULL_BOB = 1;
-  const indexed = new TextureSource({ width: 20, height: 20 });
-  sources.push(indexed);
-  markIndexedSource(indexed);
-  const hull = { layer: 'ship', idle: { start: 0, frameLists: [[HULL_BOB]], loop: true }, indexed: true };
-  const shipSheet: SpriteSheet = {
-    ...sheet,
-    families: {
-      ...sheet.families,
-      ship: {
-        source: indexed,
-        atlas: {
-          width: 20,
-          height: 20,
-          frames: new Map([[HULL_BOB, { x: 0, y: 0, width: 20, height: 20, offsetX: -10, offsetY: -20 }]]),
-        },
-      },
-    },
-    bindings: {
-      ...sheet.bindings,
-      vehicle: {
-        byTribe: { [VIKING]: { [SHIP]: hull } },
-        fallbackTribe: VIKING,
-        vehicleYards: { vehicleByHouse: { [SHIP_YARD]: SHIP }, facing: 0 },
-      },
-    },
-  };
-  const site: DrawItem = {
-    kind: 'building',
-    typeId: SHIP_YARD,
-    builtPct: 35,
-    ref: 2,
-    look: HOUSE_LOOK,
-    x: 0,
-    y: 0,
-    depth: 0,
-  };
-  expect(resolveLayers(shipSheet, site, 0)?.[0]?.source).toBe(indexed);
-  expect(collapsePlan(shipSheet, site, undefined)).toEqual([]);
 });

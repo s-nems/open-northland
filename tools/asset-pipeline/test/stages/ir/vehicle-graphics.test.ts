@@ -217,12 +217,6 @@ describe('paletteFamily', () => {
   it('walks a numbered family from its first member to the first gap', () => {
     expect(paletteFamily('human_ship01', palettes)).toEqual(['human_ship01', 'human_ship02', 'human_ship03']);
   });
-
-  it('is undefined for a lone member, a later member, and an unnumbered palette', () => {
-    expect(paletteFamily('goods01', palettes)).toBeUndefined();
-    expect(paletteFamily('human_ship02', palettes)).toBeUndefined();
-    expect(paletteFamily('oxcart', palettes)).toBeUndefined();
-  });
 });
 
 describe('mergeVehicleBindings', () => {

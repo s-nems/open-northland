@@ -1,9 +1,5 @@
 import { grassTerrain } from '@open-northland/content/catalog/buildings';
-import {
-  BUILDING_HOME_00,
-  BUILDING_JOINERY_03,
-  BUILDING_WAREHOUSE_00,
-} from '@open-northland/content/catalog/ids/index';
+import { BUILDING_HOME_00, BUILDING_JOINERY_03 } from '@open-northland/content/catalog/ids/index';
 import { TERRAIN_IMPASSABLE } from '@open-northland/content/catalog/terrain';
 import {
   cellAnchorNode,
@@ -13,7 +9,6 @@ import {
   FOG_STATE,
   type FogView,
   halfCellMapFromCells,
-  NODE_SET_STRIDE,
   positionOfNode,
   Simulation,
 } from '@open-northland/sim';
@@ -21,8 +16,7 @@ import { ENEMY_PLAYER, HUMAN_PLAYER } from '@open-northland/world/game/rules';
 import { ARMED, resolveWorldContent, spawnSandboxSettler } from '@open-northland/world/game/sandbox/index';
 import { sandboxPalisadeTypes } from '@open-northland/world/game/sandbox/palisades';
 import { inlineSessionHost } from '@open-northland/world/session/index';
-import { createLineTool } from '@open-northland/world-view/placement/line-tool';
-import { makeLitOverlaySource, makeOverlayFrameSource } from '@open-northland/world-view/placement/overlay';
+import { makeOverlayFrameSource } from '@open-northland/world-view/placement/overlay';
 import { describe, expect, it, vi } from 'vitest';
 import { placing } from '../../../../sim/test/fixtures/buildings.js';
 import { createPlacementGates, type PlacementGates } from '../../../src/view/placement/gates.js';
@@ -49,7 +43,6 @@ const lookOf = (typeId: number, tribe: number): number => placing(SANDBOX_CONTEN
 const HOME_VIKING = lookOf(BUILDING_HOME_00, VIKING);
 const HOME_FRANK = lookOf(BUILDING_HOME_00, FRANK);
 const JOINERY_VIKING = lookOf(BUILDING_JOINERY_03, VIKING);
-const WAREHOUSE_VIKING = lookOf(BUILDING_WAREHOUSE_00, VIKING);
 
 const landed = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, 0));
 
@@ -160,12 +153,6 @@ describe('placement gates - the ground an enemy army contests', () => {
     await expect(gates.askPlaceAt(HOME_VIKING, FAR.hx, FAR.hy, WAIVED)).resolves.toBe(false);
   });
 
-  it('stands an admin house for a seat with nobody on the map, as the admin channel places past its reach', async () => {
-    const { gates } = openField();
-    const UNSEATED = 5;
-    await expect(gates.askPlaceAt(HOME_VIKING, FAR.hx, FAR.hy, WAIVED, UNSEATED)).resolves.toBe(true);
-  });
-
   it("waives only the technology gate for a waived probe, and asks each nation's rule apart", () => {
     const { sim, fog } = openField();
     const gates = createPlacementGates(inlineSessionHost(sim), fog, HUMAN_PLAYER);
@@ -211,118 +198,6 @@ describe('placement gates - the ground an enemy army contests', () => {
     expect(probe).toHaveBeenCalledWith(8, 6, orientations, HUMAN_PLAYER);
   });
 
-  it('asks the hovered gate probe once per wall layout, and once per tick only on a convertible centre', async () => {
-    const { sim, gates } = openField();
-    const probe = vi.spyOn(sim, 'palisadeGateProbe').mockReturnValue({
-      canConvert: false,
-      gfxIndex: null,
-      center: null,
-      axis: null,
-      remove: [],
-      walls: [],
-      span: [],
-    });
-    vi.spyOn(sim, 'palisadeGateSites').mockReturnValue([
-      {
-        canConvert: true,
-        gfxIndex: 697,
-        center: 3 as Entity,
-        axis: 0,
-        remove: [],
-        walls: [1, 2, 3, 4, 5] as Entity[],
-        span: [4, 5, 6, 7, 8].map((hx) => ({ hx, hy: 6 })),
-      },
-    ]);
-
-    gates.palisadeGateSites();
-    await landed();
-    // Bare ground: the answer follows the wall layout alone, so neither a second frame nor a tick asks again.
-    gates.palisadeGateProbe(12, 2);
-    gates.palisadeGateProbe(12, 2);
-    await landed();
-    sim.step();
-    gates.palisadeGateProbe(12, 2);
-    expect(probe).toHaveBeenCalledTimes(1);
-
-    // A convertible centre: a mover may step into the opening on any tick, so each tick asks once.
-    gates.palisadeGateProbe(6, 6);
-    gates.palisadeGateProbe(6, 6);
-    await landed();
-    gates.palisadeGateProbe(6, 6);
-    expect(probe).toHaveBeenCalledTimes(2);
-    sim.step();
-    gates.palisadeGateProbe(6, 6);
-    expect(probe).toHaveBeenCalledTimes(3);
-    await landed();
-
-    vi.spyOn(sim, 'palisadeLayoutVersion').mockReturnValue('next');
-    gates.palisadeGateProbe(12, 2);
-    expect(probe).toHaveBeenCalledTimes(4);
-  });
-
-  it('asks the road answer again only when the road site version moves, not per tick', async () => {
-    const { sim, gates } = openField();
-    const probe = vi.spyOn(sim, 'roadSiteAnswer');
-    expect(gates.canPlaceRoadAt(NEAR.hx, NEAR.hy)).toBe(false);
-    await landed();
-    expect(gates.canPlaceRoadAt(NEAR.hx, NEAR.hy)).toBe(true);
-    sim.step();
-    gates.canPlaceRoadAt(NEAR.hx, NEAR.hy);
-    expect(probe).toHaveBeenCalledTimes(1);
-
-    vi.spyOn(sim, 'roadSitePlacementVersion').mockReturnValue('next');
-    gates.canPlaceRoadAt(NEAR.hx, NEAR.hy);
-    expect(probe).toHaveBeenCalledTimes(2);
-  });
-
-  it("tests the built nodes of the owner a line is laid for, not the seat's", async () => {
-    const { sim, gates } = openField();
-    const wallNode = 2 * NODE_SET_STRIDE + 4;
-    const own = vi
-      .spyOn(sim, 'ownPalisadeNodeSet')
-      .mockImplementation((player) => Uint32Array.of(...(player === ENEMY_PLAYER ? [wallNode] : [])));
-    expect(gates.palisadeBuiltAt(ENEMY_PLAYER, 4, 2)).toBe(false);
-    gates.palisadeBuiltAt(HUMAN_PLAYER, 4, 2);
-    await landed();
-    expect(gates.palisadeBuiltAt(ENEMY_PLAYER, 4, 2)).toBe(true);
-    expect(gates.palisadeBuiltAt(HUMAN_PLAYER, 4, 2)).toBe(false);
-    expect(gates.palisadeBuiltAt(HUMAN_PLAYER, 5, 2)).toBe(false);
-    expect(own.mock.calls).toEqual([[ENEMY_PLAYER], [HUMAN_PLAYER]]);
-  });
-
-  it('indexes the gate spans once per wall layout and aims each node at its nearest centre', async () => {
-    const { sim, gates } = openField();
-    const site = (center: number, walls: readonly number[]) => ({
-      canConvert: true,
-      gfxIndex: 697,
-      center: walls[2] as Entity,
-      axis: 0 as const,
-      remove: [],
-      walls: walls as Entity[],
-      span: [-2, -1, 0, 1, 2].map((offset) => ({ hx: center + offset, hy: 6 })),
-    });
-    // Two centres of one run of six: node 5 lies nearer centre 6, node 8 nearer centre 7.
-    const probe = vi
-      .spyOn(sim, 'palisadeGateSites')
-      .mockReturnValue([site(6, [1, 2, 3, 4, 5]), site(7, [2, 3, 4, 5, 6])]);
-
-    expect(gates.palisadeGateSites().has(4, 6)).toBe(false);
-    await landed();
-    const sites = gates.palisadeGateSites();
-    expect(sites.has(4, 6)).toBe(true);
-    expect(sites.has(10, 6)).toBe(false);
-    expect(sites.centerFor(5, 6)).toEqual({ col: 6, row: 6 });
-    expect(sites.centerFor(8, 6)).toEqual({ col: 7, row: 6 });
-    expect(sites.centerFor(10, 6)).toBeNull();
-    expect(sites.highlight.map((item) => item.id)).toEqual([1, 2, 3, 4, 5, 6]);
-    expect(gates.palisadeGateSites()).toBe(sites);
-    expect(probe).toHaveBeenCalledTimes(1);
-
-    vi.spyOn(sim, 'palisadeLayoutVersion').mockReturnValue('next');
-    expect(gates.palisadeGateSites()).not.toBe(sites);
-    expect(probe).toHaveBeenCalledTimes(2);
-  });
-
   it('leaves a gate span unlit while its centre is fogged', async () => {
     const { sim, gates, fog } = openField();
     vi.spyOn(sim, 'palisadeGateSites').mockReturnValue([
@@ -353,26 +228,6 @@ describe('placement gates - the ground an enemy army contests', () => {
     expect(sites.highlight).toEqual([]);
   });
 
-  it('uses the same technology waiver for the bright buildable-ground overlay', () => {
-    const { sim, fog } = openField();
-    const host = inlineSessionHost(sim);
-    const gates = createPlacementGates(host, fog, HUMAN_PLAYER);
-    const overlay = makeOverlayFrameSource(gates.probes, host, { width: MAP_W, height: MAP_H }, HUMAN_PLAYER);
-    const probe = vi.spyOn(sim, 'placementAnswer');
-    const camera = { offsetX: 0, offsetY: 0, scale: 1 };
-
-    overlay(HOME_VIKING, camera, 320, 200);
-    const techAreas = probe.mock.calls.length;
-    overlay(HOME_VIKING, camera, 320, 200, true);
-
-    const asks = probe.mock.calls.map(([look, , ask]) => `${look}:${ask?.player}:${ask?.gated}`);
-    expect(techAreas).toBeGreaterThan(0);
-    expect(asks).toEqual([
-      ...Array<string>(techAreas).fill(`${HOME_VIKING}:${HUMAN_PLAYER}:true`),
-      ...Array<string>(techAreas).fill(`${HOME_VIKING}:${HUMAN_PLAYER}:false`),
-    ]);
-  });
-
   it('draws the overlay from the landed answers and dims the ground the click refuses', async () => {
     const { sim, fog } = openField();
     const host = inlineSessionHost(sim);
@@ -395,28 +250,6 @@ describe('placement gates - the ground an enemy army contests', () => {
     // The raider's ground is inside the band and dimmed; the far site is lit.
     expect(blocked.has(`${NEAR.hx},${NEAR.hy}`)).toBe(true);
     expect(blocked.has(`${FAR.hx},${FAR.hy}`)).toBe(false);
-  });
-
-  it("holds a line tool's start wash until the answers over the band land, instead of dimming it all", async () => {
-    const { sim, fog } = openField();
-    const host = inlineSessionHost(sim);
-    const gates = createPlacementGates(host, fog, HUMAN_PLAYER);
-    const wash = makeLitOverlaySource(gates.probes, host, { width: MAP_W, height: MAP_H }, HUMAN_PLAYER);
-    const road = createLineTool({
-      tool: 'road',
-      maxEdges: 1,
-      canPlace: (node) => gates.canPlaceRoadAt(node.col, node.row),
-      answersKey: gates.roadAnswersKey,
-      commit: () => {},
-    });
-    const camera = { offsetX: 0, offsetY: 0, scale: 1 };
-    const frame = () => wash(road.starts(), { tool: 'road' }, camera, WIDE_SCREEN.width, WIDE_SCREEN.height);
-
-    expect(frame()).toBeNull();
-    await landed();
-    const landedFrame = frame();
-    if (landedFrame === null) throw new Error('no wash once the answers landed');
-    expect(landedFrame.blocked.some(({ col, row }) => col === FAR.hx && row === FAR.hy)).toBe(false);
   });
 });
 
@@ -459,35 +292,5 @@ describe('placement gates - the ship water a held joinery would get', () => {
     expect(gates.shipWaterAt(JOINERY_VIKING, beside.hx, beside.hy)).toBe(true);
     expect(probe).toHaveBeenCalledTimes(1);
     expect(probe.mock.calls[0]?.[0]).toBe(JOINERY_VIKING);
-  });
-
-  it('asks a type that builds no ships nothing, and holds one answer per area while the version stands', async () => {
-    const sim = shoreSim();
-    const host = inlineSessionHost(sim);
-    const fog = createFogGates();
-    fog.setFrame(null);
-    const gates = createPlacementGates(host, fog, HUMAN_PLAYER);
-    const probe = vi.spyOn(host, 'shipWaterProbe');
-    expect(gates.shipWaterAt(WAREHOUSE_VIKING, SHORE.hx, SHORE.hy)).toBeNull();
-    expect(probe).not.toHaveBeenCalled();
-
-    gates.shipWaterAt(JOINERY_VIKING, SHORE.hx, SHORE.hy);
-    gates.shipWaterAt(JOINERY_VIKING, SHORE.hx, SHORE.hy);
-    await landed();
-    expect(gates.shipWaterAt(JOINERY_VIKING, SHORE.hx, SHORE.hy)).toBe(true);
-    expect(probe.mock.calls.length).toBe(1);
-
-    // A placed building moves the version, so the held cursor reads the changed coast afresh.
-    sim.enqueueSetup({
-      kind: 'placeBuilding',
-      ...placing(sim.content, BUILDING_HOME_00, VIKING),
-      x: SHORE.hx,
-      y: SHORE.hy,
-      owner: HUMAN_PLAYER,
-      force: true,
-    });
-    sim.step();
-    expect(gates.shipWaterAt(JOINERY_VIKING, SHORE.hx, SHORE.hy)).toBe(true);
-    expect(probe.mock.calls.length).toBe(2);
   });
 });

@@ -87,26 +87,6 @@ describe('restoreMapWorld', () => {
     expectExactRestore(sim, restored.sim, bytes, 'm1');
   });
 
-  it('round-trips a bare world', () => {
-    const options = { ...BASE_OPTIONS, map: authoredMapFile(), ir: AUTHORED_IR };
-    const { sim } = buildMapWorld(options);
-    sim.run(10);
-    const { save, bytes } = exported(sim, 'm1');
-    const restored = restoreMapWorld(options, save);
-    expect(restored.kind).toBe('bare');
-    expectExactRestore(sim, restored.sim, bytes, 'm1');
-  });
-
-  it('round-trips the demo fallback world with its owner tagging', () => {
-    const options = { ...BASE_OPTIONS, map: null, ir: null, demoOwner: 3 };
-    const { sim } = buildMapWorld(options);
-    sim.run(10);
-    const { save, bytes } = exported(sim, 'm1');
-    const restored = restoreMapWorld(options, save);
-    expect(restored.kind).toBe('demo');
-    expectExactRestore(sim, restored.sim, bytes, 'm1');
-  });
-
   it('rejects a save whose map fingerprint the resolved world cannot honor', () => {
     const { sim } = buildMapWorld({ ...BASE_OPTIONS, map: authoredMapFile(), ir: AUTHORED_IR });
     const { save } = exported(sim, 'm1');

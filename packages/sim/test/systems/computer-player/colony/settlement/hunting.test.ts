@@ -22,6 +22,7 @@ const SEED = 7;
 /** A swarm in the strait off the east island's shore, and its fish. */
 const EAST_FISH_AT = { hx: 134, hy: 60 };
 const FISH_IN_SWARM = 40;
+
 /** A cow this far south of the colony's site grazes inside its store hunters' ground. */
 const COW_DY = 6;
 

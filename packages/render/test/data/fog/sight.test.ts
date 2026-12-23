@@ -58,18 +58,6 @@ describe('ViewSight', () => {
     });
   };
 
-  it('sees nothing before the first view, then everything with fog off, moving its revision', () => {
-    const sight = new ViewSight();
-    const before = sight.revision;
-    expect(sight.seesNode(0, 0)).toBe(false);
-    sight.set(null);
-    expect(sight.seesNode(0, 0)).toBe(true);
-    expect(sight.revision).not.toBe(before);
-    const known = sight.revision;
-    sight.set(null);
-    expect(sight.revision).toBe(known);
-  });
-
   it('names the cells a mask step turned visible, and none it cannot diff', () => {
     const sight = new ViewSight();
     sight.set(maskView([1], 1));

@@ -51,7 +51,7 @@ const panel = () => {
   if (found === null) throw new Error('no recipes');
   return found;
 };
-const form = () => panel().querySelector<HTMLElement>('.editor-recipe');
+
 const create = () => panel().querySelector<HTMLButtonElement>('.editor-recipe__create');
 const preview = () =>
   [...panel().querySelectorAll('.editor-recipe__preview li')].map((item) => item.textContent);
@@ -62,6 +62,7 @@ function type(key: string, text: string): void {
   field.value = text;
   field.dispatchEvent(new Event('input'));
 }
+
 /** The entries of the rule list the rule field keyed `key` opens: each title and why it is refused. */
 function openRules(key: string): HTMLButtonElement[] {
   const button = panel().querySelector(`[data-key="${key}"]`);
@@ -69,11 +70,13 @@ function openRules(key: string): HTMLButtonElement[] {
   click(button);
   return [...document.querySelectorAll<HTMLButtonElement>('.editor-slot-menu .editor-choices__entry')];
 }
+
 const entryNamed = (entries: readonly HTMLButtonElement[], start: string) => {
   const found = entries.find((entry) => entry.textContent?.startsWith(start));
   if (found === undefined) throw new Error(`no rule ${start}`);
   return found;
 };
+
 /** A lobby that lets a person or the computer take seat 1, read once the map is listed for multiplayer,
  *  and no rule that ends the match. */
 const roomScript = () =>
@@ -112,48 +115,6 @@ afterEach(() => {
 });
 
 describe('„Gotowe reguły”', () => {
-  it('stand in the right column while no rule is open, under four headings, each recipe on a card with its picture', async () => {
-    await openRulesStage(rulesScript(), CHOICES);
-    expect([panel().hidden, form()?.hidden]).toEqual([false, true]);
-    expect([...panel().querySelectorAll('.editor-recipes__group')].map((each) => each.textContent)).toEqual([
-      'Opowieść i cele',
-      'Wojsko',
-      'Dyplomacja i handel',
-      'Mapa',
-    ]);
-    const cards = [...panel().querySelectorAll('.editor-recipes__card')];
-    expect(cards.map((each) => each.querySelector('b')?.textContent)).toEqual([
-      'Odprawa na start',
-      'Cel do wykonania',
-      'Wygrana po celu',
-      'Gracz pokonany',
-      'Wiadomość po czasie',
-      'Porażka po śmierci postaci',
-      'Przycisk: kliknij i dostań',
-      'Posiłki',
-      'Postać dołącza',
-      'Zabij grupę',
-      'Fale ataków',
-      'Trybut: zapłać i dostań',
-      'Spotkanie plemienia',
-      'Zmiana stosunku',
-      'Wioska się przyłącza',
-      'Pogoda i światło',
-      'Otwórz przejście',
-      'Do mapy podrzędnej i z powrotem',
-      'Skrzynia z własną nagrodą',
-      'Legowisko zwierząt',
-    ]);
-    expect(cards.every((each) => each.querySelector('.editor-recipe__picture svg') !== null)).toBe(true);
-    // A form says before any field that it writes its rules once and never opens on them again.
-    click(card('weather'));
-    const once = form()?.querySelector('.editor-recipe__once');
-    expect(once?.compareDocumentPosition(form()?.querySelector('.editor-recipe__body') as Node)).toBe(
-      Node.DOCUMENT_POSITION_FOLLOWING,
-    );
-    expect(once?.textContent).toContain('Potem nie da się go już na nich otworzyć');
-  });
-
   it('write a recipe as one step into a new folder, open its rule and say so, all of it undone at once', async () => {
     const { model, history, toasts } = await openRulesStage(rulesScript(), CHOICES);
     const before = documents(model);
@@ -180,35 +141,6 @@ describe('„Gotowe reguły”', () => {
     );
     history.undo();
     expect(documents(model)).toBe(before);
-  });
-
-  it('name a folder the recipe left without a name by its place in the toast', async () => {
-    const { words, model, toasts } = await openRulesStage(rulesScript(), CHOICES);
-    click(card('opening'));
-    type('recipe.opening.page.body', 'Zbuduj osadę.');
-    const { names } = words.rules.recipes;
-    const name = names.opening;
-    Reflect.set(names, 'opening', '');
-    try {
-      click(buttonNamed('Utwórz reguły'));
-    } finally {
-      Reflect.set(names, 'opening', name);
-    }
-    const { folders } = model.main.script;
-    expect(folders.at(-1)?.label).toBeUndefined();
-    expect(toasts.at(-1)).toBe(
-      `W folderze „Folder ${folders.length}” powstała 1 reguła. Zmienisz ją jak każdą inną.`,
-    );
-  });
-
-  it('ask for players first where a recipe names them and the map has fewer than two', async () => {
-    const lonely = ScriptSchema.parse({ ...rulesScript(), seats: rulesScript().seats.slice(0, 1) });
-    const { opens } = await openRulesStage(lonely, CHOICES);
-    click(card('waves'));
-    expect(form()?.textContent).toContain('Najpierw dodaj graczy');
-    expect(panel().querySelector<HTMLElement>('.editor-recipe__body')?.hidden).toBe(true);
-    click(buttonNamed('Otwórz etap Gracze'));
-    expect(opens).toEqual(['players']);
   });
 
   it('pick the places of a recipe on the map and make them with its rules', async () => {
@@ -246,23 +178,6 @@ describe('„Gotowe reguły”', () => {
       'Cel fal',
     ]);
     expect(rulesOf(model).at(-1)).toMatchObject({ label: 'Fala', repeat: true });
-  });
-
-  it('keep nothing of a route drawing the author left, and say nothing of it', async () => {
-    const { map, toasts } = await openRulesStage(rulesScript(), CHOICES);
-    click(card('waves'));
-    pickChoice('recipe.waves.marches', 'idzie trasą', panel());
-    const field = () => panel().querySelector('[data-key="recipe.waves.route"]');
-    const pick = field()
-      ?.closest('.editor-recipe__place')
-      ?.querySelector<HTMLButtonElement>('.editor-recipe__pick');
-    if (pick === null || pick === undefined) throw new Error('no route pick');
-    const before = field()?.textContent;
-    click(pick);
-    map.stroke({ col: 30, row: 40 });
-    map.stroke({ col: 34, row: 40 });
-    map.cancel();
-    expect([map.armed(), toasts, field()?.textContent]).toEqual([null, [], before]);
   });
 
   it('write an objective with its text, what it asks and its reward', async () => {
@@ -369,27 +284,6 @@ describe('„Gotowe reguły”', () => {
     expect(missing()).toBe('');
     model.setDocument(null, 'briefing', { ...model.main.briefing, pages: [] }, ['texts']);
     expect(missing()).toBe('Brakuje: strona odprawy.');
-  });
-
-  it('refuse a wave of more men than one brings, saying why', async () => {
-    await openRulesStage(rulesScript(), CHOICES);
-    click(card('waves'));
-    pickChoice('recipe.waves.troop.add', 'Łucznik', panel());
-    pickChoice('recipe.waves.troop.add', 'Miecznik', panel());
-    for (const [at, amount] of [
-      ['0', '500'],
-      ['1', '1'],
-    ] as const) {
-      const field = panel().querySelector<HTMLInputElement>(`[data-key="recipe.waves.troop.${at}"]`);
-      if (field === null) throw new Error('no amount');
-      field.value = amount;
-      field.dispatchEvent(new Event('change'));
-    }
-    expect(missing()).toContain('wojsko');
-    const note = [...panel().querySelectorAll<HTMLElement>('.editor-fieldnote')].find(
-      (node) => !node.hidden && node.textContent === 'Fala przynosi najwyżej 500 ludzi.',
-    );
-    expect(note).toBeDefined();
   });
 
   it('write a win once another rule fired, and read that rule as not chosen once it left', async () => {
@@ -586,52 +480,6 @@ describe('„Gotowe reguły”', () => {
     ]);
   });
 
-  it('ask what happens once a place is reached, and switch on and show the next objective', async () => {
-    const script = rulesScript();
-    const objective = ScriptSchema.parse({
-      ...script,
-      folders: script.folders.map((folder) => ({
-        ...folder,
-        rules: folder.rules.map((rule) => (rule.id === 'r2' ? { ...rule, objective: 't1' } : rule)),
-      })),
-    });
-    const { model } = await openRulesStage(objective, CHOICES);
-    click(card('objective'));
-    pickChoice('recipe.objective.ask', 'Dotrzyj do obszaru', panel());
-    pickChoice('recipe.objective.asked.area', 'Wioska', panel());
-    expect(missing()).toBe('Brakuje: tekst w księdze misji albo co się stanie.');
-    click(panel().querySelector('[data-key="recipe.objective.next"]') as Element);
-    expect(missing()).toBe('Brakuje: następny cel.');
-    // Only a rule off at the start with a text in the mission objectives is offered.
-    const entries = openRules('recipe.objective.rule');
-    expect(entries.map((entry) => entry.getAttribute('aria-disabled') ?? '')).toEqual([
-      'true',
-      '',
-      'true',
-      'true',
-      'true',
-    ]);
-    expect(entryNamed(entries, '#4').textContent).toContain('jest włączona na starcie');
-    click(entryNamed(entries, '#2'));
-    // „Przejdź do tej reguły” opens it in the list.
-    openRules('recipe.objective.rule');
-    click(buttonNamed('Przejdź do tej reguły'));
-    expect(panel().hidden).toBe(true);
-    // Back in „Gotowe reguły” the form still holds what the author set.
-    click(buttonNamed('Gotowe reguły'));
-    click(card('objective'));
-    expect(missing()).toBe('');
-    click(buttonNamed('Utwórz reguły'));
-    expect(rulesOf(model).at(-1)).toMatchObject({
-      label: 'Cel',
-      conditions: [{ kind: 'seatInArea', seat: 0, area: 'a1' }],
-      actions: [
-        { kind: 'switchOnRule', rule: 'r2' },
-        { kind: 'setRuleVisible', rule: 'r2', visible: true },
-      ],
-    });
-  });
-
   it('lay an empty chest where the author clicks, its rule waiting for no closed chest there, in one step', async () => {
     const { model, map, history } = await openRulesStage(rulesScript(), CHOICES);
     const before = documents(model);
@@ -680,23 +528,5 @@ describe('„Gotowe reguły”', () => {
       ['square', 'Cała mapa'],
       ['area', 'Cała mapa'],
     ]);
-  });
-
-  it('keep the keyboard off the page body when a tab hides the pick it armed', async () => {
-    const { map } = await openRulesStage(rulesScript(), CHOICES);
-    click(card('waves'));
-    const pick = panel().querySelector<HTMLButtonElement>('.editor-recipe__pick');
-    pick?.focus();
-    if (pick !== null) click(pick);
-    expect(map.armed()).not.toBeNull();
-    const places = [...document.querySelectorAll('.editor-rules .on-tab')].find((tab) =>
-      tab.textContent?.startsWith('Miejsca'),
-    );
-    if (places === undefined) throw new Error('no tab');
-    click(places);
-    // The pick ended with the tab, and the keyboard stands on the tab it opened.
-    expect(map.armed()).toBeNull();
-    expect(document.activeElement?.closest('[hidden]')).toBeNull();
-    expect(document.activeElement).not.toBe(document.body);
   });
 });

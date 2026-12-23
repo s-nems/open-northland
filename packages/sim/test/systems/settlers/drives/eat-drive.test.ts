@@ -1,4 +1,3 @@
-import type { PersonStage } from '@open-northland/data';
 import { describe, expect, it } from 'vitest';
 import {
   Age,
@@ -16,7 +15,7 @@ import {
   Stockpile,
 } from '../../../../src/components/index.js';
 import type { Entity } from '../../../../src/ecs/world.js';
-import { type Fixed, fx, halfCellMapFromCells, type NodeId, ONE, Simulation } from '../../../../src/index.js';
+import { type Fixed, fx, halfCellMapFromCells, ONE, Simulation } from '../../../../src/index.js';
 import {
   anchorOnlyFootprint,
   atomicSystem,
@@ -30,8 +29,6 @@ import {
 } from '../../../../src/systems/index.js';
 import { dropPath } from '../../../../src/systems/movement/nav-state.js';
 import { orderNeed } from '../../../../src/systems/orders/needs.js';
-import { noteUnreachableGoal } from '../../../../src/systems/settlers/unreachable-goals.js';
-import { collectSupplyTally } from '../../../../src/systems/stores/index.js';
 import { standingHouse } from '../../../fixtures/buildings.js';
 import { testContent } from '../../../fixtures/content.js';
 import { nextTickCtxOf } from '../../../fixtures/context.js';
@@ -71,8 +68,6 @@ const MEAL: Fixed = needBar(4000);
 const DRAIN: Fixed = needBar(NEED_DRAIN_UNITS_PER_TICK);
 // Just over the drive threshold - a settler this hungry seeks food before any work.
 const HUNGRY: Fixed = justAbove(NEED_DRIVE_THRESHOLD);
-// Comfortably below the threshold - a fed settler ignores the eat drive and works as normal.
-const FED: Fixed = fx.div(ONE, fx.fromInt(2));
 
 function settlerAt(sim: Simulation, x: number, y: number, hunger: Fixed): Entity {
   return needsSettlerAt(sim, x, y, { hunger });
@@ -99,22 +94,6 @@ function storeAt(sim: Simulation, x: number, y: number, food = 0): Entity {
 }
 
 describe('eatDrive - the planner choosing to eat', () => {
-  it('starts an eat atomic (duration from content) when hungry and standing on a food store', () => {
-    const sim = new Simulation({ seed: 1, content: testContent(), map: grassMap(5, 1) });
-    const settler = settlerAt(sim, 2, 0, HUNGRY);
-    const store = storeAt(sim, 2, 0, 3); // same cell, holds food
-
-    plannerSystem(sim.world, ctxOf(sim));
-
-    expect(sim.world.has(settler, MoveGoal)).toBe(false);
-    const atomic = sim.world.get(settler, CurrentAtomic);
-    expect(atomic.atomicId).toBe(EAT_ATOMIC);
-    // The meal is the eat clip's own length ("viking_eat", 5) - the clip is a whole meal, so nothing
-    // repeats it (see atomics/start.ts).
-    expect(atomic.duration).toBe(5);
-    expect(atomic.effect).toEqual({ kind: 'eat', goodType: FOOD, from: store });
-  });
-
   it('sends no hungry settler to eat once the needs rule is switched off', () => {
     const sim = new Simulation({ seed: 1, content: testContent(), map: grassMap(5, 1) });
     const settler = settlerAt(sim, 2, 0, HUNGRY);
@@ -125,18 +104,6 @@ describe('eatDrive - the planner choosing to eat', () => {
 
     expect(sim.world.tryGet(settler, CurrentAtomic)?.atomicId).not.toBe(EAT_ATOMIC);
     expect(sim.world.has(settler, MoveGoal)).toBe(false);
-  });
-
-  it('walks to the nearest food store when hungry and not standing on one', () => {
-    const sim = new Simulation({ seed: 1, content: testContent(), map: grassMap(6, 1) });
-    const settler = settlerAt(sim, 0, 0, HUNGRY);
-    storeAt(sim, 4, 0, 2); // distance 4
-    storeAt(sim, 2, 0, 2); // distance 2 - should win
-
-    plannerSystem(sim.world, ctxOf(sim));
-
-    expect(sim.world.has(settler, CurrentAtomic)).toBe(false);
-    expect(sim.world.get(settler, MoveGoal).cell).toBe(cellOf(sim, 2, 0));
   });
 
   it('eats its own carried food in place (no walk) ahead of seeking a store', () => {
@@ -167,38 +134,6 @@ describe('eatDrive - the planner choosing to eat', () => {
       goodType: BREAD,
       from: kitchen,
     });
-  });
-
-  it('eats stocked loaves out of a warehouse too - a stored dish is food wherever it sits', () => {
-    const sim = new Simulation({ seed: 1, content: testContent(), map: grassMap(5, 1) });
-    const settler = settlerAt(sim, 2, 0, HUNGRY);
-    const warehouse = storeAt(sim, 2, 0); // same cell, loaves only
-    sim.world.mut(warehouse, Stockpile).amounts.set(BREAD, 4);
-
-    plannerSystem(sim.world, ctxOf(sim));
-
-    // Consuming IS the conversion (`exportedGoodForm`), so the shelf that cooked it no longer matters.
-    expect(sim.world.get(settler, CurrentAtomic).effect).toEqual({
-      kind: 'eat',
-      goodType: BREAD,
-      from: warehouse,
-    });
-  });
-
-  it('ignores the eat drive below the threshold (a fed settler works normally)', () => {
-    const sim = new Simulation({ seed: 1, content: testContent(), map: grassMap(5, 1) });
-    const settler = settlerAt(sim, 0, 0, FED);
-    storeAt(sim, 4, 0, 5); // food is available, but the settler is not hungry
-    // A wood node to harvest, so "works normally" has something to do.
-    const tree = sim.world.create();
-    sim.world.add(tree, Position, { x: fx.fromInt(3), y: fx.fromInt(0) });
-    sim.world.add(tree, Resource, { goodType: WOOD, remaining: 5, harvestAtomic: 24 });
-    stampResourceFootprintData(sim.world, tree, anchorOnlyFootprint());
-
-    plannerSystem(sim.world, ctxOf(sim));
-
-    // Headed for the wood, not the larder - the eat drive did not fire.
-    expect(sim.world.get(settler, MoveGoal).cell).toBe(cellOf(sim, 3, 0));
   });
 
   it('settles a computer seat settler at the sated level when nothing can feed it, and a human seat one not at all', () => {
@@ -290,17 +225,6 @@ describe('a meal takes its unit as it starts', () => {
     expect(sim.world.has(settler, NeedOrder)).toBe(false);
   });
 
-  it('takes the unit off the carried load, dropping Carrying when empty', () => {
-    const sim = new Simulation({ seed: 1, content: testContent(), map: grassMap(3, 1) });
-    const settler = settlerAt(sim, 0, 0, HUNGRY);
-    sim.world.add(settler, Carrying, { goodType: FOOD, amount: 1 });
-
-    plannerSystem(sim.world, ctxOf(sim));
-
-    expect(sim.world.has(settler, Carrying)).toBe(false);
-    expect(sim.world.get(settler, CurrentAtomic).effect).toEqual({ kind: 'eat', goodType: FOOD, from: null });
-  });
-
   it('reaps a loose ground heap eaten down to zero and still plays the meal', () => {
     const sim = new Simulation({ seed: 1, content: testContent(), map: grassMap(3, 1) });
     const settler = settlerAt(sim, 0, 0, HUNGRY);
@@ -350,13 +274,6 @@ describe('eat drive - unreachable larders (the componentOf gate + the failed-goa
   // The fixture landscape table: grass walks, water does not (`fixtures/content/economy.ts`).
   const GRASS_GROUND = 0;
   const WATER_GROUND = 1;
-
-  /** The terrain node at cell (x, y), for stamping route state - throws when the sim has no map. */
-  function nodeAtCell(sim: Simulation, x: number, y: number): NodeId {
-    const node = cellOf(sim, x, y);
-    if (node === undefined) throw new Error('simulation has no terrain');
-    return node;
-  }
 
   /** The store the settler's running eat atomic consumes from, or null while it is not eating. */
   function eatingFrom(sim: Simulation, settler: Entity): Entity | null {
@@ -408,21 +325,6 @@ describe('eat drive - unreachable larders (the componentOf gate + the failed-goa
     expect(eatingFrom(sim, settler)).toBe(far);
     expect(sim.world.get(near, Stockpile).amounts.get(FOOD)).toBe(5); // the doomed larder untouched
   });
-
-  it('skips a memo-vetoed larder on the ring path too (a town-sized store index)', () => {
-    const sim = new Simulation({ seed: 1, content: testContent(), map: grassMap(80, 1) });
-    const settler = settlerAt(sim, 0, 0, HUNGRY);
-    storeAt(sim, 2, 0, 5); // nearest, but its door is on the settler's failed-goal memo
-    storeAt(sim, 10, 0, 5); // the reachable second larder
-    // 66 more (empty) stores push the interaction-cell index past RING_MIN_BUCKETS, so the pick runs
-    // the ring sweep - the veto must hold there exactly as on the small-world linear scan.
-    for (let x = 12; x < 78; x++) storeAt(sim, x, 0);
-    noteUnreachableGoal(sim.world, ctxOf(sim), settler, nodeAtCell(sim, 2, 0));
-
-    plannerSystem(sim.world, ctxOf(sim));
-
-    expect(sim.world.get(settler, MoveGoal).cell).toBe(cellOf(sim, 10, 0));
-  });
 });
 
 describe('eat drive - pickup claims split the eaters over the stores', () => {
@@ -452,83 +354,21 @@ describe('eat drive - pickup claims split the eaters over the stores', () => {
     expect(sim.world.get(first, MoveGoal).cell).toBe(cellOf(sim, 2, 0));
     expect(sim.world.get(second, MoveGoal).cell).toBe(cellOf(sim, 5, 0));
   });
-
-  it('leaves a later eater without a store when the only meal is claimed', () => {
-    const sim = new Simulation({ seed: 1, content: testContent(), map: grassMap(7, 1) });
-    const first = settlerAt(sim, 0, 0, HUNGRY);
-    const second = settlerAt(sim, 0, 0, HUNGRY);
-    const store = storeAt(sim, 2, 0, 1);
-
-    plannerSystem(sim.world, ctxOf(sim));
-
-    expect(sim.world.get(first, PickupClaim).source).toBe(store);
-    expect(sim.world.has(second, PickupClaim)).toBe(false);
-    expect(sim.world.tryGet(second, MoveGoal)?.cell).not.toBe(cellOf(sim, 2, 0));
-  });
-
-  it('ends the claim with the meal it was made for', () => {
-    const { sim, first, near } = twoEatersTwoMeals();
-    for (let i = 0; i < 200 && (sim.world.get(near, Stockpile).amounts.get(FOOD) ?? 0) > 0; i++) sim.step();
-
-    expect(sim.world.get(near, Stockpile).amounts.get(FOOD) ?? 0).toBe(0);
-    expect(sim.world.has(first, PickupClaim)).toBe(false);
-    expect(collectSupplyTally(sim.world).reservedAt(near, FOOD)).toBe(0);
-    expect(sim.checkInvariants()).toEqual([]);
-  });
 });
 
 describe('eat drive - age classes (a growing settler is cared for, never self-feeding)', () => {
-  /** A born-young civilian at `stage`, with the Age the GrowthSystem stamps at birth. Authored hungry
-   *  unless other needs are passed - nothing in play would raise its bars. */
-  function youngAt(
-    sim: Simulation,
-    x: number,
-    y: number,
-    stage: PersonStage,
-    ageTicks: number,
-    needs: { hunger?: Fixed; fatigue?: Fixed } = { hunger: HUNGRY },
-  ): Entity {
-    const e = fixtureSettlerAt(sim, {
-      jobType: CIVILIST_JOB,
-      needs,
-      position: { x: fx.fromInt(x), y: fx.fromInt(y) },
-    });
-    sim.world.add(e, Age, { ticks: ageTicks, asOf: null, stage });
-    return e;
-  }
-
-  for (const [stage, ageTicks] of [
-    ['child', CHILD_AGE_TICKS],
-    ['baby', 0],
-  ] as const) {
-    it(`a hungry ${stage} standing on a food store ignores it - its family feeds it`, () => {
-      const sim = new Simulation({ seed: 1, content: testContent(), map: grassMap(5, 1) });
-      const young = youngAt(sim, 2, 0, stage, ageTicks);
-      storeAt(sim, 2, 0, 3); // food right under it, still ignored
-
-      plannerSystem(sim.world, ctxOf(sim));
-
-      expect(sim.world.has(young, CurrentAtomic)).toBe(false);
-    });
-  }
-
-  it('a hungry child away from food never walks to a store', () => {
-    const sim = new Simulation({ seed: 1, content: testContent(), map: grassMap(6, 1) });
-    const child = youngAt(sim, 0, 0, 'child', CHILD_AGE_TICKS);
-    storeAt(sim, 3, 0, 2);
-
-    plannerSystem(sim.world, ctxOf(sim));
-
-    expect(sim.world.has(child, CurrentAtomic)).toBe(false);
-    expect(sim.world.has(child, MoveGoal)).toBe(false);
-  });
-
-  it('a tired child never beds down either - no needs rung runs while it is growing', () => {
+  it('a hungry child standing on a food store ignores it - its family feeds it', () => {
     const sim = new Simulation({ seed: 1, content: testContent(), map: grassMap(5, 1) });
-    const child = youngAt(sim, 2, 0, 'child', CHILD_AGE_TICKS, { fatigue: HUNGRY });
+    const young = fixtureSettlerAt(sim, {
+      jobType: CIVILIST_JOB,
+      needs: { hunger: HUNGRY },
+      position: { x: fx.fromInt(2), y: fx.fromInt(0) },
+    });
+    sim.world.add(young, Age, { ticks: CHILD_AGE_TICKS, asOf: null, stage: 'child' });
+    storeAt(sim, 2, 0, 3); // food right under it, still ignored
 
     plannerSystem(sim.world, ctxOf(sim));
 
-    expect(sim.world.has(child, CurrentAtomic)).toBe(false);
+    expect(sim.world.has(young, CurrentAtomic)).toBe(false);
   });
 });

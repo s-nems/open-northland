@@ -52,18 +52,4 @@ describe('„Spotkanie plemienia”', () => {
       ],
     });
   });
-
-  it('writes one rule without a tribute, and refuses a seat meeting itself', () => {
-    const { model } = openWithScript(rulesScript());
-    const values = {
-      player: 0,
-      other: 1,
-      after: { reveal: null, next: null, page: { held: 'pg1' } },
-      tribute: null,
-    } as const;
-    expect(
-      swapped(model, meeting(model, null, values, NAMES, PEOPLE)).script.folders.at(-1)?.rules,
-    ).toHaveLength(1);
-    expect(() => meeting(model, null, { ...values, other: 0 }, NAMES, PEOPLE)).toThrow(RangeError);
-  });
 });

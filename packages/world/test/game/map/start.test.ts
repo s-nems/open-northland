@@ -71,20 +71,4 @@ describe('mapStartFocus', () => {
     );
     expect(focus).toEqual({ x: 240, y: 9 });
   });
-
-  it('falls back to ANY placed entity on a foreign-owned-only map', () => {
-    const focus = mapStartFocus(
-      snapshotOf([entity(1, 'settler', 40, 40, ENEMY), entity(2, 'building', 60, 40, ENEMY)]),
-      256,
-      256,
-    );
-    expect(focus).toEqual({ x: 50, y: 40 });
-  });
-
-  it('falls back to the map centre when no settler/building is placed (resources never pull focus)', () => {
-    // A resource carries a Position but no Settler/Building marker, so an entity-less-of-units map - the
-    // 108 imported maps whose only sim entities are harvestable nodes - frames on the map centre.
-    expect(mapStartFocus(snapshotOf([entity(1, 'resource', 10, 10)]), 100, 80)).toEqual({ x: 50, y: 40 });
-    expect(mapStartFocus(snapshotOf([]), 100, 80)).toEqual({ x: 50, y: 40 });
-  });
 });

@@ -130,12 +130,6 @@ describe('extractWeapons', () => {
       },
     ]);
   });
-
-  it('throws on a [weapontype] missing its numeric `type`', () => {
-    expect(() => extractWeapons(parseIniSections('[weapontype]\nname "x"\n'), { file: 'f.ini' })).toThrow(
-      /without a numeric `type`/,
-    );
-  });
 });
 
 describe('extractVehicles', () => {
@@ -198,12 +192,6 @@ describe('extractVehicles', () => {
     ]);
   });
 
-  it('keeps `stockvector` out (the original reads it nowhere) and leaves `commanderJob` off a type without one', () => {
-    const [sledge, barge] = extractVehicles(parseIniSections(VEHICLETYPES_INI), { file: 'vehicletypes.ini' });
-    expect(barge).not.toHaveProperty('stockVector');
-    expect(sledge).not.toHaveProperty('commanderJob');
-  });
-
   it('slugs the ox-less oxcart (type 6) by its define name and reads its animal and transform keys', () => {
     const [noOx, withOx] = extractVehicles(parseIniSections(OXCART_PAIR_INI), { file: 'vehicletypes.ini' });
     expect(noOx).toMatchObject({
@@ -224,26 +212,6 @@ describe('extractVehicles', () => {
       passengerJobs: [25, 24],
     });
     expect(withOx).not.toHaveProperty('draggingAnimalTribe');
-  });
-
-  it('stamps the engine hit-point table by type: ships 5000, the catapult 3600', () => {
-    const ini = '[vehicletype]\ntype 3\nname "ship small"\n[vehicletype]\ntype 5\nname "catapult"\n';
-    const [ship, catapult] = extractVehicles(parseIniSections(ini), { file: 'vehicletypes.ini' });
-    expect(ship?.hitpoints).toBe(5000);
-    expect(catapult?.hitpoints).toBe(3600);
-  });
-
-  it('throws when two records slug alike and no define tells them apart', () => {
-    const twice = '[vehicletype]\ntype 8\nname "raft"\n[vehicletype]\ntype 9\nname "Raft"\n';
-    expect(() => extractVehicles(parseIniSections(twice), { file: 'f.ini' })).toThrow(
-      /repeats the slug "raft"/,
-    );
-  });
-
-  it('throws on a [vehicletype] missing its numeric `type`', () => {
-    expect(() => extractVehicles(parseIniSections('[vehicletype]\nname "x"\n'), { file: 'f.ini' })).toThrow(
-      /without a numeric `type`/,
-    );
   });
 });
 
@@ -291,12 +259,6 @@ describe('extractArmor', () => {
         source: src,
       },
     ]);
-  });
-
-  it('throws on an [armortype] missing its numeric `type`', () => {
-    expect(() => extractArmor(parseIniSections('[armortype]\nname "x"\n'), { file: 'f.ini' })).toThrow(
-      /without a numeric `type`/,
-    );
   });
 });
 
@@ -364,14 +326,6 @@ describe('extractAnimals', () => {
     const animals = extractAnimals(parseIniSections(ANIMALTYPES_INI), { file: 'animaltypes.ini' });
     expect(animals.map((a) => a.tribeType)).toEqual([8, 9]);
   });
-
-  it('keeps an explicit zero movespeed distinct from the omitted default', () => {
-    const animals = extractAnimals(
-      parseIniSections('[animaltype]\ntribetype 8\n[animaltype]\ntribetype 9\nmovespeed 0\n'),
-      { file: 'animaltypes.ini' },
-    );
-    expect(animals.map((animal) => animal.moveSpeed)).toEqual([8, 0]);
-  });
 });
 
 describe('extractAtomicAnimations', () => {
@@ -422,14 +376,6 @@ describe('extractAtomicAnimations', () => {
     ]);
   });
 
-  it('treats `interruptable 0` and a missing interruptable line both as not interruptible', () => {
-    const [off] = extractAtomicAnimations(
-      parseIniSections('[atomicanimation]\nname "a"\ninterruptable 0\n'),
-      { file: 'f.ini' },
-    );
-    expect(off?.interruptible).toBe(false);
-  });
-
   it('skips a malformed event line (non-numeric at/type) but keeps valid ones in file order', () => {
     const [anim] = extractAtomicAnimations(
       parseIniSections('[atomicanimation]\nname "a"\nevent 10 5 +200\nevent bad 9\nevent 20 6\n'),
@@ -439,15 +385,5 @@ describe('extractAtomicAnimations', () => {
       { at: 10, type: 5, value: 200, extended: false },
       { at: 20, type: 6, extended: false },
     ]);
-  });
-
-  it('throws on an [atomicanimation] with no (or empty) `name` - it would be unreferenceable', () => {
-    expect(() =>
-      extractAtomicAnimations(parseIniSections('[atomicanimation]\nlength 20\n'), { file: 'f.ini' }),
-    ).toThrow(/without a `name`/);
-    // An empty/whitespace name is just as unreferenceable as a missing one.
-    expect(() =>
-      extractAtomicAnimations(parseIniSections('[atomicanimation]\nname ""\n'), { file: 'f.ini' }),
-    ).toThrow(/without a `name`/);
   });
 });

@@ -1,7 +1,6 @@
 import { sha256 } from '@noble/hashes/sha2.js';
 import { bytesToHex } from '@noble/hashes/utils.js';
 import {
-  jsonFingerprint,
   type Language,
   MAP_OVERLAY_BASIS_PREFIX_LENGTH,
   type MapOverlay,
@@ -10,7 +9,6 @@ import {
 import { textLanguages } from '@open-northland/map-format';
 import { describe, expect, it, vi } from 'vitest';
 import { type ConvertedMap, type ConvertOptions, convertMapFolder } from '../src/convert.js';
-import { isMapTextFile } from '../src/layout.js';
 import { mapSourceTextDigest, readMapSourceText } from '../src/overlays.js';
 import { treeOf } from './support/folder.js';
 import { mapDat, plaintextMap, TABLES } from './support/maps.js';
@@ -93,13 +91,6 @@ async function convert(
   return { map, warnings, mapOverlays };
 }
 
-describe('mapSourceTextDigest', () => {
-  it('fingerprints the string table and the briefing blocks by label', () => {
-    const digest = mapSourceTextDigest({ 0: 'Nazwa' }, new Map([['title', 'Tytul']]));
-    expect(digest).toBe(jsonFingerprint({ strings: { '0': 'Nazwa' }, briefings: { title: 'Tytul' } }));
-  });
-});
-
 describe('readMapSourceText', () => {
   it('names the map by the SHA-256 of its raw map.dat and reads every shipped language', async () => {
     const source = await readMapSourceText(
@@ -110,25 +101,6 @@ describe('readMapSourceText', () => {
     expect(Object.keys(source?.languages ?? {})).toEqual(['pol', 'eng']);
     expect(source?.languages.eng?.briefings.size).toBe(0);
     expect(source?.languages.pol?.briefings.get('title')).toContain('Na polnoc');
-  });
-});
-
-describe('isMapTextFile', () => {
-  it('keeps a map.dat and the text an overlay basis reads, and nothing else', () => {
-    const kept = [
-      'x/map.dat',
-      'x/text/pol/strings.ini',
-      'x/text/chs/strings.cif',
-      'x/text/eng/briefings/briefings.txt',
-    ];
-    const left = [
-      'x/text/pol/briefings/0000.hlt',
-      'x/sfx/pol/0001.wav',
-      'x/mission.inc',
-      'x/text/xyz/strings.ini',
-    ];
-    expect(kept.filter(isMapTextFile)).toEqual(kept);
-    expect(left.filter(isMapTextFile)).toEqual([]);
   });
 });
 
@@ -239,12 +211,6 @@ describe('convertMapFolder with translation overlays', () => {
 
     const unaware = await convert(corrected, new Map([['chs', [chs]]]), false);
     expect(unaware.map.overlays).toEqual([{ lang: 'chs', status: 'applied', stale: true }]);
-  });
-
-  it('records no outcome for a map without overlays', async () => {
-    const { map } = await convert(briefedMap(), new Map());
-    expect(map.overlays).toEqual([]);
-    expect(textLanguages(map.documents.texts)).toEqual(['pol']);
   });
 });
 

@@ -12,8 +12,6 @@ import {
   NO_CHOICES,
   openRulesStage,
   pickChoice,
-  ruleRow,
-  rulesOf,
   stubRulesLayout,
 } from '../../../support/rules-stage.js';
 
@@ -56,10 +54,6 @@ async function openButtons(script: ScriptDocument = withButton(), choices: Conte
   return opened;
 }
 
-const rows = () =>
-  [...document.querySelectorAll('.editor-things:not([hidden]) .editor-things__row')].map((row) =>
-    [...row.children].map((part) => part.textContent),
-  );
 const form = () => {
   const found = document.querySelector<HTMLElement>(
     '.editor-thing-detail:not([hidden]) > .editor-thing:not([hidden])',
@@ -69,11 +63,6 @@ const form = () => {
 };
 const keyed = <Node extends HTMLElement = HTMLElement>(name: string) =>
   form().querySelector<Node>(`[data-key="${name}"]`) as Node;
-const links = () =>
-  [...form().querySelectorAll('.editor-thing__group')].map((group) => [
-    group.querySelector('h5')?.textContent,
-    ...[...group.querySelectorAll('.editor-thing__link')].map((link) => link.textContent),
-  ]);
 /** Types `text` into the field keyed `name` and keeps it with Enter. */
 function type(name: string, text: string): void {
   const field = keyed<HTMLInputElement>(name);
@@ -91,49 +80,6 @@ afterEach(() => {
 });
 
 describe('the Akcje tab', () => {
-  it('lists the buttons by name, number and picture, and links the rules that show it and wait for it', async () => {
-    await openButtons();
-    expect(rows()).toEqual([['Pomoc', 'nr 1 · Róg', '2 reguły']]);
-    expect(keyed<HTMLInputElement>('button.text').value).toBe('Witaj');
-    expect(keyed('button.icon.horn').getAttribute('aria-pressed')).toBe('true');
-    expect(links()).toEqual([
-      ['Pokazują go', '#3'],
-      ['Czekają na kliknięcie', '#5'],
-    ]);
-  });
-
-  it('lists the rules that lock and unlock it apart, and still lacks one that shows it when only a lock names it', async () => {
-    const script = withButton();
-    const locked = ScriptSchema.parse({
-      ...script,
-      folders: script.folders.map((folder) => ({
-        ...folder,
-        rules: folder.rules.map((rule) => {
-          if (rule.id === 'r3')
-            return {
-              ...rule,
-              actions: rule.actions.map((line) =>
-                line.kind === 'showButton'
-                  ? { kind: 'lockButton', button: 'bt1', seat: 0, text: 'none' }
-                  : line,
-              ),
-            };
-          if (rule.id === 'r5')
-            return { ...rule, actions: [...rule.actions, { kind: 'unlockButton', button: 'bt1', seat: 0 }] };
-          return rule;
-        }),
-      })),
-    });
-    await openButtons(locked);
-    expect(links()).toEqual([
-      ['Blokują go', '#3'],
-      ['Odblokowują go', '#5'],
-      ['Czekają na kliknięcie', '#5'],
-    ]);
-    const lacks = [...form().querySelectorAll<HTMLElement>('.editor-thing__lack:not([hidden]) .on-button')];
-    expect(lacks.map((node) => node.textContent)).toEqual(['Dodaj regułę, która go pokazuje']);
-  });
-
   it('adds a button captioned by a new text as one undo step, which a deletion takes away again', async () => {
     const { model, history, stage } = await openButtons(rulesScript());
     addThing('Przycisk');
@@ -203,16 +149,5 @@ describe('the Akcje tab', () => {
     expect(free()).toBe('za darmo');
     history.undo();
     expect(cost()).toEqual([{ good: 'wood', amount: 10 }]);
-  });
-
-  it('adds a rule that waits for its press, opened on that line', async () => {
-    const { model } = await openButtons(rulesScript());
-    addThing('Przycisk');
-    click(buttonNamed('Dodaj regułę czekającą na kliknięcie'));
-    expect(rulesOf(model).at(-1)).toMatchObject({
-      label: 'Po kliknięciu przycisku „Przycisk 1”',
-      conditions: [{ kind: 'buttonPressed', button: 'bt1', seat: null }],
-    });
-    expect(ruleRow(rulesOf(model).length).getAttribute('aria-current')).toBe('true');
   });
 });

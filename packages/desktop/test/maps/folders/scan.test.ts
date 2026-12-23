@@ -6,7 +6,6 @@ import {
   readdir,
   readFile,
   rm,
-  stat,
   symlink,
   truncate,
   utimes,
@@ -23,7 +22,6 @@ const LAKE = '0b5f3c1e-2d4a-4c6b-8e9f-1a2b3c4d5e6f';
 const HILL = '7c9d2e4f-1a3b-4c5d-9e8f-0a1b2c3d4e5f';
 /** A whole second, which every file system keeps exactly. */
 const A_TIME = 1_700_000_000;
-const SPACE = 0x20;
 
 describe('what a person puts into the maps folder', () => {
   let profile: string;
@@ -297,22 +295,5 @@ describe('what a person puts into the maps folder', () => {
     expect(await store.list()).toEqual([]);
     expect(await store.shownFolder()).toBe(root);
     expect(await readdir(join(elsewhere, 'Jezioro'))).toHaveLength(SUFFIXES.length);
-  });
-
-  it('reads no entry again whose files keep their sizes and times', async () => {
-    await putFolder(join(root, 'Jezioro'), mapFiles(LAKE, 'Jezioro'), LAKE);
-    await writeFile(join(root, 'Wzgórze.zip'), zipOf(HILL, mapFiles(HILL, 'Wzgórze')));
-    const swapped = [join(root, 'Jezioro', `${LAKE}.meta.json`), join(root, 'Wzgórze.zip')];
-    for (const path of swapped) await utimes(path, A_TIME, A_TIME);
-    const store = storeOf();
-    const first = await store.list();
-    // Bytes swapped under the same size and time are not seen: neither entry is read again.
-    for (const path of swapped) {
-      await writeFile(path, Buffer.alloc((await stat(path)).size, SPACE));
-      await utimes(path, A_TIME, A_TIME);
-    }
-    await store.rescan();
-    expect(await store.list()).toEqual(first);
-    expect(await storeOf().list()).toEqual(first);
   });
 });

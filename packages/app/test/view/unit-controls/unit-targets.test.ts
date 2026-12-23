@@ -124,28 +124,6 @@ describe('unit-controls targets over the renderer frame', () => {
     expect(targets.hasOwnedAt(310, 400)).toBe(false);
   });
 
-  it('hover excludes synthetic and enemy signposts and keeps the ungrown road fallback', () => {
-    const own = {
-      ...firstDrawn('settler', HUMAN_PLAYER),
-      kind: 'signpost',
-      x: 100,
-      y: 200,
-    } satisfies DrawItem;
-    const enemy = {
-      ...firstDrawn('settler', ENEMY_PLAYER),
-      kind: 'signpost',
-      x: 100,
-      y: 200,
-    } satisfies DrawItem;
-    expect(targetsOver([own]).hasSignpostAt(100, 200)).toBe(true);
-    expect(targetsOver([enemy]).hasSignpostAt(100, 200)).toBe(false);
-    expect(targetsOver([{ ...own, ref: -own.ref }]).hasSignpostAt(100, 200)).toBe(false);
-    expect(targetsOver([{ ...own, ghost: true }]).hasSignpostAt(100, 200)).toBe(false);
-    const road = { ...own, kind: 'roadsite' } satisfies DrawItem;
-    expect(targetsOver([road]).hasOwnedAt(109, 200)).toBe(true);
-    expect(targetsOver([road]).hasOwnedAt(110, 200)).toBe(false);
-  });
-
   it('splits the drawn frame into our units and the enemy, with nothing in both', () => {
     const targets = targetsOver(fullScene);
     const owned = targets.owned().map((t) => t.ref);
@@ -197,6 +175,59 @@ describe('unit-controls targets over the renderer frame', () => {
     expect(pickInRect(targets.owned('settler'), 95, 75, 105, 85)).toEqual([settler.ref]);
   });
 
+  it('picks wild game for the strike but never a person or claimed livestock', () => {
+    // Wildlife shares the Settler model and carries no `Person` and no owner: it is the only thing the
+    // "attack animal" order may reach.
+    const deer = {
+      id: 90_010,
+      components: { Settler: {}, Position: { x: 6 * ONE, y: 8 * ONE } },
+    };
+    const cow = {
+      id: 90_011,
+      components: {
+        Settler: {},
+        Livestock: {},
+        Owner: { player: HUMAN_PLAYER },
+        Position: { x: 7 * ONE, y: 8 * ONE },
+      },
+    };
+    snapshot = { ...snapshot, entities: [...snapshot.entities, deer, cow] };
+    const template = firstDrawn('settler', HUMAN_PLAYER);
+    const targets = targetsOver([...fullScene, { ...template, ref: deer.id }, { ...template, ref: cow.id }]);
+
+    expect(targets.wildlife().map((t) => t.ref)).toEqual([deer.id]);
+  });
+
+  it('leaves `cannotbeattacked` fauna out of the strike, so the click falls through', () => {
+    // Mock tribe ids: only the `animalCannotBeAttacked` stub below gives them meaning.
+    const STRIKABLE_TRIBE = 9;
+    const IMMUNE_TRIBE = 40;
+    const deer = {
+      id: 90_012,
+      components: { Settler: { tribe: STRIKABLE_TRIBE }, Position: { x: 6 * ONE, y: 8 * ONE } },
+    };
+    const butterfly = {
+      id: 90_013,
+      components: { Settler: { tribe: IMMUNE_TRIBE }, Position: { x: 7 * ONE, y: 8 * ONE } },
+    };
+    snapshot = { ...snapshot, entities: [...snapshot.entities, deer, butterfly] };
+    const template = firstDrawn('settler', HUMAN_PLAYER);
+    const targets = createUnitTargets({
+      snapshot: () => snapshot,
+      viewer: fixedViewerSeat(HUMAN_PLAYER),
+      hostileToward: () => true,
+      animalCannotBeAttacked: (tribe) => tribe === IMMUNE_TRIBE,
+      drawnItems: () => [
+        { ...template, ref: deer.id },
+        { ...template, ref: butterfly.id },
+      ],
+      boundsOf: undefined,
+      pixelHitOf: undefined,
+    });
+
+    expect(targets.wildlife().map((t) => t.ref)).toEqual([deer.id]);
+  });
+
   it('drops a non-enemy stance holder from the attack set, so an ally click falls through', () => {
     const allied = targetsOver(fullScene, (owner) => owner !== ENEMY_PLAYER);
     expect(allied.enemies()).toEqual([]);
@@ -230,29 +261,6 @@ describe('unit-controls targets over the renderer frame', () => {
       pixelHitOf: undefined,
     });
     expect(observer.enemies({ neutralWalls: true })).toEqual([]);
-  });
-
-  it('hits an own palisade anywhere in its sprite box, gaps between the posts included', () => {
-    const own = {
-      id: 90_041,
-      components: {
-        Palisade: { gfxIndex: 691 },
-        Position: { x: 6 * ONE, y: 8 * ONE },
-        Owner: { player: HUMAN_PLAYER },
-      },
-    };
-    snapshot = { ...snapshot, entities: [...snapshot.entities, own] };
-    const wall = { ref: own.id, kind: 'palisade', x: 200, y: 300, depth: 300 } satisfies DrawItem;
-    const targets = createUnitTargets({
-      snapshot: () => snapshot,
-      viewer: fixedViewerSeat(HUMAN_PLAYER),
-      hostileToward: () => true,
-      animalCannotBeAttacked: () => false,
-      drawnItems: () => [wall],
-      boundsOf: () => ({ minX: 180, maxX: 220, minY: 230, maxY: 305 }),
-      pixelHitOf: () => false,
-    });
-    expect(pickTopAt(targets.owned('palisade'), 205, 280)).toBe(own.id);
   });
 
   it('reaches only what the frame drew - a culled unit is not clickable', () => {
@@ -291,55 +299,6 @@ describe('unit-controls targets over the renderer frame', () => {
       chest: 90_031,
       pile: { ref: 90_032, goodType: 7 },
     });
-  });
-
-  it("reads only the retained resources whose sprite may reach the point, not the map's", () => {
-    const SPREAD = 2000;
-    const FAR_TILES = 100;
-    const resources = Array.from({ length: SPREAD }, (_, i) => ({
-      id: 100_000 + i,
-      components: {
-        Position: { x: (i % FAR_TILES) * 4 * ONE, y: Math.floor(i / FAR_TILES) * 4 * ONE },
-        LandscapeResource: { id: 10 },
-        Resource: { goodType: 5 },
-      },
-    }));
-    snapshot = snapshotOf(resources);
-    let asked = 0;
-    const targets = targetsOver(
-      [],
-      () => true,
-      () => {
-        asked++;
-        return true;
-      },
-    );
-
-    expect(targets.pointHits(0, 0).resource).toEqual({ ref: 100_000, goodType: 5 });
-    expect(asked).toBeLessThan(SPREAD / 10);
-  });
-
-  it('exposes visible resource nodes as right-click targets', () => {
-    const resource = {
-      ref: 90_020,
-      kind: 'resource',
-      x: 120,
-      y: 80,
-      depth: 80,
-      goodType: 4,
-    } satisfies DrawItem;
-
-    expect(targetsOver([resource]).resources()).toEqual([
-      {
-        ref: resource.ref,
-        x: resource.x,
-        y: resource.y,
-        kind: 'resource',
-        box: undefined,
-        goodType: resource.goodType,
-      },
-    ]);
-    expect(targetsOver([{ ...resource, ghost: true }]).resources()).toEqual([]);
   });
 
   it('projects retained map resources that are absent from the entity draw list', () => {
@@ -542,59 +501,6 @@ describe('unit-controls targets over the renderer frame', () => {
     expect(targets.ownedSettlersIn(new Set([animal.id]))).toEqual([]);
   });
 
-  it('picks wild game for the strike but never a person or claimed livestock', () => {
-    // Wildlife shares the Settler model and carries no `Person` and no owner: it is the only thing the
-    // "attack animal" order may reach.
-    const deer = {
-      id: 90_010,
-      components: { Settler: {}, Position: { x: 6 * ONE, y: 8 * ONE } },
-    };
-    const cow = {
-      id: 90_011,
-      components: {
-        Settler: {},
-        Livestock: {},
-        Owner: { player: HUMAN_PLAYER },
-        Position: { x: 7 * ONE, y: 8 * ONE },
-      },
-    };
-    snapshot = { ...snapshot, entities: [...snapshot.entities, deer, cow] };
-    const template = firstDrawn('settler', HUMAN_PLAYER);
-    const targets = targetsOver([...fullScene, { ...template, ref: deer.id }, { ...template, ref: cow.id }]);
-
-    expect(targets.wildlife().map((t) => t.ref)).toEqual([deer.id]);
-  });
-
-  it('leaves `cannotbeattacked` fauna out of the strike, so the click falls through', () => {
-    // Mock tribe ids: only the `animalCannotBeAttacked` stub below gives them meaning.
-    const STRIKABLE_TRIBE = 9;
-    const IMMUNE_TRIBE = 40;
-    const deer = {
-      id: 90_012,
-      components: { Settler: { tribe: STRIKABLE_TRIBE }, Position: { x: 6 * ONE, y: 8 * ONE } },
-    };
-    const butterfly = {
-      id: 90_013,
-      components: { Settler: { tribe: IMMUNE_TRIBE }, Position: { x: 7 * ONE, y: 8 * ONE } },
-    };
-    snapshot = { ...snapshot, entities: [...snapshot.entities, deer, butterfly] };
-    const template = firstDrawn('settler', HUMAN_PLAYER);
-    const targets = createUnitTargets({
-      snapshot: () => snapshot,
-      viewer: fixedViewerSeat(HUMAN_PLAYER),
-      hostileToward: () => true,
-      animalCannotBeAttacked: (tribe) => tribe === IMMUNE_TRIBE,
-      drawnItems: () => [
-        { ...template, ref: deer.id },
-        { ...template, ref: butterfly.id },
-      ],
-      boundsOf: undefined,
-      pixelHitOf: undefined,
-    });
-
-    expect(targets.wildlife().map((t) => t.ref)).toEqual([deer.id]);
-  });
-
   it('orders passengers from the mooring, including crew inside a carried vehicle, but not at sea', () => {
     const ship = 90060;
     const cart = 90061;
@@ -623,25 +529,6 @@ describe('unit-controls targets over the renderer frame', () => {
       ),
     };
     expect(targets.ownedSettlersIn(new Set(riders))).toEqual([]);
-  });
-
-  it('orders a settler the frame never draws, such as one standing inside a building', () => {
-    // Indoor settlers (the `Resting` marker, or mid-exchange in a store) are deliberately not drawn, so
-    // the frame cannot supply them - the order set reads the snapshot instead and still reaches them.
-    const indoor = {
-      id: 90_001,
-      components: {
-        Settler: {},
-        Owner: { player: HUMAN_PLAYER },
-        Position: { x: 5 * ONE, y: 7 * ONE },
-        Resting: {},
-      },
-    };
-    snapshot = { ...snapshot, entities: [...snapshot.entities, indoor] };
-    expect(buildSpriteScene(snapshot).some((it) => it.ref === indoor.id)).toBe(false);
-
-    const commanded = targetsOver([]).ownedSettlersIn(new Set([indoor.id]));
-    expect(commanded.map((t) => t.ref)).toEqual([indoor.id]);
   });
 
   it('never orders a settler a script put out of reach', () => {

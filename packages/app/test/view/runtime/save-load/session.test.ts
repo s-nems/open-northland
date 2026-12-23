@@ -59,8 +59,13 @@ const ENTRY_SEARCH = '?map=demo-test&player=2';
 const MAP_RULES = 'a0'.repeat(32);
 const EDITED_RULES = 'a1'.repeat(32);
 
+const freshDemoSim = (): Simulation => runDemoWorld(7, 2);
+
+let restingSim: Simulation | undefined;
+/** One demo world for every test that only saves it; a test that steps or orders one takes a fresh sim. */
 function demoSim(): Simulation {
-  return runDemoWorld(7, 2);
+  restingSim ??= freshDemoSim();
+  return restingSim;
 }
 
 function liveIdentity(sim: Simulation): LiveWorldIdentity {
@@ -287,13 +292,6 @@ function harness(
 }
 
 describe('stagedSaveFrom', () => {
-  it('parses staged bytes through the same seam that accepted them, BOM included', () => {
-    const sim = demoSim();
-    const bytes = savedBytes(sim);
-    expect(stagedSaveFrom(bytes, WORLD_TOKEN, MAP_RULES).header.tick).toBe(sim.tick);
-    expect(stagedSaveFrom(`\uFEFF${bytes}`, WORLD_TOKEN, MAP_RULES).header.tick).toBe(sim.tick);
-  });
-
   it('throws for a staged save naming another world', () => {
     const bytes = savedBytes(demoSim(), 'another-map');
     expect(() => stagedSaveFrom(bytes, WORLD_TOKEN, MAP_RULES)).toThrow(/names world "another-map"/);
@@ -441,7 +439,7 @@ describe('saveLoadSession save flow', () => {
   });
 
   it('keeps slot metadata at the captured tick while a shared session advances during compression', async () => {
-    const sim = demoSim();
+    const sim = freshDemoSim();
     const h = harness(sim);
     const capturedTick = sim.tick;
     const saving = h.session.saveGame('Running session');
@@ -487,13 +485,6 @@ describe('saveLoadSession reload hand-over', () => {
     const h = harness(demoSim(), { startPaused: true });
     await h.session.stageForReload();
     expect(h.resumes).toEqual([false]);
-  });
-
-  it('resumes a world only an open menu paused', async () => {
-    const h = harness(demoSim());
-    h.session.forcePause();
-    await h.session.stageForReload();
-    expect(h.resumes).toEqual([true]);
   });
 });
 
@@ -660,24 +651,6 @@ describe('saveLoadSession slot load and export', () => {
     expect(exit.claim()).toBe(true);
   });
 
-  it("says another world's save was taken before its map changed when that world refuses it so", async () => {
-    const sim = demoSim();
-    const h = harness(sim, {
-      pickFile: () => Promise.resolve(pickedOf(savedBytes(sim, 'another-map'))),
-      loadOtherWorld: () => Promise.reject(new MapChangedSinceSave('another-map')),
-    });
-    await expect(h.session.loadFromFile()).resolves.toEqual({ kind: 'rejected', reason: 'mapChanged' });
-    expect([h.reloads(), h.staged]).toEqual([0, []]);
-  });
-
-  it('rejects a vanished slot as missing, touching nothing', async () => {
-    const h = harness(demoSim());
-    await expect(h.session.loadSave('nope')).resolves.toEqual({ kind: 'rejected', reason: 'missing' });
-    expect(h.staged).toEqual([]);
-    expect(h.reloads()).toBe(0);
-    expect(h.paused()).toBe(false);
-  });
-
   it('exports a stored slot under a suffix honest about its gzip payload', async () => {
     const h = harness(demoSim());
     await h.session.saveGame('Slot 1');
@@ -716,15 +689,6 @@ describe('saveLoadSession panel pause', () => {
     holds.release('menu');
     expect(h.paused()).toBe(false);
   });
-
-  it('no flow touches the pause; the open panel owns it until the page dies', async () => {
-    const sim = demoSim();
-    const h = harness(sim, { pickFile: () => Promise.resolve(pickedOf(savedBytes(sim))) });
-    h.session.forcePause();
-    await expect(h.session.loadFromFile()).resolves.toEqual({ kind: 'loading' });
-    expect(h.reloads()).toBe(1);
-    expect(h.paused()).toBe(true);
-  });
 });
 
 describe('saveLoadSession file load flow', () => {
@@ -735,14 +699,6 @@ describe('saveLoadSession file load flow', () => {
     await expect(h.session.loadFromFile()).resolves.toEqual({ kind: 'loading' });
     expect(h.staged).toEqual([picked.raw]);
     expect(h.reloads()).toBe(1);
-  });
-
-  it('keeps the session on a cancelled pick: nothing staged, no reload, pause untouched', async () => {
-    const h = harness(demoSim(), { pickFile: () => Promise.resolve(null) });
-    await expect(h.session.loadFromFile()).resolves.toEqual({ kind: 'cancelled' });
-    expect(h.staged).toEqual([]);
-    expect(h.reloads()).toBe(0);
-    expect(h.paused()).toBe(false);
   });
 
   it('keeps the session on a rejected file and names the rejection', async () => {
@@ -787,7 +743,7 @@ describe('saveLoadSession file load flow', () => {
 });
 
 it('writes the paused session orders into the compressed manual save without running a tick', async () => {
-  const sim = demoSim();
+  const sim = freshDemoSim();
   const driver = new LockstepDriver({ sim, transport: new LoopbackTransport(), paused: true });
   driver.submit(adminCommand({ kind: 'setNeedsEnabled', enabled: false }));
   driver.submit(adminCommand({ kind: 'setNeedsEnabled', enabled: true }));

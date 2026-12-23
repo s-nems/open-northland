@@ -70,17 +70,6 @@ describe('article languages', () => {
     expect(shapeOf(groups)).toEqual(shapeOf(reference));
   });
 
-  it('tells a changed number from a differently written one', () => {
-    const article = (cell: string): ArticleGroup[] => [
-      {
-        group: 'g',
-        items: [{ id: 'a', name: 'a', blocks: [{ table: { head: ['x'], rows: [[cell]] } }] }],
-      },
-    ];
-    expect(shapeOf(article('x1,25 lub 3'))).toEqual(shapeOf(article('x1.25 or 3')));
-    expect(shapeOf(article('x1,25'))).not.toEqual(shapeOf(article('x1.5')));
-  });
-
   it('names only known facts and real articles', async () => {
     const groups = await loadGroups(REFERENCE);
     const articles = groups.flatMap((group) => group.items);

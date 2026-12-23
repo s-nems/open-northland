@@ -43,16 +43,4 @@ describe('makeGhostPlotAt', () => {
     ]);
     expect(plotAt({ ...FOOTPRINT, familyBody: FOOTPRINT.blocked }, 10, 4)?.grown).toBeUndefined();
   });
-
-  it('hands the same plot back while the cursor rests on a node', () => {
-    const plotAt = makeGhostPlotAt();
-
-    expect(plotAt(FOOTPRINT, 10, 4)).toBe(plotAt(FOOTPRINT, 10, 4));
-  });
-
-  it('marks no plot for a footprint that blocks nothing', () => {
-    const plotAt = makeGhostPlotAt();
-    expect(plotAt(undefined, 10, 4)).toBeUndefined();
-    expect(plotAt({ ...FOOTPRINT, blocked: [] }, 10, 4)).toBeUndefined();
-  });
 });

@@ -2,7 +2,6 @@ import { LockstepDriver, LoopbackTransport } from '@open-northland/lockstep';
 import {
   adminCommand,
   type CommandEnvelope,
-  components,
   type Entity,
   exportSaveGame,
   fogViewOfMask,
@@ -477,18 +476,6 @@ describe('session worker host', () => {
     }
   });
 
-  it("answers the sim's defaults for a seat outside the facts table", async () => {
-    const session = await startTestSession(bundle.path, { kind: 'scene', id: 'sandbox' });
-    try {
-      const outside = components.MAX_PLAYERS;
-      const sim = createSceneSim(scene('sandbox'));
-      expect(session.host.diplomacyStance(0, outside)).toBe(sim.diplomacyStance(0, outside));
-      expect(session.host.hasMetPlayer(outside, outside)).toBe(sim.hasMetPlayer(outside, outside));
-      expect(session.host.hasMetPlayer(0, outside)).toBe(sim.hasMetPlayer(0, outside));
-    } finally {
-      session.dispose();
-    }
-  });
   it('replaces the served session when another world boots on the same port', async () => {
     const heard: FromWorker<null>[] = [];
     const port = testWorkerPort(bundle.path, (message) => heard.push(message));

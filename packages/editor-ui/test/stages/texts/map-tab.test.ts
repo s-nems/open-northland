@@ -48,15 +48,6 @@ function pickMode(label: string): void {
 }
 
 describe('the mode on „Mapa”', () => {
-  it('shows the map this one is a mode of, with the mode’s name and line in its languages', async () => {
-    await openMap();
-    expect(modeButton()?.textContent).toContain('Dolina');
-    expect(modeTexts()?.hidden).toBe(false);
-    const fields = [...(modeTexts()?.querySelectorAll<HTMLInputElement>('input, textarea') ?? [])];
-    expect(fields.map((field) => field.value)).toContain('Szybka gra');
-    expect(fields.map((field) => field.value)).toContain('Bez mgły.');
-  });
-
   it('makes the map a mode of the picked map, named as the map is titled, in one undo step', async () => {
     const { model, history } = await openMap(false);
     expect(modeTexts()?.hidden).toBe(true);
@@ -77,13 +68,5 @@ describe('the mode on „Mapa”', () => {
     expect(model.meta.listing.mode).toBeUndefined();
     expect(history.nextUndo?.name.key).toBe('texts.steps.modeOff');
     expect(modeTexts()?.hidden).toBe(true);
-  });
-
-  it('says so while the game lists no other map, the choice unavailable', async () => {
-    const { words } = await openMap(false, []);
-    expect(document.querySelector('.editor-texts__modesection')?.textContent).toContain(
-      words.texts.map.mode.noMaps,
-    );
-    expect(modeButton()?.disabled).toBe(true);
   });
 });

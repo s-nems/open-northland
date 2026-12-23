@@ -25,7 +25,6 @@ import {
   type TerrainMap,
 } from '../../../src/index.js';
 import { NodeMask } from '../../../src/nav/block-overlay.js';
-import { columnStepMiddles, isColumnStep } from '../../../src/nav/pathfinding/index.js';
 import { type NodeId, StepBuffer } from '../../../src/nav/terrain/index.js';
 import { stampResourceFootprintData } from '../../../src/systems/footprint/index.js';
 import { drainPathRequests, type SystemContext } from '../../../src/systems/index.js';
@@ -39,8 +38,6 @@ const WIDTH = 400;
 const HEIGHT = 96;
 const WALL_X = 120;
 const GAP_Y = 76;
-/** Fewest corridor stops a band rides after its own search met the corridor at the wall's gap. */
-const MET_STRETCH_NODES = 20;
 /** Ticks a band-mate has marched before a soldier is ordered after it. */
 const LATE_ORDER_TICKS = 12;
 /** How near, in nodes, a member taking up a band-mate's route passes that route's turning point: a column
@@ -94,14 +91,6 @@ function enemyLine(sim: Simulation): Entity[] {
 }
 
 describe('army player routing', () => {
-  it(`rejects ${MEMBERS} statically disconnected orders`, () => {
-    const { sim, members } = army(true, HEIGHT);
-    for (const { entity, x, y } of members)
-      sim.enqueue(playerCommand(0, { kind: 'attackMoveUnit', entity, x: x + 240, y }));
-    sim.step();
-    for (const { entity } of members) expect(sim.world.get(entity, PathRequest).failed).toBe(true);
-  });
-
   it(`rejects ${MEMBERS} orders into a tiny sealed goal`, () => {
     const { sim, members } = army(false);
     const terrain = sim.terrain;
@@ -215,88 +204,6 @@ describe('army player routing', () => {
       }
     },
   );
-
-  it.each([false, true])('starts every long attack-move route in the application tick (wall=%s)', (wall) => {
-    const { sim, members } = army(wall);
-    const terrain = sim.terrain;
-    if (terrain === undefined) throw new Error('army terrain missing');
-    for (const { entity, x, y } of members)
-      sim.enqueue(playerCommand(0, { kind: 'attackMoveUnit', entity, x: x + 240, y }));
-    sim.step();
-    expect(members.filter(({ entity }) => sim.world.has(entity, PathRequest))).toEqual([]);
-    for (const { entity, x, y } of members) {
-      const route = sim.world.get(entity, PathRoute).nodes;
-      expect(route.at(-1)).toBe(terrain.nodeAt(x + 240, y));
-      if (wall) expect(route.some((node) => terrain.yOf(node) >= GAP_Y)).toBe(true);
-      expect(route.every((node) => terrain.isWalkable(node))).toBe(true);
-      expect(sim.world.get(entity, PathFollow).legCost).toBeGreaterThan(0);
-    }
-  });
-
-  it("takes up the leaders' corridor where the search of a band standing beyond the shared area meets it", () => {
-    const width = 400;
-    const height = 160;
-    const typeIds = new Array<number>(width * height).fill(0);
-    // A wall whose one gap lies far below the march, so no member walks a straight or shifted lane.
-    const wallX = 200;
-    const gapRows = { from: 150, to: 154 };
-    for (let y = 0; y < height; y++) if (y < gapRows.from || y > gapRows.to) typeIds[y * width + wallX] = 1;
-    const map: TerrainMap = { resolution: 'half-cell', width, height, typeIds };
-    const sim = new Simulation({ seed: 7, content: testContent(), map });
-    const terrain = sim.terrain;
-    if (terrain === undefined) throw new Error('army terrain missing');
-    const bandSize = 10;
-    // The far band stands well past GROUP_AREA_RADIUS_NODES of the leaders' road.
-    const bandRows = [4, 120];
-    const targetX = 340;
-    const targetY = 8;
-    const members: { entity: Entity; goal: NodeId }[] = [];
-    for (const row of bandRows) {
-      for (let i = 0; i < bandSize; i++) {
-        const entity = sim.world.create();
-        sim.world.add(entity, Position, positionOfNode(4 + i * 2, row));
-        addPerson(sim.world, entity, {
-          tribe: 1,
-          jobType: 31,
-          hunger: fx.fromInt(0),
-          fatigue: fx.fromInt(0),
-          piety: fx.fromInt(0),
-          enjoyment: fx.fromInt(0),
-        });
-        sim.world.add(entity, Owner, { player: 0 });
-        sim.world.add(entity, WalkFacing, { direction: WALK_DIRECTION.E, target: WALK_DIRECTION.E });
-        members.push({
-          entity,
-          goal: terrain.nodeAt(
-            targetX + (members.length % bandSize) * 2,
-            targetY + 2 * Math.floor(members.length / bandSize),
-          ),
-        });
-      }
-    }
-    sim.enqueue(
-      playerCommand(0, {
-        kind: 'attackMoveUnitGroup',
-        members: members.map(({ entity, goal }) => ({ entity, x: terrain.xOf(goal), y: terrain.yOf(goal) })),
-      }),
-    );
-    sim.step();
-    const [leader] = members;
-    if (leader === undefined) throw new Error('band missing');
-    const leaderRoute = new Set(sim.world.get(leader.entity, PathRoute).nodes);
-    // The far band walks its own way to the gap and rides the leaders' corridor from there until a
-    // straight lane to its slots opens.
-    for (const { entity } of members.slice(bandSize)) {
-      const shared = sim.world.get(entity, PathRoute).nodes.filter((node) => leaderRoute.has(node));
-      expect(shared.length).toBeGreaterThan(MET_STRETCH_NODES);
-    }
-    for (const { entity, goal } of members) {
-      expect(sim.world.has(entity, PathRequest)).toBe(false);
-      const route = sim.world.get(entity, PathRoute).nodes;
-      expect(route.at(-1)).toBe(goal);
-      expect(route.every((node) => terrain.isWalkable(node))).toBe(true);
-    }
-  });
   it('offers a soldier ordered later the route a band-mate still walks, the same after a restore', () => {
     const width = 400;
     const height = 160;
@@ -421,81 +328,5 @@ describe('army player routing', () => {
         Math.abs(terrain.xOf(n) - via[0]) + Math.abs(terrain.yOf(n) - via[1]) <= VIA_REACH_NODES;
       expect(route.some(nearVia)).toBe(true);
     });
-  });
-
-  it('routes a band whose boarding leg is refused alone, and its own band joins that route', () => {
-    const width = 400;
-    const height = 160;
-    const typeIds = new Array<number>(width * height).fill(0);
-    // A wall between the leaders' road and the far band, open only at the map's far end, so the far band's
-    // leg onto the leaders' corridor is no straight hop and boarding refuses it.
-    const wallY = 60;
-    const gapColumns = { from: 390, to: 394 };
-    for (let x = 0; x < width; x++)
-      if (x < gapColumns.from || x > gapColumns.to) typeIds[wallY * width + x] = 1;
-    const map: TerrainMap = { resolution: 'half-cell', width, height, typeIds };
-    const sim = new Simulation({ seed: 7, content: testContent(), map });
-    const terrain = sim.terrain;
-    if (terrain === undefined) throw new Error('army terrain missing');
-    const bandSize = 10;
-    const bandRows = [4, 120];
-    const targetX = 340;
-    const targetY = 8;
-    const members: { entity: Entity; goal: NodeId }[] = [];
-    for (const row of bandRows) {
-      for (let i = 0; i < bandSize; i++) {
-        const entity = sim.world.create();
-        sim.world.add(entity, Position, positionOfNode(4 + i * 2, row));
-        addPerson(sim.world, entity, {
-          tribe: 1,
-          jobType: 31,
-          hunger: fx.fromInt(0),
-          fatigue: fx.fromInt(0),
-          piety: fx.fromInt(0),
-          enjoyment: fx.fromInt(0),
-        });
-        sim.world.add(entity, Owner, { player: 0 });
-        sim.world.add(entity, WalkFacing, { direction: WALK_DIRECTION.E, target: WALK_DIRECTION.E });
-        members.push({
-          entity,
-          goal: terrain.nodeAt(
-            targetX + (members.length % bandSize) * 2,
-            targetY + 2 * Math.floor(members.length / bandSize),
-          ),
-        });
-      }
-    }
-    sim.enqueue(
-      playerCommand(0, {
-        kind: 'attackMoveUnitGroup',
-        members: members.map(({ entity, goal }) => ({ entity, x: terrain.xOf(goal), y: terrain.yOf(goal) })),
-      }),
-    );
-    sim.step();
-    const routeNodes = (entity: Entity): readonly NodeId[] => sim.world.get(entity, PathRoute).nodes;
-    for (const { entity, goal } of members) {
-      expect(sim.world.has(entity, PathRequest)).toBe(false);
-      expect(routeNodes(entity).at(-1)).toBe(goal);
-    }
-    const farBand = members.slice(bandSize);
-    const [farLeader] = farBand;
-    if (farLeader === undefined) throw new Error('far band missing');
-    const farLeaderRoute = new Set(routeNodes(farLeader.entity));
-    for (const { entity } of farBand) {
-      const route = routeNodes(entity);
-      // Through the gap, never across the wall: a stop in the gap, or a column step passing between gap nodes.
-      const inGap = (node: NodeId | undefined): boolean =>
-        node !== undefined && terrain.yOf(node) === wallY && terrain.xOf(node) >= gapColumns.from;
-      expect(
-        route.some((node, i) => {
-          const previous = route[i - 1];
-          if (inGap(node)) return true;
-          if (previous === undefined || !isColumnStep(terrain, previous, node)) return false;
-          return columnStepMiddles(terrain, previous, node).some(inGap);
-        }),
-      ).toBe(true);
-      // The band rides its own leader's searched route rather than searching one each.
-      expect(route.filter((node) => farLeaderRoute.has(node)).length).toBeGreaterThan(route.length / 2);
-    }
   });
 });

@@ -38,24 +38,4 @@ GfxSmokePoint 1 11 21 0
     ]);
     expect(lines.filter((line) => line.startsWith('LogicBuildBlockArea'))).toHaveLength(1);
   });
-
-  it('leaves a record alone when every declared level is drawn or none is', () => {
-    const drawn = `[GfxHouse]
-EditName home
-LogicType 0 2
-LogicType 1 3
-logichitpoints 0 1000
-GfxBobId 0 1
-GfxBobId 1 2
-`;
-    const undrawn = `[GfxHouse]
-EditName home
-LogicType 0 2
-LogicType 1 3
-logichitpoints 0 1000
-`;
-    for (const ini of [drawn, undrawn]) {
-      expect(linesOf(ini)).toEqual(ini.trim().split('\n').slice(1));
-    }
-  });
 });

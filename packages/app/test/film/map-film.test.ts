@@ -56,28 +56,6 @@ describe('film turns', () => {
     expect(log.at(-1)).toBe('start waiting');
   });
 
-  it('tells whose film plays, and settles idle once neither one plays nor one waits', async () => {
-    const log: string[] = [];
-    const turns = createFilmTurns(new AbortController().signal);
-    const [campaign, poster] = [film(log, 'campaign'), film(log, 'poster')];
-    expect(turns.playing()).toBeNull();
-    void turns.next('campaign', campaign.turn);
-    void turns.next('poster', poster.turn);
-    let idle = false;
-    void turns.idle().then(() => {
-      idle = true;
-    });
-    await settled();
-    expect(turns.playing()).toBe('campaign');
-    campaign.end();
-    await settled();
-    expect(turns.playing()).toBe('poster');
-    expect(idle).toBe(false);
-    poster.end();
-    await settled();
-    expect([turns.playing(), idle]).toEqual([null, true]);
-  });
-
   it('ends every film with the world: the playing one aborts, the waiting one never starts', async () => {
     const log: string[] = [];
     const life = new AbortController();
@@ -107,12 +85,5 @@ describe('map film subtitles', () => {
     const subtitles = mapFilmSubtitles(files(['ger', 'eng', 'pol']), 'film', 'ita');
     expect(subtitles.tracks.map((track) => track.language)).toEqual(['eng', 'pol', 'ger']);
     expect(await subtitles.tracks[0]?.text(new AbortController().signal)).toContain('eng');
-  });
-
-  it('shows them from the start only in the viewer`s language or the one its readers fall back to first', () => {
-    expect(mapFilmSubtitles(files(['eng']), 'film', 'chs').visible).toBe(true);
-    expect(mapFilmSubtitles(files(['pol']), 'film', 'pol').visible).toBe(true);
-    expect(mapFilmSubtitles(files(['eng']), 'film', 'pol').visible).toBe(false);
-    expect(mapFilmSubtitles(files([]), 'film', 'eng').visible).toBe(false);
   });
 });

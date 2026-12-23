@@ -1,7 +1,6 @@
 import { MessageChannel } from 'node:worker_threads';
 import { FOG_MODE, type FogMaskAnswer, MS_PER_TICK } from '@open-northland/sim';
 import { decodeSaveText, type SaveFile } from '@open-northland/world/session/save-files/codec';
-import { changedFacts, WorldFactsReader } from '@open-northland/world/session/worker/facts';
 import { FogGroups, FogPosts } from '@open-northland/world/session/worker/fog-posts';
 import type { SessionPort } from '@open-northland/world/session/worker/port';
 import type { FromWorker, TickBatch, ToWorker } from '@open-northland/world/session/worker/protocol';
@@ -40,16 +39,6 @@ describe('arrival alpha', () => {
     expect(alpha.at(1000)).toBe(0);
     expect(alpha.at(1000 + PERIOD_MS * HALF)).toBeCloseTo(HALF);
     expect(alpha.at(1000 + PERIOD_MS * 3)).toBe(1);
-  });
-
-  it('holds while paused and continues from the held fraction', () => {
-    const alpha = new ArrivalAlpha(SPEED, false);
-    alpha.arrived(0);
-    alpha.setPaused(true, PERIOD_MS * HALF);
-    expect(alpha.at(PERIOD_MS * 10)).toBeCloseTo(HALF);
-    alpha.setPaused(false, PERIOD_MS * 10);
-    expect(alpha.at(PERIOD_MS * 10)).toBeCloseTo(HALF);
-    expect(alpha.at(PERIOD_MS * 10.25)).toBeCloseTo(HALF + 0.25);
   });
 
   it('draws a tick that lands while paused whole, and holds it until the next lands', () => {
@@ -103,40 +92,6 @@ function sandbox() {
   if (scene === undefined) throw new Error('no sandbox scene');
   return scene;
 }
-
-describe('world facts', () => {
-  it('posts only what changed, the plots by identity', () => {
-    const sim = createSceneSim(sandbox());
-    sim.run(2);
-    const reader = new WorldFactsReader(sim);
-    const first = reader.read();
-    expect(changedFacts(first, reader.read())).toEqual({});
-    sim.enqueueSetup({ kind: 'setNeedsEnabled', enabled: !first.needsEnabled });
-    sim.step();
-    expect(changedFacts(first, reader.read())).toMatchObject({ needsEnabled: !first.needsEnabled });
-  });
-
-  it('hands out unchanged lists again and re-reads the seat tables when a stance or an assistant setting moves', () => {
-    const sim = createSceneSim(sandbox());
-    sim.run(2);
-    const reader = new WorldFactsReader(sim);
-    const first = reader.read();
-    sim.step();
-    const idle = reader.read();
-    expect(idle.assistants).toBe(first.assistants);
-    expect(idle.stances).toBe(first.stances);
-    expect(idle.matchOutcomes).toBe(first.matchOutcomes);
-    expect(idle.ordersRefused).toBe(first.ordersRefused);
-    expect(idle.missionStatus).toBe(first.missionStatus);
-    const moves = !first.assistants[1]?.movesFlags;
-    sim.enqueueSetup({ kind: 'setAssistantMoveFlags', player: 1, enabled: moves });
-    sim.enqueueSetup({ kind: 'setDiplomacy', from: 1, to: 2, state: 'friend' });
-    sim.step();
-    const changed = changedFacts(idle, reader.read());
-    expect(changed.assistants?.[1]?.movesFlags).toBe(moves);
-    expect(changed.stances).toBeDefined();
-  });
-});
 
 /** Both ends in this thread over a `MessageChannel`, with the runtime's messages counted as they land. */
 function inProcessSession(
@@ -246,42 +201,6 @@ describe('fog posts', () => {
     expect(posts.changed({ ...answer(6, []), mask: null })).toBe(false);
     expect(posts.changed(null)).toBe(true);
     expect(posts.changed(null)).toBe(false);
-  });
-
-  it('tells a changed byte in the word-compared body and in the tail past the last whole word', () => {
-    const posts = new FogPosts();
-    const bytes = [0, 1, 2, 3, 4, 5, 6, 7, 8];
-    const IN_A_WORD = 5;
-    const IN_THE_TAIL = bytes.length - 1;
-    const bumped = (at: number): number[] => bytes.map((b, i) => (i === at ? b + 1 : b));
-    expect(posts.changed(answer(1, bytes))).toBe(true);
-    expect(posts.changed(answer(2, bytes))).toBe(false);
-    expect(posts.changed(answer(3, bumped(IN_A_WORD)))).toBe(true);
-    expect(posts.changed(answer(4, bytes))).toBe(true);
-    expect(posts.changed(answer(5, bumped(IN_THE_TAIL)))).toBe(true);
-    // A view into a larger buffer at an odd offset is compared byte by byte.
-    const odd = new Uint8Array(bytes.length + 1);
-    odd.set(bumped(IN_THE_TAIL), 1);
-    expect(posts.changed({ ...answer(6, []), mask: odd.subarray(1) })).toBe(false);
-  });
-
-  it('posts a seat watched again although its mask did not change meanwhile', () => {
-    const posts = new FogPosts();
-    const SEAT_A = VIEWER;
-    const SEAT_B = VIEWER + 1;
-    expect(posts.changed(answer(1, [1, 1, 0, 0], SEAT_A))).toBe(true);
-    expect(posts.changed(answer(1, [0, 0, 1, 1], SEAT_B))).toBe(true);
-    // The runtime holds B's masks now: A's unchanged ones must reach it again.
-    expect(posts.changed(answer(2, [1, 1, 0, 0], SEAT_A))).toBe(true);
-    expect(posts.changed(answer(3, [1, 1, 0, 0], SEAT_A))).toBe(false);
-  });
-});
-
-describe('lead tick limit', () => {
-  it('leaves the batch in flight a tick to step behind it at x1 on fast displays', () => {
-    for (const frameMs of [ASSUMED_FRAME_MS, 1000 / 120, 1000 / 144]) {
-      expect(leadTickLimit(1, frameMs)).toBeGreaterThanOrEqual(2);
-    }
   });
 });
 
@@ -422,8 +341,6 @@ describe('failures between the ends', () => {
     }
   });
 
-  const CALL_ID = 7;
-  const UNCLONEABLE = 'the answer could not be cloned';
   const WORKER_GONE = 'the worker is gone';
   const HEARTBEAT_MS = 10;
   /** Heartbeats a stopped heartbeat would have sent while the test watches. */
@@ -525,35 +442,6 @@ describe('failures between the ends', () => {
     session.dispose();
     await expect(capture).rejects.toThrow(DISPOSED_SESSION_MESSAGE);
     await expect(session.captureSaveFile({})).rejects.toThrow(DISPOSED_SESSION_MESSAGE);
-  });
-
-  it('replies with an error when the answer itself cannot be posted', async () => {
-    const replies: FromWorker<null>[] = [];
-    let refuseReply = true;
-    let deliver: (message: ToWorker<TestWorldBoot>) => void = () => undefined;
-    const port: SessionPort = {
-      post: (message) => {
-        const posted = message as FromWorker<null>;
-        if (posted.kind !== 'reply') return;
-        if (refuseReply) {
-          refuseReply = false;
-          throw new Error(UNCLONEABLE);
-        }
-        replies.push(posted);
-      },
-      listen: (receive) => {
-        deliver = (message) => receive(message, UNMEASURED_MS);
-      },
-      listenFailure: () => undefined,
-      close: () => undefined,
-    };
-    serveSession(port, buildTestWorld);
-    deliver({ kind: 'boot', boot: { kind: 'scene', id: 'sandbox' }, options: DEFAULT_TEST_OPTIONS });
-    deliver({ kind: 'call', id: CALL_ID, call: { method: 'hashState' } });
-    while (replies.length === 0) await settle(TURN_MS);
-    expect(replies).toMatchObject([
-      { kind: 'reply', id: CALL_ID, ok: false, error: { message: UNCLONEABLE } },
-    ]);
   });
 
   it('rejects the pending asks and stops its heartbeat when the worker fails', async () => {

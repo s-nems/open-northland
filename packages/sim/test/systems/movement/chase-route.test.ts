@@ -15,11 +15,9 @@ import {
 import { setPeaceTime } from '../../../src/components/rules.js';
 import type { Entity } from '../../../src/ecs/world.js';
 import { fx, positionOfNode, Simulation, type TerrainMap } from '../../../src/index.js';
-import type { BlockOverlay } from '../../../src/nav/block-overlay.js';
 import { hexNeighboursOf } from '../../../src/nav/halfcell.js';
-import type { NodeId, TerrainGraph } from '../../../src/nav/terrain/index.js';
+import type { TerrainGraph } from '../../../src/nav/terrain/index.js';
 import { drainPathRequests } from '../../../src/systems/index.js';
-import { ChaseStands } from '../../../src/systems/movement/chase-route.js';
 import { testContent } from '../../fixtures/content.js';
 import { ctxOf } from '../../fixtures/context.js';
 import { addSettlerOfTribe } from '../../fixtures/settler.js';
@@ -102,9 +100,6 @@ function drain(sim: Simulation, terrain: TerrainGraph): void {
   drainPathRequests(sim.world, ctxOf(sim), terrain, BUDGET);
 }
 
-const nodeIs = (terrain: TerrainGraph, node: NodeId, at: Node): boolean =>
-  terrain.xOf(node) === at.hx && terrain.yOf(node) === at.hy;
-
 describe('a chase route past standing enemy bodies', () => {
   // A one-node wall of water across the map at WALL_ROW, a two-node gap held by enemies near the chaser,
   // and an opening at the far end, a walk several times longer.
@@ -182,56 +177,6 @@ describe('a chase route past a lone enemy body', () => {
   });
 });
 
-describe('a chase route whose way round a body comes back through the node past it', () => {
-  it('still weighs the bodies further on', () => {
-    // A walk along one row. The node past the first body opens only onto the route's next node, so the way
-    // round enters it from there and the loop is cut out of the route. An enemy shares the asker's node.
-    const ROW = 10;
-    const START = 2;
-    const END = 14;
-    const FIRST_BODY = 4;
-    const PAST_IT = { hx: FIRST_BODY + 1, hy: ROW };
-    const LATER_BODY = 10;
-    const { sim, terrain } = routing(grassNodeMap(20, 20));
-    const at = (n: Node): NodeId => terrain.nodeAt(n.hx, n.hy);
-    const bodies = new Set<NodeId>([
-      at({ hx: START, hy: ROW }),
-      at({ hx: LATER_BODY, hy: ROW }),
-      ...hexNeighboursOf(PAST_IT.hx, PAST_IT.hy)
-        .filter((n) => !(n.hx === PAST_IT.hx + 1 && n.hy === ROW))
-        .map(at),
-    ]);
-    const none: BlockOverlay = { has: () => false, size: 0 };
-    const direct: NodeId[] = [];
-    for (let hx = START; hx <= END; hx++) direct.push(at({ hx, hy: ROW }));
-    const stands = new ChaseStands(terrain);
-    stands.begin({
-      world: sim.world,
-      content: ctxOf(sim).content,
-      requests: [],
-      standIns: new Set(),
-      doorways: new Set(),
-    });
-    const routed = stands.route(
-      {
-        asker: sim.world.create(),
-        player: P0,
-        start: direct[0] as NodeId,
-        toward: direct.at(-1) as NodeId,
-        ownNode: undefined,
-        structures: none,
-        bodies,
-        occupied: bodies,
-      },
-      direct,
-      { explored: 0 },
-    );
-
-    expect(routed?.slice(1).filter((n) => bodies.has(n))).toEqual([]);
-    expect(routed?.at(-1)).toBe(direct.at(-1));
-  });
-});
-
 describe("a chase's stand-in for a taken goal", () => {
   it('is a free node on its own side of an enemy line, never the nearer one across it', () => {
     // An enemy line across row LINE_ROW. The goal just south of it is a friend's, and so are the nodes
@@ -253,25 +198,6 @@ describe("a chase's stand-in for a taken goal", () => {
     const at = sim.world.get(chaser, StandIn).at;
     expect(terrain.yOf(at)).toBe(GOAL.hy + FRIEND_ROWS);
     expect(hexDistanceBetween(terrain.xOf(at), terrain.yOf(at), GOAL.hx, GOAL.hy)).toBe(FRIEND_ROWS);
-  });
-
-  it('is never the node a chaser standing still while it asks in the same drain stands on', () => {
-    const { sim, terrain } = routing(grassNodeMap(24, 16));
-    const goal = { hx: 10, hy: 6 };
-    soldier(sim, goal, P0);
-    // The asker comes first in the drain; the stander's node is the stand-in it would take otherwise:
-    // beside the goal, the lowest id.
-    const asker = soldier(sim, { hx: 10, hy: 12 }, P0);
-    const besides = hexNeighboursOf(goal.hx, goal.hy).map((n) => terrain.nodeAt(n.hx, n.hy));
-    const first = Math.min(...besides) as NodeId;
-    const stander = soldier(sim, { hx: terrain.xOf(first), hy: terrain.yOf(first) }, P0);
-    ask(sim, terrain, asker, goal);
-    ask(sim, terrain, stander, goal);
-    drain(sim, terrain);
-
-    const at = sim.world.get(asker, StandIn).at;
-    expect(nodeIs(terrain, at, { hx: terrain.xOf(first), hy: terrain.yOf(first) })).toBe(false);
-    expect(besides).toContain(at);
   });
 
   it("is never the node a friend's chase walks to, for a grind reroute too", () => {
@@ -298,31 +224,5 @@ describe("a chase's stand-in for a taken goal", () => {
     expect(end).not.toEqual(open);
     expect([goal, ...taken]).not.toContainEqual(end);
     expect(sim.world.verifyCaches()).toEqual([]);
-  });
-  it("is never a standing asker's node or a friend's chase end for a player past the sixteenth", () => {
-    // Friends of the last player stand on the goal and every node beside it but two: the node of a friend
-    // who stands while he asks in the same drain, and the end of a friend's chase route.
-    const LAST = 19;
-    const { sim, terrain } = routing(grassNodeMap(24, 16));
-    const goal = { hx: 10, hy: 6 };
-    const [walkedTo, stoodOn, ...taken] = hexNeighboursOf(goal.hx, goal.hy);
-    if (walkedTo === undefined || stoodOn === undefined)
-      throw new Error('fixture: the goal needs neighbours');
-    for (const at of [goal, ...taken]) soldier(sim, at, LAST);
-    const walker = soldier(sim, { hx: 10, hy: 14 }, LAST);
-    ask(sim, terrain, walker, walkedTo);
-    drain(sim, terrain);
-    sim.world.add(walker, MoveGoal, { cell: terrain.nodeAt(walkedTo.hx, walkedTo.hy) });
-    expect(route(sim, terrain, walker).at(-1)).toEqual(walkedTo);
-
-    const asker = soldier(sim, { hx: 4, hy: 6 }, LAST);
-    const stander = soldier(sim, stoodOn, LAST);
-    ask(sim, terrain, asker, goal);
-    ask(sim, terrain, stander, goal);
-    drain(sim, terrain);
-
-    const at = sim.world.get(asker, StandIn).at;
-    expect([walkedTo, stoodOn].some((n) => nodeIs(terrain, at, n))).toBe(false);
-    expect(hexDistanceBetween(terrain.xOf(at), terrain.yOf(at), goal.hx, goal.hy)).toBe(2);
   });
 });

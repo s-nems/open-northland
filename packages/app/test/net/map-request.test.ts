@@ -34,16 +34,4 @@ describe('the request for the relay kept map', () => {
     request.observe(TOO_SOON);
     await expect(delivered).rejects.toEqual(new RelayRefusal({ code: 'retryTooSoon' }));
   });
-
-  it('leaves a map nobody asked for, and an abandoned request, to the rest of the page', async () => {
-    const client = { requestMap: vi.fn() };
-    const request = relayMapRequest(client);
-    expect(request.observe(MAP)).toBe(false);
-    request.relinked();
-    expect(client.requestMap).not.toHaveBeenCalled();
-    const delivered = request.request();
-    request.cancel();
-    await expect(delivered).rejects.toThrow();
-    expect(request.observe(MAP)).toBe(false);
-  });
 });

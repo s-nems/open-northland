@@ -27,15 +27,9 @@ describe('engagement gates the economy (the PlayerOrder-skip pattern)', () => {
     plannerSystem(sim.world, ctxOf(sim));
 
     expect(sim.world.has(cutter, CurrentAtomic)).toBe(false); // engaged - the economy did NOT start a harvest
-  });
 
-  it('the SAME woodcutter harvests when NOT engaged (proving the gate is what stopped it)', () => {
-    const sim = new Simulation({ seed: 1, content: testContent(), map: grassMap(5, 1) });
-    const cutter = fighterAt(sim, 3, 0, VIKING, WOODCUTTER, { owner: P0 });
-    woodAt(sim, 3, 0);
-
+    sim.world.remove(cutter, Engagement); // the gate is what stopped it
     plannerSystem(sim.world, ctxOf(sim));
-
-    expect(sim.world.get(cutter, CurrentAtomic).atomicId).toBe(HARVEST_ATOMIC); // economy ran - it harvested
+    expect(sim.world.get(cutter, CurrentAtomic).atomicId).toBe(HARVEST_ATOMIC);
   });
 });

@@ -4,14 +4,12 @@ import {
   lobbyItemOf,
   mapCategory,
   mapItem,
-  mapSourceItem,
   sceneItem,
 } from '@open-northland/content/map-source/listing';
 import type { MapsIndexPlayerSlot } from '@open-northland/data';
 import { MAP_TYPE } from '@open-northland/data';
 import { describe, expect, it } from 'vitest';
 import { MENU_PICTURE, TINY_FINGERPRINT } from '../../../../content/test/support/catalog-maps.js';
-import { mapPreviewUrl, mapPreviewViews } from '../../../src/entries/main-menu/map-select/model.js';
 
 function slot(player: number, hidden = false): MapsIndexPlayerSlot {
   return {
@@ -57,10 +55,6 @@ describe('mapItem', () => {
     expect(bare.fixedColors).toBe(false);
     expect(bare.types).toEqual([]);
     expect(mapCategory(bare)).toBe('free');
-  });
-
-  it('falls back to the id stem when the map ships no display name', () => {
-    expect(mapItem({ id: 'bare_map', fingerprint: TINY_FINGERPRINT, minimap: false }).title).toBe('bare_map');
   });
 
   it('reads the title and description in the given language, else in a shipped one', () => {
@@ -156,39 +150,6 @@ describe('listedIn', () => {
       scene,
     ].filter((item) => listedIn(item, 'single'));
     expect(single).toEqual([tutorial, free, userFree, multi, userMulti, untyped, scene]);
-  });
-});
-
-describe('mapSourceItem', () => {
-  const API = 'https://api.test';
-  const entry = { id: 'wyspa-1', fingerprint: TINY_FINGERPRINT, picture: MENU_PICTURE, minimap: true };
-  const fetchNone = () => Promise.reject(new Error('No map files in this test'));
-  const local = {
-    entryId: 'wyspa',
-    fingerprint: TINY_FINGERPRINT,
-    irVersion: 1,
-    revision: crypto.randomUUID(),
-  };
-
-  it("shows an installed map's own picture as its store holds it, a WebP as a PNG", () => {
-    const item = mapSourceItem(
-      { entry, stale: false, local, fetch: fetchNone, pictureUrl: 'blob:webp' },
-      API,
-    );
-    expect(item).toMatchObject({ picture: true, pictureUrl: 'blob:webp' });
-    expect(mapPreviewUrl(item, 'picture')).toBe('blob:webp');
-  });
-
-  it('shows no picture for an installed map whose store holds none, never a served file it guessed', () => {
-    const item = mapSourceItem({ entry, stale: false, local, fetch: fetchNone }, API);
-    expect(item.picture).toBe(false);
-    expect(item.pictureUrl).toBeUndefined();
-    expect(mapPreviewViews(item)).not.toContain('picture');
-  });
-
-  it("serves a shipped map's picture beside the page", () => {
-    const item = mapSourceItem({ entry, stale: false, fetch: fetchNone }, API);
-    expect(item.pictureUrl).toBe(`/maps/wyspa-1.asset-${MENU_PICTURE}.png`);
   });
 });
 

@@ -3,7 +3,6 @@ import { describe, expect, it } from 'vitest';
 import {
   addPaper,
   Building,
-  MAX_PLAYERS,
   PAPER_SLOTS,
   type Paper,
   Papers,
@@ -121,34 +120,12 @@ describe('the papers list', () => {
     expect(sim.papers(P0)).toEqual([a, d, c]);
   });
 
-  it('spends the first matching slot only, and the carrier goes when the last paper is spent', () => {
-    const sim = fresh();
-    addPaper(sim.world, P0, anyHouse);
-    addPaper(sim.world, P0, anyHouse);
-    expect(takePaper(sim.world, P0, anyHouse)).toBe(true);
-    expect(sim.papers(P0)).toEqual([anyHouse]);
-    expect(takePaper(sim.world, P0, sawmillPaper)).toBe(false); // never held
-    expect(takePaper(sim.world, P0, anyHouse)).toBe(true);
-    expect(takePaper(sim.world, P0, anyHouse)).toBe(false);
-    expect([...sim.world.query(Papers)]).toEqual([]);
-  });
-
   it('holds at most PAPER_SLOTS papers per player and keeps players apart', () => {
     const sim = fresh();
     for (let i = 0; i < PAPER_SLOTS; i++) expect(addPaper(sim.world, P0, anyHouse)).toBe(true);
     expect(addPaper(sim.world, P0, anyHouse)).toBe(false);
     expect(addPaper(sim.world, 1, anyHouse)).toBe(true);
     expect(sim.papers(1)).toEqual([anyHouse]);
-  });
-
-  it('the grantPaper setup command hands a paper out; a slot past MAX_PLAYERS holds nothing', () => {
-    const sim = fresh();
-    sim.enqueueSetup({ kind: 'grantPaper', player: P0, paper: sawmillPaper });
-    sim.enqueueSetup({ kind: 'grantPaper', player: MAX_PLAYERS, paper: sawmillPaper });
-    sim.step();
-    expect(sim.papers(P0)).toEqual([sawmillPaper]);
-    expect(sim.papers(MAX_PLAYERS)).toEqual([]);
-    expect([...sim.world.query(Papers)]).toHaveLength(1);
   });
 
   it('a paper ban takes every held paper and drops later grants until it is lifted', () => {

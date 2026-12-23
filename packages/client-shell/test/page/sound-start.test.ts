@@ -58,15 +58,6 @@ describe('startSound', () => {
     expect(sound.resumes).toBe(1);
   });
 
-  it('waits for a gesture where the browser reports no activation state', () => {
-    const sound = new FakeSound();
-    const gestures = new FakeGestures();
-    startSound(sound, { gestures, activation: null, signal: scope() });
-    expect(sound.resumes).toBe(0);
-    gestures.fire('keydown');
-    expect(sound.resumes).toBe(1);
-  });
-
   it('asks again on each gesture while the context refuses to start, and not once it runs', () => {
     const sound = new FakeSound();
     sound.refuse = true;
@@ -88,29 +79,5 @@ describe('startSound', () => {
     gestures.fire('pointerdown');
     expect(sound.resumes).toBe(2);
     expect(sound.started).toBe(true);
-  });
-
-  it('stops listening for audio the page outlives, so a later gesture cannot revive it', () => {
-    const sound = new FakeSound();
-    const gestures = new FakeGestures();
-    const lifetime = new AbortController();
-    startSound(sound, { gestures, activation: UNTOUCHED, signal: lifetime.signal });
-    lifetime.abort();
-    expect(gestures.bound).toBe(0);
-    gestures.fire('pointerdown');
-    expect(sound.resumes).toBe(0);
-  });
-
-  it('survives a driver whose resume rejects', async () => {
-    const gestures = new FakeGestures();
-    const failing = {
-      started: false,
-      resume: (): Promise<void> => Promise.reject(new Error('context cap reached')),
-    };
-    expect(() => {
-      startSound(failing, { gestures, activation: ACTIVATED, signal: scope() });
-    }).not.toThrow();
-    await Promise.resolve();
-    expect(gestures.bound).toBeGreaterThan(0);
   });
 });

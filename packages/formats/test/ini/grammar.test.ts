@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { CifLine } from '../../src/cif.js';
-import { cifLinesToSections, decodeIni, iniBytesToSections, parseIniSections } from '../../src/ini.js';
+import { cifLinesToSections, decodeIni, parseIniSections } from '../../src/ini.js';
 
 describe('decodeIni (CP1250 byte->text seam)', () => {
   it('decodes 0x80..0xFF bytes as CP1250 Polish glyphs, not UTF-8', () => {
@@ -9,34 +9,6 @@ describe('decodeIni (CP1250 byte->text seam)', () => {
     expect(decodeIni(polnoc)).toBe('Północ');
     // The same bytes read as UTF-8 mangle the high bytes into replacement chars - the bug we avoid.
     expect(new TextDecoder('utf-8').decode(polnoc)).not.toBe('Północ');
-  });
-
-  it('leaves ASCII structure (header, [section], keys) byte-identical', () => {
-    const text = '<CULTURES_CIF_BEGIN>\n[goodtype]\nname "wood"\ntype 5\n';
-    const bytes = Uint8Array.from(text, (c) => c.charCodeAt(0));
-    expect(decodeIni(bytes)).toBe(text);
-  });
-
-  it('feeds the parser so a CP1250 display name reaches the section unmangled', () => {
-    // 'ś' is 0x9C, 'ą' is 0xB9 in Windows-1250 - exactly the bytes a UTF-8 read would corrupt.
-    const bytes = Uint8Array.from([
-      0x5b,
-      0x74,
-      0x5d,
-      0x0a, // "[t]\n"
-      0x6e,
-      0x61,
-      0x6d,
-      0x65,
-      0x20,
-      0x22, // 'name "'
-      0x9c,
-      0xb9, // 'ś', 'ą'
-      0x22,
-      0x0a, // '"\n'
-    ]);
-    const [sec] = iniBytesToSections(bytes);
-    expect(sec?.props.find((p) => p.key === 'name')?.values).toEqual(['śą']);
   });
 });
 

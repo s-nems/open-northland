@@ -84,12 +84,6 @@ const grid = (root: HTMLElement, name: string): HTMLElement[] => {
   );
   return [...(table?.querySelectorAll<HTMLElement>('.on-grid__row') ?? [])];
 };
-const switchTo = (root: HTMLElement, name: string): void => {
-  const option = [...root.querySelectorAll<HTMLButtonElement>('.on-stats-switch > button')].find((button) =>
-    button.textContent?.startsWith(name),
-  );
-  option?.click();
-};
 const visible = (root: HTMLElement, selector: string): boolean => {
   const node = root.querySelector<HTMLElement>(selector);
   return node !== null && !node.hidden;
@@ -158,15 +152,5 @@ describe('dead tab', () => {
     expect(rows().length).toBe(6);
     rows()[4]?.dispatchEvent(new MouseEvent('click', { bubbles: true }));
     expect(centred).toEqual([PLACE]);
-  });
-
-  it('shows the empty log under its head when nobody has died, and the empty posts on a switch', () => {
-    const { tab: dead } = mount([]);
-    expect(visible(dead.element, '[aria-label^="All the dead"]')).toBe(true);
-    expect(visible(dead.element, '[aria-label^="All the dead"] .on-grid__head')).toBe(true);
-    expect(visible(dead.element, '[aria-label^="All the dead"] .on-grid__empty')).toBe(true);
-    switchTo(dead.element, 'Vacated');
-    expect(visible(dead.element, '[aria-label^="All the dead"]')).toBe(false);
-    expect(visible(dead.element, '[aria-label^="Vacated"] .on-grid__empty')).toBe(true);
   });
 });

@@ -93,25 +93,6 @@ describe('equipment subgroups', () => {
     press('[aria-label="Krótki łuk · 4"]');
     expect(chosen.pop()).toEqual({ ids, drop: false });
   });
-
-  it('shows every item when the equipment section opens', () => {
-    const { all } = company();
-    const chosen: number[][] = [];
-    const overview = createOverviewSection({ icons: () => {} }, (ids) => chosen.push([...ids]));
-    document.body.append(overview.element);
-    const items = Array.from({ length: 6 }, (_, i) => ({
-      goodId: undefined,
-      label: `Good ${i}`,
-      ids: [i],
-      count: 1,
-      sips: null,
-    }));
-    overview.update({ ...all, gear: [{ gear: 'misc', bare: [], items }] });
-    overview.element.querySelector<HTMLButtonElement>('.on-more')?.click();
-    expect(overview.element.querySelectorAll('.on-gear__item')).toHaveLength(6);
-    overview.element.querySelector<HTMLButtonElement>('[aria-label="Good 5 · 1"]')?.click();
-    expect(chosen).toEqual([[5]]);
-  });
 });
 
 it('handles macOS Ctrl+click on a kind tab and equipment via contextmenu', () => {

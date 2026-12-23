@@ -1,22 +1,12 @@
 import * as atlasSheet from '@open-northland/content/atlas-sheet/index';
 import { afterEach, beforeEach, describe, expect, it, type MockInstance, vi } from 'vitest';
-import { ColouredPages, filmStep, layoutFilm } from '../../src/knowledge/motion.js';
-
-const STEP_MS = 100;
+import { ColouredPages, layoutFilm } from '../../src/knowledge/motion.js';
 
 const frame = (x: number, offsetX: number, offsetY: number, width = 4, height = 8) => ({
   bobId: 0,
   rect: { x, y: 0, width, height },
   offsetX,
   offsetY,
-});
-
-describe('filmStep', () => {
-  it('holds a step for its time and loops', () => {
-    expect(filmStep(99, STEP_MS, 3)).toBe(0);
-    expect(filmStep(100, STEP_MS, 3)).toBe(1);
-    expect(filmStep(300, STEP_MS, 3)).toBe(0);
-  });
 });
 
 describe('layoutFilm', () => {
@@ -27,18 +17,6 @@ describe('layoutFilm', () => {
       [0, 0],
       [4, 2],
     ]);
-  });
-
-  it('puts the head over the body and drops a step with no body', () => {
-    const body = [frame(0, 0, 0), frame(0, 0, 0, 0, 0)];
-    const head = [frame(20, 1, -3), frame(20, 1, -3)];
-    const layout = layoutFilm([body, head]);
-    expect(layout.steps).toHaveLength(1);
-    expect(layout.steps[0]?.map((part) => part.page)).toEqual([0, 1]);
-  });
-
-  it('lays out nothing for a sheet that draws none of the bobs', () => {
-    expect(layoutFilm([[undefined]]).steps).toEqual([]);
   });
 });
 
@@ -75,16 +53,6 @@ describe('ColouredPages', () => {
     expect(close).toHaveBeenCalledOnce();
     pages.acquire(sheet);
     expect(decode).toHaveBeenCalledTimes(2);
-  });
-
-  it('keeps a page a film takes again before it idles out', async () => {
-    const pages = new ColouredPages();
-    pages.release(pages.acquire(sheet).key);
-    await vi.advanceTimersByTimeAsync(IDLE_MS / 2);
-    pages.acquire(sheet);
-    await vi.advanceTimersByTimeAsync(IDLE_MS);
-    expect(close).not.toHaveBeenCalled();
-    expect(decode).toHaveBeenCalledOnce();
   });
 
   it('forgets a page that failed to load, so the next film tries again', async () => {

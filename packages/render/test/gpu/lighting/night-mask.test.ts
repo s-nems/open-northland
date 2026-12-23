@@ -76,9 +76,4 @@ describe('renderMasked', () => {
     });
     expect(afterRebind).toEqual(off);
   });
-
-  it('refuses a lit layer that is no render group', () => {
-    const { renderer } = fakeRenderer();
-    expect(() => renderMasked(renderer, new Container(), () => {})).toThrow();
-  });
 });

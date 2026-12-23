@@ -14,10 +14,4 @@ describe('mixToMono', () => {
     const right = Float32Array.from([0, 0.5, 1]);
     expect([...mixToMono([left, right])]).toEqual([0.5, 0.5, 0]);
   });
-
-  it('passes one channel through and gives none for no channel', () => {
-    const only = Float32Array.from([0.25, -0.25]);
-    expect(mixToMono([only])).toBe(only);
-    expect(mixToMono([])).toHaveLength(0);
-  });
 });

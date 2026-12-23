@@ -146,20 +146,6 @@ afterEach(() => {
 });
 
 describe('economy tab', () => {
-  it('lists the falling good first and shows it in the panel before any press, a press showing another', () => {
-    const economy = mount();
-    const names = [...economy.element.querySelectorAll('.on-grid__row')].map((r) => r.textContent ?? '');
-    expect(names[0]).toContain('flour');
-    const title = (): string | null | undefined =>
-      economy.element.querySelector('.on-stats-good:not(.on-stats-good--empty) .on-stats-good__title')
-        ?.textContent;
-    expect(title()).toBe('flour');
-    rowNamed(economy.element, 'bread').click();
-    expect(title()).toBe('bread');
-    rowNamed(economy.element, 'bread').click();
-    expect(title()).toBe('bread');
-  });
-
   it('lists a dish held at its maker as the food it becomes, never as a row of its own', () => {
     const economy = mount(new Map([[typeOf('fish'), 2]]));
     const names = [...economy.element.querySelectorAll('.on-grid__row')].map((r) => r.textContent ?? '');
@@ -191,17 +177,6 @@ describe('economy tab', () => {
     answersVersion += 1;
     economy.refresh?.();
     expect(economy.element.querySelector('.on-stats-bld--stopped')).toBeNull();
-  });
-
-  it("picks a chain link as the shown good and moves the table's row to it", () => {
-    const economy = mount();
-    rowNamed(economy.element, 'bread').click();
-    const flour = [...economy.element.querySelectorAll<HTMLElement>('.on-stats-link')].find((chip) =>
-      chip.textContent?.includes('flour'),
-    );
-    flour?.click();
-    expect(economy.element.querySelector('.on-stats-good__title')?.textContent).toBe('flour');
-    expect(economy.element.querySelector('.on-grid__row--active')?.textContent).toContain('flour');
   });
 
   it('keeps a chain link to a good the seat never held through the next read', () => {

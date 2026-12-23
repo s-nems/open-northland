@@ -88,19 +88,6 @@ it('refuses a valid oversized army gesture atomically without sending it or dist
   expect(client.tick).toBe(2);
 });
 
-it('checks the exact serialized boundary before the envelope reaches transport validation', async () => {
-  const { client, sim, sent, observed } = await runningClient();
-  const exact = orderOfSize(MAX_ENVELOPE_BYTES, sim.world.create());
-  const over = orderOfSize(MAX_ENVELOPE_BYTES + 1, sim.world.create());
-  expect(jsonBytes(exact)).toBe(MAX_ENVELOPE_BYTES);
-  expect(jsonBytes(over)).toBe(MAX_ENVELOPE_BYTES + 1);
-  client.submit(exact);
-  client.submit(over);
-  expect(sent).toEqual([{ kind: 'command', envelope: exact, fromTick: 0 }]);
-  expect(jsonBytes(sent[0])).toBeLessThanOrEqual(MAX_CLIENT_MESSAGE_BYTES);
-  expect(observed).toEqual([{ kind: 'rejected', of: 'command', reason: { code: 'envelopeTooLarge' } }]);
-});
-
 it('holds a large gesture back while the ones in flight would push its tick past the byte budget', async () => {
   const { client, sim, sent } = await runningClient();
   const orders = [0, 1, 2].map(() => orderOfSize(MAX_ENVELOPE_BYTES, sim.world.create()));

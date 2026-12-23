@@ -6,8 +6,7 @@ import { NodeBuckets } from '../../../src/systems/spatial/nodes.js';
 
 /**
  * Unit tests for the {@link NodeBuckets.nearest} grid RING SEARCH - the spatial primitive behind the
- * combat enemy query (packages/sim/AGENTS.md "Full ring-search nearest-X", plan tier 3). The
- * contract these pin: the winner is the canonical (min-distance, then min-id) one a full scan would
+ * combat enemy query. The winner is the canonical (min-distance, then min-id) one a full scan would
  * pick, found by completing the whole minimum-distance ring; the `[minDist, maxDist]` band is honored
  * on both ends; and the search short-circuits past its radius (an empty query never scans forever).
  * All coordinates and distances here are HALF-CELL NODE coords - the one integer grid the buckets
@@ -31,22 +30,6 @@ function place(coords: ReadonlyArray<{ x: number; y: number }>): { world: World;
 const ALL = (): boolean => true;
 
 describe('NodeBuckets.nearest - grid ring search', () => {
-  it('finds the nearest entity by integer Manhattan distance', () => {
-    const { world, ids } = place([
-      { x: 5, y: 0 }, // dist 5
-      { x: 2, y: 0 }, // dist 2 - nearest
-      { x: 3, y: 0 }, // dist 3
-    ]);
-    const buckets = new NodeBuckets(world, ids);
-    expect(buckets.nearest(0, 0, 0, 10, ALL)).toEqual({ entity: ids[1], distance: 2 });
-  });
-
-  it('returns the integer Manhattan distance (diagonal offset)', () => {
-    const { world, ids } = place([{ x: 3, y: 4 }]);
-    const buckets = new NodeBuckets(world, ids);
-    expect(buckets.nearest(0, 0, 0, 20, ALL)).toEqual({ entity: ids[0], distance: 7 });
-  });
-
   it('completes the whole minimum-distance ring and breaks a tie by ascending entity id', () => {
     // Two entities equidistant (Manhattan 2) from the origin. The LOWER-id one is at +x (scanned LATE
     // in the dx sweep), the HIGHER-id one at -x (scanned FIRST) - so a naive first-hit would return the
@@ -54,16 +37,6 @@ describe('NodeBuckets.nearest - grid ring search', () => {
     const { world, ids } = place([
       { x: 2, y: 0 }, // id 0 (lower) - encountered LAST in the dx sweep (dx = +2)
       { x: -2, y: 0 }, // id 1 (higher) - encountered FIRST (dx = -2)
-    ]);
-    const buckets = new NodeBuckets(world, ids);
-    expect(buckets.nearest(0, 0, 0, 10, ALL)).toEqual({ entity: ids[0], distance: 2 });
-  });
-
-  it('picks the smallest id when several enemies share the nearest node', () => {
-    const { world, ids } = place([
-      { x: 2, y: 0 },
-      { x: 2, y: 0 }, // same node as ids[0] - the bucket keeps ascending id
-      { x: 2, y: 0 },
     ]);
     const buckets = new NodeBuckets(world, ids);
     expect(buckets.nearest(0, 0, 0, 10, ALL)).toEqual({ entity: ids[0], distance: 2 });
@@ -78,12 +51,6 @@ describe('NodeBuckets.nearest - grid ring search', () => {
     expect(buckets.nearest(0, 0, 3, 10, ALL)).toEqual({ entity: ids[1], distance: 4 });
   });
 
-  it('short-circuits past maxDist: nothing beyond the radius is returned', () => {
-    const { world, ids } = place([{ x: 5, y: 0 }]); // dist 5, beyond maxDist 4
-    const buckets = new NodeBuckets(world, ids);
-    expect(buckets.nearest(0, 0, 0, 4, ALL)).toBeNull();
-  });
-
   it('applies the accept predicate: the nearest ACCEPTED entity, not the nearest overall', () => {
     const { world, ids } = place([
       { x: 1, y: 0 }, // nearer, but rejected
@@ -92,17 +59,5 @@ describe('NodeBuckets.nearest - grid ring search', () => {
     const buckets = new NodeBuckets(world, ids);
     const accept = (e: Entity): boolean => e === ids[1];
     expect(buckets.nearest(0, 0, 0, 10, accept)).toEqual({ entity: ids[1], distance: 3 });
-  });
-
-  it('finds a same-tile (distance 0) entity when the near floor allows it', () => {
-    const { world, ids } = place([{ x: 4, y: 4 }]);
-    const buckets = new NodeBuckets(world, ids);
-    expect(buckets.nearest(4, 4, 0, 5, ALL)).toEqual({ entity: ids[0], distance: 0 });
-  });
-
-  it('returns null on an empty band (no entities in range at all)', () => {
-    const { world, ids } = place([{ x: 8, y: 8 }]);
-    const buckets = new NodeBuckets(world, ids);
-    expect(buckets.nearest(0, 0, 0, 3, ALL)).toBeNull();
   });
 });

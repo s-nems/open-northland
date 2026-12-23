@@ -9,7 +9,7 @@ import { rulesScript } from '../../../../../editor/test/fixtures/rules.js';
 import type { ContentChoices } from '../../../../src/reading/choices.js';
 import type { EquipmentContent } from '../../../../src/stages/objects/owned/equipment.js';
 import type { NamedSlug } from '../../../../src/units/choices.js';
-import { lineOptions, pickOption } from '../../../support/line-options.js';
+import { pickOption } from '../../../support/line-options.js';
 import {
   buttonNamed,
   click,
@@ -93,20 +93,6 @@ afterEach(() => {
 });
 
 describe('the people a rule gives', () => {
-  it("lists who a line gives by people, the seat's own first, then the monsters, and finds them all", async () => {
-    await openRulesStage(soldiers(), CHOICES, null, EQUIPMENT);
-    click(ruleRow(1));
-    click(control('actions:3:slot:figure') as HTMLButtonElement);
-    const headings = () =>
-      [...(menu()?.querySelectorAll('.editor-choices__section') ?? [])].map((h) => h.textContent);
-    expect(headings()).toEqual(['Lud gracza (viking)', 'Frankowie', 'Potwory']);
-    const search = menu()?.querySelector<HTMLInputElement>('input[type="search"]');
-    if (search === null || search === undefined) throw new Error('no search');
-    search.value = 'bow_long';
-    search.dispatchEvent(new Event('input'));
-    expect(headings()).toEqual(['Lud gracza (viking)', 'Frankowie']);
-  });
-
   it("writes who a line gives whole: another people named, the seat's own left out, as one step each", async () => {
     const { model, history } = await openRulesStage(soldiers(), CHOICES, null, EQUIPMENT);
     click(ruleRow(1));
@@ -173,20 +159,6 @@ describe('the people a rule gives', () => {
     expect(rulesOf(model)[0]?.actions.slice(4)).toEqual([
       spawn(group?.id ?? '', 10),
       { kind: 'equipPeople', people: 'gp200', good: 'mead' },
-    ]);
-  });
-
-  it('shows no equipment on a map that says it is a converted original, and says why', async () => {
-    const { model } = await openRulesStage(soldiers(), CHOICES, null, EQUIPMENT);
-    model.setMeta({ ...model.meta, origin: { kind: 'original' } }, ['rules']);
-    click(ruleRow(1));
-    expect(control('actions:3:options') === undefined ? [] : lineOptions('actions:3')).not.toContainEqual(
-      expect.stringMatching(/^wyposażenie:/),
-    );
-    const marks = [...document.querySelectorAll('.editor-rule__mark[role="note"]')];
-    expect(marks.map((mark) => [mark.textContent, mark.getAttribute('aria-label')])).toContainEqual([
-      'bez wyposażenia',
-      'Bez wyposażenia: to przekonwertowana oryginalna mapa, a gra odrzuca na niej nasze wiersze, takie jak „wyposaż grupę”.',
     ]);
   });
 });

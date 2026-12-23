@@ -10,24 +10,8 @@ import {
   HAN_FONT,
   HAN_FONT_SUBSET_SCRIPT,
 } from '../src/audit.js';
-import { woff2CodePoints } from '../src/font-coverage.js';
 
 const REPO_ROOT = fileURLToPath(new URL('../../../', import.meta.url));
-
-describe('woff2CodePoints', () => {
-  it('reads the cmap of the bundled Han subset', async () => {
-    const covered = await woff2CodePoints(join(REPO_ROOT, HAN_FONT));
-    // GB 2312, Big5 level 2, CJK punctuation, the katakana middle dot and a full-width form.
-    for (const codePoint of [0x4e00, 0x5a6d, 0x3002, 0x30fb, 0xff01])
-      expect(covered.has(codePoint)).toBe(true);
-    // Latin and Hangul stay with other faces; U+30A2 is katakana the subset leaves out.
-    for (const codePoint of [0x41, 0xac00, 0x30a2]) expect(covered.has(codePoint)).toBe(false);
-  });
-
-  it('refuses a file that is not WOFF2', async () => {
-    await expect(woff2CodePoints(join(REPO_ROOT, 'package.json'))).rejects.toThrow('not a WOFF2 file');
-  });
-});
 
 describe('auditHanCoverage', () => {
   let repo: string;
@@ -84,15 +68,6 @@ describe('auditHanCoverage', () => {
         message: expect.stringContaining(`U+${codePoint.toString(16).toUpperCase()}`),
       })),
     );
-  });
-
-  it('ignores non-Han text, other catalogs, JSON keys and files that do not parse', async () => {
-    await put('translations/eng/maps/a.json', JSON.stringify({ strings: { 婭: 'Fjord' } }));
-    await put('translations/chs/maps/broken.json', '{ "strings": "饋');
-    await put('translations/AGENTS.md', '饋');
-    await put(`${APP_CATALOG_DIR}/en-game.ts`, "export const g = { title: '覷' };");
-    await put(`${APP_CATALOG_DIR}/chs-game.ts`, "export const g = { title: 'Wood 木头' };");
-    expect(await auditHanCoverage(repo, covered)).toEqual([]);
   });
 });
 

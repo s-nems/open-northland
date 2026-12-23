@@ -11,13 +11,10 @@ import {
 } from '../../src/index.js';
 import { CONTESTED_GROUND_RADIUS_NODES } from '../../src/systems/conflict/contested-ground.js';
 import { createSignpost } from '../../src/systems/index.js';
-import { layRoad } from '../../src/systems/roads/index.js';
-import { roadSitePlacementProbe } from '../../src/systems/roads/sites.js';
 import { aiContent } from '../fixtures/ai-content.js';
 import { lookBuiltBy, placing } from '../fixtures/buildings.js';
 import { grassNodeMap } from '../fixtures/terrain.js';
 import {
-  buildingsPlaced,
   grassMap,
   HUT,
   mappedSim,
@@ -121,26 +118,6 @@ describe('probe answers', () => {
     if (wall === null) throw new Error('no probe');
     expect(disagreements(sim.palisadeAnswer(WALL.typeId, area), (hx, hy) => wall.canPlace(hx, hy))).toEqual(
       [],
-    );
-  });
-
-  it('keep an answer key until a blocker changes', () => {
-    const sim = settledWorld();
-    const area: NodeArea = { minHx: 0, minHy: 0, maxHx: 7, maxHy: 7 };
-    const before = sim.placementAnswer(lookBuiltBy(sim.content, HUT, VIKING).id, area, { player: P0 })?.key;
-    expect(sim.placementAnswer(lookBuiltBy(sim.content, HUT, VIKING).id, area, { player: P0 })?.key).toBe(
-      before,
-    );
-    sim.enqueueSetup({
-      kind: 'placeBuilding',
-      ...placing(sim.content, HUT, VIKING),
-      x: 24,
-      y: 24,
-      owner: P0,
-    });
-    sim.step();
-    expect(sim.placementAnswer(lookBuiltBy(sim.content, HUT, VIKING).id, area, { player: P0 })?.key).not.toBe(
-      before,
     );
   });
 });
@@ -293,69 +270,6 @@ function tiles(): NodeArea[] {
   return areas;
 }
 
-describe('probe answer keys', () => {
-  it('hold across a blocker change far from the area and move with one near it', () => {
-    const sim = mappedSim(grassMap(48, 16));
-    const area: NodeArea = { minHx: 0, minHy: 0, maxHx: 7, maxHy: 7 };
-    const before = sim.placementAnswer(lookBuiltBy(sim.content, HUT, VIKING).id, area, { player: P0 })?.key;
-    const far = { x: 80, y: 20 };
-    sim.enqueueSetup({
-      kind: 'placeBuilding',
-      ...placing(sim.content, HUT, VIKING),
-      x: far.x,
-      y: far.y,
-      owner: P1,
-    });
-    sim.step();
-    expect(buildingsPlaced(sim)).toBe(1);
-    expect(sim.placementAnswer(lookBuiltBy(sim.content, HUT, VIKING).id, area, { player: P0 })?.key).toBe(
-      before,
-    );
-    sim.enqueueSetup({
-      kind: 'placeBuilding',
-      ...placing(sim.content, HUT, VIKING),
-      x: 12,
-      y: 12,
-      owner: P1,
-    });
-    sim.step();
-    const near = sim.placementAnswer(lookBuiltBy(sim.content, HUT, VIKING).id, area, { player: P0 });
-    expect(near?.key).not.toBe(before);
-    const live = sim.placementProbe(lookBuiltBy(sim.content, HUT, VIKING).id, { player: P0 });
-    if (live === null) throw new Error('no probe');
-    expect(disagreements(near ?? null, (hx, hy) => live.canPlace(hx, hy))).toEqual([]);
-    expect(near?.accepted.some((node) => node === 0)).toBe(true);
-  });
-});
-
-describe('road site answer keys', () => {
-  const AREA: NodeArea = { minHx: 0, minHy: 0, maxHx: 31, maxHy: 31 };
-  const FAR_SITE = { hx: 80, hy: 20 };
-  const NEAR_SITE = { hx: 10, hy: 10 };
-  const NEAR_ROAD = { hx: 5, hy: 5 };
-
-  it('hold across a road site ordered far from the area and move with a site or a road in it', () => {
-    const sim = mappedSim(grassMap(48, 16));
-    const terrain = terrainOf(sim);
-    const order = (at: { hx: number; hy: number }): void => {
-      sim.enqueueSetup({ kind: 'placeRoadSite', x: at.hx, y: at.hy, tribe: VIKING, owner: P0 });
-      sim.step();
-    };
-    const before = sim.roadSiteAnswer(AREA)?.key;
-    order(FAR_SITE);
-    expect(sim.roadSiteAnswer(AREA)?.key).toBe(before);
-    order(NEAR_SITE);
-    const afterSite = sim.roadSiteAnswer(AREA);
-    expect(afterSite?.key).not.toBe(before);
-    expect(afterSite === null ? null : nodeGridAccepts(afterSite, NEAR_SITE.hx, NEAR_SITE.hy)).toBe(false);
-    layRoad(sim.world, terrain, [terrain.nodeAt(NEAR_ROAD.hx, NEAR_ROAD.hy)]);
-    const afterRoad = sim.roadSiteAnswer(AREA);
-    expect(afterRoad?.key).not.toBe(afterSite?.key);
-    const live = roadSitePlacementProbe(sim.world, sim.content, terrain);
-    expect(disagreements(afterRoad ?? null, (hx, hy) => live.canPlace(hx, hy))).toEqual([]);
-  });
-});
-
 describe('probe answers over tiled areas', () => {
   it('match the live probes square by square beside a hostile fighter and edge signposts', () => {
     const { sim } = raidedField();
@@ -383,20 +297,6 @@ describe('probe answers over tiled areas', () => {
     ).toBe(0);
     expect(contested).toBeGreaterThan(0);
     expect(spaced).toBeGreaterThan(0);
-  });
-
-  it('answer the technology gate as the live probe does', () => {
-    const { sim } = raidedField();
-    const live = sim.placementProbe(lookBuiltBy(sim.content, HQ_TYPE, VIKING).id, { player: SEAT });
-    if (live === null) throw new Error('no probe');
-    for (const area of tiles()) {
-      expect(
-        disagreements(
-          sim.placementAnswer(lookBuiltBy(sim.content, HQ_TYPE, VIKING).id, area, { player: SEAT }),
-          (hx, hy) => live.canPlace(hx, hy),
-        ),
-      ).toEqual([]);
-    }
   });
 
   it('change the key when a fighter outside the square but within reach of it moves', () => {

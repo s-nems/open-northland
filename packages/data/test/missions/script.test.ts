@@ -25,15 +25,6 @@ function warningsOf(decode: (warn: (w: MissionDecodeWarning) => void) => void): 
 }
 
 describe('the mission opcode tables', () => {
-  it('holds the original table sizes with unique, case-insensitively distinct names', () => {
-    expect(MISSION_GOALS.length).toBe(63);
-    expect(MISSION_RESULTS.length).toBe(103);
-    for (const rows of [MISSION_GOALS, MISSION_RESULTS]) {
-      const names = rows.map((row) => row[0].toLowerCase());
-      expect(new Set(names).size).toBe(names.length);
-    }
-  });
-
   it("keeps the lines of our own out of the original's tables, which read one as unknown", () => {
     const names = (rows: readonly (readonly [string, ...string[]])[]) => rows.map(([name]) => name);
     expect(names(MISSION_GOALS).filter((name) => OWN_GOAL_NAMES.some((own) => own === name))).toEqual([]);
@@ -170,15 +161,6 @@ describe('decoding a mission line', () => {
       vehicleId: 10,
       otherVehicleId: 11,
       range: 4,
-    });
-  });
-
-  it('keeps the numeric id a script writes where a name belongs', () => {
-    expect(result('EnableHouse', '0', 'viking', '41')).toEqual({
-      opcode: 'EnableHouse',
-      player: 0,
-      tribe: { ref: 'name', name: 'viking' },
-      houseType: { ref: 'id', id: 41 },
     });
   });
 

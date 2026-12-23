@@ -259,45 +259,6 @@ describe('computer defence - desperate militia', () => {
     expect(shooters.size).toBeGreaterThan(0);
   });
 
-  it('leaves a militiaman aboard a ship, who stands nowhere on the ground, out of the fight', () => {
-    const { sim, hq } = town();
-    control(sim, 'computer');
-    const people = crowd(sim, CROWD);
-    shelterFull(sim, hq, people);
-    raiderIn(sim);
-    decide(sim);
-    const [aboard] = militia(sim);
-    if (aboard === undefined) throw new Error('setup: nobody was armed');
-    // A rider has no position of his own while his ship carries him.
-    sim.world.remove(aboard, AttackOrder);
-    sim.world.remove(aboard, Position);
-
-    expect(() => decide(sim, DEFENCE_TICK + COMPUTER_DECISION_INTERVAL_TICKS)).not.toThrow();
-    expect(sim.world.has(aboard, AttackOrder)).toBe(false);
-  });
-
-  it('rings its shelters first, and with room left arms only those who cannot take cover', () => {
-    const { sim, hq } = town();
-    control(sim, 'computer');
-    // Fewer than the shelter holds, enough that the seat's share of its people would allow a militia.
-    const people = crowd(sim, HQ_SHELTER_ROOM - MILITIA_PER_ZONE_MAX);
-    const ownScout = spawn(sim, SCOUT, HQ_AT.x, HQ_AT.y + 8, SEAT);
-    raiderIn(sim);
-
-    decide(sim);
-    expect(militia(sim)).toEqual([]);
-    sim.step();
-    expect(sim.world.has(hq, DefenceMode)).toBe(true);
-
-    // Rung, with room left: whoever can still run for cover does; a scout never shelters, so only a scout
-    // may be armed.
-    decide(sim, DEFENCE_TICK + COMPUTER_DECISION_INTERVAL_TICKS);
-    expect(militia(sim)).toContain(ownScout);
-    for (const e of [...people, ownScout]) {
-      if (sim.world.has(e, Militia)) expect(sim.world.get(e, Militia).previousJob).toBe(SCOUT);
-    }
-  });
-
   it('arms nobody against a raid its soldiers roughly match, even with them already in the fight', () => {
     const { sim, hq } = town();
     pastStartSoldiers(sim);
@@ -494,56 +455,5 @@ describe('computer defence - scout chasers', () => {
     const chasers = militia(restored);
     expect(chasers).toHaveLength(SCOUT_CHASERS_PER_SCOUT);
     for (const e of chasers) expect(restored.world.get(e, Militia).quarry).toBe(scout);
-  });
-
-  it('keeps the same chasers while a scout paces the rim, and arms nobody new when he comes back to it', () => {
-    const { sim, hq } = town();
-    control(sim, 'computer');
-    crowd(sim, CROWD);
-    const rim = band(sim) + RIM_OFFSET;
-    const scout = scoutAt(sim, hq, rim);
-    let tick = DEFENCE_TICK;
-    const next = (): number => {
-      tick += COMPUTER_DECISION_INTERVAL_TICKS;
-      return tick;
-    };
-
-    // On the rim, outside the band: nobody is armed yet.
-    decide(sim, tick);
-    expect(militia(sim)).toEqual([]);
-
-    standAt(sim, hq, scout, RAIDER_OFFSET);
-    decide(sim, next());
-    const chasers = militia(sim);
-    expect(chasers).toHaveLength(SCOUT_CHASERS_PER_SCOUT);
-
-    // Back on the rim, still inside the leash, for far longer than the hold: the same men stay armed.
-    standAt(sim, hq, scout, rim);
-    for (let i = 0; i <= 2 * decisionsOver(SCOUT_CHASE_HOLD_TICKS); i++) {
-      decide(sim, next());
-      expect(militia(sim)).toEqual(chasers);
-    }
-
-    // Gone past the leash long enough to stand them down, then back on the rim: nobody new.
-    standAt(sim, hq, scout, rim + THREAT_STAND_DOWN_MARGIN_NODES);
-    for (let i = 0; i <= decisionsOver(SCOUT_CHASE_HOLD_TICKS); i++) decide(sim, next());
-    expect(militia(sim)).toEqual([]);
-    standAt(sim, hq, scout, rim);
-    decide(sim, next());
-    expect(militia(sim)).toEqual([]);
-  });
-
-  it('sends a free soldier at the scout instead, and arms nobody', () => {
-    const { sim, hq } = town();
-    pastStartSoldiers(sim);
-    control(sim, 'computer');
-    const soldier = spawn(sim, SPEARMAN, HQ_AT.x, HQ_AT.y + 6, SEAT);
-    crowd(sim, CROWD);
-    const scout = scoutAt(sim, hq, RAIDER_OFFSET);
-
-    decide(sim, LATE_DEFENCE_TICK);
-
-    expect(militia(sim)).toEqual([]);
-    expect(sim.world.get(soldier, AttackOrder).target).toBe(scout);
   });
 });

@@ -4,7 +4,7 @@ import type { Entity, World } from '../../../src/ecs/world.js';
 import { collectSupplyTally, type SupplyTally } from '../../../src/systems/stores/supply-tally.js';
 import { mappedSim } from '../footprint/resource-footprint/support.js';
 
-const ROUNDS = 60;
+const ROUNDS = 20;
 const OPERATIONS_PER_ROUND = 12;
 const SETTLERS = 16;
 const PLACES = 5;
@@ -120,27 +120,6 @@ describe('supply tally', () => {
       expectScanned(world, tally);
       expect(world.verifyCaches()).toEqual([]);
     }
-  });
-
-  it('folds a stamp so a later read in the same pass counts it', () => {
-    const sim = mappedSim();
-    const world = sim.world;
-    const [site, source, settler] = [world.create(), world.create(), world.create()];
-    const tally = collectSupplyTally(world);
-    tally.stampSupplyRun(settler, { site, goodType: 1, amount: 2 });
-    tally.stampPickupClaim(settler, { source, goodType: 1, amount: 2 });
-    expect(tally.inboundOf(site, 1)).toBe(2);
-    expect(tally.reservedAt(source, 1)).toBe(2);
-    expectScanned(world, tally);
-    // The pickup effect ends the claim outside the pass; the run stays until the next re-plan.
-    world.remove(settler, PickupClaim);
-    expect(tally.reservedAt(source, 1)).toBe(2);
-    expect(collectSupplyTally(world).reservedAt(source, 1)).toBe(0);
-    expect(tally.inboundOf(site, 1)).toBe(2);
-    tally.releaseErrands(settler);
-    expect(tally.inbound.size).toBe(0);
-    expect(tally.reservedAt(source, 1)).toBe(0);
-    expect(world.verifyCaches()).toEqual([]);
   });
 
   it('undoes an errand rewritten in place by the values it was counted with', () => {

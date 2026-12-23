@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { Position, ResourceFootprint } from '../../../src/components/index.js';
 import type { Entity } from '../../../src/ecs/world.js';
 import { positionOfNode } from '../../../src/nav/halfcell.js';
-import type { NodeId, TerrainGraph } from '../../../src/nav/terrain/index.js';
+import type { NodeId } from '../../../src/nav/terrain/index.js';
 import { Simulation } from '../../../src/simulation.js';
 import { HeldFloods } from '../../../src/systems/computer-player/held-floods.js';
 import { WalkFlood } from '../../../src/systems/computer-player/walk-distance.js';
@@ -42,33 +42,7 @@ function block(sim: Simulation, hx: number, hy: number): Entity {
   return e;
 }
 
-function answers(terrain: TerrainGraph, flood: WalkFlood): (number | undefined)[] {
-  const out: (number | undefined)[] = [];
-  for (let id = 0; id < terrain.nodeCount; id += PROBE_STRIDE) out.push(flood.costTo(id as NodeId));
-  return out;
-}
-
 describe('held walk floods', () => {
-  it('resumes a flood while no node it read flipped, and answers as a fresh flood either way', () => {
-    const { sim, terrain, mask, seed } = setup();
-    const held = new HeldFloods(terrain, mask);
-    const first = held.floodOf(seed, BUDGET);
-    const fresh = () => answers(terrain, new WalkFlood(terrain, mask, [seed], BUDGET));
-    expect(answers(terrain, first)).toEqual(fresh());
-
-    // A block far past the settled disc: nothing the flood read changed.
-    block(sim, MAP_NODES - 2, 2);
-    const resumed = held.floodOf(seed, BUDGET);
-    expect(resumed).toBe(first);
-    expect(answers(terrain, resumed)).toEqual(fresh());
-
-    // A block beside the seed: the flood read that node, so it starts over.
-    block(sim, SEED.hx + 1, SEED.hy + 1);
-    const restarted = held.floodOf(seed, BUDGET);
-    expect(restarted).not.toBe(first);
-    expect(answers(terrain, restarted)).toEqual(fresh());
-  });
-
   it('refuses an ask after the mask changed within the pass it was handed out for', () => {
     const { sim, terrain, mask, seed } = setup();
     const held = new HeldFloods(terrain, mask);

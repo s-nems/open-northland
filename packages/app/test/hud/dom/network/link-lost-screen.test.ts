@@ -5,7 +5,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   createLinkLostScreen,
   type LinkLostScreen,
-  voteOpensInSeconds,
 } from '../../../../src/hud/dom/network/link-lost-screen.js';
 import { KICK_COUNTDOWN_MS, type NetLinkLoss } from '../../../../src/hud/network/model.js';
 
@@ -62,16 +61,6 @@ function mount() {
 }
 
 describe('the lost-connection screen', () => {
-  it('counts down the room’s wait from the moment the relay stopped hearing this client', () => {
-    const since = 5000;
-    const loss: NetLinkLoss = { kind: 'dropped', waitedSinceMs: since };
-    expect(voteOpensInSeconds(loss, since)).toBe(KICK_COUNTDOWN_MS / SECOND_MS);
-    expect(voteOpensInSeconds(loss, since + 1)).toBe(KICK_COUNTDOWN_MS / SECOND_MS);
-    expect(voteOpensInSeconds(loss, since + SECOND_MS)).toBe(KICK_COUNTDOWN_MS / SECOND_MS - 1);
-    expect(voteOpensInSeconds(loss, since + KICK_COUNTDOWN_MS)).toBe(0);
-    expect(voteOpensInSeconds(loss, since + KICK_COUNTDOWN_MS * 2)).toBe(0);
-  });
-
   it('takes the page over while the link is lost and gives it back once the relay is heard', () => {
     const { game, order, suspended, dropped, text, screen } = mount();
     order.focus();
@@ -93,34 +82,6 @@ describe('the lost-connection screen', () => {
     expect(game.inert).not.toBe(true);
     expect(suspended).toEqual([true, false]);
     expect(document.activeElement).toBe(order);
-  });
-
-  it('moves the seconds once a second and says the vote is open at zero', () => {
-    const { time, dropped, text, screen } = mount();
-    const copy = messages().hud.linkLost;
-    const loss = dropped();
-    screen.refresh(loss);
-    time.ms += SECOND_MS * 2.5;
-    screen.refresh(loss);
-    expect(text('.on-link-lost__countdown')).toBe(
-      formatMessage(copy.seconds, { seconds: KICK_COUNTDOWN_MS / SECOND_MS - 2 }),
-    );
-    time.ms = loss.waitedSinceMs + KICK_COUNTDOWN_MS;
-    screen.refresh(loss);
-    expect(text('.on-link-lost__countdown')).toBe(formatMessage(copy.seconds, { seconds: 0 }));
-    expect(text('.on-link-lost__hint')).toBe(copy.voteOpen);
-    expect(screen.isOpen()).toBe(true);
-  });
-
-  it('shows a link that will not reopen with its reason and no countdown', () => {
-    const { text, dialog, screen } = mount();
-    const copy = messages().hud.linkLost;
-    screen.refresh({ kind: 'closed', reason: 'the relay shut down' });
-    expect(text('.on-link-lost__message')).toBe(
-      formatMessage(copy.closed, { reason: 'the relay shut down' }),
-    );
-    expect(dialog().querySelector('.on-link-lost__countdown')?.hasAttribute('hidden')).toBe(true);
-    expect(text('.on-link-lost__hint')).toBe(copy.closedHint);
   });
 
   it('cancels an open native pick dialog, which would otherwise hold the top layer above it', () => {

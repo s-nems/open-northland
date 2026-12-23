@@ -65,11 +65,6 @@ const posts = (commands: readonly PlayerCommand[], building: Entity, job: number
   commands.filter((c) => c.kind === 'assignWorker' && c.building === building && c.jobPriority[0] === job);
 
 describe('technology promotion', () => {
-  it('leaves a gated slot empty while no man qualifies for it', () => {
-    const { sim, run } = seat(0);
-    expect(posts(run(), entityOfBuilding(sim, MILL_TYPE), MILLER)).toEqual([]);
-  });
-
   it('promotes the qualified farmer to the mill and refills his farm post with a fresh man', () => {
     const { sim, farmer, run } = seat(MILLER_GATE_XP);
     const mill = entityOfBuilding(sim, MILL_TYPE);

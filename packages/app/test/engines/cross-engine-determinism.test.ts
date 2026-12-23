@@ -13,7 +13,7 @@ import {
 } from './support/harness.js';
 import { ENGINE_WORKLOADS, type EngineWorkload } from './support/workloads.js';
 
-/** The manual `npm run test:engines` mode of docs/TESTING.md; skipped without `ON_ENGINES`. */
+/** The manual `npm run test:engines` mode of docs/TEST-TOOLS.md; skipped without `ON_ENGINES`. */
 
 const SERVER_TIMEOUT_MS = 60_000;
 const TEST_TIMEOUT_MS = 20 * 60_000;

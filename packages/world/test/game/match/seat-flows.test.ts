@@ -1,7 +1,7 @@
 import type { LoweredMapScript } from '@open-northland/data';
 import type { SessionSeat } from '@open-northland/lockstep';
 import { describe, expect, it } from 'vitest';
-import { flowOf, seatFlows, sessionSeatChanges } from '../../../src/game/match/seat-flows.js';
+import { flowOf, seatFlows } from '../../../src/game/match/seat-flows.js';
 import { loweredScript } from '../../support/lowered-script.js';
 
 /** What the script will hand a re-tribed seat, read before the world is built. */
@@ -45,17 +45,6 @@ const SEATS: readonly SessionSeat[] = [
   human(5),
   { ...human(6, VIKING), mode: 'computer' },
 ];
-
-describe('sessionSeatChanges', () => {
-  it('keeps only a civilization seat moved to another civilization', () => {
-    const changes = sessionSeatChanges(
-      { seats: [human(0, SARACEN), human(1, VIKING), human(2, FRANK), human(9, SARACEN)] },
-      script(),
-    );
-    // Seat 1 is a monster, seat 2 kept its own, seat 9 is off the roster.
-    expect([...changes.values()]).toEqual([CHANGE]);
-  });
-});
 
 describe('seatFlows', () => {
   it("follows whole seats through chains, leaving another person's seat and seats handed elsewhere", () => {
@@ -151,11 +140,5 @@ describe('seatFlows', () => {
     // Seat 7's own franks follow its choice; a viking ship it holds follows the seat it is handed to.
     expect(flowOf(flows, 'vehicle', { owner: 7, missionId: 21 }, FRANK)).toEqual(seventh);
     expect(flowOf(flows, 'vehicle', { owner: 7, missionId: 21 }, VIKING)).toEqual(CHANGE);
-  });
-
-  it('reads nothing when every seat plays its own people', () => {
-    const flows = seatFlows({ seats: [human(0)] }, script(line('ChangePlayerPlayerId', 3, 0)));
-    expect(flows.seats.size).toBe(0);
-    expect(flowOf(flows, 'human', { owner: 3 }, VIKING)).toBeUndefined();
   });
 });

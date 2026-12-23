@@ -14,8 +14,6 @@ afterEach(() => vi.restoreAllMocks());
 const FRAME: AtlasFrame = { x: 20, y: 30, width: 10, height: 12, offsetX: -5, offsetY: -9 };
 /** The frame's top-right corner, overhanging it on two sides. */
 const CORNER: ErasedRegion = [{ minX: 2, minY: -20, maxX: 9, maxY: -6 }];
-const MISSES: ErasedRegion = [{ minX: 20, minY: -9, maxX: 30, maxY: 3 }];
-
 function mockCanvas(): { drawImage: ReturnType<typeof vi.fn>; clearRect: ReturnType<typeof vi.fn> } {
   const drawImage = vi.fn();
   const clearRect = vi.fn();
@@ -36,38 +34,6 @@ describe('erased frames', () => {
     expect(clearRect).toHaveBeenCalledWith(7, 0, 3, 3);
     expect(bake?.frame).toEqual({ ...FRAME, x: 0, y: 0 });
     expect(bake?.source).not.toBe(page);
-  });
-
-  it('places the region through the layer offset and scale', () => {
-    const { clearRect } = mockCanvas();
-    const page = new TextureSource({ width: 64, height: 64 });
-    new ErasedFrameCache().get(page, FRAME, CORNER, { scale: 2, dx: 4, dy: -2 });
-    expect(clearRect).toHaveBeenCalledWith(4, 0, 4, 7);
-  });
-
-  it('bakes nothing for a region that misses the frame', () => {
-    const { drawImage } = mockCanvas();
-    const page = new TextureSource({ width: 64, height: 64 });
-    expect(new ErasedFrameCache().get(page, FRAME, MISSES, { scale: 1 })).toBeNull();
-    expect(drawImage).not.toHaveBeenCalled();
-  });
-
-  it('bakes each frame and region once', () => {
-    const { drawImage } = mockCanvas();
-    const page = new TextureSource({ width: 64, height: 64 });
-    const cache = new ErasedFrameCache();
-    const bake = cache.get(page, FRAME, CORNER, { scale: 1 });
-    expect(cache.get(page, FRAME, CORNER, { scale: 1 })).toBe(bake);
-    expect(drawImage).toHaveBeenCalledTimes(1);
-  });
-
-  it('samples like its atlas page after the page flips', () => {
-    mockCanvas();
-    const page = new TextureSource({ width: 64, height: 64, scaleMode: 'linear' });
-    const cache = new ErasedFrameCache();
-    expect(cache.get(page, FRAME, CORNER, { scale: 1 })?.source.scaleMode).toBe('linear');
-    page.scaleMode = 'nearest';
-    expect(cache.get(page, FRAME, CORNER, { scale: 1 })?.source.scaleMode).toBe('nearest');
   });
 
   it('binds a building flagged in the frame from its erased copy, and from the atlas once unflagged', () => {

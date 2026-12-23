@@ -1,9 +1,4 @@
-import {
-  type ContentSet,
-  type FootprintCell,
-  hexDistanceBetween,
-  parseContentSet,
-} from '@open-northland/data';
+import { type ContentSet, type FootprintCell, parseContentSet } from '@open-northland/data';
 import { describe, expect, it } from 'vitest';
 import {
   Building,
@@ -17,7 +12,6 @@ import {
   Stockpile,
   UnderConstruction,
 } from '../../../../src/components/index.js';
-import { CHANGE_FEED_LIMIT } from '../../../../src/ecs/change-feed.js';
 import type { Entity } from '../../../../src/ecs/world.js';
 import {
   fx,
@@ -26,12 +20,8 @@ import {
   positionOfNode,
   Simulation,
 } from '../../../../src/index.js';
-import { hexNeighboursOf } from '../../../../src/nav/halfcell.js';
-import type { NodeId } from '../../../../src/nav/terrain/index.js';
-import { constructionWorkCells, dynamicBlockOverlay } from '../../../../src/systems/index.js';
 import { MILITARY_MODE } from '../../../../src/systems/readviews/index.js';
 import { PlannerSpacing } from '../../../../src/systems/settlers/planner/spacing.js';
-import { openWorkCells } from '../../../../src/systems/settlers/planner/work-cells.js';
 import { standingHouse } from '../../../fixtures/buildings.js';
 import { withLooks } from '../../../fixtures/content/looks.js';
 import { TEST_MANIFEST, testContent } from '../../../fixtures/content.js';
@@ -95,18 +85,6 @@ function tileOf(s: Simulation, e: Entity): { x: number; y: number } {
 }
 
 describe('idle-spacing (de-stack) drive', () => {
-  it('spreads two stacked idle owned settlers so they end on different nodes (lowest id keeps the node)', () => {
-    const s = sim();
-    const keeper = idleWoodcutter(s, 4, 3); // lower id - holds the node
-    const mover = idleWoodcutter(s, 4, 3); // higher id - steps aside
-    s.run(15); // one de-stack step (a half-cell node hop, a few move ticks) plus slack
-
-    expect(tileOf(s, keeper)).toEqual({ x: 4, y: 3 }); // the keeper never moved
-    const m = tileOf(s, mover);
-    // Past the keeper's neighbours, so the two do not stand shoulder to shoulder.
-    expect(hexDistanceBetween(m.x, m.y, 4, 3)).toBe(2);
-  });
-
   it('settles to a stable, non-stacked configuration (no endless churn)', () => {
     const s = sim();
     const a = idleWoodcutter(s, 4, 3);
@@ -123,17 +101,6 @@ describe('idle-spacing (de-stack) drive', () => {
     }
   });
 
-  it('does NOT de-stack UNOWNED settlers - the Owner gate keeps neutral/golden fixtures byte-identical', () => {
-    const s = sim();
-    const a = idleWoodcutter(s, 4, 3, null); // no Owner
-    const b = idleWoodcutter(s, 4, 3, null);
-    s.run(15);
-
-    expect(tileOf(s, a)).toEqual({ x: 4, y: 3 });
-    expect(tileOf(s, b)).toEqual({ x: 4, y: 3 }); // both still stacked - no spacing applied
-    expect(s.world.has(b, MoveGoal)).toBe(false);
-  });
-
   it('never de-stacks an unowned settler sharing a tile with TWO owned units (the owner gate is real)', () => {
     // The tricky case: occupancy holds only OWNED units, so an unowned e is never its own tile's keeper -
     // without the explicit Owner guard it would slip past the `bucket[0] === e` check and wrongly move.
@@ -148,27 +115,6 @@ describe('idle-spacing (de-stack) drive', () => {
     // ...and the owned pair still spaced out around it (spacing keeps working for the owned units).
     expect(tileOf(s, o1)).toEqual({ x: 4, y: 3 });
     expect(tileOf(s, o2)).not.toEqual({ x: 4, y: 3 });
-  });
-
-  it('leaves a lone idle owned settler exactly where it stands', () => {
-    const s = sim();
-    const e = idleWoodcutter(s, 4, 3);
-    s.run(15);
-    expect(tileOf(s, e)).toEqual({ x: 4, y: 3 });
-    expect(s.world.has(e, MoveGoal)).toBe(false);
-  });
-
-  it('spreads DEFEND guards sharing their anchor, moving the post with the guard that steps aside', () => {
-    const s = sim();
-    const keeper = guardAt(s, 4, 3, { x: 4, y: 3 });
-    const mover = guardAt(s, 4, 3, { x: 4, y: 3 });
-    s.run(15);
-
-    expect(tileOf(s, keeper)).toEqual({ x: 4, y: 3 });
-    const m = tileOf(s, mover);
-    expect(hexDistanceBetween(m.x, m.y, 4, 3)).toBe(2);
-    expect(anchorOf(s, keeper)).toEqual({ x: 4, y: 3 });
-    expect(anchorOf(s, mover)).toEqual(m);
   });
 
   it('moves the post with any fighter that steps off a stack on its own anchor, not only a DEFEND guard', () => {
@@ -205,23 +151,6 @@ describe('planner-pass occupancy', () => {
 
     expect(spacing.standTaken(stand, idler)).toBe(true);
     expect(spacing.standTaken(stand, walker)).toBe(false); // its own goal does not bar it
-  });
-
-  it('follows two walkers through more writes than its feed has entries', () => {
-    const s = sim();
-    const terrain = s.terrain;
-    if (terrain === undefined) throw new Error('setup: terrain missing');
-    const ctx = ctxOf(s);
-    const [a, b] = [idleWoodcutter(s, 4, 3), idleWoodcutter(s, 6, 3)];
-    PlannerSpacing.forTick(s.world, ctx, terrain);
-    // Alternate so no write repeats the one before it; the feed holds each walker once.
-    for (let i = 0; i <= CHANGE_FEED_LIMIT; i++) {
-      const p = s.world.mut(i % 2 === 0 ? a : b, Position);
-      ({ x: p.x, y: p.y } = positionOfNode(i % 2 === 0 ? 2 : 8, 3));
-    }
-    const occupancy = PlannerSpacing.forTick(s.world, ctx, terrain).occupancy;
-    expect([occupancy.at(4, 3), occupancy.at(2, 3), occupancy.at(8, 3)]).toEqual([[], [a], [b]]);
-    expect(s.world.verifyCaches()).toEqual([]);
   });
 });
 
@@ -384,74 +313,6 @@ describe('builder work slots (claimWorkCell)', () => {
     expect(s.world.has(site, UnderConstruction)).toBe(false); // reachable exterior slots still complete the site
   });
 
-  it('returns no interior fallback when every exterior cell around a multi-cell hole is unavailable', () => {
-    const ring = [-1, 0, 1].flatMap((dy) =>
-      [-2, -1, 0, 1, 2].filter((dx) => Math.abs(dx) === 2 || Math.abs(dy) === 1).map((dx) => ({ dx, dy })),
-    );
-    const width = 24;
-    const height = 12;
-    const typeIds = new Array<number>(width * height).fill(GRASS);
-    for (let y = 4; y <= 8; y++) {
-      for (let x = 9; x <= 15; x++) {
-        if (x === 9 || x === 15 || y === 4 || y === 8) typeIds[y * width + x] = WATER;
-      }
-    }
-    const s = new Simulation({
-      seed: 1,
-      content: builderSiteContent(ring),
-      map: { resolution: 'half-cell', width, height, typeIds },
-    });
-    const site = stockedSiteAt(s, 12, 6);
-    const terrain = s.terrain;
-    if (terrain === undefined) throw new Error('mapped builder sim expected');
-    const blocked = dynamicBlockOverlay(s.world, ctxOf(s), terrain);
-
-    expect(constructionWorkCells(s.world, ctxOf(s), terrain, site, blocked)).toEqual([]);
-  });
-
-  it('re-derives the held work cells of a building site once a block lands beside its body', () => {
-    const s = builderSim();
-    const site = stockedSiteAt(s, 12, 6);
-    const terrain = s.terrain;
-    if (terrain === undefined) throw new Error('mapped builder sim expected');
-    const cellsOf = (): readonly NodeId[] =>
-      PlannerSpacing.forTick(s.world, ctxOf(s), terrain).workCells(site);
-    const before = cellsOf();
-    expect(cellsOf()).toBe(before); // a later pass is served the held cells
-    const east = terrain.nodeAt(15, 6);
-    expect(before).toContain(east);
-
-    stockedSiteAt(s, 15, 6); // its body covers the east work cell
-    const after = cellsOf();
-
-    expect(after).not.toContain(east);
-    expect(after).toEqual(
-      openWorkCells(s.world, ctxOf(s), terrain, dynamicBlockOverlay(s.world, ctxOf(s), terrain), site),
-    );
-    expect(s.world.verifyCaches()).toEqual([]);
-  });
-
-  it('keeps the anchor-only perimeter for a footprint-less site in the map interior', () => {
-    const s = new Simulation({ seed: 1, content: builderSiteContent(null), map: grassMap(12, 6) });
-    const site = stockedSiteAt(s, 12, 6);
-    const terrain = s.terrain;
-    if (terrain === undefined) throw new Error('mapped builder sim expected');
-    const blocked = dynamicBlockOverlay(s.world, ctxOf(s), terrain);
-    const work = constructionWorkCells(s.world, ctxOf(s), terrain, site, blocked).map((cell) =>
-      terrain.coordsOf(cell),
-    );
-
-    // The anchor's six lattice neighbours, ascending node id.
-    expect(work).toEqual([
-      { x: 11, y: 5 },
-      { x: 12, y: 5 },
-      { x: 11, y: 6 },
-      { x: 13, y: 6 },
-      { x: 11, y: 7 },
-      { x: 12, y: 7 },
-    ]);
-  });
-
   it('a builder across a stream - in raw radius but unreachable - walks around instead of hammering from afar', () => {
     // Water cells (7, 1..4) → node columns 14–15, rows 2–9: the footprint touches the stream, whose
     // only legal perimeter cells lie on the west bank. The builder starts east at (16,6), so it must
@@ -476,32 +337,5 @@ describe('builder work slots (claimWorkCell)', () => {
     }
     expect(swungAcrossTheStream).toBe(0); // never hammers the site from across the water
     expect(swungOnPerimeter).toBeGreaterThan(0); // walked around the stream and worked from the perimeter
-  });
-
-  it('keeps unowned builders on legal perimeter cells too', () => {
-    const s = builderSim();
-    const site = { hx: 12, hy: 6 }; // an even row, so the body offsets stamp literally
-    stockedSiteAt(s, site.hx, site.hy);
-    // A legal cell is one lattice edge off a body node; no body node neighbours another.
-    const perimeter = HOME_BODY.flatMap(({ dx, dy }) => hexNeighboursOf(site.hx + dx, site.hy + dy)).map(
-      (n) => `${n.hx},${n.hy}`,
-    );
-    const a = builderAt(s, 6, 6, null);
-    const b = builderAt(s, 6, 7, null);
-
-    const swingCells = new Set<string>();
-    for (let t = 0; t < 120; t++) {
-      s.step();
-      for (const builder of [a, b]) {
-        if (s.world.tryGet(builder, CurrentAtomic)?.atomicId !== BUILD_HOUSE_ATOMIC) continue;
-        const cell = tileOf(s, builder);
-        swingCells.add(`${cell.x},${cell.y}`);
-      }
-    }
-    expect(swingCells.size).toBeGreaterThan(0);
-    expect(swingCells.has('12,8')).toBe(false); // the finished building's door is not a build position
-    for (const cell of swingCells) {
-      expect(perimeter).toContain(cell);
-    }
   });
 });

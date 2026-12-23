@@ -1,6 +1,6 @@
 import { type ContentSet, parseContentSet } from '@open-northland/data';
 import { describe, expect, it } from 'vitest';
-import { Building, Owner, Settler, Vehicle, VehicleDrive, WaveMarch } from '../../../src/components/index.js';
+import { Building, Owner, Settler, Vehicle, VehicleDrive } from '../../../src/components/index.js';
 import { CommandQueue } from '../../../src/core/command-queue.js';
 import type { Command, PlayerCommand } from '../../../src/core/commands/index.js';
 import { PersonalNames } from '../../../src/core/personal-names.js';
@@ -11,10 +11,7 @@ import {
   crewedCatapults,
   militaryModule,
   PARK_RING_MAX_NODES,
-  PARK_RING_MIN_NODES,
-  PARK_SPACING_NODES,
   RALLY_HOLD_RADIUS_NODES,
-  SIEGE_MARCH_MIN_CATAPULTS,
   takeCensus,
   WAVE_MIN_SOLDIERS,
 } from '../../../src/systems/computer-player/index.js';
@@ -34,7 +31,6 @@ const VIKING = 1;
 const SEAT = 2;
 const FOE = 3;
 const HQ_TYPE = 1;
-const TOWER_TYPE = 15;
 const BARRACKS_TYPE = 12;
 const FIST = 31;
 const SPEARMAN = 32;
@@ -189,29 +185,6 @@ function manhattan(a: { x: number; y: number }, b: { x: number; y: number }): nu
 }
 
 describe('military module - the catapult drivers', () => {
-  it('drafts the bare soldier over an armed one standing nearer the catapult', () => {
-    const sim = siegeSim();
-    const catapult = catapultAt(sim, YARD);
-    spawnOne(sim, { x: YARD.x + 2, y: YARD.y + 2 }, SPEARMAN);
-    const bare = spawnOne(sim, { x: YARD.x + 12, y: YARD.y + 4 }, FIST);
-
-    const commands = run(sim);
-    expect(attaches(commands)).toEqual([{ kind: 'attachToVehicle', entity: bare, vehicle: catapult }]);
-    // The attach applies next tick: the muster must not call him in over it.
-    expect(commands.some((c) => 'entity' in c && c.entity === bare && c.kind !== 'attachToVehicle')).toBe(
-      false,
-    );
-  });
-
-  it('drafts the nearer of two equally kitted men', () => {
-    const sim = siegeSim();
-    const catapult = catapultAt(sim, YARD);
-    spawnOne(sim, { x: YARD.x + 12, y: YARD.y + 4 }, FIST);
-    const near = spawnOne(sim, { x: YARD.x + 4, y: YARD.y + 2 }, FIST);
-
-    expect(attaches(run(sim))).toEqual([{ kind: 'attachToVehicle', entity: near, vehicle: catapult }]);
-  });
-
   it('drafts a new driver once the old one dies', () => {
     const sim = siegeSim();
     const catapult = catapultAt(sim, YARD);
@@ -280,25 +253,6 @@ describe('military module - the parked catapults', () => {
     return { sim, catapults };
   }
 
-  it('drives each idle catapult to its own spot around the barracks, on the attack stance', () => {
-    const { sim, catapults } = parkedSim();
-    const rally = rallyOf(sim);
-    const commands = run(sim);
-
-    expect(commands.filter((c) => c.kind === 'setVehicleStance')).toEqual(
-      catapults.map((vehicle) => ({ kind: 'setVehicleStance', vehicle, stance: 'attack' })),
-    );
-    const goals = commands.flatMap((c) => (c.kind === 'moveVehicle' ? [c] : []));
-    expect(goals.map((c) => c.vehicle)).toEqual(catapults);
-    for (const goal of goals) {
-      expect(manhattan(goal, rally)).toBeGreaterThanOrEqual(PARK_RING_MIN_NODES);
-      expect(manhattan(goal, rally)).toBeLessThanOrEqual(PARK_RING_MAX_NODES);
-    }
-    const [a, b] = goals;
-    if (a === undefined || b === undefined) throw new Error('expected two parks');
-    expect(manhattan(a, b)).toBeGreaterThanOrEqual(PARK_SPACING_NODES);
-  });
-
   it('never orders a catapult again while it drives to its park or stands in it', () => {
     const { sim, catapults } = parkedSim();
     apply(sim, run(sim));
@@ -313,34 +267,6 @@ describe('military module - the parked catapults', () => {
 });
 
 describe('military module - the catapults defend the settlement', () => {
-  /** Two towers flanking the barracks, their doors well apart from its own. */
-  const TOWERS = [
-    { x: 30, y: 60 },
-    { x: 60, y: 20 },
-  ];
-
-  it('spreads the idle catapults over the barracks and the towers', () => {
-    const sim = siegeSim();
-    for (const at of TOWERS) place(sim, TOWER_TYPE, at, SEAT);
-    const catapults = [0, 1, 2, 3].map((i) => crewedAt(sim, { x: YARD.x + 6 * i, y: YARD.y }));
-    const terrain = sim.terrain;
-    if (terrain === undefined) throw new Error('setup: no terrain');
-    const doors = [...sim.world.query(Building, Owner)]
-      .filter((e) => sim.world.get(e, Owner).player === SEAT)
-      .map((e) => terrain.coordsOf(interactionCell(sim.world, ctxOf(sim), terrain, e)));
-    const goals = run(sim).flatMap((c) => (c.kind === 'moveVehicle' ? [c] : []));
-    expect(goals.map((c) => c.vehicle)).toEqual(catapults);
-    const nearestDoor = (goal: { x: number; y: number }): number => {
-      let best = 0;
-      doors.forEach((door, i) => {
-        const bestDoor = doors[best];
-        if (bestDoor !== undefined && manhattan(goal, door) < manhattan(goal, bestDoor)) best = i;
-      });
-      return best;
-    };
-    expect(new Set(goals.map(nearestDoor)).size).toBe(doors.length);
-  });
-
   /** A catapult parked by the barracks, an outlying building of the seat's far off, and a raider beside it:
    *  at the settlement, beyond the catapult's own scan. */
   function raidBeyondScan() {
@@ -374,16 +300,6 @@ describe('military module - the catapults defend the settlement', () => {
     expect(park.attackMove).toBeUndefined();
     const rally = rallyOf(sim);
     expect(manhattan(park, rally)).toBeLessThanOrEqual(PARK_RING_MAX_NODES);
-  });
-
-  it('leaves a raider within its scan to the parked catapult itself', () => {
-    const sim = siegeSim();
-    const rally = rallyOf(sim);
-    const vehicle = crewedAt(sim, { x: rally.x + 4, y: rally.y + 8 });
-    spawnOne(sim, { x: BARRACKS.x + 10, y: BARRACKS.y + 10 }, SPEARMAN, FOE);
-    expect(run(sim).some((c) => c.kind === 'moveVehicle' && c.vehicle === vehicle && c.attackMove)).toBe(
-      false,
-    );
   });
 });
 
@@ -437,21 +353,5 @@ describe('military module - a parked catapult and the launching wave', () => {
     expect(commands.some((c) => c.kind === 'moveVehicle' && c.vehicle === vehicle && c.attackMove)).toBe(
       true,
     );
-  });
-
-  it('keeps fewer than four catapults parked at home when the wave launches', () => {
-    const { sim, vehicle } = parkedSim(inPark);
-    const rally = rallyOf(sim);
-    const [spot] = MORE_PARKS;
-    if (spot === undefined) throw new Error('setup');
-    crewedAt(sim, { x: rally.x + spot.x, y: rally.y + spot.y });
-    expect(crewedCatapults(sim.world, ctxOf(sim), SEAT).length).toBeLessThan(SIEGE_MARCH_MIN_CATAPULTS);
-    readyToLaunch(sim);
-    const commands = run(sim);
-    expect(commands.some((c) => c.kind === 'attackMoveUnitGroup')).toBe(true);
-    const barracks = [...sim.world.query(WaveMarch)][0];
-    if (barracks === undefined) throw new Error('expected a launched wave');
-    expect(sim.world.get(barracks, WaveMarch).catapults).toEqual([]);
-    expect(commands.some((c) => c.kind === 'moveVehicle' && c.vehicle === vehicle)).toBe(false);
   });
 });

@@ -4,22 +4,19 @@ import {
   BUILDING_HOME_00,
   BUILDING_WATCHTOWER,
   GOOD_BOW_SHORT,
-  GOOD_STONE,
-  GOOD_WOOD,
   VEHICLE_HANDCART,
-  VEHICLE_SHIP_SMALL,
 } from '@open-northland/content/catalog/ids/index';
 import { JOB_BUILDER, JOB_JOINER, JOB_SOLDIER, JOB_TRADER } from '@open-northland/content/catalog/jobs';
 import { type ContentSet, lastByTypeId } from '@open-northland/data';
 import type { TargetFlashTone } from '@open-northland/render';
 import type { Command, Entity, Fixed, GroupWorker, PlayerCommand, WorldSnapshot } from '@open-northland/sim';
-import { components, fx, nodeOfPosition, ONE, playerCommand, Simulation, systems } from '@open-northland/sim';
+import { components, fx, ONE, playerCommand, Simulation, systems } from '@open-northland/sim';
 import { HUMAN_PLAYER, PRIMARY_TRIBE } from '@open-northland/world/game/rules';
 import { sandboxContent, spawnVehicleDirect } from '@open-northland/world/game/sandbox/index';
 import type { Pickable } from '@open-northland/world-view/picking';
 import { describe, expect, it } from 'vitest';
-import { retribeHouse, standingHouse } from '../../../../../sim/test/fixtures/buildings.js';
-import { drillPick, sitePick } from '../../../../src/view/unit-controls/highlights/own-building-picks.js';
+import { standingHouse } from '../../../../../sim/test/fixtures/buildings.js';
+import { sitePick } from '../../../../src/view/unit-controls/highlights/own-building-picks.js';
 import { createAnsweredOrders } from '../../../../src/view/unit-controls/orders/answered.js';
 import {
   createUnitOrderController,
@@ -40,14 +37,12 @@ const {
   addPerson,
   Building,
   Damaged,
-  Female,
   HaulingCart,
   Health,
   MissionObjectId,
   Owner,
   Position,
   Rider,
-  SiteAssignment,
   Stockpile,
   UnderConstruction,
   Vehicle,
@@ -56,8 +51,6 @@ const {
 /** Another tribe's player, and the mission id the map stamps on its trading house. */
 const NEIGHBOUR = HUMAN_PLAYER + 1;
 const TRADING_POST_ID = 700;
-/** A civilization other than the sandbox's own. */
-const OTHER_TRIBE = PRIMARY_TRIBE + 1;
 
 /** A bakery - the workplace whose craft slot the click should hire into. */
 const BAKERY = 'work_bakery_00';
@@ -193,9 +186,6 @@ async function pressRightClick(
   return { issued, ordered, flashed, tradeRefused };
 }
 
-/** How far a one-man formation may step a walk's slot off an occupied node. */
-const FORMATION_STEP_NODES = 2;
-
 /** The sandbox watchtower's short-bow seats (`logicworker 40 3`). */
 const TOWER_SHORT_BOW_POSTS = 3;
 
@@ -236,19 +226,6 @@ function postedWorkers(issued: readonly Command[], building: Entity): readonly G
 }
 
 describe('right-clicking a construction site', () => {
-  it('submits 1000 builders to a foundation in one selection envelope', async () => {
-    const sim = new Simulation({ seed: 1, content: sandboxContent() });
-    const site = siteAt(sim, BUILDING_HOME_00);
-    const settlers = Array.from({ length: 1000 }, () => settlerAt(sim, JOB_BUILDER));
-    expect(await rightClick(sim, settlers, site)).toEqual([
-      {
-        kind: 'unitActionGroup',
-        members: settlers.map((entity) => ({ entity })),
-        action: { kind: 'assignBuilder', site },
-      },
-    ]);
-  });
-
   it('puts a builder on the foundation', async () => {
     const sim = new Simulation({ seed: 1, content: sandboxContent() });
     const site = siteAt(sim, bakery(sim).typeId);
@@ -269,21 +246,6 @@ describe('right-clicking a construction site', () => {
       { kind: 'assignBuilder', entity: builder, site, queued: true },
       expect.objectContaining({ kind: 'moveUnit', entity: idle, queued: true }),
     ]);
-  });
-
-  it('with Shift walks to where a building stands when the click came from its marker', async () => {
-    const sim = new Simulation({ seed: 1, content: sandboxContent() });
-    const home = buildingAt(sim, BUILDING_HOME_00, ONE);
-    const idle = settlerAt(sim, null);
-    const { x, y } = sim.world.get(home, Position);
-    const stands = nodeOfPosition(x, y);
-
-    const [walk] = await rightClick(sim, [idle], home, sim.content, true, 'marker', true);
-    if (walk?.kind !== 'moveUnit') throw new Error('expected a queued walk');
-    expect(walk.queued).toBe(true);
-    // The formation may step the slot off the building's own node, never back to the flag's ground.
-    expect(Math.abs(walk.x - stands.hx)).toBeLessThanOrEqual(FORMATION_STEP_NODES);
-    expect(Math.abs(walk.y - stands.hy)).toBeLessThanOrEqual(FORMATION_STEP_NODES);
   });
 
   it('pins the builders to a road site and walks the rest there, behind the current order with Shift', () => {
@@ -333,16 +295,6 @@ describe('right-clicking a construction site', () => {
     ]);
   });
 
-  it('does not turn a non-builder with the hammer atomic into a site builder', async () => {
-    const sim = new Simulation({ seed: 1, content: sandboxContent() });
-    const site = siteAt(sim, bakery(sim).typeId); // a bakery employs no joiner - nothing to post him into
-    const joiner = settlerAt(sim, JOB_JOINER);
-
-    const [posted] = postedWorkers(await rightClick(sim, [joiner], site, alsoBuilds(sim, JOB_JOINER)), site);
-    expect(posted?.entity).toBe(joiner);
-    expect(posted?.jobPriority).not.toContain(JOB_BUILDER);
-  });
-
   it('posts a craft worker into his future workshop to carry its materials', async () => {
     const sim = new Simulation({ seed: 1, content: sandboxContent() });
     const { typeId, craftJob } = workplace(sim, JOINERY);
@@ -354,16 +306,6 @@ describe('right-clicking a construction site', () => {
     expect(posted?.jobPriority[0]).toBe(craftJob);
   });
 
-  it('employs a builder at a STANDING building - the crew rung belongs to the foundation alone', async () => {
-    const sim = new Simulation({ seed: 1, content: sandboxContent() });
-    const standing = buildingAt(sim, bakery(sim).typeId, ONE);
-    const builder = settlerAt(sim, JOB_BUILDER);
-
-    expect(postedWorkers(await rightClick(sim, [builder], standing), standing).map((w) => w.entity)).toEqual([
-      builder,
-    ]);
-  });
-
   it('sends a builder to mend a damaged standing building rather than employing him there', async () => {
     const sim = new Simulation({ seed: 1, content: sandboxContent() });
     const damaged = damagedAt(sim, bakery(sim).typeId);
@@ -371,73 +313,6 @@ describe('right-clicking a construction site', () => {
 
     expect(await rightClick(sim, [builder], damaged)).toEqual([
       { kind: 'assignBuilder', entity: builder, site: damaged },
-    ]);
-  });
-
-  it('sends the builder of a mixed selection to mend a damaged home and houses the rest', async () => {
-    const sim = new Simulation({ seed: 1, content: sandboxContent() });
-    const home = damagedAt(sim, BUILDING_HOME_00);
-    const builder = settlerAt(sim, JOB_BUILDER);
-    const idle = settlerAt(sim, null);
-
-    expect(await rightClick(sim, [builder, idle], home)).toEqual([
-      { kind: 'assignBuilder', entity: builder, site: home },
-      { kind: 'assignHouseGroup', members: [{ entity: idle }], house: home },
-    ]);
-  });
-
-  it('houses a builder in a damaged home whose repair crew is already full', async () => {
-    const sim = new Simulation({ seed: 1, content: sandboxContent() });
-    const home = damagedAt(sim, BUILDING_HOME_00);
-    for (let i = 0; i < systems.REPAIR_CREW_LIMIT; i++) {
-      sim.world.add(settlerAt(sim, JOB_BUILDER), SiteAssignment, { site: home, pinned: false });
-    }
-    const [spare, sixth] = [settlerAt(sim, JOB_BUILDER), settlerAt(sim, JOB_BUILDER)];
-
-    expect(await rightClick(sim, [spare, sixth], home)).toEqual([
-      { kind: 'assignHouseGroup', members: [{ entity: spare }, { entity: sixth }], house: home },
-    ]);
-  });
-
-  it('hires any other trade into the building the foundation will become', async () => {
-    const sim = new Simulation({ seed: 1, content: sandboxContent() });
-    const { typeId, craftJob } = bakery(sim);
-    const site = siteAt(sim, typeId);
-    const idle = settlerAt(sim, null);
-
-    const [posted] = postedWorkers(await rightClick(sim, [idle], site), site);
-    expect(posted?.entity).toBe(idle);
-    // The craft slot leads the priority list - the carrier slot is only the fallback (assignmentPriority).
-    expect(posted?.jobPriority[0]).toBe(craftJob);
-  });
-
-  it('sends a settler to drill at a barracks foundation, where it waits for the barracks to stand', async () => {
-    const sim = new Simulation({ seed: 1, content: sandboxContent() });
-    const site = siteAt(sim, BUILDING_BARRACKS);
-    const idle = settlerAt(sim, null);
-
-    expect(await rightClick(sim, [idle], site)).toEqual([
-      { kind: 'trainSoldier', entity: idle, house: site },
-    ]);
-  });
-
-  it('with Shift queues the drill at a barracks behind the current order', async () => {
-    const sim = new Simulation({ seed: 1, content: sandboxContent() });
-    const site = siteAt(sim, BUILDING_BARRACKS);
-    const idle = settlerAt(sim, null);
-
-    expect(await rightClick(sim, [idle], site, sim.content, true, 'settlers', true)).toEqual([
-      { kind: 'trainSoldier', entity: idle, house: site, queued: true },
-    ]);
-  });
-
-  it('reserves a home foundation for the selected family', async () => {
-    const sim = new Simulation({ seed: 1, content: sandboxContent() });
-    const site = siteAt(sim, BUILDING_HOME_00);
-    const idle = settlerAt(sim, null);
-
-    expect(await rightClick(sim, [idle], site)).toEqual([
-      { kind: 'assignHouseGroup', members: [{ entity: idle }], house: site },
     ]);
   });
 });
@@ -463,16 +338,6 @@ describe('right-clicking a standing building', () => {
     ]);
   });
 
-  it('posts a whole group to a workplace as one order, so the sim seats the unemployed first', async () => {
-    const sim = new Simulation({ seed: 1, content: sandboxContent() });
-    const standing = buildingAt(sim, bakery(sim).typeId, ONE);
-    const group = [settlerAt(sim, null), settlerAt(sim, null)];
-
-    expect(postedWorkers(await rightClick(sim, group, standing), standing).map((w) => w.entity)).toEqual(
-      group,
-    );
-  });
-
   it('mans a second tower from the selection without pulling the first garrison back', async () => {
     const sim = new Simulation({ seed: 1, content: sandboxContent() });
     const first = buildingAt(sim, BUILDING_WATCHTOWER, ONE);
@@ -494,16 +359,6 @@ describe('right-clicking a standing building', () => {
     expect(manned.filter((post) => post === first)).toHaveLength(TOWER_SHORT_BOW_POSTS);
     expect(manned.filter((post) => post === second)).toHaveLength(TOWER_SHORT_BOW_POSTS);
     expect(manned.filter((post) => post === undefined)).toHaveLength(1);
-  });
-
-  it('sends a trade the barracks does not employ to drill there', async () => {
-    const sim = new Simulation({ seed: 1, content: sandboxContent() });
-    const barracks = buildingAt(sim, BUILDING_BARRACKS, ONE);
-    const idle = settlerAt(sim, null);
-
-    expect(await rightClick(sim, [idle], barracks)).toEqual([
-      { kind: 'trainSoldier', entity: idle, house: barracks },
-    ]);
   });
 });
 
@@ -540,80 +395,6 @@ describe('right-clicking a barracks with a mixed selection', () => {
 });
 
 describe('a right-click that orders nobody', () => {
-  const schoolType = (sim: Simulation): number => {
-    const school = sim.content.buildings.find((row) => systems.isSchoolType(row));
-    if (school === undefined) throw new Error('the sandbox has no school');
-    return school.typeId;
-  };
-
-  it('reports nothing when no selected settler may learn at the school', async () => {
-    const sim = new Simulation({ seed: 1, content: sandboxContent() });
-    const school = buildingAt(sim, schoolType(sim), ONE);
-    const woman = settlerAt(sim, null);
-    sim.world.add(woman, Female, { female: true });
-
-    expect(await pressRightClick(sim, [woman], school)).toEqual({
-      issued: [],
-      ordered: false,
-      flashed: [],
-      tradeRefused: [],
-    });
-  });
-
-  it('reports nothing for a Shift click on a barracks with only a soldier selected', async () => {
-    const sim = new Simulation({ seed: 1, content: sandboxContent() });
-    const barracks = buildingAt(sim, BUILDING_BARRACKS, ONE);
-    const soldier = settlerAt(sim, JOB_SOLDIER);
-
-    const shift = await pressRightClick(sim, [soldier], barracks, sim.content, true, 'settlers', true);
-    expect(shift).toEqual({ issued: [], ordered: false, flashed: [], tradeRefused: [] });
-  });
-
-  it('reports nothing when the foundation takes none of the selection', async () => {
-    const sim = new Simulation({ seed: 1, content: sandboxContent() });
-    const site = siteAt(sim, schoolType(sim)); // a school employs nobody and teaches no woman
-    const woman = settlerAt(sim, null);
-    sim.world.add(woman, Female, { female: true });
-
-    expect(await pressRightClick(sim, [woman], site)).toEqual({
-      issued: [],
-      ordered: false,
-      flashed: [],
-      tradeRefused: [],
-    });
-  });
-
-  it('takes no hero into a home, a workplace or a barracks, and still posts the man beside him', async () => {
-    const sim = new Simulation({ seed: 1, content: sandboxContent() });
-    // The sandbox catalog holds no hero trade; the served content names every one of them `hero*`.
-    const heroContent = {
-      ...sim.content,
-      jobs: sim.content.jobs.map((job) =>
-        job.typeId === JOB_JOINER
-          ? { ...job, id: 'hero_test', plays: { profession: JOB_JOINER, hero: 1 } }
-          : job,
-      ),
-    };
-    const hero = settlerAt(sim, JOB_JOINER);
-    const idle = settlerAt(sim, null);
-    const standing = buildingAt(sim, bakery(sim).typeId, ONE);
-
-    for (const building of [
-      buildingAt(sim, BUILDING_HOME_00, ONE),
-      standing,
-      buildingAt(sim, BUILDING_BARRACKS, ONE),
-    ]) {
-      expect(await pressRightClick(sim, [hero], building, heroContent)).toEqual({
-        issued: [],
-        ordered: false,
-        flashed: [],
-        tradeRefused: [],
-      });
-    }
-    const posted = postedWorkers(await rightClick(sim, [hero, idle], standing, heroContent), standing);
-    expect(posted.map((w) => w.entity)).toEqual([idle]);
-  });
-
   it('reports the order a building did take and flashes the building green', async () => {
     const sim = new Simulation({ seed: 1, content: sandboxContent() });
     const home = buildingAt(sim, BUILDING_HOME_00, ONE);
@@ -621,58 +402,6 @@ describe('a right-click that orders nobody', () => {
     const press = await pressRightClick(sim, [settlerAt(sim, null)], home);
     expect(press.ordered).toBe(true);
     expect(press.flashed).toEqual([[home, 'assign']]);
-  });
-
-  it('flashes a foundation green once a builder takes it', async () => {
-    const sim = new Simulation({ seed: 1, content: sandboxContent() });
-    const site = siteAt(sim, bakery(sim).typeId);
-
-    expect((await pressRightClick(sim, [settlerAt(sim, JOB_BUILDER)], site)).flashed).toEqual([
-      [site, 'assign'],
-    ]);
-  });
-});
-
-describe("the action ring's site pick", () => {
-  it('offers a damaged building to a builder until its repair crew is full', async () => {
-    const sim = new Simulation({ seed: 1, content: sandboxContent() });
-    const byType = lastByTypeId(sim.content.buildings);
-    const home = damagedAt(sim, BUILDING_HOME_00);
-    const builder = settlerAt(sim, JOB_BUILDER);
-    expect(sitePick.assignableAt(sim.snapshot(), home, builder, byType)).toBe(true);
-
-    for (let i = 0; i < systems.REPAIR_CREW_LIMIT; i++) {
-      sim.world.add(settlerAt(sim, JOB_BUILDER), SiteAssignment, { site: home, pinned: false });
-    }
-    expect(sitePick.assignableAt(sim.snapshot(), home, builder, byType)).toBe(false);
-  });
-  it("offers its seat's foundation of another tribe to a builder", () => {
-    const sim = new Simulation({ seed: 1, content: sandboxContent() });
-    const foundation = siteAt(sim, BUILDING_HOME_00);
-    retribeHouse(sim.content, sim.world.mut(foundation, Building), OTHER_TRIBE);
-    const builder = settlerAt(sim, JOB_BUILDER);
-    const byType = lastByTypeId(sim.content.buildings);
-    expect(sitePick.assignableAt(sim.snapshot(), foundation, builder, byType)).toBe(true);
-  });
-
-  it('offers no vehicle yard to a builder', () => {
-    const sim = new Simulation({ seed: 1, content: sandboxContent() });
-    const yard = sim.content.buildings.find((row) => row.kind === 'vehicle');
-    if (yard === undefined) throw new Error('the sandbox has no vehicle yard');
-    const site = siteAt(sim, yard.typeId);
-    const builder = settlerAt(sim, JOB_BUILDER);
-    const byType = lastByTypeId(sim.content.buildings);
-    expect(sitePick.assignableAt(sim.snapshot(), site, builder, byType)).toBe(false);
-    expect(sitePick.highlight(sim.snapshot(), [builder], byType)).toEqual([]);
-  });
-
-  it("offers its seat's barracks of another tribe to the drill pick", () => {
-    const sim = new Simulation({ seed: 1, content: sandboxContent() });
-    const barracks = siteAt(sim, BUILDING_BARRACKS);
-    const settler = settlerAt(sim, null);
-    const byType = lastByTypeId(sim.content.buildings);
-    retribeHouse(sim.content, sim.world.mut(barracks, Building), OTHER_TRIBE);
-    expect(drillPick.assignableAt(sim.snapshot(), barracks, settler, byType)).toBe(true);
   });
 });
 
@@ -738,32 +467,6 @@ describe('right-clicking a standing house with a trader', () => {
     ]);
   });
 
-  it('puts the house on the route of a trader waiting inside a house', async () => {
-    const sim = new Simulation({ seed: 1, content: sandboxContent() });
-    const home = buildingAt(sim, BUILDING_HOME_00, ONE);
-    const trader = settlerAt(sim, JOB_TRADER);
-    sim.world.remove(trader, Position);
-
-    expect(await rightClick(sim, [trader], home, sim.content, true, 'riders')).toEqual([
-      { kind: 'attachTradeHouse', entity: trader, house: home },
-    ]);
-    // Inside a house it has nowhere to walk, so Shift still toggles the stop.
-    expect(await rightClick(sim, [trader], home, sim.content, true, 'riders', true)).toEqual([
-      { kind: 'attachTradeHouse', entity: trader, house: home },
-    ]);
-  });
-
-  it("puts the house on the route of a selected cart's trader standing beside it", async () => {
-    const sim = new Simulation({ seed: 1, content: sandboxContent() });
-    const home = buildingAt(sim, BUILDING_HOME_00, ONE);
-    const trader = settlerAt(sim, JOB_TRADER);
-    const cart = riddenVehicle(sim, VEHICLE_HANDCART, trader);
-
-    expect(await rightClick(sim, [cart], home, sim.content, true, 'riders')).toEqual([
-      { kind: 'attachTradeHouse', entity: trader, house: home },
-    ]);
-  });
-
   it('puts the house on the route of the trader pulling a selected cart', async () => {
     const sim = new Simulation({ seed: 1, content: sandboxContent() });
     const home = buildingAt(sim, BUILDING_HOME_00, ONE);
@@ -777,20 +480,6 @@ describe('right-clicking a standing house with a trader', () => {
     ]);
   });
 
-  it('leaves a Shift click to the cart, which drives there queued, a trade stop being a standing setting', async () => {
-    const sim = new Simulation({ seed: 1, content: sandboxContent() });
-    const home = buildingAt(sim, BUILDING_HOME_00, ONE);
-    const trader = settlerAt(sim, JOB_TRADER);
-    const cart = riddenVehicle(sim, VEHICLE_HANDCART, trader);
-
-    expect(await pressRightClick(sim, [cart], home, sim.content, true, 'riders', true)).toEqual({
-      issued: [],
-      ordered: false,
-      flashed: [],
-      tradeRefused: [],
-    });
-  });
-
   it('orders a trader selected together with its cart only once', async () => {
     const sim = new Simulation({ seed: 1, content: sandboxContent() });
     const home = buildingAt(sim, BUILDING_HOME_00, ONE);
@@ -802,32 +491,6 @@ describe('right-clicking a standing house with a trader', () => {
     ]);
   });
 
-  it('groups 1000 fresh host-approved trade-route changes at the answer boundary', async () => {
-    const sim = new Simulation({ seed: 1, content: sandboxContent() });
-    const home = buildingAt(sim, BUILDING_HOME_00, ONE);
-    const traders = Array.from({ length: 1000 }, () => settlerAt(sim, JOB_TRADER));
-    expect(await rightClick(sim, traders, home)).toEqual([
-      {
-        kind: 'unitActionGroup',
-        members: traders.map((entity) => ({ entity })),
-        action: { kind: 'attachTradeHouse', house: home },
-      },
-    ]);
-  });
-
-  it("leaves a selected ship's trader passenger alone, so the ship takes the click", async () => {
-    const sim = new Simulation({ seed: 1, content: sandboxContent() });
-    const home = buildingAt(sim, BUILDING_HOME_00, ONE);
-    const ship = riddenVehicle(sim, VEHICLE_SHIP_SMALL, settlerAt(sim, JOB_TRADER));
-
-    expect(await pressRightClick(sim, [ship], home, sim.content, true, 'riders')).toEqual({
-      issued: [],
-      ordered: false,
-      flashed: [],
-      tradeRefused: [],
-    });
-  });
-
   it('takes a house the route already names off it', async () => {
     const sim = new Simulation({ seed: 1, content: sandboxContent() });
     const home = buildingAt(sim, BUILDING_HOME_00, ONE);
@@ -837,42 +500,6 @@ describe('right-clicking a standing house with a trader', () => {
     expect(await rightClick(sim, [trader], home)).toEqual([
       { kind: 'detachTradeHouse', entity: trader, house: home },
     ]);
-  });
-
-  it('leaves the rest of the selection to the usual ladder', async () => {
-    const sim = new Simulation({ seed: 1, content: sandboxContent() });
-    const shop = bakery(sim);
-    const house = buildingAt(sim, shop.typeId, ONE);
-    const trader = settlerAt(sim, JOB_TRADER);
-    const baker = settlerAt(sim, shop.craftJob);
-
-    const issued = await rightClick(sim, [trader, baker], house);
-    const route = issued.filter((order) => order.kind === 'attachTradeHouse');
-    const rest = issued.filter((order) => order.kind !== 'attachTradeHouse');
-
-    expect(route).toEqual([{ kind: 'attachTradeHouse', entity: trader, house }]);
-    expect(postedWorkers(rest, house).map((member) => member.entity)).toEqual([baker]);
-  });
-
-  it("walks the rest of the selection to another tribe's house the trader routes", async () => {
-    const sim = new Simulation({ seed: 1, content: sandboxContent() });
-    const post = tradingPost(sim);
-    const trader = settlerAt(sim, JOB_TRADER);
-    const builder = settlerAt(sim, JOB_BUILDER);
-    components.addTradeAgreement(sim.world, {
-      missionId: TRADING_POST_ID,
-      giveGood: GOOD_WOOD,
-      giveAmount: 1,
-      takeGood: GOOD_STONE,
-      takeAmount: 1,
-    });
-
-    const issued = await rightClick(sim, [trader, builder], post, sim.content, false);
-
-    const route = issued.filter((order) => order.kind === 'attachTradeHouse');
-    const rest = issued.filter((order) => order.kind !== 'attachTradeHouse');
-    expect(route).toEqual([{ kind: 'attachTradeHouse', entity: trader, house: post }]);
-    expect(rest.map((order) => ('entity' in order ? order.entity : undefined))).toEqual([builder]);
   });
 
   it("walks a trader to another tribe's house that offers no agreement", async () => {

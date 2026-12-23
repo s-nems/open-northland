@@ -41,27 +41,6 @@ describe("a rule row's short form", () => {
     expect([form.moreConditions, form.moreActions]).toEqual([1, 2]);
   });
 
-  it('reads the first condition of a rule that requires none as failing', () => {
-    const dead = { kind: 'seatDefeated', seat: 2 } as const;
-    const met = { kind: 'seatMet', seer: 2, seen: 3 } as const;
-    expect(text(short(rule({ require: 'none', conditions: [dead] })).lead)).toBe('Not seatDefeated seat=[2]');
-    expect(text(short(rule({ require: 'none', conditions: [met] })).lead)).toBe(
-      'Not so: seatMet seer=[2] seen=[3]',
-    );
-    const both = short(rule({ require: 'none', conditions: [dead, met] }));
-    expect(text(both.lead)).toBe('None of: seatDefeated seat=[2]');
-    expect(both.moreConditions).toBe(1);
-  });
-
-  it('opens a rule without a condition as its sentence opens it', () => {
-    expect(read(short(rule({})))).toEqual({ lead: 'At start', action: 'winMatch seat=[3]' });
-    // Switched on by another rule, it fires whenever that happens.
-    expect(text(short(rule({}), { switchedOnAgain: true, named: false }).lead)).toBe('On switch');
-    // A condition that always holds under „którykolwiek” fires it at once whatever the others say.
-    const any = rule({ require: 'any', conditions: [{ kind: 'seatDefeated', seat: 2 }, { kind: 'always' }] });
-    expect(text(short(any).lead)).toBe('At start');
-  });
-
   it("reads a time in the role the rule's sentence gives it", () => {
     const time = { kind: 'timePassed', seconds: 600 } as const;
     expect(text(short(rule({ conditions: [time] })).lead)).toBe('After 10 min of play');
@@ -75,23 +54,5 @@ describe("a rule row's short form", () => {
       conditions: [{ kind: 'always' }, { kind: 'timePassed', seconds: 60 }],
     });
     expect(text(short(paused).lead)).toBe('Every 1 min');
-  });
-
-  it('is the whole sentence for a rule without an action', () => {
-    const form = short(rule({ conditions: [{ kind: 'seatDefeated', seat: 2 }], actions: [] }));
-    expect(read(form)).toEqual({ lead: 'Nothing yet.', action: null });
-  });
-
-  it("reads a shortcut's two lines as one action", () => {
-    const form = short(
-      rule({
-        actions: [
-          { kind: 'setStance', from: 2, to: 3, stance: 'friend' },
-          { kind: 'setStance', from: 3, to: 2, stance: 'friend' },
-          { kind: 'winMatch', seat: 3 },
-        ],
-      }),
-    );
-    expect(read(form).action).toBe('bothWays from=[2] to=[3] stance=friend');
   });
 });

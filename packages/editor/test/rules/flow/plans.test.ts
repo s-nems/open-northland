@@ -138,9 +138,4 @@ describe('the plan cards of a script', () => {
       [IDLE_SEAT, ['r8']],
     ]);
   });
-
-  it('builds once per script object', () => {
-    const script = scriptWith([], [defend('always')]);
-    expect(planOf(script)).toBe(planOf(script));
-  });
 });

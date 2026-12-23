@@ -6,7 +6,7 @@ import type { ViteDevServer } from 'vite';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { libraryHead } from '../../ownership/test/support/memory-reader.js';
 import { startAppDevServer } from './dev-server.js';
-import { SETTINGS_KEY, seedSettings } from './settings.js';
+import { BROWSER_ARGS, SETTINGS_KEY, seedSettings } from './settings.js';
 
 /** The browser build's original-game gate, in Chromium over the app's dev server. */
 
@@ -22,7 +22,7 @@ let folders = '';
 
 beforeAll(async () => {
   ({ server, origin } = await startAppDevServer());
-  browser = await chromium.launch({ args: ['--mute-audio'] });
+  browser = await chromium.launch({ args: BROWSER_ARGS });
   folders = await mkdtemp(join(tmpdir(), 'northland-gate-'));
 });
 

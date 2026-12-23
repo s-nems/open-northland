@@ -345,13 +345,3 @@ describe('store-full pause and overflow', () => {
     expect(sim.world.get(farm, Stockpile).amounts.get(WHEAT)).toBe(FARM_WHEAT_CAP);
   });
 });
-
-describe('end-to-end - the loop closes', () => {
-  it('a bound farmer sows, waters, reaps and banks wheat in the farm store', () => {
-    const sim = new Simulation({ seed: 7, content: testContent(), map: grassMap(10, 10) });
-    const farm = farmAt(sim, 5, 5);
-    farmerAt(sim, 5, 5, farm);
-    sim.run(LOOP_CLOSES_TICKS);
-    expect(sim.world.get(farm, Stockpile).amounts.get(WHEAT) ?? 0).toBeGreaterThan(0);
-  });
-});

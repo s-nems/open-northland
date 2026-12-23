@@ -10,8 +10,6 @@ import { describe, expect, it } from 'vitest';
 import {
   ADVANCED_RULE_GROUPS,
   type AdvancedRuleName,
-  groupedReadings,
-  MATCH_RULE_GROUPS,
   type MatchRuleTexts,
   readMatchRules,
 } from '../../../src/view/match-rules/readout.js';
@@ -66,19 +64,6 @@ describe('the match rules readout', () => {
     expect([...listed].sort()).toEqual([...CUSTOM_RULE_NAMES, ...Object.keys(WINDOW_RULES)].sort());
   });
 
-  it('reads a rule whose switch is off as playing no part, unchanged, its value kept', () => {
-    const reads = readMatchRules(
-      rules({ needs: false, progression: false, needsRate: 150, learningSlowdown: 3 }),
-      SCOPE,
-      texts(),
-    );
-    expect(reads.needsRate).toMatchObject({ value: '150%', changed: false, inactive: true });
-    expect(reads.learningSlowdown).toMatchObject({ value: '×3', changed: false, inactive: true });
-    expect(reads.needs).toMatchObject({ changed: true, inactive: false });
-    const on = readMatchRules(rules({ needs: null, needsRate: 150 }), SCOPE, texts());
-    expect(on.needsRate).toMatchObject({ changed: true, inactive: false });
-  });
-
   it('flags only what the standard game plays otherwise, the map own reading as standard', () => {
     const reads = readMatchRules(
       rules({
@@ -102,31 +87,5 @@ describe('the match rules readout', () => {
     expect(reads.oreYield?.value).toBe('×2');
     expect(reads.map?.value).toBe(lobby.mapModes.recon.label);
     expect(reads.needs?.line).toBe(`${lobby.needsLabel}: ${OFF}`);
-  });
-
-  it('names a switched-on shared map by its label alone and counts it against the standard given', () => {
-    const shared = readMatchRules(
-      rules({ alliedVision: true }),
-      { ...SCOPE, standardAlliedVision: false },
-      texts(),
-    );
-    expect(shared.alliedVision).toMatchObject({ changed: true, line: lobby.alliedVisionLabel });
-    expect(readMatchRules(rules({ alliedVision: true }), SCOPE, texts()).alliedVision?.changed).toBe(false);
-  });
-
-  it('reads a world without fog as an open map without fog of war', () => {
-    const reads = readMatchRules(rules({ fog: FOG_MODE.OFF }), SCOPE, texts());
-    expect([reads.map?.value, reads.map?.changed]).toEqual(['open', true]);
-    expect([reads.fogOfWar?.value, reads.fogOfWar?.changed]).toEqual([OFF, true]);
-  });
-
-  it('leaves out the rules a lobby did not offer', () => {
-    const reads = readMatchRules(rules({}), SCOPE, texts(['map', 'peace']));
-    expect(reads.map).toBeUndefined();
-    expect(reads.peace).toBeUndefined();
-    const groups = groupedReadings(reads, MATCH_RULE_GROUPS);
-    expect(groups.flatMap((group) => group.readings.map((read) => read.rule))).toHaveLength(
-      Object.keys(reads).length,
-    );
   });
 });

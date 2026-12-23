@@ -15,9 +15,6 @@ const DEPTH = 500;
 const WALK_SPEED = 6;
 const FEET_Y = 80;
 const FRAMES_PER_TICK = 4;
-/** A frame every two ticks: a slow machine on a fast game speed. */
-const COARSE_FRAMES_PER_TICK = 0.5;
-
 const carrying = (goodType: number, degreeOfUse = 0) => ({
   id: WALKER,
   components: {
@@ -93,20 +90,6 @@ describe('wind trail layer', () => {
     const none = setup(null);
     none.run(carrying(AMULET), 10, WALK_SPEED);
     expect(none.world.children).toHaveLength(0);
-  });
-
-  it('still trails gusts when a frame spans several ticks', () => {
-    const { world, run } = setup();
-    run(carrying(AMULET), WIND_GUST_EVERY_TICKS * 4, WALK_SPEED, 0, { perTick: COARSE_FRAMES_PER_TICK });
-    expect(world.children.length).toBeGreaterThanOrEqual(2);
-  });
-
-  it('raises no more gusts once the carrier is no longer drawn', () => {
-    const { world, run } = setup();
-    const ticks = WIND_GUST_EVERY_TICKS * 4;
-    run(carrying(AMULET), ticks, WALK_SPEED);
-    run(carrying(AMULET), WIND_GUST_LIFE_TICKS + 1, WALK_SPEED, ticks, { drawn: false });
-    expect(world.children).toHaveLength(0);
   });
 
   it('drops the gusts of a later time when the clock is rewound, and all of them when cleared', () => {

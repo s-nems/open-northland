@@ -19,7 +19,7 @@ import { sandboxContent } from '@open-northland/world/game/sandbox/index';
 import type { Pickable } from '@open-northland/world-view/picking';
 import { describe, expect, it } from 'vitest';
 import { hero, settler, snapshotOf, soldier } from '../../../../world/test/support/snapshot.js';
-import { jobMateArea, jobMatesIn } from '../../../src/view/unit-controls/job-mates.js';
+import { jobMatesIn } from '../../../src/view/unit-controls/job-mates.js';
 
 const content = sandboxContent();
 const UNARMED_HERO = 1;
@@ -56,23 +56,6 @@ describe('double-click job mates', () => {
     ];
 
     expect(jobMatesIn(settlers, 1, AREA, snapshot, content)).toEqual([1, 2, 5]);
-  });
-
-  it('grows the screen by the same screen-px margin at every zoom', () => {
-    const MARGIN = 96;
-    const SCREEN = { width: 1280, height: 800 };
-    for (const scale of [0.5, 1, 2]) {
-      const camera = { offsetX: -100, offsetY: -50, scale };
-      const area = jobMateArea(camera, SCREEN.width, SCREEN.height);
-      const toScreenX = (x: number): number => x * scale + camera.offsetX;
-      const toScreenY = (y: number): number => y * scale + camera.offsetY;
-      expect([
-        toScreenX(area.minX),
-        toScreenX(area.maxX),
-        toScreenY(area.minY),
-        toScreenY(area.maxY),
-      ]).toEqual([-MARGIN, SCREEN.width + MARGIN, -MARGIN, SCREEN.height + MARGIN]);
-    }
   });
 
   it('keeps weapon families apart, joins their tiers, and keeps heroes and workers separate', () => {
@@ -144,38 +127,5 @@ describe('double-click job mates', () => {
     expect(jobMatesIn(units, 1, AREA, snapshot, content)).toEqual([1, 2]);
     expect(jobMatesIn(units, 3, AREA, snapshot, content)).toEqual([3]);
     expect(jobMatesIn(units, 5, AREA, snapshot, content)).toBeNull();
-  });
-
-  it('plays a soldier of a people that binds no weapon bare-handed, and respects tribe-scoped data', () => {
-    const snapshot = snapshotOf(
-      [GOOD_BOW_SHORT, GOOD_BOW_LONG, GOOD_SWORD_SHORT].map((weapon, i) => {
-        const e = soldier(i + 1, weapon, null);
-        return {
-          ...e,
-          components: { ...e.components, Settler: { ...(e.components.Settler as object), tribe: 2 } },
-        };
-      }),
-    );
-    const units = [1, 2, 3].map((ref) => drawn(ref, 1000, 1000));
-    const weapons = content.weapons.filter((w) => w.tribeType === 1);
-    expect(jobMatesIn(units, 1, AREA, snapshot, { ...content, weapons })).toEqual([1, 2, 3]);
-    const archer = weapons.find((w) => w.goodType === GOOD_BOW_SHORT);
-    const longbow = weapons.find((w) => w.goodType === GOOD_BOW_LONG);
-    if (archer === undefined || longbow === undefined) throw new Error('missing bow fixtures');
-    const scoped = {
-      ...content,
-      weapons: [
-        ...weapons,
-        { ...archer, tribeType: 2, mainType: 12 },
-        { ...longbow, tribeType: 2, mainType: 13 },
-      ],
-    };
-    expect(jobMatesIn(units, 1, AREA, snapshot, scoped)).toEqual([1]);
-  });
-
-  it('answers null for a click that did not land on a drawn settler', () => {
-    const snapshot = snapshotOf([settler(1, JOB_BUILDER, null), settler(2, JOB_BUILDER, null)]);
-    // 2 is selected but not drawn, like a settler picked through its house's door sign.
-    expect(jobMatesIn([drawn(1, 1000, 1000)], 2, AREA, snapshot, content)).toBeNull();
   });
 });

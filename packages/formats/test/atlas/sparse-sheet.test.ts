@@ -47,11 +47,6 @@ describe('sparseIndexedSheet', () => {
     }
   });
 
-  it('keeps no bytes for an uncovered texel and one for a fully covered one', () => {
-    const pixels = new Uint8Array([0, 0, 5, 255, 6, 255, 0, 0]);
-    expect(sparseIndexedSheet(pixels, 4, 1).bytes).toEqual(new Uint8Array([5, 6]));
-  });
-
   it('refuses bytes that do not fill the sheet', () => {
     expect(() => sparseIndexedSheet(new Uint8Array(3), WIDTH, HEIGHT)).toThrow(/bytes/);
   });

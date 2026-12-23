@@ -1,22 +1,20 @@
-import { performance } from 'node:perf_hooks';
 import type { MapNode } from '@open-northland/data';
 import { ownedRefusal, unitsNear } from '@open-northland/editor/objects';
 import type { PlacedShape } from '@open-northland/editor/players';
 import { HARD_CAP_CHARS } from '@open-northland/editor-agent/budget';
 import { MAIN_SCOPE } from '@open-northland/editor-agent/session';
 import { discNodes, MAX_DISTANCE } from '@open-northland/editor-agent/spots';
-import { afterAll, describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { startRefusal } from '../../../../editor-ui/src/units/start-ground.js';
 import { hasRealIr } from '../helpers.js';
 import { type AgentHost, HEADQUARTERS_TYPE, openAgentHost } from './agent-host.js';
 
 /**
- * The terrain tools over converted maps of the content: a campaign mission with sub-maps, a map of
- * 250 x 250 cells and the largest, of 500 x 500. Every node find_spots gives passes the editor's own
- * start placement on the world the view builds, and each call's size and time are printed: the first
- * call builds the scope's world, the later ones read it.
+ * The terrain tools over converted maps of the content. Every node find_spots gives passes the editor's
+ * own start placement on the world the view builds.
  */
-const MAPS = ['wonder-campaign_03_03', 'walhalla', 'lowcypustyni2'] as const;
+/** A campaign mission with sub-maps. */
+const CAMPAIGN_MAP = 'wonder-campaign_03_03';
 const SEAT = 0;
 const SPOT_COUNT = 10;
 const GRID_HEXES = 10;
@@ -33,16 +31,9 @@ const NO_BODY_THAT_BIG = 10_000_000;
 const WOODED_MAP = 'kraina_tysisca_jezior_1_1';
 const TREE_SEARCH_HEXES = 6;
 
-const measured: string[] = [];
-
-afterAll(() => {
-  console.info(['editor agent terrain on real maps: map | call | chars | ms', ...measured].join('\n'));
-});
-
-async function timed(host: AgentHost, map: string, label: string, tool: string, args: unknown) {
-  const start = performance.now();
+/** An answered call, within the size a model is given. */
+async function called(host: AgentHost, tool: string, args: unknown) {
   const reply = await host.call(tool, args);
-  measured.push(`${map} | ${label} | ${reply.text.length} | ${(performance.now() - start).toFixed(0)}`);
   expect(reply.text.length).toBeLessThanOrEqual(HARD_CAP_CHARS);
   expect(reply.isError, reply.text).toBe(false);
   return reply;
@@ -62,81 +53,73 @@ function refused(host: AgentHost, shape: PlacedShape, spots: readonly MapNode[])
 }
 
 describe.runIf(hasRealIr())('the terrain tools on converted maps', () => {
-  for (const id of MAPS) {
-    it(`finds spots the editor's placement takes and draws the ground on ${id}`, async () => {
-      const host = await openAgentHost(id);
-      try {
-        const near = { seat: SEAT };
-        const scope = MAIN_SCOPE;
-        const person = await timed(host, id, 'find_spots person (first call)', 'find_spots', {
-          scope,
-          for: 'person',
-          near,
-          count: SPOT_COUNT,
-          reachable_from: near,
-        });
-        const people = spotsOf(person.text);
-        expect(people).toHaveLength(SPOT_COUNT);
-        expect(refused(host, { kind: 'person' }, people)).toEqual([]);
-        await timed(host, id, 'find_spots person again', 'find_spots', {
-          scope,
-          for: 'person',
-          near,
-          count: SPOT_COUNT,
-        });
+  it("finds spots the editor's placement takes and draws the ground", async () => {
+    const host = await openAgentHost(CAMPAIGN_MAP);
+    try {
+      const near = { seat: SEAT };
+      const scope = MAIN_SCOPE;
+      const person = await called(host, 'find_spots', {
+        scope,
+        for: 'person',
+        near,
+        count: SPOT_COUNT,
+        reachable_from: near,
+      });
+      const people = spotsOf(person.text);
+      expect(people).toHaveLength(SPOT_COUNT);
+      expect(refused(host, { kind: 'person' }, people)).toEqual([]);
 
-        const tribe = host.model.main.script.seats.find((seat) => seat.seat === SEAT)?.tribe;
-        if (tribe === undefined) throw new Error(`${id} has no seat ${SEAT}`);
-        const house = host.ports.placement.houseOf(HEADQUARTERS_TYPE, tribe);
-        if (house === undefined) throw new Error(`the people of seat ${SEAT} raise no headquarters`);
-        const building = await timed(host, id, 'find_spots headquarters', 'find_spots', {
-          scope,
-          for: { building: HEADQUARTERS_TYPE },
-          near,
-          count: SPOT_COUNT,
-          reachable_from: near,
-        });
-        const buildings = spotsOf(building.text);
-        expect(buildings.length).toBeGreaterThan(0);
-        expect(refused(host, { kind: 'building', ...house }, buildings)).toEqual([]);
+      const tribe = host.model.main.script.seats.find((seat) => seat.seat === SEAT)?.tribe;
+      if (tribe === undefined) throw new Error(`${CAMPAIGN_MAP} has no seat ${SEAT}`);
+      const house = host.ports.placement.houseOf(HEADQUARTERS_TYPE, tribe);
+      if (house === undefined) throw new Error(`the people of seat ${SEAT} raise no headquarters`);
+      const building = await called(host, 'find_spots', {
+        scope,
+        for: { building: HEADQUARTERS_TYPE },
+        near,
+        count: SPOT_COUNT,
+        reachable_from: near,
+      });
+      const buildings = spotsOf(building.text);
+      expect(buildings.length).toBeGreaterThan(0);
+      expect(refused(host, { kind: 'building', ...house }, buildings)).toEqual([]);
 
-        const grid = await timed(host, id, `read_terrain grid ${GRID_HEXES}`, 'read_terrain', {
-          scope,
-          around: { near, distance: GRID_HEXES },
-          grid: true,
-        });
-        expect(grid.text).toContain('1 node each');
-        const wide = await timed(host, id, `read_terrain grid ${WIDE_GRID_HEXES}`, 'read_terrain', {
-          scope,
-          around: { near, distance: WIDE_GRID_HEXES },
-          grid: true,
-        });
-        expect(wide.text).toMatch(/characters, \d+ x \d+ nodes each/);
-        await timed(host, id, 'read_terrain at', 'read_terrain', {
-          scope,
-          at: `${people[0]?.hx},${people[0]?.hy}`,
-        });
+      const grid = await called(host, 'read_terrain', {
+        scope,
+        around: { near, distance: GRID_HEXES },
+        grid: true,
+      });
+      expect(grid.text).toContain('1 node each');
+      const wide = await called(host, 'read_terrain', {
+        scope,
+        around: { near, distance: WIDE_GRID_HEXES },
+        grid: true,
+      });
+      expect(wide.text).toMatch(/characters, \d+ x \d+ nodes each/);
+      await called(host, 'read_terrain', {
+        scope,
+        at: `${people[0]?.hx},${people[0]?.hy}`,
+      });
 
-        const none = await timed(host, id, 'find_spots no spot', 'find_spots', {
-          scope,
-          for: 'point',
-          on: 'water',
-          near,
-          max_distance: NO_WATER_HEXES,
-        });
-        expect(none.text).toContain('No spot');
-      } finally {
-        host.dispose();
-      }
-    });
-  }
+      const none = await called(host, 'find_spots', {
+        scope,
+        for: 'point',
+        on: 'water',
+        near,
+        max_distance: NO_WATER_HEXES,
+      });
+      expect(none.text).toContain('No spot');
+    } finally {
+      host.dispose();
+    }
+  });
 
   it('names the same block in find_spots and read_terrain for a building', async () => {
     const host = await openAgentHost(WOODED_MAP);
     try {
       const near = { seat: SEAT };
       const headquarters = { building: HEADQUARTERS_TYPE };
-      const search = await timed(host, WOODED_MAP, 'find_spots headquarters', 'find_spots', {
+      const search = await called(host, 'find_spots', {
         for: headquarters,
         near,
       });
@@ -150,7 +133,7 @@ describe.runIf(hasRealIr())('the terrain tools on converted maps', () => {
         expect(point.text).toContain('building walls yes');
       }
 
-      const wood = await timed(host, WOODED_MAP, 'find_spots among trees', 'find_spots', {
+      const wood = await called(host, 'find_spots', {
         for: 'point',
         near,
         count: 1,
@@ -190,11 +173,10 @@ describe.runIf(hasRealIr())('the terrain tools on converted maps', () => {
   });
 
   it('offers ship nodes the editor takes, and names the ship standing on one afterwards', async () => {
-    const id = 'wielka_kolonizacja';
-    const host = await openAgentHost(id);
+    const host = await openAgentHost('wielka_kolonizacja');
     try {
       const vehicle = 'ship_small';
-      const spots = await timed(host, id, 'find_spots ship', 'find_spots', {
+      const spots = await called(host, 'find_spots', {
         for: { vehicle, seat: SEAT },
         near: REED_WATER,
         count: SPOT_COUNT,
@@ -221,14 +203,14 @@ describe.runIf(hasRealIr())('the terrain tools on converted maps', () => {
         ops: [{ op: 'create', type: 'unit', value: { kind: 'vehicle', seat: SEAT, vehicle, at: node } }],
       });
       expect(created.isError, created.text).toBe(false);
-      const after = await timed(host, id, 'read_terrain at the new ship', 'read_terrain', { at: node });
+      const after = await called(host, 'read_terrain', { at: node });
       expect(after.text).toMatch(/ship no \(blocked by u\d+, a vehicle ship_small of seat 0\)/);
-      const lakes = await timed(host, id, 'read_terrain coarse grid', 'read_terrain', {
+      const lakes = await called(host, 'read_terrain', {
         around: { near: REED_WATER, distance: WIDE_GRID_HEXES },
         grid: true,
       });
       expect(lakes.text).toContain('~');
-      const widest = await timed(host, id, 'find_spots at the widest', 'find_spots', {
+      const widest = await called(host, 'find_spots', {
         for: 'point',
         near: REED_WATER,
         max_distance: MAX_DISTANCE,

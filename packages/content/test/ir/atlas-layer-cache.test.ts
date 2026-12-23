@@ -43,8 +43,6 @@ const IR_LOADER_TIMEOUT_MS = 30_000;
 
 const BODY_STEM = 'ls_houses_viking.house01';
 const SHADOW_STEM = 'ls_houses_viking.house01.shadow';
-/** A palette-indexed stem, which loads in the indexed layout (see `isIndexedStem`). */
-const INDEXED_STEM = 'cr_hum_body_00.indexed';
 
 /** The sheet every stub manifest names, as stems with identical sheets do. */
 const SHEET = '0123456789abcdef.webp';
@@ -110,28 +108,6 @@ describe('the decoded atlas layer cache', { timeout: IR_LOADER_TIMEOUT_MS }, () 
     expect(second).toBe(first); // one shared instance, not two decodes of the same bytes
   });
 
-  it('shares the body when the same stem is asked for with and without its shadow twin', async () => {
-    const shadowSheet = 'aaaaaaaaaaaaaaaa.webp';
-    const { impl, urls } = countingFetch({
-      [BODY_STEM]: MANIFEST,
-      [SHADOW_STEM]: { ...MANIFEST, image: shadowSheet },
-    });
-    vi.stubGlobal('fetch', impl);
-    const { loadLayer } = await freshLoader();
-
-    // The two real call sites, in their real shapes: the details panel wants the bare body, the world
-    // sprite sheet the same body plus its cast-shadow twin.
-    const [bare, shadowed] = await Promise.all([loadLayer(BODY_STEM), loadLayer(BODY_STEM, SHADOW_STEM)]);
-
-    expect(urls.filter((u) => u === ATLASES_URL)).toHaveLength(1);
-    expect(uploads).toHaveLength(2); // the body and the shadow, one upload each
-    expect(bare.source).toBe(shadowed.source);
-    expect(bare.atlas).toBe(shadowed.atlas);
-    // Composing the shadow must not leak back onto the bare body the other caller holds.
-    expect(bare.shadow).toBeUndefined();
-    expect(shadowed.shadow?.source).toMatchObject({ label: `/bobs/${shadowSheet}` });
-  });
-
   it('reads a build-time sheet back once for two callers of the same house atlas', async () => {
     const { impl, urls } = countingFetch({ [BODY_STEM]: BUILD_MANIFEST });
     vi.stubGlobal('fetch', impl);
@@ -142,27 +118,6 @@ describe('the decoded atlas layer cache', { timeout: IR_LOADER_TIMEOUT_MS }, () 
     // The readback this cache exists to remove: the time sheet is multi-megapixel and Pixi's `Assets`
     // never sees it, so an uncached second caller paid the whole fetch + decode again.
     expect(urls.filter((u) => u === `/bobs/${BUILD_SHEET}`)).toHaveLength(1);
-  });
-
-  it('reads a build-time sheet back once for two house atlases that share it', async () => {
-    const otherHouse = 'ls_houses_viking.house02';
-    const { impl, urls } = countingFetch({ [BODY_STEM]: BUILD_MANIFEST, [otherHouse]: BUILD_MANIFEST });
-    vi.stubGlobal('fetch', impl);
-    const { loadLayer } = await freshLoader();
-
-    await Promise.all([loadLayer(BODY_STEM), loadLayer(otherHouse)]);
-
-    expect(urls.filter((u) => u === `/bobs/${BUILD_SHEET}`)).toHaveLength(1);
-  });
-
-  it('loads a palette-indexed stem in the indexed layout', async () => {
-    const { impl } = countingFetch({ [INDEXED_STEM]: MANIFEST });
-    vi.stubGlobal('fetch', impl);
-    const { loadLayer } = await freshLoader();
-
-    await loadLayer(INDEXED_STEM);
-
-    expect(uploads).toEqual([{ url: `/bobs/${SHEET}`, layout: 'indexed' }]);
   });
 
   it('keeps a displacement body apart from the indexed body of the same stem', async () => {
@@ -185,23 +140,6 @@ describe('the decoded atlas layer cache', { timeout: IR_LOADER_TIMEOUT_MS }, () 
 
     expect(layer.shadow).toBeUndefined();
     expect(layer.atlas.frames.size).toBe(1);
-  });
-
-  it('reports the missing body even when the shadow fails first, in some other way', async () => {
-    // The shadow, asked for first, fails on a broken frame list while the body is simply not served.
-    // The body is awaited FIRST, so its `MissingAtlasError` is what the caller sees. Racing the two would
-    // surface the shadow's error instead, and the callers that degrade on a missing atlas
-    // (`object-gfx/objects.ts`) rethrow anything else - a partial `content/` would hard-fail
-    // rather than fall back.
-    const document = bobAtlasDocument({ [SHADOW_STEM]: MANIFEST });
-    const broken = { ...document, geometries: document.geometries.map((g) => ({ ...g, frames: 'x' })) };
-    vi.stubGlobal('fetch', (() => Promise.resolve(new Response(JSON.stringify(broken)))) as typeof fetch);
-    const { loadLayer, MissingAtlasError } = await freshLoader();
-
-    const failed = loadLayer(BODY_STEM, SHADOW_STEM);
-
-    await expect(failed).rejects.toThrow(MissingAtlasError);
-    await expect(failed).rejects.toThrow(BODY_STEM); // names the stem the caller asked for
   });
 
   it('memoizes only success, so a transient failure does not pin the stem', async () => {

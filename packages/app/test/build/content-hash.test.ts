@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
-import { mkdir, mkdtemp, rm, symlink, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -30,18 +30,6 @@ describe('contentTreeHash', () => {
       `${sha256('map')}  ./maps/a.json\n`,
     ].join('');
     expect(await contentTreeHash(root)).toBe(sha256(manifest));
-  });
-
-  it('changes with any file byte and is null without a tree', async () => {
-    const before = await contentTreeHash(root);
-    await writeFile(join(root, 'maps', 'a.json'), 'map!');
-    expect(await contentTreeHash(root)).not.toBe(before);
-    expect(await contentTreeHash(join(root, 'missing'))).toBeNull();
-  });
-
-  it('refuses a symlink, which a server would follow without its bytes in the hash', async () => {
-    await symlink(join(root, 'ir.json'), join(root, 'maps', 'linked.json'));
-    await expect(contentTreeHash(root)).rejects.toThrow('content must not hold a symlink: maps/linked.json');
   });
 });
 

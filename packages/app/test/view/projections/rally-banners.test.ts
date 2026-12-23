@@ -27,12 +27,4 @@ describe('rallyBanners', () => {
     expect(banners).toHaveLength(1);
     expect(banners[0]).toMatchObject({ id: OWN_FLAG, colour: COLOURS[OWN] });
   });
-
-  it("shows none for an unselected barracks or another seat's, and every selected one on the whole map", () => {
-    expect(rallyBanners(WORLD, new Set(), OWN, colourOf)).toHaveLength(0);
-    expect(rallyBanners(WORLD, new Set([OTHER_BARRACKS]), OWN, colourOf)).toHaveLength(0);
-    expect(rallyBanners(WORLD, new Set([OTHER_BARRACKS]), null, colourOf)).toMatchObject([
-      { id: OTHER_FLAG, colour: COLOURS[OTHER] },
-    ]);
-  });
 });

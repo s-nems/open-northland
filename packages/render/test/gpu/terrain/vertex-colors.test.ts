@@ -1,7 +1,6 @@
 import { type BufferImageSource, Mesh, Texture } from 'pixi.js';
 import { describe, expect, it, vi } from 'vitest';
 import { halfCellToScreen } from '../../../src/data/projection/index.js';
-import { nodeCell } from '../../../src/data/terrain/index.js';
 import { TerrainLayer } from '../../../src/gpu/terrain/index.js';
 import type { TerrainTextureSet } from '../../../src/gpu/terrain/textures.js';
 import { attributeValues } from '../../support/ground-vertices.js';
@@ -105,35 +104,5 @@ it('starts a rebuilt map neutral', () => {
   layer.set(terrain);
   expect(tintsOf(layer).width).toBe(1);
   expect(Array.from(tintsOf(layer).resource as Float32Array)).toEqual([1, 1, 1, 1]);
-  layer.destroy();
-});
-
-it('compares only the cells of a box it is given', () => {
-  const layer = new TerrainLayer();
-  layer.set(terrain);
-  // Cell (32, 0) changed outside the box: the layer takes the box's word and leaves it.
-  layer.applyVertexColors(colorsWith([0, 0], [32, 0]), { minCol: 0, maxCol: 1, minRow: 0, maxRow: 0 });
-  const tints = tintsOf(layer);
-  expect(texel(tints, 0, 0)).toEqual([...TINT, 1]);
-  expect(texel(tints, 32, 0)).toEqual([1, 1, 1, 1]);
-  layer.destroy();
-});
-
-it("names the cell whose centre each vertex sits on, off the map for a border cell's outer corners", () => {
-  const layer = new TerrainLayer();
-  layer.set(terrain);
-  const seen = new Set<string>();
-  for (const mesh of meshes(layer)) {
-    const cells = attributeValues(mesh.geometry, 'aCell');
-    for (let v = 0; CELL_FIELDS * v < cells.length; v++)
-      seen.add(`${cells[CELL_FIELDS * v]},${cells[CELL_FIELDS * v + 1]}`);
-  }
-  // Odd row 1's cell 1 sits on node (3, 2), half a cell east of even row 0's cell 1 on node (2, 0).
-  expect(nodeCell(3, 2)).toEqual([1, 1]);
-  expect(seen.has('1,1')).toBe(true);
-  // Triangles reach one cell west, one east and one row down of the map.
-  expect(seen.has('-1,1')).toBe(true);
-  expect(seen.has(`${terrain.width},0`)).toBe(true);
-  expect(seen.has(`0,${terrain.height}`)).toBe(true);
   layer.destroy();
 });

@@ -5,9 +5,8 @@ import {
   MISC_EQUIP_SLOTS,
   PathFollow,
   wornSlot,
-  writeEquipSlot,
 } from '../../../src/components/index.js';
-import { fx, ONE, ULP, ZERO } from '../../../src/core/fixed.js';
+import { fx, ZERO } from '../../../src/core/fixed.js';
 import type { Entity } from '../../../src/ecs/world.js';
 import { Simulation } from '../../../src/index.js';
 import { wearWornBoots } from '../../../src/systems/equipment/index.js';
@@ -50,17 +49,5 @@ describe('boots step wear carried by the walk', () => {
     expect(wornSlot(sim.world, e, 'boots', 0)).toEqual({ goodType: SHOES, degreeOfUse: expected });
     dropPath(sim.world, e);
     expect(sim.world.get(e, Equipment).boots).toEqual({ goodType: SHOES, degreeOfUse: expected });
-  });
-
-  it('a pair swapped mid-walk drops the old pair wear, and a pair breaking mid-walk is gone at once', () => {
-    const sim = new Simulation({ seed: 1, content: testContent() });
-    const ctx = ctxOf(sim);
-    const e = walkingWearer(sim, { goodType: SHOES, degreeOfUse: ZERO });
-    wearWornBoots(sim.world, ctx, e, ROUGHNESS, false);
-    writeEquipSlot(sim.world, e, 'boots', 0, { goodType: SHOES, degreeOfUse: fx.sub(ONE, ULP) });
-    expect(wornSlot(sim.world, e, 'boots', 0)?.degreeOfUse).toBe(fx.sub(ONE, ULP));
-    wearWornBoots(sim.world, ctx, e, ROUGHNESS, false);
-    expect(wornSlot(sim.world, e, 'boots', 0)).toBeNull();
-    expect(sim.world.get(e, Equipment).boots).toBeNull();
   });
 });

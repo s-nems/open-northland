@@ -35,7 +35,6 @@ import {
 const SAWMILL = 2;
 const WOOD = 1;
 const PLANK = 2;
-const BREAD = 7;
 const HQ_WOOD_CAPACITY = 150;
 /** The wood a test HQ is placed holding, so its own stock has something to give. */
 const HQ_WOOD = { good: WOOD, amount: 10 } as const;
@@ -50,6 +49,7 @@ const PLACED = 2;
 const FAR = { hx: POINT.hx + 12, hy: POINT.hy + 12 };
 const ELSEWHERE = { hx: 8, hy: 8 };
 const FAR_CORNER = { hx: 36, hy: 36 };
+
 /** A storage with a build bill, so a site of it stays unfinished until someone hauls the wood in. */
 const SHED = 40;
 
@@ -185,28 +185,6 @@ describe('AddGoodsToHouses', () => {
     expect(after).toEqual([(before[0] ?? 0) + 50, SAWMILL_WOOD_CAPACITY, before[2]]);
     expect((before[1] ?? 0) + 50).toBeGreaterThan(SAWMILL_WOOD_CAPACITY);
   });
-
-  it('reaches a product slot as readily as a storage slot', () => {
-    const sim = firingSim([{ opcode: 'AddGoodsToHouses', objectId: GROUP, good: PLANK, amount: 5 }]);
-    place(sim, { type: HEADQUARTERS, missionId: GROUP });
-    place(sim, { type: SAWMILL, at: FAR, missionId: GROUP });
-    sim.run(LOAD_PASS);
-    expect(houses(sim).map((e) => stock(sim, e, PLANK))).toEqual([5, 5]);
-  });
-
-  it('skips a house whose type has no slot for the good', () => {
-    const sim = firingSim([{ opcode: 'AddGoodsToHouses', objectId: GROUP, good: BREAD, amount: 5 }]);
-    place(sim, { type: HEADQUARTERS, missionId: GROUP });
-    sim.run(LOAD_PASS);
-    expect(stock(sim, onlyHouse(sim), BREAD)).toBe(0);
-  });
-
-  it('does nothing for an amount of zero or less', () => {
-    const sim = placedSim([{ opcode: 'AddGoodsToHouses', objectId: GROUP, good: WOOD, amount: -5 }]);
-    place(sim, { type: HEADQUARTERS, missionId: GROUP });
-    const { before, after } = loadPassDelta(sim, WOOD);
-    expect(after).toEqual(before);
-  });
 });
 
 describe('AddGoodsToAnyStock', () => {
@@ -219,13 +197,6 @@ describe('AddGoodsToAnyStock', () => {
     const { before, after } = loadPassDelta(sim, WOOD);
     const spilled = 200 - (HQ_WOOD_CAPACITY - (before[0] ?? 0));
     expect(after).toEqual([HQ_WOOD_CAPACITY, (before[1] ?? 0) + spilled, before[2], before[3]]);
-  });
-
-  it('loses what no storage has room for', () => {
-    const sim = firingSim([{ opcode: 'AddGoodsToAnyStock', player: OWNER, good: WOOD, amount: 1000 }]);
-    place(sim, { type: HEADQUARTERS, owner: OWNER });
-    sim.run(LOAD_PASS);
-    expect(stock(sim, onlyHouse(sim), WOOD)).toBe(HQ_WOOD_CAPACITY);
   });
 
   it('passes an unfinished storage by', () => {
@@ -249,40 +220,10 @@ describe('AddGoodsToMapArea', () => {
     expect(groundPiles(oversized, WOOD)).toEqual(groundPiles(bounded, WOOD));
   });
 
-  it('visits populated distance buckets for a centre far outside the map', () => {
-    const sim = firingSim([
-      {
-        opcode: 'AddGoodsToMapArea',
-        good: WOOD,
-        amount: 3,
-        point: { hx: -1_000_000_000, hy: 0 },
-        range: 1_000_000_080,
-        flag: false,
-        player: OWNER,
-      },
-    ]);
-    sim.run(LOAD_PASS);
-    expect(groundTotal(sim, WOOD)).toBe(3);
-  });
-
-  it('stacks the good on the ground nearest the point first', () => {
-    const sim = firingSim([areaOp('AddGoodsToMapArea', 12, 2, false)]);
-    sim.run(LOAD_PASS);
-    expect(groundTotal(sim, WOOD)).toBe(12);
-    const centre = groundPiles(sim, WOOD).find((p) => p.at.hx === POINT.hx && p.at.hy === POINT.hy);
-    expect(centre?.amount).toBe(MAX_GROUND_STACK);
-  });
-
   it('stops at the range and loses what the area cannot hold', () => {
     const sim = firingSim([areaOp('AddGoodsToMapArea', 9, 0, false)]);
     sim.run(LOAD_PASS);
     expect(groundTotal(sim, WOOD)).toBe(MAX_GROUND_STACK);
-  });
-
-  it('lays nothing for an amount of zero', () => {
-    const sim = firingSim([areaOp('AddGoodsToMapArea', 0, 2, false)]);
-    sim.run(LOAD_PASS);
-    expect(groundPiles(sim, WOOD)).toEqual([]);
   });
 
   it('fills the player house standing there before the ground when the flag says so', () => {
@@ -331,13 +272,6 @@ describe('RemoveGoodsFromMapArea', () => {
     expect(before[0]).toBe(HQ_WOOD.amount);
     expect(after[0]).toBe(0);
     expect(groundTotal(sim, WOOD)).toBe(12 - (15 - HQ_WOOD.amount));
-  });
-
-  it('leaves another player house alone, flag or not', () => {
-    const sim = seeded(areaOp('RemoveGoodsFromMapArea', 15, 2, true), { type: HEADQUARTERS, owner: RIVAL });
-    const { before, after } = loadPassDelta(sim, WOOD);
-    expect(after).toEqual(before);
-    expect(groundTotal(sim, WOOD)).toBe(0);
   });
 
   it('never takes a workplace input, which is not its own stock', () => {

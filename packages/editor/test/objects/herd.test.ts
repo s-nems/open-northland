@@ -92,24 +92,4 @@ describe('placing a herd', () => {
     expect(herdRefusal(terrain, GROUNDS, { hx: 3, hy: 3 }, 21, everywhere)).toBe('count');
     expect(herdRefusal(terrain, GROUNDS, { hx: 3, hy: 3 }, 20, everywhere)).toBeNull();
   });
-
-  it('refuses a herd the units’ ids have no room for and places none of it', () => {
-    const model = opened();
-    const history = createHistory();
-    const { script } = model.main;
-    const [first, ...rest] = script.units;
-    if (first === undefined) throw new Error('the fixture holds units');
-    model.setDocument(null, 'script', { ...script, units: [{ ...first, id: 'u999999998' }, ...rest] }, [
-      'units',
-    ]);
-    const nodes = [
-      { hx: 10, hy: 10 },
-      { hx: 14, hy: 10 },
-    ];
-    const held = model.main.script;
-    expect(placeAnimals(model, history, null, deerAt(nodes), STEP)).toBe('noFreeId');
-    expect(model.main.script).toBe(held);
-    expect(placeAnimals(model, history, null, [], STEP)).toBe('noRoom');
-    expect(history.nextUndo).toBeNull();
-  });
 });

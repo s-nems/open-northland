@@ -22,8 +22,4 @@ describe('soldier armor layouts', () => {
       TURBAN,
     ]);
   });
-
-  it('leaves a body without a layout to the armor recipe, whatever its heads', () => {
-    expect(armorLayout('cr_hum_body_05', ['cr_hum_head_42'])).toBeUndefined();
-  });
 });

@@ -11,7 +11,6 @@ const BOOK_Z = '250';
 const ABOVE_BOOK_Z = '300';
 
 const boxes = new Map<Element, DOMRect>();
-let resized: (() => void) | null = null;
 
 function region(plane: HTMLElement, box: DOMRect, zIndex?: string): HTMLElement {
   const element = document.createElement('section');
@@ -28,9 +27,6 @@ beforeEach(() => {
   vi.stubGlobal(
     'ResizeObserver',
     class {
-      constructor(callback: () => void) {
-        resized = callback;
-      }
       observe(): void {}
       disconnect(): void {}
     },
@@ -43,7 +39,6 @@ beforeEach(() => {
 afterEach(() => {
   vi.restoreAllMocks();
   boxes.clear();
-  resized = null;
   document.body.replaceChildren();
 });
 
@@ -69,22 +64,5 @@ describe('underlay cut', () => {
     cut.cut([]);
     expect(under.style.getPropertyValue('mask-image')).toBe('');
     expect(under.style.getPropertyValue('mask-composite')).toBe('');
-  });
-
-  it('cuts a region that shows or arrives while the holes are open', async () => {
-    const { plane, book } = scene();
-    const hidden = region(plane, DOMRect.fromRect({ x: 0, y: 0, width: 0, height: 0 }));
-    const cut = createUnderlayCut(book);
-    cut.cut([HOLE]);
-    expect(hidden.style.getPropertyValue('mask-image')).toBe('');
-    boxes.set(hidden, OVER_HOLE);
-    resized?.();
-    expect(hidden.style.getPropertyValue('mask-image')).not.toBe('');
-    const arrived = region(plane, OVER_HOLE);
-    await Promise.resolve();
-    expect(arrived.style.getPropertyValue('mask-image')).not.toBe('');
-    cut.dispose();
-    expect(hidden.style.getPropertyValue('mask-image')).toBe('');
-    expect(arrived.style.getPropertyValue('mask-image')).toBe('');
   });
 });

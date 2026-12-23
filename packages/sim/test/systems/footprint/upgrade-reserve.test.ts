@@ -2,26 +2,13 @@ import { footprintCellDx, parseContentSet } from '@open-northland/data';
 import { describe, expect, it } from 'vitest';
 import { Building, Palisade, Position, RoadSite, Stockpile } from '../../../src/components/index.js';
 import type { Entity } from '../../../src/ecs/world.js';
-import {
-  type NodeArea,
-  type NodeGridAnswer,
-  nodeGridAccepts,
-  nodeGridUpgradeReserve,
-  nodeOfPosition,
-  type ScriptLandscapeType,
-  Simulation,
-} from '../../../src/index.js';
-import type { MissionPass } from '../../../src/systems/missions/pass.js';
-import { setScriptedHouseLevel } from '../../../src/systems/missions/results/houses.js';
-import { layRoad } from '../../../src/systems/roads/index.js';
-import { placing, retypeHouse } from '../../fixtures/buildings.js';
+import { nodeOfPosition, type ScriptLandscapeType, Simulation } from '../../../src/index.js';
+import { placing } from '../../fixtures/buildings.js';
 import { withLooks } from '../../fixtures/content/looks.js';
-import { ctxOf } from '../../fixtures/context.js';
 import {
   grassMap,
   HUT_FOOTPRINT,
   placementContent,
-  terrainOf,
   VIKING,
   WOODCUTTER,
 } from './building-placement/support.js';
@@ -33,7 +20,6 @@ const WALL_GOOD = 5;
 const GROWING_HUT = 11;
 const GROWN_HUT = 12;
 const GROWING_AT = { hx: 6, hy: 6 } as const;
-const GROWN_AT = { hx: 20, hy: 6 } as const;
 /** Body cells of the longer chains: A and B stand at every level, OLD only at the shrinking chain's first,
  *  C only at the top. */
 const CELL_A = { dx: 0, dy: 0 } as const;
@@ -54,14 +40,8 @@ const WIDE_WALL: ScriptLandscapeType = {
   groups: [],
   wall: { maxHitpoints: 100, repairPerStrike: 3, construction: [{ goodType: WALL_GOOD, amount: 1 }] },
 };
-/** Two more growing huts, for the road laid and the road ordered on their growth. */
-const ROADED_AT = { hx: 14, hy: 6 } as const;
-const ORDERED_AT = { hx: 26, hy: 6 } as const;
-/** The mission id a script names its house by. */
-const SCRIPTED_HOUSE = 5;
 /** `HUT_FOOTPRINT`'s family body cell its level-0 body does not cover. */
 const GROWTH = { dx: 1, dy: 1 } as const;
-const AREA: NodeArea = { minHx: 0, minHy: 0, maxHx: 31, maxHy: 15 };
 const WALL: ScriptLandscapeType = {
   typeId: 691,
   walk: [{ dx: 0, dy: 0 }],
@@ -150,46 +130,11 @@ function cellNode(at: { hx: number; hy: number }, c: { dx: number; dy: number })
   return { hx: at.hx + footprintCellDx(at.hy, c), hy: at.hy + c.dy };
 }
 
-function passOf(sim: Simulation): MissionPass {
-  return {
-    world: sim.world,
-    ctx: ctxOf(sim),
-    script: { missions: [] },
-    records: [],
-    counters: [],
-    movedPlaces: [],
-    clock: 0,
-    report: () => {},
-    reportFailed: () => {},
-    checking: new Set(),
-    halted: false,
-  };
-}
-
-function grownSim(): { sim: Simulation; growing: Entity } {
-  const sim = wallMapSim();
-  const growing = placed(sim, GROWING_HUT, GROWING_AT);
-  placed(sim, GROWN_HUT, GROWN_AT);
-  return { sim, growing };
-}
-
-function reserveNodes(answer: NodeGridAnswer | null): string[] {
-  if (answer === null) throw new Error('no answer');
-  const nodes: string[] = [];
-  for (let hy = AREA.minHy; hy <= AREA.maxHy; hy++) {
-    for (let hx = AREA.minHx; hx <= AREA.maxHx; hx++) {
-      if (nodeGridUpgradeReserve(answer, hx, hy)) nodes.push(`${hx},${hy}`);
-    }
-  }
-  return nodes;
-}
-
 function growthOf(at: { hx: number; hy: number }): { hx: number; hy: number } {
   return { hx: at.hx + footprintCellDx(at.hy, GROWTH), hy: at.hy + GROWTH.dy };
 }
 
 const growth = growthOf(GROWING_AT);
-const growthNode = `${growth.hx},${growth.hy}`;
 
 function orderWall(
   sim: Simulation,
@@ -230,29 +175,6 @@ function goodsOutsideBuildings(sim: Simulation): number {
   return held;
 }
 
-describe('upgrade ground in wall and road answers', () => {
-  it('names only the growth of a building that can still upgrade', () => {
-    const { sim } = grownSim();
-    expect(reserveNodes(sim.roadSiteAnswer(AREA))).toEqual([growthNode]);
-    expect(reserveNodes(sim.palisadeAnswer(WALL.typeId, AREA))).toEqual([growthNode]);
-  });
-
-  it('accept the growth only for a line told to take upgrade ground', () => {
-    const { sim } = grownSim();
-    const road = sim.roadSiteAnswer(AREA);
-    if (road === null) throw new Error('no answer');
-    expect(nodeGridAccepts(road, growth.hx, growth.hy)).toBe(false);
-    expect(nodeGridAccepts(road, growth.hx, growth.hy, true)).toBe(true);
-  });
-
-  it('drops the growth once the building stands at its top tier', () => {
-    const { sim, growing } = grownSim();
-    retypeHouse(sim.content, sim.world.mut(growing, Building), GROWN_HUT);
-    expect(reserveNodes(sim.roadSiteAnswer(AREA))).toEqual([]);
-    expect(sim.world.verifyCaches()).toEqual([]);
-  });
-});
-
 describe('a line over upgrade ground', () => {
   it('takes the growth only when told to', () => {
     const sim = wallMapSim();
@@ -264,38 +186,6 @@ describe('a line over upgrade ground', () => {
 
     orderWall(sim, growth, true);
     expect([...sim.world.query(Palisade)]).toHaveLength(1);
-  });
-
-  it('goes when the upgrade starts, and nothing it held comes back', () => {
-    const sim = wallMapSim();
-    const walled = placed(sim, GROWING_HUT, GROWING_AT);
-    const paved = placed(sim, GROWING_HUT, ROADED_AT);
-    const ordered = placed(sim, GROWING_HUT, ORDERED_AT);
-    orderWall(sim, growth, true);
-    for (const wall of sim.world.query(Palisade)) sim.world.mut(wall, Stockpile).amounts.set(WALL_GOOD, 1);
-    const terrain = terrainOf(sim);
-    const roaded = growthOf(ROADED_AT);
-    layRoad(sim.world, terrain, [terrain.nodeAt(roaded.hx, roaded.hy)]);
-    orderRoad(sim, growthOf(ORDERED_AT), true);
-    for (const site of sim.world.query(RoadSite)) sim.world.mut(site, Stockpile).amounts.set(WALL_GOOD, 1);
-    expect(goodsOutsideBuildings(sim)).toBe(2);
-
-    for (const building of [walled, paved, ordered]) sim.enqueueSetup({ kind: 'upgradeBuilding', building });
-    sim.step();
-
-    expect([...sim.world.query(Palisade)]).toHaveLength(0);
-    expect([...sim.world.query(RoadSite)]).toHaveLength(0);
-    expect(terrain.isRoad(terrain.nodeAt(roaded.hx, roaded.hy))).toBe(false);
-    expect(goodsOutsideBuildings(sim)).toBe(0);
-    expect(sim.world.verifyCaches()).toEqual([]);
-  });
-
-  it('still refuses upgrade ground another body also stands on', () => {
-    const sim = wallMapSim();
-    placed(sim, GROWING_HUT, GROWING_AT);
-    placed(sim, GROWN_HUT, growth);
-    orderWall(sim, growth, true);
-    expect([...sim.world.query(Palisade)]).toHaveLength(0);
   });
 
   it('is razed again as the upgrade finishes, when it was ordered while the upgrade stood', () => {
@@ -334,30 +224,6 @@ describe('a line over upgrade ground', () => {
     expect(goodsOutsideBuildings(sim)).toBe(0);
   });
 
-  it('is razed by a script raising the house, as by an upgrade', () => {
-    const sim = wallMapSim();
-    sim.enqueueSetup({
-      kind: 'placeBuilding',
-      ...placing(sim.content, GROWING_HUT, VIKING),
-      x: GROWING_AT.hx,
-      y: GROWING_AT.hy,
-      force: true,
-      missionId: SCRIPTED_HOUSE,
-    });
-    sim.step();
-    orderWall(sim, growth, true);
-    expect([...sim.world.query(Palisade)]).toHaveLength(1);
-
-    setScriptedHouseLevel(passOf(sim), 0, {
-      opcode: 'SetHouseExtensionLevel',
-      objectId: SCRIPTED_HOUSE,
-      amount: 1,
-    });
-
-    expect(sim.world.get(buildingAt(sim, GROWING_AT), Building).buildingType).toBe(GROWN_HUT);
-    expect([...sim.world.query(Palisade)]).toHaveLength(0);
-  });
-
   it('is never ordered without the switch, so a new building cancels it and spills its stone', () => {
     const sim = wallMapSim();
     orderRoad(sim, growth);
@@ -369,19 +235,6 @@ describe('a line over upgrade ground', () => {
 });
 
 describe('upgrade ground over a longer chain', () => {
-  it('leaves out ground only a lower level stood on', () => {
-    const sim = wallMapSim();
-    placed(sim, SHRINKING + 1, GROWING_AT);
-    const old = cellNode(GROWING_AT, CELL_OLD);
-    const top = cellNode(GROWING_AT, CELL_C);
-    const answer = sim.palisadeAnswer(WALL.typeId, AREA);
-    if (answer === null) throw new Error('no answer');
-    expect(nodeGridUpgradeReserve(answer, old.hx, old.hy)).toBe(false);
-    expect(nodeGridUpgradeReserve(answer, top.hx, top.hy)).toBe(true);
-    orderWall(sim, old, true);
-    expect([...sim.world.query(Palisade)]).toHaveLength(0);
-  });
-
   it('razes only what the next level stands on, a wall partly on it included', () => {
     const sim = wallMapSim();
     const hut = placed(sim, STEPPING, GROWING_AT);

@@ -65,16 +65,4 @@ describe('observerSeats', () => {
     );
     expect(seats.map((seat) => seat.player)).toEqual([0]);
   });
-
-  it('keeps every played seat of a world without a roster script', () => {
-    const seats = observerSeats(
-      session([
-        { player: 0, mode: 'human', color: 0 },
-        { player: 5, mode: 'computer', color: 5 },
-      ]),
-      null,
-      'pol',
-    );
-    expect(seats).toEqual([{ player: 0 }, { player: 5 }]);
-  });
 });

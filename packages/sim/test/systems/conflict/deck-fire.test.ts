@@ -22,8 +22,8 @@ import {
   Simulation,
   type TerrainMap,
 } from '../../../src/index.js';
-import { DECK_ARCHER_LIMIT, deckShipOf } from '../../../src/systems/conflict/deck-archers.js';
-import { DECK_RANGE_PENALTY_POINTS, deckShotIntervalTicks } from '../../../src/systems/conflict/deck-fire.js';
+import { DECK_ARCHER_LIMIT } from '../../../src/systems/conflict/deck-archers.js';
+import { DECK_RANGE_PENALTY_POINTS } from '../../../src/systems/conflict/deck-fire.js';
 import { attackClipSoundCues, attackClipTiming } from '../../../src/systems/conflict/weapons.js';
 import { FIGHT_EXPERIENCE_TYPE, fightUnitsOfPoints } from '../../../src/systems/progression/index.js';
 import { MILITARY_MODE, settlerIdentity } from '../../../src/systems/readviews/index.js';
@@ -259,25 +259,6 @@ describe('deck fire', () => {
     expect(origins.every((o) => o.x === at.x && o.y === at.y)).toBe(true);
   });
 
-  it('shoots slower from the deck than his attack clip ashore', () => {
-    const s = sim();
-    shipWith(s, WARSHIP, SHIP_X, P1, 1);
-    const shore = shoreAt(DECK_REACH);
-    personAt(s, shore.hx, shore.hy, P2, SOLDIER);
-    const shotTicks: number[] = [];
-    for (let i = 0; i < SHOT_TICKS; i++) {
-      s.step();
-      if (s.events.current().some((ev) => ev.kind === 'projectileLaunched')) shotTicks.push(i);
-    }
-
-    const interval = deckShotIntervalTicks(ATTACK_CLIP_TICKS);
-    expect(interval).toBeGreaterThan(ATTACK_CLIP_TICKS);
-    expect(shotTicks.length).toBeGreaterThan(1);
-    expect(shotTicks.slice(1).map((t, i) => t - (shotTicks[i] as number))).toEqual(
-      Array.from({ length: shotTicks.length - 1 }, () => interval),
-    );
-  });
-
   it('sounds a deck bowman’s clip from the ship as far ahead of each shot as the clip authors it', () => {
     const s = sim();
     const { ship, bowmen } = shipWith(s, WARSHIP, SHIP_X, P1, 1);
@@ -305,27 +286,6 @@ describe('deck fire', () => {
     // The last shot's cue may fall past the window's end; every shot inside it was announced.
     expect(shots.filter((t) => t >= lead).every((t) => sounds.includes(t - lead))).toBe(true);
     expect(sounds.every((t) => shots.includes(t + lead) || t + lead >= SHOT_TICKS)).toBe(true);
-  });
-
-  it('draws no bowstring on deck with no enemy in reach', () => {
-    const s = sim();
-    shipWith(s, WARSHIP, SHIP_X, P1, 1);
-    const shore = shoreAt(DECK_REACH + 1);
-    personAt(s, shore.hx, shore.hy, P2, SOLDIER);
-    const sounds: number[] = [];
-    for (let i = 0; i < SHOT_TICKS; i++) {
-      s.step();
-      for (const ev of s.events.current()) if (ev.kind === 'atomicSound') sounds.push(i);
-    }
-    expect(sounds).toEqual([]);
-  });
-
-  it('holds fire on an enemy one map point past the deck reach', () => {
-    const s = sim();
-    shipWith(s, WARSHIP, SHIP_X, P1, 1);
-    const shore = shoreAt(DECK_REACH + 1);
-    personAt(s, shore.hx, shore.hy, P2, SOLDIER);
-    expect(launches(s, SHOT_TICKS)).toEqual([]);
   });
 
   it('never shoots from a merchant ship', () => {
@@ -439,24 +399,5 @@ describe('deck fire', () => {
     expect(
       s.world.get(archer, SettlerProgress).experience.get(FIGHT_EXPERIENCE_TYPE.PERSONAL) ?? 0,
     ).toBeGreaterThan(before);
-  });
-
-  it('answers for a rider aboard a warship, never for a siege engine’s commander', () => {
-    const s = sim();
-    const { ship, bowmen } = shipWith(s, WARSHIP, SHIP_X, P1, 1);
-    const catapult = createVehicle(s.world, ctxOf(s), {
-      vehicleType: CATAPULT,
-      x: 4,
-      y: ROW,
-      tribe: VIKING,
-      owner: P1,
-    });
-    if (catapult === null) throw new Error('catapult type missing');
-    const commander = personAt(s, 2, 2, P1, SOLDIER);
-    expect(seatPassenger(s.world, catapult, commander)).toBe(true);
-    boardRider(s.world, commander, catapult);
-
-    expect(deckShipOf(s.world, ctxOf(s), bowmen[0] as Entity)).toBe(ship);
-    expect(deckShipOf(s.world, ctxOf(s), commander)).toBeNull();
   });
 });

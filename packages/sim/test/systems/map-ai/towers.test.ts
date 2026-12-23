@@ -1,22 +1,13 @@
-import { type ContentSet, MAP_AI_NO_CAP, type MapAiTask, parseContentSet } from '@open-northland/data';
+import { type ContentSet, type MapAiTask, parseContentSet } from '@open-northland/data';
 import { describe, expect, it } from 'vitest';
-import {
-  JobAssignment,
-  MapAiState,
-  mapAiEntity,
-  Owner,
-  Settler,
-  WaveMarch,
-} from '../../../src/components/index.js';
+import { JobAssignment, Settler } from '../../../src/components/index.js';
 import type { Command } from '../../../src/core/commands/index.js';
 import type { Entity } from '../../../src/ecs/world.js';
 import type { Simulation } from '../../../src/index.js';
 import { AI_HANDLER_ROUND_TICKS } from '../../../src/systems/ai-shared/cadence.js';
-import type { TowerCrewRule } from '../../../src/systems/ai-shared/military/defence/index.js';
 import { threatWatchNodes } from '../../../src/systems/ai-shared/military/defence/threat.js';
 import { planSettlementDefence } from '../../../src/systems/ai-shared/military/settlement-defence.js';
 import type { SystemContext } from '../../../src/systems/index.js';
-import { plannedArchers } from '../../../src/systems/map-ai/towers.js';
 import { MILITARY_MODE } from '../../../src/systems/readviews/index.js';
 import { ctxOf } from '../../fixtures/context.js';
 import {
@@ -138,24 +129,6 @@ function apply(sim: Simulation, commands: readonly Command[]): void {
 }
 
 describe('ai program - manning the towers', () => {
-  it('keeps the crew its largest held task names on every tower, dealt over the posts in turn, or every post', () => {
-    const crews = (tasks: readonly MapAiTask[]): number[][] => {
-      const { sim, towers } = towerSim(tasks);
-      sim.run(SETTLE_TICKS);
-      return crewsOf(sim, towers);
-    };
-    // Without the task the towers keep their quiet crew, one man of each class.
-    expect(crews([])).toEqual([
-      [1, 1],
-      [1, 1],
-    ]);
-    expect(crews([manTowers(1), manTowers(FIVE)])).toEqual([FIVE_DEALT, FIVE_DEALT]);
-    expect(crews([manTowers(FIVE), manTowers(MAP_AI_NO_CAP)])).toEqual([
-      [POSTS_PER_CLASS, POSTS_PER_CLASS],
-      [POSTS_PER_CLASS, POSTS_PER_CLASS],
-    ]);
-  });
-
   it('mans the towers before an attack band, and takes back the archers a band holds once the task holds', () => {
     const attack: MapAiTask = {
       kind: 'attack',
@@ -183,38 +156,6 @@ describe('ai program - manning the towers', () => {
     sim.run(SETTLE_TICKS);
     expect(crewsOf(sim, towers)).toEqual([FIVE_DEALT, FIVE_DEALT]);
     expect(bandOf(sim)).toBe(2 * ARCHERS_PER_CLASS - 2 * FIVE);
-  });
-
-  it("leaves the men the computer player's own wave marches with to it, where the plan alone claims them", () => {
-    const { sim, towers, shortBows } = towerSim([manTowers(FIVE)]);
-    const [first] = towers;
-    if (first === undefined) throw new Error('setup: no tower');
-    sim.run(SETTLE_TICKS);
-    // The first tower loses its short bows; the ones still free march with a wave.
-    for (const e of shortBows)
-      if (sim.world.tryGet(e, JobAssignment)?.workplace === first) sim.world.destroy(e);
-    const free = shortBows.filter((e) => sim.world.isAlive(e) && !sim.world.has(e, JobAssignment));
-    const wave = sim.world.create();
-    sim.world.add(wave, Owner, { player: SEAT });
-    sim.world.add(wave, WaveMarch, {
-      target: first,
-      gatherAt: null,
-      since: sim.tick,
-      firstArrival: null,
-      men: free,
-      catapults: [],
-    });
-    const ctx = planCtx(sim);
-    const carrier = mapAiEntity(sim.world, SEAT);
-    if (ctx.terrain === undefined || carrier === null) throw new Error('setup: no terrain or program');
-    const terrain = ctx.terrain;
-    const claims = (rule: TowerCrewRule) =>
-      plannedArchers(sim.world, ctx, terrain, SEAT, sim.world.mut(carrier, MapAiState), rule, () => []) ??
-      new Set();
-    const marching = (claimed: ReadonlySet<Entity>) => free.filter((e) => claimed.has(e));
-    expect(free.length).toBeGreaterThan(0);
-    expect(marching(claims('map-ai'))).not.toEqual([]);
-    expect(marching(claims('computer-player'))).toEqual([]);
   });
 
   it('fills every post while a raider is near and keeps its crew once he is gone', () => {

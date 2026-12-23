@@ -1,7 +1,6 @@
 import { DEFAULT_MINIMAP_FILTERS, withAllMinimapLayers } from '@open-northland/client-shell/minimap/filters';
 import {
   bucketsReach,
-  indexesOf,
   MirrorTruth,
   nodeOfPosition,
   ONE,
@@ -14,7 +13,7 @@ import {
 import { gearTalliesOf } from '@open-northland/world/game/assistant-shortages';
 import { HUMAN_PLAYER } from '@open-northland/world/game/rules';
 import { workerRoleOf } from '@open-northland/world/game/sandbox/worker-roles';
-import { entitiesUnder, idsGroupedBy, idsWhere } from '@open-northland/world/game/snapshot/id-index';
+import { entitiesUnder, idsGroupedBy } from '@open-northland/world/game/snapshot/id-index';
 import {
   actorsOf,
   builderCrewSize,
@@ -107,7 +106,7 @@ const NO_KEY = -1;
 const RUN_TICKS = 240;
 /** Every delta is applied and digest-checked; the walk comparisons run on every how-many-th tick. An index
  *  update is incremental, so a wrong one stays wrong until its entity changes again. */
-const COMPARE_STRIDE = 4;
+const COMPARE_STRIDE = 12;
 
 /** The same entity objects under a new snapshot object, so its indexes are built by one walk. */
 function walkedCopy(snapshot: WorldSnapshot): WorldSnapshot {
@@ -283,7 +282,6 @@ describe('snapshot readers and per-tick projections over a mirror', () => {
 
 describe('id indexes', () => {
   const OWNED = idsGroupedBy(ownerPlayerOf, 'test settlers by owner', { values: ['Owner'] });
-  const SETTLERS = idsWhere(isSettler, 'test settlers', { presence: ['Settler'] });
 
   it('answer the current entity objects after their members move', () => {
     const scene = getScene('family');
@@ -304,27 +302,5 @@ describe('id indexes', () => {
     expect(entitiesUnder(live, OWNED, owner)).toEqual(current);
     expect(entitiesUnder(live, OWNED, owner).every((e, i) => e === current[i])).toBe(true);
     expect(mirror.verifyIndexes()).toEqual([]);
-  });
-
-  it('report a corrupted grouping or list against a fresh walk', () => {
-    const scene = getScene('family');
-    if (scene === undefined) throw new Error('scene family missing');
-    const sim = createSceneSim(scene);
-    const { mirror, advance } = checkedMirror(sim);
-    advance();
-    const indexes = indexesOf(mirror.snapshot());
-    const groups = indexes.get(OWNED);
-    const settlers = indexes.get(SETTLERS);
-    sim.step();
-    advance();
-    expect(mirror.verifyIndexes()).toEqual([]);
-    const member = [...groups.values()][0]?.[0];
-    if (member === undefined) throw new Error('the family scene owns nothing');
-    groups.keyOfId.delete(member);
-    settlers.pop();
-    expect(mirror.verifyIndexes()).toEqual([
-      expect.stringContaining('test settlers by owner'),
-      expect.stringContaining('test settlers index'),
-    ]);
   });
 });

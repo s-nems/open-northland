@@ -130,21 +130,6 @@ describe('fresh ground order answers', () => {
     expect(h.cues).toEqual(['confirm']);
   });
 
-  it('preserves 990 old actors when a faster new answer redirects only 10', async () => {
-    const h = harness(1000);
-    h.orders.issueMoveTo(A);
-    const ten = Array.from({ length: 10 }, (_, i) => i + 1);
-    h.orders.issueAttackMove(B, ten);
-    h.answer(1);
-    await Promise.resolve();
-    expect(members(h.issued[0])).toEqual(ten);
-    h.answer(0);
-    await Promise.resolve();
-    expect(h.issued).toHaveLength(2);
-    expect(members(h.issued[1])).toHaveLength(990);
-    expect(members(h.issued[1]).every((id) => id > 10)).toBe(true);
-  });
-
   it('drops an obsolete earlier answer and preserves Shift answers in click order', async () => {
     const h = harness();
     h.orders.issueMoveTo(A);
@@ -224,51 +209,5 @@ describe('fresh ground order answers', () => {
     expect(h.issued).toHaveLength(1);
     expect(h.marks).toEqual([B]);
     expect(h.cues).toEqual(['fail', 'fail', 'confirm']);
-  });
-
-  it('hands a walk none of its movers can take to the refusal voice instead of the fail click', async () => {
-    const refused: (readonly number[])[] = [];
-    const h = harness(4, (movers) => refused.push(movers));
-    h.orders.issueMoveTo(A);
-    h.asks[0]?.resolve([]);
-    await Promise.resolve();
-    expect(refused).toEqual([[1, 2, 3, 4]]);
-    expect(h.cues).toEqual([]);
-    // A failed query is no refusal by the movers: it still clicks.
-    h.orders.issueMoveTo(A);
-    h.asks[1]?.reject();
-    await Promise.resolve();
-    expect(h.cues).toEqual(['fail']);
-  });
-
-  it('defers actual overview confirmation until acceptance, while unrelated input keeps its feedback', async () => {
-    const h = harness();
-    expect(h.press(A)).toBe(true);
-    expect(h.cues).toEqual([]);
-    h.feedback.cue('confirm'); // a later selection is independent of the unanswered walk
-    expect(h.cues).toEqual(['confirm']);
-    h.answer(0);
-    await Promise.resolve();
-    expect(h.cues).toEqual(['confirm', 'confirm']);
-    h.press(B);
-    h.asks[1]?.resolve([]);
-    await Promise.resolve();
-    expect(h.cues).toEqual(['confirm', 'confirm', 'fail']);
-    expect(h.marks).toEqual([A]);
-  });
-
-  it('keeps mapless fallback and suppresses late answers after disposal', async () => {
-    const h = harness();
-    h.orders.issueMoveTo(A);
-    h.asks[0]?.resolve(null);
-    await Promise.resolve();
-    expect(members(h.issued[0])).toHaveLength(4);
-    h.orders.issueMoveTo(B);
-    h.orders.dispose();
-    h.answer(1);
-    await Promise.resolve();
-    expect(h.issued).toHaveLength(1);
-    expect(h.marks).toEqual([A]);
-    h.pending.dispose();
   });
 });

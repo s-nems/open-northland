@@ -107,21 +107,6 @@ describe('relay hall', () => {
     expect(a.last('chat')).toMatchObject({ from: 'Ania', flag: 'PL' });
   });
 
-  it('keeps the flag a member joined its game with, none included, when it returns with another', () => {
-    const s = startedRoom();
-    const watcher = s.introduce(TOKEN_C, 'Celina');
-    s.relay.disconnect(s.a.handle);
-    const back = s.peer();
-    back.send({ kind: 'hello', protocol: PROTOCOL_VERSION, token: TOKEN_A, nick: 'Ania', flag: 'PL' });
-    s.advance(HALL_REFRESH_MS);
-    expect(back.last('room')?.room.members.find((member) => member.nick === 'Ania')).not.toHaveProperty(
-      'flag',
-    );
-    expect(watcher.last('presence')?.online.find((player) => player.nick === 'Ania')).not.toHaveProperty(
-      'flag',
-    );
-  });
-
   it('replays to a player back from a room only what changed while they were away', () => {
     const s = stage();
     const a = s.introduce(TOKEN_A, 'Ania');

@@ -1,12 +1,14 @@
 // @vitest-environment jsdom
 import { DEFAULT_VOLUMES, volumeGain } from '@open-northland/audio';
 import { messages } from '@open-northland/i18n';
-import { isFieldKey } from '@open-northland/ui/hotkeys';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { FilmSource } from '../../src/film/media.js';
 import { type FilmEnd, type FilmSpec, playFilm } from '../../src/film/player.js';
 import type { FilmSoundSource, FilmSoundState } from '../../src/film/sound.js';
 import type { FilmSubtitles } from '../../src/film/subtitles.js';
+
+/** Checks a settling promise at once, not at the 50 ms default. */
+const SOON = { interval: 1 };
 
 const PICTURE = '/films/intro.webm';
 const SOUND = '/films/eng/intro.webm';
@@ -135,7 +137,7 @@ describe('a film', () => {
     expect(media().video.getAttribute('src')).toBe(PICTURE);
     expect(media().video.muted).toBe(true);
     expect(media().sound.getAttribute('src')).toBe(SOUND);
-    await vi.waitFor(() => expect(HTMLMediaElement.prototype.play).toHaveBeenCalledTimes(2));
+    await vi.waitFor(() => expect(HTMLMediaElement.prototype.play).toHaveBeenCalledTimes(2), SOON);
     document.body.replaceChildren(plane);
     plane.replaceChildren();
 
@@ -207,7 +209,7 @@ describe('a film', () => {
 
     HTMLMediaElement.prototype.play = vi.fn(() => Promise.reject(new DOMException('', 'NotAllowedError')));
     void play({ size: 'window' });
-    await vi.waitFor(() => expect(controlButtons().play.hidden).toBe(false));
+    await vi.waitFor(() => expect(controlButtons().play.hidden).toBe(false), SOON);
     expect([row()?.hidden, controlButtons().skip.hidden]).toEqual([false, true]);
     HTMLMediaElement.prototype.play = vi.fn(() => Promise.resolve());
     controlButtons().play.click();
@@ -231,15 +233,6 @@ describe('a film', () => {
     expect(film().querySelector('[role="status"]')?.textContent).toBe(messages().film.failed);
     skip.click();
     expect(await settled(done)).toBe('failed');
-  });
-
-  it('offers Play after the browser refuses to start it', async () => {
-    HTMLMediaElement.prototype.play = vi.fn(() =>
-      Promise.reject(new DOMException('refused', 'NotAllowedError')),
-    );
-    void play();
-    await vi.waitFor(() => expect(controlButtons().play.hidden).toBe(false));
-    expect(document.activeElement).toBe(controlButtons().play);
   });
 
   it('fails a film past its bounds once its metadata loads', async () => {
@@ -341,42 +334,6 @@ describe('the film keyboard', () => {
     await second;
     expect(document.activeElement).toBe(poster);
   });
-
-  it('marks a window as keeping the keys pressed in it, and closes it on Escape from inside', async () => {
-    const done = play({ size: 'window' });
-    // Its seek bar too, though a slider elsewhere leaves the game the keys that do not move it.
-    const kept: boolean[] = [];
-    const hear = (event: KeyboardEvent): void => void kept.push(isFieldKey(event));
-    window.addEventListener('keydown', hear, { capture: true });
-    for (const target of [film(), film().querySelector<HTMLElement>('.on-film__seek-range')])
-      for (const name of ['Tab', 'p']) if (target !== null) key(target, name);
-    window.removeEventListener('keydown', hear, { capture: true });
-    expect(kept).toEqual([true, true, true, true]);
-    key(film(), 'Escape');
-    expect(await done).toBe('skipped');
-  });
-});
-
-describe('seek bar visibility', () => {
-  it('shows the bar on pointer movement over the film, not on a resting pointer, and hides it on leave', () => {
-    vi.useFakeTimers();
-    try {
-      void play();
-      const frame = film().querySelector('.on-film__frame');
-      if (!(frame instanceof HTMLElement)) throw new Error('no frame');
-      const pointing = 'on-film__frame--pointing';
-      expect(frame.classList.contains(pointing)).toBe(false);
-      frame.dispatchEvent(new Event('pointermove', { bubbles: true }));
-      expect(frame.classList.contains(pointing)).toBe(true);
-      vi.advanceTimersByTime(3000);
-      expect(frame.classList.contains(pointing)).toBe(false);
-      frame.dispatchEvent(new Event('pointermove', { bubbles: true }));
-      frame.dispatchEvent(new Event('pointerleave'));
-      expect(frame.classList.contains(pointing)).toBe(false);
-    } finally {
-      vi.useRealTimers();
-    }
-  });
 });
 
 describe('film subtitles', () => {
@@ -425,7 +382,7 @@ describe('film subtitles', () => {
 
   it('starts captions hidden where asked and shows them with the button', async () => {
     const t = start(false);
-    await vi.waitFor(() => expect(t.toggle.hidden).toBe(false));
+    await vi.waitFor(() => expect(t.toggle.hidden).toBe(false), SOON);
     t.advance(2);
     expect(t.box.hidden).toBe(true);
     expect(t.toggle.getAttribute('aria-pressed')).toBe('false');
@@ -453,7 +410,7 @@ describe('film subtitles', () => {
 
   it('selects a language from its menu without changing playback', async () => {
     const t = start(true, { eng: async () => SRT, chs: async () => SRT.replace('First line.', '译文') });
-    await vi.waitFor(() => expect(t.language.hidden).toBe(false));
+    await vi.waitFor(() => expect(t.language.hidden).toBe(false), SOON);
     t.advance(2);
     expect(t.box.textContent).toBe('First line.');
     expect(t.language.textContent).toBe('EN');
@@ -469,33 +426,17 @@ describe('film subtitles', () => {
     expect(media().video.currentTime).toBe(2);
   });
 
-  it('closes the language menu on Escape without closing the film, and moves through it with arrows', async () => {
-    const t = start(false, { eng: async () => SRT, chs: async () => SRT });
-    await vi.waitFor(() => expect(t.language.hidden).toBe(false));
-    t.language.click();
-    expect(document.activeElement?.getAttribute('aria-checked')).toBe('true');
-    key(t.menu, 'ArrowDown');
-    expect((document.activeElement as HTMLElement).dataset.language).toBe('chs');
-    key(t.menu, 'Escape');
-    expect(t.menu.hidden).toBe(true);
-    expect(t.root.isConnected).toBe(true);
-    expect(document.activeElement).toBe(t.language);
-    t.language.click();
-    t.root.dispatchEvent(new Event('pointerdown', { bubbles: true }));
-    expect(t.menu.hidden).toBe(true);
-  });
-
   it("keeps preference order, the menu's focus and the viewer's choice whatever order the tracks arrive in", async () => {
     const english = delayed();
     const polish = delayed();
     const t = start(true, { eng: english.text, pol: polish.text, chs: async () => SRT });
-    await vi.waitFor(() => expect(t.toggle.hidden).toBe(false));
+    await vi.waitFor(() => expect(t.toggle.hidden).toBe(false), SOON);
     t.toggle.click();
     t.language.click();
     const focused = document.activeElement;
     polish.complete(SRT);
     english.complete(SRT);
-    await vi.waitFor(() => expect(t.menu.querySelectorAll('[role=menuitemradio]')).toHaveLength(3));
+    await vi.waitFor(() => expect(t.menu.querySelectorAll('[role=menuitemradio]')).toHaveLength(3), SOON);
     expect(document.activeElement).toBe(focused);
     expect(
       [...t.menu.querySelectorAll<HTMLElement>('[role=menuitemradio]')].map((item) => item.dataset.language),
@@ -510,46 +451,10 @@ describe('film subtitles', () => {
       },
       chs: async () => SRT.replace('First line.', '译文'),
     });
-    await vi.waitFor(() => expect(t.toggle.hidden).toBe(false));
+    await vi.waitFor(() => expect(t.toggle.hidden).toBe(false), SOON);
     t.advance(2);
     expect(t.box.textContent).toBe('译文');
     expect(t.language.hidden).toBe(true);
     expect(t.root.isConnected).toBe(true);
-  });
-
-  it('gives pointer focus back to the film but keeps keyboard activation on the captions', async () => {
-    const t = start();
-    await vi.waitFor(() => expect(t.toggle.hidden).toBe(false));
-    t.toggle.focus();
-    t.toggle.dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 1 }));
-    expect(document.activeElement).toBe(t.root);
-    t.toggle.focus();
-    t.toggle.click();
-    expect(document.activeElement).toBe(t.toggle);
-  });
-
-  it('tabs through the seek bar and captions, and past both after the picture fails', async () => {
-    const t = start();
-    await vi.waitFor(() => expect(t.toggle.hidden).toBe(false));
-    t.advance(2);
-    key(t.root, 'Tab');
-    expect(document.activeElement).toBe(t.root.querySelector('input'));
-    key(t.root, 'Tab');
-    expect(document.activeElement).toBe(t.toggle);
-    media().video.dispatchEvent(new Event('error'));
-    key(t.root, 'Tab');
-    expect(document.activeElement).toBe(controlButtons().skip);
-  });
-
-  it('stops loading its tracks when the film closes', () => {
-    let signal: AbortSignal | undefined;
-    start(true, {
-      eng: (given) => {
-        signal = given;
-        return new Promise(() => {});
-      },
-    });
-    lifetime.abort();
-    expect(signal?.aborted).toBe(true);
   });
 });

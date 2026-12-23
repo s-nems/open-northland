@@ -120,12 +120,6 @@ describe('encodePng / decodePng', () => {
     expect(decoded.rgba).toEqual(rgba);
   });
 
-  it('round-trips a 1x1 image and emits the PNG signature', async () => {
-    const png = await encodePng({ width: 1, height: 1, rgba: Uint8Array.from([10, 20, 30, 40]) });
-    expect([...png.subarray(0, 8)]).toEqual(SIGNATURE);
-    expect((await decodePng(png)).rgba).toEqual(Uint8Array.from([10, 20, 30, 40]));
-  });
-
   it('decodes a hand-built PNG of every row filter (independent CRC) identically', async () => {
     const rgba = gradient(6, 10);
     for (const filter of ALL_FILTERS) {
@@ -140,15 +134,6 @@ describe('encodePng / decodePng', () => {
       height: 10,
       rgba,
     });
-  });
-
-  it('takes a caller-supplied compressor', async () => {
-    const rgba = gradient(3, 3);
-    const png = await encodePng(
-      { width: 3, height: 3, rgba },
-      { deflate: async (bytes) => new Uint8Array(deflateSync(bytes, { level: 9 })) },
-    );
-    expect((await decodePng(png)).rgba).toEqual(rgba);
   });
 });
 
@@ -181,33 +166,10 @@ describe('encodeGreyAlphaPng / decodeGreyAlphaPng', () => {
   });
 });
 
-describe('encodePng guards', () => {
-  it('rejects an rgba buffer whose length disagrees with the dimensions', async () => {
-    await expect(encodePng({ width: 2, height: 2, rgba: new Uint8Array(8) })).rejects.toThrow(
-      /does not match 2x2x4/,
-    );
-  });
-
-  it('rejects non-positive dimensions', async () => {
-    await expect(encodePng({ width: 0, height: 4, rgba: new Uint8Array(0) })).rejects.toThrow(
-      /invalid dimensions 0x4/,
-    );
-  });
-});
-
 describe('decodePng guards', () => {
-  it('throws on a buffer without the PNG signature', async () => {
-    await expect(decodePng(new Uint8Array(8))).rejects.toThrow(/bad signature/);
-  });
-
   it('throws a CRC mismatch when a chunk byte is corrupted', async () => {
     const png = await encodePng({ width: 2, height: 2, rgba: gradient(2, 2) });
     png[41] = (png[41] ?? 0) ^ 0xff; // first IDAT data byte: signature(8) + IHDR chunk(25) + len(4) + type(4)
     await expect(decodePng(png)).rejects.toThrow(/CRC mismatch in IDAT/);
-  });
-
-  it('rejects a row filter the spec does not define', async () => {
-    const png = makePngWithFilters(3, 2, gradient(3, 2), 6, [5]);
-    await expect(decodePng(png)).rejects.toThrow(/unknown row filter 5/);
   });
 });

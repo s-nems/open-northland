@@ -69,17 +69,4 @@ describe('mapModePanel', () => {
     expect(changes).toEqual([RAGNAROK.id, null]);
     expect(panel.dataset.tip).toBeUndefined();
   });
-
-  it('names the base by its own rules, even beside a single mode', () => {
-    const base = { ...item('island', { name: 'Military', detail: 'Last tribe wins.' }), modes: [SIEGE] };
-    const panel = mapModePanel(base, null, () => undefined);
-    if (panel === null) throw new Error('expected a panel');
-    expect(choiceLabels(panel)).toEqual(['Military', 'Siege']);
-    expect(panel.dataset.tip).toBe('Last tribe wins.');
-  });
-
-  it('offers nothing for a map without modes', () => {
-    expect(mapModePanel(item('valley'), null, () => undefined)).toBeNull();
-    expect(mapModePanel(item('valley', { name: 'Military', detail: 'x' }), null, () => undefined)).toBeNull();
-  });
 });

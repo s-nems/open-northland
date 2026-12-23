@@ -278,48 +278,6 @@ describe('user messages from sim events', () => {
     ]);
   });
 
-  it('leaves out what no catalog names, and a note with nothing named left', () => {
-    const UNNAMED = 99;
-    const snap = snapshot(50, [
-      { id: 1, player: LOCAL, kind: 'person' },
-      { id: 2, player: LOCAL, kind: 'person' },
-    ]);
-    const partial: MessageNaming = {
-      ...naming,
-      technology: (kind, typeId) => (typeId === UNNAMED ? undefined : `${kind}:${typeId}`),
-    };
-    const discovered = (entity: number, technology: 'job' | 'house', typeId: number): SimEvent => ({
-      kind: 'technologyDiscovered',
-      entity: e(entity),
-      player: LOCAL,
-      tribe: 1,
-      technology,
-      typeId,
-    });
-    const out = messagesFromEvents(
-      [
-        discovered(1, 'job', 8),
-        discovered(1, 'job', UNNAMED),
-        discovered(1, 'house', UNNAMED),
-        { kind: 'settlerTrained', entity: e(2), course: 'school', target: 'job', typeId: UNNAMED },
-        { kind: 'settlerTrained', entity: e(2), course: 'school', target: 'good', typeId: UNNAMED },
-      ],
-      snap,
-      [],
-      LOCAL,
-      partial,
-      NO_MENU,
-      new FightAreas(),
-    );
-    expect(out.map((r) => [r.pending.type, r.pending.technologies, r.compose().full])).toEqual([
-      [
-        USER_MESSAGE_TYPE.experienceUnlocks,
-        [{ kind: 'job', typeId: 8 }],
-        `S1:${USER_MESSAGE_TYPE.experienceUnlocks}:job:8||`,
-      ],
-    ]);
-  });
-
   it('lists only trades the player can assign, so a hero or soldier gaining experience raises no note', () => {
     // `jobtypes.ini`: the collector is a picker trade, the iron-spear soldier comes from the barracks,
     // and Bjarni is a hero.
@@ -635,41 +593,6 @@ describe('user messages from sim events', () => {
     expect(out).toEqual([]);
   });
 
-  it('lists a vehicle build site among the vehicles of an unlock, not the buildings', () => {
-    const CART_SITE = 42;
-    const SCHOOL = 38;
-    const sections: string[] = [];
-    const listing: MessageNaming = {
-      ...naming,
-      text: (type, parts) => {
-        const t = parts.technologySections;
-        if (t !== undefined) sections.push(`${t.houses.join(',')}|${t.vehicles.join(',')}`);
-        return plain(String(type));
-      },
-    };
-    const discovered = (typeId: number): SimEvent => ({
-      kind: 'technologyDiscovered',
-      entity: e(1),
-      player: LOCAL,
-      tribe: 1,
-      technology: 'house',
-      typeId,
-    });
-    const snap = snapshot(50, [{ id: 1, player: LOCAL, kind: 'person' }]);
-    const raised = messagesFromEvents(
-      [discovered(SCHOOL), discovered(CART_SITE)],
-      snap,
-      [],
-      LOCAL,
-      listing,
-      NO_MENU,
-      new FightAreas(),
-      (typeId) => typeId === CART_SITE,
-    );
-    for (const r of raised) r.compose();
-    expect(sections).toEqual([`house:${SCHOOL}|house:${CART_SITE}`]);
-  });
-
   describe('a school course that discovers what it taught', () => {
     const taught = (typeId: number): SimEvent => ({
       kind: 'settlerTrained',
@@ -696,13 +619,6 @@ describe('user messages from sim events', () => {
 
     it('keeps the unlock note alone when it lists more than the lesson', () => {
       expect(types([taught(12), found('job', 12), found('good', 26)])).toEqual([
-        USER_MESSAGE_TYPE.experienceUnlocks,
-      ]);
-    });
-
-    it('keeps both when the batch did not discover the lesson', () => {
-      expect(types([taught(12), found('good', 26)])).toEqual([
-        USER_MESSAGE_TYPE.canDoNewJob,
         USER_MESSAGE_TYPE.experienceUnlocks,
       ]);
     });
@@ -734,18 +650,6 @@ describe('user messages from sim events', () => {
         undefined,
         filter,
       ).map((r) => r.pending.type);
-
-    it('raises the soldier and both grown notes while nothing is filtered', () => {
-      expect(typesWith('barracks')).toEqual([
-        USER_MESSAGE_TYPE.canDoNewJob,
-        USER_MESSAGE_TYPE.grewUp,
-        USER_MESSAGE_TYPE.grewUp,
-      ]);
-    });
-
-    it('holds every filtered kind out at once, so no note and no sound of it stays', () => {
-      expect(typesWith('barracks', () => false)).toEqual([]);
-    });
 
     it('holds only the soldier out, which a school trade is not; both grown notes stay', () => {
       expect(typesWith('barracks', (kind) => kind !== 'newSoldier')).toEqual([

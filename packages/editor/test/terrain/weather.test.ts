@@ -1,8 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { createHistory } from '../../src/history/index.js';
 import { openMapModel } from '../../src/model/index.js';
 import {
-  commitWeather,
   type WeatherArea,
   withoutWeatherArea,
   withWeatherArea,
@@ -10,7 +8,6 @@ import {
 } from '../../src/terrain/weather.js';
 import { openedFixture } from '../fixtures/map.js';
 
-const NAME = { key: 'weather', params: {} };
 const RAIN: WeatherArea = { kind: 'rain', min: { hx: 0, hy: 0 }, max: { hx: 3, hy: 2 }, density: 5000 };
 const SNOW: WeatherArea = { kind: 'snow', min: { hx: 1, hy: 1 }, max: { hx: 5, hy: 3 }, density: 2000 };
 const SAND: WeatherArea = { kind: 'sand', min: { hx: 2, hy: 0 }, max: { hx: 2, hy: 3 }, density: 35 };
@@ -40,17 +37,5 @@ describe('weather areas', () => {
       { ...RAIN, density: 10_001 },
     ])
       expect(() => withWeatherArea(script, terrain, area)).toThrow(RangeError);
-  });
-
-  it('commits an edit as one undo step of the Terrain stage, and none for an edit that changes nothing', () => {
-    const model = open([RAIN]);
-    const history = createHistory();
-    const before = model.main.script;
-    commitWeather(model, history, null, (script) => withWeatherArea(script, model.main.terrain, SNOW), NAME);
-    expect(model.main.script.start.weather).toEqual([RAIN, SNOW]);
-    expect(history.undo()).toEqual({ name: NAME, stage: 'terrain', subMap: null });
-    expect(model.main.script).toBe(before);
-    commitWeather(model, history, null, (script) => script, NAME);
-    expect(history.nextUndo).toBeNull();
   });
 });

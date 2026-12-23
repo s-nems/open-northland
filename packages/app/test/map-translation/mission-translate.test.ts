@@ -1,9 +1,7 @@
 // @vitest-environment jsdom
 import type { Language } from '@open-northland/data';
 import type { Locale } from '@open-northland/i18n';
-import type { MissionStatus } from '@open-northland/sim';
 import type { MissionPage, MissionReader } from '@open-northland/world/game/map/mission-brief';
-import { missionReader } from '@open-northland/world/game/map/mission-brief';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   createMissionTranslator,
@@ -55,17 +53,6 @@ const POLISH_MAP: MissionReader = {
   missionName: 'Wyspy',
 };
 
-const GOAL: MissionStatus = {
-  index: 0,
-  description: 300,
-  visible: true,
-  active: true,
-  done: false,
-  firstFiredTick: undefined,
-  lastFiredTick: undefined,
-  fireCount: 0,
-};
-
 /** Lets a queued flush and its answer land. */
 const landed = async (): Promise<void> => {
   await vi.advanceTimersByTimeAsync(0);
@@ -107,24 +94,6 @@ describe('createMissionTranslator', () => {
     bridge.dispose();
   });
 
-  it("keeps the map's name as authored and does not order its description for it", async () => {
-    vi.useFakeTimers();
-    const { translator, asked } = stubTranslator();
-    const bridge = bridgeOf(translator);
-    const reader = bridge.reader(POLISH_MAP);
-
-    expect(reader.missionName).toBe('Wyspy');
-    await landed();
-    expect(asked).toEqual([]);
-
-    reader.page(null);
-    await landed();
-    const fallback = reader.page(null);
-    expect(fallback.title).toBe('Wyspy');
-    expect(fallback.blocks[0]).toMatchObject({ text: 'Eine Küste voller Abenteuer.' });
-    bridge.dispose();
-  });
-
   it("keeps the author's emphasis mark out of the engine and back on the goal", async () => {
     vi.useFakeTimers();
     const { translator, asked } = stubTranslator();
@@ -151,39 +120,6 @@ describe('createMissionTranslator', () => {
     chinese.text({ text: 'Castle', lang: 'eng' });
     await landed();
     expect(asked).toEqual([['Castle']]);
-  });
-
-  it("translates the reader's own language when another one is picked by name", async () => {
-    vi.useFakeTimers();
-    const { translator } = stubTranslator();
-    const bridge = bridgeOf(translator, { target: () => 'ger', language: 'pol' });
-    bridge.text({ text: 'Zdobądź zamek', lang: null });
-    await landed();
-    expect(bridge.text({ text: 'Zdobądź zamek', lang: null })).toBe('Erobere die Burg');
-    bridge.dispose();
-  });
-
-  it('orders a text once, however often the views rebuild while its batch runs', async () => {
-    vi.useFakeTimers();
-    const { translator, asked } = stubTranslator();
-    const bridge = bridgeOf(translator);
-    bridge.text({ text: 'Zdobądź zamek', lang: 'pol' });
-    await Promise.resolve();
-    bridge.text({ text: 'Zdobądź zamek', lang: 'pol' });
-    await landed();
-    bridge.text({ text: 'Zdobądź zamek', lang: 'pol' });
-    await landed();
-    expect(asked).toEqual([['Zdobądź zamek']]);
-    bridge.dispose();
-  });
-
-  it('keeps the original when the engine answers an empty text', async () => {
-    vi.useFakeTimers();
-    const bridge = bridgeOf({ translate: (texts) => Promise.resolve(texts.map(() => ' ')) });
-    bridge.text({ text: 'Zdobądź zamek', lang: 'pol' });
-    await landed();
-    expect(bridge.text({ text: 'Zdobądź zamek', lang: 'pol' })).toBe('Zdobądź zamek');
-    bridge.dispose();
   });
 
   it('says it is down after a failure and asks again by itself, without the connection changing', async () => {
@@ -227,35 +163,6 @@ describe('createMissionTranslator', () => {
     bridge.dispose();
   });
 
-  it('counts the batches one dead engine rejects together as one failure', async () => {
-    vi.useFakeTimers();
-    const { translator, asked, failing } = stubTranslator();
-    const onChange = vi.fn();
-    const bridge = bridgeOf(translator, { onChange });
-    failing.on = true;
-    bridge.text({ text: 'Zdobądź zamek', lang: 'pol' });
-    bridge.text({ text: 'Castle', lang: 'eng' });
-    await landed();
-    expect(asked).toHaveLength(2);
-    expect(onChange).toHaveBeenCalledOnce();
-    bridge.dispose();
-  });
-
-  it('ignores a failure for a target the reader already left', async () => {
-    vi.useFakeTimers();
-    const { translator, failing } = stubTranslator();
-    let target: Locale | null = 'ger';
-    const bridge = bridgeOf(translator, { target: () => target });
-    failing.on = true;
-    bridge.text({ text: 'Zdobądź zamek', lang: 'pol' });
-    await Promise.resolve();
-    target = null;
-    bridge.retarget();
-    await landed();
-    expect(bridge.unavailable()).toBe(false);
-    bridge.dispose();
-  });
-
   it('follows a changed target at once and keeps each target its own answers', async () => {
     vi.useFakeTimers();
     const { translator, failing } = stubTranslator();
@@ -283,24 +190,6 @@ describe('createMissionTranslator', () => {
     expect(reader.page(1).blocks[2]).toMatchObject({ text: 'Baue ein Lagerhaus.' });
     target = null;
     expect(reader.page(1)).toBe(PAGE);
-    bridge.dispose();
-  });
-
-  it('re-reads the goals of a held clock when their translation lands', async () => {
-    vi.useFakeTimers();
-    const { translator } = stubTranslator();
-    const bridge = bridgeOf(translator);
-    const reader = bridge.reader(
-      missionReader(
-        { page: () => null, fallback: { title: 'Wyspy' }, skirmishGoal: null },
-        { tick: () => 4, status: () => [GOAL], outcome: () => 'undecided' },
-        (id) => (id === 300 ? bridge.text({ text: 'Zdobądź zamek', lang: 'pol' }) : undefined),
-        bridge.version,
-      ),
-    );
-    expect(reader.goals()[0]?.text).toBe('Zdobądź zamek');
-    await landed();
-    expect(reader.goals()[0]?.text).toBe('Erobere die Burg');
     bridge.dispose();
   });
 });

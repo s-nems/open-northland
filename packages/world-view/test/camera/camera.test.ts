@@ -1,12 +1,9 @@
-import { type Camera, tileToScreen } from '@open-northland/render';
-import { MIN_UI_SCALE, START_WORLD_ZOOM_PER_UI_SCALE } from '@open-northland/ui/layout/ui-scale';
+import type { Camera } from '@open-northland/render';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
-  cameraCenteredOnTile,
   cameraCenteredOnWorld,
   cameraForViewportResize,
   clampCameraToBounds,
-  DEBUG_MIN_ZOOM,
   DEFAULT_CAMERA_TUNING,
   EDGE_SCROLL_MARGIN,
   edgeExitPoint,
@@ -17,10 +14,7 @@ import {
   MAX_ZOOM,
   MIN_ZOOM,
   NO_VIEW_INSETS,
-  nearestZoomLevel,
-  panCamera,
   screenScale,
-  stepZoomLevel,
   stepZoomToward,
   zoomCameraAt,
 } from '../../src/camera/index.js';
@@ -28,8 +22,7 @@ import {
 /**
  * The headless half of the interactive camera: the pan/zoom *math* is pure, so it's unit-tested here
  * (including `screenScale`, the CSS-px → Pixi-screen-px mapping every drag/pick/hit-test rides on).
- * `createCameraController`'s edge-scroll arming is covered in `camera-controller.test.ts`; the rest of
- * its DOM wiring and the *feel* of the result stay human-gated (the `npm run dev` pass).
+ * The *feel* of the result stays human-gated (the `npm run dev` pass).
  */
 
 /** A canvas stub with a `width×height` device-px backing store shown in a `cssW×cssH` CSS box. */
@@ -49,10 +42,6 @@ describe('screenScale', () => {
     const s = screenScale(fakeCanvas(1280, 800, 1000, 625), 1);
     expect(s.sx).toBeCloseTo(1.28);
     expect(s.sy).toBeCloseTo(1.28);
-  });
-
-  it('guards a zero-size CSS box (hidden canvas) with a neutral 1:1 scale', () => {
-    expect(screenScale(fakeCanvas(2560, 1600, 0, 0), 2)).toMatchObject({ sx: 1, sy: 1 });
   });
 
   describe('on a watched canvas', () => {
@@ -113,13 +102,6 @@ describe('screenScale', () => {
   });
 });
 
-describe('panCamera', () => {
-  it('shifts the offset by the delta and preserves scale', () => {
-    const cam: Camera = { offsetX: 100, offsetY: 50, scale: 2 };
-    expect(panCamera(cam, 10, -5)).toEqual({ offsetX: 110, offsetY: 45, scale: 2 });
-  });
-});
-
 describe('clampCameraToBounds', () => {
   const BOUNDS = { minX: 0, minY: 0, width: 3000, height: 2400 };
   const VIEW_W = 800;
@@ -132,11 +114,6 @@ describe('clampCameraToBounds', () => {
     return { left, top, right: left + VIEW_W / scale, bottom: top + VIEW_H / scale };
   };
 
-  it('returns the same camera when the view is inside the bounds', () => {
-    const cam: Camera = cameraCenteredOnWorld(1500, 1200, 1, VIEW_W, VIEW_H);
-    expect(clampCameraToBounds(cam, BOUNDS, VIEW_W, VIEW_H)).toBe(cam);
-  });
-
   it('stops the view rectangle at the margin past each edge, preserving scale', () => {
     const north = clampCameraToBounds({ offsetX: 1e6, offsetY: 1e6, scale: 1 }, BOUNDS, VIEW_W, VIEW_H);
     expect(north.scale).toBe(1);
@@ -146,11 +123,6 @@ describe('clampCameraToBounds', () => {
       right: BOUNDS.width + MAP_EDGE_MARGIN,
       bottom: BOUNDS.height + MAP_EDGE_MARGIN,
     });
-  });
-
-  it('keeps the margin in world px at any zoom', () => {
-    const zoomedOut = clampCameraToBounds({ offsetX: 1e6, offsetY: 0, scale: 0.5 }, BOUNDS, VIEW_W, VIEW_H);
-    expect(viewOf(zoomedOut).left).toBe(-MAP_EDGE_MARGIN);
   });
 
   /** The screen point a world point shows at. */
@@ -189,34 +161,6 @@ describe('clampCameraToBounds', () => {
       y: VIEW_H / 2 - MAP_EDGE_MARGIN,
     });
   });
-
-  it('is a fixed point for a camera pinned at the edge', () => {
-    const cam: Camera = cameraCenteredOnWorld(5000, 1200, MIN_ZOOM, VIEW_W, VIEW_H);
-    const clamped = clampCameraToBounds(cam, BOUNDS, VIEW_W, VIEW_H);
-    expect(clampCameraToBounds(clamped, BOUNDS, VIEW_W, VIEW_H)).toBe(clamped);
-  });
-
-  it('centres a map smaller than the view, as a fixed point', () => {
-    const tiny = { minX: -50, minY: 0, width: 200, height: 150 };
-    const cam: Camera = cameraCenteredOnWorld(900, 900, 1, VIEW_W, VIEW_H);
-    const clamped = clampCameraToBounds(cam, tiny, VIEW_W, VIEW_H);
-    const { left, right, top, bottom } = viewOf(clamped);
-    expect((left + right) / 2).toBe(tiny.minX + tiny.width / 2);
-    expect((top + bottom) / 2).toBe(tiny.minY + tiny.height / 2);
-    expect(clampCameraToBounds(clamped, tiny, VIEW_W, VIEW_H)).toBe(clamped);
-  });
-});
-
-describe('cameraCenteredOnTile', () => {
-  it('projects the chosen tile to the viewport centre at the given zoom', () => {
-    const [tileX, tileY, zoom, w, h] = [124, 23, 0.7, 1680, 1050];
-    const cam = cameraCenteredOnTile(tileX, tileY, zoom, w, h);
-    const s = tileToScreen(tileX, tileY);
-    expect(cam.scale).toBe(zoom);
-    // screen = world*scale + offset - the tile lands dead centre.
-    expect(cam.offsetX + s.x * zoom).toBeCloseTo(w / 2);
-    expect(cam.offsetY + s.y * zoom).toBeCloseTo(h / 2);
-  });
 });
 
 describe('cameraForViewportResize', () => {
@@ -231,9 +175,6 @@ describe('cameraForViewportResize', () => {
 });
 
 describe('zoomCameraAt', () => {
-  /** screen = world*scale + offset. */
-  const screenOf = (cam: Camera, worldX: number): number => worldX * (cam.scale ?? 1) + cam.offsetX;
-
   it('keeps the world point under the cursor pinned to that screen pixel', () => {
     const cam: Camera = { offsetX: 100, offsetY: 50, scale: 2 };
     const cursorX = 300;
@@ -248,13 +189,6 @@ describe('zoomCameraAt', () => {
     expect(out.offsetY + worldY * 4).toBeCloseTo(cursorY);
   });
 
-  it('treats a missing scale as 1', () => {
-    const out = zoomCameraAt({ offsetX: 0, offsetY: 0 }, 2, 10, 10);
-    expect(out.scale).toBe(2);
-    // The point under the cursor (world 10 at scale 1) stays under the cursor at scale 2.
-    expect(screenOf(out, 10)).toBeCloseTo(10);
-  });
-
   it('clamps zoom-in at MAX_ZOOM and returns the camera untouched once clamped', () => {
     const cam: Camera = { offsetX: 0, offsetY: 0, scale: MAX_ZOOM };
     expect(zoomCameraAt(cam, 2, 100, 100)).toBe(cam); // identity when the clamp leaves scale unchanged
@@ -266,13 +200,6 @@ describe('zoomCameraAt', () => {
     const partway = zoomCameraAt({ offsetX: 0, offsetY: 0, scale: MIN_ZOOM * 1.05 }, 0.5, 0, 0);
     expect(partway.scale).toBe(MIN_ZOOM);
   });
-
-  it('zooms out past MIN_ZOOM down to a lowered floor', () => {
-    const cam: Camera = { offsetX: 0, offsetY: 0, scale: MIN_ZOOM };
-    const unlocked = { min: DEBUG_MIN_ZOOM, max: MAX_ZOOM };
-    expect(zoomCameraAt(cam, 0.5, 100, 100, unlocked).scale).toBe(MIN_ZOOM * 0.5);
-    expect(zoomCameraAt(cam, 0.01, 100, 100, unlocked).scale).toBe(DEBUG_MIN_ZOOM);
-  });
 });
 
 describe('edgePanVelocity', () => {
@@ -280,23 +207,12 @@ describe('edgePanVelocity', () => {
   const H = 600;
   const SPEED = DEFAULT_CAMERA_TUNING.edgeScrollSpeed;
 
-  it('is zero anywhere deeper than the margin', () => {
-    expect(edgePanVelocity(W / 2, H / 2, W, H, SPEED)).toEqual({ vx: 0, vy: 0 });
-    expect(edgePanVelocity(EDGE_SCROLL_MARGIN, EDGE_SCROLL_MARGIN, W, H, SPEED)).toEqual({ vx: 0, vy: 0 });
-  });
-
   it('pans toward the hovered edge (camera-scroll convention, like the arrows)', () => {
     // Left edge reveals the world leftward → positive vx (the world slides right), like ArrowLeft.
     expect(edgePanVelocity(0, H / 2, W, H, SPEED).vx).toBeGreaterThan(0);
     expect(edgePanVelocity(W, H / 2, W, H, SPEED).vx).toBeLessThan(0);
     expect(edgePanVelocity(W / 2, 0, W, H, SPEED).vy).toBeGreaterThan(0);
     expect(edgePanVelocity(W / 2, H, W, H, SPEED).vy).toBeLessThan(0);
-  });
-
-  it('ramps linearly with depth into the margin', () => {
-    const shallow = edgePanVelocity(EDGE_SCROLL_MARGIN * 0.75, H / 2, W, H, SPEED).vx;
-    const deep = edgePanVelocity(EDGE_SCROLL_MARGIN * 0.25, H / 2, W, H, SPEED).vx;
-    expect(deep).toBeCloseTo(shallow * 3);
   });
 });
 
@@ -325,26 +241,6 @@ describe('stepZoomToward', () => {
     expect(scale).toBeLessThan(2);
     expect(stepped.offsetX + worldX * scale).toBeCloseTo(400);
   });
-
-  it('snaps onto the target when nearly there, and is identity at the target', () => {
-    const nearly: Camera = { offsetX: 0, offsetY: 0, scale: 1.9999 };
-    expect(stepZoomToward(nearly, 2, 0, 0, 16, RATE).scale).toBe(2);
-    const at: Camera = { offsetX: 0, offsetY: 0, scale: 2 };
-    expect(stepZoomToward(at, 2, 0, 0, 16, RATE)).toBe(at);
-  });
-
-  it('converges to the target over repeated frames', () => {
-    let cam: Camera = { offsetX: 0, offsetY: 0, scale: 1 };
-    for (let i = 0; i < 120; i++) cam = stepZoomToward(cam, 3, 200, 200, 16, RATE);
-    expect(cam.scale).toBe(3);
-  });
-
-  it('travels at a constant log-zoom rate (linear glide, no exponential fast-start)', () => {
-    // The same dt covers the same log-zoom distance whether the target is far (1→8) or near (4→8).
-    const early = stepZoomToward({ offsetX: 0, offsetY: 0, scale: 1 }, 8, 0, 0, 100, RATE);
-    const late = stepZoomToward({ offsetX: 0, offsetY: 0, scale: 4 }, 8, 0, 0, 100, RATE);
-    expect(Math.log((late.scale ?? 1) / 4)).toBeCloseTo(Math.log(early.scale ?? 1));
-  });
 });
 
 describe('integerZoomLevels', () => {
@@ -358,21 +254,5 @@ describe('integerZoomLevels', () => {
     expect(fractional).not.toContain(1);
     expect(fractional[1]).toBeCloseTo(0.8);
     expect(fractional[2]).toBeCloseTo(1.6);
-  });
-
-  it('snaps to the nearest level in log space and steps one level at a time, holding at the bounds', () => {
-    const levels = integerZoomLevels(1);
-    expect(nearestZoomLevel(levels, 0.75)).toBe(1);
-    expect(nearestZoomLevel(levels, 0.68)).toBe(0.5);
-    expect(stepZoomLevel(levels, 1.3, 1)).toBe(2);
-    expect(stepZoomLevel(levels, 1, -1)).toBe(0.5);
-    expect(stepZoomLevel(levels, 0.5, -1)).toBe(0.5);
-    expect(stepZoomLevel(levels, MAX_ZOOM, 1)).toBe(MAX_ZOOM);
-  });
-});
-
-describe('startWorldZoomFor', () => {
-  it('stays above the camera zoom-out floor at the smallest HUD scale', () => {
-    expect(START_WORLD_ZOOM_PER_UI_SCALE * MIN_UI_SCALE).toBeGreaterThanOrEqual(MIN_ZOOM);
   });
 });

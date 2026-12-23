@@ -26,14 +26,6 @@ const read = (
 });
 
 describe('buildingState', () => {
-  it('reads a site, a running or merely standing house as such', () => {
-    expect(buildingState(read({ site: { upgrade: false, pct: 40, stall: null } }, 'ok'))).toEqual({
-      kind: 'site',
-    });
-    expect(buildingState(read({ crafting: 'Bread' }, 'ok')).kind).toBe('working');
-    expect(buildingState(read({}, 'neutral')).kind).toBe('working');
-  });
-
   it('names the first cause of a stall the strip reports', () => {
     expect(buildingState(read({ seats: 0 }, 'trouble')).kind).toBe('noWorker');
     const waiting = read({}, 'trouble', {

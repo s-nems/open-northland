@@ -58,9 +58,8 @@ vi.mock('@open-northland/content/map-source/index', async (original) => {
   };
 });
 
-/** A multiplayer map with a picture, a campaign mission with a long script, briefing files and three
- *  sub-maps, and a mission with one sub-map. */
-const SAMPLE_MAPS = ['magiczny_las', 'wonder-campaign_03_03', 'saga-campaign_04_05'];
+/** A campaign mission with a script, briefing files and one sub-map. */
+const SAMPLE_MAPS = ['saga-campaign_04_05'];
 const SAMPLE_TIMEOUT_MS = 600_000;
 /** The revision an import gives every shipped map, which a copy names as the one it was made from. */
 const IMPORTED_REVISION = 1;

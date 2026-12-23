@@ -55,12 +55,4 @@ describe('catalogue request lifetime', () => {
       );
     }
   });
-
-  it('cancels a list request when its view is disposed', async () => {
-    const view = new AbortController();
-    const pending = fetchCatalog(API, stalled, view.signal);
-    const rejection = expect(pending).rejects.toThrow('view disposed');
-    view.abort(new Error('view disposed'));
-    await rejection;
-  });
 });

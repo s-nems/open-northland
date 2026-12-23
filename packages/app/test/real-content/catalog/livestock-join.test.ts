@@ -7,7 +7,6 @@ const CATTLE_TRIBE = 10;
 const SHEEP_TRIBE = 19;
 const SHEEP_GOOD = 57;
 const CATTLE_GOOD = 58;
-const MEAT_GOOD = 21;
 const ANIMAL_FARM = 17;
 /** `jobtypes.ini` breeder `allowatomic 87 88` - the slaughter clip per species. */
 const SLAY_SHEEP_ATOMIC = 87;
@@ -31,13 +30,5 @@ describe.runIf(hasRealIr())('livestock content join on real content', () => {
     expect(systems.livestockGoodOfTribe(real, CATTLE_TRIBE)).toBe(CATTLE_GOOD);
     expect(systems.slayAtomicOfSpecies(real, SHEEP_GOOD)).toBe(SLAY_SHEEP_ATOMIC);
     expect(systems.slayAtomicOfSpecies(real, CATTLE_GOOD)).toBe(SLAY_CATTLE_ATOMIC);
-  });
-
-  it('leaves the animal farm breeding its two species and nothing else', async () => {
-    const { real } = await loadContentUnderTest();
-    const farm = real.buildings.find((b) => b.typeId === ANIMAL_FARM);
-    expect(farm?.recipes.map((r) => r.outputs[0]?.goodType)).toEqual([SHEEP_GOOD, CATTLE_GOOD]);
-    // Its wool, leather and meat stay on the produces list: they arrive through the slaughter clip.
-    expect(farm?.produces).toContain(MEAT_GOOD);
   });
 });

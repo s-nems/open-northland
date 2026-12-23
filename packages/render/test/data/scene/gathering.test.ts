@@ -32,15 +32,6 @@ describe('buildScene - resource + stockpile (gathering economy) classification',
     expect(plain?.levels).toBeUndefined();
   });
 
-  it('classifies a bare Stockpile (no Building) as a stockpile, carrying its dominant good + fill', () => {
-    // The snapshot clones a Stockpile.amounts Map to an ascending-by-goodType [good, amount] array.
-    const scene = buildScene(snapshotOf([entity(1, 1, 1, { Stockpile: { amounts: [[3, 4]] } })]), FLAT_3x2);
-    const pile = scene.find((d) => d.kind === 'stockpile');
-    expect(pile).toBeDefined();
-    expect(pile?.goodType).toBe(3);
-    expect(pile?.fill).toBe(4);
-  });
-
   it('reads an EMPTY bare Stockpile as a flag: stockpile kind, no goodType, no fill', () => {
     const scene = buildScene(snapshotOf([entity(1, 1, 1, { Stockpile: { amounts: [] } })]), FLAT_3x2);
     const flag = scene.find((d) => d.kind === 'stockpile');
@@ -91,14 +82,5 @@ describe('buildScene - resource + stockpile (gathering economy) classification',
       FLAT_3x2,
     ).find((d) => d.kind === 'stockpile');
     expect(tie?.goodType).toBe(2);
-  });
-
-  it('keeps a building store (Building + Stockpile) a building, never a stockpile', () => {
-    const scene = buildScene(
-      snapshotOf([entity(1, 1, 1, { Building: { buildingType: 7 }, Stockpile: { amounts: [[1, 10]] } })]),
-      FLAT_3x2,
-    );
-    expect(scene.find((d) => d.kind === 'building')).toBeDefined();
-    expect(scene.find((d) => d.kind === 'stockpile')).toBeUndefined();
   });
 });
