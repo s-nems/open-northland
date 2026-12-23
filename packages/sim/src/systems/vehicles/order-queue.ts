@@ -25,7 +25,7 @@ import {
 import { loadIntoVehicle } from './boarding.js';
 import { unloadPeople } from './crew.js';
 import { dockVehicle } from './dock.js';
-import { moveVehicle } from './movement.js';
+import { moveVehicle, neverFalls } from './movement.js';
 import { attackWithVehicle } from './orders.js';
 
 const QUEUEABLE_KINDS: ReadonlySet<Command['kind']> = new Set(QUEUEABLE_VEHICLE_ORDER_KINDS);
@@ -39,13 +39,13 @@ export function isQueuedVehicleOrder(command: Command): command is QueueableVehi
  * Whether vehicle `e` is carrying out an order that ends on its own: a goto or dock under way or held for
  * the boarding, an attack-move, an ordered attack on a unit, house or vehicle, or a drive into a ship
  * (which ends with the vehicle aboard, where the queue lapses, unless the load fails). A chase its own
- * scan picked is not waited for, nor a battered map point, which never ends.
+ * scan picked is not waited for, nor an attack that never ends ({@link neverFalls}).
  */
 function holdsCurrentOrder(world: World, e: Entity): boolean {
   const state = world.get(e, Vehicle);
   if (state.march !== null || state.heldGoal !== null) return true;
   if (state.task === 'waitsForHuman' || state.task === 'docks' || state.task === 'boardsShip') return true;
-  if (state.attack !== null) return state.attack.ordered && state.attack.target.kind === 'entity';
+  if (state.attack !== null) return state.attack.ordered && !neverFalls(world, state.attack.target);
   return world.has(e, VehicleDrive);
 }
 

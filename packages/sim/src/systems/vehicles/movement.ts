@@ -10,6 +10,7 @@ import {
   supersedeVehicleOrders,
   unseatPassenger,
   Vehicle,
+  type VehicleAttackTarget,
   VehicleDrive,
   VehicleMarchRoute,
   VehicleRoute,
@@ -1045,13 +1046,17 @@ export function moveVehicle(
   return true;
 }
 
-/** Whether `e` is shooting at a unit, house or vehicle: it holds one as its target and plays its attack
- *  clip. A battered map point never falls, nor a house a script made indestructible, so neither is a fight
- *  to wait for. */
+/** Whether `e` is shooting at a unit, house or vehicle that can fall: it holds one as its target and plays
+ *  its attack clip. */
 function shootsAtUnitOrHouse(world: World, e: Entity): boolean {
   const { attack, attackClipStart } = world.get(e, Vehicle);
-  if (attack?.target.kind !== 'entity' || attackClipStart === null) return false;
-  return !isIndestructible(world, attack.target.entity);
+  return attack !== null && attackClipStart !== null && !neverFalls(world, attack.target);
+}
+
+/** Whether an ordered attack on `target` goes on until another order: a battered map point never falls, nor
+ *  a house a script made indestructible. No other order waits for such a fight. */
+export function neverFalls(world: World, target: VehicleAttackTarget): boolean {
+  return target.kind === 'ground' || isIndestructible(world, target.entity);
 }
 
 /**

@@ -1,8 +1,9 @@
-import { isIndestructible, Vehicle, type VehicleStateView } from '../../../components/index.js';
+import { Vehicle, type VehicleStateView } from '../../../components/index.js';
 import { contentIndex } from '../../../core/content-index.js';
 import type { Entity, World } from '../../../ecs/world.js';
 import type { SystemContext } from '../../context.js';
 import { isSiegeVehicle } from '../../readviews/index.js';
+import { neverFalls } from '../../vehicles/movement.js';
 import { vehicleIndex } from '../../vehicles/registry.js';
 
 /** The seat's siege vehicles standing on the map, ascending id. Read off the vehicle index, so the cost
@@ -18,9 +19,7 @@ export function seatCatapults(world: World, ctx: SystemContext, player: number):
     });
 }
 
-/** Whether a catapult is in a fight to leave it to. One ordered at a house a script made indestructible
- *  since never ends by itself, so it is none. */
+/** Whether a catapult is in a fight to leave it to: one that ends by itself ({@link neverFalls}). */
 export function inFight(world: World, { attack }: Pick<VehicleStateView, 'attack'>): boolean {
-  if (attack === null) return false;
-  return attack.target.kind !== 'entity' || !isIndestructible(world, attack.target.entity);
+  return attack !== null && !neverFalls(world, attack.target);
 }

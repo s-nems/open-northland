@@ -253,19 +253,30 @@ describe('military module - the parked catapults', () => {
   });
 });
 
-describe('military module - a catapult still ordered at a house a script made indestructible', () => {
-  it('parks it, as the order never ends by itself', () => {
+describe('military module - a catapult under an attack order that never ends by itself', () => {
+  const drivesOf = (sim: Simulation, vehicle: Entity): Command[] =>
+    run(sim).filter((c) => c.kind === 'moveVehicle' && c.vehicle === vehicle);
+
+  it('parks one still ordered at a house a script made indestructible', () => {
     const sim = siegeSim();
     place(sim, HQ_TYPE, FOE_HQ, FOE);
     const house = [...sim.world.query(Building, Owner)].find((e) => sim.world.get(e, Owner).player === FOE);
     if (house === undefined) throw new Error('setup: no enemy house');
     const vehicle = crewedAt(sim, { x: FOE_HQ.x - 30, y: FOE_HQ.y });
     apply(sim, [{ kind: 'attackWithVehicle', vehicle, target: { kind: 'entity', entity: house } }]);
-    const orders = (): Command[] => run(sim).filter((c) => c.kind === 'moveVehicle' && c.vehicle === vehicle);
-    expect(orders()).toEqual([]);
+    expect(drivesOf(sim, vehicle)).toEqual([]);
 
     setHouseBehaviour(sim.world, house, HOUSE_BEHAVIOUR.INDESTRUCTIBLE, true);
-    expect(orders()).toEqual([expect.not.objectContaining({ attackMove: true })]);
+    expect(drivesOf(sim, vehicle)).toEqual([expect.not.objectContaining({ attackMove: true })]);
+  });
+
+  it('parks one a player left battering a map point before the computer took the seat', () => {
+    const sim = siegeSim();
+    const vehicle = crewedAt(sim, YARD);
+    const target = { kind: 'ground', hx: YARD.x + 10, hy: YARD.y } as const;
+    apply(sim, [{ kind: 'attackWithVehicle', vehicle, target }]);
+    expect(sim.world.get(vehicle, Vehicle).attack).toEqual({ target, ordered: true });
+    expect(drivesOf(sim, vehicle)).toEqual([expect.not.objectContaining({ attackMove: true })]);
   });
 });
 
