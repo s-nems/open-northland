@@ -6,8 +6,8 @@ const NONE: readonly RallyBanner[] = [];
 
 /**
  * The rally banners the world shows for the current selection: one where each selected barracks of the
- * viewer's own keeps its flag (owner ruling: only its owner sees it, and only with the barracks
- * selected). `seat` is the viewer's own seat, null for the whole map, which shows every selected one.
+ * viewer's own keeps its flag (only its owner sees it, and only with the barracks selected). `seat` is
+ * the viewer's own seat, null for the whole map, which shows every selected one.
  * Resolved through the selection, a handful of ids, never the world.
  */
 export function rallyBanners(

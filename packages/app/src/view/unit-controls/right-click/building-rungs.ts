@@ -13,6 +13,7 @@ import {
   settlerJobType,
 } from '@open-northland/world/game/snapshot/index';
 import type { Tile } from '@open-northland/world-view/picking';
+import { isVehicleYard } from '../highlights/index.js';
 import { coinDrillHouse, mayCoinDrillAtHouse, paidDrillers } from '../orders/coin-drill.js';
 import type { FormationUnit } from '../orders/formation.js';
 import type { RightClickContext } from './context.js';
@@ -77,11 +78,6 @@ export function definitionOf(ctx: BuildingContext, building: number) {
   return def === undefined ? undefined : withPlayedPosts(ctx.content, def);
 }
 
-/** A vehicle's yard site, which only the workshop worker raising it builds (owner ruling). */
-function isVehicleYard(ctx: BuildingContext, building: number): boolean {
-  return definitionOf(ctx, building)?.kind === 'vehicle';
-}
-
 function isBuilder(ctx: BuildingContext, unit: FormationUnit): boolean {
   const self = entityById(ctx.snapshot, unit.ref);
   const job = self !== undefined ? settlerJobType(self) : undefined;
@@ -97,7 +93,7 @@ function isBuilder(ctx: BuildingContext, unit: FormationUnit): boolean {
 function crewAmong(ctx: BuildingContext, units: readonly FormationUnit[], building: number): FormationUnit[] {
   const { snapshot, content } = ctx;
   const entity = entityById(snapshot, building);
-  if (entity === undefined || isVehicleYard(ctx, building)) return [];
+  if (entity === undefined || isVehicleYard(entity, contentLookups(content).buildings)) return [];
   const underConstruction = entity.components.UnderConstruction !== undefined;
   if (!underConstruction && entity.components.Damaged === undefined) return [];
   const slots = definitionOf(ctx, building)?.workers;
@@ -129,10 +125,12 @@ export function atBuilding(
   building: number,
 ): BuildingIntent {
   const { snapshot } = ctx;
+  const entity = entityById(snapshot, building);
+  const buildings = contentLookups(ctx.content).buildings;
   const def = definitionOf(ctx, building);
   const crew = crewAmong(ctx, units, building);
   // A builder takes no post at a vehicle yard either: its hauler slots would make him a carrier there.
-  const yard = isVehicleYard(ctx, building);
+  const yard = entity !== undefined && isVehicleYard(entity, buildings);
   const rest = units.filter(
     (target) =>
       !crew.includes(target) &&
@@ -143,11 +141,7 @@ export function atBuilding(
     return { kind: 'school', building, crew, learners: rest };
   const trainees: FormationUnit[] = [];
   const drillers: FormationUnit[] = [];
-  const entity = entityById(snapshot, building);
-  const house =
-    entity === undefined
-      ? undefined
-      : coinDrillHouse(ctx.content, entity, contentLookups(ctx.content).buildings);
+  const house = entity === undefined ? undefined : coinDrillHouse(ctx.content, entity, buildings);
   const household: FormationUnit[] = [];
   const workers: BuildingWorker[] = [];
   for (const target of rest) {

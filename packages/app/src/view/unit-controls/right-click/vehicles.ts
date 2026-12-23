@@ -235,7 +235,7 @@ function pinnedTo(trader: SnapshotEntity, ship: SnapshotEntity): boolean {
   return pinned === ship.id && hauler === trader.id;
 }
 
-/** Owner's choice: a ship takes one trader, so the rung needs one standing on the map; one aboard
+/** A ship takes one trader, so the rung needs one standing on the map; one aboard
  *  drives its ship. Null when an own settler or an enemy drawn over the ship takes the click, or for a
  *  `queued` click, since a pin is a standing setting. */
 export function resolveShipPin(
@@ -265,7 +265,7 @@ function isCarrier(ctx: Pick<VehicleContext, 'snapshot' | 'content'>, unit: Form
   return job !== undefined && systems.isCarrierJobRow(job);
 }
 
-/** Approximation, owner's choice: the original assigns a vehicle through the ring's pick only. Null when
+/** Approximation: the original assigns a vehicle through the ring's pick only. Null when
  *  no own vehicle lies under the cursor, an own settler or an enemy drawn there takes the click first (a
  *  crew waiting by the door stands over the hull), or nobody is selected whom the vehicle seats: a pinned
  *  ship seats the carriers among them, its helpers, and leaves everyone else out of the plan. */

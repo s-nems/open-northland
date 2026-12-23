@@ -7,7 +7,7 @@ import { groundWithWater } from '../setting.js';
 import type { SceneDefinition } from '../types.js';
 
 /**
- * Builders mend a moored ship like a damaged building (owner rule). A small ship lies moored at the west
+ * Builders mend a moored ship like a damaged building. A small ship lies moored at the west
  * shore, hurt below the share a hull catches fire at, and another lies hurt out in the strait; three
  * builders inland walk down to the shore by the moored hull and hammer it whole, the fire going out as
  * the hull climbs past that share, while the ship at sea, out of their reach, stays hurt. Nobody orders

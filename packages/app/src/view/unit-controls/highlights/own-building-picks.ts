@@ -114,8 +114,8 @@ export function builderSitesOf(snapshot: WorldSnapshot, owner: number): readonly
   return entitiesUnder(snapshot, BUILDER_SITES_BY_OWNER, owner);
 }
 
-/** A vehicle's yard site, which only the workshop worker raising it builds (owner ruling). */
-function isVehicleYard(site: SnapshotEntity, byType: ReadonlyMap<number, BuildingInfo>): boolean {
+/** A vehicle's yard site, which only the workshop worker raising it builds. */
+export function isVehicleYard(site: SnapshotEntity, byType: ReadonlyMap<number, BuildingInfo>): boolean {
   const typeId = buildingTypeOf(site);
   return typeId !== undefined && byType.get(typeId)?.kind === 'vehicle';
 }
