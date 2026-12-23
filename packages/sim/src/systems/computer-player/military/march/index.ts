@@ -68,6 +68,15 @@ export interface WaveDecision {
 
 const NO_WAVE: WaveDecision = { commands: [], active: false };
 
+/** Which wave marches at what: the seat `player`'s, held by its `barracks`, at `target`, reached at the
+ *  node `objective`. */
+export interface WaveAim {
+  readonly barracks: Entity;
+  readonly player: number;
+  readonly target: Entity;
+  readonly objective: NodeId;
+}
+
 /** The men and catapults of the seat's marching wave, or null while none marches. */
 export function marchingWave(
   world: World,
@@ -92,11 +101,8 @@ export function launchWave(
   world: World,
   ctx: SystemContext,
   terrain: TerrainGraph,
-  barracks: Entity,
-  player: number,
+  { barracks, player, target, objective }: WaveAim,
   home: NodeId,
-  target: Entity,
-  objective: NodeId,
   men: readonly Entity[],
 ): void {
   const door = nodeOf(terrain, home);
@@ -137,12 +143,10 @@ export function advanceWave(
   world: World,
   ctx: SystemContext,
   terrain: TerrainGraph,
-  barracks: Entity,
-  player: number,
-  target: Entity,
-  objective: NodeId,
+  aim: WaveAim,
   field: readonly Entity[],
 ): WaveDecision {
+  const { barracks, player, target, objective } = aim;
   const held = world.tryGet(barracks, WaveMarch);
   if (held === undefined) return NO_WAVE;
   const inField = new Set(field);
@@ -157,8 +161,7 @@ export function advanceWave(
     return NO_WAVE;
   }
   if (held.target !== target) {
-    const lead = catapults[0] ?? null;
-    retarget(world, ctx, terrain, barracks, { player, target, objective, lead }, members);
+    retarget(world, ctx, terrain, aim, catapults[0] ?? null, members);
   }
   const men = members.filter((e) => inField.has(e));
   const gatherAt = world.get(barracks, WaveMarch).gatherAt;
@@ -242,23 +245,15 @@ function crewed(world: World, vehicle: Entity): boolean {
   );
 }
 
-interface Retarget {
-  readonly player: number;
-  readonly target: Entity;
-  readonly objective: NodeId;
-  /** The catapult whose walk-block the new gathering point fits, or null when no manned one gathers. */
-  readonly lead: Entity | null;
-}
-
-/** Point the wave at `target`: a wave still gathering gathers again on the way there from where it
- *  stands, and its clocks restart; a wave already sent in is sent at the new objective by the next
- *  orders. */
+/** Point the wave at its new target: a wave still gathering gathers again on the way there from where it
+ *  stands, at a point that fits the walk-block of the manned catapult `lead`, and its clocks restart; a
+ *  wave already sent in is sent at the new objective by the next orders. */
 function retarget(
   world: World,
   ctx: SystemContext,
   terrain: TerrainGraph,
-  barracks: Entity,
-  { player, target, objective, lead }: Retarget,
+  { barracks, player, target, objective }: WaveAim,
+  lead: Entity | null,
   members: readonly Entity[],
 ): void {
   const state = world.get(barracks, WaveMarch);

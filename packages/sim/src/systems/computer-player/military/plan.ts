@@ -68,6 +68,19 @@ export interface DoorCount {
   readonly walkingIn: number;
 }
 
+/** What the launch of a wave is judged by. */
+export interface WaveReview {
+  /** The men formed up at the door. */
+  readonly band: WeaponMix;
+  readonly door: DoorCount;
+  /** The front rank a wave wants ({@link waveWorthy}). */
+  readonly meleeCore: number;
+  readonly peaceEnd: number;
+  readonly strength: Strength;
+  readonly armyCap: number;
+  readonly launchRatio: Share;
+}
+
 /** Whether `own` points reach `ratio` of `opposing`: the launch edge the seat's plan sets
  *  (`strategy/military.ts`), cross-multiplied so nothing divides. */
 export function launchRatioReached(own: number, opposing: number, ratio: Share): boolean {
@@ -92,13 +105,7 @@ export function decideWave(
   world: World,
   ctx: SystemContext,
   barracks: Entity,
-  band: WeaponMix,
-  door: DoorCount,
-  meleeCore: number,
-  peaceEnd: number,
-  strength: Strength,
-  armyCap: number,
-  launchRatio: Share,
+  { band, door, meleeCore, peaceEnd, strength, armyCap, launchRatio }: WaveReview,
 ): boolean {
   if (door.mustered < WAVE_MIN_SOLDIERS) {
     abandonWave(world, barracks);

@@ -14,7 +14,7 @@ import { computerProfileOf } from '../difficulty.js';
 import { militaryOrdersOf } from '../strategy/military.js';
 import { campaignObjective } from './campaign.js';
 import { believedDefendingPoints, ownArmyPoints } from './enemy-strength.js';
-import { advanceWave, endMarch, launchWave, SIEGE_MARCH_MIN_CATAPULTS } from './march/index.js';
+import { advanceWave, endMarch, launchWave, SIEGE_MARCH_MIN_CATAPULTS, type WaveAim } from './march/index.js';
 import { gatherAt, marchOrders, meleeCoreFor, musterAround, rallyAt, waveWorthy } from './muster.js';
 import { abandonWave, decideWave } from './plan.js';
 import { COUNTED_ONCE } from './points.js';
@@ -92,8 +92,9 @@ export function runOffensive(
     return gatherAt(world, terrain, everyone, rally);
   }
 
-  const { entity: target, owner: targetOwner, node: objective } = goal;
-  const marchOn = advanceWave(world, ctx, terrain, barracks, player, target, objective, wave);
+  const { owner: targetOwner, node: objective } = goal;
+  const aim: WaveAim = { barracks, player, target: goal.entity, objective };
+  const marchOn = advanceWave(world, ctx, terrain, aim, wave);
   if (!atHome && (marchOn.active || wave.length === 0)) return marchOn.commands;
   // A wave spent this decision hands its men back to the muster.
   const muster = marchOn.active ? army : [...army, ...wave].sort((a, b) => a - b);
@@ -143,21 +144,16 @@ export function runOffensive(
   // One wave at a time: the next gathers at the door while the last one marches.
   const charges =
     !marchOn.active &&
-    decideWave(
-      world,
-      ctx,
-      barracks,
-      weaponMix(world, ctx, formed),
+    decideWave(world, ctx, barracks, {
+      band: weaponMix(world, ctx, formed),
       door,
-      core,
+      meleeCore: core,
       peaceEnd,
       strength,
-      armyProfile.cap,
+      armyCap: armyProfile.cap,
       launchRatio,
-    );
-  const launch = charges
-    ? launchedWaveOrders(world, ctx, terrain, { barracks, player, home, target, objective }, formed)
-    : [];
+    });
+  const launch = charges ? launchedWaveOrders(world, ctx, terrain, aim, home, formed) : [];
   // Forward men go in with a launching wave or as a band of their own; too few for either and they come
   // home, since the size floor governs who the seat sends anywhere, not where the last fight left him.
   const pressOn = charges || waveWorthy(weaponMix(world, ctx, forward), core);
@@ -213,22 +209,15 @@ function flagStandOf(world: World, terrain: TerrainGraph, barracks: Entity): Nod
   return rallyNodeOf(world, terrain, barracks) ?? null;
 }
 
-interface Launch {
-  readonly barracks: Entity;
-  readonly player: number;
-  readonly home: NodeId;
-  readonly target: Entity;
-  readonly objective: NodeId;
-}
-
 /** Send `formed` out as the seat's wave, with the catapults parked at home, toward its gathering point. */
 function launchedWaveOrders(
   world: World,
   ctx: SystemContext,
   terrain: TerrainGraph,
-  { barracks, player, home, target, objective }: Launch,
+  aim: WaveAim,
+  home: NodeId,
   formed: readonly Entity[],
 ): readonly PlayerCommand[] {
-  launchWave(world, ctx, terrain, barracks, player, home, target, objective, formed);
-  return advanceWave(world, ctx, terrain, barracks, player, target, objective, formed).commands;
+  launchWave(world, ctx, terrain, aim, home, formed);
+  return advanceWave(world, ctx, terrain, aim, formed).commands;
 }
