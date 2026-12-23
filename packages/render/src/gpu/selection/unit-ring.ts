@@ -7,11 +7,11 @@ import type { EntityBounds } from '../sprite-pool/index.js';
 const IVORY = 0xf2e8c9;
 const EDGE = 0x14211b;
 
-/** Settler feet ring half-extents (px) - fitted to the ~40 px body, not the 68×76 cell diamond, which
- *  would swallow the sprite. */
-const SETTLER_RING = { rx: 20, ry: 11 };
-/** Artistic choice: a tighter, unfilled marker for mobile units. */
-const UNIT_RING = { rx: 16, ry: 7 };
+/** Settler feet ring half-extents (px), an artistic choice: a little tighter than the ~40 px body. */
+const SETTLER_RING = { rx: 16, ry: 7 };
+/** The feet ring of an animal, a signpost and the like: as wide as a ~40 px body, not the 68×76 cell
+ *  diamond, which would swallow the sprite. */
+const CREATURE_RING = { rx: 20, ry: 11 };
 /** Fallback building ring when the sprite's real bounds aren't known yet (no sheet / just appeared). */
 const BUILDING_RING = { rx: 54, ry: 30 };
 /** Floor on a building ring's half-width, so even a small building reads as a building-sized marker. */
@@ -33,7 +33,7 @@ export function selectionEllipseOf(
   feetX: number,
   leastRx = MIN_BUILDING_RX,
 ): SelectionEllipse {
-  if (body !== 'sprite') return { ...(body === 'settler' ? UNIT_RING : SETTLER_RING), cx: 0, cy: 0 };
+  if (body !== 'sprite') return { ...(body === 'settler' ? SETTLER_RING : CREATURE_RING), cx: 0, cy: 0 };
   if (bounds !== undefined) {
     const rx = Math.max(leastRx, (bounds.maxX - bounds.minX) / 2);
     return { rx, ry: rx * ISO_RATIO, cx: (bounds.minX + bounds.maxX) / 2 - feetX, cy: 0 };
