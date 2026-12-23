@@ -4,10 +4,12 @@ import {
   AttackOrder,
   addPerson,
   Building,
+  Carrying,
   DefenceMode,
   Health,
   IdleStand,
   Owner,
+  PlayerOrder,
   Position,
   Projectile,
   Resting,
@@ -20,7 +22,9 @@ import type { Entity } from '../../../src/ecs/world.js';
 import {
   fx,
   halfCellMapFromCells,
+  nodeOfPosition,
   ONE,
+  playerCommand,
   positionOfNode,
   Simulation,
   type TerrainMap,
@@ -374,6 +378,32 @@ describe('defence mode', () => {
     expect(shots.map((shot) => shot.target)).toEqual([raider]);
   });
 
+  it('walks a civilian out for a move order, then straight back in', () => {
+    const sim = new Simulation({ seed: 1, content: defenceContent(), map: grass(14, 4) });
+    const tower = buildingAt(sim, 5, 1, TOWER, P1);
+    const farmer = settlerAt(sim, 4, 1, P1, FARMER);
+
+    sim.enqueueSetup({ kind: 'setDefenceMode', building: tower, enabled: true });
+    stepUntil(sim, 400, () => insideOf(sim, farmer) === tower);
+    // A load is set down before the walk starts, out where it lands.
+    sim.world.add(farmer, Carrying, { goodType: RATION, amount: 1 });
+    sim.enqueue(playerCommand(P1, { kind: 'moveUnit', entity: farmer, x: 20, y: 2 }));
+    sim.step();
+    expect(sim.world.has(farmer, PlayerOrder)).toBe(true);
+
+    let unseen = insideOf(sim, farmer) === undefined ? 0 : 1;
+    stepUntil(sim, 400, () => {
+      if (insideOf(sim, farmer) !== undefined) unseen++;
+      return !sim.world.has(farmer, PlayerOrder);
+    });
+    expect(unseen).toBe(0);
+    const at = sim.world.get(farmer, Position);
+    expect(nodeOfPosition(at.x, at.y)).toEqual({ hx: 20, hy: 2 });
+
+    stepUntil(sim, 400, () => insideOf(sim, farmer) === tower);
+    expect(insideOf(sim, farmer)).toBe(tower);
+  });
+
   it('drops an attack order its garrison cannot walk to instead of staring past the wall', () => {
     const sim = new Simulation({ seed: 1, content: defenceContent(), map: grass(14, 4) });
     const tower = buildingAt(sim, 5, 1, TOWER, P1);
@@ -382,7 +412,7 @@ describe('defence mode', () => {
 
     sim.enqueueSetup({ kind: 'setDefenceMode', building: tower, enabled: true });
     stepUntil(sim, 400, () => insideOf(sim, farmer) === tower);
-    sim.world.add(farmer, AttackOrder, { target: raider });
+    sim.enqueue(playerCommand(P1, { kind: 'attackUnit', entity: farmer, target: raider }));
     sim.step();
 
     // An order is read straight off the entity by `resolveTarget`, ahead of the shelter's own band. Left

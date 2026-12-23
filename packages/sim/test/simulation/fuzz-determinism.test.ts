@@ -18,8 +18,11 @@ import {
   PAPER_KINDS,
   Palisade,
   type Paper,
+  PathFollow,
+  PathRequest,
   PRODUCTION_UNLIMITED,
   Residence,
+  Resting,
   Settler,
   Sheltering,
   VEHICLE_STANCES,
@@ -34,6 +37,7 @@ import {
   checkInvariants,
   exportSaveGame,
   halfCellMapFromCells,
+  type Invariant,
   type LoggedCommand,
   type PlayerCommand,
   parseCommandEnvelope,
@@ -358,6 +362,9 @@ const FUZZ_SEAT = 0;
  *  cadence perturbs nothing on its own. */
 const ALARM_RAISED_FROM = 200;
 const ALARM_RERAISE_EVERY = 20;
+/** The harness walks everyone under cover out on this cadence, and the alarm draws them back in. */
+const COVER_WALK_EVERY = 50;
+const COVER_WALK_NODE = { x: 6, y: 20 };
 /** Military-mode ids: the five valid `MILITARY_MODE`s + one out-of-range (skipped) - exercises `setStance`. */
 const STANCE_MODES = [0, 1, 2, 3, 4, 7] as const;
 /** Fog modes: the five valid `FOG_MODE`s + one out-of-range (skipped) - exercises `setFogMode`, the
@@ -1626,6 +1633,13 @@ function runFuzz(fuzzSeed: number, ticks: number, opts: { saveRoundTrip?: boolea
       }
       sim.enqueueSetup({ kind: 'setDefenceMode', building: NUCLEUS_HOME, enabled: true });
     }
+    // Order whoever is under cover out for a walk, so the way out and back runs on every seed. Read off
+    // the state, logged like every command.
+    if (t % COVER_WALK_EVERY === 0) {
+      for (const e of sim.world.query(Sheltering, Resting)) {
+        sim.enqueueSetup({ kind: 'moveUnit', entity: e, ...COVER_WALK_NODE });
+      }
+    }
     // Cut a gate into the preamble run and open it, so the stream's own gate swings and wall tear-downs
     // meet a real gate on every seed. Fixed input, logged like every command.
     if (t === 1) {
@@ -1705,7 +1719,7 @@ function runFuzz(fuzzSeed: number, ticks: number, opts: { saveRoundTrip?: boolea
     // verifier against any system write that bypassed the tracked seam. A pure read: hashes unaffected.
     sim.snapshot();
     if (violations.length === 0) {
-      const v = checkInvariants(sim.world, sim.content, CORE_INVARIANTS);
+      const v = checkInvariants(sim.world, sim.content, FUZZ_INVARIANTS);
       if (v.length > 0) violations.push(`tick ${sim.tick}: ${v.join('; ')}`);
     }
     if (!sheltered) for (const _ of sim.world.query(Sheltering)) sheltered = true;
@@ -1780,6 +1794,15 @@ function runFuzz(fuzzSeed: number, ticks: number, opts: { saveRoundTrip?: boolea
     log: [...sim.commands.log],
   };
 }
+
+/** Nobody walks with the marker of someone inside a building, which keeps him undrawn and out of an enemy's
+ *  reach. Not a core invariant, since a save that broke it would no longer load. */
+const nobodyWalksIndoors: Invariant = (world) =>
+  [...world.query(Resting)]
+    .filter((e) => world.has(e, PathRequest) || world.has(e, PathFollow))
+    .map((e) => `entity ${e}: walks while inside building ${world.get(e, Resting).at}`);
+
+const FUZZ_INVARIANTS: readonly Invariant[] = [...CORE_INVARIANTS, nobodyWalksIndoors];
 
 /** The per-tick snapshot+verifier pass makes a fuzz run integration-priced; headroom for a loaded box. */
 const FUZZ_TIMEOUT_MS = 60_000;

@@ -26,6 +26,7 @@ import {
   Resting,
   Rider,
   Settler,
+  Sheltering,
   Stockpile,
   setCustomRules,
   setSettlerJob,
@@ -158,8 +159,15 @@ function familyContent(): ContentSet {
             { goodType: FOOD_EXTRA, capacity: LARDER_SLOT },
           ],
         },
-        // A non-home food store (the settlement HQ): its stock feeds anyone, unlike a home larder.
-        { typeId: WAREHOUSE, id: 'warehouse', kind: 'storage', stock: [{ goodType: FOOD, capacity: 99 }] },
+        // A non-home food store (the settlement HQ): its stock feeds anyone, unlike a home larder, and it
+        // shelters one on alarm.
+        {
+          typeId: WAREHOUSE,
+          id: 'warehouse',
+          kind: 'storage',
+          stock: [{ goodType: FOOD, capacity: 99 }],
+          shelterCapacity: 1,
+        },
       ],
       tribes: [
         {
@@ -721,8 +729,23 @@ describe('e2e: marriage → household → child (full step schedule)', () => {
     },
   );
 
-  it('lets a wife waiting at home out for an attack order', () => {
-    const { sim, woman } = wifeWaitingAtHome();
+  /** A second home of the couple's owner, far from the first. */
+  function secondHome(sim: Simulation, home: Entity): Entity {
+    sim.enqueueSetup({
+      kind: 'placeBuilding',
+      ...placing(sim.content, HOME, VIKING),
+      x: 30,
+      y: 0,
+      force: true,
+    });
+    sim.step();
+    const next = [...sim.world.query(Building)].find((e) => e !== home);
+    if (next === undefined) throw new Error('setup: second home missing');
+    return next;
+  }
+
+  /** A settler of another player for the wife to be sent at. */
+  function rivalFarOff(sim: Simulation): Entity {
     const before = new Set(sim.world.query(Settler));
     sim.enqueueSetup({
       kind: 'spawnSettler',
@@ -735,25 +758,86 @@ describe('e2e: marriage → household → child (full step schedule)', () => {
     sim.step();
     const rival = [...sim.world.query(Settler)].find((e) => !before.has(e));
     if (rival === undefined) throw new Error('setup: rival missing');
+    return rival;
+  }
 
+  it('lets a wife waiting at home out for an attack order', () => {
+    const { sim, woman } = wifeWaitingAtHome();
+    const rival = rivalFarOff(sim);
     sim.enqueue(playerCommand(PLAYER, { kind: 'attackUnit', entity: woman(), target: rival }));
     sim.step();
     expect(sim.world.has(woman(), AttackOrder)).toBe(true);
     expect(sim.world.has(woman(), Resting)).toBe(false);
   });
 
-  it('lets a wife waiting at home out of it as she hauls food for the home she moves to', () => {
+  it.each([
+    ['unassignHouse', 'moveUnit'],
+    ['assignHouse', 'moveUnit'],
+    ['assignHouse', 'attackUnit'],
+  ] as const)(
+    'lets a wife out of the home she lost to %s in the same tick as its %s order',
+    (rehouse, order) => {
+      const { sim, woman, home } = wifeWaitingAtHome();
+      const next = secondHome(sim, home());
+      sim.world.mut(next, Stockpile).amounts.set(FOOD, CHILD_FOOD_UNITS); // so nothing there calls her out
+      const rival = rivalFarOff(sim);
+      expect(sim.world.tryGet(woman(), Resting)?.at).toBe(home());
+
+      const entity = woman();
+      sim.enqueue(
+        playerCommand(
+          PLAYER,
+          rehouse === 'assignHouse' ? { kind: rehouse, entity, house: next } : { kind: rehouse, entity },
+        ),
+      );
+      sim.enqueue(
+        playerCommand(
+          PLAYER,
+          order === 'moveUnit'
+            ? { kind: order, entity, x: 40, y: 0 }
+            : { kind: order, entity, target: rival },
+        ),
+      );
+      sim.step();
+
+      expect(sim.world.has(entity, PlayerOrder) || sim.world.has(entity, AttackOrder)).toBe(true);
+      expect(sim.world.has(entity, Resting)).toBe(false);
+    },
+  );
+
+  it('runs a wife waiting at home to a shelter on alarm in the open', () => {
     const { sim, woman, home } = wifeWaitingAtHome();
     sim.enqueueSetup({
       kind: 'placeBuilding',
-      ...placing(sim.content, HOME, VIKING),
+      ...placing(sim.content, WAREHOUSE, VIKING),
       x: 30,
       y: 0,
+      owner: PLAYER,
       force: true,
     });
     sim.step();
-    const next = [...sim.world.query(Building)].find((e) => e !== home());
-    if (next === undefined) throw new Error('setup: second home missing');
+    const shelter = [...sim.world.query(Building)].find((e) => e !== home());
+    if (shelter === undefined) throw new Error('setup: shelter missing');
+    sim.enqueueSetup({ kind: 'setDefenceMode', building: shelter, enabled: true });
+    sim.step();
+    expect(sim.world.get(woman(), Sheltering).shelter).toBe(shelter);
+
+    let unseen = 0;
+    runUntil(
+      sim,
+      () => {
+        if (sim.world.has(woman(), PathFollow) && sim.world.has(woman(), Resting)) unseen++;
+        return sim.world.tryGet(woman(), Resting)?.at === shelter;
+      },
+      600,
+      'wife under cover',
+    );
+    expect(unseen).toBe(0);
+  });
+
+  it('lets a wife waiting at home out of it as she hauls food for the home she moves to', () => {
+    const { sim, woman, home } = wifeWaitingAtHome();
+    const next = secondHome(sim, home());
 
     sim.enqueue(playerCommand(PLAYER, { kind: 'assignHouse', entity: woman(), house: next }));
     runUntil(sim, () => sim.world.has(woman(), PickupClaim), 60, 'fetch for the empty larder');

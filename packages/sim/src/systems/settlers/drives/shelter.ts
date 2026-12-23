@@ -20,9 +20,9 @@ import { answerNeedInPlace } from './needs.js';
  * drops what it was doing, runs to the nearest defence-mode building with room, and waits inside.
  *
  * Nothing takes a sheltering settler back out while the alarm stands: not hunger, not fatigue, not a chat,
- * and it does not flee. Inside it eats what it carries or what the shelter stocks. A player move order
- * still walks the unit out, and this rung walks it straight back on arrival. A settler that already holds
- * a claim keeps it; the DefenceSystem is what breaks it.
+ * not an attack order, and it does not flee. Inside it eats what it carries or what the shelter stocks. A
+ * player move order still walks the unit out, and this rung walks it straight back on arrival. A settler
+ * that already holds a claim keeps it; the DefenceSystem is what breaks it.
  *
  * Source basis: the defence mode is extracted; that civilians shelter in it, who counts as a civilian, and
  * how many fit are approximations. `(fromHx, fromHy)` is the settler's half-cell node, unclamped.

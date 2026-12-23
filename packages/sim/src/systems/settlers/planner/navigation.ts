@@ -5,6 +5,7 @@ import {
   PathRequest,
   PathRoute,
   Position,
+  Resting,
 } from '../../../components/index.js';
 import { includesSortedId, insertSortedById, removeSortedById } from '../../../core/sorted-id.js';
 import type { ChangeFeed, Entity, World } from '../../../ecs/world.js';
@@ -13,6 +14,7 @@ import type { TerrainGraph } from '../../../nav/terrain/index.js';
 import { routeStartCell } from '../../movement/route-start.js';
 import { settlerTraversal } from '../../movement/traversal.js';
 import { isValidNodeId } from '../../spatial/nodes.js';
+import { stepOut } from '../indoors.js';
 
 const byId = (e: Entity): number => e;
 
@@ -91,6 +93,9 @@ function unsettledWalkersOf(world: World): readonly Entity[] {
  * walker stands, so the splice replaces the path in the same tick and carries its momentum through the
  * turn. A goal whose request just failed is left in place and not re-issued: the failed flag is the
  * signal the owning drive reads. Walkers are visited in ascending id.
+ *
+ * Every walk starts here, so this is also what keeps anyone from walking with the {@link Resting} marker on,
+ * unseen and out of an enemy's reach, whatever held it inside.
  */
 export function navigationPlanner(world: World, terrain: TerrainGraph): void {
   const unsettledWalkers = unsettledWalkersOf(world);
@@ -103,6 +108,8 @@ export function navigationPlanner(world: World, terrain: TerrainGraph): void {
       continue;
     }
 
+    // The step out may move it, off a tower onto the doorstep.
+    if (world.has(e, Resting)) stepOut(world, e);
     const p = world.get(e, Position);
     // A walker with a route here is on one that ends elsewhere, so the goal changed mid-walk: re-route.
     if (!world.has(e, PathFollow)) {
