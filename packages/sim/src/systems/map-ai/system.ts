@@ -44,6 +44,7 @@ import {
   aimedAtDroppedHouse,
   assignSoldiers,
   clearInvalidTasks,
+  type SoldierTurn,
   updateSoldierList,
   workOrders,
 } from './soldiers.js';
@@ -98,18 +99,23 @@ export const mapAiSystem: System = (world, ctx) => {
   // A man walking aboard is his voyage's, so no other task orders him the turn he sets out.
   const aboard = voyageMembers(program.tasks);
   if (aboard.size > 0) program.soldiers = program.soldiers.filter((record) => !aboard.has(record.entity));
-  const groups = activeGroups(defs, program.tasks);
   // The computer player's military module crews and parks its own catapults.
   const catapults = autonomous ? NO_CATAPULT_ORDERS : catapultOrders(world, ctx, seat, program.soldiers);
   for (const entity of catapults.drafted) {
     if (world.tryGet(entity, AiOrder)?.source === 'map-ai') withdrawAiEntityOrder(world, ctx, entity);
   }
   const previous = new Map(program.soldiers.map((record) => [record.entity, record.task]));
-  clearInvalidTasks(defs, groups, program.soldiers);
-  const defaultPosition = autonomous ? null : program.defaultPosition;
+  const soldiers: SoldierTurn = {
+    defs,
+    groups: activeGroups(defs, program.tasks),
+    records: program.soldiers,
+    attackGroups: program.groups,
+    defaultPosition: autonomous ? null : program.defaultPosition,
+  };
+  clearInvalidTasks(soldiers);
   const commands = [...voyages, ...catapults.commands];
   if (recheck || turn % 2 === 0) {
-    commands.push(...assignSoldiers(world, defs, groups, program.soldiers, program.groups, defaultPosition));
+    commands.push(...assignSoldiers(world, soldiers));
   }
   const claims = mapAiSoldierClaims(world, seat);
   const reassigned = new Set(
@@ -118,7 +124,7 @@ export const mapAiSystem: System = (world, ctx) => {
         if (record.task === null) return false;
         if (previous.get(record.entity) !== record.task) return true;
         const source = world.tryGet(record.entity, AiOrder)?.source;
-        if (source === 'map-ai') return aimedAtDroppedHouse(world, defs, groups, record);
+        if (source === 'map-ai') return aimedAtDroppedHouse(world, soldiers, record);
         // A disabled handler retains its task records while another controller may take its men.
         return claims.has(record.entity) && source !== undefined;
       })
@@ -161,20 +167,7 @@ export const mapAiSystem: System = (world, ctx) => {
       withdrawAiEntityOrder(world, ctx, record.entity);
     }
   }
-  commands.push(
-    ...workOrders(
-      world,
-      ctx,
-      terrain,
-      seat,
-      defs,
-      groups,
-      program.soldiers,
-      program.groups,
-      defaultPosition,
-      reassigned,
-    ),
-  );
+  commands.push(...workOrders(world, ctx, terrain, seat, soldiers, reassigned));
   // A build order is judged with the area conditions, and at once when a condition changed.
   if (recheck || turn % RANGE_SCAN_TURNS === 0)
     commands.push(...buildOrders(world, ctx, terrain, seat, defs, program.tasks));

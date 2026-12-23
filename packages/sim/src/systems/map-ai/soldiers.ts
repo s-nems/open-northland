@@ -78,12 +78,19 @@ function qualifies(world: World, ctx: SystemContext, seat: number, e: Entity): b
   return !world.has(e, JobAssignment) && !world.has(e, Rider) && world.has(e, Position);
 }
 
+/** One turn's soldiers of a seat's program and the tasks they are dealt to. */
+export interface SoldierTurn {
+  /** The seat's tasks; `groups` are the active soldier tasks among them. */
+  readonly defs: readonly MapAiTask[];
+  readonly groups: readonly TaskGroup[];
+  readonly records: MapAiSoldierRecord[];
+  readonly attackGroups: MapAiAttackGroupRecord[];
+  /** Where a man no task takes stands, or null to leave him. */
+  readonly defaultPosition: MapAiDefaultPosition | null;
+}
+
 /** Drop the task of every man whose task is no longer among the active groups. */
-export function clearInvalidTasks(
-  defs: readonly MapAiTask[],
-  groups: readonly TaskGroup[],
-  records: MapAiSoldierRecord[],
-): void {
+export function clearInvalidTasks({ defs, groups, records }: SoldierTurn): void {
   for (const record of records) {
     if (record.task === null || record.onDefault) continue;
     if (groupOf(defs, groups, record) === null) record.task = null;
@@ -147,11 +154,7 @@ interface GroupShare {
  */
 export function assignSoldiers(
   world: World,
-  defs: readonly MapAiTask[],
-  groups: readonly TaskGroup[],
-  records: MapAiSoldierRecord[],
-  attackGroups: MapAiAttackGroupRecord[],
-  defaultPosition: MapAiDefaultPosition | null,
+  { defs, groups, records, attackGroups, defaultPosition }: SoldierTurn,
 ): PlayerCommand[] {
   const commands: PlayerCommand[] = [];
   const claimed = new Set<Entity>();
@@ -379,8 +382,7 @@ function formOrAttack(
  *  indestructible. The order never ends by itself, as nothing fells the house. */
 export function aimedAtDroppedHouse(
   world: World,
-  defs: readonly MapAiTask[],
-  groups: readonly TaskGroup[],
+  { defs, groups }: SoldierTurn,
   record: MapAiSoldierRecord,
 ): boolean {
   const aimed = world.tryGet(record.entity, AttackOrder)?.target;
@@ -394,19 +396,15 @@ export function aimedAtDroppedHouse(
  * his post and guards there; a patrol's man walks on to within reach of its point; an Attack band's man
  * goes for the enemy house on the target, else within half the range of the target, an `attackPlayer`
  * band's man for its target, or he gathers at the rally point while the band regroups. A man fighting
- * or still walking an order out is left to it.
+ * or still walking an order out is left to it, unless he is among the `reassigned`.
  */
 export function workOrders(
   world: World,
   ctx: SystemContext,
   terrain: TerrainGraph,
   seat: number,
-  defs: readonly MapAiTask[],
-  groups: readonly TaskGroup[],
-  records: readonly MapAiSoldierRecord[],
-  attackGroups: readonly MapAiAttackGroupRecord[],
-  defaultPosition: MapAiDefaultPosition | null,
-  reassigned: ReadonlySet<Entity> = new Set(),
+  { defs, groups, records, attackGroups, defaultPosition }: SoldierTurn,
+  reassigned: ReadonlySet<Entity>,
 ): PlayerCommand[] {
   const commands: PlayerCommand[] = [];
   // The house on each Attack target, resolved once per turn rather than once per man.
