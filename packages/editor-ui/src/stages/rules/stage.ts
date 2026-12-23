@@ -555,6 +555,8 @@ export function createRulesStage(deps: RulesStageDeps): RulesStage {
     },
     plan: deps.plan,
     presence(presence) {
+      // The window covers the form or moves it, and a menu left open under it would take the first Esc.
+      opened.closeMenu();
       flowShown = presence.kind !== 'closed';
       deps.flowPresence(presence);
       if (flowShown && behind) queueMicrotask(render);
@@ -678,7 +680,9 @@ export function createRulesStage(deps: RulesStageDeps): RulesStage {
     });
     setHidden(listPanel.element, tab !== 'rules');
     // In „Przebieg”'s pane the open rule's form shows whatever tab the panel shows.
-    setHidden(opened.element, tab !== 'rules' && flowWindow.formArea() === null);
+    const formHidden = tab !== 'rules' && flowWindow.formArea() === null;
+    if (formHidden) opened.closeMenu();
+    setHidden(opened.element, formHidden);
     for (const [own, thingTab] of things.all) {
       setHidden(thingTab.list, tab !== own);
       setHidden(thingTab.detail, tab !== own);
@@ -828,6 +832,7 @@ export function createRulesStage(deps: RulesStageDeps): RulesStage {
     },
     left() {
       shown = false;
+      opened.closeMenu();
       deps.sounds.stop();
       flowWindow.left();
     },

@@ -19,6 +19,9 @@ export interface Popover {
   readonly open: boolean;
   toggle(): void;
   close(): void;
+  /** Close it as what it stands beside goes out of view: the keyboard goes back to the control only from
+   *  the popover itself, not from where the author took it meanwhile. */
+  drop(): void;
   /** Fit an open popover again to its control and the room it has, after its content changed size. */
   place(): void;
   dispose(): void;
@@ -134,6 +137,7 @@ export function createPopover(
     },
     toggle: () => (body.hidden ? show() : close()),
     close,
+    drop: () => (body.contains(document.activeElement) ? close() : hide()),
     place: () => {
       if (!body.hidden) place();
     },

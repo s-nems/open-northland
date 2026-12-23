@@ -125,6 +125,8 @@ export interface RuleColumn {
   focusControl(key: string): void;
   /** The picker, or a slot's popover or dialog, while it is open. */
   picker(): { close(): void } | null;
+  /** The form goes out of view: a slot's popover still open on a value it refused goes with it. */
+  closeMenu(): void;
   dispose(): void;
 }
 
@@ -350,6 +352,7 @@ export function createRuleColumn(deps: RuleColumnDeps): RuleColumn {
     focusLine: (list, at, field) => editor.focusLine(list, at, field),
     focusControl: (key) => editor.focusControl(key),
     picker: () => picker ?? slots.current() ?? editor.options(),
+    closeMenu: () => slots.close(),
     dispose() {
       picker?.close();
       slots.dispose();

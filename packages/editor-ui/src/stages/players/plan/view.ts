@@ -71,6 +71,8 @@ export interface PlanView extends Pick<ShownPlan, 'seat'> {
   focusPath(path: readonly (string | number)[]): void;
   /** The popover or dialog open in the plan, which takes the keys. */
   popover(): { close(): void } | null;
+  /** The plan goes out of view: a slot's popover still open on a value it refused goes with it. */
+  closeMenu(): void;
   /** The plan shows no more: its popover closes and its places leave the map. */
   hide(): void;
   dispose(): void;
@@ -291,6 +293,7 @@ export function createPlanView(deps: PlanViewDeps): PlanView {
       else if (!focus.control(SWITCH_CONTROL_KEYS.plays)) openPane().focus();
     },
     focusPath: focus.path,
+    closeMenu: () => slots.close(),
     popover: () => slots.current() ?? lists.adding() ?? lists.options() ?? links.listing(),
     hide() {
       slots.close();

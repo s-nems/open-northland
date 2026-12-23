@@ -84,4 +84,16 @@ describe("a plan's slots", () => {
     expect(model.main.script.computer[0]?.tasks[0]).toMatchObject({ parts: ['military'] });
     expect(history.nextUndo).toBeNull();
   });
+
+  it('close on a time they refused once another stage opens', async () => {
+    const { stage } = await openPlan();
+    click(planControl('conditions:1:slot:onSeconds') as Element);
+    const field = document.querySelector<HTMLInputElement>('.editor-slot-menu input');
+    if (field === null) throw new Error('no field');
+    field.value = 'później';
+    control('seat.0.number')?.focus();
+    expect(stage.openPopover()).toBeDefined();
+    stage.left();
+    expect(stage.openPopover()).toBeUndefined();
+  });
 });

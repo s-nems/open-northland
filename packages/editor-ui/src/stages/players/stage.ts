@@ -564,6 +564,7 @@ export function createPlayersStage(deps: PlayersStageDeps): PlayersStage {
     },
     left() {
       shown = false;
+      planView.closeMenu();
       comparison.release();
     },
     openPopover: () => planView.popover() ?? detail.popover() ?? undefined,
