@@ -155,9 +155,6 @@
   margin: 0;
   font-size: 13px;
 }
-.editor-versions .on-hud .editor-toasts {
-  bottom: 14px;
-}
 .on-hud :is(.editor-versions__current, .editor-versions__total)[hidden] {
   display: none;
 }

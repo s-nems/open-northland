@@ -1283,40 +1283,7 @@
   height: 13px;
 }
 
-/* ---------- toasts and popovers ---------- */
-.on-hud .editor-toasts {
-  position: absolute;
-  bottom: calc(var(--editor-status-height) + 10px);
-  left: 50%;
-  z-index: 400;
-  transform: translateX(-50%);
-  pointer-events: none;
-}
-.on-hud .editor-toast {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  max-width: 620px;
-  padding: 8px 14px;
-  border: 1px solid var(--bronze);
-  border-radius: 3px;
-  background: #0f1512;
-  box-shadow: 0 6px 16px #0009;
-}
-.on-hud .editor-toast__action {
-  flex-shrink: 0;
-  min-height: var(--editor-min-target);
-  padding: 0 6px;
-  border: 0;
-  background: none;
-  color: var(--bronze-hi);
-  font: inherit;
-  font-weight: 700;
-  text-decoration: underline;
-  text-underline-offset: 3px;
-  white-space: nowrap;
-  pointer-events: auto;
-}
+/* ---------- popovers ---------- */
 .on-hud .editor-popover {
   /* Placed against the scaled plane, which the frame fills, wherever it sits beside its control. */
   position: fixed;
@@ -1327,18 +1294,6 @@
 }
 .on-hud .editor-popover .on-section:first-child {
   margin-top: 0;
-}
-/* The primary button of a dialog whose action takes something off the map: red wax, light ink. Its
-   label says what goes, so the colour is never the only sign. */
-.on-hud .on-button.on-button--primary.editor-danger {
-  background: linear-gradient(#b8513c, var(--wax-danger));
-  border-color: #5c1f14;
-  color: #fff6de;
-  text-shadow: 0 1px #0006;
-}
-.on-hud .on-button.on-button--primary.editor-danger:hover {
-  background: linear-gradient(#c8604a, #93382a);
-  color: #fff6de;
 }
 /* Last, over every glyph's own colour above: a refused button's glyph takes its faded label's. */
 .on-hud.editor :is(.on-button, .on-medallion)[aria-disabled="true"] .on-glyph {
@@ -1377,21 +1332,6 @@
   flex: none;
   width: var(--editor-min-target);
   height: var(--editor-min-target);
-}
-
-/* A line beside a control that says what the map refused, or how a typed value was taken (note.ts). */
-.on-hud .editor-fieldnote {
-  margin: 4px 0 0;
-  padding: 4px 8px;
-  border-left: 3px solid var(--warning);
-  background: #0003;
-  color: var(--text-hi);
-  font-size: 13px;
-}
-/* A note that keeps its line while silent: what it says later shifts no field. */
-.on-hud .editor-fieldnote.editor-fieldnote--reserved[hidden] {
-  display: block;
-  visibility: hidden;
 }
 
 /* What a hex allows is read off the editor world: dimmed while that world is built again. */

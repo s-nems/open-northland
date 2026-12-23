@@ -36,6 +36,20 @@
   font-size: 13px;
   line-height: 1.35;
 }
+/* A line beside a control that says what the map refused, or how a typed value was taken (note.ts). */
+.on-hud .editor-fieldnote {
+  margin: 4px 0 0;
+  padding: 4px 8px;
+  border-left: 3px solid var(--warning);
+  background: #0003;
+  color: var(--text-hi);
+  font-size: 13px;
+}
+/* A note that keeps its line while silent: what it says later shifts no field. */
+.on-hud .editor-fieldnote.editor-fieldnote--reserved[hidden] {
+  display: block;
+  visibility: hidden;
+}
 .on-hud .editor-notice__note {
   margin: 0 0 10px;
   color: var(--text);

@@ -1,4 +1,5 @@
 import { button, element, write } from '@open-northland/ui/parts/dom';
+import './toast.css';
 
 /** How long a toast stands, in ms, and one that carries actions.
  *  Editor design values. */
