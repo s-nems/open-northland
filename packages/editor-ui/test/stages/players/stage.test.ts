@@ -92,6 +92,14 @@ describe('the Players stage', () => {
       '[data-key="seat.1.control"] ~ [role="listbox"] .on-res-select-option-label',
     );
     expect([...labels].map((label) => label.textContent)).toEqual(['AI mapy', 'Zamknięte']);
+
+    // Its people has no building a paper could put up.
+    openDetailTab(DETAIL_TAB.start);
+    pick('papers.add', 'Umieść budynek…');
+    expect(model.main.script.start.papers).toEqual([]);
+    expect(
+      document.querySelector('.editor-players__block .editor-fieldnote:not([hidden])')?.textContent,
+    ).toBe('plemię Wężołak nie ma takiego budynku');
   });
 
   it('a new team with a player reads back as one team in both rows of the list', async () => {
