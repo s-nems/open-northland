@@ -16,13 +16,13 @@
   },
   "dependencies": {
     "@open-northland/net-protocol": "*",
-    "ws": "^8.23.1"
+    "ws": "^8.23.2"
   },
   "devDependencies": {
     "@open-northland/lockstep": "*",
     "@open-northland/net-client": "*",
     "@open-northland/sim": "*",
-    "@types/node": "^26.6.11",
+    "@types/node": "^26.6.12",
     "@types/ws": "^8.18.2"
   }
 }

@@ -32,8 +32,8 @@
     "@open-northland/ui": "*",
     "@open-northland/world": "*",
     "@open-northland/world-view": "*",
-    "@pmndrs/detect-gpu": "6.0.34",
-    "flag-icons": "7.7.0",
+    "@pmndrs/detect-gpu": "6.0.35",
+    "flag-icons": "7.8.0",
     "pixi.js": "^8.23.0"
   },
   "devDependencies": {
@@ -43,6 +43,6 @@
     "@open-northland/net-server": "*",
     "esbuild": "^0.28.2",
     "fake-indexeddb": "^6.2.9",
-    "vite": "^8.4.2"
+    "vite": "^8.4.4"
   }
 }
