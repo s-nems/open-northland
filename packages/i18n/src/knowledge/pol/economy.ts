@@ -388,7 +388,7 @@ export const ECONOMY: ArticleGroup = {
           },
         },
         {
-          p: 'Pola nie zasiejesz na piasku ani na drodze. Dzikie pola z mapy w zasięgu poletka liczą się do jego limitu. Pole, do którego przez {{field.reclaimSeconds}} s nie da się dojść od drzwi budynku, znika i zwalnia miejsce w limicie.',
+          p: 'Pola nie zasiejesz na piasku ani na drodze. Dzikie pola z mapy i pola po wyburzonym lub zniszczonym budynku liczą się do limitu poletka, jeśli leżą w jego zasięgu i da się do nich dojść. Własne pole budynku, do którego przez {{field.reclaimSeconds}} s nie da się dojść od jego drzwi, znika i zwalnia miejsce w limicie.',
         },
         {
           h: 'Co odrasta',

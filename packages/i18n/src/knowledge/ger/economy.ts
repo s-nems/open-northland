@@ -391,7 +391,7 @@ export const ECONOMY: ArticleGroup = {
           },
         },
         {
-          p: 'Auf Sand und auf der Straße kannst du nicht säen. Wilde Felder der Karte im Radius des Feldstücks zählen zu seiner Grenze. Ein Feld, das {{field.reclaimSeconds}} s lang von der Tür seines Gebäudes aus nicht erreichbar ist, verschwindet und gibt seinen Platz in der Grenze frei.',
+          p: 'Auf Sand und auf der Straße kannst du nicht säen. Wilde Felder der Karte und Felder eines abgerissenen oder zerstörten Gebäudes zählen zur Grenze des Feldstücks, wenn sie in seinem Radius liegen und erreichbar sind. Ein eigenes Feld des Gebäudes, das {{field.reclaimSeconds}} s lang von dessen Tür aus nicht erreichbar ist, verschwindet und gibt seinen Platz in der Grenze frei.',
         },
         {
           h: 'Was nachwächst',

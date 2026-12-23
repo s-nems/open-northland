@@ -192,8 +192,8 @@ function fieldWorkable(
   return false;
 }
 
-/** The reclaim sweep. A field of no farm is left alone: it holds no plot slot, and any farm in reach works
- *  it. */
+/** The reclaim sweep. A field of no farm is left alone: it takes a slot only in the plot of a farmer who can
+ *  reach it, and he works it. */
 export const fieldReclaimSystem: System = (world, ctx) => {
   const terrain = ctx.terrain;
   if (terrain === undefined) return;

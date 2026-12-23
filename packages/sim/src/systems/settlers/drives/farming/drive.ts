@@ -144,15 +144,21 @@ export function planFarmer(plan: PlannerContext, claims: FarmClaims, idle?: Idle
     const cp = world.get(c, Position);
     const cn = nodeOfPosition(cp.x, cp.y);
     if (manhattan(terrain, anchor, terrain.nodeAtClamped(cn.hx, cn.hy)) > spec.farming.fieldRadius) continue;
-    // Counted before the reachability gate: the plot cap is a fact about the plot, not about whether this
-    // farmer can reach a field of it.
+    // The farm's own field counts before the reachability gate: the plot cap is a fact about the plot, not
+    // about whether this farmer can reach a field of it, and the reclaim sweep frees the slot of a sealed
+    // one. Nothing frees an unowned field's, so that one counts only within reach.
+    let cell: NodeId | undefined;
+    if (!owned) {
+      cell = interactionCell(world, ctx, terrain, c, here);
+      if (unreachableWorkCell(gates, here, cell)) continue;
+    }
     fields++;
     if (claims.targets.has(c)) continue;
     // A growing field further along than the thirstiest so far cannot be picked, so its cell is not resolved.
     if (crop.stage < crop.stages && crop.stage > thirstyStage) continue;
-    const cell = interactionCell(world, ctx, terrain, c, here);
+    cell ??= interactionCell(world, ctx, terrain, c, here);
     if (claims.nodes.has(cell)) continue;
-    if (unreachableWorkCell(gates, here, cell)) continue;
+    if (owned && unreachableWorkCell(gates, here, cell)) continue;
     // A ripe field ranks against the ripe ones, a growing one only against those at its own stage.
     const ripens = crop.stage >= crop.stages;
     const within = ripens ? ripeDist : crop.stage === thirstyStage ? thirstyDist : Number.POSITIVE_INFINITY;

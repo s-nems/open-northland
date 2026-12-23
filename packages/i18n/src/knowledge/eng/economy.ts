@@ -391,7 +391,7 @@ export const ECONOMY: ArticleGroup = {
           },
         },
         {
-          p: "You can't sow a field on sand or on a road. Wild fields from the map within the plot's radius count toward its limit. A field nobody can reach from the building's door for {{field.reclaimSeconds}} s disappears and frees a place in the limit.",
+          p: "You can't sow a field on sand or on a road. Wild fields from the map and fields left by a demolished or destroyed building count toward the plot's limit if they lie within its radius and can be reached. A building's own field that nobody can reach from its door for {{field.reclaimSeconds}} s disappears and frees a place in the limit.",
         },
         {
           h: 'What grows back',

@@ -1,6 +1,7 @@
 import type { ContentSet } from '@open-northland/data';
 import { describe, expect, it } from 'vitest';
 import {
+  Crop,
   FarmTask,
   GroundDrop,
   MoveGoal,
@@ -81,6 +82,14 @@ describe('farm work region reachability', () => {
       expect(sim.world.get(farmer, FarmTask).target).toBe(reachable);
     },
   );
+
+  it('sows on past an enclosed field of no farm, which nothing would ever clear from the plot', () => {
+    const { sim, farm, farmer } = setup();
+    const { pocket } = fullPlot(sim, farm, 1);
+    sim.world.mut(pocket, Crop).farm = null;
+    plannerSystem(sim.world, ctxOf(sim));
+    expect(sim.world.get(farmer, FarmTask).sow).toBe(true);
+  });
 
   it('harvests accessible work without a failed request, Stranded or lost report', () => {
     const { sim, farm, farmer } = setup();

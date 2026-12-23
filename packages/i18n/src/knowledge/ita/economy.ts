@@ -401,7 +401,7 @@ export const ECONOMY: ArticleGroup = {
           },
         },
         {
-          p: "Non puoi seminare un campo sulla sabbia o su una strada. I campi selvatici della mappa nel raggio dell'appezzamento contano nel suo limite. Un campo che nessuno può raggiungere dalla porta dell'edificio per {{field.reclaimSeconds}} s sparisce e libera un posto nel limite.",
+          p: "Non puoi seminare un campo sulla sabbia o su una strada. I campi selvatici della mappa e quelli lasciati da un edificio demolito o distrutto contano nel limite dell'appezzamento se si trovano nel suo raggio e si possono raggiungere. Un campo dell'edificio stesso che nessuno può raggiungere dalla sua porta per {{field.reclaimSeconds}} s sparisce e libera un posto nel limite.",
         },
         {
           h: 'Cosa ricresce',
