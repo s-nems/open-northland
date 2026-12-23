@@ -1,4 +1,5 @@
 import {
+  AnimalForm,
   AttackOrder,
   BuildMode,
   Engagement,
@@ -128,6 +129,7 @@ export function handAnimalsToPlayer(
     .filter(
       (e) =>
         !world.has(e, Person) &&
+        !world.has(e, AnimalForm) &&
         world.get(e, Settler).tribe === op.tribe &&
         ownedBy(world, e, op.player) &&
         withinRange(world, e, op.point, op.range),

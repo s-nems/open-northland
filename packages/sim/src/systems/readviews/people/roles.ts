@@ -1,5 +1,5 @@
 import type { ContentSet } from '@open-northland/data';
-import { Hero, Monster } from '../../../components/index.js';
+import { Hero, isAnimalForm, isControlledAnimal, Monster } from '../../../components/index.js';
 import type { Entity, World } from '../../../ecs/world.js';
 import { FIGHTER_ROLE, heldRoles, SOLDIER_ROLE } from './facts.js';
 
@@ -14,6 +14,15 @@ import { FIGHTER_ROLE, heldRoles, SOLDIER_ROLE } from './facts.js';
 export function isFighter(world: World, content: ContentSet, e: Entity): boolean {
   return (heldRoles(world, content, e) & FIGHTER_ROLE) !== 0;
 }
+
+/** A person of a fighting role, or a person in a controlled animal body: combat treats both as a
+ *  fighter. Kept apart from {@link isFighter} so animal tribes stay outside the role checks. */
+export function isBattleFighter(world: World, content: ContentSet, e: Entity): boolean {
+  return isControlledAnimal(world, e) || isFighter(world, content, e);
+}
+
+/** Whether `e` is in a scripted animal body and owned (a controlled animal). */
+export { isAnimalForm, isControlledAnimal };
 
 /** A trained soldier, armed or not, or a monster of a species that fights, which the original counts as
  *  one; never a hero. */

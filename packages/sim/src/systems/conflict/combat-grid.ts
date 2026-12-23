@@ -1,6 +1,7 @@
 import { type ContentSet, hexDistanceBetween } from '@open-northland/data';
 import {
   Anger,
+  AnimalForm,
   Building,
   Engagement,
   Health,
@@ -19,7 +20,7 @@ import type { MapContext, SystemContext } from '../context.js';
 import {
   isAggressiveAnimal,
   isAnimalTribe,
-  isFighter,
+  isBattleFighter,
   isLowPriorityBuildingTarget,
   ranksWithTowers,
 } from '../readviews/index.js';
@@ -54,6 +55,7 @@ const UNIT_MEMBERSHIP: readonly Component<unknown>[] = [
   Anger,
   Engagement,
   Person,
+  AnimalForm,
 ];
 const UNIT_VALUES: readonly Component<unknown>[] = [Owner];
 /** An Engagement write re-classes only an unowned animal, so its feed skips every other held unit. */
@@ -1275,7 +1277,7 @@ function tallyUnit(cell: UnitTallies, bit: number, wild: WildClass, fighter: boo
 
 /** Whether unit `e` is a person of a fighting trade, as `isFighterTarget` reads a first-tier target. */
 function isFighterUnit(world: World, content: ContentSet, e: Entity): boolean {
-  return world.has(e, Person) && isFighter(world, content, e);
+  return isBattleFighter(world, content, e);
 }
 
 export function coarseOf(node: number): number {

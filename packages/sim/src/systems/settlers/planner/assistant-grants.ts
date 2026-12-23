@@ -1,5 +1,6 @@
 import type { ContentSet, EquipCategory, EquipClass } from '@open-northland/data';
 import {
+  AnimalForm,
   type AssistantGrantGroup,
   AssistantGrants,
   AssistantRecruit,
@@ -110,6 +111,7 @@ export function dispatchAssistantGrants(pass: PlannerPass): void {
   for (let d = 0; d < due.length; d++) {
     const e = due[d] as Entity;
     if (!world.has(e, Position)) continue; // the pass plans positioned settlers only
+    if (world.has(e, AnimalForm)) continue; // a person in animal form takes no grant
     const owner = ownerOf(world, e);
     if (owner === undefined) continue;
     const granted = grants.get(owner);

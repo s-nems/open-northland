@@ -18,7 +18,7 @@ import { claimableBy, LIVESTOCK_CAPTURE_RANGE } from '../livestock/capture.js';
 import { isTravelling, redirectRoute, stopAtNextNode } from '../movement/nav-state.js';
 import { isScoutJob } from '../readviews/index.js';
 import { entityNode } from '../spatial/nodes.js';
-import { deferOrderDuringAtomic, isOrderableSettler } from './guards.js';
+import { deferOrderDuringAtomic, isPersonOrderable } from './guards.js';
 import { moveUnit, reachableMoveGoal } from './movement.js';
 
 /** How often a scout's walk may be re-aimed at the animal it follows, in ticks. Approximation, tuned so a
@@ -56,7 +56,7 @@ export function orderClaimAnimal(
   const terrain = ctx.terrain;
   if (terrain === undefined) return false; // mapless sim: no cells to walk
   const e = command.entity;
-  if (!isOrderableSettler(world, e) || !canClaim(world, ctx, e, command.animal)) return false;
+  if (!isPersonOrderable(world, e) || !canClaim(world, ctx, e, command.animal)) return false;
   // A non-interruptible atomic parks the whole command, as an inner moveUnit alone would strand the marker.
   if (deferOrderDuringAtomic(world, ctx, e, command)) return true;
   const goal = animalGoal(world, ctx, terrain, command.animal);

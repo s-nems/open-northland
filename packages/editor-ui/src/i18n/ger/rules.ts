@@ -1298,6 +1298,8 @@ export const rules = {
         off: 'lass die Tiere der Gruppe {animals} wieder frei umherziehen',
       },
       setPeopleFightExperience: 'setze die Kampferfahrung der Gruppe {people} auf {fightPoints} Punkte',
+      turnPeopleIntoAnimals: 'verwandle die Menschen aus Gruppe {people} in Tiere: {species}',
+      turnAnimalsIntoPeople: 'verwandle die Tiere aus Gruppe {animals} zurück in Menschen',
       setCounter: 'setze Zähler {counter} auf {value}',
       movePlace: 'verlege den Ort {place} dorthin, wo Gruppe {group} jetzt steht',
       addToCounter: {
@@ -1800,6 +1802,8 @@ export const rules = {
         setPeopleFrostBlows: 'Frost Eis einfrieren Kälte Schläge',
         setAnimalsHoldPlace: 'Tier Tiere halten Stellung stehen bleiben bewachen Platz Position',
         setPeopleFightExperience: 'Kampferfahrung Erfahrung Kampf Veteran Training xp',
+        turnPeopleIntoAnimals: 'Tier Tiere Gestalt verwandeln Verwandlung zurück Mensch Menschen',
+        turnAnimalsIntoPeople: 'Tier Tiere Gestalt verwandeln Verwandlung zurück Mensch Menschen',
         setCounter: 'Zähler Variable Punkte zurücksetzen setzen',
         movePlace: 'Ort Position Koordinaten merken wo verlegen',
         addToCounter:

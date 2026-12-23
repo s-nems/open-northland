@@ -1268,6 +1268,8 @@ export const rules = {
         off: 'let the animals of group {animals} roam again',
       },
       setPeopleFightExperience: 'set the combat experience of group {people} to {fightPoints} points',
+      turnPeopleIntoAnimals: 'turn the people of group {people} into animals: {species}',
+      turnAnimalsIntoPeople: 'turn the animals of group {animals} back into people',
       setCounter: 'set counter {counter} to {value}',
       movePlace: 'move place {place} to where group {group} stands now',
       addToCounter: {
@@ -1785,6 +1787,9 @@ export const rules = {
         setPeopleFrostBlows: 'frost ice freeze chill cold blows',
         setAnimalsHoldPlace: 'animal animals hold stay stand guard place position still',
         setPeopleFightExperience: 'experience combat fight veteran training xp',
+        turnPeopleIntoAnimals: 'animal animals shape shift shapeshift transform turn bear wolf',
+        turnAnimalsIntoPeople:
+          'animal animals people humans person shape shift shapeshift transform turn back',
         setCounter: 'counter variable score reset',
         movePlace: 'place position coordinates remember where move',
         addToCounter: 'counter variable score increase decrease count subtract multiply divide times half',

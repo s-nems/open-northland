@@ -1,5 +1,6 @@
 import { hexDistanceBetween, MISSION_BEHAVIOUR } from '@open-northland/data';
 import {
+  AnimalForm,
   AttackOrder,
   Carrying,
   Fleeing,
@@ -74,6 +75,7 @@ export function runFromBlow(
   e: Entity,
   from: NodeId,
 ): void {
+  if (world.has(e, AnimalForm)) return;
   if (world.has(e, Fleeing) || world.has(e, Sheltering) || world.has(e, PlayerOrder)) return;
   if (world.has(e, AttackOrder) || needCollapsing(world, ctx.tick, e)) return;
   if (hasMissionBehaviour(world, e, MISSION_BEHAVIOUR.PASSIVE)) return; // a script-passive unit stands and takes it

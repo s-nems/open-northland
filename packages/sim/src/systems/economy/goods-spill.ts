@@ -7,6 +7,7 @@ import {
   isScriptedEconomySeat,
   ownerOf,
   Position,
+  StashedPerson,
   Stockpile,
   stockpileEntries,
   Upgrading,
@@ -22,7 +23,7 @@ import type { NodeId } from '../../nav/terrain/index.js';
 import type { ContentContext, SystemContext } from '../context.js';
 import { isWornAtMost } from '../equipment/index.js';
 import { dynamicBlockOverlay } from '../footprint/index.js';
-import { isSoldier } from '../readviews/index.js';
+import { isSoldier, isSoldierJob } from '../readviews/index.js';
 import { isUsed, spillOverRings } from '../settlers/atomics/effects/goods/index.js';
 
 // What a destroy leaves behind, in two steps around it: read what the entity holds while it still stands,
@@ -135,15 +136,24 @@ export function droppedOnDeathOf(world: World, content: ContentSet, character: E
   };
   const load = world.tryGet(character, Carrying);
   if (load !== undefined && load.amount > 0) add(load.goodType, load.amount);
-  const equipment = world.tryGet(character, Equipment);
+  const stash = world.tryGet(character, StashedPerson);
+  const stashEquipment = stash?.equipment;
+  const equipment = stashEquipment ?? world.tryGet(character, Equipment);
   if (equipment !== undefined) {
-    const boots = wornSlot(world, character, 'boots', 0);
+    const boots =
+      stashEquipment !== undefined ? stashEquipment.boots : wornSlot(world, character, 'boots', 0);
     for (const slot of [boots, equipment.tool]) {
-      if (slot !== null && isWornAtMost(content, slot, DROPS_AS_NEW_WEAR_DIVISOR)) add(slot.goodType, 1);
+      if (slot !== null && slot !== undefined && isWornAtMost(content, slot, DROPS_AS_NEW_WEAR_DIVISOR))
+        add(slot.goodType, 1);
     }
-    const soldier = isSoldier(world, content, character);
+    const soldier =
+      stash === undefined
+        ? isSoldier(world, content, character)
+        : stash.monster !== undefined
+          ? contentIndex(content).species.get(stash.monster.species)?.fights === true
+          : isSoldierJob(content, stash.settler.jobType);
     for (const slot of [soldier ? equipment.weapon : null, equipment.armor, ...equipment.misc]) {
-      if (slot !== null && !isUsed(slot)) add(slot.goodType, 1);
+      if (slot !== null && slot !== undefined && !isUsed(slot)) add(slot.goodType, 1);
     }
   }
   return spillOf(pos, held);

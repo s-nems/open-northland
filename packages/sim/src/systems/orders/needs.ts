@@ -16,7 +16,7 @@ import type { SystemContext } from '../context.js';
 import { carriesNeeds } from '../lifecycle/needs/index.js';
 import { clearNavState } from '../movement/nav-state.js';
 import { isHero, personJobOf } from '../readviews/index.js';
-import { isOrderableSettler, supersedeStandingOrders } from './guards.js';
+import { isPersonOrderable, supersedeStandingOrders } from './guards.js';
 
 /**
  * Send one owned settler to answer a need now - see the command doc. The stamp is all the order does: the
@@ -30,7 +30,7 @@ export function orderNeed(
   command: Extract<Command, { kind: 'orderNeed' }>,
 ): void {
   const e = command.entity;
-  if (!isOrderableSettler(world, e) || !world.has(e, Person)) return;
+  if (!isPersonOrderable(world, e) || !world.has(e, Person)) return;
   // A settler whose bars do not move, a hero or a script-frozen unit, has no rung that would answer the
   // order and clear it.
   if (!carriesNeeds(world, ctx.content, e)) return;
@@ -62,7 +62,7 @@ export function setRegeneration(
   command: Extract<Command, { kind: 'setRegeneration' }>,
 ): void {
   const e = command.entity;
-  if (!isOrderableSettler(world, e)) return;
+  if (!isPersonOrderable(world, e)) return;
   if (isHero(world, e)) return;
   if (command.enabled) world.remove(e, NoRegeneration);
   else world.add(e, NoRegeneration, { prohibited: true });

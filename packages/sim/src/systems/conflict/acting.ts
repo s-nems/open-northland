@@ -1,6 +1,7 @@
 import type { ContentSet } from '@open-northland/data';
 import {
   Anger,
+  AnimalForm,
   AttackOrder,
   CurrentAtomic,
   Engagement,
@@ -32,7 +33,7 @@ import { isTravelling } from '../movement/nav-state.js';
 import {
   isAggressiveAnimal,
   isAnimalTribe,
-  isFighter,
+  isBattleFighter,
   isFighterJob,
   isHunterJob,
   MILITARY_MODE,
@@ -89,7 +90,12 @@ export function mayEngage(
   const mode =
     owner === undefined ? null : marching ? MILITARY_MODE.ATTACK : stanceMode(world, ctx.content, e);
   // The ladder stands down an owned civilian under IGNORE off a post, dropping state it does not hold.
-  if (mode === MILITARY_MODE.IGNORE && !garrisoned && !isFighterJob(ctx.content, settler.jobType))
+  if (
+    mode === MILITARY_MODE.IGNORE &&
+    !garrisoned &&
+    !isFighterJob(ctx.content, settler.jobType) &&
+    !world.has(e, AnimalForm)
+  )
     return false;
   // Only a march runs ahead of the rung that leaves a walker to the drive that sent it.
   if (!marching && isTravelling(world, e)) return false;
@@ -105,7 +111,10 @@ export function mayEngage(
   }
   if (!nearStranger && isValidPlayer(owner.player)) {
     // Every search below finds nothing, so only a guard off its anchor acts, and not from a manned post.
-    if (!guardsAnchor(ctx.content, mode, settler.jobType) || !awayFromAnchor(world, ctx, terrain, e, here))
+    if (
+      !guardsAnchor(ctx.content, mode, settler.jobType, world.has(e, AnimalForm)) ||
+      !awayFromAnchor(world, ctx, terrain, e, here)
+    )
       return false;
     return !garrisoned || index.mannedPost(world, ctx, e) === null;
   }
@@ -118,11 +127,11 @@ export function mayEngage(
     return index.othersWithin(owner.player, x, y, reach) && index.bandHoldsMember(owner.player, x, y, reach);
   }
   // With nothing to fight, a guard walks back to its anchor and drops its route state.
-  const guard = guardsAnchor(ctx.content, mode, settler.jobType);
+  const guard = guardsAnchor(ctx.content, mode, settler.jobType, world.has(e, AnimalForm));
   if (guard && awayFromAnchor(world, ctx, terrain, e, here)) return true;
   // Every owned search stays inside this, bar a fighter's weapon reach where that is longer: a fighter
   // takes up whatever enters its reach.
-  const radius = isFighter(world, ctx.content, e)
+  const radius = isBattleFighter(world, ctx.content, e)
     ? Math.max(PRESENCE_RADIUS, reachOf(world, ctx, e))
     : PRESENCE_RADIUS;
   if (radius > PRESENCE_RADIUS && index.clearOfStrangers(e, radius)) return false;
@@ -165,6 +174,7 @@ function searchMayFind(
  *  trade log instead of a Settler value feed. */
 export const READY_MEMBERSHIP: readonly Component<unknown>[] = [
   Settler,
+  AnimalForm,
   Health,
   Position,
   Owner,
@@ -221,7 +231,8 @@ export function readinessOf(
   if (!isValidPlayer(owner.player)) return 'ready';
   if (garrisoned) return 'posted';
   const mode = stanceMode(world, content, e);
-  if (!guardsAnchor(content, mode, settler.jobType) || isTravelling(world, e)) return 'none';
+  if (!guardsAnchor(content, mode, settler.jobType, world.has(e, AnimalForm)) || isTravelling(world, e))
+    return 'none';
   if (world.has(e, PathRoute) || world.has(e, Stranded)) return 'ready';
   const anchor = world.tryGet(e, Stance)?.anchorCell ?? null;
   if (anchor === null) return 'none';
@@ -275,14 +286,22 @@ export function searchesPastPresence(world: World, e: Entity): boolean {
 export function reachPastPresence(world: World, ctx: Pick<SystemContext, 'content'>, e: Entity): number {
   const owner = world.tryGet(e, Owner);
   if (owner === undefined || !isValidPlayer(owner.player)) return 0;
-  if (!isFighter(world, ctx.content, e)) return 0;
+  if (!isBattleFighter(world, ctx.content, e)) return 0;
   const reach = reachOf(world, ctx, e);
   return reach > PRESENCE_RADIUS ? reach : 0;
 }
 
 /** Whether a unit under `mode` holds a guard's anchor: DEFEND, or IGNORE on a fighter. */
-function guardsAnchor(content: ContentSet, mode: MilitaryMode, jobType: number | null): boolean {
-  return mode === MILITARY_MODE.DEFEND || (mode === MILITARY_MODE.IGNORE && isFighterJob(content, jobType));
+function guardsAnchor(
+  content: ContentSet,
+  mode: MilitaryMode,
+  jobType: number | null,
+  animal = false,
+): boolean {
+  return (
+    mode === MILITARY_MODE.DEFEND ||
+    (mode === MILITARY_MODE.IGNORE && (animal || isFighterJob(content, jobType)))
+  );
 }
 
 /** Whether guard `e` standing on `here` has a walk back to its post to make or route state to drop. */

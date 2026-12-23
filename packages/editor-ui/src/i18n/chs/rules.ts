@@ -1078,6 +1078,8 @@ export const rules = {
         off: '让群组 {animals} 的动物重新自由活动',
       },
       setPeopleFightExperience: '将群组 {people}的战斗经验设为 {fightPoints} 点',
+      turnPeopleIntoAnimals: '将群组 {people}的人变成动物：{species}',
+      turnAnimalsIntoPeople: '将群组 {animals}的动物变回人',
       setCounter: '将计数器 {counter} 设为 {value}',
       movePlace: '将地点 {place} 移到群组 {group} 当前所在之处',
       addToCounter: {
@@ -1544,6 +1546,8 @@ export const rules = {
         setPeopleFrostBlows: '霜 冰 冻结 寒冷 攻击',
         setAnimalsHoldPlace: '动物 坚守 原位 站立 守卫 位置',
         setPeopleFightExperience: '经验 战斗 老兵 训练 xp',
+        turnPeopleIntoAnimals: '动物 变身 变形 变成 人 返回',
+        turnAnimalsIntoPeople: '动物 变身 变形 变成 人 返回',
         setCounter: '计数器 变量 分数 重置 设置',
         movePlace: '地点 位置 坐标 记住 哪里 移动',
         addToCounter: '计数器 变量 分数 增加 减少 计数 减 乘 除 一半',

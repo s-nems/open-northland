@@ -5,6 +5,7 @@ import {
   childOrderOf,
   holdsHaulFlagPost,
   isAdult,
+  isAnimalForm,
   isBoundByMarriage,
   isFemale,
   isJobLocked,
@@ -152,6 +153,27 @@ function allows(
 ): boolean {
   // The sim drops every player order for a unit a script put beyond the player's reach.
   if (!isPlayerControllable(e)) return false;
+  // A person in an animal body takes only the soldier's move, attack and stance orders; every other
+  // command is a person's and the sim refuses it.
+  if (isAnimalForm(e)) {
+    switch (id) {
+      case 'goTo':
+      case 'attackInhabitants':
+      case 'attackBuilding':
+      case 'attackAnimal':
+      case 'attackVehicle':
+      case 'attackPosition':
+        return true;
+      case 'attackMode':
+        return several || stanceModeOf(e) !== systems.MILITARY_MODE.ATTACK;
+      case 'defenceMode':
+        return several || stanceModeOf(e) !== systems.MILITARY_MODE.DEFEND;
+      case 'ignorantMode':
+        return several || stanceModeOf(e) !== systems.MILITARY_MODE.IGNORE;
+      default:
+        return false;
+    }
+  }
   // The job of the person's stage and sex, whose atomics the sim's drives run.
   const job = personJobType(content, e) ?? null;
   switch (id) {

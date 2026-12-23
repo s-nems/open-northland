@@ -2,6 +2,7 @@ import { ANIMAL_FLAG, HOUSE_BEHAVIOUR } from '@open-northland/data';
 import {
   Age,
   Anger,
+  AnimalForm,
   Building,
   Engagement,
   Frightened,
@@ -34,7 +35,7 @@ import {
   houseNationOf,
   isAggressiveAnimal,
   isAnimalTribe,
-  isFighter,
+  isBattleFighter,
   isWallBuilding,
   mayAttack,
   mayHunt,
@@ -168,7 +169,7 @@ export const WILD_VICTIM_TIERS: readonly ((world: World, ctx: SystemContext, t: 
   (world, ctx, t) => isFighterTarget(world, ctx, t),
   (world, ctx, t) => isWildlife(world, t) && angryAnimal(world, ctx, t, world.get(t, Settler).tribe),
   (world, _ctx, t) => world.has(t, Person),
-  (world, _ctx, t) => isWildlife(world, t),
+  (world, _ctx, t) => isWildlife(world, t) && !world.has(t, AnimalForm),
 ];
 
 /** A building, wall or vehicle: a hit on one is an impact on a hull, not a body - no blood, no scream. */
@@ -178,7 +179,7 @@ export function isStructureTarget(world: World, t: Entity): boolean {
 
 /** A soldier or hero. */
 export function isFighterTarget(world: World, ctx: SystemContext, t: Entity): boolean {
-  return world.has(t, Person) && isFighter(world, ctx.content, t);
+  return isBattleFighter(world, ctx.content, t);
 }
 
 /** Fighters, armed vehicles, towers, the barracks and actively defending buildings share the first combat
