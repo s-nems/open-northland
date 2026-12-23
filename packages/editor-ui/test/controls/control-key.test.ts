@@ -37,15 +37,36 @@ describe('the keyboard in a part drawn anew', () => {
     expect(held()).toBe('unit.links.assign');
   });
 
-  it('goes from a removed row to the row beside it, then to what is left of its part, then to the whole', () => {
+  it('goes from a removed row to the same control of the next row, else of the one before, else to the whole', () => {
     const { draw, focus, held } = root();
-    draw('unit.label', 'unit.links.remove.0', 'unit.links.remove.1', 'unit.links.assign');
-    focus('unit.links.remove.1');
-    draw('unit.label', 'unit.links.remove.0', 'unit.links.assign');
-    expect(held()).toBe('unit.links.remove.0');
-    draw('unit.label', 'unit.links.assign');
-    expect(held()).toBe('unit.links.assign');
-    draw('unit.label');
+    const row = (good: string) =>
+      ['less', 'count', 'more', 'remove'].map((part) => `unit.stock.${good}.${part}`);
+    draw('unit.label', ...row('wood'), ...row('stone'), ...row('iron'), 'unit.stock.add');
+    focus('unit.stock.stone.remove');
+    draw('unit.label', ...row('wood'), ...row('iron'), 'unit.stock.add');
+    expect(held()).toBe('unit.stock.iron.remove');
+    draw('unit.label', ...row('wood'), 'unit.stock.add');
+    expect(held()).toBe('unit.stock.wood.remove');
+    draw('unit.label', 'unit.stock.add');
     expect(held()).toBe('root');
+  });
+
+  it('never goes from a numbered row’s control to another one of its list', () => {
+    const { draw, focus, held } = root();
+    draw('unit.links.remove.0', 'unit.links.remove.1', 'unit.links.add.0');
+    focus('unit.links.remove.1');
+    draw('unit.links.remove.0', 'unit.links.add.0');
+    expect(held()).toBe('unit.links.remove.0');
+    focus('unit.links.add.0');
+    draw('unit.links.remove.0');
+    expect(held()).toBe('root');
+  });
+
+  it('goes from a reset that went to the field it reset, not to another field’s reset', () => {
+    const { draw, focus, held } = root();
+    draw('unit.hitpoints', 'unit.hitpoints.reset', 'unit.scale', 'unit.scale.reset');
+    focus('unit.scale.reset');
+    draw('unit.hitpoints', 'unit.hitpoints.reset', 'unit.scale');
+    expect(held()).toBe('unit.scale');
   });
 });

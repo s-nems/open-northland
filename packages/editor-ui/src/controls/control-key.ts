@@ -23,30 +23,36 @@ export function focusFirstKey(root: HTMLElement, keys: readonly string[], fallba
   fallback.focus();
 }
 
-/** The steps of a key two controls share where they belong to one part: `unit.links` of `unit.links.work`. */
-const PART_STEPS = 2;
 const STEP = '.';
+/** The fewest steps that name a list, as `unit.stock` of `unit.stock.wood.remove`; a shorter key has no rows. */
+const LIST_STEPS = 2;
+const ROW_NUMBER = /^\d+$/;
 
-/** The keys of `keys` that belong to the part of `key`, the ones sharing most of it first and of those
- *  the nearest. */
-function nearestKeys(keys: readonly string[], key: string): string[] {
+/** The key of a row's control without the row, which the same control of its list's other rows shares: the
+ *  row is the key's number at its end (`unit.links.remove.0`), else the step before its last
+ *  (`unit.stock.wood.remove`). Null for a key of no row. */
+function columnOf(key: string): string | null {
   const steps = key.split(STEP);
-  const at = keys.indexOf(key);
-  return keys
-    .map((each, place) => {
-      const held = each.split(STEP);
-      const differs = steps.findIndex((step, index) => step !== held[index]);
-      return { key: each, shared: differs < 0 ? steps.length : differs, away: Math.abs(place - at) };
-    })
-    .filter((each) => each.shared >= PART_STEPS)
-    .sort((a, b) => b.shared - a.shared || a.away - b.away)
-    .map((each) => each.key);
+  const row = ROW_NUMBER.test(steps.at(-1) ?? '') ? steps.length - 1 : steps.length - 2;
+  return row < LIST_STEPS ? null : steps.map((step, at) => (at === row ? '' : step)).join(STEP);
+}
+
+/** The keys that take the keyboard from the control of `key` once it is gone, `before` the ones drawn with
+ *  it: the control it belonged to, as a field whose reset went; then its own like in the rows after it and,
+ *  the nearest first, before it. Never another control, which the same press would set off unasked. */
+function heirsOf(before: readonly string[], key: string): string[] {
+  const owner = key.split(STEP).slice(0, -1).join(STEP);
+  const column = columnOf(key);
+  const alike = (keys: readonly string[]): string[] =>
+    column === null ? [] : keys.filter((each) => columnOf(each) === column);
+  const at = before.indexOf(key);
+  return [owner, ...alike(before.slice(at + 1)), ...alike(before.slice(0, at)).reverse()];
 }
 
 /**
  * Run `draw`, which draws the controls of `root` anew, and hand the keyboard back to the control it was on.
- * Where that one went, as a removed row's button does, the nearest control left of its part takes it, and
- * `root` where the whole part went. A keyboard elsewhere stays where it is.
+ * Where that one went, as a removed row's button does, the same control of the next row takes it, and
+ * `root` where no row is left. A keyboard elsewhere stays where it is.
  */
 export function keepingKeyFocus(root: HTMLElement, draw: () => void): void {
   const key = focusedKey(root);
@@ -57,7 +63,7 @@ export function keepingKeyFocus(root: HTMLElement, draw: () => void): void {
           (each) => each.getAttribute(KEY_ATTRIBUTE) ?? [],
         );
   draw();
-  if (key !== null) focusFirstKey(root, nearestKeys(before, key), root);
+  if (key !== null) focusFirstKey(root, [key, ...heirsOf(before, key)], root);
 }
 
 /** Hand the keyboard to the control of `key` inside `root`, or to `fallback` without one. */
