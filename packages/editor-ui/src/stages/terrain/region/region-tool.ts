@@ -99,6 +99,8 @@ export interface RegionTool {
   readonly panel: HTMLElement;
   /** Whether the tool shows: chosen on its open stage. Leaving it ends a paste and a move. */
   setShown(shown: boolean): void;
+  /** The node under the pointer, told as the view moves too, which the ghost follows. */
+  hover(node: Tile | null): void;
   mode(): RegionMode;
   /** Whether a selection stands, which Esc and the right button let go of. */
   selected(): boolean;
@@ -465,7 +467,7 @@ export function createRegionTool(deps: RegionToolDeps): RegionTool {
   const drop = (node: Tile): void => {
     const held = entry();
     if (held === null) return;
-    // The map may have slid under a still pointer: the ghost and a refusal show where the drop landed.
+    // The ghost and a refusal show where the drop landed.
     hovered = node;
     const to = placeNear(held.region, node.col, node.row);
     if (!placeFits(held.region, to, terrain())) {
@@ -553,6 +555,10 @@ export function createRegionTool(deps: RegionToolDeps): RegionTool {
         update();
       }
       draw();
+    },
+    hover(node) {
+      // The ghost a question is about stays where it was dropped.
+      if (!asking) input.hover(node);
     },
     mode: () => mode,
     selected: () => selection !== null,

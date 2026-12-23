@@ -107,6 +107,21 @@ describe('„Zaznacz” of the Objects stage', () => {
     stage.dispose();
   });
 
+  it('moves the ghost of a paste with the map that slides under a still pointer', async () => {
+    const { stage, canvas, seen } = await selectingStage();
+    click(canvas, TREE_AT.col, TREE_AT.row);
+    key('c', { ctrlKey: true });
+    key('v', { ctrlKey: true });
+    click(canvas, STONE_AT.col, STONE_AT.row);
+    expect(seen.ghosts.at(-1)).toBe('tree 01 · zajęte: stone 01');
+    // The shell tells the node under the pointer once the view has moved: the refusal was of the other one.
+    stage.hover(EMPTY_AT);
+    expect(seen.ghosts.at(-1)).toBe('Kliknij, żeby wkleić');
+    stage.hover(null);
+    expect(seen.ghosts.at(-1)).toBeNull();
+    stage.dispose();
+  });
+
   it('takes with a rectangle what „Zaznaczaj” names, adds with Shift and sums several up', async () => {
     const { stage, canvas, seen } = await selectingStage();
     const title = () =>

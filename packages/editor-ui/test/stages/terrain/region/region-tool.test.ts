@@ -252,6 +252,22 @@ describe('„Zaznacz” of the Terrain stage', () => {
     expect(seen.region?.selection?.cells).toEqual(before);
   });
 
+  it('moves the ghost with the map that slides under a still pointer, and hides it over the interface', async () => {
+    const { key, seen, pointer, view } = await openTerrainStage();
+    key('s');
+    pointer('pointerdown', 2, 2);
+    pointer('pointermove', 3, 3);
+    pointer('pointerup', 3, 3, { buttons: 0 });
+    key('c', { ctrlKey: true });
+    key('v', { ctrlKey: true });
+    pointer('pointermove', 5, 5, { buttons: 0 });
+    // The shell tells the node under the pointer once the view has moved.
+    view.hover({ col: 8, row: 12 });
+    expect(seen.region?.ghost?.pointer).toEqual({ hx: 8, hy: 12 });
+    view.hover(null);
+    expect(seen.region?.ghost).toBeNull();
+  });
+
   it('says why a drop is refused where it landed, also where the map slid under a still pointer', async () => {
     const { key, seen, pointer, click } = await openTerrainStage();
     key('s');

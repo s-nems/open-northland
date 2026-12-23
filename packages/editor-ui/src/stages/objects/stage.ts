@@ -1053,6 +1053,7 @@ export function createObjectsStage(deps: ObjectsStageDeps): ObjectsStage {
       deps.map.tool(null);
     },
     hover(node) {
+      selectTool.hover(node);
       eraseTool.hover(node);
       tintTool.hover(node);
       scatter.hover(node);

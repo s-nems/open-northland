@@ -128,6 +128,8 @@ export interface SelectTool {
   /** Move `thing` to node `to`, as its typed position asks; why not in words, or null once it moved or
    *  a question asks first, which says why itself. */
   moveTo(thing: Thing, to: MapNode): string | null;
+  /** The node under the pointer, told as the view moves too, which the ghost follows. */
+  hover(node: Tile | null): void;
   /** The stage opened or closed, or the tool was chosen or put away: the map follows. */
   refresh(): void;
   dispose(): void;
@@ -639,6 +641,9 @@ export function createSelectTool(deps: SelectToolDeps): SelectTool {
       if (typeof edit === 'string') return edit;
       moveAsking(set, by, edit, deps.toast);
       return null;
+    },
+    hover(node) {
+      if (!asking) input.hover(node);
     },
     refresh() {
       const next = deps.selects();

@@ -614,6 +614,7 @@ export function createTerrainStage(deps: TerrainStageDeps): TerrainStage {
       drawOutline();
       // The camera moved the map under a still pointer.
       fix.follow();
+      region.hover(node);
       if (node !== null && open && options.tool === 'tint' && options.tint === NEUTRAL_TINT)
         map.setMouse(mouseOf());
     },

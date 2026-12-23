@@ -44,6 +44,9 @@ export interface SelectInputDeps {
 }
 
 export interface SelectInput {
+  /** The node under the pointer, told as the view moves too and while the tool is put away, so its ghost
+   *  shows where a click lands. A press keeps the node it was dragged to, where its release lands. */
+  hover(node: Tile | null): void;
   /** Takes back a drag the pointer still holds, as leaving the tool does. */
   cancel(): void;
   dispose(): void;
@@ -177,6 +180,9 @@ export function createSelectInput(deps: SelectInputDeps): SelectInput {
     { signal, capture: true },
   );
   return {
+    hover(node) {
+      if (drag === null) deps.hovered(node);
+    },
     cancel: () => end(false),
     dispose() {
       end(false);
