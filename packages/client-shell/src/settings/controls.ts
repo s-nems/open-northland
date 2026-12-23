@@ -112,7 +112,6 @@ export function settingsHeading(label: string): HTMLHeadingElement {
 
 export interface SettingRowOptions {
   readonly tip?: string;
-  readonly soon?: { readonly badge: string; readonly tip: string };
 }
 
 export function settingRow(label: string, control: HTMLElement, options?: SettingRowOptions): HTMLDivElement {
@@ -123,18 +122,6 @@ export function settingRow(label: string, control: HTMLElement, options?: Settin
   name.textContent = label;
   row.append(name, control);
   if (options?.tip !== undefined) row.dataset.tip = options.tip;
-  const soon = options?.soon;
-  if (soon !== undefined) {
-    row.classList.add('is-coming-soon');
-    row.dataset.tip = soon.tip;
-    const badge = document.createElement('span');
-    badge.className = 'main-menu__badge';
-    badge.textContent = soon.badge;
-    name.append(badge);
-    for (const el of [control, ...control.querySelectorAll('button, input')]) {
-      if (el instanceof HTMLButtonElement || el instanceof HTMLInputElement) el.disabled = true;
-    }
-  }
   return row;
 }
 
