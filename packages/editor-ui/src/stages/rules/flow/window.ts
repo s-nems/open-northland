@@ -252,6 +252,8 @@ export function createFlowWindow(deps: FlowWindowDeps): FlowWindow {
   };
   /** Esc in the window, one layer per press; false leaves the window to close. */
   function answerEscape(event: KeyboardEvent, made: FloatingWindow): boolean {
+    // An input method's Esc drops its candidates, and the field keeps the keyboard.
+    if (event.isComposing) return true;
     const step = flowEscape({
       popover: deps.form.popover() || (holder?.plan() !== null && deps.plan().popover()),
       typing: isTypingTarget(event.target),
