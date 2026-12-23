@@ -433,6 +433,7 @@ export function createCameraController(
     setBindings: (next) => {
       activeBindings = next;
       held.clear();
+      heldNumpad.clear();
     },
     jumpTo: (next) => {
       cam = clampCam(onLevel(next));
@@ -565,6 +566,7 @@ export function createCameraController(
     },
     dispose: () => {
       dragging = false;
+      if (spaceHeld) setSpaceHeld(false);
       dragCapture.dispose();
       canvas.removeEventListener('mousedown', onMouseDown);
       window.removeEventListener('mousemove', onMouseMove);
