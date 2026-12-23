@@ -20,16 +20,15 @@ import {
   THREAT_STAND_DOWN_MARGIN_NODES,
   threatWatchNodes,
 } from '../../../ai-shared/military/defence/index.js';
-import { spokenFor } from '../../../ai-shared/military/errand.js';
+import { stanceOrder } from '../../../ai-shared/military/stance.js';
 import { anchorNodeOf } from '../../../ai-shared/node-geometry.js';
 import type { SystemContext } from '../../../context.js';
 import { houseNationOf, MILITARY_MODE } from '../../../readviews/index.js';
-import { entityNode } from '../../../spatial/nodes.js';
 import { playerSeesNode } from '../../../vision/gates.js';
 import { computerProfileOf } from '../../difficulty.js';
 import { WAVE_MIN_SOLDIERS } from '../muster.js';
 import { unitPoints } from '../points.js';
-import { bandCentre, gatheredAt, homeOf, isAlive, walkTo } from './band.js';
+import { bandCentre, gatheredAt, homeOf, isAlive, readyAtHome, walkTo } from './band.js';
 import { enter, NEVER_READY, type OperationEnv, type OperationHandler } from './lifecycle.js';
 import {
   believedEnemyTowers,
@@ -270,11 +269,7 @@ function step(env: OperationEnv, op: RaidOperation): readonly PlayerCommand[] {
 /** The stance orders that hand the band's men back to the seat in {@link RAID_HOME_STANCE}: a man the
  *  muster passes over as spoken for would otherwise stay passive at home. */
 function homeStance(world: World, members: readonly Entity[]): PlayerCommand[] {
-  return members.flatMap((e): PlayerCommand[] =>
-    world.tryGet(e, Stance)?.mode === RAID_HOME_STANCE
-      ? []
-      : [{ kind: 'setStance', entity: e, mode: RAID_HOME_STANCE }],
-  );
+  return members.flatMap((e) => stanceOrder(world, e, RAID_HOME_STANCE));
 }
 
 /** Where the band's current leg ends: the next flank waypoint, else the target. */
@@ -293,10 +288,7 @@ function legEnd(op: RaidOperation): HalfCellNode {
 function open(env: OperationEnv, free: readonly Entity[], id: number) {
   const { world, ctx, terrain, seat, home, orders } = env;
   if (!orders.raidsAllowed || ctx.tick < raidsFromTick(world, seat)) return null;
-  const land = terrain.componentOf(home);
-  const ready = free.filter(
-    (e) => !spokenFor(world, e) && terrain.componentOf(entityNode(world, terrain, e)) === land,
-  );
+  const ready = readyAtHome(env, free);
   const size = Math.min(RAID_BAND_MEN, ready.length - RAID_HOME_FLOOR_MEN);
   if (size < RAID_MIN_MEN || !moduleBeatDue(ctx.tick, seat, RAID_LOOK_EVERY_DECISIONS)) return null;
   const pick = pickRaidTarget(world, ctx, terrain, seat, home);
@@ -328,13 +320,13 @@ function open(env: OperationEnv, free: readonly Entity[], id: number) {
     struck: [],
     killed: 0,
   };
-  const commands: PlayerCommand[] = [];
-  for (const e of members) {
-    if (world.tryGet(e, Stance)?.mode !== RAID_STANCE)
-      commands.push({ kind: 'setStance', entity: e, mode: RAID_STANCE });
-  }
-  commands.push(...walkBand(env, members, homeOf(env), false));
-  return { op, commands };
+  return {
+    op,
+    commands: [
+      ...members.flatMap((e) => stanceOrder(world, e, RAID_STANCE)),
+      ...walkBand(env, members, homeOf(env), false),
+    ],
+  };
 }
 
 /** The first tick `seat` may raid: its peace end, or its difficulty's first wave if later. */

@@ -41,7 +41,7 @@ const CATAPULT_REACH_NODES = 60;
 
 /** The longest drive toward a goal beyond {@link CATAPULT_REACH_NODES}: short enough that the target
  *  snap cannot carry the goal past that reach. */
-export const VEHICLE_HOP_NODES = CATAPULT_REACH_NODES - VEHICLE_TARGET_SNAP_RADIUS;
+const VEHICLE_HOP_NODES = CATAPULT_REACH_NODES - VEHICLE_TARGET_SNAP_RADIUS;
 
 /** A catapult and the man in its commander seat, aboard or still walking to its door. */
 export interface CrewedCatapult {
@@ -196,8 +196,7 @@ function spacedFrom(node: HalfCellNode, taken: readonly HalfCellNode[]): boolean
 
 /**
  * Send each idle crewed catapult standing beyond its own scan ({@link VEHICLE_SCAN_RADIUS_POINTS}) of the
- * `raider` at him on an attack-move, in hops past {@link CATAPULT_REACH_NODES}; one within its scan
- * answers him on its own. The raid is at the settlement's buildings, which bounds the drive, and
+ * `raider` at him on an attack-move; one within its scan answers him on its own. The raid is at the settlement's buildings, which bounds the drive, and
  * {@link parkingOrders} brings it home once the raid is over.
  */
 function raidOrders(
@@ -215,10 +214,24 @@ function raidOrders(
     if (world.has(vehicle, VehicleDrive) || continentOf(terrain, at) !== raider.component) continue;
     // One still ordered at a house nothing fells looks at no one, however near.
     if (state.attack === null && hexDistance(at, goal) <= VEHICLE_SCAN_RADIUS_POINTS) continue;
-    const hop = hexDistance(at, goal) > VEHICLE_HOP_NODES ? towardNode(at, goal, VEHICLE_HOP_NODES) : goal;
-    if (state.stance !== 'attack') commands.push({ kind: 'setVehicleStance', vehicle, stance: 'attack' });
-    commands.push({ kind: 'moveVehicle', vehicle, x: hop.hx, y: hop.hy, attackMove: true });
+    commands.push(...attackDrive(world, vehicle, at, goal));
   }
+  return commands;
+}
+
+/** The orders that send `vehicle`, standing at `at`, to `goal` on an attack-move, on the attack stance first.
+ *  A goal past its reach is reached in hops ({@link VEHICLE_HOP_NODES}), each ordered on a later decision. */
+export function attackDrive(
+  world: World,
+  vehicle: Entity,
+  at: HalfCellNode,
+  goal: HalfCellNode,
+): PlayerCommand[] {
+  const hop = hexDistance(at, goal) > VEHICLE_HOP_NODES ? towardNode(at, goal, VEHICLE_HOP_NODES) : goal;
+  const commands: PlayerCommand[] = [];
+  if (world.get(vehicle, Vehicle).stance !== 'attack')
+    commands.push({ kind: 'setVehicleStance', vehicle, stance: 'attack' });
+  commands.push({ kind: 'moveVehicle', vehicle, x: hop.hx, y: hop.hy, attackMove: true });
   return commands;
 }
 

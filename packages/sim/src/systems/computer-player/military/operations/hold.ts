@@ -1,24 +1,22 @@
 import {
   type HoldOperation,
   type OperationEndReason,
-  Stance,
   seatPeaceEndTick,
 } from '../../../../components/index.js';
 import type { PlayerCommand } from '../../../../core/commands/index.js';
 import { TICKS_PER_SECOND } from '../../../../core/loop.js';
 import type { Entity, World } from '../../../../ecs/world.js';
 import { moduleBeatDue } from '../../../ai-shared/cadence.js';
-import { spokenFor } from '../../../ai-shared/military/errand.js';
+import { stanceOrder } from '../../../ai-shared/military/stance.js';
 import { isTravelling } from '../../../movement/nav-state.js';
 import { MILITARY_MODE } from '../../../readviews/index.js';
-import { entityNode } from '../../../spatial/nodes.js';
 import { computerProfileOf, type Share } from '../../difficulty.js';
 import type { IntentArea } from '../../knowledge/map-intent/index.js';
 import type { HoldTuning } from '../../strategy/military.js';
 import { militaryDeadlineTick } from '../deadline.js';
 import { WAVE_MIN_SOLDIERS } from '../muster.js';
 import { unitPoints } from '../points.js';
-import { gatheredAt, homeOf, walkTo } from './band.js';
+import { gatheredAt, homeOf, readyAtHome, walkTo } from './band.js';
 import { believedAreaDefence, friendHoldsArea, holdAreaOf, insideArea, postOf } from './hold-area.js';
 import { enter, type OperationEnv, type OperationHandler } from './lifecycle.js';
 import { nodeOfEntity } from './raid-target.js';
@@ -72,11 +70,8 @@ function areaOf(op: HoldOperation): IntentArea {
 
 /** The free men on the door's land, on no errand, past the home floor: strongest first, then by id. */
 function spareMen(env: OperationEnv, free: readonly Entity[]): Entity[] {
-  const { world, terrain, home } = env;
-  const land = terrain.componentOf(home);
-  const ready = free.filter(
-    (e) => !spokenFor(world, e) && terrain.componentOf(entityNode(world, terrain, e)) === land,
-  );
+  const { world } = env;
+  const ready = readyAtHome(env, free);
   return ready
     .map((e) => ({ e, points: unitPoints(world, env.ctx, e) }))
     .sort((a, b) => b.points - a.points || a.e - b.e)
@@ -109,12 +104,7 @@ function sharedMen(spare: number, tuning: HoldTuning): number {
 }
 
 function stanceOrders(world: World, men: readonly Entity[]): PlayerCommand[] {
-  const commands: PlayerCommand[] = [];
-  for (const e of men) {
-    if (world.tryGet(e, Stance)?.mode !== MILITARY_MODE.ATTACK)
-      commands.push({ kind: 'setStance', entity: e, mode: MILITARY_MODE.ATTACK });
-  }
-  return commands;
+  return men.flatMap((e) => stanceOrder(world, e, MILITARY_MODE.ATTACK));
 }
 
 /** Turn the band home for `reason`. */

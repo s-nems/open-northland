@@ -2,7 +2,9 @@ import { Health, Person } from '../../../../components/index.js';
 import type { PlayerCommand } from '../../../../core/commands/index.js';
 import type { Entity, World } from '../../../../ecs/world.js';
 import { type HalfCellNode, nodeManhattan } from '../../../../nav/halfcell.js';
+import { spokenFor } from '../../../ai-shared/military/errand.js';
 import { isTravelling } from '../../../movement/nav-state.js';
+import { entityNode } from '../../../spatial/nodes.js';
 import type { OperationEnv } from './lifecycle.js';
 import { nodeOfEntity } from './raid-target.js';
 
@@ -11,6 +13,14 @@ import { nodeOfEntity } from './raid-target.js';
 
 export function isAlive(world: World, e: Entity): boolean {
   return world.has(e, Person) && (world.tryGet(e, Health)?.hitpoints ?? 0) > 0;
+}
+
+/** The men of `free` on no errand and on the ground of the seat's door, whom an operation may take. */
+export function readyAtHome({ world, terrain, home }: OperationEnv, free: readonly Entity[]): Entity[] {
+  const land = terrain.componentOf(home);
+  return free.filter(
+    (e) => !spokenFor(world, e) && terrain.componentOf(entityNode(world, terrain, e)) === land,
+  );
 }
 
 /** The integer-mean node of the band. */

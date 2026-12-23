@@ -14,13 +14,13 @@ import {
   Owner,
   Position,
   Rider,
-  Stance,
   wearsArmor,
 } from '../../components/index.js';
 import type { PlayerCommand } from '../../core/commands/index.js';
 import type { Entity, World } from '../../ecs/world.js';
 import { type HalfCellNode, nodeOfPosition } from '../../nav/halfcell.js';
 import type { TerrainGraph } from '../../nav/terrain/index.js';
+import { stanceOrder } from '../ai-shared/military/stance.js';
 import { ownedSettlers } from '../ai-shared/seat-roster.js';
 import type { SystemContext } from '../context.js';
 import { houseFootprintOf, translatedCells } from '../footprint/geometry.js';
@@ -248,7 +248,7 @@ function keepMembers(
     kept++;
     if (record.task !== lead) {
       record.task = lead;
-      commands.push(...stanceOrder(world, record.entity, stanceOf(def)));
+      commands.push(...taskStanceOrder(world, record.entity, stanceOf(def)));
     }
     record.onDefault = false;
   }
@@ -309,7 +309,7 @@ function takeSoldiers(
     band.push(record);
     if (groupOf(defs, [group], record) === null) {
       record.task = lead;
-      commands.push(...stanceOrder(world, record.entity, stanceOf(leadDef)));
+      commands.push(...taskStanceOrder(world, record.entity, stanceOf(leadDef)));
     }
     record.onDefault = false;
   }
@@ -318,10 +318,8 @@ function takeSoldiers(
 
 /** A stance order, unless the man already holds that stance or the script named no real one. The
  *  guard stance is issued on arrival instead, since this build anchors it where the man stands. */
-function stanceOrder(world: World, e: Entity, mode: number): PlayerCommand[] {
-  if (!isMilitaryMode(mode) || mode === DEFEND_STANCE) return [];
-  if (world.tryGet(e, Stance)?.mode === mode) return [];
-  return [{ kind: 'setStance', entity: e, mode }];
+function taskStanceOrder(world: World, e: Entity, mode: number): PlayerCommand[] {
+  return !isMilitaryMode(mode) || mode === DEFEND_STANCE ? [] : stanceOrder(world, e, mode);
 }
 
 /**
@@ -470,9 +468,7 @@ function holdPost(
   const at = pointOf(world, e);
   const d = hexDistanceBetween(at.hx, at.hy, post.hx, post.hy);
   if (d > DEFEND_SLACK && d >= Math.floor(post.range / 2)) return attackMove(terrain, e, post);
-  const stance = world.tryGet(e, Stance);
-  if (stance?.mode === DEFEND_STANCE) return [];
-  return [{ kind: 'setStance', entity: e, mode: DEFEND_STANCE }];
+  return stanceOrder(world, e, DEFEND_STANCE);
 }
 
 /** An attack-move onto the point, clamped to the map, so the man fights what he meets on the way. */

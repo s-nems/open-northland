@@ -1,9 +1,10 @@
-import { MoveGoal, PlayerOrder, Stance } from '../../../components/index.js';
+import { MoveGoal, PlayerOrder } from '../../../components/index.js';
 import type { PlayerCommand } from '../../../core/commands/index.js';
 import type { Entity, World } from '../../../ecs/world.js';
 import type { NodeId, TerrainGraph } from '../../../nav/terrain/index.js';
 import type { WeaponMix } from '../../ai-shared/military/census.js';
 import { spokenFor } from '../../ai-shared/military/errand.js';
+import { stanceOrder } from '../../ai-shared/military/stance.js';
 import type { ContentContext } from '../../context.js';
 import { dynamicBlockOverlay } from '../../footprint/index.js';
 import { isTravelling } from '../../movement/nav-state.js';
@@ -102,9 +103,7 @@ export function marchOrders(
   const commands: PlayerCommand[] = [];
   const reachable = terrain.componentOf(objective);
   for (const e of units) {
-    if (world.tryGet(e, Stance)?.mode !== MILITARY_MODE.ATTACK) {
-      commands.push({ kind: 'setStance', entity: e, mode: MILITARY_MODE.ATTACK });
-    }
+    commands.push(...stanceOrder(world, e, MILITARY_MODE.ATTACK));
     const at = entityNode(world, terrain, e);
     if (manhattan(terrain, at, objective) <= ASSAULT_RING_RADIUS_NODES) continue;
     const { x, y } = terrain.coordsOf(ringSpot(terrain, objective, ASSAULT_SPOTS, e, reachable));
@@ -234,10 +233,7 @@ export function gatherAt(
   let placed = 0;
   for (const e of units) {
     if (terrain.componentOf(entityNode(world, terrain, e)) !== reachable) continue;
-    const restance: PlayerCommand[] =
-      world.tryGet(e, Stance)?.mode === MILITARY_MODE.ATTACK
-        ? []
-        : [{ kind: 'setStance', entity: e, mode: MILITARY_MODE.ATTACK }];
+    const restance = stanceOrder(world, e, MILITARY_MODE.ATTACK);
     if (formedUpAt(world, terrain, e, rally)) {
       commands.push(...restance);
       continue;
