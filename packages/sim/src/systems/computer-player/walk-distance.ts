@@ -154,6 +154,16 @@ class WalkCosts {
     return page;
   }
 
+  /** Take a walk of `cost` to `node` when none as cheap is held there, and say whether it was taken. A
+   *  settled slot lies below every cost, so nothing lowers it. */
+  lower(node: NodeId, cost: Fixed): boolean {
+    const page = this.page(node);
+    const at = node & COST_PAGE_MASK;
+    if ((page[at] ?? UNREACHED_COST) <= cost) return false;
+    page[at] = cost;
+    return true;
+  }
+
   settledCost(node: NodeId): Fixed | undefined {
     const slot = this.pageAt(node >> COST_PAGE_SHIFT)?.[node & COST_PAGE_MASK];
     return slot !== undefined && slot < 0 ? slotCost(slot) : undefined;
@@ -286,14 +296,8 @@ export class WalkFlood implements WalkDistances {
       terrain.stepsInto(next, blocked, steps);
       for (let i = 0; i < steps.length; i++) {
         const stepNode = steps.nodeAt(i);
-        const candidate = costs.page(stepNode);
-        const offset = stepNode & COST_PAGE_MASK;
-        const held = candidate[offset] ?? UNREACHED_COST;
-        if (held < 0) continue;
         const stepCost = fx.add(cost, steps.costAt(i));
-        if (held <= stepCost) continue;
-        candidate[offset] = stepCost;
-        frontier.push(stepCost, stepNode);
+        if (costs.lower(stepNode, stepCost)) frontier.push(stepCost, stepNode);
       }
       if (next === node) return cost;
     }
@@ -341,14 +345,8 @@ export class WalkFlood implements WalkDistances {
         const stepNode = steps.nodeAt(i);
         // The flood settled it at its least cost: no walk on from here improves it.
         if (flooded.slot(stepNode) < 0) continue;
-        const candidate = costs.page(stepNode);
-        const offset = stepNode & COST_PAGE_MASK;
-        const held = candidate[offset] ?? UNREACHED_COST;
-        if (held < 0) continue;
         const stepCost = fx.add(cost, steps.costAt(i));
-        if (held <= stepCost) continue;
-        candidate[offset] = stepCost;
-        frontier.push(fx.add(stepCost, aim(stepNode)), stepNode);
+        if (costs.lower(stepNode, stepCost)) frontier.push(fx.add(stepCost, aim(stepNode)), stepNode);
       }
     }
     return false;
@@ -692,14 +690,8 @@ class DirectedWalk implements WalkDistances {
       terrain.stepsInto(next, blocked, steps);
       for (let i = 0; i < steps.length; i++) {
         const stepNode = steps.nodeAt(i);
-        const candidate = costs.page(stepNode);
-        const offset = stepNode & COST_PAGE_MASK;
-        const held = candidate[offset] ?? UNREACHED_COST;
-        if (held < 0) continue;
         const stepCost = fx.add(cost, steps.costAt(i));
-        if (held <= stepCost) continue;
-        candidate[offset] = stepCost;
-        frontier.push(fx.add(stepCost, this.aim(stepNode)), stepNode);
+        if (costs.lower(stepNode, stepCost)) frontier.push(fx.add(stepCost, this.aim(stepNode)), stepNode);
       }
       if (next === node) return cost;
     }
