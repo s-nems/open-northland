@@ -38,6 +38,8 @@ export class RelayState {
   welcomed = false;
   /** The relay's build as its last `welcome` named it; null when it named none. */
   relayBuild: string | null = null;
+  /** The short name of the relay when it is an official one, as its last `welcome` said. */
+  officialRelay: string | null = null;
   rooms: readonly RoomSummary[] = [];
   /** The ranked rooms of the other official relays. */
   remoteRooms: readonly RemoteRoom[] = [];
@@ -93,6 +95,7 @@ export class RelayState {
         this.nick = message.nick;
         this.welcomed = true;
         this.relayBuild = message.build ?? null;
+        this.officialRelay = message.relay ?? null;
         this.offersRanked = message.ranked === true;
         break;
       case 'rooms':

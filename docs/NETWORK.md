@@ -50,9 +50,10 @@ The relay checks only that shape and leaves out a `hello` flag of another, so `h
 version; a client draws the codes its flag set has and nothing for others. A member keeps the flag it joined its room with, as it keeps its nick. The online players of `presence`,
 `hallChat` and `chat` lines and room members carry that `flag` beside the nick, left out likewise; a
 client that knows no flags ignores the field.
-The relay answers `welcome { protocol, nick, build?, ranked? }`, `build` being its `RELAY_BUILD` when set and
-`ranked` true while it takes [ranked rooms](#ranked-rooms), or, speaking another version, `error { reason: { code: "protocolUnsupported", client, relay, build? } }`
-and a close. `hello`, `welcome` and `error` keep their shapes across versions, so a mismatch reads the
+The relay answers `welcome { protocol, nick, build?, relay?, ranked? }`, `build` being its `RELAY_BUILD` when
+set, `relay` the short name of an official relay, which [tickets](#entering) are made for, and `ranked` true
+while it takes [ranked rooms](#ranked-rooms), or, speaking another version,
+`error { reason: { code: "protocolUnsupported", client, relay, build? } }` and a close. `hello`, `welcome` and `error` keep their shapes across versions, so a mismatch reads the
 same on any pair; a client that predates `build` ignores it. The protocol only goes up, so the lower
 number is the older release, and the client names its own version beside the relay's `build`. A connection without `hello` within `HELLO_TIMEOUT_MS` is closed, and the host closes a socket with
 no incoming transport data, a pong included, for `SILENT_SOCKET_MS`; the token may return on a new socket.

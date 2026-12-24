@@ -108,6 +108,10 @@ export class RelayLobby {
     return this.state.relayBuild;
   }
 
+  get officialRelay(): string | null {
+    return this.state.officialRelay;
+  }
+
   attach(send: (message: ClientMessage) => void): void {
     this.send = send;
   }

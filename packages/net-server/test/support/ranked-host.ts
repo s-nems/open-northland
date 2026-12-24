@@ -37,6 +37,7 @@ export function standing(name: string, change: Partial<RankedStanding> = {}): Ra
 /** The outside of ranked play with every answer in the test's hands. Its tickets read `<name>.<number>`
  *  and are good once. */
 export class FakeRankedHost implements RankedHost {
+  readonly relay = 'eu';
   current: RankedSettings | null = RANKED_SETTINGS;
   readonly stakesAsked: (readonly [AccountId, AccountId])[] = [];
   readonly matches: RankedMatch[] = [];

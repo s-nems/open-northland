@@ -122,6 +122,10 @@ describe('an official relay', () => {
     expect(link.host.reachable()).toBe(true);
   });
 
+  it('is named to the players as the accounts server knows it', () => {
+    expect(s.introduce(TOKEN_C, 'Celina').last('welcome')).toMatchObject({ relay: 'eu' });
+  });
+
   it('shares its rooms and its hall with the other relays', async () => {
     const { a, roomId } = pairedRoom({}, s);
     await until(() => expect(server.syncs.at(-1)?.rooms.map(({ id }) => id)).toEqual([roomId]));

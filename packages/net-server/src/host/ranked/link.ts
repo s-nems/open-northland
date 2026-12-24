@@ -84,6 +84,7 @@ export function openRankedLink(
   const stakes = new Stakes(api, (known) => relay().rankedStakes(known), log);
   return {
     host: {
+      relay: config.id,
       settings: () => sync.settings,
       reachable: () => sync.reachable,
       verifyTicket: (ticket) => tickets.take(ticket),

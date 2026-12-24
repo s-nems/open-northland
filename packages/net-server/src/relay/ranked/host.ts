@@ -80,6 +80,8 @@ export interface RankedSettlement {
  * `stakes` and `rankedResult` for `ended`.
  */
 export interface RankedHost {
+  /** The short name the accounts server knows this relay by, which a ticket has to be made for. */
+  readonly relay: string;
   /** Null while ranked play is closed or the accounts server was never reached. The same object until
    *  something in it changes. */
   readonly settings: () => RankedSettings | null;

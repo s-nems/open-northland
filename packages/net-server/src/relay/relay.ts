@@ -161,6 +161,8 @@ export class Relay {
   private readonly log: RelayLog;
   private readonly maxRooms: number;
   private readonly build: { readonly build?: string };
+  /** What an official relay is called. */
+  private readonly official: { readonly relay?: string };
   private readonly hostStatus: () => Readonly<Record<string, unknown>>;
   private readonly hall: Hall;
   private readonly hallSaid: (line: HallChatLine) => void;
@@ -197,6 +199,7 @@ export class Relay {
     this.maxRooms = options.maxRooms ?? DEFAULT_MAX_ROOMS;
     const build = options.build ?? null;
     this.build = build === null ? {} : { build: parseRelayBuild(build, 'build') };
+    this.official = options.ranked == null ? {} : { relay: options.ranked.relay };
     this.hostStatus = options.hostStatus ?? (() => ({}));
     this.hall = new Hall(options.hall ?? null, options.hallChanged ?? (() => undefined));
     this.hallSaid = options.hallSaid ?? (() => undefined);
@@ -683,6 +686,7 @@ export class Relay {
       protocol: PROTOCOL_VERSION,
       nick: client.nick,
       ...this.build,
+      ...this.official,
       ...this.offersRanked(),
     });
   }

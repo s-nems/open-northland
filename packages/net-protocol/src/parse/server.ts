@@ -119,6 +119,7 @@ export function parseServerMessage(
         protocol: asCount(raw.protocol, 'welcome.protocol'),
         nick: parseNick(raw.nick, 'welcome.nick'),
         ...(raw.build === undefined ? {} : { build: parseRelayBuild(raw.build, 'welcome.build') }),
+        ...(raw.relay === undefined ? {} : { relay: parseRelayId(raw.relay, 'welcome.relay') }),
         ...parseOffersRanked(raw.ranked, 'welcome.ranked'),
       };
     case 'rooms':

@@ -457,13 +457,14 @@ export type ServerMessage =
       readonly frames: readonly WireFrame[];
     }
   | { readonly kind: 'ended'; readonly tick: number; readonly hash: string }
-  /** `build` names the relay's build when its operator gave it one; `ranked` says the relay takes ranked
-   *  rooms right now. */
+  /** `build` names the relay's build when its operator gave it one; `relay` is the short name of an official
+   *  relay, which a ticket is asked for; `ranked` says the relay takes ranked rooms right now. */
   | {
       readonly kind: 'welcome';
       readonly protocol: number;
       readonly nick: string;
       readonly build?: string;
+      readonly relay?: string;
       readonly ranked?: true;
     }
   /** Every room; pushed to a client outside a room when it arrives there and whenever the list changes.

@@ -47,6 +47,7 @@ function stateOf(view: RelayClient | RelayState) {
     nick: view.nick,
     welcomed: view.welcomed,
     relayBuild: view.relayBuild,
+    officialRelay: view.officialRelay,
     rooms: view.rooms,
     remoteRooms: view.remoteRooms,
     offersRanked: view.offersRanked,

@@ -120,6 +120,9 @@ export class RelayClientMirror implements RelayClientView {
   get relayBuild(): string | null {
     return this.state.relayBuild;
   }
+  get officialRelay(): string | null {
+    return this.state.officialRelay;
+  }
   get session(): GameSession | null {
     return this.state.session;
   }
