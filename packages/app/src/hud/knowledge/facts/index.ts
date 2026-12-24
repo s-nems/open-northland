@@ -1,6 +1,7 @@
 import type { KnowledgeBase } from '@open-northland/world-view/knowledge/model';
 import { AIM_FACTS, COMBAT_FACTS, FIGHT_FACTS, WALL_FACTS, WEAPON_FACTS } from './combat.js';
 import { HEALTH_FACTS, LIFE_FACTS, NEED_FACTS } from './life.js';
+import { RANKED_FACTS } from './ranked.js';
 import { durationText, type Fact, formatFactNumber } from './reader.js';
 import { BUILD_TABLE_FACTS, CART_LOAD_FACTS, TOOL_FACTS, WALK_FACTS, WORK_FACTS } from './work.js';
 import { WORLD_FACTS } from './world.js';
@@ -21,6 +22,7 @@ export const FACTS: Readonly<Record<string, Fact>> = {
   ...TOOL_FACTS,
   ...CART_LOAD_FACTS,
   ...FIGHT_FACTS,
+  ...RANKED_FACTS,
 };
 
 export function factText(name: string, base: KnowledgeBase): string | undefined {

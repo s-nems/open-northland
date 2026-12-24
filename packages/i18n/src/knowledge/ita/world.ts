@@ -855,5 +855,112 @@ export const WORLD: ArticleGroup = {
       ],
       see: ['article:workshops', 'article:family', 'article:needs'],
     },
+    {
+      id: 'ranked',
+      name: 'Partite classificate',
+      lead: 'Una partita uno contro uno per i punti nella tabella della stagione. Si gioca sui server ufficiali e serve un account.',
+      blocks: [
+        { h: 'Come iniziare' },
+        {
+          steps: [
+            'Apri la schermata multiplayer e accedi, oppure crea un account. Per le partite normali non serve.',
+            'Crea una stanza di tipo «Classificata» o entra in una della lista. Queste stanze sono visibili ai giocatori di tutti i server ufficiali, e anche la chat è in comune: lì potete accordarvi per una partita.',
+            'Segna la tua nazione, una o più di una.',
+            'Segnala che sei pronto. La partita inizia quando lo sono entrambi i giocatori.',
+          ],
+        },
+        { p: 'Per giocare con una persona precisa, imposta una password per la stanza e comunicagliela.' },
+        { h: 'Mappa e nazione' },
+        {
+          list: [
+            "«Mappa casuale»: quando siete entrambi pronti, ognuno scarta in segreto le mappe su cui non vuole giocare, poi se ne estrae una tra le altre. Nessuno saprà che cosa ha scartato l'avversario.",
+            'Mappa scelta: chi ha creato la stanza la prende tra le mappe classificate, e nessuno scarta nulla.',
+            "Nazione: se ne hai segnate diverse, se ne estrae una. L'avversario la vede solo all'inizio della partita e prima vede soltanto che hai scelto.",
+            'Chi inizia in quale punto della mappa si decide sempre per sorteggio.',
+          ],
+        },
+        { h: 'Che cosa è fisso' },
+        {
+          list: [
+            'Il server decide le mappe classificate, le nazioni, quante mappe puoi scartare, la velocità e la durata della «Tregua iniziale». Può cambiarle anche durante una stagione. Che cosa vale adesso lo mostra la stanza.',
+            'È la partita standard, senza impostazioni modificate: [[article:match-rules|Regole della partita]].',
+            'Non ci sono osservatori né salvataggi, e nessuno può cambiare la velocità.',
+            'Gli altri posti per giocatori sulla mappa restano vuoti.',
+          ],
+        },
+        { h: 'Come si vince' },
+        {
+          p: "Sconfiggi l'avversario: perde chi resta senza uomini adulti. Alcune mappe hanno anche un obiettivo proprio, e vince chi lo raggiunge per primo. Vedi l'obiettivo prima dell'inizio e poi sotto «Obiettivi della missione».",
+        },
+        {
+          p: 'Il primo esito chiude la partita per entrambi i giocatori. Non ci sono pareggi né limiti di tempo. Dopo potete giocare la «Rivincita», se la volete entrambi.',
+        },
+        { h: 'Pause' },
+        {
+          p: 'Ogni giocatore ha {{ranked.pauses}} pause a partita. Una pausa dura quanto volete, e ognuno di voi può terminarla. La partita riparte {{ranked.resumeSeconds}} s dopo, e fino ad allora gli ordini non funzionano.',
+        },
+        { h: 'Uscire e perdere la connessione' },
+        {
+          table: {
+            head: ['Che cosa succede', 'Risultato'],
+            rows: [
+              ['Abbandoni la partita o esci', 'Perdi'],
+              [
+                'Lo fai nei primi {{ranked.earlyExitMinutes}} min',
+                "Nessun risultato e punti invariati, ma il profilo conta l'uscita anticipata",
+              ],
+              [
+                'Perdi la connessione',
+                "La partita ti aspetta per {{ranked.awaySeconds}} s. Poi l'avversario può prendersi la vittoria o continuare ad aspettare",
+              ],
+              [
+                'La perdi nei primi {{ranked.earlyExitMinutes}} min e non torni in tempo',
+                "Lo stesso di un'uscita anticipata",
+              ],
+              ['Perdete entrambi la connessione nello stesso momento e nessuno torna', 'Nessun risultato'],
+              ['Il server si ferma durante la partita', 'Nessun risultato'],
+            ],
+            foot: "Sono minuti e secondi reali, non il tempo sull'orologio della partita.",
+          },
+        },
+        {
+          p: "Questi {{ranked.awaySeconds}} s devono bastare per tutta la partita. Li consuma ogni assenza, e anche un computer che non riesce proprio a stare al passo con il gioco. Tornano a poco a poco mentre la partita va avanti. Se l'avversario non sceglie nulla, vince dopo {{ranked.claimMinutes}} min. Finché non ha la vittoria, puoi tornare e continuare a giocare.",
+        },
+        { h: 'Punti' },
+        {
+          list: [
+            'Tutti iniziano una stagione con {{ranked.startPoints}} punti e ottengono un posto nella tabella con la prima partita conclusa.',
+            'Una vittoria contro un giocatore più forte dà più punti di una contro uno più debole, e una sconfitta contro uno più debole costa di più. Prima della partita la stanza mostra quanto puoi guadagnare e perdere.',
+            'Le prime partite ti spostano di più. In seguito i cambiamenti sono più piccoli.',
+            'Se in una settimana giochi spesso con la stessa persona, ogni partita in più conta meno, ma qualcosa conta sempre.',
+            'Se non giochi, non perdi punti.',
+          ],
+        },
+        { h: 'Stagioni' },
+        {
+          p: 'Una stagione dura finché il gestore non inizia la successiva. Allora tutti ripartono con lo stesso numero di punti. Una partita appartiene alla stagione in cui è iniziata.',
+        },
+        {
+          p: 'Le stagioni passate restano. Nella finestra «Classifica» puoi sceglierne una e vederne la tabella e le partite. I migliori conservano una medaglia nel profilo.',
+        },
+        { h: 'Che cosa vedono gli altri' },
+        {
+          p: 'Tutti possono vedere il nome del tuo account, i tuoi punti, i tuoi posti e le tue partite classificate. Anche i replay sono pubblici, con la chat della stanza e della partita. Nessuno vede quali mappe scarti.',
+        },
+        {
+          p: "Se elimini l'account, le tue partite restano sotto il nome «Giocatore eliminato», e ciò che hai scritto sparisce dai replay pubblici.",
+        },
+        { h: 'Replay e segnalazioni' },
+        {
+          list: [
+            'Nella pagina di una partita trovi «Guarda il replay». Un replay funziona solo nella versione del gioco in cui la partita è stata giocata.',
+            "Accanto c'è «Segnala giocatore», per imbrogli, un risultato concordato, insulti o un nome offensivo. Prima devi accedere.",
+            'Il gestore può annullare una partita scorretta e ritirarne i punti.',
+            'Se le partite dei due giocatori non coincidono più, il server verifica il risultato con la registrazione, e i punti arrivano dopo.',
+          ],
+        },
+      ],
+      see: ['article:goals', 'article:match-rules', 'article:diplomacy'],
+    },
   ],
 };

@@ -823,5 +823,112 @@ export const WORLD: ArticleGroup = {
       ],
       see: ['article:workshops', 'article:family', 'article:needs'],
     },
+    {
+      id: 'ranked',
+      name: 'Ranked Games',
+      lead: "A match of one player against another for points in the season's table. It is played on the official servers and needs an account.",
+      blocks: [
+        { h: 'How to start' },
+        {
+          steps: [
+            'Open the multiplayer screen and sign in, or create an account. Ordinary games need none.',
+            'Create a room of the kind "Ranked", or join one from the list. Players on all official servers see these rooms and share one chat, so you can arrange a game there.',
+            'Mark your nation, one or several.',
+            'Get ready. The match starts once both players are.',
+          ],
+        },
+        { p: 'To play a particular person, set a room password and give it to them.' },
+        { h: 'Map and nation' },
+        {
+          list: [
+            '"Random map": when you are both ready, each of you secretly strikes out maps you would rather not play, then one of the others is drawn. Nobody learns what the opponent struck out.',
+            "A chosen map: the room's creator picks it from the ranked maps, and nobody strikes anything out.",
+            'Nation: of several marked ones, one is drawn. Your opponent sees it only when the match starts, and before that only that you have chosen.',
+            'Who starts where on the map is always drawn.',
+          ],
+        },
+        { h: 'What is fixed' },
+        {
+          list: [
+            'The server decides the ranked maps, the nations, how many maps you may strike out, the speed and the length of "Peace time". It can change them during a season too; the room shows what applies now.',
+            'It is the standard game, with no settings changed: [[article:match-rules|Match Rules]].',
+            'There are no observers and no saves, and nobody can change the speed.',
+            'The other player seats on the map stay empty.',
+          ],
+        },
+        { h: 'How to win' },
+        {
+          p: 'Defeat your opponent: a player with no adult man left loses. Some maps also have a goal of their own, and whoever reaches it first wins. You see the goal before the start, and later under "Mission objectives".',
+        },
+        {
+          p: 'The first decision ends the match for both players. There are no draws and no time limit. Afterwards you can play a "Rematch" if you both want one.',
+        },
+        { h: 'Pauses' },
+        {
+          p: 'Each player has {{ranked.pauses}} pauses in a match. A pause lasts as long as you like, and either of you can end it. The game runs on {{ranked.resumeSeconds}} s later, and until then orders do not work.',
+        },
+        { h: 'Leaving and losing the connection' },
+        {
+          table: {
+            head: ['What happens', 'Result'],
+            rows: [
+              ['You give up or leave the match', 'You lose'],
+              [
+                'You do so in the first {{ranked.earlyExitMinutes}} min',
+                'No result and no change of points, but your profile counts the early exit',
+              ],
+              [
+                'You lose the connection',
+                'The game waits {{ranked.awaySeconds}} s for you. After that your opponent can take the win or keep waiting',
+              ],
+              [
+                'You lose it in the first {{ranked.earlyExitMinutes}} min and do not return in time',
+                'The same as an early exit',
+              ],
+              ['You both lose the connection at once and neither returns', 'No result'],
+              ['The server stops during the match', 'No result'],
+            ],
+            foot: 'These are real minutes and seconds, not the time on the match clock.',
+          },
+        },
+        {
+          p: 'Those {{ranked.awaySeconds}} s have to last the whole match. Every absence uses them up, and so does a computer that cannot keep up with the game at all. They slowly come back while the game runs. If your opponent chooses nothing, he wins after {{ranked.claimMinutes}} min. Until he has the win, you can return and play on.',
+        },
+        { h: 'Points' },
+        {
+          list: [
+            'Everyone starts a season with {{ranked.startPoints}} points and gets a place in the table with the first finished match.',
+            'A win over a stronger player gives more points than one over a weaker player, and a loss to a weaker one costs more. Before the match the room shows how much you can gain and lose.',
+            'Your first matches move you the most. Later changes are smaller.',
+            'If you often play the same person within a week, each further match counts for less, though never for nothing.',
+            'You lose no points by not playing.',
+          ],
+        },
+        { h: 'Seasons' },
+        {
+          p: 'A season lasts until the operator starts the next one. Then everyone begins again with the same number of points. A match belongs to the season it started in.',
+        },
+        {
+          p: 'Past seasons stay. Pick one in the "Ranking" window to see its table and matches. The best players keep a medal for it in their profile.',
+        },
+        { h: 'What others see' },
+        {
+          p: 'Everyone can see your account name, your points, your places and your ranked matches. Replays are public too, with the chat of the room and of the game. Nobody sees which maps you strike out.',
+        },
+        {
+          p: 'If you delete your account, your matches stay under the name "Deleted player", and what you wrote disappears from public replays.',
+        },
+        { h: 'Replays and reports' },
+        {
+          list: [
+            'A match\'s page has the "Watch replay" button. A replay runs only on the version of the game the match was played on.',
+            'Next to it is "Report player", for cheating, an arranged result, insults or an offensive name. You have to sign in first.',
+            'The operator can cancel an unfair match and take back its points.',
+            "If the two players' games drift apart, the server checks the result from the recording, and the points follow later.",
+          ],
+        },
+      ],
+      see: ['article:goals', 'article:match-rules', 'article:diplomacy'],
+    },
   ],
 };
