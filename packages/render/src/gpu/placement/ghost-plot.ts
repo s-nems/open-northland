@@ -83,8 +83,7 @@ const KEPT_OUTLINES = 64;
 const moved = (outline: Outline, u: number, v: number): Outline =>
   outline.map((loop) => loop.map((at) => ({ u: at.u + u, v: at.v + v })));
 
-/** The outline {@link plotOutlines} walks round `cells`, its loops from whichever vertex they started at on
- *  the node where a body of this shape was first held. */
+/** The outline {@link plotOutlines} walks round `cells`. */
 export function heldOutline(cells: readonly PlacementOverlayCell[]): Outline {
   const [first] = cells;
   if (first === undefined) return [];

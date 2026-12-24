@@ -385,8 +385,8 @@ function plotIslands(plots: readonly ConstructionPlotFrame[]): ConstructionPlotF
  * frame of {@link nodeSquareCentre}, where a node diamond is an axis-aligned square - so the union
  * becomes unit grid squares whose rectilinear boundary is walked exactly. Loops
  * wind with the region on the left (holes wind opposite); at a corner-pinch vertex the walk prefers the
- * left turn, so loops never self-cross. Deterministic: squares and edges are visited in sorted-key order,
- * so the outlines do not depend on the caller's cell order.
+ * left turn, so loops never self-cross. Deterministic: the walks start from the least vertices in turn,
+ * so the outlines depend neither on the caller's cell order nor on where the plots stand.
  */
 export function plotOutlines(
   plots: readonly Pick<ConstructionPlotFrame, 'cells'>[],
@@ -417,7 +417,7 @@ export function plotOutlines(
     }
     dirs[dir] = true;
   };
-  for (const key of [...squares].sort()) {
+  for (const key of squares) {
     const [a = 0, b = 0] = key.split(',').map(Number);
     if (!squares.has(`${a},${b - 1}`)) addEdge(a, b, 0); // bottom: (a,b) → (a+1,b)
     if (!squares.has(`${a + 1},${b}`)) addEdge(a + 1, b, 1); // right: (a+1,b) → (a+1,b+1)
@@ -427,11 +427,15 @@ export function plotOutlines(
 
   // 3. Chain edges into loops, merging collinear runs.
   const loops: { u: number; v: number }[][] = [];
-  for (const [startKey, startDirs] of [...edges.entries()].sort(([x], [y]) => (x < y ? -1 : 1))) {
+  const starts = [...edges].map(([key, dirs]) => {
+    const [u = 0, v = 0] = key.split(',').map(Number);
+    return { u, v, dirs };
+  });
+  for (const start of starts.sort((x, y) => x.u - y.u || x.v - y.v)) {
     for (let startDir = 0; startDir < 4; startDir++) {
-      if (!startDirs[startDir]) continue;
+      if (!start.dirs[startDir]) continue;
       const loop: { u: number; v: number }[] = [];
-      let [u = 0, v = 0] = startKey.split(',').map(Number);
+      let { u, v } = start;
       let dir = startDir;
       for (;;) {
         const dirs = edges.get(`${u},${v}`);
