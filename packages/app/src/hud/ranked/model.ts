@@ -246,7 +246,8 @@ export function rankedResult(session: MatchSession, nick: string): RankedResultM
     .sort((a, b) => Number(b === nick) - Number(a === nick))
     .flatMap((who) => row(who) ?? []);
   const note =
-    changes.length > 0
+    // The sentence of a match the relay left to the check says as much itself.
+    changes.length > 0 || decided.reason === 'review'
       ? null
       : verdict === 'checking'
         ? copy.review

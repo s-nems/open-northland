@@ -124,9 +124,10 @@ describe('the result of a ranked match', () => {
       rankedResult(
         rankedSession({ decided: { ...decided, winner: null, reason }, result: { matchId: 'm1', state } }),
         'Ania',
-      )?.verdict;
-    expect(of('aborted', 'unrated')).toBe('noResult');
-    expect(of('review', 'review')).toBe('checking');
+      );
+    expect(of('aborted', 'unrated')?.verdict).toBe('noResult');
+    // Its sentence tells of the check, so no note repeats it.
+    expect(of('review', 'review')).toMatchObject({ verdict: 'checking', note: null });
     expect(rankedResult(rankedSession(), 'Ania')).toBeNull();
   });
 });
