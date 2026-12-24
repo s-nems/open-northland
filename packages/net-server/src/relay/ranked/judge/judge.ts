@@ -1,60 +1,26 @@
-import type { RankedReason, WaitReason } from '@open-northland/net-protocol';
+import type { RankedReason, RecordedFaultKind, WaitReason } from '@open-northland/net-protocol';
 import { sameResult } from '../../game/match-end.js';
 import type { MatchResult } from '../../game/referee.js';
 import {
   AUTO_CLAIM_MS,
   COUNTDOWN_MS,
+  DESERTED_AFTER_MS,
   EARLY_EXIT_MS,
   LONE_REPORT_MS,
   LOST_TOGETHER_MS,
   MAX_STEP_MS,
+  WORLD_OWED_MS,
 } from './limits.js';
-import { type EndReport, JudgedPlayer } from './player.js';
-
-/** Where a player stands as the clock is polled. */
-export interface Standing {
-  /** Why the clock has to wait for the player; null when it need not. */
-  readonly waitedFor: WaitReason | null;
-  readonly ackedTick: number;
-}
-
-/** Seats stand for the players here. */
-export interface Verdict {
-  readonly winner: number | null;
-  readonly reason: RankedReason;
-  /** The end the players' worlds reached; null for a match that ended another way. */
-  readonly result: MatchResult | null;
-  /** The relay cannot vouch for the result: the match has to be run again from its recording. */
-  readonly review: boolean;
-  /** Who walked out of an `aborted` match. */
-  readonly exit: number | null;
-}
-
-export type JudgeRefusal =
-  | 'gameNotStarted'
-  | 'gamePaused'
-  | 'pausesSpent'
-  | 'winNotOffered'
-  | 'matchDecided'
-  | 'resultAlreadyReported';
-
-export interface CountdownNotice {
-  readonly kind: 'countdown';
-  readonly ms: number;
-  readonly cause: 'start' | 'resume';
-}
-
-export interface AbsenceNotice {
-  readonly kind: 'absence';
-  readonly seat: number;
-  readonly allowanceMs: number;
-  readonly claimable: boolean;
-  readonly autoClaimMs: number | null;
-  /** It ends the match without a result. */
-  readonly early: boolean;
-}
-
-export type JudgeNotice = CountdownNotice | AbsenceNotice;
+import { type Absence, type EndReport, JudgedPlayer } from './player.js';
+import type {
+  AbsenceNotice,
+  CountdownNotice,
+  JudgeNotice,
+  JudgeRecord,
+  JudgeRefusal,
+  Standing,
+  Verdict,
+} from './rulings.js';
 
 /**
  * The rules of a ranked match between two players, from the moment their games start loading to the
@@ -65,6 +31,7 @@ export type JudgeNotice = CountdownNotice | AbsenceNotice;
 export class Judge {
   private readonly players: readonly [JudgedPlayer, JudgedPlayer];
   private notices: JudgeNotice[] = [];
+  private records: JudgeRecord[] = [];
   private decided: Verdict | null = null;
   /** The judge's time: the poll times without the gaps longer than `MAX_STEP_MS`. */
   private time = 0;
@@ -74,12 +41,12 @@ export class Judge {
   private paused = false;
   /** What the clock has yet to be counted down to. */
   private due: CountdownNotice['cause'] | null = 'start';
-  /** What is left of the running countdown. */
+  /** What is left of the countdown; null before it begins. */
   private countdownMs: number | null = null;
-  /** How long a lone report has waited for a player who had the chance to make another. */
-  private loneMs = 0;
-  /** The worlds differed once, so what one of them says cannot stand alone. */
-  private worldsDiffered = false;
+  /** A player dropped out of the countdown, which goes on once that one is back. */
+  private countdownStands = false;
+  /** The countdown as the players were last told it. */
+  private countdownToldMs = 0;
   private needsReview = false;
   /** Per seat, the absence as the players were last told of it. */
   private readonly told = new Map<number, string>();
@@ -93,13 +60,9 @@ export class Judge {
     return this.decided;
   }
 
-  /** The clock waits for both players, but not for one whose world is done: the other's then runs to the
-   *  same end, or past it. */
+  /** Also while it only crawls for a slow computer. */
   get clockRuns(): boolean {
-    if (!this.takesOrders) return false;
-    return this.players.every(
-      ({ report, absence, givenUp }) => report !== null || (absence === null && givenUp === null),
-    );
+    return this.takesOrders && !this.players.some((player) => this.holdsClock(player));
   }
 
   /** The countdown to the clock's first tick is over. */
@@ -132,11 +95,24 @@ export class Judge {
     return startedAt === null ? EARLY_EXIT_MS : Math.max(0, Math.ceil(startedAt + EARLY_EXIT_MS - this.time));
   }
 
+  /** The clock is held to a crawl for the player's computer, which the players are told like a wait. */
+  slowsClock(seat: number): boolean {
+    const player = this.player(seat);
+    return player.absence?.crawls === true && this.isAnnounced(player);
+  }
+
   /** What there is to tell since the last call. */
   takeNotices(): readonly JudgeNotice[] {
     const { notices } = this;
     this.notices = [];
     return notices;
+  }
+
+  /** What there is for the recording since the last call, in the order it happened. */
+  takeRecords(): readonly JudgeRecord[] {
+    const { records } = this;
+    this.records = [];
+    return records;
   }
 
   /** What a player who lost its view of the match has to be told again. A countdown that has not moved
@@ -146,7 +122,7 @@ export class Judge {
     if (this.decided !== null) return notices;
     for (const player of this.players) if (this.isAnnounced(player)) notices.push(this.absenceNotice(player));
     const { due, countdownMs } = this;
-    if (due !== null && countdownMs !== null && countdownMs < COUNTDOWN_MS) {
+    if (due !== null && countdownMs !== null && !this.countdownStands && countdownMs < this.countdownToldMs) {
       notices.push({ kind: 'countdown', ms: Math.ceil(countdownMs), cause: due });
     }
     return notices;
@@ -171,11 +147,11 @@ export class Judge {
     if (!this.started) return 'gameNotStarted';
     if (this.paused) return null;
     // Whoever keeps the match waiting cannot stop the time that costs.
-    if (player.absence !== null || player.givenUp !== null) return 'gamePaused';
+    if (this.holdsClock(player)) return 'gamePaused';
     if (player.pausesLeft === 0) return 'pausesSpent';
     player.pausesLeft--;
     this.paused = true;
-    this.countdownMs = null;
+    this.endCountdown();
     return null;
   }
 
@@ -205,7 +181,7 @@ export class Judge {
     if (this.decided !== null) return 'matchDecided';
     const absent = this.opponent(this.player(seat));
     if (absent.absence === null || absent.absence.ranOut === null) return 'winNotOffered';
-    this.forfeit(absent, 'absent');
+    this.loseByAbsence(absent);
     return null;
   }
 
@@ -219,26 +195,52 @@ export class Judge {
     return null;
   }
 
-  /** A player's world reached the end of the match. The first word of a player stands. */
-  report(seat: number, report: EndReport): JudgeRefusal | null {
+  /** A player's world reached the end of the match. Its first word stands until it is refuted and the
+   *  player goes on itself. */
+  report(seat: number, end: EndReport): JudgeRefusal | null {
     if (this.decided !== null) return null;
     const player = this.player(seat);
-    if (player.report !== null) return sameReport(player.report, report) ? null : 'resultAlreadyReported';
-    player.report = report;
+    player.ackedTick = end.tick;
+    this.weighReports();
+    if (player.report !== null) return sameEnd(player.report.end, end) ? null : 'resultAlreadyReported';
+    player.report = { end, stoodMs: 0, refuted: false };
+    const { tick: of, hash, winner, by } = end;
+    this.records.push({ kind: 'report', seat, of, hash, winner, by });
     this.settle();
     return null;
   }
 
-  /** The player's world differed from the other's: what it reported says nothing. */
-  diverged(seat: number): void {
-    this.player(seat).report = null;
-    this.worldsDiffered = true;
+  /** The player's world differed from the other's on `tick`: what it reported says nothing. */
+  diverged(seat: number, tick: number): void {
+    const player = this.player(seat);
+    player.report = null;
+    player.differedOn = tick;
+    player.wantsWorld = true;
     this.needsReview = true;
   }
 
-  /** A player goes on in a world the other one's client sent, which the relay cannot check. */
-  restored(): void {
+  /** The relay handed the player a copy that a client sent and nobody can check. */
+  restored(seat: number, { from, tick }: { readonly from: number; readonly tick: number }): void {
+    const player = this.player(seat);
+    player.copy = { from, tick, mends: player.wantsWorld || player.copy?.mends === true };
+    player.wantsWorld = false;
     this.needsReview = true;
+    this.records.push({ kind: 'copy', from, to: seat, of: tick, state: 'sent' });
+  }
+
+  /** The loads of these players stood still before the clock ran, and the match is given up for it. */
+  stalled(seats: readonly number[]): void {
+    if (this.started) return;
+    const [seat, another] = seats;
+    this.decide(null, 'aborted', {
+      exit: seat === undefined || another !== undefined ? null : this.player(seat),
+    });
+  }
+
+  /** The fresh worlds of the two do not stand on the same tick, so one client lies about its own and there
+   *  is no match. Which one, the relay cannot tell. */
+  builtApart(): void {
+    if (!this.started) this.decide(null, 'aborted');
   }
 
   /** The match ends here for a reason outside it: the relay stops, or the room cannot go on. */
@@ -253,33 +255,56 @@ export class Judge {
   private pass(elapsed: number): void {
     const from = this.time;
     this.time += elapsed;
-    if (this.loneReportWaits()) this.loneMs += elapsed;
     if (this.paused) return;
-    if (this.countdownMs !== null) this.countdownMs -= elapsed;
+    if (this.countdownMs !== null && !this.countdownStands) this.countdownMs -= elapsed;
     const running = this.clockRuns;
     for (const player of this.players) {
-      if (running) {
-        player.refill(elapsed);
-        continue;
-      }
-      const { absence } = player;
-      if (absence === null || !this.spends(player)) continue;
-      if (absence.ranOut !== null && !absence.opponentWaits) absence.unansweredMs += elapsed;
-      player.spend(elapsed, from);
+      const { report, absence } = player;
+      if (report !== null && running && (report.refuted || this.gotTo(this.opponent(player), report.end)))
+        report.stoodMs += elapsed;
+      if (absence === null || this.isExcused(player)) {
+        if (running) player.refill(elapsed);
+      } else if (absence.crawls ? running : this.isOwed(player)) player.spend(elapsed, from);
     }
   }
 
-  /** A world being replaced waits for the opponent's copy: its time stands while nobody is there to
-   *  send one. */
-  private spends(player: JudgedPlayer): boolean {
+  private gotTo(player: JudgedPlayer, { tick }: EndReport): boolean {
+    return player.ackedTick >= tick;
+  }
+
+  /** The time of an absent player runs. A world being replaced waits for the opponent's copy: its time
+   *  stands while nobody is there to send one. */
+  private isOwed(player: JudgedPlayer): boolean {
     return player.absence?.reason !== 'resync' || this.isThere(this.opponent(player));
+  }
+
+  /** The clock waits for the player. */
+  private holdsClock(player: JudgedPlayer): boolean {
+    const { absence, givenUp } = player;
+    return !this.isExcused(player) && (givenUp !== null || (absence !== null && !absence.crawls));
+  }
+
+  /** Nobody waits for a player whose world is done: the other's runs to the same end, or past it, and then
+   *  this one still stands where it ended. Unless the other one needs a copy of that world, or the player
+   *  went on past an end of its own before. */
+  private isExcused(player: JudgedPlayer): boolean {
+    const { report, absence, tookBack } = player;
+    if (report === null || tookBack || this.opponent(player).absence?.reason === 'resync') return false;
+    return !report.refuted || absence?.reason === 'slow';
   }
 
   private observe(player: JudgedPlayer, standing: Standing): void {
     player.ackedTick = standing.ackedTick;
-    // A first load may keep a slow machine from answering at all.
-    const loads = !this.started && standing.waitedFor === 'silent';
-    const waitedFor = loads ? 'loading' : standing.waitedFor;
+    const { copy } = player;
+    if (copy !== null && player.ackedTick > copy.tick) {
+      this.records.push({ kind: 'copy', from: copy.from, to: player.seat, of: copy.tick, state: 'run' });
+      player.copy = null;
+    }
+    // A first load may keep a slow machine from answering at all. A copy the client never got to run is a
+    // world still being replaced, and no time away.
+    const loads =
+      standing.waitedFor === 'silent' ? !this.started : standing.waitedFor === 'slow' && isStuck(player);
+    const waitedFor = loads ? 'loading' : (standing.waitedFor ?? (standing.crawls ? 'slow' : null));
     if (waitedFor === null) {
       player.absence = null;
       return;
@@ -288,56 +313,75 @@ export class Judge {
     if (player.absence === null && player.givenUp !== null) return;
     player.absence ??= {
       reason: waitedFor,
+      crawls: false,
       early: this.isEarly(),
       lostAt: null,
       ranOut: null,
       opponentWaits: false,
-      unansweredMs: 0,
+      owedMs: 0,
     };
-    player.absence.reason = waitedFor;
-    player.absence.lostAt = isLost(waitedFor) ? (player.absence.lostAt ?? this.time) : null;
+    const { absence } = player;
+    absence.reason = waitedFor;
+    absence.crawls = standing.waitedFor === null;
+    absence.lostAt = isLost(waitedFor) ? (absence.lostAt ?? this.time) : null;
+    if (waitedFor !== 'resync') absence.owedMs = 0;
   }
 
   private settle(): void {
-    if (this.decided !== null || this.judgeReports()) return;
-    if (this.judgeGivingUp() || this.judgeAbsences()) return;
+    if (this.decided !== null) return;
+    this.weighReports();
+    if (this.decided !== null) return;
+    if (this.judgeGivingUp() || this.judgeCopies() || this.judgeAbsences() || this.judgeLoneReport()) return;
     this.countDown();
     this.announceAbsences();
   }
 
-  /** Once a player's world reached the end, only the other's word is waited for: a leave or a drop of
-   *  either changes nothing about it. True while a report stands. */
-  private judgeReports(): boolean {
+  /** Refute a report a world went past, and settle on two. The other one's word does not take a report
+   *  back: an honest world stays at the end of a match, and acknowledging more costs a liar nothing. */
+  private weighReports(): void {
+    for (const player of this.players) {
+      const { report } = player;
+      if (report === null) continue;
+      const { tick } = report.end;
+      const goesOn = player.ackedTick > tick;
+      if (!report.refuted && (goesOn || this.opponent(player).ackedTick > tick)) {
+        report.refuted = true;
+        report.stoodMs = 0;
+        this.needsReview = true;
+        this.blame(player, 'reportRefuted', tick);
+      }
+      if (!goesOn) continue;
+      player.report = null;
+      player.tookBack = true;
+    }
     const [first, second] = this.players;
-    if (first.report !== null && second.report !== null) {
-      if (sameReport(first.report, second.report)) this.decideByReport(first.report);
-      else this.decide(null, 'review');
-      return true;
-    }
-    const reporter = first.report !== null ? first : second;
-    const other = this.opponent(reporter);
-    const { report } = reporter;
-    if (report === null) return false;
-    if (other.ackedTick > report.tick) {
-      // The other's world played on past that tick, so the match did not end there.
+    const [one, two] = [first.report?.end, second.report?.end];
+    if (one === undefined || two === undefined) return;
+    if (sameEnd(one, two)) this.decideByReport(one);
+    else {
       this.needsReview = true;
-      if (reporter.givenUp === null) this.decide(null, 'review');
-      else this.forfeit(reporter, reporter.givenUp.how, reporter.givenUp.early);
-    } else if (other.givenUp !== null || this.loneMs >= LONE_REPORT_MS) {
-      // Naming the other the winner is no lie worth telling, and one who gave up has lost either way.
-      if (other.givenUp === null && report.winner !== other.seat) this.needsReview = true;
-      if (this.worldsDiffered) this.decide(null, 'review');
-      else this.decideByReport(report);
+      // The loser's other details would only hide who won.
+      const winner = one.winner === two.winner ? this.playerIn(one.winner) : null;
+      this.decide(winner, winner?.report?.end.by ?? 'review');
     }
-    return true;
   }
 
-  /** The other player's world got to the reported end, or gets no further frames on its way there. */
-  private loneReportWaits(): boolean {
-    const [first, second] = this.players;
-    if ((first.report === null) === (second.report === null)) return false;
-    const [reporter, other] = first.report !== null ? [first, second] : [second, first];
-    return !this.clockRuns || other.ackedTick >= (reporter.report?.tick ?? 0);
+  /** A report counts once the other one had time to answer it, or stays in doubt when its sender does not
+   *  go on although the other world did. */
+  private judgeLoneReport(): boolean {
+    for (const player of this.players) {
+      const { report } = player;
+      if (report === null || report.stoodMs < LONE_REPORT_MS) continue;
+      const other = this.opponent(player);
+      if (report.refuted) this.decide(null, 'review');
+      else if (isStuck(other) && report.end.winner !== other.seat) this.leaveStuck(other);
+      else {
+        this.blame(other, 'reportWithheld', report.end.tick);
+        this.decideByWordOf(player, report.end);
+      }
+      return true;
+    }
+    return false;
   }
 
   private giveUp(player: JudgedPlayer, how: 'resigned' | 'left'): void {
@@ -345,26 +389,42 @@ export class Judge {
     // Nobody else may be left to end the pause, and it would hold the other's allowance for good.
     if (this.paused) this.resume();
     if (player.givenUp === null) {
-      player.givenUp = { how, early: player.absence?.early ?? this.isEarly() };
+      const { absence } = player;
+      // Whoever only slows the clock is there, and leaves at the time of the leave.
+      const early = absence === null || absence.crawls ? this.isEarly() : absence.early;
+      player.givenUp = { how, early };
       if (!this.started) {
-        this.decide(null, 'aborted', { exit: other.absence?.reason === 'gone' ? other : player });
+        this.decide(null, 'aborted', { exit: this.isDeserter(other) ? other : player });
         return;
       }
       // The other gave up first and only waited for this one's time to run out.
-      if (other.givenUp !== null && other.report === null && player.report === null) {
-        this.forfeit(player, how, player.givenUp.early);
+      if (other.givenUp !== null && other.word === null && player.word === null) {
+        this.forfeit(player, how, early);
         return;
       }
     }
     this.settle();
   }
 
+  private isDeserter({ absence }: JudgedPlayer): boolean {
+    return absence?.lostAt != null && this.time - absence.lostAt >= DESERTED_AFTER_MS;
+  }
+
   /** Whoever gives up loses to a player who is there. While the other one is away it is not yet clear
    *  who left whom: the match waits for that one to return or to run out of time. */
   private judgeGivingUp(): boolean {
     for (const player of this.players) {
-      if (player.givenUp === null || !this.isThere(this.opponent(player))) continue;
-      this.forfeit(player, player.givenUp.how, player.givenUp.early);
+      const { givenUp } = player;
+      if (givenUp === null) continue;
+      const other = this.opponent(player);
+      if (givenUp.early) {
+        // No report makes anything else of leaving in the first minutes.
+        if (other.word === null && !this.isThere(other)) continue;
+        this.forfeit(player, givenUp.how, true);
+      } else if (this.isExcused(player)) continue;
+      else if (other.word !== null) this.decideByReport(other.word);
+      else if (this.isThere(other)) this.forfeit(player, givenUp.how);
+      else continue;
       return true;
     }
     return false;
@@ -375,23 +435,61 @@ export class Judge {
     if (out === null || out.absence === null) return false;
     const { absence } = out;
     const other = this.opponent(out);
-    if (absence.ranOut?.reason === 'resync') {
-      // The opponent's copy never came or never fit, which is no fault of the one who waited for it.
-      this.decide(null, 'review');
-    } else if (this.lostTogether()) {
-      this.decide(null, 'absent');
-    } else if (absence.ranOut?.at === other.absence?.ranOut?.at) {
+    if (other.word !== null) this.judgeAbsenceFromEnd(out, other, other.word);
+    else if (this.lostTogether()) this.decide(null, 'absent');
+    else if (absence.ranOut?.at === other.absence?.ranOut?.at)
       this.decide(null, absence.early ? 'aborted' : 'absent');
-    } else if (absence.early) {
-      this.forfeit(out, 'absent', true);
-    } else if (other.givenUp !== null || absence.unansweredMs >= AUTO_CLAIM_MS) {
-      this.forfeit(out, 'absent');
-    } else if (!this.isThere(other) && (!absence.opponentWaits || other.absence?.ranOut != null)) {
-      this.forfeit(out, 'absent');
-    } else {
-      return false;
-    }
+    else if (
+      absence.early ||
+      other.givenUp !== null ||
+      out.unansweredMs >= AUTO_CLAIM_MS ||
+      (!this.isThere(other) && (!absence.opponentWaits || other.absence?.ranOut != null))
+    )
+      this.loseByAbsence(out);
+    else return false;
     return true;
+  }
+
+  /** The time to get and run a copy of the other's world is out. The opponent has no say in waiting on for a
+   *  world that came from it, or should have. */
+  private judgeCopies(): boolean {
+    for (const player of this.players) {
+      const { absence } = player;
+      if (absence?.ranOut?.reason === 'resync') this.judgeOwedWorld(player, absence);
+      else if (absence?.ranOut?.reason === 'loading' && isStuck(player)) this.leaveStuck(player);
+      else continue;
+      return true;
+    }
+    return false;
+  }
+
+  private judgeOwedWorld(waiting: JudgedPlayer, { owedMs, early }: Absence): void {
+    const other = this.opponent(waiting);
+    // Otherwise the other one sent every copy so far, and either of them may make the worlds differ.
+    const letDown = owedMs >= WORLD_OWED_MS && other.absence?.reason !== 'resync';
+    if (letDown) this.blame(other, 'worldWithheld', waiting.differedOn);
+    if (early) this.decide(null, 'aborted', { exit: letDown ? other : null });
+    else this.decide(letDown ? waiting : null, 'review');
+  }
+
+  /** The player did not come back to an end the other one reported. One who is there and won could claim
+   *  the win without the report. */
+  private judgeAbsenceFromEnd(out: JudgedPlayer, other: JudgedPlayer, word: EndReport): void {
+    const isHere = other.givenUp === null && other.absence?.lostAt == null;
+    if (out.absence?.early === true || (word.winner === other.seat && isHere)) this.loseByAbsence(out);
+    else this.decideByWordOf(other, word);
+  }
+
+  private loseByAbsence(out: JudgedPlayer): void {
+    if (out.absence?.early === true) this.decide(null, 'aborted', { exit: out });
+    else this.forfeit(out, 'absent');
+  }
+
+  /** The player is connected and stands where the other's copy put it. The relay cannot tell a copy that
+   *  does not fit from a player who refuses it. */
+  private leaveStuck(player: JudgedPlayer): void {
+    this.blame(player, 'worldUnused', player.copy?.tick ?? player.ackedTick);
+    this.decide(null, player.absence?.early === true ? 'aborted' : 'review');
   }
 
   /** The player whose allowance ran out first in an absence that still lasts. */
@@ -399,8 +497,8 @@ export class Judge {
     let first: JudgedPlayer | null = null;
     let firstAt = Number.POSITIVE_INFINITY;
     for (const player of this.players) {
-      const at = player.absence?.ranOut?.at ?? Number.POSITIVE_INFINITY;
-      if (at >= firstAt) continue;
+      const at = this.isExcused(player) ? null : player.absence?.ranOut?.at;
+      if (at == null || at >= firstAt) continue;
       first = player;
       firstAt = at;
     }
@@ -415,25 +513,34 @@ export class Judge {
     return a !== null && b !== null && Math.abs(a - b) <= LOST_TOGETHER_MS;
   }
 
-  /** A countdown needs both players: one who drops out of it stops it, and it begins again in full. */
+  /** A countdown needs both players: one who drops out of it stops it, and it goes on from there. To begin
+   *  it again would let one short silence after another put the clock off for ever. */
   private countDown(): void {
     if (this.due === null || this.paused) return;
-    if (this.players.some(({ absence }) => absence !== null)) {
-      this.countdownMs = null;
+    if (this.players.some((player) => this.holdsClock(player))) {
+      this.countdownStands = this.countdownMs !== null;
       return;
     }
-    if (this.countdownMs === null) {
-      this.countdownMs = COUNTDOWN_MS;
-      this.notices.push({ kind: 'countdown', ms: COUNTDOWN_MS, cause: this.due });
-      return;
+    if (this.countdownMs === null || this.countdownStands) {
+      this.countdownMs ??= COUNTDOWN_MS;
+      this.countdownStands = false;
+      if (this.countdownMs > 0) {
+        this.countdownToldMs = this.countdownMs;
+        this.notices.push({ kind: 'countdown', ms: Math.ceil(this.countdownMs), cause: this.due });
+      }
     }
     if (this.countdownMs > 0) return;
-    this.countdownMs = null;
+    this.endCountdown();
     if (this.due === 'start') {
       this.startedAt = this.time;
       for (const player of this.players) player.settleLoading();
     }
     this.due = null;
+  }
+
+  private endCountdown(): void {
+    this.countdownMs = null;
+    this.countdownStands = false;
   }
 
   private announceAbsences(): void {
@@ -450,12 +557,15 @@ export class Judge {
     }
   }
 
-  /** The start waits for every load without a word, and during a pause nobody's time runs. */
+  /** The start waits for every load without a word, and nobody's time runs during a pause, nor that of a
+   *  slow computer before the clock runs. */
   private isAnnounced(player: JudgedPlayer): boolean {
-    return player.absence !== null && this.started && !this.paused;
+    const { absence } = player;
+    if (absence === null || !this.started || this.paused || this.isExcused(player)) return false;
+    return !absence.crawls || this.due === null;
   }
 
-  private absenceNotice({ seat, absence, allowanceMs }: JudgedPlayer): AbsenceNotice {
+  private absenceNotice({ seat, absence, allowanceMs, unansweredMs }: JudgedPlayer): AbsenceNotice {
     const claimable = absence !== null && absence.ranOut !== null;
     return {
       kind: 'absence',
@@ -463,16 +573,17 @@ export class Judge {
       allowanceMs: Math.ceil(allowanceMs),
       claimable,
       autoClaimMs:
-        claimable && !absence.opponentWaits
-          ? Math.max(0, Math.ceil(AUTO_CLAIM_MS - absence.unansweredMs))
-          : null,
+        claimable && !absence.opponentWaits ? Math.max(0, Math.ceil(AUTO_CLAIM_MS - unansweredMs)) : null,
       early: absence?.early === true,
     };
   }
 
-  /** Whether the player is at the match: also one whose world has to be replaced, and none who gave up. */
-  private isThere({ absence, givenUp }: JudgedPlayer): boolean {
-    return givenUp === null && (absence === null || absence.reason === 'resync');
+  /** Whether the player is at the match: also one whose world is done or has to be replaced, or whose
+   *  computer only slows the clock, and none who gave up. */
+  private isThere(player: JudgedPlayer): boolean {
+    const { absence, givenUp } = player;
+    if (givenUp !== null) return false;
+    return absence === null || absence.crawls || absence.reason === 'resync' || this.isExcused(player);
   }
 
   private isEarly(): boolean {
@@ -484,18 +595,28 @@ export class Judge {
     else this.decide(this.opponent(loser), loser.givenUp?.how ?? reason);
   }
 
-  private decideByReport(report: EndReport): void {
-    const winner = this.players.find(({ seat }) => seat === report.winner) ?? null;
-    this.decide(winner, report.by, { result: { tick: report.tick, hash: report.hash } });
+  /** Nobody confirmed the player's word. Naming the other the winner is no lie worth telling. */
+  private decideByWordOf(player: JudgedPlayer, word: EndReport): void {
+    if (word.winner !== this.opponent(player).seat) this.needsReview = true;
+    this.decideByReport(word);
+  }
+
+  private decideByReport({ winner, by, tick, hash }: EndReport): void {
+    this.decide(this.playerIn(winner), by, { result: { tick, hash } });
+  }
+
+  /** Note for the recording what speaks against the player. */
+  private blame(player: JudgedPlayer, what: RecordedFaultKind, of: number): void {
+    this.records.push({ kind: 'fault', seat: player.seat, what, of });
   }
 
   private decide(
     winner: JudgedPlayer | null,
     reason: RankedReason,
-    how: { readonly result?: MatchResult; readonly exit?: JudgedPlayer } = {},
+    how: { readonly result?: MatchResult; readonly exit?: JudgedPlayer | null } = {},
   ): void {
     if (this.decided !== null) return;
-    this.countdownMs = null;
+    this.endCountdown();
     this.decided = {
       winner: winner?.seat ?? null,
       reason,
@@ -505,9 +626,13 @@ export class Judge {
     };
   }
 
+  private playerIn(seat: number | null): JudgedPlayer | null {
+    return this.players.find((player) => player.seat === seat) ?? null;
+  }
+
   private player(seat: number): JudgedPlayer {
-    const player = this.players.find((other) => other.seat === seat);
-    if (player === undefined) throw new Error(`seat ${seat} plays no part in the match`);
+    const player = this.playerIn(seat);
+    if (player === null) throw new Error(`seat ${seat} plays no part in the match`);
     return player;
   }
 
@@ -517,11 +642,16 @@ export class Judge {
   }
 }
 
+/** The player was to go on from a copy of the other's world and has not. */
+function isStuck({ copy }: JudgedPlayer): boolean {
+  return copy?.mends === true;
+}
+
 /** Nothing is heard of the player, whatever became of the computer or the link. */
 function isLost(reason: WaitReason): boolean {
   return reason === 'gone' || reason === 'silent';
 }
 
-function sameReport(a: EndReport, b: EndReport): boolean {
+function sameEnd(a: EndReport, b: EndReport): boolean {
   return a.winner === b.winner && a.by === b.by && sameResult(a, b);
 }

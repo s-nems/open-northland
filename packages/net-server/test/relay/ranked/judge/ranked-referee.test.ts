@@ -1,5 +1,10 @@
 import { NO_RULE_OVERRIDES } from '@open-northland/lockstep';
-import { type PlayerWireEnvelope, type ServerMessage, TICK_MS } from '@open-northland/net-protocol';
+import {
+  MAX_REPORTED_TICK_MS,
+  type PlayerWireEnvelope,
+  type ServerMessage,
+  TICK_MS,
+} from '@open-northland/net-protocol';
 import { describe, expect, it } from 'vitest';
 import { Game } from '../../../../src/relay/game/game.js';
 import { createMember, type Member } from '../../../../src/relay/member.js';
@@ -7,6 +12,7 @@ import type { RankedMatch, RankedOutcome } from '../../../../src/relay/ranked/ho
 import { AWAY_ALLOWANCE_MS, COUNTDOWN_MS, EARLY_EXIT_MS } from '../../../../src/relay/ranked/judge/limits.js';
 import { RankedReferee } from '../../../../src/relay/ranked/judge/ranked-referee.js';
 import { SNAPSHOT_REFRESH_MS, SNAPSHOT_RETRY_MS } from '../../../../src/relay/snapshots/resync.js';
+import { SLOW_AT_ONCE_MS } from '../../../../src/relay/timing/governor.js';
 import { TEST_COMPATIBILITY } from '../../../support/compatibility.js';
 import { digest, TOKEN_A, TOKEN_B } from '../../../support/message-stage.js';
 
@@ -15,6 +21,11 @@ import { digest, TOKEN_A, TOKEN_B } from '../../../support/message-stage.js';
 const ANIA = 2;
 const BARTEK = 5;
 const HASH = '1234abcd';
+const SECOND_MS = 1000;
+/** As fast as ranked matches are played. */
+const RANKED_SPEED = 3;
+/** More lines of one kind than the recording takes about one player. */
+const MANY_LINES = 40;
 const DESCRIPTOR = { kind: 'loaded', tick: 0, world: 0 } as const;
 const ORDER: PlayerWireEnvelope = { v: 2, origin: 'player', player: ANIA, command: { kind: 'x' } };
 const MATCH: RankedMatch = {
@@ -50,6 +61,8 @@ class RankedTable {
     [this.a, 1],
     [this.b, 1],
   ]);
+  /** Whose client receives frames and acknowledges none. */
+  readonly idle = new Set<Member>();
   now = 0;
   private readonly members = new Map([
     [TOKEN_A, this.a],
@@ -61,10 +74,10 @@ class RankedTable {
   /** Fails the host at one of its parts. */
   fault: 'record' | 'ended' | null = null;
 
-  constructor() {
+  constructor(speed = 1) {
     let referee: RankedReferee | null = null;
     this.game = new Game(
-      1,
+      speed,
       this.members,
       // What Bartek hears; broadcasts reach both alike.
       (member, message) => {
@@ -126,6 +139,7 @@ class RankedTable {
   }
 
   private keepUp(member: Member): void {
+    if (this.idle.has(member)) return;
     const last = this.of('frame').at(-1)?.tick ?? 0;
     while (member.connected && member.loaded && member.outOfSync === null && member.ackedTick < last) {
       const word = digest(this.words.get(member) ?? 1);
@@ -305,6 +319,38 @@ describe('a game under the ranked referee', () => {
     expect(t.outcomes).toEqual([expect.objectContaining({ winner: 'acc-b', review: true })]);
   });
 
+  it('charges a player whose reported load holds the clock to a crawl', () => {
+    const t = underWay();
+    // One real lag, then every frame acknowledged in time, by a computer said to need a minute for each.
+    t.idle.add(t.a);
+    t.pass(SLOW_AT_ONCE_MS + 2 * SECOND_MS);
+    t.idle.clear();
+    t.a.load = { tickMs: MAX_REPORTED_TICK_MS, buffered: 0 };
+    t.pass(AWAY_ALLOWANCE_MS / 2);
+    expect(t.of('clock').at(-1)?.governed).toMatchObject({ nick: 'Ania', cause: 'load' });
+    expect(t.of('waiting').at(-1)?.for).toEqual([
+      { nick: 'Ania', reason: 'slow', voteAfterMs: expect.any(Number) },
+    ]);
+    expect(t.of('absence').at(-1)).toMatchObject({ nick: 'Ania', claimable: false });
+    const frames = t.of('frame').length;
+    t.pass(AWAY_ALLOWANCE_MS);
+    // The clock went on all the while: a better load would have ended it.
+    expect(t.of('frame').length).toBeGreaterThan(frames);
+    expect(t.referee.claimWin(t.b)).toBeNull();
+    expect(t.outcomes).toEqual([expect.objectContaining({ winner: 'acc-b', reason: 'absent' })]);
+  });
+
+  it('charges nobody for a computer that keeps the clock at normal speed or above', () => {
+    const t = new RankedTable(RANKED_SPEED).load().pass(COUNTDOWN_MS + TICK_MS + EARLY_EXIT_MS);
+    t.idle.add(t.a);
+    t.pass(SLOW_AT_ONCE_MS + SECOND_MS);
+    t.idle.clear();
+    t.a.load = { tickMs: TICK_MS / 2, buffered: 0 };
+    t.pass(SECOND_MS);
+    expect(t.of('clock').at(-1)?.governed?.speed).toBeGreaterThan(1);
+    expect(t.of('absence')).toEqual([]);
+  });
+
   it('outlives a host that fails to take the outcome', () => {
     const t = underWay();
     t.fault = 'ended';
@@ -349,6 +395,56 @@ describe('the recording of a ranked game', () => {
     expect(t.lines[2]).toMatchObject({ paused: true, by: 'Ania', tick: t.game.chatTick });
     expect(t.lines[3]).toMatchObject({ for: [{ nick: 'Ania', reason: 'gone' }] });
     expect(t.lines.at(-1)).toMatchObject({ hash: null, outcome: { winner: 'acc-b', reason: 'absent' } });
+  });
+
+  it('tells a re-run who said what of the worlds that differed, and whose copy was passed on', () => {
+    const t = underWay();
+    t.lines.length = 0;
+    t.words.set(t.b, 2);
+    t.pass(TICK_MS);
+    const [differed] = t.lines;
+    expect(differed).toEqual({
+      kind: 'divergence',
+      of: t.b.ackedTick,
+      reference: { seat: ANIA, digest: digest(1) },
+      other: { seat: BARTEK, digest: digest(2) },
+      at: t.now,
+      tick: t.game.chatTick,
+    });
+    t.pass(TICK_MS);
+    t.words.set(t.b, 1);
+    const tick = t.a.ackedTick;
+    t.game.blob(t.a, { type: 'snapshot', world: 0, tick, to: null, bytes: 'AAAA' }, t.now);
+    t.pass(2 * TICK_MS);
+    const copy = { kind: 'copy', from: ANIA, to: BARTEK, of: tick };
+    expect(t.lines.filter(({ kind }) => kind === 'copy')).toEqual([
+      expect.objectContaining({ ...copy, state: 'sent' }),
+      expect.objectContaining({ ...copy, state: 'run' }),
+    ]);
+  });
+
+  it('tells a re-run every end reported and how it fared, up to a limit', () => {
+    const t = underWay();
+    t.lines.length = 0;
+    const reports = 2 * MANY_LINES;
+    for (let told = 0; told < reports; told++) {
+      expect(t.finish(t.a, ANIA)).toBeNull();
+      t.pass(TICK_MS);
+    }
+    const of = expect.any(Number);
+    expect(t.lines[0]).toMatchObject({
+      kind: 'report',
+      seat: ANIA,
+      of,
+      hash: HASH,
+      winner: ANIA,
+      by: 'defeat',
+    });
+    expect(t.lines[1]).toMatchObject({ kind: 'fault', seat: ANIA, what: 'reportRefuted', of });
+    expect(t.lines[1]?.of).toBe(t.lines[0]?.of);
+    expect(t.lines.length).toBeLessThan(reports);
+    t.referee.resign(t.b);
+    expect(t.outcomes).toEqual([expect.objectContaining({ winner: 'acc-a', review: true, recorded: true })]);
   });
 
   it('that fails leaves the game running and is named with the outcome', () => {

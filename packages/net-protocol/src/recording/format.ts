@@ -86,7 +86,7 @@ export interface RecordedWait extends RecordedMoment {
 /** A line for whoever plays the game again to find out which player was wrong; the relay only saw that
  *  they did not agree. Players are named by seat, and `of` is the tick of the game the line is about,
  *  mostly one before the moment it was written. */
-interface RecordedEvidence extends RecordedMoment {
+interface EvidenceMoment extends RecordedMoment {
   readonly of: number;
 }
 
@@ -96,7 +96,7 @@ export interface SeatDigest {
 }
 
 /** Two worlds that should be one differed on the tick `of`, as each player's client acknowledged it. */
-export interface RecordedDivergence extends RecordedEvidence {
+export interface RecordedDivergence extends EvidenceMoment {
   readonly kind: 'divergence';
   /** The side the relay measured by, which says nothing about who was right. */
   readonly reference: SeatDigest;
@@ -105,7 +105,7 @@ export interface RecordedDivergence extends RecordedEvidence {
 }
 
 /** The relay handed a player the copy of a world standing at `of`. */
-export interface RecordedCopy extends RecordedEvidence {
+export interface RecordedCopy extends EvidenceMoment {
   readonly kind: 'copy';
   /** Who uploaded it; the receiver itself when the copy was its own earlier one. */
   readonly from: number;
@@ -115,7 +115,7 @@ export interface RecordedCopy extends RecordedEvidence {
 }
 
 /** A player's client says the match ended on the tick `of`. */
-export interface RecordedReport extends RecordedEvidence, DuelEnd {
+export interface RecordedReport extends EvidenceMoment, DuelEnd {
   readonly kind: 'report';
   readonly seat: number;
   /** The full state hash of the world there. */
@@ -135,11 +135,13 @@ export type RecordedFaultKind =
   | 'worldUnused';
 
 /** What the relay holds against a player. It proves nothing alone: the other one may have lied to it. */
-export interface RecordedFault extends RecordedEvidence {
+export interface RecordedFault extends EvidenceMoment {
   readonly kind: 'fault';
   readonly seat: number;
   readonly what: RecordedFaultKind;
 }
+
+export type RecordedEvidence = RecordedDivergence | RecordedCopy | RecordedReport | RecordedFault;
 
 /** What happened in the game; their ticks never go back. */
 export type RecordedEntry =
@@ -147,10 +149,7 @@ export type RecordedEntry =
   | RecordedChatLine
   | RecordedPause
   | RecordedWait
-  | RecordedDivergence
-  | RecordedCopy
-  | RecordedReport
-  | RecordedFault;
+  | RecordedEvidence;
 
 export interface RecordingFooter {
   readonly kind: 'footer';

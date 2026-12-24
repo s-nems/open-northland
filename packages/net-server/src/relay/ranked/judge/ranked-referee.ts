@@ -9,14 +9,17 @@ import {
 } from '@open-northland/net-protocol';
 import type { KickOutcome, PassedKick } from '../../game/kick-vote.js';
 import { isStaleReport, reportRefusal } from '../../game/match-end.js';
-import type { ClockWish, GameTable, MatchResult, Referee } from '../../game/referee.js';
+import type { ClockWish, Divergence, GameTable, MatchResult, Referee } from '../../game/referee.js';
 import { sameWait, type Waited } from '../../game/waiting.js';
 import { broadcast, type Member, type Refusal } from '../../member.js';
 import { faultFields } from '../../relay-log.js';
+import type { CachedSnapshot } from '../../snapshots/catch-up.js';
 import type { RankedHost, RankedMatch, RankedMatchPlayer, RankedOutcome } from '../host.js';
 import type { DecidedMatch } from '../results.js';
-import { Judge, type JudgeNotice, type JudgeRefusal, type Standing, type Verdict } from './judge.js';
+import { Judge } from './judge.js';
+import { CRAWL_BELOW_SPEED } from './limits.js';
 import { MatchRecording } from './match-recording.js';
+import type { JudgeNotice, JudgeRefusal, Standing, Verdict } from './rulings.js';
 
 type SeatedPlayer = RankedMatchPlayer & Pick<Member, 'token'>;
 
@@ -137,12 +140,26 @@ export class RankedReferee implements Referee {
       const member = this.table.members.get(token);
       if (member === undefined) continue;
       const waitedFor = waited.find((entry) => entry.token === token)?.reason ?? null;
-      standings.set(seat, { waitedFor, ackedTick: member.ackedTick });
+      standings.set(seat, { waitedFor, crawls: this.crawlsFor(member), ackedTick: member.ackedTick });
     }
     this.judge.advance(now, standings);
-    const told = !this.over && this.tellWaited(waited);
+    const told = !this.over && this.tellWaited([...waited, ...this.crawledFor()]);
     this.speak();
     return { told, held: !this.judge.clockRuns };
+  }
+
+  /** The governor slows the clock for a computer, whose speed the player's client alone reports. Below a
+   *  game's normal speed that would be a way to put a match off for nothing. */
+  private crawlsFor({ nick }: Member): boolean {
+    const { governed } = this.table.clock;
+    return governed !== null && governed.nick === nick && governed.speed < CRAWL_BELOW_SPEED;
+  }
+
+  /** The player the clock crawls for, as the clients hear of one it waits for. */
+  private crawledFor(): readonly Waited[] {
+    return this.players.flatMap(({ token, nick, seat }) =>
+      this.judge.slowsClock(seat) ? [{ token, nick, reason: 'slow' }] : [],
+    );
   }
 
   /** The match stands since its players were seated. */
@@ -188,20 +205,53 @@ export class RankedReferee implements Referee {
     for (const notice of this.judge.currentNotices()) deliver(member, this.messageOf(notice));
   }
 
-  builtApart(): void {}
+  builtApart(member: Member, tick: number): void {
+    const { nick } = member;
+    this.table.log('ranked worlds built apart', {
+      match: this.matchId,
+      nick,
+      tick,
+      first: this.table.clock.tick,
+    });
+    this.judge.builtApart();
+    this.speak();
+  }
+
+  /** These players' loads stood still for so long that the room closes. */
+  loadingStalled(members: readonly Member[]): void {
+    this.judge.stalled(
+      this.players.flatMap(({ token, seat }) => (members.some((each) => each.token === token) ? [seat] : [])),
+    );
+    this.speak();
+  }
 
   /** What a player reported stands: a link lost at the end of a match is no second thought. */
   worldDropped(): void {}
 
-  diverged(member: Member): void {
+  diverged(member: Member, { tick, digest, reference }: Divergence): void {
+    const measuredBy = this.players.find(({ nick }) => nick === reference.nick);
     this.act(member, (seat) => {
-      this.judge.diverged(seat);
+      if (measuredBy !== undefined) {
+        this.recording.evidence(seat, {
+          kind: 'divergence',
+          of: tick,
+          reference: { seat: measuredBy.seat, digest: reference.digest },
+          other: { seat, digest },
+          ...this.moment(),
+        });
+      }
+      this.judge.diverged(seat, tick);
       return null;
     });
   }
 
-  restored(): void {
-    this.judge.restored();
+  restored(member: Member, { from, tick }: Pick<CachedSnapshot, 'from' | 'tick'>): void {
+    const sender = this.players.find(({ nick }) => nick === from);
+    if (sender === undefined) throw new Error(`${from} plays no part in the match`);
+    this.act(member, (seat) => {
+      this.judge.restored(seat, { from: sender.seat, tick });
+      return null;
+    });
   }
 
   /** Nobody watches a ranked match: standing up is giving up. */
@@ -231,6 +281,8 @@ export class RankedReferee implements Referee {
 
   /** Pass on what the judge has said since the last time, the verdict last. */
   private speak(): void {
+    for (const seen of this.judge.takeRecords())
+      this.recording.evidence(seen.kind === 'copy' ? seen.to : seen.seat, { ...seen, ...this.moment() });
     for (const notice of this.judge.takeNotices()) this.broadcast(this.messageOf(notice));
     const { verdict } = this.judge;
     if (verdict === null || this.concluded) return;

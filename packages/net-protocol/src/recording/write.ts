@@ -2,12 +2,9 @@ import type { ChatLine, WireFrame } from '../messages.js';
 import {
   RECORDING_FORMAT,
   RECORDING_VERSION,
-  type RecordedCopy,
-  type RecordedDivergence,
   type RecordedEntry,
-  type RecordedFault,
+  type RecordedEvidence,
   type RecordedPause,
-  type RecordedReport,
   type RecordedWait,
   type RecordingFooter,
   type RecordingHeader,
@@ -59,7 +56,7 @@ export class RecordingWriter {
   }
 
   /** What the relay saw of a disagreement between the players' worlds. */
-  evidence(seen: RecordedDivergence | RecordedCopy | RecordedReport | RecordedFault): void {
+  evidence(seen: RecordedEvidence): void {
     this.line(seen);
   }
 
