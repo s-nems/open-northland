@@ -1147,7 +1147,8 @@ the second player comes in, a rematch room included, and again for every room be
 season and when the server has told what a match of either player came to. A ticket holds across a season's start.
 
 **Matches.** The start goes out once the players have their seats, the recording and the result once the match is over, in
-any order. A match belongs to the relay that started it. `outcome` is the judge's
+any order: a result does not wait for a recording that several tries did not get through. A match belongs to the relay
+that started it. `outcome` is the judge's
 `{ winner, reason, tick, hash, review, exit, recorded }`; the answer's `state` is `rated` with both changes,
 `review` while the points wait for a re-run, or `unrated`. A match missing from its relay's `live` for 5 minutes
 ends without a result (`server`), so a dead relay blocks neither its players nor the end of a season. A relay that

@@ -250,9 +250,10 @@ describe('the queue of ranked matches', () => {
     expect(told).toContainEqual(['m1', { state: 'unrated', changes: [] }]);
   });
 
-  it('does not hold the points back for a recording the server cannot take, but for a match to run again', async () => {
+  it('holds the result back for no recording the server cannot take, and sends that one later', async () => {
     server.refusals = { recording: REFUSAL('later') };
     const queue = open();
+    // One to run again waits for its recording at the server, where it blocks neither player.
     play(queue, 'review');
     queue.ended(match('review'), { ...WON, review: true });
     play(queue, 'plain');
@@ -260,14 +261,15 @@ describe('the queue of ranked matches', () => {
     await until(queue, () => {
       time.ms += RETRY_FIRST_MS;
       expect(told).toContainEqual(['plain', RATED]);
+      expect(told).toContainEqual(['review', RATED]);
     });
-    expect(told).not.toContainEqual(['review', RATED]);
+    expect(queue.live()).toEqual(['review', 'plain']);
     server.refusals = {};
     await until(queue, () => {
       time.ms += RETRY_LONGEST_MS;
-      expect(told).toContainEqual(['review', RATED]);
+      expect(queue.live()).toEqual([]);
     });
-    await until(queue, () => expect(queue.live()).toEqual([]));
+    expect(server.order.slice(-2)).toEqual(['recording', 'recording']);
   });
 
   it('deletes what was delivered a day later, not before', async () => {

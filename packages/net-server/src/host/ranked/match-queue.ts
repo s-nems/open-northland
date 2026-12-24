@@ -20,8 +20,9 @@ export const RECORDING_FLUSH_MS = 3000;
 /** The pause after a delivery that failed, doubled by each further one up to the longest. */
 export const RETRY_FIRST_MS = 2000;
 export const RETRY_LONGEST_MS = 5 * MS_PER_MINUTE;
-/** A result waits for its recording this many failures long. Then it goes ahead: the points of two players
- *  should not hang on a file somebody's proxy finds too large. */
+/** A result waits for its recording this many failures long. Then it goes ahead: two players should not hang on
+ *  a file somebody's proxy finds too large. One to be run again waits for the recording at the server, which
+ *  takes it at any time, and holds up no other match of theirs there. */
 const RECORDING_PATIENCE = 4;
 /** How long a match the server has taken stays, for an operator who wants to look at it. */
 export const DELIVERED_KEPT_MS = MS_PER_DAY;
@@ -283,9 +284,7 @@ export class MatchQueue {
     if (result === null) return null;
     const recordingWaits = recordingBytes !== null && !taken.includes('recording');
     const resultWaits = !taken.includes('result');
-    // A match to be run again cannot do without its recording.
-    const patient = result.outcome.review || failures < RECORDING_PATIENCE;
-    if (recordingWaits && (patient || !resultWaits)) return 'recording';
+    if (recordingWaits && (failures < RECORDING_PATIENCE || !resultWaits)) return 'recording';
     return resultWaits ? 'result' : null;
   }
 
