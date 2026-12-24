@@ -1,5 +1,6 @@
+import { rankedRepeatWeight } from '@open-northland/data';
 import { describe, expect, it } from 'vitest';
-import { afterGame, NEWCOMER, repeatWeight, rested } from '../../src/ranked/rating.js';
+import { afterGame, NEWCOMER, rested } from '../../src/ranked/rating.js';
 
 const DAY_MS = 86_400_000;
 const REGULAR = { rating: 1500, deviation: 60 };
@@ -28,7 +29,7 @@ describe('afterGame', () => {
   });
 
   it('counts a repeated game for its share, never for nothing', () => {
-    expect([0, 1, 2, 3, 4, 40].map(repeatWeight)).toEqual([1, 1, 0.5, 0.25, 0.25, 0.25]);
+    expect([0, 1, 2, 3, 4, 40].map(rankedRepeatWeight)).toEqual([1, 1, 0.5, 0.25, 0.25, 0.25]);
     const quarter = afterGame(REGULAR, REGULAR, true, 0.25).rating - REGULAR.rating;
     expect(quarter).toBeCloseTo(2.53, 2);
   });

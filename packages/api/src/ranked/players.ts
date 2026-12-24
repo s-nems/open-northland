@@ -1,7 +1,7 @@
-import type { RankedRegion } from '@open-northland/data';
+import { RANKED_REPEAT_WINDOW_MS, type RankedRegion, rankedRepeatWeight } from '@open-northland/data';
 import type { OfficialStanding, RankedStakes } from '@open-northland/net-protocol';
 import type { Database } from '../db/database.js';
-import { afterGame, NEWCOMER, REPEAT_WINDOW_MS, repeatWeight } from './rating.js';
+import { afterGame, NEWCOMER } from './rating.js';
 import { type Standing, skillAt } from './season-table.js';
 import type { Seasons } from './seasons.js';
 
@@ -60,7 +60,7 @@ export class RankedPlayers {
     if (season === null) return null;
     const now = this.now();
     const skillOf = (account: string) => skillAt(this.standing(season.id, account), now);
-    const weight = repeatWeight(this.meetings(season.id, a, b, now - REPEAT_WINDOW_MS));
+    const weight = rankedRepeatWeight(this.meetings(season.id, a, b, now - RANKED_REPEAT_WINDOW_MS));
     const pointsOf = (account: string, opponent: string) => {
       const mine = skillOf(account);
       const theirs = skillOf(opponent);

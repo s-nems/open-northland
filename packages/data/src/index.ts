@@ -50,6 +50,7 @@ export type { Validated } from './schema/news/validated.js';
 export * from './schema/ranked/ladder.js';
 export * from './schema/ranked/queries.js';
 export * from './schema/ranked/relays.js';
+export * from './schema/ranked/repeats.js';
 export * from './schema/ranked/report.js';
 export * from './schema/ranked/settings.js';
 export * from './schema/ranked/ticket.js';

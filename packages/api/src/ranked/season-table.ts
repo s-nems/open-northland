@@ -1,4 +1,5 @@
-import { afterGame, NEWCOMER, REPEAT_WINDOW_MS, repeatWeight, rested, type Skill } from './rating.js';
+import { RANKED_REPEAT_WINDOW_MS, rankedRepeatWeight } from '@open-northland/data';
+import { afterGame, NEWCOMER, rested, type Skill } from './rating.js';
 
 /** A settled match as the table counts it. */
 export interface CountedMatch {
@@ -93,8 +94,8 @@ export function rateSeason(counted: readonly CountedMatch[]): SeasonTable {
 
   const matches = counted.map(({ endedAt, winner, loser }): RatedMatch => {
     const pair = winner < loser ? `${winner} ${loser}` : `${loser} ${winner}`;
-    const recent = (meetings.get(pair) ?? []).filter((met) => endedAt - met < REPEAT_WINDOW_MS);
-    const weight = repeatWeight(recent.length);
+    const recent = (meetings.get(pair) ?? []).filter((met) => endedAt - met < RANKED_REPEAT_WINDOW_MS);
+    const weight = rankedRepeatWeight(recent.length);
     meetings.set(pair, [...recent, endedAt]);
 
     const winnerWas = ranking.get(winner);

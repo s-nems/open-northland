@@ -18,6 +18,7 @@ import {
   type RankedRoomDeps,
   type RankedRoomScreen,
 } from '../../../../../../src/entries/main-menu/network/ranked/room/index.js';
+import type { RoomNews } from '../../../../../../src/entries/main-menu/network/ranked/room/news.js';
 
 const NO_RANKED_SESSION = new RelayClientMirror('Astrid', () => undefined).ranked;
 const VETO_MS = 30_000;
@@ -46,6 +47,8 @@ const player = (name: string, more: Partial<RankedPlayerView> = {}): RankedPlaye
 });
 const ASTRID = player('Astrid', { nations: [1, 2] });
 const BJORN = player('Bjorn');
+
+const NO_NEWS: RoomNews = { season: null, share: 1, follow: () => undefined, dispose: () => undefined };
 
 let screens: RankedRoomScreen[] = [];
 beforeEach(() => {
@@ -87,6 +90,7 @@ function mount(more: Partial<RankedRoomDeps> = {}) {
     onRematch: vi.fn(),
     onRevealed: vi.fn(),
     onAttention: vi.fn(),
+    news: () => NO_NEWS,
     ...more,
   } satisfies RankedRoomDeps;
   const screen = mountRankedRoom(deps);
@@ -249,6 +253,42 @@ describe('an open ranked room', () => {
     expect(shown(element)).toContain(copy.room.gamesDiffer);
     expect(shown(element)).not.toContain(ordinary.checkFiles);
     expect(button(element, ordinary.becomeReady).disabled).toBe(true);
+  });
+
+  it('says that a new season began, and beside the own stake why it is small', () => {
+    const follow = vi.fn();
+    let heard: Pick<RoomNews, 'season' | 'share'> = NO_NEWS;
+    let tell = (): void => undefined;
+    const { element, show } = mount({
+      news: (onChanged) => {
+        tell = onChanged;
+        return {
+          follow,
+          dispose: () => undefined,
+          get season() {
+            return heard.season;
+          },
+          get share() {
+            return heard.share;
+          },
+        };
+      },
+    });
+    const stakes = { astrid: { win: 5, loss: 5 }, bjorn: { win: 5, loss: 5 } };
+    const small = formatMessage(copy.room.repeated, { percent: '50%' });
+    const season = formatMessage(copy.room.newSeason, { season: '\u2068Winter\u2069' });
+    show({ stakes });
+    expect(follow).toHaveBeenLastCalledWith({ self: 'astrid', opponent: 'bjorn' });
+    expect(shown(element)).not.toContain(small);
+    heard = { season: 'Winter', share: 0.5 };
+    tell();
+    expect(shown(element)).toContain(season);
+    const [own, other] = element.querySelectorAll('.network-player');
+    expect(shown(own ?? failed())).toContain(small);
+    expect(shown(other ?? failed())).not.toContain(small);
+    show({ stakes, phase: 'veto', endsInMs: VETO_MS });
+    expect(follow).toHaveBeenLastCalledWith(null);
+    expect(shown(element)).not.toContain(season);
   });
 
   it('says in one sentence why the match did not start', () => {

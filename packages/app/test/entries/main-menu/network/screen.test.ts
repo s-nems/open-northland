@@ -140,6 +140,7 @@ const NO_RANKED: RankedPlay = {
   relays: [],
   own: null,
   peaceMinutes: () => undefined,
+  news: () => ({ season: null, share: 1, follow: () => undefined, dispose: () => undefined }),
   learn: () => undefined,
   show: () => undefined,
   isShut: () => undefined,

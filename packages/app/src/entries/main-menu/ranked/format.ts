@@ -27,6 +27,10 @@ export function formatLastPlayed(iso: string, now = Date.now(), tag = bcp47Tag()
     : format.format(-Math.floor(days / DAYS_PER_MONTH), 'month');
 }
 
+const PERCENT = 100;
+/** The share of the points a match counts for. */
+export const formatShare = (share: number): string => `${formatNumber(share * PERCENT)}%`;
+
 const YEAR: Intl.DateTimeFormatOptions = { day: 'numeric', month: 'short', year: 'numeric' };
 const CLOCK: Intl.DateTimeFormatOptions = { hour: '2-digit', minute: '2-digit' };
 

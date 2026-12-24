@@ -60,6 +60,9 @@ export const itNetworkRanked = {
     nationsOpen: 'Popolo non ancora scelto',
     stakes: 'Vittoria {win}, sconfitta {loss}',
     lessThanOne: 'meno di 1',
+    repeated:
+      'Vi siete affrontati spesso in una settimana, quindi questa partita varrà solo il {percent} dei punti.',
+    newSeason: 'È iniziata una nuova stagione ({season}), quindi i punti di tutti ripartono da capo.',
     mapByHost: 'La mappa la sceglie {nick}.',
     vetoesFollow: {
       one: 'Quando sarete pronti, ognuno scarterà al massimo {count} mappa.',

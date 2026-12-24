@@ -58,6 +58,8 @@ export const ruNetworkRanked = {
     nationsOpen: 'Цивилизация ещё не выбрана',
     stakes: 'Победа {win}, поражение {loss}',
     lessThanOne: 'меньше 1',
+    repeated: 'Вы часто встречались в течение недели, поэтому этот матч даст только {percent} очков.',
+    newSeason: 'Начался новый сезон ({season}), поэтому очки у всех считаются заново.',
     mapByHost: 'Карту выбирает {nick}.',
     vetoesFollow: {
       one: 'Когда оба будут готовы, каждый вычеркнет не больше {count} карты.',

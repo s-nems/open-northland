@@ -58,6 +58,9 @@ export const deNetworkRanked = {
     nationsOpen: 'Nation noch nicht gewählt',
     stakes: 'Sieg {win}, Niederlage {loss}',
     lessThanOne: 'weniger als 1',
+    repeated:
+      'Ihr habt innerhalb einer Woche oft gegeneinander gespielt, daher zählt diese Partie nur {percent} der Punkte.',
+    newSeason: 'Eine neue Saison hat begonnen ({season}), daher fangen die Punkte für alle von vorn an.',
     mapByHost: '{nick} wählt die Karte.',
     vetoesFollow: {
       one: 'Wenn ihr beide bereit seid, streicht jeder höchstens {count} Karte.',

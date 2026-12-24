@@ -638,6 +638,7 @@ export function networkScreen(
       mapItem: (mapId) => mapPreviews.get(mapId) ?? null,
       mapTitle,
       peaceMinutes: play.peaceMinutes,
+      news: play.news,
       openProfile: showProfile,
       onLeave: () => void askToLeave(false),
       onReturn: enteredStartedRoom ? launchGame : null,

@@ -1,7 +1,7 @@
 import { formatMessage, messages } from '@open-northland/i18n';
 import type { RankedPhase, RankedPlayerView, RankedStake } from '@open-northland/net-protocol';
 import { node } from '../../../dom.js';
-import { formatPoints, formatRecord } from '../../../ranked/format.js';
+import { formatPoints, formatRecord, formatShare } from '../../../ranked/format.js';
 import { playerLabel } from '../../../ranked/player.js';
 import { button } from '../../room/controls.js';
 import { stakesText } from './model.js';
@@ -23,6 +23,7 @@ export function playerCard(own: boolean, openProfile: (account: string) => void)
   const exits = node('p', 'network-room__muted');
   exits.title = copy.room.earlyExitsHint;
   const stakes = node('p', 'network-player__stakes');
+  const repeated = node('p', 'network-room__muted');
   const nations = node('p', 'network-room__muted');
   let account: string | null = null;
   const profile = button(copy.room.profile, () => {
@@ -30,14 +31,15 @@ export function playerCard(own: boolean, openProfile: (account: string) => void)
   });
   profile.classList.add('network-player__profile');
   const facts = node('div', 'network-player__facts');
-  facts.append(standing, stakes, exits, nations);
+  facts.append(standing, stakes, repeated, exits, nations);
   const about = node('div', 'network-player__about');
   about.append(facts, profile);
   root.append(head, about);
   let named = '';
   return {
     root,
-    update(player: RankedPlayerView, phase: RankedPhase, stake: RankedStake | null): void {
+    /** `share` is what the stake is of a full match's points. */
+    update(player: RankedPlayerView, phase: RankedPhase, stake: RankedStake | null, share = 1): void {
       // While maps are struck and drawn the players are not what the screen is about.
       about.hidden = phase === 'veto' || phase === 'setup';
       if (account !== player.account || named !== player.name) {
@@ -56,6 +58,8 @@ export function playerCard(own: boolean, openProfile: (account: string) => void)
       exits.textContent = formatMessage(copy.room.earlyExits, { count: player.earlyExits });
       stakes.textContent = stake === null ? '' : stakesText(stake);
       stakes.hidden = stake === null || phase === 'decided';
+      repeated.textContent = formatMessage(copy.room.repeated, { percent: formatShare(share) });
+      repeated.hidden = stakes.hidden || share === 1;
       nations.textContent = player.nationsChosen ? copy.room.nationsChosen : copy.room.nationsOpen;
       nations.hidden = own || phase === 'playing' || phase === 'decided';
       const at = readinessOf(player, phase);

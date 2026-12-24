@@ -58,6 +58,8 @@ export const chsNetworkRanked = {
     nationsOpen: '尚未选择民族',
     stakes: '胜 {win}，负 {loss}',
     lessThanOne: '不足 1',
+    repeated: '你们一周内多次交手，因此本场只计 {percent} 的积分。',
+    newSeason: '新赛季已开始（{season}），所有人的积分重新计算。',
     mapByHost: '由 {nick} 选择地图。',
     vetoesFollow: {
       one: '双方都准备好后，各自可禁用最多 {count} 张地图。',

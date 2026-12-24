@@ -58,6 +58,8 @@ export const chtNetworkRanked = {
     nationsOpen: '尚未選擇民族',
     stakes: '勝 {win}，負 {loss}',
     lessThanOne: '不足 1',
+    repeated: '你們一週內多次交手，因此本場只計 {percent} 的積分。',
+    newSeason: '新賽季已開始（{season}），所有人的積分重新計算。',
     mapByHost: '由 {nick} 選擇地圖。',
     vetoesFollow: {
       one: '雙方都準備好後，各自可禁用最多 {count} 張地圖。',

@@ -1,19 +1,17 @@
 import type { MapSelectItem } from '@open-northland/content/map-source/listing';
 import type { RankedMatch, RankedMatchPlayer } from '@open-northland/data';
-import { formatMessage, formatNumber, messages, tribeName } from '@open-northland/i18n';
+import { formatMessage, messages, tribeName } from '@open-northland/i18n';
 import { formatSimClock } from '../../../../hud/summary/model.js';
 import { node } from '../../dom.js';
 import { paintMapThumb } from '../../map-select/card.js';
 import { mapTitle, type RankingContext, type RankingPage } from '../context.js';
-import { formatLength, formatMoment, formatPoints } from '../format.js';
+import { formatLength, formatMoment, formatPoints, formatShare } from '../format.js';
 import { failureNotice, waiting } from '../notice.js';
 import { playerLabel } from '../player.js';
 import { changeOf } from './list.js';
 import { replayWatcher } from './replay.js';
 import { reportable, reportForm } from './report.js';
 import { endingSentence, sidesOf } from './words.js';
-
-const PERCENT = 100;
 
 const isRelayRegion = (relay: string): relay is keyof ReturnType<typeof messages>['network']['regions'] =>
   Object.hasOwn(messages().network.regions, relay);
@@ -138,7 +136,7 @@ export function matchPage(context: RankingContext, id: string, known?: RankedMat
     sides.append(...sidesOf(match).map((player) => side(match, player)));
     told.append(node('p', 'ranking-match__ending', endingSentence(match)), sides);
     if (match.weight !== null && match.weight < 1) {
-      const percent = `${formatNumber(match.weight * PERCENT)}%`;
+      const percent = formatShare(match.weight);
       told.append(node('p', 'ranking-aside-line', formatMessage(copy.match.weight, { percent })));
     }
     told.append(actions(match));

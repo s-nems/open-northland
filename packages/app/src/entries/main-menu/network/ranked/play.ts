@@ -7,6 +7,7 @@ import {
   rankedRelayAt,
 } from '@open-northland/data';
 import type { RelayClientView } from '@open-northland/net-client';
+import { type RoomNews, roomNews } from './room/news.js';
 
 /** How often the accounts server is asked again while it is out of reach or ranked games are closed. */
 const ASK_AGAIN_MS = 15_000;
@@ -54,7 +55,7 @@ export function rankedStatus(
 }
 
 export interface RankedPlayDeps {
-  readonly api: Pick<RankedApi, 'config' | 'profile'>;
+  readonly api: Pick<RankedApi, 'config' | 'profile' | 'matches'>;
   readonly account: Pick<PlayerAccount, 'name' | 'signedIn' | 'subscribe'>;
   readonly relay: () => Relay | null;
   /** The status, the settings or the player's own standing moved. */
@@ -130,6 +131,8 @@ export function rankedPlay({ api, account, relay, onChanged }: RankedPlayDeps) {
       return own;
     },
     peaceMinutes,
+    /** What to follow beside a room this player waits in. */
+    news: (onNews: () => void): RoomNews => roomNews(api, onNews),
     /** Learns the season's settings for a room entered past the hall. */
     learn(): void {
       if (config === null) void askConfig(turn);

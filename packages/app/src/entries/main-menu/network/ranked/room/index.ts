@@ -16,6 +16,7 @@ import { rankedMapCard } from './map-card.js';
 import type { PoolMaps } from './map-tiles.js';
 import { matchPanel } from './match.js';
 import { rankedFooter, rankedIssues, setbackText } from './model.js';
+import type { RoomNewsSource } from './news.js';
 import { emptyCard, playerCard } from './players.js';
 import { vetoBoard } from './vetoes.js';
 
@@ -32,6 +33,7 @@ export interface RankedRoomDeps {
   readonly mapTitle: (mapId: string) => string;
   /** How long the peace on a map lasts, null for one still to be drawn; undefined while not known. */
   readonly peaceMinutes: (mapId: string | null) => number | undefined;
+  readonly news: RoomNewsSource;
   readonly openProfile: (account: string) => void;
   readonly onLeave: () => void;
   /** Back into the match, for a player who found it running; null while the screen starts it by itself. */
@@ -74,6 +76,7 @@ export function mountRankedRoom(deps: RankedRoomDeps): RankedRoomScreen {
   heading.append(titleGroup, button(ordinary.leave, deps.onLeave));
   const noticeLine = statusLine();
   const setback = statusLine();
+  const newSeason = statusLine();
   const link = statusLine();
   link.textContent = ordinary.reconnecting;
 
@@ -128,7 +131,11 @@ export function mountRankedRoom(deps: RankedRoomDeps): RankedRoomScreen {
   back.classList.add('network-room__button--primary');
   const footer = node('footer', 'network-room__actions');
   footer.append(guidance, board.actions, ready, back);
-  element.append(heading, noticeLine, link, setback, checks, body, footer);
+  element.append(heading, noticeLine, link, newSeason, setback, checks, body, footer);
+
+  const news = deps.news(() => {
+    if (current !== null) sync(current);
+  });
 
   function noteOpponent(next: RankedPlayerView | null): void {
     const { joins, leaves } = copy.room;
@@ -184,9 +191,15 @@ export function mountRankedRoom(deps: RankedRoomDeps): RankedRoomScreen {
     link.hidden = connected;
     setback.textContent = setbackText(ranked);
     setback.hidden = setback.textContent === '';
+    const open = ranked.phase === 'open';
+    news.follow(open ? { self: self.account, opponent: session.opponent?.account ?? null } : null);
+    const { season } = news;
+    newSeason.hidden = !open || season === null;
+    if (season !== null)
+      newSeason.textContent = formatMessage(copy.room.newSeason, { season: isolated(season) });
 
     const stake = (player: RankedPlayerView) => ranked.stakes?.[player.account] ?? null;
-    own.update(self, ranked.phase, stake(self));
+    own.update(self, ranked.phase, stake(self), news.share);
     nations.update(ranked.nationPool, self.nations ?? [], !connected);
     other.root.hidden = session.opponent === null;
     empty.root.hidden = session.opponent !== null;
@@ -253,6 +266,7 @@ export function mountRankedRoom(deps: RankedRoomDeps): RankedRoomScreen {
     leavePrompt: () => (phase === 'playing' ? givingUp(client) : null),
     notice: showNotice,
     dispose(): void {
+      news.dispose();
       board.dispose();
       reveal.dispose();
       match.dispose();
