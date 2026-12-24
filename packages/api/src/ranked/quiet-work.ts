@@ -4,7 +4,7 @@ import { errorMessage, type Log } from '../log.js';
 const NIGHT_FROM_HOUR = 1;
 const NIGHT_TO_HOUR = 5;
 
-export function isNight(now: number): boolean {
+function isNight(now: number): boolean {
   const hour = new Date(now).getUTCHours();
   return hour >= NIGHT_FROM_HOUR && hour < NIGHT_TO_HOUR;
 }

@@ -25,7 +25,7 @@ const HTTP_NOT_FOUND = 404;
 
 /** The recording as the server keeps it. A read open to every page and too large for the JSON calls, so
  *  it goes straight from the page in the desktop app too. */
-export async function downloadRecording(match: string, left: AbortSignal): Promise<ApiResult<SaveBytes>> {
+async function downloadRecording(match: string, left: AbortSignal): Promise<ApiResult<SaveBytes>> {
   if (automationWithoutServer(API_PARAM)) return { ok: false, error: UNREACHABLE };
   const base = await fastestApi();
   const path = rankedPath(`matches/${encodeURIComponent(match)}/replay`);

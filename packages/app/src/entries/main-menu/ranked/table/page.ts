@@ -20,7 +20,7 @@ const SEARCH_PAUSE_MS = 250;
 const MAX_SEARCH = 20;
 
 /** A season as the list names it: the running one by its state, a past one by its days. */
-export function seasonChoice({ id, name, state, startsAt, endsAt }: RankedSeason): DropdownChoice<string> {
+function seasonChoice({ id, name, state, startsAt, endsAt }: RankedSeason): DropdownChoice<string> {
   const states = messages().ranking.seasonStates;
   const detail =
     state === 'running' || state === 'closing'

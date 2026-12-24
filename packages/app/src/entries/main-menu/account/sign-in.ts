@@ -20,7 +20,7 @@ import { type CodeCause, recoveryCodeStep } from './recovery-code.js';
 import { newAccountNotes } from './terms.js';
 import { type AccountWindow, accountWindow } from './window.js';
 
-export function linkButton(text: string, action: () => void): HTMLButtonElement {
+function linkButton(text: string, action: () => void): HTMLButtonElement {
   const button = node('button', 'account-link', text);
   button.type = 'button';
   button.addEventListener('click', action);

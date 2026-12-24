@@ -39,7 +39,7 @@ export function announcedMapVersion(meta: Pick<MetaDocument, 'identity'> | null)
 }
 
 /** A map's id as a name, for a map whose title is not here yet: `bogata_kotlina` reads "Bogata Kotlina". */
-export function nameFromMapId(id: string): string {
+function nameFromMapId(id: string): string {
   const words = id.split(/[\s_-]+/).filter((word) => word !== '');
   return words.map((word) => `${word.slice(0, 1).toLocaleUpperCase()}${word.slice(1)}`).join(' ') || id;
 }

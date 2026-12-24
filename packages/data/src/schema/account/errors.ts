@@ -2,7 +2,7 @@ import { z } from 'zod';
 import { ACCOUNT_NAME_PROBLEMS } from './name.js';
 
 /** Why a new password is refused. */
-export const PASSWORD_PROBLEMS = [
+const PASSWORD_PROBLEMS = [
   'short',
   'long',
   /** One of the first passwords anybody guesses. */

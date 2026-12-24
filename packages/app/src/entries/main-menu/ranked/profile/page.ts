@@ -20,7 +20,7 @@ interface SeasonLine {
 }
 
 /** The player's seasons, the newest first; the running one stands there before their first game of it. */
-export function seasonLines(
+function seasonLines(
   { seasons }: Pick<RankedProfileAnswer, 'seasons'>,
   running: Pick<RankedSeason, 'id' | 'name'> | null,
 ): readonly SeasonLine[] {

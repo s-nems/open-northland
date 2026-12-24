@@ -18,7 +18,7 @@ const region = z.enum(RANKED_REGIONS).nullable().catch(null);
 
 /** `closing` has ended but still waits for the result of a match that began in it; `final` has not, and
  *  its first three carry a badge. */
-export const RANKED_SEASON_STATES = ['upcoming', 'running', 'closing', 'final'] as const;
+const RANKED_SEASON_STATES = ['upcoming', 'running', 'closing', 'final'] as const;
 export type RankedSeasonState = (typeof RANKED_SEASON_STATES)[number];
 
 export const RankedSeason = z.object({

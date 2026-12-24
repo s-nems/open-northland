@@ -14,7 +14,7 @@ export const OUTSIDE_LOGINS = ['google', 'discord'] as const;
 export type OutsideLogin = (typeof OUTSIDE_LOGINS)[number];
 
 /** The ways into an account. */
-export const ACCOUNT_LOGINS = ['password', ...OUTSIDE_LOGINS] as const;
+const ACCOUNT_LOGINS = ['password', ...OUTSIDE_LOGINS] as const;
 export type AccountLogin = (typeof ACCOUNT_LOGINS)[number];
 
 function isAccountLogin(name: string): name is AccountLogin {

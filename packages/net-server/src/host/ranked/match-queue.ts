@@ -28,7 +28,7 @@ export const DELIVERED_KEPT_MS = MS_PER_DAY;
 const HOUSEKEEPING_MS = MS_PER_MINUTE;
 /** The most the matches may take on the disk, but for what running recordings add between two flushes. A
  *  recording is a few hundred KiB as a rule. */
-export const MAX_QUEUE_BYTES = 1024 * 1024 * 1024;
+const MAX_QUEUE_BYTES = 1024 * 1024 * 1024;
 
 const UNRATED: RankedSettlement = { state: 'unrated', changes: [] };
 /** How a match ends whose relay died. The recording that is left tells no tick the players agreed on. */

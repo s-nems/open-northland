@@ -12,7 +12,7 @@ export const RANKED_SETTINGS_MAX_BYTES = 64 * KIB;
 /** The lobby peaces a match can have, in minutes of match time: the session's own `PEACE_MINUTES`. */
 export const RANKED_PEACE_MINUTES = [30, 45, 60, 75, 90, 120, 180] as const;
 /** What the server may announce outside the game. */
-export const RANKED_NOTICES = ['waiting', 'started', 'ended', 'leader', 'season'] as const;
+const RANKED_NOTICES = ['waiting', 'started', 'ended', 'leader', 'season'] as const;
 export type RankedNotice = (typeof RANKED_NOTICES)[number];
 
 const peaceMinutes = z.literal(RANKED_PEACE_MINUTES);
