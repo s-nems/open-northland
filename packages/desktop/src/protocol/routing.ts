@@ -1,3 +1,5 @@
+import { apiBases } from '@open-northland/platform/api-address';
+
 /** The `app://` naming rules, kept free of `electron` imports so each one stays unit-testable. */
 
 export const APP_SCHEME = 'app';
@@ -33,7 +35,7 @@ export function externalPageUrl(url: string): string | null {
   }
 }
 
-/** The environment variable that points the game at another map catalogue server. */
+/** The environment variable that points the game at another server, or at several addresses of one. */
 export const API_URL_ENV = 'ON_API_URL';
 /** The environment variable that points the menu's release feed at another website. */
 export const SITE_URL_ENV = 'ON_SITE_URL';
@@ -45,12 +47,9 @@ export function initialGameUrl(
   siteOverride: string | undefined,
 ): string {
   const url = new URL(gameUrl);
-  for (const [param, raw] of [
-    ['api', apiOverride],
-    ['site', siteOverride],
-  ] as const) {
-    const override = raw === undefined ? null : externalPageUrl(raw);
-    if (override !== null) url.searchParams.set(param, override);
-  }
+  const site = siteOverride === undefined ? null : externalPageUrl(siteOverride);
+  const apis = apiBases(apiOverride);
+  if (apis.length > 0) url.searchParams.set('api', apis.join());
+  if (site !== null) url.searchParams.set('site', site);
   return url.toString();
 }

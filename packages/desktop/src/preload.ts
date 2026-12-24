@@ -1,4 +1,11 @@
+import type { DesktopServerReply } from '@open-northland/platform/desktop-account';
 import { contextBridge, ipcRenderer, webUtils } from 'electron';
+import {
+  ACCOUNT_REQUEST_CHANNEL,
+  CANCEL_OUTSIDE_CHANNEL,
+  COMPLETE_OUTSIDE_CHANNEL,
+  SIGN_IN_OUTSIDE_CHANNEL,
+} from './account/channels.js';
 import { CURSOR_CONFINE_AVAILABLE_CHANNEL, SET_CURSOR_CONFINE_CHANNEL } from './cursor/channels.js';
 import {
   EDITOR_AGENT_CALL_CHANNEL,
@@ -159,6 +166,21 @@ contextBridge.exposeInMainWorld('desktop', {
     unpack: (mapId: unknown): Promise<unknown> => ipcRenderer.invoke(UNPACK_MAP_CHANNEL, mapId),
     closed: async (mapId: unknown): Promise<void> => {
       await ipcRenderer.invoke(MAP_CLOSED_CHANNEL, mapId);
+    },
+  },
+  account: {
+    request: (server: unknown, request: unknown): Promise<DesktopServerReply | null> =>
+      ipcRenderer.invoke(ACCOUNT_REQUEST_CHANNEL, server, request),
+    signInOutside: (
+      server: unknown,
+      provider: unknown,
+      linking: unknown,
+    ): Promise<DesktopServerReply | null> =>
+      ipcRenderer.invoke(SIGN_IN_OUTSIDE_CHANNEL, server, provider, linking),
+    completeOutside: (name: unknown, terms: unknown): Promise<DesktopServerReply | null> =>
+      ipcRenderer.invoke(COMPLETE_OUTSIDE_CHANNEL, name, terms),
+    cancelOutside: async (): Promise<void> => {
+      await ipcRenderer.invoke(CANCEL_OUTSIDE_CHANNEL);
     },
   },
   faults: {

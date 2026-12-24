@@ -25,6 +25,8 @@ await build({
   external: ['electron', 'koffi'],
   sourcemap: true,
   logLevel: 'warning',
+  // As in the web app's build: the shell sends a session's token to no other server.
+  define: { __API_URL__: JSON.stringify(process.env.ON_API_URL ?? null) },
   // The sandboxed preload can require nothing but `electron`, so it is bundled whole as well.
   entryPoints: [join(packageRoot, 'src/main.ts'), join(packageRoot, 'src/preload.ts')],
   outdir: join(packageRoot, 'dist'),

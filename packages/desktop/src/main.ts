@@ -1,6 +1,10 @@
 import { homedir } from 'node:os';
 import { join, resolve } from 'node:path';
-import { app, type BrowserWindow, Menu, screen } from 'electron';
+import { apiAddresses, apiBases } from '@open-northland/platform/api-address';
+import { app, type BrowserWindow, Menu, net, safeStorage, screen, shell } from 'electron';
+import { landingPage } from './account/landing.js';
+import { ACCOUNT_FILE, createSessionFile } from './account/session-file.js';
+import { createShellAccount } from './account/shell-account.js';
 import { applicationMenuTemplate } from './application-menu.js';
 import { cursorConfineWanted } from './cursor/confine.js';
 import { loadCursorHold } from './cursor/hold.js';
@@ -26,9 +30,10 @@ import {
   writeOriginalGameState,
 } from './original-game/state.js';
 import { CONTENT_DIR_ENV, faultsRoot, resolveShellRoots } from './paths.js';
-import { API_URL_ENV, initialGameUrl, SITE_URL_ENV } from './protocol/routing.js';
+import { API_URL_ENV, externalPageUrl, initialGameUrl, SITE_URL_ENV } from './protocol/routing.js';
 import { GAME_URL, handleAppProtocol, registerAppScheme } from './protocol/scheme.js';
 import { createWindow } from './window/create.js';
+import { shellLocaleFor } from './window/leave-prompt.js';
 import { WINDOW_STATE_FILE } from './window/state.js';
 
 /** The web app's 512 px icon, from `packages/app/public`, which the Claude Desktop extension shows. */
@@ -60,11 +65,12 @@ if (app.requestSingleInstanceLock()) {
   recordProcessFaults(faults);
 
   let mainWindow: BrowserWindow | undefined;
-  app.on('second-instance', () => {
-    if (mainWindow === undefined) return;
+  const showGame = (): void => {
+    if (mainWindow === undefined || mainWindow.isDestroyed()) return;
     if (mainWindow.isMinimized()) mainWindow.restore();
     mainWindow.focus();
-  });
+  };
+  app.on('second-instance', showGame);
 
   void app.whenReady().then(async () => {
     const menu = applicationMenuTemplate(process.platform, app.isPackaged);
@@ -95,6 +101,25 @@ if (app.requestSingleInstanceLock()) {
         return true;
       },
     });
+    const account = createShellAccount({
+      servers: apiAddresses(apiBases(process.env[API_URL_ENV])),
+      file: createSessionFile(join(userData, ACCOUNT_FILE), safeStorage),
+      fetch: (url, init) => net.fetch(url, init),
+      async openBrowser(url) {
+        const page = externalPageUrl(url);
+        if (page === null) throw new Error('the server named no web page to sign in on');
+        await shell.openExternal(page);
+      },
+      showGame() {
+        // The browser has the keyboard, and macOS gives it up only to an app that insists.
+        app.focus({ steal: true });
+        showGame();
+      },
+      landing: (landing) =>
+        landingPage(landing, shellLocaleFor(mainWindow?.webContents.getURL() ?? '', app.getLocale())),
+      report: (problem, error) =>
+        console.error(`${problem}:`, error instanceof Error ? error.message : error),
+    });
     // The quit waits for the server to answer its calls under way and let its port go. The other
     // `will-quit` listeners have run by then, and a second quit would not end the app, so it exits.
     app.on('will-quit', (event) => {
@@ -111,6 +136,7 @@ if (app.requestSingleInstanceLock()) {
         ? await loadCursorHold(process.platform, () => screen.getCursorScreenPoint())
         : null,
       editorAgent,
+      account,
     });
     app.getGPUInfo('basic').then(
       (info) => console.info(describeGpuInfo(info)),

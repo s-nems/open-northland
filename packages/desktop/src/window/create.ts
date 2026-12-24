@@ -1,5 +1,6 @@
 import { access } from 'node:fs/promises';
 import { extname, join } from 'node:path';
+import type { DesktopAccount } from '@open-northland/platform/desktop-account';
 import {
   app,
   BrowserWindow,
@@ -10,6 +11,7 @@ import {
   screen,
   shell,
 } from 'electron';
+import { serveAccount } from '../account/serve.js';
 import { CURSOR_CONFINE_AVAILABLE_CHANNEL, SET_CURSOR_CONFINE_CHANNEL } from '../cursor/channels.js';
 import { type CursorHold, createCursorConfine, parseConfineMode, rectWithin } from '../cursor/confine.js';
 import {
@@ -97,6 +99,7 @@ export interface WindowSetup {
   readonly cursorHold: CursorHold | null;
   /** The editor agent, whose server's calls the page serves and whose switch the page sets. */
   readonly editorAgent: EditorAgent;
+  readonly account: DesktopAccount;
 }
 
 export function createWindow({
@@ -107,6 +110,7 @@ export function createWindow({
   faults,
   cursorHold,
   editorAgent,
+  account,
 }: WindowSetup): BrowserWindow {
   const state = startupWindowState(
     readWindowState(statePath),
@@ -325,6 +329,7 @@ export function createWindow({
     const [port] = event.ports;
     if (fromGame(event) && port !== undefined) serveMapPort(port, { maps, versions });
   });
+  serveAccount(ipcMain, fromGame, account);
   const { bridge, lifetime } = editorAgent;
   ipcMain.handle(EDITOR_AGENT_STATUS_CHANNEL, (event) => (fromGame(event) ? lifetime.status() : undefined));
   ipcMain.handle(EDITOR_AGENT_SET_ENABLED_CHANNEL, (event, on: unknown) =>
@@ -386,6 +391,7 @@ export function createWindow({
   const pageGone = (): void => {
     bridge.pageGone();
     void lifetime.setEditorOpen(false);
+    void account.cancelOutside();
   };
   win.webContents.on('did-navigate', pageGone);
   win.webContents.on('did-fail-load', (_event, _code, _description, _url, isMainFrame) => {

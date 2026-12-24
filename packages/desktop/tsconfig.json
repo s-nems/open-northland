@@ -19,6 +19,9 @@
       "path": "../ownership"
     },
     {
+      "path": "../platform"
+    },
+    {
       "path": "../map-import"
     },
     {

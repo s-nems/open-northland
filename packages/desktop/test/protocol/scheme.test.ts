@@ -72,8 +72,10 @@ describe('links the game opens', () => {
     expect(initialGameUrl(game, undefined, undefined)).toBe(game);
     expect(initialGameUrl(game, 'file:///x', undefined)).toBe(game);
     expect(initialGameUrl(game, 'http://127.0.0.1:8790', undefined)).toBe(
-      'app://game/index.html?api=http%3A%2F%2F127.0.0.1%3A8790%2F',
+      'app://game/index.html?api=http%3A%2F%2F127.0.0.1%3A8790',
     );
+    const several = new URL(initialGameUrl(game, 'https://a.example.org, https://b.example.org/', undefined));
+    expect(several.searchParams.get('api')).toBe('https://a.example.org,https://b.example.org');
     expect(initialGameUrl(game, undefined, 'http://127.0.0.1:8791')).toBe(
       'app://game/index.html?site=http%3A%2F%2F127.0.0.1%3A8791%2F',
     );
