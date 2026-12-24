@@ -55,13 +55,18 @@ export function rankedFooter(
   if (ranked.phase === 'playing' && left) return { hint: copy.match.hurry, ready: null };
   if (ranked.phase === 'veto' || ranked.phase === 'decided') return { hint: '', ready: null };
   if (ranked.phase !== 'open') return { hint: copy.room.preparing, ready: null };
-  const blocked = rankedIssues(room).length > 0;
+  const issues = rankedIssues(room);
+  const blocked = issues.length > 0;
   const ready = {
     pressed: self.ready,
     disabled: !self.ready && (opponent === null || blocked || !self.nationsChosen),
   };
   if (opponent === null) return { hint: copy.room.readyAlone, ready };
-  if (blocked) return { hint: ordinary.checkFiles, ready };
+  // A report still on its way is a check that runs; any other issue is an answer.
+  if (blocked) {
+    const checking = issues.every((issue) => issue.kind === 'report');
+    return { hint: checking ? ordinary.checkFiles : copy.room.gamesDiffer, ready };
+  }
   return {
     hint: self.ready
       ? formatMessage(copy.room.waitingReady, { nick: isolated(opponent.name) })

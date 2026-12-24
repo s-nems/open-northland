@@ -123,6 +123,10 @@ function mount(more: Partial<RankedRoomDeps> = {}) {
   return { screen, client, deps, show, element: screen.element };
 }
 
+function failed(): never {
+  throw new Error('no room was shown');
+}
+
 function roomOf(ranked: RankedRoomView): RoomView {
   return {
     id: 'r1',
@@ -231,6 +235,21 @@ describe('an open ranked room', () => {
     expect(visible(element, '.main-menu__dropdown-btn')).toHaveLength(0);
   });
 
+  it('says who lacks the map once that is known, and no longer that files are being checked', () => {
+    const { element, screen, show, client } = mount();
+    show({ choice: { kind: 'map', mapId: 'island' }, mapId: 'island' });
+    const room = roomOf(client.ranked.room ?? failed());
+    const without = (each: RoomView['members'][number]) =>
+      each.nick === 'Bjorn' && each.compatibility !== null
+        ? { ...each, compatibility: { ...each.compatibility, map: null } }
+        : each;
+    screen.update({ ...room, members: room.members.map(without) }, true);
+    expect(shown(element)).toContain(formatMessage(copy.room.noMapOther, { nick: '\u2068Bjorn\u2069' }));
+    expect(shown(element)).toContain(copy.room.gamesDiffer);
+    expect(shown(element)).not.toContain(ordinary.checkFiles);
+    expect(button(element, ordinary.becomeReady).disabled).toBe(true);
+  });
+
   it('says in one sentence why the match did not start', () => {
     const { element, show } = mount();
     show({ setback: { code: 'setupDiffers' } });
@@ -288,6 +307,8 @@ describe('the draw', () => {
     show({ phase: 'veto', endsInMs: VETO_MS });
     show({ phase: 'setup', mapId: 'island', endsInMs: VETO_MS });
     expect(screen.revealing).toBe(true);
+    // The keyboard comes along from the veto's button, which went.
+    expect(document.activeElement?.textContent).toBe(copy.draw.drawing);
     expect(visible(element, '.network-draw .network-pool__tile')).toHaveLength(POOL.length);
     button(element, copy.draw.skip).click();
     expect(screen.revealing).toBe(false);

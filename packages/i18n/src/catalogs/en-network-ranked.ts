@@ -69,6 +69,7 @@ export const enNetworkRanked = {
     chatPublic: 'This chat will be in the public replay.',
     readyAlone: 'The game starts when an opponent has joined and you are both ready.',
     readyHint: 'Get ready when you want to start.',
+    gamesDiffer: 'You cannot start while your games differ.',
     waitingReady: 'Waiting for {nick} to get ready.',
     noMapSelf: 'You do not have this map. Update the game or play another map.',
     noMapOther: '{nick} does not have this map.',

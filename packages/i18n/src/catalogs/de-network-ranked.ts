@@ -68,6 +68,7 @@ export const deNetworkRanked = {
     chatPublic: 'Dieser Chat ist im öffentlichen Replay zu sehen.',
     readyAlone: 'Das Spiel beginnt, wenn ein Gegner da ist und ihr beide bereit seid.',
     readyHint: 'Melde dich bereit, wenn du anfangen möchtest.',
+    gamesDiffer: 'Ihr könnt nicht anfangen, solange sich eure Spiele unterscheiden.',
     waitingReady: 'Warten, bis {nick} bereit ist.',
     noMapSelf: 'Du hast diese Karte nicht. Aktualisiere das Spiel oder spielt auf einer anderen.',
     noMapOther: '{nick} hat diese Karte nicht.',

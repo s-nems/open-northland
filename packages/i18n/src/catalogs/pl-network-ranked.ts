@@ -68,6 +68,7 @@ export const plNetworkRanked = {
     chatPublic: 'Ten czat będzie w publicznej powtórce.',
     readyAlone: 'Gra ruszy, gdy dołączy przeciwnik i obaj zgłosicie gotowość.',
     readyHint: 'Zgłoś gotowość, gdy chcesz zaczynać.',
+    gamesDiffer: 'Nie zaczniecie, dopóki wasze gry się różnią.',
     waitingReady: 'Czekamy na gotowość: {nick}.',
     noMapSelf: 'Nie masz tej mapy. Zaktualizuj grę albo zagrajcie na innej.',
     noMapOther: '{nick} nie ma tej mapy.',

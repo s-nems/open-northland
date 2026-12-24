@@ -68,6 +68,7 @@ export const chtNetworkRanked = {
     chatPublic: '此聊天會出現在公開錄影中。',
     readyAlone: '對手加入且雙方都準備好後，比賽開始。',
     readyHint: '想開始時，請點擊準備。',
+    gamesDiffer: '雙方的遊戲不一致，暫時無法開始。',
     waitingReady: '正在等待 {nick} 準備。',
     noMapSelf: '你沒有這張地圖。請更新遊戲或換一張地圖。',
     noMapOther: '{nick} 沒有這張地圖。',

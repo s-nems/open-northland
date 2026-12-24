@@ -70,6 +70,7 @@ export const itNetworkRanked = {
     chatPublic: 'Questa chat sarà nel replay pubblico.',
     readyAlone: "La partita inizia quando arriva l'avversario e siete entrambi pronti.",
     readyHint: 'Segnala che sei pronto quando vuoi iniziare.',
+    gamesDiffer: 'Non potete iniziare finché i vostri giochi sono diversi.',
     waitingReady: 'In attesa che {nick} sia pronto.',
     noMapSelf: "Non hai questa mappa. Aggiorna il gioco o giocate su un'altra.",
     noMapOther: '{nick} non ha questa mappa.',

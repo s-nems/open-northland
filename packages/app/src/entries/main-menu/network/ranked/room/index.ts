@@ -150,7 +150,10 @@ export function mountRankedRoom(deps: RankedRoomDeps): RankedRoomScreen {
   function enter(next: RankedPhase, room: RoomView): void {
     const last = phase;
     phase = next;
-    const lost = main.contains(document.activeElement) || footer.contains(document.activeElement);
+    const { activeElement } = document;
+    // A button that was disabled under the keyboard, as a sent veto is, has already dropped it to the body.
+    const lost =
+      activeElement === document.body || main.contains(activeElement) || footer.contains(activeElement);
     const ranked = room.ranked;
     if (ranked === undefined) return;
     if (next === 'veto') {

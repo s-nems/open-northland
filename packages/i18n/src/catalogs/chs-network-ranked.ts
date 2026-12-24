@@ -68,6 +68,7 @@ export const chsNetworkRanked = {
     chatPublic: '此聊天会出现在公开录像中。',
     readyAlone: '对手加入且双方都准备好后，比赛开始。',
     readyHint: '想开始时，请点击准备。',
+    gamesDiffer: '双方的游戏不一致，暂时无法开始。',
     waitingReady: '正在等待 {nick} 准备。',
     noMapSelf: '你没有这张地图。请更新游戏或换一张地图。',
     noMapOther: '{nick} 没有这张地图。',
