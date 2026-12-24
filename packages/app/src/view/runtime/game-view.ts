@@ -1531,7 +1531,9 @@ export async function startGameView(deps: GameViewDeps): Promise<GameViewHandle>
       camera: cameraCtl.camera,
       missionTrace: hasDebugFlag(params, 'missions'),
       showBriefings: introParam(params),
-      quietBriefings: rankedMatch === null ? undefined : openingBriefings(host.missions),
+      // A recording's briefing was read before the match; it waits in the book, as in a ranked match.
+      quietBriefings:
+        rankedMatch === null && deps.replayPlayback !== true ? undefined : openingBriefings(host.missions),
       seat: viewer.seat,
       toolPanel,
       controls,
