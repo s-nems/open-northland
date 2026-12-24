@@ -8,8 +8,8 @@ PORT=9000 API_SYNC_INTERVAL=30m npm run api
 ```
 
 `npm run api` builds the workspace and starts `packages/api`. The server keeps a local catalogue,
-archives and converted maps, stores the bug reports players send and holds the players' accounts. It
-runs no simulation.
+archives and converted maps, stores the bug reports players send and holds the players' accounts and
+ranked matches. It runs no simulation.
 
 | Variable | Default | Purpose |
 | --- | --- | --- |
@@ -114,6 +114,7 @@ routes the methods [listed there](#account-routes).
 | `/v1/online` | `{ "players": 8 }`: the connections at the relays of `API_RELAYS`, summed over those whose `/healthz` answers within 3 seconds; `null` when none does. Asked on demand, at most every 30 seconds |
 | `POST /v1/reports`, `POST /v1/reports/<id>` | A bug report and its addendum; see [bug reports](#bug-reports) |
 | `/v1/auth/*` | Accounts and sessions; see [accounts](#accounts) |
+| `/v1/ranked/*` | Seasons, the ladder, players and matches; see [ranked play](#ranked-play) |
 
 Map suffixes: `.terrain.json`, `.meta.json`, `.texts.json`, `.script.json`, `.briefing.json`; per
 sub-map the meta document lists, `.sub-<subMapId>` before `.terrain.json`, `.script.json`, `.texts.json`
@@ -379,6 +380,121 @@ to it at the same time; the whole server waits for a long write, up to 5 seconds
 
 Node 22 prints one `ExperimentalWarning` about SQLite at start.
 
+## Ranked play
+
+Seasons of 1v1 matches between accounts and the ladder they add up to. Relays play the matches; this
+server keeps and rates them. `packages/data` (`schema/ranked/`) owns the settings, the queries and the
+answers.
+
+### Settings
+
+`<ON_API_DB_DIR>/ranked.json` says what a match is played under. It is read again whenever it changes, as
+the [news](#news) are: an invalid file keeps the last good settings and logs one `ranked settings refused`
+with the reason. Without the file, or without a season, no match can start. A match under way keeps what it
+started with.
+
+```json
+{
+  "accepting": true,
+  "closesAt": null,
+  "vetoes": 2,
+  "vetoSeconds": 30,
+  "peaceMinutes": 60,
+  "speed": 3,
+  "nations": [1, 2, 3, 4, 7],
+  "pool": [
+    { "map": "wyspa_lupiezcow", "pairs": [[0, 1]] },
+    { "map": "bogata_kotlina", "pairs": [[0, 2], [1, 3]] },
+    { "map": "plytkie_brody_1_1", "pairs": [[0, 1]] },
+    { "map": "piramida_skarbow", "pairs": [[0, 5]] },
+    { "map": "wyspa_egejska", "pairs": [[0, 1]], "peaceMinutes": 45 }
+  ],
+  "notices": ["waiting", "started", "ended", "leader", "season"]
+}
+```
+
+| Key | Meaning |
+| --- | --- |
+| `accepting` | `false` takes no new match |
+| `closesAt` | From this moment no new match starts, like `2030-01-31T18:00+01:00`; `null` plans no end. Set it before an update that stops the relays |
+| `vetoes`, `vetoSeconds` | How many maps each player may strike and for how long. Twice the vetoes must leave a map |
+| `peaceMinutes` | The peace at the start in match time: 30, 45, 60, 75, 90, 120 or 180. A map may name its own |
+| `speed` | The game speed, at most 8 |
+| `nations` | The tribe numbers a player may choose from |
+| `pool` | The maps by id; `pairs` are the seats that may meet on one |
+| `notices` | What the server may announce outside the game |
+
+`npm run api:admin -- settings check <file>` judges a file as the server would.
+
+### Seasons and matches
+
+- A season runs until the next one starts; an operator starts them. A match counts for the season it started
+  in, however late it ends or its result arrives. A season is `closing` while one of its matches has no
+  result, then `final`: only then its first three carry a badge.
+- A match is `running`, then `settled`, `aborted` (left in its first minutes), `noResult`, or in `review`
+  until it has been run again from its recording. An operator can make it `voided` or decide it. Only
+  `settled` matches count.
+- The first word on a match counts and repeating it changes nothing, so a relay may send again what got no
+  answer. A re-run decides only matches in review, and an operator's decision stands above both.
+- Times come on the relay's clock together with what that clock shows as it sends, so a wrong clock or a
+  message that waited moves no match into another season.
+
+### Rating
+
+Glicko-2 with one update per match and its volatility fixed at 0.06. Everybody starts a season at 1500 with a
+deviation of 250, which falls to 60 at least and grows slowly while a player does not play. A first match
+moves about 110 points, an even one between regular players about 10. The numbers were chosen in a
+simulation of a small ladder.
+
+Matches of the same two players within seven days count 1, 1, 0.5 and then 0.25 of the points. There is no
+rule for large gaps, no trial period and no decay. A player has a place from the first settled match on:
+by rating, then matches won, then who got there first.
+
+The table and the ratings of a season are only ever computed from all its settled matches in the order they
+ended. A late, changed or voided result therefore needs no correction of its own. A season of 5000 matches
+takes 15 to 40 ms, during which the server answers nothing else.
+
+### Ranked reads
+
+Open to every origin like the other `/v1` reads, the same for everybody and cacheable for 10 seconds, with an
+`ETag`. They tell a player's name, region, matches and points and nothing else about the account. Refusals
+are `badRequest` (400) and `notFound` (404) as `{ "error": "<code>" }`. Lists answer 50 rows from `offset`.
+
+| Path under `/v1/ranked/` | Query | Answer |
+| --- | --- | --- |
+| `config` | | `{ open, season, settings }`: whether a match may start now, and under what; `settings` leaves out `accepting` and `notices` |
+| `seasons` | | `{ seasons }`, the newest first, a planned one included |
+| `ladder` | `season`, `region` (`eu`, `na`, `ap`), `q`, `offset` or `around` | `{ season, total, offset, rows }`. `q` is part of a name as loosely as names are told apart; `around` is an account whose row the page is laid around |
+| `players/<account>` | `season`, `viewer` | Standing, rating chart, early exits, badges, the first page of matches and the wins and losses against `viewer` |
+| `matches` | `season`, `player`, `offset` | `{ total, offset, matches }`, the latest first |
+| `matches/<id>` | | `{ match }` |
+
+Without `season` an answer is about the running one, and `matches` about all. `place` is the place in the
+whole ladder, whatever the filter. The region is the one the player last asked to play from in that season. A
+deleted account keeps its row and its matches with `name: null`. A banned one keeps them too, marked
+`banned`: a ban only stops new matches, and points won unfairly are taken back by voiding the matches.
+
+### Operator commands
+
+```bash
+npm run api:admin -- help
+npm run api:admin -- season start "Season 1"
+npm run api:admin -- season start "Season 2" --at 2030-01-31T18:00+01:00
+npm run api:admin -- match list --player Ogar --state review
+npm run api:admin -- match settle <match> --winner Ogar --why "the recording shows it"
+npm run api:admin -- match void <match> <match> --why "arranged games"
+npm run api:admin -- player ban Ogar --why "arranged games"
+docker exec <container> node packages/api/dist/admin/main.js accounts count
+```
+
+They work on the database `ON_API_DB_DIR` names, beside the running server, which sees a change with the
+next request. They make no database and refuse one of another build's layout. A player is a name, in any
+spelling that counts as the same, or an account id.
+
+Every change to a match or a player needs `--why` and is kept in the database with its reason and who made
+it: `--by <name>`, else `API_OPERATOR`, else the user of the system. `log` lists them. They name accounts
+by id; leave names out of a reason, because it outlives a deleted account.
+
 ## Import and play flow
 
 | Part | Responsibility |
@@ -393,7 +509,7 @@ Node 22 prints one `ExperimentalWarning` about SQLite at start.
 The catalogue filters and sorts the compact list locally; search includes both descriptions.
 Selecting an entry fetches its full details. Installation downloads and validates all its converted
 maps, including campaign submaps, briefing text and images. The catalogue is files on disk; the
-database holds only accounts.
+database holds only accounts and ranked play.
 
 Web installs use IndexedDB; desktop installs use files on disk. Both publish source and converted
 files atomically. After an IR change, old maps stay listed but cannot play: catalogue maps need a
@@ -462,8 +578,8 @@ curl -s http://127.0.0.1:8790/healthz
 `packages/api/Dockerfile` supports `linux/amd64` and `linux/arm64`. It includes compiled API,
 map-import, formats, data and translations packages, the repository's `translations/` overlays at
 `/app/translations`, and runtime dependencies. It contains no Pixi or game content. Archives and
-converted maps stay in `/data`, bug reports in their own volume `/reports` and the accounts in theirs,
-`/db`. A new overlay reaches the catalogue with the next image.
+converted maps stay in `/data`, bug reports in their own volume `/reports`, the accounts and ranked play in
+theirs, `/db`. A new overlay reaches the catalogue with the next image.
 
 Defaults: `PORT=8790`, `ON_API_DATA_DIR=/data`, `ON_API_REPORTS_DIR=/reports`, `ON_API_DB_DIR=/db`. The `API_BUILD` build argument sets the reported build,
 `API_GAME_VERSION` the catalogue's game release.

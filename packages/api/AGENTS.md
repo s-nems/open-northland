@@ -16,6 +16,8 @@ Configuration, endpoints, limits, storage and report rules are in [`API.md`](../
   rules live. `server.ts` keeps the public reads open to every origin.
 - The database is players' own data. A released migration never changes: add the next one. What must hold
   together is written in one `transaction`, and what was read before an `await` is checked again after it.
+- Ratings, places and standings come from the settled matches of a season alone, and only `ranked/matches.ts`
+  writes them. Ranked play knows accounts by id and reads their names each time; `auth/` knows nothing of it.
 - `node:sqlite` is used as Node 22 has it, which the image runs.
 - A failed sync or conversion keeps the last good result. Publish a new one whole, by an atomic replace,
   because readers may hold the old files open.
