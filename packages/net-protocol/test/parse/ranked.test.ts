@@ -123,6 +123,7 @@ const CLIENT_MESSAGES: readonly ClientMessage[] = [
 const SERVER_MESSAGES: readonly ServerMessage[] = [
   { kind: 'welcome', protocol: PROTOCOL_VERSION, nick: 'Ania', ranked: true },
   { kind: 'room', room },
+  { kind: 'rooms', rooms: [], ranked: true },
   { kind: 'rooms', rooms: [summary], remote: [{ relay: 'ap', url: 'wss://relay.example/', room: summary }] },
   {
     kind: 'rankedStart',

@@ -8,8 +8,8 @@ import {
 } from '@open-northland/net-protocol';
 import type { RankedHost, RankedMap } from './host.js';
 
-/** The colours of the first and the second seat of a pair, blue and green. The usual second colour, red,
- *  is what maps give their own scripted camps. */
+/** The colours of the first and the second seat of a pair, blue and green. Red, the usual second colour,
+ *  is also worn by maps' own scripted camps, which would pass for the second player's. */
 export const RANKED_COLORS = [0, 4] as const;
 
 /** What one client read from the room's map. */
@@ -31,8 +31,11 @@ export function setupFits(setup: RankedSetup, settings: RoomSettings, map: Ranke
   const open = new Map<number, RoomSeatSetup>();
   for (const seat of setup.seats) if (seat.claimable) open.set(seat.player, seat);
   // Which pair is drawn is not told before the start, so each of them has to be playable.
-  if (!map.pairs.flat().every((player) => open.get(player)?.authoredTribe !== undefined)) return false;
-  return [...open.values()].every((seat) => seat.offers.includes('absent'));
+  return map.pairs.every(
+    (pair) =>
+      pair.every((player) => open.get(player)?.authoredTribe !== undefined) &&
+      [...open.values()].every((seat) => pair.includes(seat.player) || seat.offers.includes('absent')),
+  );
 }
 
 export function sameSetup(a: RankedSetup, b: RankedSetup): boolean {

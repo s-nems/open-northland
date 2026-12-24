@@ -457,10 +457,12 @@ export type ServerMessage =
       readonly ranked?: true;
     }
   /** Every room; pushed to a client outside a room when it arrives there and whenever the list changes.
-   *  `remote` lists the ranked rooms of the other official relays, left out for none. */
+   *  `remote` lists the ranked rooms of the other official relays, left out for none; `ranked` is
+   *  `welcome`'s as it stands now. */
   | {
       readonly kind: 'rooms';
       readonly rooms: readonly RoomSummary[];
+      readonly ranked?: true;
       readonly remote?: readonly RemoteRoom[];
     }
   /** Who is connected and who left recently, newest first; pushed like `rooms`. */

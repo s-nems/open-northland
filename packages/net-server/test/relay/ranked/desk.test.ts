@@ -150,8 +150,21 @@ describe('joining a ranked room', () => {
   });
 });
 
-describe('a ranked room in the hall', () => {
-  it('shows its creator’s rating, how the map is chosen and two seats', () => {
+describe('ranked games in the hall', () => {
+  it('tell whoever is there when they open and close', () => {
+    const host = new FakeRankedHost();
+    host.current = null;
+    const { introduce, advance } = rankedStage(host);
+    const watching = introduce(TOKEN_C, 'Cezary');
+    advance(HALL_REFRESH_MS);
+    host.current = RANKED_SETTINGS;
+    advance(HALL_REFRESH_MS);
+    host.current = { ...RANKED_SETTINGS, accepting: false };
+    advance(HALL_REFRESH_MS);
+    expect(watching.of('rooms').map(({ ranked }) => ranked)).toEqual([undefined, true, undefined]);
+  });
+
+  it('list a room with its creator’s rating, how its map is chosen and two seats', () => {
     const { introduce, host, advance } = rankedStage();
     const watching = introduce(TOKEN_C, 'Cezary');
     const a = introduce(TOKEN_B, 'Ania');

@@ -469,7 +469,7 @@ export class Relay {
     if (arrive) this.nextHallArrivalAt = now + HALL_ARRIVAL_MS;
     const rooms = this.roomsMessage(now);
     const presence = this.hall.presence(this.onlinePlayers(), this.wallClock());
-    const roomsKey = JSON.stringify(rooms.rooms.map(roomListing));
+    const roomsKey = JSON.stringify([rooms.rooms.map(roomListing), rooms.ranked]);
     const presenceKey = JSON.stringify(presence);
     for (const client of listeners) {
       if (client.hallSynced ? !refresh : !arrive) continue;
@@ -501,7 +501,11 @@ export class Relay {
   }
 
   private roomsMessage(now: number): Extract<ServerMessage, { kind: 'rooms' }> {
-    return { kind: 'rooms', rooms: [...this.rooms.values()].map((room) => room.summary(now)) };
+    return {
+      kind: 'rooms',
+      rooms: [...this.rooms.values()].map((room) => room.summary(now)),
+      ...this.offersRanked(),
+    };
   }
 
   /** The nicks `except` may not take: other introduced connections' and every room member's, a
@@ -598,13 +602,17 @@ export class Relay {
     });
   }
 
+  private offersRanked(): { readonly ranked?: true } {
+    return this.rankedDesk.open ? { ranked: true } : {};
+  }
+
   private welcome(client: Client): void {
     client.connection.send({
       kind: 'welcome',
       protocol: PROTOCOL_VERSION,
       nick: client.nick,
       ...this.build,
-      ...(this.rankedDesk.open ? { ranked: true } : {}),
+      ...this.offersRanked(),
     });
   }
 

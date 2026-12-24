@@ -124,6 +124,7 @@ export function parseServerMessage(
       return {
         kind,
         rooms: asArray(raw.rooms, 'rooms.rooms').map((room, i) => parseRoomSummary(room, `rooms[${i}]`)),
+        ...parseOffersRanked(raw.ranked, 'rooms.ranked'),
         ...(raw.remote === undefined
           ? {}
           : {

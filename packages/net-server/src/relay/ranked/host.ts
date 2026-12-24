@@ -10,7 +10,8 @@ import type {
 /** One map of the ranked pool. */
 export interface RankedMap {
   readonly mapId: string;
-  /** The seats that may meet on it, a pair for each way two players start opposite each other. */
+  /** The seats that may meet on it, a pair for each way two players start opposite each other; at least
+   *  one. */
   readonly pairs: readonly (readonly [number, number])[];
   readonly peace: PeaceMinutes | null;
 }

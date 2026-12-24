@@ -69,11 +69,12 @@ so a client can answer it immediately.
 
 ## Rooms and seats
 
-`listRooms` returns `rooms { rooms: [{ id, name, state, members, seats, world, locked, playedMs }] }`:
-`members` holds the nicks of the members connected now, `world` is the room's `settings.world`, `locked`
-whether joining asks a password, and `playedMs` the wall milliseconds since the room's clock first ran,
-null before it runs. A client
-outside a room also gets the list unasked, see [The hall](#the-hall).
+`listRooms` returns `rooms { rooms: [{ id, name, state, members, seats, world, locked, playedMs, ranked? }],
+remote?, ranked? }`: `members` holds the nicks of the members connected now, `world` is the room's
+`settings.world`, `locked` whether joining asks a password, and `playedMs` the wall milliseconds since the
+room's clock first ran, null before it runs. A room's `ranked` and `remote` are about [ranked
+rooms](#ranked-rooms), and the list's own `ranked` is `welcome`'s as it stands now. A client outside a room
+also gets the list unasked, see [The hall](#the-hall).
 `createRoom { settings, seats, password? }` makes a room with the sender in it as creator; a `password`
 (one printable line of at most `MAX_ROOM_PASSWORD_LENGTH`, trimmed) locks it. `joinRoom { roomId, password? }`
 joins a room in the lobby; a started room refuses, as does a room that banned the sender's token or peer
