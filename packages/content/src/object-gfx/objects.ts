@@ -232,6 +232,44 @@ export function landscapeOf(loaded: LoadedMapObjects, count: number): LoadedLand
   return { entries };
 }
 
+/** What a one-shot record of `ir` rests as once its clip has played; undefined for any other record. */
+function restingRecord(ir: ContentIr) {
+  const recordByIndex = new Map((ir.landscapeGfx ?? []).map((row) => [row.index, row]));
+  return (record: LandscapeGfxRow | undefined): LandscapeGfxRow | undefined =>
+    record !== undefined && record.stageEndTarget !== undefined && playsOnceThenRests(record)
+      ? recordByIndex.get(record.stageEndTarget)
+      : undefined;
+}
+
+/** The atlases the records `own` and those they rest as draw from, each with its shadow stem. */
+function atlasesOf(
+  own: readonly (LandscapeGfxRow | undefined)[],
+  restOf: (record: LandscapeGfxRow | undefined) => LandscapeGfxRow | undefined,
+): ReadonlyMap<string, string | undefined> {
+  const wanted = new Map<string, string | undefined>();
+  // The own records first, then the records they rest as: the order a shadow stem is picked in.
+  for (const record of [...own, ...own.map(restOf)]) {
+    const key = record !== undefined ? servedAtlasStem(record) : undefined;
+    if (key === undefined) continue;
+    const shadowStem = servedShadowStem(record?.shadowBmd);
+    // The first defined shadow stem wins: records sharing one atlas may differ in `shadowBmd`, and a
+    // plain first-wins would let a shadow-less record block the twin for every type on that atlas.
+    if (!wanted.has(key) || (wanted.get(key) === undefined && shadowStem !== undefined)) {
+      wanted.set(key, shadowStem);
+    }
+  }
+  return wanted;
+}
+
+/** Starts the atlases the landscape objects of `types` draw from, before a loader of
+ *  {@link mapObjectLoaders} asks for them, which then shares the loads and tells what fails of them. */
+export function warmMapObjects(ir: ContentIr, types: readonly string[]): void {
+  const recordByName = landscapeRecordsByName(ir);
+  const own = types.map((type) => recordByName.get(type));
+  for (const [stem, shadowStem] of atlasesOf(own, restingRecord(ir)))
+    loadLayer(stem, shadowStem).catch(() => undefined);
+}
+
 /**
  * Loaders of landscape object placement lists over one content set and one ground: `sprites` draws
  * each placement as a sprite, `landscape` the plain decor as rows the renderer keeps as numbers. They
@@ -246,7 +284,6 @@ export function mapObjectLoaders(
   brightness?: BrightnessField,
 ): { readonly sprites: MapObjectLoader; readonly landscape: LandscapeLoader } {
   const recordByName = landscapeRecordsByName(ir);
-  const recordByIndex = new Map((ir.landscapeGfx ?? []).map((row) => [row.index, row]));
   const unshadedLogicTypes = unshadedLogicTypeIds(ir.landscape);
   const standingVegetation = standingVegetationTypeIds(ir.landscape);
   const seeThroughTypes = seeThroughTypeIds(ir.landscape);
@@ -255,11 +292,7 @@ export function mapObjectLoaders(
   const layers = new Map<string, { readonly layer: SpriteLayer | null; readonly shadowStem?: string }>();
   const resolved = new Map<string, ResolvedStates>();
 
-  /** What a one-shot record rests as once its clip has played. */
-  const restOf = (record: LandscapeGfxRow | undefined): LandscapeGfxRow | undefined =>
-    record !== undefined && record.stageEndTarget !== undefined && playsOnceThenRests(record)
-      ? recordByIndex.get(record.stageEndTarget)
-      : undefined;
+  const restOf = restingRecord(ir);
 
   // One ResolvedType per state list of a record. A record that `playsOnce` keeps every frame for its
   // one-shot clip.
@@ -302,22 +335,13 @@ export function mapObjectLoaders(
   /** Load the atlases the unresolved `types` draw from, then resolve them. */
   const resolve = async (types: readonly string[]): Promise<void> => {
     const fresh = [...new Set(types)].filter((type) => !resolved.has(type));
-    // The types' own records first, then the records they rest as: the order a shadow stem is picked in.
-    const own = fresh.map((type) => recordByName.get(type));
-    const records = [...own, ...own.map(restOf)];
-    const wanted = new Map<string, string | undefined>();
-    for (const record of records) {
-      const key = record !== undefined ? servedAtlasStem(record) : undefined;
-      if (key === undefined) continue;
-      const shadowStem = servedShadowStem(record?.shadowBmd);
-      // The first defined shadow stem wins: records sharing one atlas may differ in `shadowBmd`, and a
-      // plain first-wins would let a shadow-less record block the twin for every type on that atlas.
-      if (!wanted.has(key) || (wanted.get(key) === undefined && shadowStem !== undefined)) {
-        wanted.set(key, shadowStem);
-      }
-    }
     await Promise.all(
-      [...wanted].map(async ([key, shadowStem]) => {
+      [
+        ...atlasesOf(
+          fresh.map((type) => recordByName.get(type)),
+          restOf,
+        ),
+      ].map(async ([key, shadowStem]) => {
         const held = layers.get(key);
         if (held !== undefined && (held.shadowStem !== undefined || shadowStem === undefined)) return;
         const layer = await loadLayerOrNull(key, shadowStem);

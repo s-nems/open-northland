@@ -12,11 +12,9 @@ import {
   BUILDING_SCALE,
   buildCraftFxBinding,
   chimneyLookup,
-  craftFxAtlasStems,
   firingPostLookup,
   HOUSE_ATLAS,
   holyFireLookup,
-  resolveCraftFxRefs,
   TREE_ATLAS,
   VIKING_TRIBE,
 } from '../building-gfx/index.js';
@@ -25,7 +23,6 @@ import { VEHICLE_HANDCART, VEHICLE_OXCART } from '../catalog/ids/vehicles.js';
 import { JOB_CARRIER, JOB_TRADER } from '../catalog/jobs.js';
 import { INDEXED_CHARACTER_PALETTE, PLAYER_COLOR_COUNT } from '../catalog/roster.js';
 import { FISH_ATLAS, FISH_BOBS } from '../fish-gfx.js';
-import { loadGoodsIconManifest } from '../goods-gfx.js';
 import {
   GUIDEPOST_ATLAS_BAKED,
   GUIDEPOST_BOARD_BOBS,
@@ -38,39 +35,28 @@ import {
   sequencesFor,
   shadowStemsByAtlasStem,
 } from '../ir/joins.js';
-import { loadIr, loadLayer, MissingAtlasError } from '../ir/load.js';
+import { loadIr, loadLayer } from '../ir/load.js';
 import { playedJobLookup } from '../ir/played-jobs.js';
 import { BODY_IMAGELIB, type ContentIr } from '../ir/rows.js';
 import { nightLightLookup, vehicleLanternLookup } from '../night-lights.js';
-import { loadedFamilyEffects, resolveFamilyEffects } from '../object-gfx/family-effects.js';
-import { loadedFootfall, resolveFootfall } from '../object-gfx/footfall.js';
+import { loadedFamilyEffects } from '../object-gfx/family-effects.js';
+import { loadedFootfall } from '../object-gfx/footfall.js';
+import { buildMunitionBinding, shotShapeLookup } from '../object-gfx/munitions.js';
+import { buildPalisadeBinding } from '../object-gfx/palisades.js';
 import {
-  buildMunitionBinding,
-  munitionAtlasStems,
-  resolveMunitionRefs,
-  shotShapeLookup,
-} from '../object-gfx/munitions.js';
-import { buildPalisadeBinding, palisadeAtlasStems, resolvePalisadeGfxRefs } from '../object-gfx/palisades.js';
-import {
-  berryBushAtlasStems,
   buildBerryBushBinding,
   buildChestBinding,
   buildResourceBinding,
   buildStockpileBinding,
   buildStumpBinding,
   buildTrunkBinding,
-  chestAtlasStems,
-  gatheringAtlasStems,
-  resolveBerryBushRefs,
-  resolveChestRefs,
-  resolveGatheringRefs,
-  resolveStumpRef,
 } from '../resource-gfx/index.js';
 import { buildHumanBindings, type GoodRef } from '../settler-gfx/index.js';
 import { loadVehicleSheet } from '../vehicle-gfx/index.js';
 import { loadBuildingSheet, type WorldLooks } from './buildings.js';
 import { loadCharacters } from './characters.js';
 import { humanPaletteLut, recolourRows } from './human-palettes.js';
+import { loadWorldFamilies } from './world-families.js';
 
 // Assemble the real decoded SpriteSheet from the loaded atlases and binding reducers. Loads from the
 // gitignored `content/` over the dev/shot vite server.
@@ -83,30 +69,6 @@ const UNDRAWN_LAYER: SpriteLayer = {
   source: Texture.EMPTY.source,
   atlas: { width: 0, height: 0, frames: new Map() },
 };
-
-/**
- * Load the gathering-economy family atlases named by the resolved gathering refs. Each loads best-effort: a
- * {@link MissingAtlasError} just drops that family, and its goods fall back to the yew node or placeholder
- * heap. The returned `loaded` set is what lets a reducer emit a layer only for a family the GPU can draw.
- */
-async function loadGatheringFamilies(
-  stems: ReadonlySet<string>,
-  shadowStems: ReadonlyMap<string, string>,
-): Promise<{ families: Record<string, SpriteLayer>; loaded: Set<string> }> {
-  const families: Record<string, SpriteLayer> = {};
-  const loaded = new Set<string>();
-  await Promise.all(
-    [...stems].map(async (stem) => {
-      try {
-        families[stem] = await loadLayer(stem, shadowStems.get(stem));
-        loaded.add(stem);
-      } catch (err) {
-        if (!(err instanceof MissingAtlasError)) throw err; // a real decode bug still surfaces
-      }
-    }),
-  );
-  return { families, loaded };
-}
 
 /**
  * The base body layer and head overlay. Only the sheet-global settler path, for a sheet without
@@ -182,58 +144,6 @@ async function loadSheetCharacters(
   return { lut, characters, humanCharacters, body, head };
 }
 
-/** What the gathering economy, the effects and the signposts draw: their refs and the family pages that
- *  loaded. */
-async function loadGathering(
-  ir: ContentIr | null,
-  goods: readonly GoodRef[],
-  shadowStems: ReadonlyMap<string, string>,
-) {
-  // Gathering economy: the per-good bindings are built against exactly the families that loaded, the same
-  // load-then-drop-unloaded contract the building families use. The default yew node stays the
-  // `kindLayers.resource` layer, so it is excluded from the loaded families.
-  const goodIcons = await loadGoodsIconManifest();
-  const gatheringRefs = resolveGatheringRefs(goods, ir, goodIcons);
-  const stumpRef = resolveStumpRef(ir);
-  const berryBushRefs = resolveBerryBushRefs(ir);
-  const chestRefs = resolveChestRefs(ir);
-  // The effects the in-house programs stage (`ls_smoke` fire and smoke) load as families too.
-  const craftFxRefs = resolveCraftFxRefs(ir, [HOLY_FIRE_EFFECT_NAME]);
-  // The shots in flight, their trails and landing smoke (`ls_smoke`, `test_arrow` under their palettes).
-  const munitionRefs = resolveMunitionRefs(ir);
-  const familyEffects = resolveFamilyEffects(ir);
-  const footfall = resolveFootfall(ir);
-  const palisadeRefs = resolvePalisadeGfxRefs(ir);
-  const stems = gatheringAtlasStems(gatheringRefs);
-  if (stumpRef !== undefined) stems.add(stumpRef.stem);
-  for (const s of berryBushAtlasStems(berryBushRefs)) stems.add(s);
-  for (const s of chestAtlasStems(chestRefs)) stems.add(s);
-  for (const s of craftFxAtlasStems(craftFxRefs)) stems.add(s);
-  for (const s of munitionAtlasStems(munitionRefs)) stems.add(s);
-  for (const s of palisadeAtlasStems(palisadeRefs)) stems.add(s);
-  for (const ref of [...Object.values(familyEffects), ...Object.values(footfall)]) {
-    if (ref !== undefined) stems.add(ref.layer);
-  }
-  stems.add(FISH_ATLAS);
-  // The signpost families ride the same contract: every per-player bake plus the single-colour fallback.
-  stems.add(GUIDEPOST_ATLAS_BAKED);
-  for (let p = 0; p < PLAYER_COLOR_COUNT; p++) stems.add(guidepostPlayerAtlas(p));
-  const { families, loaded } = await loadGatheringFamilies(stems, shadowStems);
-  return {
-    gatheringRefs,
-    stumpRef,
-    berryBushRefs,
-    chestRefs,
-    craftFxRefs,
-    munitionRefs,
-    familyEffects,
-    footfall,
-    palisadeRefs,
-    families,
-    loaded,
-  };
-}
-
 /** {@link loadHumanSpriteSheet} with the tables of its characters and buildings kept open to
  *  {@link GrowingSpriteSheet.grow}. */
 export async function loadGrowingHumanSpriteSheet(
@@ -256,7 +166,7 @@ export async function loadGrowingHumanSpriteSheet(
         loadBuildingSheet(ir, looks, shadowStems),
       ]),
       loadSheetCharacters(ir, goods, tribes, extraCharacterTribes),
-      loadGathering(ir, goods, shadowStems),
+      loadWorldFamilies(ir, goods, shadowStems),
       // The carts, ships and catapults: their own `cr_veh_body_00` / `ls_vehicles` pages, bound for every
       // tribe the IR rows cover with the base tribe standing in for the rest.
       loadVehicleSheet(ir, tribes[0]),

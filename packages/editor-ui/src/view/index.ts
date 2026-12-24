@@ -3,11 +3,13 @@ import { type BootProgress, dismissBootProgress } from '@open-northland/client-s
 import { holdOpeningMap } from '@open-northland/client-shell/page/editor-agent';
 import { replaceEntryUrl } from '@open-northland/client-shell/page/navigation-guard';
 import type { SwapEntry } from '@open-northland/client-shell/runtime/entry-exit';
+import { loadBobAtlasSet } from '@open-northland/content/bob-atlases';
 import { loadIr } from '@open-northland/content/ir/load';
 import type { ContentIr } from '@open-northland/content/ir/rows';
 import { mapContentNamesOf } from '@open-northland/content/map/content-names';
 import { mapGroundRows } from '@open-northland/content/map/ground';
 import { loadMapSources } from '@open-northland/content/map-source/index';
+import { warmWorldSheet } from '@open-northland/content/sprite-sheet/index';
 import { currentLocale, formatMessage, mapTextLanguage } from '@open-northland/i18n';
 import { loweringRowsOf, MAX_MAP_DOCUMENT_BYTES } from '@open-northland/map-format';
 import { webglAvailable } from '@open-northland/platform/browser-support';
@@ -152,12 +154,16 @@ async function openPrestartedMapView(
   host: MapViewHost,
 ): Promise<boolean> {
   const maps = loadMapSources();
+  // The art decodes off this thread, so it starts as soon as it is known: what every map draws now, what
+  // this one does once its scene is built.
+  void loadBobAtlasSet();
   const ir = await loadIr();
   const names = ir === null ? null : mapContentNamesOf(ir);
   if (ir === null || names === null) {
     haltOnMissingContent(new Error('the editor needs content/ir.json with its ground rows'));
     return false;
   }
+  if (host.presentationPack(params) === null) warmWorldSheet(ir);
   const loweringRows = loweringRowsOf(ir);
   const revision = (): string => crypto.randomUUID();
   // Started with the map, which a map of the library opens through; it makes the library's copies after.

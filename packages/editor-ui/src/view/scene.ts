@@ -7,7 +7,11 @@ import type { ContentIr } from '@open-northland/content/ir/rows';
 import { groundMaterials, mapGroundTable } from '@open-northland/content/map/ground';
 import { groundWaveRowLoader } from '@open-northland/content/map/ground-waves';
 import { loadRealTerrain, MissingTerrainError } from '@open-northland/content/map/terrain';
-import { type MapObjectsData, walkFootprintReach } from '@open-northland/content/object-gfx/objects';
+import {
+  type MapObjectsData,
+  walkFootprintReach,
+  warmMapObjects,
+} from '@open-northland/content/object-gfx/objects';
 import { type ContentSet, HALF_CELLS_PER_CELL, type SubMapId } from '@open-northland/data';
 import { type MapModel, NO_OBJECT, scopeOf } from '@open-northland/editor/model';
 import { type GroundRules, groundRules } from '@open-northland/editor/terrain';
@@ -115,11 +119,16 @@ export async function buildMapScene(
   boot: BootProgress,
 ): Promise<MapScene | null> {
   const pack = presentationPack(params);
+  const { terrain } = scopeOf(model, subMap);
+  // Asked for ahead of the steps that draw them: their pictures decode while the page is busy.
+  const groundPages = pack !== null ? pack.terrain(app.renderer, ir) : loadRealTerrain(ir);
+  // Awaited with its step; a boot that halts before then must not report it as unhandled.
+  groundPages.catch(() => undefined);
+  if (pack === null) warmMapObjects(ir, terrain.names.objects);
   await boot.begin('content');
   const realContent = await loadLocalizedRealContentOrHalt(params);
   if (realContent === CONTENT_HALTED) return null;
   const content = realContent?.content ?? null;
-  const { terrain } = scopeOf(model, subMap);
   let drawn: DrawnWorld | null = null;
   // A world with a people whose art the sheet lacks waits for it, so no unit of it shows in the base
   // people's look; the units it placed show as their marks meanwhile. Before the art, no world draws.
@@ -174,7 +183,7 @@ export async function buildMapScene(
     await boot.begin('terrain');
     let textures: TerrainTextureSet;
     try {
-      textures = pack !== null ? await pack.terrain(app.renderer, ir) : await loadRealTerrain(ir);
+      textures = await groundPages;
     } catch (err) {
       if (!(err instanceof MissingTerrainError)) throw err;
       haltOnMissingContent(err);

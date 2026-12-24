@@ -7,4 +7,4 @@ export {
   vehicleLook,
   vehicleOwnerFamily,
 } from './bindings.js';
-export { loadVehicleSheet } from './load.js';
+export { loadVehicleFamilies, loadVehicleSheet } from './load.js';
