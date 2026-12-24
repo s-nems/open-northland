@@ -1,0 +1,68 @@
+import { describe, expect, it } from 'vitest';
+import { checkAccountName } from '../../../src/schema/account/name.js';
+
+const problemOf = (raw: string): string | null => {
+  const checked = checkAccountName(raw);
+  return checked.ok ? null : checked.problem;
+};
+const nameOf = (raw: string): string | null => {
+  const checked = checkAccountName(raw);
+  return checked.ok ? checked.name : null;
+};
+
+describe('checkAccountName', () => {
+  it('takes letters of any living script, digits and single separators', () => {
+    const names = [
+      'Snems',
+      'Zażółć_1',
+      'xX小明Xx',
+      'ラーメン',
+      '가나다',
+      'Вася-77',
+      'สมชาย',
+      'क्षितिज',
+      'محمد',
+      'DJ Вася',
+    ];
+    for (const name of names) expect(nameOf(name)).toBe(name);
+  });
+
+  it('makes full-width letters plain and spaces single', () => {
+    expect(nameOf('  Ａｎｎａ \u00a0\u3000 K ')).toBe('Anna K');
+  });
+
+  it('counts characters, not code units', () => {
+    expect(problemOf('ab')).toBe('short');
+    expect(problemOf('𠀋𠀋')).toBe('short');
+    expect(nameOf('𠀋'.repeat(20))).not.toBeNull();
+    expect(problemOf('a'.repeat(21))).toBe('long');
+  });
+
+  it('refuses characters that draw nothing, stack up or only look like letters', () => {
+    const zeroWidth = 'an\u200bna';
+    const hangulFiller = 'a\u3164b';
+    const direction = 'an\u202ena';
+    const stacked = 'an\u0323\u0323\u0323\u0323na';
+    const smallCapitals = 'ᴀɴɴᴀ';
+    const names = [
+      zeroWidth,
+      hangulFiller,
+      direction,
+      stacked,
+      smallCapitals,
+      'ꓮꓐꓚ',
+      '___',
+      'a.b',
+      'ann🙂',
+      '٣٤٥',
+    ];
+    for (const name of names) expect(problemOf(name)).toBe('characters');
+  });
+
+  it('refuses two alphabets within one word', () => {
+    const cyrillicA = 'Аnna';
+    const greekNu = 'Oliνer';
+    expect(problemOf(cyrillicA)).toBe('mixedScripts');
+    expect(problemOf(greekNu)).toBe('mixedScripts');
+  });
+});
