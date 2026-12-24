@@ -31,7 +31,7 @@ import { attackClipTiming } from '../../../../../conflict/weapons.js';
 import type { SystemContext } from '../../../../../context.js';
 import { markStructureDamaged } from '../../../../../economy/repair.js';
 import { type DealtBlow, frostOnHitPctOf, woundBearer } from '../../../../../equipment/index.js';
-import { ownersAtPeace } from '../../../../../match/peace.js';
+import { atWar, ownersAtPeace } from '../../../../../match/peace.js';
 import { ruledBlowDamage } from '../../../../../match/strength-rules.js';
 import {
   type BlowShare,
@@ -55,6 +55,8 @@ import { provokeHostility, reactToBlowOnAnimal, turnOnAttacker } from './reactio
  * Resolve an `attack` swing at its ATTACK-event frame, the mid-animation hit; `share` says which of the
  * clip's attack events it is. A ranged swing launches a projectile that resolves on contact; a melee swing
  * whiffs if the target stepped beyond `effect.maxRange` since the swing started, else lands the blow.
+ * Authored: a swing begun before its two sides made peace whiffs too, or {@link provokeHostility} would
+ * undo the peace.
  */
 export function resolveAttackHit(
   world: World,
@@ -82,6 +84,7 @@ export function resolveAttackHit(
   ) {
     return;
   }
+  if (!atWar(world, ownerOf(world, attacker), ownerOf(world, effect.target))) return;
   const blow = { ...effect, blowShare: share };
   resolveCombatHit(world, ctx, attacker, effect.target, blow, pendingReactions, 'melee');
 }
