@@ -1,9 +1,10 @@
 import { MAX_CHAT_LENGTH, MAX_CLIENT_VERSION_LENGTH, MAX_SEATS } from '../limits.js';
 import type { ChatLine, WaitReason } from '../messages.js';
 import { fingerprint } from '../parse/compatibility.js';
+import { parseDuelEnd } from '../parse/ranked.js';
 import { parseSeatIndex } from '../parse/room.js';
 import { asTimestamp, parseFlag, parseLine, parseNick } from '../parse/text.js';
-import { parseStateHash, parseWireCommands } from '../parse/wire.js';
+import { parseDigest, parseStateHash, parseWireCommands } from '../parse/wire.js';
 import { asArray, asBoolean, asCount, asOneOf, asRecord, asString, keysOf } from '../untrusted.js';
 import {
   MAX_RECORDED_ID_LENGTH,
@@ -12,13 +13,16 @@ import {
   MAX_RECORDING_TICK,
   RECORDING_FORMAT,
   RECORDING_VERSION,
+  type RecordedCopy,
   type RecordedEntry,
+  type RecordedFaultKind,
   type RecordedPlayer,
   type RecordedSession,
   type Recording,
   type RecordingFooter,
   type RecordingHeader,
   type RecordingIdentity,
+  type SeatDigest,
   type SeatedPlayer,
 } from './format.js';
 
@@ -32,7 +36,20 @@ const ENTRY_KINDS = keysOf<RecordedEntry['kind'] | 'footer'>({
   chat: true,
   pause: true,
   wait: true,
+  divergence: true,
+  copy: true,
+  report: true,
+  fault: true,
   footer: true,
+});
+
+const COPY_STATES = keysOf<RecordedCopy['state']>({ sent: true, run: true });
+
+const FAULTS = keysOf<RecordedFaultKind>({
+  reportRefuted: true,
+  reportWithheld: true,
+  worldWithheld: true,
+  worldUnused: true,
 });
 
 const WAIT_REASONS = keysOf<WaitReason>({
@@ -168,6 +185,36 @@ function parseEntry(raw: Record<string, unknown>): RecordedEntry | RecordingFoot
         }),
         ...parseMoment(raw, 'wait'),
       };
+    case 'divergence':
+      return {
+        kind,
+        reference: parseSeatDigest(raw.reference, 'divergence.reference'),
+        other: parseSeatDigest(raw.other, 'divergence.other'),
+        ...parseEvidence(raw, 'divergence'),
+      };
+    case 'copy':
+      return {
+        kind,
+        from: parseSeatIndex(raw.from, 'copy.from'),
+        to: parseSeatIndex(raw.to, 'copy.to'),
+        state: asOneOf(raw.state, COPY_STATES, 'copy.state'),
+        ...parseEvidence(raw, 'copy'),
+      };
+    case 'report':
+      return {
+        kind,
+        seat: parseSeatIndex(raw.seat, 'report.seat'),
+        hash: parseStateHash(raw.hash, 'report.hash'),
+        ...parseDuelEnd(raw, 'report'),
+        ...parseEvidence(raw, 'report'),
+      };
+    case 'fault':
+      return {
+        kind,
+        seat: parseSeatIndex(raw.seat, 'fault.seat'),
+        what: asOneOf(raw.what, FAULTS, 'fault.what'),
+        ...parseEvidence(raw, 'fault'),
+      };
     case 'footer':
       return {
         kind,
@@ -235,6 +282,18 @@ function parseMoment(raw: Record<string, unknown>, at: string): Pick<ChatLine, '
     at: asTimestamp(raw.at, `${at}.at`),
     tick: raw.tick === null ? null : parseTick(raw.tick, `${at}.tick`),
   };
+}
+
+function parseEvidence(
+  raw: Record<string, unknown>,
+  at: string,
+): Pick<ChatLine, 'at' | 'tick'> & { readonly of: number } {
+  return { of: parseTick(raw.of, `${at}.of`), ...parseMoment(raw, at) };
+}
+
+function parseSeatDigest(value: unknown, at: string): SeatDigest {
+  const raw = asRecord(value, at);
+  return { seat: parseSeatIndex(raw.seat, `${at}.seat`), digest: parseDigest(raw.digest, `${at}.digest`) };
 }
 
 function parseTick(value: unknown, at: string): number {

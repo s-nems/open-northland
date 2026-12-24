@@ -1,7 +1,8 @@
 import type { GameSession } from '@open-northland/lockstep';
 import type { LobbyCompatibility } from '../compatibility.js';
 import { MAX_SPEED, TICKS_PER_SECOND } from '../limits.js';
-import type { ChatLine, PlayerFlag, WaitedMember, WireFrame } from '../messages.js';
+import type { ChatLine, PlayerFlag, WaitedMember, WireDigest, WireFrame } from '../messages.js';
+import type { DuelEnd } from '../ranked.js';
 
 /**
  * A relay's recording of one game, as JSON lines: a header, then what happened in the order it
@@ -12,7 +13,7 @@ import type { ChatLine, PlayerFlag, WaitedMember, WireFrame } from '../messages.
 /** Names the format in a recording's first line. */
 export const RECORDING_FORMAT = 'open-northland-recording';
 /** Bumped with any change to a line's layout; a reader refuses every other version. */
-export const RECORDING_VERSION = 1;
+export const RECORDING_VERSION = 2;
 
 /** The most text a recording may hold, in bytes once inflated. */
 export const MAX_RECORDING_BYTES = 64 * 1024 * 1024;
@@ -82,8 +83,74 @@ export interface RecordedWait extends RecordedMoment {
   readonly for: readonly Pick<WaitedMember, 'nick' | 'reason'>[];
 }
 
+/** A line for whoever plays the game again to find out which player was wrong; the relay only saw that
+ *  they did not agree. Players are named by seat, and `of` is the tick of the game the line is about,
+ *  mostly one before the moment it was written. */
+interface RecordedEvidence extends RecordedMoment {
+  readonly of: number;
+}
+
+export interface SeatDigest {
+  readonly seat: number;
+  readonly digest: WireDigest;
+}
+
+/** Two worlds that should be one differed on the tick `of`, as each player's client acknowledged it. */
+export interface RecordedDivergence extends RecordedEvidence {
+  readonly kind: 'divergence';
+  /** The side the relay measured by, which says nothing about who was right. */
+  readonly reference: SeatDigest;
+  /** The side that is to go on in a copy of the reference's world. */
+  readonly other: SeatDigest;
+}
+
+/** The relay handed a player the copy of a world standing at `of`. */
+export interface RecordedCopy extends RecordedEvidence {
+  readonly kind: 'copy';
+  /** Who uploaded it; the receiver itself when the copy was its own earlier one. */
+  readonly from: number;
+  readonly to: number;
+  /** A second line, `run`, follows `sent` once the receiver's world went on from it. */
+  readonly state: 'sent' | 'run';
+}
+
+/** A player's client says the match ended on the tick `of`. */
+export interface RecordedReport extends RecordedEvidence, DuelEnd {
+  readonly kind: 'report';
+  readonly seat: number;
+  /** The full state hash of the world there. */
+  readonly hash: string;
+}
+
+export type RecordedFaultKind =
+  /** Its report of the end on `of` was contradicted: a world went on past that tick, or one acknowledged
+   *  so. The report's line stands above. */
+  | 'reportRefuted'
+  /** Its world got to `of`, where the other one reported the end, and it said nothing. */
+  | 'reportWithheld'
+  /** It was asked for a copy of its world after they differed on `of`, and sent none. */
+  | 'worldWithheld'
+  /** It was sent a copy of `of` after the worlds differed and never went on from it. The relay cannot tell
+   *  a copy that did not fit from a player who would not go on. */
+  | 'worldUnused';
+
+/** What the relay holds against a player. It proves nothing alone: the other one may have lied to it. */
+export interface RecordedFault extends RecordedEvidence {
+  readonly kind: 'fault';
+  readonly seat: number;
+  readonly what: RecordedFaultKind;
+}
+
 /** What happened in the game; their ticks never go back. */
-export type RecordedEntry = RecordedFrame | RecordedChatLine | RecordedPause | RecordedWait;
+export type RecordedEntry =
+  | RecordedFrame
+  | RecordedChatLine
+  | RecordedPause
+  | RecordedWait
+  | RecordedDivergence
+  | RecordedCopy
+  | RecordedReport
+  | RecordedFault;
 
 export interface RecordingFooter {
   readonly kind: 'footer';

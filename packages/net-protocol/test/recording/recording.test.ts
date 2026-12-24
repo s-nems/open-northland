@@ -7,11 +7,15 @@ import {
   MAX_RECORDING_TICK,
   type PlayerWireEnvelope,
   parseRecording,
+  RECORDING_VERSION,
+  type RecordedEntry,
   type RecordedSession,
   type Recording,
   type RecordingStart,
   RecordingWriter,
   recordedEndTick,
+  SYNC_DOMAINS,
+  type WireDigest,
 } from '../../src/index.js';
 
 /** What a relay writes of a game reads back as it was, whole or cut short; anything else is refused. */
@@ -99,6 +103,32 @@ describe('a recording', () => {
     expect(recordedEndTick(recording)).toBe(12);
   });
 
+  it('keeps what the relay saw of a disagreement, at the moment it saw it', () => {
+    const digest = (word: number) =>
+      Object.fromEntries(SYNC_DOMAINS.map((domain) => [domain, word])) as WireDigest;
+    const now = { at: 200, tick: 9 };
+    const evidence = [
+      {
+        kind: 'divergence',
+        reference: { seat: 0, digest: digest(1) },
+        other: { seat: 1, digest: digest(2) },
+        of: 5,
+        ...now,
+      },
+      { kind: 'copy', from: 0, to: 1, state: 'sent', of: 6, ...now },
+      { kind: 'copy', from: 0, to: 1, state: 'run', of: 6, ...now },
+      { kind: 'report', seat: 1, hash: '0123abcd', winner: null, by: 'map', of: 7, ...now },
+      { kind: 'fault', seat: 1, what: 'reportRefuted', of: 7, ...now },
+    ] as const satisfies readonly RecordedEntry[];
+    const lines: string[] = [];
+    const writer = new RecordingWriter((line) => lines.push(line), START);
+    for (const seen of evidence) writer.evidence(seen);
+    expect(read(lines.join('')).entries).toEqual(evidence);
+    const [header = '', divergence = ''] = lines;
+    const short = { ...JSON.parse(divergence), other: { seat: 1, digest: {} } };
+    expect(() => read(`${header}${JSON.stringify(short)}\n`)).toThrow(/divergence.other.digest/);
+  });
+
   it('is good up to its last whole line when its relay stopped while writing', () => {
     const whole = recordedLines().slice(0, 4);
     // The relay's gzip stream ends without its trailer, in the middle of a line.
@@ -123,7 +153,7 @@ describe('a recording', () => {
     const refused: readonly (readonly [reason: RegExp, lines: readonly string[]])[] = [
       [/no whole header/, ['']],
       [/line 1: expected the header/, [frame]],
-      [/unsupported recording version/, [edited(header, { version: 2 })]],
+      [/unsupported recording version/, [edited(header, { version: RECORDING_VERSION + 1 })]],
       [/line 2: line.kind/, [header, header]],
       [/line 2: .*JSON/, [header, '{"kind":"frame"\n', footer]],
       [/line 2: .*JSON/, [header, '\n']],
