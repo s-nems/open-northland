@@ -642,6 +642,7 @@ const SERVER_MESSAGES: readonly ServerMessage[] = [
       { nick: 'Ania', reason: 'gone', voteAfterMs: 60000 },
       { nick: 'Cezary', reason: 'resync', voteAfterMs: 0 },
       { nick: 'Dorota', reason: 'slow', voteAfterMs: 30000 },
+      { nick: 'Edek', reason: 'slow', crawls: true, voteAfterMs: 30000 },
     ],
   },
   { kind: 'waiting', for: [] },

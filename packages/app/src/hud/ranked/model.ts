@@ -112,16 +112,17 @@ export const countdownOwed = (
   now: number,
 ): RankedSession['countdownOwed'] => (countdown !== null && countdown.endsAt <= now ? null : owed);
 
-/** Whether the relay takes no orders: a pause and a countdown still owed refuse them, a wait for a player
- *  alone does not. */
+/** Whether the relay takes no orders: while its clock stands for a pause, a countdown or a player
+ *  (`clockHeld`), and not while it only crawls for a slow computer. */
 export const ordersWait = (
   session: RankedSession,
   clock: Pick<ClockState, 'paused'> | null,
+  clockHeld: boolean,
   now: number,
 ): boolean =>
   session.decided === null &&
   session.room?.phase === 'playing' &&
-  (clock?.paused === true || countdownOwed(session, now) !== null);
+  (clock?.paused === true || clockHeld || countdownOwed(session, now) !== null);
 
 /** What giving the match up now comes to. */
 export type RankedExit =

@@ -11,6 +11,8 @@ export interface Waited {
   readonly token: string;
   readonly nick: string;
   readonly reason: WaitReason;
+  /** The clock only crawls for the member, in a ranked match. */
+  readonly crawls?: true;
 }
 
 /** The waited time a member owes, as of `at`. It stops growing at `KICK_COUNTDOWN_MS`, so a long
@@ -123,5 +125,8 @@ function owedAt(account: Account, now: number): number {
 
 export function sameWait(a: readonly Waited[], b: readonly Waited[]): boolean {
   if (a.length !== b.length) return false;
-  return a.every((entry, i) => entry.token === b[i]?.token && entry.reason === b[i]?.reason);
+  return a.every(({ token, reason, crawls }, i) => {
+    const other = b[i];
+    return token === other?.token && reason === other.reason && crawls === other.crawls;
+  });
 }

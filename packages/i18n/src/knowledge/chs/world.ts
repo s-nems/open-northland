@@ -796,7 +796,7 @@ export const WORLD: ArticleGroup = {
           },
         },
         {
-          p: '你回来后，比赛还会等你追上进度，{{ranked.resumeSeconds}}秒后恢复。',
+          p: '你回来后，比赛还会等你追上进度，{{ranked.resumeSeconds}}秒后恢复。在此之前命令不会生效。',
         },
         {
           p: '这{{ranked.awaySeconds}}秒要用于整场比赛。每次离线都会消耗它，电脑完全跟不上游戏时也会消耗。比赛进行时，它会慢慢恢复。如果对手不作选择，{{ranked.claimMinutes}}分钟后对手获胜。在对手获胜之前，你可以回来继续比赛。',

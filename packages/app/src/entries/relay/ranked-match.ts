@@ -5,6 +5,7 @@ import type { RankedMatchSource } from '../../view/net/ranked/index.js';
 import { ticketFor } from '../main-menu/network/ranked/ticket.js';
 import type { RankingWindow } from '../main-menu/ranked/index.js';
 import { replaySearch } from '../main-menu/saves/replay-play.js';
+import { clockStandsFor } from './net-panel-feed.js';
 
 /** What a decided match's result does and shows, with a world behind it or not. */
 export interface RankedResultActions extends Omit<RankedResultDeps, 'watchReplay'> {
@@ -70,6 +71,7 @@ export function rankedMatchSource(
   return {
     ...rankedResultActions(connection),
     clock: () => client.clockState,
+    clockHeld: () => clockStandsFor(client.waitingFor),
     slowNick: () => client.waitingFor.find(({ reason }) => reason === 'slow')?.nick ?? null,
     loads: (nick) =>
       client.waitingFor.some(

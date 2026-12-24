@@ -920,7 +920,7 @@ export const WORLD: ArticleGroup = {
           },
         },
         {
-          p: 'Kommst du zurück, wartet das Spiel noch, bis du aufgeholt hast, und läuft {{ranked.resumeSeconds}} s später weiter.',
+          p: 'Kommst du zurück, wartet das Spiel noch, bis du aufgeholt hast, und läuft {{ranked.resumeSeconds}} s später weiter. Bis dahin wirken keine Befehle.',
         },
         {
           p: 'Diese {{ranked.awaySeconds}} s müssen für die ganze Partie reichen. Jede Abwesenheit verbraucht sie, ebenso ein Rechner, der mit dem Spiel gar nicht mitkommt. Solange das Spiel läuft, kommen sie langsam zurück. Wählt dein Gegner nichts, gewinnt er nach {{ranked.claimMinutes}} Min. Solange er den Sieg nicht hat, kannst du zurückkehren und weiterspielen.',

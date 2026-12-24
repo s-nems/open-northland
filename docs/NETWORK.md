@@ -395,10 +395,11 @@ player who returns to a decided match gets its reveal and no `start`, since nobo
 **The clock.** It starts `COUNTDOWN_MS` after both worlds have loaded and runs on `COUNTDOWN_MS` after a
 pause, each announced by `countdown`. A player the clock waits for stops the countdown; it goes on with what
 was left of it, told in another `countdown`, once that player is back, so one short silence after another
-cannot put the clock off. A pause ends it, and the whole of another one follows the pause. Until the first
-tick, in a pause and in a countdown every `command` is refused with `gamePaused`. A player may pause
-`RANKED_PAUSES` times (then `pausesSpent`), for as long as the players like, but neither before the clock
-runs nor while the clock waits for that player; either player ends a pause.
+cannot put the clock off. A pause ends it, and the whole of another one follows the pause. While the clock
+stands, every `command` is refused with `gamePaused`: before the first tick, in a pause, in a countdown and
+while it waits for a player, so nobody can prepare an attack that lands whole on the next tick. A player may
+pause `RANKED_PAUSES` times (then `pausesSpent`), for as long as the players like, but neither before the
+clock runs nor while the clock waits for that player; either player ends a pause.
 
 **Absence.** Each player has two allowances for the whole match: `AWAY_ALLOWANCE_MS` for being `gone`, `silent`
 or `slow`, and `LOADING_ALLOWANCE_MS` for `loading` and `resync`. The clock [waiting](#waiting) for the player
@@ -422,8 +423,9 @@ its world is loaded.
 
 A clock [governed](#pacing) below `CRAWL_BELOW_SPEED` for a player's computer is an absence of that player as
 well, `slow` in `waiting` and `absence`: the load behind it is only the client's word. The clock goes on at that
-speed meanwhile, since the next acknowledgement may bring a better load, and the allowance is spent while it
-runs. At `CRAWL_BELOW_SPEED` or above a slow computer costs its player nothing.
+speed meanwhile, since the next acknowledgement may bring a better load: `waiting` then says `crawls: true`,
+orders are taken, and the allowance is spent while the clock runs. At `CRAWL_BELOW_SPEED` or above a slow
+computer costs its player nothing.
 
 **What became of it.** The relay keeps a decided match for `RESULT_KEPT_MS`. Both its players get each
 `rankedResult`, wherever on the relay they are, and one who had left before the end gets `rankedDecided` too.

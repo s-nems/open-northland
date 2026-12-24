@@ -200,6 +200,19 @@ describe('a game under the ranked referee', () => {
     expect(t.of('frame').length).toBeGreaterThan(frames);
   });
 
+  it('takes no order while it waits for a player, nor in the countdown after the return', () => {
+    const t = underWay();
+    t.drop(t.a);
+    t.pass(2 * SECOND_MS);
+    expect(t.game.submit(t.b, ORDER, 0)).toEqual({ code: 'gamePaused' });
+    t.a.connected = true;
+    t.game.loaded(t.a, DESCRIPTOR, t.now);
+    t.pass(SECOND_MS);
+    expect(t.game.submit(t.b, ORDER, 0)).toEqual({ code: 'gamePaused' });
+    t.pass(COUNTDOWN_MS);
+    expect(t.game.submit(t.b, ORDER, 0)).toBeNull();
+  });
+
   it('lets nobody change the speed or vote anyone out', () => {
     const t = running();
     expect(t.game.setClock(t.a, 2, undefined)).toEqual({ code: 'rankedFixed' });
@@ -329,9 +342,10 @@ describe('a game under the ranked referee', () => {
     t.pass(AWAY_ALLOWANCE_MS / 2);
     expect(t.of('clock').at(-1)?.governed).toMatchObject({ nick: 'Ania', cause: 'load' });
     expect(t.of('waiting').at(-1)?.for).toEqual([
-      { nick: 'Ania', reason: 'slow', voteAfterMs: expect.any(Number) },
+      { nick: 'Ania', reason: 'slow', crawls: true, voteAfterMs: expect.any(Number) },
     ]);
     expect(t.of('absence').at(-1)).toMatchObject({ nick: 'Ania', claimable: false });
+    expect(t.game.submit(t.a, ORDER, 0)).toBeNull();
     const frames = t.of('frame').length;
     t.pass(AWAY_ALLOWANCE_MS);
     // The clock went on all the while: a better load would have ended it.

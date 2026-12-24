@@ -328,9 +328,12 @@ export function parseServerMessage(
 }
 
 function parseOffersRanked(value: unknown, at: string): { readonly ranked?: true } {
-  if (value === undefined) return {};
-  if (value !== true) throw new Error(`${at}: expected true or nothing`);
-  return { ranked: true };
+  return isFlagged(value, at) ? { ranked: true } : {};
+}
+
+function isFlagged(value: unknown, at: string): boolean {
+  if (value !== undefined && value !== true) throw new Error(`${at}: expected true or nothing`);
+  return value === true;
 }
 
 function parseGovernedClock(value: unknown, at: string): GovernedClock {
@@ -390,6 +393,7 @@ function parseWaitedMember(value: unknown, at: string): WaitedMember {
   return {
     nick: parseNick(raw.nick, `${at}.nick`),
     reason: asOneOf(raw.reason, WAIT_REASONS, `${at}.reason`),
+    ...(isFlagged(raw.crawls, `${at}.crawls`) ? { crawls: true } : {}),
     voteAfterMs: asCount(raw.voteAfterMs, `${at}.voteAfterMs`),
   };
 }

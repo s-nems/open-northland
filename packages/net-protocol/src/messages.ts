@@ -287,6 +287,8 @@ export interface SignalNode {
 export interface WaitedMember {
   readonly nick: string;
   readonly reason: WaitReason;
+  /** The clock does not stand for the member, a `slow` one of a ranked match, but goes on at a crawl. */
+  readonly crawls?: true;
   /** Counts down to when a vote to kick this member may open. */
   readonly voteAfterMs: number;
 }

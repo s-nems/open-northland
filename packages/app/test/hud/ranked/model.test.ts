@@ -57,14 +57,17 @@ describe('what holds a ranked match up', () => {
     ]);
   });
 
-  it('takes orders while it only waits for the opponent, and none before a countdown still owed', () => {
-    const refused = (change: Partial<RankedSession>, clock = RUNNING, now = NOW) =>
-      ordersWait(rankedSession(change), clock, now);
-    expect([refused({}), refused({ absence })]).toEqual([false, false]);
-    expect(refused({}, { paused: true, by: null })).toBe(true);
+  it('takes no order while its clock stands, and orders again while it only crawls for a slow computer', () => {
+    const refused = (change: Partial<RankedSession>, { clock = RUNNING, held = false, now = NOW } = {}) =>
+      ordersWait(rankedSession(change), clock, held, now);
+    expect([refused({}), refused({ absence }), refused({ absence }, { held: true })]).toEqual([
+      false,
+      false,
+      true,
+    ]);
+    expect(refused({}, { clock: { paused: true, by: null } })).toBe(true);
     const counting = { countdownOwed: 'resume', countdown: { cause: 'resume', endsAt: 5000 } } as const;
-    expect([refused(counting), refused(counting, RUNNING, 5000)]).toEqual([true, false]);
-    expect(refused({ absence, countdownOwed: 'resume' })).toBe(true);
+    expect([refused(counting), refused(counting, { now: 5000 })]).toEqual([true, false]);
   });
 });
 

@@ -94,7 +94,7 @@ export class RankedReferee implements Referee {
 
   get orderRefusal(): Refusal {
     if (this.over) return { code: 'matchDecided' };
-    return this.judge.takesOrders ? null : { code: 'gamePaused' };
+    return this.judge.clockRuns ? null : { code: 'gamePaused' };
   }
 
   get matchId(): string {
@@ -159,7 +159,7 @@ export class RankedReferee implements Referee {
   /** The player the clock crawls for, as the clients hear of one it waits for. */
   private crawledFor(): readonly Waited[] {
     return this.players.flatMap(({ token, nick, seat }) =>
-      this.judge.slowsClock(seat) ? [{ token, nick, reason: 'slow' }] : [],
+      this.judge.slowsClock(seat) ? [{ token, nick, reason: 'slow', crawls: true }] : [],
     );
   }
 
@@ -339,9 +339,9 @@ export class RankedReferee implements Referee {
   private waitingMessage(): Extract<ServerMessage, { kind: 'waiting' }> {
     return {
       kind: 'waiting',
-      for: this.announced.map(({ token, nick, reason }) => {
+      for: this.announced.map(({ token, ...waited }) => {
         const player = this.players.find((other) => other.token === token);
-        return { nick, reason, voteAfterMs: player === undefined ? 0 : this.judge.allowanceMs(player.seat) };
+        return { ...waited, voteAfterMs: player === undefined ? 0 : this.judge.allowanceMs(player.seat) };
       }),
     };
   }

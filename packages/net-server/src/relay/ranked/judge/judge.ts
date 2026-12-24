@@ -63,19 +63,15 @@ export class Judge {
     return this.decided;
   }
 
-  /** Also while it only crawls for a slow computer. */
+  /** Also while it only crawls for a slow computer. The players give orders only meanwhile: while the match
+   *  stands, one of them could prepare an attack that all lands on its next tick. */
   get clockRuns(): boolean {
-    return this.takesOrders && !this.players.some((player) => this.holdsClock(player));
+    return this.goesOn && !this.players.some((player) => this.holdsClock(player));
   }
 
   /** The countdown to the clock's first tick is over. */
   get started(): boolean {
     return this.startedAt !== null;
-  }
-
-  /** A player may give orders while the match goes on, also while it waits for the other one. */
-  get takesOrders(): boolean {
-    return this.decided === null && !this.paused && this.due === null;
   }
 
   pausesLeft(seat: number): number {
@@ -254,6 +250,11 @@ export class Judge {
     else this.decide(null, nobodyLeft ? 'absent' : 'server');
   }
 
+  /** Neither decided nor paused, and no countdown owed: at most a player keeps the clock waiting. */
+  private get goesOn(): boolean {
+    return this.decided === null && !this.paused && this.due === null;
+  }
+
   /** Charge the time since the last poll to what stood then. */
   private pass(elapsed: number): void {
     const from = this.time;
@@ -340,7 +341,7 @@ export class Judge {
     const { absence } = player;
     const held = absence !== null && absence.reason !== 'slow' && this.holdsClock(player);
     player.absence = null;
-    if (!held || !this.takesOrders || this.time - absence.since <= BLINK_MS) return;
+    if (!held || !this.goesOn || this.time - absence.since <= BLINK_MS) return;
     this.due = 'resume';
     this.countdownFor = player;
   }

@@ -44,6 +44,8 @@ const REDRAW_MS = 200;
 /** A relayed session's ranked match, as the running game plays it. */
 export interface RankedMatchSource extends Omit<RankedResultDeps, 'watchReplay'> {
   readonly clock: () => ClockState | null;
+  /** Whether the relay's clock stands until a player is back. */
+  readonly clockHeld: () => boolean;
   /** The player whose slow computer the relay holds or slows the clock for; null for nobody. */
   readonly slowNick: () => string | null;
   /** Whether the relay holds the clock until the player's world is loaded and in the present. */
@@ -118,7 +120,7 @@ export function mountRankedMatch(deps: RankedMatchDeps): RankedMatch {
       loads: source.loads,
       behindTicks: source.behindTicks(),
     });
-  const waits = (): boolean => ordersWait(session(), source.clock(), now());
+  const waits = (): boolean => ordersWait(session(), source.clock(), source.clockHeld(), now());
   const decided = (): boolean => session().decided !== null;
   let refusedAt = Number.NEGATIVE_INFINITY;
   let resigned = false;

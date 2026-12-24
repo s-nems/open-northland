@@ -146,10 +146,8 @@ describe('the start of a ranked match', () => {
     expect(t.heard).toEqual([{ kind: 'countdown', ms: COUNTDOWN_MS, cause: 'start' }]);
     t.pass(COUNTDOWN_MS - POLL_MS);
     expect(t.judge.clockRuns).toBe(false);
-    expect(t.judge.takesOrders).toBe(false);
     t.pass(POLL_MS);
     expect(t.judge.clockRuns).toBe(true);
-    expect(t.judge.takesOrders).toBe(true);
   });
 
   it('stops the countdown for a player who drops out of it, and goes on with what was left', () => {
@@ -231,11 +229,11 @@ describe('a pause', () => {
     expect(t.judge.pause(ANIA)).toBeNull();
     t.pass(2 * AUTO_CLAIM_MS);
     expect(t.verdict).toBeNull();
-    expect(t.judge.takesOrders).toBe(false);
+    expect(t.judge.clockRuns).toBe(false);
     expect(t.judge.resume()).toBeNull();
     t.pass(COUNTDOWN_MS);
     expect(t.heard.at(-1)).toEqual({ kind: 'countdown', ms: COUNTDOWN_MS, cause: 'resume' });
-    expect(t.judge.takesOrders).toBe(false);
+    expect(t.judge.clockRuns).toBe(false);
     t.pass(POLL_MS);
     expect(t.judge.clockRuns).toBe(true);
   });
@@ -325,9 +323,9 @@ describe('an absent player', () => {
     expect(t.heard.at(-1)).toEqual({ kind: 'countdown', ms: COUNTDOWN_MS, cause: 'resume' });
     expect(t.countdowns).toBe(counted + 1);
     t.pass(COUNTDOWN_MS - POLL_MS);
-    expect([t.judge.clockRuns, t.judge.takesOrders]).toEqual([false, false]);
+    expect(t.judge.clockRuns).toBe(false);
     t.pass(POLL_MS);
-    expect([t.judge.clockRuns, t.judge.takesOrders]).toEqual([true, true]);
+    expect(t.judge.clockRuns).toBe(true);
   });
 
   it('pays for the countdown after a return, and gets none once it has nothing left to pay with', () => {

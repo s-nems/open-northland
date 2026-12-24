@@ -897,7 +897,7 @@ export const WORLD: ArticleGroup = {
           },
         },
         {
-          p: 'Once you are back, the game still waits until you have caught up, and runs on {{ranked.resumeSeconds}} s later.',
+          p: 'Once you are back, the game still waits until you have caught up, and runs on {{ranked.resumeSeconds}} s later. Orders do not work until then.',
         },
         {
           p: 'Those {{ranked.awaySeconds}} s have to last the whole match. Every absence uses them up, and so does a computer that cannot keep up with the game at all. They slowly come back while the game runs. If your opponent chooses nothing, he wins after {{ranked.claimMinutes}} min. Until he has the win, you can return and play on.',

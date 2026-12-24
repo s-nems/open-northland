@@ -13,6 +13,7 @@ function match(session: RankedSession = rankedSession()) {
     now: 10_000,
     session,
     clock: { kind: 'clock', tick: 9, speed: 3, paused: false, by: null, governed: null } as ClockState,
+    clockHeld: false,
     linkLost: false,
     worldEnded: false,
     behindTicks: 0,
@@ -24,6 +25,7 @@ function match(session: RankedSession = rankedSession()) {
     nick: 'Ania',
     session: () => at.session,
     clock: () => at.clock,
+    clockHeld: () => at.clockHeld,
     slowNick: () => at.slowNick,
     loads: () => at.loads,
     behindTicks: () => at.behindTicks,
@@ -76,6 +78,12 @@ describe('a ranked match in the running game', () => {
     at.now += 60_000;
     ranked.refusesOrder();
     expect(document.querySelector('.on-centre-notice')).not.toBe(first);
+  });
+
+  it('refuses orders while it waits for a player', () => {
+    const { at, ranked, notices } = match();
+    at.clockHeld = true;
+    expect([ranked.ordersWait(), ranked.refusesOrder(), notices()]).toEqual([true, true, 1]);
   });
 
   it('keeps its speed, lets anybody resume, and pauses while a pause is left', () => {

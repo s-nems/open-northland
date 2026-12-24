@@ -138,8 +138,11 @@ function relayPlayerRows(facts: RelayRoomFacts): readonly NetPlayerRow[] {
   });
 }
 
-/** The clock as the panel shows it; `held` is whether the relay waits for anyone, which stops its
- *  frames whatever the pause says. */
+/** Whether the relay's clock stands for one of those it waits for, whatever the pause says. */
+export const clockStandsFor = (waiting: readonly WaitedMember[]): boolean =>
+  waiting.some(({ crawls }) => crawls !== true);
+
+/** The clock as the panel shows it; `held` as {@link clockStandsFor} has it. */
 function relayClock(clock: ClockState | null, held: boolean, history: readonly SpeedSample[]): NetClockModel {
   return {
     requestedSpeed: clock?.speed ?? DEFAULT_SPEED,
@@ -237,9 +240,7 @@ export function createRelayPanelFeed(deps: RelayPanelFeedDeps): RelayPanelFeed {
         roomDirty = true;
       }
       const waitingAgeMs = nowMs - waitingAt;
-      // For a slow computer a ranked clock goes on, slowly, and only the player's time runs.
-      const ranked = client.room?.ranked !== undefined;
-      const held = waiting.some(({ reason }) => !ranked || reason !== 'slow');
+      const held = clockStandsFor(waiting);
       const clockState = client.clockState;
       const history = speeds.observe({
         nowMs,

@@ -879,7 +879,7 @@ export const WORLD: ArticleGroup = {
           },
         },
         {
-          p: 'Gdy wrócisz, gra czeka jeszcze, aż nadrobisz zaległości, i rusza {{ranked.resumeSeconds}} s później.',
+          p: 'Gdy wrócisz, gra czeka jeszcze, aż nadrobisz zaległości, i rusza {{ranked.resumeSeconds}} s później. Do tego czasu rozkazy nie działają.',
         },
         {
           p: 'Te {{ranked.awaySeconds}} s to zapas na cały mecz. Zużywa go każda nieobecność, a także komputer, który zupełnie nie nadąża za grą. Zapas powoli wraca, gdy gra biegnie. Jeśli przeciwnik niczego nie wybierze, po {{ranked.claimMinutes}} min wygrywa. Dopóki przeciwnik nie weźmie wygranej, możesz wrócić i grać dalej.',
