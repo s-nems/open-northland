@@ -4,6 +4,7 @@ import type { CatalogSnapshot } from './catalog/snapshot.js';
 import { bytesBody, jsonBody } from './catalog/snapshot.js';
 import { ArchiveVerificationBusyError } from './conversion/archive-verifier.js';
 import { serveContent, serveKeptFile } from './http/files.js';
+import type { JsonRoutes } from './http/json-routes.js';
 import { pathOf, send, sendError, V1_HEADERS } from './http/response.js';
 import type { ContentSource, KeptFileSource } from './http/sources.js';
 import type { Log } from './log.js';
@@ -72,6 +73,8 @@ export interface ApiServerOptions {
   readonly news?: Pick<NewsFile, 'current'>;
   /** Serves `/v1/online`; without it that path answers like an unknown `/v1` route. */
   readonly online?: Pick<OnlineCount, 'current'>;
+  /** Serves the paths it owns, such as `/v1/auth/*`; without it they answer like unknown ones. */
+  readonly routes?: Pick<JsonRoutes, 'owns' | 'serve'>;
   readonly log?: Log;
   readonly now?: () => Date;
 }
@@ -195,6 +198,10 @@ export function startApiServer(options: ApiServerOptions): Promise<ApiServer> {
 
   const serve = async (request: IncomingMessage, response: ServerResponse): Promise<void> => {
     const path = pathOf(request);
+    if (options.routes?.owns(path)) {
+      await options.routes.serve(request, response);
+      return;
+    }
     const v1 = path.startsWith('/v1/');
     const reportTarget = options.reports === undefined ? null : reportTargetOf(path);
     if (reportTarget !== null && options.reports !== undefined) {
