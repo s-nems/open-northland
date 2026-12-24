@@ -1,3 +1,5 @@
+import { pageApi } from '@open-northland/client-shell/api/page';
+import { RankedApi } from '@open-northland/client-shell/api/ranked';
 import type { RelayClientView } from '@open-northland/net-client';
 import type { RankedResultDeps } from '../../hud/dom/ranked/result.js';
 import type { NetworkConnection } from '../../net/connection.js';
@@ -6,6 +8,7 @@ import { ticketFor } from '../main-menu/network/ranked/ticket.js';
 import type { RankingWindow } from '../main-menu/ranked/index.js';
 import { replaySearch } from '../main-menu/saves/replay-play.js';
 import { clockStandsFor } from './net-panel-feed.js';
+import { rankedCheck } from './ranked-check.js';
 
 /** What a decided match's result does and shows, with a world behind it or not. */
 export interface RankedResultActions extends Omit<RankedResultDeps, 'watchReplay'> {
@@ -29,12 +32,14 @@ export function rankedResultActions(connection: NetworkConnection): RankedResult
       window = which(ranking);
     });
   };
+  const now = (): number => performance.now();
+  const checked = rankedCheck({ ask: (match) => new RankedApi(pageApi().client).match(match), now });
   // The room still stands, so a replay picked in a window would cost the player its rematch unasked.
   const host = { launch: null };
   return {
     nick: client.nick,
-    session: () => client.ranked,
-    now: () => performance.now(),
+    session: () => checked(client.ranked),
+    now,
     linkClosed: () => connection.linkState?.state === 'closed',
     chat: () => client.chat,
     say: (text) => client.say(text),

@@ -1,5 +1,4 @@
 import { formatMessage, formatNumber, messages } from '@open-northland/i18n';
-import type { RankedSession } from '@open-northland/net-client';
 import { MAX_CHAT_LENGTH } from '@open-northland/net-protocol';
 import type { MatchOutcome } from '@open-northland/sim';
 import { GLYPH } from '@open-northland/ui/icons';
@@ -7,6 +6,7 @@ import { button, element, setHidden, write } from '@open-northland/ui/parts/dom'
 import { quietTextField } from '@open-northland/ui/parts/text-field';
 import {
   isolated,
+  type MatchSession,
   pointsChange,
   type RankedResultModel,
   type RankedResultRow,
@@ -23,7 +23,7 @@ const CHAT_LINES = 30;
 
 export interface RankedResultDeps {
   readonly nick: string;
-  readonly session: () => RankedSession;
+  readonly session: () => MatchSession;
   /** The session's clock. */
   readonly now: () => number;
   /** Whether the relay is gone for good, and with it whatever its room offered. */

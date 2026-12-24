@@ -1,10 +1,20 @@
 import { formatMessage, formatNumber, messages } from '@open-northland/i18n';
-import type { ClockState, RankedSession } from '@open-northland/net-client';
-import { RANKED_PAUSES } from '@open-northland/net-protocol';
+import type { ClockState, RankedResult, RankedSession } from '@open-northland/net-client';
+import { RANKED_PAUSES, type RankedChange } from '@open-northland/net-protocol';
 import { TICKS_PER_SECOND } from '@open-northland/sim';
 
 /** What a player sees of the ranked match under way, derived from what the relay last said of it. `now` is
  *  on the session's clock. */
+
+/** The ranked room and match as they stand. The accounts server, which settles a match after a check, knows
+ *  no places, so its word on the points has none. */
+export interface MatchSession extends Omit<RankedSession, 'result'> {
+  readonly result:
+    | (Omit<RankedResult, 'changes'> & {
+        readonly changes?: readonly (Omit<RankedChange, 'place'> & { readonly place: number | null })[];
+      })
+    | null;
+}
 
 const MS_PER_SECOND = 1000;
 const SECONDS_PER_MINUTE = 60;
@@ -61,7 +71,7 @@ export type RankedHold =
 const BEHIND_TICKS = 15 * TICKS_PER_SECOND;
 
 export function rankedHold(
-  { room, countdown, absence, ownAbsence, opponent, decided }: RankedSession,
+  { room, countdown, absence, ownAbsence, opponent, decided }: MatchSession,
   clock: Pick<ClockState, 'paused' | 'by'> | null,
   now: number,
   /** Whom the clock waits for because of a slow computer, whether it waits for a player's world, and how
@@ -108,14 +118,14 @@ export function rankedHold(
 
 /** The countdown the clock still owes, running or stopped by an absence; null once it ran out. */
 export const countdownOwed = (
-  { countdown, countdownOwed: owed }: RankedSession,
+  { countdown, countdownOwed: owed }: MatchSession,
   now: number,
-): RankedSession['countdownOwed'] => (countdown !== null && countdown.endsAt <= now ? null : owed);
+): MatchSession['countdownOwed'] => (countdown !== null && countdown.endsAt <= now ? null : owed);
 
 /** Whether the relay takes no orders: while its clock stands for a pause, a countdown or a player
  *  (`clockHeld`), and not while it only crawls for a slow computer. */
 export const ordersWait = (
-  session: RankedSession,
+  session: MatchSession,
   clock: Pick<ClockState, 'paused'> | null,
   clockHeld: boolean,
   now: number,
@@ -134,7 +144,7 @@ export type RankedExit =
   | { readonly kind: 'safe'; readonly nick: string };
 
 export function rankedExit(
-  { room, self, opponent, absence: told, earlyExitUntil }: RankedSession,
+  { room, self, opponent, absence: told, earlyExitUntil }: MatchSession,
   now: number,
   slowNick: string | null = null,
 ): RankedExit {
@@ -203,7 +213,7 @@ export interface RankedResultModel {
 }
 
 /** The decided match; null while none is, or it is another's than the reveal's. */
-export function rankedResult(session: RankedSession, nick: string): RankedResultModel | null {
+export function rankedResult(session: MatchSession, nick: string): RankedResultModel | null {
   const { decided, result } = session;
   if (decided === null) return null;
   const copy = messages().rankedGame.result;
@@ -246,21 +256,21 @@ export function rankedResult(session: RankedSession, nick: string): RankedResult
   return { matchId: decided.matchId, verdict, sentence: endingSentence(session), rows, note };
 }
 
-function verdictOf({ decided, result }: RankedSession, nick: string): RankedVerdict {
+function verdictOf({ decided, result }: MatchSession, nick: string): RankedVerdict {
   if (decided?.reason === 'review' || result?.state === 'review') return 'checking';
   if (decided === null || decided.winner === null) return 'noResult';
   return decided.winner === nick ? 'won' : 'lost';
 }
 
 /** How the match ended for a seat of it; null while it is open, without a result or being checked. */
-export function rankedOutcome(session: RankedSession, seat: number): 'victory' | 'defeat' | null {
+export function rankedOutcome(session: MatchSession, seat: number): 'victory' | 'defeat' | null {
   const player = session.reveal?.players.find((entry) => entry.seat === seat);
   const verdict = player === undefined ? null : verdictOf(session, player.nick);
   return verdict === 'won' ? 'victory' : verdict === 'lost' ? 'defeat' : null;
 }
 
 /** Who won and why, in the words of the match's page in the ranking. */
-function endingSentence({ decided, reveal, room }: RankedSession): string {
+function endingSentence({ decided, reveal, room }: MatchSession): string {
   const { said } = messages().ranking.match;
   if (decided === null) return '';
   const { winner, reason } = decided;
@@ -288,7 +298,7 @@ export type RankedRematch =
   | { readonly kind: 'closed' };
 
 export function rankedRematch(
-  { room, self, opponent, phaseEndsAt }: RankedSession,
+  { room, self, opponent, phaseEndsAt }: MatchSession,
   now: number,
   linkClosed = false,
 ): RankedRematch {

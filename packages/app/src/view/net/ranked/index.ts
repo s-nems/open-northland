@@ -1,6 +1,6 @@
 import type { UiCue } from '@open-northland/audio';
 import { formatMessage, messages } from '@open-northland/i18n';
-import type { ClockState, RankedSession } from '@open-northland/net-client';
+import type { ClockState } from '@open-northland/net-client';
 import { RANKED_PAUSES } from '@open-northland/net-protocol';
 import type { MatchOutcome } from '@open-northland/sim';
 import type { SystemConfirmCopy } from '@open-northland/ui/confirm';
@@ -17,6 +17,7 @@ import {
   countdownOwed,
   exitQuestion,
   isolated,
+  type MatchSession,
   ordersWait,
   type RankedHold,
   rankedExit,
@@ -129,7 +130,7 @@ export function mountRankedMatch(deps: RankedMatchDeps): RankedMatch {
   /** When the match last waited for this client, whose return is still to be told; null once it is. */
   let awayAt: number | null = null;
   let drawn: {
-    readonly session: RankedSession;
+    readonly session: MatchSession;
     readonly clock: ClockState | null;
     readonly at: number;
   } | null = null;
