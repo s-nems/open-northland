@@ -49,6 +49,7 @@ export const chsRankedGame = {
     opponentLeft: '对手已放弃比赛。只要你的游戏及时恢复，你就不会输。',
     lostPaused: '比赛已暂停，你的离开时间不会减少。',
     lostOver: '对手现在可以领取胜利。如果你在此之前回来，比赛会继续。',
+    roomGone: '你断线期间房间已关闭。比赛的结果可在排行榜中查看。',
   },
   exit: {
     action: '放弃比赛',

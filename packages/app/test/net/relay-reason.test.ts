@@ -2,7 +2,12 @@ import type { RunningGame } from '@open-northland/client-shell/update/outdated';
 import { messages } from '@open-northland/i18n';
 import type { RelayReason, RelayReasonCode } from '@open-northland/net-protocol';
 import { describe, expect, it } from 'vitest';
-import { relayCloseText, relayReasonText, relayVersionGap } from '../../src/net/relay-reason.js';
+import {
+  rejoinRefusalText,
+  relayCloseText,
+  relayReasonText,
+  relayVersionGap,
+} from '../../src/net/relay-reason.js';
 
 /** One reason per code, so a new code without a worded template fails to compile here. */
 const SAMPLES: { readonly [C in RelayReasonCode]: Extract<RelayReason, { code: C }> } = {
@@ -121,6 +126,12 @@ const WEB: RunningGame = { version: '0.7.0', web: true };
 const DESKTOP: RunningGame = { version: '0.7.0', web: false };
 
 describe('relay reasons in the player language', () => {
+  it('sends the player of a ranked room that is gone to the ranking for the result', () => {
+    const copy = messages();
+    expect(rejoinRefusalText({ code: 'noRoom' }, true)).toBe(copy.rankedGame.away.roomGone);
+    expect(rejoinRefusalText({ code: 'noRoom' }, false)).toBe(copy.net.roomGoneWhileAway);
+  });
+
   it('words every code in both languages with every value filled in', () => {
     for (const reason of Object.values(SAMPLES)) {
       for (const copy of [en, pl]) {

@@ -286,7 +286,8 @@ export class NetworkConnection {
   /** The room went on, or ended, without this client while its link was down: the game ends on the
    *  refusal, and the room is left as the relay's own `left` would have left it. */
   private roomLost(reason: RelayReason): void {
-    this.emit({ kind: 'failure', what: 'room', error: new Error(rejoinRefusalText(reason)) });
+    const ranked = this.client.room?.ranked !== undefined;
+    this.emit({ kind: 'failure', what: 'room', error: new Error(rejoinRefusalText(reason, ranked)) });
     this.client.apply({ kind: 'left' });
     this.emit({ kind: 'message', message: { kind: 'left' } });
   }

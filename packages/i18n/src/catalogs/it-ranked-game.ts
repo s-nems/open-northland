@@ -49,6 +49,8 @@ export const itRankedGame = {
     opponentLeft: "L'avversario ha abbandonato la partita. Se la tua torna in tempo, non perdi.",
     lostPaused: 'La partita è in pausa, quindi il tempo della tua assenza non conta.',
     lostOver: "L'avversario può già prendersi la vittoria. Se torni prima, la partita continua.",
+    roomGone:
+      'La stanza è stata chiusa mentre la tua connessione era interrotta. La classifica mostra com’è finita la partita.',
   },
   exit: {
     action: 'Abbandona la partita',

@@ -50,6 +50,8 @@ export const deRankedGame = {
       'Dein Gegner hat die Partie aufgegeben. Ist dein Spiel rechtzeitig zurück, verlierst du nicht.',
     lostPaused: 'Die Partie ist pausiert, deine Abwesenheit zählt gerade nicht.',
     lostOver: 'Dein Gegner darf den Sieg jetzt nehmen. Kommst du vorher zurück, geht die Partie weiter.',
+    roomGone:
+      'Der Raum wurde geschlossen, während deine Verbindung unterbrochen war. Wie die Partie ausging, zeigt die Rangliste.',
   },
   exit: {
     action: 'Partie aufgeben',

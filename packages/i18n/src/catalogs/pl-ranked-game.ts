@@ -49,6 +49,7 @@ export const plRankedGame = {
     opponentLeft: 'Przeciwnik poddał mecz. Jeśli twoja gra wróci na czas, nie przegrasz.',
     lostPaused: 'Mecz jest wstrzymany, więc czas twojej nieobecności nie płynie.',
     lostOver: 'Przeciwnik może już wziąć wygraną. Jeśli wrócisz wcześniej, mecz potrwa dalej.',
+    roomGone: 'Pokój został zamknięty, gdy nie było połączenia. Jak skończył się mecz, zobaczysz w rankingu.',
   },
   exit: {
     action: 'Poddaj mecz',

@@ -133,11 +133,11 @@ export function relayFailureText(error: unknown): string {
 }
 
 /** A started room's refusal of this client's seat back, worded for the player left out: the game
- *  goes on without it, or the room is gone. */
-export function rejoinRefusalText(reason: RelayReason): string {
+ *  goes on without it, or the room is gone, which for a `ranked` match leaves its result to look up. */
+export function rejoinRefusalText(reason: RelayReason, ranked: boolean): string {
   const copy = messages();
   if (reason.code === 'gameStarted') return copy.net.removedWhileAway;
-  if (reason.code === 'noRoom') return copy.net.roomGoneWhileAway;
+  if (reason.code === 'noRoom') return ranked ? copy.rankedGame.away.roomGone : copy.net.roomGoneWhileAway;
   return relayReasonText(reason, copy);
 }
 

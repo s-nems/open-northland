@@ -52,6 +52,7 @@ export const enRankedGame = {
     opponentLeft: 'Your opponent has given up the match. If your game is back in time, you do not lose.',
     lostPaused: 'The match is paused, so your time away does not count.',
     lostOver: 'Your opponent may take the win now. If you return before that, the match goes on.',
+    roomGone: 'The room ended while your connection was down. The ranking shows what became of the match.',
   },
   exit: {
     action: 'Give up the match',

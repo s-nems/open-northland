@@ -49,6 +49,7 @@ export const chtRankedGame = {
     opponentLeft: '對手已放棄比賽。只要你的遊戲及時恢復，你就不會輸。',
     lostPaused: '比賽已暫停，你的離開時間不會減少。',
     lostOver: '對手現在可以領取勝利。如果你在此之前回來，比賽會繼續。',
+    roomGone: '房間在你連線中斷期間結束了。比賽的結果可在排行榜中查看。',
   },
   exit: {
     action: '放棄比賽',
