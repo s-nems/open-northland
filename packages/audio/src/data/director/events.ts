@@ -155,8 +155,8 @@ interface PendingBase {
   readonly exclusive?: 'wav';
   /** The zoom layer ({@link OneShot.layer}); absent is `detail`. */
   readonly layer?: ShotLayer;
-  /** Where an event at an explicit `at` node sounds, placed once in pass 1; null only for a stinger
-   *  that still rings from off screen. Unused when `entity` places the sound. */
+  /** Where an event at an explicit `at` node sounds, placed when the event is read; null for a sound its
+   *  `entity` places and for one heard from off screen. */
   readonly spatial: Spatial | null;
   /** The entity whose snapshot Position (a fractional tile) places the sound, for an event without a
    *  node of its own. The two spaces project through different renderer mappings - see
