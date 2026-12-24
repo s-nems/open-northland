@@ -4,7 +4,7 @@ import { closeListsWithin } from '@open-northland/ui/parts/dropdown';
 import type { EditorMessages } from '../../i18n/index.js';
 
 /** The tool panels beside the map and the texts stage. */
-export const TOOL_PANELS = ['peoples', 'converter', 'balance'] as const;
+export const TOOL_PANELS = ['peoples', 'items', 'converter', 'balance'] as const;
 export type ToolPanelId = (typeof TOOL_PANELS)[number];
 
 /** A panel the frame can show: a map stage's or one of the tool panels. */

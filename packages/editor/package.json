@@ -48,6 +48,10 @@
       "source": "./src/peoples/index.ts",
       "default": "./dist/peoples/index.js"
     },
+    "./items": {
+      "source": "./src/items/index.ts",
+      "default": "./dist/items/index.js"
+    },
     "./objects": {
       "source": "./src/objects/index.ts",
       "default": "./dist/objects/index.js"

@@ -1,9 +1,11 @@
 import {
   AssetId,
+  CustomItem,
   CustomPeople,
   INT32_MAX,
   MAP_TYPE,
   MAX_AUTHOR_CHARS,
+  MAX_CUSTOM_ITEMS,
   MAX_CUSTOM_PEOPLES,
   MAX_SUB_MAPS,
   MAX_VERSION_LABEL_CHARS,
@@ -161,6 +163,8 @@ export const MetaShape = z
       )
       .max(MAX_SUB_MAPS),
     assets: MapAssets,
+    /** Items the map defines itself, beside the content's own. */
+    items: z.array(CustomItem).max(MAX_CUSTOM_ITEMS).optional(),
     /** Peoples the map defines itself, beside the content's own. */
     peoples: z.array(CustomPeople).max(MAX_CUSTOM_PEOPLES).optional(),
     /** Values the map replaces for its own play, such as person hit points or weapon damage. */
@@ -184,6 +188,18 @@ export const MetaShape = z
     if (campaignMission !== undefined && !(original && types.includes('campaign'))) {
       const message = 'is for a converted original listed in a campaign';
       ctx.addIssue({ code: 'custom', message, path: ['listing', 'campaignMission'] });
+    }
+    const itemIds = new Set<string>();
+    const itemTypeIds = new Set<number>();
+    for (const [at, item] of (meta.items ?? []).entries()) {
+      if (itemIds.has(item.id)) {
+        ctx.addIssue({ code: 'custom', message: 'listed twice', path: ['items', at, 'id'] });
+      }
+      if (itemTypeIds.has(item.typeId)) {
+        ctx.addIssue({ code: 'custom', message: 'listed twice', path: ['items', at, 'typeId'] });
+      }
+      itemIds.add(item.id);
+      itemTypeIds.add(item.typeId);
     }
     const peopleIds = new Set<string>();
     const tribeIds = new Set<number>();

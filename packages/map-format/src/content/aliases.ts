@@ -1,6 +1,7 @@
 import {
   type ContentNameAliases,
   type ContentNameSpace,
+  type CustomItem,
   currentName,
   type MapBalance,
 } from '@open-northland/data';
@@ -184,6 +185,25 @@ function currentBalance(balance: MapBalance, aliases: ContentNameAliases): MapBa
   };
 }
 
+/** A custom item list with every content good name it holds spelled as the pack spells it now;
+ *  the same list when it names nothing renamed. */
+function currentItems(items: CustomItem[], aliases: ContentNameAliases): CustomItem[] {
+  let renamed = false;
+  const spell = (space: ContentNameSpace, name: string): string => {
+    const now = currentName(aliases, space, name);
+    if (now !== name) renamed = true;
+    return now;
+  };
+  const next = items.map((item) => {
+    const base = spell('goods', item.base);
+    const icon =
+      item.icon.kind === 'good' ? { ...item.icon, good: spell('goods', item.icon.good) } : item.icon;
+    if (base === item.base && icon === item.icon) return item;
+    return { ...item, base, icon };
+  });
+  return renamed ? next : items;
+}
+
 /** A map's documents with every content name spelled as the pack spells it now. */
 export function currentNames(
   map: MapDocuments,
@@ -195,10 +215,18 @@ export function currentNames(
     script: currentScript(documents.script, aliases),
     terrain: currentTerrain(documents.terrain, aliases),
   });
+  const items = map.meta.items === undefined ? undefined : currentItems(map.meta.items, aliases);
+  const balance = map.meta.balance === undefined ? undefined : currentBalance(map.meta.balance, aliases);
+  const renamedItems = items !== undefined && items !== map.meta.items;
+  const renamedBalance = balance !== undefined && balance !== map.meta.balance;
   const meta =
-    map.meta.balance === undefined
+    !renamedItems && !renamedBalance
       ? map.meta
-      : { ...map.meta, balance: currentBalance(map.meta.balance, aliases) };
+      : {
+          ...map.meta,
+          ...(renamedItems ? { items } : {}),
+          ...(renamedBalance ? { balance } : {}),
+        };
   return {
     ...map,
     ...(meta === map.meta ? {} : { meta }),

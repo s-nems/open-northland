@@ -170,6 +170,9 @@ export const GoodType = z.strictObject({
   /** Present only on equippable goods (original ids 30-55: shoes, tools, armour, weapons, mead, potions,
    *  amulets); omitted for economy goods. */
   equip: EquipClass.optional(),
+  /** For a compiled map item: the base good whose world pile and carried art it reuses when it has
+   *  no art of its own. Presentation only; the sim never reads it. */
+  artBase: z.string().min(1).max(64).optional(),
   /**
    * The `vehicle`-kind house a workshop opens when its product is this good (59 handcart .. 63 catapult
    * to houses 42..46). Its presence marks a vehicle good: never stocked, built on a yard instead. The

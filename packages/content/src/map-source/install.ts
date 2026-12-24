@@ -228,6 +228,7 @@ export async function installCatalogEntry(
       {
         terrain: checked.main.terrain,
         script: checked.main.script,
+        items: checked.meta.items,
         peoples: checked.meta.peoples,
         balance: checked.meta.balance,
       },

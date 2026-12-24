@@ -179,8 +179,10 @@ const STAND_IN_SPECIES_BY_GOOD: Readonly<Record<string, number | undefined>> = {
 /** The sprite frame a vehicle or species good draws as its icon; null for any other good, or when the
  *  IR or the atlas is not served. */
 export async function spriteGoodIcon(content: ContentSet, goodId: string): Promise<SpriteIconFrame | null> {
-  const good = content.goods.find((g) => g.id === goodId);
-  if (good === undefined) return null;
+  const found = content.goods.find((g) => g.id === goodId);
+  if (found === undefined) return null;
+  const good =
+    found.artBase === undefined ? found : (content.goods.find((g) => g.id === found.artBase) ?? found);
   const { vehicleHouse } = good;
   const tribe =
     systems.livestockTribeOfGood(content, good.typeId) ?? STAND_IN_SPECIES_BY_GOOD[good.id] ?? null;

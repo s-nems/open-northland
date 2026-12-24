@@ -177,13 +177,19 @@ export function resolveGatheringRefs(
   const gfx = ir?.landscapeGfx ?? [];
   const byIndex = new Map<number, LandscapeGfxRow>(gfx.map((g) => [g.index, g]));
   const byGoodId = new Map<string, GatheringPipelineRow>(pipeline.map((p) => [p.goodId, p]));
+  const artBaseById = new Map(
+    (ir?.goods ?? []).flatMap((good) =>
+      good.artBase === undefined ? [] : [[good.id, good.artBase] as const],
+    ),
+  );
 
   const nodesByGood: Record<number, GatheringNodeLevelsRef> = {};
   const nodesByGfxIndex: Record<number, GatheringNodeLevelsRef> = {};
   const trunksByGood: Record<number, GatheringNodeLevelsRef> = {};
   const pilesByGood: Record<number, GatheringPileRef> = {};
   for (const good of goods) {
-    const p = byGoodId.get(good.id);
+    const baseId = artBaseById.get(good.id);
+    const p = byGoodId.get(good.id) ?? (baseId === undefined ? undefined : byGoodId.get(baseId));
     if (p === undefined) continue;
     const nodeRecord = representativeRecord(p.harvest ?? p.pickup, byIndex);
     const nodeRef = nodeRecord !== undefined ? levelsRefFrom(nodeRecord) : undefined;
@@ -219,9 +225,11 @@ export function resolveGatheringRefs(
   // back to the neutral generic heap.
   if (goodIcons != null) {
     for (const good of goods) {
+      const baseId = artBaseById.get(good.id);
       const edible = systems.EDIBLE_FORM_BY_DISH.get(good.id);
       const icon =
         goodIcons.get(good.id) ??
+        (baseId === undefined ? undefined : goodIcons.get(baseId)) ??
         (edible === undefined ? undefined : goodIcons.get(edible)) ??
         GENERIC_GOOD_ICON;
       const stem = `${GOODS_PILE_BMD_STEM}.${icon.palette}`;

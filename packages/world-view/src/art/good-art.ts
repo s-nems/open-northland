@@ -6,7 +6,7 @@ import {
   spriteGoodIcon,
   swarmFishIcon,
 } from '@open-northland/content/sprite-good-icons';
-import type { ContentSet } from '@open-northland/data';
+import type { ContentSet, CustomItem } from '@open-northland/data';
 import { diag } from '@open-northland/platform/log';
 import { systems } from '@open-northland/sim';
 import { GOOD_ICON_BOX_PX, type GoodIconPainter } from '@open-northland/ui/parts/good-slot';
@@ -36,7 +36,71 @@ async function ediblePileIcon(goodId: string): Promise<SpriteIconFrame | null> {
   return edible === undefined ? null : pileIcon(edible);
 }
 
+/** A map's custom item icons and where its picture assets show from. */
+export interface CustomItemIcons {
+  readonly items: readonly CustomItem[];
+  readonly pictureUrl: (asset: string) => Promise<string | null> | string | null;
+}
+
+const itemIconsByContent = new WeakMap<ContentSet, CustomItemIcons>();
+
+/** Registers a map's custom item icons for the content object that map resolved to. */
+export function registerCustomItemIcons(
+  content: ContentSet,
+  items: readonly CustomItem[] | undefined,
+  pictureUrl: CustomItemIcons['pictureUrl'],
+): void {
+  if (items === undefined || items.length === 0) itemIconsByContent.delete(content);
+  else itemIconsByContent.set(content, { items, pictureUrl });
+}
+
+async function pictureItemIcon(url: string | null): Promise<GoodIconSource | null> {
+  if (url === null) return null;
+  try {
+    const image = await loadSheet(url);
+    const width = image.naturalWidth;
+    const height = image.naturalHeight;
+    if (width <= 0 || height <= 0) return null;
+    return { url, sheet: { width, height }, rect: { x: 0, y: 0, width, height } };
+  } catch {
+    return null;
+  }
+}
+
+async function customItemIconSource(
+  goodId: string,
+  pack: PresentationPack | null,
+  content: ContentSet | null,
+  icons: CustomItemIcons | undefined,
+  seen: Set<string>,
+): Promise<GoodIconSource | null | undefined> {
+  const item = icons?.items.find((each) => each.id === goodId);
+  if (item === undefined || icons === undefined) return undefined;
+  if (seen.has(goodId)) return null;
+  seen.add(goodId);
+  if (item.icon.kind === 'picture') return pictureItemIcon(await icons.pictureUrl(item.icon.asset));
+  const target = item.icon.good;
+  if (seen.has(target)) return null;
+  if (icons.items.some((each) => each.id === target)) {
+    return (await customItemIconSource(target, pack, content, icons, seen)) ?? null;
+  }
+  return baseGoodIconSource(target, pack, content);
+}
+
 export async function goodIconSource(
+  goodId: string,
+  pack: PresentationPack | null,
+  content: ContentSet | null,
+): Promise<GoodIconSource | null> {
+  const icons = content === null ? undefined : itemIconsByContent.get(content);
+  if (icons !== undefined) {
+    const custom = await customItemIconSource(goodId, pack, content, icons, new Set());
+    if (custom !== undefined) return custom;
+  }
+  return baseGoodIconSource(goodId, pack, content);
+}
+
+async function baseGoodIconSource(
   goodId: string,
   pack: PresentationPack | null,
   content: ContentSet | null,

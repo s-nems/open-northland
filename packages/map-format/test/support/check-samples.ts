@@ -657,6 +657,34 @@ export const CHECK_SAMPLES: readonly CheckSample[] = [
   ),
   { check: 'meta', map: EVERY_KIND, document: 'meta', refusedWith: null, edit: () => undefined },
   {
+    check: 'meta.items.values',
+    map: EVERY_KIND,
+    document: 'meta',
+    refusedWith: null,
+    edit: (meta) => {
+      at(meta, 'items', 1).values = {
+        weaponDamage: [
+          { armor: 0, value: 120 },
+          { armor: 1, value: 80 },
+        ],
+      };
+    },
+  },
+  {
+    check: 'meta.items.values',
+    map: EVERY_KIND,
+    document: 'meta',
+    refusedWith: 'listed twice',
+    edit: (meta) => {
+      at(meta, 'items', 1).values = {
+        weaponDamage: [
+          { armor: 1, value: 120 },
+          { armor: 1, value: 80 },
+        ],
+      };
+    },
+  },
+  {
     check: 'meta',
     map: FROST_BAY,
     document: 'meta',

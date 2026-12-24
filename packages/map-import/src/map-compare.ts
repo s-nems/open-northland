@@ -66,7 +66,12 @@ export function mapContentDigest(map: MapDocuments): string {
 
 const rulesOf = (map: MapDocuments): string =>
   mapRulesFingerprint(
-    map.main,
+    {
+      ...map.main,
+      items: map.meta.items,
+      peoples: map.meta.peoples,
+      balance: map.meta.balance,
+    },
     [...map.subMaps].map(([id, scope]) => ({ id, ...scope })),
   );
 

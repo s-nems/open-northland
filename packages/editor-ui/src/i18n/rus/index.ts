@@ -5,6 +5,7 @@ import { check } from './check.js';
 import { converter } from './converter.js';
 import { first } from './first.js';
 import { help } from './help.js';
+import { items } from './items.js';
 import { library } from './library.js';
 import { mapFile } from './map-file.js';
 import { objects } from './objects.js';
@@ -28,6 +29,7 @@ export const editorMessages = {
   objects,
   players,
   peoples,
+  items,
   rules,
   texts,
   balance,

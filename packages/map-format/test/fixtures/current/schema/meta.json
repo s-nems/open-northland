@@ -537,6 +537,178 @@
         "films hold more than 67108864 bytes together"
       ]
     },
+    "items": {
+      "maxItems": 128,
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 48,
+            "x-checks": ["Use lowercase letters, digits and hyphens"]
+          },
+          "typeId": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64
+          },
+          "base": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64
+          },
+          "slot": {
+            "type": "string",
+            "enum": ["boots", "tool", "weapon", "armor", "misc"]
+          },
+          "icon": {
+            "oneOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "kind": {
+                    "type": "string",
+                    "const": "good"
+                  },
+                  "good": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 64
+                  }
+                },
+                "required": ["kind", "good"],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "kind": {
+                    "type": "string",
+                    "const": "picture"
+                  },
+                  "asset": {
+                    "$ref": "#/$defs/AssetId"
+                  }
+                },
+                "required": ["kind", "asset"],
+                "additionalProperties": false
+              }
+            ]
+          },
+          "values": {
+            "type": "object",
+            "properties": {
+              "uses": {
+                "type": "integer",
+                "exclusiveMinimum": 0,
+                "maximum": 1000000
+              },
+              "workFactorPct": {
+                "type": "integer",
+                "exclusiveMinimum": 0,
+                "maximum": 1000000
+              },
+              "restorePct": {
+                "type": "object",
+                "properties": {
+                  "hunger": {
+                    "$ref": "#/$defs/line.chance"
+                  },
+                  "fatigue": {
+                    "$ref": "#/$defs/line.chance"
+                  },
+                  "healthMax": {
+                    "$ref": "#/$defs/line.chance"
+                  }
+                },
+                "additionalProperties": false
+              },
+              "stopsToDrink": {
+                "$ref": "#/$defs/line.flag"
+              },
+              "damageDealtPct": {
+                "type": "integer",
+                "exclusiveMinimum": 0,
+                "maximum": 1000000
+              },
+              "criticalHit": {
+                "type": "object",
+                "properties": {
+                  "chancePct": {
+                    "$ref": "#/$defs/line.chance"
+                  },
+                  "damagePct": {
+                    "type": "integer",
+                    "exclusiveMinimum": 0,
+                    "maximum": 9007199254740991
+                  }
+                },
+                "required": ["chancePct", "damagePct"],
+                "additionalProperties": false
+              },
+              "damageTakenPct": {
+                "$ref": "#/$defs/line.darkness"
+              },
+              "walkStepTicksSaved": {
+                "type": "integer",
+                "exclusiveMinimum": 0,
+                "maximum": 1000000
+              },
+              "frostOnHitPct": {
+                "type": "integer",
+                "exclusiveMinimum": 0,
+                "maximum": 1000000
+              },
+              "weaponDamage": {
+                "maxItems": 10,
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "armor": {
+                      "$ref": "#/$defs/line.marker"
+                    },
+                    "value": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 1000000
+                    }
+                  },
+                  "required": ["armor", "value"],
+                  "additionalProperties": false
+                }
+              },
+              "weaponWeight": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 1000000
+              },
+              "armorBlockingValue": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 1000000
+              },
+              "armorWeight": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 1000000
+              }
+            },
+            "additionalProperties": false,
+            "x-checks": ["a check of its own"]
+          }
+        },
+        "required": ["id", "typeId", "name", "base", "slot", "icon"],
+        "additionalProperties": false
+      }
+    },
     "peoples": {
       "maxItems": 32,
       "type": "array",
@@ -994,6 +1166,16 @@
     "SubMapId": {
       "type": "string",
       "pattern": "^s(0|[1-9][0-9]{0,8})$"
+    },
+    "line.chance": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 100
+    },
+    "line.darkness": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 100
     },
     "line.flag": {
       "type": "boolean"

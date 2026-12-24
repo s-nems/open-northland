@@ -441,7 +441,7 @@ export interface AssetReference {
  *  too, and each scope's briefing and script. */
 type AssetNamers = {
   readonly meta: Partial<
-    Pick<MapDocuments['meta'], 'picture' | 'listing' | 'subMaps' | 'assets' | 'peoples'>
+    Pick<MapDocuments['meta'], 'picture' | 'listing' | 'subMaps' | 'assets' | 'items' | 'peoples'>
   >;
 };
 type AssetScope = {
@@ -481,6 +481,16 @@ export function assetReferences(map: AssetNamers, scopes: readonly AssetScope[])
     for (const [language, id] of Object.entries(film.subtitles ?? {})) {
       if (id !== undefined)
         references.push({ at: meta, path: ['assets', at, 'subtitles', language], id, kind: SUBTITLES });
+    }
+  }
+  for (const [at, item] of (map.meta.items ?? []).entries()) {
+    if (item.icon.kind === 'picture') {
+      references.push({
+        at: meta,
+        path: ['items', at, 'icon', 'asset'],
+        id: item.icon.asset,
+        kind: PICTURE,
+      });
     }
   }
   for (const [at, people] of (map.meta.peoples ?? []).entries()) {

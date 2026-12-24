@@ -108,6 +108,8 @@ export function fallbackFileName(
   switch (use.kind) {
     case 'mapPicture':
       return named.mapPicture;
+    case 'itemIcon':
+      return formatMessage(named.itemIcon, { item: use.item });
     case 'peopleIcon':
       return formatMessage(named.peopleIcon, { people: use.people });
     case 'peopleGraphic':
@@ -157,6 +159,7 @@ export function fileName(asset: Asset, naming: FileNaming, context: FileWordsCon
 export function useText(use: AssetUse, context: FileWordsContext): string {
   const { words, names } = context;
   if (use.kind === 'mapPicture') return words.uses.mapPicture;
+  if (use.kind === 'itemIcon') return words.uses.itemIcon;
   if (use.kind === 'peopleIcon') return words.uses.peopleIcon;
   if (use.kind === 'peopleGraphic') return words.uses.peopleGraphic;
   if (use.kind === 'buildingGraphic') return words.uses.buildingGraphic;

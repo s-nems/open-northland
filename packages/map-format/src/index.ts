@@ -143,6 +143,7 @@ export {
   type LoweringRows,
   loweringNames,
   loweringRowsOf,
+  withCustomItemRows,
 } from './lower/names.js';
 export {
   type BookBlock,

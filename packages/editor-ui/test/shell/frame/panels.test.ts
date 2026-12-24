@@ -65,6 +65,7 @@ describe('the stage panels', () => {
       texts: other(),
       check: other(),
       peoples: other(),
+      items: other(),
       converter: other(),
       balance: other(),
     });

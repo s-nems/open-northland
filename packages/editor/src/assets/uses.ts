@@ -8,6 +8,7 @@ import type { MapContent } from '../model/index.js';
  *  question that shows a picture beside its words. */
 export type AssetUse =
   | { readonly kind: 'mapPicture' }
+  | { readonly kind: 'itemIcon'; readonly item: string }
   | { readonly kind: 'peopleIcon'; readonly people: string }
   | { readonly kind: 'peopleGraphic'; readonly people: string }
   | { readonly kind: 'buildingGraphic'; readonly people: string }
@@ -101,7 +102,11 @@ export function assetUses(map: MapContent): ReadonlyMap<AssetId, readonly AssetU
       const [field] = path;
       if (field === 'picture') add(id, { kind: 'mapPicture' });
       else if (field === 'listing') add(id, { kind: 'music', subMap: null });
-      else if (field === 'peoples') {
+      else if (field === 'items') {
+        const index = path[1];
+        const item = typeof index === 'number' ? map.meta.items?.[index]?.id : undefined;
+        if (item !== undefined && path[2] === 'icon') add(id, { kind: 'itemIcon', item });
+      } else if (field === 'peoples') {
         const index = path[1];
         const people = typeof index === 'number' ? map.meta.peoples?.[index]?.id : undefined;
         if (people !== undefined) {

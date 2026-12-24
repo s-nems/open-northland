@@ -79,6 +79,7 @@ const HINTS: { readonly [Reason in CheckedReason]: (refusal: MapRefusal) => stri
   'contentNames.noOwnPeople': () => "Name the person's tribe: his seat plays monsters or animals.",
   'contentNames.unfitEquipment': () => 'Give the person goods his job may hold, each in the slot it fills.',
   'contentNames.unfitBody': () => 'Leave hit points and size to the body his job keeps.',
+  'contentNames.itemBase': () => 'Choose a content item of the same slot as the custom item’s base.',
   'contentNames.notEquipment': () => 'Give a good that fills an equipment slot.',
   'contentNames.notWeapon': () => "Name goods a soldier fights with, as a figure's weapon names one.",
   'contentNames.notChest': () => 'Lay a closed chest with placeChest, or another object with placeObject.',

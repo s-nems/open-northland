@@ -44,4 +44,36 @@ describe('good icon pictures', () => {
     expect(await goodIconPicture('wood', pack, null)).toEqual(cropped);
     expect(draws).toEqual([[40, 12, 18, 14, 0, 0, 18, 14]]);
   });
+
+  it('resolves a custom item icon through later custom items to its base good', async () => {
+    const { goodIconSource, registerCustomItemIcons } = await import('../../src/art/good-art.js');
+    const selective = {
+      goodIconSource: (id: string) => (id === 'mead' ? SHEET : undefined),
+    } as unknown as PresentationPack;
+    const content = {} as unknown as Parameters<typeof registerCustomItemIcons>[0];
+    registerCustomItemIcons(
+      content,
+      [
+        {
+          id: 'copy',
+          typeId: 1,
+          name: 'Copy',
+          base: 'mead',
+          slot: 'misc',
+          icon: { kind: 'good', good: 'other' },
+        },
+        {
+          id: 'other',
+          typeId: 2,
+          name: 'Other',
+          base: 'mead',
+          slot: 'misc',
+          icon: { kind: 'good', good: 'mead' },
+        },
+      ],
+      () => null,
+    );
+    expect(await goodIconSource('copy', selective, content)).toEqual(SHEET);
+    expect(await goodIconSource('mead', selective, content)).toEqual(SHEET);
+  });
 });

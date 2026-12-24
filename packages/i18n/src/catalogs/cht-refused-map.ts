@@ -93,6 +93,7 @@ export const chtRefusedMap = {
       '地圖使用了套組「{set}」中處於第 {stage} 階段的建築「{houseType}」，而此版本遊戲中它只有一個階段。',
     unfitEquipment: '某個人（「{job}」）持有「{good}」，但他不能在這個裝備欄攜帶它。',
     unfitBody: '兒童有自己的生命值或大小，但兒童的生命值和大小取決於其年齡。',
+    itemBase: '物品「{item}」以「{base}」為基礎，但它不能作為「{slot}」欄的裝備。',
     notEquipment: '某條規則給人員「{good}」，但他們的任何裝備欄都放不下它。',
     notWeapon: '某條更換人員武器的規則指定了「{good}」，但它不是武器。',
     notChest: '地圖為「{name}」指定了箱子內容，但它不是箱子。',

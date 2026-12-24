@@ -74,6 +74,60 @@ describe('content name stage', () => {
     ]);
   });
 
+  it('refuses a custom item base that is not equippable or has another slot', () => {
+    const result = validateMap(
+      filesOf(
+        draft({
+          meta: meta({
+            items: [
+              {
+                id: 'custom-ok',
+                typeId: 1001,
+                name: 'Good Shoes',
+                base: 'shoes',
+                slot: 'boots',
+                icon: { kind: 'good', good: 'shoes' },
+              },
+              {
+                id: 'custom-wood',
+                typeId: 1002,
+                name: 'Wood Item',
+                base: 'wood',
+                slot: 'boots',
+                icon: { kind: 'good', good: 'wood' },
+              },
+              {
+                id: 'custom-slot',
+                typeId: 1003,
+                name: 'Off Slot',
+                base: 'shoes',
+                slot: 'weapon',
+                icon: { kind: 'good', good: 'shoes' },
+              },
+            ],
+          }),
+        }),
+      ),
+      NAMES,
+    );
+    expect(result.ok ? [] : result.refusals).toEqual([
+      {
+        reason: 'contentNames.itemBase',
+        document: 'meta',
+        subMap: null,
+        path: ['items', 1, 'base'],
+        params: { item: 'custom-wood', base: 'wood', slot: 'boots' },
+      },
+      {
+        reason: 'contentNames.itemBase',
+        document: 'meta',
+        subMap: null,
+        path: ['items', 2, 'base'],
+        params: { item: 'custom-slot', base: 'shoes', slot: 'weapon' },
+      },
+    ]);
+  });
+
   it('checks the names of seats, victory rows, groups, units, the start and computer seats', () => {
     const fields = {
       victory: [{ kind: 'goods', goods: [{ good: 'gold', amount: 5 }] }],

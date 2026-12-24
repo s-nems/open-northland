@@ -323,6 +323,7 @@ export function createFilesPanel(deps: FilesPanelDeps): FilesPanel {
         deps.open('map');
         slot.land();
       } else if (
+        use.kind === 'itemIcon' ||
         use.kind === 'peopleIcon' ||
         use.kind === 'peopleGraphic' ||
         use.kind === 'buildingGraphic'

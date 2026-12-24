@@ -104,6 +104,8 @@ export const help = {
       "L'orologio di una regola conta da quando si attiva, non dall'inizio della partita. Conta secondi di gioco, che a velocità di gioco ×1 sono secondi reali.",
     balance:
       'La forza di unità ed edifici e l’abilità del computer cambiano da una versione del gioco all’altra. Non tarare una mappa sulla forza esatta delle truppe.',
+    items:
+      'Gli oggetti propri di una mappa valgono solo su quella mappa. Ognuno copia funzione e valori di un oggetto del contenuto; i propri valori sostituiscono quelli copiati. Il computer non usa da solo i nuovi oggetti.',
     films:
       'I video si aggiungono in «Testi e file» → «File» e partono da una pagina di briefing o da una regola. Hanno {filmSpace} MiB tutti loro accanto agli altri file; chi riceve la mappa da una stanza multigiocatore può riceverla senza un video grande.',
     clipboard: "Gli appunti restano quando apri un'altra mappa.",

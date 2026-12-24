@@ -82,6 +82,8 @@ export interface IrGoodRow {
   readonly landscapeType?: number;
   /** The equip classification, where the decoded row carries one. */
   readonly equip?: EquipClass;
+  /** Base good whose world art a compiled map item reuses. */
+  readonly artBase?: string;
 }
 
 /** A `[GfxHouse]` row's source layer: `base` marks a record only the base house table defines. */
@@ -278,6 +280,14 @@ export interface ContentIr {
     prayerSite?: string;
     upgradeTarget?: number;
     vehicleType?: number;
+    stock?: readonly { readonly goodType: number; readonly capacity: number; readonly input?: boolean }[];
+    produces?: readonly number[];
+    recipes?: readonly {
+      readonly inputs: readonly { readonly goodType: number; readonly amount: number }[];
+      readonly outputs: readonly { readonly goodType: number; readonly amount: number }[];
+      readonly ticks?: number;
+    }[];
+    workers?: readonly { readonly jobType: number; readonly count: number; readonly weaponGood?: number }[];
   }[];
   /** The `weapontype` rows, narrowed to the keys a shot's drawn look joins by and the row and good a
    *  soldier's class is played by. */
@@ -328,6 +338,8 @@ export interface ContentIr {
       readonly house: readonly number[];
       readonly good?: readonly number[];
     };
+    /** `jobEnables*` tech-graph edges, kept as raw rows for compiled map items. */
+    jobEnables?: readonly { readonly kind: string; readonly jobType: number; readonly targetId: number }[];
     atomicBindings?: readonly { jobType: number; atomicId: number; animation: string }[];
     kind?: TribeKind;
     /** A monster tribe's forms, each the job it plays a species as. */

@@ -13,6 +13,7 @@ export * from './catalog/resource-yield-goods.js';
 export * from './catalog/wall-families.js';
 export * from './catalog/wall-pieces.js';
 export * from './content-joins.js';
+export * from './custom-items.js';
 export * from './custom-peoples.js';
 export * from './fingerprint/content.js';
 export * from './fingerprint/fnv.js';

@@ -7,7 +7,7 @@ import {
 import { readStoredSettings, windowBacking } from '@open-northland/client-shell/settings/store';
 import { clearLocalAtlasSources } from '@open-northland/content/atlas-sheet/index';
 import { clearLocalBobAtlases } from '@open-northland/content/bob-atlases';
-import { resolveCustomPeoples } from '@open-northland/content/custom-peoples/compile';
+import { resolveMapContent } from '@open-northland/content/custom-items/resolve';
 import { loadIr } from '@open-northland/content/ir/load';
 import type { ContentIr } from '@open-northland/content/ir/rows';
 import { mapContentNamesOf } from '@open-northland/content/map/content-names';
@@ -17,9 +17,9 @@ import { lowerMapScript, MapScriptUnreadable } from '@open-northland/content/map
 import { refusalDiagnosis } from '@open-northland/content/map/refusal-diagnosis';
 import { refusalNamingOf, refusalText } from '@open-northland/content/map/refusal-text';
 import { loadRealTerrain, MissingTerrainError } from '@open-northland/content/map/terrain';
-import { resolveMapBalance } from '@open-northland/content/map-balance/resolve';
 import { readMapGraphicAssets } from '@open-northland/content/map-graphics/read';
 import { registerMapGraphics } from '@open-northland/content/map-graphics/register';
+import { assetFileSuffix, mapFilePath } from '@open-northland/content/map-source/files';
 import { findMapSource, type ServedMap } from '@open-northland/content/map-source/index';
 import { mapFileSource } from '@open-northland/content/map-source/sources';
 import type { LoadedMapObjects } from '@open-northland/content/object-gfx/objects';
@@ -29,6 +29,7 @@ import {
   readVerifiedMapDocuments,
   type VerifiedMapDocuments,
 } from '@open-northland/content/transfer/index';
+import { contentUrl } from '@open-northland/content/url';
 import {
   type LoweredMapScript,
   mapLobbySlots,
@@ -70,6 +71,7 @@ import { worldLooks } from '@open-northland/world/game/world-looks';
 import { authoredLooks, worldTribes } from '@open-northland/world/game/world-tribes';
 import type { SessionHost } from '@open-northland/world/session/index';
 import type { MapWorldDocuments } from '@open-northland/world/session/worker/map-world-boot';
+import { registerCustomItemIcons } from '@open-northland/world-view/art/good-art';
 import { graphicsShaderWarmup } from '@open-northland/world-view/graphics/shader-warmup';
 import { drawMapLandscape } from '@open-northland/world-view/map-objects/landscape';
 import type { PresentationPack } from '@open-northland/world-view/presentation-pack';
@@ -359,13 +361,18 @@ export async function assembleMapWorld<H extends HostedMapWorld>(
     const meta = verified !== undefined ? verified.meta : (opened?.meta ?? null);
     const subMap =
       subMapId === null ? null : (meta?.subMaps.find((listed) => listed.id === subMapId) ?? null);
-    // The map's own peoples compile into ordinary content rows before anything reads the content.
+    // The map's own items and peoples compile into ordinary content rows, then its balancing replaces
+    // standard content values for this map alone, before anything reads the content.
     const resolved =
-      baseIr === null ? null : resolveCustomPeoples(baseIr, realContent?.content ?? null, meta?.peoples);
+      baseIr === null
+        ? null
+        : resolveMapContent(baseIr, realContent?.content ?? null, {
+            items: meta?.items,
+            peoples: meta?.peoples,
+            balance: meta?.balance,
+          });
     const ir = resolved === null ? baseIr : resolved.ir;
-    const baseContent = resolved === null ? (realContent?.content ?? null) : resolved.content;
-    // The map's own balancing replaces standard content values for this map alone.
-    const content = baseContent === null ? null : resolveMapBalance(baseContent, meta?.balance).content;
+    const content = resolved === null ? (realContent?.content ?? null) : resolved.content;
     // Imported settler and building graphics join the map's local atlases before the sheet reads them.
     const delivered = plan.verifiedMap === undefined ? null : deliveredMapFiles(plan.verifiedMap);
     const mapFiles =
@@ -374,6 +381,32 @@ export async function assembleMapWorld<H extends HostedMapWorld>(
       clearLocalBobAtlases();
       clearLocalAtlasSources();
       await registerMapGraphics(meta.peoples, readMapGraphicAssets(meta.assets, mapFiles));
+    }
+    if (content !== null && meta?.items !== undefined && meta.items.length > 0) {
+      const itemPictures = new Map(
+        meta.assets.filter((asset) => asset.type.startsWith('image/')).map((asset) => [asset.id, asset]),
+      );
+      const urls = new Map<string, Promise<string | null>>();
+      registerCustomItemIcons(content, meta.items, (assetId) => {
+        let pending = urls.get(assetId);
+        if (pending === undefined) {
+          pending = (async () => {
+            const asset = itemPictures.get(assetId);
+            if (asset === undefined || mapFiles === null) return null;
+            const path = mapFilePath(mapFiles.mapId, assetFileSuffix(asset));
+            if (mapFiles.served) return contentUrl(path);
+            try {
+              const response = await mapFiles.fetch(path);
+              if (!response.ok) return null;
+              return URL.createObjectURL(await response.blob());
+            } catch {
+              return null;
+            }
+          })();
+          urls.set(assetId, pending);
+        }
+        return pending;
+      });
     }
     // Without content the map is not read, and the boot halts for its missing terrain.
     if (subMapId !== null && (verified !== undefined || opened !== null) && subMap === null) {

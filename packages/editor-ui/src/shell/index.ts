@@ -46,6 +46,7 @@ import type { NewMapRequest } from '../first-screen/request.js';
 import type { StartDialogs } from '../first-screen/start.js';
 import type { SavedFragments } from '../fragments/store.js';
 import { type EditorMessages, editorText } from '../i18n/index.js';
+import { createItemsPanel } from '../items/panel.js';
 import type { ViewLayerId } from '../layers/catalogue.js';
 import type { GridCell } from '../layers/cells.js';
 import { hexAt } from '../layers/hexes.js';
@@ -369,8 +370,9 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
   let stage: StageId = OPENING_STAGE;
   /** The panel shown now: a stage's or a tool panel left of the texts stage. */
   let panel: PanelId = OPENING_STAGE;
-  /** Whether the peoples panel changed the map's custom peoples since it opened. */
+  /** Whether the peoples, items or balance panel changed the map's own rules since it opened. */
   let peoplesDirty = false;
+  let itemsDirty = false;
   let balanceDirty = false;
   /** The stage whose map tools and marks show: a map stage, never a tool panel. */
   const mapStage = (): StageId => (isToolPanel(panel) ? 'terrain' : panel);
@@ -764,6 +766,23 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
     peoplesDirty = false;
     deps.onSettings(null);
   }
+  const itemsPanel = createItemsPanel({
+    words: words.items,
+    model: deps.model,
+    history,
+    content: deps.content,
+    names: deps.ruleContent,
+    scale: () => root.currentScale(),
+    changed: () => {
+      itemsDirty = true;
+    },
+  });
+  /** A changed items list reaches the compiled map when the panel is put away. */
+  function flushItems(): void {
+    if (!itemsDirty) return;
+    itemsDirty = false;
+    deps.onSettings(null);
+  }
   const converterPanel = createConverterPanel({ words: words.converter });
   const balancePanel = createBalancePanel({
     words: words.balance,
@@ -789,6 +808,7 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
     texts: { body: texts.element, stretches: true },
     check: { body: check.element, foot: exportFoot.element },
     peoples: { body: peoplesPanel.element, stretches: true },
+    items: { body: itemsPanel.element, stretches: true },
     converter: { body: converterPanel.element, stretches: true },
     balance: { body: balancePanel.element, stretches: true },
   });
@@ -1147,6 +1167,7 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
     if (nextStage === 'players' && entering) players.opened();
     if (nextStage === 'texts' && entering) texts.opened();
     if (previous === 'peoples' && next !== 'peoples') flushPeoples();
+    if (previous === 'items' && next !== 'items') flushItems();
     if (previous === 'balance' && next !== 'balance') flushBalance();
     keepKeyboard();
   }
@@ -1466,6 +1487,7 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
       filmPreview.dispose();
       players.dispose();
       peoplesPanel.dispose();
+      itemsPanel.dispose();
       converterPanel.dispose();
       balancePanel.dispose();
       armed.dispose();

@@ -1,4 +1,10 @@
-import type { BuildingIdentity, BuildingLookMiss, EquipCategory, MapBalance } from '@open-northland/data';
+import type {
+  BuildingIdentity,
+  BuildingLookMiss,
+  CustomItem,
+  EquipCategory,
+  MapBalance,
+} from '@open-northland/data';
 import {
   CIVILIAN_PROFESSION,
   HALF_CELLS_PER_CELL,
@@ -362,6 +368,26 @@ export function forEachBalanceName(
   }
 }
 
+/** A content name a custom item holds, with its kind and its place in `meta.items`. */
+export interface ItemName {
+  readonly kind: ContentNameKind;
+  readonly name: string;
+  readonly path: FindingPath;
+}
+
+/** Every content name a custom item holds: its base good and the icon's good where it names one. */
+export function forEachItemName(
+  items: readonly CustomItem[] | undefined,
+  visit: (name: ItemName) => void,
+): void {
+  for (const [at, item] of (items ?? []).entries()) {
+    visit({ kind: 'good', name: item.base, path: ['items', at, 'base'] });
+    if (item.icon.kind === 'good') {
+      visit({ kind: 'good', name: item.icon.good, path: ['items', at, 'icon', 'good'] });
+    }
+  }
+}
+
 /** Every content name `script` holds, in document order; an engine-owned experience track, a house
  *  type of `any` and a profession the format names itself are no names. */
 export function forEachScriptName(script: ScriptDocument, visit: (name: ScriptName) => void): void {
@@ -492,6 +518,23 @@ export function contentNameRefusals(
     return true;
   };
 
+  const customItems = new Set((map.meta.items ?? []).map((item) => item.id));
+  const slots = index.equipment?.slots;
+  for (const [at, item] of (map.meta.items ?? []).entries()) {
+    const baseSlot = slots?.get(item.base);
+    if (
+      customItems.has(item.base) ||
+      (slots !== undefined && (baseSlot === undefined || baseSlot !== item.slot))
+    ) {
+      refusals.push(
+        refusal('contentNames.itemBase', { document: 'meta', subMap: null }, ['items', at, 'base'], {
+          item: item.id,
+          base: item.base,
+          slot: item.slot,
+        }),
+      );
+    }
+  }
   for (const { subMap, documents } of scopes) {
     const { script, terrain } = documents;
     const at: FindingDocument = { document: 'script', subMap };
@@ -570,6 +613,7 @@ export function contentNameRefusals(
     chestRefusals(terrain, ground, index, refusals);
     forEachScriptName(script, ({ kind, name: value, path }) => name(path, kind, value));
     forEachBalanceName(map.meta.balance, ({ kind, name: value, path }) => name(path, kind, value, metaAt));
+    forEachItemName(map.meta.items, ({ kind, name: value, path }) => name(path, kind, value, metaAt));
     forEachScriptBuilding(script, building);
     const seatTribe = seatTribes(script);
     forEachScriptFigure(script, ({ figure, path, tribePath, seat, ofAnyPeople }) => {

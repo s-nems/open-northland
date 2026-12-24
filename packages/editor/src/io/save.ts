@@ -125,7 +125,7 @@ export async function saveMap(
       : documents;
   const rules = writes.some(({ document }) => document === 'terrain' || document === 'script');
   const fingerprint =
-    last === null || rules || relisted(map, last.stored)
+    last === null || rules || rulesMetaChanged(map, last.stored)
       ? await rulesFingerprint(map, encoded)
       : last.fingerprint;
   const stays = new Set([...listed, ...(preview === null ? [] : [preview.suffix])]);
@@ -188,12 +188,21 @@ export function storedTexts(stored: StoredMap): Map<MapFileSuffix, string> {
 
 /** Whether `map` lists other sub-maps, or in another order, than the meta document `stored` holds:
  *  the order numbers them in the rules fingerprint. */
-function relisted(map: MapContent, stored: StoredMap): boolean {
+function rulesMetaChanged(map: MapContent, stored: StoredMap): boolean {
   const text = stored.documents.meta;
   if (text === undefined) return true;
-  const listed = MetaDocument.parse(JSON.parse(text)).subMaps;
+  const held = MetaDocument.parse(JSON.parse(text));
+  const listed = held.subMaps;
+  if (
+    listed.length !== map.meta.subMaps.length ||
+    listed.some(({ id }, at) => map.meta.subMaps[at]?.id !== id)
+  )
+    return true;
+  const same = (a: unknown, b: unknown) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
   return (
-    listed.length !== map.meta.subMaps.length || listed.some(({ id }, at) => map.meta.subMaps[at]?.id !== id)
+    !same(held.items, map.meta.items) ||
+    !same(held.peoples, map.meta.peoples) ||
+    !same(held.balance, map.meta.balance)
   );
 }
 
@@ -202,7 +211,12 @@ function relisted(map: MapContent, stored: StoredMap): boolean {
 function rulesFingerprint(map: MapContent, encoded: TerrainEncodings): Promise<string> {
   const rules = ({ terrain, script }: MapScopeModel) => ({ terrain: encoded(terrain), script });
   return encodedRulesFingerprint(
-    { ...rules(map.main), peoples: map.meta.peoples, balance: map.meta.balance },
+    {
+      ...rules(map.main),
+      items: map.meta.items,
+      peoples: map.meta.peoples,
+      balance: map.meta.balance,
+    },
     map.meta.subMaps.map(({ id }) => ({ id, ...rules(scopeOf(map, id)) })),
   );
 }

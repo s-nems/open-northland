@@ -3,7 +3,7 @@ import type { BootProgress } from '@open-northland/client-shell/boot/progress';
 import { readStoredSettings } from '@open-northland/client-shell/settings/store';
 import { clearLocalAtlasSources } from '@open-northland/content/atlas-sheet/index';
 import { clearLocalBobAtlases } from '@open-northland/content/bob-atlases';
-import { resolveCustomPeoples } from '@open-northland/content/custom-peoples/compile';
+import { resolveMapContent } from '@open-northland/content/custom-items/resolve';
 import { loadGuiStrings, type UiString, uiStringLookup } from '@open-northland/content/gui/gfx';
 import { landscapeRecordsByName } from '@open-northland/content/ir/joins';
 import type { ContentIr } from '@open-northland/content/ir/rows';
@@ -85,6 +85,8 @@ export interface MapScene {
   /** What the hex line names the things of a world and the ground by, but its words. */
   readonly hexNaming: (shown: ShownWorld) => Omit<HexNamesDeps, 'words' | 'graphicLabel'>;
   readonly content: ContentSet;
+  /** The content's IR with the map's custom items and peoples compiled, before its balance. */
+  readonly ir: ContentIr;
   readonly uiString: UiString;
   /** An owner's pennant colour: its lobby colour as the team colour setting shows it. */
   readonly ownerColour: (player: number) => number;
@@ -123,7 +125,9 @@ export async function buildMapScene(
   await boot.begin('content');
   const realContent = await loadLocalizedRealContentOrHalt(params);
   if (realContent === CONTENT_HALTED) return null;
-  const resolved = resolveCustomPeoples(baseIr, realContent?.content ?? null, model.meta.peoples);
+  const resolved = resolveMapContent(baseIr, realContent?.content ?? null, model.meta, {
+    withBalance: false,
+  });
   const ir = resolved.ir;
   const content = resolved.content;
   // The editor's panels keep the standard values; the world plays by the map's own balancing.
@@ -299,6 +303,7 @@ export async function buildMapScene(
       }),
       groundArt: pack === null ? groundArt(textures) : null,
       content: naming,
+      ir,
       uiString,
       hexNaming: (shown) => ({
         world: shown.snapshot,

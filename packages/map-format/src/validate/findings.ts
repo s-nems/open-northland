@@ -167,6 +167,12 @@ export interface RefusalParams {
   /** A placed person who keeps his stage's body, a baby's or a child's, by the job he is played as,
    *  has hit points or a size of his own. */
   'contentNames.unfitBody': { readonly job: string };
+  /** A custom item names a base that is unknown, not equippable or of another slot. */
+  'contentNames.itemBase': {
+    readonly item: string;
+    readonly base: string;
+    readonly slot: string;
+  };
   /** A line gives people a good no slot takes. */
   'contentNames.notEquipment': { readonly good: string };
   /** A line replaces people's weapon with, or by, a good that is no weapon. */
@@ -256,6 +262,7 @@ const REFUSAL_REASONS: { readonly [Reason in RefusalReason]: true } = {
   'contentNames.noOwnPeople': true,
   'contentNames.unfitEquipment': true,
   'contentNames.unfitBody': true,
+  'contentNames.itemBase': true,
   'contentNames.notEquipment': true,
   'contentNames.notWeapon': true,
   'contentNames.notChest': true,

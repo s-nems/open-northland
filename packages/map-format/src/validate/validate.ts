@@ -1,4 +1,5 @@
 import { currentNames } from '../content/aliases.js';
+import { withCustomItemNames } from '../content/custom-items.js';
 import { withCustomPeopleNames } from '../content/custom-peoples.js';
 import type { MapContentNames } from '../content/names.js';
 import type { MapAssetFile, MapDocuments, MapFiles } from '../files.js';
@@ -70,7 +71,7 @@ export function validateMap(
   const map = readMapDocuments(files, steps, shapes);
   if ('stage' in map) return { ok: false, ...map, map: null, ...NO_WARNINGS };
 
-  const names = withCustomPeopleNames(content, map.meta.peoples);
+  const names = withCustomPeopleNames(withCustomItemNames(content, map.meta.items), map.meta.peoples);
   const named = currentNames(map, names.aliases);
   const warnings = warningsOf(named, names);
   const [refused] = refusingStages(named, files.assets, names);
@@ -123,7 +124,7 @@ export function mapStageRefusals(
   assets: AssetFiles,
   content: MapContentNames,
 ): StageRefusals[] {
-  const names = withCustomPeopleNames(content, map.meta.peoples);
+  const names = withCustomPeopleNames(withCustomItemNames(content, map.meta.items), map.meta.peoples);
   return [...refusingStages(currentNames(map, names.aliases), assets, names)];
 }
 
@@ -132,7 +133,7 @@ export function mapStageRefusals(
  * its refusals, whether or not a stage refuses it.
  */
 export function mapDocumentWarnings(map: MapDocuments, content: MapContentNames): MapWarnings {
-  const names = withCustomPeopleNames(content, map.meta.peoples);
+  const names = withCustomPeopleNames(withCustomItemNames(content, map.meta.items), map.meta.peoples);
   return warningsOf(currentNames(map, names.aliases), names);
 }
 

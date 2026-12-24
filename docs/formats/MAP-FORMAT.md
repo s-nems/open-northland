@@ -34,7 +34,7 @@ tallies among them, places that move ("Places that move"), films and subtitles (
 `sendAnimals` and `setAnimalsHoldPlace` lines, an animal's `holdsPlace`, the `peopleCarryEquipment`, `seatDefenceless`, `seatBuildingRevealed` and `seatNearBuildings` conditions, the plan conditions `randomTimeSinceStart`, `seatDefenceless` and `enemyNearBuildings`, `setAreaMarkers`' `fireCircle` style, rules for each seat with what each seat has one of ("Rules for each seat"), the
 counting info lines' `countedSeat`, `addToCounter`'s `operation`, `groupHealthAtMost`'s `comparison`, `randomTimePassed`'s `minSeconds`, buttons ("Buttons") and questions ("Questions"), and routes: the
 `route` place, a `sendGroup` line's `destination`, which takes a point or a route, with its `fromEnd`,
-`atEnd` and `peaceful`, a `patrol` task's `route`, and the map's own peoples (`meta.peoples`, "Custom
+`atEnd` and `peaceful`, a `patrol` task's `route`, and the map's own items (`meta.items`, "Custom items"), peoples (`meta.peoples`, "Custom
 peoples") and balancing values (`meta.balance`, "Balancing"). Its step bumps the headers, turns each patrol's
 `points` into a new route through those points' nodes, a patrol left with fewer than 2 points it can
 find taking `route: null`, and stores the `point` of each `sendGroup` line as its `destination`. The
@@ -1475,6 +1475,7 @@ Schema: `meta.ts`. Strict: an unknown field refuses the map.
 | `listing.roomDefaults` | standard | `{ oreYield?: 1..10 }`: factor on map-placed ore, 1 as authored; the lobby starts at its nearest offer, smaller on a tie (`mapOreYield`); never refuses a map |
 | `subMaps` | required | `{ id, title, description?, music? }[]`, at most 256; lowered sub-map starts number them from 1 in this order; `music` as `listing.music`, never the main map's |
 | `assets` | required | at most 512 ("Assets") |
+| `items` | none | at most 128 (`MAX_CUSTOM_ITEMS`): `{ id, typeId, name, base, slot, icon, values? }`; every `id` and `typeId` unique ("Custom items") |
 | `peoples` | none | at most 32 (`MAX_CUSTOM_PEOPLES`): `{ id, typeId, name, base, names, settlerArt, buildings }`; every `id` and `typeId` unique ("Custom peoples") |
 | `balance` | none | values the map replaces for its own play ("Balancing"): `{ personHitpoints?, weapons?, buildings? }` |
 
@@ -1493,6 +1494,37 @@ Schema: `meta.ts`. Strict: an unknown field refuses the map.
   (`restoredIdentity`).
 - The game plays a map whose `language` it does not know; the editor does not open it. A `title`,
   `description`, sub-map or mode text missing in `language` warns.
+
+### Custom items
+
+`meta.items` holds items the map defines itself beside the content's own. The game compiles each
+into ordinary content rows before a script lowers: a good copying the base item's equipment class,
+its permissions and tech unlocks, production and storage slots, weapon or armor row and world
+graphics. No simulator rule names a custom item.
+
+| Field | Rule |
+| --- | --- |
+| `id` | slug `[a-z][a-z0-9-]*`, 1..48 characters, unique in the map and never a content good's slug |
+| `typeId` | positive integer, unique in the map and never a content good's type id (the editor allocates from 1000 up) |
+| `name` | display name, 1..64 characters |
+| `base` | content good whose function the item copies; it must be equippable and its slot must equal `slot` |
+| `slot` | `'boots' \| 'tool' \| 'weapon' \| 'armor' \| 'misc'` |
+| `icon` | `{ kind: 'good', good }` shows a content good's icon (the base good's when `good` is `base`), `{ kind: 'picture', asset }` one of the map's pictures |
+| `values` | optional overrides of the copied equipment values; absent fields keep the base item's values |
+| `values.uses` | positive integer: rated uses, only on a wearing base item |
+| `values.workFactorPct`, `values.damageDealtPct`, `values.walkStepTicksSaved`, `values.frostOnHitPct` | positive integers |
+| `values.restorePct` | replaces the whole block: `{ hunger?, fatigue?, healthMax? }`, each 1..100; `healthMax` needs a wearing base item |
+| `values.stopsToDrink` | boolean: only with `restorePct` hunger or fatigue and no `healthMax` |
+| `values.criticalHit` | replaces the whole block: `{ chancePct: 1..100, damagePct: positive integer }` |
+| `values.damageTakenPct` | 0..100 |
+| `values.weaponDamage` | on a weapon only: up to 10 `{ armor, value }` columns replacing the named armor columns of the base weapon; each armor column once |
+| `values.weaponWeight` | on a weapon only: non-negative integer |
+| `values.armorBlockingValue`, `values.armorWeight` | on armor only: non-negative integers |
+
+The format refuses duplicate item ids or type ids and values that do not fit the base item. A base
+that is not a content item, is not equippable or has another slot is refused by validation
+(`contentNames.itemBase`). The computer player's tables name standard goods, so it does not use a
+map's new items by itself.
 
 ### Custom peoples
 
@@ -1781,11 +1813,11 @@ are outside the frozen contract.
 
 | Fingerprint | Hashes | Used by |
 | --- | --- | --- |
-| rules (`mapRulesFingerprint`, `fingerprint.ts`) | SHA-256 of the main map's terrain, script, custom peoples and balance, plus each listed sub-map's terrain and script under its id in `meta.subMaps` order | listings, installed records, the catalogue, saves |
+| rules (`mapRulesFingerprint`, `fingerprint.ts`) | SHA-256 of the main map's terrain, script, custom items, custom peoples and balance, plus each listed sub-map's terrain and script under its id in `meta.subMaps` order | listings, installed records, the catalogue, saves |
 | room (`roomRulesFingerprint`) | the main map as above plus the sub-map id list from the sent meta, never sub-map documents; equals the rules fingerprint without sub-maps | room handshake (`verifyMapDocuments`), room copy check (`decodeMapTransfer`), room map cache |
 
 - Excluded: headers (a copy under a new id matches), every `label`, a counter's `values`, `materials`, `picks`, texts,
-  briefing, meta (except `peoples` and `balance`, which change what the map plays), assets. Equal rules with different translations play together. Assets have their
+  briefing, meta (except `items`, `peoples` and `balance`, which change what the map plays), assets. Equal rules with different translations play together. Assets have their
   own hashes.
 - Lanes hash as `encodeTerrain` writes them. Dictionary order and every name, unused included, are
   hashed. A save without a terrain edit keeps the fingerprint.

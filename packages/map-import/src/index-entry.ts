@@ -25,6 +25,7 @@ import {
   ScriptNotLowered,
   type SubMapRules,
   type TextId,
+  withCustomItemRows,
 } from '@open-northland/map-format';
 import { narratedLanguages } from './briefing.js';
 import type { ConvertedDocuments } from './documents.js';
@@ -54,14 +55,18 @@ export interface MapsIndexSource extends MapsIndexRowSource {
  * Throws `ScriptNotLowered` for a script the content cannot lower.
  */
 export function mapsIndexEntry(map: MapsIndexSource): MapsIndexEntry {
-  return mapsIndexRow(map, mapRulesFingerprint({ terrain: map.terrain, script: map.script }, map.subMaps));
+  const { items, peoples, balance } = map.documents.meta;
+  return mapsIndexRow(
+    map,
+    mapRulesFingerprint({ terrain: map.terrain, script: map.script, items, peoples, balance }, map.subMaps),
+  );
 }
 
 /** {@link mapsIndexEntry} for a holder that already knows the map's rules fingerprint, which costs a
  *  pass over the terrain. */
 function mapsIndexRow(map: MapsIndexRowSource, fingerprint: string): MapsIndexEntry {
   const { texts, meta } = map.documents;
-  const { script } = lowerScript(map.script, map.content, {
+  const { script } = lowerScript(map.script, withCustomItemRows(map.content, meta.items), {
     texts: texts.texts,
     subMaps: meta.subMaps.map((subMap) => subMap.id),
     recordings: recordingIds(meta.assets),

@@ -44,7 +44,12 @@ function missingText(
 ): string {
   const kind = assetKindOf(type);
   if (use?.kind === 'mapPicture') return missing.mapPicture;
-  if (use?.kind === 'peopleIcon' || use?.kind === 'peopleGraphic' || use?.kind === 'buildingGraphic')
+  if (
+    use?.kind === 'itemIcon' ||
+    use?.kind === 'peopleIcon' ||
+    use?.kind === 'peopleGraphic' ||
+    use?.kind === 'buildingGraphic'
+  )
     return missing.unusedGraphics;
   if (use?.kind !== 'page') {
     const unused = {

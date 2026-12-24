@@ -1,4 +1,4 @@
-import { type AssetId, LANGUAGES, type Language, type SubMapId } from '@open-northland/data';
+import { type AssetId, type CustomItem, LANGUAGES, type Language, type SubMapId } from '@open-northland/data';
 import {
   ASSET_MAX_BYTES,
   type Asset,
@@ -498,6 +498,18 @@ function metaWith(
   );
   const { picture: _, ...rest } = meta;
   let next: EditableMeta = meta.picture === id ? { ...rest, assets } : { ...meta, assets };
+  if (meta.items !== undefined) {
+    let changed = false;
+    const items = meta.items.map((item): CustomItem => {
+      if (item.icon.kind !== 'picture' || item.icon.asset !== id) return item;
+      changed = true;
+      return {
+        ...item,
+        icon: asset === null ? { kind: 'good', good: item.base } : { kind: 'picture', asset: asset.id },
+      };
+    });
+    if (changed) next = { ...next, items };
+  }
   if (meta.peoples !== undefined) {
     let changed = false;
     const peoples = meta.peoples.map((people) => {
