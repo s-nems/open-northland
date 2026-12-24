@@ -9,7 +9,7 @@ PORT=9000 API_SYNC_INTERVAL=30m npm run api
 
 `npm run api` builds the workspace and starts `packages/api`. The server keeps a local catalogue,
 archives and converted maps, stores the bug reports players send and holds the players' accounts and
-ranked matches. It runs no simulation.
+ranked matches. The simulation runs only in a process of its own, for the [re-runs](#re-runs) of ranked matches.
 
 | Variable | Default | Purpose |
 | --- | --- | --- |
@@ -30,6 +30,9 @@ ranked matches. It runs no simulation.
 | `ON_API_RECORDINGS_DIR` | `.api-recordings` | Directory of the ranked matches' recordings, relative to the working directory; see [recordings](#recordings-and-replays) |
 | `API_RANKED_RELAYS` | unset | The relays that may play ranked matches; see [official relays](#official-relays) |
 | `API_RANKED_MAX_RECORDINGS_BYTES` | unset | Past this many bytes the oldest recordings go; unset keeps every one |
+| `API_RANKED_CONTENT_URL` | unset | Address of the game's web host, like `https://game.example.org`; with it the server runs disputed matches again, see [re-runs](#re-runs) |
+| `API_RANKED_RERUN_MEMORY_MB` | `1024` | Memory one re-run may take, at most 16384 |
+| `API_RANKED_RERUN_TIMEOUT_MINUTES` | `30` | Time one re-run may take, at most 240 |
 | `RANKED_NOTICE_URL` | unset | A chat webhook to tell of ranked play, a secret; see [notices](#notices) |
 | `RANKED_NOTICE_LANGUAGE` | `pl` | Language of the notices, `pl` or `en` |
 | `API_ORIGINS` | `https://game.opennorthland.org,app://game` | Comma-separated browser origins whose pages may sign in and use an account; loopback `http` origins are always allowed |
@@ -538,8 +541,8 @@ a season, no match can start. A match under way keeps what it started with.
   in, however late it ends or its result arrives. A season is `closing` while one of its matches has no
   result, then `final`: only then its first three carry a badge.
 - A match is `running`, then `settled`, `aborted` (left in its first minutes), `noResult`, or in `review`
-  until it has been run again from its recording. An operator can make it `voided` or decide it. Only
-  `settled` matches count.
+  until it has been [run again](#re-runs) from its recording. An operator can make it `voided` or decide it.
+  Only `settled` matches count, and one a later check put back into `review`, until the operator decides.
 - The first word on a match counts and repeating it changes nothing, so a relay may send again what got no
   answer. A re-run decides only matches in review, and an operator's decision stands above both.
 - A match its relay has not named for 5 minutes ends as `noResult`. It is the one end the relay may still
@@ -631,7 +634,11 @@ came, with every name and chat line, readable by the server's user alone. The da
   larger. One of a running match or one in review is never dropped. A match without a recording keeps its result.
 - `matches/<id>/replay` shows it to everybody: the players under their names of today, no relay's verdict, no chat after
   `chat hide`. Nothing a deleted account said or was called is in it; the account is `?1` or `?2` there, by its place in the
-  header. The stored file never changes.
+  header.
+- The stored file changes once: 30 days after an account is deleted, its name, its flag and every line it wrote are
+  taken out, and `?1` or `?2` stands for the name there too. The bare account id and the orders stay, and so does
+  what the opponent wrote. The server does this at night, between 1:00 and 5:00 UTC. A match that runs or is in
+  review keeps its evidence whole until the first night after it is decided. Copies you made elsewhere are yours to clean.
 - The replay is made while it is sent, so there is no second copy to keep in step or to clean of a deleted name.
   Only the few lines that name a player are parsed; frames pass as bytes. A recording of 5 MB of text takes about 40 ms
   of processor time, 10 of them on the main thread, and the largest one half a second (Node 22 on a laptop, a made-up
@@ -639,7 +646,68 @@ came, with every name and chat line, readable by the server's user alone. The da
 - One client gets 60 replays in 10 minutes and 2 at once; the server sends 8 at once, each within 5 minutes.
 
 `/healthz` tells under `ranked`: the relays and how many seconds ago each spoke last, the matches running and in
-review, and the recordings' number and bytes, the limit and whether the disk is `full`.
+review, how many of those only the operator will decide (`forOperator`), and the recordings' number and bytes, the limit
+and whether the disk is `full`.
+
+### Re-runs
+
+With `API_RANKED_CONTENT_URL` the server plays a match again from its recording, in the game's own simulation, and
+compares the end. It does so at once for a match in review, as soon as its recording is there, and between 1:00 and
+5:00 UTC for every other settled match, each once, as a check on changed games. Never two run at once.
+
+| The re-run | A match in review | A settled match |
+| --- | --- | --- |
+| reached an end, on the state the players reported if they agreed on one | ends as in the re-run | stays, or goes into review when the winner is another |
+| was still open when a player resigned, left or stayed away | ends as the relay said | stays |
+| was still open when the match broke off, and one player's game had left its world | the other player wins | goes into review |
+| broke, or shows neither an end nor one player at fault | waits for the operator, with the reason | goes into review |
+| could not be made, or broke off | waits for the operator, with the reason | stays, with the reason noted |
+
+- When the players' games disagree, the relay writes down what each of them told, since it cannot know who was right. The
+  re-run compares that with its own world on the same tick. A game that told of another state or of an end that was none,
+  and did not come back into the match's world, loses the match if it broke off over that. One that took a copy and went on costs
+  its player nothing. The operator decides when both were wrong, when the opponent did not send the copy that was asked for,
+  or when the opponent went on in a copy that was itself false. `match show` names the seats and ticks.
+- A settled match that goes into review keeps its points. The server never takes points back by itself: `match settle`
+  or `match void` does. The season stays `closing` until then.
+- `match show <match>` tells what the last re-run found, `rerun list` the latest ones, and `match rerun <match>` asks
+  for one at any hour; the server takes it up within half a minute. The log has a `match re-run` line for each. What an
+  operator decided is never changed.
+- Each run has a process of its own, which starts at the lowest priority, without the server's settings, and ends with
+  the run. It is killed after `API_RANKED_RERUN_TIMEOUT_MINUTES` and gives up over `API_RANKED_RERUN_MEMORY_MB`. On
+  Linux the kernel ends it first when memory runs out. A match whose run broke off is not tried again unasked, also when the
+  server went down with it.
+- The rules and the map's documents come from the web host, by the content hash in its `version.json`, and are kept in
+  `<ON_API_DATA_DIR>/ranked-content`, about 16 MB for a release. A match is played only on files with the fingerprints
+  its players' games agreed on. While the host does not answer, the match is tried every 15 minutes. A host without
+  a `version.json`, such as `npm run dev`, is read anew each time.
+
+A re-run needs the very game the match was played with: the program carries the identity of the client sources it was
+built from, and a recording of another one is refused. So build the API image from the commit the game was released
+from. An API fix between two releases starts from that commit too, and leaves the client packages and
+`package-lock.json` alone, or no match can be run again until the next release.
+
+Before a release that starts a new season, so that no match is left over:
+
+1. Set `closesAt` in the settings and wait until `/healthz` shows `running` 0 and `review` equal to `forOperator`:
+   the server has then decided all it can.
+2. Go through `match list --state review`. `match show` has what the relay saw and why the re-run did not decide; the
+   replay still plays in the old game. Decide each with `match settle` or `match void`.
+3. Release the game and the API together, then start the season.
+
+A match left over all the same stays in review with the note that another version played it. No server and no game of the
+new release can play it: decide it by what `match show` tells, or void it. Its season is not final before that.
+
+What a re-run costs, measured with matches of two computer players whose orders were written into a recording as
+the players', peace for the first hour, in the bundled program on Node 22:
+
+| Match of 100 minutes (72000 ticks) | Orders | Recording, unpacked | Idle x86 laptop | The same, other work on every core | Memory at most |
+| --- | --- | --- | --- | --- | --- |
+| `bogata_kotlina`, seats 0 and 2 | 7179 | 0.07 MB, 1.1 MB | 109 s | 297 s | 393 MB |
+| `piramida_skarbow`, seats 0 and 5 | 10300 | 0.09 MB, 1.5 MB | 84 s | 136 s | 367 MB |
+
+The laptop is an AMD Ryzen 7 4800HS under WSL2. The image itself took 33 and 70 s for them on a busy Apple laptop, with
+a limit of 1200 MB on the container and within 372 MB.
 
 ### Notices
 
@@ -678,6 +746,7 @@ spelling that counts as the same, or an account id.
 
 Every change to a match or a player needs `--why` and is kept in the database with its reason and who made
 it: `--by <name>`, else `API_OPERATOR`, else the user of the system. `log` lists them. They name accounts
+npm run api:admin -- match rerun <match>
 by id; leave names out of a reason, because it outlives a deleted account.
 
 ## Import and play flow
@@ -762,7 +831,8 @@ curl -s http://127.0.0.1:8790/healthz
 
 `packages/api/Dockerfile` supports `linux/amd64` and `linux/arm64`. It includes compiled API,
 map-import, formats, data, net-protocol and translations packages, the repository's `translations/` overlays at
-`/app/translations`, and runtime dependencies. It contains no Pixi or game content. Archives and
+`/app/translations`, and runtime dependencies. The simulation for the [re-runs](#re-runs) is one bundled file of 10 MB,
+`dist/rerun-program.js`, so the packages it is made of are not in the image. It contains no Pixi or game content. Archives and
 converted maps stay in `/data`, bug reports in their own volume `/reports`, the accounts and ranked play in
 theirs, `/db`, and the recordings in a fourth, `/recordings`. A new overlay reaches the catalogue with the next image.
 
