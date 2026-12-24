@@ -232,7 +232,8 @@ export class Judge {
   close(): void {
     // A room both players dropped out of is given up in the end as well.
     const nobodyLeft = this.players.every(({ absence }) => absence !== null && isLost(absence.reason));
-    this.decide(null, nobodyLeft ? 'absent' : 'server');
+    if (!this.started) this.decide(null, 'aborted');
+    else this.decide(null, nobodyLeft ? 'absent' : 'server');
   }
 
   /** Charge the time since the last poll to what stood then. */
@@ -261,8 +262,11 @@ export class Judge {
     return player.absence?.reason !== 'resync' || this.isThere(this.opponent(player));
   }
 
-  private observe(player: JudgedPlayer, { waitedFor, ackedTick }: Standing): void {
-    player.ackedTick = ackedTick;
+  private observe(player: JudgedPlayer, standing: Standing): void {
+    player.ackedTick = standing.ackedTick;
+    // A first load may keep a slow machine from answering at all.
+    const loads = !this.started && standing.waitedFor === 'silent';
+    const waitedFor = loads ? 'loading' : standing.waitedFor;
     if (waitedFor === null) {
       player.absence = null;
       return;

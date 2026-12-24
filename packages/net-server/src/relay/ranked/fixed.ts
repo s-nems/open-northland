@@ -15,6 +15,7 @@ export function fixedInRanked(message: RoomMessage): Refusal {
     case 'changeMap':
     case 'start':
     case 'kick':
+    case 'responsiveness':
       return FIXED;
     case 'clock':
       return message.speed === undefined ? null : FIXED;

@@ -1,6 +1,7 @@
 import {
   type Allowance,
   type BlobUpload,
+  type ChatLine,
   type ClientMessage,
   type DepartedSeatMode,
   type DepartureCause,
@@ -217,13 +218,15 @@ export class Room {
       if (this.game.running) this.deliver(member, this.game.clockMessage(null));
       const ended = this.game.endedMessage;
       if (ended !== null) this.deliver(member, ended);
+      const decided = this.ranked?.referee?.decidedMessage ?? null;
+      if (decided !== null) this.deliver(member, decided);
       this.carryOutKickVotes(now);
     }
   }
 
   /** Explicit departure releases identity; socket loss alone preserves a running seat for reconnect. */
   leave(member: Member, now: number): Refusal {
-    if (this.game !== null && !this.game.running && member.seat !== null) {
+    if (this.game?.starting === true && member.seat !== null) {
       this.leftBeforeStart ??= member.nick;
       this.remove(member, 'left');
       return null;
@@ -341,6 +344,9 @@ export class Room {
       ...(client === undefined ? {} : { client }),
       lobbySeconds: this.life.lobbySeconds(now),
     });
+    const { ranked } = this;
+    const session = sharedSession(this.lobby.settings, this.lobby.seats.sessionSeats(), ranked !== null);
+    this.session = session;
     const game = new Game(
       this.lobby.settings.speed,
       this.members,
@@ -349,10 +355,10 @@ export class Room {
       this.lobby.transfers.initialSave,
       (event, fields) => this.log(event, fields),
       () => this.responsiveness.bufferTicks,
+      ranked === null ? undefined : (table) => ranked.officiate(table, session, this.chatLog.history().lines),
     );
     this.game = game;
     this.lobby.transfers.start();
-    this.session = sharedSession(this.lobby.settings, this.lobby.seats.sessionSeats(), this.ranked !== null);
     this.life.start(this.members.values(), now);
     for (const other of this.members.values()) other.progressAt = now;
     this.broadcastView();
@@ -434,7 +440,10 @@ export class Room {
 
   setClock(member: Member, speed: number | undefined, paused: boolean | undefined): Refusal {
     if (this.game === null) return { code: 'gameNotStarted' };
-    return this.game.setClock(member, speed, paused);
+    const refusal = this.game.setClock(member, speed, paused);
+    // The view of a ranked room counts the pauses.
+    if (refusal === null && this.ranked !== null) this.broadcastView();
+    return refusal;
   }
 
   /** One yes towards kicking the member in seat `player`, or its withdrawal; a passing vote empties
@@ -484,15 +493,15 @@ export class Room {
   }
 
   chat(member: Member, text: string): void {
-    this.broadcast(
-      this.chatLog.add({
-        from: member.nick,
-        ...withFlag(member.flag),
-        text,
-        at: this.hooks.wallClock(),
-        tick: this.game?.chatTick ?? null,
-      }),
-    );
+    const line: ChatLine = {
+      from: member.nick,
+      ...withFlag(member.flag),
+      text,
+      at: this.hooks.wallClock(),
+      tick: this.game?.chatTick ?? null,
+    };
+    this.broadcast(this.chatLog.add(line));
+    this.ranked?.referee?.chatted(line);
   }
 
   signal(member: Member, message: Extract<ClientMessage, { kind: 'signal' }>, now: number): Refusal {
@@ -503,7 +512,7 @@ export class Room {
   advance(elapsedMs: number, now: number): Refusal {
     this.ranked?.advance(now);
     if (this.leftBeforeStart !== null) return { code: 'leftBeforeStart', nick: this.leftBeforeStart };
-    if (this.game !== null && !this.game.running) {
+    if (this.game?.starting === true) {
       const ended = this.handOverStalledLoads(now);
       if (ended !== null) return ended;
     }
@@ -561,7 +570,7 @@ export class Room {
   noteDrop(now: number): void {
     if (this.game === null) return;
     this.life.noteMilestones(this.game, now);
-    this.game.closeClockLog(now);
+    this.game.close(now);
     this.logStatus(now);
   }
 

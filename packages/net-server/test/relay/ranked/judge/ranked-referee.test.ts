@@ -1,10 +1,12 @@
+import { NO_RULE_OVERRIDES } from '@open-northland/lockstep';
 import { type PlayerWireEnvelope, type ServerMessage, TICK_MS } from '@open-northland/net-protocol';
 import { describe, expect, it } from 'vitest';
 import { Game } from '../../../../src/relay/game/game.js';
 import { createMember, type Member } from '../../../../src/relay/member.js';
+import type { RankedMatch, RankedOutcome } from '../../../../src/relay/ranked/host.js';
 import { AWAY_ALLOWANCE_MS, COUNTDOWN_MS, EARLY_EXIT_MS } from '../../../../src/relay/ranked/judge/limits.js';
-import type { RecordingSink } from '../../../../src/relay/ranked/judge/match-recording.js';
-import { type JudgedOutcome, RankedReferee } from '../../../../src/relay/ranked/judge/ranked-referee.js';
+import { RankedReferee } from '../../../../src/relay/ranked/judge/ranked-referee.js';
+import { TEST_COMPATIBILITY } from '../../../support/compatibility.js';
 import { digest, TOKEN_A, TOKEN_B } from '../../../support/message-stage.js';
 
 /** A game under the ranked referee, with no room, socket or sim around it: the test is both clients. */
@@ -14,30 +16,31 @@ const BARTEK = 5;
 const HASH = '1234abcd';
 const DESCRIPTOR = { kind: 'loaded', tick: 0, world: 0 } as const;
 const ORDER: PlayerWireEnvelope = { v: 2, origin: 'player', player: ANIA, command: { kind: 'x' } };
+const MATCH: RankedMatch = {
+  matchId: 'm1',
+  mapId: 'brody',
+  players: [
+    { nick: 'Ania', name: 'Ania', account: 'acc-a', seat: ANIA, nation: 1 },
+    { nick: 'Bartek', name: 'Bartek', account: 'acc-b', seat: BARTEK, nation: 1 },
+  ],
+  session: {
+    world: { kind: 'map', mapId: 'brody' },
+    seed: 7,
+    seats: [ANIA, BARTEK].map((player) => ({ player, mode: 'human', color: player })),
+    rules: NO_RULE_OVERRIDES,
+    speed: 1,
+    duel: true,
+  },
+  compatibility: TEST_COMPATIBILITY,
+};
 
-type Line = readonly [kind: keyof RecordingSink, line: unknown];
 type Notice<K extends ServerMessage['kind']> = Extract<ServerMessage, { kind: K }>;
-
-function sinkInto(lines: Line[]): RecordingSink {
-  const keep = (kind: keyof RecordingSink) => (line: unknown) => {
-    lines.push([kind, line]);
-  };
-  return {
-    frame: (frame) => {
-      if (frame.commands.length > 0) lines.push(['frame', frame]);
-    },
-    chat: keep('chat'),
-    pause: keep('pause'),
-    wait: keep('wait'),
-    finish: keep('finish'),
-  };
-}
 
 class RankedTable {
   readonly a = this.member(TOKEN_A, 'Ania', ANIA);
   readonly b = this.member(TOKEN_B, 'Bartek', BARTEK);
   readonly sent: ServerMessage[] = [];
-  readonly outcomes: JudgedOutcome[] = [];
+  readonly outcomes: RankedOutcome[] = [];
   readonly events: string[] = [];
   readonly game: Game;
   readonly referee: RankedReferee;
@@ -52,7 +55,12 @@ class RankedTable {
     [TOKEN_B, this.b],
   ]);
 
-  constructor(recording: RecordingSink = sinkInto([]), ended?: () => void) {
+  /** The recording's lines, read back. */
+  readonly lines: Record<string, unknown>[] = [];
+  /** Fails the host at one of its parts. */
+  fault: 'record' | 'ended' | null = null;
+
+  constructor() {
     let referee: RankedReferee | null = null;
     this.game = new Game(
       1,
@@ -66,19 +74,19 @@ class RankedTable {
       (event) => this.events.push(event),
       () => 0,
       (table) => {
-        referee = new RankedReferee(table, {
-          matchId: 'm1',
-          players: [
-            { token: TOKEN_A, nick: 'Ania', account: 'acc-a', seat: ANIA },
-            { token: TOKEN_B, nick: 'Bartek', account: 'acc-b', seat: BARTEK },
-          ],
-          recording,
-          ended: (outcome) => {
-            this.outcomes.push(outcome);
-            ended?.();
+        const host = {
+          started: () => this.events.push('clock runs'),
+          record: (_match: string, line: string) => {
+            if (this.fault === 'record') throw new Error('disk full');
+            this.lines.push(JSON.parse(line));
           },
-          wallClock: () => this.now,
-        });
+          ended: (_match: string, outcome: RankedOutcome) => {
+            this.outcomes.push(outcome);
+            if (this.fault === 'ended') throw new Error('queue full');
+          },
+        };
+        const said = [{ from: 'Ania', text: 'hf', at: 0, tick: null }];
+        referee = new RankedReferee(table, MATCH, host, () => this.now, said);
         return referee;
       },
     );
@@ -137,9 +145,8 @@ class RankedTable {
   }
 }
 
-const running = (...args: ConstructorParameters<typeof RankedTable>) =>
-  new RankedTable(...args).load().pass(COUNTDOWN_MS + TICK_MS);
-const underWay = (...args: ConstructorParameters<typeof RankedTable>) => running(...args).pass(EARLY_EXIT_MS);
+const running = () => new RankedTable().load().pass(COUNTDOWN_MS + TICK_MS);
+const underWay = () => running().pass(EARLY_EXIT_MS);
 
 describe('a game under the ranked referee', () => {
   it('starts its clock and takes orders only after the countdown', () => {
@@ -214,7 +221,7 @@ describe('a game under the ranked referee', () => {
     expect(t.game.submit(t.b, ORDER, 0)).toEqual({ code: 'matchDecided' });
     expect(t.game.setClock(t.b, undefined, true)).toEqual({ code: 'matchDecided' });
     t.game.forget(t.b);
-    t.game.closeClockLog(t.now);
+    t.game.close(t.now);
     expect(t.outcomes).toEqual([
       {
         winner: 'acc-b',
@@ -251,7 +258,7 @@ describe('a game under the ranked referee', () => {
 
   it('hands over a match without a result when its room is dropped', () => {
     const t = running();
-    t.game.closeClockLog(t.now);
+    t.game.close(t.now);
     expect(t.of('rankedDecided').at(-1)).toMatchObject({ winner: null, reason: 'server' });
     expect(t.outcomes).toEqual([expect.objectContaining({ winner: null, reason: 'server' })]);
   });
@@ -279,9 +286,8 @@ describe('a game under the ranked referee', () => {
   });
 
   it('outlives a host that fails to take the outcome', () => {
-    const t = underWay(sinkInto([]), () => {
-      throw new Error('queue full');
-    });
+    const t = underWay();
+    t.fault = 'ended';
     expect(t.referee.resign(t.a)).toBeNull();
     expect(t.events).toContain('ranked host fault');
     expect(t.of('rankedDecided')).toHaveLength(1);
@@ -289,10 +295,27 @@ describe('a game under the ranked referee', () => {
 });
 
 describe('the recording of a ranked game', () => {
+  const kinds = (t: RankedTable) => t.lines.map(({ kind }) => kind);
+
+  it('opens with who plays what and what was said before', () => {
+    const t = new RankedTable();
+    expect(t.lines).toEqual([
+      expect.objectContaining({
+        kind: 'header',
+        match: 'm1',
+        session: MATCH.session,
+        players: [
+          { seat: ANIA, nick: 'Ania', account: 'acc-a' },
+          { seat: BARTEK, nick: 'Bartek', account: 'acc-b' },
+        ],
+      }),
+      expect.objectContaining({ kind: 'chat', text: 'hf', tick: null }),
+    ]);
+  });
+
   it('gets orders, chat, pauses, waits and the outcome as they happen', () => {
-    const lines: Line[] = [];
-    const t = underWay(sinkInto(lines));
-    lines.length = 0;
+    const t = underWay();
+    t.lines.length = 0;
     t.game.submit(t.a, ORDER, t.a.ackedTick);
     t.pass(2 * TICK_MS);
     t.referee.chatted({ from: 'Ania', text: 'gg', at: t.now, tick: t.game.chatTick });
@@ -302,28 +325,24 @@ describe('the recording of a ranked game', () => {
     t.pass(TICK_MS);
     t.referee.resign(t.b);
     t.pass(AWAY_ALLOWANCE_MS);
-    expect(lines.map(([kind]) => kind)).toEqual(['frame', 'chat', 'pause', 'wait', 'wait', 'finish']);
-    expect(lines[2]?.[1]).toMatchObject({ paused: true, by: 'Ania', tick: t.game.chatTick });
-    expect(lines[3]?.[1]).toMatchObject({ for: [{ nick: 'Ania', reason: 'gone' }] });
-    expect(lines.at(-1)?.[1]).toMatchObject({ hash: null, outcome: { winner: 'acc-b', reason: 'absent' } });
+    expect(kinds(t)).toEqual(['frame', 'chat', 'pause', 'wait', 'wait', 'footer']);
+    expect(t.lines[2]).toMatchObject({ paused: true, by: 'Ania', tick: t.game.chatTick });
+    expect(t.lines[3]).toMatchObject({ for: [{ nick: 'Ania', reason: 'gone' }] });
+    expect(t.lines.at(-1)).toMatchObject({ hash: null, outcome: { winner: 'acc-b', reason: 'absent' } });
   });
 
   it('that fails leaves the game running and is named with the outcome', () => {
-    const lines: Line[] = [];
-    const t = underWay({
-      ...sinkInto(lines),
-      chat: () => {
-        throw new Error('disk full');
-      },
-    });
-    lines.length = 0;
+    const t = underWay();
+    t.lines.length = 0;
+    t.fault = 'record';
     t.referee.chatted({ from: 'Ania', text: 'gg', at: t.now, tick: t.game.chatTick });
+    t.fault = null;
     const frames = t.of('frame').length;
     t.pass(2 * TICK_MS);
     expect(t.of('frame').length).toBeGreaterThan(frames);
     t.referee.resign(t.a);
-    expect(t.events.filter((event) => event === 'recording fault')).toHaveLength(1);
-    expect(lines).toEqual([]);
+    expect(t.events).toContain('recording fault');
+    expect(t.lines).toEqual([]);
     expect(t.outcomes).toEqual([expect.objectContaining({ recorded: false })]);
   });
 });

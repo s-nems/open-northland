@@ -1,6 +1,7 @@
 import { type ClientMessage, MAX_ENVELOPE_BYTES } from '@open-northland/net-protocol';
 import type { Member, Refusal } from '../member.js';
 import { fixedInRanked } from '../ranked/fixed.js';
+import type { RankedReferee } from '../ranked/judge/ranked-referee.js';
 import type { Room } from './room.js';
 
 export type RoomMessage = Exclude<
@@ -84,13 +85,21 @@ export function dispatchRoomMessage(room: Room, member: Member, message: RoomMes
     case 'rankedSetup':
       return ranked === null ? NOT_RANKED : ranked.submitSetup(member, message.mapRevision, message);
     case 'resign':
+      return inMatch(room, (referee) => referee.resign(member));
     case 'claimWin':
+      return inMatch(room, (referee) => referee.claimWin(member));
     case 'keepWaiting':
+      return inMatch(room, (referee) => referee.keepWaiting(member));
     case 'rematch':
       return ranked === null ? NOT_RANKED : { code: 'gameNotStarted' };
     default:
       return assertNever(message);
   }
+}
+
+function inMatch({ ranked }: Room, deed: (referee: RankedReferee) => Refusal): Refusal {
+  if (ranked === null) return NOT_RANKED;
+  return ranked.referee === null ? { code: 'gameNotStarted' } : deed(ranked.referee);
 }
 
 function assertNever(value: never): never {

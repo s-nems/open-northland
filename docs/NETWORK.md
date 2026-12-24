@@ -337,9 +337,9 @@ choices. While ranked games are closed nobody can ready up
 
 ### What a ranked room refuses
 
-`claimSeat`, `setSeat`, `moveMember`, `banMember`, `setSettings`, `changeMap`, `start`, `kick`, a `map` or
-`initialSave` blob and a `clock` that names a speed are refused with `rankedFixed`, whoever sends them and
-whenever. A message of a ranked room sent to another room is refused with `notRanked`.
+`claimSeat`, `setSeat`, `moveMember`, `banMember`, `setSettings`, `changeMap`, `start`, `kick`,
+`responsiveness`, a `map` or `initialSave` blob and a `clock` that names a speed are refused with
+`rankedFixed`, whoever sends them and whenever. A message of a ranked room sent to another room is refused with `notRanked`.
 
 ### The ranked start
 
@@ -364,6 +364,55 @@ stalls ends the room (`loadingTimedOut`) instead of handing its seat over.
 | `rankedDecided { winner, reason, matchId }` | The match is over; `winner` is a nick, or null without a result. |
 | `rankedResult { matchId, state, changes? }` | What became of the points: `rated` with each player's `changes`, `pending`, `review` or `unrated`. |
 | `rematch { yes }` | Ask for another match after this one, or withdraw it; `ready` shows it. |
+
+A referee takes the place of the free clock, the kick votes and the shared result of an ordinary room. It
+judges by what the relay sees: who is connected, answers, has loaded and keeps up, and what each world
+reports. The host hears `started` when the clock first runs, every line of the recording as it is written,
+and `ended` once for every match whose game began, whatever ended it. A match is decided at once in the
+message or poll that decides it: every member gets `rankedDecided` (again on a return, and `ended` before it
+when the worlds reached the end), no frame follows, and orders, pauses and answers are refused with
+`matchDecided`.
+
+**The clock.** It starts `COUNTDOWN_MS` after both worlds have loaded and runs on `COUNTDOWN_MS` after a pause,
+each announced by `countdown`. A pause or a player the clock waits for stops the countdown; it begins again in
+full, with another `countdown`, once nothing does. Until the first tick, in a pause and in a countdown every
+`command` is refused with `gamePaused`. A player may pause `RANKED_PAUSES` times (then `pausesSpent`), for as
+long as the players like, but neither before the clock runs nor while the clock waits for that player; either
+player ends a pause.
+
+**Absence.** Each player has two allowances for the whole match: `AWAY_ALLOWANCE_MS` for being `gone`, `silent`
+or `slow`, and `LOADING_ALLOWANCE_MS` for `loading` and `resync`. The clock [waiting](#waiting) for the player
+spends them, and the running clock gives back `ALLOWANCE_REFILL` milliseconds for each it runs, so no return
+brings a fresh one. A pause stops both. `absence` goes out when a wait begins, turns to the other allowance or
+becomes `claimable`, and again after a pause; `waiting` still names who and why, and its `voteAfterMs` is what
+is left of the allowance. Once one is spent the opponent may `claimWin` until the player is back (before that
+`winNotOffered`), and wins without asking after `AUTO_CLAIM_MS`; `keepWaiting` takes that limit away and leaves
+the claim open. The load before the first tick spends `LOADING_ALLOWANCE_MS`, also while it keeps the
+client from answering, counts against nobody afterwards, and ends the match `aborted` when it runs out. A gap of over a second between two polls of the
+relay counts as one second.
+
+**Giving up.** `resign` and leaving the room lose. While the opponent is away it is open who left whom: the
+match waits for that allowance alone, the leaver wins when it runs out, and loses when the opponent is back
+before. In the first `EARLY_EXIT_MS` after the first tick, and before it, giving up ends the match `aborted`,
+without a result, and so does an absence that began then, once its allowance is out.
+
+**Both away.** Whose allowance runs out first loses. When both links were lost within `LOST_TOGETHER_MS` of
+each other and neither has answered since, nobody wins (`absent`).
+
+**The end in the world.** A duel's client reports `finish` with the winner's seat. Two equal reports decide the
+match, two different ones make it a `review`. A lone one stands after `LONE_REPORT_MS`, counted while the other
+world has reached that tick or gets no more frames, and at once when the other player gives up; it is a
+`review` when the other world acknowledges a later tick, which shows it had not ended. Once a report is in, a
+leave or a lost link no longer decides anything.
+
+**Review.** An outcome is marked for a re-run from the recording when the worlds ever differed, when a player
+went on in a world restored from a snapshot, and when a lone report names its own sender the winner or
+nobody. Once the worlds differed a lone report decides nothing, and a world waiting for its replacement
+past its allowance ends the match as `review` instead of losing it; that time runs only while the opponent is
+there to send one.
+
+A dropped room or a stopping relay ends an undecided match without a result: `server`, `absent` when both had
+dropped out, `aborted` before the first tick.
 
 ## The clock and tick frames
 
@@ -980,7 +1029,7 @@ closes or the room ends). `RelayReason` holds each code's values.
 | `setReady` in a ranked room | `gameStarted`, `rankedPhase`, `opponentRequired`, `rankedClosed`, `nationsRequired`, `incompatible` |
 | `resign`, `claimWin`, `keepWaiting`, `rematch` | `notRanked`, `gameNotStarted`, `matchDecided`, `matchUndecided`, `winNotOffered` |
 | what a ranked room [refuses](#what-a-ranked-room-refuses) | `rankedFixed` |
-| `clock`, `command`, `finish` in a ranked match | `pausesSpent`; `gamePaused`; `winnerMissing` |
+| `clock`, `command`, `finish` in a ranked match | `gameNotStarted`, `gamePaused`, `pausesSpent`, `matchDecided`; `gamePaused`, `matchDecided`; `winnerMissing`, `noSeat` |
 | a ranked room's `setback` | `mapLeftPool`, `setupTimedOut`, `setupRefused`, `setupDiffers`, `incompatible`, `leftBeforeStart` |
 | `hallChat` | `alreadyInRoom`, `retryTooSoon` |
 | `leaveRoom` | `notInRoom` |
@@ -1065,6 +1114,10 @@ Each value verified against its constant; the owning package is in brackets.
 | `MAX_PRESENCE_ENTRIES`, `SEEN_KEPT_MS`, `SEEN_AFTER_MS` [protocol, server, server] | 500, 7 days, 15 s | Entries of each `presence` list; how long a nick stays recent; how long a connection stays to be remembered. |
 | `RANKED_PLAYERS`, `RANKED_PAUSES` [protocol] | 2, 3 | Accounts of a ranked room; pauses each may call in a match. |
 | `RANKED_SETUP_MS` [server] | 60 s | Both clients' time to load the drawn map and send its setup. |
+| `COUNTDOWN_MS` [server] | 5 s | Before a ranked match's first tick and after each pause. |
+| `AWAY_ALLOWANCE_MS`, `LOADING_ALLOWANCE_MS`, `ALLOWANCE_REFILL` [server] | 60 s, 3 min, 0.1 | A ranked player's time away and loading in the whole match, and what a running clock gives back. |
+| `AUTO_CLAIM_MS` [server] | 5 min | An offered win unanswered this long is taken. |
+| `EARLY_EXIT_MS`, `LOST_TOGETHER_MS`, `LONE_REPORT_MS` [server] | 3 min, 10 s, 15 s | Giving up without a result; two links lost to one cause; one report of the end waiting for the other. |
 | `MAX_TICKET_LENGTH`, `MAX_RANKED_ID_LENGTH` [protocol] | 2048, 64 | Characters of a ticket; of an account or match id. |
 | `MAX_RANKED_MAPS`, `MAX_RANKED_NATIONS` [protocol] | 64, 32 | Maps of a ranked pool, nations of a ranked choice. |
 | `MAX_REMOTE_ROOMS`, `MAX_RELAY_ID_LENGTH`, `MAX_RELAY_URL_LENGTH` [protocol] | 200, 16, 200 | `rooms.remote`: entries, characters of a relay's name and of its address. |

@@ -1,5 +1,7 @@
+import { randomUUID } from 'node:crypto';
 import {
   type AccountId,
+  type ChatLine,
   compatibilityIssues,
   RANKED_PAUSES,
   RANKED_PLAYERS,
@@ -14,9 +16,12 @@ import {
   type RoomSettings,
   type ServerMessage,
 } from '@open-northland/net-protocol';
+import type { GameTable } from '../game/referee.js';
 import type { Member, Refusal } from '../member.js';
 import type { RelayLog } from '../relay-log.js';
+import type { SharedSession } from '../room/view.js';
 import type { RankedHost, RankedMap, RankedMatchPlayer, RankedSettings } from './host.js';
+import { RankedReferee } from './judge/ranked-referee.js';
 import { drawMatch, drawn, matchSeats, type RankedSetup, sameSetup, setupFits } from './setup.js';
 import { chosenMap, mostVetoes, poolMap, rankedRoomSettings, sameTerms, takesMatches } from './terms.js';
 
@@ -75,6 +80,8 @@ export class RankedLobby {
   private endsAt: number | null = null;
   /** Who plays where and as what, once started. */
   private seated: ReadonlyMap<Member, RankedMatchPlayer> = new Map();
+  /** Who judges the match, once started. */
+  private judging: RankedReferee | null = null;
   private stakes: RankedStakes | null = null;
   private setback: RelayReason | null = null;
 
@@ -88,6 +95,10 @@ export class RankedLobby {
     this.choice = choice;
     this.terms = terms;
     this.map = chosenMap(terms, choice) ?? null;
+  }
+
+  get referee(): RankedReferee | null {
+    return this.judging;
   }
 
   get full(): boolean {
@@ -204,6 +215,10 @@ export class RankedLobby {
 
   advance(now: number): void {
     if (this.phase === 'open') this.follow();
+    if (this.phase === 'playing' && this.judging?.over === true) {
+      this.phase = 'decided';
+      this.room.changed();
+    }
     if (this.endsAt === null || now < this.endsAt) return;
     if (this.phase === 'veto') this.drawMap();
     else {
@@ -227,12 +242,24 @@ export class RankedLobby {
         ready: this.phase !== 'open' || member.ready,
         decided: vetoes !== null,
         nationsChosen: nations.length > 0,
-        pausesLeft: RANKED_PAUSES,
+        pausesLeft: this.pausesLeft(member),
         ...(member === viewer ? { nations } : {}),
       })),
       stakes: this.stakes,
       setback: this.setback,
     };
+  }
+
+  /** The referee of the game the room now starts, played by everybody's `session`; `said` is the room's
+   *  chat so far. */
+  officiate(table: GameTable, session: SharedSession, said: readonly ChatLine[]): RankedReferee {
+    const compatibility = this.room.creator()?.compatibility ?? null;
+    if (this.map === null || compatibility === null)
+      throw new Error('a ranked game starts on a reported map');
+    const players = [...this.seated.values()];
+    const match = { matchId: randomUUID(), mapId: this.map.mapId, players, session, compatibility };
+    this.judging = new RankedReferee(table, match, this.host, this.room.wallClock, said);
+    return this.judging;
   }
 
   /** What the start reveals; a player hears it again on every return. */
@@ -251,6 +278,11 @@ export class RankedLobby {
     if (player === undefined) return null;
     const { rating, account } = player.standing;
     return { choice: this.choice, mapId: this.map?.mapId ?? null, rating, account };
+  }
+
+  private pausesLeft(member: Member): number {
+    const seat = this.seated.get(member)?.seat;
+    return seat === undefined || this.judging === null ? RANKED_PAUSES : this.judging.pausesLeft(seat);
   }
 
   private get started(): boolean {

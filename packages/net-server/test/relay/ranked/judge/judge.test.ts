@@ -137,7 +137,13 @@ describe('the start of a ranked match', () => {
   });
 
   it('ends without a result when a world keeps loading', () => {
-    const t = new Table().waits(ANIA, null).pass(LOADING_ALLOWANCE_MS);
+    // One that keeps the machine from answering is still a load.
+    const t = new Table()
+      .waits(ANIA, null)
+      .waits(BARTEK, 'silent')
+      .pass(LOADING_ALLOWANCE_MS - POLL_MS);
+    expect(t.verdict).toBeNull();
+    t.pass(POLL_MS);
     expect(t.verdict).toEqual(verdict({ reason: 'aborted', exit: BARTEK }));
     const both = new Table().pass(LOADING_ALLOWANCE_MS);
     expect(both.verdict).toEqual(verdict({ reason: 'aborted' }));
@@ -503,6 +509,9 @@ describe('a match the relay cannot vouch for', () => {
 
 describe('a match ended from outside', () => {
   it('has no result, whatever was pending', () => {
+    const loading = new Table();
+    loading.judge.close();
+    expect(loading.verdict).toEqual(verdict({ reason: 'aborted' }));
     const t = underWay().waits(ANIA, 'gone').pass(AWAY_ALLOWANCE_MS);
     t.judge.close();
     expect(t.verdict).toEqual(verdict({ reason: 'server' }));

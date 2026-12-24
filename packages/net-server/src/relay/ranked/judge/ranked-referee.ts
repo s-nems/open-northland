@@ -6,6 +6,7 @@ import {
   type RelayReason,
   type ServerMessage,
   type WireFrame,
+  withFlag,
 } from '@open-northland/net-protocol';
 import type { KickOutcome, PassedKick } from '../../game/kick-vote.js';
 import { isStaleReport, reportRefusal } from '../../game/match-end.js';
@@ -13,36 +14,18 @@ import type { ClockWish, GameTable, MatchResult, Referee } from '../../game/refe
 import { sameWait, type Waited } from '../../game/waiting.js';
 import { broadcast, type Member, type Refusal } from '../../member.js';
 import { faultFields } from '../../relay-log.js';
-import type { RankedMatchPlayer, RankedOutcome } from '../host.js';
+import type { RankedHost, RankedMatch, RankedMatchPlayer, RankedOutcome } from '../host.js';
 import { Judge, type JudgeNotice, type JudgeRefusal, type Standing, type Verdict } from './judge.js';
-import { MatchRecording, type RecordedMoment, type RecordingSink } from './match-recording.js';
+import { MatchRecording } from './match-recording.js';
 
-/** What the judge adds to an outcome for whoever keeps the matches. */
-export interface JudgedOutcome extends RankedOutcome {
-  /** Who walked out of an `aborted` match, an early exit on that account's record. */
-  readonly exit: AccountId | null;
-  /** Whether the recording holds the whole match. */
-  readonly recorded: boolean;
-}
-
-export type JudgedPlayer = Pick<RankedMatchPlayer, 'account' | 'nick' | 'seat'> & Pick<Member, 'token'>;
-
-/** The match a referee is given. */
-export interface JudgedMatch {
-  readonly matchId: string;
-  readonly players: readonly [JudgedPlayer, JudgedPlayer];
-  readonly recording: RecordingSink;
-  /** Told once, whatever ends the match, from inside the message or the poll that decided it: the room
-   *  may still be half way through a leave. */
-  readonly ended: (outcome: JudgedOutcome) => void;
-  /** Unix epoch milliseconds. */
-  readonly wallClock: () => number;
-}
+type SeatedPlayer = RankedMatchPlayer & Pick<Member, 'token'>;
 
 /** A ranked match between two accounts: the judge decides, and this carries what happens in the room to
- *  it and what it says to the players, the recording and the host. */
+ *  it and what it says to the players, the recording and the host. The host hears of the end from inside
+ *  the message or the poll that decided it, when the room may still be half way through a leave. */
 export class RankedReferee implements Referee {
   readonly handsSeatsOn = false;
+  private readonly players: readonly SeatedPlayer[];
   private readonly judge: Judge;
   private readonly recording: MatchRecording;
   /** The waited set as the clients were last told it. */
@@ -51,11 +34,41 @@ export class RankedReferee implements Referee {
 
   constructor(
     private readonly table: GameTable,
-    private readonly match: JudgedMatch,
+    private readonly match: RankedMatch,
+    private readonly host: Pick<RankedHost, 'started' | 'record' | 'ended'>,
+    /** Unix epoch milliseconds. */
+    private readonly wallClock: () => number,
+    /** The room's chat so far, which opens the recording. */
+    said: readonly ChatLine[],
   ) {
-    const [first, second] = match.players;
-    this.judge = new Judge([first.seat, second.seat]);
-    this.recording = new MatchRecording(match.recording, table.log);
+    const members = [...table.members.values()];
+    const seated = match.players.flatMap((player) => {
+      const member = members.find(({ nick }) => nick === player.nick);
+      return member === undefined ? [] : [{ player: { ...player, token: member.token }, member }];
+    });
+    const [first, second] = seated;
+    if (first === undefined || second === undefined) throw new Error('a ranked match needs its two players');
+    this.players = seated.map(({ player }) => player);
+    this.judge = new Judge([first.player.seat, second.player.seat]);
+    const { matchId, session, compatibility } = match;
+    const { client, version, content, map } = compatibility;
+    this.recording = new MatchRecording(
+      (line) => host.record(matchId, line),
+      {
+        match: matchId,
+        startedAt: wallClock(),
+        session,
+        players: seated.map(({ player: { seat, nick, account }, member: { flag } }) => ({
+          seat,
+          nick,
+          ...withFlag(flag),
+          account,
+        })),
+        identity: { client, version, content, map },
+      },
+      table.log,
+    );
+    for (const line of said) this.recording.lines.chat(line);
   }
 
   get result(): MatchResult | null {
@@ -101,7 +114,7 @@ export class RankedReferee implements Referee {
 
   /** A line the room's chat took, for the recording. */
   chatted(line: ChatLine): void {
-    this.recording.chat(line);
+    this.recording.lines.chat(line);
   }
 
   settle(): Refusal {
@@ -110,7 +123,7 @@ export class RankedReferee implements Referee {
 
   follow(waited: readonly Waited[], now: number): { readonly told: boolean; readonly held: boolean } {
     const standings = new Map<number, Standing>();
-    for (const { token, seat } of this.match.players) {
+    for (const { token, seat } of this.players) {
       const member = this.table.members.get(token);
       if (member === undefined) continue;
       if (member.world !== DESCRIPTOR_WORLD) this.judge.restored();
@@ -123,11 +136,12 @@ export class RankedReferee implements Referee {
     return { told, held: !this.judge.clockRuns };
   }
 
-  /** The loads were waited through and over before the countdown, which told the players so. */
-  clockStarted(): void {}
+  clockStarted(): void {
+    this.tellHost(() => this.host.started(this.match));
+  }
 
   emitted(frame: WireFrame): void {
-    this.recording.frame(frame);
+    this.recording.lines.frame(frame);
   }
 
   clockRefusal(member: Member, { speed, paused }: ClockWish): Refusal {
@@ -135,7 +149,7 @@ export class RankedReferee implements Referee {
     if (this.over) return { code: 'matchDecided' };
     if (paused === undefined || paused === this.table.clock.paused) return null;
     const refusal = this.act(member, (seat) => (paused ? this.judge.pause(seat) : this.judge.resume()));
-    if (refusal === null) this.recording.pause({ ...this.moment(), paused, by: member.nick });
+    if (refusal === null) this.recording.lines.pause({ ...this.moment(), paused, by: member.nick });
     return refusal;
   }
 
@@ -197,7 +211,7 @@ export class RankedReferee implements Referee {
   }
 
   private act(member: Member, deed: (seat: number) => JudgeRefusal | null): Refusal {
-    const player = this.match.players.find(({ token }) => token === member.token);
+    const player = this.players.find(({ token }) => token === member.token);
     if (player === undefined) return { code: 'seatRequired' };
     const code = deed(player.seat);
     this.speak();
@@ -221,17 +235,22 @@ export class RankedReferee implements Referee {
   }
 
   private handOver({ winner, reason, result, review, exit }: Verdict): void {
-    const { matchId, wallClock, ended } = this.match;
+    const { matchId } = this.match;
     const tick = result?.tick ?? this.table.clock.tick;
     const hash = result?.hash ?? null;
     const named = { winner: this.accountIn(winner), reason, review, exit: this.accountIn(exit) };
-    this.recording.finish({ at: wallClock(), tick, hash, outcome: named });
-    const outcome: JudgedOutcome = { ...named, tick, hash, recorded: this.recording.whole };
+    this.recording.lines.finish({ at: this.wallClock(), tick, hash, outcome: named });
+    const outcome: RankedOutcome = { ...named, tick, hash, recorded: this.recording.whole };
     this.table.log('ranked match decided', { match: matchId, ...outcome });
+    this.tellHost(() => this.host.ended(matchId, outcome));
+  }
+
+  /** The game outlives a host that fails at its own part. */
+  private tellHost(news: () => void): void {
     try {
-      ended(outcome);
+      news();
     } catch (err) {
-      this.table.log('ranked host fault', { match: matchId, ...faultFields(err) });
+      this.table.log('ranked host fault', { match: this.match.matchId, ...faultFields(err) });
     }
   }
 
@@ -240,7 +259,10 @@ export class RankedReferee implements Referee {
     if (sameWait(this.announced, waited)) return false;
     this.announced = waited;
     this.broadcast(this.waitingMessage());
-    this.recording.wait({ ...this.moment(), for: waited.map(({ nick, reason }) => ({ nick, reason })) });
+    this.recording.lines.wait({
+      ...this.moment(),
+      for: waited.map(({ nick, reason }) => ({ nick, reason })),
+    });
     return true;
   }
 
@@ -249,7 +271,7 @@ export class RankedReferee implements Referee {
     return {
       kind: 'waiting',
       for: this.announced.map(({ token, nick, reason }) => {
-        const player = this.match.players.find((other) => other.token === token);
+        const player = this.players.find((other) => other.token === token);
         return { nick, reason, voteAfterMs: player === undefined ? 0 : this.judge.allowanceMs(player.seat) };
       }),
     };
@@ -264,13 +286,13 @@ export class RankedReferee implements Referee {
   }
 
   /** Now, as the recording stamps a line. */
-  private moment(): RecordedMoment {
+  private moment(): Pick<ChatLine, 'at' | 'tick'> {
     const { clock } = this.table;
-    return { at: this.match.wallClock(), tick: clock.running ? clock.nextTick : null };
+    return { at: this.wallClock(), tick: clock.running ? clock.nextTick : null };
   }
 
-  private playerIn(seat: number | null): JudgedPlayer | null {
-    return this.match.players.find((player) => player.seat === seat) ?? null;
+  private playerIn(seat: number | null): SeatedPlayer | null {
+    return this.players.find((player) => player.seat === seat) ?? null;
   }
 
   private accountIn(seat: number | null): AccountId | null {

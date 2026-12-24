@@ -110,6 +110,11 @@ export class Game {
     return this.clock.running;
   }
 
+  /** The clock has yet to run its first tick, and still may. */
+  get starting(): boolean {
+    return !this.clock.running && !this.referee.over;
+  }
+
   /** A world has loaded, so the tick the game starts from is fixed. */
   get worldBuilt(): boolean {
     return this.builtTick !== null;
@@ -170,11 +175,11 @@ export class Game {
     };
   }
 
-  /** The room is being dropped, and the clock stops for good: a hold or governed run still open ends at
-   *  `now`, and a match without a result ends without one. */
-  closeClockLog(now: number): void {
-    this.clockLog.observe(null, now);
+  /** The room is being dropped, and the clock stops for good: a match still undecided ends so, and a hold
+   *  or governed run still open ends at `now`. */
+  close(now: number): void {
     this.referee.close();
+    this.clockLog.observe(null, now);
   }
 
   /** A client's world stands at `tick`, or at nothing: hand it what follows, or the snapshot first. */
@@ -335,8 +340,11 @@ export class Game {
   advance(elapsedMs: number, now: number): Refusal {
     const failure = this.referee.settle();
     if (failure !== null) return failure;
-    // A decided match keeps no worlds alive: nobody is waited for and no snapshot is asked for.
-    if (this.referee.over) return null;
+    if (this.referee.over) {
+      // A decided match keeps no worlds alive: nobody is waited for and no snapshot is asked for.
+      this.clock.hold(true);
+      return null;
+    }
     this.updateWaiting(now);
     // A referee may let the clock start only some time after the last load.
     if (!this.clock.running) this.startClockWhenLoaded(now);
