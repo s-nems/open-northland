@@ -128,6 +128,8 @@ export const enAccount = {
     typeName: 'To confirm, type your name: {name}',
     notYourName: 'That is not your name.',
     now: 'Delete forever',
+    doneTitle: 'Account deleted',
+    done: 'Your account no longer exists. Regular games work without one.',
   },
   errors: {
     nameShort: 'Too short: use at least 3 characters.',

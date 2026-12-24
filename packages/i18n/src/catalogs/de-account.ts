@@ -131,6 +131,8 @@ export const deAccount = {
     typeName: 'Gib zur Bestätigung deinen Namen ein: {name}',
     notYourName: 'Das ist nicht dein Name.',
     now: 'Endgültig löschen',
+    doneTitle: 'Konto gelöscht',
+    done: 'Dein Konto gibt es nicht mehr. Normale Spiele gehen auch ohne Konto.',
   },
   errors: {
     nameShort: 'Zu kurz: Es braucht mindestens 3 Zeichen.',

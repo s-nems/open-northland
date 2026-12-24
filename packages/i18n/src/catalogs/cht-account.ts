@@ -127,6 +127,8 @@ export const chtAccount = {
     typeName: '請輸入你的名字以確認：{name}',
     notYourName: '這不是你的名字。',
     now: '永久刪除',
+    doneTitle: '帳號已刪除',
+    done: '你的帳號已不存在。一般遊戲不需要帳號。',
   },
   errors: {
     nameShort: '太短：至少需要 3 個字元，只用漢字、假名或韓文時 2 個。',

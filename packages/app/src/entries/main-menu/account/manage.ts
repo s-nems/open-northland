@@ -323,11 +323,20 @@ export function openAccount(anchor: HTMLElement, player: PlayerAccount): void {
         submit: copy.delete.now,
         danger: true,
         run: () => player.delete(typed(current)),
-        done: win.close,
+        done: erased,
       }).element.prepend(
         ...[copy.delete.goes, copy.delete.replays, copy.delete.stays].map((text) => node('p', '', text)),
         caption,
       );
+    };
+
+    const erased = (): void => {
+      const gone = node('p', '', copy.delete.done);
+      gone.setAttribute('role', 'status');
+      const close = node('button', 'main-menu__primary', copy.close);
+      close.type = 'button';
+      close.addEventListener('click', win.close);
+      win.show({ title: copy.delete.doneTitle, body: [gone, close], leave: 'close' });
     };
 
     overview();

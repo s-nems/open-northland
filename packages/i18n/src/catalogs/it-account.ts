@@ -131,6 +131,8 @@ export const itAccount = {
     typeName: 'Per confermare, scrivi il tuo nome: {name}',
     notYourName: 'Questo non è il tuo nome.',
     now: 'Elimina per sempre',
+    doneTitle: 'Account eliminato',
+    done: 'Il tuo account non esiste più. Le partite normali funzionano anche senza.',
   },
   errors: {
     nameShort: 'Troppo corto: servono almeno 3 caratteri.',

@@ -38,11 +38,12 @@ export function playerLabel(player: RankedPlayer, viewer: string | null): HTMLEl
   return label;
 }
 
-/** {@link playerLabel} where the account itself is the subject: a banned one says so. */
+/** {@link playerLabel} where the account itself is the subject: a banned one says so, unless it is deleted,
+ *  which nobody plays under again. */
 export function accountLabel(player: RankedPlayer, viewer: string | null): HTMLElement {
   const copy = messages().ranking;
   const label = playerLabel(player, viewer);
-  if (player.banned) label.append(tag(copy.banned, 'is-banned', copy.bannedHint));
+  if (player.banned && player.name !== null) label.append(tag(copy.banned, 'is-banned', copy.bannedHint));
   return label;
 }
 

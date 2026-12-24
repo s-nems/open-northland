@@ -33,8 +33,11 @@ it('deletes the account only once its name is typed and the password is right', 
   screen.send('Ogar', 'a guess');
   await vi.waitFor(() => expect(screen.text()).toContain(copy.errors.wrongPassword));
   screen.send('Ogar', PASSWORD);
-  await vi.waitFor(() => expect(screen.dialog()).toBeNull());
+  await vi.waitFor(() => expect(screen.title()).toBe(copy.delete.doneTitle));
+  expect(screen.text()).toContain(copy.delete.done);
   expect(account.current).toBeNull();
+  screen.escape();
+  expect(screen.dialog()).toBeNull();
 });
 
 it('lets an account without a password confirm a change by signing in again', async () => {

@@ -127,6 +127,8 @@ export const chsAccount = {
     typeName: '请输入你的名字以确认：{name}',
     notYourName: '这不是你的名字。',
     now: '永久删除',
+    doneTitle: '账号已删除',
+    done: '你的账号已不存在。普通游戏不需要账号。',
   },
   errors: {
     nameShort: '太短：至少需要 3 个字符，只用汉字、假名或韩文时 2 个。',

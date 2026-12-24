@@ -127,6 +127,8 @@ export const plAccount = {
     typeName: 'Żeby potwierdzić, wpisz swoją nazwę: {name}',
     notYourName: 'To nie jest twoja nazwa.',
     now: 'Usuń na zawsze',
+    doneTitle: 'Konto usunięte',
+    done: 'Twoje konto już nie istnieje. Zwykłe gry działają bez konta.',
   },
   errors: {
     nameShort: 'Za krótka: potrzeba co najmniej 3 znaków.',

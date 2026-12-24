@@ -9,7 +9,8 @@ afterEach(() => document.body.replaceChildren());
 const copy = messages().ranking;
 const ROWS = [
   standing(1, player(3, 'Sigrun')),
-  standing(2, player(4, null)),
+  // Banned before the account was deleted.
+  standing(2, player(4, null, true)),
   standing(3, player(5, 'Torvald', true)),
   standing(4, player(1, 'Ogar')),
 ];
