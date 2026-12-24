@@ -80,6 +80,125 @@
       "id": "8015bf18f8c0b046",
       "type": "text/vtt",
       "bytes": 59
+    },
+    {
+      "id": "42a1e3a0534c0883",
+      "type": "application/x-bmd",
+      "bytes": 96,
+      "label": "Hut"
+    },
+    {
+      "id": "6c4f7d50d9dfd0d8",
+      "type": "application/x-bmd",
+      "bytes": 96
+    }
+  ],
+  "peoples": [
+    {
+      "id": "custom-source",
+      "typeId": 9001,
+      "name": "Custom Source",
+      "base": "fjordfolk",
+      "icon": {
+        "kind": "people",
+        "tribe": "marshfolk"
+      },
+      "names": {
+        "kind": "source",
+        "tribe": "marshfolk"
+      },
+      "settlerArt": {
+        "tribe": "marshfolk"
+      },
+      "buildings": {
+        "allowed": [
+          1
+        ],
+        "looks": [
+          {
+            "typeId": 1,
+            "tribe": "marshfolk"
+          },
+          {
+            "typeId": 2
+          },
+          {
+            "typeId": 3,
+            "custom": {
+              "asset": "42a1e3a0534c0883",
+              "source": "hut.bmd",
+              "palettes": [
+                {
+                  "name": "team",
+                  "palette": "AA=="
+                }
+              ],
+              "shadow": true
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "custom-own",
+      "typeId": 9002,
+      "name": "Custom Own",
+      "base": "marshfolk",
+      "names": {
+        "kind": "own",
+        "male": [
+          "Aron"
+        ],
+        "female": [
+          "Bera"
+        ]
+      },
+      "settlerArt": {
+        "graphics": [
+          {
+            "asset": "42a1e3a0534c0883",
+            "source": "cr_hum_body_00.bmd",
+            "palettes": [
+              {
+                "name": "team",
+                "palette": "AA=="
+              }
+            ],
+            "shadow": false
+          },
+          {
+            "asset": "6c4f7d50d9dfd0d8",
+            "source": "shadow.bmd",
+            "palettes": [],
+            "shadow": true
+          }
+        ]
+      },
+      "buildings": {
+        "allowed": [],
+        "looks": []
+      }
+    },
+    {
+      "id": "custom-picture",
+      "typeId": 9003,
+      "name": "Custom Picture",
+      "base": "marshfolk",
+      "icon": {
+        "kind": "picture",
+        "asset": "fc25a5eaae747296"
+      },
+      "names": {
+        "kind": "source",
+        "tribe": "fjordfolk"
+      },
+      "settlerArt": {
+        "tribe": "fjordfolk"
+      },
+      "buildings": {
+        "allowed": [],
+        "looks": []
+      }
     }
   ]
 }

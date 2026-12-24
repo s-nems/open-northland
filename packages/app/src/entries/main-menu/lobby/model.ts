@@ -164,6 +164,7 @@ export interface LobbySlotRow {
 export function lobbySlotRows(
   players: readonly MapPlayerSlot[],
   state: RosterState,
+  additionalTribeIds: readonly number[] = [],
 ): readonly LobbySlotRow[] {
   return players
     .filter((slot) => !slot.hidden)
@@ -173,15 +174,19 @@ export function lobbySlotRows(
       kind: slot.player === state.seat ? 'yours' : slot.claimable ? 'open' : 'scenario',
       vacantMode: state.vacantModes.get(slot.player) ?? authoredVacantMode(slot),
       tribe: state.tribes.get(slot.player) ?? slot.tribeId,
-      offersTribe: offersTribeChoice(slot),
-      difficulty: playsAtDifficulty(slot, state) ? slotDifficulty(state, slot) : null,
+      offersTribe: offersTribeChoice(slot, additionalTribeIds),
+      difficulty: playsAtDifficulty(slot, state, additionalTribeIds) ? slotDifficulty(state, slot) : null,
     }));
 }
 
 /** Whether the computer plays `slot` at a level: the map's own computer seat always, an offered seat
  *  once the lobby hands it over. */
-function playsAtDifficulty(slot: MapPlayerSlot, state: RosterState): boolean {
-  if (!offersDifficulty(slot)) return false;
+function playsAtDifficulty(
+  slot: MapPlayerSlot,
+  state: RosterState,
+  additionalTribeIds: readonly number[] = [],
+): boolean {
+  if (!offersDifficulty(slot, additionalTribeIds)) return false;
   return (
     (isReservedMapAiSeat(slot) && slot.hasComputerControl) ||
     (state.seat !== null && computerSeats(state, [slot]).length > 0)
@@ -199,6 +204,7 @@ export function lobbySession(
   players: readonly MapPlayerSlot[],
   options: LobbyOptions,
   seed: number,
+  additionalTribeIds: readonly number[] = [],
 ): GameSession {
   const lists = {
     computer: new Set(state.seat === null ? [] : computerSeats(state, players)),
@@ -212,10 +218,12 @@ export function lobbySession(
   const localSeat = claimableLocalSeat(state.seat ?? DEFAULT_LOCAL_PLAYER, players);
   const seats: SessionSeat[] = players.map((slot) => {
     const tribe = state.tribes.get(slot.player);
-    const retribed = tribe !== undefined && tribe !== slot.tribeId && offersTribeChoice(slot);
+    const retribed =
+      tribe !== undefined && tribe !== slot.tribeId && offersTribeChoice(slot, additionalTribeIds);
     const mode = seatMode(slot, localSeat, lists);
     const difficulty =
-      (mode === 'computer' || (mode === 'map-ai' && slot.hasComputerControl)) && offersDifficulty(slot)
+      (mode === 'computer' || (mode === 'map-ai' && slot.hasComputerControl)) &&
+      offersDifficulty(slot, additionalTribeIds)
         ? slotDifficulty(state, slot)
         : undefined;
     return {
@@ -249,8 +257,11 @@ export function lobbyStartEntry(
   players: readonly MapPlayerSlot[],
   options: LobbyOptions,
   seed: number,
+  additionalTribeIds: readonly number[] = [],
 ): string {
-  return formatSearch(sessionSearch(lobbySession(mapId, state, players, options, seed), players));
+  return formatSearch(
+    sessionSearch(lobbySession(mapId, state, players, options, seed, additionalTribeIds), players),
+  );
 }
 
 /** A start `entry` on map `mapId`, leading back to the editor by `back` when that is the map `back`

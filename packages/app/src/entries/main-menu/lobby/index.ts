@@ -241,7 +241,8 @@ export function lobbyScreen(
       },
     });
     const rows: HTMLElement[] = [];
-    const slotRows = lobbySlotRows(players, state);
+    const customTribeIds = (played.peoples ?? []).map((people) => people.typeId);
+    const slotRows = lobbySlotRows(players, state, customTribeIds);
     const byPlayer = new Map(slotRows.map((row) => [row.slot.player, row]));
     const listed = slotRows.map((row) => ({ player: row.slot.player, color: row.colorId }));
     const parts = lineupRoster(
@@ -289,7 +290,14 @@ export function lobbyScreen(
 
   start.addEventListener('click', () => {
     if (start.disabled) return;
-    const entry = lobbyStartEntry(played.id, state, players, options, drawSessionSeed());
+    const entry = lobbyStartEntry(
+      played.id,
+      state,
+      players,
+      options,
+      drawSessionSeed(),
+      (played.peoples ?? []).map((people) => people.typeId),
+    );
     launch(targetSearch(startLeadingBack(entry, played.id, back)));
   });
 

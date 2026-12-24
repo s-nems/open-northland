@@ -249,6 +249,12 @@ export const META_DEFAULTS: Readonly<Record<string, FormatDefault>> = {
   'listing.roomDefaults': 'standard',
   'listing.roomDefaults.oreYield': 'standard',
   picture: 'none',
+  peoples: 'none',
+  'peoples.buildings.looks.tribe': 'none',
+  'peoples.buildings.looks.custom': 'none',
+  'peoples.icon': 'none',
+  'peoples.settlerArt.tribe': 'none',
+  'peoples.settlerArt.graphics': 'none',
   'subMaps.description': 'none',
   'subMaps.music': 'standard',
   'assets[type=image/png].label': 'none',
@@ -257,6 +263,7 @@ export const META_DEFAULTS: Readonly<Record<string, FormatDefault>> = {
   'assets[type=video/webm].subtitles': 'none',
   'assets[type=video/webm].label': 'none',
   'assets[type=text/vtt].label': 'none',
+  'assets[type=application/x-bmd].label': 'none',
 };
 
 /** The terrain document's optional fields. An absent `tints` lane tints no cell, absent object tints

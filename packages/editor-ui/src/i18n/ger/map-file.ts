@@ -28,6 +28,7 @@ export const mapFile = {
     film: 'Die Datei wurde nicht gespeichert: Ein Video der Einleitungsseite „{page}“ fehlt.',
     unusedFilm: 'Die Datei wurde nicht gespeichert: Ein Video, das die Karte nennt, fehlt.',
     unusedSubtitles: 'Die Datei wurde nicht gespeichert: Untertitel, die die Karte nennt, fehlen.',
+    unusedGraphics: 'Die Datei wurde nicht gespeichert: Eine Grafik, die die Karte nennt, fehlt.',
     fix: 'Füge es in „{stage}“ auf dem Reiter „{tab}“ neu hinzu oder entferne es.',
   },
   loadTip:

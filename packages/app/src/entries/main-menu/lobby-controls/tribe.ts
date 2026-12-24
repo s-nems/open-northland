@@ -1,4 +1,5 @@
-import { CIVILIZATION_TRIBES, isCivilizationTribe } from '@open-northland/data';
+import type { MapSelectPeople } from '@open-northland/content/map-source/listing';
+import { CIVILIZATION_TRIBES, isPlayableTribe } from '@open-northland/data';
 import { formatMessage, messages, tribeName } from '@open-northland/i18n';
 import { tribeEmblem } from '@open-northland/world-view/art/tribe-emblems';
 import { node } from '../dom.js';
@@ -22,10 +23,37 @@ function star(): SVGSVGElement {
   return svg;
 }
 
+/** The name of a civilization: a map's custom people or a built-in one. */
+export function lobbyPeopleName(tribe: number, peoples: readonly MapSelectPeople[]): string {
+  return peoples.find((people) => people.typeId === tribe)?.name ?? tribeName(tribe);
+}
+
+/** The emblem of a civilization: a custom people's chosen icon or a built-in people's emblem. */
+function peopleEmblem(tribe: number, peoples: readonly MapSelectPeople[], className: string): HTMLElement {
+  const people = peoples.find((candidate) => candidate.typeId === tribe);
+  if (people?.icon?.kind === 'picture' && people.icon.url !== undefined) {
+    const box = node('span', className);
+    box.setAttribute('aria-hidden', 'true');
+    const image = document.createElement('img');
+    image.src = people.icon.url;
+    image.alt = '';
+    box.append(image);
+    return box;
+  }
+  if (people?.icon?.kind === 'tribe') return tribeEmblem(people.icon.typeId, className);
+  if (people !== undefined) {
+    const box = node('span', className);
+    box.textContent = people.name.slice(0, 1);
+    box.setAttribute('aria-hidden', 'true');
+    return box;
+  }
+  return tribeEmblem(tribe, className);
+}
+
 /** A list entry's name, over a small starred line on the map's own civilization. */
-function caption(tribe: number, authored: number): HTMLElement {
+function caption(tribe: number, authored: number, peoples: readonly MapSelectPeople[]): HTMLElement {
   const root = node('span', 'lobby-tribe__caption');
-  root.append(node('span', 'lobby-tribe__name', tribeName(tribe)));
+  root.append(node('span', 'lobby-tribe__name', lobbyPeopleName(tribe, peoples)));
   if (tribe === authored) {
     const note = node('span', 'lobby-tribe__note');
     note.append(star(), messages().mainMenu.lobby.tribeMapDefault);
@@ -38,7 +66,12 @@ function caption(tribe: number, authored: number): HTMLElement {
  * A seat's civilization picker, shared by the local lobby and a network room: the chosen
  * civilization's icon, opening a named list of all of them with the map's own starred.
  */
-export function tribePicker(authored: number, change: (tribe: number) => void, className = '') {
+export function tribePicker(
+  authored: number,
+  change: (tribe: number) => void,
+  className = '',
+  peoples: readonly MapSelectPeople[] = [],
+) {
   const copy = messages().mainMenu.lobby;
   const root = node('div', `lobby-tribe ${className}`.trim());
   const label = node('span', 'lobby-tribe__label', copy.tribe);
@@ -47,7 +80,7 @@ export function tribePicker(authored: number, change: (tribe: number) => void, c
   button.setAttribute('aria-haspopup', 'listbox');
   button.setAttribute('aria-expanded', 'false');
   let current = authored;
-  let buttonEmblem = tribeEmblem(authored, EMBLEM_CLASS);
+  let buttonEmblem = peopleEmblem(authored, peoples, EMBLEM_CLASS);
   button.append(buttonEmblem);
 
   const menu = node('div', 'lobby-tribe__menu');
@@ -57,11 +90,17 @@ export function tribePicker(authored: number, change: (tribe: number) => void, c
   // The button invokes the list natively, so a second click closes it instead of light-dismissing
   // and reopening it.
   button.popoverTargetElement = menu;
-  const options = CIVILIZATION_TRIBES.map((tribe) => {
+  const listed = [
+    ...CIVILIZATION_TRIBES.map((tribe) => ({ tribe, people: undefined })),
+    ...peoples
+      .filter((people) => !CIVILIZATION_TRIBES.includes(people.typeId))
+      .map((people) => ({ tribe: people.typeId, people })),
+  ];
+  const options = listed.map(({ tribe }) => {
     const option = node('button', 'lobby-tribe__option');
     option.type = 'button';
     option.setAttribute('role', 'option');
-    option.append(tribeEmblem(tribe, EMBLEM_CLASS), caption(tribe, authored));
+    option.append(peopleEmblem(tribe, peoples, EMBLEM_CLASS), caption(tribe, authored, peoples));
     option.addEventListener('click', () => {
       menu.hidePopover();
       if (tribe !== current) change(tribe);
@@ -125,19 +164,24 @@ export function tribePicker(authored: number, change: (tribe: number) => void, c
     button,
     update(chosen: number, disabled: boolean): void {
       // The world plays the map's own tribe for any other value a relay passes on.
-      const tribe = isCivilizationTribe(chosen) ? chosen : authored;
+      const customIds = peoples.map((people) => people.typeId);
+      const tribe = isPlayableTribe(chosen, customIds)
+        ? chosen
+        : isPlayableTribe(authored, customIds)
+          ? authored
+          : (CIVILIZATION_TRIBES[0] ?? authored);
       if (tribe !== current) {
-        const next = tribeEmblem(tribe, EMBLEM_CLASS);
+        const next = peopleEmblem(tribe, peoples, EMBLEM_CLASS);
         buttonEmblem.replaceWith(next);
         buttonEmblem = next;
       }
       current = tribe;
-      const name = tribeName(tribe);
+      const name = lobbyPeopleName(tribe, peoples);
       button.setAttribute('aria-label', `${copy.tribe}: ${name}`);
       button.title = `${
         tribe === authored
           ? `${name} (${copy.tribeMapDefault})`
-          : `${name}. ${formatMessage(copy.tribeMapChoice, { tribe: tribeName(authored) })}.`
+          : `${name}. ${formatMessage(copy.tribeMapChoice, { tribe: lobbyPeopleName(authored, peoples) })}.`
       }\n${copy.tribeTitle}`;
       button.disabled = disabled;
       if (disabled && menu.matches(':popover-open')) menu.hidePopover();

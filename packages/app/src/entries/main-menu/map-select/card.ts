@@ -164,14 +164,14 @@ export function narratorBadge(item: MapSelectItem): HTMLElement | null {
   return badge;
 }
 
-function seatChip(tribeId: number, colorId: number): HTMLElement {
+function seatChip(tribeId: number, colorId: number, item: MapSelectItem): HTMLElement {
   const chip = document.createElement('span');
   chip.className = 'main-menu__seat-chip';
   const dot = document.createElement('span');
   dot.className = 'main-menu__seat-dot';
   dot.style.background = playerSwatchHex(colorId);
   const tribe = document.createElement('span');
-  tribe.textContent = tribeName(tribeId);
+  tribe.textContent = item.peoples?.find((people) => people.typeId === tribeId)?.name ?? tribeName(tribeId);
   chip.append(dot, tribe);
   return chip;
 }
@@ -301,7 +301,7 @@ export function createMapDetailsCard(translation?: MapDescriptionTranslation): M
       narration.hidden = narrated === null;
       const showSeats = item.tutorialStep === undefined && item.seats.length > 0;
       seats.replaceChildren(
-        ...(showSeats ? item.seats.map((seat) => seatChip(seat.tribeId, seat.colorId)) : []),
+        ...(showSeats ? item.seats.map((seat) => seatChip(seat.tribeId, seat.colorId, item)) : []),
       );
       seats.hidden = !showSeats;
       const authored = item.description;

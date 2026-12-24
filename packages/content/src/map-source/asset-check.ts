@@ -1,3 +1,4 @@
+import { decodeBmd } from '@open-northland/formats/bmd/container';
 import { storedFilm } from '@open-northland/formats/video/film';
 import { type Asset, assetRefusals, type MapAssetFile } from '@open-northland/map-format';
 import { wholeMapPicture } from './picture.js';
@@ -41,6 +42,12 @@ function contentProblem(type: Asset['type'], bytes: Uint8Array): string | null {
     }
     case 'text/vtt':
       return readableSubtitles(bytes) ? null : 'holds subtitles that are not UTF-8 WebVTT';
+    case 'application/x-bmd':
+      try {
+        return decodeBmd(bytes).bobCount > 0 ? null : 'holds a graphic with no bobs';
+      } catch {
+        return 'holds a graphic that is not a readable BMD';
+      }
     default:
       return type satisfies never;
   }

@@ -1,6 +1,6 @@
 import { mapVersionText } from '@open-northland/content/map/version-text';
 import type { MapSelectItem } from '@open-northland/content/map-source/listing';
-import { isCivilizationTribe } from '@open-northland/data';
+import { isPlayableTribe } from '@open-northland/data';
 import { messages } from '@open-northland/i18n';
 import type { SavedSessionMetadata } from '@open-northland/lockstep';
 import {
@@ -43,8 +43,11 @@ export function canClaimSeat(room: RoomView, seat: RoomSeatView, nick: string, c
 
 /** The map's civilization for a seat that may play another; null for a seat without one, such as a
  *  monster's. */
-export function seatCivilization(seat: RoomSeatView): number | null {
-  return seat.authoredTribe !== undefined && isCivilizationTribe(seat.authoredTribe)
+export function seatCivilization(
+  seat: RoomSeatView,
+  additionalTribeIds: readonly number[] = [],
+): number | null {
+  return seat.authoredTribe !== undefined && isPlayableTribe(seat.authoredTribe, additionalTribeIds)
     ? seat.authoredTribe
     : null;
 }

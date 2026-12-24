@@ -323,7 +323,11 @@ export interface ContentIr {
     name?: string;
     buildingSet?: string;
     /** What the tribe is allowed: a people builds houses, a monster has the jobs of its forms alone. */
-    permissions?: { readonly job: readonly number[]; readonly house: readonly number[] };
+    permissions?: {
+      readonly job: readonly number[];
+      readonly house: readonly number[];
+      readonly good?: readonly number[];
+    };
     atomicBindings?: readonly { jobType: number; atomicId: number; animation: string }[];
     kind?: TribeKind;
     /** A monster tribe's forms, each the job it plays a species as. */

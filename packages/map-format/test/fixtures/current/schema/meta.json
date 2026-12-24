@@ -507,6 +507,28 @@
             },
             "required": ["id", "type", "bytes"],
             "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "id": {
+                "$ref": "#/$defs/AssetId"
+              },
+              "type": {
+                "type": "string",
+                "const": "application/x-bmd"
+              },
+              "bytes": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 8388608
+              },
+              "label": {
+                "$ref": "#/$defs/Label"
+              }
+            },
+            "required": ["id", "type", "bytes"],
+            "additionalProperties": false
           }
         ]
       },
@@ -514,6 +536,252 @@
         "assets other than films hold more than 25165824 bytes together",
         "films hold more than 67108864 bytes together"
       ]
+    },
+    "peoples": {
+      "maxItems": 32,
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 48,
+            "x-checks": ["Use lowercase letters, digits and hyphens"]
+          },
+          "typeId": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64
+          },
+          "base": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64
+          },
+          "icon": {
+            "oneOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "kind": {
+                    "type": "string",
+                    "const": "people"
+                  },
+                  "tribe": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 64
+                  }
+                },
+                "required": ["kind", "tribe"],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "kind": {
+                    "type": "string",
+                    "const": "picture"
+                  },
+                  "asset": {
+                    "$ref": "#/$defs/AssetId"
+                  }
+                },
+                "required": ["kind", "asset"],
+                "additionalProperties": false
+              }
+            ]
+          },
+          "names": {
+            "oneOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "kind": {
+                    "type": "string",
+                    "const": "source"
+                  },
+                  "tribe": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 64
+                  }
+                },
+                "required": ["kind", "tribe"],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "kind": {
+                    "type": "string",
+                    "const": "own"
+                  },
+                  "male": {
+                    "minItems": 1,
+                    "maxItems": 512,
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 32,
+                      "x-checks": ["Names must be normalized single words without control characters"]
+                    },
+                    "x-checks": ["Names must be unique within a list"]
+                  },
+                  "female": {
+                    "minItems": 1,
+                    "maxItems": 512,
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 32,
+                      "x-checks": ["Names must be normalized single words without control characters"]
+                    },
+                    "x-checks": ["Names must be unique within a list"]
+                  }
+                },
+                "required": ["kind", "male", "female"],
+                "additionalProperties": false
+              }
+            ]
+          },
+          "settlerArt": {
+            "type": "object",
+            "properties": {
+              "tribe": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 64
+              },
+              "graphics": {
+                "maxItems": 128,
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "asset": {
+                      "$ref": "#/$defs/AssetId"
+                    },
+                    "source": {
+                      "$ref": "#/$defs/Label"
+                    },
+                    "palettes": {
+                      "maxItems": 64,
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "name": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 64
+                          },
+                          "palette": {
+                            "type": "string",
+                            "minLength": 1
+                          }
+                        },
+                        "required": ["name", "palette"],
+                        "additionalProperties": false
+                      }
+                    },
+                    "shadow": {
+                      "$ref": "#/$defs/line.flag"
+                    }
+                  },
+                  "required": ["asset", "source", "palettes", "shadow"],
+                  "additionalProperties": false
+                }
+              }
+            },
+            "additionalProperties": false
+          },
+          "buildings": {
+            "type": "object",
+            "properties": {
+              "allowed": {
+                "maxItems": 512,
+                "type": "array",
+                "items": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991
+                }
+              },
+              "looks": {
+                "maxItems": 512,
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "typeId": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 9007199254740991
+                    },
+                    "tribe": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 64
+                    },
+                    "custom": {
+                      "type": "object",
+                      "properties": {
+                        "asset": {
+                          "$ref": "#/$defs/AssetId"
+                        },
+                        "source": {
+                          "$ref": "#/$defs/Label"
+                        },
+                        "palettes": {
+                          "maxItems": 64,
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "name": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 64
+                              },
+                              "palette": {
+                                "type": "string",
+                                "minLength": 1
+                              }
+                            },
+                            "required": ["name", "palette"],
+                            "additionalProperties": false
+                          }
+                        },
+                        "shadow": {
+                          "$ref": "#/$defs/line.flag"
+                        }
+                      },
+                      "required": ["asset", "source", "palettes", "shadow"],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": ["typeId"],
+                  "additionalProperties": false
+                }
+              }
+            },
+            "required": ["allowed", "looks"],
+            "additionalProperties": false
+          }
+        },
+        "required": ["id", "typeId", "name", "base", "names", "settlerArt", "buildings"],
+        "additionalProperties": false,
+        "x-checks": ["a check of its own"]
+      }
     }
   },
   "required": ["header", "identity", "title", "language", "origin", "listing", "subMaps", "assets"],
@@ -566,6 +834,9 @@
     "SubMapId": {
       "type": "string",
       "pattern": "^s(0|[1-9][0-9]{0,8})$"
+    },
+    "line.flag": {
+      "type": "boolean"
     }
   }
 }

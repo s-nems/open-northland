@@ -4,6 +4,7 @@ import { replaceEntryUrl } from '@open-northland/client-shell/page/navigation-gu
 import { createEntryExit, type SwapEntry } from '@open-northland/client-shell/runtime/entry-exit';
 import { readStoredSettings, windowBacking } from '@open-northland/client-shell/settings/store';
 import { targetSearch } from '@open-northland/client-shell/target-search';
+import { resolveCustomPeoples } from '@open-northland/content/custom-peoples/compile';
 import type { ContentIr } from '@open-northland/content/ir/rows';
 import { installedMapStore } from '@open-northland/content/map-source/index';
 import type { MapText, NodeBox, SubMapId } from '@open-northland/data';
@@ -218,7 +219,7 @@ async function buildDrawnScope(
       setup.presentationPack,
       model,
       subMap,
-      setup.ir,
+      resolveCustomPeoples(setup.ir, null, model.meta.peoples).ir,
       boot,
     );
     built(scene);
@@ -319,8 +320,9 @@ function mountMapView(
 ): MapView {
   const { app, canvas, scene, bridge } = drawn;
   const { subMap } = opening;
-  const { params, ir, words, mapId, session } = setup;
+  const { params, words, mapId, session } = setup;
   const { model, copyOf } = session.opened;
+  const ir = resolveCustomPeoples(setup.ir, null, model.meta.peoples).ir;
   const scope = scopeOf(model, subMap);
   const { history, saver } = session;
   const { renderer, elevation, world, colours } = scene;
@@ -358,7 +360,7 @@ function mountMapView(
     height: terrainGrid.height,
     liftAt: (col, row) => elevation.liftAt(col, row),
   };
-  const lowering = loweringNames(loweringRowsOf(setup.ir));
+  const lowering = loweringNames(loweringRowsOf(ir));
   const units = createUnitPreview({
     renderer,
     world,
@@ -424,6 +426,8 @@ function mountMapView(
     history,
     model,
     scope,
+    content: scene.content,
+    contentIr: setup.ir,
     ruleContent,
     ruleChoices: contentChoices(scene.content, ruleContent, {
       setName: (set) => setNames.get(set) ?? set,

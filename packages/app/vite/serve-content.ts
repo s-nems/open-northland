@@ -36,6 +36,7 @@ const CONTENT_TYPES: Readonly<Record<string, string>> = {
   '.cur': 'image/x-icon',
   '.webm': 'video/webm',
   '.vtt': 'text/vtt',
+  '.bmd': 'application/x-bmd',
   '.srt': 'application/x-subrip',
 };
 

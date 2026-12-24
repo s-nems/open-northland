@@ -2,10 +2,15 @@ import type { ContentIr } from '@open-northland/content/ir/rows';
 import type { GrowingSpriteSheet } from '@open-northland/content/sprite-sheet/index';
 import type { FogGhost, PlayedJobOf, RememberedMarkers, SpriteSheet } from '@open-northland/render';
 import type { SimEvent } from '@open-northland/sim';
-import { expect, it } from 'vitest';
+import { expect, it, vi } from 'vitest';
 import { type Ent, snapshotOf } from '../../../../world/test/support/snapshot.js';
 import type { PresentationPack } from '../../../src/presentation-pack.js';
 import { bindLookGrowth, loadWorldSpriteSheet, rememberedLooks } from '../../../src/runtime/world/sheet.js';
+
+const mocks = vi.hoisted(() => ({ resolveGrowingSpriteSheet: vi.fn() }));
+vi.mock('@open-northland/content/sprite-sheet/index', () => ({
+  resolveGrowingSpriteSheet: mocks.resolveGrowingSpriteSheet,
+}));
 
 const PLACED_LOOK = 7;
 const UPGRADED_LOOK = 9;
@@ -72,6 +77,17 @@ it("folds the people of a presentation pack's sheet through the content when the
     new URLSearchParams(),
   );
   expect(kept.sheet.playedJobOf).toBe(own);
+});
+
+it("reads a map's resolved IR, including its custom peoples, when the original art sheet loads", async () => {
+  const ir = {
+    tribes: [{ typeId: 1001, id: 'volk-1', name: 'Volk Eins', kind: 'civilization' }],
+  } as ContentIr;
+  const sheet = { grow: async () => {}, growLooks: async () => false } as unknown as GrowingSpriteSheet;
+  mocks.resolveGrowingSpriteSheet.mockResolvedValueOnce(sheet);
+  const loaded = await loadWorldSpriteSheet(null, ir, [], new URLSearchParams(), [1, 1001]);
+  expect(mocks.resolveGrowingSpriteSheet).toHaveBeenCalledWith([], [1, 1001], undefined, undefined, ir);
+  expect(loaded).toBe(sheet);
 });
 
 it('reads the looks the houses of a remembered fog stand as, so a razed wonder of a look nothing stands as loads', () => {

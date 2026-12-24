@@ -87,6 +87,8 @@ export interface MapSource {
   readonly fetch: ContentFetch;
   /** Where an installed map's menu picture shows from: its own store. */
   readonly pictureUrl?: string;
+  /** Where an installed map's custom-people icon pictures show from, by asset id. */
+  readonly peopleIconUrls?: ReadonlyMap<string, string>;
 }
 
 /** An installed record with what its store resolved for it. */
@@ -94,6 +96,7 @@ export interface InstalledSource {
   readonly record: InstalledMapRecord;
   readonly fetch: ContentFetch;
   readonly pictureUrl: string | null;
+  readonly peopleIconUrls?: ReadonlyMap<string, string>;
 }
 
 /**
@@ -108,7 +111,7 @@ export function mergeMapSources(
 ): readonly MapSource[] {
   const ids = new Set(shipped.map((entry) => entry.id.toLowerCase()));
   const sources: MapSource[] = shipped.map((entry) => ({ entry, stale: false, fetch: shippedFetch }));
-  for (const { record, fetch: files, pictureUrl } of installed) {
+  for (const { record, fetch: files, pictureUrl, peopleIconUrls } of installed) {
     if (ids.has(record.mapId.toLowerCase())) continue;
     ids.add(record.mapId.toLowerCase());
     const refused = listedRefusal(record, running);
@@ -127,6 +130,7 @@ export function mergeMapSources(
       ...(refused === null ? {} : { refused }),
       fetch: files,
       ...(pictureUrl === null ? {} : { pictureUrl }),
+      ...(peopleIconUrls === undefined || peopleIconUrls.size === 0 ? {} : { peopleIconUrls }),
     });
   }
   return sources;
@@ -178,11 +182,30 @@ export function createMapSourceRegistry(deps: MapSourceDeps): MapSourceRegistry 
       // A map in the editor's bin is removed for the game.
       const records = (await store.list()).filter((record) => !inBin(record));
       return await Promise.all(
-        records.map(async (record) => ({
-          record,
-          fetch: store.fetchFor(record),
-          pictureUrl: await store.pictureUrl(record),
-        })),
+        records.map(async (record) => {
+          const iconIds = [
+            ...new Set(
+              (record.index.peoples ?? []).flatMap((people) =>
+                people.icon?.kind === 'picture' ? [people.icon.asset] : [],
+              ),
+            ),
+          ];
+          const iconEntries = await Promise.all(
+            iconIds.map(async (id) => [id, await store.pictureUrl(record, id)] as const),
+          );
+          return {
+            record,
+            fetch: store.fetchFor(record),
+            pictureUrl: await store.pictureUrl(record),
+            ...(iconEntries.length === 0
+              ? {}
+              : {
+                  peopleIconUrls: new Map(
+                    iconEntries.filter((entry): entry is readonly [string, string] => entry[1] !== null),
+                  ),
+                }),
+          };
+        }),
       );
     } catch (error) {
       diag.warn('content', 'installed maps unavailable', { error: String(error) });

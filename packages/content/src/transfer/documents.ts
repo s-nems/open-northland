@@ -175,7 +175,7 @@ function verified(
   const handle = Object.freeze({
     mapId,
     fingerprint: roomRulesFingerprint(
-      { terrain: lanes, script: parsed.script },
+      { terrain: lanes, script: parsed.script, peoples: parsed.meta?.peoples },
       parsed.meta?.subMaps.map((subMap) => subMap.id) ?? [],
     ),
   });

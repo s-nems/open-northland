@@ -44,6 +44,16 @@ const EVERY_KIND = '7c1e9a42-3d5b-4f86-a0e2-9b4d6c8f1a37';
 const COLD_FJORD = 'cold_fjord';
 /** The place of the corpus button that has a cost. */
 const COSTED_BUTTON = 145;
+const peoplesOf = (meta: Json): unknown[] => {
+  const peoples = meta.peoples;
+  if (!Array.isArray(peoples)) throw new Error('Every Kind has no peoples');
+  return peoples;
+};
+const peopleOf = (meta: Json, at: number): Json => {
+  const people = peoplesOf(meta)[at];
+  if (!isJson(people)) throw new Error(`Every Kind has no custom people at ${at}`);
+  return people;
+};
 
 /** The rule of Every Kind named after a kind, which holds that kind's lines. */
 const ruleOf = (script: Json, kind: string): Json => {
@@ -703,4 +713,77 @@ export const CHECK_SAMPLES: readonly CheckSample[] = [
       edit: films(extra),
     }),
   ),
+  {
+    check: 'meta.peoples',
+    map: EVERY_KIND,
+    document: 'meta',
+    refusedWith: 'listed twice',
+    edit: (meta) => {
+      const peoples = peoplesOf(meta);
+      peoples.push(structuredClone(peopleOf(meta, 0)));
+    },
+  },
+  {
+    check: 'meta.peoples',
+    map: EVERY_KIND,
+    document: 'meta',
+    refusedWith: null,
+    edit: (meta) => {
+      peopleOf(meta, 0).name = 'Another Custom Source';
+    },
+  },
+  {
+    check: 'Use lowercase letters, digits and hyphens',
+    map: EVERY_KIND,
+    document: 'meta',
+    refusedWith: 'Use lowercase letters, digits and hyphens',
+    edit: (meta) => {
+      peopleOf(meta, 0).id = 'BadId';
+    },
+  },
+  {
+    check: 'Use lowercase letters, digits and hyphens',
+    map: EVERY_KIND,
+    document: 'meta',
+    refusedWith: null,
+    edit: (meta) => {
+      peopleOf(meta, 0).id = 'good-id';
+    },
+  },
+  {
+    check: 'Names must be unique within a list',
+    map: EVERY_KIND,
+    document: 'meta',
+    refusedWith: 'Names must be unique within a list',
+    edit: (meta) => {
+      at(peopleOf(meta, 1), 'names').male = ['Aron', 'aron'];
+    },
+  },
+  {
+    check: 'Names must be unique within a list',
+    map: EVERY_KIND,
+    document: 'meta',
+    refusedWith: null,
+    edit: (meta) => {
+      at(peopleOf(meta, 1), 'names').male = ['Aron', 'Bera'];
+    },
+  },
+  {
+    check: 'Names must be normalized single words without control characters',
+    map: EVERY_KIND,
+    document: 'meta',
+    refusedWith: 'Names must be normalized single words without control characters',
+    edit: (meta) => {
+      at(peopleOf(meta, 1), 'names').male = ['Ar on'];
+    },
+  },
+  {
+    check: 'Names must be normalized single words without control characters',
+    map: EVERY_KIND,
+    document: 'meta',
+    refusedWith: null,
+    edit: (meta) => {
+      at(peopleOf(meta, 1), 'names').male = ['Arne'];
+    },
+  },
 ];

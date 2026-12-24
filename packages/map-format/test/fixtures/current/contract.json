@@ -74,6 +74,7 @@
       "pages.layout[kind=title|body].color": "none"
     },
     "meta": {
+      "assets[type=application/x-bmd].label": "none",
       "assets[type=audio/ogg].label": "none",
       "assets[type=image/png].label": "none",
       "assets[type=image/webp].label": "none",
@@ -101,6 +102,12 @@
       "origin[kind=original].copyOf.revision": "none",
       "origin[kind=original].folder": "none",
       "origin[kind=original].game": "none",
+      "peoples": "none",
+      "peoples.buildings.looks.custom": "none",
+      "peoples.buildings.looks.tribe": "none",
+      "peoples.icon": "none",
+      "peoples.settlerArt.graphics": "none",
+      "peoples.settlerArt.tribe": "none",
       "picture": "none",
       "subMaps.description": "none",
       "subMaps.music": "standard"
@@ -494,6 +501,7 @@
   },
   "files": {
     "assets": {
+      "application/x-bmd": ".bmd",
       "audio/ogg": ".ogg",
       "image/png": ".png",
       "image/webp": ".webp",

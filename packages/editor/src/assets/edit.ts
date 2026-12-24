@@ -498,6 +498,19 @@ function metaWith(
   );
   const { picture: _, ...rest } = meta;
   let next: EditableMeta = meta.picture === id ? { ...rest, assets } : { ...meta, assets };
+  if (meta.peoples !== undefined) {
+    let changed = false;
+    const peoples = meta.peoples.map((people) => {
+      if (people.icon?.kind !== 'picture' || people.icon.asset !== id) return people;
+      changed = true;
+      if (asset === null) {
+        const { icon: _icon, ...withoutIcon } = people;
+        return withoutIcon;
+      }
+      return { ...people, icon: { kind: 'picture' as const, asset: asset.id } };
+    });
+    if (changed) next = { ...next, peoples };
+  }
   const played = music === null ? null : { recording: music };
   for (const subMap of [null, ...meta.subMaps.map((each) => each.id)]) {
     const held = musicOf(meta, subMap);

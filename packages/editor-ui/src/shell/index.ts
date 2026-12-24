@@ -1,7 +1,8 @@
 import type { EditorReturn } from '@open-northland/client-shell/address/editor-address';
 import { patchStoredSettings, readStoredSettings } from '@open-northland/client-shell/settings/store';
+import type { ContentIr } from '@open-northland/content/ir/rows';
 import { localizedMapText } from '@open-northland/content/map/strings';
-import type { SubMapId } from '@open-northland/data';
+import type { ContentSet, SubMapId } from '@open-northland/data';
 import type { ProblemRow } from '@open-northland/editor/check';
 import type { History, StepInfo } from '@open-northland/editor/history';
 import type { CopyStamp } from '@open-northland/editor/io';
@@ -55,6 +56,7 @@ import type { RulesMap } from '../marks/rule-marks.js';
 import { createRulePlans } from '../marks/rule-plans.js';
 import { createScriptMoves, type ScriptMoves } from '../marks/script-moves.js';
 import { createEditorSettings } from '../menu/settings.js';
+import { openPeoplesDialog } from '../peoples/dialog.js';
 import type { ContentChoices } from '../reading/choices.js';
 import type { ContentNames } from '../reading/content-names.js';
 import type { MapChoice } from '../reading/map-choices.js';
@@ -181,6 +183,10 @@ export interface EditorShellDeps {
   readonly scope: MapScopeModel;
   /** What a rule's sentence names from the content and the game's catalogues. */
   readonly ruleContent: ContentNames;
+  /** The content the map is played with, the map's custom peoples included. */
+  readonly content: ContentSet;
+  /** The content before the map's custom peoples compile, whose base graphics custom art replaces. */
+  readonly contentIr: ContentIr;
   /** What the rule forms offer from the content. */
   readonly ruleChoices: ContentChoices;
   /** The maps the game lists, which the mode form offers. */
@@ -367,7 +373,21 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
     if (next === stage && !frame.collapsed()) frame.setCollapsed(true);
     else openStage(next);
   });
-  const top = createTopBar(shell, tabs.element, (name) => texts.renameMap(name));
+  const top = createTopBar(shell, words.peoples, tabs.element, (name) => texts.renameMap(name));
+  top.peoples.addEventListener('click', () => {
+    openPeoplesDialog({
+      words: words.peoples,
+      model: deps.model,
+      history,
+      content: deps.content,
+      ir: deps.contentIr,
+      names: deps.ruleContent,
+      scale: root.currentScale(),
+      closed: (changed) => {
+        if (changed) deps.onSettings(null);
+      },
+    });
+  });
   // Closed, the trail hands the keyboard to the first control of the stage open now, else its tab. The
   // trail never shows on its origin, Sprawdzenie.
   const trail = createTrail(

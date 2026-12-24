@@ -75,6 +75,23 @@ describe('lobbySlotRows', () => {
     expect(rows.map((row) => row.slot.player)).toEqual([0, 1, 2]);
   });
 
+  it("offers the map's custom peoples on its seats and launches a custom choice", () => {
+    const CUSTOM = 9001;
+    const roster = [slot(0, { claimable: true, type: 'human', tribeId: CUSTOM })];
+    const state = initialLobbyState(roster, SKIRMISH);
+    expect(lobbySlotRows(roster, state, [CUSTOM])[0]?.offersTribe).toBe(true);
+    expect(lobbySlotRows(roster, state)[0]?.offersTribe).toBe(false);
+    const played = setSlotTribe(state, 0, SARACEN);
+    const session = lobbySession('zatoka', played, roster, OPTIONS, SEED, [CUSTOM]);
+    expect(session.seats.find((seat) => seat.player === 0)?.tribe).toBe(SARACEN);
+    const custom = lobbySlotRows(
+      roster,
+      setSlotTribe(initialLobbyState([slot(0, { claimable: true, type: 'human' })], SKIRMISH), 0, CUSTOM),
+      [CUSTOM],
+    );
+    expect(custom[0]?.tribe).toBe(CUSTOM);
+  });
+
   it('offers a civilization pick on every civilization seat and none on a monster seat', () => {
     const roster = [...players, slot(4, { tribeId: WEREWOLF_TRIBE })];
     const rows = lobbySlotRows(roster, setSlotTribe(initialLobbyState(roster, SKIRMISH), 1, SARACEN));

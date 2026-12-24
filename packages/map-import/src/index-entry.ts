@@ -5,6 +5,8 @@ import {
   type MapProvenance,
   type MapScriptRows,
   type MapsIndexEntry,
+  type MapsIndexPeople,
+  type MapsIndexPeopleIcon,
   type MapText,
   mapLobbySlots,
   mapSeatRelations,
@@ -101,6 +103,44 @@ export function ownMapsIndexRow(
   return picture === undefined ? row() : { ...row(), picture };
 }
 
+/** The custom peoples of `meta` as the lobby lists them, with each icon resolved to a content
+ *  people's type id or the map's picture. */
+function listedPeoples(
+  meta: MapsIndexRowSource['documents']['meta'],
+  content: LoweringRows,
+): MapsIndexPeople[] {
+  return (meta.peoples ?? []).map((people) => {
+    const icon = listedPeopleIcon(people, meta, content);
+    return {
+      typeId: people.typeId,
+      name: people.name,
+      ...(icon === undefined ? {} : { icon }),
+    };
+  });
+}
+
+function listedPeopleIcon(
+  people: NonNullable<MapsIndexRowSource['documents']['meta']['peoples']>[number],
+  meta: MapsIndexRowSource['documents']['meta'],
+  content: LoweringRows,
+): MapsIndexPeopleIcon | undefined {
+  const icon = people.icon;
+  if (icon?.kind === 'picture') {
+    const asset = meta.assets.find((each) => each.id === icon.asset);
+    if (asset === undefined) return undefined;
+    return {
+      kind: 'picture',
+      asset: asset.id,
+      ...(asset.type === 'image/webp' ? { type: asset.type } : {}),
+    };
+  }
+  const slug = people.icon?.kind === 'people' ? people.icon.tribe : people.base;
+  const row =
+    content.tribes?.find((tribe) => tribe.id === slug && tribe.kind === 'civilization') ??
+    content.tribes?.find((tribe) => tribe.id === slug);
+  return row?.typeId === undefined ? undefined : { kind: 'tribe', typeId: row.typeId };
+}
+
 /** `text` in the languages the game serves: a map may carry others, which no listing row holds. */
 function servedText(text: Readonly<Record<string, string | undefined>>): MapText {
   const served: Record<string, string> = {};
@@ -135,6 +175,7 @@ function listedMap(
   const relations = script === null ? [] : mapSeatRelations(script);
   const narration = narratedLanguages(briefing);
   const options = script === null ? [] : mapOptions(map);
+  const peoples = listedPeoples(meta, map.content);
   const version = mapVersion(meta);
   const pictureType = meta.assets.find((asset) => asset.id === meta.picture)?.type;
   return {
@@ -169,5 +210,6 @@ function listedMap(
     ...(version === undefined ? {} : { version }),
     ...(roomDefaults === undefined ? {} : { roomDefaults }),
     ...(options.length === 0 ? {} : { options }),
+    ...(peoples.length === 0 ? {} : { peoples }),
   };
 }

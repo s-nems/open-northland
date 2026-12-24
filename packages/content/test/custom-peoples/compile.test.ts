@@ -1,0 +1,207 @@
+import { readFileSync } from 'node:fs';
+import { parseGeneratedContentSet } from '@open-northland/data';
+import { describe, expect, it } from 'vitest';
+import {
+  buildableBuildingTypes,
+  customBuildingSetId,
+  resolveCustomPeoples,
+} from '../../src/custom-peoples/compile.js';
+import { buildingGraphicSource, settlerGraphicSources } from '../../src/custom-peoples/sources.js';
+import type { ContentIr } from '../../src/ir/rows.js';
+import { tribeLooks } from '../../src/settler-gfx/index.js';
+
+const ir = JSON.parse(readFileSync('content/ir.json', 'utf8')) as ContentIr;
+const content = parseGeneratedContentSet(ir);
+if (content === null) throw new Error('content/ir.json is not a content set');
+
+describe('custom peoples compiler', () => {
+  it('clones a base people, its soldier rows, name pools, job art and building looks', () => {
+    const vikingTypes = buildableBuildingTypes(content, 'viking');
+    expect(vikingTypes.length).toBeGreaterThan(1);
+    const allowed = vikingTypes.slice(0, 2);
+    const resolved = resolveCustomPeoples(ir, content, [
+      {
+        id: 'volk-1',
+        typeId: 9001,
+        name: 'Volk Eins',
+        base: 'viking',
+        names: { kind: 'source', tribe: 'frank' },
+        settlerArt: { tribe: 'frank' },
+        buildings: { allowed, looks: [] },
+      },
+    ]);
+    expect(resolved.problems).toEqual([]);
+    const tribe = resolved.ir.tribes?.find((row) => row.id === 'volk-1');
+    expect(tribe?.typeId).toBe(9001);
+    expect(tribe?.kind).toBe('civilization');
+    expect(tribe?.buildingSet).toBe(customBuildingSetId({ id: 'volk-1', typeId: 9001 }));
+    expect(tribe?.permissions?.house).toEqual(allowed);
+
+    const set = customBuildingSetId({ id: 'volk-1', typeId: 9001 });
+    const looks = resolved.ir.buildingLooks?.filter((look) => look.set === set) ?? [];
+    expect(looks.map((look) => look.typeId)).toEqual(expect.arrayContaining(allowed));
+    const vikingLook = ir.buildingLooks?.find((look) => look.set === 'viking' && look.typeId === allowed[0]);
+    expect(looks.find((look) => look.typeId === allowed[0])?.record).toEqual(vikingLook?.record);
+
+    expect(resolved.ir.jobGraphics?.some((row) => row.tribe === 9001)).toBe(true);
+    const civilianBody = tribeLooks(resolved.ir, 9001).get('civilian')?.[0]?.bodyBmd;
+    expect(civilianBody).toBe(tribeLooks(ir, 2).get('civilian')?.[0]?.bodyBmd);
+    expect(civilianBody).not.toBe(tribeLooks(ir, 1).get('civilian')?.[0]?.bodyBmd);
+    expect(resolved.ir.weapons?.some((row) => row.tribeType === 9001)).toBe(true);
+    const pools = resolved.content?.personalNames.filter((pool) => pool.tribe === 9001) ?? [];
+    expect(pools.map((pool) => pool.sex).sort()).toEqual(['female', 'male']);
+    expect(pools.find((pool) => pool.sex === 'male')?.names.length).toBeGreaterThan(0);
+  });
+
+  it('compiles own names and is idempotent over its own output', () => {
+    const people = {
+      id: 'volk-2',
+      typeId: 9002,
+      name: 'Volk Zwei',
+      base: 'viking' as const,
+      names: { kind: 'own' as const, male: ['Arne'], female: ['Bera'] },
+      settlerArt: { tribe: 'viking' },
+      buildings: { allowed: buildableBuildingTypes(content, 'viking').slice(0, 1), looks: [] },
+    };
+    const once = resolveCustomPeoples(ir, content, [people]);
+    expect(once.problems).toEqual([]);
+    const twice = resolveCustomPeoples(once.ir, once.content, [people]);
+    expect(twice.problems).toEqual([]);
+    expect(twice.ir.tribes?.filter((row) => row.id === people.id)).toHaveLength(1);
+    expect(twice.ir.buildingLooks?.filter((look) => look.set === customBuildingSetId(people))).toEqual(
+      once.ir.buildingLooks?.filter((look) => look.set === customBuildingSetId(people)),
+    );
+    expect(twice.ir.weapons?.filter((row) => row.tribeType === people.typeId)).toEqual(
+      once.ir.weapons?.filter((row) => row.tribeType === people.typeId),
+    );
+    expect(twice.content?.personalNames.filter((pool) => pool.tribe === people.typeId)).toEqual(
+      once.content?.personalNames.filter((pool) => pool.tribe === people.typeId),
+    );
+    expect(twice.content?.personalNames.find((pool) => pool.id === 'volk-2-male')?.names).toEqual(['Arne']);
+  });
+
+  it('leaves out a people whose base or id does not exist in the content', () => {
+    const resolved = resolveCustomPeoples(ir, content, [
+      {
+        id: 'broken',
+        typeId: 9003,
+        name: 'Broken',
+        base: 'not-a-people',
+        names: { kind: 'source', tribe: 'viking' },
+        settlerArt: { tribe: 'viking' },
+        buildings: { allowed: [], looks: [] },
+      },
+      {
+        id: 'viking',
+        typeId: 9004,
+        name: 'Taken Id',
+        base: 'viking',
+        names: { kind: 'source', tribe: 'viking' },
+        settlerArt: { tribe: 'viking' },
+        buildings: { allowed: [], looks: [] },
+      },
+    ]);
+    expect(resolved.problems.map((problem) => problem.code)).toEqual(['unknownBase', 'collision']);
+    expect(resolved.ir.tribes?.some((row) => row.id === 'broken' || row.id === 'viking')).toBe(true);
+    expect(resolved.ir.tribes?.filter((row) => row.id === 'viking')).toHaveLength(1);
+  });
+
+  it('replaces matching settler graphics and keeps the base job layout', () => {
+    const sources = settlerGraphicSources(ir, 'viking');
+    const body = sources.find((source) => !source.shadow && source.file === 'cr_hum_body_22.bmd');
+    const shadow = sources.find((source) => source.shadow && source.file === 'cr_hum_body_22_s.bmd');
+    expect(body).toBeDefined();
+    expect(shadow).toBeDefined();
+    if (body === undefined || shadow === undefined) return;
+    const allowed = buildableBuildingTypes(content, 'viking').slice(0, 1);
+    const people = {
+      id: 'volk-art',
+      typeId: 9005,
+      name: 'Volk Art',
+      base: 'viking' as const,
+      names: { kind: 'own' as const, male: ['Arne'], female: ['Bera'] },
+      settlerArt: {
+        graphics: [
+          {
+            asset: '42a1e3a0534c0883',
+            source: body.file,
+            palettes: [{ name: 'vik_baby_base', palette: 'AA==' }],
+            shadow: false,
+          },
+          {
+            asset: '6c4f7d50d9dfd0d8',
+            source: shadow.file,
+            palettes: [],
+            shadow: true,
+          },
+        ],
+      },
+      buildings: { allowed, looks: [] },
+    };
+    const resolved = resolveCustomPeoples(ir, content, [people]);
+    expect(resolved.problems).toEqual([]);
+    const baseRows = (ir.jobGraphics ?? []).filter((row) => row.tribe === 1);
+    const rows = (resolved.ir.jobGraphics ?? []).filter((row) => row.tribe === 9005);
+    expect(rows).toHaveLength(baseRows.length);
+    const remapped = rows.filter((row) => row.body.endsWith('custom/42a1e3a0534c0883.bmd'));
+    expect(remapped.length).toBeGreaterThan(0);
+    const shadowSources = baseRows.filter((row) => row.shadowBody?.endsWith('cr_hum_body_22_s.bmd'));
+    expect(shadowSources.length).toBeGreaterThan(0);
+    const rowsByJob = new Map(rows.map((row) => [row.job, row]));
+    for (const sourceRow of shadowSources) {
+      expect(rowsByJob.get(sourceRow.job)?.shadowBody).toBe('custom/6c4f7d50d9dfd0d8.bmd');
+    }
+    expect(rows.map((row) => row.job)).toEqual(baseRows.map((row) => row.job));
+    const twice = resolveCustomPeoples(resolved.ir, resolved.content, [people]);
+    expect(twice.problems).toEqual([]);
+    expect(twice.ir.jobGraphics?.filter((row) => row.tribe === 9005)).toEqual(rows);
+  });
+
+  it('clones a building for a custom graphic and remaps its matching .bmd rows', () => {
+    const types = buildableBuildingTypes(content, 'viking');
+    const typeId = types.find((type) => buildingGraphicSource(ir, 'viking', type) !== null);
+    expect(typeId).toBeDefined();
+    if (typeId === undefined) return;
+    const source = buildingGraphicSource(ir, 'viking', typeId);
+    expect(source).not.toBeNull();
+    if (source === null) return;
+    const people = {
+      id: 'volk-build',
+      typeId: 9006,
+      name: 'Volk Build',
+      base: 'viking' as const,
+      names: { kind: 'own' as const, male: ['Arne'], female: ['Bera'] },
+      settlerArt: { tribe: 'viking' as const },
+      buildings: {
+        allowed: [typeId],
+        looks: [
+          {
+            typeId,
+            custom: {
+              asset: '42a1e3a0534c0883',
+              source: source.file,
+              palettes: [{ name: 'vik_house', palette: 'AA==' }],
+              shadow: false,
+            },
+          },
+        ],
+      },
+    };
+    const resolved = resolveCustomPeoples(ir, content, [people]);
+    expect(resolved.problems).toEqual([]);
+    const set = customBuildingSetId(people);
+    const look = resolved.ir.buildingLooks?.find((row) => row.set === set && row.typeId === typeId);
+    expect(look?.record.tribeId).toBe(9006);
+    const rows =
+      resolved.ir.buildingBobs?.filter(
+        (row) => row.tribeId === 9006 && row.typeId === typeId && row.editName === look?.record.editName,
+      ) ?? [];
+    expect(rows.length).toBeGreaterThan(0);
+    expect(rows.some((row) => row.bmd === 'custom/42a1e3a0534c0883.bmd')).toBe(true);
+    expect(rows.some((row) => !row.bmd.startsWith('custom/'))).toBe(false);
+    expect((ir.buildingBobs ?? []).some((row) => row.bmd.startsWith('custom/'))).toBe(false);
+    const twice = resolveCustomPeoples(resolved.ir, resolved.content, [people]);
+    expect(twice.problems).toEqual([]);
+    expect(twice.ir.buildingBobs?.filter((row) => row.tribeId === 9006)).toEqual(rows);
+  });
+});

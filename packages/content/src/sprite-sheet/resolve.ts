@@ -8,6 +8,7 @@ import {
 import type { WorldTribes } from '../catalog/civilizations.js';
 import { MissingAtlasError } from '../ir/load.js';
 import { playedJobLookup } from '../ir/played-jobs.js';
+import type { ContentIr } from '../ir/rows.js';
 import type { GoodRef } from '../settler-gfx/index.js';
 import type { WorldLooks } from './buildings.js';
 import { type GrowingSpriteSheet, loadGrowingHumanSpriteSheet } from './human-sheet.js';
@@ -35,8 +36,10 @@ export async function resolveSpriteSheet(
   extraCharacterTribes?: readonly number[],
   /** The building looks the world draws. */
   looks?: WorldLooks,
+  /** The IR to read; absent reads the served content without a map's custom peoples. */
+  ir?: ContentIr | null,
 ): Promise<SpriteSheet> {
-  return (await resolveGrowingSpriteSheet(goods, tribes, extraCharacterTribes, looks)).sheet;
+  return (await resolveGrowingSpriteSheet(goods, tribes, extraCharacterTribes, looks, ir)).sheet;
 }
 
 /** {@link resolveSpriteSheet} a civilization can join while it draws; the synthetic markers take none. */
@@ -45,9 +48,10 @@ export async function resolveGrowingSpriteSheet(
   tribes?: WorldTribes,
   extraCharacterTribes?: readonly number[],
   looks?: WorldLooks,
+  ir?: ContentIr | null,
 ): Promise<GrowingSpriteSheet> {
   try {
-    return await loadGrowingHumanSpriteSheet(goods, tribes, extraCharacterTribes, looks);
+    return await loadGrowingHumanSpriteSheet(goods, tribes, extraCharacterTribes, looks, ir);
   } catch (err) {
     if (!(err instanceof MissingAtlasError)) throw err;
     diag.warn(

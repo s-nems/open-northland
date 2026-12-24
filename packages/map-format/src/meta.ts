@@ -1,8 +1,10 @@
 import {
   AssetId,
+  CustomPeople,
   INT32_MAX,
   MAP_TYPE,
   MAX_AUTHOR_CHARS,
+  MAX_CUSTOM_PEOPLES,
   MAX_SUB_MAPS,
   MAX_VERSION_LABEL_CHARS,
   type MapListedVersion,
@@ -158,6 +160,8 @@ export const MetaShape = z
       )
       .max(MAX_SUB_MAPS),
     assets: MapAssets,
+    /** Peoples the map defines itself, beside the content's own. */
+    peoples: z.array(CustomPeople).max(MAX_CUSTOM_PEOPLES).optional(),
   })
   .superRefine((meta, ctx) => {
     const original = meta.origin.kind === 'original';
@@ -177,6 +181,18 @@ export const MetaShape = z
     if (campaignMission !== undefined && !(original && types.includes('campaign'))) {
       const message = 'is for a converted original listed in a campaign';
       ctx.addIssue({ code: 'custom', message, path: ['listing', 'campaignMission'] });
+    }
+    const peopleIds = new Set<string>();
+    const tribeIds = new Set<number>();
+    for (const [at, people] of (meta.peoples ?? []).entries()) {
+      if (peopleIds.has(people.id)) {
+        ctx.addIssue({ code: 'custom', message: 'listed twice', path: ['peoples', at, 'id'] });
+      }
+      if (tribeIds.has(people.typeId)) {
+        ctx.addIssue({ code: 'custom', message: 'listed twice', path: ['peoples', at, 'typeId'] });
+      }
+      peopleIds.add(people.id);
+      tribeIds.add(people.typeId);
     }
   });
 export const MetaDocument = boundedLists(MetaShape);

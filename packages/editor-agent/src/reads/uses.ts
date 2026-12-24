@@ -18,6 +18,9 @@ export type User =
     }
   | { readonly kind: 'plan' | 'seat'; readonly seat: number }
   | { readonly kind: 'mapPicture' }
+  | { readonly kind: 'peopleIcon'; readonly people: string }
+  | { readonly kind: 'peopleGraphic'; readonly people: string }
+  | { readonly kind: 'buildingGraphic'; readonly people: string }
   | { readonly kind: 'music'; readonly subMap: string | null }
   | { readonly kind: 'film'; readonly film: string; readonly language: Language | null };
 
@@ -36,6 +39,10 @@ function userKey(user: User): string {
       return `${user.kind}${user.seat}`;
     case 'mapPicture':
       return user.kind;
+    case 'peopleIcon':
+    case 'peopleGraphic':
+    case 'buildingGraphic':
+      return `${user.kind}${user.people}`;
     case 'music':
       return `${user.kind}${user.subMap ?? ''}`;
     case 'film':
@@ -85,6 +92,9 @@ type ScopedId = (scope: SubMapId | null, id: string) => string;
 function fileUser(use: AssetUse, qualified: ScopedId): User {
   switch (use.kind) {
     case 'mapPicture':
+    case 'peopleIcon':
+    case 'peopleGraphic':
+    case 'buildingGraphic':
     case 'music':
     case 'film':
       return use;
@@ -155,6 +165,12 @@ function userText(user: User, qualified: (id: string) => string): string {
       return `seat ${user.seat} name`;
     case 'mapPicture':
       return 'the map picture';
+    case 'peopleIcon':
+      return `the icon of people ${user.people}`;
+    case 'peopleGraphic':
+      return `the settler graphic of people ${user.people}`;
+    case 'buildingGraphic':
+      return `the building graphic of people ${user.people}`;
     case 'music':
       return user.subMap === null ? "the map's music" : `sub-map ${user.subMap}'s music`;
     case 'film':

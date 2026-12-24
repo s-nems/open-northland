@@ -225,7 +225,11 @@ export async function installCatalogEntry(
     const checked = await checkedDocuments(map.mapId, files, names);
     // The catalogue lists the map by its rules and its sub-maps', by id in their listed order.
     const fingerprint = mapRulesFingerprint(
-      { terrain: checked.main.terrain, script: checked.main.script },
+      {
+        terrain: checked.main.terrain,
+        script: checked.main.script,
+        peoples: checked.meta.peoples,
+      },
       [...checked.subMaps].map(([id, { terrain, script }]) => ({ id, terrain, script })),
     );
     if (fingerprint !== map.fingerprint)

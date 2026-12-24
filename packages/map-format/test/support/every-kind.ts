@@ -42,6 +42,10 @@ const recording = storedAsset(MAP, '9f6a6127fd36cf91', 'audio/ogg');
 const film = storedAsset(MAP, '314275f776cfa845', 'video/webm');
 const subtitles = storedAsset(MAP, 'e89aaa75b00cc9d2', 'text/vtt');
 const frenchSubtitles = storedAsset(MAP, '8015bf18f8c0b046', 'text/vtt');
+/** A minimal BMD with one empty frame, which custom settler and building graphics name. */
+const graphic = storedAsset(MAP, '42a1e3a0534c0883', 'application/x-bmd');
+/** The same one-frame BMD with another version word, listed without a label. */
+const plainGraphic = storedAsset(MAP, '6c4f7d50d9dfd0d8', 'application/x-bmd');
 
 const { everyKind } = corpusLines();
 /** A rule that plays every sound a line can name, so each name stands in the corpus. */
@@ -505,6 +509,62 @@ const meta = {
   },
   picture: picture.id,
   subMaps: [],
+  peoples: [
+    {
+      id: 'custom-source',
+      typeId: 9001,
+      name: 'Custom Source',
+      base: 'fjordfolk',
+      icon: { kind: 'people', tribe: 'marshfolk' },
+      names: { kind: 'source', tribe: 'marshfolk' },
+      settlerArt: { tribe: 'marshfolk' },
+      buildings: {
+        allowed: [1],
+        looks: [
+          { typeId: 1, tribe: 'marshfolk' },
+          { typeId: 2 },
+          {
+            typeId: 3,
+            custom: {
+              asset: graphic.id,
+              source: 'hut.bmd',
+              palettes: [{ name: 'team', palette: 'AA==' }],
+              shadow: true,
+            },
+          },
+        ],
+      },
+    },
+    {
+      id: 'custom-own',
+      typeId: 9002,
+      name: 'Custom Own',
+      base: 'marshfolk',
+      names: { kind: 'own', male: ['Aron'], female: ['Bera'] },
+      settlerArt: {
+        graphics: [
+          {
+            asset: graphic.id,
+            source: 'cr_hum_body_00.bmd',
+            palettes: [{ name: 'team', palette: 'AA==' }],
+            shadow: false,
+          },
+          { asset: plainGraphic.id, source: 'shadow.bmd', palettes: [], shadow: true },
+        ],
+      },
+      buildings: { allowed: [], looks: [] },
+    },
+    {
+      id: 'custom-picture',
+      typeId: 9003,
+      name: 'Custom Picture',
+      base: 'marshfolk',
+      icon: { kind: 'picture', asset: picture.id },
+      names: { kind: 'source', tribe: 'fjordfolk' },
+      settlerArt: { tribe: 'fjordfolk' },
+      buildings: { allowed: [], looks: [] },
+    },
+  ],
   assets: [
     {
       id: picture.id,
@@ -525,6 +585,8 @@ const meta = {
     },
     { id: subtitles.id, type: 'text/vtt', bytes: subtitles.bytes.length, label: 'Fjord (eng)' },
     { id: frenchSubtitles.id, type: 'text/vtt', bytes: frenchSubtitles.bytes.length },
+    { id: graphic.id, type: 'application/x-bmd', bytes: graphic.bytes.length, label: 'Hut' },
+    { id: plainGraphic.id, type: 'application/x-bmd', bytes: plainGraphic.bytes.length },
   ],
 };
 
@@ -563,5 +625,5 @@ export const EVERY_KIND: CorpusMap = {
     },
   },
   subMaps: new Map(),
-  assets: [picture, recording, film, subtitles, frenchSubtitles],
+  assets: [picture, recording, film, subtitles, frenchSubtitles, graphic, plainGraphic],
 };

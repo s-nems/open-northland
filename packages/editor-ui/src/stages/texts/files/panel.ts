@@ -322,6 +322,12 @@ export function createFilesPanel(deps: FilesPanelDeps): FilesPanel {
       if (use.kind === 'mapPicture') {
         deps.open('map');
         slot.land();
+      } else if (
+        use.kind === 'peopleIcon' ||
+        use.kind === 'peopleGraphic' ||
+        use.kind === 'buildingGraphic'
+      ) {
+        // The peoples button opens the peoples dialog; this stage has no row for it to focus.
       } else if (use.kind === 'music') deps.open('map');
       else if (use.kind === 'rule') deps.openRule(use.subMap, use.rule);
       else if (use.kind === 'question') deps.openQuestion(use.subMap, use.question);

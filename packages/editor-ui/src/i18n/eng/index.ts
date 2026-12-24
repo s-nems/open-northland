@@ -5,6 +5,7 @@ import { help } from './help.js';
 import { library } from './library.js';
 import { mapFile } from './map-file.js';
 import { objects } from './objects.js';
+import { peoples } from './peoples.js';
 import { players } from './players.js';
 import { rules } from './rules.js';
 import { shell } from './shell.js';
@@ -23,6 +24,7 @@ export const editorMessages = {
   terrain,
   objects,
   players,
+  peoples,
   rules,
   texts,
   check,

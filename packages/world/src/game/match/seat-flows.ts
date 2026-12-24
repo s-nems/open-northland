@@ -63,12 +63,13 @@ export interface SeatFlows {
 export function sessionSeatChanges(
   session: Pick<GameSession, 'seats'>,
   script: Pick<LoweredMapScript, 'players'>,
+  tribes?: readonly { readonly typeId?: number | undefined; readonly kind?: string | undefined }[],
 ): ReadonlyMap<number, SeatChange> {
   const changes = new Map<number, SeatChange>();
   for (const seat of session.seats) {
-    if (seat.tribe === undefined || !isCivilizationTribe(seat.tribe)) continue;
+    if (seat.tribe === undefined || !isCivilizationTribe(seat.tribe, tribes)) continue;
     const authored = script.players.find((row) => row.player === seat.player)?.tribeId;
-    if (authored === undefined || !isCivilizationTribe(authored) || authored === seat.tribe) continue;
+    if (authored === undefined || !isCivilizationTribe(authored, tribes) || authored === seat.tribe) continue;
     changes.set(seat.player, { seat: seat.player, authored, chosen: seat.tribe });
   }
   return changes;
@@ -83,8 +84,12 @@ interface FlowBuilder {
   readonly played: ReadonlySet<number>;
 }
 
-export function seatFlows(session: Pick<GameSession, 'seats'>, script: SeatScript): SeatFlows {
-  const changes = sessionSeatChanges(session, script);
+export function seatFlows(
+  session: Pick<GameSession, 'seats'>,
+  script: SeatScript,
+  tribes?: readonly { readonly typeId?: number | undefined; readonly kind?: string | undefined }[],
+): SeatFlows {
+  const changes = sessionSeatChanges(session, script, tribes);
   const played = new Set(session.seats.filter((seat) => seat.mode === 'human').map((seat) => seat.player));
   const flows: FlowBuilder = {
     changes,

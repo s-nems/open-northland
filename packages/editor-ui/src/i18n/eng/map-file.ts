@@ -25,6 +25,7 @@ export const mapFile = {
     film: 'The file was not saved: a video of the briefing page "{page}" is missing.',
     unusedFilm: 'The file was not saved: a video the map lists is missing.',
     unusedSubtitles: 'The file was not saved: subtitles the map lists are missing.',
+    unusedGraphics: 'The file was not saved: a graphic the map lists is missing.',
     fix: 'Add it again or remove it in "{stage}", on the "{tab}" tab.',
   },
   loadTip:

@@ -5,6 +5,9 @@ import {
   mountBootProgress,
 } from '@open-northland/client-shell/boot/progress';
 import { readStoredSettings, windowBacking } from '@open-northland/client-shell/settings/store';
+import { clearLocalAtlasSources } from '@open-northland/content/atlas-sheet/index';
+import { clearLocalBobAtlases } from '@open-northland/content/bob-atlases';
+import { resolveCustomPeoples } from '@open-northland/content/custom-peoples/compile';
 import { loadIr } from '@open-northland/content/ir/load';
 import type { ContentIr } from '@open-northland/content/ir/rows';
 import { mapContentNamesOf } from '@open-northland/content/map/content-names';
@@ -14,10 +17,17 @@ import { lowerMapScript, MapScriptUnreadable } from '@open-northland/content/map
 import { refusalDiagnosis } from '@open-northland/content/map/refusal-diagnosis';
 import { refusalNamingOf, refusalText } from '@open-northland/content/map/refusal-text';
 import { loadRealTerrain, MissingTerrainError } from '@open-northland/content/map/terrain';
+import { readMapGraphicAssets } from '@open-northland/content/map-graphics/read';
+import { registerMapGraphics } from '@open-northland/content/map-graphics/register';
 import { findMapSource, type ServedMap } from '@open-northland/content/map-source/index';
+import { mapFileSource } from '@open-northland/content/map-source/sources';
 import type { LoadedMapObjects } from '@open-northland/content/object-gfx/objects';
 import type { GrowingSpriteSheet } from '@open-northland/content/sprite-sheet/index';
-import { readVerifiedMapDocuments, type VerifiedMapDocuments } from '@open-northland/content/transfer/index';
+import {
+  deliveredMapFiles,
+  readVerifiedMapDocuments,
+  type VerifiedMapDocuments,
+} from '@open-northland/content/transfer/index';
 import {
   type LoweredMapScript,
   mapLobbySlots,
@@ -339,15 +349,29 @@ export async function assembleMapWorld<H extends HostedMapWorld>(
     const irLoad = loadIr();
     const realContent = await loadLocalizedRealContentOrHalt(params);
     if (realContent === CONTENT_HALTED) return null;
-    const ir = await irLoad;
+    const baseIr = await irLoad;
     const opened =
-      stored === null || mapId === null || ir === null ? null : await openedMap(mapId, stored, ir);
+      stored === null || mapId === null || baseIr === null ? null : await openedMap(mapId, stored, baseIr);
     if (opened === REFUSED) return null;
     const scope =
       opened === null || subMapId === null ? (opened?.main ?? null) : (opened.subMaps.get(subMapId) ?? null);
     const meta = verified !== undefined ? verified.meta : (opened?.meta ?? null);
     const subMap =
       subMapId === null ? null : (meta?.subMaps.find((listed) => listed.id === subMapId) ?? null);
+    // The map's own peoples compile into ordinary content rows before anything reads the content.
+    const resolved =
+      baseIr === null ? null : resolveCustomPeoples(baseIr, realContent?.content ?? null, meta?.peoples);
+    const ir = resolved === null ? baseIr : resolved.ir;
+    const content = resolved === null ? (realContent?.content ?? null) : resolved.content;
+    // Imported settler and building graphics join the map's local atlases before the sheet reads them.
+    const delivered = plan.verifiedMap === undefined ? null : deliveredMapFiles(plan.verifiedMap);
+    const mapFiles =
+      delivered ?? (mapId === null ? null : mapFileSource(await findMapSource(mapId).catch(() => null)));
+    if (meta !== null) {
+      clearLocalBobAtlases();
+      clearLocalAtlasSources();
+      await registerMapGraphics(meta.peoples, readMapGraphicAssets(meta.assets, mapFiles));
+    }
     // Without content the map is not read, and the boot halts for its missing terrain.
     if (subMapId !== null && (verified !== undefined || opened !== null) && subMap === null) {
       haltOnUnknownSubMap(mapId, subMapId);
@@ -397,7 +421,7 @@ export async function assembleMapWorld<H extends HostedMapWorld>(
       ir,
       script,
       entities: entities ?? null,
-      content: realContent?.content ?? null,
+      content,
       session,
       ...(mapRulesFingerprint === null ? {} : { mapRulesFingerprint }),
       // `?missions=off` is a local diagnostic; the descriptor carries no such rule, so a relayed
@@ -408,7 +432,7 @@ export async function assembleMapWorld<H extends HostedMapWorld>(
     // its own step: its worker talks to the room while it builds.
     early = plan.multiplayer === true ? null : new EarlyHosting(plan, documents);
     await boot.begin('sprites');
-    const goods = realContent?.content.goods ?? sandboxGoods();
+    const goods = content?.goods ?? sandboxGoods();
     const adminCharacterTribes = adminTools
       ? [
           ...(ir?.tribes ?? []).flatMap(({ typeId, kind }) =>
@@ -417,7 +441,6 @@ export async function assembleMapWorld<H extends HostedMapWorld>(
           ...HERO_PRESETS.map((preset) => preset.tribe),
         ]
       : [];
-    const content = realContent?.content ?? null;
     const looks =
       content === null
         ? undefined

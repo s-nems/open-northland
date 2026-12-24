@@ -1,12 +1,16 @@
 import { teamSwatch } from '@open-northland/client-shell/accessibility/team-colour';
 import type { BootProgress } from '@open-northland/client-shell/boot/progress';
 import { readStoredSettings } from '@open-northland/client-shell/settings/store';
+import { clearLocalAtlasSources } from '@open-northland/content/atlas-sheet/index';
+import { clearLocalBobAtlases } from '@open-northland/content/bob-atlases';
+import { resolveCustomPeoples } from '@open-northland/content/custom-peoples/compile';
 import { loadGuiStrings, type UiString, uiStringLookup } from '@open-northland/content/gui/gfx';
 import { landscapeRecordsByName } from '@open-northland/content/ir/joins';
 import type { ContentIr } from '@open-northland/content/ir/rows';
 import { groundMaterials, mapGroundTable } from '@open-northland/content/map/ground';
 import { groundWaveRowLoader } from '@open-northland/content/map/ground-waves';
 import { loadRealTerrain, MissingTerrainError } from '@open-northland/content/map/terrain';
+import { registerMapGraphics } from '@open-northland/content/map-graphics/register';
 import { type MapObjectsData, walkFootprintReach } from '@open-northland/content/object-gfx/objects';
 import { type ContentSet, HALF_CELLS_PER_CELL, type SubMapId } from '@open-northland/data';
 import { type MapModel, NO_OBJECT, scopeOf } from '@open-northland/editor/model';
@@ -111,14 +115,19 @@ export async function buildMapScene(
   presentationPack: PresentationPackOf,
   model: MapModel,
   subMap: SubMapId | null,
-  ir: ContentIr,
+  baseIr: ContentIr,
   boot: BootProgress,
 ): Promise<MapScene | null> {
   const pack = presentationPack(params);
   await boot.begin('content');
   const realContent = await loadLocalizedRealContentOrHalt(params);
   if (realContent === CONTENT_HALTED) return null;
-  const content = realContent?.content ?? null;
+  const resolved = resolveCustomPeoples(baseIr, realContent?.content ?? null, model.meta.peoples);
+  const ir = resolved.ir;
+  const content = resolved.content;
+  clearLocalBobAtlases();
+  clearLocalAtlasSources();
+  await registerMapGraphics(model.meta.peoples, async (id) => model.assetFiles.get(id)?.bytes ?? null);
   const { terrain } = scopeOf(model, subMap);
   let drawn: DrawnWorld | null = null;
   // A world with a people whose art the sheet lacks waits for it, so no unit of it shows in the base

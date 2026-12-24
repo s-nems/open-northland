@@ -1,5 +1,6 @@
 import { localizedMapText } from '@open-northland/content/map/strings';
-import { currentLocale, formatMessage, messages, tribeName } from '@open-northland/i18n';
+import type { MapSelectPeople } from '@open-northland/content/map-source/listing';
+import { currentLocale, formatMessage, messages } from '@open-northland/i18n';
 import type { PlayerFlag, RoomSeatView, RoomView, VacantSeatMode } from '@open-northland/net-protocol';
 import { components } from '@open-northland/sim';
 import { memberLoadText } from '../../../../view/net/member-load.js';
@@ -8,7 +9,7 @@ import { mapLineup, seatStanceReader } from '../../lineup/model.js';
 import { type LineupRosterPart, lineupRoster, lineupTitle, relationLine } from '../../lineup/view.js';
 import { colorChip, colorPalette } from '../../lobby-controls/color.js';
 import { seatModeControl } from '../../lobby-controls/seat-mode.js';
-import { tribePicker } from '../../lobby-controls/tribe.js';
+import { lobbyPeopleName, tribePicker } from '../../lobby-controls/tribe.js';
 import { flagBadge } from '../flags/catalog.js';
 import { banMemberControl } from './ban-member.js';
 import { button, selectControl } from './controls.js';
@@ -44,13 +45,19 @@ export function roomSeats(deps: NetworkRoomDeps) {
   const difficultyHeading = header.children.item(3);
   root.append(header);
   const rows = new Map<number, ReturnType<typeof seatRow>>();
-  let shown: { readonly room: RoomView; readonly connected: boolean } | null = null;
+  let shown: {
+    readonly room: RoomView;
+    readonly connected: boolean;
+    readonly peoples: readonly MapSelectPeople[];
+  } | null = null;
+  let peoplesKey = '';
   /** The seat whose colour palette is open; one at a time, like the local lobby. */
   let paletteSeat: number | null = null;
   const colorName = (color: number): string => messages().animation.playerColors[color] ?? String(color);
   function repaint(): void {
     if (shown === null) return;
-    for (const seat of shown.room.seats) rows.get(seat.player)?.update(shown.room, seat, shown.connected);
+    for (const seat of shown.room.seats)
+      rows.get(seat.player)?.update(shown.room, seat, shown.connected, shown.peoples);
   }
   function showPalette(player: number | null): void {
     const focus = player ?? paletteSeat;
@@ -59,8 +66,13 @@ export function roomSeats(deps: NetworkRoomDeps) {
     if (focus !== null) rows.get(focus)?.chip.focus();
     if (player !== null) rows.get(player)?.palette.scrollIntoView({ block: 'nearest' });
   }
-  function seatTribe(player: number, authored: number) {
-    const picker = tribePicker(authored, (tribe) => client.setSeat(player, { tribe }), 'network-room__field');
+  function seatTribe(player: number, authored: number, peoples: readonly MapSelectPeople[]) {
+    const picker = tribePicker(
+      authored,
+      (tribe) => client.setSeat(player, { tribe }),
+      'network-room__field',
+      peoples,
+    );
     return {
       root: picker.root,
       update: (seat: RoomSeatView, disabled: boolean) => picker.update(seat.tribe ?? authored, disabled),
@@ -71,6 +83,7 @@ export function roomSeats(deps: NetworkRoomDeps) {
     offers: readonly VacantSeatMode[],
     resumed: boolean,
     civilization: number | null,
+    peoples: readonly MapSelectPeople[],
   ) {
     const colorOptions = {
       label: copy.color,
@@ -128,7 +141,7 @@ export function roomSeats(deps: NetworkRoomDeps) {
       },
       'select',
     );
-    const tribe = civilization === null ? null : seatTribe(player, civilization);
+    const tribe = civilization === null ? null : seatTribe(player, civilization, peoples);
     const levels = messages().mainMenu.lobby.difficulty;
     const difficulty = selectControl(
       messages().mainMenu.lobby.difficultyHeader,
@@ -185,7 +198,12 @@ export function roomSeats(deps: NetworkRoomDeps) {
         shownRelations = key;
         relations.replaceChildren(...(key === null ? [] : [line()]));
       },
-      update(room: RoomView, seat: RoomSeatView, connected: boolean): void {
+      update(
+        room: RoomView,
+        seat: RoomSeatView,
+        connected: boolean,
+        peoples: readonly MapSelectPeople[],
+      ): void {
         const permissions = roomPermissions(room, client.nick, connected);
         const lookLocked = !canSetSeatLook(room, seat, client.nick, connected);
         const member = room.members.find((member) => member.nick === seat.nick);
@@ -224,7 +242,7 @@ export function roomSeats(deps: NetworkRoomDeps) {
         row.hidden = slot?.hidden === true;
         faction.textContent =
           localizedMapText(slot?.name, currentLocale()) ??
-          (civilization === null ? '' : tribeName(seat.tribe ?? civilization));
+          (civilization === null ? '' : lobbyPeopleName(seat.tribe ?? civilization, peoples));
         faction.hidden = faction.textContent === '';
         yours.hidden = !mine;
         host.hidden = seat.nick !== room.creator;
@@ -319,8 +337,17 @@ export function roomSeats(deps: NetworkRoomDeps) {
       showPalette(null);
       return true;
     },
-    update(room: RoomView, connected: boolean): void {
-      shown = { room, connected };
+    update(room: RoomView, connected: boolean, peoples: readonly MapSelectPeople[] = []): void {
+      shown = { room, connected, peoples };
+      const nextPeoplesKey = JSON.stringify(
+        peoples.map((people) => [people.typeId, people.name, people.icon]),
+      );
+      if (nextPeoplesKey !== peoplesKey) {
+        peoplesKey = nextPeoplesKey;
+        for (const row of rows.values()) row.row.remove();
+        rows.clear();
+        arranged = '';
+      }
       const hasDifficulty = room.seats.some(
         (seat) => (seat.mode === 'computer' || seat.mode === 'map-ai') && seat.difficulty !== undefined,
       );
@@ -339,11 +366,15 @@ export function roomSeats(deps: NetworkRoomDeps) {
             seat.player,
             seat.offers,
             room.settings.initialSave !== undefined,
-            seatCivilization(seat),
+            seatCivilization(
+              seat,
+              peoples.map((people) => people.typeId),
+            ),
+            peoples,
           );
           rows.set(seat.player, row);
         }
-        row.update(room, seat, connected);
+        row.update(room, seat, connected, peoples);
       }
       arrange(room);
     },
