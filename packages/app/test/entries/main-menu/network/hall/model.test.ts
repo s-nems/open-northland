@@ -4,6 +4,7 @@ import {
   hallRooms,
   isOwnLine,
   officialRooms,
+  onlineRows,
 } from '../../../../../src/entries/main-menu/network/hall/model.js';
 
 function room(id: string, name: string, state: RoomState = 'lobby'): RoomSummary {
@@ -53,6 +54,19 @@ describe('server hall', () => {
       remote('na', 'wss://na.test'),
     ]);
     expect(officialRooms([remote('na', 'wss://na.test')], [])).toEqual([]);
+  });
+
+  it('shows a player in the room of a decided match there, not as looking for a game', () => {
+    const online = [
+      { nick: 'Ania', room: null },
+      { nick: 'Bjorn', room: 'decided', roomName: 'Evening' },
+      { nick: 'Celina', room: 'a' },
+    ];
+    expect(onlineRows(online, [room('a', 'Duel', 'running')], 'Ania').map(({ where }) => where)).toEqual([
+      { kind: 'hall' },
+      { kind: 'lobby', room: 'Evening' },
+      { kind: 'playing', room: 'Duel' },
+    ]);
   });
 
   it("takes a line for the player's own only when it was said on this relay", () => {

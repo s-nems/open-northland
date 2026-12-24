@@ -186,6 +186,9 @@ export interface OnlinePlayer {
   readonly nick: string;
   readonly flag?: PlayerFlag;
   readonly room: string | null;
+  /** The room's name where `rooms` leaves the room out: its ranked match is decided, and its players may
+   *  still agree on another. */
+  readonly roomName?: string;
 }
 
 /** Someone the relay saw recently who is no longer connected: `at` is when, in Unix epoch ms. */

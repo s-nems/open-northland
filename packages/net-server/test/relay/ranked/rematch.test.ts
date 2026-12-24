@@ -98,14 +98,21 @@ describe('a rematch', () => {
   });
 
   it('is agreed on out of the hall’s sight, which lists the new room', () => {
-    const { a, b, again, advance, introduce, relay } = decidedMatch();
+    const { a, b, roomId, again, advance, introduce, relay } = decidedMatch();
     const watching = introduce(TOKEN_C, 'Cezary');
     advance(HALL_REFRESH_MS);
     expect([watching.last('rooms')?.rooms, relay.rankedRooms()]).toEqual([[], []]);
+    // The list does not name the room its two players are still in.
+    expect(watching.last('presence')?.online).toEqual([
+      { nick: 'Ania', room: roomId, roomName: 'Wieczorem' },
+      { nick: 'Bjorn', room: roomId, roomName: 'Wieczorem' },
+      { nick: 'Cezary', room: null },
+    ]);
     again(a, 'Ania');
     again(b, 'Bjorn');
     advance(HALL_REFRESH_MS);
     expect(watching.last('rooms')?.rooms).toMatchObject([{ id: rankedRoom(a).id, state: 'lobby' }]);
+    expect(watching.last('presence')?.online).toContainEqual({ nick: 'Ania', room: rankedRoom(a).id });
   });
 
   it('waits for a player whose link is down, and is off once one takes the word back', () => {

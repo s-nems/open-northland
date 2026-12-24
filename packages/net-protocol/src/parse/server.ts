@@ -6,6 +6,7 @@ import {
   MAX_PRESENCE_ENTRIES,
   MAX_REMOTE_ROOMS,
   MAX_ROOM_ID_LENGTH,
+  MAX_ROOM_NAME_LENGTH,
   MAX_SPEED,
 } from '../limits.js';
 import type {
@@ -374,6 +375,9 @@ function parseOnlinePlayer(value: unknown, at: string): OnlinePlayer {
     nick: parseNick(raw.nick, `${at}.nick`),
     ...parseFlag(raw, `${at}.flag`),
     room: raw.room === null ? null : asString(raw.room, `${at}.room`, MAX_ROOM_ID_LENGTH),
+    ...(raw.roomName === undefined
+      ? {}
+      : { roomName: parseLine(raw.roomName, `${at}.roomName`, MAX_ROOM_NAME_LENGTH) }),
   };
 }
 

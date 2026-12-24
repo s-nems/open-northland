@@ -85,14 +85,21 @@ export function onlineRows(
 ): readonly OnlineRow[] {
   const byId = new Map(rooms.map((room) => [room.id, room]));
   const compare = compareLabels();
-  const rows = online.map((player): OnlineRow => {
+  const whereabouts = (player: OnlinePlayer): PlayerWhereabouts => {
+    // A decided match is over, so its room is one to wait in, as a lobby is.
+    if (player.roomName !== undefined) return { kind: 'lobby', room: player.roomName };
     const room = player.room === null ? undefined : byId.get(player.room);
-    const where: PlayerWhereabouts =
-      room === undefined
-        ? { kind: 'hall' }
-        : { kind: room.state === 'lobby' ? 'lobby' : 'playing', room: room.name };
-    return { nick: player.nick, ...withFlag(player.flag), self: player.nick === self, where };
-  });
+    if (room === undefined) return { kind: 'hall' };
+    return { kind: room.state === 'lobby' ? 'lobby' : 'playing', room: room.name };
+  };
+  const rows = online.map(
+    (player): OnlineRow => ({
+      nick: player.nick,
+      ...withFlag(player.flag),
+      self: player.nick === self,
+      where: whereabouts(player),
+    }),
+  );
   const rank = (row: OnlineRow): number => (row.self ? 0 : row.where.kind === 'hall' ? 1 : 2);
   return rows.sort((a, b) => rank(a) - rank(b) || compare(a.nick, b.nick));
 }

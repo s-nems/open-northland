@@ -1111,8 +1111,9 @@ whole again when some it missed are no longer kept.
 Then, at most once per `HALL_REFRESH_MS`, it gets `rooms` and `presence` again when either changed. A running clock's advance alone is no
 change; the client counts `playedMs` on from when the list arrived. A member of a room gets none of these.
 
-`presence { online: [{ nick, flag?, room }], recent: [{ nick, at }] }` names each introduced connection by its
-last `welcome` nick, once per nick, with the id of the room it is in or null; `recent` lists the nicks seen within
+`presence { online: [{ nick, flag?, room, roomName? }], recent: [{ nick, at }] }` names each introduced connection by its
+last `welcome` nick, once per nick, with the id of the room it is in or null, and that room's `roomName` when the list leaves
+it out; `recent` lists the nicks seen within
 `SEEN_KEPT_MS` that are not online, newest first, `at` being when the relay last saw them, in Unix epoch
 milliseconds. Only an identity online for `SEEN_AFTER_MS`, across connections that replaced one another, is remembered. Each list carries at most `MAX_PRESENCE_ENTRIES`.
 

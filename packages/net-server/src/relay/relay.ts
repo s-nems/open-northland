@@ -610,9 +610,14 @@ export class Relay {
   /** Every introduced connection by its nick, and the room it is in. */
   private onlinePlayers(): OnlinePlayer[] {
     const online: OnlinePlayer[] = [];
-    for (const client of this.clients) {
-      if (client.token !== null)
-        online.push({ nick: client.nick, ...withFlag(client.flag), room: client.room?.id ?? null });
+    for (const { token, nick, flag, room } of this.clients) {
+      if (token === null) continue;
+      online.push({
+        nick,
+        ...withFlag(flag),
+        room: room?.id ?? null,
+        ...(room?.ranked?.decided === true ? { roomName: room.name } : {}),
+      });
     }
     return online;
   }
