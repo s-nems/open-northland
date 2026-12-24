@@ -43,10 +43,6 @@ const reviewedBinaryAssets = new Set([
   'packages/client-shell/src/assets/ui/minimap/frames/urnes.webp',
   'packages/client-shell/src/assets/ui/minimap/frames/zelazo.webp',
   'packages/app/src/assets/ui/minimap/wood.webp',
-  // The contact sheet and map icon drawn by test-graphics/preview.ts and generate.ts from the
-  // synthetic test graphics; project-owned, no original-game image input.
-  'test-graphics/preview.png',
-  'test-graphics/sakura-icon.png',
   // The line tools' plan stake and the road tool's plot: generated for this project with gpt-image-1.5,
   // with the original's palisade stakes, stone goods and a game still as style references. Each blocked,
   // ring and claimed copy is an edit of its open image, registered to the same frame. All are reduced to
