@@ -169,7 +169,9 @@ export class RankedService {
       log('match given up', { match: match.id, relay: match.relay });
       this.notices?.ended(match, leaderOf(ranked, match.season));
     }
-    this.notices?.seasons();
+    // Taken without a chat to tell as well: one set up later must not hear of a season long under way.
+    const begun = ranked.seasons.takeBegun();
+    if (begun !== null) this.notices?.seasonBegan(begun.season, begun.before);
     await this.recordings.prune();
     this.diskFull = (await this.recordings.room()) === 0;
     this.quiet.look();

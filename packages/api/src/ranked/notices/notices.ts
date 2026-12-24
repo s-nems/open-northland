@@ -46,11 +46,9 @@ export class Notices {
   /** When each waiting room was first seen, by relay and room; null once it was told of. */
   private waiting = new Map<string, number | null>();
   private readonly toldWaiting = new Map<string, number>();
-  private season: Season | null;
 
   constructor(private readonly options: NoticesOptions) {
     this.sender = new NoticeSender(options.config.url, options.fetch, options.log);
-    this.season = options.ranked.seasons.current();
   }
 
   /** Looks through the rooms of one relay for a player who waits for anybody to come. */
@@ -104,15 +102,11 @@ export class Notices {
     }
   }
 
-  /** Tells of a season that began since the last look, whoever planned it and in whichever process. */
-  seasons(): void {
-    const { ranked } = this.options;
-    const now = ranked.seasons.current();
-    const past = this.season;
-    if (now === null || now.id === past?.id) return;
-    this.season = now;
-    const best: readonly Placed[] = past === null ? [] : ranked.ladder.best(past.id, BEST_OF_SEASON);
-    this.tell('season', (texts) => texts.season(now.name, past === null ? null : { name: past.name, best }));
+  /** A season began; `before` is the one that ended with it. */
+  seasonBegan({ name }: Season, before: Season | null): void {
+    const { ladder } = this.options.ranked;
+    const best: readonly Placed[] = before === null ? [] : ladder.best(before.id, BEST_OF_SEASON);
+    this.tell('season', (texts) => texts.season(name, before === null ? null : { name: before.name, best }));
   }
 
   idle(): Promise<void> {

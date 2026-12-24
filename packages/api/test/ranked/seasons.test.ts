@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, expect, it } from 'vitest';
-import { seasonState } from '../../src/ranked/seasons.js';
+import { Seasons, seasonState } from '../../src/ranked/seasons.js';
 import { DAY_MS, type RankedWorld, rankedWorld, SETTINGS, START } from '../support/ranked-fixture.js';
 
 let world: RankedWorld;
@@ -38,6 +38,22 @@ it('replaces a season that still waits for its start only when told to', () => {
     ['Second', 'upcoming'],
     ['First', 'running'],
   ]);
+});
+
+it('gives a season that began to one look, whoever looks after a restart', () => {
+  const { seasons } = world.ranked;
+  const looks = () => {
+    const begun = new Seasons(world.database, () => world.now).takeBegun();
+    return begun && [begun.season.name, begun.before?.name];
+  };
+  expect(looks()).toBeNull();
+  seasons.start('First');
+  seasons.start('Second', world.now + DAY_MS);
+  expect(looks()).toEqual(['First', undefined]);
+  expect(looks()).toBeNull();
+  world.now += DAY_MS;
+  expect(looks()).toEqual(['Second', 'First']);
+  expect(looks()).toBeNull();
 });
 
 it('starts no season in the past, nor before the running one when the clock went back', () => {

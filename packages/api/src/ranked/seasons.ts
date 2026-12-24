@@ -49,6 +49,19 @@ export class Seasons {
     return this.at(this.now());
   }
 
+  /** The season that runs, once for each, and the one before it; null when it was given already. The database
+   *  remembers, so neither a restart nor a start while the server was down makes a difference. */
+  takeBegun(): { readonly season: Season; readonly before: Season | null } | null {
+    const now = this.now();
+    const [season, before = null] = this.list().filter(({ startsAt }) => startsAt <= now);
+    if (season === undefined) return null;
+    const waits = 'FROM seasons WHERE id = ? AND announced = 0';
+    // Looked up first: a write waits for an operator's command under way, and there is seldom one to make.
+    if (this.database.get(`SELECT 1 ${waits}`, season.id) === undefined) return null;
+    this.database.run('UPDATE seasons SET announced = 1 WHERE id = ?', season.id);
+    return { season, before };
+  }
+
   /** Makes a season that starts at `at`, or now, and ends the one before it. A season that still waits
    *  for its start gives way only with `replace`. */
   start(name: string, at: number | null = null, replace = false): Season {
