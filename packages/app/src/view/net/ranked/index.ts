@@ -37,6 +37,9 @@ const NOTICE_MS = 3500;
 const REFUSAL_EVERY_MS = 4000;
 /** A world a few ticks behind reaches the end the relay already named; the result waits this long for it. */
 const WORLD_END_WAIT_MS = 3000;
+/** Right after its verdict the relay says whether that is still to be checked, or what it did to the points.
+ *  The result waits this long for it, so it announces no win that is then taken back. */
+const RESULT_WAIT_MS = 1000;
 /** Once its link is back the relay tells a client within this whether the match still waits for it. */
 const RETURN_TOLD_MS = 1000;
 /** How often the times on screen are read again. */
@@ -169,10 +172,11 @@ export function mountRankedMatch(deps: RankedMatchDeps): RankedMatch {
     notice.show({ title: copy.away.back, detail });
   };
   const settle = (): void => {
-    const { decided: end } = session();
+    const { decided: end, result } = session();
     if (shownResult || end === null) return;
     const at = now();
     decidedAt ??= at;
+    if (end.winner !== null && result === null && at - decidedAt < RESULT_WAIT_MS) return;
     const played = end.reason === 'map' || end.reason === 'defeat';
     if (played && !deps.worldEnded() && at - decidedAt < WORLD_END_WAIT_MS) return;
     shownResult = true;

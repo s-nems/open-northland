@@ -112,17 +112,37 @@ describe('a ranked match in the running game', () => {
   });
 
   it('shows the result once: at once after a resignation, after the world’s end in a match played out', () => {
-    const resigned = match(rankedSession({ decided: { matchId: 'm1', winner: 'Ania', reason: 'resigned' } }));
+    const result = { matchId: 'm1', state: 'pending' } as const;
+    const resigned = match(
+      rankedSession({ decided: { matchId: 'm1', winner: 'Ania', reason: 'resigned' }, result }),
+    );
     resigned.frame();
     resigned.frame();
     expect(resigned.heard.decided.mock.calls).toEqual([['victory']]);
 
-    const played = match(rankedSession({ decided: { matchId: 'm1', winner: 'Bjorn', reason: 'map' } }));
+    const played = match(
+      rankedSession({ decided: { matchId: 'm1', winner: 'Bjorn', reason: 'map' }, result }),
+    );
     played.frame();
     expect(played.heard.decided).not.toHaveBeenCalled();
     played.at.worldEnded = true;
     played.frame();
     expect(played.heard.decided.mock.calls).toEqual([['defeat']]);
+  });
+
+  it('announces no win that the server is still to check', () => {
+    const decided = { matchId: 'm1', winner: 'Ania', reason: 'absent' } as const;
+    const doubted = match(rankedSession({ decided }));
+    doubted.frame(100);
+    expect(doubted.heard.decided).not.toHaveBeenCalled();
+    doubted.at.session = rankedSession({ decided, result: { matchId: 'm1', state: 'review' } });
+    doubted.frame(100);
+    expect(doubted.heard.decided.mock.calls).toEqual([['undecided']]);
+
+    const untold = match(rankedSession({ decided }));
+    untold.frame(100);
+    untold.frame(2000);
+    expect(untold.heard.decided.mock.calls).toEqual([['victory']]);
   });
 
   it('shows the result of a world that never reaches the end the relay told', () => {

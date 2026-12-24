@@ -32,6 +32,7 @@ const HOUSEKEEPING_MS = MS_PER_MINUTE;
 const MAX_QUEUE_BYTES = 1024 * 1024 * 1024;
 
 const UNRATED: RankedSettlement = { state: 'unrated', changes: [] };
+const CHECKED: RankedSettlement = { state: 'review', changes: [] };
 /** How a match ends whose relay died. The recording that is left tells no tick the players agreed on. */
 const CUT_SHORT: OfficialOutcome = {
   winner: null,
@@ -67,7 +68,8 @@ interface Entry {
 export interface MatchQueueOptions {
   readonly api: Pick<RankedApi, 'ask' | 'upload'>;
   readonly files: MatchFiles;
-  /** Told what became of a match, first `pending` when the server takes long. */
+  /** Told what became of a match, first `pending` when the server takes long, or `review` at once where the
+   *  relay's word on the winner is to be checked. */
   readonly settled: (matchId: string, settlement: RankedSettlement) => void;
   readonly log: RelayLog;
   /** Unix epoch milliseconds. */
@@ -133,6 +135,11 @@ export class MatchQueue {
     const entry = this.entries.get(matchId);
     if (entry === undefined) throw new Error('the match never started');
     const endedAt = this.wallClock();
+    if (outcome.review && outcome.winner !== null) {
+      // Told only once the server took it, the check would take back a win the player had just seen.
+      entry.toldPending = true;
+      this.options.settled(matchId, CHECKED);
+    }
     this.afterwards(entry, async () => {
       const recorded = await this.closeRecording(entry);
       const { winner, reason, tick, hash, review, exit } = outcome;

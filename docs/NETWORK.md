@@ -386,7 +386,7 @@ stalls ends the room (`loadingTimedOut`) instead of handing its seat over.
 | `resign` | The sender loses. |
 | `finish { ..., duel: { winner, by } }` | A duel's `finish` names the seat that won, or null for nobody, and what decided it in the world: `map`, its script or goals, or `defeat`, the end of a player. |
 | `rankedDecided { winner, reason, matchId }` | The match is over; `winner` is a nick, or null without a result. `reason` is `map`, `defeat`, `resigned`, `left`, `absent`, `aborted`, `server` or `review`. |
-| `rankedResult { matchId, state, changes? }` | What became of the points: `rated` with each player's `changes`, `pending` (the result is kept and the points follow in another one), `review` or `unrated`. |
+| `rankedResult { matchId, state, changes? }` | What became of the points: `rated` with each player's `changes`, `pending` (the result is kept and the points follow in another one), `review` (right after a `rankedDecided` whose winner is still to be checked) or `unrated`. |
 | `rematch { yes: true, ticket }`, `rematch { yes: false }` | Ask for [another match](#a-rematch) after this one, or withdraw it. |
 
 A referee takes the place of the free clock, the kick votes and the shared result of an ordinary room. It

@@ -185,6 +185,22 @@ describe('the queue of ranked matches', () => {
     expect(server.order.slice(-3)).toEqual(['start', 'recording', 'result']);
   });
 
+  it('says at once that a win is to be checked, and nothing that would take that back', async () => {
+    server.refusals = { result: REFUSAL('later') };
+    const queue = open();
+    play(queue);
+    queue.ended(match('m1'), { ...WON, reason: 'absent', review: true });
+    const checked = ['m1', { state: 'review', changes: [] }];
+    expect(told).toEqual([checked]);
+    await until(queue, () => expect(server.order).toContain('result'));
+    await new Promise((resolve) => setImmediate(resolve));
+    expect(told).toEqual([checked]);
+    // Without a winner there is none to take back.
+    play(queue, 'cut');
+    queue.ended(match('cut'), { ...WON, winner: null, reason: 'server', review: true });
+    expect(told).toEqual([checked]);
+  });
+
   it('takes up after a restart what the server had not taken', async () => {
     server.refusals = { result: REFUSAL('later') };
     const first = open();
