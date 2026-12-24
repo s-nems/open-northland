@@ -22,12 +22,15 @@ import {
 import type { PlayerCommand } from '../../../core/commands/index.js';
 import { contentIndex } from '../../../core/content-index.js';
 import type { Entity, World } from '../../../ecs/world.js';
+import { hexDistance } from '../../../nav/halfcell.js';
 import { goodTypeByContentId } from '../../ai-shared/content-lookup.js';
-import { everySettlerOf, homeBuildings } from '../../ai-shared/home-roster.js';
+import { everyBuildingOf, everySettlerOf, homeBuildings } from '../../ai-shared/home-roster.js';
+import { anchorNodeOf } from '../../ai-shared/node-geometry.js';
 import { isBuilt } from '../../ai-shared/seat-roster.js';
 import type { SystemContext } from '../../context.js';
 import { heldGatherGood } from '../../economy/gather-goods.js';
 import { liveWorkFlag } from '../../economy/work-flag.js';
+import { vehicleSiteRings } from '../../footprint/index.js';
 import { ownedFightersOf } from '../../movement/collision/owned-fighters.js';
 import { goodEnabled } from '../../progression/index.js';
 import { vehicleHouseOfGood } from '../../readviews/index.js';
@@ -888,6 +891,7 @@ export function tuneCraftCounters(
   const reads = stockReads(world, ctx, player, supply, earned);
   const reserve = fleetReserve(world, ctx, player, roleOf, landingShips, tradeShips);
   const restricted = [...crews.values()].flatMap((byType) => [...byType.values()]);
+  const yardHands: YardHand[] = [];
   for (let j = 0; j < restricted.length; j++) {
     const { type, plan, crew, workplaces } = restricted[j] as RestrictedCrew;
     const products = enabledProducts(world, ctx, player, tribe, type);
@@ -1006,6 +1010,14 @@ export function tuneCraftCounters(
     for (let seat = 0; seat < crew.length; seat++) {
       const entity = crew[seat] as Entity;
       const goods = listed[seat];
+      // A man the plan has no goods for keeps what his counters allow.
+      const works =
+        goods === null
+          ? []
+          : goods?.length
+            ? goods
+            : recipeProducts.filter((good) => productionCountOf(counters[seat], good) !== 0);
+      yardHands.push({ workplace: workplaces[seat] as Entity, makes: recipeProducts, works });
       if (goods === null) {
         const [first] = recipeProducts;
         if (first === undefined || resting(counters[seat], recipeProducts)) continue;
@@ -1017,6 +1029,44 @@ export function tuneCraftCounters(
       if (goods === undefined || goods.length === 0 || sameGoods(current[seat] ?? [], goods)) continue;
       commands.push({ kind: 'setProductionGoods', entity, goods });
     }
+  }
+  commands.push(...abandonedYardOrders(world, ctx, player, yardHands));
+  return commands;
+}
+
+/** A workshop operator as his vehicle yards see him: every good his workplace makes and those he works. */
+interface YardHand {
+  readonly workplace: Entity;
+  readonly makes: readonly number[];
+  readonly works: readonly number[];
+}
+
+/**
+ * Tear down each vehicle yard whose vehicle none of the `hands` in its reach works any more (authored). A
+ * crew that launches a seat's last wanted vehicle opens the next yard at once, before this decision takes
+ * the vehicle off its list, and the empty yard would keep its ground or shore for good. A yard no hand in
+ * reach could work waits for its next crew. The delivered material is left on the ground.
+ */
+function abandonedYardOrders(
+  world: World,
+  ctx: SystemContext,
+  player: number,
+  hands: readonly YardHand[],
+): PlayerCommand[] {
+  const index = contentIndex(ctx.content);
+  const commands: PlayerCommand[] = [];
+  for (const site of everyBuildingOf(world, player)) {
+    if (!world.has(site, UnderConstruction)) continue;
+    const house = index.buildings.get(world.get(site, Building).buildingType);
+    const at = anchorNodeOf(world, site);
+    if (house?.vehicleType === undefined || at === null) continue;
+    const isYardGood = (good: number): boolean => vehicleHouseOfGood(ctx.content, good) === house.typeId;
+    const near = hands.filter(({ workplace, makes }) => {
+      const centre = anchorNodeOf(world, workplace);
+      return makes.some(isYardGood) && centre !== null && hexDistance(centre, at) < vehicleSiteRings(house);
+    });
+    if (near.length > 0 && !near.some(({ works }) => works.some(isYardGood)))
+      commands.push({ kind: 'demolish', building: site });
   }
   return commands;
 }
