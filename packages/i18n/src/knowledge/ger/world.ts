@@ -345,7 +345,7 @@ export const WORLD: ArticleGroup = {
           h: 'Erstkontakt',
         },
         {
-          p: 'Unter Nebel kommt ein Stamm ins Fenster Diplomatie, wenn du einen seiner Menschen, ein Gebäude, Fahrzeug oder eine Palisade siehst oder wenn er dich angreift. Danach bleibt er dort.',
+          p: 'Unter Nebel kommt ein Stamm ins Fenster Diplomatie, wenn du einen seiner Menschen, ein Gebäude oder ein Fahrzeug siehst oder wenn er dich angreift. Danach bleibt er dort.',
         },
         {
           h: 'Tribut',
