@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  CurrentAtomic,
   diplomacyStance,
   Engagement,
   FOG_MODE,
@@ -108,6 +109,27 @@ describe('diplomacy in combat targeting (owner axis, full step() schedule)', () 
     expect(diplomacyStance(sim.world, P1, P0)).toBe('enemy');
     expect(lowestPacified).toBeLessThan(sim.world.get(pacified, Health).max); // the enemy stance struck first
     expect(lowestAggressor).toBeLessThan(sim.world.get(aggressor, Health).max); // and the struck side hit back
+  });
+
+  it('a swing already under way when both sides make peace lands nothing and leaves the peace standing', () => {
+    const sim = skirmishSim();
+    const a = fighterAt(sim, 0, 0, VIKING, WOODCUTTER, { owner: P0, hitpoints: 1_000_000 });
+    const b = fighterAt(sim, 1, 0, VIKING, WOODCUTTER, { owner: P1, hitpoints: 1_000_000 });
+    const swings = () => [a, b].some((e) => sim.world.tryGet(e, CurrentAtomic)?.effect.kind === 'attack');
+    for (let i = 0; i < TICKS && !swings(); i++) sim.step();
+    expect(swings()).toBe(true);
+    setDiplomacyStance(sim.world, P0, P1, 'friend');
+    setDiplomacyStance(sim.world, P1, P0, 'friend');
+    const struck: number[] = [];
+
+    for (let i = 0; i < TICKS; i++) {
+      sim.step();
+      for (const event of sim.events.current()) if (event.kind === 'combatHit') struck.push(event.target);
+    }
+
+    expect(struck).toEqual([]);
+    expect(diplomacyStance(sim.world, P0, P1)).toBe('friend');
+    expect(diplomacyStance(sim.world, P1, P0)).toBe('friend');
   });
 
   it('an explicit attack order on a friend is skipped like any other invalid target', () => {

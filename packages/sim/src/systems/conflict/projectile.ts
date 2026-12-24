@@ -1,7 +1,6 @@
 import {
   atPeace,
   Building,
-  fightsPlayer,
   Health,
   isWildlife,
   Owner,
@@ -18,6 +17,7 @@ import { hexNeighboursOf, nodeHxOfPosition, nodeHyOfPosition } from '../../nav/h
 import type { NodeId, TerrainGraph } from '../../nav/terrain/index.js';
 import type { System, SystemContext } from '../context.js';
 import { landStrandedDrops } from '../economy/goods-evict.js';
+import { atWar } from '../match/peace.js';
 import { grantFightExperience, WHOLE_CLIP } from '../progression/index.js';
 import { trySettlerIdentity } from '../readviews/index.js';
 import {
@@ -195,14 +195,6 @@ function strike(
     ...(proj.frostOnHitPct !== undefined ? { frostOnHitPct: proj.frostOnHitPct } : {}),
   };
   return resolveCombatHit(world, ctx, proj.source, victim, blow, pendingReactions, source);
-}
-
-/** Whether a blow between these owners is an act of war: either side fights the other ({@link fightsPlayer}),
- *  or one of them is no player (wildlife and neutral bodies take no diplomacy). */
-function atWar(world: World, shooter: number | undefined, victim: number | undefined): boolean {
-  if (shooter === undefined || victim === undefined) return true;
-  if (shooter === victim) return false;
-  return fightsPlayer(world, shooter, victim) || fightsPlayer(world, victim, shooter);
 }
 
 /**
