@@ -7,6 +7,7 @@ import type {
   RankedSeat,
   RoomView,
   ServerMessage,
+  WaitedMember,
 } from '@open-northland/net-protocol';
 
 /** The map, seats and nations the start of a ranked match revealed. */
@@ -70,6 +71,8 @@ export interface RankedSession {
   /** The opponent's absence, which this client answers, and its own. Neither stands during a pause. */
   readonly absence: RankedAbsence | null;
   readonly ownAbsence: RankedAbsence | null;
+  /** This client's world differed and is being replaced: the match waits for a player who never left. */
+  readonly resyncing: boolean;
   /** The last match: these three outlive its room, until the next match is revealed. */
   readonly reveal: RankedReveal | null;
   readonly decided: RankedDecision | null;
@@ -86,6 +89,7 @@ export const NO_RANKED_SESSION: RankedSession = {
   countdownOwed: null,
   absence: null,
   ownAbsence: null,
+  resyncing: false,
   reveal: null,
   decided: null,
   result: null,
@@ -136,11 +140,16 @@ export function rankedAfter(
       };
       return { ...session, [message.nick === nick ? 'ownAbsence' : 'absence']: absence };
     }
+    case 'desync':
+      return session.resyncing ? session : { ...session, resyncing: true };
     case 'waiting': {
       const { countdown, absence, ownAbsence } = session;
-      if (countdown === null && absence === null && ownAbsence === null) return session;
+      const resyncing = session.resyncing && !message.for.some((waited) => isAway(waited, nick));
+      if (countdown === null && absence === null && ownAbsence === null && resyncing === session.resyncing)
+        return session;
       return {
         ...session,
+        resyncing,
         countdown: message.for.length === 0 ? countdown : null,
         absence: message.for.some((waited) => waited.nick !== nick) ? absence : null,
         ownAbsence: message.for.some((waited) => waited.nick === nick) ? ownAbsence : null,
@@ -171,10 +180,10 @@ export function rankedAfter(
 /** `session` once the clock has run a new tick, `waited` if it only crawls for a player: whatever held it is
  *  over, though no message may have said so. */
 export function clockRan(session: RankedSession, waited: boolean): RankedSession {
-  const { countdown, countdownOwed, absence, ownAbsence } = session;
+  const { countdown, countdownOwed, absence, ownAbsence, resyncing } = session;
   const awaited = !waited && (absence !== null || ownAbsence !== null);
-  if (countdown === null && countdownOwed === null && !awaited) return session;
-  return { ...session, ...(waited ? { countdown: null } : NO_WAIT), countdownOwed: null };
+  if (countdown === null && countdownOwed === null && !awaited && !resyncing) return session;
+  return { ...session, ...(waited ? { countdown: null } : NO_WAIT), countdownOwed: null, resyncing: false };
 }
 
 /** The client is out of its room: what became of its last match stays. */
@@ -185,9 +194,15 @@ export function outsideRoom({ reveal, decided, result }: RankedSession): RankedS
 /** `session` once the link dropped: whom the match waits for is told again on the way back. */
 export function unlinked(before: RankedSession, now: () => number): RankedSession {
   const session = countedDown(before, now);
-  const { countdown, absence, ownAbsence } = session;
-  return countdown === null && absence === null && ownAbsence === null ? session : { ...session, ...NO_WAIT };
+  const { countdown, absence, ownAbsence, resyncing } = session;
+  return countdown === null && absence === null && ownAbsence === null && !resyncing
+    ? session
+    : { ...session, ...NO_WAIT, resyncing: false };
 }
+
+/** The relay hears nothing of the client `nick`, whatever its world is. */
+const isAway = ({ nick: waited, reason }: WaitedMember, nick: string): boolean =>
+  waited === nick && (reason === 'gone' || reason === 'silent');
 
 function countedDown(session: RankedSession, now: () => number): RankedSession {
   const { countdown } = session;

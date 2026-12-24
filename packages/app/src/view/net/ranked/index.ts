@@ -152,8 +152,9 @@ export function mountRankedMatch(deps: RankedMatchDeps): RankedMatch {
     };
   };
   const tellReturn = (): void => {
-    // A slow computer was here all the time.
-    if (deps.linkLost() || (session().ownAbsence !== null && source.slowNick() === null)) {
+    const { ownAbsence, resyncing } = session();
+    // A slow computer was here all the time, and so was a player whose world is replaced.
+    if (deps.linkLost() || (ownAbsence !== null && !resyncing && source.slowNick() === null)) {
       awayAt = now();
       return;
     }

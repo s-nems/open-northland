@@ -170,6 +170,20 @@ describe('a ranked match in the running game', () => {
     expect(notices()).toBe(0);
   });
 
+  it('says nothing of a return to a player who never left while their world was replaced', () => {
+    const own = { endsAt: 60_000, claimable: false, autoClaimAt: null, early: false };
+    const { at, frame, notices } = match(rankedSession({ ownAbsence: own, resyncing: true }));
+    frame();
+    at.session = rankedSession();
+    frame();
+    expect(notices()).toBe(0);
+    at.session = rankedSession({ ownAbsence: own });
+    frame();
+    at.session = rankedSession();
+    frame();
+    expect(notices()).toBe(1);
+  });
+
   it('tells a player back in the present how long the match would wait for another absence', () => {
     const { at, frame, notices } = match();
     frame();

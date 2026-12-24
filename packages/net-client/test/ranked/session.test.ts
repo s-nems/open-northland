@@ -194,6 +194,24 @@ describe('the ranked session a client reads', () => {
     expect(hear(clock(true)).ownAbsence).toBeNull();
   });
 
+  it('knows a world being replaced from an absence, until the clock runs on', () => {
+    const { state, hear } = matchUnderWay();
+    const desync: ServerMessage = { kind: 'desync', tick: 5, reference: 'Ania', domains: ['units'] };
+    const awaited = (reason: 'resync' | 'loading' | 'silent'): ServerMessage => ({
+      kind: 'waiting',
+      for: [{ nick: 'Bjorn', reason, voteAfterMs: 0 }],
+    });
+    hear(clock(false), desync, awaited('resync'), absence('Bjorn'));
+    // The copy came, and the world is built from it.
+    expect(hear(awaited('loading'))).toMatchObject({ resyncing: true, ownAbsence: { endsAt: 41_000 } });
+    expect(hear(waiting(), frame())).toMatchObject({ resyncing: false, ownAbsence: null });
+
+    expect(hear(desync, awaited('silent')).resyncing).toBe(false);
+    hear(desync);
+    state.linkLost();
+    expect(state.ranked.resyncing).toBe(false);
+  });
+
   it('forgets whom the match waited for with the link, as the relay says it again', () => {
     const { state, hear } = matchUnderWay();
     hear(waiting('Ania'), absence('Ania'));
