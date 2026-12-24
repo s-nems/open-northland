@@ -14,11 +14,8 @@ import {
 import { describe, expect, it, vi } from 'vitest';
 import { CATALOG_REQUEST_TIMEOUT_MS } from '../../src/map-source/api.js';
 import {
-  apiBase,
-  apiBaseUrl,
   CatalogInstallError,
   createInstalledMapStore,
-  DEFAULT_API_URL,
   fetchCatalog,
   installAnnouncedCatalogMap,
   installCatalogEntry,
@@ -154,18 +151,7 @@ function store() {
   return { ...memory, store: createInstalledMapStore(memory.storage, { budget: null }) };
 }
 
-describe('the catalogue server address', () => {
-  it('takes ?api= over the build default and refuses what is not a web address', () => {
-    expect(apiBase('http://127.0.0.1:8790/')).toBe('http://127.0.0.1:8790');
-    expect(apiBase('https://api.example.org/base//')).toBe('https://api.example.org/base');
-    expect(apiBase('file:///etc')).toBeNull();
-    expect(apiBase('https://x.org/?a=1')).toBeNull();
-    expect(apiBase('')).toBeNull();
-    expect(apiBaseUrl('?api=http%3A%2F%2F127.0.0.1%3A8790')).toBe('http://127.0.0.1:8790');
-    expect(apiBaseUrl('?api=javascript:alert(1)')).toBe(DEFAULT_API_URL);
-    expect(apiBaseUrl('')).toBe(DEFAULT_API_URL);
-  });
-
+describe('the catalogue listing', () => {
   it('lists the entries this build reads and fails loudly when the server does not answer', async () => {
     const entry = catalogEntry('cn-a');
     const server: typeof fetch = async () =>

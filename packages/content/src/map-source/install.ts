@@ -17,17 +17,12 @@ import {
   validateMap,
 } from '@open-northland/map-format';
 import type { CatalogMapAnnouncement } from '@open-northland/net-protocol';
+import { apiBaseUrl } from '@open-northland/platform/api-address';
 import { readMapFiles } from '../map/documents.js';
 import { servedContentNames } from '../map/loader.js';
 import { readBodyCapped } from '../net.js';
 import { loadVerifiedMapDocuments, type VerifiedMapDocuments } from '../transfer/documents.js';
-import {
-  apiBaseUrl,
-  CATALOG_REQUEST_TIMEOUT_MS,
-  catalogSidecarUrl,
-  convertedMaps,
-  fetchCatalogEntry,
-} from './api.js';
+import { CATALOG_REQUEST_TIMEOUT_MS, catalogSidecarUrl, convertedMaps, fetchCatalogEntry } from './api.js';
 import { mapAssetsProblem } from './asset-check.js';
 import { assetFileSuffix, DOCUMENT_SUFFIXES, storedMapFetch } from './files.js';
 import { INSTALLED_MAP_RECORD_VERSION, type InstallableMap, type InstalledMapRecord } from './installed.js';

@@ -9,53 +9,11 @@ import { MAP_FORMAT_VERSION, type MapFileSuffix } from '@open-northland/map-form
 import { otherRelease } from '@open-northland/platform/build-version';
 import { diag } from '@open-northland/platform/log';
 
-declare const __API_URL__: string | null;
-
-/** The map catalogue server a build talks to unless `ON_API_URL` or `?api=` names another. */
-export const DEFAULT_API_URL = 'https://api.opennorthland.org';
-
 export const CATALOG_REQUEST_TIMEOUT_MS = 30_000;
 
 export function catalogRequestSignal(signal?: AbortSignal): AbortSignal {
   const deadline = AbortSignal.timeout(CATALOG_REQUEST_TIMEOUT_MS);
   return signal === undefined ? deadline : AbortSignal.any([signal, deadline]);
-}
-
-export const API_PARAM = 'api';
-const WEB_PROTOCOLS: readonly string[] = ['http:', 'https:'];
-
-/** An http(s) origin and path without the trailing slash, or null for anything else. */
-export function apiBase(raw: string | null | undefined): string | null {
-  if (raw === null || raw === undefined || raw.trim() === '') return null;
-  try {
-    const url = new URL(raw.trim());
-    if (!WEB_PROTOCOLS.includes(url.protocol) || url.search !== '' || url.hash !== '') return null;
-    return url.toString().replace(/\/+$/, '');
-  } catch {
-    return null;
-  }
-}
-
-/**
- * Browser harnesses drive the game under automation; whatever runs there reaches a live server only
- * when the URL names one with `param`.
- */
-export function automationWithoutServer(
-  param: string,
-  search: string = window.location.search,
-  webdriver: boolean = navigator.webdriver,
-): boolean {
-  return webdriver && apiBase(new URLSearchParams(search).get(param)) === null;
-}
-
-/** The server the build's `ON_API_URL` names, or null. */
-export function buildApiUrl(): string | null {
-  return apiBase(typeof __API_URL__ === 'string' ? __API_URL__ : null);
-}
-
-/** `?api=` first, then the build's `ON_API_URL`, then the production server. */
-export function apiBaseUrl(search: string = window.location.search): string {
-  return apiBase(new URLSearchParams(search).get(API_PARAM)) ?? buildApiUrl() ?? DEFAULT_API_URL;
 }
 
 const catalogUrl = (api: string): string => `${api}/v1/catalog`;

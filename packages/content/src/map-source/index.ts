@@ -1,11 +1,9 @@
+export { apiBaseUrl } from '@open-northland/platform/api-address';
 export {
-  apiBase,
-  apiBaseUrl,
   catalogEntryThumbnailUrl,
   catalogFileUrl,
   catalogThumbnailUrl,
   convertedMaps,
-  DEFAULT_API_URL,
   fetchCatalog,
   fetchCatalogEntry,
 } from './api.js';

@@ -5,14 +5,14 @@
  * the session's limits do, keeps one dialog on screen, and retries what the outbox holds.
  */
 
+import type { ReportError } from '@open-northland/data';
 import {
   API_PARAM,
-  apiBase,
   apiBaseUrl,
   automationWithoutServer,
-  buildApiUrl,
-} from '@open-northland/content/map-source/api';
-import type { ReportError } from '@open-northland/data';
+  buildApis,
+  namedApis,
+} from '@open-northland/platform/api-address';
 import { diag } from '@open-northland/platform/log';
 import { reloadDocument } from '../../page/navigation-guard.js';
 import { readStoredSettings } from '../../settings/store.js';
@@ -81,10 +81,10 @@ export function reportServerUnnamed(
   search: string = window.location.search,
   webdriver: boolean = navigator.webdriver,
   devServer: boolean = import.meta.env.DEV,
-  buildApi: string | null = buildApiUrl(),
+  buildNamesApi: boolean = buildApis().length > 0,
 ): boolean {
   if (automationWithoutServer(API_PARAM, search, webdriver)) return true;
-  return devServer && buildApi === null && apiBase(new URLSearchParams(search).get(API_PARAM)) === null;
+  return devServer && !buildNamesApi && namedApis(search).length === 0;
 }
 
 function automaticSending(): boolean {

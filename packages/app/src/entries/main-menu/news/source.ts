@@ -1,16 +1,16 @@
 import {
-  API_PARAM,
-  apiBase,
-  apiBaseUrl,
-  automationWithoutServer,
-} from '@open-northland/content/map-source/api';
-import {
   type NewsDocument,
   type ReleaseFeed,
   type Validated,
   validateReleaseFeed,
   validateServedNewsDocument,
 } from '@open-northland/data';
+import {
+  API_PARAM,
+  apiBase,
+  apiBaseUrl,
+  automationWithoutServer,
+} from '@open-northland/platform/api-address';
 import { diag } from '@open-northland/platform/log';
 import type { MenuNews } from './model.js';
 

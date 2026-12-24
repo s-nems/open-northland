@@ -5,16 +5,16 @@ import { afterReportAnswered, reportServerUnnamed } from '../../../src/diag/repo
 
 describe('report flow', () => {
   it('sends nothing by itself from a browser under automation unless the page names a report server', () => {
-    expect(reportServerUnnamed('?map=fjord', true, false, null)).toBe(true);
-    expect(reportServerUnnamed('?map=fjord&api=http://127.0.0.1:8796', true, false, null)).toBe(false);
-    expect(reportServerUnnamed('?map=fjord', false, false, null)).toBe(false);
+    expect(reportServerUnnamed('?map=fjord', true, false, false)).toBe(true);
+    expect(reportServerUnnamed('?map=fjord&api=http://127.0.0.1:8796', true, false, false)).toBe(false);
+    expect(reportServerUnnamed('?map=fjord', false, false, false)).toBe(false);
   });
 
   it('sends nothing by itself from a dev server unless the page or ON_API_URL names a report server', () => {
     const local = 'http://127.0.0.1:8796';
-    expect(reportServerUnnamed('?map=fjord', false, true, null)).toBe(true);
-    expect(reportServerUnnamed(`?map=fjord&api=${local}`, false, true, null)).toBe(false);
-    expect(reportServerUnnamed('?map=fjord', false, true, local)).toBe(false);
+    expect(reportServerUnnamed('?map=fjord', false, true, false)).toBe(true);
+    expect(reportServerUnnamed(`?map=fjord&api=${local}`, false, true, false)).toBe(false);
+    expect(reportServerUnnamed('?map=fjord', false, true, true)).toBe(false);
   });
 
   it("starts the held reports once the player's report is answered, a counted one's only after its new one", () => {

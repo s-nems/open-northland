@@ -48,7 +48,10 @@ Report limits ([bug reports](#bug-reports)), each a positive integer:
 | `API_REPORT_MAX_STORED` | 20000 stored reports |
 
 The app defaults to `https://api.opennorthland.org`. Set `ON_API_URL` when starting Vite or building
-the app, or use `?api=http://127.0.0.1:8790` for one session. Electron uses the build's API setting.
+the app, or use `?api=http://127.0.0.1:8790` for one session. Electron uses the build's API setting, or
+`ON_API_URL` when it starts. Each takes several addresses of one server split by commas, its own first and
+proxies nearer to distant players after it: the game uses the one whose `/healthz` answers first. A session
+cookie then has to be shared between them (`API_COOKIE_DOMAIN`), or the player is signed in to one only.
 
 ### Sync and conversion
 
