@@ -137,7 +137,8 @@ export function rankedPlay({ api, account, relay, onChanged }: RankedPlayDeps) {
       offered = offers;
       clearTimeout(later);
       if (stopped) {
-        heard = { kind: 'asking' };
+        // What a refused ticket told a moment ago stands.
+        if (heard.kind === 'told' && heard.open) heard = { kind: 'asking' };
         later = setTimeout(() => shown && ask(), STALE_ANSWER_MS);
       } else if (shown) ask();
       onChanged();
