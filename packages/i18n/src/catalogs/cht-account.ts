@@ -7,6 +7,7 @@ export const chtAccount = {
   save: '儲存',
   connecting: '正在連線到伺服器…',
   retry: '重試',
+  ownServer: '改用遊戲自己的伺服器',
   showPassword: '顯示',
   hidePassword: '隱藏',
   name: '名字',
@@ -150,6 +151,8 @@ export const chtAccount = {
     rateLimited: '嘗試次數過多，請{when}再試。',
     busy: '伺服器忙碌中，請{when}再試。',
     unreachable: '伺服器沒有回應。請檢查網路連線後重試。',
+    foreignServer:
+      '遊戲是透過一個指向其他伺服器的連結開啟的：{server}。只能在遊戲自己的伺服器上登入，以免他人取得您的密碼。',
     internal: '伺服器出了問題，請稍後重試。',
     signedOut: '你的登入已失效，請重新登入。',
     notOffered: '此伺服器目前不提供這項功能。',

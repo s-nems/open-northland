@@ -45,7 +45,10 @@ function openPageApi(): PageApi {
   const client = new ApiClient(link);
   const door = browserDoor(client);
   // The sign-in is bound to a cookie of the server, so it works only where cookies reach it.
-  const outside = async () => ((await link.transport()) === 'cookie' ? door : null);
+  const outside = async () => {
+    const transport = await link.transport().catch(() => null);
+    return transport === 'cookie' ? door : null;
+  };
   return { client, account: new PlayerAccount({ client, remembered: rememberedName, outside }) };
 }
 

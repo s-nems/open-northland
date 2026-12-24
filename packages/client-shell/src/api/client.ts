@@ -19,7 +19,8 @@ export interface ApiReply {
 
 /** How this page reaches the server and keeps its session: a browser and the desktop app differ. */
 export interface ApiLink {
-  /** Sends the request as whoever is signed in. Rejects when no answer came. */
+  /** Sends the request as whoever is signed in. Rejects when no answer came, and with `ForeignServerError`
+   *  when the server must not learn who that is. */
   send(request: ApiRequest): Promise<ApiReply>;
   /** Sends a read everybody may make, without saying who asks. */
   read(request: ApiRequest): Promise<ApiReply>;
@@ -55,7 +56,24 @@ export interface Unreachable {
 }
 export const UNREACHABLE: Unreachable = { error: 'unreachable' };
 
-export type ApiRefusal<Refusal> = Refusal | Unreachable | Extract<RequestError, { error: 'internal' }>;
+/** Nothing was sent: a link opened the game with `server`, which must not learn who the player is. */
+export interface ForeignServer {
+  readonly error: 'foreignServer';
+  readonly server: string;
+}
+
+/** What a link rejects with in place of sending a request to a foreign server. */
+export class ForeignServerError extends Error {
+  constructor(readonly server: string) {
+    super('the address of this page names a server that must not learn who the player is');
+  }
+}
+
+export type ApiRefusal<Refusal> =
+  | Refusal
+  | Unreachable
+  | ForeignServer
+  | Extract<RequestError, { error: 'internal' }>;
 export type ApiResult<Answer, Refusal = RequestError> =
   | { readonly ok: true; readonly value: Answer }
   | { readonly ok: false; readonly error: ApiRefusal<Refusal> };
@@ -93,6 +111,9 @@ export class ApiClient {
     try {
       reply = await ask();
     } catch (error) {
+      if (error instanceof ForeignServerError) {
+        return { ok: false, error: { error: 'foreignServer', server: error.server } };
+      }
       diag.warn('api', 'the server did not answer', { path, error: String(error) });
       return { ok: false, error: UNREACHABLE };
     }

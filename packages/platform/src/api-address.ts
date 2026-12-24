@@ -57,6 +57,33 @@ export function apiAddresses(named: readonly string[]): readonly [string, ...str
   return [main, ...others];
 }
 
+/** The names a browser takes for the machine it runs on. */
+const LOOPBACK_HOSTS: readonly string[] = ['localhost', '127.0.0.1', '[::1]'];
+
+export function onLoopback(address: string): boolean {
+  return LOOPBACK_HOSTS.includes(new URL(address).hostname);
+}
+
+/**
+ * The first server `?api=` names that must not learn who the player is, or null. Anybody can write a link to
+ * the game, so a server gets passwords and sessions only when the build names it, or when the page and the
+ * server both run on the player's own machine, as in development.
+ */
+export function foreignApi(
+  search: string = window.location.search,
+  page: string = window.location.href,
+): string | null {
+  const own = apiAddresses([]);
+  const local = onLoopback(page);
+  return namedApis(search).find((base) => !own.includes(base) && !(local && onLoopback(base))) ?? null;
+}
+
+/** Whether both addresses lead to one server. Only the build's word counts for two different ones. */
+export function sameApi(one: string, other: string): boolean {
+  const own = apiAddresses([]);
+  return one === other || (own.includes(one) && own.includes(other));
+}
+
 interface Race {
   /** The addresses that ran it. */
   readonly between: string;

@@ -4,15 +4,17 @@ import {
   apiStoppedAnswering,
   automationWithoutServer,
   fastestApi,
+  foreignApi,
+  onLoopback,
+  sameApi,
 } from '@open-northland/platform/api-address';
 import { readSessionToken } from '@open-northland/platform/session-token';
-import type { ApiLink, ApiReply, ApiRequest } from './client.js';
+import { type ApiLink, type ApiReply, type ApiRequest, ForeignServerError } from './client.js';
 
 /** Longer than a server takes that has a queue of passwords to check. */
 const REQUEST_TIMEOUT_MS = 20_000;
 /** Of the tab and gone with it: a page whose server is on another site has no safer place. */
 const TOKEN_KEY = 'open-northland.account-token';
-const LOOPBACK_HOSTS: readonly string[] = ['localhost', '127.0.0.1', '[::1]'];
 /** `game.example.org` and `api.example.org` are one site. Right for the plain domains the game is hosted
  *  under, not for a public suffix of two labels. */
 const SITE_LABELS = 2;
@@ -28,7 +30,7 @@ export function cookiesReach(page: string, api: string): boolean {
   const to = new URL(api);
   if (from.protocol !== to.protocol) return false;
   if (to.protocol === 'https:') return siteOf(from.hostname) === siteOf(to.hostname);
-  return from.hostname === to.hostname && LOOPBACK_HOSTS.includes(to.hostname);
+  return from.hostname === to.hostname && onLoopback(api);
 }
 
 export interface BrowserLinkEnv {
@@ -37,6 +39,8 @@ export interface BrowserLinkEnv {
   readonly page: string;
   /** The server's address, chosen anew when it stopped answering. */
   readonly base: () => Promise<string>;
+  /** The server among those `base` chooses from that must not learn who the player is, or null. */
+  readonly foreign: () => string | null;
   readonly storage: Pick<Storage, 'getItem' | 'setItem' | 'removeItem'> | null;
 }
 
@@ -56,23 +60,52 @@ const browserEnv = (): BrowserLinkEnv => ({
   },
   page: window.location.href,
   base: () => fastestApi(),
+  foreign: () => foreignApi(),
   storage: tabStorage(),
 });
+
+interface HeldToken {
+  /** The address that gave it. */
+  readonly server: string;
+  readonly token: string;
+}
+
+function parseHeld(text: string | null): HeldToken | null {
+  try {
+    const raw: unknown = JSON.parse(text ?? 'null');
+    if (typeof raw !== 'object' || raw === null) return null;
+    const { server, token } = raw as Record<string, unknown>;
+    return typeof server === 'string' && typeof token === 'string' ? { server, token } : null;
+  } catch {
+    return null;
+  }
+}
 
 /** Straight from the page. The session is a cookie no script can read, or, where that does not reach the
  *  server, a token held for as long as the tab is open. */
 export function browserLink(env: BrowserLinkEnv = browserEnv()): ApiLink {
   /** Stands in for the storage a browser denies. */
-  let held: string | null = null;
-  const readToken = (): string | null => env.storage?.getItem(TOKEN_KEY) ?? held;
-  const keepToken = (token: string | null): void => {
-    held = token;
+  let held: HeldToken | null = null;
+  /** The token for the server at `base`. The tab may hold one of another server, which stays there. */
+  const readToken = (base: string): string | null => {
+    const kept = [parseHeld(env.storage?.getItem(TOKEN_KEY) ?? null), held];
+    return kept.find((one) => one !== null && sameApi(one.server, base))?.token ?? null;
+  };
+  const keepToken = (next: HeldToken | null): void => {
+    held = next;
     try {
-      if (token === null) env.storage?.removeItem(TOKEN_KEY);
-      else env.storage?.setItem(TOKEN_KEY, token);
+      if (next === null) env.storage?.removeItem(TOKEN_KEY);
+      else env.storage?.setItem(TOKEN_KEY, JSON.stringify(next));
     } catch {
       // A full storage: the token lasts as long as the page.
     }
+  };
+
+  /** The server's address for a request that says who the player is. */
+  const trustedBase = async (): Promise<string> => {
+    const foreign = env.foreign();
+    if (foreign !== null) throw new ForeignServerError(foreign);
+    return env.base();
   };
 
   const ask = async (
@@ -91,6 +124,8 @@ export function browserLink(env: BrowserLinkEnv = browserEnv()): ApiLink {
         method,
         headers,
         credentials,
+        // A redirect would hand the password on to an address nobody chose.
+        redirect: 'error',
         ...(body === undefined ? {} : { body: JSON.stringify(body) }),
         signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
       });
@@ -106,15 +141,16 @@ export function browserLink(env: BrowserLinkEnv = browserEnv()): ApiLink {
 
   return {
     transport: async (): Promise<SessionTransport> =>
-      cookiesReach(env.page, await env.base()) ? 'cookie' : 'token',
+      cookiesReach(env.page, await trustedBase()) ? 'cookie' : 'token',
     read: async (request) => ask(await env.base(), request, 'omit'),
     async send(request) {
-      const base = await env.base();
+      const base = await trustedBase();
       if (cookiesReach(env.page, base)) return ask(base, request, 'include');
-      const sent = readToken();
+      const sent = readToken(base);
       const { reply, token } = readSessionToken(request.path, await ask(base, request, 'omit', sent));
       // A late answer about an older session says nothing about the one that began since.
-      if (token !== undefined && (token !== null || readToken() === sent)) keepToken(token);
+      if (typeof token === 'string') keepToken({ server: base, token });
+      else if (token === null && sent !== null && readToken(base) === sent) keepToken(null);
       return reply;
     },
   };

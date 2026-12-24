@@ -7,6 +7,7 @@ export const itAccount = {
   save: 'Salva',
   connecting: 'Connessione al server…',
   retry: 'Riprova',
+  ownServer: 'Passa al server del gioco',
   showPassword: 'Mostra',
   hidePassword: 'Nascondi',
   name: 'Nome',
@@ -154,6 +155,8 @@ export const itAccount = {
     rateLimited: 'Troppi tentativi. Riprova {when}.',
     busy: 'Il server è occupato. Riprova {when}.',
     unreachable: 'Il server non risponde. Controlla la connessione a Internet e riprova.',
+    foreignServer:
+      'Un link ha aperto il gioco con un altro server: {server}. Puoi accedere solo sul server del gioco, così nessun altro riceve la tua password.',
     internal: 'Qualcosa è andato storto sul server. Riprova più tardi.',
     signedOut: 'Il tuo accesso è scaduto. Accedi di nuovo.',
     notOffered: 'Al momento questo server non lo offre.',

@@ -66,6 +66,13 @@ the app, or use `?api=http://127.0.0.1:8790` for one session. Electron uses the 
 proxies nearer to distant players after it: the game uses the one whose `/healthz` answers first. A session
 cookie then has to be shared between them (`API_COOKIE_DOMAIN`), or the player is signed in to one only.
 
+Anybody can write a link with `?api=`, so on the web it moves only what is open to everybody, such as the catalogue. A
+password, a session, a code or a request for a ticket goes to the addresses the build names and to no other; only a game
+page opened from `localhost`, `127.0.0.1` or `[::1]` may also use a server on such an address. Elsewhere the sign-in window says
+that a link named another server and leads back to the game's own. So a server for a trial goes into the build, or into
+`ON_API_URL` when Vite starts, also for a page opened from another device of the network. A token kept for the tab remembers
+the server that gave it and is sent to no other.
+
 Such a nearer proxy has to hand on the address of the player it speaks for. The main proxy, the one in front of the
 server, must trust the nearer proxy alone for it, known by its own address, and pass the player's address on as the last
 entry of `X-Forwarded-For`, which is the one the server reads. Where the last entry is the nearer proxy's own address,

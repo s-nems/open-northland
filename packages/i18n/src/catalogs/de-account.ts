@@ -7,6 +7,7 @@ export const deAccount = {
   save: 'Speichern',
   connecting: 'Verbindung zum Server…',
   retry: 'Noch einmal versuchen',
+  ownServer: 'Zum Server des Spiels',
   showPassword: 'Anzeigen',
   hidePassword: 'Verbergen',
   name: 'Name',
@@ -155,6 +156,8 @@ export const deAccount = {
     rateLimited: 'Zu viele Versuche. Versuche es {when} noch einmal.',
     busy: 'Der Server ist ausgelastet. Versuche es {when} noch einmal.',
     unreachable: 'Der Server antwortet nicht. Prüfe deine Internetverbindung und versuche es noch einmal.',
+    foreignServer:
+      'Ein Link hat das Spiel mit einem fremden Server geöffnet: {server}. Anmelden kannst du dich nur auf dem Server des Spiels, damit niemand sonst dein Passwort bekommt.',
     internal: 'Auf dem Server ist etwas schiefgegangen. Versuche es später noch einmal.',
     signedOut: 'Deine Anmeldung ist abgelaufen. Melde dich noch einmal an.',
     notOffered: 'Das bietet dieser Server gerade nicht an.',

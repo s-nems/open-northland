@@ -7,6 +7,7 @@ export const enAccount = {
   save: 'Save',
   connecting: 'Connecting to the server…',
   retry: 'Try again',
+  ownServer: "Use the game's own server",
   showPassword: 'Show',
   hidePassword: 'Hide',
   name: 'Name',
@@ -151,6 +152,8 @@ export const enAccount = {
     rateLimited: 'Too many tries. Try again {when}.',
     busy: 'The server is busy. Try again {when}.',
     unreachable: 'The server is not answering. Check your internet connection and try again.',
+    foreignServer:
+      "A link opened the game with another server: {server}. You can sign in only on the game's own server, so that nobody else gets your password.",
     internal: 'Something went wrong on the server. Try again later.',
     signedOut: 'Your sign-in has ended. Sign in again.',
     notOffered: 'This server does not offer that right now.',

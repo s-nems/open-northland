@@ -7,6 +7,7 @@ export const chsAccount = {
   save: '保存',
   connecting: '正在连接服务器…',
   retry: '重试',
+  ownServer: '改用游戏自己的服务器',
   showPassword: '显示',
   hidePassword: '隐藏',
   name: '名字',
@@ -150,6 +151,8 @@ export const chsAccount = {
     rateLimited: '尝试次数过多，请{when}再试。',
     busy: '服务器繁忙，请{when}再试。',
     unreachable: '服务器没有响应。请检查网络连接后重试。',
+    foreignServer:
+      '游戏是通过一个指向其他服务器的链接打开的：{server}。只能在游戏自己的服务器上登录，以免他人获取您的密码。',
     internal: '服务器出了问题，请稍后重试。',
     signedOut: '你的登录已失效，请重新登录。',
     notOffered: '此服务器目前不提供这项功能。',

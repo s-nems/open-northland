@@ -56,8 +56,15 @@ export function whenReady<T>(
       ready(asked.value);
       return;
     }
-    const alert = node('p', 'account-form__alert', asked.problem.text);
+    const { text, ownServerPage } = asked.problem;
+    const alert = node('p', 'account-form__alert', text);
     alert.setAttribute('role', 'alert');
+    if (ownServerPage !== undefined) {
+      const link = node('a', 'main-menu__primary', copy.ownServer);
+      link.href = ownServerPage;
+      win.show({ title, body: [alert, link], focus: link, leave: 'close' });
+      return;
+    }
     const retry = node('button', 'main-menu__primary', copy.retry);
     retry.type = 'button';
     retry.addEventListener('click', () => void start());

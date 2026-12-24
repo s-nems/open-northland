@@ -6,6 +6,7 @@ import {
   type PasswordProblem,
 } from '@open-northland/data';
 import { bcp47Tag, formatMessage, messages } from '@open-northland/i18n';
+import { API_PARAM } from '@open-northland/platform/api-address';
 
 /** What a form asks for, by which its fields and the server's refusals find each other. */
 export type FieldId = 'name' | 'password' | 'current' | 'code' | 'email';
@@ -14,6 +15,14 @@ export interface Problem {
   /** The field to mend; null for the form as a whole. */
   readonly at: FieldId | null;
   readonly text: string;
+  /** This page's address with the game's own server, when only that helps. */
+  readonly ownServerPage?: string;
+}
+
+function ownServerPage(): string {
+  const page = new URL(window.location.href);
+  page.searchParams.delete(API_PARAM);
+  return page.toString();
 }
 
 const SECONDS_PER_MINUTE = 60;
@@ -82,6 +91,11 @@ export function problemOf(error: ApiRefusal<AccountError>, service = ''): Proble
     case 'rateLimited':
     case 'busy':
       return whole(formatMessage(copy[error.error], { when: inTime(error.retryAfterSeconds) }));
+    case 'foreignServer': {
+      // The host alone: a link's author may write whatever they like after it.
+      const server = new URL(error.server).host;
+      return { ...whole(formatMessage(copy.foreignServer, { server })), ownServerPage: ownServerPage() };
+    }
     case 'termsRequired':
       return whole(messages().account.terms.changed);
     case 'signInAgain':

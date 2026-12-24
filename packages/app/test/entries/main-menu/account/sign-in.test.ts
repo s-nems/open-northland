@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { ForeignServerError } from '@open-northland/client-shell/api/client';
 import type { OutsideDoor } from '@open-northland/client-shell/api/outside';
 import { formatMessage, messages } from '@open-northland/i18n';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -72,6 +73,24 @@ describe('an action that needs an account', () => {
     await vi.waitFor(() => screen.button(copy.create));
     screen.escape();
   });
+});
+
+it("says why nobody can sign in on the server of a link, and leads back to the game's own", async () => {
+  window.history.replaceState(null, '', '/?menu=multiplayer&api=https://evil.example');
+  const { account } = playerOver({
+    '/v1/auth/me': () => {
+      throw new ForeignServerError('https://evil.example/this-is-the-game');
+    },
+  });
+  void requireAccount(document.body, account);
+  const text = formatMessage(copy.errors.foreignServer, { server: 'evil.example' });
+  await vi.waitFor(() => expect(screen.text()).toContain(text));
+  expect(screen.dialog()?.querySelector('input')).toBeNull();
+  const link = screen.dialog()?.querySelector('a');
+  expect(link?.textContent).toBe(copy.ownServer);
+  expect(link?.search).toBe('?menu=multiplayer');
+  screen.escape();
+  window.history.replaceState(null, '', '/');
 });
 
 describe('a new account', () => {

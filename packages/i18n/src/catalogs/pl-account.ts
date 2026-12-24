@@ -7,6 +7,7 @@ export const plAccount = {
   save: 'Zapisz',
   connecting: 'Łączenie z serwerem…',
   retry: 'Spróbuj ponownie',
+  ownServer: 'Przejdź na serwer gry',
   showPassword: 'Pokaż',
   hidePassword: 'Ukryj',
   name: 'Nazwa',
@@ -150,6 +151,8 @@ export const plAccount = {
     rateLimited: 'Za dużo prób. Spróbuj ponownie {when}.',
     busy: 'Serwer jest zajęty. Spróbuj ponownie {when}.',
     unreachable: 'Serwer nie odpowiada. Sprawdź połączenie z internetem i spróbuj ponownie.',
+    foreignServer:
+      'Link otworzył grę z obcym serwerem: {server}. Zalogujesz się tylko na serwerze gry, żeby nikt inny nie dostał twojego hasła.',
     internal: 'Coś poszło nie tak na serwerze. Spróbuj później.',
     signedOut: 'Twoje logowanie wygasło. Zaloguj się ponownie.',
     notOffered: 'Ten serwer teraz tego nie oferuje.',

@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { browserLink, cookiesReach } from '../../src/api/browser-link.js';
+import { ApiClient, ForeignServerError } from '../../src/api/client.js';
+import { RankedApi } from '../../src/api/ranked.js';
 
 const memoryStorage = () => {
   const held = new Map<string, string>();
@@ -11,15 +13,26 @@ const memoryStorage = () => {
   };
 };
 
+const API = 'https://api.example.org';
+
+interface Setting {
+  /** The server's address at each request; the last one stays. */
+  readonly bases?: readonly string[];
+  readonly foreign?: string;
+  readonly storage?: ReturnType<typeof memoryStorage>;
+}
+
 /** A link of a page at `page`, whose server answers `answers` in turn. */
-function link(page: string, answers: readonly Response[]) {
+function link(page: string, answers: readonly Response[], setting: Setting = {}) {
   const sent: RequestInit[] = [];
   const queue = [...answers];
-  const storage = memoryStorage();
+  const { bases = [API], foreign = null, storage = memoryStorage() } = setting;
+  const left = [...bases];
   const api = browserLink({
     page,
     storage,
-    base: async () => 'https://api.example.org',
+    base: async () => (left.length > 1 ? left.shift() : left[0]) ?? API,
+    foreign: () => foreign,
     async fetch(_url, init) {
       sent.push(init ?? {});
       return queue.shift() ?? new Response(null, { status: 204 });
@@ -64,5 +77,45 @@ describe('the link of a page in a browser', () => {
     await api.send(ME);
     expect(tokens()).toEqual([null, 'Bearer the-token', 'Bearer the-token', null]);
     expect(storage.held.size).toBe(0);
+  });
+
+  it('gives a token to no server but the one it is from', async () => {
+    const page = 'http://localhost:5173/';
+    const storage = memoryStorage();
+    const first = link(page, [Response.json({ token: 'the-token' })], { storage });
+    await first.api.send(SIGN_IN);
+    // The same tab, opened again through a link to another server, which also claims the session is over.
+    const other = link(page, [Response.json({ error: 'signedOut' }, { status: 401 })], {
+      storage,
+      bases: ['http://127.0.0.1:9'],
+    });
+    await other.api.send(ME);
+    expect(other.tokens()).toEqual([null]);
+    const back = link(page, [], { storage });
+    await back.api.send(ME);
+    expect(back.tokens()).toEqual(['Bearer the-token']);
+  });
+
+  it('keeps who the player is from a server only a link names, and still reads from it', async () => {
+    const foreign = 'https://evil.example';
+    const { api, sent } = link('https://game.example.org/', [Response.json({ maps: [] })], {
+      bases: [foreign],
+      foreign,
+    });
+    const ranked = new RankedApi(new ApiClient(api));
+    await expect(ranked.ticket({ relay: 'eu', region: 'eu' })).resolves.toEqual({
+      ok: false,
+      error: { error: 'foreignServer', server: foreign },
+    });
+    await expect(api.transport()).rejects.toThrow(ForeignServerError);
+    expect(sent).toEqual([]);
+    await ranked.config();
+    expect(sent.map(({ credentials }) => credentials)).toEqual(['omit']);
+  });
+
+  it('follows no redirect with a password or a session', async () => {
+    const { api, sent } = link('https://game.example.org/', []);
+    await api.send(SIGN_IN);
+    expect(sent[0]?.redirect).toBe('error');
   });
 });
