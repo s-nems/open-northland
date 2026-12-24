@@ -129,7 +129,7 @@ export class RecordingStore {
 
   /** Deletes the oldest recordings of decided matches while all together pass the operator's limit. */
   async prune(): Promise<void> {
-    const { dir, maxBytes, matches, log } = this.options;
+    const { maxBytes, matches, log } = this.options;
     if (maxBytes === null) return;
     while (matches.recordingTotals().bytes > maxBytes) {
       const id = matches.oldestSpareRecording();
@@ -138,16 +138,22 @@ export class RecordingStore {
         this.overLimit = true;
         return;
       }
-      // Forgotten first: a stop in between leaves a file too many, never a promise of one that is gone.
-      matches.forgetRecording(id);
       log('recording dropped', { match: id });
-      try {
-        await rm(join(dir, fileOf(id)), { force: true });
-      } catch (error) {
-        log('recording not deleted', { match: id, error: errorMessage(error) });
-      }
+      await this.drop(id);
     }
     this.overLimit = false;
+  }
+
+  /** Deletes the recording of the match for good. */
+  async drop(id: string): Promise<void> {
+    const { dir, matches, log } = this.options;
+    // Forgotten first: a stop in between leaves a file too many, never a promise of one that is gone.
+    matches.forgetRecording(id);
+    try {
+      await rm(join(dir, fileOf(id)), { force: true });
+    } catch (error) {
+      log('recording not deleted', { match: id, error: errorMessage(error) });
+    }
   }
 
   /** The bytes left on the disk before uploads are refused. */

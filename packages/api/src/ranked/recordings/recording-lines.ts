@@ -7,6 +7,7 @@ import {
   type RecordingFooter,
   type RecordingHeader,
 } from '@open-northland/net-protocol';
+import { errorMessage } from '../../log.js';
 import type { Match } from '../matches.js';
 
 /** How a frame begins, as the relay writes it. Frames are nearly all of a recording and name no player but
@@ -17,6 +18,9 @@ const LINE_END_TEXT = '\n';
 /** Any other line is far shorter; a longer one is no recording's. */
 const MAX_LINE_BYTES = 1024 * 1024;
 const NOTHING = Buffer.alloc(0);
+
+/** The file holds no recording that can be shown or changed. */
+export class UnreadableRecordingError extends Error {}
 
 type RecordedLine = RecordingHeader | RecordedEntry | RecordingFooter;
 
@@ -51,6 +55,15 @@ interface Shown {
   readonly unnamed: boolean;
 }
 
+function lineOf(text: string): RecordedLine {
+  try {
+    return JSON.parse(text) as RecordedLine;
+  } catch {
+    // The parser's own words quote the line, and a log is no place for what a player said.
+    throw new Error('a line of the recording is damaged');
+  }
+}
+
 /** Turns a match's recording, line by line, into what `view` shows of it. It holds one line at a time
  *  however long the match was. */
 export class RecordingLines extends Transform {
@@ -75,7 +88,7 @@ export class RecordingLines extends Transform {
       if (this.held.length > MAX_LINE_BYTES) throw new Error('a line of the recording outgrows its limit');
       done();
     } catch (error) {
-      done(error instanceof Error ? error : new Error(String(error)));
+      done(new UnreadableRecordingError(errorMessage(error)));
     }
   }
 
@@ -100,7 +113,7 @@ export class RecordingLines extends Transform {
       }
       if (end < 0) break;
       if (from > unsent) this.push(data.subarray(unsent, from));
-      const line = this.shown(JSON.parse(data.toString('utf8', from, end)) as RecordedLine);
+      const line = this.shown(lineOf(data.toString('utf8', from, end)));
       if (line !== null) this.push(`${JSON.stringify(line)}${LINE_END_TEXT}`);
       from = end + 1;
       unsent = from;

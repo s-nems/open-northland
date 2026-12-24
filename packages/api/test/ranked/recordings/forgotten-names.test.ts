@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { readFile, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { gunzipSync } from 'node:zlib';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
@@ -105,15 +105,43 @@ describe('the words of deleted accounts in stored recordings', () => {
     expect((await stored('m')).text).not.toContain('words of hers');
   });
 
-  it('wait for the night, and a recording that does not read keeps none of the others back', async () => {
+  it('wait for the night, and keep none of the others back when one file cannot be written', async () => {
     for (const id of ['a', 'b']) await play(id, false);
-    await writeFile(join(server.dir, 'recordings', 'a.jsonl.gz'), 'no gzip');
     server.accounts.erase(ann);
     server.pass(30 * DAY_MS + 12 * HOUR_MS);
     await nightIn(0);
     expect((await stored('b')).text).toContain('words of hers');
+    const blocked = join(server.dir, 'recordings', '.tmp', 'a.jsonl.gz.new');
+    await mkdir(join(blocked, 'in the way'), { recursive: true });
     server.pass(12 * HOUR_MS);
     await nightIn(0);
     expect((await stored('b')).text).not.toContain('words of hers');
+    // Nothing is wrong with the recording itself, so it stays for another try.
+    expect((await stored('a')).text).toBe(written('a'));
+    expect(server.ranked.matches.byId('a')?.recording).not.toBeNull();
+  });
+
+  it.each<[string, (text: string) => Uint8Array]>([
+    ['no gzip', (text) => Buffer.from(text)],
+    ['a damaged line', (text) => gzipped(text.replace('"kind":"chat","from"', '"kind":"chat" "from"'))],
+  ])('go with the whole recording when it does not read: %s', async (_, damaged) => {
+    await play('m', false);
+    const file = join(server.dir, 'recordings', 'm.jsonl.gz');
+    await writeFile(file, damaged(written('m')));
+    server.accounts.erase(ann);
+    await nightIn(30);
+    await expect(readFile(file)).rejects.toThrow(/ENOENT/);
+    expect(server.ranked.matches.byId('m')).toMatchObject({ state: 'settled', recording: null });
+    const told = server.logged.filter(({ event }) => /recording dropped/.test(event));
+    expect(told).toMatchObject([{ fields: { match: 'm' } }]);
+    expect(JSON.stringify(told)).not.toMatch(/Ann|words/);
+  });
+
+  it('are off the books with a recording whose file is gone', async () => {
+    await play('m', false);
+    await rm(join(server.dir, 'recordings', 'm.jsonl.gz'));
+    server.accounts.erase(ann);
+    await nightIn(30);
+    expect(server.ranked.matches.byId('m')?.recording).toBeNull();
   });
 });
