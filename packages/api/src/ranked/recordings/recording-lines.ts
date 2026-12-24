@@ -3,6 +3,7 @@ import {
   type ChatLine,
   MAX_RECORDING_BYTES,
   type RecordedEntry,
+  type RecordedPlayer,
   type RecordingFooter,
   type RecordingHeader,
 } from '@open-northland/net-protocol';
@@ -19,25 +20,50 @@ const NOTHING = Buffer.alloc(0);
 
 type RecordedLine = RecordingHeader | RecordedEntry | RecordingFooter;
 
-/** Who a nick of the recording is to the public. */
-interface Shown {
-  readonly nick: string;
-  readonly deleted: boolean;
+/** How much of the people in a recording its reader learns. */
+export interface LinesView {
+  /** The name a player goes by; null takes the player's name, flag and words out. */
+  readonly nameOf: (player: Pick<RecordedPlayer, 'nick' | 'account'>) => string | null;
+  readonly chat: boolean;
+  /** Whether the relay's own verdict is told, which may not have stood. */
+  readonly outcome: boolean;
 }
 
-/**
- * Turns a match's recording, line by line, into what everybody may see: players under their names of today, no
- * chat when the operator hid it, nothing a deleted account said or was called, and no word of the relay's
- * own verdict, which may not have stood. It holds one line at a time however long the match was.
- */
-export class PublicLines extends Transform {
+/** What everybody may see: players under their names of today, no chat when the operator hid it, and nothing
+ *  a deleted account said or was called. */
+export function publicView({ players, chatHidden }: Pick<Match, 'players' | 'chatHidden'>): LinesView {
+  const names = new Map<string | null, string | null>(players.map(({ account, name }) => [account, name]));
+  return { nameOf: ({ account }) => names.get(account) ?? null, chat: !chatHidden, outcome: false };
+}
+
+/** The whole recording but for what the accounts `gone` said and were called. */
+export function viewWithout(gone: ReadonlySet<string>): LinesView {
+  return {
+    nameOf: ({ nick, account }) => (account !== null && gone.has(account) ? null : nick),
+    chat: true,
+    outcome: true,
+  };
+}
+
+/** Who a nick of the recording is to the reader. */
+interface Shown {
+  readonly nick: string;
+  readonly unnamed: boolean;
+}
+
+/** Turns a match's recording, line by line, into what `view` shows of it. It holds one line at a time
+ *  however long the match was. */
+export class RecordingLines extends Transform {
   private held: Buffer = NOTHING;
   /** Inside a frame's line, whose rest passes as it is. */
   private passing = false;
   private bytes = 0;
   private players: ReadonlyMap<string, Shown> | null = null;
 
-  constructor(private readonly match: Match) {
+  constructor(
+    private readonly match: string,
+    private readonly view: LinesView,
+  ) {
     super();
   }
 
@@ -85,7 +111,7 @@ export class PublicLines extends Transform {
 
   private shown(line: RecordedLine): RecordedLine | null {
     if (line.kind === 'header') {
-      if (line.match !== this.match.id) throw new Error('the recording is of another match');
+      if (line.match !== this.match) throw new Error('the recording is of another match');
       return this.header(line);
     }
     if (this.players === null) throw new Error('the recording starts without a header');
@@ -105,7 +131,7 @@ export class PublicLines extends Transform {
           }),
         };
       case 'footer':
-        return { ...line, outcome: null };
+        return this.view.outcome ? line : { ...line, outcome: null };
       case 'frame':
         return line;
       default:
@@ -115,20 +141,19 @@ export class PublicLines extends Transform {
   }
 
   private header(header: RecordingHeader): RecordingHeader {
-    const names = new Map(this.match.players.map(({ account, name }) => [account, name]));
     const players = new Map(
-      header.players.map(({ nick, account }, index): [string, Shown] => {
-        const name = (account === null ? null : names.get(account)) ?? null;
+      header.players.map((player, index): [string, Shown] => {
+        const name = this.view.nameOf(player);
         // No account can be called so, and the two stay apart.
-        return [nick, { nick: name ?? `?${index + 1}`, deleted: name === null }];
+        return [player.nick, { nick: name ?? `?${index + 1}`, unnamed: name === null }];
       }),
     );
     this.players = players;
     return {
       ...header,
       players: header.players.map(({ seat, nick, flag, account }) => {
-        const { nick: name, deleted } = players.get(nick) ?? { nick, deleted: true };
-        return { seat, nick: name, ...(flag === undefined || deleted ? {} : { flag }), account };
+        const { nick: name, unnamed } = players.get(nick) ?? { nick, unnamed: true };
+        return { seat, nick: name, ...(flag === undefined || unnamed ? {} : { flag }), account };
       }),
     };
   }
@@ -136,6 +161,6 @@ export class PublicLines extends Transform {
   /** Whose name the line goes out under; null when it does not. */
   private speaker({ from }: ChatLine): string | null {
     const speaker = this.players?.get(from);
-    return this.match.chatHidden || speaker === undefined || speaker.deleted ? null : speaker.nick;
+    return !this.view.chat || speaker === undefined || speaker.unnamed ? null : speaker.nick;
   }
 }

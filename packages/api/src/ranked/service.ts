@@ -12,6 +12,7 @@ import type { OfficialRelay } from './link/relays.js';
 import { leaderOf, Notices, type NoticesConfig } from './notices/notices.js';
 import { QuietWork } from './quiet-work.js';
 import type { Ranked } from './ranked.js';
+import { ForgottenNames } from './recordings/forgotten-names.js';
 import { PublicReplays } from './recordings/public-replay.js';
 import { RecordingStore } from './recordings/recording-store.js';
 import { reportRoute } from './reports/route.js';
@@ -115,7 +116,10 @@ export class RankedService {
         : new Notices({ config: options.notices, ranked, fetch, steadyNow, log });
     this.reruns = this.openReruns();
     this.quiet = new QuietWork(
-      this.reruns === null ? [] : [this.reruns],
+      [
+        ...(this.reruns === null ? [] : [this.reruns]),
+        new ForgottenNames({ ranked, recordings: this.recordings, log }),
+      ],
       ranked.now,
       log,
     );

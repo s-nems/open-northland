@@ -10,10 +10,10 @@ import { refused } from '../../http/refusal.js';
 import { holds, V1_HEADERS } from '../../http/response.js';
 import { codeOf, errorMessage, type Log } from '../../log.js';
 import type { Match, Matches } from '../matches.js';
-import { PublicLines } from './public-lines.js';
+import { publicView, RecordingLines } from './recording-lines.js';
 import type { RecordingStore } from './recording-store.js';
 
-/** Bumped when `PublicLines` shows a stored recording in another way, so no cache keeps the old one. */
+/** Bumped when `publicView` shows a stored recording in another way, so no cache keeps the old one. */
 const VIEW_VERSION = 1;
 const DOWNLOADS: Budget = { name: 'replays', amount: 60, windowMs: 10 * 60_000 };
 const MOST_AT_ONCE = 8;
@@ -93,7 +93,7 @@ export class PublicReplays {
           file.createReadStream({ autoClose: false, highWaterMark: CHUNK_BYTES }),
           // A recording cut short with its relay is good up to where it ends.
           createGunzip({ finishFlush: constants.Z_SYNC_FLUSH, chunkSize: CHUNK_BYTES }),
-          new PublicLines(match),
+          new RecordingLines(match.id, publicView(match)),
           createGzip({ level: GZIP_LEVEL, chunkSize: CHUNK_BYTES }),
           response,
           { signal: AbortSignal.timeout(DEADLINE_MS) },
