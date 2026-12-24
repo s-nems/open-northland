@@ -1,14 +1,16 @@
 import type { IncomingMessage, ServerResponse } from 'node:http';
-import { isIP } from 'node:net';
 import { REPORT_COUNTED_BODY, REPORT_ID_SHOWN_CHARS, REPORT_STATUS } from '@open-northland/data';
 import { jsonBody } from '../catalog/snapshot.js';
 import type { ReportsConfig } from '../config.js';
+import { AbortedError, BodyTooLargeError, linger, readLimited } from '../http/body.js';
+import { type ClientKeys, clientAddress } from '../http/client-address.js';
+import { AllowedOrigins } from '../http/origins.js';
 import { send, sendError } from '../http/response.js';
 import type { Log } from '../log.js';
 import type { DecodedUpload } from './decode.js';
 import { ProcessReportDecoder, type ReportDecoder } from './decoder.js';
-import { AbortedError, IntakeError, type IntakeFailure, isGzip, readLimited } from './intake.js';
-import { type Limited, ReportLimiter, type ReportSender } from './limiter.js';
+import { IntakeError, type IntakeFailure, isGzip } from './intake.js';
+import { type Limited, ReportLimiter } from './limiter.js';
 import { ReportStore, type ReportStoreHealth, type StoreOutcome } from './store.js';
 
 /** What `/healthz` shows of report intake. */
@@ -37,10 +39,7 @@ const RESCAN_INTERVAL_MS = 5 * 60_000;
 /** Uploads past their header checks at once; each holds at most one compressed body. */
 const MAX_UPLOADS_IN_FLIGHT = 8;
 const BUSY_RETRY_SECONDS = 5;
-/** How long a refused body may keep arriving before the connection closes. */
-const LINGER_MS = 2000;
 const REPORT_TYPE = 'text/plain';
-const LOOPBACK_ORIGIN = /^http:\/\/(?:localhost|127\.0\.0\.1|\[::1\])(?::\d+)?$/;
 const REPORTS_PATH = '/v1/reports';
 const ADDENDUM_PATH = /^\/v1\/reports\/([0-9a-f]{32})$/;
 
@@ -84,7 +83,7 @@ export interface ReportEndpointOptions {
  * hold the client's address.
  */
 export class ReportEndpoint {
-  private readonly origins: ReadonlySet<string>;
+  private readonly origins: AllowedOrigins;
   private readonly log: Log;
   private readonly now: () => number;
   private inFlight = 0;
@@ -92,7 +91,7 @@ export class ReportEndpoint {
   private readonly decoder: ReportDecoder;
 
   constructor(private readonly options: ReportEndpointOptions) {
-    this.origins = new Set(options.config.origins);
+    this.origins = new AllowedOrigins(options.config.origins);
     this.decoder = options.decoder ?? new ProcessReportDecoder();
     this.log = options.log ?? (() => undefined);
     this.now = options.now ?? Date.now;
@@ -122,7 +121,7 @@ export class ReportEndpoint {
   }
 
   preflight(request: IncomingMessage, response: ServerResponse): void {
-    const cors = this.cors(request);
+    const cors = this.origins.cors(request);
     if (cors === null) {
       this.refuse(request, response, { status: FORBIDDEN, error: 'origin not allowed', reason: 'origin' });
       return;
@@ -138,7 +137,7 @@ export class ReportEndpoint {
   }
 
   async handle(request: IncomingMessage, response: ServerResponse, target: ReportTarget): Promise<void> {
-    const cors = this.cors(request);
+    const cors = this.origins.cors(request);
     if (cors === null) {
       this.refuse(request, response, {
         status: FORBIDDEN,
@@ -185,7 +184,7 @@ export class ReportEndpoint {
       this.retryLater(request, response, UNAVAILABLE, { retryAfterSeconds: BUSY_RETRY_SECONDS }, cors);
       return;
     }
-    const sender = limiter.senderKey(this.clientAddress(request));
+    const sender = limiter.senderKey(clientAddress(request, this.options.config.trustForwardedFor));
     const admittedAt = this.now();
     const limited = limiter.admit(sender, target.part, admittedAt);
     if (limited !== null) {
@@ -224,7 +223,8 @@ export class ReportEndpoint {
       // The budget bounds disk growth too: a small body may decode to much larger files.
       limiter.countBytes(sender, Math.max(0, bytesOf(upload) - body.length), this.now());
       if (target.part === 'addendum' && upload.id !== target.id) throw new IntakeError('invalid');
-    } catch (error) {
+    } catch (thrown) {
+      const error = thrown instanceof BodyTooLargeError ? new IntakeError('too-large') : thrown;
       if (!(error instanceof IntakeError)) {
         if (!(error instanceof AbortedError)) throw error;
         // The client went away mid-body: nobody is left to answer.
@@ -263,29 +263,6 @@ export class ReportEndpoint {
     if (outcome === 'suppressed') send(request, response, COUNTED, COUNTED_BODY, headers);
     else response.writeHead(STORED, headers).end();
     return true;
-  }
-
-  /** The CORS headers for the request's origin, none without one, null for a refused origin. */
-  private cors(request: IncomingMessage): Record<string, string> | null {
-    const origin = request.headers.origin;
-    if (origin === undefined) return {};
-    const lower = origin.toLowerCase();
-    if (!this.origins.has(lower) && !LOOPBACK_ORIGIN.test(lower)) return null;
-    // Without the expose header a page cannot read how long a 429 or 503 asks it to wait.
-    return {
-      'access-control-allow-origin': origin,
-      'access-control-expose-headers': 'Retry-After',
-      vary: 'Origin',
-    };
-  }
-
-  /** The proxy's last `X-Forwarded-For` entry when trusted, else the socket's peer. */
-  private clientAddress(request: IncomingMessage): string {
-    const socket = request.socket.remoteAddress ?? '';
-    if (!this.options.config.trustForwardedFor) return socket;
-    const header = request.headers['x-forwarded-for'];
-    const forwarded = (Array.isArray(header) ? header.at(-1) : header)?.split(',').at(-1)?.trim();
-    return forwarded !== undefined && isIP(forwarded) !== 0 ? forwarded : socket;
   }
 
   private missing(
@@ -346,7 +323,7 @@ export class ReportEndpoint {
 /** An admitted upload: what its path takes, its sender's keys, its byte limit, its CORS headers. */
 interface Intake {
   readonly target: ReportTarget;
-  readonly sender: ReportSender;
+  readonly sender: ClientKeys;
   readonly maxBytes: number;
   readonly cors: Readonly<Record<string, string>>;
 }
@@ -361,26 +338,6 @@ interface Refusal {
   /** The body was not read: discard it for a moment, then close the connection. */
   readonly unread?: boolean;
   readonly fields?: Readonly<Record<string, unknown>>;
-}
-
-/**
- * Reads and drops the rest of a refused body for a moment before closing. Closing at once with bytes
- * still unread makes the socket reset, and the client then loses the answer it was sent.
- */
-function linger(request: IncomingMessage): void {
-  if (request.complete) return;
-  const { socket } = request;
-  const timer = setTimeout(() => socket.destroy(), LINGER_MS);
-  // A client that goes away after its answer ends only the socket. A kept-alive one outlives the
-  // request, so it gives its listener back.
-  const stop = (): void => {
-    clearTimeout(timer);
-    request.off('end', stop);
-    socket.off('close', stop);
-  };
-  request.once('end', stop);
-  socket.once('close', stop);
-  request.resume();
 }
 
 function bytesOf(upload: DecodedUpload): number {

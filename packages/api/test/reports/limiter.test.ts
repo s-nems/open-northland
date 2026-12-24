@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { ReportLimiter, type ReportSender } from '../../src/reports/limiter.js';
+import type { ClientKeys } from '../../src/http/client-address.js';
+import { ReportLimiter } from '../../src/reports/limiter.js';
 
 const MINUTE = 60_000;
 const HOUR = 60 * MINUTE;
@@ -15,7 +16,7 @@ const LIMITS = {
 /** The refusal's wait in seconds, or null when the upload is admitted. */
 function send(
   limiter: ReportLimiter,
-  key: ReportSender,
+  key: ClientKeys,
   part: 'report' | 'addendum',
   now: number,
 ): number | null {

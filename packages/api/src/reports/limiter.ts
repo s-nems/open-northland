@@ -1,21 +1,9 @@
-import { createHmac, randomBytes } from 'node:crypto';
-import { isIPv6 } from 'node:net';
 import type { ReportPart } from '@open-northland/data';
+import { ClientKeyring, type ClientKeys, NETWORK_LIMIT_FACTOR } from '../http/client-address.js';
 
 const MS_PER_SECOND = 1000;
 const HOUR_MS = 3_600_000;
 const DAY_MS = 24 * HOUR_MS;
-const KEY_SECRET_BYTES = 32;
-/** An IPv6 client usually holds a whole /64, so its first four groups are one sender. */
-const IPV6_SENDER_GROUPS = 4;
-/** One site or household usually holds a /56: its /64s share a coarser limit as well. */
-const IPV6_NETWORK_BITS = 56;
-const BITS_PER_GROUP = 16;
-const HEX = 16;
-/** A /56's limits, as a multiple of one sender's. */
-const NETWORK_LIMIT_FACTOR = 3;
-const IPV6_GROUPS = 8;
-const IPV4_MAPPED = /^::ffff:(\d+\.\d+\.\d+\.\d+)$/i;
 
 export interface RateLimits {
   readonly ipReportsPerHour: number;
@@ -39,25 +27,18 @@ interface SenderLog {
   readonly received: Received[];
 }
 
-/** The limiter's keys for one client: its own, and its IPv6 /56 shared with its neighbours. */
-export interface ReportSender {
-  readonly key: string;
-  readonly network: string | null;
-}
-
 /** A refusal and how many whole seconds until a slot frees. */
 export interface Limited {
   readonly retryAfterSeconds: number;
 }
 
 /**
- * Sliding-window upload limits in memory. Senders are keyed by an HMAC of their address under a
- * secret made at start, so the address itself is never kept and the keys mean nothing after a
- * restart. Every time is the clock when it is recorded, so each list stays in order. Only admitted
- * uploads create entries, so the map holds at most a few entries per client address or /56 an hour.
+ * Sliding-window upload limits in memory. Every time is the clock when it is recorded, so each list
+ * stays in order. Only admitted uploads create entries, so the map holds at most a few entries per
+ * client address or /56 an hour.
  */
 export class ReportLimiter {
-  private readonly secret = randomBytes(KEY_SECRET_BYTES);
+  private readonly keyring = new ClientKeyring();
   private readonly senders = new Map<string, SenderLog>();
   private readonly uploads: number[] = [];
   /** Bytes counted from all senders, oldest first. */
@@ -66,20 +47,15 @@ export class ReportLimiter {
 
   constructor(private readonly limits: RateLimits) {}
 
-  /** The limiter's keys for a client address; IPv6 senders share one per /64 and one per /56. */
-  senderKey(address: string): ReportSender {
-    const network = networkOf(address);
-    return {
-      key: this.keyOf(senderOf(address)),
-      network: network === null ? null : this.keyOf(`net:${network}`),
-    };
+  senderKey(address: string): ClientKeys {
+    return this.keyring.keysOf(address);
   }
 
   /** Before reading a body: refuses while a global hourly budget or the sender's limit for `part` or
    *  its share of the byte budget is spent, else takes a slot of each count at once, so concurrent
    *  uploads cannot pass them. The bytes count once read, so uploads in flight may overshoot a byte
    *  budget. */
-  admit(sender: ReportSender, part: ReportPart, now: number): Limited | null {
+  admit(sender: ClientKeys, part: ReportPart, now: number): Limited | null {
     this.sweep(now);
     prune(this.uploads, now - HOUR_MS);
     const tiers = this.tiersOf(sender);
@@ -109,24 +85,20 @@ export class ReportLimiter {
 
   /** Counts bytes against the hourly budget and the sender's share of it: an upload's compressed
    *  body, read whole or cut at its limit, and what its files take beyond that. */
-  countBytes(sender: ReportSender, bytes: number, now: number): void {
+  countBytes(sender: ClientKeys, bytes: number, now: number): void {
     this.received.push({ time: now, bytes });
     for (const [key] of this.tiersOf(sender)) this.senderLog(key).received.push({ time: now, bytes });
   }
 
   /** An upload the server could not read or validate also spends the sender's slot for the other
    *  part, so a sender of garbage runs out soonest. */
-  penalize(sender: ReportSender, part: ReportPart, now: number): void {
+  penalize(sender: ClientKeys, part: ReportPart, now: number): void {
     const other = part === 'report' ? 'addendum' : 'report';
     for (const [key] of this.tiersOf(sender)) this.logOf(key, other).push(now);
   }
 
-  private keyOf(sender: string): string {
-    return createHmac('sha256', this.secret).update(sender).digest('base64url');
-  }
-
   /** Each key of the sender and the multiple of the per-sender limits it may use. */
-  private tiersOf(sender: ReportSender): readonly (readonly [key: string, factor: number])[] {
+  private tiersOf(sender: ClientKeys): readonly (readonly [key: string, factor: number])[] {
     return sender.network === null
       ? [[sender.key, 1]]
       : [
@@ -207,38 +179,4 @@ function waitFor(times: readonly number[], limit: number, window: number, now: n
 
 function waitUntil(freesAt: number, now: number): Limited {
   return { retryAfterSeconds: Math.max(1, Math.ceil((freesAt - now) / MS_PER_SECOND)) };
-}
-
-/** The eight groups of an IPv6 address as numbers, or null for any other address. */
-function ipv6Groups(address: string): number[] | null {
-  if (IPV4_MAPPED.test(address) || !isIPv6(address)) return null;
-  const [head = '', tail = ''] = address.toLowerCase().split('%', 1)[0]?.split('::') ?? [];
-  const front = head === '' ? [] : head.split(':');
-  const back = tail === '' ? [] : tail.split(':');
-  const groups = address.includes('::')
-    ? [...front, ...Array<string>(Math.max(0, IPV6_GROUPS - front.length - back.length)).fill('0'), ...back]
-    : front;
-  return groups.map((group) => Number.parseInt(group, HEX) || 0);
-}
-
-function senderOf(address: string): string {
-  const mapped = IPV4_MAPPED.exec(address)?.[1];
-  if (mapped !== undefined) return mapped;
-  const groups = ipv6Groups(address);
-  if (groups === null) return address;
-  return groups
-    .slice(0, IPV6_SENDER_GROUPS)
-    .map((group) => group.toString(HEX))
-    .join(':');
-}
-
-/** The address's IPv6 /56 as text, or null for IPv4. */
-function networkOf(address: string): string | null {
-  const groups = ipv6Groups(address);
-  if (groups === null) return null;
-  const whole = Math.floor(IPV6_NETWORK_BITS / BITS_PER_GROUP);
-  const partBits = IPV6_NETWORK_BITS % BITS_PER_GROUP;
-  const prefix = groups.slice(0, whole);
-  prefix.push((groups[whole] ?? 0) >> (BITS_PER_GROUP - partBits));
-  return `${prefix.map((group) => group.toString(HEX)).join(':')}/${IPV6_NETWORK_BITS}`;
 }
