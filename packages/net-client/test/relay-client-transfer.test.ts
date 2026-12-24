@@ -119,6 +119,9 @@ describe('RelayClient awaiting a large message', () => {
     behind.receive({ kind: 'start', session: SESSION, snapshotTick: CACHED_TICK });
     await behind.settled();
     expect(behind.awaitsTransfer).toBe(true);
+    // The relay still had the frames from before its cache, and sends those instead.
+    behind.receive({ kind: 'frame', tick: CACHED_TICK, commands: [] });
+    expect(behind.awaitsTransfer).toBe(false);
 
     const level = client(async () => ({ sim: worldAt(CACHED_TICK), generation: CACHED_TICK }));
     level.receive({ kind: 'start', session: SESSION, snapshotTick: CACHED_TICK });
@@ -133,6 +136,7 @@ describe('RelayClient awaiting a large message', () => {
     await relayClient.settled();
     expect(relayClient.awaitsTransfer).toBe(false);
     relayClient.receive({ kind: 'desync', tick: 1, domains: [], reference: 'Bartek' });
+    relayClient.receive({ kind: 'frame', tick: 2, commands: [] });
     expect(relayClient.awaitsTransfer).toBe(true);
     relayClient.requestMap();
     // The relay serves a new socket again from what it sends there.

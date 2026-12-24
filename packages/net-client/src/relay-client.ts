@@ -132,8 +132,8 @@ export class RelayClient extends RelayLobby implements SessionDriver, RelayClien
   private shrinkingBuffer = false;
   /** Per lobby blob, the requests on the current socket the relay has not answered with it or a refusal. */
   private readonly lobbyBlobRequests = new Map<LobbyBlob, number>();
-  /** A snapshot the relay serves this client on the current socket: its world is gone, or stands
-   *  behind the cached snapshot the relay replays from. */
+  /** A snapshot the relay may serve this client on the current socket: its world is gone, or stands behind
+   *  the cached one and no frame has shown yet that the relay replays from there. */
   private snapshotOwed = false;
   /** The newest tick a `clock` (the one it runs next) or a `frame` on the current socket named. */
   private relayTickHeard: number | null = null;
@@ -395,7 +395,11 @@ export class RelayClient extends RelayLobby implements SessionDriver, RelayClien
       case 'frame':
         this.heardRelayTick(message.tick);
         if (this.transport === null) this.earlyFrames.push(message);
-        else this.transport.receiveFrame(message);
+        else {
+          // The relay goes on from the world held here, though that may stand behind its snapshot.
+          this.snapshotOwed = false;
+          this.transport.receiveFrame(message);
+        }
         break;
       case 'desync':
         this.snapshotOwed = true;
@@ -622,7 +626,7 @@ export class RelayClient extends RelayLobby implements SessionDriver, RelayClien
       this.loadedHeld = true;
       return;
     }
-    // Frames the relay pruned behind its cache come back as that snapshot.
+    // Frames the relay no longer holds from before its cache come back as that snapshot.
     this.snapshotOwed = this.knownSnapshotTick !== null && sim.tick < this.knownSnapshotTick;
     this.send({ kind: 'loaded', tick: sim.tick, world: this.world });
   }
