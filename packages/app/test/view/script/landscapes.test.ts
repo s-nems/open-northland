@@ -50,7 +50,7 @@ it('hydrates saved replacements and reconciles later removals without rebuilding
   expect(surface.removeMapObject).toHaveBeenLastCalledWith(replacement);
 });
 
-it('leaves scripted harvestables to the live entity renderer, and says where the script stands flames', async () => {
+it('leaves scripted harvestables to the live entity renderer, and says where flames stand and may go out', async () => {
   const surface = {
     addMapObjects: vi.fn(),
     removeMapObject: vi.fn(),
@@ -70,12 +70,15 @@ it('leaves scripted harvestables to the live entity renderer, and says where the
         }),
     },
     surface,
-    new Map(),
+    new Map([
+      [0, { ...sprite(), x: 10, y: 60, lift: 20, burns: true }],
+      [1, sprite()],
+    ]),
     { spriteFor: factory, flames: FLAMES },
     new Map(),
   );
   await landed();
-  expect(surface.awaitFlames).toHaveBeenCalledWith(FLAMES);
+  expect(surface.awaitFlames).toHaveBeenCalledWith([...FLAMES, { x: 10, y: 40 }]);
   expect(factory).not.toHaveBeenCalled();
   expect(surface.addMapObjects).not.toHaveBeenCalled();
 });

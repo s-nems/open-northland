@@ -63,6 +63,27 @@ describe('LitOpenings', () => {
     expect(pe.container.children).toHaveLength(3);
   });
 
+  it('shows the light of a doorway again over the door that opens in it, until it closes', () => {
+    const { get, asPages } = pages();
+    const lit = new LitOpenings(asPages);
+    const pe = house();
+    const ofHouse = lights();
+    const open = pe.slotLayers.map((layer, at) => (at === 2 ? { ...layer, openDoor: true } : layer));
+    draw(lit, () =>
+      lit.show({ ...pe, slotLayers: open } as PlainPooledEntity, ofHouse, HOUSE, FULL_NIGHT, WHOLE),
+    );
+    expect(get.mock.calls.map(([layer]) => layer)).toEqual([open[1], open[2]]);
+    expect(pe.container.children.map((node) => node instanceof Sprite)).toEqual([
+      true,
+      true,
+      false,
+      true,
+      false,
+    ]);
+    draw(lit, () => lit.show(pe, ofHouse, HOUSE, FULL_NIGHT, WHOLE));
+    expect(pe.container.children).toHaveLength(4);
+  });
+
   it('shows nothing until the picture is painted, and dims with the lamps of a damaged house', () => {
     const { get, asPages } = pages();
     const lit = new LitOpenings(asPages);

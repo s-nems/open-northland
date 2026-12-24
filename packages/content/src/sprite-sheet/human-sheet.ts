@@ -316,7 +316,7 @@ export async function loadGrowingHumanSpriteSheet(
     playedJobOf: playedJobLookup(ir),
     chimneys: chimneyLookup(ir),
     nightLights: nightLightLookup(ir, HOUSE_ATLAS),
-    vehicleLanterns: vehicleLanternLookup(ir),
+    vehicleLanterns: vehicleLanternLookup(ir, tribes[0]),
     tribeMarks: tribeMarkLookup(ir?.tribes ?? []),
     ...(characters !== undefined ? { characters } : {}),
     ...(vehicles.palette !== undefined ? { vehiclePalette: vehicles.palette } : {}),

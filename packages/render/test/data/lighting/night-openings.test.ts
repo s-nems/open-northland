@@ -37,6 +37,12 @@ describe('bodyLights', () => {
     expect(bodyLights([square(0, 'fire')]).livedIn).toBe(false);
   });
 
+  it('lets a fire come on with the picture it shines from', () => {
+    const { groups, sources } = bodyLights([square(0), square(SIDE + FAR, 'fire')]);
+    expect(groups.map(({ openings }) => openings[0]?.kind)).toEqual(['window', 'fire']);
+    expect(sources).toMatchObject([{ kind: 'flame', room: 1 }]);
+  });
+
   it('casts the embers of one hearth as one fire, and two hearths as two', () => {
     const fires = (...at: number[]) => bodyLights(at.map((x) => square(x, 'fire'))).sources;
     expect(fires(0, SIDE + 3)).toMatchObject([{ kind: 'flame', x: SIDE + 1.5 }]);

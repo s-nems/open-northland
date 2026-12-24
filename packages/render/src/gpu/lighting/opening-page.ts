@@ -1,4 +1,4 @@
-import { Rectangle, Texture } from 'pixi.js';
+import { Rectangle, Texture, type TextureSource } from 'pixi.js';
 import type { BodyLights } from '../../data/lighting/night-openings.js';
 import { paintOpenings } from '../../data/lighting/opening-paint.js';
 import type { AtlasFrame } from '../../data/sprites/index.js';
@@ -23,6 +23,8 @@ type PageContext = NonNullable<ReturnType<typeof readable2dContext>>;
 interface OpeningPage {
   readonly ctx: PageContext;
   readonly source: WrittenPageSource;
+  /** A body page it was painted from, whose sampling it follows. */
+  body?: TextureSource;
   /** The shelf being filled: its next free column, its top and its height so far. */
   x: number;
   y: number;
@@ -36,6 +38,18 @@ export interface PaintedOpenings {
   readonly top: number;
 }
 
+/** The px of `frame`, or null when its page cannot be read back: a closed or a foreign image throws. */
+function bodyPixels(source: TextureSource, frame: AtlasFrame): ImageData | null {
+  if (frame.width <= 0 || frame.height <= 0) return null;
+  const scratch = readable2dContext(frame.width, frame.height);
+  if (scratch === null) return null;
+  try {
+    return frameImageData(scratch, source, frame, 0, 0);
+  } catch {
+    return null;
+  }
+}
+
 /** The lit openings of the drawn bodies, painted once per body frame onto pages they share, so a town's
  *  windows draw in its houses' own batches. Nothing is evicted: the content bounds what can be drawn. */
 export class OpeningPages {
@@ -47,6 +61,11 @@ export class OpeningPages {
 
   beginFrame(): void {
     this.left = PAINTED_PER_FRAME;
+    // The zoom and the art filter flip the body pages' sampling.
+    for (const { source, body } of this.pages) {
+      if (body === undefined || body.destroyed || source.scaleMode === body.scaleMode) continue;
+      source.scaleMode = body.scaleMode;
+    }
   }
 
   /** One picture per opening group of the body `layer` draws, in their order; none when the body's pixels
@@ -74,8 +93,7 @@ export class OpeningPages {
     { source, frame }: Pick<ResolvedLayer, 'source' | 'frame'>,
     { groups }: BodyLights,
   ): readonly PaintedOpenings[] {
-    const scratch = readable2dContext(frame.width, frame.height);
-    const image = scratch === null ? null : frameImageData(scratch, source, frame, 0, 0);
+    const image = bodyPixels(source, frame);
     if (image === null) return [];
     const body = {
       rgba: image.data,
@@ -96,6 +114,7 @@ export class OpeningPages {
       touched.add(page);
       const texture = new Texture({ source: page.source, frame: new Rectangle(x, y, width, height) });
       if (isPixelArtSource(source)) {
+        page.body = source;
         page.source.scaleMode = source.scaleMode;
         markPixelArtSource(page.source);
         markMagnifiedTexture(texture);

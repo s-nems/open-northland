@@ -1,5 +1,5 @@
 import type { ScriptLandscapeSprites } from '@open-northland/content/map/script-landscape-sprites';
-import type { FlamePoint, GroundWave, MapObjectSprite } from '@open-northland/render';
+import { type FlamePoint, flamePoint, type GroundWave, type MapObjectSprite } from '@open-northland/render';
 import type { LandscapeEditView, SimEvent } from '@open-northland/sim';
 import type { SessionHost } from '@open-northland/world/session/index';
 
@@ -23,7 +23,9 @@ export function bindScriptLandscapes(
   { spriteFor, flames }: ScriptLandscapeSprites,
   initialWaves: ReadonlyMap<number, GroundWave>,
 ): ScriptLandscapes {
-  surface.awaitFlames(flames);
+  // A fire the map stood in a torch may be put out by the script, which leaves the torch dark too.
+  const placed = [...initial.values()].filter((sprite) => sprite.burns === true).map(flamePoint);
+  surface.awaitFlames([...flames, ...placed]);
   const removed = new Set<number>();
   const added = new Map<number, MapObjectSprite>();
   const apply = (edits: LandscapeEditView): void => {

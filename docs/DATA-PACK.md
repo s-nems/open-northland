@@ -329,7 +329,8 @@ shares the row. A body without a row, or with an empty list, shows no lit openin
     ] }
   ],
   "vehicles": [
-    { "vehicleType": 3, "places": [[-6, -158], [-4, -156], [-2, -156], [-3, -156], [-3, -156], [-4, -156], [-3, -156], [-4, -156]] }
+    { "vehicleType": 3, "places": [[-6, -158], [-4, -156], [-2, -156], [-3, -156], [-3, -156], [-4, -156], [-3, -156], [-4, -156]] },
+    { "vehicleType": 3, "tribes": [2, 3, 4], "places": [[88, -124], [69, -91], [-65, -89], [-87, -122], [-57, -151], [68, -146], [-1, -162], [2, -76]] }
   ]
 }
 ```
@@ -337,7 +338,7 @@ shares the row. A body without a row, or with an empty list, shows no lit openin
 | Field | Rule |
 | --- | --- |
 | `version` | exactly 1; unknown fields are errors |
-| `vehicles` | optional; the lantern hung on a vehicle type, which no sprite draws: `[x, y]` for each of the eight directions its graphics record lists, from the bob's draw anchor; only ships show it; a type at most once |
+| `vehicles` | optional; the lantern hung on a vehicle type, which no sprite draws: `[x, y]` for each of the eight directions its graphics record lists, from the bob's draw anchor; only ships show it. A row with `tribes` holds for those that draw the type by a body of their own, one without for every other; a type at most once per tribe and once without |
 | `(bmd, bob)` | unique; `bmd` as the graphics records name it, lower case with forward slashes |
 | `kind` | `window`, `door` (an open doorway on the ground, which lights the ground before it), `fire` (a forge, an oven mouth, a torch basket), `lantern` (a lamp drawn on a wall) or `glow` (a spell or a crystal, which lights its body and the place round it) |
 | `panes` | on every window and on nothing else: whether the glass is the `dark` or the `light` part of the pixels inside the outline; the other part is bars |

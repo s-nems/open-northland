@@ -13,4 +13,4 @@ export {
   type OneShotClip,
   oneShotEndTick,
 } from './map-object-sprite.js';
-export type { FlamePoint } from './object-lights.js';
+export { type FlamePoint, flamePoint } from './object-lights.js';

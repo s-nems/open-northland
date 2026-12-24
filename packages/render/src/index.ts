@@ -228,6 +228,7 @@ export {
   type DecorRow,
   type DecorRowChange,
   type FlamePoint,
+  flamePoint,
   isDecorRow,
   type MapObjectSprite,
   mapObjectBounds,

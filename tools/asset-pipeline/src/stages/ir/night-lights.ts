@@ -45,7 +45,10 @@ export function parseNightLights(json: unknown): NightLightRows {
     if (seen.has(what)) throw new Error(`${NIGHT_LIGHTS_FILE}: ${what} is listed twice`);
     seen.add(what);
   };
-  for (const { vehicleType } of parsed.data.vehicles) once(`vehicle type ${vehicleType}`);
+  for (const { vehicleType, tribes } of parsed.data.vehicles) {
+    if (tribes === undefined) once(`vehicle type ${vehicleType}`);
+    for (const tribe of tribes ?? []) once(`vehicle type ${vehicleType} of tribe ${tribe}`);
+  }
   return {
     nightLights: parsed.data.bodies.map(({ bmd, bob, openings }) => {
       once(`${bmd} bob ${bob}`);

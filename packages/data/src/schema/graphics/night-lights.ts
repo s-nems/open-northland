@@ -54,6 +54,8 @@ const VEHICLE_DIRECTIONS = 8;
  *  vehicle's graphics rows, `[x, y]` whole px from the bob's draw anchor, +y down. */
 export const VehicleLantern = z.strictObject({
   vehicleType: z.number().int().positive(),
+  /** The tribes that draw this type by a body of their own; absent for the one every other tribe draws. */
+  tribes: z.array(z.number().int().positive()).min(1).optional(),
   places: z.array(z.tuple([z.number().int(), z.number().int()])).length(VEHICLE_DIRECTIONS),
 });
 export type VehicleLantern = z.infer<typeof VehicleLantern>;

@@ -1,6 +1,6 @@
 import { frac } from '../effects/random.js';
 import { smoothstep } from '../math.js';
-import type { BodyLights, SourceKind } from './night-openings.js';
+import type { BodyLights, BodySource, SourceKind } from './night-openings.js';
 
 /** What casts light at night: a lit building's foot on the ground, the doorways, fires and lamps on its
  *  body, and the open fires and the torches of the map. */
@@ -39,8 +39,9 @@ export interface LightLook {
    *  and its strength, 0 for none. */
   readonly flareRadius: number;
   readonly flareStrength: number;
-  /** Whether each light comes on at its own point of the dusk rather than with the night. */
-  readonly staggered: boolean;
+  /** How it comes on: with the `night`, at its own point of the dusk (`staggered`), or as its site's own
+   *  strength says (`given`). */
+  readonly comesOn: 'night' | 'staggered' | 'given';
 }
 
 /** Tuned by eye. A lit house spills a low warm light round its foot and more before an open door; a fire
@@ -55,7 +56,7 @@ export const LIGHT_LOOKS: Readonly<Record<LightKind, LightLook>> = {
     flicker: 0.12,
     flareRadius: 0,
     flareStrength: 0,
-    staggered: true,
+    comesOn: 'staggered',
   },
   doorway: {
     merges: false,
@@ -66,7 +67,7 @@ export const LIGHT_LOOKS: Readonly<Record<LightKind, LightLook>> = {
     flicker: 0.1,
     flareRadius: 0,
     flareStrength: 0,
-    staggered: true,
+    comesOn: 'given',
   },
   flame: {
     merges: false,
@@ -77,7 +78,7 @@ export const LIGHT_LOOKS: Readonly<Record<LightKind, LightLook>> = {
     flicker: 0.25,
     flareRadius: 26,
     flareStrength: 0.3,
-    staggered: true,
+    comesOn: 'given',
   },
   lantern: {
     merges: false,
@@ -88,7 +89,7 @@ export const LIGHT_LOOKS: Readonly<Record<LightKind, LightLook>> = {
     flicker: 0.08,
     flareRadius: 9,
     flareStrength: 0.8,
-    staggered: false,
+    comesOn: 'night',
   },
   glow: {
     merges: false,
@@ -99,7 +100,7 @@ export const LIGHT_LOOKS: Readonly<Record<LightKind, LightLook>> = {
     flicker: 0.2,
     flareRadius: 16,
     flareStrength: 0.22,
-    staggered: false,
+    comesOn: 'night',
   },
   // The ground under a torch; its flames are a `flame` of their own.
   torch: {
@@ -111,7 +112,7 @@ export const LIGHT_LOOKS: Readonly<Record<LightKind, LightLook>> = {
     flicker: 0.2,
     flareRadius: 0,
     flareStrength: 0,
-    staggered: true,
+    comesOn: 'given',
   },
   fire: {
     merges: false,
@@ -122,7 +123,7 @@ export const LIGHT_LOOKS: Readonly<Record<LightKind, LightLook>> = {
     flicker: 0.25,
     flareRadius: 60,
     flareStrength: 0.4,
-    staggered: false,
+    comesOn: 'night',
   },
 };
 
@@ -161,12 +162,17 @@ export function lightFlicker(look: LightLook, seed: number, gameSeconds: number)
   return 1 - look.flicker * (0.5 + 0.5 * wave);
 }
 
-/** How far a light is on under a night `level` (0 day, 1 full night): staggered lights come on one by
- *  one through the dusk, the others with the night. */
+/** How far a light is on under a night `level` (0 day, 1 full night), as its look's `comesOn` says. */
 export function lightOn(kind: LightKind, seed: number, level: number): number {
   if (level <= 0) return 0;
-  const look = LIGHT_LOOKS[kind];
-  return look.staggered ? litUp(seed, level) : level;
+  switch (LIGHT_LOOKS[kind].comesOn) {
+    case 'night':
+      return level;
+    case 'staggered':
+      return litUp(seed, level);
+    case 'given':
+      return 1;
+  }
 }
 
 /** How far a lamp lit at its own point of the dusk is on under a night `level`; `room` tells the lamps of
@@ -191,6 +197,12 @@ export function flameSeed(seed: number, index: number): number {
   return seed + index * FLAME_SEED_STEP;
 }
 
+/** The share of a source's kind's strength it casts under a night `level`: a doorway, a fire or a torch comes
+ *  on with the picture it shines from. */
+export function roomStrength({ kind, strength, room }: BodySource, seed: number, level: number): number {
+  return LIGHT_LOOKS[kind].comesOn === 'given' ? strength * litUp(seed, level, room) : strength;
+}
+
 /** A frame's lights over grow-only records, so refilling it allocates per new light, not per frame. */
 export class LightSiteList {
   private readonly list: LightSite[] = [];
@@ -205,11 +217,23 @@ export class LightSiteList {
     this.list.length = 0;
   }
 
-  /** What the body standing at `(x, y)` casts beside its own walls, drawn at `scale`. */
-  pushBody({ sources }: BodyLights, seed: number, x: number, y: number, scale: number): void {
-    sources.forEach(({ kind, x: dx, y: dy, spread, strength, colour }, i) => {
+  /** What the body standing at `(x, y)` casts beside its own walls under a night `level`, drawn at `scale`,
+   *  as far as `fade` leaves its lamps burning. */
+  pushBody(
+    { sources }: BodyLights,
+    seed: number,
+    level: number,
+    x: number,
+    y: number,
+    scale: number,
+    fade = 1,
+  ): void {
+    sources.forEach((source, i) => {
+      const { kind, spread, colour } = source;
+      const strength = roomStrength(source, seed, level) * fade;
+      if (strength === 0) return;
       const at = kind === 'flame' ? flameSeed(seed, i) : seed;
-      this.push(kind, at, x + dx * scale, y + dy * scale, spread * scale, strength, colour);
+      this.push(kind, at, x + source.x * scale, y + source.y * scale, spread * scale, strength, colour);
     });
   }
 

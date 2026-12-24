@@ -83,6 +83,11 @@ export class ObjectOpenings {
     }
   }
 
+  /** Hide the openings from a view drawn by day, or show them again. */
+  setVisible(visible: boolean): void {
+    for (const { openings } of this.lit.values()) openings.container.alpha = visible ? 1 : 0;
+  }
+
   clear(): void {
     this.begin();
     this.end();

@@ -32,6 +32,15 @@ describe('parseNightLights', () => {
     expect(() => parseNightLights(vehicle(7))).toThrow();
   });
 
+  it('takes a vehicle type once for each tribe with a body of its own, and once for the rest', () => {
+    const places = new Array(8).fill([0, -150]);
+    const vehicles = (...tribes: (number[] | undefined)[]) =>
+      parseNightLights({ ...file([]), vehicles: tribes.map((t) => ({ vehicleType: 3, tribes: t, places })) });
+    expect(vehicles(undefined, [2, 3], [4]).vehicleLanterns).toHaveLength(3);
+    expect(() => vehicles(undefined, undefined)).toThrow(/vehicle type 3 is listed twice/);
+    expect(() => vehicles([2, 3], [3])).toThrow(/of tribe 3 is listed twice/);
+  });
+
   it.each([
     ['another version', file([], 2)],
     [

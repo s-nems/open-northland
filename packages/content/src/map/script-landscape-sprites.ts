@@ -1,4 +1,10 @@
-import type { BrightnessField, ElevationField, FlamePoint, MapObjectSprite } from '@open-northland/render';
+import {
+  type BrightnessField,
+  type ElevationField,
+  type FlamePoint,
+  flamePoint,
+  type MapObjectSprite,
+} from '@open-northland/render';
 import type { MissionScript, ScriptLandscapePlacement } from '@open-northland/sim';
 import type { ContentIr } from '../ir/rows.js';
 import { loadMapObjects } from '../object-gfx/objects.js';
@@ -47,7 +53,8 @@ export async function loadScriptLandscapeSprites(
   for (const [index, sprite] of loaded.byPlacement) {
     const key = keys[index];
     if (key !== undefined) templates.set(key, sprite);
-    if (sprite.burns === true) flames.push({ x: sprite.x, y: sprite.y - (sprite.lift ?? 0) });
+    // A line of level 0 only clears its point.
+    if (sprite.burns === true && (levels[index] ?? 0) > 0) flames.push(flamePoint(sprite));
   }
   // Approximation: a one-shot stage the script places starts its clip on the map's first tick, as the
   // map's own do, so one placed later rests from the start.

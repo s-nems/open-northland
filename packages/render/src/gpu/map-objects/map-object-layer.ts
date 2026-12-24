@@ -235,6 +235,11 @@ export class MapObjectLayer {
     this.openings.end();
   }
 
+  /** Hide the lit openings from the views drawn by day, or show them again. */
+  showOpenings(shown: boolean): void {
+    this.openings.setVisible(shown);
+  }
+
   /** Leave the torches at `points`, where the map's script may yet stand a flame, unlit until it does. */
   awaitFlames(points: readonly FlamePoint[]): void {
     this.lights.awaitFlames(points);

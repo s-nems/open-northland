@@ -1,11 +1,12 @@
 import { FOG_STATE } from '@open-northland/sim';
 import { Container, Texture } from 'pixi.js';
-import { describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { LightSiteList } from '../../../src/data/lighting/light-sites.js';
 import { bodyLights } from '../../../src/data/lighting/night-openings.js';
 import { MapObjectLayer, type MapObjectSprite } from '../../../src/gpu/map-objects/index.js';
 import { SelectionSprite } from '../../../src/gpu/selection/sprite-effect.js';
 import { TextureCache } from '../../../src/gpu/textures/texture-cache.js';
+import { useOpaquePages } from '../../support/canvas.js';
 import { FRAME_0, FULL_NIGHT, WIDE } from './support.js';
 
 const FAR = { minX: 5000, minY: 5000, maxX: 6000, maxY: 6000 };
@@ -36,6 +37,19 @@ function drawn(object: MapObjectSprite) {
 }
 
 describe('ObjectOpenings', () => {
+  beforeEach(() => useOpaquePages());
+  afterEach(() => {
+    vi.restoreAllMocks();
+    vi.unstubAllGlobals();
+  });
+
+  it('stands the picture on its body, lifted and scaled as the body is', () => {
+    const { over } = drawn({ ...hut('door'), x: 40, y: 90, lift: 20, scale: 2 })(FULL_NIGHT);
+    const [picture] = over?.children ?? [];
+    expect([over?.x, over?.y]).toEqual([40, 70]);
+    expect([picture?.scale.x, picture?.alpha, picture?.width]).toEqual([2, 1, FRAME_0.width * 2]);
+  });
+
   it('lays the openings of a map house over its body, glows its walls and darkens it at daybreak', () => {
     const frame = drawn(hut('door'));
     const night = frame(FULL_NIGHT);

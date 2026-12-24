@@ -24,6 +24,8 @@ import type { LayerBuffer, ResolvedLayer } from './resolved-layer.js';
 const landscapeLayers = new WeakMap<BuildingLandscapeOverlayRef, Map<number, ResolvedLayer>>();
 /** A state overlay's bounds-exempt twin of its memoized record (see {@link layeredLayerFor}). */
 const overlayRecords = new WeakMap<ResolvedLayer, ResolvedLayer>();
+/** An open door's twin of its memoized record. */
+const doorRecords = new WeakMap<ResolvedLayer, ResolvedLayer>();
 /** An old body part's fading twin, for an upgrade site whose next-tier body is a construction stage. */
 const fadingRecords = new WeakMap<ResolvedLayer, ResolvedLayer>();
 /** A finished body's {@link ResolvedLayer.outlineOnly} twin. */
@@ -132,7 +134,7 @@ export function pushBuildingExtras(out: LayerBuffer, sheet: SpriteSheet, item: D
   const doorDraw = resolveBuildingDoorDraw(sheet.bindings.building, item);
   if (doorDraw !== null) {
     const resolved = layeredLayerFor(sheet, 'building', doorDraw);
-    if (resolved !== null) out.push(boundsExemptLayerFor(resolved));
+    if (resolved !== null) out.push(openDoorLayerFor(resolved));
   }
   const target = resolveUpgradeTargetDraw(sheet.bindings.building, item);
   if (target !== null) pushOutlineOnly(out, sheet, target);
@@ -175,6 +177,15 @@ function pushOutlineOnly(out: LayerBuffer, sheet: SpriteSheet, draw: BuildingDra
     outlineRecords.set(body, record);
   }
   out.push(record);
+}
+
+function openDoorLayerFor(of: ResolvedLayer): ResolvedLayer {
+  let record = doorRecords.get(of);
+  if (record === undefined) {
+    record = { ...of, boundsExempt: true, openDoor: true };
+    doorRecords.set(of, record);
+  }
+  return record;
 }
 
 function boundsExemptLayerFor(of: ResolvedLayer): ResolvedLayer {

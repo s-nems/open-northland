@@ -30,6 +30,8 @@ export interface BodySource {
   /** Half the longer side of what it surrounds, px: the light reaches its kind's radius past it. */
   readonly spread: number;
   readonly strength: number;
+  /** The {@link BodyLights.groups} index of the picture it shines from, which comes on with it; 0 for none. */
+  readonly room: number;
   /** In place of its kind's colour. */
   readonly colour?: number;
 }
@@ -48,9 +50,13 @@ export interface BodyLights {
  *  building kind's default atlas. */
 export type NightLightLookup = (layer: string | undefined, bob: number) => BodyLights | undefined;
 
-/** Where a vehicle of `vehicleType` turned to `facing` carries its lantern, `[x, y]` px from its draw
- *  anchor; undefined for one that carries none. */
-export type VehicleLanternLookup = (vehicleType: number, facing: number) => readonly number[] | undefined;
+/** Where a vehicle of `vehicleType` and `tribe` turned to `facing` carries its lantern, `[x, y]` px from its
+ *  draw anchor; undefined for one that carries none. */
+export type VehicleLanternLookup = (
+  vehicleType: number,
+  tribe: number | undefined,
+  facing: number,
+) => readonly number[] | undefined;
 
 /** How far the light of an opening reaches over the wall round it, body px. */
 export const WALL_REACH = 28;
@@ -125,34 +131,42 @@ function grouped(openings: readonly BodyOpening[], gap: number): OpeningGroup[] 
 }
 
 /** What openings of one `kind` cast together, one source however many outlines trace it. */
-function sourceOf(kind: SourceKind, { openings, bounds }: OpeningGroup): BodySource {
+function sourceOf(
+  kind: SourceKind,
+  { openings, bounds }: OpeningGroup,
+  rooms: readonly OpeningGroup[],
+): BodySource {
   const { left, top, width, height } = bounds;
   const strength = Math.max(...openings.map((opening) => opening.strength ?? 1));
-  const colour = openings[0]?.colour;
+  const [first] = openings;
+  const colour = first?.colour;
+  const room = rooms.findIndex((group) => group.openings.some((opening) => opening === first));
   return {
     kind,
     x: left + width / 2,
     y: kind === 'doorway' ? top + height : top + height / 2,
     spread: (kind === 'doorway' ? width : Math.max(width, height)) / 2,
     strength,
+    room: Math.max(0, room),
     ...(colour === undefined ? {} : { colour: Number.parseInt(colour.slice(1), HEX) }),
   };
 }
 
 export function bodyLights(openings: readonly NightOpening[]): BodyLights {
   const bounded = openings.map((opening) => ({ ...opening, bounds: boundsOf(opening.outline) }));
+  // A glow lights its body from outside, so its own picture shows whatever frame it plays.
+  const groups = grouped(
+    bounded.filter(({ kind }) => kind !== 'glow'),
+    WALL_REACH * 2,
+  );
   return {
     openings: bounded,
-    // A glow lights its body from outside, so its own picture shows whatever frame it plays.
-    groups: grouped(
-      bounded.filter(({ kind }) => kind !== 'glow'),
-      WALL_REACH * 2,
-    ),
+    groups,
     sources: SOURCE_KINDS.flatMap(([opening, source]) =>
       grouped(
         bounded.filter(({ kind }) => kind === opening),
         opening === 'glow' ? ALONE : SOURCE_JOIN_PX,
-      ).map((group) => sourceOf(source, group)),
+      ).map((group) => sourceOf(source, group, groups)),
     ),
     livedIn: bounded.some(({ kind }) => kind === 'window' || kind === 'door'),
   };

@@ -1,3 +1,4 @@
+import type { VehicleGraphics } from '@open-northland/data';
 import { describe, expect, it } from 'vitest';
 import type { ContentIr } from '../src/ir/rows.js';
 import { nightLightLookup, vehicleLanternLookup } from '../src/night-lights.js';
@@ -32,12 +33,32 @@ describe('nightLightLookup', () => {
 });
 
 describe('vehicleLanternLookup', () => {
+  const SHIP = 3;
+  const [VIKING, FRANK, EGYPT] = [1, 2, 5] as const;
+
   it('turns the places of the movement directions into the facings a vehicle draws in', () => {
-    const SHIP = 3;
     const EAST_FIRST: [number, number][] = [10, 11, 12, 13, 14, 15, 16, 17].map((x) => [x, -150]);
-    const lookup = vehicleLanternLookup({ vehicleLanterns: [{ vehicleType: SHIP, places: EAST_FIRST }] });
-    expect(lookup(SHIP, FACING.E)).toEqual([10, -150]);
-    expect(lookup(SHIP, FACING.W)).toEqual([13, -150]);
-    expect(lookup(SHIP + 1, FACING.E)).toBeUndefined();
+    const lookup = vehicleLanternLookup(
+      { vehicleLanterns: [{ vehicleType: SHIP, places: EAST_FIRST }] },
+      VIKING,
+    );
+    expect(lookup(SHIP, VIKING, FACING.E)).toEqual([10, -150]);
+    expect(lookup(SHIP, VIKING, FACING.W)).toEqual([13, -150]);
+    expect(lookup(SHIP + 1, VIKING, FACING.E)).toBeUndefined();
+  });
+
+  it("hangs it on a tribe's own ship, and on the base tribe's for a tribe that draws none", () => {
+    const row = (tribe: number) => ({ tribe, vehicleType: SHIP }) as VehicleGraphics;
+    const at = (x: number) => new Array<[number, number]>(8).fill([x, -150]);
+    const ir: ContentIr = {
+      vehicleGraphics: [row(VIKING), row(FRANK)],
+      vehicleLanterns: [
+        { vehicleType: SHIP, places: at(1) },
+        { vehicleType: SHIP, tribes: [FRANK], places: at(2) },
+      ],
+    };
+    const x = (tribe: number, baseTribe: number) =>
+      vehicleLanternLookup(ir, baseTribe)(SHIP, tribe, FACING.E)?.[0];
+    expect([x(VIKING, VIKING), x(FRANK, VIKING), x(EGYPT, VIKING), x(EGYPT, FRANK)]).toEqual([1, 2, 1, 2]);
   });
 });

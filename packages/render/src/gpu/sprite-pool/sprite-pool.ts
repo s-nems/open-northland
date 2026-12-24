@@ -104,10 +104,11 @@ import { SelectionEffects } from './selection-effects.js';
  * a fixed budget keeps its cost constant instead of a whole-pool spike. A death detaches immediately, so
  * the delay before its display object is freed (one full round-robin pass) is memory reclamation only.
  */
+const POOL_REAP_BUDGET = 32;
+
 /** The damage level a house's lamps are out at, one level after they start to fail: the first holes open
  *  through its walls between the two. */
 const LAMPS_OUT_DAMAGE_LEVEL = 3;
-const POOL_REAP_BUDGET = 32;
 
 const NO_REFS: ReadonlySet<number> = new Set();
 const NO_CHIMNEY_HOUSES: readonly ChimneyHouse[] = [];
@@ -434,30 +435,36 @@ export class SpritePool {
   }
 
   /** A finished house glows low on its walls and spills light round its foot. The openings marked on its
-   *  body shine through the glow. */
+   *  body shine through the glow, each group from its own point of the dusk. */
   private lightHouse(pe: PooledEntity, item: DrawItem, level: number, out: LightSiteList): void {
-    const on = lightOn('building', item.ref, level);
-    if (on <= 0) return;
-    this.nightBearers.mark(pe, on * HOUSE_GLOW, true);
+    // The lamps go out as holes open in the walls they shine through.
+    const burning = clamp01(LAMPS_OUT_DAMAGE_LEVEL - damageLevel(item.hpFrac ?? 1));
+    if (burning === 0) return;
     const { x, y } = pe.container.position;
-    out.push('building', item.ref, x, y);
+    const on = lightOn('building', item.ref, level) * burning;
+    if (on > 0) {
+      this.nightBearers.mark(pe, on * HOUSE_GLOW, true);
+      out.push('building', item.ref, x, y, 0, burning);
+    }
     const houses = this.sheet?.bindings.building;
     if (pe.paletted || houses === undefined || !standsFinished(item)) return;
     const body = resolveBuildingDraw(houses, item);
     const lights = this.sheet?.nightLights?.(body.layer, body.bob);
     if (lights === undefined) return;
-    // The lamps go out as holes open in the walls they shine through.
-    const burning = clamp01(LAMPS_OUT_DAMAGE_LEVEL - damageLevel(item.hpFrac ?? 1));
-    if (burning === 0) return;
     const scale = this.litOpenings.show(pe, lights, item.ref, level, burning);
-    if (scale !== undefined) out.pushBody(lights, item.ref, x, y, scale);
+    if (scale !== undefined) out.pushBody(lights, item.ref, level, x, y, scale, burning);
+  }
+
+  /** Hide the lit openings from the views drawn by day, or show them again. */
+  showOpenings(shown: boolean): void {
+    this.litOpenings.setVisible(shown);
   }
 
   /** A ship carries a lantern, which leans with its mast. */
   private hangLantern(pe: PooledEntity, item: DrawItem, out: LightSiteList): void {
     const ship = this.drawsAsHull(pe) ? pe.sprites[0] : undefined;
     if (!(ship instanceof PalettedSprite)) return;
-    const place = this.sheet?.vehicleLanterns?.(item.typeId ?? 0, item.facing ?? 0);
+    const place = this.sheet?.vehicleLanterns?.(item.typeId ?? 0, item.tribe, item.facing ?? 0);
     if (place === undefined) return;
     const [x = 0, y = 0] = place;
     const { drawX, drawY } = pe.motion;

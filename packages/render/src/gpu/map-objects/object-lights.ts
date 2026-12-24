@@ -1,4 +1,4 @@
-import { flameSeed, LIGHT_LOOKS, type LightSiteList } from '../../data/lighting/light-sites.js';
+import { flameSeed, LIGHT_LOOKS, type LightSiteList, roomStrength } from '../../data/lighting/light-sites.js';
 import { type BodyLights, bodyLights } from '../../data/lighting/night-openings.js';
 import { screenToCell, type Viewport } from '../../data/projection/index.js';
 import type { MapObjectSprite } from './map-object-sprite.js';
@@ -37,7 +37,8 @@ interface Burning {
   flames: number;
 }
 
-function flameOf({ x, y, lift = 0 }: MapObjectSprite): FlamePoint {
+/** Where the flame of a burning object stands. */
+export function flamePoint({ x, y, lift = 0 }: MapObjectSprite): FlamePoint {
   return { x, y: y - lift };
 }
 
@@ -57,7 +58,7 @@ export class ObjectLightIndex {
 
   add(obj: MapObjectSprite): void {
     if (obj.burns === true) {
-      this.flames.set(obj, flameOf(obj));
+      this.flames.set(obj, flamePoint(obj));
       this.flameChanges++;
     }
     if (obj.light === undefined) return;
@@ -117,9 +118,9 @@ export class ObjectLightIndex {
           const y = obj.y - (obj.lift ?? 0);
           if (light === 'fire') out.push('fire', seed, obj.x, y);
           if (light === undefined || light === 'fire' || !openings.show(obj, light, seed, level)) continue;
-          out.pushBody(light, seed, obj.x, y, obj.scale);
+          out.pushBody(light, seed, level, obj.x, y, obj.scale);
           if (light.livedIn) out.push('building', seed, obj.x, y);
-          else lightUnderFlames(obj, light, seed, y, out);
+          else lightUnderFlames(obj, light, seed, level, y, out);
         }
       }
     }
@@ -136,7 +137,7 @@ export class ObjectLightIndex {
 
   /** `light` without the flames a placed or an awaited one burns in; undefined when nothing is left. */
   private withoutBurning(light: BodyLights, obj: MapObjectSprite): BodyLights | undefined {
-    const { x, y } = flameOf(obj);
+    const { x, y } = flamePoint(obj);
     const own = light.openings.filter(({ kind, bounds }) => {
       if (kind !== 'fire') return true;
       const flameX = x + (bounds.left + bounds.width / 2) * obj.scale;
@@ -179,6 +180,7 @@ function lightUnderFlames(
   obj: MapObjectSprite,
   { sources }: BodyLights,
   seed: number,
+  level: number,
   y: number,
   out: LightSiteList,
 ): void {
@@ -189,6 +191,7 @@ function lightUnderFlames(
     if (flame.kind !== 'flame') return;
     const under = Math.min(flame.y + TORCH_HEIGHT_PX, foot);
     const x = obj.x + flame.x * obj.scale;
-    out.push('torch', flameSeed(seed, i), x, y + under * obj.scale, 0, flame.strength);
+    const strength = roomStrength(flame, seed, level);
+    out.push('torch', flameSeed(seed, i), x, y + under * obj.scale, 0, strength);
   });
 }

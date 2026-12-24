@@ -907,6 +907,9 @@ export class WorldRenderer {
     );
     this.offscreen.render(this.sceneLight.composite());
     this.groundWaves.suspend(true);
+    // The insets draw the world by day, when its lamps are out.
+    const byDay = this.portrait.shown || this.mapViews.shown;
+    if (byDay) this.showOpenings(false);
     this.portrait.draw(camera, {
       toInset: (cam, iw, ih) => {
         const framed = cameraViewport(cam, iw, ih);
@@ -970,8 +973,14 @@ export class WorldRenderer {
         backdrop: this.terrain.groundColour(),
       },
     );
+    if (byDay) this.showOpenings(true);
     gpuTimer?.end();
     this.groundWaves.suspend(false);
+  }
+
+  private showOpenings(shown: boolean): void {
+    this.pool.showOpenings(shown);
+    this.mapObjects.showOpenings(shown);
   }
 
   /** The views a window shows this frame (the briefing's map pictures), drawn after the main render;

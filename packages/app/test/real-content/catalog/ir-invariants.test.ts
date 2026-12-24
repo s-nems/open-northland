@@ -428,13 +428,16 @@ describe.runIf(hasRealIr())('real IR invariants', () => {
       expect(drawn.has(`${row.bmd}:${row.bobId}`), `${row.bmd} ${row.bobId}`).toBe(true);
   });
 
-  it('marks night lights only on bob sets a building or a map object draws', () => {
+  it('marks night lights only on bodies a building or a map object draws', () => {
     const ir = rawIrUnderTest() as ContentIr;
     const drawn = new Set([
-      ...(ir.buildingBobs ?? []).map(({ bmd }) => bmd),
-      ...(ir.landscapeGfx ?? []).map(({ bmd }) => bmd),
+      ...(ir.buildingBobs ?? []).map(({ bmd, bobId }) => `${bmd}:${bobId}`),
+      ...(ir.landscapeGfx ?? []).flatMap(({ bmd, frames }) =>
+        (frames ?? []).flatMap(({ bobIds }) => bobIds.map((bobId) => `${bmd}:${bobId}`)),
+      ),
     ]);
-    for (const { bmd, bobId } of ir.nightLights ?? []) expect(drawn.has(bmd), `${bmd} ${bobId}`).toBe(true);
+    for (const { bmd, bobId, openings } of ir.nightLights ?? [])
+      if (openings.length > 0) expect(drawn.has(`${bmd}:${bobId}`), `${bmd} ${bobId}`).toBe(true);
   });
 });
 
