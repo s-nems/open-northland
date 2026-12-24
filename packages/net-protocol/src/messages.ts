@@ -208,7 +208,9 @@ interface SaidLine {
 }
 
 /** One line of the hall's chat, which everyone outside a room shares, on all the official relays alike. */
-export interface HallChatLine extends SaidLine {
+export interface HallChatLine extends Omit<SaidLine, 'from'> {
+  /** The nick the speaker had; null for the name of an account that has been deleted. */
+  readonly from: string | null;
   /** The official relay the line was said on, such as `eu`; absent on a line said on this one. */
   readonly relay?: string;
 }

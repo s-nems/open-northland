@@ -28,7 +28,14 @@ const MAX_LOGGED_REASONS = 8;
 /** What the sync does with the relay. */
 export type SyncedRelay = Pick<
   Relay,
-  'hallOccupied' | 'rankedRooms' | 'showRemoteRooms' | 'hearHall' | 'ownHallLines' | 'rankedPointsMoved'
+  | 'hallOccupied'
+  | 'rankedRooms'
+  | 'showRemoteRooms'
+  | 'hearHall'
+  | 'ownHallLines'
+  | 'hallAccounts'
+  | 'learnNames'
+  | 'rankedPointsMoved'
 >;
 
 export interface SyncOptions {
@@ -84,7 +91,8 @@ export class Sync {
     return this.answeredAt !== null && this.now - this.answeredAt < UNREACHABLE_AFTER_MS;
   }
 
-  /** A line was said in the hall here. What the server missed for long is no news any more. */
+  /** A line was said in the hall here, or is known to be an account's by now. What the server missed for long
+   *  is no news any more. */
   said(line: OfficialChatLine): void {
     this.unsent.set(line.id, line);
     const [oldest] = this.unsent.keys();
@@ -114,7 +122,8 @@ export class Sync {
     const told = [...this.unsent.values()].slice(0, MAX_SYNC_CHAT_LINES);
     const chat = told.map((line) => ({ ...line, at: api.onServerClock(line.at) }));
     const rooms = relay().rankedRooms().filter(isOfficial).slice(0, MAX_OFFICIAL_ROOMS);
-    const request: OfficialSyncRequest = { cursor: this.cursor, chat, rooms, live: live() };
+    const accounts = relay().hallAccounts();
+    const request: OfficialSyncRequest = { cursor: this.cursor, chat, accounts, rooms, live: live() };
     const answer = await api.ask('POST', OFFICIAL_ROUTES.sync, request, parseSyncAnswer);
     if (!answer.ok) {
       this.failed(answer.reason);
@@ -127,7 +136,7 @@ export class Sync {
     this.answered();
   }
 
-  private take({ settings, season, ticketKey, rooms, chat, cursor }: OfficialSyncAnswer): void {
+  private take({ settings, season, ticketKey, rooms, chat, names, cursor }: OfficialSyncAnswer): void {
     const { api, relay, relayId } = this.options;
     this.options.ticketKey(ticketKey);
     this.cursor = cursor;
@@ -137,6 +146,7 @@ export class Sync {
       relay().rankedPointsMoved();
     }
     relay().showRemoteRooms(rooms.filter((room) => room.relay !== relayId));
+    relay().learnNames(names);
     relay().hearHall(
       chat.filter((line) => line.relay !== relayId).map((line) => ({ ...line, at: api.onOwnClock(line.at) })),
     );
@@ -155,11 +165,14 @@ export class Sync {
     });
   }
 
-  /** The server has these lines. A new run of it has no others, so it gets again what the hall kept. */
+  /** The server has these lines, but not what became of them since. A new run of it has no others, so it gets
+   *  again what the hall kept. */
   private sent(lines: readonly OfficialChatLine[], run: string): void {
-    if (run !== this.run) for (const line of this.options.relay().ownHallLines()) this.said(line);
+    for (const line of lines) if (this.unsent.get(line.id) === line) this.unsent.delete(line.id);
+    if (run === this.run) return;
     this.run = run;
-    for (const { id } of lines) this.unsent.delete(id);
+    const has = new Set(lines.map(({ id }) => id));
+    for (const line of this.options.relay().ownHallLines()) if (!has.has(line.id)) this.said(line);
   }
 
   private answered(): void {

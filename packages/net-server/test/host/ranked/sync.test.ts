@@ -1,5 +1,6 @@
 import type {
   OfficialChatLine,
+  OfficialName,
   OfficialRoom,
   OfficialSyncAnswer,
   OfficialSyncRequest,
@@ -44,6 +45,11 @@ describe('the sync with the accounts server', () => {
     },
     own: [] as OfficialChatLine[],
     ownHallLines: () => relay.own,
+    hallAccounts: () => ['ania'],
+    named: [] as readonly OfficialName[],
+    learnNames: (names: readonly OfficialName[]) => {
+      relay.named = names;
+    },
   };
   let requests: OfficialSyncRequest[];
   let answer: OfficialSyncAnswer | null;
@@ -53,7 +59,7 @@ describe('the sync with the accounts server', () => {
   const events: string[] = [];
 
   beforeEach(() => {
-    Object.assign(relay, { hallOccupied: false, rooms: [], shown: [], heard: [], own: [] });
+    Object.assign(relay, { hallOccupied: false, rooms: [], shown: [], heard: [], own: [], named: [] });
     requests = [];
     answer = {
       settings: RANKED_SETTINGS,
@@ -61,6 +67,7 @@ describe('the sync with the accounts server', () => {
       ticketKey: TICKET_KEY,
       rooms: [],
       chat: [],
+      names: [],
       run: 'run-1',
       cursor: 'c1',
     };
@@ -193,6 +200,25 @@ describe('the sync with the accounts server', () => {
     sync.said(line('new'));
     await pass(3 * SYNC_BUSY_MS);
     expect(brought()).toEqual(['new', 'kept', 'also kept']);
+  });
+
+  it('asks at every sync what the accounts in the hall are called', async () => {
+    answer = answer && { ...answer, names: [{ account: 'ania', name: null }] };
+    await pass(1000);
+    expect(requests[0]?.accounts).toEqual(['ania']);
+    expect(relay.named).toEqual([{ account: 'ania', name: null }]);
+  });
+
+  it('brings a line again that changed while it was on its way', async () => {
+    relay.hallOccupied = true;
+    await pass(1000);
+    sync.said(line('one'));
+    now += SYNC_BUSY_MS;
+    sync.poll(now);
+    sync.said({ ...line('one'), account: 'ania' });
+    await pass(2 * SYNC_BUSY_MS);
+    const brought = requests.flatMap(({ chat }) => chat.map(({ account }) => account));
+    expect(brought).toEqual([undefined, 'ania']);
   });
 
   it('sends and takes lines by the server’s clock, and shows them by its own', async () => {

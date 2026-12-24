@@ -164,7 +164,7 @@ export class RelayLink {
 
   private async sync(
     relay: OfficialRelay,
-    { rooms, chat, cursor, live }: ReturnType<typeof parseSyncRequest>,
+    { rooms, chat, accounts, cursor, live }: ReturnType<typeof parseSyncRequest>,
   ): Promise<OfficialSyncAnswer> {
     const { ranked, exchange, notices, ticketKey } = this.options;
     exchange.take(relay, { rooms, chat });
@@ -178,6 +178,10 @@ export class RelayLink {
       ticketKey,
       rooms: exchange.roomsFor(relay),
       ...exchange.linesFor(relay, cursor),
+      names: accounts.flatMap((account) => {
+        const name = ranked.players.name(account);
+        return name === undefined ? [] : [{ account, name }];
+      }),
     };
   }
 

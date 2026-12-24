@@ -1,4 +1,4 @@
-import { randomBytes } from 'node:crypto';
+import { createHash, randomBytes } from 'node:crypto';
 import {
   type AccountId,
   Allowance,
@@ -10,6 +10,7 @@ import {
   MAX_CLIENT_MESSAGE_BYTES,
   MAX_REASON_LENGTH,
   type OfficialChatLine,
+  type OfficialName,
   type OfficialStakesAnswer,
   type OnlinePlayer,
   type PlayerFlag,
@@ -25,10 +26,10 @@ import {
   withFlag,
 } from '@open-northland/net-protocol';
 import { saveOrdersRequestId } from './game/save-orders.js';
-import { HALL_CHAT_BURST, HALL_CHAT_REFILL_MS, Hall, shown } from './hall/hall.js';
+import { HALL_CHAT_BURST, HALL_CHAT_REFILL_MS, Hall, shown, type Visitor } from './hall/hall.js';
 import type { HallRecord } from './hall/record.js';
 import { createMember, type Member, type Refusal } from './member.js';
-import { uniqueNick } from './nick.js';
+import { sameNick, uniqueNick } from './nick.js';
 import { RankedDesk, type RankedOpening } from './ranked/desk.js';
 import type { RankedHost, RankedSettlement } from './ranked/host.js';
 import type { RankedEntry, RankedRematch } from './ranked/lobby.js';
@@ -66,7 +67,8 @@ export interface RelayOptions {
   readonly hall?: HallRecord | null;
   /** The hall has something new for the host to keep; `hallRecord` reads it. */
   readonly hallChanged?: () => void;
-  /** A line was said in the hall here, for the host to take to the other official relays. */
+  /** A line was said in the hall here, or its speaker proved the account it was said under, for the host to
+   *  take to the other official relays. */
   readonly hallSaid?: (line: OfficialChatLine) => void;
   /** What ranked play needs of the host; a relay without it takes no ranked room. */
   readonly ranked?: RankedHost | null;
@@ -97,6 +99,8 @@ export const JOIN_PASSWORD_REFILL_MS = 5000;
 /** One connection as the relay sees it. Identity arrives with `hello`; before it, nothing else may. */
 class Client {
   token: string | null = null;
+  /** What the hall knows the token by: a digest, as it goes to the host's disk. */
+  by = '';
   /** The nick `welcome` last named: unique among the connected on `hello`, then the room's. */
   nick = '';
   /** The nick the player asked for, and whether the client goes by its account's name instead, which a
@@ -228,9 +232,9 @@ export class Relay {
   /** The hall as the host should keep it across a restart. */
   hallRecord(): HallRecord {
     const now = this.now();
-    const stayed: string[] = [];
+    const stayed: Visitor[] = [];
     for (const client of this.clients) {
-      if (client.token !== null && now - client.onlineSince >= SEEN_AFTER_MS) stayed.push(client.nick);
+      if (client.token !== null && now - client.onlineSince >= SEEN_AFTER_MS) stayed.push(visitorOf(client));
     }
     return this.hall.record(stayed, this.wallClock());
   }
@@ -281,8 +285,31 @@ export class Relay {
   hearHall(lines: readonly RemoteChatLine[]): void {
     const fresh = this.hall.hear(lines);
     if (fresh !== null) this.sayInHall(fresh);
-    // The next poll greets everybody as an arrival, with the whole chat.
-    else for (const client of this.clients) client.hallSynced = false;
+    else this.replayHall();
+  }
+
+  /** The accounts whose names the hall here holds. */
+  hallAccounts(): readonly AccountId[] {
+    return this.hall.accounts();
+  }
+
+  /** What accounts are called today, the answer to `hallAccounts`. Whoever goes by the old name of its account
+   *  goes by the new one from now on. */
+  learnNames(names: readonly OfficialName[]): void {
+    const { chat, players } = this.hall.learn(names);
+    if (chat) this.replayHall();
+    for (const client of this.clients) {
+      const renamed = players.get(client.by);
+      if (renamed === undefined || !sameNick(client.chosenNick, renamed.was)) continue;
+      client.chosenNick = renamed.name;
+      // A room keeps its members' nicks.
+      if (client.room === null) this.goByChosenNick(client);
+    }
+  }
+
+  /** The next poll greets everybody as an arrival, with the whole chat. */
+  private replayHall(): void {
+    for (const client of this.clients) client.hallSynced = false;
   }
 
   /** The kept lines said in the hall here, oldest first. */
@@ -316,7 +343,7 @@ export class Relay {
     }
     if (this.byToken.get(client.token) === client) this.byToken.delete(client.token);
     const now = this.now();
-    if (now - client.onlineSince >= SEEN_AFTER_MS) this.hall.saw(client.nick, this.wallClock());
+    if (now - client.onlineSince >= SEEN_AFTER_MS) this.hall.saw(visitorOf(client), this.wallClock());
     const { room, member } = client;
     if (room !== null && member !== null) {
       member.receivingBytes = 0;
@@ -670,6 +697,7 @@ export class Relay {
       previous.connection.close('replaced');
     }
     client.token = message.token;
+    client.by = createHash('sha256').update(message.token).digest('base64url');
     client.chosenNick = message.nick;
     this.byToken.set(message.token, client);
     const room = this.roomOfToken.get(message.token);
@@ -732,7 +760,7 @@ export class Relay {
         if (client.room !== null) return { code: 'alreadyInRoom' };
         const now = this.now();
         if (!client.chatAllowance.take(now)) return { code: 'retryTooSoon' };
-        const line = this.hall.say(client.nick, message.text, this.wallClock(), client.flag);
+        const line = this.hall.say(client.by, client.nick, message.text, this.wallClock(), client.flag);
         this.sayInHall([shown(line)]);
         this.hallSaid(line);
         return null;
@@ -908,6 +936,10 @@ export class Relay {
   private takeChosenNick(client: Client): void {
     if (!client.namedByAccount) return;
     client.namedByAccount = false;
+    this.goByChosenNick(client);
+  }
+
+  private goByChosenNick(client: Client): void {
     const nick = this.freeNick(client, client.chosenNick);
     if (nick === client.nick) return;
     client.nick = nick;
@@ -967,6 +999,10 @@ export class Relay {
     client.member = member;
     client.namedByAccount = room.ranked !== null;
     client.hallSynced = false;
+    const standing = room.ranked?.standingOf(member) ?? null;
+    if (standing !== null) {
+      for (const line of this.hall.prove(client.by, standing.account, standing.name)) this.hallSaid(line);
+    }
     this.roomOfToken.set(member.token, room);
     this.farewells.delete(member.token);
     this.retimeRoom(room);
@@ -1044,6 +1080,10 @@ export class Relay {
     client.connection.close(reason.code);
     this.disconnect(client, { cause: reason.code });
   }
+}
+
+function visitorOf({ by, nick, namedByAccount }: Client): Visitor {
+  return { by, nick: namedByAccount ? null : nick };
 }
 
 /** The allowance `address` already shares, or `own` as its first. */

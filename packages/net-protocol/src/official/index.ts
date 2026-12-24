@@ -1,3 +1,4 @@
+export { parseRankedId } from '../parse/ranked.js';
 export { parseRelayId } from '../parse/room.js';
 export * from './bodies.js';
 export * from './link.js';

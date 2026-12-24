@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  MAX_HALL_ACCOUNTS,
   MAX_OFFICIAL_ROOMS,
   MAX_SYNC_CHAT_LINES,
   OFFICIAL_ROUTES,
@@ -43,7 +44,8 @@ const room: OfficialRoom = {
 const line = { id: 'l1', from: 'Ann', flag: 'PL', text: 'anyone?', at: TIME };
 const syncRequest: OfficialSyncRequest = {
   rooms: [room],
-  chat: [line],
+  chat: [line, { ...line, id: 'l2', account: ANN }],
+  accounts: [ANN, BEA],
   cursor: 'b1:7',
   live: ['m1'],
 };
@@ -60,7 +62,14 @@ const syncAnswer: OfficialSyncAnswer = {
   season: { id: 1, name: 'First' },
   ticketKey: 'A'.repeat(43),
   rooms: [{ relay: 'na', url: 'wss://na.example', room }],
-  chat: [{ ...line, relay: 'na' }],
+  chat: [
+    { ...line, relay: 'na' },
+    { id: 'l2', from: null, text: 'hello', at: TIME, relay: 'na' },
+  ],
+  names: [
+    { account: ANN, name: 'Ann' },
+    { account: BEA, name: null },
+  ],
   run: 'run-1',
   cursor: 'b1:8',
 };
@@ -145,6 +154,13 @@ describe('the official link', () => {
       [parseSyncRequest, { ...syncRequest, chat: [{ from: 'Ann', text: 'no id', at: TIME }] }],
       [parseSyncAnswer, { ...syncAnswer, chat: [line] }],
       [parseSyncAnswer, { ...syncAnswer, run: '' }],
+      [parseSyncRequest, { ...syncRequest, chat: [{ ...line, account: 'a b' }] }],
+      [parseSyncRequest, { ...syncRequest, chat: [{ ...line, from: null, account: ANN }] }],
+      [parseSyncRequest, { ...syncRequest, accounts: Array(MAX_HALL_ACCOUNTS + 1).fill(ANN) }],
+      [parseSyncRequest, { ...syncRequest, accounts: ['../ann'] }],
+      [parseSyncAnswer, { ...syncAnswer, names: Array(MAX_HALL_ACCOUNTS + 1).fill(syncAnswer.names[0]) }],
+      [parseSyncAnswer, { ...syncAnswer, names: [{ account: ANN }] }],
+      [parseSyncAnswer, { ...syncAnswer, names: [{ account: ANN, name: 'two\nlines' }] }],
       [parseSyncAnswer, { ...syncAnswer, ticketKey: 'short' }],
       [parseSyncAnswer, { ...syncAnswer, settings: { ...syncAnswer.settings, pool: [] } }],
       [parseStakesRequest, { accounts: [ANN, ANN] }],

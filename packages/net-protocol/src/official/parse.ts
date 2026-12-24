@@ -15,7 +15,7 @@ import {
 import { parsePeace, parseRelayId, parseRemoteRoom, parseRoomSummary } from '../parse/room.js';
 import { parseSeatIndex, parseTribe } from '../parse/seats.js';
 import { parseHallChatLine } from '../parse/server.js';
-import { asTimestamp, parseLine } from '../parse/text.js';
+import { asTimestamp, parseLine, parseNick } from '../parse/text.js';
 import { parseStateHash } from '../parse/wire.js';
 import {
   asArray,
@@ -29,6 +29,7 @@ import {
   keysOf,
 } from '../untrusted.js';
 import {
+  MAX_HALL_ACCOUNTS,
   MAX_LIVE_MATCHES,
   MAX_OFFICIAL_ROOMS,
   MAX_SEASON_NAME_LENGTH,
@@ -40,6 +41,7 @@ import {
   type OfficialMatchPlayer,
   type OfficialMatchResult,
   type OfficialMatchStart,
+  type OfficialName,
   type OfficialOutcome,
   type OfficialResultAnswer,
   type OfficialRoom,
@@ -70,6 +72,7 @@ export function parseSyncRequest(value: unknown): OfficialSyncRequest {
   return {
     rooms: list(raw.rooms, 'sync.rooms', MAX_OFFICIAL_ROOMS, parseOfficialRoom),
     chat: list(raw.chat, 'sync.chat', MAX_SYNC_CHAT_LINES, parseOfficialChatLine),
+    accounts: list(raw.accounts, 'sync.accounts', MAX_HALL_ACCOUNTS, parseRankedId),
     cursor: raw.cursor === null ? null : parseCursor(raw.cursor, 'sync.cursor'),
     live: list(raw.live, 'sync.live', MAX_LIVE_MATCHES, parseRankedId),
   };
@@ -86,6 +89,7 @@ export function parseSyncAnswer(value: unknown): OfficialSyncAnswer {
       ...parseOfficialChatLine(entry, at),
       relay: parseRelayId(asRecord(entry, at).relay, `${at}.relay`),
     })),
+    names: list(raw.names, 'sync.names', MAX_HALL_ACCOUNTS, parseName),
     run: parseRankedId(raw.run, 'sync.run'),
     cursor: parseCursor(raw.cursor, 'sync.cursor'),
   };
@@ -148,7 +152,21 @@ export function parseResultAnswer(value: unknown): OfficialResultAnswer {
 export function parseOfficialChatLine(value: unknown, at: string): OfficialChatLine {
   const raw = asRecord(value, at);
   const { relay: _relay, ...line } = parseHallChatLine(raw, at);
-  return { id: parseRankedId(raw.id, `${at}.id`), ...line };
+  if (line.from === null && raw.account !== undefined)
+    throw new Error(`${at}.account: a deleted account is not named`);
+  return {
+    id: parseRankedId(raw.id, `${at}.id`),
+    ...line,
+    ...(raw.account === undefined ? {} : { account: parseRankedId(raw.account, `${at}.account`) }),
+  };
+}
+
+function parseName(value: unknown, at: string): OfficialName {
+  const raw = asRecord(value, at);
+  return {
+    account: parseRankedId(raw.account, `${at}.account`),
+    name: raw.name === null ? null : parseNick(raw.name, `${at}.name`),
+  };
 }
 
 function parseOfficialRoom(value: unknown, at: string): OfficialRoom {

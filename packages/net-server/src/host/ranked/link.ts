@@ -36,6 +36,8 @@ export type LinkedRelay = Pick<
   | 'showRemoteRooms'
   | 'hearHall'
   | 'ownHallLines'
+  | 'hallAccounts'
+  | 'learnNames'
   | 'rankedPointsMoved'
   | 'rankedStakes'
   | 'rankedResult'

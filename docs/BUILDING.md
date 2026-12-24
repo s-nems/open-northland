@@ -170,7 +170,8 @@ compiled relay, protocol and `ws`, with no simulation or game content.
 Rooms exist only in memory: restarting ends all matches. Without `RELAY_HALL_FILE` the server chat and
 the recently seen list start empty after each restart too; with it, the relay writes the file at most
 every ten seconds after a change and once more on a clean stop, and moves a file it cannot read aside
-to `<file>.rejected`. `docker logs -f <container>` shows JSON
+to `<file>.rejected`. Delete that one once you have looked at it: names of
+[deleted accounts](NETWORK.md#names-in-the-hall) go from the file in use alone. `docker logs -f <container>` shows JSON
 room events, disconnects, desyncs and durations. While clients are connected, a status line reports
 counts every five minutes. The operator supplies TLS and deployment configuration.
 

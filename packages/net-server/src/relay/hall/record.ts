@@ -1,7 +1,9 @@
 import {
+  type AccountId,
   type OfficialChatLine,
   parseNick,
   parseOfficialChatLine,
+  parseRankedId,
   parseRelayId,
   type RecentPlayer,
 } from '@open-northland/net-protocol';
@@ -13,14 +15,25 @@ export const HALL_RECORD_VERSION = 2;
 export interface KeptLine extends OfficialChatLine {
   /** The official relay it was said on; absent for this one. */
   readonly relay?: string;
+  /** The `by` of its speaker on a line said here, until the account it was said under is deleted. */
+  readonly by?: string;
 }
 
-/** What the hall keeps across a relay restart: its chat, the other relays' lines included, and when each
- *  nick was last seen. */
+/** Somebody who was here. */
+export interface KeptVisit extends RecentPlayer {
+  /** A digest of the player's token: who proves an account later is known by it as the speaker of earlier
+   *  lines. Never sent out. */
+  readonly by: string;
+  /** The account `nick` is the name of; absent for a mere nick. */
+  readonly account?: AccountId;
+}
+
+/** What the hall keeps across a relay restart: its chat, the other relays' lines included, and who was last
+ *  seen when. */
 export interface HallRecord {
   readonly version: typeof HALL_RECORD_VERSION;
   readonly chat: readonly KeptLine[];
-  readonly seen: readonly RecentPlayer[];
+  readonly seen: readonly KeptVisit[];
 }
 
 /** A record as the host read it from disk; it passes the wire's own text rules, since every line goes
@@ -37,12 +50,18 @@ export function parseHallRecord(value: unknown): HallRecord {
       return {
         ...parseOfficialChatLine(line, at),
         ...(line.relay === undefined ? {} : { relay: parseRelayId(line.relay, `${at}.relay`) }),
+        ...(line.by === undefined ? {} : { by: parseRankedId(line.by, `${at}.by`) }),
       };
     }),
-    seen: list(raw.seen, 'seen').map((entry, i) => ({
-      nick: parseNick(entry.nick, `seen[${i}].nick`),
-      at: timestamp(entry.at, `seen[${i}].at`),
-    })),
+    seen: list(raw.seen, 'seen').map((entry, i) => {
+      const at = `seen[${i}]`;
+      return {
+        nick: parseNick(entry.nick, `${at}.nick`),
+        at: timestamp(entry.at, `${at}.at`),
+        by: parseRankedId(entry.by, `${at}.by`),
+        ...(entry.account === undefined ? {} : { account: parseRankedId(entry.account, `${at}.account`) }),
+      };
+    }),
   };
 }
 

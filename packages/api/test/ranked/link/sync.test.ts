@@ -104,6 +104,31 @@ describe('what a sync brings', () => {
     }
   });
 
+  it('tells what accounts are called today, and gives every line under that name', async () => {
+    const { eu, na, accounts } = server;
+    const [ann, bea] = [server.join('Ann'), server.join('Beatrice')];
+    const of = (text: string, from: string, account: string) => ({ ...line(text), from, account });
+    const nick = { ...line('nick'), from: 'Beatrice' };
+    await eu.sync({ chat: [of('one', 'ann', ann), of('two', 'Beatrice', bea), nick] });
+    accounts.rename(ann, 'Celia');
+    accounts.erase(bea);
+    const { chat, names, cursor } = heard(await na.sync({ accounts: [ann, bea, 'nobody'] }));
+    expect(chat).toEqual([
+      { ...of('one', 'Celia', ann), relay: 'eu' },
+      { id: 'id-two', from: null, text: 'two', at: 5, relay: 'eu' },
+      { ...nick, relay: 'eu' },
+    ]);
+    expect(names).toEqual([
+      { account: ann, name: 'Celia' },
+      { account: bea, name: null },
+    ]);
+    // The speaker of the third one proved an account since.
+    await eu.sync({ chat: [{ ...nick, account: bea }] });
+    expect(heard(await na.sync({ cursor })).chat).toEqual([
+      { id: 'id-nick', from: null, text: 'nick', at: 5, relay: 'eu' },
+    ]);
+  });
+
   it('bounds the lines it keeps and what one relay may add', async () => {
     const { eu, na } = server;
     const bring = async (from: number, count: number): Promise<void> => {

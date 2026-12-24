@@ -150,6 +150,16 @@ describe('an official relay', () => {
     expect(a.of('hallChat')).toEqual([]);
   });
 
+  it('learns from the accounts server that an account in its hall is gone', async () => {
+    const { a } = pairedRoom({}, s);
+    a.send({ kind: 'leaveRoom' });
+    a.send({ kind: 'hallChat', text: 'hej' });
+    await until(() => expect(server.syncs.at(-1)?.accounts).toContain('account-ania'));
+    server.sync = { ...server.sync, names: [{ account: 'account-ania', name: null }] };
+    await until(() => expect(a.last('hallChatHistory')?.lines).toMatchObject([{ from: null, text: 'hej' }]));
+    await until(() => expect(server.syncs.at(-1)?.accounts).toEqual(['account-bjorn']));
+  });
+
   it('runs inside the relay host, which leaves nothing open when it stops', async () => {
     server.relayKey = null;
     // The host reads the real clock, not the stage's.

@@ -516,7 +516,8 @@ before it answers, and frees the name. The bare id stays for the matches that na
 ranked matches go in three steps, as the game tells before the deletion: from public replays at once, from the
 [stored recordings](#recordings-and-replays) after 30 days, though not before the match is decided, and from backups
 when the operator drops those, of which the server knows nothing. A relay keeps its own copy of a recording for a day after this
-server took it. What the opponent wrote stays, also where it names the player.
+server took it. What the opponent wrote stays, also where it names the player. The relays' shared chat keeps what
+was said under the account's name for its two weeks, but [without the name](NETWORK.md#names-in-the-hall).
 
 The server keeps the database and the two files beside it readable by its own user alone, whatever the directory allows.
 

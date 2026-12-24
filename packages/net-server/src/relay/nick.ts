@@ -18,6 +18,11 @@ export function uniqueNick(nick: string, taken: Iterable<string>): string {
   }
 }
 
+/** Whether the two nicks count as one, as {@link uniqueNick} compares them. */
+export function sameNick(one: string, other: string): boolean {
+  return one === other || nickKey(one) === nickKey(other);
+}
+
 /** Characters that render as nothing or as blank space; U+2800 is the blank braille pattern. */
 const INVISIBLE = /[\p{Default_Ignorable_Code_Point}\p{White_Space}\u2800]/gu;
 

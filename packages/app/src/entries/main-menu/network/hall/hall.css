@@ -231,6 +231,11 @@
 .network-hall__chat-log .is-own strong {
   color: var(--ok);
 }
+.network-hall__chat-log strong.is-deleted {
+  color: var(--muted);
+  font-style: italic;
+  font-weight: 400;
+}
 .network-hall__chat-time {
   margin-right: calc(var(--u) * 8);
   color: var(--muted);

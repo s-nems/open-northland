@@ -1114,11 +1114,11 @@ change; the client counts `playedMs` on from when the list arrived. A member of 
 `presence { online: [{ nick, flag?, room, roomName? }], recent: [{ nick, at }] }` names each introduced connection by its
 last `welcome` nick, once per nick, with the id of the room it is in or null, and that room's `roomName` when the list leaves
 it out; `recent` lists the nicks seen within
-`SEEN_KEPT_MS` that are not online, newest first, `at` being when the relay last saw them, in Unix epoch
+`SEEN_KEPT_MS` that are not online, once each, newest first, `at` being when the relay last saw them, in Unix epoch
 milliseconds. Only an identity online for `SEEN_AFTER_MS`, across connections that replaced one another, is remembered. Each list carries at most `MAX_PRESENCE_ENTRIES`.
 
 `hallChat { text }` from a client in the hall is broadcast to the hall as `hallChat { from, flag?, text, at, relay? }`,
-`from` being the sender's last `welcome` nick; the text follows the room chat's rules. The official relays
+`from` being the sender's last `welcome` nick, or null ([below](#names-in-the-hall)); the text follows the room chat's rules. The official relays
 share one chat: a line said on another of them carries that relay's short name, such as `eu`, in `relay`, and
 a line said here has none. The same nick on two relays may be two people. A connection may say
 `HALL_CHAT_BURST` lines at once and one more every `HALL_CHAT_REFILL_MS`, an allowance its peer address
@@ -1128,6 +1128,21 @@ refused with `retryTooSoon`. The relay keeps the newest `MAX_HALL_CHAT_LINES` li
 another relay that arrive late, after a restart or an outage, go to where their times belong, and everybody in
 the hall gets the whole chat again. With `RELAY_HALL_FILE` set the
 chat, the other relays' lines included, and the seen times survive a restart ([Relay image](BUILDING.md#relay-image)).
+
+### Names in the hall
+
+In the hall everybody goes by a nick of their own choice, and a nick may be the same as somebody's account name.
+The relay learns whose name a nick is from the ticket of a ranked room alone. From then on the lines said and the
+visits made under the account's name by that player's token, earlier ones on this relay included, belong to the account:
+
+- After a renaming they show the new name, and a player connected under the old one gets a `welcome` with the new.
+- After a deletion the lines stay with `from: null`, without a flag, and a client words that as a deleted player. The
+  account leaves `recent`, and neither its name nor its id stays in the hall's file. A player who is still there goes on
+  under the nick alone.
+
+A line under any other nick stays as it was said, also that of a player who never proved an account here. The relay asks
+for the names of its hall's accounts with every [sync](#the-official-link), so one that was away learns of a change with the first
+one. For this the hall's file holds the ids of those accounts and a SHA-256 digest of each speaker's token.
 
 ## The official link
 
@@ -1151,7 +1166,7 @@ what that clock shows at this very sending: a wrong clock or an hour in the queu
 
 | Route | Body | Answer |
 | --- | --- | --- |
-| `POST /v1/relay/sync` | `{ rooms, chat, cursor, live }` | `{ settings, season, ticketKey, rooms, chat, run, cursor }` |
+| `POST /v1/relay/sync` | `{ rooms, chat, accounts, cursor, live }` | `{ settings, season, ticketKey, rooms, chat, names, run, cursor }` |
 | `POST /v1/relay/stakes` | `{ accounts }`, one or two | `{ stakes: { [account]: { win, loss } }, standings: { [account]: { rating, games, won, lost, earlyExits } } }`, `stakes` null for one account |
 | `PUT /v1/relay/matches/<id>` | `{ map, players: [{ account, seat, nation }], at, sentAt }` | 204 |
 | `PUT /v1/relay/matches/<id>/recording` | the gzipped recording, `application/gzip` | 204 |
@@ -1161,10 +1176,14 @@ what that clock shows at this very sending: a wrong clock or an hour in the queu
 
 - `rooms` are all the relay's ranked rooms and `chat` the lines said in its own hall that no answered sync
   brought yet, their `at` moved to the server's clock, as in the answer. A line has an `id` of its relay's
-  choice, which it keeps for good. The server skips lines it has, so an unanswered sync is simply sent again.
+  choice, which it keeps for good, and the `account` whose name it was said under, if the speaker proved one. The
+  server skips lines it has, so an unanswered sync is simply sent again. A line whose speaker proves the account
+  only later comes again with it, and goes to the other relays once more.
+- `accounts` are the accounts [named in the relay's hall](#names-in-the-hall), and `names` answers `{ account, name }` for each the
+  server knows, `name` null for a deleted one. The lines in an answer have the names of today already.
 - `cursor` is the last answer's, or null for every line the server keeps. The answer brings the other relays'
   lines that came after it, each with its `relay`, and the ranked rooms of the relays heard of in the last 45
-  seconds. A relay skips the lines it has.
+  seconds. A relay skips the lines it has, but for a new name.
 - The server keeps the lines in memory alone. `run` names this run of it, and to one it has not met a relay
   brings all lines of its own that it still has, so no restart takes a line from the other relays.
 - `settings` and `season` are null while there is no season or no settings file. `ticketKey` checks the tickets.
@@ -1308,7 +1327,7 @@ Each value verified against its constant; the owning package is in brackets.
 | `MAX_TICKET_LENGTH`, `MAX_RANKED_ID_LENGTH` [protocol] | 2048, 64 | Characters of a ticket; of an account or match id. |
 | `MAX_RANKED_MAPS`, `MAX_RANKED_NATIONS` [protocol] | 64, 32 | Maps of a ranked pool, nations of a ranked choice. |
 | `MAX_REMOTE_ROOMS`, `MAX_RELAY_ID_LENGTH`, `MAX_RELAY_URL_LENGTH` [protocol] | 200, 16, 200 | `rooms.remote`: entries, characters of a relay's name and of its address. |
-| `MAX_OFFICIAL_ROOMS`, `MAX_SYNC_CHAT_LINES`, `MAX_LIVE_MATCHES` [protocol] | 100, 50, 1000 | Rooms, hall lines and matches one sync names. |
+| `MAX_OFFICIAL_ROOMS`, `MAX_SYNC_CHAT_LINES`, `MAX_HALL_ACCOUNTS`, `MAX_LIVE_MATCHES` [protocol] | 100, 50, 1000, 1000 | Rooms, hall lines, accounts of the hall and matches one sync names. |
 | `MAX_OFFICIAL_REQUEST_BYTES`, `MAX_OFFICIAL_ANSWER_BYTES`, `MAX_OFFICIAL_RECORDING_BYTES` [protocol] | 256 KiB, 1 MiB, 64 MiB | Bodies of the official link; a recording as sent, compressed. |
 | `OFFICIAL_CLOCK_TOLERANCE_MS`, `TICKET_LIFETIME_MS` [protocol] | 60 s, 2 min | How far a relay's request may be off the server's clock; how long a ticket lasts. |
 | `HALL_REFRESH_MS`, `HALL_ARRIVAL_MS` [server] | 1 s, 100 ms | The hall's update cadence; how often arrivals in the hall are served. |

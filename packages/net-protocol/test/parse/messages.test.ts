@@ -534,6 +534,7 @@ const SERVER_MESSAGES: readonly ServerMessage[] = [
   { kind: 'hallChat', from: 'Ania', text: 'ktoś gra?', at: 1_767_297_600_000 },
   { kind: 'hallChat', from: 'Li', flag: 'CN', text: 'hello', at: 1_767_297_600_000 },
   { kind: 'hallChat', from: 'Mei', text: 'hello', at: 1_767_297_600_000, relay: 'ap' },
+  { kind: 'hallChat', from: null, text: 'hello', at: 1_767_297_600_000 },
   {
     kind: 'hallChatHistory',
     lines: [{ from: 'Ania', text: 'ktoś gra?', at: 1_767_297_600_000 }],

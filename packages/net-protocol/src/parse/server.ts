@@ -355,14 +355,17 @@ function parseChatLine(raw: Record<string, unknown>, at: string): ChatLine {
 
 export function parseHallChatLine(raw: Record<string, unknown>, at: string): HallChatLine {
   return {
-    ...parseSaidLine(raw, at),
+    ...(raw.from === null ? { from: null, ...parseSaid(raw, at) } : parseSaidLine(raw, at)),
     ...(raw.relay === undefined ? {} : { relay: parseRelayId(raw.relay, `${at}.relay`) }),
   };
 }
 
-function parseSaidLine(raw: Record<string, unknown>, at: string): Omit<HallChatLine, 'relay'> {
+function parseSaidLine(raw: Record<string, unknown>, at: string): Omit<ChatLine, 'tick'> {
+  return { from: parseNick(raw.from, `${at}.from`), ...parseSaid(raw, at) };
+}
+
+function parseSaid(raw: Record<string, unknown>, at: string): Omit<ChatLine, 'from' | 'tick'> {
   return {
-    from: parseNick(raw.from, `${at}.from`),
     ...parseFlag(raw, `${at}.flag`),
     text: parseLine(raw.text, `${at}.text`, MAX_CHAT_LENGTH),
     at: asTimestamp(raw.at, `${at}.at`),

@@ -14,6 +14,8 @@ import type {
 export const MAX_OFFICIAL_ROOMS = 100;
 /** The most hall lines one sync brings; the rest goes with the next. */
 export const MAX_SYNC_CHAT_LINES = 50;
+/** The most accounts one hall asks the names of. */
+export const MAX_HALL_ACCOUNTS = 1000;
 /** The most matches a relay plays or still has a result of. */
 export const MAX_LIVE_MATCHES = 1000;
 export const MAX_SYNC_CURSOR_LENGTH = 64;
@@ -46,6 +48,16 @@ export interface OfficialRoom extends RoomSummary {
 export interface OfficialChatLine extends Omit<HallChatLine, 'relay'> {
   /** Tells the line from every other its relay has said, over the relay's restarts too. */
   readonly id: string;
+  /** The account `from` is the name of, so that the line follows it. Absent for a mere nick, which may be the
+   *  same as somebody's name, and once the account is deleted. */
+  readonly account?: AccountId;
+}
+
+/** What an account is called today. */
+export interface OfficialName {
+  readonly account: AccountId;
+  /** Null for a deleted one. */
+  readonly name: string | null;
 }
 
 /** A hall line said on another official relay. */
@@ -58,8 +70,11 @@ export interface OfficialSyncRequest {
   /** All its ranked rooms; the server forgets those left out. */
   readonly rooms: readonly OfficialRoom[];
   /** Lines said in its own hall that no answered sync brought to this run of the server, the oldest first.
-   *  The server skips those it has, so an unanswered sync is sent again as it was. */
+   *  The server skips those it has, so an unanswered sync is sent again as it was. A line whose speaker
+   *  proved an account only later comes once more. */
   readonly chat: readonly OfficialChatLine[];
+  /** The accounts the relay's hall has the names of. */
+  readonly accounts: readonly AccountId[];
   /** The last answer's; null before the first, which asks for every line kept. */
   readonly cursor: string | null;
   /** The started matches it still plays or has the result of to deliver, from their `start` on. One missing
@@ -75,8 +90,11 @@ export interface OfficialSyncAnswer {
   readonly ticketKey: string;
   /** The ranked rooms of the other relays. */
   readonly rooms: readonly RemoteRoom[];
-  /** Lines of the other relays the server heard since `cursor`, the oldest first. */
+  /** Lines of the other relays the server heard since `cursor`, the oldest first, each under the name its
+   *  account has today. */
   readonly chat: readonly RemoteChatLine[];
+  /** Of the accounts asked about; one the server never had is left out. */
+  readonly names: readonly OfficialName[];
   /** A random id of this run of the server, which keeps the lines in memory alone: to a new one a relay
    *  brings every line of its own that it still has. */
   readonly run: string;

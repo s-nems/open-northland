@@ -13,6 +13,7 @@ import {
   TOKEN_B,
   TOKEN_C,
 } from '../../support/message-stage.js';
+import { FakeRankedHost, VIKING } from '../../support/ranked-host.js';
 
 /** A client outside a room hears the rooms, who is online and the server chat; one inside does not. */
 describe('relay hall', () => {
@@ -175,6 +176,81 @@ describe('relay hall', () => {
     expect(a.last('hallChatHistory')?.lines[0]?.text).toBe('wczoraj');
   });
 
+  describe('of players who proved their accounts', () => {
+    const ACCOUNT = 'account-ania';
+    const RANKED = { name: 'x', choice: { kind: 'random' }, nations: [VIKING] } as const;
+
+    /** Ania, who asked for a game in the hall, opened a ranked room and came back, and Celina watching. */
+    const visited = () => {
+      const said: OfficialChatLine[] = [];
+      const host = new FakeRankedHost();
+      const s = stage(false, undefined, { ranked: host, hallSaid: (line) => said.push(line) });
+      const watching = s.introduce(TOKEN_C, 'Celina');
+      const a = s.introduce(TOKEN_A, 'Ania');
+      s.advance(1);
+      a.send({ kind: 'hallChat', text: 'ktoś gra?' });
+      const enter = (): void => {
+        a.send({ kind: 'createRankedRoom', ...RANKED, ticket: host.ticket('Ania') });
+      };
+      enter();
+      a.send({ kind: 'leaveRoom' });
+      s.advance(HALL_REFRESH_MS);
+      const speakers = () => watching.last('hallChatHistory')?.lines.map(({ from }) => from);
+      return { ...s, a, watching, said, enter, speakers };
+    };
+
+    it('says a line again to the other relays once its speaker is known', () => {
+      const { said, relay } = visited();
+      expect(said.map(({ from, account }) => [from, account])).toEqual([
+        ['Ania', undefined],
+        ['Ania', ACCOUNT],
+      ]);
+      expect(new Set(said.map(({ id }) => id)).size).toBe(1);
+      expect(relay.hallAccounts()).toEqual([ACCOUNT]);
+    });
+
+    it('calls a renamed player by the new name, in the chat, online and among those seen lately', () => {
+      const { a, watching, relay, advance, speakers } = visited();
+      relay.learnNames([{ account: ACCOUNT, name: 'Zosia' }]);
+      advance(HALL_REFRESH_MS);
+      expect(speakers()).toEqual(['Zosia']);
+      expect(a.last('welcome')?.nick).toBe('Zosia');
+      expect(watching.last('presence')?.online).toContainEqual({ nick: 'Zosia', room: null });
+      advance(SEEN_AFTER_MS);
+      relay.disconnect(a.handle);
+      advance(HALL_REFRESH_MS);
+      expect(watching.last('presence')?.recent.map(({ nick }) => nick)).toEqual(['Zosia']);
+    });
+
+    it('calls one renamed in a ranked room by the new name once out of it', () => {
+      const { a, enter, relay, watching, advance } = visited();
+      enter();
+      relay.learnNames([{ account: ACCOUNT, name: 'Zosia' }]);
+      expect(a.of('welcome')).toHaveLength(1);
+      expect(relay.hallRecord().seen).toEqual([]);
+      advance(SEEN_AFTER_MS);
+      expect(relay.hallRecord().seen.map(({ nick }) => nick)).toEqual(['Celina', 'Zosia']);
+      a.send({ kind: 'leaveRoom' });
+      expect(a.last('welcome')?.nick).toBe('Zosia');
+      relay.disconnect(a.handle);
+      advance(HALL_REFRESH_MS);
+      expect(watching.last('presence')?.recent.map(({ nick }) => nick)).toEqual(['Zosia']);
+    });
+
+    it('forgets the name of a deleted account, though its player leaves the relay only later', () => {
+      const { a, enter, watching, relay, advance, speakers } = visited();
+      enter();
+      relay.learnNames([{ account: ACCOUNT, name: null }]);
+      advance(HALL_REFRESH_MS);
+      expect(speakers()).toEqual([null]);
+      advance(SEEN_AFTER_MS);
+      relay.disconnect(a.handle);
+      advance(HALL_REFRESH_MS);
+      expect(watching.last('presence')?.recent).toEqual([]);
+      expect(JSON.stringify(relay.hallRecord())).not.toMatch(/Ania|account/);
+    });
+  });
+
   it('lists the ranked rooms of the other relays, and tells of a change but not of a running clock', () => {
     const s = stage();
     const a = s.introduce(TOKEN_A, 'Ania');
@@ -233,7 +309,7 @@ describe('relay hall', () => {
     const kept = {
       version: HALL_RECORD_VERSION,
       chat: [{ id: 'l1', from: 'Celina', text: 'dobranoc', at: STAGE_EPOCH_MS - 1000 }],
-      seen: [{ nick: 'Celina', at: STAGE_EPOCH_MS - 1000 }],
+      seen: [{ nick: 'Celina', at: STAGE_EPOCH_MS - 1000, by: 'b1' }],
     } as const;
     const s = stage(true, undefined, { hall: kept, hallChanged: () => changes++ });
     const passing = s.introduce(TOKEN_C, 'Dawid');

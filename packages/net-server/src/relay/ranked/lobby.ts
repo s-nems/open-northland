@@ -138,6 +138,11 @@ export class RankedLobby {
     return null;
   }
 
+  /** The account `member` plays as, by the name its ticket gave. */
+  standingOf(member: Member): RankedStanding | null {
+    return this.players.get(member)?.standing ?? null;
+  }
+
   /** `entry` was checked at the relay's desk; the room shows itself to the newcomer. */
   join(member: Member, entry: RankedEntry): void {
     this.players.set(member, { member, ...entry, inside: true, vetoes: null, setup: null, rematch: null });

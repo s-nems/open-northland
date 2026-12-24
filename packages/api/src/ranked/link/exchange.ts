@@ -1,5 +1,6 @@
 import { randomBytes } from 'node:crypto';
 import {
+  type AccountId,
   MAX_HALL_CHAT_LINES,
   MAX_REMOTE_ROOMS,
   type OfficialChatLine,
@@ -55,21 +56,26 @@ export class RelayExchange {
     private readonly relays: readonly OfficialRelay[],
     /** A clock that never goes back, in milliseconds. */
     private readonly now: () => number,
+    /** What an account is called today: null for a deleted one, undefined for an id nobody ever had. */
+    private readonly nameOf: (account: AccountId) => string | null | undefined,
   ) {
     this.limiter = new RateLimiter(now);
   }
 
   /** Takes in a relay's sync, again without effect. */
   take({ id }: OfficialRelay, { rooms, chat }: Pick<OfficialSyncRequest, 'rooms' | 'chat'>): void {
-    const known = new Set(this.lines.filter(({ relay }) => relay === id).map(({ line }) => line.id));
-    const added = chat
-      .filter((line) => !known.has(line.id))
-      .filter(() => this.limiter.take([{ budget: HALL_LINES, key: id }]) === null)
-      .map((line): KeptLine => ({ number: this.nextNumber++, relay: id, line }));
-    if (added.length > 0) {
-      this.lines = [...this.lines, ...added]
-        .sort((a, b) => a.line.at - b.line.at)
-        .slice(-MAX_HALL_CHAT_LINES);
+    const keyOf = (relay: string, line: OfficialChatLine): string => `${relay} ${line.id}`;
+    const lines = new Map(this.lines.map((kept) => [keyOf(kept.relay, kept.line), kept]));
+    const before = this.nextNumber;
+    for (const line of chat) {
+      const known = lines.get(keyOf(id, line))?.line;
+      if (known !== undefined && known.from === line.from && known.account === line.account) continue;
+      if (this.limiter.take([{ budget: HALL_LINES, key: id }]) !== null) continue;
+      // A line whose speaker is known by now goes to the other relays once more.
+      lines.set(keyOf(id, line), { number: this.nextNumber++, relay: id, line });
+    }
+    if (this.nextNumber > before) {
+      this.lines = [...lines.values()].sort((a, b) => a.line.at - b.line.at).slice(-MAX_HALL_CHAT_LINES);
     }
     this.heard.set(id, { rooms, at: this.now() });
   }
@@ -94,7 +100,7 @@ export class RelayExchange {
     return {
       chat: this.lines
         .filter((kept) => kept.number >= from && kept.relay !== id)
-        .map(({ line, relay }) => ({ ...line, relay })),
+        .map(({ line, relay }) => ({ ...this.today(line), relay })),
       run: this.run,
       cursor: `${this.run}.${this.nextNumber}`,
     };
@@ -109,5 +115,13 @@ export class RelayExchange {
   silenceMs({ id }: OfficialRelay): number | null {
     const heard = this.heard.get(id);
     return heard === undefined ? null : this.now() - heard.at;
+  }
+
+  /** The line under the name its account has today. */
+  private today(line: OfficialChatLine): OfficialChatLine {
+    const name = line.account === undefined ? undefined : this.nameOf(line.account);
+    if (name === undefined) return line;
+    const { id, text, at } = line;
+    return name === null ? { id, from: null, text, at } : { ...line, from: name };
   }
 }

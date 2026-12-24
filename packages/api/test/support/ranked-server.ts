@@ -99,7 +99,14 @@ export class FakeRelay {
   }
 
   sync(body: Partial<OfficialSyncRequest> = {}): Promise<LinkAnswer> {
-    const full: OfficialSyncRequest = { rooms: [], chat: [], cursor: null, live: [], ...body };
+    const full: OfficialSyncRequest = {
+      rooms: [],
+      chat: [],
+      accounts: [],
+      cursor: null,
+      live: [],
+      ...body,
+    };
     return this.json('POST', OFFICIAL_ROUTES.sync, full);
   }
 

@@ -12,6 +12,7 @@ import {
 import { quietPasswordField, quietTextField } from '@open-northland/ui/parts/text-field';
 import { node } from '../../dom.js';
 import { formatPoints } from '../../ranked/format.js';
+import { nameOf } from '../../ranked/player.js';
 import { nickWithFlag } from '../flags/catalog.js';
 import { button } from '../parts.js';
 import type { RelayPing } from '../server/ping.js';
@@ -147,7 +148,8 @@ export function networkHall(deps: HallDeps) {
     if (!own && mentions(line.text, nick)) row.classList.add('is-mention');
     const time = node('time', 'network-hall__chat-time', formatChatStamp(line.at, now, tag));
     time.setAttribute('datetime', new Date(line.at).toISOString());
-    row.append(time, nickWithFlag('strong', '', line.from, line.flag));
+    const speaker = nameOf({ name: line.from });
+    row.append(time, nickWithFlag('strong', line.from === null ? 'is-deleted' : '', speaker, line.flag));
     if (line.relay !== undefined) {
       const region = regionName(line.relay);
       const from = node('small', 'network-hall__region', region);

@@ -698,13 +698,15 @@ export function networkScreen(
     if (message.kind === 'rejected' && message.of === 'requestMap') return;
     switch (message.kind) {
       case 'welcome': {
+        // One that only tells the player's new name takes the focus from nothing.
+        const entering = columns.hidden;
         notice(arrival);
         arrival = '';
         hall.showRelay();
         play.relayChanged();
         const moved = endMove();
         sync();
-        hall.rooms.focus();
+        if (entering || moved !== null) hall.rooms.focus();
         moved?.arrived();
         break;
       }
