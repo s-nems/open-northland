@@ -4,7 +4,6 @@ import type { Standing } from './season-table.js';
 
 /** Points of a player's rating chart; a longer season shows its latest part. */
 const HISTORY_POINTS = 1000;
-const BADGE_PLACES = 3;
 
 export interface LadderRow extends Omit<Standing, 'deviation'> {
   /** Null for a deleted account. */
@@ -23,6 +22,10 @@ export interface LadderPage {
   readonly total: number;
   readonly offset: number;
   readonly rows: readonly LadderRow[];
+}
+
+export interface SeasonPlace extends Pick<Standing, 'place' | 'rating' | 'won' | 'lost'> {
+  readonly season: number;
 }
 
 const FILTERED = `
@@ -80,12 +83,11 @@ export class Ladder {
       .reverse();
   }
 
-  /** The season tables the account stands among the first three of. */
-  topPlaces(account: string): readonly { readonly season: number; readonly place: number }[] {
-    return this.database.all<{ season: number; place: number }>(
-      'SELECT season_id AS season, place FROM standings WHERE account_id = ? AND place <= ?',
+  /** Where the account stands in every season it has a place in. */
+  places(account: string): readonly SeasonPlace[] {
+    return this.database.all<SeasonPlace>(
+      'SELECT season_id AS season, place, rating, won, lost FROM standings WHERE account_id = ?',
       account,
-      BADGE_PLACES,
     );
   }
 }

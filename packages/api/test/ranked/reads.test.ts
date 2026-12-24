@@ -112,6 +112,7 @@ describe('ranked reads', () => {
       matches: { total: 3 },
       against: { won: 1, lost: 1 },
       badges: [{ season: 1, name: 'First', place: 1 }],
+      seasons: [{ season: 1, name: 'First', place: 1, won: 2, lost: 1 }],
     });
     expect(profile.history.map(({ rating }) => rating)).toEqual(
       profile.matches.matches.map(({ players }) => players.find(({ id }) => id === ids.ann)?.after).reverse(),

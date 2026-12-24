@@ -23,6 +23,8 @@ import type { Ranked } from './ranked.js';
 import type { Standing } from './season-table.js';
 import { type Season, seasonState } from './seasons.js';
 
+const BADGE_PLACES = 3;
+
 /** What everybody may read under `/v1/ranked/`. */
 export function rankedReads(ranked: Ranked): readonly PublicRead[] {
   const viewOf = (season: Season): RankedSeason => ({
@@ -44,13 +46,28 @@ export function rankedReads(ranked: Ranked): readonly PublicRead[] {
     offset,
     matches: ranked.matches.list(filter, RANKED_PAGE, offset).map(matchView),
   });
-  const badgesOf = (id: string): RankedProfileAnswer['badges'] => {
-    const places = new Map(ranked.ladder.topPlaces(id).map(({ season, place }) => [season, place]));
-    return ranked.seasons.list().flatMap((season) => {
-      const place = places.get(season.id);
-      const earned = place !== undefined && seasonState(season, ranked.now()) === 'final';
-      return earned ? [{ season: season.id, name: season.name, place }] : [];
+  const honoursOf = (id: string): Pick<RankedProfileAnswer, 'badges' | 'seasons'> => {
+    const places = new Map(ranked.ladder.places(id).map((standing) => [standing.season, standing]));
+    const played = ranked.seasons.list().flatMap((season) => {
+      const standing = places.get(season.id);
+      return standing === undefined ? [] : [{ season, standing }];
     });
+    return {
+      badges: played
+        .filter(
+          ({ season, standing }) =>
+            standing.place <= BADGE_PLACES && seasonState(season, ranked.now()) === 'final',
+        )
+        .map(({ season, standing }) => ({ season: season.id, name: season.name, place: standing.place })),
+      seasons: played.map(({ season, standing: { place, rating, won, lost } }) => ({
+        season: season.id,
+        name: season.name,
+        place,
+        rating: shownRating(rating),
+        won,
+        lost,
+      })),
+    };
   };
 
   return [
@@ -98,9 +115,9 @@ export function rankedReads(ranked: Ranked): readonly PublicRead[] {
         const name = ranked.players.name(id);
         if (name === undefined) throw refused({ error: 'notFound' });
         const player = { id, name, banned: ranked.players.isBanned(id) };
-        const badges = badgesOf(id);
+        const honours = honoursOf(id);
         const season = seasonOf(asked);
-        if (season === null) return { ...NEVER_PLAYED, player, badges };
+        if (season === null) return { ...NEVER_PLAYED, ...honours, player };
         const { players, ladder } = ranked;
         const standing = players.standing(season.id, id);
         return {
@@ -117,7 +134,7 @@ export function rankedReads(ranked: Ranked): readonly PublicRead[] {
             viewer === undefined || viewer === id
               ? null
               : { won: players.wins(season.id, id, viewer), lost: players.wins(season.id, viewer, id) },
-          badges,
+          ...honours,
         };
       },
     },
@@ -139,7 +156,7 @@ export function rankedReads(ranked: Ranked): readonly PublicRead[] {
   ];
 }
 
-const NEVER_PLAYED: Omit<RankedProfileAnswer, 'player' | 'badges'> = {
+const NEVER_PLAYED: Omit<RankedProfileAnswer, 'player' | 'badges' | 'seasons'> = {
   season: null,
   region: null,
   standing: null,

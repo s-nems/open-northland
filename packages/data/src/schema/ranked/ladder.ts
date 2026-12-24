@@ -123,7 +123,7 @@ export type RankedMatchesAnswer = z.infer<typeof RankedMatchesAnswer>;
 
 export const RankedProfileAnswer = z.object({
   player: RankedPlayer,
-  /** The season all but the badges is about. */
+  /** The season all but the badges and `seasons` is about. */
   season: RankedSeason.nullable(),
   region,
   /** Null before the player's first settled match. */
@@ -138,6 +138,13 @@ export const RankedProfileAnswer = z.object({
   against: z.object({ won: z.number().int(), lost: z.number().int() }).nullable(),
   /** First to third places of final seasons, the newest first. */
   badges: z.array(z.object({ season: z.number().int(), name: z.string(), place: z.number().int() })),
+  /** Where the player stands in every season they have a place in, the newest first. */
+  seasons: z.array(
+    RankedStanding.pick({ place: true, rating: true, won: true, lost: true }).extend({
+      season: z.number().int(),
+      name: z.string(),
+    }),
+  ),
 });
 export type RankedProfileAnswer = z.infer<typeof RankedProfileAnswer>;
 

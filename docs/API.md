@@ -562,7 +562,7 @@ are `badRequest` (400) and `notFound` (404) as `{ "error": "<code>" }`. Lists an
 | `config` | | `{ open, season, settings }`: whether a match may start now, and under what; `settings` leaves out `accepting` and `notices` |
 | `seasons` | | `{ seasons }`, the newest first, a planned one included |
 | `ladder` | `season`, `region` (`eu`, `na`, `ap`), `q`, `offset` or `around` | `{ season, total, offset, rows }`. `q` is part of a name as loosely as names are told apart; `around` is an account whose row the page is laid around |
-| `players/<account>` | `season`, `viewer` | Standing, rating chart, early exits, badges, the first page of matches and the wins and losses against `viewer` |
+| `players/<account>` | `season`, `viewer` | Standing, rating chart, early exits, badges, the place in every season played, the first page of matches and the wins and losses against `viewer` |
 | `matches` | `season`, `player`, `offset` | `{ total, offset, matches }`, the latest first |
 | `matches/<id>` | | `{ match }` |
 
