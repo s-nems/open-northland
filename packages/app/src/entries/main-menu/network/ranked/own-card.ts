@@ -47,8 +47,8 @@ export function ownRankingCard({ play, signIn, openProfile }: OwnCardDeps) {
       const shut = now === 'open' || now === 'asking' ? '' : copy.status[now];
       status.textContent = shut;
       status.hidden = shut === '';
-      // Where there is nothing to play, nobody is asked to sign in for it.
-      signedOut.hidden = own !== null || shut !== '';
+      // Where there is nothing to play, or nothing known of it yet, nobody is asked to sign in for it.
+      signedOut.hidden = own !== null || now !== 'open';
       signedIn.hidden = own == null;
       if (own == null) return;
       account = own.account;

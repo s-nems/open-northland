@@ -131,6 +131,11 @@ export function networkScreen(
   let profile: RankingWindow | null = null;
   /** The move to another official relay under way: the hall stays on the screen through it. */
   let moving: Move | null = null;
+  /** The room of a finished match the relay put the player back into, while they were on the way to another:
+   *  they leave it first, and `join` follows. */
+  let leaving: { readonly join: () => void } | null = null;
+  /** Joins the room this screen came to the relay for. */
+  let wanted: { readonly roomId: string; readonly join: () => void } | null = null;
   /** What the next welcome is greeted with. */
   let arrival = '';
   /** The maps and saves the host picks from, open over its room. */
@@ -218,6 +223,8 @@ export function networkScreen(
     assets?.dispose();
     assets = null;
     setup = null;
+    wanted = null;
+    leaving = null;
     connection?.dispose();
     connection = null;
   };
@@ -389,6 +396,13 @@ export function networkScreen(
     if (asked.ok) return asked.ticket;
     busy = false;
     sync();
+    if (asked.shut !== undefined && room === null) {
+      // The player's card has a line for that, which leaves when ranked games are back.
+      notice('');
+      play.isShut(asked.shut);
+      own.element.scrollIntoView?.({ block: 'nearest' });
+      return null;
+    }
     notice(asked.text ?? '', asked.matchOn === undefined ? null : backToMatch(asked.matchOn));
     status.scrollIntoView?.({ block: 'nearest' });
     return null;
@@ -404,7 +418,7 @@ export function networkScreen(
     if (url === undefined) return null;
     return button(messages().networkRanked.entering.backToMatch, () => moveTo(url, relay, () => undefined));
   }
-  async function joinRanked({ room: wanted, on }: HallRoom, password?: string): Promise<void> {
+  async function joinRanked({ room: wantedRoom, on }: HallRoom, password?: string): Promise<void> {
     // Before the move, so a refusal costs the player nothing.
     const relay = on === null ? (connection?.client.officialRelay ?? null) : on.relay;
     const ticket = await ticketOn(hall.rooms, relay);
@@ -413,10 +427,14 @@ export function networkScreen(
     const join = (): void => {
       busy = true;
       sync();
-      connection?.client.joinRoom(wanted.id, password, { ticket, nations });
+      connection?.client.joinRoom(wantedRoom.id, password, { ticket, nations });
     };
     if (on === null) join();
-    else moveTo(on.url, on.relay, join);
+    else
+      moveTo(on.url, on.relay, () => {
+        wanted = { roomId: wantedRoom.id, join };
+        join();
+      });
   }
   async function askRematch(anchor: HTMLElement): Promise<void> {
     const current = connection;
@@ -431,12 +449,13 @@ export function networkScreen(
   function moveTo(url: string, relay: string, arrived: () => void): void {
     const from = connection?.url ?? null;
     if (from === null) return;
-    startMove(url, { arrived, back: () => returnTo(from, relay) });
-    notice(formatMessage(messages().networkRanked.entering.switching, { region: regionName(relay) }));
+    const text = formatMessage(messages().networkRanked.entering.switching, { region: regionName(relay) });
+    startMove(url, { text, arrived, back: () => returnTo(from, relay) });
+    notice('');
   }
   function returnTo(url: string, silent: string): void {
     const text = formatMessage(messages().networkRanked.entering.unreachable, { region: regionName(silent) });
-    startMove(url, { arrived: () => notice(text), back: () => dropConnection(text) });
+    startMove(url, { text: copy.connecting, arrived: () => notice(text), back: () => dropConnection(text) });
     notice(text);
   }
   function startMove(url: string, move: Omit<Move, 'limit'>): void {
@@ -467,7 +486,8 @@ export function networkScreen(
       relay == null ? '' : formatMessage(messages().networkRanked.room.server, { region: regionName(relay) });
     if (connected && connection !== null) keepOnlinePlace({ relay: connection.url, inRoom: room !== null });
     play.show(connected && room === null);
-    accountName.textContent = formatMessage(copy.connected, { nick: connection?.client.nick ?? nick.value });
+    accountName.textContent =
+      moving?.text ?? formatMessage(copy.connected, { nick: connection?.client.nick ?? nick.value });
     lockServer(connection !== null);
     nick.disabled = connection !== null;
     flag.setDisabled(connection !== null);
@@ -680,6 +700,17 @@ export function networkScreen(
         if (!isOwnLine(message, current.client.nick)) sound.cue('chat');
         break;
       case 'room':
+        if (
+          wanted !== null &&
+          message.room.id !== wanted.roomId &&
+          message.room.ranked?.phase === 'decided'
+        ) {
+          leaving = wanted;
+          wanted = null;
+          current.client.leaveRoom();
+        }
+        if (leaving !== null && message.room.ranked?.phase === 'decided') break;
+        wanted = null;
         busy = false;
         if (room === null || message.room.id !== shownRoom) {
           enteredStartedRoom = message.room.state !== 'lobby';
@@ -700,6 +731,12 @@ export function networkScreen(
         shownRevision = message.room.mapRevision;
         break;
       case 'left':
+        if (leaving !== null) {
+          const { join } = leaving;
+          leaving = null;
+          join();
+          break;
+        }
         generation++;
         busy = false;
         mapRequest?.cancel();
@@ -720,6 +757,9 @@ export function networkScreen(
         if (message.from !== current.client.nick) sound.cue('chat');
         break;
       case 'rejected': {
+        // The first try, made from the room being left.
+        if (leaving !== null && message.of === 'joinRoom') break;
+        wanted = null;
         if (message.of === 'changeMap') {
           mapChange.refused();
           mapNotChanged(relayReasonText(message.reason));
@@ -876,6 +916,8 @@ export function networkScreen(
 
 /** On the way to another relay. */
 interface Move {
+  /** What the player reads meanwhile. */
+  readonly text: string;
   /** Once that relay has welcomed the player. */
   readonly arrived: () => void;
   /** When it does not. */

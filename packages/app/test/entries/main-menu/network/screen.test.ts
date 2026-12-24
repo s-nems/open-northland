@@ -135,6 +135,7 @@ const NO_RANKED: RankedPlay = {
   peaceMinutes: () => undefined,
   learn: () => undefined,
   show: () => undefined,
+  isShut: () => undefined,
   relayChanged: () => undefined,
   dispose: () => undefined,
 };
@@ -153,6 +154,9 @@ const fakeAssets = (() => ({
 })) as unknown as NetworkScreenServices['assets'];
 
 beforeEach(() => {
+  vi.stubGlobal('fetch', async () => {
+    throw new Error('no server in this test');
+  });
   vi.stubGlobal(
     'ResizeObserver',
     class {
@@ -598,6 +602,31 @@ it('goes to the relay a ranked room is on with a ticket for it, and joins there 
   there.relay({ kind: 'rejected', of: 'joinRoom', reason: { code: 'wrongPassword' } });
   expect(input.isConnected).toBe(true);
   expect(input.closest('form')?.textContent).toContain(messages().networkRelay.reasons.wrongPassword);
+  screen.dispose();
+});
+
+it('leaves the room of a finished match the other relay still kept for the player, and joins after it', async () => {
+  const here = fakeConnection();
+  const there = fakeConnection();
+  const connections = [here, there];
+  const screen = connectedScreen(here, vi.fn(), {
+    connect: () => connections.shift()?.connection ?? here.connection,
+    ticket: async () => ({ ok: true, ticket: 'a.b' }),
+    ranked: () => offering(POOL),
+  });
+  const remote = { relay: 'na', url: 'ws://na.test/', room: rankedRoom('r9') };
+  here.relay({ kind: 'rooms', rooms: [], remote: [remote] });
+  button(screen.element, messages().network.join).click();
+  await vi.waitFor(() => expect(connections).toHaveLength(0));
+  there.relay({ kind: 'welcome', nick: NICK } as ServerMessage);
+  const over = { ...room('running'), id: 'old', ranked: { phase: 'decided' } } as unknown as RoomView;
+  there.relay({ kind: 'room', room: over });
+  there.relay({ kind: 'rejected', of: 'joinRoom', reason: { code: 'alreadyInRoom' } });
+  expect(there.client.leaveRoom).toHaveBeenCalledOnce();
+  there.relay({ kind: 'left' });
+  expect(there.client.joinRoom).toHaveBeenCalledTimes(2);
+  expect(there.client.joinRoom).toHaveBeenLastCalledWith('r9', undefined, expect.anything());
+  expect(screen.element.textContent).not.toContain(messages().networkRelay.reasons.alreadyInRoom);
   screen.dispose();
 });
 

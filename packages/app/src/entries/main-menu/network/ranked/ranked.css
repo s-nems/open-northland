@@ -240,14 +240,15 @@
     position: sticky;
     top: 0;
     align-self: start;
-    height: calc(100vh - var(--u) * 250);
+    height: min(calc(100vh - var(--u) * 250), calc(var(--u) * 560));
   }
 }
 
 /* The pool of maps, to strike from and to draw from. */
 .network-pool {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(calc(var(--u) * 210), 1fr));
+  /* Two maps beside each other even on a narrow window. */
+  grid-template-columns: repeat(auto-fit, minmax(min(calc(var(--u) * 210), 45%), 1fr));
   gap: calc(var(--u) * 12);
 }
 .network-menu .network-pool__tile {

@@ -5,6 +5,8 @@ import type { RelayClientView } from '@open-northland/net-client';
 
 /** How often the accounts server is asked again while it is out of reach or ranked games are closed. */
 const ASK_AGAIN_MS = 15_000;
+/** How long a browser may answer from what it kept, as the server allows, and a little over. */
+const STALE_ANSWER_MS = 11_000;
 
 /** Whether this player can play ranked games here now, and what keeps them from it. */
 export type RankedStatus = 'open' | 'asking' | 'closed' | 'unreachable' | 'notHere';
@@ -53,6 +55,7 @@ export function rankedPlay({ api, account, relay, onChanged }: RankedPlayDeps) {
   let turn = 0;
   let shown = false;
   let offered: boolean | null = null;
+  let later: ReturnType<typeof setTimeout> | undefined;
   const status = (): RankedStatus => rankedStatus(relay(), heard);
 
   async function askConfig(mine: number): Promise<void> {
@@ -120,18 +123,30 @@ export function rankedPlay({ api, account, relay, onChanged }: RankedPlayDeps) {
       }
       shown = on;
     },
+    /** A refused ticket told it sooner than the next question would. */
+    isShut(why: 'closed' | 'unreachable'): void {
+      heard = why === 'closed' ? { kind: 'told', open: false } : { kind: 'silent' };
+      onChanged();
+    },
     /** The relay said again whether it takes ranked rooms. */
     relayChanged(): void {
       const offers = relay()?.offersRanked ?? null;
       if (offers === offered) return;
+      // An answer from before the relay stopped would blame the wrong server for it.
+      const stopped = offered === true && offers === false;
       offered = offers;
-      if (shown) ask();
+      clearTimeout(later);
+      if (stopped) {
+        heard = { kind: 'asking' };
+        later = setTimeout(() => shown && ask(), STALE_ANSWER_MS);
+      } else if (shown) ask();
       onChanged();
     },
     dispose(): void {
       turn++;
       shown = false;
       clearInterval(timer);
+      clearTimeout(later);
       unsubscribe();
     },
   };

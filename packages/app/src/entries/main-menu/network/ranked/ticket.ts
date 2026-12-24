@@ -19,6 +19,8 @@ export type RankedTicketResult =
       readonly text: string | null;
       /** The relay the account still plays a match on, which is why it gets no ticket. */
       readonly matchOn?: string;
+      /** Nobody gets one now: ranked games are closed, or the accounts server does not answer. */
+      readonly shut?: 'closed' | 'unreachable';
     };
 
 /** What asks for a ticket, in a test's hands. */
@@ -68,7 +70,9 @@ function refused(error: ApiRefusal<RankedTicketError>): RankedTicketResult {
     case 'rankedBanned':
       return { ok: false, text: entering.banned };
     case 'rankedClosed':
-      return { ok: false, text: status.closed };
+      return { ok: false, text: status.closed, shut: 'closed' };
+    case 'unreachable':
+      return { ok: false, text: status.unreachable, shut: 'unreachable' };
     case 'relayUnknown':
       return { ok: false, text: status.notHere };
     case 'matchRunning': {

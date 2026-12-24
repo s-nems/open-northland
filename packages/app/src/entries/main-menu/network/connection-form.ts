@@ -80,6 +80,7 @@ export function connectionForm(
   );
   const account = node('div', 'network-menu__account');
   const accountName = node('strong');
+  accountName.setAttribute('role', 'status');
   const connect = node('button', 'main-menu__primary', copy.connect);
   connect.type = 'submit';
   const disconnect = button(copy.disconnect, onDisconnect);

@@ -61,6 +61,7 @@ describe('a ticket to a ranked room', () => {
     });
     await expect(said({ error: 'rankedClosed' })).resolves.toMatchObject({
       text: networkRanked.status.closed,
+      shut: 'closed',
     });
     await expect(said({ error: 'internal' })).resolves.toMatchObject({ text: account.errors.internal });
     await expect(said({ error: 'matchRunning', match: 'm', relay: 'ap' })).resolves.toEqual({
