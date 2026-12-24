@@ -36,6 +36,8 @@ const NOTICE_MS = 3500;
 const REFUSAL_EVERY_MS = 4000;
 /** A world a few ticks behind reaches the end the relay already named; the result waits this long for it. */
 const WORLD_END_WAIT_MS = 3000;
+/** Once its link is back the relay tells a client within this whether the match still waits for it. */
+const RETURN_TOLD_MS = 1000;
 /** How often the times on screen are read again. */
 const REDRAW_MS = 200;
 
@@ -122,8 +124,8 @@ export function mountRankedMatch(deps: RankedMatchDeps): RankedMatch {
   let resigned = false;
   let shownResult = false;
   let decidedAt: number | null = null;
-  /** The match waited for this client, whose return is still to be told. */
-  let wasAway = false;
+  /** When the match last waited for this client, whose return is still to be told; null once it is. */
+  let awayAt: number | null = null;
   let drawn: {
     readonly session: RankedSession;
     readonly clock: ClockState | null;
@@ -149,13 +151,14 @@ export function mountRankedMatch(deps: RankedMatchDeps): RankedMatch {
   const tellReturn = (): void => {
     // A slow computer was here all the time.
     if (deps.linkLost() || (session().ownAbsence !== null && source.slowNick() === null)) {
-      wasAway = true;
+      awayAt = now();
       return;
     }
     const { self } = session();
     const held = hold()?.kind;
-    if (!wasAway || self === null || held === 'awaited' || held === 'behind') return;
-    wasAway = false;
+    if (awayAt === null || self === null || held === 'awaited' || held === 'behind') return;
+    if (held !== 'countdown' && now() - awayAt < RETURN_TOLD_MS) return;
+    awayAt = null;
     const time = shortTime(Math.floor(self.awayLeftMs / MS_PER_SECOND));
     notice.show({ title: copy.away.back, detail: formatMessage(copy.away.ownLeft, { time }) });
   };

@@ -169,6 +169,9 @@ describe('a ranked match in the running game', () => {
     at.linkLost = true;
     frame();
     at.linkLost = false;
+    // The relay may be about to say that the match still waits.
+    frame(500);
+    expect(notices()).toBe(0);
     at.behindTicks = 5000;
     frame();
     expect(notices()).toBe(0);
