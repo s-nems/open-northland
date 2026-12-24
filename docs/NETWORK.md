@@ -1097,7 +1097,8 @@ it. It refuses a signal before the start (`gameNotStarted`) and from a member wi
 
 ## The hall
 
-A client outside a room is in the hall: the room list, who is on the relay, and the relay's own chat.
+A client outside a room is in the hall: the room list, who is on the relay, and the relay's own chat. The list
+leaves out the room of a decided ranked match, where nobody plays and nobody can come in.
 Each time a client arrives there (after `welcome` unless its token was put back into a room, and after
 leaving a room) it gets, within `HALL_ARRIVAL_MS`, what changed since it last heard the hall on this
 connection: `rooms` and `presence` when they differ (`rooms` also whenever a game is running, for its clock), and `hallChatHistory`, whole the first time
