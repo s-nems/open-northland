@@ -141,8 +141,8 @@ export function createRoomMapTransfer(options: RoomMapTransferOptions) {
   /** The first member who asked for the map before this load's documents went up. */
   let asker: string | null = null;
   /** What the creator uploaded of the room's current map: its fingerprint, and whether no file of its
-   *  copy was left behind damaged. It outlives a load, so „Sprawdź pliki ponownie” sends no second copy
-   *  the relay already keeps unless a repaired file could now go with it. */
+   *  copy was left behind damaged. It outlives a load, so checking the files again sends no second
+   *  copy the relay already keeps unless a repaired file could now go with it. */
   let sent: { readonly fingerprint: string; readonly undamaged: boolean } | null = null;
   /** The relay refused a copy for a member who had left: from then on the creator deposits, which the
    *  relay cannot refuse, so a member who joins, asks and leaves again costs it no further upload. */
