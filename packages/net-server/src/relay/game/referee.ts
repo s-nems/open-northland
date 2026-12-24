@@ -50,6 +50,8 @@ export interface Referee {
   readonly handsSeatsOn: boolean;
   /** Whether a snapshot is taken only from a player the relay asked for one. */
   readonly snapshotsOnRequest: boolean;
+  /** Whether a player's orders may fill only an equal part of the recovery history. */
+  readonly sharesHistory: boolean;
   /** Why no player may give an order now. */
   readonly orderRefusal: Refusal;
 

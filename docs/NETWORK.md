@@ -485,8 +485,8 @@ tick its own sim had reached when the person issued it. The relay:
   included;
 - reserves recovery space: retained frames plus pending gestures, with a conservative frame-overhead
   charge, may use `MAX_COMMAND_HISTORY_BYTES` of the `MAX_HISTORY_BYTES` history store, so empty ticks and
-  seat handovers keep flowing while a snapshot refresh frees capacity. The players seated at the start have
-  equal shares of it, so one who fills its own takes no room for orders from the others.
+  seat handovers keep flowing while a snapshot refresh frees capacity. In a ranked room the two players have
+  equal shares of it, so one who fills its own takes no room for orders from the other.
 
 Input over a budget is refused whole with `commandBudget`, never postponed to a later tick; admitted
 gestures keep their application tick. The relay reads nothing else. Every client validates the payload
@@ -1178,7 +1178,7 @@ Each value verified against its constant; the owning package is in brackets.
 | `MAX_SAVE_ORDERS_BYTES` [protocol] | 16 MiB | A `saveOrders` reply as UTF-8 JSON. |
 | `TRANSFER_REQUEST_COOLDOWN_MS` [protocol] | 2 s | Time between one member's answered `requestMap`, and between its answered `requestInitialSave`. |
 | `MAX_PENDING_COMMANDS_PER_MEMBER`, `MAX_PENDING_COMMAND_BYTES` [server] | 128, 2 MiB | Accepted future gestures per member, paused rooms included. |
-| `MAX_COMMAND_HISTORY_BYTES` [server] | 12 MiB | Retained frames plus pending input at admission, with overhead; each player's orders an equal share. |
+| `MAX_COMMAND_HISTORY_BYTES` [server] | 12 MiB | Retained frames plus pending input at admission, with overhead; in a ranked room each player's orders an equal share. |
 | `MAX_RETURN_BYTES` [server] | 6 MiB | Frames from before the snapshot, kept for players' own worlds. |
 | `ORDERS_AT_ONCE_BYTES`, `ORDER_BYTES_PER_SECOND` [server] | 2 MiB, 64 KiB | Orders of one ranked player at once, and what comes back. |
 | `MATCH_ORDER_BYTES`, `MATCH_ORDER_BYTES_PER_SECOND` [server] | 20 MiB, 1 KiB | The same over the whole match. |

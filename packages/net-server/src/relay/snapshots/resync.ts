@@ -51,9 +51,11 @@ export class Resync {
     private readonly log: RelayLog = () => undefined,
     /** A member was handed the snapshot. */
     private readonly served: (member: Member, snapshot: CachedSnapshot) => void = () => undefined,
+    /** The players seated now share the space for orders equally. */
+    shared = false,
   ) {
     let players = 0;
-    for (const member of members.values()) if (member.seat !== null) players++;
+    if (shared) for (const member of members.values()) if (member.seat !== null) players++;
     this.catchUp = new CatchUpStore(players);
     this.lastRefreshAt = now;
   }

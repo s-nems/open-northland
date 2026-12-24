@@ -49,9 +49,10 @@ export class CatchUpStore {
   private neededAfter = Number.POSITIVE_INFINITY;
   private readonly shareBytes: number;
 
-  /** `players` share the space for orders equally, so none of them can take another's. */
-  constructor(players = 1) {
-    this.shareBytes = MAX_COMMAND_HISTORY_BYTES / Math.max(1, players);
+  /** `sharers` have equal parts of the space for orders, so none of them can take another's; with fewer
+   *  than two, whoever orders first takes it. */
+  constructor(sharers = 0) {
+    this.shareBytes = sharers < 2 ? Number.POSITIVE_INFINITY : MAX_COMMAND_HISTORY_BYTES / sharers;
   }
 
   get snapshot(): CachedSnapshot | null {

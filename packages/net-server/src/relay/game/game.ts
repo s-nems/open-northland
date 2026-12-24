@@ -76,8 +76,13 @@ export class Game {
     });
     this.departures = new Departures(this.clock);
     this.clockLog = new ClockLog(members, log, now);
-    this.resync = new Resync(members, deliver, now, log, (member, snapshot) =>
-      this.referee.restored(member, snapshot),
+    this.resync = new Resync(
+      members,
+      deliver,
+      now,
+      log,
+      (member, snapshot) => this.referee.restored(member, snapshot),
+      this.referee.sharesHistory,
     );
     this.orders = new SaveOrders(this.clock, this.resync, () => this.builtTick, deliver);
     if (initialSave !== null) {

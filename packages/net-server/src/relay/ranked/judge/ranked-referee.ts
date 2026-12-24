@@ -26,6 +26,7 @@ type SeatedPlayer = RankedMatchPlayer & Pick<Member, 'token'>;
 export class RankedReferee implements Referee {
   readonly handsSeatsOn = false;
   readonly snapshotsOnRequest = true;
+  readonly sharesHistory = true;
   private readonly players: readonly SeatedPlayer[];
   private readonly judge: Judge;
   private readonly recording: MatchRecording;
