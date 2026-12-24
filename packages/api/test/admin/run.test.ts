@@ -77,6 +77,8 @@ describe('operator commands', () => {
     await expect(run('player', 'rename', 'rude name', 'Bea', '--why', 'rude')).rejects.toThrow(/taken/);
     await run('player', 'rename', 'rude name', 'Polite', '--why', 'rude');
     expect(world.accounts.byId(ann)?.name).toBe('Polite');
+    // Its own name again must not end the owner's wait for the next one.
+    await expect(run('player', 'rename', 'Polite', 'Polite', '--why', 'typo')).rejects.toThrow(/already/);
     expect(world.accounts.rename(ann, 'Rude name')).toMatchObject({ reason: 'tooSoon' });
     expect(JSON.stringify(changesMade(world.database, 10, ann))).not.toMatch(/Rude|Polite/);
   });
@@ -129,6 +131,8 @@ describe('operator commands', () => {
     expect(await run('match', 'list', '--player', 'Ann', '--state', 'settled')).toMatch(
       /^m .*Ann \* 1500 > 1607, Bea 1500 > 1393$/,
     );
+    expect(await run('match', 'list', '--relay', 'na')).toBe('');
+    expect(await run('match', 'list', '--relay', 'eu')).toMatch(/^open +running +\S+ \S+ +eu .*\nm +settled/);
     expect(await run('match', 'show', 'm')).toMatch(/hidden.*place - > 1.*insults/s);
     expect(await run('player', 'show', 'bea')).toMatch(/place 2, 1393 points, 0 won, 1 lost.*open +running/s);
     expect(await run('season', 'list')).toMatch(/running .*1 pending +First/);

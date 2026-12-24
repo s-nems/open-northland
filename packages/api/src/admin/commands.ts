@@ -25,6 +25,7 @@ export const OPTIONS = {
   player: { type: 'string' },
   season: { type: 'string' },
   state: { type: 'string' },
+  relay: { type: 'string' },
   limit: { type: 'string' },
 } as const;
 type OptionName = keyof typeof OPTIONS;
@@ -97,10 +98,10 @@ export const COMMANDS: Readonly<Record<string, Command>> = {
       ),
   },
   'match list': {
-    usage: '[--player <player>] [--season <id>] [--state <state>] [--limit <rows>]',
+    usage: '[--player <player>] [--season <id>] [--state <state>] [--relay <id>] [--limit <rows>]',
     about: `the latest matches; a state is one of ${RANKED_MATCH_STATES.join(', ')}`,
     takes: [0, 0],
-    options: ['player', 'season', 'state', 'limit'],
+    options: ['player', 'season', 'state', 'relay', 'limit'],
     read: (desk, { options }) => {
       const player = text(options.player);
       const season = text(options.season);
@@ -111,6 +112,7 @@ export const COMMANDS: Readonly<Record<string, Command>> = {
         player: player === null ? undefined : accountOf(desk, player).id,
         season: season === null ? undefined : numberOf(season),
         state,
+        relay: text(options.relay) ?? undefined,
       };
       return columns(desk.ranked.matches.list(filter, rowsOf(options)).map(matchRow));
     },
@@ -198,9 +200,10 @@ export const COMMANDS: Readonly<Record<string, Command>> = {
     takes: [2, 2],
     needsReason: true,
     change: (desk, { args: [player = '', raw = ''] }) => {
-      const { id } = accountOf(desk, player);
+      const { id, name } = accountOf(desk, player);
       const checked = checkAccountName(raw);
       if (!checked.ok) throw new Error(`"${raw}" is no account name: ${checked.problem}`);
+      if (checked.name === name) throw new Error(`${name} is called so already`);
       // The wait since the owner's own last rename does not hold the operator up.
       desk.database.run('UPDATE accounts SET renamed_at = NULL WHERE id = ?', id);
       const renamed = desk.accounts.rename(id, checked.name);

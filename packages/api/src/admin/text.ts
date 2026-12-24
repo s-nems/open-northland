@@ -34,7 +34,7 @@ export function matchRow(match: Match): string[] {
     const points = change === null ? '' : ` ${shownRating(change.before)} > ${shownRating(change.after)}`;
     return `${name ?? '(deleted)'}${account === match.winner ? ' *' : ''}${points}`;
   });
-  return [match.id, match.state, timeText(match.startedAt), match.map, players.join(', ')];
+  return [match.id, match.state, timeText(match.startedAt), match.relay, match.map, players.join(', ')];
 }
 
 export function entryRow({ at, operator, action, subject, detail, reason }: OperatorEntry): string[] {
