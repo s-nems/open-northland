@@ -1,5 +1,5 @@
 import { MAX_CHAT_LENGTH, MAX_CLIENT_VERSION_LENGTH, MAX_SEATS } from '../limits.js';
-import type { ChatLine, WaitReason, WireEnvelope } from '../messages.js';
+import type { ChatLine, WaitReason, WireCommand, WireEnvelope } from '../messages.js';
 import { fingerprint } from '../parse/compatibility.js';
 import { parseDuelEnd } from '../parse/ranked.js';
 import { parseSeatIndex } from '../parse/room.js';
@@ -27,6 +27,7 @@ import {
   type SeatDigest,
   type SeatedPlayer,
 } from './format.js';
+import { unpackCommands } from './pack.js';
 
 const LINE_END = '\n';
 const ID_SHAPE = /^[A-Za-z0-9_-]+$/;
@@ -99,7 +100,9 @@ export function parseRecording(
         if (read.kind === 'footer') footer = read;
         else {
           order.take(read);
-          entries.push(read.kind === 'frame' ? withoutRefused(read, accepts, refused) : read);
+          entries.push(
+            read.kind === 'frame' ? readAgain(text.slice(from, end), read, accepts, refused) : read,
+          );
         }
       }
     } catch (err) {
@@ -111,18 +114,28 @@ export function parseRecording(
   return { header, entries, refused, footer };
 }
 
-/** The frame with what the game takes alone; what it does not goes to `refused`, by seat and tick. */
-function withoutRefused(
+/** The frame on `line` with what the game takes alone; what it does not goes to `refused`, by seat and tick. */
+function readAgain(
+  line: string,
   { kind, tick, commands }: RecordedFrame,
   accepts: (envelope: WireEnvelope) => boolean,
   refused: RefusedCommand[],
 ): RecordedFrame {
-  const accepted = commands.filter(({ envelope }) => {
-    if (accepts(envelope)) return true;
-    refused.push({ tick, seat: envelope.origin === 'player' ? envelope.player : null });
-    return false;
-  });
-  return { kind, tick, commands: accepted };
+  for (const { envelope } of commands)
+    if (!accepts(envelope))
+      refused.push({ tick, seat: envelope.origin === 'player' ? envelope.player : null });
+  return {
+    kind,
+    tick,
+    get commands() {
+      const raw = asRecord(JSON.parse(line), 'line');
+      return parseFrameCommands(raw.commands).filter(({ envelope }) => accepts(envelope));
+    },
+  };
+}
+
+function parseFrameCommands(value: unknown): readonly WireCommand[] {
+  return parseWireCommands(unpackCommands(value, 'frame.commands'), 'frame.commands');
 }
 
 /** Holds the entries to the order a clock gives them: ticks never go back, and no tick has two frames. */
@@ -182,7 +195,7 @@ function parseEntry(raw: Record<string, unknown>): RecordedEntry | RecordingFoot
   const kind = asOneOf(raw.kind, ENTRY_KINDS, 'line.kind');
   switch (kind) {
     case 'frame': {
-      const commands = parseWireCommands(raw.commands, 'frame.commands');
+      const commands = parseFrameCommands(raw.commands);
       if (commands.length === 0) throw new Error('frame.commands: a recorded frame carries commands');
       return { kind, tick: parseTick(raw.tick, 'frame.tick'), commands };
     }

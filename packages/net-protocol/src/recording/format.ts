@@ -13,7 +13,7 @@ import type { DuelEnd } from '../ranked.js';
 /** Names the format in a recording's first line. */
 export const RECORDING_FORMAT = 'open-northland-recording';
 /** Bumped with any change to a line's layout; a reader refuses every other version. */
-export const RECORDING_VERSION = 2;
+export const RECORDING_VERSION = 3;
 
 /** The most text a recording may hold, in bytes once inflated. */
 export const MAX_RECORDING_BYTES = 64 * 1024 * 1024;
@@ -62,7 +62,8 @@ export interface RecordingHeader {
   readonly identity: RecordingIdentity;
 }
 
-/** A frame that carried commands; a tick without one has no line. */
+/** A frame that carried commands; a tick without one has no line. A reader decodes `commands` anew each time
+ *  they are read: together they can take many times the file's size. */
 export interface RecordedFrame extends WireFrame {
   readonly kind: 'frame';
 }

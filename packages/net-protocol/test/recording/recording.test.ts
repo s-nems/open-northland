@@ -2,6 +2,7 @@ import { constants, gunzipSync, gzipSync } from 'node:zlib';
 import { type GameSession, NO_RULE_OVERRIDES, parseGameSession } from '@open-northland/lockstep';
 import { describe, expect, it } from 'vitest';
 import {
+  MAX_PACKED_ROWS,
   MAX_RECORDED_OUTCOME_LENGTH,
   MAX_RECORDING_BYTES,
   MAX_RECORDING_TICK,
@@ -165,6 +166,75 @@ describe('a recording', () => {
     ]);
     // The clock got there, whatever was sent.
     expect(recordedEndTick(recording)).toBe(5);
+  });
+
+  describe('of a long war', () => {
+    /** An attack-move as the client sends it: the soldiers front to back, each with a place of its own. */
+    const march = (soldiers: number): PlayerWireEnvelope => {
+      const members = Array.from({ length: soldiers }, (_, i) => ({
+        entity: 12_000 + ((i * 7919) % 30_011),
+        x: 300 + (i % 22) + ((i * 5) % 3),
+        y: 420 + 2 * Math.floor(i / 22),
+      }));
+      return {
+        ...order(0),
+        command: { kind: 'attackMoveUnitGroup', members, queued: true } as { kind: string },
+      };
+    };
+    const linesOf = (...envelopes: readonly PlayerWireEnvelope[]): string[] => {
+      const lines: string[] = [];
+      const writer = new RecordingWriter((line) => lines.push(line), START);
+      writer.frame({ tick: 3, commands: envelopes.map((envelope, sequence) => ({ envelope, sequence })) });
+      return lines;
+    };
+    const readBack = (...envelopes: readonly PlayerWireEnvelope[]) => {
+      const [frame] = read(linesOf(...envelopes).join('')).entries;
+      return frame?.kind === 'frame' ? frame.commands.map(({ envelope }) => envelope) : [];
+    };
+
+    it('keeps an order to an army in a third of its size, and gives it back as it was', () => {
+      const envelope = march(500);
+      const [, line = ''] = linesOf(envelope);
+      expect(line.length).toBeLessThan(JSON.stringify(envelope).length / 2.8);
+      expect(JSON.stringify(readBack(envelope))).toBe(JSON.stringify([envelope]));
+    });
+
+    it('keeps whatever else a player sent, however it looks', () => {
+      const rows = (row: unknown) => Array.from({ length: 5 }, () => row);
+      const strange = [
+        rows({ a: 1.5 }),
+        rows({ a: 2 ** 60 }),
+        rows({ a: 'x' }),
+        rows({}),
+        rows([1, 2]),
+        rows(null),
+        [...rows({ a: 1, b: 2 }), { b: 2, a: 1 }],
+        [...rows({ a: 1 }), { a: 1, b: 2 }],
+        rows(JSON.parse('{"__proto__":7,"10":1}')),
+        { keys: ['a'], rows: [1, 2, 3] },
+        null,
+      ].map((members) => ({ ...order(1), command: { kind: 'noise', members, lists: rows({ a: -3 }) } }));
+      for (const envelope of strange)
+        expect(JSON.stringify(readBack(envelope))).toBe(JSON.stringify([envelope]));
+    });
+
+    it('takes no line whose lists do not fit its command', () => {
+      const [header = '', line = ''] = linesOf(march(5));
+      const { commands, ...frame } = JSON.parse(line);
+      const [command] = commands;
+      const { keys, rows } = command.lists.members;
+      const refused = (lists: unknown, change: object = {}) => {
+        const text = JSON.stringify({ ...frame, commands: [{ ...command, lists, ...change }] });
+        expect(() => read(`${header}${text}\n`)).toThrow(/line 2: frame.commands/);
+      };
+      refused({ members: { keys, rows: rows.slice(1) } });
+      refused({ members: { keys: [], rows } });
+      refused({ members: { keys, rows: rows.map(String) } });
+      refused({ members: { keys, rows: [...rows, 0.5, 0, 0] } });
+      refused({ members: { keys: ['a'], rows: Array.from({ length: MAX_PACKED_ROWS + 1 }, () => 0) } });
+      refused({ others: { keys, rows } });
+      refused({ members: { keys, rows } }, { envelope: march(5) });
+    });
   });
 
   it('refuses a file no relay wrote, saying on which line', () => {

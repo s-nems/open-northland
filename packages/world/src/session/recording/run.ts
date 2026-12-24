@@ -1,7 +1,7 @@
-import { type GameSession, ReplayDriver, ReplayTransport } from '@open-northland/lockstep';
-import type { Recording, RefusedCommand } from '@open-northland/net-protocol';
+import { type GameSession, ReplayDriver } from '@open-northland/lockstep';
+import { type Recording, type RefusedCommand, recordedEndTick } from '@open-northland/net-protocol';
 import type { DuelCause, Simulation } from '@open-northland/sim';
-import { recordedSession, relayedLogOf } from './read.js';
+import { RecordedFrames, recordedSession } from './read.js';
 
 /** How a recorded match ended in the run. */
 export interface RecordedEnding {
@@ -44,14 +44,11 @@ export async function runRecording(
   buildWorld: (session: GameSession) => Simulation | Promise<Simulation>,
   { onTick }: RecordingRunOptions = {},
 ): Promise<RecordingRun> {
-  const { log, untilTick, refused } = relayedLogOf(recording);
+  const untilTick = recordedEndTick(recording);
+  const refused = recording.refused.filter(({ tick }) => tick <= untilTick);
   const sim = await buildWorld(recordedSession(recording));
-  const driver = new ReplayDriver({
-    sim,
-    // The world is built at a tick of its own, which a recording cut short may not have reached.
-    transport: new ReplayTransport(log, sim.tick, Math.max(untilTick, sim.tick)),
-    logKind: 'relayed',
-  });
+  const transport = new RecordedFrames(recording, sim.tick);
+  const driver = new ReplayDriver({ sim, transport, logKind: 'relayed' });
   let ending: RecordedEnding | null = null;
   let tick = sim.tick;
   for (;;) {

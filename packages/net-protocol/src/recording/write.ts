@@ -9,6 +9,7 @@ import {
   type RecordingFooter,
   type RecordingHeader,
 } from './format.js';
+import { packCommand } from './pack.js';
 
 /** What a recording's header is made of; the writer adds the format's own fields. */
 export type RecordingStart = Omit<RecordingHeader, 'kind' | 'format' | 'version'>;
@@ -40,7 +41,7 @@ export class RecordingWriter {
 
   /** Take every frame the clock emits; one without commands needs no line. */
   frame({ tick, commands }: WireFrame): void {
-    if (commands.length > 0) this.line({ kind: 'frame', tick, commands });
+    if (commands.length > 0) this.line({ kind: 'frame', tick, commands: commands.map(packCommand) });
   }
 
   chat({ from, flag, text, at, tick }: ChatLine): void {

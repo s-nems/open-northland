@@ -16,8 +16,14 @@ import type { SessionTransport, TickCommand, TickFrame } from './transport.js';
  */
 export type ReplayLogKind = 'applied' | 'relayed';
 
+/** The input of a session that is over. */
+export interface ReplaySource extends Pick<SessionTransport, 'take'> {
+  /** The last tick the recording covers: the clock stops there, not at the last command. */
+  readonly endTick: number;
+}
+
 /** The recorded input of a session, served tick by tick. */
-export class ReplayTransport implements SessionTransport {
+export class ReplayTransport implements ReplaySource {
   /** Recorded commands per tick, in recording order within the tick. */
   private readonly byTick = new Map<number, TickCommand[]>();
   private readonly fromTick: number;
@@ -53,7 +59,6 @@ export class ReplayTransport implements SessionTransport {
     }
   }
 
-  /** The last tick the recording covers: the clock stops there, not at the last command. */
   get endTick(): number {
     return this.recordingEnd;
   }
@@ -64,15 +69,11 @@ export class ReplayTransport implements SessionTransport {
     if (tick <= this.fromTick || tick > this.recordingEnd) return null;
     return { tick, commands: this.byTick.get(tick) ?? [] };
   }
-
-  submit(): void {
-    throw new Error('a replay accepts no live commands');
-  }
 }
 
 export interface ReplayDriverOptions extends TickDriverOptions {
   readonly sim: Simulation;
-  readonly transport: ReplayTransport;
+  readonly transport: ReplaySource;
   readonly logKind: ReplayLogKind;
 }
 
@@ -84,7 +85,7 @@ export interface ReplayDriverOptions extends TickDriverOptions {
  */
 export class ReplayDriver extends TickDriver {
   private readonly sim: Simulation;
-  private readonly transport: ReplayTransport;
+  private readonly transport: ReplaySource;
   private readonly logKind: ReplayLogKind;
 
   constructor(options: ReplayDriverOptions) {
@@ -118,7 +119,7 @@ export class ReplayDriver extends TickDriver {
   /** A replay takes no live commands: its input was recorded, and a new one would diverge every
    *  client of the original run. */
   submit(): void {
-    this.transport.submit();
+    throw new Error('a replay accepts no live commands');
   }
 
   runTick(): boolean {

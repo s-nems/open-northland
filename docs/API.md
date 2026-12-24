@@ -786,6 +786,10 @@ the players', peace for the first hour, in the bundled program on Node 22:
 The laptop is an AMD Ryzen 7 4800HS under WSL2. The image itself took 33 and 70 s for them on a busy Apple laptop, with
 a limit of 1200 MB on the container and within 372 MB.
 
+The longest war a relay takes stays below the default limit too: 11700 orders to 500 soldiers each, 200 MB as the game
+keeps them and 60 MB of recording, took 573 MB at most against 425 MB for the same world without an order, and 683 MB with
+a line of Chinese chat, which doubles the text in memory. That is an Apple laptop on Node 26, over 20000 ticks.
+
 ### Notices
 
 With `RANKED_NOTICE_URL` the server posts to a chat's webhook that takes `{ "content": "..." }`, such as
