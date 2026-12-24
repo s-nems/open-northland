@@ -22,7 +22,7 @@ import {
   palettedLutOf,
   palettedRowOf,
 } from '../pixel-art/registry.js';
-import { admitResidentPage } from './atlas-residency.js';
+import { uploadPage } from './atlas-residency.js';
 import { type DrawableResource, isDrawableResource, readable2dContext } from './drawable-resource.js';
 
 /**
@@ -131,26 +131,27 @@ export class RecolouredPageSource extends BufferImageSource {
 export const RECOLOURED_PAGE_UPLOADER: GLTextureUploader = {
   id: UPLOAD_METHOD,
   upload(source, glTexture, gl, webGLVersion, targetOverride, forceAllocation) {
-    const page = source instanceof RecolouredPageSource ? source : null;
-    if (page !== null && page.resource.byteLength === 0) page.resource = readSparseSheet(page.sheet);
-    gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
-    try {
-      glUploadBufferImageResource.upload(
-        source,
-        glTexture,
-        gl,
-        webGLVersion,
-        targetOverride,
-        forceAllocation,
-      );
-    } finally {
-      gl.pixelStorei(gl.UNPACK_ALIGNMENT, DEFAULT_UNPACK_ALIGNMENT);
-      if (page !== null) {
-        page.resource = NO_TEXELS;
-        unpacked.delete(page);
+    uploadPage(source, glTexture, gl, () => {
+      const page = source instanceof RecolouredPageSource ? source : null;
+      if (page !== null && page.resource.byteLength === 0) page.resource = readSparseSheet(page.sheet);
+      gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
+      try {
+        glUploadBufferImageResource.upload(
+          source,
+          glTexture,
+          gl,
+          webGLVersion,
+          targetOverride,
+          forceAllocation,
+        );
+      } finally {
+        gl.pixelStorei(gl.UNPACK_ALIGNMENT, DEFAULT_UNPACK_ALIGNMENT);
+        if (page !== null) {
+          page.resource = NO_TEXELS;
+          unpacked.delete(page);
+        }
       }
-    }
-    admitResidentPage(source);
+    });
   },
 };
 

@@ -1,5 +1,6 @@
 import { type Container, type Renderer, RenderTexture, Sprite } from 'pixi.js';
 import { clamp } from '../../data/math.js';
+import { pageUploads } from '../textures/page-upload-budget.js';
 
 /**
  * Off-screen supersampling for the screen-space `PalettedSprite` HUD meshes. Palette indices cannot be
@@ -49,6 +50,8 @@ export function bakeToSprite(
     texture.source.scaleMode = 'linear'; // linear so the fractional downscale to screen is smooth
     const bakedTexture = texture;
     const redraw = (): void => {
+      // The bake keeps what it draws, so no page it reads may still be blank.
+      pageUploads.finish();
       renderer.render({ container: source, target: bakedTexture, clear: true });
     };
     redraw();

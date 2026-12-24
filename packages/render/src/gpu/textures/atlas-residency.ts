@@ -2,9 +2,11 @@ import {
   ExtensionType,
   extensions,
   type GLTextureUploader,
+  type GlTexture,
   glUploadImageResource,
   type TextureSource,
 } from 'pixi.js';
+import { allocateBlankPage, pageUploads } from './page-upload-budget.js';
 
 /**
  * GPU bytes of atlas pages kept resident before the least recently drawn ones are unloaded. Pixi's
@@ -95,14 +97,14 @@ function evictStalePages(): void {
   for (const page of residency.victims(performance.now())) page.unload();
 }
 
-/** Counts an uploaded page against the budget, queueing the eviction of stale pages past it. Every
- *  atlas page uploader calls it after its upload. */
-export function admitResidentPage(source: TextureSource): void {
+/** Counts an uploaded page against the budget, queueing the eviction of stale pages past it. */
+function admitResidentPage(source: TextureSource): void {
   if (!residentPages.has(source)) {
     residentPages.add(source);
     source.once('unload', () => {
       residentPages.delete(source);
       residency.forget(source);
+      pageUploads.forget(source);
     });
   }
   if (residency.admit(source, pageBytes(source)) && !evictionQueued) {
@@ -111,12 +113,26 @@ export function admitResidentPage(source: TextureSource): void {
   }
 }
 
+/** Uploads `source` through `upload`, or leaves it blank for a later frame when this one's bytes are
+ *  spent, then counts it as {@link admitResidentPage} does. */
+export function uploadPage(
+  source: TextureSource,
+  glTexture: GlTexture,
+  gl: WebGL2RenderingContext,
+  upload: () => void,
+): void {
+  if (pageUploads.takes(source, pageBytes(source))) upload();
+  else allocateBlankPage(source, glTexture, gl);
+  admitResidentPage(source);
+}
+
 /** Pixi's image upload, then the budget check. */
 const ATLAS_PAGE_UPLOADER: GLTextureUploader = {
   id: UPLOAD_METHOD,
   upload(source, glTexture, gl, webGLVersion, targetOverride, forceAllocation) {
-    glUploadImageResource.upload(source, glTexture, gl, webGLVersion, targetOverride, forceAllocation);
-    admitResidentPage(source);
+    uploadPage(source, glTexture, gl, () =>
+      glUploadImageResource.upload(source, glTexture, gl, webGLVersion, targetOverride, forceAllocation),
+    );
   },
 };
 
