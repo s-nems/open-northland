@@ -1,8 +1,7 @@
 import { z } from 'zod';
-import { MAX_RAW_ACCOUNT_NAME } from './name.js';
 
-/** What an account of the game's server looks like to its owner's game, and what the game sends to
- *  `/v1/auth/*`. Answers strip unknown keys, since the server deploys apart from the game. */
+/** What an account of the game's server looks like to its owner's game, and what `/v1/auth/*` answers.
+ *  Answers strip unknown keys, since the server deploys apart from the game. */
 
 /** Opaque and random: the only name of an account that never changes. */
 export const ACCOUNT_ID = /^[0-9a-z]{16}$/;
@@ -10,8 +9,12 @@ export const ACCOUNT_ID = /^[0-9a-z]{16}$/;
 /** Characters of a password, as code points. */
 export const PASSWORD_LENGTH = { min: 8, max: 256 } as const;
 
+/** The other services an account can be signed in to through, by their name in the routes. */
+export const OUTSIDE_LOGINS = ['google', 'discord'] as const;
+export type OutsideLogin = (typeof OUTSIDE_LOGINS)[number];
+
 /** The ways into an account. */
-export const ACCOUNT_LOGINS = ['password', 'google', 'discord'] as const;
+export const ACCOUNT_LOGINS = ['password', ...OUTSIDE_LOGINS] as const;
 export type AccountLogin = (typeof ACCOUNT_LOGINS)[number];
 
 function isAccountLogin(name: string): name is AccountLogin {
@@ -22,7 +25,8 @@ export const Account = z.object({
   id: z.string().regex(ACCOUNT_ID),
   name: z.string(),
   createdAt: z.iso.datetime(),
-  /** The confirmed or waiting recovery address with most of it hidden; null without one. */
+  /** The recovery address with most of it hidden, or the one still waiting for its code; null without
+   *  either. */
   email: z.object({ masked: z.string(), confirmed: z.boolean() }).nullable(),
   /** A login this build does not know is left out, so a newer server does not lock an older game out. */
   logins: z.array(z.string()).transform((names) => names.filter(isAccountLogin)),
@@ -41,54 +45,12 @@ export type SessionTransport = (typeof SESSION_TRANSPORTS)[number];
 export const AuthFeatures = z.object({
   google: z.boolean(),
   discord: z.boolean(),
+  /** Whether an account can have a recovery address. */
   email: z.boolean(),
   /** The version of the terms a new account accepts, sent back when registering. */
   terms: z.number().int().positive(),
 });
 export type AuthFeatures = z.infer<typeof AuthFeatures>;
-
-/** Bounds in code units on what is typed, well above any valid value: the server normalizes these texts,
- *  which could take very long on longer ones. */
-const typedName = z.string().max(MAX_RAW_ACCOUNT_NAME);
-const typedPassword = z.string().max(4 * PASSWORD_LENGTH.max);
-const typedCode = z.string().max(100);
-const transport = z.enum(SESSION_TRANSPORTS).default('cookie');
-
-export const RegisterRequest = z.object({
-  name: typedName,
-  password: typedPassword,
-  /** `AuthFeatures.terms` as the player saw and accepted it. */
-  terms: z.number().int().optional(),
-  transport,
-});
-export type RegisterRequest = z.input<typeof RegisterRequest>;
-
-export const LoginRequest = z.object({ name: typedName, password: typedPassword, transport });
-export type LoginRequest = z.input<typeof LoginRequest>;
-
-export const RecoverRequest = z.object({
-  name: typedName,
-  /** The recovery code, in any case and with or without its dashes. */
-  code: typedCode,
-  /** The new password. */
-  password: typedPassword,
-  transport,
-});
-export type RecoverRequest = z.input<typeof RecoverRequest>;
-
-export const RenameRequest = z.object({ name: typedName });
-export type RenameRequest = z.input<typeof RenameRequest>;
-
-export const ChangePasswordRequest = z.object({
-  /** The password until now; an account without one leaves it out and must have signed in just now. */
-  current: typedPassword.optional(),
-  password: typedPassword,
-});
-export type ChangePasswordRequest = z.input<typeof ChangePasswordRequest>;
-
-/** Asks for the password again, for a new recovery code or to delete the account. */
-export const ConfirmRequest = z.object({ password: typedPassword.optional() });
-export type ConfirmRequest = z.input<typeof ConfirmRequest>;
 
 export const AccountAnswer = z.object({ account: Account });
 export type AccountAnswer = z.infer<typeof AccountAnswer>;
@@ -106,6 +68,25 @@ export type RecoveryCodeAnswer = z.infer<typeof RecoveryCodeAnswer>;
 /** The answer to a registration or a recovery. */
 export const NewCodeAnswer = SignedInAnswer.extend(RecoveryCodeAnswer.shape);
 export type NewCodeAnswer = z.infer<typeof NewCodeAnswer>;
+
+/** A sign-in through another service has begun. */
+export const OAuthBegunAnswer = z.object({
+  /** The service's page, to open in a popup or the system browser. */
+  url: z.string(),
+  /** Asks how the sign-in goes. Whoever began it keeps it to themselves. */
+  attempt: z.string(),
+});
+export type OAuthBegunAnswer = z.infer<typeof OAuthBegunAnswer>;
+
+export const OAuthAttemptAnswer = z.discriminatedUnion('state', [
+  /** The player is still at the other service. */
+  z.object({ state: z.literal('pending') }),
+  /** Nobody has an account with this login yet: ask for a name and the terms, then `oauth/complete`. */
+  z.object({ state: z.literal('needsName'), suggestedName: z.string().optional() }),
+  /** Signed in, or the login added. */
+  SignedInAnswer.extend({ state: z.literal('done') }),
+]);
+export type OAuthAttemptAnswer = z.infer<typeof OAuthAttemptAnswer>;
 
 export const AccountSession = z.object({
   id: z.string(),

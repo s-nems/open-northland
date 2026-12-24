@@ -36,6 +36,7 @@ export * from './played-job.js';
 export * from './schema/account/account.js';
 export * from './schema/account/errors.js';
 export * from './schema/account/name.js';
+export * from './schema/account/requests.js';
 export * from './schema/catalog/browse.js';
 export * from './schema/catalog/conversion.js';
 export * from './schema/catalog/entry.js';

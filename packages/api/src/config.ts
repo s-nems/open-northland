@@ -1,5 +1,7 @@
 import { resolve } from 'node:path';
-import { REPORT_UPLOAD_LIMITS } from '@open-northland/data';
+import { OUTSIDE_LOGINS, REPORT_UPLOAD_LIMITS } from '@open-northland/data';
+import type { ClientCredentials } from './auth/outside/provider.js';
+import type { OutsideLoginsConfig } from './auth/outside/providers.js';
 
 export const DEFAULT_PORT = 8790;
 const MAX_PORT = 65535;
@@ -101,6 +103,8 @@ export interface AccountsConfig {
   readonly cookieDomain: string | null;
   /** As in `ReportsConfig`. */
   readonly trustForwardedFor: boolean;
+  /** The other services players may sign in through; null without any. */
+  readonly outside: OutsideLoginsConfig | null;
 }
 
 export type Environment = Readonly<Record<string, string | undefined>>;
@@ -251,12 +255,46 @@ function cookieDomainSetting(env: Environment): string | null {
   return domain;
 }
 
+/** Two settings of use only together: null without either, an error with one alone. */
+function settingPair(env: Environment, first: string, second: string): readonly [string, string] | null {
+  const pair = [setting(env, first), setting(env, second)] as const;
+  if (pair[0] !== null && pair[1] !== null) return [pair[0], pair[1]];
+  if (pair[0] === pair[1]) return null;
+  throw new Error(`${first} and ${second} must be set together`);
+}
+
+const LOOPBACK_HOST = /^(?:localhost|127\.0\.0\.1|\[::1\])$/;
+
+/** The address the other services send browsers back to. */
+function publicUrlSetting(env: Environment): string {
+  const raw = setting(env, 'API_PUBLIC_URL');
+  if (raw === null) throw new Error('API_PUBLIC_URL is needed for sign-in through other services');
+  const url = URL.canParse(raw) ? new URL(raw) : null;
+  const secure =
+    url?.protocol === 'https:' || (url?.protocol === 'http:' && LOOPBACK_HOST.test(url.hostname));
+  if (url === null || !secure || (raw !== url.origin && raw !== `${url.origin}/`)) {
+    throw new Error(`API_PUBLIC_URL must be an address like https://api.example.org, got ${raw}`);
+  }
+  return url.origin;
+}
+
+function outsideLoginsConfig(env: Environment): OutsideLoginsConfig | null {
+  const clients = OUTSIDE_LOGINS.flatMap((name): [string, ClientCredentials][] => {
+    const prefix = `API_${name.toUpperCase()}_CLIENT`;
+    const pair = settingPair(env, `${prefix}_ID`, `${prefix}_SECRET`);
+    return pair === null ? [] : [[name, { clientId: pair[0], clientSecret: pair[1] }]];
+  });
+  if (clients.length === 0) return null;
+  return { publicUrl: publicUrlSetting(env), clients: Object.fromEntries(clients) };
+}
+
 function accountsConfig(env: Environment, cwd: string): AccountsConfig {
   return {
     dbDir: resolve(cwd, setting(env, 'ON_API_DB_DIR') ?? DEFAULT_DB_DIR),
     origins: originsSetting(env, 'API_ORIGINS'),
     cookieDomain: cookieDomainSetting(env),
     trustForwardedFor: flagSetting(env, 'API_TRUST_FORWARDED_FOR'),
+    outside: outsideLoginsConfig(env),
   };
 }
 

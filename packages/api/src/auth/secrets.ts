@@ -1,4 +1,4 @@
-import { createHash, randomBytes } from 'node:crypto';
+import { createHash, randomBytes, timingSafeEqual } from 'node:crypto';
 
 /** Digits and letters without the ones people mix up; 32 of them, so a random byte picks one evenly. */
 const ALPHABET = '0123456789abcdefghjkmnpqrstvwxyz';
@@ -27,9 +27,18 @@ export function newToken(): string {
   return randomBytes(TOKEN_BYTES).toString('base64url');
 }
 
+export function isToken(text: string): boolean {
+  return TOKEN.test(text);
+}
+
+/** Compares two secrets without telling by the time taken how much of them agrees. */
+export function sameSecret(a: string, b: string): boolean {
+  return timingSafeEqual(sha256(a), sha256(b));
+}
+
 /** What the database keeps of a session token, or null for text that is no token. */
 export function tokenHash(token: string): Buffer | null {
-  return TOKEN.test(token) ? sha256(token) : null;
+  return isToken(token) ? sha256(token) : null;
 }
 
 /** A recovery code as the player writes it down, like `7K3QW-9XB2M-...`. */

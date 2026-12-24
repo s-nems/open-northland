@@ -55,5 +55,19 @@ export const AccountError = z.discriminatedUnion('error', [
   code('wrongPassword'),
   /** An account without a password must sign in again before this. */
   code('signInAgain'),
+  /** This server has no such way in, or sends no mail; `AuthFeatures` says so beforehand. */
+  code('notOffered'),
+  /** The sign-in through another service is over, took too long or was begun by somebody else. */
+  code('attemptEnded'),
+  /** The player said no at the other service. */
+  code('signInCancelled'),
+  /** The other service did not say who the player is. */
+  code('providerFailed'),
+  /** Another account signs in with that login. */
+  code('loginTaken'),
+  /** The account has a login of that service already. */
+  code('loginExists'),
+  /** Without it nobody could sign in to the account. */
+  code('lastLogin'),
 ]);
 export type AccountError = z.infer<typeof AccountError>;

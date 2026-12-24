@@ -11,9 +11,17 @@ const ERROR_STATUS: Readonly<Record<AccountError['error'], number>> = {
   wrongRecoveryCode: 401,
   wrongPassword: 403,
   signInAgain: 403,
+  signInCancelled: 403,
+  notOffered: 404,
   nameReserved: 409,
   nameTaken: 409,
   renameTooSoon: 409,
+  loginTaken: 409,
+  loginExists: 409,
+  lastLogin: 409,
+  attemptEnded: 410,
+  // Not 502, which some proxies answer with a page of their own.
+  providerFailed: 503,
 };
 
 /** An account route's refusal. */

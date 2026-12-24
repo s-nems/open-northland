@@ -1,4 +1,3 @@
-import type { Account, AccountLogin } from '@open-northland/data';
 import type { Database } from '../db/database.js';
 import { accountNameKey } from './name-key.js';
 import { newId } from './secrets.js';
@@ -156,23 +155,5 @@ export class AccountStore {
       );
     });
     this.database.checkpoint();
-  }
-
-  /** The account as its owner's game sees it. */
-  view(account: AccountRow): Account {
-    const outside = this.database.all<{ provider: AccountLogin }>(
-      'SELECT provider FROM outside_logins WHERE account_id = ? ORDER BY provider',
-      account.id,
-    );
-    return {
-      id: account.id,
-      name: account.name,
-      createdAt: new Date(account.createdAt).toISOString(),
-      email: null,
-      logins: [
-        ...(account.passwordHash === null ? [] : (['password'] as const)),
-        ...outside.map(({ provider }) => provider),
-      ],
-    };
   }
 }

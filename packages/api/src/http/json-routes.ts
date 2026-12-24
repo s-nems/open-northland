@@ -31,6 +31,8 @@ export interface JsonAnswer {
   readonly status: number;
   /** Sent as JSON; left out for an empty answer. */
   readonly body?: unknown;
+  /** Sent in place of JSON, for an address the browser itself opens. */
+  readonly html?: string;
   readonly headers?: OutgoingHttpHeaders;
 }
 
@@ -47,6 +49,8 @@ export interface JsonRoute {
   readonly path: RegExp;
   /** Whether the body is read as JSON; `handle` then checks it. */
   readonly takesBody: boolean;
+  /** What one client may call this route, for one called by the clock; otherwise it counts as a write. */
+  readonly budget?: Budget;
   readonly handle: (request: JsonRequest<unknown>) => JsonAnswer | Promise<JsonAnswer>;
 }
 
@@ -169,7 +173,7 @@ export class JsonRoutes {
       throw refused({ error: 'originNotAllowed' });
     }
     const address = clientAddress(request, this.options.trustForwardedFor);
-    if (route.method !== 'GET') this.limits.spend(this.limits.perClient(WRITES, address));
+    if (route.method !== 'GET') this.limits.spend(this.limits.perClient(route.budget ?? WRITES, address));
     const params = route.path.exec(path)?.slice(1) ?? [];
     const body = route.takesBody ? await readJson(request) : undefined;
     return route.handle({ request, params, body, address });
@@ -208,12 +212,12 @@ async function readJson(request: IncomingMessage): Promise<unknown> {
  *  answer left the process or its client did. */
 async function write(request: IncomingMessage, response: ServerResponse, answer: JsonAnswer): Promise<void> {
   if (response.destroyed) return;
-  const bytes = answer.body === undefined ? null : Buffer.from(JSON.stringify(answer.body));
+  const text = answer.html ?? (answer.body === undefined ? null : JSON.stringify(answer.body));
+  const bytes = text === null ? null : Buffer.from(text);
+  const type = answer.html === undefined ? JSON_TYPE : 'text/html';
   response.writeHead(answer.status, {
     'cache-control': 'no-store',
-    ...(bytes === null
-      ? {}
-      : { 'content-type': `${JSON_TYPE}; charset=utf-8`, 'content-length': bytes.length }),
+    ...(bytes === null ? {} : { 'content-type': `${type}; charset=utf-8`, 'content-length': bytes.length }),
     ...answer.headers,
   });
   const left = new Promise<void>((resolve) => {

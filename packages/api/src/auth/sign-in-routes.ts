@@ -3,51 +3,42 @@ import {
   type AuthFeatures,
   checkAccountName,
   LoginRequest,
-  type NewCodeAnswer,
   RecoverRequest,
   RegisterRequest,
 } from '@open-northland/data';
 import { bodyRoute, type JsonRoute, NO_CONTENT, OK, plainRoute } from '../http/json-routes.js';
 import type { Auth } from './auth.js';
+import { newAccountName, openAccount, TERMS_VERSION } from './open-account.js';
+import { recoverAccount } from './recover-account.js';
 import { accountRefused, refuseBadPassword } from './refusals.js';
-import { newRecoveryCode, recoveryHash } from './secrets.js';
+import { recoveryHash } from './secrets.js';
 
-/** The version of the terms and the privacy note a new account accepts. */
-const TERMS_VERSION = 1;
 const RECOVERY_HASH_BYTES = 32;
 
 /** The ways to become signed in with a password, and out of it. */
 export function signInRoutes(auth: Auth): readonly JsonRoute[] {
   return [
     plainRoute('GET', /^\/v1\/auth\/features$/, () => {
-      const body: AuthFeatures = { google: false, discord: false, email: false, terms: TERMS_VERSION };
+      const body: AuthFeatures = {
+        google: auth.provider('google') !== null,
+        discord: auth.provider('discord') !== null,
+        email: false,
+        terms: TERMS_VERSION,
+      };
       return { status: OK, body };
     }),
 
     bodyRoute('POST', /^\/v1\/auth\/register$/, RegisterRequest, async ({ request, body, address }) => {
-      const name = auth.allowedName(body.name);
+      const name = newAccountName(auth, body.name, body.terms);
       refuseBadPassword(body.password, name);
-      if (body.terms !== TERMS_VERSION) throw accountRefused({ error: 'termsRequired' });
-      if (!auth.accounts.isFree(name)) throw accountRefused({ error: 'nameTaken' });
       const giveBack = auth.limits.newAccount(address);
       const passwordHash = await auth.hash(body.password);
-      const recoveryCode = newRecoveryCode();
-      const signedIn = auth.database.transaction(() => {
-        const account = auth.accounts.create({
-          name,
-          terms: TERMS_VERSION,
-          passwordHash,
-          recoveryHash: recoveryHash(recoveryCode),
-        });
-        return account === null ? null : auth.signIn(request, account, body.transport);
-      });
-      if (signedIn === null) {
+      try {
+        return openAccount(auth, request, { name, passwordHash, transport: body.transport });
+      } catch (error) {
         giveBack();
-        throw accountRefused({ error: 'nameTaken' });
+        throw error;
       }
-      auth.log('account created', { account: signedIn.body.account.id });
-      const answer: NewCodeAnswer = { ...signedIn.body, recoveryCode };
-      return { status: OK, body: answer, headers: signedIn.headers };
     }),
 
     bodyRoute('POST', /^\/v1\/auth\/login$/, LoginRequest, async ({ request, body, address }) => {
@@ -74,26 +65,19 @@ export function signInRoutes(auth: Auth): readonly JsonRoute[] {
     bodyRoute('POST', /^\/v1\/auth\/recover$/, RecoverRequest, async ({ request, body, address }) => {
       const checked = checkAccountName(body.name);
       const name = checked.ok ? checked.name : null;
-      auth.limits.recovery(address);
+      auth.limits.otherSignIn(address);
       refuseBadPassword(body.password, name ?? body.name);
       const account = name === null ? null : auth.accounts.byName(name);
       const expected = account?.recoveryHash ?? randomBytes(RECOVERY_HASH_BYTES);
       if (!timingSafeEqual(recoveryHash(body.code), expected) || account === null) {
         throw accountRefused({ error: 'wrongRecoveryCode' });
       }
-      const passwordHash = await auth.hash(body.password);
-      const recoveryCode = newRecoveryCode();
-      const signedIn = auth.database.transaction(() => {
+      const answer = await recoverAccount(auth, request, account, body, (passwordHash, newCode) =>
         // The old code works once, also for two requests at the same time.
-        if (!auth.accounts.recover(account, passwordHash, recoveryHash(recoveryCode))) return null;
-        auth.sessions.endOthers(account.id, null);
-        const current = auth.accounts.byId(account.id);
-        return current === null ? null : auth.signIn(request, current, body.transport);
-      });
-      if (signedIn === null) throw accountRefused({ error: 'wrongRecoveryCode' });
-      auth.log('account recovered', { account: account.id });
-      const answer: NewCodeAnswer = { ...signedIn.body, recoveryCode };
-      return { status: OK, body: answer, headers: signedIn.headers };
+        auth.accounts.recover(account, passwordHash, newCode),
+      );
+      if (answer === null) throw accountRefused({ error: 'wrongRecoveryCode' });
+      return answer;
     }),
   ];
 }

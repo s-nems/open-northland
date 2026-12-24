@@ -19,6 +19,9 @@ const NEW_ACCOUNTS: readonly Budget[] = [
   { name: 'accounts-hour', amount: 10, windowMs: HOUR_MS },
   { name: 'accounts-day', amount: 30, windowMs: DAY_MS },
 ];
+/** Questions how a sign-in through another service goes, asked every other second by a waiting page. They
+ *  do not count as writes, or two players behind one address would use those up. */
+export const ATTEMPT_POLLS: Budget = { name: 'attempt-polls', amount: 1200, windowMs: 10 * MINUTE_MS };
 
 /** The limits of the account routes, held in memory only. */
 export class AuthLimits {
@@ -41,9 +44,9 @@ export class AuthLimits {
     );
   }
 
-  /** A recovery is limited by client alone: its code cannot be guessed, and it must stay open to the
-   *  owner of a name strangers guess at. */
-  recovery(address: string): void {
+  /** A way in with nothing to guess, such as a recovery code, is limited by client alone: it must stay open
+   *  to the owner of a name strangers guess at. */
+  otherSignIn(address: string): void {
     this.limits.spend(this.limits.perClient(SIGN_INS, address));
   }
 

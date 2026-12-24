@@ -3,6 +3,7 @@ import { IR_VERSION } from '@open-northland/data/ir-version';
 import { MAP_FORMAT_VERSION } from '@open-northland/map-format';
 import { loadTranslationOverlays } from '@open-northland/translations';
 import { AUTH_PREFIX, Auth } from './auth/auth.js';
+import { outsideProviders } from './auth/outside/providers.js';
 import { normalizeRecords } from './catalog/normalize.js';
 import { parseCatalog } from './catalog/snapshot.js';
 import { CatalogSync, downloadsOf } from './catalog/sync.js';
@@ -29,7 +30,13 @@ try {
   const config = apiConfigFromEnvironment(process.env, process.cwd());
   const { database, migrated } = openDatabase(join(config.accounts.dbDir, DATABASE_FILE));
   if (migrated.length > 0) logLine('database migrated', { steps: migrated });
-  const auth = new Auth({ ...config.accounts, database, log: logLine });
+  const { outside } = config.accounts;
+  const auth = new Auth({
+    ...config.accounts,
+    providers: outsideProviders(outside, fetch),
+    database,
+    log: logLine,
+  });
   const routes = new JsonRoutes({
     ...config.accounts,
     prefixes: [AUTH_PREFIX],
@@ -107,6 +114,7 @@ try {
     convertConcurrency: config.convertConcurrency,
     reportsDir: config.reports.dir,
     dbDir: config.accounts.dbDir,
+    outsideLogins: Object.keys(outside?.clients ?? {}),
     trustForwardedFor: config.reports.trustForwardedFor,
     irVersion: IR_VERSION,
     mapFormat: MAP_FORMAT_VERSION,

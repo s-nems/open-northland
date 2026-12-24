@@ -1,0 +1,87 @@
+import { z } from 'zod';
+import { PASSWORD_LENGTH, SESSION_TRANSPORTS } from './account.js';
+import { MAX_RAW_ACCOUNT_NAME } from './name.js';
+
+/** What the game sends to `/v1/auth/*`. */
+
+/** Bounds in code units on what is typed, well above any valid value: the server normalizes these texts,
+ *  which could take very long on longer ones. */
+const typedName = z.string().max(MAX_RAW_ACCOUNT_NAME);
+const typedPassword = z.string().max(4 * PASSWORD_LENGTH.max);
+const typedCode = z.string().max(100);
+/** A random text the server or the app made. */
+const secret = z.string().max(200);
+const transport = z.enum(SESSION_TRANSPORTS).default('cookie');
+/** `AuthFeatures.terms` as the player saw and accepted it. */
+const terms = z.number().int().optional();
+
+export const RegisterRequest = z.object({ name: typedName, password: typedPassword, terms, transport });
+export type RegisterRequest = z.input<typeof RegisterRequest>;
+
+export const LoginRequest = z.object({ name: typedName, password: typedPassword, transport });
+export type LoginRequest = z.input<typeof LoginRequest>;
+
+export const RecoverRequest = z.object({
+  name: typedName,
+  /** The recovery code, in any case and with or without its dashes. */
+  code: typedCode,
+  /** The new password. */
+  password: typedPassword,
+  transport,
+});
+export type RecoverRequest = z.input<typeof RecoverRequest>;
+
+export const RenameRequest = z.object({ name: typedName });
+export type RenameRequest = z.input<typeof RenameRequest>;
+
+export const ChangePasswordRequest = z.object({
+  /** The password until now; an account without one leaves it out and must have signed in just now. */
+  current: typedPassword.optional(),
+  password: typedPassword,
+});
+export type ChangePasswordRequest = z.input<typeof ChangePasswordRequest>;
+
+/** Asks for the password again, before a change a stolen session must not make. */
+export const ConfirmRequest = z.object({ password: typedPassword.optional() });
+export type ConfirmRequest = z.input<typeof ConfirmRequest>;
+
+/** Ports a program without special rights may listen on. */
+const LISTENING_PORT = { min: 1024, max: 65_535 } as const;
+/** Base64url of a SHA-256. */
+const CHALLENGE = /^[\w-]{43}$/;
+
+export const OAuthBeginRequest = z
+  .object({
+    /** `token` is the desktop app's way, over the system browser: it needs the two fields below. */
+    transport,
+    /** Where the app listens on `127.0.0.1` for `GET /?code=<code>`, or `/?error=<code>`. */
+    redirectPort: z.number().int().min(LISTENING_PORT.min).max(LISTENING_PORT.max).optional(),
+    /** Base64url of the SHA-256 of a random `verifier` the app sends only with the code. */
+    challenge: z.string().regex(CHALLENGE).optional(),
+    /** Adds the login to the account signed in, which confirms it with its password as elsewhere. */
+    link: z.boolean().default(false),
+    password: typedPassword.optional(),
+  })
+  .refine((begin) =>
+    [begin.redirectPort, begin.challenge].every(
+      (field) => (field !== undefined) === (begin.transport === 'token'),
+    ),
+  );
+export type OAuthBeginRequest = z.input<typeof OAuthBeginRequest>;
+
+export const OAuthAttemptRequest = z.object({
+  attempt: secret,
+  /** The desktop app's: the text its `challenge` was made of. */
+  verifier: secret.optional(),
+  /** The desktop app's: what the browser brought to its port. */
+  code: secret.optional(),
+});
+export type OAuthAttemptRequest = z.input<typeof OAuthAttemptRequest>;
+
+export const OAuthCompleteRequest = z.object({
+  attempt: secret,
+  verifier: secret.optional(),
+  name: typedName,
+  terms,
+});
+export type OAuthCompleteRequest = z.input<typeof OAuthCompleteRequest>;

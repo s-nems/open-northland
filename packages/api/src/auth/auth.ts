@@ -1,14 +1,23 @@
 import type { IncomingMessage, OutgoingHttpHeaders } from 'node:http';
-import { checkAccountName, type SessionTransport, type SignedInAnswer } from '@open-northland/data';
+import {
+  type Account,
+  checkAccountName,
+  type SessionTransport,
+  type SignedInAnswer,
+} from '@open-northland/data';
 import type { Database } from '../db/database.js';
 import type { JsonRoute } from '../http/json-routes.js';
 import { refused } from '../http/refusal.js';
 import type { Log } from '../log.js';
 import { accountRoutes } from './account-routes.js';
 import { type AccountRow, AccountStore } from './accounts.js';
-import { SessionCookie } from './cookies.js';
+import { ServerCookie } from './cookies.js';
 import { AuthLimits } from './limits.js';
 import { isReservedName } from './name-key.js';
+import { SignInAttempts } from './outside/attempts.js';
+import { OutsideLoginStore } from './outside/logins.js';
+import type { OutsideProvider } from './outside/provider.js';
+import { outsideRoutes } from './outside/routes.js';
 import { HashingBusyError, PasswordHasher } from './passwords.js';
 import { accountRefused } from './refusals.js';
 import { SESSION_LIFETIME_MS, type Session, SessionStore } from './sessions.js';
@@ -26,10 +35,12 @@ export interface AuthOptions {
   readonly cookieDomain: string | null;
   /** Whether a proxy stands in front, as for the client's address. */
   readonly trustForwardedFor: boolean;
+  /** The other services people may sign in through; none when left out. */
+  readonly providers?: readonly OutsideProvider[];
   readonly log?: Log;
   /** Epoch milliseconds. */
   readonly now?: () => number;
-  /** A clock that never goes back, for the rate limits. */
+  /** A clock that never goes back, for the rate limits and what lasts minutes. */
   readonly steadyNow?: () => number;
   readonly hasher?: PasswordHasher;
 }
@@ -48,26 +59,52 @@ export class Auth {
   readonly database: Database;
   readonly accounts: AccountStore;
   readonly sessions: SessionStore;
+  readonly outsideLogins: OutsideLoginStore;
   readonly limits: AuthLimits;
   readonly log: Log;
   readonly routes: readonly JsonRoute[];
-  private readonly cookie: SessionCookie;
+  private readonly providers: readonly OutsideProvider[];
+  private readonly cookie: ServerCookie;
   private readonly hasher: PasswordHasher;
   private readonly now: () => number;
 
   constructor(options: AuthOptions) {
     this.now = options.now ?? Date.now;
+    const steadyNow = options.steadyNow ?? (() => performance.now());
     this.database = options.database;
     this.accounts = new AccountStore(options.database, this.now);
     this.sessions = new SessionStore(options.database, this.now);
-    this.limits = new AuthLimits(options.steadyNow);
+    this.outsideLogins = new OutsideLoginStore(options.database, this.now);
+    this.limits = new AuthLimits(steadyNow);
     this.log = options.log ?? (() => undefined);
-    this.cookie = new SessionCookie({
-      domain: options.cookieDomain,
-      behindProxy: options.trustForwardedFor,
-    });
+    this.providers = options.providers ?? [];
+    const cookies = { domain: options.cookieDomain, behindProxy: options.trustForwardedFor };
+    this.cookie = new ServerCookie('on_session', cookies);
     this.hasher = options.hasher ?? new PasswordHasher();
-    this.routes = [...signInRoutes(this), ...accountRoutes(this)];
+    this.routes = [
+      ...signInRoutes(this),
+      ...accountRoutes(this),
+      ...outsideRoutes(this, new SignInAttempts(steadyNow), new ServerCookie('on_sign_in', cookies)),
+    ];
+  }
+
+  /** The other service of that name, or null when this server is not registered with it. */
+  provider(name: string): OutsideProvider | null {
+    return this.providers.find((provider) => provider.name === name) ?? null;
+  }
+
+  /** The account as its owner's game sees it. */
+  view(account: AccountRow): Account {
+    return {
+      id: account.id,
+      name: account.name,
+      createdAt: new Date(account.createdAt).toISOString(),
+      email: null,
+      logins: [
+        ...(account.passwordHash === null ? [] : (['password'] as const)),
+        ...this.outsideLogins.of(account.id),
+      ],
+    };
   }
 
   /** Who the request comes from, by its bearer token or else its cookie, or null. */
@@ -90,7 +127,7 @@ export class Auth {
     return this.database.transaction(() => {
       this.signOut(request);
       const token = this.sessions.start(account.id, transport);
-      const body = { account: this.accounts.view(account) };
+      const body = { account: this.view(account) };
       return transport === 'token'
         ? { body: { ...body, token }, headers: this.forget(request) }
         : { body, headers: { 'set-cookie': this.cookie.keep(request, token, SESSION_LIFETIME_MS) } };

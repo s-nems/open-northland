@@ -18,7 +18,7 @@ export function accountRoutes(auth: Auth): readonly JsonRoute[] {
     plainRoute('GET', /^\/v1\/auth\/me$/, ({ request }) => {
       const account = auth.accounts.byId(auth.requireSession(request).accountId);
       if (account === null) throw refused({ error: 'signedOut' });
-      const body: AccountAnswer = { account: auth.accounts.view(account) };
+      const body: AccountAnswer = { account: auth.view(account) };
       return { status: OK, body, headers: auth.keepCookie(request) };
     }),
 
@@ -26,7 +26,7 @@ export function accountRoutes(auth: Auth): readonly JsonRoute[] {
       const session = auth.requireSession(request);
       const renamed = auth.accounts.rename(session.accountId, auth.allowedName(body.name));
       if (renamed.done) {
-        const answer: AccountAnswer = { account: auth.accounts.view(renamed.account) };
+        const answer: AccountAnswer = { account: auth.view(renamed.account) };
         return { status: OK, body: answer };
       }
       if (renamed.reason === 'tooSoon') {
@@ -52,7 +52,7 @@ export function accountRoutes(auth: Auth): readonly JsonRoute[] {
         return auth.accounts.byId(account.id);
       });
       if (changed === null) throw refused({ error: 'signedOut' });
-      const answer: AccountAnswer = { account: auth.accounts.view(changed) };
+      const answer: AccountAnswer = { account: auth.view(changed) };
       return { status: OK, body: answer };
     }),
 
