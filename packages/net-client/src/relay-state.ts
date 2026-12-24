@@ -146,6 +146,11 @@ export class RelayState {
       case 'blob':
       case 'rejected':
       case 'signal':
+      case 'rankedStart':
+      case 'countdown':
+      case 'absence':
+      case 'rankedDecided':
+      case 'rankedResult':
         break;
       default:
         assertNever(message);

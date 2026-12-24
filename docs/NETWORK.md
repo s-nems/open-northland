@@ -1,6 +1,6 @@
 # Network protocol
 
-The wire contract between a game client and the relay server, version `PROTOCOL_VERSION = 92` in
+The wire contract between a game client and the relay server, version `PROTOCOL_VERSION = 93` in
 `packages/net-protocol`. A change one side of the current version could not honour (a message shape, or
 the value set of a validated field such as the fog mode ids) bumps the version; the relay refuses a
 `hello` that names another.
@@ -50,8 +50,8 @@ The relay checks only that shape and leaves out a `hello` flag of another, so `h
 version; a client draws the codes its flag set has and nothing for others. A member keeps the flag it joined its room with, as it keeps its nick. The online players of `presence`,
 `hallChat` and `chat` lines and room members carry that `flag` beside the nick, left out likewise; a
 client that knows no flags ignores the field.
-The relay answers `welcome { protocol, nick, build? }`, `build` being its `RELAY_BUILD` when set, or,
-speaking another version, `error { reason: { code: "protocolUnsupported", client, relay, build? } }`
+The relay answers `welcome { protocol, nick, build?, ranked? }`, `build` being its `RELAY_BUILD` when set and
+`ranked` true while it takes [ranked rooms](#ranked-rooms), or, speaking another version, `error { reason: { code: "protocolUnsupported", client, relay, build? } }`
 and a close. `hello`, `welcome` and `error` keep their shapes across versions, so a mismatch reads the
 same on any pair; a client that predates `build` ignores it. The protocol only goes up, so the lower
 number is the older release, and the client names its own version beside the relay's `build`. A connection without `hello` within `HELLO_TIMEOUT_MS` is closed, and the host closes a socket with
@@ -260,6 +260,107 @@ The app reports `loaded` only once its display has shown the world's first frame
 first-use graphics work still holds the room and every player's game starts together. A hidden page runs
 no animation frames, so there it reports `loaded` once it has drawn one frame, and a tab hidden through
 its load neither holds the room nor runs out its loading time.
+
+## Ranked rooms
+
+A ranked room is a room for exactly two accounts of the game's accounts server. The relay decides its map,
+seats, colours, nations and rules, and nobody else enters it. Only a relay whose host plays ranked games
+takes one: the host reads the settings of the ranked games and the tickets, gives the relay its randomness
+and carries the results away, and the relay itself never speaks to another server. What this section does
+not name works as in any room, the password, the chat and `leaveRoom` included.
+
+### Entering
+
+`createRankedRoom { name, choice, nations, ticket, password? }` opens one, and `joinRoom` takes `ticket` and
+`nations` too, which only a ranked room reads.
+
+- `ticket` proves the sender's account and carries its standing. The accounts server signs it, the relay's
+  host checks it, and it works once. It is read last, so a refusal for another reason leaves it good.
+- `nations` names the nations the relay may draw the sender's from, at least one and all of the pool.
+- `choice` is `{ kind: "random" }` or `{ kind: "map", mapId }`, a map of the pool.
+- An account sits in one ranked room of a relay at a time (`accountInRoom`), on whatever connection.
+- The member's nick in the room is the account's name, with a numeric suffix when somebody else on the relay
+  holds it; a further `welcome` announces it, as after any join that changes a nick.
+
+`rooms` lists a ranked room with `ranked: { choice, mapId, rating, account }`, the rating and account being
+its creator's, and `seats` 2. `rooms.remote` lists the ranked rooms of the other official relays as
+`{ relay, url, room }`, `url` being where to join them.
+
+### The ranked view
+
+The room view carries `ranked`, made for the member it goes to:
+
+| Field | Meaning |
+| --- | --- |
+| `phase` | `open`, `veto`, `setup`, `playing` or `decided` ([below](#phases)). |
+| `choice`, `mapId` | How the map is chosen, and the map once picked or drawn. Until then `mapId` is null and `settings.world` names the map `UNDRAWN_MAP_ID` (`?`), which no map can be called. |
+| `mapPool`, `nationPool`, `vetoes` | The maps and nations to choose from, and the most maps one player may strike. |
+| `endsInMs` | What was left of the veto or setup phase when the view was made; null outside them. |
+| `players` | Each player's `nick`, `account`, `name`, `rating`, `games`, `won`, `lost`, `earlyExits`, `ready`, `decided` (its vetoes are in), `nationsChosen` and `pausesLeft`, the creator first. |
+| `stakes` | By account, the points a win gains and a loss costs, both positive; null until known. |
+| `setback` | Why the room last fell back to `open`, a refusal code with its values; null once somebody readies up, changes the choice, joins or leaves. |
+
+What one player keeps from the other never leaves the relay: `nations` stands on the receiver's own entry
+alone, `nationsChosen` says only that there is a choice, and no view, refusal, log line or later message names
+a vetoed map. Seats stay empty and no member holds one before the start.
+
+### Phases
+
+1. `open`: a player may `setNations { nations }`, which withdraws its own readiness, and the creator
+   `setRankedMap { choice }`, which withdraws both. `setReady { ready: true }` needs an opponent, a choice of
+   nations and compatible reports of both. While the map is undrawn a report's `map` is null and not
+   compared; a picked map is in `settings.world` from the moment it is picked, and the reports cover it.
+2. `veto`, in a random room once both are ready: each sends `veto { maps }` once, at most `vetoes` maps of the
+   pool, an empty list for none. It ends when both are in or `endsInMs` runs out, a player who sent nothing
+   striking nothing. The relay draws the map from the maps nobody struck. It keeps `2 * vetoes` below the
+   size of the pool, so one is always left.
+3. `setup`: the view names the drawn map in `settings.world` under a new `mapRevision`, so both clients report
+   their compatibility again, now for this map. Each also sends `rankedSetup { mapRevision, settings, seats }`,
+   what it would create a room on this map with: `settings` are the view's own, to which it may add what
+   only the map says (`options`, `mapOrigin`, `catalogMap`, `mapVersion`), and `seats` the seats as the map
+   authors them. The relay cannot read a map: it takes the setup when both sent the same, the settings are
+   the ones it wrote, and the seats it drew can be played. A picked map goes from `open` straight here.
+4. `playing`: the relay starts the game itself ([below](#the-ranked-start)).
+
+The setup phase lasts `RANKED_SETUP_MS` at most. When it runs out, the reports do not match, the setups differ
+or one is refused, the room falls back to `open` with a `setback` both see, nobody ready and an undrawn map
+undrawn again. A player who leaves before the start leaves the room `open` for the other, who becomes its
+creator.
+
+The settings of the ranked games may change while a room waits. An open room follows them: a changed pool
+withdraws readiness, a picked map that left it turns the choice to `random` with the setback `mapLeftPool`, and
+nations no longer played drop out of the players' choices. While ranked games are closed nobody can ready up
+(`rankedClosed`). A room past `open` ends its start under the settings it began it with.
+
+### What a ranked room refuses
+
+`claimSeat`, `setSeat`, `moveMember`, `banMember`, `setSettings`, `changeMap`, `start`, `kick`, a `map` or
+`initialSave` blob and a `clock` that names a speed are refused with `rankedFixed`, whoever sends them and
+whenever. A message of a ranked room sent to another room is refused with `notRanked`.
+
+### The ranked start
+
+The relay takes the agreed seats and sets them up itself: the drawn seats are the players', the first of the
+drawn pair in the first ranked colour and the second in the second, whoever sits where being drawn too; each
+plays one nation drawn from its player's choice. Every other claimable seat is `absent`, and reserved seats stay
+as authored. The seed is drawn as well.
+
+Each player gets `rankedStart { mapId, players: [{ nick, seat, nation }] }`, the reveal, right before the
+`start` it belongs to, and again before the `start` of a return. The descriptor carries `duel: true`: the
+match counts the two players' seats alone, and the first verdict of either decides both. A player whose boot
+stalls ends the room (`loadingTimedOut`) instead of handing its seat over.
+
+### The ranked match
+
+| Message | Meaning |
+| --- | --- |
+| `countdown { ms, cause }` | The clock starts (`start`) or runs on after a pause (`resume`) in `ms`. |
+| `absence { nick, allowanceMs, claimable, autoClaimMs }` | The match waits for `nick`, whose allowance has this much left. Once `claimable`, the opponent sends `claimWin` or `keepWaiting`, and gets the win unasked after `autoClaimMs`. |
+| `resign` | The sender loses. |
+| `finish { ..., winner }` | A duel's `finish` names the seat that won, or null for nobody. |
+| `rankedDecided { winner, reason, matchId }` | The match is over; `winner` is a nick, or null without a result. |
+| `rankedResult { matchId, state, changes? }` | What became of the points: `rated` with each player's `changes`, `pending`, `review` or `unrated`. |
+| `rematch { yes }` | Ask for another match after this one, or withdraw it; `ready` shows it. |
 
 ## The clock and tick frames
 
@@ -871,6 +972,13 @@ closes or the room ends). `RelayReason` holds each code's values.
 | first message | `helloFirst` (not a `hello`), `helloOverdue`, `protocolUnsupported`; `replaced` to the older connection |
 | any | Closing: `messageTooLarge`, `malformed` (unknown kind or before `hello`), `trafficLimit`, `relayFault`, `serverRestart`. Refused: `malformed`, `alreadyIntroduced` (a second `hello`), `notInRoom` (a room message outside a room) |
 | `createRoom`, `joinRoom` | `alreadyInRoom`; `relayFull` to create; `noRoom`, `gameStarted`, `banned`, `retryTooSoon`, `wrongPassword` to join, in that order |
+| `createRankedRoom`, and `joinRoom` to a ranked room after the codes above | `alreadyInRoom`, `rankedUnavailable`, `relayFull` to create; `rankedFull`, `ticketRequired`, `nationsRequired` to join; then `rankedClosed`, `mapNotInPool`, `nationUnavailable`, `ticketInvalid`, `ticketExpired`, `ticketUsed`, `accountInRoom` |
+| `setNations`, `setRankedMap`, `veto`, `rankedSetup` | `notRanked`, `gameStarted`, `rankedPhase`; `creatorOnly`, `mapNotInPool`, `nationUnavailable`; `vetoSent`, `tooManyVetoes` |
+| `setReady` in a ranked room | `gameStarted`, `rankedPhase`, `opponentRequired`, `rankedClosed`, `nationsRequired`, `incompatible` |
+| `resign`, `claimWin`, `keepWaiting`, `rematch` | `notRanked`, `gameNotStarted`, `matchDecided`, `matchUndecided`, `winNotOffered` |
+| what a ranked room [refuses](#what-a-ranked-room-refuses) | `rankedFixed` |
+| `clock`, `command`, `finish` in a ranked match | `pausesSpent`; `gamePaused`; `winnerMissing` |
+| a ranked room's `setback` | `mapLeftPool`, `setupTimedOut`, `setupRefused`, `setupDiffers`, `incompatible`, `leftBeforeStart` |
 | `hallChat` | `alreadyInRoom`, `retryTooSoon` |
 | `leaveRoom` | `notInRoom` |
 | `claimSeat` | `noSeat`, `seatNotClaimable`, `seatTaken`; `gameStarted` for a seat after the start |
@@ -952,6 +1060,11 @@ Each value verified against its constant; the owning package is in brackets.
 | `MAX_ROOM_PASSWORD_LENGTH` [protocol] | 32 | Characters of a room password. |
 | `JOIN_PASSWORD_BURST`, `JOIN_PASSWORD_REFILL_MS` [server] | 5, 5 s | Wrong or missing room passwords per peer address. |
 | `MAX_PRESENCE_ENTRIES`, `SEEN_KEPT_MS`, `SEEN_AFTER_MS` [protocol, server, server] | 500, 7 days, 15 s | Entries of each `presence` list; how long a nick stays recent; how long a connection stays to be remembered. |
+| `RANKED_PLAYERS`, `RANKED_PAUSES` [protocol] | 2, 3 | Accounts of a ranked room; pauses each may call in a match. |
+| `RANKED_SETUP_MS` [server] | 60 s | Both clients' time to load the drawn map and send its setup. |
+| `MAX_TICKET_LENGTH`, `MAX_RANKED_ID_LENGTH` [protocol] | 2048, 64 | Characters of a ticket; of an account or match id. |
+| `MAX_RANKED_MAPS`, `MAX_RANKED_NATIONS` [protocol] | 64, 32 | Maps of a ranked pool, nations of a ranked choice. |
+| `MAX_REMOTE_ROOMS`, `MAX_RELAY_ID_LENGTH`, `MAX_RELAY_URL_LENGTH` [protocol] | 200, 16, 200 | `rooms.remote`: entries, characters of a relay's name and of its address. |
 | `HALL_REFRESH_MS`, `HALL_ARRIVAL_MS` [server] | 1 s, 100 ms | The hall's update cadence; how often arrivals in the hall are served. |
 | `MAX_ROOM_ID_LENGTH`, `MAX_WORLD_ID_LENGTH`, `MAX_COMMAND_KIND_LENGTH`, `MAX_REASON_LENGTH` [protocol] | 32, 128, 64, 200 | Characters; the last bounds `malformed`'s `detail`. |
 | `MAX_CLIENT_VERSION_LENGTH`, `MAX_RELAY_BUILD_LENGTH` [protocol] | 128, 128 | Printable characters of a report's `client` and of `welcome`'s `build`. |

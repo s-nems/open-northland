@@ -9,7 +9,7 @@ import type {
   WireEnvelope,
 } from '../messages.js';
 import { asArray, asCount, asInteger, asRecord, asString, keysOf, preview } from '../untrusted.js';
-import { parseSeatIndex } from './room.js';
+import { parseSeatIndex } from './seats.js';
 
 export const BLOB_TYPES = keysOf<BlobType>({ snapshot: true, save: true, map: true, initialSave: true });
 

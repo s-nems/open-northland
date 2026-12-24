@@ -4,6 +4,7 @@ import {
   MAX_CHAT_LENGTH,
   MAX_HALL_CHAT_LINES,
   MAX_PRESENCE_ENTRIES,
+  MAX_REMOTE_ROOMS,
   MAX_ROOM_ID_LENGTH,
   MAX_SPEED,
 } from '../limits.js';
@@ -30,16 +31,25 @@ import {
   keysOf,
 } from '../untrusted.js';
 import { CLIENT_KINDS } from './client.js';
+import {
+  parseRankedChanges,
+  parseRankedId,
+  parseRankedMapId,
+  parseRankedSeats,
+  RANKED_REASONS,
+  RANKED_RESULT_STATES,
+} from './ranked.js';
 import { parseRelayReason } from './reason.js';
 import { parseBufferTicks, parseResponsivenessMode } from './responsiveness.js';
 import {
   DEPARTED_SEAT_MODES,
   DEPARTURE_CAUSES,
+  parseRemoteRoom,
   parseRoomSummary,
   parseRoomView,
-  parseSeatIndex,
 } from './room.js';
 import { parseSaveOrders } from './save-orders.js';
+import { parseSeatIndex } from './seats.js';
 import { parseSignalNode } from './signal.js';
 import { assertNever, asTimestamp, parseFlag, parseLine, parseNick, parseRelayBuild } from './text.js';
 import { BLOB_TYPES, parseBlobBytes, parseStateHash, parseWireCommands, SYNC_DOMAINS } from './wire.js';
@@ -53,6 +63,11 @@ const SERVER_KINDS = keysOf<ServerMessage['kind']>({
   room: true,
   left: true,
   start: true,
+  rankedStart: true,
+  countdown: true,
+  absence: true,
+  rankedDecided: true,
+  rankedResult: true,
   ended: true,
   saveOrders: true,
   clock: true,
@@ -83,6 +98,7 @@ const WAIT_REASONS = keysOf<WaitReason>({
   slow: true,
 });
 
+const COUNTDOWN_CAUSES = ['start', 'resume'] as const;
 const GOVERNOR_CAUSES = keysOf<GovernorCause>({ load: true, lag: true });
 
 /**
@@ -102,11 +118,19 @@ export function parseServerMessage(
         protocol: asCount(raw.protocol, 'welcome.protocol'),
         nick: parseNick(raw.nick, 'welcome.nick'),
         ...(raw.build === undefined ? {} : { build: parseRelayBuild(raw.build, 'welcome.build') }),
+        ...parseOffersRanked(raw.ranked, 'welcome.ranked'),
       };
     case 'rooms':
       return {
         kind,
         rooms: asArray(raw.rooms, 'rooms.rooms').map((room, i) => parseRoomSummary(room, `rooms[${i}]`)),
+        ...(raw.remote === undefined
+          ? {}
+          : {
+              remote: bounded(raw.remote, 'rooms.remote', MAX_REMOTE_ROOMS).map((room, i) =>
+                parseRemoteRoom(room, `rooms.remote[${i}]`),
+              ),
+            }),
       };
     case 'presence':
       return {
@@ -139,6 +163,43 @@ export function parseServerMessage(
         kind,
         session: parseSession(raw.session),
         snapshotTick: raw.snapshotTick === null ? null : asCount(raw.snapshotTick, 'start.snapshotTick'),
+      };
+    case 'rankedStart':
+      return {
+        kind,
+        mapId: parseRankedMapId(raw.mapId, 'rankedStart.mapId'),
+        players: parseRankedSeats(raw.players, 'rankedStart.players'),
+      };
+    case 'countdown':
+      return {
+        kind,
+        ms: asNonNegativeNumber(raw.ms, 'countdown.ms'),
+        cause: asOneOf(raw.cause, COUNTDOWN_CAUSES, 'countdown.cause'),
+      };
+    case 'absence':
+      return {
+        kind,
+        nick: parseNick(raw.nick, 'absence.nick'),
+        allowanceMs: asNonNegativeNumber(raw.allowanceMs, 'absence.allowanceMs'),
+        claimable: asBoolean(raw.claimable, 'absence.claimable'),
+        autoClaimMs:
+          raw.autoClaimMs === null ? null : asNonNegativeNumber(raw.autoClaimMs, 'absence.autoClaimMs'),
+      };
+    case 'rankedDecided':
+      return {
+        kind,
+        winner: raw.winner === null ? null : parseNick(raw.winner, 'rankedDecided.winner'),
+        reason: asOneOf(raw.reason, RANKED_REASONS, 'rankedDecided.reason'),
+        matchId: parseRankedId(raw.matchId, 'rankedDecided.matchId'),
+      };
+    case 'rankedResult':
+      return {
+        kind,
+        matchId: parseRankedId(raw.matchId, 'rankedResult.matchId'),
+        state: asOneOf(raw.state, RANKED_RESULT_STATES, 'rankedResult.state'),
+        ...(raw.changes === undefined
+          ? {}
+          : { changes: parseRankedChanges(raw.changes, 'rankedResult.changes') }),
       };
     case 'saveOrders':
       return parseSaveOrders(raw);
@@ -259,6 +320,12 @@ export function parseServerMessage(
     default:
       return assertNever(kind);
   }
+}
+
+function parseOffersRanked(value: unknown, at: string): { readonly ranked?: true } {
+  if (value === undefined) return {};
+  if (value !== true) throw new Error(`${at}: expected true or nothing`);
+  return { ranked: true };
 }
 
 function parseGovernedClock(value: unknown, at: string): GovernedClock {

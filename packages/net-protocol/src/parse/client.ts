@@ -1,20 +1,24 @@
-import { MAX_CHAT_LENGTH, MAX_ROOM_ID_LENGTH, MAX_ROOM_PASSWORD_LENGTH, MAX_SPEED } from '../limits.js';
+import {
+  MAX_CHAT_LENGTH,
+  MAX_ROOM_ID_LENGTH,
+  MAX_ROOM_NAME_LENGTH,
+  MAX_ROOM_PASSWORD_LENGTH,
+  MAX_SPEED,
+} from '../limits.js';
 import type { ClientMessage, ClientMessageKind } from '../messages.js';
 import { ROOM_MAP_FIELDS } from '../settings.js';
 import { asBoolean, asCount, asOneOf, asPositiveNumber, asRecord, asString, keysOf } from '../untrusted.js';
 import { parseCompatibility } from './compatibility.js';
+import { parseChosenNations, parseRankedMapChoice, parseRankedMaps, parseTicket } from './ranked.js';
 import { parseResponsivenessMode } from './responsiveness.js';
+import { parseClientLoad, parseLoadingProgress, parseLobbySettings, parseRoomSettings } from './room.js';
 import {
   COMPUTER_DIFFICULTIES,
-  parseClientLoad,
-  parseLoadingProgress,
-  parseLobbySettings,
-  parseRoomSettings,
   parseSeatIndex,
   parseSeatSetups,
   parseTribe,
   VACANT_SEAT_MODES,
-} from './room.js';
+} from './seats.js';
 import { parseSignalNode, parseSignalSeats } from './signal.js';
 import { assertNever, asTimestamp, parseFlag, parseLine, parseNick, parseToken } from './text.js';
 import { BLOB_TYPES, parseBlobBytes, parseDigest, parseStateHash, parseWireEnvelope } from './wire.js';
@@ -25,6 +29,7 @@ export const CLIENT_KINDS = keysOf<ClientMessageKind>({
   requestInitialSave: true,
   requestMap: true,
   createRoom: true,
+  createRankedRoom: true,
   changeMap: true,
   joinRoom: true,
   leaveRoom: true,
@@ -36,6 +41,14 @@ export const CLIENT_KINDS = keysOf<ClientMessageKind>({
   setSettings: true,
   setCompatibility: true,
   start: true,
+  setNations: true,
+  setRankedMap: true,
+  veto: true,
+  rankedSetup: true,
+  resign: true,
+  claimWin: true,
+  keepWaiting: true,
+  rematch: true,
   loaded: true,
   loading: true,
   saveOrders: true,
@@ -77,6 +90,9 @@ export function parseClientMessage(value: unknown): ClientMessage {
     case 'listRooms':
     case 'leaveRoom':
     case 'start':
+    case 'resign':
+    case 'claimWin':
+    case 'keepWaiting':
       return { kind };
     case 'createRoom':
       return {
@@ -84,6 +100,15 @@ export function parseClientMessage(value: unknown): ClientMessage {
         settings: parseRoomSettings(raw.settings, 'createRoom.settings'),
         seats: parseSeatSetups(raw.seats, 'createRoom.seats'),
         ...parsePassword(raw, 'createRoom.password'),
+      };
+    case 'createRankedRoom':
+      return {
+        kind,
+        name: parseLine(raw.name, 'createRankedRoom.name', MAX_ROOM_NAME_LENGTH),
+        choice: parseRankedMapChoice(raw.choice, 'createRankedRoom.choice'),
+        nations: parseChosenNations(raw.nations, 'createRankedRoom.nations'),
+        ticket: parseTicket(raw.ticket, 'createRankedRoom.ticket'),
+        ...parsePassword(raw, 'createRankedRoom.password'),
       };
     case 'changeMap':
       return {
@@ -96,7 +121,26 @@ export function parseClientMessage(value: unknown): ClientMessage {
         kind,
         roomId: asString(raw.roomId, 'joinRoom.roomId', MAX_ROOM_ID_LENGTH),
         ...parsePassword(raw, 'joinRoom.password'),
+        ...(raw.ticket === undefined ? {} : { ticket: parseTicket(raw.ticket, 'joinRoom.ticket') }),
+        ...(raw.nations === undefined
+          ? {}
+          : { nations: parseChosenNations(raw.nations, 'joinRoom.nations') }),
       };
+    case 'setNations':
+      return { kind, nations: parseChosenNations(raw.nations, 'setNations.nations') };
+    case 'setRankedMap':
+      return { kind, choice: parseRankedMapChoice(raw.choice, 'setRankedMap.choice') };
+    case 'veto':
+      return { kind, maps: parseRankedMaps(raw.maps, 'veto.maps') };
+    case 'rankedSetup':
+      return {
+        kind,
+        mapRevision: asCount(raw.mapRevision, 'rankedSetup.mapRevision'),
+        settings: parseRoomSettings(raw.settings, 'rankedSetup.settings'),
+        seats: parseSeatSetups(raw.seats, 'rankedSetup.seats'),
+      };
+    case 'rematch':
+      return { kind, yes: asBoolean(raw.yes, 'rematch.yes') };
     case 'claimSeat':
       return { kind, player: raw.player === null ? null : parseSeatIndex(raw.player, 'claimSeat.player') };
     case 'moveMember':
@@ -149,6 +193,9 @@ export function parseClientMessage(value: unknown): ClientMessage {
         tick: asCount(raw.tick, 'finish.tick'),
         hash,
         world: asCount(raw.world, 'finish.world'),
+        ...(raw.winner === undefined
+          ? {}
+          : { winner: raw.winner === null ? null : parseSeatIndex(raw.winner, 'finish.winner') }),
       };
     }
     case 'ack':

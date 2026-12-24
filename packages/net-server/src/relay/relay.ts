@@ -626,6 +626,8 @@ export class Relay {
         room.welcome(member);
         return null;
       }
+      case 'createRankedRoom':
+        return { code: 'rankedUnavailable' };
       case 'joinRoom': {
         if (client.room !== null) return { code: 'alreadyInRoom' };
         const room = this.rooms.get(message.roomId);

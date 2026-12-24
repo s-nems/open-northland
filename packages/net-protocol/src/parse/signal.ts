@@ -1,7 +1,7 @@
 import { MAX_SEATS, MAX_SIGNAL_NODE } from '../limits.js';
 import type { SignalNode } from '../messages.js';
 import { asArray, asCount, asRecord } from '../untrusted.js';
-import { parseSeatIndex } from './room.js';
+import { parseSeatIndex } from './seats.js';
 
 export function parseSignalNode(value: unknown, at: string): SignalNode {
   const raw = asRecord(value, at);

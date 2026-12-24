@@ -90,7 +90,40 @@ export type RelayReason =
   | { readonly code: 'saveBeforeStart' }
   | { readonly code: 'saveUnacknowledged' }
   | { readonly code: 'saveExpired' }
-  | { readonly code: 'saveTooLarge' };
+  | { readonly code: 'saveTooLarge' }
+  // Entering a ranked room.
+  /** The relay plays no ranked games at all, or none right now. */
+  | { readonly code: 'rankedUnavailable' }
+  | { readonly code: 'rankedClosed' }
+  | { readonly code: 'rankedFull' }
+  | { readonly code: 'ticketRequired' }
+  | { readonly code: 'ticketInvalid' }
+  | { readonly code: 'ticketExpired' }
+  | { readonly code: 'ticketUsed' }
+  | { readonly code: 'accountInRoom' }
+  | { readonly code: 'nationsRequired' }
+  | { readonly code: 'nationUnavailable'; readonly nation: number }
+  | { readonly code: 'mapNotInPool'; readonly mapId: string }
+  // The ranked lobby.
+  /** A ranked message to a room that is none, and an ordinary one a ranked room does not take. */
+  | { readonly code: 'notRanked' }
+  | { readonly code: 'rankedFixed' }
+  | { readonly code: 'rankedPhase' }
+  | { readonly code: 'opponentRequired' }
+  | { readonly code: 'tooManyVetoes'; readonly most: number }
+  | { readonly code: 'vetoSent' }
+  // Why a ranked room fell back to `open`, beside `incompatible` and `leftBeforeStart`.
+  | { readonly code: 'mapLeftPool'; readonly mapId: string }
+  | { readonly code: 'setupTimedOut'; readonly nick: string }
+  | { readonly code: 'setupRefused'; readonly nick: string }
+  | { readonly code: 'setupDiffers' }
+  // The ranked match.
+  | { readonly code: 'pausesSpent' }
+  | { readonly code: 'gamePaused' }
+  | { readonly code: 'winNotOffered' }
+  | { readonly code: 'winnerMissing' }
+  | { readonly code: 'matchDecided' }
+  | { readonly code: 'matchUndecided' };
 
 export type RelayReasonCode = RelayReason['code'];
 

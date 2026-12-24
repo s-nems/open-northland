@@ -1,13 +1,26 @@
 import type { CompatibilityIssue } from '../compatibility.js';
-import { MAX_CLIENT_VERSION_LENGTH, MAX_REASON_LENGTH, MAX_RELAY_BUILD_LENGTH } from '../limits.js';
+import {
+  MAX_CLIENT_VERSION_LENGTH,
+  MAX_REASON_LENGTH,
+  MAX_RELAY_BUILD_LENGTH,
+  MAX_WORLD_ID_LENGTH,
+} from '../limits.js';
 import type { VacantSeatMode } from '../messages.js';
 import type { ClosingCode, RelayReason, RelayReasonCode } from '../reasons.js';
 import { asCount, asOneOf, asRecord, asString, keysOf } from '../untrusted.js';
-import { parseSeatIndex, VACANT_SEAT_MODES } from './room.js';
+import { parseSeatIndex, VACANT_SEAT_MODES } from './seats.js';
 import { assertNever, parseLine, parseNick } from './text.js';
 
 type ParamKind =
-  'count' | 'seat' | 'nick' | 'detail' | 'seatMode' | 'compatibilityKind' | 'compatibilityReason' | 'version';
+  | 'count'
+  | 'seat'
+  | 'nick'
+  | 'detail'
+  | 'mapId'
+  | 'seatMode'
+  | 'compatibilityKind'
+  | 'compatibilityReason'
+  | 'version';
 
 /** The optional values are version lines: the relay's build, which an older relay leaves out, and the
  *  two versions only a version mismatch carries. */
@@ -21,7 +34,7 @@ type KindOf<V> = undefined extends V
         ? 'compatibilityKind'
         : [V] extends [CompatibilityIssue['reason']]
           ? 'compatibilityReason'
-          : 'nick' | 'detail';
+          : 'nick' | 'detail' | 'mapId';
 
 type ParamsOf<R> = { readonly [K in Exclude<keyof R, 'code'>]-?: KindOf<R[K]> };
 
@@ -111,6 +124,33 @@ const REASON_PARAMS: { readonly [C in RelayReasonCode]: ParamsOf<Extract<RelayRe
   saveUnacknowledged: {},
   saveExpired: {},
   saveTooLarge: {},
+  rankedUnavailable: {},
+  rankedClosed: {},
+  rankedFull: {},
+  ticketRequired: {},
+  ticketInvalid: {},
+  ticketExpired: {},
+  ticketUsed: {},
+  accountInRoom: {},
+  nationsRequired: {},
+  nationUnavailable: { nation: 'count' },
+  mapNotInPool: { mapId: 'mapId' },
+  notRanked: {},
+  rankedFixed: {},
+  rankedPhase: {},
+  opponentRequired: {},
+  tooManyVetoes: { most: 'count' },
+  vetoSent: {},
+  mapLeftPool: { mapId: 'mapId' },
+  setupTimedOut: { nick: 'nick' },
+  setupRefused: { nick: 'nick' },
+  setupDiffers: {},
+  pausesSpent: {},
+  gamePaused: {},
+  winNotOffered: {},
+  winnerMissing: {},
+  matchDecided: {},
+  matchUndecided: {},
 };
 
 const REASON_CODES = Object.keys(REASON_PARAMS) as readonly RelayReasonCode[];
@@ -167,6 +207,8 @@ function parseParam(value: unknown, kind: ParamKind, at: string): string | numbe
       return parseNick(value, at);
     case 'detail':
       return asString(value, at, MAX_REASON_LENGTH);
+    case 'mapId':
+      return parseLine(value, at, MAX_WORLD_ID_LENGTH);
     case 'seatMode':
       return asOneOf(value, VACANT_SEAT_MODES, at);
     case 'compatibilityKind':

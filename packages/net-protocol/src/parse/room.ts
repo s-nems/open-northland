@@ -1,12 +1,10 @@
 import type {
-  ComputerDifficulty,
   CustomRuleName,
   CustomSessionRules,
   DayNightMode,
   MapOptionChoices,
   PeaceMinutes,
   ResourceYieldFactor,
-  SeatMode,
   SessionRules,
   SessionWorld,
   StorageCapacityFactor,
@@ -19,14 +17,14 @@ import {
   MAX_LOADING_PROGRESS,
   MAX_MAP_OPTIONS,
   MAX_MAP_VERSION_LABEL_LENGTH,
+  MAX_RELAY_ID_LENGTH,
+  MAX_RELAY_URL_LENGTH,
   MAX_REPORTED_BUFFERED,
   MAX_REPORTED_TICK_MS,
   MAX_ROOM_ID_LENGTH,
   MAX_ROOM_NAME_LENGTH,
-  MAX_SEATS,
   MAX_SEED,
   MAX_SPEED,
-  MAX_TRIBE_ID,
   MAX_WORLD_ID_LENGTH,
   PEACE_MINUTES,
   POPULATION_LIMIT_RANGE,
@@ -39,16 +37,14 @@ import type {
   DepartedSeatMode,
   DepartureCause,
   LobbySettings,
+  RemoteRoom,
   RoomMapOrigin,
   RoomMapVersion,
   RoomMemberView,
-  RoomSeatSetup,
-  RoomSeatView,
   RoomSettings,
   RoomState,
   RoomSummary,
   RoomView,
-  VacantSeatMode,
 } from '../messages.js';
 import {
   asArray,
@@ -62,28 +58,19 @@ import {
   keysOf,
 } from '../untrusted.js';
 import { fingerprint, parseCompatibility } from './compatibility.js';
+import { parseRankedRoomSummary, parseRankedRoomView } from './ranked.js';
+import { parseRoomSeatView, parseSeatIndex } from './seats.js';
 import { assertNever, parseFlag, parseLine, parseNick } from './text.js';
 
+export { parseSeatIndex };
+
+const RELAY_URL = /^wss?:\/\/[^\s]+$/;
 const ROOM_STATES = ['lobby', 'running'] as const satisfies readonly RoomState[];
 
-const SEAT_MODES = keysOf<SeatMode>({
-  human: true,
-  'map-ai': true,
-  computer: true,
-  idle: true,
-  absent: true,
-});
 const WEATHER_MODES = keysOf<WeatherMode>({ map: true, variable: true, winter: true, off: true });
 const DAY_NIGHT_MODES = keysOf<DayNightMode>({ map: true, on: true, off: true });
-export const VACANT_SEAT_MODES = keysOf<VacantSeatMode>({
-  'map-ai': true,
-  computer: true,
-  idle: true,
-  absent: true,
-});
 export const DEPARTED_SEAT_MODES = keysOf<DepartedSeatMode>({ computer: true, idle: true });
 export const DEPARTURE_CAUSES = keysOf<DepartureCause>({ vote: true, left: true, loadingTimedOut: true });
-export const COMPUTER_DIFFICULTIES = keysOf<ComputerDifficulty>({ easy: true, medium: true, hard: true });
 
 export function parseRoomSettings(value: unknown, at: string): RoomSettings {
   const raw = asRecord(value, at);
@@ -276,53 +263,6 @@ function parsePeace(value: unknown, at: string): PeaceMinutes {
   return minutes;
 }
 
-/** Seats arrive in ascending order, the order the descriptor holds them to. */
-export function parseSeatSetups(value: unknown, at: string): readonly RoomSeatSetup[] {
-  const seats = asArray(value, at);
-  if (seats.length > MAX_SEATS) throw new Error(`${at}: more than ${MAX_SEATS} seats`);
-  let previous = -1;
-  return seats.map((entry, i) => {
-    const raw = asRecord(entry, `${at}[${i}]`);
-    const player = parseSeatIndex(raw.player, `${at}[${i}].player`);
-    if (player <= previous) throw new Error(`${at}[${i}]: seat ${player} out of ascending order`);
-    previous = player;
-    const mode = asOneOf(raw.mode, VACANT_SEAT_MODES, `${at}[${i}].mode`);
-    const offers = parseSeatOffers(raw.offers, `${at}[${i}].offers`);
-    const claimable = asBoolean(raw.claimable, `${at}[${i}].claimable`);
-    validateSeatControl(mode, claimable, offers, `${at}[${i}]`);
-    if (!offers.includes(mode)) throw new Error(`${at}[${i}]: seat ${player} does not offer ${mode}`);
-    return {
-      player,
-      mode,
-      offers,
-      claimable,
-      color: asCount(raw.color, `${at}[${i}].color`),
-      ...parseSeatTribes(raw, `${at}[${i}]`, false),
-      ...parseSeatDifficulty(raw, `${at}[${i}]`),
-    };
-  });
-}
-
-/** A seat's authored and current tribe. A setup may leave the current one out, meaning the authored
- *  one; a view carries both or neither. Neither is allowed without an authored tribe. */
-function parseSeatTribes(
-  raw: Record<string, unknown>,
-  at: string,
-  paired: boolean,
-): { readonly authoredTribe?: number; readonly tribe?: number } {
-  if (raw.authoredTribe === undefined) {
-    if (raw.tribe !== undefined)
-      throw new Error(`${at}.tribe: a seat without an authored tribe has no choice`);
-    return {};
-  }
-  const authoredTribe = parseTribe(raw.authoredTribe, `${at}.authoredTribe`);
-  if (raw.tribe === undefined) {
-    if (paired) throw new Error(`${at}.tribe: missing beside the authored tribe`);
-    return { authoredTribe };
-  }
-  return { authoredTribe, tribe: parseTribe(raw.tribe, `${at}.tribe`) };
-}
-
 export function parseRoomView(value: unknown, at: string): RoomView {
   const raw = asRecord(value, at);
   return {
@@ -336,58 +276,7 @@ export function parseRoomView(value: unknown, at: string): RoomView {
     members: asArray(raw.members, `${at}.members`).map((member, i) =>
       parseRoomMemberView(member, `${at}.members[${i}]`),
     ),
-  };
-}
-
-function parseSeatDifficulty(
-  raw: Record<string, unknown>,
-  at: string,
-): { readonly difficulty?: ComputerDifficulty } {
-  return raw.difficulty === undefined
-    ? {}
-    : { difficulty: asOneOf(raw.difficulty, COMPUTER_DIFFICULTIES, `${at}.difficulty`) };
-}
-
-function parseSeatOffers(value: unknown, at: string): readonly VacantSeatMode[] {
-  const offers = asArray(value, at).map((mode, i) => asOneOf(mode, VACANT_SEAT_MODES, `${at}[${i}]`));
-  if (offers.length === 0) throw new Error(`${at}: a seat offers at least one mode`);
-  if (new Set(offers).size !== offers.length) throw new Error(`${at}: repeated mode`);
-  return offers;
-}
-
-function validateSeatControl(
-  mode: RoomSeatView['mode'],
-  claimable: boolean,
-  offers: readonly VacantSeatMode[],
-  at: string,
-): void {
-  if (offers.includes('map-ai') && (claimable || offers.length !== 1)) {
-    throw new Error(`${at}: map-ai is reserved and cannot offer another mode`);
-  }
-  if (mode === 'human') {
-    if (!claimable) throw new Error(`${at}: a reserved seat cannot be human`);
-  }
-  if ((mode === 'map-ai') !== offers.includes('map-ai')) {
-    throw new Error(`${at}: map-ai control must stay on its reserved seat`);
-  }
-}
-
-function parseRoomSeatView(value: unknown, at: string): RoomSeatView {
-  const raw = asRecord(value, at);
-  const mode = asOneOf(raw.mode, SEAT_MODES, `${at}.mode`);
-  const claimable = asBoolean(raw.claimable, `${at}.claimable`);
-  const offers = parseSeatOffers(raw.offers, `${at}.offers`);
-  validateSeatControl(mode, claimable, offers, at);
-  return {
-    player: parseSeatIndex(raw.player, `${at}.player`),
-    mode,
-    claimable,
-    offers,
-    color: asCount(raw.color, `${at}.color`),
-    ...parseSeatTribes(raw, at, true),
-    ...parseSeatDifficulty(raw, at),
-    nick: raw.nick === null ? null : parseNick(raw.nick, `${at}.nick`),
-    ready: asBoolean(raw.ready, `${at}.ready`),
+    ...(raw.ranked === undefined ? {} : { ranked: parseRankedRoomView(raw.ranked, `${at}.ranked`) }),
   };
 }
 
@@ -435,20 +324,20 @@ export function parseRoomSummary(value: unknown, at: string): RoomSummary {
     world: parseSessionWorld(raw.world, `${at}.world`),
     locked: asBoolean(raw.locked, `${at}.locked`),
     playedMs: raw.playedMs === null ? null : asNonNegativeNumber(raw.playedMs, `${at}.playedMs`),
+    ...(raw.ranked === undefined ? {} : { ranked: parseRankedRoomSummary(raw.ranked, `${at}.ranked`) }),
   };
 }
 
-export function parseSeatIndex(value: unknown, at: string): number {
-  const player = asCount(value, at);
-  if (player >= MAX_SEATS) throw new Error(`${at}: seat ${player} is past the last seat ${MAX_SEATS - 1}`);
-  return player;
-}
-
-export function parseTribe(value: unknown, at: string): number {
-  const tribe = asCount(value, at);
-  if (tribe < 1 || tribe > MAX_TRIBE_ID)
-    throw new Error(`${at}: tribe ${tribe} is outside 1..${MAX_TRIBE_ID}`);
-  return tribe;
+/** A room of another relay, joined at `url`: a WebSocket address and nothing else. */
+export function parseRemoteRoom(value: unknown, at: string): RemoteRoom {
+  const raw = asRecord(value, at);
+  const url = asString(raw.url, `${at}.url`, MAX_RELAY_URL_LENGTH);
+  if (!RELAY_URL.test(url)) throw new Error(`${at}.url: expected a ws:// or wss:// address`);
+  return {
+    relay: parseLine(raw.relay, `${at}.relay`, MAX_RELAY_ID_LENGTH),
+    url,
+    room: parseRoomSummary(raw.room, `${at}.room`),
+  };
 }
 
 /** A saved start stands past tick 0, where a freshly built world would be indistinguishable. */

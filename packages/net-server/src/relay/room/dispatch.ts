@@ -4,7 +4,17 @@ import type { Room } from './room.js';
 
 export type RoomMessage = Exclude<
   ClientMessage,
-  { kind: 'hello' | 'listRooms' | 'hallChat' | 'createRoom' | 'joinRoom' | 'leaveRoom' | 'pong' }
+  {
+    kind:
+      | 'hello'
+      | 'listRooms'
+      | 'hallChat'
+      | 'createRoom'
+      | 'createRankedRoom'
+      | 'joinRoom'
+      | 'leaveRoom'
+      | 'pong';
+  }
 >;
 
 export function dispatchRoomMessage(room: Room, member: Member, message: RoomMessage, now: number): Refusal {
@@ -59,6 +69,15 @@ export function dispatchRoomMessage(room: Room, member: Member, message: RoomMes
       return null;
     case 'signal':
       return room.signal(member, message, now);
+    case 'setNations':
+    case 'setRankedMap':
+    case 'veto':
+    case 'rankedSetup':
+    case 'resign':
+    case 'claimWin':
+    case 'keepWaiting':
+    case 'rematch':
+      return { code: 'notRanked' };
     default:
       return assertNever(message);
   }

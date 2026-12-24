@@ -9,6 +9,15 @@ import type {
 } from '@open-northland/lockstep';
 import type { SyncDomain } from '@open-northland/sim';
 import type { LobbyCompatibility } from './compatibility.js';
+import type {
+  RankedChange,
+  RankedMapChoice,
+  RankedReason,
+  RankedResultState,
+  RankedRoomSummary,
+  RankedRoomView,
+  RankedSeat,
+} from './ranked.js';
 import type { RelayReason } from './reasons.js';
 
 export type RoomState = 'lobby' | 'running';
@@ -143,6 +152,8 @@ export interface RoomView {
   readonly locked: boolean;
   readonly seats: readonly RoomSeatView[];
   readonly members: readonly RoomMemberView[];
+  /** Present on a ranked room. */
+  readonly ranked?: RankedRoomView;
 }
 
 export interface RoomSummary {
@@ -157,6 +168,15 @@ export interface RoomSummary {
   readonly locked: boolean;
   /** Wall milliseconds the clock had run when the relay sent the summary; null before it runs. */
   readonly playedMs: number | null;
+  /** Present on a ranked room. */
+  readonly ranked?: RankedRoomSummary;
+}
+
+/** A ranked room of another official relay: which relay, and the address to join it at. */
+export interface RemoteRoom {
+  readonly relay: string;
+  readonly url: string;
+  readonly room: RoomSummary;
 }
 
 /** Someone connected to the relay by the nick they introduced themselves with; `room` is the id of
@@ -319,7 +339,24 @@ export type ClientMessage =
       readonly settings: RoomSettings;
       readonly seats: readonly RoomSeatSetup[];
     }
-  | { readonly kind: 'joinRoom'; readonly roomId: string; readonly password?: string }
+  /** A ranked room for two accounts; `ticket` proves the sender's, and `nations` is what the relay may
+   *  draw the sender's nation from. */
+  | {
+      readonly kind: 'createRankedRoom';
+      readonly name: string;
+      readonly choice: RankedMapChoice;
+      readonly nations: readonly number[];
+      readonly ticket: string;
+      readonly password?: string;
+    }
+  /** A ranked room needs `ticket` and `nations`; another room ignores both. */
+  | {
+      readonly kind: 'joinRoom';
+      readonly roomId: string;
+      readonly password?: string;
+      readonly ticket?: string;
+      readonly nations?: readonly number[];
+    }
   | { readonly kind: 'leaveRoom' }
   | { readonly kind: 'claimSeat'; readonly player: number | null }
   | {
@@ -342,6 +379,25 @@ export type ClientMessage =
     }
   | { readonly kind: 'setSettings'; readonly settings: LobbySettings }
   | { readonly kind: 'start' }
+  /** A ranked player's own nations, while the room is open. */
+  | { readonly kind: 'setNations'; readonly nations: readonly number[] }
+  /** The creator's, while a ranked room is open. */
+  | { readonly kind: 'setRankedMap'; readonly choice: RankedMapChoice }
+  /** The maps the sender strikes, none included; final once sent. */
+  | { readonly kind: 'veto'; readonly maps: readonly string[] }
+  /** What the sender's client read from the room's map: the settings of the view that named it, with
+   *  what only the map says added, and the seats as authored. */
+  | {
+      readonly kind: 'rankedSetup';
+      readonly mapRevision: number;
+      readonly settings: RoomSettings;
+      readonly seats: readonly RoomSeatSetup[];
+    }
+  | { readonly kind: 'resign' }
+  /** The two answers to an `absence` that is `claimable`. */
+  | { readonly kind: 'claimWin' }
+  | { readonly kind: 'keepWaiting' }
+  | { readonly kind: 'rematch'; readonly yes: boolean }
   | { readonly kind: 'saveOrders'; readonly id: number; readonly tick: number; readonly world: number }
   /** The tick the client's world stands at and the world's generation, or a null tick for a client
    *  holding no world that needs the room's snapshot. */
@@ -349,7 +405,14 @@ export type ClientMessage =
   | { readonly kind: 'loaded'; readonly tick: null }
   /** How far the client's boot is before it reports `loaded`, in whole percent. */
   | { readonly kind: 'loading'; readonly progress: number }
-  | { readonly kind: 'finish'; readonly tick: number; readonly hash: string; readonly world: number }
+  /** `winner` is the seat that won a duel, null when nobody did; required in a duel. */
+  | {
+      readonly kind: 'finish';
+      readonly tick: number;
+      readonly hash: string;
+      readonly world: number;
+      readonly winner?: number | null;
+    }
   | {
       readonly kind: 'ack';
       readonly tick: number;
@@ -384,10 +447,22 @@ export type ServerMessage =
       readonly frames: readonly WireFrame[];
     }
   | { readonly kind: 'ended'; readonly tick: number; readonly hash: string }
-  /** `build` names the relay's build when its operator gave it one. */
-  | { readonly kind: 'welcome'; readonly protocol: number; readonly nick: string; readonly build?: string }
-  /** Every room; pushed to a client outside a room when it arrives there and whenever the list changes. */
-  | { readonly kind: 'rooms'; readonly rooms: readonly RoomSummary[] }
+  /** `build` names the relay's build when its operator gave it one; `ranked` says the relay takes ranked
+   *  rooms right now. */
+  | {
+      readonly kind: 'welcome';
+      readonly protocol: number;
+      readonly nick: string;
+      readonly build?: string;
+      readonly ranked?: true;
+    }
+  /** Every room; pushed to a client outside a room when it arrives there and whenever the list changes.
+   *  `remote` lists the ranked rooms of the other official relays, left out for none. */
+  | {
+      readonly kind: 'rooms';
+      readonly rooms: readonly RoomSummary[];
+      readonly remote?: readonly RemoteRoom[];
+    }
   /** Who is connected and who left recently, newest first; pushed like `rooms`. */
   | {
       readonly kind: 'presence';
@@ -403,6 +478,33 @@ export type ServerMessage =
   /** `snapshotTick` is the tick of the room's cached snapshot, which a client holding no world asks
    *  for with `loaded { tick: null }`; null means build the world from the descriptor. */
   | { readonly kind: 'start'; readonly session: GameSession; readonly snapshotTick: number | null }
+  /** What a ranked room drew, right before the `start` it belongs to. */
+  | { readonly kind: 'rankedStart'; readonly mapId: string; readonly players: readonly RankedSeat[] }
+  /** The clock starts, or runs on after a pause, in `ms`. */
+  | { readonly kind: 'countdown'; readonly ms: number; readonly cause: 'start' | 'resume' }
+  /** A ranked match waits for `nick`, whose allowance has `allowanceMs` left. Once it is spent the
+   *  opponent may claim the win, and gets it unasked after `autoClaimMs`; null while it is not. */
+  | {
+      readonly kind: 'absence';
+      readonly nick: string;
+      readonly allowanceMs: number;
+      readonly claimable: boolean;
+      readonly autoClaimMs: number | null;
+    }
+  /** The match is over; `winner` is a nick, null for a match without a result. */
+  | {
+      readonly kind: 'rankedDecided';
+      readonly winner: string | null;
+      readonly reason: RankedReason;
+      readonly matchId: string;
+    }
+  /** What became of the match's points; `changes` with `rated` alone. */
+  | {
+      readonly kind: 'rankedResult';
+      readonly matchId: string;
+      readonly state: RankedResultState;
+      readonly changes?: readonly RankedChange[];
+    }
   | {
       readonly kind: 'clock';
       readonly tick: number;

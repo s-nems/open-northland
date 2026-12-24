@@ -125,6 +125,24 @@ export const MAX_WORLD_ID_LENGTH = 128;
 export const MAX_COMMAND_KIND_LENGTH = 64;
 export const MAX_REASON_LENGTH = 200;
 
+/** Accounts that play a ranked room, each on a seat of its own. */
+export const RANKED_PLAYERS = 2;
+/** Pauses a player may call in one ranked match. */
+export const RANKED_PAUSES = 3;
+/** A signed proof of an account: base64url text and dots. */
+export const MAX_TICKET_LENGTH = 2048;
+/** An account or a ranked match, both opaque here: URL-safe characters. */
+export const MAX_RANKED_ID_LENGTH = 64;
+/** Nations one ranked player may choose, and those of the ranked settings. */
+export const MAX_RANKED_NATIONS = 32;
+/** Maps of a ranked pool, and so of one player's vetoes. */
+export const MAX_RANKED_MAPS = 64;
+/** Ranked rooms of the other relays that one `rooms` message carries. */
+export const MAX_REMOTE_ROOMS = 200;
+/** The short name of a relay, such as `eu`. */
+export const MAX_RELAY_ID_LENGTH = 16;
+export const MAX_RELAY_URL_LENGTH = 200;
+
 export const MAX_CLIENT_VERSION_LENGTH = 128;
 /** The relay's build identifier in `welcome`. */
 export const MAX_RELAY_BUILD_LENGTH = 128;

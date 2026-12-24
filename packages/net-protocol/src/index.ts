@@ -25,6 +25,7 @@ export type {
   PlayerWireEnvelope,
   RecentPlayer,
   RelayWireEnvelope,
+  RemoteRoom,
   ResponsivenessMode,
   ResponsivenessState,
   RoomMapVersion,
@@ -52,6 +53,22 @@ export { saveOrdersText } from './parse/save-orders.js';
 export { parseServerMessage } from './parse/server.js';
 export { parseFlag, parseLine, parseNick, parseRelayBuild } from './parse/text.js';
 export { parseBlobBytes, SYNC_DOMAINS } from './parse/wire.js';
+export {
+  type AccountId,
+  type RankedChange,
+  type RankedMapChoice,
+  type RankedPhase,
+  type RankedPlayerView,
+  type RankedReason,
+  type RankedResultState,
+  type RankedRoomSummary,
+  type RankedRoomView,
+  type RankedSeat,
+  type RankedStake,
+  type RankedStakes,
+  type RankedStanding,
+  UNDRAWN_MAP_ID,
+} from './ranked.js';
 export type { ClosingCode, ClosingReason, RelayReason, RelayReasonCode } from './reasons.js';
 export { RelayTransport } from './relay-transport.js';
 export { lobbySettingsOf, sameLobbySettings, sameWorldSettings } from './settings.js';
