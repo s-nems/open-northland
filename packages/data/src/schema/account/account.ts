@@ -71,10 +71,17 @@ export type RecoveryCodeAnswer = z.infer<typeof RecoveryCodeAnswer>;
 export const NewCodeAnswer = SignedInAnswer.extend(RecoveryCodeAnswer.shape);
 export type NewCodeAnswer = z.infer<typeof NewCodeAnswer>;
 
+/** A page the player types a password on: over TLS, or on their own machine in development. Nothing else is
+ *  opened, whatever a server answers. */
+const signInPage = z.union([
+  z.url({ protocol: /^https$/ }),
+  z.url({ protocol: /^http$/, hostname: /^(?:localhost|127\.0\.0\.1|\[::1\])$/ }),
+]);
+
 /** A sign-in through another service has begun. */
 export const OAuthBegunAnswer = z.object({
   /** The service's page, to open in a popup or the system browser. */
-  url: z.string(),
+  url: signInPage,
   /** Asks how the sign-in goes. Whoever began it keeps it to themselves. */
   attempt: z.string(),
 });

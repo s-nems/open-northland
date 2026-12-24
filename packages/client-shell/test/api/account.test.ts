@@ -95,10 +95,10 @@ describe('the account of the player', () => {
 describe('signing in through another service in the browser', () => {
   const begun = { url: 'https://service.example/sign-in', attempt: 'attempt-1' };
 
-  function door(attempts: readonly ApiReply[], opens = true) {
+  function door(attempts: readonly ApiReply[], opens = true, url = begun.url) {
     const queue = [...attempts];
     const { client } = player(({ path }) =>
-      path.endsWith('/begin') ? { status: 200, body: begun } : (queue.shift() ?? null),
+      path.endsWith('/begin') ? { status: 200, body: { ...begun, url } } : (queue.shift() ?? null),
     );
     const shown = { go: vi.fn(), close: vi.fn() };
     const open = browserDoor(client, { open: () => (opens ? shown : null), pause: async () => undefined });
@@ -122,5 +122,31 @@ describe('signing in through another service in the browser', () => {
     const { returned } = door([pending, refused], false).open('google', { blocked });
     await expect(returned).resolves.toEqual({ ok: false, error: { error: 'signInCancelled' } });
     expect(blocked).toHaveBeenCalledWith(begun.url);
+  });
+
+  it.each([
+    'javascript:alert(document.domain)',
+    'data:text/html,<script></script>',
+    'http://service.example/sign-in',
+    'http://localhost.example.org/',
+    'mailto:somebody@service.example',
+    '/sign-in',
+  ])('opens no page at %s, whatever the server says', async (url) => {
+    for (const opens of [true, false]) {
+      const blocked = vi.fn();
+      const { open, shown } = door([pending], opens, url);
+      await expect(open('google', { blocked }).returned).resolves.toEqual({
+        ok: false,
+        error: { error: 'internal' },
+      });
+      expect(shown.go).not.toHaveBeenCalled();
+      expect(blocked).not.toHaveBeenCalled();
+    }
+  });
+
+  it('opens a page on this machine without TLS, as a service of a test has it', async () => {
+    const { open, shown } = door([pending], true, 'http://127.0.0.1:9000/sign-in');
+    await open('google', { blocked: () => undefined }).returned;
+    expect(shown.go).toHaveBeenCalledWith('http://127.0.0.1:9000/sign-in');
   });
 });
