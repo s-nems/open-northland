@@ -41,11 +41,12 @@ export function rankedReads(ranked: Ranked): readonly PublicRead[] {
     if (season === null) throw refused({ error: 'notFound' });
     return season;
   };
-  const pageOf = (filter: MatchFilter, offset = 0): RankedMatchesAnswer => ({
-    total: ranked.matches.count(filter),
-    offset,
-    matches: ranked.matches.list(filter, RANKED_PAGE, offset).map(matchView),
-  });
+  const pageOf = (filter: MatchFilter, offset = 0): RankedMatchesAnswer => {
+    const total = ranked.matches.count(filter);
+    // The database would read every row up to an offset past the end.
+    const matches = offset < total ? ranked.matches.list(filter, RANKED_PAGE, offset) : [];
+    return { total, offset, matches: matches.map(matchView) };
+  };
   const honoursOf = (id: string): Pick<RankedProfileAnswer, 'badges' | 'seasons'> => {
     const places = new Map(ranked.ladder.places(id).map((standing) => [standing.season, standing]));
     const played = ranked.seasons.list().flatMap((season) => {
@@ -193,7 +194,7 @@ function standingView({
 
 /** The match as everybody may see it. What the relay claims about one in review stays inside, unless it was
  *  settled so before and its points stand. */
-export function matchView(match: Match): RankedMatch {
+function matchView(match: Match): RankedMatch {
   const counted = counts(match);
   return {
     id: match.id,

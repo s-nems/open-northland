@@ -21,7 +21,7 @@ import { JsonRoutes } from '../../src/http/json-routes.js';
 import type { OutgoingFetch } from '../../src/http/outgoing.js';
 import { PublicReads } from '../../src/http/public-reads.js';
 import type { NoticesConfig } from '../../src/ranked/notices/notices.js';
-import { RANKED_PREFIX } from '../../src/ranked/ranked.js';
+import { RANKED_PREFIX, RANKED_READS } from '../../src/ranked/ranked.js';
 import type { RerunRunner } from '../../src/ranked/rerun/runner.js';
 import { RankedService } from '../../src/ranked/service.js';
 import { startApiServer } from '../../src/server.js';
@@ -249,7 +249,14 @@ export async function startRankedServer(options: RankedServerOptions = {}): Prom
       steadyNow,
       log,
     }),
-    reads: new PublicReads({ prefix: RANKED_PREFIX, reads: service.reads, maxAgeSeconds: 10 }),
+    reads: new PublicReads({
+      prefix: RANKED_PREFIX,
+      reads: service.reads,
+      maxAgeSeconds: 10,
+      budget: RANKED_READS,
+      trustForwardedFor: true,
+      steadyNow,
+    }),
     ranked: service,
     ...(options.requestTimeoutMs === undefined ? {} : { requestTimeoutMs: options.requestTimeoutMs }),
     log,

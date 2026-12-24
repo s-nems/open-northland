@@ -1,6 +1,7 @@
 import type { RankedSettingsFile } from '@open-northland/data';
 import type { Database } from '../db/database.js';
 import type { PublicRead } from '../http/public-reads.js';
+import type { Budget } from '../http/rate-limiter.js';
 import { Ladder } from './ladder.js';
 import { Matches } from './matches.js';
 import { RankedPlayers } from './players.js';
@@ -12,6 +13,8 @@ import { type Season, Seasons } from './seasons.js';
 export const RANKED_PREFIX = '/v1/ranked/';
 /** The end screen leads to the ladder, so an answer may lag behind a match by seconds, not minutes. */
 export const RANKED_MAX_AGE_SECONDS = 10;
+/** Two a second all the time: far above a player who types a name into the ladder's search. */
+export const RANKED_READS: Budget = { name: 'reads', amount: 1200, windowMs: 10 * 60_000 };
 
 export interface RankedOptions {
   readonly database: Database;

@@ -58,6 +58,9 @@ export class Ladder {
       typeof from === 'number'
         ? from
         : Math.max(0, count(above, season, from.around) - Math.floor(RANKED_PAGE / 2));
+    const total = count('');
+    // The database would read every row up to an offset past the end.
+    if (offset >= total) return { total, offset, rows: [] };
     const rows = this.database.all<Omit<LadderRow, 'banned'> & { readonly banned: number }>(
       `SELECT standings.account_id AS account, place, rating, won, lost, rated_at AS ratedAt, name, region,
               EXISTS (SELECT 1 FROM ranked_bans WHERE account_id = standings.account_id) AS banned
@@ -66,7 +69,7 @@ export class Ladder {
       RANKED_PAGE,
       offset,
     );
-    return { total: count(''), offset, rows: rows.map((row) => ({ ...row, banned: row.banned !== 0 })) };
+    return { total, offset, rows: rows.map((row) => ({ ...row, banned: row.banned !== 0 })) };
   }
 
   /** The first `count` of a season. */

@@ -20,7 +20,7 @@ import { ResendMailer } from './mail/resend.js';
 import { NEWS_FILE_NAME } from './news/document.js';
 import { NewsFile } from './news/news-file.js';
 import { OnlineCount } from './online/online-count.js';
-import { RANKED_MAX_AGE_SECONDS, RANKED_PREFIX, Ranked } from './ranked/ranked.js';
+import { RANKED_MAX_AGE_SECONDS, RANKED_PREFIX, RANKED_READS, Ranked } from './ranked/ranked.js';
 import { rerunProgram } from './ranked/rerun/program.js';
 import { RankedService } from './ranked/service.js';
 import { RANKED_SETTINGS_NAME, RankedSettingsSource } from './ranked/settings.js';
@@ -65,6 +65,8 @@ try {
     prefix: RANKED_PREFIX,
     reads: ranked.reads,
     maxAgeSeconds: RANKED_MAX_AGE_SECONDS,
+    budget: RANKED_READS,
+    trustForwardedFor: config.accounts.trustForwardedFor,
   });
   const store = new DataStore(config.dataDir);
   await store.init();

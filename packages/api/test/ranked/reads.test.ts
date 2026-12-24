@@ -7,7 +7,7 @@ import {
   RankedProfileAnswer,
   RankedSeasonsAnswer,
 } from '@open-northland/data';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { PublicReads } from '../../src/http/public-reads.js';
 import { RANKED_PREFIX } from '../../src/ranked/ranked.js';
 import { type ApiServer, startApiServer } from '../../src/server.js';
@@ -17,6 +17,8 @@ import { DAY_MS, type RankedWorld, rankedWorld } from '../support/ranked-fixture
 const NOT_MODIFIED = 304;
 const BAD_REQUEST = 400;
 const NOT_FOUND = 404;
+const RATE_LIMITED = 429;
+const READS = 40;
 
 describe('ranked reads', () => {
   let world: RankedWorld;
@@ -30,7 +32,14 @@ describe('ranked reads', () => {
   beforeEach(async () => {
     world = rankedWorld();
     ids = { ann: world.join('Ann'), bea: world.join('Bea'), cid: world.join('Cid') };
-    const reads = new PublicReads({ prefix: RANKED_PREFIX, reads: world.ranked.reads, maxAgeSeconds: 10 });
+    const reads = new PublicReads({
+      prefix: RANKED_PREFIX,
+      reads: world.ranked.reads,
+      maxAgeSeconds: 10,
+      budget: { name: 'reads', amount: READS, windowMs: 60_000 },
+      trustForwardedFor: true,
+      steadyNow: () => 0,
+    });
     server = await startApiServer({ port: 0, host: '127.0.0.1', store: new DataStore('unused'), reads });
   });
   afterEach(async () => {
@@ -167,6 +176,27 @@ describe('ranked reads', () => {
       ending: null,
       recorded: false,
     });
+  });
+
+  it('answers a page past the end from the count alone', async () => {
+    world.ranked.seasons.start('First');
+    world.play('m', ids.ann, ids.bea, 1);
+    const all = vi.spyOn(world.database, 'all');
+    expect(await read(RankedMatchesAnswer, 'matches?offset=999999999')).toMatchObject({
+      total: 1,
+      matches: [],
+    });
+    expect(await read(RankedLadderAnswer, 'ladder?offset=999999999')).toMatchObject({ total: 2, rows: [] });
+    expect(all.mock.calls.filter(([sql]) => sql.includes('OFFSET'))).toEqual([]);
+  });
+
+  it('gives each client a budget of its own', async () => {
+    const from = (address: string) => ask('seasons', { headers: { 'x-forwarded-for': address } });
+    for (let asked = 0; asked < READS; asked += 1) expect((await from('198.51.100.1')).ok).toBe(true);
+    const refused = await from('198.51.100.1');
+    expect(refused.status).toBe(RATE_LIMITED);
+    expect(Number(refused.headers.get('retry-after'))).toBeGreaterThan(0);
+    expect((await from('198.51.100.2')).ok).toBe(true);
   });
 
   it('answers every origin, revalidates by ETag and refuses with a code', async () => {
