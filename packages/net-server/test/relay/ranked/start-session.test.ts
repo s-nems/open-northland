@@ -42,7 +42,9 @@ describe('a ranked game', () => {
     await runFor(stage, both, SECOND_MS);
     expect(ania.tick).toBe(lost);
     relink(stage, bjorn, RANKED_LINK);
-    await runFor(stage, both, 2 * SECOND_MS);
+    await runFor(stage, both, COUNTDOWN_MS);
+    expect(ania.tick).toBe(lost);
+    await runFor(stage, both, SECOND_MS);
     expect(bjorn.tick).toBeGreaterThan(lost);
 
     bjorn.resign();

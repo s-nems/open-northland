@@ -11,6 +11,10 @@ export const CHEAT = 1;
 const STEP_MS = 1000;
 /** Steps a client trails the clock before the relay waits for it, as the room's pacing has it. */
 const SLOW_AFTER_STEPS = 34;
+/** Ticks behind the clock at which a client still keeps up. */
+const KEEPS_UP_TICKS = 1;
+/** How far behind the clock a cheat stays that wants to look like one catching up. */
+const TRAIL_TICKS = 3;
 /** A crawling clock emits one tick in so many steps. */
 const CRAWL_STEPS = 4;
 const HASH = '1234abcd';
@@ -21,9 +25,10 @@ export type Move =
   | 'nothing'
   /** The cheat's link and client: there, cut, half open, or connected and never loading. */
   | Link
-  /** Acknowledge every tick, whatever the world says, or none any more. */
+  /** Acknowledge every tick, whatever the world says, none any more, or each some ticks late. */
   | 'invent'
   | 'halt'
+  | 'trail'
   /** Report a load that holds the clock to a crawl, and one that does not. */
   | 'crawl'
   | 'hurry'
@@ -50,6 +55,7 @@ export const MOVES: readonly Move[] = [
   'loading',
   'invent',
   'halt',
+  'trail',
   'crawl',
   'hurry',
   'pause',
@@ -86,6 +92,8 @@ class Client {
   wantsCopy = false;
   stuck = false;
   trailing = 0;
+  /** The clock waited for it, and does until it keeps up again. */
+  returning = false;
   /** When it connected; the relay measures by the one connected longer. */
   since = 0;
 }
@@ -108,6 +116,7 @@ export class RankedDuel {
   private inRoom = true;
   private invents = false;
   private halts = false;
+  private trails = false;
   private crawls = false;
 
   constructor(private readonly plan: DuelPlan) {
@@ -156,9 +165,14 @@ export class RankedDuel {
       case 'invent':
         this.invents = true;
         this.halts = false;
+        this.trails = false;
         return;
       case 'halt':
         this.halts = true;
+        return;
+      case 'trail':
+        this.halts = false;
+        this.trails = true;
         return;
       case 'crawl':
         this.crawls = true;
@@ -260,7 +274,8 @@ export class RankedDuel {
     if (honest.link === 'here' && !honest.wantsCopy && !honest.stuck)
       honest.acked = Math.max(honest.acked, Math.min(this.tick, this.end.tick));
     if (cheat.link === 'here' && !cheat.wantsCopy && !this.halts) {
-      const last = this.invents ? this.tick : Math.min(this.tick, this.plan.endTick);
+      const got = this.trails ? this.tick - TRAIL_TICKS : this.tick;
+      const last = this.invents ? got : Math.min(got, this.plan.endTick);
       cheat.acked = Math.max(cheat.acked, last);
     }
     judge.advance(
@@ -281,10 +296,14 @@ export class RankedDuel {
   }
 
   private waitedFor(client: Client): WaitReason | null {
-    if (client.link !== 'here') return client.link;
-    if (client.wantsCopy) return 'resync';
-    if (this.tick - client.acked <= 1) client.trailing = 0;
-    else client.trailing++;
+    const keepsUp = this.tick - client.acked <= KEEPS_UP_TICKS;
+    if (client.link !== 'here' || client.wantsCopy) {
+      client.returning = this.judge.started;
+      return client.link === 'here' ? 'resync' : client.link;
+    }
+    if (client.stuck || (client.returning && !keepsUp)) return 'loading';
+    client.returning = false;
+    client.trailing = keepsUp ? 0 : client.trailing + 1;
     return client.trailing > SLOW_AFTER_STEPS ? 'slow' : null;
   }
 }

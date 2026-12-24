@@ -16,7 +16,7 @@ import { BYTES_PER_KIB, type RelayLog } from '../relay-log.js';
 import { blobMessage, relayBlob } from '../snapshots/blob-relay.js';
 import type { CachedSnapshot } from '../snapshots/catch-up.js';
 import { Resync } from '../snapshots/resync.js';
-import { framesIn, governedSpeed, loadSpeedLimit } from '../timing/governor.js';
+import { framesIn, GOVERN_RELEASE_MS, governedSpeed, loadSpeedLimit } from '../timing/governor.js';
 import { Pacing } from '../timing/pacing.js';
 import { RoomClock } from '../timing/room-clock.js';
 import { CasualReferee } from './casual-referee.js';
@@ -51,6 +51,9 @@ export class Game {
   /** Who last set the requested speed, and who paused the clock while it is paused, for the log. */
   private speedBy: string | null = null;
   private pausedBy: string | null = null;
+  /** Players the running clock waited for, until their worlds are back in the present. Empty where the
+   *  referee does not wait for that. */
+  private readonly returning = new Set<Member>();
   /** Everybody has loaded, and the clock waits for the referee's word alone. */
   private startDue = false;
 
@@ -141,8 +144,12 @@ export class Game {
     return Math.max(0, this.clock.tick - member.ackedTick);
   }
 
-  get cachedTick(): number | null {
-    return this.resync.snapshot?.tick ?? null;
+  /** The tick from which on a client holding no world gets a snapshot, the cached one's or the first of
+   *  the game while a fresh one can be had; null when it has to build the world itself. */
+  snapshotTick(now: number): number | null {
+    const { builtTick, clock, resync } = this;
+    if (resync.snapshot !== null) return resync.snapshot.tick;
+    return builtTick !== null && resync.asksFresh(clock.tick - builtTick, now) ? builtTick : null;
   }
 
   clockMessage(by: string | null): Extract<ServerMessage, { kind: 'clock' }> {
@@ -193,7 +200,7 @@ export class Game {
 
   /** A client's world stands at `tick`, or at nothing: hand it what follows, or the snapshot first. */
   loaded(member: Member, world: Loaded, now: number): Refusal {
-    if (member.loaded) return { code: 'alreadyLoaded' };
+    if (member.loaded) return this.restored(member, world);
     this.referee.worldDropped(member);
     let refusal: Refusal;
     if (world.tick === null) refusal = this.serveSnapshot(member, now);
@@ -205,6 +212,14 @@ export class Game {
     this.settle(now);
     const told = this.updateWaiting(now) || started;
     this.referee.welcome(member, told, now);
+    return null;
+  }
+
+  /** The client's world from the snapshot it was sent stands. The word on one that another snapshot
+   *  replaced since comes late and says nothing. */
+  private restored(member: Member, world: Loaded): Refusal {
+    if (!member.restoring || world.tick === null) return { code: 'alreadyLoaded' };
+    if (world.world === member.world) member.restoring = false;
     return null;
   }
 
@@ -284,6 +299,7 @@ export class Game {
     this.ledger.forget(member.token);
     this.resync.forget(member);
     this.pacing.forget(member.token);
+    this.returning.delete(member);
   }
 
   /** A former player no longer contributes held digests to the remaining players. */
@@ -347,6 +363,7 @@ export class Game {
     this.ledger.forget(member.token);
     this.resync.forget(member);
     member.loaded = false;
+    member.restoring = false;
     member.loading = null;
     this.startClockWhenLoaded(now);
     this.settle(now);
@@ -377,15 +394,11 @@ export class Game {
   private serveSnapshot(member: Member, now: number): Refusal {
     // Nobody rebuilds a world of a decided match, and no donor is asked for one.
     if (this.referee.over) return null;
-    const snapshot = this.resync.snapshot;
-    if (snapshot === null && member.outOfSync === null) return { code: 'noSnapshot' };
+    if (this.resync.snapshot === null && member.outOfSync !== null) this.resync.queue(member, now);
+    else if (!this.resync.serveReturning(member, this.builtTick ?? 0, this.clock.tick, now))
+      return { code: 'noSnapshot' };
+    this.ledger.forget(member.token);
     this.pacing.forget(member.token);
-    if (snapshot !== null) {
-      this.ledger.forget(member.token);
-      this.resync.serveReturning(member, snapshot, this.clock.tick, now);
-    } else {
-      this.resync.queue(member, now);
-    }
     return null;
   }
 
@@ -438,7 +451,10 @@ export class Game {
     for (const member of this.members.values()) {
       const { figures } = member;
       figures.behindMaxTicks = Math.max(figures.behindMaxTicks, this.behindTicks(member));
-      if (member !== uploading && this.absentReason(member, now) === null) {
+      const absent = this.absentReason(member, now) !== null;
+      if (absent && this.clock.running && this.referee.waitsForReturns) this.returning.add(member);
+      else this.returning.delete(member);
+      if (member !== uploading && !absent) {
         this.pacing.observe(
           member.token,
           this.backlogTicks(member),
@@ -512,7 +528,16 @@ export class Game {
     if (member.outOfSync !== null && this.resync.awaits(member)) return 'resync';
     // A loader that stopped answering is away, not loading: its last progress says nothing now.
     if (isSilent(member, now)) return 'silent';
-    return member.loaded ? null : 'loading';
+    return !member.loaded || this.comesBack(member) ? 'loading' : null;
+  }
+
+  /** The player is on the way back: its world is being built from a snapshot, or still further behind the
+   *  standing clock than that of a player who keeps up. With nobody left to play on, a loaded one is back. */
+  private comesBack(member: Member): boolean {
+    if (!this.referee.waitsForReturns || this.members.size < 2) return false;
+    if (member.restoring) return true;
+    const behind = this.clock.tick - member.ackedTick;
+    return this.returning.has(member) && behind > framesIn(GOVERN_RELEASE_MS, this.clock.speed);
   }
 
   /** The clock starts once every seated player has loaded, a dropped one included, and the referee lets

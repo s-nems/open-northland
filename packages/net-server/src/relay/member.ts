@@ -43,6 +43,8 @@ export interface Member {
   /** When the client's boot last moved or its world loaded, or the game started or the client dropped
    *  or returned; how long a load has stood still counts from it. */
   progressAt: number;
+  /** The relay sent the client a snapshot, and has not heard yet that the world from it stands. */
+  restoring: boolean;
   /** The last tick the client reported applied, and the generation of the world it reports from. */
   ackedTick: number;
   world: number;
@@ -199,6 +201,7 @@ export function createMember(
     loaded: false,
     loading: null,
     progressAt: now,
+    restoring: false,
     ackedTick: 0,
     world: DESCRIPTOR_WORLD,
     outOfSync: null,

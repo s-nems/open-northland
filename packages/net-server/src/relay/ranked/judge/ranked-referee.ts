@@ -30,6 +30,7 @@ export class RankedReferee implements Referee {
   readonly handsSeatsOn = false;
   readonly snapshotsOnRequest = true;
   readonly sharesHistory = true;
+  readonly waitsForReturns = true;
   private readonly players: readonly SeatedPlayer[];
   private readonly judge: Judge;
   private readonly recording: MatchRecording;

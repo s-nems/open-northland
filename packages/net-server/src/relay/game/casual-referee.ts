@@ -13,6 +13,7 @@ export class CasualReferee implements Referee {
   readonly handsSeatsOn = true;
   readonly snapshotsOnRequest = false;
   readonly sharesHistory = false;
+  readonly waitsForReturns = false;
   readonly orderRefusal = null;
   private readonly end: MatchEnd;
   private readonly waiting = new Waiting();

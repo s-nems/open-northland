@@ -10,9 +10,9 @@ export const SNAPSHOT_RETRY_MS = 10_000;
 /** The longest an asked donor's upload may keep arriving before the request moves on: a large map's
  *  snapshot over a weak uplink outlasts the retry window, and asking the next donor then wastes it. */
 export const SNAPSHOT_UPLOAD_MAX_MS = 60_000;
-/** Seconds of play at normal speed a returning member replays from the cache rather than hold the room
- *  for a fresh snapshot. At the 25 to 40 ms a developed map's tick costs, that is 3 to 5 s of replay,
- *  about what a donor's export and upload hold the room for. */
+/** Seconds of play at normal speed a returning member replays rather than hold the room for a fresh
+ *  snapshot. At the 25 to 40 ms a developed map's tick costs, that is 3 to 5 s of replay, about what a
+ *  donor's export and upload hold the room for. */
 const RETURN_REPLAY_SECONDS = 10;
 export const RETURN_SNAPSHOT_MAX_TICKS = RETURN_REPLAY_SECONDS * TICKS_PER_SECOND;
 
@@ -28,7 +28,8 @@ export class Resync {
   /** Connected members only: a dropped one leaves, and asks again with `loaded` on its return. */
   private readonly awaiting = new Set<Member>();
   /** Returning members waiting for a snapshot fresher than the cache, and since when: each takes the
-   *  cache when none arrives within the retry window, or when no donor is left to send one. */
+   *  cache, or builds its own world while there is none, when nothing arrives within the retry window or
+   *  no donor is left to send one. */
   private readonly freshSince = new Map<Member, number>();
   private requestedAt: number | null = null;
   private askedDonor: string | null = null;
@@ -123,16 +124,25 @@ export class Resync {
     }
   }
 
-  /** Bring a member that holds no world to the present: from the cache, or from a fresh snapshot when
-   *  the cache trails `clockTick` by more than `RETURN_SNAPSHOT_MAX_TICKS` and a donor can send one.
-   *  Members returning together share the one request. */
-  serveReturning(member: Member, snapshot: CachedSnapshot, clockTick: number, now: number): void {
-    if (clockTick - snapshot.tick > RETURN_SNAPSHOT_MAX_TICKS && this.donors(now).length > 0) {
+  /** Whether a member returning without a world is better served by a fresh snapshot than by `ticks` of
+   *  replay, and a donor can send one. */
+  asksFresh(ticks: number, now: number): boolean {
+    return ticks > RETURN_SNAPSHOT_MAX_TICKS && this.donors(now).length > 0;
+  }
+
+  /** Bring a member that holds no world to the present: from the cache, or from a fresh snapshot when it
+   *  would replay too much, from `startTick` where nothing is cached. False when there is neither: it has
+   *  to build the world itself. Members returning together share the one request. */
+  serveReturning(member: Member, startTick: number, clockTick: number, now: number): boolean {
+    const cached = this.catchUp.snapshot;
+    if (this.asksFresh(clockTick - (cached?.tick ?? startTick), now)) {
       if (!this.freshSince.has(member)) this.freshSince.set(member, now);
       this.queue(member, now);
-      return;
+      return true;
     }
-    this.serve(member, snapshot, now);
+    if (cached === null) return false;
+    this.serve(member, cached, now);
+    return true;
   }
 
   /** Hand `member` the snapshot, or queue it while a held-back cache can still be replaced. */
@@ -164,6 +174,7 @@ export class Resync {
     member.world = snapshot.tick;
     member.outOfSync = null;
     member.loaded = true;
+    member.restoring = true;
     this.awaiting.delete(member);
     this.freshSince.delete(member);
     this.served(member, snapshot);
@@ -225,7 +236,7 @@ export class Resync {
   advance(now: number): Refusal {
     if (this.catchUp.expired(now)) return { code: 'historyAge' };
     this.releaseUnfitDonor();
-    this.fallBackToCache(now);
+    this.fallBack(now);
     const refreshDue = this.catchUp.needsRefresh(now) || now - this.lastRefreshAt >= SNAPSHOT_REFRESH_MS;
     if (refreshDue && !this.refreshing) {
       this.refreshing = true;
@@ -302,16 +313,23 @@ export class Resync {
     return members.filter((member) => canDonate(member, now) && (!hasPlayers || member.seat !== null));
   }
 
-  /** A returning member that waited a retry window for a fresh snapshot, or has no donor left to send
-   *  one, takes the cache. */
-  private fallBackToCache(now: number): void {
+  /** A returning member that waited a retry window for a fresh snapshot, none of it arriving yet, or has
+   *  no donor left to send one, takes the cache. Without one the relay still holds every frame, and tells
+   *  the member to build its world from the start. */
+  private fallBack(now: number): void {
+    if (this.freshSince.size === 0) return;
     const cached = this.catchUp.snapshot;
-    if (cached === null || this.freshSince.size === 0) return;
     const stranded = this.donors(now).length === 0;
+    const arriving = this.uploadingDonor(now) !== null;
     for (const [member, since] of this.freshSince) {
-      if (!stranded && now - since < SNAPSHOT_RETRY_MS) continue;
+      if (!stranded && (arriving || now - since < SNAPSHOT_RETRY_MS)) continue;
       this.freshSince.delete(member);
-      this.serve(member, cached, now);
+      if (cached !== null) {
+        this.serve(member, cached, now);
+        continue;
+      }
+      this.awaiting.delete(member);
+      this.deliver(member, { kind: 'rejected', of: 'loaded', reason: { code: 'noSnapshot' } });
     }
   }
 

@@ -1,9 +1,12 @@
 /** How long everybody has between the word that the clock starts or runs on and its first tick. */
 export const COUNTDOWN_MS = 5000;
+/** A wait for a player no longer than this has hardly stopped the match, which runs on without a countdown. */
+export const BLINK_MS = 1000;
 /** The time a player may keep the match waiting while away from it: gone, silent, or on a computer too
  *  slow to follow, which may also hold the clock to a crawl. One allowance for the whole match. */
 export const AWAY_ALLOWANCE_MS = 60_000;
-/** The same while the player's client builds or replaces its world. */
+/** The same while the player's client builds or replaces its world, or catches up after a return, and for
+ *  the countdown that follows. */
 export const LOADING_ALLOWANCE_MS = 3 * 60_000;
 /** What an allowance gets back for each millisecond the clock runs. */
 export const ALLOWANCE_REFILL = 0.1;

@@ -52,6 +52,8 @@ export interface Referee {
   readonly snapshotsOnRequest: boolean;
   /** Whether a player's orders may fill only an equal part of the recovery history. */
   readonly sharesHistory: boolean;
+  /** Whether the clock stands until a player it waited for has a world that is back in the present. */
+  readonly waitsForReturns: boolean;
   /** Why no player may give an order now. */
   readonly orderRefusal: Refusal;
 

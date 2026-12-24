@@ -1,6 +1,6 @@
 # Network protocol
 
-The wire contract between a game client and the relay server, version `PROTOCOL_VERSION = 96` in
+The wire contract between a game client and the relay server, version `PROTOCOL_VERSION = 97` in
 `packages/net-protocol`. A change one side of the current version could not honour (a message shape, or
 the value set of a validated field such as the fog mode ids) bumps the version; the relay refuses a
 `hello` that names another.
@@ -374,7 +374,7 @@ stalls ends the room (`loadingTimedOut`) instead of handing its seat over.
 
 | Message | Meaning |
 | --- | --- |
-| `countdown { ms, cause }` | The clock starts (`start`) or runs on after a pause (`resume`) in `ms`. |
+| `countdown { ms, cause }` | The clock starts (`start`) or runs on after a pause or a player's return (`resume`) in `ms`. |
 | `absence { nick, allowanceMs, claimable, autoClaimMs, early }` | The match waits for `nick`, whose allowance has this much left. Once `claimable`, the opponent sends `claimWin` or `keepWaiting`, and gets the win unasked after `autoClaimMs`. An `early` absence began in the first minutes: once out of time it ends the match without a result. |
 | `resign` | The sender loses. |
 | `finish { ..., duel: { winner, by } }` | A duel's `finish` names the seat that won, or null for nobody, and what decided it in the world: `map`, its script or goals, or `defeat`, the end of a player. |
@@ -410,6 +410,14 @@ first tick spends `LOADING_ALLOWANCE_MS`, also while it keeps the client from an
 afterwards, and ends the match `aborted` when it runs out. A gap of over a second between two polls of the
 relay counts as one second.
 
+**The way back.** The clock waits for a player who was `gone`, `silent`, `loading` or in `resync` until that
+player's world is back in the present, as `loading`: until the client says that the world from a snapshot stands,
+and until its acknowledgements trail the clock by no more than `GOVERN_RELEASE_MS` of frames. After a wait of more
+than `BLINK_MS` in all the clock runs on with a `countdown`. Its time comes out of the returning player's
+`LOADING_ALLOWANCE_MS` and it is no longer than what is left there, so no number of returns holds the match up for
+more than the allowances. With the opponent gone for good nobody waits: the returning player is back as soon as
+its world is loaded.
+
 A clock [governed](#pacing) below `CRAWL_BELOW_SPEED` for a player's computer is an absence of that player as
 well, `slow` in `waiting` and `absence`: the load behind it is only the client's word. The clock goes on at that
 speed meanwhile, since the next acknowledgement may bring a better load, and the allowance is spent while it
@@ -422,11 +430,13 @@ a room where another one began.
 
 **Giving up.** `resign` and leaving the room lose. While the opponent is away it is open who left whom: the
 match waits for that allowance alone, the leaver wins when it runs out, and loses when the opponent is back
-before. In the first `EARLY_EXIT_MS` after the first tick, and before it, giving up ends the match `aborted`,
-without a result, whatever the clients reported, and so does an absence that began then, once its allowance is
-out. The one who gave up made the early exit; before the first tick it is the other one if that one has been
-`gone` for `DESERTED_AFTER_MS`. A load that stands still for `LOADING_STALL_MS` is its player's early exit. Two
-fresh worlds on different ticks (`worldTickMismatch`) end the match `aborted` with nobody's.
+before. The leaver is out of the room and may open or join another ranked one at once; the returning player
+sees the opponent with `inside` false. In the first `EARLY_EXIT_MS` after the first tick, and before it,
+giving up ends the match `aborted`, without a result, whatever the clients reported, and so does an absence
+that began then, once its allowance is out. The one who gave up made the early exit; before the first tick it
+is the other one if that one has been `gone` for `DESERTED_AFTER_MS`. A load that stands still for
+`LOADING_STALL_MS` is its player's early exit. Two fresh worlds on different ticks (`worldTickMismatch`) end
+the match `aborted` with nobody's.
 
 **Both away.** Whose allowance runs out first loses. When both links were lost within `LOST_TOGETHER_MS` of
 each other and neither has answered since, nobody wins (`absent`).
@@ -1009,22 +1019,27 @@ none is cached or the cache is held back. Nothing is sent to it before it asks.
 
 A returning token gets `room`, `chatHistory`, its pending `desync` notice if any,
 `start { session, snapshotTick }`, `clock` while the game runs, and `ended` once the match has a result.
-`snapshotTick` is the cached snapshot's tick, or null while the relay still holds every frame from the
-first. The client answers `loaded`, and must answer `{ tick: null }` when its world is out of sync:
+`snapshotTick` is the cached snapshot's tick. With nothing cached the relay still holds every frame from the
+first; then it is the game's first tick when replaying them would take more than `RETURN_SNAPSHOT_MAX_TICKS` and a
+donor can send a fresh snapshot, else null. The client answers `loaded`, and must answer `{ tick: null }` when its
+world is out of sync:
 
 - `{ tick, world }`, the tick its world still stands at and that world's generation: the relay sends the
   frames after it, or the cached snapshot and the frames after that when the frames before the cache are
   gone;
-- `{ tick: null }`, holding no world while a snapshot is cached: the relay sends the snapshot and the
-  frames after it. A cache more than `RETURN_SNAPSHOT_MAX_TICKS` behind the clock would cost the client
-  that long a replay and the room a governed clock meanwhile, so the relay asks a donor for a fresh
-  snapshot through the one outstanding request, and the clock holds for the client as `loading` until it
-  arrives; with no eligible donor, or none answering within `SNAPSHOT_RETRY_MS`, the client takes the
-  cache;
+- `{ tick: null }`, holding no world while `snapshotTick` names one: the relay sends the cached snapshot and
+  the frames after it. A replay of more than `RETURN_SNAPSHOT_MAX_TICKS`, from the cache or from the first
+  frame, would take the client long and the room a governed clock meanwhile, so the relay asks a donor for a
+  fresh snapshot through the one outstanding request, and the clock holds for the client as `loading` until
+  it arrives. With no eligible donor, or none whose upload even began to arrive within `SNAPSHOT_RETRY_MS`,
+  the client takes the cache; with nothing cached it is refused `noSnapshot`, builds its world from the
+  descriptor and answers `loaded` again;
 - `{ tick, world: 0 }`, a world freshly built from the descriptor, when `snapshotTick` was null.
 
 A snapshot blob always replaces the client's world, and the frames that follow are applied through the
-same transport. An accepted `loaded` is answered with `ended` once the match has a result, then with
+same transport. Once the restored world stands, and is on screen where there is one, the client says so with
+`loaded { tick, world }`. Only a [ranked](#the-ranked-match) clock waits for that; any other room runs on as soon as
+the snapshot is sent. An accepted `loaded` is answered with `ended` once the match has a result, then with
 `waiting` for the current waited set and one `kickVote` per open vote. A token whose seat was taken while
 its link was down gets its `kicked` and `left` after `welcome` ([Kick votes](#kick-votes)); one whose room
 ended meanwhile gets `welcome` alone. So the client answers every `welcome` while it holds a started room
@@ -1222,7 +1237,7 @@ Each value verified against its constant; the owning package is in brackets.
 | `GOVERNED_SPEED_STEP`, `GOVERNED_RISE_STEPS` [server] | 0.05, 2 | Governed speed rounding and rise. |
 | `MAX_REPORTED_TICK_MS`, `MAX_REPORTED_BUFFERED`, `MAX_LOADING_PROGRESS` [protocol] | 60 s, 345600, 100 | `load` values (an hour of ticks at `MAX_SPEED`) and `loading` percent. |
 | `SNAPSHOT_REFRESH_MS`, `SNAPSHOT_RETRY_MS`, `SNAPSHOT_UPLOAD_MAX_MS` [server] | 5 min, 10 s, 60 s | Snapshot refresh cadence, retry, and the longest an arriving upload keeps the request. |
-| `RETURN_SNAPSHOT_MAX_TICKS` [server] | 120 | Cache age a returning client replays (10 s at speed 1). |
+| `RETURN_SNAPSHOT_MAX_TICKS` [server] | 120 | Most a client returning without a world replays when a fresh snapshot can be had (10 s at speed 1). |
 | `DISPUTE_WINDOW_TICKS`, `DISPUTE_RING_BYTES` [client] | 960, 24 MiB | Digest inputs a client keeps for a dispute. |
 | `MAX_QUEUED_COMMANDS` [client] | 100 | Local command outbox. |
 | `LINK_QUIET_MS`, `LINK_REPLACE_MS`, `TRANSFER_REPLACE_MS` [client] | 4 s, 8 s, 5 min | Quiet link; socket replacement; replacement while awaiting a transfer. |
@@ -1246,7 +1261,7 @@ Each value verified against its constant; the owning package is in brackets.
 | `MAX_PRESENCE_ENTRIES`, `SEEN_KEPT_MS`, `SEEN_AFTER_MS` [protocol, server, server] | 500, 7 days, 15 s | Entries of each `presence` list; how long a nick stays recent; how long a connection stays to be remembered. |
 | `RANKED_PLAYERS`, `RANKED_PAUSES` [protocol] | 2, 3 | Accounts of a ranked room; pauses each may call in a match. |
 | `RANKED_SETUP_MS` [server] | 60 s | Both clients' time to load the drawn map and send its setup. |
-| `COUNTDOWN_MS` [server] | 5 s | Before a ranked match's first tick and after each pause. |
+| `COUNTDOWN_MS`, `BLINK_MS` [server] | 5 s, 1 s | Before a ranked match's first tick, after each pause and after each wait for a player longer than `BLINK_MS`. |
 | `CRAWL_BELOW_SPEED` [server] | 1 | A clock governed below this speed costs the ranked player it is governed for its time away. |
 | `AWAY_ALLOWANCE_MS`, `LOADING_ALLOWANCE_MS`, `ALLOWANCE_REFILL` [server] | 60 s, 3 min, 0.1 | A ranked player's time away and loading in the whole match, and what a running clock gives back. |
 | `AUTO_CLAIM_MS` [server] | 5 min | An offered win unanswered this long is taken. |

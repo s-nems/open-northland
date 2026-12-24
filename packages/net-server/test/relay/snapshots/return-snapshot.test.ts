@@ -124,6 +124,19 @@ describe('a member returning without a world', () => {
     expect(back.last('blob')).toMatchObject({ tick: s.cachedTick, bytes: CACHED });
   });
 
+  it('waits past the retry window for an upload that is arriving', () => {
+    const s = cachedRoom(PAST_BOUND_MS);
+    const back = reload(s, s.b, TOKEN_B, 'Bartek');
+    for (let elapsed = 0; elapsed <= 2 * SNAPSHOT_RETRY_MS; elapsed += TICK_MS) {
+      s.relay.receiving(s.a.handle, elapsed + 1);
+      s.advance(TICK_MS);
+      back.send({ kind: 'pong', t: back.last('ping')?.t ?? 0 });
+    }
+    expect(back.of('blob')).toEqual([]);
+    upload(s.a, FRESH);
+    expect(back.last('blob')).toMatchObject({ bytes: FRESH });
+  });
+
   it('takes the cache at once when it trails the clock by no more than a return replays', () => {
     const s = cachedRoom(WITHIN_BOUND_MS);
     const requests = s.a.of('snapshotRequest').length;
@@ -139,5 +152,47 @@ describe('a member returning without a world', () => {
     s.relay.disconnect(s.a.handle);
     s.advance(TICK_MS);
     expect(back.last('blob')).toMatchObject({ tick: s.cachedTick, bytes: CACHED });
+  });
+});
+
+describe('a member returning without a world before the first snapshot', () => {
+  const playedRoom = (ms: number) => {
+    const s = startedRoom();
+    play(s, [s.a, s.b], ms);
+    return s;
+  };
+
+  it('gets a fresh one, and the room plays on as soon as that is sent', () => {
+    const s = playedRoom(PAST_BOUND_MS);
+    const back = reload(s, s.b, TOKEN_B, 'Bartek');
+    expect(back.last('start')?.snapshotTick).toBe(0);
+    play(s, [s.a], TICK_MS * HELD_TICKS);
+    const freshTick = upload(s.a, FRESH);
+    expect(back.last('blob')).toMatchObject({ tick: freshTick, bytes: FRESH });
+    expect(back.of('frame')).toEqual([]);
+    play(s, [s.a], TICK_MS * HELD_TICKS);
+    expect(s.a.last('frame')?.tick).toBeGreaterThan(freshTick);
+    // Its world stands now, which this room did not wait to hear.
+    back.send({ kind: 'loaded', tick: freshTick, world: freshTick });
+    expect(back.of('rejected')).toEqual([]);
+  });
+
+  it('builds its own world and gets every frame when no donor answers', () => {
+    const s = playedRoom(PAST_BOUND_MS);
+    const back = reload(s, s.b, TOKEN_B, 'Bartek');
+    play(s, [s.a], SNAPSHOT_RETRY_MS + TICK_MS);
+    expect(back.last('rejected')).toMatchObject({ of: 'loaded', reason: { code: 'noSnapshot' } });
+    back.send({ kind: 'loaded', tick: 0, world: 0 });
+    expect(back.of('frame')).toHaveLength(s.a.last('frame')?.tick ?? 0);
+  });
+
+  it('builds its own world at once when it missed little, or when nobody can send one', () => {
+    const early = playedRoom(WITHIN_BOUND_MS);
+    early.relay.disconnect(early.b.handle);
+    expect(early.introduce(TOKEN_B, 'Bartek').last('start')?.snapshotTick).toBeNull();
+    const alone = playedRoom(PAST_BOUND_MS);
+    alone.relay.disconnect(alone.a.handle);
+    alone.relay.disconnect(alone.b.handle);
+    expect(alone.introduce(TOKEN_B, 'Bartek').last('start')?.snapshotTick).toBeNull();
   });
 });

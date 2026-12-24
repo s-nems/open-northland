@@ -409,8 +409,8 @@ export type ClientMessage =
   | { readonly kind: 'rematch'; readonly yes: true; readonly ticket: string }
   | { readonly kind: 'rematch'; readonly yes: false }
   | { readonly kind: 'saveOrders'; readonly id: number; readonly tick: number; readonly world: number }
-  /** The tick the client's world stands at and the world's generation, or a null tick for a client
-   *  holding no world that needs the room's snapshot. */
+  /** The tick the client's world stands at and the world's generation, said again of one restored from a
+   *  snapshot the relay sent; or a null tick for a client holding no world that needs a snapshot. */
   | { readonly kind: 'loaded'; readonly tick: number; readonly world: number }
   | { readonly kind: 'loaded'; readonly tick: null }
   /** How far the client's boot is before it reports `loaded`, in whole percent. */
@@ -488,8 +488,9 @@ export type ServerMessage =
   | { readonly kind: 'hallChatHistory'; readonly lines: readonly HallChatLine[]; readonly replaces: boolean }
   | { readonly kind: 'room'; readonly room: RoomView }
   | { readonly kind: 'left' }
-  /** `snapshotTick` is the tick of the room's cached snapshot, which a client holding no world asks
-   *  for with `loaded { tick: null }`; null means build the world from the descriptor. */
+  /** `snapshotTick` is the tick of the room's cached snapshot, or the game's first one while the relay can
+   *  get a fresh snapshot: a client holding no world asks for it with `loaded { tick: null }`. Null means
+   *  build the world from the descriptor, and so does a `noSnapshot` refusal of that `loaded`. */
   | { readonly kind: 'start'; readonly session: GameSession; readonly snapshotTick: number | null }
   /** What a ranked room drew, right before the `start` it belongs to. */
   | {

@@ -298,7 +298,7 @@ describe('an absent player', () => {
       .waits(ANIA, 'gone')
       .pass(AWAY_ALLOWANCE_MS / 2);
     t.waits(ANIA, null)
-      .pass(100 * SECOND_MS)
+      .pass(COUNTDOWN_MS + 100 * SECOND_MS)
       .waits(ANIA, 'gone');
     expect(t.lastAbsence(ANIA)?.allowanceMs).toBeCloseTo(AWAY_ALLOWANCE_MS / 2 + 10 * SECOND_MS, -1);
   });
@@ -312,6 +312,36 @@ describe('an absent player', () => {
     expect(t.judge.claimWin(BARTEK)).toBe('winNotOffered');
     t.pass(POLL_MS);
     expect(t.judge.claimWin(BARTEK)).toBeNull();
+  });
+
+  it('is counted back in, unless the match waited no longer than a blink or for a slow computer', () => {
+    const t = underWay().waits(ANIA, 'gone').pass(SECOND_MS).waits(ANIA, null);
+    t.waits(ANIA, 'slow')
+      .pass(2 * SECOND_MS)
+      .waits(ANIA, null);
+    expect(t.judge.clockRuns).toBe(true);
+    const counted = t.countdowns;
+    t.waits(ANIA, 'gone').pass(SECOND_MS).waits(ANIA, 'loading').pass(SECOND_MS).waits(ANIA, null);
+    expect(t.heard.at(-1)).toEqual({ kind: 'countdown', ms: COUNTDOWN_MS, cause: 'resume' });
+    expect(t.countdowns).toBe(counted + 1);
+    t.pass(COUNTDOWN_MS - POLL_MS);
+    expect([t.judge.clockRuns, t.judge.takesOrders]).toEqual([false, false]);
+    t.pass(POLL_MS);
+    expect([t.judge.clockRuns, t.judge.takesOrders]).toEqual([true, true]);
+  });
+
+  it('pays for the countdown after a return, and gets none once it has nothing left to pay with', () => {
+    const t = underWay()
+      .waits(ANIA, 'loading')
+      .pass(LOADING_ALLOWANCE_MS - 2 * SECOND_MS);
+    t.waits(ANIA, null);
+    expect(t.heard.at(-1)).toMatchObject({ kind: 'countdown', ms: 2 * SECOND_MS });
+    t.pass(2 * SECOND_MS);
+    expect(t.judge.clockRuns).toBe(true);
+    t.waits(ANIA, 'gone')
+      .pass(2 * SECOND_MS)
+      .waits(ANIA, null);
+    expect(t.judge.clockRuns).toBe(true);
   });
 
   it('takes the offered win away by coming back', () => {
@@ -594,6 +624,14 @@ describe('the end the worlds reach', () => {
     expect(gaveUp.verdict).toEqual(verdict({ winner: BARTEK, reason: 'left', review: true }));
   });
 
+  it('is no catching up for a player who returns to an end the other world went past', () => {
+    const t = underWay()
+      .reports(ANIA, BARTEK)
+      .ran(BARTEK, END_TICK + 1);
+    t.waits(ANIA, 'gone').pass(SECOND_MS).waits(ANIA, 'loading').pass(LONE_REPORT_MS);
+    expect(t.verdict).toEqual(verdict({ reason: 'review', review: true }));
+  });
+
   it('turns nobody’s early leave into a win', () => {
     for (const leaver of [ANIA, BARTEK]) {
       const t = started().reports(ANIA, ANIA);
@@ -602,6 +640,9 @@ describe('the end the worlds reach', () => {
     }
     const away = started().reports(ANIA, ANIA).waits(BARTEK, 'gone').pass(AWAY_ALLOWANCE_MS);
     expect(away.verdict).toEqual(verdict({ reason: 'aborted', exit: BARTEK }));
+    const lost = started().reports(ANIA, BARTEK).waits(BARTEK, 'slow');
+    lost.judge.leave(ANIA);
+    expect(lost.reports(BARTEK, BARTEK).verdict).toEqual(verdict({ reason: 'aborted', exit: ANIA }));
   });
 
   it('is not lost by leaving right after it', () => {

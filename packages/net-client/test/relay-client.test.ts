@@ -127,6 +127,34 @@ describe('RelayClient and its world port', () => {
     expect(client.sim).toBeNull();
   });
 
+  it('builds the world itself when the relay has no snapshot after all', async () => {
+    const opened: (number | null)[] = [];
+    const { client, sent } = harness({
+      open: async (_session, snapshotTick) => {
+        opened.push(snapshotTick);
+        return snapshotTick === null ? fixtureWorld() : null;
+      },
+    });
+    start(client, 0);
+    await client.settled();
+    client.receive({ kind: 'rejected', of: 'loaded', reason: { code: 'noSnapshot' } });
+    await client.settled();
+    expect(opened).toEqual([0, null]);
+    expect(sent.at(-1)).toEqual({ kind: 'loaded', tick: 0, world: DESCRIPTOR_WORLD });
+  });
+
+  it('says when the world from a snapshot it was sent stands', async () => {
+    const sim = new Simulation({ seed: 3, content: testContent() });
+    sim.run(RESTORED_TICK);
+    const { client, sent } = harness({ restore: async () => ({ sim, generation: RESTORED_TICK }) });
+    start(client, RESTORED_TICK);
+    await client.settled();
+    const bytes = await snapshotCodec.encodeSnapshot(exportSaveGame(sim));
+    client.receive({ kind: 'blob', type: 'snapshot', from: 'Bartek', tick: RESTORED_TICK, bytes });
+    await client.settled();
+    expect(sent.at(-1)).toEqual({ kind: 'loaded', tick: RESTORED_TICK, world: RESTORED_TICK });
+  });
+
   it('reports a world the port restored under its snapshot generation', async () => {
     const { client, sent } = harness({
       open: async () => {

@@ -11,6 +11,7 @@ import {
   MAX_ENVELOPE_BYTES,
   type PlayerFlag,
   parseServerMessage,
+  type RelayReason,
   RelayTransport,
   type ResponsivenessMode,
   type ResponsivenessState,
@@ -118,7 +119,6 @@ export class RelayClient extends RelayLobby implements SessionDriver, RelayClien
   private adoptedWorlds = 0;
   private currentWorldId: number | null = null;
   private readonly loader = new WorldLoader();
-  private reportRestoredWorld = false;
   /** The adopted world the host displays; with `awaitsDisplay`, `loaded` waits for it. */
   private shownWorldId: number | null = null;
   /** The adopted world's `loaded` waits for the host to display it. */
@@ -428,8 +428,7 @@ export class RelayClient extends RelayLobby implements SessionDriver, RelayClien
           this.latency.refused();
           this.sendQueued();
         }
-        // A world the relay would not take leaves this client with nothing to run; the host decides.
-        if (message.of === 'loaded') this.options.onError?.('open', new RelayRefusal(message.reason));
+        if (message.of === 'loaded') this.worldRefused(message.reason);
         break;
       default:
         // The rest only changes the lobby and session state applied above, or nothing here.
@@ -545,14 +544,16 @@ export class RelayClient extends RelayLobby implements SessionDriver, RelayClien
       this.reportLoaded();
       return;
     }
-    if (this.loader.busy) {
-      this.reportRestoredWorld = true;
-      return;
-    }
+    // The world being made reports itself.
+    if (this.loader.busy) return;
     if (this.state.outOfSync) {
       this.askForSnapshot();
       return;
     }
+    this.openWorld(session, snapshotTick);
+  }
+
+  private openWorld(session: GameSession, snapshotTick: number | null): void {
     this.track(
       'open',
       this.loader.run(
@@ -570,6 +571,18 @@ export class RelayClient extends RelayLobby implements SessionDriver, RelayClien
     );
   }
 
+  /** A relay without a snapshot to give still holds every frame, for a world built from the start. Any
+   *  other refusal leaves this client with nothing to run; the host decides. */
+  private worldRefused(reason: RelayReason): void {
+    const { session } = this;
+    if (reason.code !== 'noSnapshot' || session === null || this.sim !== null || this.loader.busy) {
+      this.options.onError?.('open', new RelayRefusal(reason));
+      return;
+    }
+    this.snapshotOwed = false;
+    this.openWorld(session, null);
+  }
+
   private restoreFrom(snapshot: string, tick: number): void {
     const session = this.session;
     if (session === null) {
@@ -585,7 +598,7 @@ export class RelayClient extends RelayLobby implements SessionDriver, RelayClien
           if (opened !== null) {
             applyInitialSeatControl(opened, session, tick);
             this.adoptWorld(opened);
-            if (this.reportRestoredWorld) this.reportLoaded();
+            this.reportLoaded();
           }
         },
       ),
@@ -671,7 +684,6 @@ export class RelayClient extends RelayLobby implements SessionDriver, RelayClien
     this.saveOrders.cancel('The world changed while saving');
     this.loader.invalidate();
     this.verdicts.forgetWorld();
-    this.reportRestoredWorld = false;
     this.loadedHeld = false;
     this.sim = null;
     this.currentWorldId = null;

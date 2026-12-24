@@ -221,7 +221,7 @@ export class Room {
       if (this.ranked?.referee?.over === true) this.deliverReveal(member);
       else {
         if (member.outOfSync !== null) this.deliver(member, member.outOfSync);
-        this.deliverStart(member, this.game);
+        this.deliverStart(member, this.game, now);
       }
       if (this.game.running) this.deliver(member, this.game.clockMessage(null));
       const ended = this.game.endedMessage;
@@ -369,7 +369,7 @@ export class Room {
     for (const other of this.members.values()) other.progressAt = now;
     this.broadcastView();
     for (const other of this.members.values()) {
-      this.deliverStart(other, game);
+      this.deliverStart(other, game, now);
       this.deliver(other, { kind: 'delay', ticks: other.delayTicks });
     }
   }
@@ -698,13 +698,13 @@ export class Room {
   }
 
   /** The start of the game as `member` gets it, on a return as at first. */
-  private deliverStart(member: Member, game: Game): void {
+  private deliverStart(member: Member, game: Game, now: number): void {
     if (this.session === null) throw new Error('no descriptor before the start');
     this.deliverReveal(member);
     this.deliver(member, {
       kind: 'start',
       session: { ...this.session, localSeat: member.seat ?? 'observer' },
-      snapshotTick: game.cachedTick,
+      snapshotTick: game.snapshotTick(now),
     });
   }
 

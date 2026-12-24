@@ -3,6 +3,7 @@ import { sameResult } from '../../game/match-end.js';
 import type { MatchResult } from '../../game/referee.js';
 import {
   AUTO_CLAIM_MS,
+  BLINK_MS,
   COUNTDOWN_MS,
   DESERTED_AFTER_MS,
   EARLY_EXIT_MS,
@@ -47,6 +48,8 @@ export class Judge {
   private countdownStands = false;
   /** The countdown as the players were last told it. */
   private countdownToldMs = 0;
+  /** Whose return the countdown follows; null for one that follows a pause or starts the match. */
+  private countdownFor: JudgedPlayer | null = null;
   private needsReview = false;
   /** Per seat, the absence as the players were last told of it. */
   private readonly told = new Map<number, string>();
@@ -256,7 +259,10 @@ export class Judge {
     const from = this.time;
     this.time += elapsed;
     if (this.paused) return;
-    if (this.countdownMs !== null && !this.countdownStands) this.countdownMs -= elapsed;
+    if (this.countdownMs !== null && !this.countdownStands) {
+      this.countdownMs -= elapsed;
+      this.countdownFor?.payCountdown(elapsed);
+    }
     const running = this.clockRuns;
     for (const player of this.players) {
       const { report, absence } = player;
@@ -290,7 +296,7 @@ export class Judge {
   private isExcused(player: JudgedPlayer): boolean {
     const { report, absence, tookBack } = player;
     if (report === null || tookBack || this.opponent(player).absence?.reason === 'resync') return false;
-    return !report.refuted || absence?.reason === 'slow';
+    return !report.refuted || absence?.reason === 'slow' || absence?.reason === 'loading';
   }
 
   private observe(player: JudgedPlayer, standing: Standing): void {
@@ -306,7 +312,7 @@ export class Judge {
       standing.waitedFor === 'silent' ? !this.started : standing.waitedFor === 'slow' && isStuck(player);
     const waitedFor = loads ? 'loading' : (standing.waitedFor ?? (standing.crawls ? 'slow' : null));
     if (waitedFor === null) {
-      player.absence = null;
+      this.comesBack(player);
       return;
     }
     // Whoever gave up while there is waited for no longer.
@@ -315,6 +321,7 @@ export class Judge {
       reason: waitedFor,
       crawls: false,
       early: this.isEarly(),
+      since: this.time,
       lostAt: null,
       ranOut: null,
       opponentWaits: false,
@@ -325,6 +332,17 @@ export class Judge {
     absence.crawls = standing.waitedFor === null;
     absence.lostAt = isLost(waitedFor) ? (absence.lostAt ?? this.time) : null;
     if (waitedFor !== 'resync') absence.owedMs = 0;
+  }
+
+  /** The clock need not wait for the player any more. After more than a blink it runs on with a countdown,
+   *  whose time is the player's own: one return after another would put the match off for nothing. */
+  private comesBack(player: JudgedPlayer): void {
+    const { absence } = player;
+    const held = absence !== null && absence.reason !== 'slow' && this.holdsClock(player);
+    player.absence = null;
+    if (!held || !this.takesOrders || this.time - absence.since <= BLINK_MS) return;
+    this.due = 'resume';
+    this.countdownFor = player;
   }
 
   private settle(): void {
@@ -356,7 +374,8 @@ export class Judge {
     }
     const [first, second] = this.players;
     const [one, two] = [first.report?.end, second.report?.end];
-    if (one === undefined || two === undefined) return;
+    // No report makes anything else of leaving in the first minutes.
+    if (one === undefined || two === undefined || first.givenUp?.early || second.givenUp?.early) return;
     if (sameEnd(one, two)) this.decideByReport(one);
     else {
       this.needsReview = true;
@@ -522,7 +541,7 @@ export class Judge {
       return;
     }
     if (this.countdownMs === null || this.countdownStands) {
-      this.countdownMs ??= COUNTDOWN_MS;
+      this.countdownMs ??= Math.min(COUNTDOWN_MS, this.countdownFor?.leftOf('loading') ?? COUNTDOWN_MS);
       this.countdownStands = false;
       if (this.countdownMs > 0) {
         this.countdownToldMs = this.countdownMs;
@@ -541,6 +560,7 @@ export class Judge {
   private endCountdown(): void {
     this.countdownMs = null;
     this.countdownStands = false;
+    this.countdownFor = null;
   }
 
   private announceAbsences(): void {

@@ -26,6 +26,7 @@ export interface Absence {
   crawls: boolean;
   /** It began before the clock started or while giving up still ended the match without a result. */
   readonly early: boolean;
+  readonly since: number;
   /** When the relay last lost the player, while nothing is heard of it since. */
   lostAt: number | null;
   /** When an allowance ran out, and for what; null while neither has. */
@@ -102,6 +103,11 @@ export class JudgedPlayer {
     if (!absence.opponentWaits) this.unansweredMs += absence.ranOut === null ? Math.max(0, ms - left) : ms;
     if (ms >= left) absence.ranOut ??= { at: from + left, reason: absence.reason };
     this.spentMs[this.allowanceKind] += Math.min(ms, left);
+  }
+
+  /** The match counts down for `ms` after the player's return. */
+  payCountdown(ms: number): void {
+    this.spentMs.loading += Math.min(ms, this.leftOf('loading'));
   }
 
   /** The clock ran for `ms`. */
