@@ -230,6 +230,8 @@ export interface MenuSettings {
   readonly netFlag: string | null;
   /** A relay address the player typed in; null while they play on one of the official regions. */
   readonly netCustomRelayUrl: string | null;
+  /** The map, or mode of one, this player last hosted a multiplayer game on; a new room opens with it. */
+  readonly netHostedMap: string | null;
   readonly debugToolsEnabled: boolean;
   /** A crash or freeze sends its light bug report at once; off, the problem dialog asks first. */
   readonly autoErrorReports: boolean;
@@ -339,6 +341,7 @@ export function defaultSettings(): MenuSettings {
     netNick: null,
     netFlag: null,
     netCustomRelayUrl: null,
+    netHostedMap: null,
     debugToolsEnabled: import.meta.env?.DEV === true,
     autoErrorReports: true,
     originalGameVerified: false,
@@ -523,6 +526,7 @@ export function parseStoredSettings(raw: string | null): MenuSettings {
     netNick: optionalText(record.netNick),
     netFlag: optionalText(record.netFlag),
     netCustomRelayUrl: optionalText(record.netCustomRelayUrl),
+    netHostedMap: optionalText(record.netHostedMap),
     originalGameLabel: optionalText(record.originalGameLabel),
     originalGameFolder: optionalText(record.originalGameFolder),
     rulePresets: parseRulePresets(record.rulePresets),

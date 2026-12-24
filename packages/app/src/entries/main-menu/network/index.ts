@@ -1,6 +1,9 @@
+import { errorText } from '@open-northland/client-shell/diag/error-text';
 import { nextPaint } from '@open-northland/client-shell/next-paint';
+import { patchStoredSettings, readStoredSettings } from '@open-northland/client-shell/settings/store';
 import { runningGame } from '@open-northland/client-shell/update/outdated';
-import { apiBaseUrl, loadMapSources } from '@open-northland/content/map-source/index';
+import { requireServedContent } from '@open-northland/content/map/loader';
+import { apiBaseUrl, loadMapSources, playableMapSources } from '@open-northland/content/map-source/index';
 import { type MapSelectItem, mapSourceItem } from '@open-northland/content/map-source/listing';
 import {
   MAP_DELIVERY_PATIENCE_MINUTES,
@@ -12,6 +15,7 @@ import {
 import type { MapText } from '@open-northland/data';
 import { formatMessage, messages } from '@open-northland/i18n';
 import { MAX_NICK_LENGTH, type RoomView } from '@open-northland/net-protocol';
+import { diag } from '@open-northland/platform/log';
 import type { LaunchEntry } from '../../../launch.js';
 import { type ConnectionEvent, NetworkConnection } from '../../../net/connection.js';
 import { type RelayMapRequest, relayMapRequest } from '../../../net/map-request.js';
@@ -25,6 +29,7 @@ import { relayIdentity, rememberFlag } from '../../relay/identity.js';
 import { accountButton } from '../account/index.js';
 import { menuConfirm } from '../confirm.js';
 import { node } from '../dom.js';
+import { initialLobbyOptions, lobbyRules } from '../lobby/model.js';
 import type { MenuScreen } from '../model.js';
 import type { MenuSound } from '../music.js';
 import { rankingButton } from '../ranked/index.js';
@@ -32,10 +37,13 @@ import { screenHead } from '../screen-head.js';
 import { versionGapCard } from '../version-gap.js';
 import { roomAssets } from './assets.js';
 import { connectionForm } from './connection-form.js';
-import { createPanel } from './create.js';
-import { prepareRoomCreation } from './creation.js';
+import { createRoomCard } from './create-card.js';
+import { type PreparedRoomGame, prepareRoomGame } from './creation.js';
+import { roomGamePick } from './game-pick.js';
 import { networkHall } from './hall/index.js';
-import { relayAddress, validNetworkNick, worldTitle } from './model.js';
+import { roomMapChange } from './map-change.js';
+import { openingMaps } from './map-pick.js';
+import { overtakenRefusal, relayAddress, validNetworkNick, worldTitle } from './model.js';
 import { mountNetworkRoom } from './room/index.js';
 import { pingRelay, type RelayPing } from './server/ping.js';
 import { launchNetworkGame } from './start.js';
@@ -87,12 +95,16 @@ export function networkScreen(
   /** Asks the relay for a started room's map this browser no longer has. */
   let mapRequest: RelayMapRequest | null = null;
   let room: ReturnType<typeof mountNetworkRoom> | null = null;
+  /** The maps and saves the host picks from, open over its room. */
+  let picker: ReturnType<typeof roomGamePick> | null = null;
   let unsubscribe: () => void = () => undefined;
   let disposed = false;
   let handedOff = false;
   let busy = false;
   let generation = 0;
   let enteredStartedRoom = false;
+  /** The map change the shown room last had. */
+  let shownRevision = 0;
   /** What the next `left` says instead of `copy.left`: the relay explains a removal just before it. */
   let leftNotice: string | null = null;
 
@@ -145,6 +157,8 @@ export function networkScreen(
     },
   };
   const resetRoom = (): void => {
+    closePicker();
+    mapChange.observe(null);
     room?.dispose();
     room = null;
     enteredStartedRoom = false;
@@ -164,7 +178,6 @@ export function networkScreen(
     assets = null;
     connection?.dispose();
     connection = null;
-    create.resetPickers();
     hall.closePassword();
     leftNotice = null;
     resetRoom();
@@ -188,37 +201,77 @@ export function networkScreen(
   head.append(rankingButton({ launch }));
   const playerAccount = accountButton();
   head.append(playerAccount.element);
-  const create = createPanel({
-    async create(choice) {
-      const current = connection;
-      const mine = generation;
-      if (current === null || !current.connected || !current.client.welcomed || busy) return;
-      busy = true;
-      sync();
-      let asked = false;
-      try {
-        const creation = await prepareRoomCreation(choice, params);
-        if (disposed || mine !== generation || connection !== current || !current.connected) return;
-        assets?.prepare(creation.initial, creation.handle);
-        current.client.createRoom(creation.settings, creation.seats, choice.password);
-        asked = true;
-      } finally {
-        // Once asked, the relay's answer ends the wait: the room, or its refusal.
-        if (!asked && mine === generation) {
-          busy = false;
-          sync();
-        }
+  const create = createRoomCard(async ({ name, password }) => {
+    const current = connection;
+    const mine = generation;
+    if (current === null || !current.connected || !current.client.welcomed || busy) return;
+    busy = true;
+    sync();
+    let asked = false;
+    try {
+      const game = await prepareOpeningGame(params);
+      if (disposed || mine !== generation || connection !== current || !current.connected) return;
+      assets?.prepare(game.initial, game.handle);
+      const rules = lobbyRules(initialLobbyOptions(params));
+      current.client.createRoom(game.settings(name, rules), game.seats, password);
+      asked = true;
+    } finally {
+      // Once asked, the relay's answer ends the wait: the room, or its refusal.
+      if (!asked && mine === generation) {
+        busy = false;
+        sync();
       }
-    },
-    showPicker(on) {
-      head.hidden = on;
-      status.hidden = on;
-      browser.hidden = on;
-    },
+    }
   });
-  columns.append(hall.rooms, create.card, hall.chat, hall.players);
+  columns.append(hall.rooms, create.element, hall.chat, hall.players);
   browser.append(form, account, columns);
-  element.append(head, status, browser, ...create.pickers, roomHost);
+  element.append(head, status, browser, roomHost);
+
+  /** The lobby this player hosts over a live link, where alone the map can change. */
+  const hostedLobby = (): RoomView | null => {
+    const current = connection;
+    const view = current?.connected ? current.client.room : null;
+    return view?.state === 'lobby' && view.creator === current?.client.nick ? view : null;
+  };
+  const mapNotChanged = (reason: string): void => notice(formatMessage(copy.mapNotChanged, { reason }));
+  const mapChange = roomMapChange({
+    params,
+    hosted: hostedLobby,
+    takeRules: () => room?.handOverRules() ?? null,
+    send(game, settings, seats) {
+      assets?.prepare(game.initial, game.handle);
+      connection?.client.changeMap(settings, seats);
+    },
+    onBusy: (under) => room?.showMapChange(under),
+    onFailed: (error) => mapNotChanged(errorText(error)),
+  });
+  function openPicker(): void {
+    const view = hostedLobby();
+    if (view === null || picker !== null) return;
+    const { world, initialSave } = view.settings;
+    picker = roomGamePick({
+      mapId: world.kind === 'map' ? world.mapId : null,
+      fromSave: initialSave !== undefined,
+      onChoose(game) {
+        closePicker();
+        notice('');
+        void mapChange.to(game);
+      },
+      onBack: closePicker,
+    });
+    roomHost.hidden = true;
+    element.append(picker.element);
+    picker.open();
+    element.scrollTop = 0;
+  }
+  function closePicker(): void {
+    if (picker === null) return;
+    picker.dispose();
+    picker = null;
+    roomHost.hidden = false;
+    // Hiding the focused control drops focus to <body>, where Esc would read as menu navigation.
+    room?.focusMapChange();
+  }
 
   function sync(): void {
     const connected = connection?.connected === true && connection.client.welcomed;
@@ -248,6 +301,7 @@ export function networkScreen(
   function leaveRoom(): void {
     generation++;
     mapRequest?.cancel();
+    mapChange.observe(null);
     if (connection?.connected) connection.client.leaveRoom();
     else {
       mapRequest = null;
@@ -266,6 +320,9 @@ export function networkScreen(
     const current = connection;
     const request = mapRequest;
     if (current === null || assets === null || request === null || busy) return;
+    const started = current.client.room;
+    if (started?.creator === current.client.nick && started.settings.world.kind === 'map')
+      patchStoredSettings({ netHostedMap: started.settings.world.mapId });
     const mine = generation;
     busy = true;
     notice(copy.starting);
@@ -313,9 +370,10 @@ export function networkScreen(
       mapRelations: () => assets?.mapRelations() ?? null,
       mapPreview: (world) => (world.kind === 'map' ? (mapPreviews.get(world.mapId) ?? null) : null),
       onLeave: leaveRoom,
+      onChangeMap: openPicker,
       rejoin: enteredStartedRoom ? launchGame : null,
       onRetryCompatibility: () => assets?.retry(),
-      worldTitle: (world) => worldTitle(world, mapNames),
+      worldTitle: (world) => worldTitle(world, mapNames, assets?.verifiedMap() ?? null),
     });
     room = shown;
     roomHost.replaceChildren(shown.element);
@@ -324,10 +382,12 @@ export function networkScreen(
     browser.hidden = true;
     head.hidden = true;
     status.textContent = '';
-    // The room first, so the replayed lines take their speakers' seat colours.
+    // The files first, so no seat reads the roster of the map before; then the room, so the replayed
+    // lines take their speakers' seat colours.
+    assets?.observe(view);
     shown.update(view, current.connected);
     shown.showChat(current.client.chat);
-    assets?.observe(view);
+    element.scrollTop = 0;
     sync();
   }
 
@@ -387,10 +447,17 @@ export function networkScreen(
           enteredStartedRoom = message.room.state !== 'lobby';
           showRoom(current, message.room);
         } else {
-          room.update(message.room, current.connected);
+          const changed = message.room.mapRevision !== shownRevision;
           assets?.observe(message.room);
+          room.update(message.room, current.connected);
+          // After the room, which drops the edits of the map before instead of sending them on.
+          mapChange.observe(message.room);
+          if (hostedLobby() === null) closePicker();
+          // A guest may be elsewhere, waiting for the game: it has to get ready again.
+          if (changed && message.room.creator !== current.client.nick) sound.cue('chat');
           sync();
         }
+        shownRevision = message.room.mapRevision;
         break;
       case 'left':
         generation++;
@@ -413,6 +480,12 @@ export function networkScreen(
         if (message.from !== current.client.nick) sound.cue('chat');
         break;
       case 'rejected': {
+        if (message.of === 'changeMap') {
+          mapChange.refused();
+          mapNotChanged(relayReasonText(message.reason));
+          break;
+        }
+        if (current.client.room !== null && overtakenRefusal(current.client.room, message)) break;
         room?.rejected(message.of);
         busy = false;
         const refusal = formatMessage(messages().net.refused, { reason: relayReasonText(message.reason) });
@@ -484,7 +557,10 @@ export function networkScreen(
     }
   });
   const onEscape = (): boolean => {
-    if (create.closePicker()) return true;
+    if (picker !== null) {
+      if (!picker.stepBack()) closePicker();
+      return true;
+    }
     const asked = room;
     if (asked === null) return false;
     if (asked.closePalette()) return true;
@@ -511,6 +587,7 @@ export function networkScreen(
       generation++;
       mapRequest?.cancel();
       unsubscribe();
+      picker?.dispose();
       create.dispose();
       hall.dispose();
       disposeForm();
@@ -521,4 +598,23 @@ export function networkScreen(
       if (!handedOff) connection?.dispose(!enteredStartedRoom);
     },
   };
+}
+
+/** The game a new room opens on: the map its creator last hosted, else the first one listed whose files
+ *  prove playable, since the room is there to pick another. */
+async function prepareOpeningGame(params: URLSearchParams): Promise<PreparedRoomGame> {
+  // What no map can do without fails once here, not for each map.
+  await requireServedContent();
+  const api = apiBaseUrl();
+  const maps = (await playableMapSources()).map((source) => mapSourceItem(source, api));
+  let failure: unknown = new Error(messages().network.noMaps);
+  for (const mapId of openingMaps(maps, readStoredSettings().netHostedMap)) {
+    try {
+      return await prepareRoomGame({ kind: 'map', mapId }, params);
+    } catch (error) {
+      diag.warn('net', 'a new room cannot open on a map', { mapId, error: errorText(error) });
+      failure = error;
+    }
+  }
+  throw failure;
 }

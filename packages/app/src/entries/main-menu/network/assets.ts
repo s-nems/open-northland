@@ -76,6 +76,9 @@ export function roomAssets(
   let mapSlots: readonly MapsIndexPlayerSlot[] | null = null;
   let mapRelations: readonly MapSeatRelation[] | null = null;
   let prepared: PreparedNetworkSave | null = null;
+  /** The save of a room or map change the relay has not answered yet: the room's own stays until then,
+   *  since the relay may refuse. */
+  let staged: PreparedNetworkSave | null = null;
   let verifiedSave: PreparedNetworkSave | null = null;
   let savedRoster: SavedSessionMetadata | null = null;
   let saveRequest = false;
@@ -199,8 +202,8 @@ export function roomAssets(
     }
   }
 
-  /** The creator uploads once; anyone else asks once per room, since the relay broadcasts the upload
-   *  to every member and a refusal means it has not arrived yet. Retry asks again by hand. */
+  /** The creator uploads once; anyone else asks once per save the room takes, since the relay broadcasts
+   *  the upload to every member and a refusal means it has not arrived yet. Retry asks again by hand. */
   function requestSave(): void {
     if (disposed || !room?.settings.initialSave || room.state !== 'lobby') return;
     if (
@@ -223,15 +226,15 @@ export function roomAssets(
   }
 
   return {
+    /** What this member is about to create a room with, or put into the one it hosts. */
     prepare(initial: PreparedNetworkSave | null, handle: VerifiedMapDocuments): void {
       if (disposed) return;
-      prepared = initial;
-      invalidateValidation();
+      staged = initial;
       transfer.prepare(handle);
     },
     observe(next: RoomView | null): void {
       if (disposed) return;
-      if (next?.id !== room?.id) {
+      if (next?.id !== room?.id || next?.mapRevision !== room?.mapRevision) {
         epoch++;
         revision++;
         report = null;
@@ -241,7 +244,9 @@ export function roomAssets(
         saveRequest = false;
         uploaded = false;
         invalidateValidation();
-        if (next?.settings.initialSave?.fingerprint !== prepared?.identity.fingerprint) prepared = null;
+        const save = next?.settings.initialSave?.fingerprint;
+        prepared = [staged, prepared].find((kept) => kept?.identity.fingerprint === save) ?? null;
+        staged = null;
       }
       room = next;
       transfer.observe(next);
@@ -292,6 +297,7 @@ export function roomAssets(
       mapSlots = null;
       mapRelations = null;
       prepared = null;
+      staged = null;
       report = null;
     },
   };

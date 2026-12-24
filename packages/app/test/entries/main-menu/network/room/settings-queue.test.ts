@@ -65,6 +65,31 @@ describe('lobby settings replacement queue', () => {
     expect(sent[1]).toEqual({ ...original, speed: 2 });
   });
 
+  it('hands every edit over to a map change and lets none of them reach the new map', () => {
+    const { queue, send, sent } = setup();
+    queue.change({ rules: { fog: 0 } });
+    queue.change({ rules: { needs: false } });
+    expect(queue.handOver()?.rules).toEqual({ ...NO_RULE_OVERRIDES, fog: 0, needs: false });
+    queue.change({ rules: { papers: false } });
+    // The relay still answers the edit it took before the change.
+    queue.update(view(sent[0]), true);
+    expect(send).toHaveBeenCalledOnce();
+    const changed = { ...view(), mapRevision: 1 };
+    queue.update(changed, true);
+    expect(send).toHaveBeenCalledOnce();
+    queue.change({ speed: 2 });
+    expect(sent[1]).toEqual({ ...original, speed: 2 });
+  });
+
+  it('sends the edits that waited for a map change once the room keeps its map', () => {
+    const { queue, sent } = setup();
+    queue.handOver();
+    queue.change({ rules: { needs: false } });
+    expect(sent).toEqual([]);
+    queue.resume();
+    expect(sent).toEqual([{ ...original, rules: { ...NO_RULE_OVERRIDES, needs: false } }]);
+  });
+
   it('sends a change the relay accepts from a catalogue room whose map has a version', () => {
     const sent: LobbySettings[] = [];
     const queue = roomSettingsQueue((settings) => sent.push(settings));

@@ -1,9 +1,17 @@
 import { localizedMapText } from '@open-northland/content/map/strings';
+import { readVerifiedMapDocuments, type VerifiedMapDocuments } from '@open-northland/content/transfer/index';
 import type { MapText } from '@open-northland/data';
 import { currentLocale, sceneCopy } from '@open-northland/i18n';
 import type { SessionWorld } from '@open-northland/lockstep';
 import { type MetaDocument, mapVersion } from '@open-northland/map-format';
-import { parseNick, parseRoomMapVersion, type RoomMapVersion } from '@open-northland/net-protocol';
+import {
+  parseNick,
+  parseRoomMapVersion,
+  type RelayReasonCode,
+  type RoomMapVersion,
+  type RoomView,
+  type ServerMessage,
+} from '@open-northland/net-protocol';
 
 export { relayAddress } from '../../../net/address.js';
 
@@ -30,8 +38,40 @@ export function announcedMapVersion(meta: Pick<MetaDocument, 'identity'> | null)
 }
 
 /** A room's world as the player reads it: the map's or scene's title in the menu's language, else its
- *  id. */
-export function worldTitle(world: SessionWorld, mapNames: ReadonlyMap<string, MapText | undefined>): string {
+ *  id. A map no list names, fetched for the room alone, is named by its own files. */
+export function worldTitle(
+  world: SessionWorld,
+  mapNames: ReadonlyMap<string, MapText | undefined>,
+  fetched: VerifiedMapDocuments | null = null,
+): string {
   if (world.kind === 'scene') return sceneCopy(world.sceneId)?.title ?? world.sceneId;
-  return localizedMapText(mapNames.get(world.mapId), currentLocale()) ?? world.mapId;
+  const own = fetched?.mapId === world.mapId ? readVerifiedMapDocuments(fetched).meta?.title : undefined;
+  return localizedMapText(mapNames.get(world.mapId) ?? own, currentLocale()) ?? world.mapId;
+}
+
+type Refusal = Pick<Extract<ServerMessage, { kind: 'rejected' }>, 'of' | 'reason'>;
+
+/** What a request made for the map before the last change is refused with, by request. The room's own
+ *  controls never ask for any of it on the map they show. A member asks for a save as soon as the room
+ *  takes it, before the creator's upload, which then reaches everyone unasked. */
+const OVERTAKEN: { readonly [Of in Refusal['of']]?: readonly RelayReasonCode[] } = {
+  blob: ['notFromSave', 'initialSaveTickMismatch', 'initialSaveFingerprintMismatch'],
+  requestInitialSave: ['notFromSave', 'initialSaveMissing'],
+  requestMap: ['mapDeliveryOff'],
+  claimSeat: ['noSeat', 'seatNotClaimable'],
+  moveMember: ['noSeat', 'seatNotClaimable'],
+  setSeat: [
+    'noSeat',
+    'savedSeatsFixed',
+    'seatModeUnavailable',
+    'seatTribeUnavailable',
+    'seatDifficultyUnavailable',
+  ],
+  setReady: ['incompatible', 'initialSaveMissing', 'seatRequired'],
+};
+
+/** Whether a refusal answers a request the last map change overtook on its way: the player asked for
+ *  nothing wrong, and the room already shows what became of it. */
+export function overtakenRefusal(room: Pick<RoomView, 'mapRevision'>, { of, reason }: Refusal): boolean {
+  return room.mapRevision > 0 && OVERTAKEN[of]?.includes(reason.code) === true;
 }

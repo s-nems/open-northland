@@ -23,8 +23,6 @@ export interface MenuSavesPanelOptions {
   readonly onSelect: (slot: SaveSlotInfo | null) => void;
   /** Double click or Enter on a row. */
   readonly onActivate: (slot: SaveSlotInfo) => void;
-  /** The offered slots, newest first, each time the list is drawn. */
-  readonly onListed?: (slots: readonly SaveSlotInfo[]) => void;
 }
 
 export interface MenuSavesPanel {
@@ -110,7 +108,6 @@ export function menuSavesPanel(opts: MenuSavesPanelOptions): MenuSavesPanel {
     // A deleted row took the focus with it; left on the page, Esc would leave the whole screen.
     if (!panel.contains(document.activeElement) && !browser.sheet.focus())
       foot.querySelector<HTMLButtonElement>('button:not(:disabled)')?.focus();
-    opts.onListed?.(slots);
   }
 
   return {

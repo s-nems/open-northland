@@ -291,6 +291,56 @@ describe('room assets coordinator', () => {
     expect(h.assets.initialSave()?.identity).toEqual(IDENTITY);
   });
 
+  it('keeps the save the room plays until the room shows the map prepared for it', async () => {
+    const h = harness();
+    const uploads = () => h.sent.filter((message) => (message as { kind: string }).kind === 'blob');
+    h.assets.prepare({ identity: IDENTITY, bytes: BLOB.bytes }, MAP);
+    h.assets.observe(room());
+    h.deliver(MAP);
+    await settle();
+    expect(h.assets.initialSave()?.identity).toEqual(IDENTITY);
+    const next = { identity: { fingerprint: 'd'.repeat(64), tick: 0 }, bytes: 'BBBB' };
+    h.assets.prepare(next, MAP);
+    // The relay may refuse the change, and the room then still starts from its own save.
+    h.assets.observe(room());
+    expect(h.assets.initialSave()?.identity).toEqual(IDENTITY);
+    const changed = room();
+    h.assets.observe({
+      ...changed,
+      mapRevision: 1,
+      settings: { ...changed.settings, initialSave: next.identity },
+    });
+    expect(h.assets.initialSave()).toBeNull();
+    expect(uploads()).toMatchObject([{ bytes: BLOB.bytes }, { bytes: 'BBBB' }]);
+  });
+
+  it('reports the new map only, however late the check of the map before it ends', async () => {
+    const h = harness();
+    const reports = () =>
+      h.sent.filter((message) => (message as { kind: string }).kind === 'setCompatibility');
+    h.assets.observe(room());
+    h.deliver(MAP);
+    await settle();
+    expect(reports()).toMatchObject([{ mapRevision: 0 }]);
+    let finish: (report: LobbyCompatibility) => void = () => undefined;
+    h.load.mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          finish = resolve;
+        }),
+    );
+    h.deliver(MAP);
+    await settle();
+    h.assets.observe({ ...room(), mapRevision: 1 });
+    finish({ ...REPORT, map: 'e'.repeat(64) });
+    await settle();
+    expect(reports()).toHaveLength(1);
+    expect(h.assets.verifiedMap()).toBeNull();
+    h.deliver(MAP);
+    await settle();
+    expect(reports()[1]).toMatchObject({ compatibility: { map: MAP.fingerprint }, mapRevision: 1 });
+  });
+
   it('exposes saved roster metadata only after verification and validation, then repaints', async () => {
     const descriptor = {
       world: { kind: 'map' as const, mapId: MAP.mapId },

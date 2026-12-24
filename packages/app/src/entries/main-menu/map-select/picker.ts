@@ -45,6 +45,9 @@ export interface MapPickerOptions {
     readonly offered: (item: MapSelectItem) => boolean;
     readonly onPick: (item: MapSelectItem) => void;
   };
+  /** What the owner lets the player pick of the selected map, shown over the card's buttons; null for
+   *  a map it offers nothing on. */
+  readonly choices?: (item: MapSelectItem) => HTMLElement | null;
   /** Opens a draft in the editor, offered on its card when given. */
   readonly onEdit?: (item: MapSelectItem) => void;
   /** Called when the player switches between the map list (`null`) and a content tab; the owner
@@ -190,6 +193,8 @@ export function mapPicker(options: MapPickerOptions): MapPicker {
   const second = secondary === undefined ? null : action('main-menu__ghost', secondary.label);
   const primary = action('main-menu__primary main-menu__map-play');
   primary.disabled = true;
+  const choices = node('div', 'main-menu__map-choices');
+  card.actions.before(choices);
   previewCol.append(card.root);
   body.append(rail, listCol, previewCol);
 
@@ -216,6 +221,8 @@ export function mapPicker(options: MapPickerOptions): MapPicker {
     primary.title = refused ? messages().refusedMap.cannotPlay : '';
     primary.textContent = options.primaryLabel(item);
     if (second !== null) second.hidden = refused || secondary?.offered(item) !== true;
+    const offered = options.choices?.(item) ?? null;
+    choices.replaceChildren(...(offered === null ? [] : [offered]));
     edit.hidden = options.onEdit === undefined || item.refused?.kind !== 'draft';
   };
 

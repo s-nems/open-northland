@@ -21,6 +21,7 @@ import type { ClockState } from './relay-state.js';
 const LOBBY_ACTIONS = [
   'listRooms',
   'createRoom',
+  'changeMap',
   'joinRoom',
   'createRankedRoom',
   'leaveRoom',

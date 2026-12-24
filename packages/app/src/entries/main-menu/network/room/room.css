@@ -187,7 +187,28 @@
   }
 }
 
+.network-room__side {
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--u) * 16);
+  min-width: 0;
+}
+.network-room__map-row {
+  display: flex;
+  align-items: center;
+  gap: calc(var(--u) * 12);
+}
+.network-room__map-row .main-menu__map-thumb {
+  flex: none;
+  width: calc(var(--u) * 64);
+  height: calc(var(--u) * 64);
+}
+.network-room__map-text {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
 .network-room__chat {
+  flex: 1;
   min-width: 0;
   min-height: calc(var(--u) * 280);
 }

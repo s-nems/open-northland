@@ -4,16 +4,11 @@ import { type MapSelectItem, mapSourceItem } from '@open-northland/content/map-s
 import { messages } from '@open-northland/i18n';
 import { GLYPH } from '@open-northland/ui/icons';
 import { button } from '@open-northland/ui/parts/dom';
-import type { SaveBytes } from '@open-northland/world/session/save-files/codec';
 import { pickSaveFile } from '../../../view/runtime/save-load/file-access.js';
 import { node } from '../dom.js';
 import { menuSavesPanel } from '../saves/panel.js';
 import { isRoomMap } from './map-pick.js';
-
-/** The save a room starts from: a stored save on a multiplayer map, or any save file the creator picks. */
-export type RoomSave =
-  | { readonly kind: 'slot'; readonly slot: SaveSlotInfo }
-  | { readonly kind: 'file'; readonly name: string; readonly bytes: SaveBytes };
+import type { RoomSave } from './save.js';
 
 /** The saves a room can start from: those on a map a room can be made on. A save taken alone on a
  *  multiplayer map restores into a room as a relayed game's does, seated from its launch search. Map ids
@@ -28,33 +23,25 @@ async function playableMaps(): Promise<readonly MapSelectItem[]> {
   return (await playableMapSources()).map((source) => mapSourceItem(source, api));
 }
 
-/** The save a room keeps once the list is drawn again: a picked file, or the picked slot while the list
- *  still holds it, else the newest listed save. */
-export function keptRoomSave(chosen: RoomSave | null, slots: readonly SaveSlotInfo[]): RoomSave | null {
-  if (chosen?.kind === 'file') return chosen;
-  const keptId = chosen?.kind === 'slot' ? chosen.slot.id : null;
-  const slot = slots.find((listed) => listed.id === keptId) ?? slots[0];
-  return slot === undefined ? null : { kind: 'slot', slot };
-}
-
 interface SavePickOptions {
+  /** The switch between the maps and the saves, for the head of the list. */
+  readonly sources: HTMLElement;
   readonly onChoose: (save: RoomSave) => void;
   readonly onBack: () => void;
-  /** The offered saves, newest first, each time the list is drawn. */
-  readonly onSaves: (slots: readonly SaveSlotInfo[]) => void;
 }
 
-/** The stored saves on multiplayer maps in place of the room listing, which leaving the screen would
- *  drop with the relay connection, and the way back to the create card with a choice or without. */
+/** The stored saves on multiplayer maps, shown over the room: with a choice or without one the way leads
+ *  back to it. */
 export function roomSavePick(options: SavePickOptions) {
   const copy = messages().network;
   const element = node('div', 'network-menu__pick');
-  element.hidden = true;
   const head = node('div', 'main-menu__screen-head');
-  const back = node('button', 'main-menu__back', `← ${messages().mainMenu.screenTitles.multiplayer}`);
+  const back = node('button', 'main-menu__back', `← ${messages().networkRoom.title}`);
   back.type = 'button';
   back.addEventListener('click', options.onBack);
-  head.append(back, node('h1', 'main-menu__screen-title', copy.chooseSave));
+  const tools = node('div', 'main-menu__head-tools');
+  tools.append(options.sources);
+  head.append(back, node('h1', 'main-menu__screen-title', copy.chooseSave), tools);
 
   const choose = button('on-button on-button--primary', GLYPH.next);
   choose.append(copy.choose);
@@ -67,31 +54,23 @@ export function roomSavePick(options: SavePickOptions) {
     onSelect: (slot) => {
       choose.disabled = slot === null;
     },
-    onActivate: (slot) => options.onChoose({ kind: 'slot', slot }),
-    onListed: options.onSaves,
+    onActivate: (slot) => options.onChoose({ kind: 'slot', id: slot.id }),
   });
   panel.leading.append(fromFile);
   panel.actions.append(choose);
   choose.addEventListener('click', () => {
     const slot = panel.browser.sheet.selected();
-    if (slot !== null) options.onChoose({ kind: 'slot', slot });
+    if (slot !== null) options.onChoose({ kind: 'slot', id: slot.id });
   });
   fromFile.addEventListener('click', () =>
     panel.run(async () => {
       const picked = await pickSaveFile();
-      if (picked !== null) options.onChoose({ kind: 'file', name: picked.name, bytes: picked.raw });
+      if (picked !== null) options.onChoose({ kind: 'file', bytes: picked.raw });
       return null;
     }),
   );
   element.append(head, panel.element);
 
   void panel.refresh();
-  return {
-    element,
-    select: panel.browser.sheet.select,
-    focus(): void {
-      if (!panel.browser.sheet.focus()) back.focus();
-    },
-    dispose: panel.dispose,
-  };
+  return { element, dispose: panel.dispose };
 }

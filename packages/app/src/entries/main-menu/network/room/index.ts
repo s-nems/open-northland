@@ -7,6 +7,7 @@ import { node } from '../../dom.js';
 import { createMapDetailsCard } from '../../map-select/card.js';
 import { nickWithFlag } from '../flags/catalog.js';
 import { button } from './controls.js';
+import { roomMapCard } from './map-card.js';
 import { roomMapItem, roomMapTitle, roomPermissions } from './model.js';
 import { roomObservers } from './observers.js';
 import { roomSeats } from './seats.js';
@@ -19,11 +20,14 @@ import type { MapSelectItem } from '@open-northland/content/map-source/listing';
 
 /** Chat lines kept on screen; older ones scroll away for good. */
 const CHAT_LOG_LINES = 80;
+/** How far from its end, in CSS pixels, the chat still follows a new line. */
+const CHAT_END_SLACK_PX = 32;
 
 export function mountNetworkRoom(deps: NetworkRoomDeps) {
   const { client, copy } = deps;
   let current: RoomView | null = null;
   let connected = false;
+  let changingMap = false;
   const element = node('section', 'network-room');
   const heading = node('header', 'network-room__heading');
   const title = node('h1', '', copy.title);
@@ -58,6 +62,8 @@ export function mountNetworkRoom(deps: NetworkRoomDeps) {
   issues.setAttribute('role', 'status');
   const retry = button(copy.retry, deps.onRetryCompatibility);
   checks.append(node('h3', '', copy.compatibility), issues, retry);
+  const mapCard = roomMapCard(deps);
+  const side = node('div', 'network-room__side');
   const chat = node('section', 'network-room__card network-room__chat');
   const log = node('div', 'network-room__chat-log');
   log.setAttribute('role', 'log');
@@ -85,7 +91,8 @@ export function mountNetworkRoom(deps: NetworkRoomDeps) {
     if (event.isComposing && event.key === 'Enter') event.preventDefault();
   });
   chat.append(node('h3', '', copy.chat), chatEmpty, log, form);
-  body.append(roster, chat);
+  side.append(mapCard.root, chat);
+  body.append(roster, side);
   setup.append(settings.root, preview.root);
   const footer = node('footer', 'network-room__actions');
   const guidance = node('div', 'network-room__guidance');
@@ -105,9 +112,26 @@ export function mountNetworkRoom(deps: NetworkRoomDeps) {
   rejoin?.classList.add('network-room__button--primary');
   footer.append(guidance, release, ready, start, ...(rejoin === null ? [] : [rejoin]));
   element.append(heading, noticeLine, linkLine, checks, body, setup, footer);
-  return {
+  function addToLog(row: HTMLElement, own: boolean): void {
+    const atEnd = log.scrollHeight - log.scrollTop - log.clientHeight < CHAT_END_SLACK_PX;
+    chatEmpty.hidden = true;
+    log.append(row);
+    while (log.childElementCount > CHAT_LOG_LINES) log.firstElementChild?.remove();
+    if (atEnd || own) log.scrollTop = log.scrollHeight;
+  }
+  const notice = (text: string): void => {
+    noticeLine.textContent = text;
+    noticeLine.hidden = text === '';
+  };
+  const view = {
     element,
     update(room: RoomView, online: boolean): void {
+      if (current !== null && current.mapRevision !== room.mapRevision) {
+        // What stood there was about the map before, and the same map may come back in another version.
+        notice('');
+        previewItem = null;
+        addToLog(noteRow(room.settings.initialSave === undefined ? copy.mapChanged : copy.saveChosen), false);
+      }
       current = room;
       connected = online;
       const permissions = roomPermissions(room, client.nick, connected);
@@ -118,6 +142,7 @@ export function mountNetworkRoom(deps: NetworkRoomDeps) {
       linkLine.hidden = connected;
       seats.update(room, connected);
       settings.update(room, permissions.creator);
+      mapCard.update(room, permissions.interactive, changingMap);
       const map = deps.mapPreview?.(room.settings.world) ?? null;
       setup.classList.toggle('has-preview', map !== null);
       if (map !== previewItem) {
@@ -146,31 +171,29 @@ export function mountNetworkRoom(deps: NetworkRoomDeps) {
       ready.textContent = permissions.ready ? copy.withdrawReady : copy.becomeReady;
       ready.setAttribute('aria-pressed', String(permissions.ready));
       start.hidden = rejoinable || room.creator !== client.nick;
-      start.disabled = !permissions.canStart;
+      start.disabled = !permissions.canStart || changingMap;
       if (rejoin !== null) rejoin.disabled = !permissions.canRejoin;
       ready.classList.toggle('network-room__button--primary', !permissions.ready);
       hint.textContent = rejoinable
         ? copy.inProgress
         : !connected
           ? copy.reconnecting
-          : permissions.self?.seat == null
-            ? messages().mainMenu.lobby.observerDetail
-            : permissions.issues.length > 0
-              ? copy.checkFiles
-              : !permissions.ready
-                ? copy.readyHint
-                : permissions.canStart
-                  ? copy.hostHint
-                  : permissions.creator
-                    ? copy.waiting
-                    : copy.guestHint;
+          : changingMap
+            ? copy.changingMap
+            : permissions.self?.seat == null
+              ? messages().mainMenu.lobby.observerDetail
+              : permissions.issues.length > 0
+                ? copy.checkFiles
+                : !permissions.ready
+                  ? copy.readyHint
+                  : permissions.canStart
+                    ? copy.hostHint
+                    : permissions.creator
+                      ? copy.waiting
+                      : copy.guestHint;
     },
     observeChat(line: ChatLine): void {
-      const atEnd = log.scrollHeight - log.scrollTop - log.clientHeight < 32;
-      chatEmpty.hidden = true;
-      log.append(chatRow(line, current));
-      while (log.childElementCount > CHAT_LOG_LINES) log.firstElementChild?.remove();
-      if (atEnd || line.from === client.nick) log.scrollTop = log.scrollHeight;
+      addToLog(chatRow(line, current), line.from === client.nick);
     },
     /** The room's whole log as the relay replays it to a member entering or returning. */
     showChat(lines: readonly ChatLine[]): void {
@@ -181,11 +204,18 @@ export function mountNetworkRoom(deps: NetworkRoomDeps) {
     rejected(of: string): void {
       if (of === 'setSettings') settings.rejected();
     },
-    closePalette: seats.closePalette,
-    notice(text: string): void {
-      noticeLine.textContent = text;
-      noticeLine.hidden = text === '';
+    /** The rules a map change carries on, with every edit the host made; no edit goes out after it until
+     *  the room shows the new map or `showMapChange(false)`. */
+    handOverRules: settings.handOverRules,
+    /** Whether the host's map change is under way: the room cannot start, nor take another, until it ends. */
+    showMapChange(under: boolean): void {
+      changingMap = under;
+      if (!under) settings.keptMap();
+      if (current !== null) view.update(current, connected);
     },
+    focusMapChange: mapCard.focus,
+    closePalette: seats.closePalette,
+    notice,
     dispose(): void {
       settings.dispose();
       connected = false;
@@ -193,6 +223,17 @@ export function mountNetworkRoom(deps: NetworkRoomDeps) {
       element.remove();
     },
   };
+  return view;
+}
+
+/** A line of the room's own among what the members say. */
+function noteRow(text: string): HTMLElement {
+  const row = node('p');
+  const now = Date.now();
+  const time = node('time', 'network-room__chat-time', formatClockTime(now));
+  time.setAttribute('datetime', new Date(now).toISOString());
+  row.append(time, node('span', 'network-room__muted', text));
+  return row;
 }
 
 /** A line with its nick in the colour of the seat the speaker holds in `room` as the line is drawn. */

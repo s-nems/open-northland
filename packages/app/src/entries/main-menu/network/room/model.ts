@@ -43,7 +43,7 @@ export function canClaimSeat(room: RoomView, seat: RoomSeatView, nick: string, c
 
 /** The map's civilization for a seat that may play another; null for a seat without one, such as a
  *  monster's. */
-export function seatCivilization(seat: RoomSeatView): number | null {
+export function seatCivilization(seat: Pick<RoomSeatView, 'authoredTribe'>): number | null {
   return seat.authoredTribe !== undefined && isCivilizationTribe(seat.authoredTribe)
     ? seat.authoredTribe
     : null;

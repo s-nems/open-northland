@@ -109,6 +109,7 @@ describe('parseStoredSettings', () => {
       netNick: 'Ania',
       netFlag: 'PL',
       netCustomRelayUrl: 'ws://localhost:8768',
+      netHostedMap: 'forteca',
       debugToolsEnabled: true,
       autoErrorReports: false,
       originalGameVerified: true,

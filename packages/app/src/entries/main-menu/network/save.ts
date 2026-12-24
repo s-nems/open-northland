@@ -1,3 +1,4 @@
+import { browserSaveStore } from '@open-northland/client-shell/runtime/save-load/store-browser';
 import { buildingFootprints } from '@open-northland/content/ir/joins';
 import { loadIr } from '@open-northland/content/ir/load';
 import { lowerMapTerrain } from '@open-northland/content/map/ground';
@@ -43,12 +44,19 @@ import {
   savedWeatherMode,
 } from './saved-roster.js';
 
-export async function readNetworkSave(bytes: SaveBytes): Promise<SaveGame> {
+/** The save a room starts from: a stored one, by its slot, or a file the creator picked. */
+export type RoomSave =
+  | { readonly kind: 'slot'; readonly id: string }
+  | { readonly kind: 'file'; readonly bytes: SaveBytes };
+
+export async function readNetworkSave(save: RoomSave): Promise<SaveGame> {
+  const bytes = save.kind === 'file' ? save.bytes : await browserSaveStore().read(save.id);
+  if (bytes === null) throw new Error(messages().hud.loadErrors.missing);
   const result = evaluateSaveDocument(await decodeSaveText(bytes));
-  if (!result.ok) throw new Error('Invalid multiplayer map save');
+  if (!result.ok) throw new Error(messages().hud.loadErrors[result.reason]);
   const { mapId, subMapId } = result.save.header;
   // A sub-map plays in single-player alone.
-  if (mapId === null || !isMapId(mapId) || subMapId !== null) throw new Error('Invalid multiplayer map save');
+  if (mapId === null || !isMapId(mapId) || subMapId !== null) throw new Error(messages().network.saveInvalid);
   return result.save;
 }
 

@@ -1,18 +1,25 @@
-import { listedIn, type MapSelectItem } from '@open-northland/content/map-source/listing';
+import { foldMapModes, listedIn, type MapSelectItem } from '@open-northland/content/map-source/listing';
 import { installedMapStore } from '@open-northland/content/map-source/store';
 import { messages } from '@open-northland/i18n';
 import { localImportControls } from '../catalogue/local-import.js';
 import { type CatalogueView, catalogueView, initialCatalogueMemory } from '../catalogue/view.js';
 import { node } from '../dom.js';
 import { hasClaimableSeat } from '../lobby/roster-state.js';
-import { type MapSelectMemory, ROOM_TABS } from '../map-select/model.js';
+import { mapModePanel } from '../lobby-controls/mode.js';
+import { filterItems, initialMapSelectMemory, ROOM_TABS } from '../map-select/model.js';
 import { mapPicker } from '../map-select/picker.js';
 
+/** The seats a map needs for two people to meet on it. */
+const SEATS_FOR_TWO = 2;
+
 interface MapPickOptions {
-  readonly memory: MapSelectMemory;
+  /** The switch between the maps and the saves, for the head of the list. */
+  readonly sources: HTMLElement;
+  /** The map or mode the room plays, which the list opens on. */
+  readonly current: string | null;
+  /** The chosen map, or the chosen mode of it. */
   readonly onChoose: (item: MapSelectItem) => void;
   readonly onBack: () => void;
-  readonly onMaps: (maps: readonly MapSelectItem[]) => void;
 }
 
 /** A map a room can be made on: one the multiplayer list takes, with a seat for the room's creator, which
@@ -21,33 +28,58 @@ export function isRoomMap(item: MapSelectItem): boolean {
   return listedIn(item, 'multiplayer') && hasClaimableSeat(item.players);
 }
 
-/** The map the create card takes once the list is drawn: the one picked before, else the first, and
- *  never one the game will not play, which the list shows all the same. */
-export function cardMapOf(maps: readonly MapSelectItem[], picked: string | null): MapSelectItem | null {
-  const playable = maps.filter((map) => map.refused === undefined);
-  return playable.find((map) => map.id === picked) ?? playable[0] ?? null;
+/** The maps a new room may open on, best first: the one its creator last hosted, then as the list has
+ *  them, those with seats for two before the rest. The game plays every one of them. */
+export function openingMaps(maps: readonly MapSelectItem[], lastHosted: string | null): readonly string[] {
+  const playable = maps.filter((map) => isRoomMap(map) && map.refused === undefined);
+  const listed = filterItems(foldMapModes(playable), 'multiplayer', 'all', '');
+  const seats = (map: MapSelectItem) => map.players.filter((seat) => seat.claimable && !seat.hidden).length;
+  const ids = [
+    ...playable.filter((map) => map.id === lastHosted),
+    ...listed.filter((map) => seats(map) >= SEATS_FOR_TWO),
+    ...listed,
+  ].map((map) => map.id);
+  return [...new Set(ids)];
 }
 
-/** The New Game map list under the room listing, with a way back to the create card, and the map
- *  catalogue in its place, since leaving the screen would drop the relay connection. Both lead back to
- *  the create card: with the chosen map, or without a change on back. */
+/** The New Game map list over the room, and the map catalogue in the list's place, since leaving the
+ *  screen would drop the relay connection. A choice in either leads back to the room, and back without
+ *  one from the catalogue to the list, from the list to the room. */
 export function roomMapPick(options: MapPickOptions) {
   const copy = messages();
   const element = node('div', 'network-menu__pick');
-  element.hidden = true;
   const head = node('div', 'main-menu__screen-head');
-  const back = node('button', 'main-menu__back', `← ${copy.mainMenu.screenTitles.multiplayer}`);
+  const back = node('button', 'main-menu__back', `← ${copy.networkRoom.title}`);
   back.type = 'button';
   const title = node('h1', 'main-menu__screen-title', copy.network.chooseMap);
   const tools = node('div', 'main-menu__head-tools');
+  /** The mode picked on the selected map; it goes with the selection. */
+  let picked: { readonly base: string; readonly mode: MapSelectItem | null } | null = null;
+  let listed = false;
   const picker = mapPicker({
-    memory: options.memory,
+    memory: initialMapSelectMemory('all'),
     listing: 'multiplayer',
     tabs: ROOM_TABS,
     include: isRoomMap,
     primaryLabel: () => copy.network.choose,
-    onPrimary: options.onChoose,
-    onMaps: options.onMaps,
+    onPrimary: (item) => options.onChoose(picked?.mode ?? item),
+    choices(item) {
+      if (picked?.base !== item.id)
+        picked = { base: item.id, mode: item.modes.find((mode) => mode.id === options.current) ?? null };
+      return mapModePanel(item, picked.mode, (mode) => {
+        picked = { base: item.id, mode };
+      });
+    },
+    onMaps(maps) {
+      if (listed) return;
+      listed = true;
+      const current = maps.find((map) => [map, ...map.modes].some((item) => item.id === options.current));
+      if (current !== undefined) picker.select(current.id);
+      const row = picker.body.querySelector<HTMLElement>('.main-menu__map-row.is-selected');
+      row?.scrollIntoView({ block: 'center' });
+      // The arrow keys walk the list from the room's map at once; a player already elsewhere stays there.
+      if (document.activeElement === back) row?.focus();
+    },
   });
   const catalogueMemory = initialCatalogueMemory();
   catalogueMemory.query = { ...catalogueMemory.query, kind: 'multi' };
@@ -62,7 +94,7 @@ export function roomMapPick(options: MapPickOptions) {
       : localImportControls({
           store,
           target: element,
-          enabled: () => catalogue === null && !element.hidden,
+          enabled: () => catalogue === null,
           onBusyChange: (busy) => {
             openButton.disabled = busy;
           },
@@ -74,26 +106,29 @@ export function roomMapPick(options: MapPickOptions) {
             picker.reload();
             catalogueMemory.tab = 'installed';
             catalogueMemory.selectedId = entryId;
-            if (!element.hidden) openCatalogue();
+            openCatalogue();
           },
         });
   if (imports !== null) importArea.append(imports.root);
 
-  function closeCatalogue(): void {
+  /** True when the catalogue was open and the list stands in its place again. */
+  function closeCatalogue(): boolean {
     imports?.closeMenu();
-    if (catalogue === null) return;
+    if (catalogue === null) return false;
     catalogue.dispose();
     catalogue.tabs.remove();
     catalogue.count.remove();
     catalogue.body.remove();
     catalogue = null;
     title.textContent = copy.network.chooseMap;
+    back.textContent = `← ${copy.networkRoom.title}`;
     openButton.hidden = false;
+    options.sources.hidden = false;
     importArea.hidden = false;
     if (imports !== null) imports.pickers.hidden = false;
     picker.body.hidden = false;
-    picker.tabs.hidden = ROOM_TABS.length === 0;
-    back.focus();
+    openButton.focus();
+    return true;
   }
   function openCatalogue(): void {
     if (catalogue !== null) return;
@@ -103,33 +138,29 @@ export function roomMapPick(options: MapPickOptions) {
     catalogue = catalogueView({
       memory: catalogueMemory,
       purpose: 'choose',
-      onPick(item) {
-        closeCatalogue();
-        options.onChoose(item);
-      },
+      onPick: options.onChoose,
       onInstalledChanged: picker.reload,
     });
     title.textContent = copy.mapCatalogue.open;
+    back.textContent = `← ${copy.network.chooseMap}`;
     openButton.hidden = true;
+    options.sources.hidden = true;
     picker.body.hidden = true;
-    picker.tabs.hidden = true;
     tools.append(catalogue.count, catalogue.tabs);
     element.append(catalogue.body);
     back.focus();
   }
   back.addEventListener('click', () => {
-    closeCatalogue();
-    options.onBack();
+    if (!closeCatalogue()) options.onBack();
   });
   openButton.addEventListener('click', openCatalogue);
   tools.append(openButton);
   if (imports !== null) tools.append(imports.pickers);
-  tools.append(picker.tabs);
+  tools.append(options.sources);
   head.append(back, title, tools);
   element.append(head, importArea, picker.body);
   return {
     element,
-    select: picker.select,
     closeCatalogue,
     dispose(): void {
       catalogue?.dispose();

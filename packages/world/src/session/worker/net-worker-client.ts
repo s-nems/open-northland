@@ -194,6 +194,9 @@ export class RelayClientMirror implements RelayClientView {
   createRoom(...args: Parameters<RelayLobby['createRoom']>): void {
     this.lobby('createRoom', args);
   }
+  changeMap(...args: Parameters<RelayLobby['changeMap']>): void {
+    this.lobby('changeMap', args);
+  }
   joinRoom(...args: Parameters<RelayLobby['joinRoom']>): void {
     this.lobby('joinRoom', args);
   }

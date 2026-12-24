@@ -1,57 +1,18 @@
 import { errorText } from '@open-northland/client-shell/diag/error-text';
-import { browserSaveStore } from '@open-northland/client-shell/runtime/save-load/store-browser';
-import { segControl } from '@open-northland/client-shell/settings/controls';
-import type { MapSelectItem } from '@open-northland/content/map-source/listing';
 import { formatMessage, messages } from '@open-northland/i18n';
 import { MAX_ROOM_NAME_LENGTH, MAX_ROOM_PASSWORD_LENGTH } from '@open-northland/net-protocol';
 import { quietPasswordField, quietTextField } from '@open-northland/ui/parts/text-field';
-import type { SaveBytes } from '@open-northland/world/session/save-files/codec';
-import { displayNameOf, formatPlaytime } from '../../../view/runtime/save-load/list-model.js';
-import { worldNameIndex } from '../../../view/runtime/save-load/world-names.js';
 import { node } from '../dom.js';
-import { mapModePanel } from '../lobby-controls/mode.js';
-import { metaLine, paintMapThumb } from '../map-select/card.js';
-import { button, field } from './parts.js';
-import type { RoomSave } from './save-pick.js';
+import { field } from './parts.js';
 
 /** `password`, trimmed, locks the room; it is left out for an open one. */
-export type CreateChoice = (
-  | {
-      readonly kind: 'map';
-      /** The chosen map, or the chosen mode of it. */
-      readonly mapId: string;
-      readonly name: string;
-    }
-  | { readonly kind: 'save'; readonly bytes: SaveBytes; readonly name: string }
-) & { readonly password?: string };
-
-type Source = 'map' | 'save';
-
-/** A field showing the one chosen map or save and the button that opens its list. Not a `field()`: a
- *  label would hand a click on the thumb or the name to the button. */
-function pickField(label: string, changeLabel: string, onChange: () => void) {
-  const row = node('div', 'network-menu__map-pick');
-  const thumb = node('div', 'main-menu__map-thumb');
-  const text = node('div', 'network-menu__map-pick-text');
-  const name = node('div', 'main-menu__map-row-name', messages().mainMenu.mapSelect.loading);
-  const meta = node('div', 'main-menu__map-row-meta');
-  text.append(name, meta);
-  const change = button(changeLabel, onChange);
-  row.append(thumb, text, change);
-  const field = node('div', 'network-menu__field');
-  field.append(node('span', '', label), row);
-  return { field, thumb, name, meta, change };
+export interface NewRoom {
+  readonly name: string;
+  readonly password?: string;
 }
 
-interface CreateCardOptions {
-  readonly create: (choice: CreateChoice) => Promise<void>;
-  /** Opens the map list; the choice comes back through `setMap`. */
-  readonly pickMap: () => void;
-  /** Opens the save list; the choice comes back through `setSave`. */
-  readonly pickSave: () => void;
-}
-
-export function createRoomCard(options: CreateCardOptions) {
+/** The card that makes a room by its name and password alone: what it plays is chosen inside. */
+export function createRoomCard(create: (room: NewRoom) => Promise<void>) {
   const copy = messages().network;
   const element = node('form', 'network-menu__create');
   const name = quietTextField(node('input'));
@@ -60,67 +21,24 @@ export function createRoomCard(options: CreateCardOptions) {
   name.value = copy.defaultRoomName;
   const password = quietPasswordField(node('input'));
   password.maxLength = MAX_ROOM_PASSWORD_LENGTH;
-  const locked = (): { readonly password?: string } => {
-    const value = password.value.trim();
-    return value === '' ? {} : { password: value };
-  };
-  let source: Source = 'map';
-  const mode = segControl<Source>(
-    [
-      { id: 'map', label: copy.fromMap },
-      { id: 'save', label: copy.fromSave },
-    ],
-    source,
-    (next) => {
-      source = next;
-      mode.setActive(next);
-      sync();
-      status.textContent =
-        source === 'save' && chosenSave === null
-          ? copy.noSaves
-          : source === 'map' && mapsEmpty
-            ? copy.noMaps
-            : '';
-    },
-  );
-  const sourceField = node('div', 'network-menu__field');
-  sourceField.setAttribute('role', 'group');
-  sourceField.setAttribute('aria-label', copy.source);
-  sourceField.append(node('span', '', copy.source), mode.root);
-  let chosenSave: RoomSave | null = null;
-  const savePick = pickField(copy.save, copy.changeSave, options.pickSave);
-  // Until the save list answers; a store it cannot read leaves no save to continue.
-  savePick.name.textContent = copy.noSaves;
-  /** The chosen slot's picture, released when the choice changes. */
-  let savePicture: string | null = null;
-  const mapPick = pickField(copy.map, copy.changeMap, options.pickMap);
-  // The mode control of a map that has modes; empty for any other.
-  const modeField = node('div');
-  let chosenMode: MapSelectItem | null = null;
   const status = node('p', 'network-menu__notice');
   status.setAttribute('role', 'status');
-  const store = browserSaveStore();
-  let chosen: MapSelectItem | null = null;
-  let mapsEmpty = false;
+  const submit = node('button', 'main-menu__primary', copy.create);
+  submit.type = 'submit';
   let disposed = false;
   let enabled = true;
   let busy = false;
   const sync = (): void => {
-    savePick.field.hidden = source !== 'save';
-    mapPick.field.hidden = source !== 'map';
-    modeField.hidden = source !== 'map';
-    for (const input of [name, password, mapPick.change, savePick.change]) input.disabled = !enabled || busy;
-    for (const segment of mode.root.querySelectorAll('button')) segment.disabled = !enabled || busy;
-    submit.disabled = !enabled || busy || (source === 'map' ? chosen === null : chosenSave === null);
+    for (const control of [name, password, submit]) control.disabled = !enabled || busy;
   };
-  const run = async (read: () => Promise<CreateChoice | null>): Promise<void> => {
+  const run = async (): Promise<void> => {
     if (!enabled || busy || disposed || !element.reportValidity()) return;
     busy = true;
     sync();
     status.textContent = copy.preparing;
+    const locked = password.value.trim();
     try {
-      const choice = await read();
-      if (!disposed && choice !== null) await options.create(choice);
+      await create({ name: name.value.trim(), ...(locked === '' ? {} : { password: locked }) });
       if (!disposed) status.textContent = '';
     } catch (error) {
       if (!disposed) status.textContent = formatMessage(copy.failed, { reason: errorText(error) });
@@ -129,101 +47,26 @@ export function createRoomCard(options: CreateCardOptions) {
       if (!disposed) sync();
     }
   };
-  const submit = node('button', 'main-menu__primary', copy.create);
-  submit.type = 'submit';
   element.addEventListener('submit', (event) => {
     event.preventDefault();
-    void run(async () => {
-      if (source === 'map')
-        return chosen === null
-          ? null
-          : { kind: 'map', mapId: (chosenMode ?? chosen).id, name: name.value.trim(), ...locked() };
-      if (chosenSave === null) return null;
-      const bytes = chosenSave.kind === 'file' ? chosenSave.bytes : await store.read(chosenSave.slot.id);
-      if (bytes === null) throw new Error(copy.saveInvalid);
-      return { kind: 'save', bytes, name: name.value.trim(), ...locked() };
-    });
+    void run();
   });
   element.append(
     node('h2', '', copy.create),
     field(copy.roomName, name),
     field(copy.roomPassword, password),
-    sourceField,
-    mapPick.field,
-    modeField,
-    savePick.field,
+    node('p', 'network-menu__muted', copy.createHint),
     submit,
     status,
   );
-  sync();
-  /** Only the newest choice may write its map's name. */
-  let saveShown = 0;
   return {
     element,
-    mapControl: mapPick.change,
-    saveControl: savePick.change,
     enable(value: boolean) {
       enabled = value;
       sync();
     },
-    /** The map the room will play; null once the list has loaded with nothing playable. */
-    setMap(item: MapSelectItem | null) {
-      chosen = item;
-      mapsEmpty = item === null;
-      chosenMode = null;
-      const panel =
-        item === null
-          ? null
-          : mapModePanel(item, chosenMode, (next) => {
-              chosenMode = next;
-              mapPick.meta.textContent = metaLine(next ?? item);
-            });
-      modeField.replaceChildren(...(panel === null ? [] : [panel]));
-      mapPick.name.textContent = item?.title ?? copy.noMaps;
-      mapPick.meta.textContent = item === null ? '' : metaLine(item);
-      if (item === null) mapPick.thumb.replaceChildren();
-      else paintMapThumb(mapPick.thumb, item);
-      if (source === 'map') status.textContent = item === null ? copy.noMaps : '';
-      sync();
-    },
-    /** The save the room will continue; null once the list has loaded without one. */
-    setSave(next: RoomSave | null) {
-      if (disposed) return;
-      const mine = ++saveShown;
-      chosenSave = next;
-      if (savePicture !== null) URL.revokeObjectURL(savePicture);
-      savePicture = null;
-      const thumbnail = next?.kind === 'slot' ? next.slot.thumbnail : null;
-      if (thumbnail === null) savePick.thumb.replaceChildren();
-      else {
-        savePicture = URL.createObjectURL(thumbnail);
-        const img = node('img', 'network-menu__save-picture');
-        img.alt = '';
-        img.src = savePicture;
-        savePick.thumb.replaceChildren(img);
-      }
-      savePick.name.textContent =
-        next === null ? copy.noSaves : next.kind === 'file' ? displayNameOf(next.name) : next.slot.name;
-      savePick.meta.textContent = next?.kind === 'file' ? copy.saveFile : '';
-      if (next?.kind === 'slot') {
-        const { slot } = next;
-        const playtime =
-          slot.tick === null
-            ? null
-            : formatMessage(messages().saveList.playtime, { time: formatPlaytime(slot.tick) });
-        void worldNameIndex().then((worldName) => {
-          if (disposed || mine !== saveShown) return;
-          savePick.meta.textContent = [worldName(slot.mapId), playtime]
-            .filter((part) => part !== null)
-            .join(' · ');
-        });
-      }
-      if (source === 'save') status.textContent = next === null ? copy.noSaves : '';
-      sync();
-    },
     dispose() {
       disposed = true;
-      if (savePicture !== null) URL.revokeObjectURL(savePicture);
     },
   };
 }

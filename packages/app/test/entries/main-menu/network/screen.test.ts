@@ -1,7 +1,9 @@
 // @vitest-environment jsdom
 
 import * as storeBrowser from '@open-northland/client-shell/runtime/save-load/store-browser';
+import * as mapLoader from '@open-northland/content/map/loader';
 import * as mapsIndex from '@open-northland/content/map/maps-index';
+import * as mapSources from '@open-northland/content/map-source/index';
 import { messages } from '@open-northland/i18n';
 import { NO_RULE_OVERRIDES } from '@open-northland/lockstep';
 import {
@@ -205,7 +207,8 @@ it('shows the games, players and chat the relay pushes to the hall, and says a l
   screen.dispose();
 });
 
-it('closes the open save list on an Esc the screen never saw, keeping the relay connection', () => {
+it('picks the game over the room, and Esc leads back to it without leaving', () => {
+  vi.spyOn(mapSources, 'listedMapSources').mockResolvedValue([]);
   vi.spyOn(storeBrowser, 'browserSaveStore').mockReturnValue({
     list: async () => [],
     read: async () => null,
@@ -215,23 +218,55 @@ it('closes the open save list on an Esc the screen never saw, keeping the relay 
   vi.spyOn(worldNames, 'worldNameIndex').mockResolvedValue(() => null);
   const fake = fakeConnection();
   const screen = connectedScreen(fake, vi.fn());
-  const copy = messages().network;
+  const copy = messages();
   const labelled = (label: string) =>
     [...screen.element.querySelectorAll('button')].find((button) => button.textContent === label);
-  labelled(copy.fromSave)?.click();
-  const change = labelled(copy.changeSave);
+  const hidden = () => screen.element.querySelector('.network-room')?.closest('[hidden]') != null;
+  fake.relay({ kind: 'room', room: room('lobby') });
+  const change = labelled(copy.networkRoom.changeMap);
   change?.click();
-  const saves = [...screen.element.querySelectorAll<HTMLElement>('.network-menu__pick')].find(
-    (pick) => pick.querySelector('.on-saves') !== null,
-  );
-  expect(saves?.hidden).toBe(false);
+  expect(hidden()).toBe(true);
+  expect(screen.element.querySelector('.main-menu__map-body')).not.toBeNull();
+  labelled(copy.network.fromSave)?.click();
+  expect(screen.element.querySelector('.main-menu__map-body')).toBeNull();
+  expect(screen.element.querySelector('.on-saves')).not.toBeNull();
   // The focus left on the page, where the screen's own Esc listener never hears the key.
   (document.activeElement as HTMLElement | null)?.blur();
   expect(screen.escape?.()).toBe(true);
-  expect(saves?.hidden).toBe(true);
+  expect(hidden()).toBe(false);
   expect(document.activeElement).toBe(change);
-  expect(screen.escape?.()).toBe(false);
-  expect(fake.dispose).not.toHaveBeenCalled();
+  expect(screen.element.querySelector('.on-saves')).toBeNull();
+  // The game starts under the open list: the room comes back to show it.
+  change?.click();
+  fake.relay({ kind: 'room', room: room('running') });
+  expect(hidden()).toBe(false);
+  expect(fake.client.leaveRoom).not.toHaveBeenCalled();
+  screen.dispose();
+});
+
+it('says a refusal of the map change itself, and nothing of requests the change overtook', () => {
+  const fake = fakeConnection();
+  const screen = connectedScreen(fake, vi.fn());
+  const { reasons } = messages().networkRelay;
+  const refuse = (of: 'setReady' | 'blob' | 'requestInitialSave' | 'changeMap', code: keyof typeof reasons) =>
+    fake.relay({ kind: 'rejected', of, reason: { code } } as ServerMessage);
+  fake.relay({ kind: 'room', room: { ...room('lobby'), mapRevision: 1 } });
+  refuse('setReady', 'seatRequired');
+  refuse('blob', 'initialSaveFingerprintMismatch');
+  refuse('requestInitialSave', 'notFromSave');
+  // Asked for before the creator's upload, which then reaches everyone.
+  refuse('requestInitialSave', 'initialSaveMissing');
+  for (const code of [
+    'seatRequired',
+    'initialSaveFingerprintMismatch',
+    'notFromSave',
+    'initialSaveMissing',
+  ] as const)
+    expect(screen.element.textContent).not.toContain(reasons[code]);
+  refuse('changeMap', 'gameStarted');
+  expect(screen.element.textContent).toContain(
+    messages().network.mapNotChanged.replace('{reason}', reasons.gameStarted),
+  );
   screen.dispose();
 });
 
@@ -374,8 +409,9 @@ it('asks the relay for one room however often Create is pressed, and for another
       ],
     },
   ]);
-  const created = { settings: room('lobby').settings, seats: [], initial: null, handle: {} };
-  vi.spyOn(creation, 'prepareRoomCreation').mockResolvedValue(created as never);
+  vi.spyOn(mapLoader, 'requireServedContent').mockResolvedValue({} as never);
+  const prepared = { settings: () => room('lobby').settings, seats: [], initial: null, handle: {} };
+  vi.spyOn(creation, 'prepareRoomGame').mockResolvedValue(prepared as never);
   const fake = fakeConnection();
   const screen = connectedScreen(fake, vi.fn());
   const submit = screen.element.querySelector<HTMLButtonElement>('.network-menu__create [type="submit"]');

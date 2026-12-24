@@ -1,5 +1,5 @@
 import { messages } from '@open-northland/i18n';
-import type { SessionWorld } from '@open-northland/lockstep';
+import type { SessionRules, SessionWorld } from '@open-northland/lockstep';
 import type { RoomView } from '@open-northland/net-protocol';
 import { mapOreYield } from '@open-northland/world/game/match/session-rules';
 import { node } from '../../dom.js';
@@ -17,6 +17,7 @@ export function roomSettings(deps: NetworkRoomDeps) {
   const hint = node('p', 'network-room__muted', copy.creatorSettings);
   root.append(node('h3', '', copy.settings), hint);
   let world: SessionWorld | null = null;
+  let mapRevision: number | null = null;
   const mapOptions = mapOptionsPanel((options) => queue.change({ options }));
   const rules = gameRuleControls({
     inheritedLabel: copy.authored,
@@ -62,12 +63,18 @@ export function roomSettings(deps: NetworkRoomDeps) {
       queue.rejected();
       rules.rejected();
     },
+    /** The rules with every edit made, for a map change to carry on; `keptMap` when it did not come. */
+    handOverRules: (): SessionRules | null => queue.handOver()?.rules ?? null,
+    keptMap: queue.resume,
     dispose(): void {
       queue.dispose();
       rules.dispose();
     },
     update(next: RoomView, editable: boolean): void {
       world = next.settings.world;
+      // An edit the map change overtook is answered by nothing the controls could wait for.
+      if (mapRevision !== next.mapRevision) rules.rejected();
+      mapRevision = next.mapRevision;
       queue.update(next, editable);
       if (editable && next.settings.kickedSeatMode !== 'idle') queue.change({ kickedSeatMode: 'idle' });
       const saved = next.settings.initialSave !== undefined;

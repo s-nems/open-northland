@@ -7,7 +7,7 @@ import * as mapSources from '@open-northland/content/map-source/index';
 import { MAP_TYPE, type MapsIndexEntry } from '@open-northland/data';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { TINY_FINGERPRINT } from '../../../../../content/test/support/catalog-maps.js';
-import { keptRoomSave, roomSavePick } from '../../../../src/entries/main-menu/network/save-pick.js';
+import { roomSavePick } from '../../../../src/entries/main-menu/network/save-pick.js';
 import * as worldNames from '../../../../src/view/runtime/save-load/world-names.js';
 
 function source(id: string, mapType: number): MapSource {
@@ -74,25 +74,14 @@ function storeOf(initial: readonly SaveSlotInfo[]): void {
 
 it('offers a room only the saves on maps it can be made on, matching map ids without case', async () => {
   storeOf([slot('with friends', 3), slot('campaign', 2, 'valley'), slot('alone', 1, 'Arena')]);
-  const onSaves = vi.fn((_slots: readonly SaveSlotInfo[]) => undefined);
-  const pick = roomSavePick({ onChoose: () => undefined, onBack: () => undefined, onSaves });
+  const onChoose = vi.fn();
+  const sources = document.createElement('div');
+  const pick = roomSavePick({ sources, onChoose, onBack: () => undefined });
   document.body.append(pick.element);
-  await vi.waitFor(() => expect(onSaves).toHaveBeenCalled());
-  expect(onSaves.mock.calls[0]?.[0].map((listed) => listed.name)).toEqual(['with friends', 'alone']);
-  const names = [...pick.element.querySelectorAll('.on-saves__name')].map((name) => name.textContent);
-  expect(names).toEqual(['with friends', 'alone']);
+  const names = () => [...pick.element.querySelectorAll('.on-saves__name')].map((name) => name.textContent);
+  await vi.waitFor(() => expect(names()).toEqual(['with friends', 'alone']));
+  // The newest is selected, so the room can go on from it at once.
+  pick.element.querySelector<HTMLButtonElement>('.on-button--primary')?.click();
+  expect(onChoose).toHaveBeenCalledExactlyOnceWith({ kind: 'slot', id: 'with friends' });
   pick.dispose();
-});
-
-it('keeps a picked file, keeps a picked save the list still holds, else takes the newest', () => {
-  const newest = slot('newest', 3);
-  const older = slot('older', 2);
-  const file = { kind: 'file', name: 'raid.json.gz', bytes: new Uint8Array() } as const;
-  expect(keptRoomSave(file, [newest])).toBe(file);
-  expect(keptRoomSave({ kind: 'slot', slot: older }, [newest, older])).toEqual({ kind: 'slot', slot: older });
-  expect(keptRoomSave({ kind: 'slot', slot: slot('deleted', 1) }, [newest, older])).toEqual({
-    kind: 'slot',
-    slot: newest,
-  });
-  expect(keptRoomSave(null, [])).toBeNull();
 });

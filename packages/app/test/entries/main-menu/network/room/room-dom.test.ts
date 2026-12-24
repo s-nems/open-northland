@@ -81,12 +81,14 @@ function mount(
     start: vi.fn(),
     say: vi.fn(),
   };
+  const onChangeMap = vi.fn();
   const room = mountNetworkRoom({
     client,
     mapPreview,
     ...(mapSlots === undefined ? {} : { mapSlots }),
     copy: messages().networkRoom,
     onLeave: vi.fn(),
+    onChangeMap,
     rejoin: null,
     onRetryCompatibility: vi.fn(),
     worldTitle: () => 'Test map',
@@ -98,10 +100,67 @@ function mount(
     if (result === undefined) throw new Error(`Missing button: ${text}`);
     return result;
   };
-  return { room, client, button };
+  return { room, client, button, onChangeMap };
 }
 
 describe('multiplayer entry', () => {
+  it('gives the seats of a changed map their own modes and nations, and tells the room', () => {
+    const { room } = mount();
+    const view = lobby();
+    const seat = { player: 0, claimable: true, color: 0, nick: null, ready: false } as const;
+    const VIKING = 1;
+    const modes = () =>
+      [
+        ...room.element.querySelectorAll('.network-room__seat select, .network-room__seat [role="option"]'),
+      ].map((option) => option.textContent);
+    room.update({ ...view, seats: [{ ...seat, mode: 'idle', offers: ['idle'] }] }, true);
+    expect(room.element.querySelector('.lobby-tribe')).toBeNull();
+    const before = modes();
+    room.notice('about the map before');
+    room.update(
+      {
+        ...view,
+        mapRevision: 1,
+        seats: [
+          { ...seat, mode: 'computer', offers: ['computer', 'absent'], authoredTribe: VIKING, tribe: VIKING },
+        ],
+      },
+      true,
+    );
+    expect(room.element.querySelectorAll('.network-room__seat')).toHaveLength(1);
+    expect(room.element.querySelector('.lobby-tribe')).not.toBeNull();
+    expect(modes()).not.toEqual(before);
+    expect(room.element.querySelector('.network-room__chat-log')?.textContent).toContain(
+      messages().networkRoom.mapChanged,
+    );
+    expect(room.element.textContent).not.toContain('about the map before');
+  });
+
+  it('lets the host change the map, once at a time and never while starting, and tells a guest who may', () => {
+    const { room, client, button, onChangeMap } = mount();
+    const copy = messages().networkRoom;
+    const view = lobby();
+    room.update(view, true);
+    const change = button(copy.changeMap);
+    change.click();
+    expect(onChangeMap).toHaveBeenCalledOnce();
+    room.showMapChange(true);
+    expect(change.disabled).toBe(true);
+    expect(change.textContent).toBe(copy.changingMap);
+    // The host observes alone and passes every check, so only the change holds the start.
+    button(copy.start).click();
+    expect(client.start).not.toHaveBeenCalled();
+    room.showMapChange(false);
+    expect(change.disabled).toBe(false);
+    button(copy.start).click();
+    expect(client.start).toHaveBeenCalledOnce();
+    room.update({ ...view, state: 'running' }, true);
+    expect(change.hidden).toBe(true);
+    room.update({ ...view, creator: 'Bjorn' }, true);
+    expect(change.hidden).toBe(true);
+    expect(room.element.textContent).toContain(formatMessage(copy.hostPicksMap, { nick: 'Bjorn' }));
+  });
+
   it('hides claims for scenario seats while allowing a claimable computer seat', () => {
     const { room, client, button } = mount();
     const view = lobby();

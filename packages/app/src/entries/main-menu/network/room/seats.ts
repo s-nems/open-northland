@@ -45,6 +45,8 @@ export function roomSeats(deps: NetworkRoomDeps) {
   root.append(header);
   const rows = new Map<number, ReturnType<typeof seatRow>>();
   let shown: { readonly room: RoomView; readonly connected: boolean } | null = null;
+  /** The map change the rows were made for: another map's seats offer other modes and nations. */
+  let mapRevision: number | null = null;
   /** The seat whose colour palette is open; one at a time, like the local lobby. */
   let paletteSeat: number | null = null;
   const colorName = (color: number): string => messages().animation.playerColors[color] ?? String(color);
@@ -318,6 +320,13 @@ export function roomSeats(deps: NetworkRoomDeps) {
     },
     update(room: RoomView, connected: boolean): void {
       shown = { room, connected };
+      if (room.mapRevision !== mapRevision) {
+        mapRevision = room.mapRevision;
+        for (const { row } of rows.values()) row.remove();
+        rows.clear();
+        paletteSeat = null;
+        arranged = '';
+      }
       const hasDifficulty = room.seats.some(
         (seat) => (seat.mode === 'computer' || seat.mode === 'map-ai') && seat.difficulty !== undefined,
       );

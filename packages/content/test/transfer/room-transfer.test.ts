@@ -189,6 +189,28 @@ it('creator uploads one copy for every request, and only when the local catalog 
   expect(denied.client.sendBlob).not.toHaveBeenCalled();
   denied.transfer.dispose();
 });
+it('asks for the map, and uploads it, once more after each map change, the same map included', async () => {
+  const guest = setup();
+  guest.transfer.observe(room());
+  await vi.waitFor(() => expect(guest.client.requestMap).toHaveBeenCalledOnce(), SOON);
+  guest.transfer.observeBlob(blob);
+  await vi.waitFor(() => expect(guest.transfer.verified()).not.toBeNull(), SOON);
+  guest.transfer.observe({ ...room(), mapRevision: 1 });
+  expect(guest.transfer.verified()).toBeNull();
+  await vi.waitFor(() => expect(guest.client.requestMap).toHaveBeenCalledTimes(2), SOON);
+  guest.transfer.dispose();
+
+  const host = setup(true, 'Host');
+  for (const mapRevision of [0, 1]) {
+    host.client.sendBlob.mockClear();
+    host.transfer.observe({ ...room(), mapRevision });
+    await vi.waitFor(() => expect(host.transfer.verified()).not.toBeNull(), SOON);
+    host.transfer.observeBlob({ kind: 'mapRequest', from: 'Guest' });
+    await vi.waitFor(() => expect(host.client.sendBlob).toHaveBeenCalledOnce(), SOON);
+    expect(host.client.sendBlob).toHaveBeenCalledWith(expect.objectContaining({ mapRevision }));
+  }
+  host.transfer.dispose();
+});
 it('drops completion after leave or a new room even when fetch ignores abort', async () => {
   let release: () => void = () => undefined;
   const barrier = new Promise<void>((resolve) => {

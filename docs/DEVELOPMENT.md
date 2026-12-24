@@ -287,8 +287,9 @@ ON_RELAY_URL=wss://relay.opennorthland.org npx vitest run --project core package
 ```
 
 The main menu's **Multiplayer** screen (`?menu=multiplayer` opens it directly) accepts an editable
-relay address (default `wss://relay.opennorthland.org`) and nickname, lists rooms, and creates games
-from installed maps, from stored saves on multiplayer maps, or from any save file. Players choose
+relay address (default `wss://relay.opennorthland.org`) and nickname, lists rooms, and creates one by its
+name and password on the map its creator last hosted. Inside, the creator picks what the room plays from
+the installed maps, the map catalogue, the stored saves on multiplayer maps or any save file. Players choose
 seats and readiness explicitly; the creator controls seats and settings. Connecting with a token the
 relay still holds in a started game shows that room with **Rejoin game** and **Leave room** instead of
 relaunching the game on its own. Use separate browser profiles/private windows for two independent

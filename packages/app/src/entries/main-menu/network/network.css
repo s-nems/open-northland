@@ -241,46 +241,50 @@
   margin-top: calc(var(--u) * 12);
   color: var(--muted);
 }
-.network-menu__create .main-menu__seg-btn {
-  flex: 1;
-  text-align: center;
-  padding: calc(var(--u) * 10);
-  font: inherit;
-}
-.network-menu__map-pick {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: calc(var(--u) * 12);
-  padding: calc(var(--u) * 12);
-  border: 1px solid var(--wood-hi);
-  border-radius: 3px;
-  background: var(--deep);
-}
-.network-menu__map-pick-text {
-  flex: 1;
-  min-width: calc(var(--u) * 100);
-}
-.network-menu__map-pick .main-menu__map-thumb {
-  width: calc(var(--u) * 64);
-  height: calc(var(--u) * 64);
-}
-/* A save's picture is a scaled-down screenshot, which hard pixels would only make jagged. */
-.network-menu__map-pick .network-menu__save-picture {
-  image-rendering: auto;
-}
-.network-menu__map-pick .main-menu__map-row-name {
-  font-size: calc(var(--u) * 18);
-}
-.network-menu__map-pick .main-menu__map-row-meta {
-  font-size: calc(var(--u) * 14);
-}
+.network-menu__game-pick,
 .network-menu__pick {
   flex: 1;
   display: flex;
   flex-direction: column;
   min-height: calc(var(--u) * 420);
+}
+.network-menu__game-pick {
+  --room-u: var(--u);
+}
+.network-menu__pick {
+  /* The map card cannot scroll its button into view, so the lists yield to the window's height: the card
+     of a map with modes needs about 860 units. */
+  --u: max(var(--u-dense-floor), min(var(--room-u), calc(100vh / 860)));
   gap: calc(var(--u) * 20);
+  font-size: calc(var(--u) * 17);
+}
+/* The switch between the maps and the saves stands beside the head's buttons, at their size. */
+.network-menu__pick .main-menu__head-tools > .main-menu__seg > .main-menu__seg-btn {
+  padding: calc(var(--u) * 9) calc(var(--u) * 16);
+  font-size: calc(var(--u) * 16);
+}
+/* The mode of a map with several, as one row over the choice, so the card keeps its button in view. */
+.network-menu__pick .main-menu__mode-panel {
+  padding: calc(var(--u) * 8) calc(var(--u) * 14);
+  border-width: 1px;
+  border-radius: 3px;
+  box-shadow: none;
+}
+.network-menu__pick .main-menu__mode-panel-row {
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  gap: calc(var(--u) * 16);
+}
+.network-menu__pick .main-menu__mode-panel-title {
+  font-size: calc(var(--u) * 15);
+}
+.network-menu__pick .main-menu__mode-panel .main-menu__dropdown {
+  flex: 0 1 calc(var(--u) * 280);
+  min-width: 0;
+}
+.network-menu__pick .main-menu__mode-panel .main-menu__dropdown-btn {
+  font-size: calc(var(--u) * 17);
 }
 .network-menu__notice {
   color: var(--warning);

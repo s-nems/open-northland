@@ -19,6 +19,8 @@ export interface NetworkRoomDeps {
   readonly mapRelations?: () => readonly MapSeatRelation[] | null;
   readonly savedRoster?: () => SavedSessionMetadata | null;
   readonly onLeave: () => void;
+  /** The host asks to pick another map or save for the room. */
+  readonly onChangeMap: () => void;
   /** The way back into a game that had already started when the player entered the room; null for
    *  a room entered in its lobby, whose start the screen follows on its own. */
   readonly rejoin: (() => void) | null;

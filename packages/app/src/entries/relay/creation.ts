@@ -1,56 +1,24 @@
-import { readMapFiles } from '@open-northland/content/map/documents';
-import { lowerMapScript, requireServedContent } from '@open-northland/content/map/loader';
-import { MapRefusedError, refusalNamingOf } from '@open-northland/content/map/refusal-text';
-import { findMapSource, servedMap } from '@open-northland/content/map-source/index';
-import { mapLobbySlots } from '@open-northland/data';
-import { validateMap } from '@open-northland/map-format';
-import { MAX_ROOM_NAME_LENGTH, type RoomSeatSetup, type RoomSettings } from '@open-northland/net-protocol';
+import { MAX_ROOM_NAME_LENGTH, type RoomSettings } from '@open-northland/net-protocol';
 import { floatParam } from '@open-northland/platform/url-params';
-import { assertMultiplayerMap } from '@open-northland/world/game/map/multiplayer';
-import { roomMapOptions } from '@open-northland/world/game/match/map-options';
-import { sessionRuleOverrides, withMapOreYield } from '@open-northland/world/game/match/session-rules';
-import {
-  DEFAULT_SESSION_SPEED,
-  drawSessionSeed,
-  seedParam,
-} from '@open-northland/world/game/match/session-url';
-import { authoredSeatSetup } from '../main-menu/lobby/roster-state.js';
+import { sessionRuleOverrides } from '@open-northland/world/game/match/session-rules';
+import { DEFAULT_SESSION_SPEED, seedParam } from '@open-northland/world/game/match/session-url';
+import { type PreparedRoomGame, prepareRoomGame } from '../main-menu/network/creation.js';
 
-interface RoomCreation {
-  readonly settings: RoomSettings;
-  readonly seats: readonly RoomSeatSetup[];
-}
-
-/** The room a creator opens for a map: its script's roster, with the authored AI seats kept as AI where
- *  the map allows it and every other seat open, and the search's seed, rules and tempo, the ore
- *  richness defaulting to the map's own. A map the game's loader refuses is refused with the reason. */
-export async function roomCreation(params: URLSearchParams, mapId: string): Promise<RoomCreation> {
-  const served = await servedMap(mapId);
-  const [{ files }, { ir, names }] = await Promise.all([
-    readMapFiles(mapId, served.fetch, served.editorDocument),
-    requireServedContent(),
-  ]);
-  const checked = validateMap(files, names);
-  if (!checked.ok) {
-    throw new MapRefusedError(checked, refusalNamingOf(await findMapSource(mapId)));
-  }
-  const { meta, main } = checked.map;
-  const script = lowerMapScript(main.script, ir, {
-    texts: main.texts,
-    meta,
-    room: true,
-    mainScript: null,
-  }).script;
-  assertMultiplayerMap(script);
+/** The room the developer entry opens for a map: what the menu's room starts as, named by the map, with
+ *  the search's seed, rules and tempo. */
+export async function roomCreation(
+  params: URLSearchParams,
+  mapId: string,
+): Promise<Pick<PreparedRoomGame, 'seats' | 'handle'> & { readonly settings: RoomSettings }> {
+  const { seats, handle, settings } = await prepareRoomGame({ kind: 'map', mapId }, params);
+  const opened = settings(mapId.slice(0, MAX_ROOM_NAME_LENGTH), sessionRuleOverrides(params));
   return {
+    seats,
+    handle,
     settings: {
-      name: mapId.slice(0, MAX_ROOM_NAME_LENGTH),
-      world: { kind: 'map', mapId },
-      seed: seedParam(params) ?? drawSessionSeed(),
-      rules: withMapOreYield(sessionRuleOverrides(params), meta.listing.roomDefaults),
-      ...roomMapOptions(script, params),
+      ...opened,
+      seed: seedParam(params) ?? opened.seed,
       speed: floatParam(params, 'speed', DEFAULT_SESSION_SPEED),
     },
-    seats: mapLobbySlots(script).map(authoredSeatSetup),
   };
 }

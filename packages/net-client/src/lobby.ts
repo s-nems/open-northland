@@ -131,6 +131,11 @@ export class RelayLobby {
     this.send({ kind: 'createRoom', settings, seats, ...(password === undefined ? {} : { password }) });
   }
 
+  /** The creator's, in the lobby: play another map or save in the room this client is in. */
+  changeMap(settings: RoomSettings, seats: readonly RoomSeatSetup[]): void {
+    this.send({ kind: 'changeMap', settings, seats });
+  }
+
   /** `ranked` is for a ranked room, which refuses a join without it. */
   joinRoom(roomId: string, password?: string, ranked?: RankedEntry): void {
     this.send({ kind: 'joinRoom', roomId, ...(password === undefined ? {} : { password }), ...ranked });

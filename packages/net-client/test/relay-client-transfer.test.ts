@@ -1,6 +1,6 @@
 import { type GameSession, NO_RULE_OVERRIDES } from '@open-northland/lockstep';
 import { RelayClient, type WorldPort } from '@open-northland/net-client';
-import { DESCRIPTOR_WORLD, PROTOCOL_VERSION } from '@open-northland/net-protocol';
+import { DESCRIPTOR_WORLD, PROTOCOL_VERSION, type RoomView } from '@open-northland/net-protocol';
 import { Simulation } from '@open-northland/sim';
 import { describe, expect, it } from 'vitest';
 import { testContent } from '../../sim/test/fixtures/content.js';
@@ -36,7 +36,7 @@ function worldAt(tick: number): Simulation {
 }
 
 describe('RelayClient awaiting a large message', () => {
-  it('awaits a requested map or initial save until it arrives or is refused', () => {
+  it('awaits a requested map or save until it arrives or none will, a save also before its upload', () => {
     const relayClient = client();
     expect(relayClient.awaitsTransfer).toBe(false);
     relayClient.requestMap();
@@ -50,6 +50,11 @@ describe('RelayClient awaiting a large message', () => {
       of: 'requestInitialSave',
       reason: { code: 'initialSaveMissing' },
     });
+    expect(relayClient.awaitsTransfer).toBe(true);
+    relayClient.receive({ kind: 'blob', type: 'initialSave', from: 'Bartek', tick: 0, bytes: 'AAAA' });
+    expect(relayClient.awaitsTransfer).toBe(false);
+    relayClient.requestInitialSave();
+    relayClient.receive({ kind: 'rejected', of: 'requestInitialSave', reason: { code: 'notFromSave' } });
     expect(relayClient.awaitsTransfer).toBe(false);
   });
 
@@ -57,11 +62,7 @@ describe('RelayClient awaiting a large message', () => {
     const relayClient = client();
     relayClient.requestMap();
     relayClient.requestInitialSave();
-    relayClient.receive({
-      kind: 'rejected',
-      of: 'requestInitialSave',
-      reason: { code: 'initialSaveMissing' },
-    });
+    relayClient.receive({ kind: 'rejected', of: 'requestInitialSave', reason: { code: 'notFromSave' } });
     expect(relayClient.awaitsTransfer).toBe(true);
     relayClient.receive({ kind: 'blob', type: 'map', from: 'Bartek', tick: null, bytes: 'AAAA' });
     expect(relayClient.awaitsTransfer).toBe(false);
@@ -77,6 +78,26 @@ describe('RelayClient awaiting a large message', () => {
     expect(relayClient.awaitsTransfer).toBe(false);
     relayClient.requestMap();
     relayClient.receive({ kind: 'rejected', of: 'requestMap', reason: { code: 'retryTooSoon' } });
+    expect(relayClient.awaitsTransfer).toBe(false);
+  });
+
+  it('awaits nothing asked of the map before once the room shows another', () => {
+    const relayClient = client();
+    const room: RoomView = {
+      id: 'ab12',
+      state: 'lobby',
+      creator: 'Bartek',
+      mapRevision: 0,
+      locked: false,
+      settings: { ...SESSION, name: 'Forest' },
+      seats: [],
+      members: [],
+    };
+    relayClient.receive({ kind: 'room', room });
+    relayClient.requestMap();
+    relayClient.receive({ kind: 'room', room });
+    expect(relayClient.awaitsTransfer).toBe(true);
+    relayClient.receive({ kind: 'room', room: { ...room, mapRevision: 1 } });
     expect(relayClient.awaitsTransfer).toBe(false);
   });
 

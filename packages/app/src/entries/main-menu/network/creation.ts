@@ -7,8 +7,11 @@ import {
   lowerVerifiedMapScript,
   readVerifiedMapDocuments,
   roomCopyRefusal,
+  type VerifiedMapDocuments,
 } from '@open-northland/content/transfer/index';
 import { mapLobbySlots } from '@open-northland/data';
+import { messages } from '@open-northland/i18n';
+import type { SessionRules } from '@open-northland/lockstep';
 import { prepareInitialSave } from '@open-northland/net-client';
 import type { RoomSeatSetup, RoomSettings } from '@open-northland/net-protocol';
 import { assertMultiplayerMap } from '@open-northland/world/game/map/multiplayer';
@@ -19,20 +22,36 @@ import {
   drawSessionSeed,
   mapSession,
 } from '@open-northland/world/game/match/session-url';
-import { initialLobbyOptions, lobbyRules } from '../lobby/model.js';
 import { authoredSeatSetup, SAVED_COMPUTER_DIFFICULTY } from '../lobby/roster-state.js';
-import type { CreateChoice } from './create-card.js';
 import { announcedMapVersion } from './model.js';
-import { type PreparedNetworkSave, readNetworkSave, validateNetworkSave } from './save.js';
+import { type PreparedNetworkSave, type RoomSave, readNetworkSave, validateNetworkSave } from './save.js';
 import { restoreSavedSeats, savedMapOptions, savedMapWorld, savedRoster } from './saved-roster.js';
 
-export async function prepareRoomCreation(choice: CreateChoice, params: URLSearchParams) {
-  const save = choice.kind === 'save' ? await readNetworkSave(choice.bytes) : null;
-  const mapId = choice.kind === 'map' ? choice.mapId : save?.header.mapId;
+/** What a room plays: a map from its start, a mode being a map of its own, or a saved game. */
+export type RoomGame =
+  | { readonly kind: 'map'; readonly mapId: string }
+  | { readonly kind: 'save'; readonly save: RoomSave };
+
+/** A game's files read and checked, ready for a room to be created with or changed to. */
+export interface PreparedRoomGame {
+  readonly seats: readonly RoomSeatSetup[];
+  readonly initial: PreparedNetworkSave | null;
+  readonly handle: VerifiedMapDocuments;
+  /** The settings of a room playing it. `rules` are the creator's, the ore richness at the map's own where
+   *  they name none; a saved game keeps the ones it was saved with. */
+  settings(name: string, rules: SessionRules): RoomSettings;
+}
+
+export async function prepareRoomGame(game: RoomGame, params: URLSearchParams): Promise<PreparedRoomGame> {
+  const save = game.kind === 'save' ? await readNetworkSave(game.save) : null;
+  const mapId = game.kind === 'map' ? game.mapId : save?.header.mapId;
   if (!mapId) throw new Error('Missing map');
   const source = await findMapSource(mapId);
   const playable = source !== null && !source.stale ? source : null;
-  const local = await loadVerifiedMapDocuments(mapId, playable?.fetch);
+  const local = await loadVerifiedMapDocuments(mapId, playable?.fetch).catch((error: unknown) => {
+    // A file cut short or overwritten is no JSON, and the parser's own words help no player.
+    throw error instanceof SyntaxError ? new Error(messages().refusedMap.reasons.damaged) : error;
+  });
   const cached = local === null ? await loadPersistedMap(mapId) : null;
   const handle = local ?? cached?.handle ?? null;
   if (handle === null) throw new Error('Missing map');
@@ -46,7 +65,7 @@ export async function prepareRoomCreation(choice: CreateChoice, params: URLSearc
   const metadata = playable?.entry;
   const players = script === null ? [] : mapLobbySlots(script);
   if (!players?.some((slot) => slot.claimable && !slot.hidden) || !script?.players.length)
-    throw new Error('This map has no playable seats');
+    throw new Error(messages().net.roomNoSeats);
   // A single-player save names its seats in its entry search; its world already plays their tribes.
   const savedSeats = new Map(
     save?.header.entry == null
@@ -76,21 +95,16 @@ export async function prepareRoomCreation(choice: CreateChoice, params: URLSearc
           save.header.entry === null ? undefined : [...savedSeats.values()],
         );
   const savedSession = save === null ? null : savedRoster(save);
-  const rules =
-    save === null
-      ? withMapOreYield(lobbyRules(initialLobbyOptions(params)), metadata?.roomDefaults)
-      : await validateNetworkSave(save, handle);
+  const savedRules = save === null ? null : await validateNetworkSave(save, handle);
   // The saving client's fog memory is its own seat's alone: every member would download it for nothing.
   const initial: PreparedNetworkSave | null =
     save === null ? null : await prepareInitialSave({ ...save, presentation: null });
   const origin = metadata?.provenance?.kind ?? cached?.origin;
   const catalog = playable?.catalog;
   const version = announcedMapVersion(readVerifiedMapDocuments(handle).meta);
-  const settings: RoomSettings = {
-    name: choice.name,
+  const settings: Omit<RoomSettings, 'name' | 'rules'> = {
     world,
     seed: save?.header.seed ?? drawSessionSeed(),
-    rules,
     ...(save === null ? roomMapOptions(script, params) : savedMapOptions(save)),
     speed: savedSession?.descriptor.speed ?? DEFAULT_SESSION_SPEED,
     kickedSeatMode: 'idle',
@@ -113,5 +127,14 @@ export async function prepareRoomCreation(choice: CreateChoice, params: URLSearc
     ...(version === undefined ? {} : { mapVersion: version }),
     ...(initial === null ? {} : { initialSave: initial.identity }),
   };
-  return { settings, seats, initial, handle };
+  return {
+    seats,
+    initial,
+    handle,
+    settings: (name, rules) => ({
+      ...settings,
+      name,
+      rules: savedRules ?? withMapOreYield(rules, metadata?.roomDefaults),
+    }),
+  };
 }

@@ -110,11 +110,13 @@ export interface RoomMapTransferOptions {
   readonly envelopes?: EnvelopeWriter;
 }
 
-/** Retains one room's validated documents until handover; asynchronous loads cannot outlive that room. */
+/** Retains the validated documents of the map a room plays until handover; asynchronous loads cannot
+ *  outlive that room or a change of its map. */
 export function createRoomMapTransfer(options: RoomMapTransferOptions) {
   let room: RoomView | null = null;
   let prepared: VerifiedMapDocuments | null = null;
   let roomPrepared: VerifiedMapDocuments | null = null;
+  /** The room, the map change and the creator the current load is for. */
   let identity = '';
   let generation = 0;
   let abort: AbortController | undefined;
@@ -138,11 +140,10 @@ export function createRoomMapTransfer(options: RoomMapTransferOptions) {
   let uploadFailed = false;
   /** The first member who asked for the map before this load's documents went up. */
   let asker: string | null = null;
-  /** What the creator uploaded in this room: the map's fingerprint, and whether no file of its copy
-   *  was left behind damaged. It outlives a load, so „Sprawdź pliki ponownie” sends no second copy the
-   *  relay already keeps unless a repaired file could now go with it. */
-  let sent: { readonly roomId: string; readonly fingerprint: string; readonly undamaged: boolean } | null =
-    null;
+  /** What the creator uploaded of the room's current map: its fingerprint, and whether no file of its
+   *  copy was left behind damaged. It outlives a load, so „Sprawdź pliki ponownie” sends no second copy
+   *  the relay already keeps unless a repaired file could now go with it. */
+  let sent: { readonly fingerprint: string; readonly undamaged: boolean } | null = null;
   /** The relay refused a copy for a member who had left: from then on the creator deposits, which the
    *  relay cannot refuse, so a member who joins, asks and leaves again costs it no further upload. */
   let depositOnly = false;
@@ -244,9 +245,9 @@ export function createRoomMapTransfer(options: RoomMapTransferOptions) {
     }
     if (asker === null && !isDepositedOrigin(deliveryOrigin)) return;
     uploaded = true;
-    const { id: roomId, mapRevision } = room;
+    const { mapRevision } = room;
     const fingerprint = documents.fingerprint;
-    if (sent?.roomId === roomId && sent.fingerprint === fingerprint && sent.undamaged) return;
+    if (sent?.fingerprint === fingerprint && sent.undamaged) return;
     const to =
       !depositOnly && room.members.some((member) => member.nick === asker && member.connected)
         ? (asker ?? options.client.nick)
@@ -270,7 +271,7 @@ export function createRoomMapTransfer(options: RoomMapTransferOptions) {
     ).then(
       (bytes) => {
         if (!current() || documents !== encoded || room?.state !== 'lobby') return;
-        sent = { roomId, fingerprint, undamaged };
+        sent = { fingerprint, undamaged };
         options.client.sendBlob({ type: 'map', mapRevision, to, tick: null, bytes });
       },
       (error: unknown) => {
@@ -411,9 +412,10 @@ export function createRoomMapTransfer(options: RoomMapTransferOptions) {
         loading = false;
         return;
       }
-      const key = `${next.id}:${next.creator}:${JSON.stringify(next.settings.world)}`;
+      const key = `${next.id}:${next.mapRevision}:${next.creator}`;
       if (key !== identity) {
         identity = key;
+        sent = null;
         roomPrepared = prepared;
         prepared = null;
         stopAsking();

@@ -25,7 +25,7 @@ export function devLobbyAction(room: RoomView, selfNick: string, plan: DevLobbyP
     const open = free.find((seat) => seat.mode === 'idle') ?? free[0];
     return open === undefined ? null : { kind: 'claimSeat', player: open.player };
   }
-  if (compatibilityIssues(room.members, room.creator).length > 0) return null;
+  if (compatibilityIssues(room.members, room.creator, room.settings.initialSave).length > 0) return null;
   const seat = room.seats.find((row) => row.player === self.seat);
   if (seat !== undefined && !seat.ready) return { kind: 'setReady' };
   if (room.creator !== selfNick || room.members.length < plan.players) return null;

@@ -14,7 +14,7 @@ import {
   relayReasonText,
   worldFailureTitle,
 } from '../net/relay-reason.js';
-import { lobbyCompatibilityReporter } from './relay/compatibility.js';
+import { roomAssets } from './main-menu/network/assets.js';
 import { roomCreation } from './relay/creation.js';
 import { devLobbyAction } from './relay/dev-lobby.js';
 import { devRelayIdentity } from './relay/identity.js';
@@ -61,10 +61,12 @@ export async function renderRelayGame(canvas: HTMLCanvasElement, params: URLSear
   card.connecting(plan.url);
   const roomPlan = plan.room;
   const players = roomPlan.kind === 'create' ? roomPlan.players : null;
-  const creation = roomPlan.kind === 'create' ? await roomCreation(params, roomPlan.mapId) : null;
-  if (roomPlan.kind === 'create' && creation?.seats.length === 0) {
+  let creation: Awaited<ReturnType<typeof roomCreation>> | null = null;
+  try {
+    if (roomPlan.kind === 'create') creation = await roomCreation(params, roomPlan.mapId);
+  } catch (error) {
     card.dismiss();
-    mountMessage(relayCopy.createRoomFailed, copy.roomNoSeats);
+    mountMessage(relayCopy.createRoomFailed, errorText(error));
     return;
   }
 
@@ -75,8 +77,8 @@ export async function renderRelayGame(canvas: HTMLCanvasElement, params: URLSear
   // between still ends the entry.
   let stage: 'walking' | 'handingOff' | 'ended' = 'walking';
   let requestedEntry = false;
-  const compatibility = lobbyCompatibilityReporter(client, (error) => {
-    card.note(formatMessage(copy.refused, { reason: String(error) }));
+  const assets = roomAssets(client, (error) => {
+    card.note(formatMessage(copy.refused, { reason: relayFailureText(error) }));
   });
   const observeExit = roomExitObserver((reason) =>
     halt(reason === null ? copy.roomEnded : `${copy.roomEnded}: ${relayReasonText(reason)}`, ''),
@@ -97,7 +99,7 @@ export async function renderRelayGame(canvas: HTMLCanvasElement, params: URLSear
   function stopWalking(): boolean {
     if (stage !== 'walking') return false;
     stage = 'handingOff';
-    compatibility.dispose();
+    assets.dispose();
     card.dismiss();
     scope.abort();
     return true;
@@ -117,6 +119,7 @@ export async function renderRelayGame(canvas: HTMLCanvasElement, params: URLSear
 
   function observe(message: ServerMessage): void {
     if (observeExit(message)) return;
+    assets.observeMessage(message);
     switch (message.kind) {
       case 'welcome':
         // A token the relay already knows is put back into its room by `hello` alone, its view
@@ -124,11 +127,13 @@ export async function renderRelayGame(canvas: HTMLCanvasElement, params: URLSear
         // which `rejected` swallows.
         if (client.room !== null || requestedEntry) break;
         requestedEntry = true;
-        if (creation !== null) client.createRoom(creation.settings, creation.seats);
-        else if (roomPlan.kind === 'join') client.joinRoom(roomPlan.id);
+        if (creation !== null) {
+          assets.prepare(null, creation.handle);
+          client.createRoom(creation.settings, creation.seats);
+        } else if (roomPlan.kind === 'join') client.joinRoom(roomPlan.id);
         break;
       case 'room': {
-        compatibility.observe(message.room);
+        assets.observe(message.room);
         if (!urlPinned) {
           replaceEntryUrl(searchWithRoom(params, message.room.id));
           urlPinned = true;
@@ -181,15 +186,15 @@ export async function renderRelayGame(canvas: HTMLCanvasElement, params: URLSear
 
   async function handOff(): Promise<void> {
     const room = client.room;
+    const verified = assets.verifiedMap();
+    const initialSave = assets.initialSave();
     if (!stopWalking()) return;
     try {
-      // A saved room's start needs its initial save verified from bytes only the menu path holds.
-      if (room?.settings.initialSave) throw new Error('the developer entry does not play saved rooms');
-      const map = room === null ? null : await loadRoomMapDocuments(room);
+      const map = verified ?? (room === null ? null : await loadRoomMapDocuments(room));
       if (map === null) throw new Error('Missing or incompatible verified map');
       const { renderNetworkGame } = await import('./relay/network-game.js');
       if (stage !== 'handingOff') return;
-      renderNetworkGame(canvas, params, { connection, map, initialSave: null });
+      renderNetworkGame(canvas, params, { connection, map, initialSave });
       stage = 'ended';
       unsubscribe();
     } catch (error) {
