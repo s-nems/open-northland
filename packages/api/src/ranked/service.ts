@@ -117,8 +117,9 @@ export class RankedService {
     this.reruns = this.openReruns();
     this.quiet = new QuietWork(
       [
-        ...(this.reruns === null ? [] : [this.reruns]),
+        // First, so that no backlog of checks keeps a name past its time.
         new ForgottenNames({ ranked, recordings: this.recordings, log }),
+        ...(this.reruns === null ? [] : [this.reruns]),
       ],
       ranked.now,
       log,
