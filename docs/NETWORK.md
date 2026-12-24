@@ -1022,6 +1022,59 @@ another relay that arrive late, after a restart or an outage, go to where their 
 the hall gets the whole chat again. With `RELAY_HALL_FILE` set the
 relay's own lines, without their flags, and the seen times survive a restart ([Relay image](BUILDING.md#relay-image)).
 
+## The official link
+
+A relay that plays ranked games speaks to the accounts server over HTTP: it says what it plays and hears the
+settings of the day, the other official relays' rooms and hall lines, and what each match did to the points.
+`packages/net-protocol/src/official/` holds the bodies, their parsers and the limits; both sides parse
+strictly and leave out fields they do not know, so either may be deployed first.
+[Ranked games](BUILDING.md#ranked-games) sets up the relay, [the API server](API.md#official-relays) the other end.
+
+**Who speaks.** Every request carries `x-relay` (the relay's id), `x-time` (Unix epoch ms), `x-sha256` (of the
+body, in lower-case hex) and `x-signature`: the relay's Ed25519 signature, in base64url, over the lines method,
+path, `x-time`, `x-sha256` and `x-relay` joined by line feeds (`officialSignedText`). The path is the route
+as listed here, without what a proxy puts before it. The server checks the signature before it reads the body, then
+the body against its hash. It lists each relay's public key, the raw 32 bytes in base64url. A request older or
+newer than `OFFICIAL_CLOCK_TOLERANCE_MS` is refused. One sent again within that time is harmless, since every
+route answers a repeated request as the first.
+
+**Times.** Every answer carries the server's own `x-time`, a refusal too, so the relay learns how far its clock
+is off and stamps `x-time` by the server's. The times in bodies stay on the relay's clock and come with `sentAt`,
+what that clock shows at this very sending: a wrong clock or an hour in the queue moves no match.
+
+| Route | Body | Answer |
+| --- | --- | --- |
+| `POST /v1/relay/sync` | `{ boot, rooms, chat, seq, cursor, live }` | `{ settings, season, ticketKey, rooms, chat, cursor }` |
+| `POST /v1/relay/stakes` | `{ accounts: [a, b] }` | `{ stakes: { [account]: { win, loss } }, weight, earlyExits: { [account]: count } }` |
+| `PUT /v1/relay/matches/<id>` | `{ map, players: [{ account, seat, nation }], at, sentAt }` | 204 |
+| `PUT /v1/relay/matches/<id>/recording` | the gzipped recording, `application/gzip` | 204 |
+| `POST /v1/relay/matches/<id>/result` | `{ outcome, endedAt, sentAt }` | `{ state, changes: [{ account, before, after, place, placeBefore }] }` |
+
+**Sync**, every 2 seconds while there is somebody or something to hurry for, else every 15.
+
+- `rooms` are all the relay's ranked rooms and `chat` the lines said in its own hall that no answered sync
+  brought yet. `seq` is the number of the first of them, counted from 0 in this run of the relay, which the random
+  `boot` names. The server skips lines it has, so an unanswered sync is simply sent again.
+- `cursor` is the last answer's, or null for every line the server keeps. The answer brings the other relays'
+  lines after it, each with its `relay`, and the ranked rooms of the relays heard of in the last 45 seconds.
+- `settings` and `season` are null while there is no season or no settings file. `ticketKey` checks the tickets.
+- `live` names every started match the relay still plays or has the result of to deliver.
+
+**Matches.** The start goes out when the clock first runs, the recording and the result once the match is over, in
+any order. A match belongs to the relay that started it. `outcome` is the judge's
+`{ winner, reason, tick, hash, review, exit, recorded }`; the answer's `state` is `rated` with both changes,
+`review` while the points wait for a re-run, or `unrated`. A match missing from its relay's `live` for 5 minutes
+ends without a result (`server`), so a dead relay blocks neither its players nor the end of a season. A relay that
+was only cut off still delivers the result afterwards, and it counts.
+
+**Tickets** are `<payload>.<signature>`, both base64url, the signature being the server's over the payload's text. The
+payload is JSON: `{ v, account, name, rating, games, won, lost, exits, relay, season, exp, nonce }`. A relay takes
+one made for it, not past `exp` on the server's clock, whose `nonce` it has not seen.
+
+**Refusals** are `{ error: <code> }`. `OFFICIAL_REFUSALS` lists every code with what the relay does: send the same
+again `later`, send the match's `start` first (`matchUnknown`), or `never` send it again. An answer without a
+known code is a proxy's and worth trying later. What cannot be delivered waits on the relay's disk.
+
 ## Refusal codes
 
 By message, what the relay answers with `rejected` (the connection stays) or `error` (the connection
@@ -1129,6 +1182,9 @@ Each value verified against its constant; the owning package is in brackets.
 | `MAX_TICKET_LENGTH`, `MAX_RANKED_ID_LENGTH` [protocol] | 2048, 64 | Characters of a ticket; of an account or match id. |
 | `MAX_RANKED_MAPS`, `MAX_RANKED_NATIONS` [protocol] | 64, 32 | Maps of a ranked pool, nations of a ranked choice. |
 | `MAX_REMOTE_ROOMS`, `MAX_RELAY_ID_LENGTH`, `MAX_RELAY_URL_LENGTH` [protocol] | 200, 16, 200 | `rooms.remote`: entries, characters of a relay's name and of its address. |
+| `MAX_OFFICIAL_ROOMS`, `MAX_SYNC_CHAT_LINES`, `MAX_LIVE_MATCHES` [protocol] | 100, 50, 1000 | Rooms, hall lines and matches one sync names. |
+| `MAX_OFFICIAL_REQUEST_BYTES`, `MAX_OFFICIAL_ANSWER_BYTES`, `MAX_OFFICIAL_RECORDING_BYTES` [protocol] | 256 KiB, 1 MiB, 64 MiB | Bodies of the official link; a recording as sent, compressed. |
+| `OFFICIAL_CLOCK_TOLERANCE_MS`, `TICKET_LIFETIME_MS` [protocol] | 60 s, 2 min | How far a relay's request may be off the server's clock; how long a ticket lasts. |
 | `HALL_REFRESH_MS`, `HALL_ARRIVAL_MS` [server] | 1 s, 100 ms | The hall's update cadence; how often arrivals in the hall are served. |
 | `MAX_ROOM_ID_LENGTH`, `MAX_WORLD_ID_LENGTH`, `MAX_COMMAND_KIND_LENGTH`, `MAX_REASON_LENGTH` [protocol] | 32, 128, 64, 200 | Characters; the last bounds `malformed`'s `detail`. |
 | `MAX_CLIENT_VERSION_LENGTH`, `MAX_RELAY_BUILD_LENGTH` [protocol] | 128, 128 | Printable characters of a report's `client` and of `welcome`'s `build`. |
