@@ -2,7 +2,13 @@ import { GlProgram, type Renderer, WebGLRenderer } from 'pixi.js';
 import { setUnstainedWorldPrograms } from '../pixel-art/registry.js';
 import { bootShaderPrograms } from './catalog.js';
 import { glProgramFor, supportsProgram } from './program-source.js';
-import { KHR_PARALLEL_SHADER_COMPILE, linkTexts, shaderSelection, type WarmupSettings } from './warmup.js';
+import {
+  KHR_PARALLEL_SHADER_COMPILE,
+  linkTexts,
+  shaderSelection,
+  type WarmupSettings,
+  waitForLinks,
+} from './warmup.js';
 
 const PLAIN_MESH = 'plain-mesh';
 
@@ -25,13 +31,14 @@ function plainMeshProgram(renderer: WebGLRenderer): GlProgram | null {
 }
 
 /** Links {@link plainMeshProgram} on the driver's threads, so Pixi's own link of it finds the program made
- *  instead of holding up the first frame with such a mesh. */
+ *  instead of holding up the first frame with such a mesh. A driver that stopped completing links is waited
+ *  for no longer than the warm-up waits, and Pixi then links it at that frame. */
 async function linkPlainMesh(renderer: WebGLRenderer): Promise<void> {
   const program = plainMeshProgram(renderer);
   if (program?.vertex === undefined || program.fragment === undefined) return;
   const text = { name: PLAIN_MESH, vertex: program.vertex, fragment: program.fragment };
-  await linkTexts(renderer.gl, [text]).get(PLAIN_MESH);
-  if (!renderer.gl.isContextLost()) renderer.shader._getProgramData(program);
+  const [link] = await waitForLinks(linkTexts(renderer.gl, [text]));
+  if (link?.outcome !== 'pending' && !renderer.gl.isContextLost()) renderer.shader._getProgramData(program);
 }
 
 /**

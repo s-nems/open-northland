@@ -1,5 +1,5 @@
-import { GlMeshAdaptor, GlProgram, WebGLRenderer } from 'pixi.js';
-import { afterEach, expect, it } from 'vitest';
+import { GlMeshAdaptor, GlProgram, MeshPipe, WebGLRenderer } from 'pixi.js';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   setUnstainedWorldPrograms,
   unstainedWorldPrograms,
@@ -103,37 +103,67 @@ it('stops linking once the context is lost', async () => {
   expect(links).toBe(1);
 });
 
-it("links the program of a mesh without a shader on the driver's threads before Pixi links it", async () => {
-  const adaptor = new GlMeshAdaptor();
-  adaptor.init();
-  const plain = Reflect.get(Reflect.get(adaptor, '_shader'), 'glProgram');
-  expect(plain).toBeInstanceOf(GlProgram);
-  const steps: string[] = [];
-  const renderer = Object.assign(Object.create(WebGLRenderer.prototype) as WebGLRenderer, {
-    limits: { maxBatchableTextures: WORLD_BATCH_MAX_TEXTURES },
-    renderPipes: { mesh: { _adaptor: adaptor } },
-    gl: {
-      isContextLost: () => false,
-      getExtension: () => ({}),
-      createProgram: () => ({}),
-      createShader: () => ({}),
-      shaderSource: () => undefined,
-      compileShader: () => undefined,
-      attachShader: () => undefined,
-      linkProgram: () => steps.push('requested'),
-      getProgramParameter: () => true,
-      deleteShader: () => undefined,
-      deleteProgram: () => undefined,
-    },
-    shader: { _getProgramData: (program: GlProgram) => program === plain && steps.push('bound') },
-  });
-  await linkRendererPrograms(renderer, {
+describe('the program of a mesh without a shader', () => {
+  const SETTINGS = {
     enhancedSampling: false,
     pixelArtScaler: 'xbr',
     softShadows: false,
     environmentMotion: false,
     weather: false,
     blood: false,
+  } as const;
+  /** Past the longest a driver that completes no link is waited for. */
+  const PAST_STALL_MS = 30_000;
+
+  /** A renderer holding Pixi's own mesh pipe, whose driver answers `completed` of every link; `steps` tells
+   *  when that program was asked of the driver and when Pixi linked it. */
+  const rendererWith = (completed: boolean) => {
+    const steps: string[] = [];
+    const adaptor = new GlMeshAdaptor();
+    const renderer = Object.create(WebGLRenderer.prototype) as WebGLRenderer;
+    const mesh = new MeshPipe(renderer, adaptor);
+    const plain: unknown = Reflect.get(Reflect.get(adaptor, '_shader'), 'glProgram');
+    expect(plain).toBeInstanceOf(GlProgram);
+    Object.assign(renderer, {
+      limits: { maxBatchableTextures: WORLD_BATCH_MAX_TEXTURES },
+      renderPipes: { mesh },
+      gl: {
+        isContextLost: () => false,
+        getExtension: () => ({}),
+        createProgram: () => ({}),
+        createShader: () => ({}),
+        shaderSource: () => undefined,
+        compileShader: () => undefined,
+        attachShader: () => undefined,
+        linkProgram: () => steps.push('requested'),
+        getProgramParameter: () => completed,
+        deleteShader: () => undefined,
+        deleteProgram: () => undefined,
+      },
+      shader: { _getProgramData: (program: GlProgram) => program === plain && steps.push('bound') },
+    });
+    return { renderer, steps };
+  };
+
+  it("links on the driver's threads before Pixi links it", async () => {
+    const { renderer, steps } = rendererWith(true);
+    await linkRendererPrograms(renderer, SETTINGS);
+    expect(steps).toEqual(['requested', 'bound']);
   });
-  expect(steps).toEqual(['requested', 'bound']);
+
+  it('is left to its first frame by a driver that completes no link', async () => {
+    vi.useFakeTimers();
+    try {
+      const { renderer, steps } = rendererWith(false);
+      let linked = false;
+      void linkRendererPrograms(renderer, SETTINGS).then(() => {
+        linked = true;
+      });
+      await vi.advanceTimersByTimeAsync(PAST_STALL_MS);
+      expect(linked).toBe(true);
+      expect(steps).toEqual(['requested']);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
 });
