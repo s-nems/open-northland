@@ -55,6 +55,7 @@ function harness(seat = HUMAN_PLAYER, accepts = true, vehicleCount?: number) {
       },
       arm: (mode) => armed.push(mode),
       cue: (cue) => cues.push(cue),
+      orderCue: (cue) => cues.push(cue),
     },
   );
   const settlers = snapshot.entities.filter(isSettler).map((e) => e.id);

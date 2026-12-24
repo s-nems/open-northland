@@ -108,8 +108,9 @@ export interface UnitChromeCallbacks {
   readonly selectGroup: (ids: readonly number[]) => void;
   /** `queued` is a Shift press, which lines a need order or a sweep up behind each settler's current one. */
   readonly ringCommand: (id: ActionOrderId, targets: readonly number[], queued?: boolean) => boolean;
-  /** The GUI click feedback the ring's and the panel's buttons press with. */
+  /** The GUI click of a button that selects or opens something, and the one of an order. */
   readonly cue: (cue: UiCue) => void;
+  readonly orderCue: (cue: UiCue) => void;
   /** Runs a click's order once the host answered it, never after the controls are gone. */
   readonly answered: AnsweredOrders;
 }
@@ -273,6 +274,7 @@ export async function createUnitChrome(
       pinTradeShip: callbacks.pinTradeShip,
       ringCommand: callbacks.ringCommand,
       cue: callbacks.cue,
+      orderCue: callbacks.orderCue,
     },
     contract,
     equipPicker,
@@ -312,7 +314,7 @@ export async function createUnitChrome(
       viewer: opts.viewer,
       enqueue,
       arm: callbacks.armPick,
-      cue: callbacks.cue,
+      cue: callbacks.orderCue,
     }),
     vehiclePeers: (vehicle) => vehiclePeersOf(opts.snapshot(), opts.content, vehicle),
     armedPick: (vehicle) => armedVehiclePick(callbacks.armedPick(), vehicle),
@@ -327,6 +329,7 @@ export async function createUnitChrome(
     ringCommand: callbacks.ringCommand,
     arm: callbacks.armPick,
     cue: callbacks.cue,
+    orderCue: callbacks.orderCue,
   });
   const groupPanel = createGroupPanel({
     plane: opts.domHud.plane,
@@ -357,7 +360,7 @@ export async function createUnitChrome(
       content: opts.content,
       viewer: opts.viewer,
       enqueue,
-      cue: callbacks.cue,
+      cue: callbacks.orderCue,
       selectGroup: callbacks.selectGroup,
       armRallyPoint: (building) => callbacks.armPick({ kind: 'rally-point', building }),
       confirm: createHudConfirm(opts.domHud.plane),
@@ -369,7 +372,7 @@ export async function createUnitChrome(
     keyLabel,
     buildingPeers: (building) => buildingPeers(opts.snapshot(), building),
   });
-  const order = ownedOrder(opts.snapshot, opts.viewer, callbacks.cue);
+  const order = ownedOrder(opts.snapshot, opts.viewer, callbacks.orderCue);
   const palisadePanel = createPalisadePanel({
     plane: opts.domHud.plane,
     tooltip: panelChip,
@@ -553,6 +556,7 @@ export async function createUnitChrome(
       jobAnswersVersion: () => opts.jobChoicesVersion() + (opts.technologyVersion?.() ?? 0),
       onCommand: callbacks.ringCommand,
       cue: callbacks.cue,
+      orderCue: callbacks.orderCue,
     });
 
   const mount = async (uiscale: number): Promise<MountedUnitChrome> => {

@@ -33,6 +33,7 @@ function harness(mode: MenuMode, ringVisible = true, accepts = true) {
       return accepts;
     },
     cue: (cue) => calls.push(`cue ${cue}`),
+    orderCue: (cue) => calls.push(`order cue ${cue}`),
     openJobWindow: () => calls.push('openJobWindow'),
     closeMenu: () => {
       calls.push('closeMenu');
@@ -57,7 +58,7 @@ describe('action ring button presses', () => {
 
     input.press(command('sleep'), event);
 
-    expect(calls).toEqual(['closeMenu', `command sleep ${TARGETS.join(',')}`, 'cue confirm']);
+    expect(calls).toEqual(['closeMenu', `command sleep ${TARGETS.join(',')}`, 'order cue confirm']);
     expect(event.stopped).toBe(true);
   });
 

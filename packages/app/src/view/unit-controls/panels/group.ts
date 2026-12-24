@@ -22,6 +22,7 @@ export interface GroupPanelHost {
   readonly ringCommand: (id: ActionOrderId, targets: readonly number[]) => boolean;
   readonly arm: (mode: PickMode) => void;
   readonly cue: (cue: UiCue) => void;
+  readonly orderCue: (cue: UiCue) => void;
 }
 
 const STANCE_ORDER: Readonly<Record<GroupStance, ActionOrderId>> = {
@@ -52,21 +53,21 @@ export function groupPanelActions(
   const ring = (order: ActionOrderId, ids: readonly number[]): void => {
     const targets = owned(ids);
     if (orderRecipients(opts.content, opts.snapshot(), targets, order).length === 0) {
-      host.cue('fail');
+      host.orderCue('fail');
       return;
     }
-    host.cue(host.ringCommand(order, targets) === false ? 'fail' : 'confirm');
+    host.orderCue(host.ringCommand(order, targets) === false ? 'fail' : 'confirm');
   };
   /** The owned vehicles of `ids`, or null after the press failed: none owned, or more than one order takes. */
   const ownedVehicles = (ids: readonly number[]): number[] | null => {
     const vehicles = owned(ids);
     if (vehicles.length === 0) {
-      host.cue('fail');
+      host.orderCue('fail');
       return null;
     }
     if (vehicles.length > MAX_UNIT_ORDER_MEMBERS) {
       if (host.onOrderLimit !== undefined) host.onOrderLimit();
-      else host.cue('fail');
+      else host.orderCue('fail');
       return null;
     }
     return vehicles;
@@ -98,13 +99,13 @@ export function groupPanelActions(
         },
         opts.enqueue,
       );
-      host.cue(accepted ? 'confirm' : 'fail');
+      host.orderCue(accepted ? 'confirm' : 'fail');
     },
     dockShips: (ids) => {
       const ships = ownedVehicles(ids);
       if (ships === null) return;
       host.arm({ kind: 'vehicle-dock', vehicles: ships });
-      host.cue('confirm');
+      host.orderCue('confirm');
     },
     unloadShips: (ids, keepCommander) => {
       const ships = ownedVehicles(ids);
@@ -115,7 +116,7 @@ export function groupPanelActions(
           vehicle: ship as Entity,
           ...(keepCommander ? { keepCommander } : {}),
         });
-      host.cue('confirm');
+      host.orderCue('confirm');
     },
   };
 }

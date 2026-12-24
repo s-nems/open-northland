@@ -206,6 +206,7 @@ export async function createUnitControls(opts: UnitControlsOptions): Promise<Uni
     answered,
     ringCommand,
     cue,
+    orderCue,
     onOrderLimit: refuseOrderLimit,
   });
 
@@ -370,7 +371,7 @@ export async function createUnitControls(opts: UnitControlsOptions): Promise<Uni
       chrome.actions().close();
       return ringCommand(id, ids);
     },
-    cue,
+    cue: orderCue,
   });
 
   /** Members that died or left the world drop out; an emptied selection ends its pick and ring as a

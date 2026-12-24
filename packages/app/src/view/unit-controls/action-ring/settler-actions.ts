@@ -134,7 +134,7 @@ export async function mountSettlerActions(opts: SettlerActionsOptions): Promise<
       },
       // Steps back to the ring it came from, keeping the unit selected.
       onDismiss: (): void => leaveJobWindow(),
-      cue: opts.cue,
+      cue: opts.orderCue,
     });
     cleanup.push(() => picker.dispose());
 
@@ -271,6 +271,7 @@ export async function mountSettlerActions(opts: SettlerActionsOptions): Promise<
       withheldReason: (id) => menu?.withheld.get(id),
       onCommand: opts.onCommand,
       cue: opts.cue,
+      orderCue: opts.orderCue,
       openJobWindow,
       closeMenu,
     });
