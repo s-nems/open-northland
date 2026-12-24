@@ -1,4 +1,5 @@
 import { Container, Graphics, GraphicsPath, Polygon } from 'pixi.js';
+import { lerp } from '../../data/math.js';
 import type { Viewport } from '../../data/projection/index.js';
 import type { OverheadColumn } from '../../data/scene/overhead-column.js';
 import { type MarkAnchorFrame, type MarkedEntity, markAnchor } from './entity-anchor.js';
@@ -46,10 +47,13 @@ const HEART_HEIGHT = LOBE_RADIUS * (LOBE_RAISE + 1);
  *  level; a rimless heart blends into the terrain (observation). */
 const RIM_COLOUR = 0x000000;
 const RIM_WIDTH = LOBE_RADIUS / 3;
-/** The drained top: the faction colour scaled toward black, then lifted so no faction's empty half can
- *  sink into the rim colour. */
+/** The drained top of a bright faction: its colour scaled toward black, then lifted clear of the rim colour. */
 const DRAINED_SHADE = 0.42;
 const DRAINED_LIFT = 0x16;
+/** No darker shade stands apart from a faction under this luma (Rec. 709 on the sRGB bytes), so its drained
+ *  top goes this far toward white instead. Both are project choices. */
+const DARK_FACTION_LUMA = 0x80;
+const DRAINED_PALE = 0.7;
 
 interface HeartNode {
   readonly node: Container;
@@ -122,11 +126,13 @@ function makeHeart(colour: number): HeartNode {
 }
 
 function drainedShadeOf(colour: number): number {
-  const drain = (c: number): number => Math.min(0xff, Math.round(c * DRAINED_SHADE) + DRAINED_LIFT);
-  const r = drain((colour >> 16) & 0xff);
-  const g = drain((colour >> 8) & 0xff);
-  const b = drain(colour & 0xff);
-  return (r << 16) | (g << 8) | b;
+  const r = (colour >> 16) & 0xff;
+  const g = (colour >> 8) & 0xff;
+  const b = colour & 0xff;
+  const dark = 0.2126 * r + 0.7152 * g + 0.0722 * b < DARK_FACTION_LUMA;
+  const drain = (c: number): number =>
+    Math.round(dark ? lerp(c, 0xff, DRAINED_PALE) : c * DRAINED_SHADE + DRAINED_LIFT);
+  return (drain(r) << 16) | (drain(g) << 8) | drain(b);
 }
 
 /** The placeholder heart as one closed path, tip at (0, 0), rather than a union of two circles and a
