@@ -191,4 +191,19 @@ describe('a ranked match in the running game', () => {
     frame();
     expect(document.querySelector('.on-centre-notice')?.textContent).toContain('0:23');
   });
+
+  it('tells a player back with no time left that another absence would cost the match', () => {
+    const { at, frame } = match();
+    at.linkLost = true;
+    frame();
+    at.linkLost = false;
+    at.session = rankedSession(
+      {},
+      { players: [rankedPlayer('Ania', { awayLeftMs: 400 }), rankedPlayer('Bjorn')] },
+    );
+    frame(5000);
+    expect(document.querySelector('.on-centre-notice')?.textContent).toContain(
+      messages().rankedGame.away.ownNoneLeft,
+    );
+  });
 });

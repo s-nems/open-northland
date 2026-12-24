@@ -43,6 +43,7 @@ export const chtRankedGame = {
     behind: '你看到的仍是比賽較早的時刻。追上之後，你的命令才會生效。',
     back: '你已回到比賽',
     ownLeft: '如果再次斷線，比賽會等待 {time}。',
+    ownNoneLeft: '如果再次斷線，對手可以立即領取勝利。',
     lostWin: '在對手可以領取勝利之前，比賽會等待這段時間',
     lostEarly: '比賽會等待這段時間，之後將無結果結束',
     opponentLeft: '對手已放棄比賽。只要你的遊戲及時恢復，你就不會輸。',

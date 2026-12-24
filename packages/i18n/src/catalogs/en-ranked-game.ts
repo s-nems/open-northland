@@ -46,6 +46,7 @@ export const enRankedGame = {
       'You still see an earlier moment of the match. Your orders take effect once you are back in the present.',
     back: 'You are back',
     ownLeft: 'If you lose the connection again, the game waits {time}.',
+    ownNoneLeft: 'If you lose the connection again, your opponent can take the win at once.',
     lostWin: 'The game waits this long before your opponent may take the win',
     lostEarly: 'The game waits this long, then the match ends without a result',
     opponentLeft: 'Your opponent has given up the match. If your game is back in time, you do not lose.',

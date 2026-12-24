@@ -43,6 +43,7 @@ export const chsRankedGame = {
     behind: '你看到的仍是比赛较早的时刻。追上之后，你的命令才会生效。',
     back: '你已回到比赛',
     ownLeft: '如果再次断线，比赛会等待 {time}。',
+    ownNoneLeft: '如果再次断线，对手可以立即领取胜利。',
     lostWin: '在对手可以领取胜利之前，比赛会等待这段时间',
     lostEarly: '比赛会等待这段时间，之后将无结果结束',
     opponentLeft: '对手已放弃比赛。只要你的游戏及时恢复，你就不会输。',

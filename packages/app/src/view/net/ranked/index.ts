@@ -162,8 +162,10 @@ export function mountRankedMatch(deps: RankedMatchDeps): RankedMatch {
     if (awayAt === null || self === null || held === 'awaited' || held === 'behind') return;
     if (held !== 'countdown' && now() - awayAt < RETURN_TOLD_MS) return;
     awayAt = null;
-    const time = shortTime(Math.floor(self.awayLeftMs / MS_PER_SECOND));
-    notice.show({ title: copy.away.back, detail: formatMessage(copy.away.ownLeft, { time }) });
+    const left = Math.floor(self.awayLeftMs / MS_PER_SECOND);
+    const detail =
+      left === 0 ? copy.away.ownNoneLeft : formatMessage(copy.away.ownLeft, { time: shortTime(left) });
+    notice.show({ title: copy.away.back, detail });
   };
   const settle = (): void => {
     const { decided: end } = session();

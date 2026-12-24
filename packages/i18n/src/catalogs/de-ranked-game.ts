@@ -43,6 +43,7 @@ export const deRankedGame = {
     behind: 'Du siehst noch einen früheren Moment der Partie. Befehle wirken, sobald du aufgeholt hast.',
     back: 'Du bist zurück',
     ownLeft: 'Verlierst du die Verbindung erneut, wartet das Spiel {time}.',
+    ownNoneLeft: 'Verlierst du die Verbindung erneut, kann dein Gegner sofort den Sieg nehmen.',
     lostWin: 'So lange wartet das Spiel, bevor dein Gegner den Sieg nehmen darf',
     lostEarly: 'So lange wartet das Spiel, danach endet die Partie ohne Ergebnis',
     opponentLeft:

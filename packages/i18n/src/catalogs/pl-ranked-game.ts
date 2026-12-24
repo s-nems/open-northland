@@ -43,6 +43,7 @@ export const plRankedGame = {
     behind: 'Widzisz jeszcze to, co działo się wcześniej. Rozkazy zadziałają, gdy twoja gra dogoni mecz.',
     back: 'Jesteś z powrotem w grze',
     ownLeft: 'Przy kolejnej utracie połączenia gra poczeka {time}.',
+    ownNoneLeft: 'Przy kolejnej utracie połączenia przeciwnik od razu może wziąć wygraną.',
     lostWin: 'Tyle gra czeka, zanim przeciwnik będzie mógł wziąć wygraną',
     lostEarly: 'Tyle gra czeka, potem mecz skończy się bez wyniku',
     opponentLeft: 'Przeciwnik poddał mecz. Jeśli twoja gra wróci na czas, nie przegrasz.',

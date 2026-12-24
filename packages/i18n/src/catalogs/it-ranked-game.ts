@@ -43,6 +43,7 @@ export const itRankedGame = {
     behind: 'Vedi ancora un momento precedente della partita. Gli ordini avranno effetto a recupero finito.',
     back: 'Sei tornato in partita',
     ownLeft: 'Se perdi di nuovo la connessione, la partita aspetta {time}.',
+    ownNoneLeft: "Se perdi di nuovo la connessione, l'avversario può prendersi subito la vittoria.",
     lostWin: "La partita aspetta questo tempo prima che l'avversario possa prendersi la vittoria",
     lostEarly: 'La partita aspetta questo tempo, poi finisce senza risultato',
     opponentLeft: "L'avversario ha abbandonato la partita. Se la tua torna in tempo, non perdi.",
