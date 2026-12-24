@@ -92,15 +92,16 @@ export class RelayState {
       this.ranked = clockRan(this.ranked, this.waitingFor.length > 0);
   }
 
-  /** The clock ran `tick` just now: it stood before that one when the relay last spoke of it, and waits for
-   *  nobody. A client that comes back is sent the ticks it missed while the clock stands. */
+  /** The clock ran `tick` just now: it stood before that one when the relay last spoke of it. The ticks the
+   *  match waits for this client to catch up on may be later ones and yet old. The clock also runs past
+   *  another one whose match is over. */
   private isNews(tick: number): boolean {
     const { clockState, waitingFor } = this;
     return (
       clockState !== null &&
       !clockState.paused &&
       tick >= clockState.tick &&
-      waitingFor.every(({ crawls }) => crawls === true)
+      waitingFor.every(({ nick, crawls }) => crawls === true || nick !== this.nick)
     );
   }
 

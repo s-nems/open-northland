@@ -17,7 +17,7 @@ it('lets the runtime see the clock run on after whatever held it, and none of th
   const mirror = new RelayClientMirror('Ania', () => undefined);
   const told: string[] = [];
   let toWorker: (message: ToNetWorker<never>) => void = () => undefined;
-  let relay: RelayLinkEvents | null = null;
+  const relays: RelayLinkEvents[] = [];
   serveRelay<never, never>(
     {
       post: (message) => {
@@ -37,11 +37,12 @@ it('lets the runtime see the clock run on after whatever held it, and none of th
       throw new Error('no world is built here');
     },
     (_url, events) => {
-      relay = events;
+      relays.push(events);
       return { connected: true, send: () => true, close: () => undefined };
     },
   );
   toWorker({ kind: 'connect', url: 'ws://relay', token: 'token-0123456789abcdef', nick: 'Ania' });
+  const [relay] = relays;
   const envelope = { v: 2, origin: 'player', player: 1, command: { kind: 'surrender' } };
   for (const message of [
     { kind: 'clock', tick: 9, speed: 3, paused: false, by: null, governed: null },
