@@ -16,6 +16,7 @@ import {
   withFlag,
 } from '@open-northland/net-protocol';
 import {
+  clockRan,
   NO_RANKED_SESSION,
   outsideRoom,
   type RankedSession,
@@ -87,6 +88,20 @@ export class RelayState {
   apply(message: ServerMessage): void {
     this.follow(message);
     this.ranked = rankedAfter(this.ranked, message, this.nick, this.now);
+    if (message.kind === 'frame' && this.isNews(message.tick))
+      this.ranked = clockRan(this.ranked, this.waitingFor.length > 0);
+  }
+
+  /** The clock ran `tick` just now: it stood before that one when the relay last spoke of it, and waits for
+   *  nobody. A client that comes back is sent the ticks it missed while the clock stands. */
+  private isNews(tick: number): boolean {
+    const { clockState, waitingFor } = this;
+    return (
+      clockState !== null &&
+      !clockState.paused &&
+      tick >= clockState.tick &&
+      waitingFor.every(({ crawls }) => crawls === true)
+    );
   }
 
   private follow(message: ServerMessage): void {

@@ -77,6 +77,12 @@ class Table {
     return this;
   }
 
+  /** The next poll finds the player's link lost. */
+  drops(seat: number): this {
+    this.now += POLL_MS;
+    return this.waits(seat, 'gone');
+  }
+
   /** The relay's machine slept: one poll, this much later. */
   sleep(ms: number): this {
     this.now += ms;
@@ -165,6 +171,18 @@ describe('the start of a ranked match', () => {
     expect(t.judge.clockRuns).toBe(false);
     t.pass(POLL_MS);
     expect(t.judge.clockRuns).toBe(true);
+  });
+
+  it('has ended its countdown for a player who drops out as it runs out', () => {
+    const t = new Table()
+      .waits(ANIA, null)
+      .waits(BARTEK, null)
+      .pass(RANKED_COUNTDOWN_MS - POLL_MS);
+    t.drops(ANIA);
+    expect(t.judge.started).toBe(true);
+    // No new one is owed for a wait as short as this, and no other word would end the one they saw.
+    expect(t.waits(ANIA, null).judge.clockRuns).toBe(true);
+    expect(t.countdowns).toBe(1);
   });
 
   it('is not put off for ever by one short silence after another', () => {

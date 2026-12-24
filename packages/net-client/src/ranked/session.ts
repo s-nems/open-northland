@@ -65,7 +65,7 @@ export interface RankedSession {
   readonly earlyExitUntil: number | null;
   readonly countdown: RankedCountdown | null;
   /** The countdown the clock may not run without, begun or not: until its end the relay takes no order. One
-   *  that ended by {@link countdown}'s time still stands here until the next message. */
+   *  that ended by {@link countdown}'s time still stands here until the next message, or the clock's next tick. */
   readonly countdownOwed: RankedCountdown['cause'] | null;
   /** The opponent's absence, which this client answers, and its own. Neither stands during a pause. */
   readonly absence: RankedAbsence | null;
@@ -166,6 +166,15 @@ export function rankedAfter(
     default:
       return session;
   }
+}
+
+/** `session` once the clock has run a new tick, `waited` if it only crawls for a player: whatever held it is
+ *  over, though no message may have said so. */
+export function clockRan(session: RankedSession, waited: boolean): RankedSession {
+  const { countdown, countdownOwed, absence, ownAbsence } = session;
+  const awaited = !waited && (absence !== null || ownAbsence !== null);
+  if (countdown === null && countdownOwed === null && !awaited) return session;
+  return { ...session, ...(waited ? { countdown: null } : NO_WAIT), countdownOwed: null };
 }
 
 /** The client is out of its room: what became of its last match stays. */

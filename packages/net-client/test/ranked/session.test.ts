@@ -85,9 +85,12 @@ const waiting = (...nicks: readonly string[]): ServerMessage => ({
   kind: 'waiting',
   for: nicks.map((nick) => ({ nick, reason: 'gone', voteAfterMs: 0 })),
 });
+/** The next tick the clock runs, as `clock` tells it. */
+const NEXT_TICK = 9;
+const frame = (tick = NEXT_TICK): ServerMessage => ({ kind: 'frame', tick, commands: [] });
 const clock = (paused: boolean): ServerMessage => ({
   kind: 'clock',
-  tick: 9,
+  tick: NEXT_TICK,
   speed: 3,
   paused,
   by: null,
@@ -154,6 +157,24 @@ describe('the ranked session a client reads', () => {
     state.linkLost();
     expect(state.ranked.countdownOwed).toBeNull();
     expect(hear(reveal('m1'), clock(false)).countdownOwed).toBeNull();
+  });
+
+  it('takes a new tick for the end of a countdown nobody ended in words', () => {
+    const { hear } = matchUnderWay();
+    const countdown: ServerMessage = { kind: 'countdown', ms: 5000, cause: 'resume' };
+    // The opponent drops in the moment the countdown runs out, and is back in a blink.
+    expect(hear(clock(false), countdown, waiting('Ania'), waiting()).countdownOwed).toBe('resume');
+    // The ticks a client missed say nothing of the clock now, nor does one while it waits for somebody.
+    expect(hear(frame(NEXT_TICK - 1)).countdownOwed).toBe('resume');
+    expect(hear(waiting('Ania'), frame()).countdownOwed).toBe('resume');
+    expect(hear(waiting(), frame()).countdownOwed).toBeNull();
+    // A crawling clock runs, too.
+    hear(countdown, {
+      kind: 'waiting',
+      for: [{ nick: 'Ania', reason: 'slow', voteAfterMs: 1, crawls: true }],
+    });
+    expect(hear(absence('Ania'), frame())).toMatchObject({ countdown: null, countdownOwed: null });
+    expect(hear().absence).not.toBeNull();
   });
 
   it('shows whose absence the match waits out, until that player is back', () => {

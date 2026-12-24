@@ -395,11 +395,12 @@ player who returns to a decided match gets its reveal and no `start`, since nobo
 **The clock.** It starts `RANKED_COUNTDOWN_MS` after both worlds have loaded and runs on `RANKED_COUNTDOWN_MS`
 after a pause, each announced by `countdown`. A player the clock waits for stops the countdown; it goes on with
 what was left of it, told in another `countdown`, once that player is back, so one short silence after another
-cannot put the clock off. A pause ends it, and the whole of another one follows the pause. While the clock
-stands, every `command` is refused with `gamePaused`: before the first tick, in a pause, in a countdown and
-while it waits for a player, so nobody can prepare an attack that lands whole on the next tick. A player may
-pause `RANKED_PAUSES` times (then `pausesSpent`), for as long as the players like, but neither before the clock
-runs nor while the clock waits for that player; either player ends a pause.
+cannot put the clock off. One that has run out is over, also for a player who drops in the same moment. A pause
+ends it, and the whole of another one follows the pause. While the clock stands, every `command` is refused
+with `gamePaused`: before the first tick, in a pause, in a countdown and while it waits for a player, so nobody
+can prepare an attack that lands whole on the next tick. A player may pause `RANKED_PAUSES` times (then
+`pausesSpent`), for as long as the players like, but neither before the clock runs nor while the clock waits for
+that player; either player ends a pause.
 
 **Absence.** Each player has two allowances for the whole match: `RANKED_AWAY_ALLOWANCE_MS` for being `gone`,
 `silent` or `slow`, and `RANKED_LOADING_ALLOWANCE_MS` for `loading` and `resync`. The clock [waiting](#waiting)
@@ -1317,6 +1318,9 @@ is the same game further on. Leaving the room drops the outbox.
 What a [ranked room](#ranked-rooms) said is folded into one `ranked` state: the room's view split into the
 player and the opponent, the running countdown and absences as moments on the reading thread's own clock,
 a countdown the clock still owes after an absence stopped it, the reveal, the verdict and the result. The last three outlive the room and the link, until the next reveal.
+A `frame` with a tick no earlier than the last `clock` named, while `waiting` holds nobody the clock stands for, is
+proof that the clock runs: it ends the countdown and the absences, whatever message is missing. A world in a
+worker passes the first frame after any other message on to the runtime for that, without its commands.
 A ranked client sends a surrender as `resign` and never as a command, and its world stays at the tick that
 decided the duel.
 
@@ -1347,7 +1351,7 @@ later still, under a delay raised on the lost socket, takes a newer command's st
   requested, each until that blob or a refusal of every request for it arrives (a `retryTooSoon` answers
   only the repeat; after `initialSaveMissing` the creator's upload still comes), and a snapshot after
   `desync`, after `loaded { tick: null }`, or after a `loaded` whose tick stands behind `start`'s
-  `snapshotTick`. The host hands the socket the client's `awaitsTransfer`; a socket without it keeps a
+  `snapshotTick`, there until a frame shows that the relay replays from that tick. The host hands the socket the client's `awaitsTransfer`; a socket without it keeps a
   quiet link open. Each new socket forgets what the old one awaited and is served again from its own
   `start`.
 - A large message nobody asked for counts as silence, so a link slower than its size over

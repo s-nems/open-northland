@@ -141,6 +141,8 @@ export class Judge {
     this.polledAt = now;
     if (this.decided !== null) return;
     this.pass(elapsed);
+    // Whoever drops out only now has seen the countdown to its end, and no word of the relay ends another.
+    this.endCountdownAtZero();
     for (const player of this.players) {
       const standing = standings.get(player.seat);
       if (standing !== undefined && player.inRoom) this.observe(player, standing);
@@ -560,7 +562,11 @@ export class Judge {
         this.notices.push({ kind: 'countdown', ms: Math.ceil(this.countdownMs), cause: this.due });
       }
     }
-    if (this.countdownMs > 0) return;
+    this.endCountdownAtZero();
+  }
+
+  private endCountdownAtZero(): void {
+    if (this.countdownMs === null || this.countdownStands || this.countdownMs > 0) return;
     this.endCountdown();
     if (this.due === 'start') {
       this.startedAt = this.time;

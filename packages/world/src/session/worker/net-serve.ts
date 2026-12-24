@@ -48,11 +48,6 @@ export function serveRelay<B, E>(
   });
 }
 
-/** A relay message the runtime has no use for: the transport's frames, and snapshots decoded here. */
-function staysInWorker(message: ServerMessage): boolean {
-  return message.kind === 'frame' || (message.kind === 'blob' && message.type === 'snapshot');
-}
-
 /** The worker's side of a relay connection: the link, the client, and the world it adopted. */
 class RelayConnection<B, E> {
   private readonly client: RelayClient;
@@ -64,6 +59,8 @@ class RelayConnection<B, E> {
   private lastFacts: RelayFacts | null = null;
   /** Off while the client applies a notice the runtime applied on its own side. */
   private forwarding = true;
+  /** The runtime knows that the clock ran on since it last heard of the relay. */
+  private toldOfPlay = false;
   /** The relay's last `error`; the close that follows it names only its code. */
   private lastRefusal: RelayReason | null = null;
 
@@ -187,7 +184,16 @@ class RelayConnection<B, E> {
     // A frame, or the clock, the client waited on may have come.
     this.served?.wake();
     this.postFacts();
-    if (this.forwarding && !staysInWorker(message)) this.post({ kind: 'message', message });
+    if (this.forwarding) this.passOn(message);
+  }
+
+  /** The runtime has no use for a snapshot, which is decoded here, nor for the transport's frames. Yet the
+   *  first one after another message may be all that says that whatever held the clock is over. */
+  private passOn(message: ServerMessage): void {
+    if (message.kind === 'blob' && message.type === 'snapshot') return;
+    if (message.kind !== 'frame') this.post({ kind: 'message', message });
+    else if (!this.toldOfPlay) this.post({ kind: 'message', message: { ...message, commands: [] } });
+    this.toldOfPlay = message.kind === 'frame';
   }
 
   private serve(world: AdoptedWorld): void {
