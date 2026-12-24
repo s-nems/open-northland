@@ -25,15 +25,15 @@ export interface LinesView {
   /** The name a player goes by; null takes the player's name, flag and words out. */
   readonly nameOf: (player: Pick<RecordedPlayer, 'nick' | 'account'>) => string | null;
   readonly chat: boolean;
-  /** Whether the relay's own verdict is told, which may not have stood. */
-  readonly outcome: boolean;
+  /** Whether the relay's own verdict is told, and what it held against whom: neither may have stood. */
+  readonly verdict: boolean;
 }
 
 /** What everybody may see: players under their names of today, no chat when the operator hid it, and nothing
  *  a deleted account said or was called. */
 export function publicView({ players, chatHidden }: Pick<Match, 'players' | 'chatHidden'>): LinesView {
   const names = new Map<string | null, string | null>(players.map(({ account, name }) => [account, name]));
-  return { nameOf: ({ account }) => names.get(account) ?? null, chat: !chatHidden, outcome: false };
+  return { nameOf: ({ account }) => names.get(account) ?? null, chat: !chatHidden, verdict: false };
 }
 
 /** The whole recording but for what the accounts `gone` said and were called. */
@@ -41,7 +41,7 @@ export function viewWithout(gone: ReadonlySet<string>): LinesView {
   return {
     nameOf: ({ nick, account }) => (account !== null && gone.has(account) ? null : nick),
     chat: true,
-    outcome: true,
+    verdict: true,
   };
 }
 
@@ -131,7 +131,12 @@ export class RecordingLines extends Transform {
           }),
         };
       case 'footer':
-        return this.view.outcome ? line : { ...line, outcome: null };
+        return this.view.verdict ? line : { ...line, outcome: null };
+      case 'divergence':
+      case 'copy':
+      case 'report':
+      case 'fault':
+        return this.view.verdict ? line : null;
       case 'frame':
         return line;
       default:

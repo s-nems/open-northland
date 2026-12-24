@@ -8,6 +8,8 @@ import {
   parseRecording,
   type Recording,
   type RecordingWriter,
+  SYNC_DOMAINS,
+  type WireDigest,
 } from '@open-northland/net-protocol';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import {
@@ -112,6 +114,28 @@ describe('the recordings of matches', () => {
     expect(shown.footer).toMatchObject({ tick: 3, hash: '0123abcd', outcome: null });
     const [file = ''] = (await stored()).filter((name) => name.endsWith('.gz'));
     expect(gunzipSync(await readFile(join(server.dir, 'recordings', file))).toString()).toBe(text);
+  });
+
+  it('keeps what the relay held against the players to the operator', async () => {
+    const digest = Object.fromEntries(SYNC_DOMAINS.map((domain) => [domain, 1])) as WireDigest;
+    const seen = { of: 2, at: 5, tick: 4 };
+    const text = recordingOf('m', players, (writer) => {
+      chatter(writer);
+      writer.evidence({
+        kind: 'divergence',
+        reference: { seat: 0, digest },
+        other: { seat: 1, digest },
+        ...seen,
+      });
+      writer.evidence({ kind: 'copy', from: 0, to: 1, state: 'sent', ...seen });
+      writer.evidence({ kind: 'report', seat: 1, hash: '0123abcd', winner: 1, by: 'map', ...seen });
+      writer.evidence({ kind: 'fault', seat: 1, what: 'reportRefuted', ...seen });
+      finish(writer);
+    });
+    await upload('m', text);
+    const shown = await replay('m');
+    await upload('without', whole('without'));
+    expect(shown.entries).toEqual((await replay('without')).entries);
   });
 
   it('leaves out a hidden chat, and the words, name and flag of a deleted account', async () => {
