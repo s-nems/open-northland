@@ -183,6 +183,8 @@ export function flagGround(
       if (flood.costWithin(node, cap) !== undefined) return true;
       // Settled past the cap, or every walk still open already costs more.
       if (flood.costFloor(node) !== undefined) return false;
+      // A sealed pocket is told without a walk, so a grove in one leaves the decision's aimed walks alone.
+      if (regions.unroutable(seed.node, node)) return false;
       const key = `${seed.node}:${node}:${cap}`;
       let verdict = aimedVerdicts.get(key);
       if (verdict === undefined) {
