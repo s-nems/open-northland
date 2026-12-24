@@ -11,6 +11,7 @@ export interface Conclusion {
 
 /** The ends the players' worlds have no part in. */
 const WALKOVERS: readonly string[] = ['resigned', 'left', 'absent'];
+const BREAKS_OFF = 'where the recording breaks off';
 
 /**
  * Weighs the re-run against what the recording and the relay say. The commands are the players' and the
@@ -18,6 +19,8 @@ const WALKOVERS: readonly string[] = ['resigned', 'left', 'absent'];
  * up or stayed away ended the match outside the world: there the relay's word holds, as long as this world
  * ran to that tick and the match was still open on it. When it broke off because the games did not agree, the
  * one that was not in this world loses, if it is only one. That a game differed for a while decides nothing.
+ * A player who may have been sent a false copy of the world loses to nobody here: a cheat sends one, and a
+ * cheat can also pretend to have got one.
  */
 export function conclusionOf(match: Match, run: PlayedAgain): Conclusion {
   const { verdict, note } = weighed(match, run);
@@ -39,21 +42,22 @@ function weighed(match: Match, run: PlayedAgain): Conclusion {
   if (reported !== null && reported !== hash && stray === undefined) {
     return doubt(`on tick ${tick} the world is not the one the players reported`);
   }
-  const misled = stray === undefined ? undefined : standings.find(({ misledAt }) => misledAt !== null);
-  if (ending !== null) return endedHere(match, ending, misled?.misledAt ?? null);
+  const misled = standings.filter(({ misledAt }) => misledAt !== null);
+  if (ending !== null) return endedHere(match, ending, misled);
 
   const open = `the match was still open on tick ${tick}`;
   const { winner, ending: said } = match;
   if (said !== null && WALKOVERS.includes(said)) {
     if (winner === null) return doubt(open);
+    // The world may have ended between the last line and the walkover.
+    if (footer === null && (match.tick === null || tick < match.tick)) return doubt(`${open}, ${BREAKS_OFF}`);
     const note = `${open}, when the relay ended it: ${said}`;
-    // The other one may have given up on a world that was not the match's, or on waiting for its end.
-    if (stray !== undefined && accountOf(match, stray.seat) === winner) return doubt(note);
+    if (overFalseWorld(match, winner, standings)) return doubt(note);
     return { verdict: { state: 'settled', winner, ending: said }, note };
   }
-  if (footer === null) return doubt(`${open}, where the recording breaks off`);
+  if (footer === null) return doubt(`${open}, ${BREAKS_OFF}`);
   const other = stray === undefined ? undefined : match.players.find(({ seat }) => seat !== stray.seat);
-  if (stray === undefined || other === undefined || misled !== undefined) return doubt(open);
+  if (stray === undefined || other === undefined || misled.length > 0) return doubt(open);
   if (keptItsWorld(standings, other.seat, stray)) return doubt(open);
   return {
     verdict: { state: 'settled', winner: other.account, ending: null },
@@ -61,18 +65,31 @@ function weighed(match: Match, run: PlayedAgain): Conclusion {
   };
 }
 
-/** The end this world reached, unless the players had gone on in another one before it. */
+/** The end this world reached, unless a player who did not win may have gone on in another one before it. */
 function endedHere(
   match: Match,
   { tick, winner, cause }: NonNullable<PlayedAgain['ending']>,
-  misledAt: number | null,
+  misled: readonly SeatStanding[],
 ): Conclusion {
   const end = `${winner === null ? 'nobody' : `seat ${winner}`} won by ${cause} on tick ${tick}`;
-  if (misledAt !== null && misledAt < tick) return { verdict: null, note: `${end}, in this world alone` };
+  if (misled.some(({ seat, misledAt }) => seat !== winner && misledAt !== null && misledAt < tick)) {
+    return { verdict: null, note: `${end}, in this world alone` };
+  }
   if (winner === null) return { verdict: { state: 'noResult', ending: cause }, note: end };
   const account = accountOf(match, winner);
   if (account === undefined) return { verdict: null, note: `${end}, which is no player's` };
   return { verdict: { state: 'settled', winner: account, ending: cause }, note: end };
+}
+
+/** Whether the loser may have given up on a world that was not the match's, or on waiting for its end: it
+ *  may have been sent a false copy, or it was right and the winner was not. */
+function overFalseWorld(match: Match, winner: string, standings: readonly SeatStanding[]): boolean {
+  const won = standings.find(({ seat }) => accountOf(match, seat) === winner);
+  const lost = standings.find((standing) => standing !== won);
+  if (won === undefined || lost === undefined) return false;
+  return (
+    lost.misledAt !== null || (lost.astraySince === null && (won.astraySince ?? won.differedOn) !== null)
+  );
 }
 
 /** Whether the player did not send the copy the stray one needed to come back. */
@@ -91,13 +108,25 @@ const FAULTS: Readonly<Record<NonNullable<SeatStanding['fault']>['what'], string
   worldUnused: 'seat {seat} never went on from the copy it was sent of tick {tick}',
 };
 
-function remarksOn({ seat, wrong, astraySince, misledAt, fault }: SeatStanding): readonly string[] {
+function remarksOn({
+  seat,
+  wrong,
+  astraySince,
+  misledAt,
+  differedOn,
+  fault,
+}: SeatStanding): readonly string[] {
   const remarks: string[] = [];
   if (astraySince !== null) remarks.push(`seat ${seat} was not in this world from tick ${astraySince} on`);
-  else if (wrong > 0) remarks.push(`seat ${seat} differed from this world ${wrong} times and came back`);
+  else if (wrong > 0 && misledAt === null) {
+    remarks.push(`seat ${seat} differed from this world ${wrong} times and came back`);
+  }
   if (misledAt !== null) {
+    const went = `seat ${seat} went on in the other one's copy`;
     remarks.push(
-      `seat ${seat} went on in the other one's copy from tick ${misledAt}, which was not this world`,
+      differedOn === null
+        ? `${went} from tick ${misledAt}, which was not this world`
+        : `${went} of tick ${misledAt} and differed from this world from tick ${differedOn} on: the copy was false, or seat ${seat} is`,
     );
   }
   if (fault !== null) {

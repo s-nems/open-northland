@@ -38,9 +38,17 @@ class Seen {
     return this;
   }
 
-  copy(of: number, from: number, to: number, state: 'sent' | 'run' = 'run'): this {
-    this.lines.push({ kind: 'copy', of, from, to, state, ...this.now });
-    return this;
+  /** A copy handed over, which the relay sees run on once the receiver told of the tick after it. */
+  sent(of: number, from: number, to: number): this {
+    return this.copyLine(of, from, to, 'sent');
+  }
+
+  run(of: number, from: number, to: number): this {
+    return this.copyLine(of, from, to, 'run');
+  }
+
+  copy(of: number, from: number, to: number): this {
+    return this.sent(of, from, to).run(of, from, to);
   }
 
   report(of: number, seat: number, claim: { readonly winner?: number; readonly hash?: string } = {}): this {
@@ -55,6 +63,11 @@ class Seen {
   }
 
   private readonly now = { at: 2, tick: ENDS_AT };
+
+  private copyLine(of: number, from: number, to: number, state: 'sent' | 'run'): this {
+    this.lines.push({ kind: 'copy', of, from, to, state, ...this.now });
+    return this;
+  }
 
   private digest(of: number, off: number): WireDigest {
     const digest = this.truth.digests.get(of);
@@ -108,7 +121,7 @@ describe('holding what the players told against the world', () => {
     ['one lied on the first tick', (seen) => seen.differ(FIRST, 0, [1]), [null, FIRST], [null, null]],
     ['the one the relay measured by lied', (seen) => seen.differ(7, 0, [0]), [7, null], [null, null]],
     ['both were wrong', (seen) => seen.differ(7, 0, [0, 1]), [7, 7], [null, null]],
-    ['a copy only sent', (seen) => seen.differ(7, 0, [1]).copy(9, 0, 1, 'sent'), [null, 7], [null, null]],
+    ['a copy only sent', (seen) => seen.differ(7, 0, [1]).sent(9, 0, 1), [null, 7], [null, null]],
     ['a copy taken', (seen) => seen.differ(7, 0, [1]).copy(9, 0, 1), [null, null], [null, null]],
     ['a copy of a stray world', (seen) => seen.differ(7, 0, [0]).copy(9, 0, 1), [7, null], [null, 9]],
     [
@@ -121,6 +134,62 @@ describe('holding what the players told against the world', () => {
       'that copy was sound',
       (seen) => seen.differ(7, 0, [0]).copy(9, 0, 1).differ(12, 0, [0]),
       [7, null],
+      [null, null],
+    ],
+    [
+      'that copy was sound, as its first tick showed',
+      (seen) => seen.differ(7, 0, [0]).sent(9, 0, 1).differ(10, 0, [0]).run(9, 0, 1),
+      [7, null],
+      [null, null],
+    ],
+    [
+      'one was never wrong before a copy and is after it',
+      (seen) => seen.copy(9, 0, 1).differ(12, 0, [1]),
+      [null, null],
+      [null, 9],
+    ],
+    [
+      'one saw an end in such a copy that was none',
+      (seen) => seen.copy(9, 0, 1).report(15, 1),
+      [null, null],
+      [null, 9],
+    ],
+    [
+      'the next copy brought that one back',
+      (seen) => seen.copy(9, 0, 1).differ(10, 0, [1]).copy(12, 0, 1),
+      [null, null],
+      [null, null],
+    ],
+    [
+      'that one was right again in what it told next',
+      (seen) => seen.copy(9, 0, 1).differ(10, 1, [1]).differ(12, 1, [0]),
+      [12, null],
+      [null, 9],
+    ],
+    [
+      'the copy was handed on to the one it came from',
+      (seen) => seen.copy(9, 0, 1).differ(10, 1, [1]).copy(12, 1, 0),
+      [null, null],
+      [12, 9],
+    ],
+    [
+      'its own later copy led on from the false one',
+      (seen) => seen.copy(9, 0, 1).copy(11, 1, 1).differ(12, 0, [1]),
+      [null, null],
+      [null, 9],
+    ],
+    [
+      'a liar was wrong again right after each copy',
+      (seen) =>
+        seen
+          .differ(7, 0, [1])
+          .sent(9, 0, 1)
+          .differ(10, 0, [1])
+          .run(9, 0, 1)
+          .sent(12, 0, 1)
+          .differ(13, 0, [1])
+          .run(12, 0, 1),
+      [null, 13],
       [null, null],
     ],
     [
@@ -156,7 +225,14 @@ describe('holding what the players told against the world', () => {
         .fault(12, 1, 'reportWithheld')
         .report(ENDS_AT + 5, 0),
     );
-    expect(ann).toEqual({ seat: 0, wrong: 0, astraySince: null, misledAt: null, fault: null });
+    expect(ann).toEqual({
+      seat: 0,
+      wrong: 0,
+      astraySince: null,
+      misledAt: null,
+      differedOn: null,
+      fault: null,
+    });
     expect(bea).toMatchObject({ wrong: 2, astraySince: 9, fault: { what: 'reportWithheld', tick: 12 } });
   });
 });

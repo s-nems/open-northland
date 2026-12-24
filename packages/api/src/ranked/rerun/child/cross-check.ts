@@ -4,7 +4,77 @@ import type { Simulation } from '@open-northland/sim';
 import type { RecordedEnding } from '@open-northland/world/session/recording/run';
 import type { SeatStanding } from '../report.js';
 
-type Standing = { -readonly [Key in keyof SeatStanding]: SeatStanding[Key] };
+/**
+ * One player's game, by what it told and the copies of the opponent's world it was sent. A copy is as good
+ * as its sender, whom the relay cannot check: a player who was right until one and is wrong since may have
+ * been sent a false one.
+ */
+class SeatWords {
+  private wrong = 0;
+  private astraySince: number | null = null;
+  private misledAt: number | null = null;
+  private differedOn: number | null = null;
+  /** It was wrong where no copy explains it, so none does from then on. */
+  private atFault = false;
+  /** The last copy of the opponent's world it was sent. */
+  private copy: { readonly of: number; readonly sound: boolean; ran: boolean } | null = null;
+  fault: SeatStanding['fault'] = null;
+
+  constructor(private readonly seat: number) {}
+
+  get standing(): SeatStanding {
+    const { seat, wrong, astraySince, misledAt, differedOn, fault } = this;
+    return { seat, wrong, astraySince, misledAt, differedOn, fault };
+  }
+
+  /** Whether a copy of its world is one of this world, as far as is known. */
+  get isSound(): boolean {
+    return this.astraySince === null && this.misledAt === null;
+  }
+
+  send(of: number, sound: boolean): void {
+    this.copy = { of, sound, ran: false };
+  }
+
+  /** Its world goes on from the last copy it was sent. */
+  goOn(): void {
+    const { copy } = this;
+    if (copy === null || copy.ran) return;
+    copy.ran = true;
+    if (copy.sound) this.astraySince = this.misledAt = this.differedOn = null;
+    else this.misledAt ??= copy.of;
+  }
+
+  /** It told of its world on `tick`; `truth` is null for a tick this world did not reach. The relay listens
+   *  to no world older than the copy it sent, so the word shows the copy to run before the relay's own line. */
+  tell(tick: number, truth: boolean | null): void {
+    this.goOn();
+    if (truth === null) return;
+    if (truth) {
+      // The copy was sound after all. It is no way back for one who gave a false one: a game that lies about
+      // its world can tell the truth at any time.
+      if (this.differedOn === null) this.misledAt = null;
+      return;
+    }
+    this.wrong++;
+    const misledAt = this.misledAt ?? (this.atFault ? null : (this.copy?.of ?? null));
+    if (misledAt === null) {
+      this.atFault = true;
+      this.astraySince ??= tick;
+    } else {
+      this.misledAt = misledAt;
+      this.differedOn ??= tick;
+    }
+  }
+
+  /** Its report shows the whole state, while a digest covers what one tick changed. */
+  report(tick: number, truth: boolean | null): void {
+    this.tell(tick, truth);
+    if (truth !== true) return;
+    this.astraySince = this.misledAt = this.differedOn = null;
+    this.copy = null;
+  }
+}
 
 /**
  * Holds what the players' games told the relay against this world. The relay only saw that two games did
@@ -33,57 +103,35 @@ export class CrossCheck {
 
   /** How each player stands at the recording's end, in the order things happened. */
   standings(ending: RecordedEnding | null): readonly SeatStanding[] {
-    const standings = new Map<number, Standing>(
-      this.recording.header.players.map(({ seat }) => [
-        seat,
-        { seat, wrong: 0, astraySince: null, misledAt: null, fault: null },
-      ]),
-    );
-    const goAstray = (seat: number, tick: number): void => {
-      const standing = standings.get(seat);
-      // One who plays in the opponent's world tells of that one.
-      if (standing === undefined || standing.misledAt !== null) return;
-      standing.wrong++;
-      standing.astraySince ??= tick;
-    };
+    const seats = new Map(this.recording.header.players.map(({ seat }) => [seat, new SeatWords(seat)]));
     for (const entry of this.recording.entries) {
       switch (entry.kind) {
         case 'divergence':
           for (const side of [entry.reference, entry.other]) {
-            const truth = this.isOwn(side, entry.of);
-            if (truth === false) goAstray(side.seat, entry.of);
-            const standing = standings.get(side.seat);
-            // It shows that the copy was sound after all. It is no way back for one who gave a false one: a
-            // game that lies about its world can tell the truth at any time.
-            if (truth === true && standing !== undefined) standing.misledAt = null;
+            seats.get(side.seat)?.tell(entry.of, this.isOwn(side, entry.of));
           }
           break;
         case 'copy': {
-          const from = standings.get(entry.from);
-          const to = standings.get(entry.to);
-          if (entry.state !== 'run' || from === undefined || to === undefined || from === to) break;
-          if (from.astraySince !== null) to.misledAt ??= entry.of;
-          else if (from.misledAt === null) Object.assign(to, { astraySince: null, misledAt: null });
+          const from = seats.get(entry.from);
+          const to = seats.get(entry.to);
+          // Its own earlier world is no way back.
+          if (from === undefined || to === undefined || from === to) break;
+          if (entry.state === 'sent') to.send(entry.of, from.isSound);
+          else to.goOn();
           break;
         }
-        case 'report': {
-          const truth = this.isTrue(entry, ending);
-          if (truth === false) goAstray(entry.seat, entry.of);
-          const standing = standings.get(entry.seat);
-          if (truth === true && standing !== undefined) {
-            Object.assign(standing, { astraySince: null, misledAt: null });
-          }
+        case 'report':
+          seats.get(entry.seat)?.report(entry.of, this.isTrue(entry, ending));
           break;
-        }
         case 'fault': {
-          const standing = standings.get(entry.seat);
-          if (standing !== undefined) standing.fault = { what: entry.what, tick: entry.of };
+          const seat = seats.get(entry.seat);
+          if (seat !== undefined) seat.fault = { what: entry.what, tick: entry.of };
           break;
         }
         default:
       }
     }
-    return [...standings.values()];
+    return [...seats.values()].map(({ standing }) => standing);
   }
 
   /** Null for a tick this world did not reach, here and below. */

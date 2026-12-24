@@ -30,6 +30,15 @@ const BUILT_AT = 2;
 /** Room for the first minutes, in which a match that breaks off is nobody's loss, and for one after them. */
 const PLAYED_TICKS = Math.ceil((EARLY_EXIT_MS + 60_000) / TICK_MS);
 
+const RIGHT_ALL_ALONG = {
+  seat: 1,
+  wrong: 0,
+  astraySince: null,
+  misledAt: null,
+  differedOn: null,
+  fault: null,
+};
+
 /** The island under the relay's real referee. Both clients tell the true digest of each tick, but `liar`. */
 class JudgedIsland {
   readonly members: readonly [Member, Member];
@@ -37,6 +46,8 @@ class JudgedIsland {
   outcome: RankedOutcome | null = null;
   liar: Member | null = null;
   private readonly game: Game;
+  /** Members sent a copy whose client has not said yet that the world from it stands. */
+  private readonly restoring = new Set<Member>();
   private last = BUILT_AT;
   private now = 0;
 
@@ -64,6 +75,7 @@ class JudgedIsland {
       new Map(this.members.map((member) => [member.token, member])),
       (member, message) => {
         if (member === ann && message.kind === 'frame') this.last = message.tick;
+        if (message.kind === 'blob') this.restoring.add(member);
       },
       0,
       null,
@@ -95,6 +107,11 @@ class JudgedIsland {
     for (let elapsed = 0; elapsed < ms && this.outcome === null; elapsed += TICK_MS) {
       this.now += TICK_MS;
       for (const member of this.members) member.lastHeardAt = this.now;
+      for (const member of this.restoring) {
+        const { world } = member;
+        this.game.loaded(member, { kind: 'loaded', tick: world, world }, this.now);
+      }
+      this.restoring.clear();
       this.game.advance(TICK_MS, this.now);
       for (const member of this.members) {
         while (member.loaded && member.outOfSync === null && member.ackedTick < this.last) {
@@ -110,6 +127,13 @@ class JudgedIsland {
   copyFrom(member: Member): this {
     const { ackedTick: tick, world } = member;
     this.game.blob(member, { type: 'snapshot', world, tick, to: null, bytes: 'AAAA' }, this.now);
+    return this;
+  }
+
+  /** The member's game starts anew without its world and asks for a copy. */
+  reload(member: Member): this {
+    this.game.dropWorld(member, this.now);
+    this.game.loaded(member, { kind: 'loaded', tick: null, world: 0 }, this.now);
     return this;
   }
 
@@ -173,7 +197,7 @@ describe("a match the relay's judge broke off", () => {
     expect(island.outcome).toMatchObject({ winner: 'bea', reason: 'review', review: true });
     expect(await standings(island)).toEqual([
       expect.objectContaining({ wrong: 1, fault: expect.objectContaining({ what: 'worldWithheld' }) }),
-      { seat: 1, wrong: 0, astraySince: null, misledAt: null, fault: null },
+      RIGHT_ALL_ALONG,
     ]);
   });
 
@@ -187,8 +211,34 @@ describe("a match the relay's judge broke off", () => {
     expect(bea.outOfSync).toBeNull();
     island.pass(20 * TICK_MS);
     expect(await standings(island)).toEqual([
-      { seat: 0, wrong: 0, astraySince: null, misledAt: null, fault: null },
-      { seat: 1, wrong: 1, astraySince: null, misledAt: null, fault: null },
+      { ...RIGHT_ALL_ALONG, seat: 0 },
+      { ...RIGHT_ALL_ALONG, wrong: 1 },
+    ]);
+  });
+
+  it('holds nothing against one who was right until the copy that brought it back', async () => {
+    const island = underWay();
+    const [ann, bea] = island.members;
+    island.reload(bea);
+    // The world Ann sends is another than the match's, and Bea's game tells the truth about it.
+    island.liar = bea;
+    const { ackedTick: sentOf } = ann;
+    island.copyFrom(ann).pass(3 * TICK_MS);
+    expect(await standings(island)).toEqual([
+      { ...RIGHT_ALL_ALONG, seat: 0 },
+      { ...RIGHT_ALL_ALONG, wrong: 1, misledAt: sentOf, differedOn: sentOf + 1 },
+    ]);
+  });
+
+  it('finds out one whose game differs again right after each copy', async () => {
+    const island = underWay();
+    const [ann, bea] = island.members;
+    island.liar = bea;
+    for (let copies = 0; copies < 3; copies++) island.pass(3 * TICK_MS).copyFrom(ann);
+    island.pass(3 * TICK_MS);
+    expect(await standings(island)).toEqual([
+      { ...RIGHT_ALL_ALONG, seat: 0 },
+      { ...RIGHT_ALL_ALONG, wrong: 4, astraySince: expect.any(Number) },
     ]);
   });
 });

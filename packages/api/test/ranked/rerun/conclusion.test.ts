@@ -48,13 +48,15 @@ const run = (change: Partial<PlayedAgain> = {}): PlayedAgain => ({
 const BEA_SEAT = 5;
 /** Ann on seat 0 and Bea on hers, in this world but for the change. */
 const stands = (ann: Partial<SeatStanding>, bea: Partial<SeatStanding>): readonly SeatStanding[] => {
-  const well = { wrong: 0, astraySince: null, misledAt: null, fault: null };
+  const well = { wrong: 0, astraySince: null, misledAt: null, differedOn: null, fault: null };
   return [
     { ...well, seat: 0, ...ann },
     { ...well, seat: BEA_SEAT, ...bea },
   ];
 };
 const STRAY = { wrong: 1, astraySince: 400 };
+/** Never wrong until a copy of the opponent's world, and wrong since. */
+const MISLED = { wrong: 1, misledAt: 500, differedOn: 520 };
 const won = (winner: number | null, tick = TICK) => ({ tick, winner, cause: 'map' as const });
 
 describe('conclusionOf', () => {
@@ -83,6 +85,14 @@ describe('conclusionOf', () => {
       expect(conclusionOf(ended('bea', ending), run({ hash: null, failure: 'broken' })).verdict).toBeNull();
     },
   );
+
+  it('doubts a walkover past the last line of a recording cut short', () => {
+    const upTo = (tick: number, change: Partial<PlayedAgain> = {}) =>
+      conclusionOf(ended('bea', 'left'), run({ tick, footer: null, ...change }));
+    expect(upTo(TICK).verdict).toMatchObject({ winner: 'bea', ending: 'left' });
+    expect(upTo(TICK - 1)).toMatchObject({ verdict: null, note: expect.stringMatching(/breaks off/) });
+    expect(upTo(TICK - 1, { ending: won(0, TICK - 1) }).verdict).toMatchObject({ winner: 'ann' });
+  });
 
   it('vouches for nothing it could not follow to the end', () => {
     const match = ended('ann', 'map');
@@ -129,25 +139,28 @@ describe('conclusionOf', () => {
     expect(conclusionOf(ended(null, null), run({ ...bySeat, standings: stands({}, STRAY) })).verdict).toEqual(
       settled,
     );
-    // Both games ended in this world, so the copy one was given cannot have been another.
-    const agreed = { ...bySeat, footer: { tick: TICK, hash: HASH } };
-    const misled = stands({ misledAt: 500 }, STRAY);
-    expect(conclusionOf(ended('bea', 'map'), run({ ...agreed, standings: misled })).verdict).toEqual(settled);
-    const early = { ending: won(BEA_SEAT, 450), standings: misled };
+    // The false copy came after the end, or its receiver won for all that.
+    const early = { ending: won(BEA_SEAT, 450), standings: stands({ misledAt: 500 }, STRAY) };
     expect(conclusionOf(ended(null, null), run(early)).verdict).toEqual(settled);
+    const misled = { ...bySeat, standings: stands({}, MISLED) };
+    expect(conclusionOf(ended('ann', 'map'), run(misled)).verdict).toEqual(settled);
 
     const back = conclusionOf(ended(null, null), run({ standings: stands({}, { wrong: 2 }) }));
     expect(back.verdict).toBeNull();
     expect(back.note).toMatch(/still open .*; seat 5 differed from this world 2 times and came back/);
   });
 
-  it('keeps to the relay on who gave up, unless the winner was the one astray', () => {
-    const standings = stands({ misledAt: 500 }, STRAY);
-    expect(conclusionOf(ended('ann', 'resigned'), run({ standings })).verdict).toMatchObject({
-      winner: 'ann',
-      ending: 'resigned',
-    });
-    expect(conclusionOf(ended('bea', 'resigned'), run({ standings })).verdict).toBeNull();
+  it('keeps to the relay on who gave up, unless that one may have done so over a false world', () => {
+    const verdictOn = (winner: string, standings: readonly SeatStanding[]) =>
+      conclusionOf(ended(winner, 'resigned'), run({ standings })).verdict;
+    const stood = { state: 'settled', winner: 'ann', ending: 'resigned' };
+    expect(verdictOn('ann', stands({ misledAt: 500 }, STRAY))).toEqual(stood);
+    expect(verdictOn('ann', stands(MISLED, STRAY))).toEqual(stood);
+    expect(verdictOn('ann', stands({}, { wrong: 2 }))).toEqual(stood);
+    expect(verdictOn('ann', stands(STRAY, {}))).toBeNull();
+    expect(verdictOn('ann', stands({}, MISLED))).toBeNull();
+    // Whoever only seems misled may have kept the copy the other one waited for.
+    expect(verdictOn('ann', stands(MISLED, {}))).toBeNull();
   });
 
   it('leaves to the operator what shows no one player at fault', () => {
@@ -157,6 +170,13 @@ describe('conclusionOf', () => {
       [{ standings: stands({ misledAt: 500 }, STRAY) }, /seat 0 went on in the other one's copy/],
       [{ standings: stands({ misledAt: 500 }, STRAY), ending: won(BEA_SEAT) }, /in this world alone/],
       [{ standings: stands(withheld, STRAY) }, /seat 0 did not send the copy/],
+      [{ standings: stands({}, MISLED) }, /seat 5 .* copy of tick 500 .* from tick 520 on/],
+      [{ standings: stands({}, MISLED), ending: won(0) }, /in this world alone/],
+      // The end the winner alone reported.
+      [
+        { standings: stands({}, MISLED), ending: won(0), footer: { tick: TICK, hash: HASH } },
+        /in this world alone/,
+      ],
       [{ standings: stands({}, STRAY), footer: null }, /recording breaks off/],
     ];
     for (const [change, note] of doubts) {
