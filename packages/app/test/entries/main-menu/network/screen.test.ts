@@ -641,6 +641,7 @@ it('takes neither the name nor the rooms of a relay on its word', async () => {
   expect(text).not.toContain('Trap');
   expect(ping).not.toHaveBeenCalledWith(evil.url);
   expect(text).not.toContain(networkRanked.room.server.replace('{region}', network.regions.eu));
+  expect(text).toContain(network.hallChatHint);
   // On the list after all: the same relay is what it says.
   list = RELAYS;
   changed();

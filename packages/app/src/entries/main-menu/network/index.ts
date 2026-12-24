@@ -374,6 +374,7 @@ export function networkScreen(
     if (disposed) return;
     own.update();
     showServer();
+    hall.showRelay();
     hall.repaintRooms();
     create.offerRanked(play.status() === 'open' ? (play.config?.settings ?? null) : null);
     const view = connection?.client.room;

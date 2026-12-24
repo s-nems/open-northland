@@ -399,9 +399,9 @@ export function networkHall(deps: HallDeps) {
     rooms,
     players,
     chat,
-    /** The relay said who it is: the official ones share one chat. */
+    /** The relay said who it is, or the list of the official ones came: those share one chat. */
     showRelay(): void {
-      const shared = deps.client()?.officialRelay != null;
+      const shared = deps.client()?.officialRelay != null && !deps.official().notHere;
       chatTitle.textContent = shared ? ranked.chat.title : copy.hallChat;
       chatHint.textContent = shared ? ranked.chat.hint : copy.hallChatHint;
       input.placeholder = shared ? ranked.chat.placeholder : copy.hallChatPlaceholder;
