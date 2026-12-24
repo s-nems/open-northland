@@ -31,8 +31,10 @@ function plainMeshProgram(renderer: WebGLRenderer): GlProgram | null {
 }
 
 /** Links {@link plainMeshProgram} on the driver's threads, so Pixi's own link of it finds the program made
- *  instead of holding up the first frame with such a mesh. A driver that stopped completing links is waited
- *  for no longer than the warm-up waits, and Pixi then links it at that frame. */
+ *  instead of holding up the first frame with such a mesh. Pixi links it a second time with its attributes
+ *  bound, as it does any text without a version line, which is not made ahead but falls here too. A driver
+ *  that stopped completing links is waited for no longer than the warm-up waits, and Pixi then links it at
+ *  that frame. */
 async function linkPlainMesh(renderer: WebGLRenderer): Promise<void> {
   const program = plainMeshProgram(renderer);
   if (program?.vertex === undefined || program.fragment === undefined) return;

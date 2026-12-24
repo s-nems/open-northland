@@ -1,4 +1,4 @@
-import type { BobAtlasManifest, BobAtlasStem } from '@open-northland/data';
+import type { AtlasFrameVisit, BobAtlasManifest, BobAtlasStem } from '@open-northland/data';
 
 /** Authored ground marker in frame-local source pixels, independent of image padding. */
 export interface SelectionEllipse {
@@ -34,22 +34,11 @@ export function lookupFrame(atlas: SpriteAtlas, id: number): AtlasFrame | null {
   return frame === undefined || frame.width === 0 || frame.height === 0 ? null : frame;
 }
 
-/** Takes one frame of an atlas being read: its bob, its place in the sheet and its draw offset. */
-type AddAtlasFrame = (
-  bobId: number,
-  x: number,
-  y: number,
-  width: number,
-  height: number,
-  offsetX: number,
-  offsetY: number,
-) => void;
-
 /** The atlas of the frames `read` hands over. */
 export function readSpriteAtlas(
   width: number,
   height: number,
-  read: (add: AddAtlasFrame) => void,
+  read: (add: AtlasFrameVisit) => void,
 ): SpriteAtlas {
   const frames = new Map<number, AtlasFrame>();
   const reach = new ExtentUnion();

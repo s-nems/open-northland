@@ -11,7 +11,8 @@ import { sharedFamilies } from './world-families.js';
 /**
  * Starts the pages every world's sheet draws whatever its map fields (the wildlife, the vehicles, the
  * effects and the base people, whom every world brings), so the sheet workers decode them while the page
- * still reads the map. The sheet's own loaders then share these loads and tell what fails of them.
+ * still reads the map. The sheet's own loaders then share these loads and tell what fails of them;
+ * a missing body is told by both.
  */
 export function warmWorldSheet(ir: ContentIr): void {
   const shadowStems = shadowStemsByAtlasStem(ir);
