@@ -352,7 +352,6 @@ export class RelayClient extends RelayLobby implements SessionDriver, RelayClien
   receive(raw: unknown): void {
     const message = parseServerMessage(raw, parseGameSession);
     const previousBufferTarget = this.responsiveness.bufferTicks;
-    const previousMap = this.room?.mapRevision;
     const previousRoom = this.room;
     this.state.apply(message);
     switch (message.kind) {
@@ -370,12 +369,10 @@ export class RelayClient extends RelayLobby implements SessionDriver, RelayClien
         this.completion.confirm(message.tick, message.hash);
         break;
       case 'room':
+        if (previousRoom === null) break;
+        if (message.room.id !== previousRoom.id) this.leaveGame();
         // The relay forgot what was asked of the map before, so no answer to it comes.
-        if (previousMap !== undefined && message.room.mapRevision !== previousMap)
-          this.lobbyBlobRequests.clear();
-        break;
-      case 'room':
-        if (previousRoom !== null && message.room.id !== previousRoom.id) this.leaveGame();
+        if (message.room.mapRevision !== previousRoom.mapRevision) this.lobbyBlobRequests.clear();
         break;
       case 'left':
         this.leaveGame();

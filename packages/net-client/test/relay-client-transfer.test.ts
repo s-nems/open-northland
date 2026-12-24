@@ -81,7 +81,7 @@ describe('RelayClient awaiting a large message', () => {
     expect(relayClient.awaitsTransfer).toBe(false);
   });
 
-  it('awaits nothing asked of the map before once the room shows another', () => {
+  it('awaits nothing asked of the map before once the room shows another, nor of the room before', () => {
     const relayClient = client();
     const room: RoomView = {
       id: 'ab12',
@@ -98,6 +98,10 @@ describe('RelayClient awaiting a large message', () => {
     relayClient.receive({ kind: 'room', room });
     expect(relayClient.awaitsTransfer).toBe(true);
     relayClient.receive({ kind: 'room', room: { ...room, mapRevision: 1 } });
+    expect(relayClient.awaitsTransfer).toBe(false);
+    // The two of a ranked match go on in another room without a `left`.
+    relayClient.requestMap();
+    relayClient.receive({ kind: 'room', room: { ...room, id: 'cd34', mapRevision: 1 } });
     expect(relayClient.awaitsTransfer).toBe(false);
   });
 
