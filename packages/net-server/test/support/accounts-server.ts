@@ -1,0 +1,164 @@
+import { createHash, createPublicKey, generateKeyPairSync, randomUUID, sign, verify } from 'node:crypto';
+import { createServer, type IncomingMessage, type Server } from 'node:http';
+import type { AddressInfo } from 'node:net';
+import {
+  OFFICIAL_CLOCK_TOLERANCE_MS,
+  OFFICIAL_HEADERS,
+  OFFICIAL_ROUTES,
+  type OfficialRefusalCode,
+  type OfficialSyncAnswer,
+  type OfficialTicket,
+  officialSignedText,
+  parseSyncRequest,
+  type RankedStanding,
+  TICKET_LIFETIME_MS,
+  TICKET_VERSION,
+} from '@open-northland/net-protocol';
+import { RANKED_SETTINGS } from './ranked-host.js';
+
+const LOOPBACK = '127.0.0.1';
+const OK = 200;
+const REFUSED = 400;
+const JSON_TYPE = { 'content-type': 'application/json' };
+
+export interface OfficialRequest {
+  readonly method: string;
+  readonly path: string;
+  readonly body: Buffer;
+}
+
+/** A canned answer in place of the server's own; `hang` never answers. */
+export type Canned =
+  | { readonly status: number; readonly body: string; readonly headers?: Readonly<Record<string, string>> }
+  | 'hang';
+
+/**
+ * An accounts server on a port of its own that checks each request as the real one does and otherwise
+ * says what the test wants: no database, no rating.
+ */
+export class AccountsServer {
+  /** The requests it took, in order; the syncs apart. */
+  readonly requests: OfficialRequest[] = [];
+  readonly syncs: ReturnType<typeof parseSyncRequest>[] = [];
+  /** What the next syncs answer beside the ticket key. */
+  sync: Omit<OfficialSyncAnswer, 'ticketKey'> = {
+    settings: { ...RANKED_SETTINGS },
+    season: { id: 1, name: 'First' },
+    rooms: [],
+    chat: [],
+    cursor: 'c0',
+  };
+  /** The answer to a result. */
+  result: unknown = { state: 'unrated', changes: [] };
+  /** Answers instead of the server while it gives one. */
+  canned: (request: OfficialRequest) => Canned | null = () => null;
+  /** How far its clock is ahead. */
+  aheadMs = 0;
+  /** The relay's public key; null takes any relay. */
+  relayKey: string | null = null;
+  private readonly tickets = generateKeyPairSync('ed25519');
+  private server: Server | null = null;
+  private port = 0;
+
+  constructor(
+    /** Unix epoch milliseconds. */
+    private readonly wallClock: () => number = Date.now,
+  ) {}
+
+  get url(): string {
+    return `http://${LOOPBACK}:${this.port}`;
+  }
+
+  /** Listen, on the same port as before when it was down. */
+  async up(): Promise<this> {
+    const server = createServer((request, response) => {
+      const chunks: Buffer[] = [];
+      request.on('data', (chunk: Buffer) => chunks.push(chunk));
+      request.on('error', () => undefined);
+      request.on('end', () => {
+        const answer = this.answer(request, Buffer.concat(chunks));
+        if (answer === 'hang') return;
+        const { status, body, headers } = answer;
+        const stamp = { [OFFICIAL_HEADERS.time]: String(this.now()) };
+        response.writeHead(status, { ...JSON_TYPE, ...stamp, ...headers }).end(body);
+      });
+    });
+    this.server = server;
+    await new Promise<void>((resolve) => server.listen(this.port, LOOPBACK, resolve));
+    this.port = (server.address() as AddressInfo).port;
+    return this;
+  }
+
+  async down(): Promise<void> {
+    const { server } = this;
+    this.server = null;
+    if (server === null) return;
+    server.closeAllConnections();
+    await new Promise((resolve) => server.close(resolve));
+  }
+
+  ticket(standing: RankedStanding, change: Partial<OfficialTicket> = {}): string {
+    const { earlyExits, ...account } = standing;
+    const ticket: OfficialTicket = {
+      v: TICKET_VERSION,
+      ...account,
+      exits: earlyExits,
+      relay: 'eu',
+      season: 1,
+      exp: this.now() + TICKET_LIFETIME_MS,
+      nonce: randomUUID(),
+      ...change,
+    };
+    const payload = Buffer.from(JSON.stringify(ticket)).toString('base64url');
+    const signature = sign(null, Buffer.from(payload), this.tickets.privateKey).toString('base64url');
+    return `${payload}.${signature}`;
+  }
+
+  get ticketKey(): string {
+    return this.tickets.publicKey.export({ format: 'jwk' }).x ?? '';
+  }
+
+  /** The paths it took, without the syncs. */
+  get paths(): readonly string[] {
+    return this.requests.map(({ path }) => path);
+  }
+
+  private now(): number {
+    return this.wallClock() + this.aheadMs;
+  }
+
+  private answer(incoming: IncomingMessage, body: Buffer): Canned {
+    const request = { method: incoming.method ?? '', path: incoming.url ?? '', body };
+    const canned = this.canned(request);
+    if (canned !== null) return canned;
+    const refusal = this.refusalOf(incoming, request);
+    if (refusal !== null) return { status: REFUSED, body: JSON.stringify({ error: refusal }) };
+    if (request.path === OFFICIAL_ROUTES.sync) {
+      this.syncs.push(parseSyncRequest(JSON.parse(body.toString())));
+      return { status: OK, body: JSON.stringify({ ...this.sync, ticketKey: this.ticketKey }) };
+    }
+    this.requests.push(request);
+    if (request.path === OFFICIAL_ROUTES.stakes) {
+      const { accounts } = JSON.parse(body.toString()) as { accounts: string[] };
+      const stakes = Object.fromEntries(accounts.map((account) => [account, { win: 12, loss: 9 }]));
+      return { status: OK, body: JSON.stringify({ stakes, weight: 1, earlyExits: {} }) };
+    }
+    return { status: OK, body: request.path.endsWith('/result') ? JSON.stringify(this.result) : '' };
+  }
+
+  private refusalOf(
+    { headers }: IncomingMessage,
+    { method, path, body }: OfficialRequest,
+  ): OfficialRefusalCode | null {
+    const time = Number(headers[OFFICIAL_HEADERS.time]);
+    if (Math.abs(time - this.now()) > OFFICIAL_CLOCK_TOLERANCE_MS) return 'clockOff';
+    const sha256 = createHash('sha256').update(body).digest('hex');
+    if (headers[OFFICIAL_HEADERS.sha256] !== sha256) return 'bodyDamaged';
+    if (this.relayKey === null) return null;
+    const relay = String(headers[OFFICIAL_HEADERS.relay]);
+    const key = createPublicKey({ key: { kty: 'OKP', crv: 'Ed25519', x: this.relayKey }, format: 'jwk' });
+    const signature = Buffer.from(String(headers[OFFICIAL_HEADERS.signature]), 'base64url');
+    const text = officialSignedText({ method, path, time, sha256, relay });
+    return verify(null, Buffer.from(text), key, signature) ? null : 'relayRefused';
+  }
+}
