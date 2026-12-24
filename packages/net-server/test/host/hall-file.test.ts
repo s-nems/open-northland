@@ -7,7 +7,7 @@ import { HALL_RECORD_VERSION, type HallRecord } from '../../src/relay/hall/recor
 
 const RECORD: HallRecord = {
   version: HALL_RECORD_VERSION,
-  chat: [{ from: 'Ania', text: 'hej', at: 1 }],
+  chat: [{ id: 'l1', from: 'Ania', text: 'hej', at: 1 }],
   seen: [{ nick: 'Ania', at: 2 }],
 };
 

@@ -1,18 +1,25 @@
 import {
-  type HallChatLine,
-  MAX_CHAT_LENGTH,
-  parseLine,
+  type OfficialChatLine,
   parseNick,
+  parseOfficialChatLine,
+  parseRelayId,
   type RecentPlayer,
 } from '@open-northland/net-protocol';
 
 /** Bumped with any change to the record's layout; a file of another version is set aside, not read. */
-export const HALL_RECORD_VERSION = 1;
+export const HALL_RECORD_VERSION = 2;
 
-/** What the hall keeps across a relay restart: its chat and when each nick was last seen. */
+/** A line of the chat as the hall keeps it. */
+export interface KeptLine extends OfficialChatLine {
+  /** The official relay it was said on; absent for this one. */
+  readonly relay?: string;
+}
+
+/** What the hall keeps across a relay restart: its chat, the other relays' lines included, and when each
+ *  nick was last seen. */
 export interface HallRecord {
   readonly version: typeof HALL_RECORD_VERSION;
-  readonly chat: readonly HallChatLine[];
+  readonly chat: readonly KeptLine[];
   readonly seen: readonly RecentPlayer[];
 }
 
@@ -28,9 +35,8 @@ export function parseHallRecord(value: unknown): HallRecord {
     chat: list(raw.chat, 'chat').map((line, i) => {
       const at = `chat[${i}]`;
       return {
-        from: parseNick(line.from, `${at}.from`),
-        text: parseLine(line.text, `${at}.text`, MAX_CHAT_LENGTH),
-        at: timestamp(line.at, `${at}.at`),
+        ...parseOfficialChatLine(line, at),
+        ...(line.relay === undefined ? {} : { relay: parseRelayId(line.relay, `${at}.relay`) }),
       };
     }),
     seen: list(raw.seen, 'seen').map((entry, i) => ({

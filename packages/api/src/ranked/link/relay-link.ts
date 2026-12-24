@@ -164,10 +164,10 @@ export class RelayLink {
 
   private async sync(
     relay: OfficialRelay,
-    { boot, rooms, chat, seq, cursor, live }: ReturnType<typeof parseSyncRequest>,
+    { rooms, chat, cursor, live }: ReturnType<typeof parseSyncRequest>,
   ): Promise<OfficialSyncAnswer> {
     const { ranked, exchange, notices, ticketKey } = this.options;
-    exchange.take(relay, { boot, rooms, chat, seq });
+    exchange.take(relay, { rooms, chat });
     this.options.live.hear(relay.id, live);
     notices?.rooms(relay.id, rooms);
     const file = await ranked.settings.current();

@@ -1,10 +1,9 @@
-import { randomUUID } from 'node:crypto';
 import {
-  type HallChatLine,
   MAX_HALL_CHAT_LINES,
   MAX_OFFICIAL_ROOMS,
   MAX_SYNC_CHAT_LINES,
   OFFICIAL_ROUTES,
+  type OfficialChatLine,
   type OfficialRoom,
   type OfficialSettings,
   type OfficialSyncAnswer,
@@ -29,7 +28,7 @@ const MAX_LOGGED_REASONS = 8;
 /** What the sync does with the relay. */
 export type SyncedRelay = Pick<
   Relay,
-  'hallOccupied' | 'rankedRooms' | 'showRemoteRooms' | 'hearHall' | 'rankedPointsMoved'
+  'hallOccupied' | 'rankedRooms' | 'showRemoteRooms' | 'hearHall' | 'ownHallLines' | 'rankedPointsMoved'
 >;
 
 export interface SyncOptions {
@@ -51,10 +50,11 @@ export interface SyncOptions {
  * there.
  */
 export class Sync {
-  private readonly boot = randomUUID();
-  /** Lines said here that no answered sync has brought, the oldest first, and the first one's number. */
-  private unsent: HallChatLine[] = [];
-  private seq = 0;
+  /** Lines said here that no answered sync has brought to this run of the server, by their ids, the oldest
+   *  first. */
+  private readonly unsent = new Map<string, OfficialChatLine>();
+  /** The run of the server that answered last. */
+  private run: string | null = null;
   private cursor: string | null = null;
   private current: RankedSettings | null = null;
   /** The season named last; null before the first. */
@@ -85,11 +85,10 @@ export class Sync {
   }
 
   /** A line was said in the hall here. What the server missed for long is no news any more. */
-  said(line: HallChatLine): void {
-    this.unsent.push(line);
-    if (this.unsent.length <= MAX_HALL_CHAT_LINES) return;
-    this.unsent.shift();
-    this.seq++;
+  said(line: OfficialChatLine): void {
+    this.unsent.set(line.id, line);
+    const [oldest] = this.unsent.keys();
+    if (oldest !== undefined && this.unsent.size > MAX_HALL_CHAT_LINES) this.unsent.delete(oldest);
   }
 
   poll(now: number): void {
@@ -112,19 +111,17 @@ export class Sync {
   private async exchange(): Promise<void> {
     const { api, relay, live } = this.options;
     // Lines travel on the server's clock: the relays' own need not agree, and a hall is read by time.
-    const chat = this.unsent
-      .slice(0, MAX_SYNC_CHAT_LINES)
-      .map((line) => ({ ...line, at: api.onServerClock(line.at) }));
+    const told = [...this.unsent.values()].slice(0, MAX_SYNC_CHAT_LINES);
+    const chat = told.map((line) => ({ ...line, at: api.onServerClock(line.at) }));
     const rooms = relay().rankedRooms().filter(isOfficial).slice(0, MAX_OFFICIAL_ROOMS);
-    const { boot, seq, cursor } = this;
-    const request: OfficialSyncRequest = { boot, seq, cursor, chat, rooms, live: live() };
+    const request: OfficialSyncRequest = { cursor: this.cursor, chat, rooms, live: live() };
     const answer = await api.ask('POST', OFFICIAL_ROUTES.sync, request, parseSyncAnswer);
     if (!answer.ok) {
       this.failed(answer.reason);
       return;
     }
     this.roomsTold = listing(rooms);
-    this.forgetSent(seq + chat.length);
+    this.sent(told, answer.body.run);
     this.take(answer.body);
     // Last: a fault in the relay's part of it counts as no answer, so it is logged once and closes the games.
     this.answered();
@@ -158,11 +155,11 @@ export class Sync {
     });
   }
 
-  /** The server has the lines up to `through`; more may have come, and old ones gone, since they were sent. */
-  private forgetSent(through: number): void {
-    const sent = Math.max(0, through - this.seq);
-    this.unsent.splice(0, sent);
-    this.seq += sent;
+  /** The server has these lines. A new run of it has no others, so it gets again what the hall kept. */
+  private sent(lines: readonly OfficialChatLine[], run: string): void {
+    if (run !== this.run) for (const line of this.options.relay().ownHallLines()) this.said(line);
+    this.run = run;
+    for (const { id } of lines) this.unsent.delete(id);
   }
 
   private answered(): void {

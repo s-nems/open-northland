@@ -1,6 +1,7 @@
 import {
-  type HallChatLine,
   MAX_HALL_CHAT_LINES,
+  MAX_SYNC_CHAT_LINES,
+  type OfficialChatLine,
   type OfficialRoom,
   type OfficialSyncAnswer,
   parseSyncAnswer,
@@ -11,7 +12,7 @@ import type { LinkAnswer } from '../../support/ranked-server.js';
 import { type RankedServer, startRankedServer } from '../../support/ranked-server.js';
 
 const heard = ({ body }: LinkAnswer): OfficialSyncAnswer => parseSyncAnswer(body);
-const line = (text: string): HallChatLine => ({ from: 'Ann', text, at: 5 });
+const line = (text: string, at = 5): OfficialChatLine => ({ id: `id-${text}`, from: 'Ann', text, at });
 const room = (id: string): OfficialRoom => ({
   id,
   name: 'Evening',
@@ -70,18 +71,29 @@ describe('what a sync brings', () => {
   it('carries each hall line to the other relays once, however often a sync is sent', async () => {
     const { eu, na } = server;
     const { cursor } = heard(await na.sync());
-    await eu.sync({ chat: [line('one'), line('two')], seq: 0 });
+    await eu.sync({ chat: [line('one'), line('two')] });
     // The answer was lost, and another line was said meanwhile.
-    await eu.sync({ chat: [line('one'), line('two'), line('three')], seq: 0 });
+    await eu.sync({ chat: [line('one'), line('two'), line('three')] });
     const first = heard(await na.sync({ cursor }));
     expect(first.chat).toEqual(
       [line('one'), line('two'), line('three')].map((said) => ({ ...said, relay: 'eu' })),
     );
     expect(heard(await na.sync({ cursor: first.cursor })).chat).toEqual([]);
     expect(heard(await eu.sync()).chat).toEqual([]);
-    // The relay starts again and counts from nothing.
-    await eu.sync({ boot: 'eu-again', chat: [line('back')], seq: 0 });
+    // The relay started again and brings all that it kept.
+    await eu.sync({ chat: [line('one', 6), line('two'), line('three'), line('back')] });
     expect(heard(await na.sync({ cursor: first.cursor })).chat.map(({ text }) => text)).toEqual(['back']);
+  });
+
+  it('gives lines by when they were said, though the relays bring theirs one after the other', async () => {
+    const { eu, na } = server;
+    await na.sync({ chat: [line('second', 20), line('fourth', 40)] });
+    await na.sync({ chat: [line('third', 30)] });
+    await eu.sync({ chat: [line('first', 10)] });
+    const [told, back] = [heard(await eu.sync()), heard(await na.sync())];
+    expect(told.chat.map(({ text }) => text)).toEqual(['second', 'third', 'fourth']);
+    expect(back.chat.map(({ text }) => text)).toEqual(['first']);
+    expect(told.run).toBe(back.run);
   });
 
   it('gives what it keeps to a relay that knows nothing, or the lines of another run of the server', async () => {
@@ -94,13 +106,24 @@ describe('what a sync brings', () => {
 
   it('bounds the lines it keeps and what one relay may add', async () => {
     const { eu, na } = server;
-    const flood = Array.from({ length: 50 }, (_, index) => line(`${index}`));
-    for (let sync = 0; sync < 4; sync += 1) await eu.sync({ chat: flood });
-    expect(heard(await na.sync()).chat.length).toBeLessThan(4 * flood.length);
-    for (let minute = 0; minute < 10; minute += 1) {
-      server.pass(60_000);
-      await eu.sync({ chat: flood });
-    }
-    expect(heard(await na.sync()).chat).toHaveLength(MAX_HALL_CHAT_LINES);
+    const bring = async (from: number, count: number): Promise<void> => {
+      for (let at = from; at < from + count; at += MAX_SYNC_CHAT_LINES) {
+        await eu.sync({
+          chat: Array.from({ length: MAX_SYNC_CHAT_LINES }, (_, i) => line(`${at + i}`, at + i)),
+        });
+      }
+    };
+    const texts = async () => heard(await na.sync()).chat.map(({ text }) => Number(text));
+    // All that a relay kept comes at once after a restart of the server.
+    await bring(0, MAX_HALL_CHAT_LINES);
+    expect(await texts()).toHaveLength(MAX_HALL_CHAT_LINES);
+    const flood = 10 * MAX_HALL_CHAT_LINES;
+    await bring(MAX_HALL_CHAT_LINES, flood);
+    const kept = await texts();
+    expect(kept).toHaveLength(MAX_HALL_CHAT_LINES);
+    expect(kept.at(-1)).toBeLessThan(flood);
+    server.pass(60_000);
+    await bring(2 * flood, MAX_SYNC_CHAT_LINES);
+    expect((await texts()).at(-1)).toBe(2 * flood + MAX_SYNC_CHAT_LINES - 1);
   });
 });

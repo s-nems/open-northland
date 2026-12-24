@@ -38,16 +38,35 @@ describe('hall', () => {
     const hall = new Hall(null, () => undefined);
     hall.say('Ania', 'dzień dobry', NOW);
     const heard = hall.said;
-    const from = (relay: string, text: string, at: number) => ({ from: 'Mei', text, at, relay });
-    expect(hall.hear([from('ap', 'hello', NOW - 1000)])).toBe(true);
+    const from = (relay: string, text: string, at: number) => ({ id: text, from: 'Mei', text, at, relay });
+    expect(hall.hear([from('ap', 'hello', NOW - 1000)])).toEqual([
+      { from: 'Mei', text: 'hello', at: NOW - 1000, relay: 'ap' },
+    ]);
     expect(hall.history(NOW, heard)).toMatchObject({ lines: [{ text: 'hello' }], replaces: false });
 
-    expect(hall.hear([from('na', 'an hour ago', NOW - 60 * 60_000)])).toBe(false);
+    expect(hall.hear([from('na', 'an hour ago', NOW - 60 * 60_000)])).toBeNull();
     expect(hall.history(NOW, heard)).toMatchObject({
       lines: [{ text: 'an hour ago', relay: 'na' }, { text: 'hello' }, { text: 'dzień dobry' }],
       replaces: true,
     });
-    expect(hall.record([], NOW).chat).toEqual([{ from: 'Ania', text: 'dzień dobry', at: NOW }]);
+    expect(hall.ownLines(NOW).map(({ text }) => text)).toEqual(['dzień dobry']);
+  });
+
+  it('keeps the lines of the other relays over a restart, and takes none of them twice', () => {
+    const hall = new Hall(null, () => undefined);
+    const hello = { id: 'l1', from: 'Mei', flag: 'CN', text: 'hello', at: NOW - 3000, relay: 'ap' };
+    hall.hear([hello]);
+    hall.say('Ania', 'cześć', NOW - 2000);
+    const record = parseHallRecord(JSON.parse(JSON.stringify(hall.record([], NOW))));
+    const restored = new Hall(record, () => undefined);
+    // The accounts server gives a relay that starts all it kept; two relays may give a line one id.
+    expect(restored.hear([{ ...hello, at: NOW - 3007 }])).toEqual([]);
+    expect(restored.hear([{ ...hello, text: 'hi', at: NOW - 1000, relay: 'na' }])).toHaveLength(1);
+    expect(restored.history(NOW, null).lines).toEqual([
+      { from: 'Mei', flag: 'CN', text: 'hello', at: NOW - 3000, relay: 'ap' },
+      { from: 'Ania', text: 'cześć', at: NOW - 2000 },
+      { from: 'Mei', flag: 'CN', text: 'hi', at: NOW - 1000, relay: 'na' },
+    ]);
   });
 
   it('survives a restart through its record, the connected seen as of the record', () => {
@@ -59,14 +78,16 @@ describe('hall', () => {
     expect(changes).toBe(2);
     expect(record).toEqual({
       version: HALL_RECORD_VERSION,
-      chat: [{ from: 'Ania', text: 'hej', at: NOW - 5000 }],
+      chat: [{ id: expect.any(String), from: 'Ania', flag: 'PL', text: 'hej', at: NOW - 5000 }],
       seen: [
         { nick: 'Bartek', at: NOW - 4000 },
         { nick: 'Ania', at: NOW },
       ],
     });
     const restored = new Hall(record, () => undefined);
-    expect(restored.history(NOW, null).lines).toEqual(record.chat);
+    expect(restored.history(NOW, null).lines).toEqual([
+      { from: 'Ania', flag: 'PL', text: 'hej', at: NOW - 5000 },
+    ]);
     expect(restored.presence([], NOW).recent.map((player) => player.nick)).toEqual(['Ania', 'Bartek']);
   });
 
@@ -77,7 +98,7 @@ describe('hall', () => {
     expect(() =>
       parseHallRecord({
         version: HALL_RECORD_VERSION,
-        chat: [{ from: 'Ania', text: 'a\nb', at: 1 }],
+        chat: [{ id: 'l1', from: 'Ania', text: 'a\nb', at: 1 }],
         seen: [],
       }),
     ).toThrow(/chat\[0\]\.text/);

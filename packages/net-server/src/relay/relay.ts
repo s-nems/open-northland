@@ -9,6 +9,7 @@ import {
   type HallChatLine,
   MAX_CLIENT_MESSAGE_BYTES,
   MAX_REASON_LENGTH,
+  type OfficialChatLine,
   type OfficialStakesAnswer,
   type OnlinePlayer,
   type PlayerFlag,
@@ -16,6 +17,7 @@ import {
   parseClientMessage,
   parseRelayBuild,
   type RelayReason,
+  type RemoteChatLine,
   type RemoteRoom,
   type RoomSummary,
   type ServerMessage,
@@ -23,7 +25,7 @@ import {
   withFlag,
 } from '@open-northland/net-protocol';
 import { saveOrdersRequestId } from './game/save-orders.js';
-import { HALL_CHAT_BURST, HALL_CHAT_REFILL_MS, Hall } from './hall/hall.js';
+import { HALL_CHAT_BURST, HALL_CHAT_REFILL_MS, Hall, shown } from './hall/hall.js';
 import type { HallRecord } from './hall/record.js';
 import { createMember, type Member, type Refusal } from './member.js';
 import { uniqueNick } from './nick.js';
@@ -65,7 +67,7 @@ export interface RelayOptions {
   /** The hall has something new for the host to keep; `hallRecord` reads it. */
   readonly hallChanged?: () => void;
   /** A line was said in the hall here, for the host to take to the other official relays. */
-  readonly hallSaid?: (line: HallChatLine) => void;
+  readonly hallSaid?: (line: OfficialChatLine) => void;
   /** What ranked play needs of the host; a relay without it takes no ranked room. */
   readonly ranked?: RankedHost | null;
 }
@@ -166,7 +168,7 @@ export class Relay {
   private readonly official: { readonly relay?: string };
   private readonly hostStatus: () => Readonly<Record<string, unknown>>;
   private readonly hall: Hall;
-  private readonly hallSaid: (line: HallChatLine) => void;
+  private readonly hallSaid: (line: OfficialChatLine) => void;
   /** The ranked rooms of the other official relays, as the host last heard of them. */
   private remoteRooms: readonly RemoteRoom[] = [];
   private readonly rankedDesk: RankedDesk;
@@ -275,12 +277,17 @@ export class Relay {
     this.remoteRooms = rooms;
   }
 
-  /** Lines said in the halls of the other official relays, oldest first, each naming its relay. */
-  hearHall(lines: readonly HallChatLine[]): void {
-    if (lines.length === 0) return;
-    if (this.hall.hear(lines)) this.sayInHall(lines);
+  /** Lines said in the halls of the other official relays, oldest first; those already heard change nothing. */
+  hearHall(lines: readonly RemoteChatLine[]): void {
+    const fresh = this.hall.hear(lines);
+    if (fresh !== null) this.sayInHall(fresh);
     // The next poll greets everybody as an arrival, with the whole chat.
     else for (const client of this.clients) client.hallSynced = false;
+  }
+
+  /** The kept lines said in the hall here, oldest first. */
+  ownHallLines(): readonly OfficialChatLine[] {
+    return this.hall.ownLines(this.wallClock());
   }
 
   connect(connection: Connection): ClientHandle {
@@ -726,7 +733,7 @@ export class Relay {
         const now = this.now();
         if (!client.chatAllowance.take(now)) return { code: 'retryTooSoon' };
         const line = this.hall.say(client.nick, message.text, this.wallClock(), client.flag);
-        this.sayInHall([line]);
+        this.sayInHall([shown(line)]);
         this.hallSaid(line);
         return null;
       }

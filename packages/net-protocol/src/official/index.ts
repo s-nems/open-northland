@@ -4,6 +4,7 @@ export * from './link.js';
 export {
   parseMatchResult,
   parseMatchStart,
+  parseOfficialChatLine,
   parseOfficialKey,
   parseOfficialSettings,
   parseResultAnswer,

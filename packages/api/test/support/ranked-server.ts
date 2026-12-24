@@ -50,8 +50,6 @@ export interface Tampering {
 /** A relay as the operator runs one: it signs what it sends. */
 export class FakeRelay {
   private readonly keys = generateKeyPairSync('ed25519');
-  /** Lines of its own hall sent so far. */
-  private said = 0;
 
   constructor(
     readonly id: 'eu' | 'na',
@@ -101,17 +99,7 @@ export class FakeRelay {
   }
 
   sync(body: Partial<OfficialSyncRequest> = {}): Promise<LinkAnswer> {
-    const { chat = [], seq = this.said } = body;
-    this.said = seq + chat.length;
-    const full: OfficialSyncRequest = {
-      boot: `${this.id}-run`,
-      rooms: [],
-      cursor: null,
-      live: [],
-      ...body,
-      chat,
-      seq,
-    };
+    const full: OfficialSyncRequest = { rooms: [], chat: [], cursor: null, live: [], ...body };
     return this.json('POST', OFFICIAL_ROUTES.sync, full);
   }
 

@@ -42,22 +42,24 @@ export interface OfficialRoom extends RoomSummary {
   readonly ranked: RankedRoomSummary;
 }
 
+/** A hall line on its way between the relays. */
+export interface OfficialChatLine extends Omit<HallChatLine, 'relay'> {
+  /** Tells the line from every other its relay has said, over the relay's restarts too. */
+  readonly id: string;
+}
+
 /** A hall line said on another official relay. */
-export interface RemoteChatLine extends HallChatLine {
+export interface RemoteChatLine extends OfficialChatLine {
   readonly relay: string;
 }
 
 /** The relay's word every few seconds: what goes on there, and how much of the others it has heard. */
 export interface OfficialSyncRequest {
-  /** A random id of this run of the relay. */
-  readonly boot: string;
   /** All its ranked rooms; the server forgets those left out. */
   readonly rooms: readonly OfficialRoom[];
-  /** Lines said in its own hall that no answered sync brought yet, the oldest first. */
-  readonly chat: readonly HallChatLine[];
-  /** The number of the first line of `chat`, counting this run's lines from 0. The server skips what it
-   *  has, so an unanswered sync is sent again as it was. */
-  readonly seq: number;
+  /** Lines said in its own hall that no answered sync brought to this run of the server, the oldest first.
+   *  The server skips those it has, so an unanswered sync is sent again as it was. */
+  readonly chat: readonly OfficialChatLine[];
   /** The last answer's; null before the first, which asks for every line kept. */
   readonly cursor: string | null;
   /** The started matches it still plays or has the result of to deliver, from their `start` on. One missing
@@ -73,8 +75,11 @@ export interface OfficialSyncAnswer {
   readonly ticketKey: string;
   /** The ranked rooms of the other relays. */
   readonly rooms: readonly RemoteRoom[];
-  /** Lines said on the other relays since `cursor`, the oldest first. */
+  /** Lines of the other relays the server heard since `cursor`, the oldest first. */
   readonly chat: readonly RemoteChatLine[];
+  /** A random id of this run of the server, which keeps the lines in memory alone: to a new one a relay
+   *  brings every line of its own that it still has. */
+  readonly run: string;
   readonly cursor: string;
 }
 

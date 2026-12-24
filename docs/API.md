@@ -679,12 +679,13 @@ API_RANKED_RELAYS="eu=eu,wss://eu.example.org,<key>;na=na,wss://na.example.org,<
   WebSocket address players join it at, and the key it logs at every start. The address is what tells the relay from
   one that only claims its name, so it has to be the one the game connects to (`network/server/regions.ts` in the app), and
   `wss://` but for a relay on this machine.
-- A relay takes up to 3000 calls in 10 minutes and adds up to 120 hall lines a minute. Everybody else hears the same
+- A relay takes up to 3000 calls in 10 minutes and adds up to 320 hall lines a minute: 120 new ones and the 200 it
+  may have kept, which it brings again after a restart of the server. Everybody else hears the same
   `relayRefused`, before a byte of a body is read. `relay refused` in the log names a listed relay with a wrong key
   or a clock off by over a minute.
 - A match that begins after the ban or the deletion of one of its accounts is not taken, nor one a relay tells of over
   30 days after its start: the relay ends both unrated. So a relay with a stolen key cannot reach seasons long past.
-- The hall's last 200 lines and the relays' rooms are in memory only.
+- The hall's last 200 lines and the relays' rooms are in memory only. After a restart the relays bring them again.
 - `<ON_API_DB_DIR>/ranked-ticket-key.pem` signs the tickets. The server makes it on its first start, readable by its
   own user alone. Whoever has it can play as any account: delete the file, or put another Ed25519 key (PKCS #8 PEM) in its
   place, and restart. The relays learn the new key within seconds, and only tickets under way are lost.

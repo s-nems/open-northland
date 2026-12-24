@@ -1,4 +1,4 @@
-import { type HallChatLine, PROTOCOL_VERSION, type RemoteRoom } from '@open-northland/net-protocol';
+import { type OfficialChatLine, PROTOCOL_VERSION, type RemoteRoom } from '@open-northland/net-protocol';
 import { describe, expect, it } from 'vitest';
 import { HALL_CHAT_BURST } from '../../../src/relay/hall/hall.js';
 import { HALL_RECORD_VERSION } from '../../../src/relay/hall/record.js';
@@ -149,23 +149,26 @@ describe('relay hall', () => {
   });
 
   it('shares its chat with the other relays, each line told once and on its own relay limited', () => {
-    const said: HallChatLine[] = [];
+    const said: OfficialChatLine[] = [];
     const s = stage(true, undefined, { hallSaid: (line) => said.push(line) });
     const a = s.introduce(TOKEN_A, 'Ania');
     s.advance(1);
     const heard = Array.from({ length: 2 * HALL_CHAT_BURST }, (_, i) => ({
+      id: `l${i}`,
       from: 'Mei',
       text: `${i}`,
       at: STAGE_EPOCH_MS,
       relay: 'ap',
     }));
     s.relay.hearHall(heard);
-    expect(a.of('hallChat')).toEqual(heard.map((line) => ({ kind: 'hallChat', ...line })));
+    s.relay.hearHall(heard);
+    expect(a.of('hallChat')).toEqual(heard.map(({ id: _, ...line }) => ({ kind: 'hallChat', ...line })));
     a.send({ kind: 'hallChat', text: 'hej' });
-    expect(said).toEqual([{ from: 'Ania', text: 'hej', at: STAGE_EPOCH_MS + 1 }]);
+    expect(said).toEqual([{ id: expect.any(String), from: 'Ania', text: 'hej', at: STAGE_EPOCH_MS + 1 }]);
+    expect(s.relay.ownHallLines()).toEqual(said);
 
     s.relay.hearHall([
-      { from: 'Mei', text: 'wczoraj', at: STAGE_EPOCH_MS - SEEN_AFTER_MS * 100, relay: 'ap' },
+      { id: 'old', from: 'Mei', text: 'wczoraj', at: STAGE_EPOCH_MS - SEEN_AFTER_MS * 100, relay: 'ap' },
     ]);
     s.advance(HALL_ARRIVAL_MS);
     expect(a.last('hallChatHistory')).toMatchObject({ replaces: true, lines: { length: heard.length + 2 } });
@@ -229,7 +232,7 @@ describe('relay hall', () => {
     let changes = 0;
     const kept = {
       version: HALL_RECORD_VERSION,
-      chat: [{ from: 'Celina', text: 'dobranoc', at: STAGE_EPOCH_MS - 1000 }],
+      chat: [{ id: 'l1', from: 'Celina', text: 'dobranoc', at: STAGE_EPOCH_MS - 1000 }],
       seen: [{ nick: 'Celina', at: STAGE_EPOCH_MS - 1000 }],
     } as const;
     const s = stage(true, undefined, { hall: kept, hallChanged: () => changes++ });
@@ -241,7 +244,9 @@ describe('relay hall', () => {
     const a = s.introduce(TOKEN_A, 'Ania');
     s.advance(HALL_ARRIVAL_MS);
     expect(changes).toBe(1);
-    expect(a.last('hallChatHistory')?.lines).toEqual(kept.chat);
+    expect(a.last('hallChatHistory')?.lines).toEqual([
+      { from: 'Celina', text: 'dobranoc', at: STAGE_EPOCH_MS - 1000 },
+    ]);
     expect(a.last('presence')?.recent).toEqual([
       { nick: 'Bartek', at: STAGE_EPOCH_MS + SEEN_AFTER_MS },
       { nick: 'Celina', at: STAGE_EPOCH_MS - 1000 },

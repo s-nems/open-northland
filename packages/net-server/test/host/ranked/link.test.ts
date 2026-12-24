@@ -132,13 +132,18 @@ describe('an official relay', () => {
     const c = s.introduce(TOKEN_C, 'Celina');
     s.advance(HALL_ARRIVAL_MS);
     c.send({ kind: 'hallChat', text: 'hej' });
-    await until(() => expect(server.syncs.at(-1)?.seq).toBe(1));
-    expect(server.syncs.flatMap(({ chat }) => chat.map(({ text }) => text))).toEqual(['hej']);
+    const told = () => server.syncs.flatMap(({ chat }) => chat.map(({ text }) => text));
+    await until(() => expect(told()).toEqual(['hej']));
+    // A server that started again gets it once more, and no other relay a second line of it.
+    server.sync = { ...server.sync, run: 'run-2' };
+    await until(() => expect(told()).toEqual(['hej', 'hej']));
+    const ids = server.syncs.flatMap(({ chat }) => chat.map(({ id }) => id));
+    expect(new Set(ids).size).toBe(1);
     const room = server.syncs.at(-1)?.rooms[0] as OfficialRoom;
     server.sync = {
       ...server.sync,
       rooms: [{ relay: 'ap', url: 'wss://ap.example.org/', room }],
-      chat: [{ from: 'Mei', text: 'hello', at: STAGE_EPOCH_MS + s.now(), relay: 'ap' }],
+      chat: [{ id: 'l1', from: 'Mei', text: 'hello', at: STAGE_EPOCH_MS + s.now(), relay: 'ap' }],
     };
     await until(() => expect(c.last('hallChat')).toMatchObject({ from: 'Mei', relay: 'ap' }));
     await until(() => expect(c.last('rooms')?.remote?.map(({ relay }) => relay)).toEqual(['ap']));

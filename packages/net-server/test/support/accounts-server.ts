@@ -47,6 +47,7 @@ export class AccountsServer {
     season: { id: 1, name: 'First' },
     rooms: [],
     chat: [],
+    run: 'run-1',
     cursor: 'c0',
   };
   /** How every account stands. */

@@ -40,12 +40,10 @@ const room: OfficialRoom = {
   playedMs: null,
   ranked: { choice: { kind: 'map', mapId: 'first' }, mapId: 'first', rating: 1500, account: ANN },
 };
-const line = { from: 'Ann', flag: 'PL', text: 'anyone?', at: TIME };
+const line = { id: 'l1', from: 'Ann', flag: 'PL', text: 'anyone?', at: TIME };
 const syncRequest: OfficialSyncRequest = {
-  boot: 'boot-1',
   rooms: [room],
   chat: [line],
-  seq: 4,
   cursor: 'b1:7',
   live: ['m1'],
 };
@@ -63,6 +61,7 @@ const syncAnswer: OfficialSyncAnswer = {
   ticketKey: 'A'.repeat(43),
   rooms: [{ relay: 'na', url: 'wss://na.example', room }],
   chat: [{ ...line, relay: 'na' }],
+  run: 'run-1',
   cursor: 'b1:8',
 };
 const start: OfficialMatchStart = {
@@ -142,7 +141,10 @@ describe('the official link', () => {
       [parseSyncRequest, { ...syncRequest, chat: Array(MAX_SYNC_CHAT_LINES + 1).fill(line) }],
       [parseSyncRequest, { ...syncRequest, chat: [{ ...line, text: 'two\nlines' }] }],
       [parseSyncRequest, { ...syncRequest, live: ['../m1'] }],
-      [parseSyncRequest, { ...syncRequest, seq: -1 }],
+      [parseSyncRequest, { ...syncRequest, chat: [{ ...line, id: 'l 1' }] }],
+      [parseSyncRequest, { ...syncRequest, chat: [{ from: 'Ann', text: 'no id', at: TIME }] }],
+      [parseSyncAnswer, { ...syncAnswer, chat: [line] }],
+      [parseSyncAnswer, { ...syncAnswer, run: '' }],
       [parseSyncAnswer, { ...syncAnswer, ticketKey: 'short' }],
       [parseSyncAnswer, { ...syncAnswer, settings: { ...syncAnswer.settings, pool: [] } }],
       [parseStakesRequest, { accounts: [ANN, ANN] }],

@@ -35,6 +35,7 @@ import {
   MAX_SYNC_CHAT_LINES,
   MAX_SYNC_CURSOR_LENGTH,
   type OfficialChange,
+  type OfficialChatLine,
   type OfficialMap,
   type OfficialMatchPlayer,
   type OfficialMatchResult,
@@ -67,12 +68,8 @@ export function parseOfficialKey(value: unknown, at: string): string {
 export function parseSyncRequest(value: unknown): OfficialSyncRequest {
   const raw = asRecord(value, 'sync');
   return {
-    boot: parseRankedId(raw.boot, 'sync.boot'),
     rooms: list(raw.rooms, 'sync.rooms', MAX_OFFICIAL_ROOMS, parseOfficialRoom),
-    chat: list(raw.chat, 'sync.chat', MAX_SYNC_CHAT_LINES, (line, at) =>
-      parseHallChatLine(asRecord(line, at), at),
-    ),
-    seq: asCount(raw.seq, 'sync.seq'),
+    chat: list(raw.chat, 'sync.chat', MAX_SYNC_CHAT_LINES, parseOfficialChatLine),
     cursor: raw.cursor === null ? null : parseCursor(raw.cursor, 'sync.cursor'),
     live: list(raw.live, 'sync.live', MAX_LIVE_MATCHES, parseRankedId),
   };
@@ -85,10 +82,11 @@ export function parseSyncAnswer(value: unknown): OfficialSyncAnswer {
     season: raw.season === null ? null : parseSeason(raw.season, 'sync.season'),
     ticketKey: parseOfficialKey(raw.ticketKey, 'sync.ticketKey'),
     rooms: list(raw.rooms, 'sync.rooms', MAX_REMOTE_ROOMS, parseRemoteRoom),
-    chat: list(raw.chat, 'sync.chat', MAX_HALL_CHAT_LINES, (entry, at) => {
-      const line = asRecord(entry, at);
-      return { ...parseHallChatLine(line, at), relay: parseRelayId(line.relay, `${at}.relay`) };
-    }),
+    chat: list(raw.chat, 'sync.chat', MAX_HALL_CHAT_LINES, (entry, at) => ({
+      ...parseOfficialChatLine(entry, at),
+      relay: parseRelayId(asRecord(entry, at).relay, `${at}.relay`),
+    })),
+    run: parseRankedId(raw.run, 'sync.run'),
     cursor: parseCursor(raw.cursor, 'sync.cursor'),
   };
 }
@@ -144,6 +142,13 @@ export function parseResultAnswer(value: unknown): OfficialResultAnswer {
     state: asOneOf(raw.state, RESULT_STATES, 'result.state'),
     changes: list(raw.changes, 'result.changes', RANKED_PLAYERS, parseChange),
   };
+}
+
+/** Also the relay's own reader of the lines it kept. */
+export function parseOfficialChatLine(value: unknown, at: string): OfficialChatLine {
+  const raw = asRecord(value, at);
+  const { relay: _relay, ...line } = parseHallChatLine(raw, at);
+  return { id: parseRankedId(raw.id, `${at}.id`), ...line };
 }
 
 function parseOfficialRoom(value: unknown, at: string): OfficialRoom {

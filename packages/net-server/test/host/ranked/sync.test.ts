@@ -1,5 +1,5 @@
 import type {
-  HallChatLine,
+  OfficialChatLine,
   OfficialRoom,
   OfficialSyncAnswer,
   OfficialSyncRequest,
@@ -26,7 +26,7 @@ const room = (id: string): OfficialRoom => ({
   playedMs: null,
   ranked: { choice: { kind: 'random' }, mapId: null, rating: 1500, account: 'ania' },
 });
-const line = (text: string): HallChatLine => ({ from: 'Ania', text, at: 1 });
+const line = (text: string): OfficialChatLine => ({ id: text, from: 'Ania', text, at: 1 });
 
 describe('the sync with the accounts server', () => {
   const relay = {
@@ -38,10 +38,12 @@ describe('the sync with the accounts server', () => {
       relay.shown = rooms;
     },
     rankedPointsMoved: () => undefined,
-    heard: [] as HallChatLine[],
-    hearHall: (lines: readonly HallChatLine[]) => {
+    heard: [] as OfficialChatLine[],
+    hearHall: (lines: readonly OfficialChatLine[]) => {
       relay.heard.push(...lines);
     },
+    own: [] as OfficialChatLine[],
+    ownHallLines: () => relay.own,
   };
   let requests: OfficialSyncRequest[];
   let answer: OfficialSyncAnswer | null;
@@ -51,7 +53,7 @@ describe('the sync with the accounts server', () => {
   const events: string[] = [];
 
   beforeEach(() => {
-    Object.assign(relay, { hallOccupied: false, rooms: [], shown: [], heard: [] });
+    Object.assign(relay, { hallOccupied: false, rooms: [], shown: [], heard: [], own: [] });
     requests = [];
     answer = {
       settings: RANKED_SETTINGS,
@@ -59,6 +61,7 @@ describe('the sync with the accounts server', () => {
       ticketKey: TICKET_KEY,
       rooms: [],
       chat: [],
+      run: 'run-1',
       cursor: 'c1',
     };
     back = 0;
@@ -162,21 +165,34 @@ describe('the sync with the accounts server', () => {
 
   it('brings every line said here once, those the server missed included', async () => {
     relay.hallOccupied = true;
+    const good = answer;
     await pass(1000);
     answer = null;
     sync.said(line('one'));
     await pass(SYNC_BUSY_MS);
-    expect(requests.at(-1)).toMatchObject({ seq: 0, cursor: 'c1', chat: [{ text: 'one' }], live: ['m1'] });
+    expect(requests.at(-1)).toMatchObject({ cursor: 'c1', chat: [{ text: 'one' }], live: ['m1'] });
     for (let i = 0; i < MAX_SYNC_CHAT_LINES; i++) sync.said(line(`${i}`));
-    answer = { settings: null, season: null, ticketKey: TICKET_KEY, rooms: [], chat: [], cursor: 'c2' };
+    answer = good && { ...good, cursor: 'c2' };
     await pass(SYNC_BUSY_MS);
-    expect(requests.at(-1)).toMatchObject({ seq: 0, chat: { length: MAX_SYNC_CHAT_LINES } });
+    expect(requests.at(-1)?.chat).toHaveLength(MAX_SYNC_CHAT_LINES);
+    expect(requests.at(-1)?.chat[0]?.text).toBe('one');
     await pass(SYNC_BUSY_MS);
-    expect(requests.at(-1)).toMatchObject({
-      seq: MAX_SYNC_CHAT_LINES,
-      cursor: 'c2',
-      chat: [{ text: `${MAX_SYNC_CHAT_LINES - 1}` }],
-    });
+    expect(requests.at(-1)).toMatchObject({ cursor: 'c2', chat: [{ text: `${MAX_SYNC_CHAT_LINES - 1}` }] });
+    await pass(SYNC_BUSY_MS);
+    expect(requests.at(-1)?.chat).toEqual([]);
+  });
+
+  it('brings all that the hall kept to a server that has just started, and once to each', async () => {
+    relay.hallOccupied = true;
+    relay.own = [line('kept'), line('also kept')];
+    const brought = () => requests.splice(0).flatMap(({ chat }) => chat.map(({ text }) => text));
+    await pass(3 * SYNC_BUSY_MS);
+    expect(brought()).toEqual(['kept', 'also kept']);
+    answer = answer && { ...answer, run: 'run-2' };
+    relay.own.push(line('new'));
+    sync.said(line('new'));
+    await pass(3 * SYNC_BUSY_MS);
+    expect(brought()).toEqual(['new', 'kept', 'also kept']);
   });
 
   it('sends and takes lines by the server’s clock, and shows them by its own', async () => {

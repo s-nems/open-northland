@@ -1,14 +1,17 @@
+import { randomUUID } from 'node:crypto';
 import {
   type HallChatLine,
   MAX_HALL_CHAT_LINES,
   MAX_PRESENCE_ENTRIES,
+  type OfficialChatLine,
   type OnlinePlayer,
   type PlayerFlag,
   type RecentPlayer,
+  type RemoteChatLine,
   type ServerMessage,
   withFlag,
 } from '@open-northland/net-protocol';
-import { HALL_RECORD_VERSION, type HallRecord } from './record.js';
+import { HALL_RECORD_VERSION, type HallRecord, type KeptLine } from './record.js';
 
 const MS_PER_DAY = 24 * 60 * 60 * 1000;
 /** How long a line of the relay's chat stays, besides the `MAX_HALL_CHAT_LINES` cap. */
@@ -30,7 +33,7 @@ type PresenceMessage = Extract<ServerMessage, { kind: 'presence' }>;
  * the host there is something new to keep.
  */
 export class Hall {
-  private lines: HallChatLine[];
+  private lines: KeptLine[];
   /** Lines said since the hall began, kept ones included: the count a listener has heard up to. It skips
    *  ahead when lines went between those a listener heard. */
   said: number;
@@ -47,8 +50,8 @@ export class Hall {
     for (const { nick, at } of seen) this.seen.set(nick, at);
   }
 
-  say(from: string, text: string, at: number, flag?: PlayerFlag): HallChatLine {
-    const line = { from, ...withFlag(flag), text, at };
+  say(from: string, text: string, at: number, flag?: PlayerFlag): OfficialChatLine {
+    const line = { id: randomUUID(), from, ...withFlag(flag), text, at };
     this.lines.push(line);
     if (this.lines.length > MAX_HALL_CHAT_LINES) this.lines.shift();
     this.said++;
@@ -56,20 +59,30 @@ export class Hall {
     return line;
   }
 
-  /** Take lines said on the other official relays, oldest first. True when they follow what was said here;
-   *  after a restart or an outage they may be older, and go to where they belong: then no listener's chat
-   *  is good any more, and `history` gives each the whole of it. */
-  hear(lines: readonly HallChatLine[]): boolean {
+  /** Take lines said on the other official relays, oldest first. Returns the new ones when they follow what
+   *  was said here. After a restart or an outage they may be older, and go to where they belong: null then,
+   *  as no listener's chat is good any more, and `history` gives each the whole of it. */
+  hear(lines: readonly RemoteChatLine[]): readonly HallChatLine[] | null {
+    const known = new Set(this.lines.map(keyOf));
+    const fresh = lines.filter((line) => !known.has(keyOf(line)));
+    if (fresh.length === 0) return [];
     const newest = this.lines.at(-1)?.at ?? 0;
-    const follow = lines.every(({ at }) => at >= newest - LATE_LINE_MS);
-    this.lines.push(...lines);
-    this.said += lines.length;
+    const follow = fresh.every(({ at }) => at >= newest - LATE_LINE_MS);
+    this.lines.push(...fresh);
+    this.said += fresh.length;
     if (!follow) {
       this.lines.sort((a, b) => a.at - b.at);
       this.said += MAX_HALL_CHAT_LINES;
     }
     this.lines = this.lines.slice(-MAX_HALL_CHAT_LINES);
-    return follow;
+    this.changed();
+    return follow ? fresh.map(shown) : null;
+  }
+
+  /** The kept lines said here, for the other relays. */
+  ownLines(now: number): readonly OfficialChatLine[] {
+    this.forgetChat(now);
+    return this.lines.filter(({ relay }) => relay === undefined);
   }
 
   /** Every kept line, or with `heard` (a `said` count) only the kept ones said after it. */
@@ -78,8 +91,8 @@ export class Hall {
     const first = this.said - this.lines.length;
     // A listener that missed lines no longer kept gets the whole chat, so no gap stays on its screen.
     if (heard === null || heard < first)
-      return { kind: 'hallChatHistory', lines: [...this.lines], replaces: true };
-    return { kind: 'hallChatHistory', lines: this.lines.slice(heard - first), replaces: false };
+      return { kind: 'hallChatHistory', lines: this.lines.map(shown), replaces: true };
+    return { kind: 'hallChatHistory', lines: this.lines.slice(heard - first).map(shown), replaces: false };
   }
 
   /** `nick` arrived or left at `at`. */
@@ -117,11 +130,7 @@ export class Hall {
     this.forgetSeen(now);
     return {
       version: HALL_RECORD_VERSION,
-      // Flags are left out, so the record keeps its layout; a restart forgets them. The lines of other
-      // relays come again from the accounts server.
-      chat: this.lines
-        .filter(({ relay }) => relay === undefined)
-        .map(({ from, text, at }) => ({ from, text, at })),
+      chat: [...this.lines],
       seen: [...this.seen].map(([nick, at]) => ({ nick, at })),
     };
   }
@@ -137,4 +146,14 @@ export class Hall {
       this.seen.delete(nick);
     }
   }
+}
+
+/** Relays name their lines each for itself. */
+function keyOf({ relay, id }: KeptLine): string {
+  return `${relay ?? ''} ${id}`;
+}
+
+/** The line as clients get it. */
+export function shown({ from, flag, text, at, relay }: KeptLine): HallChatLine {
+  return { from, ...withFlag(flag), text, at, ...(relay === undefined ? {} : { relay }) };
 }
