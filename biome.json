@@ -151,6 +151,7 @@
         "packages/world/src/**",
         "!packages/world/src/game/**",
         "!packages/world/src/session/inline-host.ts",
+        "!packages/world/src/session/recording/run.ts",
         "!packages/world/src/session/worker/serve.ts",
         "!packages/world/src/session/worker/net-world-port.ts",
         "!packages/world/src/session/worker/facts.ts",
