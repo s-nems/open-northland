@@ -1,4 +1,4 @@
-import { mkdirSync } from 'node:fs';
+import { chmodSync, closeSync, mkdirSync, openSync, statSync } from 'node:fs';
 import { dirname } from 'node:path';
 import { DatabaseSync, type SQLInputValue, type StatementSync } from 'node:sqlite';
 import { type Migration, migrate } from './migrations.js';
@@ -7,6 +7,9 @@ export const DATABASE_FILE = 'api.sqlite';
 export const MEMORY_DATABASE = ':memory:';
 /** Only the server's own user may list the directory: the file holds password hashes. */
 const PRIVATE_DIR = 0o700;
+/** Or read it, whatever directory it lies in. */
+const PRIVATE_FILE = 0o600;
+const PERMISSIONS = 0o777;
 /** How long a write waits for another process, such as an operator command. The whole server waits with
  *  it, so such a command keeps its transactions short. */
 const BUSY_TIMEOUT_MS = 5000;
@@ -87,7 +90,10 @@ export interface OpenedDatabase {
 
 /** Opens the database at `path`, made with its directory when missing, and migrates it. */
 export function openDatabase(path: string, migrations?: readonly Migration[]): OpenedDatabase {
-  if (path !== MEMORY_DATABASE) mkdirSync(dirname(path), { recursive: true, mode: PRIVATE_DIR });
+  if (path !== MEMORY_DATABASE) {
+    mkdirSync(dirname(path), { recursive: true, mode: PRIVATE_DIR });
+    keepPrivate(path);
+  }
   const db = new DatabaseSync(path);
   try {
     db.exec(`PRAGMA busy_timeout = ${BUSY_TIMEOUT_MS}`);
@@ -101,5 +107,15 @@ export function openDatabase(path: string, migrations?: readonly Migration[]): O
   } catch (error) {
     db.close();
     throw error;
+  }
+}
+
+/** Makes the database file, when missing, and takes it out of everybody else's reach. SQLite gives the log and
+ *  its index the mode the database has when they are made, so this comes before the log is switched on. */
+function keepPrivate(path: string): void {
+  closeSync(openSync(path, 'a', PRIVATE_FILE));
+  for (const file of [path, `${path}-wal`, `${path}-shm`]) {
+    const stats = statSync(file, { throwIfNoEntry: false });
+    if (stats !== undefined && (stats.mode & PERMISSIONS) !== PRIVATE_FILE) chmodSync(file, PRIVATE_FILE);
   }
 }

@@ -1,6 +1,6 @@
-import { mkdtemp, readFile, rm } from 'node:fs/promises';
+import { chmod, mkdtemp, readFile, rm, stat } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import { DATABASE_FILE, type Database, MEMORY_DATABASE, openDatabase } from '../../src/db/database.js';
 
@@ -60,6 +60,27 @@ describe('openDatabase', () => {
     });
     expect(texts(operator, 'notes')).toEqual(['operator', 'server']);
   });
+
+  // Windows keeps no such modes.
+  it.skipIf(process.platform === 'win32')(
+    'keeps the file and what lies beside it to its own user, in a directory open to all',
+    async () => {
+      const path = join(dirname(dirname(await file())), DATABASE_FILE);
+      await chmod(dirname(path), 0o755);
+      const modes = () =>
+        Promise.all(
+          [path, `${path}-wal`, `${path}-shm`].map(async (each) =>
+            ((await stat(each)).mode & 0o777).toString(8),
+          ),
+        );
+      const made = openDatabase(path, [NOTES]).database;
+      expect(await modes()).toEqual(['600', '600', '600']);
+      made.close();
+      await chmod(path, 0o644);
+      track(openDatabase(path, [NOTES]).database);
+      expect(await modes()).toEqual(['600', '600', '600']);
+    },
+  );
 
   it('leaves nothing of a deleted row in the file after a checkpoint', async () => {
     const path = await file();
