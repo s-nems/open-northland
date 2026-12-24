@@ -17,11 +17,15 @@ const mocks = vi.hoisted(() => ({
   present: vi.fn(),
   mountHud: vi.fn(),
   returnToRoom: vi.fn(async (_connection: unknown, _teardown: () => void) => undefined),
+  returnToHall: vi.fn(async (_connection: unknown, _teardown: (link: 'keep' | 'leave') => void) => undefined),
   showResult: vi.fn(),
 }));
 // The handles here are bare ids, which carry no title to read.
 vi.mock('../../../src/entries/main-menu/network/model.js', () => ({ worldTitle: () => 'Forest' }));
-vi.mock('../../../src/net/room-return.js', () => ({ returnToRoom: mocks.returnToRoom }));
+vi.mock('../../../src/net/room-return.js', () => ({
+  returnToRoom: mocks.returnToRoom,
+  returnToHall: mocks.returnToHall,
+}));
 vi.mock('../../../src/entries/relay/ranked-result.js', () => ({ showRankedResult: mocks.showResult }));
 vi.mock('../../../src/launch.js', async () => ({
   swapToEntry: (await import('../../support/swap-to-entry.js')).swapToEntry,
@@ -36,6 +40,7 @@ vi.mock('../../../src/entries/relay/net-hud.js', () => ({ mountNetHud: mocks.mou
 beforeEach(() => {
   swapToEntry.mockClear();
   mocks.returnToRoom.mockClear();
+  mocks.returnToHall.mockClear();
   mocks.showResult.mockClear();
   window.sessionStorage.clear();
   document.body.replaceChildren();
@@ -416,13 +421,24 @@ describe('a ranked match over', () => {
     expect(game.dispose).not.toHaveBeenCalled();
   });
 
-  it('stays out of the rematch’s room once the player is on the way to the menu', async () => {
-    swapToEntry.mockResolvedValueOnce(undefined);
+  it('stays out of the rematch’s room once the player is on the way to the hall', async () => {
     const game = presentedGame(decided);
     await game.start();
     game.presented.returnToMenu?.();
+    expect(swapToEntry).not.toHaveBeenCalled();
+    expect(mocks.returnToHall).toHaveBeenCalledOnce();
     game.relay({ kind: 'room', room: { id: 'room2' } } as ServerMessage);
     expect(mocks.returnToRoom).not.toHaveBeenCalled();
+  });
+
+  it('halts nothing when the relay lets a player go who gave up while the opponent is away', async () => {
+    const game = presentedGame(rankedSession());
+    await game.start();
+    game.presented.returnToMenu?.();
+    game.relay({ kind: 'left' });
+    expect(game.dispose).not.toHaveBeenCalled();
+    mocks.returnToHall.mock.calls.at(-1)?.[1]('leave');
+    expect(game.dispose).toHaveBeenCalledExactlyOnceWith(true);
   });
 
   it('shows the result alone when the match was decided before its world stood', async () => {

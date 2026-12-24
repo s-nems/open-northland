@@ -41,6 +41,14 @@ describe('the ranking window', () => {
     expect(document.activeElement).toBe(opener);
   });
 
+  it('opens on a match as from the table, which the way back leads to', async () => {
+    const view = openWindow([{ kind: 'table' }, { kind: 'match', id: MATCH.id }], ranking);
+    const title = (): string => view.root.querySelector('h1')?.textContent ?? '';
+    await vi.waitFor(() => expect(title()).toBe('forest'));
+    view.button(`← ${copy.title}`).click();
+    expect(title()).toBe(copy.title);
+  });
+
   it('gives an Escape to the search text before it leads anywhere', async () => {
     const view = openWindow({ kind: 'table' }, ranking);
     const search = view.root.querySelector<HTMLInputElement>('input[type="search"]');

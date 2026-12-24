@@ -18,16 +18,21 @@ export interface RankingHost {
 
 /** The season's table and matches. */
 export function openRanking(host: RankingHost): RankingWindow {
-  return open(host, { kind: 'table' });
+  return open(host, [{ kind: 'table' }]);
 }
 
 /** The profile of the account with this id. */
 export function openProfile(account: string, host: RankingHost): RankingWindow {
-  return open(host, { kind: 'profile', account });
+  return open(host, [{ kind: 'profile', account }]);
 }
 
 export function openMatch(id: string, host: RankingHost): RankingWindow {
-  return open(host, { kind: 'match', id });
+  return open(host, [{ kind: 'match', id }]);
+}
+
+/** The match's page as it stands when opened from the season's table, which its way back leads to. */
+export function openMatchInRanking(id: string, host: RankingHost): RankingWindow {
+  return open(host, [{ kind: 'table' }, { kind: 'match', id }]);
 }
 
 /** The way in from a screen of the menu. */
@@ -38,11 +43,11 @@ export function rankingButton(host: RankingHost): HTMLButtonElement {
   return button;
 }
 
-function open({ launch }: RankingHost, place: RankingPlace): RankingWindow {
+function open({ launch }: RankingHost, places: readonly RankingPlace[]): RankingWindow {
   const { client, account } = pageApi();
   // Inside the menu the window leaves with it; over a game it stands on the page.
   const parent = document.querySelector<HTMLElement>('body > .main-menu') ?? document.body;
-  return openRankingWindow(parent, place, {
+  return openRankingWindow(parent, places, {
     api: new RankedApi(client),
     viewer: viewerOf(account),
     maps: listedMaps(),

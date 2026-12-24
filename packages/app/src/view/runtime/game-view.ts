@@ -568,6 +568,7 @@ export async function startGameView(deps: GameViewDeps): Promise<GameViewHandle>
     restartSubMission: deps.restartSubMission,
     enter: createEntryExit({ teardown: teardownWorld, swap: deps.swapEntry }),
     onReturnToMenu: deps.onReturnToMenu,
+    replayedMatch: deps.replayedMatch?.id,
     destroy,
   });
 
@@ -1162,7 +1163,7 @@ export async function startGameView(deps: GameViewDeps): Promise<GameViewHandle>
       tick: () => host.tick,
       outcome: (seat) =>
         rankedMatch?.outcomeOf(seat) ?? replayedEnding?.outcomeOf(seat) ?? host.matchOutcome(seat),
-      ended: () => replayedEnding !== undefined,
+      ended: () => replayedEnding !== undefined || rankedMatch?.decided() === true,
       ranking: () => host.matchRanking(),
       defeats,
       seatName,

@@ -29,7 +29,7 @@ import {
   relayFailureText,
   worldFailureTitle,
 } from '../../net/relay-reason.js';
-import { returnToRoom } from '../../net/room-return.js';
+import { returnToHall, returnToRoom } from '../../net/room-return.js';
 import { networkSaveSession } from '../../net/save-session.js';
 import type { NetSignalSource } from '../../view/map-ping/pings.js';
 import type { NetReadout } from '../../view/net/readout.js';
@@ -170,9 +170,17 @@ export function renderNetworkGame(
     dismissPlaque();
     dismissBootProgress();
   }
-  /** The player's own way out: the only one that gives the seat up. */
+  /** The player's own way out: the only one that gives the seat up. A ranked match leads back to the hall. */
   function returnToMenu(): void {
-    leaveFor(menuSearch());
+    if (!ranked) {
+      leaveFor(menuSearch());
+      return;
+    }
+    leaving = true;
+    void returnToHall(connection, (link) => {
+      dispose(link);
+      kept?.set(null);
+    }).catch((error: unknown) => fail(error));
   }
   function leaveFor(search: string): void {
     leaving = true;
@@ -259,7 +267,7 @@ export function renderNetworkGame(
       return;
     }
     rankedStart?.observe(event.message);
-    if (event.message.kind === 'left' && resultStands()) return;
+    if (event.message.kind === 'left' && (leaving || resultStands())) return;
     if (event.message.kind === 'rankedDecided' && endsThisMatch(client, event.message.matchId)) {
       // The relay serves a decided match to nobody, so a world still loading never runs and a copy on its
       // way never comes.

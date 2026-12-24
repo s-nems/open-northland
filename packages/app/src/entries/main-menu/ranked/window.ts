@@ -23,11 +23,12 @@ let windows = 0;
 
 /**
  * The ranking as one window over whatever opened it: the menu, a room, whose seat stays taken, or a
- * finished game. A page opened from another stands over it, and the way back finds it as it was.
+ * finished game. A page opened from another stands over it, and the way back finds it as it was. It opens
+ * on the last of `places`, as if each were opened from the one before.
  */
 export function openRankingWindow(
   parent: HTMLElement,
-  place: RankingPlace,
+  places: readonly RankingPlace[],
   outside: Omit<RankingContext, 'go' | 'closed'>,
 ): RankingWindow {
   const copy = messages().ranking;
@@ -131,6 +132,6 @@ export function openRankingWindow(
 
   parent.append(dialog);
   dialog.showModal();
-  go(place);
+  for (const place of places) go(place);
   return { close: () => dialog.close() };
 }

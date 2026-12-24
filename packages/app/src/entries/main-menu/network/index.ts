@@ -878,6 +878,7 @@ export function networkScreen(
     const view = next.client.room;
     if (view === null) {
       hall.showRooms();
+      hall.showPresence();
       hall.showChat();
       sync();
       return;

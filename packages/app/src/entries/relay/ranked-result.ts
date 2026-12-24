@@ -2,13 +2,11 @@ import { mountMenuBackdrop } from '@open-northland/client-shell/boot/menu-backdr
 import { dismissBootProgress } from '@open-northland/client-shell/boot/progress';
 import { releaseDocument } from '@open-northland/client-shell/page/navigation-guard';
 import { diag } from '@open-northland/platform/log';
-import { menuSearch } from '@open-northland/platform/url-params';
 import { createHudPlane } from '@open-northland/ui/root';
 import { createMatchResultOverlay } from '../../hud/dom/match-result.js';
 import { rankedResultSource } from '../../hud/dom/ranked/result.js';
-import { swapToEntry } from '../../launch.js';
 import type { NetworkConnection } from '../../net/connection.js';
-import { returnToRoom } from '../../net/room-return.js';
+import { returnToHall, returnToRoom } from '../../net/room-return.js';
 import { menuHudScale } from '../main-menu/hud-scale.js';
 import { rankedResultActions } from './ranked-match.js';
 
@@ -52,9 +50,9 @@ export function showRankedResult(connection: NetworkConnection): void {
     worldBehind: false,
     onQuit: () => {
       leaving = true;
-      swapToEntry(menuSearch(), () => {
+      returnToHall(connection, (link) => {
         end();
-        connection.dispose(true);
+        if (link === 'leave') connection.dispose(true);
       }).catch((error: unknown) => {
         diag.warn('net', 'the menu did not open', { error: String(error) });
         leaving = false;

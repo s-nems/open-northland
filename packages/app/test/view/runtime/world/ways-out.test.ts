@@ -20,6 +20,7 @@ function ways(over: Partial<Deps> = {}) {
     restartSubMission: undefined,
     enter: (search) => trace.push(`enter ${search}`),
     onReturnToMenu: undefined,
+    replayedMatch: undefined,
     destroy: () => trace.push('destroy'),
     ...over,
   });
@@ -43,6 +44,19 @@ describe('createWaysOut', () => {
         campaign.id,
         null,
       ]);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it('leads from the recording of a ranked match to its page', async () => {
+    vi.stubGlobal('window', { location: { search: '?map=saga&lang=pol' } });
+    try {
+      const { waysOut, trace } = ways({ replayedMatch: 'm1' });
+      waysOut.toMenu();
+      await vi.waitFor(() => expect(trace.at(-1)).toContain('enter'), { interval: 1 });
+      const search = new URLSearchParams(trace.at(-1)?.replace('enter ', ''));
+      expect(Object.fromEntries(search)).toEqual({ lang: 'pol', menu: 'multiplayer', match: 'm1' });
     } finally {
       vi.unstubAllGlobals();
     }
