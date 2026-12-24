@@ -136,6 +136,9 @@ export function createPicker<Entry extends PickerEntry>(deps: PickerDeps<Entry>)
   ];
   const takes = (entry: Entry): boolean => filterTakes(filter, sectionOf(entry));
   const searching = (): boolean => search.input.value.trim() !== '';
+  /** Set while a chip chooses its first kind: the list opens at its top, though taking the kind up
+   *  reveals it. */
+  let opening = false;
   /** The author pressed the chip of `next`. */
   const choose = (next: ObjectFilter): void => {
     filter = next;
@@ -149,8 +152,14 @@ export function createPicker<Entry extends PickerEntry>(deps: PickerDeps<Entry>)
     const held = chosen !== null && filterTakes(next, sectionOf(chosen));
     // Everything holds whatever is chosen; a department or a section arms its first kind otherwise.
     const first = next === 'all' ? undefined : picker.firstOf(next);
-    if (first !== undefined && !held) deps.onChoose(first, false);
-    else draw();
+    if (first !== undefined && !held) {
+      opening = true;
+      try {
+        deps.onChoose(first, false);
+      } finally {
+        opening = false;
+      }
+    } else draw();
     // The list opens on the armed entry where it shows it, else at its top, where it was scrolled above.
     if (held && chosen !== null) picker.reveal(chosen);
   };
@@ -325,6 +334,7 @@ export function createPicker<Entry extends PickerEntry>(deps: PickerDeps<Entry>)
       return !known;
     },
     reveal(entry) {
+      if (opening) return;
       // Search shows the entry, browsing its tile.
       tiles.reveal(entry);
       tiles.reveal(kinds.tileOf(entry));

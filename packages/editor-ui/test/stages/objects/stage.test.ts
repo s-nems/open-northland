@@ -66,6 +66,24 @@ describe('the Objects stage', () => {
     stage.dispose();
   });
 
+  it('opens the list of a chip at its top, not on the kind the chip chose', async () => {
+    const { stage } = await placingStage();
+    const list = stage.element.querySelector<HTMLElement>('.editor-objects__catalogue');
+    if (list === null) throw new Error('no catalogue');
+    // As a browser does for a tile below the view.
+    const scrolled = 240;
+    const intoView = vi.spyOn(Element.prototype, 'scrollIntoView').mockImplementation(() => {
+      list.scrollTop = scrolled;
+    });
+    chooseChip(stage.element, 'Zwierzęta');
+    expect(list.scrollTop).toBe(0);
+    // Pressed again, the chip shows the kind chosen since.
+    chooseChip(stage.element, 'Zwierzęta');
+    expect(list.scrollTop).toBe(scrolled);
+    intoView.mockRestore();
+    stage.dispose();
+  });
+
   it('counts the map by section and finds a section’s objects one by one, in reading order', async () => {
     const { stage, seen } = await openObjectsStage();
     const foot = stage.element.querySelector('.editor-objects__foot');
