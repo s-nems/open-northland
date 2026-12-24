@@ -140,24 +140,31 @@ export interface LoadedMapObjects {
 }
 
 /**
- * Body + shadow frames of one state's bob-id list, resolved in one pass so the pair stays index-aligned
- * across the 0×0-frame drops; a pose without a silhouette holds `undefined`. Null when no body frame
- * survives.
+ * Body + shadow frames of one state's bob-id list, resolved in one pass so the pair stays index-aligned;
+ * a pose without a silhouette holds `undefined`. Null when no body frame has a picture. A 0×0 bob is
+ * dropped, or kept as a frame that draws nothing where the list loops: the swamps' authored lists are
+ * padded with them, read here as a pause. Such a loop is turned to start at its first picture, for
+ * readers of `frames[0]`.
  */
 export function pairedStateFrames(
   layer: Pick<SpriteLayer, 'atlas' | 'shadow'>,
   bobIds: readonly number[],
+  blanks: 'drop blanks' | 'keep pauses' = 'drop blanks',
 ): { frames: AtlasFrame[]; shadowFrames: (AtlasFrame | undefined)[] } | null {
+  const hasPicture = (frame: AtlasFrame | undefined): boolean =>
+    frame !== undefined && frame.width > 0 && frame.height > 0;
+  const first = bobIds.findIndex((bobId) => hasPicture(layer.atlas.frames.get(bobId)));
+  if (first < 0) return null;
   const frames: AtlasFrame[] = [];
   const shadowFrames: (AtlasFrame | undefined)[] = [];
-  for (const bobId of bobIds) {
+  for (const bobId of [...bobIds.slice(first), ...bobIds.slice(0, first)]) {
     const f = layer.atlas.frames.get(bobId);
-    if (f === undefined || f.width <= 0 || f.height <= 0) continue;
+    if (f === undefined || (blanks === 'drop blanks' && !hasPicture(f))) continue;
     frames.push(f);
     const s = layer.shadow?.atlas.frames.get(bobId);
-    shadowFrames.push(s !== undefined && s.width > 0 && s.height > 0 ? s : undefined);
+    shadowFrames.push(hasPicture(s) ? s : undefined);
   }
-  return frames.length === 0 ? null : { frames, shadowFrames };
+  return { frames, shadowFrames };
 }
 
 /** One object type as a placement draws it, at one of its states. */
@@ -267,10 +274,11 @@ export function mapObjectLoaders(
     const walkFootprint = fullStateBlockAreaCells(record.walkBlockAreas);
     const groundPass = drawsInGroundPass(record);
     return (record.frames ?? []).map((stateList) => {
-      const paired = pairedStateFrames(layer, stateList.bobIds);
+      const loops = loopsFrames(record);
+      const paired = pairedStateFrames(layer, stateList.bobIds, loops ? 'keep pauses' : 'drop blanks');
       if (paired === null) return null;
       const { frames, shadowFrames } = paired;
-      const animated = loopsFrames(record) && frames.length > 1;
+      const animated = loops && frames.length > 1;
       const count = animated || playsOnce ? frames.length : 1;
       const shadowSource = layer.shadow?.source;
       const hasShadow =

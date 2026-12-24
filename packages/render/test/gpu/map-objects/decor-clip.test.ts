@@ -56,6 +56,15 @@ describe('GPU-played decor', () => {
     for (const upload of uploads) expect(upload).not.toHaveBeenCalled();
   });
 
+  it('draws nothing for the ticks a loop pauses on a blank frame', () => {
+    const layer = new MapObjectLayer(new Container(), new TextureCache());
+    const blank: AtlasFrame = { ...FRAME_0, width: 0, height: 0 };
+    layer.set([loop(0, { frames: [FRAME_0, blank, FRAME_1], phase: 0 })]);
+    const mesh = bodyMesh(layer);
+    const drawn = [0, 1, 2, 3].map((tick) => drawnDecorQuad(mesh, 0, tick, false) !== null);
+    expect(drawn).toEqual([true, false, true, true]);
+  });
+
   it('freezes a quad on unwatched ground when the fog changes and plays it again once re-seen', () => {
     const layer = new MapObjectLayer(new Container(), new TextureCache());
     layer.set([shadedLoop(0), shadedLoop(400)]);
