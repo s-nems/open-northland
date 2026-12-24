@@ -68,6 +68,10 @@ describe('a player profile', () => {
     }));
     await vi.waitFor(() => expect(deleted.text('h1 .ranking-player')).toEqual([copy.deleted]));
     deleted.close();
+    const nobody = openWindow({ kind: 'profile', account: OGAR }, () => 404);
+    await vi.waitFor(() => expect(nobody.text('.ranking-notice h2')).toEqual([copy.failures.noPlayer]));
+    // Asking again would not help.
+    expect(nobody.root.querySelector('.ranking-notice button')).toBeNull();
   });
 });
 

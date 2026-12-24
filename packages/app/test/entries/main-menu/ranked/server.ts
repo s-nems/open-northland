@@ -99,8 +99,8 @@ export const PROFILE: RankedProfileAnswer = {
   ],
 };
 
-/** What the server says to a path under `/v1/ranked/`; null for no answer at all, a number for an empty
- *  answer of that status. */
+/** What the server says to a path under `/v1/ranked/`: null for no answer at all, 204 for done and 404 for
+ *  an id nobody has. */
 export type Says = (path: string, query: URLSearchParams, request: ApiRequest) => unknown;
 
 export interface Setting {
@@ -116,7 +116,8 @@ export function openWindow(place: RankingPlace, says: Says, { viewer = null, lau
     asked.push(`${path}${searchParams.size === 0 ? '' : `?${searchParams}`}`);
     const answer = says(path, searchParams, request);
     if (answer === null) throw new Error('no link');
-    if (typeof answer === 'number') return { status: answer };
+    if (answer === 404) return { status: 404, body: { error: 'notFound' } };
+    if (answer === 204) return { status: 204 };
     return { status: 200, body: JSON.parse(JSON.stringify(answer)) as unknown };
   });
   const api = new RankedApi(new ApiClient({ send, read: send, transport: async () => 'token' }));

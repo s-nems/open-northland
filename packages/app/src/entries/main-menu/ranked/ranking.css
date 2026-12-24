@@ -427,11 +427,13 @@
 
 .ranking-table .ranking-open {
   overflow: hidden;
+  margin-inline: calc(var(--u) * -7);
+  padding-inline: calc(var(--u) * 7);
   text-overflow: ellipsis;
 }
 
-.ranking .ranking-open:focus-visible {
-  outline-offset: calc(var(--u) * -1);
+.ranking .ranking-table .ranking-open:focus-visible {
+  outline-offset: calc(var(--u) * -2);
 }
 
 /* ---- A player's name ---- */
@@ -1007,6 +1009,17 @@
   .ranking-profile,
   .ranking-match {
     grid-template-columns: minmax(0, 1fr);
+  }
+  /* The result comes before the picture, which would fill the window. */
+  .ranking-match__about {
+    flex-direction: row;
+    align-items: center;
+    order: 1;
+    gap: calc(var(--u) * 24);
+  }
+  .ranking .ranking-match__map {
+    flex: none;
+    width: calc(var(--u) * 200);
   }
   .ranking-seasons {
     height: auto;
