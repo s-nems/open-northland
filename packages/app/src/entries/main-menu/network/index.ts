@@ -27,6 +27,7 @@ import { menuConfirm } from '../confirm.js';
 import { node } from '../dom.js';
 import type { MenuScreen } from '../model.js';
 import type { MenuSound } from '../music.js';
+import { rankingButton } from '../ranked/index.js';
 import { screenHead } from '../screen-head.js';
 import { versionGapCard } from '../version-gap.js';
 import { roomAssets } from './assets.js';
@@ -184,6 +185,7 @@ export function networkScreen(
     },
   });
   const head = screenHead('multiplayer', open);
+  head.append(rankingButton({ launch }));
   const playerAccount = accountButton();
   head.append(playerAccount.element);
   const create = createPanel({
