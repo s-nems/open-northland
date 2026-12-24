@@ -1,8 +1,9 @@
 import type { ApiResult } from '@open-northland/client-shell/api/client';
 import type { RankedMatch, RankedMatchAnswer } from '@open-northland/data';
+import { formatMessage, messages } from '@open-northland/i18n';
 import { describe, expect, it, vi } from 'vitest';
 import { CHECK_EVERY_MS, rankedCheck } from '../../../src/entries/relay/ranked-check.js';
-import { rankedResult } from '../../../src/hud/ranked/model.js';
+import { isolated, rankedResult } from '../../../src/hud/ranked/model.js';
 import { rankedSession } from '../../hud/ranked/session.js';
 
 const inReview = rankedSession(
@@ -33,6 +34,7 @@ const match = (change: Partial<RankedMatch>): ApiResult<RankedMatchAnswer> => ({
       tick: 100,
       winner: 'account-Bjorn',
       ending: 'map',
+      leftBy: null,
       weight: 1,
       recorded: true,
       players: [player('Ania', 0, 1500, 1487), player('Bjorn', 1, 1500, 1514)],
@@ -77,6 +79,38 @@ describe('a match the server checks', () => {
     read(inReview);
     await answered();
     expect(rankedResult(read(inReview), 'Ania')).toMatchObject({ verdict: 'noResult' });
+  });
+
+  it('says why the server gave the win, and calls it no more than it is', async () => {
+    const { said } = messages().ranking.match;
+    const named = { winner: isolated('Bjorn'), loser: isolated('Ania') };
+    for (const [ending, sentence] of [
+      [null, said.differed],
+      [undefined, said.won],
+      ['operator', said.operator],
+    ] as const) {
+      const { read } = stage([match({ ending })]);
+      read(inReview);
+      await answered();
+      expect(rankedResult(read(inReview), 'Ania')?.sentence).toBe(formatMessage(sentence, named));
+    }
+  });
+
+  it('names the player who left in the first minutes once the server knows the match', async () => {
+    const { said } = messages().ranking.match;
+    const left = match({ state: 'aborted', winner: null, ending: null, leftBy: 'account-Bjorn' });
+    const { ask, read } = stage([left]);
+    const over = { matchId: 'm1', winner: null, reason: 'aborted' } as const;
+    const told = rankedSession({ decided: over });
+    expect(rankedResult(read(told), 'Ania')?.sentence).toBe(said.aborted);
+    expect(ask).not.toHaveBeenCalled();
+    const taken = rankedSession({ decided: over, result: { matchId: 'm1', state: 'unrated' } });
+    read(taken);
+    await answered();
+    expect(rankedResult(read(taken), 'Ania')).toMatchObject({
+      verdict: 'noResult',
+      sentence: formatMessage(said.leftEarly, { player: isolated('Bjorn') }),
+    });
   });
 
   it('asks about no other match', () => {

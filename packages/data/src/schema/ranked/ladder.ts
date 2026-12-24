@@ -81,7 +81,11 @@ export const RankedMatch = z.object({
   tick: z.number().int().nullable(),
   /** The account that won a match that counts, else null. */
   winner: z.string().nullable(),
-  ending: z.enum(RANKED_ENDINGS).nullable().catch(null),
+  /** Null where a settled match broke off because the loser's game was not the recorded one, and where there
+   *  is none to tell. Undefined for one this game cannot name. */
+  ending: z.enum(RANKED_ENDINGS).nullable().optional().catch(undefined),
+  /** The account that left an `aborted` match, when the relay could tell. */
+  leftBy: z.string().nullable(),
   /** The share of the points a repeated game against the same person counts for; null for one that does not count. */
   weight: z.number().nullable(),
   /** Whether the server holds the match's recording. */

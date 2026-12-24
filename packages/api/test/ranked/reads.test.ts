@@ -131,6 +131,12 @@ describe('ranked reads', () => {
     );
     const now = await read(RankedProfileAnswer, `players/${ids.ann}`);
     expect(now).toMatchObject({ season: { id: 2 }, standing: null, earlyExits: 1, against: null });
+    expect(now.matches.matches[0]).toMatchObject({ state: 'aborted', leftBy: ids.ann });
+    world.ranked.matches.void('4');
+    expect((await read(RankedMatchAnswer, 'matches/4')).match).toMatchObject({
+      state: 'voided',
+      leftBy: null,
+    });
   });
 
   it('gives badges only once nothing of the season is pending', async () => {

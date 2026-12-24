@@ -210,6 +210,7 @@ function matchView(match: Match): RankedMatch {
     tick: match.tick,
     winner: counted ? match.winner : null,
     ending: counted || match.state === 'noResult' ? match.ending : null,
+    leftBy: match.state === 'aborted' ? match.leftBy : null,
     weight: match.weight,
     recorded: match.recording !== null,
     players: match.players.map(({ account: id, name, banned, seat, nation, change }) => ({

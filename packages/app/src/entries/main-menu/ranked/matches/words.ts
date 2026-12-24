@@ -16,7 +16,7 @@ export function sidesOf({
 export function endingShort({ state, ending }: Pick<RankedMatch, 'state' | 'ending'>): string {
   const { endings, states } = messages().ranking;
   if (state !== 'settled') return states[state];
-  return ending === null ? '' : endings[ending];
+  return ending === undefined ? '' : endings[ending ?? 'differed'];
 }
 
 /** How the match ended, as a sentence that names the players. */
@@ -28,6 +28,12 @@ export function endingSentence(match: RankedMatch): string {
     case 'noResult':
       if (match.ending === 'server') return said.serverStopped;
       return match.ending === 'absent' ? said.bothAbsent : said.nobody;
+    case 'aborted': {
+      const left = match.players.find(({ id }) => id === match.leftBy);
+      return left === undefined
+        ? said.aborted
+        : formatMessage(said.leftEarly, { player: isolated(nameOf(left)) });
+    }
     default:
       return said[match.state];
   }
@@ -38,6 +44,7 @@ function settledSentence(match: RankedMatch): string {
   const [winner, loser] = sidesOf(match);
   if (winner === undefined || loser === undefined) return '';
   // A server that stopped decides no match, so that one says only who won.
-  const template = match.ending === null || match.ending === 'server' ? said.won : said[match.ending];
+  const template =
+    match.ending === undefined || match.ending === 'server' ? said.won : said[match.ending ?? 'differed'];
   return formatMessage(template, { winner: isolated(nameOf(winner)), loser: isolated(nameOf(loser)) });
 }

@@ -74,6 +74,7 @@ export const MATCH: RankedMatch = {
   tick: 12 * 60 * 200,
   winner: OGAR,
   ending: 'resigned',
+  leftBy: null,
   weight: 1,
   recorded: true,
   players: [seated(player(2, 'Astrid'), 0, 1600, 1584), seated(player(1, 'Ogar'), 1, 1612, 1626)],

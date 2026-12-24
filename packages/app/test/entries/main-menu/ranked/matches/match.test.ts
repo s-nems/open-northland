@@ -25,7 +25,7 @@ const plain = (text: string): string => text.replace(/[\u2068\u2069]/g, '');
 
 describe('how a match ended', () => {
   it('is told for every state, naming who did it and never the claim of one in review', () => {
-    const named = { winner: 'Ogar', loser: 'Astrid' };
+    const named = { winner: 'Ogar', loser: 'Astrid', player: 'Astrid' };
     const without = { winner: null, ending: null } as const;
     const cases: readonly (readonly [Partial<RankedMatch>, string, string])[] = [
       [{ ending: 'resigned' }, copy.endings.resigned, said.resigned],
@@ -34,8 +34,12 @@ describe('how a match ended', () => {
       [{ ending: 'defeat' }, copy.endings.defeat, said.defeat],
       [{ ending: 'map' }, copy.endings.map, said.map],
       [{ ending: 'operator' }, copy.endings.operator, said.operator],
+      [{ ending: null }, copy.endings.differed, said.differed],
+      // The server names an ending this game does not know.
+      [{ ending: undefined }, '', said.won],
       [{ ...without, state: 'running' }, copy.states.running, said.running],
       [{ ...without, state: 'review' }, copy.states.review, said.review],
+      [{ ...without, state: 'aborted', leftBy: accountId(2) }, copy.states.aborted, said.leftEarly],
       [{ ...without, state: 'aborted' }, copy.states.aborted, said.aborted],
       [{ ...without, state: 'voided' }, copy.states.voided, said.voided],
       [{ winner: null, state: 'noResult', ending: 'server' }, copy.states.noResult, said.serverStopped],

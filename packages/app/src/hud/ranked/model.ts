@@ -1,14 +1,22 @@
 import { formatMessage, formatNumber, messages } from '@open-northland/i18n';
-import type { ClockState, RankedResult, RankedSession } from '@open-northland/net-client';
-import { RANKED_PAUSES, type RankedChange } from '@open-northland/net-protocol';
+import type { ClockState, RankedDecision, RankedResult, RankedSession } from '@open-northland/net-client';
+import { RANKED_PAUSES, type RankedChange, type RankedReason } from '@open-northland/net-protocol';
 import { TICKS_PER_SECOND } from '@open-northland/sim';
 
 /** What a player sees of the ranked match under way, derived from what the relay last said of it. `now` is
  *  on the session's clock. */
 
 /** The ranked room and match as they stand. The accounts server, which settles a match after a check, knows
- *  no places, so its word on the points has none. */
-export interface MatchSession extends Omit<RankedSession, 'result'> {
+ *  no places, so its word on the points has none, and two reasons of its own: `differed` for a loser whose
+ *  game was not the recorded one. */
+export interface MatchSession extends Omit<RankedSession, 'result' | 'decided'> {
+  readonly decided:
+    | (Omit<RankedDecision, 'reason'> & {
+        readonly reason: RankedReason | 'operator' | 'differed';
+        /** The nick of the player who left an `aborted` match, once somebody told it. */
+        readonly leftBy?: string;
+      })
+    | null;
   readonly result:
     | (Omit<RankedResult, 'changes'> & {
         readonly changes?: readonly (Omit<RankedChange, 'place'> & { readonly place: number | null })[];
@@ -285,12 +293,13 @@ export function rankedOutcome(session: MatchSession, seat: number): 'victory' | 
 function endingSentence({ decided, reveal, room }: MatchSession): string {
   const { said } = messages().ranking.match;
   if (decided === null) return '';
-  const { winner, reason } = decided;
+  const { winner, reason, leftBy } = decided;
   if (reason === 'review') return said.review;
   if (winner === null) {
     if (reason === 'server') return said.serverStopped;
     if (reason === 'absent') return said.bothAbsent;
-    return reason === 'aborted' ? said.aborted : said.nobody;
+    if (reason !== 'aborted') return said.nobody;
+    return leftBy === undefined ? said.aborted : formatMessage(said.leftEarly, { player: isolated(leftBy) });
   }
   const loser = (reveal?.players ?? room?.players ?? []).find((player) => player.nick !== winner)?.nick ?? '';
   const template = reason === 'server' || reason === 'aborted' ? said.won : said[reason];
