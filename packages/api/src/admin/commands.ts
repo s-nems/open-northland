@@ -1,6 +1,7 @@
 import { readFile } from 'node:fs/promises';
-import { checkAccountName, RANKED_MATCH_STATES } from '@open-northland/data';
+import { ACCOUNT_ID, checkAccountName, RANKED_MATCH_STATES } from '@open-northland/data';
 import type { AccountRow, AccountStore } from '../auth/accounts.js';
+import { readIdList } from '../auth/deleted-accounts.js';
 import type { Database } from '../db/database.js';
 import type { Match, Verdict } from '../ranked/matches.js';
 import { shownRating } from '../ranked/players.js';
@@ -19,6 +20,7 @@ const NO_WINNER = 'none';
 /** Every option a command may take, besides `--why` and `--by`. */
 export const OPTIONS = {
   at: { type: 'string' },
+  from: { type: 'string' },
   replace: { type: 'boolean' },
   winner: { type: 'string' },
   match: { type: 'string' },
@@ -65,7 +67,11 @@ export type Command = CommandShape &
   (
     | { readonly read: (desk: Desk, call: Call) => readonly string[] | Promise<readonly string[]> }
     /** Runs in one transaction with its log. */
-    | { readonly change: (desk: Desk, call: Call) => Change; readonly needsReason: boolean }
+    | {
+        readonly change: (desk: Desk, call: Call) => Change;
+        /** Whether it takes `--why`; a function where that depends on how it is called, and its usage says so. */
+        readonly needsReason: boolean | ((call: Call) => boolean);
+      }
   );
 
 export const COMMANDS: Readonly<Record<string, Command>> = {
@@ -251,6 +257,23 @@ export const COMMANDS: Readonly<Record<string, Command>> = {
     needsReason: true,
     change: (desk, call) => setBanned(desk, call, false),
   },
+  'player delete': {
+    usage: '<player> --why "<reason>", or --from <file>',
+    about:
+      'delete an account for good, as its owner can; --from takes a file with an account id on each line, like the deleted-accounts.txt beside the database, and passes over what is gone already',
+    takes: [0, 1],
+    options: ['from'],
+    needsReason: ({ options }) => options.from === undefined,
+    change: (desk, { args: [player], options }) => {
+      const list = text(options.from);
+      if (list !== null && player === undefined) return deleteListed(desk, list);
+      if (list !== null || player === undefined) throw new Error('name one player, or a list with --from');
+      if (desk.accounts.isDeleted(player)) return { lines: [`${player} was deleted before`], log: [] };
+      const { id, name } = accountOf(desk, player);
+      desk.accounts.erase(id);
+      return { lines: [`${name} (${id}) is deleted`], log: [{ subject: id, detail: '' }] };
+    },
+  },
   'accounts count': {
     usage: '',
     about: 'how many accounts there are',
@@ -299,6 +322,23 @@ function setBanned(desk: Desk, { args: [player = ''] }: Call, banned: boolean): 
   if (!desk.ranked.players.setBanned(id, banned)) throw new Error(`${name} is so already`);
   const lines = [`${name} is ${banned ? 'banned from new ranked matches' : 'no longer banned'}`];
   return { lines, log: [{ subject: id, detail: '' }] };
+}
+
+/** Deletes the accounts of a list that are there. All lines have to be ids, or nothing is done: a name may be
+ *  somebody else's by now. */
+function deleteListed({ accounts }: Desk, path: string): Change {
+  const ids = readIdList(path);
+  const strange = ids.find((id) => !ACCOUNT_ID.test(id));
+  if (strange !== undefined) throw new Error(`${path}: "${strange}" is no account id`);
+  const erased = ids.filter((id) => accounts.erase(id));
+  const before = ids.filter((id) => accounts.isDeleted(id)).length - erased.length;
+  return {
+    lines: [
+      ...erased.map((id) => `${id} is deleted`),
+      `${erased.length} deleted, ${before} deleted before, ${ids.length - erased.length - before} not in this database`,
+    ],
+    log: erased.map((id) => ({ subject: id, detail: 'from a list' })),
+  };
 }
 
 function aboutMatch({ database, ranked }: Desk, match: Match): string[] {

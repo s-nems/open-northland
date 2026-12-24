@@ -1,9 +1,10 @@
 import { userInfo } from 'node:os';
 import { join } from 'node:path';
 import { AccountStore } from '../auth/accounts.js';
+import { DELETED_ACCOUNTS_NAME, DeletedAccounts } from '../auth/deleted-accounts.js';
 import { apiConfigFromEnvironment } from '../config.js';
 import { DATABASE_FILE } from '../db/database.js';
-import { errorMessage } from '../log.js';
+import { errorMessage, type Log } from '../log.js';
 import { Ranked } from '../ranked/ranked.js';
 import { RANKED_SETTINGS_NAME, RankedSettingsSource } from '../ranked/settings.js';
 import { openServedDatabase } from './open.js';
@@ -22,13 +23,15 @@ async function run(argv: readonly string[]): Promise<void> {
   const config = apiConfigFromEnvironment(process.env, process.cwd());
   const { dbDir } = config.accounts;
   const database = openServedDatabase(join(dbDir, DATABASE_FILE));
+  const tell: Log = (event, fields) => complain(`${event}: ${JSON.stringify(fields)}`);
   try {
     const settingsPath = join(dbDir, RANKED_SETTINGS_NAME);
     const ranked = new Ranked({
       database,
-      settings: new RankedSettingsSource(settingsPath, (_, fields) => complain(JSON.stringify(fields))),
+      settings: new RankedSettingsSource(settingsPath, tell),
     });
-    const accounts = new AccountStore(database, ranked.now);
+    const deletedAccounts = new DeletedAccounts(join(dbDir, DELETED_ACCOUNTS_NAME), tell);
+    const accounts = new AccountStore(database, ranked.now, deletedAccounts);
     const desk = { database, ranked, settingsPath, accounts, reruns: config.ranked.reruns !== null };
     print(await runCommand(desk, argv, process.env.API_OPERATOR?.trim() || userInfo().username));
   } finally {

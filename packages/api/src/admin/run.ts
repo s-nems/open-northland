@@ -30,7 +30,10 @@ export async function runCommand(
   const call = { args, options };
   if ('read' in command) return command.read(desk, call);
   const reason = why.trim();
-  if (command.needsReason && reason === '') throw new Error('say why with --why "<reason>"');
+  const { needsReason } = command;
+  if (reason === '' && (typeof needsReason === 'function' ? needsReason(call) : needsReason)) {
+    throw new Error('say why with --why "<reason>"');
+  }
   if (reason.length > MAX_NOTE || by.length > MAX_NOTE) throw new Error('that is too long to keep');
   return desk.database.transaction(() => {
     const { lines, log } = command.change(desk, call);
@@ -50,7 +53,7 @@ function commandOf(words: readonly string[]): { readonly name: string; readonly 
 }
 
 function usageOf(name: string, command: Command): string {
-  const reason = 'change' in command && command.needsReason ? '--why "<reason>"' : '';
+  const reason = 'change' in command && command.needsReason === true ? '--why "<reason>"' : '';
   return [name, command.usage, reason].filter((part) => part !== '').join(' ');
 }
 

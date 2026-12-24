@@ -460,7 +460,8 @@ belongs to one account, and only who confirms it is told that another has it.
 ### Setting up other ways in
 
 Each is off until all of its settings are there and [accounts are on](#switching-accounts-on); `features` tells
-the game. A server with only half of a pair, or without `API_PUBLIC_URL`, does not start. The start log names what is on, never a key.
+the game. A server with only half of a pair, or without `API_PUBLIC_URL`, does not start. The start log names
+what is on, never a key.
 
 | Service | Where | Register |
 | --- | --- | --- |
@@ -521,6 +522,25 @@ database with SQLite's `VACUUM INTO` or its backup command, never file by file. 
 to it at the same time; the whole server waits for a long write, up to 5 seconds.
 
 Node 22 prints one `ExperimentalWarning` about SQLite at start.
+
+### Putting a copy of the database back
+
+A copy has the accounts deleted since it was made, with their names, passwords and addresses. `deleted-accounts.txt` beside
+the database is what tells them: the bare id of every account ever deleted, one on each line, written with each
+deletion, the operator's included. It is no part of a copy of the database, and the server never takes a line out of it.
+
+1. Stop the server. Put the copy in the place of `api.sqlite` and remove the old `-wal` and `-shm` files. Leave
+   `deleted-accounts.txt` as it is.
+2. Before the server starts, run `player delete --from <ON_API_DB_DIR>/deleted-accounts.txt`. A copy of an older
+   build is refused there: start the server first, which migrates it, and run the command right after.
+3. Start the server. While accounts of the list are there again, it logs `deleted accounts are back` with
+   their number at every start. It deletes none by itself, in case the copy is back because of wrong deletions.
+
+- The command deletes as the owner did, for good, and may run again: it passes over what is deleted already and
+  over accounts made after the copy, says how many of each there were, and notes each deletion in the log.
+- The 30 days after which the stored recordings lose the name begin again with it.
+- A lost disk takes the list along. Copy it to another place too, and more often than the database, since only what
+  is newer than the copy matters. It holds nothing but ids. Accounts deleted after its last copy come back unnoticed.
 
 ## Ranked play
 
@@ -770,6 +790,8 @@ npm run api:admin -- match rerun <match>
 npm run api:admin -- match settle <match> --winner Ogar --why "the recording shows it"
 npm run api:admin -- match void <match> <match> --why "arranged games"
 npm run api:admin -- player ban Ogar --why "arranged games"
+npm run api:admin -- player delete Ogar --why "asked by mail"
+npm run api:admin -- player delete --from /db/deleted-accounts.txt
 npm run api:admin -- report list --player Ogar
 npm run api:admin -- chat hide <match> --why "insults"
 docker exec <container> node packages/api/dist/admin/main.js accounts count
@@ -779,9 +801,13 @@ They work on the database `ON_API_DB_DIR` names, beside the running server, whic
 next request. They make no database and refuse one of another build's layout. A player is a name, in any
 spelling that counts as the same, or an account id.
 
-Every change to a match or a player needs `--why` and is kept in the database with its reason and who made
-it: `--by <name>`, else `API_OPERATOR`, else the user of the system. `log` lists them. They name accounts
-by id; leave names out of a reason, because it outlives a deleted account.
+`player delete` does what the owner's own deletion does, at once and for good. `--from` takes a file with an account id
+on each line, for [a database put back from a copy](#putting-a-copy-of-the-database-back). A line that is no id stops the
+whole command, as a name may be somebody else's by now.
+
+Every change to a match or a player, a list of deletions apart, needs `--why`. It is kept in the database with
+its reason and who made it: `--by <name>`, else `API_OPERATOR`, else the user of the system. `log` lists them.
+They name accounts by id; leave names out of a reason, because it outlives a deleted account.
 
 ## Import and play flow
 

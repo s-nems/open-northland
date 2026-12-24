@@ -1,4 +1,4 @@
-import { mkdtemp, rm } from 'node:fs/promises';
+import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
@@ -7,6 +7,7 @@ import { openServedDatabase } from '../../src/admin/open.js';
 import { changesMade } from '../../src/admin/operator-log.js';
 import { runCommand } from '../../src/admin/run.js';
 import { AccountStore } from '../../src/auth/accounts.js';
+import { DELETED_ACCOUNTS_NAME, DeletedAccounts } from '../../src/auth/deleted-accounts.js';
 import { DATABASE_FILE, openDatabase } from '../../src/db/database.js';
 import { Ranked } from '../../src/ranked/ranked.js';
 import { DAY_MS, type RankedWorld, rankedWorld, SETTINGS } from '../support/ranked-fixture.js';
@@ -31,7 +32,8 @@ describe('operator commands', () => {
     const database = openServedDatabase(path);
     const now = () => world.now;
     const ranked = new Ranked({ database, settings: { current: async () => SETTINGS }, now });
-    const accounts = new AccountStore(database, now);
+    const deleted = new DeletedAccounts(join(dir, DELETED_ACCOUNTS_NAME), () => undefined);
+    const accounts = new AccountStore(database, now, deleted);
     desk = { database, ranked, accounts, settingsPath: join(dir, 'ranked.json'), reruns: true };
     world.ranked.seasons.start('First');
     ann = world.join('Ann');
@@ -110,6 +112,46 @@ describe('operator commands', () => {
     expect(world.ranked.matches.byId('m')?.chatHidden).toBe(true);
     await run('chat', 'show', 'm', '--why', 'apology');
     expect(world.ranked.matches.byId('m')?.chatHidden).toBe(false);
+  });
+
+  it('deletes an account as its owner can, once, and nothing of it stays in the file', async () => {
+    world.play('m', ann, bea, 1);
+    const path = join(dir, DATABASE_FILE);
+    world.accounts.rename(ann, 'Forget Me');
+    world.database.checkpoint();
+    expect((await readFile(path)).includes('Forget Me')).toBe(true);
+    await expect(run('player', 'delete', 'Forget Me')).rejects.toThrow(/--why/);
+    expect(await run('player', 'delete', 'forget me', '--why', 'asked by mail')).toBe(
+      `Forget Me (${ann}) is deleted`,
+    );
+    expect(world.accounts.byId(ann)).toBeNull();
+    expect(places()).toEqual([null, 'Bea']);
+    for (const kept of [path, `${path}-wal`]) {
+      expect((await readFile(kept)).includes('Forget Me'), kept).toBe(false);
+    }
+    expect(await run('player', 'delete', ann, '--why', 'again')).toBe(`${ann} was deleted before`);
+    expect(changesMade(world.database, 10, null)).toMatchObject([
+      { action: 'player delete', subject: ann, detail: '', reason: 'asked by mail' },
+    ]);
+    expect(await readFile(join(dir, DELETED_ACCOUNTS_NAME), 'utf8')).toBe(`${ann}\n`);
+  });
+
+  it('deletes the accounts of a list that are there, and all or none', async () => {
+    const list = join(dir, 'list.txt');
+    const unknown = '0123456789abcdef';
+    await writeFile(list, `${ann}\nBea\n`);
+    await expect(run('player', 'delete', '--from', list)).rejects.toThrow(/"Bea" is no account id/);
+    expect(world.accounts.byId(ann)).not.toBeNull();
+    await writeFile(list, `${ann}\r\n\n${unknown}\n${ann}`);
+    expect(await run('player', 'delete', '--from', list)).toBe(
+      `${ann} is deleted\n1 deleted, 0 deleted before, 1 not in this database`,
+    );
+    expect(await run('player', 'delete', '--from', list)).toBe(
+      '0 deleted, 1 deleted before, 1 not in this database',
+    );
+    expect(world.accounts.byId(bea)).not.toBeNull();
+    expect(changesMade(world.database, 10, null)).toMatchObject([{ subject: ann, detail: 'from a list' }]);
+    await expect(run('player', 'delete', 'Bea', '--from', list, '--why', 'x')).rejects.toThrow(/one player/);
   });
 
   it('starts a season at a time that names its zone', async () => {
