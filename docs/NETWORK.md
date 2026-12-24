@@ -1310,7 +1310,8 @@ A public deployment needs an updated Node/container base, TLS, edge connection/u
 explicit process memory/CPU and log limits. Bind the relay only to the proxy's private network or
 loopback, block direct public access to its port, run it without root, and give it no host mounts,
 secrets or Docker socket. The image already runs as `node` and needs no writable game data; use a
-read-only filesystem and drop capabilities. The host takes the last `X-Forwarded-For` entry as the peer
+read-only filesystem and drop capabilities. An official relay writes one volume, with the key it signs its
+[ranked results](BUILDING.md#ranked-games) with. The host takes the last `X-Forwarded-For` entry as the peer
 address, so the proxy must overwrite the header: a client that reaches the relay directly can forge it and
 escape the hall chat and password allowances and a room's address ban, leaving only the token ban.
 Connection and upgrade limits per address belong at the proxy with a correctly configured trusted-proxy
