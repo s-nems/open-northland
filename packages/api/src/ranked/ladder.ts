@@ -69,6 +69,16 @@ export class Ladder {
     return { total: count(''), offset, rows: rows.map((row) => ({ ...row, banned: row.banned !== 0 })) };
   }
 
+  /** The first `count` of a season. */
+  best(season: number, count: number): readonly Pick<LadderRow, 'account' | 'name' | 'place' | 'rating'>[] {
+    return this.database.all<Pick<LadderRow, 'account' | 'name' | 'place' | 'rating'>>(
+      `SELECT account_id AS account, name, place, rating FROM standings
+         JOIN accounts ON accounts.id = account_id WHERE season_id = ? ORDER BY place LIMIT ?`,
+      season,
+      count,
+    );
+  }
+
   /** The rating after each settled match of the season, the oldest first. */
   history(season: number, account: string): readonly { readonly at: number; readonly rating: number }[] {
     return this.database

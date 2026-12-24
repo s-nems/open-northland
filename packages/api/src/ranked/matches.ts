@@ -32,15 +32,27 @@ export type Verdict =
   /** The points wait for a re-run; `winner` is whom the relay saw win, if anybody. */
   | { readonly state: 'review'; readonly winner: string | null; readonly ending: RankedEnding | null };
 
-/** Who says so: the relay that played the match, its re-run from the recording, or the operator. */
-export type Voice = 'relay' | 'rerun' | 'operator';
+/** Who says so: the relay that played the match, that relay's long silence, the match's re-run from the
+ *  recording, or the operator. */
+export type Voice = 'relay' | 'silence' | 'rerun' | 'operator';
 
 /** The matches each may decide. The relay is heard once, and what an operator decided stays. */
 const MAY_DECIDE: Readonly<Record<Voice, readonly RankedMatchState[]>> = {
   relay: ['running'],
+  silence: ['running'],
   rerun: ['review'],
   operator: ['running', 'review', 'settled', 'aborted', 'noResult', 'voided'],
 };
+
+/** Whether the match ended by its relay's silence alone. Only then does an ended match lack its last tick
+ *  and still wait for the relay's own word. */
+function isGivenUp({ state, ending, tick }: Match): boolean {
+  return state === 'noResult' && ending === 'server' && tick === null;
+}
+
+function mayDecide(voice: Voice, match: Match): boolean {
+  return MAY_DECIDE[voice].includes(match.state) || (voice === 'relay' && isGivenUp(match));
+}
 
 export interface Recording {
   readonly sha256: string;
@@ -180,6 +192,24 @@ export class Matches {
     return this.byId(id);
   }
 
+  /** Forgets the match's recording, whose file is gone. */
+  forgetRecording(id: string): void {
+    this.database.run('UPDATE matches SET recording_sha256 = NULL, recording_bytes = NULL WHERE id = ?', id);
+  }
+
+  /** The match that ended first of those whose recording nobody needs to decide it. */
+  oldestSpareRecording(): string | null {
+    const sql = `SELECT id FROM matches WHERE recording_sha256 IS NOT NULL AND state NOT IN ('running', 'review')
+       ORDER BY ended_at, id LIMIT 1`;
+    return this.database.get<{ id: string }>(sql)?.id ?? null;
+  }
+
+  recordingTotals(): { readonly count: number; readonly bytes: number } {
+    const sql = `SELECT count(*) AS count, coalesce(sum(recording_bytes), 0) AS bytes
+       FROM matches WHERE recording_sha256 IS NOT NULL`;
+    return this.database.get<{ count: number; bytes: number }>(sql) ?? { count: 0, bytes: 0 };
+  }
+
   /** Ends the match by `verdict` if `voice` still may, and rates its season anew when points move.
    *  `endedAt` and `tick` count for the first verdict alone: a later one is about the same end. */
   decide(
@@ -197,15 +227,15 @@ export class Matches {
         }
       }
       const time = endedAt === undefined ? this.now() : this.onOurClock(endedAt);
+      const ended = isGivenUp(match) ? null : match.endedAt;
       this.database.run(
-        `UPDATE matches SET state = ?, winner_id = ?, ending = ?, left_by = ?,
-           ended_at = coalesce(ended_at, ?), tick = coalesce(tick, ?) WHERE id = ?`,
+        'UPDATE matches SET state = ?, winner_id = ?, ending = ?, left_by = ?, ended_at = ?, tick = ? WHERE id = ?',
         verdict.state,
         winner,
         'ending' in verdict ? verdict.ending : null,
         leftBy,
-        Math.max(time, match.startedAt),
-        tick,
+        ended ?? Math.max(time, match.startedAt),
+        match.tick ?? tick,
         id,
       );
     });
@@ -233,7 +263,7 @@ export class Matches {
   private change(id: string, voice: Voice, write: (match: Match) => void): Match | null {
     return this.database.transaction(() => {
       const match = this.byId(id);
-      if (match === null || !MAY_DECIDE[voice].includes(match.state)) return match;
+      if (match === null || !mayDecide(voice, match)) return match;
       write(match);
       const changed = this.byId(id);
       if (changed === null || changed.endedAt === null) return changed;
