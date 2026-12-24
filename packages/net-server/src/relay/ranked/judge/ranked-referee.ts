@@ -154,7 +154,12 @@ export class RankedReferee implements Referee {
       });
     }
     this.judge.advance(now, standings);
-    const told = !this.over && this.tellWaited([...waited, ...this.crawledFor()]);
+    // Of a player whose world is over the clients would else think that the clock stands.
+    const holding = waited.filter(({ token }) => {
+      const seat = this.players.find((player) => player.token === token)?.seat;
+      return seat === undefined || this.judge.waitsFor(seat);
+    });
+    const told = !this.over && this.tellWaited([...holding, ...this.crawledFor()]);
     this.speak();
     return { told, held: !this.judge.clockRuns };
   }

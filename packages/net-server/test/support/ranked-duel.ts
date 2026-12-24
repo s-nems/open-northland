@@ -421,7 +421,7 @@ export class RankedDuel {
     if (judge.started && !ran) this.tellClock();
     const told = JSON.stringify(
       waited.flatMap((reason, seat) =>
-        reason === null ? [] : [{ nick: NICKS[seat], reason, voteAfterMs: 0 }],
+        reason === null || !judge.waitsFor(seat) ? [] : [{ nick: NICKS[seat], reason, voteAfterMs: 0 }],
       ),
     );
     if (told !== this.waiting) {

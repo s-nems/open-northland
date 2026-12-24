@@ -242,6 +242,23 @@ describe('a game under the ranked referee', () => {
     });
   });
 
+  it('says that it waits for nobody while it runs on past a player whose world is over', () => {
+    const t = underWay();
+    t.idle.add(t.a);
+    t.finish(t.a, ANIA);
+    t.pass(SECOND_MS).drop(t.a);
+    t.pass(TICK_MS);
+    expect(t.of('waiting').at(-1)?.for).toMatchObject([{ nick: 'Ania', reason: 'gone' }]);
+    t.a.connected = true;
+    t.game.loaded(t.a, { kind: 'loaded', tick: t.a.ackedTick, world: 0 }, t.now);
+    t.pass(SECOND_MS);
+    const frames = t.of('frame').length;
+    t.pass(SECOND_MS);
+    expect(t.of('frame').length).toBeGreaterThan(frames);
+    expect(t.game.submit(t.b, ORDER, 0)).toBeNull();
+    expect(t.of('waiting').at(-1)?.for).toEqual([]);
+  });
+
   it('stands still once decided, and hands the outcome over once', () => {
     const t = underWay();
     expect(t.referee.claimWin(t.a)).toEqual({ code: 'winNotOffered' });

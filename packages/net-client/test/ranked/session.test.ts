@@ -164,13 +164,10 @@ describe('the ranked session a client reads', () => {
     const countdown: ServerMessage = { kind: 'countdown', ms: 5000, cause: 'resume' };
     // The opponent drops in the moment the countdown runs out, and is back in a blink.
     expect(hear(clock(false), countdown, waiting('Ania'), waiting()).countdownOwed).toBe('resume');
-    // The ticks a client missed say nothing of the clock now.
+    // The ticks a client missed say nothing of the clock now, nor does one while it waits for somebody.
     expect(hear(frame(NEXT_TICK - 1)).countdownOwed).toBe('resume');
-    expect(hear(waiting('Bjorn'), frame()).countdownOwed).toBe('resume');
+    expect(hear(waiting('Ania'), frame()).countdownOwed).toBe('resume');
     expect(hear(waiting(), frame()).countdownOwed).toBeNull();
-    // Nobody waits for a player whose world is over, though the relay still names one who is away.
-    hear(countdown, waiting('Ania'), absence('Ania'));
-    expect(hear(frame())).toMatchObject({ countdownOwed: null, absence: { claimable: false } });
     // A crawling clock runs, too.
     hear(countdown, {
       kind: 'waiting',

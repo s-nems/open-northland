@@ -415,6 +415,9 @@ open. The load before the first tick spends `RANKED_LOADING_ALLOWANCE_MS`, also 
 answering, counts against nobody afterwards, and ends the match `aborted` when it runs out. A gap of over a
 second between two polls of the relay counts as one second.
 
+The clock runs on past a player whose own world is over, [as reported](#the-ranked-match), and `waiting` does not
+name one then: it names whom the clock stands for.
+
 **The way back.** The clock waits for a player who was `gone`, `silent`, `loading` or in `resync` until that
 player's world is back in the present, as `loading`: until the client says that the world from a snapshot
 stands, and until its acknowledgements trail the clock by no more than `GOVERN_RELEASE_MS` of frames. After a

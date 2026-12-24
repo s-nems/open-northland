@@ -102,6 +102,11 @@ export class Judge {
       : Math.max(0, Math.ceil(startedAt + RANKED_EARLY_EXIT_MS - this.time));
   }
 
+  /** The clock may not run for want of the player, whatever else it stands for. */
+  waitsFor(seat: number): boolean {
+    return this.holdsClock(this.player(seat));
+  }
+
   /** The clock is held to a crawl for the player's computer, which the players are told like a wait. */
   slowsClock(seat: number): boolean {
     const player = this.player(seat);
