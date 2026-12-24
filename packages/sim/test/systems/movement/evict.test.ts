@@ -9,6 +9,7 @@ import {
   DeliveryFlag,
   GroundDrop,
   HerdMember,
+  KilledBy,
   MoveGoal,
   PathFollow,
   Position,
@@ -23,6 +24,7 @@ import type { Entity } from '../../../src/ecs/world.js';
 import { fx, nodeOfPosition, ONE, positionOfNode, Simulation } from '../../../src/index.js';
 import { HEX_NEIGHBOUR_OFFSETS } from '../../../src/nav/halfcell.js';
 import { findPath } from '../../../src/nav/pathfinding/index.js';
+import { placeCarcass } from '../../../src/systems/economy/carcasses.js';
 import {
   canPlaceWorkFlag,
   constructionSystem,
@@ -30,9 +32,10 @@ import {
   dynamicBlockOverlay,
   evictWorkFlagsFromFootprint,
 } from '../../../src/systems/index.js';
+import { createVehicle } from '../../../src/systems/vehicles/index.js';
 import { placing, standingHouse } from '../../fixtures/buildings.js';
 import { withLooks } from '../../fixtures/content/looks.js';
-import { TEST_MANIFEST } from '../../fixtures/content.js';
+import { TEST_MANIFEST, testContent } from '../../fixtures/content.js';
 import { ctxOf } from '../../fixtures/context.js';
 import { addSettlerOfTribe } from '../../fixtures/settler.js';
 import { grassNodeMap } from '../../fixtures/terrain.js';
@@ -780,5 +783,76 @@ describe('footprint displacement - loose goods never end up buried under walls',
     const bush = createBerryBush(sim.world, { x: 6, y: 6 }); // the growth cell - inside the reserved zone
     constructionSystem(sim.world, ctxOf(sim));
     expect(sim.world.tryGet(bush, BerryBush)).toBeUndefined();
+  });
+});
+
+/** The walls of a wonder ring open ground no walk reaches. The fixture is a thick ring round a court wider
+ *  than the lone landing search, so the way out crosses the whole body. */
+describe('footprint displacement - nothing is left in a courtyard the walls enclose', () => {
+  const WONDER = 40;
+  const MEAT_GOOD = 1;
+  const HANDCART = 1;
+  const COURT_RADIUS = 9;
+  const WALL_RADIUS = 12;
+  const SIZE = 60;
+  const AT = 30;
+
+  const span = Array.from({ length: 2 * WALL_RADIUS + 1 }, (_, i) => i - WALL_RADIUS);
+  const ring = span
+    .flatMap((dy) => span.map((dx) => ({ dx, dy })))
+    .filter(({ dx, dy }) => Math.max(Math.abs(dx), Math.abs(dy)) > COURT_RADIUS);
+
+  function courtSim(): Simulation {
+    const base = testContent();
+    const content = parseContentSet(
+      withLooks({
+        ...base,
+        buildings: [
+          ...base.buildings,
+          { typeId: WONDER, id: 'court', kind: 'workplace', footprint: { blocked: ring } },
+        ],
+      }),
+    );
+    return new Simulation({ seed: 1, content, map: grassNodeMap(SIZE, SIZE) });
+  }
+
+  it('moves settlers, goods, carcasses and carts out past the walls', () => {
+    const sim = courtSim();
+    const settlers = [
+      settlerAtNode(sim, AT, AT, PLAYER), // mid-court
+      settlerAtNode(sim, AT + COURT_RADIUS + 1, AT, PLAYER), // on the inner wall: the court is nearest
+    ];
+    const pile = sim.world.create();
+    sim.world.add(pile, Position, positionOfNode(AT - 2, AT));
+    sim.world.add(pile, Stockpile, { amounts: new Map([[MEAT_GOOD, 3]]) });
+    placeCarcass(sim.world, sim.content, AT, AT + 3, {
+      resource: { goodType: MEAT_GOOD, remaining: 2, harvestAtomic: 0 },
+      layers: [],
+      killedBy: settlers[0] as Entity,
+    });
+    const cart = createVehicle(sim.world, ctxOf(sim), {
+      vehicleType: HANDCART,
+      x: AT + 3,
+      y: AT - 3,
+      owner: PLAYER,
+      tribe: VIKING,
+    });
+    if (cart === null) throw new Error('setup: a cart');
+    sim.enqueueSetup({ kind: 'placeBuilding', ...placing(sim.content, WONDER, VIKING), x: AT, y: AT });
+    sim.step();
+
+    const terrain = terrainOf(sim);
+    const blocks = dynamicBlockOverlay(sim.world, ctxOf(sim), terrain);
+    const piles = [...sim.world.query(Stockpile, Position)].filter((e) => !sim.world.has(e, Building));
+    const carcasses = [...sim.world.query(KilledBy, Position)];
+    const moved = { settlers, piles, carcasses, carts: [cart] };
+    const walledIn = Object.entries(moved).flatMap(([kind, all]) =>
+      all
+        .map((e) => nodeOf(sim, e))
+        .filter(({ x, y }) => findPath(terrain, terrain.nodeAt(x, y), terrain.nodeAt(1, 1), blocks) === null)
+        .map((at) => ({ kind, at })),
+    );
+    expect([piles.length, carcasses.length]).toEqual([1, 1]);
+    expect(walledIn).toEqual([]);
   });
 });

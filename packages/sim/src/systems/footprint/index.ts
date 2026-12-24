@@ -10,9 +10,9 @@
 export {
   buildingWalkBodyOf,
   type ConstructionPlot,
+  clearedGroundOf,
   constructionSitePlots,
   dynamicBlockOverlay,
-  walkBlockedBodyOf,
 } from './blocked.js';
 export { buildingBlockedCells, buildingDoorwayNodes } from './building-blocked-cache.js';
 export { collectStandOf } from './collect-stand.js';

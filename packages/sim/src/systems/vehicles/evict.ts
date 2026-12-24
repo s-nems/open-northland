@@ -8,7 +8,7 @@ import { hasOpenSide } from '../../nav/nearest.js';
 import { ringSearch, STAND_SEARCH_CAP } from '../../nav/ring-search.js';
 import type { NodeId, TerrainGraph } from '../../nav/terrain/index.js';
 import type { SystemContext } from '../context.js';
-import { buildingDoorwayNodes, dynamicBlockOverlay, walkBlockedBodyOf } from '../footprint/index.js';
+import { buildingDoorwayNodes, clearedGroundOf, dynamicBlockOverlay } from '../footprint/index.js';
 import { vehicleBlockedCells } from '../footprint/vehicle-blocked-cache.js';
 import { hexDisc, vehicleAnchor, vehicleFootprintNodes } from '../footprint/vehicle-footprint.js';
 import { settlersByNode } from '../movement/settler-nodes.js';
@@ -17,13 +17,13 @@ import type { NodeBuckets } from '../spatial/nodes.js';
 import { endDrive, startVehicleDrive, vehicleWalkBlocks } from './movement.js';
 import { vehicleIndex } from './registry.js';
 
-/** Project rule: placing or enlarging a house pushes overlapping vehicles and vehicles in newly sealed nooks onto free
+/** Project rule: placing or enlarging a house pushes overlapping vehicles and vehicles it walls in onto free
  *  ground, just like settlers. The whole disc must fit; an enclosed vehicle with no landing stays put.
  *  Runs only when a footprint changes, never as a per-tick scan. */
 export function evictVehiclesFromFootprint(world: World, ctx: SystemContext, building: Entity): void {
   const terrain = ctx.terrain;
   if (terrain === undefined) return;
-  const body = walkBlockedBodyOf(world, ctx, terrain, building);
+  const body = clearedGroundOf(world, ctx, terrain, building);
   if (body === null) return;
   const blocked = dynamicBlockOverlay(world, ctx, terrain);
   const doors = buildingDoorwayNodes(world, ctx, terrain);
@@ -59,7 +59,7 @@ export function evictVehiclesFromFootprint(world: World, ctx: SystemContext, bui
       type,
       terrain.nodeAt(anchor.hx, anchor.hy),
       { blocked, doors, occupied, settlers },
-      (node) => !blocked.has(node) || body.has(node),
+      body,
     );
     if (landing === null) {
       cover(previous, 1);
@@ -93,14 +93,15 @@ interface LandingGround {
   readonly settlers: NodeBuckets;
 }
 
-/** The nearest node, searched through `traverse`, where the type's whole disc stands on its own ground
- *  clear of `ground` and keeps an open side; null when none lies within the search cap. */
+/** The nearest node where the type's whole disc stands on its own ground clear of `ground` and keeps an open
+ *  side; null when none lies within the search cap. A `cleared` plot is crossed but never landed on, and the
+ *  search then crosses no other blocked cell. */
 function vehicleLanding(
   terrain: TerrainGraph,
   type: VehicleType,
   from: NodeId,
   ground: LandingGround,
-  traverse?: (node: NodeId) => boolean,
+  cleared?: ReadonlySet<NodeId>,
 ): NodeId | null {
   const traversal = vehicleTraversal(type);
   const accept = (node: NodeId): boolean => {
@@ -112,6 +113,7 @@ function vehicleLanding(
         !terrain.traversable(cell, traversal) ||
         terrain.componentOf(cell) !== terrain.componentOf(node) ||
         ground.blocked.has(cell) ||
+        cleared?.has(cell) === true ||
         ground.doors.has(cell) ||
         (ground.occupied.get(cell) ?? 0) > 0 ||
         ground.settlers.at(hx, hy).length > 0
@@ -123,8 +125,10 @@ function vehicleLanding(
   return ringSearch(
     terrain,
     from,
-    STAND_SEARCH_CAP,
-    traverse === undefined ? { accept } : { traverse, accept },
+    STAND_SEARCH_CAP + (cleared?.size ?? 0),
+    cleared === undefined
+      ? { accept }
+      : { traverse: (node) => !ground.blocked.has(node) || cleared.has(node), accept },
     traversal,
   );
 }

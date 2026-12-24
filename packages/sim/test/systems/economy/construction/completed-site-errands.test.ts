@@ -28,10 +28,10 @@ import { ONE, positionOfNode, Simulation } from '../../../../src/index.js';
 import { nodeOfPosition } from '../../../../src/nav/halfcell.js';
 import { forceFinishConstruction } from '../../../../src/systems/economy/construction.js';
 import {
+  clearedGroundOf,
   constructionSystem,
   constructionWorkCell,
   dynamicBlockOverlay,
-  walkBlockedBodyOf,
 } from '../../../../src/systems/index.js';
 import { collectSupplyTally } from '../../../../src/systems/stores/supply-tally.js';
 import { standingHouse } from '../../../fixtures/buildings.js';
@@ -129,7 +129,7 @@ describe('completed construction errands', () => {
         sim.events.current().some((event) => event.kind === 'settlerLost' && event.entity === builder),
       ).toBe(false);
       if (sim.world.get(site, Building).buildingType !== 98) continue;
-      expect(walkBlockedBodyOf(sim.world, ctxOf(sim), terrain, site)?.has(goal)).toBe(true);
+      expect(clearedGroundOf(sim.world, ctxOf(sim), terrain, site)?.has(goal)).toBe(true);
       expect(sim.world.has(builder, SiteAssignment)).toBe(false);
       expect(sim.world.has(builder, MoveGoal)).toBe(false);
       expect(sim.world.has(builder, PathRequest)).toBe(false);
