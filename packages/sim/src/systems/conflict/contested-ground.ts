@@ -114,6 +114,9 @@ export interface SeatPlacement {
   readonly player?: number | undefined;
   /** Off drops the seat's site reach, for a placement through the admin channel. On by default. */
   readonly withinReach?: boolean | undefined;
+  /** Off drops the contested-ground rule, for a building a paper pays for: it stands finished at once, so
+   *  there is no foundation to strike. On by default. */
+  readonly clearOfArmies?: boolean | undefined;
 }
 
 /** A house's `footprint` rule and, for an owned placement, the seat's site reach ({@link siteReachFor}),
@@ -129,14 +132,14 @@ export function seatPlacementProbe(
 ): PlacementProbe {
   const { player } = placement;
   if (player === undefined) return footprint;
-  const ground = contestedGroundFor(world, content, fog, player);
+  const ground = placement.clearOfArmies !== false ? contestedGroundFor(world, content, fog, player) : null;
   const reach = placement.withinReach !== false ? siteReachFor(world, player) : null;
   const peace = peaceGroundFor(world, player);
   return {
     canPlace: (x, y) =>
       footprint.canPlace(x, y) &&
       (reach?.reaches(x, y) ?? true) &&
-      !ground.contested(x, y) &&
+      !(ground?.contested(x, y) ?? false) &&
       !(peace?.bars(x, y) ?? false),
   };
 }

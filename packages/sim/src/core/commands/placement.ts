@@ -137,7 +137,8 @@ interface PlaceBuildingFields {
    * and a `placeStockedHouse` paper also fills each slot of a good it consumes to capacity. The paper
    * must be a placing kind the owner holds, and a house paper must name the look's type; otherwise
    * nothing is placed and nothing is spent. A house paper bypasses the tech gate, as the original's
-   * paper window lists the named house whether or not the tribe has unlocked it.
+   * paper window lists the named house whether or not the tribe has unlocked it, and any paper bypasses
+   * the contested-ground rule.
    */
   readonly paper?: Paper;
 }

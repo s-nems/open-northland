@@ -24,7 +24,7 @@ export const ECONOMY: ArticleGroup = {
               ['树木、岩石、矿藏、木栅栏', '必须在建筑最高等级的位置之外。'],
               [
                 '敌方士兵、车或船',
-                '其周围{{contest.radius}}格内不能建，斜向约{{contest.diagonal}}格。只算你看得见的，箭塔驻军不算。',
+                '其周围{{contest.radius}}格内不能建，斜向约{{contest.diagonal}}格。只算你看得见的，箭塔驻军不算。箱子里的文书在那里也能放下建筑，投石机旁也行。',
               ],
               [
                 '敌方投石机',

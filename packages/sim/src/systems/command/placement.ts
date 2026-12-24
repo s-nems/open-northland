@@ -120,6 +120,7 @@ export function placeBuilding(
         {
           player: command.owner,
           withinReach: seatIssued,
+          clearOfArmies: paper === undefined,
         },
       ).canPlace(command.x, command.y)
     ) {

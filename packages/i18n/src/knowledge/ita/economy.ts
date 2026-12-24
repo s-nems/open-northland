@@ -33,7 +33,7 @@ export const ECONOMY: ArticleGroup = {
               ],
               [
                 'Soldato, carro o nave nemici',
-                'Non puoi costruire entro {{contest.radius}} esagoni da uno di loro, circa {{contest.diagonal}} in diagonale. Contano solo quelli che vedi, e la guarnigione di una torre no.',
+                'Non puoi costruire entro {{contest.radius}} esagoni da uno di loro, circa {{contest.diagonal}} in diagonale. Contano solo quelli che vedi, e la guarnigione di una torre no. Un documento trovato in una cassa piazza il suo edificio anche lì, pure vicino a una catapulta.',
               ],
               [
                 'Catapulta nemica',
