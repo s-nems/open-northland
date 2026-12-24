@@ -732,6 +732,7 @@ npm run api:admin -- help
 npm run api:admin -- season start "Season 1"
 npm run api:admin -- season start "Season 2" --at 2030-01-31T18:00+01:00
 npm run api:admin -- match list --player Ogar --state review
+npm run api:admin -- match rerun <match>
 npm run api:admin -- match settle <match> --winner Ogar --why "the recording shows it"
 npm run api:admin -- match void <match> <match> --why "arranged games"
 npm run api:admin -- player ban Ogar --why "arranged games"
@@ -746,7 +747,6 @@ spelling that counts as the same, or an account id.
 
 Every change to a match or a player needs `--why` and is kept in the database with its reason and who made
 it: `--by <name>`, else `API_OPERATOR`, else the user of the system. `log` lists them. They name accounts
-npm run api:admin -- match rerun <match>
 by id; leave names out of a reason, because it outlives a deleted account.
 
 ## Import and play flow
