@@ -1,7 +1,7 @@
 import { type ContentSet, contentFingerprint, jsonFingerprint } from '@open-northland/data';
 import { type LobbyCompatibility, PROTOCOL_VERSION } from '@open-northland/net-protocol';
 import { CLIENT_BUILD, GAME_VERSION } from '@open-northland/platform/build-version';
-import { mapFetch } from './map-source/sources.js';
+import { mapFetch, type ServedMap } from './map-source/sources.js';
 import { loadRealContent, mergeRealContent } from './real-content.js';
 import {
   loadVerifiedMapDocuments,
@@ -11,8 +11,9 @@ import {
 } from './transfer/index.js';
 import { type ContentFetch, contentFetch } from './url.js';
 
-/** The content fingerprint a lobby and a replay stamp: what the served content says, what it merges
- *  to once the real files overlay the catalog, and the authored names the scripts join against. */
+/** The fingerprint of a content set: what it says, what it merges to once the real files overlay the
+ *  catalog, and the authored names the scripts join against. A lobby takes it of the content as served
+ *  and a replay of the merged set its sim ran on, so a lobby's and a replay's never compare. */
 export function contentLobbyFingerprint(content: ContentSet): string {
   return jsonFingerprint({
     content: contentFingerprint(content),
@@ -47,4 +48,25 @@ export async function loadLobbyCompatibility(
     version: GAME_VERSION,
     protocol: PROTOCOL_VERSION,
   };
+}
+
+/**
+ * Which file of a room's game this game holds another version of, by the fingerprints the room's
+ * lobby compared; null when it holds the same. A null fingerprint is one the room left no record of.
+ * Files that do not load are left to whoever opens them to refuse.
+ */
+export async function foreignRoomFile(
+  room: Pick<LobbyCompatibility, 'map'> & { readonly content: string | null },
+  map: { readonly id: string; readonly served: ServedMap } | null,
+  fetchImpl: ContentFetch = contentFetch,
+): Promise<'content' | 'map' | null> {
+  if (room.content !== null) {
+    const content = await loadRealContent(fetchImpl);
+    if (content !== null && contentLobbyFingerprint(content) !== room.content) return 'content';
+  }
+  // The served fingerprint covers the map's sub-maps too, which a room never plays: it proves only that
+  // two maps are the same.
+  if (room.map === null || map === null || map.served.rules === room.map) return null;
+  const held = await loadVerifiedMapDocuments(map.id, map.served.fetch).catch(() => null);
+  return held !== null && held.fingerprint !== room.map ? 'map' : null;
 }

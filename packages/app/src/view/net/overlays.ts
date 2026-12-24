@@ -1,5 +1,4 @@
 import type { NotificationCue, UiCue } from '@open-northland/audio';
-import { navBeamRect } from '@open-northland/ui/layout/nav-beam';
 import { createNetStatusLine } from '../../hud/dom/network/status-line.js';
 import type {
   NetClockModel,
@@ -11,7 +10,7 @@ import type {
 } from '../../hud/network/model.js';
 import { speedBarLook } from '../../hud/network/text.js';
 import type { ToolPanelController } from '../../hud/tool-panel/index.js';
-import { mountChatPanel } from './chat-panel.js';
+import { mountChatPanel, navBeamBox } from './chat-panel.js';
 import { speedControlFor } from './session-clock.js';
 
 /** The tool panel's speed bar and network window, as the overlays drive them. */
@@ -49,12 +48,7 @@ export function mountNetOverlays(deps: NetOverlaysDeps): NetOverlays {
   const { source } = deps;
   const chat = mountChatPanel({
     scale: deps.scale,
-    beam: () => {
-      // The HUD plane is the viewport at 1 / scale design px; the beam stands centred on its foot.
-      const scale = deps.scale();
-      const beam = navBeamRect({ width: window.innerWidth / scale, height: window.innerHeight / scale }, 1);
-      return { x: beam.x * scale, y: beam.y * scale, w: beam.w * scale, h: beam.h * scale };
-    },
+    beam: () => navBeamBox(deps.scale()),
     onSend: (text) => source.say(text),
     ...(deps.now !== undefined ? { now: deps.now } : {}),
   });

@@ -50,11 +50,15 @@ function documentTextOf(initialSaveText: string | null): string {
     irVersion: 7,
     identity: { clientBuild: 'test-build', gameVersion: '9.9.9-test', contentFingerprint: 'content-x' },
     mapFingerprint: null,
+    roomMapFingerprint: null,
+    roomContentFingerprint: null,
     stateHash: 'abcd0123',
     descriptor: descriptorOf(),
-    fromTick: initialSaveText === null ? 0 : 12,
+    players: [],
+    chat: [],
     untilTick: 40,
     initialSaveText,
+    logKind: 'applied',
     logText: '[]',
   });
 }

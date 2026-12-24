@@ -6,6 +6,7 @@ import {
   parseReplayDocument,
   REPLAY_FORMAT_VERSION,
   REPLAY_KIND,
+  type ReplayRoom,
 } from '@open-northland/world/session/save-files/replay';
 import type { MapWorkerBoot } from '@open-northland/world/session/worker/map-world-boot';
 import { serveRelay } from '@open-northland/world/session/worker/net-serve';
@@ -19,6 +20,10 @@ import { nodeParentPort } from '../../support/session-worker/node-ports.js';
 import { DEFAULT_TEST_OPTIONS } from '../../support/session-worker/start-worker.js';
 
 const FRAMES = 5;
+const ROOM: ReplayRoom = {
+  players: [{ seat: 0, nick: 'Ania', flag: 'PL' }],
+  chat: [{ from: 'Ania', flag: 'PL', text: 'glhf', at: 1721097490000, tick: null }],
+};
 
 const channels: MessageChannel[] = [];
 afterEach(() => {
@@ -36,7 +41,12 @@ const buildRecordingSandbox: RelayedWorldBuilder<MapWorkerBoot, MapWorldPlacemen
     sim: createSceneSim(scene),
     extras: { harvestablePlacements: [], pooledPlacements: [] },
     generation: DESCRIPTOR_WORLD,
-    replaySource: { descriptor: SANDBOX_SESSION, fromTick: 0, initialSaveText: null },
+    replaySource: {
+      descriptor: SANDBOX_SESSION,
+      fromTick: 0,
+      initialSaveText: null,
+      roomMapFingerprint: 'room-map',
+    },
   };
 };
 
@@ -82,6 +92,7 @@ it('records a relayed session from its own log, once it has run a tick', async (
       startedAt: 1721097500000,
       irVersion: 1,
       identity: { clientBuild: 'test-build', gameVersion: '9.9.9-test', contentFingerprint: 'content-x' },
+      ...ROOM,
     });
   expect(await capture()).toBeNull();
 
@@ -100,7 +111,7 @@ it('records a relayed session from its own log, once it has run a tick', async (
   const doc = parseReplayDocument(await decodeSaveText(file.bytes));
   expect(doc.kind).toBe(REPLAY_KIND);
   expect(doc.version).toBe(REPLAY_FORMAT_VERSION);
-  expect(doc.fromTick).toBe(0);
+  expect(doc).toMatchObject({ ...ROOM, roomMapFingerprint: 'room-map', logKind: 'applied' });
   expect(doc.untilTick).toBe(file.untilTick);
   expect(doc.descriptor).toMatchObject({ world: { kind: 'scene', sceneId: 'sandbox' }, seed: 1 });
 

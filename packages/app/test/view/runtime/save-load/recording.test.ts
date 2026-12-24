@@ -34,6 +34,7 @@ const recordingOf = (capture: CaptureReplayFile | undefined) =>
     capture,
     store: browserReplayStore(),
     startedAt: undefined,
+    room: undefined,
   });
 
 beforeEach(() => {

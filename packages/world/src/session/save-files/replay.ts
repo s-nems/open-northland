@@ -1,10 +1,16 @@
-import { type GameSession, parseGameSession } from '@open-northland/lockstep';
+import { type GameSession, parseGameSession, type ReplayLogKind } from '@open-northland/lockstep';
+import {
+  type ChatLine,
+  parseChatLines,
+  parseSeatedPlayers,
+  type SeatedPlayer,
+} from '@open-northland/net-protocol';
 import { type LoggedCommand, parseCommandLog, SAVE_FORMAT_VERSION } from '@open-northland/sim';
 import type { SaveBytes } from './codec.js';
 
 /**
- * The persisted replay: the world identity it played on, the state it started from, and every command
- * its session applied. A replayed session rebuilds the world from the descriptor and re-admits the
+ * The persisted replay: the world identity it played on, the state it started from, and the commands
+ * that ran it. A replayed session rebuilds the world from the descriptor and re-admits the
  * log through `ReplayTransport`, so the recording, not a save of the end state, carries the run.
  *
  * Persisted formats are replaced, never migrated: a reader accepts exactly its own version.
@@ -13,7 +19,7 @@ import type { SaveBytes } from './codec.js';
 export const REPLAY_KIND = 'open-northland-replay';
 
 /** Single monotonic version of the whole persisted layout; any layout change bumps it. */
-export const REPLAY_FORMAT_VERSION = 11;
+export const REPLAY_FORMAT_VERSION = 12;
 
 /** Every replay plays back as a spectator: the recording decides the commands, so the watching
  *  client issues none, and the spectator's sight shows the whole map. */
@@ -29,11 +35,19 @@ export interface ReplayIdentity {
   readonly clientBuild: string;
   /** The release name the build reported. */
   readonly gameVersion: string;
-  /** The content fingerprint the lobby pins a room with (`contentLobbyFingerprint`). */
-  readonly contentFingerprint: string;
+  /** `contentLobbyFingerprint` of the content the recording sim ran on. Null for a relay's recording,
+   *  whose content `roomContentFingerprint` names. */
+  readonly contentFingerprint: string | null;
 }
 
-export interface ReplayDocument {
+/** Who played a relayed session and what was said in its room, in the order it was said; both empty
+ *  for a single-player one. The people's nations and colours are the descriptor's to say. */
+export interface ReplayRoom {
+  readonly players: readonly SeatedPlayer[];
+  readonly chat: readonly ChatLine[];
+}
+
+export interface ReplayDocument extends ReplayRoom {
   readonly kind: typeof REPLAY_KIND;
   readonly version: typeof REPLAY_FORMAT_VERSION;
   /** The save format the recording sim wrote, so a reader refuses a log its sim cannot reproduce. */
@@ -45,8 +59,15 @@ export interface ReplayDocument {
   /** The terrain fingerprint the recording sim stood on (`Simulation.mapFingerprint`); null when it
    *  kept none. */
   readonly mapFingerprint: string | null;
-  /** The state hash the recording took at its last tick; playback checks it there. */
-  readonly stateHash: string;
+  /** The fingerprint a room knew its map by (`LobbyCompatibility.map`), terrain and script both; null
+   *  for a session no room played. */
+  readonly roomMapFingerprint: string | null;
+  /** The fingerprint the room knew its content by (`LobbyCompatibility.content`), of the content as
+   *  served and not as merged; null for a client's recording, which has the merged one. */
+  readonly roomContentFingerprint: string | null;
+  /** The state hash the recording took at its last tick; playback checks it there. Null for one that
+   *  ended without taking any. */
+  readonly stateHash: string | null;
   /** Milliseconds since the epoch, taken at the capture. */
   readonly savedAt: number;
   /** Milliseconds since the epoch, taken when the recorded session began; two captures of one
@@ -54,15 +75,14 @@ export interface ReplayDocument {
   readonly startedAt: number;
   /** The world identity the session ran on, with the seats and rules it was assembled from. */
   readonly descriptor: GameSession;
-  /** The tick the world build stands at: entries at or before it belong to the build the playback
-   *  re-runs, entries after it are the recording. */
-  readonly fromTick: number;
   /** The last tick the recording covers, the capturing session's tick. */
   readonly untilTick: number;
   /** The save the session restored from, embedded as the document its text parsed to, or null for a
    *  world built from the descriptor alone. */
   readonly initialSave: SaveGameDocument | null;
-  /** The recorded commands, ascending in `(applyTick, sequence)` as the queue logged them. */
+  readonly logKind: ReplayLogKind;
+  /** The recorded commands, ascending in `(applyTick, sequence)`: as the queue logged them, or as a
+   *  relay numbered each frame's. */
   readonly log: readonly LoggedCommand[];
 }
 
@@ -70,18 +90,20 @@ export interface ReplayDocument {
 export type SaveGameDocument = Record<string, unknown>;
 
 /** The pieces a replay capture holds beside the text it assembles them into. */
-export interface ReplayCaptureParts {
+export interface ReplayCaptureParts extends ReplayRoom {
   readonly savedAt: number;
   readonly startedAt: number;
   readonly irVersion: number;
   readonly identity: ReplayIdentity;
   readonly mapFingerprint: string | null;
-  readonly stateHash: string;
+  readonly roomMapFingerprint: string | null;
+  readonly roomContentFingerprint: string | null;
+  readonly stateHash: string | null;
   readonly descriptor: GameSession;
-  readonly fromTick: number;
   readonly untilTick: number;
   readonly initialSaveText: string | null;
-  /** The queue's own serialization of the log (`CommandQueue.logText`). */
+  readonly logKind: ReplayLogKind;
+  /** The log as JSON, for a capture the queue's own serialization of it (`CommandQueue.logText`). */
   readonly logText: string;
 }
 
@@ -95,14 +117,18 @@ export function replayDocumentTextOf(parts: ReplayCaptureParts): string {
     `,"clientBuild":${JSON.stringify(parts.identity.clientBuild)}` +
     `,"gameVersion":${JSON.stringify(parts.identity.gameVersion)}` +
     `,"contentFingerprint":${JSON.stringify(parts.identity.contentFingerprint)}` +
-    `,"mapFingerprint":${parts.mapFingerprint === null ? 'null' : JSON.stringify(parts.mapFingerprint)}` +
+    `,"mapFingerprint":${JSON.stringify(parts.mapFingerprint)}` +
+    `,"roomMapFingerprint":${JSON.stringify(parts.roomMapFingerprint)}` +
+    `,"roomContentFingerprint":${JSON.stringify(parts.roomContentFingerprint)}` +
     `,"stateHash":${JSON.stringify(parts.stateHash)}` +
     `,"savedAt":${parts.savedAt}` +
     `,"startedAt":${parts.startedAt}` +
     `,"descriptor":${JSON.stringify(parts.descriptor)}` +
-    `,"fromTick":${parts.fromTick}` +
+    `,"players":${JSON.stringify(parts.players)}` +
+    `,"chat":${JSON.stringify(parts.chat)}` +
     `,"untilTick":${parts.untilTick}` +
     `,"initialSave":${parts.initialSaveText ?? 'null'}` +
+    `,"logKind":${JSON.stringify(parts.logKind)}` +
     `,"log":${parts.logText}}`
   );
 }
@@ -116,7 +142,7 @@ function safeInteger(value: unknown, field: string): number {
 
 /** What the capture call carries beside the sim: the stamps only the capture moment knows. The
  *  recording's save-format stamp is this build's own, so both sides import it rather than pass it. */
-export interface ReplayCaptureOptions {
+export interface ReplayCaptureOptions extends ReplayRoom {
   readonly savedAt: number;
   /** The recorded session's own start, which keys its slot; the caller holds it for the session. */
   readonly startedAt: number;
@@ -146,12 +172,28 @@ function nonEmptyString(value: unknown, field: string): string {
   return value;
 }
 
+function stringOrNull(value: unknown, field: string): string | null {
+  return value === null ? null : nonEmptyString(value, field);
+}
+
+function logKindOf(value: unknown): ReplayLogKind {
+  if (value !== 'applied' && value !== 'relayed') throw new Error('replay logKind must name a kind of log');
+  return value;
+}
+
 function identityOf(raw: Record<string, unknown>): ReplayIdentity {
   return {
     clientBuild: nonEmptyString(raw.clientBuild, 'clientBuild'),
     gameVersion: nonEmptyString(raw.gameVersion, 'gameVersion'),
-    contentFingerprint: nonEmptyString(raw.contentFingerprint, 'contentFingerprint'),
+    contentFingerprint: stringOrNull(raw.contentFingerprint, 'contentFingerprint'),
   };
+}
+
+/** The stamps of the build that would play a replay. */
+export interface ReplayBuild {
+  readonly irVersion: number;
+  readonly clientBuild: string;
+  readonly gameVersion: string;
 }
 
 /** Why this build refuses a replay: the header's build stamps against this build's own, checked
@@ -160,12 +202,9 @@ export type ReplayRefusal = { readonly kind: 'otherBuild'; readonly recorded: Re
 
 /** The stamps a build compares a replay's header against wherever it decides to play one: the
  *  bundle's own build and release, and the content version. The content and terrain fingerprints
- *  are compared where their sides are loaded: the menu and the boot know no map, and the worker
- *  that stands the world up knows both. */
-export function replayRefusalOn(
-  document: ReplayDocument,
-  on: { readonly irVersion: number; readonly clientBuild: string; readonly gameVersion: string },
-): ReplayRefusal | null {
+ *  are compared where their sides are loaded: the room's at the boot (`foreignRoomFile`), the recording
+ *  sim's in the worker that stands the world up. */
+export function replayRefusalOn(document: ReplayDocument, on: ReplayBuild): ReplayRefusal | null {
   const same =
     document.identity.clientBuild === on.clientBuild &&
     document.identity.gameVersion === on.gameVersion &&
@@ -187,22 +226,16 @@ export function parseReplayDocument(text: string): ReplayDocument {
     throw new Error('the replay was recorded on another save format');
   }
   if (typeof raw.irVersion !== 'number') throw new Error('replay irVersion must be a number');
-  if (typeof raw.stateHash !== 'string' || raw.stateHash.length === 0) {
-    throw new Error('replay stateHash must be a non-empty string');
-  }
-  if (
-    raw.mapFingerprint !== null &&
-    (typeof raw.mapFingerprint !== 'string' || raw.mapFingerprint.length === 0)
-  ) {
-    throw new Error('replay mapFingerprint must be a fingerprint or null');
-  }
   if (typeof raw.savedAt !== 'number' || !Number.isSafeInteger(raw.savedAt)) {
     throw new Error('replay savedAt must be an integer');
   }
+  const identity = identityOf(raw);
+  const roomContentFingerprint = stringOrNull(raw.roomContentFingerprint, 'roomContentFingerprint');
+  if (identity.contentFingerprint === null && roomContentFingerprint === null) {
+    throw new Error('the replay does not name the content it was recorded on');
+  }
   const startedAt = safeInteger(raw.startedAt, 'startedAt');
   const untilTick = safeInteger(raw.untilTick, 'untilTick');
-  const fromTick = safeInteger(raw.fromTick, 'fromTick');
-  if (fromTick > untilTick) throw new Error('replay fromTick must not sit past untilTick');
   if (raw.initialSave !== null && (typeof raw.initialSave !== 'object' || Array.isArray(raw.initialSave))) {
     throw new Error('replay initialSave must be a save document or null');
   }
@@ -211,15 +244,19 @@ export function parseReplayDocument(text: string): ReplayDocument {
     version: REPLAY_FORMAT_VERSION,
     formatVersion: SAVE_FORMAT_VERSION,
     irVersion: raw.irVersion,
-    identity: identityOf(raw),
-    mapFingerprint: raw.mapFingerprint,
-    stateHash: raw.stateHash,
+    identity,
+    mapFingerprint: stringOrNull(raw.mapFingerprint, 'mapFingerprint'),
+    roomMapFingerprint: stringOrNull(raw.roomMapFingerprint, 'roomMapFingerprint'),
+    roomContentFingerprint,
+    stateHash: stringOrNull(raw.stateHash, 'stateHash'),
     savedAt: raw.savedAt,
     startedAt,
     descriptor: parseGameSession(raw.descriptor),
-    fromTick,
+    players: parseSeatedPlayers(raw.players, 'replay players'),
+    chat: parseChatLines(raw.chat, 'replay chat'),
     untilTick,
     initialSave: raw.initialSave as SaveGameDocument | null,
+    logKind: logKindOf(raw.logKind),
     log: parseCommandLog(raw.log),
   };
 }

@@ -49,6 +49,7 @@ function recordedSession(): {
       new ReplayDriver({
         sim: replayed,
         transport: new ReplayTransport(log, 0, driven.tick),
+        logKind: 'applied',
       }),
   };
 }
@@ -122,6 +123,7 @@ describe('replay driver', () => {
     const driver: SessionDriver = new ReplayDriver({
       sim: sim(),
       transport: new ReplayTransport([], 0, 0),
+      logKind: 'applied',
     });
     expect(() => driver.submit(setNeeds(true))).toThrow(/no live commands/);
   });
@@ -132,6 +134,7 @@ describe('replay driver', () => {
     const driver = new ReplayDriver({
       sim: replayed,
       transport: new ReplayTransport(driven.commands.log, 0, driven.tick),
+      logKind: 'applied',
       speed: 2,
     });
     driver.advance(MS_PER_TICK);

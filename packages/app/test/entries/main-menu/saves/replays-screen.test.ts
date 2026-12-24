@@ -2,7 +2,8 @@
 
 import * as mapsIndex from '@open-northland/content/map/maps-index';
 import { IR_VERSION } from '@open-northland/data/ir-version';
-import { messages } from '@open-northland/i18n';
+import { formatMessage, messages } from '@open-northland/i18n';
+import { RecordingWriter } from '@open-northland/net-protocol';
 import { CLIENT_BUILD, GAME_VERSION } from '@open-northland/platform/build-version';
 import { mapSession } from '@open-northland/world/game/match/session-url';
 import { replayDocumentTextOf } from '@open-northland/world/session/save-files/replay';
@@ -33,11 +34,15 @@ function recordingText(mapId: string): string {
     irVersion: IR_VERSION,
     identity,
     mapFingerprint: null,
+    roomMapFingerprint: null,
+    roomContentFingerprint: null,
     stateHash: 'hash',
     descriptor: mapSession(new URLSearchParams({ map: mapId, seed: '1' }), []),
-    fromTick: 0,
+    players: [],
+    chat: [],
     untilTick: 10,
     initialSaveText: null,
+    logKind: 'applied',
     logText: '[]',
   });
 }
@@ -108,4 +113,22 @@ async function importIntoFullStore(text: string): Promise<string> {
 it('tells a recording that does not fit the storage from a file that is no recording', async () => {
   expect(await importIntoFullStore(recordingText('forest'))).toBe(messages().hud.loadErrors.storage);
   expect(await importIntoFullStore('{}')).toBe(messages().saveList.replayCorrupt);
+});
+
+it('names the version that played a relay’s recording this build cannot turn into a replay', async () => {
+  const { localSeat: _localSeat, ...session } = mapSession(
+    new URLSearchParams({ map: 'forest', seed: '1' }),
+    [],
+  );
+  const lines: string[] = [];
+  new RecordingWriter((line) => lines.push(line), {
+    match: 'm1',
+    startedAt: 1,
+    session,
+    players: [],
+    identity: { client: 'other', version: '9.9.9', content: 'a'.repeat(64), map: 'b'.repeat(64) },
+  }).finish({ at: 2, tick: 10, hash: null, outcome: null });
+  expect(await importIntoFullStore(lines.join(''))).toBe(
+    formatMessage(messages().saveList.replayOtherVersion, { version: '9.9.9' }),
+  );
 });

@@ -6,14 +6,17 @@ import { formatMessage, messages } from '@open-northland/i18n';
 import { CLIENT_BUILD, GAME_VERSION } from '@open-northland/platform/build-version';
 import { GLYPH } from '@open-northland/ui/icons';
 import { button } from '@open-northland/ui/parts/dom';
+import { RecordedOnOtherBuild } from '@open-northland/world/session/recording/read';
 import { decodeSaveText, type SaveBytes } from '@open-northland/world/session/save-files/codec';
 import {
   parseReplayDocument,
+  type ReplayBuild,
   type ReplayDocument,
   replayRefusalOn,
   replaySlotKeyOf,
   replaySlotNameOf,
 } from '@open-northland/world/session/save-files/replay';
+import { type ReplayFile, readReplayFile } from '@open-northland/world/session/save-files/replay-file';
 import type { LaunchEntry } from '../../../launch.js';
 import { downloadStoredSave } from '../../../view/runtime/save-load/controller.js';
 import { pickGameFile } from '../../../view/runtime/save-load/file-access.js';
@@ -25,6 +28,12 @@ import type { MenuScreen, MountedScreen } from '../model.js';
 import { screenHead } from '../screen-head.js';
 import { createSaveHandoff } from './handoff.js';
 import { menuSavesPanel } from './panel.js';
+
+const THIS_BUILD: ReplayBuild = {
+  irVersion: IR_VERSION,
+  clientBuild: CLIENT_BUILD,
+  gameVersion: GAME_VERSION,
+};
 
 /** Whether the game holds no map `mapId`. A shipped list that did not load settles nothing: the boot
  *  finds out then. */
@@ -94,13 +103,7 @@ export function replaysScreen(open: (screen: MenuScreen) => void, launch: Launch
       } catch {
         return copy.replayCorrupt;
       }
-      if (
-        replayRefusalOn(document, {
-          irVersion: IR_VERSION,
-          clientBuild: CLIENT_BUILD,
-          gameVersion: GAME_VERSION,
-        }) !== null
-      ) {
+      if (replayRefusalOn(document, THIS_BUILD) !== null) {
         return formatMessage(copy.replayOtherVersion, { version: document.identity.gameVersion });
       }
       // A recording names its map by id alone: the author may have removed it since, and a member of a
@@ -128,22 +131,25 @@ export function replaysScreen(open: (screen: MenuScreen) => void, launch: Launch
     }),
   );
 
-  // A picked file is untrusted: the whole document parses strict before anything of it is stored,
-  // and what parses stands or falls in the list like any recorded one.
+  // A picked file is untrusted: the whole of it parses strict before anything of it is stored, and what
+  // parses stands or falls in the list like any recorded one.
   importButton.addEventListener('click', () =>
     run(async () => {
       const file = await pickGameFile();
       if (file === null) return null;
-      let document: ReplayDocument;
+      let replay: ReplayFile;
       try {
-        document = parseReplayDocument(await decodeSaveText(file.bytes));
-      } catch {
-        return copy.replayCorrupt;
+        replay = await readReplayFile(file.bytes, THIS_BUILD);
+      } catch (err) {
+        return err instanceof RecordedOnOtherBuild
+          ? formatMessage(copy.replayOtherVersion, { version: err.version })
+          : copy.replayCorrupt;
       }
+      const { document, bytes } = replay;
       const { world, seed } = document.descriptor;
       const mapId = world.kind === 'map' ? world.mapId : '';
       try {
-        await store.write(replaySlotKeyOf(document.startedAt, seed), file.bytes, {
+        await store.write(replaySlotKeyOf(document.startedAt, seed), bytes, {
           name: replaySlotNameOf(mapId, document.startedAt),
           mapId,
           untilTick: document.untilTick,
@@ -156,7 +162,7 @@ export function replaysScreen(open: (screen: MenuScreen) => void, launch: Launch
         return errors.storage;
       }
       await panel.refresh();
-      return formatMessage(copy.imported, { name: file.name.replace(/\.(json\.gz|json|gz)$/, '') });
+      return formatMessage(copy.imported, { name: file.name.replace(/\.(jsonl?\.gz|jsonl?|gz)$/, '') });
     }),
   );
 

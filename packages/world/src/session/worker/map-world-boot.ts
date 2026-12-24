@@ -49,7 +49,12 @@ export function buildMapWorkerWorld(
   if (replay === null) {
     return {
       ...servedOverLoopback(world, options),
-      replaySource: { descriptor: inputs.session, fromTick: world.sim.tick, initialSaveText: saveText },
+      replaySource: {
+        descriptor: inputs.session,
+        fromTick: world.sim.tick,
+        initialSaveText: saveText,
+        roomMapFingerprint: null,
+      },
     };
   }
   // A recording plays only on the terrain it was made on: the built world's own fingerprint names
@@ -57,11 +62,7 @@ export function buildMapWorkerWorld(
   if (replay.mapFingerprint !== null && replay.mapFingerprint !== (world.sim.mapFingerprint ?? null)) {
     throw new Error(recordedByMessage(replay));
   }
-  return servedOverReplay(world, options, {
-    log: replay.log,
-    endTick: replay.untilTick,
-    stateHash: replay.stateHash,
-  });
+  return servedOverReplay(world, options, replay);
 }
 
 /** What the boot halts with when a replay names another build than this one: the version that
@@ -72,13 +73,15 @@ function recordedByMessage(replay: ReplayDocument): string {
 
 /** A replay plays only on the build and content it was recorded on: a sim change without a format
  *  bump plays a different match, and only the build and content fingerprints name it. The map's
- *  own fingerprint is checked against the built world. */
+ *  own fingerprint is checked against the built world, and a room's fingerprints by the page that boots
+ *  this worker. */
 function refuseForeignReplay(replay: ReplayDocument, content: MapWorldInputs['content']): void {
   const here = { irVersion: IR_VERSION, clientBuild: CLIENT_BUILD, gameVersion: GAME_VERSION };
   if (replayRefusalOn(replay, here) !== null) throw new Error(recordedByMessage(replay));
   // A checkout without served content runs the sandbox catalog, whose fingerprint is checked on
   // the capture side only; a release build always serves content, which always stamps it.
-  if (content !== null && replay.identity.contentFingerprint !== contentLobbyFingerprint(content)) {
+  const recorded = replay.identity.contentFingerprint;
+  if (content !== null && recorded !== null && recorded !== contentLobbyFingerprint(content)) {
     throw new Error(recordedByMessage(replay));
   }
 }
@@ -132,6 +135,8 @@ export function buildRelayedMapWorld(
     fromTick: world.sim.tick,
     initialSaveText: snapshot === null ? saveText : null,
     initialSaveSnapshot: snapshot === null ? null : snapshotBytes,
+    // A relayed world boots from the room's verified copy, whose fingerprint its inputs carry.
+    roomMapFingerprint: inputs.mapRulesFingerprint ?? null,
   };
   return {
     ...world,

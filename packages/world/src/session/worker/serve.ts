@@ -101,6 +101,8 @@ export interface ReplaySource {
   /** The relay snapshot as the compressed bytes it arrived in, for a restored relayed world; the
    *  capture decodes it, so a serialization of it is never held for the session. */
   readonly initialSaveSnapshot?: string | null;
+  /** The fingerprint the room knew its map by; null for a session no room played. */
+  readonly roomMapFingerprint: string | null;
 }
 
 /** The runtime's frames a worker may step past the delivered tick: a batch posted on one
@@ -718,12 +720,16 @@ export class ServedSession<E> {
           irVersion: call.options.irVersion,
           identity: call.options.identity,
           mapFingerprint: this.sim.mapFingerprint ?? null,
+          roomMapFingerprint: source.roomMapFingerprint,
+          roomContentFingerprint: null,
           stateHash,
           descriptor: source.descriptor,
-          fromTick: source.fromTick,
+          players: call.options.players,
+          chat: call.options.chat,
           untilTick,
           initialSaveText:
             snapshot === null ? source.initialSaveText : serializeSaveGame(await decodeSnapshot(snapshot)),
+          logKind: 'applied',
           logText,
         });
         const bytes = await compressSaveText(text);

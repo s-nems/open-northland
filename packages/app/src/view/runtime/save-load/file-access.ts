@@ -24,7 +24,7 @@ export async function pickedSaveOf(name: string, bytes: SaveBytes): Promise<Pick
 export async function pickGameFile(): Promise<{ readonly name: string; readonly bytes: SaveBytes } | null> {
   const input = document.createElement('input');
   input.type = 'file';
-  input.accept = '.json,.gz,application/json,application/gzip';
+  input.accept = '.json,.jsonl,.gz,application/json,application/gzip';
   input.style.display = 'none';
   document.body.append(input);
   try {

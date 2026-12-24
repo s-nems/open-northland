@@ -77,6 +77,7 @@ import {
 import { technologyName, vehicleLabel } from '@open-northland/world/game/technology';
 import { pickableSeat } from '@open-northland/world/game/viewer-seat';
 import type { OffThreadTickCost, SessionHost } from '@open-northland/world/session/index';
+import type { ReplayRoom } from '@open-northland/world/session/save-files/replay';
 import type { AmbientWeather } from '@open-northland/world-view/ambient-weather';
 import { createGoodIconPainter } from '@open-northland/world-view/art/good-art';
 import { DRAG_SCROLL_CLASS } from '@open-northland/world-view/camera/drag-capture';
@@ -104,7 +105,7 @@ import { createSystemMenu } from '../../hud/dom/system/menu.js';
 import { createHighlightOverlay } from '../../hud/highlights.js';
 import { type RulesReadoutSource, rulesReadout } from '../../hud/match-rules/model.js';
 import { type MinimapHandle, mountMinimap } from '../../hud/minimap/index.js';
-import type { NetPanelSource } from '../../hud/network/model.js';
+import type { NetChatLine, NetPanelSource } from '../../hud/network/model.js';
 import { snapshotBuildings } from '../../hud/statistics/buildings.js';
 import { createDefeatLog } from '../../hud/statistics/result/defeats.js';
 import { resultSummarySource } from '../../hud/statistics/result/summary.js';
@@ -128,6 +129,7 @@ import {
 import { type NetSignalSource, pingColour } from '../map-ping/pings.js';
 import { createMapPingSession } from '../map-ping/session.js';
 import type { NetReadout } from '../net/readout.js';
+import { mountReplayChat } from '../net/replay-chat.js';
 import { createSeatSurrender } from '../net/surrender.js';
 import { createPlacementGates } from '../placement/gates.js';
 import { isPlacing } from '../placement/held.js';
@@ -237,8 +239,12 @@ export interface GameViewDeps {
   /** When the running session began, which keys and names its replay slot; absent, the first capture
    *  stamps it. */
   readonly sessionStartedAt?: number;
+  /** A relayed session's people and chat as they stand, which its replay keeps. */
+  readonly recordedRoom?: () => ReplayRoom;
   /** A playback's recording end: the watch shows the played ticks against it. */
   readonly replayUntilTick?: number;
+  /** The chat of the room a playback's recording was played in, in the order it was said. */
+  readonly replayChat?: readonly NetChatLine[];
   /** The session plays a recording back: no autosave writes a watched state into the save list. */
   readonly replayPlayback?: boolean;
   /** True when the clock is shared with other clients: the menus and sheets that hold a local game
@@ -462,6 +468,7 @@ export async function startGameView(deps: GameViewDeps): Promise<GameViewHandle>
     capture: deps.captureReplayFile,
     store: browserReplayStore(),
     startedAt: deps.sessionStartedAt,
+    room: deps.recordedRoom,
   });
   const exit = createWorldExit({
     hold: () => pauseHolds.hold(PAUSE_HOLDER_EXIT),
@@ -1688,6 +1695,16 @@ export async function startGameView(deps: GameViewDeps): Promise<GameViewHandle>
       cleanup.push(...screens.disposers);
     }
     const mountedNetScreens = netScreens;
+    const replayChat =
+      deps.replayUntilTick === undefined || deps.replayChat === undefined
+        ? null
+        : mountReplayChat({
+            lines: deps.replayChat,
+            untilTick: deps.replayUntilTick,
+            scale: hudDom.currentScale,
+            paused: () => driver.paused,
+          });
+    if (replayChat !== null) cleanup.push(replayChat.dispose);
 
     installDebugHandle({
       ...(playtest === null ? {} : { playtest: playtest.handle }),
@@ -1725,6 +1742,7 @@ export async function startGameView(deps: GameViewDeps): Promise<GameViewHandle>
           toolPanel.controller.setOrdersRefused(localSeat.ordersRefusal(), localSeat.watching());
           scriptTints.frame(snapshot.tick);
           mountedNetScreens?.frame();
+          replayChat?.frame(snapshot.tick);
           // A spectator's seat switch or a rebinding changes what the ping button says.
           mapPing?.refresh();
           // Read per frame over the seats alone: a person leaving decides it as a verdict does.

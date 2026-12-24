@@ -7,6 +7,7 @@ import {
   REPLAY_FORMAT_VERSION,
   REPLAY_KIND,
   type ReplayDocument,
+  type ReplayRoom,
   replayDocumentTextOf,
   replaySessionOf,
 } from '../../../src/session/save-files/replay.js';
@@ -43,8 +44,9 @@ function descriptorOf(mapId: string) {
 }
 
 function documentTextOf(parts: {
-  readonly fromTick: number;
   readonly untilTick: number;
+  readonly players?: ReplayRoom['players'];
+  readonly chat?: ReplayRoom['chat'];
   readonly initialSaveText?: string | null;
   readonly logText?: string;
 }): string {
@@ -54,11 +56,15 @@ function documentTextOf(parts: {
     irVersion: 7,
     identity: { clientBuild: 'test-build', gameVersion: '9.9.9-test', contentFingerprint: 'content-x' },
     mapFingerprint: null,
+    roomMapFingerprint: null,
+    roomContentFingerprint: null,
     stateHash: 'abcd0123',
     descriptor: descriptorOf(MAP_ID),
-    fromTick: parts.fromTick,
+    players: parts.players ?? [],
+    chat: parts.chat ?? [],
     untilTick: parts.untilTick,
     initialSaveText: parts.initialSaveText ?? null,
+    logKind: 'applied',
     logText: parts.logText ?? '[]',
   });
 }
@@ -76,11 +82,15 @@ function recordedText(): string {
     irVersion: 7,
     identity: { clientBuild: 'test-build', gameVersion: '9.9.9-test', contentFingerprint: 'content-x' },
     mapFingerprint: null,
+    roomMapFingerprint: null,
+    roomContentFingerprint: null,
     stateHash: 'abcd0123',
     descriptor: descriptorOf(MAP_ID),
-    fromTick: 1,
+    players: [],
+    chat: [],
     untilTick: sim.tick,
     initialSaveText: null,
+    logKind: 'applied',
     logText: sim.commands.logText(),
   });
 }
@@ -98,7 +108,6 @@ describe('replay document', () => {
     });
     expect(parsed.mapFingerprint).toBeNull();
     expect(parsed.stateHash).toBe('abcd0123');
-    expect(parsed.fromTick).toBe(1);
     expect(parsed.untilTick).toBe(2);
     expect(parsed.initialSave).toBeNull();
     expect(parsed.descriptor.world).toEqual({ kind: 'map', mapId: MAP_ID });
@@ -109,10 +118,20 @@ describe('replay document', () => {
     const sim = new Simulation({ seed: 3, content: testContent() });
     sim.step();
     const saveText = serializeSaveGame(exportSaveGame(sim));
-    const parsed = parseReplayDocument(
-      documentTextOf({ fromTick: 1, untilTick: 1, initialSaveText: saveText }),
-    );
+    const parsed = parseReplayDocument(documentTextOf({ untilTick: 1, initialSaveText: saveText }));
     expect(parsed.initialSave).toEqual(JSON.parse(saveText));
+  });
+
+  it('keeps who played a relayed game and what was said in its room, and refuses either malformed', () => {
+    const players = [{ seat: 0, nick: 'Ania', flag: 'PL' }];
+    const chat = [
+      { from: 'Ania', flag: 'PL', text: 'glhf', at: 1764239000000, tick: null },
+      { from: 'Bartek', text: 'gg', at: 1764239100000, tick: 4 },
+    ];
+    const text = documentTextOf({ untilTick: 5, players, chat });
+    expect(parseReplayDocument(text)).toMatchObject({ players, chat });
+    expect(() => parseReplayDocument(text.replace('glhf', 'gl\\nhf'))).toThrow(/printable/);
+    expect(() => parseReplayDocument(text.replace('"seat":0', '"seat":99'))).toThrow(/seat 99/);
   });
 
   it('refuses another kind and version', () => {
@@ -127,7 +146,7 @@ describe('replay document', () => {
   it('refuses a log whose entries are not commands the sim knows, or run out of order', () => {
     const entry = (applyTick: number, kind: string): string =>
       `{"v":2,"origin":"admin","command":{"kind":"${kind}","enabled":true},"applyTick":${applyTick},"sequence":0}`;
-    const withLog = (logText: string): string => documentTextOf({ fromTick: 0, untilTick: 5, logText });
+    const withLog = (logText: string): string => documentTextOf({ untilTick: 5, logText });
     expect(() => parseReplayDocument(withLog(`[${entry(2, 'setNeedsEnabled')}]`))).not.toThrow();
     expect(() => parseReplayDocument(withLog(`[${entry(2, 'noSuchCommand')}]`))).toThrow(/command/);
     expect(() =>

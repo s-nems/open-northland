@@ -369,6 +369,7 @@ export function renderNetworkGame(
       captureSaveFile: session.captureSaveFile,
       captureReplayFile: world.hosted.worker.captureReplayFile,
       sessionStartedAt,
+      recordedRoom: () => ({ players: seatNicks.players(), chat: client.chat }),
       sharedClock: true,
       confirmedMatchEnd: () => deliveredMatchEnd(client, session.host),
       networkSave: networkSaveSession(client, worldId),

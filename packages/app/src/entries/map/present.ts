@@ -82,19 +82,24 @@ export interface MapRuntime {
   readonly captureReplayFile?: GameViewDeps['captureReplayFile'];
   /** When the running session began, which keys and names its replay slot. */
   readonly sessionStartedAt?: number;
+  /** Present for a relayed session: its people and chat, which its replay keeps. */
+  readonly recordedRoom?: GameViewDeps['recordedRoom'];
   /** The session plays a recording back: the HUD treats it as a watch, the store keeps no autosave. */
   readonly replayPlayback?: boolean;
   /** The tick the played-back recording ends on, for the system bar's progress cell. */
   readonly replayUntilTick?: number;
+  /** The chat of the room the played-back recording was played in. */
+  readonly replayChat?: GameViewDeps['replayChat'];
   /** True for a relayed session, whose clock every client shares. */
   readonly sharedClock?: boolean;
   readonly confirmedMatchEnd?: () => number | null;
   readonly networkSave?: GameViewDeps['networkSave'];
   readonly onReturnToMenu?: () => void;
   readonly onWatchAfterResult?: () => void;
-  /** Present for a relayed session: the nick of the person who played a seat. */
+  /** Present for a relayed session and a playback of one: the nick of the person who played a seat. */
   readonly playerNickOf?: GameViewDeps['playerNickOf'];
-  /** Present for a relayed session: the nick of the person sitting a seat now. */
+  /** Present for a relayed session: the nick of the person sitting a seat now; for a playback of one, of
+   *  the person who played it. */
   readonly seatedNickOf?: GameViewDeps['seatedNickOf'];
   /** Present for a relayed session: whether a person still holds the seat, not left or turned to watching. */
   readonly seatHeld?: (player: number) => boolean;
@@ -336,7 +341,9 @@ export async function presentMapWorld(
     ...(runtime.captureReplayFile !== undefined ? { captureReplayFile: runtime.captureReplayFile } : {}),
     ...(runtime.sessionStartedAt === undefined ? {} : { sessionStartedAt: runtime.sessionStartedAt }),
     ...(runtime.replayPlayback === true ? { replayPlayback: true } : {}),
+    ...(runtime.recordedRoom === undefined ? {} : { recordedRoom: runtime.recordedRoom }),
     ...(runtime.replayUntilTick === undefined ? {} : { replayUntilTick: runtime.replayUntilTick }),
+    ...(runtime.replayChat === undefined ? {} : { replayChat: runtime.replayChat }),
     ...(runtime.confirmedMatchEnd === undefined ? {} : { confirmedMatchEnd: runtime.confirmedMatchEnd }),
     ...(runtime.networkSave === undefined ? {} : { networkSave: runtime.networkSave }),
     ...(runtime.sharedClock !== undefined ? { sharedClock: runtime.sharedClock } : {}),

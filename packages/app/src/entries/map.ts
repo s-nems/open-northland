@@ -1,6 +1,7 @@
 import { scheduleFaultDrills } from '@open-northland/client-shell/diag/capture/drills';
 import { bindDisplayMode } from '@open-northland/client-shell/page/fullscreen';
 import { replaceEntryUrl } from '@open-northland/client-shell/page/navigation-guard';
+import { foreignRoomFile } from '@open-northland/content/lobby-identity';
 import { servedMap } from '@open-northland/content/map-source/index';
 import { IR_VERSION } from '@open-northland/data/ir-version';
 import { formatMessage, messages } from '@open-northland/i18n';
@@ -28,6 +29,7 @@ import { endpointPort } from '@open-northland/world/session/worker/port';
 import { startWorkerSession, type WorkerSession } from '@open-northland/world/session/worker/worker-session';
 import { haltOnFailedRestore, haltOnUnknownSubMap } from '@open-northland/world-view/runtime/world/halt';
 import { type StagedSession, takeStagedSession } from '../view/runtime/save-load/index.js';
+import { playbackRoomOf } from '../view/runtime/save-load/replay-room.js';
 import { worldTokenOf } from '../view/runtime/save-load/world-names.js';
 import { assembleMapWorld, type HostedMapWorld, presentMapWorld } from './map/boot.js';
 import { workerReports } from './map/worker-reports.js';
@@ -118,6 +120,20 @@ export async function renderMap(canvas: HTMLCanvasElement, params: URLSearchPara
   const replay = staged.replay;
   // A replay opened on another address than its own map reads that map's files.
   const served = mapId === null || mapId === urlMapId ? urlServed : await servedMap(mapId);
+  if (replayDocument !== null) {
+    const { roomContentFingerprint: content, roomMapFingerprint: map } = replayDocument;
+    const held = mapId === null || served === undefined ? null : { id: mapId, served };
+    const foreign = await foreignRoomFile({ content, map }, held);
+    if (foreign !== null) {
+      scope.abort();
+      haltOnFailedRestore(
+        new Error(`the replay's room played another version of the ${foreign}`),
+        foreign === 'map' ? messages().saveList.replayOtherMap : undefined,
+      );
+      return;
+    }
+  }
+  const room = replayDocument === null ? null : playbackRoomOf(replayDocument);
   // Held outside the boot so a boot that fails after the worker stood up still ends it.
   const booted: { session: WorkerSession<MapWorldPlacements> | null } = { session: null };
   const hostWorld = async (inputs: MapWorldDocuments): Promise<WorkerMapWorld> => {
@@ -180,6 +196,7 @@ export async function renderMap(canvas: HTMLCanvasElement, params: URLSearchPara
     sessionStartedAt: startedAt,
     replayPlayback: replayDocument !== null,
     ...(replayDocument !== null ? { replayUntilTick: replayDocument.untilTick } : {}),
+    ...(room !== null ? { replayChat: room.chat, playerNickOf: room.nickOf, seatedNickOf: room.nickOf } : {}),
     introAtStart: replayDocument === null && stagedSave === null && introParam(params),
   }).catch((err: unknown) => {
     worker.dispose();

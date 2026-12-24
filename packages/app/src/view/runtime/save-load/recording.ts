@@ -5,6 +5,7 @@ import { diag } from '@open-northland/platform/log';
 import {
   type ReplayCaptureFile,
   type ReplayCaptureOptions,
+  type ReplayRoom,
   replaySlotKeyOf,
   replaySlotNameOf,
 } from '@open-northland/world/session/save-files/replay';
@@ -14,6 +15,9 @@ import type { ReplayStore } from './replay-store.js';
 
 /** How long leaving a world waits for its recording before it leaves without it. */
 const RECORD_ON_LEAVE_TIMEOUT_MS = 3000;
+
+/** What a game nobody shared records of its room. */
+const NO_ROOM: ReplayRoom = { players: [], chat: [] };
 
 /** The running session's replay capture, made where the sim runs; null while it has run no tick. */
 export type CaptureReplayFile = (options: ReplayCaptureOptions) => Promise<ReplayCaptureFile | null>;
@@ -37,6 +41,8 @@ export function createSessionRecording(deps: {
   /** When the running session began, which keys and names its slot; absent, the first capture stamps it,
    *  and the stamp holds for every later one. */
   readonly startedAt: number | undefined;
+  /** The room a relayed session is played in, as it stands; absent for a single-player one. */
+  readonly room: (() => ReplayRoom) | undefined;
 }): SessionRecording {
   const { capture, content, store } = deps;
   if (capture === undefined)
@@ -58,6 +64,7 @@ export function createSessionRecording(deps: {
           gameVersion: GAME_VERSION,
           contentFingerprint: contentLobbyFingerprint(content),
         },
+        ...(deps.room?.() ?? NO_ROOM),
       });
       if (file === null) return { kind: 'saved' };
       await store.write(replaySlotKeyOf(file.startedAt, file.seed), file.bytes, {

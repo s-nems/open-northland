@@ -86,6 +86,8 @@ async function captureOf(
       gameVersion: GAME_VERSION,
       contentFingerprint: contentLobbyFingerprint(inputs.content),
     },
+    players: [],
+    chat: [],
   });
   if (file === null) throw new Error('the session ran no tick to record');
   const text = await decodeSaveText(file.bytes);
@@ -143,7 +145,6 @@ describe.runIf(hasRealIr() && existsSync(realMapPath(MAP_ID)))(
         await playWithOrders(session, RUN_TICKS);
         const recorded = await session.host.hashState();
         const { text, document } = await captureOf(session, inputs);
-        expect(document.fromTick).toBe(source.tick);
         expect(document.initialSave).not.toBeNull();
         expect(await watch(text, document)).toEqual(recorded);
       } finally {

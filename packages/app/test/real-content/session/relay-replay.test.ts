@@ -109,11 +109,15 @@ function recordingOf(boot: MapWorkerBoot, sim: Simulation, source: ReplaySource)
       contentFingerprint: contentLobbyFingerprint(boot.content),
     },
     mapFingerprint: sim.mapFingerprint ?? null,
+    roomMapFingerprint: source.roomMapFingerprint,
+    roomContentFingerprint: null,
     stateHash: sim.hashState(),
     descriptor: source.descriptor,
-    fromTick: source.fromTick,
+    players: [],
+    chat: [],
     untilTick: sim.tick,
     initialSaveText: source.initialSaveText,
+    logKind: 'applied',
     logText: sim.commands.logText(),
   });
 }
@@ -281,7 +285,6 @@ describe.runIf(hasRealIr() && existsSync(realMapPath(MAP_ID)))('a relayed match 
     }
     const text = recordingOf(boot, built.sim, built.replaySource);
     const document = parseReplayDocument(text);
-    expect(document.fromTick).toBe(saved.tick);
     expect(document.log.some((entry) => entry.command.kind === 'setAiControl')).toBe(true);
     const watched = playBack(bootOf, text);
     expect({ tick: watched.tick, hash: watched.hashState() }).toEqual({

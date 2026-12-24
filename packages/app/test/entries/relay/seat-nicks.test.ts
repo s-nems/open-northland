@@ -27,6 +27,22 @@ it('keeps a seat named by its player after the room clears the nick, and follows
   expect([0, 1, 2, 3].map((player) => nicks.nickOf(player))).toEqual(['Ania', 'Bartek', 'Cezary', undefined]);
 });
 
+it('lists who played, with the flag each showed, once a player has left the room too', () => {
+  const nicks = createSeatNicks(null);
+  nicks.note({
+    seats: [
+      { player: 3, nick: 'Bartek' },
+      { player: 0, nick: 'Ania' },
+    ],
+    members: [{ nick: 'Ania' }, { nick: 'Bartek', flag: 'DE' }],
+  });
+  nicks.note({ seats: [{ player: 3, nick: null }], members: [{ nick: 'Ania' }] });
+  expect(nicks.players()).toEqual([
+    { seat: 0, nick: 'Ania' },
+    { seat: 3, nick: 'Bartek', flag: 'DE' },
+  ]);
+});
+
 it('reads the nicks back after a reload of the tab, and forgets them once the game is left', () => {
   const room = (): ReturnType<typeof keptView> => keptView('ws://relay', 'r1');
   createSeatNicks(room()).note({ seats: [{ player: 1, nick: 'Bartek' }] });

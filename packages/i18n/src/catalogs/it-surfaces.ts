@@ -981,6 +981,8 @@ export const itSurfaces = {
     replayCorrupt: 'La registrazione è danneggiata o creata con una versione differente.',
     replayNoMap:
       'La mappa di questa registrazione non è nel tuo gioco: è stata eliminata o proveniva dalla stanza di un altro giocatore.',
+    replayOtherMap:
+      "Questa registrazione è stata fatta su un'altra versione della mappa, quindi non si può guardare.",
     emptyReplayHint: 'Ogni partita registra il suo replay da sola; guardalo qui.',
     replayOtherVersion: 'Registrato su {version}',
 

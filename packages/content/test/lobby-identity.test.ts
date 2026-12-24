@@ -1,6 +1,6 @@
 import { IR_VERSION, parseContentSet } from '@open-northland/data';
 import { describe, expect, it } from 'vitest';
-import { loadLobbyCompatibility } from '../src/lobby-identity.js';
+import { foreignRoomFile, loadLobbyCompatibility } from '../src/lobby-identity.js';
 import { scriptDocument } from './support/catalog-maps.js';
 import { tinyTerrainDocument } from './support/world-maps.js';
 
@@ -56,5 +56,23 @@ describe('lobby world identity', () => {
     await expect(loadLobbyCompatibility('../private', fetchFiles({}), 'test')).rejects.toThrow(
       'Invalid lobby map',
     );
+  });
+
+  it('tells which file of a room this game holds in another version', async () => {
+    const files = { '/ir.json': IR, '/maps/island.terrain.json': MAP };
+    const foreign = async (held: Record<string, unknown>, rules: string | null = null) => {
+      const fetch = fetchFiles(held);
+      const map = { id: 'island', served: { fetch, editorDocument: false, rules } };
+      return foreignRoomFile(await identity(), map, fetch);
+    };
+    const otherMap = { ...files, '/maps/island.terrain.json': tinyTerrainDocument(1) };
+    expect(await foreign(files)).toBeNull();
+    expect(await foreign(otherMap)).toBe('map');
+    expect(await foreign({ ...files, '/ir.json': { ...IR, goods: [{ typeId: 1, id: 'water' }] } })).toBe(
+      'content',
+    );
+    // A map listed under the room's own fingerprint is not read, and one that does not load is not judged.
+    expect(await foreign(otherMap, (await identity()).map)).toBeNull();
+    expect(await foreign({ '/ir.json': IR })).toBeNull();
   });
 });

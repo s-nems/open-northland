@@ -3,6 +3,7 @@ import { formatClockTime, messages } from '@open-northland/i18n';
 import { MAX_CHAT_LENGTH } from '@open-northland/net-protocol';
 import { isFieldKey } from '@open-northland/ui/hotkeys';
 import type { Rect } from '@open-northland/ui/layout/geometry';
+import { navBeamRect } from '@open-northland/ui/layout/nav-beam';
 import { quietTextField } from '@open-northland/ui/parts/text-field';
 import type { NetChatLine } from '../../hud/network/model.js';
 import { nickColor } from '../../net/nick-color.js';
@@ -71,9 +72,17 @@ export interface ChatPanelDeps {
   readonly scale: () => number;
   /** The navigation beam's box in client px. */
   readonly beam: () => Rect;
-  readonly onSend: (text: string) => void;
+  /** Absent for a log nobody can add to, a replay's: Enter opens no line. */
+  readonly onSend?: (text: string) => void;
   /** Wall ms; the lines linger by it. */
   readonly now?: () => number;
+}
+
+/** The navigation beam's box in client px at the HUD's `scale`: the HUD plane is the viewport at 1 / scale
+ *  design px, and the beam stands centred on its foot. */
+export function navBeamBox(scale: number): Rect {
+  const beam = navBeamRect({ width: window.innerWidth / scale, height: window.innerHeight / scale }, 1);
+  return { x: beam.x * scale, y: beam.y * scale, w: beam.w * scale, h: beam.h * scale };
 }
 
 /** Where the log stands, in client px from the viewport's left and bottom edges. */
@@ -130,7 +139,8 @@ export function mountChatPanel(deps: ChatPanelDeps): ChatPanel {
   input.setAttribute('aria-label', copy.chatPlaceholder);
   // The closed line keeps its slot, so opening it never moves the log.
   input.style.visibility = 'hidden';
-  log.append(lines, input);
+  log.append(lines);
+  if (deps.onSend !== undefined) log.append(input);
   document.body.append(log);
 
   let logHidden = false;
@@ -171,11 +181,11 @@ export function mountChatPanel(deps: ChatPanelDeps): ChatPanel {
     } else if (event.key === 'Enter') {
       event.preventDefault();
       const text = input.value.trim();
-      if (text.length > 0) deps.onSend(text);
+      if (text.length > 0) deps.onSend?.(text);
       setLineOpen(false);
     }
   });
-  document.addEventListener('keydown', onPageKey);
+  if (deps.onSend !== undefined) document.addEventListener('keydown', onPageKey);
 
   let shownVersion = -1;
   return {

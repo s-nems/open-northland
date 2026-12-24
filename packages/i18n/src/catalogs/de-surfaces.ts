@@ -982,6 +982,8 @@ export const deSurfaces = {
     replayCorrupt: 'Die Aufnahme ist beschädigt oder stammt aus einem anderen Build.',
     replayNoMap:
       'Die Karte dieser Aufnahme ist nicht in deinem Spiel: Sie wurde gelöscht oder kam aus dem Raum eines anderen Spielers.',
+    replayOtherMap:
+      'Diese Aufnahme entstand auf einer anderen Version der Karte und lässt sich daher nicht ansehen.',
     emptyReplayHint: 'Jedes Spiel zeichnet sein Replay selbst auf; sieh es hier an.',
     replayOtherVersion: 'Aufgenommen mit {version}',
 

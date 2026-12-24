@@ -1,6 +1,6 @@
 export { LockstepDriver, type SessionClock, type SessionDriver } from './driver.js';
 export { LOOPBACK_DELAY_TICKS, LoopbackTransport } from './loopback.js';
-export { ReplayDriver, ReplayTransport } from './replay.js';
+export { ReplayDriver, type ReplayLogKind, ReplayTransport } from './replay.js';
 export {
   BUILDING_COST_FACTORS,
   CHILD_FOOD_CHOICES,

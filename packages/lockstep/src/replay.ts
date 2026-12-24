@@ -8,7 +8,15 @@ import {
 import { TickDriver, type TickDriverOptions } from './driver.js';
 import type { SessionTransport, TickCommand, TickFrame } from './transport.js';
 
-/** The complete recorded input of a session, served tick by tick. */
+/**
+ * What a recorded log holds. `applied`: every command the recording world applied, the ones its own
+ * systems emitted (computer and map AI seats) among them, as a client's queue logs them. `relayed`:
+ * only what came in the session's frames, as a relay sees it, so the playing world must emit the rest
+ * again.
+ */
+export type ReplayLogKind = 'applied' | 'relayed';
+
+/** The recorded input of a session, served tick by tick. */
 export class ReplayTransport implements SessionTransport {
   /** Recorded commands per tick, in recording order within the tick. */
   private readonly byTick = new Map<number, TickCommand[]>();
@@ -16,7 +24,7 @@ export class ReplayTransport implements SessionTransport {
   private readonly recordingEnd: number;
 
   /**
-   * @param log the recorded commands, ascending in `(applyTick, sequence)` as the queue logged them.
+   * @param log the recorded commands, ascending in `(applyTick, sequence)`.
    * @param fromTick the tick the replayed world stands at once built; entries at or before it belong
    *   to the world build the replay re-runs, never to the recording.
    * @param endTick the last tick the recording covers, the capturing session's tick. Ticks without a
@@ -50,9 +58,8 @@ export class ReplayTransport implements SessionTransport {
     return this.recordingEnd;
   }
 
-  /** The complete input frame for `tick`, or null past the recording's end. A replayed tick's own
-   *  re-emissions are the sim's business, never the transport's: the recording carries every command
-   *  the original run applied, so it is the only source a replayed tick admits. */
+  /** The recorded input frame for `tick`, or null past the recording's end. A tick the recording holds
+   *  no command for is an empty frame. */
   take(tick: number): TickFrame | null {
     if (tick <= this.fromTick || tick > this.recordingEnd) return null;
     return { tick, commands: this.byTick.get(tick) ?? [] };
@@ -66,22 +73,25 @@ export class ReplayTransport implements SessionTransport {
 export interface ReplayDriverOptions extends TickDriverOptions {
   readonly sim: Simulation;
   readonly transport: ReplayTransport;
+  readonly logKind: ReplayLogKind;
 }
 
 /**
  * One client of a recorded session: the live driver's clock over a transport that serves a finished
- * run's input. Each tick discards the replaying sim's own re-emissions first - the recording carries
- * the applied copies verbatim, so a re-emitted command would double-apply - then admits the recorded
- * frame, which restores every command to the tick and sequence it originally took.
+ * run's input, each command on the tick and in the order it originally took. An `applied` log carries
+ * the commands the replaying sim emits again itself, so each tick discards those first, or they would
+ * apply twice; over a `relayed` one they stay, as in the live client's sim.
  */
 export class ReplayDriver extends TickDriver {
   private readonly sim: Simulation;
   private readonly transport: ReplayTransport;
+  private readonly logKind: ReplayLogKind;
 
   constructor(options: ReplayDriverOptions) {
     super(options);
     this.sim = options.sim;
     this.transport = options.transport;
+    this.logKind = options.logKind;
   }
 
   /** The last tick the recording covers. */
@@ -120,7 +130,7 @@ export class ReplayDriver extends TickDriver {
     }
     const frame = this.transport.take(tick);
     if (frame === null) return false;
-    this.sim.commands.discardPending();
+    if (this.logKind === 'applied') this.sim.commands.discardPending();
     for (const command of frame.commands) this.sim.enqueueAt(command.envelope, tick, command.sequence);
     this.sim.step();
     if (tick === this.endTick) this.setPaused(true);
