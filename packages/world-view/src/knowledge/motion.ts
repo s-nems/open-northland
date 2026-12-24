@@ -83,14 +83,15 @@ interface HeldPage {
   closeTimer: ReturnType<typeof setTimeout> | undefined;
 }
 
-/** A page served in colour, decoded as a paletted one is: from its bytes, off this thread, where a bitmap
- *  of a decoded `<img>` reads the whole page back on it. */
+/** A page served in colour, decoded as a paletted one is. */
 async function colourBitmap(sheet: AtlasSheetRef): Promise<ImageBitmap> {
   const url = pictureSheetUrl(sheet);
   if (url === null) throw new Error(`atlas sheet ${sheet.image} is not a picture`);
-  const response = await fetch(url);
-  if (!response.ok) throw new Error(`atlas sheet ${url}: HTTP ${response.status}`);
-  return createImageBitmap(await response.blob());
+  const image = new Image();
+  image.crossOrigin = 'anonymous';
+  image.src = url;
+  await image.decode();
+  return createImageBitmap(image);
 }
 
 const sheetBitmap = (sheet: AtlasSheetRef): Promise<ImageBitmap> =>
