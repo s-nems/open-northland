@@ -2,6 +2,7 @@ import type { GameSession, SessionDriver } from '@open-northland/lockstep';
 import {
   type ClockState,
   type LobbyAction,
+  type RankedSession,
   type RelayClientView,
   type RelayLobby,
   RelayState,
@@ -12,6 +13,7 @@ import type {
   HallChatLine,
   OnlinePlayer,
   RecentPlayer,
+  RemoteRoom,
   ResponsivenessMode,
   ResponsivenessState,
   RoomSummary,
@@ -78,7 +80,7 @@ export class RelayClientMirror implements RelayClientView {
 
   /** The link dropped: not welcomed until the relay says so again, and out of a lobby room if `left`. */
   reset(left: boolean): void {
-    this.state.welcomed = false;
+    this.state.linkLost();
     if (left) this.state.apply({ kind: 'left' });
   }
 
@@ -91,8 +93,17 @@ export class RelayClientMirror implements RelayClientView {
   get rooms(): readonly RoomSummary[] {
     return this.state.rooms;
   }
+  get remoteRooms(): readonly RemoteRoom[] {
+    return this.state.remoteRooms;
+  }
+  get offersRanked(): boolean {
+    return this.state.offersRanked;
+  }
   get room(): RoomView | null {
     return this.state.room;
+  }
+  get ranked(): RankedSession {
+    return this.state.ranked;
   }
   get chat(): readonly ChatLine[] {
     return this.state.chat;
@@ -186,6 +197,9 @@ export class RelayClientMirror implements RelayClientView {
   joinRoom(...args: Parameters<RelayLobby['joinRoom']>): void {
     this.lobby('joinRoom', args);
   }
+  createRankedRoom(...args: Parameters<RelayLobby['createRankedRoom']>): void {
+    this.lobby('createRankedRoom', args);
+  }
   leaveRoom(): void {
     this.lobby('leaveRoom', []);
   }
@@ -219,6 +233,33 @@ export class RelayClientMirror implements RelayClientView {
   }
   start(): void {
     this.lobby('start', []);
+  }
+  setNations(...args: Parameters<RelayLobby['setNations']>): void {
+    this.lobby('setNations', args);
+  }
+  setRankedMap(...args: Parameters<RelayLobby['setRankedMap']>): void {
+    this.lobby('setRankedMap', args);
+  }
+  veto(...args: Parameters<RelayLobby['veto']>): void {
+    this.lobby('veto', args);
+  }
+  sendRankedSetup(...args: Parameters<RelayLobby['sendRankedSetup']>): void {
+    this.lobby('sendRankedSetup', args);
+  }
+  resign(): void {
+    this.lobby('resign', []);
+  }
+  claimWin(): void {
+    this.lobby('claimWin', []);
+  }
+  keepWaiting(): void {
+    this.lobby('keepWaiting', []);
+  }
+  askRematch(...args: Parameters<RelayLobby['askRematch']>): void {
+    this.lobby('askRematch', args);
+  }
+  withdrawRematch(): void {
+    this.lobby('withdrawRematch', []);
   }
   reportLoading(...args: Parameters<RelayLobby['reportLoading']>): void {
     this.lobby('reportLoading', args);

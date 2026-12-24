@@ -1,5 +1,5 @@
 import { Relay } from '@open-northland/net-server';
-import { HeadlessClient } from './headless-client.js';
+import { HeadlessClient, type HeadlessClientOptions } from './headless-client.js';
 import { EGYPT, FakeRankedHost, SARACEN } from './ranked-host.js';
 import { RANKED_SEATS } from './ranked-room.js';
 import { type Stage, settle } from './session-run.js';
@@ -19,59 +19,59 @@ export interface RankedSession {
   readonly links: ReadonlyMap<HeadlessClient, Link>;
 }
 
-function client(nick: string, now: () => number): HeadlessClient {
+type BuildWorld = HeadlessClientOptions['buildWorld'];
+
+function client(nick: string, now: () => number, buildWorld: BuildWorld): HeadlessClient {
   return new HeadlessClient({
     token: `${nick.toLowerCase()}-token-0123456789`,
     nick,
-    buildWorld: buildTestWorld,
+    buildWorld,
     restoreWorld: restoreTestWorld,
     now,
   });
 }
 
 /** Walk a random ranked room from its creation to the start of its game, with `draws` for the relay. */
-export async function rankedSession(draws: readonly number[] = []): Promise<RankedSession> {
+export async function rankedSession(
+  draws: readonly number[] = [],
+  buildWorld: BuildWorld = buildTestWorld,
+): Promise<RankedSession> {
   const host = new FakeRankedHost();
   host.draws = [...draws];
   const clock = new VirtualClock();
   const relay = new Relay({ now: clock.now, ranked: host });
   const stage: Stage = { clock, relay, network: new VirtualNetwork(clock, relay, seededRandom(5)) };
-  const [ania, bjorn] = [client('Ania', clock.now), client('Bjorn', clock.now)];
+  const [ania, bjorn] = [client('Ania', clock.now, buildWorld), client('Bjorn', clock.now, buildWorld)];
   const both = [ania, bjorn];
   const links = new Map(both.map((each) => [each, stage.network.link(each, RANKED_LINK)]));
   for (const each of both) each.hello();
   settle(stage, SETTLE_MS);
-  ania.tell({
-    kind: 'createRankedRoom',
+  ania.createRankedRoom({
     name: 'Wieczorem',
     choice: { kind: 'random' },
     nations: [EGYPT],
     ticket: host.ticket('Ania'),
   });
   settle(stage, SETTLE_MS);
-  bjorn.tell({
-    kind: 'joinRoom',
-    roomId: ania.room?.id ?? '',
-    nations: [SARACEN],
-    ticket: host.ticket('Bjorn'),
-  });
+  bjorn.joinRoom(ania.room?.id ?? '', undefined, { nations: [SARACEN], ticket: host.ticket('Bjorn') });
   settle(stage, SETTLE_MS);
+  await startMatch(stage, ania, bjorn);
+  return { host, stage, ania, bjorn, links };
+}
+
+/** Take two in an open random room to the start of their game. */
+export async function startMatch(stage: Stage, ania: HeadlessClient, bjorn: HeadlessClient): Promise<void> {
+  const both = [ania, bjorn];
   for (const each of both) each.setReady(true);
   settle(stage, SETTLE_MS);
-  ania.tell({ kind: 'veto', maps: ['wyspa'] });
-  bjorn.tell({ kind: 'veto', maps: [] });
+  ania.veto(['wyspa']);
+  bjorn.veto([]);
   settle(stage, SETTLE_MS);
   for (const each of both) {
     const { room } = each;
     if (room === null) throw new Error('no room');
-    each.tell({
-      kind: 'rankedSetup',
-      mapRevision: room.mapRevision,
-      settings: room.settings,
-      seats: RANKED_SEATS,
-    });
+    each.sendRankedSetup({ mapRevision: room.mapRevision, settings: room.settings, seats: RANKED_SEATS });
   }
   settle(stage, SETTLE_MS);
   await Promise.all(both.map((each) => each.settled()));
-  return { host, stage, ania, bjorn, links };
 }

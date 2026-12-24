@@ -5,6 +5,7 @@ import type {
   HallChatLine,
   OnlinePlayer,
   RecentPlayer,
+  RemoteRoom,
   ResponsivenessMode,
   ResponsivenessState,
   RoomSummary,
@@ -13,6 +14,7 @@ import type {
 } from '@open-northland/net-protocol';
 import type { CommandEnvelope } from '@open-northland/sim';
 import type { RelayLobby } from './lobby.js';
+import type { RankedSession } from './ranked/session.js';
 import type { ClockState } from './relay-state.js';
 
 /** The lobby requests a display makes of the client, by the `RelayLobby` method that sends each. */
@@ -20,6 +22,7 @@ const LOBBY_ACTIONS = [
   'listRooms',
   'createRoom',
   'joinRoom',
+  'createRankedRoom',
   'leaveRoom',
   'claimSeat',
   'setSeat',
@@ -31,6 +34,15 @@ const LOBBY_ACTIONS = [
   'setCompatibility',
   'setReady',
   'start',
+  'setNations',
+  'setRankedMap',
+  'veto',
+  'sendRankedSetup',
+  'resign',
+  'claimWin',
+  'keepWaiting',
+  'askRematch',
+  'withdrawRematch',
   'reportLoading',
   'say',
   'signal',
@@ -52,11 +64,17 @@ export interface RelayClientView extends Pick<RelayLobby, LobbyAction> {
   readonly welcomed: boolean;
   readonly relayBuild: string | null;
   readonly rooms: readonly RoomSummary[];
+  /** The ranked rooms of the other official relays, each joined at an address of its own. */
+  readonly remoteRooms: readonly RemoteRoom[];
+  /** Whether the relay takes ranked rooms now. */
+  readonly offersRanked: boolean;
   readonly online: readonly OnlinePlayer[];
   readonly recent: readonly RecentPlayer[];
   /** The relay's own chat outside rooms, oldest first; a new array per change. */
   readonly hallChat: readonly HallChatLine[];
   readonly room: RoomView | null;
+  /** The ranked room and match; a new object per change. */
+  readonly ranked: RankedSession;
   /** The room's chat, oldest first, the relay's history included; a new array per change. */
   readonly chat: readonly ChatLine[];
   readonly session: GameSession | null;

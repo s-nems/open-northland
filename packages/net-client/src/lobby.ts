@@ -8,7 +8,9 @@ import {
   type OnlinePlayer,
   type PlayerFlag,
   PROTOCOL_VERSION,
+  type RankedMapChoice,
   type RecentPlayer,
+  type RemoteRoom,
   type RoomSeatSetup,
   type RoomSettings,
   type RoomSummary,
@@ -16,9 +18,20 @@ import {
   type SignalNode,
   withFlag,
 } from '@open-northland/net-protocol';
+import type { RankedSession } from './ranked/session.js';
 import { RelayState } from './relay-state.js';
 
 type SeatChange = Omit<Extract<ClientMessage, { kind: 'setSeat' }>, 'kind' | 'player'>;
+
+type RankedCreation = Omit<Extract<ClientMessage, { kind: 'createRankedRoom' }>, 'kind'>;
+type RankedSetup = Omit<Extract<ClientMessage, { kind: 'rankedSetup' }>, 'kind'>;
+
+/** What a ranked room asks of whoever joins it, beside the password. */
+export interface RankedEntry {
+  /** Proves the player's account, once. */
+  readonly ticket: string;
+  readonly nations: readonly number[];
+}
 
 export class RelayLobby {
   readonly token: string;
@@ -29,10 +42,17 @@ export class RelayLobby {
     throw new Error(`${this.nick} is not attached to a network`);
   };
 
-  constructor(token: string, nick: string, flag?: PlayerFlag) {
+  /** `nick` is the player's own choice, which every `hello` asks for; the relay's word on it is `nick`.
+   *  `now` is the clock of the times in `ranked`, default `performance.now`. */
+  constructor(
+    token: string,
+    private readonly chosenNick: string,
+    flag?: PlayerFlag,
+    now?: () => number,
+  ) {
     this.token = token;
     this.flag = flag;
-    this.state = new RelayState(nick);
+    this.state = new RelayState(chosenNick, now);
   }
 
   get nick(): string {
@@ -43,12 +63,25 @@ export class RelayLobby {
     return this.state.welcomed;
   }
 
-  set welcomed(welcomed: boolean) {
-    this.state.welcomed = welcomed;
+  /** The host's link to the relay dropped and is being opened again. */
+  linkLost(): void {
+    this.state.linkLost();
   }
 
   get rooms(): readonly RoomSummary[] {
     return this.state.rooms;
+  }
+
+  get remoteRooms(): readonly RemoteRoom[] {
+    return this.state.remoteRooms;
+  }
+
+  get offersRanked(): boolean {
+    return this.state.offersRanked;
+  }
+
+  get ranked(): RankedSession {
+    return this.state.ranked;
   }
 
   get room(): RoomView | null {
@@ -84,7 +117,7 @@ export class RelayLobby {
       kind: 'hello',
       protocol: PROTOCOL_VERSION,
       token: this.token,
-      nick: this.nick,
+      nick: this.chosenNick,
       ...withFlag(this.flag),
     });
   }
@@ -98,8 +131,13 @@ export class RelayLobby {
     this.send({ kind: 'createRoom', settings, seats, ...(password === undefined ? {} : { password }) });
   }
 
-  joinRoom(roomId: string, password?: string): void {
-    this.send({ kind: 'joinRoom', roomId, ...(password === undefined ? {} : { password }) });
+  /** `ranked` is for a ranked room, which refuses a join without it. */
+  joinRoom(roomId: string, password?: string, ranked?: RankedEntry): void {
+    this.send({ kind: 'joinRoom', roomId, ...(password === undefined ? {} : { password }), ...ranked });
+  }
+
+  createRankedRoom(room: RankedCreation): void {
+    this.send({ kind: 'createRankedRoom', ...room });
   }
 
   leaveRoom(): void {
@@ -146,6 +184,49 @@ export class RelayLobby {
 
   start(): void {
     this.send({ kind: 'start' });
+  }
+
+  /** The nations the relay may draw this player's from, while the ranked room is open. */
+  setNations(nations: readonly number[]): void {
+    this.send({ kind: 'setNations', nations });
+  }
+
+  /** The creator's, while the ranked room is open. */
+  setRankedMap(choice: RankedMapChoice): void {
+    this.send({ kind: 'setRankedMap', choice });
+  }
+
+  /** The maps this player strikes, none included; final once sent. */
+  veto(maps: readonly string[]): void {
+    this.send({ kind: 'veto', maps });
+  }
+
+  /** What this client reads from the ranked room's map, `mapRevision` being the one of the room view that
+   *  named it. */
+  sendRankedSetup(setup: RankedSetup): void {
+    this.send({ kind: 'rankedSetup', ...setup });
+  }
+
+  resign(): void {
+    this.send({ kind: 'resign' });
+  }
+
+  /** The two answers to an opponent whose absence is `claimable`. */
+  claimWin(): void {
+    this.send({ kind: 'claimWin' });
+  }
+
+  keepWaiting(): void {
+    this.send({ kind: 'keepWaiting' });
+  }
+
+  /** Ask for another match with the same opponent, on a ticket got after this one. */
+  askRematch(ticket: string): void {
+    this.send({ kind: 'rematch', yes: true, ticket });
+  }
+
+  withdrawRematch(): void {
+    this.send({ kind: 'rematch', yes: false });
   }
 
   setClock(change: { readonly speed?: number; readonly paused?: boolean }): void {

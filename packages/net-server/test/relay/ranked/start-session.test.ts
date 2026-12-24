@@ -45,7 +45,7 @@ describe('a ranked game', () => {
     await runFor(stage, both, 2 * SECOND_MS);
     expect(bjorn.tick).toBeGreaterThan(lost);
 
-    bjorn.tell({ kind: 'resign' });
+    bjorn.resign();
     await runFor(stage, both, SECOND_MS);
     const decided = ania.tick;
     await runFor(stage, both, SECOND_MS);

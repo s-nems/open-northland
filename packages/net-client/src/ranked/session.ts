@@ -1,0 +1,176 @@
+import type {
+  RankedChange,
+  RankedPlayerView,
+  RankedReason,
+  RankedResultState,
+  RankedRoomView,
+  RankedSeat,
+  RoomView,
+  ServerMessage,
+} from '@open-northland/net-protocol';
+
+/** The map, seats and nations the start of a ranked match revealed. */
+export interface RankedReveal {
+  readonly matchId: string;
+  readonly mapId: string;
+  readonly players: readonly RankedSeat[];
+}
+
+export interface RankedCountdown {
+  readonly cause: 'start' | 'resume';
+  /** Past it the clock runs, which no message says. */
+  readonly endsAt: number;
+}
+
+/** The match waits for a player. */
+export interface RankedAbsence {
+  /** When the time the player may stay away is spent. */
+  readonly endsAt: number;
+  /** It is spent: the opponent may claim the win or keep waiting. */
+  readonly claimable: boolean;
+  /** When the opponent wins without asking; null while nobody can, and once they chose to wait. */
+  readonly autoClaimAt: number | null;
+}
+
+export interface RankedDecision {
+  readonly matchId: string;
+  /** The winner's nick; null for a match without a result. */
+  readonly winner: string | null;
+  readonly reason: RankedReason;
+}
+
+export interface RankedResult {
+  readonly matchId: string;
+  readonly state: RankedResultState;
+  /** With a `rated` match alone. */
+  readonly changes?: readonly RankedChange[];
+}
+
+/**
+ * This client's ranked room and match as the relay last described them, ready to draw. A change makes a
+ * new object. The times ending in `At` are on the clock the state was made with, `performance.now()` of
+ * the thread that reads it.
+ */
+export interface RankedSession {
+  /** Null outside a ranked room. */
+  readonly room: RankedRoomView | null;
+  readonly self: RankedPlayerView | null;
+  /** Null until somebody joins; one who left after the start stays, `inside` false. */
+  readonly opponent: RankedPlayerView | null;
+  /** When the veto or the setup runs out, or the room of a decided match closes. */
+  readonly phaseEndsAt: number | null;
+  readonly countdown: RankedCountdown | null;
+  /** The opponent's absence, which this client answers, and its own. Neither stands during a pause. */
+  readonly absence: RankedAbsence | null;
+  readonly ownAbsence: RankedAbsence | null;
+  /** The last match: these three outlive its room, until the next match is revealed. */
+  readonly reveal: RankedReveal | null;
+  readonly decided: RankedDecision | null;
+  readonly result: RankedResult | null;
+}
+
+export const NO_RANKED_SESSION: RankedSession = {
+  room: null,
+  self: null,
+  opponent: null,
+  phaseEndsAt: null,
+  countdown: null,
+  absence: null,
+  ownAbsence: null,
+  reveal: null,
+  decided: null,
+  result: null,
+};
+
+/** What the relay says again to a client that comes back, and takes back in no other way. */
+const NO_WAIT = { countdown: null, absence: null, ownAbsence: null } as const;
+
+/** `session` once the client `nick` has heard `message`; the same object when it changes nothing. */
+export function rankedAfter(
+  session: RankedSession,
+  message: ServerMessage,
+  nick: string,
+  now: () => number,
+): RankedSession {
+  switch (message.kind) {
+    case 'room':
+      return withRoom(session, message.room, nick, now);
+    case 'left':
+      return outsideRoom(session);
+    case 'start':
+      // Nothing of a ranked match stands in another game.
+      return message.session.duel === true ? session : NO_RANKED_SESSION;
+    case 'rankedStart':
+      return {
+        ...session,
+        ...NO_WAIT,
+        reveal: { matchId: message.matchId, mapId: message.mapId, players: message.players },
+        decided: null,
+        result: null,
+      };
+    case 'countdown':
+      return { ...session, countdown: { cause: message.cause, endsAt: now() + message.ms } };
+    case 'absence': {
+      const { allowanceMs, claimable, autoClaimMs } = message;
+      const at = now();
+      const absence: RankedAbsence = {
+        endsAt: at + allowanceMs,
+        claimable,
+        autoClaimAt: autoClaimMs === null ? null : at + autoClaimMs,
+      };
+      return { ...session, [message.nick === nick ? 'ownAbsence' : 'absence']: absence };
+    }
+    case 'waiting': {
+      const { countdown, absence, ownAbsence } = session;
+      if (countdown === null && absence === null && ownAbsence === null) return session;
+      return {
+        ...session,
+        countdown: message.for.length === 0 ? countdown : null,
+        absence: message.for.some((waited) => waited.nick !== nick) ? absence : null,
+        ownAbsence: message.for.some((waited) => waited.nick === nick) ? ownAbsence : null,
+      };
+    }
+    case 'clock':
+      return message.paused ? waitingForNobody(session) : session;
+    case 'rankedDecided': {
+      const { matchId, winner, reason } = message;
+      // The end of a match this player left while the opponent was away, heard in the middle of the next.
+      if (session.room?.phase === 'playing' && session.reveal?.matchId !== matchId) return session;
+      const result = session.result?.matchId === matchId ? session.result : null;
+      return { ...session, ...NO_WAIT, decided: { matchId, winner, reason }, result };
+    }
+    case 'rankedResult': {
+      const { kind: _kind, ...result } = message;
+      return { ...session, result };
+    }
+    default:
+      return session;
+  }
+}
+
+/** The client is out of its room: what became of its last match stays. */
+export function outsideRoom({ reveal, decided, result }: RankedSession): RankedSession {
+  return { ...NO_RANKED_SESSION, reveal, decided, result };
+}
+
+/** The match no longer counts down or waits, as far as this client can say. */
+export function waitingForNobody(session: RankedSession): RankedSession {
+  const { countdown, absence, ownAbsence } = session;
+  return countdown === null && absence === null && ownAbsence === null ? session : { ...session, ...NO_WAIT };
+}
+
+function withRoom(
+  session: RankedSession,
+  { ranked: room }: RoomView,
+  nick: string,
+  now: () => number,
+): RankedSession {
+  if (room === undefined) return session.room === null ? session : outsideRoom(session);
+  return {
+    ...session,
+    room,
+    self: room.players.find((player) => player.nick === nick) ?? null,
+    opponent: room.players.find((player) => player.nick !== nick) ?? null,
+    phaseEndsAt: room.endsInMs === null ? null : now() + room.endsInMs,
+  };
+}

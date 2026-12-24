@@ -17,7 +17,7 @@ const session: GameSession = {
   speed: 1,
 };
 
-async function clientFor(sim: Simulation, awaitsDisplay = false) {
+async function clientFor(sim: Simulation, awaitsDisplay = false, descriptor = session) {
   const sent: ClientMessage[] = [];
   const errors: string[] = [];
   const client = new RelayClient({
@@ -31,7 +31,7 @@ async function clientFor(sim: Simulation, awaitsDisplay = false) {
     },
   });
   client.attach((message) => sent.push(message));
-  client.receive({ kind: 'start', session, snapshotTick: null });
+  client.receive({ kind: 'start', session: descriptor, snapshotTick: null });
   await client.settled();
   return { client, sent, errors };
 }
@@ -96,6 +96,24 @@ describe('client match completion', () => {
       }),
     );
     expect(sent.at(-1)).toMatchObject({ kind: 'command', envelope: { player: 0 } });
+  });
+
+  it('ends a duel with its result, which a client that lost its link hears without a new start', async () => {
+    const sim = new Simulation({ seed: 1, content: testContent() });
+    components.setMatchParticipants(sim.world, [], 'goals', [], [], [0, 1]);
+    components.markGoalVerdict(sim.world, 0, 'lost');
+    components.markGoalVerdict(sim.world, 1, 'won');
+    const hash = sim.hashState();
+    const { client, sent } = await clientFor(sim, false, { ...session, duel: true });
+    for (let tick = 1; tick < 4; tick++) client.receive({ kind: 'frame', tick, commands: [] });
+    client.advance(1000);
+    const world = DESCRIPTOR_WORLD;
+    expect(sent.at(-1)).toEqual({ kind: 'finish', tick: 0, hash, world, duel: { winner: 1, by: 'map' } });
+    client.hello();
+    client.receive({ kind: 'ended', tick: 0, hash });
+    client.receive({ kind: 'rankedDecided', winner: 'Bjorn', reason: 'map', matchId: 'm1' });
+    client.advance(1000);
+    expect([client.tick, client.endedTick, client.paused]).toEqual([0, 0, false]);
   });
 
   it('does not stop when only the local player has lost', async () => {

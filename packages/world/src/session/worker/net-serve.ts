@@ -262,7 +262,7 @@ class RelayConnection<B, E> {
    *  as its `left` would have. The runtime's mirror does the same on the `reconnecting` that follows. */
   private dropped(): void {
     const { client } = this;
-    client.welcomed = false;
+    client.linkLost();
     if (client.room?.state === 'lobby') this.quietly(() => client.receive({ kind: 'left' }));
     this.postFacts();
   }

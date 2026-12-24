@@ -88,4 +88,12 @@ describe('RelayClient lobby API', () => {
     client.receive({ kind: 'left' });
     expect(client.room).toBeNull();
   });
+
+  it('asks for the player’s own nick on every connection, whatever the relay called it since', () => {
+    const { client, sent } = harness();
+    client.receive({ kind: 'welcome', protocol: PROTOCOL_VERSION, nick: 'Ranked name' });
+    expect(client.nick).toBe('Ranked name');
+    client.hello();
+    expect(sent).toEqual([expect.objectContaining({ kind: 'hello', nick: 'Ania' })]);
+  });
 });

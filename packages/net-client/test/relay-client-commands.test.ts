@@ -37,7 +37,9 @@ function fixtureWorld(ticks = 0): Simulation {
   return sim;
 }
 
-async function runningClient(options: { snapshotTick?: number | null; connected?: () => boolean } = {}) {
+async function runningClient(
+  options: { snapshotTick?: number | null; connected?: () => boolean; session?: GameSession } = {},
+) {
   const clock = { now: 0 };
   const sent: ClientMessage[] = [];
   const observed: ServerMessage[] = [];
@@ -56,7 +58,8 @@ async function runningClient(options: { snapshotTick?: number | null; connected?
     onMessage: (message) => observed.push(message),
   });
   client.attach((message) => sent.push(message));
-  client.receive({ kind: 'start', session: SESSION, snapshotTick: options.snapshotTick ?? null });
+  const { session = SESSION, snapshotTick = null } = options;
+  client.receive({ kind: 'start', session, snapshotTick });
   await client.settled();
   sent.length = 0;
   observed.length = 0;
@@ -124,6 +127,15 @@ describe('click-to-apply stamps', () => {
     applyNext(client, [order(2)]);
     expect(client.latency.lastMs).toBe(250);
     expect(client.latency.inFlight).toBe(0);
+  });
+});
+
+describe('giving up', () => {
+  it('is a word to the relay in a ranked match, not an order to the world', async () => {
+    const seats = [0, 1].map((player) => ({ player, mode: 'human', color: player }) as const);
+    const { client, sent } = await runningClient({ session: { ...SESSION, seats, duel: true } });
+    client.submit(playerCommand(0, { kind: 'surrender', player: 0 }));
+    expect(sent).toEqual([{ kind: 'resign' }]);
   });
 });
 

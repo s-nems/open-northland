@@ -185,7 +185,7 @@ export class RelayClient extends RelayLobby implements SessionDriver, RelayClien
   private readonly now: () => number;
 
   constructor(options: RelayClientOptions) {
-    super(options.token, options.nick, options.flag);
+    super(options.token, options.nick, options.flag, options.now);
     this.options = options;
     this.now = options.now ?? (() => performance.now());
     this.latency = new CommandLatency();
@@ -224,9 +224,11 @@ export class RelayClient extends RelayLobby implements SessionDriver, RelayClien
     this.lobbyBlobRequests.set(blob, (this.lobbyBlobRequests.get(blob) ?? 0) + 1);
   }
 
-  /** `retryTooSoon` answers only the repeated request, while an earlier one may still be served; any
-   *  other refusal means none of them will be. */
+  /** `retryTooSoon` answers only the repeated request, while an earlier one may still be served, and a
+   *  save the creator has not uploaded reaches every member once it is; any other refusal means nothing
+   *  comes. */
   private lobbyBlobRefused(blob: LobbyBlob, code: string): void {
+    if (code === 'initialSaveMissing') return;
     const left = (this.lobbyBlobRequests.get(blob) ?? 0) - 1;
     if (code === 'retryTooSoon' && left > 0) this.lobbyBlobRequests.set(blob, left);
     else this.lobbyBlobRequests.delete(blob);
@@ -236,7 +238,9 @@ export class RelayClient extends RelayLobby implements SessionDriver, RelayClien
     return this.sim?.tick ?? null;
   }
 
+  /** A decided ranked match is over, not paused, though its world stands still. */
   get paused(): boolean {
+    if (this.matchOver) return false;
     return this.completion.halted || (this.clockState?.paused ?? false);
   }
 
@@ -247,6 +251,11 @@ export class RelayClient extends RelayLobby implements SessionDriver, RelayClien
 
   get governed(): GovernedClock | null {
     return this.clockState?.governed ?? null;
+  }
+
+  /** The ranked match being played here is decided. */
+  private get matchOver(): boolean {
+    return this.session?.duel === true && this.ranked.decided !== null;
   }
 
   /** A request, sent only when it would change what the relay last broadcast. */
@@ -298,6 +307,11 @@ export class RelayClient extends RelayLobby implements SessionDriver, RelayClien
    *  as a relay refusal would, without consuming an earlier command's latency stamp. */
   submit(envelope: CommandEnvelope): void {
     if (this.session !== null && typeof this.session.localSeat !== 'number') return;
+    // The relay judges a ranked match: giving it up is a word to the relay, no order to the world.
+    if (this.session?.duel === true && envelope.command.kind === 'surrender') {
+      this.resign();
+      return;
+    }
     if (this.driver === null) {
       this.options.onError?.('command', new Error(`${this.nick} holds no world`));
       this.refuseLocally('notLoaded');
@@ -338,6 +352,7 @@ export class RelayClient extends RelayLobby implements SessionDriver, RelayClien
   receive(raw: unknown): void {
     const message = parseServerMessage(raw, parseGameSession);
     const previousBufferTarget = this.responsiveness.bufferTicks;
+    const previousRoom = this.room;
     this.state.apply(message);
     switch (message.kind) {
       case 'responsiveness':
@@ -353,18 +368,17 @@ export class RelayClient extends RelayLobby implements SessionDriver, RelayClien
       case 'ended':
         this.completion.confirm(message.tick, message.hash);
         break;
+      case 'room':
+        if (previousRoom !== null && message.room.id !== previousRoom.id) this.leaveGame();
+        break;
       case 'left':
+        this.leaveGame();
+        break;
+      case 'rankedDecided':
+        if (!this.matchOver) break;
+        // The relay serves no world of a decided match: the one held here stands where it is.
         this.awaitingResume = false;
-        this.lobbyBlobRequests.clear();
         this.snapshotOwed = false;
-        this.knownSnapshotTick = null;
-        this.relayTickHeard = null;
-        this.latency.forgetInFlight();
-        // Gestures held for this room's game would act on the next room's. A world dropped within
-        // the room keeps them for the one restored in its place, the same game further on.
-        this.outbox.clear();
-        this.completion.clear();
-        this.dropWorld();
         break;
       case 'start':
         this.learnSnapshotTick(message.snapshotTick);
@@ -506,9 +520,24 @@ export class RelayClient extends RelayLobby implements SessionDriver, RelayClien
     });
   }
 
+  /** The room and its game are gone. */
+  private leaveGame(): void {
+    this.awaitingResume = false;
+    this.lobbyBlobRequests.clear();
+    this.snapshotOwed = false;
+    this.knownSnapshotTick = null;
+    this.relayTickHeard = null;
+    this.latency.forgetInFlight();
+    // Gestures held for this room's game would act on the next room's. A world dropped within
+    // the room keeps them for the one restored in its place, the same game further on.
+    this.outbox.clear();
+    this.completion.clear();
+    this.dropWorld();
+  }
+
   private startSession(session: GameSession, snapshotTick: number | null): void {
     this.awaitingResume = false;
-    this.completion.reconnect();
+    this.completion.start(session.duel === true);
     if (this.sim !== null && !this.state.outOfSync) {
       this.reportLoaded();
       return;

@@ -1,7 +1,15 @@
 export { newToken } from './identity.js';
-export type { RelayLobby } from './lobby.js';
+export type { RankedEntry, RelayLobby } from './lobby.js';
 export { CommandLatency } from './pacing/latency.js';
 export { JITTER_BUFFER_TICKS, paceScale } from './pacing/pacer.js';
+export type {
+  RankedAbsence,
+  RankedCountdown,
+  RankedDecision,
+  RankedResult,
+  RankedReveal,
+  RankedSession,
+} from './ranked/session.js';
 export { type AdoptedWorld, type OpenedWorld, RelayClient, type WorldPort } from './relay-client.js';
 export { isLobbyAction, type LobbyAction, type RelayClientView } from './relay-client-view.js';
 export { RelayRefusal } from './relay-refusal.js';

@@ -7,6 +7,7 @@ import {
   MAX_HALL_CHAT_LINES,
   type OnlinePlayer,
   type RecentPlayer,
+  type RemoteRoom,
   type ResponsivenessState,
   type RoomSummary,
   type RoomView,
@@ -14,6 +15,13 @@ import {
   type WaitedMember,
   withFlag,
 } from '@open-northland/net-protocol';
+import {
+  NO_RANKED_SESSION,
+  outsideRoom,
+  type RankedSession,
+  rankedAfter,
+  waitingForNobody,
+} from './ranked/session.js';
 
 export type ClockState = Extract<ServerMessage, { kind: 'clock' }>;
 
@@ -31,6 +39,10 @@ export class RelayState {
   /** The relay's build as its last `welcome` named it; null when it named none. */
   relayBuild: string | null = null;
   rooms: readonly RoomSummary[] = [];
+  /** The ranked rooms of the other official relays. */
+  remoteRooms: readonly RemoteRoom[] = [];
+  /** The relay takes ranked rooms, as it last said. */
+  offersRanked = false;
   /** Who is connected to the relay and who left it recently, as its last `presence` said. */
   online: readonly OnlinePlayer[] = [];
   recent: readonly RecentPlayer[] = [];
@@ -52,20 +64,41 @@ export class RelayState {
   /** Set by a desync notice: the next world comes from a snapshot, whatever `start` offers. The client
    *  also clears it when it adopts a world. */
   outOfSync = false;
+  /** A new object per change. */
+  ranked: RankedSession = NO_RANKED_SESSION;
 
-  constructor(nick: string) {
+  constructor(
+    nick: string,
+    /** Monotonic milliseconds, the clock of the times in `ranked`. */
+    private readonly now: () => number = () => performance.now(),
+  ) {
     this.nick = nick;
   }
 
+  /** The link dropped: not welcomed until the relay says so again, which then repeats whom the match
+   *  waits for. */
+  linkLost(): void {
+    this.welcomed = false;
+    this.ranked = waitingForNobody(this.ranked);
+  }
+
   apply(message: ServerMessage): void {
+    this.follow(message);
+    this.ranked = rankedAfter(this.ranked, message, this.nick, this.now);
+  }
+
+  private follow(message: ServerMessage): void {
     switch (message.kind) {
       case 'welcome':
         this.nick = message.nick;
         this.welcomed = true;
         this.relayBuild = message.build ?? null;
+        this.offersRanked = message.ranked === true;
         break;
       case 'rooms':
         this.rooms = message.rooms;
+        this.remoteRooms = message.remote ?? [];
+        this.offersRanked = message.ranked === true;
         break;
       case 'presence':
         this.online = message.online;
@@ -88,6 +121,8 @@ export class RelayState {
         break;
       }
       case 'room':
+        // The two of a ranked match go on in another room without a `left`.
+        if (this.room !== null && this.room.id !== message.room.id) this.leaveRoom();
         this.room = message.room;
         if (this.session !== null) {
           const self = message.room.members.find((member) => member.nick === this.nick);
@@ -95,14 +130,7 @@ export class RelayState {
         }
         break;
       case 'left':
-        this.room = null;
-        this.session = null;
-        this.clockState = null;
-        this.responsiveness = { ...INITIAL_RESPONSIVENESS };
-        this.waitingFor = [];
-        this.delayTicks = null;
-        this.chat = [];
-        this.outOfSync = false;
+        this.leaveRoom();
         break;
       case 'start':
         this.session = message.session;
@@ -156,6 +184,18 @@ export class RelayState {
       default:
         assertNever(message);
     }
+  }
+
+  private leaveRoom(): void {
+    this.room = null;
+    this.session = null;
+    this.clockState = null;
+    this.responsiveness = { ...INITIAL_RESPONSIVENESS };
+    this.waitingFor = [];
+    this.delayTicks = null;
+    this.chat = [];
+    this.outOfSync = false;
+    this.ranked = outsideRoom(this.ranked);
   }
 }
 
