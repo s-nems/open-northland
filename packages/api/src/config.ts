@@ -1,8 +1,13 @@
 import { resolve } from 'node:path';
-import { emailAddress, OUTSIDE_LOGINS, REPORT_UPLOAD_LIMITS } from '@open-northland/data';
+import { emailAddress, OUTSIDE_LOGINS, RANKED_REGIONS, REPORT_UPLOAD_LIMITS } from '@open-northland/data';
+import { MAX_RELAY_URL_LENGTH, parseOfficialKey, parseRelayId } from '@open-northland/net-protocol';
 import type { ClientCredentials } from './auth/outside/provider.js';
 import type { OutsideLoginsConfig } from './auth/outside/providers.js';
 import type { MailConfig } from './mail/resend.js';
+import type { OfficialRelay } from './ranked/link/relays.js';
+import type { NoticesConfig } from './ranked/notices/notices.js';
+import { NOTICE_LANGUAGES } from './ranked/notices/texts.js';
+import type { RankedServiceConfig } from './ranked/service.js';
 
 export const DEFAULT_PORT = 8790;
 const MAX_PORT = 65535;
@@ -20,6 +25,8 @@ const DEFAULT_DATA_DIR = '.api-data';
 const DEFAULT_REPORTS_DIR = '.api-reports';
 /** A third volume: the accounts are backed up and restored apart from the rest. */
 const DEFAULT_DB_DIR = '.api-db';
+/** A fourth: recordings outgrow the accounts by far and need no backup as often. */
+const DEFAULT_RECORDINGS_DIR = '.api-recordings';
 /** The web game and the desktop shell's page; a loopback http origin is always allowed besides. */
 const DEFAULT_ORIGINS = ['https://game.opennorthland.org', 'app://game'] as const;
 
@@ -47,6 +54,7 @@ const MAX_REPORT_INFLATED_BYTES = 32 * MIB;
 const MAX_REPORT_RATE = 100_000;
 const MAX_REPORT_STORE_BYTES = 1024 * GIB;
 const MAX_REPORT_STORE_COUNT = 10_000_000;
+const MAX_RECORDINGS_BYTES = 1024 * GIB;
 const ORIGIN = /^[a-z][a-z0-9+.-]*:\/\/[^/\s?#]+$/;
 /** A host name of at least two labels: browsers refuse a cookie for a whole top-level domain. */
 const DOMAIN = /^(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.)+[a-z][a-z0-9-]*[a-z0-9]$/;
@@ -135,6 +143,7 @@ export interface ApiConfig {
   readonly gameVersion: string | null;
   readonly reports: ReportsConfig;
   readonly accounts: AccountsConfig;
+  readonly ranked: RankedServiceConfig;
 }
 
 function setting(env: Environment, name: string): string | null {
@@ -316,6 +325,67 @@ function accountsConfig(env: Environment, cwd: string): AccountsConfig {
   };
 }
 
+/** `eu=eu,wss://relay.example.org,<key>;na=...`: the relays that may play ranked matches, each with its
+ *  region, the address players join it at and the public key it logs at start. */
+function relaysSetting(env: Environment): readonly OfficialRelay[] {
+  const name = 'API_RANKED_RELAYS';
+  const entries = (setting(env, name) ?? '')
+    .split(';')
+    .map((entry) => entry.trim())
+    .filter((entry) => entry !== '');
+  const relays = entries.map((entry): OfficialRelay => {
+    const [, id, asked, url, key] =
+      /^([^=]*)=([^,]*),([^,]*),([^,]*)$/.exec(entry)?.map((part) => part.trim()) ?? [];
+    const region = RANKED_REGIONS.find((known) => known === asked);
+    if (region === undefined || url === undefined || !isRelayUrl(url)) {
+      throw new Error(
+        `${name} must list relays like eu=eu,wss://relay.example.org,<public key>, the region one of ${RANKED_REGIONS.join(', ')}, got ${entry}`,
+      );
+    }
+    return { id: parseRelayId(id, name), region, url, publicKey: parseOfficialKey(key, `${name} ${id}`) };
+  });
+  for (const field of ['id', 'publicKey'] as const) {
+    if (new Set(relays.map((relay) => relay[field])).size < relays.length) {
+      throw new Error(`${name} names one ${field === 'id' ? 'relay' : 'key'} twice`);
+    }
+  }
+  return relays;
+}
+
+function isRelayUrl(raw: string): boolean {
+  const url = URL.canParse(raw) ? new URL(raw) : null;
+  return (url?.protocol === 'wss:' || url?.protocol === 'ws:') && raw.length <= MAX_RELAY_URL_LENGTH;
+}
+
+function noticesConfig(env: Environment): NoticesConfig | null {
+  const url = setting(env, 'RANKED_NOTICE_URL');
+  const raw = setting(env, 'RANKED_NOTICE_LANGUAGE') ?? NOTICE_LANGUAGES[0];
+  const language = NOTICE_LANGUAGES.find((known) => known === raw);
+  if (language === undefined) {
+    throw new Error(`RANKED_NOTICE_LANGUAGE must be one of ${NOTICE_LANGUAGES.join(', ')}, got ${raw}`);
+  }
+  if (url === null) return null;
+  const parsed = URL.canParse(url) ? new URL(url) : null;
+  const loopback = parsed?.protocol === 'http:' && LOOPBACK_HOST.test(parsed.hostname);
+  // Whoever has the address can post, so the message leaves it out.
+  if (parsed?.protocol !== 'https:' && !loopback)
+    throw new Error('RANKED_NOTICE_URL must be an https:// URL');
+  return { url, language };
+}
+
+function rankedConfig(env: Environment, cwd: string): RankedServiceConfig {
+  const limit = 'API_RANKED_MAX_RECORDINGS_BYTES';
+  return {
+    relays: relaysSetting(env),
+    recordingsDir: resolve(cwd, setting(env, 'ON_API_RECORDINGS_DIR') ?? DEFAULT_RECORDINGS_DIR),
+    maxRecordingsBytes:
+      setting(env, limit) === null
+        ? null
+        : integerSetting(env, limit, MAX_RECORDINGS_BYTES, MAX_RECORDINGS_BYTES),
+    notices: noticesConfig(env),
+  };
+}
+
 /** `API_SYNC_INTERVAL`: whole seconds (`21600`) or a number with one unit `s`, `m`, `h` or `d` (`6h`). */
 export function parseSyncInterval(raw: string): number {
   const match = /^(\d+)\s*([smhd]?)$/i.exec(raw);
@@ -360,5 +430,6 @@ export function apiConfigFromEnvironment(env: Environment, cwd: string): ApiConf
     gameVersion: gameVersionSetting(env),
     reports: reportsConfig(env, cwd),
     accounts: accountsConfig(env, cwd),
+    ranked: rankedConfig(env, cwd),
   };
 }

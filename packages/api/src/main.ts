@@ -21,6 +21,7 @@ import { NEWS_FILE_NAME } from './news/document.js';
 import { NewsFile } from './news/news-file.js';
 import { OnlineCount } from './online/online-count.js';
 import { RANKED_MAX_AGE_SECONDS, RANKED_PREFIX, Ranked } from './ranked/ranked.js';
+import { RankedService } from './ranked/service.js';
 import { RANKED_SETTINGS_NAME, RankedSettingsSource } from './ranked/settings.js';
 import { ReportEndpoint } from './reports/endpoint.js';
 import { type ApiServer, startApiServer } from './server.js';
@@ -39,15 +40,24 @@ try {
     database,
     log: logLine,
   });
+  const ranked = new RankedService({
+    ...config.ranked,
+    ranked: new Ranked({
+      database,
+      settings: new RankedSettingsSource(join(config.accounts.dbDir, RANKED_SETTINGS_NAME), logLine),
+    }),
+    auth,
+    keyDir: config.accounts.dbDir,
+    trustForwardedFor: config.accounts.trustForwardedFor,
+    fetch,
+    log: logLine,
+  });
+  await ranked.start();
   const routes = new JsonRoutes({
     ...config.accounts,
     prefixes: [AUTH_PREFIX],
-    routes: auth.routes,
+    routes: [...auth.routes, ...ranked.routes],
     log: logLine,
-  });
-  const ranked = new Ranked({
-    database,
-    settings: new RankedSettingsSource(join(config.accounts.dbDir, RANKED_SETTINGS_NAME), logLine),
   });
   const reads = new PublicReads({
     prefix: RANKED_PREFIX,
@@ -85,6 +95,7 @@ try {
     online: new OnlineCount(config.relayHealthUrls, fetch, logLine),
     routes,
     reads,
+    ranked,
     log: logLine,
   });
   // The last good catalogue serves at once and converts from the kept archives; the first sync
@@ -118,6 +129,9 @@ try {
     dbDir: config.accounts.dbDir,
     outsideLogins: Object.keys(outside?.clients ?? {}),
     mail: mail !== null,
+    recordingsDir: config.ranked.recordingsDir,
+    rankedRelays: config.ranked.relays.map(({ id }) => id),
+    rankedNotices: config.ranked.notices !== null,
     trustForwardedFor: config.reports.trustForwardedFor,
     irVersion: IR_VERSION,
     mapFormat: MAP_FORMAT_VERSION,
@@ -127,7 +141,7 @@ try {
   stopAll = async () => {
     await Promise.all([running.close(), sync.stop(), conversions.stop()]);
     await reports.close();
-    await routes.idle();
+    await Promise.all([routes.idle(), ranked.link.idle(), ranked.close()]);
     await auth.outbox.idle();
     database.close();
   };

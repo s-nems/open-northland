@@ -51,6 +51,7 @@ export * from './schema/ranked/ladder.js';
 export * from './schema/ranked/queries.js';
 export * from './schema/ranked/report.js';
 export * from './schema/ranked/settings.js';
+export * from './schema/ranked/ticket.js';
 export * from './schema/report/report.js';
 export * from './script-lines/index.js';
 export * from './technology.js';

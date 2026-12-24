@@ -81,6 +81,7 @@ describe('api server', () => {
       pending: 0,
       failed: 0,
       reports: null,
+      ranked: null,
     });
     expect((await fetch(`${base}/v1/catalog`)).status).toBe(503);
     await sync();
@@ -97,6 +98,7 @@ describe('api server', () => {
       pending: 0,
       failed: 0,
       reports: null,
+      ranked: null,
     });
   });
 

@@ -1,0 +1,78 @@
+import { randomBytes } from 'node:crypto';
+import { type RankedTicketAnswer, type RankedTicketError, RankedTicketRequest } from '@open-northland/data';
+import { type OfficialTicket, TICKET_LIFETIME_MS, TICKET_VERSION } from '@open-northland/net-protocol';
+import type { Auth } from '../../auth/auth.js';
+import { ClientLimits } from '../../http/client-limits.js';
+import { bodyRoute, type JsonRoute, OK } from '../../http/json-routes.js';
+import type { Budget } from '../../http/rate-limiter.js';
+import { RefusedError } from '../../http/refusal.js';
+import type { OfficialRelay } from '../link/relays.js';
+import { shownRating } from '../players.js';
+import type { Ranked } from '../ranked.js';
+import { NEWCOMER } from '../rating.js';
+import type { TicketKey } from './ticket-key.js';
+
+const NONCE_BYTES = 16;
+/** A player who looks around asks for one per room. */
+const TICKETS: Budget = { name: 'tickets', amount: 60, windowMs: 10 * 60_000 };
+
+type OwnRefusal = Exclude<RankedTicketError, { error: 'rateLimited' | 'busy' }>;
+const STATUS = {
+  relayUnknown: 404,
+  rankedBanned: 403,
+  rankedClosed: 409,
+  matchRunning: 409,
+} as const satisfies Partial<Record<OwnRefusal['error'], number>>;
+
+function ticketRefused(body: Extract<OwnRefusal, { error: keyof typeof STATUS }>): RefusedError {
+  return new RefusedError(STATUS[body.error], body);
+}
+
+export interface TicketRouteOptions {
+  readonly auth: Pick<Auth, 'requireSession'>;
+  readonly ranked: Ranked;
+  readonly relays: readonly OfficialRelay[];
+  readonly key: TicketKey;
+  readonly steadyNow: () => number;
+}
+
+/** `POST /v1/ranked/tickets`: what lets a signed-in player into a ranked room of one relay. */
+export function ticketRoute({ auth, ranked, relays, key, steadyNow }: TicketRouteOptions): JsonRoute {
+  const limits = new ClientLimits(steadyNow);
+  return bodyRoute('POST', /^\/v1\/ranked\/tickets$/, RankedTicketRequest, async ({ request, body }) => {
+    const { accountId: asked } = auth.requireSession(request);
+    limits.spend([{ budget: TICKETS, key: asked }]);
+    if (!relays.some(({ id }) => id === body.relay)) throw ticketRefused({ error: 'relayUnknown' });
+    const open = await ranked.open();
+    // The session may have ended with its account while the settings were read.
+    const { accountId: account } = auth.requireSession(request);
+    const { players, matches } = ranked;
+    if (players.isBanned(account)) throw ticketRefused({ error: 'rankedBanned' });
+    if (open === null) throw ticketRefused({ error: 'rankedClosed' });
+    const running = matches.runningOf(account);
+    if (running !== null && running.relay !== body.relay) {
+      throw ticketRefused({ error: 'matchRunning', match: running.id, relay: running.relay });
+    }
+    const season = open.season.id;
+    players.setRegion(season, account, body.region);
+    const standing = players.standing(season, account);
+    const { won, lost } = standing ?? { won: 0, lost: 0 };
+    const exp = ranked.now() + TICKET_LIFETIME_MS;
+    const ticket: OfficialTicket = {
+      v: TICKET_VERSION,
+      account,
+      name: players.name(account) ?? '',
+      rating: shownRating((standing ?? NEWCOMER).rating),
+      games: won + lost,
+      won,
+      lost,
+      exits: players.earlyExits(season, account),
+      relay: body.relay,
+      season,
+      exp,
+      nonce: randomBytes(NONCE_BYTES).toString('base64url'),
+    };
+    const answer: RankedTicketAnswer = { ticket: key.seal(ticket), expiresAt: new Date(exp).toISOString() };
+    return { status: OK, body: answer };
+  });
+}

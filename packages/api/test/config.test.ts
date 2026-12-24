@@ -123,6 +123,59 @@ describe('apiConfigFromEnvironment', () => {
   });
 });
 
+describe('the settings of ranked play', () => {
+  const KEYS = ['A', 'B'].map((letter) => letter.repeat(43));
+  const ranked = (env: Record<string, string>) => apiConfigFromEnvironment(env, '/srv').ranked;
+
+  it('needs none of them', () => {
+    expect(ranked({})).toEqual({
+      relays: [],
+      recordingsDir: resolve('/srv/.api-recordings'),
+      maxRecordingsBytes: null,
+      notices: null,
+    });
+  });
+
+  it('reads the relays, the limit of the recordings and the chat to tell', () => {
+    const url = 'https://chat.example/hook';
+    const read = ranked({
+      API_RANKED_RELAYS: `eu=eu,wss://eu.example/relay,${KEYS[0]}; hk = ap , wss://hk.example , ${KEYS[1]};`,
+      ON_API_RECORDINGS_DIR: '/recordings',
+      API_RANKED_MAX_RECORDINGS_BYTES: '1000',
+      RANKED_NOTICE_URL: url,
+      RANKED_NOTICE_LANGUAGE: 'en',
+    });
+    expect(read).toEqual({
+      relays: [
+        { id: 'eu', region: 'eu', url: 'wss://eu.example/relay', publicKey: KEYS[0] },
+        { id: 'hk', region: 'ap', url: 'wss://hk.example', publicKey: KEYS[1] },
+      ],
+      recordingsDir: resolve('/recordings'),
+      maxRecordingsBytes: 1000,
+      notices: { url, language: 'en' },
+    });
+  });
+
+  it.each([
+    ['eu'],
+    [`eu=moon,wss://eu.example,${KEYS[0]}`],
+    [`eu=eu,https://eu.example,${KEYS[0]}`],
+    ['eu=eu,wss://eu.example,short'],
+    [`EU 1=eu,wss://eu.example,${KEYS[0]}`],
+    [`eu=eu,wss://a.example,${KEYS[0]};eu=eu,wss://b.example,${KEYS[1]}`],
+    [`eu=eu,wss://a.example,${KEYS[0]};na=na,wss://b.example,${KEYS[0]}`],
+  ])('refuses the relays %s', (raw) => {
+    expect(() => ranked({ API_RANKED_RELAYS: raw })).toThrow(/API_RANKED_RELAYS/);
+  });
+
+  it('refuses a chat it could not tell, without repeating the address', () => {
+    expect(() => ranked({ RANKED_NOTICE_LANGUAGE: 'xx' })).toThrow(/RANKED_NOTICE_LANGUAGE/);
+    expect(() => ranked({ RANKED_NOTICE_URL: 'http://chat.example/secret' })).toThrow(
+      /^RANKED_NOTICE_URL must be an https:\/\/ URL$/,
+    );
+  });
+});
+
 describe('parseSyncInterval', () => {
   it('accepts seconds or one unit', () => {
     expect(parseSyncInterval('21600')).toBe(SIX_HOURS * MS_PER_HOUR);

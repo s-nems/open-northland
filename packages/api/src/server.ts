@@ -1,4 +1,5 @@
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
+import { setTimeout as setTimer } from 'node:timers';
 import { setTimeout } from 'node:timers/promises';
 import { CATALOG_GAME_VERSION_HEADER, CATALOG_MAP_FORMAT_HEADER, CATALOG_MAP_ID } from '@open-northland/data';
 import type { CatalogSnapshot } from './catalog/snapshot.js';
@@ -12,6 +13,7 @@ import type { ContentSource, KeptFileSource } from './http/sources.js';
 import type { Log } from './log.js';
 import type { NewsFile } from './news/news-file.js';
 import { ONLINE_MAX_AGE_SECONDS, type OnlineCount } from './online/online-count.js';
+import type { RankedHealth, RankedService } from './ranked/service.js';
 import { type ReportEndpoint, type ReportsHealth, reportTargetOf } from './reports/endpoint.js';
 import type { DataStore } from './store.js';
 
@@ -28,6 +30,8 @@ const NEWS_CACHE = `public, max-age=${NEWS_MAX_AGE_SECONDS}`;
 const ONLINE_CACHE = `public, max-age=${ONLINE_MAX_AGE_SECONDS}`;
 const MS_PER_SECOND = 1000;
 const REQUEST_TIMEOUT_MS = 10_000;
+/** The same for a relay's recording, which may be large and come from another continent. */
+const LONG_REQUEST_TIMEOUT_MS = 10 * 60_000;
 const HEADERS_TIMEOUT_MS = 5000;
 /** How often Node enforces the two timeouts above; its 30-second default lets a slow body hold a
  *  report upload slot for that long. */
@@ -57,6 +61,8 @@ export interface ApiHealth {
   readonly failed: number;
   /** Bug report intake; null when the server takes no reports. */
   readonly reports: ReportsHealth | null;
+  /** Ranked play; null when the server has none. */
+  readonly ranked: RankedHealth | null;
 }
 
 export interface ApiServerOptions {
@@ -81,6 +87,10 @@ export interface ApiServerOptions {
   readonly routes?: Pick<JsonRoutes, 'owns' | 'serve' | 'idle'>;
   /** Serves the open reads it owns, such as `/v1/ranked/*`; without it they answer like unknown ones. */
   readonly reads?: Pick<PublicReads, 'owns' | 'serve'>;
+  /** Serves `/v1/relay/*` to the official relays; without it that path answers like an unknown one. */
+  readonly ranked?: Pick<RankedService, 'link' | 'health'>;
+  /** How long a request may take to arrive, a relay's recording apart. */
+  readonly requestTimeoutMs?: number;
   readonly log?: Log;
   readonly now?: () => Date;
 }
@@ -91,6 +101,16 @@ export interface ApiServer {
   publish(snapshot: CatalogSnapshot): void;
   health(): ApiHealth;
   close(): Promise<void>;
+}
+
+/** Ends a request whose body is not here in time. Node's own limit is one for the whole server, and a relay's
+ *  recording takes longer than anything else may. */
+function boundArrival(request: IncomingMessage, withinMs: number): void {
+  if (request.complete) return;
+  const timer = setTimer(() => {
+    if (!request.complete) request.socket.destroy();
+  }, withinMs);
+  request.once('close', () => clearTimeout(timer));
 }
 
 /** Serve the catalogue over plain HTTP. */
@@ -115,6 +135,7 @@ export function startApiServer(options: ApiServerOptions): Promise<ApiServer> {
     pending: snapshot?.conversions.pending ?? 0,
     failed: snapshot?.conversions.failed ?? 0,
     reports: options.reports?.health() ?? null,
+    ranked: options.ranked?.health() ?? null,
   });
 
   const serveThumbnail = async (
@@ -212,6 +233,10 @@ export function startApiServer(options: ApiServerOptions): Promise<ApiServer> {
       await options.routes.serve(request, response);
       return;
     }
+    if (options.ranked?.link.owns(path)) {
+      await options.ranked.link.serve(request, response);
+      return;
+    }
     const v1 = path.startsWith('/v1/');
     const reportTarget = options.reports === undefined ? null : reportTargetOf(path);
     if (reportTarget !== null && options.reports !== undefined) {
@@ -256,10 +281,13 @@ export function startApiServer(options: ApiServerOptions): Promise<ApiServer> {
   const server: Server = createServer(
     {
       headersTimeout: HEADERS_TIMEOUT_MS,
-      requestTimeout: REQUEST_TIMEOUT_MS,
+      requestTimeout: LONG_REQUEST_TIMEOUT_MS,
       connectionsCheckingInterval: TIMEOUT_CHECK_INTERVAL_MS,
     },
     (request, response) => {
+      if (options.ranked?.link.takesLong(request) !== true) {
+        boundArrival(request, options.requestTimeoutMs ?? REQUEST_TIMEOUT_MS);
+      }
       // A fault in one request costs that request, never the server.
       serve(request, response).catch((error: unknown) => {
         log('request failed', { error: String(error) });
@@ -300,7 +328,7 @@ export function startApiServer(options: ApiServerOptions): Promise<ApiServer> {
           });
           const grace = new AbortController();
           await Promise.race([
-            options.routes?.idle(),
+            Promise.all([options.routes?.idle(), options.ranked?.link.idle()]),
             setTimeout(STOP_GRACE_MS, undefined, { signal: grace.signal, ref: false }).catch(() => undefined),
           ]);
           grace.abort();
