@@ -1,16 +1,12 @@
 import type { SaveSlotInfo, SaveStore } from '@open-northland/client-shell/runtime/save-load/store';
-import { targetSearch } from '@open-northland/client-shell/target-search';
-import { loadMapSources } from '@open-northland/content/map-source/index';
-import { IR_VERSION } from '@open-northland/data/ir-version';
 import { formatMessage, messages } from '@open-northland/i18n';
-import { CLIENT_BUILD, GAME_VERSION } from '@open-northland/platform/build-version';
+import { CLIENT_BUILD } from '@open-northland/platform/build-version';
 import { GLYPH } from '@open-northland/ui/icons';
 import { button } from '@open-northland/ui/parts/dom';
 import { RecordedOnOtherBuild } from '@open-northland/world/session/recording/read';
 import { decodeSaveText, type SaveBytes } from '@open-northland/world/session/save-files/codec';
 import {
   parseReplayDocument,
-  type ReplayBuild,
   type ReplayDocument,
   replayRefusalOn,
   replaySlotKeyOf,
@@ -28,20 +24,7 @@ import type { MenuScreen, MountedScreen } from '../model.js';
 import { screenHead } from '../screen-head.js';
 import { createSaveHandoff } from './handoff.js';
 import { menuSavesPanel } from './panel.js';
-
-const THIS_BUILD: ReplayBuild = {
-  irVersion: IR_VERSION,
-  clientBuild: CLIENT_BUILD,
-  gameVersion: GAME_VERSION,
-};
-
-/** Whether the game holds no map `mapId`. A shipped list that did not load settles nothing: the boot
- *  finds out then. */
-async function lacksMap(mapId: string): Promise<boolean> {
-  const sources = await loadMapSources();
-  const shippedListed = sources.some(({ catalog, local }) => catalog === undefined && local === undefined);
-  return shippedListed && !sources.some(({ entry }) => entry.id.toLowerCase() === mapId.toLowerCase());
-}
+import { lacksReplayMap, replaySearch, THIS_BUILD } from './replay-play.js';
 
 /** The main menu's replay screen: the replay store's recordings, played back on the map entry. */
 export function replaysScreen(open: (screen: MenuScreen) => void, launch: LaunchEntry): MountedScreen {
@@ -106,15 +89,8 @@ export function replaysScreen(open: (screen: MenuScreen) => void, launch: Launch
       if (replayRefusalOn(document, THIS_BUILD) !== null) {
         return formatMessage(copy.replayOtherVersion, { version: document.identity.gameVersion });
       }
-      // A recording names its map by id alone: the author may have removed it since, and a member of a
-      // network room never installs the map the room sent.
-      const { world } = document.descriptor;
-      if (world.kind === 'map' && (await lacksMap(world.mapId))) return copy.replayNoMap;
-      const mapId = slot.mapId ?? '';
-      return handOff(
-        () => storePendingReplay(bytes),
-        targetSearch(mapId === '' ? 'map' : `map=${encodeURIComponent(mapId)}`),
-      );
+      if (await lacksReplayMap(document)) return copy.replayNoMap;
+      return handOff(() => storePendingReplay(bytes), replaySearch(slot.mapId ?? ''));
     });
   play.addEventListener('click', playSelected);
 
