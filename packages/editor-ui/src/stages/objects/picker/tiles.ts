@@ -152,8 +152,10 @@ export function createCatalogueTiles<Entry>(
   );
   window.addEventListener('resize', markMore, { signal: lifetime.signal });
 
-  /** The tiles in view whose picture is still to draw, in the order they came. */
-  const unpainted = new Set<Element>();
+  /** The tiles whose picture is still to draw, in the order they came: those in view, then those that left
+   *  it before their turn, whose picture stands when the author comes back to them. */
+  const inView = new Set<Element>();
+  const passed = new Set<Element>();
   let painting: number | null = null;
   const paint = (tile: Element): void => {
     const entry = entryOf.get(tile);
@@ -165,21 +167,23 @@ export function createCatalogueTiles<Entry>(
   };
   const paintNext = (): void => {
     painting = null;
-    for (const tile of [...unpainted].slice(0, PICTURES_PER_FRAME)) {
-      unpainted.delete(tile);
+    for (const tile of [...inView, ...passed].slice(0, PICTURES_PER_FRAME)) {
+      inView.delete(tile);
+      passed.delete(tile);
       observer.unobserve(tile);
       paint(tile);
     }
-    if (unpainted.size > 0) painting = requestAnimationFrame(paintNext);
+    if (inView.size + passed.size > 0) painting = requestAnimationFrame(paintNext);
   };
   const observer = new IntersectionObserver(
     (seen) => {
-      // A tile scrolled past before its turn waits for the next time it shows.
       for (const { target, isIntersecting } of seen) {
-        if (isIntersecting) unpainted.add(target);
-        else unpainted.delete(target);
+        if (isIntersecting) {
+          passed.delete(target);
+          inView.add(target);
+        } else if (inView.delete(target)) passed.add(target);
       }
-      if (painting === null && unpainted.size > 0) paintNext();
+      if (painting === null && inView.size > 0) paintNext();
     },
     { root },
   );

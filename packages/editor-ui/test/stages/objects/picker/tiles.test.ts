@@ -113,7 +113,7 @@ describe('the tiles of the catalogue', () => {
     expect(document.activeElement?.textContent).toBe(`a${MANY - 1}`);
   });
 
-  it('draws the pictures of a view over a few frames, but none of a tile scrolled past', () => {
+  it('draws the pictures of a view over a few frames, a tile scrolled past after those still in it', () => {
     const list = entries('a', 30);
     show([{ heading: null, entries: list }]);
     const all = [...tiles.element.querySelectorAll('button')];
@@ -121,8 +121,9 @@ describe('the tiles of the catalogue', () => {
     const first = painted.length;
     expect(first).toBeGreaterThan(0);
     expect(first).toBeLessThan(list.length);
-    seen(all.slice(-1).map((target) => ({ target, isIntersecting: false })));
+    // The next tile in turn leaves the view.
+    seen(all.slice(first, first + 1).map((target) => ({ target, isIntersecting: false })));
     runFrames();
-    expect(painted).toEqual(list.slice(0, -1));
+    expect(painted).toEqual([...list.slice(0, first), ...list.slice(first + 1), list[first]]);
   });
 });
