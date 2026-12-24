@@ -23,6 +23,7 @@ function lobby(): RoomView {
   return {
     id: 'test',
     creator: 'Astrid',
+    mapRevision: 0,
     locked: false,
     state: 'lobby',
     settings: {

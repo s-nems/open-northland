@@ -68,15 +68,22 @@ describe('lobby compatibility protocol', () => {
     { ...compatibility, version: undefined },
     { ...compatibility, protocol: Number.MAX_SAFE_INTEGER + 1 },
   ])('rejects malformed or unbounded compatibility fields: %j', (report) => {
-    expect(() => parseClientMessage({ kind: 'setCompatibility', compatibility: report })).toThrow();
+    expect(() =>
+      parseClientMessage({ kind: 'setCompatibility', compatibility: report, mapRevision: 0 }),
+    ).toThrow();
   });
 
   it('accepts a missing map and an explicit invalidation report', () => {
-    const missing = { kind: 'setCompatibility', compatibility: { ...compatibility, map: null } };
+    const missing = {
+      kind: 'setCompatibility',
+      compatibility: { ...compatibility, map: null },
+      mapRevision: 0,
+    };
     expect(parseClientMessage(missing)).toEqual(missing);
-    expect(parseClientMessage({ kind: 'setCompatibility', compatibility: null })).toEqual({
+    expect(parseClientMessage({ kind: 'setCompatibility', compatibility: null, mapRevision: 0 })).toEqual({
       kind: 'setCompatibility',
       compatibility: null,
+      mapRevision: 0,
     });
   });
 });

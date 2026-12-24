@@ -18,7 +18,9 @@ export function dispatchRoomMessage(room: Room, member: Member, message: RoomMes
     case 'requestInitialSave':
       return room.requestInitialSave(member, now);
     case 'setCompatibility':
-      return room.setCompatibility(member, message.compatibility);
+      return room.setCompatibility(member, message.compatibility, message.mapRevision);
+    case 'changeMap':
+      return room.changeMap(member, message.settings, message.seats);
     case 'setSettings':
       return room.setSettings(member, message.settings);
     case 'moveMember':

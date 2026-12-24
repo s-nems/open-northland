@@ -135,8 +135,9 @@ export class RelayLobby {
     this.send({ kind: 'requestMap' });
   }
 
-  setCompatibility(compatibility: LobbyCompatibility | null): void {
-    this.send({ kind: 'setCompatibility', compatibility });
+  /** `mapRevision` is the one of the room view the report was made for, not the newest known. */
+  setCompatibility(compatibility: LobbyCompatibility | null, mapRevision: number): void {
+    this.send({ kind: 'setCompatibility', compatibility, mapRevision });
   }
 
   setReady(ready: boolean): void {

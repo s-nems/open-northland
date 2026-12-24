@@ -1026,16 +1026,16 @@ describe('catching up', () => {
     a.send({ kind: 'createRoom', settings: { ...SETTINGS, mapOrigin: 'user' }, seats: SEATS });
     b.send({ kind: 'joinRoom', roomId: a.last('room')?.room.id });
     const s = { a, b };
-    s.a.send({ kind: 'blob', type: 'map', to: 'Bartek', tick: null, bytes: BLOB });
+    s.a.send({ kind: 'blob', type: 'map', mapRevision: 0, to: 'Bartek', tick: null, bytes: BLOB });
     expect(s.b.last('blob')).toEqual({ kind: 'blob', type: 'map', from: 'Ania', tick: null, bytes: BLOB });
-    s.a.send({ kind: 'blob', type: 'map', to: 'Zenon', tick: null, bytes: BLOB });
+    s.a.send({ kind: 'blob', type: 'map', mapRevision: 0, to: 'Zenon', tick: null, bytes: BLOB });
     expect(s.a.last('rejected')?.reason).toEqual({ code: 'noRecipient', nick: 'Zenon' });
   });
 
   it('caps every message but a blob at the client message size', () => {
     const s = startedRoom();
     s.a.send(
-      { kind: 'blob', type: 'map', to: 'Bartek', tick: null, bytes: BLOB },
+      { kind: 'blob', type: 'map', mapRevision: 0, to: 'Bartek', tick: null, bytes: BLOB },
       MAX_CLIENT_MESSAGE_BYTES + 1,
     );
     expect(s.a.of('error')).toEqual([]);

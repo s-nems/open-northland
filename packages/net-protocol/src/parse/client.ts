@@ -1,6 +1,6 @@
 import { MAX_CHAT_LENGTH, MAX_ROOM_ID_LENGTH, MAX_ROOM_PASSWORD_LENGTH, MAX_SPEED } from '../limits.js';
 import type { ClientMessage, ClientMessageKind } from '../messages.js';
-import { ROOM_CREATION_FIELDS } from '../settings.js';
+import { ROOM_MAP_FIELDS } from '../settings.js';
 import { asBoolean, asCount, asOneOf, asPositiveNumber, asRecord, asString, keysOf } from '../untrusted.js';
 import { parseCompatibility } from './compatibility.js';
 import { parseResponsivenessMode } from './responsiveness.js';
@@ -25,6 +25,7 @@ export const CLIENT_KINDS = keysOf<ClientMessageKind>({
   requestInitialSave: true,
   requestMap: true,
   createRoom: true,
+  changeMap: true,
   joinRoom: true,
   leaveRoom: true,
   claimSeat: true,
@@ -84,6 +85,12 @@ export function parseClientMessage(value: unknown): ClientMessage {
         seats: parseSeatSetups(raw.seats, 'createRoom.seats'),
         ...parsePassword(raw, 'createRoom.password'),
       };
+    case 'changeMap':
+      return {
+        kind,
+        settings: parseRoomSettings(raw.settings, 'changeMap.settings'),
+        seats: parseSeatSetups(raw.seats, 'changeMap.seats'),
+      };
     case 'joinRoom':
       return {
         kind,
@@ -112,13 +119,15 @@ export function parseClientMessage(value: unknown): ClientMessage {
           : {}),
       };
     case 'setSettings':
-      if (
-        ROOM_CREATION_FIELDS.some((key) => asRecord(raw.settings, 'setSettings.settings')[key] !== undefined)
-      )
-        throw new Error(`setSettings: the room ${ROOM_CREATION_FIELDS.join(', ')} are immutable`);
+      if (ROOM_MAP_FIELDS.some((key) => asRecord(raw.settings, 'setSettings.settings')[key] !== undefined))
+        throw new Error(`setSettings: the room ${ROOM_MAP_FIELDS.join(', ')} change only with changeMap`);
       return { kind, settings: parseLobbySettings(raw.settings, 'setSettings.settings') };
     case 'setCompatibility':
-      return { kind, compatibility: parseCompatibility(raw.compatibility, 'setCompatibility.compatibility') };
+      return {
+        kind,
+        compatibility: parseCompatibility(raw.compatibility, 'setCompatibility.compatibility'),
+        mapRevision: asCount(raw.mapRevision, 'setCompatibility.mapRevision'),
+      };
     case 'setReady':
       return { kind, ready: asBoolean(raw.ready, 'setReady.ready') };
     case 'saveOrders':
@@ -184,9 +193,14 @@ export function parseClientMessage(value: unknown): ClientMessage {
         tick,
         bytes: parseBlobBytes(raw.bytes, 'blob.bytes'),
       };
-      return type === 'snapshot'
-        ? { ...payload, type, world: asCount(raw.world, 'blob.world') }
-        : { ...payload, type };
+      switch (type) {
+        case 'snapshot':
+          return { ...payload, type, world: asCount(raw.world, 'blob.world') };
+        case 'map':
+          return { ...payload, type, mapRevision: asCount(raw.mapRevision, 'blob.mapRevision') };
+        default:
+          return { ...payload, type };
+      }
     }
     case 'chat':
     case 'hallChat':

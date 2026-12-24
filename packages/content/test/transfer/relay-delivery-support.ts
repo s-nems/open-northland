@@ -74,7 +74,7 @@ export async function throttledLink(
 
 /** The privates of the relay's lobby transfers the earlier behaviour reads. */
 interface TransfersView {
-  settings(): RoomSettings;
+  readonly settings: Pick<RoomSettings, 'mapOrigin'>;
   keptMap(): { readonly message: ServerMessage } | null;
   creator(): Member | null;
   readonly started: boolean;
@@ -95,7 +95,7 @@ export function withRelayBeforeTheWaitingList(): () => void {
     now: number,
   ): Refusal {
     const self = this as unknown as TransfersView;
-    if (self.settings().mapOrigin === undefined) return { code: 'mapDeliveryOff' };
+    if (self.settings.mapOrigin === undefined) return { code: 'mapDeliveryOff' };
     const kept = self.keptMap();
     const creator = self.creator();
     if (kept === null) {
@@ -223,6 +223,7 @@ export async function player(
   send({
     kind: 'setCompatibility',
     compatibility: { ...TEST_COMPATIBILITY, map: creates ? role.map.fingerprint : null },
+    mapRevision: 0,
   });
   return {
     nick,

@@ -1,6 +1,6 @@
 import type { MapProvenance } from '@open-northland/data';
 import {
-  type ClientMessage,
+  type BlobUpload,
   type RoomView,
   type ServerMessage,
   TRANSFER_REQUEST_COOLDOWN_MS,
@@ -26,8 +26,6 @@ import {
   type VerifiedMapDocuments,
 } from './documents.js';
 import type { EnvelopeWriter } from './envelopes.js';
-
-type Upload = Omit<Extract<ClientMessage, { kind: 'blob' }>, 'kind'>;
 
 /** What the player sees while a received map is verified. The verify blocks the page, so `show`
  *  resolves only once the notice has painted. */
@@ -96,7 +94,7 @@ export class MapNotDeliveredError extends Error {
 }
 
 export interface RoomMapTransferOptions {
-  readonly client: { readonly nick: string; sendBlob(upload: Upload): void; requestMap(): void };
+  readonly client: { readonly nick: string; sendBlob(upload: BlobUpload): void; requestMap(): void };
   readonly onVerified: (documents: VerifiedMapDocuments | null) => void;
   readonly onError: (error: Error) => void;
   readonly fetchImpl?: ContentFetch;
@@ -246,7 +244,7 @@ export function createRoomMapTransfer(options: RoomMapTransferOptions) {
     }
     if (asker === null && !isDepositedOrigin(deliveryOrigin)) return;
     uploaded = true;
-    const roomId = room.id;
+    const { id: roomId, mapRevision } = room;
     const fingerprint = documents.fingerprint;
     if (sent?.roomId === roomId && sent.fingerprint === fingerprint && sent.undamaged) return;
     const to =
@@ -273,7 +271,7 @@ export function createRoomMapTransfer(options: RoomMapTransferOptions) {
       (bytes) => {
         if (!current() || documents !== encoded || room?.state !== 'lobby') return;
         sent = { roomId, fingerprint, undamaged };
-        options.client.sendBlob({ type: 'map', to, tick: null, bytes });
+        options.client.sendBlob({ type: 'map', mapRevision, to, tick: null, bytes });
       },
       (error: unknown) => {
         if (!current()) return;

@@ -138,9 +138,10 @@ async function lobby(server: typeof fetch, origin: 'catalog' | 'user' = 'catalog
   a.send({
     kind: 'setCompatibility',
     compatibility: { ...TEST_COMPATIBILITY, map: TINY_CATALOG_FINGERPRINT },
+    mapRevision: 0,
   });
   b.send({ kind: 'joinRoom', roomId: a.last('room')?.room.id });
-  b.send({ kind: 'setCompatibility', compatibility: { ...TEST_COMPATIBILITY, map: null } });
+  b.send({ kind: 'setCompatibility', compatibility: { ...TEST_COMPATIBILITY, map: null }, mapRevision: 0 });
   const host = await member(a, 'Ania', { installed: true, server, origin });
   const guest = await member(b, 'Bartek', { installed: false, server, origin });
   /** Carries the relay's messages until both hold the verified map and the guest's notice is gone. */

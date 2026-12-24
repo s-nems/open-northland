@@ -103,7 +103,7 @@ async function assembleSavedRoom(
   const { identity, bytes } = saved.initial;
   host.sendBlob({ type: 'initialSave', to: null, tick: identity.tick, bytes });
   for (const client of clients)
-    client.setCompatibility({ ...TEST_COMPATIBILITY, save: identity.fingerprint });
+    client.setCompatibility({ ...TEST_COMPATIBILITY, save: identity.fingerprint }, 0);
   const holds = (client: HeadlessClient): boolean => client.blobs.some((blob) => blob.type === 'initialSave');
   while (!clients.every(holds)) {
     if (stage.clock.now() > deadlineMs) {

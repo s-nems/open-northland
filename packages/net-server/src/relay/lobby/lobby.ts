@@ -2,25 +2,66 @@ import {
   compatibilityIssues,
   type LobbyCompatibility,
   type LobbySettings,
+  type RoomSeatSetup,
   type RoomSettings,
   sameCompatibility,
   sameLobbySettings,
   sameWorldSettings,
 } from '@open-northland/net-protocol';
-import type { Member, Refusal } from '../member.js';
-import type { SeatChange, SeatTable } from './seats.js';
+import type { Deliver, Member, Refusal } from '../member.js';
+import { type SeatChange, SeatTable } from './seats.js';
+import { LobbyTransfers } from './transfers.js';
 
+/** What the room plays and how its members stand towards it: the settings, and the seats and files of
+ *  the chosen map, which a map change replaces whole. */
 export class Lobby {
+  settings: RoomSettings;
+  seats: SeatTable;
+  transfers: LobbyTransfers;
+  /** The map changes so far; see `RoomView.mapRevision`. */
+  mapRevision = 0;
+
   constructor(
-    public settings: RoomSettings,
-    private readonly seats: SeatTable,
+    settings: RoomSettings,
+    seats: readonly RoomSeatSetup[],
     private readonly members: ReadonlyMap<string, Member>,
     private readonly creator: () => Member | null,
+    private readonly deliver: Deliver,
     private readonly changed: () => void,
-  ) {}
+  ) {
+    this.settings = settings;
+    this.seats = new SeatTable(seats);
+    this.transfers = this.openTransfers();
+  }
 
-  /** Readiness is the member's own: only its own report or seat change withdraws it. */
-  setCompatibility(member: Member, compatibility: LobbyCompatibility | null): Refusal {
+  changeMap(member: Member, settings: RoomSettings, seats: readonly RoomSeatSetup[]): Refusal {
+    if (member !== this.creator()) return { code: 'creatorOnly' };
+    this.replaceMap(settings, seats);
+    return null;
+  }
+
+  /** Take `settings` and `seats` as if the room had been created with them, for the people already in it.
+   *  Naming the same map again is a change like any other: its files may differ, which only the members'
+   *  new reports can say. */
+  replaceMap(settings: RoomSettings, seats: readonly RoomSeatSetup[]): void {
+    const before = this.seats;
+    this.settings = settings;
+    this.mapRevision++;
+    this.seats = new SeatTable(seats);
+    this.seats.seatFrom(before);
+    this.transfers = this.openTransfers();
+    for (const member of this.members.values()) {
+      member.compatibility = null;
+      member.ready = false;
+    }
+    this.changed();
+  }
+
+  /** Readiness is the member's own: only its own report or seat change, or a map change, withdraws it. A
+   *  report made before the last map change says nothing about the map now chosen and is ignored; its
+   *  sender makes another once it sees the change. */
+  setCompatibility(member: Member, compatibility: LobbyCompatibility | null, mapRevision: number): Refusal {
+    if (mapRevision !== this.mapRevision) return null;
     if (sameCompatibility(member.compatibility, compatibility)) return null;
     member.compatibility = compatibility;
     member.ready = false;
@@ -123,6 +164,10 @@ export class Lobby {
       if (!member.ready) return { code: 'memberNotReady', nick: member.nick };
     }
     return null;
+  }
+
+  private openTransfers(): LobbyTransfers {
+    return new LobbyTransfers(this.settings, this.mapRevision, this.members, this.creator, this.deliver);
   }
 
   private compatibilityRefusal(): Refusal {

@@ -28,8 +28,8 @@ function lobby() {
   a.send({ kind: 'claimSeat', player: 0 });
   b.send({ kind: 'claimSeat', player: 1 });
   const report = (compatibility: LobbyCompatibility | null = TEST_COMPATIBILITY): void => {
-    a.send({ kind: 'setCompatibility', compatibility: TEST_COMPATIBILITY });
-    b.send({ kind: 'setCompatibility', compatibility });
+    a.send({ kind: 'setCompatibility', compatibility: TEST_COMPATIBILITY, mapRevision: 0 });
+    b.send({ kind: 'setCompatibility', compatibility, mapRevision: 0 });
   };
   const ready = (): void => {
     a.send({ kind: 'setReady', ready: true });
@@ -78,7 +78,7 @@ describe('lobby compatibility gate', () => {
     s.report();
     s.a.send({ kind: 'claimSeat', player: 0 });
     expect(s.readiness()).toEqual([true, true]);
-    s.b.send({ kind: 'setCompatibility', compatibility: null });
+    s.b.send({ kind: 'setCompatibility', compatibility: null, mapRevision: 0 });
     expect(s.readiness()).toEqual([true, false]);
     s.a.send({ kind: 'start' });
     expect(s.a.last('rejected')?.reason).toEqual(incompatible('Bartek', 'report', 'missing'));
@@ -106,7 +106,7 @@ describe('lobby compatibility gate', () => {
     expect(s.a.last('rejected')?.reason).toEqual(incompatible('Bartek', 'report', 'missing'));
   });
 
-  it('lets only the creator change settings, keeps the world fixed and keeps ready', () => {
+  it('lets only the creator change settings, refuses a world among them and keeps ready', () => {
     const s = lobby();
     s.report();
     s.ready();
@@ -127,12 +127,12 @@ describe('lobby compatibility gate', () => {
     s.a.send({ kind: 'setSettings', settings: { ...settings, world: { kind: 'map', mapId: 'other' } } });
     expect(s.a.last('rejected')?.reason).toEqual({
       code: 'malformed',
-      detail: expect.stringMatching(/immutable/),
+      detail: expect.stringMatching(/only with changeMap/),
     });
     s.ready();
     s.a.send({ kind: 'start' });
     expect(s.b.last('start')?.session).toMatchObject({ seed: 99, speed: 2, world: SETTINGS.world });
-    s.b.send({ kind: 'setCompatibility', compatibility: TEST_COMPATIBILITY });
+    s.b.send({ kind: 'setCompatibility', compatibility: TEST_COMPATIBILITY, mapRevision: 0 });
     expect(s.b.last('rejected')?.reason).toEqual({ code: 'gameStarted' });
   });
 
@@ -190,7 +190,11 @@ describe('lobby compatibility gate', () => {
           handle !== null &&
           message.room.members.find((member) => member.nick === nick)?.compatibility === null
         ) {
-          s.relay.receive(handle, { kind: 'setCompatibility', compatibility: TEST_COMPATIBILITY });
+          s.relay.receive(handle, {
+            kind: 'setCompatibility',
+            compatibility: TEST_COMPATIBILITY,
+            mapRevision: 0,
+          });
         }
       },
       close: () => undefined,

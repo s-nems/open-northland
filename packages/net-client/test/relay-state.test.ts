@@ -21,6 +21,7 @@ const ROOM: RoomView = {
   id: 'room',
   state: 'running',
   creator: 'Ania',
+  mapRevision: 0,
   locked: false,
   settings: { name: 'Game', world: SESSION.world, seed: 3, speed: 1, rules: SESSION.rules },
   seats: [

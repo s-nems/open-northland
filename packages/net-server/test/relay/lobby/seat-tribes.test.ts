@@ -117,6 +117,7 @@ describe('seat tribes in a room resumed from a save', () => {
       peer.send({
         kind: 'setCompatibility',
         compatibility: { ...TEST_COMPATIBILITY, save: identity.fingerprint },
+        mapRevision: 0,
       });
     for (const peer of [a, b]) peer.send({ kind: 'setReady', ready: true });
     a.send({ kind: 'start' });

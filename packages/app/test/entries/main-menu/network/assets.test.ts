@@ -37,6 +37,7 @@ function room(id = 'room'): RoomView {
     id,
     state: 'lobby',
     creator: 'Ania',
+    mapRevision: 0,
     locked: false,
     settings: {
       name: 'Forest',

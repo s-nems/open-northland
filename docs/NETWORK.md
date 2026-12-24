@@ -1,6 +1,6 @@
 # Network protocol
 
-The wire contract between a game client and the relay server, version `PROTOCOL_VERSION = 91` in
+The wire contract between a game client and the relay server, version `PROTOCOL_VERSION = 92` in
 `packages/net-protocol`. A change one side of the current version could not honour (a message shape, or
 the value set of a validated field such as the fog mode ids) bumps the version; the relay refuses a
 `hello` that names another.
@@ -86,10 +86,10 @@ line carries it. A duplicate nick within a room gets a numeric suffix
 one more free observer row.
 
 `settings` is `{ name, world, seed, rules, options?, speed, kickedSeatMode?, initialSave?, mapOrigin?, catalogMap?, mapVersion? }`;
-`world` and `rules` are the session descriptor's, and the world is fixed for the room's life. `options` is
-what the creator picked of the map's own options, by counter id (`{ "ct1": 2 }`, at most 16, 32-bit values);
-the relay checks the shape, and every client starts a counter by it only where the map offers that value. A map's
-mode is a map of its own, so a room playing one names the mode's map id. Alliances
+`world` and `rules` are the session descriptor's; the world changes only with [`changeMap`](#changing-the-map).
+`options` is what the creator picked of the map's own options, by counter id (`{ "ct1": 2 }`, at most 16,
+32-bit values); the relay checks the shape, and every client starts a counter by it only where the map offers
+that value. A map's mode is a map of its own, so a room playing one names the mode's map id. Alliances
 come from the map's diplomacy and in-game diplomacy; while the rules' `alliedVision` is on, the sim joins
 mutual friends into one fog mask and follows later stance changes, so allies explore, see and meet as one
 in every fog mode. The rules' `peace` (30, 45, 60, 75, 90, 120 or 180 minutes, or null) opens a peace from the
@@ -141,8 +141,9 @@ relay validates wire consistency without loading map content.
 ### The room view
 
 Every change to a room is broadcast to its members as `room { room }`, the whole view:
-`{ id, state, creator, settings, locked, seats, members }`, `locked` as in the room list. A seat carries the fields above plus `nick` and
-`ready`, with `authoredTribe` and its current `tribe` together or neither. A member is:
+`{ id, state, creator, settings, mapRevision, locked, seats, members }`, `mapRevision` being the number of
+[map changes](#changing-the-map) so far and `locked` as in the room list. A seat carries the fields above plus
+`nick` and `ready`, with `authoredTribe` and its current `tribe` together or neither. A member is:
 
 | Field | Meaning |
 | --- | --- |
@@ -180,10 +181,15 @@ a view: a link measurement is stored and shown with the next view, and progress 
   `error { banned }` and `left`, and is in the hall again. The creator's own nick is refused `banSelf`,
   an unknown one `notMember`.
 - `setSettings { settings }` is the creator's and replaces `{ name, seed, rules, options?, speed, kickedSeatMode? }`
-  in full; `world`, `initialSave`, `mapOrigin`, `catalogMap` and `mapVersion` are immutable and refused. A replacement
-  that changes nothing produces no room update. A saved room also fixes its seed, rules, options, seat colors,
-  tribes and levels; claims and creator-selected vacant AI and idle modes stay editable.
-- `setCompatibility { compatibility }` supplies the sender's report, or null to invalidate it.
+  in full; `world`, `initialSave`, `mapOrigin`, `catalogMap` and `mapVersion` are refused, since only
+  `changeMap` replaces them. A replacement that changes nothing produces no room update. A saved room also
+  fixes its seed, rules, options, seat colors, tribes and levels; claims and creator-selected vacant AI and
+  idle modes stay editable.
+- `changeMap { settings, seats }` is the creator's and puts another map or save into the room
+  ([below](#changing-the-map)).
+- `setCompatibility { compatibility, mapRevision }` supplies the sender's report, or null to invalidate it.
+  `mapRevision` is that of the room view the report was made for; a report that names another than the
+  room's is ignored.
   `setReady { ready }` needs a seat; becoming ready also requires every compatibility check to pass.
 - `leaveRoom` frees the seat and identity. The last member out drops the room; a leaving creator passes
   the role to the next member. Once the clock runs, leaving applies at once the seat handover of a passed
@@ -192,22 +198,43 @@ a view: a link measurement is stored and shown with the next view, and progress 
   connection can create or join another room once it receives `left`.
 
 Readiness is each member's own. It clears only when that member changes its own report, takes another
-seat itself or stands up; the creator's settings and seat changes, a `moveMember` and other members
-joining or leaving keep it, and Start checks compatibility again. A reconnect in the lobby clears that
-member's report and readiness, so the new client must check its files; a reconnect into a started game
-is checked by its snapshot tick and digests instead.
+seat itself or stands up, and everybody's at a `changeMap`; the creator's settings and seat changes, a
+`moveMember` and other members joining or leaving keep it, and Start checks compatibility again. A reconnect
+in the lobby clears that member's report and readiness, so the new client must check its files; a reconnect
+into a started game is checked by its snapshot tick and digests instead.
 
 A compatibility report is `{ content, map, client, version, protocol, save? }`: lowercase SHA-256 hex
 digests of content and map (`map: null` when the client lacks the map), a non-empty printable client
 build identity, the game release it was built as (`dev` for none), the protocol version it speaks, and
 the initial-save fingerprint (absent or null in a fresh room). The relay requires version, content, map
 and client to match the creator's report, its own protocol version from every member, and in a saved room
-every `save` to equal the room's immutable fingerprint. Another release is the member's one issue, `kind:
-"version"` naming its `version` and the creator's as `expected`, since its files differ too. Missing
+every `save` to equal the fingerprint in the room's `initialSave`. Another release is the member's one
+issue, `kind: "version"` naming its `version` and the creator's as `expected`, since its files differ too. Missing
 reports or maps and mismatches block ready and are checked again at Start, refused naming the member and
 category; `compatibilityIssues` exposes them as pure data (`nick`, `kind`, `reason`, and a version
 mismatch's `version` and `expected`) for a lobby display. The hashes
 are client reports, not server-side validation: the relay reads no content or map files.
+
+### Changing the map
+
+`changeMap { settings, seats }` carries exactly what `createRoom` does but the password, and the room goes
+on as if it had been created with them: from a map to another, to a save and back. In the lobby alone, and
+the creator's alone.
+
+- The room's id, password, chat, bans, creator and members stay. Its name is the new settings'.
+- A seated member keeps the seat of the same number when the new roster has it claimable. The other seated
+  members then take the lowest free claimable seats, in the order of their old ones; whoever finds none
+  observes. Observers go on observing.
+- Every member's report and readiness clear.
+- The relay drops the kept map text, the members waiting for one and the uploaded initial save. A member may
+  ask for the new map or save at once, whatever it asked for before.
+- `mapRevision` in the room view goes up by one. A report and a `map` upload name the revision they were
+  made for, and the relay ignores one of another revision without a refusal: it was on its way when the map
+  changed, and its sender reports or uploads again once the new view reaches it.
+
+A change to the same map and seats is a change like any other, since the settings do not say whether the
+map's files are the same: nobody moves, and the reports are made again. What the relay sends arrives in
+order, so a map or save that reaches a client before the view of the new revision belongs to the old one.
 
 ### Starting
 
@@ -550,13 +577,13 @@ refusals included.
 
 ## Blobs
 
-`blob { type, to, tick, bytes }` carries opaque bytes, at most `MAX_BLOB_BYTES` decoded, as base64; `to`
-names one member's nick, or null for everyone else in the room. The relay delivers it as
+`blob { type, to, tick, bytes, world?, mapRevision? }` carries opaque bytes, at most `MAX_BLOB_BYTES`
+decoded, as base64; `to` names one member's nick, or null for everyone else in the room. The relay delivers it as
 `blob { type, from, tick, bytes }` with the sender's nick.
 
 | `type` | Sender | `tick` | Delivery |
 | --- | --- | --- | --- |
-| `map` | The current creator, in the lobby | null | As addressed; the relay keeps the latest for the room's life. |
+| `map` | The current creator, in the lobby, with `mapRevision` | null | As addressed; the relay keeps the latest until the map changes. |
 | `initialSave` | The creator, in the lobby, `to: null` | The declared tick | Cached and broadcast to every member, the uploader included. |
 | `snapshot` | A client in sync, with `world` | 1 up to the clock's | Not relayed: refreshes the cache and reaches whoever waits to be brought back; `to` is ignored. |
 | `save` | A client in sync | 1 up to the clock's | As addressed; never refreshes the cache, since its continuation already includes accepted future orders that replay frames would apply twice. |
@@ -567,7 +594,7 @@ and delivery may have started before the donor's resync.
 
 ### Maps
 
-A `map` needs an explicit immutable `mapOrigin: "mod" | "user" | "catalog"`. A `catalog` origin comes with
+A `map` needs an explicit `mapOrigin: "mod" | "user" | "catalog"`. A `catalog` origin comes with
 `catalogMap: { entryId, mapId, fingerprint, irVersion }`: the room's map, its catalogue entry, its
 terrain-and-script fingerprint and the content version it was converted for; neither field is allowed
 without the other. A member without the map fetches that conversion from the catalogue's server when its
@@ -593,10 +620,10 @@ The creator uploads the room's map once per copy it loads:
 | Failed write | Again at the next `mapRequest`. |
 
 Later requests, file rechecks and a copy the relay already keeps upload nothing. A creator uploads a map
-at most twice per room, never two at once. Its other lobby messages, Start included, queue behind a
+at most twice per map change, never two at once. Its other lobby messages, Start included, queue behind a
 deposit.
 
-The relay keeps the latest map text the creator delivered or deposited, for the room's life:
+The relay keeps the latest map text the creator delivered or deposited, until the map changes:
 
 - The next delivery or deposit replaces it.
 - In the lobby it counts only as the creator's current copy: the current creator sent it and still
@@ -611,8 +638,8 @@ A `requestMap` runs:
 2. In the lobby without one, the relay sends the connected creator one `mapRequest { from }` and parks
    each member who asks.
 3. The creator's next delivery or deposit goes to every parked member still in the room.
-4. Parked members are dropped when the creator, its reported fingerprint or the room's world changes,
-   and at Start.
+4. Parked members are dropped when the creator, its reported fingerprint or the room's map changes, and
+   at Start.
 5. The next request asks the creator again once the member it was asked for has left, or after
    `MAP_ASK_LAPSE_MS` with no part of a copy arriving.
 6. After Start without a kept copy, the request is refused with `mapNotKept`.
@@ -850,7 +877,8 @@ closes or the room ends). `RelayReason` holds each code's values.
 | `setSeat` | `gameStarted`, `creatorOnly`, `savedSeatsFixed`, `noSeat`, `seatTribeUnavailable`, `seatDifficultyUnavailable`, `seatTaken` (a mode for a taken seat), `seatModeUnavailable` |
 | `moveMember` | `gameStarted`, `creatorOnly`, `notMember`, `noSeat`, `seatNotClaimable` |
 | `banMember` | `gameStarted`, `creatorOnly`, `notMember`, `banSelf` |
-| `setSettings` | `gameStarted`, `creatorOnly`, `savedRulesFixed`; an immutable field is `malformed` |
+| `setSettings` | `gameStarted`, `creatorOnly`, `savedRulesFixed`; a field only `changeMap` replaces is `malformed` |
+| `changeMap` | `gameStarted`, `creatorOnly` |
 | `setCompatibility`, `loading`, `responsiveness` | `gameStarted`; `gameNotStarted`; `seatRequired` |
 | `setReady` | `gameStarted`, `initialSaveMissing`, `seatRequired`, `noCreator`, `incompatible` |
 | `start` | `gameStarted`, `creatorOnly`, `initialSaveMissing`, `noCreator`, `incompatible`, `memberNotReady` |
@@ -882,7 +910,7 @@ Each value verified against its constant; the owning package is in brackets.
 | `MAX_COMMANDS_PER_TICK` [protocol] | 20 | Gestures one member lands on one tick; a client's gestures in flight. |
 | `MAX_ENVELOPE_BYTES`, `MAX_COMMAND_BYTES_PER_TICK` [protocol] | 512 KiB, 1 MiB | One envelope as JSON; envelopes one member lands on one tick. |
 | `MAX_CLIENT_MESSAGE_BYTES` [protocol] | 513 KiB | A client message other than a blob: one envelope plus 1 KiB. |
-| `MAX_BLOB_BYTES`, `MAX_BLOB_MESSAGE_BYTES` [protocol] | 32 MiB, about 42.7 MiB | A decoded blob, also the kept map text (one delivery or deposit per room); its message, base64 plus 1 KiB. |
+| `MAX_BLOB_BYTES`, `MAX_BLOB_MESSAGE_BYTES` [protocol] | 32 MiB, about 42.7 MiB | A decoded blob, also the kept map text (one per room); its message, base64 plus 1 KiB. |
 | `MAX_SAVE_ORDERS_BYTES` [protocol] | 16 MiB | A `saveOrders` reply as UTF-8 JSON. |
 | `TRANSFER_REQUEST_COOLDOWN_MS` [protocol] | 2 s | Time between one member's answered `requestMap`, and between its answered `requestInitialSave`. |
 | `MAX_PENDING_COMMANDS_PER_MEMBER`, `MAX_PENDING_COMMAND_BYTES` [server] | 128, 2 MiB | Accepted future gestures per member, paused rooms included. |

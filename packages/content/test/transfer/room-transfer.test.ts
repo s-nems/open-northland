@@ -38,6 +38,7 @@ function room(): RoomView {
     id: 'room1',
     state: 'lobby',
     creator: 'Host',
+    mapRevision: 0,
     locked: false,
     settings: {
       name: 'room',
@@ -171,6 +172,7 @@ it('creator uploads one copy for every request, and only when the local catalog 
   await vi.waitFor(() =>
     expect(s.client.sendBlob).toHaveBeenCalledWith({
       type: 'map',
+      mapRevision: 0,
       to: 'Guest',
       tick: null,
       bytes: blob.bytes,

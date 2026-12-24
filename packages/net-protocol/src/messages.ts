@@ -35,7 +35,7 @@ export interface RoomMapVersion {
   readonly changed: boolean;
 }
 
-/** What the creator decides for the whole room. The world is fixed at creation. */
+/** What the creator decides for the whole room. */
 export interface RoomSettings {
   readonly initialSave?: InitialSaveIdentity;
   readonly mapOrigin?: RoomMapOrigin;
@@ -53,10 +53,11 @@ export interface RoomSettings {
   readonly speed: number;
 }
 
-/** Settings fixed when the room is made; `setSettings` must not carry them. */
-export type RoomCreationField = 'world' | 'initialSave' | 'mapOrigin' | 'catalogMap' | 'mapVersion';
+/** The settings that say which map or save the room plays. Only `createRoom` and `changeMap` set them;
+ *  `setSettings` must not carry them. */
+export type RoomMapField = 'world' | 'initialSave' | 'mapOrigin' | 'catalogMap' | 'mapVersion';
 
-export type LobbySettings = Omit<RoomSettings, RoomCreationField>;
+export type LobbySettings = Omit<RoomSettings, RoomMapField>;
 
 /** What an unclaimed seat does; `human` is never chosen, it is what a claimed seat becomes. */
 export type VacantSeatMode = Exclude<SeatMode, 'human'>;
@@ -135,6 +136,9 @@ export interface RoomView {
   readonly state: RoomState;
   readonly creator: string;
   readonly settings: RoomSettings;
+  /** How many times `changeMap` replaced what the room plays, 0 as created. A report and a map upload
+   *  name the revision they were made for, so the relay drops one that a map change overtook. */
+  readonly mapRevision: number;
   /** Whether joining asks a password; the password itself never leaves the relay. */
   readonly locked: boolean;
   readonly seats: readonly RoomSeatView[];
@@ -275,7 +279,9 @@ export type BlobUpload = {
   readonly bytes: string;
 } & (
   | { readonly type: 'snapshot'; readonly world: number }
-  | { readonly type: Exclude<BlobType, 'snapshot'> }
+  /** `mapRevision` is the `RoomView.mapRevision` whose map the text holds. */
+  | { readonly type: 'map'; readonly mapRevision: number }
+  | { readonly type: Exclude<BlobType, 'snapshot' | 'map'> }
 );
 
 export type ResponsivenessMode = 'auto' | 'responsive' | 'balanced' | 'smooth';
@@ -306,6 +312,13 @@ export type ClientMessage =
       readonly seats: readonly RoomSeatSetup[];
       readonly password?: string;
     }
+  /** The creator's, in the lobby: play another map or save, as if the room had been created with these
+   *  settings and seats. The people, the password and the chat stay. */
+  | {
+      readonly kind: 'changeMap';
+      readonly settings: RoomSettings;
+      readonly seats: readonly RoomSeatSetup[];
+    }
   | { readonly kind: 'joinRoom'; readonly roomId: string; readonly password?: string }
   | { readonly kind: 'leaveRoom' }
   | { readonly kind: 'claimSeat'; readonly player: number | null }
@@ -321,7 +334,12 @@ export type ClientMessage =
   /** The creator's, in the lobby: remove the member and keep it out of the room for the room's life. */
   | { readonly kind: 'banMember'; readonly nick: string }
   | { readonly kind: 'setReady'; readonly ready: boolean }
-  | { readonly kind: 'setCompatibility'; readonly compatibility: LobbyCompatibility | null }
+  /** `mapRevision` is the `RoomView.mapRevision` the report was made for. */
+  | {
+      readonly kind: 'setCompatibility';
+      readonly compatibility: LobbyCompatibility | null;
+      readonly mapRevision: number;
+    }
   | { readonly kind: 'setSettings'; readonly settings: LobbySettings }
   | { readonly kind: 'start' }
   | { readonly kind: 'saveOrders'; readonly id: number; readonly tick: number; readonly world: number }

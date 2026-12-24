@@ -23,11 +23,12 @@ function lobby() {
     p.send({
       kind: 'setCompatibility',
       compatibility: { ...TEST_COMPATIBILITY, save: identity.fingerprint },
+      mapRevision: 0,
     });
   return { ...s, a, b };
 }
 const upload = { kind: 'blob', type: 'initialSave', to: null, tick: identity.tick, bytes };
-describe('immutable lobby files', () => {
+describe('pinned lobby files', () => {
   it('requires the exact creator upload and every save report before readiness', () => {
     const { a, b } = lobby();
     a.send({ kind: 'setReady', ready: true });
@@ -37,7 +38,7 @@ describe('immutable lobby files', () => {
     a.send({ ...upload, bytes: Buffer.from('different').toString('base64') });
     expect(a.last('rejected')?.reason).toEqual({ code: 'initialSaveFingerprintMismatch' });
     a.send(upload);
-    b.send({ kind: 'setCompatibility', compatibility: TEST_COMPATIBILITY });
+    b.send({ kind: 'setCompatibility', compatibility: TEST_COMPATIBILITY, mapRevision: 0 });
     a.send({ kind: 'setReady', ready: true });
     expect(a.last('rejected')?.reason).toMatchObject({ code: 'incompatible', nick: 'Bartek', kind: 'save' });
   });
@@ -72,7 +73,7 @@ describe('immutable lobby files', () => {
     advance(TRANSFER_REQUEST_COOLDOWN_MS);
     b.send({ kind: 'requestMap' });
     expect(a.of('mapRequest')).toHaveLength(1);
-    b.send({ kind: 'blob', type: 'map', tick: null, to: null, bytes });
+    b.send({ kind: 'blob', type: 'map', mapRevision: 0, tick: null, to: null, bytes });
     expect(b.last('rejected')?.reason).toEqual({ code: 'creatorOnly' });
   });
 });
@@ -88,7 +89,7 @@ describe('catalogue maps', () => {
     expect(b.last('room')?.room.settings).toMatchObject({ seed: 9, mapOrigin: 'catalog', catalogMap });
     b.send({ kind: 'requestMap' });
     expect(a.last('mapRequest')).toEqual({ kind: 'mapRequest', from: 'Bartek' });
-    a.send({ kind: 'blob', type: 'map', tick: null, to: 'Bartek', bytes });
+    a.send({ kind: 'blob', type: 'map', mapRevision: 0, tick: null, to: 'Bartek', bytes });
     expect(b.last('blob')).toMatchObject({ type: 'map', from: 'Ania', bytes });
   });
 });
@@ -105,6 +106,7 @@ describe('the kept map', () => {
   const deliverTo = (nick: string, bytes: string) => ({
     kind: 'blob',
     type: 'map',
+    mapRevision: 0,
     tick: null,
     to: nick,
     bytes,
@@ -161,7 +163,7 @@ describe('the kept map', () => {
     a.send({ kind: 'claimSeat', player: 0 });
     b.send({ kind: 'claimSeat', player: 1 });
     for (const p of [a, b]) {
-      p.send({ kind: 'setCompatibility', compatibility: TEST_COMPATIBILITY });
+      p.send({ kind: 'setCompatibility', compatibility: TEST_COMPATIBILITY, mapRevision: 0 });
       p.send({ kind: 'setReady', ready: true });
     }
     a.send({ kind: 'start' });
@@ -178,7 +180,7 @@ describe('the kept map', () => {
     a.send({ kind: 'claimSeat', player: 0 });
     b.send({ kind: 'claimSeat', player: 1 });
     const otherMap = { ...TEST_COMPATIBILITY, map: 'c'.repeat(64) };
-    for (const p of [a, b]) p.send({ kind: 'setCompatibility', compatibility: otherMap });
+    for (const p of [a, b]) p.send({ kind: 'setCompatibility', compatibility: otherMap, mapRevision: 0 });
     for (const p of [a, b]) p.send({ kind: 'setReady', ready: true });
     a.send({ kind: 'start' });
     expect(a.of('start')).toHaveLength(1);
@@ -255,7 +257,11 @@ describe('the kept map', () => {
   it('drops the waiting members when the creator reports another map, and asks it again', () => {
     const { a, b, advance } = mapLobby();
     b.send({ kind: 'requestMap' });
-    a.send({ kind: 'setCompatibility', compatibility: { ...TEST_COMPATIBILITY, map: 'c'.repeat(64) } });
+    a.send({
+      kind: 'setCompatibility',
+      compatibility: { ...TEST_COMPATIBILITY, map: 'c'.repeat(64) },
+      mapRevision: 0,
+    });
     advance(TRANSFER_REQUEST_COOLDOWN_MS);
     b.send({ kind: 'requestMap' });
     expect(a.of('mapRequest')).toHaveLength(2);
@@ -287,7 +293,11 @@ describe('the kept map', () => {
   it('asks the creator again once it reports another copy of the map, and not a creator it passed to', () => {
     const { a, b, advance } = mapLobby();
     a.send(deliverTo('Bartek', mapText('first')));
-    a.send({ kind: 'setCompatibility', compatibility: { ...TEST_COMPATIBILITY, map: 'c'.repeat(64) } });
+    a.send({
+      kind: 'setCompatibility',
+      compatibility: { ...TEST_COMPATIBILITY, map: 'c'.repeat(64) },
+      mapRevision: 0,
+    });
     b.send({ kind: 'requestMap' });
     expect(a.of('mapRequest')).toHaveLength(1);
     expect(b.of('blob')).toHaveLength(1);

@@ -6,7 +6,7 @@ import {
   type RoomView,
   withFlag,
 } from '@open-northland/net-protocol';
-import type { SeatTable } from '../lobby/seats.js';
+import type { Lobby } from '../lobby/lobby.js';
 import type { Member } from '../member.js';
 
 /** Serialize the public room without exposing its identity tokens or mutable membership objects. */
@@ -14,9 +14,8 @@ export function roomView(
   id: string,
   state: RoomState,
   creatorToken: string,
-  settings: RoomSettings,
+  { settings, mapRevision, seats }: Pick<Lobby, 'settings' | 'mapRevision' | 'seats'>,
   locked: boolean,
-  seats: SeatTable,
   members: ReadonlyMap<string, Member>,
   behindTicks: (member: Member) => number,
 ): RoomView {
@@ -27,6 +26,7 @@ export function roomView(
     state,
     creator: creator.nick,
     settings,
+    mapRevision,
     locked,
     seats: seats.views(),
     members: [...members.values()].map((member) => ({

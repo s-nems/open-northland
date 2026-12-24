@@ -99,6 +99,7 @@ function runningRoom(fingerprint: string): RoomView {
     id: 'r',
     state: 'running',
     creator: 'Host',
+    mapRevision: 0,
     locked: false,
     settings: {
       name: 'r',

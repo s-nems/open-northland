@@ -28,6 +28,7 @@ function room(state: RoomView['state']): RoomView {
   return {
     id: 'room1',
     creator: NICK,
+    mapRevision: 0,
     locked: false,
     state,
     settings: {

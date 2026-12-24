@@ -330,6 +330,7 @@ export function parseRoomView(value: unknown, at: string): RoomView {
     state: asOneOf(raw.state, ROOM_STATES, `${at}.state`),
     creator: parseNick(raw.creator, `${at}.creator`),
     settings: parseRoomSettings(raw.settings, `${at}.settings`),
+    mapRevision: asCount(raw.mapRevision, `${at}.mapRevision`),
     locked: asBoolean(raw.locked, `${at}.locked`),
     seats: asArray(raw.seats, `${at}.seats`).map((seat, i) => parseRoomSeatView(seat, `${at}.seats[${i}]`)),
     members: asArray(raw.members, `${at}.members`).map((member, i) =>

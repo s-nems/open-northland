@@ -42,6 +42,7 @@ const ROOM: RoomView = {
   id: 'r1',
   state: 'running',
   creator: 'Ania',
+  mapRevision: 0,
   locked: false,
   settings: {
     name: 'las',

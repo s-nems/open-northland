@@ -686,7 +686,10 @@ export class Relay {
         const refusal = dispatchRoomMessage(room, member, message, this.now());
         if (
           refusal === null &&
-          (message.kind === 'clock' || message.kind === 'start' || message.kind === 'setSettings')
+          (message.kind === 'clock' ||
+            message.kind === 'start' ||
+            message.kind === 'setSettings' ||
+            message.kind === 'changeMap')
         )
           this.retimeRoom(room);
         return refusal;

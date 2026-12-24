@@ -90,7 +90,11 @@ export function stage(
           handle.room?.state === 'lobby' &&
           handle.member?.compatibility === null
         ) {
-          relay.receive(handle, { kind: 'setCompatibility', compatibility: TEST_COMPATIBILITY });
+          relay.receive(handle, {
+            kind: 'setCompatibility',
+            compatibility: TEST_COMPATIBILITY,
+            mapRevision: of('room').at(-1)?.room.mapRevision,
+          });
         }
       },
       of,

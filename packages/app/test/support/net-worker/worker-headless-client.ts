@@ -208,7 +208,7 @@ export class WorkerHeadlessClient implements LinkedClient {
           message.room.state === 'lobby' &&
           message.room.members.find((member) => member.nick === this.nick)?.compatibility === null
         ) {
-          this.connection.client.setCompatibility(TEST_COMPATIBILITY);
+          this.connection.client.setCompatibility(TEST_COMPATIBILITY, message.room.mapRevision);
         }
         return;
       case 'waiting':

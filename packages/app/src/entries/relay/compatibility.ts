@@ -30,7 +30,7 @@ export function lobbyCompatibilityReporter(
   const report = (room: RoomView): void => {
     const member = room.members.find((member) => member.nick === client.nick);
     if (member !== undefined && cached !== null && !sameCompatibility(member.compatibility, cached)) {
-      client.setCompatibility(cached);
+      client.setCompatibility(cached, room.mapRevision);
     }
   };
 

@@ -355,7 +355,7 @@ describe('a relayed session under faults', () => {
     settle(stage, SETTLE_MS);
     ania.sendBlob({ type: 'initialSave', to: null, tick: 73, bytes: prepared.bytes });
     for (const c of [ania, bartek])
-      c.setCompatibility({ ...TEST_COMPATIBILITY, save: prepared.identity.fingerprint });
+      c.setCompatibility({ ...TEST_COMPATIBILITY, save: prepared.identity.fingerprint }, 0);
     settle(stage, SETTLE_MS);
     for (const c of [ania, bartek]) c.setReady(true);
     settle(stage, SETTLE_MS);

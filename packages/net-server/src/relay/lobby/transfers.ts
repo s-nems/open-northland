@@ -8,8 +8,8 @@ import { broadcast, type Deliver, type Member, type Refusal } from '../member.js
 import { type BlobMessage, blobMessage, relayBlob } from '../snapshots/blob-relay.js';
 import type { CachedSnapshot } from '../snapshots/catch-up.js';
 
-/** The map text the creator last delivered or deposited, kept for the room's life so the relay can
- *  serve it again. Every request is answered with the one message object, which the host encodes once. */
+/** The map text the creator last delivered or deposited, kept while the room plays that map so the relay
+ *  can serve it again. Every request is answered with the one message object, which the host encodes once. */
 interface KeptMap {
   readonly message: BlobMessage;
   readonly uploader: Member;
@@ -23,18 +23,19 @@ interface KeptMap {
 export const MAP_ASK_LAPSE_MS = 30_000;
 
 /** The `mapRequest` the relay has handed the creator while it holds no copy of its map, and the
- *  members waiting for that copy. It counts while the creator, its reported map and the room's world
- *  are the ones it was made for; the creator is asked again only once the member it was asked for has
- *  left, or the ask lapsed with nothing arriving from the creator. */
+ *  members waiting for that copy. It counts while the creator and its reported map are the ones it was
+ *  made for; the creator is asked again only once the member it was asked for has left, or the ask lapsed
+ *  with nothing arriving from the creator. */
 interface MapAsk {
   readonly creator: Member;
   readonly fingerprint: string | null;
-  readonly world: string;
   askedFor: Member;
   askedAt: number;
   readonly waiting: Set<Member>;
 }
 
+/** The files of one map choice, its map text and initial save. A map change starts a new one, so nothing
+ *  kept, asked for or waited for passes to the next map. */
 export class LobbyTransfers {
   private snapshot: CachedSnapshot | null = null;
   private kept: KeptMap | null = null;
@@ -44,7 +45,8 @@ export class LobbyTransfers {
   private readonly saveRequests = new WeakMap<Member, number>();
 
   constructor(
-    private readonly settings: () => RoomSettings,
+    private readonly settings: Pick<RoomSettings, 'initialSave' | 'mapOrigin'>,
+    private readonly mapRevision: number,
     private readonly members: ReadonlyMap<string, Member>,
     private readonly creator: () => Member | null,
     private readonly deliver: Deliver,
@@ -64,7 +66,7 @@ export class LobbyTransfers {
   }
 
   readyRefusal(): Refusal {
-    return this.settings().initialSave !== undefined && this.snapshot === null
+    return this.settings.initialSave !== undefined && this.snapshot === null
       ? { code: 'initialSaveMissing' }
       : null;
   }
@@ -73,7 +75,9 @@ export class LobbyTransfers {
     if (upload.type !== 'map' && upload.type !== 'initialSave') return { code: 'gameNotStarted' };
     if (member !== this.creator()) return { code: 'creatorOnly' };
     if (upload.type === 'map') {
-      if (this.settings().mapOrigin === undefined) return { code: 'mapDeliveryOff' };
+      // Sent before its sender saw the last map change: the text of a map the room no longer plays.
+      if (upload.mapRevision !== this.mapRevision) return null;
+      if (this.settings.mapOrigin === undefined) return { code: 'mapDeliveryOff' };
       if (upload.tick !== null) return { code: 'mapUploadHasTick' };
       const message = blobMessage(member, upload);
       // A map the creator addresses to itself is a deposit: kept for later requests, sent to nobody.
@@ -91,7 +95,7 @@ export class LobbyTransfers {
       }
       return refusal;
     }
-    const identity = this.settings().initialSave;
+    const identity = this.settings.initialSave;
     if (identity === undefined) return { code: 'notFromSave' };
     if (upload.to !== null) return { code: 'initialSaveForEveryone' };
     if (upload.tick !== identity.tick) return { code: 'initialSaveTickMismatch' };
@@ -110,7 +114,7 @@ export class LobbyTransfers {
   }
 
   requestInitialSave(member: Member, now: number): Refusal {
-    if (this.settings().initialSave === undefined) return { code: 'notFromSave' };
+    if (this.settings.initialSave === undefined) return { code: 'notFromSave' };
     const snapshot = this.snapshot;
     if (snapshot === null) return this.readyRefusal();
     if (this.tooSoon(this.saveRequests, member, now)) return { code: 'retryTooSoon' };
@@ -136,7 +140,7 @@ export class LobbyTransfers {
    *  never owes more than one upload of the map. A member still reading a large message is not sent
    *  the map again before it has read that one. */
   requestMap(member: Member, now: number): Refusal {
-    if (this.settings().mapOrigin === undefined) return { code: 'mapDeliveryOff' };
+    if (this.settings.mapOrigin === undefined) return { code: 'mapDeliveryOff' };
     const kept = this.keptMap();
     const creator = this.creator();
     if (kept === null) {
@@ -162,7 +166,6 @@ export class LobbyTransfers {
       this.ask = {
         creator,
         fingerprint: creator.compatibility?.map ?? null,
-        world: JSON.stringify(this.settings().world),
         askedFor: member,
         askedAt: now,
         waiting: new Set([member]),
@@ -178,16 +181,11 @@ export class LobbyTransfers {
     this.deliver(creator, { kind: 'mapRequest', from: member.nick });
   }
 
-  /** The ask that still counts, dropping one made for another creator, map or world. */
+  /** The ask that still counts, dropping one made for another creator or another copy of the map. */
   private currentAsk(): MapAsk | null {
     const ask = this.ask;
     const creator = this.creator();
-    if (
-      ask !== null &&
-      (ask.creator !== creator ||
-        ask.fingerprint !== (creator.compatibility?.map ?? null) ||
-        ask.world !== JSON.stringify(this.settings().world))
-    )
+    if (ask !== null && (ask.creator !== creator || ask.fingerprint !== (creator.compatibility?.map ?? null)))
       this.ask = null;
     return this.ask;
   }
@@ -208,8 +206,8 @@ export class LobbyTransfers {
     return member.connected && this.members.get(member.token) === member;
   }
 
-  /** The room's world is fixed, but in the lobby its creator may change or report another copy of the
-   *  map; the text counts only while it is the creator's current one. */
+  /** In the lobby the creator may pass the role on or report another copy of the map; the text counts
+   *  only while it is the creator's current one. */
   private keptMap(): KeptMap | null {
     const kept = this.kept;
     if (kept === null || this.started) return kept;

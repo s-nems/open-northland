@@ -72,7 +72,8 @@ async function returnWithoutMap(lobbyMap: LobbyMap): Promise<void> {
     seats: SEATS,
     seatOf: (i) => i,
     settleMs: SETTLE_MS,
-    joined: () => ania.sendBlob({ type: 'map', to: lobbyMap.to, tick: null, bytes: MAP_TEXT }),
+    joined: () =>
+      ania.sendBlob({ type: 'map', mapRevision: 0, to: lobbyMap.to, tick: null, bytes: MAP_TEXT }),
   });
   expect(bartek.blobs.map((blob) => blob.type)).toEqual(lobbyMap.guestReceives);
   expect(ania.blobs).toEqual([]);

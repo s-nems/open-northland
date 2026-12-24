@@ -56,12 +56,16 @@ async function askingLobby(port: number) {
   creator.send({ kind: 'createRoom', settings: { ...SETTINGS, mapOrigin: 'user' }, seats: SEATS });
   const created = await creator.next((message) => message.kind === 'room');
   const roomId = created.kind === 'room' ? created.room.id : '';
-  creator.send({ kind: 'setCompatibility', compatibility: TEST_COMPATIBILITY });
+  creator.send({ kind: 'setCompatibility', compatibility: TEST_COMPATIBILITY, mapRevision: 0 });
   const joiners = await Promise.all(JOINERS.map((nick) => peer(port, nick)));
   for (const joiner of joiners) {
     joiner.send({ kind: 'joinRoom', roomId });
     await joiner.next((message) => message.kind === 'room');
-    joiner.send({ kind: 'setCompatibility', compatibility: { ...TEST_COMPATIBILITY, map: null } });
+    joiner.send({
+      kind: 'setCompatibility',
+      compatibility: { ...TEST_COMPATIBILITY, map: null },
+      mapRevision: 0,
+    });
   }
   for (const joiner of joiners) joiner.send({ kind: 'requestMap' });
   return { creator, joiners };
@@ -81,7 +85,14 @@ describe('a room map at the cap on the relay host', () => {
     creator.socket.on('message', (data) => {
       const message = JSON.parse(String(data)) as ServerMessage;
       if (message.kind === 'mapRequest')
-        creator.send({ kind: 'blob', type: 'map', to: message.from, tick: null, bytes: MAP_TEXT_AT_CAP });
+        creator.send({
+          kind: 'blob',
+          type: 'map',
+          mapRevision: 0,
+          to: message.from,
+          tick: null,
+          bytes: MAP_TEXT_AT_CAP,
+        });
     });
     const maps = await Promise.all(joiners.map((joiner) => joiner.next(isMap)));
     expect(maps.map((map) => (map.kind === 'blob' ? map.bytes.length : 0))).toEqual(
@@ -98,7 +109,14 @@ describe('a room map at the cap on the relay host', () => {
     host = await startRelayHost({ port: 0, host: '127.0.0.1' });
     const { creator, joiners } = await askingLobby(host.port);
     await creator.next((message) => message.kind === 'mapRequest');
-    creator.send({ kind: 'blob', type: 'map', to: creator.nick, tick: null, bytes: MAP_TEXT_AT_CAP });
+    creator.send({
+      kind: 'blob',
+      type: 'map',
+      mapRevision: 0,
+      to: creator.nick,
+      tick: null,
+      bytes: MAP_TEXT_AT_CAP,
+    });
     await Promise.all(joiners.map((joiner) => joiner.next(isMap)));
     expect(creator.socket.readyState).toBe(WebSocket.OPEN);
     for (const member of [creator, ...joiners]) member.socket.terminate();
@@ -110,7 +128,14 @@ describe('a room map at the cap on the relay host', () => {
     const [first] = joiners;
     if (first === undefined) throw new Error('no joiner');
     for (const joiner of joiners.slice(0, 3))
-      creator.send({ kind: 'blob', type: 'map', to: joiner.nick, tick: null, bytes: MAP_TEXT_AT_CAP });
+      creator.send({
+        kind: 'blob',
+        type: 'map',
+        mapRevision: 0,
+        to: joiner.nick,
+        tick: null,
+        bytes: MAP_TEXT_AT_CAP,
+      });
     expect(await creator.closed).toEqual([1013, 'trafficLimit']);
     const passed = await first.next(
       (message) => message.kind === 'room' && message.room.creator !== creator.nick,

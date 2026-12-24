@@ -15,6 +15,7 @@ const ROOM: RoomView = {
   id: 'r',
   state: 'lobby',
   creator: 'Ania',
+  mapRevision: 0,
   locked: false,
   settings: {
     name: 'Room',

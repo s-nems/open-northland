@@ -20,6 +20,7 @@ function room(id: string, compatibility: LobbyCompatibility | null = null): Room
     id,
     state: 'lobby',
     creator: 'Ania',
+    mapRevision: 0,
     locked: false,
     settings: {
       name: id,

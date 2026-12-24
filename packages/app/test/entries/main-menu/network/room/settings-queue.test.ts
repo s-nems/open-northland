@@ -14,6 +14,7 @@ function view(settings: LobbySettings = original): RoomView {
     id: 'first',
     state: 'lobby',
     creator: 'host',
+    mapRevision: 0,
     locked: false,
     seats: [],
     members: [],

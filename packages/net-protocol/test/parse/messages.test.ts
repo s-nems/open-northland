@@ -115,6 +115,17 @@ const CLIENT_MESSAGES: readonly ClientMessage[] = [
     seats: [{ player: 4, mode: 'computer', claimable: true, offers: ['computer', 'idle'], color: 7 }],
   },
   { kind: 'createRoom', settings, seats: [], password: 'tajne hasło' },
+  {
+    kind: 'changeMap',
+    settings: {
+      ...settings,
+      world: { kind: 'map', mapId: 'wyspa' },
+      initialSave: { fingerprint: 'e'.repeat(64), tick: 73 },
+      mapOrigin: 'user',
+      mapVersion: { label: '4.0', changed: false },
+    },
+    seats: [{ player: 4, mode: 'computer', claimable: true, offers: ['computer', 'idle'], color: 7 }],
+  },
   { kind: 'joinRoom', roomId: 'a1b2c3d4' },
   { kind: 'joinRoom', roomId: 'a1b2c3d4', password: 'tajne hasło' },
   { kind: 'leaveRoom' },
@@ -128,8 +139,8 @@ const CLIENT_MESSAGES: readonly ClientMessage[] = [
   { kind: 'setSeat', player: 1, tribe: 4 },
   { kind: 'setSeat', player: 1, tribe: MAX_TRIBE_ID },
   { kind: 'setReady', ready: true },
-  { kind: 'setCompatibility', compatibility: COMPATIBILITY },
-  { kind: 'setCompatibility', compatibility: null },
+  { kind: 'setCompatibility', compatibility: COMPATIBILITY, mapRevision: 0 },
+  { kind: 'setCompatibility', compatibility: null, mapRevision: 4 },
   {
     kind: 'setSettings',
     settings: { name: settings.name, seed: settings.seed, rules: settings.rules, speed: settings.speed },
@@ -163,7 +174,7 @@ const CLIENT_MESSAGES: readonly ClientMessage[] = [
   { kind: 'kick', player: 1, yes: false },
   { kind: 'blob', type: 'snapshot', world: 0, to: null, tick: 40, bytes: BLOB },
   { kind: 'blob', type: 'save', to: 'Ania', tick: 40, bytes: BLOB },
-  { kind: 'blob', type: 'map', to: null, tick: null, bytes: BLOB },
+  { kind: 'blob', type: 'map', mapRevision: 4, to: null, tick: null, bytes: BLOB },
   { kind: 'chat', text: 'gotowi?' },
   { kind: 'signal', at: { hx: 40, hy: 72 }, to: [2, 0] },
   { kind: 'signal', at: { hx: 0, hy: 0 }, to: [] },
@@ -441,8 +452,18 @@ describe('client messages', () => {
     ],
     [
       'a blob that is not base64',
-      { kind: 'blob', type: 'map', to: null, tick: null, bytes: 'a b' },
+      { kind: 'blob', type: 'map', mapRevision: 0, to: null, tick: null, bytes: 'a b' },
       /base64/,
+    ],
+    [
+      'a map that does not say which choice it belongs to',
+      { kind: 'blob', type: 'map', to: null, tick: null, bytes: BLOB },
+      /mapRevision/,
+    ],
+    [
+      'a report that does not say which map it is about',
+      { kind: 'setCompatibility', compatibility: null },
+      /mapRevision/,
     ],
   ])('refuses %s', (_name, value, reason) => {
     expect(() => parseClientMessage(value)).toThrow(reason);
@@ -522,6 +543,7 @@ const SERVER_MESSAGES: readonly ServerMessage[] = [
       id: 'a1b2c3d4',
       state: 'lobby',
       creator: 'Ania',
+      mapRevision: 4,
       locked: false,
       settings,
       seats: [
@@ -756,6 +778,7 @@ describe('server messages', () => {
         id: 'a1b2c3d4',
         state: 'lobby',
         creator: 'Ania',
+        mapRevision: 4,
         locked: false,
         settings,
         seats: [
@@ -979,6 +1002,7 @@ describe('reserved map AI control', () => {
       id: 'a1b2c3d4',
       state: 'lobby',
       creator: 'Ania',
+      mapRevision: 4,
       locked: false,
       settings,
       seats: [{ ...seatSetup(control), nick: null, ready: false }],
@@ -1048,10 +1072,10 @@ describe('catalogue map announcements', () => {
     expect(() => parseClientMessage(create(extra))).toThrow(error);
   });
 
-  it('keeps the announcement immutable in setSettings', () => {
+  it('refuses the announcement in setSettings', () => {
     expect(() =>
       parseClientMessage({ kind: 'setSettings', settings: { ...settings, world: undefined, catalogMap } }),
-    ).toThrow(/immutable/);
+    ).toThrow(/only with changeMap/);
   });
 });
 
@@ -1085,11 +1109,11 @@ describe("the creator's map version", () => {
     expect(() => parseClientMessage(create(mapVersion))).toThrow(error);
   });
 
-  it('keeps the version immutable in setSettings', () => {
+  it('refuses the version in setSettings', () => {
     const mapVersion = { label: '1.0', changed: false };
     expect(() =>
       parseClientMessage({ kind: 'setSettings', settings: { ...settings, world: undefined, mapVersion } }),
-    ).toThrow(/immutable/);
+    ).toThrow(/only with changeMap/);
   });
 });
 
@@ -1100,7 +1124,7 @@ describe('map blob transfer budget', () => {
   it('accepts 32 MiB in both directions and rejects one more decoded byte', () => {
     const limit = 32 * 1024 * 1024;
     const bytes = `${'A'.repeat(Math.ceil(limit / 3) * 4 - 1)}=`;
-    const upload = { kind: 'blob', type: 'map', to: null, tick: null, bytes };
+    const upload = { kind: 'blob', type: 'map', mapRevision: 0, to: null, tick: null, bytes };
     const delivery = { kind: 'blob', type: 'map', from: 'Ania', tick: null, bytes };
     expect(parseClientMessage(upload).kind).toBe('blob');
     expect(parseServerMessage(delivery, parseSession).kind).toBe('blob');

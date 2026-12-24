@@ -20,6 +20,7 @@ function room(): RoomView {
     id: 'test',
     state: 'lobby',
     creator: 'Ania',
+    mapRevision: 0,
     locked: false,
     settings: {
       name: 'Test',

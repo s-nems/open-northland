@@ -19,8 +19,7 @@ import {
 } from '@open-northland/net-protocol';
 import { Game } from '../game/game.js';
 import { Lobby } from '../lobby/lobby.js';
-import { type SeatChange, SeatTable } from '../lobby/seats.js';
-import { LobbyTransfers } from '../lobby/transfers.js';
+import type { SeatChange } from '../lobby/seats.js';
 import { broadcast, type Deliver, figureFields, freshFigures, type Member, type Refusal } from '../member.js';
 import { type RelayLog, wholeSeconds } from '../relay-log.js';
 import { Responsiveness } from '../timing/responsiveness.js';
@@ -56,16 +55,15 @@ export interface RoomHooks {
 type RemovalCause = DepartureCause | 'disconnected' | 'banned';
 
 /**
- * One room: its seats, the people in it, and once started its game. Settings belong to the creator
- * until the start; after it there is no host, and any member may drive the clock.
+ * One room: the people in it, what they are to play, and once started their game. The map and the
+ * settings belong to the creator until the start; after it there is no host, and any member may drive
+ * the clock.
  */
 export class Room {
   readonly id: string;
   private readonly lobby: Lobby;
-  private readonly transfers: LobbyTransfers;
-  private readonly seats: SeatTable;
   private readonly members = new Map<string, Member>();
-  /** Owns the settings and the start; passes to the next member when the creator leaves the lobby. */
+  /** Owns the map, the settings and the start; passes to the next member when the creator leaves the lobby. */
   private creatorToken: string;
   private readonly hooks: RoomHooks;
   private readonly gate: RoomGate;
@@ -103,26 +101,20 @@ export class Room {
     this.id = id;
     this.createdAt = now;
     this.statusSince = now;
-    this.seats = new SeatTable(seats);
     this.creatorToken = creator.token;
     this.hooks = hooks;
     this.gate = new RoomGate(password);
     this.signals = new RoomSignals(this.members, hooks.deliver);
     this.lobby = new Lobby(
       settings,
-      this.seats,
-      this.members,
-      () => this.members.get(this.creatorToken) ?? null,
-      () => this.broadcastView(),
-    );
-    this.transfers = new LobbyTransfers(
-      () => this.lobby.settings,
+      seats,
       this.members,
       () => this.members.get(this.creatorToken) ?? null,
       hooks.deliver,
+      () => this.broadcastView(),
     );
     this.admit(creator);
-    this.log('room created', { by: creator.nick, world: worldName(settings), seats: this.seats.count });
+    this.log('room created', { by: creator.nick, world: worldName(settings), seats: this.lobby.seats.count });
   }
 
   get state(): RoomState {
@@ -253,8 +245,8 @@ export class Room {
       if (player !== null) return { code: 'gameStarted' };
       const seat = member.seat;
       if (seat === null) return null;
-      this.seats.standUp(member);
-      this.seats.vacate(seat, 'idle');
+      this.lobby.seats.standUp(member);
+      this.lobby.seats.vacate(seat, 'idle');
       this.game.observe(member, now);
       this.broadcastView();
       this.carryOutKickVotes(now);
@@ -291,13 +283,22 @@ export class Room {
 
   setReady(member: Member, ready: boolean): Refusal {
     if (this.game !== null) return { code: 'gameStarted' };
-    const refusal = ready ? this.transfers.readyRefusal() : null;
+    const refusal = ready ? this.lobby.transfers.readyRefusal() : null;
     return refusal ?? this.lobby.setReady(member, ready);
   }
 
-  setCompatibility(member: Member, compatibility: LobbyCompatibility | null): Refusal {
+  setCompatibility(member: Member, compatibility: LobbyCompatibility | null, mapRevision: number): Refusal {
     if (this.game !== null) return { code: 'gameStarted' };
-    return this.lobby.setCompatibility(member, compatibility);
+    return this.lobby.setCompatibility(member, compatibility, mapRevision);
+  }
+
+  changeMap(member: Member, settings: RoomSettings, seats: readonly RoomSeatSetup[]): Refusal {
+    if (this.game !== null) return { code: 'gameStarted' };
+    const refusal = this.lobby.changeMap(member, settings, seats);
+    if (refusal === null) {
+      this.log('room map changed', { by: member.nick, world: worldName(settings), seats: seats.length });
+    }
+    return refusal;
   }
 
   setSettings(member: Member, settings: LobbySettings): Refusal {
@@ -310,7 +311,7 @@ export class Room {
   start(member: Member, now: number): Refusal {
     if (this.game !== null) return { code: 'gameStarted' };
     if (member.token !== this.creatorToken) return { code: 'creatorOnly' };
-    const refusal = this.transfers.readyRefusal() ?? this.lobby.startRefusal();
+    const refusal = this.lobby.transfers.readyRefusal() ?? this.lobby.startRefusal();
     if (refusal !== null) return refusal;
     // Every client's build matches the creator's by now. Logged before the game takes a save it starts
     // from as its first snapshot.
@@ -326,12 +327,12 @@ export class Room {
       this.members,
       this.hooks.deliver,
       now,
-      this.transfers.initialSave,
+      this.lobby.transfers.initialSave,
       (event, fields) => this.log(event, fields),
       () => this.responsiveness.bufferTicks,
     );
-    this.transfers.start();
-    this.startedSeats = this.seats.sessionSeats();
+    this.lobby.transfers.start();
+    this.startedSeats = this.lobby.seats.sessionSeats();
     this.startedAt = now;
     this.statusSince = now;
     for (const other of this.members.values()) {
@@ -428,18 +429,18 @@ export class Room {
   }
 
   blob(member: Member, upload: BlobUpload, now: number): Refusal {
-    if (this.game === null) return this.transfers.upload(member, upload);
+    if (this.game === null) return this.lobby.transfers.upload(member, upload);
     if (upload.type === 'map' || upload.type === 'initialSave') return { code: 'lobbyFilesFixed' };
     return this.game.blob(member, upload, now);
   }
 
   requestInitialSave(member: Member, now: number): Refusal {
     if (this.game !== null) return { code: 'gameStarted' };
-    return this.transfers.requestInitialSave(member, now);
+    return this.lobby.transfers.requestInitialSave(member, now);
   }
 
   requestMap(member: Member, now: number): Refusal {
-    return this.transfers.requestMap(member, now);
+    return this.lobby.transfers.requestMap(member, now);
   }
 
   /** A fresh measurement of the member's link: `sampleMs` is the round trip just measured, the rest the
@@ -512,9 +513,8 @@ export class Room {
       this.id,
       this.state,
       this.creatorToken,
-      this.lobby.settings,
+      this.lobby,
       this.gate.locked,
-      this.seats,
       this.members,
       (member) => this.behindTicks(member),
     );
@@ -526,7 +526,7 @@ export class Room {
       name: this.lobby.settings.name,
       state: this.state,
       members: [...this.members.values()].flatMap((member) => (member.connected ? [member.nick] : [])),
-      seats: this.seats.count,
+      seats: this.lobby.seats.count,
       world: this.lobby.settings.world,
       locked: this.gate.locked,
       playedMs: this.runningAt === null ? null : Math.round(now - this.runningAt),
@@ -610,7 +610,7 @@ export class Room {
 
   /** The AI case lands on the clock through the game. */
   private kickOut(target: Member, player: number, now: number, cause: DepartureCause): void {
-    const offered = this.seats.departedModeOf(player, this.lobby.settings.kickedSeatMode);
+    const offered = this.lobby.seats.departedModeOf(player, this.lobby.settings.kickedSeatMode);
     // Past the result a departure hands the seat to nobody, whatever the room offered.
     const pastResult = this.game !== null && this.game.endedTick !== null;
     const mode = offered !== null && pastResult ? 'idle' : offered;
@@ -623,8 +623,8 @@ export class Room {
         if (!target.connected && cause !== 'left') farewell = notice;
       }
     }
-    this.seats.standUp(target);
-    if (mode !== null) this.seats.vacate(player, mode);
+    this.lobby.seats.standUp(target);
+    if (mode !== null) this.lobby.seats.vacate(player, mode);
     this.remove(target, cause, mode, farewell);
     this.game?.removed(now);
   }
@@ -651,7 +651,7 @@ export class Room {
     farewell: Farewell | null = null,
   ): void {
     this.game?.forget(member);
-    this.seats.standUp(member);
+    this.lobby.seats.standUp(member);
     this.members.delete(member.token);
     this.signals.forget(member.token);
     if (member.token === this.creatorToken) {

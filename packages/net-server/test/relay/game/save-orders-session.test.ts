@@ -121,7 +121,7 @@ describe('manual save accepted orders end to end', () => {
     settle(next, 300);
     host.sendBlob({ type: 'initialSave', to: null, tick: save.header.tick, bytes: prepared.bytes });
     for (const c of [host, guest])
-      c.setCompatibility({ ...TEST_COMPATIBILITY, save: prepared.identity.fingerprint });
+      c.setCompatibility({ ...TEST_COMPATIBILITY, save: prepared.identity.fingerprint }, 0);
     settle(next, 300);
     for (const c of [host, guest]) c.setReady(true);
     settle(next, 300);

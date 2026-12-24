@@ -30,6 +30,7 @@ const ROOM: RoomView = {
   id: 'ab12',
   state: 'lobby',
   creator: 'Ania',
+  mapRevision: 0,
   locked: false,
   settings: {
     name: 'Forest',
@@ -70,16 +71,16 @@ describe('RelayClient lobby API', () => {
     client.receive({ kind: 'room', room: ROOM });
     client.listRooms();
     client.setSeat(0, { color: 3 });
-    client.setCompatibility(COMPATIBILITY);
-    client.setCompatibility(null);
+    client.setCompatibility(COMPATIBILITY, 0);
+    client.setCompatibility(null, 0);
     const settings = { name: 'Other', seed: 8, rules: ROOM.settings.rules, speed: 2 };
     client.setSettings(settings);
     client.leaveRoom();
     expect(sent).toEqual([
       { kind: 'listRooms' },
       { kind: 'setSeat', player: 0, color: 3 },
-      { kind: 'setCompatibility', compatibility: COMPATIBILITY },
-      { kind: 'setCompatibility', compatibility: null },
+      { kind: 'setCompatibility', compatibility: COMPATIBILITY, mapRevision: 0 },
+      { kind: 'setCompatibility', compatibility: null, mapRevision: 0 },
       { kind: 'setSettings', settings },
       { kind: 'leaveRoom' },
     ]);

@@ -168,7 +168,7 @@ export function roomAssets(
   function publish(): void {
     const own = room?.members.find((member) => member.nick === client.nick)?.compatibility;
     if (!disposed && report !== null && room?.state === 'lobby' && !sameCompatibility(own ?? null, report))
-      client.setCompatibility(report);
+      client.setCompatibility(report, room.mapRevision);
   }
 
   async function validateSave(): Promise<void> {
@@ -271,7 +271,7 @@ export function roomAssets(
       saveRequest = false;
       uploaded = false;
       invalidateValidation();
-      client.setCompatibility(null);
+      client.setCompatibility(null, room.mapRevision);
       transfer.retry();
       requestSave();
     },

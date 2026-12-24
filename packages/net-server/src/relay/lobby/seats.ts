@@ -28,7 +28,7 @@ export interface SeatChange {
   readonly difficulty?: ComputerDifficulty;
 }
 
-/** The room's seats: who sits where, and what a vacant seat does. */
+/** The seats of the map the room plays, in ascending order: who sits where, and what a vacant seat does. */
 export class SeatTable {
   private readonly seats: readonly Seat[];
 
@@ -45,6 +45,24 @@ export class SeatTable {
       ...(seat.difficulty === undefined ? {} : { difficulty: seat.difficulty }),
       member: null,
     }));
+  }
+
+  /** Seat the members of `before`, the table this one replaces: each in the seat of the same number when
+   *  it is claimable here, then the others in the lowest free claimable seats, in the order they sat.
+   *  Whoever finds no seat observes. */
+  seatFrom(before: SeatTable): void {
+    const displaced: Member[] = [];
+    for (const { player, member } of before.seats) {
+      if (member === null) continue;
+      before.standUp(member);
+      if (this.claim(member, player) !== null) displaced.push(member);
+    }
+    for (const seat of this.seats) {
+      if (!seat.claimable || seat.member !== null) continue;
+      const next = displaced.shift();
+      if (next === undefined) return;
+      this.claim(next, seat.player);
+    }
   }
 
   get count(): number {

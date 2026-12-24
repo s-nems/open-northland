@@ -84,7 +84,7 @@ export class HeadlessClient extends RelayClient {
               message.room.state === 'lobby' &&
               message.room.members.find((member) => member.nick === this.nick)?.compatibility === null
             ) {
-              this.setCompatibility(TEST_COMPATIBILITY);
+              this.setCompatibility(TEST_COMPATIBILITY, message.room.mapRevision);
             }
             return;
           case 'clock':
