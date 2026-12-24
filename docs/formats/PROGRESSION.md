@@ -30,15 +30,18 @@ profession-general and product-specific experience tracks. `DataCnmd/types/house
   a human; with the match's progression toggle off everything is open for every seat. The
   discovery system records discoveries after each tick's commands and mission results, and again
   after its work.
-- A seat starts with only its roster nations unlocked. Another nation unlocks for good once the seat
+- A seat starts with only the nations it declares unlocked, its roster's and for some computer seats
+  their people's (below). Another nation unlocks for good once the seat
   owns an ordinary settler of it, and until then it enables nothing and its settlers discover nothing
   for the seat; a script `Enable*` line still enables the one item it names. Original behavior (read
   from the original's logic, unconfirmed against the running game): a
   player's per-tribe enabled flags start set for its own tribe alone and are set later only by a
   human of that tribe or a script, and never clear. A hero does not unlock his nation (owner ruling,
   since maps hand players foreign heroes; the original's rule for heroes is unconfirmed). The seat
-  may place the houses of every unlocked nation and any house a script enabled; the AI builds its own
-  nation only. A seat or scene without a roster keeps every nation unlocked.
+  may place the houses of every unlocked nation and any house a script enabled. The AI builds one
+  nation: its roster's, or, when none of its ordinary settlers is of that one at the start, the one most of
+  them are of (approximation: the original's choice is unknown). A seat or scene without a roster keeps
+  every nation unlocked.
 - A product is enabled per worker, by the seat and that worker's own tribe, never by the house's
   tribe (original behavior, same reading). A gate that reads a whole workplace opens when the product is enabled
   for any worker bound to it, or while nobody is for the nation of the house's building set.

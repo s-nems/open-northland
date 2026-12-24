@@ -169,7 +169,7 @@ export function buildMapWorld(options: MapWorldOptions): MapWorld {
   };
   const terrain = options.terrain?.collision ?? collisionTerrain(options.map, options.ir);
   const { sim, kind } = runWorld(options, terrain);
-  setupPlacementTribes(sim, options.playerRoster);
+  setupPlacementTribes(sim, options.playerRoster, options.machineSeats);
   applySessionRules(sim, options);
   const { harvestablePlacements, pooledPlacements } = sim.world.deferChangeFeeds(() =>
     spawnHarvestables(sim, options),
