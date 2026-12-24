@@ -390,12 +390,13 @@ message or poll that decides it: every member gets `rankedDecided` (and `ended` 
 reached the end), no frame follows, and orders, pauses and answers are refused with `matchDecided`. A
 player who returns to a decided match gets its reveal and no `start`, since nobody rebuilds its world.
 
-**The clock.** It starts `COUNTDOWN_MS` after both worlds have loaded and runs on `COUNTDOWN_MS` after a pause,
-each announced by `countdown`. A pause or a player the clock waits for stops the countdown; it begins again in
-full, with another `countdown`, once nothing does. Until the first tick, in a pause and in a countdown every
-`command` is refused with `gamePaused`. A player may pause `RANKED_PAUSES` times (then `pausesSpent`), for as
-long as the players like, but neither before the clock runs nor while the clock waits for that player; either
-player ends a pause.
+**The clock.** It starts `COUNTDOWN_MS` after both worlds have loaded and runs on `COUNTDOWN_MS` after a
+pause, each announced by `countdown`. A player the clock waits for stops the countdown; it goes on with what
+was left of it, told in another `countdown`, once that player is back, so one short silence after another
+cannot put the clock off. A pause ends it, and the whole of another one follows the pause. Until the first
+tick, in a pause and in a countdown every `command` is refused with `gamePaused`. A player may pause
+`RANKED_PAUSES` times (then `pausesSpent`), for as long as the players like, but neither before the clock
+runs nor while the clock waits for that player; either player ends a pause.
 
 **Absence.** Each player has two allowances for the whole match: `AWAY_ALLOWANCE_MS` for being `gone`, `silent`
 or `slow`, and `LOADING_ALLOWANCE_MS` for `loading` and `resync`. The clock [waiting](#waiting) for the player
@@ -403,10 +404,16 @@ spends them, and the running clock gives back `ALLOWANCE_REFILL` milliseconds fo
 brings a fresh one. A pause stops both. `absence` goes out when a wait begins, turns to the other allowance or
 becomes `claimable`, and again after a pause; `waiting` still names who and why, and its `voteAfterMs` is what
 is left of the allowance. Once one is spent the opponent may `claimWin` until the player is back (before that
-`winNotOffered`), and wins without asking after `AUTO_CLAIM_MS`; `keepWaiting` takes that limit away and leaves
-the claim open. The load before the first tick spends `LOADING_ALLOWANCE_MS`, also while it keeps the
-client from answering, counts against nobody afterwards, and ends the match `aborted` when it runs out. A gap of over a second between two polls of the
+`winNotOffered`), and wins without asking after `AUTO_CLAIM_MS` without an answer, counted over all absences;
+`keepWaiting` takes that limit away for the absence that lasts and leaves the claim open. The load before the
+first tick spends `LOADING_ALLOWANCE_MS`, also while it keeps the client from answering, counts against nobody
+afterwards, and ends the match `aborted` when it runs out. A gap of over a second between two polls of the
 relay counts as one second.
+
+A clock [governed](#pacing) below `CRAWL_BELOW_SPEED` for a player's computer is an absence of that player as
+well, `slow` in `waiting` and `absence`: the load behind it is only the client's word. The clock goes on at that
+speed meanwhile, since the next acknowledgement may bring a better load, and the allowance is spent while it
+runs. At `CRAWL_BELOW_SPEED` or above a slow computer costs its player nothing.
 
 **What became of it.** The relay keeps a decided match for `RESULT_KEPT_MS`. Both its players get each
 `rankedResult`, wherever on the relay they are, and one who had left before the end gets `rankedDecided` too.
@@ -416,23 +423,40 @@ a room where another one began.
 **Giving up.** `resign` and leaving the room lose. While the opponent is away it is open who left whom: the
 match waits for that allowance alone, the leaver wins when it runs out, and loses when the opponent is back
 before. In the first `EARLY_EXIT_MS` after the first tick, and before it, giving up ends the match `aborted`,
-without a result, and so does an absence that began then, once its allowance is out.
+without a result, whatever the clients reported, and so does an absence that began then, once its allowance is
+out. The one who gave up made the early exit; before the first tick it is the other one if that one has been
+`gone` for `DESERTED_AFTER_MS`. A load that stands still for `LOADING_STALL_MS` is its player's early exit. Two
+fresh worlds on different ticks (`worldTickMismatch`) end the match `aborted` with nobody's.
 
 **Both away.** Whose allowance runs out first loses. When both links were lost within `LOST_TOGETHER_MS` of
 each other and neither has answered since, nobody wins (`absent`).
 
 **The end in the world.** A duel's client reports `finish` with the winner's seat and what decided it, which
-becomes the match's `reason`. Two equal reports decide the match, two different ones make it a `review`. A
-lone one stands after `LONE_REPORT_MS`, counted while the other world has reached that tick or gets no more
-frames, and at once when the other player gives up; it is a `review` when the other world acknowledges a
-later tick, which shows it had not ended. Once a report is in, a
-leave or a lost link no longer decides anything.
+becomes the match's `reason`, and its world stays there. Two equal reports decide the match. Two that differ but
+name the same winner decide it for that one, any others make it a `review` without a winner. A lone report:
 
-**Review.** An outcome is marked for a re-run from the recording when the worlds ever differed, when a player
-went on in a world restored from a snapshot, and when a lone report names its own sender the winner or
-nobody. Once the worlds differed a lone report decides nothing, and a world waiting for its replacement
-past its allowance ends the match as `review` instead of losing it; that time runs only while the opponent is
-there to send one.
+- stands after `LONE_REPORT_MS`, counted only while the clock runs and the other world has reached that tick,
+  and at once when the other player gives up;
+- leaves the pause, the countdown and the other player's absence as they are: an absent opponent has its whole
+  allowance, and loses when it is spent, at once if the reporter named itself and is there, else by the report;
+- is refuted when either world acknowledges a later tick. A reporter whose own world goes on has taken it back:
+  the report is dropped and the match goes on. One that stays at its tick makes the match a `review` without a
+  winner after another `LONE_REPORT_MS`. An honest world stops at the end, so the relay cannot tell a false
+  report from false acknowledgements after a true one. A refuted reporter who gives up loses.
+
+**Copies of a world.** While a diverged player waits for the other one's snapshot (`resync`), its time runs only
+while the other one is there to send it. Past its allowance the match is a `review`: with the waiting player as
+the winner when the other one had `WORLD_OWED_MS` to send this copy, else without one, as every earlier copy
+came and the worlds kept differing. A diverged player who got the copy and never acknowledges a tick past it
+spends `LOADING_ALLOWANCE_MS` too and ends the match as a `review` without a winner, since a copy may not fit;
+its silence at an end the other one reports counts for nothing. In the first minutes these end it `aborted`.
+
+**Review.** An outcome is marked for a re-run from the recording when the worlds ever differed, when the relay
+handed a player a snapshot, when a report was refuted or the two differed, and when nobody confirmed a lone
+report that names its own sender the winner or nobody. For the re-run the recording holds, by seat and with the
+tick each is about: both digests of every divergence and which one the relay measured by (`divergence`), each
+copy handed over and whether its receiver went on from it (`copy`), every report (`report`), and what the relay
+holds against a player (`fault`): a refuted or a withheld report, a world not sent, a copy not used.
 
 A dropped room or a stopping relay ends an undecided match without a result: `server`, `absent` when both had
 dropped out, `aborted` before the first tick.
@@ -1223,9 +1247,11 @@ Each value verified against its constant; the owning package is in brackets.
 | `RANKED_PLAYERS`, `RANKED_PAUSES` [protocol] | 2, 3 | Accounts of a ranked room; pauses each may call in a match. |
 | `RANKED_SETUP_MS` [server] | 60 s | Both clients' time to load the drawn map and send its setup. |
 | `COUNTDOWN_MS` [server] | 5 s | Before a ranked match's first tick and after each pause. |
+| `CRAWL_BELOW_SPEED` [server] | 1 | A clock governed below this speed costs the ranked player it is governed for its time away. |
 | `AWAY_ALLOWANCE_MS`, `LOADING_ALLOWANCE_MS`, `ALLOWANCE_REFILL` [server] | 60 s, 3 min, 0.1 | A ranked player's time away and loading in the whole match, and what a running clock gives back. |
 | `AUTO_CLAIM_MS` [server] | 5 min | An offered win unanswered this long is taken. |
-| `EARLY_EXIT_MS`, `LOST_TOGETHER_MS`, `LONE_REPORT_MS` [server] | 3 min, 10 s, 15 s | Giving up without a result; two links lost to one cause; one report of the end waiting for the other. |
+| `EARLY_EXIT_MS`, `LOST_TOGETHER_MS`, `LONE_REPORT_MS` [server] | 3 min, 10 s, 15 s | Giving up without a result; two links lost to one cause; one report of the end waiting for the other, and a refuted one for its sender. |
+| `DESERTED_AFTER_MS`, `WORLD_OWED_MS` [server] | 10 s, 60 s | Gone from the loading before the other one may leave without an early exit; a present opponent's time to send a copy of its world. |
 | `REMATCH_MS`, `RESULT_KEPT_MS` [server] | 5 min, 10 min | A decided room waiting for a rematch; a decided match kept for its players. |
 | `MAX_TICKET_LENGTH`, `MAX_RANKED_ID_LENGTH` [protocol] | 2048, 64 | Characters of a ticket; of an account or match id. |
 | `MAX_RANKED_MAPS`, `MAX_RANKED_NATIONS` [protocol] | 64, 32 | Maps of a ranked pool, nations of a ranked choice. |
