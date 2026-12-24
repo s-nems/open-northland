@@ -74,8 +74,8 @@ export class RecordingStore {
     } catch (error) {
       throw NO_ROOM.includes(codeOf(error)) ? new DiskFullError() : error;
     } finally {
-      this.writing.delete(match.id);
-      await rm(temporary, { force: true });
+      // The place is free only once the file is gone, or it would take the next upload's along.
+      await rm(temporary, { force: true }).finally(() => this.writing.delete(match.id));
     }
     await this.prune();
   }
