@@ -990,8 +990,8 @@ Snapshot refresh:
 
 - The relay asks for one every `SNAPSHOT_REFRESH_MS`, or once history reaches half its byte or age budget or
   one player's orders half of that player's share:
-  `snapshotRequest` goes to the eligible client in sync and not silent with the lowest round trip, which
-  answers with a `snapshot` blob at its current tick. While any seated player remains only seated players
+  `snapshotRequest` goes to the eligible client in sync, not silent and not itself restoring one with the
+  lowest round trip, which answers with a `snapshot` blob at its current tick. While any seated player remains only seated players
   donate, observer uploads are refused and observers are not retried; with none, observers keep the cache.
 - An unanswered request is repeated every `SNAPSHOT_RETRY_MS` to the next eligible donor, at once when the
   asked donor drops or diverges; one request is outstanding however many members wait. A donor that goes

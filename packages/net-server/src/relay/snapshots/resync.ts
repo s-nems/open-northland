@@ -362,7 +362,8 @@ export class Resync {
   }
 }
 
-/** In sync and heard: a silent member's round trip is stale, and it may not answer at all. */
+/** In sync, heard and in a world of its own: a silent member's round trip is stale, and it may not answer at
+ *  all; one still restoring a snapshot has nothing to send. */
 function canDonate(member: Member, now: number): boolean {
-  return isSynced(member) && !isSilent(member, now);
+  return isSynced(member) && !member.restoring && !isSilent(member, now);
 }

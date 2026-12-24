@@ -4,6 +4,7 @@ import { COUNTDOWN_MS, LOADING_ALLOWANCE_MS } from '../../../src/relay/ranked/ju
 import { framesIn, GOVERN_RELEASE_MS } from '../../../src/relay/timing/governor.js';
 import { ackThrough, type MessageStage, type Peer, TOKEN_B } from '../../support/message-stage.js';
 import { matchUnderWay, play } from '../../support/ranked-match.js';
+import { rankedView } from '../../support/ranked-room.js';
 
 /** A player comes back to a running ranked match, message by message: nothing of it is played until that
  *  player is there again. */
@@ -66,6 +67,16 @@ describe('a player back in a ranked match', () => {
     expect(a.last('countdown')).toEqual({ kind: 'countdown', ms: COUNTDOWN_MS, cause: 'resume' });
     expect(tickOf(a)).toBe(stoodAt);
     expect(back.of('rejected')).toEqual([]);
+  });
+
+  it('has won against an opponent who left meanwhile as soon as a world of its own is loaded', () => {
+    const { a, back, held, ...s } = relinked();
+    a.send({ kind: 'leaveRoom' });
+    s.advance(TICK_MS);
+    expect(back.last('rankedDecided')).toBeUndefined();
+    expect(rankedView(back).players).toMatchObject([{ nick: 'Ania', inside: false }, { nick: 'Bjorn' }]);
+    back.send({ kind: 'loaded', tick: held, world: 0 });
+    expect(back.last('rankedDecided')).toMatchObject({ winner: 'Bjorn', reason: 'left' });
   });
 
   it('runs out of time when it stays a little behind for ever', () => {

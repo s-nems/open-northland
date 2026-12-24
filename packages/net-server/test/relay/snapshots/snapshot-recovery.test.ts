@@ -174,6 +174,10 @@ describe('snapshot recovery', () => {
     s.relay.disconnect(s.a.handle);
     s.advance(1);
     expect(back.last('blob')).toMatchObject({ from: 'Bartek', tick: 1, bytes: divergentBytes });
+    // It has nothing to send before the world from that stands.
+    expect(back.of('snapshotRequest')).toEqual([]);
+    back.send({ kind: 'loaded', tick: 1, world: 1 });
+    s.advance(1);
     expect(back.of('snapshotRequest')).toHaveLength(1);
     back.send({ kind: 'blob', type: 'snapshot', world: 1, to: null, tick: 1, bytes: correctedBytes });
     expect(s.b.last('blob')).toMatchObject({ from: 'Cezary', tick: 1, bytes: correctedBytes });
@@ -192,6 +196,7 @@ describe('snapshot recovery', () => {
     back.send({ kind: 'loaded', tick: null });
     expect(back.last('blob')).toMatchObject({ from: 'Bartek', tick: 1, bytes: divergentBytes });
 
+    back.send({ kind: 'loaded', tick: 1, world: 1 });
     s.advance(1);
     expect(back.of('snapshotRequest')).toHaveLength(1);
     back.send({ kind: 'blob', type: 'snapshot', world: 1, to: null, tick: 1, bytes: correctedBytes });
