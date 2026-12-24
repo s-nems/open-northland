@@ -2850,6 +2850,7 @@ export const deGame = {
         homeUnbuilt: 'Haus nicht fertig',
         livesApart: 'Getrennte Haushalte',
         homeAcrossWater: 'Haus übers Meer',
+        homeUnreachable: 'Haus unerreichbar',
         populationLimit: 'Einwohnerlimit',
         noFood: 'Keine Nahrung vorrätig',
       },
@@ -2862,6 +2863,8 @@ export const deGame = {
           '{name} kann kein Kind bekommen: Ihr Mann{partner} wohnt in einem anderen Haus. Lass sie in dasselbe Haus ziehen.',
         homeAcrossWater:
           '{name} kann kein Kind bekommen: sie oder ihr Mann{partner} ist auf anderem Land als ihr Haus. Bringe sie per Schiff dorthin zurück.',
+        homeUnreachable:
+          '{name} kann kein Kind bekommen: Sie oder ihr Mann{partner} findet keinen Weg zu ihrem Haus. Mach einen Weg zur Haustür frei.',
         populationLimit:
           '{name} kann kein Kind bekommen: Deine Siedlung hat die Bevölkerungsgrenze dieser Partie erreicht. Ein neues Kind kann kommen, sobald dort weniger Menschen leben.',
         noFood:

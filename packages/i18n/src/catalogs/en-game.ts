@@ -2704,6 +2704,7 @@ export const enGame = {
         homeUnbuilt: 'Dwelling unbuilt',
         livesApart: 'Living apart',
         homeAcrossWater: 'Home across sea',
+        homeUnreachable: 'Home cut off',
         populationLimit: 'Population limit',
         noFood: 'No food stock',
       },
@@ -2717,6 +2718,8 @@ export const enGame = {
           '{name} cannot have a child: her husband{partner} lives in another dwelling. Move them into one dwelling.',
         homeAcrossWater:
           '{name} cannot have a child: she or her husband{partner} is on other land than their dwelling. Bring them back to it by ship.',
+        homeUnreachable:
+          '{name} cannot have a child: she or her husband{partner} finds no way to their dwelling. Clear a path to its door.',
         populationLimit:
           '{name} cannot have a child: your settlement has reached the population limit of this match. A new child can come once fewer people live there.',
         noFood:
