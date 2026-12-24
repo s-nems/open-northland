@@ -78,6 +78,19 @@ describe('missionGoals', () => {
     expect(keysFor(null)).toEqual(['0', '1']);
   });
 
+  it('lists a goal that several seats share once for a viewer of no seat, and again for a seat ahead', () => {
+    const listed = [
+      status({ seat: 1 }, 0),
+      status({ seat: 2 }, 1),
+      status({ seat: 3, done: true }, 2),
+      status({}, 3),
+      status({}, 4),
+    ];
+    const keysFor = (viewer: number | null) => missionGoals(listed, textOf, NOW, viewer).map((g) => g.key);
+    expect(keysFor(null)).toEqual(['0', '2', '3', '4']);
+    expect(keysFor(2)).toEqual(['1', '3', '4']);
+  });
+
   it("prints the live value of a goal's counter at the text's first %d alone", () => {
     const [counted, plain] = missionGoals(
       [status({ description: 303, counter: 2 }), status({ description: 303 }, 1)],

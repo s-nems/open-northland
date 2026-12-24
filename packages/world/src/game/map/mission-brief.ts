@@ -144,7 +144,7 @@ function countdownLeft(countdown: NonNullable<MissionStatus['countdown']>, tick:
  * and with it any count of what is still to come. A text the map's table lacks prints its id, the way
  * the original prints a placeholder there. A counter prints at the text's first `%d`, a countdown's
  * time left at its first `%t`. A goal of one seat is listed for a viewer of that seat, and for a viewer
- * of no seat (null), who reads every seat's.
+ * of no seat (null), who reads every seat's, seats that share one in the same state once.
  */
 export function missionGoals(
   status: readonly MissionStatus[],
@@ -153,6 +153,7 @@ export function missionGoals(
   viewer: number | null = null,
 ): MissionGoal[] {
   const goals: MissionGoal[] = [];
+  const ofSeats = new Set<string>();
   for (const mission of status) {
     if (!mission.visible || mission.description === undefined) continue;
     if (viewer !== null && mission.seat !== undefined && mission.seat !== viewer) continue;
@@ -167,12 +168,18 @@ export function missionGoals(
         : withCountdown(counted, countdownLeft(mission.countdown, tick));
     const raw = timed.trim();
     const emphasis = raw.startsWith(GOAL_EMPHASIS_MARK);
+    const state = mission.done ? 'done' : mission.active ? 'open' : 'idle';
+    if (viewer === null && mission.seat !== undefined) {
+      const same = `${state} ${raw}`;
+      if (ofSeats.has(same)) continue;
+      ofSeats.add(same);
+    }
     goals.push({
       key: String(mission.index),
       text: emphasis ? raw.slice(GOAL_EMPHASIS_MARK.length).trim() : raw,
       emphasis,
       rule: 'authored',
-      state: mission.done ? 'done' : mission.active ? 'open' : 'idle',
+      state,
     });
   }
   return goals;
