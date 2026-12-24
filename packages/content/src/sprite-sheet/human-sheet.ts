@@ -40,7 +40,7 @@ import {
 } from '../ir/joins.js';
 import { loadIr, loadLayer, MissingAtlasError } from '../ir/load.js';
 import { playedJobLookup } from '../ir/played-jobs.js';
-import { BODY_IMAGELIB } from '../ir/rows.js';
+import { BODY_IMAGELIB, type ContentIr } from '../ir/rows.js';
 import { nightLightLookup, vehicleLanternLookup } from '../night-lights.js';
 import { loadedFamilyEffects, resolveFamilyEffects } from '../object-gfx/family-effects.js';
 import { loadedFootfall, resolveFootfall } from '../object-gfx/footfall.js';
@@ -151,23 +151,13 @@ export interface GrowingSpriteSheet {
   growLooks(looks: Iterable<number>): Promise<void>;
 }
 
-/** {@link loadHumanSpriteSheet} with the tables of its characters and buildings kept open to
- *  {@link GrowingSpriteSheet.grow}. */
-export async function loadGrowingHumanSpriteSheet(
-  goods: readonly GoodRef[] = [],
-  tribes: WorldTribes = [VIKING_TRIBE],
-  extraCharacterTribes: readonly number[] = [],
-  looks?: WorldLooks,
-): Promise<GrowingSpriteSheet> {
-  // The tree/house/family loads wait for the IR's body-stem → shadow-stem join to attach each atlas's
-  // twin. An absent tree or house atlas is the sign `content/` is not populated.
-  const ir = await loadIr();
-  const shadowStems = shadowStemsByAtlasStem(ir);
-  const [tree, house, buildings] = await Promise.all([
-    loadLayer(TREE_ATLAS, shadowStems.get(TREE_ATLAS)),
-    loadLayer(HOUSE_ATLAS, shadowStems.get(HOUSE_ATLAS)),
-    loadBuildingSheet(ir, looks, shadowStems),
-  ]);
+/** The people and animals a sheet draws, with the palette table of the people. */
+async function loadSheetCharacters(
+  ir: ContentIr | null,
+  goods: readonly GoodRef[],
+  tribes: WorldTribes,
+  extraCharacterTribes: readonly number[],
+) {
   // With human palette data every human body loads as the one recolourable atlas, drawn through a palette
   // composed per human; without it each keeps its own authored skin, which for several tribe bodies is the
   // only one decoded (`cr_hum_body_78.egypt_soldier`), and draws single-coloured.
@@ -189,6 +179,16 @@ export async function loadGrowingHumanSpriteSheet(
       ? { ...humanCharacters.set, animals: animalCharacters }
       : humanCharacters?.set;
   const { body, head } = await loadBaseHumanLayers(characters !== undefined);
+  return { lut, characters, humanCharacters, body, head };
+}
+
+/** What the gathering economy, the effects and the signposts draw: their refs and the family pages that
+ *  loaded. */
+async function loadGathering(
+  ir: ContentIr | null,
+  goods: readonly GoodRef[],
+  shadowStems: ReadonlyMap<string, string>,
+) {
   // Gathering economy: the per-good bindings are built against exactly the families that loaded, the same
   // load-then-drop-unloaded contract the building families use. The default yew node stays the
   // `kindLayers.resource` layer, so it is excluded from the loaded families.
@@ -218,10 +218,62 @@ export async function loadGrowingHumanSpriteSheet(
   // The signpost families ride the same contract: every per-player bake plus the single-colour fallback.
   stems.add(GUIDEPOST_ATLAS_BAKED);
   for (let p = 0; p < PLAYER_COLOR_COUNT; p++) stems.add(guidepostPlayerAtlas(p));
-  const { families: gatheringFamilies, loaded: gatheringLoaded } = await loadGatheringFamilies(
-    stems,
-    shadowStems,
-  );
+  const { families, loaded } = await loadGatheringFamilies(stems, shadowStems);
+  return {
+    gatheringRefs,
+    stumpRef,
+    berryBushRefs,
+    chestRefs,
+    craftFxRefs,
+    munitionRefs,
+    familyEffects,
+    footfall,
+    palisadeRefs,
+    families,
+    loaded,
+  };
+}
+
+/** {@link loadHumanSpriteSheet} with the tables of its characters and buildings kept open to
+ *  {@link GrowingSpriteSheet.grow}. */
+export async function loadGrowingHumanSpriteSheet(
+  goods: readonly GoodRef[] = [],
+  tribes: WorldTribes = [VIKING_TRIBE],
+  extraCharacterTribes: readonly number[] = [],
+  looks?: WorldLooks,
+): Promise<GrowingSpriteSheet> {
+  // The tree/house/family loads wait for the IR's body-stem → shadow-stem join to attach each atlas's
+  // twin. An absent tree or house atlas is the sign `content/` is not populated.
+  const ir = await loadIr();
+  const shadowStems = shadowStemsByAtlasStem(ir);
+  // Every group of pages is asked for at once: none reads another's, and one waiting for another leaves
+  // the sheet workers idle.
+  const [[tree, house, buildings], { lut, characters, humanCharacters, body, head }, gathering, vehicles] =
+    await Promise.all([
+      Promise.all([
+        loadLayer(TREE_ATLAS, shadowStems.get(TREE_ATLAS)),
+        loadLayer(HOUSE_ATLAS, shadowStems.get(HOUSE_ATLAS)),
+        loadBuildingSheet(ir, looks, shadowStems),
+      ]),
+      loadSheetCharacters(ir, goods, tribes, extraCharacterTribes),
+      loadGathering(ir, goods, shadowStems),
+      // The carts, ships and catapults: their own `cr_veh_body_00` / `ls_vehicles` pages, bound for every
+      // tribe the IR rows cover with the base tribe standing in for the rest.
+      loadVehicleSheet(ir, tribes[0]),
+    ]);
+  const {
+    gatheringRefs,
+    stumpRef,
+    berryBushRefs,
+    chestRefs,
+    craftFxRefs,
+    munitionRefs,
+    familyEffects,
+    footfall,
+    palisadeRefs,
+    families: gatheringFamilies,
+    loaded: gatheringLoaded,
+  } = gathering;
   // The frame ids each loaded family atlas actually holds, so the node reducer can mark a level whose bob
   // points outside its own atlas (the original's invisible-state sentinel, freshly-sown wheat) as a
   // draw-nothing level instead of a placeholder.
@@ -239,9 +291,6 @@ export async function loadGrowingHumanSpriteSheet(
   const craftFxBinding = buildCraftFxBinding(craftFxRefs, gatheringLoaded);
   const palisadeBinding = buildPalisadeBinding(palisadeRefs, gatheringLoaded);
   const munitionBinding = buildMunitionBinding(munitionRefs, gatheringLoaded);
-  // The carts, ships and catapults: their own `cr_veh_body_00` / `ls_vehicles` pages, bound for every
-  // tribe the IR rows cover with the base tribe standing in for the rest.
-  const vehicles = await loadVehicleSheet(ir, tribes[0]);
   // The building, gathering and vehicle families merge into one map: their served stems are disjoint
   // (`ls_houses_*` vs `ls_ground`/`ls_goods`/`ls_temp`/`ls_mushrooms` vs `cr_veh_*`/`ls_vehicles`), so
   // the merge never collides.
