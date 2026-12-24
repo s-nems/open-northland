@@ -29,6 +29,10 @@ ranked matches. It runs no simulation.
 | `ON_API_DB_DIR` | `.api-db` | Database directory, relative to the working directory; see [accounts](#accounts) |
 | `API_ORIGINS` | `https://game.opennorthland.org,app://game` | Comma-separated browser origins whose pages may sign in and use an account; loopback `http` origins are always allowed |
 | `API_COOKIE_DOMAIN` | unset | Shares the web game's session cookie with every host below this domain; unset keeps it to the server's own host |
+| `API_PUBLIC_URL` | unset | The server's address as browsers reach it, like `https://api.example.org`; needed by the next two |
+| `API_GOOGLE_CLIENT_ID`, `API_GOOGLE_CLIENT_SECRET` | unset | Together offer sign-in with Google; see [setting up](#setting-up-other-ways-in) |
+| `API_DISCORD_CLIENT_ID`, `API_DISCORD_CLIENT_SECRET` | unset | Together offer sign-in with Discord |
+| `API_MAIL_KEY`, `API_MAIL_FROM` | unset | Together offer recovery by e-mail: a Resend key and the sender, an address or `Name <address>` |
 
 Report limits ([bug reports](#bug-reports)), each a positive integer:
 
@@ -319,19 +323,34 @@ filled in.
 | `POST /v1/auth/delete` | `{ password? }` | 204 |
 | `GET /v1/auth/sessions` | | `{ sessions }`, the last used first |
 | `DELETE /v1/auth/sessions/<id>` | | 204 |
+| `POST /v1/auth/oauth/<service>/begin` | `{ transport?, redirectPort?, challenge?, link?, password? }` | `{ url, attempt }` |
+| `GET /v1/auth/oauth/<service>/callback` | | A page for the browser, or a redirect to the desktop app |
+| `POST /v1/auth/oauth/attempt` | `{ attempt, verifier?, code? }` | `{ state }`: `pending`, `needsName` with a `suggestedName?`, or `done` with `account` and `token?` |
+| `POST /v1/auth/oauth/complete` | `{ attempt, verifier?, name, terms }` | `{ account, recoveryCode, token? }` |
+| `POST /v1/auth/oauth/<service>/remove` | `{ password? }` | `{ account }`; the other sessions end |
+| `POST /v1/auth/email` | `{ email, password?, language? }` | `{ account }`; sends a code to the address |
+| `POST /v1/auth/email/confirm` | `{ code }` | `{ account }` |
+| `POST /v1/auth/email/remove` | `{ password? }` | `{ account }` |
+| `POST /v1/auth/email/reset` | `{ email, language? }` | `{ reset }`, whether or not anybody has the address |
+| `POST /v1/auth/email/reset/confirm` | `{ reset, code, password, transport? }` | As `recover` |
+
+`<service>` is `google` or `discord`; `language` is a game language code. `packages/data` describes each
+field.
 
 A refusal is `{ "error": "<code>" }`, some with more values, and the game words it itself:
 
 | Status | Codes |
 | --- | --- |
-| 400 | `badRequest`, `nameInvalid` and `passwordInvalid` with a `reason`, `termsRequired` |
+| 400 | `badRequest`, `nameInvalid` and `passwordInvalid` with a `reason`, `termsRequired`, `emailInvalid` |
 | 401 | `signedOut`, `wrongCredentials`, `wrongRecoveryCode` |
-| 403 | `originNotAllowed`, `wrongPassword`, `signInAgain` |
-| 404, 405 | `notFound`, `methodNotAllowed` |
-| 409 | `nameTaken`, `nameReserved`, `renameTooSoon` with `availableAt` |
+| 403 | `originNotAllowed`, `wrongPassword`, `signInAgain`, `signInCancelled`, `wrongCode` |
+| 404, 405 | `notFound`, `notOffered`, `methodNotAllowed` |
+| 409 | `nameTaken`, `nameReserved`, `renameTooSoon` with `availableAt`, `loginTaken`, `loginExists`, `lastLogin`, `emailTaken` |
+| 410 | `attemptEnded`, `codeEnded` |
 | 413, 415 | `bodyTooLarge`, `bodyNotJson` |
 | 429, 503 | `rateLimited`, `busy`, both with `retryAfterSeconds` and `Retry-After` |
 | 500 | `internal` |
+| 503 | `providerFailed`, `mailNotSent` |
 
 A wrong password, an unknown name and an account without a password get the same answer after the same
 work, and so do a wrong recovery code and an unknown name.
@@ -351,8 +370,76 @@ work, and so do a wrong recovery code and an unknown name.
 - A password has 8 to 256 characters and is neither one of the commonest nor the name. It is stored as
   scrypt with its cost, two hashes run at a time and 16 wait; past that the server answers `busy`.
 - The recovery code is 100 random bits, shown at sign-up and when asked for again. Only its hash is kept.
-- Changing the password, asking for a new recovery code and deleting the account take the password again.
+- Changing the password, asking for a new recovery code, adding or removing a login or an address and
+  deleting the account take the password again.
   An account without a password needs a sign-in of the last 15 minutes instead.
+
+### Sign-in through Google and Discord
+
+The server asks Google for `openid` and Discord for `identify`, and keeps the service's id of the person and
+nothing else. Discord's display name is offered as the account name when it is free, and then forgotten. An
+account is never found by an e-mail address: only somebody signed in to it can add a login.
+
+1. The game calls `begin` and opens `url`, the service's own page. Nobody but the caller gets `attempt`.
+2. The service sends the browser to `callback`. The server asks the service who that was.
+3. The game asks `attempt` how it went. `needsName` is the first sign-in of that person: ask for a name and
+   the terms and send `complete`. The session comes only in these two answers, never in an address.
+
+**Web page.** `begin` sets the `on_sign_in` cookie, by which the browser is known at the callback and at each
+question. Open the popup in the click itself, before `begin` answers, or the browser blocks it. Ask every
+2 seconds, one question at a time. The callback shows a page of its own in the browser's language and closes
+itself where it may.
+
+**Desktop app.** It listens on a free port of `127.0.0.1`, makes a random `verifier` of 43 to 128 letters and
+digits and sends `transport: "token"`, `redirectPort` and `challenge`, the base64url of the verifier's
+SHA-256. The system browser ends at `http://127.0.0.1:<redirectPort>/?code=<code>`, or `?error=<code of a
+refusal>`. The app sends `attempt`, `verifier` and `code` to `attempt`, and `verifier` to `complete` too. A code
+that is not its own gets `pending`: keep listening.
+
+An attempt lives 10 minutes, and 10 more once the service has answered; it is in memory, comes back once and
+gives one session. It is built against somebody who begins a sign-in and sends its link to a player. The
+player's browser has no cookie of that attempt, so the server refuses it before it asks the service. In the
+desktop way the code goes to the player's own machine, and whoever began hears `pending` until the end. A
+program already running on the player's machine is not something this can stop.
+
+`link: true` in `begin` adds the login to the account signed in, in the same steps. The last way in cannot be
+removed; a login of a service the server no longer offers does not count as one.
+
+### Recovery by e-mail
+
+An address is optional and serves only to set a new password. It never signs anybody in by itself and is
+stored once the code sent to it came back; until then the account shows it as not confirmed. One address
+belongs to one account, and only who confirms it is told that another has it.
+
+- A code has 6 digits, lives 15 minutes and takes 5 tries. It is kept in memory, hashed under a key of that
+  run, so a restart ends it: in the database six digits could be guessed back from their hash.
+- `email/reset` answers the same for an unknown address and sends its mail after the answer. `reset` binds the
+  code to who asked, so strangers cannot use up the owner's tries.
+- A reset ends every session and replaces the recovery code, like `recover`.
+- Mails are plain text and simple HTML in the game's languages, with the code and no link.
+
+### Setting up other ways in
+
+Each is off until all of its settings are there; `features` tells the game. A server with only half of a
+pair, or without `API_PUBLIC_URL`, does not start. The start log names what is on, never a key.
+
+| Service | Where | Register |
+| --- | --- | --- |
+| Google | Google Cloud console, Google Auth Platform: a client of type "Web application" | Redirect address `<API_PUBLIC_URL>/v1/auth/oauth/google/callback`; scope `openid`; publish the app, or only its test users can sign in |
+| Discord | Discord developer portal, an application's OAuth2 page | Redirect address `<API_PUBLIC_URL>/v1/auth/oauth/discord/callback`; leave "Public client" off |
+| Resend | Resend dashboard | The domain of `API_MAIL_FROM` with its SPF, DKIM and DMARC records; a key that may only send |
+
+- The address must match to the letter. For a server at home register `http://localhost:8790/...` in an
+  application of its own and set `API_PUBLIC_URL=http://localhost:8790`. The desktop app needs no address
+  registered.
+- The callback always comes to `API_PUBLIC_URL`. A game page that talks to the server through a second host
+  name can sign in this way only when `API_COOKIE_DOMAIN` covers both.
+- Leave the query of `/v1/auth/oauth/*/callback` out of a proxy's access log. It holds a code that works once
+  and only with this server's secret, but no log needs it.
+- The keys belong in the environment of the server alone. The server reaches `accounts.google.com` only
+  through the player's browser; it calls `oauth2.googleapis.com`, `discord.com` and `api.resend.com` over
+  HTTPS itself.
+- The privacy note has to name the services that are on.
 
 ### Limits
 
@@ -364,17 +451,24 @@ not count toward the name.
 | What | Limit |
 | --- | --- |
 | Everything one client sends but `GET`, counted before the body is read | 200 in 10 minutes |
-| Sign-ins and recoveries of one client | 30 in 15 minutes |
+| Sign-ins of every kind and recoveries of one client | 30 in 15 minutes |
 | Failed sign-ins to one name, from everywhere | 200 an hour, then 3 an hour per client |
 | Wrong passwords of somebody signed in | 10 in 15 minutes per account |
 | New accounts of one client | 10 an hour and 30 a day |
+| Questions of one client how a sign-in goes, apart from the first row | 1200 in 10 minutes |
+| Mails one client asks for | 10 an hour and 30 a day |
+| Mails to one address, from everywhere | 3 an hour and 8 a day, then 1 a day per client |
+| Mails of the server | 100 an hour |
 
 ### Stored accounts
 
 `<ON_API_DB_DIR>/api.sqlite`, with its `-wal` and `-shm` files beside it, holds what a player's account
-needs and nothing about the client: no address, no user agent. Deleting an account erases its name, former
-names, password, recovery code, logins and sessions, overwrites them in the file before it answers, and
-frees the name. The bare id stays for the matches that name it.
+needs and nothing about the client: no network address, no user agent. Deleting an account erases its name,
+former names, password, recovery code, e-mail address, logins and sessions, overwrites them in the file
+before it answers, and frees the name. The bare id stays for the matches that name it.
+
+The address of a recovery mail is stored readable, because a key to encrypt it would lie on the same server
+and protect only copies of the file. Encrypt those copies whole: they hold password hashes too.
 
 The server migrates the database at start, in one transaction. It refuses to start on a database a newer
 build migrated, so going back to an older image needs the database from before the upgrade. Copy a running
