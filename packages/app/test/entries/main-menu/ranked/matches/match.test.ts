@@ -5,6 +5,7 @@ import type { RankedMatch } from '@open-northland/data';
 import { formatMessage, messages } from '@open-northland/i18n';
 import { RecordingWriter } from '@open-northland/net-protocol';
 import { CLIENT_BUILD, GAME_VERSION } from '@open-northland/platform/build-version';
+import { TICKS_PER_SECOND } from '@open-northland/sim';
 import { mapSession } from '@open-northland/world/game/match/session-url';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { endingSentence, endingShort } from '../../../../../src/entries/main-menu/ranked/matches/words.js';
@@ -66,6 +67,20 @@ describe('a match page', () => {
     await vi.waitFor(() => expect(view.text('.ranking-side .ranking-player')).toEqual(['Ogar', 'Astrid']));
     expect(view.text('.ranking-side__points')).toEqual(['1626+14', '1584−16']);
     expect(view.text('.ranking-match__told > .ranking-aside-line')[0]).toContain('50%');
+  });
+
+  it('tells the minutes the players sat there from the time in the game, as the result window writes it', async () => {
+    const UNDER_AN_HOUR = 588;
+    const view = open({ ...MATCH, tick: UNDER_AN_HOUR * TICKS_PER_SECOND });
+    await vi.waitFor(() => expect(view.text('.ranking-facts dt')).toHaveLength(4));
+    const facts = new Map(
+      view.text('.ranking-facts dt').map((label, i) => [label, view.text('.ranking-facts dd')[i]]),
+    );
+    expect(facts.get(copy.columns.length)).toMatch(/12/);
+    expect(facts.get(copy.match.clock)).toBe('0:09:48');
+    const inWindow = formatMessage(messages().hud.matchSummary.captionTime, { time: '' }).trim();
+    expect(copy.match.clock).toBe(inWindow);
+    expect(copy.columns.length).not.toBe(inWindow);
   });
 
   it('says why there is no replay to watch', async () => {

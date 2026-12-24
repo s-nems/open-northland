@@ -40,7 +40,7 @@ export const enRanking = {
     opponent: 'Opponent',
     result: 'Result',
     ending: 'Ending',
-    length: 'Length',
+    length: 'Real time',
   },
   you: 'You',
   verified: 'An account name: nobody else can use it.',
@@ -121,7 +121,7 @@ export const enRanking = {
     },
     weight: 'These two have met often within a week, so the match counted for {percent} of the points.',
     winner: 'Winner',
-    clock: 'Match clock',
+    clock: 'Game time',
     server: 'Server',
   },
   replay: {

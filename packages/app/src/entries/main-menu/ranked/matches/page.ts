@@ -1,10 +1,11 @@
 import type { MapSelectItem } from '@open-northland/content/map-source/listing';
 import type { RankedMatch, RankedMatchPlayer } from '@open-northland/data';
 import { formatMessage, formatNumber, messages, tribeName } from '@open-northland/i18n';
+import { formatSimClock } from '../../../../hud/summary/model.js';
 import { node } from '../../dom.js';
 import { paintMapThumb } from '../../map-select/card.js';
 import { mapTitle, type RankingContext, type RankingPage } from '../context.js';
-import { formatLength, formatMatchClock, formatMoment, formatPoints } from '../format.js';
+import { formatLength, formatMoment, formatPoints } from '../format.js';
 import { failureNotice, waiting } from '../notice.js';
 import { playerLabel } from '../player.js';
 import { changeOf } from './list.js';
@@ -34,7 +35,7 @@ export function matchPage(context: RankingContext, id: string, known?: RankedMat
     };
     fact(copy.columns.played, formatMoment(match.startedAt));
     fact(copy.columns.length, formatLength(match));
-    fact(copy.match.clock, match.tick === null ? null : formatMatchClock(match.tick));
+    fact(copy.match.clock, match.tick === null ? null : formatSimClock(match.tick));
     const { regions } = messages().network;
     fact(copy.match.server, isRelayRegion(match.relay) ? regions[match.relay] : match.relay);
     return list;

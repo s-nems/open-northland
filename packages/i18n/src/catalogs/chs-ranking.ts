@@ -40,7 +40,7 @@ export const chsRanking = {
     opponent: '对手',
     result: '结果',
     ending: '结束方式',
-    length: '时长',
+    length: '实际时长',
   },
   you: '你',
   verified: '账号名称：其他人无法使用。',
@@ -121,7 +121,7 @@ export const chsRanking = {
     },
     weight: '这两名玩家一周内多次交手，因此本场只计 {percent} 的积分。',
     winner: '胜者',
-    clock: '比赛时钟',
+    clock: '游戏时间',
     server: '服务器',
   },
   replay: {

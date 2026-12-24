@@ -40,7 +40,7 @@ export const chtRanking = {
     opponent: '對手',
     result: '結果',
     ending: '結束方式',
-    length: '時長',
+    length: '實際時長',
   },
   you: '你',
   verified: '帳號名稱：其他人無法使用。',
@@ -121,7 +121,7 @@ export const chtRanking = {
     },
     weight: '這兩名玩家一週內多次交手，因此本場只計 {percent} 的積分。',
     winner: '勝者',
-    clock: '比賽時鐘',
+    clock: '遊戲時間',
     server: '伺服器',
   },
   replay: {

@@ -40,7 +40,7 @@ export const itRanking = {
     opponent: 'Avversario',
     result: 'Risultato',
     ending: 'Fine',
-    length: 'Durata',
+    length: 'Tempo reale',
   },
   you: 'Tu',
   verified: 'Un nome di account: nessun altro può usarlo.',
@@ -122,7 +122,7 @@ export const itRanking = {
     weight:
       'I due si sono affrontati spesso in una settimana, quindi la partita è valsa il {percent} dei punti.',
     winner: 'Vincitore',
-    clock: 'Orologio della partita',
+    clock: 'Tempo di gioco',
     server: 'Server',
   },
   replay: {

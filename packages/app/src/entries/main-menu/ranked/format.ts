@@ -1,7 +1,6 @@
 import type { RankedMatch } from '@open-northland/data';
 import { bcp47Tag, formatNumber, messages } from '@open-northland/i18n';
-import { TICKS_PER_SECOND } from '@open-northland/sim';
-import { formatAgo, formatPlayed } from '../network/hall/model.js';
+import { formatAgo } from '../network/hall/model.js';
 
 /** How the ranking writes times, lengths and points, in the reader's language. */
 
@@ -47,7 +46,8 @@ export function formatDays(from: string, to: string): string {
   return new Intl.DateTimeFormat(bcp47Tag(), YEAR).formatRange(Date.parse(from), Date.parse(to));
 }
 
-/** How long the players sat at the match, pauses included; null while it runs. */
+/** How long the players sat at the match, pauses included, which is not the time in the game; null while it
+ *  runs. */
 export function formatLength({ startedAt, endedAt }: Pick<RankedMatch, 'startedAt' | 'endedAt'>) {
   if (endedAt === null) return null;
   const minutes = Math.round((Date.parse(endedAt) - Date.parse(startedAt)) / MS_PER_MINUTE);
@@ -57,11 +57,6 @@ export function formatLength({ startedAt, endedAt }: Pick<RankedMatch, 'startedA
   const rest = minutes % MINUTES_PER_HOUR;
   if (hours === 0) return unit(rest, 'minute');
   return rest === 0 ? unit(hours, 'hour') : `${unit(hours, 'hour')} ${unit(rest, 'minute')}`;
-}
-
-/** The match's own clock, which runs faster than the players'. */
-export function formatMatchClock(tick: number): string {
-  return formatPlayed((tick / TICKS_PER_SECOND) * MS_PER_SECOND);
 }
 
 /** Points as they stand, four digits without a separator. */

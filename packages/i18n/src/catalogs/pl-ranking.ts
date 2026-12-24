@@ -40,7 +40,7 @@ export const plRanking = {
     opponent: 'Przeciwnik',
     result: 'Wynik',
     ending: 'Zakończenie',
-    length: 'Czas gry',
+    length: 'Czas rzeczywisty',
   },
   you: 'Ty',
   verified: 'Nazwa konta: nikt inny nie może jej używać.',
@@ -121,7 +121,7 @@ export const plRanking = {
     },
     weight: 'Ci gracze często grali ze sobą w ciągu tygodnia, więc ten mecz dał tylko {percent} punktów.',
     winner: 'Zwycięzca',
-    clock: 'Zegar meczu',
+    clock: 'Czas gry',
     server: 'Serwer',
   },
   replay: {

@@ -41,7 +41,7 @@ export const deRanking = {
     opponent: 'Gegner',
     result: 'Ergebnis',
     ending: 'Ende',
-    length: 'Dauer',
+    length: 'Echtzeit',
   },
   you: 'Du',
   verified: 'Ein Kontoname: Niemand sonst kann ihn benutzen.',
@@ -123,7 +123,7 @@ export const deRanking = {
     weight:
       'Die beiden haben innerhalb einer Woche oft gegeneinander gespielt, daher zählte die Partie nur {percent} der Punkte.',
     winner: 'Sieger',
-    clock: 'Spieluhr',
+    clock: 'Spielzeit',
     server: 'Server',
   },
   replay: {
