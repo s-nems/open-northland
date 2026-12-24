@@ -26,21 +26,25 @@ export function contentLobbyFingerprint(content: ContentSet): string {
   });
 }
 
+/** What a member reports for a room on `mapId`, null for a room whose map is still to be drawn. */
 export async function loadLobbyCompatibility(
-  mapId: string,
+  mapId: string | null,
   fetchImpl: ContentFetch = contentFetch,
   client = CLIENT_BUILD,
   supplied?: VerifiedMapDocuments | null,
 ): Promise<LobbyCompatibility> {
-  validMapId(mapId);
-  const [content, documents] = await Promise.all([
-    loadRealContent(fetchImpl),
-    supplied === undefined
-      ? mapFetch(mapId, fetchImpl).then((files) => loadVerifiedMapDocuments(mapId, files))
-      : supplied,
-  ]);
+  const mapFiles = async (): Promise<VerifiedMapDocuments | null> => {
+    if (mapId === null) return null;
+    validMapId(mapId);
+    const documents =
+      supplied === undefined
+        ? await loadVerifiedMapDocuments(mapId, await mapFetch(mapId, fetchImpl))
+        : supplied;
+    if (documents !== null) readVerifiedMapDocuments(documents, mapId);
+    return documents;
+  };
+  const [content, documents] = await Promise.all([loadRealContent(fetchImpl), mapFiles()]);
   if (content === null) throw new Error('Missing game content');
-  if (documents !== null) readVerifiedMapDocuments(documents, mapId);
   return {
     content: contentLobbyFingerprint(content),
     map: documents?.fingerprint ?? null,

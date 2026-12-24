@@ -39,6 +39,11 @@ describe('lobby world identity', () => {
     expect(changedMap.content).toBe(original.content);
   });
 
+  it('reports the content alone for a room whose map is still to be drawn', async () => {
+    const undrawn = await loadLobbyCompatibility(null, fetchFiles({ '/ir.json': IR }), 'build-a');
+    expect(undrawn).toEqual({ ...(await identity()), map: null });
+  });
+
   it('checks the names used by authored placement joins', async () => {
     const goods = [{ typeId: 1, id: 'water', name: 'water' }];
     const a = await identity({ '/ir.json': { ...IR, goods } });

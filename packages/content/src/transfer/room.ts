@@ -177,6 +177,8 @@ export function createRoomMapTransfer(options: RoomMapTransferOptions) {
       requested ||
       room?.state !== 'lobby' ||
       room.creator === options.client.nick ||
+      // A ranked room hands no files round: its maps are in every game's own pack.
+      room.ranked !== undefined ||
       expectedFingerprint() === null
     )
       return;

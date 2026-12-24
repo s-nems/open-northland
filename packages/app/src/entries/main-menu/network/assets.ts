@@ -25,12 +25,17 @@ import {
   type RoomView,
   type ServerMessage,
   sameCompatibility,
+  UNDRAWN_MAP_ID,
 } from '@open-northland/net-protocol';
 import { type PreparedNetworkSave, validateNetworkSave } from './save.js';
 
 interface AssetServices {
   readonly transfer: typeof createRoomMapTransfer;
-  readonly compatibility: (mapId: string, map: VerifiedMapDocuments | null) => Promise<LobbyCompatibility>;
+  /** `mapId` is null for a room whose map is still to be drawn. */
+  readonly compatibility: (
+    mapId: string | null,
+    map: VerifiedMapDocuments | null,
+  ) => Promise<LobbyCompatibility>;
   readonly verifySave: typeof verifyInitialSave;
   readonly validateSave: typeof validateNetworkSave;
   readonly verifyNotice: MapVerifyNotice;
@@ -157,8 +162,9 @@ export function roomAssets(
     if (disposed || current?.settings.world.kind !== 'map') return;
     const mine = epoch;
     const task = ++revision;
+    const { mapId } = current.settings.world;
     try {
-      const next = await loadCompatibility(current.settings.world.mapId, map);
+      const next = await loadCompatibility(mapId === UNDRAWN_MAP_ID ? null : mapId, map);
       if (disposed || mine !== epoch || task !== revision) return;
       report = { ...next, save: verifiedSave?.identity.fingerprint ?? null };
       publish();
@@ -249,7 +255,10 @@ export function roomAssets(
         staged = null;
       }
       room = next;
-      transfer.observe(next);
+      const undrawn = next?.settings.world.kind === 'map' && next.settings.world.mapId === UNDRAWN_MAP_ID;
+      // There are no files to load before the draw, so what this member has is told right away.
+      transfer.observe(undrawn ? null : next);
+      if (undrawn && report === null) void refresh();
       requestSave();
       publish();
     },

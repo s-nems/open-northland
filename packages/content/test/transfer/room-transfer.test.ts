@@ -160,6 +160,14 @@ it('never requests missing maps with unknown room origin and retries corrupt del
   await vi.waitFor(() => expect(s.transfer.verified()).not.toBeNull(), SOON);
   s.transfer.dispose();
 });
+it('leaves a guest without the map of a ranked room to the report, since no copy goes round there', async () => {
+  const { client, transfer, onError, onVerified } = setup();
+  transfer.observe({ ...room(), ranked: {} as NonNullable<RoomView['ranked']> });
+  await vi.waitFor(() => expect(onVerified).toHaveBeenCalledExactlyOnceWith(null), SOON);
+  expect(client.requestMap).not.toHaveBeenCalled();
+  expect(onError).not.toHaveBeenCalled();
+});
+
 it('creator uploads one copy for every request, and only when the local catalog permits delivery', async () => {
   const s = setup(true, 'Host');
   s.transfer.observe(room());

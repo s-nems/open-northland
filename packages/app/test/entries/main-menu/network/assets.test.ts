@@ -9,7 +9,12 @@ import { setActiveLocale } from '@open-northland/i18n';
 import { createSavedSessionMetadata, NO_RULE_OVERRIDES } from '@open-northland/lockstep';
 import { encodeTerrain, type StageRefusals } from '@open-northland/map-format';
 import { RelayClient } from '@open-northland/net-client';
-import { type LobbyCompatibility, PROTOCOL_VERSION, type RoomView } from '@open-northland/net-protocol';
+import {
+  type LobbyCompatibility,
+  PROTOCOL_VERSION,
+  type RoomView,
+  UNDRAWN_MAP_ID,
+} from '@open-northland/net-protocol';
 import { exportSaveGame, type SaveGame, Simulation } from '@open-northland/sim';
 import { describe, expect, it, vi } from 'vitest';
 import { scriptDocument } from '../../../../../content/test/support/catalog-maps.js';
@@ -150,6 +155,24 @@ function harness(
 }
 
 describe('room assets coordinator', () => {
+  it('reports for a room whose map is still to be drawn, and loads the drawn one afterwards', async () => {
+    const h = harness();
+    const { initialSave: _initialSave, ...settings } = room().settings;
+    const undrawn = {
+      ...room(),
+      settings: { ...settings, world: { kind: 'map', mapId: UNDRAWN_MAP_ID } },
+    } as const;
+    h.assets.observe(undrawn);
+    await settle();
+    expect(h.load).toHaveBeenCalledExactlyOnceWith(null, null);
+    expect(h.sent).toContainEqual(expect.objectContaining({ kind: 'setCompatibility' }));
+    expect(h.transfer.observe).toHaveBeenLastCalledWith(null);
+    const drawn = { ...room(), settings, mapRevision: 1 };
+    h.assets.observe(drawn);
+    expect(h.transfer.observe).toHaveBeenLastCalledWith(drawn);
+    h.assets.dispose();
+  });
+
   it('exposes transferred hidden slots without a local map listing and repaints the room', async () => {
     const h = harness();
     h.assets.observe(room());
