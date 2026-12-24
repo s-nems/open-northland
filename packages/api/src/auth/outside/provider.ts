@@ -80,6 +80,6 @@ export function textOf(answer: Readonly<Record<string, unknown>>, field: string,
 }
 
 /** RFC 7636, `S256`. */
-export function pkceChallenge(verifier: string): string {
+function pkceChallenge(verifier: string): string {
   return sha256(verifier).toString('base64url');
 }

@@ -18,4 +18,5 @@ packages/desktop/release
 .api-data
 .api-db
 .api-recordings
+.api-reports
 .api-upstream-cache

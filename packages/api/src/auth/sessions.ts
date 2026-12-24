@@ -11,15 +11,11 @@ const SEEN_PRECISION_MS = HOUR_MS;
 /** Sign-ins kept for one account; the ones unused longest end first. */
 const MAX_SESSIONS = 20;
 
-export type Role = 'player' | 'admin';
-
 /** Who a request comes from. */
 export interface Session {
   readonly id: string;
   readonly accountId: string;
   readonly name: string;
-  readonly role: Role;
-  readonly transport: SessionTransport;
   readonly createdAt: number;
 }
 
@@ -74,8 +70,8 @@ export class SessionStore {
     if (hash === null) return null;
     const now = this.now();
     const found = this.database.get<Session & { lastSeenAt: number }>(
-      `SELECT sessions.id, account_id AS accountId, name, role, transport,
-              sessions.created_at AS createdAt, last_seen_at AS lastSeenAt
+      `SELECT sessions.id, account_id AS accountId, name, sessions.created_at AS createdAt,
+              last_seen_at AS lastSeenAt
        FROM sessions JOIN accounts ON accounts.id = account_id
        WHERE token_hash = ? AND last_seen_at > ? AND deleted_at IS NULL`,
       hash,

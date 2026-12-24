@@ -11,7 +11,7 @@ export interface PasswordCost {
 }
 
 /** 32 MiB and about a fifth of a second on a current desktop core. */
-export const PASSWORD_COST: PasswordCost = { N: 2 ** 15, r: 8, p: 3 };
+const PASSWORD_COST: PasswordCost = { N: 2 ** 15, r: 8, p: 3 };
 const SCRYPT_BLOCK_BYTES = 128;
 const SALT_BYTES = 16;
 const HASH_BYTES = 32;
