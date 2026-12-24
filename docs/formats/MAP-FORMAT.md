@@ -31,7 +31,7 @@ counter's `values` and `option`, numbers read from the map ("Numbers read from t
 tallies among them, places that move ("Places that move"), films and subtitles ("Assets") with the page's `film` block, the
 `playVideo`, `removeObjectType`, `runRuleActions`, `revealAreaFor`, `limitSight`, `healPeopleInAreaBy`, `healPeople`,
 `damagePeople`, `killPeople`, `dressPeople`, `setPeopleBehaviorInArea`, `fixCamera`, `unfixCamera`,
-`sendAnimals` and `setAnimalsHoldPlace` lines, an animal's `holdsPlace`, the `peopleCarryEquipment`, `seatDefenceless`, `seatBuildingRevealed` and `seatNearBuildings` conditions, the plan conditions `randomTimeSinceStart`, `seatDefenceless` and `enemyNearBuildings`, `setAreaMarkers`' `fireCircle` style, rules for each seat with what each seat has one of ("Rules for each seat"), the
+`sendAnimals` and `setAnimalsHoldPlace` lines, an animal's `holdsPlace`, the `peopleCarryEquipment`, `seatDefenceless`, `seatBuildingRevealed`, `seatNearBuildings` and `peaceHolds` conditions, the plan conditions `randomTimeSinceStart`, `seatDefenceless` and `enemyNearBuildings`, `setAreaMarkers`' `fireCircle` style, rules for each seat with what each seat has one of ("Rules for each seat"), the
 counting info lines' `countedSeat`, `addToCounter`'s `operation`, `groupHealthAtMost`'s `comparison`, `randomTimePassed`'s `minSeconds`, buttons ("Buttons") and questions ("Questions"), and routes: the
 `route` place, a `sendGroup` line's `destination`, which takes a point or a route, with its `fromEnd`,
 `atEnd` and `peaceful`, and a `patrol` task's `route`. Its step bumps the headers, turns each patrol's
@@ -794,7 +794,7 @@ A condition or action is `{ kind, ...fields }`. The kinds and their fields in wr
   a list of rules that names it, which holds `null` once it names none.
 - Every kind except `never`, `equipPeople`, `setPeopleMaxHitpoints`, `setPeopleScale`,
   `setPeopleFightExperience`, `counterIs`, `chance`, `groupHealthAtMost`, `peopleCarryEquipment`,
-  `seatDefenceless`, `seatBuildingRevealed`, `seatNearBuildings`, `setCounter`, `addToCounter`,
+  `seatDefenceless`, `seatBuildingRevealed`, `seatNearBuildings`, `peaceHolds`, `setCounter`, `addToCounter`,
   `showInfoCounter`, `showInfoCountdown`, `showNotice`, `highlightControl`, `highlightBuilding`,
   `highlightPeople`, `clearHighlights`, `switchOnRandomRules`, `runRuleActions`, `damagePeopleInArea`,
   `damagePeople`, `killPeople`, `dressPeople`, `healPeopleInAreaBy`, `healPeople`,
@@ -1314,6 +1314,10 @@ MISSIONS.md's goal and result tables give.
     moves to where the animal stands once it stands on ground it may keep. `setAnimalsHoldPlace` with
     `false` lets each animal of its group roam again and look for a herd. An animal a seat owns never
     holds its place: the field is ignored on it, and the line does not reach it. A save keeps it.
+49. **`peaceHolds`** holds from the first pass while the peace time set in the lobby lasts, fails from
+    the first pass at or after its end, and never holds in a match without one. A match has one peace, so
+    the answer is the same in every seat's run of a rule, a seat the peace does not bind included. It
+    reads no stance, and a stance a rule or a player changes does not end the peace.
 
 ### Computer seats
 

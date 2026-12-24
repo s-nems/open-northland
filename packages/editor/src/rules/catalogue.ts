@@ -418,6 +418,7 @@ export const GOAL_ROWS = {
 
   seatDefeated: { category: 'players', aliases: ['dead', 'defeated', 'eliminated'] },
   stanceIs: { category: 'players', aliases: ['diplomacy', 'alliance', 'enemy'] },
+  peaceHolds: { category: 'players', aliases: ['peace', 'truce', 'lobby', 'war'] },
   seatMet: { category: 'players', aliases: ['met', 'seen', 'contact'] },
   seatAttacked: { category: 'players', aliases: ['attack', 'hurt'] },
   buttonPressed: { category: 'players', aliases: BUTTON },
@@ -1210,6 +1211,7 @@ export const NEGATED_GOALS = [
   'ruleLastHeld',
   'ruleHolds',
   'seatDefeated',
+  'peaceHolds',
   'buttonPressed',
   'questionAnswered',
   'inhabitantCount',

@@ -23,6 +23,7 @@ export const CONDITION_KINDS = {
   DefenceDied: 'seatDefenceless',
   PlayerHouseSeen: 'seatBuildingRevealed',
   FindHousesByPlayersMM: 'seatNearBuildings',
+  PeaceHolds: 'peaceHolds',
   PayTribute: 'tributePaid',
   ButtonPressed: 'buttonPressed',
   QuestionAnswered: 'questionAnswered',

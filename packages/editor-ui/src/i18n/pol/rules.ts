@@ -826,6 +826,7 @@ export const rules = {
       seatInArea: 'gracz {seat} ma kogoś w obszarze {area} (człowieka albo wehikuł)',
       buildingOnLand:
         'gracz {seat} ma budynek {houseType} na tym samym lądzie co punkt {point} (place budowy się nie liczą)',
+      peaceHolds: 'trwa czas pokoju ustawiony w lobby (w meczu bez niego nigdy)',
       stanceIs: 'gracz {from} ma wobec gracza {to} stosunek {stance}',
       housedCount: plural(
         'gracz {seat} ma co najmniej {count} dorosłego, który mieszka w domu',
@@ -1740,6 +1741,7 @@ export const rules = {
         seatDefenceless: 'obrona obronny obronne wieża wieże koszary kwatera zniszczone zburzone alarm',
         seatDefeated:
           'pokonany zniszczony wyeliminowany przegrał przegrywa przegrana odpadł ginie zginął umiera umarł koniec',
+        peaceHolds: 'pokój pokoju czas rozejm lobby koniec wojna',
         stanceIs: 'sojusz sojusznik wróg wrogi wojna pokój dyplomacja przyjaciel przyjazny',
         seatBuildingRevealed: 'odkrył znalazł zobaczył wypatrzył wioska osada budynek zwiad',
         seatNearBuildings: 'blisko obok dotarł wioska osada wszedł budynek odległość',

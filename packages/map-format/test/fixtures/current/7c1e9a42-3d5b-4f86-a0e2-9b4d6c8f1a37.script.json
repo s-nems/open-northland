@@ -6819,6 +6819,17 @@
           "actions": []
         },
         {
+          "id": "r253",
+          "label": "peaceHolds",
+          "require": "all",
+          "conditions": [
+            {
+              "kind": "peaceHolds"
+            }
+          ],
+          "actions": []
+        },
+        {
           "id": "r166",
           "label": "playSound every sound",
           "require": "all",
@@ -9257,6 +9268,10 @@
               "seat": 0,
               "owner": 1,
               "range": 6
+            },
+            {
+              "kind": "peaceHolds",
+              "not": true
             }
           ],
           "actions": []

@@ -7,10 +7,13 @@ import { placing } from '../../../fixtures/buildings.js';
 import { withLooks } from '../../../fixtures/content/looks.js';
 import {
   goalMission,
+  goalSim,
   HUT,
   HUT_LARGE,
   holds,
   houseContent,
+  LOAD_PASS,
+  PASS_TICKS,
   POINT,
   runLoadPass,
   scriptedSim,
@@ -81,5 +84,24 @@ describe('DefenceDied', () => {
   it('counts neither a defensive foundation still rising nor another seat’s tower', () => {
     expect(holds(withBuildings([{ type: TOWER, site: true }]))).toBe(true);
     expect(holds(withBuildings([{ type: TOWER, owner: OTHER_SEAT }]))).toBe(true);
+  });
+});
+
+describe('PeaceHolds', () => {
+  const peace: MissionGoalOp = { opcode: 'PeaceHolds' };
+
+  it('holds up to the pass of the tick the peace ends on, where its negation first holds', () => {
+    const sim = goalSim({ ...peace, negated: true });
+    sim.enqueueSetup({ kind: 'setPeaceTime', untilTick: 2 * PASS_TICKS, players: [SEAT, OTHER_SEAT] });
+    sim.run(PASS_TICKS);
+    expect(holds(sim)).toBe(false);
+    sim.run(PASS_TICKS);
+    expect(holds(sim)).toBe(true);
+  });
+
+  it('never holds in a match without a peace', () => {
+    const sim = goalSim(peace);
+    sim.run(LOAD_PASS);
+    expect(holds(sim)).toBe(false);
   });
 });

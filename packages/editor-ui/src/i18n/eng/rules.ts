@@ -795,6 +795,7 @@ export const rules = {
       seatInArea: 'player {seat} has someone in area {area} (a person or a vehicle)',
       buildingOnLand:
         'player {seat} has a building {houseType} on the same land as point {point} (construction sites not counted)',
+      peaceHolds: 'the peace time set in the lobby still holds (never in a match without one)',
       stanceIs: 'the attitude of player {from} toward player {to} is {stance}',
       housedCount: plural(
         'player {seat} has at least {count} adult who lives in a home',
@@ -1732,6 +1733,7 @@ export const rules = {
         timePassed: 'after minutes minute time timer countdown later passed elapsed wait delay seconds',
         seatDefenceless: 'defence defense defensive tower towers barracks headquarters destroyed razed',
         seatDefeated: 'defeated eliminated destroyed dies died lost loses out end',
+        peaceHolds: 'peace time truce ceasefire lobby end war',
         stanceIs: 'alliance ally enemy hostile war peace diplomacy friend friendly',
         seatBuildingRevealed: 'discovered found seen spotted village settlement building explored',
         seatNearBuildings: 'near close reach reached village settlement enter arrive building distance',

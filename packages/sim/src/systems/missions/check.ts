@@ -1,4 +1,9 @@
-import { goodsTradedWith, type MissionRecord, tributePaid } from '../../components/index.js';
+import {
+  goodsTradedWith,
+  type MissionRecord,
+  peaceHoldsUntilTick,
+  tributePaid,
+} from '../../components/index.js';
 import { TICKS_PER_SECOND } from '../../core/loop.js';
 import { casualtiesHold } from './goals/casualties.js';
 import { chestNearPoint } from './goals/chests.js';
@@ -209,6 +214,8 @@ function goalHolds(
       return playerHouseSeenHolds(pass, op);
     case 'FindHousesByPlayersMM':
       return playerNearPlayerHouses(pass.world, op);
+    case 'PeaceHolds':
+      return peaceHoldsUntilTick(pass.world) !== null;
     case 'Population':
       return populationHolds(pass.world, op.player, op.amount);
     case 'NumberOfSoldiers':

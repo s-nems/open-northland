@@ -9,6 +9,7 @@ export const negated = {
   ruleHolds: '规则 {rule} 的条件此刻不成立',
   seatDefenceless: '玩家 {seat} 仍有防御建筑（可开启防御模式的建筑：大本营、兵营、箭塔）',
   seatDefeated: '玩家 {seat} 仍在游戏中',
+  peaceHolds: '大厅中设定的和平时间不在持续（已结束，或对局没有设定）',
   inhabitantCount: plural('玩家 {seat} 的居民少于 {count} 名'),
   soldierCount: plural('玩家 {seat} 的士兵少于 {count} 名'),
   personCount: {

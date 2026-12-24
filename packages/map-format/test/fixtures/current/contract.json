@@ -324,6 +324,7 @@
       "folders.rules.conditions[kind=inhabitantCount].not": "none",
       "folders.rules.conditions[kind=never].not": "none",
       "folders.rules.conditions[kind=objectAtPoint].not": "none",
+      "folders.rules.conditions[kind=peaceHolds].not": "none",
       "folders.rules.conditions[kind=peopleAboard].not": "none",
       "folders.rules.conditions[kind=peopleCarryEquipment].members": {
         "value": "some"
@@ -790,6 +791,7 @@
       "inhabitantCount": ["seat: seat", "count: atLeastOne"],
       "never": [],
       "objectAtPoint": ["point: point"],
+      "peaceHolds": [],
       "peopleAboard": ["people: people", "vehicles: vehicles"],
       "peopleCarryEquipment": ["group: people", "good: good", "members: memberQuantifier = \"some\""],
       "peopleHaveProfession": ["people: people", "identity: identity"],

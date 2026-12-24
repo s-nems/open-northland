@@ -10293,6 +10293,20 @@
             },
             {
               "active": false,
+              "debugName": "peaceHolds",
+              "descriptionStringId": -1,
+              "goals": [
+                {
+                  "opcode": "PeaceHolds"
+                }
+              ],
+              "other": [],
+              "results": [],
+              "successfullIf": 0,
+              "visible": false
+            },
+            {
+              "active": false,
               "debugName": "playSound every sound",
               "descriptionStringId": -1,
               "goals": [
@@ -13724,6 +13738,10 @@
                   "otherPlayer": 1,
                   "player": 0,
                   "range": 6
+                },
+                {
+                  "negated": true,
+                  "opcode": "PeaceHolds"
                 }
               ],
               "other": [],
@@ -13788,7 +13806,7 @@
                   "slot": 1
                 },
                 {
-                  "missionIndex": 193,
+                  "missionIndex": 194,
                   "opcode": "IfMissionIsActive"
                 }
               ],
@@ -13857,11 +13875,11 @@
                   "place": 9
                 },
                 {
-                  "missionIndex": 193,
+                  "missionIndex": 194,
                   "opcode": "ActivateMission"
                 },
                 {
-                  "missionIndex": 193,
+                  "missionIndex": 194,
                   "opcode": "ActivateMission"
                 }
               ],
@@ -13925,7 +13943,7 @@
                   "slot": 2
                 },
                 {
-                  "missionIndex": 194,
+                  "missionIndex": 195,
                   "opcode": "IfMissionIsActive"
                 }
               ],
@@ -13994,11 +14012,11 @@
                   "place": 11
                 },
                 {
-                  "missionIndex": 194,
+                  "missionIndex": 195,
                   "opcode": "ActivateMission"
                 },
                 {
-                  "missionIndex": 194,
+                  "missionIndex": 195,
                   "opcode": "ActivateMission"
                 }
               ],
@@ -14062,7 +14080,7 @@
                   "slot": 3
                 },
                 {
-                  "missionIndex": 195,
+                  "missionIndex": 196,
                   "opcode": "IfMissionIsActive"
                 }
               ],
@@ -14131,11 +14149,11 @@
                   "place": 12
                 },
                 {
-                  "missionIndex": 195,
+                  "missionIndex": 196,
                   "opcode": "ActivateMission"
                 },
                 {
-                  "missionIndex": 195,
+                  "missionIndex": 196,
                   "opcode": "ActivateMission"
                 }
               ],
@@ -14154,10 +14172,6 @@
               "other": [],
               "results": [
                 {
-                  "missionIndex": 193,
-                  "opcode": "ActivateMission"
-                },
-                {
                   "missionIndex": 194,
                   "opcode": "ActivateMission"
                 },
@@ -14166,8 +14180,12 @@
                   "opcode": "ActivateMission"
                 },
                 {
+                  "missionIndex": 196,
+                  "opcode": "ActivateMission"
+                },
+                {
                   "count": 1,
-                  "missionIndexes": [1, 193, 194, 195],
+                  "missionIndexes": [1, 194, 195, 196],
                   "opcode": "ActivateRandomMissions"
                 }
               ],

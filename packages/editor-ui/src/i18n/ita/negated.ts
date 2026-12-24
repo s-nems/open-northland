@@ -10,6 +10,7 @@ export const negated = {
   seatDefenceless:
     'il giocatore {seat} ha ancora un edificio di difesa (uno che può attivare la modalità difensiva: quartier generale, caserma, torri)',
   seatDefeated: 'il giocatore {seat} è ancora in gioco',
+  peaceHolds: 'non dura la tregua iniziale impostata nella lobby (è finita oppure la partita non la prevede)',
   inhabitantCount: plural(
     'il giocatore {seat} ha meno di {count} abitante',
     'il giocatore {seat} ha meno di {count} abitanti',

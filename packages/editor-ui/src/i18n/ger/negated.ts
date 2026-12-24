@@ -10,6 +10,7 @@ export const negated = {
   seatDefenceless:
     'Spieler {seat} hat noch ein Verteidigungsgebäude (eines mit Verteidigungsmodus: Hauptquartier, Kaserne, Türme)',
   seatDefeated: 'Spieler {seat} ist noch im Spiel',
+  peaceHolds: 'die in der Lobby eingestellte Friedenszeit läuft nicht (abgelaufen bzw. nie eingestellt)',
   inhabitantCount: plural('Spieler {seat} hat weniger als {count} Einwohner'),
   soldierCount: plural('Spieler {seat} hat weniger als {count} Soldaten'),
   personCount: {

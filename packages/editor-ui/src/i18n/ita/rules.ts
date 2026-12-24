@@ -810,6 +810,7 @@ export const rules = {
       seatInArea: "il giocatore {seat} ha qualcuno nell'area {area} (una persona oppure un veicolo)",
       buildingOnLand:
         'il giocatore {seat} ha un edificio {houseType} sulla stessa terraferma del punto {point} (cantieri esclusi)',
+      peaceHolds: 'dura ancora la tregua iniziale impostata nella lobby (mai in una partita senza tregua)',
       stanceIs: 'il giocatore {from} ha un atteggiamento {stance} verso il giocatore {to}',
       housedCount: plural(
         "il giocatore {seat} ha almeno {count} adulto che vive in un'abitazione",
@@ -1762,6 +1763,7 @@ export const rules = {
         timePassed: 'dopo minuti minuto timer conto alla rovescia tempo trascorsi passati secondi attesa',
         seatDefenceless: 'difesa difensivo torre torri caserma quartier generale distrutto',
         seatDefeated: 'sconfitto eliminato distrutto perso muore fuori fine',
+        peaceHolds: 'pace tregua iniziale lobby fine guerra',
         stanceIs: 'alleanza alleato nemico ostile guerra pace diplomazia amico',
         seatBuildingRevealed: 'scoperto trovato visto villaggio insediamento edificio esplorato',
         seatNearBuildings: 'vicino raggiunto villaggio insediamento entra edificio distanza',

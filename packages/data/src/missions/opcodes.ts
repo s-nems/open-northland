@@ -244,6 +244,8 @@ export interface OwnGoalArgs {
     readonly otherPlayer: number;
     readonly range: number;
   };
+  /** The peace the match was started with still holds between the seats it binds. */
+  readonly PeaceHolds: object;
   /** Met only in the judging `player`'s press of button `button`, by its place in the script's
    *  buttons, calls for. */
   readonly ButtonPressed: { readonly button: number; readonly player: number };

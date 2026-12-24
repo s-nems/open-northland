@@ -9,6 +9,7 @@ export const negated = {
   seatDefenceless:
     'player {seat} still has a defensive building (one that can be put in defence mode: headquarters, barracks, towers)',
   seatDefeated: 'player {seat} is still in the game',
+  peaceHolds: 'the peace time set in the lobby does not hold (it has ended, or the match never had one)',
   inhabitantCount: plural(
     'player {seat} has fewer than {count} inhabitant',
     'player {seat} has fewer than {count} inhabitants',

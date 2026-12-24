@@ -3386,6 +3386,21 @@
                         "properties": {
                           "kind": {
                             "type": "string",
+                            "const": "peaceHolds"
+                          },
+                          "not": {
+                            "type": "boolean",
+                            "const": true
+                          }
+                        },
+                        "required": ["kind"],
+                        "additionalProperties": false
+                      },
+                      {
+                        "type": "object",
+                        "properties": {
+                          "kind": {
+                            "type": "string",
                             "const": "buttonPressed"
                           },
                           "not": {

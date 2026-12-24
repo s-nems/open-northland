@@ -10,6 +10,7 @@ export const negated = {
   seatDefenceless:
     'у игрока {seat} ещё есть оборонительное здание (такое, где можно включить режим обороны: центр, казармы, башни)',
   seatDefeated: 'игрок {seat} ещё в игре',
+  peaceHolds: 'мирное время, заданное в лобби, не действует (закончилось либо его нет в матче)',
   inhabitantCount: plural('у игрока {seat} меньше {count} жителя', 'у игрока {seat} меньше {count} жителей'),
   soldierCount: plural('у игрока {seat} меньше {count} солдата', 'у игрока {seat} меньше {count} солдат'),
   personCount: {

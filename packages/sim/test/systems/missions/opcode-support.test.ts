@@ -37,6 +37,7 @@ const GOAL_SAMPLES: Samples<MissionGoalOp> = {
   DefenceDied: { opcode: 'DefenceDied', player: 0 },
   PlayerHouseSeen: { opcode: 'PlayerHouseSeen', player: 0, otherPlayer: 1 },
   FindHousesByPlayersMM: { opcode: 'FindHousesByPlayersMM', player: 0, otherPlayer: 1, range: 5 },
+  PeaceHolds: { opcode: 'PeaceHolds' },
   TimeGone: { opcode: 'TimeGone', seconds: 1 },
   RandomTimeGone: { opcode: 'RandomTimeGone', seconds: 4 },
   IfMissionIsActive: { opcode: 'IfMissionIsActive', missionIndex: 0 },

@@ -373,6 +373,9 @@
               "range": null
             },
             {
+              "kind": "peaceHolds"
+            },
+            {
               "kind": "buttonPressed",
               "button": null,
               "seat": null

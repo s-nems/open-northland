@@ -10,6 +10,7 @@ export const negated = {
   seatDefenceless:
     'gracz {seat} ma jeszcze budynek obronny (taki, w którym można bić na alarm: kwatera główna, koszary, wieże)',
   seatDefeated: 'gracz {seat} jest wciąż w grze',
+  peaceHolds: 'nie trwa czas pokoju ustawiony w lobby (minął albo w tym meczu go nie ma)',
   inhabitantCount: plural(
     'gracz {seat} ma mniej niż {count} mieszkańca',
     'gracz {seat} ma mniej niż {count} mieszkańców',

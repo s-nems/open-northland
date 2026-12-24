@@ -807,6 +807,7 @@ export const rules = {
       seatInArea: 'Spieler {seat} hat jemanden im Gebiet {area} (Mensch bzw. Fahrzeug)',
       buildingOnLand:
         'Spieler {seat} hat ein Gebäude vom Typ {houseType} auf derselben Landmasse wie Punkt {point} (Baustellen zählen nicht)',
+      peaceHolds: 'die in der Lobby eingestellte Friedenszeit läuft noch (ohne Friedenszeit nie)',
       stanceIs: 'das Verhältnis von Spieler {from} zu Spieler {to} ist {stance}',
       housedCount: plural(
         'Spieler {seat} hat mindestens {count} Erwachsenen, der ein Zuhause hat',
@@ -1747,6 +1748,7 @@ export const rules = {
         timePassed: 'nach Minuten Minute Zeit Timer Countdown später Zeitlimit vergangen Sekunden warten',
         seatDefenceless: 'Verteidigung Verteidigungsgebäude Turm Türme Kaserne Hauptquartier zerstört',
         seatDefeated: 'besiegt vernichtet eliminiert verloren ausgeschieden stirbt Ende',
+        peaceHolds: 'Frieden Friedenszeit Waffenruhe Lobby Ende Krieg',
         stanceIs: 'Bündnis Verbündeter Feind feindlich Krieg Frieden Diplomatie Freund',
         seatBuildingRevealed: 'entdeckt gefunden gesehen Dorf Siedlung Gebäude erkundet',
         seatNearBuildings: 'nahe erreicht Dorf Siedlung betritt Gebäude Entfernung',
