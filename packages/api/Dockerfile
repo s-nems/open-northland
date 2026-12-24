@@ -11,15 +11,16 @@ RUN --mount=type=cache,target=/root/.npm \
     npm ci --workspace @open-northland/api --include-workspace-root --no-audit --no-fund \
     && npx tsc --build packages/api \
     && mkdir -p /app/node_modules/@open-northland /app/packages \
-    && for dep in fflate node-unrar-js zod @noble/hashes @evan/opus; do \
+    && for dep in node-unrar-js zod @noble/hashes @evan/opus; do \
          mkdir -p "/app/node_modules/$(dirname "$dep")" \
-         && cp -R "node_modules/$dep" "/app/node_modules/$dep"; \
+         && cp -R "node_modules/$dep" "/app/node_modules/$dep" || exit 1; \
        done \
     && for pkg in api map-import map-format formats data translations; do \
          mkdir -p /app/packages/$pkg \
          && cp packages/$pkg/package.json /app/packages/$pkg/ \
          && cp -R packages/$pkg/dist /app/packages/$pkg/dist \
-         && ln -s ../../packages/$pkg /app/node_modules/@open-northland/$pkg; \
+         && if [ -d packages/$pkg/node_modules ]; then cp -R packages/$pkg/node_modules /app/packages/$pkg/; fi \
+         && ln -s ../../packages/$pkg /app/node_modules/@open-northland/$pkg || exit 1; \
        done \
     && cp -R translations /app/translations
 

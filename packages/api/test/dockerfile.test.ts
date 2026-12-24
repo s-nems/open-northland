@@ -12,32 +12,45 @@ function loopWords(dockerfile: string, name: string): string[] {
   return loop[1].trim().split(/\s+/);
 }
 
-const dependenciesOf = (packageJson: string): string[] =>
-  Object.keys(
-    (JSON.parse(readFileSync(`${ROOT}${packageJson}`, 'utf8')) as { dependencies?: object }).dependencies ??
-      {},
-  );
+/** What the lockfile installs, by path, such as `node_modules/zod`. */
+const INSTALLED = (
+  JSON.parse(readFileSync(`${ROOT}package-lock.json`, 'utf8')) as {
+    packages: Record<string, { dependencies?: object }>;
+  }
+).packages;
+
+const dependenciesOf = (path: string): string[] => Object.keys(INSTALLED[path]?.dependencies ?? {});
 
 it('copies every runtime dependency the API reaches into its image', () => {
   const dockerfile = readFileSync(`${ROOT}packages/api/Dockerfile`, 'utf8');
   const copiedPackages = new Set(loopWords(dockerfile, 'pkg'));
-  const copiedModules = new Set(loopWords(dockerfile, 'dep'));
+  const reachedModules = new Set<string>();
   const missing: string[] = [];
   const seen = new Set<string>();
-  const visit = (name: string): void => {
-    if (seen.has(name)) return;
-    seen.add(name);
-    if (name.startsWith(WORKSPACE_SCOPE)) {
-      const workspace = name.slice(WORKSPACE_SCOPE.length);
-      if (!copiedPackages.has(workspace)) missing.push(name);
-      for (const dependency of dependenciesOf(`packages/${workspace}/package.json`)) visit(dependency);
-    } else {
-      if (!copiedModules.has(name)) missing.push(name);
-      for (const dependency of dependenciesOf(`node_modules/${name}/package.json`)) visit(dependency);
+  const visit = (path: string): void => {
+    if (seen.has(path)) return;
+    seen.add(path);
+    for (const name of dependenciesOf(path)) {
+      if (name.startsWith(WORKSPACE_SCOPE)) {
+        const workspace = name.slice(WORKSPACE_SCOPE.length);
+        if (!copiedPackages.has(workspace)) missing.push(name);
+        visit(`packages/${workspace}`);
+        continue;
+      }
+      // npm nests a second version of a module in the package that asks for it; that copies with it.
+      const nested = `${path}/node_modules/${name}`;
+      if (nested in INSTALLED) visit(nested);
+      else {
+        reachedModules.add(name);
+        visit(`node_modules/${name}`);
+      }
     }
   };
-  visit(`${WORKSPACE_SCOPE}api`);
+  visit('packages/api');
   expect(missing).toEqual([]);
+  // One too many fails the build: an install for the API alone leaves it out.
+  expect(new Set(loopWords(dockerfile, 'dep'))).toEqual(reachedModules);
+  expect(dockerfile).toContain('cp -R packages/$pkg/node_modules');
 });
 
 it('keeps every directory the API writes in a volume', () => {
