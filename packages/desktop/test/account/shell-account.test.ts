@@ -22,7 +22,10 @@ interface Asked {
 function shell(answers: (asked: Asked) => readonly [number, unknown?], stored: ShellSession | null = null) {
   const asked: Asked[] = [];
   let kept = stored;
-  const opened = Promise.withResolvers<string>();
+  let open = (_url: string): void => undefined;
+  const opened = new Promise<string>((resolve) => {
+    open = resolve;
+  });
   const showGame = vi.fn();
   const account = createShellAccount({
     servers: [SERVER, 'https://near.example.org'],
@@ -43,12 +46,12 @@ function shell(answers: (asked: Asked) => readonly [number, unknown?], stored: S
       const [status, body] = answers(request);
       return new Response(body === undefined ? null : JSON.stringify(body), { status });
     },
-    openBrowser: async (url) => opened.resolve(url),
+    openBrowser: async (url) => open(url),
     showGame,
     landing: (landing) => landing,
     report: () => undefined,
   });
-  return { account, asked, opened: opened.promise, showGame, stored: () => kept };
+  return { account, asked, opened, showGame, stored: () => kept };
 }
 
 const get = (path: string) => ({ method: 'GET', path }) as const;

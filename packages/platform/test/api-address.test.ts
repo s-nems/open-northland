@@ -40,11 +40,10 @@ describe('the address of the game server', () => {
   });
 
   it('uses the first address until the fastest healthy one is known, then that one', async () => {
-    const slowMain = Promise.withResolvers<void>();
-    const fastest = fastestApi(BOTH, (base) => (base === MAIN ? slowMain.promise : Promise.resolve()));
+    const never = new Promise<void>(() => undefined);
+    const fastest = fastestApi(BOTH, (base) => (base === MAIN ? never : Promise.resolve()));
     expect(apiBaseUrl(BOTH)).toBe(MAIN);
     await expect(fastest).resolves.toBe(NEARER);
-    slowMain.resolve();
     expect(apiBaseUrl(BOTH)).toBe(NEARER);
     apiStoppedAnswering(NEARER);
     expect(apiBaseUrl(BOTH)).toBe(MAIN);

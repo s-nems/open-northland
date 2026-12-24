@@ -22,6 +22,7 @@ import {
   relayVersionGap,
 } from '../../../net/relay-reason.js';
 import { relayIdentity, rememberFlag } from '../../relay/identity.js';
+import { accountButton } from '../account/index.js';
 import { menuConfirm } from '../confirm.js';
 import { node } from '../dom.js';
 import type { MenuScreen } from '../model.js';
@@ -183,6 +184,8 @@ export function networkScreen(
     },
   });
   const head = screenHead('multiplayer', open);
+  const playerAccount = accountButton();
+  head.append(playerAccount.element);
   const create = createPanel({
     async create(choice) {
       const current = connection;
@@ -509,6 +512,7 @@ export function networkScreen(
       create.dispose();
       hall.dispose();
       disposeForm();
+      playerAccount.dispose();
       room?.dispose();
       assets?.dispose();
       // Only the Leave button gives a seat in a started game up; leaving the screen keeps it.

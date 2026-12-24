@@ -1,10 +1,10 @@
 @import "@open-northland/ui/theme.css";
 
-/* What the New Game, lobby, multiplayer and catalogue screens share over menu.css: a scale of their own, and
-   the head, buttons and panels at it. Loaded between menu.css, which it overrides, and the screens' sheets,
-   which override it. */
+/* What the New Game, lobby, multiplayer and catalogue screens, the account windows and the ranking share over
+   menu.css: a scale of their own, and the head, buttons and panels at it. Loaded between menu.css, which it
+   overrides, and the screens' sheets, which override it. */
 
-:is(.network-menu, .catalogue-screen, .new-game) {
+:is(.network-menu, .catalogue-screen, .new-game, .account-window, .ranking) {
   --u-unscaled: clamp(1px, 100vh / 1440, 1.3px);
   /* The most a taller interface scale may raise the unit to. */
   --u-dense-cap: var(--u-dense-width-cap);
@@ -17,9 +17,9 @@
   font: calc(var(--u) * 17) / 1.4 var(--font-body);
 }
 
-:is(.network-menu, .catalogue-screen, .new-game) *,
-:is(.network-menu, .catalogue-screen, .new-game) *::before,
-:is(.network-menu, .catalogue-screen, .new-game) *::after {
+:is(.network-menu, .catalogue-screen, .new-game, .account-window, .ranking) *,
+:is(.network-menu, .catalogue-screen, .new-game, .account-window, .ranking) *::before,
+:is(.network-menu, .catalogue-screen, .new-game, .account-window, .ranking) *::after {
   box-sizing: border-box;
 }
 
@@ -46,7 +46,7 @@
   padding-block: calc(var(--u) * 10);
 }
 
-:is(.network-menu, .catalogue-screen, .new-game)
+:is(.network-menu, .catalogue-screen, .new-game, .account-window, .ranking)
   :is(.main-menu__primary, .main-menu__ghost, .network-room__button) {
   display: inline-flex;
   justify-content: center;
@@ -63,7 +63,8 @@
   text-align: center;
 }
 
-:is(.network-menu, .catalogue-screen, .new-game) :is(.main-menu__primary, .network-room__button--primary) {
+:is(.network-menu, .catalogue-screen, .new-game, .account-window, .ranking)
+  :is(.main-menu__primary, .network-room__button--primary) {
   color: var(--ink);
   border-color: var(--bronze-hi);
   background: linear-gradient(var(--bronze-hi), var(--bronze));
@@ -71,12 +72,15 @@
 }
 
 /* The HUD's save list inside the multiplayer screen keeps its own buttons (saves/panel.ts). */
-:is(.network-menu button, .catalogue-screen :is(button, a)):where(:not(.on-hud *)):hover:not(:disabled) {
+:is(.network-menu button, :is(.catalogue-screen, .account-window, .ranking) :is(button, a)):where(
+  :not(.on-hud *)
+):hover:not(:disabled) {
   border-color: var(--bronze-hi);
   filter: brightness(1.1);
 }
 
-:is(.network-menu, .catalogue-screen, .new-game) button:where(:not(.on-hud *)):disabled {
+:is(.network-menu, .catalogue-screen, .new-game, .account-window, .ranking)
+  button:where(:not(.on-hud *)):disabled {
   opacity: 0.45;
   cursor: var(--cursor-default, default);
 }
@@ -227,6 +231,7 @@
 .catalogue-installed,
 .main-menu__map-card,
 .campaign-screen__side,
+.ranking-panel,
 .main-menu__lobby-side {
   border: 1px solid var(--bronze-lo);
   border-radius: 4px;

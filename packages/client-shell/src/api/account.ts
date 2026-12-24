@@ -49,6 +49,7 @@ export class PlayerAccount {
   /** Undefined until the server said who is signed in. */
   private known: Account | null | undefined;
   private asking: Promise<ApiResult<Account | null>> | null = null;
+  private offered: AuthFeatures | null = null;
 
   constructor(private readonly deps: PlayerAccountDeps) {
     this.client = deps.client;
@@ -92,8 +93,9 @@ export class PlayerAccount {
     return asked.error.error === 'signedOut' ? { ok: true, value: null } : asked;
   }
 
-  /** The ways in this server offers and this page can use. */
-  async features(): Promise<ApiResult<AuthFeatures>> {
+  /** The ways in this server offers and this page can use, asked once unless `fresh`. */
+  async features(fresh = false): Promise<ApiResult<AuthFeatures>> {
+    if (this.offered !== null && !fresh) return { ok: true, value: this.offered };
     const asked = await this.client.call({
       method: 'GET',
       path: '/v1/auth/features',
@@ -103,7 +105,8 @@ export class PlayerAccount {
     if (!asked.ok) return asked;
     const usable = (await this.deps.outside()) !== null;
     const { google, discord } = asked.value;
-    return { ok: true, value: { ...asked.value, google: google && usable, discord: discord && usable } };
+    this.offered = { ...asked.value, google: google && usable, discord: discord && usable };
+    return { ok: true, value: this.offered };
   }
 
   register(typed: Typed<RegisterRequest>): Promise<AccountResult<NewCodeAnswer>> {
