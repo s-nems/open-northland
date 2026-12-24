@@ -451,6 +451,8 @@ describe('workforce - the top-tier joineries’ roles', () => {
   const ABOVE_FAR_BAY = { x: 44, y: 46 };
   /** Wood in the headquarters for every yard bill a test runs. */
   const YARD_WOOD = 40;
+  /** Long enough for a tuned crew to reach its vehicle and open the yard. */
+  const YARD_OPENS_BY_TICKS = 400;
   /** Well past the crew's walk, the bill's fetch and the hammering. */
   const LAUNCH_BUDGET_TICKS = 6000;
 
@@ -484,6 +486,7 @@ describe('workforce - the top-tier joineries’ roles', () => {
     const supply = SeatSupply.of(sim.world, ctx, SEAT, ownedBuildings(sim.world, SEAT), DEFAULT_BUILD_ORDER);
     const byWorkplace = new Map<Entity, (readonly number[])[]>();
     for (const c of tuneCraftCounters(sim.world, ctx, SEAT, supply, AI_PROFILES.hard)) {
+      if (c.kind === 'demolish') sim.enqueueSetup(c);
       if (c.kind !== 'setProductionGoods') continue;
       const workplace = sim.world.get(c.entity, JobAssignment).workplace;
       byWorkplace.set(workplace, [...(byWorkplace.get(workplace) ?? []), c.goods]);
@@ -556,6 +559,21 @@ describe('workforce - the top-tier joineries’ roles', () => {
     if (sunk === undefined) throw new Error('setup: a ship');
     removeVehicle(sim.world, fleetCtx(sim), sunk, 'script');
     expect(tuned(sim)).toEqual(new Map([[joinery, all(SHIP_GOOD)]]));
+  });
+
+  it('tears down the yard of a ship no crew in its reach works any more, and no other', () => {
+    const { sim } = crewedJoineries(seaMap({ bay: FAR_BAY }), [BY_BARRACKS, ABOVE_FAR_BAY]);
+    const yards = (house: number) =>
+      ownedBuildings(sim.world, SEAT).filter((e) => sim.world.get(e, Building).buildingType === house);
+    tuned(sim);
+    for (let i = 0; i < YARD_OPENS_BY_TICKS && yards(CATAPULT_HOUSE_TYPE).length === 0; i++) sim.step();
+    expect(yards(SHIP_HOUSE_TYPE)).toHaveLength(1);
+    expect(yards(CATAPULT_HOUSE_TYPE)).toHaveLength(1);
+    const target = landingFleetShips(sim.world, fleetCtx(sim), SEAT, AI_PROFILES.hard);
+    for (let i = 0; i < target; i++) fleetShip(sim, i);
+    tuned(sim);
+    expect(yards(SHIP_HOUSE_TYPE)).toEqual([]);
+    expect(yards(CATAPULT_HOUSE_TYPE)).toHaveLength(1);
   });
 
   it('turns the ship crew to the trade ship its colony owes, and back once the colony holds one', () => {
