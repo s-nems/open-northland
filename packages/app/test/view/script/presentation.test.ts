@@ -60,6 +60,7 @@ function harness(
   showBriefings = true,
   keepPlayingAfterResult = () => false,
   goalProgress: readonly MatchGoalProgress[] = [],
+  quietBriefings?: ReadonlySet<number>,
 ) {
   const calls: string[] = [];
   const infoLines: (readonly MissionInfoRow[])[] = [];
@@ -128,6 +129,7 @@ function harness(
       calls.push(`music:${viewer}:${choices.map((each) => `${each.seat}=${each.music.kind}`).join()}`),
     musicOnce: (music) => calls.push(`once:${music.kind}`),
     showBriefings,
+    quietBriefings,
     keepPlayingAfterResult,
     toolPanel,
     controls: { select: (ids) => calls.push(`select:${[...ids].join()}`) },
@@ -287,6 +289,23 @@ describe('createScriptPresentation', () => {
       { kind: 'missionCutscene', mission: 2, page: 502, replay: false, seat: null },
     ]);
     expect(calls.filter((call) => call.startsWith('open:'))).toEqual(['open:501', 'open:502']);
+  });
+
+  it('leaves the pages of quiet missions to the book, and opens the later ones', () => {
+    const { calls, presentation } = harness(
+      [],
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      new Set([0]),
+    );
+    presentation.onEvents([
+      { kind: 'missionCutscene', mission: 0, page: 500, replay: true, seat: null },
+      { kind: 'missionCutscene', mission: 4, page: 501, replay: false, seat: null },
+    ]);
+    expect(calls.filter((call) => call.startsWith('open:'))).toEqual(['open:501']);
   });
 
   it('re-reads the lines at once when the watched seat changes, and shows none for no seat', async () => {

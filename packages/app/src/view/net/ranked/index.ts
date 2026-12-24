@@ -1,0 +1,245 @@
+import type { UiCue } from '@open-northland/audio';
+import { formatMessage, messages } from '@open-northland/i18n';
+import type { ClockState, RankedSession } from '@open-northland/net-client';
+import { RANKED_PAUSES } from '@open-northland/net-protocol';
+import type { MatchOutcome } from '@open-northland/sim';
+import type { SystemConfirmCopy } from '@open-northland/ui/confirm';
+import { type CentreNotice, createCentreNotice } from '../../../hud/dom/centre-notice.js';
+import type { LinkLostWait } from '../../../hud/dom/network/link-lost-screen.js';
+import { type BannerContent, createRankedBanner, holdBanner } from '../../../hud/dom/ranked/banner.js';
+import {
+  type RankedResultDeps,
+  type RankedResultSource,
+  rankedResultSource,
+} from '../../../hud/dom/ranked/result.js';
+import type { WayOut } from '../../../hud/dom/system/menu.js';
+import {
+  exitQuestion,
+  isolated,
+  ordersWait,
+  type RankedHold,
+  rankedExit,
+  rankedHold,
+  rankedOutcome,
+  rankedRematch,
+  rankedResult,
+  shortTime,
+} from '../../../hud/ranked/model.js';
+import { presetAtOrBelow, type RunningGameSpeed } from '../../../hud/tool-panel/game-speed.js';
+import type { SpeedChange } from '../../../hud/tool-panel/speed-control.js';
+
+const MS_PER_SECOND = 1000;
+/** How long a short notice stands in the middle of the screen. */
+const NOTICE_MS = 3500;
+/** A refused order says why at most this often. */
+const REFUSAL_EVERY_MS = 4000;
+/** A world a few ticks behind reaches the end the relay already named; the result waits this long for it. */
+const WORLD_END_WAIT_MS = 3000;
+/** How often the times on screen are read again. */
+const REDRAW_MS = 200;
+
+/** A relayed session's ranked match, as the running game plays it. */
+export interface RankedMatchSource extends Omit<RankedResultDeps, 'watchReplay'> {
+  readonly clock: () => ClockState | null;
+  /** Ticks this world still has to play to reach the relay's clock. */
+  readonly behindTicks: () => number;
+  /** The speed the match runs at. */
+  readonly speed: number;
+  readonly resume: () => void;
+  readonly resign: () => void;
+  readonly claimWin: () => void;
+  readonly keepWaiting: () => void;
+  /** Leaves the room and the game, whose view is gone, for the staged replay of a match on `mapId`. */
+  readonly playReplay: (mapId: string) => void;
+}
+
+export interface RankedMatchDeps {
+  readonly source: RankedMatchSource;
+  readonly plane: HTMLElement;
+  readonly cue: (cue: UiCue) => void;
+  /** Whether the relay is heard, and whether this world reached the match's end. */
+  readonly linkLost: () => boolean;
+  readonly worldEnded: () => boolean;
+  readonly watchReplay: () => Promise<string | null>;
+  readonly toMenu: () => void;
+  /** The match is over: shows its result. */
+  readonly onDecided: (outcome: MatchOutcome) => void;
+  /** Whether the result stands open, and what shows it again. */
+  readonly resultOpen: () => boolean;
+  readonly showResult: () => void;
+  readonly setPauseNote: (note: string) => void;
+}
+
+/** The rules of a ranked match over the running game: what holds it up, what may be pressed, what leaving
+ *  costs and how it ended. */
+export interface RankedMatch {
+  readonly fixedSpeed: { readonly running: RunningGameSpeed; readonly title: string };
+  readonly result: RankedResultSource;
+  readonly wayOut: WayOut;
+  ordersWait(): boolean;
+  /** {@link ordersWait}, having told the player so when it does. */
+  refusesOrder(): boolean;
+  refusesSpeed(change: SpeedChange): boolean;
+  linkLostWait(): LinkLostWait;
+  decided(): boolean;
+  /** How the match ended for a seat where the ranking knows it, whatever this world came to. */
+  outcomeOf(seat: number): MatchOutcome | null;
+  /** Once a frame. */
+  frame(): void;
+  dispose(): void;
+}
+
+export function mountRankedMatch(deps: RankedMatchDeps): RankedMatch {
+  const { source, cue } = deps;
+  const copy = messages().rankedGame;
+  const { session, now } = source;
+  const banner = createRankedBanner(deps.plane);
+  const notice: CentreNotice = createCentreNotice(deps.plane, NOTICE_MS);
+  const act = (run: () => void) => (): void => {
+    cue('confirm');
+    run();
+  };
+  const actions = {
+    resume: act(source.resume),
+    takeWin: act(source.claimWin),
+    keepWaiting: act(source.keepWaiting),
+    showResult: act(deps.showResult),
+  };
+  const hold = (): RankedHold | null => rankedHold(session(), source.clock(), now(), source.behindTicks());
+  const decided = (): boolean => session().decided !== null;
+  let refusedAt = Number.NEGATIVE_INFINITY;
+  let resigned = false;
+  let shownResult = false;
+  let decidedAt: number | null = null;
+  /** The match waited for this client, whose return is still to be told. */
+  let wasAway = false;
+  let drawn: {
+    readonly session: RankedSession;
+    readonly clock: ClockState | null;
+    readonly at: number;
+  } | null = null;
+
+  const pauseNote = (): string => {
+    const left = session().self?.pausesLeft ?? RANKED_PAUSES;
+    return left === 0 ? copy.pause.none : formatMessage(copy.pause.left, { left, all: RANKED_PAUSES });
+  };
+  /** The way back to the result, and the opponent's wish, while the player looks at the map. */
+  const overBanner = (): BannerContent => {
+    const rematch = rankedRematch(session(), now());
+    const wanted = rematch.kind === 'open' ? rematch.wanted : null;
+    return {
+      key: `over:${wanted ?? ''}`,
+      title: copy.result.over,
+      detail: wanted === null ? null : formatMessage(copy.result.wanted, { nick: isolated(wanted) }),
+      seconds: null,
+      actions: [{ label: copy.result.show, primary: true, run: actions.showResult }],
+    };
+  };
+  const tellReturn = (): void => {
+    if (deps.linkLost() || session().ownAbsence !== null) {
+      wasAway = true;
+      return;
+    }
+    const { self } = session();
+    const held = hold()?.kind;
+    if (!wasAway || self === null || held === 'awaited' || held === 'behind') return;
+    wasAway = false;
+    const time = shortTime(Math.floor(self.awayLeftMs / MS_PER_SECOND));
+    notice.show({ title: copy.away.back, detail: formatMessage(copy.away.ownLeft, { time }) });
+  };
+  const settle = (): void => {
+    const { decided: end } = session();
+    if (shownResult || end === null) return;
+    const at = now();
+    decidedAt ??= at;
+    const played = end.reason === 'map' || end.reason === 'defeat';
+    if (played && !deps.worldEnded() && at - decidedAt < WORLD_END_WAIT_MS) return;
+    shownResult = true;
+    banner.show(null);
+    notice.show(null);
+    const verdict = rankedResult(session(), source.nick)?.verdict;
+    deps.onDecided(verdict === 'won' ? 'victory' : verdict === 'lost' ? 'defeat' : 'undecided');
+  };
+
+  return {
+    fixedSpeed: { running: presetAtOrBelow(source.speed), title: copy.pause.fixedSpeed },
+    result: rankedResultSource({ ...source, watchReplay: deps.watchReplay }),
+    wayOut: {
+      label: () => (decided() || resigned ? messages().hud.systemMenuDetails.leaveGame : copy.exit.action),
+      ask(): SystemConfirmCopy | null {
+        if (decided()) return null;
+        return {
+          title: copy.exit.title,
+          cancel: copy.exit.stay,
+          ...exitQuestion(rankedExit(session(), now())),
+        };
+      },
+      go() {
+        // Given up while the opponent is away, the match is still open: a second time leaves the room.
+        if (decided() || resigned) {
+          deps.toMenu();
+          return;
+        }
+        resigned = true;
+        source.resign();
+      },
+    },
+    ordersWait: () => ordersWait(hold()),
+    refusesOrder() {
+      if (!ordersWait(hold())) return false;
+      const at = now();
+      if (at - refusedAt >= REFUSAL_EVERY_MS) {
+        refusedAt = at;
+        notice.show({ title: copy.pause.ordersWait });
+      }
+      return true;
+    },
+    refusesSpeed(change) {
+      if (change === 'resume') return false;
+      const held = hold();
+      const refused =
+        change === 'speed' ||
+        decided() ||
+        (held?.kind === 'countdown' && held.cause === 'start') ||
+        session().self?.pausesLeft === 0;
+      if (refused) {
+        cue('fail');
+        if (change === 'pause' && session().self?.pausesLeft === 0 && !decided())
+          notice.show({ title: copy.pause.none });
+      }
+      return refused;
+    },
+    linkLostWait() {
+      const { self, earlyExitUntil } = session();
+      const early = earlyExitUntil !== null && earlyExitUntil > now();
+      return {
+        waitMs: self?.awayLeftMs ?? 0,
+        running: early ? copy.away.lostEarly : copy.away.lostWin,
+        over: early ? copy.away.lostEarly : copy.away.lostOver,
+      };
+    },
+    decided,
+    outcomeOf: (seat) => rankedOutcome(session(), seat),
+    frame() {
+      const at = now();
+      const heard = session();
+      const clock = source.clock();
+      if (drawn !== null && drawn.session === heard && drawn.clock === clock && at - drawn.at < REDRAW_MS)
+        return;
+      drawn = { session: heard, clock, at };
+      settle();
+      if (decided()) {
+        banner.show(shownResult && !deps.resultOpen() ? overBanner() : null);
+        return;
+      }
+      tellReturn();
+      const held = hold();
+      banner.show(held === null ? null : holdBanner(held, actions));
+      deps.setPauseNote(pauseNote());
+    },
+    dispose() {
+      banner.dispose();
+      notice.dispose();
+    },
+  };
+}

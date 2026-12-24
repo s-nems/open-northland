@@ -52,6 +52,8 @@ export interface ScriptPresentationDeps {
   readonly missionTrace?: boolean;
   /** False suppresses automatic briefing windows; the host still records their chapters. */
   readonly showBriefings?: boolean;
+  /** Missions whose page waits in the book instead of opening it. */
+  readonly quietBriefings?: ReadonlySet<number> | undefined;
   /** Whose info lines the panel shows, read on every refresh; null shows the lines every seat shares. */
   readonly seat: () => number | null;
   readonly toolPanel: GameToolPanelHandle;
@@ -192,7 +194,8 @@ export function createScriptPresentation(deps: ScriptPresentationDeps): ScriptPr
             // As a notice: a seat reads its own pages and every seat's, a viewer of no seat every seat's.
             const seat = deps.seat();
             const addressed = seat === null || event.seat === null || event.seat === seat;
-            if (addressed && deps.showBriefings !== false) toolPanel.controller.openMission(event.page);
+            const opens = deps.showBriefings !== false && deps.quietBriefings?.has(event.mission) !== true;
+            if (addressed && opens) toolPanel.controller.openMission(event.page);
             break;
           }
           case 'missionCamera':

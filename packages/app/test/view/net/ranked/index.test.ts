@@ -1,0 +1,140 @@
+// @vitest-environment jsdom
+import type { ClockState, RankedSession } from '@open-northland/net-client';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { mountRankedMatch, type RankedMatchSource } from '../../../../src/view/net/ranked/index.js';
+import { rankedPlayer, rankedSession } from '../../../hud/ranked/session.js';
+
+afterEach(() => document.body.replaceChildren());
+
+function match(session: RankedSession = rankedSession()) {
+  const at = {
+    now: 10_000,
+    session,
+    clock: { kind: 'clock', tick: 9, speed: 3, paused: false, by: null, governed: null } as ClockState,
+    linkLost: false,
+    worldEnded: false,
+    behindTicks: 0,
+  };
+  const none = vi.fn();
+  const source: RankedMatchSource = {
+    nick: 'Ania',
+    session: () => at.session,
+    clock: () => at.clock,
+    behindTicks: () => at.behindTicks,
+    now: () => at.now,
+    speed: 3,
+    chat: () => [],
+    say: none,
+    rematch: { ask: async () => null, withdraw: none },
+    openRanking: none,
+    openProfile: none,
+    openMatch: none,
+    resume: none,
+    resign: vi.fn(),
+    claimWin: none,
+    keepWaiting: none,
+    playReplay: none,
+  };
+  const heard = { cue: vi.fn(), toMenu: vi.fn(), decided: vi.fn() };
+  const ranked = mountRankedMatch({
+    source,
+    plane: document.body,
+    cue: heard.cue,
+    linkLost: () => at.linkLost,
+    worldEnded: () => at.worldEnded,
+    watchReplay: async () => null,
+    toMenu: heard.toMenu,
+    onDecided: heard.decided,
+    resultOpen: () => false,
+    showResult: none,
+    setPauseNote: none,
+  });
+  const frame = (ms = 1000) => {
+    at.now += ms;
+    ranked.frame();
+  };
+  const notices = () => document.querySelectorAll('.on-centre-notice').length;
+  return { at, ranked, source, heard, frame, notices };
+}
+
+describe('a ranked match in the running game', () => {
+  it('refuses orders while it is paused, and says so only now and then', () => {
+    const { at, ranked, notices } = match();
+    expect([ranked.refusesOrder(), notices()]).toEqual([false, 0]);
+    at.clock = { ...at.clock, paused: true };
+    expect([ranked.refusesOrder(), notices()]).toEqual([true, 1]);
+    const first = document.querySelector('.on-centre-notice');
+    expect(ranked.refusesOrder()).toBe(true);
+    expect(document.querySelector('.on-centre-notice')).toBe(first);
+    at.now += 60_000;
+    ranked.refusesOrder();
+    expect(document.querySelector('.on-centre-notice')).not.toBe(first);
+  });
+
+  it('keeps its speed, lets anybody resume, and pauses while a pause is left', () => {
+    const { at, ranked } = match();
+    expect(['speed', 'resume', 'pause'].map((change) => ranked.refusesSpeed(change as 'pause'))).toEqual([
+      true,
+      false,
+      false,
+    ]);
+    at.session = rankedSession(
+      {},
+      { players: [rankedPlayer('Ania', { pausesLeft: 0 }), rankedPlayer('Bjorn')] },
+    );
+    expect([ranked.refusesSpeed('pause'), ranked.refusesSpeed('resume')]).toEqual([true, false]);
+  });
+
+  it('resigns on the way out, and leaves without a question once the match is decided', () => {
+    const { at, ranked, source, heard } = match();
+    expect(ranked.wayOut.ask()?.message).toContain('16');
+    ranked.wayOut.go();
+    expect([source.resign, heard.toMenu].map((run) => vi.mocked(run).mock.calls.length)).toEqual([1, 0]);
+    at.session = rankedSession({ decided: { matchId: 'm1', winner: 'Bjorn', reason: 'resigned' } });
+    expect(ranked.wayOut.ask()).toBeNull();
+    ranked.wayOut.go();
+    expect(heard.toMenu).toHaveBeenCalled();
+  });
+
+  it('shows the result once: at once after a resignation, after the world’s end in a match played out', () => {
+    const resigned = match(rankedSession({ decided: { matchId: 'm1', winner: 'Ania', reason: 'resigned' } }));
+    resigned.frame();
+    resigned.frame();
+    expect(resigned.heard.decided.mock.calls).toEqual([['victory']]);
+
+    const played = match(rankedSession({ decided: { matchId: 'm1', winner: 'Bjorn', reason: 'map' } }));
+    played.frame();
+    expect(played.heard.decided).not.toHaveBeenCalled();
+    played.at.worldEnded = true;
+    played.frame();
+    expect(played.heard.decided.mock.calls).toEqual([['defeat']]);
+  });
+
+  it('shows the result of a world that never reaches the end the relay told', () => {
+    const { frame, heard } = match(
+      rankedSession({ decided: { matchId: 'm1', winner: 'Bjorn', reason: 'map' } }),
+    );
+    frame();
+    frame(60_000);
+    expect(heard.decided).toHaveBeenCalled();
+  });
+
+  it('tells a player back in the present how long the match would wait for another absence', () => {
+    const { at, frame, notices } = match();
+    frame();
+    expect(notices()).toBe(0);
+    at.linkLost = true;
+    frame();
+    at.linkLost = false;
+    at.behindTicks = 5000;
+    frame();
+    expect(notices()).toBe(0);
+    at.behindTicks = 0;
+    at.session = rankedSession(
+      {},
+      { players: [rankedPlayer('Ania', { awayLeftMs: 23_400 }), rankedPlayer('Bjorn')] },
+    );
+    frame();
+    expect(document.querySelector('.on-centre-notice')?.textContent).toContain('0:23');
+  });
+});

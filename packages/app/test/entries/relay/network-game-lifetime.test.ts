@@ -2,19 +2,27 @@
 
 import { messages } from '@open-northland/i18n';
 import { type GameSession, NO_RULE_OVERRIDES } from '@open-northland/lockstep';
+import type { RankedSession } from '@open-northland/net-client';
 import type { ServerMessage } from '@open-northland/net-protocol';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { FailureSource, HostedRelayedWorld, NetWorldPort } from '../../../src/net/connection.js';
 import type { NetworkHandover } from '../../../src/net/handover.js';
 import * as startRoster from '../../../src/view/net/start-roster.js';
 import type { SavedView } from '../../../src/view/runtime/save-load/view-state.js';
+import { rankedSession } from '../../hud/ranked/session.js';
 import { swapToEntry } from '../../support/swap-to-entry.js';
 
 const mocks = vi.hoisted(() => ({
   assemble: vi.fn(),
   present: vi.fn(),
   mountHud: vi.fn(),
+  returnToRoom: vi.fn(async (_connection: unknown, _teardown: () => void) => undefined),
+  showResult: vi.fn(),
 }));
+// The handles here are bare ids, which carry no title to read.
+vi.mock('../../../src/entries/main-menu/network/model.js', () => ({ worldTitle: () => 'Forest' }));
+vi.mock('../../../src/net/room-return.js', () => ({ returnToRoom: mocks.returnToRoom }));
+vi.mock('../../../src/entries/relay/ranked-result.js', () => ({ showRankedResult: mocks.showResult }));
 vi.mock('../../../src/launch.js', async () => ({
   swapToEntry: (await import('../../support/swap-to-entry.js')).swapToEntry,
 }));
@@ -94,16 +102,23 @@ const ROOM_ID = 'room1';
 const RESTORED_TICK = 40;
 
 /** A relayed game whose world is assembled and presented behind the loading card. */
-function presentedGame() {
+function presentedGame(ranked?: RankedSession) {
   const client: {
     nick: string;
-    room: null;
+    room: unknown;
+    ranked: RankedSession | undefined;
+    chat: readonly unknown[];
     session: GameSession;
     clockState: unknown;
     waitingFor: readonly unknown[];
   } = {
     nick: 'Ania',
-    room: null,
+    room:
+      ranked === undefined
+        ? null
+        : { id: ROOM_ID, ranked: ranked.room, settings: { speed: 3 }, seats: [], members: [] },
+    ranked,
+    chat: [],
     session,
     clockState: null,
     waitingFor: [],
@@ -132,7 +147,8 @@ function presentedGame() {
     app: { destroy: vi.fn() },
     renderer: { dispose: vi.fn() },
     loaded: {},
-    hosted: { worker },
+    hosted: { worker, host: {} },
+    texts: null,
   });
   mocks.mountHud.mockReturnValue({ link: vi.fn(), observe: vi.fn(), dispose: vi.fn() });
   mocks.present.mockImplementation(
@@ -371,5 +387,39 @@ describe('control groups across a relayed rebuild', () => {
     await reloaded.restore();
     const plan = mocks.assemble.mock.calls.at(-1)?.[2] as { stagedSave: { header: { view: unknown } } };
     expect(plan.stagedSave.header.view).not.toEqual(GROUPS);
+  });
+});
+
+describe('a ranked match over', () => {
+  const decided = rankedSession(
+    { decided: { matchId: 'm1', winner: 'Ania', reason: 'left' } },
+    { phase: 'decided' },
+  );
+
+  it('keeps its result on screen when the room and the link go', async () => {
+    const game = presentedGame(rankedSession());
+    await game.start();
+    game.client.ranked = decided;
+    game.relay({ kind: 'left' });
+    game.link('closed');
+    game.fail('room', new Error('refused'));
+    expect(game.dispose).not.toHaveBeenCalled();
+  });
+
+  it('takes the player into the room of the rematch without ending the link', async () => {
+    const game = presentedGame(decided);
+    await game.start();
+    game.relay({ kind: 'room', room: { id: 'room2' } } as ServerMessage);
+    expect(mocks.returnToRoom).toHaveBeenCalledOnce();
+    mocks.returnToRoom.mock.calls[0]?.[1]();
+    expect(game.dispose).not.toHaveBeenCalled();
+  });
+
+  it('shows the result alone when the match was decided before its world stood', async () => {
+    const game = presentedGame(rankedSession());
+    await game.show();
+    game.relay({ kind: 'rankedDecided', winner: null, reason: 'aborted', matchId: 'm1' });
+    expect(mocks.showResult).toHaveBeenCalledOnce();
+    expect(game.dispose).not.toHaveBeenCalled();
   });
 });

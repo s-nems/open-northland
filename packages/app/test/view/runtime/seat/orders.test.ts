@@ -12,7 +12,9 @@ const march: PlayerCommand = {
 };
 const playOn = { kind: 'continueMatch', player: SEAT } as const;
 
-function ordersOf(over: { sharedClock?: boolean; replayPlayback?: boolean } = {}) {
+function ordersOf(
+  over: { sharedClock?: boolean; replayPlayback?: boolean; refusesOrder?: () => boolean } = {},
+) {
   let refused = false;
   const submitted: unknown[] = [];
   const heard: unknown[] = [];
@@ -40,6 +42,12 @@ it("submits an order as the seat's own and lets the ordered answer", () => {
 it('sounds the refusal of a seat that may give no orders, submitting nothing', () => {
   const { orders, submitted, heard, refuse } = ordersOf();
   refuse();
+  orders.player(march);
+  expect([submitted, heard]).toEqual([[], ['fail']]);
+});
+
+it('submits nothing while the session takes no orders', () => {
+  const { orders, submitted, heard } = ordersOf({ refusesOrder: () => true });
   orders.player(march);
   expect([submitted, heard]).toEqual([[], ['fail']]);
 });

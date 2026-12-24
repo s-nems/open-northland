@@ -121,7 +121,7 @@ function relayPlayerRows(facts: RelayRoomFacts): readonly NetPlayerRow[] {
       behindTicks: member.behindTicks,
       loadingPercent: member.loading,
       vote:
-        wait === undefined
+        wait === undefined || room.ranked !== undefined
           ? null
           : {
               voteInSeconds: seconds,

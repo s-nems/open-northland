@@ -85,6 +85,7 @@ export function mountNetOverlays(deps: NetOverlaysDeps): NetOverlays {
 
   const followHold = (held: boolean): void => {
     const { controller } = deps;
+    if (source.ranked === true) return;
     if (!controller.networkOpen()) autoOpened = false;
     if (held === waiting) return;
     // Opening now would close the line under the player's keys and send the rest of the word to the game.

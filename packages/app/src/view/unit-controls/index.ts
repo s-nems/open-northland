@@ -99,11 +99,13 @@ export async function createUnitControls(opts: UnitControlsOptions): Promise<Uni
   opts = { ...opts, enqueue: (command) => pendingGroundOrders.submit(command, enqueue) };
   const { canvas } = opts;
   const readOnly = (): boolean => opts.ordersRefusal() !== null;
+  /** Whether an order goes nowhere, for good or for now, so nothing may show it as given. */
+  const noOrders = (): boolean => readOnly() || opts.ordersWait?.() === true;
   // The GUI click: a press that takes a selection or commands someone confirms, one that calls an armed
   // pick off fails. Original behavior: the confirming right click and a single selecting click play
   // `click_confirm`, a cancel plays `click_fail`, and a drag select or a click on empty ground plays
   // nothing.
-  const { cue, orderCue, deferGroundConfirmation } = createOrderFeedback(opts.onUiCue, readOnly);
+  const { cue, orderCue, deferGroundConfirmation } = createOrderFeedback(opts.onUiCue, noOrders);
   const selectionVoice = createSelectionVoice(opts.voices, cue);
   const isUnit = (id: number): boolean => {
     const entity = entityById(opts.snapshot(), id);
@@ -158,10 +160,10 @@ export async function createUnitControls(opts: UnitControlsOptions): Promise<Uni
   const orderMarkers = createOrderMarkers(() => performance.now());
   const targetFlashes = createTargetFlashes(() => performance.now());
   const markOrder: typeof orderMarkers.place = (node, kind) => {
-    if (!readOnly()) orderMarkers.place(node, kind);
+    if (!noOrders()) orderMarkers.place(node, kind);
   };
   const flashTarget: typeof targetFlashes.flash = (entity, tone) => {
-    if (!readOnly()) targetFlashes.flash(entity, tone);
+    if (!noOrders()) targetFlashes.flash(entity, tone);
   };
   const lostGoals = createLostGoals(nodeBounds(opts.mapSize).width);
   /** A gatherer's or a fisher's workplace pick also plants its flag, so the panel's one button serves
@@ -492,7 +494,7 @@ export async function createUnitControls(opts: UnitControlsOptions): Promise<Uni
     hit: RightClickHit,
     mods: ModifierState,
   ): PlanHint | null => {
-    if (readOnly()) return null;
+    if (noOrders()) return null;
     if (pickMode.isArmed())
       return pickHint(opts.snapshot(), pickMode.aimAt(clientX, clientY, dockLandingOf(mods), mods.shiftKey));
     if (selection.ids().size === 0) return null;

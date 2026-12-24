@@ -20,12 +20,14 @@ export function createSeatOrders(deps: {
   readonly sharedClock: boolean;
   readonly replayPlayback: boolean;
   readonly sound: Pick<SoundDriver, 'cue' | 'respond'> | null;
+  /** Whether the session takes no orders for now, having told the player. */
+  readonly refusesOrder?: (() => boolean) | undefined;
 }): SeatOrders {
   const { driver, seat, sound } = deps;
   const takesTrusted = !deps.sharedClock && !deps.replayPlayback;
   return {
     player(command) {
-      if (seat.readOnly()) {
+      if (seat.readOnly() || deps.refusesOrder?.() === true) {
         sound?.cue('fail');
         return;
       }

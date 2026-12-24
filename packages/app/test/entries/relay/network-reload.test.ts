@@ -61,6 +61,7 @@ vi.mock('@open-northland/content/lobby-identity', () => ({
   loadLobbyCompatibility: async () => OWN_REPORT,
 }));
 vi.mock('../../../src/entries/relay/network-game.js', () => ({ renderNetworkGame: vi.fn() }));
+vi.mock('../../../src/entries/relay/ranked-result.js', () => ({ showRankedResult: vi.fn() }));
 vi.mock('../../../src/launch.js', async () => ({
   swapToEntry: (await import('../../support/swap-to-entry.js')).swapToEntry,
 }));
@@ -72,6 +73,7 @@ vi.mock('../../../src/entries/relay/seat-surrender.js', async (importOriginal) =
 
 import { renderNetworkGame } from '../../../src/entries/relay/network-game.js';
 import { renderNetworkReload } from '../../../src/entries/relay/network-reload.js';
+import { showRankedResult } from '../../../src/entries/relay/ranked-result.js';
 
 /** The session-storage entry holding this room's control groups across a reload. */
 const KEPT_VIEW_KEY = `open-northland.relay-view:ws://relay.test/#${ROOM_ID}`;
@@ -215,4 +217,11 @@ it('says the room handed the seat over when this tab loaded too long, though the
   expect(document.body.textContent).toContain(messages().net.youTimedOut.computer);
   expect(document.body.textContent).not.toContain(messages().net.roomEnded);
   expect(buttonLabels()).toEqual([messages().hud.returnToMenu]);
+});
+
+it('shows the result of a ranked match decided while the page was away, over the same link', () => {
+  renderNetworkReload({} as HTMLCanvasElement, params());
+  relay({ kind: 'rankedDecided', winner: 'Bartek', reason: 'absent', matchId: 'm1' });
+  expect(showRankedResult).toHaveBeenCalledOnce();
+  expect(fake.dispose).not.toHaveBeenCalled();
 });

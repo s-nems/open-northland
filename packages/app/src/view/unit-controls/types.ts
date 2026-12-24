@@ -126,6 +126,9 @@ export interface UnitControlsOptions {
   /** Why the session drops every command `enqueue` takes (a defeated seat's, a spectator's), as the
    *  controls say it; null while it issues them. */
   readonly ordersRefusal: () => string | null;
+  /** The session takes no orders for now, as while a ranked match is paused; unlike `ordersRefusal` it shows the
+   *  player nothing a seat may not know. */
+  readonly ordersWait?: (() => boolean) | undefined;
   /** The map's mission script; an observer's chest label reads from it what opening a chest fires. */
   readonly missions?: MissionScript;
   /** The map's own string by id, for the names a map gives its settlers. */

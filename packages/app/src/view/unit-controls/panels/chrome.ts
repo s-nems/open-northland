@@ -161,7 +161,7 @@ export async function createUnitChrome(
   const pendingTrade = createPendingTradeMarks();
   const enqueue = (command: PlayerCommand): boolean => {
     opts.enqueue(command);
-    if (opts.ordersRefusal() !== null) return false;
+    if (opts.ordersRefusal() !== null || opts.ordersWait?.() === true) return false;
     const tick = opts.snapshot().tick;
     pendingTrade.record(command, tick);
     panel.commanded(tick);

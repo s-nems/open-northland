@@ -27,9 +27,14 @@ export interface StartWait {
   end(): void;
 }
 
-/** Keep the room roster through this client's boot, then until the seated players can start. */
-export function createStartWait(client: StartClient): StartWait {
-  let roster: StartRoster | null = mountStartRoster();
+/** Keep the room roster through this client's boot, then until the seated players can start. `countingDown`
+ *  says a room whose clock still stands already counts to its start, over the uncovered world. */
+export function createStartWait(
+  client: StartClient,
+  mounted: StartRoster = mountStartRoster(),
+  countingDown: () => boolean = () => false,
+): StartWait {
+  let roster: StartRoster | null = mounted;
   let waits: (() => void)[] = [];
   let ownProgress: number | null = null;
   let ownReady = false;
@@ -37,7 +42,8 @@ export function createStartWait(client: StartClient): StartWait {
   let reconnecting = false;
 
   const started = (): boolean =>
-    client.clockState !== null && !client.waitingFor.some((member) => member.reason === 'loading');
+    (client.clockState !== null || countingDown()) &&
+    !client.waitingFor.some((member) => member.reason === 'loading');
   const render = (): void => {
     if (roster === null) return;
     const rows = startRosterRows({

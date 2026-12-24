@@ -29,15 +29,21 @@ import {
   relayFailureText,
   worldFailureTitle,
 } from '../../net/relay-reason.js';
+import { returnToRoom } from '../../net/room-return.js';
 import { networkSaveSession } from '../../net/save-session.js';
 import type { NetSignalSource } from '../../view/map-ping/pings.js';
 import type { NetReadout } from '../../view/net/readout.js';
 import { mountResyncPlaque, type ResyncPlaque } from '../../view/net/resync-plaque.js';
 import type { GameViewHandle } from '../../view/runtime/game-view.js';
+import { worldTitle } from '../main-menu/network/model.js';
 import { type AssembledMapWorld, assembleMapWorld, presentMapWorld, type RestoredSave } from '../map/boot.js';
+import { duelGoalText } from './duel-goal-text.js';
 import { keptView } from './kept-view.js';
 import { mountHaltNotice } from './menu-notice.js';
 import { mountNetHud, type NetHud } from './net-hud.js';
+import { rankedMatchSource } from './ranked-match.js';
+import { showRankedResult } from './ranked-result.js';
+import { createRankedStart } from './ranked-start.js';
 import {
   hostRelayedWorld,
   type RelayedMapWorld,
@@ -59,6 +65,7 @@ export function renderNetworkGame(
 ): void {
   const { connection, map, initialSave } = handover;
   const { client } = connection;
+  const ranked = client.room?.ranked !== undefined;
   const copy = messages().net;
   const scope = new AbortController();
   bindDisplayMode(params, undefined, scope.signal);
@@ -105,6 +112,7 @@ export function renderNetworkGame(
 
   // The view mounts before the HUD's model exists; until then the panel and its status line stay empty.
   const netPanel: NetPanelSource = {
+    ranked,
     model: () => hud?.model() ?? null,
     kick: (seat, yes) => client.kick(seat, yes),
     say: (text) => client.say(text),
@@ -141,15 +149,18 @@ export function renderNetworkGame(
     if (assembled !== null && presentingWorld !== assembled) release(assembled);
     assembled = null;
   }
-  /** `leave` gives the seat up; without it the relay keeps the seat for a reconnect. */
-  function dispose(leave: boolean): void {
+  /** Ends the game. `leave` gives the seat up, `keep` leaves its relay link to the next screen; without
+   *  either the relay keeps the seat for a reconnect. */
+  function dispose(link: 'leave' | 'hold' | 'keep'): void {
     if (closed) return;
     closed = true;
     revision++;
     scope.abort();
     startWait.end();
+    rankedStart?.dispose();
+    rankedMatch?.close();
     unsubscribe();
-    connection.dispose(leave);
+    if (link !== 'keep') connection.dispose(link === 'leave');
     // A world still presenting is released only once its presentation settles, which may be minutes
     // of program linking away. Its worker ends now, and the session's heartbeat would call that a stall.
     presentingWorld?.hosted.worker.dispose();
@@ -159,8 +170,11 @@ export function renderNetworkGame(
   }
   /** The player's own way out: the only one that gives the seat up. */
   function returnToMenu(): void {
-    void swapToEntry(menuSearch(), () => {
-      dispose(true);
+    leaveFor(menuSearch());
+  }
+  function leaveFor(search: string): void {
+    void swapToEntry(search, () => {
+      dispose('leave');
       kept?.set(null);
     }).catch((error: unknown) => fail(error));
   }
@@ -171,7 +185,7 @@ export function renderNetworkGame(
     if (closed) return;
     diag.warn('net', 'network game halted', { error: errorText(error) });
     const starting = startWait.pending;
-    dispose(false);
+    dispose('hold');
     // The game is over; closing the tab on the notice loses nothing.
     releaseDocument();
     mountHaltNotice(
@@ -184,7 +198,18 @@ export function renderNetworkGame(
       },
     );
   }
-  const startWait = createStartWait(client);
+  const rankedMatch = ranked ? rankedMatchSource(client, leaveFor) : null;
+  const rankedStart = ranked
+    ? createRankedStart(client, worldTitle({ kind: 'map', mapId: map.mapId }, new Map(), map))
+    : null;
+  const startWait = createStartWait(
+    client,
+    rankedStart?.roster,
+    () => ranked && client.ranked.countdown !== null,
+  );
+  /** Whether a decided match's result stands on screen, which outlives its room, its link and its
+   *  opponent. */
+  const resultStands = (): boolean => ranked && hud !== null && client.ranked.decided !== null;
   window.addEventListener(
     'pagehide',
     () => {
@@ -198,11 +223,13 @@ export function renderNetworkGame(
   const exit = roomExitObserver((reason) => fail(roomEndText(reason), null, false));
   const unsubscribe = connection.subscribe((event) => {
     if (event.kind === 'failure') {
+      if (event.what === 'room' && resultStands()) return;
       fail(event.error, worldFailureTitle(event.what, event.error), event.what !== 'room');
       return;
     }
     if (event.kind === 'link') {
       const { kind: _kind, atMs, ...report } = event;
+      if (event.state === 'closed' && resultStands()) return;
       // Without a HUD (loading, or a world being rebuilt) nothing would say the link is gone for good,
       // and the in-game screen's one way out is the menu: a seat the relay may still hold is offered
       // back by the halt notice instead.
@@ -212,6 +239,23 @@ export function renderNetworkGame(
       }
       startWait.link(event.state);
       hud?.link(report, atMs);
+      return;
+    }
+    if (ranked && event.message.kind === 'room' && event.message.room.id !== roomId) {
+      // Both asked for another match: the relay moved this client into its room.
+      void returnToRoom(connection, () => {
+        dispose('keep');
+        kept?.set(null);
+      }).catch((error: unknown) => fail(error));
+      return;
+    }
+    rankedStart?.observe(event.message);
+    if (event.message.kind === 'left' && resultStands()) return;
+    if (event.message.kind === 'rankedDecided' && hud === null) {
+      // The relay serves a decided match to nobody, so the world still loading never runs.
+      dispose('keep');
+      kept?.set(null);
+      showRankedResult(connection);
       return;
     }
     if (exit(event.message)) return;
@@ -361,6 +405,7 @@ export function renderNetworkGame(
     const mine = revision;
     if (closed || world === null || world.hosted.worker !== session) return;
     presentingWorld = world;
+    rankedStart?.setGoal(duelGoalText(world, client.session?.localSeat));
     // This adoption's session start, which keys and names the replay its recording writes.
     const sessionStartedAt = Date.now();
     presentation = presentMapWorld(world, {
@@ -384,6 +429,7 @@ export function renderNetworkGame(
         return startWait.untilStart(() => !closed && mine === revision);
       },
       onReturnToMenu: returnToMenu,
+      ...(rankedMatch === null ? {} : { ranked: rankedMatch }),
       onWatchAfterResult: () => client.claimSeat(null),
       playerNickOf: seatNicks.nickOf,
       seatedNickOf: (player) => seatedNick(client.room, player),

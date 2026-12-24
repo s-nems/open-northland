@@ -96,6 +96,8 @@ export interface MapRuntime {
   readonly networkSave?: GameViewDeps['networkSave'];
   readonly onReturnToMenu?: () => void;
   readonly onWatchAfterResult?: () => void;
+  /** Present for a ranked match. */
+  readonly ranked?: GameViewDeps['ranked'];
   /** Present for a relayed session and a playback of one: the nick of the person who played a seat. */
   readonly playerNickOf?: GameViewDeps['playerNickOf'];
   /** Present for a relayed session: the nick of the person sitting a seat now; for a playback of one, of
@@ -348,6 +350,7 @@ export async function presentMapWorld(
     ...(runtime.networkSave === undefined ? {} : { networkSave: runtime.networkSave }),
     ...(runtime.sharedClock !== undefined ? { sharedClock: runtime.sharedClock } : {}),
     ...(runtime.onWatchAfterResult === undefined ? {} : { onWatchAfterResult: runtime.onWatchAfterResult }),
+    ...(runtime.ranked === undefined ? {} : { ranked: runtime.ranked }),
     seatMaySurrender:
       runtime.sharedClock === true &&
       !isSpectator(session) &&

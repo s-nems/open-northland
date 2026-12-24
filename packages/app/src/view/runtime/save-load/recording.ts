@@ -28,6 +28,8 @@ export interface SessionRecording {
   readonly available: boolean;
   /** Record the session as it stands, under its auto name. */
   save(): Promise<SaveOutcome>;
+  /** The recording as last written; null before the first one. */
+  last(): Pick<ReplayCaptureFile, 'bytes' | 'mapId'> | null;
   /** Record the session as its world is left. Never rejects; a session that cannot answer in time is
    *  left without its last stretch. */
   onLeave(): Promise<void>;
@@ -49,9 +51,11 @@ export function createSessionRecording(deps: {
     return {
       available: false,
       save: () => Promise.resolve({ kind: 'failed' }),
+      last: () => null,
       onLeave: () => Promise.resolve(),
     };
   let startedAt = deps.startedAt;
+  let last: ReplayCaptureFile | null = null;
   const write = async (): Promise<SaveOutcome> => {
     try {
       startedAt ??= Date.now();
@@ -76,6 +80,7 @@ export function createSessionRecording(deps: {
         clientBuild: file.identity.clientBuild,
         gameVersion: file.identity.gameVersion,
       });
+      last = file;
       return { kind: 'saved' };
     } catch (err) {
       diag.warn('save', `writing the session replay failed: ${String(err)}`);
@@ -92,6 +97,7 @@ export function createSessionRecording(deps: {
   return {
     available: true,
     save,
+    last: () => last,
     async onLeave() {
       try {
         await answerWithin(save(), RECORD_ON_LEAVE_TIMEOUT_MS);
