@@ -280,7 +280,8 @@ export function renderNetworkGame(
       const seat = client.session?.localSeat ?? null;
       // The reference is a player's nick; a report names players by seat.
       const referenceSeat = client.room?.members.find((member) => member.nick === reference)?.seat ?? null;
-      reportProblem({ trigger: 'desync', facts: { tick, domains, referenceSeat, seat } });
+      // A ranked match goes on by itself in seconds, and a window over it would cost the player its start.
+      reportProblem({ trigger: 'desync', quiet: ranked, facts: { tick, domains, referenceSeat, seat } });
       // The frozen game says why, before the snapshot arrives and the loading card replaces it.
       showPlaque(desyncNotice(event.message.reference, event.message.tick).text);
     }

@@ -9,6 +9,8 @@ export interface Problem {
   /** Its error was reported already, under another thread: it may change what the dialog shows, but
    *  sends nothing. */
   readonly reported?: boolean;
+  /** The game goes on and the player is needed in it: no dialog, only the report sent by itself. */
+  readonly quiet?: boolean;
   /** Facts the report's `perf` carries, such as a freeze's length. */
   readonly facts?: Readonly<Record<string, unknown>>;
   /** A problem recorded apart from the current page's capture, by a previous page or the desktop

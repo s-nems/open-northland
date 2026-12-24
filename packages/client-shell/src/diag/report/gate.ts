@@ -52,7 +52,7 @@ export class ProblemGate {
     const hold = fresh && !automatic && dialogOpen && this.held.take(key);
     let show: Gate['show'] = 'none';
     if (problem.fatal === true) show = dialogOpen ? 'stopped' : 'dialog';
-    else if (!dialogOpen && !this.shown.has(key)) show = 'dialog';
+    else if (!dialogOpen && problem.quiet !== true && !this.shown.has(key)) show = 'dialog';
     if (show === 'dialog') this.shown.add(key);
     return { show, send, hold };
   }

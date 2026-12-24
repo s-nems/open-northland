@@ -27,6 +27,13 @@ describe('problem gate', () => {
     });
   });
 
+  it('sends a quiet problem without a dialog', () => {
+    const gate = new ProblemGate();
+    const quiet = { trigger: 'desync', quiet: true } as const;
+    expect(gate.decide(quiet, 'd', true, false)).toEqual({ show: 'none', send: true, hold: false });
+    expect(gate.decide(quiet, 'd', false, false)).toEqual({ show: 'none', send: false, hold: false });
+  });
+
   it('holds reports for the open dialog only with automatic sending off, within the same caps', () => {
     const gate = new ProblemGate();
     expect(gate.decide(error, 'a', false, false)).toEqual({ show: 'dialog', send: false, hold: false });
