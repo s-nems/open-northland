@@ -1,0 +1,199 @@
+import type {
+  HallChatLine,
+  OfficialRoom,
+  OfficialSyncAnswer,
+  OfficialSyncRequest,
+  RemoteRoom,
+} from '@open-northland/net-protocol';
+import { MAX_SYNC_CHAT_LINES } from '@open-northland/net-protocol';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import type { ApiAnswer } from '../../../src/host/ranked/api-client.js';
+import { SYNC_BUSY_MS, SYNC_IDLE_MS, Sync, UNREACHABLE_AFTER_MS } from '../../../src/host/ranked/sync.js';
+import { RANKED_SETTINGS } from '../../support/ranked-host.js';
+
+const TICKET_KEY = 'A'.repeat(43);
+/** How far the server's clock is ahead of the relay's. */
+const AHEAD_MS = 5000;
+
+const room = (id: string): OfficialRoom => ({
+  id,
+  name: 'Evening',
+  state: 'lobby',
+  members: ['Ania'],
+  seats: 2,
+  world: { kind: 'map', mapId: 'zatoka' },
+  locked: false,
+  playedMs: null,
+  ranked: { choice: { kind: 'random' }, mapId: null, rating: 1500, account: 'ania' },
+});
+const line = (text: string, relay?: string): HallChatLine => ({
+  from: 'Ania',
+  text,
+  at: 1,
+  ...(relay === undefined ? {} : { relay }),
+});
+
+describe('the sync with the accounts server', () => {
+  const relay = {
+    hallOccupied: false,
+    rooms: [] as OfficialRoom[],
+    rankedRooms: () => relay.rooms,
+    shown: [] as readonly RemoteRoom[],
+    showRemoteRooms: (rooms: readonly RemoteRoom[]) => {
+      relay.shown = rooms;
+    },
+    heard: [] as HallChatLine[],
+    hearHall: (lines: readonly HallChatLine[]) => {
+      relay.heard.push(...lines);
+    },
+  };
+  let requests: OfficialSyncRequest[];
+  let answer: OfficialSyncAnswer | null;
+  let sync: Sync;
+  let back: number;
+  let now: number;
+  const events: string[] = [];
+
+  beforeEach(() => {
+    Object.assign(relay, { hallOccupied: false, rooms: [], shown: [], heard: [] });
+    requests = [];
+    answer = {
+      settings: RANKED_SETTINGS,
+      season: { id: 1, name: 'First' },
+      ticketKey: TICKET_KEY,
+      rooms: [],
+      chat: [],
+      cursor: 'c1',
+    };
+    back = 0;
+    now = 0;
+    events.length = 0;
+    sync = new Sync({
+      api: {
+        ask: async <T>(_method: string, _path: string, body: object, parse: (body: unknown) => T) => {
+          requests.push(body as OfficialSyncRequest);
+          const failure: ApiAnswer<T> = { ok: false, remedy: 'later', reason: 'gone' };
+          return answer === null ? failure : { ok: true, body: parse(JSON.parse(JSON.stringify(answer))) };
+        },
+        onOwnClock: (time) => time - AHEAD_MS,
+      },
+      relayId: 'eu',
+      relay: () => relay,
+      live: () => ['m1'],
+      ticketKey: () => undefined,
+      back: () => back++,
+      log: (event) => events.push(event),
+    });
+  });
+
+  /** Let `ms` pass poll by poll, each exchange over before the next poll. */
+  const pass = async (ms: number, step = 1000): Promise<void> => {
+    for (let end = now + ms; now < end; ) {
+      now += step;
+      sync.poll(now);
+      await new Promise((resolve) => setImmediate(resolve));
+    }
+  };
+
+  it('keeps one settings object until something in them changes, closing by the relay’s own clock', async () => {
+    expect(sync.settings).toBeNull();
+    await pass(1000);
+    const { settings } = sync;
+    expect(settings).toEqual(RANKED_SETTINGS);
+    await pass(SYNC_IDLE_MS);
+    expect(requests.length).toBeGreaterThan(1);
+    expect(sync.settings).toBe(settings);
+    answer = answer && { ...answer, settings: { ...RANKED_SETTINGS, closesAt: 60_000 } };
+    await pass(SYNC_IDLE_MS);
+    expect(sync.settings?.closesAt).toBe(60_000 - AHEAD_MS);
+    answer = answer && { ...answer, season: null };
+    await pass(SYNC_IDLE_MS);
+    expect(sync.settings).toBeNull();
+  });
+
+  it('hurries while somebody is in the hall or the others do not know of a room', async () => {
+    await pass(1000);
+    await pass(SYNC_BUSY_MS * 2);
+    expect(requests).toHaveLength(1);
+    relay.hallOccupied = true;
+    await pass(SYNC_BUSY_MS);
+    expect(requests).toHaveLength(2);
+    relay.hallOccupied = false;
+    relay.rooms = [room('r1')];
+    await pass(SYNC_BUSY_MS);
+    expect(requests.at(-1)?.rooms).toEqual(relay.rooms);
+    const sent = requests.length;
+    await pass(SYNC_BUSY_MS * 2);
+    expect(requests).toHaveLength(sent);
+  });
+
+  it('closes ranked games once the server has been silent for a while, and opens them when it is back', async () => {
+    const remote = { relay: 'ap', url: 'wss://ap.example.org/', room: room('r2') };
+    answer = answer && { ...answer, rooms: [remote] };
+    const good = answer;
+    await pass(1000);
+    expect(sync.reachable).toBe(true);
+    expect(relay.shown).toEqual([remote]);
+    expect(back).toBe(1);
+    answer = null;
+    await pass(UNREACHABLE_AFTER_MS - 1000);
+    expect(sync.reachable).toBe(true);
+    await pass(1000);
+    expect(sync.reachable).toBe(false);
+    expect(relay.shown).toEqual([]);
+    answer = good;
+    await pass(SYNC_IDLE_MS);
+    expect(sync.reachable).toBe(true);
+    expect(back).toBe(2);
+    expect(events).toEqual([
+      'ranked settings',
+      'accounts server reached',
+      'accounts server silent',
+      'ranked games closed',
+      'accounts server reached',
+    ]);
+  });
+
+  it('brings every line said here once, those the server missed included', async () => {
+    relay.hallOccupied = true;
+    await pass(1000);
+    answer = null;
+    sync.said(line('one'));
+    await pass(SYNC_BUSY_MS);
+    expect(requests.at(-1)).toMatchObject({ seq: 0, cursor: 'c1', chat: [{ text: 'one' }], live: ['m1'] });
+    for (let i = 0; i < MAX_SYNC_CHAT_LINES; i++) sync.said(line(`${i}`));
+    answer = { settings: null, season: null, ticketKey: TICKET_KEY, rooms: [], chat: [], cursor: 'c2' };
+    await pass(SYNC_BUSY_MS);
+    expect(requests.at(-1)).toMatchObject({ seq: 0, chat: { length: MAX_SYNC_CHAT_LINES } });
+    await pass(SYNC_BUSY_MS);
+    expect(requests.at(-1)).toMatchObject({
+      seq: MAX_SYNC_CHAT_LINES,
+      cursor: 'c2',
+      chat: [{ text: `${MAX_SYNC_CHAT_LINES - 1}` }],
+    });
+  });
+
+  it('lets in the lines and rooms of the other relays, never its own', async () => {
+    answer = answer && {
+      ...answer,
+      rooms: ['eu', 'ap'].map((id) => ({ relay: id, url: 'wss://r.example.org/', room: room(id) })),
+      chat: [
+        { ...line('echo'), relay: 'eu' },
+        { ...line('hello'), relay: 'ap' },
+      ],
+    };
+    await pass(1000);
+    expect(relay.shown.map((remote) => remote.relay)).toEqual(['ap']);
+    expect(relay.heard).toEqual([line('hello', 'ap')]);
+  });
+
+  it('takes a fault of the relay’s for a failed exchange, and goes on', async () => {
+    vi.spyOn(relay, 'hearHall').mockImplementationOnce(() => {
+      throw new Error('hall fault');
+    });
+    await pass(1000);
+    expect(sync.reachable).toBe(false);
+    await pass(SYNC_IDLE_MS);
+    expect(sync.reachable).toBe(true);
+  });
+});
