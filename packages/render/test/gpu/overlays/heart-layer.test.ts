@@ -41,6 +41,44 @@ describe('LifeHeartLayer - the fill level is the life fraction', () => {
   });
 });
 
+describe('LifeHeartLayer - the empty part', () => {
+  /** WCAG relative luminance of a packed `0xRRGGBB`. */
+  function luminance(colour: number): number {
+    const linear = (shift: number): number => {
+      const c = ((colour >> shift) & 0xff) / 0xff;
+      return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+    };
+    return 0.2126 * linear(16) + 0.7152 * linear(8) + 0.0722 * linear(0);
+  }
+  function contrast(a: number, b: number): number {
+    const [low = 0, high = 0] = [luminance(a), luminance(b)].sort((x, y) => x - y);
+    return (high + 0.05) / (low + 0.05);
+  }
+  function fillColour(graphics: Container | undefined): number {
+    const [first] = (graphics as Graphics).context.instructions;
+    if (first?.action !== 'fill') throw new Error('no fill drawn');
+    return first.data.style.color;
+  }
+
+  /** Dark, mid and bright players; a dark one's shade toward black reaches a contrast of 2 at most. */
+  it.each([
+    ['blue', 0x2f62d8],
+    ['black', 0x2c2c2c],
+    ['navy', 0x172e73],
+    ['green', 0x2f9e33],
+    ['azure', 0x2e96e6],
+    ['grey', 0x9a9a9a],
+    ['yellow', 0xe6d33e],
+    ['white', 0xf5f5f5],
+  ])('stands apart from the filled part for the %s player', (_, colour) => {
+    const layer = new LifeHeartLayer();
+    layer.draw({ hearts: [heart(0.5, colour)] });
+    const [drained, fill] = (layer.container.children[0] as Container).children;
+    expect(fillColour(fill)).toBe(colour);
+    expect(contrast(fillColour(drained), colour)).toBeGreaterThan(2.4);
+  });
+});
+
 /** The shared mark anchor picks the estimate; these pin what the heart layer contributes to it - its own
  *  back height and float gap. */
 describe('LifeHeartLayer back anchoring', () => {
