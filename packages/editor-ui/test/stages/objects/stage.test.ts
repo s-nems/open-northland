@@ -84,6 +84,37 @@ describe('the Objects stage', () => {
     stage.dispose();
   });
 
+  it('scrolls the list to its top for another search alone', async () => {
+    const { stage } = await placingStage();
+    const list = stage.element.querySelector<HTMLElement>('.editor-objects__catalogue');
+    const field = stage.element.querySelector<HTMLInputElement>('.editor-objects__search input');
+    if (list === null || field === null) throw new Error('no catalogue');
+    const scrolled = 240;
+    const scroll = (): void => {
+      list.scrollTop = scrolled;
+      list.dispatchEvent(new Event('scroll'));
+    };
+    const type = (text: string): void => {
+      field.value = text;
+      field.dispatchEvent(new Event('input', { bubbles: true }));
+    };
+    // The chip of the chosen kind, whose tile is in view, leaves the list where it is.
+    const intoView = vi.spyOn(Element.prototype, 'scrollIntoView').mockImplementation(() => undefined);
+    chooseChip(stage.element, 'Zwierzęta');
+    scroll();
+    chooseChip(stage.element, 'Zwierzęta');
+    expect(list.scrollTop).toBe(scrolled);
+    type('j');
+    expect(list.scrollTop).toBe(0);
+    scroll();
+    type('j ');
+    expect(list.scrollTop).toBe(scrolled);
+    type('');
+    expect(list.scrollTop).toBe(scrolled);
+    intoView.mockRestore();
+    stage.dispose();
+  });
+
   it('counts the map by section and finds a section’s objects one by one, in reading order', async () => {
     const { stage, seen } = await openObjectsStage();
     const foot = stage.element.querySelector('.editor-objects__foot');

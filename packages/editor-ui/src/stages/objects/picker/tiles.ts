@@ -170,6 +170,8 @@ export function createCatalogueTiles<Entry>(
     for (const tile of [...inView, ...passed].slice(0, PICTURES_PER_FRAME)) {
       inView.delete(tile);
       passed.delete(tile);
+      // One out of the document draws when it shows again: a good's icon is laid into a connected frame.
+      if (!tile.isConnected) continue;
       observer.unobserve(tile);
       paint(tile);
     }
@@ -252,9 +254,12 @@ export function createCatalogueTiles<Entry>(
   /** Shows `room` more tiles now and the rest a few a frame. */
   const lay = (room: number): void => {
     grow(room);
-    const shown = groupsShown().map(({ view }) => view.element);
-    placeInOrder(list, shown);
-    for (const group of shown) group.hidden = false;
+    // The groups still without tiles take their places too: one moved later would take the keyboard from it.
+    placeInOrder(
+      list,
+      listed.map(({ view }) => view.element),
+    );
+    for (const { view, tiles } of listed) view.element.hidden = tiles.length === 0;
     roving.rest();
     const whole = listed.every(({ tiles, entries }) => tiles.length === entries.length);
     growing = whole ? null : requestAnimationFrame(() => lay(TILES_PER_FRAME));
@@ -321,6 +326,7 @@ export function createCatalogueTiles<Entry>(
         return [{ view: viewOf(`${repeat} ${named}`, heading), entries, tiles: [] }];
       });
       lay(Math.max(FIRST_TILES, scrolledPast));
+      if (growing !== null) window.setTimeout(markMore, 0);
       const showing = new Set(groupsShown().map(({ view }) => view));
       for (const { view } of before) if (!showing.has(view)) view.element.hidden = true;
       if (focused instanceof HTMLElement && list.contains(focused)) {

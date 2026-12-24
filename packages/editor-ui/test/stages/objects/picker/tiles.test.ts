@@ -106,6 +106,19 @@ describe('the tiles of the catalogue', () => {
     expect(shown()).toEqual(['b0', 'b1']);
   });
 
+  it('leaves the keyboard on its tile while the groups of the list before join it', () => {
+    show([{ heading: 'A', entries: entries('a', 5) }]);
+    show([
+      { heading: 'B', entries: entries('b', MANY) },
+      { heading: 'A', entries: entries('a', 5) },
+    ]);
+    tiles.focusFirst();
+    expect(document.activeElement?.textContent).toBe('b0');
+    runFrames();
+    expect(shown().at(-1)).toBe('a4');
+    expect(document.activeElement?.textContent).toBe('b0');
+  });
+
   it('is whole at once for a key that walks it, End reaching the last tile', () => {
     show([{ heading: null, entries: entries('a', MANY) }]);
     tiles.focusFirst();
