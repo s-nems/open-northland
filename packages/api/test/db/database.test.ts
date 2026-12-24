@@ -1,0 +1,82 @@
+import { mkdtemp, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { afterEach, describe, expect, it } from 'vitest';
+import { DATABASE_FILE, type Database, MEMORY_DATABASE, openDatabase } from '../../src/db/database.js';
+
+const NOTES = { name: 'notes', sql: 'CREATE TABLE notes (text TEXT NOT NULL) STRICT;' };
+const TAGS = { name: 'tags', sql: "CREATE TABLE tags (text TEXT) STRICT; INSERT INTO tags VALUES ('new');" };
+const BROKEN = { name: 'broken', sql: 'CREATE TABLE half (text TEXT) STRICT; CREATE TABLE notes (x TEXT);' };
+
+describe('openDatabase', () => {
+  const open: Database[] = [];
+  const dirs: string[] = [];
+  const track = (database: Database): Database => {
+    open.push(database);
+    return database;
+  };
+  const file = async (): Promise<string> => {
+    const dir = await mkdtemp(join(tmpdir(), 'on-api-db-'));
+    dirs.push(dir);
+    return join(dir, 'made', DATABASE_FILE);
+  };
+  const texts = (database: Database, table: string): string[] =>
+    database.all<{ text: string }>(`SELECT text FROM ${table}`).map(({ text }) => text);
+  afterEach(async () => {
+    for (const database of open.splice(0)) database.close();
+    for (const dir of dirs.splice(0)) await rm(dir, { recursive: true, force: true });
+  });
+
+  it('runs only the steps a database lacks and keeps its rows', async () => {
+    const path = await file();
+    const first = openDatabase(path, [NOTES]);
+    expect(first.migrated).toEqual(['notes']);
+    first.database.run('INSERT INTO notes VALUES (?)', 'kept');
+    first.database.close();
+    const second = openDatabase(path, [NOTES, TAGS]);
+    track(second.database);
+    expect(second.migrated).toEqual(['tags']);
+    expect(texts(second.database, 'notes')).toEqual(['kept']);
+  });
+
+  it('leaves a database as it was when a step fails or a newer build wrote it', async () => {
+    const path = await file();
+    openDatabase(path, [NOTES]).database.close();
+    expect(() => openDatabase(path, [NOTES, TAGS, BROKEN])).toThrow(/already exists/);
+    const { database, migrated } = openDatabase(path, [NOTES, TAGS]);
+    expect(migrated).toEqual(['tags']);
+    database.close();
+    expect(() => openDatabase(path, [NOTES])).toThrow(/newer build/);
+  });
+
+  it('lets a second connection to the file write between transactions, never inside one', async () => {
+    const path = await file();
+    const server = track(openDatabase(path, [NOTES]).database);
+    const operator = track(openDatabase(path, [NOTES]).database);
+    operator.run('INSERT INTO notes VALUES (?)', 'operator');
+    server.transaction(() => {
+      server.run('INSERT INTO notes VALUES (?)', 'server');
+      expect(texts(operator, 'notes')).toEqual(['operator']);
+    });
+    expect(texts(operator, 'notes')).toEqual(['operator', 'server']);
+  });
+
+  it('commits a transaction whole or not at all, nested ones included', () => {
+    const database = track(openDatabase(MEMORY_DATABASE, [NOTES]).database);
+    const add = (text: string) => database.run('INSERT INTO notes VALUES (?)', text);
+    expect(() =>
+      database.transaction(() => {
+        add('first');
+        database.transaction(() => add('nested'));
+        throw new Error('crash');
+      }),
+    ).toThrow('crash');
+    expect(() =>
+      database.transaction(async () => {
+        add('async');
+      }),
+    ).toThrow(/asynchronous/);
+    database.transaction(() => add('whole'));
+    expect(texts(database, 'notes')).toEqual(['whole']);
+  });
+});
