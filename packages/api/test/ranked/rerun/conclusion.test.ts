@@ -48,7 +48,14 @@ const run = (change: Partial<PlayedAgain> = {}): PlayedAgain => ({
 const BEA_SEAT = 5;
 /** Ann on seat 0 and Bea on hers, in this world but for the change. */
 const stands = (ann: Partial<SeatStanding>, bea: Partial<SeatStanding>): readonly SeatStanding[] => {
-  const well = { wrong: 0, astraySince: null, misledAt: null, differedOn: null, fault: null };
+  const well = {
+    wrong: 0,
+    astraySince: null,
+    misledAt: null,
+    differedOn: null,
+    unusedCopy: null,
+    fault: null,
+  };
   return [
     { ...well, seat: 0, ...ann },
     { ...well, seat: BEA_SEAT, ...bea },
@@ -161,6 +168,24 @@ describe('conclusionOf', () => {
     expect(verdictOn('ann', stands({}, MISLED))).toBeNull();
     // Whoever only seems misled may have kept the copy the other one waited for.
     expect(verdictOn('ann', stands(MISLED, {}))).toBeNull();
+  });
+
+  it('leaves to the operator a loser whom the winner did not help back into the match', () => {
+    const conclude = (ann: Partial<SeatStanding>, bea: Partial<SeatStanding>) =>
+      conclusionOf(ended('ann', 'absent'), run({ standings: stands(ann, bea) }));
+    const keptBack = (tick: number) => ({ fault: { what: 'worldWithheld' as const, tick } });
+    expect(conclude(keptBack(TICK), {})).toMatchObject({
+      verdict: null,
+      note: expect.stringMatching(/seat 0 did not send the copy .* on tick 9000/),
+    });
+    // The match went on after that, and so did the loser.
+    expect(conclude(keptBack(TICK - 1), {}).verdict).toMatchObject({ winner: 'ann' });
+    expect(conclude({}, keptBack(TICK)).verdict).toMatchObject({ winner: 'ann' });
+    expect(conclude({}, { unusedCopy: 500 })).toMatchObject({
+      verdict: null,
+      note: expect.stringMatching(/seat 5 never went on from the other one's copy of tick 500/),
+    });
+    expect(conclude({}, { ...STRAY, unusedCopy: 500 }).verdict).toMatchObject({ winner: 'ann' });
   });
 
   it('leaves to the operator what shows no one player at fault', () => {

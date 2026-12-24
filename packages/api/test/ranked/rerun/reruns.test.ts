@@ -143,7 +143,15 @@ describe('running matches again', () => {
 
   it('takes the points of a player who broke the match off with a world of his own', async () => {
     await play('m', { reason: 'review', review: true });
-    const well = { seat: 0, wrong: 0, astraySince: null, misledAt: null, differedOn: null, fault: null };
+    const well = {
+      seat: 0,
+      wrong: 0,
+      astraySince: null,
+      misledAt: null,
+      differedOn: null,
+      unusedCopy: null,
+      fault: null,
+    };
     await end({
       ...wonBy(null),
       ending: null,

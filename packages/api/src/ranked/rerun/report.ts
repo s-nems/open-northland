@@ -29,6 +29,8 @@ export interface SeatStanding {
   readonly misledAt: number | null;
   /** The tick of its first wrong word after that copy; null without one. */
   readonly differedOn: number | null;
+  /** The tick of the opponent's copy it was sent last, when nothing shows that it went on from there. */
+  readonly unusedCopy: number | null;
   /** The last thing the relay held against it. */
   readonly fault: { readonly what: RecordedFaultKind; readonly tick: number } | null;
 }

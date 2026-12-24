@@ -133,10 +133,11 @@ export type RecordedFaultKind =
   | 'reportRefuted'
   /** Its world got to `of`, where the other one reported the end, and it said nothing. */
   | 'reportWithheld'
-  /** It was asked for a copy of its world after they differed on `of`, and sent none. */
+  /** It was asked for a copy of its world after they differed on `of`, or for one who came back without a world
+   *  while the match stood on `of`, and sent none in all its time for it. */
   | 'worldWithheld'
-  /** It was sent a copy of `of` after the worlds differed and never went on from it. The relay cannot tell
-   *  a copy that did not fit from a player who would not go on. */
+  /** It was sent a copy of `of` and never went on from it. The relay cannot tell a copy that did not fit from
+   *  a player who would not go on. */
   | 'worldUnused';
 
 /** What the relay holds against a player. It proves nothing alone: the other one may have lied to it. */

@@ -38,6 +38,7 @@ const RIGHT_ALL_ALONG = {
   astraySince: null,
   misledAt: null,
   differedOn: null,
+  unusedCopy: null,
   fault: null,
 };
 

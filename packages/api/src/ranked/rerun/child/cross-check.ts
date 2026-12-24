@@ -23,8 +23,9 @@ class SeatWords {
   constructor(private readonly seat: number) {}
 
   get standing(): SeatStanding {
-    const { seat, wrong, astraySince, misledAt, differedOn, fault } = this;
-    return { seat, wrong, astraySince, misledAt, differedOn, fault };
+    const { seat, wrong, astraySince, misledAt, differedOn, copy, fault } = this;
+    const unusedCopy = copy === null || copy.ran ? null : copy.of;
+    return { seat, wrong, astraySince, misledAt, differedOn, unusedCopy, fault };
   }
 
   /** Whether a copy of its world is one of this world, as far as is known. */

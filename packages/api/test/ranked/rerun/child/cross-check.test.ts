@@ -221,6 +221,15 @@ describe('holding what the players told against the world', () => {
     expect(standings.map(({ misledAt }) => misledAt)).toEqual(misled);
   });
 
+  it('knows of a copy nobody went on from', async () => {
+    const after = async (see: (seen: Seen) => Seen) =>
+      (await standingsAfter(see)).map(({ unusedCopy }) => unusedCopy);
+    expect(await after((seen) => seen.copy(7, 0, 1).sent(9, 0, 1))).toEqual([null, 9]);
+    expect(await after((seen) => seen.sent(9, 0, 1).differ(12, 0, []))).toEqual([null, null]);
+    // His own earlier world may be too old to be of use, which is nobody's fault.
+    expect(await after((seen) => seen.sent(9, 1, 1))).toEqual([null, null]);
+  });
+
   it('counts the lies, keeps the last fault, and says nothing of a tick it did not reach', async () => {
     const [ann, bea] = await standingsAfter((seen) =>
       seen
@@ -237,6 +246,7 @@ describe('holding what the players told against the world', () => {
       astraySince: null,
       misledAt: null,
       differedOn: null,
+      unusedCopy: null,
       fault: null,
     });
     expect(bea).toMatchObject({ wrong: 2, astraySince: 9, fault: { what: 'reportWithheld', tick: 12 } });

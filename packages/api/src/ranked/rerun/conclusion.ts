@@ -19,8 +19,8 @@ const BREAKS_OFF = 'where the recording breaks off';
  * up or stayed away ended the match outside the world: there the relay's word holds, as long as this world
  * ran to that tick and the match was still open on it. When it broke off because the games did not agree, the
  * one that was not in this world loses, if it is only one. That a game differed for a while decides nothing.
- * A player who may have been sent a false copy of the world loses to nobody here: a cheat sends one, and a
- * cheat can also pretend to have got one.
+ * A player who may have been sent a false copy of the world, or none, loses to nobody here: a cheat does that,
+ * and a cheat can also pretend it was done to him.
  */
 export function conclusionOf(match: Match, run: PlayedAgain): Conclusion {
   const { verdict, note } = weighed(match, run);
@@ -52,7 +52,7 @@ function weighed(match: Match, run: PlayedAgain): Conclusion {
     // The world may have ended between the last line and the walkover.
     if (footer === null && (match.tick === null || tick < match.tick)) return doubt(`${open}, ${BREAKS_OFF}`);
     const note = `${open}, when the relay ended it: ${said}`;
-    if (overFalseWorld(match, winner, standings)) return doubt(note);
+    if (overFalseWorld(match, winner, standings) || shutOut(match, winner, run)) return doubt(note);
     return { verdict: { state: 'settled', winner, ending: said }, note };
   }
   if (footer === null) return doubt(`${open}, ${BREAKS_OFF}`);
@@ -92,6 +92,16 @@ function overFalseWorld(match: Match, winner: string, standings: readonly SeatSt
   );
 }
 
+/** Whether the winner may have kept the loser from coming back: he sent no copy of his world while the match
+ *  stood on its last tick, or one that the loser, never wrong before, did not go on from. */
+function shutOut(match: Match, winner: string, { tick, standings }: PlayedAgain): boolean {
+  return standings.some((standing) => {
+    const { seat, astraySince, unusedCopy, fault } = standing;
+    if (accountOf(match, seat) !== winner) return unusedCopy !== null && astraySince === null;
+    return fault?.what === 'worldWithheld' && fault.tick >= tick;
+  });
+}
+
 /** Whether the player did not send the copy the stray one needed to come back. */
 function keptItsWorld(standings: readonly SeatStanding[], seat: number, stray: SeatStanding): boolean {
   const fault = standings.find((standing) => standing.seat === seat)?.fault ?? null;
@@ -114,6 +124,7 @@ function remarksOn({
   astraySince,
   misledAt,
   differedOn,
+  unusedCopy,
   fault,
 }: SeatStanding): readonly string[] {
   const remarks: string[] = [];
@@ -128,6 +139,9 @@ function remarksOn({
         ? `${went} from tick ${misledAt}, which was not this world`
         : `${went} of tick ${misledAt} and differed from this world on tick ${differedOn}: the copy was false, or seat ${seat} is`,
     );
+  }
+  if (unusedCopy !== null && fault?.what !== 'worldUnused') {
+    remarks.push(`seat ${seat} never went on from the other one's copy of tick ${unusedCopy}`);
   }
   if (fault !== null) {
     remarks.push(FAULTS[fault.what].replace('{seat}', `${seat}`).replace('{tick}', `${fault.tick}`));

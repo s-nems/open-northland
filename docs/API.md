@@ -726,7 +726,7 @@ compares the end. It does so at once for a match in review, as soon as its recor
 | The re-run | A match in review | A settled match |
 | --- | --- | --- |
 | reached an end, on the state the players reported if they agreed on one | ends as in the re-run | stays, or goes into review when the winner is another |
-| was still open when a player resigned, left or stayed away | ends as the relay said, unless that player may have been in a false world | stays |
+| was still open when a player resigned, left or stayed away | ends as the relay said, unless that player may have been in a false world or kept from coming back | stays |
 | was still open when the match broke off, and one player's game had left its world | the other player wins | goes into review |
 | broke, or shows neither an end nor one player at fault | waits for the operator, with the reason | goes into review |
 | could not be made, or broke off | waits for the operator, with the reason | stays, with the reason noted |
@@ -736,6 +736,9 @@ compares the end. It does so at once for a match in review, as soon as its recor
   and did not come back into the match's world, loses the match if it broke off over that. One that took a copy and went on costs
   its player nothing. The operator decides when both were wrong, when the opponent did not send the copy that was asked for,
   or when one may have gone on in a copy that was itself false. `match show` names the seats and ticks.
+- A player who dropped and came back may need a copy of the opponent's world. When that one did not send it in the minute he
+  has, or the player never went on from the one he sent, giving up or staying away right then loses by no re-run either: the
+  operator decides. `match show` says which it was.
 - The relay cannot look into a copy, so a cheat can send a false one, and a cheat can take a true one and pretend. So a
   player who told nothing wrong until a copy of the opponent's world, and did after it, loses by no re-run, not even after
   resigning or leaving: the operator decides. `match show` has the tick of the copy and the first tick that differed. A
