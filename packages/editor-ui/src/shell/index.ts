@@ -34,6 +34,7 @@ import { detailModeOf } from '@open-northland/world-view/graphics/enhancements';
 import { applyWhenWarmed } from '@open-northland/world-view/graphics/shader-warmup';
 import { nodeBounds, type Tile } from '@open-northland/world-view/picking';
 import { OPENING_STAGE, playedInPlace } from '../address.js';
+import { createBalancePanel } from '../balance/panel.js';
 import { createExportFoot } from '../check/export-foot.js';
 import type { MapProblems } from '../check/problems.js';
 import { editorSeats, rowScope, rowSentence } from '../check/sentence.js';
@@ -370,6 +371,7 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
   let panel: PanelId = OPENING_STAGE;
   /** Whether the peoples panel changed the map's custom peoples since it opened. */
   let peoplesDirty = false;
+  let balanceDirty = false;
   /** The stage whose map tools and marks show: a map stage, never a tool panel. */
   const mapStage = (): StageId => (isToolPanel(panel) ? 'terrain' : panel);
   /** What „Przebieg” shows, which the map's layers follow on Reguły and Gracze. */
@@ -763,6 +765,22 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
     deps.onSettings(null);
   }
   const converterPanel = createConverterPanel({ words: words.converter });
+  const balancePanel = createBalancePanel({
+    words: words.balance,
+    model: deps.model,
+    history,
+    content: deps.content,
+    names: deps.ruleContent,
+    changed: () => {
+      balanceDirty = true;
+    },
+  });
+  /** Changed balancing values reach the compiled map when the panel is put away. */
+  function flushBalance(): void {
+    if (!balanceDirty) return;
+    balanceDirty = false;
+    deps.onSettings(null);
+  }
   const panels = createStagePanels(words, {
     terrain: { body: terrain.element },
     objects: { body: objects.element },
@@ -772,6 +790,7 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
     check: { body: check.element, foot: exportFoot.element },
     peoples: { body: peoplesPanel.element, stretches: true },
     converter: { body: converterPanel.element, stretches: true },
+    balance: { body: balancePanel.element, stretches: true },
   });
   const status = createStatusBar(
     shell,
@@ -826,7 +845,10 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
       // Folded for the session, the stage's tool still on the map; the keyboard in the panel goes to the tab.
       onFold(folded, keyboardInside) {
         tabs.setFolded(folded);
-        if (folded) flushPeoples();
+        if (folded) {
+          flushPeoples();
+          flushBalance();
+        }
         if (folded && keyboardInside) tabs.focusSelected();
       },
     },
@@ -1125,6 +1147,7 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
     if (nextStage === 'players' && entering) players.opened();
     if (nextStage === 'texts' && entering) texts.opened();
     if (previous === 'peoples' && next !== 'peoples') flushPeoples();
+    if (previous === 'balance' && next !== 'balance') flushBalance();
     keepKeyboard();
   }
 
@@ -1444,6 +1467,7 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
       players.dispose();
       peoplesPanel.dispose();
       converterPanel.dispose();
+      balancePanel.dispose();
       armed.dispose();
       // Last of what draws on the map: a stage or an armed tool ending a stroke draws its outline.
       overlays.dispose();

@@ -5,6 +5,7 @@ import { computerSeat } from '../computer-seat.js';
 import {
   draft,
   filesOf,
+  meta,
   NAMES,
   originalMeta,
   PACK,
@@ -36,6 +37,40 @@ describe('content name stage', () => {
     );
     expect(result.ok ? [] : result.refusals).toMatchObject([
       { reason: 'contentNames.missing', params: { kind: 'tribe', name: 'martian', pack: PACK } },
+    ]);
+  });
+
+  it('checks the people, building and good names of meta.balance', () => {
+    const placed = (result: ReturnType<typeof validateMap>) =>
+      result.ok
+        ? []
+        : result.refusals.map(
+            (refusal) =>
+              `${refusal.reason} @ ${[refusal.subMap, refusal.document].filter((part) => part !== null).join('/')} ${refusal.path.join('.')}`,
+          );
+    const result = validateMap(
+      filesOf(
+        draft({
+          meta: meta({
+            balance: {
+              personHitpoints: 6000,
+              weapons: [{ tribe: 'martian', weapon: 'fist' }],
+              buildings: [
+                {
+                  house: 'castle',
+                  construction: [{ good: 'silk', amount: 1 }],
+                },
+              ],
+            },
+          }),
+        }),
+      ),
+      NAMES,
+    );
+    expect(placed(result)).toEqual([
+      'contentNames.missing @ meta balance.weapons.0.tribe',
+      'contentNames.missing @ meta balance.buildings.0.house',
+      'contentNames.missing @ meta balance.buildings.0.construction.0.good',
     ]);
   });
 

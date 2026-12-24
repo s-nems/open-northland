@@ -120,7 +120,7 @@ async function convertEditorArchive(
     briefing: main.briefing,
   };
   const fingerprint = mapRulesFingerprint(
-    parsed.main,
+    { ...parsed.main, balance: parsed.meta.balance },
     [...parsed.subMaps].map(([id, scope]) => ({ id, ...scope })),
   );
   // The row lists it as a catalogue map under the name its author's zip gave it, like a converted one.

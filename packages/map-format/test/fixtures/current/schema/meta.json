@@ -849,6 +849,99 @@
         "additionalProperties": false,
         "x-checks": ["a check of its own"]
       }
+    },
+    "balance": {
+      "type": "object",
+      "properties": {
+        "personHitpoints": {
+          "type": "integer",
+          "exclusiveMinimum": 0,
+          "maximum": 1000000
+        },
+        "weapons": {
+          "maxItems": 256,
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "tribe": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 64
+              },
+              "weapon": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 64
+              },
+              "damage": {
+                "maxItems": 10,
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "armor": {
+                      "$ref": "#/$defs/line.marker"
+                    },
+                    "value": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 1000000
+                    }
+                  },
+                  "required": ["armor", "value"],
+                  "additionalProperties": false
+                }
+              }
+            },
+            "required": ["tribe", "weapon"],
+            "additionalProperties": false
+          }
+        },
+        "buildings": {
+          "maxItems": 128,
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "house": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 64
+              },
+              "hitpoints": {
+                "type": "integer",
+                "exclusiveMinimum": 0,
+                "maximum": 1000000
+              },
+              "construction": {
+                "maxItems": 32,
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "good": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 64
+                    },
+                    "amount": {
+                      "type": "integer",
+                      "exclusiveMinimum": 0,
+                      "maximum": 1000000
+                    }
+                  },
+                  "required": ["good", "amount"],
+                  "additionalProperties": false
+                }
+              }
+            },
+            "required": ["house"],
+            "additionalProperties": false
+          }
+        }
+      },
+      "additionalProperties": false
     }
   },
   "required": ["header", "identity", "title", "language", "origin", "listing", "subMaps", "assets"],
@@ -904,6 +997,11 @@
     },
     "line.flag": {
       "type": "boolean"
+    },
+    "line.marker": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9
     }
   }
 }

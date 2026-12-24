@@ -227,5 +227,8 @@ export function believedFireAt(
   if (bow === undefined) return 0;
   let room = 0;
   for (const s of sourcesReaching(sources, at)) room += s.room;
-  return room * fighterPoints(ctx.content, bow, ARMOR_MATERIAL.NONE, NO_BLOCKING, unbuffedOf(world, owner));
+  return (
+    room *
+    fighterPoints(ctx.content, bow, ARMOR_MATERIAL.NONE, NO_BLOCKING, unbuffedOf(world, ctx.content, owner))
+  );
 }

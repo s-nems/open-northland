@@ -509,6 +509,28 @@ const meta = {
   },
   picture: picture.id,
   subMaps: [],
+  balance: {
+    personHitpoints: 6000,
+    weapons: [
+      {
+        tribe: 'fjordfolk',
+        weapon: 'wooden_spear',
+        damage: [
+          { armor: 0, value: 1200 },
+          { armor: 1, value: 800 },
+        ],
+      },
+      { tribe: 'fjordfolk', weapon: 'fist' },
+    ],
+    buildings: [
+      {
+        house: 'home_level_00',
+        hitpoints: 35000,
+        construction: [{ good: 'timber', amount: 2 }],
+      },
+      { house: 'headquarters' },
+    ],
+  },
   peoples: [
     {
       id: 'custom-source',

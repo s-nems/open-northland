@@ -128,6 +128,9 @@ export const TribeRecord = z.strictObject({
     .optional(),
   /** The building set the tribe builds with; absent for a tribe that builds nothing. */
   buildingSet: BuildingLookId.optional(),
+  /** Map balancing: the hit points every person of this people starts with. Absent keeps the species'
+   *  pool for a monster, or the common person's pool. */
+  hitpoints: z.number().int().positive().optional(),
   source: Provenance.optional(),
 });
 export type TribeRecord = z.infer<typeof TribeRecord>;

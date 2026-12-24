@@ -1,4 +1,9 @@
-import { type ContentNameAliases, type ContentNameSpace, currentName } from '@open-northland/data';
+import {
+  type ContentNameAliases,
+  type ContentNameSpace,
+  currentName,
+  type MapBalance,
+} from '@open-northland/data';
 import type { MapDocuments, MapScope } from '../files.js';
 import type { ScriptDocument } from '../script/document.js';
 import {
@@ -145,6 +150,40 @@ export function mayHoldRenamedName(text: string, aliases: ContentNameAliases): b
   );
 }
 
+/** A balance override with every people, building and good name spelled as the pack spells it now;
+ *  the same override when it names nothing renamed. */
+function currentBalance(balance: MapBalance, aliases: ContentNameAliases): MapBalance {
+  let renamed = false;
+  const spell = (space: ContentNameSpace, name: string): string => {
+    const now = currentName(aliases, space, name);
+    if (now !== name) renamed = true;
+    return now;
+  };
+  const weapons = balance.weapons?.map((weapon) => {
+    const tribe = spell('tribes', weapon.tribe);
+    return tribe === weapon.tribe ? weapon : { ...weapon, tribe };
+  });
+  const buildings = balance.buildings?.map((building) => {
+    const house = spell('buildings', building.house);
+    const construction = building.construction?.map((item) => {
+      const good = spell('goods', item.good);
+      return good === item.good ? item : { ...item, good };
+    });
+    if (house === building.house && construction === building.construction) return building;
+    return {
+      ...building,
+      house,
+      ...(construction === undefined ? {} : { construction }),
+    };
+  });
+  if (!renamed) return balance;
+  return {
+    ...balance,
+    ...(weapons === undefined ? {} : { weapons }),
+    ...(buildings === undefined ? {} : { buildings }),
+  };
+}
+
 /** A map's documents with every content name spelled as the pack spells it now. */
 export function currentNames(
   map: MapDocuments,
@@ -156,8 +195,13 @@ export function currentNames(
     script: currentScript(documents.script, aliases),
     terrain: currentTerrain(documents.terrain, aliases),
   });
+  const meta =
+    map.meta.balance === undefined
+      ? map.meta
+      : { ...map.meta, balance: currentBalance(map.meta.balance, aliases) };
   return {
     ...map,
+    ...(meta === map.meta ? {} : { meta }),
     main: scope(map.main),
     subMaps: new Map([...map.subMaps].map(([subMap, documents]) => [subMap, scope(documents)])),
   };

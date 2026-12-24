@@ -17,6 +17,7 @@ import { lowerMapScript, MapScriptUnreadable } from '@open-northland/content/map
 import { refusalDiagnosis } from '@open-northland/content/map/refusal-diagnosis';
 import { refusalNamingOf, refusalText } from '@open-northland/content/map/refusal-text';
 import { loadRealTerrain, MissingTerrainError } from '@open-northland/content/map/terrain';
+import { resolveMapBalance } from '@open-northland/content/map-balance/resolve';
 import { readMapGraphicAssets } from '@open-northland/content/map-graphics/read';
 import { registerMapGraphics } from '@open-northland/content/map-graphics/register';
 import { findMapSource, type ServedMap } from '@open-northland/content/map-source/index';
@@ -362,7 +363,9 @@ export async function assembleMapWorld<H extends HostedMapWorld>(
     const resolved =
       baseIr === null ? null : resolveCustomPeoples(baseIr, realContent?.content ?? null, meta?.peoples);
     const ir = resolved === null ? baseIr : resolved.ir;
-    const content = resolved === null ? (realContent?.content ?? null) : resolved.content;
+    const baseContent = resolved === null ? (realContent?.content ?? null) : resolved.content;
+    // The map's own balancing replaces standard content values for this map alone.
+    const content = baseContent === null ? null : resolveMapBalance(baseContent, meta?.balance).content;
     // Imported settler and building graphics join the map's local atlases before the sheet reads them.
     const delivered = plan.verifiedMap === undefined ? null : deliveredMapFiles(plan.verifiedMap);
     const mapFiles =

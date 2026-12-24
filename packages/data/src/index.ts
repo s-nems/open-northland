@@ -26,6 +26,7 @@ export * from './hex-distance.js';
 export * from './job-atomics.js';
 export * from './languages.js';
 export * from './lookup.js';
+export * from './map-balance.js';
 export * from './map-folder/index.js';
 export * from './map-lobby.js';
 export * from './missions/index.js';

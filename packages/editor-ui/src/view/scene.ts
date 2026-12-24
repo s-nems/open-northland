@@ -10,6 +10,7 @@ import type { ContentIr } from '@open-northland/content/ir/rows';
 import { groundMaterials, mapGroundTable } from '@open-northland/content/map/ground';
 import { groundWaveRowLoader } from '@open-northland/content/map/ground-waves';
 import { loadRealTerrain, MissingTerrainError } from '@open-northland/content/map/terrain';
+import { resolveMapBalance } from '@open-northland/content/map-balance/resolve';
 import { registerMapGraphics } from '@open-northland/content/map-graphics/register';
 import { type MapObjectsData, walkFootprintReach } from '@open-northland/content/object-gfx/objects';
 import { type ContentSet, HALF_CELLS_PER_CELL, type SubMapId } from '@open-northland/data';
@@ -125,6 +126,8 @@ export async function buildMapScene(
   const resolved = resolveCustomPeoples(baseIr, realContent?.content ?? null, model.meta.peoples);
   const ir = resolved.ir;
   const content = resolved.content;
+  // The editor's panels keep the standard values; the world plays by the map's own balancing.
+  const worldContent = content === null ? null : resolveMapBalance(content, model.meta.balance).content;
   clearLocalBobAtlases();
   clearLocalAtlasSources();
   await registerMapGraphics(model.meta.peoples, async (id) => model.assetFiles.get(id)?.bytes ?? null);
@@ -141,7 +144,7 @@ export async function buildMapScene(
     readonly tribes: readonly number[];
     readonly looks: ReadonlySet<number>;
   } | null = null;
-  const started = startWorld(model, subMap, ir, content, (later) => {
+  const started = startWorld(model, subMap, ir, worldContent, (later) => {
     const { script, entities } = later.request;
     if (fielded?.script !== script || fielded.entities !== entities)
       fielded = {
@@ -286,7 +289,7 @@ export async function buildMapScene(
       world: drawn,
       worldHost: host,
       newestWorld: () => started.newest() ?? { world, documents },
-      worldContent: { ir, content },
+      worldContent: { ir, content: worldContent },
       colours,
       groundRules: rules,
       groundSwatches,

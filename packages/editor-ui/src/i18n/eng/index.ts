@@ -1,4 +1,5 @@
 import { agent } from './agent.js';
+import { balance } from './balance.js';
 import { check } from './check.js';
 import { converter } from './converter.js';
 import { first } from './first.js';
@@ -28,6 +29,7 @@ export const editorMessages = {
   peoples,
   rules,
   texts,
+  balance,
   check,
   converter,
   subMaps,

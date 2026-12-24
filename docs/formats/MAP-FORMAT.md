@@ -35,7 +35,7 @@ tallies among them, places that move ("Places that move"), films and subtitles (
 counting info lines' `countedSeat`, `addToCounter`'s `operation`, `groupHealthAtMost`'s `comparison`, `randomTimePassed`'s `minSeconds`, buttons ("Buttons") and questions ("Questions"), and routes: the
 `route` place, a `sendGroup` line's `destination`, which takes a point or a route, with its `fromEnd`,
 `atEnd` and `peaceful`, a `patrol` task's `route`, and the map's own peoples (`meta.peoples`, "Custom
-peoples"). Its step bumps the headers, turns each patrol's
+peoples") and balancing values (`meta.balance`, "Balancing"). Its step bumps the headers, turns each patrol's
 `points` into a new route through those points' nodes, a patrol left with fewer than 2 points it can
 find taking `route: null`, and stores the `point` of each `sendGroup` line as its `destination`. The
 editor writes exactly what the game reads.
@@ -1476,6 +1476,7 @@ Schema: `meta.ts`. Strict: an unknown field refuses the map.
 | `subMaps` | required | `{ id, title, description?, music? }[]`, at most 256; lowered sub-map starts number them from 1 in this order; `music` as `listing.music`, never the main map's |
 | `assets` | required | at most 512 ("Assets") |
 | `peoples` | none | at most 32 (`MAX_CUSTOM_PEOPLES`): `{ id, typeId, name, base, names, settlerArt, buildings }`; every `id` and `typeId` unique ("Custom peoples") |
+| `balance` | none | values the map replaces for its own play ("Balancing"): `{ personHitpoints?, weapons?, buildings? }` |
 
 - Editor and generator maps have `identity.created`, `identity.saved` and `checkedAgainst`; converted
   originals have none. The schema refuses either mix-up.
@@ -1523,6 +1524,24 @@ graphics; the game draws them with the base graphic's palettes.
 - `header.format` and `identity.saved.release` form the version envelope ("Migration").
 - Derived, never stored: player count, seats and teams, map size, text languages, minimap,
   fingerprint, whether a converted map may travel.
+
+### Balancing
+
+`meta.balance` holds absolute values a map replaces for its own play; an absent field keeps the content's
+standard value. The game applies the override to the resolved content after the custom peoples compile,
+so every people, custom peoples included, plays by the same values. Names are content slugs.
+
+| Field | Rule |
+| --- | --- |
+| `personHitpoints` | 1..1,000,000: hit points every person of the map starts with, every civilization people included; a monster keeps its species' pool and an authored spawn its own `hitpoints`. Absent keeps the common person's pool |
+| `weapons` | at most 256 entries `{ tribe, weapon, damage? }`; every `(tribe, weapon)` pair once. `tribe` names a content people or a custom people of the map; `weapon` the `id` of one of its weapon rows. `damage` is up to 10 columns `{ armor, value }`, `armor` 0..9 (the target armor material) and `value` 0..1,000,000 whole hit points, each column once; absent or a missing column keeps the content's value |
+| `buildings` | at most 128 entries `{ house, hitpoints?, construction? }`; every `house` once, naming a building type's slug. `hitpoints` 1..1,000,000 applies to every look of the building type. `construction` replaces the building's whole bill, at most 32 `{ good, amount }` entries, each `good` a content good slug once and `amount` 1..1,000,000; an empty list makes the building free to build. Each field left out keeps the content's value |
+
+The format refuses duplicate entries and names a people, building type or good the content lacks
+(`contentNames.missing`); an unknown weapon slug is left out when the content compiles. Aliases apply
+to the people, building and good names of `meta.balance` as to the script's names. The override is part
+of the map's rules fingerprint and resolved content fingerprint, so a room or save with other values
+refuses the map.
 
 ## Texts document
 
@@ -1762,11 +1781,11 @@ are outside the frozen contract.
 
 | Fingerprint | Hashes | Used by |
 | --- | --- | --- |
-| rules (`mapRulesFingerprint`, `fingerprint.ts`) | SHA-256 of the main map's terrain and script, plus each listed sub-map's under its id in `meta.subMaps` order | listings, installed records, the catalogue, saves |
+| rules (`mapRulesFingerprint`, `fingerprint.ts`) | SHA-256 of the main map's terrain, script, custom peoples and balance, plus each listed sub-map's terrain and script under its id in `meta.subMaps` order | listings, installed records, the catalogue, saves |
 | room (`roomRulesFingerprint`) | the main map as above plus the sub-map id list from the sent meta, never sub-map documents; equals the rules fingerprint without sub-maps | room handshake (`verifyMapDocuments`), room copy check (`decodeMapTransfer`), room map cache |
 
 - Excluded: headers (a copy under a new id matches), every `label`, a counter's `values`, `materials`, `picks`, texts,
-  briefing, meta, assets. Equal rules with different translations play together. Assets have their
+  briefing, meta (except `peoples` and `balance`, which change what the map plays), assets. Equal rules with different translations play together. Assets have their
   own hashes.
 - Lanes hash as `encodeTerrain` writes them. Dictionary order and every name, unused included, are
   hashed. A save without a terrain edit keeps the fingerprint.

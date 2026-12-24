@@ -229,6 +229,7 @@ export async function installCatalogEntry(
         terrain: checked.main.terrain,
         script: checked.main.script,
         peoples: checked.meta.peoples,
+        balance: checked.meta.balance,
       },
       [...checked.subMaps].map(([id, { terrain, script }]) => ({ id, terrain, script })),
     );

@@ -202,7 +202,7 @@ function relisted(map: MapContent, stored: StoredMap): boolean {
 function rulesFingerprint(map: MapContent, encoded: TerrainEncodings): Promise<string> {
   const rules = ({ terrain, script }: MapScopeModel) => ({ terrain: encoded(terrain), script });
   return encodedRulesFingerprint(
-    { ...rules(map.main), peoples: map.meta.peoples },
+    { ...rules(map.main), peoples: map.meta.peoples, balance: map.meta.balance },
     map.meta.subMaps.map(({ id }) => ({ id, ...rules(scopeOf(map, id)) })),
   );
 }

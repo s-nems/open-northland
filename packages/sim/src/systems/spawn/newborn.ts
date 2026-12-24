@@ -5,16 +5,16 @@ import type { PersonalNames } from '../../core/personal-names.js';
 import type { Entity, World } from '../../ecs/world.js';
 import { settleIn } from '../family/households.js';
 import { CIVILIST_JOB } from '../lifecycle/ageclass.js';
+import { unitHitpoints } from '../lifecycle/unit-health.js';
 import { ruledUnitPool } from '../match/strength-rules.js';
 import { stampDefaultStance } from '../orders/index.js';
-import { HUMAN_HITPOINTS } from './settlers.js';
 
 /**
  * Assemble a newborn of the ordered `sex` at its mother's door, a baby of the civilian's profession, of
  * his mother's people and membership.
  * Deliberately not a `createSettler` call: it rolls no RNG (a birth must not perturb the seeded stream),
- * takes its sex from the parents' order, and starts on the full {@link HUMAN_HITPOINTS} pool every person
- * carries, sized by its seat's hitpoint rule.
+ * takes its sex from the parents' order, and starts on the full person pool the content gives
+ * (`unitHitpoints`), sized by its seat's hitpoint rule.
  * It emits nothing, and the stamp order is hash-significant.
  */
 export function spawnNewborn(
@@ -43,7 +43,7 @@ export function spawnNewborn(
   names.assign(world, baby, tribe, sex);
   world.add(baby, Age, { ticks: 0, asOf: null, stage: 'baby' });
   const owner = world.tryGet(mother, Owner)?.player;
-  const hitpoints = ruledUnitPool(world, owner, HUMAN_HITPOINTS);
+  const hitpoints = ruledUnitPool(world, owner, unitHitpoints(content, undefined));
   world.add(baby, Health, { hitpoints, max: hitpoints });
   if (owner !== undefined) {
     world.add(baby, Owner, { player: owner });

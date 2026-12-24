@@ -18,7 +18,7 @@ export interface StageTabs {
 }
 
 /**
- * The six stages in working order with the peoples and converter panels left of the texts stage, one
+ * The six stages in working order with the peoples, converter and balancing panels left of the texts stage, one
  * tab stop walked with the arrows, Home and End; each stage tab carries its mark and a tooltip naming
  * the digit that opens it and the state; the selected tab's also says that a click on it folds the panel
  * away or shows it again.
@@ -28,7 +28,7 @@ export function createStageTabs(words: EditorMessages, onPick: (panel: PanelId) 
   row.setAttribute('role', 'tablist');
   row.setAttribute('aria-label', words.shell.stagesLabel);
   const order: readonly PanelId[] = STAGES.flatMap((stage) =>
-    stage === 'texts' ? ['peoples' as const, 'converter' as const, stage] : [stage],
+    stage === 'texts' ? ['peoples' as const, 'converter' as const, 'balance' as const, stage] : [stage],
   );
   const tabs = order.map((id) => {
     const tab = button('on-tab editor-stages__tab');

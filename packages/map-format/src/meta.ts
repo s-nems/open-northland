@@ -7,6 +7,7 @@ import {
   MAX_CUSTOM_PEOPLES,
   MAX_SUB_MAPS,
   MAX_VERSION_LABEL_CHARS,
+  MapBalance,
   type MapListedVersion,
   MapMusic,
   OriginalGame,
@@ -162,6 +163,8 @@ export const MetaShape = z
     assets: MapAssets,
     /** Peoples the map defines itself, beside the content's own. */
     peoples: z.array(CustomPeople).max(MAX_CUSTOM_PEOPLES).optional(),
+    /** Values the map replaces for its own play, such as person hit points or weapon damage. */
+    balance: MapBalance.optional(),
   })
   .superRefine((meta, ctx) => {
     const original = meta.origin.kind === 'original';
@@ -193,6 +196,47 @@ export const MetaShape = z
       }
       peopleIds.add(people.id);
       tribeIds.add(people.typeId);
+    }
+    const weaponKeys = new Set<string>();
+    for (const [at, weapon] of (meta.balance?.weapons ?? []).entries()) {
+      const key = `${weapon.tribe}\n${weapon.weapon}`;
+      if (weaponKeys.has(key)) {
+        ctx.addIssue({ code: 'custom', message: 'listed twice', path: ['balance', 'weapons', at, 'weapon'] });
+      }
+      weaponKeys.add(key);
+      const armors = new Set<number>();
+      for (const [column, damage] of (weapon.damage ?? []).entries()) {
+        if (armors.has(damage.armor)) {
+          ctx.addIssue({
+            code: 'custom',
+            message: 'listed twice',
+            path: ['balance', 'weapons', at, 'damage', column, 'armor'],
+          });
+        }
+        armors.add(damage.armor);
+      }
+    }
+    const houses = new Set<string>();
+    for (const [at, building] of (meta.balance?.buildings ?? []).entries()) {
+      if (houses.has(building.house)) {
+        ctx.addIssue({
+          code: 'custom',
+          message: 'listed twice',
+          path: ['balance', 'buildings', at, 'house'],
+        });
+      }
+      houses.add(building.house);
+      const goods = new Set<string>();
+      for (const [item, material] of (building.construction ?? []).entries()) {
+        if (goods.has(material.good)) {
+          ctx.addIssue({
+            code: 'custom',
+            message: 'listed twice',
+            path: ['balance', 'buildings', at, 'construction', item, 'good'],
+          });
+        }
+        goods.add(material.good);
+      }
     }
   });
 export const MetaDocument = boundedLists(MetaShape);

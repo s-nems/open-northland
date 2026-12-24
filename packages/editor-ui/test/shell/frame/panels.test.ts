@@ -66,6 +66,7 @@ describe('the stage panels', () => {
       check: other(),
       peoples: other(),
       converter: other(),
+      balance: other(),
     });
     document.body.append(panels.element);
     panels.show('objects');

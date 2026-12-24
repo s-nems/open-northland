@@ -174,6 +174,7 @@ export const DRAFT: CorpusMap = {
     checkedAgainst: { pack: PACK },
     origin: { kind: 'editor', copyOf: { map: SOURCE_MAP } },
     listing: { types: ['userSinglePlayer'], roomDefaults: {} },
+    balance: {},
     subMaps: [{ id: SUB, title: { pol: 'Piwnica' } }],
     assets: [
       { id: png.id, type: 'image/png', bytes: png.bytes.length, width: PNG_SIDE, height: PNG_SIDE },

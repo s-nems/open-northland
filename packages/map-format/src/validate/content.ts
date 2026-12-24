@@ -1,4 +1,4 @@
-import type { BuildingIdentity, BuildingLookMiss, EquipCategory } from '@open-northland/data';
+import type { BuildingIdentity, BuildingLookMiss, EquipCategory, MapBalance } from '@open-northland/data';
 import {
   CIVILIAN_PROFESSION,
   HALF_CELLS_PER_CELL,
@@ -335,6 +335,33 @@ function forEachScriptBuilding(script: ScriptDocument, visit: (building: ScriptB
   });
 }
 
+/** A content name a map's balance override holds, with its kind and its place in `meta.balance`. */
+export interface BalanceName {
+  readonly kind: ContentNameKind;
+  readonly name: string;
+  readonly path: FindingPath;
+}
+
+/** Every content name `balance` holds, in document order. Weapon slugs are content row ids, not names
+ *  of a kind, and stay out. */
+export function forEachBalanceName(
+  balance: MapBalance | undefined,
+  visit: (name: BalanceName) => void,
+): void {
+  if (balance === undefined) return;
+  for (const [at, weapon] of (balance.weapons ?? []).entries())
+    visit({ kind: 'tribe', name: weapon.tribe, path: ['balance', 'weapons', at, 'tribe'] });
+  for (const [at, building] of (balance.buildings ?? []).entries()) {
+    visit({ kind: 'houseType', name: building.house, path: ['balance', 'buildings', at, 'house'] });
+    for (const [item, material] of (building.construction ?? []).entries())
+      visit({
+        kind: 'good',
+        name: material.good,
+        path: ['balance', 'buildings', at, 'construction', item, 'good'],
+      });
+  }
+}
+
 /** Every content name `script` holds, in document order; an engine-owned experience track, a house
  *  type of `any` and a profession the format names itself are no names. */
 export function forEachScriptName(script: ScriptDocument, visit: (name: ScriptName) => void): void {
@@ -469,6 +496,7 @@ export function contentNameRefusals(
     const { script, terrain } = documents;
     const at: FindingDocument = { document: 'script', subMap };
     const ground: FindingDocument = { document: 'terrain', subMap };
+    const metaAt: FindingDocument = { document: 'meta', subMap: null };
     const name = (path: FindingPath, kind: ContentNameKind, value: string | undefined, where = at) => {
       if (value === undefined || index[NAME_SETS[kind]].has(value) || !once(`${kind}\n${value}`)) return;
       refusals.push(refusal('contentNames.missing', where, path, { kind, name: value, ...checked }));
@@ -541,6 +569,7 @@ export function contentNameRefusals(
         name(['roads', 'kinds', 'names', kind], 'pattern', value, ground);
     chestRefusals(terrain, ground, index, refusals);
     forEachScriptName(script, ({ kind, name: value, path }) => name(path, kind, value));
+    forEachBalanceName(map.meta.balance, ({ kind, name: value, path }) => name(path, kind, value, metaAt));
     forEachScriptBuilding(script, building);
     const seatTribe = seatTribes(script);
     forEachScriptFigure(script, ({ figure, path, tribePath, seat, ofAnyPeople }) => {
