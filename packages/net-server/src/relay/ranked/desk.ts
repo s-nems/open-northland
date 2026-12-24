@@ -23,7 +23,7 @@ export class RankedDesk {
     private readonly host: RankedHost | null,
     /** Unix epoch milliseconds. */
     private readonly wallClock: () => number,
-    /** Whether the account is in one of the relay's ranked rooms. */
+    /** Whether a ranked room of the relay keeps the account from entering another. */
     private readonly holds: (account: AccountId) => boolean,
   ) {}
 

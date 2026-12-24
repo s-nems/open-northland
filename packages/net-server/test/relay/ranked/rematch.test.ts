@@ -9,6 +9,8 @@ import { rankedRoom, rankedView, readyBoth, refusal, report } from '../../suppor
 
 /** After a decided match its two players may agree on another. */
 
+const TOKEN_D = 'token-d-0123456789ab';
+
 function decidedMatch(plan: Parameters<typeof matchUnderWay>[0] = { mapId: 'zatoka' }) {
   const s = matchUnderWay(plan);
   s.b.send({ kind: 'resign' });
@@ -120,6 +122,43 @@ describe('a rematch', () => {
     ]);
     again(a, 'Ania');
     expect(refusal(a)).toEqual({ code: 'opponentRequired' });
+  });
+
+  it('is off once one of them plays on from another client, connected here or not', () => {
+    const { a, b, host, relay, again, advance, introduce, roomId } = decidedMatch();
+    again(a, 'Ania');
+    const elsewhere = introduce(TOKEN_C, 'Mewa');
+    elsewhere.send({
+      kind: 'createRankedRoom',
+      name: 'Nowy',
+      choice: { kind: 'random' },
+      nations: [VIKING],
+      ticket: host.ticket('Ania'),
+    });
+    expect(elsewhere.of('rejected')).toEqual([]);
+    expect(rankedView(elsewhere).players).toMatchObject([{ account: 'account-ania' }]);
+    expect(a.sent.map(({ kind }) => kind)).toContain('left');
+    expect(rankedView(b).players).toMatchObject([
+      { nick: 'Ania', inside: false },
+      { nick: 'Bjorn', inside: true },
+    ]);
+    again(b, 'Bjorn');
+    expect(refusal(b)).toEqual({ code: 'opponentRequired' });
+
+    relay.disconnect(b.handle);
+    advance(TICK_MS);
+    introduce(TOKEN_D, 'Bjorn').send({
+      kind: 'joinRoom',
+      roomId: rankedRoom(elsewhere).id,
+      nations: [SARACEN],
+      ticket: host.ticket('Bjorn'),
+    });
+    expect(rankedView(elsewhere).players.map(({ account }) => account)).toEqual([
+      'account-ania',
+      'account-bjorn',
+    ]);
+    expect(relay.rankedRooms().map(({ id }) => id)).toEqual([rankedRoom(elsewhere).id]);
+    expect(roomId).not.toBe(rankedRoom(elsewhere).id);
   });
 
   it('may be agreed on for some minutes, after which the room closes', () => {

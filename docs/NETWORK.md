@@ -280,7 +280,8 @@ not name works as in any room, the password, the chat and `leaveRoom` included.
   host checks it, and it works once. It is read last, so a refusal for another reason leaves it good.
 - `nations` names the nations the relay may draw the sender's from, at least one and all of the pool.
 - `choice` is `{ kind: "random" }` or `{ kind: "map", mapId }`, a map of the pool.
-- An account sits in one ranked room of a relay at a time (`accountInRoom`), on whatever connection.
+- An account sits in one ranked room of a relay at a time (`accountInRoom`), on whatever connection. The room
+  of a decided match does not count: entering another takes the account's member out of it, connected or not.
 - The member's nick in the room is the account's name, with a numeric suffix when somebody else on the relay
   holds it; a further `welcome` announces it, as after any join that changes a nick. Out of the room the player
   goes by the nick of its `hello` again, or that nick with a suffix, which one more `welcome` announces.

@@ -126,9 +126,16 @@ export class RankedLobby {
     return this.players.size >= RANKED_PLAYERS;
   }
 
-  /** Whether `account` is in the room. */
-  holds(account: AccountId): boolean {
-    return [...this.players.values()].some(({ inside, standing }) => inside && standing.account === account);
+  /** Whether the match is over: the room only waits for its players to agree on another. */
+  get decided(): boolean {
+    return this.judging?.over === true;
+  }
+
+  /** The member of `account`, while it is in the room. */
+  memberOf(account: AccountId): Member | null {
+    for (const { member, inside, standing } of this.players.values())
+      if (inside && standing.account === account) return member;
+    return null;
   }
 
   /** `entry` was checked at the relay's desk; the room shows itself to the newcomer. */
@@ -141,7 +148,8 @@ export class RankedLobby {
 
   /** The points of these accounts may have moved, or everybody's without any named. */
   pointsMoved(accounts?: readonly AccountId[]): void {
-    if (!this.started && (accounts?.some((account) => this.holds(account)) ?? true)) this.askStakes();
+    if (!this.started && (accounts?.some((account) => this.memberOf(account) !== null) ?? true))
+      this.askStakes();
   }
 
   /** The member is out of the room, whose creator is again somebody inside it. */
@@ -290,7 +298,7 @@ export class RankedLobby {
   /** Why the room closes, or null while it stays. */
   advance(now: number): Refusal {
     if (this.phase === 'open') this.follow();
-    if (this.phase === 'playing' && this.judging?.over === true) {
+    if (this.phase === 'playing' && this.decided) {
       this.phase = 'decided';
       this.endsAt = now + REMATCH_MS;
       this.room.changed();

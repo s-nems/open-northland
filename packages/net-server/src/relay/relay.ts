@@ -205,7 +205,9 @@ export class Relay {
     this.hall = new Hall(options.hall ?? null, options.hallChanged ?? (() => undefined));
     this.hallSaid = options.hallSaid ?? (() => undefined);
     this.rankedDesk = new RankedDesk(options.ranked ?? null, this.wallClock, (account) =>
-      [...this.rooms.values()].some((room) => room.ranked?.holds(account) === true),
+      [...this.rooms.values()].some(
+        ({ ranked }) => ranked !== null && !ranked.decided && ranked.memberOf(account) !== null,
+      ),
     );
     this.lastAdvanceAt = this.now();
     this.nextHallAt = this.lastAdvanceAt;
@@ -740,6 +742,7 @@ export class Relay {
         if (this.rooms.size >= this.maxRooms) return { code: 'relayFull', rooms: this.maxRooms };
         const ranked = this.rankedDesk.create(message);
         if ('code' in ranked) return ranked;
+        this.leaveDecidedRoom(ranked.entry.standing.account);
         this.openRankedRoom(client, ranked, new RoomGate(message.password));
         return null;
       }
@@ -757,7 +760,10 @@ export class Relay {
         );
         if (entry !== null) return entry;
         const ranked = room.ranked === null ? null : this.rankedDesk.join(room.ranked, message);
-        if (ranked !== null && 'code' in ranked) return ranked;
+        if (ranked !== null) {
+          if ('code' in ranked) return ranked;
+          this.leaveDecidedRoom(ranked.standing.account);
+        }
         return this.join(client, room, ranked);
       }
       case 'leaveRoom': {
@@ -889,6 +895,15 @@ export class Relay {
     if (nick === client.nick) return;
     client.nick = nick;
     this.welcome(client);
+  }
+
+  /** The account goes on elsewhere: it leaves the room of its decided match, where another of its clients,
+   *  connected or not, may still be. */
+  private leaveDecidedRoom(account: AccountId): void {
+    for (const room of this.rooms.values()) {
+      const member = room.ranked?.decided === true ? room.ranked.memberOf(account) : null;
+      if (member !== null) room.leave(member, this.now());
+    }
   }
 
   private openRankedRoom(client: Client, opening: RankedOpening, gate: RoomGate): Room {
