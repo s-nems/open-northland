@@ -1,6 +1,6 @@
 import { Container, Graphics } from 'pixi.js';
 import { type ElevationField, projectNode } from '../../data/terrain/index.js';
-import { tracePlotOutlines } from './construction-plot.js';
+import { nodeSquareCentre, plotOutlines, projectOutlines, traceLoops } from './construction-plot.js';
 import type { PlacementOverlayCell } from './overlay.js';
 import { ANCHOR_RING, STRING_BLOCKED } from './plan-stake.js';
 
@@ -72,6 +72,38 @@ export function mintGhostPlot(plot: GhostPlot, elevation: ElevationField, refuse
   return ground;
 }
 
+type Outline = ReturnType<typeof plotOutlines>;
+
+/** Outlines of the bodies held lately, walked from their first node: a held body keeps its shape over
+ *  every node the pointer crosses, but for the two rows' offset. */
+const heldOutlines = new Map<string, Outline>();
+const KEPT_OUTLINES = 64;
+
+/** `outline` moved by `(u, v)`. */
+const moved = (outline: Outline, u: number, v: number): Outline =>
+  outline.map((loop) => loop.map((at) => ({ u: at.u + u, v: at.v + v })));
+
+/** The outline {@link plotOutlines} walks round `cells`, its loops from whichever vertex they started at on
+ *  the node where a body of this shape was first held. */
+export function heldOutline(cells: readonly PlacementOverlayCell[]): Outline {
+  const [first] = cells;
+  if (first === undefined) return [];
+  const origin = nodeSquareCentre(first.col, first.row);
+  const shape = cells
+    .map(({ col, row }) => {
+      const { u, v } = nodeSquareCentre(col, row);
+      return `${u - origin.u},${v - origin.v}`;
+    })
+    .join(' ');
+  let outline = heldOutlines.get(shape);
+  if (outline === undefined) {
+    if (heldOutlines.size >= KEPT_OUTLINES) heldOutlines.clear();
+    outline = moved(plotOutlines([{ cells }]), -origin.u, -origin.v);
+    heldOutlines.set(shape, outline);
+  }
+  return moved(outline, origin.u, origin.v);
+}
+
 /** One rounded patch over `cells`: a fill and a rim just inside its outline. */
 function patch(
   cells: readonly PlacementOverlayCell[],
@@ -82,9 +114,10 @@ function patch(
   rimWidth: number,
 ): Graphics {
   const g = new Graphics();
-  tracePlotOutlines(g.context, [{ cells }], elevation);
+  const loops = projectOutlines(heldOutline(cells), elevation);
+  traceLoops(g.context, loops);
   g.fill({ color, alpha: fillAlpha });
-  tracePlotOutlines(g.context, [{ cells }], elevation);
+  traceLoops(g.context, loops);
   g.stroke({ color, alpha: rimAlpha, width: rimWidth, alignment: 1 });
   return g;
 }

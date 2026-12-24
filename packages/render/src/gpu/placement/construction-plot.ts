@@ -232,7 +232,7 @@ function sameCells(a: ConstructionPlotFrame['cells'], b: ConstructionPlotFrame['
 }
 
 /** One outline loop, projected and radiused for `roundShape`. */
-interface OutlineLoop {
+export interface OutlineLoop {
   /** Handed to `roundShape`, which keeps the array but only reads it. */
   readonly points: { x: number; y: number; radius: number }[];
 }
@@ -252,12 +252,21 @@ function projectedLoops(
   plots: readonly Pick<ConstructionPlotFrame, 'cells'>[],
   elevation: ElevationField,
 ): OutlineLoop[] {
-  return plotOutlines(plots).map((loop) => ({
+  return projectOutlines(plotOutlines(plots), elevation);
+}
+
+/** `outlines`, as {@link plotOutlines} walks them, on the ground of `elevation`. */
+export function projectOutlines(
+  outlines: readonly (readonly { readonly u: number; readonly v: number }[])[],
+  elevation: ElevationField,
+): OutlineLoop[] {
+  return outlines.map((loop) => ({
     points: withCornerRadii(loop.map(({ u, v }) => projectUV(elevation, u, v))),
   }));
 }
 
-function traceLoops(context: GraphicsContext, loops: readonly OutlineLoop[]): void {
+/** Add every loop's rounded outline to `context` as paths, for the caller to fill or stroke. */
+export function traceLoops(context: GraphicsContext, loops: readonly OutlineLoop[]): void {
   for (const loop of loops) context.roundShape(loop.points, MAX_CORNER_RADIUS);
 }
 
@@ -297,15 +306,6 @@ export function fillPlotOutlines(
   elevation: ElevationField,
 ): void {
   paintPass(context, projectedLoops(plots, elevation), 0);
-}
-
-/** Add every plot's rounded outline to `context` as paths, for the caller to fill or stroke. */
-export function tracePlotOutlines(
-  context: GraphicsContext,
-  plots: readonly Pick<ConstructionPlotFrame, 'cells'>[],
-  elevation: ElevationField,
-): void {
-  traceLoops(context, projectedLoops(plots, elevation));
 }
 
 function sameIsland(a: readonly ConstructionPlotFrame[], b: readonly ConstructionPlotFrame[]): boolean {
@@ -470,7 +470,7 @@ const UNIT_Y = TILE_HALF_H / 2 / NODE_SQUARE_HALF;
 
 /** A node's square centre in the outline frame, rotated from its flat screen point so the node's
  *  diamond becomes the axis-aligned square of half-side {@link NODE_SQUARE_HALF}. */
-function nodeSquareCentre(col: number, row: number): { u: number; v: number } {
+export function nodeSquareCentre(col: number, row: number): { u: number; v: number } {
   const x = halfCellToScreenX(col, row) / UNIT_X;
   const y = halfCellToScreenY(row) / UNIT_Y;
   return { u: x + y, v: x - y };
