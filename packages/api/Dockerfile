@@ -15,7 +15,7 @@ RUN --mount=type=cache,target=/root/.npm \
          mkdir -p "/app/node_modules/$(dirname "$dep")" \
          && cp -R "node_modules/$dep" "/app/node_modules/$dep" || exit 1; \
        done \
-    && for pkg in api map-import map-format formats data translations; do \
+    && for pkg in api map-import map-format formats data net-protocol translations; do \
          mkdir -p /app/packages/$pkg \
          && cp packages/$pkg/package.json /app/packages/$pkg/ \
          && cp -R packages/$pkg/dist /app/packages/$pkg/dist \
@@ -33,18 +33,20 @@ ENV NODE_ENV=production \
     ON_API_DATA_DIR=/data \
     ON_API_REPORTS_DIR=/reports \
     ON_API_DB_DIR=/db \
+    ON_API_RECORDINGS_DIR=/recordings \
     API_BUILD=$API_BUILD \
     API_GAME_VERSION=$API_GAME_VERSION
 
 ARG SOURCE_URL=https://github.com/s-nems/open-northland
 LABEL org.opencontainers.image.source=$SOURCE_URL \
-      org.opencontainers.image.description="OpenNorthland API: the map catalogue, its converted maps, bug report intake and accounts" \
+      org.opencontainers.image.description="OpenNorthland API: the map catalogue, its converted maps, bug report intake, accounts and ranked play" \
       org.opencontainers.image.licenses=AGPL-3.0-or-later
 
 WORKDIR /app
 COPY --from=build /app /app
-RUN mkdir -p /data /reports /db && chown node:node /data /reports /db && chmod 700 /db
-VOLUME /data /reports /db
+RUN mkdir -p /data /reports /db /recordings && chown node:node /data /reports /db /recordings \
+    && chmod 700 /db /recordings
+VOLUME /data /reports /db /recordings
 
 USER node
 EXPOSE 8790

@@ -12,6 +12,7 @@
     { "path": "../map-format" },
     { "path": "../formats" },
     { "path": "../map-import" },
+    { "path": "../net-protocol" },
     { "path": "../translations" }
   ]
 }

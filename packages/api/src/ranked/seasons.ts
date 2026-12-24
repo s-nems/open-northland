@@ -1,7 +1,6 @@
 import type { RankedSeasonState } from '@open-northland/data';
+import { MAX_SEASON_NAME_LENGTH, parseLine } from '@open-northland/net-protocol';
 import type { Database } from '../db/database.js';
-
-const MAX_NAME = 60;
 
 export interface Season {
   readonly id: number;
@@ -53,10 +52,7 @@ export class Seasons {
   /** Makes a season that starts at `at`, or now, and ends the one before it. A season that still waits
    *  for its start gives way only with `replace`. */
   start(name: string, at: number | null = null, replace = false): Season {
-    const title = name.trim();
-    if (title === '' || title.length > MAX_NAME) {
-      throw new Error(`a season name has 1 to ${MAX_NAME} characters`);
-    }
+    const title = parseLine(name, 'the season name', MAX_SEASON_NAME_LENGTH);
     return this.database.transaction(() => {
       const now = this.now();
       const startsAt = at ?? now;
