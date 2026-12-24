@@ -264,6 +264,22 @@ describe('the recordings of matches', () => {
     expect(await slowly('PUT', path, server.eu.signed('PUT', path, bytes))).toBe(204);
   });
 
+  it('gives no other path the time a recording gets', async () => {
+    await server.close();
+    await open({ requestTimeoutMs: 100 });
+    // Answered at once, but the body never ends: the server has to close the connection.
+    await new Promise<void>((resolve) => {
+      const request = httpRequest(`${server.url}/elsewhere/recording`, {
+        method: 'PUT',
+        headers: { 'content-length': 1000 },
+      });
+      request.on('response', (response) => response.resume());
+      request.on('error', () => undefined);
+      request.on('socket', (socket) => socket.once('close', () => resolve()));
+      request.write('a part');
+    });
+  });
+
   it('drops the oldest recordings past the limit an operator sets, but never one still needed', async () => {
     await server.close();
     const size = 10_000;

@@ -1087,7 +1087,9 @@ any order. A match belongs to the relay that started it. `outcome` is the judge'
 `{ winner, reason, tick, hash, review, exit, recorded }`; the answer's `state` is `rated` with both changes,
 `review` while the points wait for a re-run, or `unrated`. A match missing from its relay's `live` for 5 minutes
 ends without a result (`server`), so a dead relay blocks neither its players nor the end of a season. A relay that
-was only cut off still delivers the result afterwards, and it counts.
+was only cut off still delivers the result afterwards, and it counts. Two starts are refused for good and leave the
+match unrated: `playerBarred`, of an account banned or deleted before the match began, and `matchTooOld`, more than
+30 days (`OFFICIAL_MATCH_KEPT_MS`) after it.
 
 **Tickets** are `<payload>.<signature>`, both base64url, the signature being the server's over the payload's text. The
 payload is JSON: `{ v, account, name, rating, games, won, lost, exits, relay, season, exp, nonce }`. A relay takes

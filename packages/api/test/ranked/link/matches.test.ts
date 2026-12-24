@@ -80,6 +80,27 @@ describe('the matches a relay plays', () => {
     expect((await eu.result('m', { winner: server.join('Cid') })).body).toEqual({ error: 'badRequest' });
     const before = { at: server.now - DAY_MS, sentAt: server.now };
     expect((await eu.start('early', ann, bea, before)).body).toEqual({ error: 'seasonMissing' });
+    server.pass(40 * DAY_MS);
+    const old = { at: server.now - 31 * DAY_MS, sentAt: server.now };
+    expect((await eu.start('old', ann, bea, old)).body).toEqual({ error: 'matchTooOld' });
+    expect(stateOf('old')).toBeUndefined();
+  });
+
+  it('takes no match that a player began banned or deleted, but one begun before', async () => {
+    const { eu } = server;
+    const { players } = server.ranked;
+    const told = { at: server.now, sentAt: server.now + HOUR_MS };
+    server.pass(HOUR_MS / 2);
+    players.setBanned(ann, true);
+    const gone = server.join('Cid');
+    server.accounts.erase(gone);
+    server.pass(HOUR_MS / 2);
+    const barred = { status: 409, body: { error: 'playerBarred' } };
+    expect(await eu.start('m', ann, bea)).toMatchObject(barred);
+    expect(await eu.start('m', gone, bea)).toMatchObject(barred);
+    // The relay could not say so at once.
+    expect((await eu.start('m', ann, bea, told)).status).toBe(204);
+    expect(await eu.result('m', { winner: bea })).toMatchObject({ body: { state: 'rated' } });
   });
 
   it('puts a match that was told late into the season and the order it was played in', async () => {

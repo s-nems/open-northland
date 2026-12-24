@@ -109,6 +109,7 @@ export interface MatchFilter {
   readonly season?: number | undefined;
   readonly player?: string | undefined;
   readonly state?: RankedMatchState | undefined;
+  readonly relay?: string | undefined;
 }
 
 /** One player's row beside the match's own. */
@@ -132,10 +133,11 @@ interface Condition {
   readonly values: readonly (string | number)[];
 }
 
-function conditionOf({ season, player, state }: MatchFilter): Condition {
+function conditionOf({ season, player, state, relay }: MatchFilter): Condition {
   const terms = [
     ...(season === undefined ? [] : [{ sql: 'season_id = ?', value: season }]),
     ...(state === undefined ? [] : [{ sql: 'state = ?', value: state }]),
+    ...(relay === undefined ? [] : [{ sql: 'relay = ?', value: relay }]),
     ...(player === undefined
       ? []
       : [{ sql: 'id IN (SELECT match_id FROM match_players WHERE account_id = ?)', value: player }]),
@@ -320,7 +322,8 @@ export class Matches {
     return this.byId(id);
   }
 
-  private onOurClock({ at, sentAt }: RelayTime): number {
+  /** The moment on this server's clock, and never one to come. */
+  onOurClock({ at, sentAt }: RelayTime): number {
     const now = this.now();
     return Math.min(now, now - (sentAt - at));
   }

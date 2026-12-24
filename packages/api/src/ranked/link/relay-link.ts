@@ -4,6 +4,7 @@ import {
   MAX_OFFICIAL_RECORDING_BYTES,
   MAX_OFFICIAL_REQUEST_BYTES,
   OFFICIAL_HEADERS,
+  OFFICIAL_MATCH_KEPT_MS,
   OFFICIAL_PREFIX,
   type OfficialStakesAnswer,
   type OfficialSyncAnswer,
@@ -38,6 +39,7 @@ const BUSY_SECONDS = 5;
 const DISK_FULL_SECONDS = 600;
 /** The path part of a match's id, as `parseRankedId` allows one. */
 const MATCH_ID = '([A-Za-z0-9_-]{1,64})';
+const RECORDING_PATH = pathOf(`matches/${MATCH_ID}/recording`);
 
 /** What an answer's body holds; undefined for an empty 204. */
 type Answer = object | undefined;
@@ -79,7 +81,7 @@ export class RelayLink {
         handle(call.relay, await this.readBody(call, request, parse), id);
     const route = (method: LinkRoute['method'], path: string, handle: LinkRoute['handle']): LinkRoute => ({
       method,
-      path: new RegExp(`^${OFFICIAL_PREFIX}${path}$`),
+      path: pathOf(path),
       handle,
     });
     this.routes = [
@@ -98,7 +100,7 @@ export class RelayLink {
         `matches/${MATCH_ID}`,
         json(parseMatchStart, (relay, body, id) => this.start(relay, id, body)),
       ),
-      route('PUT', `matches/${MATCH_ID}/recording`, (call, request, id) => this.recording(call, request, id)),
+      { method: 'PUT', path: RECORDING_PATH, handle: (...sent) => this.recording(...sent) },
       route(
         'POST',
         `matches/${MATCH_ID}/result`,
@@ -113,7 +115,7 @@ export class RelayLink {
 
   /** Whether the request may take longer than any other: a recording on its way across the world. */
   takesLong(request: IncomingMessage): boolean {
-    return request.method === 'PUT' && (request.url ?? '').endsWith('/recording');
+    return request.method === 'PUT' && RECORDING_PATH.test(request.url ?? '');
   }
 
   async serve(request: IncomingMessage, response: ServerResponse): Promise<void> {
@@ -197,7 +199,12 @@ export class RelayLink {
   ): undefined {
     const { ranked, live, notices } = this.options;
     if (this.known(relay, id) !== null) return;
+    if (sentAt - at > OFFICIAL_MATCH_KEPT_MS) throw linkRefused('matchTooOld');
     this.requireAccounts(players.map(({ account }) => account));
+    const startedAt = ranked.matches.onOurClock({ at, sentAt });
+    if (players.some(({ account }) => ranked.players.wasBarred(account, startedAt))) {
+      throw linkRefused('playerBarred');
+    }
     const match = ranked.matches.start({ id, relay: relay.id, map, players }, { at, sentAt });
     if (match === null) throw linkRefused('seasonMissing');
     live.hear(relay.id, [id]);
@@ -329,4 +336,8 @@ export class RelayLink {
     linger(request);
     await left;
   }
+}
+
+function pathOf(route: string): RegExp {
+  return new RegExp(`^${OFFICIAL_PREFIX}${route}$`);
 }

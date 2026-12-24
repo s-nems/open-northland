@@ -36,6 +36,10 @@ export const OFFICIAL_HEADERS = {
 export const OFFICIAL_CLOCK_TOLERANCE_MS = 60_000;
 export const OFFICIAL_RECORDING_TYPE = 'application/gzip';
 
+/** How long a relay offers the server a match it does not take. The server refuses the start of an older one,
+ *  so that no relay can add to seasons long past. */
+export const OFFICIAL_MATCH_KEPT_MS = 30 * 86_400_000;
+
 /** The most bytes of a JSON body in each direction. */
 export const MAX_OFFICIAL_REQUEST_BYTES = 256 * 1024;
 export const MAX_OFFICIAL_ANSWER_BYTES = 1024 * 1024;
@@ -80,6 +84,10 @@ export const OFFICIAL_REFUSALS = {
   matchTaken: 'never',
   /** The match started before the first season, so it counts nowhere. */
   seasonMissing: 'never',
+  /** The match started longer ago than `OFFICIAL_MATCH_KEPT_MS`. */
+  matchTooOld: 'never',
+  /** A player of the match was banned or deleted their account before it started. */
+  playerBarred: 'never',
   accountUnknown: 'never',
   badRequest: 'never',
   bodyTooLarge: 'never',

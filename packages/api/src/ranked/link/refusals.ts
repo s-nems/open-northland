@@ -11,6 +11,8 @@ const STATUS: Readonly<Record<OfficialRefusalCode, number>> = {
   methodNotAllowed: 405,
   matchTaken: 409,
   seasonMissing: 409,
+  matchTooOld: 409,
+  playerBarred: 409,
   accountUnknown: 409,
   bodyTooLarge: 413,
   bodyDamaged: 422,

@@ -99,6 +99,19 @@ export class RankedPlayers {
     return this.database.get('SELECT 1 FROM ranked_bans WHERE account_id = ?', account) !== undefined;
   }
 
+  /** Whether the account was banned or deleted by the time a match started. */
+  wasBarred(account: string, startedAt: number): boolean {
+    return (
+      this.database.get(
+        `SELECT 1 FROM accounts LEFT JOIN ranked_bans ON account_id = id
+         WHERE id = ? AND (deleted_at <= ? OR since <= ?)`,
+        account,
+        startedAt,
+        startedAt,
+      ) !== undefined
+    );
+  }
+
   /** Bans the account or lifts the ban; false when it was so already. */
   setBanned(account: string, banned: boolean): boolean {
     return banned
