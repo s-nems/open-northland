@@ -84,7 +84,7 @@ export function dispatchRoomMessage(room: Room, member: Member, message: RoomMes
     case 'rankedSetup':
       return ranked === null ? NOT_RANKED : ranked.submitSetup(member, message.mapRevision, message);
     case 'resign':
-      return inMatch(room, (referee) => referee.resign(member));
+      return ranked === null ? NOT_RANKED : ranked.resign(member);
     case 'claimWin':
       return inMatch(room, (referee) => referee.claimWin(member));
     case 'keepWaiting':

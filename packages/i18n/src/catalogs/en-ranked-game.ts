@@ -48,7 +48,7 @@ export const enRankedGame = {
     ownLeft: 'If you lose the connection again, the game waits {time}.',
     lostWin: 'The game waits this long before your opponent may take the win',
     lostEarly: 'The game waits this long, then the match ends without a result',
-    opponentLeft: 'Your opponent has left the match. If your game is back in time, you do not lose.',
+    opponentLeft: 'Your opponent has given up the match. If your game is back in time, you do not lose.',
     lostPaused: 'The match is paused, so your time away does not count.',
     lostOver: 'Your opponent may take the win now. If you return before that, the match goes on.',
   },

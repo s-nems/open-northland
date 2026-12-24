@@ -45,7 +45,7 @@ export const plRankedGame = {
     ownLeft: 'Przy kolejnej utracie połączenia gra poczeka {time}.',
     lostWin: 'Tyle gra czeka, zanim przeciwnik będzie mógł wziąć wygraną',
     lostEarly: 'Tyle gra czeka, potem mecz skończy się bez wyniku',
-    opponentLeft: 'Przeciwnik opuścił mecz. Jeśli twoja gra wróci na czas, nie przegrasz.',
+    opponentLeft: 'Przeciwnik poddał mecz. Jeśli twoja gra wróci na czas, nie przegrasz.',
     lostPaused: 'Mecz jest wstrzymany, więc czas twojej nieobecności nie płynie.',
     lostOver: 'Przeciwnik może już wziąć wygraną. Jeśli wrócisz wcześniej, mecz potrwa dalej.',
   },

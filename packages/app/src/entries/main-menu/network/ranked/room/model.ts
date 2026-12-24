@@ -53,7 +53,7 @@ export function rankedFooter(
   if (ranked === undefined || self === null) return { hint: '', ready: null };
   if (!connected) return { hint: ordinary.reconnecting, ready: null };
   if (ranked.phase === 'playing' && left) {
-    const alone = opponent?.inside === false;
+    const alone = opponent?.gaveUp === true;
     return { hint: alone ? messages().rankedGame.away.opponentLeft : copy.match.hurry, ready: null };
   }
   if (ranked.phase === 'veto' || ranked.phase === 'decided') return { hint: '', ready: null };

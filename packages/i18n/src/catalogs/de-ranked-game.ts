@@ -46,7 +46,7 @@ export const deRankedGame = {
     lostWin: 'So lange wartet das Spiel, bevor dein Gegner den Sieg nehmen darf',
     lostEarly: 'So lange wartet das Spiel, danach endet die Partie ohne Ergebnis',
     opponentLeft:
-      'Dein Gegner hat die Partie verlassen. Ist dein Spiel rechtzeitig zurück, verlierst du nicht.',
+      'Dein Gegner hat die Partie aufgegeben. Ist dein Spiel rechtzeitig zurück, verlierst du nicht.',
     lostPaused: 'Die Partie ist pausiert, deine Abwesenheit zählt gerade nicht.',
     lostOver: 'Dein Gegner darf den Sieg jetzt nehmen. Kommst du vorher zurück, geht die Partie weiter.',
   },

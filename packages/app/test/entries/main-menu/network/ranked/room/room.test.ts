@@ -36,6 +36,7 @@ const player = (name: string, more: Partial<RankedPlayerView> = {}): RankedPlaye
   lost: 7,
   earlyExits: 2,
   inside: true,
+  gaveUp: false,
   ready: false,
   decided: false,
   nationsChosen: true,
@@ -343,11 +344,11 @@ describe('a match met in its room', () => {
     expect(screen.leavePrompt()?.message).toBe(game.exit.losesPlain);
   });
 
-  it('offers an opponent who has left no win any more', () => {
+  it('offers an opponent who gave up no win any more', () => {
     const { element, show } = mount({ onReturn: vi.fn() });
     show({ phase: 'playing', mapId: 'island' });
     expect(shown(element)).toContain(copy.match.hurry);
-    show({ phase: 'playing', mapId: 'island' }, [ASTRID, { ...BJORN, inside: false }]);
+    show({ phase: 'playing', mapId: 'island' }, [ASTRID, { ...BJORN, gaveUp: true }]);
     expect(shown(element)).not.toContain(copy.match.hurry);
     expect(shown(element)).toContain(game.away.opponentLeft);
   });

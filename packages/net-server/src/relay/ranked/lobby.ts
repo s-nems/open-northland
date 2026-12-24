@@ -330,7 +330,7 @@ export class RankedLobby {
         ready: this.phase === 'decided' ? rematch !== null : this.phase !== 'open' || member.ready,
         decided: vetoes !== null,
         nationsChosen: nations.length > 0,
-        ...this.allowances(member),
+        ...this.matchStanding(member),
         ...(member === viewer ? { nations } : {}),
       })),
       stakes: this.stakes,
@@ -348,6 +348,14 @@ export class RankedLobby {
     const match = { matchId: randomUUID(), mapId: this.map.mapId, players, session, compatibility };
     this.judging = new RankedReferee(table, match, this.host, this.room.wallClock, said, this.room.decided);
     return this.judging;
+  }
+
+  resign(member: Member): Refusal {
+    if (this.judging === null) return { code: 'gameNotStarted' };
+    const refusal = this.judging.resign(member);
+    // The match may wait for the other one, who has to know that this one gave it up.
+    if (refusal === null && !this.decided) this.room.changed();
+    return refusal;
   }
 
   /** What the start reveals; a player hears it again on every return. */
@@ -369,12 +377,17 @@ export class RankedLobby {
     return { choice: this.choice, mapId: this.map?.mapId ?? null, rating, account };
   }
 
-  /** What the match still owes the player; before it, the whole of it. */
-  private allowances(member: Member): Pick<RankedPlayerView, 'pausesLeft' | 'awayLeftMs'> {
+  /** What the match still owes the player, before it the whole of it, and whether the player gave it up. */
+  private matchStanding(member: Member): Pick<RankedPlayerView, 'pausesLeft' | 'awayLeftMs' | 'gaveUp'> {
+    const { judging } = this;
     const seat = this.seated.get(member)?.seat;
-    return seat === undefined || this.judging === null
-      ? { pausesLeft: RANKED_PAUSES, awayLeftMs: RANKED_AWAY_ALLOWANCE_MS }
-      : { pausesLeft: this.judging.pausesLeft(seat), awayLeftMs: this.judging.awayLeftMs(seat) };
+    return seat === undefined || judging === null
+      ? { pausesLeft: RANKED_PAUSES, awayLeftMs: RANKED_AWAY_ALLOWANCE_MS, gaveUp: false }
+      : {
+          pausesLeft: judging.pausesLeft(seat),
+          awayLeftMs: judging.awayLeftMs(seat),
+          gaveUp: judging.gaveUp(seat),
+        };
   }
 
   private get started(): boolean {

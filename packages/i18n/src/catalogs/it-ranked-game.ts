@@ -45,7 +45,7 @@ export const itRankedGame = {
     ownLeft: 'Se perdi di nuovo la connessione, la partita aspetta {time}.',
     lostWin: "La partita aspetta questo tempo prima che l'avversario possa prendersi la vittoria",
     lostEarly: 'La partita aspetta questo tempo, poi finisce senza risultato',
-    opponentLeft: "L'avversario ha lasciato la partita. Se la tua torna in tempo, non perdi.",
+    opponentLeft: "L'avversario ha abbandonato la partita. Se la tua torna in tempo, non perdi.",
     lostPaused: 'La partita è in pausa, quindi il tempo della tua assenza non conta.',
     lostOver: "L'avversario può già prendersi la vittoria. Se torni prima, la partita continua.",
   },

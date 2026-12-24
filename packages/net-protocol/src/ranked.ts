@@ -61,6 +61,8 @@ export interface RankedPlayerView extends RankedStanding {
   readonly nick: string;
   /** False for one who left the room after the start, and so cannot play the other one again. */
   readonly inside: boolean;
+  /** Resigned or left once the match had begun, which may still wait for the other one to come back. */
+  readonly gaveUp: boolean;
   /** Ready to start; once the match is decided, asking for a rematch. */
   readonly ready: boolean;
   /** The player's vetoes are in. Which maps they strike is told to nobody, the player included. */

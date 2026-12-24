@@ -45,7 +45,7 @@ export const chtRankedGame = {
     ownLeft: '如果再次斷線，比賽會等待 {time}。',
     lostWin: '在對手可以領取勝利之前，比賽會等待這段時間',
     lostEarly: '比賽會等待這段時間，之後將無結果結束',
-    opponentLeft: '對手已離開比賽。只要你的遊戲及時恢復，你就不會輸。',
+    opponentLeft: '對手已放棄比賽。只要你的遊戲及時恢復，你就不會輸。',
     lostPaused: '比賽已暫停，你的離開時間不會減少。',
     lostOver: '對手現在可以領取勝利。如果你在此之前回來，比賽會繼續。',
   },

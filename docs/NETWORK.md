@@ -308,7 +308,7 @@ The room view carries `ranked`, made for the member it goes to:
 | `mapPool`, `nationPool`, `vetoes` | The maps and nations to choose from, and the most maps one player may strike. |
 | `endsInMs` | What was left of the veto or setup phase when the view was made, or of the decided room; null otherwise. |
 | `earlyExitMs` | What was then left of the first minutes of a match under way, in which [giving up](#the-ranked-match) ends it without a result: all of them until its clock runs, 0 once they are over; null in the other phases. |
-| `players` | Each player's `nick`, `inside`, `account`, `name`, `rating`, `games`, `won`, `lost`, `earlyExits`, `ready`, `decided` (its vetoes are in), `nationsChosen`, `pausesLeft` and `awayLeftMs` (what was left of `RANKED_AWAY_ALLOWANCE_MS`), the creator first. `inside` is false for one who left after the start; `ready` in the decided room is the wish for a [rematch](#a-rematch). |
+| `players` | Each player's `nick`, `inside`, `gaveUp`, `account`, `name`, `rating`, `games`, `won`, `lost`, `earlyExits`, `ready`, `decided` (its vetoes are in), `nationsChosen`, `pausesLeft` and `awayLeftMs` (what was left of `RANKED_AWAY_ALLOWANCE_MS`), the creator first. `inside` is false for one who left after the start; `gaveUp` is true for one who resigned or left once the match had begun; `ready` in the decided room is the wish for a [rematch](#a-rematch). |
 | `stakes` | By account, the points a win gains and a loss costs, whole numbers of which 0 stands for less than one; null until known. |
 | `setback` | Why the room last fell back to `open`, a refusal code with its values; null once somebody readies up, changes the choice, joins or leaves. |
 
@@ -434,13 +434,13 @@ a room where another one began.
 
 **Giving up.** `resign` and leaving the room lose. While the opponent is away it is open who left whom: the
 match waits for that allowance alone, the leaver wins when it runs out, and loses when the opponent is back
-before. The leaver is out of the room and may open or join another ranked one at once; the returning player
-sees the opponent with `inside` false. In the first `RANKED_EARLY_EXIT_MS` after the first tick, and before it,
-giving up ends the match `aborted`, without a result, whatever the clients reported, and so does an absence
-that began then, once its allowance is out. The one who gave up made the early exit; before the first tick it
-is the other one if that one has been `gone` for `DESERTED_AFTER_MS`. A load that stands still for
-`LOADING_STALL_MS` is its player's early exit. Two fresh worlds on different ticks (`worldTickMismatch`) end
-the match `aborted` with nobody's.
+before. The leaver is out of the room and may open or join another ranked one at once; the returning player sees
+`gaveUp` true, for an opponent who resigned and stays in the room as well. In the first `RANKED_EARLY_EXIT_MS`
+after the first tick, and before it, giving up ends the match `aborted`, without a result, whatever the clients
+reported, and so does an absence that began then, once its allowance is out. The one who gave up made the early
+exit; before the first tick it is the other one if that one has been `gone` for `DESERTED_AFTER_MS`. A load that
+stands still for `LOADING_STALL_MS` is its player's early exit. Two fresh worlds on different ticks
+(`worldTickMismatch`) end the match `aborted` with nobody's.
 
 **Both away.** Whose allowance runs out first loses. When both links were lost within `LOST_TOGETHER_MS` of
 each other and neither has answered since, nobody wins (`absent`).

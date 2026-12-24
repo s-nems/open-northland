@@ -177,6 +177,7 @@ function parseRankedPlayerView(value: unknown, at: string): RankedPlayerView {
   return {
     nick: parseNick(raw.nick, `${at}.nick`),
     inside: asBoolean(raw.inside, `${at}.inside`),
+    gaveUp: asBoolean(raw.gaveUp, `${at}.gaveUp`),
     account: parseRankedId(raw.account, `${at}.account`),
     name: parseLine(raw.name, `${at}.name`, MAX_NICK_LENGTH),
     rating: asInteger(raw.rating, `${at}.rating`),

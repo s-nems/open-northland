@@ -6,6 +6,7 @@ import type { RankedPlayerView, RankedRoomView } from '@open-northland/net-proto
 export const rankedPlayer = (nick: string, change: Partial<RankedPlayerView> = {}): RankedPlayerView => ({
   nick,
   inside: true,
+  gaveUp: false,
   account: `account-${nick}`,
   name: nick,
   rating: 1500,

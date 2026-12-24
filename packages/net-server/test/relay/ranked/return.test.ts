@@ -73,9 +73,22 @@ describe('a player back in a ranked match', () => {
     a.send({ kind: 'leaveRoom' });
     s.advance(TICK_MS);
     expect(back.last('rankedDecided')).toBeUndefined();
-    expect(rankedView(back).players).toMatchObject([{ nick: 'Ania', inside: false }, { nick: 'Bjorn' }]);
+    expect(rankedView(back).players).toMatchObject([
+      { nick: 'Ania', inside: false, gaveUp: true },
+      { nick: 'Bjorn', gaveUp: false },
+    ]);
     back.send({ kind: 'loaded', tick: held, world: 0 });
     expect(back.last('rankedDecided')).toMatchObject({ winner: 'Bjorn', reason: 'left' });
+  });
+
+  it('hears of an opponent who resigned meanwhile and stays in the room', () => {
+    const { a, back } = relinked();
+    a.send({ kind: 'resign' });
+    expect(back.last('rankedDecided')).toBeUndefined();
+    expect(rankedView(back).players).toMatchObject([
+      { nick: 'Ania', inside: true, gaveUp: true },
+      { nick: 'Bjorn', gaveUp: false },
+    ]);
   });
 
   it('runs out of time when it stays a little behind for ever', () => {

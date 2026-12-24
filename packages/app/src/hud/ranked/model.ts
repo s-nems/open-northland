@@ -45,7 +45,7 @@ export type RankedHold =
       readonly slow: boolean;
     }
   /** The match waits for this client; `over` once the opponent may take the win for it. `alone`: the
-   *  opponent has left, and only this client's return is still open. */
+   *  opponent gave the match up, and only this client's return is still open. */
   | {
       readonly kind: 'awaited';
       readonly seconds: number;
@@ -93,7 +93,7 @@ export function rankedHold(
   }
   if (ownAbsence !== null) {
     const { claimable: over, early, endsAt } = ownAbsence;
-    const alone = opponent?.inside === false;
+    const alone = opponent?.gaveUp === true;
     return {
       kind: 'awaited',
       seconds: secondsUntil(endsAt, now),

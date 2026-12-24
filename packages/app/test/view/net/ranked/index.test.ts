@@ -147,9 +147,9 @@ describe('a ranked match in the running game', () => {
     expect(title()).toBe(named(away.loadsTitle));
   });
 
-  it('offers an opponent who has left no win any more', () => {
+  it('offers an opponent who gave up no win any more', () => {
     const ownAbsence = { endsAt: 60_000, claimable: false, autoClaimAt: null, early: false };
-    const players = [rankedPlayer('Ania'), rankedPlayer('Bjorn', { inside: false })];
+    const players = [rankedPlayer('Ania'), rankedPlayer('Bjorn', { gaveUp: true })];
     const { at, ranked, frame } = match(rankedSession({ ownAbsence }, { players }));
     at.slowNick = 'Ania';
     frame();

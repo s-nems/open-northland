@@ -109,6 +109,10 @@ export class RankedReferee implements Referee {
     return this.judge.awayLeftMs(seat);
   }
 
+  gaveUp(seat: number): boolean {
+    return this.judge.gaveUp(seat);
+  }
+
   /** What is left of the match's first minutes; null once it is decided. */
   get earlyExitMs(): number | null {
     return this.over ? null : this.judge.earlyExitMs;

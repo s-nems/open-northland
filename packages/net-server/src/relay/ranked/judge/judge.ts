@@ -90,6 +90,10 @@ export class Judge {
     return Math.ceil(this.player(seat).leftOf('away'));
   }
 
+  gaveUp(seat: number): boolean {
+    return this.player(seat).givenUp !== null;
+  }
+
   /** How much longer giving up ends the match without a result. */
   get earlyExitMs(): number {
     const { startedAt } = this;

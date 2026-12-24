@@ -228,7 +228,7 @@ export function mountRankedMatch(deps: RankedMatchDeps): RankedMatch {
     linkLostWait() {
       const { self, opponent, earlyExitUntil } = session();
       if (source.clock()?.paused === true) return { waitMs: null, running: copy.away.lostPaused };
-      if (opponent?.inside === false)
+      if (opponent?.gaveUp === true)
         return {
           waitMs: self?.awayLeftMs ?? 0,
           running: copy.away.opponentLeft,

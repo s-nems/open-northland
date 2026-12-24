@@ -6,6 +6,7 @@ import { describe, expect, it } from 'vitest';
 const player = (nick: string, change: Partial<RankedPlayerView> = {}): RankedPlayerView => ({
   nick,
   inside: true,
+  gaveUp: false,
   account: `account-${nick.toLowerCase()}`,
   name: nick,
   rating: 1500,
