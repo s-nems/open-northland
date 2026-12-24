@@ -1,4 +1,4 @@
-import { type GlProgram, WebGLRenderer } from 'pixi.js';
+import { GlMeshAdaptor, GlProgram, WebGLRenderer } from 'pixi.js';
 import { afterEach, expect, it } from 'vitest';
 import {
   setUnstainedWorldPrograms,
@@ -101,4 +101,39 @@ it('stops linking once the context is lost', async () => {
   });
   expect(linked).toHaveLength(1);
   expect(links).toBe(1);
+});
+
+it("links the program of a mesh without a shader on the driver's threads before Pixi links it", async () => {
+  const adaptor = new GlMeshAdaptor();
+  adaptor.init();
+  const plain = Reflect.get(Reflect.get(adaptor, '_shader'), 'glProgram');
+  expect(plain).toBeInstanceOf(GlProgram);
+  const steps: string[] = [];
+  const renderer = Object.assign(Object.create(WebGLRenderer.prototype) as WebGLRenderer, {
+    limits: { maxBatchableTextures: WORLD_BATCH_MAX_TEXTURES },
+    renderPipes: { mesh: { _adaptor: adaptor } },
+    gl: {
+      isContextLost: () => false,
+      getExtension: () => ({}),
+      createProgram: () => ({}),
+      createShader: () => ({}),
+      shaderSource: () => undefined,
+      compileShader: () => undefined,
+      attachShader: () => undefined,
+      linkProgram: () => steps.push('requested'),
+      getProgramParameter: () => true,
+      deleteShader: () => undefined,
+      deleteProgram: () => undefined,
+    },
+    shader: { _getProgramData: (program: GlProgram) => program === plain && steps.push('bound') },
+  });
+  await linkRendererPrograms(renderer, {
+    enhancedSampling: false,
+    pixelArtScaler: 'xbr',
+    softShadows: false,
+    environmentMotion: false,
+    weather: false,
+    blood: false,
+  });
+  expect(steps).toEqual(['requested', 'bound']);
 });
