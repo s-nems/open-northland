@@ -705,6 +705,8 @@ came, with every name and chat line, readable by the server's user alone. The da
   taken out, and `?1` or `?2` stands for the name there too. The bare account id and the orders stay, and so does
   what the opponent wrote. The server does this at night, between 1:00 and 5:00 UTC. A match that runs or is in
   review keeps its evidence whole until the first night after it is decided. Copies you made elsewhere are yours to clean.
+  A recording that does not read cannot be changed, so it is deleted instead, and the log says `recording dropped` with the
+  reason. After `recording not changed` the disk was to blame, and the server tries again after its next start.
 - The replay is made while it is sent, so there is no second copy to keep in step or to clean of a deleted name.
   Only the few lines that name a player are parsed; frames pass as bytes. A recording of 5 MB of text takes about 40 ms
   of processor time, 10 of them on the main thread, and the largest one half a second (Node 22 on a laptop, a made-up
@@ -724,7 +726,7 @@ compares the end. It does so at once for a match in review, as soon as its recor
 | The re-run | A match in review | A settled match |
 | --- | --- | --- |
 | reached an end, on the state the players reported if they agreed on one | ends as in the re-run | stays, or goes into review when the winner is another |
-| was still open when a player resigned, left or stayed away | ends as the relay said | stays |
+| was still open when a player resigned, left or stayed away | ends as the relay said, unless that player may have been in a false world | stays |
 | was still open when the match broke off, and one player's game had left its world | the other player wins | goes into review |
 | broke, or shows neither an end nor one player at fault | waits for the operator, with the reason | goes into review |
 | could not be made, or broke off | waits for the operator, with the reason | stays, with the reason noted |
@@ -733,19 +735,25 @@ compares the end. It does so at once for a match in review, as soon as its recor
   re-run compares that with its own world on the same tick. A game that told of another state or of an end that was none,
   and did not come back into the match's world, loses the match if it broke off over that. One that took a copy and went on costs
   its player nothing. The operator decides when both were wrong, when the opponent did not send the copy that was asked for,
-  or when the opponent went on in a copy that was itself false. `match show` names the seats and ticks.
+  or when one may have gone on in a copy that was itself false. `match show` names the seats and ticks.
+- The relay cannot look into a copy, so a cheat can send a false one, and a cheat can take a true one and pretend. So a
+  player who told nothing wrong until a copy of the opponent's world, and did after it, loses by no re-run, not even after
+  resigning or leaving: the operator decides. `match show` has the tick of the copy and the first tick that differed. A
+  difference on the very next tick is what a false copy mostly looks like, though that player alone says so. One long
+  after it proves nothing either: the games compare what a tick changed, and the false part may have lain still until then.
 - A settled match that goes into review keeps its points. The server never takes points back by itself: `match settle`
   or `match void` does. The season stays `closing` until then.
 - `match show <match>` tells what the last re-run found, `rerun list` the latest ones, and `match rerun <match>` asks
   for one at any hour; the server takes it up within half a minute. The log has a `match re-run` line for each. What an
   operator decided is never changed.
+- A match whose relay had to cut the recording is not run by itself: `match show` says `refused`.
 - Each run has a process of its own, which starts at the lowest priority, without the server's settings, and ends with
   the run. It is killed after `API_RANKED_RERUN_TIMEOUT_MINUTES` and gives up over `API_RANKED_RERUN_MEMORY_MB`. On
   Linux the kernel ends it first when memory runs out. A match whose run broke off is not tried again unasked, also when the
   server went down with it.
 - The rules and the map's documents come from the web host, by the content hash in its `version.json`, and are kept in
   `<ON_API_DATA_DIR>/ranked-content`, about 16 MB for a release. A match is played only on files with the fingerprints
-  its players' games agreed on. While the host does not answer, the match is tried every 15 minutes. A host without
+  its players' games agreed on. While the host does not answer, the match is tried every 15 minutes, one asked for too. A host without
   a `version.json`, such as `npm run dev`, is read anew each time.
 
 A re-run needs the very game the match was played with: the program carries the identity of the client sources it was
