@@ -70,7 +70,7 @@ export class RankedPlayers {
   wins(season: number, account: string, opponent: string): number {
     const counted = this.database.get<{ total: number }>(
       `SELECT count(*) AS total FROM matches JOIN match_players ON match_id = id AND account_id = ?
-       WHERE season_id = ? AND state = 'settled' AND winner_id = ?`,
+       WHERE season_id = ? AND weight IS NOT NULL AND winner_id = ?`,
       opponent,
       season,
       account,
@@ -111,7 +111,7 @@ export class RankedPlayers {
       `SELECT count(*) AS total FROM matches
          JOIN match_players AS one ON one.match_id = id AND one.account_id = ?
          JOIN match_players AS two ON two.match_id = id AND two.account_id = ?
-       WHERE season_id = ? AND state = 'settled' AND ended_at > ?`,
+       WHERE season_id = ? AND weight IS NOT NULL AND ended_at > ?`,
       a,
       b,
       season,

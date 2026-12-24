@@ -3,6 +3,7 @@ import { ACCOUNTS } from './migrations/001-accounts.js';
 import { RANKED } from './migrations/002-ranked.js';
 import { ACCOUNT_RECOVERY } from './migrations/003-account-recovery.js';
 import { MATCH_REPORTS } from './migrations/004-match-reports.js';
+import { MATCH_RERUNS } from './migrations/005-match-reruns.js';
 
 /** One step of the schema. */
 export interface Migration {
@@ -17,6 +18,7 @@ export const MIGRATIONS: readonly Migration[] = [
   { name: 'ranked', sql: RANKED },
   { name: 'account recovery', sql: ACCOUNT_RECOVERY },
   { name: 'match reports', sql: MATCH_REPORTS },
+  { name: 'match reruns', sql: MATCH_RERUNS },
 ];
 
 /**

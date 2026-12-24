@@ -6,6 +6,7 @@ import { Matches } from './matches.js';
 import { RankedPlayers } from './players.js';
 import { rankedReads } from './reads.js';
 import { MatchReports } from './reports/match-reports.js';
+import { RerunTable } from './rerun/rerun-table.js';
 import { type Season, Seasons } from './seasons.js';
 
 export const RANKED_PREFIX = '/v1/ranked/';
@@ -24,6 +25,7 @@ export interface RankedOptions {
  * their names; the accounts know nothing of it.
  */
 export class Ranked {
+  readonly database: Database;
   readonly now: () => number;
   readonly settings: RankedOptions['settings'];
   readonly seasons: Seasons;
@@ -31,9 +33,11 @@ export class Ranked {
   readonly players: RankedPlayers;
   readonly ladder: Ladder;
   readonly reports: MatchReports;
+  readonly reruns: RerunTable;
   readonly reads: readonly PublicRead[];
 
   constructor({ database, settings, now = Date.now }: RankedOptions) {
+    this.database = database;
     this.now = now;
     this.settings = settings;
     this.seasons = new Seasons(database, now);
@@ -41,6 +45,7 @@ export class Ranked {
     this.players = new RankedPlayers(database, this.seasons, now);
     this.ladder = new Ladder(database);
     this.reports = new MatchReports(database, now);
+    this.reruns = new RerunTable(database, now);
     this.reads = rankedReads(this);
   }
 

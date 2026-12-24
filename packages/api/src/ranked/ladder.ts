@@ -79,12 +79,12 @@ export class Ladder {
     );
   }
 
-  /** The rating after each settled match of the season, the oldest first. */
+  /** The rating after each match of the season that counts, the oldest first. */
   history(season: number, account: string): readonly { readonly at: number; readonly rating: number }[] {
     return this.database
       .all<{ at: number; rating: number }>(
         `SELECT ended_at AS at, rating_after AS rating FROM match_players JOIN matches ON id = match_id
-         WHERE account_id = ? AND season_id = ? AND state = 'settled'
+         WHERE account_id = ? AND season_id = ? AND weight IS NOT NULL
          ORDER BY ended_at DESC, id DESC LIMIT ?`,
         account,
         season,

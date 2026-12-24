@@ -92,6 +92,28 @@ describe('Matches', () => {
     expect(table(world)[0]?.name).toBe('Ann');
   });
 
+  it('lets a disputed match keep its points until the operator decides, whatever its next re-run says', () => {
+    const { matches, players, seasons } = world.ranked;
+    world.play('m', ann, bea, 1);
+    const points = table(world);
+    expect(matches.dispute('m')).toMatchObject({ state: 'review', winner: ann, weight: 1 });
+    expect(seasons.byId(1)?.pending).toBe(1);
+    // Another match rates the season anew.
+    world.play('n', cid, bea, 2);
+    matches.void('n');
+    expect(table(world)).toEqual(points);
+    expect(players.wins(1, ann, bea)).toBe(1);
+    expect(matches.decide('m', won(bea), 'rerun')).toMatchObject({ state: 'review', winner: ann });
+    expect(matches.decide('m', won(ann), 'rerun')?.state).toBe('settled');
+    matches.dispute('m');
+    const byOperator = { state: 'settled', winner: bea, ending: 'operator' } as const;
+    expect(matches.decide('m', byOperator, 'operator')).toMatchObject(byOperator);
+    expect(table(world)[0]?.name).toBe('Bea');
+    expect(matches.dispute('m')?.state).toBe('settled');
+    matches.decide('m', { state: 'noResult', ending: 'operator' }, 'operator');
+    expect(table(world)).toEqual([]);
+  });
+
   it('counts a match for the season it started in, though it ends or is decided in the next', () => {
     const { seasons, matches } = world.ranked;
     world.now = START + DAY_MS;

@@ -49,7 +49,8 @@ export const RankedStanding = z.object({
 export type RankedStanding = z.infer<typeof RankedStanding>;
 
 /** `review`: the points wait until the match has been run again. `aborted`: somebody left in the first
- *  minutes. `voided`: taken back by the operator. Only `settled` matches count. */
+ *  minutes. `voided`: taken back by the operator. Only `settled` matches count, and one a later check put
+ *  back into `review`, until the operator decides: that one keeps its winner, weight and ratings. */
 export const RANKED_MATCH_STATES = ['running', 'review', 'settled', 'aborted', 'noResult', 'voided'] as const;
 export type RankedMatchState = (typeof RANKED_MATCH_STATES)[number];
 
@@ -61,7 +62,7 @@ export type RankedEnding = (typeof RANKED_ENDINGS)[number];
 export const RankedMatchPlayer = RankedPlayer.extend({
   seat: z.number().int(),
   nation: z.number().int(),
-  /** The rating before and after a settled match, else null. */
+  /** The rating before and after a match that counts, else null. */
   before: z.number().int().nullable(),
   after: z.number().int().nullable(),
 });
@@ -77,10 +78,10 @@ export const RankedMatch = z.object({
   endedAt: z.iso.datetime().nullable(),
   /** The tick of the match it ended on, when the relay knew it. */
   tick: z.number().int().nullable(),
-  /** The account that won a settled match, else null. */
+  /** The account that won a match that counts, else null. */
   winner: z.string().nullable(),
   ending: z.enum(RANKED_ENDINGS).nullable().catch(null),
-  /** The share of the points a repeated game against the same person counts for; null unless settled. */
+  /** The share of the points a repeated game against the same person counts for; null for one that does not count. */
   weight: z.number().nullable(),
   /** Whether the server holds the match's recording. */
   recorded: z.boolean(),

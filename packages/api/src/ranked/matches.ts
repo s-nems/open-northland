@@ -50,8 +50,21 @@ function isGivenUp({ state, ending, tick }: Match): boolean {
   return state === 'noResult' && ending === 'server' && tick === null;
 }
 
-function mayDecide(voice: Voice, match: Match): boolean {
-  return MAY_DECIDE[voice].includes(match.state) || (voice === 'relay' && isGivenUp(match));
+function mayDecide(voice: Voice, match: Match, verdict: Verdict): boolean {
+  if (voice === 'relay' && isGivenUp(match)) return true;
+  // Points once given are moved by the operator alone; a re-run may only find them right after all.
+  if (voice === 'rerun' && counts(match) && !confirms(verdict, match)) return false;
+  return MAY_DECIDE[voice].includes(match.state);
+}
+
+/** Whether the points of the match stand: it is settled, or was and is in review again. */
+export function counts({ weight }: Pick<Match, 'weight'>): boolean {
+  return weight !== null;
+}
+
+/** Whether `verdict` is the one the match was settled by. */
+export function confirms(verdict: Verdict, { winner }: Pick<Match, 'winner'>): boolean {
+  return verdict.state === 'settled' && verdict.winner === winner;
 }
 
 export interface Recording {
@@ -59,11 +72,16 @@ export interface Recording {
   readonly bytes: number;
 }
 
+export interface ForgettableRecording {
+  readonly id: string;
+  readonly gone: ReadonlySet<string>;
+}
+
 export interface MatchPlayer extends MatchSeat {
   /** Null for a deleted account. */
   readonly name: string | null;
   readonly banned: boolean;
-  /** What the match did to the player; null unless it is settled. */
+  /** What the match did to the player; null unless the match counts. */
   readonly change: RatingChange | null;
 }
 
@@ -79,6 +97,7 @@ export interface Match {
   readonly ending: RankedEnding | null;
   readonly leftBy: string | null;
   readonly tick: number | null;
+  /** The share of the points it counts for; null for a match that does not count, see {@link counts}. */
   readonly weight: number | null;
   readonly recording: Recording | null;
   readonly chatHidden: boolean;
@@ -204,6 +223,38 @@ export class Matches {
     return this.database.get<{ id: string }>(sql)?.id ?? null;
   }
 
+  /** A decided match whose recording still holds the words of an account deleted by `cutoff`, with the
+   *  accounts that is so of; null when there is none. Those in `except` are passed over. */
+  recordingToForget(cutoff: number, except: ReadonlySet<string>): ForgettableRecording | null {
+    const rows = this.database.all<{ id: string }>(
+      `SELECT matches.id AS id FROM matches JOIN match_players ON match_id = matches.id JOIN accounts ON accounts.id = account_id
+       WHERE recording_sha256 IS NOT NULL AND state NOT IN ('running', 'review')
+         AND deleted_at > recording_forgot_to AND deleted_at <= ? ORDER BY matches.id`,
+      cutoff,
+    );
+    const id = rows.find((row) => !except.has(row.id))?.id;
+    if (id === undefined) return null;
+    const gone = this.database.all<{ account: string }>(
+      `SELECT account_id AS account FROM match_players JOIN accounts ON accounts.id = account_id
+       WHERE match_id = ? AND deleted_at <= ?`,
+      id,
+      cutoff,
+    );
+    return { id, gone: new Set(gone.map(({ account }) => account)) };
+  }
+
+  /** Notes that the recording was written anew without the accounts deleted by `cutoff`. */
+  recordingForgot(id: string, { sha256, bytes }: Recording, cutoff: number): void {
+    this.database.run(
+      `UPDATE matches SET recording_sha256 = ?, recording_bytes = ?, recording_forgot_to = ?
+       WHERE id = ? AND recording_sha256 IS NOT NULL`,
+      sha256,
+      bytes,
+      cutoff,
+      id,
+    );
+  }
+
   recordingTotals(): { readonly count: number; readonly bytes: number } {
     const sql = `SELECT count(*) AS count, coalesce(sum(recording_bytes), 0) AS bytes
        FROM matches WHERE recording_sha256 IS NOT NULL`;
@@ -220,7 +271,8 @@ export class Matches {
   ): Match | null {
     const winner = 'winner' in verdict ? verdict.winner : null;
     const leftBy = 'leftBy' in verdict ? verdict.leftBy : null;
-    return this.change(id, voice, (match) => {
+    const may = (match: Match): boolean => mayDecide(voice, match, verdict);
+    return this.change(id, may, (match) => {
       for (const named of [winner, leftBy]) {
         if (named !== null && !match.players.some(({ account }) => account === named)) {
           throw new Error(`${named} did not play the match ${id}`);
@@ -241,12 +293,25 @@ export class Matches {
     });
   }
 
+  /** Puts a settled match back into review, because its re-run ended otherwise. Its points stay as they are
+   *  until the operator decides, and what an operator decided stays. */
+  dispute(id: string): Match | null {
+    const sql =
+      "UPDATE matches SET state = 'review' WHERE id = ? AND state = 'settled' AND ending IS NOT 'operator'";
+    this.database.run(sql, id);
+    return this.byId(id);
+  }
+
   /** Takes the match back: it counts for nobody. How it had ended stays on record. */
   void(id: string): Match | null {
-    return this.change(id, 'operator', () => {
-      const sql = "UPDATE matches SET state = 'voided', ended_at = coalesce(ended_at, ?) WHERE id = ?";
-      this.database.run(sql, this.now(), id);
-    });
+    return this.change(
+      id,
+      () => true,
+      () => {
+        const sql = "UPDATE matches SET state = 'voided', ended_at = coalesce(ended_at, ?) WHERE id = ?";
+        this.database.run(sql, this.now(), id);
+      },
+    );
   }
 
   /** Keeps the match's chat out of its replay, or lets it back in. */
@@ -260,14 +325,14 @@ export class Matches {
     return Math.min(now, now - (sentAt - at));
   }
 
-  private change(id: string, voice: Voice, write: (match: Match) => void): Match | null {
+  private change(id: string, may: (match: Match) => boolean, write: (match: Match) => void): Match | null {
     return this.database.transaction(() => {
       const match = this.byId(id);
-      if (match === null || !mayDecide(voice, match)) return match;
+      if (match === null || !may(match)) return match;
       write(match);
       const changed = this.byId(id);
       if (changed === null || changed.endedAt === null) return changed;
-      if (match.state !== 'settled' && changed.state !== 'settled') return changed;
+      if (!counts(match) && changed.state !== 'settled') return changed;
       this.database.run('UPDATE matches SET weight = NULL WHERE id = ?', id);
       this.database.run(
         `UPDATE match_players SET rating_before = NULL, rating_after = NULL, place_before = NULL,
@@ -279,13 +344,13 @@ export class Matches {
     });
   }
 
-  /** Writes what the settled matches of a season add up to: its table, and what each match that ended at
+  /** Writes what the matches of a season that count add up to: its table, and what each match that ended at
    *  `since` or later did. The ones before it are as they were. */
   private rate(season: number, since: number): void {
     const counted = this.database.all<CountedMatch>(
       `SELECT id, ended_at AS endedAt, winner_id AS winner, account_id AS loser
        FROM matches JOIN match_players ON match_id = id AND account_id <> winner_id
-       WHERE season_id = ? AND state = 'settled' ORDER BY ended_at, id`,
+       WHERE season_id = ? AND (state = 'settled' OR weight IS NOT NULL) ORDER BY ended_at, id`,
       season,
     );
     const { matches, standings } = rateSeason(counted);

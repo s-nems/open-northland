@@ -17,7 +17,7 @@ import {
 import { accountNameKey } from '../auth/name-key.js';
 import type { PublicRead } from '../http/public-reads.js';
 import { refused } from '../http/refusal.js';
-import type { Match, MatchFilter } from './matches.js';
+import { counts, type Match, type MatchFilter } from './matches.js';
 import { shownRating } from './players.js';
 import type { Ranked } from './ranked.js';
 import type { Standing } from './season-table.js';
@@ -191,9 +191,10 @@ function standingView({
   return { place, rating: shownRating(rating), won, lost, lastPlayedAt: iso(ratedAt) };
 }
 
-/** The match as everybody may see it. What the relay claims about one in review stays inside. */
+/** The match as everybody may see it. What the relay claims about one in review stays inside, unless it was
+ *  settled so before and its points stand. */
 export function matchView(match: Match): RankedMatch {
-  const counts = match.state === 'settled';
+  const counted = counts(match);
   return {
     id: match.id,
     season: match.season,
@@ -203,8 +204,8 @@ export function matchView(match: Match): RankedMatch {
     startedAt: iso(match.startedAt),
     endedAt: match.endedAt === null ? null : iso(match.endedAt),
     tick: match.tick,
-    winner: counts ? match.winner : null,
-    ending: counts || match.state === 'noResult' ? match.ending : null,
+    winner: counted ? match.winner : null,
+    ending: counted || match.state === 'noResult' ? match.ending : null,
     weight: match.weight,
     recorded: match.recording !== null,
     players: match.players.map(({ account: id, name, banned, seat, nation, change }) => ({
