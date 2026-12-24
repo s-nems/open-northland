@@ -4,6 +4,7 @@ import {
   type ChatLine,
   compatibilityIssues,
   type OfficialStakesAnswer,
+  RANKED_AWAY_ALLOWANCE_MS,
   RANKED_PAUSES,
   RANKED_PLAYERS,
   type RankedMapChoice,
@@ -24,7 +25,6 @@ import type { RelayLog } from '../relay-log.js';
 import type { SharedSession } from '../room/view.js';
 import type { RankedOpening } from './desk.js';
 import type { RankedHost, RankedMap, RankedMatchPlayer, RankedSettings } from './host.js';
-import { AWAY_ALLOWANCE_MS } from './judge/limits.js';
 import { RankedReferee } from './judge/ranked-referee.js';
 import type { DecidedMatch } from './results.js';
 import { drawMatch, drawn, matchSeats, type RankedSetup, sameSetup, setupFits } from './setup.js';
@@ -373,7 +373,7 @@ export class RankedLobby {
   private allowances(member: Member): Pick<RankedPlayerView, 'pausesLeft' | 'awayLeftMs'> {
     const seat = this.seated.get(member)?.seat;
     return seat === undefined || this.judging === null
-      ? { pausesLeft: RANKED_PAUSES, awayLeftMs: AWAY_ALLOWANCE_MS }
+      ? { pausesLeft: RANKED_PAUSES, awayLeftMs: RANKED_AWAY_ALLOWANCE_MS }
       : { pausesLeft: this.judging.pausesLeft(seat), awayLeftMs: this.judging.awayLeftMs(seat) };
   }
 

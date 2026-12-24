@@ -2,6 +2,9 @@ import { NO_RULE_OVERRIDES } from '@open-northland/lockstep';
 import {
   MAX_REPORTED_TICK_MS,
   type PlayerWireEnvelope,
+  RANKED_AWAY_ALLOWANCE_MS,
+  RANKED_COUNTDOWN_MS,
+  RANKED_EARLY_EXIT_MS,
   type ServerMessage,
   TICK_MS,
 } from '@open-northland/net-protocol';
@@ -9,7 +12,6 @@ import { describe, expect, it } from 'vitest';
 import { Game } from '../../../../src/relay/game/game.js';
 import { createMember, type Member } from '../../../../src/relay/member.js';
 import type { RankedMatch, RankedOutcome } from '../../../../src/relay/ranked/host.js';
-import { AWAY_ALLOWANCE_MS, COUNTDOWN_MS, EARLY_EXIT_MS } from '../../../../src/relay/ranked/judge/limits.js';
 import { RankedReferee } from '../../../../src/relay/ranked/judge/ranked-referee.js';
 import { SNAPSHOT_REFRESH_MS, SNAPSHOT_RETRY_MS } from '../../../../src/relay/snapshots/resync.js';
 import { SLOW_AT_ONCE_MS } from '../../../../src/relay/timing/governor.js';
@@ -167,15 +169,15 @@ class RankedTable {
   }
 }
 
-const running = () => new RankedTable().load().pass(COUNTDOWN_MS + TICK_MS);
-const underWay = () => running().pass(EARLY_EXIT_MS);
+const running = () => new RankedTable().load().pass(RANKED_COUNTDOWN_MS + TICK_MS);
+const underWay = () => running().pass(RANKED_EARLY_EXIT_MS);
 
 describe('a game under the ranked referee', () => {
   it('starts its clock and takes orders only after the countdown', () => {
     const t = new RankedTable().load().pass(TICK_MS);
-    expect(t.of('countdown')).toEqual([{ kind: 'countdown', ms: COUNTDOWN_MS, cause: 'start' }]);
+    expect(t.of('countdown')).toEqual([{ kind: 'countdown', ms: RANKED_COUNTDOWN_MS, cause: 'start' }]);
     expect(t.game.submit(t.a, ORDER, 0)).toEqual({ code: 'gamePaused' });
-    t.pass(COUNTDOWN_MS - 2 * TICK_MS);
+    t.pass(RANKED_COUNTDOWN_MS - 2 * TICK_MS);
     expect(t.game.running).toBe(false);
     t.pass(2 * TICK_MS);
     expect(t.of('clock').at(-1)).toMatchObject({ tick: 1, paused: false });
@@ -187,13 +189,13 @@ describe('a game under the ranked referee', () => {
     const t = running();
     expect(t.game.setClock(t.a, undefined, true)).toBeNull();
     const frames = t.of('frame').length;
-    t.pass(COUNTDOWN_MS);
+    t.pass(RANKED_COUNTDOWN_MS);
     expect(t.game.submit(t.b, ORDER, 0)).toEqual({ code: 'gamePaused' });
     expect(t.game.setClock(t.b, undefined, false)).toBeNull();
-    t.pass(COUNTDOWN_MS);
+    t.pass(RANKED_COUNTDOWN_MS);
     expect(t.sent.slice(-2)).toEqual([
       expect.objectContaining({ kind: 'clock', paused: false, by: 'Bartek' }),
-      { kind: 'countdown', ms: COUNTDOWN_MS, cause: 'resume' },
+      { kind: 'countdown', ms: RANKED_COUNTDOWN_MS, cause: 'resume' },
     ]);
     expect(t.of('frame')).toHaveLength(frames);
     t.pass(2 * TICK_MS);
@@ -209,7 +211,7 @@ describe('a game under the ranked referee', () => {
     t.game.loaded(t.a, DESCRIPTOR, t.now);
     t.pass(SECOND_MS);
     expect(t.game.submit(t.b, ORDER, 0)).toEqual({ code: 'gamePaused' });
-    t.pass(COUNTDOWN_MS);
+    t.pass(RANKED_COUNTDOWN_MS);
     expect(t.game.submit(t.b, ORDER, 0)).toBeNull();
   });
 
@@ -217,7 +219,7 @@ describe('a game under the ranked referee', () => {
     const t = running();
     expect(t.game.setClock(t.a, 2, undefined)).toEqual({ code: 'rankedFixed' });
     t.drop(t.a);
-    t.pass(AWAY_ALLOWANCE_MS / 2);
+    t.pass(RANKED_AWAY_ALLOWANCE_MS / 2);
     expect(t.game.kick(t.b, ANIA, true, t.now)).toEqual({ refused: { code: 'rankedFixed' } });
   });
 
@@ -226,17 +228,17 @@ describe('a game under the ranked referee', () => {
     t.drop(t.a);
     t.pass(TICK_MS);
     expect(t.of('waiting').at(-1)?.for).toEqual([
-      { nick: 'Ania', reason: 'gone', voteAfterMs: AWAY_ALLOWANCE_MS },
+      { nick: 'Ania', reason: 'gone', voteAfterMs: RANKED_AWAY_ALLOWANCE_MS },
     ]);
     const absence = { kind: 'absence', nick: 'Ania', claimable: false, autoClaimMs: null, early: false };
-    expect(t.of('absence')).toEqual([{ ...absence, allowanceMs: AWAY_ALLOWANCE_MS }]);
+    expect(t.of('absence')).toEqual([{ ...absence, allowanceMs: RANKED_AWAY_ALLOWANCE_MS }]);
     t.drop(t.b);
     t.pass(TICK_MS);
     t.b.connected = true;
     t.game.loaded(t.b, { kind: 'loaded', tick: t.b.ackedTick, world: 0 }, t.now);
     expect(t.of('absence').at(-1)).toEqual({
       ...absence,
-      allowanceMs: Math.ceil(AWAY_ALLOWANCE_MS - TICK_MS),
+      allowanceMs: Math.ceil(RANKED_AWAY_ALLOWANCE_MS - TICK_MS),
     });
   });
 
@@ -251,7 +253,7 @@ describe('a game under the ranked referee', () => {
       matchId: 'm1',
     });
     const frames = t.of('frame').length;
-    t.pass(COUNTDOWN_MS);
+    t.pass(RANKED_COUNTDOWN_MS);
     expect(t.of('frame')).toHaveLength(frames);
     expect(t.game.submit(t.b, ORDER, 0)).toEqual({ code: 'matchDecided' });
     expect(t.game.setClock(t.b, undefined, true)).toEqual({ code: 'matchDecided' });
@@ -339,7 +341,7 @@ describe('a game under the ranked referee', () => {
     t.pass(SLOW_AT_ONCE_MS + 2 * SECOND_MS);
     t.idle.clear();
     t.a.load = { tickMs: MAX_REPORTED_TICK_MS, buffered: 0 };
-    t.pass(AWAY_ALLOWANCE_MS / 2);
+    t.pass(RANKED_AWAY_ALLOWANCE_MS / 2);
     expect(t.of('clock').at(-1)?.governed).toMatchObject({ nick: 'Ania', cause: 'load' });
     expect(t.of('waiting').at(-1)?.for).toEqual([
       { nick: 'Ania', reason: 'slow', crawls: true, voteAfterMs: expect.any(Number) },
@@ -347,7 +349,7 @@ describe('a game under the ranked referee', () => {
     expect(t.of('absence').at(-1)).toMatchObject({ nick: 'Ania', claimable: false });
     expect(t.game.submit(t.a, ORDER, 0)).toBeNull();
     const frames = t.of('frame').length;
-    t.pass(AWAY_ALLOWANCE_MS);
+    t.pass(RANKED_AWAY_ALLOWANCE_MS);
     // The clock went on all the while: a better load would have ended it.
     expect(t.of('frame').length).toBeGreaterThan(frames);
     expect(t.referee.claimWin(t.b)).toBeNull();
@@ -355,7 +357,7 @@ describe('a game under the ranked referee', () => {
   });
 
   it('charges nobody for a computer that keeps the clock at normal speed or above', () => {
-    const t = new RankedTable(RANKED_SPEED).load().pass(COUNTDOWN_MS + TICK_MS + EARLY_EXIT_MS);
+    const t = new RankedTable(RANKED_SPEED).load().pass(RANKED_COUNTDOWN_MS + TICK_MS + RANKED_EARLY_EXIT_MS);
     t.idle.add(t.a);
     t.pass(SLOW_AT_ONCE_MS + SECOND_MS);
     t.idle.clear();
@@ -404,7 +406,7 @@ describe('the recording of a ranked game', () => {
     t.drop(t.a);
     t.pass(TICK_MS);
     t.referee.resign(t.b);
-    t.pass(AWAY_ALLOWANCE_MS);
+    t.pass(RANKED_AWAY_ALLOWANCE_MS);
     expect(kinds(t)).toEqual(['frame', 'chat', 'pause', 'wait', 'wait', 'footer']);
     expect(t.lines[2]).toMatchObject({ paused: true, by: 'Ania', tick: t.game.chatTick });
     expect(t.lines[3]).toMatchObject({ for: [{ nick: 'Ania', reason: 'gone' }] });

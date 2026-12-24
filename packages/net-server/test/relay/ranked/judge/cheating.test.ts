@@ -1,12 +1,12 @@
-import { describe, expect, it } from 'vitest';
 import {
-  AUTO_CLAIM_MS,
-  AWAY_ALLOWANCE_MS,
-  COUNTDOWN_MS,
-  DESERTED_AFTER_MS,
-  EARLY_EXIT_MS,
-  LOADING_ALLOWANCE_MS,
-} from '../../../../src/relay/ranked/judge/limits.js';
+  RANKED_AUTO_CLAIM_MS,
+  RANKED_AWAY_ALLOWANCE_MS,
+  RANKED_COUNTDOWN_MS,
+  RANKED_EARLY_EXIT_MS,
+  RANKED_LOADING_ALLOWANCE_MS,
+} from '@open-northland/net-protocol';
+import { describe, expect, it } from 'vitest';
+import { DESERTED_AFTER_MS } from '../../../../src/relay/ranked/judge/limits.js';
 import {
   CHEAT,
   type DuelPlan,
@@ -27,7 +27,9 @@ const seconds = (ms: number): number => ms / SECOND_MS;
  *  after it, the pauses with their countdowns, and what both players' allowances get back. */
 const PAUSES_SECONDS = 30;
 const MOST_STANDSTILL =
-  3 * seconds(AWAY_ALLOWANCE_MS + LOADING_ALLOWANCE_MS) + seconds(COUNTDOWN_MS) + PAUSES_SECONDS;
+  3 * seconds(RANKED_AWAY_ALLOWANCE_MS + RANKED_LOADING_ALLOWANCE_MS) +
+  seconds(RANKED_COUNTDOWN_MS) +
+  PAUSES_SECONDS;
 const REFILL_A_TICK = 0.4;
 /** Far past any end the rules allow. */
 const LAST_STEP = 4000;
@@ -85,7 +87,8 @@ function flawOf(seed: number, pickBy: (random: () => number) => Pick): string | 
   duel.cheat.since = random() < 0.5 ? 0 : 1;
   const leavesAt = random() < 0.2 ? Math.floor(random() * 500) : null;
   if (random() < 0.5)
-    while (duel.step <= seconds(COUNTDOWN_MS + EARLY_EXIT_MS) && duel.verdict === null) duel.play('nothing');
+    while (duel.step <= seconds(RANKED_COUNTDOWN_MS + RANKED_EARLY_EXIT_MS) && duel.verdict === null)
+      duel.play('nothing');
   const pick = pickBy(random);
   const moves: string[] = [];
   while (duel.verdict === null && duel.step < LAST_STEP) {
@@ -101,7 +104,7 @@ function flawOf(seed: number, pickBy: (random: () => number) => Pick): string | 
 function verdictFlaw(duel: RankedDuel, plan: DuelPlan): string | null {
   const { verdict, stoodStill, tick, forged, gaveUp, gaveUpEarly, ended } = duel;
   if (verdict === null) return 'never decided';
-  const most = MOST_STANDSTILL + (plan.claims ? 0 : seconds(AUTO_CLAIM_MS)) + REFILL_A_TICK * tick;
+  const most = MOST_STANDSTILL + (plan.claims ? 0 : seconds(RANKED_AUTO_CLAIM_MS)) + REFILL_A_TICK * tick;
   if (stoodStill > most) return `stood still for ${stoodStill} s`;
   if (gaveUp) return gaveUpEarly && verdict.winner === CHEAT ? 'an early leave became a loss' : null;
   const won = ended && plan.winner === CHEAT;

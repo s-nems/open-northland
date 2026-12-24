@@ -129,6 +129,19 @@ export const MAX_REASON_LENGTH = 200;
 export const RANKED_PLAYERS = 2;
 /** Pauses a player may call in one ranked match. */
 export const RANKED_PAUSES = 3;
+/** How long both have between the word that a ranked match starts or runs on and its next tick. */
+export const RANKED_COUNTDOWN_MS = 5000;
+/** The time a player may keep a ranked match waiting while away from it: gone, silent, or on a computer
+ *  too slow to follow, which may also hold the clock to a crawl. One allowance for the whole match. */
+export const RANKED_AWAY_ALLOWANCE_MS = 60_000;
+/** The same while the player's client builds or replaces its world, or catches up after a return, and for
+ *  the countdown that follows. */
+export const RANKED_LOADING_ALLOWANCE_MS = 3 * 60_000;
+/** The win goes to the player who waits once the other's allowance is spent and no answer came for this
+ *  long in all, however often the other one came back in between. */
+export const RANKED_AUTO_CLAIM_MS = 5 * 60_000;
+/** Whoever gives a ranked match up this soon after its clock started ends it without a result. */
+export const RANKED_EARLY_EXIT_MS = 3 * 60_000;
 /** A signed proof of an account: base64url text and dots. */
 export const MAX_TICKET_LENGTH = 2048;
 /** An account or a ranked match, both opaque here: URL-safe characters. */

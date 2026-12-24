@@ -1,6 +1,5 @@
-import { TICK_MS } from '@open-northland/net-protocol';
+import { RANKED_COUNTDOWN_MS, RANKED_LOADING_ALLOWANCE_MS, TICK_MS } from '@open-northland/net-protocol';
 import { describe, expect, it } from 'vitest';
-import { COUNTDOWN_MS, LOADING_ALLOWANCE_MS } from '../../../src/relay/ranked/judge/limits.js';
 import { framesIn, GOVERN_RELEASE_MS } from '../../../src/relay/timing/governor.js';
 import { ackThrough, type MessageStage, type Peer, TOKEN_B } from '../../support/message-stage.js';
 import { matchUnderWay, play } from '../../support/ranked-match.js';
@@ -46,8 +45,8 @@ describe('a player back in a ranked match', () => {
     ackThrough(back, held + 1, stoodAt);
     s.advance(TICK_MS);
     expect(a.last('waiting')?.for).toEqual([]);
-    expect(a.last('countdown')).toEqual({ kind: 'countdown', ms: COUNTDOWN_MS, cause: 'resume' });
-    play(s, [a, back], COUNTDOWN_MS - TICK_MS);
+    expect(a.last('countdown')).toEqual({ kind: 'countdown', ms: RANKED_COUNTDOWN_MS, cause: 'resume' });
+    play(s, [a, back], RANKED_COUNTDOWN_MS - TICK_MS);
     expect(tickOf(a)).toBe(stoodAt);
     play(s, [a, back], SECOND_MS);
     expect(tickOf(a)).toBeGreaterThan(stoodAt);
@@ -64,7 +63,7 @@ describe('a player back in a ranked match', () => {
     expect(a.last('waiting')?.for).toMatchObject([{ nick: 'Bjorn', reason: 'loading' }]);
     back.send({ kind: 'loaded', tick: stoodAt, world: stoodAt });
     s.advance(TICK_MS);
-    expect(a.last('countdown')).toEqual({ kind: 'countdown', ms: COUNTDOWN_MS, cause: 'resume' });
+    expect(a.last('countdown')).toEqual({ kind: 'countdown', ms: RANKED_COUNTDOWN_MS, cause: 'resume' });
     expect(tickOf(a)).toBe(stoodAt);
     expect(back.of('rejected')).toEqual([]);
   });
@@ -83,7 +82,7 @@ describe('a player back in a ranked match', () => {
     const { a, back, held, stoodAt, ...s } = relinked();
     back.send({ kind: 'loaded', tick: held, world: 0 });
     ackThrough(back, held + 1, stoodAt - framesIn(GOVERN_RELEASE_MS, RANKED_SPEED) - 1);
-    idle(s, [a, back], LOADING_ALLOWANCE_MS + TICK_MS);
+    idle(s, [a, back], RANKED_LOADING_ALLOWANCE_MS + TICK_MS);
     expect(tickOf(a)).toBe(stoodAt);
     a.send({ kind: 'claimWin' });
     expect(a.last('rankedDecided')).toMatchObject({ winner: 'Ania', reason: 'absent' });

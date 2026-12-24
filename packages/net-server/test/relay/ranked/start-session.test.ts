@@ -1,5 +1,5 @@
+import { RANKED_COUNTDOWN_MS, RANKED_EARLY_EXIT_MS } from '@open-northland/net-protocol';
 import { describe, expect, it } from 'vitest';
-import { COUNTDOWN_MS, EARLY_EXIT_MS } from '../../../src/relay/ranked/judge/limits.js';
 import { RANKED_LINK, rankedSession } from '../../support/ranked-session.js';
 import { relink, runFor, runUntil } from '../../support/session-run.js';
 
@@ -26,13 +26,13 @@ describe('a ranked game', () => {
   it('comes to rest on one tick in a pause, waits for a lost link, and stops for good once decided', async () => {
     const { host, stage, ania, bjorn, links } = await rankedSession();
     const both = [ania, bjorn];
-    await runFor(stage, both, COUNTDOWN_MS + EARLY_EXIT_MS + SECOND_MS);
+    await runFor(stage, both, RANKED_COUNTDOWN_MS + RANKED_EARLY_EXIT_MS + SECOND_MS);
     ania.setPaused(true);
     await runFor(stage, both, SECOND_MS);
     const paused = ania.tick ?? 0;
     expect(bjorn.tick).toBe(paused);
     bjorn.setPaused(false);
-    await runFor(stage, both, COUNTDOWN_MS - SECOND_MS);
+    await runFor(stage, both, RANKED_COUNTDOWN_MS - SECOND_MS);
     expect(ania.tick).toBe(paused);
     await runFor(stage, both, 2 * SECOND_MS);
     links.get(bjorn)?.close();
@@ -42,7 +42,7 @@ describe('a ranked game', () => {
     await runFor(stage, both, SECOND_MS);
     expect(ania.tick).toBe(lost);
     relink(stage, bjorn, RANKED_LINK);
-    await runFor(stage, both, COUNTDOWN_MS);
+    await runFor(stage, both, RANKED_COUNTDOWN_MS);
     expect(ania.tick).toBe(lost);
     await runFor(stage, both, SECOND_MS);
     expect(bjorn.tick).toBeGreaterThan(lost);

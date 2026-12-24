@@ -1,6 +1,12 @@
-import { type DuelEnd, RANKED_PAUSES, type WaitReason } from '@open-northland/net-protocol';
+import {
+  type DuelEnd,
+  RANKED_AWAY_ALLOWANCE_MS,
+  RANKED_LOADING_ALLOWANCE_MS,
+  RANKED_PAUSES,
+  type WaitReason,
+} from '@open-northland/net-protocol';
 import type { MatchResult } from '../../game/referee.js';
-import { ALLOWANCE_REFILL, AWAY_ALLOWANCE_MS, LOADING_ALLOWANCE_MS } from './limits.js';
+import { ALLOWANCE_REFILL } from './limits.js';
 
 /** The end of the match as one player's world reached it. */
 export type EndReport = MatchResult & DuelEnd;
@@ -8,8 +14,8 @@ export type EndReport = MatchResult & DuelEnd;
 type AllowanceKind = 'away' | 'loading';
 
 const ALLOWANCE_MS: Readonly<Record<AllowanceKind, number>> = {
-  away: AWAY_ALLOWANCE_MS,
-  loading: LOADING_ALLOWANCE_MS,
+  away: RANKED_AWAY_ALLOWANCE_MS,
+  loading: RANKED_LOADING_ALLOWANCE_MS,
 };
 const ALLOWANCE_OF: Readonly<Record<WaitReason, AllowanceKind>> = {
   gone: 'away',

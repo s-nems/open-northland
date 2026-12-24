@@ -1,17 +1,19 @@
 import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { PROTOCOL_VERSION, TICK_MS, type WireDigest } from '@open-northland/net-protocol';
+import {
+  PROTOCOL_VERSION,
+  RANKED_COUNTDOWN_MS,
+  RANKED_EARLY_EXIT_MS,
+  RANKED_LOADING_ALLOWANCE_MS,
+  TICK_MS,
+  type WireDigest,
+} from '@open-northland/net-protocol';
 import { readRecording } from '@open-northland/world/session/recording/read';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { Game } from '../../../../../net-server/src/relay/game/game.js';
 import { createMember, type Member } from '../../../../../net-server/src/relay/member.js';
 import type { RankedMatch, RankedOutcome } from '../../../../../net-server/src/relay/ranked/host.js';
-import {
-  COUNTDOWN_MS,
-  EARLY_EXIT_MS,
-  LOADING_ALLOWANCE_MS,
-} from '../../../../../net-server/src/relay/ranked/judge/limits.js';
 import { RankedReferee } from '../../../../../net-server/src/relay/ranked/judge/ranked-referee.js';
 import { rerun } from '../../../../src/ranked/rerun/child/rerun.js';
 import { gzipped } from '../../../support/ranked-server.js';
@@ -28,7 +30,7 @@ const ACCOUNTS = ['ann', 'bea'] as const;
 /** A world comes built with two ticks behind it. */
 const BUILT_AT = 2;
 /** Room for the first minutes, in which a match that breaks off is nobody's loss, and for one after them. */
-const PLAYED_TICKS = Math.ceil((EARLY_EXIT_MS + 60_000) / TICK_MS);
+const PLAYED_TICKS = Math.ceil((RANKED_EARLY_EXIT_MS + 60_000) / TICK_MS);
 
 const RIGHT_ALL_ALONG = {
   seat: 1,
@@ -149,7 +151,8 @@ describe("a match the relay's judge broke off", () => {
   let host: ContentHost;
   let text: string;
   let truth: IslandTruth;
-  const underWay = () => new JudgedIsland(text, truth).pass(COUNTDOWN_MS + EARLY_EXIT_MS + 10 * TICK_MS);
+  const underWay = () =>
+    new JudgedIsland(text, truth).pass(RANKED_COUNTDOWN_MS + RANKED_EARLY_EXIT_MS + 10 * TICK_MS);
   const standings = async ({ lines }: JudgedIsland) => {
     const recording = join(dir, 'm.jsonl.gz');
     await writeFile(recording, gzipped(lines.join('')));
@@ -193,7 +196,7 @@ describe("a match the relay's judge broke off", () => {
     const island = underWay();
     const [ann] = island.members;
     island.liar = ann;
-    island.pass(LOADING_ALLOWANCE_MS + 10 * TICK_MS);
+    island.pass(RANKED_LOADING_ALLOWANCE_MS + 10 * TICK_MS);
     expect(island.outcome).toMatchObject({ winner: 'bea', reason: 'review', review: true });
     expect(await standings(island)).toEqual([
       expect.objectContaining({ wrong: 1, fault: expect.objectContaining({ what: 'worldWithheld' }) }),

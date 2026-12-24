@@ -1,5 +1,5 @@
+import { RANKED_COUNTDOWN_MS, RANKED_EARLY_EXIT_MS } from '@open-northland/net-protocol';
 import { describe, expect, it } from 'vitest';
-import { COUNTDOWN_MS, EARLY_EXIT_MS } from '../../../src/relay/ranked/judge/limits.js';
 import { HeadlessClient } from '../../support/headless-client.js';
 import { RANKED_LINK, rankedSession } from '../../support/ranked-session.js';
 import { relink, runFor, runUntil } from '../../support/session-run.js';
@@ -13,7 +13,7 @@ const RUN_ON_TICKS = 60;
 describe('a page reloaded in a ranked match', () => {
   it('goes on from the opponent’s world after a countdown, the opponent not a tick further', async () => {
     const { host, stage, ania, bjorn, links } = await rankedSession();
-    await runFor(stage, [ania, bjorn], COUNTDOWN_MS + EARLY_EXIT_MS);
+    await runFor(stage, [ania, bjorn], RANKED_COUNTDOWN_MS + RANKED_EARLY_EXIT_MS);
     links.get(bjorn)?.close();
     await runFor(stage, [ania], SECOND_MS);
     const stoodAt = ania.tick ?? 0;
@@ -25,7 +25,7 @@ describe('a page reloaded in a ranked match', () => {
       now: stage.clock.now,
     });
     relink(stage, again, RANKED_LINK);
-    await runFor(stage, [ania, again], COUNTDOWN_MS);
+    await runFor(stage, [ania, again], RANKED_COUNTDOWN_MS);
     expect([ania.tick, again.tick]).toEqual([stoodAt, stoodAt]);
     expect(again.restoredFrom).toEqual([stoodAt]);
     const captures = await runUntil(stage, [ania, again], stoodAt + RUN_ON_TICKS);

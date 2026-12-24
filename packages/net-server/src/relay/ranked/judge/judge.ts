@@ -1,12 +1,14 @@
 import type { RankedReason, RecordedFaultKind, WaitReason } from '@open-northland/net-protocol';
+import {
+  RANKED_AUTO_CLAIM_MS,
+  RANKED_COUNTDOWN_MS,
+  RANKED_EARLY_EXIT_MS,
+} from '@open-northland/net-protocol';
 import { sameResult } from '../../game/match-end.js';
 import type { MatchResult } from '../../game/referee.js';
 import {
-  AUTO_CLAIM_MS,
   BLINK_MS,
-  COUNTDOWN_MS,
   DESERTED_AFTER_MS,
-  EARLY_EXIT_MS,
   LONE_REPORT_MS,
   LOST_TOGETHER_MS,
   MAX_STEP_MS,
@@ -91,7 +93,9 @@ export class Judge {
   /** How much longer giving up ends the match without a result. */
   get earlyExitMs(): number {
     const { startedAt } = this;
-    return startedAt === null ? EARLY_EXIT_MS : Math.max(0, Math.ceil(startedAt + EARLY_EXIT_MS - this.time));
+    return startedAt === null
+      ? RANKED_EARLY_EXIT_MS
+      : Math.max(0, Math.ceil(startedAt + RANKED_EARLY_EXIT_MS - this.time));
   }
 
   /** The clock is held to a crawl for the player's computer, which the players are told like a wait. */
@@ -462,7 +466,7 @@ export class Judge {
     else if (
       absence.early ||
       other.givenUp !== null ||
-      out.unansweredMs >= AUTO_CLAIM_MS ||
+      out.unansweredMs >= RANKED_AUTO_CLAIM_MS ||
       (!this.isThere(other) && (!absence.opponentWaits || other.absence?.ranOut != null))
     )
       this.loseByAbsence(out);
@@ -542,7 +546,10 @@ export class Judge {
       return;
     }
     if (this.countdownMs === null || this.countdownStands) {
-      this.countdownMs ??= Math.min(COUNTDOWN_MS, this.countdownFor?.leftOf('loading') ?? COUNTDOWN_MS);
+      this.countdownMs ??= Math.min(
+        RANKED_COUNTDOWN_MS,
+        this.countdownFor?.leftOf('loading') ?? RANKED_COUNTDOWN_MS,
+      );
       this.countdownStands = false;
       if (this.countdownMs > 0) {
         this.countdownToldMs = this.countdownMs;
@@ -594,7 +601,9 @@ export class Judge {
       allowanceMs: Math.ceil(allowanceMs),
       claimable,
       autoClaimMs:
-        claimable && !absence.opponentWaits ? Math.max(0, Math.ceil(AUTO_CLAIM_MS - unansweredMs)) : null,
+        claimable && !absence.opponentWaits
+          ? Math.max(0, Math.ceil(RANKED_AUTO_CLAIM_MS - unansweredMs))
+          : null,
       early: absence?.early === true,
     };
   }

@@ -1,5 +1,4 @@
-import { TICK_MS } from '@open-northland/net-protocol';
-import { COUNTDOWN_MS, EARLY_EXIT_MS } from '../../src/relay/ranked/judge/limits.js';
+import { RANKED_COUNTDOWN_MS, RANKED_EARLY_EXIT_MS, TICK_MS } from '@open-northland/net-protocol';
 import { ackThrough, type MessageStage, type Peer } from './message-stage.js';
 import { type RankedPlan, sendSetup, settingUpRoom } from './ranked-room.js';
 
@@ -38,13 +37,13 @@ export function loadedMatch(plan = ON_ZATOKA) {
 
 export function runningMatch(plan = ON_ZATOKA) {
   const room = loadedMatch(plan);
-  play(room, [room.a, room.b], COUNTDOWN_MS + TICK_MS);
+  play(room, [room.a, room.b], RANKED_COUNTDOWN_MS + TICK_MS);
   return room;
 }
 
 /** Past the minutes in which giving up ends a match without a result. */
 export function matchUnderWay(plan = ON_ZATOKA) {
   const room = runningMatch(plan);
-  play(room, [room.a, room.b], EARLY_EXIT_MS);
+  play(room, [room.a, room.b], RANKED_EARLY_EXIT_MS);
   return room;
 }

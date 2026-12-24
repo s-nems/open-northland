@@ -1,6 +1,12 @@
-import { parseRecording, RANKED_PAUSES, type RecordedSession, TICK_MS } from '@open-northland/net-protocol';
+import {
+  parseRecording,
+  RANKED_AWAY_ALLOWANCE_MS,
+  RANKED_COUNTDOWN_MS,
+  RANKED_PAUSES,
+  type RecordedSession,
+  TICK_MS,
+} from '@open-northland/net-protocol';
 import { describe, expect, it } from 'vitest';
-import { AWAY_ALLOWANCE_MS, COUNTDOWN_MS } from '../../../src/relay/ranked/judge/limits.js';
 import { LOADING_STALL_MS } from '../../../src/relay/room/room.js';
 import { seatCommand, TOKEN_A, TOKEN_B } from '../../support/message-stage.js';
 import { loadedMatch, matchUnderWay, play, runningMatch, startedMatch } from '../../support/ranked-match.js';
@@ -60,7 +66,7 @@ describe('a ranked match in its room', () => {
   it('counts down once both have loaded, and takes no order before its clock runs', () => {
     const { a, advance } = loadedMatch();
     advance(TICK_MS);
-    expect(a.last('countdown')).toEqual({ kind: 'countdown', ms: COUNTDOWN_MS, cause: 'start' });
+    expect(a.last('countdown')).toEqual({ kind: 'countdown', ms: RANKED_COUNTDOWN_MS, cause: 'start' });
     a.send(seatCommand(0));
     expect(refusal(a)).toEqual({ code: 'gamePaused' });
   });
@@ -140,7 +146,7 @@ describe('a ranked match in its room', () => {
     s.b.send({ kind: 'leaveRoom' });
     expect(s.b.of('kicked')).toEqual([]);
     expect(s.host.outcomes).toEqual([]);
-    play(s, [], AWAY_ALLOWANCE_MS);
+    play(s, [], RANKED_AWAY_ALLOWANCE_MS);
     expect(s.b.last('rankedDecided')).toMatchObject({ winner: 'Bjorn', reason: 'absent' });
     expect(s.host.outcomes).toEqual([
       [expect.any(String), expect.objectContaining({ winner: 'account-bjorn', reason: 'absent' })],

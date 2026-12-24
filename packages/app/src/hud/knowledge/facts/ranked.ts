@@ -1,18 +1,21 @@
 import { RANKED_START_RATING } from '@open-northland/data';
-import { RANKED_PAUSES } from '@open-northland/net-protocol';
+import {
+  RANKED_AUTO_CLAIM_MS,
+  RANKED_AWAY_ALLOWANCE_MS,
+  RANKED_COUNTDOWN_MS,
+  RANKED_EARLY_EXIT_MS,
+  RANKED_PAUSES,
+} from '@open-northland/net-protocol';
 import { type Fact, whole } from './reader.js';
 
-// The times of the relay's judge. It ships with the server alone, so these are copies, which a test pins.
-const RESUME_SECONDS = 5;
-const AWAY_SECONDS = 60;
-const CLAIM_MINUTES = 5;
-const EARLY_EXIT_MINUTES = 3;
+const SECOND_MS = 1000;
+const MINUTE_MS = 60 * SECOND_MS;
 
 export const RANKED_FACTS: Readonly<Record<string, Fact>> = {
   'ranked.startPoints': whole(RANKED_START_RATING),
   'ranked.pauses': whole(RANKED_PAUSES),
-  'ranked.resumeSeconds': whole(RESUME_SECONDS),
-  'ranked.awaySeconds': whole(AWAY_SECONDS),
-  'ranked.claimMinutes': whole(CLAIM_MINUTES),
-  'ranked.earlyExitMinutes': whole(EARLY_EXIT_MINUTES),
+  'ranked.resumeSeconds': whole(RANKED_COUNTDOWN_MS / SECOND_MS),
+  'ranked.awaySeconds': whole(RANKED_AWAY_ALLOWANCE_MS / SECOND_MS),
+  'ranked.claimMinutes': whole(RANKED_AUTO_CLAIM_MS / MINUTE_MS),
+  'ranked.earlyExitMinutes': whole(RANKED_EARLY_EXIT_MS / MINUTE_MS),
 };

@@ -1,4 +1,5 @@
 import type { GameSession } from '@open-northland/lockstep';
+import { RANKED_COUNTDOWN_MS } from '@open-northland/net-protocol';
 import { components, type DuelCause, fx, Simulation } from '@open-northland/sim';
 import { describe, expect, it } from 'vitest';
 import {
@@ -7,7 +8,6 @@ import {
 } from '../../../../sim/src/systems/match/index.js';
 import { testContent } from '../../../../sim/test/fixtures/content.js';
 import { firingMission, LOAD_PASS } from '../../../../sim/test/systems/missions/support.js';
-import { COUNTDOWN_MS } from '../../../src/relay/ranked/judge/limits.js';
 import { rankedSession, startMatch } from '../../support/ranked-session.js';
 import { runFor } from '../../support/session-run.js';
 
@@ -58,7 +58,7 @@ describe('a ranked match decided in the world', () => {
   ] as const)('is won by $winner by $by, with both worlds stopped at the end', async (end) => {
     const { host, stage, ania, bjorn } = await rankedSession([], decidingWorld(end.winnerAt, end.by));
     const both = [ania, bjorn];
-    await runFor(stage, both, COUNTDOWN_MS + 2 * SECOND_MS);
+    await runFor(stage, both, RANKED_COUNTDOWN_MS + 2 * SECOND_MS);
     const tick = END_TICK[end.by];
     const matchId = host.matches[0]?.matchId;
     for (const each of both) {
@@ -88,7 +88,7 @@ describe('a ranked match decided in the world', () => {
   it('is followed by another in a new room once both ask for it', async () => {
     const { host, stage, ania, bjorn } = await rankedSession([], decidingWorld(0, 'map'));
     const both = [ania, bjorn];
-    await runFor(stage, both, COUNTDOWN_MS + 2 * SECOND_MS);
+    await runFor(stage, both, RANKED_COUNTDOWN_MS + 2 * SECOND_MS);
     for (const each of both) each.askRematch(host.ticket(each.nick));
     await runFor(stage, both, SECOND_MS);
     for (const each of both) {
@@ -98,7 +98,7 @@ describe('a ranked match decided in the world', () => {
     }
     await startMatch(stage, ania, bjorn);
     expect(ania.ranked.decided).toBeNull();
-    await runFor(stage, both, COUNTDOWN_MS + 2 * SECOND_MS);
+    await runFor(stage, both, RANKED_COUNTDOWN_MS + 2 * SECOND_MS);
     expect(host.outcomes.map(([, { winner }]) => winner)).toEqual(['account-ania', 'account-ania']);
     expect(both.flatMap((each) => [...each.rejections, ...each.errors, ...each.desyncs])).toEqual([]);
   });
