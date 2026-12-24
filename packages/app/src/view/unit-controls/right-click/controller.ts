@@ -1,5 +1,6 @@
 import type { UiCue } from '@open-northland/audio';
 import type { ElevationField } from '@open-northland/render';
+import { entityById } from '@open-northland/sim';
 import type { Tile } from '@open-northland/world-view/picking';
 import type { ClickHits } from '../click-hits.js';
 import type { UnitOrderController } from '../orders/controller.js';
@@ -22,7 +23,7 @@ import {
   resolveRightClick,
   resolveRightClickOrders,
 } from './press.js';
-import { resolveVehicleRightClick } from './vehicles.js';
+import { drivenVehicle, resolveVehicleRightClick } from './vehicles.js';
 
 interface WorldPoint {
   readonly x: number;
@@ -79,11 +80,21 @@ export interface RightClickController {
 export function createRightClickController(deps: RightClickDeps): RightClickController {
   /** While a fallback runs, the order controllers read its press's selection. */
   let replaying: Press | null = null;
+  /** Whether the press still stands for `id`: a newer order may have taken it or the vehicle it drives. */
+  const stillPressed = (id: number, current: StillOrdered): boolean => {
+    const { snapshot } = deps.context();
+    const e = entityById(snapshot, id);
+    const vehicle = e === undefined ? undefined : drivenVehicle(snapshot, e);
+    return current(id) && (vehicle === undefined || current(vehicle));
+  };
   const replayed =
     (press: Press, run: (press: Press) => unknown) =>
     (current: StillOrdered): void => {
       const outer = replaying;
-      replaying = { ...press, selected: new Set([...press.selected].filter(current)) };
+      replaying = {
+        ...press,
+        selected: new Set([...press.selected].filter((id) => stillPressed(id, current))),
+      };
       try {
         run(replaying);
       } finally {

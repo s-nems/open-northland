@@ -190,10 +190,13 @@ describe('a right press the sim refuses', () => {
     await refused.refuseAll();
     expect(refused.issued).toEqual([drive(HOUSE_NODE)]);
 
-    const overtaken = harness();
-    overtaken.press([CART], HOUSE_NODE);
-    overtaken.press([CART], GROUND_NODE);
-    await overtaken.refuseAll();
-    expect(overtaken.issued).toEqual([drive(GROUND_NODE)]);
+    // The trader aboard stands for his cart, alone or picked with it.
+    for (const selection of [[CART], [CART_TRADER], [CART, CART_TRADER]]) {
+      const overtaken = harness();
+      overtaken.press(selection, HOUSE_NODE);
+      overtaken.press(selection, GROUND_NODE);
+      await overtaken.refuseAll();
+      expect(overtaken.issued).toEqual([drive(GROUND_NODE)]);
+    }
   });
 });

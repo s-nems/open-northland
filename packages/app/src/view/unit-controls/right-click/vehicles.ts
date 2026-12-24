@@ -1,6 +1,6 @@
 import { contentLookups } from '@open-northland/content/lookups';
 import type { ContentSet } from '@open-northland/data';
-import { entityById, MAX_UNIT_ORDER_MEMBERS, systems } from '@open-northland/sim';
+import { entityById, MAX_UNIT_ORDER_MEMBERS, systems, type WorldSnapshot } from '@open-northland/sim';
 import {
   commandedVehicleOf,
   hasPosition,
@@ -43,6 +43,12 @@ export function isShip(content: ContentSet, e: SnapshotEntity): boolean {
   return type !== undefined && systems.isShipVehicle(type);
 }
 
+/** The vehicle a click on settler `e` drives: the one it commands from aboard. One standing on the map takes
+ *  the click itself. */
+export function drivenVehicle(snapshot: WorldSnapshot, e: SnapshotEntity): number | undefined {
+  return hasPosition(e) ? undefined : commandedVehicleOf(snapshot, e);
+}
+
 export function isSiege(content: ContentSet, e: SnapshotEntity): boolean {
   const type = vehicleTypeOf(content, e);
   return type !== undefined && systems.isSiegeVehicle(type);
@@ -62,7 +68,7 @@ export function selectedVehicle(ctx: VehicleContext, selected: ReadonlySet<numbe
       // A settler standing on the map takes the click itself (the sim hands a commander's walk order
       // to its vehicle); one aboard the vehicle it commands stands for that vehicle, so the click
       // drives it either way. Any other settler aboard is nobody's to order from here.
-      const commanded = hasPosition(e) ? undefined : commandedVehicleOf(snapshot, e);
+      const commanded = drivenVehicle(snapshot, e);
       if (commanded === undefined) return null;
       vehicle = commanded;
     }
