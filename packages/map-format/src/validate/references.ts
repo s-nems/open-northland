@@ -500,6 +500,16 @@ export function assetReferences(map: AssetNamers, scopes: readonly AssetScope[])
         kind: GRAPHICS,
       });
     }
+    for (const [slotAt, slot] of (people.settlerArt.slots ?? []).entries()) {
+      for (const [graphicAt, graphic] of (slot.graphics ?? []).entries()) {
+        references.push({
+          at: meta,
+          path: ['peoples', at, 'settlerArt', 'slots', slotAt, 'graphics', graphicAt, 'asset'],
+          id: graphic.asset,
+          kind: GRAPHICS,
+        });
+      }
+    }
     for (const [lookAt, look] of people.buildings.looks.entries()) {
       if (look.custom === undefined) continue;
       references.push({

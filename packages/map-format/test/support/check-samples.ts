@@ -786,4 +786,55 @@ export const CHECK_SAMPLES: readonly CheckSample[] = [
       at(peopleOf(meta, 1), 'names').male = ['Arne'];
     },
   },
+  {
+    check: 'meta.peoples.settlerArt',
+    map: EVERY_KIND,
+    document: 'meta',
+    refusedWith: 'listed twice',
+    edit: (meta) => {
+      const slots = at(peopleOf(meta, 1), 'settlerArt').slots;
+      if (!Array.isArray(slots)) throw new Error('Every Kind has no settler-art slots');
+      slots.push(structuredClone(slots[0]));
+    },
+  },
+  {
+    check: 'meta.peoples.settlerArt',
+    map: EVERY_KIND,
+    document: 'meta',
+    refusedWith: null,
+    edit: (meta) => {
+      peopleOf(meta, 1).settlerArt = { tribe: 'fjordfolk' };
+    },
+  },
+  {
+    check: 'meta.peoples.settlerArt.slots',
+    map: EVERY_KIND,
+    document: 'meta',
+    refusedWith: 'a body slot takes one graphic',
+    edit: (meta) => {
+      const art = at(peopleOf(meta, 1), 'settlerArt');
+      const slots = art.slots;
+      const graphics = art.graphics;
+      if (!Array.isArray(slots) || !Array.isArray(graphics)) {
+        throw new Error('Every Kind has no settler-art graphics');
+      }
+      const graphic = structuredClone(graphics[0]);
+      slots.push({ job: 7, part: 'body', graphics: [graphic, structuredClone(graphic)] });
+    },
+  },
+  {
+    check: 'meta.peoples.settlerArt.slots',
+    map: EVERY_KIND,
+    document: 'meta',
+    refusedWith: null,
+    edit: (meta) => {
+      const art = at(peopleOf(meta, 1), 'settlerArt');
+      const slots = art.slots;
+      const graphics = art.graphics;
+      if (!Array.isArray(slots) || !Array.isArray(graphics)) {
+        throw new Error('Every Kind has no settler-art graphics');
+      }
+      slots.push({ job: 7, part: 'head', graphics: [structuredClone(graphics[0])] });
+    },
+  },
 ];

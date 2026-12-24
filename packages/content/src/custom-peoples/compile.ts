@@ -391,8 +391,8 @@ export function resolveCustomPeoples(
 
     // Settler art: copy the chosen source people's job graphics, falling back to the base people's.
     // Custom settler graphics keep the base people's job layout and replace matching `.bmd` files.
-    const customSettler = people.settlerArt.graphics !== undefined;
-    const artSource = customSettler ? people.base : (people.settlerArt.tribe ?? people.base);
+    const artSource =
+      people.settlerArt.graphics !== undefined ? people.base : (people.settlerArt.tribe ?? people.base);
     const artSourceRow = baseIrRows.tribes.find((tribe) => tribe.id === artSource);
     const artSourceId = artSourceRow?.typeId;
     if (artSourceId === undefined) {
@@ -411,14 +411,35 @@ export function resolveCustomPeoples(
       return graphic === undefined ? bmd : customGraphicPath(graphic.asset);
     };
     const artRows = ir.jobGraphics ?? [];
-    const sourceJobs = new Map(
-      artRows
-        .filter((row) => row.tribe === (artSourceId ?? baseTypeId))
-        .map((row) => [row.job, row] as const),
-    );
-    const baseJobs = new Map(
-      artRows.filter((row) => row.tribe === baseTypeId).map((row) => [row.job, row] as const),
-    );
+    const rowsByTribe = new Map<number, Map<number, (typeof artRows)[number]>>();
+    for (const row of artRows) {
+      let rows = rowsByTribe.get(row.tribe);
+      if (rows === undefined) {
+        rows = new Map();
+        rowsByTribe.set(row.tribe, rows);
+      }
+      if (!rows.has(row.job)) rows.set(row.job, row);
+    }
+    const sourceJobs = rowsByTribe.get(artSourceId ?? baseTypeId) ?? new Map();
+    const baseJobs = rowsByTribe.get(baseTypeId) ?? new Map();
+    const slotTribes = new Map<string, number>();
+    for (const slot of people.settlerArt.slots ?? []) {
+      if (slot.tribe === undefined) continue;
+      const row = baseIrRows.tribes.find((tribe) => tribe.id === slot.tribe);
+      if (row?.typeId === undefined) {
+        problems.push({
+          people: people.id,
+          code: 'unknownSource',
+          message: `settler art people "${slot.tribe}" is not in the content`,
+        });
+      } else {
+        slotTribes.set(slot.tribe, row.typeId);
+      }
+    }
+    const slotsByJob = new Map<string, NonNullable<typeof people.settlerArt.slots>[number]>();
+    for (const slot of people.settlerArt.slots ?? []) {
+      slotsByJob.set(`${slot.job}:${slot.part}`, slot);
+    }
     const jobsWithGraphics = new Set([
       ...jobsWithGraphicOrder(artRows, artSourceId ?? baseTypeId),
       ...sourceJobs.keys(),
@@ -427,17 +448,56 @@ export function resolveCustomPeoples(
     for (const job of jobsWithGraphics) {
       const source = sourceJobs.get(job) ?? baseJobs.get(job);
       if (source === undefined) continue;
-      newJobGraphics.push(
-        customSettler
-          ? {
-              ...source,
-              tribe: people.typeId,
-              body: remapSettler(source.body),
-              ...(source.shadowBody === undefined ? {} : { shadowBody: remapSettler(source.shadowBody) }),
-              heads: source.heads.map(remapSettler),
-            }
-          : { ...source, tribe: people.typeId },
-      );
+      const baseRow = baseJobs.get(job) ?? source;
+      const bodySlot = slotsByJob.get(`${job}:body`);
+      const headSlot = slotsByJob.get(`${job}:head`);
+      const bodySlotTribe = bodySlot?.tribe === undefined ? undefined : slotTribes.get(bodySlot.tribe);
+      const headSlotTribe = headSlot?.tribe === undefined ? undefined : slotTribes.get(headSlot.tribe);
+      const bodyRow =
+        bodySlot === undefined
+          ? source
+          : bodySlotTribe === undefined
+            ? baseRow
+            : (rowsByTribe.get(bodySlotTribe)?.get(job) ?? baseRow);
+      const headRow =
+        headSlot === undefined
+          ? source
+          : headSlotTribe === undefined
+            ? baseRow
+            : (rowsByTribe.get(headSlotTribe)?.get(job) ?? baseRow);
+      const customBody = bodySlot?.graphics?.[0];
+      const customHeads = headSlot?.graphics ?? [];
+      // A slot entry overrides the legacy file map for its part, including a pinned base slot; only a
+      // job without a slot keeps the legacy remap.
+      const body =
+        customBody !== undefined
+          ? customGraphicPath(customBody.asset)
+          : bodySlot === undefined
+            ? remapSettler(bodyRow.body)
+            : bodyRow.body;
+      const shadowRow = customBody === undefined ? bodyRow : baseRow;
+      const shadowBody =
+        shadowRow.shadowBody === undefined
+          ? undefined
+          : bodySlot === undefined
+            ? remapSettler(shadowRow.shadowBody)
+            : shadowRow.shadowBody;
+      const heads =
+        customHeads.length > 0
+          ? customHeads.map((graphic) => customGraphicPath(graphic.asset))
+          : headSlot === undefined
+            ? headRow.heads.map(remapSettler)
+            : headRow.heads;
+      const paletteSource =
+        bodySlotTribe !== undefined || headSlotTribe !== undefined ? (bodyRow ?? headRow) : source;
+      newJobGraphics.push({
+        ...paletteSource,
+        tribe: people.typeId,
+        job,
+        body,
+        ...(shadowBody === undefined ? {} : { shadowBody }),
+        heads,
+      });
     }
 
     // Personal-name pools: copied from the source people or authored by the map.

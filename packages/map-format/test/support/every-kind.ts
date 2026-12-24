@@ -551,6 +551,21 @@ const meta = {
           },
           { asset: plainGraphic.id, source: 'shadow.bmd', palettes: [], shadow: true },
         ],
+        slots: [
+          { job: 6, part: 'body', tribe: 'marshfolk' },
+          {
+            job: 6,
+            part: 'head',
+            graphics: [
+              {
+                asset: graphic.id,
+                source: 'cr_hum_head_00.bmd',
+                palettes: [{ name: 'team', palette: 'AA==' }],
+                shadow: false,
+              },
+            ],
+          },
+        ],
       },
       buildings: { allowed: [], looks: [] },
     },

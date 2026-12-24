@@ -3,17 +3,20 @@ import { element, setHidden, write } from '@open-northland/ui/parts/dom';
 import { closeListsWithin } from '@open-northland/ui/parts/dropdown';
 import type { EditorMessages } from '../../i18n/index.js';
 
+/** A panel the frame can show: a map stage's or the peoples panel beside the texts stage. */
+export type PanelId = StageId | 'peoples';
+
 export interface StagePanels {
   readonly element: HTMLElement;
-  show(stage: StageId): void;
+  show(stage: PanelId): void;
   /** Whether `stage`'s panel may stretch over the map. */
-  stretches(stage: StageId): boolean;
+  stretches(stage: PanelId): boolean;
   /** Hand the keyboard to the first control of `stage` a Tab reaches, without the ring a key gives it,
    *  so the arrows go on panning the map until a key walks there; false when the stage has none. */
-  focusFirst(stage: StageId): boolean;
+  focusFirst(stage: PanelId): boolean;
   /** Put the keyboard in the first search field `stage` shows, its text selected; false where it shows
    *  none. */
-  focusSearch(stage: StageId): boolean;
+  focusSearch(stage: PanelId): boolean;
 }
 
 /** The controls a Tab stops at. */
@@ -45,26 +48,29 @@ export function noteCard(title: string, text: string): HTMLElement {
  */
 export function createStagePanels(
   words: EditorMessages,
-  contents: Readonly<Record<StageId, StageContent>>,
+  contents: Readonly<Record<PanelId, StageContent>>,
 ): StagePanels {
   const panel = element('aside', 'on-panel editor-panel');
-  const sections = STAGES.map((stage) => {
+  const ids: readonly PanelId[] = [...STAGES, 'peoples'];
+  const sections = ids.map((stage) => {
     const section = element('section', 'editor-stage');
-    section.setAttribute('aria-label', words[stage].name);
+    const name = stage === 'peoples' ? words.peoples.title : words[stage].name;
+    const summary = stage === 'peoples' ? words.peoples.subtitle : words[stage].summary;
+    section.setAttribute('aria-label', name);
     const head = element('header', 'editor-stage__head');
     const heading = element('div', 'editor-stage__heading');
     const title = element('h2', 'on-window__title on-window__title--compact');
-    write(title, words[stage].name);
-    const summary = element('p', 'on-window__subtitle');
-    write(summary, words[stage].summary);
-    heading.append(title, summary);
+    write(title, name);
+    const text = element('p', 'on-window__subtitle');
+    write(text, summary);
+    heading.append(title, text);
     head.append(heading);
     const content = contents[stage];
     section.append(head, content.body, ...(content.foot === undefined ? [] : [content.foot]));
     panel.append(section);
     return { stage, section };
   });
-  const sectionOf = (stage: StageId): HTMLElement | undefined =>
+  const sectionOf = (stage: PanelId): HTMLElement | undefined =>
     sections.find((one) => one.stage === stage)?.section;
   return {
     element: panel,

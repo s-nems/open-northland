@@ -172,6 +172,30 @@
             "palettes": [],
             "shadow": true
           }
+        ],
+        "slots": [
+          {
+            "job": 6,
+            "part": "body",
+            "tribe": "marshfolk"
+          },
+          {
+            "job": 6,
+            "part": "head",
+            "graphics": [
+              {
+                "asset": "42a1e3a0534c0883",
+                "source": "cr_hum_head_00.bmd",
+                "palettes": [
+                  {
+                    "name": "team",
+                    "palette": "AA=="
+                  }
+                ],
+                "shadow": false
+              }
+            ]
+          }
         ]
       },
       "buildings": {

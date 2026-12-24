@@ -24,8 +24,6 @@ export interface TopBar {
   readonly versionsLabel: HTMLElement;
   /** The menu of the map's maps, which `sub-maps/menu.ts` fills and answers. */
   readonly scope: HTMLButtonElement;
-  /** Opens the custom-peoples dialog. */
-  readonly peoples: HTMLButtonElement;
   /** The save state, which `save-state.ts` fills and answers. */
   readonly save: HTMLButtonElement;
   /** The AI agent switch, which `agent-panel/panel.ts` fills and answers. */
@@ -46,7 +44,6 @@ export interface TopBar {
  */
 export function createTopBar(
   words: EditorMessages['shell'],
-  peoplesWords: EditorMessages['peoples'],
   tabs: HTMLElement,
   rename: (name: string) => void,
 ): TopBar {
@@ -105,10 +102,6 @@ export function createTopBar(
   map.append(name, versions, refusal);
   const scope = button('editor-top__scope editor-scope');
 
-  const peoples = button('editor-top__peoples editor-peoples-button');
-  write(peoples, peoplesWords.button);
-  setTip(peoples, peoplesWords.tip);
-
   const save = button('editor-top__save editor-save');
   const agent = button('editor-top__agent editor-agent');
 
@@ -126,14 +119,13 @@ export function createTopBar(
   menu.setAttribute('aria-label', words.menu.open);
   setTip(menu, words.menu.open);
 
-  bar.append(library, tabs, map, scope, peoples, save, agent, play, help, menu);
+  bar.append(library, tabs, map, scope, save, agent, play, help, menu);
   return {
     element: bar,
     library,
     versions,
     versionsLabel,
     scope,
-    peoples,
     save,
     agent,
     play,

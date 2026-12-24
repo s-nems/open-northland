@@ -38,6 +38,10 @@ export const peoples = {
   namesNoNames: 'Впишите хотя бы одно имя в каждый список.',
   namesPreview: 'От {name}',
   settlerArt: 'Графика поселенцев',
+  partBody: 'Тело',
+  partHead: 'Голова',
+  settlerSlotHint:
+    'Тело и голова для каждой фигуры. Custom открывает выбор файлов; несколько голов нумеруются автоматически (head_00, head_01 …).',
   fromPeople: 'от {name}',
   buildings: 'Здания',
   buildingsAllowed: 'Может строить',

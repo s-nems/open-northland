@@ -42,7 +42,7 @@ export function withCustomPeopleNames(
       buildingSets.push(setId);
     }
     for (const selection of people.buildings.allowed) {
-      const houseType = names.buildings[selection];
+      const houseType = names.buildingTypes?.[selection] ?? names.buildings[selection];
       if (houseType === undefined) continue;
       if (buildingLooks.some((look) => look.set === setId && look.houseType === houseType)) {
         continue;

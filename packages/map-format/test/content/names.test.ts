@@ -84,6 +84,7 @@ describe('content names', () => {
       goods: ['wood', 'sword_short'],
       vehicles: ['handcart'],
       buildings: ['headquarters', 'home'],
+      buildingTypes: { 1: 'headquarters', 2: 'home' },
       experienceTracks: ['smith_general'],
       palettes: ['vik_man_base'],
       buildingSets: ['viking', 'walls'],

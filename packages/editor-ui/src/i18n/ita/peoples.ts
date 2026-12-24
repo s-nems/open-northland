@@ -38,6 +38,10 @@ export const peoples = {
   namesNoNames: 'Inserisci almeno un nome in ogni elenco.',
   namesPreview: 'Da {name}',
   settlerArt: 'Grafica coloni',
+  partBody: 'Corpo',
+  partHead: 'Testa',
+  settlerSlotHint:
+    'Corpo e testa per ogni figura. Custom apre la scelta dei file; più teste vengono numerate automaticamente (head_00, head_01 …).',
   fromPeople: 'da {name}',
   buildings: 'Edifici',
   buildingsAllowed: 'Può costruire',

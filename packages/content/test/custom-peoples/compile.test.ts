@@ -157,6 +157,91 @@ describe('custom peoples compiler', () => {
     expect(twice.ir.jobGraphics?.filter((row) => row.tribe === 9005)).toEqual(rows);
   });
 
+  it('draws one job slot from another people or from custom files', () => {
+    const frankTribe = content.tribes.find((row) => row.id === 'frank')?.typeId;
+    const frankCivilian = (ir.jobGraphics ?? []).find((row) => row.job === 6 && row.tribe === frankTribe);
+    expect(frankCivilian).toBeDefined();
+    if (frankCivilian === undefined) return;
+    const people = {
+      id: 'volk-slots',
+      typeId: 9007,
+      name: 'Volk Slots',
+      base: 'viking' as const,
+      names: { kind: 'own' as const, male: ['Arne'], female: ['Bera'] },
+      settlerArt: {
+        slots: [
+          { job: 6, part: 'body' as const, tribe: 'frank' },
+          {
+            job: 6,
+            part: 'head' as const,
+            graphics: [
+              {
+                asset: '42a1e3a0534c0883',
+                source: 'cr_hum_head_00.bmd',
+                palettes: [{ name: 'vik_base', palette: 'AA==' }],
+                shadow: false,
+              },
+            ],
+          },
+        ],
+      },
+      buildings: { allowed: [], looks: [] },
+    };
+    const resolved = resolveCustomPeoples(ir, content, [people]);
+    expect(resolved.problems).toEqual([]);
+    const row = resolved.ir.jobGraphics?.find((candidate) => candidate.tribe === 9007 && candidate.job === 6);
+    expect(row?.body).toBe(frankCivilian.body);
+    expect(row?.heads).toEqual(['custom/42a1e3a0534c0883.bmd']);
+    // The swapped heads are the living look the renderer picks, not only the IR row.
+    expect(tribeLooks(resolved.ir, 9007).get('civilian')?.[0]?.headBmds).toEqual(['42a1e3a0534c0883']);
+  });
+
+  it('lets a pinned base slot override the legacy settler graphics of its job', () => {
+    const people = {
+      id: 'volk-pin',
+      typeId: 9008,
+      name: 'Volk Pin',
+      base: 'viking' as const,
+      names: { kind: 'own' as const, male: ['Arne'], female: ['Bera'] },
+      settlerArt: {
+        graphics: [
+          {
+            asset: '42a1e3a0534c0883',
+            source: 'cr_hum_body_00.bmd',
+            palettes: [{ name: 'test_human_00', palette: 'AA==' }],
+            shadow: false,
+          },
+          {
+            asset: '6c4f7d50d9dfd0d8',
+            source: 'cr_hum_head_00.bmd',
+            palettes: [{ name: 'test_human_00', palette: 'AA==' }],
+            shadow: false,
+          },
+        ],
+        slots: [
+          { job: 6, part: 'body' as const },
+          { job: 6, part: 'head' as const, tribe: 'frank' },
+        ],
+      },
+      buildings: { allowed: [], looks: [] },
+    };
+    const resolved = resolveCustomPeoples(ir, content, [people]);
+    expect(resolved.problems).toEqual([]);
+    const row = resolved.ir.jobGraphics?.find((candidate) => candidate.tribe === 9008 && candidate.job === 6);
+    const vikingRow = (ir.jobGraphics ?? []).find(
+      (candidate) => candidate.tribe === 1 && candidate.job === 6,
+    );
+    const frankRow = (ir.jobGraphics ?? []).find((candidate) => candidate.tribe === 2 && candidate.job === 6);
+    expect(row?.body).toBe(vikingRow?.body);
+    expect(row?.heads).toEqual(frankRow?.heads);
+    expect(
+      resolved.ir.jobGraphics?.some(
+        (candidate) =>
+          candidate.tribe === 9008 && candidate.job === 6 && candidate.body.startsWith('custom/'),
+      ),
+    ).toBe(false);
+  });
+
   it('clones a building for a custom graphic and remaps its matching .bmd rows', () => {
     const types = buildableBuildingTypes(content, 'viking');
     const typeId = types.find((type) => buildingGraphicSource(ir, 'viking', type) !== null);

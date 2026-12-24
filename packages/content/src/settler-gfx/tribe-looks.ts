@@ -1,5 +1,6 @@
 import { carriedLoadBandOf } from '@open-northland/data';
 import type { CharacterPalette, LoadLayout } from '@open-northland/render';
+import { isCustomGraphicPath } from '../custom-peoples/sources.js';
 import type { ContentIr, JobGraphicsRow } from '../ir/rows.js';
 import { armorLayout } from './armor-bands.js';
 import { CHARACTER_SPEC_ENTRIES, type CharacterSpecId } from './character-specs.js';
@@ -95,7 +96,9 @@ export function tribeLooks(ir: ContentIr | null, tribe: number): Map<CharacterSp
       const row = byJob.get(job);
       if (row === undefined) return [];
       const look = lookFrom(row);
-      return look.bodyBmd.startsWith(HUMAN_BODY_PREFIX) || isAnimalBody(look.bodyBmd) ? [look] : [];
+      // A map's imported settler body keeps its asset id as the stem, so its base library is the row's path.
+      const human = look.bodyBmd.startsWith(HUMAN_BODY_PREFIX) || isCustomGraphicPath(row.body);
+      return human || isAnimalBody(look.bodyBmd) ? [look] : [];
     });
     if (chain.length > 0) looks.set(specId, chain);
   }

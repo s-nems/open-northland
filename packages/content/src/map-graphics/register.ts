@@ -41,6 +41,9 @@ function graphicTargets(peoples: readonly CustomPeople[] | undefined): Map<strin
   };
   for (const people of peoples ?? []) {
     for (const graphic of people.settlerArt.graphics ?? []) add(graphic);
+    for (const slot of people.settlerArt.slots ?? []) {
+      for (const graphic of slot.graphics ?? []) add(graphic);
+    }
     for (const look of people.buildings.looks) {
       if (look.custom !== undefined) add(look.custom);
     }

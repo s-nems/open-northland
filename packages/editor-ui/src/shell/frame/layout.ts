@@ -1,4 +1,4 @@
-import type { StageId } from '@open-northland/editor/model';
+import type { PanelId } from './panels.js';
 
 /** The tool panel beside the map, in design px of the frame: one width for every stage, which the author
  *  drags at its inner edge. Editor design values. */
@@ -30,7 +30,7 @@ export const PLAYERS_DETAIL_MIN_PX = 424;
 const PLAYERS_PANEL_MIN_PX = PLAYERS_LIST_MIN_PX + PLAYERS_DETAIL_MIN_PX + PANEL_BORDERS_PX;
 
 /** The least panel width of `stage`; `listAside` while its rule list steps aside for an armed map. */
-export function panelMinimum(stage: StageId | undefined, listAside: boolean): number {
+export function panelMinimum(stage: PanelId | undefined, listAside: boolean): number {
   if (stage === 'rules' && !listAside) return RULES_PANEL_MIN_PX;
   if (stage === 'players') return PLAYERS_PANEL_MIN_PX;
   return PANEL_MIN_PX;

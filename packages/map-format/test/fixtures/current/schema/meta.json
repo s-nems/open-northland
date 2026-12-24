@@ -700,9 +700,76 @@
                   "required": ["asset", "source", "palettes", "shadow"],
                   "additionalProperties": false
                 }
+              },
+              "slots": {
+                "maxItems": 512,
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "job": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 9007199254740991
+                    },
+                    "part": {
+                      "type": "string",
+                      "enum": ["body", "head"]
+                    },
+                    "tribe": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 64
+                    },
+                    "graphics": {
+                      "maxItems": 64,
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "asset": {
+                            "$ref": "#/$defs/AssetId"
+                          },
+                          "source": {
+                            "$ref": "#/$defs/Label"
+                          },
+                          "palettes": {
+                            "maxItems": 64,
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "name": {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "maxLength": 64
+                                },
+                                "palette": {
+                                  "type": "string",
+                                  "minLength": 1
+                                }
+                              },
+                              "required": ["name", "palette"],
+                              "additionalProperties": false
+                            }
+                          },
+                          "shadow": {
+                            "$ref": "#/$defs/line.flag"
+                          }
+                        },
+                        "required": ["asset", "source", "palettes", "shadow"],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": ["job", "part"],
+                  "additionalProperties": false,
+                  "x-checks": ["a check of its own"]
+                }
               }
             },
-            "additionalProperties": false
+            "additionalProperties": false,
+            "x-checks": ["a check of its own"]
           },
           "buildings": {
             "type": "object",

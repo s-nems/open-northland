@@ -38,6 +38,10 @@ export const peoples = {
   namesNoNames: 'Gib in jede Liste mindestens einen Namen ein.',
   namesPreview: 'Von {name}',
   settlerArt: 'Bewohner-Grafik',
+  partBody: 'Körper',
+  partHead: 'Kopf',
+  settlerSlotHint:
+    'Körper und Kopf je Figur. Custom öffnet die Dateiauswahl; mehrere Köpfe werden automatisch nummeriert (head_00, head_01 …).',
   fromPeople: 'von {name}',
   buildings: 'Gebäude',
   buildingsAllowed: 'Kann bauen',

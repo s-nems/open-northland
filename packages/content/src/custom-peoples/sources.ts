@@ -59,6 +59,45 @@ export function settlerGraphicSources(ir: ContentIr, baseSlug: string): CustomGr
   return [...sources.values()];
 }
 
+/** One base job's settler-art slot: its body, its distinct head looks and its shadow. */
+export interface SettlerArtSlot {
+  readonly job: number;
+  readonly body: CustomGraphicSource;
+  readonly heads: readonly CustomGraphicSource[];
+  readonly shadow: CustomGraphicSource | null;
+}
+
+const graphicSource = (bmd: string, shadow: boolean): CustomGraphicSource => ({
+  file: `${bmdFileName(bmd)}.bmd`,
+  shadow,
+});
+
+/** The settler-art slots a people's base job graphics define, sorted by job id. */
+export function settlerArtSlots(ir: ContentIr, baseSlug: string): SettlerArtSlot[] {
+  const baseTypeId = ir.tribes?.find((row) => row.id === baseSlug)?.typeId;
+  if (baseTypeId === undefined) return [];
+  const slots = new Map<number, SettlerArtSlot>();
+  for (const row of ir.jobGraphics ?? []) {
+    if (row.tribe !== baseTypeId || slots.has(row.job)) continue;
+    const heads: CustomGraphicSource[] = [];
+    const seenHeads = new Set<string>();
+    for (const head of row.heads) {
+      const source = graphicSource(head, false);
+      const key = source.file.toLowerCase();
+      if (seenHeads.has(key)) continue;
+      seenHeads.add(key);
+      heads.push(source);
+    }
+    slots.set(row.job, {
+      job: row.job,
+      body: graphicSource(row.body, false),
+      heads,
+      shadow: row.shadowBody === undefined ? null : graphicSource(row.shadowBody, true),
+    });
+  }
+  return [...slots.values()].sort((a, b) => a.job - b.job);
+}
+
 /** The building set order a people's building looks are taken from, its own set first. */
 function sourceSets(ir: ContentIr, baseSlug: string): readonly string[] {
   const source = ir.tribes?.find((row) => row.id === baseSlug);

@@ -89,6 +89,41 @@ describe('tribeLooks', () => {
     expect(looks.get(5)?.get('warrior')?.[0]?.bodyStem).toBe('cr_hum_body_70.house_byzantine01');
   });
 
+  it("keeps a settler body imported by a map in its people's looks", () => {
+    const customIr: ContentIr = {
+      jobGraphics: [
+        {
+          tribe: 9001,
+          job: JOB_CIVILIST,
+          body: 'custom/42a1e3a0534c0883.bmd',
+          heads: ['custom/6c4f7d50d9dfd0d8.bmd'],
+          randomPalettes: [],
+          bodyPalette: 'test_human_00',
+          headPalette: 'test_human_00',
+        },
+        {
+          tribe: 9001,
+          job: JOB_SOLDIER_UNARMED,
+          body: 'custom/abcdef0123456789.bmd',
+          heads: [],
+          randomPalettes: [],
+        },
+      ],
+    };
+    const looks = tribeLooks(customIr, 9001);
+    expect(looks.get('civilian')?.[0]).toMatchObject({
+      bodyBmd: '42a1e3a0534c0883',
+      headBmds: ['6c4f7d50d9dfd0d8'],
+    });
+    expect(looks.get('warrior')?.[0]?.bodyBmd).toBe('abcdef0123456789');
+    const resolved = resolveLooks(customIr, [9001], 'indexed').get(9001);
+    expect(resolved?.get('civilian')?.[0]).toMatchObject({
+      bodyStem: '42a1e3a0534c0883.indexed',
+      headStems: ['6c4f7d50d9dfd0d8.indexed'],
+      indexed: true,
+    });
+  });
+
   it('loads a look indexed or baked as one, the heads following the body', () => {
     const mixedIr: ContentIr = {
       jobGraphics: [

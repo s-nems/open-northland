@@ -2,8 +2,9 @@ import { loadBobAtlasSet } from '@open-northland/content/bob-atlases';
 import { buildableBuildingTypes } from '@open-northland/content/custom-peoples/compile';
 import {
   buildingGraphicSource,
-  type CustomGraphicSource,
-  settlerGraphicSources,
+  matchesGraphicSource,
+  type SettlerArtSlot,
+  settlerArtSlots,
 } from '@open-northland/content/custom-peoples/sources';
 import type { ContentIr } from '@open-northland/content/ir/rows';
 import type {
@@ -36,20 +37,26 @@ import type { ContentNames } from '../reading/content-names.js';
 import { createUploadConverter } from '../uploads/convert.js';
 import './peoples.css';
 
-/** Design px of the dialog, an editor design value (wide enough for two columns). */
-const PEOPLES_WIDTH = 900;
+/** Design px of the delete confirmation, an editor design value. */
 const DELETE_WIDTH = 460;
 
-export interface PeoplesDialogDeps {
+/** What the peoples side panel works with. */
+export interface PeoplesPanelDeps {
   readonly words: EditorMessages['peoples'];
   readonly model: MapModel;
   readonly history: History;
   readonly content: ContentSet;
   readonly ir: ContentIr;
   readonly names: ContentNames;
-  readonly scale: number;
-  /** After the dialog closed; `changed` says the map holds a different custom people list. */
-  readonly closed: (changed: boolean) => void;
+  readonly scale: () => number;
+  /** After an edit that changed the map's custom peoples. */
+  readonly changed: () => void;
+}
+
+export interface PeoplesPanel {
+  readonly element: HTMLElement;
+  refresh(): void;
+  dispose(): void;
 }
 
 interface BasePeople {
@@ -85,12 +92,11 @@ function parseNames(text: string): ParsedNames {
   return { kind: 'ok', names: pieces };
 }
 
-/** Opens the editor's custom-peoples dialog. Edits commit one undo step at a time. */
-export function openPeoplesDialog(deps: PeoplesDialogDeps): { close(): void } {
-  const { words, model, history, content, ir, names, scale } = deps;
-  let changed = false;
+/** Builds the editor's custom-peoples side panel. Edits commit one undo step at a time. */
+export function createPeoplesPanel(deps: PeoplesPanelDeps): PeoplesPanel {
+  const { words, model, history, content, ir, names } = deps;
   let selected: string | null = null;
-  let open = true;
+  let disposed = false;
   const uploads = createUploadConverter();
   /** Buildings whose art select stands on Custom before a file was uploaded, by people id. */
   const pendingBuildings = new Map<string, Set<number>>();
@@ -175,24 +181,13 @@ export function openPeoplesDialog(deps: PeoplesDialogDeps): { close(): void } {
     previewUrls.set(id, made);
     return made;
   };
+  const root = element('div', 'editor-peoples-panel');
   const dispose = (): void => {
+    disposed = true;
     uploads.dispose();
     for (const url of previewUrls.values()) URL.revokeObjectURL(url);
     previewUrls.clear();
   };
-
-  const dialog = openEditorDialog({
-    title: words.title,
-    subtitle: words.subtitle,
-    width: PEOPLES_WIDTH,
-    scale,
-    closeLabel: words.close,
-    closed: () => {
-      open = false;
-      dispose();
-      deps.closed(changed);
-    },
-  });
 
   const basePeoples = (): BasePeople[] => {
     const customIds = new Set((model.meta.peoples ?? []).map((people) => people.id));
@@ -215,7 +210,7 @@ export function openPeoplesDialog(deps: PeoplesDialogDeps): { close(): void } {
 
   const commit = (next: readonly CustomPeople[], step: 'add' | 'change' | 'remove'): void => {
     commitPeoples(model, history, next, step);
-    changed = true;
+    deps.changed();
   };
 
   const replace = (people: CustomPeople, step: 'change' = 'change'): void => {
@@ -247,7 +242,7 @@ export function openPeoplesDialog(deps: PeoplesDialogDeps): { close(): void } {
     const ask = openEditorDialog({
       title: formatMessage(words.removeAsk, { name: people.name }),
       width: DELETE_WIDTH,
-      scale,
+      scale: deps.scale(),
       closeLabel: words.cancel,
       closed: () => undefined,
       actions: {
@@ -256,7 +251,7 @@ export function openPeoplesDialog(deps: PeoplesDialogDeps): { close(): void } {
           label: words.remove,
           run: () => {
             removeCustomPeople(model, history, people);
-            changed = true;
+            deps.changed();
             if (selected === people.id) selected = null;
             render();
           },
@@ -336,17 +331,13 @@ export function openPeoplesDialog(deps: PeoplesDialogDeps): { close(): void } {
       main.append(peopleForm(active));
     }
     container.append(aside, main);
-    const foot = element('div', 'editor-dialog__foot');
-    const close = textButton('on-button on-button--primary on-button--rounded', words.close);
-    close.addEventListener('click', () => dialog.close());
-    foot.append(close);
-    dialog.body.replaceChildren(container, foot);
+    root.replaceChildren(container);
   };
 
   const uploadIcon = async (file: File, peopleId: string, note: HTMLElement): Promise<void> => {
     write(note, '');
     const outcome = await uploads.convert(file);
-    if (!open) return;
+    if (disposed) return;
     if (outcome.kind === 'refused' || outcome.upload.kind !== 'picture') {
       write(note, words.iconRefused);
       return;
@@ -379,62 +370,130 @@ export function openPeoplesDialog(deps: PeoplesDialogDeps): { close(): void } {
     replace({ ...latest, icon: { kind: 'picture', asset: id } });
   };
 
-  const uploadSettlerGraphics = async (
+  /** A settler-art slot's chosen source: another content people or custom files. */
+  type SlotPart = 'body' | 'head';
+  interface SlotChoice {
+    readonly value: string;
+    readonly graphics: readonly CustomGraphic[];
+  }
+  const CUSTOM = '__custom__';
+
+  const legacyMatches = (people: CustomPeople, slot: SettlerArtSlot, part: SlotPart): CustomGraphic[] => {
+    const legacy = people.settlerArt.graphics ?? [];
+    const matches =
+      part === 'body'
+        ? legacy.filter((graphic) => matchesGraphicSource(graphic.source, slot.body.file))
+        : slot.heads.flatMap((head) =>
+            legacy.filter((graphic) => matchesGraphicSource(graphic.source, head.file)),
+          );
+    const seen = new Set<string>();
+    return matches.filter((graphic) => {
+      const key = `${graphic.asset}\u0000${graphic.source.toLowerCase()}`;
+      if (seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    });
+  };
+
+  const slotChoiceOf = (people: CustomPeople, slot: SettlerArtSlot, part: SlotPart): SlotChoice => {
+    const entry = people.settlerArt.slots?.find(
+      (candidate) => candidate.job === slot.job && candidate.part === part,
+    );
+    if (entry !== undefined) {
+      const graphics = entry.graphics ?? [];
+      if (graphics.length > 0) return { value: CUSTOM, graphics };
+      return { value: entry.tribe ?? people.base, graphics: [] };
+    }
+    const legacy = legacyMatches(people, slot, part);
+    if (legacy.length > 0) return { value: CUSTOM, graphics: legacy };
+    return { value: people.settlerArt.tribe ?? people.base, graphics: [] };
+  };
+
+  const setSlotChoice = (peopleId: string, slot: SettlerArtSlot, part: SlotPart, value: string): void => {
+    const latest = model.meta.peoples?.find((candidate) => candidate.id === peopleId);
+    if (latest === undefined) return;
+    const fallback = latest.settlerArt.tribe ?? latest.base;
+    const slots = (latest.settlerArt.slots ?? []).filter(
+      (candidate) => !(candidate.job === slot.job && candidate.part === part),
+    );
+    if (value !== fallback || legacyMatches(latest, slot, part).length > 0) {
+      slots.push({
+        job: slot.job,
+        part,
+        ...(value === fallback ? {} : { tribe: value }),
+      });
+    }
+    const { slots: _oldSlots, ...art } = latest.settlerArt;
+    const nextArt = slots.length > 0 ? { ...art, slots } : art;
+    replace({ ...latest, settlerArt: nextArt });
+  };
+
+  const slotSourceNames = (slot: SettlerArtSlot, part: SlotPart, count: number): string[] => {
+    if (part === 'body') return [slot.body.file];
+    const template = slot.heads[0]?.file ?? slot.body.file.replace(/body/i, 'head');
+    const match = /^(.*?)(\d+)(\.bmd)$/i.exec(template);
+    if (match === null) {
+      const stem = template.replace(/\.bmd$/i, '');
+      return Array.from({ length: count }, (_, index) => `${stem}_${index}.bmd`);
+    }
+    const prefix = match[1] ?? '';
+    const digits = match[2] ?? '00';
+    const suffix = match[3] ?? '.bmd';
+    const start = Number.parseInt(digits, 10);
+    return Array.from(
+      { length: count },
+      (_, index) => `${prefix}${String(start + index).padStart(digits.length, '0')}${suffix}`,
+    );
+  };
+
+  const uploadSlotGraphics = async (
     files: readonly File[],
     peopleId: string,
+    slot: SettlerArtSlot,
+    part: SlotPart,
     note: HTMLElement,
   ): Promise<void> => {
     write(note, '');
-    const initial = model.meta.peoples?.find((candidate) => candidate.id === peopleId);
-    if (initial === undefined) return;
-    const sources = settlerGraphicSources(ir, initial.base);
-    const prepared: {
-      readonly bytes: Uint8Array;
-      readonly file: File;
-      readonly source: CustomGraphicSource;
-      readonly palettes: CustomGraphicPalette[];
-    }[] = [];
+    if (files.length === 0) return;
+    if (files.length > 64) {
+      write(note, words.graphicRefused);
+      return;
+    }
+    const baseSource = part === 'body' ? slot.body : (slot.heads[0] ?? slot.body);
+    const palettes = await palettesFor(baseSource.file, false);
+    if (palettes === null) {
+      write(note, words.graphicRefusedPalette);
+      return;
+    }
+    const prepared: { readonly bytes: Uint8Array; readonly file: File }[] = [];
     for (const file of files) {
       const bytes = await readBmd(file);
       if (bytes === null) {
         write(note, words.graphicRefused);
         return;
       }
-      const source = sources.find((candidate) => candidate.file.toLowerCase() === file.name.toLowerCase());
-      if (source === undefined) {
-        write(note, words.graphicRefusedName);
-        return;
-      }
-      const palettes = await palettesFor(source.file, source.shadow);
-      if (palettes === null) {
-        write(note, words.graphicRefusedPalette);
-        return;
-      }
-      prepared.push({ bytes, file, source, palettes });
+      prepared.push({ bytes, file });
     }
-    if (!open) return;
-    const latest = model.meta.peoples?.find((candidate) => candidate.id === peopleId);
-    if (latest === undefined) return;
-    const upcoming = new Map<string, CustomGraphic>();
-    for (const existing of latest.settlerArt.graphics ?? []) {
-      upcoming.set(existing.source.toLowerCase(), existing);
-    }
-    for (const item of prepared) {
+    if (disposed) return;
+    const names = slotSourceNames(slot, part, prepared.length);
+    const graphics: CustomGraphic[] = [];
+    for (const [index, item] of prepared.entries()) {
       const id = addGraphicAsset(item.bytes, item.file.name);
       if (id === null) {
         write(note, words.graphicRefused);
         return;
       }
-      upcoming.set(item.source.file.toLowerCase(), {
-        asset: id,
-        source: item.source.file,
-        palettes: item.palettes,
-        shadow: item.source.shadow,
-      });
+      const source = names[index];
+      if (source === undefined) continue;
+      graphics.push({ asset: id, source, palettes, shadow: false });
     }
-    const current = model.meta.peoples?.find((candidate) => candidate.id === peopleId);
-    if (current === undefined) return;
-    replace({ ...current, settlerArt: { graphics: [...upcoming.values()] } });
+    const latest = model.meta.peoples?.find((candidate) => candidate.id === peopleId);
+    if (latest === undefined) return;
+    const slots = (latest.settlerArt.slots ?? []).filter(
+      (candidate) => !(candidate.job === slot.job && candidate.part === part),
+    );
+    slots.push({ job: slot.job, part, graphics });
+    replace({ ...latest, settlerArt: { ...latest.settlerArt, slots } });
   };
 
   const uploadBuildingGraphic = async (
@@ -461,7 +520,7 @@ export function openPeoplesDialog(deps: PeoplesDialogDeps): { close(): void } {
       write(note, words.graphicRefusedPalette);
       return;
     }
-    if (!open) return;
+    if (disposed) return;
     const id = addGraphicAsset(bytes, file.name);
     if (id === null) {
       write(note, words.graphicRefused);
@@ -706,70 +765,137 @@ export function openPeoplesDialog(deps: PeoplesDialogDeps): { close(): void } {
     }
     form.append(namesBox);
 
-    // Settler art.
+    // Settler art, per figure slot (body and head).
     const artBox = element('section', 'editor-peoples__section');
     const artTitle = element('h3', 'editor-peoples__heading');
     write(artTitle, words.settlerArt);
-    const artRow = element('label', 'editor-peoples__field');
-    const artCaption = element('span', 'editor-peoples__caption');
-    write(artCaption, words.settlerArt);
-    const artSelect = element('select', 'editor-textfield editor-peoples__select');
-    for (const row of bases) {
-      const option = element('option', '');
-      option.value = row.slug;
-      write(option, formatMessage(words.fromPeople, { name: row.name }));
-      artSelect.append(option);
+    const artHint = element('p', 'editor-note');
+    write(artHint, words.settlerSlotHint);
+    artBox.append(artTitle, artHint);
+    const jobName = (job: number): string => {
+      const row = content.jobs.find((candidate) => candidate.typeId === job);
+      if (row === undefined) return String(job);
+      return names.content('job', row.id) || row.id;
+    };
+    const jobTribes = (job: number): Set<number> =>
+      new Set((ir.jobGraphics ?? []).flatMap((row) => (row.job === job ? [row.tribe] : [])));
+    const removeSlotGraphic = (
+      peopleId: string,
+      slot: SettlerArtSlot,
+      part: SlotPart,
+      graphic: CustomGraphic,
+    ): void => {
+      const latest = model.meta.peoples?.find((candidate) => candidate.id === peopleId);
+      if (latest === undefined) return;
+      const choice = slotChoiceOf(latest, slot, part);
+      const graphics = choice.graphics.filter(
+        (each) => !(each.asset === graphic.asset && each.source === graphic.source),
+      );
+      const slots = (latest.settlerArt.slots ?? []).filter(
+        (candidate) => !(candidate.job === slot.job && candidate.part === part),
+      );
+      slots.push(graphics.length > 0 ? { job: slot.job, part, graphics } : { job: slot.job, part });
+      const { slots: _oldSlots, ...art } = latest.settlerArt;
+      replace({ ...latest, settlerArt: { ...art, slots } });
+    };
+    const slots = settlerArtSlots(ir, people.base);
+    if (slots.length === 0) {
+      const empty = element('p', 'editor-note');
+      write(empty, words.settlerGraphicHint);
+      artBox.append(empty);
     }
-    const customSettler = people.settlerArt.graphics !== undefined;
-    const customArtOption = element('option', '');
-    customArtOption.value = '__custom__';
-    write(customArtOption, words.custom);
-    artSelect.append(customArtOption);
-    artSelect.value = customSettler ? '__custom__' : (people.settlerArt.tribe ?? people.base);
-    artSelect.addEventListener('change', () => {
-      if (artSelect.value === '__custom__') {
-        if (customSettler) return;
-        replace({ ...people, settlerArt: { graphics: [] } });
-        return;
-      }
-      replace({ ...people, settlerArt: { tribe: artSelect.value } });
-    });
-    artRow.append(artCaption, artSelect);
-    artBox.append(artTitle, artRow);
-    if (customSettler) {
-      const customBox = element('div', 'editor-peoples__custom');
-      const hint = element('p', 'editor-note');
-      write(hint, words.settlerGraphicHint);
-      const input = element('input', '');
-      input.type = 'file';
-      input.accept = '.bmd,application/x-bmd';
-      input.multiple = true;
-      input.hidden = true;
-      const upload = textButton('on-button editor-peoples__graphic-upload', words.graphicUploadMany);
-      upload.addEventListener('click', () => input.click());
-      const note = element('small', 'editor-peoples__refusal');
-      note.setAttribute('role', 'status');
-      input.addEventListener('change', () => {
-        const files = [...(input.files ?? [])];
-        if (files.length > 0) void uploadSettlerGraphics(files, people.id, note);
-      });
-      customBox.append(hint, upload, input, note);
-      const list = element('div', 'editor-peoples__graphics');
-      for (const graphic of people.settlerArt.graphics ?? []) {
-        list.append(
-          graphicLine(graphic, words.graphicRemove, () => {
-            const latest = model.meta.peoples?.find((candidate) => candidate.id === people.id);
-            if (latest === undefined) return;
-            const graphics = (latest.settlerArt.graphics ?? []).filter(
-              (each) => !(each.asset === graphic.asset && each.source === graphic.source),
+    const slotGrid = element('div', 'editor-peoples__slots');
+    for (const slot of slots) {
+      const slotBox = element('div', 'editor-peoples__slot');
+      const slotTitle = element('h4', 'editor-peoples__slot-title');
+      write(slotTitle, jobName(slot.job));
+      slotTitle.title = slot.body.file;
+      slotBox.append(slotTitle);
+      const available = bases.filter(
+        (row) => row.slug === people.base || jobTribes(slot.job).has(row.typeId),
+      );
+      for (const part of ['body', 'head'] as const) {
+        if (part === 'head' && slot.heads.length === 0) continue;
+        const choice = slotChoiceOf(people, slot, part);
+        const row = element('label', 'editor-peoples__field editor-peoples__slot-field');
+        const caption = element('span', 'editor-peoples__caption');
+        write(caption, part === 'body' ? words.partBody : words.partHead);
+        const select = element('select', 'editor-textfield editor-peoples__select');
+        const baseOption = element('option', '');
+        baseOption.value = people.base;
+        write(baseOption, formatMessage(words.buildingSourceBase, { name: baseName(people.base) }));
+        select.append(baseOption);
+        for (const sourceRow of available) {
+          if (sourceRow.slug === people.base) continue;
+          const option = element('option', '');
+          option.value = sourceRow.slug;
+          write(option, formatMessage(words.fromPeople, { name: sourceRow.name }));
+          select.append(option);
+        }
+        if (choice.value !== CUSTOM && !available.some((each) => each.slug === choice.value)) {
+          const option = element('option', '');
+          option.value = choice.value;
+          write(option, baseName(choice.value));
+          select.append(option);
+        }
+        const customOption = element('option', '');
+        customOption.value = CUSTOM;
+        write(customOption, words.custom);
+        select.append(customOption);
+        select.value = choice.value;
+        const input = element('input', '');
+        input.type = 'file';
+        input.accept = '.bmd,application/x-bmd';
+        input.multiple = part === 'head';
+        input.hidden = true;
+        const note = element('small', 'editor-peoples__refusal');
+        note.setAttribute('role', 'status');
+        select.addEventListener('change', () => {
+          write(note, '');
+          if (select.value === CUSTOM) {
+            select.value = choice.value;
+            input.value = '';
+            input.click();
+            return;
+          }
+          setSlotChoice(people.id, slot, part, select.value);
+        });
+        input.addEventListener('change', () => {
+          const files = [...(input.files ?? [])];
+          if (files.length > 0) void uploadSlotGraphics(files, people.id, slot, part, note);
+        });
+        input.addEventListener('cancel', () => {
+          select.value = choice.value;
+        });
+        row.append(caption, select);
+        slotBox.append(row, input);
+        if (choice.value === CUSTOM) {
+          const customBox = element('div', 'editor-peoples__custom');
+          const upload = textButton(
+            'on-button editor-peoples__graphic-upload',
+            part === 'head' ? words.graphicUploadMany : words.graphicUpload,
+          );
+          upload.addEventListener('click', () => {
+            input.value = '';
+            input.click();
+          });
+          customBox.append(upload);
+          const list = element('div', 'editor-peoples__graphics');
+          for (const graphic of choice.graphics) {
+            list.append(
+              graphicLine(graphic, words.graphicRemove, () => {
+                removeSlotGraphic(people.id, slot, part, graphic);
+              }),
             );
-            replace({ ...latest, settlerArt: { graphics } });
-          }),
-        );
+          }
+          if (list.childElementCount > 0) customBox.append(list);
+          slotBox.append(customBox);
+        }
+        slotBox.append(note);
       }
-      if (list.childElementCount > 0) customBox.append(list);
-      artBox.append(customBox);
+      slotGrid.append(slotBox);
     }
+    if (slotGrid.childElementCount > 0) artBox.append(slotGrid);
     form.append(artBox);
 
     // Buildings: allowed list and art source per building.
@@ -787,14 +913,15 @@ export function openPeoplesDialog(deps: PeoplesDialogDeps): { close(): void } {
     search.placeholder = words.buildingsSearch;
     searchRow.append(searchCaption, search);
     buildingsBox.append(searchRow);
+    const buildingHint = element('p', 'editor-note editor-peoples__building-hint');
+    write(buildingHint, words.buildingGraphicHint);
+    buildingsBox.append(buildingHint);
     const headers = element('div', 'editor-peoples__building-header');
-    const allowedHead = element('span', '');
-    write(allowedHead, words.buildingsAllowed);
-    const labelHead = element('span', '');
-    write(labelHead, words.buildingsArt);
+    const nameHead = element('span', '');
+    write(nameHead, words.buildings);
     const sourceHead = element('span', '');
     write(sourceHead, words.buildingsArt);
-    headers.append(allowedHead, labelHead, sourceHead);
+    headers.append(nameHead, sourceHead);
     buildingsBox.append(headers);
     const buildingList = element('div', 'editor-peoples__buildings');
     buildingsBox.append(buildingList);
@@ -821,11 +948,17 @@ export function openPeoplesDialog(deps: PeoplesDialogDeps): { close(): void } {
           continue;
         }
         const line = element('div', 'editor-peoples__building');
+        const rowLine = element('div', 'editor-peoples__building-row');
         const allowed = element('input', '');
         allowed.type = 'checkbox';
         allowed.checked = people.buildings.allowed.includes(row.typeId);
+        allowed.title = words.buildingsAllowed;
+        allowed.setAttribute('aria-label', `${words.buildingsAllowed}: ${row.name}`);
+        if (!allowed.checked) line.classList.add('editor-peoples__building--off');
         const caption = element('span', 'editor-peoples__building-name');
         write(caption, row.name);
+        const nameLabel = element('label', 'editor-peoples__building-name-row');
+        nameLabel.append(allowed, caption);
         allowed.addEventListener('change', () => {
           const current = model.meta.peoples?.find((candidate) => candidate.id === people.id);
           if (current === undefined) return;
@@ -884,11 +1017,10 @@ export function openPeoplesDialog(deps: PeoplesDialogDeps): { close(): void } {
               : [...others, { typeId: row.typeId, tribe: source.value }];
           replace({ ...current, buildings: { allowed: [...current.buildings.allowed], looks } });
         });
-        line.append(allowed, caption, source);
+        rowLine.append(nameLabel, source);
+        line.append(rowLine);
         if (useCustom) {
           const customBox = element('div', 'editor-peoples__building-custom');
-          const hint = element('p', 'editor-note');
-          write(hint, words.buildingGraphicHint);
           const input = element('input', '');
           input.type = 'file';
           input.accept = '.bmd,application/x-bmd';
@@ -901,7 +1033,7 @@ export function openPeoplesDialog(deps: PeoplesDialogDeps): { close(): void } {
             const file = input.files?.[0];
             if (file !== undefined) void uploadBuildingGraphic(file, people.id, row.typeId, note);
           });
-          customBox.append(hint, upload, input, note);
+          customBox.append(upload, input);
           if (customGraphic !== undefined) {
             customBox.append(
               graphicLine(customGraphic, words.graphicRemove, () => {
@@ -916,6 +1048,7 @@ export function openPeoplesDialog(deps: PeoplesDialogDeps): { close(): void } {
               }),
             );
           }
+          customBox.append(note);
           line.append(customBox);
         }
         buildingList.append(line);
@@ -932,6 +1065,18 @@ export function openPeoplesDialog(deps: PeoplesDialogDeps): { close(): void } {
     return form;
   };
 
+  const stopModel = model.listen((change) => {
+    if (change.kind === 'document' && change.subMap === null && change.document === 'meta') {
+      render();
+    }
+  });
   render();
-  return { close: dialog.close };
+  return {
+    element: root,
+    refresh: render,
+    dispose: () => {
+      stopModel();
+      dispose();
+    },
+  };
 }

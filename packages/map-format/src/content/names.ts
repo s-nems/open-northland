@@ -60,6 +60,8 @@ export interface MapContentNames {
   readonly vehicles: readonly string[];
   /** House types. */
   readonly buildings: readonly string[];
+  /** Each building type id's house type, where the content lists it; absent for synthetic names. */
+  readonly buildingTypes?: Readonly<Record<number, string>>;
   /** `jobExperience` tracks. */
   readonly experienceTracks: readonly string[];
   /** `randompalette.ini` recipes. */
@@ -127,6 +129,11 @@ export function mapContentNames(ir: ContentNameRows, people: MapPeopleRules | nu
     goods: slugs(ir.goods),
     vehicles: slugs(ir.vehicles),
     buildings: slugs(ir.buildings),
+    buildingTypes: Object.fromEntries(
+      ir.buildings.flatMap((row) =>
+        row.id !== undefined && row.typeId !== undefined ? [[row.typeId, row.id]] : [],
+      ),
+    ),
     experienceTracks: slugs(ir.jobExperience),
     palettes: unique(ir.humanPalettes.recipes.map((recipe) => recipe.name)),
     buildingSets: looks.sets.map((set) => set.id),

@@ -66,12 +66,54 @@ export const CustomGraphic = z.strictObject({
 });
 export type CustomGraphic = z.infer<typeof CustomGraphic>;
 
+/** Which half of a job's `jobGraphics` record an art slot draws. */
+export const CustomPeopleArtPart = z.enum(['body', 'head']);
+export type CustomPeopleArtPart = z.infer<typeof CustomPeopleArtPart>;
+
+/** One settler-art slot: a job's body or heads from another people or from imported files. */
+export const CustomPeopleArtistSlot = z
+  .strictObject({
+    /** The base people's job whose `jobGraphics` record the slot draws. */
+    job: z.number().int().nonnegative(),
+    part: CustomPeopleArtPart,
+    /** Content people whose job graphics draw the slot; absent for the base people. */
+    tribe: z.string().min(1).max(64).optional(),
+    /** Imported `.bmd` files replacing the slot's files, in order; one for a body, many for heads. */
+    graphics: z.array(CustomGraphic).max(64).optional(),
+  })
+  .superRefine((slot, ctx) => {
+    if (slot.tribe !== undefined && slot.graphics !== undefined) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['graphics'],
+        message: 'a slot names either a people or custom graphics',
+      });
+    }
+    if (slot.part === 'body' && (slot.graphics?.length ?? 0) > 1) {
+      ctx.addIssue({ code: 'custom', path: ['graphics'], message: 'a body slot takes one graphic' });
+    }
+  });
+export type CustomPeopleArtistSlot = z.infer<typeof CustomPeopleArtistSlot>;
+
 /** Which art draws a custom people's settlers: another people's art or the map's own graphics. */
-export const CustomPeopleArtist = z.strictObject({
-  tribe: z.string().min(1).max(64).optional(),
-  /** Custom `.bmd` files replacing the base people's settler graphics, by base file name. */
-  graphics: z.array(CustomGraphic).max(128).optional(),
-});
+export const CustomPeopleArtist = z
+  .strictObject({
+    tribe: z.string().min(1).max(64).optional(),
+    /** Custom `.bmd` files replacing the base people's settler graphics, by base file name. */
+    graphics: z.array(CustomGraphic).max(128).optional(),
+    /** Per-job overrides: each job's body or heads from another people or from imported files. */
+    slots: z.array(CustomPeopleArtistSlot).max(512).optional(),
+  })
+  .superRefine((artist, ctx) => {
+    const seen = new Set<string>();
+    for (const [at, slot] of (artist.slots ?? []).entries()) {
+      const key = `${slot.job}:${slot.part}`;
+      if (seen.has(key)) {
+        ctx.addIssue({ code: 'custom', path: ['slots', at], message: 'listed twice' });
+      }
+      seen.add(key);
+    }
+  });
 export type CustomPeopleArtist = z.infer<typeof CustomPeopleArtist>;
 
 /** One building type's chosen art source within a custom people's building set. */

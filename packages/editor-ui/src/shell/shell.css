@@ -113,6 +113,9 @@
 .on-hud .on-tab[aria-selected="true"] .editor-mark[data-state="empty"] {
   border-color: var(--ink-muted);
 }
+.on-hud .editor-stages__tab .editor-mark[hidden] {
+  display: none;
+}
 .on-hud .editor-mark[data-state="started"] {
   border-color: #1d2a16;
   background: #cfe0b8;

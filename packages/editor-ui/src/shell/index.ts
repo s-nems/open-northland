@@ -56,7 +56,7 @@ import type { RulesMap } from '../marks/rule-marks.js';
 import { createRulePlans } from '../marks/rule-plans.js';
 import { createScriptMoves, type ScriptMoves } from '../marks/script-moves.js';
 import { createEditorSettings } from '../menu/settings.js';
-import { openPeoplesDialog } from '../peoples/dialog.js';
+import { createPeoplesPanel } from '../peoples/panel.js';
 import type { ContentChoices } from '../reading/choices.js';
 import type { ContentNames } from '../reading/content-names.js';
 import type { MapChoice } from '../reading/map-choices.js';
@@ -91,7 +91,7 @@ import { followFieldEdit } from './field-edit.js';
 import { createShellFrame } from './frame/frame.js';
 import { watchFoldedClick } from './frame/panel-fold.js';
 import { readPanelWidth, storePanelWidth } from './frame/panel-width.js';
-import { createStagePanels } from './frame/panels.js';
+import { createStagePanels, type PanelId } from './frame/panels.js';
 import { createGameSoundPlayer } from './game-sound.js';
 import { createEditorHold } from './hold.js';
 import {
@@ -365,29 +365,22 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
 
   // The opening stage is entered from the editor's first, as a switch to it would be.
   let stage: StageId = OPENING_STAGE;
+  /** The panel shown now: a stage's or the peoples panel left of the texts stage. */
+  let panel: PanelId = OPENING_STAGE;
+  /** Whether the peoples panel changed the map's custom peoples since it opened. */
+  let peoplesDirty = false;
+  /** The stage whose map tools and marks show: a map stage, never the peoples panel. */
+  const mapStage = (): StageId => (panel === 'peoples' ? 'terrain' : panel);
   /** What „Przebieg” shows, which the map's layers follow on Reguły and Gracze. */
   let flow: FlowPresence = { kind: 'closed' };
 
   // The open stage's tab pressed again folds its panel away; pressed while folded, it shows the panel.
   const tabs = createStageTabs(words, (next) => {
-    if (next === stage && !frame.collapsed()) frame.setCollapsed(true);
+    if (next === panel && !frame.collapsed()) frame.setCollapsed(true);
+    else if (next === 'peoples') switchPanel('peoples');
     else openStage(next);
   });
-  const top = createTopBar(shell, words.peoples, tabs.element, (name) => texts.renameMap(name));
-  top.peoples.addEventListener('click', () => {
-    openPeoplesDialog({
-      words: words.peoples,
-      model: deps.model,
-      history,
-      content: deps.content,
-      ir: deps.contentIr,
-      names: deps.ruleContent,
-      scale: root.currentScale(),
-      closed: (changed) => {
-        if (changed) deps.onSettings(null);
-      },
-    });
-  });
+  const top = createTopBar(shell, tabs.element, (name) => texts.renameMap(name));
   // Closed, the trail hands the keyboard to the first control of the stage open now, else its tab. The
   // trail never shows on its origin, Sprawdzenie.
   const trail = createTrail(
@@ -395,7 +388,7 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
     (shown) => words[shown].name,
     (next) => openStage(next),
     () => {
-      if (!panels.focusFirst(stage)) tabs.focusSelected();
+      if (!panels.focusFirst(panel)) tabs.focusSelected();
     },
   );
   const links = createStageLinks({
@@ -544,7 +537,7 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
     toast: (text, actions) => toasts.show(text, actions),
     undo: () => travel('undo'),
     showUnfilled: () => links.showUnfilled('rules', () => undefined),
-    keyboardBack: () => panels.focusFirst(stage),
+    keyboardBack: () => panels.focusFirst(panel),
   });
   // One player of the game's sounds for every stage, so one sound plays at a time.
   const soundClips = new Map(deps.ruleChoices.sounds.map(({ sound, clips }) => [sound, clips]));
@@ -596,11 +589,11 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
     plan: () => players.planHost,
     flowPresence(shown) {
       flow = shown;
-      overlays.showFor(stage, flow);
+      overlays.showFor(mapStage(), flow);
       // The plan the pane holds draws on the open plan's layer, never again among the picked ones.
       planSeats.hold(flow.kind === 'plan' ? flow.seat : null);
     },
-    keyboardBack: () => panels.focusFirst(stage),
+    keyboardBack: () => panels.focusFirst(panel),
   });
   const objects = createObjectsStage({
     words,
@@ -750,6 +743,24 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
   const exportFoot = createExportFoot(words.check.foot, bcp47Tag(), () =>
     openExport.saved((text) => toasts.show(text)),
   );
+  const peoplesPanel = createPeoplesPanel({
+    words: words.peoples,
+    model: deps.model,
+    history,
+    content: deps.content,
+    ir: deps.contentIr,
+    names: deps.ruleContent,
+    scale: () => root.currentScale(),
+    changed: () => {
+      peoplesDirty = true;
+    },
+  });
+  /** A changed peoples list reaches the compiled map when the panel is put away. */
+  function flushPeoples(): void {
+    if (!peoplesDirty) return;
+    peoplesDirty = false;
+    deps.onSettings(null);
+  }
   const panels = createStagePanels(words, {
     terrain: { body: terrain.element },
     objects: { body: objects.element },
@@ -757,6 +768,7 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
     rules: { body: rules.element, stretches: true },
     texts: { body: texts.element, stretches: true },
     check: { body: check.element, foot: exportFoot.element },
+    peoples: { body: peoplesPanel.element, stretches: true },
   });
   const status = createStatusBar(
     shell,
@@ -792,7 +804,7 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
     const rows = check.rows();
     rules.showProblems(rows);
     status.setSummary(problemSummary(rows, shell.problems, bcp47Tag()));
-    tabs.update(stage, markOf);
+    tabs.update(panel, markOf);
     exportFoot.show(rows);
   };
   const stopProblems = deps.problems.listen(showProblems);
@@ -811,6 +823,7 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
       // Folded for the session, the stage's tool still on the map; the keyboard in the panel goes to the tab.
       onFold(folded, keyboardInside) {
         tabs.setFolded(folded);
+        if (folded) flushPeoples();
         if (folded && keyboardInside) tabs.focusSelected();
       },
     },
@@ -1070,41 +1083,45 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
     const left = stage;
     deps.onStage(next);
     try {
-      switchStage(next);
+      switchPanel(next);
     } catch (error) {
       deps.onStage(left);
       throw error;
     }
   }
 
-  function switchStage(next: StageId): void {
+  function switchPanel(next: PanelId): void {
+    const previous = panel;
+    const nextStage: StageId = next === 'peoples' ? stage : next;
     menus.closePopovers();
     // A stage's tool lets go of the map before a pick of the stage it leaves is cancelled.
     if (next !== 'objects') objects.left();
     // A pick waits for a click of the stage that armed it.
-    if (next !== stage) armed.cancel();
-    if (next !== stage && (next === 'players' || stage === 'players'))
-      mapLayers.enterPlayers(next === 'players');
+    if (next !== previous) armed.cancel();
+    if (next !== previous && (nextStage === 'players' || stage === 'players'))
+      mapLayers.enterPlayers(nextStage === 'players');
     if (next !== 'texts') texts.left();
     if (next !== 'rules') rules.left();
     if (next !== 'players') players.left();
-    const entering = next !== stage;
-    stage = next;
-    terrain.shown(next === 'terrain');
-    overlays.showFor(next, flow);
-    planSeats.setShown(next === 'rules');
-    scriptMoves?.setShown(next === 'rules');
+    const entering = nextStage !== stage;
+    if (next !== 'peoples') stage = next;
+    panel = next;
+    terrain.shown(nextStage === 'terrain');
+    overlays.showFor(next === 'peoples' ? 'terrain' : nextStage, flow);
+    planSeats.setShown(nextStage === 'rules');
+    scriptMoves?.setShown(nextStage === 'rules');
     frame.setStage(next, panels.stretches(next));
     panels.show(next);
-    if (next !== 'check') check.shown(false);
+    if (nextStage !== 'check') check.shown(false);
     showProblems();
     // Entering Sprawdzenie draws the rows just read, once.
-    if (next === 'check') check.shown(true);
-    trail.stageOpened(next);
-    if (next === 'objects') objects.opened();
-    if (next === 'rules' && entering) rules.opened();
-    if (next === 'players' && entering) players.opened();
-    if (next === 'texts' && entering) texts.opened();
+    if (nextStage === 'check') check.shown(true);
+    if (next !== 'peoples') trail.stageOpened(next);
+    if (nextStage === 'objects') objects.opened();
+    if (nextStage === 'rules' && entering) rules.opened();
+    if (nextStage === 'players' && entering) players.opened();
+    if (nextStage === 'texts' && entering) texts.opened();
+    if (previous === 'peoples' && next !== 'peoples') flushPeoples();
     keepKeyboard();
   }
 
@@ -1137,7 +1154,7 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
     shown: deps.scope.subMap,
     stage: () => stage,
     openStage: (next) => openStage(next),
-    holding: () => flowHolds(stage, flow, () => deps.scope.script),
+    holding: () => flowHolds(mapStage(), flow, () => deps.scope.script),
     trailBack: links.trailBack,
     showScope: (subMap, notice) => showScope(subMap, notice),
     subMapTitle: (subMap) => scopeSwitch.nameOf(subMap),
@@ -1163,7 +1180,7 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
       texts.openPopover(),
     armed: () => armed.current(),
     leaveField(field) {
-      if (!keyboardToHolder(field) && !panels.focusFirst(stage)) tabs.focusSelected();
+      if (!keyboardToHolder(field) && !panels.focusFirst(panel)) tabs.focusSelected();
     },
     escape(target) {
       // A text field and a dialog answer Esc themselves, and a popover of the page's own closes on it.
@@ -1188,7 +1205,7 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
     grid: () => viewBar.toggle('grid'),
     seeThrough: () => viewBar.toggle(SEE_THROUGH_LAYER),
     frame: frameView,
-    search: () => panels.focusSearch(stage),
+    search: () => panels.focusSearch(panel),
     stage(index) {
       const next = STAGES[index];
       if (next !== undefined) openStage(next);
@@ -1286,7 +1303,7 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
   // The keyboard starts in the open stage, never on the page, or where a view built anew lands.
   // A stage with no control yet, as Sprawdzenie while it lists nothing, gives it to its tab.
   if (deps.landing !== null) landing.land(deps.landing);
-  else if (!panels.focusFirst(deps.openingStage)) tabs.focusSelected();
+  else if (!panels.focusFirst(panel)) tabs.focusSelected();
   /** The notice the view opens with: beside it „Cofnij” for the step that built the view, and the rules
    *  left to fill in, one click away. */
   const showNotice = (notice: ShellNotice): void => {
@@ -1370,7 +1387,7 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
     seesThrough: () => viewBar.isOn(SEE_THROUGH_LAYER) && !cleanView.shown(),
     // The „Przebieg” window shows over Reguły and Gracze alone, and the clean view hides it.
     mapCovered: () =>
-      (stage === 'rules' || stage === 'players') && !cleanView.shown() && rules.flowCoversMap(),
+      (panel === 'rules' || panel === 'players') && !cleanView.shown() && rules.flowCoversMap(),
     afterFrame() {
       tips.refresh();
       deps.signposts.frame(!cleanView.shown());
@@ -1422,6 +1439,7 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
       sounds.dispose();
       filmPreview.dispose();
       players.dispose();
+      peoplesPanel.dispose();
       armed.dispose();
       // Last of what draws on the map: a stage or an armed tool ending a stroke draws its outline.
       overlays.dispose();

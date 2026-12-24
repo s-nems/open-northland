@@ -97,6 +97,14 @@ export function cloneCustomPeople(
       ...(people.settlerArt.graphics === undefined
         ? {}
         : { graphics: people.settlerArt.graphics.map(cloneGraphic) }),
+      ...(people.settlerArt.slots === undefined
+        ? {}
+        : {
+            slots: people.settlerArt.slots.map((slot) => ({
+              ...slot,
+              ...(slot.graphics === undefined ? {} : { graphics: slot.graphics.map(cloneGraphic) }),
+            })),
+          }),
     },
     buildings: {
       allowed: [...people.buildings.allowed],
