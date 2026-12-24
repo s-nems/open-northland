@@ -15,8 +15,15 @@ function pings(table: Readonly<Record<string, number | null>>): RelayPing {
   return async (url) => table[url] ?? null;
 }
 
-function form(initial: string | null, ping: RelayPing = pings({})): ReturnType<typeof connectionForm> {
-  const view = connectionForm(initial, vi.fn(), ping);
+type Account = NonNullable<Parameters<typeof connectionForm>[3]>;
+const nobody: Account = { name: null, subscribe: () => () => undefined };
+
+function form(
+  initial: string | null,
+  ping: RelayPing = pings({}),
+  account: Account = nobody,
+): ReturnType<typeof connectionForm> {
+  const view = connectionForm(initial, vi.fn(), ping, account);
   forms.push(view);
   document.body.append(view.form);
   return view;
@@ -29,14 +36,15 @@ function regionCard(view: ReturnType<typeof connectionForm>, url: string | undef
   return card;
 }
 
-let storedRelay: string | null;
+let stored: Pick<ReturnType<typeof readStoredSettings>, 'netCustomRelayUrl' | 'netNick'>;
 beforeEach(() => {
-  storedRelay = readStoredSettings().netCustomRelayUrl;
-  patchStoredSettings({ netCustomRelayUrl: null });
+  const { netCustomRelayUrl, netNick } = readStoredSettings();
+  stored = { netCustomRelayUrl, netNick };
+  patchStoredSettings({ netCustomRelayUrl: null, netNick: null });
 });
 afterEach(() => {
   for (const view of forms.splice(0)) view.dispose();
-  patchStoredSettings({ netCustomRelayUrl: storedRelay });
+  patchStoredSettings(stored);
   document.body.replaceChildren();
 });
 
@@ -77,4 +85,32 @@ it('remembers only a custom address and leaves a URL override alone', async () =
   await vi.waitFor(() => expect(regionCard(override, ASIA).textContent).toContain('10 ms'));
   expect(override.address.value).toBe('ws://localhost:9000');
   expect(override.advanced.open).toBe(true);
+});
+
+it('calls a player by the account signed in to, unless they go by another nick', () => {
+  const player = { name: null as string | null, tell: (): void => undefined };
+  const account: Account = {
+    get name() {
+      return player.name;
+    },
+    subscribe(listener) {
+      player.tell = listener;
+      return () => undefined;
+    },
+  };
+  const become = (name: string | null): void => {
+    player.name = name;
+    player.tell();
+  };
+  const view = form(null, pings({}), account);
+  become('Ogar');
+  expect(view.nick.value).toBe('Ogar');
+  become(null);
+  expect(view.nick.value).toBe('');
+  view.nick.value = 'Bjorn';
+  become('Ogar');
+  expect(view.nick.value).toBe('Bjorn');
+  expect(form(null, pings({}), account).nick.value).toBe('Ogar');
+  patchStoredSettings({ netNick: 'Astrid' });
+  expect(form(null, pings({}), account).nick.value).toBe('Astrid');
 });

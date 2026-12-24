@@ -1,3 +1,5 @@
+import type { PlayerAccount } from '@open-northland/client-shell/api/account';
+import { pageApi } from '@open-northland/client-shell/api/page';
 import { patchStoredSettings, readStoredSettings } from '@open-northland/client-shell/settings/store';
 import { messages } from '@open-northland/i18n';
 import { MAX_NICK_LENGTH } from '@open-northland/net-protocol';
@@ -16,6 +18,7 @@ export function connectionForm(
   initialAddress: string | null,
   onDisconnect: () => void,
   ping: RelayPing = pingRelay,
+  player: Pick<PlayerAccount, 'name' | 'subscribe'> = pageApi().account,
 ) {
   const copy = messages().network;
   const address = node('input');
@@ -62,6 +65,15 @@ export function connectionForm(
   nick.maxLength = MAX_NICK_LENGTH;
   nick.required = true;
   nick.setAttribute('autocomplete', 'nickname');
+  let nameGiven = '';
+  /** Fills in the name of the account, where the player goes by no other nick. */
+  const nameNick = (): void => {
+    if (nick.value !== '' && nick.value !== nameGiven) return;
+    nameGiven = player.name ?? '';
+    nick.value = nameGiven;
+  };
+  nameNick();
+  const stopNaming = player.subscribe(nameNick);
   const flag = flagPicker();
   const form = node('form', 'network-menu__connection');
   describeServer();
@@ -124,6 +136,9 @@ export function connectionForm(
       resetServer.disabled = locked;
       picker.setDisabled(locked);
     },
-    dispose: picker.dispose,
+    dispose(): void {
+      stopNaming();
+      picker.dispose();
+    },
   };
 }
