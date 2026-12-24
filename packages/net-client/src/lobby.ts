@@ -42,17 +42,16 @@ export class RelayLobby {
     throw new Error(`${this.nick} is not attached to a network`);
   };
 
-  /** `nick` is the player's own choice, which every `hello` asks for; the relay's word on it is `nick`.
-   *  `now` is the clock of the times in `ranked`, default `performance.now`. */
-  constructor(
-    token: string,
-    private readonly chosenNick: string,
-    flag?: PlayerFlag,
-    now?: () => number,
-  ) {
+  /** The nick the player had before the ranked room, which calls everybody by their accounts' names. */
+  private nickOutside: string;
+
+  /** `nick` is what the player asks to be called, until the relay's `welcome` says what it is. `now` is
+   *  the clock of the times in `ranked`, default `performance.now`. */
+  constructor(token: string, nick: string, flag?: PlayerFlag, now?: () => number) {
     this.token = token;
     this.flag = flag;
-    this.state = new RelayState(chosenNick, now);
+    this.nickOutside = nick;
+    this.state = new RelayState(nick, now);
   }
 
   get nick(): string {
@@ -121,7 +120,7 @@ export class RelayLobby {
       kind: 'hello',
       protocol: PROTOCOL_VERSION,
       token: this.token,
-      nick: this.chosenNick,
+      nick: this.room?.ranked === undefined ? this.nick : this.nickOutside,
       ...withFlag(this.flag),
     });
   }
@@ -142,10 +141,12 @@ export class RelayLobby {
 
   /** `ranked` is for a ranked room, which refuses a join without it. */
   joinRoom(roomId: string, password?: string, ranked?: RankedEntry): void {
+    if (ranked !== undefined) this.nickOutside = this.nick;
     this.send({ kind: 'joinRoom', roomId, ...(password === undefined ? {} : { password }), ...ranked });
   }
 
   createRankedRoom(room: RankedCreation): void {
+    this.nickOutside = this.nick;
     this.send({ kind: 'createRankedRoom', ...room });
   }
 

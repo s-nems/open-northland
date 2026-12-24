@@ -65,6 +65,20 @@ const ROOM: RoomView = {
   ],
 };
 
+const RANKED: NonNullable<RoomView['ranked']> = {
+  phase: 'open',
+  choice: { kind: 'random' },
+  mapId: null,
+  mapPool: ['forest'],
+  nationPool: [1],
+  vetoes: 0,
+  endsInMs: null,
+  earlyExitMs: null,
+  players: [],
+  stakes: null,
+  setback: null,
+};
+
 describe('RelayClient lobby API', () => {
   it('sends lobby requests without optimistically changing the authoritative room', () => {
     const { client, sent } = harness();
@@ -89,11 +103,27 @@ describe('RelayClient lobby API', () => {
     expect(client.room).toBeNull();
   });
 
-  it('asks for the player’s own nick on every connection, whatever the relay called it since', () => {
+  it('asks on a new connection for the nick the relay gave it, and in a ranked room for the one before', () => {
     const { client, sent } = harness();
-    client.receive({ kind: 'welcome', protocol: PROTOCOL_VERSION, nick: 'Ranked name' });
-    expect(client.nick).toBe('Ranked name');
-    client.hello();
-    expect(sent).toEqual([expect.objectContaining({ kind: 'hello', nick: 'Ania' })]);
+    const askedFor = () => {
+      client.hello();
+      const last = sent.at(-1);
+      return last?.kind === 'hello' ? last.nick : null;
+    };
+    expect(askedFor()).toBe('Ania');
+    client.receive({ kind: 'welcome', protocol: PROTOCOL_VERSION, nick: 'Ania2' });
+    expect(askedFor()).toBe('Ania2');
+    client.receive({ kind: 'room', room: ROOM });
+    expect(askedFor()).toBe('Ania2');
+    client.receive({ kind: 'left' });
+
+    client.joinRoom('cd34', undefined, { ticket: 'ticket', nations: [1] });
+    client.receive({ kind: 'welcome', protocol: PROTOCOL_VERSION, nick: 'Account' });
+    client.receive({ kind: 'room', room: { ...ROOM, id: 'cd34', ranked: RANKED } });
+    expect(client.nick).toBe('Account');
+    expect(askedFor()).toBe('Ania2');
+    client.receive({ kind: 'left' });
+    client.receive({ kind: 'welcome', protocol: PROTOCOL_VERSION, nick: 'Ania' });
+    expect(askedFor()).toBe('Ania');
   });
 });

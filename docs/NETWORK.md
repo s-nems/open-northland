@@ -66,7 +66,8 @@ other `hello` whose nick another connection or a room member holds, ignoring cas
 gets the lowest free numeric suffix in its `welcome`, as a room join does. When a
 join assigns a numeric suffix, a further `welcome` announces that canonical nick before the first room
 view, as a name update, not a new connection. The relay attaches membership before publishing the view,
-so a client can answer it immediately.
+so a client can answer it immediately. On a new connection a client asks for the nick its last `welcome` gave
+it, and in a [ranked room](#entering) for the one it had before.
 
 ## Rooms and seats
 
