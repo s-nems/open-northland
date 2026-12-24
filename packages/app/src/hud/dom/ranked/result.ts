@@ -334,8 +334,8 @@ function chatPart(deps: RankedResultDeps, signal: AbortSignal) {
       const open = deps.session().room !== null && !deps.linkClosed();
       if (input.disabled === open) input.disabled = !open;
       draw(deps.chat());
-      // The first lines are drawn before the window is in the page, where nothing scrolls yet.
-      if (!behind || !log.isConnected) return;
+      // The first lines are drawn before the window shows, and what does not show does not scroll.
+      if (!behind || log.clientHeight === 0) return;
       behind = false;
       log.scrollTop = log.scrollHeight;
     },

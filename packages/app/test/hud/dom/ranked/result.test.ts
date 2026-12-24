@@ -77,14 +77,17 @@ describe('the result of a ranked match', () => {
     expect([points(), note?.hidden]).toEqual([['1514', '1487'], true]);
   });
 
-  it('opens on the newest words of the chat, and follows them', () => {
+  it('opens on the newest words of the chat once the window shows, and follows them', () => {
     const HEIGHT = 142;
-    vi.spyOn(HTMLElement.prototype, 'scrollHeight', 'get').mockImplementation(function (this: HTMLElement) {
-      return this.isConnected ? HEIGHT : 0;
-    });
+    const layout = { shown: false };
+    const height = () => (layout.shown ? HEIGHT : 0);
+    vi.spyOn(HTMLElement.prototype, 'scrollHeight', 'get').mockImplementation(height);
+    vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockImplementation(height);
     const said = [{ from: 'Bjorn', text: 'Good luck' }];
     const { open } = window({ chat: () => said });
     const part = open();
+    part.refresh();
+    layout.shown = true;
     part.refresh();
     const log = document.querySelector('.on-ranked-chat__log');
     expect(log?.scrollTop).toBe(HEIGHT);
