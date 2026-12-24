@@ -1,0 +1,114 @@
+import type { GameSession } from '@open-northland/lockstep';
+import type { LobbyCompatibility } from '../compatibility.js';
+import { MAX_SPEED, TICKS_PER_SECOND } from '../limits.js';
+import type { ChatLine, PlayerFlag, WaitedMember, WireFrame } from '../messages.js';
+
+/**
+ * A relay's recording of one game, as JSON lines: a header, then what happened in the order it
+ * happened, then a footer. A file without a footer was cut short with its relay, and is good up to its
+ * last whole line. It holds what the players sent, never what their simulations added on their own.
+ */
+
+/** Names the format in a recording's first line. */
+export const RECORDING_FORMAT = 'open-northland-recording';
+/** Bumped with any change to a line's layout; a reader refuses every other version. */
+export const RECORDING_VERSION = 1;
+
+/** The most text a recording may hold, in bytes once inflated. */
+export const MAX_RECORDING_BYTES = 64 * 1024 * 1024;
+const SECONDS_PER_DAY = 24 * 60 * 60;
+/** The last tick a recording may name: a day at the top speed. */
+export const MAX_RECORDING_TICK = SECONDS_PER_DAY * TICKS_PER_SECOND * MAX_SPEED;
+/** The most text a footer's outcome may take as JSON. */
+export const MAX_RECORDED_OUTCOME_LENGTH = 4096;
+/** The longest match or account id, both opaque here. */
+export const MAX_RECORDED_ID_LENGTH = 64;
+
+/** The descriptor as every client got it, without the field that differs between them. */
+export type RecordedSession = Omit<GameSession, 'localSeat'>;
+
+/** Who sat a seat, by the nick the room knew them by; no two members of a room share one. */
+export interface SeatedPlayer {
+  readonly seat: number;
+  readonly nick: string;
+  readonly flag?: PlayerFlag;
+}
+
+export interface RecordedPlayer extends SeatedPlayer {
+  /** Null for a player without an account. */
+  readonly account: string | null;
+}
+
+/** What the game was played on, as every player's client reported it. Only that client build plays the
+ *  recording back, and it alone knows the versions of the content and the saves it was built with. */
+export type RecordingIdentity = Pick<LobbyCompatibility, 'client' | 'version' | 'content' | 'map'>;
+
+export interface RecordingHeader {
+  readonly kind: 'header';
+  readonly format: typeof RECORDING_FORMAT;
+  readonly version: typeof RECORDING_VERSION;
+  /** Null for a game outside the ranking. */
+  readonly match: string | null;
+  /** The relay's wall clock as the game started, in Unix epoch milliseconds. */
+  readonly startedAt: number;
+  readonly session: RecordedSession;
+  readonly players: readonly RecordedPlayer[];
+  readonly identity: RecordingIdentity;
+}
+
+/** A frame that carried commands; a tick without one has no line. */
+export interface RecordedFrame extends WireFrame {
+  readonly kind: 'frame';
+}
+
+export interface RecordedChatLine extends ChatLine {
+  readonly kind: 'chat';
+}
+
+/** The moment of a line, stamped as the relay stamps a chat line: `at` is its wall clock in Unix epoch
+ *  milliseconds, `tick` the clock's next tick, null before the clock ran. */
+type RecordedMoment = Pick<ChatLine, 'at' | 'tick'>;
+
+/** A pause begun or ended, by the member who did. */
+export interface RecordedPause extends RecordedMoment {
+  readonly kind: 'pause';
+  readonly paused: boolean;
+  readonly by: string | null;
+}
+
+/** The members the clock waits for from here on; none ends the wait. */
+export interface RecordedWait extends RecordedMoment {
+  readonly kind: 'wait';
+  readonly for: readonly Pick<WaitedMember, 'nick' | 'reason'>[];
+}
+
+/** What happened in the game; their ticks never go back. */
+export type RecordedEntry = RecordedFrame | RecordedChatLine | RecordedPause | RecordedWait;
+
+export interface RecordingFooter {
+  readonly kind: 'footer';
+  readonly at: number;
+  /** The tick the game was decided on. The clock runs on while the clients report it, so frames of
+   *  later ticks may stand above; they are no part of the game. */
+  readonly tick: number;
+  /** The full state hash the clients agreed on at that tick; null when none reported one. */
+  readonly hash: string | null;
+  /** The relay's verdict, opaque here. */
+  readonly outcome: Readonly<Record<string, unknown>> | null;
+}
+
+export interface Recording {
+  readonly header: RecordingHeader;
+  readonly entries: readonly RecordedEntry[];
+  /** Null for a recording cut short. */
+  readonly footer: RecordingFooter | null;
+}
+
+/** The last tick the recording vouches for: the footer's, else the newest one a line of a recording cut
+ *  short shows the clock to have emitted. */
+export function recordedEndTick({ entries, footer }: Pick<Recording, 'entries' | 'footer'>): number {
+  if (footer !== null) return footer.tick;
+  const last = entries.at(-1);
+  if (last === undefined || last.tick === null) return 0;
+  return last.kind === 'frame' ? last.tick : Math.max(0, last.tick - 1);
+}
