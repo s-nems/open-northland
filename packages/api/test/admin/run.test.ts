@@ -136,19 +136,24 @@ describe('operator commands', () => {
     expect(await readFile(join(dir, DELETED_ACCOUNTS_NAME), 'utf8')).toBe(`${ann}\n`);
   });
 
-  it('deletes the accounts of a list that are there, and all or none', async () => {
+  it('deletes the accounts of a list that are there, and tells of a line that is no id', async () => {
     const list = join(dir, 'list.txt');
     const unknown = '0123456789abcdef';
-    await writeFile(list, `${ann}\nBea\n`);
-    await expect(run('player', 'delete', '--from', list)).rejects.toThrow(/"Bea" is no account id/);
-    expect(world.accounts.byId(ann)).not.toBeNull();
-    await writeFile(list, `${ann}\r\n\n${unknown}\n${ann}`);
+    await writeFile(list, `${ann.slice(0, 7)}\u001b\nBea\n${ann}\r\n\n${unknown}\n${ann}`);
     expect(await run('player', 'delete', '--from', list)).toBe(
-      `${ann} is deleted\n1 deleted, 0 deleted before, 1 not in this database`,
+      [
+        `${ann} is deleted`,
+        `passed over, as it is no account id: "${ann.slice(0, 7)}\\u001b"`,
+        'passed over, as it is no account id: "Bea"',
+        '1 deleted, 0 deleted before, 1 not in this database',
+      ].join('\n'),
     );
+    await writeFile(list, `${ann}\n${unknown}\n`);
     expect(await run('player', 'delete', '--from', list)).toBe(
       '0 deleted, 1 deleted before, 1 not in this database',
     );
+    await writeFile(list, 'Bea\n');
+    await expect(run('player', 'delete', '--from', list)).rejects.toThrow(/holds no account id/);
     expect(world.accounts.byId(bea)).not.toBeNull();
     expect(changesMade(world.database, 10, null)).toMatchObject([{ subject: ann, detail: 'from a list' }]);
     await expect(run('player', 'delete', 'Bea', '--from', list, '--why', 'x')).rejects.toThrow(/one player/);

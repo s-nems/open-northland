@@ -59,12 +59,14 @@ export function rerunRow(entry: RerunEntry): string[] {
 /** What no terminal should be handed from a stranger: control and invisible characters. */
 const UNPRINTABLE = /[\p{C}\p{Zl}\p{Zp}]/gu;
 
-/** The note in quotes with its line breaks escaped: a player wrote it, and it must not pass for a row. */
+/** A text of unknown making in quotes, on one line. */
+export function quoted(text: string): string {
+  return JSON.stringify(text).replace(UNPRINTABLE, (char) => `\\u{${char.codePointAt(0)?.toString(16)}}`);
+}
+
+/** The note is quoted, as a player wrote it and it must not pass for a row. */
 export function reportRow({ match, at, byName, player, playerName, reason, note }: MatchReport): string[] {
   const reported = `${playerName ?? '(deleted)'} (${player})`;
-  const quoted = JSON.stringify(note).replace(
-    UNPRINTABLE,
-    (char) => `\\u{${char.codePointAt(0)?.toString(16)}}`,
-  );
-  return [timeText(at), match, reason, reported, `by ${byName ?? '(deleted)'}`, note === '' ? '' : quoted];
+  const said = note === '' ? '' : quoted(note);
+  return [timeText(at), match, reason, reported, `by ${byName ?? '(deleted)'}`, said];
 }

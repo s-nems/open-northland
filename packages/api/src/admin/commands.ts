@@ -10,7 +10,7 @@ import type { ReportFilter } from '../ranked/reports/match-reports.js';
 import { seasonState } from '../ranked/seasons.js';
 import { parseRankedSettings } from '../ranked/settings.js';
 import { changesMade } from './operator-log.js';
-import { columns, entryRow, matchRow, reportRow, rerunRow, rerunText, timeText } from './text.js';
+import { columns, entryRow, matchRow, quoted, reportRow, rerunRow, rerunText, timeText } from './text.js';
 
 const DEFAULT_ROWS = 20;
 const WEEK_MS = 7 * 86_400_000;
@@ -260,7 +260,7 @@ export const COMMANDS: Readonly<Record<string, Command>> = {
   'player delete': {
     usage: '<player> --why "<reason>", or --from <file>',
     about:
-      'delete an account for good, as its owner can; --from takes a file with an account id on each line, like the deleted-accounts.txt beside the database, and passes over what is gone already',
+      'delete an account for good, as its owner can; --from takes a file with an account id on each line, like the deleted-accounts.txt beside the database, and passes over what is gone already or is no id',
     takes: [0, 1],
     options: ['from'],
     needsReason: ({ options }) => options.from === undefined,
@@ -324,17 +324,19 @@ function setBanned(desk: Desk, { args: [player = ''] }: Call, banned: boolean): 
   return { lines, log: [{ subject: id, detail: '' }] };
 }
 
-/** Deletes the accounts of a list that are there. All lines have to be ids, or nothing is done: a name may be
- *  somebody else's by now. */
+/** Deletes the accounts of a list that are there. A line that is no id, such as one a crash cut short, is
+ *  told of and passed over, never taken for a name, which may be somebody else's by now. */
 function deleteListed({ accounts }: Desk, path: string): Change {
-  const ids = readIdList(path);
-  const strange = ids.find((id) => !ACCOUNT_ID.test(id));
-  if (strange !== undefined) throw new Error(`${path}: "${strange}" is no account id`);
+  const lines = readIdList(path);
+  const ids = lines.filter((line) => ACCOUNT_ID.test(line));
+  const strange = lines.filter((line) => !ACCOUNT_ID.test(line));
+  if (ids.length === 0 && strange.length > 0) throw new Error(`${path} holds no account id`);
   const erased = ids.filter((id) => accounts.erase(id));
   const before = ids.filter((id) => accounts.isDeleted(id)).length - erased.length;
   return {
     lines: [
       ...erased.map((id) => `${id} is deleted`),
+      ...strange.map((line) => `passed over, as it is no account id: ${quoted(line)}`),
       `${erased.length} deleted, ${before} deleted before, ${ids.length - erased.length - before} not in this database`,
     ],
     log: erased.map((id) => ({ subject: id, detail: 'from a list' })),

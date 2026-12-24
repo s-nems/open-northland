@@ -814,8 +814,8 @@ next request. They make no database and refuse one of another build's layout. A 
 spelling that counts as the same, or an account id.
 
 `player delete` does what the owner's own deletion does, at once and for good. `--from` takes a file with an account id
-on each line, for [a database put back from a copy](#putting-a-copy-of-the-database-back). A line that is no id stops the
-whole command, as a name may be somebody else's by now.
+on each line, for [a database put back from a copy](#putting-a-copy-of-the-database-back). A line that is no id is
+printed and passed over: a crash may have cut it short, and a name may be somebody else's by now.
 
 Every change to a match or a player, a list of deletions apart, needs `--why`. It is kept in the database with
 its reason and who made it: `--by <name>`, else `API_OPERATOR`, else the user of the system. `log` lists them.
