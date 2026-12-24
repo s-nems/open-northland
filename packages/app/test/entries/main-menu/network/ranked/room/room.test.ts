@@ -2,7 +2,7 @@
 
 import { formatMessage, messages, tribeName } from '@open-northland/i18n';
 import { NO_RULE_OVERRIDES } from '@open-northland/lockstep';
-import { NO_RANKED_SESSION, type RankedSession } from '@open-northland/net-client';
+import type { RankedSession } from '@open-northland/net-client';
 import {
   PROTOCOL_VERSION,
   type RankedPlayerView,
@@ -10,6 +10,7 @@ import {
   type RoomView,
   UNDRAWN_MAP_ID,
 } from '@open-northland/net-protocol';
+import { RelayClientMirror } from '@open-northland/world/session/worker/net-worker-client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { DRAW_MS } from '../../../../../../src/entries/main-menu/network/ranked/room/draw.js';
 import {
@@ -18,10 +19,12 @@ import {
   type RankedRoomScreen,
 } from '../../../../../../src/entries/main-menu/network/ranked/room/index.js';
 
+const NO_RANKED_SESSION = new RelayClientMirror('Astrid', () => undefined).ranked;
 const VETO_MS = 30_000;
 const POOL = ['forest', 'meadow', 'island'];
 const copy = messages().networkRanked;
 const ordinary = messages().networkRoom;
+const game = messages().rankedGame;
 
 const player = (name: string, more: Partial<RankedPlayerView> = {}): RankedPlayerView => ({
   account: name.toLowerCase(),
@@ -314,22 +317,23 @@ describe('a match met in its room', () => {
     show({ phase: 'playing', mapId: 'island' }, undefined, { earlyExitUntil: performance.now() + 1000 });
     button(element, ordinary.rejoin).click();
     expect(onReturn).toHaveBeenCalledOnce();
-    expect(screen.leavePrompt()?.message).toBe(copy.match.leaveEarly);
+    expect(screen.leavePrompt()?.message).toBe(game.exit.early);
     vi.advanceTimersByTime(2000);
-    expect(screen.leavePrompt()?.message).toBe(copy.match.leaveLoses);
+    expect(screen.leavePrompt()?.message).toBe(game.exit.losesPlain);
   });
 
   it('names the winner and offers a rematch only while the opponent is there', () => {
     const { element, show, deps, client } = mount();
-    const decided = { matchId: 'm', winner: 'Bjorn', reason: 'map' } as const;
+    const decided = { matchId: 'm', winner: 'Bjorn', reason: 'defeat' } as const;
     show({ phase: 'decided', mapId: 'island' }, undefined, { decided });
-    expect(shown(element)).toContain(formatMessage(copy.match.won, { nick: '\u2068Bjorn\u2069' }));
-    button(element, copy.match.rematch).click();
+    const names = { winner: '\u2068Bjorn\u2069', loser: '\u2068Astrid\u2069' };
+    expect(shown(element)).toContain(formatMessage(messages().ranking.match.said.defeat, names));
+    button(element, game.result.rematch).click();
     expect(deps.onRematch).toHaveBeenCalledOnce();
     show({ phase: 'decided', mapId: 'island' }, [{ ...ASTRID, ready: true }, BJORN], { decided });
-    button(element, copy.match.withdraw).click();
+    button(element, game.result.withdraw).click();
     expect(client.withdrawRematch).toHaveBeenCalledOnce();
     show({ phase: 'decided', mapId: 'island' }, [ASTRID, { ...BJORN, inside: false }], { decided });
-    expect(() => button(element, copy.match.rematch)).toThrow();
+    expect(() => button(element, game.result.rematch)).toThrow();
   });
 });

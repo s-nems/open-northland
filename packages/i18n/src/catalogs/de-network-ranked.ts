@@ -101,20 +101,6 @@ export const deNetworkRanked = {
   match: {
     running: 'Deine Partie läuft',
     hurry: 'Das Spiel wartet auf dich, aber nicht lange. Danach kann dein Gegner den Sieg nehmen.',
-    over: 'Die Partie ist vorbei',
-    won: '{nick} gewinnt.',
-    noResult: 'Es gibt kein Ergebnis.',
-    rematch: 'Revanche',
-    withdraw: 'Revanche zurückziehen',
-    wants: '{nick} möchte eine Revanche.',
-    asked: 'Warten auf die Antwort von {nick}.',
-    gone: '{nick} hat den Raum verlassen.',
-    leaveTitle: 'Ranglistenspiel verlassen?',
-    leaveLoses: 'Damit verlierst du die Partie.',
-    leaveEarly:
-      'Die Partie hat gerade erst begonnen und endet ohne Ergebnis. Dein Profil zählt den frühen Ausstieg.',
-    leave: 'Partie verlassen',
-    stay: 'Bleiben',
   },
   reloaded: 'Durch das Neuladen der Seite bist du nicht mehr im Raum. Du kannst wieder beitreten.',
   chat: {

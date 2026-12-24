@@ -103,20 +103,6 @@ export const itNetworkRanked = {
   match: {
     running: 'La tua partita è in corso',
     hurry: "La partita ti aspetta, ma non a lungo. Poi l'avversario potrà prendersi la vittoria.",
-    over: 'La partita è finita',
-    won: 'Vince {nick}.',
-    noResult: "Non c'è un risultato.",
-    rematch: 'Rivincita',
-    withdraw: 'Ritira la rivincita',
-    wants: '{nick} vuole la rivincita.',
-    asked: 'In attesa della risposta di {nick}.',
-    gone: '{nick} esce dalla stanza.',
-    leaveTitle: 'Uscire dalla partita classificata?',
-    leaveLoses: 'Così perdi la partita.',
-    leaveEarly:
-      "La partita è appena iniziata, quindi finisce senza risultato. Il profilo conta l'uscita anticipata.",
-    leave: 'Esci dalla partita',
-    stay: 'Resta',
   },
   reloaded: 'Ricaricando la pagina sei uscito dalla stanza. Puoi rientrare.',
   chat: {

@@ -7,7 +7,6 @@ import * as mapSources from '@open-northland/content/map-source/index';
 import type { RankedSettings } from '@open-northland/data';
 import { messages } from '@open-northland/i18n';
 import { NO_RULE_OVERRIDES } from '@open-northland/lockstep';
-import { NO_RANKED_SESSION } from '@open-northland/net-client';
 import {
   type HallChatLine,
   type OnlinePlayer,
@@ -19,6 +18,7 @@ import {
   type ServerMessage,
   UNDRAWN_MAP_ID,
 } from '@open-northland/net-protocol';
+import { RelayClientMirror } from '@open-northland/world/session/worker/net-worker-client';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import * as creation from '../../../../src/entries/main-menu/network/creation.js';
 import {
@@ -74,7 +74,7 @@ function fakeConnection() {
     remoteRooms: [] as readonly RemoteRoom[],
     officialRelay: null as string | null,
     offersRanked: false,
-    ranked: NO_RANKED_SESSION,
+    ranked: new RelayClientMirror(NICK, () => undefined).ranked,
     online: [] as readonly OnlinePlayer[],
     recent: [] as readonly RecentPlayer[],
     hallChat: [] as readonly HallChatLine[],

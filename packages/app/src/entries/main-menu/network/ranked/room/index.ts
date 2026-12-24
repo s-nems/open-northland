@@ -2,7 +2,9 @@ import type { MapSelectItem } from '@open-northland/content/map-source/listing';
 import { formatMessage, messages } from '@open-northland/i18n';
 import type { RelayClientView } from '@open-northland/net-client';
 import type { RankedPhase, RankedPlayerView, RoomView } from '@open-northland/net-protocol';
+import { exitQuestion, rankedExit } from '../../../../../hud/ranked/model.js';
 import { compatibilityIssueText } from '../../../../../net/relay-reason.js';
+import type { MenuConfirmCopy } from '../../../confirm.js';
 import { node } from '../../../dom.js';
 import { isolated } from '../../../ranked/format.js';
 import { roomChat } from '../../room/chat.js';
@@ -109,6 +111,7 @@ export function mountRankedRoom(deps: RankedRoomDeps): RankedRoomScreen {
   const board = vetoBoard({ maps, send: (struck) => client.veto(struck) });
   const reveal = mapReveal(maps, deps.onRevealed);
   const match = matchPanel({
+    nick: client.nick,
     onRematch: (wanted) => (wanted ? deps.onRematch(match.root) : client.withdrawRematch()),
   });
   /** What each may still change while the room is open. */
@@ -258,6 +261,7 @@ export function mountRankedRoom(deps: RankedRoomDeps): RankedRoomScreen {
     dispose(): void {
       board.dispose();
       reveal.dispose();
+      match.dispose();
       current = null;
       element.remove();
     },
@@ -276,14 +280,9 @@ function statusLine(): HTMLElement {
   return line;
 }
 
-/** What giving the match up by leaving costs now. */
-function givingUp({ ranked }: Pick<RelayClientView, 'ranked'>) {
-  const copy = messages().networkRanked.match;
-  const early = ranked.earlyExitUntil !== null && ranked.earlyExitUntil > performance.now();
-  return {
-    title: copy.leaveTitle,
-    message: early ? copy.leaveEarly : copy.leaveLoses,
-    confirm: copy.leave,
-    cancel: copy.stay,
-  };
+/** What giving the match up by leaving costs now, as the game itself asks it. */
+function givingUp({ ranked }: Pick<RelayClientView, 'ranked'>): MenuConfirmCopy {
+  const { title } = messages().rankedGame.exit;
+  const question = exitQuestion(rankedExit(ranked, performance.now()));
+  return { title, ...question, cancel: messages().network.stay };
 }
