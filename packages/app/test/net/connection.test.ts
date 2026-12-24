@@ -235,6 +235,22 @@ describe('network connection world requests', () => {
     expect(open).toHaveBeenCalledWith(SESSION, 12, expect.any(Function));
     expect(worker.posted.at(-1)).toEqual({ kind: 'worldInputs', requestId: 4, world: null });
   });
+
+  it('waits for the next game once the last one gave the world up', async () => {
+    const { connection, worker } = connect();
+    const games = [vi.fn(async () => undefined), vi.fn(async () => undefined)] as const;
+    const [last, next] = games.map((open) => ({ open, restore: async () => undefined }));
+    if (last === undefined || next === undefined) throw new Error('two games');
+    connection.bindWorld(last, vi.fn());
+    connection.releaseWorld();
+    worker.send({ kind: 'openWorld', requestId: 4, session: SESSION, snapshotTick: null });
+    await turn();
+    expect(games[0]).not.toHaveBeenCalled();
+    connection.bindWorld(next, vi.fn());
+    await turn();
+    expect(games[0]).not.toHaveBeenCalled();
+    expect(games[1]).toHaveBeenCalledOnce();
+  });
 });
 
 /** The worker's `ready` for an empty world, as the served session's first message. */

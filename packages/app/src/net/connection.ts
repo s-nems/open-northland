@@ -104,7 +104,7 @@ export class NetworkConnection {
     { resolve(value: RelayAnswer): void; reject(error: Error): void }
   >();
   private nextRequestId = 0;
-  private readonly worldPort: Promise<NetWorldPort>;
+  private worldPort: Promise<NetWorldPort>;
   private resolveWorldPort: (port: NetWorldPort) => void = () => undefined;
   private onWorld: (world: HostedRelayedWorld) => void = () => undefined;
   private link: LinkState | null = null;
@@ -121,9 +121,7 @@ export class NetworkConnection {
     readonly identity: { readonly token: string; readonly nick: string; readonly flag?: PlayerFlag },
     openPort: () => SessionPort = networkWorkerPort,
   ) {
-    this.worldPort = new Promise((resolve) => {
-      this.resolveWorldPort = resolve;
-    });
+    this.worldPort = this.nextWorldPort();
     this.port = openPort();
     this.worlds = new RelayedWorlds((message) => this.port.post(message), this.reports);
     this.client = new RelayClientMirror(identity.nick, (message) => this.post(message));
@@ -156,6 +154,13 @@ export class NetworkConnection {
     if (this.disposed || this.workerError !== null) return;
     this.onWorld = onWorld;
     this.resolveWorldPort(port);
+  }
+
+  /** The game bound last is over while its connection goes on: the next world waits for the next game. */
+  releaseWorld(): void {
+    if (this.disposed || this.workerError !== null) return;
+    this.onWorld = () => undefined;
+    this.worldPort = this.nextWorldPort();
   }
 
   /** The runtime has shown the world numbered `worldId`: the worker's client may report it loaded. */
@@ -197,6 +202,12 @@ export class NetworkConnection {
     const left = this.client.room?.state === 'lobby';
     this.client.reset(left);
     return left;
+  }
+
+  private nextWorldPort(): Promise<NetWorldPort> {
+    return new Promise((resolve) => {
+      this.resolveWorldPort = resolve;
+    });
   }
 
   private post(message: ToNetWorker<MapWorkerBoot>): void {
