@@ -133,6 +133,13 @@ export class AccountStore {
     return this.database.run(sql, passwordHash, recoveryHash, account.id, account.recoveryHash) > 0;
   }
 
+  /** Sets both for an account that proved itself another way. */
+  resetAccess(id: string, passwordHash: string, recoveryHash: Uint8Array): boolean {
+    const sql =
+      'UPDATE accounts SET password_hash = ?, recovery_hash = ? WHERE id = ? AND deleted_at IS NULL';
+    return this.database.run(sql, passwordHash, recoveryHash, id) > 0;
+  }
+
   setRecoveryHash(id: string, recoveryHash: Uint8Array): void {
     const sql = 'UPDATE accounts SET recovery_hash = ? WHERE id = ? AND deleted_at IS NULL';
     this.database.run(sql, recoveryHash, id);

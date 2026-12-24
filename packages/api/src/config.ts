@@ -1,7 +1,8 @@
 import { resolve } from 'node:path';
-import { OUTSIDE_LOGINS, REPORT_UPLOAD_LIMITS } from '@open-northland/data';
+import { emailAddress, OUTSIDE_LOGINS, REPORT_UPLOAD_LIMITS } from '@open-northland/data';
 import type { ClientCredentials } from './auth/outside/provider.js';
 import type { OutsideLoginsConfig } from './auth/outside/providers.js';
+import type { MailConfig } from './mail/resend.js';
 
 export const DEFAULT_PORT = 8790;
 const MAX_PORT = 65535;
@@ -105,6 +106,8 @@ export interface AccountsConfig {
   readonly trustForwardedFor: boolean;
   /** The other services players may sign in through; null without any. */
   readonly outside: OutsideLoginsConfig | null;
+  /** How codes reach a recovery address; null offers none. */
+  readonly mail: MailConfig | null;
 }
 
 export type Environment = Readonly<Record<string, string | undefined>>;
@@ -288,6 +291,20 @@ function outsideLoginsConfig(env: Environment): OutsideLoginsConfig | null {
   return { publicUrl: publicUrlSetting(env), clients: Object.fromEntries(clients) };
 }
 
+/** `address`, or `Name <address>`. */
+const SENDER = /^(?:[^<>"\r\n]+ <([^<>\s]+)>|([^<>\s]+))$/;
+
+function mailConfig(env: Environment): MailConfig | null {
+  const pair = settingPair(env, 'API_MAIL_KEY', 'API_MAIL_FROM');
+  if (pair === null) return null;
+  const [key, from] = pair;
+  const sender = SENDER.exec(from);
+  if (emailAddress(sender?.[1] ?? sender?.[2] ?? '') === null) {
+    throw new Error(`API_MAIL_FROM must be an address, or a name and <address>, got ${from}`);
+  }
+  return { key, from };
+}
+
 function accountsConfig(env: Environment, cwd: string): AccountsConfig {
   return {
     dbDir: resolve(cwd, setting(env, 'ON_API_DB_DIR') ?? DEFAULT_DB_DIR),
@@ -295,6 +312,7 @@ function accountsConfig(env: Environment, cwd: string): AccountsConfig {
     cookieDomain: cookieDomainSetting(env),
     trustForwardedFor: flagSetting(env, 'API_TRUST_FORWARDED_FOR'),
     outside: outsideLoginsConfig(env),
+    mail: mailConfig(env),
   };
 }
 

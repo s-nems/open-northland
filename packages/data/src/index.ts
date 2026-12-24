@@ -34,6 +34,7 @@ export * from './own-people.js';
 export * from './people-table.js';
 export * from './played-job.js';
 export * from './schema/account/account.js';
+export * from './schema/account/email.js';
 export * from './schema/account/errors.js';
 export * from './schema/account/name.js';
 export * from './schema/account/requests.js';

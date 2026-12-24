@@ -16,6 +16,7 @@ import { DATABASE_FILE, openDatabase } from './db/database.js';
 import { JsonRoutes } from './http/json-routes.js';
 import { PublicReads } from './http/public-reads.js';
 import { errorMessage, logLine } from './log.js';
+import { ResendMailer } from './mail/resend.js';
 import { NEWS_FILE_NAME } from './news/document.js';
 import { NewsFile } from './news/news-file.js';
 import { OnlineCount } from './online/online-count.js';
@@ -30,10 +31,11 @@ try {
   const config = apiConfigFromEnvironment(process.env, process.cwd());
   const { database, migrated } = openDatabase(join(config.accounts.dbDir, DATABASE_FILE));
   if (migrated.length > 0) logLine('database migrated', { steps: migrated });
-  const { outside } = config.accounts;
+  const { outside, mail } = config.accounts;
   const auth = new Auth({
     ...config.accounts,
     providers: outsideProviders(outside, fetch),
+    mailer: mail === null ? null : new ResendMailer(mail, fetch),
     database,
     log: logLine,
   });
@@ -115,6 +117,7 @@ try {
     reportsDir: config.reports.dir,
     dbDir: config.accounts.dbDir,
     outsideLogins: Object.keys(outside?.clients ?? {}),
+    mail: mail !== null,
     trustForwardedFor: config.reports.trustForwardedFor,
     irVersion: IR_VERSION,
     mapFormat: MAP_FORMAT_VERSION,
@@ -125,6 +128,7 @@ try {
     await Promise.all([running.close(), sync.stop(), conversions.stop()]);
     await reports.close();
     await routes.idle();
+    await auth.outbox.idle();
     database.close();
   };
 } catch (error) {

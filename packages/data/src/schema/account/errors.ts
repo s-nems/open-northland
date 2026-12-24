@@ -69,5 +69,13 @@ export const AccountError = z.discriminatedUnion('error', [
   code('loginExists'),
   /** Without it nobody could sign in to the account. */
   code('lastLogin'),
+  code('emailInvalid'),
+  /** Another account confirmed the address; said only to who proved that it is theirs. */
+  code('emailTaken'),
+  code('mailNotSent'),
+  /** Not the code of the mail. */
+  code('wrongCode'),
+  /** The code of the mail is used, too old or was guessed at: ask for a new one. */
+  code('codeEnded'),
 ]);
 export type AccountError = z.infer<typeof AccountError>;

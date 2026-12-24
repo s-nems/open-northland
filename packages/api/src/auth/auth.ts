@@ -9,9 +9,13 @@ import type { Database } from '../db/database.js';
 import type { JsonRoute } from '../http/json-routes.js';
 import { refused } from '../http/refusal.js';
 import type { Log } from '../log.js';
+import type { Mailer } from '../mail/mailer.js';
+import { Outbox } from '../mail/outbox.js';
 import { accountRoutes } from './account-routes.js';
 import { type AccountRow, AccountStore } from './accounts.js';
 import { ServerCookie } from './cookies.js';
+import { RecoveryEmails } from './email/recovery-emails.js';
+import { emailRoutes } from './email/routes.js';
 import { AuthLimits } from './limits.js';
 import { isReservedName } from './name-key.js';
 import { SignInAttempts } from './outside/attempts.js';
@@ -37,6 +41,8 @@ export interface AuthOptions {
   readonly trustForwardedFor: boolean;
   /** The other services people may sign in through; none when left out. */
   readonly providers?: readonly OutsideProvider[];
+  /** Without one no account can have a recovery address. */
+  readonly mailer?: Mailer | null;
   readonly log?: Log;
   /** Epoch milliseconds. */
   readonly now?: () => number;
@@ -60,6 +66,9 @@ export class Auth {
   readonly accounts: AccountStore;
   readonly sessions: SessionStore;
   readonly outsideLogins: OutsideLoginStore;
+  readonly emails: RecoveryEmails;
+  readonly mailer: Mailer | null;
+  readonly outbox: Outbox;
   readonly limits: AuthLimits;
   readonly log: Log;
   readonly routes: readonly JsonRoute[];
@@ -75,8 +84,11 @@ export class Auth {
     this.accounts = new AccountStore(options.database, this.now);
     this.sessions = new SessionStore(options.database, this.now);
     this.outsideLogins = new OutsideLoginStore(options.database, this.now);
+    this.emails = new RecoveryEmails(options.database, this.now, steadyNow);
+    this.mailer = options.mailer ?? null;
     this.limits = new AuthLimits(steadyNow);
     this.log = options.log ?? (() => undefined);
+    this.outbox = new Outbox(this.log);
     this.providers = options.providers ?? [];
     const cookies = { domain: options.cookieDomain, behindProxy: options.trustForwardedFor };
     this.cookie = new ServerCookie('on_session', cookies);
@@ -85,6 +97,7 @@ export class Auth {
       ...signInRoutes(this),
       ...accountRoutes(this),
       ...outsideRoutes(this, new SignInAttempts(steadyNow), new ServerCookie('on_sign_in', cookies)),
+      ...emailRoutes(this),
     ];
   }
 
@@ -99,7 +112,7 @@ export class Auth {
       id: account.id,
       name: account.name,
       createdAt: new Date(account.createdAt).toISOString(),
-      email: null,
+      email: this.emails.view(account.id),
       logins: [
         ...(account.passwordHash === null ? [] : (['password'] as const)),
         ...this.outsideLogins.of(account.id),

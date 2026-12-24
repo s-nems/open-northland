@@ -22,7 +22,7 @@ export function signInRoutes(auth: Auth): readonly JsonRoute[] {
       const body: AuthFeatures = {
         google: auth.provider('google') !== null,
         discord: auth.provider('discord') !== null,
-        email: false,
+        email: auth.mailer !== null,
         terms: TERMS_VERSION,
       };
       return { status: OK, body };

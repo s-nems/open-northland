@@ -44,6 +44,7 @@ describe('apiConfigFromEnvironment', () => {
       cookieDomain: 'example.org',
       trustForwardedFor: false,
       outside: null,
+      mail: null,
     });
     expect(reports.origins).not.toContain('https://game.example');
     for (const domain of ['https://example.org', '.example.org', 'org', 'example.org; Secure']) {
@@ -52,19 +53,23 @@ describe('apiConfigFromEnvironment', () => {
     expect(() => apiConfigFromEnvironment({ API_ORIGINS: '*' }, '/')).toThrow(/API_ORIGINS/);
   });
 
-  it('offers other ways in only from settings that are complete', () => {
+  it('sets up a way in or mail only from settings that are complete', () => {
     const discord = { API_DISCORD_CLIENT_ID: '123', API_DISCORD_CLIENT_SECRET: 'secret' };
     const url = { API_PUBLIC_URL: 'https://api.example/' };
-    const { accounts } = apiConfigFromEnvironment({ ...discord, ...url }, '/');
+    const mail = { API_MAIL_KEY: 'key', API_MAIL_FROM: 'The Game <codes@game.example>' };
+    const { accounts } = apiConfigFromEnvironment({ ...discord, ...url, ...mail }, '/');
     expect(accounts.outside).toEqual({
       publicUrl: 'https://api.example',
       clients: { discord: { clientId: '123', clientSecret: 'secret' } },
     });
+    expect(accounts.mail).toEqual({ key: 'key', from: 'The Game <codes@game.example>' });
     const refused = [
       [{ ...url, API_GOOGLE_CLIENT_ID: '123' }, /API_GOOGLE_CLIENT_SECRET/],
       [discord, /API_PUBLIC_URL/],
       [{ ...discord, API_PUBLIC_URL: 'http://api.example' }, /API_PUBLIC_URL/],
       [{ ...discord, API_PUBLIC_URL: 'https://api.example/v1' }, /API_PUBLIC_URL/],
+      [{ API_MAIL_KEY: 'key' }, /API_MAIL_FROM/],
+      [{ ...mail, API_MAIL_FROM: 'The Game' }, /API_MAIL_FROM/],
     ] as const;
     for (const [env, message] of refused) {
       expect(() => apiConfigFromEnvironment(env, '/')).toThrow(message);

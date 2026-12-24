@@ -67,6 +67,7 @@ export function accountRoutes(auth: Auth): readonly JsonRoute[] {
     bodyRoute('POST', /^\/v1\/auth\/delete$/, ConfirmRequest, async ({ request, body }) => {
       const account = await auth.confirmed(auth.requireSession(request), body.password);
       auth.accounts.erase(account.id);
+      auth.emails.waiting.spend(account.id);
       auth.log('account deleted', { account: account.id });
       return { status: NO_CONTENT, headers: auth.forget(request) };
     }),

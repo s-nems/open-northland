@@ -1,5 +1,7 @@
 import { z } from 'zod';
+import { LANGUAGES } from '../../languages.js';
 import { PASSWORD_LENGTH, SESSION_TRANSPORTS } from './account.js';
+import { MAX_EMAIL_ADDRESS } from './email.js';
 import { MAX_RAW_ACCOUNT_NAME } from './name.js';
 
 /** What the game sends to `/v1/auth/*`. */
@@ -9,11 +11,14 @@ import { MAX_RAW_ACCOUNT_NAME } from './name.js';
 const typedName = z.string().max(MAX_RAW_ACCOUNT_NAME);
 const typedPassword = z.string().max(4 * PASSWORD_LENGTH.max);
 const typedCode = z.string().max(100);
+const typedEmail = z.string().max(2 * MAX_EMAIL_ADDRESS);
 /** A random text the server or the app made. */
 const secret = z.string().max(200);
 const transport = z.enum(SESSION_TRANSPORTS).default('cookie');
 /** `AuthFeatures.terms` as the player saw and accepted it. */
 const terms = z.number().int().optional();
+/** The language of a mail; one this server does not know yet is no reason to refuse the request. */
+const language = z.enum(LANGUAGES).default('eng').catch('eng');
 
 export const RegisterRequest = z.object({ name: typedName, password: typedPassword, terms, transport });
 export type RegisterRequest = z.input<typeof RegisterRequest>;
@@ -85,3 +90,23 @@ export const OAuthCompleteRequest = z.object({
   terms,
 });
 export type OAuthCompleteRequest = z.input<typeof OAuthCompleteRequest>;
+
+export const SetEmailRequest = z.object({ email: typedEmail, password: typedPassword.optional(), language });
+export type SetEmailRequest = z.input<typeof SetEmailRequest>;
+
+/** The 6 digits of the mail, with or without a space among them. */
+export const ConfirmEmailRequest = z.object({ code: typedCode });
+export type ConfirmEmailRequest = z.input<typeof ConfirmEmailRequest>;
+
+export const EmailResetRequest = z.object({ email: typedEmail, language });
+export type EmailResetRequest = z.input<typeof EmailResetRequest>;
+
+export const EmailResetConfirmRequest = z.object({
+  /** `EmailResetAnswer.reset`. */
+  reset: secret,
+  code: typedCode,
+  /** The new password. */
+  password: typedPassword,
+  transport,
+});
+export type EmailResetConfirmRequest = z.input<typeof EmailResetConfirmRequest>;

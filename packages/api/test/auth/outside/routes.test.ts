@@ -295,6 +295,12 @@ describe('signing in through another service', () => {
     expect((await browser.post('logout')).status).toBe(204);
   });
 
+  it('never joins accounts because an address is the same', async () => {
+    const { id } = await server.register('Anna');
+    server.auth.emails.confirm(id, ANNA.email ?? '');
+    expect(stateOf((await through(browser, ANNA)).answer).state).toBe('needsName');
+  });
+
   it('gives one person one account when two sign-ins finish at once', async () => {
     const other = new Browser(server);
     const [mine, theirs] = [await through(browser, ANNA), await through(other, ANNA)];
