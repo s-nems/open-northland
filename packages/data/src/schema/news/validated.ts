@@ -16,3 +16,10 @@ export function validated<T>(schema: z.ZodType<T>, raw: unknown): Validated<T> {
 
 /** Absolute `https:` only: the menu opens it in the player's browser. */
 export const httpsUrl = z.url({ protocol: /^https$/ });
+
+/** An instant with its offset, so the owner's local time cannot be read in the player's zone;
+ *  seconds are optional. */
+export const instant = z.union(
+  [z.iso.datetime({ offset: true }), z.iso.datetime({ offset: true, precision: -1 })],
+  { error: 'expected a real date-time with an offset, like 2026-11-25T19:00+01:00' },
+);

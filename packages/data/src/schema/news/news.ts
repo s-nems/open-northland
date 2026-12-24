@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import type { Language } from '../../languages.js';
-import { httpsUrl, type Validated, validated } from './validated.js';
+import { httpsUrl, instant, type Validated, validated } from './validated.js';
 
 /** The main menu's news the API serves at `/v1/news` from its data directory's `news.json`. */
 const NEWS_SCHEMA_VERSION = 1;
@@ -12,12 +12,6 @@ const KIB = 1024;
 export const NEWS_FILE_MAX_BYTES = 64 * KIB;
 
 const line = (max: number) => z.string().trim().min(1).max(max);
-
-/** An instant with its offset, so the owner's local time cannot be read in the player's zone;
- *  seconds are optional. */
-const instant = z.union([z.iso.datetime({ offset: true }), z.iso.datetime({ offset: true, precision: -1 })], {
-  error: 'expected a real date-time with an offset, like 2026-11-25T19:00+01:00',
-});
 
 /** The owner's file refuses unknown keys, so a typo fails the check; the game strips them, so an older
  *  build keeps reading a document that grew a field or a language. */
