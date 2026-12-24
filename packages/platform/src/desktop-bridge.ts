@@ -1,5 +1,6 @@
 import type { MapPart } from '@open-northland/map-format';
 import type { MapVersionEntry, VersionKind } from '@open-northland/map-import/map-versions';
+import type { DesktopAccount } from './desktop-account.js';
 import type { DesktopFaults } from './desktop-faults.js';
 
 declare global {
@@ -16,6 +17,8 @@ declare global {
       readonly faults?: DesktopFaults;
       /** Absent in a shell build without the editor agent's server. */
       readonly editorAgent?: ShellEditorAgent;
+      /** Absent in a shell build without accounts. */
+      readonly account?: DesktopAccount;
     };
   }
 }

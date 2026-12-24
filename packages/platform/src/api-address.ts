@@ -51,10 +51,9 @@ export function automationWithoutServer(
   return webdriver && apiBases(new URLSearchParams(search).get(param)).length === 0;
 }
 
-/** Every address of the server: `?api=` first, then the build's `ON_API_URL`, then the production one. */
-function apiAddresses(search: string): readonly [string, ...string[]] {
-  const [main = DEFAULT_API_URL, ...others] =
-    [namedApis(search), buildApis()].find(({ length }) => length > 0) ?? [];
+/** Every address of the server: what this run names, then the build's `ON_API_URL`, then the production one. */
+export function apiAddresses(named: readonly string[]): readonly [string, ...string[]] {
+  const [main = DEFAULT_API_URL, ...others] = [named, buildApis()].find(({ length }) => length > 0) ?? [];
   return [main, ...others];
 }
 
@@ -68,7 +67,7 @@ let race: Race | null = null;
 
 /** The server's address this page uses: the fastest one once `fastestApi` knows it, the first until then. */
 export function apiBaseUrl(search: string = window.location.search): string {
-  const addresses = apiAddresses(search);
+  const addresses = apiAddresses(namedApis(search));
   return (race?.between === addresses.join() ? race.won : null) ?? addresses[0];
 }
 
@@ -90,7 +89,7 @@ export function fastestApi(
   search: string = window.location.search,
   healthy: (base: string) => Promise<void> = answersHealth,
 ): Promise<string> {
-  const addresses = apiAddresses(search);
+  const addresses = apiAddresses(namedApis(search));
   if (addresses.length === 1) return Promise.resolve(addresses[0]);
   const between = addresses.join();
   if (race?.between === between) return race.winner;
