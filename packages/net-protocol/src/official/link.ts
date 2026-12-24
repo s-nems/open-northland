@@ -70,6 +70,8 @@ export const OFFICIAL_REFUSALS = {
   rateLimited: 'later',
   busy: 'later',
   internal: 'later',
+  /** The body is not the one `x-sha256` names. */
+  bodyDamaged: 'later',
   /** The server's disk has no room for the recording. */
   storageFull: 'later',
   /** Nobody told the server of this match. */

@@ -81,7 +81,7 @@ export function parseSyncRequest(value: unknown): OfficialSyncRequest {
 export function parseSyncAnswer(value: unknown): OfficialSyncAnswer {
   const raw = asRecord(value, 'sync');
   return {
-    settings: raw.settings === null ? null : parseSettings(raw.settings, 'sync.settings'),
+    settings: raw.settings === null ? null : parseOfficialSettings(raw.settings, 'sync.settings'),
     season: raw.season === null ? null : parseSeason(raw.season, 'sync.season'),
     ticketKey: parseOfficialKey(raw.ticketKey, 'sync.ticketKey'),
     rooms: list(raw.rooms, 'sync.rooms', MAX_REMOTE_ROOMS, parseRemoteRoom),
@@ -152,7 +152,7 @@ function parseOfficialRoom(value: unknown, at: string): OfficialRoom {
   return { ...room, ranked };
 }
 
-function parseSettings(value: unknown, at: string): OfficialSettings {
+export function parseOfficialSettings(value: unknown, at: string): OfficialSettings {
   const raw = asRecord(value, at);
   const pool = list(raw.pool, `${at}.pool`, MAX_RANKED_MAPS, parseMap);
   if (pool.length === 0) throw new Error(`${at}.pool: empty`);

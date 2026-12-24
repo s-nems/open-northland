@@ -5,6 +5,7 @@ export {
   parseMatchResult,
   parseMatchStart,
   parseOfficialKey,
+  parseOfficialSettings,
   parseResultAnswer,
   parseStakesAnswer,
   parseStakesRequest,
