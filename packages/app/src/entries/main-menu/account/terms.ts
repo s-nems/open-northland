@@ -1,5 +1,6 @@
 import { currentLocale, type Locale, messages } from '@open-northland/i18n';
 import { node } from '../dom.js';
+import { sentence } from './sentence.js';
 
 /** The page with the whole terms and the privacy policy, in each menu language. */
 const TERMS_PAGES: Readonly<Record<Locale, string>> = {
@@ -23,8 +24,7 @@ export function newAccountNotes(): readonly Node[] {
   link.target = '_blank';
   link.rel = 'noopener';
   const accept = node('p');
-  const [before = '', after = ''] = terms.accept.split('{link}');
-  accept.append(before, link, after);
+  accept.append(...sentence(terms.accept, 'link', link));
   const box = node('section', 'account-terms');
   box.append(node('h3', 'account-terms__title', terms.title), list, accept);
   return [node('p', 'account-window__public', copy.public), box];

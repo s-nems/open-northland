@@ -11,7 +11,7 @@ import type { ApiLink, ApiReply, ApiRequest } from './client.js';
 /** Longer than a server takes that has a queue of passwords to check. */
 const REQUEST_TIMEOUT_MS = 20_000;
 /** Of the tab and gone with it: a page whose server is on another site has no safer place. */
-const TOKEN_KEY = 'open-northland.session';
+const TOKEN_KEY = 'open-northland.account-token';
 const LOOPBACK_HOSTS: readonly string[] = ['localhost', '127.0.0.1', '[::1]'];
 /** `game.example.org` and `api.example.org` are one site. Right for the plain domains the game is hosted
  *  under, not for a public suffix of two labels. */
@@ -50,12 +50,12 @@ function tabStorage(): Storage | null {
 }
 
 const browserEnv = (): BrowserLinkEnv => ({
-  fetch: (input, init) => fetch(input, init),
-  page: window.location.href,
-  base: async () => {
+  async fetch(input, init) {
     if (automationWithoutServer(API_PARAM)) throw new Error('no server named for a browser under automation');
-    return fastestApi();
+    return fetch(input, init);
   },
+  page: window.location.href,
+  base: () => fastestApi(),
   storage: tabStorage(),
 });
 

@@ -136,6 +136,9 @@
   flex-direction: column;
   gap: calc(var(--u) * 14);
 }
+.account-form__owner {
+  display: none;
+}
 .account-form__alert {
   color: var(--danger);
 }

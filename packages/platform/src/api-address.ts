@@ -82,15 +82,17 @@ async function answersHealth(base: string): Promise<void> {
 
 /**
  * The address whose health check answers first, asked once and kept, so a player far from the server
- * goes through the proxy nearest to them. With one address nothing is asked; when none answers it is the
- * first, and the next call asks again.
+ * goes through the proxy nearest to them. With one address, or under automation without a named server,
+ * nothing is asked; when none answers it is the first, and the next call asks again.
  */
 export function fastestApi(
   search: string = window.location.search,
   healthy: (base: string) => Promise<void> = answersHealth,
 ): Promise<string> {
   const addresses = apiAddresses(namedApis(search));
-  if (addresses.length === 1) return Promise.resolve(addresses[0]);
+  if (addresses.length === 1 || automationWithoutServer(API_PARAM, search)) {
+    return Promise.resolve(addresses[0]);
+  }
   const between = addresses.join();
   if (race?.between === between) return race.winner;
   const mine: Race = {

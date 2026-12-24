@@ -26,6 +26,7 @@ import { SERVICE_NAMES, visitOutside } from './outside.js';
 import { accountOverview } from './overview.js';
 import { type Problem, problemOf } from './problems.js';
 import { recoveryCodeStep } from './recovery-code.js';
+import { sentence } from './sentence.js';
 import { openSignIn, whenReady } from './sign-in.js';
 import { accountWindow, type Step } from './window.js';
 
@@ -37,14 +38,15 @@ export function openAccount(anchor: HTMLElement, player: PlayerAccount): void {
 
   const start = (features: AuthFeatures, door: OutsideDoor | null): void => {
     /** The overview, with what just happened above it. */
-    const overview = (news = ''): void => {
+    const overview = (...news: readonly (Node | string)[]): void => {
       const account = player.current ?? null;
       if (account === null) {
         signedOut();
         return;
       }
-      const notice = node('p', 'account-window__notice', news);
+      const notice = node('p', 'account-window__notice');
       notice.setAttribute('role', 'status');
+      notice.append(...news);
       const parts = accountOverview(player, account, features, {
         rename: () => rename(account),
         changePassword: () => changePassword(account),
@@ -107,6 +109,7 @@ export function openAccount(anchor: HTMLElement, player: PlayerAccount): void {
           return problemOf(changed.error, service === undefined ? '' : SERVICE_NAMES[service]);
         },
       });
+      if (parts.fields.some(({ input }) => input.type === 'password')) form.element.prepend(owner());
       const step: Step = {
         title,
         body: [...(hint === undefined ? [] : [node('p', '', hint)]), form.element],
@@ -114,6 +117,17 @@ export function openAccount(anchor: HTMLElement, player: PlayerAccount): void {
       };
       win.show(step);
       return form;
+    };
+
+    /** Tells a password manager whose password a form asks for or changes. */
+    const owner = (): HTMLInputElement => {
+      const name = node('input', 'account-form__owner');
+      name.type = 'text';
+      name.autocomplete = 'username';
+      name.readOnly = true;
+      name.tabIndex = -1;
+      name.value = player.current?.name ?? '';
+      return name;
     };
 
     /** Asks for the password again, of an account that has one. */
@@ -144,7 +158,7 @@ export function openAccount(anchor: HTMLElement, player: PlayerAccount): void {
             } else if (what.account.id === before.id) {
               win.show(step);
               again();
-            } else overview(formatMessage(manage.otherAccount, { name: what.account.name }));
+            } else overview(...sentence(manage.otherAccount, 'name', node('bdi', '', what.account.name)));
           },
           failed: (refusal) => confirmAgain(step, again, refusal && problemOf(refusal, named.service)),
         }),
@@ -163,7 +177,7 @@ export function openAccount(anchor: HTMLElement, player: PlayerAccount): void {
         fields: [name],
         submit: copy.save,
         run: () => player.rename(name.input.value),
-        done: () => overview(formatMessage(manage.renamed, { name: player.current?.name ?? '' })),
+        done: () => overview(...sentence(manage.renamed, 'name', node('bdi', '', player.current?.name))),
       });
       name.input.select();
     };
@@ -293,8 +307,8 @@ export function openAccount(anchor: HTMLElement, player: PlayerAccount): void {
       const name = ownNameField();
       name.input.autocomplete = 'off';
       const caption = node('p', 'account-window__confirm');
-      const [before = '', after = ''] = copy.delete.typeName.split('{name}');
-      caption.append(before, node('bdi', 'account-window__own-name', account.name), after);
+      const own = node('bdi', 'account-window__own-name', account.name);
+      caption.append(...sentence(copy.delete.typeName, 'name', own));
       const current = confirmation(account);
       const isTheirs = (): boolean => {
         const checked = checkAccountName(name.input.value);

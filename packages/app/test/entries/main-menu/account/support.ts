@@ -57,7 +57,7 @@ export const screen = {
   },
   /** Fills the fields in their order and sends the form. */
   send(...values: readonly string[]): void {
-    const inputs = [...(screen.dialog()?.querySelectorAll('input') ?? [])];
+    const inputs = [...(screen.dialog()?.querySelectorAll<HTMLInputElement>('input:not([readonly])') ?? [])];
     for (const [index, value] of values.entries()) {
       const input = inputs[index];
       if (input === undefined) throw new Error(`no field ${index} in: ${screen.text()}`);
