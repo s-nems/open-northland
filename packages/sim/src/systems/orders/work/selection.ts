@@ -5,6 +5,7 @@ import {
   isMachinePlayer,
   JobAssignment,
   ownerOf,
+  Position,
   PRODUCTION_UNLIMITED,
   ProductionCounters,
   removeCurrentAtomic,
@@ -27,12 +28,13 @@ import {
   relocateWorkFlag,
   removeWorkFlag,
 } from '../../economy/work-flag.js';
-import { nearestWorkFlagPlacement } from '../../footprint/index.js';
+import { nearestWorkFlagPlacement, onShoreOf } from '../../footprint/index.js';
 import { clearNavState } from '../../movement/nav-state.js';
 import { jobChangesProduction } from '../../readviews/jobs.js';
 import { personJobOf } from '../../readviews/people/stage.js';
 import { markIfPostedOutOfReach } from '../../settlers/drives/cut-off.js';
 import { navigationLimitFor } from '../../signposts/index.js';
+import { entityNode } from '../../spatial/nodes.js';
 import { workplaceStocksGood, workplaceStoredGoods } from '../../stores/index.js';
 import { dropOrderQueue, isOrderableSettler } from '../guards.js';
 
@@ -51,8 +53,9 @@ export const WORK_FLAG_SNAP_MAX_RADIUS = 6;
  * there and bound with the trade's radius. A building-employed collector has no delivery flag: its
  * workplace is its sink, and its post's flag only bounds where it works.
  *
- * The clicked node snaps to the nearest legal one within {@link WORK_FLAG_SNAP_MAX_RADIUS}, so "work this
- * iron mine" lands on the ore itself. A player's flag may land beyond the settler's signpost confinement:
+ * The clicked node snaps to the nearest legal one on its own shore within {@link WORK_FLAG_SNAP_MAX_RADIUS},
+ * so "work this iron mine" lands on the ore itself; a click on water snaps to the settler's shore.
+ * A player's flag may land beyond the settler's signpost confinement:
  * the settler then stands lost, told at once, until the network reaches the flag (owner ruling). A
  * computer seat's flag still snaps inside that confinement, since its workforce picks spots from the
  * base's reach and has no player to lead a stranded gatherer back. The order on any other trade is a
@@ -81,9 +84,15 @@ export function setWorkFlag(
       ? navigationLimitFor(world, ctx.content, terrain, e)
       : null;
   // The clicked node is the search's own first candidate, so an unblocked click resolves to itself.
-  const target = nearestWorkFlagPlacement(world, ctx, terrain, terrain.nodeAtClamped(command.x, command.y), {
+  const clicked = terrain.nodeAtClamped(command.x, command.y);
+  const onShore = onShoreOf(
+    terrain,
+    clicked,
+    ...(world.has(e, Position) ? [entityNode(world, terrain, e)] : []),
+  );
+  const target = nearestWorkFlagPlacement(world, ctx, terrain, clicked, {
     ignoreFlag: live?.flag,
-    ...(limit !== null ? { accept: (node) => limit.allowsNode(node) } : {}),
+    accept: (node) => onShore(node) && (limit === null || limit.allowsNode(node)),
     withinRadius: WORK_FLAG_SNAP_MAX_RADIUS,
   });
   if (target === null) return; // nothing legal in snapping range - the click was not on workable ground

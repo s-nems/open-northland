@@ -19,7 +19,7 @@ import { nodeOfPosition, positionOfNode } from '../../nav/halfcell.js';
 import type { NodeId, TerrainGraph } from '../../nav/terrain/index.js';
 import type { ContentContext, SystemContext } from '../context.js';
 import { buildingFlagBodyNodes } from '../footprint/geometry.js';
-import { nearestWorkFlagPlacement, noteWorkFlagMove } from '../footprint/index.js';
+import { nearestWorkFlagPlacement, noteWorkFlagMove, onShoreOf } from '../footprint/index.js';
 import { clearNavState } from '../movement/nav-state.js';
 import { heldJobOf, isFisherJob, isHunterJob } from '../readviews/index.js';
 import { canonicalById, entityNode } from '../spatial/nodes.js';
@@ -135,8 +135,8 @@ export function relocateWorkFlag(
 }
 
 /**
- * Push every work flag standing inside `building`'s family body out to the nearest legal field, so a
- * `placeBuilding` over already-flagged ground cannot seal one inside walls no flag may be planted on.
+ * Push every work flag standing inside `building`'s family body out to the nearest legal field of its shore,
+ * so a `placeBuilding` over already-flagged ground cannot seal one inside walls no flag may be planted on.
  *
  * The body is the family-wide {@link buildingFlagBodyNodes}, not the walk-blocked set the settler twin uses:
  * flag legality is family-body-wide, so a construction finish or a home tier upgrade encloses no cell that
@@ -158,7 +158,7 @@ export function evictWorkFlagsFromFootprint(world: World, ctx: SystemContext, bu
   evictWorkFlagsFromCells(world, ctx, terrain, body);
 }
 
-/** Push every work flag on `body` out to the nearest legal field `accept` also takes, as
+/** Push every work flag on `body` out to the nearest legal field of its shore `accept` also takes, as
  *  {@link evictWorkFlagsFromFootprint} does for a building. */
 export function evictWorkFlagsFromCells(
   world: World,
@@ -174,8 +174,12 @@ export function evictWorkFlagsFromCells(
   );
   if (enclosed.length === 0) return;
   for (const flag of canonicalById(enclosed)) {
-    const node = nearestWorkFlagPlacement(world, ctx, terrain, entityNode(world, terrain, flag), { accept });
-    if (node === null) continue; // no legal field anywhere - the flag stays put
+    const from = entityNode(world, terrain, flag);
+    const onShore = onShoreOf(terrain, from);
+    const node = nearestWorkFlagPlacement(world, ctx, terrain, from, {
+      accept: (to) => onShore(to) && (accept === undefined || accept(to)),
+    });
+    if (node === null) continue; // no legal field on its shore - the flag stays put
     const c = terrain.coordsOf(node);
     relocateWorkFlag(world, flag, positionOfNode(c.x, c.y));
   }
@@ -226,16 +230,17 @@ function keepPostFlag(world: World, e: Entity): boolean {
 }
 
 /**
- * Plant a fresh work flag on the nearest legal field to the gatherer's current node. A spawn or profession
- * change can happen while the settler stands inside a resource or building body, so auto-placement applies
- * the same free-field rule as the manual command.
+ * Plant a fresh work flag on the legal field of the gatherer's shore nearest his node. A spawn or
+ * profession change can happen while the settler stands inside a resource or building body, so
+ * auto-placement applies the same free-field rule as the manual command.
  */
 function plantWorkFlagAtFeet(world: World, ctx: SystemContext, e: Entity): void {
   const terrain = ctx.terrain;
   if (terrain === undefined || !world.has(e, Position)) return;
   const p = world.get(e, Position);
   const n = nodeOfPosition(p.x, p.y);
-  const node = nearestWorkFlagPlacement(world, ctx, terrain, terrain.nodeAtClamped(n.hx, n.hy));
+  const from = terrain.nodeAtClamped(n.hx, n.hy);
+  const node = nearestWorkFlagPlacement(world, ctx, terrain, from, { accept: onShoreOf(terrain, from) });
   if (node === null) return;
   const c = terrain.coordsOf(node);
   bindFreshFlag(world, ctx, e, positionOfNode(c.x, c.y));

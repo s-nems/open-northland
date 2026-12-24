@@ -39,6 +39,18 @@ export function canPlaceWorkFlag(
 }
 
 /**
+ * Whether a node lies on the shore of the first of `origins` one can walk on; every node does when none
+ * is walkable. Keeps a flag that is moved or snapped off a node from crossing a river its gatherer cannot
+ * (project rule; what the original does there is unobserved).
+ */
+export function onShoreOf(terrain: TerrainGraph, ...origins: readonly NodeId[]): (node: NodeId) => boolean {
+  const origin = origins.find((node) => terrain.isWalkable(node));
+  if (origin === undefined) return () => true;
+  const shore = terrain.componentOf(origin);
+  return (node) => terrain.componentOf(node) === shore;
+}
+
+/**
  * The greatest Manhattan ring radius {@link nearestWorkFlagPlacement} expands before falling back to the
  * whole-map reference scan. The cap only bounds the cost of a hopeless neighbourhood, since the fallback
  * reproduces the exact linear winner past it, so it is a performance knob rather than a decoded distance
@@ -54,8 +66,8 @@ const PLACEMENT_RING_MAX_RADIUS = 48;
  *
  * `opts.ignoreFlag` excludes one flag's own spacing from the blocked set, so relocating a flag can land
  * back on ground its current marker reserves. `opts.accept` is an extra per-node gate the winner must also
- * pass (the player order's signpost confinement). `opts.withinRadius` makes the search BOUNDED: it stops at
- * that ring and returns null instead of falling back to the whole-map scan - what a player click wants
+ * pass (its shore, a computer order's signpost confinement). `opts.withinRadius` makes the search BOUNDED:
+ * it stops at that ring and returns null instead of falling back to the whole-map scan - what a player click wants
  * (snap off the body under the cursor, never teleport the flag across the map). */
 export function nearestWorkFlagPlacement(
   world: World,

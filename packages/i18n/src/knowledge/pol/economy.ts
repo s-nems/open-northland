@@ -664,7 +664,7 @@ export const ECONOMY: ArticleGroup = {
           h: 'Stawianie flagi',
         },
         {
-          p: '"Wbij chorągiewkę" stawia flagę we wskazanym miejscu albo ją tam przenosi, tak samo jak Ctrl z prawym kliknięciem. Jeśli miejsce jest zajęte, flaga stanie na wolnym do {{flag.snap}} hexów obok, a jak takiego nie ma, rozkaz przepada.',
+          p: '"Wbij chorągiewkę" stawia flagę we wskazanym miejscu albo ją tam przenosi, tak samo jak Ctrl z prawym kliknięciem. Jeśli miejsce jest zajęte, flaga stanie na wolnym na tym samym brzegu, do {{flag.snap}} hexów obok, a jak takiego nie ma, rozkaz przepada.',
         },
         {
           p: 'W [[article:assistant|Asystencie]] możesz pozwolić Zbieraczom samym przenosić flagę. Zbieracz stawia ją wtedy {{assistant.flagMin}}-{{assistant.flagMax}} hexów od zasobu, a gdy w okolicy wszystko się skończy, przenosi się do zasobu najbliżej swojego budynku. Myśliwi i Rybacy tego nie robią.',
