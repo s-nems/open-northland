@@ -8,7 +8,8 @@ PORT=9000 API_SYNC_INTERVAL=30m npm run api
 ```
 
 `npm run api` builds the workspace and starts `packages/api`. The server keeps a local catalogue,
-archives and converted maps, and stores the bug reports players send. It runs no simulation.
+archives and converted maps, stores the bug reports players send and holds the players' accounts. It
+runs no simulation.
 
 | Variable | Default | Purpose |
 | --- | --- | --- |
@@ -23,8 +24,11 @@ archives and converted maps, and stores the bug reports players send. It runs no
 | `API_CONVERT_CONCURRENCY` | `1` | Concurrent download/conversion jobs; 1 to 8 |
 | `API_CONVERT_TIMEOUT_SECONDS` | `120` | Worker lifetime including startup; 1 to 600 seconds |
 | `ON_API_REPORTS_DIR` | `.api-reports` | Bug report directory, relative to the working directory |
-| `API_TRUST_FORWARDED_FOR` | `0` | `1` keys report limits on the last `X-Forwarded-For` entry; set only behind a proxy that overwrites it |
+| `API_TRUST_FORWARDED_FOR` | `0` | `1` keys every limit on the last `X-Forwarded-For` entry and marks session cookies `Secure` whatever the `Host`; set only behind a proxy that overwrites it |
 | `API_REPORT_ORIGINS` | `https://game.opennorthland.org,app://game` | Comma-separated browser origins allowed to post reports; loopback `http` origins are always allowed |
+| `ON_API_DB_DIR` | `.api-db` | Database directory, relative to the working directory; see [accounts](#accounts) |
+| `API_ORIGINS` | `https://game.opennorthland.org,app://game` | Comma-separated browser origins whose pages may sign in and use an account; loopback `http` origins are always allowed |
+| `API_COOKIE_DOMAIN` | unset | Shares the web game's session cookie with every host below this domain; unset keeps it to the server's own host |
 
 Report limits ([bug reports](#bug-reports)), each a positive integer:
 
@@ -95,7 +99,8 @@ kept archive on the next catalogue, without an IR change; the other entries keep
 
 ## Endpoints
 
-All resource routes accept `GET` and `HEAD`; the report routes accept only `POST`.
+All resource routes accept `GET` and `HEAD`; the report routes accept only `POST`, and the account
+routes the methods [listed there](#account-routes).
 
 | Path | Response |
 | --- | --- |
@@ -108,6 +113,7 @@ All resource routes accept `GET` and `HEAD`; the report routes accept only `POST
 | `/v1/news` | The main menu's news, `NewsDocument`; see [news](#news) |
 | `/v1/online` | `{ "players": 8 }`: the connections at the relays of `API_RELAYS`, summed over those whose `/healthz` answers within 3 seconds; `null` when none does. Asked on demand, at most every 30 seconds |
 | `POST /v1/reports`, `POST /v1/reports/<id>` | A bug report and its addendum; see [bug reports](#bug-reports) |
+| `/v1/auth/*` | Accounts and sessions; see [accounts](#accounts) |
 
 Map suffixes: `.terrain.json`, `.meta.json`, `.texts.json`, `.script.json`, `.briefing.json`; per
 sub-map the meta document lists, `.sub-<subMapId>` before `.terrain.json`, `.script.json`, `.texts.json`
@@ -116,7 +122,7 @@ and `.briefing.json`; per listed picture or recording, `.asset-<16hex>.png` or `
 
 HTTP behavior:
 
-- `/v1` reads allow all CORS origins and expose `ETag`, `X-Game-Version` and `X-Map-Format`. `OPTIONS`
+- `/v1` reads, `/v1/auth/*` apart, allow all CORS origins and expose `ETag`, `X-Game-Version` and `X-Map-Format`. `OPTIONS`
   returns 204 and allows `GET`, `HEAD`, `If-None-Match`.
 - Resources have SHA-256 ETags and cache policies. Matching `If-None-Match` returns 304.
   Errors are non-cacheable JSON: `{ "error": "..." }`.
@@ -269,6 +275,103 @@ and renamed into place; an addendum's files are linked in with `addendum.json` l
 any time: every 5 minutes, and at start, the server recounts reports and bytes and rebuilds its id
 index from the directory names. The contact field is the only personal data, and it is optional.
 
+## Accounts
+
+Playing needs no account; ranked games do. `packages/data` (`schema/account/`) owns the requests, the
+answers, the error codes and the rules a name must meet, so the game can check a form while it is
+filled in.
+
+### Requests and sessions
+
+- Bodies are JSON (`Content-Type: application/json`) of at most 16 KiB; every answer is JSON or empty and
+  never cached.
+- Only the origins in `API_ORIGINS` and loopback get CORS headers, with credentials; any other `Origin`,
+  `null` included, answers 403. A write that carries a cookie but no `Origin` is refused too.
+- A sign-in names its `transport`. `cookie`, the default, sets an `HttpOnly`, `SameSite=Lax` cookie that
+  scripts cannot read. `token` returns the token once in the answer, for the desktop app, which a site
+  cookie does not reach; it comes back as `Authorization: Bearer <token>` and counts before a cookie.
+- The cookie is `Secure` and called `__Host-on_session`, or `__Secure-on_session` with
+  `API_COOKIE_DOMAIN`. A server asked by a loopback `Host` without a proxy in front sets a plain
+  `on_session`, since it has no TLS. So a game page on `http://localhost:<port>` stays signed in only to a
+  server on `http://localhost`, not on `127.0.0.1` or another site; use the `token` transport there.
+- A session ends 180 days after its last use, on sign-out, when its owner ends it from the list, and, all
+  but the current one, when the password changes. An account keeps its 20 last used sessions.
+
+### Account routes
+
+| Route | Body | Answer |
+| --- | --- | --- |
+| `GET /v1/auth/features` | | `{ google, discord, email, terms }`: the ways in this server offers and the version of the terms in force |
+| `POST /v1/auth/register` | `{ name, password, terms, transport? }` | `{ account, recoveryCode, token? }` |
+| `POST /v1/auth/login` | `{ name, password, transport? }` | `{ account, token? }` |
+| `POST /v1/auth/recover` | `{ name, code, password, transport? }` | `{ account, recoveryCode, token? }`: sets the new password, ends every session and replaces the code |
+| `POST /v1/auth/logout` | | 204, signed in or not |
+| `GET /v1/auth/me` | | `{ account }`; renews the cookie |
+| `POST /v1/auth/name` | `{ name }` | `{ account }` |
+| `POST /v1/auth/password` | `{ current?, password }` | `{ account }` |
+| `POST /v1/auth/recovery-code` | `{ password? }` | `{ recoveryCode }`; the old code stops working |
+| `POST /v1/auth/delete` | `{ password? }` | 204 |
+| `GET /v1/auth/sessions` | | `{ sessions }`, the last used first |
+| `DELETE /v1/auth/sessions/<id>` | | 204 |
+
+A refusal is `{ "error": "<code>" }`, some with more values, and the game words it itself:
+
+| Status | Codes |
+| --- | --- |
+| 400 | `badRequest`, `nameInvalid` and `passwordInvalid` with a `reason`, `termsRequired` |
+| 401 | `signedOut`, `wrongCredentials`, `wrongRecoveryCode` |
+| 403 | `originNotAllowed`, `wrongPassword`, `signInAgain` |
+| 404, 405 | `notFound`, `methodNotAllowed` |
+| 409 | `nameTaken`, `nameReserved`, `renameTooSoon` with `availableAt` |
+| 413, 415 | `bodyTooLarge`, `bodyNotJson` |
+| 429, 503 | `rateLimited`, `busy`, both with `retryAfterSeconds` and `Retry-After` |
+| 500 | `internal` |
+
+A wrong password, an unknown name and an account without a password get the same answer after the same
+work, and so do a wrong recovery code and an unknown name.
+
+### Names and passwords
+
+- A name has 3 to 20 characters: letters of the scripts in everyday use, digits, `_`, `-` and single
+  spaces. One word keeps to one alphabet, though Latin letters may stand among Chinese, Japanese and
+  Korean ones. Invisible characters, symbols and loose accents are refused.
+- Two names count as the same when they look alike: case, accents, separators and similar letters
+  (`l`, `I`, `1`; Latin and Cyrillic `a`; `rn` and `m`) do not tell them apart. Signing in finds an
+  account by any such spelling. Names of the game and its staff are reserved.
+- A name can change once in 30 days. The former names stay on record and are free for others.
+- A password has 8 to 256 characters and is neither one of the commonest nor the name. It is stored as
+  scrypt with its cost, two hashes run at a time and 16 wait; past that the server answers `busy`.
+- The recovery code is 100 random bits, shown at sign-up and when asked for again. Only its hash is kept.
+- Changing the password, asking for a new recovery code and deleting the account take the password again.
+  An account without a password needs a sign-in of the last 15 minutes instead.
+
+### Limits
+
+In memory, so a restart clears them. A spent limit gives single uses back evenly over its window. Clients
+are keyed as for [bug reports](#bug-reports), an IPv6 /56 at three times the amount.
+
+| What | Limit |
+| --- | --- |
+| Account requests of one client, `GET` apart | 200 in 10 minutes |
+| Sign-ins and recoveries of one client | 30 in 15 minutes |
+| Failed sign-ins and recoveries for one name, from everywhere | 200 an hour |
+| Wrong passwords of somebody signed in | 10 in 15 minutes per account |
+| New accounts of one client | 10 an hour and 30 a day |
+
+### Stored accounts
+
+`<ON_API_DB_DIR>/api.sqlite`, with its `-wal` and `-shm` files beside it, holds what a player's account
+needs and nothing about the client: no address, no user agent. Deleting an account erases its name, former
+names, password, recovery code, logins and sessions, overwriting them in the file, and frees the name. The
+bare id stays for the matches that name it.
+
+The server migrates the database at start, in one transaction. It refuses to start on a database a newer
+build migrated, so going back to an older image needs the database from before the upgrade. Copy a running
+database with SQLite's `VACUUM INTO` or its backup command, never file by file. Another process may write
+to it at the same time; the whole server waits for a long write, up to 5 seconds.
+
+Node 22 prints one `ExperimentalWarning` about SQLite at start.
+
 ## Import and play flow
 
 | Part | Responsibility |
@@ -282,7 +385,8 @@ index from the directory names. The contact field is the only personal data, and
 
 The catalogue filters and sorts the compact list locally; search includes both descriptions.
 Selecting an entry fetches its full details. Installation downloads and validates all its converted
-maps, including campaign submaps, briefing text and images. The API uses files on disk, not a database.
+maps, including campaign submaps, briefing text and images. The catalogue is files on disk; the
+database holds only accounts.
 
 Web installs use IndexedDB; desktop installs use files on disk. Both publish source and converted
 files atomically. After an IR change, old maps stay listed but cannot play: catalogue maps need a
@@ -343,16 +447,17 @@ npx vitest run --project core packages/api
 
 ```bash
 npm run api:image
-docker run --rm -p 127.0.0.1:8790:8790 -v on-api-data:/data -v on-api-reports:/reports open-northland-api
+docker run --rm -p 127.0.0.1:8790:8790 -v on-api-data:/data -v on-api-reports:/reports \
+  -v on-api-db:/db open-northland-api
 curl -s http://127.0.0.1:8790/healthz
 ```
 
 `packages/api/Dockerfile` supports `linux/amd64` and `linux/arm64`. It includes compiled API,
 map-import, formats, data and translations packages, the repository's `translations/` overlays at
 `/app/translations`, and runtime dependencies. It contains no Pixi or game content. Archives and
-converted maps stay in `/data`, bug reports in their own volume `/reports`. A new overlay reaches the
-catalogue with the next image.
+converted maps stay in `/data`, bug reports in their own volume `/reports` and the accounts in theirs,
+`/db`. A new overlay reaches the catalogue with the next image.
 
-Defaults: `PORT=8790`, `ON_API_DATA_DIR=/data`, `ON_API_REPORTS_DIR=/reports`. The `API_BUILD` build argument sets the reported build,
+Defaults: `PORT=8790`, `ON_API_DATA_DIR=/data`, `ON_API_REPORTS_DIR=/reports`, `ON_API_DB_DIR=/db`. The `API_BUILD` build argument sets the reported build,
 `API_GAME_VERSION` the catalogue's game release.
 Health becomes ready after the first catalogue sync; conversion continues in the background.

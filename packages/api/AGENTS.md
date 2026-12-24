@@ -1,4 +1,4 @@
-# Catalogue API contract
+# API server contract
 
 Configuration, endpoints, limits, storage and report rules are in [`API.md`](../../docs/API.md).
 
@@ -8,8 +8,15 @@ Configuration, endpoints, limits, storage and report rules are in [`API.md`](../
   browser's own-map import share. A fix made here alone would convert the same map differently elsewhere.
 - Everything the server downloads or receives is untrusted: bound its size and time before and while
   reading it, and never fetch an address a client names.
-- A bug report is the only public write. Reports are never deleted to make room, and a client's address is
-  neither stored nor logged. Any other write needs its own decision by the owner.
+- The public writes are bug reports, accounts and ranked games; the owner decided on each. Any other write
+  needs its own decision by the owner. Reports are never deleted to make room.
+- A client's address is neither stored nor logged; limits key on a keyed hash of it in memory.
+- Whoever needs to know who asks calls `sessionOf` or `requireSession` of `auth/`, which knows nothing of
+  its users. A route with credentials goes through `http/json-routes.ts`, where the origin, body and error
+  rules live. `server.ts` keeps the public reads open to every origin.
+- The database is players' own data. A released migration never changes: add the next one. What must hold
+  together is written in one `transaction`, and what was read before an `await` is checked again after it.
+- `node:sqlite` is used as Node 22 has it, which the image runs.
 - A failed sync or conversion keeps the last good result. Publish a new one whole, by an atomic replace,
   because readers may hold the old files open.
 - Tests use synthetic pages and archives, never a live host or a local cache.
