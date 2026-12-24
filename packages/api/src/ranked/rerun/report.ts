@@ -1,3 +1,4 @@
+import type { RecordedFaultKind } from '@open-northland/net-protocol';
 import type { MatchSeat } from '../matches.js';
 
 /** What the re-run's process is asked to do. */
@@ -13,6 +14,20 @@ export interface RerunJob {
   readonly cacheDir: string;
   /** The process gives up past this much memory, whatever part of it V8 holds to its own limit. */
   readonly memoryMb: number;
+}
+
+/** How what a player's game told the relay stands against this world, at the recording's end. */
+export interface SeatStanding {
+  readonly seat: number;
+  /** How often it told of a state or an end that is not this world's. */
+  readonly wrong: number;
+  /** The tick of the first such word since it last went on in this world; null while it is in it. */
+  readonly astraySince: number | null;
+  /** The tick from which it went on in a copy of the opponent's world that was not this one. What it told
+   *  after that is no fault of its own. */
+  readonly misledAt: number | null;
+  /** The last thing the relay held against it. */
+  readonly fault: { readonly what: RecordedFaultKind; readonly tick: number } | null;
 }
 
 /** How the match went when it was run again. Seats stand for the players. */
@@ -32,6 +47,8 @@ export interface PlayedAgain {
   readonly failure: string | null;
   /** The end the recording itself tells of; null for one cut short. */
   readonly footer: { readonly tick: number; readonly hash: string | null } | null;
+  /** One for each player. */
+  readonly standings: readonly SeatStanding[];
   /** Orders this game refuses and its own client never sends; null without any. */
   readonly strange: { readonly count: number; readonly seat: number | null; readonly tick: number } | null;
   readonly memoryMb: number;

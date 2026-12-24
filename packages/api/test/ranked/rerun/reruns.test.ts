@@ -53,6 +53,7 @@ const wonBy = (winner: number | null): PlayedAgain => ({
   ending: { tick: TICK, winner, cause: 'defeat' },
   failure: null,
   footer: { tick: TICK, hash: HASH },
+  standings: [],
   strange: null,
   memoryMb: 1,
 });
@@ -138,6 +139,24 @@ describe('running matches again', () => {
     await sweep();
     expect(runner.ran).toEqual(['m', 'n']);
     expect(server.service.health()).toMatchObject({ review: 2, forOperator: 2 });
+  });
+
+  it('takes the points of a player who broke the match off with a world of his own', async () => {
+    await play('m', { reason: 'review', review: true });
+    const well = { seat: 0, wrong: 0, astraySince: null, misledAt: null, fault: null };
+    await end({
+      ...wonBy(null),
+      ending: null,
+      footer: { tick: TICK, hash: null },
+      standings: [well, { ...well, seat: 1, wrong: 1, astraySince: 400 }],
+    });
+    expect(points()).toEqual([1607, 1393]);
+    expect(rerunOf('m')).toMatchObject({
+      result: 'decided',
+      note: expect.stringMatching(/seat 1 was not in/),
+    });
+    const { match } = await (await server.call('GET', '/v1/ranked/matches/m')).json();
+    expect(match).toMatchObject({ state: 'settled', winner: ann, ending: null });
   });
 
   it('tries again later when the content did not come', async () => {

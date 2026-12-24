@@ -17,7 +17,7 @@ import {
   type TickFrame,
 } from '@open-northland/lockstep';
 import { decodeTerrain } from '@open-northland/map-format';
-import { type PlayerWireEnvelope, RecordingWriter } from '@open-northland/net-protocol';
+import { type PlayerWireEnvelope, RecordingWriter, type WireDigest } from '@open-northland/net-protocol';
 import { playerCommand } from '@open-northland/sim';
 import { buildMapWorldFromInputs } from '@open-northland/world/game/world/map-world-inputs';
 import { scriptDocument } from '../../../content/test/support/catalog-maps.js';
@@ -107,6 +107,18 @@ export interface IslandMatch {
   readonly surrendersAt?: number | null;
   /** The tick a match nobody won stops on. */
   readonly stopsAt?: number;
+  /** What the relay saw of a disagreement, given what a true game tells of each tick. */
+  readonly evidence?: (truth: IslandTruth) => readonly Evidence[];
+  /** The state the relay took from the players' reports; left out, it is the true one. */
+  readonly reported?: string | null;
+}
+
+export type Evidence = Parameters<RecordingWriter['evidence']>[0];
+
+export interface IslandTruth {
+  /** Of the ticks played, by tick. */
+  readonly digests: ReadonlyMap<number, WireDigest>;
+  readonly hashes: ReadonlyMap<number, string>;
 }
 
 export interface IslandRecording {
@@ -120,7 +132,15 @@ const STOPS_AT = 30;
 
 /** Plays the island as a player's client does and records it as the relay would. */
 export async function recordIsland(
-  { match, accounts, build, surrendersAt = SURRENDERS_AT, stopsAt = STOPS_AT }: IslandMatch,
+  {
+    match,
+    accounts,
+    build,
+    surrendersAt = SURRENDERS_AT,
+    stopsAt = STOPS_AT,
+    evidence = () => [],
+    reported,
+  }: IslandMatch,
   files: ContentFiles = islandFiles(),
 ): Promise<IslandRecording> {
   const session: GameSession = {
@@ -161,7 +181,16 @@ export async function recordIsland(
     commands: tick === surrendersAt ? [{ envelope: surrender, sequence: 0 }] : [],
   });
   const driver = new LockstepDriver({ sim, transport: { take: frameOf, submit: () => undefined } });
-  while (!sim.matchEnded() && sim.tick < stopsAt) driver.runTick();
+  // As a client in a room does.
+  sim.setSyncDigest(true, { captureInputs: true });
+  const digests = new Map<number, WireDigest>();
+  const hashes = new Map<number, string>();
+  while (!sim.matchEnded() && sim.tick < stopsAt) {
+    driver.runTick();
+    const digest = sim.syncDigest();
+    if (digest !== null) digests.set(digest.tick, digest.domains);
+    hashes.set(sim.tick, sim.hashState());
+  }
 
   const lines: string[] = [];
   const writer = new RecordingWriter((line) => lines.push(line), {
@@ -176,7 +205,9 @@ export async function recordIsland(
     const envelope = surrender as PlayerWireEnvelope;
     writer.frame({ tick: surrendersAt, commands: [{ envelope, sequence: 0 }] });
   }
+  for (const seen of evidence({ digests, hashes })) writer.evidence(seen);
   const ended = { tick: sim.tick, hash: sim.hashState() };
-  writer.finish({ at: 1_764_241_000_000, ...ended, outcome: null });
+  const hash = reported === undefined ? ended.hash : reported;
+  writer.finish({ at: 1_764_241_000_000, tick: ended.tick, hash, outcome: null });
   return { text: lines.join(''), ...ended };
 }

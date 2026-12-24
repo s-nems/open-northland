@@ -2,7 +2,7 @@ import type { RankedEnding } from '@open-northland/data';
 import { describe, expect, it } from 'vitest';
 import type { Match, MatchPlayer } from '../../../src/ranked/matches.js';
 import { conclusionOf } from '../../../src/ranked/rerun/conclusion.js';
-import type { PlayedAgain } from '../../../src/ranked/rerun/report.js';
+import type { PlayedAgain, SeatStanding } from '../../../src/ranked/rerun/report.js';
 
 const TICK = 9000;
 const HASH = '0123abcd';
@@ -40,10 +40,21 @@ const run = (change: Partial<PlayedAgain> = {}): PlayedAgain => ({
   ending: null,
   failure: null,
   footer: { tick: TICK, hash: null },
+  standings: [],
   strange: null,
   memoryMb: 1,
   ...change,
 });
+const BEA_SEAT = 5;
+/** Ann on seat 0 and Bea on hers, in this world but for the change. */
+const stands = (ann: Partial<SeatStanding>, bea: Partial<SeatStanding>): readonly SeatStanding[] => {
+  const well = { wrong: 0, astraySince: null, misledAt: null, fault: null };
+  return [
+    { ...well, seat: 0, ...ann },
+    { ...well, seat: BEA_SEAT, ...bea },
+  ];
+};
+const STRAY = { wrong: 1, astraySince: 400 };
 const won = (winner: number | null, tick = TICK) => ({ tick, winner, cause: 'map' as const });
 
 describe('conclusionOf', () => {
@@ -95,5 +106,64 @@ describe('conclusionOf', () => {
     expect(conclusionOf(ended('ann', 'left'), run({ strange })).note).toMatch(
       /3 orders .* seat 5 on tick 40/,
     );
+  });
+
+  it('gives a match that broke off to the player whose game was in this world, whomever the relay named', () => {
+    const settled = { state: 'settled', winner: 'ann', ending: null };
+    const standings = stands({}, STRAY);
+    for (const said of [ended(null, null), ended('ann', null), ended('bea', null), ended('bea', 'map')]) {
+      expect(conclusionOf(said, run({ standings })).verdict).toEqual(settled);
+    }
+    const kept = { ...STRAY, fault: { what: 'worldWithheld' as const, tick: 400 } };
+    const { verdict, note } = conclusionOf(ended('ann', null), run({ standings: stands({}, kept) }));
+    expect(verdict).toEqual(settled);
+    expect(note).toMatch(/seat 5 was not in this world from tick 400 on; seat 5 did not send .* tick 400/);
+    // A false report left the relay with a state of its own.
+    const lied = run({ standings, footer: { tick: TICK, hash: 'ffffffff' } });
+    expect(conclusionOf(ended('bea', 'map'), lied).verdict).toEqual(settled);
+  });
+
+  it('goes by the end of this world however the players stood, and by nothing they made up for', () => {
+    const settled = { state: 'settled', winner: 'bea', ending: 'map' };
+    const bySeat = { ending: won(BEA_SEAT) };
+    expect(conclusionOf(ended(null, null), run({ ...bySeat, standings: stands({}, STRAY) })).verdict).toEqual(
+      settled,
+    );
+    // Both games ended in this world, so the copy one was given cannot have been another.
+    const agreed = { ...bySeat, footer: { tick: TICK, hash: HASH } };
+    const misled = stands({ misledAt: 500 }, STRAY);
+    expect(conclusionOf(ended('bea', 'map'), run({ ...agreed, standings: misled })).verdict).toEqual(settled);
+    const early = { ending: won(BEA_SEAT, 450), standings: misled };
+    expect(conclusionOf(ended(null, null), run(early)).verdict).toEqual(settled);
+
+    const back = conclusionOf(ended(null, null), run({ standings: stands({}, { wrong: 2 }) }));
+    expect(back.verdict).toBeNull();
+    expect(back.note).toMatch(/still open .*; seat 5 differed from this world 2 times and came back/);
+  });
+
+  it('keeps to the relay on who gave up, unless the winner was the one astray', () => {
+    const standings = stands({ misledAt: 500 }, STRAY);
+    expect(conclusionOf(ended('ann', 'resigned'), run({ standings })).verdict).toMatchObject({
+      winner: 'ann',
+      ending: 'resigned',
+    });
+    expect(conclusionOf(ended('bea', 'resigned'), run({ standings })).verdict).toBeNull();
+  });
+
+  it('leaves to the operator what shows no one player at fault', () => {
+    const withheld = { fault: { what: 'worldWithheld' as const, tick: 400 } };
+    const doubts: [Partial<PlayedAgain>, RegExp][] = [
+      [{ standings: stands(STRAY, STRAY), ending: won(0) }, /neither player's game/],
+      [{ standings: stands({ misledAt: 500 }, STRAY) }, /seat 0 went on in the other one's copy/],
+      [{ standings: stands({ misledAt: 500 }, STRAY), ending: won(BEA_SEAT) }, /in this world alone/],
+      [{ standings: stands(withheld, STRAY) }, /seat 0 did not send the copy/],
+      [{ standings: stands({}, STRAY), footer: null }, /recording breaks off/],
+    ];
+    for (const [change, note] of doubts) {
+      const conclusion = conclusionOf(ended('ann', null), run(change));
+      expect(conclusion.verdict).toBeNull();
+      expect(conclusion.note).toMatch(note);
+    }
+    expect(conclusionOf(ended(null, 'absent'), run({ standings: stands({}, STRAY) })).verdict).toBeNull();
   });
 });

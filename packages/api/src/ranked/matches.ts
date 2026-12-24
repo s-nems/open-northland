@@ -25,7 +25,8 @@ export interface MatchStart {
 
 /** How a match ended, as somebody says it did. */
 export type Verdict =
-  | { readonly state: 'settled'; readonly winner: string; readonly ending: RankedEnding }
+  /** `ending` is null for a match that broke off because the loser's game was not in its world. */
+  | { readonly state: 'settled'; readonly winner: string; readonly ending: RankedEnding | null }
   /** Left in its first minutes, by `leftBy` when it was one of the two. */
   | { readonly state: 'aborted'; readonly leftBy: string | null }
   | { readonly state: 'noResult'; readonly ending: RankedEnding }

@@ -23,6 +23,7 @@ import { buildRelayedMapWorld } from '@open-northland/world/session/worker/map-w
 import { errorMessage } from '../../../log.js';
 import type { PlayedAgain, RerunJob, RerunReport } from '../report.js';
 import { contentTrees, forgetTree, HostError, keepOnly } from './content-trees.js';
+import { CrossCheck } from './cross-check.js';
 
 /** Ticks between two looks at the process's memory, under a minute of the game. */
 const MEMORY_CHECK_TICKS = 512;
@@ -139,8 +140,16 @@ function generatedContent(raw: unknown): ContentSet | null {
 
 async function played(recording: Recording, files: GameFiles, memoryMb: number): Promise<PlayedAgain> {
   let memory = 0;
-  const run = await runRecording(recording, (session) => worldOf(session, files), {
-    onTick: ({ tick }) => {
+  const check = new CrossCheck(recording);
+  const world = (session: GameSession): Simulation => {
+    const sim = worldOf(session, files);
+    check.watch(sim);
+    return sim;
+  };
+  const run = await runRecording(recording, world, {
+    onTick: (sim) => {
+      check.watch(sim);
+      const { tick } = sim;
       if (tick % MEMORY_CHECK_TICKS !== 0) return;
       memory = Math.max(memory, Math.round(process.memoryUsage.rss() / BYTES_PER_MB));
       if (memory > memoryMb) throw new OutOfMemory(`it took over ${memoryMb} MB by tick ${tick}`);
@@ -159,6 +168,7 @@ async function played(recording: Recording, files: GameFiles, memoryMb: number):
         : { tick: ending.tick, winner: ending.winner, cause: ending.cause },
     failure: problem?.kind === 'failed' ? shortened(problem.reason) : null,
     footer: footer === null ? null : { tick: footer.tick, hash: footer.hash },
+    standings: check.standings(ending),
     strange: first === undefined ? null : { count: refused.length, seat: first.seat, tick: first.tick },
     memoryMb: memory,
   };
