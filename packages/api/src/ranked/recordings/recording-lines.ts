@@ -1,6 +1,7 @@
 import { Transform, type TransformCallback } from 'node:stream';
 import {
   type ChatLine,
+  deletedPlayerNick,
   MAX_RECORDING_BYTES,
   type RecordedEntry,
   type RecordedPlayer,
@@ -162,8 +163,7 @@ export class RecordingLines extends Transform {
     const players = new Map(
       header.players.map((player, index): [string, Shown] => {
         const name = this.view.nameOf(player);
-        // No account can be called so, and the two stay apart.
-        return [player.nick, { nick: name ?? `?${index + 1}`, unnamed: name === null }];
+        return [player.nick, { nick: name ?? deletedPlayerNick(index), unnamed: name === null }];
       }),
     );
     this.players = players;

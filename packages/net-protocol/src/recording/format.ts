@@ -35,6 +35,11 @@ export interface SeatedPlayer {
   readonly flag?: PlayerFlag;
 }
 
+/** The nick in a published recording of a player whose account is deleted, by their place in the header:
+ *  the two of a match stay apart, and no account can be called so. */
+export const deletedPlayerNick = (index: number): string => `?${index + 1}`;
+export const isDeletedPlayerNick = (nick: string): boolean => /^\?\d+$/.test(nick);
+
 export interface RecordedPlayer extends SeatedPlayer {
   /** Null for a player without an account. */
   readonly account: string | null;

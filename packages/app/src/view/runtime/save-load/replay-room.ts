@@ -1,5 +1,7 @@
 import { playerSwatchHex } from '@open-northland/content/catalog/roster';
+import { messages } from '@open-northland/i18n';
 import { seatColourOf } from '@open-northland/lockstep';
+import { isDeletedPlayerNick } from '@open-northland/net-protocol';
 import type { ReplayDocument } from '@open-northland/world/session/save-files/replay';
 import type { NetChatLine } from '../../../hud/network/model.js';
 
@@ -17,7 +19,9 @@ export function playbackRoomOf({
   chat,
 }: Pick<ReplayDocument, 'descriptor' | 'players' | 'chat'>): PlaybackRoom {
   const colourOf = seatColourOf(descriptor);
-  const nicks = new Map(players.map(({ seat, nick }) => [seat, nick]));
+  const nicks = new Map(
+    players.map(({ seat, nick }) => [seat, isDeletedPlayerNick(nick) ? messages().ranking.deleted : nick]),
+  );
   const colours = new Map(players.map(({ seat, nick }) => [nick, playerSwatchHex(colourOf(seat))]));
   return {
     nickOf: (player) => nicks.get(player),
