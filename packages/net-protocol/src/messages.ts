@@ -193,14 +193,20 @@ export interface RecentPlayer {
   readonly at: number;
 }
 
-/** One line of the relay's own chat, which everyone outside a room shares; `at` is the relay's wall
- *  clock in Unix epoch milliseconds. */
-export interface HallChatLine {
+/** Something said in a chat; `at` is the wall clock of the relay that took it, in Unix epoch
+ *  milliseconds. */
+interface SaidLine {
   readonly from: string;
   /** The speaker's flag when they said the line. */
   readonly flag?: PlayerFlag;
   readonly text: string;
   readonly at: number;
+}
+
+/** One line of the hall's chat, which everyone outside a room shares, on all the official relays alike. */
+export interface HallChatLine extends SaidLine {
+  /** The official relay the line was said on, such as `eu`; absent on a line said on this one. */
+  readonly relay?: string;
 }
 
 /** A seat envelope as the wire carries it. The relay reads the authority half and stamps `player`; the
@@ -265,9 +271,9 @@ export interface GovernedClock {
   readonly cause: GovernorCause;
 }
 
-/** One line of a room's chat as the relay logged it: `at` is the relay's wall clock when it received
- *  the line, in Unix epoch milliseconds, and `tick` the clock's next tick then, null before it started. */
-export interface ChatLine extends HallChatLine {
+/** One line of a room's chat as the relay logged it: `tick` is the clock's next tick then, null before it
+ *  started. */
+export interface ChatLine extends SaidLine {
   readonly tick: number | null;
 }
 

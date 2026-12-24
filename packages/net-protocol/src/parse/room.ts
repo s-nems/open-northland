@@ -65,6 +65,7 @@ import { assertNever, parseFlag, parseLine, parseNick } from './text.js';
 export { parseSeatIndex };
 
 const RELAY_URL = /^wss?:\/\/[^\s]+$/;
+const RELAY_ID = /^[a-z0-9-]+$/;
 const ROOM_STATES = ['lobby', 'running'] as const satisfies readonly RoomState[];
 
 const WEATHER_MODES = keysOf<WeatherMode>({ map: true, variable: true, winter: true, off: true });
@@ -328,9 +329,11 @@ export function parseRoomSummary(value: unknown, at: string): RoomSummary {
   };
 }
 
-/** The short name of an official relay, which a client shows as the region. */
+/** The short name of an official relay, such as `eu`. */
 export function parseRelayId(value: unknown, at: string): string {
-  return parseLine(value, at, MAX_RELAY_ID_LENGTH);
+  const id = asString(value, at, MAX_RELAY_ID_LENGTH);
+  if (!RELAY_ID.test(id)) throw new Error(`${at}: expected lower-case letters, digits and hyphens`);
+  return id;
 }
 
 /** A room of another relay, joined at `url`: a WebSocket address and nothing else. */

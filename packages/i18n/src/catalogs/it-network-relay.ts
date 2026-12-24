@@ -99,6 +99,8 @@ export const itNetworkRelay = {
     saveTooLarge: 'gli ordini in sospeso sono troppo grandi per salvarli',
     rankedUnavailable: 'questo server non ospita partite classificate',
     rankedClosed: 'le partite classificate sono chiuse in questo momento',
+    rankedUnreachable:
+      'il server degli account non risponde: le partite classificate riprenderanno quando sarà di nuovo attivo',
     rankedFull: 'questa stanza classificata ha già due giocatori',
     ticketRequired: 'accedi per entrare in una stanza classificata',
     ticketInvalid: 'il server non ha accettato il tuo accesso alle partite classificate; riprova',

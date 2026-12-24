@@ -60,6 +60,11 @@ export class FakeRankedHost implements RankedHost {
 
   readonly settings = (): RankedSettings | null => this.current;
 
+  /** False while the accounts server does not answer. */
+  answering = true;
+
+  readonly reachable = (): boolean => this.answering;
+
   readonly verifyTicket = (ticket: string): RankedStanding | RelayReason => {
     const account = this.standings.get(ticket);
     if (account === undefined) return { code: 'ticketInvalid' };
@@ -87,7 +92,7 @@ export class FakeRankedHost implements RankedHost {
     this.lines.push([matchId, line]);
   };
 
-  readonly ended = (matchId: string, outcome: RankedOutcome): void => {
+  readonly ended = ({ matchId }: RankedMatch, outcome: RankedOutcome): void => {
     this.outcomes.push([matchId, outcome]);
   };
 }

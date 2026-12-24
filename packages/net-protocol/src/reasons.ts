@@ -95,6 +95,8 @@ export type RelayReason =
   /** The relay plays no ranked games at all, or none right now. */
   | { readonly code: 'rankedUnavailable' }
   | { readonly code: 'rankedClosed' }
+  /** The relay takes ranked games but has lost touch with the accounts server. */
+  | { readonly code: 'rankedUnreachable' }
   | { readonly code: 'rankedFull' }
   | { readonly code: 'ticketRequired' }
   | { readonly code: 'ticketInvalid' }

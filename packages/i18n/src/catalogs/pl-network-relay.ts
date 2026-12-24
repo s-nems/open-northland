@@ -100,6 +100,7 @@ export const plNetworkRelay = {
     saveTooLarge: 'oczekujące rozkazy są za duże, by je zapisać',
     rankedUnavailable: 'na tym serwerze nie ma gier rankingowych',
     rankedClosed: 'gry rankingowe są teraz zamknięte',
+    rankedUnreachable: 'serwer kont nie odpowiada, więc gry rankingowe nie ruszą, dopóki nie wróci',
     rankedFull: 'w tym pokoju rankingowym jest już dwóch graczy',
     ticketRequired: 'zaloguj się, żeby wejść do pokoju rankingowego',
     ticketInvalid: 'serwer nie przyjął twojego logowania do gier rankingowych, spróbuj ponownie',

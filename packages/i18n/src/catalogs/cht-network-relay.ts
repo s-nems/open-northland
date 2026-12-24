@@ -97,6 +97,7 @@ export const chtNetworkRelay = {
     saveTooLarge: '待處理的命令過大，無法存檔',
     rankedUnavailable: '這個伺服器不提供排名賽',
     rankedClosed: '排名賽目前關閉',
+    rankedUnreachable: '帳號伺服器沒有回應，恢復之前無法開始排名賽',
     rankedFull: '這個排名房間已有兩名玩家',
     ticketRequired: '請先登入再加入排名房間',
     ticketInvalid: '伺服器不接受你的排名賽登入，請重試',

@@ -20,10 +20,10 @@ import type { GameTable } from '../game/referee.js';
 import type { Member, Refusal } from '../member.js';
 import type { RelayLog } from '../relay-log.js';
 import type { SharedSession } from '../room/view.js';
-import type { RankedHost, RankedMap, RankedMatchPlayer, RankedSettings } from './host.js';
+import type { RankedHost, RankedMap, RankedMatchPlayer, RankedSettings, RankedSettlement } from './host.js';
 import { RankedReferee } from './judge/ranked-referee.js';
 import { drawMatch, drawn, matchSeats, type RankedSetup, sameSetup, setupFits } from './setup.js';
-import { chosenMap, mostVetoes, poolMap, rankedRoomSettings, sameTerms, takesMatches } from './terms.js';
+import { chosenMap, mostVetoes, openTerms, poolMap, rankedRoomSettings, sameTerms } from './terms.js';
 
 /** How long both clients have to load the room's map and send its setup. The files are the game's own
  *  and local, so this covers a slow machine, not a download. */
@@ -163,7 +163,8 @@ export class RankedLobby {
     if (player === undefined || this.phase !== 'open') return this.phaseRefusal();
     if (ready) {
       if (!this.full) return { code: 'opponentRequired' };
-      if (!takesMatches(this.host.settings(), this.room.wallClock())) return { code: 'rankedClosed' };
+      const terms = openTerms(this.host, this.room.wallClock());
+      if ('code' in terms) return terms;
       if (player.nations.length === 0) return { code: 'nationsRequired' };
       const refusal = this.compatibilityRefusal();
       if (refusal !== null) return refusal;
@@ -211,6 +212,11 @@ export class RankedLobby {
     if (!this.everyone(({ standing }) => stakes[standing.account] !== undefined)) return;
     this.stakes = stakes;
     this.room.changed();
+  }
+
+  /** The accounts server's word on the match, unless it is about another one. */
+  settled(matchId: string, settlement: RankedSettlement): void {
+    if (this.judging?.matchId === matchId) this.judging.settled(settlement);
   }
 
   advance(now: number): void {

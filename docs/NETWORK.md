@@ -1,6 +1,6 @@
 # Network protocol
 
-The wire contract between a game client and the relay server, version `PROTOCOL_VERSION = 93` in
+The wire contract between a game client and the relay server, version `PROTOCOL_VERSION = 94` in
 `packages/net-protocol`. A change one side of the current version could not honour (a message shape, or
 the value set of a validated field such as the fog mode ids) bumps the version; the relay refuses a
 `hello` that names another.
@@ -285,7 +285,11 @@ not name works as in any room, the password, the chat and `leaveRoom` included.
 
 `rooms` lists a ranked room with `ranked: { choice, mapId, rating, account }`, the rating and account being
 its creator's, and `seats` 2. `rooms.remote` lists the ranked rooms of the other official relays as
-`{ relay, url, room }`, `url` being where to join them.
+`{ relay, url, room }`, `url` being where to join them; it is left out while there are none.
+
+While the accounts server does not answer, `welcome` and `rooms` stop offering ranked games and nobody opens
+a ranked room, joins one or readies up in it (`rankedUnreachable`). Rooms stay open, a match under way plays
+on, and the games open again by themselves once the server is back.
 
 ### The ranked view
 
@@ -362,7 +366,7 @@ stalls ends the room (`loadingTimedOut`) instead of handing its seat over.
 | `resign` | The sender loses. |
 | `finish { ..., winner }` | A duel's `finish` names the seat that won, or null for nobody. |
 | `rankedDecided { winner, reason, matchId }` | The match is over; `winner` is a nick, or null without a result. |
-| `rankedResult { matchId, state, changes? }` | What became of the points: `rated` with each player's `changes`, `pending`, `review` or `unrated`. |
+| `rankedResult { matchId, state, changes? }` | What became of the points: `rated` with each player's `changes`, `pending` (the result is kept and the points follow in another one), `review` or `unrated`. A return after it repeats the last one. |
 | `rematch { yes }` | Ask for another match after this one, or withdraw it; `ready` shows it. |
 
 A referee takes the place of the free clock, the kick votes and the shared result of an ordinary room. It
@@ -1006,13 +1010,17 @@ last `welcome` nick, once per nick, with the id of the room it is in or null; `r
 `SEEN_KEPT_MS` that are not online, newest first, `at` being when the relay last saw them, in Unix epoch
 milliseconds. Only an identity online for `SEEN_AFTER_MS`, across connections that replaced one another, is remembered. Each list carries at most `MAX_PRESENCE_ENTRIES`.
 
-`hallChat { text }` from a client in the hall is broadcast to the hall as `hallChat { from, flag?, text, at }`,
-`from` being the sender's last `welcome` nick; the text follows the room chat's rules. A connection may say
+`hallChat { text }` from a client in the hall is broadcast to the hall as `hallChat { from, flag?, text, at, relay? }`,
+`from` being the sender's last `welcome` nick; the text follows the room chat's rules. The official relays
+share one chat: a line said on another of them carries that relay's short name, such as `eu`, in `relay`, and
+a line said here has none. The same nick on two relays may be two people. A connection may say
 `HALL_CHAT_BURST` lines at once and one more every `HALL_CHAT_REFILL_MS`, an allowance its peer address
 shares with its other connections (the proxy's `X-Forwarded-For`, else the socket's peer); past that it is
 refused with `retryTooSoon`. The relay keeps the newest `MAX_HALL_CHAT_LINES` lines of the last `HALL_CHAT_KEPT_MS`, and
-`hallChatHistory { lines: [{ from, flag?, text, at }], replaces }` replays them oldest first. With `RELAY_HALL_FILE` set the
-chat, without its flags, and the seen times survive a restart ([Relay image](BUILDING.md#relay-image)).
+`hallChatHistory { lines: [{ from, flag?, text, at, relay? }], replaces }` replays them oldest first. Lines of
+another relay that arrive late, after a restart or an outage, go to where their times belong, and everybody in
+the hall gets the whole chat again. With `RELAY_HALL_FILE` set the
+relay's own lines, without their flags, and the seen times survive a restart ([Relay image](BUILDING.md#relay-image)).
 
 ## Refusal codes
 
@@ -1024,9 +1032,9 @@ closes or the room ends). `RelayReason` holds each code's values.
 | first message | `helloFirst` (not a `hello`), `helloOverdue`, `protocolUnsupported`; `replaced` to the older connection |
 | any | Closing: `messageTooLarge`, `malformed` (unknown kind or before `hello`), `trafficLimit`, `relayFault`, `serverRestart`. Refused: `malformed`, `alreadyIntroduced` (a second `hello`), `notInRoom` (a room message outside a room) |
 | `createRoom`, `joinRoom` | `alreadyInRoom`; `relayFull` to create; `noRoom`, `gameStarted`, `banned`, `retryTooSoon`, `wrongPassword` to join, in that order |
-| `createRankedRoom`, and `joinRoom` to a ranked room after the codes above | `alreadyInRoom`, `relayFull`, `rankedUnavailable` to create; `rankedFull`, `ticketRequired`, `nationsRequired` to join; then `rankedClosed`, `mapNotInPool`, `nationUnavailable`, `ticketInvalid`, `ticketExpired`, `ticketUsed`, `accountInRoom` |
+| `createRankedRoom`, and `joinRoom` to a ranked room after the codes above | `alreadyInRoom`, `relayFull`, `rankedUnavailable` to create; `rankedFull`, `ticketRequired`, `nationsRequired` to join; then `rankedUnreachable`, `rankedClosed`, `mapNotInPool`, `nationUnavailable`, `ticketInvalid`, `ticketExpired`, `ticketUsed`, `accountInRoom` |
 | `setNations`, `setRankedMap`, `veto`, `rankedSetup` | `notRanked`, `gameStarted`, `rankedPhase`; `creatorOnly`, `mapNotInPool`, `nationUnavailable`; `vetoSent`, `tooManyVetoes` |
-| `setReady` in a ranked room | `gameStarted`, `rankedPhase`, `opponentRequired`, `rankedClosed`, `nationsRequired`, `incompatible` |
+| `setReady` in a ranked room | `gameStarted`, `rankedPhase`, `opponentRequired`, `rankedUnreachable`, `rankedClosed`, `nationsRequired`, `incompatible` |
 | `resign`, `claimWin`, `keepWaiting`, `rematch` | `notRanked`, `gameNotStarted`, `matchDecided`, `matchUndecided`, `winNotOffered` |
 | what a ranked room [refuses](#what-a-ranked-room-refuses) | `rankedFixed` |
 | `clock`, `command`, `finish` in a ranked match | `gameNotStarted`, `gamePaused`, `pausesSpent`, `matchDecided`; `gamePaused`, `matchDecided`; `winnerMissing`, `noSeat` |

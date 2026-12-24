@@ -103,6 +103,8 @@ export const deNetworkRelay = {
     saveTooLarge: 'die ausstehenden Befehle sind zu groß zum Speichern',
     rankedUnavailable: 'auf diesem Server gibt es keine Ranglistenspiele',
     rankedClosed: 'Ranglistenspiele sind gerade geschlossen',
+    rankedUnreachable:
+      'der Kontoserver antwortet nicht; Ranglistenspiele starten erst wieder, wenn er zurück ist',
     rankedFull: 'in diesem Ranglistenraum sind bereits zwei Spieler',
     ticketRequired: 'melde dich an, um einem Ranglistenraum beizutreten',
     ticketInvalid: 'der Server hat deine Anmeldung für Ranglistenspiele nicht angenommen; versuche es erneut',

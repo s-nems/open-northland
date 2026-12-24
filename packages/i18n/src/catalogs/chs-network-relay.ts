@@ -97,6 +97,7 @@ export const chsNetworkRelay = {
     saveTooLarge: '待处理的命令过大，无法保存',
     rankedUnavailable: '此服务器不提供排位赛',
     rankedClosed: '排位赛目前关闭',
+    rankedUnreachable: '账号服务器没有响应，恢复之前无法开始排位赛',
     rankedFull: '这个排位房间已有两名玩家',
     ticketRequired: '请先登录再加入排位房间',
     ticketInvalid: '服务器不接受你的排位赛登录，请重试',

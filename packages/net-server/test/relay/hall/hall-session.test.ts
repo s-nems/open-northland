@@ -1,4 +1,4 @@
-import { PROTOCOL_VERSION } from '@open-northland/net-protocol';
+import { type HallChatLine, PROTOCOL_VERSION, type RemoteRoom } from '@open-northland/net-protocol';
 import { describe, expect, it } from 'vitest';
 import { HALL_CHAT_BURST } from '../../../src/relay/hall/hall.js';
 import { HALL_RECORD_VERSION } from '../../../src/relay/hall/record.js';
@@ -146,6 +146,63 @@ describe('relay hall', () => {
     const again = s.introduce('token-d-0123456789ab', 'Dawid', '203.0.113.7');
     again.send({ kind: 'hallChat', text: 'nowe połączenie' });
     expect(again.last('rejected')?.reason).toEqual({ code: 'retryTooSoon' });
+  });
+
+  it('shares its chat with the other relays, each line told once and on its own relay limited', () => {
+    const said: HallChatLine[] = [];
+    const s = stage(true, undefined, { hallSaid: (line) => said.push(line) });
+    const a = s.introduce(TOKEN_A, 'Ania');
+    s.advance(1);
+    const heard = Array.from({ length: 2 * HALL_CHAT_BURST }, (_, i) => ({
+      from: 'Mei',
+      text: `${i}`,
+      at: STAGE_EPOCH_MS,
+      relay: 'ap',
+    }));
+    s.relay.hearHall(heard);
+    expect(a.of('hallChat')).toEqual(heard.map((line) => ({ kind: 'hallChat', ...line })));
+    a.send({ kind: 'hallChat', text: 'hej' });
+    expect(said).toEqual([{ from: 'Ania', text: 'hej', at: STAGE_EPOCH_MS + 1 }]);
+
+    s.relay.hearHall([
+      { from: 'Mei', text: 'wczoraj', at: STAGE_EPOCH_MS - SEEN_AFTER_MS * 100, relay: 'ap' },
+    ]);
+    s.advance(HALL_ARRIVAL_MS);
+    expect(a.last('hallChatHistory')).toMatchObject({ replaces: true, lines: { length: heard.length + 2 } });
+    expect(a.last('hallChatHistory')?.lines[0]?.text).toBe('wczoraj');
+  });
+
+  it('lists the ranked rooms of the other relays, and tells of a change but not of a running clock', () => {
+    const s = stage();
+    const a = s.introduce(TOKEN_A, 'Ania');
+    s.advance(HALL_REFRESH_MS);
+    const remote = (playedMs: number | null): RemoteRoom => ({
+      relay: 'ap',
+      url: 'wss://ap.example.org/',
+      room: {
+        id: 'cafe',
+        name: 'Evening',
+        state: playedMs === null ? 'lobby' : 'running',
+        members: ['Mei'],
+        seats: 2,
+        world: { kind: 'map', mapId: 'zatoka' },
+        locked: false,
+        playedMs,
+        ranked: { choice: { kind: 'random' }, mapId: null, rating: 1500, account: 'account-mei' },
+      },
+    });
+    s.relay.showRemoteRooms([remote(null)]);
+    s.advance(HALL_REFRESH_MS);
+    expect(a.last('rooms')).toMatchObject({ rooms: [], remote: [remote(null)] });
+    s.relay.showRemoteRooms([remote(1000)]);
+    s.advance(HALL_REFRESH_MS);
+    const told = a.of('rooms').length;
+    s.relay.showRemoteRooms([remote(3000)]);
+    s.advance(HALL_REFRESH_MS);
+    expect(a.of('rooms')).toHaveLength(told);
+    s.relay.showRemoteRooms([]);
+    s.advance(HALL_REFRESH_MS);
+    expect(a.last('rooms')?.remote).toBeUndefined();
   });
 
   it('takes no nick that shows the same as one online', () => {

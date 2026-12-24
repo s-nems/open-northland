@@ -218,8 +218,7 @@ export class Room {
       if (this.game.running) this.deliver(member, this.game.clockMessage(null));
       const ended = this.game.endedMessage;
       if (ended !== null) this.deliver(member, ended);
-      const decided = this.ranked?.referee?.decidedMessage ?? null;
-      if (decided !== null) this.deliver(member, decided);
+      for (const message of this.ranked?.referee?.verdictMessages ?? []) this.deliver(member, message);
       this.carryOutKickVotes(now);
     }
   }

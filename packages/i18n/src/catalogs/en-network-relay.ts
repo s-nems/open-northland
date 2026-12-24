@@ -100,6 +100,8 @@ export const enNetworkRelay = {
     saveTooLarge: 'the pending orders are too large to save',
     rankedUnavailable: 'this server does not host ranked games',
     rankedClosed: 'ranked games are closed right now',
+    rankedUnreachable:
+      'the accounts server does not answer, so no ranked game can start; they open again once it is back',
     rankedFull: 'this ranked room already has two players',
     ticketRequired: 'sign in to join a ranked room',
     ticketInvalid: 'the server did not accept your sign-in for ranked games; try again',

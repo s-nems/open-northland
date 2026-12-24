@@ -2,7 +2,9 @@ import type { GameSession, PeaceMinutes } from '@open-northland/lockstep';
 import type {
   AccountId,
   LobbyCompatibility,
+  RankedChange,
   RankedReason,
+  RankedResultState,
   RankedStanding,
   RelayReason,
 } from '@open-northland/net-protocol';
@@ -65,6 +67,13 @@ export interface RankedOutcome {
   readonly recorded: boolean;
 }
 
+/** What the accounts server made of a match. */
+export interface RankedSettlement {
+  readonly state: RankedResultState;
+  /** Empty unless the match is rated. */
+  readonly changes: readonly Omit<RankedChange, 'nick'>[];
+}
+
 /**
  * The outside of ranked play, which the relay's host answers for: no call waits for another server.
  * What comes back later comes through the relay's methods of the matching name, `rankedStakes` for
@@ -74,6 +83,8 @@ export interface RankedHost {
   /** Null while ranked play is closed or the accounts server was never reached. The same object until
    *  something in it changes. */
   readonly settings: () => RankedSettings | null;
+  /** Whether the accounts server answers. While it does not, no match begins and those running go on. */
+  readonly reachable: () => boolean;
   /** The account a ticket proves, which spends the ticket, or why it proves none. */
   readonly verifyTicket: (ticket: string) => RankedStanding | RelayReason;
   /** A whole number from 0 up to but not `below`, no player able to foresee it. */
@@ -86,5 +97,5 @@ export interface RankedHost {
    *  the worlds start loading. */
   readonly record: (matchId: string, line: string) => void;
   /** Once for every recording begun, also of a match whose clock never ran and `started` never named. */
-  readonly ended: (matchId: string, outcome: RankedOutcome) => void;
+  readonly ended: (match: RankedMatch, outcome: RankedOutcome) => void;
 }

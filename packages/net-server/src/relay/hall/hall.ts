@@ -18,6 +18,9 @@ const SEEN_KEPT_MS = 7 * MS_PER_DAY;
 /** Lines one peer address may say at once; after that one more each `HALL_CHAT_REFILL_MS`. */
 export const HALL_CHAT_BURST = 5;
 export const HALL_CHAT_REFILL_MS = 2000;
+/** How much older than the newest line one from another relay may be and still follow it. Lines come a few
+ *  seconds late, and the relays' clocks need not agree to the second. */
+const LATE_LINE_MS = 60_000;
 
 type PresenceMessage = Extract<ServerMessage, { kind: 'presence' }>;
 
@@ -28,7 +31,8 @@ type PresenceMessage = Extract<ServerMessage, { kind: 'presence' }>;
  */
 export class Hall {
   private lines: HallChatLine[];
-  /** Lines said since the hall began, kept ones included: the count a listener has heard up to. */
+  /** Lines said since the hall began, kept ones included: the count a listener has heard up to. It skips
+   *  ahead when lines went between those a listener heard. */
   said: number;
   /** Nick to when it was last seen, oldest first. */
   private readonly seen = new Map<string, number>();
@@ -43,18 +47,29 @@ export class Hall {
     for (const { nick, at } of seen) this.seen.set(nick, at);
   }
 
-  say(
-    from: string,
-    text: string,
-    at: number,
-    flag?: PlayerFlag,
-  ): Extract<ServerMessage, { kind: 'hallChat' }> {
+  say(from: string, text: string, at: number, flag?: PlayerFlag): HallChatLine {
     const line = { from, ...withFlag(flag), text, at };
     this.lines.push(line);
     if (this.lines.length > MAX_HALL_CHAT_LINES) this.lines.shift();
     this.said++;
     this.changed();
-    return { kind: 'hallChat', ...line };
+    return line;
+  }
+
+  /** Take lines said on the other official relays, oldest first. True when they follow what was said here;
+   *  after a restart or an outage they may be older, and go to where they belong: then no listener's chat
+   *  is good any more, and `history` gives each the whole of it. */
+  hear(lines: readonly HallChatLine[]): boolean {
+    const newest = this.lines.at(-1)?.at ?? 0;
+    const follow = lines.every(({ at }) => at >= newest - LATE_LINE_MS);
+    this.lines.push(...lines);
+    this.said += lines.length;
+    if (!follow) {
+      this.lines.sort((a, b) => a.at - b.at);
+      this.said += MAX_HALL_CHAT_LINES;
+    }
+    this.lines = this.lines.slice(-MAX_HALL_CHAT_LINES);
+    return follow;
   }
 
   /** Every kept line, or with `heard` (a `said` count) only the kept ones said after it. */
@@ -102,8 +117,11 @@ export class Hall {
     this.forgetSeen(now);
     return {
       version: HALL_RECORD_VERSION,
-      // Flags are left out, so the record keeps its layout; a restart forgets them.
-      chat: this.lines.map(({ from, text, at }) => ({ from, text, at })),
+      // Flags are left out, so the record keeps its layout; a restart forgets them. The lines of other
+      // relays come again from the accounts server.
+      chat: this.lines
+        .filter(({ relay }) => relay === undefined)
+        .map(({ from, text, at }) => ({ from, text, at })),
       seen: [...this.seen].map(([nick, at]) => ({ nick, at })),
     };
   }

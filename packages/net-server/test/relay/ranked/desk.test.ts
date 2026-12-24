@@ -52,6 +52,20 @@ describe('opening a ranked room', () => {
     expect(rankedView(a).phase).toBe('open');
   });
 
+  it('is refused with a reason of its own while the accounts server does not answer', () => {
+    const { a, host, introduce } = pairedRoom();
+    host.answering = false;
+    const c = introduce(TOKEN_C, 'Celina');
+    expect(c.last('welcome')?.ranked).toBeUndefined();
+    c.send(creation(host.ticket('Celina')));
+    expect(refusal(c)).toEqual({ code: 'rankedUnreachable' });
+    a.send({ kind: 'setReady', ready: true });
+    expect(refusal(a)).toEqual({ code: 'rankedUnreachable' });
+    host.answering = true;
+    a.send({ kind: 'setReady', ready: true });
+    expect(rankedView(a).players[0]?.ready).toBe(true);
+  });
+
   it('takes maps and nations of the pool alone', () => {
     const { introduce, host } = rankedStage();
     const a = introduce(TOKEN_B, 'Ania');

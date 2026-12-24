@@ -1,6 +1,11 @@
 import type { SessionRules } from '@open-northland/lockstep';
-import { type RankedMapChoice, type RoomSettings, UNDRAWN_MAP_ID } from '@open-northland/net-protocol';
-import type { RankedMap, RankedSettings } from './host.js';
+import {
+  type RankedMapChoice,
+  type RelayReason,
+  type RoomSettings,
+  UNDRAWN_MAP_ID,
+} from '@open-northland/net-protocol';
+import type { RankedHost, RankedMap, RankedSettings } from './host.js';
 
 /** The sim's `FOG_MODE.CLASSIC_FOG_OF_WAR`, the fog a fresh room starts with; a test pins it. */
 export const RANKED_FOG = 2;
@@ -54,9 +59,15 @@ export function rankedRoomSettings(
   };
 }
 
-/** Whether a match may be prepared at `wallMs`. */
-export function takesMatches(settings: RankedSettings | null, wallMs: number): settings is RankedSettings {
-  return settings?.accepting === true && (settings.closesAt === null || wallMs < settings.closesAt);
+/** The settings a match may be prepared under at `wallMs`, or why none may. */
+export function openTerms(
+  host: Pick<RankedHost, 'settings' | 'reachable'>,
+  wallMs: number,
+): RankedSettings | RelayReason {
+  if (!host.reachable()) return { code: 'rankedUnreachable' };
+  const settings = host.settings();
+  const open = settings?.accepting === true && (settings.closesAt === null || wallMs < settings.closesAt);
+  return open ? settings : { code: 'rankedClosed' };
 }
 
 export function poolMap({ pool }: Pick<RankedSettings, 'pool'>, mapId: string): RankedMap | null {

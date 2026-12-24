@@ -532,6 +532,7 @@ const SERVER_MESSAGES: readonly ServerMessage[] = [
   },
   { kind: 'hallChat', from: 'Ania', text: 'ktoś gra?', at: 1_767_297_600_000 },
   { kind: 'hallChat', from: 'Li', flag: 'CN', text: 'hello', at: 1_767_297_600_000 },
+  { kind: 'hallChat', from: 'Mei', text: 'hello', at: 1_767_297_600_000, relay: 'ap' },
   {
     kind: 'hallChatHistory',
     lines: [{ from: 'Ania', text: 'ktoś gra?', at: 1_767_297_600_000 }],
@@ -716,6 +717,9 @@ describe('server messages', () => {
     expect(() =>
       parseServerMessage({ kind: 'hallChat', from: 'A', flag: 'pl', text: 'hej', at: 1 }, parseSession),
     ).toThrow(/hallChat\.flag/);
+    expect(() =>
+      parseServerMessage({ kind: 'hallChat', from: 'A', text: 'hej', at: 1, relay: 'E U' }, parseSession),
+    ).toThrow(/hallChat\.relay/);
   });
 
   const parseSession = (value: unknown): GameSession => {

@@ -1,7 +1,7 @@
 import type { AccountId, ClientMessage, RelayReason, RoomSettings } from '@open-northland/net-protocol';
 import type { RankedHost, RankedSettings } from './host.js';
 import { choiceRefusal, nationsRefusal, type RankedEntry, type RankedLobby } from './lobby.js';
-import { chosenMap, rankedRoomSettings, takesMatches } from './terms.js';
+import { chosenMap, openTerms, rankedRoomSettings } from './terms.js';
 
 type Creation = Extract<ClientMessage, { kind: 'createRankedRoom' }>;
 type Join = Extract<ClientMessage, { kind: 'joinRoom' }>;
@@ -29,14 +29,14 @@ export class RankedDesk {
 
   /** Whether a ranked room can be opened now. */
   get open(): boolean {
-    return this.host !== null && takesMatches(this.host.settings(), this.wallClock());
+    return this.host !== null && !('code' in openTerms(this.host, this.wallClock()));
   }
 
   create({ name, choice, nations, ticket }: Creation): RankedOpening | RelayReason {
     const { host } = this;
     if (host === null) return { code: 'rankedUnavailable' };
-    const terms = host.settings();
-    if (!takesMatches(terms, this.wallClock())) return { code: 'rankedClosed' };
+    const terms = openTerms(host, this.wallClock());
+    if ('code' in terms) return terms;
     const refusal = choiceRefusal(terms, choice);
     if (refusal !== null) return refusal;
     const entry = this.enter(host, terms, nations, ticket);
@@ -54,8 +54,9 @@ export class RankedDesk {
     if (lobby.full) return { code: 'rankedFull' };
     if (ticket === undefined) return { code: 'ticketRequired' };
     if (nations === undefined) return { code: 'nationsRequired' };
-    const terms = this.host?.settings() ?? null;
-    if (this.host === null || !takesMatches(terms, this.wallClock())) return { code: 'rankedClosed' };
+    if (this.host === null) return { code: 'rankedUnavailable' };
+    const terms = openTerms(this.host, this.wallClock());
+    if ('code' in terms) return terms;
     return this.enter(this.host, terms, nations, ticket);
   }
 

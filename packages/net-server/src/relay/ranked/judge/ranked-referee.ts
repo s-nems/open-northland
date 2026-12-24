@@ -14,7 +14,7 @@ import type { ClockWish, GameTable, MatchResult, Referee } from '../../game/refe
 import { sameWait, type Waited } from '../../game/waiting.js';
 import { broadcast, type Member, type Refusal } from '../../member.js';
 import { faultFields } from '../../relay-log.js';
-import type { RankedHost, RankedMatch, RankedMatchPlayer, RankedOutcome } from '../host.js';
+import type { RankedHost, RankedMatch, RankedMatchPlayer, RankedOutcome, RankedSettlement } from '../host.js';
 import { Judge, type JudgeNotice, type JudgeRefusal, type Standing, type Verdict } from './judge.js';
 import { MatchRecording } from './match-recording.js';
 
@@ -31,6 +31,8 @@ export class RankedReferee implements Referee {
   /** The waited set as the clients were last told it. */
   private announced: readonly Waited[] = [];
   private concluded = false;
+  /** What the accounts server last said of the decided match. */
+  private settlement: Extract<ServerMessage, { kind: 'rankedResult' }> | null = null;
 
   constructor(
     private readonly table: GameTable,
@@ -88,12 +90,20 @@ export class RankedReferee implements Referee {
     return this.judge.takesOrders ? null : { code: 'gamePaused' };
   }
 
-  /** The verdict for a player who missed it; null before there is one. */
-  get decidedMessage(): Extract<ServerMessage, { kind: 'rankedDecided' }> | null {
+  get matchId(): string {
+    return this.match.matchId;
+  }
+
+  /** The verdict and what came of it, for a player who missed them; empty before there is one. */
+  get verdictMessages(): readonly ServerMessage[] {
+    return [this.decidedMessage, this.settlement].flatMap((message) => (message === null ? [] : [message]));
+  }
+
+  private get decidedMessage(): Extract<ServerMessage, { kind: 'rankedDecided' }> | null {
     const { verdict } = this.judge;
     if (verdict === null) return null;
     const winner = this.playerIn(verdict.winner)?.nick ?? null;
-    return { kind: 'rankedDecided', winner, reason: verdict.reason, matchId: this.match.matchId };
+    return { kind: 'rankedDecided', winner, reason: verdict.reason, matchId: this.matchId };
   }
 
   pausesLeft(seat: number): number {
@@ -115,6 +125,20 @@ export class RankedReferee implements Referee {
   /** A line the room's chat took, for the recording. */
   chatted(line: ChatLine): void {
     this.recording.lines.chat(line);
+  }
+
+  settled({ state, changes }: RankedSettlement): void {
+    const named = changes.flatMap((change) => {
+      const player = this.players.find(({ account }) => account === change.account);
+      return player === undefined ? [] : [{ ...change, nick: player.nick }];
+    });
+    this.settlement = {
+      kind: 'rankedResult',
+      matchId: this.matchId,
+      state,
+      ...(named.length === 0 ? {} : { changes: named }),
+    };
+    this.broadcast(this.settlement);
   }
 
   settle(): Refusal {
@@ -174,9 +198,8 @@ export class RankedReferee implements Referee {
   welcome(member: Member, told: boolean): void {
     const { deliver } = this.table;
     if (this.result !== null) deliver(member, { kind: 'ended', ...this.result });
-    const decided = this.decidedMessage;
-    if (decided !== null) {
-      deliver(member, decided);
+    if (this.over) {
+      for (const message of this.verdictMessages) deliver(member, message);
       return;
     }
     if (!told) deliver(member, this.waitingMessage());
@@ -235,14 +258,13 @@ export class RankedReferee implements Referee {
   }
 
   private handOver({ winner, reason, result, review, exit }: Verdict): void {
-    const { matchId } = this.match;
     const tick = result?.tick ?? this.table.clock.tick;
     const hash = result?.hash ?? null;
     const named = { winner: this.accountIn(winner), reason, review, exit: this.accountIn(exit) };
     this.recording.lines.finish({ at: this.wallClock(), tick, hash, outcome: named });
     const outcome: RankedOutcome = { ...named, tick, hash, recorded: this.recording.whole };
-    this.table.log('ranked match decided', { match: matchId, ...outcome });
-    this.tellHost(() => this.host.ended(matchId, outcome));
+    this.table.log('ranked match decided', { match: this.matchId, ...outcome });
+    this.tellHost(() => this.host.ended(this.match, outcome));
   }
 
   /** The game outlives a host that fails at its own part. */

@@ -82,6 +82,7 @@ export class RelayState {
           ...withFlag(message.flag),
           text: message.text,
           at: message.at,
+          ...(message.relay === undefined ? {} : { relay: message.relay }),
         };
         this.hallChat = [...this.hallChat.slice(1 - MAX_HALL_CHAT_LINES), line];
         break;

@@ -103,6 +103,21 @@ describe('a ranked match in its room', () => {
     ]);
   });
 
+  it('tells its players what the accounts server made of it, and again to one who comes back', () => {
+    const s = matchUnderWay();
+    s.b.send({ kind: 'resign' });
+    const matchId = s.host.matches[0]?.matchId ?? '';
+    s.relay.rankedResult('another-match', { state: 'unrated', changes: [] });
+    s.relay.rankedResult(matchId, { state: 'pending', changes: [] });
+    expect(s.a.of('rankedResult')).toEqual([{ kind: 'rankedResult', matchId, state: 'pending' }]);
+    const change = { account: 'account-ania', before: 1500, after: 1590, place: 1, placeBefore: null };
+    s.relay.rankedResult(matchId, { state: 'rated', changes: [change] });
+    const rated = { kind: 'rankedResult', matchId, state: 'rated', changes: [{ ...change, nick: 'Ania' }] };
+    expect(s.b.last('rankedResult')).toEqual(rated);
+    s.relay.disconnect(s.a.handle);
+    expect(s.introduce(TOKEN_A, 'Ania').of('rankedResult')).toEqual([rated]);
+  });
+
   it('outlasts a player who leaves an absent opponent, and the room with it', () => {
     const s = matchUnderWay();
     s.relay.disconnect(s.a.handle);

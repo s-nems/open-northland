@@ -34,6 +34,22 @@ describe('hall', () => {
     expect(new Hall(null, () => undefined).history(NOW, null).lines).toEqual([]);
   });
 
+  it('puts lines of another relay after its own, and older ones where they belong', () => {
+    const hall = new Hall(null, () => undefined);
+    hall.say('Ania', 'dzień dobry', NOW);
+    const heard = hall.said;
+    const from = (relay: string, text: string, at: number) => ({ from: 'Mei', text, at, relay });
+    expect(hall.hear([from('ap', 'hello', NOW - 1000)])).toBe(true);
+    expect(hall.history(NOW, heard)).toMatchObject({ lines: [{ text: 'hello' }], replaces: false });
+
+    expect(hall.hear([from('na', 'an hour ago', NOW - 60 * 60_000)])).toBe(false);
+    expect(hall.history(NOW, heard)).toMatchObject({
+      lines: [{ text: 'an hour ago', relay: 'na' }, { text: 'hello' }, { text: 'dzień dobry' }],
+      replaces: true,
+    });
+    expect(hall.record([], NOW).chat).toEqual([{ from: 'Ania', text: 'dzień dobry', at: NOW }]);
+  });
+
   it('survives a restart through its record, the connected seen as of the record', () => {
     let changes = 0;
     const hall = new Hall(null, () => changes++);
