@@ -143,6 +143,18 @@ describe('replay document', () => {
     expect(() => parseReplayDocument(other)).toThrow(/unsupported replay format version/);
   });
 
+  it('refuses times no date can show', () => {
+    const beyond = Number.MAX_SAFE_INTEGER;
+    for (const [field, time] of [
+      ['savedAt', -beyond],
+      ['savedAt', beyond],
+      ['startedAt', beyond],
+    ] as const) {
+      const text = recordedText().replace(new RegExp(`"${field}":\\d+`), `"${field}":${time}`);
+      expect(() => parseReplayDocument(text), `${field} ${time}`).toThrow(field);
+    }
+  });
+
   it('refuses a log whose entries are not commands the sim knows, or run out of order', () => {
     const entry = (applyTick: number, kind: string): string =>
       `{"v":2,"origin":"admin","command":{"kind":"${kind}","enabled":true},"applyTick":${applyTick},"sequence":0}`;

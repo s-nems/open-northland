@@ -52,7 +52,7 @@ export { closingCode } from './parse/reason.js';
 export { parseRoomMapVersion } from './parse/room.js';
 export { saveOrdersText } from './parse/save-orders.js';
 export { parseServerMessage } from './parse/server.js';
-export { parseFlag, parseLine, parseNick, parseRelayBuild } from './parse/text.js';
+export { asTimestamp, parseFlag, parseLine, parseNick, parseRelayBuild } from './parse/text.js';
 export { parseBlobBytes, SYNC_DOMAINS } from './parse/wire.js';
 export {
   type AccountId,

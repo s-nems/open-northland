@@ -1,5 +1,6 @@
 import { type GameSession, parseGameSession, type ReplayLogKind } from '@open-northland/lockstep';
 import {
+  asTimestamp,
   type ChatLine,
   parseChatLines,
   parseSeatedPlayers,
@@ -140,6 +141,11 @@ function safeInteger(value: unknown, field: string): number {
   return value;
 }
 
+/** Milliseconds since the epoch that a list can show as a date. */
+function timeOf(value: unknown, field: string): number {
+  return asTimestamp(safeInteger(value, field), `replay ${field}`);
+}
+
 /** What the capture call carries beside the sim: the stamps only the capture moment knows. The
  *  recording's save-format stamp is this build's own, so both sides import it rather than pass it. */
 export interface ReplayCaptureOptions extends ReplayRoom {
@@ -226,15 +232,11 @@ export function parseReplayDocument(text: string): ReplayDocument {
     throw new Error('the replay was recorded on another save format');
   }
   if (typeof raw.irVersion !== 'number') throw new Error('replay irVersion must be a number');
-  if (typeof raw.savedAt !== 'number' || !Number.isSafeInteger(raw.savedAt)) {
-    throw new Error('replay savedAt must be an integer');
-  }
   const identity = identityOf(raw);
   const roomContentFingerprint = stringOrNull(raw.roomContentFingerprint, 'roomContentFingerprint');
   if (identity.contentFingerprint === null && roomContentFingerprint === null) {
     throw new Error('the replay does not name the content it was recorded on');
   }
-  const startedAt = safeInteger(raw.startedAt, 'startedAt');
   const untilTick = safeInteger(raw.untilTick, 'untilTick');
   if (raw.initialSave !== null && (typeof raw.initialSave !== 'object' || Array.isArray(raw.initialSave))) {
     throw new Error('replay initialSave must be a save document or null');
@@ -249,8 +251,8 @@ export function parseReplayDocument(text: string): ReplayDocument {
     roomMapFingerprint: stringOrNull(raw.roomMapFingerprint, 'roomMapFingerprint'),
     roomContentFingerprint,
     stateHash: stringOrNull(raw.stateHash, 'stateHash'),
-    savedAt: raw.savedAt,
-    startedAt,
+    savedAt: timeOf(raw.savedAt, 'savedAt'),
+    startedAt: timeOf(raw.startedAt, 'startedAt'),
     descriptor: parseGameSession(raw.descriptor),
     players: parseSeatedPlayers(raw.players, 'replay players'),
     chat: parseChatLines(raw.chat, 'replay chat'),
