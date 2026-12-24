@@ -1,11 +1,24 @@
-import { parseRelayBuild } from '@open-northland/net-protocol';
+import { MAX_RELAY_ID_LENGTH, parseRelayBuild } from '@open-northland/net-protocol';
 import { DEFAULT_MAX_ROOMS } from '../relay/relay.js';
 import { DEFAULT_ADMISSIONS_PER_SECOND, DEFAULT_MAX_CONNECTIONS } from './socket-budget.js';
 
 export const DEFAULT_PORT = 8765;
 const MAX_PORT = 65535;
+/** The names this machine answers to: the only hosts an address without TLS may name. */
+const LOOPBACK_HOSTS: readonly string[] = ['127.0.0.1', '[::1]', 'localhost'];
+const RELAY_ID = /^[a-z0-9-]+$/;
 
 export type Environment = Readonly<Record<string, string | undefined>>;
+
+/** What makes an official relay, one that hosts ranked games. */
+export interface RankedConfig {
+  /** The accounts server's address, without a trailing slash. */
+  readonly api: string;
+  /** The name that server and the players know this relay by, such as `eu`. */
+  readonly id: string;
+  /** The directory of the relay's key and of the matches the server has yet to take. */
+  readonly dir: string;
+}
 
 /** What a deployment sets; the address, the public URL and the build are reported as unknown when
  *  unset, the rest defaults. */
@@ -23,6 +36,8 @@ export interface RelayConfig {
   readonly build: string | null;
   /** Where the hall's chat and recent players survive a restart; null keeps them in memory only. */
   readonly hallFile: string | null;
+  /** Null on a relay without ranked games. */
+  readonly ranked: RankedConfig | null;
 }
 
 function setting(env: Environment, name: string): string | null {
@@ -61,6 +76,39 @@ function buildSetting(env: Environment, name: string): string | null {
   return raw === null ? null : parseRelayBuild(raw, name);
 }
 
+/** All three settings or none: a relay that lacks one would look official and lose its matches. */
+function rankedSettings(env: Environment): RankedConfig | null {
+  const api = setting(env, 'RELAY_RANKED_API');
+  const id = setting(env, 'RELAY_RANKED_ID');
+  const dir = setting(env, 'RELAY_RANKED_DIR');
+  if (api === null && id === null && dir === null) return null;
+  if (api === null || id === null || dir === null)
+    throw new Error('ranked games need RELAY_RANKED_API, RELAY_RANKED_ID and RELAY_RANKED_DIR together');
+  if (id.length > MAX_RELAY_ID_LENGTH || !RELAY_ID.test(id))
+    throw new Error(
+      `RELAY_RANKED_ID must be 1 to ${MAX_RELAY_ID_LENGTH} lower-case letters, digits and hyphens, got ${id}`,
+    );
+  return { api: apiAddress(api), id, dir };
+}
+
+/** Results and proofs of accounts travel to this address, so it is `https` anywhere but on this machine. */
+function apiAddress(raw: string): string {
+  const refused = new Error(
+    `RELAY_RANKED_API must be an https:// address, or http:// on loopback, got ${raw}`,
+  );
+  let url: URL;
+  try {
+    url = new URL(raw);
+  } catch {
+    throw refused;
+  }
+  const secure =
+    url.protocol === 'https:' || (url.protocol === 'http:' && LOOPBACK_HOSTS.includes(url.hostname));
+  if (!secure || url.username !== '' || url.password !== '' || url.search !== '' || url.hash !== '')
+    throw refused;
+  return `${url.origin}${url.pathname}`.replace(/\/+$/, '');
+}
+
 export function relayConfigFromEnvironment(env: Environment): RelayConfig {
   return {
     port: integerSetting(env, 'PORT', DEFAULT_PORT, 0, MAX_PORT),
@@ -77,5 +125,6 @@ export function relayConfigFromEnvironment(env: Environment): RelayConfig {
     ),
     build: buildSetting(env, 'RELAY_BUILD'),
     hallFile: setting(env, 'RELAY_HALL_FILE'),
+    ranked: rankedSettings(env),
   };
 }

@@ -52,7 +52,7 @@ export const STAGE_EPOCH_MS = Date.UTC(2026, 0, 1, 20, 0);
 export function stage(
   autoCompatibility = true,
   log?: RelayLog,
-  options: Pick<RelayOptions, 'hall' | 'hallChanged' | 'ranked'> = {},
+  options: Pick<RelayOptions, 'hall' | 'hallChanged' | 'hallSaid' | 'ranked'> = {},
 ): MessageStage {
   const time = { ms: 0 };
   const relay = new Relay({

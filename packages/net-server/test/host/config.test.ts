@@ -14,6 +14,9 @@ describe('relay configuration from the environment', () => {
         RELAY_ADMISSIONS_PER_SECOND: '4',
         RELAY_BUILD: 'abc1234',
         RELAY_HALL_FILE: '/data/hall.json',
+        RELAY_RANKED_API: 'https://api.example.org/',
+        RELAY_RANKED_ID: 'eu',
+        RELAY_RANKED_DIR: '/data/ranked',
       }),
     ).toEqual({
       port: 9000,
@@ -24,7 +27,24 @@ describe('relay configuration from the environment', () => {
       admissionsPerSecond: 4,
       build: 'abc1234',
       hallFile: '/data/hall.json',
+      ranked: { api: 'https://api.example.org', id: 'eu', dir: '/data/ranked' },
     });
+  });
+
+  it('hosts no ranked games unless all of their settings are there', () => {
+    expect(relayConfigFromEnvironment({}).ranked).toBeNull();
+    expect(() =>
+      relayConfigFromEnvironment({ RELAY_RANKED_API: 'https://api.example.org', RELAY_RANKED_ID: 'eu' }),
+    ).toThrow(/RELAY_RANKED_DIR/);
+  });
+
+  it('speaks to the accounts server without TLS on loopback alone', () => {
+    const ranked = (RELAY_RANKED_API: string) =>
+      relayConfigFromEnvironment({ RELAY_RANKED_API, RELAY_RANKED_ID: 'eu', RELAY_RANKED_DIR: '/data' })
+        .ranked;
+    expect(ranked('http://127.0.0.1:8790')?.api).toBe('http://127.0.0.1:8790');
+    for (const address of ['http://api.example.org', 'https://user:word@api.example.org', 'api.example.org'])
+      expect(() => ranked(address)).toThrow(/RELAY_RANKED_API/);
   });
 
   it('refuses a value the relay could not run with, by name', () => {
@@ -39,6 +59,13 @@ describe('relay configuration from the environment', () => {
       /RELAY_PUBLIC_URL must be a ws:\/\/ or wss:\/\/ URL/,
     );
     expect(() => relayConfigFromEnvironment({ RELAY_PUBLIC_URL: 'not a url' })).toThrow(/RELAY_PUBLIC_URL/);
+    expect(() =>
+      relayConfigFromEnvironment({
+        RELAY_RANKED_API: 'https://api.example.org',
+        RELAY_RANKED_ID: 'E U',
+        RELAY_RANKED_DIR: '/data',
+      }),
+    ).toThrow(/RELAY_RANKED_ID/);
     expect(() => relayConfigFromEnvironment({ RELAY_BUILD: 'x'.repeat(MAX_RELAY_BUILD_LENGTH + 1) })).toThrow(
       /RELAY_BUILD/,
     );
