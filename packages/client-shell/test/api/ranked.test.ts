@@ -18,6 +18,14 @@ function calls(status: number, body?: unknown) {
 }
 
 describe('ranked calls', () => {
+  it('ask for a ticket as the player signed in, and pass on why there is none', async () => {
+    const refusal = { error: 'matchRunning', match: 'm1', relay: 'ap' };
+    const { api, asked } = calls(409, refusal);
+    const request = { relay: 'eu', region: 'na' } as const;
+    await expect(api.ticket(request)).resolves.toEqual({ ok: false, error: refusal });
+    expect(asked).toEqual([{ method: 'POST', path: '/v1/ranked/tickets', body: request, as: 'player' }]);
+  });
+
   it('ask as nobody, with only the filters that are set and names escaped', async () => {
     const { api, asked } = calls(200, { season: null, total: 0, offset: 0, rows: [] });
     await api.ladder({ q: 'Żółć & co', region: undefined, offset: 0 });

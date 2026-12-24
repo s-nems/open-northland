@@ -1,4 +1,5 @@
 import {
+  RankedConfigAnswer,
   RankedLadderAnswer,
   type RankedLadderQuery,
   RankedMatchAnswer,
@@ -8,6 +9,9 @@ import {
   type RankedProfileQuery,
   type RankedReportRequest,
   RankedSeasonsAnswer,
+  RankedTicketAnswer,
+  RankedTicketError,
+  type RankedTicketRequest,
   RequestError,
 } from '@open-northland/data';
 import { type ApiCall, type ApiClient, type ApiResult, NO_ANSWER } from './client.js';
@@ -27,9 +31,14 @@ export function rankedPath(path: string, query: Query = {}): string {
 
 const segment = encodeURIComponent;
 
-/** Ranked play as everybody may read it, and the one thing here a signed-in player sends. */
+/** Ranked play as everybody may read it, and what a signed-in player asks of it. */
 export class RankedApi {
   constructor(private readonly client: ApiClient) {}
+
+  /** Whether a match may start now, and what it would be played under. */
+  config(): Promise<ApiResult<RankedConfigAnswer>> {
+    return this.read('config', {}, RankedConfigAnswer);
+  }
 
   /** The newest first. */
   seasons(): Promise<ApiResult<RankedSeasonsAnswer>> {
@@ -50,6 +59,17 @@ export class RankedApi {
 
   match(id: string): Promise<ApiResult<RankedMatchAnswer>> {
     return this.read(`matches/${segment(id)}`, {}, RankedMatchAnswer);
+  }
+
+  /** Proves the player's account to one relay, once and within two minutes. */
+  ticket(request: RankedTicketRequest): Promise<ApiResult<RankedTicketAnswer, RankedTicketError>> {
+    return this.client.call({
+      method: 'POST',
+      path: rankedPath('tickets'),
+      body: request,
+      answer: RankedTicketAnswer,
+      refusal: RankedTicketError,
+    });
   }
 
   /** A word to the operator about a player of the match. */
