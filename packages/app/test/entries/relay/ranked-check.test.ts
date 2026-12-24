@@ -51,7 +51,7 @@ const answered = () => new Promise((resolve) => setTimeout(resolve));
 describe('a match the server checks', () => {
   it('reads as the server settled it, whoever the relay named', async () => {
     const checking = match({ state: 'review' });
-    const { at, ask, read } = stage([checking, { ok: false, error: 'unreachable' }, match({})]);
+    const { at, ask, read } = stage([checking, { ok: false, error: { error: 'unreachable' } }, match({})]);
     for (let asked = 1; asked <= 3; asked++) {
       expect([read(inReview), read(inReview)]).toEqual([inReview, inReview]);
       expect(ask).toHaveBeenCalledTimes(asked);
