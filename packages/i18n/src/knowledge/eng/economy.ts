@@ -667,7 +667,7 @@ export const ECONOMY: ArticleGroup = {
           h: 'Planting a flag',
         },
         {
-          p: '"Plant a flag" places the flag on the spot you pick or moves it there, just like Ctrl + right-click. If the spot is taken, the flag goes to a free one within {{flag.snap}} hexes, and if there is none, the order is lost.',
+          p: '"Plant a flag" places the flag on the spot you pick or moves it there, just like Ctrl + right-click. If the spot is taken, the flag goes to a free one on the same shore within {{flag.snap}} hexes, and if there is none, the order is lost.',
         },
         {
           p: "In the [[article:assistant|Assistant]] you can let Extractors move their flags themselves. An Extractor then plants it {{assistant.flagMin}}-{{assistant.flagMax}} hexes from the resource, and once everything nearby runs out, he moves to the resource nearest his building. Hunters and Fishermen don't do this.",

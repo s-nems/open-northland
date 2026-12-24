@@ -670,7 +670,7 @@ export const ECONOMY: ArticleGroup = {
           h: 'Fahne setzen',
         },
         {
-          p: '„Arbeitsfahne setzen“ stellt die Fahne an den gewählten Ort oder versetzt sie dorthin, genau wie Ctrl und Rechtsklick. Ist der Ort belegt, kommt die Fahne auf einen freien bis {{flag.snap}} Hexfelder daneben, und gibt es keinen, verfällt der Befehl.',
+          p: '„Arbeitsfahne setzen“ stellt die Fahne an den gewählten Ort oder versetzt sie dorthin, genau wie Ctrl und Rechtsklick. Ist der Ort belegt, kommt die Fahne auf einen freien am selben Ufer bis {{flag.snap}} Hexfelder daneben, und gibt es keinen, verfällt der Befehl.',
         },
         {
           p: 'Im [[article:assistant|Assistenten]] kannst du Abbauern erlauben, ihre Fahne selbst zu versetzen. Ein Abbauer setzt sie dann {{assistant.flagMin}}-{{assistant.flagMax}} Hexfelder vom Vorkommen, und ist in der Gegend alles erschöpft, zieht er zum Vorkommen, das seinem Gebäude am nächsten liegt. Jäger und Fischer tun das nicht.',

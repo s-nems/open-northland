@@ -7,6 +7,7 @@ export { noteWorkFlagMove } from './flag-moves.js';
 export { workFlagBlockerCounts, workFlagPlacementBlocks } from './incremental-blocks.js';
 export {
   nearestWorkFlagPlacement,
+  onShoreOf,
   workFlagBlockerVersion,
   workFlagPlacementTest,
 } from './queries.js';

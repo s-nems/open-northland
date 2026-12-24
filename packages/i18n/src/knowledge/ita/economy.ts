@@ -700,7 +700,7 @@ export const ECONOMY: ArticleGroup = {
           h: 'Piantare una bandierina',
         },
         {
-          p: "«Pianta una bandierina» mette la bandierina nel punto che scegli o la sposta lì, proprio come Ctrl + clic destro. Se il punto è occupato, la bandierina va in un punto libero entro {{flag.snap}} esagoni, e se non ce n'è nessuno, l'ordine va perso.",
+          p: "«Pianta una bandierina» mette la bandierina nel punto che scegli o la sposta lì, proprio come Ctrl + clic destro. Se il punto è occupato, la bandierina va in un punto libero sulla stessa riva entro {{flag.snap}} esagoni, e se non ce n'è nessuno, l'ordine va perso.",
         },
         {
           p: "Nell'[[article:assistant|Assistente]] puoi lasciare che gli estrattori spostino da soli le loro bandierine. Un estrattore la pianta allora a {{assistant.flagMin}}-{{assistant.flagMax}} esagoni dalla risorsa, e quando tutto quello che c'è intorno è esaurito, si sposta alla risorsa più vicina al suo edificio. Cacciatori e pescatori non lo fanno.",

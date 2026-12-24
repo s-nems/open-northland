@@ -25,6 +25,7 @@ export {
 export {
   nearestWorkFlagPlacement,
   noteWorkFlagMove,
+  onShoreOf,
   workFlagBlockerCounts,
   workFlagBlockerVersion,
   workFlagPlacementBlocks,

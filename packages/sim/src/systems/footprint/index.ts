@@ -35,6 +35,7 @@ export {
   lookPlacementProbe,
   nearestWorkFlagPlacement,
   noteWorkFlagMove,
+  onShoreOf,
   type PlacementProbe,
   placementBlockerVersion,
   placementProbe,
