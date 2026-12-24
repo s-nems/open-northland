@@ -6,6 +6,7 @@ import { bytesBody, jsonBody } from './catalog/snapshot.js';
 import { ArchiveVerificationBusyError } from './conversion/archive-verifier.js';
 import { serveContent, serveKeptFile } from './http/files.js';
 import type { JsonRoutes } from './http/json-routes.js';
+import type { PublicReads } from './http/public-reads.js';
 import { pathOf, send, sendError, V1_HEADERS } from './http/response.js';
 import type { ContentSource, KeptFileSource } from './http/sources.js';
 import type { Log } from './log.js';
@@ -78,6 +79,8 @@ export interface ApiServerOptions {
   readonly online?: Pick<OnlineCount, 'current'>;
   /** Serves the paths it owns, such as `/v1/auth/*`; without it they answer like unknown ones. */
   readonly routes?: Pick<JsonRoutes, 'owns' | 'serve' | 'idle'>;
+  /** Serves the open reads it owns, such as `/v1/ranked/*`; without it they answer like unknown ones. */
+  readonly reads?: Pick<PublicReads, 'owns' | 'serve'>;
   readonly log?: Log;
   readonly now?: () => Date;
 }
@@ -151,6 +154,10 @@ export function startApiServer(options: ApiServerOptions): Promise<ApiServer> {
         ...V1_HEADERS,
         'cache-control': ONLINE_CACHE,
       });
+      return;
+    }
+    if (options.reads?.owns(path)) {
+      await options.reads.serve(request, response);
       return;
     }
     if (snapshot === null) {

@@ -1,0 +1,78 @@
+import type { RankedSeasonState } from '@open-northland/data';
+import type { Database } from '../db/database.js';
+
+const MAX_NAME = 60;
+
+export interface Season {
+  readonly id: number;
+  readonly name: string;
+  readonly startsAt: number;
+  /** When the next season starts; null while none is planned. */
+  readonly endsAt: number | null;
+  /** Its matches without a result yet. */
+  readonly pending: number;
+}
+
+export function seasonState({ startsAt, endsAt, pending }: Season, now: number): RankedSeasonState {
+  if (now < startsAt) return 'upcoming';
+  if (endsAt === null || now < endsAt) return 'running';
+  return pending > 0 ? 'closing' : 'final';
+}
+
+/** The seasons an operator made. One runs until the next starts, so there is never more than one. */
+export class Seasons {
+  constructor(
+    private readonly database: Database,
+    /** Epoch milliseconds. */
+    private readonly now: () => number,
+  ) {}
+
+  /** Every season, the newest first. */
+  list(): Season[] {
+    return this.database.all<Season>(
+      `SELECT id, name, starts_at AS startsAt, lead(starts_at) OVER (ORDER BY starts_at) AS endsAt,
+              (SELECT count(*) FROM matches
+               WHERE season_id = seasons.id AND state IN ('running', 'review')) AS pending
+       FROM seasons ORDER BY starts_at DESC`,
+    );
+  }
+
+  byId(id: number): Season | null {
+    return this.list().find((season) => season.id === id) ?? null;
+  }
+
+  /** The season a match belongs to that starts at `time`; null before the first one. */
+  at(time: number): Season | null {
+    return this.list().find(({ startsAt }) => startsAt <= time) ?? null;
+  }
+
+  current(): Season | null {
+    return this.at(this.now());
+  }
+
+  /** Makes a season that starts at `at`, or now, and ends the one before it. A season that still waits
+   *  for its start gives way only with `replace`. */
+  start(name: string, at: number | null = null, replace = false): Season {
+    const title = name.trim();
+    if (title === '' || title.length > MAX_NAME) {
+      throw new Error(`a season name has 1 to ${MAX_NAME} characters`);
+    }
+    return this.database.transaction(() => {
+      const now = this.now();
+      const startsAt = at ?? now;
+      const waiting = this.list().filter((season) => season.startsAt > now);
+      for (const { id, name: other } of waiting) {
+        if (!replace) throw new Error(`"${other}" still waits for its start and must be replaced`);
+        this.database.run('DELETE FROM seasons WHERE id = ?', id);
+      }
+      const running = this.current();
+      if (startsAt < now || startsAt === running?.startsAt) {
+        throw new Error('a season starts after now and after the one before it');
+      }
+      this.database.run('INSERT INTO seasons (name, starts_at) VALUES (?, ?)', title, startsAt);
+      const made = this.at(startsAt);
+      if (made === null) throw new Error('the season was not stored');
+      return made;
+    });
+  }
+}

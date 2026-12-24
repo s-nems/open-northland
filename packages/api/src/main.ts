@@ -13,10 +13,13 @@ import { viewConverter } from './conversion/view.js';
 import { WorkerArchiveConverter } from './conversion/worker-converter.js';
 import { DATABASE_FILE, openDatabase } from './db/database.js';
 import { JsonRoutes } from './http/json-routes.js';
+import { PublicReads } from './http/public-reads.js';
 import { errorMessage, logLine } from './log.js';
 import { NEWS_FILE_NAME } from './news/document.js';
 import { NewsFile } from './news/news-file.js';
 import { OnlineCount } from './online/online-count.js';
+import { RANKED_MAX_AGE_SECONDS, RANKED_PREFIX, Ranked } from './ranked/ranked.js';
+import { RANKED_SETTINGS_NAME, RankedSettingsSource } from './ranked/settings.js';
 import { ReportEndpoint } from './reports/endpoint.js';
 import { type ApiServer, startApiServer } from './server.js';
 import { DataStore } from './store.js';
@@ -32,6 +35,15 @@ try {
     prefixes: [AUTH_PREFIX],
     routes: auth.routes,
     log: logLine,
+  });
+  const ranked = new Ranked({
+    database,
+    settings: new RankedSettingsSource(join(config.accounts.dbDir, RANKED_SETTINGS_NAME), logLine),
+  });
+  const reads = new PublicReads({
+    prefix: RANKED_PREFIX,
+    reads: ranked.reads,
+    maxAgeSeconds: RANKED_MAX_AGE_SECONDS,
   });
   const store = new DataStore(config.dataDir);
   await store.init();
@@ -63,6 +75,7 @@ try {
     news: new NewsFile(join(config.dataDir, NEWS_FILE_NAME), logLine),
     online: new OnlineCount(config.relayHealthUrls, fetch, logLine),
     routes,
+    reads,
     log: logLine,
   });
   // The last good catalogue serves at once and converts from the kept archives; the first sync
