@@ -2,7 +2,8 @@
  * Runs a built relay image and checks what the deployment contract asks of it: it starts on
  * environment variables alone, answers the health check with the protocol it speaks and the address
  * it was given, refuses another protocol by name, welcomes a client of its own, logs one JSON record
- * per line, and carries neither the simulation nor a content directory.
+ * per line, makes the key of an official relay and serves on without the accounts server, and carries
+ * neither the simulation nor a content directory.
  *
  * Usage: node packages/net-server/scripts/smoke-image.mjs [image reference]
  */
@@ -16,6 +17,10 @@ const PUBLIC_URL = 'wss://relay.example.org/';
 const MAX_ROOMS = '3';
 const HANDSHAKE_TIMEOUT_MS = 5000;
 const TOKEN = 'smoke-token-0123456789';
+const RELAY_ID = 'smoke';
+/** Nothing listens there: the relay has to live without its accounts server. */
+const NO_ACCOUNTS_SERVER = 'http://127.0.0.1:1';
+const RANKED_DIR = '/var/lib/open-northland-relay/ranked';
 /** What the runtime image may hold under /app/packages: the relay and its wire protocol only. */
 const RUNTIME_PACKAGES = ['net-protocol', 'net-server'];
 
@@ -62,6 +67,12 @@ const container = docker(
   `RELAY_PUBLIC_URL=${PUBLIC_URL}`,
   '--env',
   `RELAY_MAX_ROOMS=${MAX_ROOMS}`,
+  '--env',
+  `RELAY_RANKED_API=${NO_ACCOUNTS_SERVER}`,
+  '--env',
+  `RELAY_RANKED_ID=${RELAY_ID}`,
+  '--env',
+  `RELAY_RANKED_DIR=${RANKED_DIR}`,
   image,
 );
 let passed = false;
@@ -90,10 +101,12 @@ try {
   );
   const welcomed = await firstAnswer(url, { ...hello, protocol: health.protocol });
   check(
-    'a client of the same protocol is welcomed',
-    welcomed.kind === 'welcome' && welcomed.protocol === health.protocol,
+    'a client of the same protocol is welcomed, and offered no ranked games without the accounts server',
+    welcomed.kind === 'welcome' && welcomed.protocol === health.protocol && welcomed.ranked === undefined,
     JSON.stringify(welcomed),
   );
+  const keyFile = docker('exec', container, 'stat', '-c', '%a %U', `${RANKED_DIR}/relay-key.pem`);
+  check('the key of an official relay is its user’s alone', keyFile === '600 node', keyFile);
 
   const packages = docker('exec', container, 'ls', '/app/packages').split('\n').sort();
   check(
@@ -115,6 +128,12 @@ try {
     'the log is one JSON record per line, starting with the listening event',
     records.length > 0 && records.some((record) => record.event === 'listening' && record.url === PUBLIC_URL),
     lines.slice(0, 3).join('\n         '),
+  );
+  const official = records.find((record) => record.event === 'ranked relay');
+  check(
+    'the log gives the accounts server the relay’s public key',
+    official?.apiRankedRelays === `${RELAY_ID}=<region>,${PUBLIC_URL},${official?.publicKey}`,
+    JSON.stringify(official),
   );
   passed = results.every(Boolean);
 } finally {

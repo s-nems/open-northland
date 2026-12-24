@@ -40,8 +40,10 @@ LABEL org.opencontainers.image.source=$SOURCE_URL \
 
 WORKDIR /app
 COPY --from=build /app /app
-# Where RELAY_HALL_FILE belongs; a named volume mounted here starts owned by the relay's user.
+# Where RELAY_HALL_FILE and RELAY_RANKED_DIR belong; a named volume mounted here starts owned by the
+# relay's user.
 COPY --from=build --chown=node:node /relay-state /var/lib/open-northland-relay
+VOLUME /var/lib/open-northland-relay
 
 USER node
 EXPOSE 8765

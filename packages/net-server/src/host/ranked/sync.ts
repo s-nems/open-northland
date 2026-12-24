@@ -176,10 +176,12 @@ export class Sync {
     return since >= SYNC_IDLE_MS || (since >= SYNC_BUSY_MS && this.pressing);
   }
 
-  /** Somebody looks at the hall, the other relays do not know of a room here, or the server has just gone. */
+  /** Somebody looks at the hall, the other relays do not know of a room here, or the server has just fallen
+   *  silent. */
   private get pressing(): boolean {
     const relay = this.options.relay();
-    if (relay.hallOccupied || (this.silentSince !== null && this.reachable)) return true;
+    const { now, silentSince } = this;
+    if (relay.hallOccupied || (silentSince !== null && now - silentSince < UNREACHABLE_AFTER_MS)) return true;
     return this.roomsTold !== listing(relay.rankedRooms().filter(isOfficial));
   }
 }

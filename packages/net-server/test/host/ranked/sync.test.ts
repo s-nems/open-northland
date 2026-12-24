@@ -127,6 +127,15 @@ describe('the sync with the accounts server', () => {
     expect(requests).toHaveLength(sent);
   });
 
+  it('tries again soon when its very first word finds nobody', async () => {
+    const later = answer;
+    answer = null;
+    await pass(1000);
+    answer = later;
+    await pass(SYNC_BUSY_MS);
+    expect(sync.reachable).toBe(true);
+  });
+
   it('closes ranked games once the server has been silent for a while, and opens them when it is back', async () => {
     const remote = { relay: 'ap', url: 'wss://ap.example.org/', room: room('r2') };
     answer = answer && { ...answer, rooms: [remote] };

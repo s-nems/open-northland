@@ -23,6 +23,11 @@ export interface LinkClocks {
   readonly wallClock?: () => number;
 }
 
+/** The settings of the link, and the address players reach this relay at, when it was told one. */
+export interface LinkConfig extends RankedConfig {
+  readonly publicUrl: string | null;
+}
+
 /** The part of the relay the link speaks to. */
 export type LinkedRelay = Pick<
   Relay,
@@ -45,14 +50,19 @@ export interface RankedLink {
  * relay's polls, and its faults end in the log.
  */
 export function openRankedLink(
-  config: RankedConfig,
+  config: LinkConfig,
   relay: () => LinkedRelay,
   log: RelayLog,
   { now = () => performance.now(), wallClock = Date.now }: LinkClocks = {},
 ): RankedLink {
   const { privateKey, publicKey } = relayKey(config.dir);
-  // The operator of the accounts server lists the relay by this.
-  log('ranked relay', { relay: config.id, publicKey, api: config.api });
+  log('ranked relay', {
+    relay: config.id,
+    api: config.api,
+    publicKey,
+    // For the accounts server's list of relays; its operator fills in the region.
+    apiRankedRelays: `${config.id}=<region>,${config.publicUrl ?? '<wss address>'},${publicKey}`,
+  });
   const api = new RankedApi(config, privateKey, wallClock);
   const tickets = new Tickets(config.id, () => api.serverNow());
   const queue = new MatchQueue({

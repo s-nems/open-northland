@@ -145,7 +145,9 @@ export function startRelayHost(options: RelayHostOptions): Promise<RelayHost> {
   const hall: HallFile | null = hallPath === null ? null : hallFile(hallPath, () => relay.hallRecord(), log);
   const rankedConfig = options.ranked ?? null;
   const link: RankedLink | null =
-    rankedConfig === null ? null : openRankedLink(rankedConfig, () => relay, log);
+    rankedConfig === null
+      ? null
+      : openRankedLink({ ...rankedConfig, publicUrl: options.publicUrl ?? null }, () => relay, log);
   const relay: Relay = new Relay({
     log,
     maxRooms,

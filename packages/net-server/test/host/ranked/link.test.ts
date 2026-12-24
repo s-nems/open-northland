@@ -1,0 +1,176 @@
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { gunzipSync } from 'node:zlib';
+import {
+  type OfficialRoom,
+  parseMatchResult,
+  parseRecording,
+  type RecordedSession,
+} from '@open-northland/net-protocol';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { relayKey } from '../../../src/host/ranked/key.js';
+import { openRankedLink, type RankedLink } from '../../../src/host/ranked/link.js';
+import { startRelayHost } from '../../../src/host/ws-host.js';
+import { HALL_ARRIVAL_MS } from '../../../src/relay/relay.js';
+import { AccountsServer } from '../../support/accounts-server.js';
+import { STAGE_EPOCH_MS, stage, TOKEN_C } from '../../support/message-stage.js';
+import { FakeRankedHost, standing } from '../../support/ranked-host.js';
+import { pairedRoom, rankedView, readyBoth, refusal, report, sendSetup } from '../../support/ranked-room.js';
+
+/** A relay with its real link, over HTTP to an accounts server that checks every request. */
+
+const LOADED = { kind: 'loaded', tick: 0, world: 0 } as const;
+const POLL_MS = 100;
+
+describe('an official relay', () => {
+  let dir: string;
+  let server: AccountsServer;
+  let link: RankedLink;
+
+  const relayStage = () => {
+    const host = Object.assign(new FakeRankedHost(), link.host, {
+      ticket: (who: string) => server.ticket(standing(who)),
+    });
+    return { ...stage(false, undefined, { ranked: host, hallSaid: link.hallSaid }), host };
+  };
+  let s: ReturnType<typeof relayStage>;
+
+  /** Let the relay's time pass poll by poll until the condition holds. */
+  const until = (condition: () => void): Promise<void> =>
+    vi.waitFor(
+      () => {
+        s.advance(POLL_MS);
+        link.poll();
+        condition();
+      },
+      { interval: 1 },
+    );
+
+  beforeEach(async () => {
+    dir = mkdtempSync(join(tmpdir(), 'on-ranked-link-'));
+    server = await new AccountsServer(() => STAGE_EPOCH_MS + s.now()).up();
+    server.relayKey = relayKey(dir).publicKey;
+    link = openRankedLink(
+      { api: server.url, id: 'eu', dir, publicUrl: null },
+      () => s.relay,
+      () => undefined,
+      { now: () => s.now(), wallClock: () => STAGE_EPOCH_MS + s.now() },
+    );
+    s = relayStage();
+    await until(() => expect(link.host.reachable()).toBe(true));
+  });
+  afterEach(async () => {
+    await link.close();
+    await server.down();
+    rmSync(dir, { recursive: true, force: true });
+  });
+
+  /** Ania and Bjorn, who play on a picked map; `begin` starts their match. */
+  const pair = () => {
+    const room = pairedRoom({ mapId: 'zatoka' }, s);
+    const begin = (): void => {
+      readyBoth(room.a, room.b);
+      for (const peer of [room.a, room.b]) sendSetup(peer);
+    };
+    return { ...room, begin };
+  };
+
+  it('plays a match for two accounts and tells its players what it did to their points', async () => {
+    const { a, b, begin } = pair();
+    await until(() => expect(rankedView(a).stakes?.['account-ania']).toEqual({ win: 12, loss: 9 }));
+    begin();
+    for (const peer of [a, b]) peer.send(LOADED);
+    await until(() => expect(server.syncs.at(-1)?.live).toHaveLength(1));
+    const matchId = server.syncs.at(-1)?.live[0] ?? '';
+    server.result = {
+      state: 'rated',
+      changes: [
+        { account: 'account-ania', before: 1500, after: 1410, place: 2, placeBefore: null },
+        { account: 'account-bjorn', before: 1500, after: 1590, place: 1, placeBefore: null },
+      ],
+    };
+    a.send({ kind: 'resign' });
+    await until(() => expect(b.last('rankedResult')).toMatchObject({ matchId, state: 'rated' }));
+    const [start, recording, result] = server.requests.filter(({ path }) => path.includes(matchId));
+    expect([start, recording, result].map((request) => request?.path)).toEqual([
+      `/v1/relay/matches/${matchId}`,
+      `/v1/relay/matches/${matchId}/recording`,
+      `/v1/relay/matches/${matchId}/result`,
+    ]);
+    const { outcome } = parseMatchResult(JSON.parse(result?.body.toString() ?? ''));
+    expect(outcome).toMatchObject({ exit: 'account-ania', recorded: true });
+    const text = gunzipSync(recording?.body ?? '').toString();
+    const { header, footer } = parseRecording(text, (session) => session as RecordedSession);
+    expect(header.match).toBe(matchId);
+    expect(footer?.outcome).toMatchObject({ winner: outcome.winner, reason: outcome.reason });
+  });
+
+  it('goes on with a match while the accounts server is away, takes no new one, and delivers when it is back', async () => {
+    const { a, b, begin } = pair();
+    begin();
+    await server.down();
+    await until(() => expect(link.host.reachable()).toBe(false));
+    const c = s.introduce(TOKEN_C, 'Celina');
+    c.send({ kind: 'createRankedRoom', name: 'x', choice: { kind: 'random' }, nations: [1], ticket: 'a.b' });
+    expect(refusal(c)).toEqual({ code: 'rankedUnreachable' });
+    expect(rankedView(a).phase).toBe('playing');
+    a.send({ kind: 'resign' });
+    await until(() => expect(b.last('rankedResult')).toMatchObject({ state: 'pending' }));
+    await server.up();
+    await until(() => expect(b.last('rankedResult')).toMatchObject({ state: 'unrated' }));
+    expect(link.host.reachable()).toBe(true);
+  });
+
+  it('shares its rooms and its hall with the other relays', async () => {
+    const { a, roomId } = pairedRoom({}, s);
+    await until(() => expect(server.syncs.at(-1)?.rooms.map(({ id }) => id)).toEqual([roomId]));
+    const c = s.introduce(TOKEN_C, 'Celina');
+    s.advance(HALL_ARRIVAL_MS);
+    c.send({ kind: 'hallChat', text: 'hej' });
+    await until(() => expect(server.syncs.at(-1)?.seq).toBe(1));
+    expect(server.syncs.flatMap(({ chat }) => chat.map(({ text }) => text))).toEqual(['hej']);
+    const room = server.syncs.at(-1)?.rooms[0] as OfficialRoom;
+    server.sync = {
+      ...server.sync,
+      rooms: [{ relay: 'ap', url: 'wss://ap.example.org/', room }],
+      chat: [{ from: 'Mei', text: 'hello', at: STAGE_EPOCH_MS + s.now(), relay: 'ap' }],
+    };
+    await until(() => expect(c.last('hallChat')).toMatchObject({ from: 'Mei', relay: 'ap' }));
+    await until(() => expect(c.last('rooms')?.remote?.map(({ relay }) => relay)).toEqual(['ap']));
+    expect(a.of('hallChat')).toEqual([]);
+  });
+
+  it('runs inside the relay host, which leaves nothing open when it stops', async () => {
+    server.relayKey = null;
+    // The host reads the real clock, not the stage's.
+    server.aheadMs = Date.now() - STAGE_EPOCH_MS - s.now();
+    const before = server.syncs.length;
+    const host = await startRelayHost({
+      port: 0,
+      host: '127.0.0.1',
+      ranked: { api: server.url, id: 'na', dir: join(dir, 'host') },
+    });
+    try {
+      await vi.waitFor(() => expect(server.syncs.length).toBeGreaterThan(before));
+    } finally {
+      await host.close();
+    }
+    const after = server.syncs.length;
+    s.advance(POLL_MS);
+    expect(server.syncs).toHaveLength(after);
+  });
+
+  it('follows the settings of the day in its open rooms', async () => {
+    const { a, b } = pairedRoom({}, s);
+    const { settings } = server.sync;
+    if (settings === null) throw new Error('no settings');
+    server.sync = { ...server.sync, settings: { ...settings, vetoes: 0 } };
+    await until(() => expect(rankedView(a).vetoes).toBe(0));
+    server.sync = { ...server.sync, settings: { ...settings, vetoes: 0, accepting: false } };
+    await until(() => expect(link.host.settings()?.accepting).toBe(false));
+    for (const peer of [a, b]) report(peer);
+    a.send({ kind: 'setReady', ready: true });
+    expect(refusal(a)).toEqual({ code: 'rankedClosed' });
+  });
+});

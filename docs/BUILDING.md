@@ -163,6 +163,9 @@ compiled relay, protocol and `ws`, with no simulation or game content.
 | `RELAY_ADMISSIONS_PER_SECOND` | `16` | New WebSockets per second once `RELAY_MAX_CONNECTIONS` of them were admitted at once |
 | `RELAY_BUILD` | unset | Printable build name, at most 128 characters; also a Docker build argument |
 | `RELAY_HALL_FILE` | unset | JSON file keeping the server chat and recently seen players across restarts, such as `/var/lib/open-northland-relay/hall.json` on a volume mounted there |
+| `RELAY_RANKED_API` | unset | Address of the accounts server, `https://` except on loopback; see [Ranked games](#ranked-games) |
+| `RELAY_RANKED_ID` | unset | Short name of the relay, such as `eu`: lower-case letters, digits and hyphens, at most 16 |
+| `RELAY_RANKED_DIR` | unset | Directory of the relay's key and its undelivered matches, such as `/var/lib/open-northland-relay/ranked` |
 
 Rooms exist only in memory: restarting ends all matches. Without `RELAY_HALL_FILE` the server chat and
 the recently seen list start empty after each restart too; with it, the relay writes the file at most
@@ -175,5 +178,39 @@ Set limits for the machine, not just the defaults. Each room can retain about 22
 text plus 16 MiB of replay history: about 2.4 GiB for 64 rooms, before other overhead. Each socket
 can also receive a maximum-size message and queue about 43 MiB of output. Measure the real workload.
 
-The smoke check verifies health settings, protocol rejection/acceptance and the image's package list.
-For the map service, see [API image](API.md#api-image).
+The smoke check verifies health settings, protocol rejection/acceptance, the key of an official relay and the
+image's package list. For the map service, see [API image](API.md#api-image).
+
+### Ranked games
+
+An official relay hosts ranked games for the accounts of one [API server](API.md#ranked-play) and shares its
+hall chat with that server's other relays. It needs all three `RELAY_RANKED_*` settings; with none of them
+the relay hosts ordinary games only, and with one or two it does not start.
+
+1. Mount a volume at `/var/lib/open-northland-relay` and set the three variables.
+2. Start the relay. It makes its key on the first start and logs a `ranked relay` line at every start, whose
+   `apiRankedRelays` is the relay's entry for `API_RANKED_RELAYS` of the API server. Put `eu`, `na` or `ap` in
+   the place of `<region>`, and the relay's public `wss://` address when `RELAY_PUBLIC_URL` is unset.
+3. Restart the API server with the entry. `accounts server reached` in the relay's log says that the two agree;
+   `accounts server silent` gives the reason they do not: `relayRefused` for another name or key, `clockOff` for
+   a wrong clock.
+
+The relay calls the API server every two seconds while somebody is in the hall and every 15 seconds otherwise.
+A proxy before that server has to take bodies up to 64 MiB under `/v1/relay/`. When the server does not
+answer for 45 seconds the relay takes no new ranked match (`ranked games closed`) and opens them again by
+itself; matches under way go on.
+
+`RELAY_RANKED_DIR` holds:
+
+- `relay-key.pem`, readable by the relay's user alone. **Back it up**, and give it to nobody: whoever has it can
+  report matches as this relay. A lost key costs nothing but a new entry at the API server: start without the
+  file and list the new public key. A damaged one stops the start.
+- `matches/`, two files for each match: `<id>.json` with its players and result, and `<id>.jsonl.gz` with its
+  recording, chat included. They need no backup, but keep the volume across updates: a match waits there until
+  the API server has taken it, whatever is restarted meanwhile. What was delivered is deleted a day later, what
+  nobody takes after 30 days (`ranked match given up`). A file that does not read becomes `<file>.rejected`.
+
+A relay that stops or dies ends its matches without a result, and reports them so at the next start. Watch
+the log for `ranked queue full`: at 1 GiB of matches the relay keeps results without recordings, so none of them
+can be checked or watched. `ranked match refused` and `ranked recording lost` name single matches. One relay per
+directory: two would report each other's matches as ended.
