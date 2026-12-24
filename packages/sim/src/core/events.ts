@@ -502,8 +502,9 @@ export type SimEvent =
   | {
       /**
        * The player lost this tick: the MatchSystem found the participant without a living adult man, after
-       * which its commands are refused, or the map's script fired `MissionFailed` for it, which leaves
-       * its commands alone. The match rule emits it once per player; a script emits it each time it fires.
+       * which its commands are refused, or the map's script fired `MissionFailed` for it, or its duel ended
+       * without its win, which both leave its commands alone. The match rule emits it once per player; a
+       * script emits it each time it fires.
        */
       readonly kind: 'playerDefeated';
       readonly player: number;
@@ -514,7 +515,8 @@ export type SimEvent =
     }
   | {
       /** The player won this tick: every seat still standing is a mutual friend of the others (once per
-       *  winner, all in the same tick), or the map's script fired `MissionWon` for it. */
+       *  winner, all in the same tick), the map's script fired `MissionWon` for it, or its duel opponent
+       *  lost. */
       readonly kind: 'playerWon';
       readonly player: number;
       /** Script announcement before a multiplayer goal table decides the seat. */

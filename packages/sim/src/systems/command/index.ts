@@ -670,7 +670,14 @@ function applyCommand(
       continueMatch(world, command.player);
       break;
     case 'setMatchParticipants':
-      setMatchParticipants(world, command.players, command.victory, command.goals, command.goalSeats);
+      setMatchParticipants(
+        world,
+        command.players,
+        command.victory,
+        command.goals,
+        command.goalSeats,
+        command.duel,
+      );
       return;
     case 'setUnplayedSeats':
       setUnplayedSeats(world, command.players);

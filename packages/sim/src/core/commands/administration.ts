@@ -122,6 +122,9 @@ export type RulesCommand =
       readonly goals?: readonly MatchGoal[];
       /** Seats beyond `players` the goal table checks: those on the map that cannot die. */
       readonly goalSeats?: readonly number[];
+      /** Goals mode only: the two seats of a duel, participants whatever `players` says. The match counts
+       *  them alone, and the first verdict of either decides both. */
+      readonly duel?: readonly number[];
     }
   | {
       /**

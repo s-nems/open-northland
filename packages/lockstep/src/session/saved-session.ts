@@ -1,4 +1,4 @@
-import { type GameSession, parseGameSession } from './descriptor.js';
+import { type GameSession, isDuelRoster, parseGameSession } from './descriptor.js';
 
 export interface SavedSessionSeat {
   readonly player: number;
@@ -7,7 +7,7 @@ export interface SavedSessionSeat {
 }
 
 /** Bumped with any change to the recorded descriptor's layout. */
-const SAVED_SESSION_VERSION = 16;
+const SAVED_SESSION_VERSION = 17;
 /** The longest nick a player may take. */
 export const MAX_ROSTER_NICK_LENGTH = 24;
 
@@ -17,12 +17,15 @@ export interface SavedSessionMetadata {
   readonly roster: readonly SavedSessionSeat[];
 }
 
-/** Closed projection: no tokens, connection state or previous initial-save identity can leak through. */
+/** Closed projection: no tokens, connection state or previous initial-save identity can leak through. A
+ *  duel one of its players has left is recorded without the flag, which the saved world keeps. */
 export function createSavedSessionMetadata(
   descriptor: GameSession,
   roster: readonly SavedSessionSeat[],
 ): SavedSessionMetadata {
-  return parsePresent({ version: SAVED_SESSION_VERSION, descriptor, roster });
+  const { duel, ...rest } = descriptor;
+  const recorded = duel === true && isDuelRoster(descriptor.seats) ? descriptor : rest;
+  return parsePresent({ version: SAVED_SESSION_VERSION, descriptor: recorded, roster });
 }
 
 /** Null means a legacy/unrecorded session. Malformed recorded metadata is never treated as legacy. */

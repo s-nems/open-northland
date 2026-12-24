@@ -80,7 +80,7 @@ function markDeaths(world: World, ctx: SystemContext, participants: number, anno
 }
 
 /** A participant still undecided that gives the match up is defeated as a seat whose people died out
- *  is; under a goal table the loss lands on the table's next check. */
+ *  is; under a goal table the loss lands on the table's next check, a duel's still on this tick. */
 export function surrenderSeat(world: World, ctx: SystemContext, player: number): void {
   if (!isMatchParticipant(world, player) || matchOutcome(world, player) !== 'undecided') return;
   ctx.events.emit({ kind: 'playerSurrendered', player });

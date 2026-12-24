@@ -1,5 +1,6 @@
 import {
   Building,
+  countedSeatBits,
   deadPlayerBits,
   Female,
   goalsMatchVictory,
@@ -9,7 +10,6 @@ import {
   markGoalTeardown,
   markGoalVerdict,
   matchGoalTable,
-  matchParticipantBits,
   Owner,
   ownerOf,
   Person,
@@ -41,11 +41,12 @@ type Verdict = 'won' | 'lost';
  * Original behavior: each seat on the map the table has not decided is checked in slot order, a
  * death first and then the rows in table order, and the first that holds decides it for good; a seat
  * that won is never checked again, so a later death does not undo it. A seat that cannot die is
- * checked too. Each seat's verdict is its own: one seat winning ends nothing for the others. The
- * counts walk the buildings and the people once per check, and only when a row reads them.
+ * checked too. Each seat's verdict is its own: one seat winning ends nothing for the others, except in
+ * a duel ({@link duelWinners}). The counts walk the buildings and the people once per check, and only
+ * when a row reads them.
  */
 export function checkMatchGoals(world: World, ctx: SystemContext): void {
-  if (ctx.tick % MATCH_GOAL_CHECK_TICKS !== 0) return;
+  if (ctx.tick % MATCH_GOAL_CHECK_TICKS !== 0 && !duelVerdictWaits(world)) return;
   let table = matchGoalTable(world);
   // A loser's world goes on the check after its verdict, never on the verdict's own check.
   for (const player of playersOfBits(table.lost & ~table.tornDown)) {
@@ -59,20 +60,47 @@ export function checkMatchGoals(world: World, ctx: SystemContext): void {
     return;
   }
   const tallies = new GoalTallies(world, ctx, pending);
-  let undecided = pending;
+  const { duel = 0 } = table;
+  const duelVerdicts = { won: 0, lost: 0 };
   for (const player of playersOfBits(pending)) {
     const verdict = playerVerdict(world, tallies, player);
     if (verdict === undefined) continue;
-    markGoalVerdict(world, player, verdict);
-    undecided &= ~playerBit(player);
-    const announced = verdict === 'won' ? wonByScriptBits(world) : lostByScriptBits(world);
-    ctx.events.emit({
-      kind: verdict === 'won' ? 'playerWon' : 'playerDefeated',
-      player,
-      ...((announced & playerBit(player)) !== 0 ? { notificationAlreadySent: true as const } : {}),
-    });
+    if ((duel & playerBit(player)) !== 0) duelVerdicts[verdict] |= playerBit(player);
+    else decideSeat(world, ctx, player, verdict);
   }
-  progressByWorld.set(world, goalProgressOf(world, tallies, undecided));
+  if ((duelVerdicts.won | duelVerdicts.lost) !== 0) {
+    const winners = duelWinners(duel, duelVerdicts);
+    for (const player of playersOfBits(duel)) {
+      decideSeat(world, ctx, player, (winners & playerBit(player)) !== 0 ? 'won' : 'lost');
+    }
+  }
+  const decided = matchGoalTable(world);
+  progressByWorld.set(world, goalProgressOf(world, tallies, pending & ~(decided.won | decided.lost)));
+}
+
+/** Whether an open duel holds a verdict to read now: a death or a script's word is taken on its own tick,
+ *  or two that fall between two checks would read as one and leave no winner. */
+function duelVerdictWaits(world: World): boolean {
+  const { duel = 0, won, lost, raised } = matchGoalTable(world);
+  if ((duel & ~(won | lost)) === 0) return false;
+  return (raised.reduce((bits, row) => bits | row, deadPlayerBits(world)) & duel) !== 0;
+}
+
+/** The duel's rule: the first verdict of either seat decides both, a win of one being the other's loss
+ *  and a loss its win. Two of a kind on one check leave no winner, and both seats lose. */
+function duelWinners(duel: number, { won, lost }: { readonly won: number; readonly lost: number }): number {
+  const winners = lost === 0 ? won : duel & ~lost;
+  return winners === duel ? 0 : winners;
+}
+
+function decideSeat(world: World, ctx: SystemContext, player: number, verdict: Verdict): void {
+  markGoalVerdict(world, player, verdict);
+  const announced = verdict === 'won' ? wonByScriptBits(world) : lostByScriptBits(world);
+  ctx.events.emit({
+    kind: verdict === 'won' ? 'playerWon' : 'playerDefeated',
+    player,
+    ...((announced & playerBit(player)) !== 0 ? { notificationAlreadySent: true as const } : {}),
+  });
 }
 
 function playerVerdict(world: World, tallies: GoalTallies, player: number): Verdict | undefined {
@@ -115,11 +143,11 @@ function goalVerdict(
   }
 }
 
-/** The skirmish rule as a row, over the participants alone, since a seat that cannot die is no rival
+/** The skirmish rule as a row, over the counted seats alone, since a seat that cannot die is no rival
  *  to beat: with two or more, once one is out (dead or lost) and those still standing are all mutual
- *  friends, each standing participant wins. */
+ *  friends, each standing seat wins. */
 function lastStanding(world: World, player: number): boolean {
-  const participants = matchParticipantBits(world);
+  const participants = countedSeatBits(world);
   const out = (deadPlayerBits(world) | matchGoalTable(world).lost) & participants;
   const standing = participants & ~out;
   return (

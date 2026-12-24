@@ -603,6 +603,8 @@ other seat a person may take).
   (`script.victoryOffMultiplayer`). There a loss outranks a win: a seat a `winMatch` named still loses
   to a later `loseMatch` or by dying out.
 - When a seat counts as dead is free to change.
+- A session may play a map as a duel of two people, which no map states or forbids: the first of the two
+  to win or lose decides both, whatever the map asks of its other seats.
 
 ### Places, groups, units
 

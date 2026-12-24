@@ -5,6 +5,7 @@ import { describe, expect, it } from 'vitest';
 import { meadowMap } from '../../../../content/test/support/world-maps.js';
 import { sessionWorldOptions } from '../../../src/game/match/session-world.js';
 import { buildMapWorld } from '../../../src/game/world/map-world.js';
+import { mapScriptWorld } from '../../../src/game/world/mission-script.js';
 import { loweredScript } from '../../support/lowered-script.js';
 
 const SESSION: GameSession = {
@@ -46,6 +47,35 @@ describe('session world options', () => {
       participants: roster,
     });
     expect(survivors.matchParticipants).toEqual([0, 1, 2, 3, 5]);
+  });
+
+  it.each([
+    { map: 'a multiplayer map', rows: { multiplayer: { slotOptions: [], hiddenSlots: [], other: [] } } },
+    { map: 'a map without a goal table', rows: {} },
+  ])('counts the two people alone in a duel on $map, whatever the map puts in the match', ({ rows }) => {
+    const slot = (player: number) => ({ player, type: 'human' as const, tribeId: 1, colorId: player });
+    const script = loweredScript({
+      players: SESSION.seats.map((seat) => slot(seat.player)),
+      misc: [{ section: 'playermisc', key: 'playerneverdies', values: ['1'] }],
+      ...rows,
+    });
+    const world = mapScriptWorld(script, null);
+    const rulesOf = (session: GameSession) =>
+      buildMapWorld({
+        map: meadowMap(2, 2),
+        ir: {},
+        seed: SESSION.seed,
+        content: {},
+        playerRoster: script.players,
+        script: world,
+        ...sessionWorldOptions(session, script, world),
+      }).sim.matchRules();
+    expect(rulesOf({ ...SESSION, duel: true })).toEqual({
+      participants: [0, 1],
+      victory: 'goals',
+      lastStanding: true,
+    });
+    expect(rulesOf(SESSION).participants).toEqual([0, 2, 3]);
   });
 
   it('starts a counter at what was picked of the map’s options', () => {

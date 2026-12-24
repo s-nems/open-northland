@@ -32,7 +32,7 @@ describe('persisted session metadata', () => {
       { ...descriptor, initialSave: { tick: 10, fingerprint: 'a'.repeat(64) } },
       roster,
     );
-    expect(metadata).toEqual({ version: 16, descriptor, roster });
+    expect(metadata).toEqual({ version: 17, descriptor, roster });
     const parsed = parseSavedSessionMetadata({
       ...metadata,
       token: 'secret',
@@ -42,6 +42,15 @@ describe('persisted session metadata', () => {
     expect(parsed).toEqual(metadata);
     expect(JSON.stringify(parsed)).not.toContain('secret');
     expect(parsed?.descriptor).not.toBe(descriptor);
+  });
+  it('records a duel, and leaves the flag out once one of its players has left', () => {
+    const [ania] = descriptor.seats;
+    if (ania === undefined) throw new Error('the descriptor has no seat');
+    const bartek = { player: 1, mode: 'human' as const, color: 1 };
+    const duel: GameSession = { ...descriptor, seats: [ania, bartek], duel: true };
+    expect(createSavedSessionMetadata(duel, roster).descriptor).toEqual(duel);
+    const left: GameSession = { ...duel, seats: [ania, { ...bartek, mode: 'idle' }] };
+    expect(createSavedSessionMetadata(left, roster).descriptor).not.toHaveProperty('duel');
   });
   it('reads absent metadata as null and refuses malformed, inconsistent or other-version metadata', () => {
     expect(parseSavedSessionMetadata(null)).toBeNull();

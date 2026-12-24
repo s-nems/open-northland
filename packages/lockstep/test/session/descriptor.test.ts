@@ -103,6 +103,19 @@ describe('game session descriptor', () => {
     ).toThrow(/difficulty/);
   });
 
+  it('carries a duel of exactly two human seats and refuses any other', () => {
+    const human = (player: number) => ({ player, mode: 'human' as const, color: player });
+    const guard = { player: 2, mode: 'map-ai' as const, color: 2 };
+    const duel = session({ seats: [human(0), human(1), guard], duel: true });
+    expect(roundTrip(duel)).toEqual(duel);
+    expect(roundTrip(session())).not.toHaveProperty('duel');
+    expect(() => parseGameSession({ ...duel, duel: false })).toThrow(/duel/);
+    expect(() => parseGameSession({ ...duel, seats: [human(0), guard] })).toThrow(/two human seats/);
+    expect(() => parseGameSession({ ...duel, seats: [human(0), human(1), human(2)] })).toThrow(
+      /two human seats/,
+    );
+  });
+
   it('refuses a payload that would assemble a different world', () => {
     expect(() => parseGameSession(session({ seed: 1.5 }))).toThrow(/seed/);
     expect(() => parseGameSession(session({ speed: 0 }))).toThrow(/speed/);

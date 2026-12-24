@@ -3,7 +3,8 @@ import { type CustomSessionRules, parseCustomRules, STANDARD_CUSTOM_RULES } from
 import { type InitialSaveIdentity, parseInitialSaveIdentity } from './initial-save.js';
 import { type MapOptionChoices, parseMapOptionChoices } from './map-options.js';
 
-const { COMPUTER_DIFFICULTIES, isValidPlayer, isFogMode, MAX_STORAGE_CAPACITY_FACTOR } = components;
+const { COMPUTER_DIFFICULTIES, DUEL_SEATS, isValidPlayer, isFogMode, MAX_STORAGE_CAPACITY_FACTOR } =
+  components;
 
 /** How hard a computer seat plays; the sim's own difficulty ids. */
 export type ComputerDifficulty = (typeof COMPUTER_DIFFICULTIES)[number];
@@ -145,6 +146,9 @@ export interface GameSession {
   readonly options?: MapOptionChoices;
   /** Wall-clock multiplier the session starts at. */
   readonly speed: number;
+  /** The match is a duel of the session's two human seats ({@link isDuelRoster}): it counts them alone,
+   *  and the first verdict of either decides both. */
+  readonly duel?: true;
 }
 
 /** The seat a session falls back to: the one a spectator still needs for fog perspective and placement
@@ -170,6 +174,11 @@ export function machineSeatsOf(session: GameSession): number[] {
 /** Every seat a person plays, on whichever client. */
 export function humanSeatsOf(session: GameSession): number[] {
   return seatsInMode(session, 'human');
+}
+
+/** Whether `seats` can play a duel: exactly two of them are people's. */
+export function isDuelRoster(seats: readonly SessionSeat[]): boolean {
+  return seats.filter((seat) => seat.mode === 'human').length === DUEL_SEATS;
 }
 
 /** Seats a fresh world leaves empty of their authored placements. */
@@ -211,7 +220,14 @@ export function parseGameSession(value: unknown): GameSession {
     speed: positive(raw.speed, 'speed'),
     ...(raw.initialSave === undefined ? {} : { initialSave: parseInitialSaveIdentity(raw.initialSave) }),
     ...(raw.kickedSeatMode === undefined ? {} : { kickedSeatMode: parseKickedSeatMode(raw.kickedSeatMode) }),
+    ...(raw.duel === undefined ? {} : { duel: parseDuel(raw.duel, seats) }),
   };
+}
+
+function parseDuel(value: unknown, seats: readonly SessionSeat[]): true {
+  if (value !== true) throw new Error('session.duel must be true or absent');
+  if (!isDuelRoster(seats)) throw new Error('session.duel needs exactly two human seats');
+  return true;
 }
 
 function parseWorld(value: unknown): SessionWorld {

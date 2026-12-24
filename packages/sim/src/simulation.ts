@@ -26,6 +26,7 @@ import {
   defaultAssistantCounters,
   diplomacyLocked,
   diplomacyStance,
+  duelWinner,
   type FogMode,
   fogMode,
   GOODS_FLOWS,
@@ -844,6 +845,11 @@ export class Simulation {
   /** `player`'s standing in the match the MatchSystem drives; `undecided` for a non-participant too. */
   matchOutcome(player: number): MatchOutcome {
     return matchOutcome(this.world, player);
+  }
+
+  /** The seat that won a duel; null before its end, in any other match, and where neither seat won it. */
+  duelWinner(): number | null {
+    return duelWinner(this.world);
   }
 
   /** Whether every order of `seat` is refused, as a defeated seat's are. */

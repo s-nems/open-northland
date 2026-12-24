@@ -26,6 +26,7 @@ import {
 import { playerTribe } from '../map/roster.js';
 import { grantStartingPapers } from '../map/starting-papers.js';
 import { resolveAiControlPolicy } from '../match/ai-control-policy.js';
+import { multiplayerMatchGoals } from '../match/participants.js';
 import type { SeatTribeRemap } from '../match/seat-tribes.js';
 import { applySessionRuleOverrides, depositYieldOf, type SimSessionRules } from '../match/session-rules.js';
 import {
@@ -90,6 +91,8 @@ export interface MapWorldOptions extends SimSessionRules {
   readonly assistantSeats: readonly number[];
   /** Override the authored participant roster; an empty list runs no match. */
   readonly matchParticipants?: readonly number[];
+  /** The two seats a duel counts, whomever else the roster or the map puts in the match. */
+  readonly duelSeats?: readonly number[];
   /** The map script's authored `specialItems` rows, the papers each player starts with. */
   readonly specialItems?: readonly MapSpecialItem[];
   /** What the map's script contributes: the authored `diplomacy` rows (a roster pair they leave unset
@@ -303,18 +306,23 @@ function applySessionRules(sim: Simulation, options: MapWorldOptions): void {
     options.matchParticipants ?? (scripted ? options.script?.participants : undefined)
   )?.filter((seat) => !options.absentSeats?.includes(seat));
   if (participants !== undefined) {
-    const script = options.script;
-    const goals =
+    const { script, duelSeats } = options;
+    const table =
       script?.victory === 'goals' ? (scripted ? script.goals : script.scriptlessGoals) : undefined;
+    const goals = table ?? (duelSeats === undefined ? undefined : SCRIPT_VERDICT_GOALS);
     const victory = goals !== undefined ? 'goals' : scripted ? (script?.victory ?? 'script') : 'elimination';
     sim.enqueueSetup({
       kind: 'setMatchParticipants',
       players: participants,
       victory,
       ...(victory === 'goals' && goals !== undefined ? { goals, goalSeats: immortalSeats(options) } : {}),
+      ...(duelSeats === undefined ? {} : { duel: duelSeats }),
     });
   }
 }
+
+/** The table a duel plays by on a map without one: what the map's script says of a seat. */
+const SCRIPT_VERDICT_GOALS = multiplayerMatchGoals([], { won: true, failed: true });
 
 /** The lobby peace from the match start; no rule, or no seat left to bind, enqueues nothing. */
 function openPeace(sim: Simulation, options: MapWorldOptions): void {

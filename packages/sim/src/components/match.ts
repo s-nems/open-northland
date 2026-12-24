@@ -60,6 +60,9 @@ export type MatchVictory = 'script' | 'elimination' | 'goals';
  *  the nineteen a map authors plus the few the app adds. */
 export const MAX_MATCH_GOALS = 32;
 
+/** How many seats play a duel. */
+export const DUEL_SEATS = 2;
+
 interface MatchGoalTable {
   /** The seats the table checks: the participants and the seats on the map that cannot die, which
    *  only a row can decide. */
@@ -75,6 +78,9 @@ interface MatchGoalTable {
   decided: number[];
   /** Seats of `lost` whose world the check after their verdict took off the map. */
   tornDown: number;
+  /** The two seats of a duel, which alone the match counts: the first verdict of either decides both.
+   *  Absent in every other match. */
+  duel?: number | undefined;
 }
 
 /** The goal table a multiplayer map plays by and the verdicts it reached. */
@@ -148,6 +154,17 @@ export function deadPlayerBits(world: World): number {
   return matchRules.read(world).dead;
 }
 
+/** The two seats of a duel, 0 in any other match. */
+function duelBits(world: World): number {
+  const table = matchGoals.read(world);
+  return table.enabled ? (table.duel ?? 0) : 0;
+}
+
+/** The seats whose verdicts end the match: a duel's two, else every participant. */
+export function countedSeatBits(world: World): number {
+  return duelBits(world) || matchParticipantBits(world);
+}
+
 /** The skirmish rule's winners; a non-zero set is a decided match, and a script's verdicts are not
  *  part of it because the death check keeps running after a scripted win (reading). */
 export function wonPlayerBits(world: World): number {
@@ -175,7 +192,8 @@ export function matchEnded(world: World): boolean {
   const rules = matchRules.read(world);
   if (goalsMatchVictory(world)) {
     const goals = matchGoals.read(world);
-    return rules.participants !== 0 && ((goals.won | goals.lost) & rules.participants) === rules.participants;
+    const counted = countedSeatBits(world);
+    return counted !== 0 && ((goals.won | goals.lost) & counted) === counted;
   }
   return (
     rules.participants !== 0 &&
@@ -199,19 +217,34 @@ export function matchOutcome(world: World, player: number): MatchOutcome {
   return 'undecided';
 }
 
+/** The seat that won a duel; null before its end, in any other match, and where neither seat won it: an
+ *  ended duel without a winner lost both its seats on one check. */
+export function duelWinner(world: World): number | null {
+  return playersOfBits(matchGoals.read(world).won & duelBits(world))[0] ?? null;
+}
+
+/** The valid slots of `players` as a bitmask. An imported log carries untyped payloads. */
+function bitsOfPlayers(players: readonly number[]): number {
+  let bits = 0;
+  if (Array.isArray(players)) for (const p of players) if (isValidPlayer(p)) bits |= playerBit(p);
+  return bits;
+}
+
 /** Replace the participant set with the valid slots of `players`; a seat dropped from the set also loses
  *  its dead or won mark. Goals mode plays by `goals`, copied, with no verdict reached yet, over the
- *  participants and `goalSeats`. */
+ *  participants and `goalSeats`, and counts the `duel` seats alone where there are any: they take part,
+ *  and so may die, whatever `players` says. */
 export function setMatchParticipants(
   world: World,
   players: readonly number[],
   victory: MatchVictory = 'elimination',
   goals: readonly MatchGoal[] = [],
   goalSeats: readonly number[] = [],
+  duel: readonly number[] = [],
 ): void {
   if (!Array.isArray(players)) return; // an imported log carries untyped payloads
-  let bits = 0;
-  for (const p of players) if (isValidPlayer(p)) bits |= playerBit(p);
+  const duelists = victory === 'goals' ? bitsOfPlayers(duel) : 0;
+  const bits = bitsOfPlayers(players) | duelists;
   matchRules.write(world, (rules) => {
     rules.participants = bits;
     rules.dead &= bits;
@@ -227,17 +260,16 @@ export function setMatchParticipants(
   }
   if (victory === 'goals') {
     const rows = Array.isArray(goals) ? goals : [];
-    let seats = bits;
-    for (const p of Array.isArray(goalSeats) ? goalSeats : []) if (isValidPlayer(p)) seats |= playerBit(p);
     matchGoals.write(world, (table) => {
       table.enabled = true;
-      table.seats = seats;
+      table.seats = bits | bitsOfPlayers(goalSeats);
       table.goals = rows.map(copyGoal);
       table.raised = rows.map(() => 0);
       table.won = 0;
       table.lost = 0;
       table.decided = [];
       table.tornDown = 0;
+      table.duel = duelists === 0 ? undefined : duelists;
     });
   } else if (goalsMatchVictory(world)) {
     matchGoals.write(world, (table) => {
@@ -262,8 +294,7 @@ function copyGoal(goal: MatchGoal): MatchGoal {
 /** Record the seats nobody plays, replacing any earlier set; an invalid slot is dropped. */
 export function setUnplayedSeats(world: World, players: readonly number[]): void {
   if (!Array.isArray(players)) return; // an imported log carries untyped payloads
-  let bits = 0;
-  for (const p of players) if (isValidPlayer(p)) bits |= playerBit(p);
+  const bits = bitsOfPlayers(players);
   if (unplayedSeats.read(world).players === bits) return;
   unplayedSeats.write(world, (seats) => {
     seats.players = bits;
@@ -354,15 +385,18 @@ export interface MatchRank {
  * The goal table's ranking: the winners in the order they won, then the losers from the last to lose to
  * the first. Original behavior (read from the owned copy): wins and losses are numbered on separate
  * counters, and the ranking sorts winners by theirs and losers by theirs reversed. Empty under any
- * other rule.
+ * other rule. A duel ranks its two seats alone.
  */
 export function matchRanking(world: World): readonly MatchRank[] {
   const table = matchGoals.read(world);
   if (!table.enabled) return [];
   const won = (player: number): boolean => (table.won & playerBit(player)) !== 0;
+  const duel = duelBits(world);
+  const decided =
+    duel === 0 ? table.decided : table.decided.filter((player) => (duel & playerBit(player)) !== 0);
   return [
-    ...table.decided.filter(won).map((player) => ({ player, outcome: 'victory' as const })),
-    ...table.decided
+    ...decided.filter(won).map((player) => ({ player, outcome: 'victory' as const })),
+    ...decided
       .filter((player) => !won(player))
       .reverse()
       .map((player) => ({ player, outcome: 'defeat' as const })),
@@ -370,10 +404,11 @@ export function matchRanking(world: World): readonly MatchRank[] {
 }
 
 export interface MatchRulesView {
+  /** The seats the match counts: in a duel its two alone. */
   readonly participants: readonly number[];
   readonly victory: MatchVictory;
-  /** Whether the seats left standing win once every rival is out: the skirmish rule, or a goal
-   *  table's `lastStanding` row. */
+  /** Whether the seats left standing win once every rival is out: the skirmish rule, a goal table's
+   *  `lastStanding` row, or a duel. */
   readonly lastStanding: boolean;
 }
 
@@ -381,10 +416,11 @@ export function matchRulesView(world: World): MatchRulesView {
   const goals = goalsMatchVictory(world);
   const victory: MatchVictory = goals ? 'goals' : scriptedMatchVictory(world) ? 'script' : 'elimination';
   return {
-    participants: playersOfBits(matchParticipantBits(world)),
+    participants: playersOfBits(countedSeatBits(world)),
     victory,
     lastStanding:
       victory === 'elimination' ||
+      duelBits(world) !== 0 ||
       (goals && matchGoals.read(world).goals.some((goal) => goal.kind === 'lastStanding')),
   };
 }

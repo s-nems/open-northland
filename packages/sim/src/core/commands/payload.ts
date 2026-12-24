@@ -22,7 +22,7 @@ import {
   type CustomRuleNumber,
 } from '../../components/custom-rules.js';
 import { MISC_EQUIP_SLOTS } from '../../components/equipment.js';
-import { MAX_MATCH_GOALS, type MatchGoal } from '../../components/match.js';
+import { DUEL_SEATS, MAX_MATCH_GOALS, type MatchGoal } from '../../components/match.js';
 import {
   SCRIPTED_LOOK_MAX_RECIPES,
   SCRIPTED_LOOK_RECIPE_MAX_CHARS,
@@ -516,6 +516,7 @@ const COMMAND_PAYLOAD: { readonly [K in Command['kind']]: PayloadSpec<Extract<Co
       victory: { oneOf: ['script', 'elimination', 'goals'] },
       goals: { arrayOf: { variants: MATCH_GOAL_PAYLOAD }, maxLength: MAX_MATCH_GOALS },
       goalSeats: { arrayOf: 'integer', maxLength: MAX_PLAYERS },
+      duel: { arrayOf: 'integer', maxLength: DUEL_SEATS },
     },
   },
   setUnplayedSeats: { required: { players: { arrayOf: 'integer', maxLength: MAX_PLAYERS } } },
