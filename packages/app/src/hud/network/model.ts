@@ -149,5 +149,8 @@ export interface NetPanelActions {
 /** What the network panel, its status line and the chat log read. The model is the same object while
  *  nothing in it changed, so a reader compares identities; null until the relay's HUD is up. */
 export interface NetPanelSource extends NetPanelActions {
+  /** A ranked room: its rules say how long it waits for a player and how the clock runs, so nobody votes
+   *  or picks the pace, and it says on its own what it waits for. */
+  readonly ranked?: boolean;
   model(): NetPanelModel | null;
 }

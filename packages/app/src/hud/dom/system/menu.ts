@@ -5,7 +5,7 @@ import type { MenuSettings } from '@open-northland/client-shell/settings/store';
 import { createSystemModal } from '@open-northland/client-shell/system/modal';
 import { createSystemSettings } from '@open-northland/client-shell/system/settings';
 import { messages } from '@open-northland/i18n';
-import { createSystemConfirm } from '@open-northland/ui/confirm';
+import { createSystemConfirm, type SystemConfirmCopy } from '@open-northland/ui/confirm';
 import { GLYPH } from '@open-northland/ui/icons';
 import { attachTipLayer } from '@open-northland/ui/parts/tip-layer';
 import { createTooltip } from '@open-northland/ui/parts/tooltip';
@@ -44,6 +44,10 @@ export interface SystemMenuDeps {
   readonly hud: Pick<HudPlane, 'element' | 'currentScale'>;
   readonly setCameraSuspended: (suspended: boolean) => void;
   readonly canLoad?: boolean;
+  /** False for a session no save may leave; the menu then offers neither page. */
+  readonly canSave?: boolean;
+  /** A session whose way out has its own cost, in place of the plain one. */
+  readonly wayOut?: WayOut;
   readonly pauseStopsClock?: boolean;
   readonly onNetwork?: () => void;
   /** Giving a shared match up, offered beside leaving while the seat may still do so. */
@@ -52,6 +56,14 @@ export interface SystemMenuDeps {
   readonly onSettingsLeft?: (opened: MenuSettings, closed: MenuSettings) => void;
   /** The rules the match plays by, read-only; absent for a world no lobby set up, such as a scene. */
   readonly rules?: RulesReadout;
+}
+
+export interface WayOut {
+  /** Read each time the menu opens. */
+  readonly label: () => string;
+  /** What leaving now comes to; null when it costs nothing. */
+  readonly ask: () => SystemConfirmCopy | null;
+  readonly go: () => void;
 }
 
 /** Owns the menu's pause and keyboard across its root and its settings, save and load pages. */
@@ -193,7 +205,22 @@ export function createSystemMenu(deps: SystemMenuDeps): SystemMenu {
     return entry;
   };
   const rules = rulesPanel === null || deps.rules === undefined ? null : rulesEntry(rulesPanel, deps.rules);
+  /** Asked again when the cost moved while the question stood, so nobody agrees to another one. */
+  const takeWayOut = async ({ ask, go }: WayOut): Promise<void> => {
+    for (let question = ask(); question !== null; ) {
+      if (!(await confirm.open(question)) || scope.signal.aborted) return;
+      const now = ask();
+      if (now?.message === question.message) break;
+      question = now;
+    }
+    hide();
+    go();
+  };
   const quit = button(text.leaveGame, GLYPH.exit, () => {
+    if (deps.wayOut !== undefined) {
+      void takeWayOut(deps.wayOut);
+      return;
+    }
     void confirm
       .open({
         title: text.leaveGame,
@@ -248,7 +275,7 @@ export function createSystemMenu(deps: SystemMenuDeps): SystemMenu {
         });
   const saves = document.createElement('div');
   saves.className = 'on-system-menu__saves';
-  saves.append(save);
+  if (deps.canSave !== false) saves.append(save);
   if (deps.canLoad !== false) saves.append(load);
   const support = document.createElement('details');
   support.className = 'on-system-menu__support';
@@ -260,7 +287,12 @@ export function createSystemMenu(deps: SystemMenuDeps): SystemMenu {
     button(copy.downloadDiagnostics, GLYPH.scroll, () => void downloadDiagnosticsBundle()),
   );
   if (isTraceRecording()) support.append(button(copy.downloadTrace, GLYPH.scroll, downloadTraceFile));
-  frame.body.append(resume, saves, settings, ...(rules === null ? [] : [rules]));
+  frame.body.append(
+    resume,
+    ...(saves.childElementCount === 0 ? [] : [saves]),
+    settings,
+    ...(rules === null ? [] : [rules]),
+  );
   const onNetwork = deps.onNetwork;
   if (onNetwork !== undefined)
     frame.body.append(
@@ -288,6 +320,8 @@ export function createSystemMenu(deps: SystemMenuDeps): SystemMenu {
     deps.saveLoad.forcePause();
     deps.setCameraSuspended(true);
     if (surrender !== null) surrender.hidden = giveUp?.available() !== true;
+    const quitName = quit.querySelector('span');
+    if (deps.wayOut !== undefined && quitName !== null) quitName.textContent = deps.wayOut.label();
     returnFocus = null;
     showMenu();
   };
@@ -299,7 +333,7 @@ export function createSystemMenu(deps: SystemMenuDeps): SystemMenu {
     },
     close: hide,
     openPage(page, closed): void {
-      if (page === 'load' && deps.canLoad === false) return;
+      if ((page === 'load' ? deps.canLoad : deps.canSave) === false) return;
       if (!modal.isOpen()) show();
       if (closed !== undefined) onClosed = closed;
       showPanel(page === 'save' ? savePanel : loadPanel, page === 'save' ? save : load);

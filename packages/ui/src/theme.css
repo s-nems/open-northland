@@ -1,5 +1,6 @@
-/* Shared palette for the game HUD, the menu and the bug report dialog; type tokens live in fonts.css. */
-:where(.on-hud, .main-menu, .on-report) {
+/* Shared palette for the game HUD, the menu, a ranked match's start card and the bug report dialog; type tokens
+   live in fonts.css. */
+:where(.on-hud, .main-menu, .on-ranked-start, .on-report) {
   --deep: #182521;
   --fill: #273832;
   --text: #f0e6cf;

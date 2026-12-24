@@ -52,6 +52,8 @@ export interface HudSystemBarDeps {
   readonly summary: HudSummaryDeps;
   readonly onPauseToggle: () => void;
   readonly onSpeed: (running: RunningGameSpeed) => void;
+  /** The one speed the session ever runs at: it stands alone beside the pause and takes no press. */
+  readonly fixedSpeed?: { readonly running: RunningGameSpeed; readonly title: string } | undefined;
   /** Adds the ×5..×60 and unlimited segments after ×3. */
   readonly devSpeeds?: boolean;
   /** The watch's progress cell: the playback's tick against the recording's last, shown where the
@@ -71,6 +73,8 @@ export interface HudSystemBar {
   setSpeed(control: GameSpeedControl): void;
   /** Null restores the plain look. While `held`, a click on the bar does nothing. */
   setLook(look: SpeedBarLook | null): void;
+  /** What the pause button says of itself, beside its name; null for nothing. */
+  setPauseNote(note: string | null): void;
   /** Show the tick's figures and clock, and the countdown to `peaceHoldsUntil` (null hides it); the same
    *  model twice costs nothing. */
   update(model: HudModel, peaceHoldsUntil: number | null): void;
@@ -160,6 +164,8 @@ export function createHudSystemBar(plane: HTMLElement, deps: HudSystemBarDeps): 
   for (const spec of [...GAME_SPEED_STATES, ...(deps.devSpeeds === true ? DEV_GAME_SPEED_STATES : [])]) {
     if (!isRunning(spec.state)) continue;
     const state = spec.state;
+    const { fixedSpeed } = deps;
+    if (fixedSpeed !== undefined && fixedSpeed.running !== state) continue;
     const unlimited = spec.tickMultiplier === UNLIMITED_GAME_SPEED;
     const label = unlimited ? copy.speedUnlimited : formatMessage(copy.speed, { factor: spec.factor });
     const button = segment(label, () => deps.onSpeed(state));
@@ -167,6 +173,10 @@ export function createHudSystemBar(plane: HTMLElement, deps: HudSystemBarDeps): 
       button.innerHTML = GLYPH.infinity;
       setTitle(button, label);
     } else button.textContent = `×${spec.factor}`;
+    if (fixedSpeed !== undefined) {
+      button.disabled = true;
+      setTitle(button, fixedSpeed.title);
+    }
     running.set(state, button);
   }
 
@@ -231,6 +241,10 @@ export function createHudSystemBar(plane: HTMLElement, deps: HudSystemBarDeps): 
       if (sameSpeedBarLook(look, next)) return;
       look = next;
       showSpeed();
+    },
+    setPauseNote: (note) => {
+      setTitle(pause, note ?? '');
+      setAttribute(pause, 'aria-label', note === null ? copy.pause : `${copy.pause}. ${note}`);
     },
     update: (model, peaceHoldsUntil) => {
       picker?.refresh();

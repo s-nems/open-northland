@@ -77,6 +77,9 @@ export interface ToolPanelInputDeps {
    *  the mouse cancel is original behavior). */
   readonly cue: (cue: UiCue) => void;
   readonly deferToOverlay?: (clientX: number, clientY: number) => boolean;
+  /** Whether the session takes no orders for now, having told the player: a held tool then keeps its place
+   *  and does nothing. */
+  readonly refusesOrder?: (() => boolean) | undefined;
   /** Whether the platform reports Ctrl with the left button as the right button, as macOS does;
    *  detected from the browser when omitted. */
   readonly ctrlClickIsRightButton?: boolean;
@@ -159,6 +162,10 @@ export function createToolPanelInput(deps: ToolPanelInputDeps): ToolPanelInput {
     // A higher overlay covers this point, so its own handler takes the press instead.
     if (deps.deferToOverlay?.(e.clientX, e.clientY) === true) return;
 
+    if (anyHeld() && deps.refusesOrder?.() === true) {
+      e.stopImmediatePropagation();
+      return;
+    }
     if (held.some((mode) => mode.handleClick(e.clientX, e.clientY, { keep: e.ctrlKey || e.metaKey }))) {
       e.stopImmediatePropagation();
     }

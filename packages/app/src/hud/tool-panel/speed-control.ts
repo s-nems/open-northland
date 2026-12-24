@@ -9,6 +9,9 @@ import {
   toggleGameSpeedPause,
 } from './game-speed.js';
 
+/** What a press asks of the clock. */
+export type SpeedChange = 'pause' | 'resume' | 'speed';
+
 export interface SpeedControlDeps {
   /** A change made here, pushed to the session clock. */
   readonly onSpeedChange: (spec: GameSpeedStateSpec, cause: GameSpeedChangeCause) => void;
@@ -17,13 +20,15 @@ export interface SpeedControlDeps {
   /** True while a window holds the game paused under it (the mission book, the system menu, the
    *  verdict): a press then waits, since resuming the clock would run the game behind it. */
   readonly held?: () => boolean;
+  /** Whether the session's rules turn a change down, having told the player why. */
+  readonly refuses?: ((change: SpeedChange) => boolean) | undefined;
   /** Whether the session clock stands, whoever stopped it: a hold, a sub-mission, the player. */
   readonly clockPaused?: () => boolean;
 }
 
 /** The game-speed control behind the system bar's segments and the pause hotkey. */
 export interface SpeedControl {
-  /** False when a hold refused the press. */
+  /** False when a hold or the session's rules refused the press. */
   togglePause(): boolean;
   /** Pick a running speed; a pick while paused resumes at it. False when a hold refused the press. */
   setRunning(running: RunningGameSpeed): boolean;
@@ -61,13 +66,14 @@ export function createSpeedControl(deps: SpeedControlDeps): SpeedControl {
     // hands the clock its multiplier.
     const cause: GameSpeedChangeCause =
       current().paused && control.running === running ? 'pause-toggle' : 'cycle';
+    if (deps.refuses?.(cause === 'cycle' ? 'speed' : 'resume') === true) return false;
     apply({ running, paused: false }, cause);
     return true;
   };
   return {
     // Toggled from what the bar shows, so a pause the clock took by itself ends with one press.
     togglePause: () => {
-      if (held()) return false;
+      if (held() || deps.refuses?.(current().paused ? 'resume' : 'pause') === true) return false;
       apply(toggleGameSpeedPause(current()), 'pause-toggle');
       return true;
     },

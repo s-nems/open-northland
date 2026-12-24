@@ -12,8 +12,18 @@ export interface LinkLostScreenDeps {
   readonly setCameraSuspended: (suspended: boolean) => void;
   /** The one thing the screen lets the player do: leave the game. */
   readonly onLeave: () => void;
+  /** What the others may do once they waited long enough; absent, they vote this client out. */
+  readonly wait?: (() => LinkLostWait) | undefined;
   /** Wall milliseconds on the clock the loss's `waitedSinceMs` is on; default `performance.now`. */
   readonly now?: () => number;
+}
+
+/** How long the room waits for this client, and what follows. */
+export interface LinkLostWait {
+  readonly waitMs: number;
+  /** Said while the wait runs, and once it is over. */
+  readonly running: string;
+  readonly over: string;
 }
 
 export interface LinkLostScreen {
@@ -25,9 +35,9 @@ export interface LinkLostScreen {
   dispose(): void;
 }
 
-/** Whole seconds until the others may vote this client out, 0 once they may. */
-function voteOpensInSeconds(loss: Extract<NetLinkLoss, { kind: 'dropped' }>, nowMs: number): number {
-  return Math.ceil(Math.max(0, KICK_COUNTDOWN_MS - (nowMs - loss.waitedSinceMs)) / MS_PER_SECOND);
+/** Whole seconds left of the room's wait, 0 once it is over. */
+function secondsLeft(loss: Extract<NetLinkLoss, { kind: 'dropped' }>, waitMs: number, nowMs: number): number {
+  return Math.ceil(Math.max(0, waitMs - (nowMs - loss.waitedSinceMs)) / MS_PER_SECOND);
 }
 
 /** What a relayed game shows the player whose own link is lost: the pause wash, one window saying so
@@ -125,8 +135,10 @@ export function createLinkLostScreen(deps: LinkLostScreenDeps): LinkLostScreen {
     inert.clear();
     if (previousFocus instanceof HTMLElement && previousFocus.isConnected) previousFocus.focus();
   };
+  const vote = { waitMs: KICK_COUNTDOWN_MS, running: copy.voteOpensIn, over: copy.voteOpen };
   const write = (loss: NetLinkLoss): void => {
-    const seconds = loss.kind === 'dropped' ? voteOpensInSeconds(loss, now()) : 0;
+    const wait = deps.wait?.() ?? vote;
+    const seconds = loss.kind === 'dropped' ? secondsLeft(loss, wait.waitMs, now()) : 0;
     const text = loss.kind === 'closed' ? loss.reason : '';
     if (shown !== null && shown.kind === loss.kind && shown.seconds === seconds && shown.text === text)
       return;
@@ -140,7 +152,7 @@ export function createLinkLostScreen(deps: LinkLostScreenDeps): LinkLostScreen {
     message.textContent = copy.dropped;
     countdown.hidden = false;
     countdown.textContent = formatMessage(copy.seconds, { seconds });
-    hint.textContent = seconds > 0 ? copy.voteOpensIn : copy.voteOpen;
+    hint.textContent = seconds > 0 ? wait.running : wait.over;
   };
 
   return {

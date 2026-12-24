@@ -65,6 +65,25 @@ describe('speed control', () => {
     return { clock, shown, control };
   }
 
+  it('leaves the clock alone when the session’s rules refuse the change', () => {
+    const clock = testClock(1);
+    const refused: string[] = [];
+    const control = createSpeedControl({
+      onSpeedChange: (spec, cause) => applyGameSpeed(clock, spec, cause),
+      onShow: () => undefined,
+      refuses: (change) => {
+        refused.push(change);
+        return change !== 'resume';
+      },
+      clockPaused: () => clock.paused,
+    });
+    expect([control.togglePause(), control.cycleRunning()]).toEqual([false, false]);
+    expect(clock.state).toEqual({ paused: false, speed: 1 });
+    clock.setPaused(true);
+    expect([control.togglePause(), clock.paused]).toEqual([true, false]);
+    expect(refused).toEqual(['pause', 'speed', 'resume']);
+  });
+
   it('lights the pause while the clock stands, and shows the choice again once it runs', () => {
     const { clock, shown, control } = mount(1);
     control.refresh();

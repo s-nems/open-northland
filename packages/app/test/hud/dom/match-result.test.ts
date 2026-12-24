@@ -10,6 +10,7 @@ import {
   type MatchSummarySource,
 } from '../../../src/hud/dom/match-result.js';
 import { createLinkLostScreen } from '../../../src/hud/dom/network/link-lost-screen.js';
+import type { RankedResultSource } from '../../../src/hud/dom/ranked/result.js';
 
 const overlays: MatchResultOverlay[] = [];
 afterEach(() => {
@@ -29,6 +30,8 @@ function setup(
     holdsSeat,
     recordReplay,
     summary,
+    ranked,
+    worldBehind,
   }: {
     onLoad?: (back: () => void) => void;
     playAgain?: () => void;
@@ -38,6 +41,8 @@ function setup(
     holdsSeat?: () => boolean;
     recordReplay?: () => Promise<'saved' | 'failed'>;
     summary?: MatchSummarySource;
+    ranked?: RankedResultSource;
+    worldBehind?: boolean;
   } = {},
 ) {
   vi.stubGlobal(
@@ -72,6 +77,8 @@ function setup(
     ...(holdsSeat !== undefined ? { holdsSeat } : {}),
     ...(recordReplay !== undefined ? { recordReplay } : {}),
     ...(summary !== undefined ? { summary } : {}),
+    ...(ranked !== undefined ? { ranked } : {}),
+    ...(worldBehind !== undefined ? { worldBehind } : {}),
   });
   overlays.push(overlay);
   const body = {
@@ -453,4 +460,68 @@ it('gives a spectator a look at the match as it stands, with a way back alone th
   expect(h.resume).toHaveBeenCalledTimes(1);
   expect(h.overlay.hasShown()).toBe(false);
   expect(recordReplay).not.toHaveBeenCalled();
+});
+
+/** A ranked part whose verdict the relay may still change. */
+function rankedPart() {
+  const told = { title: 'Won' };
+  const element = document.createElement('div');
+  const rematch = document.createElement('button');
+  const ranked: RankedResultSource = {
+    open: () => ({
+      element,
+      actions: [rematch],
+      title: () => told.title,
+      outcome: () => 'victory',
+      refresh: () => undefined,
+      dispose: () => undefined,
+    }),
+  };
+  return { told, element, rematch, ranked };
+}
+const statistics: MatchSummarySource = () => {
+  const element = document.createElement('div');
+  element.className = 'test-summary';
+  return { caption: '', element, actions: [], withRanking: true, fit: () => 0, dispose: () => undefined };
+};
+const escapeKey = () => new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true });
+
+it('shows a ranked match’s part ahead of the statistics, named by what the relay says of it', () => {
+  const { told, element, rematch, ranked } = rankedPart();
+  const h = setup(true, () => [], { summary: statistics, ranked });
+  h.overlay.finish('victory');
+  const summary = document.querySelector<HTMLElement>('.test-summary');
+  expect([element.hidden, summary?.hidden, document.activeElement === rematch]).toEqual([false, true, true]);
+  const label = messages().rankedGame.result.statistics;
+  h.body
+    .buttons()
+    .find((button) => button.textContent === label)
+    ?.click();
+  expect([element.hidden, summary?.hidden]).toEqual([true, false]);
+  told.title = 'Being checked';
+  h.overlay.refresh();
+  expect(document.querySelector('.on-result__title')?.textContent).toBe('Being checked');
+});
+
+it('leaves the keys to a window opened over the result', () => {
+  const h = setup(true, () => [], { ranked: rankedPart().ranked });
+  h.overlay.finish('victory');
+  const profile = document.createElement('dialog');
+  profile.setAttribute('open', '');
+  document.body.append(profile);
+  const heard = vi.fn();
+  window.addEventListener('keydown', heard, { once: true });
+  profile.dispatchEvent(escapeKey());
+  expect([heard.mock.calls.length, h.overlay.isOpen()]).toEqual([1, true]);
+  profile.remove();
+  document.body.dispatchEvent(escapeKey());
+  expect(h.overlay.isOpen()).toBe(false);
+});
+
+it('stands until the player leaves where no world lies behind it', () => {
+  const h = setup(true, () => [], { ranked: rankedPart().ranked, worldBehind: false });
+  h.overlay.finish('undecided');
+  document.body.dispatchEvent(escapeKey());
+  expect(h.overlay.isOpen()).toBe(true);
+  expect(h.body.buttons().map((button) => button.textContent)).toEqual(['', messages().hud.returnToMenu]);
 });

@@ -70,6 +70,7 @@ function mount(
   escapeClaimed?: () => boolean,
   ctrlClickIsRightButton = false,
   escapeTakenAbove?: () => boolean,
+  refusesOrder?: () => boolean,
 ) {
   const canvas = new EventTarget() as unknown as HTMLCanvasElement;
   const cues: UiCue[] = [];
@@ -96,6 +97,7 @@ function mount(
     ...(keyboardOwned !== undefined ? { keyboardOwned } : {}),
     ...(escapeClaimed !== undefined ? { escapeClaimed } : {}),
     ...(escapeTakenAbove !== undefined ? { escapeTakenAbove } : {}),
+    refusesOrder,
     openMenu: () => {
       menuOpened++;
     },
@@ -148,6 +150,17 @@ describe('tool panel input clicks', () => {
     expect(cues).toEqual(['fail']);
     expect(held.isActive()).toBe(false);
     input.dispose();
+  });
+
+  it('keeps a held tool in hand, its press spent, while the session takes no orders', () => {
+    const { canvas, held, arm } = mount(undefined, undefined, false, undefined, () => true);
+    const behind = vi.fn();
+    canvas.addEventListener('mousedown', behind);
+    canvas.dispatchEvent(press(5, 5));
+    expect(behind).toHaveBeenCalledOnce();
+    arm();
+    canvas.dispatchEvent(press(5, 5));
+    expect([behind.mock.calls.length, held.active]).toEqual([1, true]);
   });
 
   it('calls a held mode off for a right press the game canvas never saw, and leaves any other press', () => {

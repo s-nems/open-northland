@@ -6,7 +6,7 @@ import { NO_RULE_OVERRIDES } from '@open-northland/lockstep';
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ReplayOffer } from '../../../../src/hud/dom/match-result.js';
-import { createSystemMenu, type SystemMenu } from '../../../../src/hud/dom/system/menu.js';
+import { createSystemMenu, type SystemMenu, type WayOut } from '../../../../src/hud/dom/system/menu.js';
 import { rulesReadout, rulesReadoutSource } from '../../../../src/hud/match-rules/model.js';
 import type { GameSettingsRuntime } from '../../../../src/view/runtime/game-settings.js';
 import type { SaveLoadSession } from '../../../../src/view/runtime/save-load/index.js';
@@ -41,6 +41,8 @@ afterEach(() => {
 function mount(
   opts: {
     canLoad?: boolean;
+    canSave?: boolean;
+    wayOut?: WayOut;
     paused?: boolean;
     onNetwork?: () => void;
     restart?: ReplayOffer;
@@ -269,6 +271,40 @@ describe('system menu navigation', () => {
     available = false;
     menu.toggle();
     expect(surrender.hidden).toBe(true);
+  });
+
+  it('leaves by the session’s own way out, asking again when its cost moved under the question', async () => {
+    let cost: string | null = 'free';
+    const go = vi.fn();
+    const ask = () =>
+      cost === null ? null : { title: 'Leave?', message: cost, cancel: 'Stay', confirm: 'Go' };
+    const { menu, onQuit } = mount({ wayOut: { label: () => 'Give up', ask, go } });
+    const answer = async (label: string) => {
+      button(label, document.querySelector('[role="alertdialog"]') ?? document).click();
+      await vi.waitFor(() => undefined);
+      await Promise.resolve();
+    };
+    menu.toggle();
+    button('Give up').click();
+    cost = 'a defeat';
+    await answer('Go');
+    expect(go).not.toHaveBeenCalled();
+    expect(document.querySelector('[role="alertdialog"]')?.textContent).toContain('a defeat');
+    await answer('Go');
+    expect([go.mock.calls.length, onQuit.mock.calls.length, menu.isOpen()]).toEqual([1, 0, false]);
+    cost = null;
+    menu.toggle();
+    button('Give up').click();
+    await Promise.resolve();
+    expect(go).toHaveBeenCalledTimes(2);
+  });
+
+  it('offers no save page, from the menu or its key, where nothing may be saved', () => {
+    const { menu } = mount({ canSave: false, canLoad: false });
+    menu.openPage('save');
+    expect(menu.isOpen()).toBe(false);
+    menu.toggle();
+    expect(document.querySelector('.on-system-menu')?.textContent).not.toContain(messages().hud.saveGame);
   });
 
   it('refuses loading in multiplayer and releases the menu before opening Network', () => {

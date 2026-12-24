@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   createLinkLostScreen,
   type LinkLostScreen,
+  type LinkLostWait,
 } from '../../../../src/hud/dom/network/link-lost-screen.js';
 import { KICK_COUNTDOWN_MS, type NetLinkLoss } from '../../../../src/hud/network/model.js';
 
@@ -30,7 +31,7 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-function mount() {
+function mount(wait?: () => LinkLostWait) {
   const game = document.createElement('div');
   const order = document.createElement('button');
   order.textContent = 'order';
@@ -45,6 +46,7 @@ function mount() {
     hud: { element: hud, currentScale: () => 1 },
     setCameraSuspended: (next) => suspended.push(next),
     onLeave,
+    wait,
     now: () => time.ms,
   });
   const dropped = (): Extract<NetLinkLoss, { kind: 'dropped' }> => ({
@@ -96,6 +98,20 @@ describe('the lost-connection screen', () => {
     document.body.append(dialog);
     screen.refresh(dropped());
     expect(dialog.hasAttribute('open')).toBe(false);
+  });
+
+  it('counts a room’s own wait down and says what follows it', () => {
+    const { dropped, text, time, screen } = mount(() => ({
+      waitMs: 2 * SECOND_MS,
+      running: 'before the win',
+      over: 'the win',
+    }));
+    const loss = dropped();
+    screen.refresh(loss);
+    expect(text('.on-link-lost__hint')).toBe('before the win');
+    time.ms += 2 * SECOND_MS;
+    screen.refresh(loss);
+    expect(text('.on-link-lost__hint')).toBe('the win');
   });
 
   it('lets no key reach the game and leaves on its one button', () => {

@@ -65,7 +65,7 @@ import { createNetworkWindow } from '../dom/network/window.js';
 import { createPlacementStrip } from '../dom/placement-strip.js';
 import type { ClientRect } from '../dom/portrait-hole.js';
 import { createResidentsWindow } from '../dom/residents-window.js';
-import { createHudSystemBar, type SpeedBarLook } from '../dom/system/bar.js';
+import { createHudSystemBar, type HudSystemBarDeps, type SpeedBarLook } from '../dom/system/bar.js';
 import type { CentralWindows } from '../dom/trade-window/window.js';
 import { createWallPiecePalette } from '../dom/wall-piece-palette.js';
 import { FigureFrames } from '../figures/figure-frames.js';
@@ -114,7 +114,7 @@ import {
 import { canBecomeOptions } from './residents/can-become.js';
 import { NO_RESIDENT_FILTERS } from './residents/rows.js';
 import type { ResidentsSeam } from './residents/seam.js';
-import { createSpeedControl } from './speed-control.js';
+import { createSpeedControl, type SpeedControlDeps } from './speed-control.js';
 import { type ClientPoint, createWallDemolishBrush } from './wall-demolish.js';
 import type { ToolWindow } from './window-shell.js';
 import { createToolWindows } from './windows.js';
@@ -232,6 +232,15 @@ export interface ToolPanelOptions extends PlacementSeams {
    *  row leaves its button disabled. */
   readonly palisadeTools: PalisadeTools;
   readonly onSpeedChange: (spec: GameSpeedStateSpec, cause: GameSpeedChangeCause) => void;
+  /** A session whose rules own the tempo: its one speed, and which changes they turn down. */
+  readonly clockRules?:
+    | {
+        readonly fixedSpeed: NonNullable<HudSystemBarDeps['fixedSpeed']>;
+        readonly refuses: NonNullable<SpeedControlDeps['refuses']>;
+      }
+    | undefined;
+  /** Whether the session takes no orders for now (`ToolPanelInputDeps.refusesOrder`). */
+  readonly refusesOrder?: (() => boolean) | undefined;
   /** The system bar's dev-only tempos (`HudSystemBarDeps.devSpeeds`). */
   readonly devSpeeds?: boolean;
   /** The watch's progress cell (`HudSystemBarDeps.replay`): the tick the playback stands at over
@@ -407,6 +416,8 @@ export interface ToolPanelController {
   /** How the speed segments read beside the control; while `held`, the pause and speed presses are
    *  refused, from the bar and the keys alike. */
   setSpeedLook(look: SpeedBarLook | null): void;
+  /** What the pause button says of itself (`HudSystemBar.setPauseNote`). */
+  setPauseNote(note: string | null): void;
   /** Re-read the beam's keys into its tips after the player rebinds them mid-game. */
   showKeys(): void;
   /** Open the network window alone, as the game menu and the net status line do; nothing outside a
@@ -868,6 +879,7 @@ export async function mountToolPanel(opts: ToolPanelOptions): Promise<ToolPanelC
       onSpeedChange: opts.onSpeedChange,
       onShow: (control) => systemBar.setSpeed(control),
       held: () => speedHeld || opts.pauseHeld?.() === true,
+      refuses: opts.clockRules?.refuses,
       ...(opts.clockPaused !== undefined ? { clockPaused: opts.clockPaused } : {}),
     });
     const systemBar = createHudSystemBar(plane, {
@@ -899,6 +911,7 @@ export async function mountToolPanel(opts: ToolPanelOptions): Promise<ToolPanelC
       onPauseToggle: () => ctx.cue(speed.togglePause() ? 'confirm' : 'fail'),
       onSpeed: (running) => ctx.cue(speed.setRunning(running) ? 'confirm' : 'fail'),
       ...(opts.devSpeeds !== undefined ? { devSpeeds: opts.devSpeeds } : {}),
+      fixedSpeed: opts.clockRules?.fixedSpeed,
       onMenu: () => {
         ctx.cue('confirm');
         opts.onSystemMenu?.();
@@ -977,6 +990,7 @@ export async function mountToolPanel(opts: ToolPanelOptions): Promise<ToolPanelC
     input = createToolPanelInput({
       canvas,
       held,
+      refusesOrder: opts.refusesOrder,
       bindings: opts.bindings,
       closeWindow,
       escapeTakenAbove: (event) => systemBar.takesEscape(event),
@@ -1157,6 +1171,7 @@ export async function mountToolPanel(opts: ToolPanelOptions): Promise<ToolPanelC
         speedHeld = look?.kind === 'held';
         systemBar.setLook(look);
       },
+      setPauseNote: (note) => systemBar.setPauseNote(note),
       showKeys: showNavKeys,
       openNetwork: () => showNetwork(true),
       closeNetwork: () => windows.byId.network.close(),

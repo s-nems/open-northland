@@ -233,7 +233,7 @@ export function createNetworkWindow(deps: NetworkWindowDeps): NetworkWindow {
   const linkSection = createSection();
   linkSection.update(copy.link);
   const link = element('dl', 'on-net-link');
-  link.append(responseLabel, responseControls);
+  if (deps.source.ranked !== true) link.append(responseLabel, responseControls);
   const linkValue = (caption: string, tip = ''): HTMLElement => {
     const term = element('dt', '');
     term.textContent = caption;

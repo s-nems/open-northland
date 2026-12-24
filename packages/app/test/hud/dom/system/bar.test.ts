@@ -35,6 +35,21 @@ function observerBar(matchSummary?: () => void) {
 }
 
 describe('the system bar', () => {
+  it('shows a session’s only speed beside the pause, which says what it has left', () => {
+    const pressed: string[] = [];
+    const bar = createHudSystemBar(document.body, {
+      ...barDeps(),
+      onSpeed: (running) => pressed.push(running),
+      fixedSpeed: { running: 'faster', title: 'always' },
+    });
+    onTestFinished(() => bar.dispose());
+    bar.setPauseNote('2 left');
+    const [pause, speed, ...others] = document.querySelectorAll<HTMLButtonElement>('.on-speed button');
+    speed?.click();
+    expect([speed?.textContent, others, pressed]).toEqual(['×3', [], []]);
+    expect(pause?.getAttribute('aria-label')).toContain('2 left');
+  });
+
   it('offers a spectator the match summary only when it is given one to open', () => {
     let opened = 0;
     observerBar(() => {
