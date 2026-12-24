@@ -11,9 +11,11 @@ import {
 import { describe, expect, it } from 'vitest';
 import { Judge } from '../../../../src/relay/ranked/judge/judge.js';
 import {
+  COPY_PATIENCE_MS,
   DESERTED_AFTER_MS,
   LONE_REPORT_MS,
   LOST_TOGETHER_MS,
+  REPLAY_ALLOWANCE_MS,
   WORLD_OWED_MS,
 } from '../../../../src/relay/ranked/judge/limits.js';
 import type {
@@ -32,7 +34,7 @@ const SECOND_MS = 1000;
 const END_TICK = 900;
 const HASH = '1234abcd';
 
-const LOADING: Standing = { waitedFor: 'loading', crawls: false, ackedTick: 0 };
+const LOADING: Standing = { waitedFor: 'loading', crawls: false, ackedTick: 0, copyDue: null };
 
 /** A match whose players the test moves, on a clock of its own. */
 class Table {
@@ -100,13 +102,23 @@ class Table {
   /** The player's world differed on `END_TICK`, and it waits for a copy of the other's. */
   diverges(seat: number): this {
     this.judge.diverged(seat, END_TICK);
-    return this.waits(seat, 'resync');
+    return this.stands(seat, { waitedFor: 'resync', copyDue: END_TICK });
+  }
+
+  /** The player is back without a world on `END_TICK`, and the relay asks the other one for a copy. */
+  returns(seat: number): this {
+    return this.stands(seat, { waitedFor: 'loading', copyDue: END_TICK });
+  }
+
+  /** The relay took the copy it wanted for the player, who does not play on yet. */
+  came(seat: number): this {
+    return this.stands(seat, { copyDue: null });
   }
 
   /** The player got a copy the other one sent, standing at `END_TICK`. */
   isGivenCopy(seat: number): this {
     this.judge.restored(seat, { from: seat === ANIA ? BARTEK : ANIA, tick: END_TICK });
-    return this.ran(seat, END_TICK).waits(seat, null);
+    return this.stands(seat, { ackedTick: END_TICK, waitedFor: null, copyDue: null });
   }
 
   /** What the relay holds against the players so far. */
@@ -731,7 +743,7 @@ describe('a match the relay cannot vouch for', () => {
     expect(t.verdict).toEqual(verdict({ reason: 'review', review: true }));
   });
 
-  it('names nobody when a diverged player never goes on from the copy', () => {
+  it('names nobody when a player never goes on from the copy the other one sent', () => {
     const stuck = () => underWay().diverges(BARTEK).isGivenCopy(BARTEK).waits(BARTEK, 'slow');
     const unused = { kind: 'fault', seat: BARTEK, what: 'worldUnused', of: END_TICK };
     const waited = stuck().pass(RANKED_LOADING_ALLOWANCE_MS);
@@ -741,10 +753,24 @@ describe('a match the relay cannot vouch for', () => {
     const silent = underWay().diverges(BARTEK).isGivenCopy(BARTEK).reports(ANIA, ANIA).pass(LONE_REPORT_MS);
     expect(silent.verdict).toEqual(verdict({ reason: 'review', review: true }));
     expect(silent.faults).toEqual([unused]);
-    // One who came back without a world has asked for the copy himself.
-    const returned = underWay().isGivenCopy(BARTEK).waits(BARTEK, 'slow').pass(RANKED_AWAY_ALLOWANCE_MS);
-    returned.judge.claimWin(ANIA);
-    expect(returned.verdict).toEqual(verdict({ winner: ANIA, reason: 'absent', review: true }));
+    const returned = underWay().isGivenCopy(BARTEK).waits(BARTEK, 'loading');
+    returned.pass(RANKED_LOADING_ALLOWANCE_MS);
+    expect(returned.verdict).toEqual(verdict({ reason: 'review', review: true }));
+    expect(returned.faults).toEqual([unused]);
+  });
+
+  it('has a player who never goes on from an earlier copy of his own lose', () => {
+    const t = underWay();
+    t.judge.restored(BARTEK, { from: BARTEK, tick: END_TICK });
+    t.waits(BARTEK, 'loading').pass(RANKED_LOADING_ALLOWANCE_MS);
+    t.judge.claimWin(ANIA);
+    expect(t.verdict).toEqual(verdict({ winner: ANIA, reason: 'absent', review: true }));
+  });
+
+  it('names nobody when the relay took a copy and the diverged player says it still waits', () => {
+    const t = underWay().diverges(BARTEK).came(BARTEK).pass(RANKED_LOADING_ALLOWANCE_MS);
+    expect(t.verdict).toEqual(verdict({ reason: 'review', review: true }));
+    expect(t.faults).toEqual([]);
   });
 
   it('charges a diverged player nothing while the one to send the world is away', () => {
@@ -752,6 +778,63 @@ describe('a match the relay cannot vouch for', () => {
     expect(t.judge.keepWaiting(BARTEK)).toBeNull();
     t.pass(RANKED_LOADING_ALLOWANCE_MS).waits(ANIA, null).pass(SECOND_MS);
     expect(t.verdict).toBeNull();
+  });
+});
+
+describe('a player back in a match whose opponent sends no copy of its world', () => {
+  const withheld = { kind: 'fault', seat: ANIA, what: 'worldWithheld', of: END_TICK };
+
+  it('has time of its own for the longer replay, and loses only by the operator’s word', () => {
+    const t = underWay().returns(BARTEK);
+    expect(t.lastAbsence(BARTEK)?.allowanceMs).toBe(RANKED_LOADING_ALLOWANCE_MS);
+    t.pass(COPY_PATIENCE_MS);
+    expect(t.lastAbsence(BARTEK)?.allowanceMs).toBe(
+      RANKED_LOADING_ALLOWANCE_MS - COPY_PATIENCE_MS + REPLAY_ALLOWANCE_MS,
+    );
+    t.pass(REPLAY_ALLOWANCE_MS + RANKED_LOADING_ALLOWANCE_MS - COPY_PATIENCE_MS - POLL_MS);
+    expect(t.judge.claimWin(ANIA)).toBe('winNotOffered');
+    expect(t.faults).toEqual([withheld]);
+    t.pass(POLL_MS);
+    expect(t.judge.claimWin(ANIA)).toBeNull();
+    expect(t.verdict).toEqual(verdict({ winner: ANIA, reason: 'absent', review: true }));
+    const gaveUp = underWay().returns(BARTEK).pass(WORLD_OWED_MS);
+    gaveUp.judge.resign(BARTEK);
+    expect(gaveUp.verdict).toEqual(verdict({ winner: ANIA, reason: 'resigned', review: true }));
+  });
+
+  it('that comes back all the same plays on, and what was withheld decides nothing later', () => {
+    const t = underWay().returns(BARTEK).pass(WORLD_OWED_MS).came(BARTEK).waits(BARTEK, null);
+    expect(t.faults).toEqual([withheld]);
+    t.pass(RANKED_COUNTDOWN_MS).judge.resign(BARTEK);
+    expect(t.verdict).toEqual(verdict({ winner: ANIA, reason: 'resigned' }));
+  });
+
+  it('gets that time once in the match', () => {
+    const t = underWay();
+    const spent = () => t.returns(BARTEK).pass(COPY_PATIENCE_MS + REPLAY_ALLOWANCE_MS / 2);
+    spent().came(BARTEK).waits(BARTEK, null);
+    spent();
+    expect(t.lastAbsence(BARTEK)?.allowanceMs).toBeLessThan(
+      RANKED_LOADING_ALLOWANCE_MS + REPLAY_ALLOWANCE_MS / 2,
+    );
+  });
+
+  it('has no fault to name in one who sent it in time, or was not there to', () => {
+    const late = underWay()
+      .returns(BARTEK)
+      .pass(WORLD_OWED_MS - POLL_MS)
+      .came(BARTEK)
+      .pass(WORLD_OWED_MS);
+    expect(late.faults).toEqual([]);
+    const away = underWay().returns(BARTEK).waits(ANIA, 'silent').pass(RANKED_AWAY_ALLOWANCE_MS);
+    expect(away.faults).toEqual([]);
+  });
+
+  it('makes no early exit of it in the first minutes', () => {
+    const t = started()
+      .returns(BARTEK)
+      .pass(REPLAY_ALLOWANCE_MS + RANKED_LOADING_ALLOWANCE_MS);
+    expect(t.verdict).toEqual(verdict({ reason: 'aborted' }));
   });
 });
 

@@ -1,6 +1,7 @@
 import {
   type BlobUpload,
   type ClientMessage,
+  DESCRIPTOR_WORLD,
   type DepartedSeatMode,
   type DepartureCause,
   type GovernedClock,
@@ -76,6 +77,7 @@ export class Game {
       deliver,
       log,
       waitedNow: (member, at) => this.waitReason(member, at) !== null,
+      wantsCopyFor: (member) => this.resync.wantsCopyFor(member),
     });
     this.departures = new Departures(this.clock);
     this.clockLog = new ClockLog(members, log, now);
@@ -85,7 +87,7 @@ export class Game {
       now,
       log,
       (member, snapshot) => this.referee.restored(member, snapshot),
-      this.referee.sharesHistory,
+      this.referee,
     );
     this.orders = new SaveOrders(this.clock, this.resync, () => this.builtTick, deliver);
     if (initialSave !== null) {
@@ -298,6 +300,7 @@ export class Game {
     this.referee.departed(member);
     this.ledger.forget(member.token);
     this.resync.forget(member);
+    this.resync.caughtUp(member);
     this.pacing.forget(member.token);
     this.returning.delete(member);
   }
@@ -326,7 +329,7 @@ export class Game {
     if (upload.type === 'map' || upload.tick === null) return relayed();
     const refusal = this.uploadRefusal(sender, upload.type, upload.tick);
     if (upload.type !== 'snapshot') return refusal ?? relayed();
-    if (this.referee.snapshotsOnRequest && !this.resync.asked(sender)) {
+    if (this.referee.snapshotsOnRequest && !this.resync.answers(sender, upload.tick)) {
       // Another donor may have answered meanwhile, so an honest client can be late with one.
       this.resync.refused(sender.nick, upload.tick, 'unasked');
       return null;
@@ -380,6 +383,7 @@ export class Game {
     this.updateWaiting(now);
     if (this.startDue) this.startClockWhenLoaded(now);
     if (!this.clock.running) return null;
+    if (this.clock.paused || this.clock.held) this.resync.stand(elapsedMs);
     const refusal = this.resync.advance(now);
     if (refusal !== null) return refusal;
     for (const frame of this.clock.advance(elapsedMs)) {
@@ -402,10 +406,21 @@ export class Game {
     return null;
   }
 
+  /** The member can hold a world of the generation it names: every one of the room begins as the same, and
+   *  another comes only with a copy the relay sent, from whose tick it goes on. The number is the client's
+   *  own word, and with a later one the relay would take every copy it needs for an old one. */
+  private isPossible(member: Member, { tick, world }: LoadedWorld): boolean {
+    if (world === (this.initialSaveTick ?? DESCRIPTOR_WORLD)) return true;
+    return world <= tick && this.resync.sent(member, world);
+  }
+
   /** Every world of the room stands where the first built one did; the frames count on from there. */
   private admitBeforeStart(member: Member, world: LoadedWorld): Refusal {
-    if (this.initialSaveTick !== null && world.world !== this.initialSaveTick)
-      return { code: 'initialSaveGeneration', generation: this.initialSaveTick };
+    if (!this.isPossible(member, world)) {
+      return this.initialSaveTick === null
+        ? { code: 'worldOutOfSync' }
+        : { code: 'initialSaveGeneration', generation: this.initialSaveTick };
+    }
     if (this.builtTick === null) {
       this.builtTick = world.tick;
       this.clock.startAt(world.tick);
@@ -425,9 +440,12 @@ export class Game {
       return { code: 'worldBeforeStart', tick: this.builtTick };
     }
     if (world.tick > this.clock.tick) return { code: 'tickNotEmitted', tick: world.tick };
+    if (!this.isPossible(member, world)) return { code: 'worldOutOfSync' };
     const frames = this.resync.framesAfter(world.tick);
     if (frames === null) return this.serveSnapshot(member, now);
+    const reached = member.ackedTick;
     this.admit(member, world);
+    this.resync.returned(member, reached);
     for (const frame of frames) this.deliver(member, { kind: 'frame', ...frame });
     return null;
   }
@@ -452,6 +470,7 @@ export class Game {
       const { figures } = member;
       figures.behindMaxTicks = Math.max(figures.behindMaxTicks, this.behindTicks(member));
       const absent = this.absentReason(member, now) !== null;
+      if (!absent) this.resync.caughtUp(member);
       if (absent && this.clock.running && this.referee.waitsForReturns) this.returning.add(member);
       else this.returning.delete(member);
       if (member !== uploading && !absent) {
@@ -527,7 +546,8 @@ export class Game {
     // One that never asks for the copy it needs is loading, whoever owes it one.
     if (member.outOfSync !== null && this.resync.awaits(member)) return 'resync';
     // A loader that stopped answering is away, not loading: its last progress says nothing now.
-    if (isSilent(member, now)) return 'silent';
+    if (isSilent(member, now) && !(this.referee.waitsForReturns && this.resync.exports(member, now)))
+      return 'silent';
     return !member.loaded || this.comesBack(member) ? 'loading' : null;
   }
 

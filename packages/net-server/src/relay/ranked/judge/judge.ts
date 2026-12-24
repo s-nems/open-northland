@@ -231,7 +231,9 @@ export class Judge {
   /** The relay handed the player a copy that a client sent and nobody can check. */
   restored(seat: number, { from, tick }: { readonly from: number; readonly tick: number }): void {
     const player = this.player(seat);
-    player.copy = { from, tick, mends: player.wantsWorld || player.copy?.mends === true };
+    const mayBeFalse = from !== seat || player.wantsWorld || player.copy?.mayBeFalse === true;
+    player.copy = { from, tick, mayBeFalse };
+    if (player.absence?.reason === 'resync') player.settleWait();
     player.wantsWorld = false;
     this.needsReview = true;
     this.records.push({ kind: 'copy', from, to: seat, of: tick, state: 'sent' });
@@ -282,6 +284,9 @@ export class Judge {
       if (absence === null || this.isExcused(player)) {
         if (running) player.refill(elapsed);
       } else if (absence.crawls ? running : this.isOwed(player)) player.spend(elapsed, from);
+      if (absence === null || absence.copyDue === null || isLost(absence.reason)) continue;
+      absence.dueMs += elapsed;
+      if (this.canSend(this.opponent(player))) absence.owedMs += elapsed;
     }
   }
 
@@ -295,6 +300,11 @@ export class Judge {
     return player.absence?.reason !== 'resync' || this.isThere(this.opponent(player));
   }
 
+  /** The player's client is at the table with a world of its own, and answers. */
+  private canSend({ absence, inRoom }: JudgedPlayer): boolean {
+    return inRoom && (absence === null || absence.crawls);
+  }
+
   /** The clock waits for the player. */
   private holdsClock(player: JudgedPlayer): boolean {
     const { absence, givenUp } = player;
@@ -306,7 +316,9 @@ export class Judge {
    *  went on past an end of its own before. */
   private isExcused(player: JudgedPlayer): boolean {
     const { report, absence, tookBack } = player;
-    if (report === null || tookBack || this.opponent(player).absence?.reason === 'resync') return false;
+    const other = this.opponent(player);
+    const isAsked = other.inRoom && other.absence?.reason === 'resync' && other.absence.copyDue !== null;
+    if (report === null || tookBack || isAsked) return false;
     return !report.refuted || absence?.reason === 'slow' || absence?.reason === 'loading';
   }
 
@@ -336,13 +348,20 @@ export class Judge {
       lostAt: null,
       ranOut: null,
       opponentWaits: false,
+      copyDue: null,
+      dueMs: 0,
       owedMs: 0,
+      letDown: false,
     };
     const { absence } = player;
     absence.reason = waitedFor;
     absence.crawls = standing.waitedFor === null;
     absence.lostAt = isLost(waitedFor) ? (absence.lostAt ?? this.time) : null;
-    if (waitedFor !== 'resync') absence.owedMs = 0;
+    absence.copyDue = standing.copyDue;
+    if (absence.copyDue !== null) return;
+    absence.dueMs = 0;
+    absence.owedMs = 0;
+    absence.letDown = false;
   }
 
   /** The clock need not wait for the player any more. After more than a blink it runs on with a countdown,
@@ -360,9 +379,23 @@ export class Judge {
     if (this.decided !== null) return;
     this.weighReports();
     if (this.decided !== null) return;
+    this.noteWithheld();
     if (this.judgeGivingUp() || this.judgeCopies() || this.judgeAbsences() || this.judgeLoneReport()) return;
     this.countDown();
     this.announceAbsences();
+  }
+
+  /** Hold it against a present player that no copy of its world came for the one who returned, in all the time
+   *  there was to send it. The match may still go on from an old copy; should it end here instead, with the one
+   *  who waits as the loser, a re-run has to know of it. */
+  private noteWithheld(): void {
+    for (const player of this.players) {
+      const { absence } = player;
+      if (absence?.reason !== 'loading' || absence.copyDue === null) continue;
+      if (absence.letDown || absence.owedMs < WORLD_OWED_MS) continue;
+      absence.letDown = true;
+      this.blame(this.opponent(player), 'worldWithheld', absence.copyDue);
+    }
   }
 
   /** Refute a report a world went past, and settle on two. The other one's word does not take a report
@@ -511,14 +544,15 @@ export class Judge {
   }
 
   private loseByAbsence(out: JudgedPlayer): void {
-    if (out.absence?.early === true) this.decide(null, 'aborted', { exit: out });
+    if (out.absence?.early === true) this.decide(null, 'aborted', { exit: out.absence.letDown ? null : out });
     else this.forfeit(out, 'absent');
   }
 
   /** The player is connected and stands where the other's copy put it. The relay cannot tell a copy that
    *  does not fit from a player who refuses it. */
   private leaveStuck(player: JudgedPlayer): void {
-    this.blame(player, 'worldUnused', player.copy?.tick ?? player.ackedTick);
+    if (player.absence?.letDown !== true)
+      this.blame(player, 'worldUnused', player.copy?.tick ?? player.ackedTick);
     this.decide(null, player.absence?.early === true ? 'aborted' : 'review');
   }
 
@@ -588,7 +622,8 @@ export class Judge {
         continue;
       }
       const notice = this.absenceNotice(player);
-      const said = `${player.allowanceKind} ${notice.claimable} ${notice.autoClaimMs === null}`;
+      const { allowanceKind, replaysForWant } = player;
+      const said = `${allowanceKind} ${replaysForWant} ${notice.claimable} ${notice.autoClaimMs === null}`;
       if (this.told.get(player.seat) === said) continue;
       this.told.set(player.seat, said);
       this.notices.push(notice);
@@ -631,6 +666,8 @@ export class Judge {
   }
 
   private forfeit(loser: JudgedPlayer, reason: RankedReason, early = false): void {
+    // The winner kept back what the loser needed to be there.
+    if (loser.absence?.letDown === true) this.needsReview = true;
     if (early) this.decide(null, 'aborted', { exit: loser });
     else this.decide(this.opponent(loser), loser.givenUp?.how ?? reason);
   }
@@ -684,7 +721,7 @@ export class Judge {
 
 /** The player was to go on from a copy of the other's world and has not. */
 function isStuck({ copy }: JudgedPlayer): boolean {
-  return copy?.mends === true;
+  return copy?.mayBeFalse === true;
 }
 
 /** Nothing is heard of the player, whatever became of the computer or the link. */

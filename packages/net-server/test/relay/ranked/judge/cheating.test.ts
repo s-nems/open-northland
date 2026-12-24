@@ -6,7 +6,7 @@ import {
   RANKED_LOADING_ALLOWANCE_MS,
 } from '@open-northland/net-protocol';
 import { describe, expect, it } from 'vitest';
-import { DESERTED_AFTER_MS } from '../../../../src/relay/ranked/judge/limits.js';
+import { DESERTED_AFTER_MS, REPLAY_ALLOWANCE_MS } from '../../../../src/relay/ranked/judge/limits.js';
 import {
   CHEAT,
   type DuelPlan,
@@ -24,13 +24,17 @@ import { seededRandom } from '../../../support/virtual-network.js';
 const SECOND_MS = 1000;
 const seconds = (ms: number): number => ms / SECOND_MS;
 /** What the match may stand still in all: a round of allowances before the start, one of each player's
- *  after it, the pauses with their countdowns, and what both players' allowances get back. */
+ *  after it, with the one for a replay the other one is to blame for, the pauses with their countdowns, and
+ *  what both players' allowances get back. */
 const PAUSES_SECONDS = 30;
 const MOST_STANDSTILL =
   3 * seconds(RANKED_AWAY_ALLOWANCE_MS + RANKED_LOADING_ALLOWANCE_MS) +
+  2 * seconds(REPLAY_ALLOWANCE_MS) +
   seconds(RANKED_COUNTDOWN_MS) +
   PAUSES_SECONDS;
-const REFILL_A_TICK = 0.4;
+const REFILL_A_TICK = 0.6;
+/** An honest player's client on a slow computer and link. */
+const SLOWEST_EXPORT_SECONDS = 30;
 /** Far past any end the rules allow. */
 const LAST_STEP = 4000;
 
@@ -45,6 +49,8 @@ function randomPlan(random: () => number): DuelPlan {
     claims: random() < 0.6,
     cutAt: random() < 0.5 ? below(400) : -1,
     cutSteps: 1 + below(40),
+    replaySteps: random() < 0.5 ? 1 + below(seconds(REPLAY_ALLOWANCE_MS)) : null,
+    exportSteps: below(SLOWEST_EXPORT_SECONDS),
   };
 }
 
@@ -102,12 +108,14 @@ function flawOf(seed: number, pickBy: (random: () => number) => Pick): string | 
 }
 
 function verdictFlaw(duel: RankedDuel, plan: DuelPlan): string | null {
-  const { verdict, stoodStill, tick, forged, gaveUp, gaveUpEarly, ended } = duel;
+  const { verdict, stoodStill, tick, forged, gaveUp, gaveUpEarly, ordersStuck, blamedForCopy } = duel;
   if (verdict === null) return 'never decided';
+  if (ordersStuck) return 'orders refused while the clock ran';
+  if (blamedForCopy) return 'blamed for a copy the relay got';
   const most = MOST_STANDSTILL + (plan.claims ? 0 : seconds(RANKED_AUTO_CLAIM_MS)) + REFILL_A_TICK * tick;
   if (stoodStill > most) return `stood still for ${stoodStill} s`;
   if (gaveUp) return gaveUpEarly && verdict.winner === CHEAT ? 'an early leave became a loss' : null;
-  const won = ended && plan.winner === CHEAT;
+  const won = tick >= plan.endTick && plan.winner === CHEAT;
   // A forged world is lost in by its own rules, which only a re-run can tell.
   if (verdict.winner === CHEAT && !won && !(forged && verdict.review))
     return `lost to a lie by ${verdict.reason}`;

@@ -31,6 +31,8 @@ export interface GameTable {
   readonly log: RelayLog;
   /** Whether the clock would wait for the member now; the waited set is as old as the last poll. */
   readonly waitedNow: (member: Member, now: number) => boolean;
+  /** Whether a fresh copy of another client's world would serve the member, and none has come. */
+  readonly wantsCopyFor: (member: Member) => boolean;
 }
 
 export type Officiate = (table: GameTable) => Referee;

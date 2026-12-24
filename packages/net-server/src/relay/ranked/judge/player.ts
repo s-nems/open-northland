@@ -6,18 +6,20 @@ import {
   type WaitReason,
 } from '@open-northland/net-protocol';
 import type { MatchResult } from '../../game/referee.js';
-import { ALLOWANCE_REFILL } from './limits.js';
+import { ALLOWANCE_REFILL, COPY_PATIENCE_MS, REPLAY_ALLOWANCE_MS } from './limits.js';
 
 /** The end of the match as one player's world reached it. */
 export type EndReport = MatchResult & DuelEnd;
 
-type AllowanceKind = 'away' | 'loading';
+/** `replay` goes before `loading` where the opponent is to blame that the player has so much to load. */
+type AllowanceKind = 'away' | 'loading' | 'replay';
 
 const ALLOWANCE_MS: Readonly<Record<AllowanceKind, number>> = {
   away: RANKED_AWAY_ALLOWANCE_MS,
   loading: RANKED_LOADING_ALLOWANCE_MS,
+  replay: REPLAY_ALLOWANCE_MS,
 };
-const ALLOWANCE_OF: Readonly<Record<WaitReason, AllowanceKind>> = {
+const ALLOWANCE_OF: Readonly<Record<WaitReason, 'away' | 'loading'>> = {
   gone: 'away',
   silent: 'away',
   slow: 'away',
@@ -39,8 +41,13 @@ export interface Absence {
   ranOut: { readonly at: number; readonly reason: WaitReason } | null;
   /** The opponent chose to wait on past that. */
   opponentWaits: boolean;
-  /** How long the opponent has owed a copy of its world, up to now without a break. */
+  /** As in `Standing`. */
+  copyDue: number | null;
+  /** For how long, and for how much of that the opponent was there to send the copy. */
+  dueMs: number;
   owedMs: number;
+  /** The opponent had its whole time for it. */
+  letDown: boolean;
 }
 
 /** A player's word that the match ended, which nobody has confirmed yet. */
@@ -56,8 +63,9 @@ export interface Report {
 export interface GivenCopy {
   readonly from: number;
   readonly tick: number;
-  /** It was to end a divergence, and not asked for by a player who came back without a world. */
-  readonly mends: boolean;
+  /** The other player sent it, or it was to end a divergence: a player who never goes on from it may be one
+   *  who cannot. */
+  readonly mayBeFalse: boolean;
 }
 
 /** One of the two players as the judge sees them. Times are the judge's own. */
@@ -78,7 +86,7 @@ export class JudgedPlayer {
   /** The player resigned or left; `early` ends the match without a result. */
   givenUp: { readonly how: 'resigned' | 'left'; readonly early: boolean } | null = null;
   inRoom = true;
-  private readonly spentMs: Record<AllowanceKind, number> = { away: 0, loading: 0 };
+  private readonly spentMs: Record<AllowanceKind, number> = { away: 0, loading: 0, replay: 0 };
 
   constructor(readonly seat: number) {}
 
@@ -87,25 +95,35 @@ export class JudgedPlayer {
     return this.report === null || this.report.refuted ? null : this.report.end;
   }
 
-  /** What is left of the allowance the absence spends, as one began now would when there is none. */
+  /** What is left for the absence to spend, as one began now would when there is none. */
   get allowanceMs(): number {
-    return this.leftOf(this.allowanceKind);
+    return this.leftOf(this.allowanceKind) + (this.replaysForWant ? this.leftOf('replay') : 0);
+  }
+
+  /** The player has more to wait for and to run than its return takes, as no copy came for it in time. */
+  get replaysForWant(): boolean {
+    const { absence } = this;
+    return absence?.reason === 'loading' && absence.copyDue !== null && absence.dueMs >= COPY_PATIENCE_MS;
   }
 
   leftOf(kind: AllowanceKind): number {
     return ALLOWANCE_MS[kind] - this.spentMs[kind];
   }
 
-  get allowanceKind(): AllowanceKind {
+  get allowanceKind(): 'away' | 'loading' {
     return ALLOWANCE_OF[this.absence?.reason ?? 'gone'];
   }
 
-  /** Spend `ms` of absence, from `from` on. */
-  spend(ms: number, from: number): void {
+  /** Spend `absentMs` of absence, from `since` on. */
+  spend(absentMs: number, since: number): void {
     const { absence } = this;
     if (absence === null) return;
-    if (absence.reason === 'resync') absence.owedMs += ms;
-    const left = this.allowanceMs;
+    const free = this.replaysForWant ? Math.min(absentMs, this.leftOf('replay')) : 0;
+    this.spentMs.replay += free;
+    if (free === absentMs) return;
+    const ms = absentMs - free;
+    const from = since + free;
+    const left = this.leftOf(this.allowanceKind);
     if (!absence.opponentWaits) this.unansweredMs += absence.ranOut === null ? Math.max(0, ms - left) : ms;
     if (ms >= left) absence.ranOut ??= { at: from + left, reason: absence.reason };
     this.spentMs[this.allowanceKind] += Math.min(ms, left);
@@ -116,15 +134,30 @@ export class JudgedPlayer {
     this.spentMs.loading += Math.min(ms, this.leftOf('loading'));
   }
 
+  /** A copy came for the player. What it kept him waiting beyond its due, while the opponent was there to send
+   *  it, goes to the allowance apart: his own is there for his own returns. */
+  settleWait(): void {
+    if (this.absence === null) return;
+    const late = Math.min(
+      Math.max(0, this.absence.owedMs - COPY_PATIENCE_MS),
+      this.leftOf('replay'),
+      this.spentMs.loading,
+    );
+    this.absence.owedMs = 0;
+    this.spentMs.loading -= late;
+    this.spentMs.replay += late;
+  }
+
   /** The clock ran for `ms`. */
   refill(ms: number): void {
-    this.spentMs.away = Math.max(0, this.spentMs.away - ms * ALLOWANCE_REFILL);
-    this.spentMs.loading = Math.max(0, this.spentMs.loading - ms * ALLOWANCE_REFILL);
+    for (const kind of ['away', 'loading', 'replay'] as const)
+      this.spentMs[kind] = Math.max(0, this.spentMs[kind] - ms * ALLOWANCE_REFILL);
   }
 
   /** The time everybody took to load before the clock started counts against nobody. */
   settleLoading(): void {
     this.spentMs.away = 0;
     this.spentMs.loading = 0;
+    this.spentMs.replay = 0;
   }
 }

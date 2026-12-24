@@ -145,7 +145,13 @@ export class RankedReferee implements Referee {
       const member = this.table.members.get(token);
       if (member === undefined) continue;
       const waitedFor = waited.find((entry) => entry.token === token)?.reason ?? null;
-      standings.set(seat, { waitedFor, crawls: this.crawlsFor(member), ackedTick: member.ackedTick });
+      const copyDue = this.table.wantsCopyFor(member) ? this.table.clock.tick : null;
+      standings.set(seat, {
+        waitedFor,
+        crawls: this.crawlsFor(member),
+        ackedTick: member.ackedTick,
+        copyDue,
+      });
     }
     this.judge.advance(now, standings);
     const told = !this.over && this.tellWaited([...waited, ...this.crawledFor()]);

@@ -251,8 +251,9 @@ order, so a map or save that reaches a client before the view of the new revisio
    view shows; progress from a member whose world has loaded is ignored.
 4. Each member reports `loaded { tick, world }`: the tick its built world stands at (0 with no setup tick,
    1 for a decoded map whose placements drain on one) and its generation (0 when built from the
-   descriptor). The first report fixes the room's built tick; the relay refuses any other tick, a second
-   `loaded` on the same connection, and a command before any world has loaded. A client holding no world
+   descriptor, the initial save's tick in a room started from one). The first report fixes the room's built
+   tick; the relay refuses any other tick or generation, a second `loaded` on the same connection, and a
+   command before any world has loaded. A client holding no world
    asks with `loaded { tick: null }` and counts as loaded once served the room's snapshot, before its
    display shows the restored world.
 5. The clock starts once every seated player has loaded, one whose connection dropped included, so a game
@@ -422,6 +423,16 @@ player's `RANKED_LOADING_ALLOWANCE_MS` and it is no longer than what is left the
 holds the match up for more than the allowances. With the opponent gone for good nobody waits: the returning
 player is back as soon as its world is loaded.
 
+A player who comes back without a world, and for whom the relay wants a fresh snapshot of the opponent's, pays
+`COPY_PATIENCE_MS` for it. As long as none has come after that, also while it plays the match again from an
+older one, its time is spent from `REPLAY_ALLOWANCE_MS` first, a third allowance that is there for this alone:
+an opponent who keeps his copy back must not win by the longer way he makes of it. The relay goes on asking, and
+a late copy still takes the player to the present. `absence` counts both allowances together. An opponent who was
+there for `WORLD_OWED_MS` meanwhile and sent none goes into the recording for it (`worldWithheld`), and the
+match is a `review` if it ends there with the waiting player as the loser; an early end is then nobody's early
+exit. A donor that falls silent for `SNAPSHOT_RETRY_MS` after the request is taken to be writing the copy, not
+to be away.
+
 A clock [governed](#pacing) below `CRAWL_BELOW_SPEED` for a player's computer is an absence of that player as
 well, `slow` in `waiting` and `absence`: the load behind it is only the client's word. The clock goes on at that
 speed meanwhile, since the next acknowledgement may bring a better load: `waiting` then says `crawls: true`,
@@ -462,7 +473,9 @@ name the same winner decide it for that one, any others make it a `review` witho
 **Copies of a world.** While a diverged player waits for the other one's snapshot (`resync`), its time runs only
 while the other one is there to send it. Past its allowance the match is a `review`: with the waiting player as
 the winner when the other one had `WORLD_OWED_MS` to send this copy, else without one, as every earlier copy
-came and the worlds kept differing. A diverged player who got the copy and never acknowledges a tick past it
+came and the worlds kept differing. When the copy does come, what it took beyond `COPY_PATIENCE_MS` moves to
+`REPLAY_ALLOWANCE_MS`, so false digests cannot use up the time a player needs for a return of its own. A player
+who got a copy the other one sent, after a divergence or for a return, and never acknowledges a tick past it
 spends `RANKED_LOADING_ALLOWANCE_MS` too and ends the match as a `review` without a winner, since a copy may not
 fit; its silence at an end the other one reports counts for nothing. In the first minutes these end it
 `aborted`.
@@ -472,7 +485,8 @@ handed a player a snapshot, when a report was refuted or the two differed, and w
 report that names its own sender the winner or nobody. For the re-run the recording holds, by seat and with the
 tick each is about: both digests of every divergence and which one the relay measured by (`divergence`), each
 copy handed over and whether its receiver went on from it (`copy`), every report (`report`), and what the relay
-holds against a player (`fault`): a refuted or a withheld report, a world not sent, a copy not used.
+holds against a player (`fault`): a refuted or a withheld report, a world not sent, a copy not used. A world is
+never held to be missing that the relay took.
 
 A dropped room or a stopping relay ends an undecided match without a result: `server`, `absent` when both had
 dropped out, `aborted` before the first tick.
@@ -985,7 +999,8 @@ and the public roster, never a token) is the save format's contract in [`DATA-FO
 
 The relay keeps the room's newest snapshot and every frame since it, or before the first snapshot every
 frame from the first one, within `MAX_HISTORY_BYTES` of UTF-8 frame JSON and `MAX_HISTORY_AGE_MS` of wall
-time since the oldest retained frame. When the age limit is reached or the next frame would exceed the
+time since the oldest retained frame. In a ranked room that time stands with the clock, or a player who sends no
+snapshot could end the match by it. When the age limit is reached or the next frame would exceed the
 byte limit, the relay ends the room: connected members get `error` with `historyBytes` or `historyAge`,
 then `left`; every member, disconnected ones included, loses its room association; the snapshot and
 history are released. Connections stay usable and other rooms go on. The relay never silently discards a
@@ -1007,8 +1022,8 @@ Snapshot refresh:
   behind of the players' own worlds has not acknowledged, up to `MAX_RETURN_BYTES`, so a player whose link
   dropped goes on with its world and is not given another client's. With no frame since the snapshot, a
   same-tick upload also satisfies a paused refresh. An older upload leaves the cache unchanged.
-- In a ranked room a snapshot counts only from a player asked for one since the last was taken; the relay
-  drops any other without an answer.
+- In a ranked room a snapshot counts only from a player asked for one since the last was taken, and at no
+  earlier tick than that player had acknowledged when first asked; the relay drops any other without an answer.
 - When the cached snapshot's donor is found out of sync, the cache is held back, since a drop forgets held
   digests and that tick may never have been judged. Reconnects then wait for a replacement while a client
   in sync can send one; with none left, returning clients take the held copy and diverged ones keep
@@ -1020,7 +1035,8 @@ A client told `desync` drops its world and waits. When the fresh snapshot arrive
 `blob { type: "snapshot" }` and every frame after its tick; the client restores, replays them and
 acknowledges from the snapshot's tick on, catching up as any lagging member does. A diverged member is
 served only a snapshot later than its discarded world generation, so a repeated resync cannot make that
-world's in-flight acknowledgements or uploads current again. A diverged client that drops leaves the
+world's in-flight acknowledgements or uploads current again. A snapshot newer than the cache is later than
+every generation there is, and goes to all who wait. A diverged client that drops leaves the
 queue; on its return it asks with `loaded { tick: null }` and takes the cache, or the next snapshot when
 none is cached or the cache is held back. Nothing is sent to it before it asks.
 
@@ -1033,7 +1049,8 @@ world is out of sync:
 
 - `{ tick, world }`, the tick its world still stands at and that world's generation: the relay sends the
   frames after it, or the cached snapshot and the frames after that when the frames before the cache are
-  gone;
+  gone. The generation must be the room's first one or the tick of a snapshot the relay sent this member, no
+  later than `tick`; any other is refused `worldOutOfSync`;
 - `{ tick: null }`, holding no world while `snapshotTick` names one: the relay sends the cached snapshot and
   the frames after it. A replay of more than `RETURN_SNAPSHOT_MAX_TICKS`, from the cache or from the first
   frame, would take the client long and the room a governed clock meanwhile, so the relay asks a donor for a
@@ -1275,6 +1292,7 @@ Each value verified against its constant; the owning package is in brackets.
 | `RANKED_AUTO_CLAIM_MS` [protocol] | 5 min | An offered win unanswered this long is taken. |
 | `RANKED_EARLY_EXIT_MS`, `LOST_TOGETHER_MS`, `LONE_REPORT_MS` [protocol, server, server] | 3 min, 10 s, 15 s | Giving up without a result; two links lost to one cause; one report of the end waiting for the other, and a refuted one for its sender. |
 | `DESERTED_AFTER_MS`, `WORLD_OWED_MS` [server] | 10 s, 60 s | Gone from the loading before the other one may leave without an early exit; a present opponent's time to send a copy of its world. |
+| `COPY_PATIENCE_MS`, `REPLAY_ALLOWANCE_MS` [server] | 10 s, 5 min | What a copy of the opponent's world may take at the waiting player's cost; that player's time for a longer way back in the whole match, given back like the other two. |
 | `REMATCH_MS`, `RESULT_KEPT_MS` [server] | 5 min, 10 min | A decided room waiting for a rematch; a decided match kept for its players. |
 | `MAX_TICKET_LENGTH`, `MAX_RANKED_ID_LENGTH` [protocol] | 2048, 64 | Characters of a ticket; of an account or match id. |
 | `MAX_RANKED_MAPS`, `MAX_RANKED_NATIONS` [protocol] | 64, 32 | Maps of a ranked pool, nations of a ranked choice. |
