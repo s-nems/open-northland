@@ -91,9 +91,12 @@ export class RankedApi {
       bytes: bytes.length,
       body: () => bytes,
     };
-    return this.answered(this.patience.answerMs, (signal) =>
-      this.exchange(method, path, content, parse, signal),
-    );
+    return this.answered(this.patience.answerMs, async (signal) => {
+      const sentAt = this.wallClock();
+      const response = await this.send(method, path, content, signal);
+      this.learnClock(response.headers.get(OFFICIAL_HEADERS.time), sentAt);
+      return parse(await answerOf(response));
+    });
   }
 
   /** Send the recording at `file`, which is read as it goes out and never held whole. */
@@ -107,7 +110,9 @@ export class RankedApi {
         bytes: (await stat(file)).size,
         body: () => Readable.toWeb(createReadStream(file, { signal })) as ReadableStream,
       };
-      return this.exchange('PUT', path, content, () => null, signal);
+      // An upload may take minutes, so its answer's time tells nothing of the clocks.
+      await answerOf(await this.send('PUT', path, content, signal));
+      return null;
     });
   }
 
@@ -139,13 +144,12 @@ export class RankedApi {
     }
   }
 
-  private async exchange<T>(
+  private send(
     method: string,
     path: string,
     { type, sha256, bytes, body }: Content,
-    parse: (body: unknown) => T,
     signal: AbortSignal,
-  ): Promise<T> {
+  ): Promise<Response> {
     const time = this.serverNow();
     const { api, id: relay } = this.config;
     const text = officialSignedText({ method, path, time, sha256, relay });
@@ -167,15 +171,7 @@ export class RankedApi {
       // Node wants the word for a streamed body: it goes out whole before the answer is read.
       duplex: 'half' as const,
     };
-    const sentAt = this.wallClock();
-    const response = await fetch(`${api}${path}`, init);
-    this.learnClock(response.headers.get(OFFICIAL_HEADERS.time), sentAt);
-    const answer = jsonOf(await readCapped(response, MAX_OFFICIAL_ANSWER_BYTES));
-    if (response.ok) return parse(answer);
-    const code = officialRefusalOf(answer);
-    throw code === null
-      ? new Refused('later', `the server answered ${response.status}`)
-      : new Refused(OFFICIAL_REFUSALS[code], code);
+    return fetch(`${api}${path}`, init);
   }
 
   /** The server stamped its answer at some moment between the sending and now: halfway is the best guess. */
@@ -184,6 +180,16 @@ export class RankedApi {
     if (!Number.isSafeInteger(time)) return;
     this.clockAhead = time - (sentAt + this.wallClock()) / 2;
   }
+}
+
+/** The body of an answer that is no refusal, as JSON. */
+async function answerOf(response: Response): Promise<unknown> {
+  const answer = jsonOf(await readCapped(response, MAX_OFFICIAL_ANSWER_BYTES));
+  if (response.ok) return answer;
+  const code = officialRefusalOf(answer);
+  throw code === null
+    ? new Refused('later', `the server answered ${response.status}`)
+    : new Refused(OFFICIAL_REFUSALS[code], code);
 }
 
 async function readCapped(response: Response, maxBytes: number): Promise<Buffer> {

@@ -60,6 +60,26 @@ describe('requests to the accounts server', () => {
     expect(Math.abs(api.serverNow() - Date.now() - server.aheadMs)).toBeLessThan(MS_PER_MINUTE);
   });
 
+  it('learn nothing of the clock from a recording that took minutes', async () => {
+    const time = { ms: Date.now() };
+    const slow = await new AccountsServer(() => time.ms).up();
+    const { privateKey } = relayKey(dir);
+    const timed = new RankedApi({ api: slow.url, id: 'eu' }, privateKey, () => time.ms, PATIENT);
+    slow.canned = () => {
+      time.ms += 4 * MS_PER_MINUTE;
+      return { status: 204, body: '' };
+    };
+    writeFileSync(join(dir, 'recording.gz'), 'a game');
+    try {
+      expect(await timed.upload(OFFICIAL_ROUTES.recording('m1'), join(dir, 'recording.gz'))).toMatchObject({
+        ok: true,
+      });
+      expect(timed.serverNow()).toBe(time.ms);
+    } finally {
+      await slow.down();
+    }
+  });
+
   it.each([
     ['a refusal for good', 400, '{"error":"badRequest"}', 'never'],
     ['a match it was not told of', 404, '{"error":"matchUnknown"}', 'start'],
