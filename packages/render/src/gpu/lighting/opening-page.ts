@@ -12,9 +12,9 @@ const PAGE_SIDE = 1024;
 /** A page holds about twenty houses' pictures, and a match draws a few nations' houses; past the last one a
  *  body shows no lit opening. */
 const MAX_PAGES = 8;
-/** How many bodies are painted in one frame at most, a few ms each: a town first seen at night lights up over
- *  the next frames instead of stalling one. */
-const PAINTED_PER_FRAME = 2;
+/** How many bodies are painted in one frame at most, a few ms for a big one: a town first seen at night
+ *  lights up over the next frames instead of stalling one. */
+const PAINTED_PER_FRAME = 1;
 /** Clear px between two pictures on a page. */
 const PICTURE_GAP = 1;
 

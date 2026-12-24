@@ -26,7 +26,7 @@ function house() {
 }
 
 const pages = () => {
-  const get = vi.fn((): readonly PaintedOpenings[] | undefined => [
+  const get = vi.fn((_layer: unknown): readonly PaintedOpenings[] | undefined => [
     { texture: new Texture({ source: Texture.WHITE.source }), left: 10, top: -20 },
   ]);
   return { get, asPages: { get, beginFrame: () => {} } as unknown as OpeningPages };

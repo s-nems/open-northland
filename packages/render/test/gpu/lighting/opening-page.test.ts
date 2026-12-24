@@ -28,16 +28,16 @@ describe('OpeningPages', () => {
     vi.unstubAllGlobals();
   });
 
-  it('paints two bodies a frame at most, and each only once', () => {
+  it('paints one body a frame at most, and each only once', () => {
     const pages = new OpeningPages();
     const source = page();
     const ofHouse = lights();
-    const frames = [frame(), frame(), frame()] as const;
+    const frames = [frame(), frame()] as const;
     pages.beginFrame();
-    const [first, second, third] = frames.map((f) => pages.get({ source, frame: f }, ofHouse));
-    expect([first?.length, second?.length, third]).toEqual([1, 1, undefined]);
+    const [first, second] = frames.map((f) => pages.get({ source, frame: f }, ofHouse));
+    expect([first?.length, second]).toEqual([1, undefined]);
     pages.beginFrame();
-    expect(pages.get({ source, frame: frames[2] }, ofHouse)).toHaveLength(1);
+    expect(pages.get({ source, frame: frames[1] }, ofHouse)).toHaveLength(1);
     expect(pages.get({ source, frame: frames[0] }, ofHouse)).toBe(first);
   });
 
