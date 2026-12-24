@@ -5,6 +5,10 @@ import { type GridLines, rovingGrid } from '../../../controls/grid.js';
 
 /** The fewest tiles to a line, which the narrowest panel shows; a wider one fits more (objects.css). */
 const LEAST_TILES_PER_LINE = 3;
+/** The tiles a changed list lays out at once, more than the tallest panel shows, and those every frame
+ *  after adds until the list is whole: a search's first letter finds hundreds. Editor design values. */
+const FIRST_TILES = 60;
+const TILES_PER_FRAME = 40;
 
 /** Tiles under a heading; a null heading shows none. */
 export interface TileGroup<Entry> {
@@ -49,6 +53,25 @@ interface GroupView<Entry> {
   readonly tiles: Map<Entry, HTMLButtonElement>;
 }
 
+/** A group the list holds: its view, all its entries, and the tiles of the first of them, laid out so far. */
+interface ListedGroup<Entry> {
+  readonly view: GroupView<Entry>;
+  readonly entries: readonly Entry[];
+  tiles: readonly HTMLButtonElement[];
+}
+
+/** How many of the first `entries` the grid of `view` still holds in place, laid out as they stand. */
+function keptTiles<Entry>(view: GroupView<Entry>, entries: readonly Entry[]): number {
+  let laid = view.grid.firstElementChild;
+  let kept = 0;
+  for (const entry of entries) {
+    if (laid === null || view.tiles.get(entry) !== laid) break;
+    laid = laid.nextElementSibling;
+    kept++;
+  }
+  return kept;
+}
+
 /** `shown` in order among `parent`'s children, moving only a node out of its place; the other children
  *  stay where they are, hidden. */
 function placeInOrder(parent: HTMLElement, shown: readonly HTMLElement[]): void {
@@ -67,7 +90,8 @@ function placeInOrder(parent: HTMLElement, shown: readonly HTMLElement[]): void 
  * stop with Home and End on the first and the last tile and Page Up and Page Down a view of lines at a
  * time. A group is made once per heading and kept for the session with its tiles, hidden while
  * another list shows, and a tile's picture is drawn the first time it scrolls into view; an entry
- * without one shows a star.
+ * without one shows a star. A changed list shows its first tiles at once and grows at its end a few a
+ * frame; a key that walks it makes it whole.
  */
 export function createCatalogueTiles<Entry>(
   label: string,
@@ -83,13 +107,20 @@ export function createCatalogueTiles<Entry>(
   const entryOf = new Map<Element, Entry>();
   /** Every group shown so far, by its heading and the heading's repeat within one list. */
   const groupViews = new Map<string, GroupView<Entry>>();
-  /** The groups shown, in order. */
-  let viewsShown: GroupView<Entry>[] = [];
-  /** The tiles shown, group by group. */
-  let groupsShown: HTMLButtonElement[][] = [];
+  /** The groups the list holds, in order. */
+  let listed: readonly ListedGroup<Entry>[] = [];
+  /** Whether an entry's tile shows what is chosen, as the last show said. */
+  let isChosen: (entry: Entry) => boolean = () => false;
+  /** The frame that adds the next tiles, null once the list is whole. */
+  let growing: number | null = null;
+  /** The tiles down to the list's lower edge where the author scrolled it, 0 at its top: a new list lays
+   *  out as many at once, so it stays where it was scrolled. */
+  let scrolledPast = 0;
+  /** The groups with tiles laid out. */
+  const groupsShown = (): ListedGroup<Entry>[] => listed.filter(({ tiles }) => tiles.length > 0);
   /** Tiles to a line now: the tracks the layout gave a group's grid, which grow with the panel. */
   const tilesPerLine = (): number => {
-    const grid = viewsShown[0]?.grid;
+    const grid = listed[0]?.view.grid;
     const tracks = grid ? getComputedStyle(grid).gridTemplateColumns.split(' ').filter(Boolean).length : 0;
     return Math.max(LEAST_TILES_PER_LINE, tracks);
   };
@@ -97,8 +128,8 @@ export function createCatalogueTiles<Entry>(
   const linesNow = (): HTMLButtonElement[][] => {
     const perLine = tilesPerLine();
     const lines: HTMLButtonElement[][] = [];
-    for (const shown of groupsShown)
-      for (let at = 0; at < shown.length; at += perLine) lines.push(shown.slice(at, at + perLine));
+    for (const { tiles } of listed)
+      for (let at = 0; at < tiles.length; at += perLine) lines.push(tiles.slice(at, at + perLine));
     return lines;
   };
   const lifetime = new AbortController();
@@ -106,7 +137,16 @@ export function createCatalogueTiles<Entry>(
   const markMore = (): void => {
     root.toggleAttribute('data-more', root.scrollTop + root.clientHeight < root.scrollHeight - 1);
   };
-  root.addEventListener('scroll', markMore, { passive: true, signal: lifetime.signal });
+  root.addEventListener(
+    'scroll',
+    () => {
+      markMore();
+      const { scrollTop, clientHeight, scrollHeight } = root;
+      scrolledPast =
+        scrollTop === 0 ? 0 : Math.ceil(((scrollTop + clientHeight) / scrollHeight) * flat().length);
+    },
+    { passive: true, signal: lifetime.signal },
+  );
   window.addEventListener('resize', markMore, { signal: lifetime.signal });
 
   const observer = new IntersectionObserver(
@@ -159,17 +199,60 @@ export function createCatalogueTiles<Entry>(
     groupViews.set(key, view);
     return view;
   };
-  const flat = (): HTMLButtonElement[] => groupsShown.flat();
+  const flat = (): HTMLButtonElement[] => listed.flatMap(({ tiles }) => tiles);
   const roving = rovingGrid(list, (): GridLines => linesNow(), flat);
   /** Lines a view of the list holds, for Page Up and Page Down. */
   const linesInView = (): number => {
     const tile = flat()[0];
     return tile === undefined ? 1 : Math.max(1, Math.floor(root.clientHeight / tile.offsetHeight));
   };
+  /** Lays out `room` more tiles at the list's end, beside those a group's grid still holds in place. */
+  const grow = (room: number): void => {
+    let left = room;
+    for (const group of listed) {
+      const { view, entries } = group;
+      if (group.tiles.length === entries.length) continue;
+      const kept = keptTiles(view, entries);
+      const count = Math.min(entries.length, kept + left);
+      if (count === 0) return;
+      left -= count - kept;
+      const tiles = entries.slice(0, count).map((entry) => {
+        const tile = tileOf(view, entry);
+        setAttribute(tile, 'aria-selected', String(isChosen(entry)));
+        return tile;
+      });
+      setChildren(view.grid, tiles);
+      group.tiles = tiles;
+      if (count < entries.length) return;
+    }
+  };
+  /** Shows `room` more tiles now and the rest a few a frame. */
+  const lay = (room: number): void => {
+    grow(room);
+    const shown = groupsShown().map(({ view }) => view.element);
+    placeInOrder(list, shown);
+    for (const group of shown) group.hidden = false;
+    roving.rest();
+    const whole = listed.every(({ tiles, entries }) => tiles.length === entries.length);
+    growing = whole ? null : requestAnimationFrame(() => lay(TILES_PER_FRAME));
+    // Once the options under the list took their height for what is shown now.
+    if (whole) window.setTimeout(markMore, 0);
+  };
+  const stopGrowing = (): void => {
+    if (growing !== null) cancelAnimationFrame(growing);
+    growing = null;
+  };
+  /** Lays out the tiles still to come at once. */
+  const layRest = (): void => {
+    if (growing === null) return;
+    stopGrowing();
+    lay(Number.POSITIVE_INFINITY);
+  };
   // Before the grid's own walk: Home and End go to the first and the last tile, the pages by a view.
   list.addEventListener(
     'keydown',
     (event) => {
+      layRest();
       const shown = flat();
       const at = shown.indexOf(event.target as HTMLButtonElement);
       if (at < 0 || event.ctrlKey || event.metaKey) return;
@@ -199,48 +282,33 @@ export function createCatalogueTiles<Entry>(
     show(groups, chosen, armed, empty) {
       // Before the tiles move into their new lines, which takes the keyboard from a moved tile.
       const focused = document.activeElement;
-      const views: GroupView<Entry>[] = [];
-      groupsShown = [];
+      const before = groupsShown();
+      stopGrowing();
+      isChosen = chosen;
       /** How often each heading came so far in this show. */
       const seen = new Map<string, number>();
-      for (const { heading, entries } of groups) {
-        if (entries.length === 0) continue;
+      listed = groups.flatMap(({ heading, entries }) => {
+        if (entries.length === 0) return [];
         // A group kept by its heading, so tiles that stay are not moved, also as the groups above it come
         // and go: moving the clicked one out would lay the list out half empty, which scrolls it, and a
         // moved tile is laid out anew.
         const named = heading ?? '';
         const repeat = seen.get(named) ?? 0;
         seen.set(named, repeat + 1);
-        const view = viewOf(`${repeat} ${named}`, heading);
-        const shown = entries.map((entry) => tileOf(view, entry));
-        setChildren(view.grid, shown);
-        for (const [at, tile] of shown.entries()) {
-          const entry = entries[at];
-          if (entry !== undefined) setAttribute(tile, 'aria-selected', String(chosen(entry)));
-        }
-        views.push(view);
-        groupsShown.push(shown);
-      }
-      const showing = new Set(views);
-      for (const view of viewsShown) if (!showing.has(view)) view.element.hidden = true;
-      placeInOrder(
-        list,
-        views.map((view) => view.element),
-      );
-      for (const view of views) view.element.hidden = false;
-      viewsShown = views;
+        return [{ view: viewOf(`${repeat} ${named}`, heading), entries, tiles: [] }];
+      });
+      lay(Math.max(FIRST_TILES, scrolledPast));
+      const showing = new Set(groupsShown().map(({ view }) => view));
+      for (const { view } of before) if (!showing.has(view)) view.element.hidden = true;
       if (focused instanceof HTMLElement && list.contains(focused)) {
-        const stays = views.some((view) => view.element.contains(focused));
+        const stays = [...showing].some((view) => view.element.contains(focused));
         if (!stays) focused.blur();
         else if (focused !== document.activeElement) focused.focus({ preventScroll: true });
       }
       root.dataset.armed = String(armed);
       write(none, empty);
-      none.hidden = groupsShown.length > 0;
-      list.hidden = groupsShown.length === 0;
-      roving.rest();
-      // Once the options under the list took their height for what is shown now.
-      window.setTimeout(markMore, 0);
+      none.hidden = listed.length > 0;
+      list.hidden = listed.length === 0;
     },
     redraw(entry) {
       for (const view of groupViews.values()) {
@@ -257,13 +325,19 @@ export function createCatalogueTiles<Entry>(
       return first !== undefined;
     },
     reveal(entry) {
-      for (const view of viewsShown) view.tiles.get(entry)?.scrollIntoView({ block: 'nearest' });
+      if (listed.some(({ entries, tiles }) => entries.indexOf(entry) >= tiles.length)) layRest();
+      for (const { view, entries } of listed)
+        if (entries.includes(entry)) view.tiles.get(entry)?.scrollIntoView({ block: 'nearest' });
     },
     scrollTo(top) {
+      // A list already at its top is left alone: a write of its scroll lays the page out.
+      if (top === 0 && scrolledPast === 0) return;
       root.scrollTop = top;
+      if (top === 0) scrolledPast = 0;
       markMore();
     },
     dispose() {
+      stopGrowing();
       observer.disconnect();
       lifetime.abort();
     },

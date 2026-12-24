@@ -140,10 +140,10 @@ export function createPicker<Entry extends PickerEntry>(deps: PickerDeps<Entry>)
   const choose = (next: ObjectFilter): void => {
     filter = next;
     beforeSearch = null;
+    tiles.scrollTo(0);
     // Under a search a chip narrows the hits.
     if (searching()) {
       draw();
-      tiles.scrollTo(0);
       return;
     }
     const held = chosen !== null && filterTakes(next, sectionOf(chosen));
@@ -151,9 +151,8 @@ export function createPicker<Entry extends PickerEntry>(deps: PickerDeps<Entry>)
     const first = next === 'all' ? undefined : picker.firstOf(next);
     if (first !== undefined && !held) deps.onChoose(first, false);
     else draw();
-    // The list opens on the armed entry where it shows it, else at its top.
+    // The list opens on the armed entry where it shows it, else at its top, where it was scrolled above.
     if (held && chosen !== null) picker.reveal(chosen);
-    else tiles.scrollTo(0);
   };
   const nav = createTreeNav(
     words,
@@ -202,6 +201,8 @@ export function createPicker<Entry extends PickerEntry>(deps: PickerDeps<Entry>)
         beforeSearch = null;
       }
       wasSearching = now;
+      // The best hits stand first.
+      tiles.scrollTo(0);
       draw();
     },
   );
