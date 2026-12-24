@@ -15,6 +15,11 @@ export function nextPaint(): Promise<void> {
       resolve();
     };
     timer = window.setTimeout(done, PAINT_TIMEOUT_MS);
-    requestAnimationFrame(() => requestAnimationFrame(done));
+    // The frame draws right after its callbacks, so the task posted from one runs once it has.
+    requestAnimationFrame(() => {
+      const { port1, port2 } = new MessageChannel();
+      port1.onmessage = done;
+      port2.postMessage(null);
+    });
   });
 }
