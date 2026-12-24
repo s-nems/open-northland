@@ -50,6 +50,13 @@ describe('apiConfigFromEnvironment', () => {
     for (const domain of ['https://example.org', '.example.org', 'org', 'example.org; Secure']) {
       expect(() => apiConfigFromEnvironment({ API_COOKIE_DOMAIN: domain }, '/')).toThrow(/API_COOKIE_DOMAIN/);
     }
+    const cookies = (domain: string) =>
+      apiConfigFromEnvironment({ API_PUBLIC_URL: 'https://api.example.org', API_COOKIE_DOMAIN: domain }, '/')
+        .accounts.cookieDomain;
+    for (const domain of ['example.org', 'api.example.org']) expect(cookies(domain)).toBe(domain);
+    for (const domain of ['example.net', 'pi.example.org', 'eu.api.example.org']) {
+      expect(() => cookies(domain)).toThrow(/does not cover api\.example\.org/);
+    }
     expect(() => apiConfigFromEnvironment({ API_ORIGINS: '*' }, '/')).toThrow(/API_ORIGINS/);
   });
 

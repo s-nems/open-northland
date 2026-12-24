@@ -285,9 +285,9 @@ function settingPair(env: Environment, first: string, second: string): readonly 
 const LOOPBACK_HOST = /^(?:localhost|127\.0\.0\.1|\[::1\])$/;
 
 /** The address the other services send browsers back to. */
-function publicUrlSetting(env: Environment): string {
+function publicUrlSetting(env: Environment): string | null {
   const raw = setting(env, 'API_PUBLIC_URL');
-  if (raw === null) throw new Error('API_PUBLIC_URL is needed for sign-in through other services');
+  if (raw === null) return null;
   const url = URL.canParse(raw) ? new URL(raw) : null;
   const secure =
     url?.protocol === 'https:' || (url?.protocol === 'http:' && LOOPBACK_HOST.test(url.hostname));
@@ -297,14 +297,24 @@ function publicUrlSetting(env: Environment): string {
   return url.origin;
 }
 
-function outsideLoginsConfig(env: Environment): OutsideLoginsConfig | null {
+/** Browsers drop a cookie for a domain its sender is not in, so nobody could sign in. */
+function refuseForeignCookies(domain: string | null, publicUrl: string | null): void {
+  if (domain === null || publicUrl === null) return;
+  const { hostname } = new URL(publicUrl);
+  if (hostname !== domain && !hostname.endsWith(`.${domain}`)) {
+    throw new Error(`API_COOKIE_DOMAIN ${domain} does not cover ${hostname}, the host of API_PUBLIC_URL`);
+  }
+}
+
+function outsideLoginsConfig(env: Environment, publicUrl: string | null): OutsideLoginsConfig | null {
   const clients = OUTSIDE_LOGINS.flatMap((name): [string, ClientCredentials][] => {
     const prefix = `API_${name.toUpperCase()}_CLIENT`;
     const pair = settingPair(env, `${prefix}_ID`, `${prefix}_SECRET`);
     return pair === null ? [] : [[name, { clientId: pair[0], clientSecret: pair[1] }]];
   });
   if (clients.length === 0) return null;
-  return { publicUrl: publicUrlSetting(env), clients: Object.fromEntries(clients) };
+  if (publicUrl === null) throw new Error('API_PUBLIC_URL is needed for sign-in through other services');
+  return { publicUrl, clients: Object.fromEntries(clients) };
 }
 
 /** `address`, or `Name <address>`. */
@@ -322,12 +332,15 @@ function mailConfig(env: Environment): MailConfig | null {
 }
 
 function accountsConfig(env: Environment, cwd: string): AccountsConfig {
+  const cookieDomain = cookieDomainSetting(env);
+  const publicUrl = publicUrlSetting(env);
+  refuseForeignCookies(cookieDomain, publicUrl);
   return {
     dbDir: resolve(cwd, setting(env, 'ON_API_DB_DIR') ?? DEFAULT_DB_DIR),
     origins: originsSetting(env, 'API_ORIGINS'),
-    cookieDomain: cookieDomainSetting(env),
+    cookieDomain,
     trustForwardedFor: flagSetting(env, 'API_TRUST_FORWARDED_FOR'),
-    outside: outsideLoginsConfig(env),
+    outside: outsideLoginsConfig(env, publicUrl),
     mail: mailConfig(env),
   };
 }
