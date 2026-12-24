@@ -123,8 +123,9 @@ export interface UnitControlsOptions {
   /** Owner slot to team-colour slot; absent means identity. */
   readonly playerColourOf?: (player: number) => number;
   readonly enqueue: (command: PlayerCommand) => void;
-  /** The session drops every command `enqueue` takes (a spectator); absent, it issues them. */
-  readonly readOnly?: () => boolean;
+  /** Why the session drops every command `enqueue` takes (a defeated seat's, a spectator's), as the
+   *  controls say it; null while it issues them. */
+  readonly ordersRefusal: () => string | null;
   /** The map's mission script; an observer's chest label reads from it what opening a chest fires. */
   readonly missions?: MissionScript;
   /** The map's own string by id, for the names a map gives its settlers. */

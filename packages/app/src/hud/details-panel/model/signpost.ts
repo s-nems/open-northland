@@ -4,6 +4,7 @@ import { ownerPlayerOf, type SnapshotEntity } from '@open-northland/world/game/s
 import { pickableSeat } from '@open-northland/world/game/viewer-seat';
 import { goodCategoryTab } from '../../good-categories.js';
 import { goodDef, goodLabel, type UnitPanelModelContext } from './context.js';
+import type { RefusableOrders } from './settler-household.js';
 
 export interface NetworkStockRow {
   readonly goodType: number;
@@ -13,7 +14,7 @@ export interface NetworkStockRow {
   readonly amount: number;
 }
 
-export interface SignpostPanelModel {
+export interface SignpostPanelModel extends RefusableOrders {
   readonly kind: 'signpost';
   readonly entityId: number;
   readonly postCount: number;

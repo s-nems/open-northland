@@ -81,17 +81,32 @@ function socketOf(row: EquipRow, slot: number, label: string, hero: boolean): So
   };
 }
 
+/** A socket while the seat's orders are refused: it opens no picker and its item stays on. */
+function refusedSocket(model: SocketModel, reason: string): SocketModel {
+  const tooltip = model.kind === 'item' ? `${model.tooltip} · ${reason}` : reason;
+  return model.kind === 'item'
+    ? { ...model, inert: true, tooltip, removeLabel: null }
+    : { ...model, inert: true, tooltip };
+}
+
 /** The sockets a person's equipment rows show: a hero's arms are locked and inert, a worn slot its class
  *  leaves empty is not shown, and its bag stays open. */
-export function equipmentSockets(rows: readonly EquipRow[], hero: boolean): EquipmentSockets {
+export function equipmentSockets(
+  rows: readonly EquipRow[],
+  hero: boolean,
+  refused?: string,
+): EquipmentSockets {
+  const held = (spec: SocketSpec): SocketSpec =>
+    refused === undefined ? spec : { ...spec, model: refusedSocket(spec.model, refused) };
   const worn = (hero ? HERO_ORDER : WORN_ORDER).flatMap((group) => {
     const row = rows.find((candidate) => candidate.group === group);
     if (row === undefined || (hero && row.slots[0]?.occupied !== true)) return [];
-    return [socketOf(row, 0, row.slotLabel, hero)];
+    return [held(socketOf(row, 0, row.slotLabel, hero))];
   });
   const misc = rows.find((row) => row.group === 'misc');
   const bagLabel = messages().hud.settlerPanel.bag;
-  const bag = misc === undefined ? [] : misc.slots.map((_, slot) => socketOf(misc, slot, bagLabel, hero));
+  const bag =
+    misc === undefined ? [] : misc.slots.map((_, slot) => held(socketOf(misc, slot, bagLabel, hero)));
   return { worn, bag };
 }
 

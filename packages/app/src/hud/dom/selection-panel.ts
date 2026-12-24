@@ -6,8 +6,10 @@ import { SELECTION_PANEL_W, TOP_BAR_HEIGHT } from '@open-northland/ui/layout/reg
 import {
   button,
   element,
+  isDisabled,
   setAttribute,
   setClass,
+  setDisabled,
   setHidden,
   setTip,
   write,
@@ -35,6 +37,12 @@ export function selectionBottomInset(plane: { readonly width: number; readonly h
   return beam.x + beam.w > plane.width - SELECTION_PANEL_W ? beam.h : 0;
 }
 
+/** A medallion that gives orders: its tooltip, and why it is faded while the seat's orders are refused. */
+export interface HeadOrder {
+  readonly tooltip: string;
+  readonly refused?: string | undefined;
+}
+
 /** The head of the selected thing: the gold orders medallion at the left, when the thing takes orders,
  *  the kicker (with browsing), the title (with rename) and the meta line centred, the close at the
  *  right. */
@@ -55,10 +63,10 @@ export interface SelectionHeadModel {
   readonly rename: { readonly tooltip: string; readonly maxLength: number; readonly current: string } | null;
   readonly meta: string | null;
   /** The orders medallion's tooltip, which names the ring's hotkey; null blanks its place. */
-  readonly orders: { readonly tooltip: string } | null;
+  readonly orders: HeadOrder | null;
   /** The change-profession medallion's tooltip, which names the picker's hotkey; null or absent hides
    *  it. Only a panel with an `onProfession` handler has the medallion. */
-  readonly profession?: { readonly tooltip: string } | null;
+  readonly profession?: HeadOrder | null;
   readonly labels: {
     readonly close: string;
     readonly prev: string;
@@ -130,8 +138,16 @@ function professionMedallion(onPress: () => void): {
   readonly twin: HTMLElement;
 } {
   const medallion = button('on-medallion on-selection__medallion', GLYPH.profession);
-  medallion.addEventListener('click', onPress);
+  medallion.addEventListener('click', () => {
+    if (!isDisabled(medallion)) onPress();
+  });
   return { button: medallion, twin: element('span', 'on-selection__medallion on-medallion--void') };
+}
+
+function paintOrder(medallion: HTMLElement, order: HeadOrder): void {
+  setAttribute(medallion, 'aria-label', order.tooltip);
+  setDisabled(medallion, order.refused !== undefined);
+  setTip(medallion, order.refused ?? order.tooltip);
 }
 
 /** `chip` shows the tooltips of every control on the panel (`setTip`), after the tip layer's delay. */
@@ -172,7 +188,9 @@ export function createSelectionPanel(
   heading.append(kicker, title, meta);
   // Gold, at the left where a new player looks first, so it must not read as one more chrome control.
   const orders = button('on-medallion on-medallion--gold on-selection__medallion', GLYPH.orders);
-  orders.addEventListener('click', (event) => handlers.onOrders({ x: event.clientX, y: event.clientY }));
+  orders.addEventListener('click', (event) => {
+    if (!isDisabled(orders)) handlers.onOrders({ x: event.clientX, y: event.clientY });
+  });
   const profession = handlers.onProfession === undefined ? null : professionMedallion(handlers.onProfession);
   const close = button('on-medallion on-selection__medallion', GLYPH.close);
   close.addEventListener('click', () => handlers.onClose());
@@ -296,18 +314,12 @@ export function createSelectionPanel(
       write(meta, model.meta ?? '');
       // Blank, not gone: the heading stays centred between two medallion widths.
       setClass(orders, 'on-medallion--void', model.orders === null);
-      if (model.orders !== null) {
-        setTip(orders, model.orders.tooltip);
-        setAttribute(orders, 'aria-label', model.orders.tooltip);
-      }
+      if (model.orders !== null) paintOrder(orders, model.orders);
       if (profession !== null) {
         const shown = model.profession ?? null;
         setHidden(profession.button, shown === null);
         setHidden(profession.twin, shown === null);
-        if (shown !== null) {
-          setTip(profession.button, shown.tooltip);
-          setAttribute(profession.button, 'aria-label', shown.tooltip);
-        }
+        if (shown !== null) paintOrder(profession.button, shown);
       }
       setAttribute(close, 'aria-label', model.labels.close);
       setTip(close, model.labels.close);

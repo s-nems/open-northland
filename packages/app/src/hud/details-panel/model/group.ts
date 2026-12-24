@@ -33,7 +33,7 @@ import {
   type UnitPanelModelContext,
 } from './context.js';
 import { satisfactionBars } from './settler.js';
-import { type SettlerRole, settlerRole } from './settler-household.js';
+import { type RefusableOrders, type SettlerRole, settlerRole } from './settler-household.js';
 import { vehicleClassOf } from './vehicle.js';
 
 type GroupCopy = ReturnType<typeof messages>['hud']['groupPanel'];
@@ -128,7 +128,7 @@ export interface GroupScopeModel {
 }
 
 /** Several units selected at once: settlers, vehicles or both. */
-export interface GroupPanelModel {
+export interface GroupPanelModel extends RefusableOrders {
   readonly kind: 'group';
   readonly title: string;
   readonly members: readonly GroupMemberModel[];

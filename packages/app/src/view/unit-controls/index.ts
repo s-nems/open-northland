@@ -503,7 +503,7 @@ export async function createUnitControls(opts: UnitControlsOptions): Promise<Uni
       snapshot: opts.snapshot(),
       content: opts.content,
       uiString: opts.domHud.uiString,
-      ...(opts.readOnly?.() === true ? { chestContents } : {}),
+      ...(opts.ordersRefusal() !== null ? { chestContents } : {}),
     };
     const name = target === null ? null : natureName(nameContext, target, hit);
     return hintLine(name, hint, (jobType) => jobDisplayName(opts.content, jobType));

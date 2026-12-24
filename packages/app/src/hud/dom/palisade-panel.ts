@@ -74,7 +74,7 @@ export function createPalisadePanel(deps: {
   const hint = element('p', 'on-palisade-panel__hint');
   const remove = button('on-medallion on-palisade-panel__remove', GLYPH.demolish);
   remove.addEventListener('click', () => {
-    if (shown === null || shown.foreign) return;
+    if (shown === null || shown.foreign || isDisabled(remove)) return;
     if (shown.roadSite) deps.cancelRoadSite(shown.entityId);
     else deps.demolish(shown.entityId);
   });
@@ -137,15 +137,16 @@ export function createPalisadePanel(deps: {
       setHidden(controls, !gate);
       if (gate && model.gateMode !== null) {
         section.update(copy.mode);
-        const enabled = !model.foreign && !model.underConstruction;
+        const refused = model.ordersRefused;
+        const enabled = !model.foreign && !model.underConstruction && refused === undefined;
         const auto = model.gateMode === 'automatic';
         const target = gateToggleTarget(model.gateMode, model.gateOpen === true);
         write(toggle, target === 'open' ? copy.open : copy.close);
         setDisabled(toggle, !enabled || auto);
-        setTip(toggle, auto ? copy.manualLocked : '');
+        setTip(toggle, refused ?? (auto ? copy.manualLocked : ''));
         write(automaticLabel, copy.automatic);
         setAttribute(automatic.element, 'aria-label', copy.automatic);
-        setTip(automatic.element, copy.automaticTip);
+        setTip(automatic.element, refused ?? copy.automaticTip);
         automatic.update(auto, enabled);
       }
       const status =
@@ -164,7 +165,8 @@ export function createPalisadePanel(deps: {
             ? hud.demolishStoneWall
             : hud.demolishPalisade;
       setAttribute(remove, 'aria-label', removeLabel);
-      setTip(remove, removeLabel);
+      setDisabled(remove, model.ordersRefused !== undefined);
+      setTip(remove, model.ordersRefused ?? removeLabel);
       setHidden(remove, model.foreign);
       frame.show();
     },

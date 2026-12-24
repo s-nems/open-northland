@@ -231,7 +231,9 @@ export function createWorkSection(
         buildRun.update({
           label: panel.buildRun,
           value: [{ text: panel.buildRuns[model.buildRun] }],
-          buttons: [seatButton(true, GLYPH.close, panel.endBuildRun, panel.endBuildRunHint)],
+          buttons: [
+            seatButton(model.ordersRefused ?? true, GLYPH.close, panel.endBuildRun, panel.endBuildRunHint),
+          ],
         });
       }
       setHidden(home.element, model.home === null);

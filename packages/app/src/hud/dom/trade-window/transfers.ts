@@ -11,6 +11,7 @@ import {
   type TradePanelModel,
   type TradeTransferModel,
 } from '../../details-panel/model/index.js';
+import { counterRefusal } from '../refused-orders.js';
 import { DIRECTIONS, KEEP_RANGE, type TransferLine, transferLine, UP_TO_RANGE } from './model.js';
 import { TRANSFER_ICON_PX, type TradeFlow } from './route.js';
 
@@ -98,7 +99,7 @@ export function createTransfersList(deps: TransfersDeps): TransfersList {
     };
   };
 
-  const paintLine = (view: LineView, line: TransferLine): void => {
+  const paintLine = (view: LineView, line: TransferLine, refused: string | undefined): void => {
     const copy = messages().hud.tradeWindow;
     write(view.name, line.label);
     setTip(view.name, line.label);
@@ -106,7 +107,8 @@ export function createTransfersList(deps: TransfersDeps): TransfersList {
     view.remove.update({
       face: { glyph: GLYPH.close },
       label: formatMessage(copy.removeLabel, { good: line.label }),
-      tooltip: copy.remove,
+      tooltip: refused ?? copy.remove,
+      enabled: refused === undefined,
     });
     setClass(view.item, 'on-transfer--balanced', line.limits === null);
     write(view.upToLabel, copy.upTo);
@@ -120,6 +122,7 @@ export function createTransfersList(deps: TransfersDeps): TransfersList {
       moreLabel: copy.upToMore,
       lessTooltip: copy.upToLessTooltip,
       moreTooltip: copy.upToMoreTooltip,
+      ...counterRefusal(refused),
     });
     view.keep.update({
       value: line.limits.keep,
@@ -127,6 +130,7 @@ export function createTransfersList(deps: TransfersDeps): TransfersList {
       moreLabel: copy.keepMore,
       lessTooltip: copy.keepLessTooltip,
       moreTooltip: formatMessage(copy.keepMoreTooltip, { max: TRADE_LIMIT_MAX }),
+      ...counterRefusal(refused),
     });
   };
 
@@ -144,7 +148,7 @@ export function createTransfersList(deps: TransfersDeps): TransfersList {
       setClass(root, 'on-transfers--empty', trade.transfers.length === 0);
       for (const [goodType, line] of lines) {
         const view = views.get(goodType);
-        if (view !== undefined) paintLine(view, line);
+        if (view !== undefined) paintLine(view, line, trade.ordersRefused);
       }
     },
   };

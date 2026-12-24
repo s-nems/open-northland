@@ -2,7 +2,7 @@ import { formatMessage, messages } from '@open-northland/i18n';
 import { GLYPH, STOCK_TAB_GLYPHS } from '@open-northland/ui/icons';
 import { stockAmount } from '@open-northland/ui/parts/amount';
 import { createCategoryTabs } from '@open-northland/ui/parts/category-tabs';
-import { element, setHidden, setTip, write } from '@open-northland/ui/parts/dom';
+import { element, isDisabled, setDisabled, setHidden, setTip, write } from '@open-northland/ui/parts/dom';
 import type { GoodIconPainter } from '@open-northland/ui/parts/good-slot';
 import { createSection } from '@open-northland/ui/parts/section';
 import { keptRanking, stockStripGlyphs, stockTabRows } from '@open-northland/ui/parts/stock-browser';
@@ -60,7 +60,7 @@ export function createSignpostPanel(deps: SignpostPanelDeps) {
   demolish.innerHTML = GLYPH.demolish;
   demolish.append(label);
   demolish.addEventListener('click', () => {
-    if (shown?.canDemolish) deps.demolish(shown.entityId);
+    if (shown?.canDemolish && !isDisabled(demolish)) deps.demolish(shown.entityId);
   });
   actions.append(demolish);
   frame.body.append(stock, actions);
@@ -80,7 +80,8 @@ export function createSignpostPanel(deps: SignpostPanelDeps) {
     title.update(copy.stock);
     write(empty, copy.empty);
     write(label, copy.demolish);
-    setTip(demolish, messages().hud.demolishSignpost);
+    setDisabled(demolish, shown.ordersRefused !== undefined);
+    setTip(demolish, shown.ordersRefused ?? messages().hud.demolishSignpost);
     demolish.disabled = !shown.canDemolish;
     frame.updateHead({
       kicker: '',

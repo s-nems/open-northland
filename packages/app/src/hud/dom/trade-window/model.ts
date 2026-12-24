@@ -13,6 +13,7 @@ import {
   type TraderSubject,
   type TradeTransferModel,
 } from '../../details-panel/model/index.js';
+import { orderOption } from '../refused-orders.js';
 import {
   flowAllowed,
   oneWayStops,
@@ -66,18 +67,18 @@ function rowAction(trade: TradePanelModel, slot: number, goodType: number, label
     return {
       glyph,
       label: formatMessage(copy.stopLabel, { good: label }),
-      tooltip: '',
+      tooltip: trade.ordersRefused ?? '',
       pressed: true,
-      enabled: true,
+      enabled: trade.ordersRefused === undefined,
     };
   }
   const enabled = good !== null && flowAllowed(good, outOf(slot));
   return {
     glyph,
     label: formatMessage(copy.carryLabel, { good: label, badge }),
-    tooltip: enabled ? '' : formatMessage(copy.cannotStore, { house }),
+    tooltip: trade.ordersRefused ?? (enabled ? '' : formatMessage(copy.cannotStore, { house })),
     pressed: false,
-    enabled,
+    enabled: enabled && trade.ordersRefused === undefined,
   };
 }
 
@@ -141,7 +142,7 @@ export function transferLine(trade: TradePanelModel, transfer: TradeTransferMode
       : stops === null
         ? copy.balance
         : formatMessage(copy.carryFromTo, { from: stopBadge(stops.from), into: stopBadge(stops.into) });
-    return { label: directionLabel(direction), enabled, tooltip };
+    return orderOption({ label: directionLabel(direction), enabled, tooltip }, trade.ordersRefused);
   };
   const stops = oneWayStops(transfer.direction);
   return {

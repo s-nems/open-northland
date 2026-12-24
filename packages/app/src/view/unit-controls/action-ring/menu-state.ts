@@ -1,5 +1,6 @@
 import { JOB_IDLE } from '@open-northland/content/catalog/jobs';
 import type { ContentSet } from '@open-northland/data';
+import { messages } from '@open-northland/i18n';
 import { components, entityById, jobAllowsAtomic, systems, type WorldSnapshot } from '@open-northland/sim';
 import {
   childOrderOf,
@@ -72,6 +73,25 @@ export function withheldActions(
     for (const id of CHILD_ORDERS) withheld.set(id, 'populationLimit');
   }
   return withheld;
+}
+
+/**
+ * The orders an opened ring shows, and the ones among them greyed out with the reason the player reads on
+ * hover. `refusal` says why the session refuses every order of the seat, null while it takes them; showing
+ * a work area is no order, so it stays.
+ */
+export function ringOrders(
+  content: ContentSet,
+  snapshot: WorldSnapshot,
+  ids: readonly number[],
+  refusal: string | null,
+): { readonly shown: ReadonlySet<ActionCommandId>; readonly withheld: ReadonlyMap<ActionCommandId, string> } {
+  const reasons = messages().userMessages.familyBlocked.short;
+  const withheld = new Map<ActionCommandId, string>();
+  for (const [id, reason] of withheldActions(snapshot, ids)) withheld.set(id, reasons[reason]);
+  const shown = new Set([...allowedActions(content, snapshot, ids), ...withheld.keys()]);
+  if (refusal !== null) for (const id of shown) if (id !== 'showWorkArea') withheld.set(id, refusal);
+  return { shown, withheld };
 }
 
 /** The selected settlers order `id` goes to: the ones that allow it, in selection order. */
