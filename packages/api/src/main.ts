@@ -2,6 +2,7 @@ import { join } from 'node:path';
 import { IR_VERSION } from '@open-northland/data/ir-version';
 import { MAP_FORMAT_VERSION } from '@open-northland/map-format';
 import { loadTranslationOverlays } from '@open-northland/translations';
+import { AUTH_PREFIX, Auth } from './auth/auth.js';
 import { normalizeRecords } from './catalog/normalize.js';
 import { parseCatalog } from './catalog/snapshot.js';
 import { CatalogSync, downloadsOf } from './catalog/sync.js';
@@ -10,6 +11,8 @@ import { ConversionService } from './conversion/service.js';
 import { ConversionStore } from './conversion/store.js';
 import { viewConverter } from './conversion/view.js';
 import { WorkerArchiveConverter } from './conversion/worker-converter.js';
+import { DATABASE_FILE, openDatabase } from './db/database.js';
+import { JsonRoutes } from './http/json-routes.js';
 import { errorMessage, logLine } from './log.js';
 import { NEWS_FILE_NAME } from './news/document.js';
 import { NewsFile } from './news/news-file.js';
@@ -21,6 +24,15 @@ import { DataStore } from './store.js';
 let stopAll: () => Promise<void>;
 try {
   const config = apiConfigFromEnvironment(process.env, process.cwd());
+  const { database, migrated } = openDatabase(join(config.accounts.dbDir, DATABASE_FILE));
+  if (migrated.length > 0) logLine('database migrated', { steps: migrated });
+  const auth = new Auth({ ...config.accounts, database, log: logLine });
+  const routes = new JsonRoutes({
+    ...config.accounts,
+    prefixes: [AUTH_PREFIX],
+    routes: auth.routes,
+    log: logLine,
+  });
   const store = new DataStore(config.dataDir);
   await store.init();
   const { maps: mapOverlays } = await loadTranslationOverlays();
@@ -50,6 +62,7 @@ try {
     reports,
     news: new NewsFile(join(config.dataDir, NEWS_FILE_NAME), logLine),
     online: new OnlineCount(config.relayHealthUrls, fetch, logLine),
+    routes,
     log: logLine,
   });
   // The last good catalogue serves at once and converts from the kept archives; the first sync
@@ -80,6 +93,7 @@ try {
     syncIntervalMs: config.syncIntervalMs,
     convertConcurrency: config.convertConcurrency,
     reportsDir: config.reports.dir,
+    dbDir: config.accounts.dbDir,
     trustForwardedFor: config.reports.trustForwardedFor,
     irVersion: IR_VERSION,
     mapFormat: MAP_FORMAT_VERSION,
@@ -89,6 +103,8 @@ try {
   stopAll = async () => {
     await Promise.all([running.close(), sync.stop(), conversions.stop()]);
     await reports.close();
+    await routes.idle();
+    database.close();
   };
 } catch (error) {
   logLine('start failed', { error: errorMessage(error) });

@@ -65,6 +65,8 @@ map.dat
 /.api-data/
 # The API server's default bug report dir: players' reports, never committed.
 /.api-reports/
+# The API server's default database dir: players' accounts, never committed.
+/.api-db/
 /.api-upstream-cache/
 
 # Benchmark reports. Absolute timings only mean something against another run on the same machine,

@@ -31,18 +31,19 @@ ENV NODE_ENV=production \
     PORT=8790 \
     ON_API_DATA_DIR=/data \
     ON_API_REPORTS_DIR=/reports \
+    ON_API_DB_DIR=/db \
     API_BUILD=$API_BUILD \
     API_GAME_VERSION=$API_GAME_VERSION
 
 ARG SOURCE_URL=https://github.com/s-nems/open-northland
 LABEL org.opencontainers.image.source=$SOURCE_URL \
-      org.opencontainers.image.description="OpenNorthland API: the map catalogue, its converted maps and bug report intake" \
+      org.opencontainers.image.description="OpenNorthland API: the map catalogue, its converted maps, bug report intake and accounts" \
       org.opencontainers.image.licenses=AGPL-3.0-or-later
 
 WORKDIR /app
 COPY --from=build /app /app
-RUN mkdir -p /data /reports && chown node:node /data /reports
-VOLUME /data /reports
+RUN mkdir -p /data /reports /db && chown node:node /data /reports /db && chmod 700 /db
+VOLUME /data /reports /db
 
 USER node
 EXPOSE 8790

@@ -15,8 +15,10 @@ const RELAY_HEALTH_PATH = '/healthz';
 const DEFAULT_DATA_DIR = '.api-data';
 /** A separate volume from the data dir, so a deploy's data snapshot never copies player reports. */
 const DEFAULT_REPORTS_DIR = '.api-reports';
+/** A third volume: the accounts are backed up and restored apart from the rest. */
+const DEFAULT_DB_DIR = '.api-db';
 /** The web game and the desktop shell's page; a loopback http origin is always allowed besides. */
-const DEFAULT_REPORT_ORIGINS = ['https://game.opennorthland.org', 'app://game'] as const;
+const DEFAULT_ORIGINS = ['https://game.opennorthland.org', 'app://game'] as const;
 
 const SECONDS_PER_UNIT = { s: 1, m: 60, h: 3600, d: 86_400 } as const;
 type IntervalUnit = keyof typeof SECONDS_PER_UNIT;
@@ -43,6 +45,8 @@ const MAX_REPORT_RATE = 100_000;
 const MAX_REPORT_STORE_BYTES = 1024 * GIB;
 const MAX_REPORT_STORE_COUNT = 10_000_000;
 const ORIGIN = /^[a-z][a-z0-9+.-]*:\/\/[^/\s?#]+$/;
+/** A host name of at least two labels: browsers refuse a cookie for a whole top-level domain. */
+const DOMAIN = /^(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.)+[a-z][a-z0-9-]*[a-z0-9]$/;
 
 /** Report limits and their defaults: setting name, default, and the largest value accepted. */
 const REPORT_LIMIT_SETTINGS = {
@@ -88,6 +92,17 @@ export interface ReportsConfig {
   readonly limits: ReportLimits;
 }
 
+export interface AccountsConfig {
+  /** Absolute path of the directory holding the database. */
+  readonly dbDir: string;
+  /** Exact origins whose pages may sign in and use an account, lowercase. */
+  readonly origins: readonly string[];
+  /** The domain the web game's session cookie is shared below; null keeps it to the server's host. */
+  readonly cookieDomain: string | null;
+  /** As in `ReportsConfig`. */
+  readonly trustForwardedFor: boolean;
+}
+
 export type Environment = Readonly<Record<string, string | undefined>>;
 
 /** What a deployment sets; the address and the build are reported as unknown when unset, the rest
@@ -112,6 +127,7 @@ export interface ApiConfig {
   /** The game release whose content version the image converts maps for; null names none. */
   readonly gameVersion: string | null;
   readonly reports: ReportsConfig;
+  readonly accounts: AccountsConfig;
 }
 
 function setting(env: Environment, name: string): string | null {
@@ -185,16 +201,16 @@ function flagSetting(env: Environment, name: string): boolean {
   throw new Error(`${name} must be 0 or 1, got ${raw}`);
 }
 
-function originsSetting(env: Environment): readonly string[] {
-  const raw = setting(env, 'API_REPORT_ORIGINS');
-  if (raw === null) return DEFAULT_REPORT_ORIGINS;
+function originsSetting(env: Environment, name: string): readonly string[] {
+  const raw = setting(env, name);
+  if (raw === null) return DEFAULT_ORIGINS;
   const origins = raw
     .split(',')
     .map((origin) => origin.trim().toLowerCase())
     .filter((origin) => origin !== '');
   for (const origin of origins) {
     if (!ORIGIN.test(origin)) {
-      throw new Error(`API_REPORT_ORIGINS must list origins like scheme://host[:port], got ${origin}`);
+      throw new Error(`${name} must list origins like scheme://host[:port], got ${origin}`);
     }
   }
   return origins;
@@ -208,7 +224,7 @@ function reportsConfig(env: Environment, cwd: string): ReportsConfig {
   return {
     dir: resolve(cwd, setting(env, 'ON_API_REPORTS_DIR') ?? DEFAULT_REPORTS_DIR),
     trustForwardedFor: flagSetting(env, 'API_TRUST_FORWARDED_FOR'),
-    origins: originsSetting(env),
+    origins: originsSetting(env, 'API_REPORT_ORIGINS'),
     limits: {
       maxReportBytes: limit('maxReportBytes'),
       maxAddendumBytes: limit('maxAddendumBytes'),
@@ -224,6 +240,23 @@ function reportsConfig(env: Environment, cwd: string): ReportsConfig {
       maxStoredBytes: limit('maxStoredBytes'),
       maxStoredReports: limit('maxStoredReports'),
     },
+  };
+}
+
+function cookieDomainSetting(env: Environment): string | null {
+  const domain = setting(env, 'API_COOKIE_DOMAIN')?.toLowerCase() ?? null;
+  if (domain !== null && !DOMAIN.test(domain)) {
+    throw new Error(`API_COOKIE_DOMAIN must be a domain like example.org, got ${domain}`);
+  }
+  return domain;
+}
+
+function accountsConfig(env: Environment, cwd: string): AccountsConfig {
+  return {
+    dbDir: resolve(cwd, setting(env, 'ON_API_DB_DIR') ?? DEFAULT_DB_DIR),
+    origins: originsSetting(env, 'API_ORIGINS'),
+    cookieDomain: cookieDomainSetting(env),
+    trustForwardedFor: flagSetting(env, 'API_TRUST_FORWARDED_FOR'),
   };
 }
 
@@ -270,5 +303,6 @@ export function apiConfigFromEnvironment(env: Environment, cwd: string): ApiConf
     build: setting(env, 'API_BUILD'),
     gameVersion: gameVersionSetting(env),
     reports: reportsConfig(env, cwd),
+    accounts: accountsConfig(env, cwd),
   };
 }

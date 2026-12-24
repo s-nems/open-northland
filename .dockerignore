@@ -16,4 +16,5 @@ packages/desktop/release
 .env
 .env.*
 .api-data
+.api-db
 .api-upstream-cache

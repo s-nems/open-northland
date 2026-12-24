@@ -39,3 +39,16 @@ it('copies every runtime dependency the API reaches into its image', () => {
   visit(`${WORKSPACE_SCOPE}api`);
   expect(missing).toEqual([]);
 });
+
+it('keeps every directory the API writes in a volume', () => {
+  const dockerfile = readFileSync(`${ROOT}packages/api/Dockerfile`, 'utf8');
+  const volumes = /^VOLUME (.+)$/m.exec(dockerfile)?.[1]?.split(/\s+/) ?? [];
+  const settings = new Set(
+    readFileSync(`${ROOT}packages/api/src/config.ts`, 'utf8').match(/\bON_API_[A-Z]+_DIR\b/g),
+  );
+  expect(settings.size).toBeGreaterThan(0);
+  for (const setting of settings) {
+    const dir = new RegExp(`${setting}=(\\S+)`).exec(dockerfile)?.[1];
+    expect(volumes, setting).toContain(dir);
+  }
+});

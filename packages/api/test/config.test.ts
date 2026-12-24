@@ -33,6 +33,24 @@ describe('apiConfigFromEnvironment', () => {
     );
   });
 
+  it('reads and validates the account settings, apart from those of the reports', () => {
+    const { accounts, reports } = apiConfigFromEnvironment(
+      { ON_API_DB_DIR: 'accounts', API_ORIGINS: 'https://Game.Example', API_COOKIE_DOMAIN: 'Example.org' },
+      '/checkout',
+    );
+    expect(accounts).toEqual({
+      dbDir: resolve('/checkout', 'accounts'),
+      origins: ['https://game.example'],
+      cookieDomain: 'example.org',
+      trustForwardedFor: false,
+    });
+    expect(reports.origins).not.toContain('https://game.example');
+    for (const domain of ['https://example.org', '.example.org', 'org', 'example.org; Secure']) {
+      expect(() => apiConfigFromEnvironment({ API_COOKIE_DOMAIN: domain }, '/')).toThrow(/API_COOKIE_DOMAIN/);
+    }
+    expect(() => apiConfigFromEnvironment({ API_ORIGINS: '*' }, '/')).toThrow(/API_ORIGINS/);
+  });
+
   it('reads and validates the environment', () => {
     const config = apiConfigFromEnvironment(
       {
