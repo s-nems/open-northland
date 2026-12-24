@@ -17,7 +17,7 @@ Configuration, endpoints, limits, storage and report rules are in [`API.md`](../
   public sees go through `ranked/recordings/recording-lines.ts`, which needs a case for every kind of line.
 - The server itself never runs the simulation: a recording is a stranger's file, so it is played in the process of
   `ranked/rerun/child/`. Only that folder may import `sim`, `world` and `content`, and it is bundled
-  (`npm run bundle:rerun`), so no other file may import from it.
+  by `scripts/bundle-rerun.mjs`, so no other file may import from it.
 - A client's address is neither stored nor logged; limits key on a keyed hash of it in memory.
 - Whoever needs to know who asks calls `sessionOf` or `requireSession` of `auth/`, which knows nothing of
   its users. A route with credentials goes through `http/json-routes.ts`, where the origin, body and error
