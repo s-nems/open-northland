@@ -1,3 +1,5 @@
+import { messages } from '@open-northland/i18n';
+
 export type RelayRegionId = 'eu' | 'na' | 'ap';
 
 export interface RelayRegion {
@@ -18,6 +20,12 @@ export const DEFAULT_RELAY_REGION = EUROPE;
 export function relayRegionAt(address: string): RelayRegion | undefined {
   const trimmed = address.trim().replace(/\/$/, '');
   return RELAY_REGIONS.find((region) => region.url === trimmed);
+}
+
+/** An official relay in the player's language; one this build has no region for goes by its own name. */
+export function regionName(relay: string): string {
+  const region = RELAY_REGIONS.find(({ id }) => id === relay);
+  return region === undefined ? relay : messages().network.regions[region.id];
 }
 
 /** The region with the lowest answered ping; undefined while none answered. */

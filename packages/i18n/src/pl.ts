@@ -7,6 +7,7 @@ import { plGame } from './catalogs/pl-game.js';
 import { plKnowledge } from './catalogs/pl-knowledge.js';
 import { plMapCatalogue } from './catalogs/pl-map-catalogue.js';
 import { plNetwork } from './catalogs/pl-network.js';
+import { plNetworkRanked } from './catalogs/pl-network-ranked.js';
 import { plNetworkRelay } from './catalogs/pl-network-relay.js';
 import { plNetworkRoom } from './catalogs/pl-network-room.js';
 import { plRanking } from './catalogs/pl-ranking.js';
@@ -26,6 +27,7 @@ export const pl = {
   mapCatalogue: plMapCatalogue,
   refusedMap: plRefusedMap,
   networkRoom: plNetworkRoom,
+  networkRanked: plNetworkRanked,
   networkRelay: plNetworkRelay,
   ranking: plRanking,
   ...plContent,

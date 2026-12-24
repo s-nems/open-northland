@@ -7,6 +7,7 @@ import { ruGame } from './catalogs/ru-game.js';
 import { ruKnowledge } from './catalogs/ru-knowledge.js';
 import { ruMapCatalogue } from './catalogs/ru-map-catalogue.js';
 import { ruNetwork } from './catalogs/ru-network.js';
+import { ruNetworkRanked } from './catalogs/ru-network-ranked.js';
 import { ruNetworkRelay } from './catalogs/ru-network-relay.js';
 import { ruNetworkRoom } from './catalogs/ru-network-room.js';
 import { ruRanking } from './catalogs/ru-ranking.js';
@@ -24,6 +25,7 @@ export const ru = {
   mapCatalogue: ruMapCatalogue,
   refusedMap: ruRefusedMap,
   networkRoom: ruNetworkRoom,
+  networkRanked: ruNetworkRanked,
   networkRelay: ruNetworkRelay,
   ranking: ruRanking,
   ...ruContent,

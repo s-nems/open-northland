@@ -7,6 +7,7 @@ import { enGame } from './catalogs/en-game.js';
 import { enKnowledge } from './catalogs/en-knowledge.js';
 import { enMapCatalogue } from './catalogs/en-map-catalogue.js';
 import { enNetwork } from './catalogs/en-network.js';
+import { enNetworkRanked } from './catalogs/en-network-ranked.js';
 import { enNetworkRelay } from './catalogs/en-network-relay.js';
 import { enNetworkRoom } from './catalogs/en-network-room.js';
 import { enRanking } from './catalogs/en-ranking.js';
@@ -23,6 +24,7 @@ export const en = {
   mapCatalogue: enMapCatalogue,
   refusedMap: enRefusedMap,
   networkRoom: enNetworkRoom,
+  networkRanked: enNetworkRanked,
   networkRelay: enNetworkRelay,
   ranking: enRanking,
   ...enContent,

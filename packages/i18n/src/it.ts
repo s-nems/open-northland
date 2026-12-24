@@ -7,6 +7,7 @@ import { itGame } from './catalogs/it-game.js';
 import { itKnowledge } from './catalogs/it-knowledge.js';
 import { itMapCatalogue } from './catalogs/it-map-catalogue.js';
 import { itNetwork } from './catalogs/it-network.js';
+import { itNetworkRanked } from './catalogs/it-network-ranked.js';
 import { itNetworkRelay } from './catalogs/it-network-relay.js';
 import { itNetworkRoom } from './catalogs/it-network-room.js';
 import { itRanking } from './catalogs/it-ranking.js';
@@ -24,6 +25,7 @@ export const it = {
   mapCatalogue: itMapCatalogue,
   refusedMap: itRefusedMap,
   networkRoom: itNetworkRoom,
+  networkRanked: itNetworkRanked,
   networkRelay: itNetworkRelay,
   ranking: itRanking,
   ...itContent,
