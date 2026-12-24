@@ -64,6 +64,8 @@ const SLOW_APP_TESTS = [
   'packages/content/test/transfer/relay-delivery.test.ts',
 ];
 const SLOW_CORE_TESTS = [
+  // Bundles the whole simulation first.
+  'packages/api/test/ranked/rerun/program.test.ts',
   // Compares the combat filter with the full ladder every tick: a unit wrongly left out just stands there.
   'packages/sim/test/systems/conflict/acting-filter-oracle.test.ts',
   'packages/sim/test/systems/movement/army-geometry.test.ts',

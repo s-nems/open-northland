@@ -70,7 +70,11 @@
       }
     },
     {
-      "includes": ["packages/*/src/**", "!packages/desktop/src/**"],
+      "includes": [
+        "packages/*/src/**",
+        "!packages/desktop/src/**",
+        "!packages/api/src/ranked/rerun/child/**"
+      ],
       "linter": {
         "rules": {
           "correctness": {
@@ -85,7 +89,7 @@
       }
     },
     {
-      "includes": ["packages/desktop/src/**"],
+      "includes": ["packages/desktop/src/**", "packages/api/src/ranked/rerun/child/**"],
       "linter": {
         "rules": {
           "correctness": {

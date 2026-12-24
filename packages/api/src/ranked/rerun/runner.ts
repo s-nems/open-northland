@@ -1,0 +1,98 @@
+import { type ChildProcess, fork } from 'node:child_process';
+import type { RerunJob, RerunReport } from './report.js';
+
+/** The share of the memory limit V8 may fill with objects: the rest is its young generation, the world's
+ *  typed arrays and the program. */
+const HEAP_SHARE = 0.6;
+/** How long a killed process may take to report its end before the run settles without it. */
+const KILL_GRACE_MS = 5000;
+/** All it is told of the server's environment, which holds secrets: what Windows opens sockets with, and an
+ *  operator's own certificates. */
+const PASSED_ON = ['SystemRoot', 'NODE_EXTRA_CA_CERTS'];
+
+export interface RerunLimits {
+  readonly memoryMb: number;
+  /** Wall-clock time, the start of the process and the content's download included. */
+  readonly timeoutMs: number;
+}
+
+/** Runs one match again and says what came of it. It never throws. */
+export interface RerunRunner {
+  run(job: Omit<RerunJob, 'memoryMb'>): Promise<RerunReport>;
+  /** Ends the run going on. */
+  stop(): void;
+}
+
+/**
+ * Runs each match in a process of its own that ends with it. Whatever a recording makes the game do, the
+ * server loses at most that process, whose memory and time are limited.
+ */
+export class RerunProcess implements RerunRunner {
+  private end: ((report: RerunReport) => void) | null = null;
+  private stopped = false;
+
+  constructor(
+    /** The program of `child/main.ts`, bundled. */
+    private readonly script: string,
+    private readonly limits: RerunLimits,
+  ) {}
+
+  run(job: Omit<RerunJob, 'memoryMb'>): Promise<RerunReport> {
+    if (this.stopped) return Promise.resolve({ kind: 'stopped' });
+    const { memoryMb, timeoutMs } = this.limits;
+    const child = fork(this.script, [], {
+      execArgv: [`--max-old-space-size=${Math.floor(memoryMb * HEAP_SHARE)}`],
+      env: Object.fromEntries(PASSED_ON.map((name) => [name, process.env[name]])),
+      // V8's report of a full heap would land in the server's JSON log.
+      stdio: ['ignore', 'ignore', 'ignore', 'ipc'],
+    });
+    return new Promise((resolve) => {
+      let grace: NodeJS.Timeout | null = null;
+      let outcome: RerunReport | null = null;
+      const settle = (report: RerunReport): void => {
+        clearTimeout(timer);
+        if (grace !== null) clearTimeout(grace);
+        this.end = null;
+        resolve(report);
+      };
+      /** The next run waits for this process and its memory to go. */
+      const end = (report: RerunReport): void => {
+        outcome ??= report;
+        if (!isRunning(child)) {
+          settle(outcome);
+          return;
+        }
+        child.kill('SIGKILL');
+        grace ??= setTimeout(() => settle(outcome ?? report), KILL_GRACE_MS);
+      };
+      const timer = setTimeout(
+        () => end({ kind: 'unfinished', note: `not over after ${Math.round(timeoutMs / 1000)} seconds` }),
+        timeoutMs,
+      );
+      this.end = end;
+      child.on('message', (report: RerunReport) => end(report));
+      child.on('error', (error) => end({ kind: 'unfinished', note: `it did not start: ${error.message}` }));
+      child.on('exit', (code, signal) =>
+        settle(outcome ?? { kind: 'unfinished', note: diedBy(code, signal) }),
+      );
+      child.send({ ...job, memoryMb } satisfies RerunJob, () => {
+        // A process that is gone already is heard of by its exit.
+      });
+    });
+  }
+
+  stop(): void {
+    this.stopped = true;
+    this.end?.({ kind: 'stopped' });
+  }
+}
+
+/** V8 aborts a process whose heap is full. */
+function diedBy(code: number | null, signal: NodeJS.Signals | null): string {
+  if (signal === 'SIGABRT' || signal === 'SIGTRAP') return 'it ran out of memory';
+  return signal === null ? `its process ended with code ${code}` : `its process was killed by ${signal}`;
+}
+
+function isRunning(child: ChildProcess): boolean {
+  return child.pid !== undefined && child.exitCode === null && child.signalCode === null;
+}

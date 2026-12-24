@@ -13,6 +13,11 @@
     { "path": "../formats" },
     { "path": "../map-import" },
     { "path": "../net-protocol" },
-    { "path": "../translations" }
+    { "path": "../translations" },
+    { "path": "../content" },
+    { "path": "../lockstep" },
+    { "path": "../platform" },
+    { "path": "../sim" },
+    { "path": "../world" }
   ]
 }
