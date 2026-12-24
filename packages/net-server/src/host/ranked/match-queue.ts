@@ -1,6 +1,7 @@
 import { rm } from 'node:fs/promises';
 import {
   MAX_LIVE_MATCHES,
+  OFFICIAL_MATCH_KEPT_MS,
   OFFICIAL_ROUTES,
   type OfficialOutcome,
   type OfficialResultAnswer,
@@ -24,10 +25,9 @@ export const RETRY_LONGEST_MS = 5 * MS_PER_MINUTE;
 const RECORDING_PATIENCE = 4;
 /** How long a match the server has taken stays, for an operator who wants to look at it. */
 export const DELIVERED_KEPT_MS = MS_PER_DAY;
-/** How long one the server never takes is offered, at the latest by the next start of the relay. */
-const UNDELIVERED_KEPT_MS = 30 * MS_PER_DAY;
 const HOUSEKEEPING_MS = MS_PER_MINUTE;
-/** The most the matches may take on the disk. A recording is a few hundred KiB as a rule. */
+/** The most the matches may take on the disk, but for what running recordings add between two flushes. A
+ *  recording is a few hundred KiB as a rule. */
 export const MAX_QUEUE_BYTES = 1024 * 1024 * 1024;
 
 const UNRATED: RankedSettlement = { state: 'unrated', changes: [] };
@@ -152,6 +152,7 @@ export class MatchQueue {
     if (now >= this.nextFlushAt) {
       this.nextFlushAt = now + RECORDING_FLUSH_MS;
       for (const { writing } of this.entries.values()) writing?.flush();
+      this.cutWhatDoesNotFit();
     }
     if (now >= this.nextHousekeepingAt) {
       this.nextHousekeepingAt = now + HOUSEKEEPING_MS;
@@ -242,10 +243,10 @@ export class MatchQueue {
   private async closeRecording(entry: Entry): Promise<boolean> {
     const { writing } = entry;
     if (writing === null) return false;
-    const whole = await writing.finish();
+    const kept = await writing.finish();
     entry.writing = null;
-    entry.recordingBytes = whole ? writing.size : null;
-    return whole;
+    entry.recordingBytes = kept ? writing.size : null;
+    return kept && !writing.cut;
   }
 
   /** The match goes on from memory when the disk does not take its papers; only a restart loses it then. */
@@ -395,12 +396,22 @@ export class MatchQueue {
     return false;
   }
 
+  /** Without room left the running recordings end where they are, and their matches go on. */
+  private cutWhatDoesNotFit(): void {
+    const running = [...this.entries.values()].filter(({ writing }) => writing !== null && !writing.cut);
+    if (running.length === 0 || this.makeRoom()) return;
+    for (const { id, writing } of running) {
+      writing?.cutOff();
+      this.options.log('ranked recording cut', { match: id });
+    }
+  }
+
   private keepHouse(): void {
     const now = this.wallClock();
     for (const entry of [...this.entries.values()]) {
       if (entry.papers.result === null) continue;
       const age = now - entry.touchedAt;
-      if (this.delivered(entry) ? age < DELIVERED_KEPT_MS : age < UNDELIVERED_KEPT_MS) continue;
+      if (this.delivered(entry) ? age < DELIVERED_KEPT_MS : age < OFFICIAL_MATCH_KEPT_MS) continue;
       if (!this.delivered(entry)) this.options.log('ranked match given up', { match: entry.id });
       this.drop(entry);
     }

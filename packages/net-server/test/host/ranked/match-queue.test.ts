@@ -1,3 +1,4 @@
+import { randomBytes } from 'node:crypto';
 import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -296,6 +297,22 @@ describe('the queue of ranked matches', () => {
     expect(() => queue.record('third', LINE)).toThrow();
     queue.ended(match('third'), { ...WON, recorded: false });
     await vi.waitFor(() => expect(files()).toEqual(['third.json', 'waits.json', 'waits.jsonl.gz']));
+  });
+
+  it('cuts the recordings of running matches when full, sends what they hold and says so', async () => {
+    const queue = open(1);
+    const noise = `${randomBytes(1024).toString('hex')}\n`;
+    play(queue);
+    queue.record('m1', noise);
+    await until(queue, () => {
+      time.ms += RECORDING_FLUSH_MS;
+      expect(events).toContain('ranked recording cut');
+    });
+    expect(() => queue.record('m1', LINE)).toThrow();
+    queue.ended(match('m1'), WON);
+    await until(queue, () => expect(told).toEqual([['m1', RATED]]));
+    expect(server.sent[1]?.body).toBe(`${LINE}${noise}`);
+    expect(parseMatchResult(server.sent[2]?.body).outcome).toEqual({ ...WON, recorded: false });
   });
 
   it('sets aside papers it cannot read, their recording with them', () => {

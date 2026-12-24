@@ -211,6 +211,7 @@ itself; matches under way go on.
   nobody takes after 30 days (`ranked match given up`). A file that does not read becomes `<file>.rejected`.
 
 A relay that stops or dies ends its matches without a result, and reports them so at the next start. Watch
-the log for `ranked queue full`: at 1 GiB of matches the relay keeps results without recordings, so none of them
-can be checked or watched. `ranked match refused` and `ranked recording lost` name single matches. One relay per
-directory: two would report each other's matches as ended.
+the log for `ranked queue full`: at 1 GiB of matches the relay ends the recordings of running ones where they are
+(`ranked recording cut`) and starts no new ones, so none of these matches can be checked. `ranked match refused`
+and `ranked recording lost` name single matches. One relay per directory: two would report each other's matches
+as ended.

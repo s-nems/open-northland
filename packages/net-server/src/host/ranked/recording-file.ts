@@ -23,6 +23,8 @@ export class RecordingFile {
   private pendingBytes = 0;
   private textBytes = 0;
   private failure: Error | null = null;
+  /** Closed before its match was over. */
+  private cutShort = false;
 
   constructor(
     readonly path: string,
@@ -65,7 +67,18 @@ export class RecordingFile {
     this.gzip.flush(constants.Z_SYNC_FLUSH);
   }
 
-  /** Close the file; false when any of it was lost. */
+  get cut(): boolean {
+    return this.cutShort;
+  }
+
+  /** Close the file while its match goes on, with what it holds so far; `write` throws from then on. */
+  cutOff(): void {
+    if (this.ended) return;
+    this.cutShort = true;
+    void this.finish();
+  }
+
+  /** Close the file; false when any of what it took was lost. */
   finish(): Promise<boolean> {
     if (this.failure === null && !this.ended) {
       this.ended = true;
