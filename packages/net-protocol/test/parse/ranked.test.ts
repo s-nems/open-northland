@@ -47,6 +47,7 @@ const ranked: RankedRoomView = {
     {
       ...ANIA,
       nick: 'Ania2',
+      inside: true,
       earlyExits: 0,
       ready: true,
       decided: true,
@@ -57,6 +58,7 @@ const ranked: RankedRoomView = {
     {
       ...BJORN,
       nick: 'Bjorn',
+      inside: false,
       earlyExits: 1,
       ready: true,
       decided: false,
@@ -115,9 +117,10 @@ const CLIENT_MESSAGES: readonly ClientMessage[] = [
   { kind: 'resign' },
   { kind: 'claimWin' },
   { kind: 'keepWaiting' },
+  { kind: 'rematch', yes: true, ticket: TICKET },
   { kind: 'rematch', yes: false },
-  { kind: 'finish', tick: 12, hash: '0123abcd', world: 0, winner: 5 },
-  { kind: 'finish', tick: 12, hash: '0123abcd', world: 0, winner: null },
+  { kind: 'finish', tick: 12, hash: '0123abcd', world: 0, duel: { winner: 5, by: 'map' } },
+  { kind: 'finish', tick: 12, hash: '0123abcd', world: 0, duel: { winner: null, by: 'defeat' } },
 ];
 
 const SERVER_MESSAGES: readonly ServerMessage[] = [
@@ -127,6 +130,7 @@ const SERVER_MESSAGES: readonly ServerMessage[] = [
   { kind: 'rooms', rooms: [summary], remote: [{ relay: 'ap', url: 'wss://relay.example/', room: summary }] },
   {
     kind: 'rankedStart',
+    matchId: '6f1c',
     mapId: 'dolina',
     players: [
       { nick: 'Ania2', seat: 5, nation: EGYPT },
@@ -172,6 +176,7 @@ describe('ranked messages', () => {
       parseClientMessage({ kind: 'joinRoom', roomId: 'a1', ticket, nations: [VIKING] });
     for (const ticket of ['', 'a b', 'a+b/c=', 'x'.repeat(MAX_TICKET_LENGTH + 1)])
       expect(join(ticket)).toThrow(/joinRoom\.ticket/);
+    expect(() => parseClientMessage({ kind: 'rematch', yes: true })).toThrow(/rematch\.ticket/);
   });
 
   it('refuses nations that are none, repeated, too many or no tribe', () => {

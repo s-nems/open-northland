@@ -123,5 +123,6 @@ export const chtNetworkRelay = {
     winnerMissing: '這個遊戲的結果沒有指明勝者',
     matchDecided: '對戰已分出勝負',
     matchUndecided: '對戰尚未分出勝負',
+    rematchTimedOut: '再戰的時間已過',
   },
 } as const;

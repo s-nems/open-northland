@@ -9,7 +9,13 @@ import type { ClientMessage, ClientMessageKind } from '../messages.js';
 import { ROOM_MAP_FIELDS } from '../settings.js';
 import { asBoolean, asCount, asOneOf, asPositiveNumber, asRecord, asString, keysOf } from '../untrusted.js';
 import { parseCompatibility } from './compatibility.js';
-import { parseChosenNations, parseRankedMapChoice, parseRankedMaps, parseTicket } from './ranked.js';
+import {
+  parseChosenNations,
+  parseDuelEnd,
+  parseRankedMapChoice,
+  parseRankedMaps,
+  parseTicket,
+} from './ranked.js';
 import { parseResponsivenessMode } from './responsiveness.js';
 import { parseClientLoad, parseLoadingProgress, parseLobbySettings, parseRoomSettings } from './room.js';
 import {
@@ -140,7 +146,9 @@ export function parseClientMessage(value: unknown): ClientMessage {
         seats: parseSeatSetups(raw.seats, 'rankedSetup.seats'),
       };
     case 'rematch':
-      return { kind, yes: asBoolean(raw.yes, 'rematch.yes') };
+      return asBoolean(raw.yes, 'rematch.yes')
+        ? { kind, yes: true, ticket: parseTicket(raw.ticket, 'rematch.ticket') }
+        : { kind, yes: false };
     case 'claimSeat':
       return { kind, player: raw.player === null ? null : parseSeatIndex(raw.player, 'claimSeat.player') };
     case 'moveMember':
@@ -193,9 +201,7 @@ export function parseClientMessage(value: unknown): ClientMessage {
         tick: asCount(raw.tick, 'finish.tick'),
         hash,
         world: asCount(raw.world, 'finish.world'),
-        ...(raw.winner === undefined
-          ? {}
-          : { winner: raw.winner === null ? null : parseSeatIndex(raw.winner, 'finish.winner') }),
+        ...(raw.duel === undefined ? {} : { duel: parseDuelEnd(raw.duel, 'finish.duel') }),
       };
     }
     case 'ack':

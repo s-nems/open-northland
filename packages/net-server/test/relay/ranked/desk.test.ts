@@ -91,6 +91,17 @@ describe('opening a ranked room', () => {
 });
 
 describe('joining a ranked room', () => {
+  it('leaves the player the nick of its own choice outside the room', () => {
+    const { introduce, host, advance } = rankedStage();
+    const a = introduce(TOKEN_B, 'Mewa');
+    a.send(creation(host.ticket('Ania')));
+    expect(a.last('welcome')?.nick).toBe('Ania');
+    a.send({ kind: 'leaveRoom' });
+    expect(a.sent.slice(-2)).toEqual([{ kind: 'left' }, expect.objectContaining({ nick: 'Mewa' })]);
+    advance(HALL_REFRESH_MS);
+    expect(a.last('presence')?.online).toEqual([{ nick: 'Mewa', room: null }]);
+  });
+
   it('needs a ticket and nations', () => {
     const { introduce, host, roomId } = openedRoom();
     const b = introduce(TOKEN_B, 'Bjorn');

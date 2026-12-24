@@ -131,5 +131,6 @@ export const deNetworkRelay = {
     winnerMissing: 'das Ergebnis dieses Spiels nennt keinen Sieger',
     matchDecided: 'die Partie ist bereits entschieden',
     matchUndecided: 'die Partie ist noch nicht entschieden',
+    rematchTimedOut: 'die Zeit für eine Revanche ist abgelaufen',
   },
 } as const;

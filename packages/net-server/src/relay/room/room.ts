@@ -32,10 +32,11 @@ import {
 } from '../member.js';
 import type { RankedOpening } from '../ranked/desk.js';
 import { type RankedEntry, RankedLobby } from '../ranked/lobby.js';
+import type { DecidedMatch } from '../ranked/results.js';
 import type { RelayLog } from '../relay-log.js';
 import { Responsiveness } from '../timing/responsiveness.js';
 import { ChatLog } from './chat-log.js';
-import { RoomGate } from './gate.js';
+import type { RoomGate } from './gate.js';
 import { RoomLife } from './life.js';
 import { RoomSignals } from './signals.js';
 import { roomView, type SharedSession, sharedSession } from './view.js';
@@ -62,6 +63,8 @@ export interface RoomHooks {
   readonly now: () => number;
   /** Unix epoch milliseconds. */
   readonly wallClock: () => number;
+  /** The room's ranked match is decided. */
+  readonly matchDecided: (room: Room, match: DecidedMatch) => void;
   readonly log: RelayLog;
 }
 
@@ -80,7 +83,6 @@ export class Room {
   /** Owns the map, the settings and the start; passes to the next member when the creator leaves the lobby. */
   private creatorToken: string;
   private readonly hooks: RoomHooks;
-  private readonly gate: RoomGate;
   private game: Game | null = null;
   private joined = 0;
   /** What makes the room a ranked one; null in any other. */
@@ -104,7 +106,7 @@ export class Room {
     creator: Member,
     settings: RoomSettings,
     seats: readonly RoomSeatSetup[],
-    password: string | undefined,
+    readonly gate: RoomGate,
     hooks: RoomHooks,
     now: number,
     ranked: RankedOpening | null = null,
@@ -113,7 +115,6 @@ export class Room {
     this.life = new RoomLife((event, fields) => this.log(event, fields), now);
     this.creatorToken = creator.token;
     this.hooks = hooks;
-    this.gate = new RoomGate(password);
     this.signals = new RoomSignals(this.members, hooks.deliver);
     this.lobby = new Lobby(
       settings,
@@ -213,12 +214,15 @@ export class Room {
     }
     this.welcome(member);
     if (this.game !== null) {
-      if (member.outOfSync !== null) this.deliver(member, member.outOfSync);
-      this.deliverStart(member, this.game);
+      // Nobody rebuilds the world of a decided match, so no `start` asks for one.
+      if (this.ranked?.referee?.over === true) this.deliverReveal(member);
+      else {
+        if (member.outOfSync !== null) this.deliver(member, member.outOfSync);
+        this.deliverStart(member, this.game);
+      }
       if (this.game.running) this.deliver(member, this.game.clockMessage(null));
       const ended = this.game.endedMessage;
       if (ended !== null) this.deliver(member, ended);
-      for (const message of this.ranked?.referee?.verdictMessages ?? []) this.deliver(member, message);
       this.carryOutKickVotes(now);
     }
   }
@@ -381,6 +385,7 @@ export class Room {
         this.begin(this.hooks.now());
       },
       changed: () => this.broadcastView(),
+      decided: (match) => this.hooks.matchDecided(this, match),
       log: (event, fields) => this.log(event, fields),
     });
   }
@@ -509,7 +514,8 @@ export class Room {
   }
 
   advance(elapsedMs: number, now: number): Refusal {
-    this.ranked?.advance(now);
+    const closed = this.ranked?.advance(now) ?? null;
+    if (closed !== null) return closed;
     if (this.leftBeforeStart !== null) return { code: 'leftBeforeStart', nick: this.leftBeforeStart };
     if (this.game?.starting === true) {
       const ended = this.handOverStalledLoads(now);
@@ -683,13 +689,17 @@ export class Room {
   /** The start of the game as `member` gets it, on a return as at first. */
   private deliverStart(member: Member, game: Game): void {
     if (this.session === null) throw new Error('no descriptor before the start');
-    const reveal = this.ranked?.reveal() ?? null;
-    if (reveal !== null) this.deliver(member, reveal);
+    this.deliverReveal(member);
     this.deliver(member, {
       kind: 'start',
       session: { ...this.session, localSeat: member.seat ?? 'observer' },
       snapshotTick: game.cachedTick,
     });
+  }
+
+  private deliverReveal(member: Member): void {
+    const reveal = this.ranked?.reveal() ?? null;
+    if (reveal !== null) this.deliver(member, reveal);
   }
 
   private deliver(member: Member, message: ServerMessage): void {

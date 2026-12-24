@@ -1,6 +1,6 @@
 # Network protocol
 
-The wire contract between a game client and the relay server, version `PROTOCOL_VERSION = 94` in
+The wire contract between a game client and the relay server, version `PROTOCOL_VERSION = 95` in
 `packages/net-protocol`. A change one side of the current version could not honour (a message shape, or
 the value set of a validated field such as the fog mode ids) bumps the version; the relay refuses a
 `hello` that names another.
@@ -281,7 +281,8 @@ not name works as in any room, the password, the chat and `leaveRoom` included.
 - `choice` is `{ kind: "random" }` or `{ kind: "map", mapId }`, a map of the pool.
 - An account sits in one ranked room of a relay at a time (`accountInRoom`), on whatever connection.
 - The member's nick in the room is the account's name, with a numeric suffix when somebody else on the relay
-  holds it; a further `welcome` announces it, as after any join that changes a nick.
+  holds it; a further `welcome` announces it, as after any join that changes a nick. Out of the room the player
+  goes by the nick of its `hello` again, or that nick with a suffix, which one more `welcome` announces.
 
 `rooms` lists a ranked room with `ranked: { choice, mapId, rating, account }`, the rating and account being
 its creator's, and `seats` 2. `rooms.remote` lists the ranked rooms of the other official relays as
@@ -300,8 +301,8 @@ The room view carries `ranked`, made for the member it goes to:
 | `phase` | `open`, `veto`, `setup`, `playing` or `decided` ([below](#phases)). |
 | `choice`, `mapId` | How the map is chosen, and the map once picked or drawn. Until then `mapId` is null and `settings.world` names the map `UNDRAWN_MAP_ID` (`?`), which no map can be called. |
 | `mapPool`, `nationPool`, `vetoes` | The maps and nations to choose from, and the most maps one player may strike. |
-| `endsInMs` | What was left of the veto or setup phase when the view was made; null outside them. |
-| `players` | Each player's `nick`, `account`, `name`, `rating`, `games`, `won`, `lost`, `earlyExits`, `ready`, `decided` (its vetoes are in), `nationsChosen` and `pausesLeft`, the creator first. |
+| `endsInMs` | What was left of the veto or setup phase when the view was made, or of the decided room; null otherwise. |
+| `players` | Each player's `nick`, `inside`, `account`, `name`, `rating`, `games`, `won`, `lost`, `earlyExits`, `ready`, `decided` (its vetoes are in), `nationsChosen` and `pausesLeft`, the creator first. `inside` is false for one who left after the start; `ready` in the decided room is the wish for a [rematch](#a-rematch). |
 | `stakes` | By account, the points a win gains and a loss costs, both positive; null until known. |
 | `setback` | Why the room last fell back to `open`, a refusal code with its values; null once somebody readies up, changes the choice, joins or leaves. |
 
@@ -342,8 +343,9 @@ choices. While ranked games are closed nobody can ready up
 ### What a ranked room refuses
 
 `claimSeat`, `setSeat`, `moveMember`, `banMember`, `setSettings`, `changeMap`, `start`, `kick`,
-`responsiveness`, a `map` or `initialSave` blob and a `clock` that names a speed are refused with
-`rankedFixed`, whoever sends them and whenever. A message of a ranked room sent to another room is refused with `notRanked`.
+`responsiveness`, `saveOrders`, every blob but a snapshot and a `clock` that names a speed are refused with
+`rankedFixed`, whoever sends them and whenever: a save opened alone would show the whole map. A message of a
+ranked room sent to another room is refused with `notRanked`.
 
 ### The ranked start
 
@@ -352,8 +354,9 @@ drawn pair in the first ranked colour and the second in the second, whoever sits
 plays one nation drawn from its player's choice. Every other claimable seat is `absent`, and reserved seats stay
 as authored. The seed is drawn as well.
 
-Each player gets `rankedStart { mapId, players: [{ nick, seat, nation }] }`, the reveal, right before the
-`start` it belongs to, and again before the `start` of a return. The descriptor carries `duel: true`: the
+Each player gets `rankedStart { matchId, mapId, players: [{ nick, seat, nation }] }`, the reveal, right before
+the `start` it belongs to, and again before the `start` of a return. The relay's host has heard of the match by
+then, so a player who leaves at the sight of it leaves a match. The descriptor carries `duel: true`: the
 match counts the two players' seats alone, and the first verdict of either decides both. A player whose boot
 stalls ends the room (`loadingTimedOut`) instead of handing its seat over.
 
@@ -364,18 +367,18 @@ stalls ends the room (`loadingTimedOut`) instead of handing its seat over.
 | `countdown { ms, cause }` | The clock starts (`start`) or runs on after a pause (`resume`) in `ms`. |
 | `absence { nick, allowanceMs, claimable, autoClaimMs }` | The match waits for `nick`, whose allowance has this much left. Once `claimable`, the opponent sends `claimWin` or `keepWaiting`, and gets the win unasked after `autoClaimMs`. |
 | `resign` | The sender loses. |
-| `finish { ..., winner }` | A duel's `finish` names the seat that won, or null for nobody. |
-| `rankedDecided { winner, reason, matchId }` | The match is over; `winner` is a nick, or null without a result. |
-| `rankedResult { matchId, state, changes? }` | What became of the points: `rated` with each player's `changes`, `pending` (the result is kept and the points follow in another one), `review` or `unrated`. A return after it repeats the last one. |
-| `rematch { yes }` | Ask for another match after this one, or withdraw it; `ready` shows it. |
+| `finish { ..., duel: { winner, by } }` | A duel's `finish` names the seat that won, or null for nobody, and what decided it in the world: `map`, its script or goals, or `defeat`, the end of a player. |
+| `rankedDecided { winner, reason, matchId }` | The match is over; `winner` is a nick, or null without a result. `reason` is `map`, `defeat`, `resigned`, `left`, `absent`, `aborted`, `server` or `review`. |
+| `rankedResult { matchId, state, changes? }` | What became of the points: `rated` with each player's `changes`, `pending` (the result is kept and the points follow in another one), `review` or `unrated`. |
+| `rematch { yes: true, ticket }`, `rematch { yes: false }` | Ask for [another match](#a-rematch) after this one, or withdraw it. |
 
 A referee takes the place of the free clock, the kick votes and the shared result of an ordinary room. It
 judges by what the relay sees: who is connected, answers, has loaded and keeps up, and what each world
-reports. The host hears `started` when the clock first runs, every line of the recording as it is written,
-and `ended` once for every match whose game began, whatever ended it. A match is decided at once in the
-message or poll that decides it: every member gets `rankedDecided` (again on a return, and `ended` before it
-when the worlds reached the end), no frame follows, and orders, pauses and answers are refused with
-`matchDecided`.
+reports. The host hears `started` before the reveal, every line of the recording as it is written, and
+`ended` once for every match it heard start, whatever ended it. A match is decided at once in the
+message or poll that decides it: every member gets `rankedDecided` (and `ended` before it when the worlds
+reached the end), no frame follows, and orders, pauses and answers are refused with `matchDecided`. A
+player who returns to a decided match gets its reveal and no `start`, since nobody rebuilds its world.
 
 **The clock.** It starts `COUNTDOWN_MS` after both worlds have loaded and runs on `COUNTDOWN_MS` after a pause,
 each announced by `countdown`. A pause or a player the clock waits for stops the countdown; it begins again in
@@ -395,6 +398,11 @@ the claim open. The load before the first tick spends `LOADING_ALLOWANCE_MS`, al
 client from answering, counts against nobody afterwards, and ends the match `aborted` when it runs out. A gap of over a second between two polls of the
 relay counts as one second.
 
+**What became of it.** The relay keeps a decided match for `RESULT_KEPT_MS`. Both its players get each
+`rankedResult`, wherever on the relay they are, and one who had left before the end gets `rankedDecided` too.
+Every `hello` of theirs in that time is followed by both messages of their last match, unless it returns to
+a room where another one began.
+
 **Giving up.** `resign` and leaving the room lose. While the opponent is away it is open who left whom: the
 match waits for that allowance alone, the leaver wins when it runs out, and loses when the opponent is back
 before. In the first `EARLY_EXIT_MS` after the first tick, and before it, giving up ends the match `aborted`,
@@ -403,10 +411,11 @@ without a result, and so does an absence that began then, once its allowance is 
 **Both away.** Whose allowance runs out first loses. When both links were lost within `LOST_TOGETHER_MS` of
 each other and neither has answered since, nobody wins (`absent`).
 
-**The end in the world.** A duel's client reports `finish` with the winner's seat. Two equal reports decide the
-match, two different ones make it a `review`. A lone one stands after `LONE_REPORT_MS`, counted while the other
-world has reached that tick or gets no more frames, and at once when the other player gives up; it is a
-`review` when the other world acknowledges a later tick, which shows it had not ended. Once a report is in, a
+**The end in the world.** A duel's client reports `finish` with the winner's seat and what decided it, which
+becomes the match's `reason`. Two equal reports decide the match, two different ones make it a `review`. A
+lone one stands after `LONE_REPORT_MS`, counted while the other world has reached that tick or gets no more
+frames, and at once when the other player gives up; it is a `review` when the other world acknowledges a
+later tick, which shows it had not ended. Once a report is in, a
 leave or a lost link no longer decides anything.
 
 **Review.** An outcome is marked for a re-run from the recording when the worlds ever differed, when a player
@@ -417,6 +426,16 @@ there to send one.
 
 A dropped room or a stopping relay ends an undecided match without a result: `server`, `absent` when both had
 dropped out, `aborted` before the first tick.
+
+### A rematch
+
+The room of a decided match stays for `REMATCH_MS` while a player is in it, then ends with
+`error { reason: { code: "rematchTimedOut" } }` and `left`. In that time `rematch { yes: true, ticket }` asks for another
+match. The ticket is a new one of the same account, since the first is spent and carries the points from before
+the match. Once both players ask and both are connected, they go on in a new room of the same name, password,
+choice of map and nations, `open` and with nobody ready: each gets a `room` with another id, which ends the
+old room and its game with no `left`. A player who leaves the decided room stays in its view with `inside` false,
+and nobody can ask for a rematch any more (`opponentRequired`).
 
 ## The clock and tick frames
 
@@ -1088,7 +1107,8 @@ closes or the room ends). `RelayReason` holds each code's values.
 | `createRankedRoom`, and `joinRoom` to a ranked room after the codes above | `alreadyInRoom`, `relayFull`, `rankedUnavailable` to create; `rankedFull`, `ticketRequired`, `nationsRequired` to join; then `rankedUnreachable`, `rankedClosed`, `mapNotInPool`, `nationUnavailable`, `ticketInvalid`, `ticketExpired`, `ticketUsed`, `accountInRoom` |
 | `setNations`, `setRankedMap`, `veto`, `rankedSetup` | `notRanked`, `gameStarted`, `rankedPhase`; `creatorOnly`, `mapNotInPool`, `nationUnavailable`; `vetoSent`, `tooManyVetoes` |
 | `setReady` in a ranked room | `gameStarted`, `rankedPhase`, `opponentRequired`, `rankedUnreachable`, `rankedClosed`, `nationsRequired`, `incompatible` |
-| `resign`, `claimWin`, `keepWaiting`, `rematch` | `notRanked`, `gameNotStarted`, `matchDecided`, `matchUndecided`, `winNotOffered` |
+| `resign`, `claimWin`, `keepWaiting` | `notRanked`, `gameNotStarted`, `matchDecided`, `winNotOffered` |
+| `rematch` | `notRanked`, `gameNotStarted`, `matchUndecided`; to ask, `opponentRequired`, `rankedUnreachable`, `rankedClosed`, `ticketInvalid`, `ticketExpired`, `ticketUsed` |
 | what a ranked room [refuses](#what-a-ranked-room-refuses) | `rankedFixed` |
 | `clock`, `command`, `finish` in a ranked match | `gameNotStarted`, `gamePaused`, `pausesSpent`, `matchDecided`; `gamePaused`, `matchDecided`; `winnerMissing`, `noSeat` |
 | a ranked room's `setback` | `mapLeftPool`, `setupTimedOut`, `setupRefused`, `setupDiffers`, `incompatible`, `leftBeforeStart` |
@@ -1114,7 +1134,7 @@ closes or the room ends). `RelayReason` holds each code's values.
 | `kick` | `gameNotStarted`, `seatRequired`, `seatEmpty`, `voteSelf`, `notWaitedFor`, `voteNotOpen`, `noVoteToWithdraw` |
 | `saveOrders` | `gameNotStarted`, `saveUnsynced`, `saveOtherWorld`, `saveBeforeStart`, `saveUnacknowledged`, `saveExpired`, `saveTooLarge`, `retryTooSoon` |
 | `finish` | `gameNotStarted`, `notLoaded`, `resultTickUnacknowledged`, `resultAlreadyReported` |
-| room ended (`error`, `left`) | `historyBytes`, `historyAge`, `loadingTimedOut`, `leftBeforeStart`, `resultDisagreement`, `relayFault` |
+| room ended (`error`, `left`) | `historyBytes`, `historyAge`, `loadingTimedOut`, `leftBeforeStart`, `resultDisagreement`, `rematchTimedOut`, `relayFault` |
 | banned from the lobby (`error`, `left`) | `banned` |
 | local `rejected { of: "command" }` | `commandBudget`, `envelopeTooLarge`, `notLoaded` ([The client](#the-client)) |
 
@@ -1179,6 +1199,7 @@ Each value verified against its constant; the owning package is in brackets.
 | `AWAY_ALLOWANCE_MS`, `LOADING_ALLOWANCE_MS`, `ALLOWANCE_REFILL` [server] | 60 s, 3 min, 0.1 | A ranked player's time away and loading in the whole match, and what a running clock gives back. |
 | `AUTO_CLAIM_MS` [server] | 5 min | An offered win unanswered this long is taken. |
 | `EARLY_EXIT_MS`, `LOST_TOGETHER_MS`, `LONE_REPORT_MS` [server] | 3 min, 10 s, 15 s | Giving up without a result; two links lost to one cause; one report of the end waiting for the other. |
+| `REMATCH_MS`, `RESULT_KEPT_MS` [server] | 5 min, 10 min | A decided room waiting for a rematch; a decided match kept for its players. |
 | `MAX_TICKET_LENGTH`, `MAX_RANKED_ID_LENGTH` [protocol] | 2048, 64 | Characters of a ticket; of an account or match id. |
 | `MAX_RANKED_MAPS`, `MAX_RANKED_NATIONS` [protocol] | 64, 32 | Maps of a ranked pool, nations of a ranked choice. |
 | `MAX_REMOTE_ROOMS`, `MAX_RELAY_ID_LENGTH`, `MAX_RELAY_URL_LENGTH` [protocol] | 200, 16, 200 | `rooms.remote`: entries, characters of a relay's name and of its address. |
@@ -1219,6 +1240,12 @@ one and one issued with no world are refused locally with `rejected { of: "comma
 again, also when the return is served a snapshot or a desync rebuilds the world, since the restored world
 is the same game further on. Leaving the room drops the outbox.
 
+What a [ranked room](#ranked-rooms) said is folded into one `ranked` state: the room's view split into the
+player and the opponent, the running countdown and absences as moments on the reading thread's own clock,
+the reveal, the verdict and the result. The last three outlive the room and the link, until the next reveal.
+A ranked client sends a surrender as `resign` and never as a command, and its world stays at the tick that
+decided the duel.
+
 When a socket is replaced or another world adopted, the commands in flight stay counted but unmeasured for
 click-to-apply: the relay keeps what the old socket delivered and lands it first, while some may be lost
 or inside a restored world. The outbox sends nothing new until they are settled: each of this seat's
@@ -1244,13 +1271,13 @@ later still, under a delay raised on the lost socket, takes a newer command's st
 - While the client awaits a large message the bound is `TRANSFER_REPLACE_MS`, within which a full
   `MAX_BLOB_BYTES` blob (about 45 MB as base64) arrives at 1.2 Mbit/s. It awaits a map or initial save it
   requested, each until that blob or a refusal of every request for it arrives (a `retryTooSoon` answers
-  only the repeat), and a snapshot after `desync`, after `loaded { tick: null }`, or after a `loaded`
-  whose tick stands behind `start`'s `snapshotTick`. The host hands the socket the client's
-  `awaitsTransfer`; a socket without it keeps a quiet link open. Each new socket forgets what the old one
-  awaited and is served again from its own `start`.
-- A large message nobody asked for, such as a broadcast initial save, counts as silence,
-  so a link slower than its size over `LINK_REPLACE_MS` loses it to a replacement; the room's state is
-  served again either way.
+  only the repeat; after `initialSaveMissing` the creator's upload still comes), and a snapshot after
+  `desync`, after `loaded { tick: null }`, or after a `loaded` whose tick stands behind `start`'s
+  `snapshotTick`. The host hands the socket the client's `awaitsTransfer`; a socket without it keeps a
+  quiet link open. Each new socket forgets what the old one awaited and is served again from its own
+  `start`.
+- A large message nobody asked for counts as silence, so a link slower than its size over
+  `LINK_REPLACE_MS` loses it to a replacement; the room's state is served again either way.
 
 The desktop and browser app plays through the `?relay=` entry, whose client, link and world run in a
 network worker; the headless test client uses an in-memory network. The app keeps the loading screen up
@@ -1292,6 +1319,9 @@ participants remain undecided, and the match's result does not end the game: the
    stays decided and reports no `finish` again, and the relay ignores any `finish` after the result. If
    every connected participant reports but the tick or hash differs, the relay ends the room with
    `resultDisagreement` rather than claim a result.
+
+In a [ranked match](#the-ranked-match) the referee takes the reports instead, and the worlds stay at the
+result tick.
 
 A client that comes back gets `ended` with the room and checks the hash when its world passes the result
 tick; a world restored past that tick shows no result. Past the result, a leave or a passed kick vote is

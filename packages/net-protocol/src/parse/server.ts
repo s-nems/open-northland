@@ -169,6 +169,7 @@ export function parseServerMessage(
     case 'rankedStart':
       return {
         kind,
+        matchId: parseRankedId(raw.matchId, 'rankedStart.matchId'),
         mapId: parseRankedMapId(raw.mapId, 'rankedStart.mapId'),
         players: parseRankedSeats(raw.players, 'rankedStart.players'),
       };

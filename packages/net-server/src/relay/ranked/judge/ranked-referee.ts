@@ -14,7 +14,8 @@ import type { ClockWish, GameTable, MatchResult, Referee } from '../../game/refe
 import { sameWait, type Waited } from '../../game/waiting.js';
 import { broadcast, type Member, type Refusal } from '../../member.js';
 import { faultFields } from '../../relay-log.js';
-import type { RankedHost, RankedMatch, RankedMatchPlayer, RankedOutcome, RankedSettlement } from '../host.js';
+import type { RankedHost, RankedMatch, RankedMatchPlayer, RankedOutcome } from '../host.js';
+import type { DecidedMatch } from '../results.js';
 import { Judge, type JudgeNotice, type JudgeRefusal, type Standing, type Verdict } from './judge.js';
 import { MatchRecording } from './match-recording.js';
 
@@ -31,8 +32,6 @@ export class RankedReferee implements Referee {
   /** The waited set as the clients were last told it. */
   private announced: readonly Waited[] = [];
   private concluded = false;
-  /** What the accounts server last said of the decided match. */
-  private settlement: Extract<ServerMessage, { kind: 'rankedResult' }> | null = null;
 
   constructor(
     private readonly table: GameTable,
@@ -42,6 +41,8 @@ export class RankedReferee implements Referee {
     private readonly wallClock: () => number,
     /** The room's chat so far, which opens the recording. */
     said: readonly ChatLine[],
+    /** The match is decided: its players in the room have just heard it, and the host is told next. */
+    private readonly decided: (match: DecidedMatch) => void,
   ) {
     const members = [...table.members.values()];
     const seated = match.players.flatMap((player) => {
@@ -52,6 +53,7 @@ export class RankedReferee implements Referee {
     if (first === undefined || second === undefined) throw new Error('a ranked match needs its two players');
     this.players = seated.map(({ player }) => player);
     this.judge = new Judge([first.player.seat, second.player.seat]);
+    this.tellHost(() => host.started(match));
     const { matchId, session, compatibility } = match;
     const { client, version, content, map } = compatibility;
     this.recording = new MatchRecording(
@@ -94,18 +96,6 @@ export class RankedReferee implements Referee {
     return this.match.matchId;
   }
 
-  /** The verdict and what came of it, for a player who missed them; empty before there is one. */
-  get verdictMessages(): readonly ServerMessage[] {
-    return [this.decidedMessage, this.settlement].flatMap((message) => (message === null ? [] : [message]));
-  }
-
-  private get decidedMessage(): Extract<ServerMessage, { kind: 'rankedDecided' }> | null {
-    const { verdict } = this.judge;
-    if (verdict === null) return null;
-    const winner = this.playerIn(verdict.winner)?.nick ?? null;
-    return { kind: 'rankedDecided', winner, reason: verdict.reason, matchId: this.matchId };
-  }
-
   pausesLeft(seat: number): number {
     return this.judge.pausesLeft(seat);
   }
@@ -127,20 +117,6 @@ export class RankedReferee implements Referee {
     this.recording.lines.chat(line);
   }
 
-  settled({ state, changes }: RankedSettlement): void {
-    const named = changes.flatMap((change) => {
-      const player = this.players.find(({ account }) => account === change.account);
-      return player === undefined ? [] : [{ ...change, nick: player.nick }];
-    });
-    this.settlement = {
-      kind: 'rankedResult',
-      matchId: this.matchId,
-      state,
-      ...(named.length === 0 ? {} : { changes: named }),
-    };
-    this.broadcast(this.settlement);
-  }
-
   settle(): Refusal {
     return null;
   }
@@ -160,9 +136,8 @@ export class RankedReferee implements Referee {
     return { told, held: !this.judge.clockRuns };
   }
 
-  clockStarted(): void {
-    this.tellHost(() => this.host.started(this.match));
-  }
+  /** The match stands since its players were seated. */
+  clockStarted(): void {}
 
   emitted(frame: WireFrame): void {
     this.recording.lines.frame(frame);
@@ -179,12 +154,13 @@ export class RankedReferee implements Referee {
 
   finish(member: Member, report: Extract<ClientMessage, { kind: 'finish' }>): Refusal {
     if (this.over || isStaleReport(member, report)) return null;
-    const { tick, hash, winner } = report;
+    const { tick, hash, duel } = report;
     const refusal = reportRefusal(member, report);
     if (refusal !== null) return refusal;
-    if (winner === undefined) return { code: 'winnerMissing' };
+    if (duel === undefined) return { code: 'winnerMissing' };
+    const { winner, by } = duel;
     if (winner !== null && this.playerIn(winner) === null) return { code: 'noSeat', player: winner };
-    return this.act(member, (seat) => this.judge.report(seat, { tick, hash, winner }));
+    return this.act(member, (seat) => this.judge.report(seat, { tick, hash, winner, by }));
   }
 
   kick(): KickOutcome {
@@ -196,12 +172,9 @@ export class RankedReferee implements Referee {
   }
 
   welcome(member: Member, told: boolean): void {
+    // Whoever is in the room has heard the verdict.
+    if (this.over) return;
     const { deliver } = this.table;
-    if (this.result !== null) deliver(member, { kind: 'ended', ...this.result });
-    if (this.over) {
-      for (const message of this.verdictMessages) deliver(member, message);
-      return;
-    }
     if (!told) deliver(member, this.waitingMessage());
     for (const notice of this.judge.currentNotices()) deliver(member, this.messageOf(notice));
   }
@@ -247,11 +220,17 @@ export class RankedReferee implements Referee {
     const { verdict } = this.judge;
     if (verdict === null || this.concluded) return;
     this.concluded = true;
+    const decided = {
+      kind: 'rankedDecided',
+      winner: this.playerIn(verdict.winner)?.nick ?? null,
+      reason: verdict.reason,
+      matchId: this.matchId,
+    } as const;
     try {
       if (this.announced.length > 0) this.tellWaited([]);
       if (verdict.result !== null) this.broadcast({ kind: 'ended', ...verdict.result });
-      const decided = this.decidedMessage;
-      if (decided !== null) this.broadcast(decided);
+      this.broadcast(decided);
+      this.decided({ players: this.players, verdict: decided });
     } finally {
       this.handOver(verdict);
     }

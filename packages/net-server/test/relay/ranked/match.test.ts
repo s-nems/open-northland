@@ -1,63 +1,18 @@
 import { parseRecording, RANKED_PAUSES, type RecordedSession, TICK_MS } from '@open-northland/net-protocol';
 import { describe, expect, it } from 'vitest';
-import { AWAY_ALLOWANCE_MS, COUNTDOWN_MS, EARLY_EXIT_MS } from '../../../src/relay/ranked/judge/limits.js';
-import {
-  ackThrough,
-  type MessageStage,
-  type Peer,
-  seatCommand,
-  TOKEN_A,
-} from '../../support/message-stage.js';
-import { rankedView, refusal, sendSetup, settingUpRoom } from '../../support/ranked-room.js';
+import { AWAY_ALLOWANCE_MS, COUNTDOWN_MS } from '../../../src/relay/ranked/judge/limits.js';
+import { seatCommand, TOKEN_A } from '../../support/message-stage.js';
+import { loadedMatch, matchUnderWay, play, runningMatch, startedMatch } from '../../support/ranked-match.js';
+import { rankedView, refusal } from '../../support/ranked-room.js';
 
 /** The ranked room from its start on, message by message: what the judge says reaches the room. */
 
-const LOADED = { kind: 'loaded', tick: 0, world: 0 } as const;
-
-/** Move the clock with the peers answering pings and keeping up with every frame. */
-function play(s: Pick<MessageStage, 'advance'>, peers: readonly Peer[], ms: number): void {
-  for (let elapsed = 0; elapsed < ms; elapsed += TICK_MS) {
-    s.advance(TICK_MS);
-    for (const peer of peers) {
-      const ping = peer.last('ping');
-      if (ping !== undefined) peer.send({ kind: 'pong', t: ping.t });
-      const acked = peer.handle.member?.ackedTick ?? 0;
-      ackThrough(peer, acked + 1, peer.last('frame')?.tick ?? 0);
-    }
-  }
-}
-
-function loadedMatch() {
-  const room = settingUpRoom({ mapId: 'zatoka' });
-  room.a.send({ kind: 'chat', text: 'glhf' });
-  for (const peer of [room.a, room.b]) sendSetup(peer);
-  for (const peer of [room.a, room.b]) peer.send(LOADED);
-  return room;
-}
-
-function runningMatch() {
-  const room = loadedMatch();
-  play(room, [room.a, room.b], COUNTDOWN_MS + TICK_MS);
-  return room;
-}
-
-function matchUnderWay() {
-  const room = runningMatch();
-  play(room, [room.a, room.b], EARLY_EXIT_MS);
-  return room;
-}
-
 describe('a ranked match in its room', () => {
-  it('tells the host of its start when the clock first runs, not before', () => {
-    const { a, b, host, advance } = loadedMatch();
-    advance(TICK_MS);
-    expect(a.last('countdown')).toEqual({ kind: 'countdown', ms: COUNTDOWN_MS, cause: 'start' });
-    expect(host.matches).toEqual([]);
-    a.send(seatCommand(0));
-    expect(refusal(a)).toEqual({ code: 'gamePaused' });
-    play({ advance }, [a, b], COUNTDOWN_MS);
+  it('stands for the host before its players learn where they play', () => {
+    const { a, host } = startedMatch();
     expect(host.matches).toEqual([
       expect.objectContaining({
+        matchId: a.last('rankedStart')?.matchId,
         mapId: 'zatoka',
         players: [
           expect.objectContaining({ account: 'account-ania', seat: 0 }),
@@ -65,6 +20,28 @@ describe('a ranked match in its room', () => {
         ],
       }),
     ]);
+  });
+
+  it('counts leaving while the game loads as an early exit of the match', () => {
+    const s = startedMatch();
+    s.a.send({ kind: 'leaveRoom' });
+    expect(s.host.outcomes).toEqual([
+      [
+        s.host.matches[0]?.matchId,
+        expect.objectContaining({ winner: null, reason: 'aborted', exit: 'account-ania' }),
+      ],
+    ]);
+    s.advance(TICK_MS);
+    expect(s.b.last('rankedDecided')).toMatchObject({ winner: null, reason: 'aborted' });
+    expect(s.b.last('error')?.reason).toEqual({ code: 'leftBeforeStart', nick: 'Ania' });
+  });
+
+  it('counts down once both have loaded, and takes no order before its clock runs', () => {
+    const { a, advance } = loadedMatch();
+    advance(TICK_MS);
+    expect(a.last('countdown')).toEqual({ kind: 'countdown', ms: COUNTDOWN_MS, cause: 'start' });
+    a.send(seatCommand(0));
+    expect(refusal(a)).toEqual({ code: 'gamePaused' });
   });
 
   it('counts the pauses in its view, and lets nobody touch how fast it plays', () => {
@@ -77,6 +54,18 @@ describe('a ranked match in its room', () => {
     ]);
     b.send({ kind: 'responsiveness', mode: 'smooth' });
     expect(refusal(b)).toEqual({ code: 'rankedFixed' });
+  });
+
+  it('gives nobody what a save needs', () => {
+    const { a } = runningMatch();
+    a.send({ kind: 'saveOrders', id: 7, tick: 1, world: 0 });
+    expect(a.last('rejected')).toEqual({
+      kind: 'rejected',
+      of: 'saveOrders',
+      reason: { code: 'rankedFixed' },
+      requestId: 7,
+    });
+    expect(a.of('saveOrders')).toEqual([]);
   });
 
   it('is decided by a resignation, once, for the room, the host and whoever comes back', () => {
@@ -95,27 +84,18 @@ describe('a ranked match in its room', () => {
     s.advance(TICK_MS);
     expect(rankedView(s.a).phase).toBe('decided');
     s.relay.disconnect(s.a.handle);
-    expect(s.introduce(TOKEN_A, 'Ania').of('rankedDecided')).toEqual([decided]);
+    // Nobody rebuilds the world of a decided match, so no `start` asks for one.
+    const back = s.introduce(TOKEN_A, 'Ania').sent.map(({ kind }) => kind);
+    expect(back.filter((kind) => kind.startsWith('ranked') || kind === 'room' || kind === 'start')).toEqual([
+      'room',
+      'rankedStart',
+      'rankedDecided',
+    ]);
     s.b.send({ kind: 'leaveRoom' });
     s.relay.stop();
     expect(s.host.outcomes).toEqual([
       [match?.matchId, expect.objectContaining({ winner: 'account-ania', reason: 'resigned' })],
     ]);
-  });
-
-  it('tells its players what the accounts server made of it, and again to one who comes back', () => {
-    const s = matchUnderWay();
-    s.b.send({ kind: 'resign' });
-    const matchId = s.host.matches[0]?.matchId ?? '';
-    s.relay.rankedResult('another-match', { state: 'unrated', changes: [] });
-    s.relay.rankedResult(matchId, { state: 'pending', changes: [] });
-    expect(s.a.of('rankedResult')).toEqual([{ kind: 'rankedResult', matchId, state: 'pending' }]);
-    const change = { account: 'account-ania', before: 1500, after: 1590, place: 1, placeBefore: null };
-    s.relay.rankedResult(matchId, { state: 'rated', changes: [change] });
-    const rated = { kind: 'rankedResult', matchId, state: 'rated', changes: [{ ...change, nick: 'Ania' }] };
-    expect(s.b.last('rankedResult')).toEqual(rated);
-    s.relay.disconnect(s.a.handle);
-    expect(s.introduce(TOKEN_A, 'Ania').of('rankedResult')).toEqual([rated]);
   });
 
   it('outlasts a player who leaves an absent opponent, and the room with it', () => {
@@ -126,9 +106,19 @@ describe('a ranked match in its room', () => {
     expect(s.b.of('kicked')).toEqual([]);
     expect(s.host.outcomes).toEqual([]);
     play(s, [], AWAY_ALLOWANCE_MS);
+    expect(s.b.last('rankedDecided')).toMatchObject({ winner: 'Bjorn', reason: 'absent' });
     expect(s.host.outcomes).toEqual([
       [expect.any(String), expect.objectContaining({ winner: 'account-bjorn', reason: 'absent' })],
     ]);
+  });
+
+  it('calls a player who comes back by the account’s name until it leaves', () => {
+    const s = matchUnderWay();
+    s.relay.disconnect(s.a.handle);
+    const back = s.introduce(TOKEN_A, 'Mewa');
+    expect(back.last('welcome')?.nick).toBe('Ania');
+    back.send({ kind: 'leaveRoom' });
+    expect(back.last('welcome')?.nick).toBe('Mewa');
   });
 
   it('ends without a result when the relay stops', () => {

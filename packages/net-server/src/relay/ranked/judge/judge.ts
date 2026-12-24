@@ -472,7 +472,7 @@ export class Judge {
 
   private decideByReport(report: EndReport): void {
     const winner = this.players.find(({ seat }) => seat === report.winner) ?? null;
-    this.decide(winner, 'map', { result: { tick: report.tick, hash: report.hash } });
+    this.decide(winner, report.by, { result: { tick: report.tick, hash: report.hash } });
   }
 
   private decide(
@@ -509,5 +509,5 @@ function isLost(reason: WaitReason): boolean {
 }
 
 function sameReport(a: EndReport, b: EndReport): boolean {
-  return a.winner === b.winner && sameResult(a, b);
+  return a.winner === b.winner && a.by === b.by && sameResult(a, b);
 }

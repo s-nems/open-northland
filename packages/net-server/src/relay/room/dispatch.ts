@@ -91,7 +91,8 @@ export function dispatchRoomMessage(room: Room, member: Member, message: RoomMes
     case 'keepWaiting':
       return inMatch(room, (referee) => referee.keepWaiting(member));
     case 'rematch':
-      return ranked === null ? NOT_RANKED : { code: 'gameNotStarted' };
+      if (ranked === null) return NOT_RANKED;
+      return message.yes ? ranked.askRematch(member, message.ticket) : ranked.withdrawRematch(member);
     default:
       return assertNever(message);
   }

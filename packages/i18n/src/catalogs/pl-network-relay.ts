@@ -126,6 +126,7 @@ export const plNetworkRelay = {
     winnerMissing: 'wynik z tej gry nie wskazał zwycięzcy',
     matchDecided: 'mecz jest już rozstrzygnięty',
     matchUndecided: 'mecz nie jest jeszcze rozstrzygnięty',
+    rematchTimedOut: 'minął czas na rewanż',
   },
 } satisfies {
   readonly [Key in keyof typeof enNetworkRelay]: (typeof enNetworkRelay)[Key] extends string

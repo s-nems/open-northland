@@ -1,11 +1,9 @@
-import { RANKED_PAUSES, type WaitReason } from '@open-northland/net-protocol';
+import { type DuelEnd, RANKED_PAUSES, type WaitReason } from '@open-northland/net-protocol';
 import type { MatchResult } from '../../game/referee.js';
 import { ALLOWANCE_REFILL, AWAY_ALLOWANCE_MS, LOADING_ALLOWANCE_MS } from './limits.js';
 
-/** The end of the match as one player's world reached it; `winner` is a seat, null for nobody's win. */
-export interface EndReport extends MatchResult {
-  readonly winner: number | null;
-}
+/** The end of the match as one player's world reached it. */
+export type EndReport = MatchResult & DuelEnd;
 
 type AllowanceKind = 'away' | 'loading';
 

@@ -56,6 +56,7 @@ export { parseFlag, parseLine, parseNick, parseRelayBuild } from './parse/text.j
 export { parseBlobBytes, SYNC_DOMAINS } from './parse/wire.js';
 export {
   type AccountId,
+  type DuelEnd,
   type RankedChange,
   type RankedMapChoice,
   type RankedPhase,

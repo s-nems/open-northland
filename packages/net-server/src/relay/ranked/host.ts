@@ -91,11 +91,12 @@ export interface RankedHost {
   readonly random: (below: number) => number;
   /** Ask what a match between two accounts is worth to each. */
   readonly stakes: (a: AccountId, b: AccountId) => void;
-  /** The match's clock runs. */
+  /** The match's players are seated and about to learn it: from here on it exists, though its clock may
+   *  never run. */
   readonly started: (match: RankedMatch) => void;
-  /** One line of the match's recording, its newline included, in order from its header on, which comes as
-   *  the worlds start loading. */
+  /** One line of the match's recording, its newline included, in order from its header on, which comes
+   *  right after `started`. */
   readonly record: (matchId: string, line: string) => void;
-  /** Once for every recording begun, also of a match whose clock never ran and `started` never named. */
+  /** Once for every match started, whatever ended it. */
   readonly ended: (match: RankedMatch, outcome: RankedOutcome) => void;
 }

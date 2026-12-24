@@ -414,9 +414,10 @@ describe('the ranked start', () => {
   });
 
   it('reveals the seats and nations right before the start, again to a player who returns', () => {
-    const { a, b, relay, introduce } = started();
+    const { a, b, relay, introduce, host } = started();
     const reveal = {
       kind: 'rankedStart',
+      matchId: host.matches[0]?.matchId,
       mapId: 'brody',
       players: [
         { nick: 'Ania', seat: 3, nation: EGYPT },

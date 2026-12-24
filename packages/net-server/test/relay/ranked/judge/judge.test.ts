@@ -1,4 +1,4 @@
-import { RANKED_PAUSES, type WaitReason } from '@open-northland/net-protocol';
+import { type DuelEnd, RANKED_PAUSES, type WaitReason } from '@open-northland/net-protocol';
 import { describe, expect, it } from 'vitest';
 import {
   type AbsenceNotice,
@@ -69,9 +69,9 @@ class Table {
   }
 
   /** The player's world ended with a win of `winner`. */
-  reports(seat: number, winner: number | null, tick = END_TICK, hash = HASH): this {
-    this.ran(seat, tick);
-    this.judge.report(seat, { tick, hash, winner });
+  reports(seat: number, winner: number | null, by: DuelEnd['by'] = 'map'): this {
+    this.ran(seat, END_TICK);
+    this.judge.report(seat, { tick: END_TICK, hash: HASH, winner, by });
     return this;
   }
 
@@ -409,9 +409,14 @@ describe('the end the worlds reach', () => {
     expect(underWay().reports(ANIA, null).reports(BARTEK, null).verdict).toEqual(verdict({ result }));
   });
 
+  it('names a defeat in the worlds as one', () => {
+    const t = underWay().reports(ANIA, ANIA, 'defeat').reports(BARTEK, ANIA, 'defeat');
+    expect(t.verdict).toEqual(verdict({ winner: ANIA, reason: 'defeat', result }));
+  });
+
   it('is left to a re-run when the reports differ', () => {
-    const t = underWay().reports(ANIA, ANIA).reports(BARTEK, BARTEK);
-    expect(t.verdict).toEqual(verdict({ reason: 'review', review: true }));
+    for (const other of [underWay().reports(BARTEK, BARTEK), underWay().reports(BARTEK, ANIA, 'defeat')])
+      expect(other.reports(ANIA, ANIA).verdict).toEqual(verdict({ reason: 'review', review: true }));
   });
 
   it('stands on one report once the other player is away, checked when the reporter gains by it', () => {
@@ -466,8 +471,8 @@ describe('the end the worlds reach', () => {
 
   it('keeps the first word of each player', () => {
     const t = underWay().reports(ANIA, BARTEK);
-    expect(t.judge.report(ANIA, { ...result, winner: ANIA })).toBe('resultAlreadyReported');
-    expect(t.judge.report(ANIA, { ...result, winner: BARTEK })).toBeNull();
+    expect(t.judge.report(ANIA, { ...result, winner: ANIA, by: 'map' })).toBe('resultAlreadyReported');
+    expect(t.judge.report(ANIA, { ...result, winner: BARTEK, by: 'map' })).toBeNull();
   });
 });
 

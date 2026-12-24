@@ -1,3 +1,4 @@
+import type { DuelCause } from '@open-northland/sim';
 import type { RelayReason } from './reasons.js';
 
 /** The ranked part of the wire: a room of exactly two accounts whose map, seats and nations the relay
@@ -26,6 +27,13 @@ export type RankedReason =
   | 'server'
   | 'review';
 
+/** How a duel ended in one player's world. */
+export interface DuelEnd {
+  /** The seat that won; null when neither did. */
+  readonly winner: number | null;
+  readonly by: DuelCause;
+}
+
 /** Points a player gains by winning and loses by losing, both as whole positive numbers. */
 export interface RankedStake {
   readonly win: number;
@@ -51,6 +59,8 @@ export interface RankedStanding {
 export interface RankedPlayerView extends RankedStanding {
   /** The nick the room, its chat and its game know the player by. */
   readonly nick: string;
+  /** False for one who left the room after the start, and so cannot play the other one again. */
+  readonly inside: boolean;
   /** Ready to start; once the match is decided, asking for a rematch. */
   readonly ready: boolean;
   /** The player's vetoes are in. Which maps they strike is told to nobody, the player included. */
@@ -76,7 +86,8 @@ export interface RankedRoomView {
   readonly nationPool: readonly number[];
   /** The most maps one player may strike. */
   readonly vetoes: number;
-  /** What is left of the veto or the setup phase; null outside them. */
+  /** What is left of the veto or the setup phase, or until the room of a decided match closes; null in the
+   *  other phases. */
   readonly endsInMs: number | null;
   /** In the order they came; the creator first. */
   readonly players: readonly RankedPlayerView[];

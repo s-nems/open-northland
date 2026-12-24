@@ -123,5 +123,6 @@ export const chsNetworkRelay = {
     winnerMissing: '本游戏的结果没有指明胜者',
     matchDecided: '对局已分出胜负',
     matchUndecided: '对局尚未分出胜负',
+    rematchTimedOut: '再战的时间已过',
   },
 } as const;

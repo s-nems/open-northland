@@ -10,6 +10,7 @@ import type {
 import type { SyncDomain } from '@open-northland/sim';
 import type { LobbyCompatibility } from './compatibility.js';
 import type {
+  DuelEnd,
   RankedChange,
   RankedMapChoice,
   RankedReason,
@@ -403,7 +404,10 @@ export type ClientMessage =
   /** The two answers to an `absence` that is `claimable`. */
   | { readonly kind: 'claimWin' }
   | { readonly kind: 'keepWaiting' }
-  | { readonly kind: 'rematch'; readonly yes: boolean }
+  /** Another match between these two, after a decided one: a yes needs a `ticket` got since, as the last
+   *  one is spent and carries the points from before the match. */
+  | { readonly kind: 'rematch'; readonly yes: true; readonly ticket: string }
+  | { readonly kind: 'rematch'; readonly yes: false }
   | { readonly kind: 'saveOrders'; readonly id: number; readonly tick: number; readonly world: number }
   /** The tick the client's world stands at and the world's generation, or a null tick for a client
    *  holding no world that needs the room's snapshot. */
@@ -411,13 +415,13 @@ export type ClientMessage =
   | { readonly kind: 'loaded'; readonly tick: null }
   /** How far the client's boot is before it reports `loaded`, in whole percent. */
   | { readonly kind: 'loading'; readonly progress: number }
-  /** `winner` is the seat that won a duel, null when nobody did; required in a duel. */
+  /** `duel` is how a duel ended; required in one. */
   | {
       readonly kind: 'finish';
       readonly tick: number;
       readonly hash: string;
       readonly world: number;
-      readonly winner?: number | null;
+      readonly duel?: DuelEnd;
     }
   | {
       readonly kind: 'ack';
@@ -487,7 +491,12 @@ export type ServerMessage =
    *  for with `loaded { tick: null }`; null means build the world from the descriptor. */
   | { readonly kind: 'start'; readonly session: GameSession; readonly snapshotTick: number | null }
   /** What a ranked room drew, right before the `start` it belongs to. */
-  | { readonly kind: 'rankedStart'; readonly mapId: string; readonly players: readonly RankedSeat[] }
+  | {
+      readonly kind: 'rankedStart';
+      readonly matchId: string;
+      readonly mapId: string;
+      readonly players: readonly RankedSeat[];
+    }
   /** The clock starts, or runs on after a pause, in `ms`. */
   | { readonly kind: 'countdown'; readonly ms: number; readonly cause: 'start' | 'resume' }
   /** A ranked match waits for `nick`, whose allowance has `allowanceMs` left. Once it is spent the

@@ -202,7 +202,8 @@ export class Game {
   /** An acknowledgement from a world generation other than the one the relay served is still in
    *  flight from before a resync, and says nothing. */
   ack(member: Member, tick: number, digest: WireDigest, world: number, now: number): Refusal {
-    if (!member.loaded) return { code: 'notLoaded' };
+    // Whoever comes back after a decided match loads no world, and still runs out the frames it held.
+    if (!member.loaded) return this.referee.over ? null : { code: 'notLoaded' };
     if (member.outOfSync !== null || world !== member.world) return null;
     if (tick !== member.ackedTick + 1) return { code: 'ackOutOfOrder', expected: member.ackedTick + 1 };
     if (tick > this.clock.tick) return { code: 'tickNotEmitted', tick };

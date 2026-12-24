@@ -75,18 +75,25 @@ class RankedTable {
       () => 0,
       (table) => {
         const host = {
-          started: () => this.events.push('clock runs'),
+          started: () => this.events.push('match started'),
           record: (_match: string, line: string) => {
             if (this.fault === 'record') throw new Error('disk full');
             this.lines.push(JSON.parse(line));
           },
-          ended: (_match: string, outcome: RankedOutcome) => {
+          ended: (_match: RankedMatch, outcome: RankedOutcome) => {
             this.outcomes.push(outcome);
             if (this.fault === 'ended') throw new Error('queue full');
           },
         };
         const said = [{ from: 'Ania', text: 'hf', at: 0, tick: null }];
-        referee = new RankedReferee(table, MATCH, host, () => this.now, said);
+        referee = new RankedReferee(
+          table,
+          MATCH,
+          host,
+          () => this.now,
+          said,
+          () => undefined,
+        );
         return referee;
       },
     );
@@ -136,7 +143,7 @@ class RankedTable {
       tick: member.ackedTick,
       hash: HASH,
       world: member.world,
-      ...(winner === undefined ? {} : { winner }),
+      ...(winner === undefined ? {} : { duel: { winner, by: 'defeat' } }),
     });
   }
 
@@ -244,7 +251,7 @@ describe('a game under the ranked referee', () => {
     t.finish(t.b, ANIA);
     expect(t.sent.slice(-2)).toEqual([
       { kind: 'ended', tick, hash: HASH },
-      { kind: 'rankedDecided', winner: 'Ania', reason: 'map', matchId: 'm1' },
+      { kind: 'rankedDecided', winner: 'Ania', reason: 'defeat', matchId: 'm1' },
     ]);
     expect(t.outcomes).toEqual([expect.objectContaining({ winner: 'acc-a', tick, hash: HASH })]);
   });

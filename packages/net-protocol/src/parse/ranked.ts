@@ -1,3 +1,4 @@
+import type { DuelCause } from '@open-northland/sim';
 import {
   MAX_NICK_LENGTH,
   MAX_RANKED_ID_LENGTH,
@@ -9,6 +10,7 @@ import {
 } from '../limits.js';
 import type {
   AccountId,
+  DuelEnd,
   RankedChange,
   RankedMapChoice,
   RankedPhase,
@@ -53,6 +55,7 @@ export const RANKED_REASONS = keysOf<RankedReason>({
   server: true,
   review: true,
 });
+const DUEL_CAUSES = keysOf<DuelCause>({ map: true, defeat: true });
 export const RANKED_RESULT_STATES = keysOf<RankedResultState>({
   rated: true,
   pending: true,
@@ -107,6 +110,14 @@ export function parseChosenNations(value: unknown, at: string): readonly number[
 /** Distinct map ids, none included. */
 export function parseRankedMaps(value: unknown, at: string): readonly string[] {
   return distinct(value, at, MAX_RANKED_MAPS, parseRankedMapId);
+}
+
+export function parseDuelEnd(value: unknown, at: string): DuelEnd {
+  const raw = asRecord(value, at);
+  return {
+    winner: raw.winner === null ? null : parseSeatIndex(raw.winner, `${at}.winner`),
+    by: asOneOf(raw.by, DUEL_CAUSES, `${at}.by`),
+  };
 }
 
 export function parseRankedRoomView(value: unknown, at: string): RankedRoomView {
@@ -164,6 +175,7 @@ function parseRankedPlayerView(value: unknown, at: string): RankedPlayerView {
   const raw = asRecord(value, at);
   return {
     nick: parseNick(raw.nick, `${at}.nick`),
+    inside: asBoolean(raw.inside, `${at}.inside`),
     account: parseRankedId(raw.account, `${at}.account`),
     name: parseLine(raw.name, `${at}.name`, MAX_NICK_LENGTH),
     rating: asInteger(raw.rating, `${at}.rating`),

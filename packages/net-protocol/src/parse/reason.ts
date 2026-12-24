@@ -152,6 +152,7 @@ const REASON_PARAMS: { readonly [C in RelayReasonCode]: ParamsOf<Extract<RelayRe
   winnerMissing: {},
   matchDecided: {},
   matchUndecided: {},
+  rematchTimedOut: {},
 };
 
 const REASON_CODES = Object.keys(REASON_PARAMS) as readonly RelayReasonCode[];

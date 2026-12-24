@@ -125,7 +125,9 @@ export type RelayReason =
   | { readonly code: 'winNotOffered' }
   | { readonly code: 'winnerMissing' }
   | { readonly code: 'matchDecided' }
-  | { readonly code: 'matchUndecided' };
+  | { readonly code: 'matchUndecided' }
+  /** Why the room of a decided match closed. */
+  | { readonly code: 'rematchTimedOut' };
 
 export type RelayReasonCode = RelayReason['code'];
 
