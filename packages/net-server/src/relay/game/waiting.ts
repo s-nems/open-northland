@@ -121,7 +121,7 @@ function owedAt(account: Account, now: number): number {
     : Math.max(0, account.owedMs - elapsed * WAIT_FORGIVENESS);
 }
 
-function sameWait(a: readonly Waited[], b: readonly Waited[]): boolean {
+export function sameWait(a: readonly Waited[], b: readonly Waited[]): boolean {
   if (a.length !== b.length) return false;
   return a.every((entry, i) => entry.token === b[i]?.token && entry.reason === b[i]?.reason);
 }

@@ -83,6 +83,10 @@ export class RoomClock {
     return this.pausedFlag;
   }
 
+  get held(): boolean {
+    return this.heldFlag;
+  }
+
   /** Stand at `tick` before the start: the tick every client's freshly built world already holds, so
    *  the first frame is the one after it. */
   startAt(tick: number): void {

@@ -19,27 +19,27 @@ import { Resync } from '../snapshots/resync.js';
 import { framesIn, governedSpeed, loadSpeedLimit } from '../timing/governor.js';
 import { Pacing } from '../timing/pacing.js';
 import { RoomClock } from '../timing/room-clock.js';
+import { CasualReferee } from './casual-referee.js';
 import { ClockLog } from './clock-log.js';
 import { Departures } from './departures.js';
-import { type KickOutcome, KickVotes, type PassedKick } from './kick-vote.js';
-import { MatchEnd } from './match-end.js';
+import type { KickOutcome, PassedKick } from './kick-vote.js';
+import type { Officiate, Referee } from './referee.js';
 import { SaveOrders } from './save-orders.js';
 import { SyncLedger, type Verdict } from './sync-ledger.js';
-import { type Waited, Waiting } from './waiting.js';
+import type { Waited } from './waiting.js';
 
 type Loaded = Extract<ClientMessage, { kind: 'loaded' }>;
 type LoadedWorld = Loaded & { readonly tick: number };
 
 /**
  * A room after its start: the clock, every client's acknowledged tick and digest, who the clock waits
- * for, and the way back to the present for a client that fell out.
+ * for, and the way back to the present for a client that fell out. Its referee settles what the players
+ * may do to it and how it ends.
  */
 export class Game {
   private readonly clock: RoomClock;
-  private readonly end: MatchEnd;
+  private readonly referee: Referee;
   private readonly ledger = new SyncLedger();
-  private readonly waiting = new Waiting();
-  private readonly kickVotes = new KickVotes();
   private readonly pacing = new Pacing();
   private readonly resync: Resync;
   private readonly orders: SaveOrders;
@@ -61,10 +61,17 @@ export class Game {
     private readonly log: RelayLog,
     /** The room's response reserve: the frames each client holds back before it applies one. */
     private readonly reserveTicks: () => number,
+    officiate: Officiate = (table) => new CasualReferee(table),
   ) {
     this.initialSaveTick = initialSave?.tick ?? null;
     this.clock = new RoomClock(speed);
-    this.end = new MatchEnd(members, deliver);
+    this.referee = officiate({
+      members,
+      clock: this.clock,
+      deliver,
+      log,
+      waitedNow: (member, at) => this.waitReason(member, at) !== null,
+    });
     this.departures = new Departures(this.clock);
     this.clockLog = new ClockLog(members, log, now);
     this.resync = new Resync(members, deliver, now, log);
@@ -77,11 +84,12 @@ export class Game {
   }
 
   get endedTick(): number | null {
-    return this.end.tick;
+    return this.referee.result?.tick ?? null;
   }
 
   get endedMessage(): Extract<ServerMessage, { kind: 'ended' }> | null {
-    return this.end.message;
+    const { result } = this.referee;
+    return result === null ? null : { kind: 'ended', ...result };
   }
 
   saveOrders(member: Member, request: Extract<ClientMessage, { kind: 'saveOrders' }>): Refusal {
@@ -89,11 +97,11 @@ export class Game {
   }
 
   finish(member: Member, report: Extract<ClientMessage, { kind: 'finish' }>): Refusal {
-    return this.end.report(member, report);
+    return this.referee.finish(member, report);
   }
 
   get bufferSpeed(): number | null {
-    return this.clock.running && !this.clock.paused && !this.waiting.active
+    return this.clock.running && !this.clock.paused && !this.clock.held
       ? (this.clock.governed?.speed ?? this.clock.speed)
       : null;
   }
@@ -162,15 +170,17 @@ export class Game {
     };
   }
 
-  /** The clock stopped for good: a hold or governed run still open ends at `now`. */
+  /** The room is being dropped, and the clock stops for good: a hold or governed run still open ends at
+   *  `now`, and a match without a result ends without one. */
   closeClockLog(now: number): void {
     this.clockLog.observe(null, now);
+    this.referee.close();
   }
 
   /** A client's world stands at `tick`, or at nothing: hand it what follows, or the snapshot first. */
   loaded(member: Member, world: Loaded, now: number): Refusal {
     if (member.loaded) return { code: 'alreadyLoaded' };
-    this.end.forget(member.token);
+    this.referee.worldDropped(member);
     let refusal: Refusal;
     if (world.tick === null) refusal = this.serveSnapshot(member, now);
     else if (member.outOfSync !== null) refusal = { code: 'worldOutOfSync' };
@@ -180,12 +190,7 @@ export class Game {
     const started = this.startClockWhenLoaded(now);
     this.settle(now);
     const told = this.updateWaiting(now) || started;
-    const ended = this.end.message;
-    if (ended !== null) this.deliver(member, ended);
-    // A returning client rebuilt its view with no waited set; one broadcast just now already told it.
-    if (!told) this.deliver(member, this.waiting.message(now));
-    // A returning or reloaded client rebuilt its view with no tallies, and tallies are sent as they move.
-    for (const tally of this.kickVotes.openTallies()) this.deliver(member, tally);
+    this.referee.welcome(member, told, now);
     return null;
   }
 
@@ -197,6 +202,8 @@ export class Game {
     if (tick !== member.ackedTick + 1) return { code: 'ackOutOfOrder', expected: member.ackedTick + 1 };
     if (tick > this.clock.tick) return { code: 'tickNotEmitted', tick };
     member.ackedTick = tick;
+    // Worlds run out the frames they hold after a decided match, and nothing is compared any more.
+    if (this.referee.over) return null;
     const report = {
       token: member.token,
       nick: member.nick,
@@ -214,6 +221,7 @@ export class Game {
   submit(member: Member, envelope: PlayerWireEnvelope, fromTick: number): Refusal {
     if (this.builtTick === null) return { code: 'noWorldYet' };
     if (member.seat === null) return { code: 'seatRequired' };
+    if (this.referee.orderRefusal !== null) return this.referee.orderRefusal;
     const stamped: PlayerWireEnvelope = { ...envelope, player: member.seat };
     const outcome = this.clock.schedule(
       member.token,
@@ -227,6 +235,8 @@ export class Game {
 
   setClock(member: Member, speed: number | undefined, paused: boolean | undefined): Refusal {
     if (member.seat === null) return { code: 'seatRequired' };
+    const refusal = this.referee.clockRefusal(member, { speed, paused });
+    if (refusal !== null) return refusal;
     if (speed !== undefined && speed !== this.clock.speed) this.speedBy = member.nick;
     if (paused !== undefined && paused !== this.clock.paused) this.pausedBy = paused ? member.nick : null;
     if (speed !== undefined) this.clock.setSpeed(speed);
@@ -237,45 +247,35 @@ export class Game {
   }
 
   kick(voter: Member, player: number, yes: boolean, now: number): KickOutcome {
-    const outcome = this.kickVotes.cast(this.members, this.waiting, voter, player, yes, now, (target) =>
-      this.waitedNow(target, now),
-    );
-    if ('tally' in outcome) this.broadcast(outcome.tally);
-    return outcome;
+    return this.referee.kick(voter, player, yes, now);
   }
 
-  /** Count the kick votes again after a member dropped, returned or left: broadcast each tally that
-   *  moved, and return a vote that now passes for the room to carry out. */
+  /** Count the kick votes again after a member dropped, returned or left; a vote that now passes is the
+   *  room's to carry out. */
   recountKickVotes(now: number): PassedKick | null {
-    const { moved, passed } = this.kickVotes.recount(this.members, this.waiting, now, (target) =>
-      this.waitedNow(target, now),
-    );
-    for (const tally of moved) this.broadcast(tally);
-    return passed;
+    return this.referee.recountKickVotes(now);
   }
 
   /** The seat's fallout on the clock: the AI takes it on the next tick, an idle seat just goes quiet.
-   *  Returns the tick it takes effect on. */
+   *  Returns the tick it takes effect on; null while no world is built, and where a leave ends the game. */
   kicked(target: Member, player: number, mode: DepartedSeatMode, cause: DepartureCause): number | null {
+    if (!this.referee.handsSeatsOn) return null;
     return this.departures.schedule({ nick: target.nick, player, mode, cause }, this.builtTick !== null);
   }
 
-  /** A member leaving the room, kicked or not, holds no report, vote, donor role or snapshot wait. */
+  /** A member leaving the room, kicked or not, holds no digest, donor role or snapshot wait. */
   forget(member: Member): void {
-    this.end.forget(member.token);
+    this.referee.departed(member);
     this.ledger.forget(member.token);
     this.resync.forget(member);
-    this.waiting.forget(member.token);
-    this.kickVotes.forget(member.token);
     this.pacing.forget(member.token);
   }
 
-  /** A former player no longer contributes held votes or digests to the remaining players. */
+  /** A former player no longer contributes held digests to the remaining players. */
   observe(member: Member, now: number): void {
+    this.referee.stoodUp(member);
     this.ledger.forget(member.token);
-    this.kickVotes.forget(member.token);
     this.pacing.forget(member.token);
-    this.waiting.forget(member.token);
     this.removed(now);
     this.updateWaiting(now);
   }
@@ -284,7 +284,7 @@ export class Game {
   removed(now: number): void {
     this.startClockWhenLoaded(now);
     this.settle(now);
-    this.end.settle();
+    this.referee.settle();
   }
 
   /** Snapshots refresh the recovery cache; manual saves are relayed as addressed. */
@@ -323,7 +323,7 @@ export class Game {
    *  `loaded`. Until then its reports do not count, it is neither expected to acknowledge nor waited
    *  for to start the clock, and it waits for no snapshot. */
   dropWorld(member: Member, now: number): void {
-    this.end.forget(member.token);
+    this.referee.worldDropped(member);
     this.ledger.forget(member.token);
     this.resync.forget(member);
     member.loaded = false;
@@ -333,21 +333,28 @@ export class Game {
   }
 
   advance(elapsedMs: number, now: number): Refusal {
-    this.end.settle();
-    if (this.end.failure !== null) return this.end.failure;
+    const failure = this.referee.settle();
+    if (failure !== null) return failure;
+    // A decided match keeps no worlds alive: nobody is waited for and no snapshot is asked for.
+    if (this.referee.over) return null;
     this.updateWaiting(now);
+    // A referee may let the clock start only some time after the last load.
+    if (!this.clock.running) this.startClockWhenLoaded(now);
     if (!this.clock.running) return null;
     const refusal = this.resync.advance(now);
     if (refusal !== null) return refusal;
     for (const frame of this.clock.advance(elapsedMs)) {
       if (!this.resync.record(frame, now)) return { code: 'historyBytes' };
       this.broadcast({ kind: 'frame', ...frame });
+      this.referee.emitted(frame);
     }
     return null;
   }
 
   /** A world rebuilt from a snapshot starts with no lag on record; a refused request keeps it. */
   private serveSnapshot(member: Member, now: number): Refusal {
+    // Nobody rebuilds a world of a decided match, and no donor is asked for one.
+    if (this.referee.over) return null;
     const snapshot = this.resync.snapshot;
     if (snapshot === null && member.outOfSync === null) return { code: 'noSnapshot' };
     this.pacing.forget(member.token);
@@ -397,8 +404,9 @@ export class Game {
     member.loaded = true;
   }
 
-  /** Every member the room cannot run without holds the clock; a slow one paces it instead, until it
-   *  has stayed slow long enough to hold it too. True when it broadcast the waited set. */
+  /** Every member the room cannot run without holds the clock, and so may the referee; a slow member
+   *  paces it instead, until it has stayed slow long enough to hold it too. True when the clients were
+   *  told a new waited set. */
   private updateWaiting(now: number): boolean {
     const waited: Waited[] = [];
     // The donor's acknowledgements queue behind its snapshot on the one link: its lag says nothing of
@@ -421,10 +429,8 @@ export class Game {
       const reason = this.waitReason(member, now);
       if (reason !== null) waited.push({ token: member.token, nick: member.nick, reason });
     }
-    const told = this.waiting.update(waited, now);
-    if (told) this.broadcast(this.waiting.message(now));
-    for (const tally of this.kickVotes.follow(this.members, this.waiting)) this.broadcast(tally);
-    this.clock.hold(waited.length > 0);
+    const { told, held } = this.referee.follow(waited, now);
+    this.clock.hold(held);
     if (this.governFor(this.pacedMembers()) && this.clock.running) this.broadcast(this.clockMessage(null));
     const { clock } = this;
     this.clockLog.observe(
@@ -470,10 +476,6 @@ export class Game {
     );
   }
 
-  private waitedNow(member: Member, now: number): boolean {
-    return this.waitReason(member, now) !== null;
-  }
-
   private waitReason(member: Member, now: number): WaitReason | null {
     if (member.seat === null) return null;
     return this.absentReason(member, now) ?? (this.pacing.waitsFor(member.token, now) ? 'slow' : null);
@@ -489,17 +491,19 @@ export class Game {
     return member.loaded ? null : 'loading';
   }
 
-  /** The clock starts once every seated player has loaded, a dropped one included: a game never starts
-   *  without one of its players. True when it started and broadcast the waited set. */
+  /** The clock starts once every seated player has loaded, a dropped one included, and the referee lets
+   *  it: a game never starts without one of its players. True when it started and told the clients the
+   *  waited set. */
   private startClockWhenLoaded(now: number): boolean {
     if (this.clock.running || this.builtTick === null) return false;
     for (const member of this.members.values()) {
       if (member.seat !== null && !member.loaded) return false;
     }
+    if (!this.referee.mayStart) return false;
     this.clock.start();
     this.resync.restartCadence(now);
     this.broadcast(this.clockMessage(null));
-    this.waiting.restart(now);
+    this.referee.clockStarted(now);
     return this.updateWaiting(now);
   }
 
@@ -536,7 +540,7 @@ export class Game {
         reference: verdict.reference.nick,
       } as const;
       member.outOfSync = notice;
-      this.end.forget(token);
+      this.referee.diverged(member);
       this.ledger.forget(token);
       this.pacing.forget(token);
       this.deliver(member, notice);

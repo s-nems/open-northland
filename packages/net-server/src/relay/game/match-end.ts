@@ -1,7 +1,19 @@
-import type { ClientMessage, ServerMessage } from '@open-northland/net-protocol';
+import type { ClientMessage } from '@open-northland/net-protocol';
 import { broadcast, type Deliver, isSynced, type Member, type Refusal } from '../member.js';
+import type { MatchResult } from './referee.js';
 
 type FinishReport = Extract<ClientMessage, { kind: 'finish' }>;
+
+/** A report from a world the relay no longer follows is still in flight from before a resync. */
+export function isStaleReport(member: Member, report: FinishReport): boolean {
+  return report.world !== member.world || member.outOfSync !== null;
+}
+
+/** Why a report that is not stale does not say where the member's world ended. */
+export function reportRefusal(member: Member, report: FinishReport): Refusal {
+  if (!isSynced(member)) return { code: 'notLoaded' };
+  return report.tick === member.ackedTick ? null : { code: 'resultTickUnacknowledged' };
+}
 
 /** The match's result: the tick and full hash every connected player's world agreed on. The game plays
  *  on past it; the result only says who won. */
@@ -15,20 +27,16 @@ export class MatchEnd {
     private readonly deliver: Deliver,
   ) {}
 
-  get tick(): number | null {
-    return this.result?.tick ?? null;
-  }
-
-  get message(): Extract<ServerMessage, { kind: 'ended' }> | null {
-    return this.result === null ? null : { kind: 'ended', tick: this.result.tick, hash: this.result.hash };
+  get agreed(): MatchResult | null {
+    return this.result === null ? null : { tick: this.result.tick, hash: this.result.hash };
   }
 
   report(member: Member, report: FinishReport): Refusal {
     // A world that comes back or catches up passes the decided result again.
     if (this.result !== null) return null;
-    if (report.world !== member.world || member.outOfSync !== null) return null;
-    if (!isSynced(member)) return { code: 'notLoaded' };
-    if (report.tick !== member.ackedTick) return { code: 'resultTickUnacknowledged' };
+    if (isStaleReport(member, report)) return null;
+    const refusal = reportRefusal(member, report);
+    if (refusal !== null) return refusal;
     const previous = this.reports.get(member.token);
     if (previous !== undefined && !sameResult(previous, report)) return { code: 'resultAlreadyReported' };
     this.reports.set(member.token, report);
@@ -73,6 +81,6 @@ export class MatchEnd {
   }
 }
 
-function sameResult(a: FinishReport, b: FinishReport): boolean {
+export function sameResult(a: MatchResult, b: MatchResult): boolean {
   return a.tick === b.tick && a.hash === b.hash;
 }
