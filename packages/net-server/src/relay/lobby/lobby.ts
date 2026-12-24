@@ -57,6 +57,13 @@ export class Lobby {
     this.changed();
   }
 
+  /** Take the settings and seats a ranked room settled on for the map it already plays: the members'
+   *  reports, made for this map, stand. */
+  settle(settings: RoomSettings, seats: readonly RoomSeatSetup[]): void {
+    this.settings = settings;
+    this.seats = new SeatTable(seats);
+  }
+
   /** Readiness is the member's own: only its own report or seat change, or a map change, withdraws it. A
    *  report made before the last map change says nothing about the map now chosen and is ignored; its
    *  sender makes another once it sees the change. */

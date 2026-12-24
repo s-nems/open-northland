@@ -1,0 +1,75 @@
+import type { AccountId, ClientMessage, RelayReason, RoomSettings } from '@open-northland/net-protocol';
+import type { RankedHost, RankedSettings } from './host.js';
+import { choiceRefusal, nationsRefusal, type RankedEntry, type RankedLobby } from './lobby.js';
+import { chosenMap, rankedRoomSettings, takesMatches } from './terms.js';
+
+type Creation = Extract<ClientMessage, { kind: 'createRankedRoom' }>;
+type Join = Extract<ClientMessage, { kind: 'joinRoom' }>;
+
+/** What makes a new room a ranked one. */
+export interface RankedOpening extends Pick<Creation, 'choice'> {
+  readonly host: RankedHost;
+  readonly terms: RankedSettings;
+  /** The room's settings until its map is drawn or changed. */
+  readonly settings: RoomSettings;
+  readonly entry: RankedEntry;
+}
+
+/** The way into a relay's ranked rooms: whether they take anyone now, and which account comes in. A ticket
+ *  is spent by reading it, so everything else is checked before it. */
+export class RankedDesk {
+  constructor(
+    /** Null on a relay that plays no ranked games. */
+    private readonly host: RankedHost | null,
+    /** Unix epoch milliseconds. */
+    private readonly wallClock: () => number,
+    /** Whether the account is in one of the relay's ranked rooms. */
+    private readonly holds: (account: AccountId) => boolean,
+  ) {}
+
+  /** Whether a ranked room can be opened now. */
+  get open(): boolean {
+    return this.host !== null && takesMatches(this.host.settings(), this.wallClock());
+  }
+
+  create({ name, choice, nations, ticket }: Creation): RankedOpening | RelayReason {
+    const { host } = this;
+    if (host === null) return { code: 'rankedUnavailable' };
+    const terms = host.settings();
+    if (!takesMatches(terms, this.wallClock())) return { code: 'rankedClosed' };
+    const refusal = choiceRefusal(terms, choice);
+    if (refusal !== null) return refusal;
+    const entry = this.enter(host, terms, nations, ticket);
+    if ('code' in entry) return entry;
+    return {
+      host,
+      terms,
+      choice,
+      settings: rankedRoomSettings(name, terms, chosenMap(terms, choice) ?? null),
+      entry,
+    };
+  }
+
+  join(lobby: RankedLobby, { nations, ticket }: Join): RankedEntry | RelayReason {
+    if (lobby.full) return { code: 'rankedFull' };
+    if (ticket === undefined) return { code: 'ticketRequired' };
+    if (nations === undefined) return { code: 'nationsRequired' };
+    const terms = this.host?.settings() ?? null;
+    if (this.host === null || !takesMatches(terms, this.wallClock())) return { code: 'rankedClosed' };
+    return this.enter(this.host, terms, nations, ticket);
+  }
+
+  private enter(
+    host: RankedHost,
+    terms: RankedSettings,
+    nations: readonly number[],
+    ticket: string,
+  ): RankedEntry | RelayReason {
+    const refusal = nationsRefusal(terms, nations);
+    if (refusal !== null) return refusal;
+    const standing = host.verifyTicket(ticket);
+    if ('code' in standing) return standing;
+    if (this.holds(standing.account)) return { code: 'accountInRoom' };
+    return { standing, nations };
+  }
+}

@@ -1,4 +1,3 @@
-import type { GameSession } from '@open-northland/lockstep';
 import {
   type Allowance,
   type BlobUpload,
@@ -8,6 +7,7 @@ import {
   type LobbyCompatibility,
   type LobbySettings,
   type PlayerWireEnvelope,
+  RANKED_PLAYERS,
   type ResponsivenessMode,
   type RoomSeatSetup,
   type RoomSettings,
@@ -20,13 +20,24 @@ import {
 import { Game } from '../game/game.js';
 import { Lobby } from '../lobby/lobby.js';
 import type { SeatChange } from '../lobby/seats.js';
-import { broadcast, type Deliver, figureFields, freshFigures, type Member, type Refusal } from '../member.js';
-import { type RelayLog, wholeSeconds } from '../relay-log.js';
+import {
+  broadcast,
+  type Deliver,
+  type Member,
+  noteDelay,
+  noteLoad,
+  noteRoundTrip,
+  type Refusal,
+} from '../member.js';
+import type { RankedOpening } from '../ranked/desk.js';
+import { type RankedEntry, RankedLobby } from '../ranked/lobby.js';
+import type { RelayLog } from '../relay-log.js';
 import { Responsiveness } from '../timing/responsiveness.js';
 import { ChatLog } from './chat-log.js';
 import { RoomGate } from './gate.js';
+import { RoomLife } from './life.js';
 import { RoomSignals } from './signals.js';
-import { roomView, sessionForMember } from './view.js';
+import { roomView, type SharedSession, sharedSession } from './view.js';
 
 /** Least wall time between two room views sent only because a member's load, boot progress, link
  *  measurement or lag moved. A load changes with nearly every acknowledgement; a view per ack would be
@@ -46,6 +57,8 @@ export interface RoomHooks {
   readonly removed: (member: Member, farewell: Farewell | null) => void;
   /** The peer address of the member's connection, when the transport knows it. */
   readonly addressOf: (member: Member) => string | undefined;
+  /** Monotonic milliseconds. */
+  readonly now: () => number;
   /** Unix epoch milliseconds. */
   readonly wallClock: () => number;
   readonly log: RelayLog;
@@ -69,8 +82,10 @@ export class Room {
   private readonly gate: RoomGate;
   private game: Game | null = null;
   private joined = 0;
-  /** The roster as every client built its world; fixed at the start, whatever the seats do after. */
-  private startedSeats: GameSession['seats'] | null = null;
+  /** What makes the room a ranked one; null in any other. */
+  readonly ranked: RankedLobby | null;
+  /** What every client built its world from, once started. */
+  private session: SharedSession | null = null;
   /** The member that left before the clock ran: a game never starts without one of its players. */
   private leftBeforeStart: string | null = null;
   /** A member's load, boot progress or link measurement moved since the last room view went out. */
@@ -81,13 +96,7 @@ export class Room {
   private readonly chatLog = new ChatLog();
   private readonly signals: RoomSignals;
   private readonly responsiveness = new Responsiveness();
-  /** Monotonic milliseconds of the room's milestones, for the durations its log lines carry. */
-  private readonly createdAt: number;
-  private startedAt: number | null = null;
-  private runningAt: number | null = null;
-  private resultLogged = false;
-  /** Where the interval the next room status line covers began. */
-  private statusSince: number;
+  private readonly life: RoomLife;
 
   constructor(
     id: string,
@@ -97,10 +106,10 @@ export class Room {
     password: string | undefined,
     hooks: RoomHooks,
     now: number,
+    ranked: RankedOpening | null = null,
   ) {
     this.id = id;
-    this.createdAt = now;
-    this.statusSince = now;
+    this.life = new RoomLife((event, fields) => this.log(event, fields), now);
     this.creatorToken = creator.token;
     this.hooks = hooks;
     this.gate = new RoomGate(password);
@@ -113,8 +122,13 @@ export class Room {
       hooks.deliver,
       () => this.broadcastView(),
     );
-    this.admit(creator);
-    this.log('room created', { by: creator.nick, world: worldName(settings), seats: this.lobby.seats.count });
+    this.ranked = ranked === null ? null : this.openRanked(ranked);
+    this.admit(creator, ranked?.entry ?? null);
+    this.log('room created', {
+      by: creator.nick,
+      world: worldName(settings),
+      ...(ranked === null ? { seats: this.lobby.seats.count } : { ranked: true }),
+    });
   }
 
   get state(): RoomState {
@@ -176,9 +190,10 @@ export class Room {
     return { code: 'wrongPassword' };
   }
 
-  join(member: Member): Refusal {
+  /** `entry` is what the member came with into a ranked room, null in any other. */
+  join(member: Member, entry: RankedEntry | null): Refusal {
     if (this.game !== null) return { code: 'gameStarted' };
-    this.admit(member);
+    this.admit(member, entry);
     this.log('room joined', { nick: member.nick, members: this.members.size });
     return null;
   }
@@ -198,11 +213,7 @@ export class Room {
     this.welcome(member);
     if (this.game !== null) {
       if (member.outOfSync !== null) this.deliver(member, member.outOfSync);
-      this.deliver(member, {
-        kind: 'start',
-        session: this.sessionFor(member),
-        snapshotTick: this.game.cachedTick,
-      });
+      this.deliverStart(member, this.game);
       if (this.game.running) this.deliver(member, this.game.clockMessage(null));
       const ended = this.game.endedMessage;
       if (ended !== null) this.deliver(member, ended);
@@ -283,13 +294,16 @@ export class Room {
 
   setReady(member: Member, ready: boolean): Refusal {
     if (this.game !== null) return { code: 'gameStarted' };
+    if (this.ranked !== null) return this.ranked.setReady(member, ready);
     const refusal = ready ? this.lobby.transfers.readyRefusal() : null;
     return refusal ?? this.lobby.setReady(member, ready);
   }
 
   setCompatibility(member: Member, compatibility: LobbyCompatibility | null, mapRevision: number): Refusal {
     if (this.game !== null) return { code: 'gameStarted' };
-    return this.lobby.setCompatibility(member, compatibility, mapRevision);
+    const refusal = this.lobby.setCompatibility(member, compatibility, mapRevision);
+    this.ranked?.reported();
+    return refusal;
   }
 
   changeMap(member: Member, settings: RoomSettings, seats: readonly RoomSeatSetup[]): Refusal {
@@ -306,13 +320,18 @@ export class Room {
     return this.lobby.setSettings(member, settings);
   }
 
-  /** Hand every member its descriptor and its input delay. The clock starts once they have all built
-   *  their world. */
   start(member: Member, now: number): Refusal {
     if (this.game !== null) return { code: 'gameStarted' };
     if (member.token !== this.creatorToken) return { code: 'creatorOnly' };
     const refusal = this.lobby.transfers.readyRefusal() ?? this.lobby.startRefusal();
     if (refusal !== null) return refusal;
+    this.begin(now);
+    return null;
+  }
+
+  /** Hand every member its descriptor and its input delay. The clock starts once they have all built
+   *  their world. */
+  private begin(now: number): void {
     // Every client's build matches the creator's by now. Logged before the game takes a save it starts
     // from as its first snapshot.
     const client = this.members.get(this.creatorToken)?.compatibility?.client;
@@ -320,9 +339,9 @@ export class Room {
       players: [...this.members.values()].map((other) => other.nick),
       world: worldName(this.lobby.settings),
       ...(client === undefined ? {} : { client }),
-      lobbySeconds: wholeSeconds(now - this.createdAt),
+      lobbySeconds: this.life.lobbySeconds(now),
     });
-    this.game = new Game(
+    const game = new Game(
       this.lobby.settings.speed,
       this.members,
       this.hooks.deliver,
@@ -331,24 +350,34 @@ export class Room {
       (event, fields) => this.log(event, fields),
       () => this.responsiveness.bufferTicks,
     );
+    this.game = game;
     this.lobby.transfers.start();
-    this.startedSeats = this.lobby.seats.sessionSeats();
-    this.startedAt = now;
-    this.statusSince = now;
-    for (const other of this.members.values()) {
-      other.progressAt = now;
-      other.figures = freshFigures(other);
-    }
+    this.session = sharedSession(this.lobby.settings, this.lobby.seats.sessionSeats(), this.ranked !== null);
+    this.life.start(this.members.values(), now);
+    for (const other of this.members.values()) other.progressAt = now;
     this.broadcastView();
     for (const other of this.members.values()) {
-      this.deliver(other, {
-        kind: 'start',
-        session: this.sessionFor(other),
-        snapshotTick: this.game.cachedTick,
-      });
+      this.deliverStart(other, game);
       this.deliver(other, { kind: 'delay', ticks: other.delayTicks });
     }
-    return null;
+  }
+
+  private openRanked({ host, terms, choice, settings }: RankedOpening): RankedLobby {
+    return new RankedLobby(settings.name, choice, terms, host, {
+      now: this.hooks.now,
+      wallClock: this.hooks.wallClock,
+      creator: () => this.members.get(this.creatorToken) ?? null,
+      mapRevision: () => this.lobby.mapRevision,
+      settings: () => this.lobby.settings,
+      play: (next) => this.lobby.replaceMap(next, []),
+      start: (next, seats, players) => {
+        this.lobby.settle(next, seats);
+        for (const [member, { seat }] of players) this.lobby.seats.claim(member, seat);
+        this.begin(this.hooks.now());
+      },
+      changed: () => this.broadcastView(),
+      log: (event, fields) => this.log(event, fields),
+    });
   }
 
   saveOrders(member: Member, request: Extract<ClientMessage, { kind: 'saveOrders' }>): Refusal {
@@ -388,14 +417,7 @@ export class Room {
     const refusal = this.game.ack(member, ack.tick, ack.digest, ack.world, now);
     if (refusal !== null) return refusal;
     if (ack.world !== member.world || member.outOfSync !== null) return null;
-    const { load } = ack;
-    if (member.load?.tickMs !== load.tickMs || member.load.buffered !== load.buffered) {
-      member.load = load;
-      this.figuresMoved = true;
-      const { figures } = member;
-      figures.tickMaxMs = Math.max(figures.tickMaxMs ?? 0, load.tickMs);
-      figures.bufferedMaxTicks = Math.max(figures.bufferedMaxTicks ?? 0, load.buffered);
-    }
+    if (noteLoad(member, ack.load)) this.figuresMoved = true;
     return null;
   }
 
@@ -452,25 +474,13 @@ export class Room {
     roundTripMs: number,
     jitterMs: number,
   ): void {
-    const { figures } = member;
-    figures.roundTrips++;
-    figures.roundTripSumMs += sampleMs;
-    figures.roundTripMaxMs = Math.max(figures.roundTripMaxMs, sampleMs);
-    const changed = member.delayTicks !== delayTicks || member.roundTripMs !== roundTripMs;
-    this.retimeLink(member, delayTicks);
-    member.roundTripMs = roundTripMs;
-    member.jitterMs = jitterMs;
-    member.linkMeasured = true;
-    if (!changed) return;
-    if (this.game !== null) this.figuresMoved = true;
+    const changed = noteRoundTrip(member, sampleMs, delayTicks, roundTripMs, jitterMs);
+    if (changed && this.game !== null) this.figuresMoved = true;
   }
 
   /** A clock-rate change retimes the same measured link without recording another round trip. */
   retimeLink(member: Member, delayTicks: number): void {
-    if (member.delayTicks === delayTicks) return;
-    member.delayTicks = delayTicks;
-    member.figures.delayMaxTicks = Math.max(member.figures.delayMaxTicks, delayTicks);
-    if (this.game !== null) this.figuresMoved = true;
+    if (noteDelay(member, delayTicks) && this.game !== null) this.figuresMoved = true;
   }
 
   chat(member: Member, text: string): void {
@@ -491,13 +501,14 @@ export class Room {
   }
 
   advance(elapsedMs: number, now: number): Refusal {
+    this.ranked?.advance(now);
     if (this.leftBeforeStart !== null) return { code: 'leftBeforeStart', nick: this.leftBeforeStart };
     if (this.game !== null && !this.game.running) {
       const ended = this.handOverStalledLoads(now);
       if (ended !== null) return ended;
     }
     const refusal = this.game?.advance(elapsedMs, now) ?? null;
-    this.noteMilestones(now);
+    if (this.game !== null) this.life.noteMilestones(this.game, now);
     if (this.responsiveness.observe(this.members.values(), this.game?.bufferSpeed ?? null, now)) {
       this.broadcast(this.responsiveness.message());
     }
@@ -508,7 +519,8 @@ export class Room {
     return refusal;
   }
 
-  view(): RoomView {
+  /** The room as any member may see it; what a ranked room tells only one of them is not in it. */
+  private view(): Omit<RoomView, 'ranked'> {
     return roomView(
       this.id,
       this.state,
@@ -521,62 +533,34 @@ export class Room {
   }
 
   summary(now: number): RoomSummary {
+    const ranked = this.ranked?.summary() ?? null;
     return {
       id: this.id,
       name: this.lobby.settings.name,
       state: this.state,
       members: [...this.members.values()].flatMap((member) => (member.connected ? [member.nick] : [])),
-      seats: this.lobby.seats.count,
+      seats: ranked === null ? this.lobby.seats.count : RANKED_PLAYERS,
       world: this.lobby.settings.world,
       locked: this.gate.locked,
-      playedMs: this.runningAt === null ? null : Math.round(now - this.runningAt),
+      playedMs: this.life.playedMs(now),
+      ...(ranked === null ? {} : { ranked }),
     };
   }
 
   /** What a log line about the room's end says about its life. */
   lifeFields(now: number): Record<string, unknown> {
-    return {
-      state: this.state,
-      members: this.members.size,
-      ageSeconds: wholeSeconds(now - this.createdAt),
-      ...(this.runningAt === null ? {} : { playedSeconds: wholeSeconds(now - this.runningAt) }),
-    };
+    return { state: this.state, members: this.members.size, ...this.life.fields(now) };
   }
 
-  /** The started room's clock, and each member's link and load, over the interval since the last room
-   *  status line; the next interval starts here. */
+  /** The started room's clock and its members' links and loads since the last such line. */
   logStatus(now: number): void {
-    if (this.game === null) return;
-    this.log('room status', {
-      intervalMs: Math.round(now - this.statusSince),
-      ...this.game.statusFields(now),
-      members: [...this.members.values()].map(figureFields),
-    });
-    this.statusSince = now;
-    for (const member of this.members.values()) member.figures = freshFigures(member);
-  }
-
-  /** The clock's start and the match's result happen inside the game; each is logged once, on the first
-   *  poll after it or when the room is dropped. The game plays on past its result. */
-  noteMilestones(now: number): void {
-    if (this.game === null) return;
-    if (this.runningAt === null && this.game.running) {
-      this.runningAt = now;
-      this.log('game running', { loadSeconds: wholeSeconds(now - (this.startedAt ?? now)) });
-    }
-    if (!this.resultLogged && this.game.endedTick !== null) {
-      this.resultLogged = true;
-      this.log('match decided', {
-        tick: this.game.endedTick,
-        playedSeconds: wholeSeconds(now - (this.runningAt ?? now)),
-      });
-    }
+    if (this.game !== null) this.life.logStatus(this.game, [...this.members.values()], now);
   }
 
   /** The room is being dropped: a started game closes its log with a last room status. */
   noteDrop(now: number): void {
-    this.noteMilestones(now);
     if (this.game === null) return;
+    this.life.noteMilestones(this.game, now);
     this.game.closeClockLog(now);
     this.logStatus(now);
   }
@@ -588,7 +572,8 @@ export class Room {
   /** Before the clock runs, a player whose boot stood still for `LOADING_STALL_MS` loses its seat the
    *  way a passed kick takes it, so the others start without it. The kick waits for the first built
    *  world, which fixes the tick the handover lands on; until then every other player is still booting
-   *  too. With no player left whose boot moves, the room ends and the players host again. */
+   *  too. With no player left whose boot moves, or in a ranked room, which starts with both players or not
+   *  at all, the room ends and the players host again. */
   private handOverStalledLoads(now: number): Refusal {
     const stalled: Member[] = [];
     let players = 0;
@@ -599,7 +584,8 @@ export class Room {
     }
     const [first] = stalled;
     if (first === undefined) return null;
-    if (stalled.length === players) return { code: 'loadingTimedOut', nick: first.nick };
+    if (stalled.length === players || this.ranked !== null)
+      return { code: 'loadingTimedOut', nick: first.nick };
     if (this.game === null || !this.game.worldBuilt) return null;
     for (const member of stalled) {
       if (member.seat !== null) this.kickOut(member, member.seat, now, 'loadingTimedOut');
@@ -638,9 +624,10 @@ export class Room {
     }
   }
 
-  private admit(member: Member): void {
+  private admit(member: Member, entry: RankedEntry | null): void {
     member.joinOrder = this.joined++;
     this.members.set(member.token, member);
+    if (entry !== null) this.ranked?.join(member, entry);
   }
 
   /** `seatTo` is what a departed player's seat became in the running game. */
@@ -669,7 +656,9 @@ export class Room {
     });
     this.hooks.removed(member, farewell);
     this.deliver(member, { kind: 'left' });
-    if (this.members.size > 0) this.broadcastView();
+    if (this.members.size === 0) return;
+    this.ranked?.left(member);
+    this.broadcastView();
   }
 
   private behindTicks(member: Member): number {
@@ -683,8 +672,16 @@ export class Room {
     return false;
   }
 
-  private sessionFor(member: Member): GameSession {
-    return sessionForMember(member, this.lobby.settings, this.startedSeats);
+  /** The start of the game as `member` gets it, on a return as at first. */
+  private deliverStart(member: Member, game: Game): void {
+    if (this.session === null) throw new Error('no descriptor before the start');
+    const reveal = this.ranked?.reveal() ?? null;
+    if (reveal !== null) this.deliver(member, reveal);
+    this.deliver(member, {
+      kind: 'start',
+      session: { ...this.session, localSeat: member.seat ?? 'observer' },
+      snapshotTick: game.cachedTick,
+    });
   }
 
   private deliver(member: Member, message: ServerMessage): void {
@@ -696,7 +693,15 @@ export class Room {
     this.announcedBehind.clear();
     for (const member of this.members.values())
       this.announcedBehind.set(member.token, this.behindTicks(member));
-    this.broadcast({ kind: 'room', room: this.view() });
+    const room = this.view();
+    const { ranked } = this;
+    if (ranked === null) {
+      this.broadcast({ kind: 'room', room });
+      return;
+    }
+    for (const member of this.members.values())
+      if (member.connected)
+        this.deliver(member, { kind: 'room', room: { ...room, ranked: ranked.viewFor(member) } });
   }
 
   private broadcast(message: ServerMessage): void {

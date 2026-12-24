@@ -1,6 +1,11 @@
 import type { GameSession } from '@open-northland/lockstep';
 import { decodeSnapshot, type OpenedWorld, RelayClient, type WorldPort } from '@open-northland/net-client';
-import { DESCRIPTOR_WORLD, type RelayReason, type ServerMessage } from '@open-northland/net-protocol';
+import {
+  type ClientMessage,
+  DESCRIPTOR_WORLD,
+  type RelayReason,
+  type ServerMessage,
+} from '@open-northland/net-protocol';
 import type { SaveGame, Simulation } from '@open-northland/sim';
 import { TEST_COMPATIBILITY } from './compatibility.js';
 
@@ -129,6 +134,11 @@ export class HeadlessClient extends RelayClient {
       onDropped: (tick, reason) => recorded.dropped.push(`${tick}: ${reason}`),
     });
     this.recorded = recorded;
+  }
+
+  /** Send a message the client has no method for. */
+  tell(message: ClientMessage): void {
+    this.send(message);
   }
 
   get clockNotices(): readonly ClockNotice[] {

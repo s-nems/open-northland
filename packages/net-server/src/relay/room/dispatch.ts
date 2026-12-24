@@ -1,5 +1,6 @@
 import { type ClientMessage, MAX_ENVELOPE_BYTES } from '@open-northland/net-protocol';
 import type { Member, Refusal } from '../member.js';
+import { fixedInRanked } from '../ranked/fixed.js';
 import type { Room } from './room.js';
 
 export type RoomMessage = Exclude<
@@ -17,7 +18,12 @@ export type RoomMessage = Exclude<
   }
 >;
 
+const NOT_RANKED: Refusal = { code: 'notRanked' };
+
 export function dispatchRoomMessage(room: Room, member: Member, message: RoomMessage, now: number): Refusal {
+  const { ranked } = room;
+  const fixed = ranked === null ? null : fixedInRanked(message);
+  if (fixed !== null) return fixed;
   switch (message.kind) {
     case 'claimSeat':
       return room.claimSeat(member, message.player, now);
@@ -70,14 +76,18 @@ export function dispatchRoomMessage(room: Room, member: Member, message: RoomMes
     case 'signal':
       return room.signal(member, message, now);
     case 'setNations':
+      return ranked === null ? NOT_RANKED : ranked.setNations(member, message.nations);
     case 'setRankedMap':
+      return ranked === null ? NOT_RANKED : ranked.setMap(member, message.choice);
     case 'veto':
+      return ranked === null ? NOT_RANKED : ranked.veto(member, message.maps);
     case 'rankedSetup':
+      return ranked === null ? NOT_RANKED : ranked.submitSetup(member, message.mapRevision, message);
     case 'resign':
     case 'claimWin':
     case 'keepWaiting':
     case 'rematch':
-      return { code: 'notRanked' };
+      return ranked === null ? NOT_RANKED : { code: 'gameNotStarted' };
     default:
       return assertNever(message);
   }

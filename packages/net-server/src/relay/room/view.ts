@@ -18,7 +18,7 @@ export function roomView(
   locked: boolean,
   members: ReadonlyMap<string, Member>,
   behindTicks: (member: Member) => number,
-): RoomView {
+): Omit<RoomView, 'ranked'> {
   const creator = members.get(creatorToken);
   if (creator === undefined) throw new Error(`room ${id} has members but no creator`);
   return {
@@ -44,22 +44,24 @@ export function roomView(
   };
 }
 
-/** Initial-save identity and the shared roster are fixed while localSeat varies per recipient. */
-export function sessionForMember(
-  member: Member,
+/** The descriptor every member gets, but for its own seat: the settings and the roster as they stood at
+ *  the start, whatever the seats do after. */
+export type SharedSession = Omit<GameSession, 'localSeat'>;
+
+export function sharedSession(
   settings: RoomSettings,
-  seats: GameSession['seats'] | null,
-): GameSession {
-  if (seats === null) throw new Error('no descriptor before the start');
+  seats: GameSession['seats'],
+  duel: boolean,
+): SharedSession {
   return {
     ...(settings.initialSave === undefined ? {} : { initialSave: settings.initialSave }),
     ...(settings.kickedSeatMode === undefined ? {} : { kickedSeatMode: settings.kickedSeatMode }),
     world: settings.world,
     seed: settings.seed,
     seats,
-    localSeat: member.seat ?? 'observer',
     rules: settings.rules,
     ...(settings.options === undefined ? {} : { options: settings.options }),
     speed: settings.speed,
+    ...(duel ? { duel: true } : {}),
   };
 }

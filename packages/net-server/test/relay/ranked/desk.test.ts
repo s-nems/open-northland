@@ -1,0 +1,174 @@
+import { describe, expect, it } from 'vitest';
+import { HALL_REFRESH_MS, JOIN_PASSWORD_BURST } from '../../../src/relay/relay.js';
+import { SEATS, SETTINGS, STAGE_EPOCH_MS, stage, TOKEN_B, TOKEN_C } from '../../support/message-stage.js';
+import { EGYPT, FakeRankedHost, RANKED_SETTINGS, standing, VIKING } from '../../support/ranked-host.js';
+import {
+  openedRoom,
+  pairedRoom,
+  rankedRoom,
+  rankedStage,
+  rankedView,
+  refusal,
+} from '../../support/ranked-room.js';
+
+/** Who comes into a ranked room, and what the relay asks of them. */
+
+const PASSWORD = 'tajne hasło';
+const NO_NATION = 9;
+
+const creation = (ticket: string, change: object = {}) => ({
+  kind: 'createRankedRoom',
+  name: 'Wieczorem',
+  choice: { kind: 'random' },
+  nations: [VIKING],
+  ticket,
+  ...change,
+});
+
+describe('opening a ranked room', () => {
+  it('needs a relay that plays ranked games, which its welcome says', () => {
+    const casual = stage().introduce(TOKEN_B, 'Bjorn');
+    casual.send(creation('a.b'));
+    expect(refusal(casual)).toEqual({ code: 'rankedUnavailable' });
+    expect(casual.last('welcome')?.ranked).toBeUndefined();
+    expect(rankedStage().introduce(TOKEN_B, 'Bjorn').last('welcome')?.ranked).toBe(true);
+  });
+
+  it.each([
+    ['no settings reached the relay', null],
+    ['no new match is taken', { ...RANKED_SETTINGS, accepting: false }],
+    ['the closing time has come', { ...RANKED_SETTINGS, closesAt: STAGE_EPOCH_MS }],
+  ])('is refused while %s, and keeps the ticket good', (_why, current) => {
+    const host = new FakeRankedHost();
+    host.current = current;
+    const { introduce } = rankedStage(host);
+    const a = introduce(TOKEN_B, 'Ania');
+    expect(a.last('welcome')?.ranked).toBeUndefined();
+    const ticket = host.ticket('Ania');
+    a.send(creation(ticket));
+    expect(refusal(a)).toEqual({ code: 'rankedClosed' });
+    host.current = RANKED_SETTINGS;
+    a.send(creation(ticket));
+    expect(rankedView(a).phase).toBe('open');
+  });
+
+  it('takes maps and nations of the pool alone', () => {
+    const { introduce, host } = rankedStage();
+    const a = introduce(TOKEN_B, 'Ania');
+    const ticket = host.ticket('Ania');
+    a.send(creation(ticket, { choice: { kind: 'map', mapId: 'forteca' } }));
+    expect(refusal(a)).toEqual({ code: 'mapNotInPool', mapId: 'forteca' });
+    a.send(creation(ticket, { nations: [VIKING, NO_NATION] }));
+    expect(refusal(a)).toEqual({ code: 'nationUnavailable', nation: NO_NATION });
+    a.send(creation(ticket));
+    expect(a.of('room')).toHaveLength(1);
+  });
+
+  it('calls its creator by the account’s name and shows its standing', () => {
+    const { introduce, host } = rankedStage();
+    const a = introduce(TOKEN_B, 'pseudonim');
+    a.send(creation(host.ticket(standing('Ania', { rating: 1612, games: 14, won: 9, lost: 5 }))));
+    expect(a.last('welcome')?.nick).toBe('Ania');
+    expect(rankedRoom(a).creator).toBe('Ania');
+    expect(rankedView(a).players).toMatchObject([
+      { nick: 'Ania', name: 'Ania', account: 'account-ania', rating: 1612, games: 14, won: 9, lost: 5 },
+    ]);
+  });
+});
+
+describe('joining a ranked room', () => {
+  it('needs a ticket and nations', () => {
+    const { introduce, host, roomId } = openedRoom();
+    const b = introduce(TOKEN_B, 'Bjorn');
+    b.send({ kind: 'joinRoom', roomId });
+    expect(refusal(b)).toEqual({ code: 'ticketRequired' });
+    b.send({ kind: 'joinRoom', roomId, ticket: host.ticket('Bjorn') });
+    expect(refusal(b)).toEqual({ code: 'nationsRequired' });
+    expect(b.of('room')).toEqual([]);
+  });
+
+  it('refuses a third account', () => {
+    const { introduce, host, roomId } = pairedRoom();
+    const c = introduce(TOKEN_C, 'Cezary');
+    c.send({ kind: 'joinRoom', roomId, ticket: host.ticket('Cezary'), nations: [VIKING] });
+    expect(refusal(c)).toEqual({ code: 'rankedFull' });
+  });
+
+  it('refuses the account already inside, in this room or another', () => {
+    const { a, introduce, host, roomId } = openedRoom();
+    const twin = introduce(TOKEN_B, 'Bjorn');
+    twin.send({ kind: 'joinRoom', roomId, ticket: host.ticket('Ania'), nations: [VIKING] });
+    expect(refusal(twin)).toEqual({ code: 'accountInRoom' });
+    twin.send(creation(host.ticket('Ania')));
+    expect(twin.of('rejected').map(({ reason }) => reason.code)).toEqual(['accountInRoom', 'accountInRoom']);
+    a.send({ kind: 'leaveRoom' });
+    twin.send(creation(host.ticket('Ania')));
+    expect(rankedView(twin).players).toHaveLength(1);
+  });
+
+  it('refuses a ticket used before', () => {
+    const { a, introduce, host, roomId } = openedRoom();
+    const ticket = host.ticket('Bjorn');
+    const join = { kind: 'joinRoom', roomId, ticket, nations: [VIKING] };
+    const b = introduce(TOKEN_B, 'Bjorn');
+    b.send(join);
+    b.send({ kind: 'leaveRoom' });
+    b.send(join);
+    expect(refusal(b)).toEqual({ code: 'ticketUsed' });
+    expect(rankedView(a).players).toHaveLength(1);
+  });
+
+  it('asks the password first, within its allowance, and spends no ticket on a wrong one', () => {
+    const { introduce, host, roomId } = openedRoom({ password: PASSWORD });
+    const ticket = host.ticket('Bjorn');
+    const join = (password: string) => ({ kind: 'joinRoom', roomId, ticket, nations: [EGYPT], password });
+    const b = introduce(TOKEN_B, 'Bjorn', '10.0.0.7');
+    b.send(join('zgaduję'));
+    expect(refusal(b)).toEqual({ code: 'wrongPassword' });
+    b.send(join(PASSWORD));
+    expect(rankedRoom(b).locked).toBe(true);
+
+    const guesser = introduce(TOKEN_C, 'Cezary', '10.0.0.8');
+    for (let guess = 0; guess <= JOIN_PASSWORD_BURST; guess++) guesser.send(join('zgaduję'));
+    expect(refusal(guesser)).toEqual({ code: 'retryTooSoon' });
+  });
+
+  it('leaves an ordinary room as it is, whatever ticket is sent to it', () => {
+    const { introduce, host } = rankedStage();
+    const a = introduce(TOKEN_B, 'Ania');
+    a.send({ kind: 'createRoom', settings: SETTINGS, seats: SEATS });
+    const roomId = a.last('room')?.room.id ?? '';
+    const c = introduce(TOKEN_C, 'Cezary');
+    const ticket = host.ticket('Cezary');
+    c.send({ kind: 'joinRoom', roomId, ticket, nations: [VIKING] });
+    expect(c.last('room')?.room.members.map((member) => member.nick)).toEqual(['Ania', 'Cezary']);
+    c.send({ kind: 'veto', maps: [] });
+    expect(refusal(c)).toEqual({ code: 'notRanked' });
+    c.send({ kind: 'leaveRoom' });
+    c.send(creation(ticket));
+    expect(rankedView(c).players).toHaveLength(1);
+  });
+});
+
+describe('a ranked room in the hall', () => {
+  it('shows its creator’s rating, how the map is chosen and two seats', () => {
+    const { introduce, host, advance } = rankedStage();
+    const watching = introduce(TOKEN_C, 'Cezary');
+    const a = introduce(TOKEN_B, 'Ania');
+    a.send(
+      creation(host.ticket(standing('Ania', { rating: 1612 })), { choice: { kind: 'map', mapId: 'brody' } }),
+    );
+    advance(HALL_REFRESH_MS);
+    const listed = () => watching.last('rooms')?.rooms[0];
+    const ranked = {
+      choice: { kind: 'map', mapId: 'brody' },
+      mapId: 'brody',
+      rating: 1612,
+      account: 'account-ania',
+    };
+    expect(listed()).toMatchObject({ name: 'Wieczorem', seats: 2, members: ['Ania'], ranked });
+    a.send({ kind: 'setRankedMap', choice: { kind: 'random' } });
+    advance(HALL_REFRESH_MS);
+    expect(listed()?.ranked).toEqual({ ...ranked, choice: { kind: 'random' }, mapId: null });
+  });
+});

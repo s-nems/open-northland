@@ -319,7 +319,8 @@ a vetoed map. Seats stay empty and no member holds one before the start.
    what it would create a room on this map with: `settings` are the view's own, to which it may add what
    only the map says (`options`, `mapOrigin`, `catalogMap`, `mapVersion`), and `seats` the seats as the map
    authors them. The relay cannot read a map: it takes the setup when both sent the same, the settings are
-   the ones it wrote, and the seats it drew can be played. A picked map goes from `open` straight here.
+   the ones it wrote, every pair of seats it may draw is claimable with a choice of nation, and every other
+   claimable seat can be `absent`. A picked map goes from `open` straight here.
 4. `playing`: the relay starts the game itself ([below](#the-ranked-start)).
 
 The setup phase lasts `RANKED_SETUP_MS` at most. When it runs out, the reports do not match, the setups differ
@@ -327,9 +328,10 @@ or one is refused, the room falls back to `open` with a `setback` both see, nobo
 undrawn again. A player who leaves before the start leaves the room `open` for the other, who becomes its
 creator.
 
-The settings of the ranked games may change while a room waits. An open room follows them: a changed pool
-withdraws readiness, a picked map that left it turns the choice to `random` with the setback `mapLeftPool`, and
-nations no longer played drop out of the players' choices. While ranked games are closed nobody can ready up
+The settings of the ranked games may change while a room waits. An open room follows them: the change
+withdraws readiness and the reports under a new `mapRevision`, a picked map that left the pool turns the
+choice to `random` with the setback `mapLeftPool`, and nations no longer played drop out of the players'
+choices. While ranked games are closed nobody can ready up
 (`rankedClosed`). A room past `open` ends its start under the settings it began it with.
 
 ### What a ranked room refuses
@@ -972,7 +974,7 @@ closes or the room ends). `RelayReason` holds each code's values.
 | first message | `helloFirst` (not a `hello`), `helloOverdue`, `protocolUnsupported`; `replaced` to the older connection |
 | any | Closing: `messageTooLarge`, `malformed` (unknown kind or before `hello`), `trafficLimit`, `relayFault`, `serverRestart`. Refused: `malformed`, `alreadyIntroduced` (a second `hello`), `notInRoom` (a room message outside a room) |
 | `createRoom`, `joinRoom` | `alreadyInRoom`; `relayFull` to create; `noRoom`, `gameStarted`, `banned`, `retryTooSoon`, `wrongPassword` to join, in that order |
-| `createRankedRoom`, and `joinRoom` to a ranked room after the codes above | `alreadyInRoom`, `rankedUnavailable`, `relayFull` to create; `rankedFull`, `ticketRequired`, `nationsRequired` to join; then `rankedClosed`, `mapNotInPool`, `nationUnavailable`, `ticketInvalid`, `ticketExpired`, `ticketUsed`, `accountInRoom` |
+| `createRankedRoom`, and `joinRoom` to a ranked room after the codes above | `alreadyInRoom`, `relayFull`, `rankedUnavailable` to create; `rankedFull`, `ticketRequired`, `nationsRequired` to join; then `rankedClosed`, `mapNotInPool`, `nationUnavailable`, `ticketInvalid`, `ticketExpired`, `ticketUsed`, `accountInRoom` |
 | `setNations`, `setRankedMap`, `veto`, `rankedSetup` | `notRanked`, `gameStarted`, `rankedPhase`; `creatorOnly`, `mapNotInPool`, `nationUnavailable`; `vetoSent`, `tooManyVetoes` |
 | `setReady` in a ranked room | `gameStarted`, `rankedPhase`, `opponentRequired`, `rankedClosed`, `nationsRequired`, `incompatible` |
 | `resign`, `claimWin`, `keepWaiting`, `rematch` | `notRanked`, `gameNotStarted`, `matchDecided`, `matchUndecided`, `winNotOffered` |

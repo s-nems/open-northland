@@ -90,6 +90,44 @@ export function freshFigures(member: Pick<Member, 'delayTicks' | 'load'>): Membe
   };
 }
 
+/** Take a member's assigned input delay; whether it changed, as for the two below. */
+export function noteDelay(member: Member, delayTicks: number): boolean {
+  if (member.delayTicks === delayTicks) return false;
+  member.delayTicks = delayTicks;
+  member.figures.delayMaxTicks = Math.max(member.figures.delayMaxTicks, delayTicks);
+  return true;
+}
+
+/** Take a round trip just measured, `sampleMs`, and the estimates of the link after it. */
+export function noteRoundTrip(
+  member: Member,
+  sampleMs: number,
+  delayTicks: number,
+  roundTripMs: number,
+  jitterMs: number,
+): boolean {
+  const { figures } = member;
+  figures.roundTrips++;
+  figures.roundTripSumMs += sampleMs;
+  figures.roundTripMaxMs = Math.max(figures.roundTripMaxMs, sampleMs);
+  const delayed = noteDelay(member, delayTicks);
+  const changed = delayed || member.roundTripMs !== roundTripMs;
+  member.roundTripMs = roundTripMs;
+  member.jitterMs = jitterMs;
+  member.linkMeasured = true;
+  return changed;
+}
+
+/** Take the load an acknowledgement reported. */
+export function noteLoad(member: Member, load: ClientLoad): boolean {
+  if (member.load?.tickMs === load.tickMs && member.load.buffered === load.buffered) return false;
+  member.load = load;
+  const { figures } = member;
+  figures.tickMaxMs = Math.max(figures.tickMaxMs ?? 0, load.tickMs);
+  figures.bufferedMaxTicks = Math.max(figures.bufferedMaxTicks ?? 0, load.buffered);
+  return true;
+}
+
 /** One member's entry in a room status line; a figure with nothing to report is left out. */
 export function figureFields(member: Member): Record<string, unknown> {
   const { figures } = member;
