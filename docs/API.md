@@ -36,7 +36,7 @@ ranked matches. The simulation runs only in a process of its own, for the [re-ru
 | `RANKED_NOTICE_URL` | unset | A chat webhook to tell of ranked play, a secret; see [notices](#notices) |
 | `RANKED_NOTICE_LANGUAGE` | `pl` | Language of the notices, `pl` or `en` |
 | `API_ORIGINS` | `https://game.opennorthland.org,app://game` | Comma-separated browser origins whose pages may sign in and use an account; loopback `http` origins are always allowed |
-| `API_COOKIE_DOMAIN` | unset | Shares the web game's session cookie with every host below this domain; unset keeps it to the server's own host |
+| `API_COOKIE_DOMAIN` | unset | Shares the web game's session cookie with every host below this domain, which has to cover the host of `API_PUBLIC_URL`; unset keeps it to the server's own host |
 | `API_PUBLIC_URL` | unset | The server's address as browsers reach it, like `https://api.example.org`; needed by the next two |
 | `API_GOOGLE_CLIENT_ID`, `API_GOOGLE_CLIENT_SECRET` | unset | Together offer sign-in with Google; see [setting up](#setting-up-other-ways-in) |
 | `API_DISCORD_CLIENT_ID`, `API_DISCORD_CLIENT_SECRET` | unset | Together offer sign-in with Discord |
@@ -64,6 +64,13 @@ the app, or use `?api=http://127.0.0.1:8790` for one session. Electron uses the 
 `ON_API_URL` when it starts. Each takes several addresses of one server split by commas, its own first and
 proxies nearer to distant players after it: the game uses the one whose `/healthz` answers first. A session
 cookie then has to be shared between them (`API_COOKIE_DOMAIN`), or the player is signed in to one only.
+
+Such a nearer proxy has to hand on the address of the player it speaks for. The main proxy, the one in front of the
+server, must trust the nearer proxy alone for it, known by its own address, and pass the player's address on as the last
+entry of `X-Forwarded-For`, which is the one the server reads. Where the last entry is the nearer proxy's own address,
+everybody who comes that way is one client: they share its [limits](#limits), so ten new accounts an hour or one busy
+player shut out all the others. Where the main proxy believes anybody, each request can name another address, and no
+limit per client holds.
 
 ### Sync and conversion
 
@@ -477,7 +484,13 @@ not count toward the name.
 `<ON_API_DB_DIR>/api.sqlite`, with its `-wal` and `-shm` files beside it, holds what a player's account
 needs and nothing about the client: no network address, no user agent. Deleting an account erases its name,
 former names, password, recovery code, e-mail address, logins and sessions, overwrites them in the file
-before it answers, and frees the name. The bare id stays for the matches that name it.
+before it answers, and frees the name. The bare id stays for the matches that name it. Its name and what it said in
+ranked matches go in three steps, as the game tells before the deletion: from public replays at once, from the
+[stored recordings](#recordings-and-replays) after 30 days, though not before the match is decided, and from backups
+when the operator drops those, of which the server knows nothing. A relay keeps its own copy of a recording for a day after this
+server took it. What the opponent wrote stays, also where it names the player.
+
+The server keeps the database and the two files beside it readable by its own user alone, whatever the directory allows.
 
 The address of a recovery mail is stored readable, because a key to encrypt it would lie on the same server
 and protect only copies of the file. Encrypt those copies whole: they hold password hashes too.
@@ -569,7 +582,8 @@ takes 15 to 40 ms, during which the server answers nothing else.
 
 Open to every origin like the other `/v1` reads, the same for everybody and cacheable for 10 seconds, with an
 `ETag`. They tell a player's name, region, matches and points and nothing else about the account. Refusals
-are `badRequest` (400) and `notFound` (404) as `{ "error": "<code>" }`. Lists answer 50 rows from `offset`.
+are `badRequest` (400), `notFound` (404) and `rateLimited` (429, with `Retry-After`) as `{ "error": "<code>" }`. One client
+gets 1200 reads in 10 minutes. Lists answer 50 rows from `offset`.
 
 | Path under `/v1/ranked/` | Query | Answer |
 | --- | --- | --- |
@@ -719,7 +733,7 @@ Discord's. `notices` in the settings names the events, read again for each:
 | `waiting` | Somebody has waited 20 seconds in a room without a password; once in 15 minutes per player |
 | `started`, `ended` | A match began; its winner and both players' points, no result, or that it waits for a check |
 | `leader` | Another player leads the running season |
-| `season` | A season began, and the first three of the one before |
+| `season` | A season began, and the first three of the one before; once, also when it began while the server was down |
 
 Names are escaped and mention nobody. Notices go out one by one; one that cannot be sent is logged as `notice not
 sent` and dropped, and nothing waits for it. The address stays out of the log. What an operator's command decides
