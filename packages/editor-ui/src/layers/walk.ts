@@ -172,7 +172,7 @@ export function createWalkLayer(
         view: mesh,
         dispose() {
           mesh.destroy();
-          geometry.destroy();
+          geometry.destroy(true);
           texture.destroy(true);
         },
       };

@@ -212,7 +212,7 @@ function mintBand(): Mesh<MeshGeometry> {
   });
   geometry.batchMode = 'no-batch';
   const band = new Mesh({ geometry, texture: Texture.WHITE });
-  band.once('destroyed', () => geometry.destroy());
+  band.once('destroyed', () => geometry.destroy(true));
   return band;
 }
 

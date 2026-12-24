@@ -182,7 +182,7 @@ export function createHeightsLayer(
         view: mesh,
         dispose() {
           mesh.destroy();
-          geometry.destroy();
+          geometry.destroy(true);
         },
       };
     },

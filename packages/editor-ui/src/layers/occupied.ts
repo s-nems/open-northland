@@ -187,8 +187,8 @@ export function createOccupiedLayer(cells: CellGrid, hexesNow: () => NodeFactsAn
       meshes.taken.texture = held.taken;
     },
     dispose() {
-      meshes?.blocks.geometry.destroy();
-      meshes?.taken.geometry.destroy();
+      meshes?.blocks.geometry.destroy(true);
+      meshes?.taken.geometry.destroy(true);
       container.destroy({ children: true });
       for (const held of glyphs.values()) {
         held.blocks.destroy(true);

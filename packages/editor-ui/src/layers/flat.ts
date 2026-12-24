@@ -58,7 +58,7 @@ export function createFlatLayer(cells: CellGrid, colours: FlatColours): FlatLaye
         view: mesh,
         dispose() {
           mesh.destroy();
-          geometry.destroy();
+          geometry.destroy(true);
         },
       };
     },
