@@ -8,11 +8,11 @@ import type { SystemContext } from '../context.js';
 import {
   anchorOnlyFootprint,
   buildingDoorwayNodes,
+  clearedGroundOf,
   dynamicBlockOverlay,
   resourceFootprintForGood,
   stampResourceFootprintData,
   unstampResourceFootprint,
-  walkBlockedBodyOf,
 } from '../footprint/index.js';
 import { canonicalById } from '../spatial/nodes.js';
 import { resourcesAtNode } from '../spatial/resources.js';
@@ -56,14 +56,14 @@ export function stampCarcassFootprint(world: World, content: ContentSet, e: Enti
 }
 
 /**
- * Move every carcass lying in `building`'s walk-blocked body to the nearest free node outside it, keeping
- * its meat and its hunter's claim. A resource never moves in the node index, so each body is re-created at
- * its landing, in canonical id order. A boxed-in carcass stays where it lies.
+ * Move every carcass lying in `building`'s walk-blocked body, or on ground it encloses, to the nearest free
+ * node outside it, keeping its meat and its hunter's claim. A resource never moves in the node index, so
+ * each body is re-created at its landing, in canonical id order. A boxed-in carcass stays where it lies.
  */
 export function evictCarcassesFromFootprint(world: World, ctx: SystemContext, building: Entity): void {
   const terrain = ctx.terrain;
   if (terrain === undefined) return;
-  const body = walkBlockedBodyOf(world, ctx, terrain, building);
+  const body = clearedGroundOf(world, ctx, terrain, building);
   if (body === null) return;
   const buried: Entity[] = [];
   for (const cell of body) {
@@ -76,10 +76,10 @@ export function evictCarcassesFromFootprint(world: World, ctx: SystemContext, bu
   for (const carcass of canonicalById(buried)) {
     const pos = world.get(carcass, Position);
     const n = nodeOfPosition(pos.x, pos.y);
-    const landing = ringSearch(terrain, terrain.nodeAtClamped(n.hx, n.hy), STAND_SEARCH_CAP, {
+    const landing = ringSearch(terrain, terrain.nodeAtClamped(n.hx, n.hy), STAND_SEARCH_CAP + body.size, {
       traverse: (c: NodeId) => !blocked.has(c) || body.has(c),
       accept: (c: NodeId) => {
-        if (blocked.has(c) || doors.has(c)) return false;
+        if (body.has(c) || blocked.has(c) || doors.has(c)) return false;
         return !sowNodeOccupied(world, terrain.xOf(c), terrain.yOf(c));
       },
     });

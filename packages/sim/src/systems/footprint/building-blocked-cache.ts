@@ -144,6 +144,23 @@ function exteriorTest(
   };
 }
 
+/** The walkable ground `body` walls in, off which no step leads out past its bounding box: a wonder's
+ *  courtyards, or a gap between a house's own walls. */
+export function enclosedCells(terrain: TerrainGraph, body: ReadonlySet<NodeId>): ReadonlySet<NodeId> {
+  const enclosed = new Set<NodeId>();
+  const [first] = body;
+  if (first === undefined) return enclosed;
+  const leadsOut = exteriorTest(terrain, body, first);
+  for (const cell of body) {
+    for (const beside of terrain.neighbours(cell)) {
+      if (!body.has(beside) && terrain.isWalkable(beside) && !leadsOut(beside)) enclosed.add(beside);
+    }
+  }
+  // The set grows while it is walked, so each pocket is filled from the cells beside its walls.
+  for (const cell of enclosed) for (const { node } of terrain.steps(cell, body)) enclosed.add(node);
+  return enclosed;
+}
+
 /** A building's walk body: its footprint `blocked` cells on the map with the door and the passage from it
  *  to exterior ground carved out. `passage` starts at the door and is empty without one. */
 export interface WalkBody {
