@@ -10,6 +10,7 @@ import { chsNetwork } from './catalogs/chs-network.js';
 import { chsNetworkRanked } from './catalogs/chs-network-ranked.js';
 import { chsNetworkRelay } from './catalogs/chs-network-relay.js';
 import { chsNetworkRoom } from './catalogs/chs-network-room.js';
+import { chsRankedGame } from './catalogs/chs-ranked-game.js';
 import { chsRanking } from './catalogs/chs-ranking.js';
 import { chsRefusedMap } from './catalogs/chs-refused-map.js';
 import { chsSurfaces } from './catalogs/chs-surfaces.js';
@@ -27,6 +28,7 @@ export const chs = {
   networkRoom: chsNetworkRoom,
   networkRanked: chsNetworkRanked,
   networkRelay: chsNetworkRelay,
+  rankedGame: chsRankedGame,
   ranking: chsRanking,
   ...chsContent,
   ...chsSurfaces,

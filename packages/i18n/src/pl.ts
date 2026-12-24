@@ -10,6 +10,7 @@ import { plNetwork } from './catalogs/pl-network.js';
 import { plNetworkRanked } from './catalogs/pl-network-ranked.js';
 import { plNetworkRelay } from './catalogs/pl-network-relay.js';
 import { plNetworkRoom } from './catalogs/pl-network-room.js';
+import { plRankedGame } from './catalogs/pl-ranked-game.js';
 import { plRanking } from './catalogs/pl-ranking.js';
 import { plRefusedMap } from './catalogs/pl-refused-map.js';
 import { plSurfaces } from './catalogs/pl-surfaces.js';
@@ -29,6 +30,7 @@ export const pl = {
   networkRoom: plNetworkRoom,
   networkRanked: plNetworkRanked,
   networkRelay: plNetworkRelay,
+  rankedGame: plRankedGame,
   ranking: plRanking,
   ...plContent,
   ...plSurfaces,

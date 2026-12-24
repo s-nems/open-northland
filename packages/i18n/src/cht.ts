@@ -10,6 +10,7 @@ import { chtNetwork } from './catalogs/cht-network.js';
 import { chtNetworkRanked } from './catalogs/cht-network-ranked.js';
 import { chtNetworkRelay } from './catalogs/cht-network-relay.js';
 import { chtNetworkRoom } from './catalogs/cht-network-room.js';
+import { chtRankedGame } from './catalogs/cht-ranked-game.js';
 import { chtRanking } from './catalogs/cht-ranking.js';
 import { chtRefusedMap } from './catalogs/cht-refused-map.js';
 import { chtSurfaces } from './catalogs/cht-surfaces.js';
@@ -27,6 +28,7 @@ export const cht = {
   networkRoom: chtNetworkRoom,
   networkRanked: chtNetworkRanked,
   networkRelay: chtNetworkRelay,
+  rankedGame: chtRankedGame,
   ranking: chtRanking,
   ...chtContent,
   ...chtSurfaces,
