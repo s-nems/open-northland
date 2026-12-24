@@ -1,0 +1,83 @@
+import type { GameSession, PeaceMinutes } from '@open-northland/lockstep';
+import type {
+  AccountId,
+  LobbyCompatibility,
+  RankedReason,
+  RankedStanding,
+  RelayReason,
+} from '@open-northland/net-protocol';
+
+/** One map of the ranked pool. */
+export interface RankedMap {
+  readonly mapId: string;
+  /** The seats that may meet on it, a pair for each way two players start opposite each other. */
+  readonly pairs: readonly (readonly [number, number])[];
+  readonly peace: PeaceMinutes | null;
+}
+
+/** What the ranked games are played under now. */
+export interface RankedSettings {
+  /** False takes no new match, and neither does the time past `closesAt`, in Unix epoch ms. */
+  readonly accepting: boolean;
+  readonly closesAt: number | null;
+  /** Never empty. */
+  readonly pool: readonly RankedMap[];
+  /** The nations a player may choose from. */
+  readonly nations: readonly number[];
+  /** The maps each player may strike; a room allows fewer in a pool too small for two such lists. */
+  readonly vetoes: number;
+  readonly vetoMs: number;
+  readonly speed: number;
+}
+
+export interface RankedMatchPlayer {
+  readonly account: AccountId;
+  readonly name: string;
+  readonly nick: string;
+  readonly seat: number;
+  readonly nation: number;
+}
+
+/** A ranked game as it started: all that is told of it elsewhere. */
+export interface RankedMatch {
+  readonly matchId: string;
+  readonly mapId: string;
+  readonly players: readonly RankedMatchPlayer[];
+  /** The descriptor every client got, but for the seat it was sent to. */
+  readonly session: Omit<GameSession, 'localSeat'>;
+  /** The report both clients made for the map. */
+  readonly compatibility: LobbyCompatibility;
+}
+
+export interface RankedOutcome {
+  /** Null for a match without a result. */
+  readonly winner: AccountId | null;
+  readonly reason: RankedReason;
+  readonly tick: number;
+  /** The state hash the clients agreed on at `tick`; null when none reported one. */
+  readonly hash: string | null;
+  /** Whether the points wait until the match has been run again from its recording. */
+  readonly review: boolean;
+}
+
+/**
+ * The outside of ranked play, which the relay's host answers for: no call waits for another server.
+ * What comes back later comes through the relay's methods of the matching name, `rankedStakes` for
+ * `stakes` and `rankedResult` for `ended`.
+ */
+export interface RankedHost {
+  /** Null while ranked play is closed or the accounts server was never reached. The same object until
+   *  something in it changes. */
+  readonly settings: () => RankedSettings | null;
+  /** The account a ticket proves, which spends the ticket, or why it proves none. */
+  readonly verifyTicket: (ticket: string) => RankedStanding | RelayReason;
+  /** A whole number from 0 up to but not `below`, no player able to foresee it. */
+  readonly random: (below: number) => number;
+  /** Ask what a match between two accounts is worth to each. */
+  readonly stakes: (a: AccountId, b: AccountId) => void;
+  /** The match's clock runs. */
+  readonly started: (match: RankedMatch) => void;
+  /** One line of the match's recording, its newline included, in order from its header on. */
+  readonly record: (matchId: string, line: string) => void;
+  readonly ended: (matchId: string, outcome: RankedOutcome) => void;
+}
