@@ -26,6 +26,11 @@ export const WORLD: ArticleGroup = {
                 'Verkündet die Mission, oder kein erwachsener Mann',
               ],
               ['Karte ohne Mission', 'Letzter auf der Karte', 'Kein erwachsener Mann'],
+              [
+                'Ranglistenspiel',
+                'Ziel der Karte oder Sieg über den Gegner',
+                'Kein erwachsener Mann oder Sieg des Gegners',
+              ],
             ],
           },
         },
@@ -65,8 +70,8 @@ export const WORLD: ArticleGroup = {
           list: [
             'In den ersten {{match.graceSeconds}} s Spielzeit bedeutet es keine Niederlage, wenn du keine Männer hast.',
             'Das Ergebnis steht einmal und endgültig fest. Wer gewonnen hat, verliert nicht mehr, auch wenn er danach seine Leute verliert.',
-            'Der Sieg eines Spielers beendet das Spiel für die anderen nicht.',
-            'In einem Netzwerkspiel kannst du im Spielmenü aufgeben. Dein Stamm verliert, als wäre sein letzter Mann gestorben, und du schaust dem Rest des Spiels zu.',
+            'Der Sieg eines Spielers beendet das Spiel für die anderen nicht, außer in einem Ranglistenspiel: [[article:ranked|Ranglistenspiele]].',
+            'In einem Netzwerkspiel kannst du im Spielmenü aufgeben. Dein Stamm verliert, als wäre sein letzter Mann gestorben, und du schaust dem Rest des Spiels zu. Ein Ranglistenspiel ist damit sofort zu Ende.',
           ],
         },
         {
@@ -79,7 +84,7 @@ export const WORLD: ArticleGroup = {
           h: 'Die Übersicht nach der Partie',
         },
         {
-          p: 'Wenn die Partie endet, zeigt das Ergebnisfenster alle Spieler: ein Diagramm über das ganze Spiel und eine Tabelle mit Punkten, Höchststand, Menschen, Verlusten, Getöteten und Gebäuden. Fahre über das Diagramm, um alle Spieler zu dieser Minute abzulesen, und klicke auf eine Zeile, um ihre Linie aus- oder einzublenden. Bild speichern lädt ein Bild der Übersicht herunter.',
+          p: 'Wenn die Partie endet, zeigt das Ergebnisfenster alle Spieler: ein Diagramm über das ganze Spiel und eine Tabelle mit Punkten, Höchststand, Menschen, Verlusten, Getöteten und Gebäuden. Fahre über das Diagramm, um alle Spieler zu dieser Minute abzulesen, und klicke auf eine Zeile, um ihre Linie aus- oder einzublenden. Bild speichern lädt ein Bild der Übersicht herunter. In einem Ranglistenspiel öffnest du sie mit „Spielstatistik“.',
         },
         {
           list: [
@@ -89,10 +94,10 @@ export const WORLD: ArticleGroup = {
           ],
         },
         {
-          p: 'Punkte entscheiden nichts: Wer gewinnt, bestimmen allein die Ziele der Karte.',
+          p: 'Punkte entscheiden nichts: Wer gewinnt, bestimmen allein die Ziele der Karte. Die Punkte der Rangliste werden getrennt gezählt.',
         },
       ],
-      see: ['article:diplomacy', 'article:family', 'article:heroes'],
+      see: ['article:ranked', 'article:diplomacy', 'article:family', 'article:heroes'],
     },
     {
       id: 'vehicles',
@@ -336,7 +341,7 @@ export const WORLD: ArticleGroup = {
         },
         {
           list: [
-            'Die „Friedenszeit“ stellst du vor dem Spiel ein. Spieler, für die sie gilt, können nicht gegeneinander kämpfen.',
+            'Die „Friedenszeit“ stellst du vor dem Spiel ein, in einem Ranglistenspiel legt sie der Server fest. Spieler, für die sie gilt, können nicht gegeneinander kämpfen.',
             'Du schickst niemanden hin und baust nichts bis {{peace.keepOut}} Hexfelder von einem Gebäude dieses Spielers, außer der Ort liegt näher an deinem eigenen Gebäude.',
             'Warnungen kommen {{peace.noticeFirstMinutes}} Min. und {{peace.noticeLastMinutes}} Min. vor dem Ende.',
           ],
@@ -788,7 +793,7 @@ export const WORLD: ArticleGroup = {
     {
       id: 'match-rules',
       name: 'Spielregeln',
-      lead: 'Vor Spielbeginn kann der Gastgeber die folgenden Regeln in den erweiterten Einstellungen ändern. Die Zahlen an anderer Stelle im Wissen beschreiben das Standardspiel.',
+      lead: 'Vor Spielbeginn kann der Gastgeber die folgenden Regeln in den erweiterten Einstellungen ändern. In Ranglistenspielen gilt immer das Standardspiel. Die Zahlen an anderer Stelle im Wissen beschreiben das Standardspiel.',
       blocks: [
         {
           table: {
@@ -842,7 +847,7 @@ export const WORLD: ArticleGroup = {
           },
         },
       ],
-      see: ['article:workshops', 'article:family', 'article:needs'],
+      see: ['article:ranked', 'article:workshops', 'article:family', 'article:needs'],
     },
     {
       id: 'ranked',

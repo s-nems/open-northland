@@ -18,6 +18,7 @@ export const WORLD: ArticleGroup = {
               ['多人地圖，單人遊玩也算', '地圖目標，見下表', '沒有成年男性，或任務宣告失敗'],
               ['劇情任務', '由任務宣告', '由任務宣告，或沒有成年男性'],
               ['無任務地圖', '最後的倖存者', '沒有成年男性'],
+              ['排名賽', '地圖目標，或擊敗對手', '沒有成年男性，或對手獲勝'],
             ],
           },
         },
@@ -45,8 +46,8 @@ export const WORLD: ArticleGroup = {
           list: [
             '遊戲開始後的前{{match.graceSeconds}}秒內，沒有男性不算失敗。',
             '結果只判定一次，之後不再改變。贏了的玩家之後就算失去所有人，也不會輸。',
-            '一名玩家獲勝不會結束其他玩家的遊戲。',
-            '在網路遊戲中，你可以從遊戲選單投降。你的部族會像失去最後一名男性一樣失敗，你可以繼續觀看剩下的遊戲。',
+            '一名玩家獲勝不會結束其他玩家的遊戲，但排名賽除外：[[article:ranked|排名賽]]。',
+            '在網路遊戲中，你可以從遊戲選單投降。你的部族會像失去最後一名男性一樣失敗，你可以繼續觀看剩下的遊戲。排名賽則會立即結束。',
           ],
         },
         {
@@ -59,7 +60,7 @@ export const WORLD: ArticleGroup = {
           h: '比賽結束後的總結',
         },
         {
-          p: '比賽結束時，結果視窗會顯示所有玩家：一張整局的圖表，以及一張包含分數、最高分、人口、損失、擊殺和建築的表格。將滑鼠移到圖表上可查看那一分鐘所有玩家的數值，點擊一行可隱藏或顯示它的線條。「儲存截圖」會下載這份總結的圖片。',
+          p: '比賽結束時，結果視窗會顯示所有玩家：一張整局的圖表，以及一張包含分數、最高分、人口、損失、擊殺和建築的表格。將滑鼠移到圖表上可查看那一分鐘所有玩家的數值，點擊一行可隱藏或顯示它的線條。「儲存截圖」會下載這份總結的圖片。在排名賽中，點擊「比賽統計」開啟總結。',
         },
         {
           list: [
@@ -69,10 +70,10 @@ export const WORLD: ArticleGroup = {
           ],
         },
         {
-          p: '分數不決定任何事：誰獲勝只由地圖的目標決定。',
+          p: '分數不決定任何事：誰獲勝只由地圖的目標決定。排名賽積分另行計算。',
         },
       ],
-      see: ['article:diplomacy', 'article:family', 'article:heroes'],
+      see: ['article:ranked', 'article:diplomacy', 'article:family', 'article:heroes'],
     },
     {
       id: 'vehicles',
@@ -294,7 +295,7 @@ export const WORLD: ArticleGroup = {
         },
         {
           list: [
-            '「和平時間」在遊戲開始前設定。受保護的玩家之間不能交戰。',
+            '「和平時間」在遊戲開始前設定，排名賽中由伺服器決定。受保護的玩家之間不能交戰。',
             '不能派人進入，也不能在該玩家建築{{peace.keepOut}}格內建造，除非該處離你的建築更近。',
             '結束前{{peace.noticeFirstMinutes}}分鐘和{{peace.noticeLastMinutes}}分鐘發出提醒。',
           ],
@@ -696,7 +697,7 @@ export const WORLD: ArticleGroup = {
     {
       id: 'match-rules',
       name: '對局規則',
-      lead: '開局前，房主可以在進階設定中更改下列規則。知識中其他地方的數字描述的是標準遊戲。',
+      lead: '開局前，房主可以在進階設定中更改下列規則。排名賽一律採用標準遊戲。知識中其他地方的數字描述的是標準遊戲。',
       blocks: [
         {
           table: {
@@ -732,7 +733,7 @@ export const WORLD: ArticleGroup = {
           },
         },
       ],
-      see: ['article:workshops', 'article:family', 'article:needs'],
+      see: ['article:ranked', 'article:workshops', 'article:family', 'article:needs'],
     },
     {
       id: 'ranked',

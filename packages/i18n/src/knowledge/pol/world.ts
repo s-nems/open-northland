@@ -22,6 +22,11 @@ export const WORLD: ArticleGroup = {
               ],
               ['Misja fabularna', 'Decyduje misja', 'Decyduje misja albo brak dorosłego mężczyzny'],
               ['Mapa bez misji', 'Ostatni na mapie', 'Brak dorosłego mężczyzny'],
+              [
+                'Gra rankingowa',
+                'Cel mapy albo pokonanie przeciwnika',
+                'Brak dorosłego mężczyzny albo wygrana przeciwnika',
+              ],
             ],
           },
         },
@@ -57,8 +62,8 @@ export const WORLD: ArticleGroup = {
           list: [
             'Przez pierwsze {{match.graceSeconds}} s gry brak mężczyzn nie oznacza porażki.',
             'Wynik zapada raz i na stałe. Kto wygrał, nie przegra, nawet gdy potem straci ludzi.',
-            'Wygrana jednego gracza nie kończy gry pozostałym.',
-            'W grze sieciowej możesz poddać się z menu gry. Twoje plemię przegrywa tak, jakby zginął jego ostatni mężczyzna, a ty oglądasz dalszą grę.',
+            'Wygrana jednego gracza nie kończy gry pozostałym, chyba że to gra rankingowa: [[article:ranked|Gry rankingowe]].',
+            'W grze sieciowej możesz poddać się z menu gry. Twoje plemię przegrywa tak, jakby zginął jego ostatni mężczyzna, a ty oglądasz dalszą grę. Gra rankingowa kończy się wtedy od razu.',
           ],
         },
         {
@@ -71,7 +76,7 @@ export const WORLD: ArticleGroup = {
           h: 'Podsumowanie po meczu',
         },
         {
-          p: 'Po końcu meczu okno wyniku pokazuje wszystkich graczy: wykres całej gry i tabelę z Punktami, szczytem, ludźmi, stratami, zabitymi i budynkami. Najedź na wykres, by odczytać wszystkich graczy w danej minucie, a kliknij wiersz, by ukryć lub pokazać jego linię. Zapisz zrzut pobiera obraz podsumowania.',
+          p: 'Po końcu meczu okno wyniku pokazuje wszystkich graczy: wykres całej gry i tabelę z Punktami, szczytem, ludźmi, stratami, zabitymi i budynkami. Najedź na wykres, by odczytać wszystkich graczy w danej minucie, a kliknij wiersz, by ukryć lub pokazać jego linię. Zapisz zrzut pobiera obraz podsumowania. W grze rankingowej otwiera je przycisk "Statystyki meczu".',
         },
         {
           list: [
@@ -81,10 +86,10 @@ export const WORLD: ArticleGroup = {
           ],
         },
         {
-          p: 'Punkty niczego nie rozstrzygają: o zwycięstwie decydują tylko cele mapy.',
+          p: 'Punkty niczego nie rozstrzygają: o zwycięstwie decydują tylko cele mapy. Punkty rankingowe liczą się osobno.',
         },
       ],
-      see: ['article:diplomacy', 'article:family', 'article:heroes'],
+      see: ['article:ranked', 'article:diplomacy', 'article:family', 'article:heroes'],
     },
     {
       id: 'vehicles',
@@ -317,7 +322,7 @@ export const WORLD: ArticleGroup = {
         },
         {
           list: [
-            '"Czas pokoju" ustawiasz przed grą. Gracze nim objęci nie mogą ze sobą walczyć.',
+            '"Czas pokoju" ustawiasz przed grą, a w grze rankingowej ustala go serwer. Gracze nim objęci nie mogą ze sobą walczyć.',
             'Nie wyślesz ludzi ani nic nie zbudujesz do {{peace.keepOut}} hexów od budynku takiego gracza, chyba że to miejsce leży bliżej twojego budynku.',
             'Ostrzeżenia przychodzą {{peace.noticeFirstMinutes}} min i {{peace.noticeLastMinutes}} min przed końcem.',
           ],
@@ -758,7 +763,7 @@ export const WORLD: ArticleGroup = {
     {
       id: 'match-rules',
       name: 'Zasady rozgrywki',
-      lead: 'Przed startem gry gospodarz może zmienić poniższe zasady w ustawieniach zaawansowanych. Liczby w pozostałych miejscach Wiedzy opisują grę standardową.',
+      lead: 'Przed startem gry gospodarz może zmienić poniższe zasady w ustawieniach zaawansowanych. W grach rankingowych zawsze obowiązuje gra standardowa. Liczby w pozostałych miejscach Wiedzy opisują grę standardową.',
       blocks: [
         {
           table: {
@@ -803,7 +808,7 @@ export const WORLD: ArticleGroup = {
           },
         },
       ],
-      see: ['article:workshops', 'article:family', 'article:needs'],
+      see: ['article:ranked', 'article:workshops', 'article:family', 'article:needs'],
     },
     {
       id: 'ranked',

@@ -22,6 +22,11 @@ export const WORLD: ArticleGroup = {
               ],
               ['Story mission', 'Announced by the mission', 'Announced by the mission, or no adult man'],
               ['Map with no mission', 'Last one standing', 'No adult man'],
+              [
+                'Ranked game',
+                "The map's goal, or defeating the opponent",
+                "No adult man, or the opponent's victory",
+              ],
             ],
           },
         },
@@ -65,8 +70,8 @@ export const WORLD: ArticleGroup = {
           list: [
             'For the first {{match.graceSeconds}} s of play, having no men does not mean defeat.',
             'The result is settled once and for good. A winner stays a winner even if he loses his people later.',
-            "One player's victory doesn't end the game for the others.",
-            'In a network game you can surrender from the game menu. Your tribe is defeated as if its last man had died, and you watch the rest of the game.',
+            "One player's victory doesn't end the game for the others, except in a ranked game: [[article:ranked|Ranked Games]].",
+            'In a network game you can surrender from the game menu. Your tribe is defeated as if its last man had died, and you watch the rest of the game. A ranked game ends right then.',
           ],
         },
         {
@@ -79,7 +84,7 @@ export const WORLD: ArticleGroup = {
           h: 'The summary after the match',
         },
         {
-          p: 'When the match ends, the result window shows every player: a chart over the whole game and a table of Points, the peak, people, losses, kills and buildings. Hover the chart to read every player at that minute, and click a row to hide or show its line. Save snapshot downloads a picture of the summary.',
+          p: 'When the match ends, the result window shows every player: a chart over the whole game and a table of Points, the peak, people, losses, kills and buildings. Hover the chart to read every player at that minute, and click a row to hide or show its line. Save snapshot downloads a picture of the summary. In a ranked game the "Match statistics" button opens the summary.',
         },
         {
           list: [
@@ -89,10 +94,10 @@ export const WORLD: ArticleGroup = {
           ],
         },
         {
-          p: "Points decide nothing: only the map's goals decide who wins.",
+          p: "Points decide nothing: only the map's goals decide who wins. Ranked points are counted separately.",
         },
       ],
-      see: ['article:diplomacy', 'article:family', 'article:heroes'],
+      see: ['article:ranked', 'article:diplomacy', 'article:family', 'article:heroes'],
     },
     {
       id: 'vehicles',
@@ -328,7 +333,7 @@ export const WORLD: ArticleGroup = {
         },
         {
           list: [
-            'You set "Peace time" before the game. Players under it can\'t fight each other.',
+            'You set "Peace time" before the game; in a ranked game the server sets it. Players under it can\'t fight each other.',
             "You can't send people or build within {{peace.keepOut}} hexes of that player's building, unless the spot lies closer to your own building.",
             'Warnings come {{peace.noticeFirstMinutes}} min and {{peace.noticeLastMinutes}} min before the end.',
           ],
@@ -773,7 +778,7 @@ export const WORLD: ArticleGroup = {
     {
       id: 'match-rules',
       name: 'Match Rules',
-      lead: 'Before a game starts, the host can change the rules below in the advanced settings. The numbers elsewhere in Knowledge describe the standard game.',
+      lead: 'Before a game starts, the host can change the rules below in the advanced settings. Ranked games always play the standard game. The numbers elsewhere in Knowledge describe the standard game.',
       blocks: [
         {
           table: {
@@ -821,7 +826,7 @@ export const WORLD: ArticleGroup = {
           },
         },
       ],
-      see: ['article:workshops', 'article:family', 'article:needs'],
+      see: ['article:ranked', 'article:workshops', 'article:family', 'article:needs'],
     },
     {
       id: 'ranked',

@@ -18,6 +18,7 @@ export const WORLD: ArticleGroup = {
               ['多人地图，单人游玩也算', '地图目标，见下表', '没有成年男性，或任务宣布失败'],
               ['剧情任务', '任务宣布', '任务宣布，或没有成年男性'],
               ['无任务地图', '最后的幸存者', '没有成年男性'],
+              ['排位赛', '地图目标，或击败对手', '没有成年男性，或对手获胜'],
             ],
           },
         },
@@ -45,8 +46,8 @@ export const WORLD: ArticleGroup = {
           list: [
             '游戏开始后的前{{match.graceSeconds}}秒内，没有男性不算失败。',
             '结果只判定一次，之后不再改变。赢了的玩家之后就算失去所有人，也不会输。',
-            '一名玩家获胜，其他玩家继续游戏。',
-            '在网络游戏中，你可以从游戏菜单投降。你的部族会像失去最后一名男性一样失败，你可以继续观看剩下的游戏。',
+            '一名玩家获胜，其他玩家继续游戏，但排位赛除外：[[article:ranked|排位赛]]。',
+            '在网络游戏中，你可以从游戏菜单投降。你的部族会像失去最后一名男性一样失败，你可以继续观看剩下的游戏。排位赛则会立即结束。',
           ],
         },
         {
@@ -59,7 +60,7 @@ export const WORLD: ArticleGroup = {
           h: '比赛结束后的总结',
         },
         {
-          p: '比赛结束时，结果窗口会显示所有玩家：一张整局的图表，以及一张包含分数、最高分、人口、损失、击杀和建筑的表格。将鼠标移到图表上可查看那一分钟所有玩家的数值，点击一行可隐藏或显示它的线条。“保存截图”会下载这份总结的图片。',
+          p: '比赛结束时，结果窗口会显示所有玩家：一张整局的图表，以及一张包含分数、最高分、人口、损失、击杀和建筑的表格。将鼠标移到图表上可查看那一分钟所有玩家的数值，点击一行可隐藏或显示它的线条。“保存截图”会下载这份总结的图片。在排位赛中，点击“比赛统计”打开总结。',
         },
         {
           list: [
@@ -69,10 +70,10 @@ export const WORLD: ArticleGroup = {
           ],
         },
         {
-          p: '分数不决定任何事：谁获胜只由地图的目标决定。',
+          p: '分数不决定任何事：谁获胜只由地图的目标决定。排位赛积分另行计算。',
         },
       ],
-      see: ['article:diplomacy', 'article:family', 'article:heroes'],
+      see: ['article:ranked', 'article:diplomacy', 'article:family', 'article:heroes'],
     },
     {
       id: 'vehicles',
@@ -294,7 +295,7 @@ export const WORLD: ArticleGroup = {
         },
         {
           list: [
-            '“和平时间”在开局前设置。受和平保护的玩家之间不能交战。',
+            '“和平时间”在开局前设置，排位赛中由服务器决定。受和平保护的玩家之间不能交战。',
             '不能派人到该玩家建筑{{peace.keepOut}}格内，也不能在那里建造，除非那里离你的建筑更近。',
             '结束前{{peace.noticeFirstMinutes}}分钟和{{peace.noticeLastMinutes}}分钟发出提醒。',
           ],
@@ -696,7 +697,7 @@ export const WORLD: ArticleGroup = {
     {
       id: 'match-rules',
       name: '对局规则',
-      lead: '开局前，房主可以在高级设置中更改下列规则。知识中其他地方的数字描述的是标准游戏。',
+      lead: '开局前，房主可以在高级设置中更改下列规则。排位赛始终采用标准游戏。知识中其他地方的数字描述的是标准游戏。',
       blocks: [
         {
           table: {
@@ -732,7 +733,7 @@ export const WORLD: ArticleGroup = {
           },
         },
       ],
-      see: ['article:workshops', 'article:family', 'article:needs'],
+      see: ['article:ranked', 'article:workshops', 'article:family', 'article:needs'],
     },
     {
       id: 'ranked',

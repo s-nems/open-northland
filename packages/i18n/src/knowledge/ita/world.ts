@@ -26,6 +26,11 @@ export const WORLD: ArticleGroup = {
                 'Annunciata dalla missione, o nessun uomo adulto',
               ],
               ['Mappa senza missione', 'Ultimo superstite', 'Nessun uomo adulto'],
+              [
+                'Partita classificata',
+                "Obiettivo della mappa, o la sconfitta dell'avversario",
+                "Nessun uomo adulto, o la vittoria dell'avversario",
+              ],
             ],
           },
         },
@@ -69,8 +74,8 @@ export const WORLD: ArticleGroup = {
           list: [
             'Nei primi {{match.graceSeconds}} s di gioco, restare senza uomini non significa sconfitta.',
             'Il risultato si decide una volta per tutte. Chi ha vinto resta vincitore anche se poi perde la sua gente.',
-            'La vittoria di un giocatore non chiude la partita per gli altri.',
-            'In una partita in rete puoi arrenderti dal menu di gioco. La tua tribù perde come se fosse morto il suo ultimo uomo, e osservi il resto della partita.',
+            'La vittoria di un giocatore non chiude la partita per gli altri, tranne in una partita classificata: [[article:ranked|Partite classificate]].',
+            'In una partita in rete puoi arrenderti dal menu di gioco. La tua tribù perde come se fosse morto il suo ultimo uomo, e osservi il resto della partita. Una partita classificata finisce invece subito.',
           ],
         },
         {
@@ -83,7 +88,7 @@ export const WORLD: ArticleGroup = {
           h: 'Il riepilogo dopo la partita',
         },
         {
-          p: 'Quando la partita finisce, la finestra del risultato mostra tutti i giocatori: un grafico dell’intera partita e una tabella con Punti, massimo, persone, perdite, uccisioni ed edifici. Passa sul grafico per leggere tutti i giocatori in quel minuto e fai clic su una riga per nascondere o mostrare la sua linea. Salva immagine scarica un’immagine del riepilogo.',
+          p: 'Quando la partita finisce, la finestra del risultato mostra tutti i giocatori: un grafico dell’intera partita e una tabella con Punti, massimo, persone, perdite, uccisioni ed edifici. Passa sul grafico per leggere tutti i giocatori in quel minuto e fai clic su una riga per nascondere o mostrare la sua linea. Salva immagine scarica un’immagine del riepilogo. In una partita classificata il riepilogo si apre con «Statistiche della partita».',
         },
         {
           list: [
@@ -93,10 +98,10 @@ export const WORLD: ArticleGroup = {
           ],
         },
         {
-          p: 'I punti non decidono nulla: chi vince lo decidono solo gli obiettivi della mappa.',
+          p: 'I punti non decidono nulla: chi vince lo decidono solo gli obiettivi della mappa. I punti della classifica si contano a parte.',
         },
       ],
-      see: ['article:diplomacy', 'article:family', 'article:heroes'],
+      see: ['article:ranked', 'article:diplomacy', 'article:family', 'article:heroes'],
     },
     {
       id: 'vehicles',
@@ -344,7 +349,7 @@ export const WORLD: ArticleGroup = {
         },
         {
           list: [
-            'Imposti la «Tregua iniziale» prima della partita. I giocatori in tregua non possono combattersi.',
+            'Imposti la «Tregua iniziale» prima della partita, ma in una partita classificata la decide il server. I giocatori in tregua non possono combattersi.',
             'Non puoi mandare persone né costruire entro {{peace.keepOut}} esagoni da un edificio di quel giocatore, a meno che il punto non sia più vicino a un tuo edificio.',
             'Gli avvisi arrivano {{peace.noticeFirstMinutes}} min e {{peace.noticeLastMinutes}} min prima della fine.',
           ],
@@ -799,7 +804,7 @@ export const WORLD: ArticleGroup = {
     {
       id: 'match-rules',
       name: 'Regole della partita',
-      lead: "Prima dell'inizio della partita, chi ospita può cambiare le regole qui sotto nelle impostazioni avanzate. I numeri nel resto del Sapere descrivono la partita standard.",
+      lead: "Prima dell'inizio della partita, chi ospita può cambiare le regole qui sotto nelle impostazioni avanzate. Nelle partite classificate vale sempre la partita standard. I numeri nel resto del Sapere descrivono la partita standard.",
       blocks: [
         {
           table: {
@@ -853,7 +858,7 @@ export const WORLD: ArticleGroup = {
           },
         },
       ],
-      see: ['article:workshops', 'article:family', 'article:needs'],
+      see: ['article:ranked', 'article:workshops', 'article:family', 'article:needs'],
     },
     {
       id: 'ranked',
