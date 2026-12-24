@@ -223,6 +223,18 @@ export function duelWinner(world: World): number | null {
   return playersOfBits(matchGoals.read(world).won & duelBits(world))[0] ?? null;
 }
 
+/** What decided a duel: a rule of the map, or the defeat of a player, whose people died out or who
+ *  surrendered. */
+export type DuelCause = 'map' | 'defeat';
+
+/** What decided a duel, read on the tick that ended it: a loser's people may die out later as well. Null
+ *  before its end and in any other match. */
+export function duelCause(world: World): DuelCause | null {
+  const duel = duelBits(world);
+  if (duel === 0 || !matchEnded(world)) return null;
+  return (deadPlayerBits(world) & duel) === 0 ? 'map' : 'defeat';
+}
+
 /** The valid slots of `players` as a bitmask. An imported log carries untyped payloads. */
 function bitsOfPlayers(players: readonly number[]): number {
   let bits = 0;

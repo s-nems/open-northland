@@ -23,9 +23,11 @@ import {
   buildTribes,
   DiplomacyRules,
   type DiplomacyState,
+  type DuelCause,
   defaultAssistantCounters,
   diplomacyLocked,
   diplomacyStance,
+  duelCause,
   duelWinner,
   type FogMode,
   fogMode,
@@ -850,6 +852,11 @@ export class Simulation {
   /** The seat that won a duel; null before its end, in any other match, and where neither seat won it. */
   duelWinner(): number | null {
     return duelWinner(this.world);
+  }
+
+  /** What decided a duel, read on the tick that ended it; null before that and in any other match. */
+  duelCause(): DuelCause | null {
+    return duelCause(this.world);
   }
 
   /** Whether every order of `seat` is refused, as a defeated seat's are. */

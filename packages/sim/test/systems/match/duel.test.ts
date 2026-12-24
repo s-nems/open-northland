@@ -4,6 +4,7 @@ import { exportSaveGame, playerCommand, type Simulation, serializeSaveGame } fro
 import {
   MATCH_DEATH_CHECK_INTERVAL_TICKS,
   MATCH_DEATH_GRACE_TICKS,
+  MATCH_GOAL_CHECK_TICKS,
 } from '../../../src/systems/match/index.js';
 import type {
   MissionDefinition,
@@ -63,19 +64,21 @@ function surrender(sim: Simulation, player: number): void {
   sim.enqueue(playerCommand(player, { kind: 'surrender', player }));
 }
 
-/** What a client reads of the end: whether it came, the winner, and both outcomes. */
+/** What a client reads of the end: whether it came, the winner, what decided it, and both outcomes. */
 function ending(sim: Simulation) {
   return {
     ended: sim.matchEnded(),
     winner: sim.duelWinner(),
+    cause: sim.duelCause(),
     outcomes: [sim.matchOutcome(ANIA), sim.matchOutcome(BARTEK)],
   };
 }
 
-const ANIA_WON = { ended: true, winner: ANIA, outcomes: ['victory', 'defeat'] };
-const BARTEK_WON = { ended: true, winner: BARTEK, outcomes: ['defeat', 'victory'] };
-const NOBODY_WON = { ended: true, winner: null, outcomes: ['defeat', 'defeat'] };
-const OPEN = { ended: false, winner: null, outcomes: ['undecided', 'undecided'] };
+type Cause = 'map' | 'defeat';
+const aniaWon = (cause: Cause) => ({ ended: true, winner: ANIA, cause, outcomes: ['victory', 'defeat'] });
+const bartekWon = (cause: Cause) => ({ ended: true, winner: BARTEK, cause, outcomes: ['defeat', 'victory'] });
+const nobodyWon = (cause: Cause) => ({ ended: true, winner: null, cause, outcomes: ['defeat', 'defeat'] });
+const OPEN = { ended: false, winner: null, cause: null, outcomes: ['undecided', 'undecided'] };
 
 describe('duel', () => {
   it('ends on the tick of a surrender, though the script asks for every rival defeated', () => {
@@ -93,7 +96,7 @@ describe('duel', () => {
       { kind: 'playerWon', player: ANIA },
       { kind: 'playerDefeated', player: BARTEK },
     ]);
-    expect(ending(sim)).toEqual(ANIA_WON);
+    expect(ending(sim)).toEqual(aniaWon('defeat'));
     expect(sim.matchRanking()).toEqual([
       { player: ANIA, outcome: 'victory' },
       { player: BARTEK, outcome: 'defeat' },
@@ -101,8 +104,8 @@ describe('duel', () => {
   });
 
   it.each([
-    { opcode: 'MissionWon', player: BARTEK, end: BARTEK_WON },
-    { opcode: 'MissionFailed', player: BARTEK, end: ANIA_WON },
+    { opcode: 'MissionWon', player: BARTEK, end: bartekWon('map') },
+    { opcode: 'MissionFailed', player: BARTEK, end: aniaWon('map') },
   ] as const)("decides both seats on the script's $opcode", ({ opcode, player, end }) => {
     const sim = duelSim([firingMission([{ opcode, player }])]);
     sim.run(LOAD_PASS);
@@ -114,15 +117,14 @@ describe('duel', () => {
     sim.run(FIRST_DEATH_CHECK - 1);
     expect(ending(sim)).toEqual(OPEN);
     sim.step();
-    expect(ending(sim)).toEqual(ANIA_WON);
+    expect(ending(sim)).toEqual(aniaWon('defeat'));
   });
 
   it('wins on a counted row of the map', () => {
     const sim = duelSim([], undefined, [{ kind: 'inhabitants', count: 2, soldiers: true }]);
     spawn(sim, { player: BARTEK, job: SOLDIER });
-    const [first] = eventsUntil(sim, FIRST_DEATH_CHECK, VERDICT_EVENTS);
-    expect(first?.event).toEqual({ kind: 'playerDefeated', player: ANIA });
-    expect(ending(sim)).toEqual(BARTEK_WON);
+    sim.run(MATCH_GOAL_CHECK_TICKS);
+    expect(ending(sim)).toEqual(bartekWon('map'));
   });
 
   it.each(['MissionWon', 'MissionFailed'] as const)(
@@ -135,7 +137,7 @@ describe('duel', () => {
         ]),
       ]);
       sim.run(LOAD_PASS);
-      expect(ending(sim)).toEqual(NOBODY_WON);
+      expect(ending(sim)).toEqual(nobodyWon('map'));
     },
   );
 
@@ -145,7 +147,7 @@ describe('duel', () => {
     surrender(together, ANIA);
     surrender(together, BARTEK);
     together.step();
-    expect(ending(together)).toEqual(NOBODY_WON);
+    expect(ending(together)).toEqual(nobodyWon('defeat'));
 
     const apart = duelSim([]);
     apart.run(LOAD_PASS);
@@ -153,7 +155,7 @@ describe('duel', () => {
     apart.step();
     surrender(apart, BARTEK);
     apart.step();
-    expect(ending(apart)).toEqual(BARTEK_WON);
+    expect(ending(apart)).toEqual(bartekWon('defeat'));
   });
 
   it('counts no other seat, yet lets a guard die for the script', () => {
@@ -174,7 +176,7 @@ describe('duel', () => {
       lastStanding: true,
     });
     sim.run(PASS_TICKS);
-    expect(ending(sim)).toEqual(BARTEK_WON);
+    expect(ending(sim)).toEqual(bartekWon('map'));
     expect(sim.matchRanking().map((rank) => rank.player)).toEqual([BARTEK, ANIA]);
   });
 
@@ -184,14 +186,19 @@ describe('duel', () => {
     const open = roundTrip(sim);
     surrender(open, ANIA);
     open.step();
-    expect(ending(open)).toEqual(BARTEK_WON);
-    expect(ending(roundTrip(open))).toEqual(BARTEK_WON);
+    expect(ending(open)).toEqual(bartekWon('defeat'));
+    expect(ending(roundTrip(open))).toEqual(bartekWon('defeat'));
   });
 
   it('leaves the same match without the flag as it was, in its verdicts and its save', () => {
     const sim = duelSim([firingMission([{ opcode: 'MissionWon', player: ANIA }])], undefined, undefined, []);
     sim.run(FIRST_DEATH_CHECK);
-    expect(ending(sim)).toEqual({ ended: false, winner: null, outcomes: ['victory', 'undecided'] });
+    expect(ending(sim)).toEqual({
+      ended: false,
+      winner: null,
+      cause: null,
+      outcomes: ['victory', 'undecided'],
+    });
     expect(serializeSaveGame(exportSaveGame(sim))).not.toContain('duel');
   });
 });

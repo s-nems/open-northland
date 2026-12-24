@@ -12,6 +12,7 @@ export {
 } from './components/economy/production.js';
 export * as components from './components/index.js';
 export type {
+  DuelCause,
   MatchGoal,
   MatchOutcome,
   MatchRank,
