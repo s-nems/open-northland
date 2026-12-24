@@ -9,6 +9,7 @@ import { deMapCatalogue } from './catalogs/de-map-catalogue.js';
 import { deNetwork } from './catalogs/de-network.js';
 import { deNetworkRelay } from './catalogs/de-network-relay.js';
 import { deNetworkRoom } from './catalogs/de-network-room.js';
+import { deRanking } from './catalogs/de-ranking.js';
 import { deRefusedMap } from './catalogs/de-refused-map.js';
 import { deSurfaces } from './catalogs/de-surfaces.js';
 import type { Messages } from './en.js';
@@ -24,6 +25,7 @@ export const de = {
   refusedMap: deRefusedMap,
   networkRoom: deNetworkRoom,
   networkRelay: deNetworkRelay,
+  ranking: deRanking,
   ...deContent,
   ...deSurfaces,
   ...deGame,

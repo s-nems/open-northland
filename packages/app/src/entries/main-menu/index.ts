@@ -33,6 +33,7 @@ import { startMenuMusic } from './music.js';
 import { networkScreen } from './network/index.js';
 import { loadMenuNews } from './news/source.js';
 import { originalGameGateScreen } from './original-game/gate-screen.js';
+import { openRanking } from './ranked/index.js';
 import { loadScreen } from './saves/load-screen.js';
 import { replaysScreen } from './saves/replays-screen.js';
 import { settingsScreen } from './settings/screen.js';
@@ -200,6 +201,7 @@ export async function renderMainMenu(canvas: HTMLCanvasElement, params: URLSearc
   const openFirst = (): void => {
     if (editorReturn === null) {
       show(deepLink.screen);
+      if (params.get('menu') === 'ranking') openRanking({ launch });
       return;
     }
     const mapId = editorReturn.mapId;

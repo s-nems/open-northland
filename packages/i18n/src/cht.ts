@@ -9,6 +9,7 @@ import { chtMapCatalogue } from './catalogs/cht-map-catalogue.js';
 import { chtNetwork } from './catalogs/cht-network.js';
 import { chtNetworkRelay } from './catalogs/cht-network-relay.js';
 import { chtNetworkRoom } from './catalogs/cht-network-room.js';
+import { chtRanking } from './catalogs/cht-ranking.js';
 import { chtRefusedMap } from './catalogs/cht-refused-map.js';
 import { chtSurfaces } from './catalogs/cht-surfaces.js';
 import type { Messages } from './en.js';
@@ -24,6 +25,7 @@ export const cht = {
   refusedMap: chtRefusedMap,
   networkRoom: chtNetworkRoom,
   networkRelay: chtNetworkRelay,
+  ranking: chtRanking,
   ...chtContent,
   ...chtSurfaces,
   ...chtGame,

@@ -9,6 +9,7 @@ import { itMapCatalogue } from './catalogs/it-map-catalogue.js';
 import { itNetwork } from './catalogs/it-network.js';
 import { itNetworkRelay } from './catalogs/it-network-relay.js';
 import { itNetworkRoom } from './catalogs/it-network-room.js';
+import { itRanking } from './catalogs/it-ranking.js';
 import { itRefusedMap } from './catalogs/it-refused-map.js';
 import { itSurfaces } from './catalogs/it-surfaces.js';
 import type { Messages } from './en.js';
@@ -24,6 +25,7 @@ export const it = {
   refusedMap: itRefusedMap,
   networkRoom: itNetworkRoom,
   networkRelay: itNetworkRelay,
+  ranking: itRanking,
   ...itContent,
   ...itSurfaces,
   ...itGame,

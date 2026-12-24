@@ -1,0 +1,1039 @@
+/* The ranking window (window.ts) in the look of bronze.css: a screen of its own over the menu, a room or
+   a finished game. Its lists scroll inside it, so the head and the filters stay. */
+
+.ranking-window {
+  width: 100vw;
+  max-width: none;
+  height: 100vh;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+}
+
+.ranking-window::backdrop {
+  background: none;
+}
+
+.ranking {
+  --ranking-row: calc(var(--u) * 38);
+  --ranking-line: #7a5f4038;
+  /* The chart, the facts of a match and its form need about 640 units of height. */
+  --u-dense-cap: min(var(--u-dense-width-cap), calc(100vh / 620));
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: calc(var(--u) * 16);
+  padding: calc(var(--u) * 28) calc(var(--u) * 32);
+  background: linear-gradient(200deg, #0e1a26, #132330 45%, #0b131b);
+  font-variant-numeric: lining-nums;
+}
+
+.ranking [hidden] {
+  display: none;
+}
+
+:where(.ranking) :where(h1, h2, p, dl, dd) {
+  margin: 0;
+}
+
+.ranking :is(button, input, textarea, [tabindex="0"]):focus-visible {
+  outline: 2px solid var(--bronze-hi);
+  outline-offset: 2px;
+}
+
+/* ---- Head ---- */
+
+.ranking-head,
+.ranking-body {
+  width: min(100%, calc(var(--u) * 1180));
+}
+
+.ranking-head {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: calc(var(--u) * 20);
+  min-height: calc(var(--u) * 40);
+}
+
+.ranking .main-menu__back {
+  overflow: hidden;
+  max-width: 30%;
+  color: var(--muted);
+  font: inherit;
+  text-overflow: ellipsis;
+}
+
+.ranking .main-menu__back:is(:hover, :focus-visible) {
+  color: var(--text-hi);
+}
+
+.ranking-head__title {
+  flex: 0 1 auto;
+  min-width: 0;
+  font-size: calc(var(--u) * 28);
+  line-height: 1.25;
+  outline: none;
+}
+
+.ranking-head__tools {
+  flex: 1;
+  display: flex;
+  min-width: max-content;
+}
+
+.ranking-head__close {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: calc(var(--u) * 36);
+  height: calc(var(--u) * 36);
+  padding: 0;
+  border: 1px solid var(--wood-hi);
+  border-radius: 3px;
+  background: var(--fill);
+  color: var(--text);
+  font: calc(var(--u) * 16) / 1 var(--font-body);
+  cursor: var(--cursor-pointer, pointer);
+}
+
+.ranking-heading {
+  display: flex;
+  align-items: center;
+  gap: calc(var(--u) * 14);
+  min-width: 0;
+  font-family: var(--font-body);
+}
+
+.ranking-tabs {
+  border: 1px solid var(--wood-hi);
+  border-radius: 3px;
+  background: var(--deep);
+}
+
+.ranking-tabs .main-menu__seg-btn {
+  padding: calc(var(--u) * 8) calc(var(--u) * 16);
+  color: var(--muted);
+  font: 500 calc(var(--u) * 16) / 1.25 var(--font-body);
+}
+
+.ranking-tabs .main-menu__seg-btn.is-active {
+  background: var(--bronze);
+  color: var(--ink);
+}
+
+/* ---- Pages ---- */
+
+.ranking-body {
+  flex: 1;
+  display: flex;
+  min-height: 0;
+}
+
+.ranking-page {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--u) * 14);
+  min-width: 0;
+}
+
+.ranking-scroll {
+  overflow-y: auto;
+  scrollbar-color: var(--wood-hi) var(--deep);
+}
+
+.ranking-page--table > .ranking-panel {
+  flex: 0 1 auto;
+  min-height: calc(var(--u) * 200);
+}
+
+/* Answers on their way: what is shown stays, dimmed, so nothing jumps. */
+.ranking [aria-busy="true"] > :is(.ranking-table, .ranking-profile) {
+  opacity: 0.55;
+  transition: opacity 150ms 120ms;
+}
+
+.ranking-title {
+  color: var(--text-hi);
+  font: 700 calc(var(--u) * 19) / 1.25 var(--font-title);
+}
+
+.ranking-aside-line {
+  color: var(--muted);
+  font-size: calc(var(--u) * 15);
+  font-weight: 400;
+}
+
+/* ---- Filters ---- */
+
+.ranking-toolbar {
+  flex: none;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: calc(var(--u) * 10);
+}
+
+.ranking .main-menu__dropdown-btn {
+  min-width: calc(var(--u) * 150);
+  max-width: calc(var(--u) * 280);
+  min-height: calc(var(--u) * 40);
+  padding: calc(var(--u) * 8) calc(var(--u) * 32) calc(var(--u) * 8) calc(var(--u) * 12);
+  border: 1px solid var(--wood-hi);
+  border-radius: 3px;
+  background: var(--deep);
+  color: var(--text);
+  font: inherit;
+}
+
+.ranking .main-menu__dropdown-btn::after {
+  right: calc(var(--u) * 13);
+}
+
+.ranking .main-menu__dropdown-list {
+  border: 1px solid var(--bronze);
+  border-radius: 3px;
+  background: var(--deep);
+}
+
+.ranking .main-menu__dropdown-option {
+  gap: calc(var(--u) * 20);
+  padding: calc(var(--u) * 8) calc(var(--u) * 10);
+  font: inherit;
+}
+
+.ranking .main-menu__dropdown-option-detail {
+  margin-inline-start: auto;
+  opacity: 0.75;
+  font-size: calc(var(--u) * 14);
+}
+
+.ranking-search {
+  flex: 1 1 calc(var(--u) * 180);
+  min-width: calc(var(--u) * 150);
+  max-width: calc(var(--u) * 320);
+  height: calc(var(--u) * 40);
+  padding: 0 calc(var(--u) * 12);
+  border: 1px solid var(--wood-hi);
+  border-radius: 3px;
+  background: var(--deep);
+  color: var(--text);
+  font: inherit;
+}
+
+.ranking-search::placeholder {
+  color: var(--muted);
+  opacity: 0.85;
+}
+
+.ranking-count {
+  margin-inline-start: auto;
+  color: var(--muted);
+  font-size: calc(var(--u) * 15);
+  white-space: nowrap;
+}
+
+.ranking-message {
+  padding: calc(var(--u) * 8) calc(var(--u) * 12);
+  border-left: 3px solid var(--warning);
+  background: var(--deep);
+  color: var(--text);
+  font-size: calc(var(--u) * 16);
+}
+
+/* ---- Tables ---- */
+
+.ranking-table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  table-layout: fixed;
+}
+
+.ranking-table th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  height: calc(var(--u) * 34);
+  padding: 0 calc(var(--u) * 10);
+  border-bottom: 1px solid var(--bronze-lo);
+  background: #202e29;
+  color: var(--muted);
+  font: 600 calc(var(--u) * 14) / 1.1 var(--font-body);
+  text-align: start;
+  white-space: nowrap;
+}
+
+.ranking-table td {
+  overflow: hidden;
+  height: var(--ranking-row);
+  padding: 0 calc(var(--u) * 10);
+  border-bottom: 1px solid var(--ranking-line);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ranking-table tr > :first-child {
+  padding-inline-start: calc(var(--u) * 18);
+}
+
+.ranking-table tr > :last-child {
+  padding-inline-end: calc(var(--u) * 18);
+}
+
+.ranking-table tbody:last-child tr:last-child td {
+  border-bottom: 0;
+}
+
+.ranking-table :is(.is-place, .is-points, .is-record, .is-length) {
+  text-align: end;
+  font-variant-numeric: lining-nums tabular-nums;
+}
+
+.ranking-table .is-points {
+  color: var(--text-hi);
+  font-weight: 700;
+}
+
+.ranking-table th.is-points {
+  color: var(--muted);
+  font-weight: 600;
+}
+
+.ranking-table :is(.is-last, .is-ending, .is-length, .is-record) {
+  color: var(--muted);
+}
+
+.ranking-table tr.is-openable {
+  cursor: var(--cursor-pointer, pointer);
+}
+
+.ranking-table tr.is-openable:hover td {
+  background: #efd28f0f;
+}
+
+.ranking-table tr:is(.is-own, .is-shown) td {
+  background: #efd28f17;
+}
+
+/* The row a search for oneself ends on. */
+.ranking-table tr.is-found td {
+  animation: ranking-found 1.4s ease-out;
+}
+
+@keyframes ranking-found {
+  from {
+    background: #efd28f66;
+  }
+}
+
+.ranking-table--standings {
+  .is-place {
+    width: calc(var(--u) * 96);
+  }
+  .is-points {
+    width: calc(var(--u) * 100);
+  }
+  .is-record {
+    width: calc(var(--u) * 120);
+  }
+  .is-last {
+    width: calc(var(--u) * 200);
+    text-align: end;
+  }
+  .is-player {
+    padding-inline-start: calc(var(--u) * 24);
+  }
+}
+
+.ranking-table--matches {
+  .is-played {
+    width: calc(var(--u) * 158);
+  }
+  .is-map {
+    width: 20%;
+  }
+  .is-ending {
+    width: calc(var(--u) * 190);
+  }
+  .is-length {
+    width: calc(var(--u) * 134);
+  }
+}
+
+.ranking-table--own {
+  .is-played {
+    width: calc(var(--u) * 158);
+  }
+  .is-map {
+    width: 22%;
+  }
+  .is-result {
+    width: calc(var(--u) * 150);
+  }
+  .is-ending {
+    width: calc(var(--u) * 190);
+  }
+  .is-length {
+    width: calc(var(--u) * 134);
+  }
+}
+
+.ranking-table--seasons {
+  .is-place {
+    width: calc(var(--u) * 76);
+  }
+  .is-points {
+    width: calc(var(--u) * 70);
+  }
+  .is-record {
+    width: calc(var(--u) * 92);
+  }
+}
+
+/* The rows of a page not loaded yet, as tall as they will be. */
+.ranking-table .ranking-gap td {
+  height: calc(var(--ranking-row) * var(--rows));
+  vertical-align: top;
+}
+
+.ranking-gap__failed {
+  position: sticky;
+  top: calc(var(--u) * 60);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: calc(var(--u) * 14);
+  padding: calc(var(--u) * 14);
+  color: var(--warning);
+}
+
+/* The button a row is held by for the keyboard; the whole row takes the press. */
+.ranking-open {
+  display: block;
+  max-width: 100%;
+  padding: calc(var(--u) * 3) 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: inherit;
+}
+
+.ranking-table .ranking-open {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ranking .ranking-open:focus-visible {
+  outline-offset: calc(var(--u) * -1);
+}
+
+/* ---- A player's name ---- */
+
+.ranking-player {
+  display: flex;
+  align-items: center;
+  gap: calc(var(--u) * 6);
+  min-width: 0;
+}
+
+.ranking-player__name {
+  overflow: hidden;
+  min-width: 0;
+  color: var(--text-hi);
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ranking-player.is-deleted > .ranking-player__name {
+  color: var(--muted);
+  font-style: italic;
+  font-weight: 400;
+}
+
+.ranking-mark {
+  flex: none;
+  display: inline-flex;
+}
+
+.ranking-mark > svg {
+  width: calc(var(--u) * 15);
+  height: calc(var(--u) * 15);
+  fill: var(--bronze);
+}
+
+.ranking-mark path {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 2.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.ranking-tag {
+  flex: none;
+  padding: 0 calc(var(--u) * 7);
+  border: 1px solid var(--wood-hi);
+  border-radius: 999px;
+  color: var(--text);
+  font: 500 calc(var(--u) * 13) / 1.5 var(--font-body);
+}
+
+.ranking-tag.is-you {
+  border-color: var(--bronze);
+  color: var(--bronze-hi);
+}
+
+.ranking-tag.is-banned {
+  border-color: #eda08d80;
+  color: var(--danger);
+}
+
+/* The first three of a finished season: a small coin in place of the number. */
+.ranking-coin {
+  --metal: #b98055;
+  display: inline-grid;
+  place-items: center;
+  width: calc(var(--u) * 25);
+  height: calc(var(--u) * 25);
+  margin-inline-end: calc(var(--u) * -8);
+  border: 1px solid var(--metal);
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--metal) 26%, transparent);
+  color: var(--text-hi);
+  font: 700 calc(var(--u) * 14) / 1 var(--font-body);
+}
+
+.ranking-coin[data-place="1"] {
+  --metal: #e2bb57;
+}
+
+.ranking-coin[data-place="2"] {
+  --metal: #b9c2c4;
+}
+
+.ranking-change {
+  color: var(--muted);
+  font-variant-numeric: lining-nums tabular-nums;
+}
+
+.ranking-change.is-gain {
+  color: var(--ok);
+}
+
+.ranking-change.is-loss {
+  color: var(--danger);
+}
+
+.ranking-pair {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: calc(var(--u) * 16);
+}
+
+.ranking-pair__side {
+  display: flex;
+  align-items: center;
+  gap: calc(var(--u) * 8);
+  min-width: 0;
+}
+
+.ranking-pair__side:not(.is-winner) .ranking-player__name {
+  font-weight: 400;
+}
+
+.is-result > .ranking-change {
+  margin-inline-start: calc(var(--u) * 8);
+}
+
+.is-won {
+  color: var(--text-hi);
+  font-weight: 700;
+}
+
+.is-unsettled .is-ending {
+  font-style: italic;
+}
+
+/* Read aloud only. */
+.ranking-aside {
+  position: absolute;
+  overflow: hidden;
+  width: 1px;
+  height: 1px;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* ---- Nothing to show ---- */
+
+.ranking-notice {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: calc(var(--u) * 10);
+  padding: calc(var(--u) * 56) calc(var(--u) * 20);
+  color: var(--muted);
+  text-align: center;
+}
+
+.ranking-notice > h2 {
+  overflow-wrap: anywhere;
+  color: var(--text-hi);
+  font: 700 calc(var(--u) * 20) / 1.3 var(--font-title);
+}
+
+.ranking-notice > button {
+  margin-top: calc(var(--u) * 8);
+}
+
+.ranking-page > .ranking-notice {
+  margin-block: auto;
+}
+
+.ranking-spinner {
+  width: calc(var(--u) * 26);
+  height: calc(var(--u) * 26);
+  border: 2px solid var(--wood-hi);
+  border-top-color: var(--bronze-hi);
+  border-radius: 50%;
+  animation: ranking-waiting 900ms linear infinite;
+}
+
+/* A quick answer never shows the spinner. */
+.ranking-notice--waiting {
+  animation: ranking-appear 200ms 250ms backwards;
+}
+
+@keyframes ranking-waiting {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes ranking-appear {
+  from {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ranking-spinner {
+    animation-duration: 4s;
+  }
+}
+
+/* ---- Profile ---- */
+
+.ranking-profile {
+  flex: none;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, calc(var(--u) * 430));
+  gap: calc(var(--u) * 16);
+  align-items: stretch;
+}
+
+.ranking-profile > .ranking-seasons[hidden] + *,
+.ranking-profile:has(> .ranking-seasons[hidden]) {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.ranking-summary {
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--u) * 12);
+  padding: calc(var(--u) * 18) calc(var(--u) * 22);
+}
+
+.ranking-summary__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: calc(var(--u) * 4) calc(var(--u) * 16);
+}
+
+.ranking-summary > .ranking-notice {
+  padding-block: calc(var(--u) * 28);
+}
+
+.ranking-seasons {
+  overflow: hidden auto;
+  /* As tall as the season beside it, however many there are. */
+  height: 0;
+  min-height: 100%;
+  scrollbar-color: var(--wood-hi) var(--deep);
+}
+
+.ranking-figures {
+  display: flex;
+  flex-wrap: wrap;
+  gap: calc(var(--u) * 10) calc(var(--u) * 32);
+}
+
+.ranking-figure {
+  display: flex;
+  flex-direction: column-reverse;
+  justify-content: flex-end;
+}
+
+.ranking-figure > dt {
+  color: var(--muted);
+  font-size: calc(var(--u) * 14);
+}
+
+.ranking-figure > dd {
+  color: var(--text-hi);
+  font: 700 calc(var(--u) * 24) / 1.2 var(--font-body);
+}
+
+.ranking-figure.is-main > dd {
+  color: var(--bronze-hi);
+}
+
+/* The chart draws in shares of its plot; the levels' numbers stand in the margin on its left. */
+.ranking-chart {
+  --margin: calc(var(--u) * 48);
+  margin-top: auto;
+}
+
+/* The readout stands in the caption's line, so it covers none of the figures above. */
+.ranking-chart__caption {
+  min-height: calc(var(--u) * 26);
+  color: var(--muted);
+  font-size: calc(var(--u) * 14);
+}
+
+.ranking-chart__plot {
+  position: relative;
+  height: calc(var(--u) * 150);
+  margin-inline: var(--margin) calc(var(--u) * 10);
+  margin-top: calc(var(--u) * 8);
+  touch-action: pan-y;
+  cursor: var(--cursor-default, default);
+}
+
+.ranking .ranking-chart__plot:focus-visible {
+  outline-offset: calc(var(--u) * 6);
+}
+
+.ranking-chart__plot > svg {
+  position: absolute;
+  inset: 0;
+  overflow: visible;
+  width: 100%;
+  height: 100%;
+}
+
+.ranking-chart__line {
+  fill: none;
+  stroke: var(--bronze);
+  stroke-width: 2px;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.ranking-chart__area {
+  fill: var(--bronze);
+  opacity: 0.1;
+}
+
+.ranking-chart__level {
+  position: absolute;
+  inset-inline: 0;
+  border-top: 1px solid #ffffff14;
+}
+
+.ranking-chart__level > span {
+  position: absolute;
+  left: calc(var(--margin) * -1);
+  transform: translateY(-50%);
+  color: var(--muted);
+  font-size: calc(var(--u) * 13);
+  font-variant-numeric: lining-nums tabular-nums;
+}
+
+.ranking-chart__cursor {
+  position: absolute;
+  inset-block: 0;
+  width: 1px;
+  background: var(--muted);
+  opacity: 0;
+}
+
+.ranking-chart__dot {
+  position: absolute;
+  width: calc(var(--u) * 10);
+  height: calc(var(--u) * 10);
+  border: 2px solid var(--deep);
+  border-radius: 50%;
+  background: var(--bronze-hi);
+  box-sizing: content-box;
+  transform: translate(-50%, -50%);
+}
+
+.ranking-chart__readout {
+  position: absolute;
+  bottom: calc(100% + var(--u) * 3);
+  display: flex;
+  align-items: baseline;
+  gap: calc(var(--u) * 10);
+  padding: calc(var(--u) * 5) calc(var(--u) * 10);
+  border: 1px solid var(--bronze-lo);
+  border-radius: 3px;
+  background: var(--deep);
+  color: var(--muted);
+  font-size: calc(var(--u) * 14);
+  white-space: nowrap;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.ranking-chart__readout.is-turned {
+  transform: translateX(-100%);
+}
+
+.ranking-chart__readout > strong {
+  color: var(--text-hi);
+  font-size: calc(var(--u) * 16);
+}
+
+.ranking-chart__change {
+  margin-inline-start: calc(var(--u) * 6);
+  color: var(--text);
+  font-weight: 400;
+}
+
+.is-reading > .ranking-chart__plot > :is(.ranking-chart__cursor, .ranking-chart__readout) {
+  opacity: 1;
+}
+
+.is-reading > .ranking-chart__plot > .ranking-chart__cursor {
+  opacity: 0.6;
+}
+
+.ranking-chart__ends {
+  display: flex;
+  justify-content: space-between;
+  margin: calc(var(--u) * 6) calc(var(--u) * 10) 0 var(--margin);
+  color: var(--muted);
+  font-size: calc(var(--u) * 13);
+}
+
+/* ---- Match ---- */
+
+.ranking-match {
+  flex: none;
+  display: grid;
+  grid-template-columns: calc(var(--u) * 320) minmax(0, 1fr);
+  gap: calc(var(--u) * 28);
+  padding: calc(var(--u) * 24);
+}
+
+.ranking-match__about {
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--u) * 16);
+}
+
+.ranking .ranking-match__map {
+  overflow: hidden;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 16 / 10;
+  border: 1px solid var(--wood-hi);
+  border-radius: 3px;
+}
+
+.ranking-match__map > img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.ranking-facts {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: calc(var(--u) * 6) calc(var(--u) * 18);
+  font-size: calc(var(--u) * 16);
+}
+
+.ranking-facts > dt {
+  color: var(--muted);
+}
+
+.ranking-match__told {
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--u) * 16);
+  min-width: 0;
+}
+
+.ranking-match__ending {
+  color: var(--text-hi);
+  font-size: calc(var(--u) * 20);
+  overflow-wrap: anywhere;
+}
+
+.ranking-sides {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(calc(var(--u) * 220), 1fr));
+  gap: calc(var(--u) * 12);
+}
+
+.ranking-side {
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--u) * 2);
+  min-width: 0;
+  padding: calc(var(--u) * 14) calc(var(--u) * 16);
+  border: 1px solid var(--wood-hi);
+  border-radius: 3px;
+  background: var(--deep);
+}
+
+.ranking-side.is-winner {
+  border-color: var(--bronze);
+}
+
+.ranking-side .ranking-open {
+  font-size: calc(var(--u) * 19);
+  cursor: var(--cursor-pointer, pointer);
+}
+
+.ranking-side .ranking-open:hover .ranking-player__name {
+  text-decoration: underline;
+}
+
+.ranking-side .ranking-player__name {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.ranking-side__points {
+  display: flex;
+  align-items: baseline;
+  gap: calc(var(--u) * 10);
+  margin-top: calc(var(--u) * 6);
+}
+
+.ranking-side__points > strong {
+  color: var(--text-hi);
+  font-size: calc(var(--u) * 26);
+  line-height: 1.2;
+}
+
+.ranking-match__actions {
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--u) * 12);
+  margin-top: auto;
+}
+
+.ranking-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: calc(var(--u) * 10);
+}
+
+.ranking .ranking-report {
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--u) * 14);
+  padding: calc(var(--u) * 18) calc(var(--u) * 20);
+  box-shadow: none;
+}
+
+.ranking-report__choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: calc(var(--u) * 6) calc(var(--u) * 20);
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.ranking-report__choices > legend,
+.ranking-report__note > span {
+  margin-bottom: calc(var(--u) * 6);
+  padding: 0;
+  color: var(--muted);
+  font-size: calc(var(--u) * 15);
+}
+
+.ranking-report__choices > label {
+  display: flex;
+  align-items: center;
+  gap: calc(var(--u) * 7);
+  min-width: 0;
+  overflow-wrap: anywhere;
+  cursor: var(--cursor-pointer, pointer);
+}
+
+.ranking-report__choices input {
+  flex: none;
+  width: calc(var(--u) * 17);
+  height: calc(var(--u) * 17);
+  margin: 0;
+  accent-color: var(--bronze);
+}
+
+.ranking-report__note {
+  display: flex;
+  flex-direction: column;
+}
+
+.ranking-report__note > textarea {
+  padding: calc(var(--u) * 8) calc(var(--u) * 10);
+  border: 1px solid var(--wood-hi);
+  border-radius: 3px;
+  background: var(--deep);
+  color: var(--text);
+  font: inherit;
+  resize: vertical;
+}
+
+/* ---- Narrow windows ---- */
+
+@media (max-width: 1000px) {
+  .ranking-profile,
+  .ranking-match {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .ranking-seasons {
+    height: auto;
+    min-height: 0;
+  }
+  /* Of no width rather than not displayed: the cell that stands for rows not loaded yet spans all columns. */
+  .ranking .ranking-table--matches :is(.is-length, .is-ending),
+  .ranking .ranking-table--own .is-length {
+    overflow: hidden;
+    width: 0;
+    padding: 0;
+    visibility: hidden;
+  }
+}
+
+@media (max-width: 700px) {
+  .ranking {
+    padding: 14px;
+  }
+  .ranking-pair .ranking-tag {
+    display: none;
+  }
+  .ranking .ranking-table--standings .is-last,
+  .ranking .ranking-table--own .is-ending {
+    overflow: hidden;
+    width: 0;
+    padding: 0;
+    visibility: hidden;
+  }
+}

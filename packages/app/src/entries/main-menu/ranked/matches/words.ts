@@ -1,0 +1,43 @@
+import type { RankedMatch, RankedMatchPlayer } from '@open-northland/data';
+import { formatMessage, messages } from '@open-northland/i18n';
+import { isolated } from '../format.js';
+import { nameOf } from '../player.js';
+
+/** The two players, the winner of a settled match first, else in the order of their seats. */
+export function sidesOf({
+  players,
+  winner,
+}: Pick<RankedMatch, 'players' | 'winner'>): readonly RankedMatchPlayer[] {
+  if (winner === null) return players;
+  return [...players].sort((a, b) => Number(b.id === winner) - Number(a.id === winner));
+}
+
+/** How the match ended, in the few words of a list. */
+export function endingShort({ state, ending }: Pick<RankedMatch, 'state' | 'ending'>): string {
+  const { endings, states } = messages().ranking;
+  if (state !== 'settled') return states[state];
+  return ending === null ? '' : endings[ending];
+}
+
+/** How the match ended, as a sentence that names the players. */
+export function endingSentence(match: RankedMatch): string {
+  const { said } = messages().ranking.match;
+  switch (match.state) {
+    case 'settled':
+      return settledSentence(match);
+    case 'noResult':
+      if (match.ending === 'server') return said.serverStopped;
+      return match.ending === 'absent' ? said.bothAbsent : said.nobody;
+    default:
+      return said[match.state];
+  }
+}
+
+function settledSentence(match: RankedMatch): string {
+  const { said } = messages().ranking.match;
+  const [winner, loser] = sidesOf(match);
+  if (winner === undefined || loser === undefined) return '';
+  // A server that stopped decides no match, so that one says only who won.
+  const template = match.ending === null || match.ending === 'server' ? said.won : said[match.ending];
+  return formatMessage(template, { winner: isolated(nameOf(winner)), loser: isolated(nameOf(loser)) });
+}
