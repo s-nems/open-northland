@@ -10,6 +10,7 @@ import {
   Owner,
   Palisade,
   Person,
+  PlayerOrder,
   type SettlerIdentity,
   Stance,
   type UnreachableTarget,
@@ -42,6 +43,7 @@ import {
   ANIMAL_AGGRO_RADIUS_NODES,
   isPriorityCombatTarget,
   isValidTarget,
+  pressesWildAttack,
   SIGHT_RADIUS_NODES,
   strikeRank,
   turnsAsideUnder,
@@ -163,9 +165,19 @@ export class EngagementSpecs {
     !hasMissionBehaviour(this.world, t, MISSION_BEHAVIOUR.HIDDEN_FROM_ANIMALS) &&
     !isInvulnerableHuman(this.world, this.ctx.content, t) &&
     this.advanceAccept(t);
+  /** Whether `t` is a wild animal that attacks nobody, which a man the map hid from animals leaves be on a
+   *  walk its script ordered. Authored: the original sends him on a plain walk, where this build sends a
+   *  fighter on an attack-move. */
+  private readonly passesBy = (self: Entity, t: Entity): boolean =>
+    !this.world.has(t, Owner) &&
+    isWildlife(this.world, t) &&
+    this.world.tryGet(self, PlayerOrder)?.scripted === true &&
+    hasMissionBehaviour(this.world, self, MISSION_BEHAVIOUR.HIDDEN_FROM_ANIMALS) &&
+    !pressesWildAttack(this.world, t);
   private readonly accept = (t: Entity): boolean => {
     if (this.world.has(t, Age)) return false;
     const i = this.current();
+    if (this.passesBy(i.e, t)) return false;
     if (i.kind === 'defend' && !this.nearAnchor(t)) return false;
     if (i.kind === 'ignore' && !this.inBand(t)) return false;
     if (i.kind === 'post' && !this.inPostReach(t)) return false;

@@ -582,7 +582,7 @@ the encoding). Bits with a known effect (reading; each is a hypothesis to confir
 | 9 | 512 | walks at half speed |
 | 11 | 2048 | earns no job experience |
 | 12 | 4096 | shoes do not wear while walking; tools still wear, and barefoot food reserves are not protected |
-| 13 | 8192 | aggressive target search; also hidden from animal aggression |
+| 13 | 8192 | aggressive target search; also hidden from animal aggression. This build reads the second half alone, and on a walk a script ordered a fighter with it takes up no wild animal that attacks nobody (authored: that walk is an attack-move here, a plain walk in the original) |
 | 14 | 16384 | ghost: body and head drawn at half opacity, and it leaves no cadaver |
 | 15 | 32768 | a hit does not spread to nearby units |
 | 16 | 65536 | a weresnake or werewolf starts defensive instead of aggressive; every other human starts defensive anyway |
