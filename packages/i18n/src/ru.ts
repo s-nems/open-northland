@@ -1,3 +1,4 @@
+import { ruAccount } from './catalogs/ru-account.js';
 import { ruBugReport } from './catalogs/ru-bug-report.js';
 import { ruCampaign } from './catalogs/ru-campaign.js';
 import { ruContent } from './catalogs/ru-content.js';
@@ -13,6 +14,7 @@ import { ruSurfaces } from './catalogs/ru-surfaces.js';
 import type { Messages } from './en.js';
 
 export const ru = {
+  account: ruAccount,
   bugReport: ruBugReport,
   campaign: ruCampaign,
   film: ruFilm,

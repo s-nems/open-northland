@@ -1,3 +1,4 @@
+import { chsAccount } from './catalogs/chs-account.js';
 import { chsBugReport } from './catalogs/chs-bug-report.js';
 import { chsCampaign } from './catalogs/chs-campaign.js';
 import { chsContent } from './catalogs/chs-content.js';
@@ -13,6 +14,7 @@ import { chsSurfaces } from './catalogs/chs-surfaces.js';
 import type { Messages } from './en.js';
 
 export const chs = {
+  account: chsAccount,
   bugReport: chsBugReport,
   campaign: chsCampaign,
   film: chsFilm,

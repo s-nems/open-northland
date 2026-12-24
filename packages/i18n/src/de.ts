@@ -1,3 +1,4 @@
+import { deAccount } from './catalogs/de-account.js';
 import { deBugReport } from './catalogs/de-bug-report.js';
 import { deCampaign } from './catalogs/de-campaign.js';
 import { deContent } from './catalogs/de-content.js';
@@ -13,6 +14,7 @@ import { deSurfaces } from './catalogs/de-surfaces.js';
 import type { Messages } from './en.js';
 
 export const de = {
+  account: deAccount,
   bugReport: deBugReport,
   campaign: deCampaign,
   film: deFilm,

@@ -1,3 +1,4 @@
+import { itAccount } from './catalogs/it-account.js';
 import { itBugReport } from './catalogs/it-bug-report.js';
 import { itCampaign } from './catalogs/it-campaign.js';
 import { itContent } from './catalogs/it-content.js';
@@ -13,6 +14,7 @@ import { itSurfaces } from './catalogs/it-surfaces.js';
 import type { Messages } from './en.js';
 
 export const it = {
+  account: itAccount,
   bugReport: itBugReport,
   campaign: itCampaign,
   film: itFilm,

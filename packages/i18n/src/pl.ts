@@ -1,3 +1,4 @@
+import { plAccount } from './catalogs/pl-account.js';
 import { plBugReport } from './catalogs/pl-bug-report.js';
 import { plCampaign } from './catalogs/pl-campaign.js';
 import { plContent } from './catalogs/pl-content.js';
@@ -15,6 +16,7 @@ import type { Messages } from './en.js';
 export type { Messages } from './en.js';
 
 export const pl = {
+  account: plAccount,
   bugReport: plBugReport,
   campaign: plCampaign,
   film: plFilm,

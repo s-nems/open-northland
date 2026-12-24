@@ -1,3 +1,4 @@
+import { enAccount } from './catalogs/en-account.js';
 import { enBugReport } from './catalogs/en-bug-report.js';
 import { enCampaign } from './catalogs/en-campaign.js';
 import { enContent } from './catalogs/en-content.js';
@@ -12,6 +13,7 @@ import { enRefusedMap } from './catalogs/en-refused-map.js';
 import { enSurfaces } from './catalogs/en-surfaces.js';
 
 export const en = {
+  account: enAccount,
   bugReport: enBugReport,
   campaign: enCampaign,
   film: enFilm,

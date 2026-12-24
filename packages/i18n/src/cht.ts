@@ -1,3 +1,4 @@
+import { chtAccount } from './catalogs/cht-account.js';
 import { chtBugReport } from './catalogs/cht-bug-report.js';
 import { chtCampaign } from './catalogs/cht-campaign.js';
 import { chtContent } from './catalogs/cht-content.js';
@@ -13,6 +14,7 @@ import { chtSurfaces } from './catalogs/cht-surfaces.js';
 import type { Messages } from './en.js';
 
 export const cht = {
+  account: chtAccount,
   bugReport: chtBugReport,
   campaign: chtCampaign,
   film: chtFilm,
