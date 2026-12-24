@@ -758,7 +758,7 @@ export function createRulesStage(deps: RulesStageDeps): RulesStage {
   const unlisten = model.listen((change) => {
     if (!touchesScope(change, scope.subMap)) return;
     steps.heard();
-    if (!seen() && change.kind !== 'document' && change.kind !== 'subMap') {
+    if (!seen()) {
       behind = true;
       return;
     }
