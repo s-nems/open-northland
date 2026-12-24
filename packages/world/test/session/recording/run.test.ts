@@ -198,12 +198,12 @@ describe('a recording a relay wrote', () => {
       tick: file.footer?.tick,
       hash: file.footer?.hash,
       ending: { tick: file.footer?.tick, winner: ANIA, cause: 'defeat' },
-      problem: null,
+      failure: null,
       refused: [],
     });
   });
 
-  const WRONG_END = { at: 1, tick: 3, hash: '00000000', outcome: null };
+  const END = { at: 1, tick: 3, hash: null, outcome: null };
 
   it('leaves out an envelope the sim refuses, and that one alone, as every client did', async () => {
     const unknown = { v: 2, origin: 'player', player: BARTEK, command: { kind: 'noSuchCommand' } } as const;
@@ -215,17 +215,15 @@ describe('a recording a relay wrote', () => {
       ],
     };
     const counted: number[] = [];
-    const run = await runRecording(readRecording(recordingText([frame], WRONG_END)), buildTestWorld, {
+    const run = await runRecording(readRecording(recordingText([frame], END)), buildTestWorld, {
       onTick: (sim) => counted.push(sim.assistantCounters(ANIA).extraMen.value),
     });
     expect(counted).toEqual([0, 4, 4]);
-    expect(run.refused).toMatchObject([{ tick: 2, seat: BARTEK }]);
-    // A refused command must not cover the wrong end a recording claims.
-    expect(run.problem).toEqual({ kind: 'hashMismatch', tick: 3, expected: WRONG_END.hash });
+    expect(run.refused).toEqual([{ tick: 2, seat: BARTEK }]);
   });
 
   it('names the tick its world broke on, and no state for it', async () => {
-    const run = await runRecording(readRecording(recordingText([], WRONG_END)), async (session) => {
+    const run = await runRecording(readRecording(recordingText([], END)), async (session) => {
       const sim = await buildTestWorld(session);
       const step = sim.step.bind(sim);
       sim.step = () => {
@@ -234,10 +232,6 @@ describe('a recording a relay wrote', () => {
       };
       return sim;
     });
-    expect(run).toMatchObject({
-      tick: 1,
-      hash: null,
-      problem: { kind: 'failed', tick: 2, reason: 'broken world' },
-    });
+    expect(run).toMatchObject({ tick: 1, hash: null, failure: 'broken world' });
   });
 });

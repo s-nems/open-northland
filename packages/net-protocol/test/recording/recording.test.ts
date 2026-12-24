@@ -143,6 +143,30 @@ describe('a recording', () => {
     expect(recordedEndTick(recording)).toBe(3);
   });
 
+  it('leaves out the orders its reader refuses, keeping their seat and tick', () => {
+    const lines: string[] = [];
+    const writer = new RecordingWriter((line) => lines.push(line), START);
+    const mixed = [order(1, 'junk'), order(0), order(0, 'junk')];
+    writer.frame({ tick: 3, commands: mixed.map((envelope, sequence) => ({ envelope, sequence })) });
+    writer.frame({ tick: 5, commands: [{ envelope: order(1, 'junk'), sequence: 0 }] });
+    const recording = parseRecording(
+      lines.join(''),
+      parseSession,
+      ({ command }) => command.kind === 'surrender',
+    );
+    expect(recording.entries).toEqual([
+      { kind: 'frame', tick: 3, commands: [{ envelope: order(0), sequence: 1 }] },
+      { kind: 'frame', tick: 5, commands: [] },
+    ]);
+    expect(recording.refused).toEqual([
+      { tick: 3, seat: 1 },
+      { tick: 3, seat: 0 },
+      { tick: 5, seat: 1 },
+    ]);
+    // The clock got there, whatever was sent.
+    expect(recordedEndTick(recording)).toBe(5);
+  });
+
   it('refuses a file no relay wrote, saying on which line', () => {
     const lines = recordedLines();
     const [header = '', chat = '', frame = ''] = lines;

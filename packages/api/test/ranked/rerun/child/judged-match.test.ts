@@ -133,7 +133,7 @@ class JudgedIsland {
   /** The member's game starts anew without its world and asks for a copy. */
   reload(member: Member): this {
     this.game.dropWorld(member, this.now);
-    this.game.loaded(member, { kind: 'loaded', tick: null, world: 0 }, this.now);
+    this.game.loaded(member, { kind: 'loaded', tick: null }, this.now);
     return this;
   }
 

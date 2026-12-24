@@ -163,9 +163,18 @@ export interface RecordingFooter {
   readonly outcome: Readonly<Record<string, unknown>> | null;
 }
 
+/** An order the game refuses: no client of the room applied it, and its own client never sends one. */
+export interface RefusedCommand {
+  readonly tick: number;
+  /** The seat that sent it, null for the relay's own. */
+  readonly seat: number | null;
+}
+
 export interface Recording {
   readonly header: RecordingHeader;
   readonly entries: readonly RecordedEntry[];
+  /** What the reader left out of the frames, the rest of which keep their places. */
+  readonly refused: readonly RefusedCommand[];
   /** Null for a recording cut short. */
   readonly footer: RecordingFooter | null;
 }

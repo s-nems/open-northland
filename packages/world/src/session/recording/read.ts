@@ -3,14 +3,26 @@ import {
   parseRecording,
   type RecordedSession,
   type Recording,
+  type RefusedCommand,
   recordedEndTick,
+  type WireCommand,
 } from '@open-northland/net-protocol';
 import { type LoggedCommand, parseCommandEnvelope } from '@open-northland/sim';
 import { type ReplayBuild, replayDocumentTextOf, replaySessionOf } from '../save-files/replay.js';
 
-/** Read a relay's recording. Throws on a file that is none, a whole line of it damaged or not. */
+/** Read a relay's recording. Throws on a file that is none, a whole line of it damaged or not. An envelope
+ *  the sim's validator refuses is left out alone, as every live client drops it (`RelayTransport.take`). */
 export function readRecording(text: string): Recording {
-  return parseRecording(text, parseRecordedSession);
+  return parseRecording(text, parseRecordedSession, isCommand);
+}
+
+function isCommand(envelope: WireCommand['envelope']): boolean {
+  try {
+    parseCommandEnvelope(envelope);
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 /** The descriptor's parser wants a client's own seat, which a recording leaves out. */
@@ -25,45 +37,25 @@ export function recordedSession({ header }: Pick<Recording, 'header'>): GameSess
   return replaySessionOf({ ...header.session, localSeat: OBSERVER_SEAT });
 }
 
-/** A command no client of the room applied: this build's sim refuses its envelope. */
-export interface RefusedCommand {
-  readonly tick: number;
-  /** The seat that sent it, null for the relay's own. */
-  readonly seat: number | null;
-  readonly reason: string;
-}
-
 export interface RelayedLog {
   readonly untilTick: number;
   /** What the players and the relay sent up to that tick, as a `relayed` log. */
   readonly log: readonly LoggedCommand[];
+  /** What was left out of it. */
   readonly refused: readonly RefusedCommand[];
 }
 
-/**
- * The recording's frames as the log a playback feeds to its world. An envelope the sim's validator
- * refuses is left out alone, the rest of its frame keeping their places, as every live client drops it
- * (`RelayTransport.take`).
- */
+/** The frames of a recording {@link readRecording} read, as the log a playback feeds to its world. */
 export function relayedLogOf(recording: Recording): RelayedLog {
   const untilTick = recordedEndTick(recording);
   const log: LoggedCommand[] = [];
-  const refused: RefusedCommand[] = [];
   for (const entry of recording.entries) {
     if (entry.kind !== 'frame' || entry.tick > untilTick) continue;
     for (const { envelope, sequence } of entry.commands) {
-      try {
-        log.push({ ...parseCommandEnvelope(envelope), applyTick: entry.tick, sequence });
-      } catch (err) {
-        refused.push({
-          tick: entry.tick,
-          seat: envelope.origin === 'player' ? envelope.player : null,
-          reason: err instanceof Error ? err.message : String(err),
-        });
-      }
+      log.push({ ...parseCommandEnvelope(envelope), applyTick: entry.tick, sequence });
     }
   }
-  return { untilTick, log, refused };
+  return { untilTick, log, refused: recording.refused.filter(({ tick }) => tick <= untilTick) };
 }
 
 /** A recording another build played, which `version` of the game names. */

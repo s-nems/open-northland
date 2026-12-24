@@ -1,5 +1,5 @@
 import { MAX_CHAT_LENGTH, MAX_CLIENT_VERSION_LENGTH, MAX_SEATS } from '../limits.js';
-import type { ChatLine, WaitReason } from '../messages.js';
+import type { ChatLine, WaitReason, WireEnvelope } from '../messages.js';
 import { fingerprint } from '../parse/compatibility.js';
 import { parseDuelEnd } from '../parse/ranked.js';
 import { parseSeatIndex } from '../parse/room.js';
@@ -16,12 +16,14 @@ import {
   type RecordedCopy,
   type RecordedEntry,
   type RecordedFaultKind,
+  type RecordedFrame,
   type RecordedPlayer,
   type RecordedSession,
   type Recording,
   type RecordingFooter,
   type RecordingHeader,
   type RecordingIdentity,
+  type RefusedCommand,
   type SeatDigest,
   type SeatedPlayer,
 } from './format.js';
@@ -69,14 +71,21 @@ export function isRecording(text: string): boolean {
  * Read a recording's text, which anyone may have written: every line is checked, and the first that is
  * no line of a recording refuses the file. Only a last line without its newline is forgiven and left
  * out, for the relay that stopped while writing it. The session descriptor belongs to the lockstep
- * package, so its parser is passed in; a command's payload stays unread, as on the wire.
+ * package, so its parser is passed in, as is `accepts`, which knows the game's commands. One it
+ * refuses is let go with its line: a player can fill megabytes with them, and what `JSON.parse` makes of
+ * them takes many times their size.
  */
-export function parseRecording(text: string, parseSession: (session: unknown) => RecordedSession): Recording {
+export function parseRecording(
+  text: string,
+  parseSession: (session: unknown) => RecordedSession,
+  accepts: (envelope: WireEnvelope) => boolean = () => true,
+): Recording {
   if (text.length > MAX_RECORDING_BYTES)
     throw new Error(`a recording holds at most ${MAX_RECORDING_BYTES} bytes`);
   let header: RecordingHeader | null = null;
   let footer: RecordingFooter | null = null;
   const entries: RecordedEntry[] = [];
+  const refused: RefusedCommand[] = [];
   const order = new EntryOrder();
   let line = 0;
   for (let from = 0, end = text.indexOf(LINE_END); end >= 0; end = text.indexOf(LINE_END, from)) {
@@ -90,7 +99,7 @@ export function parseRecording(text: string, parseSession: (session: unknown) =>
         if (read.kind === 'footer') footer = read;
         else {
           order.take(read);
-          entries.push(read);
+          entries.push(read.kind === 'frame' ? withoutRefused(read, accepts, refused) : read);
         }
       }
     } catch (err) {
@@ -99,7 +108,21 @@ export function parseRecording(text: string, parseSession: (session: unknown) =>
     from = end + LINE_END.length;
   }
   if (header === null) throw new Error('the recording has no whole header');
-  return { header, entries, footer };
+  return { header, entries, refused, footer };
+}
+
+/** The frame with what the game takes alone; what it does not goes to `refused`, by seat and tick. */
+function withoutRefused(
+  { kind, tick, commands }: RecordedFrame,
+  accepts: (envelope: WireEnvelope) => boolean,
+  refused: RefusedCommand[],
+): RecordedFrame {
+  const accepted = commands.filter(({ envelope }) => {
+    if (accepts(envelope)) return true;
+    refused.push({ tick, seat: envelope.origin === 'player' ? envelope.player : null });
+    return false;
+  });
+  return { kind, tick, commands: accepted };
 }
 
 /** Holds the entries to the order a clock gives them: ticks never go back, and no tick has two frames. */

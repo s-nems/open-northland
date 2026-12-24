@@ -155,7 +155,7 @@ async function played(recording: Recording, files: GameFiles, memoryMb: number):
       if (memory > memoryMb) throw new OutOfMemory(`it took over ${memoryMb} MB by tick ${tick}`);
     },
   });
-  const { tick, hash, ending, problem, refused } = run;
+  const { tick, hash, ending, failure, refused } = run;
   const { footer } = recording;
   const [first] = refused;
   return {
@@ -166,7 +166,7 @@ async function played(recording: Recording, files: GameFiles, memoryMb: number):
       ending === null || ending.cause === null
         ? null
         : { tick: ending.tick, winner: ending.winner, cause: ending.cause },
-    failure: problem?.kind === 'failed' ? shortened(problem.reason) : null,
+    failure: failure === null ? null : shortened(failure),
     footer: footer === null ? null : { tick: footer.tick, hash: footer.hash },
     standings: check.standings(ending),
     strange: first === undefined ? null : { count: refused.length, seat: first.seat, tick: first.tick },

@@ -1,14 +1,7 @@
 import { type GameSession, ReplayDriver, ReplayTransport } from '@open-northland/lockstep';
-import type { Recording } from '@open-northland/net-protocol';
+import type { Recording, RefusedCommand } from '@open-northland/net-protocol';
 import type { DuelCause, Simulation } from '@open-northland/sim';
-import { type RefusedCommand, recordedSession, relayedLogOf } from './read.js';
-
-/** What makes a run no proof of the recorded game: the first such thing it met. */
-export type RecordingProblem =
-  /** The simulation threw while it ran `tick`; the run stops there. */
-  | { readonly kind: 'failed'; readonly tick: number; readonly reason: string }
-  /** The end state is not the one the players' clients reported. */
-  | { readonly kind: 'hashMismatch'; readonly tick: number; readonly expected: string };
+import { recordedSession, relayedLogOf } from './read.js';
 
 /** How a recorded match ended in the run. */
 export interface RecordedEnding {
@@ -27,9 +20,10 @@ export interface RecordingRun {
   readonly hash: string | null;
   /** Null for a match still open at the recording's end. */
   readonly ending: RecordedEnding | null;
-  readonly problem: RecordingProblem | null;
+  /** What the simulation threw on the tick after `tick`, where the run stops; null when it did not. */
+  readonly failure: string | null;
   /** The commands the run left out, as the players' clients did. The game's own client never sends one,
-   *  yet the run stands: they are apart from `problem`, so that none covers a wrong end. */
+   *  yet the run stands. */
   readonly refused: readonly RefusedCommand[];
 }
 
@@ -42,8 +36,8 @@ export interface RecordingRunOptions {
 /**
  * Play a recording to its end with no display and no clock, on the world `buildWorld` assembles from
  * its session, and say how it ended. The world must be the one the players' clients built: the build,
- * content and map the header's `identity` names are the caller's to hold to. A recording cut short
- * runs to the last tick it vouches for.
+ * content and map the header's `identity` names are the caller's to hold to, and the footer's hash is its
+ * to compare. A recording cut short runs to the last tick it vouches for.
  */
 export async function runRecording(
   recording: Recording,
@@ -65,7 +59,7 @@ export async function runRecording(
       if (!driver.runTick()) break;
     } catch (err) {
       const reason = err instanceof Error ? err.message : String(err);
-      return { tick, hash: null, ending, problem: { kind: 'failed', tick: tick + 1, reason }, refused };
+      return { tick, hash: null, ending, failure: reason, refused };
     }
     tick = sim.tick;
     if (ending === null && sim.matchEnded()) {
@@ -73,9 +67,5 @@ export async function runRecording(
     }
     onTick?.(sim);
   }
-  const hash = sim.hashState();
-  const expected = recording.footer?.hash ?? null;
-  const problem =
-    expected === null || expected === hash ? null : { kind: 'hashMismatch' as const, tick, expected };
-  return { tick, hash, ending, problem, refused };
+  return { tick, hash: sim.hashState(), ending, failure: null, refused };
 }
