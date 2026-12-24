@@ -1,0 +1,109 @@
+import { NewCodeAnswer } from '@open-northland/data';
+import { AUTH_PREFIX, Auth, type AuthOptions } from '../../src/auth/auth.js';
+import { PasswordHasher } from '../../src/auth/passwords.js';
+import { type Database, MEMORY_DATABASE, openDatabase } from '../../src/db/database.js';
+import { JsonRoutes } from '../../src/http/json-routes.js';
+import { startApiServer } from '../../src/server.js';
+import { DataStore } from '../../src/store.js';
+
+export const GAME = 'https://game.example';
+export const PASSWORD = 'ox and cart';
+/** A hash in microseconds: these tests are about who gets in, not about the price of a guess. */
+const CHEAP_COST = { N: 16, r: 1, p: 1 };
+const START = Date.UTC(2030, 0, 1);
+
+export interface Answer {
+  readonly status: number;
+  readonly body: unknown;
+  readonly headers: Headers;
+}
+
+/** A server with accounts in memory, its clock in the test's hands. */
+export interface AuthServer {
+  readonly url: string;
+  readonly database: Database;
+  readonly auth: Auth;
+  /** Moves every clock of the server, back too. */
+  pass(ms: number): void;
+  call(method: string, path: string, body?: unknown, headers?: Record<string, string>): Promise<Answer>;
+  /** Registers an account over the `token` transport. */
+  register(name: string): Promise<{ id: string; token: string; recoveryCode: string }>;
+  close(): Promise<void>;
+}
+
+export async function startAuthServer(options: Partial<AuthOptions> = {}): Promise<AuthServer> {
+  let now = START;
+  let steady = 0;
+  const { database } = openDatabase(MEMORY_DATABASE);
+  const auth = new Auth({
+    database,
+    cookieDomain: null,
+    trustForwardedFor: true,
+    now: () => now,
+    steadyNow: () => steady,
+    hasher: new PasswordHasher({ cost: CHEAP_COST }),
+    ...options,
+  });
+  const routes = new JsonRoutes({
+    prefixes: [AUTH_PREFIX],
+    routes: auth.routes,
+    origins: [GAME],
+    trustForwardedFor: options.trustForwardedFor ?? true,
+  });
+  const server = await startApiServer({
+    port: 0,
+    host: '127.0.0.1',
+    store: new DataStore('unused'),
+    routes,
+  });
+  const url = `http://127.0.0.1:${server.port}`;
+  const call: AuthServer['call'] = async (method, path, body, headers = {}) => {
+    const response = await fetch(`${url}${path}`, {
+      method,
+      headers: {
+        origin: GAME,
+        ...(body === undefined ? {} : { 'content-type': 'application/json' }),
+        ...headers,
+      },
+      ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+    });
+    const text = await response.text();
+    return {
+      status: response.status,
+      body: text === '' ? null : JSON.parse(text),
+      headers: response.headers,
+    };
+  };
+  return {
+    url,
+    database,
+    auth,
+    pass: (ms) => {
+      now += ms;
+      steady += Math.max(0, ms);
+    },
+    call,
+    register: async (name) => {
+      const { body } = await call('POST', '/v1/auth/register', {
+        name,
+        password: PASSWORD,
+        terms: 1,
+        transport: 'token',
+      });
+      const { account, token = '', recoveryCode } = NewCodeAnswer.parse(body);
+      return { id: account.id, token, recoveryCode };
+    },
+    close: async () => {
+      await server.close();
+      await routes.idle();
+      database.close();
+    },
+  };
+}
+
+export const bearer = (token: string): Record<string, string> => ({ authorization: `Bearer ${token}` });
+
+/** The cookie pair a browser would send back after this answer. */
+export const cookieOf = (answer: Answer): Record<string, string> => ({
+  cookie: answer.headers.get('set-cookie')?.split(';', 1)[0] ?? '',
+});

@@ -1,0 +1,188 @@
+import type { IncomingMessage, OutgoingHttpHeaders } from 'node:http';
+import { checkAccountName, type SessionTransport, type SignedInAnswer } from '@open-northland/data';
+import type { Database } from '../db/database.js';
+import { type JsonRoute, refused } from '../http/json-routes.js';
+import type { Log } from '../log.js';
+import { accountRoutes } from './account-routes.js';
+import { type AccountRow, AccountStore } from './accounts.js';
+import { SessionCookie } from './cookies.js';
+import { AuthLimits } from './limits.js';
+import { accountNameKey, isReservedKey } from './name-key.js';
+import { HashingBusyError, PasswordHasher } from './passwords.js';
+import { accountRefused } from './refusals.js';
+import { SESSION_LIFETIME_MS, type Session, SessionStore } from './sessions.js';
+import { signInRoutes } from './sign-in-routes.js';
+
+export const AUTH_PREFIX = '/v1/auth/';
+/** How recent a sign-in must be to stand in for the password of an account that has none. */
+const FRESH_SESSION_MS = 15 * 60_000;
+const HASHING_RETRY_SECONDS = 3;
+const BEARER = /^Bearer +([\w-]+)$/i;
+
+export interface AuthOptions {
+  readonly database: Database;
+  /** Shares the session cookie with every host below this domain; null keeps it to one host. */
+  readonly cookieDomain: string | null;
+  /** Whether a proxy stands in front, as for the client's address. */
+  readonly trustForwardedFor: boolean;
+  readonly log?: Log;
+  /** Epoch milliseconds. */
+  readonly now?: () => number;
+  /** A clock that never goes back, for the rate limits. */
+  readonly steadyNow?: () => number;
+  readonly hasher?: PasswordHasher;
+}
+
+/** A sign-in's answer and the cookie that goes with it. */
+export interface SignedIn {
+  readonly body: SignedInAnswer;
+  readonly headers: OutgoingHttpHeaders;
+}
+
+/**
+ * Accounts and sessions. Any other part of the server asks `sessionOf` or `requireSession` who a request
+ * comes from and never reads a cookie or a token itself.
+ */
+export class Auth {
+  readonly database: Database;
+  readonly accounts: AccountStore;
+  readonly sessions: SessionStore;
+  readonly limits: AuthLimits;
+  readonly log: Log;
+  readonly routes: readonly JsonRoute[];
+  private readonly cookie: SessionCookie;
+  private readonly hasher: PasswordHasher;
+  private readonly now: () => number;
+
+  constructor(options: AuthOptions) {
+    this.now = options.now ?? Date.now;
+    this.database = options.database;
+    this.accounts = new AccountStore(options.database, this.now);
+    this.sessions = new SessionStore(options.database, this.now);
+    this.limits = new AuthLimits(options.steadyNow);
+    this.log = options.log ?? (() => undefined);
+    this.cookie = new SessionCookie({
+      domain: options.cookieDomain,
+      behindProxy: options.trustForwardedFor,
+    });
+    this.hasher = options.hasher ?? new PasswordHasher();
+    this.routes = [...signInRoutes(this), ...accountRoutes(this)];
+  }
+
+  /** Who the request comes from, by its bearer token or else its cookie, or null. */
+  sessionOf(request: IncomingMessage): Session | null {
+    const token = this.tokenOf(request);
+    return token === null ? null : this.sessions.find(token);
+  }
+
+  /** Who the request comes from; refuses one from nobody. */
+  requireSession(request: IncomingMessage): Session {
+    const session = this.sessionOf(request);
+    if (session === null) throw refused({ error: 'signedOut' }, this.forget(request));
+    return session;
+  }
+
+  /** Signs the request's client in under a new token. The session it came with ends: a token somebody
+   *  planted or shared must not become a signed-in one. */
+  signIn(request: IncomingMessage, account: AccountRow, transport: SessionTransport): SignedIn {
+    return this.database.transaction(() => {
+      this.signOut(request);
+      const token = this.sessions.start(account.id, transport);
+      const body = { account: this.accounts.view(account) };
+      return transport === 'token'
+        ? { body: { ...body, token }, headers: this.forget(request) }
+        : { body, headers: { 'set-cookie': this.cookie.keep(request, token, SESSION_LIFETIME_MS) } };
+    });
+  }
+
+  /** Ends the session the request came with and returns the headers that make the browser forget it. */
+  signOut(request: IncomingMessage): OutgoingHttpHeaders {
+    const token = this.tokenOf(request);
+    if (token !== null) this.sessions.endToken(token);
+    return this.forget(request);
+  }
+
+  /** The headers that move the end of the browser's cookie along with the session's. */
+  keepCookie(request: IncomingMessage): OutgoingHttpHeaders {
+    const token = this.cookie.read(request);
+    return token === null ? {} : { 'set-cookie': this.cookie.keep(request, token, SESSION_LIFETIME_MS) };
+  }
+
+  /** The headers that remove the request's cookie, none when it has none. */
+  forget(request: IncomingMessage): OutgoingHttpHeaders {
+    return this.cookie.read(request) === null ? {} : { 'set-cookie': this.cookie.drop(request) };
+  }
+
+  /** The name an account may take, or a refusal. Whether it is taken the caller finds when it writes. */
+  allowedName(raw: string): string {
+    const checked = checkAccountName(raw);
+    if (!checked.ok) throw accountRefused({ error: 'nameInvalid', reason: checked.problem });
+    if (isReservedKey(accountNameKey(checked.name))) throw accountRefused({ error: 'nameReserved' });
+    return checked.name;
+  }
+
+  /**
+   * The account of somebody signed in who proved again that it is theirs, before a change a stolen
+   * session must not make: by the password, or without one by having signed in just now.
+   */
+  async confirmed(session: Session, password: string | undefined): Promise<AccountRow> {
+    const account = this.accounts.byId(session.accountId);
+    if (account === null) throw refused({ error: 'signedOut' });
+    if (account.passwordHash === null) {
+      const age = this.now() - session.createdAt;
+      if (age < 0 || age > FRESH_SESSION_MS) throw accountRefused({ error: 'signInAgain' });
+      return account;
+    }
+    const giveBack = this.limits.confirmation(account.id);
+    if (!(await this.verify(password ?? '', account.passwordHash))) {
+      throw accountRefused({ error: 'wrongPassword' });
+    }
+    giveBack();
+    // The hash took a while: the password may have changed or the session ended since.
+    const current = this.accounts.byId(account.id);
+    if (
+      current === null ||
+      current.passwordHash !== account.passwordHash ||
+      !this.sessions.has(account.id, session.id)
+    ) {
+      throw refused({ error: 'signedOut' });
+    }
+    return current;
+  }
+
+  /** Whether the password is right; without a hash to compare with it takes as long and is not. */
+  verify(password: string, hash: string | null): Promise<boolean> {
+    return orBusy(this.hasher.verify(password, hash));
+  }
+
+  hash(password: string): Promise<string> {
+    return orBusy(this.hasher.hash(password));
+  }
+
+  /** Stores the password again at today's cost, when its hash was made at another. A server too busy for
+   *  that does it at a later sign-in. */
+  async refreshHash(account: AccountRow, password: string): Promise<void> {
+    if (account.passwordHash === null || !this.hasher.isOutdated(account.passwordHash)) return;
+    try {
+      this.accounts.setPassword(account, await this.hasher.hash(password));
+    } catch (error) {
+      if (!(error instanceof HashingBusyError)) throw error;
+    }
+  }
+
+  private tokenOf(request: IncomingMessage): string | null {
+    const { authorization } = request.headers;
+    return authorization === undefined
+      ? this.cookie.read(request)
+      : (BEARER.exec(authorization)?.[1] ?? null);
+  }
+}
+
+async function orBusy<T>(hashing: Promise<T>): Promise<T> {
+  try {
+    return await hashing;
+  } catch (error) {
+    if (!(error instanceof HashingBusyError)) throw error;
+    throw refused({ error: 'busy', retryAfterSeconds: HASHING_RETRY_SECONDS });
+  }
+}

@@ -1,0 +1,60 @@
+import type { IncomingMessage } from 'node:http';
+
+const NAME = 'on_session';
+const LOOPBACK_HOST = /^(?:localhost|127\.0\.0\.1|\[::1\])(?::\d+)?$/i;
+const MS_PER_SECOND = 1000;
+
+export interface SessionCookieOptions {
+  /** Shares the cookie with every host below this domain; null keeps it to the server's own host. */
+  readonly domain: string | null;
+  /** Behind a proxy the `Host` header may name the inner address, so it says nothing about the browser. */
+  readonly behindProxy: boolean;
+}
+
+/** The web game's session cookie: out of reach of scripts, and sent only by pages of the same site. */
+export class SessionCookie {
+  constructor(private readonly options: SessionCookieOptions) {}
+
+  read(request: IncomingMessage): string | null {
+    const name = this.nameFor(request);
+    for (const pair of request.headers.cookie?.split(';') ?? []) {
+      const separator = pair.indexOf('=');
+      if (pair.slice(0, separator).trim() === name) return pair.slice(separator + 1).trim();
+    }
+    return null;
+  }
+
+  /** The `Set-Cookie` value that keeps `token` for `lifetimeMs`. */
+  keep(request: IncomingMessage, token: string, lifetimeMs: number): string {
+    return this.write(request, token, Math.floor(lifetimeMs / MS_PER_SECOND));
+  }
+
+  /** The `Set-Cookie` value that removes the cookie. */
+  drop(request: IncomingMessage): string {
+    return this.write(request, '', 0);
+  }
+
+  private write(request: IncomingMessage, value: string, maxAgeSeconds: number): string {
+    const { domain } = this.options;
+    return [
+      `${this.nameFor(request)}=${value}`,
+      'Path=/',
+      `Max-Age=${maxAgeSeconds}`,
+      'HttpOnly',
+      'SameSite=Lax',
+      ...(this.isLoopback(request) ? [] : ['Secure']),
+      ...(domain === null ? [] : [`Domain=${domain}`]),
+    ].join('; ');
+  }
+
+  /** The prefixes make browsers refuse the cookie from any other host or a plain connection, so no other
+   *  site of the domain can plant a session here. A loopback server has no TLS to satisfy them with. */
+  private nameFor(request: IncomingMessage): string {
+    if (this.isLoopback(request)) return NAME;
+    return this.options.domain === null ? `__Host-${NAME}` : `__Secure-${NAME}`;
+  }
+
+  private isLoopback(request: IncomingMessage): boolean {
+    return !this.options.behindProxy && LOOPBACK_HOST.test(request.headers.host ?? '');
+  }
+}
