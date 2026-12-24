@@ -8,6 +8,7 @@ export { workFlagBlockerCounts, workFlagPlacementBlocks } from './incremental-bl
 export {
   canPlaceWorkFlag,
   nearestWorkFlagPlacement,
+  onShoreOf,
   workFlagBlockerVersion,
   workFlagPlacementTest,
 } from './queries.js';
