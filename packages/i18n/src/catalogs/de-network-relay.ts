@@ -127,7 +127,7 @@ export const deNetworkRelay = {
     setupDiffers: 'die beiden Spiele haben die Karte unterschiedlich vorbereitet',
     pausesSpent: 'du hast alle deine Pausen verbraucht',
     gamePaused: 'Befehle sind erst möglich, wenn das Spiel weiterläuft',
-    winNotOffered: 'du kannst den Sieg jetzt nicht beanspruchen',
+    winNotOffered: 'du kannst den Sieg jetzt nicht nehmen',
     winnerMissing: 'das Ergebnis dieses Spiels nennt keinen Sieger',
     matchDecided: 'die Partie ist bereits entschieden',
     matchUndecided: 'die Partie ist noch nicht entschieden',

@@ -89,7 +89,7 @@ export const chsNetworkRanked = {
     count: '已禁用：{count}/{most}',
     none: '不禁用',
     confirm: '确认',
-    timeUp: '时间结束时，以你当前标记的地图为准。',
+    timeUp: '时间结束时，你标记的地图会被禁用。',
     sent: '你的选择已确认。',
     choosing: '选择中',
     done: '已完成',

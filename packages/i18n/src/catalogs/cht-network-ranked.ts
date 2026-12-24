@@ -89,7 +89,7 @@ export const chtNetworkRanked = {
     count: '已禁用：{count}/{most}',
     none: '不禁用',
     confirm: '確認',
-    timeUp: '時間結束時，以你目前標記的地圖為準。',
+    timeUp: '時間結束時，你標記的地圖會被禁用。',
     sent: '你的選擇已確認。',
     choosing: '選擇中',
     done: '已完成',

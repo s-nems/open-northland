@@ -870,24 +870,24 @@ export const WORLD: ArticleGroup = {
           steps: [
             'Apri la schermata multiplayer e accedi, oppure crea un account. Per le partite normali non serve.',
             'Crea una stanza di tipo «Classificata» o entra in una della lista. Queste stanze sono visibili ai giocatori di tutti i server ufficiali, e anche la chat è in comune: lì potete accordarvi per una partita.',
-            'Segna la tua nazione, una o più di una.',
+            'Segna il tuo popolo, uno o più di uno.',
             'Segnala che sei pronto. La partita inizia quando lo sono entrambi i giocatori.',
           ],
         },
         { p: 'Per giocare con una persona precisa, imposta una password per la stanza e comunicagliela.' },
-        { h: 'Mappa e nazione' },
+        { h: 'Mappa e popolo' },
         {
           list: [
             "«Mappa casuale»: quando siete entrambi pronti, ognuno scarta in segreto le mappe su cui non vuole giocare, poi se ne estrae una tra le altre. Nessuno saprà che cosa ha scartato l'avversario.",
             'Mappa scelta: chi ha creato la stanza la prende tra le mappe classificate, e nessuno scarta nulla.',
-            "Nazione: se ne hai segnate diverse, se ne estrae una. L'avversario la vede solo all'inizio della partita e prima vede soltanto che hai scelto.",
+            "Popolo: se ne hai segnati diversi, se ne estrae uno. L'avversario lo vede solo all'inizio della partita e prima vede soltanto che hai scelto.",
             'Chi inizia in quale punto della mappa si decide sempre per sorteggio.',
           ],
         },
         { h: 'Che cosa è fisso' },
         {
           list: [
-            'Il server decide le mappe classificate, le nazioni, quante mappe puoi scartare, la velocità e la durata della «Tregua iniziale». Può cambiarle anche durante una stagione. Che cosa vale adesso lo mostra la stanza.',
+            'Il server decide le mappe classificate, i popoli, quante mappe puoi scartare, la velocità e la durata della «Tregua iniziale». Può cambiarle anche durante una stagione. Che cosa vale adesso lo mostra la stanza.',
             'È la partita standard, senza impostazioni modificate: [[article:match-rules|Regole della partita]].',
             'Non ci sono osservatori né salvataggi, e nessuno può cambiare la velocità.',
             'Gli altri posti per giocatori sulla mappa restano vuoti.',

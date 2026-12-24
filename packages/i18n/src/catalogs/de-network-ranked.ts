@@ -6,7 +6,7 @@ export const deNetworkRanked = {
   playsOn: 'Gespielt wird auf dem Server: {region}',
   status: {
     closed: 'Ranglistenspiele sind gerade geschlossen.',
-    unreachable: 'Der Kontenserver antwortet nicht. Ranglistenspiele gibt es wieder, sobald er antwortet.',
+    unreachable: 'Der Kontoserver antwortet nicht. Ranglistenspiele gibt es wieder, sobald er antwortet.',
     notHere: 'Auf diesem Server gibt es keine Ranglistenspiele. Du findest sie auf den offiziellen Servern.',
   },
   own: {
@@ -17,7 +17,7 @@ export const deNetworkRanked = {
     fresh: 'Nach deiner ersten Partie stehst du in der Tabelle.',
   },
   create: {
-    kind: 'Art des Spiels',
+    kind: 'Spieltyp',
     ordinary: 'Normal',
     ranked: 'Rangliste',
     defaultName: 'Ranglistenspiel',
@@ -73,7 +73,7 @@ export const deNetworkRanked = {
     noMapSelf: 'Du hast diese Karte nicht. Aktualisiere das Spiel oder spielt auf einer anderen.',
     noMapOther: '{nick} hat diese Karte nicht.',
     setback: 'Die Partie hat nicht begonnen: {reason}.',
-    mapLeftPool: 'Die gewählte Karte ist nicht mehr dabei, deshalb wird eine ausgelost.',
+    mapLeftPool: 'Die gewählte Karte ist nicht mehr im Kartenpool, deshalb wird eine ausgelost.',
     preparing: 'Das Spiel wird vorbereitet…',
   },
   vetoes: {
@@ -87,9 +87,9 @@ export const deNetworkRanked = {
     inDraw: 'In der Auslosung',
     struck: 'Gestrichen',
     count: 'Gestrichen: {count} von {most}',
-    none: 'Kein Veto',
+    none: 'Nichts streichen',
     confirm: 'Bestätigen',
-    timeUp: 'Wenn die Zeit abläuft, zählen die Karten, die du markiert hast.',
+    timeUp: 'Wenn die Zeit abläuft, werden die markierten Karten gestrichen.',
     sent: 'Deine Wahl steht fest.',
     choosing: 'wählt',
     done: 'fertig',

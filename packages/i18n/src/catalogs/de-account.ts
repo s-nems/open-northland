@@ -27,8 +27,7 @@ export const deAccount = {
   createNow: 'Konto erstellen',
   haveAccount: 'Ich habe ein Konto',
   forgotten: 'Passwort vergessen?',
-  public:
-    'Alle können deinen Namen, deine Punkte und deine Ranglistenspiele mit Wiederholungen und Chat sehen.',
+  public: 'Alle können deinen Namen, deine Punkte und deine Ranglistenspiele mit Replays und Chat sehen.',
   terms: {
     title: 'Was du akzeptierst',
     play: 'Spiel fair und halte deinen Namen und den Chat anständig.',
@@ -127,7 +126,7 @@ export const deAccount = {
     title: 'Dein Konto löschen?',
     goes: 'Dein Name, dein Passwort, deine E-Mail-Adresse und verbundene Dienste verschwinden für immer.',
     replays:
-      'Aus öffentlichen Wiederholungen verschwinden dein Name und deine Chatzeilen sofort. Aus den Aufzeichnungen, die wir zum Prüfen von Spielen aufbewahren, verschwinden sie nach 30 Tagen, bei einem strittigen Spiel nicht, bevor es entschieden ist. Aus unseren Sicherungskopien verschwinden sie später.',
+      'Aus öffentlichen Replays verschwinden dein Name und deine Chatzeilen sofort. Aus den Aufzeichnungen, die wir zum Prüfen von Spielen aufbewahren, verschwinden sie nach 30 Tagen, bei einem strittigen Spiel nicht, bevor es entschieden ist. Aus unseren Sicherungskopien verschwinden sie später.',
     stays: 'Deine Ranglistenspiele bleiben im Verlauf deiner Gegner, unter „Gelöschter Spieler“.',
     typeName: 'Gib zur Bestätigung deinen Namen ein: {name}',
     notYourName: 'Das ist nicht dein Name.',

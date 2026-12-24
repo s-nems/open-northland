@@ -56,7 +56,7 @@ const best = (placed: readonly Placed[]): string =>
 export const NOTICE_TEXTS: Readonly<Record<NoticeLanguage, NoticeTexts>> = {
   en: {
     waiting: ({ name, rating, relay, map }) =>
-      `${who(name)} (${rating}) waits for an opponent in a ranked game. Server: ${plain(relay)}, map: ${map === null ? 'random' : mapName(map)}.`,
+      `${who(name)} (${rating}) is waiting for an opponent in a ranked game. Server: ${plain(relay)}, map: ${map === null ? 'random' : mapName(map)}.`,
     started: (match, ratings) => `Ranked match: ${pair(match, ratings)}, map: ${mapName(match.map)}.`,
     settled: (match, winner, loser) =>
       `${who(winner.name)} wins: ${pair(match)}, map: ${mapName(match.map)}. ${moved(winner, 'place')}, ${moved(loser, 'place')}.`,

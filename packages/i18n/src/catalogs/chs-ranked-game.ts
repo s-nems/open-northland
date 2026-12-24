@@ -1,6 +1,6 @@
 export const chsRankedGame = {
   start: {
-    drawnMap: '抽中的地图',
+    drawnMap: '随机地图',
     versus: '对阵',
     points: '积分：{points}',
     defeat: '击败对手。',
@@ -29,7 +29,7 @@ export const chsRankedGame = {
     slow: '比赛变慢了。{time} 后你可以领取胜利或继续等待。',
     slowEarly: '比赛变慢了。若再持续 {time}，比赛将无结果结束。',
     claimTitle: '{nick} 没有及时回来',
-    claimAsk: '领取胜利或继续等待。{time} 后你将自动获胜。',
+    claimAsk: '领取胜利或继续等待。如果不作选择，{time} 后你将获胜。',
     kept: '你正在继续等待，可随时领取胜利。',
     takeWin: '领取胜利',
     keepWaiting: '继续等待',

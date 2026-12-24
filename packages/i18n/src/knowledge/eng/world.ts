@@ -836,8 +836,8 @@ export const WORLD: ArticleGroup = {
         { h: 'How to start' },
         {
           steps: [
-            'Open the multiplayer screen and sign in, or create an account. Ordinary games need none.',
-            'Create a room of the kind "Ranked", or join one from the list. Players on all official servers see these rooms and share one chat, so you can arrange a game there.',
+            'Open the multiplayer screen and sign in, or create an account. Regular games need none.',
+            'Create a room and choose the "Ranked" game type, or join a ranked room from the list. Players on all official servers see these rooms and share one chat, so you can arrange a game there.',
             'Mark your nation, one or several.',
             'Get ready. The match starts once both players are.',
           ],
@@ -846,10 +846,10 @@ export const WORLD: ArticleGroup = {
         { h: 'Map and nation' },
         {
           list: [
-            '"Random map": when you are both ready, each of you secretly strikes out maps you would rather not play, then one of the others is drawn. Nobody learns what the opponent struck out.',
+            '"Random map": when you are both ready, each of you secretly strikes out maps you would rather not play, then one of the rest is picked at random. Nobody learns what the opponent struck out.',
             "A chosen map: the room's creator picks it from the ranked maps, and nobody strikes anything out.",
-            'Nation: if you marked several, one of them is drawn. Your opponent sees it only when the match starts, and before that only that you have chosen.',
-            'Who starts where on the map is always drawn.',
+            'Nation: if you marked several, one of them is picked at random. Your opponent sees it only when the match starts, and before that only that you have chosen.',
+            'Who starts where on the map is always random.',
           ],
         },
         { h: 'What is fixed' },
@@ -930,7 +930,7 @@ export const WORLD: ArticleGroup = {
         {
           list: [
             'A match\'s page has the "Watch replay" button. A replay runs only on the version of the game the match was played on.',
-            'Next to it is "Report player", for cheating, an arranged result, insults or an offensive name. You have to sign in first.',
+            'Next to it is "Report player", for cheating, a fixed match, insults or an offensive name. You have to sign in first.',
             'The operator can cancel an unfair match and take back its points.',
             "If the two players' games drift apart, the server checks the result from the recording, and the points follow later.",
           ],

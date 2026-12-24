@@ -55,7 +55,7 @@ export const enRanking = {
     nobody: 'Nobody has played yet',
     nobodyHint: 'The first finished match opens the table.',
     nobodyHere: 'Nobody from this region has played in this season.',
-    notFound: 'No player with “{text}” in the name',
+    notFound: 'No player has “{text}” in their name',
     clear: 'Clear the search',
     noMatches: 'No matches yet',
   },
@@ -137,7 +137,7 @@ export const enRanking = {
     reason: 'What happened',
     reasons: {
       cheating: 'Cheating',
-      arranged: 'Arranged result',
+      arranged: 'Fixed match',
       abuse: 'Insults in the chat',
       name: 'Offensive name',
       other: 'Something else',

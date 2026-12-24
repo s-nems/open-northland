@@ -819,7 +819,7 @@ export const WORLD: ArticleGroup = {
         {
           steps: [
             'Wejdź do gry wieloosobowej i zaloguj się albo załóż konto. Zwykłe gry działają bez konta.',
-            'Utwórz pokój rodzaju "Rankingowa" albo dołącz do takiego z listy. Te pokoje widać na wszystkich oficjalnych serwerach, a czat jest wspólny, więc możesz się na nim umówić na grę.',
+            'Utwórz pokój i wybierz rodzaj gry "Rankingowa" albo dołącz do takiego pokoju z listy. Te pokoje widać na wszystkich oficjalnych serwerach, a czat jest wspólny, więc możesz się na nim umówić na grę.',
             'Zaznacz nację, jedną albo kilka.',
             'Zgłoś gotowość. Mecz ruszy, gdy zrobią to obaj gracze.',
           ],
@@ -903,18 +903,18 @@ export const WORLD: ArticleGroup = {
         },
         { h: 'Co widzą inni' },
         {
-          p: 'Nazwę konta, punkty, miejsca i mecze rankingowe widzi każdy. Publiczne są też replaye, razem z czatem pokoju i czatem z gry. Nikt nie widzi, które mapy skreślasz.',
+          p: 'Nazwę konta, punkty, miejsca i mecze rankingowe widzi każdy. Publiczne są też powtórki, razem z czatem z pokoju i z gry. Nikt nie widzi, które mapy skreślasz.',
         },
         {
-          p: 'Jeśli usuniesz konto, twoje mecze zostaną z podpisem "Usunięty gracz", a twoje wypowiedzi znikną z publicznych replayów.',
+          p: 'Jeśli usuniesz konto, twoje mecze zostaną z podpisem "Usunięty gracz", a twoje wypowiedzi znikną z publicznych powtórek.',
         },
-        { h: 'Replaye i zgłoszenia' },
+        { h: 'Powtórki i zgłoszenia' },
         {
           list: [
-            'Na stronie meczu jest przycisk "Obejrzyj replay". Replay działa tylko w tej wersji gry, w której rozegrano mecz.',
+            'Na stronie meczu jest przycisk "Obejrzyj powtórkę". Powtórka działa tylko w tej wersji gry, w której rozegrano mecz.',
             'Obok jest "Zgłoś gracza": za oszukiwanie, ustawiony wynik, obelgi albo obraźliwą nazwę. Trzeba się najpierw zalogować.',
             'Administrator może unieważnić nieuczciwy mecz i cofnąć jego punkty.',
-            'Jeśli gry obu graczy się rozejdą, serwer sprawdza wynik z nagrania, a punkty dochodzą później.',
+            'Jeśli gry obu graczy się rozejdą, serwer sprawdza wynik na podstawie nagrania, a punkty dochodzą później.',
           ],
         },
       ],

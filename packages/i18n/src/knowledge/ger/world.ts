@@ -858,7 +858,7 @@ export const WORLD: ArticleGroup = {
         {
           steps: [
             'Öffne den Mehrspielerbereich und melde dich an oder erstelle ein Konto. Normale Spiele gehen auch ohne.',
-            'Erstelle einen Raum der Art „Rangliste“ oder tritt einem aus der Liste bei. Spieler auf allen offiziellen Servern sehen diese Räume und haben einen gemeinsamen Chat, in dem ihr euch verabreden könnt.',
+            'Erstelle einen Raum und wähle den Spieltyp „Rangliste“, oder tritt einem Ranglistenraum aus der Liste bei. Spieler auf allen offiziellen Servern sehen diese Räume und haben einen gemeinsamen Chat, in dem ihr euch verabreden könnt.',
             'Markiere deine Nation, eine oder mehrere.',
             'Melde dich bereit. Die Partie beginnt, sobald es beide Spieler sind.',
           ],
