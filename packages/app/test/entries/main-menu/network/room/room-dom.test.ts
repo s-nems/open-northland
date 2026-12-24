@@ -150,7 +150,11 @@ describe('multiplayer entry', () => {
     // The host observes alone and passes every check, so only the change holds the start.
     button(copy.start).click();
     expect(client.start).not.toHaveBeenCalled();
+    // The seats go with the map, so nobody is moved about on them.
+    const take = button(copy.takeSeat);
+    expect(take.disabled).toBe(true);
     room.showMapChange(false);
+    expect(take.disabled).toBe(false);
     expect(change.disabled).toBe(false);
     button(copy.start).click();
     expect(client.start).toHaveBeenCalledOnce();

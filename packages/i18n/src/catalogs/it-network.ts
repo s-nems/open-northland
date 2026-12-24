@@ -68,6 +68,7 @@ export const itNetwork = {
   preparing: 'Controllo dei file di gioco…',
   failed: "Impossibile completare l'azione: {reason}",
   mapNotChanged: 'La mappa non è stata cambiata: {reason}',
+  mapTooSlow: 'la preparazione è durata troppo',
   invalidServer: 'Inserisci un indirizzo del server ws:// o wss://.',
   invalidNick: 'Inserisci un nickname da 1 a {max} caratteri stampabili.',
   left: 'Hai lasciato la stanza.',

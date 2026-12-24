@@ -64,6 +64,7 @@ export const enNetwork = {
   preparing: 'Checking game files…',
   failed: 'Could not complete the action: {reason}',
   mapNotChanged: 'The map was not changed: {reason}',
+  mapTooSlow: 'it took too long to prepare',
   invalidServer: 'Enter a ws:// or wss:// server address.',
   invalidNick: 'Enter a nickname of 1 to {max} printable characters.',
   left: 'You left the room.',

@@ -65,6 +65,7 @@ export const plNetwork = {
   preparing: 'Sprawdzanie plików gry…',
   failed: 'Nie udało się wykonać działania: {reason}',
   mapNotChanged: 'Nie zmieniono mapy: {reason}',
+  mapTooSlow: 'przygotowanie trwało za długo',
   invalidServer: 'Podaj adres serwera ws:// lub wss://.',
   invalidNick: 'Podaj pseudonim o długości od 1 do {max} drukowalnych znaków.',
   left: 'Opuszczono pokój.',

@@ -64,6 +64,7 @@ export const chtNetwork = {
   preparing: '正在檢查遊戲檔案…',
   failed: '無法完成此操作：{reason}',
   mapNotChanged: '地圖未更換：{reason}',
+  mapTooSlow: '準備時間過長',
   invalidServer: '請輸入 ws:// 或 wss:// 開頭的伺服器位址。',
   invalidNick: '請輸入 1 到 {max} 個可列印字元的暱稱。',
   left: '你已離開房間。',

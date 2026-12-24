@@ -37,8 +37,14 @@ export function announcedMapVersion(meta: Pick<MetaDocument, 'identity'> | null)
   }
 }
 
-/** A room's world as the player reads it: the map's or scene's title in the menu's language, else its
- *  id. A map no list names, fetched for the room alone, is named by its own files. */
+/** A map's id as a name, for a map whose title is not here yet: `bogata_kotlina` reads "Bogata Kotlina". */
+export function nameFromMapId(id: string): string {
+  const words = id.split(/[\s_-]+/).filter((word) => word !== '');
+  return words.map((word) => `${word.slice(0, 1).toLocaleUpperCase()}${word.slice(1)}`).join(' ') || id;
+}
+
+/** A room's world as the player reads it: the map's or scene's title in the menu's language. A map no list
+ *  names, fetched for the room alone, is named by its own files, and until they come by its id. */
 export function worldTitle(
   world: SessionWorld,
   mapNames: ReadonlyMap<string, MapText | undefined>,
@@ -46,7 +52,7 @@ export function worldTitle(
 ): string {
   if (world.kind === 'scene') return sceneCopy(world.sceneId)?.title ?? world.sceneId;
   const own = fetched?.mapId === world.mapId ? readVerifiedMapDocuments(fetched).meta?.title : undefined;
-  return localizedMapText(mapNames.get(world.mapId) ?? own, currentLocale()) ?? world.mapId;
+  return localizedMapText(mapNames.get(world.mapId) ?? own, currentLocale()) ?? nameFromMapId(world.mapId);
 }
 
 type Refusal = Pick<Extract<ServerMessage, { kind: 'rejected' }>, 'of' | 'reason'>;

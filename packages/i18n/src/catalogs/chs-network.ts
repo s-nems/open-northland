@@ -64,6 +64,7 @@ export const chsNetwork = {
   preparing: '正在检查游戏文件…',
   failed: '操作未能完成：{reason}',
   mapNotChanged: '地图未更换：{reason}',
+  mapTooSlow: '准备时间过长',
   invalidServer: '请输入 ws:// 或 wss:// 开头的服务器地址。',
   invalidNick: '请输入 1 到 {max} 个可打印字符的昵称。',
   left: '你已离开房间。',

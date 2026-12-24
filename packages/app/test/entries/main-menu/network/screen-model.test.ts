@@ -16,11 +16,11 @@ describe('announcedMapVersion', () => {
 });
 
 describe('worldTitle', () => {
-  it('names a map fetched for the room by its own files, and any other unlisted one by its id', () => {
+  it('names a map fetched for the room by its own files, and any other unlisted one readably by its id', () => {
     const terrain = JSON.parse(JSON.stringify(encodeTerrain(decodedTerrain(8, 8))));
     const meta = metaDocument('forest', { title: { eng: 'The Forest' } });
     const fetched = verifyMapDocuments('forest', terrain, null, { texts: null, briefing: null, meta });
     expect(worldTitle({ kind: 'map', mapId: 'forest' }, new Map(), fetched)).toBe('The Forest');
-    expect(worldTitle({ kind: 'map', mapId: 'meadow' }, new Map(), fetched)).toBe('meadow');
+    expect(worldTitle({ kind: 'map', mapId: 'bogata_kotlina' }, new Map(), fetched)).toBe('Bogata Kotlina');
   });
 });

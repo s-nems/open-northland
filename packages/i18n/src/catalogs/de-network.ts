@@ -68,6 +68,7 @@ export const deNetwork = {
   preparing: 'Spieldateien werden geprüft…',
   failed: 'Aktion konnte nicht abgeschlossen werden: {reason}',
   mapNotChanged: 'Die Karte wurde nicht gewechselt: {reason}',
+  mapTooSlow: 'ihre Vorbereitung hat zu lange gedauert',
   invalidServer: 'Gib eine Serveradresse mit ws:// oder wss:// ein.',
   invalidNick: 'Gib einen Spitznamen mit 1 bis {max} druckbaren Zeichen ein.',
   left: 'Du hast den Raum verlassen.',

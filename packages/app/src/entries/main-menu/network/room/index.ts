@@ -140,7 +140,8 @@ export function mountNetworkRoom(deps: NetworkRoomDeps) {
       const mapTitle = roomMapTitle(deps.worldTitle(room.settings.world), room.settings.mapVersion);
       identity.textContent = `${copy.title} · ${room.id} · ${mapTitle} · ${client.nick}`;
       linkLine.hidden = connected;
-      seats.update(room, connected);
+      // Whatever is changed on the map's seats now would be gone with them.
+      seats.update(room, connected && !changingMap);
       settings.update(room, permissions.creator);
       mapCard.update(room, permissions.interactive, changingMap);
       const map = deps.mapPreview?.(room.settings.world) ?? null;
@@ -150,7 +151,7 @@ export function mountNetworkRoom(deps: NetworkRoomDeps) {
         if (map === null) preview.hide();
         else preview.show(roomMapItem(map, room.settings.mapVersion));
       }
-      observers.update(room, connected);
+      observers.update(room, connected && !changingMap);
       issues.replaceChildren(
         ...permissions.issues.map((issue) => node('p', '', compatibilityIssueText(issue))),
       );
@@ -165,7 +166,7 @@ export function mountNetworkRoom(deps: NetworkRoomDeps) {
         permissions.self?.seat == null
           ? messages().mainMenu.lobby.observerTaken
           : formatMessage(copy.yourSeat, { seat: permissions.self.seat + 1 });
-      release.disabled = !permissions.interactive || permissions.self?.seat == null;
+      release.disabled = !permissions.interactive || changingMap || permissions.self?.seat == null;
       ready.hidden = rejoinable || permissions.self?.seat == null;
       ready.disabled = !permissions.canReady;
       ready.textContent = permissions.ready ? copy.withdrawReady : copy.becomeReady;

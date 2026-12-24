@@ -68,6 +68,7 @@ export const ruNetwork = {
   preparing: 'Проверка файлов игры…',
   failed: 'Не удалось выполнить действие: {reason}',
   mapNotChanged: 'Карта осталась прежней: {reason}',
+  mapTooSlow: 'подготовка заняла слишком много времени',
   invalidServer: 'Введите адрес сервера с ws:// или wss://.',
   invalidNick: 'Введите псевдоним длиной от 1 до {max} печатных символов.',
   left: 'Вы покинули комнату.',

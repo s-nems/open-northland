@@ -1,8 +1,13 @@
+import { messages } from '@open-northland/i18n';
 import type { SessionRules } from '@open-northland/lockstep';
 import type { RoomSeatSetup, RoomSettings, RoomView } from '@open-northland/net-protocol';
 import { initialLobbyOptions, lobbyRules } from '../lobby/model.js';
 import { type PreparedRoomGame, prepareRoomGame, type RoomGame } from './creation.js';
 import { seatCivilization } from './room/model.js';
+
+/** How long the files of the new map may take to read and check. A design value: seconds are usual, and past
+ *  it the host would rather play the map it has. */
+export const MAP_PREPARATION_LIMIT_MS = 60_000;
 
 interface MapChangeOptions {
   readonly params: URLSearchParams;
@@ -35,6 +40,11 @@ export function roomMapChange(options: MapChangeOptions) {
     const mine = { from: before.mapRevision };
     change = mine;
     options.onBusy(true);
+    const limit = setTimeout(() => {
+      if (change !== mine) return;
+      end();
+      options.onFailed(new Error(messages().network.mapTooSlow));
+    }, MAP_PREPARATION_LIMIT_MS);
     try {
       const prepared = await prepareRoomGame(game, options.params);
       if (change !== mine) return;
@@ -56,6 +66,8 @@ export function roomMapChange(options: MapChangeOptions) {
       if (change !== mine) return;
       end();
       options.onFailed(error);
+    } finally {
+      clearTimeout(limit);
     }
   }
   return {

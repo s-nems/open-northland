@@ -1,8 +1,12 @@
+import { messages } from '@open-northland/i18n';
 import { NO_RULE_OVERRIDES, type SessionRules } from '@open-northland/lockstep';
 import type { RoomSeatSetup, RoomSeatView, RoomSettings, RoomView } from '@open-northland/net-protocol';
 import { afterEach, expect, it, vi } from 'vitest';
 import * as creation from '../../../../src/entries/main-menu/network/creation.js';
-import { roomMapChange } from '../../../../src/entries/main-menu/network/map-change.js';
+import {
+  MAP_PREPARATION_LIMIT_MS,
+  roomMapChange,
+} from '../../../../src/entries/main-menu/network/map-change.js';
 
 const VIKING = 1;
 const EGYPTIAN = 4;
@@ -55,6 +59,7 @@ const resumed = (view: RoomView): RoomView => ({
 });
 
 afterEach(() => {
+  vi.useRealTimers();
   vi.restoreAllMocks();
 });
 
@@ -156,4 +161,24 @@ it('leaves the room its map when the new one does not load, or loads after the r
   }
   expect(h.send).not.toHaveBeenCalled();
   expect(h.onFailed).toHaveBeenCalledOnce();
+});
+
+it('gives a map that takes too long up, says so, and ignores it when it comes after all', async () => {
+  vi.useFakeTimers();
+  const h = host();
+  const prepared = await creation.prepareRoomGame({ kind: 'map', mapId: 'valley' }, new URLSearchParams());
+  let arrive: (game: typeof prepared) => void = () => undefined;
+  h.prepare.mockImplementationOnce(
+    () =>
+      new Promise((resolve) => {
+        arrive = resolve;
+      }),
+  );
+  const slow = h.change.to({ kind: 'map', mapId: 'valley' });
+  vi.advanceTimersByTime(MAP_PREPARATION_LIMIT_MS);
+  expect(h.onBusy).toHaveBeenLastCalledWith(false);
+  expect(h.onFailed).toHaveBeenCalledExactlyOnceWith(new Error(messages().network.mapTooSlow));
+  arrive(prepared);
+  await slow;
+  expect(h.send).not.toHaveBeenCalled();
 });
