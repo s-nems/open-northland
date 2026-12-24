@@ -47,8 +47,9 @@ export class SessionCookie {
     ].join('; ');
   }
 
-  /** The prefixes make browsers refuse the cookie from any other host or a plain connection, so no other
-   *  site of the domain can plant a session here. A loopback server has no TLS to satisfy them with. */
+  /** `__Host-` makes browsers refuse the cookie from any other host, so no neighbour of the domain can
+   *  plant a session here; sharing it below a domain gives that up. Both prefixes need TLS, which a
+   *  loopback server has not. */
   private nameFor(request: IncomingMessage): string {
     if (this.isLoopback(request)) return NAME;
     return this.options.domain === null ? `__Host-${NAME}` : `__Secure-${NAME}`;

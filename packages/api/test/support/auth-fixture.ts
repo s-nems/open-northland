@@ -28,6 +28,8 @@ export interface AuthServer {
   call(method: string, path: string, body?: unknown, headers?: Record<string, string>): Promise<Answer>;
   /** Registers an account over the `token` transport. */
   register(name: string): Promise<{ id: string; token: string; recoveryCode: string }>;
+  /** Stops the server alone, as a deployment does first. */
+  stop(): Promise<void>;
   close(): Promise<void>;
 }
 
@@ -49,6 +51,7 @@ export async function startAuthServer(options: Partial<AuthOptions> = {}): Promi
     routes: auth.routes,
     origins: [GAME],
     trustForwardedFor: options.trustForwardedFor ?? true,
+    steadyNow: () => steady,
   });
   const server = await startApiServer({
     port: 0,
@@ -93,9 +96,9 @@ export async function startAuthServer(options: Partial<AuthOptions> = {}): Promi
       const { account, token = '', recoveryCode } = NewCodeAnswer.parse(body);
       return { id: account.id, token, recoveryCode };
     },
+    stop: () => server.close(),
     close: async () => {
-      await server.close();
-      await routes.idle();
+      await server.close().catch(() => undefined);
       database.close();
     },
   };

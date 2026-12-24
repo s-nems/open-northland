@@ -3,47 +3,52 @@
 const LOOKALIKES: Readonly<Record<string, string>> = {
   a: 'аα',
   ae: 'æӕ',
-  b: 'вьъβ',
+  b: 'вьъҍβ',
   bl: 'ы',
   c: 'сҫς',
-  d: 'đðԁ',
+  d: 'đð',
   e: 'əеәєҽε',
-  f: 'ғ',
+  f: 'ғք',
   g: 'ց',
-  h: 'ħнңһђћհη',
-  j: 'јϳյ',
-  k: 'ĸкқҝκ',
-  l: 'i1łіӏι丨',
+  h: 'ħнңҥӈӊһђћհη',
+  j: 'јյ',
+  k: 'ĸкқҝҟҡӄκ',
+  l: 'i1łіӏιլւ丨',
   lo: 'ю',
-  m: 'мμ',
-  n: 'ŋпոν',
-  o: '0øоөѳοօ',
+  m: 'мӎμ',
+  n: 'ŋпոռν',
+  o: '0øоөοօჿ',
   oe: 'œ',
-  p: 'þрρ',
-  q: 'ԛզ',
+  p: 'þрҏρ',
+  q: 'գզ',
   r: 'гґ',
-  s: 'ѕ',
-  t: 'ŧтτ',
+  s: 'ѕտ',
+  t: 'ŧтҭτ丅',
   u: 'ս',
-  v: 'ѵ',
-  w: 'ԝω',
-  x: 'хҳχ',
-  y: 'уүұγυ',
+  w: 'աω',
+  x: 'хҳӽӿχ',
+  y: 'уүұγυ丫',
   z: 'ζ',
-  '3': 'зҙ',
+  '3': 'зҙӡ',
   '6': 'б',
-  // The same letter of two keyboards.
+  // One Arabic letter as different keyboards and languages write it.
   ي: 'ىی',
-  ك: 'ک',
-  // Katakana drawn like Chinese characters, and Hiragana's own twin.
+  ك: 'کڪ',
+  ه: 'ہھە',
+  // Katakana and Chinese characters drawn like another one, and Hiragana's own twin.
   一: 'ー',
   二: 'ニ',
   八: 'ハ',
+  匕: 'ヒ',
+  厶: 'ム',
   力: 'カ',
   卜: 'ト',
   口: 'ロ囗',
+  土: '士',
   夕: 'タ',
   工: 'エ',
+  日: '曰',
+  末: '未',
   へ: 'ヘ',
 };
 const STANDS_FOR: ReadonlyMap<string, string> = new Map(
@@ -51,8 +56,16 @@ const STANDS_FOR: ReadonlyMap<string, string> = new Map(
     [...letters].map((letter) => [letter, stands] as const),
   ),
 );
+/** Letters two characters draw together. */
+const PAIRS = [
+  ['rn', 'm'],
+  ['vv', 'w'],
+  ['เเ', 'แ'],
+  ['ເເ', 'ແ'],
+] as const;
 /** Accents on Latin, Greek and Cyrillic letters: easy to miss, so they do not tell two names apart. */
 const ACCENTS = /[\u0300-\u036f]/g;
+const SEPARATOR = /[ _-]/;
 const SEPARATORS = /[ _-]/g;
 
 /**
@@ -65,24 +78,19 @@ export function accountNameKey(name: string): string {
   // Upper case unites `ß` with `ss` and dotless `ı` with `i`; the capital `ẞ` first needs its lower case.
   const folded = letters.toLowerCase().toUpperCase().toLowerCase();
   const plain = [...folded].map((letter) => STANDS_FOR.get(letter) ?? letter);
-  return plain.join('').normalize('NFKC').replaceAll('rn', 'm').replaceAll('vv', 'w');
+  return PAIRS.reduce(
+    (key, [pair, letter]) => key.replaceAll(pair, letter),
+    plain.join('').normalize('NFKC'),
+  );
 }
 
-/** Names that stand for the game or the people who run it, or for nobody. */
+/** Names that stand for the people who run the game, for a computer player or for nobody. */
 const RESERVED_NAMES = [
-  'admin',
-  'administrator',
   'bot',
   'computer',
-  'deleted',
-  'deleted player',
   'guest',
   'host',
   'mod',
-  'moderator',
-  'northland',
-  'northlander',
-  'null',
   'official',
   'operator',
   'player',
@@ -90,25 +98,45 @@ const RESERVED_NAMES = [
   'staff',
   'support',
   'system',
-  'undefined',
   'unknown',
-  'usunięty gracz',
-  'админ',
-  'администратор',
-  'модератор',
   'система',
-  '官方',
-  '管理员',
-  '管理員',
   '系统',
   '系統',
+  // How the game shows a deleted account.
+  'deleted',
+  'deleted player',
+  'usunięty gracz',
+  'gelöschter Spieler',
+  'удалённый игрок',
+  'giocatore eliminato',
+  '已删除的玩家',
+  '已刪除的玩家',
 ];
+/** Words no name may hold, on their own or with a number behind. */
+const RESERVED_WORDS = ['admin', 'northland', 'northlander', 'админ'];
 /** Refused anywhere in a name: longer words that no other name holds by chance. */
-const RESERVED_PARTS = ['open northland', 'administrator', 'moderator', '管理员', '管理員', '官方'];
+const RESERVED_PARTS = [
+  'open northland',
+  'administrator',
+  'moderator',
+  'администратор',
+  'модератор',
+  '管理员',
+  '管理員',
+  '官方',
+];
+const NUMBER_BEHIND = /\d+$/;
 
-const RESERVED_KEYS: ReadonlySet<string> = new Set(RESERVED_NAMES.map(accountNameKey));
-const RESERVED_KEY_PARTS: readonly string[] = RESERVED_PARTS.map(accountNameKey);
+const NAME_KEYS: ReadonlySet<string> = new Set([...RESERVED_NAMES, ...RESERVED_WORDS].map(accountNameKey));
+const WORD_KEYS: ReadonlySet<string> = new Set(RESERVED_WORDS.map(accountNameKey));
+const PART_KEYS: readonly string[] = RESERVED_PARTS.map(accountNameKey);
 
-export function isReservedKey(key: string): boolean {
-  return RESERVED_KEYS.has(key) || RESERVED_KEY_PARTS.some((part) => key.includes(part));
+/** Whether a name `checkAccountName` passed would speak for the game, in any spelling. */
+export function isReservedName(name: string): boolean {
+  const key = accountNameKey(name);
+  return (
+    NAME_KEYS.has(key) ||
+    PART_KEYS.some((part) => key.includes(part)) ||
+    name.split(SEPARATOR).some((word) => WORD_KEYS.has(accountNameKey(word.replace(NUMBER_BEHIND, ''))))
+  );
 }

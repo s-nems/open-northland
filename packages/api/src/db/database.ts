@@ -58,6 +58,12 @@ export class Database {
     }
   }
 
+  /** Moves every commit into the database file and empties the log, so what a deletion overwrote is gone
+   *  from both. A reader in another process puts it off to the next one. */
+  checkpoint(): void {
+    this.db.exec('PRAGMA wal_checkpoint(TRUNCATE)');
+  }
+
   close(): void {
     this.statements.clear();
     this.db.close();
@@ -88,7 +94,7 @@ export function openDatabase(path: string, migrations?: readonly Migration[]): O
     db.exec('PRAGMA journal_mode = WAL');
     // An answered write survives a power cut; NORMAL could lose the last ones.
     db.exec('PRAGMA synchronous = FULL');
-    // Deleted accounts are overwritten in the file, not only unlinked.
+    // Deleted rows are overwritten, not only unlinked; `checkpoint` brings that to the file.
     db.exec('PRAGMA secure_delete = ON');
     const migrated = migrate(db, migrations);
     return { database: new Database(db), migrated };

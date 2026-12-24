@@ -40,13 +40,14 @@ export class SessionStore {
   /** Starts a session under a new token and returns the token, which is not kept. */
   start(accountId: string, transport: SessionTransport): string {
     const token = newToken();
+    const id = newId();
     const now = this.now();
     this.database.transaction(() => {
       this.database.run('DELETE FROM sessions WHERE last_seen_at <= ?', now - SESSION_LIFETIME_MS);
       this.database.run(
         `INSERT INTO sessions (id, token_hash, account_id, transport, created_at, last_seen_at)
          VALUES (?, ?, ?, ?, ?, ?)`,
-        newId(),
+        id,
         tokenHash(token),
         accountId,
         transport,
@@ -54,11 +55,13 @@ export class SessionStore {
         now,
       );
       this.database.run(
+        // The new one stays whatever the times say, for a clock that went back.
         `DELETE FROM sessions WHERE account_id = ? AND id NOT IN (
-           SELECT id FROM sessions WHERE account_id = ? ORDER BY last_seen_at DESC, created_at DESC LIMIT ?
+           SELECT id FROM sessions WHERE account_id = ? ORDER BY id = ? DESC, last_seen_at DESC LIMIT ?
          )`,
         accountId,
         accountId,
+        id,
         MAX_SESSIONS,
       );
     });

@@ -1,4 +1,5 @@
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
+import { setTimeout } from 'node:timers/promises';
 import { CATALOG_GAME_VERSION_HEADER, CATALOG_MAP_FORMAT_HEADER, CATALOG_MAP_ID } from '@open-northland/data';
 import type { CatalogSnapshot } from './catalog/snapshot.js';
 import { bytesBody, jsonBody } from './catalog/snapshot.js';
@@ -30,6 +31,8 @@ const HEADERS_TIMEOUT_MS = 5000;
 /** How often Node enforces the two timeouts above; its 30-second default lets a slow body hold a
  *  report upload slot for that long. */
 const TIMEOUT_CHECK_INTERVAL_MS = 1000;
+/** How long a stop waits for answers under way: a queue of password hashes takes about two seconds. */
+const STOP_GRACE_MS = 4000;
 const OK = 200;
 const NO_CONTENT = 204;
 /** How long a browser may reuse a `/v1` preflight answer. */
@@ -74,7 +77,7 @@ export interface ApiServerOptions {
   /** Serves `/v1/online`; without it that path answers like an unknown `/v1` route. */
   readonly online?: Pick<OnlineCount, 'current'>;
   /** Serves the paths it owns, such as `/v1/auth/*`; without it they answer like unknown ones. */
-  readonly routes?: Pick<JsonRoutes, 'owns' | 'serve'>;
+  readonly routes?: Pick<JsonRoutes, 'owns' | 'serve' | 'idle'>;
   readonly log?: Log;
   readonly now?: () => Date;
 }
@@ -284,11 +287,19 @@ export function startApiServer(options: ApiServerOptions): Promise<ApiServer> {
           snapshot = next;
         },
         health,
-        close: () =>
-          new Promise<void>((done, fail) => {
+        close: async () => {
+          const closed = new Promise<void>((done, fail) => {
             server.close((error) => (error === undefined ? done() : fail(error)));
-            server.closeAllConnections();
-          }),
+          });
+          const grace = new AbortController();
+          await Promise.race([
+            options.routes?.idle(),
+            setTimeout(STOP_GRACE_MS, undefined, { signal: grace.signal, ref: false }).catch(() => undefined),
+          ]);
+          grace.abort();
+          server.closeAllConnections();
+          await closed;
+        },
       });
     });
   });

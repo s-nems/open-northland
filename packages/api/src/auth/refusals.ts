@@ -1,5 +1,5 @@
 import type { AccountError } from '@open-northland/data';
-import { REQUEST_ERROR_STATUS, RefusedError } from '../http/json-routes.js';
+import { REQUEST_ERROR_STATUS, RefusedError } from '../http/refusal.js';
 import { passwordProblem } from './passwords.js';
 
 const ERROR_STATUS: Readonly<Record<AccountError['error'], number>> = {

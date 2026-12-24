@@ -25,7 +25,6 @@ export function signInRoutes(auth: Auth): readonly JsonRoute[] {
     }),
 
     bodyRoute('POST', /^\/v1\/auth\/register$/, RegisterRequest, async ({ request, body, address }) => {
-      auth.limits.request(address);
       const name = auth.allowedName(body.name);
       refuseBadPassword(body.password, name);
       if (body.terms !== TERMS_VERSION) throw accountRefused({ error: 'termsRequired' });
@@ -52,40 +51,36 @@ export function signInRoutes(auth: Auth): readonly JsonRoute[] {
     }),
 
     bodyRoute('POST', /^\/v1\/auth\/login$/, LoginRequest, async ({ request, body, address }) => {
-      auth.limits.request(address);
       const checked = checkAccountName(body.name);
       const name = checked.ok ? checked.name : null;
       const giveBack = auth.limits.signIn(address, name);
       const account = name === null ? null : auth.accounts.byName(name);
       const right = await auth.verify(body.password, account?.passwordHash ?? null);
-      // Read again: the hash took a while and the password may have changed since.
-      const current = right && account !== null ? auth.accounts.byId(account.id) : null;
-      if (current === null || current.passwordHash !== account?.passwordHash) {
-        throw accountRefused({ error: 'wrongCredentials' });
-      }
+      if (!right || account === null) throw accountRefused({ error: 'wrongCredentials' });
       giveBack();
+      // The hash took a while and the password may have changed since.
+      const current = auth.accounts.byId(account.id);
+      if (current === null || current.passwordHash !== account.passwordHash) throw auth.changedMeanwhile();
       const signedIn = auth.signIn(request, current, body.transport);
       await auth.refreshHash(current, body.password);
       return { status: OK, body: signedIn.body, headers: signedIn.headers };
     }),
 
-    plainRoute('POST', /^\/v1\/auth\/logout$/, ({ request, address }) => {
-      auth.limits.request(address);
-      return { status: NO_CONTENT, headers: auth.signOut(request) };
-    }),
+    plainRoute('POST', /^\/v1\/auth\/logout$/, ({ request }) => ({
+      status: NO_CONTENT,
+      headers: auth.signOut(request),
+    })),
 
     bodyRoute('POST', /^\/v1\/auth\/recover$/, RecoverRequest, async ({ request, body, address }) => {
-      auth.limits.request(address);
       const checked = checkAccountName(body.name);
       const name = checked.ok ? checked.name : null;
+      auth.limits.recovery(address);
       refuseBadPassword(body.password, name ?? body.name);
-      const giveBack = auth.limits.signIn(address, name);
       const account = name === null ? null : auth.accounts.byName(name);
       const expected = account?.recoveryHash ?? randomBytes(RECOVERY_HASH_BYTES);
       if (!timingSafeEqual(recoveryHash(body.code), expected) || account === null) {
         throw accountRefused({ error: 'wrongRecoveryCode' });
       }
-      giveBack();
       const passwordHash = await auth.hash(body.password);
       const recoveryCode = newRecoveryCode();
       const signedIn = auth.database.transaction(() => {

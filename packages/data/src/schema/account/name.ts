@@ -1,5 +1,7 @@
 /** Characters of an account name, as code points after normalizing. */
 export const ACCOUNT_NAME_LENGTH = { min: 3, max: 20 } as const;
+/** Code units of a name as typed. Longer text is refused unread: normalizing it could take very long. */
+export const MAX_RAW_ACCOUNT_NAME = 100;
 
 /** Why a name cannot be an account name, whoever holds it. */
 export const ACCOUNT_NAME_PROBLEMS = [
@@ -20,19 +22,21 @@ const LATIN =
  *  mostly look like punctuation. */
 const EAST_ASIAN_MARKS = '々ー';
 const THAI_MARK = 'ๆ';
-/** East Asian names mix these scripts, and Latin letters, within one word. */
-const EAST_ASIAN = `\\p{Script=Han}\\p{Script=Hiragana}\\p{Script=Katakana}\\p{Script=Bopomofo}\\p{Script=Hangul}${EAST_ASIAN_MARKS}`;
+/** East Asian names mix these scripts, and Latin letters, within one word. Korean only in whole syllables:
+ *  its single letters are circles and strokes that pass for Latin ones. */
+const EAST_ASIAN = `\\p{Script=Han}\\p{Script=Hiragana}\\p{Script=Katakana}\\uac00-\\ud7a3${EAST_ASIAN_MARKS}`;
 /** What one word may be written in, beside digits: the scripts Unicode recommends for identifiers. */
 const WRITINGS = [
   `${LATIN}${EAST_ASIAN}`,
-  // Greek without the Coptic letters in its block, then Cyrillic without its archaic numeral marks.
-  '\\u0370-\\u03e1\\u03f0-\\u03ff\\u1f00-\\u1fff',
-  '\\u0400-\\u0482\\u048a-\\u052f',
+  // Greek and Cyrillic without the letters no living language writes.
+  '\\u0386-\\u03ce\\u1f00-\\u1fff',
+  '\\u0400-\\u045f\\u048a-\\u04ff',
   `\\p{Script=Thai}${THAI_MARK}`,
   ...[
     'Arabic',
     'Armenian',
     'Bengali',
+    'Bopomofo',
     'Devanagari',
     'Ethiopic',
     'Georgian',
@@ -65,8 +69,10 @@ const INVISIBLE = /\p{Default_Ignorable_Code_Point}/u;
 /** Marks that go on a letter of any script. Real words have them composed into the letter already. */
 const LOOSE_MARK = /\p{Script=Inherited}/u;
 const MARK_WITHOUT_LETTER = /(?:^|[^\p{L}\p{M}])\p{M}/u;
-/** More marks on one letter than any script writes. */
-const MARK_PILE = /\p{M}{4}/u;
+/** The same mark twice, or more marks on one letter than a syllable of these scripts carries. */
+const MARK_PILE = /(\p{M})\1|\p{M}{5}/u;
+/** Thai and Lao `am`: normalizing takes it apart and leaves a tone mark in the wrong place. */
+const NOT_AM = /[^\u0e33\u0eb3]+/g;
 
 export type AccountNameCheck =
   | { readonly ok: true; readonly name: string }
@@ -78,7 +84,9 @@ export type AccountNameCheck =
  * taken only the server knows.
  */
 export function checkAccountName(raw: string): AccountNameCheck {
-  const name = raw.normalize('NFKC').trim().replace(/ +/g, ' ');
+  if (raw.length > MAX_RAW_ACCOUNT_NAME) return { ok: false, problem: 'long' };
+  const composed = raw.replace(NOT_AM, (part) => part.normalize('NFKC'));
+  const name = composed.trim().replace(/ +/g, ' ');
   const length = [...name].length;
   if (length < ACCOUNT_NAME_LENGTH.min) return { ok: false, problem: 'short' };
   if (length > ACCOUNT_NAME_LENGTH.max) return { ok: false, problem: 'long' };

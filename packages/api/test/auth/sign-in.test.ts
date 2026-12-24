@@ -191,6 +191,49 @@ describe('signing in', () => {
     expect((await login(server, 'Snems', PASSWORD)).status).toBe(200);
   });
 
+  it('never calls a right password wrong because another sign-in just stored it anew', async () => {
+    const server = await start();
+    const old = await new PasswordHasher({ cost: { N: 8, r: 1, p: 1 } }).hash(PASSWORD);
+    server.auth.accounts.create({ name: 'Snems', terms: 1, passwordHash: old, recoveryHash: null });
+    const answers = await Promise.all(Array.from({ length: 6 }, () => login(server, 'Snems', PASSWORD)));
+    const statuses = new Set(answers.map(({ status }) => status));
+    expect(statuses.has(200)).toBe(true);
+    expect(statuses.has(401)).toBe(false);
+  });
+
+  it('refuses texts long enough to stall the server while they are normalized', async () => {
+    const server = await start();
+    const long = `a${'\u0301'.repeat(3000)}${'\u0316'.repeat(3000)}`;
+    const good = { name: 'Snems', password: PASSWORD, terms: 1, code: 'x' };
+    for (const field of ['name', 'password', 'code'] as const) {
+      const answer = await server.call('POST', '/v1/auth/recover', { ...good, [field]: long });
+      expect(answer, field).toMatchObject({ status: 400, body: { error: 'badRequest' } });
+    }
+  });
+
+  it('finishes the answers under way before it stops', async () => {
+    const server = await start();
+    const { recoveryCode } = await server.register('Snems');
+    let begun = (): void => undefined;
+    const hashing = new Promise<void>((resolve) => {
+      begun = resolve;
+    });
+    const { hash } = server.auth;
+    server.auth.hash = async (password) => {
+      begun();
+      await new Promise((resolve) => setTimeout(resolve, 20));
+      return hash.call(server.auth, password);
+    };
+    const recovering = server.call('POST', '/v1/auth/recover', {
+      name: 'Snems',
+      code: recoveryCode,
+      password: NEW_PASSWORD,
+    });
+    await hashing;
+    await server.stop();
+    expect(NewCodeAnswer.parse((await recovering).body).recoveryCode).not.toBe(recoveryCode);
+  });
+
   it('changes a recovery code for a new password once, ending every session', async () => {
     const server = await start();
     const { token, recoveryCode } = await server.register('Snems');
@@ -214,9 +257,9 @@ describe('signing in', () => {
     expect((await recover(recovered.recoveryCode)).status).toBe(200);
   });
 
-  it('slows down guessing by client, and by name whether or not the account exists', async () => {
+  it('slows down guessing, whether or not the name exists, without locking its owner out', async () => {
     const server = await start();
-    await server.register('Snems');
+    const { recoveryCode } = await server.register('Snems');
     /** Tries wrong passwords, each from `address(n)`, until refused; returns how many were let through. */
     const guess = async (name: string, address: (n: number) => string): Promise<number> => {
       for (let n = 0; ; n++) {
@@ -228,13 +271,19 @@ describe('signing in', () => {
         return n;
       }
     };
-    const oneClient = await guess('Snems', () => '203.0.113.1');
-    // The right password still works from elsewhere, and does not count.
-    const elsewhere = { 'x-forwarded-for': '203.0.113.2' };
-    for (let n = 0; n < 3; n++) expect((await login(server, 'Snems', PASSWORD, elsewhere)).status).toBe(200);
-    const everywhere = (n: number): string => `198.51.${100 + Math.floor(n / 200)}.${n % 200}`;
-    expect(await guess('Snems', everywhere)).toBe((await guess('Nobody', everywhere)) - oneClient);
-    server.pass(60 * 60_000);
-    expect((await login(server, 'Snems', PASSWORD)).status).toBe(200);
+    const strangers = (n: number): string => `198.51.100.${n % 20}`;
+    const guesses = await guess('Snems', strangers);
+    expect(guesses).toBeGreaterThan(100);
+    expect(await guess('Nobody', (n) => `198.51.101.${n % 20}`)).toBe(guesses);
+
+    const owner = { 'x-forwarded-for': '203.0.113.2' };
+    for (let n = 0; n < 5; n++) expect((await login(server, 'Snems', PASSWORD, owner)).status).toBe(200);
+    // One more client gets a few tries, not thirty.
+    expect(await guess('Snems', () => '203.0.113.3')).toBeLessThan(5);
+    const body = { name: 'Snems', code: recoveryCode, password: NEW_PASSWORD };
+    const recovered = await server.call('POST', '/v1/auth/recover', body, {
+      'x-forwarded-for': '203.0.113.3',
+    });
+    expect(recovered.status).toBe(200);
   });
 });

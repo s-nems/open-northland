@@ -1,6 +1,6 @@
 import { checkAccountName } from '@open-northland/data';
 import { describe, expect, it } from 'vitest';
-import { accountNameKey, isReservedKey } from '../../src/auth/name-key.js';
+import { accountNameKey, isReservedName } from '../../src/auth/name-key.js';
 
 describe('accountNameKey', () => {
   it('is one key for names that look alike', () => {
@@ -12,6 +12,8 @@ describe('accountNameKey', () => {
       ['Strauß', 'STRAUSS', 'Strauẞ'],
       ['Νίκος', 'ΝΙΚΟΣ', 'νικοσ'],
       ['ニロ力', '二口カ'],
+      ['丅om丫', 'Tomy'],
+      ['แดง', 'เเดง'],
     ];
     for (const names of alike) expect(new Set(names.map(accountNameKey)).size, names.join(' ')).toBe(1);
   });
@@ -48,14 +50,18 @@ describe('accountNameKey', () => {
       'Admin',
       'АДМИН',
       'Adm1n',
+      'admin_77',
+      'Game Admin',
       'Open_Northland',
-      'openNorthIand 2',
-      'The Moderator',
+      'openNorthIand2',
+      'Northland Team',
+      'TheModerator',
+      'Удаленный игрок',
       '系统',
     ];
-    for (const name of reserved) expect(isReservedKey(accountNameKey(name)), name).toBe(true);
-    for (const name of ['Badminton', 'Botanik', 'Modest']) {
-      expect(isReservedKey(accountNameKey(name)), name).toBe(false);
+    for (const name of reserved) expect(isReservedName(name), name).toBe(true);
+    for (const name of ['Badminton', 'Botanik', 'Modest', 'Nuli', 'Player77']) {
+      expect(isReservedName(name), name).toBe(false);
     }
   });
 });

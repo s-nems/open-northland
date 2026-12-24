@@ -59,6 +59,17 @@ describe('an account of somebody signed in', () => {
     expect([await login(PASSWORD), await signedIn(await login(NEW_PASSWORD))]).toEqual([null, true]);
   });
 
+  it('lets a session ended meanwhile change nothing', async () => {
+    const [own] = await sessions();
+    const { hash } = server.auth;
+    server.auth.hash = (password) => {
+      server.auth.sessions.end(id, own?.id ?? '');
+      return hash.call(server.auth, password);
+    };
+    expect((await post('password', { current: PASSWORD, password: NEW_PASSWORD })).status).toBe(401);
+    expect(await signedIn(await login(PASSWORD))).toBe(true);
+  });
+
   it('stops guessing the password with a stolen session', async () => {
     let tries = 0;
     let status = 403;
@@ -153,7 +164,8 @@ describe('an account of somebody signed in', () => {
     server.pass(180 * DAY);
     const late = await server.call('GET', '/v1/auth/me', undefined, web);
     expect(late.status).toBe(401);
-    expect(late.headers.get('set-cookie')).toContain('Max-Age=0');
+    // The browser may hold a newer cookie by the time this answer arrives.
+    expect(late.headers.get('set-cookie')).toBeNull();
   });
 
   it('ends the sessions unused longest once an account has very many', async () => {
@@ -163,6 +175,9 @@ describe('an account of somebody signed in', () => {
     }
     expect((await sessions((await login(PASSWORD)) ?? {})).length).toBeLessThan(25);
     expect(await signedIn(mine)).toBe(false);
+    // Under a clock set back the newest one looks oldest and still stays.
+    server.pass(-DAY);
+    expect(await signedIn(await login(PASSWORD))).toBe(true);
   });
 
   it('deletes everything but the id, for the password, and frees the name', async () => {

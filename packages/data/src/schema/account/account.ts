@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { MAX_RAW_ACCOUNT_NAME } from './name.js';
 
 /** What an account of the game's server looks like to its owner's game, and what the game sends to
  *  `/v1/auth/*`. Answers strip unknown keys, since the server deploys apart from the game. */
@@ -46,42 +47,47 @@ export const AuthFeatures = z.object({
 });
 export type AuthFeatures = z.infer<typeof AuthFeatures>;
 
+/** Bounds in code units on what is typed, well above any valid value: the server normalizes these texts,
+ *  which could take very long on longer ones. */
+const typedName = z.string().max(MAX_RAW_ACCOUNT_NAME);
+const typedPassword = z.string().max(4 * PASSWORD_LENGTH.max);
+const typedCode = z.string().max(100);
 const transport = z.enum(SESSION_TRANSPORTS).default('cookie');
 
 export const RegisterRequest = z.object({
-  name: z.string(),
-  password: z.string(),
+  name: typedName,
+  password: typedPassword,
   /** `AuthFeatures.terms` as the player saw and accepted it. */
   terms: z.number().int().optional(),
   transport,
 });
 export type RegisterRequest = z.input<typeof RegisterRequest>;
 
-export const LoginRequest = z.object({ name: z.string(), password: z.string(), transport });
+export const LoginRequest = z.object({ name: typedName, password: typedPassword, transport });
 export type LoginRequest = z.input<typeof LoginRequest>;
 
 export const RecoverRequest = z.object({
-  name: z.string(),
+  name: typedName,
   /** The recovery code, in any case and with or without its dashes. */
-  code: z.string(),
+  code: typedCode,
   /** The new password. */
-  password: z.string(),
+  password: typedPassword,
   transport,
 });
 export type RecoverRequest = z.input<typeof RecoverRequest>;
 
-export const RenameRequest = z.object({ name: z.string() });
+export const RenameRequest = z.object({ name: typedName });
 export type RenameRequest = z.input<typeof RenameRequest>;
 
 export const ChangePasswordRequest = z.object({
   /** The password until now; an account without one leaves it out and must have signed in just now. */
-  current: z.string().optional(),
-  password: z.string(),
+  current: typedPassword.optional(),
+  password: typedPassword,
 });
 export type ChangePasswordRequest = z.input<typeof ChangePasswordRequest>;
 
 /** Asks for the password again, for a new recovery code or to delete the account. */
-export const ConfirmRequest = z.object({ password: z.string().optional() });
+export const ConfirmRequest = z.object({ password: typedPassword.optional() });
 export type ConfirmRequest = z.input<typeof ConfirmRequest>;
 
 export const AccountAnswer = z.object({ account: Account });

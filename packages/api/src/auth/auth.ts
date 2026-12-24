@@ -1,13 +1,14 @@
 import type { IncomingMessage, OutgoingHttpHeaders } from 'node:http';
 import { checkAccountName, type SessionTransport, type SignedInAnswer } from '@open-northland/data';
 import type { Database } from '../db/database.js';
-import { type JsonRoute, refused } from '../http/json-routes.js';
+import type { JsonRoute } from '../http/json-routes.js';
+import { refused } from '../http/refusal.js';
 import type { Log } from '../log.js';
 import { accountRoutes } from './account-routes.js';
 import { type AccountRow, AccountStore } from './accounts.js';
 import { SessionCookie } from './cookies.js';
 import { AuthLimits } from './limits.js';
-import { accountNameKey, isReservedKey } from './name-key.js';
+import { isReservedName } from './name-key.js';
 import { HashingBusyError, PasswordHasher } from './passwords.js';
 import { accountRefused } from './refusals.js';
 import { SESSION_LIFETIME_MS, type Session, SessionStore } from './sessions.js';
@@ -78,7 +79,8 @@ export class Auth {
   /** Who the request comes from; refuses one from nobody. */
   requireSession(request: IncomingMessage): Session {
     const session = this.sessionOf(request);
-    if (session === null) throw refused({ error: 'signedOut' }, this.forget(request));
+    // The cookie stays: this may be a late answer to a page that has signed in again since.
+    if (session === null) throw refused({ error: 'signedOut' });
     return session;
   }
 
@@ -117,7 +119,7 @@ export class Auth {
   allowedName(raw: string): string {
     const checked = checkAccountName(raw);
     if (!checked.ok) throw accountRefused({ error: 'nameInvalid', reason: checked.problem });
-    if (isReservedKey(accountNameKey(checked.name))) throw accountRefused({ error: 'nameReserved' });
+    if (isReservedName(checked.name)) throw accountRefused({ error: 'nameReserved' });
     return checked.name;
   }
 
@@ -138,16 +140,17 @@ export class Auth {
       throw accountRefused({ error: 'wrongPassword' });
     }
     giveBack();
-    // The hash took a while: the password may have changed or the session ended since.
+    // The hash took a while: the session may have ended or the password changed since.
+    if (!this.sessions.has(account.id, session.id)) throw refused({ error: 'signedOut' });
     const current = this.accounts.byId(account.id);
-    if (
-      current === null ||
-      current.passwordHash !== account.passwordHash ||
-      !this.sessions.has(account.id, session.id)
-    ) {
-      throw refused({ error: 'signedOut' });
-    }
+    if (current === null || current.passwordHash !== account.passwordHash) throw this.changedMeanwhile();
     return current;
+  }
+
+  /** For a right password that is no longer the stored one, or is stored anew at another cost: a second try
+   *  tells which. */
+  changedMeanwhile(): Error {
+    return refused({ error: 'busy', retryAfterSeconds: 1 });
   }
 
   /** Whether the password is right; without a hash to compare with it takes as long and is not. */

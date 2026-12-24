@@ -290,12 +290,14 @@ filled in.
 - A sign-in names its `transport`. `cookie`, the default, sets an `HttpOnly`, `SameSite=Lax` cookie that
   scripts cannot read. `token` returns the token once in the answer, for the desktop app, which a site
   cookie does not reach; it comes back as `Authorization: Bearer <token>` and counts before a cookie.
-- The cookie is `Secure` and called `__Host-on_session`, or `__Secure-on_session` with
-  `API_COOKIE_DOMAIN`. A server asked by a loopback `Host` without a proxy in front sets a plain
+- The cookie is `Secure` and called `__Host-on_session`, which only this host can set. `API_COOKIE_DOMAIN`
+  is for a second host name of the server: it shares the cookie, as `__Secure-on_session`, with every host
+  below the domain, and any of them can then read or plant a session. A server asked by a loopback `Host` without a proxy in front sets a plain
   `on_session`, since it has no TLS. So a game page on `http://localhost:<port>` stays signed in only to a
   server on `http://localhost`, not on `127.0.0.1` or another site; use the `token` transport there.
 - A session ends 180 days after its last use, on sign-out, when its owner ends it from the list, and, all
   but the current one, when the password changes. An account keeps its 20 last used sessions.
+- A stop takes no new requests and waits up to 4 seconds for the answers under way.
 
 ### Account routes
 
@@ -334,10 +336,11 @@ work, and so do a wrong recovery code and an unknown name.
 
 - A name has 3 to 20 characters: letters of the scripts in everyday use, digits, `_`, `-` and single
   spaces. One word keeps to one alphabet, though Latin letters may stand among Chinese, Japanese and
-  Korean ones. Invisible characters, symbols and loose accents are refused.
+  Korean ones. Invisible characters, symbols, loose accents and single Korean letters are refused.
 - Two names count as the same when they look alike: case, accents, separators and similar letters
   (`l`, `I`, `1`; Latin and Cyrillic `a`; `rn` and `m`) do not tell them apart. Signing in finds an
-  account by any such spelling. Names of the game and its staff are reserved.
+  account by any such spelling. The game's name and words like `admin` are reserved, also as one word of a
+  longer name.
 - A name can change once in 30 days. The former names stay on record and are free for others.
 - A password has 8 to 256 characters and is neither one of the commonest nor the name. It is stored as
   scrypt with its cost, two hashes run at a time and 16 wait; past that the server answers `busy`.
@@ -348,13 +351,15 @@ work, and so do a wrong recovery code and an unknown name.
 ### Limits
 
 In memory, so a restart clears them. A spent limit gives single uses back evenly over its window. Clients
-are keyed as for [bug reports](#bug-reports), an IPv6 /56 at three times the amount.
+are keyed as for [bug reports](#bug-reports), an IPv6 /56 at three times the amount. Names are public, so
+guesses at one name cannot lock its owner out: each client keeps a few tries of its own, and recovery does
+not count toward the name.
 
 | What | Limit |
 | --- | --- |
-| Account requests of one client, `GET` apart | 200 in 10 minutes |
+| Everything one client sends but `GET`, counted before the body is read | 200 in 10 minutes |
 | Sign-ins and recoveries of one client | 30 in 15 minutes |
-| Failed sign-ins and recoveries for one name, from everywhere | 200 an hour |
+| Failed sign-ins to one name, from everywhere | 200 an hour, then 3 an hour per client |
 | Wrong passwords of somebody signed in | 10 in 15 minutes per account |
 | New accounts of one client | 10 an hour and 30 a day |
 
@@ -362,8 +367,8 @@ are keyed as for [bug reports](#bug-reports), an IPv6 /56 at three times the amo
 
 `<ON_API_DB_DIR>/api.sqlite`, with its `-wal` and `-shm` files beside it, holds what a player's account
 needs and nothing about the client: no address, no user agent. Deleting an account erases its name, former
-names, password, recovery code, logins and sessions, overwriting them in the file, and frees the name. The
-bare id stays for the matches that name it.
+names, password, recovery code, logins and sessions, overwrites them in the file before it answers, and
+frees the name. The bare id stays for the matches that name it.
 
 The server migrates the database at start, in one transaction. It refuses to start on a database a newer
 build migrated, so going back to an older image needs the database from before the upgrade. Copy a running

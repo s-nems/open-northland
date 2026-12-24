@@ -20,7 +20,11 @@ describe('the routes with credentials', () => {
         response.on('data', (chunk) => {
           text += chunk;
         });
-        response.on('end', () => resolve({ status: response.statusCode, body: text }));
+        response.on('end', () => {
+          resolve({ status: response.statusCode, body: text });
+          // One answered before its body was sent would keep a socket nobody listens to.
+          request.destroy();
+        });
       });
       request.on('error', reject);
       if (body === undefined) request.flushHeaders();
@@ -86,6 +90,16 @@ describe('the routes with credentials', () => {
       chunked: 413,
     });
     expect(answers.chunked.body).toBe('{"error":"bodyTooLarge"}');
+  });
+
+  it('counts every write of one client, malformed ones too, before it reads the body', async () => {
+    const send = async (address: string): Promise<number> =>
+      (await server.call('POST', LOGIN, {}, { 'x-forwarded-for': address })).status;
+    let allowed = 0;
+    while ((await send('203.0.113.1')) === 400) allowed += 1;
+    expect(allowed).toBeGreaterThan(100);
+    expect(await send('203.0.113.1')).toBe(429);
+    expect(await send('203.0.113.2')).toBe(400);
   });
 
   it('answers unknown paths and methods itself and leaves the public reads open to everybody', async () => {

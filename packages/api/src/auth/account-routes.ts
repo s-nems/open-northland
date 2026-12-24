@@ -6,7 +6,8 @@ import {
   RenameRequest,
   type SessionsAnswer,
 } from '@open-northland/data';
-import { bodyRoute, type JsonRoute, NO_CONTENT, OK, plainRoute, refused } from '../http/json-routes.js';
+import { bodyRoute, type JsonRoute, NO_CONTENT, OK, plainRoute } from '../http/json-routes.js';
+import { refused } from '../http/refusal.js';
 import type { Auth } from './auth.js';
 import { accountRefused, refuseBadPassword } from './refusals.js';
 import { newRecoveryCode, recoveryHash } from './secrets.js';
@@ -16,13 +17,12 @@ export function accountRoutes(auth: Auth): readonly JsonRoute[] {
   return [
     plainRoute('GET', /^\/v1\/auth\/me$/, ({ request }) => {
       const account = auth.accounts.byId(auth.requireSession(request).accountId);
-      if (account === null) throw refused({ error: 'signedOut' }, auth.forget(request));
+      if (account === null) throw refused({ error: 'signedOut' });
       const body: AccountAnswer = { account: auth.accounts.view(account) };
       return { status: OK, body, headers: auth.keepCookie(request) };
     }),
 
-    bodyRoute('POST', /^\/v1\/auth\/name$/, RenameRequest, ({ request, body, address }) => {
-      auth.limits.request(address);
+    bodyRoute('POST', /^\/v1\/auth\/name$/, RenameRequest, ({ request, body }) => {
       const session = auth.requireSession(request);
       const renamed = auth.accounts.rename(session.accountId, auth.allowedName(body.name));
       if (renamed.done) {
@@ -38,13 +38,14 @@ export function accountRoutes(auth: Auth): readonly JsonRoute[] {
         : refused({ error: 'signedOut' });
     }),
 
-    bodyRoute('POST', /^\/v1\/auth\/password$/, ChangePasswordRequest, async ({ request, body, address }) => {
-      auth.limits.request(address);
+    bodyRoute('POST', /^\/v1\/auth\/password$/, ChangePasswordRequest, async ({ request, body }) => {
       const session = auth.requireSession(request);
       refuseBadPassword(body.password, session.name);
       const account = await auth.confirmed(session, body.current);
       const passwordHash = await auth.hash(body.password);
       const changed = auth.database.transaction(() => {
+        // The session may have ended, or another change come first, while the hash was made.
+        if (!auth.sessions.has(account.id, session.id)) return null;
         if (!auth.accounts.setPassword(account, passwordHash)) return null;
         // Whoever else knew the old password is signed out with it.
         auth.sessions.endOthers(account.id, session.id);
@@ -55,8 +56,7 @@ export function accountRoutes(auth: Auth): readonly JsonRoute[] {
       return { status: OK, body: answer };
     }),
 
-    bodyRoute('POST', /^\/v1\/auth\/recovery-code$/, ConfirmRequest, async ({ request, body, address }) => {
-      auth.limits.request(address);
+    bodyRoute('POST', /^\/v1\/auth\/recovery-code$/, ConfirmRequest, async ({ request, body }) => {
       const account = await auth.confirmed(auth.requireSession(request), body.password);
       const recoveryCode = newRecoveryCode();
       auth.accounts.setRecoveryHash(account.id, recoveryHash(recoveryCode));
@@ -64,8 +64,7 @@ export function accountRoutes(auth: Auth): readonly JsonRoute[] {
       return { status: OK, body: answer };
     }),
 
-    bodyRoute('POST', /^\/v1\/auth\/delete$/, ConfirmRequest, async ({ request, body, address }) => {
-      auth.limits.request(address);
+    bodyRoute('POST', /^\/v1\/auth\/delete$/, ConfirmRequest, async ({ request, body }) => {
       const account = await auth.confirmed(auth.requireSession(request), body.password);
       auth.accounts.erase(account.id);
       auth.log('account deleted', { account: account.id });
@@ -86,8 +85,7 @@ export function accountRoutes(auth: Auth): readonly JsonRoute[] {
       return { status: OK, body: answer };
     }),
 
-    plainRoute('DELETE', /^\/v1\/auth\/sessions\/([0-9a-z]+)$/, ({ request, params, address }) => {
-      auth.limits.request(address);
+    plainRoute('DELETE', /^\/v1\/auth\/sessions\/([0-9a-z]+)$/, ({ request, params }) => {
       const session = auth.requireSession(request);
       const [id = ''] = params;
       if (!auth.sessions.end(session.accountId, id)) throw refused({ error: 'notFound' });

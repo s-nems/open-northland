@@ -119,7 +119,8 @@ export class AccountStore {
     this.database.run(sql, recoveryHash, id);
   }
 
-  /** Erases everything about the person; the bare id stays for the matches that name it. */
+  /** Erases everything about the person, in the file too; the bare id stays for the matches that name it.
+   *  Not within a transaction, which would keep the old pages. */
   erase(id: string): void {
     this.database.transaction(() => {
       this.database.run('DELETE FROM sessions WHERE account_id = ?', id);
@@ -133,6 +134,7 @@ export class AccountStore {
         id,
       );
     });
+    this.database.checkpoint();
   }
 
   /** The account as its owner's game sees it. */

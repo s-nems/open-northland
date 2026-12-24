@@ -1,9 +1,11 @@
 import type { IncomingMessage, OutgoingHttpHeaders, ServerResponse } from 'node:http';
-import type { RequestError } from '@open-northland/data';
 import { errorMessage, type Log } from '../log.js';
 import { AbortedError, BodyTooLargeError, linger, readLimited } from './body.js';
 import { clientAddress } from './client-address.js';
+import { ClientLimits } from './client-limits.js';
 import { AllowedOrigins } from './origins.js';
+import type { Budget } from './rate-limiter.js';
+import { RefusedError, refused } from './refusal.js';
 import { pathOf } from './response.js';
 
 const JSON_TYPE = 'application/json';
@@ -11,38 +13,10 @@ const KIB = 1024;
 /** Enough for any form a person fills in. */
 const MAX_BODY_BYTES = 16 * KIB;
 const PREFLIGHT_MAX_AGE_SECONDS = 86_400;
+/** Everything one client writes, counted before its body is read. */
+const WRITES: Budget = { name: 'writes', amount: 200, windowMs: 10 * 60_000 };
 export const OK = 200;
 export const NO_CONTENT = 204;
-
-/** The status each shared refusal answers with. */
-export const REQUEST_ERROR_STATUS: Readonly<Record<RequestError['error'], number>> = {
-  badRequest: 400,
-  signedOut: 401,
-  originNotAllowed: 403,
-  notFound: 404,
-  methodNotAllowed: 405,
-  bodyTooLarge: 413,
-  bodyNotJson: 415,
-  rateLimited: 429,
-  internal: 500,
-  busy: 503,
-};
-
-/** A route's refusal: thrown anywhere below a handler, sent as `{ error: <code>, ...values }`. */
-export class RefusedError extends Error {
-  constructor(
-    readonly status: number,
-    readonly body: { readonly error: string },
-    readonly headers: OutgoingHttpHeaders = {},
-  ) {
-    super(body.error);
-  }
-}
-
-export function refused(body: RequestError, headers: OutgoingHttpHeaders = {}): RefusedError {
-  const retry = 'retryAfterSeconds' in body ? { 'retry-after': String(body.retryAfterSeconds) } : {};
-  return new RefusedError(REQUEST_ERROR_STATUS[body.error], body, { ...retry, ...headers });
-}
 
 export interface JsonRequest<Body> {
   readonly request: IncomingMessage;
@@ -113,6 +87,8 @@ export interface JsonRoutesOptions {
   readonly origins: readonly string[];
   readonly trustForwardedFor: boolean;
   readonly log?: Log;
+  /** A clock that never goes back, in milliseconds, for the rate limit. */
+  readonly steadyNow?: () => number;
 }
 
 /**
@@ -121,11 +97,13 @@ export interface JsonRoutesOptions {
  */
 export class JsonRoutes {
   private readonly origins: AllowedOrigins;
+  private readonly limits: ClientLimits;
   private readonly log: Log;
   private readonly running = new Set<Promise<void>>();
 
   constructor(private readonly options: JsonRoutesOptions) {
     this.origins = new AllowedOrigins(options.origins);
+    this.limits = new ClientLimits(options.steadyNow);
     this.log = options.log ?? (() => undefined);
   }
 
@@ -143,7 +121,7 @@ export class JsonRoutes {
     }
   }
 
-  /** Waits for the requests in progress, so what they use can be closed after them. */
+  /** Waits until the requests in progress have their answers, so a stop cuts none that took effect. */
   async idle(): Promise<void> {
     await Promise.allSettled(this.running);
   }
@@ -154,11 +132,14 @@ export class JsonRoutes {
       if (cors === null) throw refused({ error: 'originNotAllowed' });
       const headers = { ...cors, 'access-control-allow-credentials': 'true' };
       if (request.method === 'OPTIONS') {
-        write(request, response, { status: NO_CONTENT, headers: { ...headers, ...PREFLIGHT_HEADERS } });
+        await write(request, response, {
+          status: NO_CONTENT,
+          headers: { ...headers, ...PREFLIGHT_HEADERS },
+        });
         return;
       }
       const answer = await this.dispatch(request);
-      write(request, response, { ...answer, headers: { ...headers, ...answer.headers } });
+      await write(request, response, { ...answer, headers: { ...headers, ...answer.headers } });
     } catch (error) {
       if (error instanceof AbortedError) {
         // The client went away mid-body: nobody is left to answer.
@@ -169,7 +150,7 @@ export class JsonRoutes {
       if (!known) this.log('request failed', { path: pathOf(request), error: errorMessage(error) });
       const { status, body, headers } = known ? error : refused({ error: 'internal' });
       const allowed = cors === null ? {} : { ...cors, 'access-control-allow-credentials': 'true' };
-      write(request, response, { status, body, headers: { ...allowed, ...headers } });
+      await write(request, response, { status, body, headers: { ...allowed, ...headers } });
     }
   }
 
@@ -187,12 +168,11 @@ export class JsonRoutes {
     if (route.method !== 'GET' && origin === undefined && cookie !== undefined) {
       throw refused({ error: 'originNotAllowed' });
     }
-    return route.handle({
-      request,
-      params: route.path.exec(path)?.slice(1) ?? [],
-      body: route.takesBody ? await readJson(request) : undefined,
-      address: clientAddress(request, this.options.trustForwardedFor),
-    });
+    const address = clientAddress(request, this.options.trustForwardedFor);
+    if (route.method !== 'GET') this.limits.spend(this.limits.perClient(WRITES, address));
+    const params = route.path.exec(path)?.slice(1) ?? [];
+    const body = route.takesBody ? await readJson(request) : undefined;
+    return route.handle({ request, params, body, address });
   }
 }
 
@@ -224,8 +204,9 @@ async function readJson(request: IncomingMessage): Promise<unknown> {
   }
 }
 
-/** Sends the answer, never to be cached, and drops what is left of a body nobody read. */
-function write(request: IncomingMessage, response: ServerResponse, answer: JsonAnswer): void {
+/** Sends the answer, never to be cached, and drops what is left of a body nobody read. Settles once the
+ *  answer left the process or its client did. */
+async function write(request: IncomingMessage, response: ServerResponse, answer: JsonAnswer): Promise<void> {
   if (response.destroyed) return;
   const bytes = answer.body === undefined ? null : Buffer.from(JSON.stringify(answer.body));
   response.writeHead(answer.status, {
@@ -235,7 +216,11 @@ function write(request: IncomingMessage, response: ServerResponse, answer: JsonA
       : { 'content-type': `${JSON_TYPE}; charset=utf-8`, 'content-length': bytes.length }),
     ...answer.headers,
   });
+  const left = new Promise<void>((resolve) => {
+    response.once('finish', resolve).once('close', resolve);
+  });
   if (bytes === null) response.end();
   else response.end(bytes);
   linger(request);
+  await left;
 }

@@ -1,4 +1,4 @@
-import { mkdtemp, rm } from 'node:fs/promises';
+import { mkdtemp, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
@@ -59,6 +59,19 @@ describe('openDatabase', () => {
       expect(texts(operator, 'notes')).toEqual(['operator']);
     });
     expect(texts(operator, 'notes')).toEqual(['operator', 'server']);
+  });
+
+  it('leaves nothing of a deleted row in the file after a checkpoint', async () => {
+    const path = await file();
+    const database = track(openDatabase(path, [NOTES]).database);
+    database.run('INSERT INTO notes VALUES (?)', 'a name to forget');
+    database.checkpoint();
+    expect((await readFile(path)).includes('a name to forget')).toBe(true);
+    database.run('DELETE FROM notes');
+    database.checkpoint();
+    for (const kept of [path, `${path}-wal`]) {
+      expect((await readFile(kept)).includes('a name to forget'), kept).toBe(false);
+    }
   });
 
   it('commits a transaction whole or not at all, nested ones included', () => {

@@ -22,6 +22,8 @@ describe('checkAccountName', () => {
       'สมชาย',
       'क्षितिज',
       'محمد',
+      'น้ำฝน',
+      'ကျွေး',
       'DJ Вася',
     ];
     for (const name of names) expect(nameOf(name)).toBe(name);
@@ -36,6 +38,8 @@ describe('checkAccountName', () => {
     expect(problemOf('𠀋𠀋')).toBe('short');
     expect(nameOf('𠀋'.repeat(20))).not.toBeNull();
     expect(problemOf('a'.repeat(21))).toBe('long');
+    // Refused before it is normalized, which would leave three characters.
+    expect(problemOf(`${' '.repeat(200)}Ann`)).toBe('long');
   });
 
   it('refuses characters that draw nothing, stack up or only look like letters', () => {
@@ -44,12 +48,16 @@ describe('checkAccountName', () => {
     const direction = 'an\u202ena';
     const stacked = 'an\u0323\u0323\u0323\u0323na';
     const smallCapitals = 'ᴀɴɴᴀ';
+    const koreanCircle = 'ㅇlaf';
+    const thaiTower = 'ก\u0e49\u0e49\u0e49';
     const names = [
       zeroWidth,
       hangulFiller,
       direction,
       stacked,
       smallCapitals,
+      koreanCircle,
+      thaiTower,
       'ꓮꓐꓚ',
       '___',
       'a.b',
