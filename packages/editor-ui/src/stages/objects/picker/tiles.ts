@@ -9,6 +9,9 @@ const LEAST_TILES_PER_LINE = 3;
  *  after adds until the list is whole: a search's first letter finds hundreds. Editor design values. */
 const FIRST_TILES = 60;
 const TILES_PER_FRAME = 40;
+/** The pictures drawn a frame, each on this thread: a list scrolled or opened brings a view of them at
+ *  once. An editor design value. */
+const PICTURES_PER_FRAME = 6;
 
 /** Tiles under a heading; a null heading shows none. */
 export interface TileGroup<Entry> {
@@ -149,18 +152,34 @@ export function createCatalogueTiles<Entry>(
   );
   window.addEventListener('resize', markMore, { signal: lifetime.signal });
 
+  /** The tiles in view whose picture is still to draw, in the order they came. */
+  const unpainted = new Set<Element>();
+  let painting: number | null = null;
+  const paint = (tile: Element): void => {
+    const entry = entryOf.get(tile);
+    const image = tile.querySelector('img');
+    if (entry === undefined || image === null) return;
+    void look.paint(entry, image).then((drawn) => {
+      if (!drawn) image.replaceWith(element('span', 'editor-objects__blank', GLYPH.star));
+    });
+  };
+  const paintNext = (): void => {
+    painting = null;
+    for (const tile of [...unpainted].slice(0, PICTURES_PER_FRAME)) {
+      unpainted.delete(tile);
+      observer.unobserve(tile);
+      paint(tile);
+    }
+    if (unpainted.size > 0) painting = requestAnimationFrame(paintNext);
+  };
   const observer = new IntersectionObserver(
     (seen) => {
+      // A tile scrolled past before its turn waits for the next time it shows.
       for (const { target, isIntersecting } of seen) {
-        const entry = entryOf.get(target);
-        if (!isIntersecting || entry === undefined) continue;
-        observer.unobserve(target);
-        const image = target.querySelector('img');
-        if (image === null) continue;
-        void look.paint(entry, image).then((drawn) => {
-          if (!drawn) image.replaceWith(element('span', 'editor-objects__blank', GLYPH.star));
-        });
+        if (isIntersecting) unpainted.add(target);
+        else unpainted.delete(target);
       }
+      if (painting === null && unpainted.size > 0) paintNext();
     },
     { root },
   );
@@ -338,6 +357,7 @@ export function createCatalogueTiles<Entry>(
     },
     dispose() {
       stopGrowing();
+      if (painting !== null) cancelAnimationFrame(painting);
       observer.disconnect();
       lifetime.abort();
     },

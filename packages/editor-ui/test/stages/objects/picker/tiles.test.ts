@@ -18,9 +18,13 @@ const entries = (letter: string, count: number): string[] =>
 describe('the tiles of the catalogue', () => {
   let frames: (() => void)[] = [];
   let tiles: CatalogueTiles<string>;
+  /** Tells the list which tiles came into view or left it. */
+  let seen: (changes: readonly { target: Element; isIntersecting: boolean }[]) => void;
+  let painted: string[] = [];
 
   beforeEach(() => {
     frames = [];
+    painted = [];
     vi.stubGlobal('requestAnimationFrame', (step: () => void) => frames.push(step));
     vi.stubGlobal('cancelAnimationFrame', (id: number) => {
       frames[id - 1] = () => undefined;
@@ -28,6 +32,9 @@ describe('the tiles of the catalogue', () => {
     vi.stubGlobal(
       'IntersectionObserver',
       class {
+        constructor(heard: typeof seen) {
+          seen = heard;
+        }
         observe(): void {}
         unobserve(): void {}
         disconnect(): void {}
@@ -36,7 +43,15 @@ describe('the tiles of the catalogue', () => {
     Element.prototype.scrollIntoView = () => undefined;
     tiles = createCatalogueTiles<string>(
       'tiles',
-      { label: (entry) => entry, tip: () => '', marks: () => [], paint: async () => true },
+      {
+        label: (entry) => entry,
+        tip: () => '',
+        marks: () => [],
+        paint: async (entry) => {
+          painted.push(entry);
+          return true;
+        },
+      },
       () => undefined,
     );
     document.body.append(tiles.element);
@@ -96,5 +111,18 @@ describe('the tiles of the catalogue', () => {
     tiles.focusFirst();
     document.activeElement?.dispatchEvent(new KeyboardEvent('keydown', { key: 'End', bubbles: true }));
     expect(document.activeElement?.textContent).toBe(`a${MANY - 1}`);
+  });
+
+  it('draws the pictures of a view over a few frames, but none of a tile scrolled past', () => {
+    const list = entries('a', 30);
+    show([{ heading: null, entries: list }]);
+    const all = [...tiles.element.querySelectorAll('button')];
+    seen(all.map((target) => ({ target, isIntersecting: true })));
+    const first = painted.length;
+    expect(first).toBeGreaterThan(0);
+    expect(first).toBeLessThan(list.length);
+    seen(all.slice(-1).map((target) => ({ target, isIntersecting: false })));
+    runFrames();
+    expect(painted).toEqual(list.slice(0, -1));
   });
 });
