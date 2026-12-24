@@ -1,6 +1,7 @@
 import { TICK_MS } from '@open-northland/net-protocol';
 import { describe, expect, it } from 'vitest';
 import { REMATCH_MS } from '../../../src/relay/ranked/lobby.js';
+import { HALL_REFRESH_MS } from '../../../src/relay/relay.js';
 import type { Peer } from '../../support/message-stage.js';
 import { TOKEN_A, TOKEN_C } from '../../support/message-stage.js';
 import { SARACEN, standing, VIKING } from '../../support/ranked-host.js';
@@ -94,6 +95,17 @@ describe('a rematch', () => {
     const early = runningMatch();
     early.a.send({ kind: 'rematch', yes: true, ticket: early.host.ticket('Ania') });
     expect(refusal(early.a)).toEqual({ code: 'matchUndecided' });
+  });
+
+  it('is agreed on out of the hall’s sight, which lists the new room', () => {
+    const { a, b, again, advance, introduce, relay } = decidedMatch();
+    const watching = introduce(TOKEN_C, 'Cezary');
+    advance(HALL_REFRESH_MS);
+    expect([watching.last('rooms')?.rooms, relay.rankedRooms()]).toEqual([[], []]);
+    again(a, 'Ania');
+    again(b, 'Bjorn');
+    advance(HALL_REFRESH_MS);
+    expect(watching.last('rooms')?.rooms).toMatchObject([{ id: rankedRoom(a).id, state: 'lobby' }]);
   });
 
   it('waits for a player whose link is down, and is off once one takes the word back', () => {

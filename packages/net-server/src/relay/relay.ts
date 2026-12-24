@@ -261,8 +261,13 @@ export class Relay {
 
   /** The ranked rooms here, as the hall lists them. */
   rankedRooms(): readonly RoomSummary[] {
-    const now = this.now();
-    return [...this.rooms.values()].filter((room) => room.ranked !== null).map((room) => room.summary(now));
+    return this.listedRooms(this.now()).filter(({ ranked }) => ranked !== undefined);
+  }
+
+  /** The rooms the hall lists: not one whose ranked match is decided, where nobody plays and nobody can come in. */
+  private listedRooms(now: number): RoomSummary[] {
+    const listed = [...this.rooms.values()].filter((room) => room.ranked?.decided !== true);
+    return listed.map((room) => room.summary(now));
   }
 
   /** The ranked rooms of the other official relays, all of them; the hall hears of a change as of its own. */
@@ -586,7 +591,7 @@ export class Relay {
   private roomsMessage(now: number): Extract<ServerMessage, { kind: 'rooms' }> {
     return {
       kind: 'rooms',
-      rooms: [...this.rooms.values()].map((room) => room.summary(now)),
+      rooms: this.listedRooms(now),
       ...this.offersRanked(),
       ...(this.remoteRooms.length === 0 ? {} : { remote: this.remoteRooms }),
     };
