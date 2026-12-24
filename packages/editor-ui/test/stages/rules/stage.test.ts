@@ -44,13 +44,13 @@ describe('the Rules stage', () => {
   it('draws what changed behind another stage once it opens again', async () => {
     const { stage, model } = await open();
     const drawn = numbers();
-    const [folder] = model.main.script.folders;
+    const [folder, ...others] = model.main.script.folders;
     if (folder === undefined) throw new Error('fixture: no folder');
     stage.left();
     model.setDocument(
       null,
       'script',
-      { ...model.main.script, folders: [{ ...folder, rules: folder.rules.slice(1) }] },
+      { ...model.main.script, folders: [{ ...folder, rules: folder.rules.slice(1) }, ...others] },
       ['rules'],
     );
     expect(numbers()).toEqual(drawn);
