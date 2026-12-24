@@ -18,6 +18,7 @@ import { meterFill } from '@open-northland/ui/parts/meter-row';
 import { createRoundButton } from '@open-northland/ui/parts/round-button';
 import { createSection } from '@open-northland/ui/parts/section';
 import type { VehicleHoldModel, VehiclePanelModel } from '../../details-panel/model/index.js';
+import { counterRefusal } from '../refused-orders.js';
 import type { VehiclePanelDeps } from './actions.js';
 import { type CargoLine, cargoRoom, createCargoState } from './cargo.js';
 import { createCargoPicker } from './cargo-picker.js';
@@ -112,7 +113,9 @@ export function createHoldSection(deps: Pick<VehiclePanelDeps, 'icons' | 'cue' |
   const addRow = element('li', 'on-cargo-add');
   const addButton = createRoundButton('ledger', () => togglePicker());
   const addLink = button('on-more');
-  addLink.addEventListener('click', () => togglePicker());
+  addLink.addEventListener('click', () => {
+    if (!isDisabled(addLink)) togglePicker();
+  });
   addRow.append(addButton.element, addLink);
   // Outside the manifest, so a long manifest scrolls under it and the add row stays in reach.
   const addList = element('ul', 'on-manifest');
@@ -203,13 +206,16 @@ export function createHoldSection(deps: Pick<VehiclePanelDeps, 'icons' | 'cue' |
   const paintAdd = (): void => {
     const copy = messages().hud.vehiclePanel;
     const open = picker.isOpen();
+    const refused = shown?.ordersRefused;
     addButton.update({
       face: { glyph: open ? GLYPH.close : GLYPH.plus },
       label: copy.add,
-      tooltip: copy.addTooltip,
+      tooltip: refused ?? copy.addTooltip,
+      enabled: refused === undefined,
     });
     write(addLink, copy.add);
-    setTip(addLink, copy.addTooltip);
+    setDisabled(addLink, refused !== undefined);
+    setTip(addLink, refused ?? copy.addTooltip);
   };
 
   const repaint = (): void => {
@@ -265,6 +271,7 @@ export function createHoldSection(deps: Pick<VehiclePanelDeps, 'icons' | 'cue' |
           moreTooltip: room > 0 ? copy.moreTooltip : copy.holdFull,
           lessEnabled: line.wanted > 0,
           moreEnabled: room > 0,
+          ...counterRefusal(model.ordersRefused),
         });
       }
       items.push(view.item);
@@ -280,7 +287,7 @@ export function createHoldSection(deps: Pick<VehiclePanelDeps, 'icons' | 'cue' |
       manifest.replaceChildren(...items);
       paintFold();
     }
-    if (fixed && picker.isOpen()) picker.close();
+    if ((fixed || model.ordersRefused !== undefined) && picker.isOpen()) picker.close();
     picker.update(cargo.goods, new Set(lines.map((line) => line.goodType)));
     paintAdd();
 
@@ -294,8 +301,8 @@ export function createHoldSection(deps: Pick<VehiclePanelDeps, 'icons' | 'cue' |
     setTip(routed, cargo.routed ? copy.routedTooltip : copy.hauledTooltip);
     setHidden(clear, fixed);
     write(clear, copy.clear);
-    setDisabled(clear, target === 0);
-    setTip(clear, copy.clearTooltip);
+    setDisabled(clear, target === 0 || model.ordersRefused !== undefined);
+    setTip(clear, model.ordersRefused ?? copy.clearTooltip);
   };
 
   return {

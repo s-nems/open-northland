@@ -1,9 +1,19 @@
 import { messages } from '@open-northland/i18n';
 import { GLYPH } from '@open-northland/ui/icons';
-import { button, element, setClass, setHidden, setTip, write } from '@open-northland/ui/parts/dom';
+import {
+  button,
+  element,
+  isDisabled,
+  setClass,
+  setDisabled,
+  setHidden,
+  setTip,
+  write,
+} from '@open-northland/ui/parts/dom';
 import { createRoundButton } from '@open-northland/ui/parts/round-button';
 import type { TradePanelModel, TraderSubject } from '../../details-panel/model/index.js';
 import type { SettlerPanelActions } from './actions.js';
+import { seatButton } from './work.js';
 
 /** The ship row under the stops, always present so the section never changes height with the pin: the
  *  ship as a link with its hold in the tooltip and the detach, or the link that arms the pin pick, then
@@ -24,7 +34,7 @@ export function createTradeShipRow(
   link.addEventListener('click', () => {
     const trader = current();
     const ship = trader?.trade?.ship.ship;
-    if (trader === null || ship === undefined) return;
+    if (trader === null || ship === undefined || isDisabled(link)) return;
     if (ship === null) actions.pinTradeShip(trader.entityId);
     else actions.show(ship.entity);
   });
@@ -47,7 +57,9 @@ export function createTradeShipRow(
       setClass(item, 'on-stop--empty', ship === null);
       setClass(link, 'on-ledger--missing', ship === null);
       write(link, ship?.label ?? copy.tradePinShip);
-      setTip(link, ship?.load ?? copy.tradePinShipHint);
+      const pinRefused = ship === null ? trade.ordersRefused : undefined;
+      setDisabled(link, pinRefused !== undefined);
+      setTip(link, ship?.load ?? pinRefused ?? copy.tradePinShipHint);
       setHidden(note, why === null);
       if (why !== null) {
         write(note, why.label);
@@ -56,11 +68,7 @@ export function createTradeShipRow(
       detach.update(
         ship === null
           ? null
-          : {
-              face: { glyph: GLYPH.close },
-              label: copy.tradeUnpinShip,
-              tooltip: copy.tradeUnpinShip,
-            },
+          : seatButton(trade.ordersRefused ?? true, GLYPH.close, copy.tradeUnpinShip, copy.tradeUnpinShip),
       );
     },
   };

@@ -5,6 +5,7 @@ import { createSection } from '@open-northland/ui/parts/section';
 import { createSegmented, type SegmentedOption } from '@open-northland/ui/parts/segmented';
 import type { ActionOrderId } from '../../action-ring/index.js';
 import type { GroupScopeModel, GroupStance } from '../../details-panel/model/index.js';
+import { orderOption } from '../refused-orders.js';
 import type { GroupPanelDeps } from './actions.js';
 
 type Regeneration = 'allowed' | 'forbidden';
@@ -37,7 +38,8 @@ export function holdCounts<K extends string>(
  *  reaches. A row the group has stays in every tab, faded where the tab holds nobody it orders. */
 export interface GroupMilitarySection {
   readonly element: HTMLElement;
-  update(scope: GroupScopeModel, orders: boolean): void;
+  /** `refused` says why the seat gives no orders, while it gives none. */
+  update(scope: GroupScopeModel, orders: boolean, refused: string | undefined): void;
 }
 
 export function createGroupMilitarySection(
@@ -75,23 +77,27 @@ export function createGroupMilitarySection(
     order: ActionOrderId,
     model: GroupScopeModel,
     orders: boolean,
+    refused: string | undefined,
   ): SegmentedOption => {
     const copy = messages().hud.groupPanel;
     const reach = orders ? deps.reach(order, model.ids) : 0;
     const total = model.military?.count ?? model.ids.length;
-    return {
-      label,
-      enabled: reach > 0,
-      tooltip:
-        reach > 0
-          ? formatMessage(copy.orderReach, { order: label, reach, count: total })
-          : formatMessage(copy.orderReachNone, { order: label }),
-    };
+    return orderOption(
+      {
+        label,
+        enabled: reach > 0,
+        tooltip:
+          reach > 0
+            ? formatMessage(copy.orderReach, { order: label, reach, count: total })
+            : formatMessage(copy.orderReachNone, { order: label }),
+      },
+      refused,
+    );
   };
 
   return {
     element: root,
-    update(model, orders): void {
+    update(model, orders, refused): void {
       const hud = messages().hud;
       const copy = hud.groupPanel;
       const military = model.military;
@@ -111,17 +117,23 @@ export function createGroupMilitarySection(
         );
         stance.update(
           {
-            attack: option(hud.attack, STANCE_ORDER.attack, model, orders),
-            defend: option(hud.defend, STANCE_ORDER.defend, model, orders),
-            ignore: option(hud.ignore, STANCE_ORDER.ignore, model, orders),
+            attack: option(hud.attack, STANCE_ORDER.attack, model, orders, refused),
+            defend: option(hud.defend, STANCE_ORDER.defend, model, orders, refused),
+            ignore: option(hud.ignore, STANCE_ORDER.ignore, model, orders, refused),
           },
           military.stance,
         );
         write(regenerationRow.label, hud.settlerPanel.regeneration);
         regeneration.update(
           {
-            allowed: option(hud.settlerPanel.allowed, REGENERATION_ORDER.allowed, model, orders),
-            forbidden: option(hud.settlerPanel.forbidden, REGENERATION_ORDER.forbidden, model, orders),
+            allowed: option(hud.settlerPanel.allowed, REGENERATION_ORDER.allowed, model, orders, refused),
+            forbidden: option(
+              hud.settlerPanel.forbidden,
+              REGENERATION_ORDER.forbidden,
+              model,
+              orders,
+              refused,
+            ),
           },
           military.regeneration === null ? null : military.regeneration ? 'allowed' : 'forbidden',
         );
@@ -135,13 +147,17 @@ export function createGroupMilitarySection(
           siegeRow.label,
           any ? formatMessage(copy.stanceCounts, { counts: holdCounts(vehicles.stances, labels) }) : '',
         );
-        const vehicleOption = (key: components.VehicleStance): SegmentedOption => ({
-          label: labels[key],
-          enabled: any,
-          tooltip: any
-            ? hud.vehiclePanel.stanceTooltips[key]
-            : formatMessage(copy.orderReachNone, { order: labels[key] }),
-        });
+        const vehicleOption = (key: components.VehicleStance): SegmentedOption =>
+          orderOption(
+            {
+              label: labels[key],
+              enabled: any,
+              tooltip: any
+                ? hud.vehiclePanel.stanceTooltips[key]
+                : formatMessage(copy.orderReachNone, { order: labels[key] }),
+            },
+            refused,
+          );
         siege.update(
           { attack: vehicleOption('attack'), defence: vehicleOption('defence'), hold: vehicleOption('hold') },
           vehicles.stance,

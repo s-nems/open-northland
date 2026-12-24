@@ -15,6 +15,7 @@ import { num } from '@open-northland/world/game/snapshot/index';
 import { goodCategoryTab } from '../../good-categories.js';
 import { shelfFactorOf, stockRows } from './building-materials.js';
 import { goodDef, goodLabel, holdLoadLine, type UnitPanelModelContext } from './context.js';
+import type { RefusableOrders } from './settler-household.js';
 
 export { TRADE_LIMIT_NONE, TRADE_ROUTE_HOUSES };
 
@@ -127,7 +128,7 @@ export interface TraderSubject {
  * window: the route's stops by slot, what two own stops store and move, or the agreements a foreign
  * stop offers.
  */
-export interface TradePanelModel {
+export interface TradePanelModel extends RefusableOrders {
   /** The occupied stops in slot order. */
   readonly stops: readonly TradeStopModel[];
   /** The slot the next house goes to, while the route has one free. */

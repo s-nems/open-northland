@@ -50,7 +50,9 @@ function groupHead(model: GroupPanelModel, ordersKey: string): SelectionHeadMode
     title: model.title,
     rename: null,
     meta: null,
-    orders: model.orders ? { tooltip: formatMessage(copy.ordersTooltip, { key: ordersKey }) } : null,
+    orders: model.orders
+      ? { tooltip: formatMessage(copy.ordersTooltip, { key: ordersKey }), refused: model.ordersRefused }
+      : null,
     labels: { close: copy.close, prev: copy.prev, next: copy.next },
   };
 }
@@ -208,8 +210,8 @@ export function createGroupPanel(deps: GroupPanelDeps): GroupPanel {
       current.key === ALL_SCOPE ? model.members : model.members.filter((m) => ids.has(m.id)),
       model.members,
     );
-    military.update(current, model.orders);
-    fleet.update(current);
+    military.update(current, model.orders, model.ordersRefused);
+    fleet.update(current, model.ordersRefused);
     overview.update(current);
     // Later value changes refit through the resize observer, when a section actually changed height.
     if (fresh) fit();

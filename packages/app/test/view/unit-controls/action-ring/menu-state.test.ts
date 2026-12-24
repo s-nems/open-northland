@@ -19,6 +19,7 @@ import type { ActionCommandId } from '../../../../src/hud/action-ring/index.js';
 import {
   allowedActions,
   orderRecipients,
+  ringOrders,
   withheldActions,
 } from '../../../../src/view/unit-controls/action-ring/menu-state.js';
 import { schoolStudents } from '../../../../src/view/unit-controls/panels/school-dialog.js';
@@ -343,6 +344,18 @@ describe('the child orders at the population limit', () => {
       ['haveBoy', 'populationLimit'],
       ['haveGirl', 'populationLimit'],
     ]);
+  });
+});
+
+describe('a seat whose orders the session refuses', () => {
+  it('is shown the ring greyed out with the reason, and may still look at a work area', () => {
+    const REASON = 'No more orders';
+    const snapshot = snapshotOf([settler(1, JOB_COLLECTOR, { workFlag: true })]);
+    const { shown, withheld } = ringOrders(content, snapshot, [1], REASON);
+    expect(shown).toEqual(allowedActions(content, snapshot, [1]));
+    expect(shown.has('showWorkArea')).toBe(true);
+    expect([...withheld.keys()].sort()).toEqual([...shown].filter((id) => id !== 'showWorkArea').sort());
+    expect(new Set(withheld.values())).toEqual(new Set([REASON]));
   });
 });
 

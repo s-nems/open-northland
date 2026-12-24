@@ -26,7 +26,7 @@ import {
   playedJobIn,
   type UnitPanelModelContext,
 } from './context.js';
-import type { SeatControl } from './settler-household.js';
+import type { RefusableOrders, SeatControl } from './settler-household.js';
 import { type TradePanelModel, type TraderSubject, tradePanelModel } from './trade.js';
 
 /** What the kicker names a vehicle by, and the peers its browse steps through. */
@@ -182,7 +182,7 @@ export interface VehicleTradeModel extends TraderSubject {
   readonly trade: TradePanelModel;
 }
 
-export interface VehiclePanelModel {
+export interface VehiclePanelModel extends RefusableOrders {
   readonly kind: 'vehicle';
   readonly entityId: number;
   readonly typeId: number;

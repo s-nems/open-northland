@@ -2,8 +2,9 @@ import { messages } from '@open-northland/i18n';
 import { systems } from '@open-northland/sim';
 import { element, setHidden, write } from '@open-northland/ui/parts/dom';
 import { createSection } from '@open-northland/ui/parts/section';
-import { createSegmented } from '@open-northland/ui/parts/segmented';
+import { createSegmented, type SegmentedOption } from '@open-northland/ui/parts/segmented';
 import type { SettlerPanelModel } from '../../details-panel/model/index.js';
+import { orderOption } from '../refused-orders.js';
 import type { SettlerPanelDeps } from './actions.js';
 
 type Stance = 'attack' | 'defend' | 'ignore';
@@ -60,14 +61,15 @@ export function createMilitarySection(deps: SettlerPanelDeps, entity: () => numb
       title.update(hud.settlerPanel.military);
       write(stanceRow.label, hud.settlerPanel.stance);
       write(regenerationRow.label, hud.settlerPanel.regeneration);
+      const option = (label: string): SegmentedOption => orderOption({ label }, model.ordersRefused);
       stance.update(
-        { attack: { label: hud.attack }, defend: { label: hud.defend }, ignore: { label: hud.ignore } },
+        { attack: option(hud.attack), defend: option(hud.defend), ignore: option(hud.ignore) },
         stanceSegment(military.stance),
       );
       regeneration.update(
         {
-          allowed: { label: hud.settlerPanel.allowed },
-          forbidden: { label: hud.settlerPanel.forbidden },
+          allowed: option(hud.settlerPanel.allowed),
+          forbidden: option(hud.settlerPanel.forbidden),
         },
         military.regeneration ? 'allowed' : 'forbidden',
       );

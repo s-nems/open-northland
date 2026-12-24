@@ -48,6 +48,8 @@ export interface SettlerActionsOptions {
   /** One ring button was clicked for the selected settlers; the menu has already closed. `queued` is a
    *  Shift press. */
   readonly onCommand: (id: ActionOrderId, targets: readonly number[], queued: boolean) => boolean;
+  /** Why the session refuses every order of the seat, null while it takes them. */
+  readonly ordersRefusal: () => string | null;
   /** The GUI click every pressed ring button and picked profession confirms with. */
   readonly cue: (cue: UiCue) => void;
 }

@@ -6,6 +6,7 @@ import {
   type UnitPanelModel,
   type UnitPanelModelContext,
 } from './model/index.js';
+import { refuseOrders } from './model/refused-orders.js';
 import { createPanelRebuildGate } from './rebuild-gate.js';
 
 /** A live cutout's rect, in on-screen px, plus the entity the observation window centres on. */
@@ -16,6 +17,8 @@ export interface UnitPanelOptions extends UnitPanelModelContext {
   readonly screen: () => { readonly width: number; readonly height: number };
   /** Bumped when a sim read the model takes (the context's seams) lands anew. */
   readonly answersVersion?: () => number;
+  /** Why the session refuses every order of the seat, null while it takes them. */
+  readonly ordersRefusal?: () => string | null;
   /** Every model the rebuild gate lets through, for the DOM panels to show. */
   readonly onModel: (model: UnitPanelModel) => void;
 }
@@ -30,11 +33,17 @@ export interface UnitPanel {
 
 export function createUnitPanel(opts: UnitPanelOptions): UnitPanel {
   const ctx: UnitPanelModelContext = { ...opts, holdSettlerState: settlerStateHold() };
+  const ordersRefusal = opts.ordersRefusal ?? (() => null);
   let selectedIds: ReadonlySet<number> = new Set();
   const gate = createPanelRebuildGate({
-    derive: (snapshot) => buildUnitPanelModel(snapshot, selectedIds, ctx),
+    derive: (snapshot) => {
+      const model = buildUnitPanelModel(snapshot, selectedIds, ctx);
+      const refusal = ordersRefusal();
+      return refusal === null ? model : refuseOrders(model, refusal);
+    },
     now: () => performance.now(),
-    ...(opts.answersVersion !== undefined ? { answersVersion: opts.answersVersion } : {}),
+    // A refusal can start under a paused snapshot, so it counts as an answer that landed.
+    answersVersion: () => (opts.answersVersion?.() ?? 0) + (ordersRefusal() === null ? 0 : 1),
   });
   const update = (snapshot: WorldSnapshot, force: boolean): void => {
     const next = gate.decide(snapshot, opts.screen(), force);
