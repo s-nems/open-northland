@@ -1,6 +1,7 @@
 import { parseRecording, RANKED_PAUSES, type RecordedSession, TICK_MS } from '@open-northland/net-protocol';
 import { describe, expect, it } from 'vitest';
 import { AWAY_ALLOWANCE_MS, COUNTDOWN_MS } from '../../../src/relay/ranked/judge/limits.js';
+import { LOADING_STALL_MS } from '../../../src/relay/room/room.js';
 import { seatCommand, TOKEN_A, TOKEN_B } from '../../support/message-stage.js';
 import { loadedMatch, matchUnderWay, play, runningMatch, startedMatch } from '../../support/ranked-match.js';
 import { rankedView, refusal } from '../../support/ranked-room.js';
@@ -34,6 +35,26 @@ describe('a ranked match in its room', () => {
     s.advance(TICK_MS);
     expect(s.b.last('rankedDecided')).toMatchObject({ winner: null, reason: 'aborted' });
     expect(s.b.last('error')?.reason).toEqual({ code: 'leftBeforeStart', nick: 'Ania' });
+  });
+
+  it('counts a load that stands still as the early exit of its player', () => {
+    const s = startedMatch();
+    s.a.send({ kind: 'loaded', tick: 0, world: 0 });
+    play(s, [s.a, s.b], LOADING_STALL_MS + TICK_MS);
+    expect(s.a.last('error')?.reason).toEqual({ code: 'loadingTimedOut', nick: 'Bjorn' });
+    expect(s.host.outcomes).toEqual([
+      [expect.any(String), expect.objectContaining({ reason: 'aborted', exit: 'account-bjorn' })],
+    ]);
+  });
+
+  it('blames nobody when one client invents the tick its fresh world stands on', () => {
+    const s = startedMatch();
+    s.b.send({ kind: 'loaded', tick: 5, world: 0 });
+    s.a.send({ kind: 'loaded', tick: 0, world: 0 });
+    expect(refusal(s.a)).toEqual({ code: 'worldTickMismatch', tick: 5 });
+    expect(s.host.outcomes).toEqual([
+      [expect.any(String), expect.objectContaining({ reason: 'aborted', exit: null })],
+    ]);
   });
 
   it('counts down once both have loaded, and takes no order before its clock runs', () => {

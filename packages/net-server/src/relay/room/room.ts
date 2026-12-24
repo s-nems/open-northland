@@ -607,8 +607,10 @@ export class Room {
     }
     const [first] = stalled;
     if (first === undefined) return null;
-    if (stalled.length === players || this.ranked !== null)
+    if (stalled.length === players || this.ranked !== null) {
+      this.ranked?.referee?.loadingStalled(stalled);
       return { code: 'loadingTimedOut', nick: first.nick };
+    }
     if (this.game === null || !this.game.worldBuilt) return null;
     for (const member of stalled) {
       if (member.seat !== null) this.kickOut(member, member.seat, now, 'loadingTimedOut');
