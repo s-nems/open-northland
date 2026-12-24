@@ -15,9 +15,25 @@ import type { RgbaImage } from './image.js';
 const SIGNATURE = Uint8Array.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
 const IHDR_BYTES = 13;
 const BIT_DEPTH = 8;
+const COLOR_TYPE_GREY = 0;
+const COLOR_TYPE_RGB = 2;
+const COLOR_TYPE_INDEXED = 3;
 const COLOR_TYPE_GREY_ALPHA = 4;
 const COLOR_TYPE_RGBA = 6;
 type ColorType = typeof COLOR_TYPE_GREY_ALPHA | typeof COLOR_TYPE_RGBA;
+type AnyColorType =
+  | typeof COLOR_TYPE_GREY
+  | typeof COLOR_TYPE_RGB
+  | typeof COLOR_TYPE_INDEXED
+  | typeof COLOR_TYPE_GREY_ALPHA
+  | typeof COLOR_TYPE_RGBA;
+const ANY_CHANNELS: Readonly<Record<AnyColorType, number>> = {
+  [COLOR_TYPE_GREY]: 1,
+  [COLOR_TYPE_RGB]: 3,
+  [COLOR_TYPE_INDEXED]: 1,
+  [COLOR_TYPE_GREY_ALPHA]: 2,
+  [COLOR_TYPE_RGBA]: 4,
+};
 /** Bytes per pixel at 8 bits per channel. */
 const CHANNELS: Readonly<Record<ColorType, number>> = {
   [COLOR_TYPE_GREY_ALPHA]: 2,
@@ -41,6 +57,11 @@ export interface GreyAlphaImage {
 export interface PngEncodeOptions {
   /** A zlib (RFC 1950) compressor in place of the default-level Web Streams one, such as a level-9 one. */
   readonly deflate?: (bytes: Uint8Array) => Promise<Uint8Array>;
+}
+
+export interface PngDecodeOptions {
+  /** A zlib (RFC 1950) decompressor in place of the Web Streams one. */
+  readonly inflate?: (bytes: Uint8Array) => Promise<Uint8Array>;
 }
 
 /** Serializes one PNG chunk: `[u32 length][4-byte ASCII type][data][u32 CRC]` (CRC over type + data). */
@@ -115,6 +136,7 @@ export function encodeGreyAlphaPng(
 async function decodeRows(
   bytes: Uint8Array,
   colorType: ColorType,
+  options: PngDecodeOptions = {},
 ): Promise<{ width: number; height: number; data: Uint8Array }> {
   if (bytes.length < SIGNATURE.length || !signatureMatches(bytes)) {
     throw new Error('png: not a PNG (bad signature)');
@@ -171,7 +193,7 @@ async function decodeRows(
   if (!sawHeader) throw new Error('png: missing IHDR chunk');
   if (idatParts.length === 0) throw new Error('png: missing IDAT data');
 
-  const filtered: Uint8Array = await inflate(concat(idatParts));
+  const filtered: Uint8Array = await (options.inflate ?? inflate)(concat(idatParts));
   const channels = CHANNELS[colorType];
   const stride = width * channels;
   if (filtered.length < height * (stride + 1)) {
@@ -232,9 +254,133 @@ export async function decodePng(bytes: Uint8Array): Promise<RgbaImage> {
 }
 
 /** {@link decodePng} for an 8-bit colour type 4 PNG: grey + alpha pixels. */
-export async function decodeGreyAlphaPng(bytes: Uint8Array): Promise<GreyAlphaImage> {
-  const { width, height, data } = await decodeRows(bytes, COLOR_TYPE_GREY_ALPHA);
+export async function decodeGreyAlphaPng(
+  bytes: Uint8Array,
+  options: PngDecodeOptions = {},
+): Promise<GreyAlphaImage> {
+  const { width, height, data } = await decodeRows(bytes, COLOR_TYPE_GREY_ALPHA, options);
   return { width, height, pixels: data };
+}
+
+/**
+ * Reads any 8-bit non-interlaced PNG this module supports as straight RGBA: grey, RGB, indexed with
+ * its PLTE/tRNS, grey + alpha, or RGBA. The strict {@link decodePng} stays for the pipeline's own
+ * RGBA sheets; this reader serves files that image editors save, such as RGB or indexed PNGs.
+ */
+export async function decodeRgbaPng(bytes: Uint8Array, options: PngDecodeOptions = {}): Promise<RgbaImage> {
+  if (bytes.length < SIGNATURE.length || !signatureMatches(bytes)) {
+    throw new Error('png: not a PNG (bad signature)');
+  }
+  const view = viewOf(bytes);
+  let width = 0;
+  let height = 0;
+  let colorType: AnyColorType | undefined;
+  let palette: Uint8Array | undefined;
+  let transparency: Uint8Array | undefined;
+  let sawHeader = false;
+  const idatParts: Uint8Array[] = [];
+
+  let off = SIGNATURE.length;
+  while (off + 8 <= bytes.length) {
+    const length = view.getUint32(off, false);
+    const type = String.fromCharCode(
+      bytes[off + 4] ?? 0,
+      bytes[off + 5] ?? 0,
+      bytes[off + 6] ?? 0,
+      bytes[off + 7] ?? 0,
+    );
+    const dataStart = off + 8;
+    const dataEnd = dataStart + length;
+    if (dataEnd + 4 > bytes.length) {
+      throw new Error(`png: ${type} chunk overruns the buffer`);
+    }
+    const expectedCrc = view.getUint32(dataEnd, false);
+    if (crc32(bytes.subarray(off + 4, dataEnd)) !== expectedCrc) {
+      throw new Error(`png: CRC mismatch in ${type} chunk`);
+    }
+    if (type === 'IHDR') {
+      if (length !== IHDR_BYTES) throw new Error(`png: IHDR must be ${IHDR_BYTES} bytes, got ${length}`);
+      width = view.getUint32(dataStart, false);
+      height = view.getUint32(dataStart + 4, false);
+      const bitDepth = bytes[dataStart + 8] ?? 0;
+      const headerColorType = bytes[dataStart + 9] ?? 0;
+      const compression = bytes[dataStart + 10] ?? 0;
+      const filter = bytes[dataStart + 11] ?? 0;
+      const interlace = bytes[dataStart + 12] ?? 0;
+      if (
+        bitDepth !== BIT_DEPTH ||
+        compression !== 0 ||
+        filter !== 0 ||
+        interlace !== 0 ||
+        !Object.hasOwn(ANY_CHANNELS, headerColorType)
+      ) {
+        throw new Error(
+          `png: unsupported header (bitDepth=${bitDepth} colorType=${headerColorType} interlace=${interlace}); expected an 8-bit non-interlaced PNG`,
+        );
+      }
+      if (width <= 0 || height <= 0) throw new Error(`png: invalid dimensions ${width}x${height}`);
+      colorType = headerColorType as AnyColorType;
+      sawHeader = true;
+    } else if (type === 'PLTE') {
+      if (length % 3 !== 0 || length === 0 || length > 3 * 256) {
+        throw new Error(`png: PLTE has ${length} bytes, expected 1..256 RGB triples`);
+      }
+      palette = bytes.slice(dataStart, dataEnd);
+    } else if (type === 'tRNS') {
+      transparency = bytes.slice(dataStart, dataEnd);
+    } else if (type === 'IDAT') {
+      idatParts.push(bytes.subarray(dataStart, dataEnd));
+    } else if (type === 'IEND') {
+      break;
+    }
+    off = dataEnd + 4;
+  }
+  if (!sawHeader || colorType === undefined) throw new Error('png: missing IHDR chunk');
+  if (idatParts.length === 0) throw new Error('png: missing IDAT data');
+  if (colorType === COLOR_TYPE_INDEXED && palette === undefined) {
+    throw new Error('png: indexed PNG has no PLTE chunk');
+  }
+  const channels = ANY_CHANNELS[colorType];
+  const stride = width * channels;
+  const filtered: Uint8Array = await (options.inflate ?? inflate)(concat(idatParts));
+  if (filtered.length < height * (stride + 1)) {
+    throw new Error(
+      `png: pixel stream too short (${filtered.length} < ${height * (stride + 1)} for ${width}x${height})`,
+    );
+  }
+  const data = unfilter(filtered, width, height, channels);
+  const rgba = new Uint8Array(width * height * 4);
+  for (let i = 0; i < width * height; i++) {
+    const o = i * 4;
+    if (colorType === COLOR_TYPE_RGBA) {
+      rgba.set(data.subarray(i * 4, i * 4 + 4), o);
+    } else if (colorType === COLOR_TYPE_RGB) {
+      rgba[o] = data[i * 3] ?? 0;
+      rgba[o + 1] = data[i * 3 + 1] ?? 0;
+      rgba[o + 2] = data[i * 3 + 2] ?? 0;
+      rgba[o + 3] = 0xff;
+    } else if (colorType === COLOR_TYPE_GREY) {
+      const grey = data[i] ?? 0;
+      rgba[o] = grey;
+      rgba[o + 1] = grey;
+      rgba[o + 2] = grey;
+      rgba[o + 3] = 0xff;
+    } else if (colorType === COLOR_TYPE_GREY_ALPHA) {
+      const grey = data[i * 2] ?? 0;
+      rgba[o] = grey;
+      rgba[o + 1] = grey;
+      rgba[o + 2] = grey;
+      rgba[o + 3] = data[i * 2 + 1] ?? 0;
+    } else {
+      const index = data[i] ?? 0;
+      const entry = palette;
+      rgba[o] = entry?.[index * 3] ?? 0;
+      rgba[o + 1] = entry?.[index * 3 + 1] ?? 0;
+      rgba[o + 2] = entry?.[index * 3 + 2] ?? 0;
+      rgba[o + 3] = transparency === undefined ? 0xff : (transparency[index] ?? 0xff);
+    }
+  }
+  return { width, height, rgba };
 }
 
 function signatureMatches(bytes: Uint8Array): boolean {

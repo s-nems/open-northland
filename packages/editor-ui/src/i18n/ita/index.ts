@@ -1,6 +1,7 @@
 import type { EditorMessages } from '../eng/index.js';
 import { agent } from './agent.js';
 import { check } from './check.js';
+import { converter } from './converter.js';
 import { first } from './first.js';
 import { help } from './help.js';
 import { library } from './library.js';
@@ -29,6 +30,7 @@ export const editorMessages = {
   rules,
   texts,
   check,
+  converter,
   subMaps,
   agent,
 } as const satisfies EditorMessages;

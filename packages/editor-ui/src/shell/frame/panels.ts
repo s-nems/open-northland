@@ -3,8 +3,17 @@ import { element, setHidden, write } from '@open-northland/ui/parts/dom';
 import { closeListsWithin } from '@open-northland/ui/parts/dropdown';
 import type { EditorMessages } from '../../i18n/index.js';
 
-/** A panel the frame can show: a map stage's or the peoples panel beside the texts stage. */
-export type PanelId = StageId | 'peoples';
+/** The tool panels beside the map and the texts stage. */
+export const TOOL_PANELS = ['peoples', 'converter'] as const;
+export type ToolPanelId = (typeof TOOL_PANELS)[number];
+
+/** A panel the frame can show: a map stage's or one of the tool panels. */
+export type PanelId = StageId | ToolPanelId;
+
+/** Whether `id` is a tool panel, which keeps the map stage open behind it. */
+export function isToolPanel(id: PanelId): id is ToolPanelId {
+  return (TOOL_PANELS as readonly PanelId[]).includes(id);
+}
 
 export interface StagePanels {
   readonly element: HTMLElement;
@@ -51,11 +60,11 @@ export function createStagePanels(
   contents: Readonly<Record<PanelId, StageContent>>,
 ): StagePanels {
   const panel = element('aside', 'on-panel editor-panel');
-  const ids: readonly PanelId[] = [...STAGES, 'peoples'];
+  const ids: readonly PanelId[] = [...STAGES, ...TOOL_PANELS];
   const sections = ids.map((stage) => {
     const section = element('section', 'editor-stage');
-    const name = stage === 'peoples' ? words.peoples.title : words[stage].name;
-    const summary = stage === 'peoples' ? words.peoples.subtitle : words[stage].summary;
+    const name = isToolPanel(stage) ? words[stage].title : words[stage].name;
+    const summary = isToolPanel(stage) ? words[stage].subtitle : words[stage].summary;
     section.setAttribute('aria-label', name);
     const head = element('header', 'editor-stage__head');
     const heading = element('div', 'editor-stage__heading');

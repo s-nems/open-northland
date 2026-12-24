@@ -1,0 +1,123 @@
+/* The side panel for converting .bmd graphics to PNG projects and back. */
+.on-hud .editor-converter-panel {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 10px 14px 16px;
+  display: grid;
+  align-content: start;
+  gap: 16px;
+}
+.on-hud .editor-converter__section {
+  display: grid;
+  gap: 8px;
+  padding-top: 10px;
+  border-top: 1px solid var(--wood-lo);
+  min-width: 0;
+}
+.on-hud .editor-converter__section:first-child {
+  padding-top: 0;
+  border-top: 0;
+}
+.on-hud .editor-converter__heading {
+  margin: 0;
+  color: var(--text-hi);
+  font: 700 13px / 1.2 var(--font-body);
+  letter-spacing: 0.04em;
+}
+.on-hud .editor-converter__subheading {
+  margin: 2px 0 0;
+  color: var(--text-hi);
+  font: 700 12px / 1.2 var(--font-body);
+}
+.on-hud .editor-converter__row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+.on-hud .editor-converter__button {
+  min-height: var(--editor-min-target);
+}
+.on-hud .editor-converter__button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+.on-hud .editor-converter__field {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+.on-hud .editor-converter__caption {
+  color: var(--text-hi);
+  font-size: 12px;
+}
+.on-hud .editor-converter__select {
+  width: 100%;
+  min-width: 0;
+}
+.on-hud .editor-converter__file,
+.on-hud .editor-converter__note {
+  color: var(--muted);
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+.on-hud .editor-converter__refusal {
+  color: var(--danger, #f0a090);
+  font-size: 12px;
+  min-height: 1em;
+  overflow-wrap: anywhere;
+}
+.on-hud .editor-converter__result {
+  display: grid;
+  gap: 8px;
+  padding: 10px;
+  border: 1px solid var(--wood-lo);
+  border-radius: 4px;
+  background: #16201c;
+  min-width: 0;
+}
+.on-hud .editor-converter__result[hidden] {
+  display: none;
+}
+.on-hud .editor-converter__summary {
+  margin: 0;
+  color: var(--text-hi);
+  font-size: 12px;
+}
+.on-hud .editor-converter__preview {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(64px, 1fr));
+  gap: 6px;
+  max-height: 190px;
+  overflow-y: auto;
+}
+.on-hud .editor-converter__frame {
+  margin: 0;
+  display: grid;
+  gap: 2px;
+  justify-items: center;
+  min-width: 0;
+  padding: 4px;
+  border: 1px solid var(--wood-lo);
+  border-radius: 3px;
+  background: repeating-conic-gradient(#283631 0% 25%, #1b2521 0% 50%) 50% / 12px 12px;
+}
+.on-hud .editor-converter__frame img {
+  display: block;
+  width: 40px;
+  height: 40px;
+  object-fit: contain;
+  image-rendering: pixelated;
+}
+.on-hud .editor-converter__frame figcaption {
+  max-width: 100%;
+  overflow: hidden;
+  color: var(--muted);
+  font-size: 10px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.on-hud .editor-converter__result > .editor-converter__button {
+  justify-self: start;
+}

@@ -37,12 +37,12 @@
     "@open-northland/ui": "*",
     "@open-northland/world": "*",
     "@open-northland/world-view": "*",
+    "fflate": "0.8.3",
     "mediabunny": "1.66.8",
     "pixi.js": "^8.23.0"
   },
   "devDependencies": {
     "@open-northland/net-protocol": "*",
-    "fake-indexeddb": "^6.2.9",
-    "fflate": "0.8.3"
+    "fake-indexeddb": "^6.2.9"
   }
 }

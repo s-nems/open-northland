@@ -3,7 +3,7 @@ import { formatMessage } from '@open-northland/i18n';
 import { button, element, setAttribute, setHidden, setTip, write } from '@open-northland/ui/parts/dom';
 import { keyboardFocusWithin, rowWalk } from '../../controls/walk.js';
 import type { EditorMessages } from '../../i18n/index.js';
-import type { PanelId } from '../frame/panels.js';
+import { isToolPanel, type PanelId } from '../frame/panels.js';
 import { FIRST_STAGE_DIGIT } from '../keys.js';
 import { paintMark, type StageMark } from '../marks.js';
 
@@ -18,25 +18,25 @@ export interface StageTabs {
 }
 
 /**
- * The six stages in working order with the peoples panel left of the texts stage, one tab stop walked
- * with the arrows, Home and End; each stage tab carries its mark and a tooltip naming the digit that
- * opens it and the state; the selected tab's also says that a click on it folds the panel away or shows
- * it again.
+ * The six stages in working order with the peoples and converter panels left of the texts stage, one
+ * tab stop walked with the arrows, Home and End; each stage tab carries its mark and a tooltip naming
+ * the digit that opens it and the state; the selected tab's also says that a click on it folds the panel
+ * away or shows it again.
  */
 export function createStageTabs(words: EditorMessages, onPick: (panel: PanelId) => void): StageTabs {
   const row = element('nav', 'on-tabs editor-stages');
   row.setAttribute('role', 'tablist');
   row.setAttribute('aria-label', words.shell.stagesLabel);
   const order: readonly PanelId[] = STAGES.flatMap((stage) =>
-    stage === 'texts' ? ['peoples' as const, stage] : [stage],
+    stage === 'texts' ? ['peoples' as const, 'converter' as const, stage] : [stage],
   );
   const tabs = order.map((id) => {
     const tab = button('on-tab editor-stages__tab');
     tab.setAttribute('role', 'tab');
     const mark = element('span', 'editor-mark');
     const name = element('span', '');
-    write(name, id === 'peoples' ? words.peoples.title : words[id].name);
-    if (id === 'peoples') setHidden(mark, true);
+    write(name, isToolPanel(id) ? words[id].title : words[id].name);
+    if (isToolPanel(id)) setHidden(mark, true);
     tab.append(mark, name);
     tab.addEventListener('click', () => onPick(id));
     row.append(tab);
@@ -64,8 +64,8 @@ export function createStageTabs(words: EditorMessages, onPick: (panel: PanelId) 
       if (chosen) setAttribute(tab, 'aria-expanded', String(!folded));
       else tab.removeAttribute('aria-expanded');
       let named: string;
-      if (id === 'peoples') {
-        named = words.peoples.tip;
+      if (isToolPanel(id)) {
+        named = words[id].tip;
       } else {
         const { state, count } = markOf(id);
         paintMark(mark, state, count > 0 ? String(count) : '');

@@ -40,6 +40,7 @@ import { editorSeats, rowScope, rowSentence } from '../check/sentence.js';
 import { createCheckStage } from '../check/stage.js';
 import { createFilmPreview } from '../controls/film-preview.js';
 import { createToasts } from '../controls/toast.js';
+import { createConverterPanel } from '../converter/panel.js';
 import type { NewMapRequest } from '../first-screen/request.js';
 import type { StartDialogs } from '../first-screen/start.js';
 import type { SavedFragments } from '../fragments/store.js';
@@ -91,7 +92,7 @@ import { followFieldEdit } from './field-edit.js';
 import { createShellFrame } from './frame/frame.js';
 import { watchFoldedClick } from './frame/panel-fold.js';
 import { readPanelWidth, storePanelWidth } from './frame/panel-width.js';
-import { createStagePanels, type PanelId } from './frame/panels.js';
+import { createStagePanels, isToolPanel, type PanelId } from './frame/panels.js';
 import { createGameSoundPlayer } from './game-sound.js';
 import { createEditorHold } from './hold.js';
 import {
@@ -365,19 +366,19 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
 
   // The opening stage is entered from the editor's first, as a switch to it would be.
   let stage: StageId = OPENING_STAGE;
-  /** The panel shown now: a stage's or the peoples panel left of the texts stage. */
+  /** The panel shown now: a stage's or a tool panel left of the texts stage. */
   let panel: PanelId = OPENING_STAGE;
   /** Whether the peoples panel changed the map's custom peoples since it opened. */
   let peoplesDirty = false;
-  /** The stage whose map tools and marks show: a map stage, never the peoples panel. */
-  const mapStage = (): StageId => (panel === 'peoples' ? 'terrain' : panel);
+  /** The stage whose map tools and marks show: a map stage, never a tool panel. */
+  const mapStage = (): StageId => (isToolPanel(panel) ? 'terrain' : panel);
   /** What „Przebieg” shows, which the map's layers follow on Reguły and Gracze. */
   let flow: FlowPresence = { kind: 'closed' };
 
   // The open stage's tab pressed again folds its panel away; pressed while folded, it shows the panel.
   const tabs = createStageTabs(words, (next) => {
     if (next === panel && !frame.collapsed()) frame.setCollapsed(true);
-    else if (next === 'peoples') switchPanel('peoples');
+    else if (isToolPanel(next)) switchPanel(next);
     else openStage(next);
   });
   const top = createTopBar(shell, tabs.element, (name) => texts.renameMap(name));
@@ -761,6 +762,7 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
     peoplesDirty = false;
     deps.onSettings(null);
   }
+  const converterPanel = createConverterPanel({ words: words.converter });
   const panels = createStagePanels(words, {
     terrain: { body: terrain.element },
     objects: { body: objects.element },
@@ -769,6 +771,7 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
     texts: { body: texts.element, stretches: true },
     check: { body: check.element, foot: exportFoot.element },
     peoples: { body: peoplesPanel.element, stretches: true },
+    converter: { body: converterPanel.element, stretches: true },
   });
   const status = createStatusBar(
     shell,
@@ -1092,7 +1095,7 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
 
   function switchPanel(next: PanelId): void {
     const previous = panel;
-    const nextStage: StageId = next === 'peoples' ? stage : next;
+    const nextStage: StageId = isToolPanel(next) ? stage : next;
     menus.closePopovers();
     // A stage's tool lets go of the map before a pick of the stage it leaves is cancelled.
     if (next !== 'objects') objects.left();
@@ -1104,10 +1107,10 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
     if (next !== 'rules') rules.left();
     if (next !== 'players') players.left();
     const entering = nextStage !== stage;
-    if (next !== 'peoples') stage = next;
+    if (!isToolPanel(next)) stage = next;
     panel = next;
     terrain.shown(nextStage === 'terrain');
-    overlays.showFor(next === 'peoples' ? 'terrain' : nextStage, flow);
+    overlays.showFor(isToolPanel(next) ? 'terrain' : nextStage, flow);
     planSeats.setShown(nextStage === 'rules');
     scriptMoves?.setShown(nextStage === 'rules');
     frame.setStage(next, panels.stretches(next));
@@ -1116,7 +1119,7 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
     showProblems();
     // Entering Sprawdzenie draws the rows just read, once.
     if (nextStage === 'check') check.shown(true);
-    if (next !== 'peoples') trail.stageOpened(next);
+    if (!isToolPanel(next)) trail.stageOpened(next);
     if (nextStage === 'objects') objects.opened();
     if (nextStage === 'rules' && entering) rules.opened();
     if (nextStage === 'players' && entering) players.opened();
@@ -1440,6 +1443,7 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
       filmPreview.dispose();
       players.dispose();
       peoplesPanel.dispose();
+      converterPanel.dispose();
       armed.dispose();
       // Last of what draws on the map: a stage or an armed tool ending a stroke draws its outline.
       overlays.dispose();
