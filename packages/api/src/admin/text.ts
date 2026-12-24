@@ -1,6 +1,7 @@
 import type { Match } from '../ranked/matches.js';
 import { shownRating } from '../ranked/players.js';
 import type { MatchReport } from '../ranked/reports/match-reports.js';
+import type { RerunEntry } from '../ranked/rerun/rerun-table.js';
 import type { OperatorEntry } from './operator-log.js';
 
 /** `2030-01-31 18:00Z`, or a dash. */
@@ -39,6 +40,20 @@ export function matchRow(match: Match): string[] {
 
 export function entryRow({ at, operator, action, subject, detail, reason }: OperatorEntry): string[] {
   return [timeText(at), operator, action, subject, detail, reason];
+}
+
+/** What came of running a match again. */
+export function rerunText(entry: RerunEntry | null): string {
+  if (entry === null) return '-';
+  const { askedAt, beganAt, ranAt, result, note, retryAt } = entry;
+  const now = beganAt !== null ? 'runs now' : askedAt !== null ? 'asked for' : '';
+  const last = ranAt === null ? '' : `${result} ${timeText(ranAt)}: ${note}`;
+  const next = retryAt === null ? '' : `next try ${timeText(retryAt)}`;
+  return [now, last, next].filter((part) => part !== '').join('; ');
+}
+
+export function rerunRow(entry: RerunEntry): string[] {
+  return [entry.match, rerunText(entry)];
 }
 
 /** What no terminal should be handed from a stranger: control and invisible characters. */

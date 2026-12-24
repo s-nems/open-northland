@@ -53,6 +53,14 @@ it('copies every runtime dependency the API reaches into its image', () => {
   expect(dockerfile).toContain('cp -R packages/$pkg/node_modules');
 });
 
+it('bundles the program that runs matches again, whose packages it does not copy', () => {
+  const dockerfile = readFileSync(`${ROOT}packages/api/Dockerfile`, 'utf8');
+  const bundled = dockerfile.indexOf('npm run bundle:rerun');
+  expect(bundled).toBeGreaterThan(dockerfile.indexOf('npx tsc --build'));
+  expect(bundled).toBeLessThan(dockerfile.indexOf('cp -R packages/$pkg/dist'));
+  expect(loopWords(dockerfile, 'pkg')).not.toContain('sim');
+});
+
 it('keeps every directory the API writes in a volume', () => {
   const dockerfile = readFileSync(`${ROOT}packages/api/Dockerfile`, 'utf8');
   const volumes = /^VOLUME (.+)$/m.exec(dockerfile)?.[1]?.split(/\s+/) ?? [];

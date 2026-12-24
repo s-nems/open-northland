@@ -32,7 +32,7 @@ describe('operator commands', () => {
     const now = () => world.now;
     const ranked = new Ranked({ database, settings: { current: async () => SETTINGS }, now });
     const accounts = new AccountStore(database, now);
-    desk = { database, ranked, accounts, settingsPath: join(dir, 'ranked.json') };
+    desk = { database, ranked, accounts, settingsPath: join(dir, 'ranked.json'), reruns: true };
     world.ranked.seasons.start('First');
     ann = world.join('Ann');
     bea = world.join('Bea');
@@ -41,6 +41,22 @@ describe('operator commands', () => {
     desk.database.close();
     world.database.close();
     await rm(dir, { recursive: true, force: true });
+  });
+
+  it('asks the running server for a re-run and tells what came of it', async () => {
+    world.start('m', ann, bea);
+    await expect(run('match', 'rerun', 'm')).rejects.toThrow(/still runs/);
+    world.end('m', { state: 'review', winner: ann, ending: 'map' });
+    await expect(run('match', 'rerun', 'm')).rejects.toThrow(/no recording/);
+    world.ranked.matches.attachRecording('m', { sha256: 'hash', bytes: 10 });
+    await run('match', 'rerun', 'm');
+    expect(world.ranked.reruns.nextWaiting()).toBe('m');
+    expect(await run('match', 'show', 'm')).toMatch(/re-run +asked for/);
+    world.ranked.reruns.end('m', 'undecided', 'the match was still open');
+    expect(await run('match', 'show', 'm')).toMatch(/undecided .*: the match was still open/);
+    expect(await run('rerun', 'list')).toMatch(/^m +undecided/);
+    desk = { ...desk, reruns: false };
+    await expect(run('match', 'rerun', 'm')).rejects.toThrow(/API_RANKED_CONTENT_URL/);
   });
 
   it('changes nothing without a reason and signs what it changes', async () => {

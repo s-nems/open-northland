@@ -10,10 +10,13 @@ import { LiveMatches } from './link/live-matches.js';
 import { RelayLink } from './link/relay-link.js';
 import type { OfficialRelay } from './link/relays.js';
 import { leaderOf, Notices, type NoticesConfig } from './notices/notices.js';
+import { QuietWork } from './quiet-work.js';
 import type { Ranked } from './ranked.js';
 import { PublicReplays } from './recordings/public-replay.js';
 import { RecordingStore } from './recordings/recording-store.js';
 import { reportRoute } from './reports/route.js';
+import { Reruns } from './rerun/reruns.js';
+import { type RerunLimits, RerunProcess, type RerunRunner } from './rerun/runner.js';
 import { ticketRoute } from './tickets/route.js';
 import { openTicketKey, TICKET_KEY_NAME } from './tickets/ticket-key.js';
 
@@ -31,6 +34,15 @@ export interface RankedServiceConfig {
   readonly maxRecordingsBytes: number | null;
   /** Null tells no chat. */
   readonly notices: NoticesConfig | null;
+  /** Null runs no match again, so every one in review waits for the operator. */
+  readonly reruns: RerunsConfig | null;
+}
+
+export interface RerunsConfig extends RerunLimits {
+  /** The game's web host, without a trailing slash, for the content the matches were played on. */
+  readonly contentUrl: string;
+  /** Absolute path of the directory that keeps the content read from it. */
+  readonly cacheDir: string;
 }
 
 export interface RankedServiceOptions extends RankedServiceConfig {
@@ -43,6 +55,10 @@ export interface RankedServiceOptions extends RankedServiceConfig {
   readonly log: Log;
   /** A clock that never goes back, in milliseconds. */
   readonly steadyNow?: () => number;
+  /** Absolute path of the program that runs a match again; null for a server built without it. */
+  readonly rerunProgram: string | null;
+  /** In place of a process of its own. */
+  readonly rerunner?: RerunRunner;
 }
 
 /** Ranked play in the health report: numbers, and no player's. */
@@ -52,6 +68,8 @@ export interface RankedHealth {
   readonly running: number;
   /** Matches that wait for a re-run or the operator. */
   readonly review: number;
+  /** Those of them that only the operator will decide. */
+  readonly forOperator: number;
   readonly recordings: {
     readonly count: number;
     readonly bytes: number;
@@ -74,6 +92,8 @@ export class RankedService {
   private readonly recordings: RecordingStore;
   private readonly exchange: RelayExchange;
   private readonly live: LiveMatches;
+  private readonly reruns: Reruns | null;
+  readonly quiet: QuietWork;
   private timer: NodeJS.Timeout | null = null;
   private diskFull = false;
 
@@ -93,6 +113,12 @@ export class RankedService {
       options.notices === null
         ? null
         : new Notices({ config: options.notices, ranked, fetch, steadyNow, log });
+    this.reruns = this.openReruns();
+    this.quiet = new QuietWork(
+      this.reruns === null ? [] : [this.reruns],
+      ranked.now,
+      log,
+    );
     this.link = new RelayLink({
       ranked,
       gate: new RelayGate({ relays, now: ranked.now, steadyNow, log }),
@@ -100,6 +126,7 @@ export class RankedService {
       live: this.live,
       recordings: this.recordings,
       notices: this.notices,
+      reviewable: () => this.quiet.look(),
       ticketKey: key.publicKey,
       log,
     });
@@ -129,7 +156,8 @@ export class RankedService {
     this.timer.unref();
   }
 
-  /** Ends the matches of dead relays, tells of a new season and keeps the recordings within their limit. */
+  /** Ends the matches of dead relays, tells of a new season, keeps the recordings within their limit and
+   *  looks for work that can wait, what an operator asked for included. */
   async sweep(): Promise<void> {
     const { ranked, log } = this.options;
     for (const match of this.live.sweep()) {
@@ -139,6 +167,7 @@ export class RankedService {
     this.notices?.seasons();
     await this.recordings.prune();
     this.diskFull = (await this.recordings.room()) === 0;
+    this.quiet.look();
   }
 
   health(): RankedHealth {
@@ -153,12 +182,29 @@ export class RankedService {
       }),
       running: ranked.matches.count({ state: 'running' }),
       review: ranked.matches.count({ state: 'review' }),
+      forOperator:
+        this.reruns === null ? ranked.matches.count({ state: 'review' }) : ranked.reruns.leftToOperator(),
       recordings: { ...ranked.matches.recordingTotals(), maxBytes, full: this.diskFull },
     };
   }
 
   async close(): Promise<void> {
     if (this.timer !== null) clearInterval(this.timer);
+    this.reruns?.stop();
+    await this.quiet.close();
     await this.notices?.close();
+  }
+
+  private openReruns(): Reruns | null {
+    const { ranked, reruns: config, rerunProgram, rerunner, log } = this.options;
+    if (config === null) return null;
+    const runner = rerunner ?? (rerunProgram === null ? null : new RerunProcess(rerunProgram, config));
+    if (runner === null) {
+      log('match re-runs off', { reason: 'this server was built without the program that runs them' });
+      return null;
+    }
+    const { contentUrl, cacheDir } = config;
+    const { recordings, notices } = this;
+    return new Reruns({ ranked, recordings, runner, contentUrl, cacheDir, notices, log });
   }
 }

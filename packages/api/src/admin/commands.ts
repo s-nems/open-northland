@@ -9,7 +9,7 @@ import type { ReportFilter } from '../ranked/reports/match-reports.js';
 import { seasonState } from '../ranked/seasons.js';
 import { parseRankedSettings } from '../ranked/settings.js';
 import { changesMade } from './operator-log.js';
-import { columns, entryRow, matchRow, reportRow, timeText } from './text.js';
+import { columns, entryRow, matchRow, reportRow, rerunRow, rerunText, timeText } from './text.js';
 
 const DEFAULT_ROWS = 20;
 const WEEK_MS = 7 * 86_400_000;
@@ -37,6 +37,8 @@ export interface Desk {
   readonly ranked: Ranked;
   /** Where the server reads `ranked.json`. */
   readonly settingsPath: string;
+  /** Whether the server runs matches again. */
+  readonly reruns: boolean;
 }
 
 export interface Call {
@@ -159,6 +161,30 @@ export const COMMANDS: Readonly<Record<string, Command>> = {
         log: [{ subject: id, detail: `was ${state}, winner ${winner}` }],
       };
     },
+  },
+  'match rerun': {
+    usage: '<match>',
+    about: 'let the running server run a match again from its recording, within half a minute',
+    takes: [1, 1],
+    needsReason: false,
+    change: (desk, { args: [id = ''] }) => {
+      const { state, recording } = matchOf(desk, id);
+      if (!desk.reruns) throw new Error('this server runs no match again: set API_RANKED_CONTENT_URL');
+      if (state === 'running') throw new Error(`${id} still runs`);
+      if (recording === null) throw new Error(`${id} has no recording`);
+      desk.ranked.reruns.ask(id);
+      return {
+        lines: [`asked; "match show ${id}" tells what came of it`],
+        log: [{ subject: id, detail: `was ${state}` }],
+      };
+    },
+  },
+  'rerun list': {
+    usage: '[--limit <rows>]',
+    about: 'the latest matches run again and what came of it',
+    takes: [0, 0],
+    options: ['limit'],
+    read: ({ ranked }, { options }) => columns(ranked.reruns.list(rowsOf(options)).map(rerunRow)),
   },
   'chat hide': {
     usage: '<match>',
@@ -293,6 +319,7 @@ function aboutMatch({ database, ranked }: Desk, match: Match): string[] {
         'recording',
         match.recording === null ? '-' : `${match.recording.bytes} bytes, ${match.recording.sha256}`,
       ],
+      ['re-run', rerunText(ranked.reruns.of(match.id))],
       ['chat', match.chatHidden ? 'hidden' : 'shown'],
     ]),
     '',

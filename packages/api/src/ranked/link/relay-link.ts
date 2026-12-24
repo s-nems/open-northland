@@ -57,6 +57,8 @@ export interface RelayLinkOptions {
   readonly live: LiveMatches;
   readonly recordings: RecordingStore;
   readonly notices: Notices | null;
+  /** A match may have become one to run again: it went into review, or its recording came. */
+  readonly reviewable: () => void;
   /** The raw public key that checks tickets, in base64url. */
   readonly ticketKey: string;
   readonly log: Log;
@@ -236,6 +238,7 @@ export class RelayLink {
       });
       throw linkRefused('internal');
     }
+    this.options.reviewable();
     return undefined;
   }
 
@@ -258,9 +261,12 @@ export class RelayLink {
         tick: outcome.tick,
       }) ?? before;
     if (match.state !== before.state) {
-      if (match.state === 'review')
+      if (match.state === 'review') {
         log('match in review', { match: id, relay: relay.id, recorded: outcome.recorded });
+        if (!outcome.recorded) ranked.reruns.end(id, 'refused', 'its relay has no whole recording of it');
+      }
       notices?.ended(match, leader);
+      if (match.state === 'review') this.options.reviewable();
     }
     return resultAnswerOf(match);
   }

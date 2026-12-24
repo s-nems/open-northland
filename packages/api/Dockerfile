@@ -10,6 +10,7 @@ COPY . .
 RUN --mount=type=cache,target=/root/.npm \
     npm ci --workspace @open-northland/api --include-workspace-root --no-audit --no-fund \
     && npx tsc --build packages/api \
+    && npm run bundle:rerun --workspace @open-northland/api \
     && mkdir -p /app/node_modules/@open-northland /app/packages \
     && for dep in node-unrar-js zod @noble/hashes @evan/opus; do \
          mkdir -p "/app/node_modules/$(dirname "$dep")" \

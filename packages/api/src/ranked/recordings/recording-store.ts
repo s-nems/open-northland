@@ -4,6 +4,7 @@ import { type FileHandle, mkdir, open, rename, rm, statfs } from 'node:fs/promis
 import { join } from 'node:path';
 import { type Readable, Transform } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
+import { constants, createGunzip, createGzip } from 'node:zlib';
 import { MAX_OFFICIAL_RECORDING_BYTES } from '@open-northland/net-protocol';
 import { BodyTooLargeError } from '../../http/body.js';
 import { codeOf, errorMessage, type Log } from '../../log.js';
@@ -42,7 +43,8 @@ export interface RecordingStoreOptions {
 
 /**
  * The relays' recordings, one gzip file a match, as they came: they are the evidence a match is judged by.
- * The database knows which are whole, so a file it does not name is never served and never deleted.
+ * Only the words of a deleted account are taken out later. The database knows which are whole, so a file it
+ * does not name is never served and never deleted.
  */
 export class RecordingStore {
   private readonly writing = new Set<string>();
@@ -80,15 +82,48 @@ export class RecordingStore {
     await this.prune();
   }
 
+  /** Where the match's recording lies; null when it has none. */
+  pathOf({ id, recording }: Match): string | null {
+    return recording === null ? null : join(this.options.dir, fileOf(id));
+  }
+
   /** The match's recording as stored, null when it has none. The caller closes the handle. */
-  async read({ id, recording }: Match): Promise<FileHandle | null> {
-    if (recording === null) return null;
+  async read(match: Match): Promise<FileHandle | null> {
+    const { id } = match;
+    const path = this.pathOf(match);
+    if (path === null) return null;
     try {
-      return await open(join(this.options.dir, fileOf(id)));
+      return await open(path);
     } catch (error) {
       if (!isMissing(error)) throw error;
       this.options.log('recording missing', { match: id });
       return null;
+    }
+  }
+
+  /** Puts the recording of the match, passed through `lines`, in the old one's place; null when the file is
+   *  gone. Whoever reads the old one meanwhile reads it to its end. */
+  async rewrite(match: Match, lines: Transform): Promise<Recording | null> {
+    const file = await this.read(match);
+    if (file === null) return null;
+    const temporary = join(this.options.dir, TEMPORARY_DIR, `${fileOf(match.id)}.new`);
+    try {
+      const { counted, recording } = counting();
+      await pipeline(
+        file.createReadStream({ autoClose: false }),
+        createGunzip({ finishFlush: constants.Z_SYNC_FLUSH }),
+        lines,
+        createGzip(),
+        counted,
+        createWriteStream(temporary, { mode: OWNER_ONLY, flush: true }),
+      );
+      // Dropped meanwhile to keep the limit: it must not come back.
+      if (this.options.matches.byId(match.id)?.recording == null) return null;
+      await rename(temporary, join(this.options.dir, fileOf(match.id)));
+      return recording();
+    } finally {
+      await file.close();
+      await rm(temporary, { force: true });
     }
   }
 
@@ -123,21 +158,11 @@ export class RecordingStore {
   }
 
   private async receive(upload: Readable, path: string): Promise<Recording> {
-    const hash = createHash('sha256');
-    let bytes = 0;
     const silence = new AbortController();
     const timer = setTimeout(() => silence.abort(), this.options.silenceMs ?? SILENCE_MS);
-    const counted = new Transform({
-      transform(chunk: Buffer, _, done) {
-        timer.refresh();
-        bytes += chunk.length;
-        if (bytes > MAX_OFFICIAL_RECORDING_BYTES) {
-          done(new BodyTooLargeError('recording too large'));
-          return;
-        }
-        hash.update(chunk);
-        done(null, chunk);
-      },
+    const { counted, recording } = counting((bytes) => {
+      timer.refresh();
+      if (bytes > MAX_OFFICIAL_RECORDING_BYTES) throw new BodyTooLargeError('recording too large');
     });
     try {
       const file = createWriteStream(path, { mode: OWNER_ONLY, flush: true });
@@ -145,8 +170,31 @@ export class RecordingStore {
     } finally {
       clearTimeout(timer);
     }
-    return { sha256: hash.digest('hex'), bytes };
+    return recording();
   }
+}
+
+/** A stream that passes a file on and knows its size and hash once it ended. `each` hears the bytes so far
+ *  and breaks the stream by throwing. */
+function counting(each: (bytes: number) => void = () => undefined): {
+  readonly counted: Transform;
+  readonly recording: () => Recording;
+} {
+  const hash = createHash('sha256');
+  let bytes = 0;
+  const counted = new Transform({
+    transform(chunk: Buffer, _, done) {
+      bytes += chunk.length;
+      hash.update(chunk);
+      try {
+        each(bytes);
+        done(null, chunk);
+      } catch (error) {
+        done(error instanceof Error ? error : new Error(String(error)));
+      }
+    },
+  });
+  return { counted, recording: () => ({ sha256: hash.digest('hex'), bytes }) };
 }
 
 /** A match id is URL-safe text from a relay's signed request, so it is a safe name too. */

@@ -1,4 +1,4 @@
-import { resolve } from 'node:path';
+import { join, resolve } from 'node:path';
 import { emailAddress, OUTSIDE_LOGINS, RANKED_REGIONS, REPORT_UPLOAD_LIMITS } from '@open-northland/data';
 import { MAX_RELAY_URL_LENGTH, parseOfficialKey, parseRelayId } from '@open-northland/net-protocol';
 import type { ClientCredentials } from './auth/outside/provider.js';
@@ -7,7 +7,7 @@ import type { MailConfig } from './mail/resend.js';
 import type { OfficialRelay } from './ranked/link/relays.js';
 import type { NoticesConfig } from './ranked/notices/notices.js';
 import { NOTICE_LANGUAGES } from './ranked/notices/texts.js';
-import type { RankedServiceConfig } from './ranked/service.js';
+import type { RankedServiceConfig, RerunsConfig } from './ranked/service.js';
 
 export const DEFAULT_PORT = 8790;
 const MAX_PORT = 65535;
@@ -55,6 +55,13 @@ const MAX_REPORT_RATE = 100_000;
 const MAX_REPORT_STORE_BYTES = 1024 * GIB;
 const MAX_REPORT_STORE_COUNT = 10_000_000;
 const MAX_RECORDINGS_BYTES = 1024 * GIB;
+/** Within the data directory: what the re-runs read of the game's web host can be read again. */
+const RANKED_CONTENT_DIR = 'ranked-content';
+/** Twice what a match of 100 minutes took. */
+const DEFAULT_RERUN_MEMORY_MB = 1024;
+const MAX_RERUN_MEMORY_MB = 16 * KIB;
+const DEFAULT_RERUN_TIMEOUT_MINUTES = 30;
+const MAX_RERUN_TIMEOUT_MINUTES = 240;
 const ORIGIN = /^[a-z][a-z0-9+.-]*:\/\/[^/\s?#]+$/;
 /** A host name of at least two labels: browsers refuse a cookie for a whole top-level domain. */
 const DOMAIN = /^(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.)+[a-z][a-z0-9-]*[a-z0-9]$/;
@@ -373,7 +380,33 @@ function noticesConfig(env: Environment): NoticesConfig | null {
   return { url, language };
 }
 
-function rankedConfig(env: Environment, cwd: string): RankedServiceConfig {
+function rerunsConfig(env: Environment, dataDir: string): RerunsConfig | null {
+  const name = 'API_RANKED_CONTENT_URL';
+  const raw = setting(env, name);
+  if (raw === null) return null;
+  const url = URL.canParse(raw) ? new URL(raw) : null;
+  const plain = url !== null && url.username === '' && url.password === '' && url.search === '';
+  // Plain http is fine: the content is held to the fingerprints of the match.
+  if (!plain || !['http:', 'https:'].includes(url.protocol) || url.hash !== '') {
+    throw new Error(`${name} must be an http:// or https:// address, got ${raw}`);
+  }
+  return {
+    contentUrl: url.href.replace(/\/+$/, ''),
+    cacheDir: join(dataDir, RANKED_CONTENT_DIR),
+    memoryMb: integerSetting(env, 'API_RANKED_RERUN_MEMORY_MB', DEFAULT_RERUN_MEMORY_MB, MAX_RERUN_MEMORY_MB),
+    timeoutMs:
+      integerSetting(
+        env,
+        'API_RANKED_RERUN_TIMEOUT_MINUTES',
+        DEFAULT_RERUN_TIMEOUT_MINUTES,
+        MAX_RERUN_TIMEOUT_MINUTES,
+      ) *
+      SECONDS_PER_UNIT.m *
+      MS_PER_SECOND,
+  };
+}
+
+function rankedConfig(env: Environment, cwd: string, dataDir: string): RankedServiceConfig {
   const limit = 'API_RANKED_MAX_RECORDINGS_BYTES';
   return {
     relays: relaysSetting(env),
@@ -383,6 +416,7 @@ function rankedConfig(env: Environment, cwd: string): RankedServiceConfig {
         ? null
         : integerSetting(env, limit, MAX_RECORDINGS_BYTES, MAX_RECORDINGS_BYTES),
     notices: noticesConfig(env),
+    reruns: rerunsConfig(env, dataDir),
   };
 }
 
@@ -405,10 +439,11 @@ export function parseSyncInterval(raw: string): number {
 
 export function apiConfigFromEnvironment(env: Environment, cwd: string): ApiConfig {
   const interval = setting(env, 'API_SYNC_INTERVAL');
+  const dataDir = resolve(cwd, setting(env, 'ON_API_DATA_DIR') ?? DEFAULT_DATA_DIR);
   return {
     port: portSetting(env),
     host: setting(env, 'HOST'),
-    dataDir: resolve(cwd, setting(env, 'ON_API_DATA_DIR') ?? DEFAULT_DATA_DIR),
+    dataDir,
     upstream: upstreamSetting(env),
     relayHealthUrls: relayHealthSetting(env),
     syncIntervalMs:
@@ -430,6 +465,6 @@ export function apiConfigFromEnvironment(env: Environment, cwd: string): ApiConf
     gameVersion: gameVersionSetting(env),
     reports: reportsConfig(env, cwd),
     accounts: accountsConfig(env, cwd),
-    ranked: rankedConfig(env, cwd),
+    ranked: rankedConfig(env, cwd, dataDir),
   };
 }

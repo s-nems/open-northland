@@ -21,6 +21,7 @@ import { NEWS_FILE_NAME } from './news/document.js';
 import { NewsFile } from './news/news-file.js';
 import { OnlineCount } from './online/online-count.js';
 import { RANKED_MAX_AGE_SECONDS, RANKED_PREFIX, Ranked } from './ranked/ranked.js';
+import { rerunProgram } from './ranked/rerun/program.js';
 import { RankedService } from './ranked/service.js';
 import { RANKED_SETTINGS_NAME, RankedSettingsSource } from './ranked/settings.js';
 import { ReportEndpoint } from './reports/endpoint.js';
@@ -48,6 +49,7 @@ try {
     }),
     auth,
     keyDir: config.accounts.dbDir,
+    rerunProgram: rerunProgram(),
     trustForwardedFor: config.accounts.trustForwardedFor,
     fetch,
     log: logLine,
@@ -132,6 +134,7 @@ try {
     recordingsDir: config.ranked.recordingsDir,
     rankedRelays: config.ranked.relays.map(({ id }) => id),
     rankedNotices: config.ranked.notices !== null,
+    rankedReruns: config.ranked.reruns !== null,
     trustForwardedFor: config.reports.trustForwardedFor,
     irVersion: IR_VERSION,
     mapFormat: MAP_FORMAT_VERSION,

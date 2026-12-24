@@ -22,6 +22,7 @@ import type { OutgoingFetch } from '../../src/http/outgoing.js';
 import { PublicReads } from '../../src/http/public-reads.js';
 import type { NoticesConfig } from '../../src/ranked/notices/notices.js';
 import { RANKED_PREFIX } from '../../src/ranked/ranked.js';
+import type { RerunRunner } from '../../src/ranked/rerun/runner.js';
 import { RankedService } from '../../src/ranked/service.js';
 import { startApiServer } from '../../src/server.js';
 import { DataStore } from '../../src/store.js';
@@ -186,11 +187,15 @@ export interface RankedServerOptions {
   readonly fetch?: OutgoingFetch;
   readonly maxRecordingsBytes?: number;
   readonly requestTimeoutMs?: number;
+  /** Runs matches again; without it none is. */
+  readonly rerunner?: RerunRunner;
+  /** A world whose database a server had before, so the test closes it. */
+  readonly world?: RankedWorld;
 }
 
 export async function startRankedServer(options: RankedServerOptions = {}): Promise<RankedServer> {
   const dir = await mkdtemp(join(tmpdir(), 'on-api-ranked-'));
-  const world = rankedWorld();
+  const world = options.world ?? rankedWorld();
   let steady = 0;
   let url = '';
   const logged: { event: string; fields?: Record<string, unknown> | undefined }[] = [];
@@ -220,6 +225,12 @@ export async function startRankedServer(options: RankedServerOptions = {}): Prom
     recordingsDir: join(dir, 'recordings'),
     maxRecordingsBytes: options.maxRecordingsBytes ?? null,
     notices: options.notices ?? null,
+    reruns:
+      options.rerunner === undefined
+        ? null
+        : { contentUrl: 'https://game.example', cacheDir: join(dir, 'content'), memoryMb: 1, timeoutMs: 1 },
+    rerunProgram: null,
+    ...(options.rerunner === undefined ? {} : { rerunner: options.rerunner }),
     trustForwardedFor: true,
     fetch: options.fetch ?? fetch,
     steadyNow,
@@ -269,7 +280,7 @@ export async function startRankedServer(options: RankedServerOptions = {}): Prom
     close: async () => {
       await server.close();
       await service.close();
-      world.database.close();
+      if (options.world === undefined) world.database.close();
       await rm(dir, { recursive: true, force: true });
     },
   });

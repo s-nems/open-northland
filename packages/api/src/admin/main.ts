@@ -19,7 +19,8 @@ const print = (lines: readonly string[]): void => {
 };
 
 async function run(argv: readonly string[]): Promise<void> {
-  const { dbDir } = apiConfigFromEnvironment(process.env, process.cwd()).accounts;
+  const config = apiConfigFromEnvironment(process.env, process.cwd());
+  const { dbDir } = config.accounts;
   const database = openServedDatabase(join(dbDir, DATABASE_FILE));
   try {
     const settingsPath = join(dbDir, RANKED_SETTINGS_NAME);
@@ -27,7 +28,8 @@ async function run(argv: readonly string[]): Promise<void> {
       database,
       settings: new RankedSettingsSource(settingsPath, (_, fields) => complain(JSON.stringify(fields))),
     });
-    const desk = { database, ranked, settingsPath, accounts: new AccountStore(database, ranked.now) };
+    const accounts = new AccountStore(database, ranked.now);
+    const desk = { database, ranked, settingsPath, accounts, reruns: config.ranked.reruns !== null };
     print(await runCommand(desk, argv, process.env.API_OPERATOR?.trim() || userInfo().username));
   } finally {
     database.close();

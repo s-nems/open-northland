@@ -133,6 +133,7 @@ describe('the settings of ranked play', () => {
       recordingsDir: resolve('/srv/.api-recordings'),
       maxRecordingsBytes: null,
       notices: null,
+      reruns: null,
     });
   });
 
@@ -153,7 +154,27 @@ describe('the settings of ranked play', () => {
       recordingsDir: resolve('/recordings'),
       maxRecordingsBytes: 1000,
       notices: { url, language: 'en' },
+      reruns: null,
     });
+  });
+
+  it('runs matches again once it knows the game of the web, within limits', () => {
+    expect(
+      ranked({ API_RANKED_CONTENT_URL: 'https://game.example/', ON_API_DATA_DIR: 'data' }).reruns,
+    ).toEqual({
+      contentUrl: 'https://game.example',
+      cacheDir: resolve('/srv/data/ranked-content'),
+      memoryMb: 1024,
+      timeoutMs: 1_800_000,
+    });
+    for (const raw of [
+      'game.example',
+      'ftp://game.example',
+      'https://me:key@game.example',
+      'https://a.example/?b',
+    ]) {
+      expect(() => ranked({ API_RANKED_CONTENT_URL: raw }), raw).toThrow(/API_RANKED_CONTENT_URL/);
+    }
   });
 
   it.each([
