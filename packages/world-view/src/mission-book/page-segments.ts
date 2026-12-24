@@ -77,6 +77,16 @@ const SIGNATURE = /^(~+.*~+|by\s+\S.*|made by\s+\S.*)$/iu;
 const SIGNATURE_TILDES = /^~+\s*|\s*~+$/gu;
 /** A speaker is one or two capitalised words before a colon ("Ares:", "Pan Proszak:"). */
 const SPEAKER = /^(\p{Lu}[\p{L}'-]{0,20}(?: \p{Lu}[\p{L}'-]{0,20})?):\s+(.+)$/su;
+/** The goal, hint and note labels that stand where a speaker's name would, in lower case. From the shipped
+ *  maps: each word heads such a line there, or its translation in another language does. */
+const LABELS: ReadonlySet<string> = new Set([
+  ...['cel', 'goal', 'ziel', 'unser ziel', 'obiettivo', 'цель'],
+  ...['wskazówka', 'wskazówki', 'podpowiedź', 'hint', 'hints', 'tip', 'tips', 'tipp', 'tipps', 'ein tipp'],
+  ...['подсказка', 'подсказки', 'совет', 'советы', 'suggerimento', 'suggerimenti', 'consiglio', 'indizio'],
+  ...['zalecenie', 'recommendation', 'empfehlung', 'рекомендация'],
+  ...['uwaga', 'note', 'warning', 'hinweis', 'achtung', 'aber vorsicht', 'beachte', 'bedenke', 'ps'],
+  ...['nota', 'attenzione', 'на заметку', 'примечание', 'внимание'],
+]);
 const QUOTED = /^["„”«»]/u;
 
 /** A quote's words as the book sets them beside its portrait: without the marks around them. */
@@ -212,7 +222,7 @@ function textSegment(
     return;
   }
   const spoken = guessed ? SPEAKER.exec(text) : null;
-  if (spoken?.[1] !== undefined && spoken[2] !== undefined) {
+  if (spoken?.[1] !== undefined && spoken[2] !== undefined && !LABELS.has(spoken[1].toLowerCase())) {
     segments.push({ kind: 'speech', speaker: spoken[1], text: spoken[2].trim(), portrait: null, ...spaced });
     return;
   }

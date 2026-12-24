@@ -1539,8 +1539,8 @@ too. A page with no language stands for one a converted script names and its fol
 
 - Converted words are stored as written. The game sets some lines apart as it draws the page, today a
   line framed in tildes or starting `by ` or `made by ` as a signature and `Name: words` as a speaker's
-  line; which lines it sets apart is free to change. A paragraph with empty `words` is skipped, except a
-  page's first `title`.
+  line, unless the name is a goal, hint or note label; which lines it sets apart is free to change. A
+  paragraph with empty `words` is skipped, except a page's first `title`.
 - View and `lookAt` nodes are 32-bit integer pairs and may lie off the map; nothing refuses them.
 - Deleting a group deletes its person views and moves to it.
 

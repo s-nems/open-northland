@@ -76,6 +76,22 @@ describe('pageSegments', () => {
     expect(markup).toContain('<p>Cisza.</p>');
   });
 
+  it('keeps a goal, hint or note label in the text, where a name before a colon speaks', () => {
+    const lines = [
+      'Obiettivo: costruisci.',
+      'WSKAZÓWKA: Zapisz grę.',
+      'Aber Vorsicht: Kühe!',
+      'Pan Proszak: Idę.',
+    ];
+    const page = pageSegments(lines.map((text): HypertextBlock => ({ kind: 'text', style: 'body', text })));
+    expect(page.segments.map((s) => [s.kind, 'text' in s ? s.text : null])).toEqual([
+      ['para', 'Obiettivo: costruisci.'],
+      ['para', 'WSKAZÓWKA: Zapisz grę.'],
+      ['para', 'Aber Vorsicht: Kühe!'],
+      ['speech', 'Idę.'],
+    ]);
+  });
+
   it('draws nothing for a picture the map`s copy does not hold', () => {
     const page = pageSegments([
       { kind: 'text', style: 'body', text: 'Opowieść.' },
