@@ -114,6 +114,13 @@ describe('the lost-connection screen', () => {
     expect(text('.on-link-lost__hint')).toBe('the win');
   });
 
+  it('counts nothing down while no time runs against the player', () => {
+    const { dropped, text, screen } = mount(() => ({ waitMs: null, running: 'paused' }));
+    screen.refresh(dropped());
+    expect(text('.on-link-lost__hint')).toBe('paused');
+    expect(document.querySelector<HTMLElement>('.on-link-lost__countdown')?.hidden).toBe(true);
+  });
+
   it('lets no key reach the game and leaves on its one button', () => {
     const { dropped, onLeave, dialog, screen } = mount();
     screen.refresh(dropped());

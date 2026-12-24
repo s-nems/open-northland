@@ -1,3 +1,4 @@
+import type { RankedSession } from '@open-northland/net-client';
 import { describe, expect, it } from 'vitest';
 import {
   exitQuestion,
@@ -35,20 +36,35 @@ describe('what holds a ranked match up', () => {
   it('waits for the opponent, then offers the win until the player chooses to wait', () => {
     const at = (change: object) =>
       rankedHold(rankedSession({ absence: { ...absence, ...change } }), RUNNING, NOW);
-    expect(at({})).toEqual({ kind: 'away', nick: 'Bjorn', seconds: 41, early: false });
-    expect(at({ claimable: true, autoClaimAt: 61_000 })).toEqual({
-      kind: 'claim',
-      nick: 'Bjorn',
-      seconds: 60,
-    });
-    expect(at({ claimable: true })).toEqual({ kind: 'claim', nick: 'Bjorn', seconds: null });
+    expect(at({})).toMatchObject({ kind: 'away', nick: 'Bjorn', seconds: 41, early: false });
+    expect(at({ claimable: true, autoClaimAt: 61_000 })).toMatchObject({ kind: 'claim', seconds: 60 });
+    expect(at({ claimable: true })).toMatchObject({ kind: 'claim', nick: 'Bjorn', seconds: null });
   });
 
-  it('takes orders while it only waits for the opponent', () => {
-    const waiting = rankedHold(rankedSession({ absence }), RUNNING, NOW);
-    const paused = rankedHold(rankedSession(), { paused: true, by: 'Ania' }, NOW);
-    const counting = rankedHold(rankedSession({ countdown: { cause: 'start', endsAt: 5000 } }), RUNNING, NOW);
-    expect([waiting, paused, counting, null].map(ordersWait)).toEqual([false, true, true, false]);
+  it('knows a slow computer from a player who is gone, on both sides', () => {
+    const holds = (slowNick: string | null) => [
+      rankedHold(rankedSession({ absence }), RUNNING, NOW, { slowNick }),
+      rankedHold(rankedSession({ ownAbsence: { ...absence, claimable: true } }), RUNNING, NOW, { slowNick }),
+    ];
+    expect(holds('Bjorn')[0]).toMatchObject({ kind: 'away', slow: true });
+    expect(holds('Ania')[1]).toMatchObject({ kind: 'awaited', slow: true, over: true });
+    expect(holds(null)).toMatchObject([{ slow: false }, { slow: false }]);
+    // He is there, so leaving him now is losing to him, however long he has been slow.
+    const claimable = rankedSession({ absence: { ...absence, claimable: true } });
+    expect([rankedExit(claimable, NOW).kind, rankedExit(claimable, NOW, 'Bjorn').kind]).toEqual([
+      'safe',
+      'loses',
+    ]);
+  });
+
+  it('takes orders while it only waits for the opponent, and none before a countdown still owed', () => {
+    const refused = (change: Partial<RankedSession>, clock = RUNNING, now = NOW) =>
+      ordersWait(rankedSession(change), clock, now);
+    expect([refused({}), refused({ absence })]).toEqual([false, false]);
+    expect(refused({}, { paused: true, by: null })).toBe(true);
+    const counting = { countdownOwed: 'resume', countdown: { cause: 'resume', endsAt: 5000 } } as const;
+    expect([refused(counting), refused(counting, RUNNING, 5000)]).toEqual([true, false]);
+    expect(refused({ absence, countdownOwed: 'resume' })).toBe(true);
   });
 });
 

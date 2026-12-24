@@ -27,11 +27,30 @@ export type RankedHold =
   | { readonly kind: 'countdown'; readonly cause: 'start' | 'resume'; readonly seconds: number }
   /** `by` is null where nobody told this client who paused, as after a reload. */
   | { readonly kind: 'paused'; readonly by: { readonly nick: string; readonly used: number } | null }
-  | { readonly kind: 'away'; readonly nick: string; readonly seconds: number; readonly early: boolean }
+  /** `slow` in this and the next two: the player is there, on a computer too slow for the game, which
+   *  goes on at its pace. */
+  | {
+      readonly kind: 'away';
+      readonly nick: string;
+      readonly seconds: number;
+      readonly early: boolean;
+      readonly slow: boolean;
+    }
   /** The win is offered; `seconds` until it comes unasked, null once the player chose to wait. */
-  | { readonly kind: 'claim'; readonly nick: string; readonly seconds: number | null }
-  /** The match waits for this client, whose world is not there yet. */
-  | { readonly kind: 'awaited'; readonly seconds: number }
+  | {
+      readonly kind: 'claim';
+      readonly nick: string;
+      readonly seconds: number | null;
+      readonly slow: boolean;
+    }
+  /** The match waits for this client; `over` once the opponent may take the win for it. */
+  | {
+      readonly kind: 'awaited';
+      readonly seconds: number;
+      readonly early: boolean;
+      readonly slow: boolean;
+      readonly over: boolean;
+    }
   /** Nothing waits, but this client's world is still far from the match's present moment. */
   | { readonly kind: 'behind' };
 
@@ -42,7 +61,8 @@ export function rankedHold(
   { room, countdown, absence, ownAbsence, opponent, decided }: RankedSession,
   clock: Pick<ClockState, 'paused' | 'by'> | null,
   now: number,
-  behindTicks = 0,
+  /** Whom the clock waits for because of a slow computer, and how far this world is behind it. */
+  { slowNick = null, behindTicks = 0 }: { slowNick?: string | null; behindTicks?: number } = {},
 ): RankedHold | null {
   if (decided !== null || room?.phase !== 'playing') return null;
   if (countdown !== null && countdown.endsAt > now)
@@ -57,16 +77,34 @@ export function rankedHold(
   if (absence !== null && opponent !== null) {
     const { nick } = opponent;
     const { claimable, autoClaimAt, early, endsAt } = absence;
-    if (!claimable) return { kind: 'away', nick, seconds: secondsUntil(endsAt, now), early };
-    return { kind: 'claim', nick, seconds: autoClaimAt === null ? null : secondsUntil(autoClaimAt, now) };
+    const slow = slowNick === nick;
+    if (!claimable) return { kind: 'away', nick, seconds: secondsUntil(endsAt, now), early, slow };
+    const seconds = autoClaimAt === null ? null : secondsUntil(autoClaimAt, now);
+    return { kind: 'claim', nick, seconds, slow };
   }
-  if (ownAbsence !== null) return { kind: 'awaited', seconds: secondsUntil(ownAbsence.endsAt, now) };
+  if (ownAbsence !== null) {
+    const { claimable: over, early, endsAt } = ownAbsence;
+    return { kind: 'awaited', seconds: secondsUntil(endsAt, now), early, slow: slowNick !== null, over };
+  }
   return behindTicks > BEHIND_TICKS ? { kind: 'behind' } : null;
 }
 
-/** Whether the relay takes no orders: a pause and a countdown refuse them, a wait for a player does not. */
-export const ordersWait = (hold: RankedHold | null): boolean =>
-  hold?.kind === 'paused' || hold?.kind === 'countdown';
+/** The countdown the clock still owes, running or stopped by an absence; null once it ran out. */
+export const countdownOwed = (
+  { countdown, countdownOwed: owed }: RankedSession,
+  now: number,
+): RankedSession['countdownOwed'] => (countdown !== null && countdown.endsAt <= now ? null : owed);
+
+/** Whether the relay takes no orders: a pause and a countdown still owed refuse them, a wait for a player
+ *  alone does not. */
+export const ordersWait = (
+  session: RankedSession,
+  clock: Pick<ClockState, 'paused'> | null,
+  now: number,
+): boolean =>
+  session.decided === null &&
+  session.room?.phase === 'playing' &&
+  (clock?.paused === true || countdownOwed(session, now) !== null);
 
 /** What giving the match up now comes to. */
 export type RankedExit =
@@ -78,9 +116,12 @@ export type RankedExit =
   | { readonly kind: 'safe'; readonly nick: string };
 
 export function rankedExit(
-  { room, self, opponent, absence, earlyExitUntil }: RankedSession,
+  { room, self, opponent, absence: told, earlyExitUntil }: RankedSession,
   now: number,
+  slowNick: string | null = null,
 ): RankedExit {
+  // An opponent on a slow computer is there, and wins at once.
+  const absence = slowNick !== null && slowNick === opponent?.nick ? null : told;
   if (absence?.claimable === true && opponent !== null) return { kind: 'safe', nick: opponent.nick };
   if (earlyExitUntil !== null && earlyExitUntil > now) return { kind: 'early' };
   const stakes = self === null ? undefined : room?.stakes?.[self.account];
@@ -231,8 +272,9 @@ export type RankedRematch =
 export function rankedRematch(
   { room, self, opponent, phaseEndsAt }: RankedSession,
   now: number,
+  linkClosed = false,
 ): RankedRematch {
-  if (room?.phase !== 'decided' || self === null) return { kind: 'closed' };
+  if (linkClosed || room?.phase !== 'decided' || self === null) return { kind: 'closed' };
   if (opponent === null || !opponent.inside) return { kind: 'gone', nick: opponent?.nick ?? '' };
   return {
     kind: 'open',

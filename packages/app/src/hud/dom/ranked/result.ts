@@ -26,6 +26,8 @@ export interface RankedResultDeps {
   readonly session: () => RankedSession;
   /** The session's clock. */
   readonly now: () => number;
+  /** Whether the relay is gone for good, and with it whatever its room offered. */
+  readonly linkClosed: () => boolean;
   readonly chat: () => readonly { readonly from: string; readonly text: string }[];
   readonly say: (text: string) => void;
   /** `ask` proves the player's account to the relay again and answers, in a sentence, why it could not;
@@ -107,7 +109,7 @@ function openPart(
   const rematchButton = action(copy.rematch, GLYPH.replay, () => {
     const { rematch } = deps;
     if (asking) return;
-    const state = rankedRematch(deps.session(), deps.now());
+    const state = rankedRematch(deps.session(), deps.now(), deps.linkClosed());
     if (state.kind !== 'open') return;
     say(null);
     if (state.asked) {
@@ -177,7 +179,7 @@ function openPart(
     chat.refresh();
   };
   const drawRematch = (): void => {
-    const state = rankedRematch(deps.session(), deps.now());
+    const state = rankedRematch(deps.session(), deps.now(), deps.linkClosed());
     const open = state.kind === 'open' ? state : null;
     rematchButton.disabled = open === null || asking;
     if (rematchName !== null) write(rematchName, open?.asked === true ? copy.withdraw : copy.rematch);
@@ -308,7 +310,7 @@ function chatPart(deps: RankedResultDeps, signal: AbortSignal) {
   return {
     element: root,
     refresh() {
-      const open = deps.session().room !== null;
+      const open = deps.session().room !== null && !deps.linkClosed();
       if (input.disabled === open) input.disabled = !open;
       const lines = deps.chat();
       if (lines === shown) return;

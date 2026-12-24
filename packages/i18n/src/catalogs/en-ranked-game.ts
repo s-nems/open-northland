@@ -13,7 +13,7 @@ export const enRankedGame = {
   pause: {
     by: 'Pause: {nick}, {used} of {all}',
     plain: 'The game is paused',
-    either: 'Either player can resume. The game runs {seconds} seconds later.',
+    either: 'Either player can resume. A short countdown comes first.',
     resume: 'Resume',
     resumesIn: 'The game resumes in',
     left: 'Your pauses left: {left} of {all}',
@@ -25,6 +25,9 @@ export const enRankedGame = {
     title: '{nick} lost the connection',
     waits: 'The game waits. In {time} you can take the win or keep waiting.',
     waitsEarly: 'The game waits. Without a return in {time} the match ends without a result.',
+    slowTitle: "{nick}'s computer cannot keep up",
+    slow: 'The game slows down. In {time} you can take the win or keep waiting.',
+    slowEarly: 'The game slows down. If this lasts another {time}, the match ends without a result.',
     claimTitle: '{nick} is not back in time',
     claimAsk: 'Take the win or keep waiting. In {time} you win without choosing.',
     kept: 'You are waiting. You can take the win at any time.',
@@ -32,6 +35,10 @@ export const enRankedGame = {
     keepWaiting: 'Keep waiting',
     ownTitle: 'The game waits for you',
     ownWaits: 'Your game is catching up. The wait lasts {time} at most.',
+    ownOver: 'Your opponent can take the win now.',
+    ownSlowTitle: 'Your computer cannot keep up',
+    ownSlow: 'The game slows down. In {time} your opponent can take the win.',
+    ownSlowEarly: 'The game slows down. In {time} the match ends without a result.',
     behindTitle: 'Your game is catching up',
     behind:
       'You still see an earlier moment of the match. Your orders take effect once you are back in the present.',
@@ -39,6 +46,7 @@ export const enRankedGame = {
     ownLeft: 'If you lose the connection again, the game waits {time}.',
     lostWin: 'The game waits this long before your opponent may take the win',
     lostEarly: 'The game waits this long, then the match ends without a result',
+    lostPaused: 'The match is paused, so your time away does not run.',
     lostOver: 'Your opponent may take the win now. If you return before that, the match goes on.',
   },
   exit: {

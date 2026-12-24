@@ -237,7 +237,9 @@ export function createRelayPanelFeed(deps: RelayPanelFeedDeps): RelayPanelFeed {
         roomDirty = true;
       }
       const waitingAgeMs = nowMs - waitingAt;
-      const held = waiting.length > 0;
+      // For a slow computer a ranked clock goes on, slowly, and only the player's time runs.
+      const ranked = client.room?.ranked !== undefined;
+      const held = waiting.some(({ reason }) => !ranked || reason !== 'slow');
       const clockState = client.clockState;
       const history = speeds.observe({
         nowMs,

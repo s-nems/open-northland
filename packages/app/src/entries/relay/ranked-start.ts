@@ -8,13 +8,13 @@ import {
   type StartCardContent,
   type StartCardPlayer,
 } from '../../hud/dom/ranked/start-card.js';
-import { secondsUntil } from '../../hud/ranked/model.js';
+import { countdownOwed, secondsUntil } from '../../hud/ranked/model.js';
 import type { StartRoster, StartRosterRow } from '../../view/net/start-roster.js';
 
 /** How often the countdown's figure is read again. */
 const REDRAW_MS = 100;
 
-type RankedClient = Pick<RelayClientView, 'room' | 'ranked'>;
+type RankedClient = Pick<RelayClientView, 'room' | 'ranked' | 'waitingFor'>;
 
 /** The opening of a ranked match: its card stands over the loading screen in the roster's place, then over
  *  the world until the countdown runs out. */
@@ -56,7 +56,10 @@ export function createRankedStart(
         color: color === undefined ? 'transparent' : playerSwatchHex(color),
         status:
           row === undefined
-            ? null
+            ? // Past the loading only a player the start waits for is worth a word.
+              client.waitingFor.some((waited) => waited.nick === nick)
+              ? startRoster.away
+              : null
             : row.state === 'loading' && row.progress !== null
               ? `${row.progress}%`
               : startRoster[row.state],
@@ -85,8 +88,9 @@ export function createRankedStart(
       return;
     }
     stopTicking();
-    // Nobody waits any more once the start's wait is over, unless the countdown begins again.
-    card.show(rows === null ? null : content(null));
+    // A player who drops out of the countdown stops it, and the card waits with the other.
+    const waits = rows !== null || countdownOwed(client.ranked, now()) === 'start';
+    card.show(waits ? content(null) : null);
   };
 
   return {

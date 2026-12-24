@@ -41,7 +41,7 @@
 .on-ranked-start__players {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
-  align-items: center;
+  align-items: start;
   gap: 14px;
   margin-top: 10px;
 }
@@ -76,6 +76,9 @@
 .on-ranked-start__versus {
   color: var(--muted);
   font-variant-numeric: tabular-nums;
+}
+.on-ranked-start__versus {
+  align-self: center;
 }
 .on-ranked-start .on-ranked-start__goal {
   margin-top: 14px;

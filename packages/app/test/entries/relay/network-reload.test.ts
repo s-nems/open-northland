@@ -12,6 +12,7 @@ const fake = vi.hoisted(() => ({
   listener: undefined as ((event: unknown) => void) | undefined,
   dispose: vi.fn(),
   room: null as unknown,
+  ranked: { decided: null } as { decided: { matchId: string } | null },
   /** The session the client holds: none before the relay's `start` reaches this tab. */
   session: { localSeat: 0 } as { localSeat: number } | null,
   /** The page's text as the map load began. */
@@ -38,6 +39,9 @@ vi.mock('../../../src/net/connection.js', () => ({
       },
       get room() {
         return fake.room;
+      },
+      get ranked() {
+        return fake.ranked;
       },
     };
     subscribe(listener: (event: unknown) => void) {
@@ -95,6 +99,7 @@ afterEach(() => {
   fake.mapGone = false;
   fake.delivered = null;
   fake.room = null;
+  fake.ranked = { decided: null };
   fake.session = { localSeat: 0 };
 });
 
@@ -221,7 +226,14 @@ it('says the room handed the seat over when this tab loaded too long, though the
 
 it('shows the result of a ranked match decided while the page was away, over the same link', () => {
   renderNetworkReload({} as HTMLCanvasElement, params());
-  relay({ kind: 'rankedDecided', winner: 'Bartek', reason: 'absent', matchId: 'm1' });
+  const told = { kind: 'rankedDecided', winner: 'Bartek', reason: 'absent', matchId: 'm1' } as const;
+  fake.ranked = { decided: { matchId: 'm1' } };
+  // The room the page comes back to plays something else: that match is an earlier one.
+  fake.room = STARTED_ROOM;
+  relay(told);
+  expect(showRankedResult).not.toHaveBeenCalled();
+  fake.room = { ...STARTED_ROOM, ranked: {} };
+  relay(told);
   expect(showRankedResult).toHaveBeenCalledOnce();
   expect(fake.dispose).not.toHaveBeenCalled();
 });

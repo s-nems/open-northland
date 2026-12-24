@@ -17,6 +17,7 @@ import { relayIdentity } from './identity.js';
 import { keptView } from './kept-view.js';
 import { mountHaltNotice } from './menu-notice.js';
 import { renderNetworkGame } from './network-game.js';
+import { endsThisMatch } from './ranked-match.js';
 import { showRankedResult } from './ranked-result.js';
 import { wrongReconnectRoom } from './reload-message.js';
 import { roomEndText, roomExitObserver } from './room-exit.js';
@@ -89,7 +90,7 @@ export function renderNetworkReload(canvas: HTMLCanvasElement, params: URLSearch
       return;
     }
     // A match decided while the page was away has no world to come back to, only its result.
-    if (message.kind === 'rankedDecided') {
+    if (message.kind === 'rankedDecided' && endsThisMatch(connection.client, message.matchId)) {
       handedOff = true;
       dispose();
       showRankedResult(connection);

@@ -14,14 +14,17 @@ function match(session: RankedSession = rankedSession()) {
     linkLost: false,
     worldEnded: false,
     behindTicks: 0,
+    slowNick: null as string | null,
   };
   const none = vi.fn();
   const source: RankedMatchSource = {
     nick: 'Ania',
     session: () => at.session,
     clock: () => at.clock,
+    slowNick: () => at.slowNick,
     behindTicks: () => at.behindTicks,
     now: () => at.now,
+    linkClosed: () => false,
     speed: 3,
     chat: () => [],
     say: none,
@@ -117,6 +120,18 @@ describe('a ranked match in the running game', () => {
     frame();
     frame(60_000);
     expect(heard.decided).toHaveBeenCalled();
+  });
+
+  it('says nothing of a return to a player whose slow computer was there all the time', () => {
+    const { at, frame, notices } = match();
+    at.slowNick = 'Ania';
+    const own = { endsAt: 60_000, claimable: false, autoClaimAt: null, early: false };
+    at.session = rankedSession({ ownAbsence: own });
+    frame();
+    at.slowNick = null;
+    at.session = rankedSession();
+    frame();
+    expect(notices()).toBe(0);
   });
 
   it('tells a player back in the present how long the match would wait for another absence', () => {

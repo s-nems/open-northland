@@ -14,6 +14,7 @@ import {
 } from '../../../hud/dom/ranked/result.js';
 import type { WayOut } from '../../../hud/dom/system/menu.js';
 import {
+  countdownOwed,
   exitQuestion,
   isolated,
   ordersWait,
@@ -41,6 +42,8 @@ const REDRAW_MS = 200;
 /** A relayed session's ranked match, as the running game plays it. */
 export interface RankedMatchSource extends Omit<RankedResultDeps, 'watchReplay'> {
   readonly clock: () => ClockState | null;
+  /** The player whose slow computer the relay holds or slows the clock for; null for nobody. */
+  readonly slowNick: () => string | null;
   /** Ticks this world still has to play to reach the relay's clock. */
   readonly behindTicks: () => number;
   /** The speed the match runs at. */
@@ -105,7 +108,12 @@ export function mountRankedMatch(deps: RankedMatchDeps): RankedMatch {
     keepWaiting: act(source.keepWaiting),
     showResult: act(deps.showResult),
   };
-  const hold = (): RankedHold | null => rankedHold(session(), source.clock(), now(), source.behindTicks());
+  const hold = (): RankedHold | null =>
+    rankedHold(session(), source.clock(), now(), {
+      slowNick: source.slowNick(),
+      behindTicks: source.behindTicks(),
+    });
+  const waits = (): boolean => ordersWait(session(), source.clock(), now());
   const decided = (): boolean => session().decided !== null;
   let refusedAt = Number.NEGATIVE_INFINITY;
   let resigned = false;
@@ -125,7 +133,7 @@ export function mountRankedMatch(deps: RankedMatchDeps): RankedMatch {
   };
   /** The way back to the result, and the opponent's wish, while the player looks at the map. */
   const overBanner = (): BannerContent => {
-    const rematch = rankedRematch(session(), now());
+    const rematch = rankedRematch(session(), now(), source.linkClosed());
     const wanted = rematch.kind === 'open' ? rematch.wanted : null;
     return {
       key: `over:${wanted ?? ''}`,
@@ -136,7 +144,8 @@ export function mountRankedMatch(deps: RankedMatchDeps): RankedMatch {
     };
   };
   const tellReturn = (): void => {
-    if (deps.linkLost() || session().ownAbsence !== null) {
+    // A slow computer was here all the time.
+    if (deps.linkLost() || (session().ownAbsence !== null && source.slowNick() === null)) {
       wasAway = true;
       return;
     }
@@ -171,7 +180,7 @@ export function mountRankedMatch(deps: RankedMatchDeps): RankedMatch {
         return {
           title: copy.exit.title,
           cancel: copy.exit.stay,
-          ...exitQuestion(rankedExit(session(), now())),
+          ...exitQuestion(rankedExit(session(), now(), source.slowNick())),
         };
       },
       go() {
@@ -184,9 +193,9 @@ export function mountRankedMatch(deps: RankedMatchDeps): RankedMatch {
         source.resign();
       },
     },
-    ordersWait: () => ordersWait(hold()),
+    ordersWait: () => waits(),
     refusesOrder() {
-      if (!ordersWait(hold())) return false;
+      if (!waits()) return false;
       const at = now();
       if (at - refusedAt >= REFUSAL_EVERY_MS) {
         refusedAt = at;
@@ -196,11 +205,10 @@ export function mountRankedMatch(deps: RankedMatchDeps): RankedMatch {
     },
     refusesSpeed(change) {
       if (change === 'resume') return false;
-      const held = hold();
       const refused =
         change === 'speed' ||
         decided() ||
-        (held?.kind === 'countdown' && held.cause === 'start') ||
+        countdownOwed(session(), now()) === 'start' ||
         session().self?.pausesLeft === 0;
       if (refused) {
         cue('fail');
@@ -211,6 +219,7 @@ export function mountRankedMatch(deps: RankedMatchDeps): RankedMatch {
     },
     linkLostWait() {
       const { self, earlyExitUntil } = session();
+      if (source.clock()?.paused === true) return { waitMs: null, running: copy.away.lostPaused };
       const early = earlyExitUntil !== null && earlyExitUntil > now();
       return {
         waitMs: self?.awayLeftMs ?? 0,

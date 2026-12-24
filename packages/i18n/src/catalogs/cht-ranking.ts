@@ -45,7 +45,7 @@ export const chtRanking = {
   you: '你',
   verified: '帳號名稱：其他人無法使用。',
   banned: '已封鎖',
-  bannedHint: '不能參加新的排位賽。已打完的比賽仍然有效。',
+  bannedHint: '不能參加新的排名賽。已打完的比賽仍然有效。',
   deleted: '已刪除的玩家',
   medal: '{season} 第 {place} 名',
   empty: {

@@ -122,14 +122,14 @@ export const plRanking = {
     server: 'Serwer',
   },
   replay: {
-    watch: 'Obejrzyj replay',
-    downloading: 'Pobieranie replayu…',
+    watch: 'Obejrzyj powtórkę',
+    downloading: 'Pobieranie powtórki…',
     missing: 'Serwer nie ma nagrania tego meczu.',
-    later: 'Replay pojawi się tu po meczu.',
-    leaveFirst: 'Żeby obejrzeć replay, wyjdź najpierw z pokoju.',
+    later: 'Powtórka pojawi się tu po meczu.',
+    leaveFirst: 'Żeby obejrzeć powtórkę, wyjdź najpierw z pokoju.',
     otherVersion:
-      'Ten mecz rozegrano w wersji {version}, a ty masz {own}. Replay działa tylko w wersji, w której go nagrano.',
-    failed: 'Nie udało się pobrać replayu. Spróbuj ponownie.',
+      'Ten mecz rozegrano w wersji {version}, a ty masz {own}. Powtórka działa tylko w wersji, w której ją nagrano.',
+    failed: 'Nie udało się pobrać powtórki. Spróbuj ponownie.',
   },
   report: {
     open: 'Zgłoś gracza',

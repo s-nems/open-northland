@@ -35,13 +35,15 @@ const room = (ania: Partial<RankedPlayerView> = {}, bjorn: Partial<RankedPlayerV
 });
 
 function window(over: Partial<RankedResultDeps> = {}) {
-  const at: { session: RankedSession } = {
+  const at: { session: RankedSession; linkClosed: boolean } = {
+    linkClosed: false,
     session: rankedSession({ decided, phaseEndsAt: 300_000 }, room()),
   };
   const deps: RankedResultDeps = {
     nick: 'Ania',
     session: () => at.session,
     now: () => 0,
+    linkClosed: () => at.linkClosed,
     chat: () => [],
     say: vi.fn(),
     rematch: { ask: vi.fn(async () => null), withdraw: vi.fn() },
@@ -108,5 +110,13 @@ describe('the result of a ranked match', () => {
     part.refresh();
     expect(points()).toHaveLength(2);
     expect(document.querySelector('input')?.disabled).toBe(true);
+  });
+
+  it('offers nothing of the room once the relay is gone for good', () => {
+    const { at, open } = window();
+    const part = open();
+    at.linkClosed = true;
+    part.refresh();
+    expect([part.actions[0]?.disabled, document.querySelector('input')?.disabled]).toEqual([true, true]);
   });
 });

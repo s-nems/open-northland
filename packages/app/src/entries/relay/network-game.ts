@@ -41,7 +41,7 @@ import { duelGoalText } from './duel-goal-text.js';
 import { keptView } from './kept-view.js';
 import { mountHaltNotice } from './menu-notice.js';
 import { mountNetHud, type NetHud } from './net-hud.js';
-import { rankedMatchSource } from './ranked-match.js';
+import { endsThisMatch, rankedMatchSource } from './ranked-match.js';
 import { showRankedResult } from './ranked-result.js';
 import { createRankedStart } from './ranked-start.js';
 import {
@@ -72,6 +72,8 @@ export function renderNetworkGame(
   let activeCanvas = canvas;
   let canvasUsed = false;
   let closed = false;
+  /** The player is on the way out: what the relay still opens for them is left with the rest. */
+  let leaving = false;
   let revision = 0;
   let assembled: AssembledMapWorld<RelayedMapWorld> | null = null;
   let view: GameViewHandle | null = null;
@@ -173,6 +175,7 @@ export function renderNetworkGame(
     leaveFor(menuSearch());
   }
   function leaveFor(search: string): void {
+    leaving = true;
     void swapToEntry(search, () => {
       dispose('leave');
       kept?.set(null);
@@ -198,7 +201,7 @@ export function renderNetworkGame(
       },
     );
   }
-  const rankedMatch = ranked ? rankedMatchSource(client, leaveFor) : null;
+  const rankedMatch = ranked ? rankedMatchSource(connection, leaveFor) : null;
   const rankedStart = ranked
     ? createRankedStart(client, worldTitle({ kind: 'map', mapId: map.mapId }, new Map(), map))
     : null;
@@ -220,6 +223,11 @@ export function renderNetworkGame(
     { signal: scope.signal },
   );
 
+  function showResultAlone(): void {
+    dispose('keep');
+    kept?.set(null);
+    showRankedResult(connection);
+  }
   const exit = roomExitObserver((reason) => fail(roomEndText(reason), null, false));
   const unsubscribe = connection.subscribe((event) => {
     if (event.kind === 'failure') {
@@ -243,6 +251,7 @@ export function renderNetworkGame(
     }
     if (ranked && event.message.kind === 'room' && event.message.room.id !== roomId) {
       // Both asked for another match: the relay moved this client into its room.
+      if (leaving) return;
       void returnToRoom(connection, () => {
         dispose('keep');
         kept?.set(null);
@@ -251,12 +260,14 @@ export function renderNetworkGame(
     }
     rankedStart?.observe(event.message);
     if (event.message.kind === 'left' && resultStands()) return;
-    if (event.message.kind === 'rankedDecided' && hud === null) {
-      // The relay serves a decided match to nobody, so the world still loading never runs.
-      dispose('keep');
-      kept?.set(null);
-      showRankedResult(connection);
-      return;
+    if (event.message.kind === 'rankedDecided' && endsThisMatch(client, event.message.matchId)) {
+      // The relay serves a decided match to nobody, so a world still loading never runs and a copy on its
+      // way never comes.
+      if (hud === null) {
+        showResultAlone();
+        return;
+      }
+      dismissPlaque();
     }
     if (exit(event.message)) return;
     if (event.message.kind === 'desync') {
@@ -291,6 +302,11 @@ export function renderNetworkGame(
   }
   // A link that closed between the handover and this subscription would otherwise never be heard of.
   if (connection.linkState?.state === 'closed') failClosed(connection.linkState);
+  // Neither would a room that ended meanwhile, a ranked match with it.
+  else if (client.room === null) {
+    if (client.ranked.decided !== null) showResultAlone();
+    else fail(roomEndText(null), null, false);
+  }
 
   function build(
     session: GameSession,

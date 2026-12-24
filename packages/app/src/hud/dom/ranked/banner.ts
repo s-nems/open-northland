@@ -4,10 +4,6 @@ import { element } from '@open-northland/ui/parts/dom';
 import { isolated, type RankedHold, shortTime } from '../../ranked/model.js';
 import './ranked.css';
 
-/** How long a resumed game counts down, said before anybody presses. The relay's `COUNTDOWN_MS`, which a
- *  test pins. */
-export const RESUME_COUNTDOWN_SECONDS = 5;
-
 export interface RankedBannerActions {
   readonly resume: () => void;
   readonly takeWin: () => void;
@@ -48,24 +44,27 @@ export function holdBanner(hold: RankedHold, actions: RankedBannerActions): Bann
                 used: hold.by.used,
                 all: RANKED_PAUSES,
               }),
-        detail: formatMessage(pause.either, { seconds: RESUME_COUNTDOWN_SECONDS }),
+        detail: pause.either,
         seconds: null,
         actions: [{ label: pause.resume, primary: true, run: actions.resume }],
       };
-    case 'away':
+    case 'away': {
+      const time = shortTime(hold.seconds);
+      const [waits, early] = hold.slow ? [away.slow, away.slowEarly] : [away.waits, away.waitsEarly];
       return {
-        key: 'away',
-        title: formatMessage(away.title, { nick: isolated(hold.nick) }),
-        detail: formatMessage(hold.early ? away.waitsEarly : away.waits, { time: shortTime(hold.seconds) }),
+        key: hold.slow ? 'slow' : 'away',
+        title: formatMessage(hold.slow ? away.slowTitle : away.title, { nick: isolated(hold.nick) }),
+        detail: formatMessage(hold.early ? early : waits, { time }),
         seconds: null,
         actions: [],
       };
+    }
     case 'claim': {
       const takeWin = { label: away.takeWin, primary: true, run: actions.takeWin };
       const waits = hold.seconds === null;
       return {
-        key: waits ? 'kept' : 'claim',
-        title: formatMessage(away.claimTitle, { nick: isolated(hold.nick) }),
+        key: `${waits ? 'kept' : 'claim'}${hold.slow ? ':slow' : ''}`,
+        title: formatMessage(hold.slow ? away.slowTitle : away.claimTitle, { nick: isolated(hold.nick) }),
         detail: waits ? away.kept : formatMessage(away.claimAsk, { time: shortTime(hold.seconds ?? 0) }),
         seconds: null,
         actions: waits
@@ -73,14 +72,16 @@ export function holdBanner(hold: RankedHold, actions: RankedBannerActions): Bann
           : [takeWin, { label: away.keepWaiting, primary: false, run: actions.keepWaiting }],
       };
     }
-    case 'awaited':
+    case 'awaited': {
+      const waits = hold.slow ? (hold.early ? away.ownSlowEarly : away.ownSlow) : away.ownWaits;
       return {
-        key: 'awaited',
-        title: away.ownTitle,
-        detail: formatMessage(away.ownWaits, { time: shortTime(hold.seconds) }),
+        key: `awaited:${hold.slow ? 'slow' : 'loads'}${hold.over ? ':over' : ''}`,
+        title: hold.slow ? away.ownSlowTitle : away.ownTitle,
+        detail: hold.over ? away.ownOver : formatMessage(waits, { time: shortTime(hold.seconds) }),
         seconds: null,
         actions: [],
       };
+    }
     case 'behind':
       return {
         key: 'behind',

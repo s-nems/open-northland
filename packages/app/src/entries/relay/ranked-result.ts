@@ -29,7 +29,8 @@ export function showRankedResult(connection: NetworkConnection): void {
   const plane = createHudPlane(menuHudScale());
   root.append(plane.element);
   document.body.append(root);
-  const actions = rankedResultActions(client);
+  const actions = rankedResultActions(connection);
+  let leaving = false;
   const nothing = (): void => undefined;
   const end = (): void => {
     scope.abort();
@@ -49,11 +50,17 @@ export function showRankedResult(connection: NetworkConnection): void {
     setCameraSuspended: nothing,
     onContinue: nothing,
     worldBehind: false,
-    onQuit: () =>
-      void swapToEntry(menuSearch(), () => {
+    onQuit: () => {
+      leaving = true;
+      swapToEntry(menuSearch(), () => {
         end();
         connection.dispose(true);
-      }),
+      }).catch((error: unknown) => {
+        diag.warn('net', 'the menu did not open', { error: String(error) });
+        leaving = false;
+        overlay.reopen();
+      });
+    },
     ranked: rankedResultSource({ ...actions, watchReplay: null }),
   });
   const timer = setInterval(overlay.refresh, REDRAW_MS);
@@ -61,7 +68,8 @@ export function showRankedResult(connection: NetworkConnection): void {
   const room = client.room?.id;
   // The room closing, or the link, takes nothing from a result already told.
   const unsubscribe = connection.subscribe((event) => {
-    if (event.kind !== 'message' || event.message.kind !== 'room' || event.message.room.id === room) return;
+    if (leaving || event.kind !== 'message') return;
+    if (event.message.kind !== 'room' || event.message.room.id === room) return;
     returnToRoom(connection, end).catch((error: unknown) =>
       diag.warn('net', 'the room of the rematch did not open', { error: String(error) }),
     );

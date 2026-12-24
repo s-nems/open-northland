@@ -813,10 +813,10 @@ export async function startGameView(deps: GameViewDeps): Promise<GameViewHandle>
     const localWatcher = deps.observer === true && !sharedClock;
     /** Plays this device's recording of the match, or answers why it cannot. */
     const watchReplay = async (source: RankedMatchSource): Promise<string | null> => {
-      const { noReplay } = messages().rankedGame.result;
-      if ((await recording.save()).kind !== 'saved') return noReplay;
+      // Once the room closed no world answers for a new recording; the result's own stands then.
+      await recording.save();
       const file = recording.last();
-      if (file === null) return noReplay;
+      if (file === null) return messages().rankedGame.result.noReplay;
       const left = exit.leave(
         () => storePendingReplay(file.bytes),
         async () => {

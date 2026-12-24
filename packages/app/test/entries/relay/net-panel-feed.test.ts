@@ -14,6 +14,7 @@ import { describe, expect, it } from 'vitest';
 import { mountNetHud } from '../../../src/entries/relay/net-hud.js';
 import { createRelayPanelFeed, RELAY_SILENT_AFTER_MS } from '../../../src/entries/relay/net-panel-feed.js';
 import type { NetReadout } from '../../../src/view/net/readout.js';
+import { rankedSession } from '../../hud/ranked/session.js';
 
 const REQUESTED_SPEED = 3;
 const GOVERNED_SPEED = 2;
@@ -202,6 +203,18 @@ describe('the relayed network panel feed', () => {
     expect(rowOf(feed, 'Ania')?.vote?.ballot).toBeNull();
     send({ kind: 'waiting', for: [] });
     expect(feed.model().clock.held).toBe(false);
+  });
+
+  it('holds the clock of a ranked room for an absent player, and lets it crawl for a slow one', () => {
+    const { feed, send } = setup();
+    const { room: ranked } = rankedSession();
+    if (ranked === null) throw new Error('no ranked room');
+    send({ kind: 'room', room: { ...ROOM, ranked } });
+    const held = (reason: 'slow' | 'gone') => {
+      send({ kind: 'waiting', for: [{ nick: 'Bartek', reason, voteAfterMs: 0 }] });
+      return feed.model().clock.held;
+    };
+    expect([held('slow'), held('gone')]).toEqual([false, true]);
   });
 
   it('offers an observer no ballot, since the relay refuses its kick votes', () => {

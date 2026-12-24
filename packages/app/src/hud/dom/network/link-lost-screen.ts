@@ -19,12 +19,15 @@ export interface LinkLostScreenDeps {
 }
 
 /** How long the room waits for this client, and what follows. */
-export interface LinkLostWait {
-  readonly waitMs: number;
-  /** Said while the wait runs, and once it is over. */
-  readonly running: string;
-  readonly over: string;
-}
+export type LinkLostWait =
+  | {
+      readonly waitMs: number;
+      /** Said while the wait runs, and once it is over. */
+      readonly running: string;
+      readonly over: string;
+    }
+  /** No time runs against this client. */
+  | { readonly waitMs: null; readonly running: string };
 
 export interface LinkLostScreen {
   /** Once a frame: up over everything while the link is lost, counting down the room's wait; gone
@@ -138,7 +141,8 @@ export function createLinkLostScreen(deps: LinkLostScreenDeps): LinkLostScreen {
   const vote = { waitMs: KICK_COUNTDOWN_MS, running: copy.voteOpensIn, over: copy.voteOpen };
   const write = (loss: NetLinkLoss): void => {
     const wait = deps.wait?.() ?? vote;
-    const seconds = loss.kind === 'dropped' ? secondsLeft(loss, wait.waitMs, now()) : 0;
+    const seconds =
+      loss.kind === 'dropped' && wait.waitMs !== null ? secondsLeft(loss, wait.waitMs, now()) : 0;
     const text = loss.kind === 'closed' ? loss.reason : '';
     if (shown !== null && shown.kind === loss.kind && shown.seconds === seconds && shown.text === text)
       return;
@@ -150,9 +154,9 @@ export function createLinkLostScreen(deps: LinkLostScreenDeps): LinkLostScreen {
       return;
     }
     message.textContent = copy.dropped;
-    countdown.hidden = false;
+    countdown.hidden = wait.waitMs === null;
     countdown.textContent = formatMessage(copy.seconds, { seconds });
-    hint.textContent = seconds > 0 ? wait.running : wait.over;
+    hint.textContent = wait.waitMs === null || seconds > 0 ? wait.running : wait.over;
   };
 
   return {

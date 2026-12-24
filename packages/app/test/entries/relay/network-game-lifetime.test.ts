@@ -35,6 +35,8 @@ vi.mock('../../../src/entries/relay/net-hud.js', () => ({ mountNetHud: mocks.mou
 
 beforeEach(() => {
   swapToEntry.mockClear();
+  mocks.returnToRoom.mockClear();
+  mocks.showResult.mockClear();
   window.sessionStorage.clear();
   document.body.replaceChildren();
   vi.spyOn(startRoster, 'mountStartRoster').mockReturnValue({ update: vi.fn(), dispose: vi.fn() });
@@ -56,8 +58,11 @@ const session: GameSession = {
   speed: 1,
 };
 
+const ROOM_ID = 'room1';
+const CASUAL_ROOM = { id: ROOM_ID, settings: { speed: 3 }, seats: [], members: [] };
+
 /** A client the room has not started for yet, waiting for nobody. */
-const IDLE_CLIENT = { nick: 'Ania', room: null, clockState: null, waitingFor: [] };
+const IDLE_CLIENT = { nick: 'Ania', room: CASUAL_ROOM, clockState: null, waitingFor: [] };
 
 it('replaces the canvas before a resync assembles another WebGL renderer', async () => {
   const secondCanvas = {};
@@ -98,11 +103,10 @@ it('replaces the canvas before a resync assembles another WebGL renderer', async
 
 const WORLD_ID = 1;
 const RELAY_URL = 'ws://relay.test/';
-const ROOM_ID = 'room1';
 const RESTORED_TICK = 40;
 
 /** A relayed game whose world is assembled and presented behind the loading card. */
-function presentedGame(ranked?: RankedSession) {
+function presentedGame(ranked?: RankedSession, roomGone = false) {
   const client: {
     nick: string;
     room: unknown;
@@ -113,10 +117,7 @@ function presentedGame(ranked?: RankedSession) {
     waitingFor: readonly unknown[];
   } = {
     nick: 'Ania',
-    room:
-      ranked === undefined
-        ? null
-        : { id: ROOM_ID, ranked: ranked.room, settings: { speed: 3 }, seats: [], members: [] },
+    room: roomGone ? null : { ...CASUAL_ROOM, ...(ranked === undefined ? {} : { ranked: ranked.room }) },
     ranked,
     chat: [],
     session,
@@ -415,11 +416,38 @@ describe('a ranked match over', () => {
     expect(game.dispose).not.toHaveBeenCalled();
   });
 
+  it('stays out of the rematch’s room once the player is on the way to the menu', async () => {
+    swapToEntry.mockResolvedValueOnce(undefined);
+    const game = presentedGame(decided);
+    await game.start();
+    game.presented.returnToMenu?.();
+    game.relay({ kind: 'room', room: { id: 'room2' } } as ServerMessage);
+    expect(mocks.returnToRoom).not.toHaveBeenCalled();
+  });
+
   it('shows the result alone when the match was decided before its world stood', async () => {
     const game = presentedGame(rankedSession());
     await game.show();
-    game.relay({ kind: 'rankedDecided', winner: null, reason: 'aborted', matchId: 'm1' });
+    game.client.ranked = decided;
+    game.relay({ kind: 'rankedDecided', winner: 'Ania', reason: 'left', matchId: 'm1' });
     expect(mocks.showResult).toHaveBeenCalledOnce();
     expect(game.dispose).not.toHaveBeenCalled();
+  });
+
+  it('shows the result of a match that ended, room and all, while the game was still being fetched', () => {
+    presentedGame({ ...decided, room: null }, true);
+    expect(mocks.showResult).toHaveBeenCalledOnce();
+  });
+
+  it('loads on when the relay tells the end of an earlier match', async () => {
+    const heard = { kind: 'rankedDecided', winner: null, reason: 'aborted', matchId: 'm0' } as const;
+    const ranked = presentedGame(rankedSession());
+    await ranked.show();
+    ranked.relay(heard);
+    const casual = presentedGame();
+    await casual.show();
+    casual.client.ranked = rankedSession({ decided: { matchId: 'm0', winner: null, reason: 'aborted' } });
+    casual.relay(heard);
+    expect(mocks.showResult).not.toHaveBeenCalled();
   });
 });

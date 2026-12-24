@@ -1,5 +1,6 @@
-import type { RelayClientMirror } from '@open-northland/world/session/worker/net-worker-client';
+import type { RelayClientView } from '@open-northland/net-client';
 import type { RankedResultDeps } from '../../hud/dom/ranked/result.js';
+import type { NetworkConnection } from '../../net/connection.js';
 import type { RankedMatchSource } from '../../view/net/ranked/index.js';
 import { ticketFor } from '../main-menu/network/ranked/ticket.js';
 import type { RankingWindow } from '../main-menu/ranked/index.js';
@@ -11,7 +12,13 @@ export interface RankedResultActions extends Omit<RankedResultDeps, 'watchReplay
   close(): void;
 }
 
-export function rankedResultActions(client: RelayClientMirror): RankedResultActions {
+/** Whether the relay's word on match `matchId` ends the game of this room: a player hears of a match left
+ *  earlier too, whatever they play by then. */
+export const endsThisMatch = ({ room, ranked }: Pick<RelayClientView, 'room' | 'ranked'>, matchId: string) =>
+  ranked.decided?.matchId === matchId && (room === null || room.ranked !== undefined);
+
+export function rankedResultActions(connection: NetworkConnection): RankedResultActions {
+  const { client } = connection;
   let window: RankingWindow | null = null;
   let closed = false;
   const open = (which: (ranking: typeof import('../main-menu/ranked/index.js')) => RankingWindow): void => {
@@ -27,6 +34,7 @@ export function rankedResultActions(client: RelayClientMirror): RankedResultActi
     nick: client.nick,
     session: () => client.ranked,
     now: () => performance.now(),
+    linkClosed: () => connection.linkState?.state === 'closed',
     chat: () => client.chat,
     say: (text) => client.say(text),
     rematch: {
@@ -55,12 +63,14 @@ export interface RankedMatchPlay extends RankedMatchSource {
 
 /** `leaveFor` leaves the room for the entry a search names. */
 export function rankedMatchSource(
-  client: RelayClientMirror,
+  connection: NetworkConnection,
   leaveFor: (search: string) => void,
 ): RankedMatchPlay {
+  const { client } = connection;
   return {
-    ...rankedResultActions(client),
+    ...rankedResultActions(connection),
     clock: () => client.clockState,
+    slowNick: () => client.waitingFor.find(({ reason }) => reason === 'slow')?.nick ?? null,
     behindTicks: () => client.bufferedTicks,
     speed: client.room?.settings.speed ?? 1,
     resume: () => client.setPaused(false),
