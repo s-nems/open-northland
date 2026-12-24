@@ -187,6 +187,7 @@ export function parseServerMessage(
         claimable: asBoolean(raw.claimable, 'absence.claimable'),
         autoClaimMs:
           raw.autoClaimMs === null ? null : asNonNegativeNumber(raw.autoClaimMs, 'absence.autoClaimMs'),
+        early: asBoolean(raw.early, 'absence.early'),
       };
     case 'rankedDecided':
       return {

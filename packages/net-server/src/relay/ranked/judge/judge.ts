@@ -50,6 +50,8 @@ export interface AbsenceNotice {
   readonly allowanceMs: number;
   readonly claimable: boolean;
   readonly autoClaimMs: number | null;
+  /** It ends the match without a result. */
+  readonly early: boolean;
 }
 
 export type JudgeNotice = CountdownNotice | AbsenceNotice;
@@ -117,6 +119,17 @@ export class Judge {
   /** What is left to wait for the player before its absence costs it the match. */
   allowanceMs(seat: number): number {
     return Math.ceil(this.player(seat).allowanceMs);
+  }
+
+  /** The same for a player who is away from the match, whatever it is waited for now. */
+  awayLeftMs(seat: number): number {
+    return Math.ceil(this.player(seat).leftOf('away'));
+  }
+
+  /** How much longer giving up ends the match without a result. */
+  get earlyExitMs(): number {
+    const { startedAt } = this;
+    return startedAt === null ? EARLY_EXIT_MS : Math.max(0, Math.ceil(startedAt + EARLY_EXIT_MS - this.time));
   }
 
   /** What there is to tell since the last call. */
@@ -453,6 +466,7 @@ export class Judge {
         claimable && !absence.opponentWaits
           ? Math.max(0, Math.ceil(AUTO_CLAIM_MS - absence.unansweredMs))
           : null,
+      early: absence?.early === true,
     };
   }
 
@@ -462,7 +476,7 @@ export class Judge {
   }
 
   private isEarly(): boolean {
-    return this.startedAt === null || this.time - this.startedAt < EARLY_EXIT_MS;
+    return this.earlyExitMs > 0;
   }
 
   private forfeit(loser: JudgedPlayer, reason: RankedReason, early = false): void {

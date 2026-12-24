@@ -200,7 +200,7 @@ describe('a game under the ranked referee', () => {
     expect(t.of('waiting').at(-1)?.for).toEqual([
       { nick: 'Ania', reason: 'gone', voteAfterMs: AWAY_ALLOWANCE_MS },
     ]);
-    const absence = { kind: 'absence', nick: 'Ania', claimable: false, autoClaimMs: null };
+    const absence = { kind: 'absence', nick: 'Ania', claimable: false, autoClaimMs: null, early: false };
     expect(t.of('absence')).toEqual([{ ...absence, allowanceMs: AWAY_ALLOWANCE_MS }]);
     t.drop(t.b);
     t.pass(TICK_MS);

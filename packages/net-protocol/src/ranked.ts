@@ -69,6 +69,8 @@ export interface RankedPlayerView extends RankedStanding {
    *  secret, how many nations it names included. */
   readonly nationsChosen: boolean;
   readonly pausesLeft: number;
+  /** What was left when the view was made of the time the match waits for the player while away. */
+  readonly awayLeftMs: number;
   /** The nations chosen, on the receiving client's own player alone. */
   readonly nations?: readonly number[];
 }
@@ -89,6 +91,9 @@ export interface RankedRoomView {
   /** What is left of the veto or the setup phase, or until the room of a decided match closes; null in the
    *  other phases. */
   readonly endsInMs: number | null;
+  /** What is left of the first minutes of a match under way, in which giving up ends it without a
+   *  result: all of them until its clock runs, 0 once they are over. Null in the other phases. */
+  readonly earlyExitMs: number | null;
   /** In the order they came; the creator first. */
   readonly players: readonly RankedPlayerView[];
   /** Null until the ladder's server answered for these two players. */

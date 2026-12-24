@@ -231,6 +231,7 @@ describe('an absent player', () => {
       allowanceMs: 0,
       claimable: true,
       autoClaimMs: AUTO_CLAIM_MS,
+      early: false,
     });
   });
 
@@ -249,6 +250,7 @@ describe('an absent player', () => {
       .waits(ANIA, 'gone')
       .pass(AWAY_ALLOWANCE_MS - SECOND_MS);
     t.waits(ANIA, 'loading').pass(LOADING_ALLOWANCE_MS - POLL_MS);
+    expect(t.judge.awayLeftMs(ANIA)).toBe(SECOND_MS);
     expect(t.judge.claimWin(BARTEK)).toBe('winNotOffered');
     t.pass(POLL_MS);
     expect(t.judge.claimWin(BARTEK)).toBeNull();
@@ -304,6 +306,7 @@ describe('giving up', () => {
 
   it('ends the first minutes without a result, whoever leaves, resigns or stays away', () => {
     const left = started().pass(EARLY_EXIT_MS - POLL_MS);
+    expect(left.judge.earlyExitMs).toBe(POLL_MS);
     left.judge.leave(ANIA);
     expect(left.verdict).toEqual(verdict({ reason: 'aborted', exit: ANIA }));
     // The absence counts from its beginning, and there is no win to claim.
@@ -311,6 +314,7 @@ describe('giving up', () => {
       .pass(EARLY_EXIT_MS - POLL_MS)
       .waits(ANIA, 'gone')
       .pass(AWAY_ALLOWANCE_MS);
+    expect(away.lastAbsence(ANIA)).toMatchObject({ claimable: false, early: true });
     expect(away.verdict).toEqual(verdict({ reason: 'aborted', exit: ANIA }));
   });
 

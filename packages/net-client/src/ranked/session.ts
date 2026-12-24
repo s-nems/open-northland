@@ -30,6 +30,8 @@ export interface RankedAbsence {
   readonly claimable: boolean;
   /** When the opponent wins without asking; null while nobody can, and once they chose to wait. */
   readonly autoClaimAt: number | null;
+  /** It began in the match's first minutes, and ends the match without a result. */
+  readonly early: boolean;
 }
 
 export interface RankedDecision {
@@ -59,6 +61,8 @@ export interface RankedSession {
   readonly opponent: RankedPlayerView | null;
   /** When the veto or the setup runs out, or the room of a decided match closes. */
   readonly phaseEndsAt: number | null;
+  /** Until then giving up ends the match without a result; null while none is under way. */
+  readonly earlyExitUntil: number | null;
   readonly countdown: RankedCountdown | null;
   /** The opponent's absence, which this client answers, and its own. Neither stands during a pause. */
   readonly absence: RankedAbsence | null;
@@ -74,6 +78,7 @@ export const NO_RANKED_SESSION: RankedSession = {
   self: null,
   opponent: null,
   phaseEndsAt: null,
+  earlyExitUntil: null,
   countdown: null,
   absence: null,
   ownAbsence: null,
@@ -111,12 +116,13 @@ export function rankedAfter(
     case 'countdown':
       return { ...session, countdown: { cause: message.cause, endsAt: now() + message.ms } };
     case 'absence': {
-      const { allowanceMs, claimable, autoClaimMs } = message;
+      const { allowanceMs, claimable, autoClaimMs, early } = message;
       const at = now();
       const absence: RankedAbsence = {
         endsAt: at + allowanceMs,
         claimable,
         autoClaimAt: autoClaimMs === null ? null : at + autoClaimMs,
+        early,
       };
       return { ...session, [message.nick === nick ? 'ownAbsence' : 'absence']: absence };
     }
@@ -166,11 +172,13 @@ function withRoom(
   now: () => number,
 ): RankedSession {
   if (room === undefined) return session.room === null ? session : outsideRoom(session);
+  const { endsInMs, earlyExitMs } = room;
   return {
     ...session,
     room,
     self: room.players.find((player) => player.nick === nick) ?? null,
     opponent: room.players.find((player) => player.nick !== nick) ?? null,
-    phaseEndsAt: room.endsInMs === null ? null : now() + room.endsInMs,
+    phaseEndsAt: endsInMs === null ? null : now() + endsInMs,
+    earlyExitUntil: earlyExitMs === null ? null : now() + earlyExitMs,
   };
 }

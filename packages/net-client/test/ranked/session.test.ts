@@ -17,6 +17,7 @@ const player = (nick: string, change: Partial<RankedPlayerView> = {}): RankedPla
   decided: false,
   nationsChosen: true,
   pausesLeft: 3,
+  awayLeftMs: 60_000,
   ...change,
 });
 
@@ -28,6 +29,7 @@ const RANKED: RankedRoomView = {
   nationPool: [1, 2],
   vetoes: 1,
   endsInMs: null,
+  earlyExitMs: null,
   players: [player('Ania'), player('Bjorn')],
   stakes: null,
   setback: null,
@@ -75,6 +77,7 @@ const absence = (nick: string, change = {}): ServerMessage => ({
   allowanceMs: 40_000,
   claimable: false,
   autoClaimMs: null,
+  early: false,
   ...change,
 });
 const waiting = (...nicks: readonly string[]): ServerMessage => ({
@@ -116,6 +119,13 @@ describe('the ranked session a client reads', () => {
     });
   });
 
+  it('knows until when giving up ends the match without a result', () => {
+    const { hear, time } = matchUnderWay();
+    time.at = 5000;
+    expect(hear(room({ phase: 'playing', earlyExitMs: 180_000 })).earlyExitUntil).toBe(185_000);
+    expect(hear(room({ phase: 'decided' })).earlyExitUntil).toBeNull();
+  });
+
   it('counts down until a pause or somebody’s absence stops it', () => {
     const { hear } = matchUnderWay();
     const countdown: ServerMessage = { kind: 'countdown', ms: 5000, cause: 'resume' };
@@ -131,6 +141,7 @@ describe('the ranked session a client reads', () => {
       endsAt: 41_000,
       claimable: false,
       autoClaimAt: null,
+      early: false,
     });
     hear(waiting('Ania', 'Bjorn'), absence('Bjorn'));
     expect(hear(absence('Ania', { allowanceMs: 0, claimable: true, autoClaimMs: 60_000 }))).toMatchObject({

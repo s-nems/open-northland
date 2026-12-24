@@ -130,6 +130,7 @@ export function parseRankedRoomView(value: unknown, at: string): RankedRoomView 
     nationPool: parseNations(raw.nationPool, `${at}.nationPool`),
     vetoes: asCount(raw.vetoes, `${at}.vetoes`),
     endsInMs: raw.endsInMs === null ? null : asNonNegativeNumber(raw.endsInMs, `${at}.endsInMs`),
+    earlyExitMs: raw.earlyExitMs === null ? null : asNonNegativeNumber(raw.earlyExitMs, `${at}.earlyExitMs`),
     players: rankedPair(raw.players, `${at}.players`, parseRankedPlayerView),
     stakes: raw.stakes === null ? null : parseRankedStakes(raw.stakes, `${at}.stakes`),
     setback: raw.setback === null ? null : parseRelayReason(raw.setback, `${at}.setback`),
@@ -187,6 +188,7 @@ function parseRankedPlayerView(value: unknown, at: string): RankedPlayerView {
     decided: asBoolean(raw.decided, `${at}.decided`),
     nationsChosen: asBoolean(raw.nationsChosen, `${at}.nationsChosen`),
     pausesLeft: asCount(raw.pausesLeft, `${at}.pausesLeft`),
+    awayLeftMs: asNonNegativeNumber(raw.awayLeftMs, `${at}.awayLeftMs`),
     ...(raw.nations === undefined ? {} : { nations: parseNations(raw.nations, `${at}.nations`) }),
   };
 }

@@ -43,6 +43,7 @@ const ranked: RankedRoomView = {
   nationPool: [VIKING, SARACEN, EGYPT],
   vetoes: 1,
   endsInMs: 12_500.5,
+  earlyExitMs: null,
   players: [
     {
       ...ANIA,
@@ -53,6 +54,7 @@ const ranked: RankedRoomView = {
       decided: true,
       nationsChosen: true,
       pausesLeft: 3,
+      awayLeftMs: 60_000,
       nations: [EGYPT, SARACEN],
     },
     {
@@ -64,6 +66,7 @@ const ranked: RankedRoomView = {
       decided: false,
       nationsChosen: true,
       pausesLeft: 3,
+      awayLeftMs: 60_000,
     },
   ],
   stakes: { [ANIA.account]: { win: 14, loss: 16 }, [BJORN.account]: { win: 16, loss: 13 } },
@@ -138,8 +141,8 @@ const SERVER_MESSAGES: readonly ServerMessage[] = [
     ],
   },
   { kind: 'countdown', ms: 5000, cause: 'start' },
-  { kind: 'absence', nick: 'Bjorn', allowanceMs: 41_000, claimable: false, autoClaimMs: null },
-  { kind: 'absence', nick: 'Bjorn', allowanceMs: 0, claimable: true, autoClaimMs: 299_000 },
+  { kind: 'absence', nick: 'Bjorn', allowanceMs: 41_000, claimable: false, autoClaimMs: null, early: true },
+  { kind: 'absence', nick: 'Bjorn', allowanceMs: 0, claimable: true, autoClaimMs: 299_000, early: false },
   { kind: 'rankedDecided', winner: 'Ania2', reason: 'resigned', matchId: '6f1c' },
   { kind: 'rankedDecided', winner: null, reason: 'aborted', matchId: '6f1c' },
   {

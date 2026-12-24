@@ -1,6 +1,6 @@
 # Network protocol
 
-The wire contract between a game client and the relay server, version `PROTOCOL_VERSION = 95` in
+The wire contract between a game client and the relay server, version `PROTOCOL_VERSION = 96` in
 `packages/net-protocol`. A change one side of the current version could not honour (a message shape, or
 the value set of a validated field such as the fog mode ids) bumps the version; the relay refuses a
 `hello` that names another.
@@ -302,7 +302,8 @@ The room view carries `ranked`, made for the member it goes to:
 | `choice`, `mapId` | How the map is chosen, and the map once picked or drawn. Until then `mapId` is null and `settings.world` names the map `UNDRAWN_MAP_ID` (`?`), which no map can be called. |
 | `mapPool`, `nationPool`, `vetoes` | The maps and nations to choose from, and the most maps one player may strike. |
 | `endsInMs` | What was left of the veto or setup phase when the view was made, or of the decided room; null otherwise. |
-| `players` | Each player's `nick`, `inside`, `account`, `name`, `rating`, `games`, `won`, `lost`, `earlyExits`, `ready`, `decided` (its vetoes are in), `nationsChosen` and `pausesLeft`, the creator first. `inside` is false for one who left after the start; `ready` in the decided room is the wish for a [rematch](#a-rematch). |
+| `earlyExitMs` | What was then left of the first minutes of a match under way, in which [giving up](#the-ranked-match) ends it without a result: all of them until its clock runs, 0 once they are over; null in the other phases. |
+| `players` | Each player's `nick`, `inside`, `account`, `name`, `rating`, `games`, `won`, `lost`, `earlyExits`, `ready`, `decided` (its vetoes are in), `nationsChosen`, `pausesLeft` and `awayLeftMs` (what was left of `AWAY_ALLOWANCE_MS`), the creator first. `inside` is false for one who left after the start; `ready` in the decided room is the wish for a [rematch](#a-rematch). |
 | `stakes` | By account, the points a win gains and a loss costs, both positive; null until known. |
 | `setback` | Why the room last fell back to `open`, a refusal code with its values; null once somebody readies up, changes the choice, joins or leaves. |
 
@@ -365,7 +366,7 @@ stalls ends the room (`loadingTimedOut`) instead of handing its seat over.
 | Message | Meaning |
 | --- | --- |
 | `countdown { ms, cause }` | The clock starts (`start`) or runs on after a pause (`resume`) in `ms`. |
-| `absence { nick, allowanceMs, claimable, autoClaimMs }` | The match waits for `nick`, whose allowance has this much left. Once `claimable`, the opponent sends `claimWin` or `keepWaiting`, and gets the win unasked after `autoClaimMs`. |
+| `absence { nick, allowanceMs, claimable, autoClaimMs, early }` | The match waits for `nick`, whose allowance has this much left. Once `claimable`, the opponent sends `claimWin` or `keepWaiting`, and gets the win unasked after `autoClaimMs`. An `early` absence began in the first minutes: once out of time it ends the match without a result. |
 | `resign` | The sender loses. |
 | `finish { ..., duel: { winner, by } }` | A duel's `finish` names the seat that won, or null for nobody, and what decided it in the world: `map`, its script or goals, or `defeat`, the end of a player. |
 | `rankedDecided { winner, reason, matchId }` | The match is over; `winner` is a nick, or null without a result. `reason` is `map`, `defeat`, `resigned`, `left`, `absent`, `aborted`, `server` or `review`. |

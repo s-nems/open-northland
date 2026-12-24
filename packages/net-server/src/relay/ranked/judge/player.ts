@@ -50,7 +50,10 @@ export class JudgedPlayer {
 
   /** What is left of the allowance the absence spends, as one began now would when there is none. */
   get allowanceMs(): number {
-    const kind = this.allowanceKind;
+    return this.leftOf(this.allowanceKind);
+  }
+
+  leftOf(kind: AllowanceKind): number {
     return ALLOWANCE_MS[kind] - this.spentMs[kind];
   }
 

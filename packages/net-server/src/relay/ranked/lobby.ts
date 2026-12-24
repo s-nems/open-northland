@@ -7,6 +7,7 @@ import {
   RANKED_PLAYERS,
   type RankedMapChoice,
   type RankedPhase,
+  type RankedPlayerView,
   type RankedRoomSummary,
   type RankedRoomView,
   type RankedStakes,
@@ -22,6 +23,7 @@ import type { RelayLog } from '../relay-log.js';
 import type { SharedSession } from '../room/view.js';
 import type { RankedOpening } from './desk.js';
 import type { RankedHost, RankedMap, RankedMatchPlayer, RankedSettings } from './host.js';
+import { AWAY_ALLOWANCE_MS } from './judge/limits.js';
 import { RankedReferee } from './judge/ranked-referee.js';
 import type { DecidedMatch } from './results.js';
 import { drawMatch, drawn, matchSeats, type RankedSetup, sameSetup, setupFits } from './setup.js';
@@ -301,6 +303,7 @@ export class RankedLobby {
       nationPool: this.terms.nations,
       vetoes: mostVetoes(this.terms),
       endsInMs: this.endsAt === null ? null : Math.max(0, this.endsAt - this.room.now()),
+      earlyExitMs: this.judging?.earlyExitMs ?? null,
       players: [...this.players.values()].map(({ member, inside, standing, nations, vetoes, rematch }) => ({
         nick: member.nick,
         inside,
@@ -308,7 +311,7 @@ export class RankedLobby {
         ready: this.phase === 'decided' ? rematch !== null : this.phase !== 'open' || member.ready,
         decided: vetoes !== null,
         nationsChosen: nations.length > 0,
-        pausesLeft: this.pausesLeft(member),
+        ...this.allowances(member),
         ...(member === viewer ? { nations } : {}),
       })),
       stakes: this.stakes,
@@ -347,9 +350,12 @@ export class RankedLobby {
     return { choice: this.choice, mapId: this.map?.mapId ?? null, rating, account };
   }
 
-  private pausesLeft(member: Member): number {
+  /** What the match still owes the player; before it, the whole of it. */
+  private allowances(member: Member): Pick<RankedPlayerView, 'pausesLeft' | 'awayLeftMs'> {
     const seat = this.seated.get(member)?.seat;
-    return seat === undefined || this.judging === null ? RANKED_PAUSES : this.judging.pausesLeft(seat);
+    return seat === undefined || this.judging === null
+      ? { pausesLeft: RANKED_PAUSES, awayLeftMs: AWAY_ALLOWANCE_MS }
+      : { pausesLeft: this.judging.pausesLeft(seat), awayLeftMs: this.judging.awayLeftMs(seat) };
   }
 
   private get started(): boolean {

@@ -500,13 +500,15 @@ export type ServerMessage =
   /** The clock starts, or runs on after a pause, in `ms`. */
   | { readonly kind: 'countdown'; readonly ms: number; readonly cause: 'start' | 'resume' }
   /** A ranked match waits for `nick`, whose allowance has `allowanceMs` left. Once it is spent the
-   *  opponent may claim the win, and gets it unasked after `autoClaimMs`; null while it is not. */
+   *  opponent may claim the win, and gets it unasked after `autoClaimMs`; null while it is not. An
+   *  `early` absence began in the match's first minutes and ends it without a result instead. */
   | {
       readonly kind: 'absence';
       readonly nick: string;
       readonly allowanceMs: number;
       readonly claimable: boolean;
       readonly autoClaimMs: number | null;
+      readonly early: boolean;
     }
   /** The match is over; `winner` is a nick, null for a match without a result. */
   | {
