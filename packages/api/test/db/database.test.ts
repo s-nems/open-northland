@@ -95,6 +95,25 @@ describe('openDatabase', () => {
     }
   });
 
+  it('puts off what waits for a commit to the outermost one, and drops it with a transaction undone', () => {
+    const database = track(openDatabase(MEMORY_DATABASE, [NOTES]).database);
+    const done: string[] = [];
+    database.transaction(() => {
+      database.transaction(() => database.afterCommit(() => done.push('nested')));
+      expect(done).toEqual([]);
+    });
+    expect(done).toEqual(['nested']);
+    expect(() =>
+      database.transaction(() => {
+        database.afterCommit(() => done.push('undone'));
+        throw new Error('crash');
+      }),
+    ).toThrow('crash');
+    database.transaction(() => undefined);
+    database.afterCommit(() => done.push('at once'));
+    expect(done).toEqual(['nested', 'at once']);
+  });
+
   it('commits a transaction whole or not at all, nested ones included', () => {
     const database = track(openDatabase(MEMORY_DATABASE, [NOTES]).database);
     const add = (text: string) => database.run('INSERT INTO notes VALUES (?)', text);

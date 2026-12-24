@@ -21,6 +21,8 @@ const BUSY_TIMEOUT_MS = 5000;
 export class Database {
   private readonly statements = new Map<string, StatementSync>();
   private writing = false;
+  /** What waits for the transaction under way. */
+  private afterwards: (() => void)[] = [];
 
   constructor(private readonly db: DatabaseSync) {}
 
@@ -44,12 +46,13 @@ export class Database {
     if (this.writing) return work();
     this.db.exec('BEGIN IMMEDIATE');
     this.writing = true;
+    let result: T;
     try {
-      const result = work();
+      result = work();
       if (result instanceof Promise) throw new Error('a transaction cannot be asynchronous');
       this.db.exec('COMMIT');
-      return result;
     } catch (error) {
+      this.afterwards = [];
       try {
         this.db.exec('ROLLBACK');
       } catch {
@@ -59,12 +62,20 @@ export class Database {
     } finally {
       this.writing = false;
     }
+    for (const waiting of this.afterwards.splice(0)) waiting();
+    return result;
+  }
+
+  /** Runs `work` once the transaction under way is committed, never when it is undone; at once outside one. */
+  afterCommit(work: () => void): void {
+    if (this.writing) this.afterwards.push(work);
+    else work();
   }
 
   /** Moves every commit into the database file and empties the log, so what a deletion overwrote is gone
-   *  from both. A reader in another process puts it off to the next one. */
+   *  from both. A reader in another process puts it off to the next one, a transaction to its end. */
   checkpoint(): void {
-    this.db.exec('PRAGMA wal_checkpoint(TRUNCATE)');
+    this.afterCommit(() => this.db.exec('PRAGMA wal_checkpoint(TRUNCATE)'));
   }
 
   close(): void {

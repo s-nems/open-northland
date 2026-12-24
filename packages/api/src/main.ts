@@ -3,6 +3,7 @@ import { IR_VERSION } from '@open-northland/data/ir-version';
 import { MAP_FORMAT_VERSION } from '@open-northland/map-format';
 import { loadTranslationOverlays } from '@open-northland/translations';
 import { AUTH_PREFIX, Auth } from './auth/auth.js';
+import { DELETED_ACCOUNTS_NAME, DeletedAccounts } from './auth/deleted-accounts.js';
 import { outsideProviders } from './auth/outside/providers.js';
 import { normalizeRecords } from './catalog/normalize.js';
 import { parseCatalog } from './catalog/snapshot.js';
@@ -33,12 +34,15 @@ try {
   const config = apiConfigFromEnvironment(process.env, process.cwd());
   const { database, migrated } = openDatabase(join(config.accounts.dbDir, DATABASE_FILE));
   if (migrated.length > 0) logLine('database migrated', { steps: migrated });
+  const deletedAccounts = new DeletedAccounts(join(config.accounts.dbDir, DELETED_ACCOUNTS_NAME), logLine);
+  deletedAccounts.catchUp(database);
   const { enabled: accounts, outside, mail } = config.accounts;
   const auth = new Auth({
     ...config.accounts,
     providers: outsideProviders(outside, fetch),
     mailer: mail === null ? null : new ResendMailer(mail, fetch),
     database,
+    deletedAccounts,
     log: logLine,
   });
   const settings = new RankedSettingsSource(join(config.accounts.dbDir, RANKED_SETTINGS_NAME), logLine);

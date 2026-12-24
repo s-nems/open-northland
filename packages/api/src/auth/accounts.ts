@@ -1,4 +1,5 @@
 import type { Database } from '../db/database.js';
+import type { DeletedAccounts } from './deleted-accounts.js';
 import { accountNameKey } from './name-key.js';
 import { newId } from './secrets.js';
 
@@ -41,6 +42,8 @@ export class AccountStore {
     private readonly database: Database,
     /** Epoch milliseconds. */
     private readonly now: () => number,
+    /** Told of every deletion; null keeps no list of them. */
+    private readonly deleted: Pick<DeletedAccounts, 'add'> | null = null,
   ) {}
 
   byId(id: string): AccountRow | null {
@@ -52,6 +55,12 @@ export class AccountStore {
   byName(name: string): AccountRow | null {
     const sql = `SELECT ${COLUMNS} FROM accounts WHERE name_key = ?`;
     return this.database.get<AccountRow>(sql, accountNameKey(name)) ?? null;
+  }
+
+  /** Whether the id is of an account that was deleted. */
+  isDeleted(id: string): boolean {
+    const sql = 'SELECT id FROM accounts WHERE id = ? AND deleted_at IS NOT NULL';
+    return this.database.get(sql, id) !== undefined;
   }
 
   /** Whether the account `id`, or a new one, may take the name: nobody holds it or gave it up lately. */
@@ -146,21 +155,24 @@ export class AccountStore {
   }
 
   /** Erases everything about the person, in the file too; the bare id stays for the matches that name it.
-   *  Not within a transaction, which would keep the old pages. */
-  erase(id: string): void {
-    this.database.transaction(() => {
+   *  False when there is no such account, or none any more. */
+  erase(id: string): boolean {
+    return this.database.transaction(() => {
       this.database.run('DELETE FROM sessions WHERE account_id = ?', id);
       this.database.run('DELETE FROM outside_logins WHERE account_id = ?', id);
       this.database.run('DELETE FROM recovery_emails WHERE account_id = ?', id);
       this.database.run('DELETE FROM name_history WHERE account_id = ?', id);
-      this.database.run(
+      const erased = this.database.run(
         `UPDATE accounts SET name = NULL, name_key = NULL, renamed_at = NULL, role = 'player',
            password_hash = NULL, recovery_hash = NULL, terms = NULL, created_at = NULL, deleted_at = ?
          WHERE id = ? AND deleted_at IS NULL`,
         this.now(),
         id,
       );
+      if (erased === 0) return false;
+      this.database.afterCommit(() => this.deleted?.add([id]));
+      this.database.checkpoint();
+      return true;
     });
-    this.database.checkpoint();
   }
 }

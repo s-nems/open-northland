@@ -14,6 +14,7 @@ import { Outbox } from '../mail/outbox.js';
 import { accountRoutes } from './account-routes.js';
 import { type AccountRow, AccountStore } from './accounts.js';
 import { ServerCookie } from './cookies.js';
+import type { DeletedAccounts } from './deleted-accounts.js';
 import { RecoveryEmails } from './email/recovery-emails.js';
 import { emailRoutes } from './email/routes.js';
 import { AuthLimits } from './limits.js';
@@ -38,6 +39,8 @@ export interface AuthOptions {
   /** False on a server without accounts: nobody is signed in, and only `features` says something. Accounts
    *  and sessions made before stay in the database. */
   readonly enabled: boolean;
+  /** Told of every deletion; without it no list of them is kept. */
+  readonly deletedAccounts?: DeletedAccounts;
   /** Shares the session cookie with every host below this domain; null keeps it to one host. */
   readonly cookieDomain: string | null;
   /** Whether a proxy stands in front, as for the client's address. */
@@ -86,7 +89,7 @@ export class Auth {
     const steadyNow = options.steadyNow ?? (() => performance.now());
     this.database = options.database;
     this.enabled = options.enabled;
-    this.accounts = new AccountStore(options.database, this.now);
+    this.accounts = new AccountStore(options.database, this.now, options.deletedAccounts);
     this.sessions = new SessionStore(options.database, this.now);
     this.outsideLogins = new OutsideLoginStore(options.database, this.now);
     this.emails = new RecoveryEmails(options.database, this.now, steadyNow);
