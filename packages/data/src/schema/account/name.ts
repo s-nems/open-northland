@@ -1,6 +1,7 @@
 /** Characters of an account name, as code points after normalizing. `minEastAsian` is for a name of
- *  Chinese characters, kana or Korean syllables alone, where two are a whole word. */
-export const ACCOUNT_NAME_LENGTH = { min: 3, minEastAsian: 2, max: 20 } as const;
+ *  Chinese characters, kana or Korean syllables alone, where two are a whole word. `maxUnits` counts UTF-16
+ *  code units, of which a rare letter takes two: a relay takes no longer nick. */
+export const ACCOUNT_NAME_LENGTH = { min: 3, minEastAsian: 2, max: 20, maxUnits: 24 } as const;
 /** Code units of a name as typed. Longer text is refused unread: normalizing it could take very long. */
 export const MAX_RAW_ACCOUNT_NAME = 100;
 
@@ -92,7 +93,8 @@ export function checkAccountName(raw: string): AccountNameCheck {
   const length = [...name].length;
   const min = EAST_ASIAN_ONLY.test(name) ? ACCOUNT_NAME_LENGTH.minEastAsian : ACCOUNT_NAME_LENGTH.min;
   if (length < min) return { ok: false, problem: 'short' };
-  if (length > ACCOUNT_NAME_LENGTH.max) return { ok: false, problem: 'long' };
+  if (length > ACCOUNT_NAME_LENGTH.max || name.length > ACCOUNT_NAME_LENGTH.maxUnits)
+    return { ok: false, problem: 'long' };
   const words = name.split(WORD_BREAK).filter((word) => word !== '');
   if (
     words.length === 0 ||

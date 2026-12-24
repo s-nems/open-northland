@@ -1,5 +1,5 @@
 import { createPublicKey, verify } from 'node:crypto';
-import { RankedTicketAnswer, RankedTicketError } from '@open-northland/data';
+import { ACCOUNT_NAME_LENGTH, RankedTicketAnswer, RankedTicketError } from '@open-northland/data';
 import {
   type OfficialTicket,
   parseSyncAnswer,
@@ -62,6 +62,13 @@ describe('tickets', () => {
     expect(server.ranked.players.region(1, ann)).toBe('ap');
     const again = RankedTicketAnswer.parse(await (await ask()).json());
     expect((await read(again.ticket)).nonce).not.toBe(read1.nonce);
+  });
+
+  it('has room for the longest name', async () => {
+    const name = '𠀋'.repeat(ACCOUNT_NAME_LENGTH.maxUnits / 2);
+    const as = server.signIn(server.join(name));
+    const { ticket } = RankedTicketAnswer.parse(await (await ask('eu', as)).json());
+    expect((await read(ticket)).name).toBe(name);
   });
 
   it('starts a newcomer at the common rating', async () => {

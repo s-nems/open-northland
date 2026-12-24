@@ -33,10 +33,12 @@ describe('checkAccountName', () => {
     expect(nameOf('  Ａｎｎａ \u00a0\u3000 K ')).toBe('Anna K');
   });
 
-  it('counts characters, not code units', () => {
+  it('counts characters, and code units only against what a nick on a relay may take', () => {
     expect(problemOf('ab')).toBe('short');
     expect(problemOf('𠀋a')).toBe('short');
-    expect(nameOf('𠀋'.repeat(20))).not.toBeNull();
+    expect(nameOf('𠀋'.repeat(12))).not.toBeNull();
+    expect(problemOf('𠀋'.repeat(13))).toBe('long');
+    expect(nameOf('明'.repeat(20))).not.toBeNull();
     expect(problemOf('a'.repeat(21))).toBe('long');
     // Refused before it is normalized, which would leave three characters.
     expect(problemOf(`${' '.repeat(200)}Ann`)).toBe('long');
