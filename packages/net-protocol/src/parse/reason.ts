@@ -126,6 +126,7 @@ const REASON_PARAMS: { readonly [C in RelayReasonCode]: ParamsOf<Extract<RelayRe
   saveTooLarge: {},
   rankedUnavailable: {},
   rankedClosed: {},
+  rankedUnreachable: {},
   rankedFull: {},
   ticketRequired: {},
   ticketInvalid: {},

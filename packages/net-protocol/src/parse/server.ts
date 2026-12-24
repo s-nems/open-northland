@@ -44,6 +44,7 @@ import { parseBufferTicks, parseResponsivenessMode } from './responsiveness.js';
 import {
   DEPARTED_SEAT_MODES,
   DEPARTURE_CAUSES,
+  parseRelayId,
   parseRemoteRoom,
   parseRoomSummary,
   parseRoomView,
@@ -340,12 +341,19 @@ function parseGovernedClock(value: unknown, at: string): GovernedClock {
 
 function parseChatLine(raw: Record<string, unknown>, at: string): ChatLine {
   return {
-    ...parseHallChatLine(raw, at),
+    ...parseSaidLine(raw, at),
     tick: raw.tick === null ? null : asCount(raw.tick, `${at}.tick`),
   };
 }
 
-function parseHallChatLine(raw: Record<string, unknown>, at: string): HallChatLine {
+export function parseHallChatLine(raw: Record<string, unknown>, at: string): HallChatLine {
+  return {
+    ...parseSaidLine(raw, at),
+    ...(raw.relay === undefined ? {} : { relay: parseRelayId(raw.relay, `${at}.relay`) }),
+  };
+}
+
+function parseSaidLine(raw: Record<string, unknown>, at: string): Omit<HallChatLine, 'relay'> {
   return {
     from: parseNick(raw.from, `${at}.from`),
     ...parseFlag(raw, `${at}.flag`),

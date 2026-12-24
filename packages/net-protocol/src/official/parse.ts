@@ -1,0 +1,255 @@
+import {
+  MAX_HALL_CHAT_LINES,
+  MAX_RANKED_MAPS,
+  MAX_RELAY_ID_LENGTH,
+  MAX_REMOTE_ROOMS,
+  MAX_SPEED,
+  RANKED_PLAYERS,
+} from '../limits.js';
+import {
+  parseNations,
+  parseRankedId,
+  parseRankedMapId,
+  parseRankedStakes,
+  RANKED_REASONS,
+} from '../parse/ranked.js';
+import { parsePeace, parseRemoteRoom, parseRoomSummary } from '../parse/room.js';
+import { parseSeatIndex, parseTribe } from '../parse/seats.js';
+import { parseHallChatLine } from '../parse/server.js';
+import { asTimestamp, parseLine } from '../parse/text.js';
+import { parseStateHash } from '../parse/wire.js';
+import {
+  asArray,
+  asBoolean,
+  asCount,
+  asInteger,
+  asNonNegativeNumber,
+  asOneOf,
+  asPositiveNumber,
+  asRecord,
+  asString,
+  keysOf,
+} from '../untrusted.js';
+import {
+  MAX_LIVE_MATCHES,
+  MAX_OFFICIAL_ROOMS,
+  MAX_SEASON_NAME_LENGTH,
+  MAX_SYNC_CHAT_LINES,
+  MAX_SYNC_CURSOR_LENGTH,
+  type OfficialChange,
+  type OfficialMap,
+  type OfficialMatchPlayer,
+  type OfficialMatchResult,
+  type OfficialMatchStart,
+  type OfficialOutcome,
+  type OfficialResultAnswer,
+  type OfficialRoom,
+  type OfficialSettings,
+  type OfficialStakesAnswer,
+  type OfficialStakesRequest,
+  type OfficialSyncAnswer,
+  type OfficialSyncRequest,
+} from './bodies.js';
+
+/** Both directions of the link, strict like the wire's: a value out of its bounds refuses the whole body. A
+ *  field this build does not know is left out, so one side can be deployed before the other. */
+
+const RELAY_ID = /^[a-z0-9-]+$/;
+const PUBLIC_KEY = /^[A-Za-z0-9_-]{43}$/;
+const CURSOR = /^[A-Za-z0-9_.:-]+$/;
+const RESULT_STATES = keysOf<OfficialResultAnswer['state']>({ rated: true, review: true, unrated: true });
+
+/** The short name of a relay, such as `eu`. */
+export function parseRelayId(value: unknown, at: string): string {
+  const id = asString(value, at, MAX_RELAY_ID_LENGTH);
+  if (!RELAY_ID.test(id)) throw new Error(`${at}: expected lower-case letters, digits and hyphens`);
+  return id;
+}
+
+/** A raw Ed25519 public key in base64url. */
+export function parseOfficialKey(value: unknown, at: string): string {
+  if (typeof value !== 'string' || !PUBLIC_KEY.test(value))
+    throw new Error(`${at}: expected 32 bytes in base64url`);
+  return value;
+}
+
+export function parseSyncRequest(value: unknown): OfficialSyncRequest {
+  const raw = asRecord(value, 'sync');
+  return {
+    boot: parseRankedId(raw.boot, 'sync.boot'),
+    rooms: list(raw.rooms, 'sync.rooms', MAX_OFFICIAL_ROOMS, parseOfficialRoom),
+    chat: list(raw.chat, 'sync.chat', MAX_SYNC_CHAT_LINES, (line, at) =>
+      parseHallChatLine(asRecord(line, at), at),
+    ),
+    seq: asCount(raw.seq, 'sync.seq'),
+    cursor: raw.cursor === null ? null : parseCursor(raw.cursor, 'sync.cursor'),
+    live: list(raw.live, 'sync.live', MAX_LIVE_MATCHES, parseRankedId),
+  };
+}
+
+export function parseSyncAnswer(value: unknown): OfficialSyncAnswer {
+  const raw = asRecord(value, 'sync');
+  return {
+    settings: raw.settings === null ? null : parseSettings(raw.settings, 'sync.settings'),
+    season: raw.season === null ? null : parseSeason(raw.season, 'sync.season'),
+    ticketKey: parseOfficialKey(raw.ticketKey, 'sync.ticketKey'),
+    rooms: list(raw.rooms, 'sync.rooms', MAX_REMOTE_ROOMS, parseRemoteRoom),
+    chat: list(raw.chat, 'sync.chat', MAX_HALL_CHAT_LINES, (entry, at) => {
+      const line = asRecord(entry, at);
+      return { ...parseHallChatLine(line, at), relay: parseRelayId(line.relay, `${at}.relay`) };
+    }),
+    cursor: parseCursor(raw.cursor, 'sync.cursor'),
+  };
+}
+
+export function parseStakesRequest(value: unknown): OfficialStakesRequest {
+  const raw = asRecord(value, 'stakes');
+  const [a, b] = pair(raw.accounts, 'stakes.accounts', parseRankedId);
+  if (a === b) throw new Error('stakes.accounts: one account twice');
+  return { accounts: [a, b] };
+}
+
+export function parseStakesAnswer(value: unknown): OfficialStakesAnswer {
+  const raw = asRecord(value, 'stakes');
+  const exits = Object.entries(asRecord(raw.earlyExits, 'stakes.earlyExits'));
+  if (exits.length > RANKED_PLAYERS) throw new Error('stakes.earlyExits: too many accounts');
+  return {
+    stakes: parseRankedStakes(raw.stakes, 'stakes.stakes'),
+    weight: asNonNegativeNumber(raw.weight, 'stakes.weight'),
+    earlyExits: Object.fromEntries(
+      exits.map(([account, count]) => [
+        parseRankedId(account, 'stakes.earlyExits'),
+        asCount(count, `stakes.earlyExits.${account}`),
+      ]),
+    ),
+  };
+}
+
+export function parseMatchStart(value: unknown): OfficialMatchStart {
+  const raw = asRecord(value, 'match');
+  const [first, second] = pair(raw.players, 'match.players', parseMatchPlayer);
+  if (first.account === second.account || first.seat === second.seat)
+    throw new Error('match.players: two different accounts play on two different seats');
+  return {
+    map: parseRankedMapId(raw.map, 'match.map'),
+    players: [first, second],
+    at: parseTime(raw.at, 'match.at'),
+    sentAt: parseTime(raw.sentAt, 'match.sentAt'),
+  };
+}
+
+export function parseMatchResult(value: unknown): OfficialMatchResult {
+  const raw = asRecord(value, 'result');
+  return {
+    outcome: parseOutcome(raw.outcome, 'result.outcome'),
+    endedAt: parseTime(raw.endedAt, 'result.endedAt'),
+    sentAt: parseTime(raw.sentAt, 'result.sentAt'),
+  };
+}
+
+export function parseResultAnswer(value: unknown): OfficialResultAnswer {
+  const raw = asRecord(value, 'result');
+  return {
+    state: asOneOf(raw.state, RESULT_STATES, 'result.state'),
+    changes: list(raw.changes, 'result.changes', RANKED_PLAYERS, parseChange),
+  };
+}
+
+function parseOfficialRoom(value: unknown, at: string): OfficialRoom {
+  const { ranked, ...room } = parseRoomSummary(value, at);
+  if (ranked === undefined) throw new Error(`${at}.ranked: only ranked rooms are told of`);
+  return { ...room, ranked };
+}
+
+function parseSettings(value: unknown, at: string): OfficialSettings {
+  const raw = asRecord(value, at);
+  const pool = list(raw.pool, `${at}.pool`, MAX_RANKED_MAPS, parseMap);
+  if (pool.length === 0) throw new Error(`${at}.pool: empty`);
+  return {
+    accepting: asBoolean(raw.accepting, `${at}.accepting`),
+    closesAt: raw.closesAt === null ? null : asTimestamp(raw.closesAt, `${at}.closesAt`),
+    pool,
+    nations: parseNations(raw.nations, `${at}.nations`),
+    vetoes: asCount(raw.vetoes, `${at}.vetoes`),
+    vetoMs: asCount(raw.vetoMs, `${at}.vetoMs`),
+    speed: asPositiveNumber(raw.speed, `${at}.speed`, MAX_SPEED),
+  };
+}
+
+function parseMap(value: unknown, at: string): OfficialMap {
+  const raw = asRecord(value, at);
+  const pairs = asArray(raw.pairs, `${at}.pairs`).map((entry, i) =>
+    pair(entry, `${at}.pairs[${i}]`, parseSeatIndex),
+  );
+  if (pairs.length === 0) throw new Error(`${at}.pairs: empty`);
+  return {
+    mapId: parseRankedMapId(raw.mapId, `${at}.mapId`),
+    pairs,
+    peace: raw.peace === null ? null : parsePeace(raw.peace, `${at}.peace`),
+  };
+}
+
+function parseSeason(value: unknown, at: string): { readonly id: number; readonly name: string } {
+  const raw = asRecord(value, at);
+  return { id: asCount(raw.id, `${at}.id`), name: parseLine(raw.name, `${at}.name`, MAX_SEASON_NAME_LENGTH) };
+}
+
+function parseMatchPlayer(value: unknown, at: string): OfficialMatchPlayer {
+  const raw = asRecord(value, at);
+  return {
+    account: parseRankedId(raw.account, `${at}.account`),
+    seat: parseSeatIndex(raw.seat, `${at}.seat`),
+    nation: parseTribe(raw.nation, `${at}.nation`),
+  };
+}
+
+function parseOutcome(value: unknown, at: string): OfficialOutcome {
+  const raw = asRecord(value, at);
+  return {
+    winner: raw.winner === null ? null : parseRankedId(raw.winner, `${at}.winner`),
+    reason: asOneOf(raw.reason, RANKED_REASONS, `${at}.reason`),
+    tick: asCount(raw.tick, `${at}.tick`),
+    hash: raw.hash === null ? null : parseStateHash(raw.hash, `${at}.hash`),
+    review: asBoolean(raw.review, `${at}.review`),
+    exit: raw.exit === null ? null : parseRankedId(raw.exit, `${at}.exit`),
+    recorded: asBoolean(raw.recorded, `${at}.recorded`),
+  };
+}
+
+function parseChange(value: unknown, at: string): OfficialChange {
+  const raw = asRecord(value, at);
+  return {
+    account: parseRankedId(raw.account, `${at}.account`),
+    before: asInteger(raw.before, `${at}.before`),
+    after: asInteger(raw.after, `${at}.after`),
+    place: asCount(raw.place, `${at}.place`),
+    placeBefore: raw.placeBefore === null ? null : asCount(raw.placeBefore, `${at}.placeBefore`),
+  };
+}
+
+function parseCursor(value: unknown, at: string): string {
+  const cursor = asString(value, at, MAX_SYNC_CURSOR_LENGTH);
+  if (!CURSOR.test(cursor)) throw new Error(`${at}: expected the cursor of an earlier answer`);
+  return cursor;
+}
+
+function parseTime(value: unknown, at: string): number {
+  return asTimestamp(asCount(value, at), at);
+}
+
+function list<T>(
+  value: unknown,
+  at: string,
+  max: number,
+  parse: (entry: unknown, at: string) => T,
+): readonly T[] {
+  const entries = asArray(value, at);
+  if (entries.length > max) throw new Error(`${at}: more than ${max} entries`);
+  return entries.map((entry, i) => parse(entry, `${at}[${i}]`));
+}
+
+function pair<T>(value: unknown, at: string, parse: (entry: unknown, at: string) => T): readonly [T, T] {
+  const entries = asArray(value, at);
+  if (entries.length !== 2) throw new Error(`${at}: expected two entries`);
+  return [parse(entries[0], `${at}[0]`), parse(entries[1], `${at}[1]`)];
+}

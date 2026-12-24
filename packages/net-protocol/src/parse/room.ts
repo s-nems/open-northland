@@ -257,7 +257,7 @@ function parseStorageCapacity(value: unknown, at: string): StorageCapacityFactor
   return factor;
 }
 
-function parsePeace(value: unknown, at: string): PeaceMinutes {
+export function parsePeace(value: unknown, at: string): PeaceMinutes {
   const minutes = PEACE_MINUTES.find((known) => known === value);
   if (minutes === undefined) throw new Error(`${at}: ${String(value)} is not a peace length`);
   return minutes;
@@ -328,13 +328,18 @@ export function parseRoomSummary(value: unknown, at: string): RoomSummary {
   };
 }
 
+/** The short name of an official relay, which a client shows as the region. */
+export function parseRelayId(value: unknown, at: string): string {
+  return parseLine(value, at, MAX_RELAY_ID_LENGTH);
+}
+
 /** A room of another relay, joined at `url`: a WebSocket address and nothing else. */
 export function parseRemoteRoom(value: unknown, at: string): RemoteRoom {
   const raw = asRecord(value, at);
   const url = asString(raw.url, `${at}.url`, MAX_RELAY_URL_LENGTH);
   if (!RELAY_URL.test(url)) throw new Error(`${at}.url: expected a ws:// or wss:// address`);
   return {
-    relay: parseLine(raw.relay, `${at}.relay`, MAX_RELAY_ID_LENGTH),
+    relay: parseRelayId(raw.relay, `${at}.relay`),
     url,
     room: parseRoomSummary(raw.room, `${at}.room`),
   };

@@ -179,7 +179,7 @@ function parseRankedPlayerView(value: unknown, at: string): RankedPlayerView {
   };
 }
 
-function parseRankedStakes(value: unknown, at: string): RankedStakes {
+export function parseRankedStakes(value: unknown, at: string): RankedStakes {
   const entries = Object.entries(asRecord(value, at));
   if (entries.length > RANKED_PLAYERS) throw new Error(`${at}: more than ${RANKED_PLAYERS} accounts`);
   return Object.fromEntries(

@@ -46,6 +46,7 @@ export type {
   WireFrame,
 } from './messages.js';
 export { DESCRIPTOR_WORLD, withFlag } from './messages.js';
+export * from './official/index.js';
 export { clientMessageKind, parseClientMessage } from './parse/client.js';
 export { closingCode } from './parse/reason.js';
 export { parseRoomMapVersion } from './parse/room.js';
