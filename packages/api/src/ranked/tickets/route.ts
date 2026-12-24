@@ -7,9 +7,7 @@ import { bodyRoute, type JsonRoute, OK } from '../../http/json-routes.js';
 import type { Budget } from '../../http/rate-limiter.js';
 import { RefusedError } from '../../http/refusal.js';
 import type { OfficialRelay } from '../link/relays.js';
-import { shownRating } from '../players.js';
 import type { Ranked } from '../ranked.js';
-import { NEWCOMER } from '../rating.js';
 import type { TicketKey } from './ticket-key.js';
 
 const NONCE_BYTES = 16;
@@ -55,20 +53,15 @@ export function ticketRoute({ auth, ranked, relays, key, steadyNow }: TicketRout
     }
     const season = open.season.id;
     players.setRegion(season, account, body.region);
-    const standing = players.standing(season, account);
-    const { won, lost } = standing ?? { won: 0, lost: 0 };
+    const { earlyExits, ...standing } = players.shown(season, account);
     const exp = ranked.now() + TICKET_LIFETIME_MS;
     const ticket: OfficialTicket = {
       v: TICKET_VERSION,
       account,
       name: players.name(account) ?? '',
-      rating: shownRating((standing ?? NEWCOMER).rating),
-      games: won + lost,
-      won,
-      lost,
-      exits: players.earlyExits(season, account),
+      ...standing,
+      exits: earlyExits,
       relay: body.relay,
-      season,
       exp,
       nonce: randomBytes(NONCE_BYTES).toString('base64url'),
     };

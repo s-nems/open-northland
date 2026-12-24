@@ -7,6 +7,7 @@ import type {
   RankedResultState,
   RankedRoomSummary,
   RankedStakes,
+  RankedStanding,
 } from '../ranked.js';
 
 /** The most ranked rooms one relay tells the others of. */
@@ -78,15 +79,18 @@ export interface OfficialSyncAnswer {
 }
 
 export interface OfficialStakesRequest {
-  readonly accounts: readonly [AccountId, AccountId];
+  /** The accounts of a room: two, or the one that waits in it. */
+  readonly accounts: readonly AccountId[];
 }
 
+/** How an account stands in the season that runs now. */
+export type OfficialStanding = Omit<RankedStanding, 'account' | 'name'>;
+
 export interface OfficialStakesAnswer {
-  readonly stakes: RankedStakes;
-  /** The share of the points a match of these two counts for now, 1 or less. */
-  readonly weight: number;
-  /** Matches of the season each left in their first minutes. */
-  readonly earlyExits: Readonly<Record<AccountId, number>>;
+  /** What a match of the two moves; null for one account. */
+  readonly stakes: RankedStakes | null;
+  /** Of every account asked about. */
+  readonly standings: Readonly<Record<AccountId, OfficialStanding>>;
 }
 
 export interface OfficialMatchPlayer {

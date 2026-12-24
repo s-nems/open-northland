@@ -56,7 +56,6 @@ describe('tickets', () => {
       lost: 0,
       exits: 0,
       relay: 'eu',
-      season: 1,
       exp: server.now + TICKET_LIFETIME_MS,
     });
     expect(Date.parse(expiresAt)).toBe(read1.exp);

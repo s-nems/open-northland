@@ -88,7 +88,7 @@ describe('who may speak as a relay', () => {
     expect((await eu.json('POST', OFFICIAL_ROUTES.match('m'), {})).body).toEqual({
       error: 'methodNotAllowed',
     });
-    expect(await eu.json('POST', stakes, { accounts: [accounts[0]] })).toMatchObject({
+    expect(await eu.json('POST', stakes, { accounts: [] })).toMatchObject({
       status: 400,
       body: { error: 'badRequest' },
     });

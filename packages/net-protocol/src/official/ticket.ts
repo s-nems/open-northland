@@ -6,7 +6,7 @@ import type { AccountId, RankedStanding } from '../ranked.js';
 import { asCount, asInteger, asRecord } from '../untrusted.js';
 
 /** Bumped with any change to the payload; a relay refuses every other version. */
-export const TICKET_VERSION = 1;
+export const TICKET_VERSION = 2;
 /** A player asks for one right before entering a room. */
 export const TICKET_LIFETIME_MS = 2 * 60_000;
 
@@ -25,7 +25,6 @@ export interface OfficialTicket {
   readonly exits: number;
   /** The one relay that may take it. */
   readonly relay: string;
-  readonly season: number;
   /** When it ends on the server's clock, in Unix epoch ms. */
   readonly exp: number;
   /** Told apart by this, a ticket is spent once. */
@@ -55,7 +54,6 @@ export function parseTicketPayload(value: unknown): OfficialTicket {
     lost: asCount(raw.lost, `${at}.lost`),
     exits: asCount(raw.exits, `${at}.exits`),
     relay: parseRelayId(raw.relay, `${at}.relay`),
-    season: asCount(raw.season, `${at}.season`),
     exp: asTimestamp(raw.exp, `${at}.exp`),
     nonce: parseRankedId(raw.nonce, `${at}.nonce`),
   };

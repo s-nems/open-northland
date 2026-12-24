@@ -89,8 +89,10 @@ const result: OfficialMatchResult = {
 };
 const stakes: OfficialStakesAnswer = {
   stakes: { [ANN]: { win: 12, loss: 9 }, [BEA]: { win: 9, loss: 12 } },
-  weight: 0.5,
-  earlyExits: { [ANN]: 0, [BEA]: 2 },
+  standings: {
+    [ANN]: { rating: 1512, games: 3, won: 2, lost: 1, earlyExits: 0 },
+    [BEA]: { rating: 1488, games: 5, won: 2, lost: 3, earlyExits: 2 },
+  },
 };
 const rated: OfficialResultAnswer = {
   state: 'rated',
@@ -109,7 +111,6 @@ const ticket: OfficialTicket = {
   lost: 1,
   exits: 0,
   relay: 'eu',
-  season: 1,
   exp: TIME,
   nonce: 'n0',
 };
@@ -123,6 +124,9 @@ describe('the official link', () => {
     expect(parseSyncAnswer(sent(syncAnswer))).toEqual(syncAnswer);
     expect(parseStakesRequest(sent({ accounts: [ANN, BEA] }))).toEqual({ accounts: [ANN, BEA] });
     expect(parseStakesAnswer(sent(stakes))).toEqual(stakes);
+    const waiting = { stakes: null, standings: { [ANN]: stakes.standings[ANN] } };
+    expect(parseStakesRequest({ accounts: [ANN] })).toEqual({ accounts: [ANN] });
+    expect(parseStakesAnswer(sent(waiting))).toEqual(waiting);
     expect(parseMatchStart(sent(start))).toEqual(start);
     expect(parseMatchResult(sent(result))).toEqual(result);
     expect(parseResultAnswer(sent(rated))).toEqual(rated);
@@ -142,6 +146,7 @@ describe('the official link', () => {
       [parseSyncAnswer, { ...syncAnswer, ticketKey: 'short' }],
       [parseSyncAnswer, { ...syncAnswer, settings: { ...syncAnswer.settings, pool: [] } }],
       [parseStakesRequest, { accounts: [ANN, ANN] }],
+      [parseStakesRequest, { accounts: [] }],
       [parseMatchStart, { ...start, players: [first] }],
       [parseMatchStart, { ...start, players: [first, { ...first, account: BEA }] }],
       [parseMatchStart, { ...start, at: -1 }],

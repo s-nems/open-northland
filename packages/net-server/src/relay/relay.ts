@@ -1,5 +1,6 @@
 import { randomBytes } from 'node:crypto';
 import {
+  type AccountId,
   Allowance,
   type ClientMessage,
   type ClosingCode,
@@ -8,12 +9,12 @@ import {
   type HallChatLine,
   MAX_CLIENT_MESSAGE_BYTES,
   MAX_REASON_LENGTH,
+  type OfficialStakesAnswer,
   type OnlinePlayer,
   type PlayerFlag,
   PROTOCOL_VERSION,
   parseClientMessage,
   parseRelayBuild,
-  type RankedStakes,
   type RelayReason,
   type RemoteRoom,
   type RoomSummary,
@@ -230,15 +231,25 @@ export class Relay {
     return this.hall.record(stayed, this.wallClock());
   }
 
-  /** What two accounts play for, the answer to `RankedHost.stakes`. */
-  rankedStakes(stakes: RankedStakes): void {
-    for (const room of this.rooms.values()) room.ranked?.setStakes(stakes);
+  /** How players stand and what two of them play for, the answer to `RankedHost.stakes`. */
+  rankedStakes(answer: OfficialStakesAnswer): void {
+    for (const room of this.rooms.values()) room.ranked?.setStakes(answer);
+  }
+
+  /** Points moved in the ranking, those of `accounts` or everybody's in a new season: the rooms that show
+   *  them ask anew. */
+  rankedPointsMoved(accounts?: readonly AccountId[]): void {
+    for (const room of this.rooms.values()) room.ranked?.pointsMoved(accounts);
   }
 
   /** What the accounts server made of a match, the answer to `RankedHost.ended`; the first of several is
    *  that the points follow. */
   rankedResult(matchId: string, settlement: RankedSettlement): void {
     this.rankedResults.settled(matchId, settlement);
+    if (settlement.state === 'pending') return;
+    const rated = settlement.changes.map(({ account }) => account);
+    // An early exit moves no points, but shows beside them.
+    this.rankedPointsMoved([...rated, ...this.rankedResults.accountsOf(matchId)]);
   }
 
   /** Whether anybody is outside a room, where the hall is on their screen. */

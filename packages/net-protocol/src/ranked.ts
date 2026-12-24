@@ -34,7 +34,7 @@ export interface DuelEnd {
   readonly by: DuelCause;
 }
 
-/** Points a player gains by winning and loses by losing, both as whole positive numbers. */
+/** Points a player gains by winning and loses by losing, as whole numbers; 0 stands for less than one. */
 export interface RankedStake {
   readonly win: number;
   readonly loss: number;

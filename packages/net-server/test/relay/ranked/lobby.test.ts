@@ -4,6 +4,7 @@ import { RANKED_SETUP_MS } from '../../../src/relay/ranked/lobby.js';
 import { LOADING_STALL_MS } from '../../../src/relay/room/room.js';
 import { SEATS, SETTINGS, STAGE_EPOCH_MS, TOKEN_A, TOKEN_C } from '../../support/message-stage.js';
 import { BYZANTINE, EGYPT, FRANK, RANKED_SETTINGS, SARACEN, VIKING } from '../../support/ranked-host.js';
+import { runningMatch } from '../../support/ranked-match.js';
 import {
   openedRoom,
   pairedRoom,
@@ -21,6 +22,7 @@ import {
 
 const [FIRST_COLOR, SECOND_COLOR] = [0, 4];
 const POOL = ['zatoka', 'wyspa', 'brody'];
+const NEWCOMER = { rating: 1500, games: 0, won: 0, lost: 0, earlyExits: 0 };
 const ready = (peer: Parameters<typeof rankedView>[0]) => rankedView(peer).players.map((each) => each.ready);
 
 describe('an open ranked room', () => {
@@ -78,13 +80,42 @@ describe('an open ranked room', () => {
     const { a, b, relay, host } = pairedRoom();
     expect(host.stakesAsked).toEqual([['account-ania', 'account-bjorn']]);
     expect(rankedView(a).stakes).toBeNull();
-    relay.rankedStakes({ 'account-ania': { win: 9, loss: 9 }, 'account-cezary': { win: 9, loss: 9 } });
+    const stake = { win: 9, loss: 9 };
+    relay.rankedStakes({
+      stakes: { 'account-ania': stake, 'account-cezary': stake },
+      standings: { 'account-ania': NEWCOMER, 'account-cezary': NEWCOMER },
+    });
     expect(rankedView(a).stakes).toBeNull();
     const stakes = { 'account-ania': { win: 14, loss: 16 }, 'account-bjorn': { win: 16, loss: 13 } };
-    relay.rankedStakes(stakes);
+    relay.rankedStakes({ stakes, standings: { 'account-ania': NEWCOMER, 'account-bjorn': NEWCOMER } });
     expect(rankedView(b).stakes).toEqual(stakes);
     b.send({ kind: 'leaveRoom' });
     expect(rankedView(a).stakes).toBeNull();
+  });
+
+  it('asks anew when points moved, a player who waits alone included, and shows what it hears', () => {
+    const { a, b, relay, host, advance } = pairedRoom();
+    host.stakesAsked.length = 0;
+    relay.rankedPointsMoved(['account-cezary']);
+    expect(host.stakesAsked).toEqual([]);
+    relay.rankedPointsMoved(['account-bjorn']);
+    b.send({ kind: 'leaveRoom' });
+    relay.rankedPointsMoved();
+    expect(host.stakesAsked).toEqual([['account-ania', 'account-bjorn'], ['account-ania']]);
+    const now = { rating: 1423, games: 4, won: 1, lost: 3, earlyExits: 2 };
+    relay.rankedStakes({ stakes: null, standings: { 'account-ania': now } });
+    expect(rankedView(a).players).toMatchObject([{ name: 'Ania', ...now }]);
+    advance(1);
+    expect(relay.rankedRooms()).toMatchObject([{ ranked: { account: 'account-ania', rating: 1423 } }]);
+  });
+
+  it('keeps the numbers of a match under way', () => {
+    const { a, relay, host } = runningMatch();
+    host.stakesAsked.length = 0;
+    relay.rankedPointsMoved();
+    expect(host.stakesAsked).toEqual([]);
+    relay.rankedStakes({ stakes: null, standings: { 'account-ania': { ...NEWCOMER, rating: 1423 } } });
+    expect(rankedView(a).players).toMatchObject([{ rating: 1500 }, { rating: 1500 }]);
   });
 
   it('stays open for the player who remains, who becomes the creator', () => {

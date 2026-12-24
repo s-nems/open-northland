@@ -37,6 +37,7 @@ describe('the sync with the accounts server', () => {
     showRemoteRooms: (rooms: readonly RemoteRoom[]) => {
       relay.shown = rooms;
     },
+    rankedPointsMoved: () => undefined,
     heard: [] as HallChatLine[],
     hearHall: (lines: readonly HallChatLine[]) => {
       relay.heard.push(...lines);

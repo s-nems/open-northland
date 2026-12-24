@@ -165,6 +165,15 @@ describe('an official relay', () => {
     expect(server.syncs).toHaveLength(after);
   });
 
+  it('shows the points of a new season in a room opened in the old one', async () => {
+    server.standing = { ...server.standing, rating: 1700, games: 9, won: 9 };
+    const { a } = pairedRoom({}, s);
+    await until(() => expect(rankedView(a).players).toMatchObject([{ rating: 1700 }, { rating: 1700 }]));
+    server.standing = { rating: 1500, games: 0, won: 0, lost: 0, earlyExits: 0 };
+    server.sync = { ...server.sync, season: { id: 2, name: 'Second' } };
+    await until(() => expect(rankedView(a).players).toMatchObject([{ rating: 1500 }, { rating: 1500 }]));
+  });
+
   it('follows the settings of the day in its open rooms', async () => {
     const { a, b } = pairedRoom({}, s);
     const { settings } = server.sync;

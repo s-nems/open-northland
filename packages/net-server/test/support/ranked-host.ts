@@ -39,7 +39,7 @@ export function standing(name: string, change: Partial<RankedStanding> = {}): Ra
 export class FakeRankedHost implements RankedHost {
   readonly relay = 'eu';
   current: RankedSettings | null = RANKED_SETTINGS;
-  readonly stakesAsked: (readonly [AccountId, AccountId])[] = [];
+  readonly stakesAsked: (readonly AccountId[])[] = [];
   readonly matches: RankedMatch[] = [];
   readonly outcomes: (readonly [matchId: string, outcome: RankedOutcome])[] = [];
   readonly lines: (readonly [matchId: string, line: string])[] = [];
@@ -81,8 +81,8 @@ export class FakeRankedHost implements RankedHost {
     return next;
   };
 
-  readonly stakes = (a: AccountId, b: AccountId): void => {
-    this.stakesAsked.push([a, b]);
+  readonly stakes = (accounts: readonly AccountId[]): void => {
+    this.stakesAsked.push(accounts);
   };
 
   readonly started = (match: RankedMatch): void => {

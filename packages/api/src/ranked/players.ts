@@ -1,18 +1,12 @@
 import type { RankedRegion } from '@open-northland/data';
+import type { OfficialStanding, RankedStakes } from '@open-northland/net-protocol';
 import type { Database } from '../db/database.js';
-import { afterGame, REPEAT_WINDOW_MS, repeatWeight } from './rating.js';
+import { afterGame, NEWCOMER, REPEAT_WINDOW_MS, repeatWeight } from './rating.js';
 import { type Standing, skillAt } from './season-table.js';
 import type { Seasons } from './seasons.js';
 
 /** Points as players read them: whole. */
 export const shownRating = Math.round;
-
-export interface Stakes {
-  /** The share of the points this repeat of the pair counts for. */
-  readonly weight: number;
-  /** By account: what a win gives and a loss takes, as whole positive numbers. */
-  readonly points: Readonly<Record<string, { readonly win: number; readonly loss: number }>>;
-}
 
 /** What the ladder knows of an account beside its matches. */
 export class RankedPlayers {
@@ -40,6 +34,19 @@ export class RankedPlayers {
     return row ?? null;
   }
 
+  /** The standing in whole points, as a room shows it; the common start before the first settled match. */
+  shown(season: number, account: string): OfficialStanding {
+    const standing = this.standing(season, account);
+    const { won, lost } = standing ?? { won: 0, lost: 0 };
+    return {
+      rating: shownRating((standing ?? NEWCOMER).rating),
+      games: won + lost,
+      won,
+      lost,
+      earlyExits: this.earlyExits(season, account),
+    };
+  }
+
   /** The matches of a season the account left in their first minutes. */
   earlyExits(season: number, account: string): number {
     const sql =
@@ -48,7 +55,7 @@ export class RankedPlayers {
   }
 
   /** What a match between the two would move if it ended now; null without a season. */
-  stakes(a: string, b: string): Stakes | null {
+  stakes(a: string, b: string): RankedStakes | null {
     const season = this.seasons.current();
     if (season === null) return null;
     const now = this.now();
@@ -63,7 +70,7 @@ export class RankedPlayers {
         loss: shown - shownRating(afterGame(mine, theirs, false, weight).rating),
       };
     };
-    return { weight, points: { [a]: pointsOf(a, b), [b]: pointsOf(b, a) } };
+    return { [a]: pointsOf(a, b), [b]: pointsOf(b, a) };
   }
 
   /** How often `account` beat `opponent` in the season. */

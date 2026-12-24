@@ -6,6 +6,7 @@ import {
   OFFICIAL_HEADERS,
   OFFICIAL_ROUTES,
   type OfficialRefusalCode,
+  type OfficialStanding,
   type OfficialSyncAnswer,
   type OfficialTicket,
   officialSignedText,
@@ -48,6 +49,8 @@ export class AccountsServer {
     chat: [],
     cursor: 'c0',
   };
+  /** How every account stands. */
+  standing: OfficialStanding = { rating: 1500, games: 0, won: 0, lost: 0, earlyExits: 0 };
   /** The answer to a result. */
   result: unknown = { state: 'unrated', changes: [] };
   /** Answers instead of the server while it gives one. */
@@ -104,7 +107,6 @@ export class AccountsServer {
       ...account,
       exits: earlyExits,
       relay: 'eu',
-      season: 1,
       exp: this.now() + TICKET_LIFETIME_MS,
       nonce: randomUUID(),
       ...change,
@@ -140,8 +142,9 @@ export class AccountsServer {
     this.requests.push(request);
     if (request.path === OFFICIAL_ROUTES.stakes) {
       const { accounts } = JSON.parse(body.toString()) as { accounts: string[] };
-      const stakes = Object.fromEntries(accounts.map((account) => [account, { win: 12, loss: 9 }]));
-      return { status: OK, body: JSON.stringify({ stakes, weight: 1, earlyExits: {} }) };
+      const of = (value: unknown) => Object.fromEntries(accounts.map((account) => [account, value]));
+      const stakes = accounts.length === 1 ? null : of({ win: 12, loss: 9 });
+      return { status: OK, body: JSON.stringify({ stakes, standings: of(this.standing) }) };
     }
     return { status: OK, body: request.path.endsWith('/result') ? JSON.stringify(this.result) : '' };
   }

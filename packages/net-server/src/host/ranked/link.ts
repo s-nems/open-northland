@@ -31,7 +31,13 @@ export interface LinkConfig extends RankedConfig {
 /** The part of the relay the link speaks to. */
 export type LinkedRelay = Pick<
   Relay,
-  'hallOccupied' | 'rankedRooms' | 'showRemoteRooms' | 'hearHall' | 'rankedStakes' | 'rankedResult'
+  | 'hallOccupied'
+  | 'rankedRooms'
+  | 'showRemoteRooms'
+  | 'hearHall'
+  | 'rankedPointsMoved'
+  | 'rankedStakes'
+  | 'rankedResult'
 >;
 
 /** An official relay's link to the accounts server: what the relay's ranked games need of the outside. */
@@ -89,7 +95,7 @@ export function openRankedLink(
       reachable: () => sync.reachable,
       verifyTicket: (ticket) => tickets.take(ticket),
       random: (below) => randomInt(below),
-      stakes: (a, b) => stakes.ask(a, b),
+      stakes: (accounts) => stakes.ask(accounts),
       started: (match) => queue.started(match),
       record: (matchId, line) => queue.record(matchId, line),
       ended: (match, outcome) => queue.ended(match, outcome),

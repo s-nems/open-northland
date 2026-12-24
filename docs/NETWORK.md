@@ -305,7 +305,7 @@ The room view carries `ranked`, made for the member it goes to:
 | `endsInMs` | What was left of the veto or setup phase when the view was made, or of the decided room; null otherwise. |
 | `earlyExitMs` | What was then left of the first minutes of a match under way, in which [giving up](#the-ranked-match) ends it without a result: all of them until its clock runs, 0 once they are over; null in the other phases. |
 | `players` | Each player's `nick`, `inside`, `account`, `name`, `rating`, `games`, `won`, `lost`, `earlyExits`, `ready`, `decided` (its vetoes are in), `nationsChosen`, `pausesLeft` and `awayLeftMs` (what was left of `AWAY_ALLOWANCE_MS`), the creator first. `inside` is false for one who left after the start; `ready` in the decided room is the wish for a [rematch](#a-rematch). |
-| `stakes` | By account, the points a win gains and a loss costs, both positive; null until known. |
+| `stakes` | By account, the points a win gains and a loss costs, whole numbers of which 0 stands for less than one; null until known. |
 | `setback` | Why the room last fell back to `open`, a refusal code with its values; null once somebody readies up, changes the choice, joins or leaves. |
 
 What one player keeps from the other never leaves the relay: `nations` stands on the receiver's own entry
@@ -1066,7 +1066,7 @@ what that clock shows at this very sending: a wrong clock or an hour in the queu
 | Route | Body | Answer |
 | --- | --- | --- |
 | `POST /v1/relay/sync` | `{ boot, rooms, chat, seq, cursor, live }` | `{ settings, season, ticketKey, rooms, chat, cursor }` |
-| `POST /v1/relay/stakes` | `{ accounts: [a, b] }` | `{ stakes: { [account]: { win, loss } }, weight, earlyExits: { [account]: count } }` |
+| `POST /v1/relay/stakes` | `{ accounts }`, one or two | `{ stakes: { [account]: { win, loss } }, standings: { [account]: { rating, games, won, lost, earlyExits } } }`, `stakes` null for one account |
 | `PUT /v1/relay/matches/<id>` | `{ map, players: [{ account, seat, nation }], at, sentAt }` | 204 |
 | `PUT /v1/relay/matches/<id>/recording` | the gzipped recording, `application/gzip` | 204 |
 | `POST /v1/relay/matches/<id>/result` | `{ outcome, endedAt, sentAt }` | `{ state, changes: [{ account, before, after, place, placeBefore }] }` |
@@ -1082,6 +1082,10 @@ what that clock shows at this very sending: a wrong clock or an hour in the queu
 - `settings` and `season` are null while there is no season or no settings file. `ticketKey` checks the tickets.
 - `live` names every started match the relay still plays or has the result of to deliver.
 
+**Stakes.** A player's points in a room come from its ticket first and are the server's word afterwards. The relay asks when
+the second player comes in, a rematch room included, and again for every room before its start when a sync names another
+season and when the server has told what a match of either player came to. A ticket holds across a season's start.
+
 **Matches.** The start goes out once the players have their seats, the recording and the result once the match is over, in
 any order. A match belongs to the relay that started it. `outcome` is the judge's
 `{ winner, reason, tick, hash, review, exit, recorded }`; the answer's `state` is `rated` with both changes,
@@ -1092,7 +1096,7 @@ match unrated: `playerBarred`, of an account banned or deleted before the match 
 30 days (`OFFICIAL_MATCH_KEPT_MS`) after it.
 
 **Tickets** are `<payload>.<signature>`, both base64url, the signature being the server's over the payload's text. The
-payload is JSON: `{ v, account, name, rating, games, won, lost, exits, relay, season, exp, nonce }`. A relay takes
+payload is JSON: `{ v, account, name, rating, games, won, lost, exits, relay, exp, nonce }`. A relay takes
 one made for it, not past `exp` on the server's clock, whose `nonce` it has not seen.
 
 **Refusals** are `{ error: <code> }`. `OFFICIAL_REFUSALS` lists every code with what the relay does: send the same

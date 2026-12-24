@@ -1,4 +1,9 @@
-import { OFFICIAL_ROUTES, type OfficialOutcome, parseResultAnswer } from '@open-northland/net-protocol';
+import {
+  OFFICIAL_ROUTES,
+  type OfficialOutcome,
+  parseResultAnswer,
+  parseStakesAnswer,
+} from '@open-northland/net-protocol';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { MATCH_SILENCE_MS } from '../../../src/ranked/link/live-matches.js';
 import { DAY_MS, HOUR_MS } from '../../support/ranked-fixture.js';
@@ -151,7 +156,7 @@ describe('the matches a relay plays', () => {
     expect((await server.eu.result('m', { winner: ann })).body).toEqual({ state: 'unrated', changes: [] });
   });
 
-  it('tells what a match between two is worth to each', async () => {
+  it('tells what a match between two is worth to each, and how they stand in the season of the day', async () => {
     const { eu } = server;
     for (const id of ['1', '2']) {
       await eu.start(id, ann, bea);
@@ -161,8 +166,19 @@ describe('the matches a relay plays', () => {
     await eu.result('3', { reason: 'aborted', exit: bea });
     const ask = (accounts: readonly string[]) => eu.json('POST', OFFICIAL_ROUTES.stakes, { accounts });
     const { body } = await ask([ann, bea]);
-    const points = server.ranked.players.stakes(ann, bea)?.points;
-    expect(body).toEqual({ stakes: points, weight: 0.5, earlyExits: { [ann]: 0, [bea]: 1 } });
+    expect(body).toMatchObject({
+      stakes: server.ranked.players.stakes(ann, bea),
+      standings: {
+        [ann]: { games: 2, won: 2, lost: 0, earlyExits: 0 },
+        [bea]: { games: 2, won: 0, lost: 2, earlyExits: 1 },
+      },
+    });
+    const { standings } = parseStakesAnswer(body);
+    expect(standings[ann]?.rating).toBeGreaterThan(1500);
+    server.pass(HOUR_MS);
+    server.ranked.seasons.start('Second');
+    const start = { rating: 1500, games: 0, won: 0, lost: 0, earlyExits: 0 };
+    expect((await ask([bea])).body).toEqual({ stakes: null, standings: { [bea]: start } });
     expect((await ask([ann, 'nobody'])).body).toEqual({ error: 'accountUnknown' });
   });
 });

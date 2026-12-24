@@ -95,7 +95,7 @@ export class RelayLink {
       route(
         'POST',
         'stakes',
-        json(parseStakesRequest, (_, { accounts: [a, b] }) => this.stakes(a, b)),
+        json(parseStakesRequest, (_, { accounts }) => this.stakes(accounts)),
       ),
       route(
         'PUT',
@@ -181,16 +181,15 @@ export class RelayLink {
     };
   }
 
-  private stakes(a: string, b: string): OfficialStakesAnswer {
+  private stakes(accounts: readonly string[]): OfficialStakesAnswer {
     const { players, seasons } = this.options.ranked;
-    this.requireAccounts([a, b]);
+    this.requireAccounts(accounts);
     const season = seasons.current();
-    const stakes = players.stakes(a, b);
-    if (season === null || stakes === null) throw linkRefused('seasonMissing');
+    if (season === null) throw linkRefused('seasonMissing');
+    const [a, b] = accounts;
     return {
-      stakes: stakes.points,
-      weight: stakes.weight,
-      earlyExits: { [a]: players.earlyExits(season.id, a), [b]: players.earlyExits(season.id, b) },
+      stakes: a === undefined || b === undefined ? null : players.stakes(a, b),
+      standings: Object.fromEntries(accounts.map((account) => [account, players.shown(season.id, account)])),
     };
   }
 

@@ -3,6 +3,7 @@ import {
   type AccountId,
   type ChatLine,
   compatibilityIssues,
+  type OfficialStakesAnswer,
   RANKED_PAUSES,
   RANKED_PLAYERS,
   type RankedMapChoice,
@@ -73,6 +74,8 @@ export interface RankedRematch {
 
 interface Player extends RankedEntry {
   readonly member: Member;
+  /** As the ticket brought it, then as the accounts server last told. */
+  standing: RankedStanding;
   /** False for one who left after the start: the match is still between these two. */
   inside: boolean;
   nations: readonly number[];
@@ -133,9 +136,12 @@ export class RankedLobby {
     this.players.set(member, { member, ...entry, inside: true, vetoes: null, setup: null, rematch: null });
     this.unready();
     this.setback = null;
-    const [first, second] = this.players.values();
-    if (first !== undefined && second !== undefined)
-      this.host.stakes(first.standing.account, second.standing.account);
+    if (this.full) this.askStakes();
+  }
+
+  /** The points of these accounts may have moved, or everybody's without any named. */
+  pointsMoved(accounts?: readonly AccountId[]): void {
+    if (!this.started && (accounts?.some((account) => this.holds(account)) ?? true)) this.askStakes();
   }
 
   /** The member is out of the room, whose creator is again somebody inside it. */
@@ -227,11 +233,16 @@ export class RankedLobby {
     if (this.phase === 'setup') this.settle();
   }
 
-  /** What the match is worth to these two, unless they are no longer the two in the room. */
-  setStakes(stakes: RankedStakes): void {
-    if (this.started || !this.full) return;
-    if (!this.everyone(({ standing }) => stakes[standing.account] !== undefined)) return;
-    this.stakes = stakes;
+  /** How these players stand now, and what the match is worth unless they are no longer the two asked about. */
+  setStakes({ stakes, standings }: OfficialStakesAnswer): void {
+    const known = [...this.players.values()].filter(
+      ({ standing }) => standings[standing.account] !== undefined,
+    );
+    if (this.started || known.length === 0) return;
+    for (const player of known)
+      player.standing = { ...player.standing, ...standings[player.standing.account] };
+    if (stakes !== null && this.everyone(({ standing }) => stakes[standing.account] !== undefined))
+      this.stakes = stakes;
     this.room.changed();
   }
 
@@ -360,6 +371,11 @@ export class RankedLobby {
 
   private get started(): boolean {
     return this.phase === 'playing' || this.phase === 'decided';
+  }
+
+  private askStakes(): void {
+    const accounts = [...this.players.values()].map(({ standing }) => standing.account);
+    if (accounts.length > 0) this.host.stakes(accounts);
   }
 
   /** An open room plays by the settings of the day; when something of theirs changes, whoever was ready

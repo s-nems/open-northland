@@ -18,7 +18,6 @@ it('names the stakes the match then moves, repeats and idle days included', () =
   world.play('3', bea, ann, 3);
   world.now += 2 * DAY_MS;
   const stakes = players.stakes(ann, bea);
-  expect(stakes?.weight).toBe(0.25);
   world.start('4', ann, bea);
   const moved = (account: string): number => {
     const change = matches.byId('4')?.players.find((player) => player.account === account)?.change;
@@ -26,9 +25,10 @@ it('names the stakes the match then moves, repeats and idle days included', () =
     return shownRating(change.after) - shownRating(change.before);
   };
   world.end('4', won(ann));
-  expect([moved(ann), -moved(bea)]).toEqual([stakes?.points[ann]?.win, stakes?.points[bea]?.loss]);
+  expect(matches.byId('4')?.weight).toBe(0.25);
+  expect([moved(ann), -moved(bea)]).toEqual([stakes?.[ann]?.win, stakes?.[bea]?.loss]);
   matches.decide('4', won(bea), 'operator');
-  expect([-moved(ann), moved(bea)]).toEqual([stakes?.points[ann]?.loss, stakes?.points[bea]?.win]);
+  expect([-moved(ann), moved(bea)]).toEqual([stakes?.[ann]?.loss, stakes?.[bea]?.win]);
 });
 
 it('bans an account from new matches and leaves it its place', () => {

@@ -22,7 +22,6 @@ import {
   asBoolean,
   asCount,
   asInteger,
-  asNonNegativeNumber,
   asOneOf,
   asPositiveNumber,
   asRecord,
@@ -46,6 +45,7 @@ import {
   type OfficialSettings,
   type OfficialStakesAnswer,
   type OfficialStakesRequest,
+  type OfficialStanding,
   type OfficialSyncAnswer,
   type OfficialSyncRequest,
 } from './bodies.js';
@@ -95,22 +95,22 @@ export function parseSyncAnswer(value: unknown): OfficialSyncAnswer {
 
 export function parseStakesRequest(value: unknown): OfficialStakesRequest {
   const raw = asRecord(value, 'stakes');
-  const [a, b] = pair(raw.accounts, 'stakes.accounts', parseRankedId);
-  if (a === b) throw new Error('stakes.accounts: one account twice');
-  return { accounts: [a, b] };
+  const accounts = list(raw.accounts, 'stakes.accounts', RANKED_PLAYERS, parseRankedId);
+  if (accounts.length === 0 || new Set(accounts).size < accounts.length)
+    throw new Error('stakes.accounts: expected one account or two different ones');
+  return { accounts };
 }
 
 export function parseStakesAnswer(value: unknown): OfficialStakesAnswer {
   const raw = asRecord(value, 'stakes');
-  const exits = Object.entries(asRecord(raw.earlyExits, 'stakes.earlyExits'));
-  if (exits.length > RANKED_PLAYERS) throw new Error('stakes.earlyExits: too many accounts');
+  const standings = Object.entries(asRecord(raw.standings, 'stakes.standings'));
+  if (standings.length > RANKED_PLAYERS) throw new Error('stakes.standings: too many accounts');
   return {
-    stakes: parseRankedStakes(raw.stakes, 'stakes.stakes'),
-    weight: asNonNegativeNumber(raw.weight, 'stakes.weight'),
-    earlyExits: Object.fromEntries(
-      exits.map(([account, count]) => [
-        parseRankedId(account, 'stakes.earlyExits'),
-        asCount(count, `stakes.earlyExits.${account}`),
+    stakes: raw.stakes === null ? null : parseRankedStakes(raw.stakes, 'stakes.stakes'),
+    standings: Object.fromEntries(
+      standings.map(([account, standing]) => [
+        parseRankedId(account, 'stakes.standings'),
+        parseStanding(standing, `stakes.standings.${account}`),
       ]),
     ),
   };
@@ -183,6 +183,17 @@ function parseMap(value: unknown, at: string): OfficialMap {
 function parseSeason(value: unknown, at: string): { readonly id: number; readonly name: string } {
   const raw = asRecord(value, at);
   return { id: asCount(raw.id, `${at}.id`), name: parseLine(raw.name, `${at}.name`, MAX_SEASON_NAME_LENGTH) };
+}
+
+function parseStanding(value: unknown, at: string): OfficialStanding {
+  const raw = asRecord(value, at);
+  return {
+    rating: asInteger(raw.rating, `${at}.rating`),
+    games: asCount(raw.games, `${at}.games`),
+    won: asCount(raw.won, `${at}.won`),
+    lost: asCount(raw.lost, `${at}.lost`),
+    earlyExits: asCount(raw.earlyExits, `${at}.earlyExits`),
+  };
 }
 
 function parseMatchPlayer(value: unknown, at: string): OfficialMatchPlayer {

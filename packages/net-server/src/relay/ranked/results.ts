@@ -1,4 +1,4 @@
-import type { ServerMessage } from '@open-northland/net-protocol';
+import type { AccountId, ServerMessage } from '@open-northland/net-protocol';
 import type { Member } from '../member.js';
 import type { RankedMatchPlayer, RankedSettlement } from './host.js';
 
@@ -41,6 +41,11 @@ export class RankedResults {
       ...(named.length === 0 ? {} : { changes: named }),
     };
     for (const { token } of match.players) this.tell(token, match.result);
+  }
+
+  /** Who played the match; nobody once it is forgotten. */
+  accountsOf(matchId: string): readonly AccountId[] {
+    return this.matches.get(matchId)?.players.map(({ account }) => account) ?? [];
   }
 
   /** Tell a player who is back on a new connection how its last match ended, unless it is in the middle of

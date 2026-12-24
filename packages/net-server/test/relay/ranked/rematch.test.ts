@@ -22,7 +22,7 @@ const wishes = (peer: Peer) => rankedView(peer).players.map(({ ready }) => ready
 
 describe('a rematch', () => {
   it('takes both to a new open room of the same kind, with the points of their new tickets', () => {
-    const { a, b, roomId, again, advance, introduce, host } = decidedMatch({
+    const { a, b, roomId, again, advance, introduce, host, relay } = decidedMatch({
       mapId: 'zatoka',
       password: 'tajne',
       nations: [[VIKING, SARACEN], [SARACEN]],
@@ -50,6 +50,12 @@ describe('a rematch', () => {
       },
     });
     for (const peer of [a, b]) expect(peer.of('left')).toEqual([]);
+    // The tickets may be older than the result of the match before.
+    host.stakesAsked.length = 0;
+    relay.rankedResult(host.matches[0]?.matchId ?? '', { state: 'pending', changes: [] });
+    expect(host.stakesAsked).toEqual([]);
+    relay.rankedResult(host.matches[0]?.matchId ?? '', { state: 'unrated', changes: [] });
+    expect(host.stakesAsked).toEqual([['account-ania', 'account-bjorn']]);
     introduce(TOKEN_C, 'Celina').send({
       kind: 'joinRoom',
       roomId: room.id,

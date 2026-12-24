@@ -27,7 +27,10 @@ export const UNREACHABLE_AFTER_MS = 45_000;
 const MAX_LOGGED_REASONS = 8;
 
 /** What the sync does with the relay. */
-export type SyncedRelay = Pick<Relay, 'hallOccupied' | 'rankedRooms' | 'showRemoteRooms' | 'hearHall'>;
+export type SyncedRelay = Pick<
+  Relay,
+  'hallOccupied' | 'rankedRooms' | 'showRemoteRooms' | 'hearHall' | 'rankedPointsMoved'
+>;
 
 export interface SyncOptions {
   readonly api: Pick<RankedApi, 'ask' | 'onOwnClock' | 'onServerClock'>;
@@ -54,6 +57,8 @@ export class Sync {
   private seq = 0;
   private cursor: string | null = null;
   private current: RankedSettings | null = null;
+  /** The season named last; null before the first. */
+  private season: number | null = null;
   /** The settings as they came last, to tell a change. */
   private told = '';
   private busy = false;
@@ -130,6 +135,10 @@ export class Sync {
     this.options.ticketKey(ticketKey);
     this.cursor = cursor;
     this.follow(season === null ? null : settings);
+    if (season !== null && season.id !== this.season) {
+      this.season = season.id;
+      relay().rankedPointsMoved();
+    }
     relay().showRemoteRooms(rooms.filter((room) => room.relay !== relayId));
     relay().hearHall(
       chat.filter((line) => line.relay !== relayId).map((line) => ({ ...line, at: api.onOwnClock(line.at) })),

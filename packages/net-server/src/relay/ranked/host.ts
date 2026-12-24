@@ -91,8 +91,8 @@ export interface RankedHost {
   readonly verifyTicket: (ticket: string) => RankedStanding | RelayReason;
   /** A whole number from 0 up to but not `below`, no player able to foresee it. */
   readonly random: (below: number) => number;
-  /** Ask what a match between two accounts is worth to each. */
-  readonly stakes: (a: AccountId, b: AccountId) => void;
+  /** Ask how the accounts of a room stand now and, of two, what a match between them is worth to each. */
+  readonly stakes: (accounts: readonly AccountId[]) => void;
   /** The match's players are seated and about to learn it: from here on it exists, though its clock may
    *  never run. */
   readonly started: (match: RankedMatch) => void;
