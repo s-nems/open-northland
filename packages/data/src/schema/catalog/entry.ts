@@ -7,6 +7,9 @@ import { CATALOG_MAP_ID } from './id.js';
 export const CatalogKind = z.enum(['single', 'multi', 'campaign', 'other']);
 export type CatalogKind = z.infer<typeof CatalogKind>;
 
+/** A page a person opens. The game makes a link of it, so an address that runs a script must not pass. */
+const webPage = z.url({ protocol: /^https?$/ });
+
 /** What the API knows about a file it fetched; both absent until it has. */
 const keptFile = {
   /** The downloaded size. */
@@ -24,7 +27,7 @@ export const CatalogFile = z.discriminatedUnion('kind', [
   z.strictObject({ kind: z.literal('c2m'), ...keptFile }),
   /** A page on another host. The URL is only a link for a person to open: nothing proves it leads
    *  straight to a file. */
-  z.strictObject({ kind: z.literal('external'), url: z.url() }),
+  z.strictObject({ kind: z.literal('external'), url: webPage }),
 ]);
 export type CatalogFile = z.infer<typeof CatalogFile>;
 
@@ -37,7 +40,7 @@ export const CatalogEntry = z.strictObject({
     /** The upstream numeric id, which may change when a record is re-created. */
     id: z.number().int().nonnegative(),
     /** The catalogue page a player opens to see the map's author and listing. */
-    page: z.url(),
+    page: webPage,
   }),
   title: z.string(),
   shortDescription: z.string(),
