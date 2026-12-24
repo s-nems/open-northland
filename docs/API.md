@@ -27,6 +27,7 @@ ranked matches. The simulation runs only in a process of its own, for the [re-ru
 | `API_TRUST_FORWARDED_FOR` | `0` | `1` keys every limit on the last `X-Forwarded-For` entry and marks session cookies `Secure` whatever the `Host`; set only behind a proxy that overwrites it |
 | `API_REPORT_ORIGINS` | `https://game.opennorthland.org,app://game` | Comma-separated browser origins allowed to post reports; loopback `http` origins are always allowed |
 | `ON_API_DB_DIR` | `.api-db` | Database directory, relative to the working directory; see [accounts](#accounts) |
+| `API_ACCOUNTS` | `off` | `on` lets players make accounts and sign in, which ranked play needs; see [switching accounts on](#switching-accounts-on) |
 | `ON_API_RECORDINGS_DIR` | `.api-recordings` | Directory of the ranked matches' recordings, relative to the working directory; see [recordings](#recordings-and-replays) |
 | `API_RANKED_RELAYS` | unset | The relays that may play ranked matches; see [official relays](#official-relays) |
 | `API_RANKED_MAX_RECORDINGS_BYTES` | unset | Past this many bytes the oldest recordings go; unset keeps every one |
@@ -307,6 +308,25 @@ Playing needs no account; ranked games do. `packages/data` (`schema/account/`) o
 answers, the error codes and the rules a name must meet, so the game can check a form while it is
 filled in.
 
+### Switching accounts on
+
+`API_ACCOUNTS=on` does it, and nothing else in the settings. The default is `off`, because a server with accounts keeps
+people's names, passwords and e-mail addresses: an update must not begin that by itself, before there are terms and
+a privacy note to read and a backup of the database.
+
+Without accounts:
+
+- `features` answers `accounts: false`, and the game shows no way to sign in. Every other account route
+  answers `notOffered`, and nobody is signed in, whatever session they bring. So there are no tickets and no
+  reports about players either.
+- No ranked match can start: `config` says `open: false`, and the relays hear `accepting: false` whatever `ranked.json`
+  says, so they answer `rankedClosed`. The ladder, the matches and their replays stay, and so do the catalogue, the bug
+  reports and the news.
+- The settings of Google, Discord and mail are checked at start and not used.
+
+Switching accounts off again deletes nothing. A match under way goes on and its result counts, and whoever was signed
+in is so again when the accounts are back. Until then an account is deleted by [the operator](#operator-commands) alone.
+
 ### Requests and sessions
 
 - Bodies are JSON (`Content-Type: application/json`) of at most 16 KiB; every answer is JSON or empty and
@@ -329,7 +349,7 @@ filled in.
 
 | Route | Body | Answer |
 | --- | --- | --- |
-| `GET /v1/auth/features` | | `{ google, discord, email, terms }`: the ways in this server offers and the version of the terms in force |
+| `GET /v1/auth/features` | | `{ accounts, google, discord, email, terms }`: whether there are accounts, the ways in this server offers and the version of the terms in force |
 | `POST /v1/auth/register` | `{ name, password, terms, transport? }` | `{ account, recoveryCode, token? }` |
 | `POST /v1/auth/login` | `{ name, password, transport? }` | `{ account, token? }` |
 | `POST /v1/auth/recover` | `{ name, code, password, transport? }` | `{ account, recoveryCode, token? }`: sets the new password, ends every session, removes the Google and Discord logins and the recovery address, which a thief may have added, and replaces the code |
@@ -439,8 +459,8 @@ belongs to one account, and only who confirms it is told that another has it.
 
 ### Setting up other ways in
 
-Each is off until all of its settings are there; `features` tells the game. A server with only half of a
-pair, or without `API_PUBLIC_URL`, does not start. The start log names what is on, never a key.
+Each is off until all of its settings are there and [accounts are on](#switching-accounts-on); `features` tells
+the game. A server with only half of a pair, or without `API_PUBLIC_URL`, does not start. The start log names what is on, never a key.
 
 | Service | Where | Register |
 | --- | --- | --- |

@@ -100,7 +100,7 @@ describe('a new account', () => {
   it('is sent again under the terms that came into force meanwhile', async () => {
     let terms = 1;
     const { result, sent } = await action({
-      '/v1/auth/features': () => ok({ google: false, discord: false, email: false, terms }),
+      '/v1/auth/features': () => ok({ accounts: true, google: false, discord: false, email: false, terms }),
       '/v1/auth/register': (body) =>
         body.terms === 2 ? ok({ account: OGAR, recoveryCode: CODE }) : refuse('termsRequired'),
     });
@@ -132,7 +132,7 @@ describe('a forgotten password', () => {
 
 describe('another service', () => {
   const GOOGLE = formatMessage(copy.continueWith, { service: 'Google' });
-  const features = () => ok({ google: true, discord: false, email: false, terms: 1 });
+  const features = () => ok({ accounts: true, google: true, discord: false, email: false, terms: 1 });
 
   it('lets a newcomer choose a name', async () => {
     const complete = vi.fn(async () => ({ ok: true, value: { account: OGAR, recoveryCode: CODE } }) as const);
@@ -174,11 +174,32 @@ describe('another service', () => {
 });
 
 describe('the account button', () => {
-  it('asks the server nothing for a player who never had an account', () => {
+  it('offers the sign-in, and asks nothing about a player who never had an account', async () => {
     const { account, asked } = playerOver({});
     const { element } = accountButton(account);
+    await vi.waitFor(() => expect(element.hidden).toBe(false));
     expect(element.textContent).toBe(copy.signIn);
-    expect(asked).toEqual([]);
+    expect(asked.map(({ path }) => path)).toEqual(['/v1/auth/features']);
+  });
+
+  it.each([null, 'Ogar'])('is not there on a server without accounts (last name: %s)', async (name) => {
+    const features = { accounts: false, google: false, discord: false, email: false, terms: 1 };
+    const refused = () => refuse('notOffered');
+    const answers = { '/v1/auth/features': () => ok(features), '/v1/auth/me': refused };
+    const { account } = playerOver(answers, null, name);
+    const { element } = accountButton(account);
+    await account.features();
+    await vi.waitFor(() => expect(element.hidden).toBe(true));
+  });
+
+  it('stays when the server does not answer, and its window says so', async () => {
+    const { account } = playerOver({
+      '/v1/auth/features': () => {
+        throw new Error('down');
+      },
+    });
+    const { element } = accountButton(account);
+    await vi.waitFor(() => expect(element.hidden).toBe(false));
   });
 
   it('shows the last name at once, and the sign-in when that session has ended', async () => {

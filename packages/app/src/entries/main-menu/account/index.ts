@@ -24,7 +24,8 @@ export async function requireAccount(
   return asking;
 }
 
-/** The button of the multiplayer screen: the player's name, which opens their account, or the sign-in. */
+/** The button of the multiplayer screen: the player's name, which opens their account, or the sign-in. A
+ *  server without accounts leaves it out. */
 export function accountButton(account: PlayerAccount = pageApi().account) {
   const copy = messages().account;
   const element = node('button', 'main-menu__ghost account-button');
@@ -46,7 +47,13 @@ export function accountButton(account: PlayerAccount = pageApi().account) {
   });
   const stop = account.subscribe(show);
   show();
-  // Only a player who had an account here: nobody else makes the game call the server.
+  // The sign-in waits for the server's word, so that it does not come and go; a name of last time does not.
+  element.hidden = account.name === null;
+  void account.features().then((asked) => {
+    // A server that does not answer is the sign-in window's to explain.
+    element.hidden = asked.ok && !asked.value.accounts;
+  });
+  // Only a player who had an account here is asked after.
   if (account.name !== null) void account.signedIn();
   return { element, dispose: stop };
 }

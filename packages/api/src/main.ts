@@ -23,7 +23,7 @@ import { OnlineCount } from './online/online-count.js';
 import { RANKED_MAX_AGE_SECONDS, RANKED_PREFIX, RANKED_READS, Ranked } from './ranked/ranked.js';
 import { rerunProgram } from './ranked/rerun/program.js';
 import { RankedService } from './ranked/service.js';
-import { RANKED_SETTINGS_NAME, RankedSettingsSource } from './ranked/settings.js';
+import { closedSettings, RANKED_SETTINGS_NAME, RankedSettingsSource } from './ranked/settings.js';
 import { ReportEndpoint } from './reports/endpoint.js';
 import { type ApiServer, startApiServer } from './server.js';
 import { DataStore } from './store.js';
@@ -33,7 +33,7 @@ try {
   const config = apiConfigFromEnvironment(process.env, process.cwd());
   const { database, migrated } = openDatabase(join(config.accounts.dbDir, DATABASE_FILE));
   if (migrated.length > 0) logLine('database migrated', { steps: migrated });
-  const { outside, mail } = config.accounts;
+  const { enabled: accounts, outside, mail } = config.accounts;
   const auth = new Auth({
     ...config.accounts,
     providers: outsideProviders(outside, fetch),
@@ -41,12 +41,10 @@ try {
     database,
     log: logLine,
   });
+  const settings = new RankedSettingsSource(join(config.accounts.dbDir, RANKED_SETTINGS_NAME), logLine);
   const ranked = new RankedService({
     ...config.ranked,
-    ranked: new Ranked({
-      database,
-      settings: new RankedSettingsSource(join(config.accounts.dbDir, RANKED_SETTINGS_NAME), logLine),
-    }),
+    ranked: new Ranked({ database, settings: accounts ? settings : closedSettings(settings) }),
     auth,
     keyDir: config.accounts.dbDir,
     rerunProgram: rerunProgram(),
@@ -131,6 +129,7 @@ try {
     convertConcurrency: config.convertConcurrency,
     reportsDir: config.reports.dir,
     dbDir: config.accounts.dbDir,
+    accounts,
     outsideLogins: Object.keys(outside?.clients ?? {}),
     mail: mail !== null,
     recordingsDir: config.ranked.recordingsDir,

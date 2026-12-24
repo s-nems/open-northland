@@ -15,19 +15,23 @@ import { recoveryHash } from './secrets.js';
 
 const RECOVERY_HASH_BYTES = 32;
 
+/** What this server offers, which a game asks before it shows any way to sign in. */
+export function featuresRoute(auth: Auth): JsonRoute {
+  return plainRoute('GET', /^\/v1\/auth\/features$/, () => {
+    const body: AuthFeatures = {
+      accounts: auth.enabled,
+      google: auth.provider('google') !== null,
+      discord: auth.provider('discord') !== null,
+      email: auth.mailer !== null,
+      terms: TERMS_VERSION,
+    };
+    return { status: OK, body };
+  });
+}
+
 /** The ways to become signed in with a password, and out of it. */
 export function signInRoutes(auth: Auth): readonly JsonRoute[] {
   return [
-    plainRoute('GET', /^\/v1\/auth\/features$/, () => {
-      const body: AuthFeatures = {
-        google: auth.provider('google') !== null,
-        discord: auth.provider('discord') !== null,
-        email: auth.mailer !== null,
-        terms: TERMS_VERSION,
-      };
-      return { status: OK, body };
-    }),
-
     bodyRoute('POST', /^\/v1\/auth\/register$/, RegisterRequest, async ({ request, body, address }) => {
       const name = newAccountName(auth, body.name, body.terms);
       refuseBadPassword(body.password, name);

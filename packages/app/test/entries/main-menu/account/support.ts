@@ -27,7 +27,7 @@ export function playerOver(answers: Answers, door: OutsideDoor | null = null, na
   const asked: ApiRequest[] = [];
   const known: Answers = {
     '/v1/auth/me': () => refuse('signedOut'),
-    '/v1/auth/features': () => ok({ google: false, discord: false, email: false, terms: 1 }),
+    '/v1/auth/features': () => ok({ accounts: true, google: false, discord: false, email: false, terms: 1 }),
     '/v1/auth/sessions': () => ok({ sessions: [] }),
     ...answers,
   };

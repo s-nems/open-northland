@@ -20,8 +20,9 @@ Configuration, endpoints, limits, storage and report rules are in [`API.md`](../
   by `scripts/bundle-rerun.mjs`, so no other file may import from it.
 - A client's address is neither stored nor logged; limits key on a keyed hash of it in memory.
 - Whoever needs to know who asks calls `sessionOf` or `requireSession` of `auth/`, which knows nothing of
-  its users. A route with credentials goes through `http/json-routes.ts`, where the origin, body and error
-  rules live. `server.ts` keeps the public reads open to every origin.
+  its users. With accounts switched off it finds nobody, so a route behind it is shut without a check of its
+  own. A route with credentials goes through `http/json-routes.ts`, where the origin, body and error rules live.
+  `server.ts` keeps the public reads open to every origin.
 - The database is players' own data. A released migration never changes: add the next one. What must hold
   together is written in one `transaction`, and what was read before an `await` is checked again after it.
 - Ratings, places and standings come from the settled matches of a season alone, and only `ranked/matches.ts`

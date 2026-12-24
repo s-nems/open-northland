@@ -39,6 +39,7 @@ describe('apiConfigFromEnvironment', () => {
       '/checkout',
     );
     expect(accounts).toEqual({
+      enabled: false,
       dbDir: resolve('/checkout', 'accounts'),
       origins: ['https://game.example'],
       cookieDomain: 'example.org',
@@ -64,7 +65,8 @@ describe('apiConfigFromEnvironment', () => {
     const discord = { API_DISCORD_CLIENT_ID: '123', API_DISCORD_CLIENT_SECRET: 'secret' };
     const url = { API_PUBLIC_URL: 'https://api.example/' };
     const mail = { API_MAIL_KEY: 'key', API_MAIL_FROM: 'The Game <codes@game.example>' };
-    const { accounts } = apiConfigFromEnvironment({ ...discord, ...url, ...mail }, '/');
+    const on = { API_ACCOUNTS: 'on', ...discord, ...url, ...mail };
+    const { accounts } = apiConfigFromEnvironment(on, '/');
     expect(accounts.outside).toEqual({
       publicUrl: 'https://api.example',
       clients: { discord: { clientId: '123', clientSecret: 'secret' } },
@@ -81,6 +83,15 @@ describe('apiConfigFromEnvironment', () => {
     for (const [env, message] of refused) {
       expect(() => apiConfigFromEnvironment(env, '/')).toThrow(message);
     }
+  });
+
+  it('has accounts only when it is told so, and then no way in that is left over', () => {
+    const mail = { API_MAIL_KEY: 'key', API_MAIL_FROM: 'codes@game.example' };
+    const accounts = (env: Record<string, string>) => apiConfigFromEnvironment(env, '/').accounts;
+    expect(accounts({ API_ACCOUNTS: 'on' }).enabled).toBe(true);
+    expect(accounts(mail)).toMatchObject({ enabled: false, mail: null });
+    expect(() => accounts({ API_ACCOUNTS: 'off', API_MAIL_KEY: 'key' })).toThrow(/API_MAIL_FROM/);
+    expect(() => accounts({ API_ACCOUNTS: '1' })).toThrow(/API_ACCOUNTS must be on or off/);
   });
 
   it('reads and validates the environment', () => {

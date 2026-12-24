@@ -8,6 +8,7 @@ import { parseOfficialSettings } from '@open-northland/net-protocol';
 import { errorMessage, type Log } from '../log.js';
 import { parseJsonFile, WatchedFile } from '../watched-file.js';
 import { officialSettings } from './link/official-settings.js';
+import type { RankedOptions } from './ranked.js';
 
 /** Where the settings live, beside the database. */
 export const RANKED_SETTINGS_NAME = 'ranked.json';
@@ -27,6 +28,16 @@ function readableByRelays(raw: unknown): Validated<RankedSettingsFile> {
   } catch (error) {
     return { ok: false, reason: errorMessage(error) };
   }
+}
+
+/** The settings of a server without accounts: no match may start, whatever the file says. */
+export function closedSettings(settings: RankedOptions['settings']): RankedOptions['settings'] {
+  return {
+    async current() {
+      const file = await settings.current();
+      return file === null ? null : { ...file, accepting: false };
+    },
+  };
 }
 
 /** The operator's settings of ranked play; without a file there is no ranked play. */

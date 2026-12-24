@@ -39,6 +39,7 @@ export async function startAuthServer(options: Partial<AuthOptions> = {}): Promi
   const { database } = openDatabase(MEMORY_DATABASE);
   const auth = new Auth({
     database,
+    enabled: true,
     cookieDomain: null,
     trustForwardedFor: true,
     now: () => now,

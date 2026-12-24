@@ -111,6 +111,8 @@ export interface ReportsConfig {
 }
 
 export interface AccountsConfig {
+  /** Whether anybody can have an account and sign in; without accounts no ranked match can start either. */
+  readonly enabled: boolean;
   /** Absolute path of the directory holding the database. */
   readonly dbDir: string;
   /** Exact origins whose pages may sign in and use an account, lowercase. */
@@ -119,9 +121,9 @@ export interface AccountsConfig {
   readonly cookieDomain: string | null;
   /** As in `ReportsConfig`. */
   readonly trustForwardedFor: boolean;
-  /** The other services players may sign in through; null without any. */
+  /** The other services players may sign in through; null without any, or without accounts. */
   readonly outside: OutsideLoginsConfig | null;
-  /** How codes reach a recovery address; null offers none. */
+  /** How codes reach a recovery address; null offers none, as does a server without accounts. */
   readonly mail: MailConfig | null;
 }
 
@@ -222,6 +224,15 @@ function flagSetting(env: Environment, name: string): boolean {
   if (raw === null || raw === '0') return false;
   if (raw === '1') return true;
   throw new Error(`${name} must be 0 or 1, got ${raw}`);
+}
+
+/** Off until the operator asks for it: an update must not begin to take names and passwords by itself, before
+ *  there are terms and a privacy note to read. */
+function accountsSetting(env: Environment): boolean {
+  const name = 'API_ACCOUNTS';
+  const raw = setting(env, name) ?? 'off';
+  if (raw !== 'on' && raw !== 'off') throw new Error(`${name} must be on or off, got ${raw}`);
+  return raw === 'on';
 }
 
 function originsSetting(env: Environment, name: string): readonly string[] {
@@ -335,13 +346,18 @@ function accountsConfig(env: Environment, cwd: string): AccountsConfig {
   const cookieDomain = cookieDomainSetting(env);
   const publicUrl = publicUrlSetting(env);
   refuseForeignCookies(cookieDomain, publicUrl);
+  const enabled = accountsSetting(env);
+  // Read in any case, so that a mistake shows before the accounts are switched on.
+  const outside = outsideLoginsConfig(env, publicUrl);
+  const mail = mailConfig(env);
   return {
+    enabled,
     dbDir: resolve(cwd, setting(env, 'ON_API_DB_DIR') ?? DEFAULT_DB_DIR),
     origins: originsSetting(env, 'API_ORIGINS'),
     cookieDomain,
     trustForwardedFor: flagSetting(env, 'API_TRUST_FORWARDED_FOR'),
-    outside: outsideLoginsConfig(env, publicUrl),
-    mail: mailConfig(env),
+    outside: enabled ? outside : null,
+    mail: enabled ? mail : null,
   };
 }
 

@@ -43,6 +43,8 @@ export type SessionTransport = (typeof SESSION_TRANSPORTS)[number];
 
 /** What the server offers, so the game shows only the ways in that work. */
 export const AuthFeatures = z.object({
+  /** Whether anybody can sign in at all. Without it every other account route answers `notOffered`. */
+  accounts: z.boolean(),
   google: z.boolean(),
   discord: z.boolean(),
   /** Whether an account can have a recovery address. */

@@ -187,6 +187,8 @@ export interface RankedServerOptions {
   readonly fetch?: OutgoingFetch;
   readonly maxRecordingsBytes?: number;
   readonly requestTimeoutMs?: number;
+  /** False for a server whose accounts are switched off. */
+  readonly accounts?: boolean;
   /** Runs matches again; without it none is. */
   readonly rerunner?: RerunRunner;
   /** A world whose database a server had before, so the test closes it. */
@@ -212,6 +214,7 @@ export async function startRankedServer(options: RankedServerOptions = {}): Prom
   const steadyNow = () => steady;
   const auth = new Auth({
     database: world.database,
+    enabled: options.accounts ?? true,
     cookieDomain: null,
     trustForwardedFor: true,
     now: () => world.now,

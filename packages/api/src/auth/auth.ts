@@ -25,7 +25,7 @@ import { outsideRoutes } from './outside/routes.js';
 import { HashingBusyError, PasswordHasher } from './passwords.js';
 import { accountRefused } from './refusals.js';
 import { SESSION_LIFETIME_MS, type Session, SessionStore } from './sessions.js';
-import { signInRoutes } from './sign-in-routes.js';
+import { featuresRoute, signInRoutes } from './sign-in-routes.js';
 
 export const AUTH_PREFIX = '/v1/auth/';
 /** How recent a sign-in must be to stand in for the password of an account that has none. */
@@ -35,6 +35,9 @@ const BEARER = /^Bearer +([\w-]+)$/i;
 
 export interface AuthOptions {
   readonly database: Database;
+  /** False on a server without accounts: nobody is signed in, and only `features` says something. Accounts
+   *  and sessions made before stay in the database. */
+  readonly enabled: boolean;
   /** Shares the session cookie with every host below this domain; null keeps it to one host. */
   readonly cookieDomain: string | null;
   /** Whether a proxy stands in front, as for the client's address. */
@@ -63,6 +66,7 @@ export interface SignedIn {
  */
 export class Auth {
   readonly database: Database;
+  readonly enabled: boolean;
   readonly accounts: AccountStore;
   readonly sessions: SessionStore;
   readonly outsideLogins: OutsideLoginStore;
@@ -81,6 +85,7 @@ export class Auth {
     this.now = options.now ?? Date.now;
     const steadyNow = options.steadyNow ?? (() => performance.now());
     this.database = options.database;
+    this.enabled = options.enabled;
     this.accounts = new AccountStore(options.database, this.now);
     this.sessions = new SessionStore(options.database, this.now);
     this.outsideLogins = new OutsideLoginStore(options.database, this.now);
@@ -93,12 +98,13 @@ export class Auth {
     const cookies = { domain: options.cookieDomain, behindProxy: options.trustForwardedFor };
     this.cookie = new ServerCookie('on_session', cookies);
     this.hasher = options.hasher ?? new PasswordHasher();
-    this.routes = [
+    const routes = [
       ...signInRoutes(this),
       ...accountRoutes(this),
       ...outsideRoutes(this, new SignInAttempts(steadyNow), new ServerCookie('on_sign_in', cookies)),
       ...emailRoutes(this),
     ];
+    this.routes = [featuresRoute(this), ...(this.enabled ? routes : routes.map(switchedOff))];
   }
 
   /** The other service of that name, or null when this server is not registered with it. */
@@ -122,6 +128,7 @@ export class Auth {
 
   /** Who the request comes from, by its bearer token or else its cookie, or null. */
   sessionOf(request: IncomingMessage): Session | null {
+    if (!this.enabled) return null;
     const token = this.tokenOf(request);
     return token === null ? null : this.sessions.find(token);
   }
@@ -229,6 +236,17 @@ export class Auth {
       ? this.cookie.read(request)
       : (BEARER.exec(authorization)?.[1] ?? null);
   }
+}
+
+/** The route on a server without accounts. */
+function switchedOff(route: JsonRoute): JsonRoute {
+  return {
+    ...route,
+    takesBody: false,
+    handle: () => {
+      throw accountRefused({ error: 'notOffered' });
+    },
+  };
 }
 
 async function orBusy<T>(hashing: Promise<T>): Promise<T> {

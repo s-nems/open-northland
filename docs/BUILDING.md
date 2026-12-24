@@ -191,9 +191,9 @@ the relay hosts ordinary games only, and with one or two it does not start.
 2. Start the relay. It makes its key on the first start and logs a `ranked relay` line at every start, whose
    `apiRankedRelays` is the relay's entry for `API_RANKED_RELAYS` of the API server. Put `eu`, `na` or `ap` in
    the place of `<region>`, and the relay's public `wss://` address when `RELAY_PUBLIC_URL` is unset.
-3. Restart the API server with the entry. `accounts server reached` in the relay's log says that the two agree;
-   `accounts server silent` gives the reason they do not: `relayRefused` for another name or key, `clockOff` for
-   a wrong clock.
+3. Restart the API server with the entry and [`API_ACCOUNTS=on`](API.md#switching-accounts-on). `accounts
+   server reached` in the relay's log says that the two agree; `accounts server silent` gives the reason they
+   do not: `relayRefused` for another name or key, `clockOff` for a wrong clock.
 
 The relay calls the API server every two seconds while somebody is in the hall and every 15 seconds otherwise.
 A proxy before that server has to take bodies up to 64 MiB under `/v1/relay/`. When the server does not
