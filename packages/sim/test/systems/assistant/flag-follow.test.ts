@@ -7,13 +7,15 @@ import {
   ReplantMisses,
 } from '../../../src/components/index.js';
 import type { Entity } from '../../../src/ecs/world.js';
-import { nodeOfPosition, Simulation, type TerrainMap } from '../../../src/index.js';
+import { nodeOfPosition, positionOfNode, Simulation, type TerrainMap } from '../../../src/index.js';
 import {
   FLAG_FOLLOW_CHECK_PERIOD_TICKS,
   FOLLOW_FLAG_BAND,
 } from '../../../src/systems/assistant/flag-follow.js';
+import { stampResourceFootprintData } from '../../../src/systems/footprint/index.js';
 import { placing } from '../../fixtures/buildings.js';
 import { testContent } from '../../fixtures/content.js';
+import { grassNodeMap } from '../../fixtures/terrain.js';
 import {
   bindToFlag,
   GRASS,
@@ -36,6 +38,11 @@ const CHECK_ROUND_TICKS = FLAG_FOLLOW_CHECK_PERIOD_TICKS + 1;
 /** The fixture's home, placed as the owner's only building. */
 const HOME = 2;
 const OTHER_PLAYER = 1;
+/** An open field too wide for the gatherer's walk flood to fill from its middle, and that middle. */
+const OPEN_FIELD_NODES = 300;
+const MID_FIELD_TILE = 75;
+/** More sealed trees than one decision has aimed walks (`AIMED_DETOURS_PER_DECISION`). */
+const SEALED_GROVE_TREES = 5;
 
 function setup(
   moveFlags: boolean,
@@ -57,11 +64,12 @@ function walledMap(width: number, height: number, wallCols: readonly number[], f
   return { resolution: 'half-cell', width, height, typeIds };
 }
 
-function setupOn(map: TerrainMap): { sim: Simulation; flag: Entity } {
+/** A woodcutter with the switch on, his flag on tile `(x, y)`. */
+function setupOn(map: TerrainMap, x = FLAG_TILE, y = 0): { sim: Simulation; flag: Entity } {
   const sim = new Simulation({ seed: 1, content: testContent(), map });
-  const gatherer = makeWoodcutter(sim, FLAG_TILE, 0);
+  const gatherer = makeWoodcutter(sim, x, y);
   sim.world.add(gatherer, Owner, { player: PLAYER });
-  const flag = bindToFlag(sim, gatherer, FLAG_TILE, 0, DEFAULT_WORK_FLAG_RADIUS);
+  const flag = bindToFlag(sim, gatherer, x, y, DEFAULT_WORK_FLAG_RADIUS);
   sim.enqueueSetup({ kind: 'setAssistantMoveFlags', player: PLAYER, enabled: true });
   return { sim, flag };
 }
@@ -121,6 +129,30 @@ describe('assistant flag follow', () => {
     const nearSide = placeFellableTree(sim, FLAG_TILE, 35); // 70 nodes south, on the flag's bank
     runTicks(sim, CHECK_ROUND_TICKS);
     expect(nodeDistance(nodeOf(sim, flag), nodeOf(sim, nearSide))).toBeLessThanOrEqual(FOLLOW_FLAG_BAND.max);
+  });
+
+  it('passes over a grove sealed in a pocket for a tree past the walk flood', () => {
+    const { sim, flag } = setupOn(
+      grassNodeMap(OPEN_FIELD_NODES, OPEN_FIELD_NODES),
+      MID_FIELD_TILE,
+      MID_FIELD_TILE,
+    );
+    const grove = { hx: 2 * MID_FIELD_TILE + 64, hy: 2 * MID_FIELD_TILE };
+    for (let i = 0; i < SEALED_GROVE_TREES; i++) placeFellableTree(sim, grove.hx / 2, grove.hy / 2 + i - 2);
+    const wall = sim.world.create();
+    sim.world.add(wall, Position, positionOfNode(grove.hx, grove.hy));
+    // Manhattan rings, clear of the trees and thicker than the longest step.
+    const walk: { dx: number; dy: number }[] = [];
+    for (let dx = -14; dx <= 14; dx++) {
+      for (let dy = -14; dy <= 14; dy++) {
+        const ring = Math.abs(dx) + Math.abs(dy);
+        if (ring >= 11 && ring <= 14) walk.push({ dx, dy });
+      }
+    }
+    stampResourceFootprintData(sim.world, wall, { walk, build: [], work: [] });
+    const farTree = placeFellableTree(sim, MID_FIELD_TILE - 60, MID_FIELD_TILE);
+    runTicks(sim, CHECK_ROUND_TICKS);
+    expect(nodeDistance(nodeOf(sim, flag), nodeOf(sim, farTree))).toBeLessThanOrEqual(FOLLOW_FLAG_BAND.max);
   });
 
   it("follows the resource nearest the owner's building nearest on foot", () => {
