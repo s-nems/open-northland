@@ -1295,7 +1295,7 @@ is the same game further on. Leaving the room drops the outbox.
 
 What a [ranked room](#ranked-rooms) said is folded into one `ranked` state: the room's view split into the
 player and the opponent, the running countdown and absences as moments on the reading thread's own clock,
-the reveal, the verdict and the result. The last three outlive the room and the link, until the next reveal.
+a countdown the clock still owes after an absence stopped it, the reveal, the verdict and the result. The last three outlive the room and the link, until the next reveal.
 A ranked client sends a surrender as `resign` and never as a command, and its world stays at the tick that
 decided the duel.
 

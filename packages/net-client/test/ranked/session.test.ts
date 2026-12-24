@@ -135,6 +135,26 @@ describe('the ranked session a client reads', () => {
     expect(hear(countdown, clock(true)).countdown).toBeNull();
   });
 
+  it('knows of a countdown the clock still owes until it ran out, whoever stops it', () => {
+    const { state, time, hear } = matchUnderWay();
+    const countdown = (cause: 'start' | 'resume'): ServerMessage => ({ kind: 'countdown', ms: 5000, cause });
+    expect(hear().countdownOwed).toBe('start');
+    expect(hear(countdown('start'), waiting('Ania'))).toMatchObject({
+      countdown: null,
+      countdownOwed: 'start',
+    });
+    hear(countdown('start'));
+    time.at += 5000;
+    expect(hear(waiting('Ania')).countdownOwed).toBeNull();
+
+    expect(hear(clock(true), clock(false), waiting('Ania')).countdownOwed).toBe('resume');
+    hear(countdown('resume'));
+    time.at += 5000;
+    state.linkLost();
+    expect(state.ranked.countdownOwed).toBeNull();
+    expect(hear(reveal('m1'), clock(false)).countdownOwed).toBeNull();
+  });
+
   it('shows whose absence the match waits out, until that player is back', () => {
     const { hear } = matchUnderWay();
     expect(hear(waiting('Ania'), absence('Ania')).absence).toEqual({

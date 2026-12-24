@@ -64,6 +64,9 @@ export interface RankedSession {
   /** Until then giving up ends the match without a result; null while none is under way. */
   readonly earlyExitUntil: number | null;
   readonly countdown: RankedCountdown | null;
+  /** The countdown the clock may not run without, begun or not: until its end the relay takes no order. One
+   *  that ended by {@link countdown}'s time still stands here until the next message. */
+  readonly countdownOwed: RankedCountdown['cause'] | null;
   /** The opponent's absence, which this client answers, and its own. Neither stands during a pause. */
   readonly absence: RankedAbsence | null;
   readonly ownAbsence: RankedAbsence | null;
@@ -80,6 +83,7 @@ export const NO_RANKED_SESSION: RankedSession = {
   phaseEndsAt: null,
   earlyExitUntil: null,
   countdown: null,
+  countdownOwed: null,
   absence: null,
   ownAbsence: null,
   reveal: null,
@@ -92,11 +96,12 @@ const NO_WAIT = { countdown: null, absence: null, ownAbsence: null } as const;
 
 /** `session` once the client `nick` has heard `message`; the same object when it changes nothing. */
 export function rankedAfter(
-  session: RankedSession,
+  before: RankedSession,
   message: ServerMessage,
   nick: string,
   now: () => number,
 ): RankedSession {
+  const session = countedDown(before, now);
   switch (message.kind) {
     case 'room':
       return withRoom(session, message.room, nick, now);
@@ -109,12 +114,17 @@ export function rankedAfter(
       return {
         ...session,
         ...NO_WAIT,
+        countdownOwed: 'start',
         reveal: { matchId: message.matchId, mapId: message.mapId, players: message.players },
         decided: null,
         result: null,
       };
     case 'countdown':
-      return { ...session, countdown: { cause: message.cause, endsAt: now() + message.ms } };
+      return {
+        ...session,
+        countdown: { cause: message.cause, endsAt: now() + message.ms },
+        countdownOwed: message.cause,
+      };
     case 'absence': {
       const { allowanceMs, claimable, autoClaimMs, early } = message;
       const at = now();
@@ -137,13 +147,17 @@ export function rankedAfter(
       };
     }
     case 'clock':
-      return message.paused ? waitingForNobody(session) : session;
+      if (message.paused) return { ...session, ...NO_WAIT, countdownOwed: 'resume' };
+      // A client that comes back hears of the start again, in a match whose clock ran long ago.
+      return session.countdownOwed === 'start' && message.tick > 0
+        ? { ...session, countdownOwed: null }
+        : session;
     case 'rankedDecided': {
       const { matchId, winner, reason } = message;
       // The end of a match this player left while the opponent was away, heard in the middle of the next.
       if (session.room?.phase === 'playing' && session.reveal?.matchId !== matchId) return session;
       const result = session.result?.matchId === matchId ? session.result : null;
-      return { ...session, ...NO_WAIT, decided: { matchId, winner, reason }, result };
+      return { ...session, ...NO_WAIT, countdownOwed: null, decided: { matchId, winner, reason }, result };
     }
     case 'rankedResult': {
       const { kind: _kind, ...result } = message;
@@ -159,10 +173,18 @@ export function outsideRoom({ reveal, decided, result }: RankedSession): RankedS
   return { ...NO_RANKED_SESSION, reveal, decided, result };
 }
 
-/** The match no longer counts down or waits, as far as this client can say. */
-export function waitingForNobody(session: RankedSession): RankedSession {
+/** `session` once the link dropped: whom the match waits for is told again on the way back. */
+export function unlinked(before: RankedSession, now: () => number): RankedSession {
+  const session = countedDown(before, now);
   const { countdown, absence, ownAbsence } = session;
   return countdown === null && absence === null && ownAbsence === null ? session : { ...session, ...NO_WAIT };
+}
+
+function countedDown(session: RankedSession, now: () => number): RankedSession {
+  const { countdown } = session;
+  return countdown === null || countdown.endsAt > now()
+    ? session
+    : { ...session, countdown: null, countdownOwed: null };
 }
 
 function withRoom(

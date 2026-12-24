@@ -20,7 +20,7 @@ import {
   outsideRoom,
   type RankedSession,
   rankedAfter,
-  waitingForNobody,
+  unlinked,
 } from './ranked/session.js';
 
 export type ClockState = Extract<ServerMessage, { kind: 'clock' }>;
@@ -81,7 +81,7 @@ export class RelayState {
    *  waits for. */
   linkLost(): void {
     this.welcomed = false;
-    this.ranked = waitingForNobody(this.ranked);
+    this.ranked = unlinked(this.ranked, this.now);
   }
 
   apply(message: ServerMessage): void {
