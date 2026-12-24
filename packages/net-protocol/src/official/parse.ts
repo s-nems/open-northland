@@ -1,7 +1,6 @@
 import {
   MAX_HALL_CHAT_LINES,
   MAX_RANKED_MAPS,
-  MAX_RELAY_ID_LENGTH,
   MAX_REMOTE_ROOMS,
   MAX_SPEED,
   RANKED_PLAYERS,
@@ -13,7 +12,7 @@ import {
   parseRankedStakes,
   RANKED_REASONS,
 } from '../parse/ranked.js';
-import { parsePeace, parseRemoteRoom, parseRoomSummary } from '../parse/room.js';
+import { parsePeace, parseRelayId, parseRemoteRoom, parseRoomSummary } from '../parse/room.js';
 import { parseSeatIndex, parseTribe } from '../parse/seats.js';
 import { parseHallChatLine } from '../parse/server.js';
 import { asTimestamp, parseLine } from '../parse/text.js';
@@ -54,17 +53,9 @@ import {
 /** Both directions of the link, strict like the wire's: a value out of its bounds refuses the whole body. A
  *  field this build does not know is left out, so one side can be deployed before the other. */
 
-const RELAY_ID = /^[a-z0-9-]+$/;
 const PUBLIC_KEY = /^[A-Za-z0-9_-]{43}$/;
 const CURSOR = /^[A-Za-z0-9_.:-]+$/;
 const RESULT_STATES = keysOf<OfficialResultAnswer['state']>({ rated: true, review: true, unrated: true });
-
-/** The short name of a relay, such as `eu`. */
-export function parseRelayId(value: unknown, at: string): string {
-  const id = asString(value, at, MAX_RELAY_ID_LENGTH);
-  if (!RELAY_ID.test(id)) throw new Error(`${at}: expected lower-case letters, digits and hyphens`);
-  return id;
-}
 
 /** A raw Ed25519 public key in base64url. */
 export function parseOfficialKey(value: unknown, at: string): string {

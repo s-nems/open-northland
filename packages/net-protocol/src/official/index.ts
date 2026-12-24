@@ -1,10 +1,10 @@
+export { parseRelayId } from '../parse/room.js';
 export * from './bodies.js';
 export * from './link.js';
 export {
   parseMatchResult,
   parseMatchStart,
   parseOfficialKey,
-  parseRelayId,
   parseResultAnswer,
   parseStakesAnswer,
   parseStakesRequest,

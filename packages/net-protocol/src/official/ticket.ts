@@ -1,9 +1,9 @@
 import { MAX_NICK_LENGTH, MAX_TICKET_LENGTH } from '../limits.js';
 import { parseRankedId } from '../parse/ranked.js';
+import { parseRelayId } from '../parse/room.js';
 import { asTimestamp, parseLine } from '../parse/text.js';
 import type { AccountId, RankedStanding } from '../ranked.js';
 import { asCount, asInteger, asRecord } from '../untrusted.js';
-import { parseRelayId } from './parse.js';
 
 /** Bumped with any change to the payload; a relay refuses every other version. */
 export const TICKET_VERSION = 1;
