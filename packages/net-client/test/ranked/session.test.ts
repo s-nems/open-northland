@@ -196,7 +196,7 @@ describe('the ranked session a client reads', () => {
 
   it('knows a world being replaced from an absence, until the clock runs on', () => {
     const { state, hear } = matchUnderWay();
-    const desync: ServerMessage = { kind: 'desync', tick: 5, reference: 'Ania', domains: ['units'] };
+    const desync: ServerMessage = { kind: 'desync', tick: 5, reference: 'Ania', domains: ['entities'] };
     const awaited = (reason: 'resync' | 'loading' | 'silent'): ServerMessage => ({
       kind: 'waiting',
       for: [{ nick: 'Bjorn', reason, voteAfterMs: 0 }],
