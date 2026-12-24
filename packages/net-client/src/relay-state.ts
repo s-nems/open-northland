@@ -38,7 +38,7 @@ export class RelayState {
   welcomed = false;
   /** The relay's build as its last `welcome` named it; null when it named none. */
   relayBuild: string | null = null;
-  /** The short name of the relay when it is an official one, as its last `welcome` said. */
+  /** The official relay this one says it is, as its last `welcome` had it. */
   officialRelay: string | null = null;
   rooms: readonly RoomSummary[] = [];
   /** The ranked rooms of the other official relays. */

@@ -1,6 +1,11 @@
 import type { PlayerAccount } from '@open-northland/client-shell/api/account';
 import type { RankedApi } from '@open-northland/client-shell/api/ranked';
-import type { RankedConfigAnswer, RankedStanding } from '@open-northland/data';
+import {
+  type RankedConfigAnswer,
+  type RankedRelay,
+  type RankedStanding,
+  rankedRelayAt,
+} from '@open-northland/data';
 import type { RelayClientView } from '@open-northland/net-client';
 
 /** How often the accounts server is asked again while it is out of reach or ranked games are closed. */
@@ -18,7 +23,10 @@ export interface OwnRanking {
   readonly standing: RankedStanding | null;
 }
 
-type Relay = Pick<RelayClientView, 'offersRanked' | 'officialRelay'>;
+interface Relay extends Pick<RelayClientView, 'offersRanked' | 'officialRelay'> {
+  /** The address this page is connected to. */
+  readonly url: string;
+}
 
 /** The accounts server's word as this page last heard it: `asking` before the first answer, `silent` when
  *  none came. */
@@ -28,12 +36,19 @@ type Heard =
   | { readonly kind: 'told'; readonly open: boolean };
 
 /** The relay and the player both need the accounts server, so either of them out of its reach stops ranked
- *  games. A relay the operator does not list never has them. */
-export function rankedStatus(relay: Relay | null, heard: Heard): RankedStatus {
+ *  games. A relay that is not among `official`, null until the server named them, never has any: anybody can
+ *  run one that says it does. */
+export function rankedStatus(
+  relay: Relay | null,
+  heard: Heard,
+  official: readonly RankedRelay[] | null,
+): RankedStatus {
   if (relay === null) return 'asking';
   if (relay.officialRelay === null) return 'notHere';
+  if (official !== null && rankedRelayAt(official, relay.url) === null) return 'notHere';
   if (heard.kind === 'silent') return 'unreachable';
   if (heard.kind === 'told' && !heard.open) return 'closed';
+  if (official === null) return 'asking';
   if (relay.offersRanked) return 'open';
   return heard.kind === 'asking' ? 'asking' : 'unreachable';
 }
@@ -56,7 +71,7 @@ export function rankedPlay({ api, account, relay, onChanged }: RankedPlayDeps) {
   let shown = false;
   let offered: boolean | null = null;
   let later: ReturnType<typeof setTimeout> | undefined;
-  const status = (): RankedStatus => rankedStatus(relay(), heard);
+  const status = (): RankedStatus => rankedStatus(relay(), heard, config?.relays ?? null);
 
   async function askConfig(mine: number): Promise<void> {
     const asked = await api.config();
@@ -105,6 +120,10 @@ export function rankedPlay({ api, account, relay, onChanged }: RankedPlayDeps) {
     status,
     get config(): RankedConfigAnswer | null {
       return config;
+    },
+    /** The relays ranked games are played on, none until the accounts server named them. */
+    get relays(): readonly RankedRelay[] {
+      return config?.relays ?? [];
     },
     /** Null for a player who is not signed in, undefined while that is not known. */
     get own(): OwnRanking | null | undefined {

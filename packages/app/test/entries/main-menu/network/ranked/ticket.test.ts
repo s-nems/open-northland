@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 
 import type { ApiResult } from '@open-northland/client-shell/api/client';
-import type { Account, RankedTicketAnswer, RankedTicketError } from '@open-northland/data';
+import type { Account, RankedRegion, RankedTicketAnswer, RankedTicketError } from '@open-northland/data';
 import { formatMessage, messages } from '@open-northland/i18n';
 import { describe, expect, it, vi } from 'vitest';
 import {
@@ -26,16 +26,18 @@ function world(who: Account | null, answers: readonly Answer[], signsIn: Account
   const signIn = vi.fn(async () => signsIn);
   const account = { signedIn: async () => ({ ok: true, value: who }) };
   const services = { account, api: { ticket }, signIn } as unknown as TicketServices;
-  const ask = (relay: string | null = 'eu') =>
-    ticketFor(document.createElement('div'), relay, undefined, services);
+  const ask = (address: string | null = 'wss://eu.example/', region?: RankedRegion) =>
+    ticketFor(document.createElement('div'), address, region, services);
   return { ask, ticket, signIn };
 }
 
 describe('a ticket to a ranked room', () => {
-  it('is asked for the relay the room is on', async () => {
-    const { ask, ticket, signIn } = world(OGAR, [TICKET]);
-    await expect(ask('na')).resolves.toEqual({ ok: true, ticket: 'a.b' });
-    expect(ticket).toHaveBeenCalledExactlyOnceWith({ relay: 'na', region: 'na' });
+  it('is asked for the address the room is at, with the region the player is known to be in', async () => {
+    const { ask, ticket, signIn } = world(OGAR, [TICKET, TICKET]);
+    await expect(ask('wss://na.example/')).resolves.toEqual({ ok: true, ticket: 'a.b' });
+    expect(ticket).toHaveBeenLastCalledWith({ address: 'wss://na.example/' });
+    await ask('wss://na.example/', 'ap');
+    expect(ticket).toHaveBeenLastCalledWith({ address: 'wss://na.example/', region: 'ap' });
     expect(signIn).not.toHaveBeenCalled();
   });
 
@@ -62,6 +64,10 @@ describe('a ticket to a ranked room', () => {
     await expect(said({ error: 'rankedClosed' })).resolves.toMatchObject({
       text: networkRanked.status.closed,
       shut: 'closed',
+    });
+    await expect(said({ error: 'relayUnknown' })).resolves.toEqual({
+      ok: false,
+      text: networkRanked.status.notHere,
     });
     await expect(said({ error: 'internal' })).resolves.toMatchObject({ text: account.errors.internal });
     await expect(said({ error: 'matchRunning', match: 'm', relay: 'ap' })).resolves.toEqual({

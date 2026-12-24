@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { ACCOUNT_ID } from '../account/account.js';
+import { RankedRelay } from './relays.js';
 import { RankedSettings } from './settings.js';
 
 /** What `/v1/ranked/*` answers to everybody. Objects strip unknown keys, and what an older game cannot
@@ -94,6 +95,8 @@ export const RankedConfigAnswer = z.object({
   open: z.boolean(),
   season: RankedSeason.nullable(),
   settings: RankedSettings.nullable(),
+  /** The only relays with ranked games, whatever another one says of itself. */
+  relays: z.array(RankedRelay),
 });
 export type RankedConfigAnswer = z.infer<typeof RankedConfigAnswer>;
 

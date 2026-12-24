@@ -39,7 +39,7 @@ export function rankedResultActions(connection: NetworkConnection): RankedResult
     say: (text) => client.say(text),
     rematch: {
       async ask() {
-        const proof = await ticketFor(document.body, client.officialRelay);
+        const proof = await ticketFor(document.body, connection.url);
         if (!proof.ok) return proof.text;
         if (!closed) client.askRematch(proof.ticket);
         return null;

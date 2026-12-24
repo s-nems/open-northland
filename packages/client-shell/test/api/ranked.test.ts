@@ -21,7 +21,7 @@ describe('ranked calls', () => {
   it('ask for a ticket as the player signed in, and pass on why there is none', async () => {
     const refusal = { error: 'matchRunning', match: 'm1', relay: 'ap' };
     const { api, asked } = calls(409, refusal);
-    const request = { relay: 'eu', region: 'na' } as const;
+    const request = { address: 'wss://eu.example', region: 'na' } as const;
     await expect(api.ticket(request)).resolves.toEqual({ ok: false, error: refusal });
     expect(asked).toEqual([{ method: 'POST', path: '/v1/ranked/tickets', body: request, as: 'player' }]);
   });

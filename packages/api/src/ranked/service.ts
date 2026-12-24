@@ -12,6 +12,7 @@ import type { OfficialRelay } from './link/relays.js';
 import { leaderOf, Notices, type NoticesConfig } from './notices/notices.js';
 import { QuietWork } from './quiet-work.js';
 import type { Ranked } from './ranked.js';
+import { rankedReads } from './reads.js';
 import { ForgottenNames } from './recordings/forgotten-names.js';
 import { PublicReplays } from './recordings/public-replay.js';
 import { RecordingStore } from './recordings/recording-store.js';
@@ -142,7 +143,7 @@ export class RankedService {
       steadyNow,
       log,
     });
-    this.reads = [...ranked.reads, replays.read];
+    this.reads = [...rankedReads(ranked, relays), replays.read];
     this.routes = [
       ticketRoute({ auth, ranked, relays, key, steadyNow }),
       reportRoute({ auth, ranked, steadyNow }),

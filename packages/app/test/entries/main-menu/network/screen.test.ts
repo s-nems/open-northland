@@ -126,11 +126,18 @@ function fakeConnection() {
 const offering = (settings: RankedSettings): RankedPlay => ({
   ...NO_RANKED,
   status: () => 'open',
-  config: { open: true, season: null, settings },
+  config: { open: true, season: null, settings, relays: RELAYS },
+  relays: RELAYS,
 });
+/** Where the test's relays are, as the accounts server lists them. */
+const RELAYS = [
+  { id: 'eu', url: 'ws://relay.test' },
+  { id: 'na', url: 'ws://na.test' },
+];
 const NO_RANKED: RankedPlay = {
   status: () => 'notHere',
   config: null,
+  relays: [],
   own: null,
   peaceMinutes: () => undefined,
   learn: () => undefined,
@@ -558,7 +565,7 @@ it('makes a ranked room with the ticket of this relay, and says a refused one wi
       ticket: 'a.b',
     }),
   );
-  expect(ticket).toHaveBeenLastCalledWith(card, 'eu', undefined);
+  expect(ticket).toHaveBeenLastCalledWith(card, 'ws://relay.test/', undefined);
   screen.dispose();
 });
 
@@ -589,8 +596,8 @@ it('goes to the relay a ranked room is on with a ticket for it, and joins there 
   if (input === null) throw new Error('no password field');
   input.value = 'secret';
   input.form?.requestSubmit();
-  await vi.waitFor(() => expect(urls).toEqual(['ws://relay.test/', 'ws://na.test/']));
-  expect(ticket).toHaveBeenCalledExactlyOnceWith(expect.anything(), 'na', undefined);
+  await vi.waitFor(() => expect(urls).toEqual(['ws://relay.test/', 'ws://na.test']));
+  expect(ticket).toHaveBeenCalledExactlyOnceWith(expect.anything(), 'ws://na.test', undefined);
   expect(here.dispose).toHaveBeenCalledOnce();
   there.relay({ kind: 'welcome', nick: NICK, relay: 'na' } as ServerMessage);
   expect(there.client.joinRoom).toHaveBeenCalledExactlyOnceWith('r9', 'secret', {
@@ -602,6 +609,44 @@ it('goes to the relay a ranked room is on with a ticket for it, and joins there 
   there.relay({ kind: 'rejected', of: 'joinRoom', reason: { code: 'wrongPassword' } });
   expect(input.isConnected).toBe(true);
   expect(input.closest('form')?.textContent).toContain(messages().networkRelay.reasons.wrongPassword);
+  screen.dispose();
+});
+
+it('takes neither the name nor the rooms of a relay on its word', async () => {
+  const fake = fakeConnection();
+  const ping = vi.fn<NetworkScreenServices['ping']>(async () => null);
+  const evil = { relay: 'na', url: 'ws://evil.test/', room: rankedRoom('r9', { name: 'Trap' }) };
+  let list: typeof RELAYS = [];
+  let changed: () => void = () => undefined;
+  const play: RankedPlay = {
+    ...NO_RANKED,
+    get relays() {
+      return list;
+    },
+  };
+  const screen = connectedScreen(fake, vi.fn(), {
+    ping,
+    ranked: (_relay, onChanged) => {
+      changed = onChanged;
+      return play;
+    },
+  });
+  fake.relay({ kind: 'welcome', nick: NICK, relay: 'eu', ranked: true } as ServerMessage);
+  fake.relay({ kind: 'rooms', rooms: [rankedRoom('r1', { name: 'Bait' })], ranked: true, remote: [evil] });
+  list = [{ id: 'eu', url: 'ws://eu.test' }];
+  changed();
+  const { network, networkRanked } = messages();
+  const text = screen.element.textContent ?? '';
+  expect(text).not.toContain('Bait');
+  expect(text).not.toContain('Trap');
+  expect(ping).not.toHaveBeenCalledWith(evil.url);
+  expect(text).not.toContain(networkRanked.room.server.replace('{region}', network.regions.eu));
+  // On the list after all: the same relay is what it says.
+  list = RELAYS;
+  changed();
+  expect(screen.element.textContent).toContain(
+    networkRanked.room.server.replace('{region}', network.regions.eu),
+  );
   screen.dispose();
 });
 

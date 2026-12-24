@@ -21,7 +21,7 @@ describe('ranked play on a server whose accounts are switched off', () => {
   it('gives no ticket and takes no report, also from a session of before', async () => {
     const token = server.signIn(ann);
     const calls = [
-      ['/v1/ranked/tickets', { relay: 'eu', region: 'eu' }],
+      ['/v1/ranked/tickets', { address: 'wss://eu.example', region: 'eu' }],
       ['/v1/ranked/matches/won/report', { player: bea, reason: 'abuse', note: '' }],
     ] as const;
     for (const [path, body] of calls) {

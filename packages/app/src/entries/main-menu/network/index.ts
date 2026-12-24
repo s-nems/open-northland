@@ -14,7 +14,7 @@ import {
   MapNotDeliveredError,
   type MapVerifyNotice,
 } from '@open-northland/content/transfer/index';
-import { CIVILIZATION_TRIBES, type MapText } from '@open-northland/data';
+import { CIVILIZATION_TRIBES, type MapText, rankedRelayAt } from '@open-northland/data';
 import { formatMessage, messages } from '@open-northland/i18n';
 import { MAX_NICK_LENGTH, type RoomView } from '@open-northland/net-protocol';
 import { diag } from '@open-northland/platform/log';
@@ -59,7 +59,7 @@ import { keepOnlinePlace, reloadedPlace } from './reload.js';
 import { mountNetworkRoom } from './room/index.js';
 import type { RoomScreen } from './room/types.js';
 import { pingRelay, type RelayPing } from './server/ping.js';
-import { RELAY_REGIONS, regionName } from './server/regions.js';
+import { RELAY_REGIONS, regionName, relayRegionAt } from './server/regions.js';
 import { launchNetworkGame } from './start.js';
 
 export interface NetworkScreenServices {
@@ -250,6 +250,7 @@ export function networkScreen(
   };
   const hall = networkHall({
     client: () => connection?.client ?? null,
+    official: () => ({ relays: play.relays, notHere: play.status() === 'notHere' }),
     worldTitle: (world) => worldTitle(world, mapNames),
     ping: services.ping,
     join(target, password) {
@@ -270,7 +271,11 @@ export function networkScreen(
   head.append(playerAccount.element);
   const mapTitle = (mapId: string): string => worldTitle({ kind: 'map', mapId }, mapNames);
   const play = services.ranked(
-    () => (connection?.client.welcomed === true ? connection.client : null),
+    () => {
+      if (connection?.client.welcomed !== true) return null;
+      const { url, client } = connection;
+      return { url, officialRelay: client.officialRelay, offersRanked: client.offersRanked };
+    },
     () => showRanked(),
   );
   const own = ownRankingCard({
@@ -283,7 +288,7 @@ export function networkScreen(
     const mine = generation;
     if (current === null || !current.connected || !current.client.welcomed || busy) return;
     if (ranked !== undefined) {
-      const ticket = await ticketOn(create.element, current.client.officialRelay);
+      const ticket = await ticketOn(create.element, current.url);
       if (ticket !== null)
         current.client.createRankedRoom({
           name,
@@ -368,6 +373,8 @@ export function networkScreen(
   function showRanked(): void {
     if (disposed) return;
     own.update();
+    showServer();
+    hall.repaintRooms();
     create.offerRanked(play.status() === 'open' ? (play.config?.settings ?? null) : null);
     const view = connection?.client.room;
     if (rankedRoom !== null && view != null) rankedRoom.update(view, connection?.connected === true);
@@ -383,15 +390,15 @@ export function networkScreen(
   }
 
   /**
-   * A ticket for the official relay `relay`. Null after its refusal is told, or when the player let it be;
+   * A ticket for the relay at `address`, to be given to that one alone. Null after its refusal is told, or when the player let it be;
    * with a ticket the screen stays busy until the relay answers what it was asked for.
    */
-  async function ticketOn(anchor: HTMLElement, relay: string | null): Promise<string | null> {
+  async function ticketOn(anchor: HTMLElement, address: string): Promise<string | null> {
     const current = connection;
     const mine = generation;
     busy = true;
     sync();
-    const asked = await services.ticket(anchor, relay, fastest()?.id);
+    const asked = await services.ticket(anchor, address, fastest()?.id);
     if (disposed || mine !== generation || connection !== current) return null;
     if (asked.ok) return asked.ticket;
     busy = false;
@@ -410,18 +417,16 @@ export function networkScreen(
   /** The way to the relay the player's match runs on; null when it is this one, which would have put this
    *  browser back into the match, or one this game knows no address of. */
   function backToMatch(relay: string): HTMLElement | null {
-    const client = connection?.client;
-    if (client === undefined || client.officialRelay === relay) return null;
-    const url =
-      client.remoteRooms.find((remote) => remote.relay === relay)?.url ??
-      RELAY_REGIONS.find((region) => region.id === relay)?.url;
+    if (connection === null || relayHere() === relay) return null;
+    const url = [...play.relays, ...RELAY_REGIONS].find(({ id }) => id === relay)?.url;
     if (url === undefined) return null;
     return button(messages().networkRanked.entering.backToMatch, () => moveTo(url, relay, () => undefined));
   }
   async function joinRanked({ room: wantedRoom, on }: HallRoom, password?: string): Promise<void> {
     // Before the move, so a refusal costs the player nothing.
-    const relay = on === null ? (connection?.client.officialRelay ?? null) : on.relay;
-    const ticket = await ticketOn(hall.rooms, relay);
+    const address = on?.url ?? connection?.url;
+    if (address === undefined) return;
+    const ticket = await ticketOn(hall.rooms, address);
     if (ticket === null) return;
     const nations = rememberedNations(play.config?.settings?.nations ?? CIVILIZATION_TRIBES);
     const join = (): void => {
@@ -438,10 +443,11 @@ export function networkScreen(
   }
   async function askRematch(anchor: HTMLElement): Promise<void> {
     const current = connection;
-    const ticket = await ticketOn(anchor, current?.client.officialRelay ?? null);
+    if (current === null) return;
+    const ticket = await ticketOn(anchor, current.url);
     if (ticket === null) return;
     busy = false;
-    current?.client.askRematch(ticket);
+    current.client.askRematch(ticket);
   }
 
   /** Leaves this relay for another official one and does `arrived` there. One that does not answer costs
@@ -467,6 +473,23 @@ export function networkScreen(
     sync();
   }
 
+  /** The official relay at the address of this connection, by its short name; null on any other, whatever it
+   *  calls itself. */
+  function relayHere(): string | null {
+    const url = connection?.url;
+    if (url === undefined) return null;
+    return rankedRelayAt(play.relays, url)?.id ?? relayRegionAt(url)?.id ?? null;
+  }
+  function serverLine(): string {
+    const relay = connection?.client.welcomed === true ? relayHere() : null;
+    return relay === null
+      ? ''
+      : formatMessage(messages().networkRanked.room.server, { region: regionName(relay) });
+  }
+  function showServer(): void {
+    server.textContent = serverLine();
+  }
+
   function sync(): void {
     const connected = connection?.connected === true && connection.client.welcomed;
     /** Past the entry form, on a relay or between two. */
@@ -481,9 +504,7 @@ export function networkScreen(
     account.hidden = !inside;
     columns.hidden = !inside;
     element.classList.toggle('is-entry', !inside && room === null);
-    const relay = connected ? connection?.client.officialRelay : null;
-    server.textContent =
-      relay == null ? '' : formatMessage(messages().networkRanked.room.server, { region: regionName(relay) });
+    showServer();
     if (connected && connection !== null) keepOnlinePlace({ relay: connection.url, inRoom: room !== null });
     play.show(connected && room === null);
     accountName.textContent =
@@ -605,6 +626,7 @@ export function networkScreen(
     play.learn();
     return mountRankedRoom({
       client: current.client,
+      serverLine,
       mapItem: (mapId) => mapPreviews.get(mapId) ?? null,
       mapTitle,
       peaceMinutes: play.peaceMinutes,

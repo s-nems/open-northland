@@ -5,13 +5,15 @@ import { RANKED_REGIONS } from './ladder.js';
 /** What `POST /v1/ranked/tickets` takes and answers. A ticket proves the account to one relay, once and
  *  within two minutes, so a game asks for it right before it creates or joins a ranked room. */
 
-const RELAY_ID = z.string().regex(/^[a-z0-9-]{1,16}$/);
+/** Above every address the server can list. */
+const MAX_ADDRESS = 512;
 
 export const RankedTicketRequest = z.object({
-  /** The relay the room is on, such as `eu`. */
-  relay: RELAY_ID,
+  /** The address the game is connected to, or is about to be, never the name a relay gives itself: whoever
+   *  gets a ticket can play as the player on the relay it is for. */
+  address: z.string().max(MAX_ADDRESS),
   /** Where the player says they play from; the ladder shows the last one named. */
-  region: z.enum(RANKED_REGIONS),
+  region: z.enum(RANKED_REGIONS).optional(),
 });
 export type RankedTicketRequest = z.infer<typeof RankedTicketRequest>;
 
@@ -33,7 +35,7 @@ export const RankedTicketError = z.discriminatedUnion('error', [
   code('rankedBanned'),
   /** The account still plays a match on another relay. */
   code('matchRunning').extend({ match: z.string(), relay: z.string() }),
-  /** No official relay is called so. */
+  /** No official relay is at that address. */
   code('relayUnknown'),
 ]);
 export type RankedTicketError = z.infer<typeof RankedTicketError>;

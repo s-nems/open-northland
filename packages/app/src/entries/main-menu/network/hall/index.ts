@@ -1,3 +1,4 @@
+import type { RankedRelay } from '@open-northland/data';
 import { bcp47Tag, formatMessage, messages, pluralForm } from '@open-northland/i18n';
 import type { SessionWorld } from '@open-northland/lockstep';
 import type { RelayClientView } from '@open-northland/net-client';
@@ -24,6 +25,7 @@ import {
   hallRooms,
   isOwnLine,
   type OnlineRow,
+  officialRooms,
   onlineRows,
 } from './model.js';
 
@@ -45,6 +47,8 @@ export type HallClient = Pick<
 export interface HallDeps {
   /** The connected client, null while there is none. */
   readonly client: () => HallClient | null;
+  /** The relays ranked games are played on, and whether this one is no such relay. */
+  readonly official: () => { readonly relays: readonly RankedRelay[]; readonly notHere: boolean };
   readonly worldTitle: (world: SessionWorld) => string;
   readonly join: (row: HallRoom, password?: string) => void;
   readonly ping: RelayPing;
@@ -355,7 +359,9 @@ export function networkHall(deps: HallDeps) {
     const client = deps.client();
     if (client === null) return;
     listed = client;
-    const { open, running } = hallRooms(client.rooms, client.remoteRooms);
+    const { relays, notHere } = deps.official();
+    const own = notHere ? client.rooms.filter(({ ranked }) => ranked === undefined) : client.rooms;
+    const { open, running } = hallRooms(own, officialRooms(client.remoteRooms, relays));
     pings.measure(open.flatMap(({ on }) => (on === null ? [] : [on.url])));
     if (client.rooms !== roomsShown) {
       roomsShown = client.rooms;

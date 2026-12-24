@@ -1,3 +1,4 @@
+import { type RankedRelay, rankedRelayAt } from '@open-northland/data';
 import { compareLabels } from '@open-northland/i18n';
 import {
   type HallChatLine,
@@ -20,6 +21,18 @@ export interface HallRoom {
   readonly room: RoomSummary;
   /** The official relay the room is on, null for one of this relay. */
   readonly on: Pick<RemoteRoom, 'relay' | 'url'> | null;
+}
+
+/** The rooms of `remote` whose relay is one of `official`, each at that relay's address and under its name.
+ *  They come from the relay the player is on, which may write any address there. */
+export function officialRooms(
+  remote: readonly RemoteRoom[],
+  official: readonly RankedRelay[],
+): readonly RemoteRoom[] {
+  return remote.flatMap((one) => {
+    const at = rankedRelayAt(official, one.url);
+    return at === null ? [] : [{ ...one, relay: at.id, url: at.url }];
+  });
 }
 
 /** The rooms a player can still join, and those whose game runs: the ranked ones of every official relay

@@ -1,5 +1,10 @@
 import { createPublicKey, verify } from 'node:crypto';
-import { ACCOUNT_NAME_LENGTH, RankedTicketAnswer, RankedTicketError } from '@open-northland/data';
+import {
+  ACCOUNT_NAME_LENGTH,
+  type RankedRegion,
+  RankedTicketAnswer,
+  RankedTicketError,
+} from '@open-northland/data';
 import {
   type OfficialTicket,
   parseSyncAnswer,
@@ -25,8 +30,10 @@ describe('tickets', () => {
   });
   afterEach(() => server.close());
 
-  const ask = (relay = 'eu', as: string | undefined = token) =>
-    server.call('POST', TICKETS, { relay, region: 'ap' }, as);
+  const ask = (relay: 'eu' | 'na' = 'eu', as: string | undefined = token) =>
+    askAt(`wss://${relay}.example`, as);
+  const askAt = (address: string, as = token, region: RankedRegion | undefined = 'ap') =>
+    server.call('POST', TICKETS, { address, region }, as);
   const refusal = async (answer: Promise<Response>) => {
     const response = await answer;
     return { status: response.status, body: RankedTicketError.parse(await response.json()) };
@@ -64,6 +71,27 @@ describe('tickets', () => {
     expect((await read(again.ticket)).nonce).not.toBe(read1.nonce);
   });
 
+  it('is for the official relay at the address the game is connected to, and for no other address', async () => {
+    const { ticket } = RankedTicketAnswer.parse(await (await askAt('WSS://na.example/')).json());
+    expect((await read(ticket)).relay).toBe('na');
+    for (const address of ['wss://evil.example', 'ws://eu.example', 'eu']) {
+      expect(await refusal(askAt(address)), address).toEqual({
+        status: 404,
+        body: { error: 'relayUnknown' },
+      });
+    }
+  });
+
+  it('leaves the region as it was when the game names none, at first the one of the relay', async () => {
+    const regionAfter = async (region?: RankedRegion) => {
+      await server.call('POST', TICKETS, { address: 'wss://na.example', region }, token);
+      return server.ranked.players.region(1, ann);
+    };
+    expect(await regionAfter()).toBe('na');
+    expect(await regionAfter('ap')).toBe('ap');
+    expect(await regionAfter()).toBe('ap');
+  });
+
   it('has room for the longest name', async () => {
     const name = '𠀋'.repeat(ACCOUNT_NAME_LENGTH.maxUnits / 2);
     const as = server.signIn(server.join(name));
@@ -78,7 +106,6 @@ describe('tickets', () => {
 
   it('refuses whoever may not play now, and says why', async () => {
     expect(await refusal(ask('eu', 'x'.repeat(43)))).toEqual({ status: 401, body: { error: 'signedOut' } });
-    expect(await refusal(ask('moon'))).toEqual({ status: 404, body: { error: 'relayUnknown' } });
     server.ranked.players.setBanned(ann, true);
     expect(await refusal(ask())).toEqual({ status: 403, body: { error: 'rankedBanned' } });
     server.ranked.players.setBanned(ann, false);

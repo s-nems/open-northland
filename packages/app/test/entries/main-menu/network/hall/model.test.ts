@@ -1,6 +1,10 @@
 import type { RoomState, RoomSummary } from '@open-northland/net-protocol';
 import { describe, expect, it } from 'vitest';
-import { hallRooms, isOwnLine } from '../../../../../src/entries/main-menu/network/hall/model.js';
+import {
+  hallRooms,
+  isOwnLine,
+  officialRooms,
+} from '../../../../../src/entries/main-menu/network/hall/model.js';
 
 function room(id: string, name: string, state: RoomState = 'lobby'): RoomSummary {
   return {
@@ -37,6 +41,18 @@ describe('server hall', () => {
       ['b', null],
       ['a', null],
     ]);
+  });
+
+  it('leaves out a room another relay is said to have at an address that is not on the list', () => {
+    const relays = [
+      { id: 'eu', url: 'wss://eu.test' },
+      { id: 'na', url: 'wss://na.test' },
+    ];
+    const remote = (relay: string, url: string) => ({ relay, url, room: room('r', 'Duel') });
+    expect(officialRooms([remote('na', 'wss://evil.test'), remote('eu', 'wss://NA.test/')], relays)).toEqual([
+      remote('na', 'wss://na.test'),
+    ]);
+    expect(officialRooms([remote('na', 'wss://na.test')], [])).toEqual([]);
   });
 
   it("takes a line for the player's own only when it was said on this relay", () => {

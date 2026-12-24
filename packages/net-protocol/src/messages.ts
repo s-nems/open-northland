@@ -458,7 +458,8 @@ export type ServerMessage =
     }
   | { readonly kind: 'ended'; readonly tick: number; readonly hash: string }
   /** `build` names the relay's build when its operator gave it one; `relay` is the short name of an official
-   *  relay, which a ticket is asked for; `ranked` says the relay takes ranked rooms right now. */
+   *  relay, which any relay can claim, so no ticket is asked for by it; `ranked` says the relay takes ranked
+   *  rooms right now. */
   | {
       readonly kind: 'welcome';
       readonly protocol: number;

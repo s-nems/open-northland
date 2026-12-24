@@ -1,5 +1,10 @@
 import { randomBytes } from 'node:crypto';
-import { type RankedTicketAnswer, type RankedTicketError, RankedTicketRequest } from '@open-northland/data';
+import {
+  type RankedTicketAnswer,
+  type RankedTicketError,
+  RankedTicketRequest,
+  rankedRelayAt,
+} from '@open-northland/data';
 import { type OfficialTicket, TICKET_LIFETIME_MS, TICKET_VERSION } from '@open-northland/net-protocol';
 import type { Auth } from '../../auth/auth.js';
 import { ClientLimits } from '../../http/client-limits.js';
@@ -40,7 +45,8 @@ export function ticketRoute({ auth, ranked, relays, key, steadyNow }: TicketRout
   return bodyRoute('POST', /^\/v1\/ranked\/tickets$/, RankedTicketRequest, async ({ request, body }) => {
     const { accountId: asked } = auth.requireSession(request);
     limits.spend([{ budget: TICKETS, key: asked }]);
-    if (!relays.some(({ id }) => id === body.relay)) throw ticketRefused({ error: 'relayUnknown' });
+    const relay = rankedRelayAt(relays, body.address);
+    if (relay === null) throw ticketRefused({ error: 'relayUnknown' });
     const open = await ranked.open();
     // The session may have ended with its account while the settings were read.
     const { accountId: account } = auth.requireSession(request);
@@ -48,11 +54,11 @@ export function ticketRoute({ auth, ranked, relays, key, steadyNow }: TicketRout
     if (players.isBanned(account)) throw ticketRefused({ error: 'rankedBanned' });
     if (open === null) throw ticketRefused({ error: 'rankedClosed' });
     const running = matches.runningOf(account);
-    if (running !== null && running.relay !== body.relay) {
+    if (running !== null && running.relay !== relay.id) {
       throw ticketRefused({ error: 'matchRunning', match: running.id, relay: running.relay });
     }
     const season = open.season.id;
-    players.setRegion(season, account, body.region);
+    players.setRegion(season, account, body.region ?? players.region(season, account) ?? relay.region);
     const { earlyExits, ...standing } = players.shown(season, account);
     const exp = ranked.now() + TICKET_LIFETIME_MS;
     const ticket: OfficialTicket = {
@@ -61,7 +67,7 @@ export function ticketRoute({ auth, ranked, relays, key, steadyNow }: TicketRout
       name: players.name(account) ?? '',
       ...standing,
       exits: earlyExits,
-      relay: body.relay,
+      relay: relay.id,
       exp,
       nonce: randomBytes(NONCE_BYTES).toString('base64url'),
     };

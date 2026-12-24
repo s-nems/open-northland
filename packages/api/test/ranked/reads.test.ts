@@ -10,6 +10,7 @@ import {
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { PublicReads } from '../../src/http/public-reads.js';
 import { RANKED_PREFIX } from '../../src/ranked/ranked.js';
+import { rankedReads } from '../../src/ranked/reads.js';
 import { type ApiServer, startApiServer } from '../../src/server.js';
 import { DataStore } from '../../src/store.js';
 import { DAY_MS, type RankedWorld, rankedWorld } from '../support/ranked-fixture.js';
@@ -19,6 +20,7 @@ const BAD_REQUEST = 400;
 const NOT_FOUND = 404;
 const RATE_LIMITED = 429;
 const READS = 40;
+const EU = { id: 'eu', region: 'eu', url: 'wss://eu.example', publicKey: 'a key' } as const;
 
 describe('ranked reads', () => {
   let world: RankedWorld;
@@ -34,7 +36,7 @@ describe('ranked reads', () => {
     ids = { ann: world.join('Ann'), bea: world.join('Bea'), cid: world.join('Cid') };
     const reads = new PublicReads({
       prefix: RANKED_PREFIX,
-      reads: world.ranked.reads,
+      reads: rankedReads(world.ranked, [EU]),
       maxAgeSeconds: 10,
       budget: { name: 'reads', amount: READS, windowMs: 60_000 },
       trustForwardedFor: true,
@@ -60,10 +62,11 @@ describe('ranked reads', () => {
 
   it('tells everybody the settings but not what only the operator needs', async () => {
     world.ranked.seasons.start('First');
-    const { open, season, settings } = await read(RankedConfigAnswer, 'config');
+    const { open, season, settings, relays } = await read(RankedConfigAnswer, 'config');
     expect({ open, season }).toMatchObject({ open: true, season: { name: 'First', state: 'running' } });
     expect(settings).toMatchObject({ vetoes: 1, peaceMinutes: 60 });
     expect(Object.keys(settings ?? {})).not.toContain('notices');
+    expect(relays).toEqual([{ id: 'eu', url: 'wss://eu.example' }]);
   });
 
   it('filters the ladder by region and by a loosely spelled name, keeping everybody their place', async () => {

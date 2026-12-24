@@ -1,11 +1,9 @@
 import type { RankedSettingsFile } from '@open-northland/data';
 import type { Database } from '../db/database.js';
-import type { PublicRead } from '../http/public-reads.js';
 import type { Budget } from '../http/rate-limiter.js';
 import { Ladder } from './ladder.js';
 import { Matches } from './matches.js';
 import { RankedPlayers } from './players.js';
-import { rankedReads } from './reads.js';
 import { MatchReports } from './reports/match-reports.js';
 import { RerunTable } from './rerun/rerun-table.js';
 import { type Season, Seasons } from './seasons.js';
@@ -37,7 +35,6 @@ export class Ranked {
   readonly ladder: Ladder;
   readonly reports: MatchReports;
   readonly reruns: RerunTable;
-  readonly reads: readonly PublicRead[];
 
   constructor({ database, settings, now = Date.now }: RankedOptions) {
     this.database = database;
@@ -49,7 +46,6 @@ export class Ranked {
     this.ladder = new Ladder(database);
     this.reports = new MatchReports(database, now);
     this.reruns = new RerunTable(database, now);
-    this.reads = rankedReads(this);
   }
 
   /** What a match that starts now is played under; null while none may start. A match under way keeps

@@ -64,10 +64,10 @@ export interface RelayClientView extends Pick<RelayLobby, LobbyAction> {
   readonly nick: string;
   readonly welcomed: boolean;
   readonly relayBuild: string | null;
-  /** What tickets call the relay, such as `eu`; null for one that is no official relay. */
+  /** The official relay this one says it is, such as `eu`, or null. Only its address proves it. */
   readonly officialRelay: string | null;
   readonly rooms: readonly RoomSummary[];
-  /** The ranked rooms of the other official relays, each joined at an address of its own. */
+  /** The ranked rooms of the other official relays, each at the address this relay names for it. */
   readonly remoteRooms: readonly RemoteRoom[];
   /** Whether the relay takes ranked rooms now. */
   readonly offersRanked: boolean;

@@ -634,7 +634,7 @@ gets 1200 reads in 10 minutes. Lists answer 50 rows from `offset`.
 
 | Path under `/v1/ranked/` | Query | Answer |
 | --- | --- | --- |
-| `config` | | `{ open, season, settings }`: whether a match may start now, and under what; `settings` leaves out `accepting` and `notices` |
+| `config` | | `{ open, season, settings, relays }`: whether a match may start now, and under what; `settings` leaves out `accepting` and `notices`, and `relays` gives the `id` and the address `url` of each official relay |
 | `seasons` | | `{ seasons }`, the newest first, a planned one included |
 | `ladder` | `season`, `region` (`eu`, `na`, `ap`), `q`, `offset` or `around` | `{ season, total, offset, rows }`. `q` is part of a name as loosely as names are told apart; `around` is an account whose row the page is laid around |
 | `players/<account>` | `season`, `viewer` | Standing, rating chart, early exits, badges, the place in every season played, the first page of matches and the wins and losses against `viewer` |
@@ -653,12 +653,15 @@ As the [account routes](#requests-and-sessions): JSON, the game's own origins, a
 
 | Route | Body | Answer |
 | --- | --- | --- |
-| `POST /v1/ranked/tickets` | `{ relay, region }` | `{ ticket, expiresAt }`: a proof of the account for that one relay, good once and for 2 minutes. Ask for it right before creating or joining a ranked room |
+| `POST /v1/ranked/tickets` | `{ address, region? }` | `{ ticket, expiresAt }`: a proof of the account for the official relay at that address, good once and for 2 minutes. Ask for it right before creating or joining a ranked room |
 | `POST /v1/ranked/matches/<id>/report` | `{ player, reason, note }` | 204; the first report of an account about a match stays |
 
-- A ticket is refused with `relayUnknown` (404), `rankedBanned` (403), `rankedClosed` (409), or `matchRunning` (409) with
+- `address` is where the game is really connected, never the name a relay gives itself: anybody can run a relay that says it
+  is `eu`, and whoever holds a ticket for `eu` can play there as its owner. The game gives the ticket to that connection
+  alone. Upper case, a trailing slash and the default port make no difference; `ws` in place of `wss` does.
+- A ticket is refused with `relayUnknown` (404) for an address that is not on the list, `rankedBanned` (403), `rankedClosed` (409), or `matchRunning` (409) with
   `match` and `relay` while the account plays on another relay. An account gets 60 in 10 minutes. The region goes
-  to the ladder.
+  to the ladder; without one it stays as it was, at first the relay's.
 - Anybody signed in may report a player of a match, since the replay with its chat is open to all: 10 in an
   hour and 30 in a day. `report list` shows them to the operator, and so do `match show` and `player show`. Deleting an
   account erases what it wrote.
@@ -673,7 +676,9 @@ API_RANKED_RELAYS="eu=eu,wss://eu.example.org,<key>;na=na,wss://na.example.org,<
 ```
 
 - An entry is `<id>=<region>,<address>,<public key>`: the relay's `RELAY_RANKED_ID`, one of `eu`, `na` and `ap`, the
-  WebSocket address players join it at, and the key it logs at every start.
+  WebSocket address players join it at, and the key it logs at every start. The address is what tells the relay from
+  one that only claims its name, so it has to be the one the game connects to (`network/server/regions.ts` in the app), and
+  `wss://` but for a relay on this machine.
 - A relay takes up to 3000 calls in 10 minutes and adds up to 120 hall lines a minute. Everybody else hears the same
   `relayRefused`, before a byte of a body is read. `relay refused` in the log names a listed relay with a wrong key
   or a clock off by over a minute.

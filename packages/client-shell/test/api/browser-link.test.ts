@@ -103,7 +103,7 @@ describe('the link of a page in a browser', () => {
       foreign,
     });
     const ranked = new RankedApi(new ApiClient(api));
-    await expect(ranked.ticket({ relay: 'eu', region: 'eu' })).resolves.toEqual({
+    await expect(ranked.ticket({ address: 'wss://eu.example' })).resolves.toEqual({
       ok: false,
       error: { error: 'foreignServer', server: foreign },
     });

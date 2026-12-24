@@ -10,7 +10,6 @@ import { isolated } from '../../../ranked/format.js';
 import { roomChat } from '../../room/chat.js';
 import { button } from '../../room/controls.js';
 import type { RoomScreen } from '../../room/types.js';
-import { regionName } from '../../server/regions.js';
 import { nationPicker, rememberNations } from '../nations.js';
 import { mapReveal } from './draw.js';
 import { rankedMapCard } from './map-card.js';
@@ -22,19 +21,13 @@ import { vetoBoard } from './vetoes.js';
 
 export type RankedRoomClient = Pick<
   RelayClientView,
-  | 'nick'
-  | 'ranked'
-  | 'officialRelay'
-  | 'say'
-  | 'setReady'
-  | 'setNations'
-  | 'setRankedMap'
-  | 'veto'
-  | 'withdrawRematch'
+  'nick' | 'ranked' | 'say' | 'setReady' | 'setNations' | 'setRankedMap' | 'veto' | 'withdrawRematch'
 >;
 
 export interface RankedRoomDeps {
   readonly client: RankedRoomClient;
+  /** Which official relay the room is on, in the player's words; empty on any other. */
+  readonly serverLine: () => string;
   readonly mapItem: (mapId: string) => MapSelectItem | null;
   readonly mapTitle: (mapId: string) => string;
   /** How long the peace on a map lasts, null for one still to be drawn; undefined while not known. */
@@ -187,9 +180,7 @@ export function mountRankedRoom(deps: RankedRoomDeps): RankedRoomScreen {
     if (ranked === undefined || self === null) return;
     title.textContent = room.settings.name;
     locked.hidden = !room.locked;
-    const relay = client.officialRelay;
-    identity.textContent =
-      relay === null ? '' : formatMessage(copy.room.server, { region: regionName(relay) });
+    identity.textContent = deps.serverLine();
     link.hidden = connected;
     setback.textContent = setbackText(ranked);
     setback.hidden = setback.textContent === '';

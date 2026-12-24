@@ -51,7 +51,7 @@ version; a client draws the codes its flag set has and nothing for others. A mem
 `hallChat` and `chat` lines and room members carry that `flag` beside the nick, left out likewise; a
 client that knows no flags ignores the field.
 The relay answers `welcome { protocol, nick, build?, relay?, ranked? }`, `build` being its `RELAY_BUILD` when
-set, `relay` the short name of an official relay, which [tickets](#entering) are made for, and `ranked` true
+set, `relay` the short name of an official relay, and `ranked` true
 while it takes [ranked rooms](#ranked-rooms), or, speaking another version,
 `error { reason: { code: "protocolUnsupported", client, relay, build? } }` and a close. `hello`, `welcome` and `error` keep their shapes across versions, so a mismatch reads the
 same on any pair; a client that predates `build` ignores it. The protocol only goes up, so the lower
@@ -278,7 +278,9 @@ not name works as in any room, the password, the chat and `leaveRoom` included.
 `nations` too, which only a ranked room reads.
 
 - `ticket` proves the sender's account and carries its standing. The accounts server signs it, the relay's
-  host checks it, and it works once. It is read last, so a refusal for another reason leaves it good.
+  host checks it, and it works once. It is read last, so a refusal for another reason leaves it good. Any relay can
+  claim a name in `welcome` and list any address in `rooms.remote`, so a client asks the accounts server for a ticket
+  by the address it is connected to or about to join, and gives it to that relay alone.
 - `nations` names the nations the relay may draw the sender's from, at least one and all of the pool.
 - `choice` is `{ kind: "random" }` or `{ kind: "map", mapId }`, a map of the pool.
 - An account sits in one ranked room of a relay at a time (`accountInRoom`), on whatever connection. The room

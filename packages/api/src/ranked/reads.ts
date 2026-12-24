@@ -9,6 +9,7 @@ import {
   RankedMatchesQuery,
   type RankedProfileAnswer,
   RankedProfileQuery,
+  type RankedRelay,
   type RankedSeason,
   type RankedSeasonsAnswer,
   RankedSettings,
@@ -25,8 +26,9 @@ import { type Season, seasonState } from './seasons.js';
 
 const BADGE_PLACES = 3;
 
-/** What everybody may read under `/v1/ranked/`. */
-export function rankedReads(ranked: Ranked): readonly PublicRead[] {
+/** What everybody may read under `/v1/ranked/`; `official` are the relays ranked games are played on. */
+export function rankedReads(ranked: Ranked, official: readonly RankedRelay[]): readonly PublicRead[] {
+  const relays = official.map(({ id, url }): RankedRelay => ({ id, url }));
   const viewOf = (season: Season): RankedSeason => ({
     id: season.id,
     name: season.name,
@@ -83,6 +85,7 @@ export function rankedReads(ranked: Ranked): readonly PublicRead[] {
           season: season === null ? null : viewOf(season),
           // The schema leaves out what is the operator's alone.
           settings: file === null ? null : RankedSettings.parse(file),
+          relays,
         };
       },
     },
