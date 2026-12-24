@@ -32,6 +32,7 @@ import { type StagedSession, takeStagedSession } from '../view/runtime/save-load
 import { playbackRoomOf } from '../view/runtime/save-load/replay-room.js';
 import { worldTokenOf } from '../view/runtime/save-load/world-names.js';
 import { assembleMapWorld, type HostedMapWorld, presentMapWorld } from './map/boot.js';
+import { replayedMatch } from './map/replayed-match.js';
 import { workerReports } from './map/worker-reports.js';
 
 export { MAP_BOOT_PHASES, RELAYED_MAP_BOOT_PHASES } from './map/boot.js';
@@ -196,6 +197,7 @@ export async function renderMap(canvas: HTMLCanvasElement, params: URLSearchPara
     sessionStartedAt: startedAt,
     replayPlayback: replayDocument !== null,
     ...(replayDocument !== null ? { replayUntilTick: replayDocument.untilTick } : {}),
+    ...(replay === null || replay.match === null ? {} : { replayedMatch: replayedMatch(replay.match) }),
     ...(room !== null ? { replayChat: room.chat, playerNickOf: room.nickOf, seatedNickOf: room.nickOf } : {}),
     introAtStart: replayDocument === null && stagedSave === null && introParam(params),
   }).catch((err: unknown) => {

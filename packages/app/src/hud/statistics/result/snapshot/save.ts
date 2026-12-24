@@ -133,7 +133,7 @@ export async function saveSummarySnapshot(surface: HTMLElement, snapshot: Summar
     chart: snapshot.chart,
     columns,
     lines: snapshot.lines,
-    verdict: (line) => outcomeText(line.row),
+    verdict: (line) => outcomeText(line),
     parts: POINTS_PARTS.map((part) => ({ part, label: copy.parts[part] })),
     credit: CREDIT,
   };

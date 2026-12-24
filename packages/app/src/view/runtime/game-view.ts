@@ -168,6 +168,7 @@ import { createHostAnswers } from './host-answers.js';
 import { createHoverModels } from './hover-models.js';
 import { createKnowledgeSource } from './knowledge-source.js';
 import { createMatchProgress } from './match/progress.js';
+import type { ReplayedEnding, ReplayedMatch } from './match/replayed.js';
 import { createMissionTexts } from './mission-texts.js';
 import { mountNetScreens, type NetScreens } from './net-screens.js';
 import { noticeContentOf } from './notice-content.js';
@@ -246,6 +247,8 @@ export interface GameViewDeps {
   readonly recordedRoom?: () => ReplayRoom;
   /** A playback's recording end: the watch shows the played ticks against it. */
   readonly replayUntilTick?: number;
+  /** The ranked match a playback's recording is of. */
+  readonly replayedMatch?: ReplayedMatch;
   /** The chat of the room a playback's recording was played in, in the order it was said. */
   readonly replayChat?: readonly NetChatLine[];
   /** The session plays a recording back: no autosave writes a watched state into the save list. */
@@ -818,7 +821,7 @@ export async function startGameView(deps: GameViewDeps): Promise<GameViewHandle>
       const file = recording.last();
       if (file === null) return messages().rankedGame.result.noReplay;
       const left = exit.leave(
-        () => storePendingReplay(file.bytes),
+        () => storePendingReplay(file.bytes, source.session().decided?.matchId),
         async () => {
           destroy();
           source.playReplay(file.mapId);
@@ -1142,6 +1145,12 @@ export async function startGameView(deps: GameViewDeps): Promise<GameViewHandle>
     // verdict to hear, and a local one sees the result when every seat has its verdict or the
     // recording it watches ends.
     const defeats = createDefeatLog();
+    /** How the replayed ranked match ended, once the recording did; null where nobody could say. */
+    let replayedEnding: ReplayedEnding | null | undefined;
+    const endWatch = async (): Promise<void> => {
+      if (deps.replayedMatch !== undefined) replayedEnding = await deps.replayedMatch.ending();
+      if (!destroyed) verdict?.finish('undecided');
+    };
     const summary = resultSummarySource({
       host,
       seats: match.seats,
@@ -1151,7 +1160,9 @@ export async function startGameView(deps: GameViewDeps): Promise<GameViewHandle>
       watching,
       livePopulation: (seat) => hudPeopleOf(host.snapshot(), seat).population,
       tick: () => host.tick,
-      outcome: (seat) => rankedMatch?.outcomeOf(seat) ?? host.matchOutcome(seat),
+      outcome: (seat) =>
+        rankedMatch?.outcomeOf(seat) ?? replayedEnding?.outcomeOf(seat) ?? host.matchOutcome(seat),
+      ended: () => replayedEnding !== undefined,
       ranking: () => host.matchRanking(),
       defeats,
       seatName,
@@ -1185,6 +1196,7 @@ export async function startGameView(deps: GameViewDeps): Promise<GameViewHandle>
         : {}),
       ...(sharedClock ? { holdsSeat: () => !watching() } : {}),
       summary,
+      ending: () => replayedEnding?.sentence ?? null,
       ...(rankedMatch === null ? {} : { ranked: rankedMatch.result }),
       onContinue: () => {
         if (localWatcher) return;
@@ -1813,7 +1825,7 @@ export async function startGameView(deps: GameViewDeps): Promise<GameViewHandle>
           // Read per frame over the seats alone: a person leaving decides it as a verdict does.
           if (verdict !== null && ranked === null && deps.playersDecided?.() === true)
             verdict.playersDecided(watching() ? 'undecided' : host.matchOutcome(localPlayer));
-          if (verdict !== null && match.watchEnds(snapshot.tick)) verdict.finish('undecided');
+          if (verdict !== null && match.watchEnds(snapshot.tick)) void endWatch();
           deps.onFrame?.(snapshot);
         },
       },

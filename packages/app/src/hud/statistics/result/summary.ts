@@ -53,6 +53,8 @@ export interface ResultSummaryDeps {
   readonly watching?: () => boolean;
   readonly tick: () => number;
   readonly outcome: (seat: number) => MatchOutcome;
+  /** The match ended outside its world, so a seat without a verdict plays no longer. */
+  readonly ended?: () => boolean;
   readonly ranking: () => readonly MatchRank[];
   readonly defeats: DefeatLog;
   /** A seat's name and colour (0xRRGGBB) as the HUD gives them. */
@@ -253,6 +255,7 @@ function createResultSummary(
         colour: deps.seatColour(row.seat),
         dash: dashOf.get(row.seat) ?? '',
         own: row.seat === viewer,
+        plays: row.outcome === 'undecided' && deps.ended?.() !== true,
         watched: deps.watching?.() === true,
         hidden: false,
       }));

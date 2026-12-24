@@ -20,16 +20,18 @@ function openPendingDb(): Promise<IDBDatabase> {
  *  menu does not), or a replay recording the next boot plays. */
 type PendingSession =
   | { readonly kind: 'save'; readonly bytes: SaveBytes; readonly resume: boolean }
-  | { readonly kind: 'replay'; readonly bytes: SaveBytes };
+  /** `match` is the id of the ranked match it is of, null for any other. */
+  | { readonly kind: 'replay'; readonly bytes: SaveBytes; readonly match: string | null };
 
 /** Stage a validated save file's bytes for the page reload that follows. */
 export async function storePendingLoad(bytes: SaveBytes, resume = false): Promise<void> {
   await storePendingSession({ kind: 'save', bytes, resume });
 }
 
-/** Stage a validated replay file's bytes for the page reload that plays it. */
-export async function storePendingReplay(bytes: SaveBytes): Promise<void> {
-  await storePendingSession({ kind: 'replay', bytes });
+/** Stage a validated replay file's bytes for the page reload that plays it; `match` names the ranked match
+ *  it is of. */
+export async function storePendingReplay(bytes: SaveBytes, match: string | null = null): Promise<void> {
+  await storePendingSession({ kind: 'replay', bytes, match });
 }
 
 /** Stage a session as it was taken, for a second boot of it. */
@@ -73,7 +75,10 @@ export async function takePendingSession(): Promise<PendingSession | null> {
     }
     const { bytes } = value;
     if (!('kind' in value)) return null;
-    if (value.kind === 'replay') return { kind: 'replay', bytes };
+    if (value.kind === 'replay') {
+      const match = 'match' in value && typeof value.match === 'string' ? value.match : null;
+      return { kind: 'replay', bytes, match };
+    }
     if (value.kind === 'save' && 'resume' in value && typeof value.resume === 'boolean') {
       return { kind: 'save', bytes, resume: value.resume };
     }

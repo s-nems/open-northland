@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { messages } from '@open-northland/i18n';
 import { TICKS_PER_MINUTE } from '@open-northland/sim';
 import { HUMAN_PLAYER } from '@open-northland/world/game/rules';
 import { inlineSessionHost } from '@open-northland/world/session/index';
@@ -26,7 +27,12 @@ function playedSandbox() {
 const sim = playedSandbox();
 const host = inlineSessionHost(sim);
 
-function deps(matchOver: boolean, viewer: number | null, observer: boolean): ResultSummaryDeps {
+function deps(
+  matchOver: boolean,
+  viewer: number | null,
+  observer: boolean,
+  ended: boolean,
+): ResultSummaryDeps {
   return {
     host,
     seats: () => [HUMAN_PLAYER, OTHER_SEAT],
@@ -35,6 +41,7 @@ function deps(matchOver: boolean, viewer: number | null, observer: boolean): Res
     viewerSeat: () => viewer,
     tick: () => sim.tick,
     outcome: (seat) => (seat === HUMAN_PLAYER ? 'defeat' : 'undecided'),
+    ended: () => ended,
     ranking: () => [],
     defeats: createDefeatLog(),
     seatName: (seat) => `Seat ${seat}`,
@@ -50,6 +57,7 @@ async function open(
   matchOver: boolean,
   viewer: number | null,
   observer = false,
+  ended = false,
 ): Promise<MatchSummary | null> {
   vi.stubGlobal(
     'ResizeObserver',
@@ -58,7 +66,7 @@ async function open(
       disconnect() {}
     },
   );
-  shown = resultSummarySource(deps(matchOver, viewer, observer))({
+  shown = resultSummarySource(deps(matchOver, viewer, observer, ended))({
     verdict: 'defeat',
     title: 'Defeat',
     surface: document.body,
@@ -93,6 +101,16 @@ describe('match result summary', () => {
 
   it('leaves a viewer without a seat the ranking alone until the match is over', async () => {
     expect(await open(false, null)).toBeNull();
+  });
+
+  it('calls nobody still playing in a match that ended outside its world', async () => {
+    const verdicts = (summary: MatchSummary | null) =>
+      [...(summary?.element.querySelectorAll('.on-result-table__verdict') ?? [])].map((it) => it.textContent);
+    const { undecided } = messages().hud.matchSummary.outcome;
+    expect(verdicts(await open(true, null, true))).toContain(undecided);
+    const ended = verdicts(await open(true, null, true, true));
+    expect(ended).toHaveLength(2);
+    expect(ended).not.toContain(undecided);
   });
 
   it('shows every seat once the match is over', async () => {

@@ -90,6 +90,15 @@ describe('taking a staged session', () => {
     expect(staged.replay.document.descriptor.world).toEqual({ kind: 'map', mapId: MAP_ID });
     // The text is the one staged, whole, so the worker never re-serializes the recording.
     expect(staged.replay.text).toBe(text);
+    expect(staged.replay.match).toBeNull();
+  });
+
+  it('knows the ranked match a replay is of, also once it is staged again', async () => {
+    await storePendingReplay(await compressSaveText(documentTextOf(null)), 'm1');
+    const staged = await takeStagedSession(null, null);
+    expect(staged.replay?.match).toBe('m1');
+    await staged.restage();
+    expect((await takeStagedSession(null, null)).replay?.match).toBe('m1');
   });
 
   it('derives the boot restore save from the one embedded in the replay', async () => {

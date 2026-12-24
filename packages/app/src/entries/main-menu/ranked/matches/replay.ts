@@ -70,7 +70,7 @@ export function replayWatcher(launch: LaunchEntry, left: AbortSignal) {
     if (await lacksReplayMap(replay.document)) return saveList.replayNoMap;
     const { world } = replay.document.descriptor;
     return handOff(
-      () => storePendingReplay(replay.bytes),
+      () => storePendingReplay(replay.bytes, match),
       replaySearch(world.kind === 'map' ? world.mapId : ''),
     );
   };

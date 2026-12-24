@@ -8,7 +8,11 @@ import { CLIENT_BUILD, GAME_VERSION } from '@open-northland/platform/build-versi
 import { TICKS_PER_SECOND } from '@open-northland/sim';
 import { mapSession } from '@open-northland/world/game/match/session-url';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { endingSentence, endingShort } from '../../../../../src/entries/main-menu/ranked/matches/words.js';
+import {
+  endingInFull,
+  endingSentence,
+  endingShort,
+} from '../../../../../src/entries/main-menu/ranked/matches/words.js';
 import * as replayPlay from '../../../../../src/entries/main-menu/saves/replay-play.js';
 import * as pendingStore from '../../../../../src/view/runtime/save-load/pending-store.js';
 import { accountId, MATCH, OGAR, openWindow, type Setting } from '../server.js';
@@ -55,6 +59,16 @@ describe('how a match ended', () => {
       ]);
     }
   });
+});
+
+it('names the winner as well where a sentence stands alone', () => {
+  const named = { winner: 'Ogar', loser: 'Astrid' };
+  const whole = (change: Partial<RankedMatch>) => plain(endingInFull({ ...MATCH, ...change }));
+  expect(whole({ ending: 'resigned' })).toBe(
+    `${formatMessage(said.won, named)} ${formatMessage(said.resigned, named)}`,
+  );
+  expect(whole({ ending: 'defeat' })).toBe(formatMessage(said.defeat, named));
+  expect(whole({ state: 'review' })).toBe(said.review);
 });
 
 const open = (match: RankedMatch, setting?: Setting, says: (path: string) => unknown = () => ({ match })) =>
@@ -140,7 +154,7 @@ describe('a match page', () => {
       const { launch } = await watch();
       await vi.waitFor(() => expect(launch).toHaveBeenCalledOnce());
       expect(launch.mock.calls[0]?.[0]).toContain('map=forest');
-      expect(staged).toHaveBeenCalledOnce();
+      expect(staged).toHaveBeenCalledExactlyOnceWith(expect.anything(), MATCH.id);
     });
 
     it('names the version of a match played on another one instead of playing it', async () => {

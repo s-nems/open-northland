@@ -32,6 +32,7 @@ function setup(
     summary,
     ranked,
     worldBehind,
+    ending,
   }: {
     onLoad?: (back: () => void) => void;
     playAgain?: () => void;
@@ -43,6 +44,7 @@ function setup(
     summary?: MatchSummarySource;
     ranked?: RankedResultSource;
     worldBehind?: boolean;
+    ending?: () => string | null;
   } = {},
 ) {
   vi.stubGlobal(
@@ -79,6 +81,7 @@ function setup(
     ...(summary !== undefined ? { summary } : {}),
     ...(ranked !== undefined ? { ranked } : {}),
     ...(worldBehind !== undefined ? { worldBehind } : {}),
+    ...(ending !== undefined ? { ending } : {}),
   });
   overlays.push(overlay);
   const body = {
@@ -118,6 +121,15 @@ it('lets a defeated player watch without pausing and inspect the map after the m
   h.body.buttons()[1]?.click();
   expect(h.onQuit).toHaveBeenCalledOnce();
   expect(h.body.children).toHaveLength(0);
+});
+
+it('tells a watcher how the match ended where that is known', () => {
+  const detail = () => document.querySelector('.on-result__detail')?.textContent;
+  setup(false, () => [], { localPlayer: null, ending: () => 'Ogar won.' }).overlay.finish('undecided');
+  expect(detail()).toBe('Ogar won.');
+  document.body.replaceChildren();
+  setup(false, () => [], { localPlayer: null, ending: () => null }).overlay.finish('undecided');
+  expect(detail()).toBe(messages().hud.matchFinishedDetail);
 });
 
 it('defers campaign victory until the script finishes, and still reports a defeat immediately', () => {

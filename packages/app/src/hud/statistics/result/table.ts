@@ -25,16 +25,18 @@ export interface ResultLine {
   readonly colour: number;
   readonly dash: string;
   readonly own: boolean;
+  /** The player has no verdict because the match goes on. */
+  readonly plays: boolean;
   /** The own line is a seat the viewer watches, not one it plays. */
   readonly watched: boolean;
   readonly hidden: boolean;
 }
 
 /** The player's verdict as the table writes it beside the name. */
-export function outcomeText(row: Pick<ResultRow, 'outcome' | 'endTick'>): string {
+export function outcomeText({ row, plays }: Pick<ResultLine, 'row' | 'plays'>): string {
   const copy = messages().hud.matchSummary.outcome;
   if (row.outcome === 'victory') return copy.victory;
-  if (row.outcome === 'undecided') return copy.undecided;
+  if (row.outcome === 'undecided') return plays ? copy.undecided : '';
   return row.endTick === undefined
     ? copy.defeatUntimed
     : formatMessage(copy.defeat, { time: formatSimMinutes(row.endTick) });
@@ -80,7 +82,7 @@ function playerCell(line: ResultLine, cell: HTMLElement): void {
   setColourVar(sample, '--series', line.colour);
   setClass(sample, 'on-result-table__sample--dashed', line.dash !== '');
   write(name, lineName(line));
-  write(verdict, outcomeText(line.row));
+  write(verdict, outcomeText(line));
   setClass(verdict, 'on-result-table__verdict--lost', line.row.outcome === 'defeat');
   const copy = messages().hud.matchSummary;
   setTip(cell, `${lineName(line)}\n${line.hidden ? copy.lineHidden : copy.rowTip}`);
@@ -92,7 +94,7 @@ function resultCell(line: ResultLine, cell: HTMLElement): void {
     cell.innerHTML = RESULT_GLYPH[line.row.outcome];
     cell.classList.add('on-result-table__result');
   }
-  setTip(cell, outcomeText(line.row));
+  setTip(cell, outcomeText(line));
 }
 
 function pointsCell(line: ResultLine, most: () => number, cell: HTMLElement): void {

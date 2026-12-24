@@ -33,6 +33,8 @@ export interface MatchResultDeps {
   readonly onLoad?: (back: () => void) => void;
   /** Starts over from a defeat, as a new match. */
   readonly playAgain?: ReplayOffer;
+  /** How the match ended, once a window says that it is over; null leaves it at that. */
+  readonly ending?: () => string | null;
   /** Records this session's replay on its own. Wired only for a session that keeps one, so a
    *  playback records nothing. */
   readonly recordReplay?: () => Promise<'saved' | 'failed'>;
@@ -254,7 +256,8 @@ export function createMatchResultOverlay(deps: MatchResultDeps): MatchResultOver
       frame.body.append(top);
     } else frame.body.prepend(crest);
     if (!inRow) frame.body.append(rule);
-    if (terminal && ranked === null) head.append(line('p', 'on-result__detail', copy.matchFinishedDetail));
+    if (terminal && ranked === null)
+      head.append(line('p', 'on-result__detail', deps.ending?.() ?? copy.matchFinishedDetail));
     const ranking = deps.ranking?.() ?? [];
     if (ranked !== null) frame.body.append(ranked.element);
     if (summary !== null) frame.body.append(summary.element);

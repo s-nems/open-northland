@@ -28,6 +28,8 @@ export function stagedSaveFrom(text: string, worldToken: string | null, mapRules
 export interface StagedReplay {
   readonly document: ReplayDocument;
   readonly text: string;
+  /** The ranked match it is a recording of, by id; null for any other. */
+  readonly match: string | null;
 }
 
 /** A staged save, with the text it was staged as: a host on another thread takes the text, which
@@ -83,7 +85,7 @@ export async function takeStagedSession(
       save,
       text: document.initialSave === null ? null : JSON.stringify(document.initialSave),
       resume: false,
-      replay: { document, text },
+      replay: { document, text, match: pending.match },
       restage,
     };
   }
