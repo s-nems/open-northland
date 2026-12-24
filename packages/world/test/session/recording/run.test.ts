@@ -197,7 +197,7 @@ describe('a recording a relay wrote', () => {
     expect(run).toEqual({
       tick: file.footer?.tick,
       hash: file.footer?.hash,
-      ending: { tick: file.footer?.tick, winner: ANIA },
+      ending: { tick: file.footer?.tick, winner: ANIA, cause: 'defeat' },
       problem: null,
       refused: [],
     });

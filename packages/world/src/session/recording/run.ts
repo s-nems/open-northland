@@ -1,6 +1,6 @@
 import { type GameSession, ReplayDriver, ReplayTransport } from '@open-northland/lockstep';
 import type { Recording } from '@open-northland/net-protocol';
-import type { Simulation } from '@open-northland/sim';
+import type { DuelCause, Simulation } from '@open-northland/sim';
 import { type RefusedCommand, recordedSession, relayedLogOf } from './read.js';
 
 /** What makes a run no proof of the recorded game: the first such thing it met. */
@@ -16,6 +16,8 @@ export interface RecordedEnding {
   readonly tick: number;
   /** A duel's winner; null for a duel nobody won and for any other match. */
   readonly winner: number | null;
+  /** What decided a duel; null for any other match. */
+  readonly cause: DuelCause | null;
 }
 
 export interface RecordingRun {
@@ -66,7 +68,9 @@ export async function runRecording(
       return { tick, hash: null, ending, problem: { kind: 'failed', tick: tick + 1, reason }, refused };
     }
     tick = sim.tick;
-    if (ending === null && sim.matchEnded()) ending = { tick, winner: sim.duelWinner() };
+    if (ending === null && sim.matchEnded()) {
+      ending = { tick, winner: sim.duelWinner(), cause: sim.duelCause() };
+    }
     onTick?.(sim);
   }
   const hash = sim.hashState();
