@@ -151,6 +151,8 @@ function openPart(
   const drawRows = (model: RankedResultModel): void => {
     const key = JSON.stringify([model.matchId, model.rows]);
     if (key === drawn) return;
+    // Points that came outdate whatever stood in the way before them.
+    if (drawn !== '') say(null);
     drawn = key;
     stopCounting();
     const drawnRows = model.rows.map((row) => resultRow(row, deps.openProfile, scope.signal));
@@ -307,26 +309,34 @@ function chatPart(deps: RankedResultDeps, signal: AbortSignal) {
     { signal },
   );
   let shown: readonly unknown[] | null = null;
+  /** The newest line is still to be scrolled to. */
+  let behind = false;
+  const draw = (lines: ReturnType<RankedResultDeps['chat']>): void => {
+    if (lines === shown) return;
+    // An emptied log is the next room's: what was said here stays readable.
+    if (lines.length === 0 && shown !== null) return;
+    shown = lines;
+    behind = true;
+    log.replaceChildren(
+      ...lines.slice(-CHAT_LINES).map(({ from, text }) => {
+        const line = element('p', 'on-ranked-chat__line');
+        const who = element('b', '');
+        who.textContent = from;
+        line.append(who, ' ', text);
+        return line;
+      }),
+    );
+    log.hidden = lines.length === 0;
+  };
   return {
     element: root,
     refresh() {
       const open = deps.session().room !== null && !deps.linkClosed();
       if (input.disabled === open) input.disabled = !open;
-      const lines = deps.chat();
-      if (lines === shown) return;
-      // An emptied log is the next room's: what was said here stays readable.
-      if (lines.length === 0 && shown !== null) return;
-      shown = lines;
-      log.replaceChildren(
-        ...lines.slice(-CHAT_LINES).map(({ from, text }) => {
-          const line = element('p', 'on-ranked-chat__line');
-          const who = element('b', '');
-          who.textContent = from;
-          line.append(who, ' ', text);
-          return line;
-        }),
-      );
-      log.hidden = lines.length === 0;
+      draw(deps.chat());
+      // The first lines are drawn before the window is in the page, where nothing scrolls yet.
+      if (!behind || !log.isConnected) return;
+      behind = false;
       log.scrollTop = log.scrollHeight;
     },
   };

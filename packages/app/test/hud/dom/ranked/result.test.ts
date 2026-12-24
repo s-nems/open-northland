@@ -27,6 +27,7 @@ beforeEach(() => {
 afterEach(() => {
   document.body.replaceChildren();
   vi.unstubAllGlobals();
+  vi.restoreAllMocks();
 });
 
 const room = (ania: Partial<RankedPlayerView> = {}, bjorn: Partial<RankedPlayerView> = {}) => ({
@@ -76,6 +77,23 @@ describe('the result of a ranked match', () => {
     expect([points(), note?.hidden]).toEqual([['1514', '1487'], true]);
   });
 
+  it('opens on the newest words of the chat, and follows them', () => {
+    const HEIGHT = 142;
+    vi.spyOn(HTMLElement.prototype, 'scrollHeight', 'get').mockImplementation(function (this: HTMLElement) {
+      return this.isConnected ? HEIGHT : 0;
+    });
+    const said = [{ from: 'Bjorn', text: 'Good luck' }];
+    const { open } = window({ chat: () => said });
+    const part = open();
+    part.refresh();
+    const log = document.querySelector('.on-ranked-chat__log');
+    expect(log?.scrollTop).toBe(HEIGHT);
+    // A player who scrolled back up stays there until somebody speaks.
+    if (log !== null) log.scrollTop = 0;
+    part.refresh();
+    expect(log?.scrollTop).toBe(0);
+  });
+
   it('counts the points before the player’s eyes once, however often the window opens', () => {
     motion.reduced = false;
     const { at, open, points } = window();
@@ -94,6 +112,9 @@ describe('the result of a ranked match', () => {
     const button = part.actions[0];
     button?.click();
     await vi.waitFor(() => expect(document.body.textContent).toContain('Not now.'));
+    at.session = { ...at.session, result: rated };
+    part.refresh();
+    expect(document.body.textContent).not.toContain('Not now.');
     at.session = rankedSession({ decided, phaseEndsAt: 300_000 }, room({ ready: true }));
     part.refresh();
     button?.click();
