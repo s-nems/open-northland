@@ -53,6 +53,17 @@ describe('pinned lobby files', () => {
     b.send({ kind: 'loaded', tick: null, world: 0 });
     expect(b.last('blob')).toMatchObject({ type: 'snapshot', tick: 73, bytes });
   });
+  it('starts the clock of a saved game nobody plays only once an observer has loaded it', () => {
+    const { a, b, advance } = lobby();
+    a.send(upload);
+    for (const p of [a, b]) p.send({ kind: 'claimSeat', player: null });
+    a.send({ kind: 'start' });
+    advance(1000);
+    expect(a.of('frame')).toEqual([]);
+    a.send({ kind: 'loaded', tick: 73, world: 73 });
+    advance(1000);
+    expect(a.of('frame')[0]).toEqual({ kind: 'frame', tick: 74, commands: [] });
+  });
   it('retains the pinned initial save after its creator leaves', () => {
     const { a, b } = lobby();
     a.send(upload);

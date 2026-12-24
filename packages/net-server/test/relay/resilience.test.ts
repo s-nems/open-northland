@@ -822,6 +822,22 @@ describe('digests and resync', () => {
     expect(other.of('snapshotRequest')).toHaveLength(1);
   });
 
+  it('owes a copy only to a diverged client that asks for one after its return', () => {
+    const s = startedRoom();
+    s.advance(TICK_MS);
+    ackThrough(s.a, 1, 1);
+    ackThrough(s.b, 1, 1, 2);
+    s.advance(TICK_MS);
+    expect(s.a.last('waiting')?.for).toMatchObject([{ nick: 'Bartek', reason: 'resync' }]);
+    s.relay.disconnect(s.b.handle);
+    const back = s.introduce(TOKEN_B, 'Bartek');
+    s.advance(TICK_MS);
+    expect(s.a.last('waiting')?.for).toMatchObject([{ nick: 'Bartek', reason: 'loading' }]);
+    back.send({ kind: 'loaded', tick: null });
+    s.advance(TICK_MS);
+    expect(s.a.last('waiting')?.for).toMatchObject([{ nick: 'Bartek', reason: 'resync' }]);
+  });
+
   it('judges a tick among the clients in sync alone, without a dropped client’s report', () => {
     const s = roomOfThree();
     s.advance(TICK_MS * 2);

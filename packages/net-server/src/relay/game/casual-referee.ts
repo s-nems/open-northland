@@ -11,6 +11,7 @@ export class CasualReferee implements Referee {
   readonly over = false;
   readonly mayStart = true;
   readonly handsSeatsOn = true;
+  readonly snapshotsOnRequest = false;
   readonly orderRefusal = null;
   private readonly end: MatchEnd;
   private readonly waiting = new Waiting();
@@ -77,6 +78,8 @@ export class CasualReferee implements Referee {
     // A returning or reloaded client rebuilt its view with no tallies, and tallies are sent as they move.
     for (const tally of this.kickVotes.openTallies()) deliver(member, tally);
   }
+
+  builtApart(): void {}
 
   worldDropped(member: Member): void {
     this.end.forget(member.token);

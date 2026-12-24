@@ -51,6 +51,8 @@ export class Game {
   /** Who last set the requested speed, and who paused the clock while it is paused, for the log. */
   private speedBy: string | null = null;
   private pausedBy: string | null = null;
+  /** Everybody has loaded, and the clock waits for the referee's word alone. */
+  private startDue = false;
 
   constructor(
     speed: number,
@@ -303,6 +305,11 @@ export class Game {
     if (upload.type === 'map' || upload.tick === null) return relayed();
     const refusal = this.uploadRefusal(sender, upload.type, upload.tick);
     if (upload.type !== 'snapshot') return refusal ?? relayed();
+    if (this.referee.snapshotsOnRequest && !this.resync.asked(sender)) {
+      // Another donor may have answered meanwhile, so an honest client can be late with one.
+      this.resync.refused(sender.nick, upload.tick, 'unasked');
+      return null;
+    }
     if (refusal !== null) {
       // The donor's export is wasted, and a refresh it answered still waits.
       this.resync.refused(sender.nick, upload.tick, refusal.code);
@@ -349,8 +356,7 @@ export class Game {
       return null;
     }
     this.updateWaiting(now);
-    // A referee may let the clock start only some time after the last load.
-    if (!this.clock.running) this.startClockWhenLoaded(now);
+    if (this.startDue) this.startClockWhenLoaded(now);
     if (!this.clock.running) return null;
     const refusal = this.resync.advance(now);
     if (refusal !== null) return refusal;
@@ -387,6 +393,7 @@ export class Game {
       this.clock.startAt(world.tick);
       this.departures.flush((message) => this.broadcast(message));
     } else if (world.tick !== this.builtTick) {
+      this.referee.builtApart(member, world.tick);
       return { code: 'worldTickMismatch', tick: this.builtTick };
     }
     this.admit(member, world);
@@ -496,7 +503,8 @@ export class Game {
   private absentReason(member: Member, now: number): Exclude<WaitReason, 'slow'> | null {
     if (member.seat === null) return null;
     if (!member.connected) return 'gone';
-    if (member.outOfSync !== null) return 'resync';
+    // One that never asks for the copy it needs is loading, whoever owes it one.
+    if (member.outOfSync !== null && this.resync.awaits(member)) return 'resync';
     // A loader that stopped answering is away, not loading: its last progress says nothing now.
     if (isSilent(member, now)) return 'silent';
     return member.loaded ? null : 'loading';
@@ -510,7 +518,8 @@ export class Game {
     for (const member of this.members.values()) {
       if (member.seat !== null && !member.loaded) return false;
     }
-    if (!this.referee.mayStart) return false;
+    this.startDue = !this.referee.mayStart;
+    if (this.startDue) return false;
     this.clock.start();
     this.resync.restartCadence(now);
     this.broadcast(this.clockMessage(null));
@@ -524,26 +533,26 @@ export class Game {
     const synced = new Set<string>();
     let passed = Number.POSITIVE_INFINITY;
     let lowest = Number.POSITIVE_INFINITY;
+    let furthestBehind = Number.POSITIVE_INFINITY;
     const hasPlayers = [...this.members.values()].some((member) => member.seat !== null);
     for (const member of this.members.values()) {
+      if (member.seat !== null && member.outOfSync === null)
+        furthestBehind = Math.min(furthestBehind, member.ackedTick);
       if (member.seat !== null || isSynced(member)) lowest = Math.min(lowest, member.ackedTick);
       if (!isSynced(member)) continue;
       synced.add(member.token);
       if (member.seat !== null || !hasPlayers) passed = Math.min(passed, member.ackedTick);
     }
+    this.resync.release(furthestBehind);
     if (passed === Number.POSITIVE_INFINITY) return;
     for (const verdict of this.ledger.settle(passed, synced)) this.apply(verdict, now);
-    let furthestBehind = Number.POSITIVE_INFINITY;
     this.ledger.pruneBefore(lowest + 1);
   }
-      if (member.seat !== null && member.outOfSync === null)
-        furthestBehind = Math.min(furthestBehind, member.ackedTick);
 
   /** Notify each newly diverged member, then tell the reference whom it disagreed with, so both
    *  sides can keep that tick's digest inputs. */
   private apply(verdict: Verdict, now: number): void {
     const diverged: string[] = [];
-    this.resync.release(furthestBehind);
     const disputedDomains = new Set<SyncDomain>();
     for (const { token, domains, digest } of verdict.outOfSync) {
       const member = this.members.get(token);

@@ -602,7 +602,7 @@ The clock holds, emitting no frames, while any seated player is:
   fragment ([security boundary](#public-relay-security-boundary)) keeps it heard;
 - `loading`: it has not said where its world stands, before the start or after a return, and is still
   heard; a loader that went silent is waited for as `silent`;
-- `resync`: it is out of sync and its snapshot has not arrived;
+- `resync`: it is out of sync and the relay owes it a snapshot; after a return only once it has asked;
 - `slow`: it has been slow for `SLOW_WAIT_AFTER_MS` on end and has not caught up since ([Pacing](#pacing)).
 
 A held clock runs for nobody: `clock { paused: false }` changes the pause flag and nothing else, and the

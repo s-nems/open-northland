@@ -1,7 +1,7 @@
 import { parseRecording, RANKED_PAUSES, type RecordedSession, TICK_MS } from '@open-northland/net-protocol';
 import { describe, expect, it } from 'vitest';
 import { AWAY_ALLOWANCE_MS, COUNTDOWN_MS } from '../../../src/relay/ranked/judge/limits.js';
-import { seatCommand, TOKEN_A } from '../../support/message-stage.js';
+import { seatCommand, TOKEN_A, TOKEN_B } from '../../support/message-stage.js';
 import { loadedMatch, matchUnderWay, play, runningMatch, startedMatch } from '../../support/ranked-match.js';
 import { rankedView, refusal } from '../../support/ranked-room.js';
 
@@ -66,6 +66,18 @@ describe('a ranked match in its room', () => {
       requestId: 7,
     });
     expect(a.of('saveOrders')).toEqual([]);
+  });
+
+  it('takes a world only from a player it asked for one', () => {
+    const { a, b, relay, introduce } = matchUnderWay();
+    const { ackedTick: tick } = a.handle.member ?? { ackedTick: 0 };
+    a.send({ kind: 'blob', type: 'snapshot', world: 0, to: null, tick, bytes: 'YQ==' });
+    expect(a.of('rejected')).toEqual([]);
+    relay.disconnect(b.handle);
+    const back = introduce(TOKEN_B, 'Bjorn');
+    expect(back.last('start')?.snapshotTick).toBeNull();
+    back.send({ kind: 'loaded', tick: null });
+    expect(refusal(back)).toEqual({ code: 'noSnapshot' });
   });
 
   it('is decided by a resignation, once, for the room, the host and whoever comes back', () => {

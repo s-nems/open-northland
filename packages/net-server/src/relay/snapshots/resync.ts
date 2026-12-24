@@ -35,6 +35,8 @@ export class Resync {
   private lastRefreshAt: number;
   private refreshing = false;
   private readonly triedDonors = new Set<string>();
+  /** Everybody asked since the cache last answered a request; a late answer still counts. */
+  private readonly askedDonors = new Set<string>();
   /** The first request since the cache last answered one, the requests and the unusable uploads
    *  since, and the donors logged as unanswered, for the log. */
   private roundAt: number | null = null;
@@ -50,11 +52,11 @@ export class Resync {
     /** A member was handed the snapshot. */
     private readonly served: (member: Member, snapshot: CachedSnapshot) => void = () => undefined,
   ) {
-    this.lastRefreshAt = now;
-  }
     let players = 0;
     for (const member of members.values()) if (member.seat !== null) players++;
     this.catchUp = new CatchUpStore(players);
+    this.lastRefreshAt = now;
+  }
 
   get snapshot(): CachedSnapshot | null {
     return this.catchUp.snapshot;
@@ -77,13 +79,13 @@ export class Resync {
     return this.catchUp.framesAfter(tick);
   }
 
-  /** Start the refresh cadence from the clock's start. */
-  restartCadence(now: number): void {
   /** Every player's own world stands at `tick` or later. */
   release(tick: number): void {
     this.catchUp.release(tick);
   }
 
+  /** Start the refresh cadence from the clock's start. */
+  restartCadence(now: number): void {
     this.lastRefreshAt = now;
   }
 
@@ -96,12 +98,23 @@ export class Resync {
     if (this.retryDue(now)) this.request(now);
   }
 
+  /** The relay owes the member a snapshot. */
+  awaits(member: Member): boolean {
+    return this.awaiting.has(member);
+  }
+
+  /** The member may still answer a request for a snapshot. */
+  asked(member: Member): boolean {
+    return this.askedDonors.has(member.token);
+  }
+
   /** The member no longer waits, and a donor that dropped cannot answer: the next poll asks another
    *  instead of waiting out the retry. */
   forget(member: Member): void {
     this.awaiting.delete(member);
     this.freshSince.delete(member);
     this.triedDonors.delete(member.token);
+    this.askedDonors.delete(member.token);
     if (this.askedDonor === member.token) {
       this.askedDonor = null;
       this.requestedAt = null;
@@ -274,6 +287,7 @@ export class Resync {
     this.requestedAt = now;
     this.askedDonor = donor.token;
     this.triedDonors.add(donor.token);
+    this.askedDonors.add(donor.token);
     this.roundAt ??= now;
     this.roundAsks++;
     this.deliver(donor, { kind: 'snapshotRequest' });
@@ -320,6 +334,7 @@ export class Resync {
     this.requestedAt = null;
     this.askedDonor = null;
     this.triedDonors.clear();
+    this.askedDonors.clear();
     this.roundAt = null;
     this.roundAsks = 0;
     this.roundRefusals = 0;

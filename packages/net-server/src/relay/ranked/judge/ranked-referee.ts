@@ -25,6 +25,7 @@ type SeatedPlayer = RankedMatchPlayer & Pick<Member, 'token'>;
  *  the message or the poll that decided it, when the room may still be half way through a leave. */
 export class RankedReferee implements Referee {
   readonly handsSeatsOn = false;
+  readonly snapshotsOnRequest = true;
   private readonly players: readonly SeatedPlayer[];
   private readonly judge: Judge;
   private readonly recording: MatchRecording;
@@ -185,6 +186,8 @@ export class RankedReferee implements Referee {
     if (!told) deliver(member, this.waitingMessage());
     for (const notice of this.judge.currentNotices()) deliver(member, this.messageOf(notice));
   }
+
+  builtApart(): void {}
 
   /** What a player reported stands: a link lost at the end of a match is no second thought. */
   worldDropped(): void {}

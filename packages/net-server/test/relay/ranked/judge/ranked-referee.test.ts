@@ -6,6 +6,7 @@ import { createMember, type Member } from '../../../../src/relay/member.js';
 import type { RankedMatch, RankedOutcome } from '../../../../src/relay/ranked/host.js';
 import { AWAY_ALLOWANCE_MS, COUNTDOWN_MS, EARLY_EXIT_MS } from '../../../../src/relay/ranked/judge/limits.js';
 import { RankedReferee } from '../../../../src/relay/ranked/judge/ranked-referee.js';
+import { SNAPSHOT_REFRESH_MS, SNAPSHOT_RETRY_MS } from '../../../../src/relay/snapshots/resync.js';
 import { TEST_COMPATIBILITY } from '../../../support/compatibility.js';
 import { digest, TOKEN_A, TOKEN_B } from '../../../support/message-stage.js';
 
@@ -271,7 +272,8 @@ describe('a game under the ranked referee', () => {
   });
 
   it('asks for a re-run after a player was given a world the other one sent', () => {
-    const t = underWay();
+    // Ania is asked for a snapshot first, Bartek once she has not sent one.
+    const t = underWay().pass(SNAPSHOT_REFRESH_MS + SNAPSHOT_RETRY_MS);
     const { ackedTick: tick } = t.b;
     t.game.blob(t.b, { type: 'snapshot', world: 0, tick, to: null, bytes: 'AAAA' }, t.now);
     t.drop(t.a);

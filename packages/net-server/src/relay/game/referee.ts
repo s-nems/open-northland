@@ -48,6 +48,8 @@ export interface Referee {
   readonly mayStart: boolean;
   /** Whether the seat of a player who left is handed on and the game goes on around it. */
   readonly handsSeatsOn: boolean;
+  /** Whether a snapshot is taken only from a player the relay asked for one. */
+  readonly snapshotsOnRequest: boolean;
   /** Why no player may give an order now. */
   readonly orderRefusal: Refusal;
 
@@ -70,6 +72,8 @@ export interface Referee {
 
   /** The member's world loaded: tell it what it missed. `told` as `follow` returned it just now. */
   welcome(member: Member, told: boolean, now: number): void;
+  /** The member's fresh world stands at another tick than the first one of the room, and is refused. */
+  builtApart(member: Member, tick: number): void;
   /** The world the member reported from is gone, or another one replaces it. */
   worldDropped(member: Member): void;
   /** The member's world was found to differ from the room's. */
