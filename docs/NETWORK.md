@@ -1072,8 +1072,9 @@ what that clock shows at this very sending: a wrong clock or an hour in the queu
 **Sync**, every 2 seconds while there is somebody or something to hurry for, else every 15.
 
 - `rooms` are all the relay's ranked rooms and `chat` the lines said in its own hall that no answered sync
-  brought yet, their `at` moved to the server's clock, as in the answer. `seq` is the number of the first of them, counted from 0 in this run of the relay, which the random
-  `boot` names. The server skips lines it has, so an unanswered sync is simply sent again.
+  brought yet, their `at` moved to the server's clock, as in the answer. `seq` is the number of the first of
+  them, counted from 0 in this run of the relay, which the random `boot` names. The server skips lines it has,
+  so an unanswered sync is simply sent again.
 - `cursor` is the last answer's, or null for every line the server keeps. The answer brings the other relays'
   lines after it, each with its `relay`, and the ranked rooms of the relays heard of in the last 45 seconds.
 - `settings` and `season` are null while there is no season or no settings file. `ticketKey` checks the tickets.
