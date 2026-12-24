@@ -929,6 +929,9 @@ export const WORLD: ArticleGroup = {
           },
         },
         {
+          p: 'Quando torni, la partita aspetta ancora che tu abbia recuperato e riparte {{ranked.resumeSeconds}} s dopo.',
+        },
+        {
           p: "Questi {{ranked.awaySeconds}} s devono bastare per tutta la partita. Li consuma ogni assenza, e anche un computer che non riesce proprio a stare al passo con il gioco. Tornano a poco a poco mentre la partita va avanti. Se l'avversario non sceglie nulla, vince dopo {{ranked.claimMinutes}} min. Finché non ha la vittoria, puoi tornare e continuare a giocare.",
         },
         { h: 'Punti' },

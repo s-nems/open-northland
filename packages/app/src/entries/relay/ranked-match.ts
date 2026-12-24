@@ -71,6 +71,10 @@ export function rankedMatchSource(
     ...rankedResultActions(connection),
     clock: () => client.clockState,
     slowNick: () => client.waitingFor.find(({ reason }) => reason === 'slow')?.nick ?? null,
+    loads: (nick) =>
+      client.waitingFor.some(
+        (waited) => waited.nick === nick && (waited.reason === 'loading' || waited.reason === 'resync'),
+      ),
     behindTicks: () => client.bufferedTicks,
     speed: client.room?.settings.speed ?? 1,
     resume: () => client.setPaused(false),

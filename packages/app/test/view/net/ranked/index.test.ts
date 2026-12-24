@@ -1,6 +1,8 @@
 // @vitest-environment jsdom
+import { formatMessage, messages } from '@open-northland/i18n';
 import type { ClockState, RankedSession } from '@open-northland/net-client';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { isolated } from '../../../../src/hud/ranked/model.js';
 import { mountRankedMatch, type RankedMatchSource } from '../../../../src/view/net/ranked/index.js';
 import { rankedPlayer, rankedSession } from '../../../hud/ranked/session.js';
 
@@ -15,6 +17,7 @@ function match(session: RankedSession = rankedSession()) {
     worldEnded: false,
     behindTicks: 0,
     slowNick: null as string | null,
+    loads: false,
   };
   const none = vi.fn();
   const source: RankedMatchSource = {
@@ -22,6 +25,7 @@ function match(session: RankedSession = rankedSession()) {
     session: () => at.session,
     clock: () => at.clock,
     slowNick: () => at.slowNick,
+    loads: () => at.loads,
     behindTicks: () => at.behindTicks,
     now: () => at.now,
     linkClosed: () => false,
@@ -120,6 +124,30 @@ describe('a ranked match in the running game', () => {
     frame();
     frame(60_000);
     expect(heard.decided).toHaveBeenCalled();
+  });
+
+  it('tells an opponent who lost the connection from one whose game is catching up', () => {
+    const absence = { endsAt: 60_000, claimable: false, autoClaimAt: null, early: false };
+    const { at, frame } = match(rankedSession({ absence }));
+    const title = () => document.querySelector('.on-ranked-banner__title')?.textContent;
+    const { away } = messages().rankedGame;
+    const named = (template: string) => formatMessage(template, { nick: isolated('Bjorn') });
+    frame();
+    expect(title()).toBe(named(away.title));
+    at.loads = true;
+    frame();
+    expect(title()).toBe(named(away.loadsTitle));
+  });
+
+  it('offers an opponent who has left no win any more', () => {
+    const ownAbsence = { endsAt: 60_000, claimable: false, autoClaimAt: null, early: false };
+    const players = [rankedPlayer('Ania'), rankedPlayer('Bjorn', { inside: false })];
+    const { at, ranked, frame } = match(rankedSession({ ownAbsence }, { players }));
+    at.slowNick = 'Ania';
+    frame();
+    const { opponentLeft } = messages().rankedGame.away;
+    expect(document.querySelector('.on-ranked-banner__detail')?.textContent).toBe(opponentLeft);
+    expect(ranked.linkLostWait().running).toBe(opponentLeft);
   });
 
   it('says nothing of a return to a player whose slow computer was there all the time', () => {

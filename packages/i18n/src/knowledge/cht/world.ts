@@ -796,6 +796,9 @@ export const WORLD: ArticleGroup = {
           },
         },
         {
+          p: '你回來後，比賽還會等你追上進度，{{ranked.resumeSeconds}}秒後恢復。',
+        },
+        {
           p: '這{{ranked.awaySeconds}}秒要用於整場比賽。每次離線都會消耗它，電腦完全跟不上遊戲時也會消耗。比賽進行時，它會慢慢恢復。如果對手不作選擇，{{ranked.claimMinutes}}分鐘後對手獲勝。在對手獲勝之前，你可以回來繼續比賽。',
         },
         { h: '積分' },

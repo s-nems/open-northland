@@ -52,7 +52,10 @@ export function rankedFooter(
   const ranked = room.ranked;
   if (ranked === undefined || self === null) return { hint: '', ready: null };
   if (!connected) return { hint: ordinary.reconnecting, ready: null };
-  if (ranked.phase === 'playing' && left) return { hint: copy.match.hurry, ready: null };
+  if (ranked.phase === 'playing' && left) {
+    const alone = opponent?.inside === false;
+    return { hint: alone ? messages().rankedGame.away.opponentLeft : copy.match.hurry, ready: null };
+  }
   if (ranked.phase === 'veto' || ranked.phase === 'decided') return { hint: '', ready: null };
   if (ranked.phase !== 'open') return { hint: copy.room.preparing, ready: null };
   const issues = rankedIssues(room);

@@ -44,6 +44,8 @@ export interface RankedMatchSource extends Omit<RankedResultDeps, 'watchReplay'>
   readonly clock: () => ClockState | null;
   /** The player whose slow computer the relay holds or slows the clock for; null for nobody. */
   readonly slowNick: () => string | null;
+  /** Whether the relay holds the clock until the player's world is loaded and in the present. */
+  readonly loads: (nick: string) => boolean;
   /** Ticks this world still has to play to reach the relay's clock. */
   readonly behindTicks: () => number;
   /** The speed the match runs at. */
@@ -111,6 +113,7 @@ export function mountRankedMatch(deps: RankedMatchDeps): RankedMatch {
   const hold = (): RankedHold | null =>
     rankedHold(session(), source.clock(), now(), {
       slowNick: source.slowNick(),
+      loads: source.loads,
       behindTicks: source.behindTicks(),
     });
   const waits = (): boolean => ordersWait(session(), source.clock(), now());
@@ -218,8 +221,14 @@ export function mountRankedMatch(deps: RankedMatchDeps): RankedMatch {
       return refused;
     },
     linkLostWait() {
-      const { self, earlyExitUntil } = session();
+      const { self, opponent, earlyExitUntil } = session();
       if (source.clock()?.paused === true) return { waitMs: null, running: copy.away.lostPaused };
+      if (opponent?.inside === false)
+        return {
+          waitMs: self?.awayLeftMs ?? 0,
+          running: copy.away.opponentLeft,
+          over: copy.away.opponentLeft,
+        };
       const early = earlyExitUntil !== null && earlyExitUntil > now();
       return {
         waitMs: self?.awayLeftMs ?? 0,

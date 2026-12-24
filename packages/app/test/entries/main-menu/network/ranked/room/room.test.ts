@@ -63,7 +63,6 @@ function mount(more: Partial<RankedRoomDeps> = {}) {
   let session: RankedSession = NO_RANKED_SESSION;
   const client = {
     nick: 'Astrid',
-    officialRelay: 'eu',
     get ranked(): RankedSession {
       return session;
     },
@@ -341,6 +340,15 @@ describe('a match met in its room', () => {
     expect(screen.leavePrompt()?.message).toBe(game.exit.early);
     vi.advanceTimersByTime(2000);
     expect(screen.leavePrompt()?.message).toBe(game.exit.losesPlain);
+  });
+
+  it('offers an opponent who has left no win any more', () => {
+    const { element, show } = mount({ onReturn: vi.fn() });
+    show({ phase: 'playing', mapId: 'island' });
+    expect(shown(element)).toContain(copy.match.hurry);
+    show({ phase: 'playing', mapId: 'island' }, [ASTRID, { ...BJORN, inside: false }]);
+    expect(shown(element)).not.toContain(copy.match.hurry);
+    expect(shown(element)).toContain(game.away.opponentLeft);
   });
 
   it('names the winner and offers a rematch only while the opponent is there', () => {
