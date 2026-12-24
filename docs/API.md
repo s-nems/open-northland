@@ -27,6 +27,11 @@ ranked matches. It runs no simulation.
 | `API_TRUST_FORWARDED_FOR` | `0` | `1` keys every limit on the last `X-Forwarded-For` entry and marks session cookies `Secure` whatever the `Host`; set only behind a proxy that overwrites it |
 | `API_REPORT_ORIGINS` | `https://game.opennorthland.org,app://game` | Comma-separated browser origins allowed to post reports; loopback `http` origins are always allowed |
 | `ON_API_DB_DIR` | `.api-db` | Database directory, relative to the working directory; see [accounts](#accounts) |
+| `ON_API_RECORDINGS_DIR` | `.api-recordings` | Directory of the ranked matches' recordings, relative to the working directory; see [recordings](#recordings-and-replays) |
+| `API_RANKED_RELAYS` | unset | The relays that may play ranked matches; see [official relays](#official-relays) |
+| `API_RANKED_MAX_RECORDINGS_BYTES` | unset | Past this many bytes the oldest recordings go; unset keeps every one |
+| `RANKED_NOTICE_URL` | unset | A chat webhook to tell of ranked play, a secret; see [notices](#notices) |
+| `RANKED_NOTICE_LANGUAGE` | `pl` | Language of the notices, `pl` or `en` |
 | `API_ORIGINS` | `https://game.opennorthland.org,app://game` | Comma-separated browser origins whose pages may sign in and use an account; loopback `http` origins are always allowed |
 | `API_COOKIE_DOMAIN` | unset | Shares the web game's session cookie with every host below this domain; unset keeps it to the server's own host |
 | `API_PUBLIC_URL` | unset | The server's address as browsers reach it, like `https://api.example.org`; needed by the next two |
@@ -107,11 +112,12 @@ kept archive on the next catalogue, without an IR change; the other entries keep
 ## Endpoints
 
 All resource routes accept `GET` and `HEAD`; the report routes accept only `POST`, and the account
-routes the methods [listed there](#account-routes).
+routes the methods [listed there](#account-routes). A request has 10 seconds to arrive, a relay's recording 10
+minutes.
 
 | Path | Response |
 | --- | --- |
-| `/healthz` | Build, game version, last sync time, staleness, entry count, conversion counts, whether the report store is `full` and whether the report decoder is failing (`decoderFailing`); 503 until a catalogue is loaded |
+| `/healthz` | Build, game version, last sync time, staleness, entry count, conversion counts, whether the report store is `full` and whether the report decoder is failing (`decoderFailing`), and [ranked play in numbers](#recordings-and-replays); 503 until a catalogue is loaded |
 | `/v1/catalog` | Compact `CatalogBrowse` list, sorted by id; `X-Game-Version` names `API_GAME_VERSION` when set, and `X-Map-Format` the map format version the conversions are written in |
 | `/v1/maps/<id>` | Full `CatalogEntry`, including map indexes and lobby rosters |
 | `/v1/maps/<id>/thumbnail` | Screenshot or 404 |
@@ -121,7 +127,9 @@ routes the methods [listed there](#account-routes).
 | `/v1/online` | `{ "players": 8 }`: the connections at the relays of `API_RELAYS`, summed over those whose `/healthz` answers within 3 seconds; `null` when none does. Asked on demand, at most every 30 seconds |
 | `POST /v1/reports`, `POST /v1/reports/<id>` | A bug report and its addendum; see [bug reports](#bug-reports) |
 | `/v1/auth/*` | Accounts and sessions; see [accounts](#accounts) |
-| `/v1/ranked/*` | Seasons, the ladder, players and matches; see [ranked play](#ranked-play) |
+| `/v1/ranked/*` | Seasons, the ladder, players, matches and replays; see [ranked play](#ranked-play) |
+| `POST /v1/ranked/tickets`, `POST /v1/ranked/matches/<id>/report` | For players signed in; see [ranked routes](#ranked-routes-of-a-signed-in-player) |
+| `/v1/relay/*` | For [official relays](#official-relays) alone |
 
 Map suffixes: `.terrain.json`, `.meta.json`, `.texts.json`, `.script.json`, `.briefing.json`; per
 sub-map the meta document lists, `.sub-<subMapId>` before `.terrain.json`, `.script.json`, `.texts.json`
@@ -487,8 +495,8 @@ answers.
 
 `<ON_API_DB_DIR>/ranked.json` says what a match is played under. It is read again whenever it changes, as
 the [news](#news) are: an invalid file keeps the last good settings and logs one `ranked settings refused`
-with the reason. Without the file, or without a season, no match can start. A match under way keeps what it
-started with.
+with the reason. So is one with a seat, a nation or a map name no relay takes. Without the file, or without
+a season, no match can start. A match under way keeps what it started with.
 
 ```json
 {
@@ -519,7 +527,7 @@ started with.
 | `speed` | The game speed, at most 8 |
 | `nations` | The tribe numbers a player may choose from |
 | `pool` | The maps by id; `pairs` are the seats that may meet on one |
-| `notices` | What the server may announce outside the game |
+| `notices` | What the server tells a chat, see [notices](#notices) |
 
 `npm run api:admin -- settings check <file>` judges a file as the server would.
 
@@ -533,6 +541,8 @@ started with.
   `settled` matches count.
 - The first word on a match counts and repeating it changes nothing, so a relay may send again what got no
   answer. A re-run decides only matches in review, and an operator's decision stands above both.
+- A match its relay has not named for 5 minutes ends as `noResult`. It is the one end the relay may still
+  replace, when it comes back with the result.
 - Times come on the relay's clock together with what that clock shows as it sends, so a wrong clock or a
   message that waited moves no match into another season.
 
@@ -565,11 +575,84 @@ are `badRequest` (400) and `notFound` (404) as `{ "error": "<code>" }`. Lists an
 | `players/<account>` | `season`, `viewer` | Standing, rating chart, early exits, badges, the place in every season played, the first page of matches and the wins and losses against `viewer` |
 | `matches` | `season`, `player`, `offset` | `{ total, offset, matches }`, the latest first |
 | `matches/<id>` | | `{ match }` |
+| `matches/<id>/replay` | | The match's recording, gzipped; see [replays](#recordings-and-replays) |
 
 Without `season` an answer is about the running one, and `matches` about all. `place` is the place in the
 whole ladder, whatever the filter. The region is the one the player last asked to play from in that season. A
 deleted account keeps its row and its matches with `name: null`. A banned one keeps them too, marked
 `banned`: a ban only stops new matches, and points won unfairly are taken back by voiding the matches.
+
+### Ranked routes of a signed-in player
+
+As the [account routes](#requests-and-sessions): JSON, the game's own origins, a session.
+
+| Route | Body | Answer |
+| --- | --- | --- |
+| `POST /v1/ranked/tickets` | `{ relay, region }` | `{ ticket, expiresAt }`: a proof of the account for that one relay, good once and for 2 minutes. Ask for it right before creating or joining a ranked room |
+| `POST /v1/ranked/matches/<id>/report` | `{ player, reason, note }` | 204; the first report of an account about a match stays |
+
+- A ticket is refused with `relayUnknown` (404), `rankedBanned` (403), `rankedClosed` (409), or `matchRunning` (409) with
+  `match` and `relay` while the account plays on another relay. An account gets 60 in 10 minutes. The region goes
+  to the ladder.
+- Anybody signed in may report a player of a match, since the replay with its chat is open to all: 10 in an
+  hour and 30 in a day. `report list` shows them to the operator, and so do `match show` and `player show`. Deleting an
+  account erases what it wrote.
+
+### Official relays
+
+Only relays the operator lists may play ranked matches. [The official link](NETWORK.md#the-official-link) is the
+contract; the relay's side is set up in [Ranked games](BUILDING.md#ranked-games).
+
+```bash
+API_RANKED_RELAYS="eu=eu,wss://eu.example.org,<key>;na=na,wss://na.example.org,<key>"
+```
+
+- An entry is `<id>=<region>,<address>,<public key>`: the relay's `RELAY_RANKED_ID`, one of `eu`, `na` and `ap`, the
+  WebSocket address players join it at, and the key it logs at every start.
+- A relay takes up to 3000 calls in 10 minutes and adds up to 120 hall lines a minute. Everybody else hears the same
+  `relayRefused`, before a byte of a body is read. `relay refused` in the log names a listed relay with a wrong key
+  or a clock off by over a minute.
+- The hall's last 200 lines and the relays' rooms are in memory only.
+- `<ON_API_DB_DIR>/ranked-ticket-key.pem` signs the tickets. The server makes it on its first start, readable by its
+  own user alone. Whoever has it can play as any account: delete the file, or put another Ed25519 key (PKCS #8 PEM) in its
+  place, and restart. The relays learn the new key within seconds, and only tickets under way are lost.
+
+### Recordings and replays
+
+A relay's recording is the evidence of its match. It lies in `ON_API_RECORDINGS_DIR` as `<match>.jsonl.gz` just as it
+came, with every name and chat line, readable by the server's user alone. The database holds its hash and size.
+
+- An upload is hashed while it is written to `.tmp/` and moved into place whole. At most 64 MiB, 4 at a time, and
+  none while less than 1 GiB of the disk is free: the relay keeps it and tries again.
+- `API_RANKED_MAX_RECORDINGS_BYTES` drops the recordings of the matches that ended first while all together are
+  larger. One of a running match or one in review is never dropped. A match without a recording keeps its result.
+- `matches/<id>/replay` shows it to everybody: the players under their names of today, no relay's verdict, no chat after
+  `chat hide`. Nothing a deleted account said or was called is in it; the account is `?1` or `?2` there, by its place in the
+  header. The stored file never changes.
+- The replay is made while it is sent, so there is no second copy to keep in step or to clean of a deleted name.
+  Only the few lines that name a player are parsed; frames pass as bytes. A recording of 5 MB of text takes about 40 ms
+  of processor time, 10 of them on the main thread, and the largest one half a second (Node 22 on a laptop, a made-up
+  recording). `ETag` covers all that goes in, so a repeated request is a 304.
+- One client gets 60 replays in 10 minutes and 2 at once; the server sends 8 at once, each within 5 minutes.
+
+`/healthz` tells under `ranked`: the relays and how many seconds ago each spoke last, the matches running and in
+review, and the recordings' number and bytes, the limit and whether the disk is `full`.
+
+### Notices
+
+With `RANKED_NOTICE_URL` the server posts to a chat's webhook that takes `{ "content": "..." }`, such as
+Discord's. `notices` in the settings names the events, read again for each:
+
+| Event | Told |
+| --- | --- |
+| `waiting` | Somebody has waited 20 seconds in a room without a password; once in 15 minutes per player |
+| `started`, `ended` | A match began; its winner and both players' points, no result, or that it waits for a check |
+| `leader` | Another player leads the running season |
+| `season` | A season began, and the first three of the one before |
+
+Names are escaped and mention nobody. Notices go out one by one; one that cannot be sent is logged as `notice not
+sent` and dropped, and nothing waits for it. The address stays out of the log. What an operator's command decides
+is not told, but for a new season.
 
 ### Operator commands
 
@@ -581,6 +664,8 @@ npm run api:admin -- match list --player Ogar --state review
 npm run api:admin -- match settle <match> --winner Ogar --why "the recording shows it"
 npm run api:admin -- match void <match> <match> --why "arranged games"
 npm run api:admin -- player ban Ogar --why "arranged games"
+npm run api:admin -- report list --player Ogar
+npm run api:admin -- chat hide <match> --why "insults"
 docker exec <container> node packages/api/dist/admin/main.js accounts count
 ```
 
@@ -668,16 +753,16 @@ npx vitest run --project core packages/api
 ```bash
 npm run api:image
 docker run --rm -p 127.0.0.1:8790:8790 -v on-api-data:/data -v on-api-reports:/reports \
-  -v on-api-db:/db open-northland-api
+  -v on-api-db:/db -v on-api-recordings:/recordings open-northland-api
 curl -s http://127.0.0.1:8790/healthz
 ```
 
 `packages/api/Dockerfile` supports `linux/amd64` and `linux/arm64`. It includes compiled API,
-map-import, formats, data and translations packages, the repository's `translations/` overlays at
+map-import, formats, data, net-protocol and translations packages, the repository's `translations/` overlays at
 `/app/translations`, and runtime dependencies. It contains no Pixi or game content. Archives and
 converted maps stay in `/data`, bug reports in their own volume `/reports`, the accounts and ranked play in
-theirs, `/db`. A new overlay reaches the catalogue with the next image.
+theirs, `/db`, and the recordings in a fourth, `/recordings`. A new overlay reaches the catalogue with the next image.
 
-Defaults: `PORT=8790`, `ON_API_DATA_DIR=/data`, `ON_API_REPORTS_DIR=/reports`, `ON_API_DB_DIR=/db`. The `API_BUILD` build argument sets the reported build,
+Defaults: `PORT=8790`, `ON_API_DATA_DIR=/data`, `ON_API_REPORTS_DIR=/reports`, `ON_API_DB_DIR=/db`, `ON_API_RECORDINGS_DIR=/recordings`. The `API_BUILD` build argument sets the reported build,
 `API_GAME_VERSION` the catalogue's game release.
 Health becomes ready after the first catalogue sync; conversion continues in the background.

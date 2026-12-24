@@ -8,8 +8,13 @@ Configuration, endpoints, limits, storage and report rules are in [`API.md`](../
   browser's own-map import share. A fix made here alone would convert the same map differently elsewhere.
 - Everything the server downloads or receives is untrusted: bound its size and time before and while
   reading it, and never fetch an address a client names.
-- The public writes are bug reports, accounts and ranked games; the owner decided on each. Any other write
-  needs its own decision by the owner. Reports are never deleted to make room.
+- The public writes are bug reports, accounts and, for signed-in players, tickets and reports of ranked games; the
+  owner decided on each. Any other write needs its own decision by the owner. Bug reports are never deleted to
+  make room.
+- Matches come from the operator's relays alone, over `ranked/link/`, whose signature is checked before a body is
+  read. The shapes and limits are `net-protocol`'s. A route there answers a repeated call as the first.
+- A stored recording is evidence and never changes. What the public sees of one goes through
+  `ranked/recordings/public-lines.ts`: a new kind of line that names a player or holds words is handled there.
 - A client's address is neither stored nor logged; limits key on a keyed hash of it in memory.
 - Whoever needs to know who asks calls `sessionOf` or `requireSession` of `auth/`, which knows nothing of
   its users. A route with credentials goes through `http/json-routes.ts`, where the origin, body and error
