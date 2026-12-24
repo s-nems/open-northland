@@ -697,8 +697,7 @@ describe('military module - the objective', () => {
   });
 });
 
-// These drive the real tick schedule for a full march, so they share the CPU with the whole suite - the
-// explicit timeout keeps a loaded machine from flaking them (the convention in computer-player-modules).
+// These drive the real tick schedule for a full march.
 describe('military module - the live seat', () => {
   /** Ticks to watch a wave: the seat calls its men in to the barracks door, holds them there for the size
    *  it drew or the patience window, and marches them the whole way from there. */

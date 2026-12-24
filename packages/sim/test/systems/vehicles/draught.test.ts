@@ -55,8 +55,6 @@ const OXCART = 2;
 const COW = 13;
 const COW_HP = 1000;
 const MAP_CELLS = 16;
-const _GRASS = 0;
-const _WATER = 1;
 /** The cart stands here; the herd spawns along the row to its east. */
 const CART: HalfCellNode = { hx: 6, hy: 8 };
 /** Ticks enough for a cow a dozen nodes off to reach the cart under the default pace. */

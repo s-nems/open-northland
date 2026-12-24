@@ -66,8 +66,6 @@ const HANDCART_SLOTS = 15;
 const SHIP_PASSENGER_SLOTS = 19;
 const SHIP_DOOR_DISTANCE = 4;
 const MAP_CELLS = 16;
-const _GRASS = 0;
-const _WATER = 1;
 /** Headroom for a settler's walk of a few nodes around a cart. */
 const WALK_TICKS = 200;
 

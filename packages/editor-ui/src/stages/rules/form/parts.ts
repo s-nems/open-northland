@@ -10,8 +10,6 @@ import type { TypedTexts } from './fields.js';
 /** The words the rules stage's forms share. */
 type FormWords = EditorMessages['rules']['form'];
 
-/** The shortest step of match time; a time field whose least is this says no least. */
-
 /** What a number field says of a value it cut or could not read. */
 export function typedTexts(form: FormWords, kind: 'number' | 'time'): TypedTexts {
   return { clamped: form.input.clamped, unread: form.input[kind] };

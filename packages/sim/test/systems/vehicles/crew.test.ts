@@ -78,7 +78,6 @@ const SOLDIER = 31;
 const WOODCUTTER = 1;
 const MAP_CELLS = 16;
 const GRASS = 0;
-const _WATER = 1;
 /** The first water column of the shore map, in cells; the ships lie east of it. */
 const SHORE_CELL = 10;
 /** A few ticks into a scout's attach walk: on its way, nowhere near the door. */

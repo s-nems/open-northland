@@ -83,8 +83,6 @@ const BOARD_TICKS = 120;
 /** One tick in, a setup attach has seated its rider; the script is enabled after it. */
 const BOARDED = 1;
 const MAP_CELLS = 16;
-const _GRASS = 0;
-const _WATER = 1;
 
 function cart(
   sim: Simulation,
