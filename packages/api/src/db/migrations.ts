@@ -1,6 +1,7 @@
 import type { DatabaseSync } from 'node:sqlite';
 import { ACCOUNTS } from './migrations/001-accounts.js';
 import { RANKED } from './migrations/002-ranked.js';
+import { ACCOUNT_RECOVERY } from './migrations/003-account-recovery.js';
 
 /** One step of the schema. */
 export interface Migration {
@@ -13,6 +14,7 @@ export interface Migration {
 export const MIGRATIONS: readonly Migration[] = [
   { name: 'accounts', sql: ACCOUNTS },
   { name: 'ranked', sql: RANKED },
+  { name: 'account recovery', sql: ACCOUNT_RECOVERY },
 ];
 
 /**
