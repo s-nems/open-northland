@@ -4,7 +4,8 @@ import { accountNameKey } from './name-key.js';
 import { newId } from './secrets.js';
 
 const DAY_MS = 86_400_000;
-/** The least time between two renames of one account. */
+/** The least time between two renames of one account, and how long the name given up waits for it: nobody
+ *  else may take it over and pose as its former owner. */
 const RENAME_INTERVAL_MS = 30 * DAY_MS;
 
 /** An account that is not deleted. */
@@ -54,10 +55,29 @@ export class AccountStore {
     return this.database.get<AccountRow>(sql, accountNameKey(name)) ?? null;
   }
 
+  /** Whether the account `id`, or a new one, may take the name: nobody holds it or gave it up lately. */
+  isFree(name: string, id: string | null = null): boolean {
+    const key = accountNameKey(name);
+    const now = this.now();
+    const claim = this.database.get(
+      `SELECT id FROM accounts WHERE name_key = ? AND id IS NOT ?
+       UNION ALL
+       SELECT account_id FROM name_history
+       WHERE name_key = ? AND account_id IS NOT ? AND replaced_at > ? AND replaced_at <= ?`,
+      key,
+      id,
+      key,
+      id,
+      now - RENAME_INTERVAL_MS,
+      now,
+    );
+    return claim === undefined;
+  }
+
   /** The new account, or null when its name is taken. */
   create({ name, terms, passwordHash, recoveryHash }: NewAccount): AccountRow | null {
     return this.database.transaction(() => {
-      if (this.byName(name) !== null) return null;
+      if (!this.isFree(name)) return null;
       const id = newId();
       this.database.run(
         `INSERT INTO accounts (id, name, name_key, password_hash, recovery_hash, terms, created_at)
@@ -86,12 +106,12 @@ export class AccountStore {
       if (since >= 0 && since < RENAME_INTERVAL_MS) {
         return { done: false, reason: 'tooSoon', availableAt: now - since + RENAME_INTERVAL_MS };
       }
-      const holder = this.byName(name);
-      if (holder !== null && holder.id !== id) return { done: false, reason: 'taken' };
+      if (!this.isFree(name, id)) return { done: false, reason: 'taken' };
       this.database.run(
-        'INSERT INTO name_history (account_id, name, replaced_at) VALUES (?, ?, ?)',
+        'INSERT INTO name_history (account_id, name, name_key, replaced_at) VALUES (?, ?, ?, ?)',
         id,
         account.name,
+        account.nameKey,
         now,
       );
       const nameKey = accountNameKey(name);
@@ -125,6 +145,7 @@ export class AccountStore {
     this.database.transaction(() => {
       this.database.run('DELETE FROM sessions WHERE account_id = ?', id);
       this.database.run('DELETE FROM outside_logins WHERE account_id = ?', id);
+      this.database.run('DELETE FROM recovery_emails WHERE account_id = ?', id);
       this.database.run('DELETE FROM name_history WHERE account_id = ?', id);
       this.database.run(
         `UPDATE accounts SET name = NULL, name_key = NULL, renamed_at = NULL, role = 'player',

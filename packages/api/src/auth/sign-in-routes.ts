@@ -28,7 +28,7 @@ export function signInRoutes(auth: Auth): readonly JsonRoute[] {
       const name = auth.allowedName(body.name);
       refuseBadPassword(body.password, name);
       if (body.terms !== TERMS_VERSION) throw accountRefused({ error: 'termsRequired' });
-      if (auth.accounts.byName(name) !== null) throw accountRefused({ error: 'nameTaken' });
+      if (!auth.accounts.isFree(name)) throw accountRefused({ error: 'nameTaken' });
       const giveBack = auth.limits.newAccount(address);
       const passwordHash = await auth.hash(body.password);
       const recoveryCode = newRecoveryCode();

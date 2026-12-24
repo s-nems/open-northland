@@ -1,5 +1,6 @@
 import type { DatabaseSync } from 'node:sqlite';
 import { ACCOUNTS } from './migrations/001-accounts.js';
+import { ACCOUNT_RECOVERY } from './migrations/003-account-recovery.js';
 
 /** One step of the schema. */
 export interface Migration {
@@ -9,7 +10,10 @@ export interface Migration {
 
 /** Every step in order; a database's `user_version` counts the ones it has. Accounts are the players' own
  *  data, so a released step never changes: add the next one instead. */
-export const MIGRATIONS: readonly Migration[] = [{ name: 'accounts', sql: ACCOUNTS }];
+export const MIGRATIONS: readonly Migration[] = [
+  { name: 'accounts', sql: ACCOUNTS },
+  { name: 'account recovery', sql: ACCOUNT_RECOVERY },
+];
 
 /**
  * Brings `db` to the newest step in one transaction and returns the names of the steps it ran. A failed

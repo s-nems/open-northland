@@ -335,13 +335,15 @@ work, and so do a wrong recovery code and an unknown name.
 ### Names and passwords
 
 - A name has 3 to 20 characters: letters of the scripts in everyday use, digits, `_`, `-` and single
-  spaces. One word keeps to one alphabet, though Latin letters may stand among Chinese, Japanese and
-  Korean ones. Invisible characters, symbols, loose accents and single Korean letters are refused.
+  spaces. Two are enough when both are Chinese characters, kana or Korean syllables. One word keeps to one
+  alphabet, though Latin letters may stand among Chinese, Japanese and Korean ones. Invisible characters,
+  symbols, loose accents and single Korean letters are refused.
 - Two names count as the same when they look alike: case, accents, separators and similar letters
   (`l`, `I`, `1`; Latin and Cyrillic `a`; `rn` and `m`) do not tell them apart. Signing in finds an
   account by any such spelling. The game's name and words like `admin` are reserved, also as one word of a
   longer name.
-- A name can change once in 30 days. The former names stay on record and are free for others.
+- A name can change once in 30 days. The former names stay on record; one is free for others 30 days after
+  it was given up, so nobody can take it over at once and pose as its former owner.
 - A password has 8 to 256 characters and is neither one of the commonest nor the name. It is stored as
   scrypt with its cost, two hashes run at a time and 16 wait; past that the server answers `busy`.
 - The recovery code is 100 random bits, shown at sign-up and when asked for again. Only its hash is kept.

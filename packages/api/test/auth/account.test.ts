@@ -103,7 +103,24 @@ describe('an account of somebody signed in', () => {
       { id, name: 'Snems' },
       { id, name: 'SNEMS' },
     ]);
-    await server.register('Snems');
+  });
+
+  it('keeps a name given up for its former owner for 30 days', async () => {
+    const anna = bearer((await server.register('Anna')).token);
+    await post('name', { name: 'Olaf' });
+    const register = { name: 'SNERNS', password: PASSWORD, terms: 1 };
+    server.pass(30 * DAY - 1);
+    for (const answer of [
+      await post('register', register, {}),
+      await post('name', { name: 'Snems' }, anna),
+    ]) {
+      expect(answer).toMatchObject({ status: 409, body: { error: 'nameTaken' } });
+    }
+    server.pass(1);
+    expect((await post('name', { name: 'Snems' })).status).toBe(200);
+    expect((await post('register', { ...register, name: 'Olaf' }, {})).status).toBe(409);
+    server.pass(30 * DAY);
+    expect((await post('register', { ...register, name: 'Olaf' }, {})).status).toBe(200);
   });
 
   it('lets a rename and a session made under a clock set wrong go on once it is right', async () => {

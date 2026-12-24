@@ -35,11 +35,16 @@ describe('checkAccountName', () => {
 
   it('counts characters, not code units', () => {
     expect(problemOf('ab')).toBe('short');
-    expect(problemOf('𠀋𠀋')).toBe('short');
+    expect(problemOf('𠀋a')).toBe('short');
     expect(nameOf('𠀋'.repeat(20))).not.toBeNull();
     expect(problemOf('a'.repeat(21))).toBe('long');
     // Refused before it is normalized, which would leave three characters.
     expect(problemOf(`${' '.repeat(200)}Ann`)).toBe('long');
+  });
+
+  it('takes two characters when both are Chinese, kana or Korean syllables', () => {
+    for (const name of ['小明', '𠀋𠀋', 'リー', 'かな', '민수']) expect(nameOf(name)).toBe(name);
+    for (const name of ['明', '小1', '小a', 'Вы', 'ㅇㅇ', '〇']) expect(problemOf(name), name).toBe('short');
   });
 
   it('refuses characters that draw nothing, stack up or only look like letters', () => {
