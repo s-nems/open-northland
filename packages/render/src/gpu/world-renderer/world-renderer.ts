@@ -88,7 +88,6 @@ import { OCCLUDER_FADE_ALPHA } from '../sprite-pool/occlusion.js';
 import { StillSpriteMesh } from '../still-mesh/still-mesh.js';
 import { type GroundMeshing, type TerrainEdit, TerrainLayer } from '../terrain/index.js';
 import type { TerrainTextureSet } from '../terrain/textures.js';
-import { pageUploads } from '../textures/page-upload-budget.js';
 import { TextureCache } from '../textures/texture-cache.js';
 import { WeatherGround } from '../weather/ground-weather.js';
 import { WeatherSky } from '../weather/weather-sky.js';
@@ -149,7 +148,6 @@ export class WorldRenderer {
   private detailMode: DetailMode = 'full';
   /** The detail the last frame drew, which the next one's tier choice leans on. */
   private detail: ViewDetail = FULL_DETAIL;
-  private drawnBefore = false;
   private readonly weatherSky: WeatherSky;
   private readonly sceneLight = new SceneLight();
   /** This frame's night lights, refilled only while the scene light burns them. */
@@ -331,7 +329,6 @@ export class WorldRenderer {
   worldPicture(resolution: number): ICanvas {
     const covering = this.chrome.quads().filter((quad) => quad.visible);
     for (const child of covering) child.visible = false;
-    pageUploads.finish();
     this.sceneLight.shadeForPicture(true);
     try {
       return this.app.renderer.extract.canvas({
@@ -714,7 +711,6 @@ export class WorldRenderer {
   }
 
   update(frame: WorldFrame): void {
-    pageUploads.beginFrame();
     this.textureCache.beginFrame();
     this.prescaler.update(this.textureCache);
     const {
@@ -909,11 +905,7 @@ export class WorldRenderer {
       this.enhancements.environmentMotion,
       this.offscreen.drawResolution(),
     );
-    const draw = (): void => this.offscreen.render(this.sceneLight.composite());
-    // The first frame, all a capture or a boot shows, draws whole.
-    if (this.drawnBefore) pageUploads.whileDrawing(draw);
-    else draw();
-    this.drawnBefore = true;
+    this.offscreen.render(this.sceneLight.composite());
     this.groundWaves.suspend(true);
     // The insets draw the world by day, when its lamps are out.
     const byDay = this.portrait.shown || this.mapViews.shown;
