@@ -5,10 +5,11 @@ import type { Database } from '../db/database.js';
 import type { Match, Verdict } from '../ranked/matches.js';
 import { shownRating } from '../ranked/players.js';
 import type { Ranked } from '../ranked/ranked.js';
+import type { ReportFilter } from '../ranked/reports/match-reports.js';
 import { seasonState } from '../ranked/seasons.js';
 import { parseRankedSettings } from '../ranked/settings.js';
 import { changesMade } from './operator-log.js';
-import { columns, entryRow, matchRow, timeText } from './text.js';
+import { columns, entryRow, matchRow, reportRow, timeText } from './text.js';
 
 const DEFAULT_ROWS = 20;
 const WEEK_MS = 7 * 86_400_000;
@@ -20,6 +21,7 @@ export const OPTIONS = {
   at: { type: 'string' },
   replace: { type: 'boolean' },
   winner: { type: 'string' },
+  match: { type: 'string' },
   player: { type: 'string' },
   season: { type: 'string' },
   state: { type: 'string' },
@@ -170,6 +172,20 @@ export const COMMANDS: Readonly<Record<string, Command>> = {
     needsReason: true,
     change: (desk, call) => setChat(desk, call, false),
   },
+  'report list': {
+    usage: '[--match <match>] [--player <reported player>] [--limit <rows>]',
+    about: 'what players reported about each other, the latest first',
+    takes: [0, 0],
+    options: ['match', 'player', 'limit'],
+    read: (desk, { options }) => {
+      const player = text(options.player);
+      const filter = {
+        match: text(options.match),
+        player: player === null ? null : accountOf(desk, player).id,
+      };
+      return columns(desk.ranked.reports.list(filter, rowsOf(options)).map(reportRow));
+    },
+  },
   'player show': {
     usage: '<player>',
     about: 'an account, its standing and its latest matches; a player is a name or an account id',
@@ -287,6 +303,7 @@ function aboutMatch({ database, ranked }: Desk, match: Match): string[] {
         change === null ? '' : `place ${change.placeBefore ?? '-'} > ${change.placeAfter}`,
       ]),
     ),
+    ...reportsAbout(ranked, { match: match.id }),
     ...changesAbout(database, match.id),
   ];
 }
@@ -321,8 +338,14 @@ function aboutPlayer({ database, ranked }: Desk, { id, name, createdAt }: Accoun
     ]),
     '',
     ...columns(matches.list({ player: id }, DEFAULT_ROWS).map(matchRow)),
+    ...reportsAbout(ranked, { player: id }),
     ...changesAbout(database, id),
   ];
+}
+
+function reportsAbout(ranked: Ranked, filter: ReportFilter): string[] {
+  const reports = ranked.reports.list(filter, DEFAULT_ROWS);
+  return reports.length === 0 ? [] : ['', ...columns(reports.map(reportRow))];
 }
 
 function changesAbout(database: Database, subject: string): string[] {

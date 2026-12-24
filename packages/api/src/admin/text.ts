@@ -1,5 +1,6 @@
 import type { Match } from '../ranked/matches.js';
 import { shownRating } from '../ranked/players.js';
+import type { MatchReport } from '../ranked/reports/match-reports.js';
 import type { OperatorEntry } from './operator-log.js';
 
 /** `2030-01-31 18:00Z`, or a dash. */
@@ -38,4 +39,17 @@ export function matchRow(match: Match): string[] {
 
 export function entryRow({ at, operator, action, subject, detail, reason }: OperatorEntry): string[] {
   return [timeText(at), operator, action, subject, detail, reason];
+}
+
+/** What no terminal should be handed from a stranger: control and invisible characters. */
+const UNPRINTABLE = /[\p{C}\p{Zl}\p{Zp}]/gu;
+
+/** The note in quotes with its line breaks escaped: a player wrote it, and it must not pass for a row. */
+export function reportRow({ match, at, byName, player, playerName, reason, note }: MatchReport): string[] {
+  const reported = `${playerName ?? '(deleted)'} (${player})`;
+  const quoted = JSON.stringify(note).replace(
+    UNPRINTABLE,
+    (char) => `\\u{${char.codePointAt(0)?.toString(16)}}`,
+  );
+  return [timeText(at), match, reason, reported, `by ${byName ?? '(deleted)'}`, note === '' ? '' : quoted];
 }

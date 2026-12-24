@@ -111,8 +111,12 @@ export class JsonRoutes {
     this.log = options.log ?? (() => undefined);
   }
 
+  /** Whether the path is below a prefix, or a route's own among paths that are somebody else's. */
   owns(path: string): boolean {
-    return this.options.prefixes.some((prefix) => path.startsWith(prefix));
+    const { prefixes, routes } = this.options;
+    return (
+      prefixes.some((prefix) => path.startsWith(prefix)) || routes.some((route) => route.path.test(path))
+    );
   }
 
   async serve(request: IncomingMessage, response: ServerResponse): Promise<void> {

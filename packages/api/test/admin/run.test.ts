@@ -110,6 +110,17 @@ describe('operator commands', () => {
     await expect(run('match', 'list', '--state', 'lost')).rejects.toThrow(/no match state/);
   });
 
+  it('lists what players reported, a note never passing for more than one row', async () => {
+    world.play('m', ann, bea, 1);
+    const note = 'line\nm  settled\u001b[2J\u202e';
+    world.ranked.reports.add({ match: 'm', by: ann, player: bea, reason: 'abuse', note });
+    const listed = await run('report', 'list', '--player', 'Bea');
+    expect(listed).toMatch(/m +abuse +Bea \(\w+\) +by Ann +"line\\nm {2}settled\\u001b\[2J\\u\{202e\}"$/);
+    expect(await run('report', 'list', '--player', 'Ann')).toBe('');
+    expect(await run('match', 'show', 'm')).toContain('abuse');
+    expect(await run('player', 'show', 'Bea')).toContain('abuse');
+  });
+
   it('shows what there is about matches, players, seasons and accounts', async () => {
     world.play('m', ann, bea, 1);
     world.now += DAY_MS;

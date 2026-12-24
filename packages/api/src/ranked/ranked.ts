@@ -5,6 +5,7 @@ import { Ladder } from './ladder.js';
 import { Matches } from './matches.js';
 import { RankedPlayers } from './players.js';
 import { rankedReads } from './reads.js';
+import { MatchReports } from './reports/match-reports.js';
 import { type Season, Seasons } from './seasons.js';
 
 export const RANKED_PREFIX = '/v1/ranked/';
@@ -29,6 +30,7 @@ export class Ranked {
   readonly matches: Matches;
   readonly players: RankedPlayers;
   readonly ladder: Ladder;
+  readonly reports: MatchReports;
   readonly reads: readonly PublicRead[];
 
   constructor({ database, settings, now = Date.now }: RankedOptions) {
@@ -38,6 +40,7 @@ export class Ranked {
     this.matches = new Matches(database, this.seasons, now);
     this.players = new RankedPlayers(database, this.seasons, now);
     this.ladder = new Ladder(database);
+    this.reports = new MatchReports(database, now);
     this.reads = rankedReads(this);
   }
 
