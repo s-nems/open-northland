@@ -1,5 +1,12 @@
 import { compareLabels } from '@open-northland/i18n';
-import { type OnlinePlayer, type PlayerFlag, type RoomSummary, withFlag } from '@open-northland/net-protocol';
+import {
+  type HallChatLine,
+  type OnlinePlayer,
+  type PlayerFlag,
+  type RemoteRoom,
+  type RoomSummary,
+  withFlag,
+} from '@open-northland/net-protocol';
 
 const MS_PER_SECOND = 1000;
 const SECONDS_PER_MINUTE = 60;
@@ -9,20 +16,41 @@ const MS_PER_MINUTE = MS_PER_SECOND * SECONDS_PER_MINUTE;
 const MS_PER_HOUR = MS_PER_MINUTE * MINUTES_PER_HOUR;
 const MS_PER_DAY = MS_PER_HOUR * HOURS_PER_DAY;
 
-/** The rooms a player can still join, and those whose game runs, each by the name it shows; the id
- *  only breaks a tie between alike names. An ended room, or one nobody is connected to, is left out. */
-export function hallRooms(rooms: readonly RoomSummary[]): {
-  readonly open: readonly RoomSummary[];
-  readonly running: readonly RoomSummary[];
+export interface HallRoom {
+  readonly room: RoomSummary;
+  /** The official relay the room is on, null for one of this relay. */
+  readonly on: Pick<RemoteRoom, 'relay' | 'url'> | null;
+}
+
+/** The rooms a player can still join, and those whose game runs: the ranked ones of every official relay
+ *  first, then by the name they show; the id only breaks a tie between alike names. An ended room, or one
+ *  nobody is connected to, is left out. */
+export function hallRooms(
+  rooms: readonly RoomSummary[],
+  remote: readonly RemoteRoom[] = [],
+): {
+  readonly open: readonly HallRoom[];
+  readonly running: readonly HallRoom[];
 } {
   const compare = compareLabels();
-  const sorted = rooms
-    .filter((room) => room.members.length > 0)
-    .sort((a, b) => compare(a.name, b.name) || a.id.localeCompare(b.id));
+  const rank = ({ room }: HallRoom): number => (room.ranked === undefined ? 1 : 0);
+  const sorted = [
+    ...rooms.map((room): HallRoom => ({ room, on: null })),
+    ...remote.map(({ room, relay, url }): HallRoom => ({ room, on: { relay, url } })),
+  ]
+    .filter(({ room }) => room.members.length > 0)
+    .sort(
+      (a, b) => rank(a) - rank(b) || compare(a.room.name, b.room.name) || a.room.id.localeCompare(b.room.id),
+    );
   return {
-    open: sorted.filter((room) => room.state === 'lobby'),
-    running: sorted.filter((room) => room.state === 'running'),
+    open: sorted.filter(({ room }) => room.state === 'lobby'),
+    running: sorted.filter(({ room }) => room.state === 'running'),
   };
+}
+
+/** Whether `nick` on this relay said the line: a name on another one may be anybody's. */
+export function isOwnLine(line: Pick<HallChatLine, 'from' | 'relay'>, nick: string): boolean {
+  return line.relay === undefined && line.from === nick;
 }
 
 /** Where an online player is, as the players list words it. */

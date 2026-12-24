@@ -1,7 +1,7 @@
 import { localizedMapText } from '@open-northland/content/map/strings';
 import { readVerifiedMapDocuments, type VerifiedMapDocuments } from '@open-northland/content/transfer/index';
 import type { MapText } from '@open-northland/data';
-import { currentLocale, sceneCopy } from '@open-northland/i18n';
+import { currentLocale, messages, sceneCopy } from '@open-northland/i18n';
 import type { SessionWorld } from '@open-northland/lockstep';
 import { type MetaDocument, mapVersion } from '@open-northland/map-format';
 import {
@@ -11,6 +11,7 @@ import {
   type RoomMapVersion,
   type RoomView,
   type ServerMessage,
+  UNDRAWN_MAP_ID,
 } from '@open-northland/net-protocol';
 
 export { relayAddress } from '../../../net/address.js';
@@ -51,6 +52,7 @@ export function worldTitle(
   fetched: VerifiedMapDocuments | null = null,
 ): string {
   if (world.kind === 'scene') return sceneCopy(world.sceneId)?.title ?? world.sceneId;
+  if (world.mapId === UNDRAWN_MAP_ID) return messages().networkRanked.randomMap;
   const own = fetched?.mapId === world.mapId ? readVerifiedMapDocuments(fetched).meta?.title : undefined;
   return localizedMapText(mapNames.get(world.mapId) ?? own, currentLocale()) ?? nameFromMapId(world.mapId);
 }

@@ -10,9 +10,22 @@ import {
 } from '@open-northland/net-protocol';
 import { quietPasswordField, quietTextField } from '@open-northland/ui/parts/text-field';
 import { node } from '../../dom.js';
+import { formatPoints } from '../../ranked/format.js';
 import { nickWithFlag } from '../flags/catalog.js';
 import { button } from '../parts.js';
-import { formatAgo, formatChatStamp, formatPlayed, hallRooms, type OnlineRow, onlineRows } from './model.js';
+import type { RelayPing } from '../server/ping.js';
+import { regionName } from '../server/regions.js';
+import { relayPings } from '../server/relay-pings.js';
+import {
+  formatAgo,
+  formatChatStamp,
+  formatPlayed,
+  type HallRoom,
+  hallRooms,
+  isOwnLine,
+  type OnlineRow,
+  onlineRows,
+} from './model.js';
 
 /** Chat lines kept on screen; the relay replays at most as many. */
 const CHAT_LOG_LINES = 200;
@@ -26,14 +39,15 @@ const LOCK_GLYPH =
 
 export type HallClient = Pick<
   RelayClientView,
-  'nick' | 'rooms' | 'online' | 'recent' | 'hallChat' | 'sayInHall'
+  'nick' | 'rooms' | 'remoteRooms' | 'officialRelay' | 'online' | 'recent' | 'hallChat' | 'sayInHall'
 >;
 
 export interface HallDeps {
   /** The connected client, null while there is none. */
   readonly client: () => HallClient | null;
   readonly worldTitle: (world: SessionWorld) => string;
-  readonly join: (roomId: string, password?: string) => void;
+  readonly join: (row: HallRoom, password?: string) => void;
+  readonly ping: RelayPing;
 }
 
 /**
@@ -42,6 +56,10 @@ export interface HallDeps {
  */
 export function networkHall(deps: HallDeps) {
   const copy = messages().network;
+  const ranked = messages().networkRanked;
+  const pings = relayPings(deps.ping, () => repaintRooms());
+  /** Whose list is shown. The next relay's client has none until its first `rooms` message. */
+  let listed: HallClient | null = null;
   let enabled = false;
   const joins: HTMLButtonElement[] = [];
   /** Running rooms' clocks, extrapolated from the summary since it arrived. */
@@ -89,7 +107,9 @@ export function networkHall(deps: HallDeps) {
 
   const chat = node('section', 'network-hall__card network-hall__chat');
   const chatHead = node('header', 'network-hall__chat-head');
-  chatHead.append(node('h2', '', copy.hallChat), node('p', 'network-menu__muted', copy.hallChatHint));
+  const chatTitle = node('h2', '', copy.hallChat);
+  const chatHint = node('p', 'network-menu__muted', copy.hallChatHint);
+  chatHead.append(chatTitle, chatHint);
   const log = node('div', 'network-hall__chat-log');
   log.setAttribute('role', 'log');
   log.setAttribute('aria-label', copy.hallChat);
@@ -118,17 +138,25 @@ export function networkHall(deps: HallDeps) {
 
   const tag = bcp47Tag();
   const chatRow = (line: HallChatLine, now: number, nick: string): HTMLElement => {
-    const row = node('p', line.from === nick ? 'is-own' : '');
-    if (line.from !== nick && mentions(line.text, nick)) row.classList.add('is-mention');
+    const own = isOwnLine(line, nick);
+    const row = node('p', own ? 'is-own' : '');
+    if (!own && mentions(line.text, nick)) row.classList.add('is-mention');
     const time = node('time', 'network-hall__chat-time', formatChatStamp(line.at, now, tag));
     time.setAttribute('datetime', new Date(line.at).toISOString());
-    row.append(time, nickWithFlag('strong', '', line.from, line.flag), node('span', '', line.text));
+    row.append(time, nickWithFlag('strong', '', line.from, line.flag));
+    if (line.relay !== undefined) {
+      const region = regionName(line.relay);
+      const from = node('small', 'network-hall__region', region);
+      from.title = formatMessage(ranked.chat.saidOn, { region });
+      row.append(from);
+    }
+    row.append(node('span', '', line.text));
     return row;
   };
 
-  const join = (roomId: string, password?: string): void => {
-    joining = roomId;
-    deps.join(roomId, password);
+  const join = (target: HallRoom, password?: string): void => {
+    joining = target.room.id;
+    deps.join(target, password);
   };
   const closePassword = (focus: HTMLElement | null): void => {
     const closing = asking;
@@ -138,7 +166,8 @@ export function networkHall(deps: HallDeps) {
     closing.join?.setAttribute('aria-expanded', 'false');
     focus?.focus();
   };
-  const askPassword = (roomId: string): PasswordAsk => {
+  const askPassword = (target: HallRoom): PasswordAsk => {
+    const roomId = target.room.id;
     const form = node('form', 'network-hall__password');
     const input = quietPasswordField(node('input'));
     input.maxLength = MAX_ROOM_PASSWORD_LENGTH;
@@ -151,13 +180,13 @@ export function networkHall(deps: HallDeps) {
     refusal.setAttribute('role', 'status');
     refusal.hidden = true;
     form.append(input, confirm, refusal);
-    const ask: PasswordAsk = { roomId, form, input, confirm, refusal, join: null };
+    const ask: PasswordAsk = { roomId, form, input, confirm, refusal, target, join: null };
     form.addEventListener('submit', (event) => {
       event.preventDefault();
       const password = input.value.trim();
       if (!enabled) return;
       if (password === '') input.focus();
-      else join(roomId, password);
+      else join(ask.target, password);
     });
     input.addEventListener('keydown', (event) => {
       if (event.isComposing) {
@@ -177,22 +206,39 @@ export function networkHall(deps: HallDeps) {
     return ask;
   };
 
-  const roomRow = (room: RoomSummary): HTMLElement => {
-    const row = node('div', 'network-menu__room-row network-hall__room');
-    const main = node('div', 'network-hall__room-main');
-    const meta = node(
-      'p',
-      'network-hall__room-meta',
-      `${deps.worldTitle(room.world)} · ${formatMessage(copy.roomCapacity, {
-        members: formatMessage(pluralForm(room.members.length, copy.members, tag), {
-          count: room.members.length,
-        }),
-        seats: room.seats,
-      })}`,
-    );
+  /** What an ordinary room plays and who is in it. */
+  const ordinaryFacts = (room: RoomSummary): readonly HTMLElement[] => {
+    const members = formatMessage(pluralForm(room.members.length, copy.members, tag), {
+      count: room.members.length,
+    });
+    const capacity = formatMessage(copy.roomCapacity, { members, seats: room.seats });
     const nicks = node('ul', 'network-hall__nicks');
     nicks.append(...room.members.map((nick) => node('li', '', nick)));
-    const name = node('strong', 'network-hall__room-name', room.name);
+    return [node('p', 'network-hall__room-meta', `${deps.worldTitle(room.world)} · ${capacity}`), nicks];
+  };
+  /** Whom a ranked room is against, on which map, and where it would be played. */
+  const rankedFacts = ({ room, on }: HallRoom, rating: number): readonly HTMLElement[] => {
+    const meta = node('p', 'network-hall__room-meta');
+    const [creator, ...others] = room.members;
+    meta.append(node('bdi', 'network-hall__creator', creator));
+    const points = formatMessage(ranked.points, { points: formatPoints(rating) });
+    meta.append(` · ${points}`);
+    for (const nick of others) meta.append(' · ', node('bdi', '', nick));
+    meta.append(` · ${deps.worldTitle(room.world)}`);
+    if (on === null) return [meta];
+    const where = formatMessage(ranked.playsOn, { region: regionName(on.relay) });
+    const ms = pings.of(on.url);
+    const ping = ms === null ? '' : ` · ${formatMessage(copy.pingMs, { ms })}`;
+    return [meta, node('p', 'network-hall__room-meta', `${where}${ping}`)];
+  };
+
+  const roomRow = (entry: HallRoom): HTMLElement => {
+    const { room } = entry;
+    const row = node('div', 'network-menu__room-row network-hall__room');
+    const main = node('div', 'network-hall__room-main');
+    const name = node('strong', 'network-hall__room-name');
+    if (room.ranked !== undefined) name.append(node('span', 'network-badge', ranked.badge));
+    name.append(node('bdi', '', room.name));
     if (room.locked) {
       const lock = node('span', 'network-hall__lock');
       lock.innerHTML = LOCK_GLYPH;
@@ -201,18 +247,21 @@ export function networkHall(deps: HallDeps) {
       lock.title = copy.lockedRoom;
       name.append(lock);
     }
-    main.append(name, meta, nicks);
+    main.append(name, ...(room.ranked ? rankedFacts(entry, room.ranked.rating) : ordinaryFacts(room)));
     row.append(main);
-    if (room.state === 'lobby') {
+    // A ranked room has no place to watch from, so a full one is not to be joined.
+    if (room.state === 'lobby' && room.ranked !== undefined && room.members.length >= room.seats) {
+      row.append(node('span', 'network-hall__badge', ranked.full));
+    } else if (room.state === 'lobby') {
       const press = button(copy.join, () => {
         if (!enabled) return;
         if (!room.locked) {
-          join(room.id);
+          join(entry);
           return;
         }
         if (asking?.roomId !== room.id) {
           closePassword(null);
-          asking = askPassword(room.id);
+          asking = askPassword(entry);
           asking.join = press;
           press.setAttribute('aria-expanded', 'true');
           row.append(asking.form);
@@ -224,6 +273,7 @@ export function networkHall(deps: HallDeps) {
       row.append(press);
       if (room.locked) press.setAttribute('aria-expanded', String(asking?.roomId === room.id));
       if (asking?.roomId === room.id) {
+        asking.target = entry;
         asking.join = press;
         row.append(asking.form);
       }
@@ -295,46 +345,65 @@ export function networkHall(deps: HallDeps) {
     if (client.recent.length === 0) recentList.append(node('li', 'network-hall__none', copy.noRecentPlayers));
   };
 
+  /** The names or pings of the list changed. */
+  function repaintRooms(): void {
+    if (listed !== null && deps.client() === listed) showRooms();
+  }
+
+  /** The relay sent its rooms. */
+  function showRooms(): void {
+    const client = deps.client();
+    if (client === null) return;
+    listed = client;
+    const { open, running } = hallRooms(client.rooms, client.remoteRooms);
+    pings.measure(open.flatMap(({ on }) => (on === null ? [] : [on.url])));
+    if (client.rooms !== roomsShown) {
+      roomsShown = client.rooms;
+      roomsAt = performance.now();
+    }
+    clocks = [];
+    joins.length = 0;
+    openCount.textContent = String(open.length);
+    runningCount.textContent = String(running.length);
+    // Detaching the field drops its focus and caret, which the new row then gets back.
+    const field = asking?.input;
+    const typing =
+      field !== undefined && document.activeElement === field
+        ? { start: field.selectionStart, end: field.selectionEnd }
+        : null;
+    if (asking !== null && !open.some(({ room }) => room.id === asking?.roomId))
+      closePassword(typing === null ? null : rooms);
+    openList.replaceChildren(...open.map(roomRow));
+    if (typing !== null && asking !== null) {
+      asking.input.focus();
+      asking.input.setSelectionRange(typing.start, typing.end);
+    }
+    if (open.length === 0) {
+      const empty = node('div', 'network-menu__empty');
+      empty.append(node('h3', '', copy.emptyTitle), node('p', '', copy.empty));
+      openList.append(empty);
+    }
+    runningList.replaceChildren(...running.map(roomRow));
+    if (running.length === 0) runningList.append(node('p', 'network-hall__none', copy.noRunningGames));
+    // Whereabouts name rooms, so they follow the list.
+    showPresence();
+  }
+
   return {
     rooms,
     players,
     chat,
-    /** The room list changed, or the names its maps show. */
-    showRooms(): void {
-      const client = deps.client();
-      if (client === null) return;
-      const { open, running } = hallRooms(client.rooms);
-      if (client.rooms !== roomsShown) {
-        roomsShown = client.rooms;
-        roomsAt = performance.now();
-      }
-      clocks = [];
-      joins.length = 0;
-      openCount.textContent = String(open.length);
-      runningCount.textContent = String(running.length);
-      // Detaching the field drops its focus and caret, which the new row then gets back.
-      const field = asking?.input;
-      const typing =
-        field !== undefined && document.activeElement === field
-          ? { start: field.selectionStart, end: field.selectionEnd }
-          : null;
-      if (asking !== null && !open.some((room) => room.id === asking?.roomId))
-        closePassword(typing === null ? null : rooms);
-      openList.replaceChildren(...open.map(roomRow));
-      if (typing !== null && asking !== null) {
-        asking.input.focus();
-        asking.input.setSelectionRange(typing.start, typing.end);
-      }
-      if (open.length === 0) {
-        const empty = node('div', 'network-menu__empty');
-        empty.append(node('h3', '', copy.emptyTitle), node('p', '', copy.empty));
-        openList.append(empty);
-      }
-      runningList.replaceChildren(...running.map(roomRow));
-      if (running.length === 0) runningList.append(node('p', 'network-hall__none', copy.noRunningGames));
-      // Whereabouts name rooms, so they follow the list.
-      showPresence();
+    /** The relay said who it is: the official ones share one chat. */
+    showRelay(): void {
+      const shared = deps.client()?.officialRelay != null;
+      chatTitle.textContent = shared ? ranked.chat.title : copy.hallChat;
+      chatHint.textContent = shared ? ranked.chat.hint : copy.hallChatHint;
+      input.placeholder = shared ? ranked.chat.placeholder : copy.hallChatPlaceholder;
+      input.setAttribute('aria-label', input.placeholder);
+      log.setAttribute('aria-label', chatTitle.textContent);
     },
+    showRooms,
+    repaintRooms,
     showPresence,
     /** The relay's whole chat, as it replays it to a player arriving outside a room. */
     showChat(): void {
@@ -352,7 +421,7 @@ export function networkHall(deps: HallDeps) {
       const nick = deps.client()?.nick ?? '';
       log.append(chatRow(line, Date.now(), nick));
       while (log.childElementCount > CHAT_LOG_LINES) log.firstElementChild?.remove();
-      if (atEnd || line.from === nick) log.scrollTop = log.scrollHeight;
+      if (atEnd || isOwnLine(line, nick)) log.scrollTop = log.scrollHeight;
     },
     enable(on: boolean): void {
       enabled = on;
@@ -385,6 +454,7 @@ export function networkHall(deps: HallDeps) {
     },
     dispose(): void {
       clearInterval(timer);
+      pings.dispose();
     },
   };
 }
@@ -395,6 +465,8 @@ interface PasswordAsk {
   readonly input: HTMLInputElement;
   readonly confirm: HTMLButtonElement;
   readonly refusal: HTMLElement;
+  /** The room as last listed: after a move to its own relay it is one of the relay's. */
+  target: HallRoom;
   /** The room row's Join button, replaced with the row on every repaint. */
   join: HTMLButtonElement | null;
 }

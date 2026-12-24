@@ -23,4 +23,9 @@ describe('routeFor', () => {
     expect(idFor('?icons&map=alpha')).toBe('icons');
     expect(idFor('?editor=alpha&map=beta')).toBe('editor');
   });
+
+  it("opens a relay as the menu's server where the address names a menu screen", () => {
+    expect(idFor('?relay=ws://relay.test&room=new')).toBe('relay');
+    expect(idFor('?menu=multiplayer&relay=ws://relay.test')).toBe('menu');
+  });
 });

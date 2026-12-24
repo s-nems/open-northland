@@ -42,16 +42,23 @@ export interface PreparedRoomGame {
   settings(name: string, rules: SessionRules): RoomSettings;
 }
 
-export async function prepareRoomGame(game: RoomGame, params: URLSearchParams): Promise<PreparedRoomGame> {
+/** `verified` are the map's files where the caller has them checked already; they load again without. */
+export async function prepareRoomGame(
+  game: RoomGame,
+  params: URLSearchParams,
+  verified: VerifiedMapDocuments | null = null,
+): Promise<PreparedRoomGame> {
   const save = game.kind === 'save' ? await readNetworkSave(game.save) : null;
   const mapId = game.kind === 'map' ? game.mapId : save?.header.mapId;
   if (!mapId) throw new Error('Missing map');
   const source = await findMapSource(mapId);
   const playable = source !== null && !source.stale ? source : null;
-  const local = await loadVerifiedMapDocuments(mapId, playable?.fetch).catch((error: unknown) => {
-    // A file cut short or overwritten is no JSON, and the parser's own words help no player.
-    throw error instanceof SyntaxError ? new Error(messages().refusedMap.reasons.damaged) : error;
-  });
+  const local =
+    verified ??
+    (await loadVerifiedMapDocuments(mapId, playable?.fetch).catch((error: unknown) => {
+      // A file cut short or overwritten is no JSON, and the parser's own words help no player.
+      throw error instanceof SyntaxError ? new Error(messages().refusedMap.reasons.damaged) : error;
+    }));
   const cached = local === null ? await loadPersistedMap(mapId) : null;
   const handle = local ?? cached?.handle ?? null;
   if (handle === null) throw new Error('Missing map');

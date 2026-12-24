@@ -3,6 +3,7 @@ export const itNetworkRanked = {
   randomMap: 'Mappa casuale',
   points: '{points} pt',
   full: 'Completa',
+  playsOn: 'Si gioca sul server: {region}',
   status: {
     closed: 'Le partite classificate ora sono chiuse.',
     unreachable:
@@ -22,8 +23,6 @@ export const itNetworkRanked = {
     ranked: 'Classificata',
     defaultName: 'Partita classificata',
     map: 'Mappa',
-    random: 'Casuale',
-    picked: 'Scelta',
     vetoHint: {
       one: 'Ognuno scarta al massimo {count} mappa, poi se ne estrae una tra le altre.',
       few: 'Ognuno scarta al massimo {count} mappe, poi se ne estrae una tra le altre.',
@@ -38,6 +37,7 @@ export const itNetworkRanked = {
   entering: {
     account: "Verifica dell'account…",
     switching: 'Connessione al server: {region}…',
+    unreachable: 'Il server {region} non risponde. Resti su quello di prima.',
     banned: 'Questo account è escluso dalle partite classificate. Quelle già giocate contano ancora.',
     matchRunning:
       "La tua partita è ancora in corso (server: {region}). Finiscila prima di iniziarne un'altra.",
@@ -74,6 +74,7 @@ export const itNetworkRanked = {
     noMapSelf: "Non hai questa mappa. Aggiorna il gioco o giocate su un'altra.",
     noMapOther: '{nick} non ha questa mappa.',
     setback: 'La partita non è iniziata: {reason}.',
+    mapLeftPool: 'La mappa scelta non è più tra quelle disponibili, quindi sarà estratta.',
     preparing: 'Preparazione della partita…',
   },
   vetoes: {
@@ -110,6 +111,12 @@ export const itNetworkRanked = {
     wants: '{nick} vuole la rivincita.',
     asked: 'In attesa della risposta di {nick}.',
     gone: '{nick} esce dalla stanza.',
+    leaveTitle: 'Uscire dalla partita classificata?',
+    leaveLoses: 'Così perdi la partita.',
+    leaveEarly:
+      "La partita è appena iniziata, quindi finisce senza risultato. Il profilo conta l'uscita anticipata.",
+    leave: 'Esci dalla partita',
+    stay: 'Resta',
   },
   reloaded: 'Ricaricando la pagina sei uscito dalla stanza. Puoi rientrare.',
   chat: {

@@ -56,10 +56,11 @@ const ROUTES: readonly Route[] = [
     matches: (params) => params.has('sounds'),
     load: () => import('./entries/sound/index.js').then((m) => m.renderSoundGallery),
   },
-  // Before `map`: a relayed game's creator names the map in the same search.
+  // Before `map`: a relayed game's creator names the map in the same search. A menu address naming a relay
+  // is the multiplayer screen's, which offers that server.
   {
     id: 'relay',
-    matches: (params) => params.has('relay'),
+    matches: (params) => params.has('relay') && !params.has('menu'),
     load: () => import('./entries/relay.js').then((m) => m.renderRelayGame),
   },
   // Before `map`, so an editor URL that also carries `map` stays in the editor.

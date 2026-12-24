@@ -1,6 +1,6 @@
 import type { RoomState, RoomSummary } from '@open-northland/net-protocol';
 import { describe, expect, it } from 'vitest';
-import { hallRooms } from '../../../../../src/entries/main-menu/network/hall/model.js';
+import { hallRooms, isOwnLine } from '../../../../../src/entries/main-menu/network/hall/model.js';
 
 function room(id: string, name: string, state: RoomState = 'lobby'): RoomSummary {
   return {
@@ -22,7 +22,25 @@ describe('server hall', () => {
       room('b', 'Game', 'running'),
       { ...room('d', 'Abandoned', 'running'), members: [] },
     ]);
-    expect(open.map((entry) => entry.id)).toEqual(['a']);
-    expect(running.map((entry) => entry.id)).toEqual(['b']);
+    expect(open.map((entry) => entry.room.id)).toEqual(['a']);
+    expect(running.map((entry) => entry.room.id)).toEqual(['b']);
+  });
+
+  it('lists the ranked rooms of every relay first, each with the relay it is on', () => {
+    const ranked = { choice: { kind: 'random' }, mapId: null, rating: 1500, account: 'a' } as const;
+    const { open } = hallRooms(
+      [room('a', 'Alpha'), { ...room('b', 'Zulu'), ranked }],
+      [{ relay: 'na', url: 'wss://na.test', room: { ...room('c', 'Mike'), ranked } }],
+    );
+    expect(open.map(({ room: { id }, on }) => [id, on?.relay ?? null])).toEqual([
+      ['c', 'na'],
+      ['b', null],
+      ['a', null],
+    ]);
+  });
+
+  it("takes a line for the player's own only when it was said on this relay", () => {
+    expect(isOwnLine({ from: 'Ania' }, 'Ania')).toBe(true);
+    expect(isOwnLine({ from: 'Ania', relay: 'na' }, 'Ania')).toBe(false);
   });
 });

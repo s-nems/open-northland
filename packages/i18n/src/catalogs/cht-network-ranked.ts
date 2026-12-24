@@ -3,6 +3,7 @@ export const chtNetworkRanked = {
   randomMap: '隨機地圖',
   points: '{points} 分',
   full: '已滿',
+  playsOn: '比賽伺服器：{region}',
   status: {
     closed: '排名賽目前關閉。',
     unreachable: '帳號伺服器沒有回應。恢復後即可繼續排名賽。',
@@ -21,8 +22,6 @@ export const chtNetworkRanked = {
     ranked: '排名賽',
     defaultName: '排名賽',
     map: '地圖',
-    random: '隨機',
-    picked: '指定',
     vetoHint: {
       one: '雙方各可禁用最多 {count} 張地圖，再從其餘地圖中抽選一張。',
       few: '雙方各可禁用最多 {count} 張地圖，再從其餘地圖中抽選一張。',
@@ -37,6 +36,7 @@ export const chtNetworkRanked = {
   entering: {
     account: '正在檢查帳號…',
     switching: '正在連線到伺服器：{region}…',
+    unreachable: '伺服器 {region} 沒有回應。你已回到原來的伺服器。',
     banned: '此帳號已被禁止參加排名賽。已完成的比賽仍然有效。',
     matchRunning: '你的比賽仍在進行（伺服器：{region}）。請先完成它。',
     backToMatch: '返回比賽',
@@ -72,6 +72,7 @@ export const chtNetworkRanked = {
     noMapSelf: '你沒有這張地圖。請更新遊戲或換一張地圖。',
     noMapOther: '{nick} 沒有這張地圖。',
     setback: '比賽未能開始：{reason}。',
+    mapLeftPool: '所選地圖已不在圖池中，將改為抽選地圖。',
     preparing: '正在準備比賽…',
   },
   vetoes: {
@@ -108,6 +109,11 @@ export const chtNetworkRanked = {
     wants: '{nick} 想再戰一場。',
     asked: '正在等待 {nick} 的答覆。',
     gone: '{nick} 已離開房間。',
+    leaveTitle: '離開排名賽？',
+    leaveLoses: '這將算作失敗。',
+    leaveEarly: '比賽剛剛開始，因此將無結果結束。個人資料會記錄這次提前離開。',
+    leave: '離開比賽',
+    stay: '留下',
   },
   reloaded: '重新整理頁面後你已離開房間。可以重新加入。',
   chat: {

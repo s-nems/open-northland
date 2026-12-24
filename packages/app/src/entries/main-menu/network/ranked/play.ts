@@ -1,0 +1,139 @@
+import type { PlayerAccount } from '@open-northland/client-shell/api/account';
+import type { RankedApi } from '@open-northland/client-shell/api/ranked';
+import type { RankedConfigAnswer, RankedStanding } from '@open-northland/data';
+import type { RelayClientView } from '@open-northland/net-client';
+
+/** How often the accounts server is asked again while it is out of reach or ranked games are closed. */
+const ASK_AGAIN_MS = 15_000;
+
+/** Whether this player can play ranked games here now, and what keeps them from it. */
+export type RankedStatus = 'open' | 'asking' | 'closed' | 'unreachable' | 'notHere';
+
+export interface OwnRanking {
+  readonly account: string;
+  readonly name: string;
+  /** Null before the first settled match of the season. */
+  readonly standing: RankedStanding | null;
+}
+
+type Relay = Pick<RelayClientView, 'offersRanked' | 'officialRelay'>;
+
+/** The accounts server's word as this page last heard it: `asking` before the first answer, `silent` when
+ *  none came. */
+type Heard =
+  | { readonly kind: 'asking' }
+  | { readonly kind: 'silent' }
+  | { readonly kind: 'told'; readonly open: boolean };
+
+/** The relay and the player both need the accounts server, so either of them out of its reach stops ranked
+ *  games. A relay the operator does not list never has them. */
+export function rankedStatus(relay: Relay | null, heard: Heard): RankedStatus {
+  if (relay === null) return 'asking';
+  if (relay.officialRelay === null) return 'notHere';
+  if (heard.kind === 'silent') return 'unreachable';
+  if (heard.kind === 'told' && !heard.open) return 'closed';
+  if (relay.offersRanked) return 'open';
+  return heard.kind === 'asking' ? 'asking' : 'unreachable';
+}
+
+export interface RankedPlayDeps {
+  readonly api: Pick<RankedApi, 'config' | 'profile'>;
+  readonly account: Pick<PlayerAccount, 'name' | 'signedIn' | 'subscribe'>;
+  readonly relay: () => Relay | null;
+  /** The status, the settings or the player's own standing moved. */
+  readonly onChanged: () => void;
+}
+
+/** What the multiplayer screen knows of ranked play beside the relay's word: the season, its maps and
+ *  nations, and where the player stands. Asked for as the hall shows. */
+export function rankedPlay({ api, account, relay, onChanged }: RankedPlayDeps) {
+  let heard: Heard = { kind: 'asking' };
+  let config: RankedConfigAnswer | null = null;
+  let own: OwnRanking | null | undefined;
+  let turn = 0;
+  let shown = false;
+  let offered: boolean | null = null;
+  const status = (): RankedStatus => rankedStatus(relay(), heard);
+
+  async function askConfig(mine: number): Promise<void> {
+    const asked = await api.config();
+    if (mine !== turn) return;
+    if (asked.ok) {
+      config = asked.value;
+      heard = { kind: 'told', open: asked.value.open };
+    } else if (asked.error.error === 'unreachable' || asked.error.error === 'internal')
+      heard = { kind: 'silent' };
+    // Told to ask less often, the page goes on with what it knew.
+    onChanged();
+  }
+  async function askOwn(mine: number): Promise<void> {
+    // A player who never had an account here costs the server no question.
+    const known = account.name === null ? null : await account.signedIn();
+    if (mine !== turn) return;
+    if (known !== null && !known.ok) return;
+    const player = known?.value ?? null;
+    if (player === null) {
+      own = null;
+      onChanged();
+      return;
+    }
+    const asked = await api.profile(player.id, {});
+    if (mine !== turn || !asked.ok) return;
+    own = { account: player.id, name: player.name, standing: asked.value.standing };
+    onChanged();
+  }
+  /** The peace on `mapId`, which may have a length of its own. */
+  function peaceMinutes(mapId: string | null): number | undefined {
+    const settings = config?.settings;
+    return settings?.pool.find(({ map }) => map === mapId)?.peaceMinutes ?? settings?.peaceMinutes;
+  }
+  function ask(): void {
+    const mine = ++turn;
+    void askConfig(mine);
+    void askOwn(mine);
+  }
+  const timer = setInterval(() => {
+    if (shown && status() !== 'open' && status() !== 'notHere') ask();
+  }, ASK_AGAIN_MS);
+  const unsubscribe = account.subscribe(() => {
+    if (shown) ask();
+  });
+  return {
+    status,
+    get config(): RankedConfigAnswer | null {
+      return config;
+    },
+    /** Null for a player who is not signed in, undefined while that is not known. */
+    get own(): OwnRanking | null | undefined {
+      return own;
+    },
+    peaceMinutes,
+    /** Learns the season's settings for a room entered past the hall. */
+    learn(): void {
+      if (config === null) void askConfig(turn);
+    },
+    /** The hall is on the screen, with the points as they are after whatever was played, or it is not. */
+    show(on: boolean): void {
+      if (on && !shown) {
+        shown = true;
+        ask();
+      }
+      shown = on;
+    },
+    /** The relay said again whether it takes ranked rooms. */
+    relayChanged(): void {
+      const offers = relay()?.offersRanked ?? null;
+      if (offers === offered) return;
+      offered = offers;
+      if (shown) ask();
+      onChanged();
+    },
+    dispose(): void {
+      turn++;
+      shown = false;
+      clearInterval(timer);
+      unsubscribe();
+    },
+  };
+}
+export type RankedPlay = ReturnType<typeof rankedPlay>;

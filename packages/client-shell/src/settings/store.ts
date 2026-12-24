@@ -232,6 +232,8 @@ export interface MenuSettings {
   readonly netCustomRelayUrl: string | null;
   /** The map, or mode of one, this player last hosted a multiplayer game on; a new room opens with it. */
   readonly netHostedMap: string | null;
+  /** The nations, by tribe number, this player last let a ranked game draw theirs from; empty until then. */
+  readonly rankedNations: readonly number[];
   readonly debugToolsEnabled: boolean;
   /** A crash or freeze sends its light bug report at once; off, the problem dialog asks first. */
   readonly autoErrorReports: boolean;
@@ -342,6 +344,7 @@ export function defaultSettings(): MenuSettings {
     netFlag: null,
     netCustomRelayUrl: null,
     netHostedMap: null,
+    rankedNations: [],
     debugToolsEnabled: import.meta.env?.DEV === true,
     autoErrorReports: true,
     originalGameVerified: false,
@@ -527,10 +530,15 @@ export function parseStoredSettings(raw: string | null): MenuSettings {
     netFlag: optionalText(record.netFlag),
     netCustomRelayUrl: optionalText(record.netCustomRelayUrl),
     netHostedMap: optionalText(record.netHostedMap),
+    rankedNations: tribeList(record.rankedNations),
     originalGameLabel: optionalText(record.originalGameLabel),
     originalGameFolder: optionalText(record.originalGameFolder),
     rulePresets: parseRulePresets(record.rulePresets),
   };
+}
+
+function tribeList(value: unknown): readonly number[] {
+  return Array.isArray(value) ? value.filter((tribe): tribe is number => Number.isInteger(tribe)) : [];
 }
 
 function optionalText(value: unknown): string | null {

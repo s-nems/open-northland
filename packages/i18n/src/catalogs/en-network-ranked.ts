@@ -4,6 +4,7 @@ export const enNetworkRanked = {
   randomMap: 'Random map',
   points: '{points} pts',
   full: 'Full',
+  playsOn: 'The game runs on the server: {region}',
   status: {
     closed: 'Ranked games are closed right now.',
     unreachable: 'The accounts server is not answering. Ranked games will be back when it does.',
@@ -22,8 +23,6 @@ export const enNetworkRanked = {
     ranked: 'Ranked',
     defaultName: 'Ranked game',
     map: 'Map',
-    random: 'Random',
-    picked: 'Chosen',
     vetoHint: {
       one: 'Each player strikes out up to {count} map, then one of the others is drawn.',
       few: 'Each player strikes out up to {count} maps, then one of the others is drawn.',
@@ -38,6 +37,7 @@ export const enNetworkRanked = {
   entering: {
     account: 'Checking your account…',
     switching: 'Connecting to the server: {region}…',
+    unreachable: 'The server {region} does not answer. You are back where you were.',
     banned: 'This account is banned from ranked games. The matches it has played still count.',
     matchRunning: 'Your match is still being played (server: {region}). Finish it before you start another.',
     backToMatch: 'Back to the match',
@@ -73,6 +73,7 @@ export const enNetworkRanked = {
     noMapSelf: 'You do not have this map. Update the game or play another map.',
     noMapOther: '{nick} does not have this map.',
     setback: 'The match did not start: {reason}.',
+    mapLeftPool: 'The chosen map has left the pool, so the map will be drawn.',
     preparing: 'Preparing the game…',
   },
   vetoes: {
@@ -109,6 +110,11 @@ export const enNetworkRanked = {
     wants: '{nick} wants a rematch.',
     asked: 'Waiting for the answer of {nick}.',
     gone: '{nick} has left the room.',
+    leaveTitle: 'Leave the ranked game?',
+    leaveLoses: 'That loses the match.',
+    leaveEarly: 'The match has only begun, so it ends without a result. Your profile counts the early exit.',
+    leave: 'Leave the match',
+    stay: 'Stay',
   },
   reloaded: 'Reloading the page took you out of the room. You can join it again.',
   chat: {

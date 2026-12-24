@@ -3,6 +3,7 @@ export const plNetworkRanked = {
   randomMap: 'Losowa mapa',
   points: '{points} pkt',
   full: 'Komplet',
+  playsOn: 'Gra na serwerze: {region}',
   status: {
     closed: 'Gry rankingowe są teraz zamknięte.',
     unreachable: 'Serwer kont nie odpowiada. Gry rankingowe wrócą, gdy się odezwie.',
@@ -21,8 +22,6 @@ export const plNetworkRanked = {
     ranked: 'Rankingowa',
     defaultName: 'Gra rankingowa',
     map: 'Mapa',
-    random: 'Losowa',
-    picked: 'Wybrana',
     vetoHint: {
       one: 'Każdy skreśla najwyżej {count} mapę, a z reszty losujemy jedną.',
       few: 'Każdy skreśla najwyżej {count} mapy, a z reszty losujemy jedną.',
@@ -37,6 +36,7 @@ export const plNetworkRanked = {
   entering: {
     account: 'Sprawdzanie konta…',
     switching: 'Łączenie z serwerem: {region}…',
+    unreachable: 'Serwer {region} nie odpowiada, więc zostajesz na poprzednim.',
     banned: 'To konto nie może grać w rankingu. Rozegrane mecze nadal się liczą.',
     matchRunning: 'Twój mecz jeszcze trwa (serwer: {region}). Dokończ go, zanim zagrasz następny.',
     backToMatch: 'Wróć do meczu',
@@ -72,6 +72,7 @@ export const plNetworkRanked = {
     noMapSelf: 'Nie masz tej mapy. Zaktualizuj grę albo zagrajcie na innej.',
     noMapOther: '{nick} nie ma tej mapy.',
     setback: 'Mecz nie ruszył: {reason}.',
+    mapLeftPool: 'Wybrana mapa wypadła z puli, więc mapę wylosujemy.',
     preparing: 'Przygotowujemy grę…',
   },
   vetoes: {
@@ -108,6 +109,11 @@ export const plNetworkRanked = {
     wants: '{nick} chce rewanżu.',
     asked: 'Czekamy na odpowiedź: {nick}.',
     gone: '{nick} wychodzi z pokoju.',
+    leaveTitle: 'Wyjść z gry rankingowej?',
+    leaveLoses: 'To oznacza przegraną.',
+    leaveEarly: 'Mecz dopiero się zaczął, więc skończy się bez wyniku. Profil policzy wczesne wyjście.',
+    leave: 'Wyjdź z meczu',
+    stay: 'Zostań',
   },
   reloaded: 'Po odświeżeniu strony jesteś poza pokojem. Możesz do niego dołączyć jeszcze raz.',
   chat: {

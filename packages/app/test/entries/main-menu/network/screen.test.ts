@@ -4,16 +4,20 @@ import * as storeBrowser from '@open-northland/client-shell/runtime/save-load/st
 import * as mapLoader from '@open-northland/content/map/loader';
 import * as mapsIndex from '@open-northland/content/map/maps-index';
 import * as mapSources from '@open-northland/content/map-source/index';
+import type { RankedSettings } from '@open-northland/data';
 import { messages } from '@open-northland/i18n';
 import { NO_RULE_OVERRIDES } from '@open-northland/lockstep';
+import { NO_RANKED_SESSION } from '@open-northland/net-client';
 import {
   type HallChatLine,
   type OnlinePlayer,
   PROTOCOL_VERSION,
   type RecentPlayer,
+  type RemoteRoom,
   type RoomSummary,
   type RoomView,
   type ServerMessage,
+  UNDRAWN_MAP_ID,
 } from '@open-northland/net-protocol';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import * as creation from '../../../../src/entries/main-menu/network/creation.js';
@@ -21,6 +25,7 @@ import {
   type NetworkScreenServices,
   networkScreen,
 } from '../../../../src/entries/main-menu/network/index.js';
+import type { RankedPlay } from '../../../../src/entries/main-menu/network/ranked/play.js';
 import type { ConnectionEvent, NetworkConnection } from '../../../../src/net/connection.js';
 import * as worldNames from '../../../../src/view/runtime/save-load/world-names.js';
 
@@ -66,6 +71,10 @@ function fakeConnection() {
     welcomed: true,
     room: null as RoomView | null,
     rooms: [] as readonly RoomSummary[],
+    remoteRooms: [] as readonly RemoteRoom[],
+    officialRelay: null as string | null,
+    offersRanked: false,
+    ranked: NO_RANKED_SESSION,
     online: [] as readonly OnlinePlayer[],
     recent: [] as readonly RecentPlayer[],
     hallChat: [] as readonly HallChatLine[],
@@ -75,6 +84,7 @@ function fakeConnection() {
     leaveRoom: vi.fn(),
     joinRoom: vi.fn(),
     createRoom: vi.fn(),
+    createRankedRoom: vi.fn(),
     requestMap: vi.fn(),
   };
   const connection = {
@@ -89,7 +99,11 @@ function fakeConnection() {
   };
   const relay = (message: ServerMessage): void => {
     if (message.kind === 'room') client.room = message.room;
-    if (message.kind === 'rooms') client.rooms = message.rooms;
+    if (message.kind === 'welcome') client.officialRelay = message.relay ?? null;
+    if (message.kind === 'rooms') {
+      client.rooms = message.rooms;
+      client.remoteRooms = message.remote ?? [];
+    }
     if (message.kind === 'presence') {
       client.online = message.online;
       client.recent = message.recent;
@@ -107,6 +121,23 @@ function fakeConnection() {
     dispose: connection.dispose,
   };
 }
+
+/** An accounts server that offers ranked games under `settings`. */
+const offering = (settings: RankedSettings): RankedPlay => ({
+  ...NO_RANKED,
+  status: () => 'open',
+  config: { open: true, season: null, settings },
+});
+const NO_RANKED: RankedPlay = {
+  status: () => 'notHere',
+  config: null,
+  own: null,
+  peaceMinutes: () => undefined,
+  learn: () => undefined,
+  show: () => undefined,
+  relayChanged: () => undefined,
+  dispose: () => undefined,
+};
 
 const fakeAssets = (() => ({
   prepare: vi.fn(),
@@ -140,13 +171,22 @@ afterEach(() => {
 function connectedScreen(
   fake: ReturnType<typeof fakeConnection>,
   startGame: NetworkScreenServices['startGame'],
+  services: Partial<NetworkScreenServices> = {},
 ): ReturnType<typeof networkScreen> {
   const screen = networkScreen(
     vi.fn(),
     vi.fn(),
     new URLSearchParams({ relay: 'ws://relay.test/' }),
     { cue: vi.fn() } as unknown as Parameters<typeof networkScreen>[3],
-    { connect: () => fake.connection, assets: fakeAssets, startGame, ping: async () => null },
+    {
+      connect: () => fake.connection,
+      assets: fakeAssets,
+      startGame,
+      ping: async () => null,
+      ticket: async () => ({ ok: false, text: null }),
+      ranked: () => NO_RANKED,
+      ...services,
+    },
   );
   document.body.append(screen.element);
   const nick = screen.element.querySelector<HTMLInputElement>('input[autocomplete="nickname"]');
@@ -453,5 +493,138 @@ it('asks before Esc leaves a room, wherever the focus is, and a second Esc keeps
   leave.click();
   await Promise.resolve();
   expect(fake.client.leaveRoom).toHaveBeenCalledOnce();
+  screen.dispose();
+});
+
+const POOL: RankedSettings = {
+  closesAt: null,
+  vetoes: 1,
+  vetoSeconds: 30,
+  peaceMinutes: 60,
+  speed: 3,
+  nations: [1, 2, 3],
+  pool: ['forest', 'meadow', 'island'].map((map) => ({ map, pairs: [[0, 1]] })),
+};
+const button = (within: ParentNode, label: string): HTMLButtonElement => {
+  const found = [...within.querySelectorAll('button')].find((each) => each.textContent === label);
+  if (found === undefined) throw new Error(`no button "${label}"`);
+  return found;
+};
+const rankedRoom = (id: string, more: Partial<RoomSummary> = {}): RoomSummary => ({
+  id,
+  name: 'Duel',
+  state: 'lobby',
+  members: ['Bjorn'],
+  seats: 2,
+  world: { kind: 'map', mapId: UNDRAWN_MAP_ID },
+  locked: false,
+  playedMs: null,
+  ranked: { choice: { kind: 'random' }, mapId: null, rating: 1523, account: 'b' },
+  ...more,
+});
+
+it('makes a ranked room with the ticket of this relay, and says a refused one without asking the relay', async () => {
+  const fake = fakeConnection();
+  const { networkRanked } = messages();
+  const ticket = vi
+    .fn<NetworkScreenServices['ticket']>()
+    .mockResolvedValueOnce({ ok: false, text: networkRanked.entering.banned })
+    .mockResolvedValueOnce({ ok: true, ticket: 'a.b' });
+  let changed: () => void = () => undefined;
+  const ranked: NetworkScreenServices['ranked'] = (_relay, onChanged) => {
+    changed = onChanged;
+    return offering(POOL);
+  };
+  const screen = connectedScreen(fake, vi.fn(), { ticket, ranked });
+  fake.relay({ kind: 'welcome', nick: NICK, relay: 'eu' } as ServerMessage);
+  changed();
+  const card = screen.element.querySelector<HTMLFormElement>('.network-menu__create');
+  if (card === null) throw new Error('no create card');
+  button(card, networkRanked.create.ranked).click();
+  card.requestSubmit();
+  await vi.waitFor(() => expect(screen.element.textContent).toContain(networkRanked.entering.banned));
+  expect(fake.client.createRankedRoom).not.toHaveBeenCalled();
+  await vi.waitFor(() => expect(button(card, networkRanked.create.submit).disabled).toBe(false));
+  card.requestSubmit();
+  await vi.waitFor(() =>
+    expect(fake.client.createRankedRoom).toHaveBeenCalledExactlyOnceWith({
+      name: networkRanked.create.defaultName,
+      choice: { kind: 'random' },
+      nations: POOL.nations,
+      ticket: 'a.b',
+    }),
+  );
+  expect(ticket).toHaveBeenLastCalledWith(card, 'eu', undefined);
+  screen.dispose();
+});
+
+it('goes to the relay a ranked room is on with a ticket for it, and joins there with the typed password', async () => {
+  const here = fakeConnection();
+  const there = fakeConnection();
+  const connections = [here, there];
+  const urls: string[] = [];
+  const connect: NetworkScreenServices['connect'] = (url) => {
+    urls.push(url);
+    const next = connections.shift();
+    if (next === undefined) throw new Error('one connection too many');
+    return next.connection;
+  };
+  const ticket = vi.fn<NetworkScreenServices['ticket']>(async () => ({ ok: true, ticket: 'a.b' }));
+  const screen = connectedScreen(here, vi.fn(), { connect, ticket, ranked: () => offering(POOL) });
+  here.relay({ kind: 'welcome', nick: NICK, relay: 'eu' } as ServerMessage);
+  const remote = { relay: 'na', url: 'ws://na.test/', room: rankedRoom('r9', { locked: true }) };
+  here.relay({ kind: 'rooms', rooms: [rankedRoom('r1', { members: ['A', 'B'] })], remote: [remote] });
+  const { network, networkRanked } = messages();
+  const list = screen.element.querySelector('.network-hall__games');
+  if (list === null) throw new Error('no room list');
+  expect(list.textContent).toContain(network.regions.na);
+  // The full room beside it is not to be joined.
+  expect(list.textContent).toContain(networkRanked.full);
+  button(list, network.join).click();
+  const input = list.querySelector<HTMLInputElement>('.network-hall__password input');
+  if (input === null) throw new Error('no password field');
+  input.value = 'secret';
+  input.form?.requestSubmit();
+  await vi.waitFor(() => expect(urls).toEqual(['ws://relay.test/', 'ws://na.test/']));
+  expect(ticket).toHaveBeenCalledExactlyOnceWith(expect.anything(), 'na', undefined);
+  expect(here.dispose).toHaveBeenCalledOnce();
+  there.relay({ kind: 'welcome', nick: NICK, relay: 'na' } as ServerMessage);
+  expect(there.client.joinRoom).toHaveBeenCalledExactlyOnceWith('r9', 'secret', {
+    ticket: 'a.b',
+    nations: POOL.nations,
+  });
+  // The room is this relay's own now, and its refusal still finds the field.
+  there.relay({ kind: 'rooms', rooms: [remote.room] });
+  there.relay({ kind: 'rejected', of: 'joinRoom', reason: { code: 'wrongPassword' } });
+  expect(input.isConnected).toBe(true);
+  expect(input.closest('form')?.textContent).toContain(messages().networkRelay.reasons.wrongPassword);
+  screen.dispose();
+});
+
+it('goes back to the relay it left when the other one does not answer', async () => {
+  const here = fakeConnection();
+  const there = fakeConnection();
+  const again = fakeConnection();
+  const connections = [here, there, again];
+  const screen = connectedScreen(here, vi.fn(), {
+    connect: () => connections.shift()?.connection ?? here.connection,
+    ticket: async () => ({ ok: true, ticket: 'a.b' }),
+    ranked: () => offering(POOL),
+  });
+  here.relay({
+    kind: 'rooms',
+    rooms: [],
+    remote: [{ relay: 'na', url: 'ws://na.test/', room: rankedRoom('r9') }],
+  });
+  const { network, networkRanked } = messages();
+  button(screen.element, network.join).click();
+  await vi.waitFor(() => expect(connections).toHaveLength(1));
+  there.link({ state: 'closed' });
+  expect(connections).toHaveLength(0);
+  again.relay({ kind: 'welcome', nick: NICK } as ServerMessage);
+  expect(screen.element.textContent).toContain(
+    networkRanked.entering.unreachable.replace('{region}', network.regions.na),
+  );
+  expect(there.client.joinRoom).not.toHaveBeenCalled();
   screen.dispose();
 });

@@ -1,0 +1,335 @@
+// @vitest-environment jsdom
+
+import { formatMessage, messages, tribeName } from '@open-northland/i18n';
+import { NO_RULE_OVERRIDES } from '@open-northland/lockstep';
+import { NO_RANKED_SESSION, type RankedSession } from '@open-northland/net-client';
+import {
+  PROTOCOL_VERSION,
+  type RankedPlayerView,
+  type RankedRoomView,
+  type RoomView,
+  UNDRAWN_MAP_ID,
+} from '@open-northland/net-protocol';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { DRAW_MS } from '../../../../../../src/entries/main-menu/network/ranked/room/draw.js';
+import {
+  mountRankedRoom,
+  type RankedRoomDeps,
+  type RankedRoomScreen,
+} from '../../../../../../src/entries/main-menu/network/ranked/room/index.js';
+
+const VETO_MS = 30_000;
+const POOL = ['forest', 'meadow', 'island'];
+const copy = messages().networkRanked;
+const ordinary = messages().networkRoom;
+
+const player = (name: string, more: Partial<RankedPlayerView> = {}): RankedPlayerView => ({
+  account: name.toLowerCase(),
+  name,
+  nick: name,
+  rating: 1523,
+  games: 19,
+  won: 12,
+  lost: 7,
+  earlyExits: 2,
+  inside: true,
+  ready: false,
+  decided: false,
+  nationsChosen: true,
+  pausesLeft: 3,
+  awayLeftMs: 0,
+  ...more,
+});
+const ASTRID = player('Astrid', { nations: [1, 2] });
+const BJORN = player('Bjorn');
+
+let screens: RankedRoomScreen[] = [];
+beforeEach(() => {
+  vi.useFakeTimers();
+});
+afterEach(() => {
+  for (const screen of screens) screen.dispose();
+  screens = [];
+  document.body.replaceChildren();
+  vi.useRealTimers();
+  vi.unstubAllGlobals();
+});
+
+/** Astrid's screen of a room, `show` being what the relay says about it next. */
+function mount(more: Partial<RankedRoomDeps> = {}) {
+  let session: RankedSession = NO_RANKED_SESSION;
+  const client = {
+    nick: 'Astrid',
+    officialRelay: 'eu',
+    get ranked(): RankedSession {
+      return session;
+    },
+    say: vi.fn(),
+    setReady: vi.fn(),
+    setNations: vi.fn(),
+    setRankedMap: vi.fn(),
+    veto: vi.fn(),
+    withdrawRematch: vi.fn(),
+  };
+  const deps = {
+    client,
+    mapItem: () => null,
+    mapTitle: (mapId: string) => mapId.toUpperCase(),
+    peaceMinutes: () => 60,
+    openProfile: vi.fn(),
+    onLeave: vi.fn(),
+    onReturn: null,
+    onRetryCompatibility: vi.fn(),
+    onRematch: vi.fn(),
+    onRevealed: vi.fn(),
+    onAttention: vi.fn(),
+    ...more,
+  } satisfies RankedRoomDeps;
+  const screen = mountRankedRoom(deps);
+  screens.push(screen);
+  document.body.append(screen.element);
+  const show = (
+    view: Partial<RankedRoomView>,
+    players: readonly RankedPlayerView[] = [ASTRID, BJORN],
+    match: Partial<RankedSession> = {},
+  ): void => {
+    const ranked: RankedRoomView = {
+      phase: 'open',
+      choice: { kind: 'random' },
+      mapId: null,
+      mapPool: POOL,
+      nationPool: [1, 2, 3],
+      vetoes: 1,
+      endsInMs: null,
+      earlyExitMs: null,
+      players,
+      stakes: null,
+      setback: null,
+      ...view,
+    };
+    session = {
+      ...NO_RANKED_SESSION,
+      room: ranked,
+      self: players.find(({ nick }) => nick === 'Astrid') ?? null,
+      opponent: players.find(({ nick }) => nick !== 'Astrid') ?? null,
+      phaseEndsAt: ranked.endsInMs === null ? null : performance.now() + ranked.endsInMs,
+      ...match,
+    };
+    screen.update(roomOf(ranked), true);
+  };
+  return { screen, client, deps, show, element: screen.element };
+}
+
+function roomOf(ranked: RankedRoomView): RoomView {
+  return {
+    id: 'r1',
+    creator: ranked.players[0]?.nick ?? '',
+    mapRevision: 0,
+    locked: false,
+    state: 'lobby',
+    settings: {
+      name: 'Duel',
+      world: { kind: 'map', mapId: ranked.mapId ?? UNDRAWN_MAP_ID },
+      seed: 1,
+      rules: NO_RULE_OVERRIDES,
+      speed: 3,
+    },
+    seats: [],
+    members: ranked.players.map(({ nick }) => ({
+      nick,
+      seat: null,
+      connected: true,
+      compatibility: {
+        content: 'a',
+        map: ranked.mapId === null ? null : 'b',
+        client: 'test',
+        version: 'dev',
+        protocol: PROTOCOL_VERSION,
+      },
+      load: null,
+      loading: null,
+      roundTripMs: null,
+      delayTicks: null,
+      behindTicks: 0,
+    })),
+    ranked,
+  };
+}
+
+const visible = (root: ParentNode, selector: string): HTMLElement[] =>
+  [...root.querySelectorAll<HTMLElement>(selector)].filter((each) => each.closest('[hidden]') === null);
+function button(root: ParentNode, label: string): HTMLButtonElement {
+  const found = visible(root, 'button').find((each) => each.textContent === label);
+  if (!(found instanceof HTMLButtonElement)) throw new Error(`no button "${label}"`);
+  return found;
+}
+const shown = (root: ParentNode): string =>
+  visible(root, 'p, h1, h3, strong, span')
+    .filter((each) => each.childElementCount === 0)
+    .map((each) => each.textContent)
+    .join('\n');
+
+describe('an open ranked room', () => {
+  it('cannot be readied alone, and says who came and who left', () => {
+    const { element, show, deps } = mount();
+    show({}, [ASTRID]);
+    expect(shown(element)).toContain(copy.room.waiting);
+    expect(button(element, ordinary.becomeReady).disabled).toBe(true);
+    show({});
+    expect(button(element, ordinary.becomeReady).disabled).toBe(false);
+    show({}, [ASTRID]);
+    const log = element.querySelector('.network-room__chat-log')?.textContent ?? '';
+    expect(log).toContain(messages().networkRanked.room.joins.replace('{nick}', '\u2068Bjorn\u2069'));
+    expect(log).toContain(messages().networkRanked.room.leaves.replace('{nick}', '\u2068Bjorn\u2069'));
+    expect(deps.onAttention).toHaveBeenCalledTimes(2);
+  });
+
+  it('tells of the opponent the points, the record, the early exits and that a nation is chosen, no more', () => {
+    const { element, show, deps } = mount();
+    show({ stakes: { astrid: { win: 12, loss: 9 }, bjorn: { win: 0, loss: 14 } } });
+    const card = element.querySelectorAll('.network-player')[1];
+    if (card === undefined) throw new Error('no opponent');
+    const facts = shown(card);
+    for (const fact of ['1523', '12-7', formatMessage(copy.room.earlyExits, { count: 2 })])
+      expect(facts).toContain(fact);
+    // A win that rounds to nothing is no "+0".
+    expect(facts).toContain(copy.room.lessThanOne);
+    expect(facts).toContain(copy.room.nationsChosen);
+    for (const nation of [1, 2, 3]) expect(card.textContent).not.toContain(tribeName(nation));
+    button(card, copy.room.profile).click();
+    expect(deps.openProfile).toHaveBeenCalledExactlyOnceWith('bjorn');
+  });
+
+  it("changes the player's own nations and keeps one of them chosen", () => {
+    const { element, show, client } = mount();
+    // An emblem stands before the name.
+    const nation = (tribe: number) =>
+      visible(element, '.network-nations__nation').find((each) =>
+        each.textContent?.endsWith(tribeName(tribe)),
+      );
+    show({});
+    nation(2)?.click();
+    expect(client.setNations).toHaveBeenCalledExactlyOnceWith([1]);
+    show({}, [{ ...ASTRID, nations: [1] }, BJORN]);
+    nation(1)?.click();
+    expect(client.setNations).toHaveBeenCalledOnce();
+  });
+
+  it('lets its creator alone change how the map is chosen', () => {
+    const { element, show, client } = mount();
+    show({});
+    visible(element, '.main-menu__dropdown-btn')[0]?.click();
+    const meadow = [...document.querySelectorAll<HTMLElement>('.main-menu__dropdown-option')].find(
+      (option) => option.textContent === 'MEADOW',
+    );
+    meadow?.click();
+    expect(client.setRankedMap).toHaveBeenCalledExactlyOnceWith({ kind: 'map', mapId: 'meadow' });
+    show({}, [BJORN, ASTRID]);
+    expect(visible(element, '.main-menu__dropdown-btn')).toHaveLength(0);
+  });
+
+  it('says in one sentence why the match did not start', () => {
+    const { element, show } = mount();
+    show({ setback: { code: 'setupDiffers' } });
+    expect(shown(element)).toContain(
+      formatMessage(copy.room.setback, { reason: messages().networkRelay.reasons.setupDiffers }),
+    );
+  });
+});
+
+describe('the vetoes', () => {
+  const tile = (element: ParentNode, title: string): HTMLButtonElement => {
+    const found = visible(element, 'button.network-pool__tile').find((each) =>
+      each.textContent?.includes(title),
+    );
+    if (!(found instanceof HTMLButtonElement)) throw new Error(`no map "${title}"`);
+    return found;
+  };
+
+  it('strike no more maps than allowed and go out once', () => {
+    const { element, show, client } = mount();
+    show({ phase: 'veto', endsInMs: VETO_MS });
+    tile(element, 'FOREST').click();
+    expect(tile(element, 'MEADOW').disabled).toBe(true);
+    tile(element, 'FOREST').click();
+    tile(element, 'MEADOW').click();
+    expect(tile(element, 'MEADOW').getAttribute('aria-pressed')).toBe('true');
+    button(element, copy.vetoes.confirm).click();
+    vi.advanceTimersByTime(VETO_MS);
+    expect(client.veto).toHaveBeenCalledExactlyOnceWith(['meadow']);
+  });
+
+  it('may be none at all', () => {
+    const { element, show, client } = mount();
+    show({ phase: 'veto', endsInMs: VETO_MS });
+    expect(button(element, copy.vetoes.confirm).disabled).toBe(true);
+    button(element, copy.vetoes.none).click();
+    expect(client.veto).toHaveBeenCalledExactlyOnceWith([]);
+  });
+
+  it('go out as marked when the time runs out, and not at all when nothing is marked', () => {
+    const marked = mount();
+    marked.show({ phase: 'veto', endsInMs: VETO_MS });
+    tile(marked.element, 'ISLAND').click();
+    const idle = mount();
+    idle.show({ phase: 'veto', endsInMs: VETO_MS });
+    vi.advanceTimersByTime(VETO_MS);
+    expect(marked.client.veto).toHaveBeenCalledExactlyOnceWith(['island']);
+    expect(idle.client.veto).not.toHaveBeenCalled();
+  });
+});
+
+describe('the draw', () => {
+  it('shows the whole pool alike, holds the setup back until it is over or skipped, and never twice', () => {
+    const { element, screen, show, deps } = mount();
+    show({ phase: 'veto', endsInMs: VETO_MS });
+    show({ phase: 'setup', mapId: 'island', endsInMs: VETO_MS });
+    expect(screen.revealing).toBe(true);
+    expect(visible(element, '.network-draw .network-pool__tile')).toHaveLength(POOL.length);
+    button(element, copy.draw.skip).click();
+    expect(screen.revealing).toBe(false);
+    expect(shown(element)).toContain('ISLAND');
+    vi.advanceTimersByTime(DRAW_MS);
+    show({ phase: 'setup', mapId: 'island', endsInMs: VETO_MS });
+    expect(deps.onRevealed).toHaveBeenCalledOnce();
+  });
+
+  it('is still for a player who asks for no motion, and for a map its creator picked', () => {
+    const picked = mount();
+    picked.show({ choice: { kind: 'map', mapId: 'island' }, mapId: 'island' });
+    picked.show({ phase: 'setup', choice: { kind: 'map', mapId: 'island' }, mapId: 'island' });
+    expect(picked.screen.revealing).toBe(false);
+    vi.stubGlobal('matchMedia', () => ({ matches: true }));
+    const drawn = mount();
+    drawn.show({ phase: 'veto', endsInMs: VETO_MS });
+    drawn.show({ phase: 'setup', mapId: 'island', endsInMs: VETO_MS });
+    expect(drawn.screen.revealing).toBe(false);
+  });
+});
+
+describe('a match met in its room', () => {
+  it('leads a returning player back into it, and warns of what leaving costs', () => {
+    const onReturn = vi.fn();
+    const { element, screen, show } = mount({ onReturn });
+    show({ phase: 'playing', mapId: 'island' }, undefined, { earlyExitUntil: performance.now() + 1000 });
+    button(element, ordinary.rejoin).click();
+    expect(onReturn).toHaveBeenCalledOnce();
+    expect(screen.leavePrompt()?.message).toBe(copy.match.leaveEarly);
+    vi.advanceTimersByTime(2000);
+    expect(screen.leavePrompt()?.message).toBe(copy.match.leaveLoses);
+  });
+
+  it('names the winner and offers a rematch only while the opponent is there', () => {
+    const { element, show, deps, client } = mount();
+    const decided = { matchId: 'm', winner: 'Bjorn', reason: 'map' } as const;
+    show({ phase: 'decided', mapId: 'island' }, undefined, { decided });
+    expect(shown(element)).toContain(formatMessage(copy.match.won, { nick: '\u2068Bjorn\u2069' }));
+    button(element, copy.match.rematch).click();
+    expect(deps.onRematch).toHaveBeenCalledOnce();
+    show({ phase: 'decided', mapId: 'island' }, [{ ...ASTRID, ready: true }, BJORN], { decided });
+    button(element, copy.match.withdraw).click();
+    expect(client.withdrawRematch).toHaveBeenCalledOnce();
+    show({ phase: 'decided', mapId: 'island' }, [ASTRID, { ...BJORN, inside: false }], { decided });
+    expect(() => button(element, copy.match.rematch)).toThrow();
+  });
+});

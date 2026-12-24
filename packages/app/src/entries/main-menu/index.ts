@@ -31,6 +31,7 @@ import { mapSelectScreen } from './map-select/screen.js';
 import { backTarget, deepLinkScreen, type MenuScreen, type MountedScreen } from './model.js';
 import { startMenuMusic } from './music.js';
 import { networkScreen } from './network/index.js';
+import { reloadedPlace } from './network/reload.js';
 import { loadMenuNews } from './news/source.js';
 import { originalGameGateScreen } from './original-game/gate-screen.js';
 import { openRanking } from './ranked/index.js';
@@ -200,7 +201,8 @@ export async function renderMainMenu(canvas: HTMLCanvasElement, params: URLSearc
   mapSelectMemory.content = deepLink.content;
   const openFirst = (): void => {
     if (editorReturn === null) {
-      show(deepLink.screen);
+      // A player whose page reloaded on a multiplayer server goes back there.
+      show(reloadedPlace() === null ? deepLink.screen : 'multiplayer');
       if (params.get('menu') === 'ranking') openRanking({ launch });
       return;
     }

@@ -3,6 +3,7 @@ export const deNetworkRanked = {
   randomMap: 'Zufällige Karte',
   points: '{points} Pkt.',
   full: 'Voll',
+  playsOn: 'Gespielt wird auf dem Server: {region}',
   status: {
     closed: 'Ranglistenspiele sind gerade geschlossen.',
     unreachable: 'Der Kontenserver antwortet nicht. Ranglistenspiele gibt es wieder, sobald er antwortet.',
@@ -21,8 +22,6 @@ export const deNetworkRanked = {
     ranked: 'Rangliste',
     defaultName: 'Ranglistenspiel',
     map: 'Karte',
-    random: 'Zufällig',
-    picked: 'Ausgewählt',
     vetoHint: {
       one: 'Jeder streicht höchstens {count} Karte, dann wird eine der übrigen ausgelost.',
       few: 'Jeder streicht höchstens {count} Karten, dann wird eine der übrigen ausgelost.',
@@ -37,6 +36,7 @@ export const deNetworkRanked = {
   entering: {
     account: 'Konto wird geprüft…',
     switching: 'Verbindung zum Server: {region}…',
+    unreachable: 'Der Server {region} antwortet nicht. Du bleibst auf dem bisherigen.',
     banned: 'Dieses Konto ist für Ranglistenspiele gesperrt. Gespielte Partien zählen weiter.',
     matchRunning: 'Deine Partie läuft noch (Server: {region}). Beende sie, bevor du die nächste beginnst.',
     backToMatch: 'Zurück zur Partie',
@@ -72,6 +72,7 @@ export const deNetworkRanked = {
     noMapSelf: 'Du hast diese Karte nicht. Aktualisiere das Spiel oder spielt auf einer anderen.',
     noMapOther: '{nick} hat diese Karte nicht.',
     setback: 'Die Partie hat nicht begonnen: {reason}.',
+    mapLeftPool: 'Die gewählte Karte ist nicht mehr dabei, deshalb wird eine ausgelost.',
     preparing: 'Das Spiel wird vorbereitet…',
   },
   vetoes: {
@@ -108,6 +109,12 @@ export const deNetworkRanked = {
     wants: '{nick} möchte eine Revanche.',
     asked: 'Warten auf die Antwort von {nick}.',
     gone: '{nick} hat den Raum verlassen.',
+    leaveTitle: 'Ranglistenspiel verlassen?',
+    leaveLoses: 'Damit verlierst du die Partie.',
+    leaveEarly:
+      'Die Partie hat gerade erst begonnen und endet ohne Ergebnis. Dein Profil zählt den frühen Ausstieg.',
+    leave: 'Partie verlassen',
+    stay: 'Bleiben',
   },
   reloaded: 'Durch das Neuladen der Seite bist du nicht mehr im Raum. Du kannst wieder beitreten.',
   chat: {

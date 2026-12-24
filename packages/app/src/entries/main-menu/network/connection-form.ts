@@ -96,11 +96,13 @@ export function connectionForm(
   nickLine.append(nick, flag.element);
   nickField.append(nickCaption, nickLine);
   form.append(intro, region, nickField, connect, advanced);
-  account.append(accountName, disconnect);
+  const server = node('span', 'network-menu__server');
+  account.append(accountName, server, disconnect);
   return {
     form,
     account,
     accountName,
+    server,
     address,
     nick,
     flag,
@@ -109,6 +111,13 @@ export function connectionForm(
     connect,
     disconnect,
     rememberAddress,
+    /** Shows the server the screen went to by itself, which the player did not choose for good. */
+    showAddress(url: string): void {
+      followFastest = false;
+      address.value = url;
+      describeServer();
+    },
+    fastest: picker.fastest,
     lockServer(locked: boolean): void {
       address.disabled = locked;
       resetServer.disabled = locked;

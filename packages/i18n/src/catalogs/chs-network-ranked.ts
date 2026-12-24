@@ -3,6 +3,7 @@ export const chsNetworkRanked = {
   randomMap: '随机地图',
   points: '{points} 分',
   full: '已满',
+  playsOn: '比赛服务器：{region}',
   status: {
     closed: '排位赛目前关闭。',
     unreachable: '账号服务器没有响应。恢复后即可继续排位赛。',
@@ -21,8 +22,6 @@ export const chsNetworkRanked = {
     ranked: '排位赛',
     defaultName: '排位赛',
     map: '地图',
-    random: '随机',
-    picked: '指定',
     vetoHint: {
       one: '双方各可禁用最多 {count} 张地图，再从其余地图中抽取一张。',
       few: '双方各可禁用最多 {count} 张地图，再从其余地图中抽取一张。',
@@ -37,6 +36,7 @@ export const chsNetworkRanked = {
   entering: {
     account: '正在检查账号…',
     switching: '正在连接服务器：{region}…',
+    unreachable: '服务器 {region} 没有响应。你已回到原来的服务器。',
     banned: '此账号已被禁止参加排位赛。已完成的比赛仍然有效。',
     matchRunning: '你的比赛仍在进行（服务器：{region}）。请先完成它。',
     backToMatch: '返回比赛',
@@ -72,6 +72,7 @@ export const chsNetworkRanked = {
     noMapSelf: '你没有这张地图。请更新游戏或换一张地图。',
     noMapOther: '{nick} 没有这张地图。',
     setback: '比赛未能开始：{reason}。',
+    mapLeftPool: '所选地图已不在图池中，将改为抽取地图。',
     preparing: '正在准备比赛…',
   },
   vetoes: {
@@ -108,6 +109,11 @@ export const chsNetworkRanked = {
     wants: '{nick} 想再战一场。',
     asked: '正在等待 {nick} 的答复。',
     gone: '{nick} 已离开房间。',
+    leaveTitle: '离开排位赛？',
+    leaveLoses: '这将算作失败。',
+    leaveEarly: '比赛刚刚开始，因此将无结果结束。个人资料会记录这次提前离开。',
+    leave: '离开比赛',
+    stay: '留下',
   },
   reloaded: '刷新页面后你已离开房间。可以重新加入。',
   chat: {
