@@ -15,17 +15,17 @@ import type { NodeId, TerrainGraph } from '../../nav/terrain/index.js';
 import type { ContentContext, SystemContext } from '../context.js';
 import {
   buildingDoorwayNodes,
+  clearedGroundOf,
   dynamicBlockOverlay,
   positionedStanceCells,
   routeRegions,
-  walkBlockedBodyOf,
 } from '../footprint/index.js';
 import { canonicalById } from '../spatial/nodes.js';
 import { stockpilesAtNode } from '../spatial/stockpiles.js';
 
 /**
- * Push every loose ground pile lying inside `building`'s walk-blocked footprint out onto the nearest free
- * cell. Left buried, a pile stays indexed and geometrically nearest while its stand is unreachable, so every
+ * Push every loose ground pile lying inside `building`'s walk-blocked footprint, or on ground it encloses,
+ * out onto the nearest free cell. Left buried, a pile stays indexed and geometrically nearest while its stand is unreachable, so every
  * fetcher path-fails against it on a loop. Placement legally lands on piles, so building on a heap of felled
  * wood displaces the wood rather than losing it.
  *
@@ -37,12 +37,12 @@ import { stockpilesAtNode } from '../spatial/stockpiles.js';
 export function evictLooseGoodsFromFootprint(world: World, ctx: SystemContext, building: Entity): void {
   const terrain = ctx.terrain;
   if (terrain === undefined) return;
-  const body = walkBlockedBodyOf(world, ctx, terrain, building);
+  const body = clearedGroundOf(world, ctx, terrain, building);
   if (body === null) return;
   evictLooseGoodsFromCells(world, ctx, terrain, body);
 }
 
-/** {@link evictLooseGoodsFromFootprint} over cells that already block, such as a finished wall's body. */
+/** {@link evictLooseGoodsFromFootprint} over cells no pile may lie on, such as a finished wall's body. */
 export function evictLooseGoodsFromCells(
   world: World,
   ctx: SystemContext,
@@ -135,8 +135,9 @@ function nearestPileLanding(
   doors: ReadonlySet<NodeId>,
 ): NodeId | null {
   const traverse = (n: NodeId): boolean => !blocked.has(n) || body.has(n);
-  const standable = (n: NodeId): boolean => !blocked.has(n) && !doors.has(n);
-  const vacant = ringSearch(terrain, from, STAND_SEARCH_CAP, {
+  const standable = (n: NodeId): boolean => !body.has(n) && !blocked.has(n) && !doors.has(n);
+  const cap = STAND_SEARCH_CAP + body.size;
+  const vacant = ringSearch(terrain, from, cap, {
     traverse,
     accept: (n) => {
       if (!standable(n)) return false;
@@ -144,5 +145,5 @@ function nearestPileLanding(
       return stockpilesAtNode(world, x, y).length === 0;
     },
   });
-  return vacant ?? ringSearch(terrain, from, STAND_SEARCH_CAP, { traverse, accept: standable });
+  return vacant ?? ringSearch(terrain, from, cap, { traverse, accept: standable });
 }
