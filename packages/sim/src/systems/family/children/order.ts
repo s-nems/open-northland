@@ -9,7 +9,10 @@ import {
   isAboardVehicle,
   MakingLove,
   Marriage,
+  MoveGoal,
   ownerOf,
+  PathFollow,
+  PathRequest,
   PlayerOrder,
   Position,
   Residence,
@@ -23,7 +26,7 @@ import {
 import { TICKS_PER_SECOND } from '../../../core/loop.js';
 import type { Entity, World } from '../../../ecs/world.js';
 import { nodeOfPosition } from '../../../nav/halfcell.js';
-import type { TerrainGraph } from '../../../nav/terrain/index.js';
+import type { NodeId, TerrainGraph } from '../../../nav/terrain/index.js';
 import type { SystemContext } from '../../context.js';
 import { interactionNodeId } from '../../footprint/interaction.js';
 import { isTravelling } from '../../movement/nav-state.js';
@@ -138,7 +141,14 @@ export function driveOrder(
   // The live record: a `mut` below edits this same object.
   const order = world.get(woman, ChildOrder);
   const blocked = home === undefined ? 'noHome' : blockerAt(world, ctx, woman, husband, home);
-  if (order.blocked !== blocked) world.mut(woman, ChildOrder).blocked = blocked;
+  // A new try to walk home is no news until it finds a way, so the player is told of one closed way once.
+  const triesAgain =
+    blocked === undefined &&
+    order.blocked === 'homeUnreachable' &&
+    home !== undefined &&
+    !(hasWayHome(world, ctx, woman, home) && hasWayHome(world, ctx, husband, home));
+  const reason = triesAgain ? order.blocked : blocked;
+  if (order.blocked !== reason) world.mut(woman, ChildOrder).blocked = reason;
   if (home === undefined || blocked !== undefined) {
     if (home !== undefined) standDown(world, woman, husband, home);
     return;
@@ -247,7 +257,7 @@ function blockerAt(
     return 'homeUnbuilt';
   if (jobIgnoresHomeHouse(ctx.content, world.get(husband, Settler).jobType)) return 'husbandAway';
   if (world.tryGet(husband, Residence)?.home !== home) return 'livesApart';
-  return homeAcrossWater(world, ctx, woman, husband, home) ? 'homeAcrossWater' : undefined;
+  return homeOutOfReach(world, ctx, woman, husband, home);
 }
 
 function upgradeSparesSession(world: World, woman: Entity, home: Entity): boolean {
@@ -255,36 +265,51 @@ function upgradeSparesSession(world: World, woman: Entity, home: Entity): boolea
 }
 
 /**
- * Whether a spouse stands ashore on other land than `home`'s door, where no walk home leads: our own rule,
- * so a household split by water, such as a husband ferried to another island, is never called home across
- * it. A rider aboard a vehicle is waited for instead, until it steps off.
+ * What keeps a spouse ashore from walking to `home`'s door: it stands on other land, or on the same land the
+ * way is provably closed or its own walk there just failed. Our own rule, so a household split by water or
+ * by a wall is never called home across it; a failed walk is tried again once the settler forgets it
+ * (`UNREACHABLE_GOAL_MEMO_TICKS`). A rider aboard a vehicle is waited for instead, until it steps off.
  */
-function homeAcrossWater(
+function homeOutOfReach(
   world: World,
   ctx: SystemContext,
   woman: Entity,
   husband: Entity,
   home: Entity,
-): boolean {
+): ChildOrderBlocker | undefined {
   const terrain = ctx.terrain;
-  if (terrain === undefined) return false;
-  const wifeAshore = !isAboardVehicle(world, woman);
-  const husbandAshore = !isAboardVehicle(world, husband);
-  if (!wifeAshore && !husbandAshore) return false;
+  if (terrain === undefined) return undefined;
+  const wifeAt = isAboardVehicle(world, woman) ? undefined : nodeUnder(world, terrain, woman);
+  const husbandAt = isAboardVehicle(world, husband) ? undefined : nodeUnder(world, terrain, husband);
+  if (wifeAt === undefined && husbandAt === undefined) return undefined;
   const door = interactionNodeId(world, ctx, terrain, home);
-  if (door === null) return false;
+  if (door === null) return undefined;
   const homeLand = terrain.componentOf(door);
+  if (
+    (wifeAt !== undefined && terrain.componentOf(wifeAt) !== homeLand) ||
+    (husbandAt !== undefined && terrain.componentOf(husbandAt) !== homeLand)
+  )
+    return 'homeAcrossWater';
+  const shutOut = (e: Entity, at: NodeId | undefined): boolean =>
+    at !== undefined && !isInside(world, e, home) && unreachableCellVeto(world, ctx, terrain, e, at)(door);
+  return shutOut(woman, wifeAt) || shutOut(husband, husbandAt) ? 'homeUnreachable' : undefined;
+}
+
+/** Whether `e` is inside `home` or walks a found route to its door. */
+function hasWayHome(world: World, ctx: SystemContext, e: Entity, home: Entity): boolean {
+  if (isInside(world, e, home)) return true;
   return (
-    (wifeAshore && landUnder(world, terrain, woman) !== homeLand) ||
-    (husbandAshore && landUnder(world, terrain, husband) !== homeLand)
+    ctx.terrain !== undefined &&
+    world.has(e, PathFollow) &&
+    world.tryGet(e, PathRequest)?.failed !== true &&
+    world.tryGet(e, MoveGoal)?.cell === interactionNodeId(world, ctx, ctx.terrain, home)
   );
 }
 
-/** The land component under `e`'s mover node: on a column step the step's start or destination, never
- *  the row it passes between. */
-function landUnder(world: World, terrain: TerrainGraph, e: Entity): number {
+/** `e`'s mover node: on a column step the step's start or destination, never the row it passes between. */
+function nodeUnder(world: World, terrain: TerrainGraph, e: Entity): NodeId {
   const node = heldMoverNode(world, e);
-  return terrain.componentOf(terrain.nodeAtClamped(node.hx, node.hy));
+  return terrain.nodeAtClamped(node.hx, node.hy);
 }
 
 /** Drop an order that can never complete, and let its holder out of the house. */

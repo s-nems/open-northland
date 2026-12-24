@@ -42,6 +42,7 @@ import {
   FOOD_SEARCH_RETRY_TICKS,
   WALK_WAIT_CHECK_TICKS,
 } from '../../../src/systems/family/children/order.js';
+import { stampResourceFootprintData } from '../../../src/systems/footprint/index.js';
 import {
   ADULT_AGE_TICKS,
   ageTicksAt,
@@ -58,9 +59,13 @@ import {
   playedJobOf,
 } from '../../../src/systems/index.js';
 import { PRAY_ATOMIC_ID } from '../../../src/systems/settlers/atomics/start.js';
+import { isInside } from '../../../src/systems/settlers/indoors.js';
 import { IDLE_REPLAN_PERIOD_TICKS } from '../../../src/systems/settlers/planner/idle-replan.js';
 import { interactionCell } from '../../../src/systems/settlers/targets/index.js';
-import { noteUnreachableGoal } from '../../../src/systems/settlers/unreachable-goals.js';
+import {
+  noteUnreachableGoal,
+  UNREACHABLE_GOAL_MEMO_TICKS,
+} from '../../../src/systems/settlers/unreachable-goals.js';
 import { placing } from '../../fixtures/buildings.js';
 import { withLooks } from '../../fixtures/content/looks.js';
 import { TEST_MANIFEST } from '../../fixtures/content.js';
@@ -185,13 +190,14 @@ function familyContent(): ContentSet {
 function familySim(
   seed: number,
   content = familyContent(),
+  map = grassMap(28, 4),
 ): {
   sim: Simulation;
   woman: () => Entity;
   man: () => Entity;
   home: () => Entity;
 } {
-  const sim = new Simulation({ seed, content, map: grassMap(28, 4) });
+  const sim = new Simulation({ seed, content, map });
   sim.enqueueSetup({ kind: 'placeBuilding', ...placing(sim.content, HOME, VIKING), x: 10, y: 0 });
   sim.enqueueSetup({
     kind: 'spawnSettler',
@@ -759,6 +765,67 @@ describe('e2e: marriage → household → child (full step schedule)', () => {
 
     const goal = sim.world.get(woman, MoveGoal).cell;
     expect(sim.terrain?.xOf(goal)).toBeLessThan(WEST_SHORE_X);
+  });
+
+  it('lets a husband walled off from the home go with its reason, and calls him once the way opens', () => {
+    const { sim, woman, man, home } = familySim(3);
+    sim.world.add(woman(), Marriage, { spouse: man(), child: null });
+    sim.world.add(man(), Marriage, { spouse: woman(), child: null });
+    sim.enqueueSetup({ kind: 'assignHouse', entity: woman(), house: home() });
+    sim.enqueueSetup({ kind: 'setNeedsEnabled', enabled: false });
+    sim.step();
+    sim.world.mut(home(), Stockpile).amounts.set(FOOD, CHILD_FOOD_UNITS);
+    const wall = sim.world.create();
+    sim.world.add(wall, Position, positionOfNode(0, 0));
+    const walk = [13, 14].flatMap((dx) => [0, 1, 2, 3].map((dy) => ({ dx, dy })));
+    stampResourceFootprintData(sim.world, wall, { walk, build: [], work: [] });
+    sim.enqueueSetup({ kind: 'makeChild', entity: woman(), child: 'female' });
+
+    for (let t = 0; t < 600; t++) {
+      sim.step();
+      if (t < WALK_WAIT_CHECK_TICKS) continue;
+      expect(sim.world.get(woman(), ChildOrder).blocked).toBe('homeUnreachable');
+      expect(sim.world.has(man(), FamilyDuty)).toBe(false);
+      expect(sim.world.tryGet(woman(), Resting)?.at).not.toBe(home());
+    }
+
+    sim.world.destroy(wall);
+    runUntil(sim, () => sim.world.get(woman(), Marriage).child !== null, 4000, 'child once the way opened');
+  });
+
+  it('tells the player once of a home behind a wall too long to prove closed, however often he tries', () => {
+    // Both sides of the wall outgrow ROUTE_REGION_POCKET_CAP, so only a failed walk shows it is closed.
+    const { sim, woman, man, home } = familySim(3, familyContent(), grassMap(80, 48));
+    sim.world.add(woman(), Marriage, { spouse: man(), child: null });
+    sim.world.add(man(), Marriage, { spouse: woman(), child: null });
+    sim.enqueueSetup({ kind: 'assignHouse', entity: woman(), house: home() });
+    sim.enqueueSetup({ kind: 'setNeedsEnabled', enabled: false });
+    sim.step();
+    sim.world.mut(home(), Stockpile).amounts.set(FOOD, CHILD_FOOD_UNITS);
+    const wall = sim.world.create();
+    sim.world.add(wall, Position, positionOfNode(0, 0));
+    const walk = Array.from({ length: 48 }, (_, dy) => [13, 14].map((dx) => ({ dx, dy }))).flat();
+    stampResourceFootprintData(sim.world, wall, { walk, build: [], work: [] });
+    sim.enqueueSetup({ kind: 'makeChild', entity: woman(), child: 'female' });
+    const blocked = (): string | undefined => sim.world.get(woman(), ChildOrder).blocked;
+    runUntil(sim, () => blocked() !== undefined, 600, 'the first walk fails');
+
+    let calls = 0;
+    let onDuty = false;
+    for (let t = 0; t < 3 * UNREACHABLE_GOAL_MEMO_TICKS; t++) {
+      sim.step();
+      expect(blocked()).toBe('homeUnreachable');
+      expect(sim.events.current().some((e) => e.kind === 'settlerLost')).toBe(false);
+      const duty = sim.world.has(man(), FamilyDuty);
+      if (duty && !onDuty) calls++;
+      onDuty = duty;
+    }
+    expect(calls).toBeGreaterThan(1);
+
+    sim.world.destroy(wall);
+    runUntil(sim, () => blocked() === undefined, 1200, 'the way home is found');
+    expect(isInside(sim.world, man(), home())).toBe(false);
+    runUntil(sim, () => sim.world.get(woman(), Marriage).child !== null, 4000, 'child once the way opened');
   });
 
   it('holds the order while the husband serves a trade that never comes home, and resumes after', () => {

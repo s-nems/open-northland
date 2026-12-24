@@ -24,6 +24,7 @@ import {
   PickupClaim,
   PlayerOrder,
   Position,
+  Residence,
   Resting,
   removeCurrentAtomic,
   Settler,
@@ -40,11 +41,13 @@ import {
 import { TICKS_PER_SECOND } from '../../../core/loop.js';
 import type { Component, Entity, World } from '../../../ecs/world.js';
 import { nodeHxOfPosition, nodeHyOfPosition } from '../../../nav/halfcell.js';
+import type { NodeId } from '../../../nav/terrain/index.js';
 import type { BattleFront } from '../../conflict/battle-alert.js';
 import { mannedPostsOf } from '../../conflict/manned-posts.js';
 import { pruneUnreachableTargets } from '../../conflict/unreachable-targets.js';
 import type { SystemContext } from '../../context.js';
 import type { ShelterSites } from '../../defence/index.js';
+import { interactionNodeId } from '../../footprint/interaction.js';
 import { NEED_DRIVE_THRESHOLD, stopToDrink } from '../../lifecycle/needs/index.js';
 import { clearNavState, isTravelling, onNodeCentre } from '../../movement/nav-state.js';
 import { heldJobOf, isMonster, sheltersOnAlarm, trySettlerIdentity } from '../../readviews/index.js';
@@ -423,7 +426,8 @@ export function releaseStaleIntent(
     // nearest-first pick, so without the memo it re-chooses this very goal and loops forever.
     // Wildlife rides this same recovery, and a retry of a goal already given up is not news, so only
     // the first refusal of a goal marks the settler lost.
-    if (noteUnreachableGoal(world, ctx, e, request.goal)) markLostWay(world, ctx, e, request.goal);
+    const fresh = noteUnreachableGoal(world, ctx, e, request.goal);
+    if (fresh && !calledHomeTo(world, ctx, e, request.goal)) markLostWay(world, ctx, e, request.goal);
     clearNavState(world, e); // sheds Stranded with the route - fall through and re-plan this tick
   } else if (isTravelling(world, e) && !seekShelter) {
     feedOnTheMarch(world, ctx, front, e, request?.failed === true);
@@ -453,6 +457,13 @@ export function releaseStaleIntent(
   // Releasing through the tally keeps its counts in lockstep with the store.
   if (errand) releaseErrands(world, supply, e);
   return true;
+}
+
+/** Whether `goal` is the door a child order calls `e` home to: the order names that closed way itself. */
+function calledHomeTo(world: World, ctx: SystemContext, e: Entity, goal: NodeId): boolean {
+  const home = world.has(e, FamilyDuty) ? world.tryGet(e, Residence)?.home : undefined;
+  if (home === undefined || ctx.terrain === undefined) return false;
+  return interactionNodeId(world, ctx, ctx.terrain, home) === goal;
 }
 
 function releaseErrands(world: World, supply: SupplyTally, e: Entity): void {
