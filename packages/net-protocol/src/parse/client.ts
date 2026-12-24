@@ -68,6 +68,7 @@ export const CLIENT_KINDS = keysOf<ClientMessageKind>({
   chat: true,
   signal: true,
   hallChat: true,
+  proveAccount: true,
   pong: true,
 });
 
@@ -255,6 +256,8 @@ export function parseClientMessage(value: unknown): ClientMessage {
           return { ...payload, type };
       }
     }
+    case 'proveAccount':
+      return { kind, ticket: parseTicket(raw.ticket, 'proveAccount.ticket') };
     case 'chat':
     case 'hallChat':
       return { kind, text: parseLine(raw.text, `${kind}.text`, MAX_CHAT_LENGTH) };

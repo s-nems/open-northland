@@ -43,6 +43,7 @@ import { connectionForm } from './connection-form.js';
 import { createRoomCard } from './create-card.js';
 import { type PreparedRoomGame, prepareRoomGame } from './creation.js';
 import { roomGamePick } from './game-pick.js';
+import { hallAccount } from './hall/account.js';
 import { networkHall } from './hall/index.js';
 import { type HallRoom, isOwnLine } from './hall/model.js';
 import { roomMapChange } from './map-change.js';
@@ -264,6 +265,12 @@ export function networkScreen(
       sync();
       current.client.joinRoom(target.room.id, password);
     },
+  });
+  const { client: api, account: player } = pageApi();
+  const ownAccount = hallAccount({
+    account: player,
+    api: new RankedApi(api),
+    hall: () => (connection?.connected && connection.client.welcomed && room === null ? connection : null),
   });
   const head = screenHead('multiplayer', open);
   head.append(rankingButton({ launch }));
@@ -694,8 +701,9 @@ export function networkScreen(
     const message = event.message;
     assets?.observeMessage(message);
     if (mapRequest?.observe(message)) return;
-    // The room's map transfer asks again on a refused map request itself; the player sees nothing of it.
-    if (message.kind === 'rejected' && message.of === 'requestMap') return;
+    // The room's map transfer asks again on a refused map request itself; the player sees nothing of it, nor
+    // of a refused proof of the account.
+    if (message.kind === 'rejected' && (message.of === 'requestMap' || message.of === 'proveAccount')) return;
     switch (message.kind) {
       case 'welcome': {
         // One that only tells the player's new name takes the focus from nothing.
@@ -708,6 +716,8 @@ export function networkScreen(
         sync();
         if (entering || moved !== null) hall.rooms.focus();
         moved?.arrived();
+        // On the way to a ranked room, which takes a ticket of its own.
+        if (moved === null) ownAccount.prove();
         break;
       }
       case 'rooms':
@@ -930,6 +940,7 @@ export function networkScreen(
       picker?.dispose();
       create.dispose();
       hall.dispose();
+      ownAccount.dispose();
       disposeForm();
       playerAccount.dispose();
       room?.dispose();

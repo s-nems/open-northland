@@ -1,4 +1,10 @@
-import type { AccountId, ClientMessage, RelayReason, RoomSettings } from '@open-northland/net-protocol';
+import type {
+  AccountId,
+  ClientMessage,
+  RankedStanding,
+  RelayReason,
+  RoomSettings,
+} from '@open-northland/net-protocol';
 import type { RankedHost, RankedSettings } from './host.js';
 import { choiceRefusal, nationsRefusal, type RankedEntry, type RankedLobby } from './lobby.js';
 import { chosenMap, openTerms, rankedRoomSettings } from './terms.js';
@@ -15,7 +21,7 @@ export interface RankedOpening extends Pick<Creation, 'choice'> {
   readonly entry: RankedEntry;
 }
 
-/** The way into a relay's ranked rooms: whether they take anyone now, and which account comes in. A ticket
+/** The way into a relay's ranked rooms: whether they take anyone now, and which account comes. A ticket
  *  is spent by reading it, so everything else is checked before it. */
 export class RankedDesk {
   constructor(
@@ -30,6 +36,11 @@ export class RankedDesk {
   /** Whether a ranked room can be opened now. */
   get open(): boolean {
     return this.host !== null && !('code' in openTerms(this.host, this.wallClock()));
+  }
+
+  /** Whose ticket it is, for a player who stays in the hall. */
+  identify(ticket: string): RankedStanding | RelayReason {
+    return this.host === null ? { code: 'rankedUnavailable' } : this.host.verifyTicket(ticket);
   }
 
   create({ name, choice, nations, ticket }: Creation): RankedOpening | RelayReason {

@@ -179,6 +179,7 @@ const CLIENT_MESSAGES: readonly ClientMessage[] = [
   { kind: 'signal', at: { hx: 40, hy: 72 }, to: [2, 0] },
   { kind: 'signal', at: { hx: 0, hy: 0 }, to: [] },
   { kind: 'hallChat', text: 'ktoś gra?' },
+  { kind: 'proveAccount', ticket: 'eyJ2IjoyfQ.c2ln' },
   { kind: 'pong', t: 1234.5 },
 ];
 

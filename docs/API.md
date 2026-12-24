@@ -654,7 +654,7 @@ As the [account routes](#requests-and-sessions): JSON, the game's own origins, a
 
 | Route | Body | Answer |
 | --- | --- | --- |
-| `POST /v1/ranked/tickets` | `{ address, region? }` | `{ ticket, expiresAt }`: a proof of the account for the official relay at that address, good once and for 2 minutes. Ask for it right before creating or joining a ranked room |
+| `POST /v1/ranked/tickets` | `{ address, region? }` | `{ ticket, expiresAt }`: a proof of the account for the official relay at that address, good once and for 2 minutes. Ask for it right before [showing it in the hall](NETWORK.md#names-in-the-hall), or creating or joining a ranked room |
 | `POST /v1/ranked/matches/<id>/report` | `{ player, reason, note }` | 204; the first report of an account about a match stays |
 
 - `address` is where the game is really connected, never the name a relay gives itself: anybody can run a relay that says it

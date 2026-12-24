@@ -1132,7 +1132,8 @@ chat, the other relays' lines included, and the seen times survive a restart ([R
 ### Names in the hall
 
 In the hall everybody goes by a nick of their own choice, and a nick may be the same as somebody's account name.
-The relay learns whose name a nick is from the ticket of a ranked room alone. From then on the lines said and the
+The relay learns whose name a nick is from a ticket alone: that of a ranked room, or one a client that goes by its
+account's name shows in the hall with `proveAccount { ticket }`. From then on the lines said and the
 visits made under the account's name by that player's token, earlier ones on this relay included, belong to the account:
 
 - After a renaming they show the new name, and a player connected under the old one gets a `welcome` with the new.
@@ -1140,7 +1141,8 @@ visits made under the account's name by that player's token, earlier ones on thi
   account leaves `recent`, and neither its name nor its id stays in the hall's file. A player who is still there goes on
   under the nick alone.
 
-A line under any other nick stays as it was said, also that of a player who never proved an account here. The relay asks
+A line under any other nick stays as it was said, also that of a player who proved no account here: one who is not
+signed in, or came while the accounts server gave no tickets. The relay asks
 for the names of its hall's accounts with every [sync](#the-official-link), so one that was away learns of a change with the first
 one. For this the hall's file holds the ids of those accounts and a SHA-256 digest of each speaker's token.
 
@@ -1230,6 +1232,7 @@ closes or the room ends). `RelayReason` holds each code's values.
 | `clock`, `command`, `finish` in a ranked match | `gameNotStarted`, `gamePaused`, `pausesSpent`, `matchDecided`; `gamePaused`, `matchDecided`; `winnerMissing`, `noSeat` |
 | a ranked room's `setback` | `mapLeftPool`, `setupTimedOut`, `setupRefused`, `setupDiffers`, `incompatible`, `leftBeforeStart` |
 | `hallChat` | `alreadyInRoom`, `retryTooSoon` |
+| `proveAccount` | `alreadyInRoom`, `rankedUnavailable`, `ticketInvalid`, `ticketExpired`, `ticketUsed` |
 | `leaveRoom` | `notInRoom` |
 | `claimSeat` | `noSeat`, `seatNotClaimable`, `seatTaken`; `gameStarted` for a seat after the start |
 | `setSeat` | `gameStarted`, `creatorOnly`, `savedSeatsFixed`, `noSeat`, `seatTribeUnavailable`, `seatDifficultyUnavailable`, `seatTaken` (a mode for a taken seat), `seatModeUnavailable` |

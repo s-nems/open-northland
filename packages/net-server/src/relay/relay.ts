@@ -17,6 +17,7 @@ import {
   PROTOCOL_VERSION,
   parseClientMessage,
   parseRelayBuild,
+  type RankedStanding,
   type RelayReason,
   type RemoteChatLine,
   type RemoteRoom,
@@ -765,6 +766,13 @@ export class Relay {
         this.hallSaid(line);
         return null;
       }
+      case 'proveAccount': {
+        if (client.room !== null) return { code: 'alreadyInRoom' };
+        const standing = this.rankedDesk.identify(message.ticket);
+        if ('code' in standing) return standing;
+        this.prove(client, standing);
+        return null;
+      }
       case 'createRoom': {
         if (client.room !== null) return { code: 'alreadyInRoom' };
         if (this.rooms.size >= this.maxRooms) return { code: 'relayFull', rooms: this.maxRooms };
@@ -1000,9 +1008,7 @@ export class Relay {
     client.namedByAccount = room.ranked !== null;
     client.hallSynced = false;
     const standing = room.ranked?.standingOf(member) ?? null;
-    if (standing !== null) {
-      for (const line of this.hall.prove(client.by, standing.account, standing.name)) this.hallSaid(line);
-    }
+    if (standing !== null) this.prove(client, standing);
     this.roomOfToken.set(member.token, room);
     this.farewells.delete(member.token);
     this.retimeRoom(room);
@@ -1011,6 +1017,10 @@ export class Relay {
       this.welcome(client);
     }
     room.welcome(member);
+  }
+
+  private prove(client: Client, { account, name }: RankedStanding): void {
+    for (const line of this.hall.prove(client.by, account, name)) this.hallSaid(line);
   }
 
   private newRoomId(): string {

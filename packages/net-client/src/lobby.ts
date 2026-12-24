@@ -257,6 +257,11 @@ export class RelayLobby {
     this.send({ kind: 'hallChat', text });
   }
 
+  /** Outside a room: `ticket` proves to an official relay that the nick is the name of this player's account. */
+  proveAccount(ticket: string): void {
+    this.send({ kind: 'proveAccount', ticket });
+  }
+
   /** How far this client's boot is, in whole percent, before its world reports `loaded`. */
   reportLoading(progress: number): void {
     this.send({ kind: 'loading', progress });

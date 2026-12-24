@@ -3,7 +3,8 @@ import { RequestError } from '../account/errors.js';
 import { RANKED_REGIONS } from './ladder.js';
 
 /** What `POST /v1/ranked/tickets` takes and answers. A ticket proves the account to one relay, once and
- *  within two minutes, so a game asks for it right before it creates or joins a ranked room. */
+ *  within two minutes, so a game asks for it right before it creates or joins a ranked room or shows in the
+ *  hall whose name its nick is. */
 
 /** Above every address the server can list. */
 const MAX_ADDRESS = 512;

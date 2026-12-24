@@ -451,6 +451,8 @@ export type ClientMessage =
   | { readonly kind: 'signal'; readonly at: SignalNode; readonly to: readonly number[] }
   /** A line for the relay's own chat, said outside a room. */
   | { readonly kind: 'hallChat'; readonly text: string }
+  /** Outside a room: `ticket` proves the sender's account, whose name it goes by as its nick. */
+  | { readonly kind: 'proveAccount'; readonly ticket: string }
   | { readonly kind: 'pong'; readonly t: number };
 
 export type ClientMessageKind = ClientMessage['kind'];
