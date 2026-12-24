@@ -4,9 +4,15 @@ import type { WireFrame } from '@open-northland/net-protocol';
 export const MAX_HISTORY_BYTES = 16 * 1024 * 1024;
 /** Leave room for empty clock frames and seat handovers while a requested snapshot is in flight. */
 export const MAX_COMMAND_HISTORY_BYTES = 12 * 1024 * 1024;
+/** The most the frames from before the snapshot may take: a player whose link drops is a few seconds of
+ *  frames behind, and the clock waits for it from there. */
+export const MAX_RETURN_BYTES = MAX_COMMAND_HISTORY_BYTES / 2;
 export const MAX_HISTORY_AGE_MS = 10 * 60_000;
 const HISTORY_REFRESH_BYTES = MAX_HISTORY_BYTES / 2;
 export const HISTORY_REFRESH_AGE_MS = MAX_HISTORY_AGE_MS / 2;
+/** Conservatively charges each gesture for its sequence wrapper and a whole frame header. Empty
+ * frames and trusted seat handovers use the recovery store's separate headroom. */
+export const COMMAND_HISTORY_OVERHEAD_BYTES = 128;
 
 export interface CachedSnapshot {
   readonly tick: number;
@@ -14,17 +20,39 @@ export interface CachedSnapshot {
   readonly bytes: string;
 }
 
+/** Bytes of orders the history still takes: of all players together, and of one of them. */
+export interface HistoryRoom {
+  readonly all: number;
+  readonly own: number;
+}
+
 interface RetainedFrame {
   readonly frame: WireFrame;
   readonly bytes: number;
+  /** What each seat's orders in the frame are charged. */
+  readonly orders: readonly (readonly [seat: number, bytes: number])[];
   readonly recordedAt: number;
 }
 
-/** The cached snapshot and an uninterrupted replay after it, bounded before admitting each frame. */
+/** The cached snapshot and an uninterrupted replay after it, bounded before admitting each frame, and the
+ *  frames before it that a player's own world may still need. */
 export class CatchUpStore {
   private readonly frames: RetainedFrame[] = [];
+  /** How many of `frames` the snapshot covers. */
+  private covered = 0;
+  private coveredBytes = 0;
   private cached: CachedSnapshot | null = null;
+  /** Of the frames after the snapshot, as all below but `coveredBytes`. */
   private retainedBytes = 0;
+  private readonly orderBytes = new Map<number, number>();
+  /** Every world that may come back stands at this tick or later. */
+  private neededAfter = Number.POSITIVE_INFINITY;
+  private readonly shareBytes: number;
+
+  /** `players` share the space for orders equally, so none of them can take another's. */
+  constructor(players = 1) {
+    this.shareBytes = MAX_COMMAND_HISTORY_BYTES / Math.max(1, players);
+  }
 
   get snapshot(): CachedSnapshot | null {
     return this.cached;
@@ -34,8 +62,17 @@ export class CatchUpStore {
     return this.retainedBytes;
   }
 
+  roomFor(seat: number): HistoryRoom {
+    return {
+      all: Math.max(0, MAX_COMMAND_HISTORY_BYTES - this.retainedBytes),
+      own: Math.max(0, this.shareBytes - (this.orderBytes.get(seat) ?? 0)),
+    };
+  }
+
   needsRefresh(now: number): boolean {
-    return this.retainedBytes >= HISTORY_REFRESH_BYTES || this.age(now) >= HISTORY_REFRESH_AGE_MS;
+    if (this.retainedBytes >= HISTORY_REFRESH_BYTES || this.age(now) >= HISTORY_REFRESH_AGE_MS) return true;
+    for (const bytes of this.orderBytes.values()) if (bytes >= this.shareBytes / 2) return true;
+    return false;
   }
 
   expired(now: number): boolean {
@@ -45,8 +82,11 @@ export class CatchUpStore {
   record(frame: WireFrame, now: number): boolean {
     const bytes = Buffer.byteLength(JSON.stringify(frame));
     if (this.expired(now) || this.retainedBytes + bytes > MAX_HISTORY_BYTES) return false;
-    this.frames.push({ frame, bytes, recordedAt: now });
+    const orders = ordersOf(frame);
+    this.frames.push({ frame, bytes, orders, recordedAt: now });
     this.retainedBytes += bytes;
+    for (const [seat, charged] of orders)
+      this.orderBytes.set(seat, (this.orderBytes.get(seat) ?? 0) + charged);
     return true;
   }
 
@@ -73,15 +113,59 @@ export class CatchUpStore {
     if (!newer && !replaceSameTick) return false;
     this.cached = snapshot;
     if (!newer) return false;
-    const kept = this.frames.findIndex(({ frame }) => frame.tick > snapshot.tick);
-    for (const removed of this.frames.splice(0, kept === -1 ? this.frames.length : kept)) {
-      this.retainedBytes -= removed.bytes;
-    }
+    this.cover(snapshot.tick);
+    this.dropUnneeded();
     return true;
   }
 
+  /** Every world that may come back stands at `tick` or later: only the snapshot needs what is before. */
+  release(tick: number): void {
+    this.neededAfter = tick;
+    this.dropUnneeded();
+  }
+
+  /** The frames up to `tick` no longer count toward the budgets. */
+  private cover(tick: number): void {
+    for (;;) {
+      const next = this.frames[this.covered];
+      if (next === undefined || next.frame.tick > tick) return;
+      this.covered++;
+      this.coveredBytes += next.bytes;
+      this.retainedBytes -= next.bytes;
+      for (const [seat, charged] of next.orders) {
+        const left = (this.orderBytes.get(seat) ?? 0) - charged;
+        if (left > 0) this.orderBytes.set(seat, left);
+        else this.orderBytes.delete(seat);
+      }
+    }
+  }
+
+  private dropUnneeded(): void {
+    let dropped = 0;
+    for (; dropped < this.covered; dropped++) {
+      const oldest = this.frames[dropped];
+      if (oldest === undefined) break;
+      if (oldest.frame.tick > this.neededAfter && this.coveredBytes <= MAX_RETURN_BYTES) break;
+      this.coveredBytes -= oldest.bytes;
+    }
+    if (dropped === 0) return;
+    this.frames.splice(0, dropped);
+    this.covered -= dropped;
+  }
+
   private age(now: number): number {
-    const first = this.frames[0];
+    const first = this.frames[this.covered];
     return first === undefined ? 0 : now - first.recordedAt;
   }
+}
+
+/** The relay's own commands are charged to nobody. */
+function ordersOf({ commands }: WireFrame): RetainedFrame['orders'] {
+  const charged = new Map<number, number>();
+  for (const { envelope } of commands) {
+    if (envelope.origin !== 'player') continue;
+    const bytes = Buffer.byteLength(JSON.stringify(envelope)) + COMMAND_HISTORY_OVERHEAD_BYTES;
+    charged.set(envelope.player, (charged.get(envelope.player) ?? 0) + bytes);
+  }
+  return [...charged];
 }

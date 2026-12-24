@@ -61,6 +61,24 @@ function cachedRoom(sincePlayMs: number) {
   return { ...s, cachedTick };
 }
 
+describe('a member returning with the world it had', () => {
+  it('goes on with it, whatever snapshot another player sent meanwhile', () => {
+    const s = startedRoom();
+    play(s, [s.a, s.b], TICK_MS * 2);
+    const heldTick = s.b.last('frame')?.tick ?? 0;
+    play(s, [s.a], TICK_MS * HELD_TICKS);
+    s.relay.disconnect(s.b.handle);
+    const sentTick = upload(s.a, CACHED);
+    expect(sentTick).toBeGreaterThan(heldTick);
+    const back = s.introduce(TOKEN_B, 'Bartek');
+    back.send({ kind: 'loaded', tick: heldTick, world: 0 });
+    expect(back.of('blob')).toEqual([]);
+    expect(back.of('frame').map(({ tick }) => tick)).toEqual(
+      Array.from({ length: sentTick - heldTick }, (_, i) => heldTick + i + 1),
+    );
+  });
+});
+
 describe('a member returning without a world', () => {
   it('takes a fresh snapshot instead of a cache further behind than it replays', () => {
     const s = cachedRoom(PAST_BOUND_MS);

@@ -477,7 +477,8 @@ tick its own sim had reached when the person issued it. The relay:
   included;
 - reserves recovery space: retained frames plus pending gestures, with a conservative frame-overhead
   charge, may use `MAX_COMMAND_HISTORY_BYTES` of the `MAX_HISTORY_BYTES` history store, so empty ticks and
-  seat handovers keep flowing while a snapshot refresh frees capacity.
+  seat handovers keep flowing while a snapshot refresh frees capacity. The players seated at the start have
+  equal shares of it, so one who fills its own takes no room for orders from the others.
 
 Input over a budget is refused whole with `commandBudget`, never postponed to a later tick; admitted
 gestures keep their application tick. The relay reads nothing else. Every client validates the payload
@@ -943,7 +944,8 @@ frame needed to replay from its advertised snapshot.
 
 Snapshot refresh:
 
-- The relay asks for one every `SNAPSHOT_REFRESH_MS`, or once history reaches half its byte or age budget:
+- The relay asks for one every `SNAPSHOT_REFRESH_MS`, or once history reaches half its byte or age budget or
+  one player's orders half of that player's share:
   `snapshotRequest` goes to the eligible client in sync and not silent with the lowest round trip, which
   answers with a `snapshot` blob at its current tick. While any seated player remains only seated players
   donate, observer uploads are refused and observers are not retried; with none, observers keep the cache.
@@ -952,8 +954,12 @@ Snapshot refresh:
   silent keeps the request until the retry: its export runs on the thread that answers pings. One whose
   upload is still arriving keeps it past the retry, up to `SNAPSHOT_UPLOAD_MAX_MS` from the request, and
   meanwhile is not judged for lag ([Pacing](#pacing)): its acknowledgements wait behind the upload.
-- A snapshot prunes the frames it covers. With no retained frames, a same-tick upload also satisfies a
-  paused refresh. An older upload leaves the cache unchanged.
+- A snapshot takes the frames it covers off both budgets. The relay still keeps those that the furthest
+  behind of the players' own worlds has not acknowledged, up to `MAX_RETURN_BYTES`, so a player whose link
+  dropped goes on with its world and is not given another client's. With no frame since the snapshot, a
+  same-tick upload also satisfies a paused refresh. An older upload leaves the cache unchanged.
+- In a ranked room a snapshot counts only from a player asked for one since the last was taken; the relay
+  drops any other without an answer.
 - When the cached snapshot's donor is found out of sync, the cache is held back, since a drop forgets held
   digests and that tick may never have been judged. Reconnects then wait for a replacement while a client
   in sync can send one; with none left, returning clients take the held copy and diverged ones keep
@@ -1164,7 +1170,8 @@ Each value verified against its constant; the owning package is in brackets.
 | `MAX_SAVE_ORDERS_BYTES` [protocol] | 16 MiB | A `saveOrders` reply as UTF-8 JSON. |
 | `TRANSFER_REQUEST_COOLDOWN_MS` [protocol] | 2 s | Time between one member's answered `requestMap`, and between its answered `requestInitialSave`. |
 | `MAX_PENDING_COMMANDS_PER_MEMBER`, `MAX_PENDING_COMMAND_BYTES` [server] | 128, 2 MiB | Accepted future gestures per member, paused rooms included. |
-| `MAX_COMMAND_HISTORY_BYTES` [server] | 12 MiB | Retained frames plus pending input at admission, with overhead. |
+| `MAX_COMMAND_HISTORY_BYTES` [server] | 12 MiB | Retained frames plus pending input at admission, with overhead; each player's orders an equal share. |
+| `MAX_RETURN_BYTES` [server] | 6 MiB | Frames from before the snapshot, kept for players' own worlds. |
 | `MAX_HISTORY_BYTES`, `MAX_HISTORY_AGE_MS` [server] | 16 MiB, 10 min | Retained replay history; a refresh is asked at half of either. |
 | `EMPTY_ROOM_TTL_MS` [server] | 10 min | A started room with nobody connected and no retained frame. |
 | `MAX_UNIT_ORDER_MEMBERS` [sim] | 4096 | Unique members in one army gesture. |

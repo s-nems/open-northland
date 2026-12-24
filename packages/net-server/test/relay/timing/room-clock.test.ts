@@ -130,7 +130,7 @@ describe('room clock', () => {
     const clock = startedAt(1);
     clock.setPaused(true);
     const first = envelope('first');
-    const historySpace = 256;
+    const historySpace = { all: 256, own: 256 };
     expect(clock.schedule('a', first, 1, 1, historySpace)).toEqual({ applyTick: 2 });
     expect(clock.schedule('b', first, 1, 2, historySpace)).toEqual({ refused: 'budget' });
     clock.setPaused(false);

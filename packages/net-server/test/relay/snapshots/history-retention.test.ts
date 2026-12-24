@@ -5,6 +5,7 @@ import {
   CatchUpStore,
   MAX_HISTORY_AGE_MS,
   MAX_HISTORY_BYTES,
+  MAX_RETURN_BYTES,
 } from '../../../src/relay/snapshots/catch-up.js';
 import { SNAPSHOT_REFRESH_MS, SNAPSHOT_RETRY_MS } from '../../../src/relay/snapshots/resync.js';
 import {
@@ -84,6 +85,34 @@ describe('catch-up retention budgets', () => {
     store.cache({ tick: 12, from: 'Ania', bytes: BLOB });
     expect(store.framesAfter(11)).toBeNull();
     expect(store.framesAfter(12)).toEqual(frames.slice(2));
+  });
+
+  it('keeps the frames a snapshot covers as long as a player’s world needs them, within a bound of their own', () => {
+    const store = new CatchUpStore();
+    const pad = 'p'.repeat(MAX_RETURN_BYTES / 4);
+    for (let tick = 1; tick <= 6; tick++)
+      store.record(
+        {
+          tick,
+          commands: [
+            { sequence: 0, envelope: { v: 2, origin: 'player', player: 0, command: { kind: pad } } },
+          ],
+        },
+        0,
+      );
+    store.release(1);
+    store.cache({ tick: 4, from: 'Ania', bytes: BLOB });
+    expect(store.framesAfter(1)?.map(({ tick }) => tick)).toEqual([2, 3, 4, 5, 6]);
+    expect(store.bytes).toBeLessThan(MAX_RETURN_BYTES);
+    // The snapshot starts the age anew, however long the player stays away.
+    expect(store.expired(MAX_HISTORY_AGE_MS - 1)).toBe(false);
+    store.cache({ tick: 6, from: 'Ania', bytes: BLOB });
+    expect(store.expired(MAX_HISTORY_AGE_MS)).toBe(false);
+    expect(store.framesAfter(1)).toBeNull();
+    expect(store.framesAfter(3)?.map(({ tick }) => tick)).toEqual([4, 5, 6]);
+    store.release(5);
+    expect(store.framesAfter(4)).toBeNull();
+    expect(store.framesAfter(5)?.map(({ tick }) => tick)).toEqual([6]);
   });
 
   it('preserves admitted army gestures and the room when recovery history fills, then admits after refresh', () => {

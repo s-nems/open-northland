@@ -1,12 +1,7 @@
 import { TICKS_PER_SECOND, type WireFrame } from '@open-northland/net-protocol';
 import { type Deliver, isSilent, isSynced, type Member, type Refusal } from '../member.js';
 import { BYTES_PER_KIB, type RelayLog } from '../relay-log.js';
-import {
-  type CachedSnapshot,
-  CatchUpStore,
-  HISTORY_REFRESH_AGE_MS,
-  MAX_COMMAND_HISTORY_BYTES,
-} from './catch-up.js';
+import { type CachedSnapshot, CatchUpStore, HISTORY_REFRESH_AGE_MS, type HistoryRoom } from './catch-up.js';
 
 /** Cadence of the cached snapshot's refresh from the best-connected client. */
 export const SNAPSHOT_REFRESH_MS = HISTORY_REFRESH_AGE_MS;
@@ -26,7 +21,7 @@ export const RETURN_SNAPSHOT_MAX_TICKS = RETURN_REPLAY_SECONDS * TICKS_PER_SECON
  * the present: an out-of-sync member waits for a fresh snapshot, a returning one takes the cache.
  */
 export class Resync {
-  private readonly catchUp = new CatchUpStore();
+  private readonly catchUp: CatchUpStore;
   /** The cache's author was found out of sync. A drop forgets held digests, so its cached tick may
    *  never have been judged: the bytes wait for a replacement while a member in sync can send one. */
   private snapshotInvalid = false;
@@ -57,6 +52,9 @@ export class Resync {
   ) {
     this.lastRefreshAt = now;
   }
+    let players = 0;
+    for (const member of members.values()) if (member.seat !== null) players++;
+    this.catchUp = new CatchUpStore(players);
 
   get snapshot(): CachedSnapshot | null {
     return this.catchUp.snapshot;
@@ -66,8 +64,9 @@ export class Resync {
     return this.catchUp.bytes;
   }
 
-  get commandHeadroomBytes(): number {
-    return Math.max(0, MAX_COMMAND_HISTORY_BYTES - this.catchUp.bytes);
+  /** Space for the orders of the player in `seat`. */
+  roomFor(seat: number): HistoryRoom {
+    return this.catchUp.roomFor(seat);
   }
 
   record(frame: WireFrame, now: number): boolean {
@@ -80,6 +79,11 @@ export class Resync {
 
   /** Start the refresh cadence from the clock's start. */
   restartCadence(now: number): void {
+  /** Every player's own world stands at `tick` or later. */
+  release(tick: number): void {
+    this.catchUp.release(tick);
+  }
+
     this.lastRefreshAt = now;
   }
 

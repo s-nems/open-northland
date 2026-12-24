@@ -8,6 +8,7 @@ import {
   type WireCommand,
   type WireFrame,
 } from '@open-northland/net-protocol';
+import { COMMAND_HISTORY_OVERHEAD_BYTES, type HistoryRoom } from '../snapshots/catch-up.js';
 
 /** Frames one advance may emit after a stall; past it the game runs late rather than sprinting. */
 const MAX_FRAMES_PER_ADVANCE = 12;
@@ -16,9 +17,7 @@ const TIME_EPSILON_MS = 1e-6;
 /** Bounds accepted future gestures even while paused. Unit count never changes their scheduled tick. */
 export const MAX_PENDING_COMMANDS_PER_MEMBER = 128;
 export const MAX_PENDING_COMMAND_BYTES = 2 * 1024 * 1024;
-/** Conservatively charges each gesture for its sequence wrapper and a whole frame header. Empty
- * frames and trusted seat handovers use the recovery store's separate headroom. */
-const COMMAND_HISTORY_OVERHEAD_BYTES = 128;
+const UNBOUNDED: HistoryRoom = { all: Number.POSITIVE_INFINITY, own: Number.POSITIVE_INFINITY };
 
 interface InputBudget {
   readonly count: number;
@@ -129,12 +128,15 @@ export class RoomClock {
     envelope: PlayerWireEnvelope,
     fromTick: number,
     delayTicks: number,
-    historyHeadroomBytes = Number.POSITIVE_INFINITY,
+    /** What the recovery history still takes, before what is pending here. */
+    history: HistoryRoom = UNBOUNDED,
   ): ScheduleOutcome {
     const bytes = Buffer.byteLength(JSON.stringify(envelope));
     const historyBytes = bytes + COMMAND_HISTORY_OVERHEAD_BYTES;
-    if (this.pendingHistoryBytes + historyBytes > historyHeadroomBytes) return { refused: 'budget' };
     const pending = this.pendingCounts.get(member) ?? { count: 0, bytes: 0 };
+    const ownHistoryBytes = pending.bytes + pending.count * COMMAND_HISTORY_OVERHEAD_BYTES;
+    if (this.pendingHistoryBytes + historyBytes > history.all || ownHistoryBytes + historyBytes > history.own)
+      return { refused: 'budget' };
     if (pending.count >= MAX_PENDING_COMMANDS_PER_MEMBER || pending.bytes + bytes > MAX_PENDING_COMMAND_BYTES)
       return { refused: 'budget' };
     const issued = Math.min(fromTick, this.lastTick);

@@ -774,7 +774,7 @@ describe('digests and resync', () => {
     s.relay.disconnect(s.b.handle);
     s.a.send({ kind: 'blob', type: 'snapshot', world: 0, to: null, tick: 2, bytes: BLOB });
     const back = s.introduce(TOKEN_B, 'Bartek');
-    back.send({ kind: 'loaded', tick: 1, world: 0 });
+    back.send({ kind: 'loaded', tick: null });
     expect(back.of('blob').map((blob) => blob.tick)).toEqual([2]);
     ackThrough(back, 3, 4, 1, 2);
     ackThrough(s.a, 3, 4);

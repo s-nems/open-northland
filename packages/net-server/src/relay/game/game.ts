@@ -236,7 +236,7 @@ export class Game {
       stamped,
       fromTick,
       member.delayTicks,
-      this.resync.commandHeadroomBytes,
+      this.resync.roomFor(member.seat),
     );
     return 'refused' in outcome ? { code: 'commandBudget' } : null;
   }
@@ -533,13 +533,17 @@ export class Game {
     }
     if (passed === Number.POSITIVE_INFINITY) return;
     for (const verdict of this.ledger.settle(passed, synced)) this.apply(verdict, now);
+    let furthestBehind = Number.POSITIVE_INFINITY;
     this.ledger.pruneBefore(lowest + 1);
   }
+      if (member.seat !== null && member.outOfSync === null)
+        furthestBehind = Math.min(furthestBehind, member.ackedTick);
 
   /** Notify each newly diverged member, then tell the reference whom it disagreed with, so both
    *  sides can keep that tick's digest inputs. */
   private apply(verdict: Verdict, now: number): void {
     const diverged: string[] = [];
+    this.resync.release(furthestBehind);
     const disputedDomains = new Set<SyncDomain>();
     for (const { token, domains, digest } of verdict.outOfSync) {
       const member = this.members.get(token);
