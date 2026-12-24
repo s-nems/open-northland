@@ -44,6 +44,7 @@ export * from './schema/report/report.js';
 export * from './script-lines/index.js';
 export * from './technology.js';
 
+import { z } from 'zod';
 import { validateCrossReferences } from './cross-references/validate.js';
 import { ContentSet, IR_VERSION } from './schema/index.js';
 
@@ -52,6 +53,22 @@ export function parseContentSet(raw: unknown): ContentSet {
   const set = ContentSet.parse(raw);
   validateCrossReferences(set);
   return set;
+}
+
+/** The lanes of a content set a loader overlays. */
+const OverlaidLanes = z.strictObject({
+  goods: ContentSet.shape.goods,
+  jobs: ContentSet.shape.jobs,
+  buildings: ContentSet.shape.buildings,
+  landscape: ContentSet.shape.landscape,
+});
+
+/** `set`, already validated, with `lanes` in place of its own: only those are read again, with every
+ *  reference between the lanes. */
+export function withOverlaidLanes(set: ContentSet, lanes: z.input<typeof OverlaidLanes>): ContentSet {
+  const overlaid = { ...set, ...OverlaidLanes.parse(lanes) };
+  validateCrossReferences(overlaid);
+  return overlaid;
 }
 
 /** Generated content written by another build: regenerating `content/` fixes it, unlike a schema break. */

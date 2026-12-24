@@ -97,6 +97,30 @@ export function loopsFrames(record: Pick<LandscapeGfxRow, 'loopAnimation' | 'isS
   return record.loopAnimation === true && record.isStatic !== true;
 }
 
+/** What was read of a content document, by the document and a key: a boot asks the same joins of every
+ *  look of every people, and the page keeps one document. */
+type ByIr<Key, Value> = WeakMap<ContentIr, Map<Key, Value>>;
+
+/** The value of `key` in `kept`, read once per document. */
+function heldOf<Key, Value>(
+  kept: ByIr<Key, Value>,
+  ir: ContentIr,
+  key: Key,
+  read: (ir: ContentIr, key: Key) => Value,
+): Value {
+  let byKey = kept.get(ir);
+  if (byKey === undefined) {
+    byKey = new Map();
+    kept.set(ir, byKey);
+  }
+  let value = byKey.get(key);
+  if (value === undefined) {
+    value = read(ir, key);
+    byKey.set(key, value);
+  }
+  return value;
+}
+
 /** {@link landscapeRecordsByName} of each content set asked: a boot asks once per building look. */
 const recordsByNameOf = new WeakMap<ContentIr, ReadonlyMap<string, LandscapeGfxRow>>();
 
@@ -322,10 +346,16 @@ export function gfxAtomicProgramsByAction(
  * Undefined for a job and action the tribe binds no clip to, or a bound clip the IR carries no length for,
  * which the simulation runs at its own default length.
  */
-export function atomicClipTicks(
-  ir: ContentIr | null,
-  tribe: number,
-): (job: number, action: number) => number | undefined {
+export function atomicClipTicks(ir: ContentIr | null, tribe: number): ClipTicks {
+  return ir === null ? readClipTicks(ir, tribe) : heldOf(clipTicksByTribe, ir, tribe, readClipTicks);
+}
+
+/** The ticks of the clip a job plays an action over. */
+type ClipTicks = (job: number, action: number) => number | undefined;
+
+const clipTicksByTribe: ByIr<number, ClipTicks> = new WeakMap();
+
+function readClipTicks(ir: ContentIr | null, tribe: number): ClipTicks {
   const lengthByName = new Map<string, number>();
   for (const clip of ir?.atomicAnimations ?? []) {
     if (!lengthByName.has(clip.name) && clip.length > 0) lengthByName.set(clip.name, clip.length);
@@ -447,16 +477,50 @@ export interface TribeJobSeqs {
   readonly heads: ReadonlyMap<string, string>;
 }
 
+const baseJobsByIr = new WeakMap<ContentIr, ReadonlyMap<number, number>>();
+
+/** Each job's `jobtypes.ini` `baseJob`, where it has one. */
+function baseJobs(ir: ContentIr): ReadonlyMap<number, number> {
+  const kept = baseJobsByIr.get(ir);
+  if (kept !== undefined) return kept;
+  const baseOf = new Map<number, number>();
+  for (const job of ir.jobs ?? []) {
+    if (job.typeId !== undefined && job.baseJob !== undefined) baseOf.set(job.typeId, job.baseJob);
+  }
+  baseJobsByIr.set(ir, baseOf);
+  return baseOf;
+}
+
+/** One tribe's own `[gfxwalkatomic]` and `[gfxanimatomic]` records of a job, in file order. */
+interface JobRecords {
+  readonly walks: NonNullable<ContentIr['gfxWalkAtomics']>[number][];
+  readonly atomics: NonNullable<ContentIr['gfxAtomics']>[number][];
+}
+
+const recordsByJob: ByIr<number, ReadonlyMap<number, JobRecords>> = new WeakMap();
+
+function readRecordsByJob(ir: ContentIr, tribe: number): ReadonlyMap<number, JobRecords> {
+  const byJob = new Map<number, JobRecords>();
+  const of = (job: number): JobRecords => {
+    let records = byJob.get(job);
+    if (records === undefined) {
+      records = { walks: [], atomics: [] };
+      byJob.set(job, records);
+    }
+    return records;
+  };
+  for (const row of ir.gfxWalkAtomics ?? []) if (row.tribe === tribe) of(row.job).walks.push(row);
+  for (const row of ir.gfxAtomics ?? []) if (row.tribe === tribe) of(row.job).atomics.push(row);
+  return byJob;
+}
+
 /**
  * The jobs a `(tribe, job)` clip lookup falls through, in order: each of `jobs`, then its `jobtypes.ini`
  * `baseJob` chain (hero → soldier class → unarmed soldier → civilian). That is the parent walk the
  * original takes when a job authors no record of its own. A repeated job stops the walk.
  */
 export function clipLookupChain(ir: ContentIr | null, jobs: readonly number[]): number[] {
-  const baseOf = new Map<number, number>();
-  for (const job of ir?.jobs ?? []) {
-    if (job.typeId !== undefined && job.baseJob !== undefined) baseOf.set(job.typeId, job.baseJob);
-  }
+  const baseOf = ir === null ? new Map<number, number>() : baseJobs(ir);
   const chain: number[] = [];
   for (const start of jobs) {
     for (
@@ -500,10 +564,11 @@ export function tribeJobSeqs(ir: ContentIr | null, tribe: number, jobs: readonly
     headNamed.add(bodySeq);
     if (headSeq !== undefined && headSeq !== bodySeq) heads.set(bodySeq, headSeq);
   };
+  const records = ir === null ? undefined : heldOf(recordsByJob, ir, tribe, readRecordsByJob);
   for (const job of clipLookupChain(ir, jobs)) {
+    const own = records?.get(job);
     let jobWalk: string | undefined;
-    for (const row of ir?.gfxWalkAtomics ?? []) {
-      if (row.tribe !== tribe || row.job !== job) continue;
+    for (const row of own?.walks ?? []) {
       nameHead(row.bodySeq, row.headSeq);
       if (row.goodType !== UNLOADED_GOOD_TYPE) continue;
       jobWalk ??= row.bodySeq;
@@ -514,8 +579,8 @@ export function tribeJobSeqs(ir: ContentIr | null, tribe: number, jobs: readonly
     let waitIsBase = false;
     let jobAttack: string | undefined;
     const jobAttacks: TribeClip[] = [];
-    for (const row of ir?.gfxAtomics ?? []) {
-      if (row.tribe !== tribe || row.job !== job || row.bodySeq === undefined) continue;
+    for (const row of own?.atomics ?? []) {
+      if (row.bodySeq === undefined) continue;
       nameHead(row.bodySeq, row.headSeq);
       if (row.subId !== undefined) continue;
       const program = { dirFrames: row.dirFrames, ...(row.mode !== undefined ? { mode: row.mode } : {}) };

@@ -6,8 +6,8 @@ import {
   type GoodType,
   hasFieldFarmAtomics,
   type JobType,
-  parseContentSet,
   parseGeneratedContentSet,
+  withOverlaidLanes,
 } from '@open-northland/data';
 import { diag } from '@open-northland/platform/log';
 import { HARVEST_CADAVER_ATOMIC } from './catalog/atomics.js';
@@ -163,13 +163,7 @@ export function mergeRealContent(real: ContentSet): RealContentMerge {
     .map((g) => g.id);
   // Re-validate so a bad overlay or injected row fails at the app boundary, not deep in the sim.
   return {
-    content: parseContentSet({
-      ...real,
-      goods,
-      jobs,
-      buildings,
-      landscape,
-    }),
+    content: withOverlaidLanes(real, { goods, jobs, buildings, landscape }),
     unbalancedGoods,
     unfarmedFieldGoods,
     uncatalogedBuildings,
