@@ -262,8 +262,9 @@ export class RelayLink {
     if (match.state !== before.state) {
       if (match.state === 'review') {
         log('match in review', { match: id, relay: relay.id, recorded: outcome.recorded });
-        if (!outcome.recorded) ranked.reruns.end(id, 'refused', 'its relay has no whole recording of it');
       }
+      // What there is of it would only make the end look wrong.
+      if (!outcome.recorded) ranked.reruns.end(id, 'refused', 'its relay has no whole recording of it');
       notices?.ended(match, leader);
       if (match.state === 'review') this.options.reviewable();
     }

@@ -56,11 +56,12 @@ export class RerunTable {
     return this.database.all<RerunEntry>(sql, limit);
   }
 
-  /** Asks the server for a run of the match, whatever came of the last one. */
+  /** Asks the server for a run of the match, whatever came of the last one and without waiting for its next
+   *  try. */
   ask(match: string): void {
     this.database.run(
       `INSERT INTO match_reruns (match_id, asked_at) VALUES (?, ?)
-       ON CONFLICT DO UPDATE SET asked_at = excluded.asked_at`,
+       ON CONFLICT DO UPDATE SET asked_at = excluded.asked_at, retry_at = NULL`,
       match,
       this.now(),
     );
@@ -68,11 +69,11 @@ export class RerunTable {
 
   /** The match an operator waits for, else the one that has been in review the longest. */
   nextWaiting(): string | null {
-    const asked =
-      'SELECT match_id AS id FROM match_reruns WHERE asked_at IS NOT NULL ORDER BY asked_at LIMIT 1';
     return (
-      this.database.get<{ id: string }>(asked)?.id ??
-      this.first(`${RECORDED} AND state = 'review' AND ${DUE} ORDER BY ended_at, id LIMIT 1`)
+      this.first(
+        `SELECT match_id AS id FROM match_reruns
+         WHERE asked_at IS NOT NULL AND (retry_at IS NULL OR retry_at <= ?) ORDER BY asked_at LIMIT 1`,
+      ) ?? this.first(`${RECORDED} AND state = 'review' AND ${DUE} ORDER BY ended_at, id LIMIT 1`)
     );
   }
 
@@ -101,12 +102,13 @@ export class RerunTable {
     );
   }
 
-  /** The run ended, or there can be none. */
+  /** The run ended, or there can be none. With `retryAt` it is tried again then, and an operator's request
+   *  stands until it is. */
   end(match: string, result: RerunResult, note: string, retryAt: number | null = null): void {
     this.database.run(
       `INSERT INTO match_reruns (match_id, ran_at, result, note, retry_at) VALUES (?, ?, ?, ?, ?)
-       ON CONFLICT DO UPDATE SET asked_at = NULL, began_at = NULL, ran_at = excluded.ran_at,
-         result = excluded.result, note = excluded.note, retry_at = excluded.retry_at`,
+       ON CONFLICT DO UPDATE SET asked_at = iif(excluded.retry_at IS NULL, NULL, asked_at), began_at = NULL,
+         ran_at = excluded.ran_at, result = excluded.result, note = excluded.note, retry_at = excluded.retry_at`,
       match,
       this.now(),
       result,

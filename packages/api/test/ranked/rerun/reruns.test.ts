@@ -143,7 +143,7 @@ describe('running matches again', () => {
 
   it('takes the points of a player who broke the match off with a world of his own', async () => {
     await play('m', { reason: 'review', review: true });
-    const well = { seat: 0, wrong: 0, astraySince: null, misledAt: null, fault: null };
+    const well = { seat: 0, wrong: 0, astraySince: null, misledAt: null, differedOn: null, fault: null };
     await end({
       ...wonBy(null),
       ending: null,
@@ -245,5 +245,31 @@ describe('running matches again', () => {
     await server.eu.result('m', { winner: ann, review: true, recorded: false });
     expect(rerunOf('m')).toMatchObject({ result: 'refused', note: expect.stringMatching(/no whole/) });
     expect(server.service.health()).toMatchObject({ review: 1, forOperator: 1 });
+  });
+
+  it('leaves a settled match alone whose recording the relay had to cut', async () => {
+    await play('m', { winner: ann, reason: 'resigned', recorded: false });
+    server.pass(HOUR_MS);
+    await sweep();
+    expect(runner.ran).toEqual([]);
+    expect(matchOf('m')?.state).toBe('settled');
+    expect(rerunOf('m')).toMatchObject({ result: 'refused', note: expect.stringMatching(/no whole/) });
+  });
+
+  it('keeps an operator request until the content came, for a match nobody else waits for', async () => {
+    await play('m', { winner: ann, review: true });
+    server.ranked.matches.void('m');
+    await end({ kind: 'later', note: 'the host is down' });
+    server.ranked.reruns.ask('m');
+    await sweep();
+    await end({ kind: 'later', note: 'the host is down' });
+    expect(rerunOf('m')).toMatchObject({ result: 'later', askedAt: expect.any(Number) });
+    await sweep();
+    expect(runner.ran).toEqual(['m', 'm']);
+    server.pass(15 * MINUTE_MS);
+    await sweep();
+    expect(runner.ran).toEqual(['m', 'm', 'm']);
+    await end(wonBy(0));
+    expect(rerunOf('m')).toMatchObject({ result: 'noted', askedAt: null });
   });
 });
