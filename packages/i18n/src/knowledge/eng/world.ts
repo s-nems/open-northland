@@ -842,13 +842,13 @@ export const WORLD: ArticleGroup = {
             'Get ready. The match starts once both players are.',
           ],
         },
-        { p: 'To play a particular person, set a room password and give it to them.' },
+        { p: 'To play a particular person, set a room password and give it only to them.' },
         { h: 'Map and nation' },
         {
           list: [
             '"Random map": when you are both ready, each of you secretly strikes out maps you would rather not play, then one of the others is drawn. Nobody learns what the opponent struck out.',
             "A chosen map: the room's creator picks it from the ranked maps, and nobody strikes anything out.",
-            'Nation: of several marked ones, one is drawn. Your opponent sees it only when the match starts, and before that only that you have chosen.',
+            'Nation: if you marked several, one of them is drawn. Your opponent sees it only when the match starts, and before that only that you have chosen.',
             'Who starts where on the map is always drawn.',
           ],
         },
@@ -866,7 +866,7 @@ export const WORLD: ArticleGroup = {
           p: 'Defeat your opponent: a player with no adult man left loses. Some maps also have a goal of their own, and whoever reaches it first wins. You see the goal before the start, and later under "Mission objectives".',
         },
         {
-          p: 'The first decision ends the match for both players. There are no draws and no time limit. Afterwards you can play a "Rematch" if you both want one.',
+          p: 'The first result ends the match for both players. There are no draws and no time limit. Afterwards you can play a "Rematch" if you both want one.',
         },
         { h: 'Pauses' },
         {

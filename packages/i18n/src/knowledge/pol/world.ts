@@ -824,7 +824,7 @@ export const WORLD: ArticleGroup = {
             'Zgłoś gotowość. Mecz ruszy, gdy zrobią to obaj gracze.',
           ],
         },
-        { p: 'Żeby zagrać z konkretną osobą, ustaw hasło pokoju i jej je podaj.' },
+        { p: 'Żeby zagrać z konkretną osobą, ustaw hasło pokoju i podaj je tylko jej.' },
         { h: 'Mapa i nacja' },
         {
           list: [
@@ -887,7 +887,7 @@ export const WORLD: ArticleGroup = {
             'Każdy zaczyna sezon z {{ranked.startPoints}} punktami, a miejsce w tabeli dostaje po pierwszym zakończonym meczu.',
             'Wygrana z silniejszym daje więcej punktów niż ze słabszym, a porażka ze słabszym więcej kosztuje. Przed meczem pokój pokazuje, ile możesz zyskać i stracić.',
             'Pierwsze mecze przesuwają cię najmocniej, potem zmiany są mniejsze.',
-            'Gdy w ciągu tygodnia często grasz z tą samą osobą, kolejne mecze liczą się coraz mniej, ale nigdy za nic.',
+            'Gdy w ciągu tygodnia często grasz z tą samą osobą, kolejne mecze liczą się coraz mniej, ale liczą się zawsze.',
             'Za przerwę w graniu nie tracisz punktów.',
           ],
         },
