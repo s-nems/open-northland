@@ -175,10 +175,16 @@ describe('the recordings of matches', () => {
     expect(said(shown)).toEqual([['Ann', 'hello']]);
   });
 
-  it('answers 404 without a recording and breaks off one that is no recording', async () => {
-    await server.eu.start('m', ann, bea);
-    for (const id of ['m', 'none']) expect((await server.call('GET', REPLAY(id))).status).toBe(404);
-    await server.eu.recording('m', gzipped('{"kind":"frame","tick":1}\n'));
+  it.each([
+    ['without its header', () => '{"kind":"frame","tick":1}\n'],
+    ['of another match', () => whole('other')],
+    [
+      'with a line that may name a player in a way nobody here knows',
+      () =>
+        recordingOf('m', players, () => undefined).concat('{"kind":"whisper","from":"Bea","text":"psst"}\n'),
+    ],
+  ])('breaks off a recording %s', async (_, text) => {
+    await upload('m', text());
     await expect(
       server.call('GET', REPLAY('m')).then((response) => response.arrayBuffer()),
     ).rejects.toThrow();
@@ -186,6 +192,11 @@ describe('the recordings of matches', () => {
     await expect
       .poll(() => server.logged.at(-1))
       .toMatchObject({ event: 'replay not sent', fields: { match: 'm' } });
+  });
+
+  it('answers 404 for a match without a recording and for no match', async () => {
+    await server.eu.start('m', ann, bea);
+    for (const id of ['m', 'none']) expect((await server.call('GET', REPLAY(id))).status).toBe(404);
   });
 
   it('keeps the first recording of a match and none that arrives damaged or half', async () => {

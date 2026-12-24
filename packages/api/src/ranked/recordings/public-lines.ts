@@ -108,6 +108,9 @@ export class PublicLines extends Transform {
         return { ...line, outcome: null };
       case 'frame':
         return line;
+      default:
+        // A line this build does not know may name a player.
+        throw new Error('the recording holds a line of an unknown kind');
     }
   }
 
