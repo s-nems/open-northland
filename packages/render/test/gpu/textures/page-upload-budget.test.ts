@@ -4,18 +4,30 @@ import { PageUploadBudget } from '../../../src/gpu/textures/page-upload-budget.j
 interface Page {
   readonly name: string;
   readonly bytes: number;
+  /** The copy each renderer holds, by the renderer's name. */
+  readonly copies: Map<string, object>;
 }
 
-/** A budget of 100 bytes a frame, and the names of the pages it uploaded, in order. */
+/** A budget of 100 bytes a frame, the uploads it made in order, and `ask`, a renderer's first draw of a
+ *  page. */
 function budgeted() {
   const uploaded: string[] = [];
-  const ask = (page: Page): void => {
-    if (budget.takes(page, page.bytes)) uploaded.push(page.name);
+  const answer = (page: Page, renderer: string, copy: object): void => {
+    if (budget.takes(copy, page, page.bytes) === 'now')
+      uploaded.push(renderer === MAIN ? page.name : `${page.name} on ${renderer}`);
   };
-  const budget: PageUploadBudget<Page> = new PageUploadBudget<Page>(ask, 100);
-  return { budget, uploaded, ask };
+  const budget: PageUploadBudget<object, Page> = new PageUploadBudget<object, Page>((page) => {
+    for (const [renderer, copy] of page.copies) answer(page, renderer, copy);
+  }, 100);
+  const ask = (page: Page, renderer: string): void => {
+    const copy = {};
+    page.copies.set(renderer, copy);
+    answer(page, renderer, copy);
+  };
+  return { budget, uploaded, ask: (page: Page) => ask(page, MAIN), askOn: ask };
 }
-const page = (name: string, bytes: number): Page => ({ name, bytes });
+const MAIN = 'main';
+const page = (name: string, bytes: number): Page => ({ name, bytes, copies: new Map() });
 
 describe('PageUploadBudget', () => {
   it('uploads the first page of a frame whatever its size and leaves the rest for the next frames', () => {
@@ -51,5 +63,18 @@ describe('PageUploadBudget', () => {
     budget.forget(gone);
     budget.beginFrame();
     expect(uploaded).toEqual(['a']);
+  });
+
+  it("uploads each renderer's own copy, once, whichever draws the frame", () => {
+    const { budget, uploaded, ask, askOn } = budgeted();
+    const shared = page('shared', 90);
+    budget.whileDrawing(() => [page('a', 90), shared].forEach(ask));
+    // Another renderer draws the page before the first one's copy had its turn.
+    askOn(shared, 'other');
+    expect(uploaded).toEqual(['a', 'shared on other']);
+    expect(budget.waits(shared)).toBe(true);
+    budget.beginFrame();
+    expect(uploaded).toEqual(['a', 'shared on other', 'shared']);
+    expect(budget.waits(shared)).toBe(false);
   });
 });

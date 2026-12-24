@@ -22,7 +22,6 @@ import {
   type ErasedRegion,
   type FramePlacement,
 } from './erased-frame-cache.js';
-import { pageUploads } from './page-upload-budget.js';
 import { PaletteRowsLut, type RecolourLut } from './palette-rows-lut.js';
 import {
   colourRecolouredFrame,
@@ -398,9 +397,7 @@ export class TextureCache {
    *  cut from such a page. A page rewritten in place never is: its twin is drawn once. */
   isPrescalable(source: TextureSource): boolean {
     if (source instanceof WrittenPageSource) return false;
-    // A page still blank would leave a blank twin.
-    if (this.pages.has(source))
-      return !this.shadowPages.has(source) && isPixelArtSource(source) && !pageUploads.waits(source);
+    if (this.pages.has(source)) return !this.shadowPages.has(source) && isPixelArtSource(source);
     return this.buildings.isPixelArtBake(source) || this.groundedEnhanced.isPixelArtBake(source);
   }
 

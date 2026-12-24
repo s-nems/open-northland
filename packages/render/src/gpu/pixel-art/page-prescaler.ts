@@ -8,6 +8,7 @@ import {
   WebGLRenderer,
 } from 'pixi.js';
 import { type GlslProgramSource, glProgramFor } from '../shaders/program-source.js';
+import { pageUploads } from '../textures/page-upload-budget.js';
 import { MMPX_2X_SOURCE } from './mmpx-2x.js';
 import { PRESCALE_FACTOR } from './prescale-pass.js';
 import { collectDrawnPages, type PrescaledScaler, setPrescaledPage, takeDrawnPages } from './registry.js';
@@ -199,7 +200,8 @@ export class PagePrescaler {
     let texels = this.limits.texelsPerFrame;
     while (texels > 0) {
       const job = this.job ?? this.nextJob();
-      if (job === null) break;
+      // Drawn from a page still blank, the twin would stay blank.
+      if (job === null || pageUploads.waits(job.page)) break;
       texels -= this.advance(job, texels);
     }
   }

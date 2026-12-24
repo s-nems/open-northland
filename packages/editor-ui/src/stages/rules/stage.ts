@@ -205,9 +205,8 @@ export function createRulesStage(deps: RulesStageDeps): RulesStage {
   let scrolledFor: RuleId | null = null;
   /** The rule last open, which closing „Gotowe reguły” opens again. */
   let lastOpened: RuleId | null = null;
-  /** Whether the stage or „Przebieg” shows, and whether the terrain or the problems changed since the
-   *  last render while neither did: a closed stage draws them when it opens, not on every stamp of a
-   *  stroke or every check. */
+  /** Whether the stage or „Przebieg” shows, and whether the map or its problems changed since the last
+   *  render while neither did: a closed stage draws them when it opens, not on every step or check. */
   let shown = false;
   let flowShown = false;
   let behind = false;

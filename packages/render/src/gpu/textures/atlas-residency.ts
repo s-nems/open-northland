@@ -121,7 +121,9 @@ export function uploadPage(
   gl: WebGL2RenderingContext,
   upload: () => void,
 ): void {
-  if (pageUploads.takes(source, pageBytes(source))) upload();
+  const taken = pageUploads.takes(glTexture, source, pageBytes(source));
+  if (taken === 'keep') return;
+  if (taken === 'now') upload();
   else allocateBlankPage(source, glTexture, gl);
   admitResidentPage(source);
 }
