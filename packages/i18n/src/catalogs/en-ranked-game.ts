@@ -25,6 +25,8 @@ export const enRankedGame = {
     title: '{nick} lost the connection',
     waits: 'The game waits. In {time} you can take the win or keep waiting.',
     waitsEarly: 'The game waits. Without a return in {time} the match ends without a result.',
+    waitsGivenUp:
+      'You gave up the match. If {nick} does not return in {time}, you win. If they do, you lose.',
     loadsTitle: "{nick}'s game is catching up",
     loadsEarly: 'The game waits. If this lasts another {time}, the match ends without a result.',
     slowTitle: "{nick}'s computer cannot keep up",

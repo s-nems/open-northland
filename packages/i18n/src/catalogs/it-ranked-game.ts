@@ -23,6 +23,7 @@ export const itRankedGame = {
     title: '{nick} ha perso la connessione',
     waits: 'La partita aspetta. Tra {time} puoi prenderti la vittoria o continuare ad aspettare.',
     waitsEarly: 'La partita aspetta. Senza un ritorno entro {time} finisce senza risultato.',
+    waitsGivenUp: 'Hai abbandonato la partita. Se {nick} non torna entro {time}, vinci. Se torna, perdi.',
     loadsTitle: 'La partita di {nick} sta recuperando',
     loadsEarly: 'La partita aspetta. Se dura ancora {time}, finisce senza risultato.',
     slowTitle: 'Il computer di {nick} non tiene il passo',

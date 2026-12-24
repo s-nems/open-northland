@@ -23,6 +23,7 @@ export const chsRankedGame = {
     title: '{nick} 连接中断',
     waits: '比赛正在等待。{time} 后你可以领取胜利或继续等待。',
     waitsEarly: '比赛正在等待。若 {time} 内没有回来，比赛将无结果结束。',
+    waitsGivenUp: '你已放弃比赛。若 {nick} 在 {time} 内没有回来，你获胜；若回来，你将失败。',
     loadsTitle: '{nick} 的游戏正在追赶',
     loadsEarly: '比赛正在等待。若再持续 {time}，比赛将无结果结束。',
     slowTitle: '{nick} 的电脑跟不上',

@@ -23,6 +23,8 @@ export const deRankedGame = {
     title: '{nick} hat die Verbindung verloren',
     waits: 'Das Spiel wartet. In {time} kannst du den Sieg nehmen oder weiter warten.',
     waitsEarly: 'Das Spiel wartet. Ohne Rückkehr in {time} endet die Partie ohne Ergebnis.',
+    waitsGivenUp:
+      'Du hast die Partie aufgegeben. Ohne Rückkehr von {nick} in {time} gewinnst du, sonst verlierst du.',
     loadsTitle: 'Das Spiel von {nick} holt auf',
     loadsEarly: 'Das Spiel wartet. Dauert das noch {time}, endet die Partie ohne Ergebnis.',
     slowTitle: 'Der Computer von {nick} kommt nicht mit',

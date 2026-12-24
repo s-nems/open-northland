@@ -23,6 +23,7 @@ export const plRankedGame = {
     title: '{nick} traci połączenie',
     waits: 'Gra czeka. Za {time} możesz wziąć wygraną albo czekać dalej.',
     waitsEarly: 'Gra czeka. Bez powrotu w ciągu {time} mecz skończy się bez wyniku.',
+    waitsGivenUp: 'Mecz poddany. Jeśli {nick} nie wróci w ciągu {time}, wygrasz. Jeśli wróci, przegrasz.',
     loadsTitle: 'Gra gracza {nick} nadrabia zaległości',
     loadsEarly: 'Gra czeka. Jeśli potrwa to jeszcze {time}, mecz skończy się bez wyniku.',
     slowTitle: 'Komputer gracza {nick} nie nadąża',

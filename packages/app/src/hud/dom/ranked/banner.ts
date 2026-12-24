@@ -50,15 +50,16 @@ export function holdBanner(hold: RankedHold, actions: RankedBannerActions): Bann
       };
     case 'away': {
       const time = shortTime(hold.seconds);
+      const nick = isolated(hold.nick);
       const [key, title, waits, early] = hold.slow
         ? (['slow', away.slowTitle, away.slow, away.slowEarly] as const)
         : hold.loads
           ? (['loads', away.loadsTitle, away.waits, away.loadsEarly] as const)
           : (['away', away.title, away.waits, away.waitsEarly] as const);
       return {
-        key,
-        title: formatMessage(title, { nick: isolated(hold.nick) }),
-        detail: formatMessage(hold.early ? early : waits, { time }),
+        key: hold.gaveUp ? `${key}:gaveUp` : key,
+        title: formatMessage(title, { nick }),
+        detail: formatMessage(hold.early ? early : hold.gaveUp ? away.waitsGivenUp : waits, { nick, time }),
         seconds: null,
         actions: [],
       };

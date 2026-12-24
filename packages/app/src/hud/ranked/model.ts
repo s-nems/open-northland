@@ -38,7 +38,8 @@ export type RankedHold =
   /** `by` is null where nobody told this client who paused, as after a reload. */
   | { readonly kind: 'paused'; readonly by: { readonly nick: string; readonly used: number } | null }
   /** `slow` in this and the next two: the player is there, on a computer too slow for the game, which
-   *  goes on at its pace. `loads`: the player is there, and the game waits until theirs has caught up. */
+   *  goes on at its pace. `loads`: the player is there, and the game waits until theirs has caught up.
+   *  `gaveUp`: the reader did, and only the other one's return is still open. */
   | {
       readonly kind: 'away';
       readonly nick: string;
@@ -46,6 +47,7 @@ export type RankedHold =
       readonly early: boolean;
       readonly slow: boolean;
       readonly loads: boolean;
+      readonly gaveUp: boolean;
     }
   /** The win is offered; `seconds` until it comes unasked, null once the player chose to wait. */
   | {
@@ -71,7 +73,7 @@ export type RankedHold =
 const BEHIND_TICKS = 15 * TICKS_PER_SECOND;
 
 export function rankedHold(
-  { room, countdown, absence, ownAbsence, opponent, decided }: MatchSession,
+  { room, countdown, absence, ownAbsence, self, opponent, decided }: MatchSession,
   clock: Pick<ClockState, 'paused' | 'by'> | null,
   now: number,
   /** Whom the clock waits for because of a slow computer, whether it waits for a player's world, and how
@@ -96,8 +98,17 @@ export function rankedHold(
     const { nick } = opponent;
     const { claimable, autoClaimAt, early, endsAt } = absence;
     const slow = slowNick === nick;
-    if (!claimable)
-      return { kind: 'away', nick, seconds: secondsUntil(endsAt, now), early, slow, loads: loads(nick) };
+    const gaveUp = self?.gaveUp === true;
+    if (!claimable || gaveUp)
+      return {
+        kind: 'away',
+        nick,
+        seconds: secondsUntil(endsAt, now),
+        early,
+        slow,
+        loads: loads(nick),
+        gaveUp,
+      };
     const seconds = autoClaimAt === null ? null : secondsUntil(autoClaimAt, now);
     return { kind: 'claim', nick, seconds, slow };
   }

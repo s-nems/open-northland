@@ -23,6 +23,7 @@ export const chtRankedGame = {
     title: '{nick} 連線中斷',
     waits: '比賽正在等待。{time} 後你可以領取勝利或繼續等待。',
     waitsEarly: '比賽正在等待。若 {time} 內沒有回來，比賽將無結果結束。',
+    waitsGivenUp: '你已放棄比賽。若 {nick} 在 {time} 內沒有回來，你獲勝；若回來，你將失敗。',
     loadsTitle: '{nick} 的遊戲正在追趕',
     loadsEarly: '比賽正在等待。若再持續 {time}，比賽將無結果結束。',
     slowTitle: '{nick} 的電腦跟不上',

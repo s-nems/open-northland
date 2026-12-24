@@ -158,6 +158,22 @@ describe('a ranked match in the running game', () => {
     expect(ranked.linkLostWait().running).toBe(opponentLeft);
   });
 
+  it('offers no win to a player who gave up while the opponent is away', () => {
+    const absence = { endsAt: 60_000, claimable: false, autoClaimAt: null, early: false };
+    const players = [rankedPlayer('Ania', { gaveUp: true }), rankedPlayer('Bjorn')];
+    const { at, frame } = match(rankedSession({ absence }, { players }));
+    const { waitsGivenUp, waitsEarly } = messages().rankedGame.away;
+    const detail = () => document.querySelector('.on-ranked-banner__detail')?.textContent;
+    frame();
+    expect(detail()).toBe(formatMessage(waitsGivenUp, { nick: isolated('Bjorn'), time: '0:49' }));
+    at.session = rankedSession({ absence: { ...absence, claimable: true } }, { players });
+    frame();
+    expect(document.querySelectorAll('.on-ranked-banner button')).toHaveLength(0);
+    at.session = rankedSession({ absence: { ...absence, early: true } }, { players });
+    frame();
+    expect(detail()).toBe(formatMessage(waitsEarly, { time: '0:47' }));
+  });
+
   it('says nothing of a return to a player whose slow computer was there all the time', () => {
     const { at, frame, notices } = match();
     at.slowNick = 'Ania';
