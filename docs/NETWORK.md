@@ -645,7 +645,8 @@ The clock holds, emitting no frames, while any seated player is:
   not make its sender silent; on a large message to the client, its answer to the control ping after each
   fragment ([security boundary](#public-relay-security-boundary)) keeps it heard;
 - `loading`: it has not said where its world stands, before the start or after a return, and is still
-  heard; a loader that went silent is waited for as `silent`;
+  heard; a loader that went silent is waited for as `silent`. In a ranked match also until that world is
+  [back in the present](#the-ranked-match);
 - `resync`: it is out of sync and the relay owes it a snapshot; after a return only once it has asked;
 - `slow`: it has been slow for `SLOW_WAIT_AFTER_MS` on end and has not caught up since ([Pacing](#pacing)).
 
