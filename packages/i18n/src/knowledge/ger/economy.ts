@@ -33,7 +33,7 @@ export const ECONOMY: ArticleGroup = {
               ],
               [
                 'Feindlicher Soldat, Karren oder Schiff',
-                'Im Umkreis von {{contest.radius}} Hexfeldern darum baust du nicht, schräg etwa {{contest.diagonal}}. Es zählt nur, was du siehst, die Turmbesatzung nicht.',
+                'Im Umkreis von {{contest.radius}} Hexfeldern darum baust du nicht, schräg etwa {{contest.diagonal}}. Es zählt nur, was du siehst, die Turmbesatzung nicht. Ein Brief aus einer Kiste stellt sein Gebäude auch dort hin, selbst neben ein Katapult.',
               ],
               [
                 'Feindliches Katapult',

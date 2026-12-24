@@ -26,8 +26,6 @@ const MAP_W = 24;
 const MAP_H = 12;
 const VIKING = 1;
 const FRANK = 2;
-/** A paper or the admin tool waives the seat's technology gate, so the contested ground alone decides. */
-const WAIVED = true;
 /** The enemy swordsman's cell, and a site two cells off him against one across the map. */
 const RAIDER = { x: 6, y: 4 };
 const NEAR = cellAnchorNode(8, 4);
@@ -57,6 +55,9 @@ function openField(seatPost = true): {
     content: resolveWorldContent(terrain, {}),
     map: { ...halfCellMapFromCells(terrain), landscapes: { types: sandboxPalisadeTypes(), placements: [] } },
   });
+  // Every house is unlocked, so the ground alone decides.
+  sim.enqueueSetup({ kind: 'setProfessionProgression', enabled: false });
+  sim.step();
   // A post of the seat's in a corner, whose site reach spans the field and outlives the settlers the
   // cases clear away.
   if (seatPost) {
@@ -105,52 +106,61 @@ describe('placement gates - the ground an enemy army contests', () => {
   it('refuses the click and the ghost beside an enemy soldier, and admits them again once he is gone', async () => {
     const { sim, gates } = openField();
     // Unanswered ground is refused until the host's answer lands.
-    expect(gates.canPlaceAt(HOME_VIKING, NEAR.hx, NEAR.hy, WAIVED)).toBe(false);
-    gates.canPlaceAt(HOME_VIKING, FAR.hx, FAR.hy, WAIVED);
+    expect(gates.canPlaceAt(HOME_VIKING, NEAR.hx, NEAR.hy)).toBe(false);
+    gates.canPlaceAt(HOME_VIKING, FAR.hx, FAR.hy);
     await landed();
-    expect(gates.canPlaceAt(HOME_VIKING, NEAR.hx, NEAR.hy, WAIVED)).toBe(true);
-    expect(gates.canPlaceAt(HOME_VIKING, FAR.hx, FAR.hy, WAIVED)).toBe(true);
+    expect(gates.canPlaceAt(HOME_VIKING, NEAR.hx, NEAR.hy)).toBe(true);
+    expect(gates.canPlaceAt(HOME_VIKING, FAR.hx, FAR.hy)).toBe(true);
 
     spawnSandboxSettler(sim, ARMED.shortSword, RAIDER.x, RAIDER.y, ENEMY_PLAYER);
     sim.step();
-    gates.canPlaceAt(HOME_VIKING, NEAR.hx, NEAR.hy, WAIVED);
-    gates.canPlaceAt(HOME_VIKING, FAR.hx, FAR.hy, WAIVED);
+    gates.canPlaceAt(HOME_VIKING, NEAR.hx, NEAR.hy);
+    gates.canPlaceAt(HOME_VIKING, FAR.hx, FAR.hy);
     await landed();
-    expect(gates.canPlaceAt(HOME_VIKING, NEAR.hx, NEAR.hy, WAIVED)).toBe(false);
-    expect(gates.canPlaceAt(HOME_VIKING, FAR.hx, FAR.hy, WAIVED)).toBe(true);
+    expect(gates.canPlaceAt(HOME_VIKING, NEAR.hx, NEAR.hy)).toBe(false);
+    expect(gates.canPlaceAt(HOME_VIKING, FAR.hx, FAR.hy)).toBe(true);
 
     for (const e of [...sim.world.query(components.Settler)]) sim.world.destroy(e);
     sim.step();
-    gates.canPlaceAt(HOME_VIKING, NEAR.hx, NEAR.hy, WAIVED);
+    gates.canPlaceAt(HOME_VIKING, NEAR.hx, NEAR.hy);
     await landed();
-    expect(gates.canPlaceAt(HOME_VIKING, NEAR.hx, NEAR.hy, WAIVED)).toBe(true);
+    expect(gates.canPlaceAt(HOME_VIKING, NEAR.hx, NEAR.hy)).toBe(true);
   });
 
   it("answers a click on ground no cursor asked about with the sim's verdict as of now", async () => {
     const { sim, gates } = openField();
     spawnSandboxSettler(sim, ARMED.shortSword, RAIDER.x, RAIDER.y, ENEMY_PLAYER);
     sim.step();
-    await expect(gates.askPlaceAt(HOME_VIKING, NEAR.hx, NEAR.hy, WAIVED)).resolves.toBe(false);
-    await expect(gates.askPlaceAt(HOME_VIKING, FAR.hx, FAR.hy, WAIVED)).resolves.toBe(true);
+    await expect(gates.askPlaceAt(HOME_VIKING, NEAR.hx, NEAR.hy)).resolves.toBe(false);
+    await expect(gates.askPlaceAt(HOME_VIKING, FAR.hx, FAR.hy)).resolves.toBe(true);
     for (const e of [...sim.world.query(components.Settler)]) sim.world.destroy(e);
     sim.step();
-    await expect(gates.askPlaceAt(HOME_VIKING, NEAR.hx, NEAR.hy, WAIVED)).resolves.toBe(true);
+    await expect(gates.askPlaceAt(HOME_VIKING, NEAR.hx, NEAR.hy)).resolves.toBe(true);
+  });
+
+  it("admits a paper's building beside an enemy soldier, on the ghost and the click", async () => {
+    const { sim, gates } = openField();
+    spawnSandboxSettler(sim, ARMED.shortSword, RAIDER.x, RAIDER.y, ENEMY_PLAYER);
+    sim.step();
+    await expect(gates.askPlaceAt(HOME_VIKING, NEAR.hx, NEAR.hy, true)).resolves.toBe(true);
+    expect(gates.canPlaceAt(HOME_VIKING, NEAR.hx, NEAR.hy, true)).toBe(true);
+    await expect(gates.askPlaceAt(HOME_VIKING, NEAR.hx, NEAR.hy)).resolves.toBe(false);
   });
 
   it('asks the ground of the owner an admin house is for, whose own soldier contests nothing', async () => {
     const { sim, gates } = openField();
     spawnSandboxSettler(sim, ARMED.shortSword, RAIDER.x, RAIDER.y, ENEMY_PLAYER);
     sim.step();
-    const ask = (owner?: number) => gates.askPlaceAt(HOME_VIKING, NEAR.hx, NEAR.hy, WAIVED, owner);
+    const ask = (owner?: number) => gates.askPlaceAt(HOME_VIKING, NEAR.hx, NEAR.hy, false, owner);
     await expect(ask()).resolves.toBe(false);
     await expect(ask(ENEMY_PLAYER)).resolves.toBe(true);
-    expect(gates.canPlaceAt(HOME_VIKING, NEAR.hx, NEAR.hy, WAIVED, ENEMY_PLAYER)).toBe(true);
-    expect(gates.canPlaceAt(HOME_VIKING, NEAR.hx, NEAR.hy, WAIVED)).toBe(false);
+    expect(gates.canPlaceAt(HOME_VIKING, NEAR.hx, NEAR.hy, false, ENEMY_PLAYER)).toBe(true);
+    expect(gates.canPlaceAt(HOME_VIKING, NEAR.hx, NEAR.hy)).toBe(false);
   });
 
   it("refuses the seat's own house where none of its people reach", async () => {
     const { gates } = openField(false);
-    await expect(gates.askPlaceAt(HOME_VIKING, FAR.hx, FAR.hy, WAIVED)).resolves.toBe(false);
+    await expect(gates.askPlaceAt(HOME_VIKING, FAR.hx, FAR.hy)).resolves.toBe(false);
   });
 
   it("waives only the technology gate for a waived probe, and asks each nation's rule apart", () => {
@@ -237,14 +247,14 @@ describe('placement gates - the ground an enemy army contests', () => {
     spawnSandboxSettler(sim, ARMED.shortSword, RAIDER.x, RAIDER.y, ENEMY_PLAYER);
     sim.step();
 
-    expect(overlay(HOME_VIKING, camera, WIDE_SCREEN.width, WIDE_SCREEN.height, WAIVED)).toBeNull();
+    expect(overlay(HOME_VIKING, camera, WIDE_SCREEN.width, WIDE_SCREEN.height)).toBeNull();
     await landed();
-    const frame = overlay(HOME_VIKING, camera, WIDE_SCREEN.width, WIDE_SCREEN.height, WAIVED);
+    const frame = overlay(HOME_VIKING, camera, WIDE_SCREEN.width, WIDE_SCREEN.height);
     if (frame === null) throw new Error('no overlay once the answers landed');
     const blocked = new Set(frame.blocked.map(({ col, row }) => `${col},${row}`));
     for (let row = frame.minRow; row <= frame.maxRow; row++) {
       for (let col = frame.minCol; col <= frame.maxCol; col++) {
-        expect(blocked.has(`${col},${row}`)).toBe(!gates.canPlaceAt(HOME_VIKING, col, row, WAIVED));
+        expect(blocked.has(`${col},${row}`)).toBe(!gates.canPlaceAt(HOME_VIKING, col, row));
       }
     }
     // The raider's ground is inside the band and dimmed; the far site is lit.

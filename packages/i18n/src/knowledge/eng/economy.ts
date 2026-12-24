@@ -33,7 +33,7 @@ export const ECONOMY: ArticleGroup = {
               ],
               [
                 'Enemy soldier, cart or ship',
-                "You can't build within {{contest.radius}} hexes of one, about {{contest.diagonal}} on the slant. Only those you can see count, and a tower's crew doesn't.",
+                "You can't build within {{contest.radius}} hexes of one, about {{contest.diagonal}} on the slant. Only those you can see count, and a tower's crew doesn't. A paper from a chest places its building even there, near a catapult too.",
               ],
               [
                 'Enemy catapult',

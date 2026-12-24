@@ -9,7 +9,7 @@ import {
   setDiplomacyStance,
 } from '../../../src/components/index.js';
 import type { Entity } from '../../../src/ecs/world.js';
-import { positionOfNode, Simulation } from '../../../src/index.js';
+import { type Paper, positionOfNode, Simulation } from '../../../src/index.js';
 import {
   CONTESTED_GROUND_RADIUS_NODES,
   CONTESTED_SIEGE_RADIUS_POINTS,
@@ -180,14 +180,18 @@ describe('contested ground - who contests it', () => {
 describe('placeBuilding - refusing a site under the enemy army', () => {
   const SITE = { x: CAMP.x + 6, y: CAMP.y };
 
-  function place(sim: Simulation, owner: number | undefined, force = false): void {
+  function place(
+    sim: Simulation,
+    owner: number | undefined,
+    extra: { force?: true; paper?: Paper; x?: number } = {},
+  ): void {
     sim.enqueueSetup({
       kind: 'placeBuilding',
       ...placing(sim.content, HQ_TYPE, VIKING),
       x: SITE.x,
       y: SITE.y,
       ...(owner === undefined ? {} : { owner }),
-      ...(force ? { force: true } : {}),
+      ...extra,
     });
     sim.step();
   }
@@ -207,10 +211,23 @@ describe('placeBuilding - refusing a site under the enemy army', () => {
     expect(buildings(sim)).toBe(1);
   });
 
+  it('lets a paper stand its building under the enemy army, once', () => {
+    const paper: Paper = { kind: 'placeHouse', param: HQ_TYPE };
+    const sim = fresh();
+    spawn(sim, SPEARMAN, FOE);
+    sim.enqueueSetup({ kind: 'grantPaper', player: SEAT, paper });
+    place(sim, SEAT, { paper });
+    expect(buildings(sim)).toBe(1);
+    expect(sim.papers(SEAT)).toEqual([]);
+
+    place(sim, SEAT, { paper, x: SITE.x - 18 });
+    expect(buildings(sim)).toBe(1);
+  });
+
   it('lets an authored placement and an ownerless one through - neither is a seat building', () => {
     const sim = fresh();
     spawn(sim, SPEARMAN, FOE);
-    place(sim, SEAT, true);
+    place(sim, SEAT, { force: true });
     place(sim, undefined);
     expect(buildings(sim)).toBe(2);
   });
