@@ -203,6 +203,9 @@ describe('the settings of ranked play', () => {
     [`EU 1=eu,wss://eu.example,${KEYS[0]}`],
     [`eu=eu,wss://a.example,${KEYS[0]};eu=eu,wss://b.example,${KEYS[1]}`],
     [`eu=eu,wss://a.example,${KEYS[0]};na=na,wss://b.example,${KEYS[0]}`],
+    [`eu=eu,wss://a.example,${KEYS[0]};na=na,WSS://A.example/,${KEYS[1]}`],
+    [`eu=eu,ws://eu.example,${KEYS[0]}`],
+    [`eu=eu,wss://eu.example/?a=b,${KEYS[0]}`],
   ])('refuses the relays %s', (raw) => {
     expect(() => ranked({ API_RANKED_RELAYS: raw })).toThrow(/API_RANKED_RELAYS/);
   });

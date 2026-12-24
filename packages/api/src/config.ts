@@ -1,5 +1,11 @@
 import { join, resolve } from 'node:path';
-import { emailAddress, OUTSIDE_LOGINS, RANKED_REGIONS, REPORT_UPLOAD_LIMITS } from '@open-northland/data';
+import {
+  emailAddress,
+  OUTSIDE_LOGINS,
+  RANKED_REGIONS,
+  REPORT_UPLOAD_LIMITS,
+  relayAddressKey,
+} from '@open-northland/data';
 import { MAX_RELAY_URL_LENGTH, parseOfficialKey, parseRelayId } from '@open-northland/net-protocol';
 import type { ClientCredentials } from './auth/outside/provider.js';
 import type { OutsideLoginsConfig } from './auth/outside/providers.js';
@@ -380,17 +386,22 @@ function relaysSetting(env: Environment): readonly OfficialRelay[] {
     }
     return { id: parseRelayId(id, name), region, url, publicKey: parseOfficialKey(key, `${name} ${id}`) };
   });
-  for (const field of ['id', 'publicKey'] as const) {
-    if (new Set(relays.map((relay) => relay[field])).size < relays.length) {
-      throw new Error(`${name} names one ${field === 'id' ? 'relay' : 'key'} twice`);
-    }
+  const parts = {
+    relay: relays.map(({ id }) => id),
+    key: relays.map(({ publicKey }) => publicKey),
+    address: relays.map(({ url }) => relayAddressKey(url)),
+  };
+  for (const [part, values] of Object.entries(parts)) {
+    if (new Set(values).size < relays.length) throw new Error(`${name} names one ${part} twice`);
   }
   return relays;
 }
 
+/** Players hand their tickets to whoever answers there, so only this machine goes without TLS. */
 function isRelayUrl(raw: string): boolean {
-  const url = URL.canParse(raw) ? new URL(raw) : null;
-  return (url?.protocol === 'wss:' || url?.protocol === 'ws:') && raw.length <= MAX_RELAY_URL_LENGTH;
+  if (relayAddressKey(raw) === null || raw.length > MAX_RELAY_URL_LENGTH) return false;
+  const { protocol, hostname } = new URL(raw);
+  return protocol === 'wss:' || LOOPBACK_HOST.test(hostname);
 }
 
 function noticesConfig(env: Environment): NoticesConfig | null {
