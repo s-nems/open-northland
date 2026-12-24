@@ -74,7 +74,9 @@ export class Game {
     });
     this.departures = new Departures(this.clock);
     this.clockLog = new ClockLog(members, log, now);
-    this.resync = new Resync(members, deliver, now, log);
+    this.resync = new Resync(members, deliver, now, log, (member, snapshot) =>
+      this.referee.restored(member, snapshot),
+    );
     this.orders = new SaveOrders(this.clock, this.resync, () => this.builtTick, deliver);
     if (initialSave !== null) {
       this.builtTick = initialSave.tick;
@@ -539,7 +541,7 @@ export class Game {
   private apply(verdict: Verdict, now: number): void {
     const diverged: string[] = [];
     const disputedDomains = new Set<SyncDomain>();
-    for (const { token, domains } of verdict.outOfSync) {
+    for (const { token, domains, digest } of verdict.outOfSync) {
       const member = this.members.get(token);
       if (member === undefined || member.outOfSync !== null) continue;
       const notice = {
@@ -549,7 +551,7 @@ export class Game {
         reference: verdict.reference.nick,
       } as const;
       member.outOfSync = notice;
-      this.referee.diverged(member);
+      this.referee.diverged(member, { tick: verdict.tick, digest, reference: verdict.reference });
       this.ledger.forget(token);
       this.pacing.forget(token);
       this.deliver(member, notice);

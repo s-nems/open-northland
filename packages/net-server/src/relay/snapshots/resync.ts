@@ -52,6 +52,8 @@ export class Resync {
     private readonly deliver: Deliver,
     now: number,
     private readonly log: RelayLog = () => undefined,
+    /** A member was handed the snapshot. */
+    private readonly served: (member: Member, snapshot: CachedSnapshot) => void = () => undefined,
   ) {
     this.lastRefreshAt = now;
   }
@@ -145,6 +147,7 @@ export class Resync {
     member.loaded = true;
     this.awaiting.delete(member);
     this.freshSince.delete(member);
+    this.served(member, snapshot);
   }
 
   /** Take a snapshot at `tick`; true when it is newer than the cached one. Whoever waits is served. */

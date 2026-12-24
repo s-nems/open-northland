@@ -1,6 +1,7 @@
-import type { ClientMessage, WireFrame } from '@open-northland/net-protocol';
+import type { ClientMessage, WireDigest, WireFrame } from '@open-northland/net-protocol';
 import type { Deliver, Member, Refusal } from '../member.js';
 import type { RelayLog } from '../relay-log.js';
+import type { CachedSnapshot } from '../snapshots/catch-up.js';
 import type { RoomClock } from '../timing/room-clock.js';
 import type { KickOutcome, PassedKick } from './kick-vote.js';
 import type { Waited } from './waiting.js';
@@ -14,10 +15,18 @@ export interface ClockWish {
 /** The tick and the full state hash a match ended on. */
 export type MatchResult = Pick<Extract<ClientMessage, { kind: 'finish' }>, 'tick' | 'hash'>;
 
+/** Where a member's world was found to differ from the room's. */
+export interface Divergence {
+  readonly tick: number;
+  readonly digest: WireDigest;
+  /** Whom the room was measured by, and what its world said. */
+  readonly reference: { readonly nick: string; readonly digest: WireDigest };
+}
+
 /** What a referee sees of its game. */
 export interface GameTable {
   readonly members: ReadonlyMap<string, Member>;
-  readonly clock: Pick<RoomClock, 'tick' | 'nextTick' | 'running' | 'paused' | 'speed'>;
+  readonly clock: Pick<RoomClock, 'tick' | 'nextTick' | 'running' | 'paused' | 'speed' | 'governed'>;
   readonly deliver: Deliver;
   readonly log: RelayLog;
   /** Whether the clock would wait for the member now; the waited set is as old as the last poll. */
@@ -64,7 +73,9 @@ export interface Referee {
   /** The world the member reported from is gone, or another one replaces it. */
   worldDropped(member: Member): void;
   /** The member's world was found to differ from the room's. */
-  diverged(member: Member): void;
+  diverged(member: Member, at: Divergence): void;
+  /** The relay has just handed the member a world another client sent. */
+  restored(member: Member, snapshot: Pick<CachedSnapshot, 'from' | 'tick'>): void;
   /** The member gave up its seat and watches on. */
   stoodUp(member: Member): void;
   /** The member is out of the room for good. */

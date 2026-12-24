@@ -20,7 +20,7 @@ describe('sync ledger', () => {
     expect(ledger.report(5, report('c', 20, 2))).toBeNull();
     const [verdict] = ledger.settle(5, ABC);
     expect(verdict?.reference.token).toBe('a');
-    expect(verdict?.outOfSync).toEqual([{ token: 'c', domains: ['rng'] }]);
+    expect(verdict?.outOfSync).toEqual([{ token: 'c', domains: ['rng'], digest: digest(2) }]);
   });
 
   it('settles nothing to report when everyone agrees, and settles lower ticks first', () => {
@@ -53,7 +53,7 @@ describe('sync ledger', () => {
     ledger.report(4, report('a', 0, 1));
     expect(ledger.settle(4, new Set(['a']))).toEqual([]);
     expect(ledger.report(4, report('b', 1, 1))).toBeNull();
-    expect(ledger.report(4, report('c', 2, 5))?.outOfSync).toEqual([{ token: 'c', domains: ['rng'] }]);
+    expect(ledger.report(4, report('c', 2, 5))?.outOfSync).toMatchObject([{ token: 'c', domains: ['rng'] }]);
     ledger.pruneBefore(5);
     expect(ledger.report(4, report('d', 3, 5))).toBeNull();
   });

@@ -14,6 +14,7 @@ export interface DigestReport {
 export interface OutOfSync {
   readonly token: string;
   readonly domains: readonly SyncDomain[];
+  readonly digest: WireDigest;
 }
 
 /** One compared tick: who the others are measured against, and who diverged from it. */
@@ -41,8 +42,9 @@ export class SyncLedger {
   report(tick: number, entry: DigestReport): Verdict | null {
     const reference = this.references.get(tick);
     if (reference !== undefined) {
-      const domains = differing(reference.digest, entry.digest);
-      return domains.length === 0 ? null : { tick, reference, outOfSync: [{ token: entry.token, domains }] };
+      const { token, digest } = entry;
+      const domains = differing(reference.digest, digest);
+      return domains.length === 0 ? null : { tick, reference, outOfSync: [{ token, domains, digest }] };
     }
     const reports = this.pending.get(tick);
     if (reports === undefined) {
@@ -137,8 +139,8 @@ function judge(tick: number, reports: readonly DigestReport[]): Verdict {
   }
   const reference = earliest(majority);
   const outOfSync = reports
-    .filter((report) => differing(reference.digest, report.digest).length > 0)
-    .map((report) => ({ token: report.token, domains: differing(reference.digest, report.digest) }));
+    .map(({ token, digest }) => ({ token, domains: differing(reference.digest, digest), digest }))
+    .filter(({ domains }) => domains.length > 0);
   return { tick, reference, outOfSync };
 }
 

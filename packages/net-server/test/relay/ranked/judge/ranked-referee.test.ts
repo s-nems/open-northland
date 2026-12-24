@@ -283,6 +283,17 @@ describe('a game under the ranked referee', () => {
     expect(t.outcomes).toEqual([expect.objectContaining({ winner: 'acc-b', review: true })]);
   });
 
+  it('takes no word of a client for having been given a world', () => {
+    const t = underWay();
+    t.drop(t.a);
+    t.pass(TICK_MS);
+    t.a.connected = true;
+    t.game.loaded(t.a, { kind: 'loaded', tick: t.a.ackedTick, world: t.a.ackedTick }, t.now);
+    t.pass(TICK_MS);
+    t.referee.resign(t.a);
+    expect(t.outcomes).toEqual([expect.objectContaining({ winner: 'acc-b', review: false })]);
+  });
+
   it('asks for a re-run after the worlds differed', () => {
     const t = underWay();
     t.words.set(t.b, 2);

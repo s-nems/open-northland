@@ -2,7 +2,6 @@ import {
   type AccountId,
   type ChatLine,
   type ClientMessage,
-  DESCRIPTOR_WORLD,
   type RelayReason,
   type ServerMessage,
   type WireFrame,
@@ -135,7 +134,6 @@ export class RankedReferee implements Referee {
     for (const { token, seat } of this.players) {
       const member = this.table.members.get(token);
       if (member === undefined) continue;
-      if (member.world !== DESCRIPTOR_WORLD) this.judge.restored();
       const waitedFor = waited.find((entry) => entry.token === token)?.reason ?? null;
       standings.set(seat, { waitedFor, ackedTick: member.ackedTick });
     }
@@ -196,6 +194,10 @@ export class RankedReferee implements Referee {
       this.judge.diverged(seat);
       return null;
     });
+  }
+
+  restored(): void {
+    this.judge.restored();
   }
 
   /** Nobody watches a ranked match: standing up is giving up. */
