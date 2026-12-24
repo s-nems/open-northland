@@ -33,6 +33,7 @@ import {
 import type { RankedOpening } from '../ranked/desk.js';
 import { type RankedEntry, RankedLobby } from '../ranked/lobby.js';
 import type { DecidedMatch } from '../ranked/results.js';
+import { RankedTraffic } from '../ranked/traffic.js';
 import type { RelayLog } from '../relay-log.js';
 import { Responsiveness } from '../timing/responsiveness.js';
 import { ChatLog } from './chat-log.js';
@@ -87,6 +88,7 @@ export class Room {
   private joined = 0;
   /** What makes the room a ranked one; null in any other. */
   readonly ranked: RankedLobby | null;
+  private readonly traffic: RankedTraffic | null;
   /** What every client built its world from, once started. */
   private session: SharedSession | null = null;
   /** The member that left before the clock ran: a game never starts without one of its players. */
@@ -125,6 +127,7 @@ export class Room {
       () => this.broadcastView(),
     );
     this.ranked = ranked === null ? null : this.openRanked(ranked);
+    this.traffic = ranked === null ? null : new RankedTraffic();
     this.admit(creator, ranked?.entry ?? null);
     this.log('room created', {
       by: creator.nick,
@@ -433,6 +436,10 @@ export class Room {
 
   submit(member: Member, envelope: PlayerWireEnvelope, fromTick: number): Refusal {
     if (this.game === null) return { code: 'gameNotStarted' };
+    if (this.traffic !== null) {
+      const bytes = Buffer.byteLength(JSON.stringify(envelope));
+      if (!this.traffic.order(member.token, bytes, this.hooks.now())) return { code: 'commandBudget' };
+    }
     return this.game.submit(member, envelope, fromTick);
   }
 
@@ -496,7 +503,8 @@ export class Room {
     if (noteDelay(member, delayTicks) && this.game !== null) this.figuresMoved = true;
   }
 
-  chat(member: Member, text: string): void {
+  chat(member: Member, text: string): Refusal {
+    if (this.traffic?.line(member.token, text, this.hooks.now()) === false) return { code: 'retryTooSoon' };
     const line: ChatLine = {
       from: member.nick,
       ...withFlag(member.flag),
@@ -506,6 +514,7 @@ export class Room {
     };
     this.broadcast(this.chatLog.add(line));
     this.ranked?.referee?.chatted(line);
+    return null;
   }
 
   signal(member: Member, message: Extract<ClientMessage, { kind: 'signal' }>, now: number): Refusal {

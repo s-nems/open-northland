@@ -349,6 +349,12 @@ choices. While ranked games are closed nobody can ready up
 `rankedFixed`, whoever sends them and whenever: a save opened alone would show the whole map. A message of a
 ranked room sent to another room is refused with `notRanked`.
 
+Orders and chat have budgets of each player's own there, since a match's recording keeps them and is limited.
+Orders are charged their JSON and a fixed overhead, against `ORDERS_AT_ONCE_BYTES` and the match's
+`MATCH_ORDER_BYTES`, and past either refused with `commandBudget`; chat past its lines or bytes is refused with
+`retryTooSoon`. The budgets belong to the token for as long as the room lasts, so a new connection or coming in
+again brings no fresh ones.
+
 ### The ranked start
 
 The relay takes the agreed seats and sets them up itself: the drawn seats are the players', the first of the
@@ -1172,6 +1178,9 @@ Each value verified against its constant; the owning package is in brackets.
 | `MAX_PENDING_COMMANDS_PER_MEMBER`, `MAX_PENDING_COMMAND_BYTES` [server] | 128, 2 MiB | Accepted future gestures per member, paused rooms included. |
 | `MAX_COMMAND_HISTORY_BYTES` [server] | 12 MiB | Retained frames plus pending input at admission, with overhead; each player's orders an equal share. |
 | `MAX_RETURN_BYTES` [server] | 6 MiB | Frames from before the snapshot, kept for players' own worlds. |
+| `ORDERS_AT_ONCE_BYTES`, `ORDER_BYTES_PER_SECOND` [server] | 2 MiB, 64 KiB | Orders of one ranked player at once, and what comes back. |
+| `MATCH_ORDER_BYTES`, `MATCH_ORDER_BYTES_PER_SECOND` [server] | 20 MiB, 1 KiB | The same over the whole match. |
+| `CHAT_LINES_AT_ONCE`, `CHAT_LINE_REFILL_MS`, `CHAT_BYTES_AT_ONCE`, `CHAT_BYTES_PER_SECOND` [server] | 10, 2 s, 8 KiB, 128 B | Chat of one ranked player. |
 | `MAX_HISTORY_BYTES`, `MAX_HISTORY_AGE_MS` [server] | 16 MiB, 10 min | Retained replay history; a refresh is asked at half of either. |
 | `EMPTY_ROOM_TTL_MS` [server] | 10 min | A started room with nobody connected and no retained frame. |
 | `MAX_UNIT_ORDER_MEMBERS` [sim] | 4096 | Unique members in one army gesture. |

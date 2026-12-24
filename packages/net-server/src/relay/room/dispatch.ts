@@ -72,8 +72,7 @@ export function dispatchRoomMessage(room: Room, member: Member, message: RoomMes
     case 'blob':
       return room.blob(member, message, now);
     case 'chat':
-      room.chat(member, message.text);
-      return null;
+      return room.chat(member, message.text);
     case 'signal':
       return room.signal(member, message, now);
     case 'setNations':

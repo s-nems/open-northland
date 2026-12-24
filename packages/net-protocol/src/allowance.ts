@@ -16,16 +16,16 @@ export class Allowance {
     return this.left === this.burst;
   }
 
-  /** Whether one is left, without taking it. */
-  has(now: number): boolean {
+  /** Whether `amount` is left, without taking it. */
+  has(now: number, amount = 1): boolean {
     this.refill(now);
-    return this.left > 0;
+    return this.left >= amount;
   }
 
-  take(now: number): boolean {
-    if (!this.has(now)) return false;
+  take(now: number, amount = 1): boolean {
+    if (!this.has(now, amount)) return false;
     if (this.left === this.burst) this.refilledAt = now;
-    this.left--;
+    this.left -= amount;
     return true;
   }
 
