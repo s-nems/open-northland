@@ -34,6 +34,18 @@
 - From an older manifest, carry over the player's own files and leave the rest untouched until this build's
   first commit. A manifest of a newer build is not touched.
 
+## The player's account
+
+`src/account/` talks to the game's server for the page, because it alone holds the session's token.
+
+- The token never reaches the page: `readSessionToken` takes it out of every answer. It is sent only to the
+  addresses the shell was set up with, `ON_API_URL` at start or at build time, which has to be the web app's.
+- It lies in `account.json`, encrypted by the system where the system can. Read it at the first request and
+  not before: a keychain may ask the player.
+- Another service's sign-in opens in the system browser and comes back to a loopback port with a one-time
+  code. Any web page can knock at that port, so only the server's answer to the code counts.
+- Do not log requests, answers or addresses with a query.
+
 ## Editor agent server
 
 `src/editor-agent/` lets AI clients on this machine call the map editor's tools over HTTP.
