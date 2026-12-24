@@ -26,12 +26,7 @@ const room = (id: string): OfficialRoom => ({
   playedMs: null,
   ranked: { choice: { kind: 'random' }, mapId: null, rating: 1500, account: 'ania' },
 });
-const line = (text: string, relay?: string): HallChatLine => ({
-  from: 'Ania',
-  text,
-  at: 1,
-  ...(relay === undefined ? {} : { relay }),
-});
+const line = (text: string): HallChatLine => ({ from: 'Ania', text, at: 1 });
 
 describe('the sync with the accounts server', () => {
   const relay = {
@@ -76,6 +71,7 @@ describe('the sync with the accounts server', () => {
           return answer === null ? failure : { ok: true, body: parse(JSON.parse(JSON.stringify(answer))) };
         },
         onOwnClock: (time) => time - AHEAD_MS,
+        onServerClock: (time) => time + AHEAD_MS,
       },
       relayId: 'eu',
       relay: () => relay,
@@ -182,6 +178,14 @@ describe('the sync with the accounts server', () => {
     });
   });
 
+  it('sends and takes lines by the server’s clock, and shows them by its own', async () => {
+    sync.said({ ...line('here'), at: 10_000 });
+    answer = answer && { ...answer, chat: [{ ...line('there'), at: 20_000, relay: 'ap' }] };
+    await pass(1000);
+    expect(requests[0]?.chat[0]?.at).toBe(10_000 + AHEAD_MS);
+    expect(relay.heard[0]?.at).toBe(20_000 - AHEAD_MS);
+  });
+
   it('lets in the lines and rooms of the other relays, never its own', async () => {
     answer = answer && {
       ...answer,
@@ -193,7 +197,7 @@ describe('the sync with the accounts server', () => {
     };
     await pass(1000);
     expect(relay.shown.map((remote) => remote.relay)).toEqual(['ap']);
-    expect(relay.heard).toEqual([line('hello', 'ap')]);
+    expect(relay.heard.map(({ text }) => text)).toEqual(['hello']);
   });
 
   it('takes a fault of the relay’s for a failed exchange, and goes on', async () => {

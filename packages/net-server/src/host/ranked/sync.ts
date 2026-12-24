@@ -30,7 +30,7 @@ const MAX_LOGGED_REASONS = 8;
 export type SyncedRelay = Pick<Relay, 'hallOccupied' | 'rankedRooms' | 'showRemoteRooms' | 'hearHall'>;
 
 export interface SyncOptions {
-  readonly api: Pick<RankedApi, 'ask' | 'onOwnClock'>;
+  readonly api: Pick<RankedApi, 'ask' | 'onOwnClock' | 'onServerClock'>;
   readonly relayId: string;
   readonly relay: () => SyncedRelay;
   /** The matches to name as going on. */
@@ -106,7 +106,10 @@ export class Sync {
 
   private async exchange(): Promise<void> {
     const { api, relay, live } = this.options;
-    const chat = this.unsent.slice(0, MAX_SYNC_CHAT_LINES);
+    // Lines travel on the server's clock: the relays' own need not agree, and a hall is read by time.
+    const chat = this.unsent
+      .slice(0, MAX_SYNC_CHAT_LINES)
+      .map((line) => ({ ...line, at: api.onServerClock(line.at) }));
     const rooms = relay().rankedRooms().filter(isOfficial).slice(0, MAX_OFFICIAL_ROOMS);
     const { boot, seq, cursor } = this;
     const request: OfficialSyncRequest = { boot, seq, cursor, chat, rooms, live: live() };
@@ -123,12 +126,14 @@ export class Sync {
   }
 
   private take({ settings, season, ticketKey, rooms, chat, cursor }: OfficialSyncAnswer): void {
-    const { relay, relayId } = this.options;
+    const { api, relay, relayId } = this.options;
     this.options.ticketKey(ticketKey);
     this.cursor = cursor;
     this.follow(season === null ? null : settings);
     relay().showRemoteRooms(rooms.filter((room) => room.relay !== relayId));
-    relay().hearHall(chat.filter((line) => line.relay !== relayId));
+    relay().hearHall(
+      chat.filter((line) => line.relay !== relayId).map((line) => ({ ...line, at: api.onOwnClock(line.at) })),
+    );
   }
 
   private follow(settings: OfficialSettings | null): void {

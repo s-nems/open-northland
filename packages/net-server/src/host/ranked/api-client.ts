@@ -69,12 +69,17 @@ export class RankedApi {
 
   /** The server's clock, in Unix epoch milliseconds. */
   serverNow(): number {
-    return Math.round(this.wallClock() + this.clockAhead);
+    return this.onServerClock(this.wallClock());
+  }
+
+  /** A moment of this relay's clock as the server's clock shows it. */
+  onServerClock(ownTime: number): number {
+    return Math.max(0, Math.round(ownTime + this.clockAhead));
   }
 
   /** A moment of the server's clock as this relay's clock shows it. */
   onOwnClock(serverTime: number): number {
-    return Math.round(serverTime - this.clockAhead);
+    return Math.max(0, Math.round(serverTime - this.clockAhead));
   }
 
   /** Send `body` as JSON and read the answer with `parse`. */
