@@ -80,6 +80,11 @@ describe('a new account', () => {
       '/v1/auth/register': () => ok({ account: OGAR, recoveryCode: CODE }),
     });
     screen.button(copy.create).click();
+    const links = [...(screen.dialog()?.querySelectorAll<HTMLAnchorElement>('a[href*="/terms/"]') ?? [])];
+    expect(links.map(({ textContent, hash }) => [textContent, hash])).toEqual([
+      [copy.terms.link, ''],
+      [copy.terms.privacyLink, '#privacy'],
+    ]);
     screen.send('Og', 'short');
     expect(screen.text()).toContain(copy.errors.nameShort);
     expect(sent('/v1/auth/register')).toEqual([]);

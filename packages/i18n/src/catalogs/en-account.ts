@@ -17,7 +17,7 @@ export const enAccount = {
   email: 'E-mail',
   mailedCode: 'Code from the e-mail',
   nameHint: '3 to 20 characters: letters, digits, spaces, hyphens and underscores.',
-  passwordHint: 'At least {min} characters. A few random words are easy to remember and hard to guess.',
+  passwordHint: 'At least {min} characters. A few random words work well.',
   why: 'Ranked games need an account. Ordinary games do not.',
   continueWith: 'Continue with {service}',
   orPassword: 'or with a name and password',
@@ -31,8 +31,9 @@ export const enAccount = {
     play: 'Play fair, and keep your name and the chat decent.',
     data: 'The server keeps only what the account needs: your name, how you sign in and your ranked games. No ads, and nothing is sold.',
     leave: 'You can delete the account in the game whenever you like.',
-    accept: 'By creating an account you accept the {link}.',
-    link: 'terms and privacy policy',
+    accept: 'By creating an account you accept the {terms}. What happens to your data is in the {privacy}.',
+    link: 'terms',
+    privacyLink: 'privacy policy',
     changed: 'The terms have changed since this window opened. Read them and confirm again.',
   },
   code: {
@@ -119,7 +120,9 @@ export const enAccount = {
   delete: {
     open: 'Delete account',
     title: 'Delete your account?',
-    goes: 'Your name, password, e-mail address, connected services and your lines in public replays will be gone for good.',
+    goes: 'Your name, password, e-mail address and connected services will be gone for good.',
+    replays:
+      'Public replays lose your name and chat at once. The recordings we keep for checking games lose them 30 days later, those of a disputed game not before it is decided. Our backups follow after that.',
     stays: "Your ranked games will stay in your opponents' history, signed “Deleted player”.",
     typeName: 'To confirm, type your name: {name}',
     notYourName: 'That is not your name.',

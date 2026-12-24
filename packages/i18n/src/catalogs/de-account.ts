@@ -31,10 +31,11 @@ export const deAccount = {
   terms: {
     title: 'Was du akzeptierst',
     play: 'Spiel fair und halte deinen Namen und den Chat anständig.',
-    data: 'Der Server speichert nur, was das Konto braucht: deinen Namen, deine Anmeldeart und deine Ranglistenspiele. Keine Werbung, und nichts wird verkauft.',
+    data: 'Der Server speichert nur das Nötige: Name, Anmeldeart und Ranglistenspiele. Keine Werbung, kein Datenverkauf.',
     leave: 'Du kannst das Konto jederzeit im Spiel löschen.',
-    accept: 'Mit dem Erstellen des Kontos akzeptierst du die {link}.',
-    link: 'Nutzungsbedingungen und Datenschutzhinweise',
+    accept: 'Mit dem Konto akzeptierst du die {terms}. Was mit Daten geschieht, steht in den {privacy}.',
+    link: 'Nutzungsbedingungen',
+    privacyLink: 'Datenschutzhinweisen',
     changed:
       'Die Bedingungen haben sich geändert, seit dieses Fenster offen ist. Lies sie und bestätige noch einmal.',
   },
@@ -123,7 +124,9 @@ export const deAccount = {
   delete: {
     open: 'Konto löschen',
     title: 'Dein Konto löschen?',
-    goes: 'Dein Name, Passwort, deine E-Mail-Adresse, verbundene Dienste und deine Zeilen in öffentlichen Wiederholungen verschwinden für immer.',
+    goes: 'Dein Name, dein Passwort, deine E-Mail-Adresse und verbundene Dienste verschwinden für immer.',
+    replays:
+      'Aus öffentlichen Wiederholungen verschwinden dein Name und deine Chatzeilen sofort. Aus den Aufzeichnungen, die wir zum Prüfen von Spielen aufbewahren, verschwinden sie nach 30 Tagen, bei einem strittigen Spiel nicht, bevor es entschieden ist. Aus unseren Sicherungskopien verschwinden sie später.',
     stays: 'Deine Ranglistenspiele bleiben im Verlauf deiner Gegner, unter „Gelöschter Spieler“.',
     typeName: 'Gib zur Bestätigung deinen Namen ein: {name}',
     notYourName: 'Das ist nicht dein Name.',

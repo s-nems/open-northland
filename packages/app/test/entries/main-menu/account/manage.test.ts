@@ -25,6 +25,7 @@ it('deletes the account only once its name is typed and the password is right', 
     '/v1/auth/delete': ({ password }) => (password === PASSWORD ? { status: 204 } : refuse('wrongPassword')),
   });
   screen.button(copy.delete.open).click();
+  expect(screen.text()).toContain(copy.delete.replays);
   expect(screen.text()).toContain(copy.delete.stays);
   screen.send('Olaf', PASSWORD);
   expect(screen.text()).toContain(copy.delete.notYourName);

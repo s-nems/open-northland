@@ -30,10 +30,11 @@ export const itAccount = {
   terms: {
     title: 'Che cosa accetti',
     play: 'Gioca in modo leale e resta educato nel nome e in chat.',
-    data: "Il server conserva solo ciò che serve all'account: il tuo nome, il modo in cui accedi e le tue partite classificate. Niente pubblicità e nessun dato venduto.",
+    data: 'Il server conserva solo il necessario: nome, modo di accesso e partite classificate. Né pubblicità né vendita di dati.',
     leave: "Puoi eliminare l'account dal gioco quando vuoi.",
-    accept: 'Creando un account accetti {link}.',
-    link: "i termini e l'informativa sulla privacy",
+    accept: 'Creando un account accetti {terms}. Che cosa succede ai dati lo spiega {privacy}.',
+    link: 'i termini',
+    privacyLink: "l'informativa sulla privacy",
     changed: 'I termini sono cambiati da quando hai aperto questa finestra. Leggili e conferma di nuovo.',
   },
   code: {
@@ -121,7 +122,9 @@ export const itAccount = {
   delete: {
     open: 'Elimina account',
     title: 'Eliminare il tuo account?',
-    goes: "Il tuo nome, la password, l'indirizzo e-mail, i servizi collegati e i tuoi messaggi nei replay pubblici spariranno per sempre.",
+    goes: "Il tuo nome, la password, l'indirizzo e-mail e i servizi collegati spariranno per sempre.",
+    replays:
+      'Dai replay pubblici il tuo nome e i tuoi messaggi spariranno subito. Dalle registrazioni che conserviamo per controllare le partite spariranno dopo 30 giorni, da quella di una partita contestata non prima che sia decisa. Dalle copie di sicurezza spariranno più tardi.',
     stays:
       'Le tue partite classificate resteranno nella cronologia degli avversari come «Giocatore eliminato».',
     typeName: 'Per confermare, scrivi il tuo nome: {name}',

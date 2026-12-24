@@ -158,7 +158,7 @@ export function openAccount(anchor: HTMLElement, player: PlayerAccount): void {
             } else if (what.account.id === before.id) {
               win.show(step);
               again();
-            } else overview(...sentence(manage.otherAccount, 'name', node('bdi', '', what.account.name)));
+            } else overview(...sentence(manage.otherAccount, { name: node('bdi', '', what.account.name) }));
           },
           failed: (refusal) => confirmAgain(step, again, refusal && problemOf(refusal, named.service)),
         }),
@@ -177,7 +177,7 @@ export function openAccount(anchor: HTMLElement, player: PlayerAccount): void {
         fields: [name],
         submit: copy.save,
         run: () => player.rename(name.input.value),
-        done: () => overview(...sentence(manage.renamed, 'name', node('bdi', '', player.current?.name))),
+        done: () => overview(...sentence(manage.renamed, { name: node('bdi', '', player.current?.name) })),
       });
       name.input.select();
     };
@@ -308,7 +308,7 @@ export function openAccount(anchor: HTMLElement, player: PlayerAccount): void {
       name.input.autocomplete = 'off';
       const caption = node('p', 'account-window__confirm');
       const own = node('bdi', 'account-window__own-name', account.name);
-      caption.append(...sentence(copy.delete.typeName, 'name', own));
+      caption.append(...sentence(copy.delete.typeName, { name: own }));
       const current = confirmation(account);
       const isTheirs = (): boolean => {
         const checked = checkAccountName(name.input.value);
@@ -324,7 +324,10 @@ export function openAccount(anchor: HTMLElement, player: PlayerAccount): void {
         danger: true,
         run: () => player.delete(typed(current)),
         done: win.close,
-      }).element.prepend(node('p', '', copy.delete.goes), node('p', '', copy.delete.stays), caption);
+      }).element.prepend(
+        ...[copy.delete.goes, copy.delete.replays, copy.delete.stays].map((text) => node('p', '', text)),
+        caption,
+      );
     };
 
     overview();

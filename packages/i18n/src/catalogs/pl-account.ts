@@ -29,10 +29,11 @@ export const plAccount = {
   terms: {
     title: 'Na co się zgadzasz',
     play: 'Graj uczciwie, a w nazwie i na czacie zachowaj kulturę.',
-    data: 'Serwer przechowuje tylko to, czego wymaga konto: twoją nazwę, sposób logowania i gry rankingowe. Bez reklam i bez sprzedawania danych.',
+    data: 'Serwer przechowuje tylko to, co potrzebne: nazwę, sposób logowania i gry rankingowe. Bez reklam i handlu danymi.',
     leave: 'Konto możesz usunąć w grze w każdej chwili.',
-    accept: 'Zakładając konto, akceptujesz {link}.',
-    link: 'regulamin i politykę prywatności',
+    accept: 'Zakładając konto, akceptujesz {terms}. Co dzieje się z danymi, opisuje {privacy}.',
+    link: 'regulamin',
+    privacyLink: 'polityka prywatności',
     changed: 'Od otwarcia tego okna zmienił się regulamin. Przeczytaj go i zatwierdź jeszcze raz.',
   },
   code: {
@@ -118,7 +119,9 @@ export const plAccount = {
   delete: {
     open: 'Usuń konto',
     title: 'Usunąć konto?',
-    goes: 'Twoja nazwa, hasło, adres e-mail, połączone usługi i wypowiedzi w publicznych powtórkach znikną na zawsze.',
+    goes: 'Twoja nazwa, hasło, adres e-mail i połączone usługi znikną na zawsze.',
+    replays:
+      'Z publicznych powtórek twoja nazwa i wypowiedzi znikną od razu. Z nagrań, które trzymamy do sprawdzania gier, znikną po 30 dniach, a ze spornej gry nie wcześniej, niż zostanie rozstrzygnięta. Z kopii zapasowych znikną później.',
     stays: 'Twoje gry rankingowe zostaną w historii przeciwników z podpisem „Usunięty gracz”.',
     typeName: 'Żeby potwierdzić, wpisz swoją nazwę: {name}',
     notYourName: 'To nie jest twoja nazwa.',
