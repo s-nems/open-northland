@@ -355,8 +355,12 @@ choices. While ranked games are closed nobody can ready up
 ranked room sent to another room is refused with `notRanked`.
 
 Orders and chat have budgets of each player's own there, since a match's recording keeps them and is limited.
-Orders are charged their JSON and a fixed overhead, against `ORDERS_AT_ONCE_BYTES` and the match's
-`MATCH_ORDER_BYTES`, and past either refused with `commandBudget`; chat past its lines or bytes is refused with
+An order the game takes is charged its JSON against `ORDERS_AT_ONCE_BYTES`, what it takes in the recording but at
+least `LEAST_RECORDED_PART` of its JSON against the match's `MATCH_ORDER_BYTES`, and a fixed overhead against
+both; past either it is refused with `commandBudget`. The recording keeps a long list of alike rows of whole
+numbers, such as the soldiers of an army order with their places, as the differences from row to row: about 10
+bytes a soldier instead of 34, so an army of 500 under a new order every two seconds is within the budget for
+three hours. The relay goes by the shape of such a list alone. Chat past its lines or bytes is refused with
 `retryTooSoon`. The budgets belong to the token for as long as the room lasts, so a new connection or coming in
 again brings no fresh ones.
 
@@ -415,8 +419,8 @@ open. The load before the first tick spends `RANKED_LOADING_ALLOWANCE_MS`, also 
 answering, counts against nobody afterwards, and ends the match `aborted` when it runs out. A gap of over a
 second between two polls of the relay counts as one second.
 
-The clock runs on past a player whose own world is over, [as reported](#the-ranked-match), and `waiting` does not
-name one then: it names whom the clock stands for.
+The clock runs on past a player who reported the end of its own world and stays there. `waiting` does not name
+one then: it names whom the clock stands for.
 
 **The way back.** The clock waits for a player who was `gone`, `silent`, `loading` or in `resync` until that
 player's world is back in the present, as `loading`: until the client says that the world from a snapshot
@@ -1249,7 +1253,7 @@ Each value verified against its constant; the owning package is in brackets.
 | `MAX_COMMAND_HISTORY_BYTES` [server] | 12 MiB | Retained frames plus pending input at admission, with overhead; in a ranked room each player's orders an equal share. |
 | `MAX_RETURN_BYTES` [server] | 6 MiB | Frames from before the snapshot, kept for players' own worlds. |
 | `ORDERS_AT_ONCE_BYTES`, `ORDER_BYTES_PER_SECOND` [server] | 2 MiB, 64 KiB | Orders of one ranked player at once, and what comes back. |
-| `MATCH_ORDER_BYTES`, `MATCH_ORDER_BYTES_PER_SECOND` [server] | 20 MiB, 1 KiB | The same over the whole match. |
+| `MATCH_ORDER_BYTES`, `MATCH_ORDER_BYTES_PER_SECOND`, `LEAST_RECORDED_PART` [server] | 24 MiB, 512 B, 1/4 | The same over the whole match, by what the recording takes; the part of its JSON an order counts for at least. |
 | `CHAT_LINES_AT_ONCE`, `CHAT_LINE_REFILL_MS`, `CHAT_BYTES_AT_ONCE`, `CHAT_BYTES_PER_SECOND` [server] | 10, 2 s, 8 KiB, 128 B | Chat of one ranked player. |
 | `MAX_HISTORY_BYTES`, `MAX_HISTORY_AGE_MS` [server] | 16 MiB, 10 min | Retained replay history; a refresh is asked at half of either. |
 | `EMPTY_ROOM_TTL_MS` [server] | 10 min | A started room with nobody connected and no retained frame. |

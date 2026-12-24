@@ -1,4 +1,4 @@
-import { Allowance } from '@open-northland/net-protocol';
+import { Allowance, type PlayerWireEnvelope, packCommand } from '@open-northland/net-protocol';
 import { COMMAND_HISTORY_OVERHEAD_BYTES } from '../snapshots/catch-up.js';
 
 const MS_PER_SECOND = 1000;
@@ -12,14 +12,34 @@ const MIB = 1024 * KIB;
  */
 const ORDERS_AT_ONCE_BYTES = 2 * MIB;
 const ORDER_BYTES_PER_SECOND = 64 * KIB;
-/** Over the match: 2000 orders to 300 soldiers and what the second line gives back. Both players at their
- *  limits, chat included, fill `MAX_RECORDING_BYTES` only after more than two and a half hours. */
-const MATCH_ORDER_BYTES = 20 * MIB;
-const MATCH_ORDER_BYTES_PER_SECOND = KIB;
+/** Over the match, by what an order takes in the recording: about 10 bytes for each soldier. An order to 500
+ *  every two seconds lasts for three hours. Both players at their limits, chat included, fill
+ *  `MAX_RECORDING_BYTES` only after longer than that. */
+const MATCH_ORDER_BYTES = 24 * MIB;
+const MATCH_ORDER_BYTES_PER_SECOND = 512;
+/** An order counts for at least this part of its JSON, which every client keeps for as long as the match
+ *  lasts: a list of nothing but the same soldier would take next to nothing in the recording. */
+const LEAST_RECORDED_PART = 1 / 4;
 const CHAT_LINES_AT_ONCE = 10;
 const CHAT_LINE_REFILL_MS = 2000;
 const CHAT_BYTES_AT_ONCE = 8 * KIB;
 const CHAT_BYTES_PER_SECOND = 128;
+
+/** Bytes of an order on the opponent's link and in the recording. */
+export interface OrderCost {
+  readonly sent: number;
+  readonly recorded: number;
+}
+
+export function costOf(envelope: PlayerWireEnvelope): OrderCost {
+  const json = Buffer.byteLength(JSON.stringify(envelope));
+  const packed = Buffer.byteLength(JSON.stringify(packCommand({ envelope, sequence: 0 })));
+  const recorded = Math.max(packed, Math.ceil(json * LEAST_RECORDED_PART));
+  return {
+    sent: json + COMMAND_HISTORY_OVERHEAD_BYTES,
+    recorded: recorded + COMMAND_HISTORY_OVERHEAD_BYTES,
+  };
+}
 
 type PlayerTraffic = Readonly<Record<'orders' | 'matchOrders' | 'chatLines' | 'chatBytes', Allowance>>;
 
@@ -28,10 +48,17 @@ type PlayerTraffic = Readonly<Record<'orders' | 'matchOrders' | 'chatLines' | 'c
 export class RankedTraffic {
   private readonly players = new Map<string, PlayerTraffic>();
 
-  /** Whether the player may give an order of `bytes` as JSON, which it is then charged for. */
-  order(token: string, bytes: number, now: number): boolean {
+  /** Whether the player may give an order that costs this much. */
+  hasRoom(token: string, { sent, recorded }: OrderCost, now: number): boolean {
     const { orders, matchOrders } = this.of(token, now);
-    return takeBoth(orders, matchOrders, bytes + COMMAND_HISTORY_OVERHEAD_BYTES, now);
+    return orders.has(now, sent) && matchOrders.has(now, recorded);
+  }
+
+  /** The game took the order. */
+  ordered(token: string, { sent, recorded }: OrderCost, now: number): void {
+    const { orders, matchOrders } = this.of(token, now);
+    orders.take(now, sent);
+    matchOrders.take(now, recorded);
   }
 
   /** Whether the player may say `text`, which it is then charged for. */
@@ -57,8 +84,4 @@ export class RankedTraffic {
 
 function byteAllowance(atOnce: number, perSecond: number, now: number): Allowance {
   return new Allowance(atOnce, MS_PER_SECOND / perSecond, now);
-}
-
-function takeBoth(first: Allowance, second: Allowance, bytes: number, now: number): boolean {
-  return first.has(now, bytes) && second.take(now, bytes) && first.take(now, bytes);
 }

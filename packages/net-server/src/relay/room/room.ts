@@ -33,7 +33,7 @@ import {
 import type { RankedOpening } from '../ranked/desk.js';
 import { type RankedEntry, RankedLobby } from '../ranked/lobby.js';
 import type { DecidedMatch } from '../ranked/results.js';
-import { RankedTraffic } from '../ranked/traffic.js';
+import { costOf, RankedTraffic } from '../ranked/traffic.js';
 import type { RelayLog } from '../relay-log.js';
 import { Responsiveness } from '../timing/responsiveness.js';
 import { ChatLog } from './chat-log.js';
@@ -436,11 +436,14 @@ export class Room {
 
   submit(member: Member, envelope: PlayerWireEnvelope, fromTick: number): Refusal {
     if (this.game === null) return { code: 'gameNotStarted' };
-    if (this.traffic !== null) {
-      const bytes = Buffer.byteLength(JSON.stringify(envelope));
-      if (!this.traffic.order(member.token, bytes, this.hooks.now())) return { code: 'commandBudget' };
-    }
-    return this.game.submit(member, envelope, fromTick);
+    if (this.traffic === null) return this.game.submit(member, envelope, fromTick);
+    const now = this.hooks.now();
+    const cost = costOf(envelope);
+    if (!this.traffic.hasRoom(member.token, cost, now)) return { code: 'commandBudget' };
+    const refusal = this.game.submit(member, envelope, fromTick);
+    // The recording keeps no order the game refused, such as one that crossed a pause on its way.
+    if (refusal === null) this.traffic.ordered(member.token, cost, now);
+    return refusal;
   }
 
   setResponsiveness(member: Member, mode: ResponsivenessMode): Refusal {
