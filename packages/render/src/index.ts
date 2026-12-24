@@ -173,6 +173,7 @@ export {
   type ResourceLevelRef,
   type ResourceLoopRef,
   type ResourceTypeBinding,
+  readSpriteAtlas,
   resolveBuildingDraw,
   resolveConstructionDraws,
   resolveResourceDraw,

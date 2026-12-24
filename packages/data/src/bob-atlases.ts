@@ -77,13 +77,27 @@ const DIGIT_0 = 0x30;
 const DIGIT_9 = 0x39;
 const DECIMAL = 10;
 
-/** The comma-separated integers of `text`, read without splitting it into one string per number. */
-function parseIntegers(text: string): Int32Array {
-  if (text === '') return new Int32Array(0);
-  let count = 1;
-  for (let i = 0; i < text.length; i++) if (text.charCodeAt(i) === COMMA) count++;
-  const out = new Int32Array(count);
-  let n = 0;
+/** What {@link readAtlasFrames} calls with each frame: its bob, its place in the sheet and its draw offset. */
+export type AtlasFrameVisit = (
+  bobId: number,
+  x: number,
+  y: number,
+  width: number,
+  height: number,
+  offsetX: number,
+  offsetY: number,
+) => void;
+
+/** Calls `visit` with the frames of one geometry in bob-id order, read in one pass over the string; throws
+ *  on a malformed `frames`. */
+export function readAtlasFrames(geometry: BobAtlasGeometry, visit: AtlasFrameVisit): void {
+  const { frames: text, firstBobId } = geometry;
+  if (text === '') return;
+  /** The fields as they stand, each the sum of the differences so far. */
+  const fields = new Int32Array(FRAME_FIELDS);
+  let bobId = firstBobId;
+  let field = 0;
+  let width = 0;
   let i = 0;
   while (i <= text.length) {
     const negative = text.charCodeAt(i) === MINUS;
@@ -96,39 +110,23 @@ function parseIntegers(text: string): Int32Array {
     if (i === start || (i < text.length && text.charCodeAt(i) !== COMMA)) {
       throw new Error(`atlas frames: not an integer list at character ${i}`);
     }
-    out[n++] = negative ? -value : value;
     i++;
+    // An x counts from the right edge of the frame before.
+    fields[field] = (fields[field] ?? 0) + (field === 0 ? width : 0) + (negative ? -value : value);
+    if (++field < FRAME_FIELDS) continue;
+    field = 0;
+    width = fields[2] ?? 0;
+    visit(bobId++, fields[0] ?? 0, fields[1] ?? 0, width, fields[3] ?? 0, fields[4] ?? 0, fields[5] ?? 0);
   }
-  return out;
+  if (field !== 0) throw new Error(`atlas frames: the list ends inside a frame of ${FRAME_FIELDS}`);
 }
 
 /** The frames of one geometry in bob-id order; throws on a malformed `frames` string. */
 export function decodeAtlasFrames(geometry: BobAtlasGeometry): BobAtlasFrame[] {
-  const values = parseIntegers(geometry.frames);
-  if (values.length % FRAME_FIELDS !== 0) {
-    throw new Error(`atlas frames: ${values.length} values is not whole frames of ${FRAME_FIELDS}`);
-  }
   const frames: BobAtlasFrame[] = [];
-  let x = 0;
-  let y = 0;
-  let width = 0;
-  let height = 0;
-  let offsetX = 0;
-  let offsetY = 0;
-  for (let o = 0; o < values.length; o += FRAME_FIELDS) {
-    x += width + (values[o] ?? 0);
-    y += values[o + 1] ?? 0;
-    width += values[o + 2] ?? 0;
-    height += values[o + 3] ?? 0;
-    offsetX += values[o + 4] ?? 0;
-    offsetY += values[o + 5] ?? 0;
-    frames.push({
-      bobId: geometry.firstBobId + o / FRAME_FIELDS,
-      rect: { x, y, width, height },
-      offsetX,
-      offsetY,
-    });
-  }
+  readAtlasFrames(geometry, (bobId, x, y, width, height, offsetX, offsetY) => {
+    frames.push({ bobId, rect: { x, y, width, height }, offsetX, offsetY });
+  });
   return frames;
 }
 

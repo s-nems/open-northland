@@ -34,6 +34,35 @@ export function lookupFrame(atlas: SpriteAtlas, id: number): AtlasFrame | null {
   return frame === undefined || frame.width === 0 || frame.height === 0 ? null : frame;
 }
 
+/** Takes one frame of an atlas being read: its bob, its place in the sheet and its draw offset. */
+type AddAtlasFrame = (
+  bobId: number,
+  x: number,
+  y: number,
+  width: number,
+  height: number,
+  offsetX: number,
+  offsetY: number,
+) => void;
+
+/** The atlas of the frames `read` hands over. */
+export function readSpriteAtlas(
+  width: number,
+  height: number,
+  read: (add: AddAtlasFrame) => void,
+): SpriteAtlas {
+  const frames = new Map<number, AtlasFrame>();
+  const reach = new ExtentUnion();
+  read((bobId, x, y, frameWidth, frameHeight, offsetX, offsetY) => {
+    frames.set(bobId, { x, y, width: frameWidth, height: frameHeight, offsetX, offsetY });
+    if (frameWidth > 0 && frameHeight > 0) reach.add(offsetX, offsetY, frameWidth, frameHeight);
+  });
+  const atlas = { width, height, frames };
+  // Measured here, where the frames are read anyway: walked later, a sheet's many atlases cost a pass.
+  atlasExtents.set(atlas, reach.extent([]));
+  return atlas;
+}
+
 export function indexAtlasFrames(
   width: number,
   height: number,
@@ -49,23 +78,11 @@ export function indexAtlasFrames(
     readonly offsetY: number;
   }[],
 ): SpriteAtlas {
-  const frames = new Map<number, AtlasFrame>();
-  const reach = new ExtentUnion();
-  for (const f of manifestFrames) {
-    frames.set(f.bobId, {
-      x: f.rect.x,
-      y: f.rect.y,
-      width: f.rect.width,
-      height: f.rect.height,
-      offsetX: f.offsetX,
-      offsetY: f.offsetY,
-    });
-    if (f.rect.width > 0 && f.rect.height > 0) reach.add(f.offsetX, f.offsetY, f.rect.width, f.rect.height);
-  }
-  const atlas = { width, height, frames };
-  // Measured here, where the frames are read anyway: walked later, a sheet's many atlases cost a pass.
-  atlasExtents.set(atlas, reach.extent([]));
-  return atlas;
+  return readSpriteAtlas(width, height, (add) => {
+    for (const { bobId, rect, offsetX, offsetY } of manifestFrames) {
+      add(bobId, rect.x, rect.y, rect.width, rect.height, offsetX, offsetY);
+    }
+  });
 }
 
 /** How far an atlas's upright drawn frames reach from their anchor at scale 1, and its tilted ones,

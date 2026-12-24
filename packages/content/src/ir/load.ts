@@ -1,9 +1,9 @@
-import { type BobAtlasGeometry, decodeAtlasFrames } from '@open-northland/data';
+import { type BobAtlasGeometry, readAtlasFrames } from '@open-northland/data';
 import { decodeAtlasPalette } from '@open-northland/formats/atlas/paletted-sheet';
 import {
   type AtlasSheetLayout,
   type BuildTimeSheet,
-  indexAtlasFrames,
+  readSpriteAtlas,
   registerRecolouredFrames,
   type SpriteAtlas,
   type SpriteLayer,
@@ -61,7 +61,7 @@ function spriteAtlasOf(
   const key = recolour?.stem ?? NO_PALETTE;
   let atlas = byStem.get(key);
   if (atlas === undefined) {
-    atlas = indexAtlasFrames(geometry.width, geometry.height, decodeAtlasFrames(geometry));
+    atlas = readSpriteAtlas(geometry.width, geometry.height, (add) => readAtlasFrames(geometry, add));
     if (recolour !== undefined) {
       registerRecolouredFrames(atlas.frames.values(), decodeAtlasPalette(recolour.palette));
     }

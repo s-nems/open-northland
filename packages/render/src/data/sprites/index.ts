@@ -7,6 +7,7 @@ export {
   frameHasBuildTimes,
   indexAtlasFrames,
   lookupFrame,
+  readSpriteAtlas,
   type SpriteAtlas,
 } from './atlas.js';
 export type { FishBinding, SpriteBindings, SpriteKind } from './bindings.js';
