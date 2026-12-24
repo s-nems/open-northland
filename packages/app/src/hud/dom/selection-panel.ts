@@ -18,6 +18,7 @@ import { quietTextField } from '@open-northland/ui/parts/text-field';
 import { attachTipLayer, type TipChip } from '@open-northland/ui/parts/tip-layer';
 import { WINDOW_ORNAMENTS } from '@open-northland/ui/symbols';
 import { type ClientRect, closePortraitHole, cutPortraitHole } from './portrait-hole.js';
+import { createUnderlayCut } from './underlay-cut.js';
 
 /** Design px between the summary bar and the panel's top when the panel is as tall as it gets. */
 const SELECTION_TOP_GAP_PX = 16;
@@ -234,6 +235,7 @@ export function createSelectionPanel(
 
   let holeFrame: HTMLElement | null = null;
   let hole: ClientRect | null = null;
+  const underlay = createUnderlayCut(root);
   let dirty = true;
   const invalidate = (): void => {
     dirty = true;
@@ -278,6 +280,7 @@ export function createSelectionPanel(
       endRename(false);
       tips.hide();
       setHidden(root, true);
+      underlay.cut([]);
     },
     isOpen: () => !root.hidden,
     updateHead(model): void {
@@ -351,6 +354,7 @@ export function createSelectionPanel(
       if (root.hidden) return null;
       if (dirty) {
         hole = measure();
+        underlay.cut(hole === null ? [] : [hole]);
         dirty = false;
       }
       return hole;
@@ -364,6 +368,7 @@ export function createSelectionPanel(
     refreshTip: () => tips.refresh(),
     dispose(): void {
       tips.dispose();
+      underlay.dispose();
       window.removeEventListener('resize', invalidate);
       resizes.disconnect();
       stopPlacing();

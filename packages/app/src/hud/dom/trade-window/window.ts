@@ -13,6 +13,7 @@ import type { BuildingHoverModel } from '../../hover-card/model.js';
 import type { HoverCard } from '../hover-card.js';
 import { type ClientRect, closePortraitHole, cutPortraitHole } from '../portrait-hole.js';
 import type { SettlerPanelActions } from '../settler-panel/actions.js';
+import { createUnderlayCut } from '../underlay-cut.js';
 import { createTradeCommands } from './commands.js';
 import { createHouseColumn, type HouseColumn } from './house-column.js';
 import { windowRoute } from './model.js';
@@ -137,6 +138,7 @@ export function createTradeWindow(deps: TradeWindowDeps): TradeWindow {
   let holes: readonly ClientRect[] | null = null;
   let dirty = true;
   let listed: readonly HousePortrait[] = NO_PORTRAITS;
+  const underlay = createUnderlayCut(hudWindow.element);
   const invalidate = (): void => {
     dirty = true;
   };
@@ -161,10 +163,12 @@ export function createTradeWindow(deps: TradeWindowDeps): TradeWindow {
     tips.hide();
     deps.hoverCard.hide();
     hudWindow.close();
+    underlay.cut([]);
   };
   hudWindow.onDismiss(() => {
     tips.hide();
     deps.hoverCard.hide();
+    underlay.cut([]);
   });
 
   const show = (model: TraderSubject, trade: TradePanelModel): void => {
@@ -235,6 +239,7 @@ export function createTradeWindow(deps: TradeWindowDeps): TradeWindow {
       if (dirty || holes === null) {
         dirty = false;
         holes = columns.map(({ column, hole }) => cutPortraitHole(fill, column.portrait, hole));
+        underlay.cut(holes);
         listed = NO_PORTRAITS;
       }
       const boxes = holes;
@@ -259,6 +264,7 @@ export function createTradeWindow(deps: TradeWindowDeps): TradeWindow {
     invalidate,
     dispose(): void {
       tips.dispose();
+      underlay.dispose();
       window.removeEventListener('resize', invalidate);
       resizes.disconnect();
       for (const { hole } of columns) closePortraitHole(fill, hole);

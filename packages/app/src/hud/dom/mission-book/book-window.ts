@@ -36,13 +36,14 @@ import {
 } from '@open-northland/world-view/mission-book/user-icons';
 import { type MapTextLanguageControl, mapTextLanguageMenu } from '../map-text-language-menu.js';
 import type { ClientRect } from '../portrait-hole.js';
+import { createUnderlayCut, maskHoles } from '../underlay-cut.js';
 import { shownCallbacks } from './callbacks.js';
 import { chronicleSpread } from './chronicle.js';
 import type { GoalMark } from './goal-marks.js';
 import { openGoalCount } from './goal-marks.js';
 import { goalsSpread } from './goal-markup.js';
 import { type BookPosition, columnCount, spreadCount, turnPage } from './paging.js';
-import { type BookView, createUnderlayCut, maskHoles, measureViews as viewsOn } from './view-holes.js';
+import { type BookView, measureViews as viewsOn } from './view-holes.js';
 import { type BriefingVoicePlayer, chapterVoice, createVoiceRows, sameVoice } from './voice-row.js';
 
 export type { BookView } from './view-holes.js';
