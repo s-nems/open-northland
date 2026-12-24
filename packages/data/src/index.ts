@@ -49,6 +49,7 @@ export * from './schema/news/release-feed.js';
 export type { Validated } from './schema/news/validated.js';
 export * from './schema/ranked/ladder.js';
 export * from './schema/ranked/queries.js';
+export * from './schema/ranked/report.js';
 export * from './schema/ranked/settings.js';
 export * from './schema/report/report.js';
 export * from './script-lines/index.js';
