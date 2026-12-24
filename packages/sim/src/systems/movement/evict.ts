@@ -6,7 +6,12 @@ import { hasOpenSide, NEAREST_NODE_SEARCH_CAP, nearestUnblockedNode } from '../.
 import { ringCollect, ringSearch, STAND_SEARCH_CAP } from '../../nav/ring-search.js';
 import type { NodeId, TerrainGraph, Traversal } from '../../nav/terrain/index.js';
 import type { SystemContext } from '../context.js';
-import { buildingDoorwayNodes, buildingWalkBodyOf, dynamicBlockOverlay } from '../footprint/index.js';
+import {
+  buildingDoorwayNodes,
+  buildingWalkBodyOf,
+  clearedGroundOf,
+  dynamicBlockOverlay,
+} from '../footprint/index.js';
 import { anyRouteFollowed, invalidateRoutesThrough } from '../landscape/routes.js';
 import { canonicalById, entityNode, type NodeBuckets } from '../spatial/nodes.js';
 import { settlersByNode } from './settler-nodes.js';
@@ -17,10 +22,10 @@ import { dropPath, isTravelling } from './nav-state.js';
 import { settlerTraversal } from './traversal.js';
 
 /**
- * Move every settler standing inside `building`'s walk-blocked footprint or its carved door passage, and
- * every one the stamp just sealed into a one-node nook beside it, walkers included, onto the nearest free
- * cell, and stop every walker whose route runs into the body short of it. The move is instant because an
- * enclosed cell has no walkable route out: the pathfinder exempts only a blocked start node. A walker
+ * Move every settler standing inside `building`'s walk-blocked footprint, on ground it encloses or in its
+ * carved door passage, and every one the stamp just sealed into a one-node nook beside it, walkers
+ * included, onto the nearest free cell, and stop every walker whose route runs into the body short of it.
+ * The move is instant because an enclosed cell has no walkable route out: the pathfinder exempts only a blocked start node. A walker
  * moved off routes again from where it lands. Approximation: nook eviction and the missing Owner gate
  * (neutral fixtures and animals are displaced too) have no observed original counterpart.
  */
@@ -28,10 +33,10 @@ export function evictSettlersFromFootprint(world: World, ctx: SystemContext, bui
   const terrain = ctx.terrain;
   if (terrain === undefined) return; // mapless sim: no cells to stand on
   const walk = buildingWalkBodyOf(world, ctx, terrain, building);
-  if (walk === null || walk.body.size === 0) return; // nothing impassable
+  const cleared = clearedGroundOf(world, ctx, terrain, building);
+  if (walk === null || cleared === null) return; // nothing impassable
   // The carved passage is ground to cross, never to stand on, so it is cleared with the body; the door
   // node, the passage's start, is spared like every door.
-  const cleared = new Set(walk.body);
   for (const cell of walk.passage) if (cell !== walk.door) cleared.add(cell);
   evictSettlersFromCells(world, ctx, terrain, cleared, 'move');
   if (anyRouteFollowed(world)) invalidateRoutesThrough(world, terrain, walk.body);
@@ -41,7 +46,7 @@ export function evictSettlersFromFootprint(world: World, ctx: SystemContext, bui
  *  walled in; a wall site instead waits for them to pass. */
 export type WalkerEviction = 'move' | 'wait';
 
-/** {@link evictSettlersFromFootprint}'s move over cells that already block, such as a finished wall's body. */
+/** {@link evictSettlersFromFootprint}'s move over cells nobody may stand on, such as a finished wall's body. */
 export function evictSettlersFromCells(
   world: World,
   ctx: SystemContext,
@@ -229,11 +234,12 @@ function nearestFreeCellOutside(
   return ringSearch(
     terrain,
     from,
-    STAND_SEARCH_CAP,
+    // The body's own cells are on top, so a wide one never hides the ground past it.
+    STAND_SEARCH_CAP + body.size,
     {
       traverse: (n) => !blocked.has(n) || body.has(n),
       accept: (n) => {
-        if (blocked.has(n) || doors.has(n) || claimed.has(n)) return false;
+        if (body.has(n) || blocked.has(n) || doors.has(n) || claimed.has(n)) return false;
         if (occupancy.at(terrain.xOf(n), terrain.yOf(n)).length !== 0) return false;
         return hasOpenSide(terrain, n, blocked, traversal);
       },

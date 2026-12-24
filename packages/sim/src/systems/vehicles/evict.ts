@@ -8,7 +8,7 @@ import { hasOpenSide } from '../../nav/nearest.js';
 import { ringSearch, STAND_SEARCH_CAP } from '../../nav/ring-search.js';
 import type { NodeId, TerrainGraph } from '../../nav/terrain/index.js';
 import type { SystemContext } from '../context.js';
-import { buildingDoorwayNodes, dynamicBlockOverlay, walkBlockedBodyOf } from '../footprint/index.js';
+import { buildingDoorwayNodes, clearedGroundOf, dynamicBlockOverlay } from '../footprint/index.js';
 import { vehicleBlockedCells } from '../footprint/vehicle-blocked-cache.js';
 import { hexDisc, vehicleAnchor, vehicleFootprintNodes } from '../footprint/vehicle-footprint.js';
 import { settlersByNode } from '../movement/settler-nodes.js';
@@ -17,13 +17,13 @@ import type { NodeBuckets } from '../spatial/nodes.js';
 import { endDrive, startVehicleDrive, vehicleGroundBlocks, vehicleWalkBlocks } from './movement.js';
 import { vehicleIndex } from './registry.js';
 
-/** Project rule: placing or enlarging a house pushes overlapping vehicles and vehicles in newly sealed nooks onto free
+/** Project rule: placing or enlarging a house pushes overlapping vehicles and vehicles it walls in onto free
  *  ground, just like settlers. The whole disc must fit; an enclosed vehicle with no landing stays put.
  *  Runs only when a footprint changes, never as a per-tick scan. */
 export function evictVehiclesFromFootprint(world: World, ctx: SystemContext, building: Entity): void {
   const terrain = ctx.terrain;
   if (terrain === undefined) return;
-  const body = walkBlockedBodyOf(world, ctx, terrain, building);
+  const body = clearedGroundOf(world, ctx, terrain, building);
   if (body !== null) evictVehicles(world, ctx, terrain, body, 'push');
 }
 
@@ -64,7 +64,7 @@ function evictVehicles(
   const cover = (nodes: readonly NodeId[], delta: number): void => {
     for (const node of nodes) occupied.set(node, (occupied.get(node) ?? 0) + delta);
   };
-  const ground: LandingGround = { blocked, doors, occupied, settlers };
+  const ground: LandingGround = { blocked, cleared: body, doors, occupied, settlers };
   const open = (node: NodeId): boolean => !blocked.has(node);
   for (const { e, type, from, crosses } of evictees) {
     const previous = vehicleFootprintNodes(world, ctx.content, terrain, e);
@@ -73,7 +73,16 @@ function evictVehicles(
     const beside = body.has(from) ? null : vehicleLanding(terrain, type, from, ground, open);
     const landing =
       beside ??
-      (crosses ? vehicleLanding(terrain, type, from, ground, (node) => open(node) || body.has(node)) : null);
+      (crosses
+        ? vehicleLanding(
+            terrain,
+            type,
+            from,
+            ground,
+            (node) => open(node) || body.has(node),
+            STAND_SEARCH_CAP + body.size,
+          )
+        : null);
     if (landing === null) {
       cover(previous, 1);
       continue;
@@ -155,6 +164,8 @@ function vehicleTouches(
 /** What a vehicle's landing must keep clear of. */
 interface LandingGround {
   readonly blocked: BlockOverlay;
+  /** The ground being cleared: some of it may be open, such as a courtyard its walls enclose. */
+  readonly cleared?: ReadonlySet<NodeId>;
   readonly doors: ReadonlySet<NodeId>;
   /** Nodes under other vehicles' discs, by how many cover each. */
   readonly occupied: ReadonlyMap<NodeId, number>;
@@ -162,13 +173,14 @@ interface LandingGround {
 }
 
 /** The nearest node, searched through `traverse`, where the type's whole disc stands on its own ground
- *  clear of `ground` and keeps an open side; null when none lies within the search cap. */
+ *  clear of `ground` and keeps an open side; null when none lies within `cap`. */
 function vehicleLanding(
   terrain: TerrainGraph,
   type: VehicleType,
   from: NodeId,
   ground: LandingGround,
   traverse?: (node: NodeId) => boolean,
+  cap = STAND_SEARCH_CAP,
 ): NodeId | null {
   const traversal = vehicleTraversal(type);
   const accept = (node: NodeId): boolean => {
@@ -180,6 +192,7 @@ function vehicleLanding(
         !terrain.traversable(cell, traversal) ||
         terrain.componentOf(cell) !== terrain.componentOf(node) ||
         ground.blocked.has(cell) ||
+        ground.cleared?.has(cell) === true ||
         ground.doors.has(cell) ||
         (ground.occupied.get(cell) ?? 0) > 0 ||
         ground.settlers.at(hx, hy).length > 0
@@ -191,7 +204,7 @@ function vehicleLanding(
   return ringSearch(
     terrain,
     from,
-    STAND_SEARCH_CAP,
+    cap,
     traverse === undefined ? { accept } : { traverse, accept },
     traversal,
   );
