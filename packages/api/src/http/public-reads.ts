@@ -12,10 +12,21 @@ export interface PublicRead {
   readonly answer: (params: readonly string[], query: URLSearchParams) => unknown;
 }
 
+/** One read whose answer is no JSON: it writes the whole response itself, and refuses by throwing before
+ *  it begins one. */
+export interface PublicStream {
+  readonly path: RegExp;
+  readonly send: (
+    params: readonly string[],
+    request: IncomingMessage,
+    response: ServerResponse,
+  ) => Promise<void>;
+}
+
 export interface PublicReadsOptions {
   /** Every path below it belongs to the reads, so an unknown one gets their 404. */
   readonly prefix: string;
-  readonly reads: readonly PublicRead[];
+  readonly reads: readonly (PublicRead | PublicStream)[];
   /** How long a client may show an answer without asking whether it changed. */
   readonly maxAgeSeconds: number;
 }
@@ -33,25 +44,36 @@ export class PublicReads {
 
   /** Answers a `GET` or a `HEAD`. */
   async serve(request: IncomingMessage, response: ServerResponse): Promise<void> {
+    const path = pathOf(request);
     try {
-      const body = jsonBody(await this.answer(request));
+      const { read, params } = this.find(path);
+      if ('send' in read) {
+        await read.send(params, request, response);
+        return;
+      }
+      const query = new URLSearchParams((request.url ?? '').slice(path.length));
+      const body = jsonBody(await read.answer(params, query));
       const cache = `public, max-age=${this.options.maxAgeSeconds}`;
       send(request, response, OK, body, { ...V1_HEADERS, 'cache-control': cache });
     } catch (error) {
       if (!(error instanceof RefusedError)) throw error;
-      const headers = { ...V1_HEADERS, 'cache-control': 'no-store' };
+      const retry = error.headers['retry-after'];
+      const headers = {
+        ...V1_HEADERS,
+        'cache-control': 'no-store',
+        ...(retry === undefined ? {} : { 'retry-after': String(retry) }),
+      };
       send(request, response, error.status, jsonBody(error.body), headers);
     }
   }
 
-  private answer(request: IncomingMessage): unknown {
-    const path = pathOf(request);
+  private find(path: string): {
+    readonly read: PublicRead | PublicStream;
+    readonly params: readonly string[];
+  } {
     for (const read of this.options.reads) {
       const match = read.path.exec(path);
-      if (match !== null) {
-        const query = new URLSearchParams((request.url ?? '').slice(path.length));
-        return read.answer(match.slice(1), query);
-      }
+      if (match !== null) return { read, params: match.slice(1) };
     }
     throw refused({ error: 'notFound' });
   }
