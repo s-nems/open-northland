@@ -155,8 +155,14 @@ describe('holding what the players told against the world', () => {
       [null, 9],
     ],
     [
-      'the next copy brought that one back',
+      'the next copy came from the same sender',
       (seen) => seen.copy(9, 0, 1).differ(10, 0, [1]).copy(12, 0, 1),
+      [null, null],
+      [null, 9],
+    ],
+    [
+      'the match came to its end in that next copy',
+      (seen) => seen.copy(9, 0, 1).differ(10, 0, [1]).copy(12, 0, 1).report(ENDS_AT, 1),
       [null, null],
       [null, null],
     ],

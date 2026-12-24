@@ -170,7 +170,7 @@ describe('conclusionOf', () => {
       [{ standings: stands({ misledAt: 500 }, STRAY) }, /seat 0 went on in the other one's copy/],
       [{ standings: stands({ misledAt: 500 }, STRAY), ending: won(BEA_SEAT) }, /in this world alone/],
       [{ standings: stands(withheld, STRAY) }, /seat 0 did not send the copy/],
-      [{ standings: stands({}, MISLED) }, /seat 5 .* copy of tick 500 .* from tick 520 on/],
+      [{ standings: stands({}, MISLED) }, /seat 5 .* copy of tick 500 .* on tick 520/],
       [{ standings: stands({}, MISLED), ending: won(0) }, /in this world alone/],
       // The end the winner alone reported.
       [

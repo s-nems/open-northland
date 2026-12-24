@@ -36,13 +36,17 @@ class SeatWords {
     this.copy = { of, sound, ran: false };
   }
 
-  /** Its world goes on from the last copy it was sent. */
+  /** Its world goes on from the last copy it was sent. That brings it back into this one, unless the sender
+   *  is not there itself or a copy of its may have been false before. */
   goOn(): void {
     const { copy } = this;
     if (copy === null || copy.ran) return;
     copy.ran = true;
-    if (copy.sound) this.astraySince = this.misledAt = this.differedOn = null;
-    else this.misledAt ??= copy.of;
+    if (!copy.sound) this.misledAt ??= copy.of;
+    else {
+      this.astraySince = null;
+      if (this.differedOn === null) this.misledAt = null;
+    }
   }
 
   /** It told of its world on `tick`; `truth` is null for a tick this world did not reach. The relay listens

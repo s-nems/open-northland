@@ -126,7 +126,7 @@ function remarksOn({
     remarks.push(
       differedOn === null
         ? `${went} from tick ${misledAt}, which was not this world`
-        : `${went} of tick ${misledAt} and differed from this world from tick ${differedOn} on: the copy was false, or seat ${seat} is`,
+        : `${went} of tick ${misledAt} and differed from this world on tick ${differedOn}: the copy was false, or seat ${seat} is`,
     );
   }
   if (fault !== null) {
