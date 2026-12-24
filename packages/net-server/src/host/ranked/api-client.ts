@@ -146,6 +146,8 @@ export class RankedApi {
     } finally {
       clearTimeout(timer);
       this.open.delete(controller);
+      // A request that failed early leaves the recording it was to send open.
+      controller.abort();
     }
   }
 

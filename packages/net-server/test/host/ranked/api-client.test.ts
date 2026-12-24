@@ -1,9 +1,10 @@
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { randomBytes } from 'node:crypto';
+import { fstatSync, mkdtempSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { gzipSync } from 'node:zlib';
 import { MAX_OFFICIAL_ANSWER_BYTES, OFFICIAL_ROUTES } from '@open-northland/net-protocol';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { RankedApi } from '../../../src/host/ranked/api-client.js';
 import { relayKey } from '../../../src/host/ranked/key.js';
 import { AccountsServer } from '../../support/accounts-server.js';
@@ -11,6 +12,10 @@ import { AccountsServer } from '../../support/accounts-server.js';
 const MS_PER_MINUTE = 60_000;
 /** Short enough to wait for in a test, on a connection that never leaves the machine. */
 const IMPATIENT = { answerMs: 50, uploadMs: 50 };
+/** More than the sockets and streams on the way take in unread. */
+const LARGE_RECORDING_BYTES = 8 * 1024 * 1024;
+/** Names each open file of this process by its descriptor. */
+const OPEN_FILES = '/dev/fd';
 const PATIENT = { answerMs: 10_000, uploadMs: 10_000 };
 
 const read = (body: unknown): unknown => {
@@ -101,6 +106,26 @@ describe('requests to the accounts server', () => {
     } finally {
       await elsewhere.down();
     }
+  });
+
+  it('close the recording they did not send to its end', async () => {
+    const file = join(dir, 'recording.gz');
+    writeFileSync(file, randomBytes(LARGE_RECORDING_BYTES));
+    const { ino } = statSync(file);
+    const holding = () =>
+      readdirSync(OPEN_FILES).filter((fd) => {
+        try {
+          return fstatSync(Number(fd)).ino === ino;
+        } catch {
+          return false;
+        }
+      });
+    server.canned = () => ({ status: 401, body: '{"error":"relayRefused"}' });
+    const upload = () => api.upload(OFFICIAL_ROUTES.recording('m1'), file);
+    expect(await upload()).toMatchObject({ ok: false });
+    await server.down();
+    expect(await upload()).toMatchObject({ ok: false });
+    await vi.waitFor(() => expect(holding()).toEqual([]), { timeout: 2000 });
   });
 
   it('end as failures when nobody answers, answers too late or the relay stops', async () => {
