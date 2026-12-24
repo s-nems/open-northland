@@ -296,7 +296,7 @@ export function openAccount(anchor: HTMLElement, player: PlayerAccount): void {
         submit: manage.newCode,
         async run() {
           const made = await player.newRecoveryCode(typed(current));
-          if (made.ok) win.show(recoveryCodeStep(made.value.recoveryCode, true, back));
+          if (made.ok) win.show(recoveryCodeStep(made.value.recoveryCode, 'renewed', back));
           return made;
         },
         done: () => undefined,

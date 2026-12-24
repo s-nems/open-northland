@@ -39,6 +39,10 @@ export const chsAccount = {
     title: '请记下恢复码',
     why: '如果忘记密码，可以用它找回账号。恢复码只在此时显示一次。',
     newer: '如果你有旧的恢复码，它已失效。',
+    loginsAndEmailGone:
+      '如果账号关联过 Google、Discord 或电子邮箱，它们已被移除，因为可能是陌生人添加的。你可以重新添加自己的。',
+    loginsGone:
+      '如果账号关联过 Google 或 Discord，它们已被移除，因为可能是陌生人添加的。你可以重新关联自己的。',
     copy: '复制',
     copied: '已复制',
     done: '我已记下',

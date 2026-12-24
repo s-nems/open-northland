@@ -72,7 +72,8 @@ export function signInRoutes(auth: Auth): readonly JsonRoute[] {
       if (!timingSafeEqual(recoveryHash(body.code), expected) || account === null) {
         throw accountRefused({ error: 'wrongRecoveryCode' });
       }
-      const answer = await recoverAccount(auth, request, account, body, (passwordHash, newCode) =>
+      const recovery = { ...body, keepsEmail: false };
+      const answer = await recoverAccount(auth, request, account, recovery, (passwordHash, newCode) =>
         // The old code works once, also for two requests at the same time.
         auth.accounts.recover(account, passwordHash, newCode),
       );

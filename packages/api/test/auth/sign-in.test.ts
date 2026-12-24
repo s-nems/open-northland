@@ -234,9 +234,11 @@ describe('signing in', () => {
     expect(NewCodeAnswer.parse((await recovering).body).recoveryCode).not.toBe(recoveryCode);
   });
 
-  it('changes a recovery code for a new password once, ending every session', async () => {
+  it('changes a recovery code for a new password once, ending every session and other way in', async () => {
     const server = await start();
-    const { token, recoveryCode } = await server.register('Snems');
+    const { id, token, recoveryCode } = await server.register('Snems');
+    server.auth.outsideLogins.add(id, 'google', 'thief');
+    server.auth.emails.confirm(id, 'thief@mail.example');
     const recover = (code: string) =>
       server.call('POST', '/v1/auth/recover', {
         name: 'snems',
@@ -250,6 +252,7 @@ describe('signing in', () => {
     expect(answers.map(({ status }) => status).sort()).toEqual([200, 401]);
     const recovered = NewCodeAnswer.parse(answers.find(({ status }) => status === 200)?.body);
     expect(recovered.recoveryCode).not.toBe(recoveryCode);
+    expect(recovered.account).toMatchObject({ logins: ['password'], email: null });
     expect(await nameOf(server, bearer(token))).toBeNull();
     expect(await nameOf(server, bearer(recovered.token ?? ''))).toBe('Snems');
     expect((await login(server, 'Snems', PASSWORD)).status).toBe(401);

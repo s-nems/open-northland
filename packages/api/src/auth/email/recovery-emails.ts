@@ -61,9 +61,14 @@ export class RecoveryEmails {
 
   /** Forgets the account's address, in the file too, and one that waits. */
   remove(accountId: string): void {
+    this.forget(accountId);
+    this.database.checkpoint();
+  }
+
+  /** The same as part of a transaction, whose caller brings it to the file. */
+  forget(accountId: string): void {
     this.waiting.spend(accountId);
     this.database.run('DELETE FROM recovery_emails WHERE account_id = ?', accountId);
-    this.database.checkpoint();
   }
 
   /** The address as its owner's game shows it: enough to know it again, not to read it. */

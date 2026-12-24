@@ -39,6 +39,10 @@ export const enAccount = {
     title: 'Write down your recovery code',
     why: 'If you forget your password, this code gives you back your account. It is shown only now.',
     newer: 'If you had a code before, it no longer works.',
+    loginsAndEmailGone:
+      'If Google, Discord or an e-mail address were connected to the account, they have been removed, because a stranger may have added them. You can add yours again.',
+    loginsGone:
+      'If Google or Discord were connected to the account, they have been removed, because a stranger may have added them. You can connect yours again.',
     copy: 'Copy',
     copied: 'Copied',
     done: 'I wrote it down',

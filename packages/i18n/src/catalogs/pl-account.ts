@@ -39,6 +39,10 @@ export const plAccount = {
     title: 'Zapisz kod ratunkowy',
     why: 'Jeśli zapomnisz hasła, tym kodem odzyskasz konto. Zobaczysz go tylko teraz.',
     newer: 'Jeśli masz starszy kod, już nie działa.',
+    loginsAndEmailGone:
+      'Jeśli konto miało podłączone Google, Discorda lub adres e-mail, zostały odłączone, bo mógł je dodać ktoś obcy. Swoje możesz dodać ponownie.',
+    loginsGone:
+      'Jeśli konto miało podłączone Google lub Discorda, zostały odłączone, bo mógł je dodać ktoś obcy. Swoje możesz podłączyć ponownie.',
     copy: 'Kopiuj',
     copied: 'Skopiowano',
     done: 'Mam zapisany',

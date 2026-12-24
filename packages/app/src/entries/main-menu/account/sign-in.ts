@@ -16,7 +16,7 @@ import {
 } from './form.js';
 import { offeredServices, SERVICE_NAMES, serviceButtons, visitOutside } from './outside.js';
 import { type Problem, problemOf } from './problems.js';
-import { recoveryCodeStep } from './recovery-code.js';
+import { type CodeCause, recoveryCodeStep } from './recovery-code.js';
 import { newAccountNotes } from './terms.js';
 import { type AccountWindow, accountWindow } from './window.js';
 
@@ -132,7 +132,7 @@ export function openSignIn(anchor: HTMLElement, account: PlayerAccount): Promise
             const typed = { name: name.input.value, password: password.input.value };
             const made = await account.register({ ...typed, terms });
             if (!made.ok) return refusedNewAccount(made.error);
-            showCode(made.value.recoveryCode, false);
+            showCode(made.value.recoveryCode, 'signUp');
             return null;
           },
         });
@@ -167,7 +167,7 @@ export function openSignIn(anchor: HTMLElement, account: PlayerAccount): Promise
           async send() {
             const made = await outside.complete(name.input.value, terms);
             if (made.ok) {
-              showCode(made.value.recoveryCode, false);
+              showCode(made.value.recoveryCode, 'signUp');
               return null;
             }
             if (made.error.error !== 'attemptEnded') return refusedNewAccount(made.error);
@@ -192,8 +192,8 @@ export function openSignIn(anchor: HTMLElement, account: PlayerAccount): Promise
         return problemOf(error);
       };
 
-      const showCode = (code: string, replaces: boolean): void =>
-        win.show(recoveryCodeStep(code, replaces, win.close));
+      const showCode = (code: string, cause: CodeCause): void =>
+        win.show(recoveryCodeStep(code, cause, win.close));
 
       const lostTabs = (byMail: boolean): readonly Node[] => {
         if (!features.email) return [];
@@ -233,7 +233,7 @@ export function openSignIn(anchor: HTMLElement, account: PlayerAccount): Promise
             };
             const back = await account.recover(typed);
             if (!back.ok) return problemOf(back.error);
-            showCode(back.value.recoveryCode, true);
+            showCode(back.value.recoveryCode, 'recoveredByCode');
             return null;
           },
         });
@@ -267,7 +267,7 @@ export function openSignIn(anchor: HTMLElement, account: PlayerAccount): Promise
           async send() {
             const typed = { reset, code: code.input.value, password: password.input.value };
             const back = await account.confirmReset(typed);
-            if (back.ok) showCode(back.value.recoveryCode, true);
+            if (back.ok) showCode(back.value.recoveryCode, 'recoveredByMail');
             else if (back.error.error === 'codeEnded') lostByMail(problemOf(back.error));
             else return problemOf(back.error);
             return null;

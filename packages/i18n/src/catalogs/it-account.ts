@@ -40,6 +40,10 @@ export const itAccount = {
     title: 'Annota il codice di recupero',
     why: "Se dimentichi la password, con questo codice riavrai l'account. Lo vedi solo adesso.",
     newer: 'Se avevi già un codice, non vale più.',
+    loginsAndEmailGone:
+      "Se all'account erano collegati Google, Discord o un indirizzo e-mail, sono stati rimossi, perché potrebbe averli aggiunti un estraneo. Puoi aggiungere di nuovo i tuoi.",
+    loginsGone:
+      "Se all'account erano collegati Google o Discord, sono stati rimossi, perché potrebbe averli aggiunti un estraneo. Puoi collegare di nuovo i tuoi.",
     copy: 'Copia',
     copied: 'Copiato',
     done: "L'ho annotato",

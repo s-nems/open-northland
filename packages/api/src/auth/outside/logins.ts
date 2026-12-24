@@ -40,4 +40,8 @@ export class OutsideLoginStore {
     const sql = 'DELETE FROM outside_logins WHERE account_id = ? AND provider = ?';
     this.database.run(sql, accountId, provider);
   }
+
+  removeAll(accountId: string): void {
+    this.database.run('DELETE FROM outside_logins WHERE account_id = ?', accountId);
+  }
 }

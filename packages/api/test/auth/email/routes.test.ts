@@ -93,12 +93,13 @@ describe('the recovery address', () => {
     expect(stored()).toEqual([]);
   });
 
-  it('sets a new password by a code, which ends every session and the old recovery code', async () => {
+  it('sets a new password by a code, which ends every session, other login and the old recovery code', async () => {
     const recoveryCode = NewCodeAnswer.shape.recoveryCode.parse(
       ((await post('recovery-code', { password: PASSWORD }, mine)).body as { recoveryCode: string })
         .recoveryCode,
     );
     await have(ADDRESS);
+    server.auth.outsideLogins.add(id, 'google', 'thief');
     const asked = await askReset('SNEMS@mail.example');
     expect(mails.at(-1)?.text).toContain('Snems');
     expect((await reset(asked, wrong(code()))).body).toEqual({ error: 'wrongCode' });
@@ -107,7 +108,12 @@ describe('the recovery address', () => {
     const answers = await Promise.all([reset(asked, code()), reset(asked, code())]);
     expect(answers.map(({ status }) => status).sort()).toEqual([200, 410]);
     const recovered = NewCodeAnswer.parse(answers.find(({ status }) => status === 200)?.body);
-    expect(recovered.account).toMatchObject({ id, name: 'Snems' });
+    expect(recovered.account).toMatchObject({
+      id,
+      name: 'Snems',
+      logins: ['password'],
+      email: { confirmed: true },
+    });
     expect((await server.call('GET', '/v1/auth/me', undefined, mine)).status).toBe(401);
     const old = { name: 'Snems', code: recoveryCode, password: PASSWORD };
     expect((await post('recover', old)).status).toBe(401);

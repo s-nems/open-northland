@@ -102,7 +102,7 @@ export function emailRoutes(auth: Auth): readonly JsonRoute[] {
           auth,
           request,
           account,
-          body,
+          { ...body, keepsEmail: true },
           (passwordHash, newCode) =>
             // The code works once, and not for an address the account no longer has.
             emails.resets.spend(body.reset) &&

@@ -111,6 +111,20 @@ describe('a new account', () => {
   });
 });
 
+describe('a forgotten password', () => {
+  it('ends with the new code and word of the other ways in that went with the old one', async () => {
+    const { result } = await action({
+      '/v1/auth/recover': () => ok({ account: OGAR, recoveryCode: CODE }),
+    });
+    screen.button(copy.forgotten).click();
+    screen.send('Ogar', 'EEEEE-FFFFF-GGGGG-HHHHH', PASSWORD);
+    await vi.waitFor(() => expect(screen.text()).toContain(CODE));
+    expect(screen.text()).toContain(copy.code.loginsAndEmailGone);
+    screen.button(copy.code.done).click();
+    await expect(result).resolves.toEqual(OGAR);
+  });
+});
+
 describe('another service', () => {
   const GOOGLE = formatMessage(copy.continueWith, { service: 'Google' });
   const features = () => ok({ google: true, discord: false, email: false, terms: 1 });

@@ -322,7 +322,7 @@ filled in.
 | `GET /v1/auth/features` | | `{ google, discord, email, terms }`: the ways in this server offers and the version of the terms in force |
 | `POST /v1/auth/register` | `{ name, password, terms, transport? }` | `{ account, recoveryCode, token? }` |
 | `POST /v1/auth/login` | `{ name, password, transport? }` | `{ account, token? }` |
-| `POST /v1/auth/recover` | `{ name, code, password, transport? }` | `{ account, recoveryCode, token? }`: sets the new password, ends every session and replaces the code |
+| `POST /v1/auth/recover` | `{ name, code, password, transport? }` | `{ account, recoveryCode, token? }`: sets the new password, ends every session, removes the Google and Discord logins and the recovery address, which a thief may have added, and replaces the code |
 | `POST /v1/auth/logout` | | 204, signed in or not |
 | `GET /v1/auth/me` | | `{ account }`; renews the cookie |
 | `POST /v1/auth/name` | `{ name }` | `{ account }` |
@@ -340,7 +340,7 @@ filled in.
 | `POST /v1/auth/email/confirm` | `{ code }` | `{ account }` |
 | `POST /v1/auth/email/remove` | `{ password? }` | `{ account }` |
 | `POST /v1/auth/email/reset` | `{ email, language? }` | `{ reset }`, whether or not anybody has the address |
-| `POST /v1/auth/email/reset/confirm` | `{ reset, code, password, transport? }` | As `recover` |
+| `POST /v1/auth/email/reset/confirm` | `{ reset, code, password, transport? }` | As `recover`, but the address stays |
 
 `<service>` is `google` or `discord`; `language` is a game language code. `packages/data` describes each
 field.
@@ -423,7 +423,8 @@ belongs to one account, and only who confirms it is told that another has it.
   run, so a restart ends it: in the database six digits could be guessed back from their hash.
 - `email/reset` answers the same for an unknown address and sends its mail after the answer. `reset` binds the
   code to who asked, so strangers cannot use up the owner's tries.
-- A reset ends every session and replaces the recovery code, like `recover`.
+- A reset ends every session, removes the Google and Discord logins and replaces the recovery code, like
+  `recover`. The address stays: who reads its mail has just shown it.
 - Mails are plain text and simple HTML in the game's languages, with the code and no link.
 
 ### Setting up other ways in

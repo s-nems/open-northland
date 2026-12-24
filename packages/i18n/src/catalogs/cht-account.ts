@@ -39,6 +39,10 @@ export const chtAccount = {
     title: '請記下救援碼',
     why: '如果忘記密碼，可以用它找回帳號。救援碼只在此時顯示一次。',
     newer: '如果你有舊的救援碼，它已失效。',
+    loginsAndEmailGone:
+      '如果帳號連結過 Google、Discord 或電子郵件地址，它們已被移除，因為可能是陌生人加入的。你可以重新加入自己的。',
+    loginsGone:
+      '如果帳號連結過 Google 或 Discord，它們已被移除，因為可能是陌生人加入的。你可以重新連結自己的。',
     copy: '複製',
     copied: '已複製',
     done: '我已記下',

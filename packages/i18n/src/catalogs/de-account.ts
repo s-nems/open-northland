@@ -42,6 +42,10 @@ export const deAccount = {
     title: 'Notiere deinen Notfallcode',
     why: 'Wenn du dein Passwort vergisst, bekommst du mit diesem Code dein Konto zurück. Er wird nur jetzt angezeigt.',
     newer: 'Falls du schon einen Code hattest, gilt er nicht mehr.',
+    loginsAndEmailGone:
+      'Falls Google, Discord oder eine E-Mail-Adresse mit dem Konto verbunden waren, wurden sie entfernt, denn jemand Fremdes könnte sie hinzugefügt haben. Deine eigenen kannst du wieder hinzufügen.',
+    loginsGone:
+      'Falls Google oder Discord mit dem Konto verbunden waren, wurden sie entfernt, denn jemand Fremdes könnte sie hinzugefügt haben. Deine eigenen kannst du wieder verbinden.',
     copy: 'Kopieren',
     copied: 'Kopiert',
     done: 'Ich habe ihn notiert',
