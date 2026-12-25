@@ -11,7 +11,6 @@ CREATE TABLE accounts (
   name_key TEXT UNIQUE,
   -- Null until the first rename.
   renamed_at INTEGER,
-  role TEXT NOT NULL DEFAULT 'player' CHECK (role IN ('player', 'admin')),
   password_hash TEXT,
   -- The version of the terms the player accepted.
   terms INTEGER,

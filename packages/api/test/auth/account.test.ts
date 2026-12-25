@@ -200,7 +200,6 @@ describe('an account of somebody signed in', () => {
     const kept = Object.entries(row ?? {}).filter(([, value]) => value !== null);
     expect(kept).toEqual([
       ['id', id],
-      ['role', 'player'],
       ['deleted_at', Date.UTC(2030, 0, 1)],
     ]);
     for (const table of ['sessions', 'outside_logins', 'name_history', 'account_emails']) {

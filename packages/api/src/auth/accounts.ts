@@ -155,8 +155,8 @@ export class AccountStore {
       this.database.run('DELETE FROM account_emails WHERE account_id = ?', id);
       this.database.run('DELETE FROM name_history WHERE account_id = ?', id);
       const erased = this.database.run(
-        `UPDATE accounts SET name = NULL, name_key = NULL, renamed_at = NULL, role = 'player',
-           password_hash = NULL, terms = NULL, created_at = NULL, deleted_at = ?
+        `UPDATE accounts SET name = NULL, name_key = NULL, renamed_at = NULL, password_hash = NULL,
+           terms = NULL, created_at = NULL, deleted_at = ?
          WHERE id = ? AND deleted_at IS NULL`,
         this.now(),
         id,
