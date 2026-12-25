@@ -261,6 +261,24 @@ describe('when the region of the lobby falls away', () => {
     screen.dispose();
   });
 
+  it('tries the relay that is back and wants a ticket before it says that no region answers', async () => {
+    const [europe, america, back] = [fakeConnection(EU), fakeConnection(NA), fakeConnection(EU)];
+    const { screen, urls, atEntry } = await inLobby([europe, america, back]);
+    // A computer that woke up: its line is not there yet, and the relay forgot it meanwhile.
+    europe.link({ state: 'reconnecting' });
+    await vi.advanceTimersByTimeAsync(FEW_SECONDS_MS);
+    america.link({ state: 'reconnecting' });
+    await settle();
+    europe.link({ state: 'closed', reason: 'ticketRequired' });
+    await vi.advanceTimersByTimeAsync(FEW_SECONDS_MS);
+    expect(atEntry()).toBe(false);
+    expect(urls()).toEqual([EU, NA, EU]);
+    await back.letIn({ relay: 'eu' });
+    expect(atEntry()).toBe(false);
+    expect(europe.dispose).toHaveBeenCalledOnce();
+    screen.dispose();
+  });
+
   it('goes nowhere when another page took over the player', async () => {
     const europe = fakeConnection(EU);
     const { screen, urls, atEntry, text } = await inLobby([europe]);
@@ -338,9 +356,9 @@ describe('after a room in a far region', () => {
     screen.dispose();
   });
 
-  it('stays while the player does something', async () => {
+  it('stays while the player does something, and goes on with what is under way', async () => {
     const europe = fakeConnection(EU);
-    const { screen, urls, chatField } = await backInLobby([europe], NEAR_EUROPE);
+    const { screen, urls, america, chatField } = await backInLobby([europe], NEAR_EUROPE);
     for (let second = 0; second < 10; second++) {
       await vi.advanceTimersByTimeAsync(MOMENT_MS);
       chatField().dispatchEvent(new KeyboardEvent('keydown', { key: 'a', bubbles: true }));
@@ -348,10 +366,13 @@ describe('after a room in a far region', () => {
     expect(urls()).toEqual([NA]);
     await vi.advanceTimersByTimeAsync(FEW_SECONDS_MS);
     expect(urls()).toEqual([NA, EU]);
-    // Not even under way.
-    chatField().dispatchEvent(new KeyboardEvent('keydown', { key: 'a', bubbles: true }));
-    await settle();
-    expect(europe.dispose).toHaveBeenCalledOnce();
+    chatField().focus();
+    chatField().value = 'I am';
+    chatField().dispatchEvent(new KeyboardEvent('keydown', { key: 'm', bubbles: true }));
+    await europe.letIn({ relay: 'eu' });
+    expect(america.dispose).toHaveBeenCalledOnce();
+    expect(document.activeElement).toBe(chatField());
+    expect(chatField().value).toBe('I am');
     screen.dispose();
   });
 
@@ -383,10 +404,129 @@ describe('after a room in a far region', () => {
     await settle();
     expect(atEntry()).toBe(false);
     expect(text()).toBe(before);
-    await vi.advanceTimersByTimeAsync(HALF_MINUTE_MS - MOMENT_MS);
+    await vi.advanceTimersByTimeAsync(HALF_MINUTE_MS - 2 * MOMENT_MS);
     expect(urls()).toEqual([NA, EU]);
     await vi.advanceTimersByTimeAsync(2 * MOMENT_MS);
     expect(urls()).toEqual([NA, EU, EU]);
     screen.dispose();
+  });
+});
+
+describe('what the trips cost', () => {
+  const MINUTE_MS = 60_000;
+  const MINUTES = 10;
+  /** Of the 60 tickets an account gets in ten minutes, on all its pages. */
+  const FEW_TICKETS = 20;
+  const FEW_A_MINUTE = 10;
+  const A_WHILE_MS = 2 * MOMENT_MS;
+
+  /** How the relay at `url` meets each connection. */
+  type Host = (relay: Fake, url: string) => void;
+  const letsIn: Host = (relay, url) => void relay.letIn({ relay: url === EU ? 'eu' : 'na' });
+  const dropsAfter =
+    (report: Parameters<Fake['link']>[0]): Host =>
+    (relay, url) => {
+      letsIn(relay, url);
+      setTimeout(() => relay.link(report), A_WHILE_MS);
+    };
+  const refuses: Host = (relay) => relay.link({ state: 'closed', reason: 'protocolUnsupported' });
+  const nearestOnly =
+    (host: Host): Host =>
+    (relay, url) =>
+      (url === EU ? host : letsIn)(relay, url);
+
+  /** Ten minutes in the lobby of relays that do as `host`; `eachSecond` is what the player does. */
+  async function tenMinutes(
+    host: Host,
+    {
+      ping = NEAR_EUROPE,
+      answersAfter = MOMENT_MS,
+      eachSecond = (_screen: HTMLElement): void => undefined,
+    } = {},
+  ) {
+    const trips: { readonly url: string; readonly at: number }[] = [];
+    const { screen, entryTicket } = lobby([], {
+      ping,
+      connect: (url) => {
+        const relay = fakeConnection(url);
+        trips.push({ url, at: performance.now() });
+        setTimeout(() => {
+          if (relay.listened()) host(relay, url);
+        }, answersAfter);
+        return relay.connection;
+      },
+    });
+    await enter(screen);
+    for (let at = 0; at < MINUTES * MINUTE_MS; at += MOMENT_MS) {
+      await vi.advanceTimersByTimeAsync(MOMENT_MS);
+      eachSecond(screen.element);
+    }
+    const atEntry = screen.element.classList.contains('is-entry');
+    screen.dispose();
+    const inAMinute = trips.map(
+      ({ at }) => trips.filter((one) => one.at >= at && one.at < at + MINUTE_MS).length,
+    );
+    return { trips, tickets: entryTicket.mock.calls.length, busiest: Math.max(...inAMinute), atEntry };
+  }
+
+  it.each<[string, Host]>([
+    [
+      'the nearest closes on whom it let in',
+      nearestOnly(dropsAfter({ state: 'closed', reason: 'serverRestart' })),
+    ],
+    ['the nearest loses whom it let in', nearestOnly(dropsAfter({ state: 'reconnecting' }))],
+    ['each closes on whom it let in', dropsAfter({ state: 'closed', reason: 'serverRestart' })],
+    ['each loses whom it let in', dropsAfter({ state: 'reconnecting' })],
+    ['the nearest lets nobody in', nearestOnly(refuses)],
+  ])('stays small where %s', async (_what, host) => {
+    const { tickets, busiest, atEntry } = await tenMinutes(host);
+    expect(atEntry).toBe(false);
+    expect(tickets).toBeLessThanOrEqual(FEW_TICKETS);
+    expect(busiest).toBeLessThanOrEqual(FEW_A_MINUTE);
+  });
+
+  it('grows the time before a region that dropped the player is home again', async () => {
+    const { trips } = await tenMinutes(nearestOnly(dropsAfter({ state: 'closed', reason: 'serverRestart' })));
+    const home = trips.filter(({ url }) => url === EU).map(({ at }) => at);
+    const gaps = home.slice(1).map((at, trip) => at - (home[trip] ?? 0));
+    expect(gaps.length).toBeGreaterThan(1);
+    expect(gaps[0]).toBeGreaterThanOrEqual(HALF_MINUTE_MS);
+    expect(gaps).toEqual([...gaps].sort((a, b) => a - b));
+    expect(new Set(gaps).size).toBe(gaps.length);
+  });
+
+  it('is one ticket for a player who writes a line now and then on a slow way home', async () => {
+    let second = 0;
+    let ping = NEAR_AMERICA;
+    const { trips } = await tenMinutes(letsIn, {
+      ping: (url) => ping(url),
+      answersAfter: 3 * MOMENT_MS,
+      eachSecond(screen) {
+        second++;
+        if (second === 10) ping = NEAR_EUROPE;
+        if (second % 7 !== 0) return;
+        const field = screen.querySelector('.network-hall__chat-form input');
+        field?.dispatchEvent(new KeyboardEvent('keydown', { key: 'a', bubbles: true }));
+      },
+    });
+    expect(trips.map(({ url }) => url)).toEqual([NA, EU]);
+  });
+
+  it('is nothing once the screen is closed', async () => {
+    const [america, again] = [fakeConnection(NA), fakeConnection(NA)];
+    let ping = NEAR_AMERICA;
+    const { screen, urls } = await inLobby([america, again], { ping: (url) => ping(url) });
+    ping = NEAR_EUROPE;
+    america.relay({ kind: 'room', room: room('lobby') });
+    await vi.advanceTimersByTimeAsync(HALF_MINUTE_MS);
+    america.relay({ kind: 'left' });
+    america.link({ state: 'reconnecting' });
+    await vi.advanceTimersByTimeAsync(MOMENT_MS);
+    america.link({ state: 'closed', reason: 'ticketRequired' });
+    await settle();
+    await again.letIn({ relay: 'na' });
+    screen.dispose();
+    await vi.advanceTimersByTimeAsync(MINUTE_MS);
+    expect(urls()).toEqual([NA, NA]);
   });
 });

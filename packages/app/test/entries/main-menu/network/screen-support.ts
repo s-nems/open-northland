@@ -24,7 +24,7 @@ import {
   networkScreen,
 } from '../../../../src/entries/main-menu/network/index.js';
 import type { RankedPlay } from '../../../../src/entries/main-menu/network/ranked/play.js';
-import type { ConnectionEvent, NetworkConnection } from '../../../../src/net/connection.js';
+import type { ConnectionEvent, NetworkConnection, TimedLinkReport } from '../../../../src/net/connection.js';
 import { OGAR, ok, playerOver } from '../account/support.js';
 
 export const NICK = 'Astrid';
@@ -105,6 +105,7 @@ export function fakeConnection(url = 'ws://relay.test/') {
   const connection = {
     url,
     connected: true,
+    linkState: null as TimedLinkReport | null,
     client,
     subscribe(next: (event: ConnectionEvent) => void) {
       listener = next;
@@ -148,7 +149,8 @@ export function fakeConnection(url = 'ws://relay.test/') {
   const link = (report: Omit<Extract<ConnectionEvent, { kind: 'link' }>, 'kind' | 'atMs'>): void => {
     connection.connected = report.state === 'ok' || report.state === 'quiet';
     if (report.state === 'reconnecting') client.welcomed = false;
-    listener?.({ kind: 'link', ...report, atMs: 0 });
+    connection.linkState = { ...report, atMs: performance.now() };
+    listener?.({ kind: 'link', ...connection.linkState });
   };
   const failure = (what: Extract<ConnectionEvent, { kind: 'failure' }>['what'], error: unknown): void =>
     listener?.({ kind: 'failure', what, error });

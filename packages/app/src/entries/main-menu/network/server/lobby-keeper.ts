@@ -1,6 +1,6 @@
 import type { NetworkConnection } from '../../../../net/connection.js';
 import type { Journey, Refusal, Stranded } from './journey.js';
-import { type MeasuredRegions, REMEASURE_MS, type RelayRegion } from './region-pings.js';
+import type { MeasuredRegions, RelayRegion } from './region-pings.js';
 import { type Door, type WayIn, wayIntoLobby, wayTo } from './way-in.js';
 
 /** How long a link may stay silent or down before the player goes on in another region. A design value: a dropped
@@ -14,8 +14,13 @@ const OUTAGE_PATIENCE_MS = 20_000;
 const HOME_AFTER_MS = 5000;
 /** How much nearer in ping a region has to be for that. A design value: less is not worth a new connection. */
 const HOME_GAIN_MS = 50;
+/** What each trip of the last while adds to the time between two of them. Design values: whatever the relays do, the
+ *  tickets stay far below the 60 an account gets in ten minutes on all its pages. */
+const AWAY_STEP_MS = 5000;
+const HOME_STEP_MS = 30_000;
+const LATELY_MS = 10 * 60_000;
 
-/** What became of the link under a lobby that stays on the screen. */
+/** What became of the link under a lobby that stays on the screen. A new object each time that changes. */
 export interface LostLink {
   /** Since when, by `performance.now()`. */
   readonly at: number;
@@ -49,11 +54,12 @@ export interface LobbyKeeperDeps {
  *  region in place of a far one. */
 interface Errand {
   readonly kind: 'away' | 'home';
-  since: number;
+  /** Since when the player does nothing. */
+  idleSince: number;
+  /** The trip under way. */
   journey: Journey | null;
-  timer?: ReturnType<typeof setTimeout>;
-  /** No other region let the player in. */
-  stranded: Stranded | null;
+  /** The last trip, on which no region let the player in, and the door it began with. */
+  failed: { readonly stranded: Stranded; readonly first: Door | null } | null;
 }
 
 /**
@@ -63,7 +69,9 @@ interface Errand {
  */
 export function lobbyKeeper({ regions, source, setOut, goOnWith, giveUp }: LobbyKeeperDeps) {
   let errand: Errand | null = null;
-  let homeNotBefore = Number.NEGATIVE_INFINITY;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const awayPace = pace(AWAY_STEP_MS);
+  const homePace = pace(HOME_STEP_MS);
 
   /** The region worth going to from the lobby of `region`. */
   function homeOf(region: RelayRegion): RelayRegion | null {
@@ -73,15 +81,14 @@ export function lobbyKeeper({ regions, source, setOut, goOnWith, giveUp }: Lobby
     return typeof far === 'number' && typeof near === 'number' && far - near >= HOME_GAIN_MS ? nearest : null;
   }
   function drop(): void {
-    clearTimeout(errand?.timer);
+    clearTimeout(timer);
     errand?.journey?.giveUp();
     errand = null;
   }
-  /** Whether `mine` has to wait no longer; else it looks again at `at`. */
-  function due(mine: Errand, at: number): boolean {
+  /** Whether `at` has come; else it looks again then. */
+  function due(at: number): boolean {
     const wait = at - performance.now();
-    clearTimeout(mine.timer);
-    if (wait > 0) mine.timer = setTimeout(look, wait);
+    if (wait > 0) timer = setTimeout(look, wait);
     return wait <= 0;
   }
 
@@ -90,32 +97,35 @@ export function lobbyKeeper({ regions, source, setOut, goOnWith, giveUp }: Lobby
     mine.journey = setOut(way);
     const arrival = await mine.journey.ended;
     if (errand !== mine) {
-      arrival?.connection?.dispose();
+      arrival?.connection?.dispose(false);
       return null;
     }
+    mine.journey = null;
     if (arrival === null || arrival.connection === null) return arrival;
-    errand = null;
+    drop();
     goOnWith(arrival.connection);
     return null;
   }
   async function goAway(mine: Errand, from: RelayRegion, first: Door | null): Promise<void> {
+    awayPace.setOut();
+    // A region that dropped the player is no home for a while either.
+    homePace.setOut();
     // Its last ping would still make it the nearest, to go home to or to make a room in.
     void regions.again(from.url);
-    mine.stranded = await go(
-      mine,
-      wayIntoLobby(regions, () => first, first === null ? [from.url] : []),
-    );
-    if (mine.stranded !== null) look();
+    const way = wayIntoLobby(regions, () => first, first === null ? [from.url] : []);
+    const stranded = await go(mine, way);
+    if (stranded === null) return;
+    mine.failed = { stranded, first };
+    look();
   }
   async function goHome(mine: Errand, home: RelayRegion): Promise<void> {
-    if ((await go(mine, wayTo({ url: home.url, known: false }))) === null) return;
-    homeNotBefore = performance.now() + REMEASURE_MS;
-    drop();
-    look();
+    homePace.setOut();
+    if ((await go(mine, wayTo({ url: home.url, known: false }))) !== null) look();
   }
 
   /** Does what is to be done by now; to be called after every change that may matter to it. */
   function look(): void {
+    clearTimeout(timer);
     const now = source();
     const lost = now?.lost ?? null;
     const home = now === null || lost !== null ? null : homeOf(now.region);
@@ -126,39 +136,56 @@ export function lobbyKeeper({ regions, source, setOut, goOnWith, giveUp }: Lobby
     const kind = lost === null ? 'home' : 'away';
     if (errand?.kind !== kind) {
       drop();
-      errand = { kind, since: performance.now(), journey: null, stranded: null };
+      errand = { kind, idleSince: performance.now(), journey: null, failed: null };
     }
     const mine = errand;
-    if (mine === null) return;
+    if (mine === null || mine.journey !== null) return;
     if (home !== null) {
-      if (now.asksPassword) mine.since = performance.now();
-      if (mine.journey === null && due(mine, Math.max(mine.since + HOME_AFTER_MS, homeNotBefore)))
-        void goHome(mine, home);
+      if (now.asksPassword) mine.idleSince = performance.now();
+      if (due(Math.max(mine.idleSince + HOME_AFTER_MS, homePace.next()))) void goHome(mine, home);
       return;
     }
     if (lost === null) return;
-    const { stranded } = mine;
-    if (stranded !== null) {
-      const hopeless = lost.closed !== null || stranded.stale;
-      if (!hopeless && !due(mine, lost.at + OUTAGE_PATIENCE_MS)) return;
+    const first = lost.closed?.first ?? null;
+    // The relay may be back and want a ticket only after the others were tried.
+    if (mine.failed !== null && (first === null || first === mine.failed.first)) {
+      const { stranded } = mine.failed;
+      if (lost.closed === null && !stranded.stale && !due(lost.at + OUTAGE_PATIENCE_MS)) return;
       drop();
       giveUp(stranded);
-    } else if (mine.journey === null && (lost.closed !== null || due(mine, lost.at + LINK_PATIENCE_MS)))
-      void goAway(mine, now.region, lost.closed?.first ?? null);
+      return;
+    }
+    const since = lost.closed === null ? lost.at + LINK_PATIENCE_MS : lost.at;
+    if (due(Math.max(since, awayPace.next()))) void goAway(mine, now.region, first);
   }
   const stopPings = regions.subscribe(look);
 
   return {
     look,
-    /** The player does something in the lobby: it changes under nobody's hands without need. */
+    /** The player does something in the lobby, which then waits with a trip home. One under way goes on: the lobby
+     *  stays the same under their hands. */
     touched(): void {
-      if (errand?.kind !== 'home') return;
-      drop();
-      look();
+      if (errand !== null) errand.idleSince = performance.now();
     },
     dispose(): void {
       stopPings();
       drop();
+    },
+  };
+}
+
+/** Spaces trips out: the more of them there were lately, the longer the next one waits after the last. */
+function pace(stepMs: number) {
+  let trips: readonly number[] = [];
+  const lately = (): readonly number[] => trips.filter((at) => performance.now() - at < LATELY_MS);
+  return {
+    setOut(): void {
+      trips = [performance.now(), ...lately()];
+    },
+    /** When the next one may set out. */
+    next(): number {
+      const last = lately()[0] ?? Number.NEGATIVE_INFINITY;
+      return last + lately().length * stepMs;
     },
   };
 }
