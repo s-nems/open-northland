@@ -4,6 +4,7 @@ import { enableShaderExtensions } from '../shaders/program-source.js';
 import { registerGroundPageArrayUploader } from '../terrain/page-arrays.js';
 import { keepAtlasPageResident, registerAtlasPageUploader } from '../textures/atlas-residency.js';
 import { registerHumanPaletteUploader } from '../textures/human-palette-lut.js';
+import { setPageSampling } from '../textures/page-sampling.js';
 import { registerRecolouredPageUploader } from '../textures/recoloured-pages.js';
 import { registerWrittenPageUploader } from '../textures/written-page-source.js';
 import { holdGcClockToWholeMilliseconds } from './gc-clock.js';
@@ -284,7 +285,7 @@ export async function loadAtlasSource(
     layout === 'displacement'
       ? ((await Assets.load({ src: url, data: { alphaMode: 'premultiplied-alpha' } })) as Texture)
       : ((await Assets.load(url)) as Texture);
-  texture.source.scaleMode = scaleMode;
+  setPageSampling(texture.source, scaleMode);
   // A nearest-loaded page is authored pixel art and may magnify edge-aware; ground pages stay linear.
   if (scaleMode === 'nearest') markPixelArtSource(texture.source);
   if (layout === 'indexed') {

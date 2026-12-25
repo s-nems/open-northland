@@ -13,6 +13,20 @@ function atlas(cache: TextureCache, scaleMode: 'nearest' | 'linear', pixelArt = 
 }
 
 describe('world sprite smoothing', () => {
+  it('sets the filter of a page already uploaded, once per flip', () => {
+    const cache = new TextureCache();
+    const source = atlas(cache, 'nearest');
+    const filters: string[] = [];
+    // Pixi sets the filter of an uploaded texture on this event alone.
+    source.on('styleChange', () => filters.push(source.scaleMode));
+    const chrome = new WorldChrome(cache, false);
+    for (const scale of [1, 0.5, 0.4, 1, 0.5]) chrome.applyWorldSampling(scale);
+    chrome.destroy();
+    expect(filters).toEqual(['linear', 'nearest', 'linear', 'nearest']);
+    cache.clear();
+    source.destroy();
+  });
+
   it('switches enhanced magnification off live and restores the original source on dispose', () => {
     const cache = new TextureCache();
     const source = atlas(cache, 'nearest');

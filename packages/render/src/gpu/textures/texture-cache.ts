@@ -22,6 +22,7 @@ import {
   type ErasedRegion,
   type FramePlacement,
 } from './erased-frame-cache.js';
+import { setPageSampling } from './page-sampling.js';
 import { PaletteRowsLut, type RecolourLut } from './palette-rows-lut.js';
 import {
   colourRecolouredFrame,
@@ -76,8 +77,9 @@ export class TextureCache {
    *  linear-sampling flip never reaches an indexed sheet, and out of {@link cache} since they need no
    *  magnification mark. */
   private readonly paletteIndexed = new Map<AtlasFrame, Texture>();
-  /** RGBA copies of recoloured frames, for consumers that draw outside the world batch. */
-  private readonly colouredCopies = new Map<AtlasFrame, Texture>();
+  /** RGBA copies of recoloured frames and the page each follows, for consumers that draw outside the
+   *  world batch. */
+  private readonly colouredCopies = new Map<AtlasFrame, { texture: Texture; page: TextureSource }>();
   private colouredCopyBytes = 0;
   private readonly pages = new Set<TextureSource>();
   /** The silhouette pages among {@link pages}: coverage only, so a prescaler leaves them. */
@@ -186,17 +188,19 @@ export class TextureCache {
   colouredView(source: TextureSource, frame: AtlasFrame): Texture {
     const palette = source instanceof RecolouredPageSource ? recolourOf(frame) : undefined;
     if (palette === undefined || !(source instanceof RecolouredPageSource)) return this.get(source, frame);
-    let copy = this.colouredCopies.get(frame);
-    if (copy !== undefined) {
+    const kept = this.colouredCopies.get(frame);
+    if (kept !== undefined) {
       this.colouredCopies.delete(frame);
-      this.colouredCopies.set(frame, copy);
-      return copy;
+      this.colouredCopies.set(frame, kept);
+      return kept.texture;
     }
-    copy = colouredCopy(source, frame, palette) ?? Texture.EMPTY;
-    this.colouredCopies.set(frame, copy);
+    this.recolouredPages.add(source);
+    const copy = colouredCopy(source, frame, palette) ?? Texture.EMPTY;
+    this.colouredCopies.set(frame, { texture: copy, page: source });
     this.colouredCopyBytes += frame.width * frame.height * RGBA;
     // Past the budget the oldest copies leave the cache without being destroyed: a sign or a collapse
-    // still drawing one keeps it, and Pixi's idle GC unloads its GPU copy once nothing draws it.
+    // still drawing one keeps it at the sampling it has, and Pixi's idle GC unloads its GPU copy once
+    // nothing draws it.
     for (const old of this.colouredCopies.keys()) {
       if (this.colouredCopyBytes <= COLOURED_COPY_BUDGET_BYTES || old === frame) break;
       this.colouredCopies.delete(old);
@@ -212,8 +216,11 @@ export class TextureCache {
   }
 
   /** The world pages' sampling flipped: copies that follow a page's sampling pick it up on their next
-   *  bind. */
+   *  bind, and the coloured copies here, since their holders bind once. */
   pageSamplingChanged(): void {
+    for (const { texture, page } of this.colouredCopies.values()) {
+      if (texture !== Texture.EMPTY) setPageSampling(texture.source, page.scaleMode);
+    }
     this.revision++;
   }
 
@@ -476,7 +483,7 @@ export class TextureCache {
     const cached = byThreshold.get(q);
     if (cached !== undefined) {
       cached.stamp = frameStamp;
-      cached.texture.source.scaleMode = source.scaleMode;
+      setPageSampling(cached.texture.source, source.scaleMode);
       return cached.texture;
     }
     const texture = this.bakeReveal(source, frame, times, q);
@@ -531,7 +538,9 @@ export class TextureCache {
     this.grown.clear();
     for (const tex of this.paletteIndexed.values()) tex.destroy();
     this.paletteIndexed.clear();
-    for (const copy of this.colouredCopies.values()) if (copy !== Texture.EMPTY) copy.destroy(true);
+    for (const { texture } of this.colouredCopies.values()) {
+      if (texture !== Texture.EMPTY) texture.destroy(true);
+    }
     this.colouredCopies.clear();
     this.colouredCopyBytes = 0;
     for (const byTop of this.cropCache.values()) {
