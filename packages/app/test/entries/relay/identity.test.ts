@@ -1,6 +1,7 @@
 import { afterEach, expect, it, vi } from 'vitest';
 import {
   isOwnToken,
+  keepOffPlayedSeat,
   relayIdentity,
   reloadedIdentity,
   rememberNick,
@@ -50,4 +51,33 @@ it('gives each account of the browser a token of its own, and a game its own bac
   vi.stubGlobal('window', one);
   expect(reloadedIdentity(url, null).token).toBe(ania);
   expect(reloadedIdentity('wss://own.example/', null).token).toBe(nameless);
+});
+
+it('goes by a token of its own in a tab beside the one that plays on the shared one, a reload included', async () => {
+  const [url, machine] = ['wss://seats.example/', new Map<string, string>()];
+  const tab = { localStorage: storageOf(machine), sessionStorage: storageOf(new Map()) };
+  vi.stubGlobal('window', tab);
+  const shared = relayIdentity(url, 'Ania', 'account-a').token;
+  const playing = new Set<string>();
+  vi.stubGlobal('navigator', {
+    languages: ['en'],
+    locks: { query: async () => ({ held: [...playing].map((name) => ({ name })) }) },
+  });
+  await keepOffPlayedSeat(url, 'account-a');
+  expect(relayIdentity(url, 'Ania', 'account-a').token).toBe(shared);
+  playing.add(`open-northland.seat:${shared}`);
+  await keepOffPlayedSeat(url, 'account-a');
+  const apart = relayIdentity(url, 'Ania', 'account-a').token;
+  expect(apart).not.toBe(shared);
+  expect(isOwnToken(url, 'account-a', shared)).toBe(false);
+  await keepOffPlayedSeat(url, 'account-a');
+  expect(relayIdentity(url, 'Ania', 'account-a').token).toBe(apart);
+  // The document's memory is gone, the tab's own storage is not.
+  vi.resetModules();
+  const reloaded = await import('../../../src/entries/relay/identity.js');
+  expect(reloaded.reloadedIdentity(url, null).token).toBe(apart);
+  vi.stubGlobal('window', { ...tab, sessionStorage: storageOf(new Map()) });
+  vi.resetModules();
+  const another = await import('../../../src/entries/relay/identity.js');
+  expect(another.relayIdentity(url, 'Ania', 'account-a').token).toBe(shared);
 });

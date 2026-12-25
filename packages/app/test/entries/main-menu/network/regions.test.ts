@@ -33,6 +33,16 @@ const { account, network, networkRelay, networkRoom } = messages();
 const americaSilent = formatMessage(network.entry.regionSilent, { region: network.regions.na });
 
 type Fake = ReturnType<typeof fakeConnection>;
+const open: RoomSummary = {
+  id: 'r9',
+  name: 'Expedition',
+  state: 'lobby',
+  members: ['Bjorn'],
+  seats: 4,
+  world: { kind: 'map', mapId: 'forest' },
+  locked: false,
+  playedMs: null,
+};
 const reached = (fake: Fake) => vi.waitFor(() => expect(fake.listened()).toBe(true));
 
 beforeEach(() => {
@@ -289,8 +299,7 @@ it('offers ranked rooms as soon as the player is in again, in the same region or
   changed();
   await enter(screen);
   await reached(again);
-  const far = { ...rankedRoom('r9'), name: 'Far', ranked: undefined } as unknown as RoomSummary;
-  await again.letIn({ relay: 'na', remote: [{ relay: 'eu', url: EU, room: far }] });
+  await again.letIn({ relay: 'na', remote: [{ relay: 'eu', url: EU, room: open }] });
   expect(ranked().disabled).toBe(false);
   button(screen.element, network.join).click();
   await reached(europe);
@@ -315,6 +324,93 @@ describe('a player whose started game runs on another region', () => {
     expect(entryTicket).not.toHaveBeenCalled();
     await europe.letIn({ kept: room('running') });
     expect(text()).toContain(networkRoom.rejoin);
+    screen.dispose();
+  });
+
+  it('waits there for a link that fails once or twice', async () => {
+    seatOn(EU, OGAR.id);
+    const europe = fakeConnection(EU);
+    const { screen, urls, text } = lobby([europe]);
+    await enter(screen);
+    await reached(europe);
+    europe.link({ state: 'reconnecting' });
+    europe.link({ state: 'reconnecting' });
+    await settle();
+    await europe.letIn({ kept: room('running') });
+    expect(urls()).toEqual([EU]);
+    expect(text()).toContain(networkRoom.rejoin);
+    screen.dispose();
+  });
+
+  describe('that does not let them in', () => {
+    const waits = formatMessage(network.entry.gameElsewhere, { region: network.regions.eu });
+
+    /** In the lobby of America after three tries for Europe, where the seat is. */
+    async function elsewhere(later: readonly Fake[]) {
+      seatOn(EU, OGAR.id);
+      const [europe, america] = [fakeConnection(EU), fakeConnection(NA)];
+      const made = lobby([europe, america, ...later]);
+      await enter(made.screen);
+      await reached(europe);
+      for (let attempt = 0; attempt < 3; attempt++) europe.link({ state: 'reconnecting' });
+      await reached(america);
+      // The seat is not given up by it.
+      expect(europe.dispose).toHaveBeenCalledExactlyOnceWith(false);
+      await america.letIn();
+      return { ...made, back: () => button(made.screen.element, networkRoom.rejoin) };
+    }
+
+    it('is told so in the lobby they come to, and gets back into the game from there', async () => {
+      const [silent, europe] = [fakeConnection(EU), fakeConnection(EU)];
+      const { screen, urls, text, back } = await elsewhere([silent, europe]);
+      expect(text()).toContain(waits);
+      back().click();
+      await reached(silent);
+      silent.link({ state: 'reconnecting' });
+      await settle();
+      expect(text()).toContain(waits);
+      back().click();
+      await reached(europe);
+      await europe.letIn({ kept: room('running') });
+      expect(urls()).toEqual([EU, NA, EU, EU]);
+      expect(screen.element.querySelector('.network-room')).not.toBeNull();
+      screen.dispose();
+    });
+
+    it('is told when the game ended meanwhile', async () => {
+      const europe = fakeConnection(EU);
+      const { screen, text, back } = await elsewhere([europe]);
+      back().click();
+      await reached(europe);
+      await europe.letIn();
+      expect(text()).toContain(messages().net.roomGoneWhileAway);
+      expect(text()).not.toContain(waits);
+      screen.dispose();
+    });
+  });
+
+  it('leaves the seat alone while another page of this browser plays it', async () => {
+    seatOn(EU, OGAR.id);
+    const token = () => relayIdentity(EU, null, OGAR.id).token;
+    const played = token();
+    vi.stubGlobal('navigator', {
+      ...navigator,
+      languages: navigator.languages,
+      locks: { query: async () => ({ held: [{ name: `open-northland.seat:${played}` }] }) },
+    });
+    const [america, europe] = [fakeConnection(NA), fakeConnection(EU)];
+    const { screen, urls, text } = lobby([america, europe]);
+    await enter(screen);
+    await reached(america);
+    await america.letIn({
+      remote: [{ relay: 'eu', url: EU, room: open }],
+    });
+    expect(text()).not.toContain(network.entry.gameElsewhere.split('{')[0]);
+    // A room there is joined as one more player, not in place of the one who plays.
+    button(screen.element, network.join).click();
+    await reached(europe);
+    expect(urls()).toEqual([NA, EU]);
+    expect(token()).not.toBe(played);
     screen.dispose();
   });
 
@@ -345,16 +441,6 @@ describe('a player whose started game runs on another region', () => {
 });
 
 describe('from the lobby of one region', () => {
-  const open: RoomSummary = {
-    id: 'r9',
-    name: 'Expedition',
-    state: 'lobby',
-    members: ['Bjorn'],
-    seats: 4,
-    world: { kind: 'map', mapId: 'forest' },
-    locked: false,
-    playedMs: null,
-  };
   const inAmerica = (one: RoomSummary): RemoteRoom => ({ relay: 'na', url: `${NA}/`, room: one });
 
   /** In the hall of Europe, with `one` open in America. */

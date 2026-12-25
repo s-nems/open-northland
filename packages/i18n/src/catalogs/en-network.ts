@@ -13,6 +13,7 @@ export const enNetwork = {
     accountsOff: 'There are no accounts right now. Enter a nickname to play.',
     moving: 'Connecting to the region: {region}…',
     regionSilent: 'The region {region} is not answering. You are still in the lobby.',
+    gameElsewhere: 'The region {region} is not answering. You still have a seat in a game there.',
     noRegion: 'No region is answering. Check your internet connection and try again in a moment.',
   },
   region: 'Region',

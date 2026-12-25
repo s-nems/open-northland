@@ -13,6 +13,7 @@ export const deNetwork = {
     accountsOff: 'Zurzeit gibt es keine Konten. Gib zum Spielen einen Spitznamen ein.',
     moving: 'Verbindung zur Region: {region}…',
     regionSilent: 'Die Region {region} antwortet nicht. Du bist weiter in der Lobby.',
+    gameElsewhere: 'Die Region {region} antwortet nicht. Du hast dort noch einen Platz in einem Spiel.',
     noRegion: 'Keine Region antwortet. Prüfe deine Internetverbindung und versuche es gleich noch einmal.',
   },
   region: 'Region',

@@ -29,9 +29,11 @@ import { workerReports } from '../entries/map/worker-reports.js';
 import { type RejoinOutcome, rejoinProbe } from './rejoin.js';
 import { rejoinRefusalText } from './relay-reason.js';
 import { RelayedWorlds, WorldNotAdoptedError } from './relayed-worlds.js';
+import { holdSeat } from './seat-hold.js';
 import { forgetStartedGame, keepStartedGame, type StartedGame } from './started-game.js';
 
 const SERVER_RESTART: ClosingCode = 'serverRestart';
+const REPLACED: ClosingCode = 'replaced';
 
 /** The client failures that end a game; a command or snapshot dropped while the link is down is the
  *  link's notice to carry. */
@@ -115,6 +117,8 @@ export class NetworkConnection {
   private readonly releasePlace: () => void;
   /** Whether the player holds a seat in a game under way; undefined until the relay showed it. */
   private seated: boolean | undefined;
+  /** Lets go of that seat, which this page holds against the other pages of the browser. */
+  private releaseSeat: () => void = () => undefined;
   private leaveTimer: ReturnType<typeof setTimeout> | null = null;
 
   constructor(
@@ -191,6 +195,7 @@ export class NetworkConnection {
     this.listeners.clear();
     this.client.apply({ kind: 'left' });
     if (leave && this.seated === true) this.followSeat();
+    this.releaseSeat();
     this.onWorld = () => undefined;
     this.resolveWorldPort(REFUSING_PORT);
     this.worlds.close();
@@ -210,13 +215,20 @@ export class NetworkConnection {
 
   /** Keeps where the player's game is as long as it goes on with them. */
   private followSeat(): void {
-    const { room } = this.client;
-    const seated = room !== null && room.state !== 'lobby' && room.ranked?.phase !== 'decided';
-    if (seated === this.seated) return;
-    this.seated = seated;
-    const game: StartedGame = { relay: this.url, token: this.identity.token };
-    if (seated) keepStartedGame(game);
-    else forgetStartedGame(game);
+    const { room, officialRelay } = this.client;
+    const { token } = this.identity;
+    const game: StartedGame = { relay: this.url, token };
+    const before = this.seated;
+    this.seated = room !== null && room.state !== 'lobby' && room.ranked?.phase !== 'decided';
+    if (this.seated) {
+      // With every word of the room, so that a long game does not grow old. A server of one's own is gone to by
+      // its address.
+      if (officialRelay !== null) keepStartedGame(game);
+      if (before !== true) this.releaseSeat = holdSeat(token);
+    } else if (before !== false) {
+      forgetStartedGame(game);
+      this.releaseSeat();
+    }
   }
 
   private nextWorldPort(): Promise<NetWorldPort> {
@@ -264,6 +276,11 @@ export class NetworkConnection {
         // The mirror forgets the room before anyone hears of the drop; the synthetic `left` follows the
         // link event so a screen that ends on the drop never sees the room end for another reason.
         const left = report.state === 'reconnecting' && this.dropped();
+        if (report.state === 'closed' && report.reason === REPLACED) {
+          // The game goes on with the seat elsewhere, whose it is to keep now.
+          this.seated = false;
+          this.releaseSeat();
+        }
         this.emit({ kind: 'link', ...report });
         // A relay restarts for a release, so the page itself may be outdated now.
         if (message.state === 'closed' && message.reason === SERVER_RESTART)
@@ -382,6 +399,7 @@ export class NetworkConnection {
     if (this.leaveTimer !== null) clearTimeout(this.leaveTimer);
     this.leaveTimer = null;
     this.releasePlace();
+    this.releaseSeat();
     this.resolveWorldPort(REFUSING_PORT);
     this.worlds.fail(error);
     this.rejectAnswers(error);

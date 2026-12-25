@@ -2,6 +2,7 @@ import { patchStoredSettings, readStoredSettings } from '@open-northland/client-
 import { messages } from '@open-northland/i18n';
 import { newToken } from '@open-northland/net-client';
 import { type PlayerFlag, parseFlag, withFlag } from '@open-northland/net-protocol';
+import { seatHeldElsewhere } from '../../net/seat-hold.js';
 
 const tokens = new Map<string, string>();
 /** The stored `netFlag` of a player who chose to show no flag. */
@@ -50,13 +51,23 @@ export function relayIdentity(
   return { token, nick, ...withFlag(storedFlag() ?? undefined) };
 }
 
-/** Whether `token` is what this browser goes to the relay with as `account`, null by a nick alone. */
+/** Whether `token` is what this tab goes to the relay with as `account`, null by a nick alone. */
 export function isOwnToken(relayUrl: string, account: string | null, token: string): boolean {
+  return knownToken(tokenKey(relayUrl, account)) === token;
+}
+
+/** Gives this tab a token of its own for the relay while another page of the browser plays a game there on the one
+ *  they share: a connection on the same token would take that game over. */
+export async function keepOffPlayedSeat(relayUrl: string, account: string | null): Promise<void> {
   const key = tokenKey(relayUrl, account);
+  const shared = knownToken(key);
+  if (shared === undefined || !(await seatHeldElsewhere(shared))) return;
+  const token = newToken();
+  tokens.set(key, token);
   try {
-    return (tokens.get(key) ?? window.localStorage.getItem(key)) === token;
+    window.sessionStorage.setItem(key, token);
   } catch {
-    return false;
+    // The document keeps it, and a reload comes as one more player.
   }
 }
 
@@ -106,15 +117,23 @@ function tabAccount(relayUrl: string): string | null {
   }
 }
 
-function storedToken(key: string): string {
-  let token = tokens.get(key);
+/** The token this document goes by, else the tab's own, else the browser's. */
+function knownToken(key: string): string | undefined {
   try {
-    token ??= window.localStorage.getItem(key) ?? undefined;
+    return (
+      tokens.get(key) ?? window.sessionStorage.getItem(key) ?? window.localStorage.getItem(key) ?? undefined
+    );
   } catch {
     // Storage denial still permits reconnects within this document.
+    return tokens.get(key);
   }
-  token ??= newToken();
+}
+
+function storedToken(key: string): string {
+  const known = knownToken(key);
+  const token = known ?? newToken();
   tokens.set(key, token);
+  if (known !== undefined) return token;
   try {
     window.localStorage.setItem(key, token);
   } catch {

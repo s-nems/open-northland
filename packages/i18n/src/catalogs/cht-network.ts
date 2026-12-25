@@ -13,6 +13,7 @@ export const chtNetwork = {
     accountsOff: '目前沒有帳號功能。請輸入暱稱來遊玩。',
     moving: '正在連線到地區：{region}…',
     regionSilent: '地區 {region} 沒有回應。你仍在大廳裡。',
+    gameElsewhere: '地區 {region} 沒有回應。你在那裡的一局遊戲中仍有席位。',
     noRegion: '沒有地區回應。請檢查網路連線，稍後再試。',
   },
   region: '地區',
