@@ -1060,6 +1060,11 @@ export const deContent = {
       summary:
         'Drei Bären grasen außer Reichweite. Schwertkämpfer, die per Rechtsklick oder Angriffsbewegung auf einen geschickt werden, greifen an, Zivilisten gehen nur hin; Shift + Rechtsklick auf jeden Bären reiht die Angriffe nacheinander ein.',
     },
+    'druid-bear': {
+      title: 'Druide als Bär',
+      summary:
+        'Eine Skriptzeile verwandelt einen Druiden zu Beginn in einen Bären; wähle ihn aus und gib ihm Bewegungs-, Angriffs- und Stellungsbefehle wie einem Soldaten. Ein zweiter Druide wird nach einigen Sekunden zum Bären und danach wieder zur Person.',
+    },
     'wolf-pack': {
       title: 'Wolfsrudel',
       summary:

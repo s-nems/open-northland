@@ -25,7 +25,7 @@ import { carriesNeeds, NEED_CRITICAL_THRESHOLD, needLevel } from '../lifecycle/n
 import { clearNavState, isTravelling, redirectRoute } from '../movement/nav-state.js';
 import { isScoutJob } from '../readviews/index.js';
 import { cellOfNode, FOG_STATE } from '../vision/index.js';
-import { isOrderableSettler, supersedeStandingOrders } from './guards.js';
+import { isPersonOrderable, supersedeStandingOrders } from './guards.js';
 import { breaksForMeal, startMealBreak } from './meal-break.js';
 import { moveUnit } from './movement.js';
 
@@ -65,7 +65,7 @@ export function explore(
 ): boolean {
   if (ctx.terrain === undefined) return false; // mapless sim: nothing to reveal
   const e = command.entity;
-  if (!isOrderableSettler(world, e)) return false;
+  if (!isPersonOrderable(world, e)) return false;
   if (!isScoutJob(ctx.content, world.get(e, Settler).jobType)) return false; // only scouts explore
   // The walk it was on is superseded, so the first leg goes out this tick; a clip in flight plays to its
   // end, since the sweep below waits for the scout to be free anyway.

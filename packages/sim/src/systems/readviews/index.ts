@@ -114,6 +114,9 @@ export {
 } from './people/identity.js';
 export { playedIdentity } from './people/played-identity.js';
 export {
+  isAnimalForm,
+  isBattleFighter,
+  isControlledAnimal,
   isFighter,
   isHero,
   isMonster,

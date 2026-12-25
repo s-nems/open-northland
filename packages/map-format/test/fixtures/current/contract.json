@@ -747,6 +747,8 @@
       "transferEverythingInArea": ["from: seat", "to: seat", "area: area"],
       "transferGroup": ["group: group", "to: seat"],
       "travelToMap": ["map: map"],
+      "turnAnimalsIntoPeople": ["animals: animals"],
+      "turnPeopleIntoAnimals": ["people: people", "species: tribe"],
       "unfixCamera": ["seat: everySeat"],
       "unlockButton": ["button: button", "seat: everySeat"],
       "unlockMap": ["map: separateMap"],

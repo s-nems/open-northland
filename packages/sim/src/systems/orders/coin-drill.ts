@@ -18,7 +18,7 @@ import { freeDrillCoins } from '../settlers/drives/coin-drill-coins.js';
 import { releaseTowerPost } from '../settlers/drives/tower-post.js';
 import { wakeIdle } from '../settlers/planner/idle-replan.js';
 import { entityNode } from '../spatial/nodes.js';
-import { isOrderableSettler, supersedeStandingOrders } from './guards.js';
+import { isPersonOrderable, supersedeStandingOrders } from './guards.js';
 import { mayWalkToDrill } from './training.js';
 
 /**
@@ -43,7 +43,7 @@ export function orderCoinDrill(
  * door he can walk to. A volley of orders in one tick so sends no more men than there are free coins.
  */
 export function mayCoinDrillAt(world: World, ctx: SystemContext, e: Entity, house: Entity): boolean {
-  if (!isOrderableSettler(world, e)) return false;
+  if (!isPersonOrderable(world, e)) return false;
   if (!isBarracks(world, ctx, house) || !sameSide(world, e, house)) return false;
   if (!soldierMayCoinDrill(world, ctx, e, settlerIdentity(world, ctx.content, e))) return false;
   if (freeDrillCoins(world, ctx, house, e) <= 0) return false;

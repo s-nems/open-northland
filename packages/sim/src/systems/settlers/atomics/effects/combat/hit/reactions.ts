@@ -2,6 +2,7 @@ import { hexDistanceBetween } from '@open-northland/data';
 import {
   Age,
   Anger,
+  AnimalForm,
   AttackOrder,
   diplomacyStance,
   Engagement,
@@ -277,7 +278,7 @@ export function reactToBlowOnAnimal(
   const terrain = ctx.terrain;
   const kind = world.tryGet(struck, Settler)?.tribe;
   if (terrain === undefined || kind === undefined || !world.has(struck, Position)) return;
-  if (!isWildlife(world, struck)) return;
+  if (!isWildlife(world, struck) || world.has(struck, AnimalForm)) return;
   const side = ownerOf(world, struck);
   const at = entityNode(world, terrain, struck);
   const threat = world.has(attacker, Position) ? entityNode(world, terrain, attacker) : at;
@@ -349,7 +350,7 @@ function kinWithin(
       for (const e of byNode.at(hx, hy)) {
         if (e !== struck && world.has(e, Resting)) continue; // indoors, out of earshot
         if (world.get(e, Settler).tribe !== kind || ownerOf(world, e) !== side) continue;
-        if (isWildlife(world, e)) herd.push(e);
+        if (isWildlife(world, e) && !world.has(e, AnimalForm)) herd.push(e);
       }
     }
   }

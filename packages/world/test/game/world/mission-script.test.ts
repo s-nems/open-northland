@@ -33,8 +33,13 @@ const ROWS: AuthoredWorldRows = {
   tribes: [
     { typeId: 1, id: 'viking' },
     { typeId: 10, id: 'bear', name: 'brown bears' },
+    { typeId: 11, id: 'werewolf' },
   ],
   animals: [{ tribeType: 10, hitpointsAdult: 15000 }],
+  species: [
+    { typeId: 7, id: 'werewolf', tribe: 11 },
+    { typeId: 8, id: 'dragon', tribe: 42 },
+  ],
   goods: [{ typeId: 4, id: 'wheat', name: 'wheat' }],
   vehicles: [{ typeId: 3, id: 'oxcart', name: 'ox cart' }],
   landscapeGfx: [{ index: 72, editName: 'mist effect' }],
@@ -127,6 +132,30 @@ describe('resolveMissionScript', () => {
     );
     expect(unresolvedNames).toEqual(['viking home', 'viking/home @ 4']);
     for (const rule of script.missions) expect(rule.results[0]).toMatchObject({ houseName: { look: -1 } });
+  });
+
+  it('resolves a monster target by its species, not a monster tribe of the same name', () => {
+    const { script, unresolvedNames } = resolveMissionScript(
+      [
+        mission({
+          results: [
+            {
+              opcode: 'TurnHumansIntoAnimals',
+              humanId: 105,
+              tribe: { ref: 'name', name: 'werewolf' },
+              monster: true,
+            },
+            { opcode: 'TurnHumansIntoAnimals', humanId: 106, tribe: { ref: 'name', name: 'bear' } },
+          ],
+        }),
+      ],
+      ROWS,
+    );
+    expect(unresolvedNames).toEqual([]);
+    expect(script.missions[0]?.results).toEqual([
+      { opcode: 'TurnHumansIntoAnimals', humanId: 105, tribe: 7, monster: true },
+      { opcode: 'TurnHumansIntoAnimals', humanId: 106, tribe: 10 },
+    ]);
   });
 
   it('counts a name the catalog does not know and leaves an id nothing matches', () => {

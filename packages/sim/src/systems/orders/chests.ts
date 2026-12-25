@@ -20,7 +20,7 @@ import { atomicClipName, atomicDurationForName } from '../readviews/animations.j
 import { personJobOf, settlerIdentity } from '../readviews/index.js';
 import { navigationLimitFor } from '../signposts/index.js';
 import { entityNode } from '../spatial/nodes.js';
-import { deferOrderDuringAtomic, isOrderableSettler } from './guards.js';
+import { deferOrderDuringAtomic, isPersonOrderable } from './guards.js';
 import { moveUnit } from './movement.js';
 
 /** Only a human opens a chest, as in the original: owned livestock and children open nothing. */
@@ -43,7 +43,7 @@ export function orderOpenChest(
   const terrain = ctx.terrain;
   if (terrain === undefined) return false; // mapless sim: no cells to walk
   const e = command.entity;
-  if (!isOrderableSettler(world, e) || !world.has(e, Position)) return false;
+  if (!isPersonOrderable(world, e) || !world.has(e, Position)) return false;
   if (!canOpenChest(world, ctx, e, command.chest)) return false;
   const stance = resourceWorkCell(world, ctx, terrain, command.chest, entityNode(world, terrain, e));
   // Refused ahead of the park, like the walk's own confinement check, so a refused order neither parks

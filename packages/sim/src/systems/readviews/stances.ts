@@ -89,11 +89,16 @@ export function stanceMode(world: World, content: ContentSet, e: Entity): Milita
  * the place an ATTACK fighter walks back to once nothing is left to fight. Original behavior: one point,
  * the soldier's work centre, serves all three, and a move order or an attack order moves it.
  */
-export function keepsAnchor(content: ContentSet, mode: MilitaryMode, jobType: number | null): boolean {
+export function keepsAnchor(
+  content: ContentSet,
+  mode: MilitaryMode,
+  jobType: number | null,
+  animal = false,
+): boolean {
   return (
     mode === MILITARY_MODE.DEFEND ||
     mode === MILITARY_MODE.IGNORE ||
-    (mode === MILITARY_MODE.ATTACK && isFighterJob(content, jobType))
+    (mode === MILITARY_MODE.ATTACK && (animal || isFighterJob(content, jobType)))
   );
 }
 

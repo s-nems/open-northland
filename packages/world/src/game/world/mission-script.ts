@@ -37,10 +37,11 @@ type NameFieldsOf<U> = U extends object ? NameFieldOf<U> : never;
  *  breaks {@link NAME_JOINS} instead of silently resolving to {@link UNRESOLVED_NAME}. */
 type MissionNameField = NameFieldsOf<MissionGoal | MissionResult>;
 
-/** Which join each name field resolves through. A tribe name is a civilization or an animal species,
- *  and both live in one table. */
+/** Which join each name field resolves through. A tribe name is a civilization, an animal species or
+ *  a shapeshift's monster species; the monster species id stays separate from the animal tribe id
+ *  through the target's `monster` flag. */
 const NAME_JOINS: Record<MissionNameField, (joins: ContentJoins, name: string) => number | undefined> = {
-  tribe: (joins, name) => joins.tribe(name) ?? joins.animal(name),
+  tribe: (joins, name) => joins.tribe(name) ?? joins.animal(name) ?? joins.monster(name),
   job: (joins, name) => joins.job(name),
   vehicleType: (joins, name) => joins.vehicleType(name),
   good: (joins, name) => joins.good(name),
@@ -132,6 +133,11 @@ function resolveNames<T extends object>(
   dropped: DropName,
 ): ResolvedOp<T> {
   const out: Record<string, unknown> = {};
+  // A shapeshift into a monster names its species, not a tribe; several monster tribes share a
+  // species name, so the monster species join must win for that target.
+  const monsterShift =
+    (op as { readonly opcode?: unknown; readonly monster?: unknown }).opcode === 'TurnHumansIntoAnimals' &&
+    (op as { readonly monster?: unknown }).monster === true;
   for (const [field, value] of Object.entries(op)) {
     // A house is told from a name reference by its field: its look carries a `ref` key too.
     if (field === LIVE_FIELD)
@@ -142,7 +148,8 @@ function resolveNames<T extends object>(
         ]),
       );
     else if (field === MISSION_HOUSE_NAME_FIELD) out[field] = resolveHouse(value, houses, dropped);
-    else if (isNameRef(value)) out[field] = resolveRef(field, value, joins, dropped);
+    else if (isNameRef(value))
+      out[field] = resolveRef(monsterShift && field === 'tribe' ? 'species' : field, value, joins, dropped);
     else if (field === MISSION_LANDSCAPE_NAME_FIELD && typeof value === 'string') {
       const typeId = joins.landscape(value);
       if (typeId === undefined) dropped(value);

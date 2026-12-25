@@ -4725,6 +4725,48 @@
           ]
         },
         {
+          "id": "r252",
+          "label": "turnPeopleIntoAnimals",
+          "require": "all",
+          "conditions": [
+            {
+              "kind": "always"
+            }
+          ],
+          "actions": [
+            {
+              "kind": "turnPeopleIntoAnimals",
+              "people": "gp1",
+              "species": "elk"
+            },
+            {
+              "kind": "turnPeopleIntoAnimals",
+              "people": "gp1",
+              "species": "elk"
+            }
+          ]
+        },
+        {
+          "id": "r253",
+          "label": "turnAnimalsIntoPeople",
+          "require": "all",
+          "conditions": [
+            {
+              "kind": "always"
+            }
+          ],
+          "actions": [
+            {
+              "kind": "turnAnimalsIntoPeople",
+              "animals": "ga4"
+            },
+            {
+              "kind": "turnAnimalsIntoPeople",
+              "animals": "untaggedAnimals"
+            }
+          ]
+        },
+        {
           "id": "r210",
           "label": "numbers read from the map",
           "require": "any",
@@ -8394,6 +8436,14 @@
             },
             {
               "kind": "never",
+              "not": true
+            },
+            {
+              "kind": "always",
+              "not": true
+            },
+            {
+              "kind": "always",
               "not": true
             },
             {

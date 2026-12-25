@@ -277,6 +277,17 @@ export interface OwnResultArgs {
   /** Whether the blows and shots of the members of group `humanId` chill what they hit. */
   readonly SetHumansFrostBlows: { readonly humanId: number; readonly active: boolean };
   readonly SetHumansFightExperience: { readonly humanId: number; readonly fightPoints: number };
+  /** Turn every living, adult person of group `humanId` into an animal or, with `monster`, a monster
+   *  of species `tribe`; the same entity stays, owned and selected, with the person waiting in its
+   *  new body. */
+  readonly TurnHumansIntoAnimals: {
+    readonly humanId: number;
+    readonly tribe: MissionNameRef;
+    readonly monster?: boolean;
+  };
+  /** Return every living member of animal group `objectId` that is a person in animal form to its own
+   *  body; ordinary animals are left alone. */
+  readonly TurnAnimalsIntoHumans: { readonly objectId: number };
   readonly SetCounter: { readonly counter: number; readonly value: number };
   /** Without `operation` the amount is added, as the line did before it had one. */
   readonly AddToCounter: {
@@ -522,6 +533,8 @@ export const OWN_RESULT_NAMES = [
   'SetHumansScale',
   'SetHumansFrostBlows',
   'SetHumansFightExperience',
+  'TurnHumansIntoAnimals',
+  'TurnAnimalsIntoHumans',
   'SetCounter',
   'AddToCounter',
   'MovePlace',

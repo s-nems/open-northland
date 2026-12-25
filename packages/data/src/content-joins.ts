@@ -62,8 +62,8 @@ export interface AuthoredJoinRows {
   readonly vehicles?: readonly { typeId?: number; id?: string; name?: string }[];
   /** The named heroes, by the name a map gives each. */
   readonly heroes?: readonly { typeId?: number; id?: string }[];
-  /** The monster species, by the name a map gives each. */
-  readonly species?: readonly { typeId?: number; id?: string }[];
+  /** The monster species, by the name a map gives each, with the monster tribe it belongs to. */
+  readonly species?: readonly { typeId?: number; id?: string; tribe?: number }[];
   /** The `animaltypes` rows. A species places only when its tribe has a living record
    *  (`hitpointsAdult` > 0); without one the sim would drop the spawn and leave the count dishonest. */
   readonly animals?: readonly { tribeType?: number; hitpointsAdult?: number }[];

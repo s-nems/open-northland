@@ -12,6 +12,7 @@ import {
   MealBreak,
   OrderQueue,
   Owner,
+  Person,
   RouteMarch,
   RouteWalked,
   Settler,
@@ -34,6 +35,12 @@ export function isOrderableSettler(world: World, e: Entity): boolean {
   return world.isAlive(e) && world.has(e, Settler) && world.has(e, Owner);
 }
 
+/** Whether `e` is an owned person the player may give a person-only order to: a living owned settler
+ *  that is not in a scripted animal body. Movement and combat orders accept the animal form too. */
+export function isPersonOrderable(world: World, e: Entity): boolean {
+  return isOrderableSettler(world, e) && world.has(e, Person);
+}
+
 /** Whether the player may set `e`'s trade or post it to a workplace. Beyond {@link isOrderableSettler}: a
  *  still-growing child ({@link Age}) is the GrowthSystem's to grow, not the player's, and a woman keeps
  *  the civilian's trade for life. Authored, faithful to the original's male-only trade model; a woman's work is
@@ -42,7 +49,7 @@ export function isOrderableSettler(world: World, e: Entity): boolean {
  *  trade at all. */
 export function isTradeAssignable(world: World, e: Entity): boolean {
   return (
-    isOrderableSettler(world, e) &&
+    isPersonOrderable(world, e) &&
     !world.has(e, Age) &&
     !world.has(e, Female) &&
     !isHero(world, e) &&
@@ -58,7 +65,7 @@ export function mayChangeTrade(world: World, e: Entity): boolean {
 
 /** Whether `e` may be moved into a home: an owned grown settler other than a hero, who takes no building. */
 export function mayTakeHome(world: World, e: Entity): boolean {
-  return isOrderableSettler(world, e) && isAdultSettler(world, e) && !isHero(world, e);
+  return isPersonOrderable(world, e) && isAdultSettler(world, e) && !isHero(world, e);
 }
 
 /**

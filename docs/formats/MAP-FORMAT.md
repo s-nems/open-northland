@@ -800,7 +800,8 @@ A condition or action is `{ kind, ...fields }`. The kinds and their fields in wr
   `setDarkness`, `applyEffectInArea`, `applyEffectToPeople`, `setPeopleFrostBlows`, `playVideo`,
   `removeObjectType`, `revealAreaFor`, `limitSight`, `fixCamera`, `unfixCamera`, `buttonPressed`,
   `showButton`, `hideButton`, `lockButton`, `unlockButton`, `questionAnswered`, `askQuestion`,
-  `closeQuestion`, `sendAnimals` and `setAnimalsHoldPlace` stands for an original goal or result (`groupPeopleInArea` for
+  `closeQuestion`, `sendAnimals` and `setAnimalsHoldPlace`, `turnPeopleIntoAnimals` and
+  `turnAnimalsIntoPeople` stands for an original goal or result (`groupPeopleInArea` for
   two), `setAreaMarkers` but for its `fireCircle` style, and `sendGroup` for one of ours where its
   `destination` names a route.
   `CloseMap` has no kind (`RESULTS_NOT_RUN`).

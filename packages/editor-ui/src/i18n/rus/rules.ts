@@ -1345,6 +1345,8 @@ export const rules = {
         off: 'пусть животные группы {animals} снова бродят свободно',
       },
       setPeopleFightExperience: 'установи людям из группы {people} боевой опыт {fightPoints} очк.',
+      turnPeopleIntoAnimals: 'преврати людей из группы {people} в животных: {species}',
+      turnAnimalsIntoPeople: 'преврати животных из группы {animals} обратно в людей',
       setCounter: 'установи счётчик {counter} в {value}',
       movePlace: 'перенеси место {place} туда, где сейчас стоит группа {group}',
       addToCounter: {
@@ -1842,6 +1844,8 @@ export const rules = {
         setPeopleFrostBlows: 'мороз лёд заморозка холод удары',
         setAnimalsHoldPlace: 'животное животные держать позиция стоять охранять место',
         setPeopleFightExperience: 'опыт боевой бой ветеран тренировка xp',
+        turnPeopleIntoAnimals: 'животное животные превратить превращение облик человек люди назад',
+        turnAnimalsIntoPeople: 'животное животные превратить превращение облик человек люди назад',
         setCounter: 'счётчик переменная очки сбрось установи',
         movePlace: 'место позиция координаты запомни где перенеси',
         addToCounter: 'счётчик переменная очки увеличь уменьши посчитай вычти умножь раздели половина',

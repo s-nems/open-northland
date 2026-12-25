@@ -1,4 +1,5 @@
 import { buildSoundIndex } from '@open-northland/audio';
+import { ANIMAL_PALETTE_BY_TRIBE } from '@open-northland/content/catalog/animal-roster';
 import {
   ANIMAL_AGE_JOBS,
   ANIMAL_AGES,
@@ -96,9 +97,9 @@ export interface ContentChoices {
   readonly weapons: readonly ContentChoice[];
   /** The goods a man of trade `job` takes when a rule equips him, each with the slot it fills. */
   arming(job: string): readonly ArmingChoice[];
-  /** The tribes of the animals. */
+  /** The tribes of the living animals: those with an adult hit point pool. */
   readonly species: readonly ContentChoice[];
-  /** The tribes of the animals nobody claims as livestock. */
+  /** The tribes of the living animals nobody claims as livestock. */
   readonly wildSpecies: readonly ContentChoice[];
   /** Every job a person is played as: none of an animal's age or a vehicle's crew. */
   readonly jobs: readonly ContentChoice[];
@@ -165,7 +166,13 @@ export function contentChoices(
   const choices = (kind: Parameters<ContentNames['content']>[0], slugs: readonly string[]) =>
     byName(slugs.map((slug) => ({ slug, name: names.content(kind, slug) })));
   const vehicles = content.vehicles;
-  const animalTribes = new Set(content.animals.map((animal) => animal.tribeType));
+  // Only the animals the editor places: living records with a drawn body. Decorative swarms
+  // (butterflies) and species without a look (dromedaries) stand unseen or are never simulated.
+  const animalTribes = new Set(
+    content.animals
+      .filter((animal) => (animal.hitpointsAdult ?? 0) > 0 && ANIMAL_PALETTE_BY_TRIBE.has(animal.tribeType))
+      .map((animal) => animal.tribeType),
+  );
   const livestock = new Set(
     content.animals.filter((animal) => animal.catchable).map((animal) => animal.tribeType),
   );

@@ -11,6 +11,7 @@ import {
   Fleeing,
   Health,
   HuntFocus,
+  isAnimalForm,
   isHeldFast,
   NeedOrder,
   OpenChestOrder,
@@ -33,7 +34,7 @@ import { ownersAtPeace } from '../match/peace.js';
 import { clearNavState } from '../movement/nav-state.js';
 import {
   defaultStance,
-  isFighter,
+  isBattleFighter,
   isMilitaryMode,
   keepsAnchor,
   MILITARY_MODE,
@@ -56,7 +57,7 @@ export function stampDefaultStance(world: World, content: ContentSet, e: Entity)
 export function anchorAtFeet(world: World, ctx: SystemContext, e: Entity): void {
   const at = world.tryGet(e, Position);
   if (ctx.terrain === undefined || at === undefined) return;
-  if (!isFighter(world, ctx.content, e)) return;
+  if (!isBattleFighter(world, ctx.content, e)) return;
   moveAnchor(world, ctx.content, e, entityNode(world, ctx.terrain, e));
 }
 
@@ -64,7 +65,7 @@ export function anchorAtFeet(world: World, ctx: SystemContext, e: Entity): void 
 export function moveAnchor(world: World, content: ContentSet, e: Entity, cell: NodeId): void {
   const stance = world.tryGet(e, Stance);
   if (stance === undefined || stance.anchorCell === cell) return;
-  if (keepsAnchor(content, stance.mode, playedJobOf(world, content, e)))
+  if (keepsAnchor(content, stance.mode, playedJobOf(world, content, e), isAnimalForm(world, e)))
     world.mut(e, Stance).anchorCell = cell;
 }
 
@@ -89,7 +90,12 @@ export function setStance(
   // A mapless sim leaves the anchor null, since a leash only means something where cells exist.
   const kept = command.mode === MILITARY_MODE.ATTACK ? (world.tryGet(e, Stance)?.anchorCell ?? null) : null;
   let anchorCell: NodeId | null = null;
-  const anchored = keepsAnchor(ctx.content, command.mode, playedJobOf(world, ctx.content, e));
+  const anchored = keepsAnchor(
+    ctx.content,
+    command.mode,
+    playedJobOf(world, ctx.content, e),
+    isAnimalForm(world, e),
+  );
   if (anchored && kept !== null) anchorCell = kept;
   else if (anchored && ctx.terrain !== undefined && world.has(e, Position)) {
     anchorCell = entityNode(world, ctx.terrain, e);
@@ -165,7 +171,7 @@ export function attackUnit(
   else if (current.assault !== assault) world.mut(e, AttackOrder).assault = assault;
   // Original behavior: a fighter ordered onto a unit takes the node it stood on as its anchor. A building
   // or vehicle target leaves the anchor alone, its body standing on nodes nobody walks to.
-  if (world.has(target, Settler) && isFighter(world, ctx.content, e)) {
+  if (world.has(target, Settler) && isBattleFighter(world, ctx.content, e)) {
     moveAnchor(world, ctx.content, e, entityNode(world, ctx.terrain, target));
   }
   // Stamped up front so plannerSystem skips economy for this unit on the tick the order lands rather than

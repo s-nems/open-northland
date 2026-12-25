@@ -24,7 +24,7 @@ import { markIfPostedOutOfReach } from '../settlers/drives/cut-off.js';
 import { navigationLimitFor } from '../signposts/index.js';
 import { detachBeforeOrder } from '../vehicles/crew.js';
 import { groupPlacementOrder } from './group-placement.js';
-import { dropOrderQueue, isOrderableSettler, mayTakeHome } from './guards.js';
+import { dropOrderQueue, isPersonOrderable, mayTakeHome } from './guards.js';
 
 /**
  * Match the issuer with its partner ({@link findPartnerFor}) and start their wedding - see the command doc. The
@@ -32,7 +32,7 @@ import { dropOrderQueue, isOrderableSettler, mayTakeHome } from './guards.js';
  */
 export function marry(world: World, ctx: SystemContext, command: Extract<Command, { kind: 'marry' }>): void {
   const e = command.entity;
-  if (!isOrderableSettler(world, e) || !mayMarry(world, ctx.content, e)) return;
+  if (!isPersonOrderable(world, e) || !mayMarry(world, ctx.content, e)) return;
   if (!weddingStarted(world, ctx, e)) ctx.events.emit({ kind: 'marriageUnmatched', entity: e });
 }
 
@@ -98,7 +98,7 @@ export function unassignHouse(
   command: Extract<Command, { kind: 'unassignHouse' }>,
 ): void {
   const e = command.entity;
-  if (!isOrderableSettler(world, e) || !isAdultSettler(world, e)) return;
+  if (!isPersonOrderable(world, e) || !isAdultSettler(world, e)) return;
   if (!world.has(e, Residence)) return; // already homeless - nothing to free
   for (const member of familyOf(world, e)) world.remove(member, Residence);
 }
@@ -119,7 +119,7 @@ export function makeChild(
 /** Whether a `makeChild` order on `e` would be accepted right now, shared with the assistant's birth
  *  dispatcher so an auto-issued order obeys exactly the player's gates. */
 export function mayBearChild(world: World, e: Entity): boolean {
-  if (!isOrderableSettler(world, e) || !isAdultSettler(world, e)) return false;
+  if (!isPersonOrderable(world, e) || !isAdultSettler(world, e)) return false;
   if (!world.has(e, Female)) return false; // only the wife carries the order (she runs its stages)
   const marriage = world.tryGet(e, Marriage);
   if (marriage === undefined || !world.isAlive(marriage.spouse)) return false;

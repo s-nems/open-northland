@@ -880,6 +880,11 @@ const OWN_RESULT_FIELDS = {
     { field: 'people', value: 'people', into: 'humanId' },
     { field: 'fightPoints', value: 'fightPoints', into: 'fightPoints' },
   ],
+  TurnHumansIntoAnimals: [
+    { field: 'people', value: 'people', into: 'humanId' },
+    { field: 'species', value: 'tribe', into: 'tribe' },
+  ],
+  TurnAnimalsIntoHumans: [{ field: 'animals', value: 'animals', into: 'objectId' }],
   SetCounter: [COUNTER, { field: 'value', value: 'counterValue', into: 'value' }],
   AddToCounter: [COUNTER, { field: 'amount', value: 'counterValue', into: 'amount' }],
   MovePlace: [

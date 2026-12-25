@@ -34,7 +34,7 @@ import { personJobOf } from '../../readviews/people/stage.js';
 import { markIfPostedOutOfReach } from '../../settlers/drives/cut-off.js';
 import { navigationLimitFor } from '../../signposts/index.js';
 import { workplaceStocksGood, workplaceStoredGoods } from '../../stores/index.js';
-import { dropOrderQueue, isOrderableSettler } from '../guards.js';
+import { dropOrderQueue, isPersonOrderable } from '../guards.js';
 
 /**
  * How far {@link setWorkFlag} snaps a click that landed on a blocked node, in half-cell nodes. Past this
@@ -66,7 +66,7 @@ export function setWorkFlag(
   const terrain = ctx.terrain;
   if (terrain === undefined) return; // mapless: no cells to plant a flag on
   const e = command.entity;
-  if (!isOrderableSettler(world, e)) return;
+  if (!isPersonOrderable(world, e)) return;
   const hauls = holdsHaulFlagPost(world, ctx, e);
   if (!hauls) {
     if (world.has(e, JobAssignment)) return;
@@ -106,7 +106,7 @@ export function setWorkFlag(
 /** Take a posted worker's flag away - see the command doc. */
 export function clearHaulFlag(world: World, command: Extract<Command, { kind: 'clearHaulFlag' }>): void {
   const e = command.entity;
-  if (!isOrderableSettler(world, e) || liveHaulFlag(world, e) === undefined) return;
+  if (!isPersonOrderable(world, e) || liveHaulFlag(world, e) === undefined) return;
   dropOrderQueue(world, e);
   removeWorkFlag(world, e);
   clearNavState(world, e);
@@ -124,7 +124,7 @@ export function setGatherGood(
   command: Extract<Command, { kind: 'setGatherGood' }>,
 ): void {
   const e = command.entity;
-  if (!isOrderableSettler(world, e)) return;
+  if (!isPersonOrderable(world, e)) return;
   const jobType = personJobOf(world, ctx.content, e);
   if (jobType === null || !jobChangesProduction(ctx.content, jobType)) return;
   if (jobGatherGoods(ctx, jobType).length === 0) return;
@@ -155,7 +155,7 @@ export function setGatherGood(
  * names none.
  */
 function productionGoodsOf(world: World, ctx: SystemContext, e: Entity): readonly number[] | undefined {
-  if (!isOrderableSettler(world, e)) return undefined;
+  if (!isPersonOrderable(world, e)) return undefined;
   const jobType = personJobOf(world, ctx.content, e);
   if (jobType === null || !jobChangesProduction(ctx.content, jobType)) return undefined;
   const gathered = jobGatherGoods(ctx, jobType);

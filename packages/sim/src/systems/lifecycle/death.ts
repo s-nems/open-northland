@@ -1,5 +1,6 @@
 import { MISSION_BEHAVIOUR } from '@open-northland/data';
 import {
+  AnimalForm,
   BonePile,
   hasMissionBehaviour,
   isFrozen,
@@ -13,6 +14,7 @@ import {
   Settler,
   SettlerNeeds,
   type SettlerNeedsView,
+  StashedPerson,
   seatLootless,
   unitDropsLoot,
   Vehicle,
@@ -32,7 +34,7 @@ import { releaseWidowedParentsOf, settleWidowhood } from '../family/widowhood.js
 import { setLandscape } from '../landscape/edits.js';
 import { releaseFromHerd } from '../livestock/herd.js';
 import { animalRecord, firstLandscapeGfxOf, isSoldier, MEAT_LANDSCAPE_SLUG } from '../readviews/index.js';
-import { type DeathCircumstances, recordPersonDeath } from '../statistics/casualties.js';
+import { type DeathCircumstances, isStashedSoldier, recordPersonDeath } from '../statistics/casualties.js';
 import { abandonCargoRun } from '../vehicles/cargo.js';
 import { abandonHaulingCart, releaseHaulingCart, releaseTradeShip } from '../vehicles/hauling-cart.js';
 import { vacateSeat } from '../vehicles/movement.js';
@@ -53,8 +55,9 @@ export function reap(
   const owner = world.tryGet(e, Owner);
   const pos = world.tryGet(e, Position);
   const settler = world.tryGet(e, Settler);
-  const animal = isWildlife(world, e);
-  const cause = causeOf(world.tryGet(e, SettlerNeeds), ctx.tick);
+  const stash = world.tryGet(e, StashedPerson);
+  const animal = isWildlife(world, e) && !world.has(e, AnimalForm);
+  const cause = causeOf(world.tryGet(e, SettlerNeeds) ?? stash?.needs, ctx.tick);
   ctx.events.emit({
     kind: 'settlerDied',
     entity: e,
@@ -65,7 +68,9 @@ export function reap(
     ...(pos !== undefined ? { at: eventAt(pos.x, pos.y) } : {}),
   });
   if (!animal) {
-    recordHumanDeath(world, owner?.player, isSoldier(world, ctx.content, e));
+    const soldier =
+      stash !== undefined ? isStashedSoldier(ctx.content, stash) : isSoldier(world, ctx.content, e);
+    recordHumanDeath(world, owner?.player, soldier);
     const starved = cause === DEATH_CAUSE_STARVATION;
     recordPersonDeath(world, ctx, e, sinking === undefined ? { starved } : { starved, sinking });
   }

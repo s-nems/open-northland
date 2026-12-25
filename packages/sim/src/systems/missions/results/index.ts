@@ -98,6 +98,7 @@ import {
 } from './remove.js';
 import { sendScriptedHumans, sendScriptedHumansAlongRoute } from './scripted-march.js';
 import { retribeHanded } from './seat-tribes.js';
+import { turnScriptedAnimalsIntoHumans, turnScriptedHumansIntoAnimals } from './shapeshift.js';
 import { spawnScriptedAnimal, spawnScriptedHumans } from './spawn.js';
 import {
   declareScriptedVerdict,
@@ -363,6 +364,12 @@ export function executeResult(pass: MissionPass, index: number, result: MissionR
       return;
     case 'SetHumansFightExperience':
       setScriptedHumansFightExperience(pass, result.humanId, result.fightPoints);
+      return;
+    case 'TurnHumansIntoAnimals':
+      turnScriptedHumansIntoAnimals(pass, result);
+      return;
+    case 'TurnAnimalsIntoHumans':
+      turnScriptedAnimalsIntoHumans(pass, result);
       return;
     case 'RemoveHPsOfHousesInArea':
     case 'RemoveHPsOfHousesInAreaX':

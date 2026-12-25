@@ -157,6 +157,8 @@ export const ACTION_KINDS = {
   SetHumansScale: 'setPeopleScale',
   SetHumansFrostBlows: 'setPeopleFrostBlows',
   SetHumansFightExperience: 'setPeopleFightExperience',
+  TurnHumansIntoAnimals: 'turnPeopleIntoAnimals',
+  TurnAnimalsIntoHumans: 'turnAnimalsIntoPeople',
   CreateTribute: 'openTribute',
   AddTributeGoods: 'addTributeGoods',
   ClearTribute: 'withdrawTribute',

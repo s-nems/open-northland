@@ -100,6 +100,8 @@ export interface LineScope {
   readonly films: readonly string[];
   /** The look a line's building names in the content. */
   readonly building: LoweringNames['building'];
+  /** Whether a species name is a monster species rather than an animal one. */
+  readonly isMonster: LoweringNames['isMonster'];
   /** The tribe and job a line's figure is played as, the job a person of an identity holds, and the job
    *  of its identity's profession. */
   readonly figure: LoweringNames['figure'];
@@ -687,6 +689,10 @@ export function lowerGoal(scope: LineScope, line: ConditionLine, where: string):
 /** One action as the result the game runs. */
 export function lowerResult(scope: LineScope, line: ActionLine, where: string): MissionResult {
   const result = lowerLine(scope, RESULT_FIELDS, RESULT_PICKS, line, where);
+  // The mission stores one id for either kind of target; the flag keeps a monster species id apart
+  // from an animal tribe id (dragon species 8 and bears tribe 8 share a number).
+  if (line.kind === 'turnPeopleIntoAnimals' && line.species !== null && scope.isMonster(line.species))
+    result.monster = true;
   const pinned = pinsWhatItMakes(line) ? { ...result, [PINNED_PARAM]: true } : result;
   return (
     line.kind === 'spawnPeople' ? { ...pinned, ...dressedInto(scope, line.into) } : pinned

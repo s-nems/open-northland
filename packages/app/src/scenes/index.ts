@@ -125,6 +125,7 @@ import { closingBriefingScene } from './missions/closing-briefing.js';
 import { darknessScene } from './missions/darkness.js';
 import { defeatScene } from './missions/defeat.js';
 import { diplomacyScene } from './missions/diplomacy.js';
+import { druidBearScene } from './missions/druid-bear.js';
 import { highlightsScene } from './missions/highlights.js';
 import { limitedSightScene } from './missions/limited-sight.js';
 import { presentationScene } from './missions/presentation.js';
@@ -343,6 +344,7 @@ export const SCENES: readonly SceneDefinition[] = [
   darknessScene,
   timedRevealScene,
   limitedSightScene,
+  druidBearScene,
   cameraFixScene,
   terrainEditsScene,
   technologyScene,

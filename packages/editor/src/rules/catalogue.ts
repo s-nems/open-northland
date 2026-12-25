@@ -759,6 +759,14 @@ export const RESULT_ROWS = {
     category: 'people',
     aliases: ['experience', 'veteran', 'fight', 'combat', 'training', 'xp'],
   },
+  turnPeopleIntoAnimals: {
+    category: 'people',
+    aliases: ['animal', 'shape', 'shapeshift', 'transform', 'turn', 'bear', 'wolf'],
+  },
+  turnAnimalsIntoPeople: {
+    category: 'people',
+    aliases: ['animal', 'people', 'human', 'shape', 'shapeshift', 'transform', 'turn', 'back'],
+  },
   namePerson: { category: 'people', aliases: ['name', 'hero'] },
 
   sendGroup: {

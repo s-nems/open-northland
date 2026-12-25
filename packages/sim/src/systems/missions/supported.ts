@@ -138,6 +138,8 @@ export const SUPPORTED_RESULTS = [
   'SetHumansScale',
   'SetHumansFrostBlows',
   'SetHumansFightExperience',
+  'TurnHumansIntoAnimals',
+  'TurnAnimalsIntoHumans',
   'SetCounter',
   'AddToCounter',
   'MovePlace',
