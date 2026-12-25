@@ -21,17 +21,11 @@ import { diag } from '@open-northland/platform/log';
 import type { LaunchEntry } from '../../../launch.js';
 import { type ConnectionEvent, NetworkConnection, type TimedLinkReport } from '../../../net/connection.js';
 import { type RelayMapRequest, relayMapRequest } from '../../../net/map-request.js';
+import { ownToken } from '../../../net/own-token.js';
 import { rejoinRefusalText, relayFailureText, relayReasonText } from '../../../net/relay-reason.js';
 import { takeRoomReturn } from '../../../net/room-return.js';
-import { seatHeldElsewhere } from '../../../net/seat-hold.js';
-import { startedGames } from '../../../net/started-game.js';
-import {
-  isOwnToken,
-  keepOffPlayedSeat,
-  relayIdentity,
-  rememberFlag,
-  rememberNick,
-} from '../../relay/identity.js';
+import { type StartedGame, startedGames } from '../../../net/started-game.js';
+import { goBy, pageIdentity, relayIdentity, rememberFlag, rememberNick } from '../../relay/identity.js';
 import { accountButton, requireAccount } from '../account/index.js';
 import { menuConfirm } from '../confirm.js';
 import { node } from '../dom.js';
@@ -79,7 +73,10 @@ import { launchNetworkGame } from './start.js';
 
 export interface NetworkScreenServices {
   readonly account: () => PlayerAccount;
-  readonly connect: (url: string, comer: Comer) => NetworkConnection;
+  /** Onto an official relay. */
+  readonly connect: Traveller['connect'];
+  /** Onto a server of one's own. */
+  readonly connectByNick: (url: string, nick: string) => NetworkConnection;
   readonly assets: typeof roomAssets;
   readonly startGame: typeof launchNetworkGame;
   readonly ping: RelayPing;
@@ -91,11 +88,12 @@ export interface NetworkScreenServices {
 
 const SERVICES: NetworkScreenServices = {
   account: () => pageApi().account,
-  connect: (url, { nick, account, ticket }) =>
+  connect: async (url, { nick, account, ticket }) =>
     new NetworkConnection(url, {
-      ...relayIdentity(url, nick, account),
+      ...(await pageIdentity(url, nick, account)),
       ...(ticket === undefined ? {} : { ticket }),
     }),
+  connectByNick: (url, nick) => new NetworkConnection(url, relayIdentity(url, nick)),
   assets: roomAssets,
   startGame: launchNetworkGame,
   ping: pingRelay,
@@ -450,18 +448,10 @@ export function networkScreen(
       own.element.scrollIntoView?.({ block: 'nearest' });
       return null;
     }
-    notice(asked.text, asked.matchOn === undefined ? null : backToMatch(asked.matchOn));
+    notice(asked.text);
     status.scrollIntoView?.({ block: 'nearest' });
+    if (asked.matchOn !== undefined) void offerMatch(asked.text, asked.matchOn);
     return null;
-  }
-  /** The way to the relay the player's match runs on; null when it is this one, which would have put this
-   *  browser back into the match, or one this game knows no address of. */
-  function backToMatch(relay: string): HTMLElement | null {
-    if (connection === null || here()?.id === relay) return null;
-    const region = regions.regions.find(({ id }) => id === relay);
-    if (region === undefined) return null;
-    const back = (): void => void backToSeat(region);
-    return button(messages().networkRanked.entering.backToMatch, back);
   }
   async function joinRoom({ room: target, on }: HallRoom, password?: string): Promise<void> {
     const region = on === null ? null : regionAt(on.url);
@@ -492,26 +482,31 @@ export function networkScreen(
     hold(null);
     ask();
   }
-  /** Goes from this relay to the one of another region and does `ask` there. A region that does not let the
-   *  player in costs nothing: they never left this one. */
-  async function moveTo(away: Away, ask: (() => void) | null = null): Promise<void> {
+  /** Goes from this relay to the one of `away` and does `ask` there; true once the player is there. A relay that
+   *  does not let them in costs nothing: they never left this one, and may be offered to go `again`. */
+  async function moveTo(
+    away: Away,
+    ask: (() => void) | null = null,
+    again: HTMLElement | null = null,
+  ): Promise<boolean> {
     const { region, introduction } = away;
     hold(away);
     notice('');
     const arrival = await travel(wayTo({ url: region.url, known: false, introduction }));
-    if (arrival === null) return;
+    if (arrival === null) return false;
     if (arrival.connection !== null) {
       goOnWith(arrival.connection, ask);
       if (room === null) hall.rooms.focus();
-      return;
+      return true;
     }
     letGo();
     const { why } = arrival;
-    if (why === null) notice(silentText(region));
-    else notice(why.ofRelay ? `${regionName(region.id)}: ${why.text}` : why.text);
+    if (why === null) notice(silentText(region), again);
+    else notice(why.ofRelay ? `${regionName(region.id)}: ${why.text}` : why.text, again);
     status.scrollIntoView?.({ block: 'nearest' });
     // The button that was pressed was off meanwhile, which takes the keyboard from it.
     if (document.activeElement === document.body) hall.rooms.focus();
+    return false;
   }
 
   /** Whoever sets out now, as the screen knows them. */
@@ -528,7 +523,7 @@ export function networkScreen(
     const arrival = await mine.ended;
     if (arrival?.connection === null && arrival.stale) await player.features(true);
     if (journey !== mine) {
-      arrival?.connection?.dispose();
+      arrival?.connection?.dispose(false);
       return null;
     }
     journey = null;
@@ -537,6 +532,7 @@ export function networkScreen(
   /** Goes `way` from the entry; `silent` is what the player reads where no relay answers. */
   async function comeIn(way: WayIn, silent: string): Promise<void> {
     notice(copy.connecting);
+    learnRegions();
     const underWay = travel(way);
     sync();
     const arrival = await underWay;
@@ -547,40 +543,45 @@ export function networkScreen(
     }
     goOnWith(arrival.connection);
     greet();
-    if (room === null) await tellOfSeat();
+    if (room === null)
+      await offerSeat(
+        ({ region }) => formatMessage(copy.entry.gameElsewhere, { region: regionName(region.id) }),
+        messages().networkRoom.rejoin,
+      );
   }
-  /** The region whose relay holds the player's seat in a started game, which they get back on no other. Null while
-   *  another page of this browser plays it. */
-  async function seatRegion(): Promise<RelayRegion | null> {
-    const { account } = self();
-    for (const { relay, token } of startedGames()) {
-      const region = regionAt(relay);
-      if (region !== null && isOwnToken(relay, account, token) && !(await seatHeldElsewhere(token)))
-        return region;
+  /** A seat of the player in a started game, which they get back on its relay alone: in the region `on` where one is
+   *  named. Null as well for one that another page of this browser may play. */
+  async function ownSeat(on?: string): Promise<Seat | null> {
+    for (const game of startedGames(self().account)) {
+      const region = regionAt(game.relay);
+      if (region === null || (on !== undefined && region.id !== on)) continue;
+      if (await ownToken(game.token)) return { region, game };
     }
     return null;
   }
-  async function seatDoor(): Promise<Door | null> {
-    const region = await seatRegion();
-    return region === null ? null : { url: region.url, known: true, tries: SEAT_TRIES };
+  async function seatDoor(on?: string): Promise<Door | null> {
+    const seat = await ownSeat(on);
+    if (seat === null) return null;
+    goBy(seat.game);
+    return { url: seat.region.url, known: true, tries: SEAT_TRIES };
   }
-  /** Goes to the region of `seat` for the game the player has a seat in there. */
-  async function backToSeat(seat: RelayRegion): Promise<void> {
-    await moveTo(awayTo(seat));
-    if (disposed || room !== null) return;
-    if (here()?.id === seat.id) notice(messages().net.roomGoneWhileAway);
-    else await tellOfSeat();
-  }
-  /** Tells a player who is in the lobby of a game that waits for them in a region that did not let them in, with
-   *  the way back. */
-  async function tellOfSeat(): Promise<void> {
+  /** Tells a player in the lobby `text` of the game that waits for them, with the way `back` to it. */
+  async function offerSeat(text: (seat: Seat) => string, back: string, on?: string): Promise<void> {
     const mine = generation;
-    const seat = await seatRegion();
-    if (seat === null || gone(mine) || seat.id === here()?.id) return;
-    notice(
-      formatMessage(copy.entry.gameElsewhere, { region: regionName(seat.id) }),
-      button(messages().networkRoom.rejoin, () => void backToSeat(seat)),
-    );
+    const seat = await ownSeat(on);
+    if (seat !== null && !gone(mine)) notice(text(seat), wayBack(seat, back));
+  }
+  /** Says `why` the player's match keeps them out of another, with the way back to it, in the region `on`. */
+  const offerMatch = (why: string, on: string | undefined): Promise<void> =>
+    offerSeat(() => why, messages().networkRanked.entering.backToMatch, on);
+  function wayBack(seat: Seat, label: string): HTMLElement {
+    const go = async (): Promise<void> => {
+      if (busy) return;
+      goBy(seat.game);
+      const there = await moveTo(awayTo(seat.region), null, wayBack(seat, label));
+      if (there && room === null) notice(messages().net.roomGoneWhileAway);
+    };
+    return button(label, () => void go());
   }
 
   /** Whether the accounts server was asked for the official relays, with an answer or without. */
@@ -592,8 +593,7 @@ export function networkScreen(
   /** The region of the relay the player is on. */
   const here = (): RelayRegion | null => (connection === null ? null : regionAt(connection.url));
   function ownNames(): OwnNames {
-    const account = here() !== null && byAccount ? player.name : null;
-    return { nick: connection?.client.nick ?? '', account };
+    return { nick: connection?.client.nick ?? '', account: byAccount ? player.name : null };
   }
   function regionLine(): string {
     const region = here();
@@ -898,6 +898,8 @@ export function networkScreen(
         // A refusal the hall's password field shows stays there, beside what the player retypes.
         if (message.of === 'joinRoom' && hall.joinRefused(message.reason, refusal)) notice('');
         else notice(refusal);
+        // With the way back into that room, where the page that played there is gone.
+        if (message.reason.code === 'accountInRoom') void offerMatch(refusal, here()?.id);
         break;
       }
       case 'error':
@@ -970,6 +972,7 @@ export function networkScreen(
     const { address, nick, flag, rememberServer } = entry.form;
     const server = entry.form.server();
     const url = server === null ? null : relayAddress(server);
+    const region = url === null ? null : regionAt(url);
     if (server !== null && url === null) {
       address.focus();
       notice(copy.invalidServer);
@@ -986,14 +989,16 @@ export function networkScreen(
     rememberFlag(flag.value());
     if (!byAccount) rememberNick(typed);
     if (url === null) void comeIn(wayIntoLobby(regions, seatDoor), copy.entry.noRegion);
-    else if (byAccount) void comeIn(wayTo({ url, known: false }), messages().account.errors.unreachable);
-    else comeByNick(url);
+    else if (region !== null) {
+      const door = seatDoor(region.id).then((seat) => seat ?? { url, known: false });
+      void comeIn(wayTo(door), silentText(region));
+    } else comeByNick(url);
   }
   /** Onto a server of one's own, which the page asks until the player gives it up. */
   function comeByNick(url: string): void {
     notice(copy.connecting);
     try {
-      listenTo(services.connect(url, self()));
+      listenTo(services.connectByNick(url, self().nick));
     } catch (error) {
       dropConnection('');
       failure(error);
@@ -1007,14 +1012,10 @@ export function networkScreen(
       : { nick: entry.form.nick.value.trim(), account: null };
   /** The player as the official relay at `url` is to know them. */
   async function introduce(url: string): Promise<Introduction> {
-    if (!byAccount) {
-      await keepOffPlayedSeat(url, null);
-      return { ok: true, comer: self() };
-    }
+    if (!byAccount) return { ok: true, comer: self() };
     const asked = await services.entryTicket(url);
     if (!asked.ok) return asked;
     const { nick, account, ticket } = asked;
-    await keepOffPlayedSeat(url, account);
     return { ok: true, comer: { nick, account, ticket } };
   }
   /** Listens to `next` as the screen's connection from now on. */
@@ -1153,6 +1154,12 @@ export function networkScreen(
 interface Away {
   readonly region: RelayRegion;
   readonly introduction: Promise<Introduction>;
+}
+
+/** The player's seat in a started game, whose token is this page's by now. */
+interface Seat {
+  readonly region: RelayRegion;
+  readonly game: StartedGame;
 }
 
 /** How often the link to the relay that holds the player's seat may fail before they are let in elsewhere: a seat is

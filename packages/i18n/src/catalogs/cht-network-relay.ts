@@ -15,6 +15,7 @@ export const chtNetworkRelay = {
   openFailed: '無法開啟世界',
   restoreFailed: '無法還原世界',
   reconnectOtherRoom: '這名玩家已在另一個房間中',
+  playedElsewhere: '這個遊戲已在另一個分頁中開啟。',
   retry: '重試',
   leaveGame: '離開遊戲',
   seatKept: '{reason}。房間會保留你的席位。重試即可回到遊戲，或離開遊戲以交出席位。',

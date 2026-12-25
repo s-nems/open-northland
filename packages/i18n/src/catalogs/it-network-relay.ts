@@ -16,6 +16,7 @@ export const itNetworkRelay = {
   openFailed: 'Impossibile aprire il mondo',
   restoreFailed: 'Impossibile ripristinare il mondo',
   reconnectOtherRoom: "questo giocatore è già in un'altra stanza",
+  playedElsewhere: "Questa partita è già aperta in un'altra scheda.",
   retry: 'Riprova',
   leaveGame: 'Lascia la partita',
   seatKept:

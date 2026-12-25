@@ -244,6 +244,7 @@ export function openScreen(
   services: Partial<NetworkScreenServices>,
   address: string | null = 'ws://relay.test/',
 ): ReturnType<typeof networkScreen> {
+  const connect = services.connect ?? (() => fakeConnection().connection);
   const screen = networkScreen(
     vi.fn(),
     vi.fn(),
@@ -251,7 +252,8 @@ export function openScreen(
     { cue: vi.fn() } as unknown as Parameters<typeof networkScreen>[3],
     {
       account: signedIn,
-      connect: () => fakeConnection().connection,
+      connect,
+      connectByNick: (url, nick) => connect(url, { nick, account: null }) as NetworkConnection,
       assets: fakeAssets,
       startGame: vi.fn(),
       ping: async () => null,

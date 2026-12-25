@@ -15,7 +15,7 @@ import {
 import { compatibilityIssuesText } from './compatibility.js';
 import { reloadedIdentity } from './identity.js';
 import { keptView } from './kept-view.js';
-import { mountHaltNotice } from './menu-notice.js';
+import { mountHaltNotice, mountReturnToMenuNotice } from './menu-notice.js';
 import { renderNetworkGame } from './network-game.js';
 import { endsThisMatch } from './ranked-match.js';
 import { showRankedResult } from './ranked-result.js';
@@ -24,11 +24,18 @@ import { roomEndText, roomExitObserver } from './room-exit.js';
 import { closeKeepsSeat, keptSeat } from './seat-surrender.js';
 
 /** A document reload recreates the connection while the runtime still restores the relay snapshot. */
-export function renderNetworkReload(canvas: HTMLCanvasElement, params: URLSearchParams): void {
+export async function renderNetworkReload(canvas: HTMLCanvasElement, params: URLSearchParams): Promise<void> {
   const url = params.get('relay');
   const roomId = params.get('room');
   if (url === null || roomId === null) throw new Error('Missing multiplayer reconnect address');
-  const connection = new NetworkConnection(url, reloadedIdentity(url, params.get('nick')));
+  const identity = await reloadedIdentity(url, params.get('nick'));
+  if (identity === null) {
+    dismissBootProgress();
+    releaseDocument();
+    mountReturnToMenuNotice(messages().networkRelay.openFailed, messages().networkRelay.playedElsewhere);
+    return;
+  }
+  const connection = new NetworkConnection(url, identity);
   let closed = false;
   let opening = false;
   let handedOff = false;

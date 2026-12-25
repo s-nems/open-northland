@@ -17,6 +17,7 @@ export const plNetworkRelay = {
   openFailed: 'Nie udało się otworzyć świata',
   restoreFailed: 'Nie udało się odtworzyć świata',
   reconnectOtherRoom: 'ten gracz jest już w innym pokoju',
+  playedElsewhere: 'Ta gra jest już otwarta w innej karcie.',
   retry: 'Spróbuj ponownie',
   leaveGame: 'Opuść grę',
   seatKept:

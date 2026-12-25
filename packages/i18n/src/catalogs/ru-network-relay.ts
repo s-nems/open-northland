@@ -16,6 +16,7 @@ export const ruNetworkRelay = {
   openFailed: 'Не удалось открыть мир',
   restoreFailed: 'Не удалось восстановить мир',
   reconnectOtherRoom: 'этот игрок уже находится в другой комнате',
+  playedElsewhere: 'Эта игра уже открыта в другой вкладке.',
   retry: 'Попробовать снова',
   leaveGame: 'Покинуть игру',
   seatKept:

@@ -16,6 +16,7 @@ export const deNetworkRelay = {
   openFailed: 'Welt konnte nicht geöffnet werden',
   restoreFailed: 'Welt konnte nicht wiederhergestellt werden',
   reconnectOtherRoom: 'dieser Spieler ist bereits in einem anderen Raum',
+  playedElsewhere: 'Dieses Spiel ist bereits in einem anderen Tab geöffnet.',
   retry: 'Erneut versuchen',
   leaveGame: 'Spiel verlassen',
   seatKept:

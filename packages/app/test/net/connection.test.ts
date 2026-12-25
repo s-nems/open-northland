@@ -10,9 +10,7 @@ import type {
 import type { SessionPort } from '@open-northland/world/session/worker/port';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { NetworkConnection } from '../../src/net/connection.js';
-import { seatHeldElsewhere } from '../../src/net/seat-hold.js';
 import { startedGames } from '../../src/net/started-game.js';
-import { browserLocks } from '../support/page-locks.js';
 
 const ROOM: RoomView = {
   id: 'r',
@@ -98,7 +96,7 @@ function fakeWorker() {
 function connect(worker = fakeWorker()) {
   const connection = new NetworkConnection(
     'ws://example.test',
-    { token: 'token-0123456789abcdef', nick: 'Ania' },
+    { token: 'token-0123456789abcdef', nick: 'Ania', account: 'ania' },
     () => worker.port,
   );
   return { connection, worker };
@@ -112,7 +110,12 @@ afterEach(() => {
 });
 
 describe('the relay of a started game', () => {
-  const GAME = { relay: 'ws://example.test', token: 'token-0123456789abcdef' };
+  const GAME = expect.objectContaining({
+    relay: 'ws://example.test',
+    account: 'ania',
+    token: 'token-0123456789abcdef',
+  });
+  const kept = () => startedGames('ania');
   const running: RoomView = { ...ROOM, state: 'running' };
   const says = (worker: ReturnType<typeof fakeWorker>, message: ServerMessage) =>
     worker.send({ kind: 'message', message });
@@ -125,11 +128,11 @@ describe('the relay of a started game', () => {
   }
 
   beforeEach(() => {
-    const kept = new Map<string, string>();
+    const stored = new Map<string, string>();
     const localStorage = {
-      getItem: (key: string) => kept.get(key) ?? null,
-      setItem: (key: string, value: string) => kept.set(key, value),
-      removeItem: (key: string) => kept.delete(key),
+      getItem: (key: string) => stored.get(key) ?? null,
+      setItem: (key: string, value: string) => stored.set(key, value),
+      removeItem: (key: string) => stored.delete(key),
     };
     vi.stubGlobal('window', { localStorage });
   });
@@ -138,29 +141,29 @@ describe('the relay of a started game', () => {
   it('is kept once the game starts, for a page that ends without leaving it', () => {
     const { connection, worker } = welcomed();
     says(worker, { kind: 'room', room: ROOM });
-    expect(startedGames()).toEqual([]);
+    expect(kept()).toEqual([]);
     says(worker, { kind: 'room', room: running });
-    expect(startedGames()).toEqual([GAME]);
+    expect(kept()).toEqual([GAME]);
     connection.dispose(false);
-    expect(startedGames()).toEqual([GAME]);
+    expect(kept()).toEqual([GAME]);
     // A way there given up before the relay said anything changes nothing.
     connect().connection.dispose();
-    expect(startedGames()).toEqual([GAME]);
+    expect(kept()).toEqual([GAME]);
   });
 
   it('is forgotten when the player leaves, and when the relay holds no seat any more', () => {
     const left = welcomed();
     says(left.worker, { kind: 'room', room: running });
     left.connection.dispose();
-    expect(startedGames()).toEqual([]);
+    expect(kept()).toEqual([]);
     const ended = welcomed();
     says(ended.worker, { kind: 'room', room: running });
     says(ended.worker, { kind: 'left' });
-    expect(startedGames()).toEqual([]);
+    expect(kept()).toEqual([]);
     const crashed = welcomed();
     says(crashed.worker, { kind: 'room', room: running });
     says(welcomed().worker, { kind: 'rooms', rooms: [] });
-    expect(startedGames()).toEqual([]);
+    expect(kept()).toEqual([]);
   });
 
   it('is not kept for a decided match, whose room stays for the chat alone', () => {
@@ -168,52 +171,13 @@ describe('the relay of a started game', () => {
     says(worker, { kind: 'room', room: running });
     const ranked = { phase: 'decided', players: [] };
     says(worker, { kind: 'room', room: { ...running, ranked } as unknown as RoomView });
-    expect(startedGames()).toEqual([]);
+    expect(kept()).toEqual([]);
   });
 
   it("is not kept on a server of one's own, which is gone to by its address", () => {
     const { worker } = welcomed(null);
     says(worker, { kind: 'room', room: running });
-    expect(startedGames()).toEqual([]);
-  });
-
-  it('stays with the page that took the game over, whatever the one before does', () => {
-    const [before, after] = [welcomed(), welcomed()];
-    says(before.worker, { kind: 'room', room: running });
-    says(after.worker, { kind: 'room', room: running });
-    before.worker.send({ kind: 'link', state: 'closed', reason: 'replaced' });
-    before.connection.dispose();
-    expect(startedGames()).toEqual([GAME]);
-    after.connection.dispose();
-    expect(startedGames()).toEqual([]);
-  });
-
-  it('is held against other pages for as long as this one plays it', async () => {
-    const browser = browserLocks();
-    const [one, other] = [browser.page(), browser.page()];
-    const asPage = ({ locks }: typeof one) => vi.stubGlobal('navigator', { locks });
-    const elsewhere = () => seatHeldElsewhere(GAME.token);
-    asPage(one);
-    const first = welcomed();
-    says(first.worker, { kind: 'room', room: ROOM });
-    expect(browser.held()).toHaveLength(0);
-    says(first.worker, { kind: 'room', room: running });
-    // It does not stand in its own way.
-    expect(await elsewhere()).toBe(false);
-    first.connection.dispose(false);
-    await turn();
-    expect(browser.held()).toHaveLength(0);
-
-    says(welcomed().worker, { kind: 'room', room: running });
-    expect(browser.held()).toHaveLength(1);
-    one.close();
-    asPage(other);
-    const next = welcomed();
-    says(next.worker, { kind: 'room', room: running });
-    expect(browser.held()).toHaveLength(1);
-    next.worker.send({ kind: 'link', state: 'closed', reason: 'replaced' });
-    await turn();
-    expect(browser.held()).toHaveLength(0);
+    expect(kept()).toEqual([]);
   });
 });
 

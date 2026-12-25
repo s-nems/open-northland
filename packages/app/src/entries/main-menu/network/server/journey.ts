@@ -46,7 +46,7 @@ export interface Traveller {
   /** The player as a relay may still know this browser. */
   readonly self: () => Comer;
   readonly introduce: (url: string) => Promise<Introduction>;
-  readonly connect: (url: string, comer: Comer) => NetworkConnection;
+  readonly connect: (url: string, comer: Comer) => Promise<NetworkConnection> | NetworkConnection;
 }
 
 /** A player who got nowhere. */
@@ -100,15 +100,14 @@ export function setOut(way: WayIn, { byAccount, self, introduce, connect }: Trav
   let givenUp = false;
   let turnBack: () => void = () => undefined;
 
-  function meet(door: Door, comer: Comer): Promise<Met> {
+  async function meet(door: Door, comer: Comer): Promise<Met> {
+    let connection: NetworkConnection;
+    try {
+      connection = await connect(door.url, comer);
+    } catch (error) {
+      return { connection: null, why: { broken: failed(error) } };
+    }
     return new Promise((resolve) => {
-      let connection: NetworkConnection;
-      try {
-        connection = connect(door.url, comer);
-      } catch (error) {
-        resolve({ connection: null, why: { broken: failed(error) } });
-        return;
-      }
       const heard = new Set<ServerMessage['kind']>();
       const since = performance.now();
       let drops = 0;
@@ -145,6 +144,7 @@ export function setOut(way: WayIn, { byAccount, self, introduce, connect }: Trav
         // Not sooner: a slow line may take long to bring the page's own network worker.
         else if (event.state === 'ok') limit ??= setTimeout(() => fail(null), ARRIVAL_LIMIT_MS);
       });
+      if (givenUp) turnBack();
     });
   }
 

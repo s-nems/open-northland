@@ -23,8 +23,8 @@ export interface WayIn {
 }
 
 /** The way through one door alone. */
-export function wayTo(door: Door): WayIn {
-  let left: Door | null = door;
+export function wayTo(door: Door | Promise<Door>): WayIn {
+  let left: Door | Promise<Door> | null = door;
   return {
     async next() {
       const now = left;

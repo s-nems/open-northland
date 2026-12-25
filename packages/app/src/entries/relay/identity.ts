@@ -2,11 +2,14 @@ import { patchStoredSettings, readStoredSettings } from '@open-northland/client-
 import { messages } from '@open-northland/i18n';
 import { newToken } from '@open-northland/net-client';
 import { type PlayerFlag, parseFlag, withFlag } from '@open-northland/net-protocol';
-import { seatHeldElsewhere } from '../../net/seat-hold.js';
+import { ownToken } from '../../net/own-token.js';
+import type { StartedGame } from '../../net/started-game.js';
 
 const tokens = new Map<string, string>();
 /** The stored `netFlag` of a player who chose to show no flag. */
 const NO_FLAG = 'none';
+/** How long a reloaded page waits for the one before it to let its token go. A design value. */
+const RELOAD_PATIENCE_MS = 1000;
 
 export interface RelayIdentity {
   readonly token: string;
@@ -37,44 +40,55 @@ export function rememberNick(nick: string): void {
   patchStoredSettings({ netNick: nick });
 }
 
-/** A reconnect secret belongs to one relay endpoint and to the account the player comes as, null by a nick
- *  alone; the display name and flag are shared across relays, and a player who never chose a name shows up
+/** Whom this page goes to an official relay as: `account`, null by a nick alone. */
+export interface PageIdentity extends RelayIdentity {
+  readonly account: string | null;
+}
+
+/** The player on a server of their own. The reconnect secret belongs to that server and is the same on every page of
+ *  the browser; the display name and flag are shared across relays, and a player who never chose a name shows up
  *  under the catalog's default. */
-export function relayIdentity(
+export function relayIdentity(relayUrl: string, requestedNick: string | null): RelayIdentity {
+  return { token: storedToken(tokenKey(relayUrl)), ...shownAs(requestedNick) };
+}
+
+/** The player on an official relay, by a token that is this page's alone and stays with it through a reload. A page
+ *  of another account gets another token, and so does a copied tab, which finds the one it was copied from
+ *  alive. */
+export async function pageIdentity(
   relayUrl: string,
   requestedNick: string | null,
-  account: string | null = null,
-): RelayIdentity {
-  const token = storedToken(tokenKey(relayUrl, account));
-  keepTabAccount(relayUrl, account);
-  const nick = requestedNick?.trim() || readStoredSettings().netNick || messages().net.defaultNick;
-  return { token, nick, ...withFlag(storedFlag() ?? undefined) };
+  account: string | null,
+): Promise<PageIdentity> {
+  const before = tabSelf(relayUrl);
+  let token = before?.account === account ? before.token : newToken();
+  if (!(await ownToken(token, RELOAD_PATIENCE_MS))) {
+    token = newToken();
+    await ownToken(token);
+  }
+  goBy({ relay: relayUrl, account, token });
+  return { token, account, ...shownAs(requestedNick) };
 }
 
-/** Whether `token` is what this tab goes to the relay with as `account`, null by a nick alone. */
-export function isOwnToken(relayUrl: string, account: string | null, token: string): boolean {
-  return knownToken(tokenKey(relayUrl, account)) === token;
-}
-
-/** Gives this tab a token of its own for the relay while another page of the browser plays a game there on the one
- *  they share: a connection on the same token would take that game over. */
-export async function keepOffPlayedSeat(relayUrl: string, account: string | null): Promise<void> {
-  const key = tokenKey(relayUrl, account);
-  const shared = knownToken(key);
-  if (shared === undefined || !(await seatHeldElsewhere(shared))) return;
-  const token = newToken();
-  tokens.set(key, token);
+/** Has this page go to the relay of `game` for the seat it holds there, whose token the page has made its own. */
+export function goBy({ relay, account, token }: StartedGame): void {
   try {
-    window.sessionStorage.setItem(key, token);
+    window.sessionStorage.setItem(selfKey(relay), JSON.stringify({ account, token }));
   } catch {
-    // The document keeps it, and a reload comes as one more player.
+    // Without storage each connection comes as one more player.
   }
 }
 
-/** Whom this tab last went to the relay as, for the game it reloads: somebody else may have signed in on this
- *  machine since. */
-export function reloadedIdentity(relayUrl: string, requestedNick: string | null): RelayIdentity {
-  return relayIdentity(relayUrl, requestedNick, tabAccount(relayUrl));
+/** Whom this tab was on the relay before its reload: somebody else may have signed in on this machine since. Null
+ *  while another page has gone on as the same player, as the one a copied tab was copied from. */
+export async function reloadedIdentity(
+  relayUrl: string,
+  requestedNick: string | null,
+): Promise<RelayIdentity | PageIdentity | null> {
+  const self = tabSelf(relayUrl);
+  if (self === null) return relayIdentity(relayUrl, requestedNick);
+  if (!(await ownToken(self.token, RELOAD_PATIENCE_MS))) return null;
+  return { ...self, ...shownAs(requestedNick) };
 }
 
 /** The developer entry's identity: a nick the URL names gets a secret of its own, so two tabs of one
@@ -82,11 +96,12 @@ export function reloadedIdentity(relayUrl: string, requestedNick: string | null)
 export function devRelayIdentity(relayUrl: string, urlNick: string | null): RelayIdentity {
   const nick = urlNick?.trim() ?? '';
   if (nick.length === 0) return relayIdentity(relayUrl, null);
-  return {
-    token: storedToken(`${tokenKey(relayUrl)}#${nick}`),
-    nick,
-    ...withFlag(storedFlag() ?? undefined),
-  };
+  return { token: storedToken(`${tokenKey(relayUrl)}#${nick}`), ...shownAs(nick) };
+}
+
+function shownAs(requestedNick: string | null): Pick<RelayIdentity, 'nick' | 'flag'> {
+  const nick = requestedNick?.trim() || readStoredSettings().netNick || messages().net.defaultNick;
+  return { nick, ...withFlag(storedFlag() ?? undefined) };
 }
 
 function endpoint(relayUrl: string): string {
@@ -94,46 +109,31 @@ function endpoint(relayUrl: string): string {
   return `${url.origin}${url.pathname}`;
 }
 
-function tokenKey(relayUrl: string, account: string | null = null): string {
-  return `open-northland.relay-token:${endpoint(relayUrl)}${account === null ? '' : `@${account}`}`;
-}
+const tokenKey = (relayUrl: string): string => `open-northland.relay-token:${endpoint(relayUrl)}`;
+const selfKey = (relayUrl: string): string => `open-northland.relay-self:${endpoint(relayUrl)}`;
 
-const tabAccountKey = (relayUrl: string): string => `open-northland.relay-account:${endpoint(relayUrl)}`;
-
-function keepTabAccount(relayUrl: string, account: string | null): void {
+/** Whom this tab last went to the official relay as; null for any other relay. */
+function tabSelf(relayUrl: string): Pick<PageIdentity, 'account' | 'token'> | null {
   try {
-    if (account === null) window.sessionStorage.removeItem(tabAccountKey(relayUrl));
-    else window.sessionStorage.setItem(tabAccountKey(relayUrl), account);
-  } catch {
-    // Without storage a reload has no token to come back with either.
-  }
-}
-
-function tabAccount(relayUrl: string): string | null {
-  try {
-    return window.sessionStorage.getItem(tabAccountKey(relayUrl));
+    const kept: unknown = JSON.parse(window.sessionStorage.getItem(selfKey(relayUrl)) ?? 'null');
+    if (typeof kept !== 'object' || kept === null || !('token' in kept) || !('account' in kept)) return null;
+    const { token, account } = kept;
+    if (typeof token !== 'string' || (account !== null && typeof account !== 'string')) return null;
+    return { token, account };
   } catch {
     return null;
   }
 }
 
-/** The token this document goes by, else the tab's own, else the browser's. */
-function knownToken(key: string): string | undefined {
+function storedToken(key: string): string {
+  let token = tokens.get(key);
   try {
-    return (
-      tokens.get(key) ?? window.sessionStorage.getItem(key) ?? window.localStorage.getItem(key) ?? undefined
-    );
+    token ??= window.localStorage.getItem(key) ?? undefined;
   } catch {
     // Storage denial still permits reconnects within this document.
-    return tokens.get(key);
   }
-}
-
-function storedToken(key: string): string {
-  const known = knownToken(key);
-  const token = known ?? newToken();
+  token ??= newToken();
   tokens.set(key, token);
-  if (known !== undefined) return token;
   try {
     window.localStorage.setItem(key, token);
   } catch {

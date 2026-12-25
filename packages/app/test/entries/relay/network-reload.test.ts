@@ -82,7 +82,7 @@ vi.mock('../../../src/entries/relay/seat-surrender.js', async (importOriginal) =
   keptSeat: () => ({ retry: fake.retry, leave: fake.leave }),
 }));
 
-import { relayIdentity } from '../../../src/entries/relay/identity.js';
+import { goBy, pageIdentity } from '../../../src/entries/relay/identity.js';
 import { renderNetworkGame } from '../../../src/entries/relay/network-game.js';
 import { renderNetworkReload } from '../../../src/entries/relay/network-reload.js';
 import { showRankedResult } from '../../../src/entries/relay/ranked-result.js';
@@ -128,7 +128,7 @@ const relay = (message: ServerMessage) =>
 const params = () => new URLSearchParams({ relay: 'ws://relay.test/', room: ROOM_ID, network: '1' });
 
 it('names the differing client build instead of blaming the game files, and keeps the seat', async () => {
-  renderNetworkReload({} as HTMLCanvasElement, params());
+  await renderNetworkReload({} as HTMLCanvasElement, params());
   fake.room = STARTED_ROOM;
   relay({ kind: 'room', room: STARTED_ROOM });
   relay({ kind: 'start' } as ServerMessage);
@@ -139,23 +139,35 @@ it('names the differing client build instead of blaming the game files, and keep
   expect(buttons).toEqual([messages().networkRelay.retry, messages().networkRelay.leaveGame]);
 });
 
-it('comes back as the account the game was entered by', () => {
-  const { token } = relayIdentity('ws://relay.test/', 'Ania', 'account-a');
-  renderNetworkReload({} as HTMLCanvasElement, params());
-  expect(fake.identity?.token).toBe(token);
+it('comes back as the account the game was entered by', async () => {
+  const { token } = await pageIdentity('ws://relay.test/', 'Ania', 'account-a');
+  await renderNetworkReload({} as HTMLCanvasElement, params());
+  expect(fake.identity).toMatchObject({ token, account: 'account-a' });
 });
 
-it('keeps the seat when the reloaded tab cannot reach the relay any more', () => {
-  renderNetworkReload({} as HTMLCanvasElement, params());
+it('leaves the game to the tab this one was copied from', async () => {
+  goBy({ relay: 'ws://relay.test/', account: 'account-a', token: 'token-of-that-tab' });
+  const never = { request: async (_name: string, _options: unknown, run: (lock: null) => void) => run(null) };
+  vi.stubGlobal('navigator', { ...navigator, languages: navigator.languages, locks: never });
+  fake.identity = null;
+  await renderNetworkReload({} as HTMLCanvasElement, params());
+  vi.unstubAllGlobals();
+  expect(fake.identity).toBeNull();
+  expect(document.body.textContent).toContain(messages().networkRelay.playedElsewhere);
+  expect(buttonLabels()).toEqual([messages().hud.returnToMenu]);
+});
+
+it('keeps the seat when the reloaded tab cannot reach the relay any more', async () => {
+  await renderNetworkReload({} as HTMLCanvasElement, params());
   fake.listener?.({ kind: 'link', state: 'closed', reason: 'malformed', atMs: 0 } satisfies ConnectionEvent);
   expect(fake.dispose).toHaveBeenCalledExactlyOnceWith(false);
 });
 
-it('says that leaving a ranked match loses it', () => {
+it('says that leaving a ranked match loses it', async () => {
   const { seatKept, seatKeptRanked } = messages().networkRelay;
-  const halted = (ranked: object) => {
+  const halted = async (ranked: object) => {
     document.body.replaceChildren();
-    renderNetworkReload({} as HTMLCanvasElement, params());
+    await renderNetworkReload({} as HTMLCanvasElement, params());
     fake.room = { ...STARTED_ROOM, ...ranked };
     fake.listener?.({
       kind: 'link',
@@ -166,14 +178,14 @@ it('says that leaving a ranked match loses it', () => {
     return document.body.textContent;
   };
   const said = (text: string) => text.replace('{reason}', '');
-  expect(halted({ ranked: {} })).toContain(said(seatKeptRanked));
-  expect(halted({})).toContain(said(seatKept));
+  expect(await halted({ ranked: {} })).toContain(said(seatKeptRanked));
+  expect(await halted({})).toContain(said(seatKept));
 });
 
 const buttonLabels = () => [...document.body.querySelectorAll('button')].map((button) => button.textContent);
 
-it('offers no seat back and forgets the kept groups when a refused rejoin lost the room', () => {
-  renderNetworkReload({} as HTMLCanvasElement, params());
+it('offers no seat back and forgets the kept groups when a refused rejoin lost the room', async () => {
+  await renderNetworkReload({} as HTMLCanvasElement, params());
   fake.listener?.({ kind: 'failure', what: 'room', error: new Error('refused') } satisfies ConnectionEvent);
   // The connection's synthetic `left` after the failure finds the reload already closed.
   relay({ kind: 'left' });
@@ -194,7 +206,7 @@ const MAP_TEXT = 'H4sIAAAAAAAAA0tLTQEAQ1ZMCwMAAAA=';
 
 it('asks the relay for the map this browser lost and returns to the game with it', async () => {
   fake.mapLost = true;
-  renderNetworkReload({} as HTMLCanvasElement, params());
+  await renderNetworkReload({} as HTMLCanvasElement, params());
   fake.room = MATCHING_ROOM;
   relay({ kind: 'room', room: MATCHING_ROOM });
   relay({ kind: 'start' } as ServerMessage);
@@ -206,7 +218,7 @@ it('asks the relay for the map this browser lost and returns to the game with it
 
 it('names the refusal and keeps the seat when the relay cannot serve the map', async () => {
   fake.mapLost = true;
-  renderNetworkReload({} as HTMLCanvasElement, params());
+  await renderNetworkReload({} as HTMLCanvasElement, params());
   fake.room = MATCHING_ROOM;
   relay({ kind: 'room', room: MATCHING_ROOM });
   relay({ kind: 'start' } as ServerMessage);
@@ -221,7 +233,7 @@ it('names the refusal and keeps the seat when the relay cannot serve the map', a
 
 it('asks for the map again on the socket that replaced the one the request went out on', async () => {
   fake.mapLost = true;
-  renderNetworkReload({} as HTMLCanvasElement, params());
+  await renderNetworkReload({} as HTMLCanvasElement, params());
   fake.room = MATCHING_ROOM;
   relay({ kind: 'room', room: MATCHING_ROOM });
   relay({ kind: 'start' } as ServerMessage);
@@ -238,7 +250,7 @@ it('asks for the map again on the socket that replaced the one the request went 
 
 it('says the room handed the seat over when this tab loaded too long, though the room goes on', async () => {
   fake.mapLost = true;
-  renderNetworkReload({} as HTMLCanvasElement, params());
+  await renderNetworkReload({} as HTMLCanvasElement, params());
   fake.room = MATCHING_ROOM;
   relay({ kind: 'room', room: MATCHING_ROOM });
   relay({ kind: 'start' } as ServerMessage);
@@ -257,8 +269,8 @@ it('says the room handed the seat over when this tab loaded too long, though the
   expect(buttonLabels()).toEqual([messages().hud.returnToMenu]);
 });
 
-it('shows the result of a ranked match decided while the page was away, over the same link', () => {
-  renderNetworkReload({} as HTMLCanvasElement, params());
+it('shows the result of a ranked match decided while the page was away, over the same link', async () => {
+  await renderNetworkReload({} as HTMLCanvasElement, params());
   const told = { kind: 'rankedDecided', winner: 'Bartek', reason: 'absent', matchId: 'm1' } as const;
   fake.ranked = { decided: { matchId: 'm1' } };
   // The room the page comes back to plays something else: that match is an earlier one.

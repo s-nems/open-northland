@@ -17,6 +17,7 @@ export const enNetworkRelay = {
   openFailed: 'Could not open the world',
   restoreFailed: 'Could not restore the world',
   reconnectOtherRoom: 'this player is already in another room',
+  playedElsewhere: 'This game is already open in another tab.',
   retry: 'Try again',
   leaveGame: 'Leave the game',
   seatKept:

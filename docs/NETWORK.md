@@ -44,9 +44,12 @@ language. Only `malformed` carries text, the parser's `detail`, a developer diag
 
 The first message on a connection is `hello { protocol, token, nick, flag?, ticket? }`. The `token` is a secret the client
 generated and stored: the identity, never shown to other clients. Browser clients keep one token per
-normalized relay origin and path, so another relay cannot impersonate them, and per account they come as, so that a relay
-which remembers one never takes the player for it after another signed in. The `ticket` proves an account where the
-relay [asks for one](#official-relays-and-accounts). The `nick` is display only,
+normalized relay origin and path, so another relay cannot impersonate them. On an [official relay](#official-relays-and-accounts)
+the token belongs to one page and to the account it comes as, so two pages of a browser are two connections and a relay which
+remembers a token never takes the player for somebody who was signed in before. It stays with the page through a reload, and
+the page holds it by a Web Lock, so a copied tab takes another. Only the token of a seat in a started game passes on: the browser
+keeps it with the relay's address, and a page goes there by it once the page that played is gone. The `ticket` proves an account where the
+relay asks for one. The `nick` is display only,
 and so is `flag`: two capital letters naming the flag the player shows beside the nick, left out for none.
 The relay checks only that shape and leaves out a `hello` flag of another, so `hello` still parses for any
 version; a client draws the codes its flag set has and nothing for others. A member keeps the flag it joined its room with, as it keeps its nick. The online players of `presence`,

@@ -44,7 +44,7 @@ export async function renderRelayGame(canvas: HTMLCanvasElement, params: URLSear
   }
   if (params.has('network')) {
     const { renderNetworkReload } = await import('./relay/network-reload.js');
-    renderNetworkReload(canvas, params);
+    await renderNetworkReload(canvas, params);
     return;
   }
   const scope = new AbortController();

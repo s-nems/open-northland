@@ -1,13 +1,11 @@
-import { afterEach, expect, it, vi } from 'vitest';
-import {
-  isOwnToken,
-  keepOffPlayedSeat,
-  relayIdentity,
-  reloadedIdentity,
-  rememberNick,
-} from '../../../src/entries/relay/identity.js';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { relayIdentity, rememberNick } from '../../../src/entries/relay/identity.js';
+import { browserLocks } from '../../support/page-locks.js';
 
-afterEach(() => vi.unstubAllGlobals());
+afterEach(() => {
+  vi.unstubAllGlobals();
+  vi.restoreAllMocks();
+});
 
 /** A storage over `kept`, as far as identities use one. */
 const storageOf = (kept: Map<string, string>) => ({
@@ -34,50 +32,91 @@ it('keeps one reconnect token per normalized relay endpoint and the nick across 
   expect(relayIdentity('wss://other.example/relay', null).nick).toBe('Bartek');
 });
 
-it('gives each account of the browser a token of its own, and a game its own back after a reload', () => {
-  const [url, machine] = ['wss://accounts.example/', new Map<string, string>()];
-  const tab = () => ({ localStorage: storageOf(machine), sessionStorage: storageOf(new Map()) });
-  const [one, other] = [tab(), tab()];
-  vi.stubGlobal('window', one);
-  const ania = relayIdentity(url, 'Ania', 'account-a').token;
-  expect(reloadedIdentity(url, null).token).toBe(ania);
-  // Bartek signs in on the same machine, in another tab.
-  vi.stubGlobal('window', other);
-  const bartek = relayIdentity(url, 'Bartek', 'account-b').token;
-  const nameless = relayIdentity('wss://own.example/', 'Celina').token;
-  expect(new Set([ania, bartek, nameless, relayIdentity(url, 'Dorota').token]).size).toBe(4);
-  expect(relayIdentity(url, 'Ania', 'account-a').token).toBe(ania);
-  expect([isOwnToken(url, 'account-a', ania), isOwnToken(url, 'account-b', ania)]).toEqual([true, false]);
-  vi.stubGlobal('window', one);
-  expect(reloadedIdentity(url, null).token).toBe(ania);
-  expect(reloadedIdentity('wss://own.example/', null).token).toBe(nameless);
-});
+describe('on an official relay', () => {
+  const URL = 'wss://official.example/';
 
-it('goes by a token of its own in a tab beside the one that plays on the shared one, a reload included', async () => {
-  const [url, machine] = ['wss://seats.example/', new Map<string, string>()];
-  const tab = { localStorage: storageOf(machine), sessionStorage: storageOf(new Map()) };
-  vi.stubGlobal('window', tab);
-  const shared = relayIdentity(url, 'Ania', 'account-a').token;
-  const playing = new Set<string>();
-  vi.stubGlobal('navigator', {
-    languages: ['en'],
-    locks: { query: async () => ({ held: [...playing].map((name) => ({ name })) }) },
+  /** One browser, whose pages each have a document, a tab and an end of its locks of their own. */
+  function browser() {
+    const localStorage = storageOf(new Map());
+    const locks = browserLocks();
+    /** A page in the tab that keeps `tab`, on the screen from now on. */
+    return async function open(tab = new Map<string, string>()) {
+      const end = locks();
+      vi.stubGlobal('window', { localStorage, sessionStorage: storageOf(tab) });
+      vi.stubGlobal('navigator', { languages: ['en'], locks: end.locks });
+      vi.resetModules();
+      const identity = await import('../../../src/entries/relay/identity.js');
+      const { ownToken } = await import('../../../src/net/own-token.js');
+      return {
+        ...identity,
+        ownToken,
+        tab,
+        close: end.close,
+        token: async (account: string | null) => (await identity.pageIdentity(URL, 'Ania', account)).token,
+      };
+    };
+  }
+
+  it('goes by a token of its own on each page, the same after a reload', async () => {
+    const open = browser();
+    const one = await open();
+    const token = await one.token('account-a');
+    expect(await one.token('account-a')).toBe(token);
+    const beside = await open();
+    expect(await beside.token('account-a')).not.toBe(token);
+    // Unloading, it lets go a moment after the page that follows it asks.
+    setTimeout(one.close, 20);
+    const reloaded = await open(one.tab);
+    expect(await reloaded.reloadedIdentity(URL, 'Ania')).toEqual({
+      token,
+      nick: 'Ania',
+      account: 'account-a',
+    });
+    expect(await reloaded.token('account-a')).toBe(token);
   });
-  await keepOffPlayedSeat(url, 'account-a');
-  expect(relayIdentity(url, 'Ania', 'account-a').token).toBe(shared);
-  playing.add(`open-northland.seat:${shared}`);
-  await keepOffPlayedSeat(url, 'account-a');
-  const apart = relayIdentity(url, 'Ania', 'account-a').token;
-  expect(apart).not.toBe(shared);
-  expect(isOwnToken(url, 'account-a', shared)).toBe(false);
-  await keepOffPlayedSeat(url, 'account-a');
-  expect(relayIdentity(url, 'Ania', 'account-a').token).toBe(apart);
-  // The document's memory is gone, the tab's own storage is not.
-  vi.resetModules();
-  const reloaded = await import('../../../src/entries/relay/identity.js');
-  expect(reloaded.reloadedIdentity(url, null).token).toBe(apart);
-  vi.stubGlobal('window', { ...tab, sessionStorage: storageOf(new Map()) });
-  vi.resetModules();
-  const another = await import('../../../src/entries/relay/identity.js');
-  expect(another.relayIdentity(url, 'Ania', 'account-a').token).toBe(shared);
+
+  it('gets a token of its own on a copied tab, which takes no game over by its reload', async () => {
+    const realTimeout = AbortSignal.timeout.bind(AbortSignal);
+    vi.spyOn(AbortSignal, 'timeout').mockImplementation(() => realTimeout(10));
+    const open = browser();
+    const one = await open();
+    const token = await one.token('account-a');
+    const copied = await open(new Map(one.tab));
+    expect(await copied.reloadedIdentity(URL, 'Ania')).toBeNull();
+    const other = await copied.token('account-a');
+    expect(other).not.toBe(token);
+    expect((await copied.reloadedIdentity(URL, 'Ania'))?.token).toBe(other);
+  });
+
+  it('gets another token for another account, and none of them on a relay that is not official', async () => {
+    const page = await browser()();
+    const ania = await page.token('account-a');
+    const bartek = await page.token('account-b');
+    const nameless = await page.token(null);
+    const own = page.relayIdentity(URL, 'Ania');
+    expect(new Set([ania, bartek, nameless, own.token]).size).toBe(4);
+    expect(await page.reloadedIdentity('wss://home.example/', 'Ania')).toEqual(
+      page.relayIdentity('wss://home.example/', 'Ania'),
+    );
+  });
+
+  it('goes for a seat by the token of the page that is gone, and never by that of one alive', async () => {
+    const open = browser();
+    const playing = await open();
+    const token = await playing.token('account-a');
+    const beside = await open();
+    await beside.token('account-a');
+    expect(await beside.ownToken(token)).toBe(false);
+    playing.close();
+    expect(await beside.ownToken(token)).toBe(true);
+    beside.goBy({ relay: URL, account: 'account-a', token });
+    expect(await beside.token('account-a')).toBe(token);
+  });
+
+  it('tells no pages apart where the browser has no locks', async () => {
+    const page = await browser()();
+    vi.stubGlobal('navigator', { languages: ['en'] });
+    const token = await page.token('account-a');
+    expect(await page.token('account-a')).toBe(token);
+  });
 });

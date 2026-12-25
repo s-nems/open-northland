@@ -1,55 +1,52 @@
-interface Waiting {
+interface Asked {
   readonly name: string;
-  readonly start: () => void;
+  readonly page: symbol;
+  readonly grant: () => void;
 }
 
-/** The locks of one browser, for the pages a test plays: each page asks through an end of its own, and what it holds
- *  is free once `close` ends it, as a tab that is closed or crashes. */
+/** The locks of one browser, for the pages a test plays. A page asks through an end of its own and holds what it got
+ *  until `close` ends it, as a tab that is closed or crashes. */
 export function browserLocks() {
   const held = new Map<string, symbol>();
-  let waiting: (Waiting & { readonly page: symbol })[] = [];
+  let waiting: Asked[] = [];
+  const forget = (gone: (one: Asked) => boolean): void => {
+    waiting = waiting.filter((one) => !gone(one));
+  };
   const next = (): void => {
     const one = waiting.find(({ name }) => !held.has(name));
     if (one === undefined) return;
-    waiting = waiting.filter((other) => other !== one);
+    forget((other) => other === one);
     held.set(one.name, one.page);
-    one.start();
+    one.grant();
     next();
   };
-  const free = (name: string, page: symbol): void => {
-    if (held.get(name) !== page) return;
-    held.delete(name);
-    next();
-  };
-  function page() {
+  return function page() {
     const self = Symbol('page');
-    const locks = {
-      request: (name: string, { signal }: { signal?: AbortSignal }, run: () => Promise<void>) =>
-        new Promise<void>((resolve, reject) => {
-          const start = (): void => {
-            void run().then(() => {
-              free(name, self);
-              resolve();
-            });
-          };
-          const one = { name, page: self, start };
-          signal?.addEventListener('abort', () => {
-            if (!waiting.includes(one)) return;
-            waiting = waiting.filter((other) => other !== one);
-            reject(new Error('aborted'));
-          });
-          waiting.push(one);
-          next();
-        }),
-      query: async () => ({ held: [...held.keys()].map((name) => ({ name })), pending: [] }),
-    };
+    const request = (
+      name: string,
+      { signal, ifAvailable = false }: LockOptions,
+      run: (lock: { readonly name: string } | null) => unknown,
+    ): Promise<never> =>
+      new Promise((_resolve, reject) => {
+        if (ifAvailable && held.has(name)) {
+          run(null);
+          return;
+        }
+        const one: Asked = { name, page: self, grant: () => void run({ name }) };
+        signal?.addEventListener('abort', () => {
+          if (waiting.includes(one)) reject(signal.reason);
+          forget((other) => other === one);
+        });
+        waiting.push(one);
+        next();
+      });
     return {
-      locks: locks as unknown as LockManager,
+      locks: { request } as unknown as LockManager,
       close(): void {
-        waiting = waiting.filter((one) => one.page !== self);
-        for (const [name, owner] of [...held]) if (owner === self) free(name, self);
+        forget(({ page }) => page === self);
+        for (const [name, owner] of [...held]) if (owner === self) held.delete(name);
+        next();
       },
     };
-  }
-  return { page, held: () => [...held.keys()] };
+  };
 }
