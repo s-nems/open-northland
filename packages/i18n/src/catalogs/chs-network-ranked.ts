@@ -4,7 +4,6 @@ export const chsNetworkRanked = {
   speed: '速度 ×{speed}',
   points: '{points} 分',
   full: '已满',
-  playsOn: '比赛服务器：{region}',
   status: {
     closed: '排位赛目前关闭。',
     unreachable: '账号服务器没有响应。恢复后即可继续排位赛。',
@@ -33,17 +32,14 @@ export const chsNetworkRanked = {
   },
   entering: {
     account: '正在检查账号…',
-    switching: '正在连接服务器：{region}…',
-    unreachable: '服务器 {region} 没有响应。你已回到原来的服务器。',
     banned: '此账号已被禁止参加排位赛。已完成的比赛仍然有效。',
-    matchRunning: '你的比赛仍在进行（服务器：{region}）。请先完成它。',
+    matchRunning: '你的比赛仍在进行（地区：{region}）。请先完成它。',
     backToMatch: '返回比赛',
   },
   room: {
     title: '排位房间',
-    server: '服务器：{region}',
     waiting: '正在等待对手',
-    waitingHint: '所有官方服务器上的玩家都能看到这个房间。',
+    waitingHint: '所有地区的玩家都能看到这个房间。',
     waitingLocked: '把密码告诉你想对战的人。',
     joins: '{nick} 加入了房间。',
     leaves: '{nick} 离开了房间。',
@@ -122,8 +118,7 @@ export const chsNetworkRanked = {
   reloaded: '刷新页面后你已离开房间。可以重新加入。',
   chat: {
     title: '聊天',
-    hint: '所有官方服务器上的玩家都能看到。消息保留两周。',
+    hint: '所有地区的玩家都能看到。消息保留两周。',
     placeholder: '对所有人说…',
-    saidOn: '发自服务器：{region}',
   },
 } as const;

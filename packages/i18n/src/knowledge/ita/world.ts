@@ -869,7 +869,7 @@ export const WORLD: ArticleGroup = {
         {
           steps: [
             'Apri la schermata multiplayer e accedi, oppure crea un account.',
-            'Crea una stanza di tipo «Classificata» o entra in una della lista. Queste stanze sono visibili ai giocatori di tutti i server ufficiali, e anche la chat è in comune: lì potete accordarvi per una partita.',
+            'Crea una stanza di tipo «Classificata» o entra in una della lista. Queste stanze sono visibili ai giocatori di tutte le regioni, e anche la chat è in comune: lì potete accordarvi per una partita. La lista mostra la regione su cui si gioca e il tuo ping verso di essa: più è basso, prima vengono eseguiti i tuoi ordini.',
             "Nella stanza chi l'ha creata sceglie la mappa e la velocità, e ogni giocatore segna il suo popolo, uno o più di uno.",
             'Segnala che sei pronto. La partita inizia quando lo sono entrambi i giocatori. Cambiare mappa o velocità annulla la conferma.',
           ],

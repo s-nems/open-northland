@@ -2,7 +2,6 @@ import type { RoomState, RoomSummary } from '@open-northland/net-protocol';
 import { describe, expect, it } from 'vitest';
 import {
   hallRooms,
-  isOwnLine,
   officialRooms,
   onlineRows,
 } from '../../../../../src/entries/main-menu/network/hall/model.js';
@@ -20,7 +19,7 @@ function room(id: string, name: string, state: RoomState = 'lobby'): RoomSummary
   };
 }
 
-describe('server hall', () => {
+describe('hall', () => {
   it('splits joinable rooms from running games and leaves abandoned ones out', () => {
     const { open, running } = hallRooms([
       room('a', 'Lobby'),
@@ -44,6 +43,25 @@ describe('server hall', () => {
     ]);
   });
 
+  it('puts the far rooms behind the near ones of their kind, without sorting by region', () => {
+    const ranked = { choice: { kind: 'veto' }, mapId: null, speed: 3, rating: 1500, account: 'a' } as const;
+    const at = (relay: string, one: RoomSummary) => ({ relay, url: `wss://${relay}.test`, room: one });
+    const pings: Record<string, number | null> = { eu: 23, na: 126, ap: 269 };
+    const order = (): readonly string[] =>
+      hallRooms(
+        [room('eu1', 'Alpha'), room('eu2', 'Mike')],
+        [
+          at('na', room('na1', 'Bravo')),
+          at('ap', room('ap1', 'Aardvark')),
+          at('ap', { ...room('ap2', 'Zulu'), ranked }),
+        ],
+        ({ on }) => pings[on?.relay ?? 'eu'],
+      ).open.map((entry) => entry.room.id);
+    expect(order()).toEqual(['ap2', 'eu1', 'na1', 'eu2', 'ap1']);
+    pings.na = null;
+    expect(order()).toEqual(['ap2', 'eu1', 'eu2', 'ap1', 'na1']);
+  });
+
   it('leaves out a room another relay is said to have at an address that is not on the list', () => {
     const relays = [
       { id: 'eu', url: 'wss://eu.test' },
@@ -62,15 +80,25 @@ describe('server hall', () => {
       { nick: 'Bjorn', room: 'decided', roomName: 'Evening' },
       { nick: 'Celina', room: 'a' },
     ];
-    expect(onlineRows(online, [room('a', 'Duel', 'running')], 'Ania').map(({ where }) => where)).toEqual([
+    expect(onlineRows(online, [room('a', 'Duel', 'running')], [], 'Ania').map(({ where }) => where)).toEqual([
       { kind: 'hall' },
       { kind: 'lobby', room: 'Evening' },
       { kind: 'playing', room: 'Duel' },
     ]);
   });
 
-  it("takes a line for the player's own only when it was said on this relay", () => {
-    expect(isOwnLine({ from: 'Ania' }, 'Ania')).toBe(true);
-    expect(isOwnLine({ from: 'Ania', relay: 'na' }, 'Ania')).toBe(false);
+  it('names the room of a player on another relay, and takes only the one here for the player', () => {
+    const online = [
+      { nick: 'Ania', room: 'a' },
+      { nick: 'Ania', relay: 'na', room: 'a' },
+      { nick: 'Quinn', relay: 'na', room: null },
+    ];
+    const remote = [{ relay: 'na', url: 'wss://na.test', room: room('a', 'Over there') }];
+    const rows = onlineRows(online, [room('a', 'Here')], remote, 'Ania');
+    expect(rows.map(({ self, relay, where }) => [self, relay, where])).toEqual([
+      [true, null, { kind: 'lobby', room: 'Here' }],
+      [false, 'na', { kind: 'hall' }],
+      [false, 'na', { kind: 'lobby', room: 'Over there' }],
+    ]);
   });
 });

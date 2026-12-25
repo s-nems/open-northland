@@ -1,7 +1,17 @@
-/* The server hall: games, players and the server chat, in the panels of bronze.css. The four panels
-   share a two-by-two grid, so each row's pair stretches to one height. */
+/* The hall: games, players and the chat, in the panels of bronze.css. */
+.network-hall__games {
+  container-type: inline-size;
+}
 .network-hall__games:focus {
   outline: none;
+}
+/* What a column has left over goes to its last card, the chat no further than a log can use. */
+.network-hall__players {
+  flex: 1 0 auto;
+}
+.network-hall__chat {
+  flex: 1 0 auto;
+  max-height: calc(var(--u) * 640);
 }
 .network-hall__card {
   display: flex;
@@ -36,8 +46,52 @@
   letter-spacing: 0;
   text-align: center;
 }
+/* The rows share their columns, so the regions stand under each other whatever stands behind them. */
 .network-hall__games .network-menu__rooms {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
   margin-top: calc(var(--u) * 14);
+}
+.network-hall__games .network-menu__rooms > * {
+  grid-column: 1 / -1;
+}
+.network-menu .network-hall__room {
+  display: grid;
+  grid-template-columns: subgrid;
+}
+.network-hall__room > :not(.network-hall__room-main, .network-region, .network-hall__password) {
+  grid-column: 3;
+  justify-self: end;
+}
+.network-hall__room:not(:has(> .network-region)) > .network-hall__room-main {
+  grid-column: 1 / 3;
+}
+.network-hall__room > .network-region {
+  color: var(--muted);
+  font-size: calc(var(--u) * 14);
+}
+/* Too narrow for three columns: the region goes on one line with the button, under what the room is. */
+@container (max-width: 27em) {
+  .network-hall__games .network-menu__rooms {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .network-hall__room:has(> .network-region) {
+    row-gap: calc(var(--u) * 10);
+  }
+  .network-hall__room:has(> .network-region) > .network-hall__room-main {
+    grid-column: 1 / -1;
+  }
+  .network-hall__room:not(:has(> .network-region)) > .network-hall__room-main {
+    grid-column: 1;
+  }
+  .network-hall__room > :not(.network-hall__room-main, .network-region, .network-hall__password) {
+    grid-column: 2;
+  }
+  .network-hall__room > .network-region {
+    flex-direction: row;
+    align-items: center;
+    gap: calc(var(--u) * 10);
+  }
 }
 .network-hall__room-main {
   display: flex;
@@ -47,10 +101,6 @@
 .network-hall__room-name {
   color: var(--text-hi);
   font-size: calc(var(--u) * 18);
-}
-/* Only a row with its password field open wraps, so a long member list never pushes Join down. */
-.network-hall__room:has(> .network-hall__password) {
-  flex-wrap: wrap;
 }
 .network-hall__lock {
   display: inline-flex;
@@ -71,7 +121,7 @@
 .network-hall__password {
   display: flex;
   flex-wrap: wrap;
-  flex-basis: 100%;
+  grid-column: 1 / -1;
   gap: calc(var(--u) * 10);
 }
 .network-hall__password > input {
@@ -134,17 +184,18 @@
 }
 
 .network-hall__people {
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
+  column-gap: calc(var(--u) * 10);
   margin: 0;
   padding: 0;
   list-style: none;
 }
 .network-hall__people > li {
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
   align-items: baseline;
-  gap: calc(var(--u) * 10);
   padding: calc(var(--u) * 7) 0;
   border-bottom: 1px solid #7a5f4030;
 }
@@ -196,6 +247,15 @@
   font-size: calc(var(--u) * 14);
   text-align: right;
   text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.network-hall__where:last-child {
+  grid-column: 3 / -1;
+}
+.network-hall__region {
+  margin-inline-start: calc(var(--u) * 6);
+  color: var(--muted);
+  font-size: calc(var(--u) * 13);
   white-space: nowrap;
 }
 

@@ -87,6 +87,7 @@ function mount(
     mapPreview,
     ...(mapSlots === undefined ? {} : { mapSlots }),
     copy: messages().networkRoom,
+    regionLine: () => 'Region: Europe',
     onLeave: vi.fn(),
     onChangeMap,
     rejoin: null,

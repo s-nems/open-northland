@@ -17,29 +17,6 @@
   color: var(--text);
   font-weight: 700;
 }
-.network-hall__region {
-  margin-right: calc(var(--u) * 8);
-  padding: 0 calc(var(--u) * 5);
-  border: 1px solid var(--wood-hi);
-  border-radius: 3px;
-  color: var(--muted);
-  font-size: calc(var(--u) * 12);
-  white-space: nowrap;
-}
-.network-menu__server {
-  flex: 1;
-  color: var(--muted);
-  font-size: calc(var(--u) * 15);
-}
-.network-menu__side {
-  display: flex;
-  flex-direction: column;
-  gap: calc(var(--u) * 20);
-  min-width: 0;
-}
-.network-menu__side > .network-menu__create {
-  flex: 1;
-}
 
 /* The player's own place. */
 .network-menu .network-own {

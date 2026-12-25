@@ -858,7 +858,7 @@ export const WORLD: ArticleGroup = {
         {
           steps: [
             'Öffne den Mehrspielerbereich und melde dich an oder erstelle ein Konto.',
-            'Erstelle einen Raum und wähle den Spieltyp „Rangliste“, oder tritt einem Ranglistenraum aus der Liste bei. Spieler auf allen offiziellen Servern sehen diese Räume und haben einen gemeinsamen Chat, in dem ihr euch verabreden könnt.',
+            'Erstelle einen Raum und wähle den Spieltyp „Rangliste“, oder tritt einem Ranglistenraum aus der Liste bei. Spieler aus allen Regionen sehen diese Räume und haben einen gemeinsamen Chat, in dem ihr euch verabreden könnt. Die Liste zeigt die Region, über die gespielt wird, und deinen Ping dorthin: Je niedriger er ist, desto schneller werden deine Befehle ausgeführt.',
             'Im Raum wählt der Ersteller die Karte und das Tempo, und jeder Spieler markiert seine Nation, eine oder mehrere.',
             'Melde dich bereit. Die Partie beginnt, sobald es beide Spieler sind. Eine andere Karte oder ein anderes Tempo hebt die Bereitschaft auf.',
           ],

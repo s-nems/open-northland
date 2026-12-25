@@ -4,7 +4,6 @@ export const itNetworkRanked = {
   speed: 'Velocità ×{speed}',
   points: '{points} pt',
   full: 'Completa',
-  playsOn: 'Si gioca sul server: {region}',
   status: {
     closed: 'Le partite classificate ora sono chiuse.',
     unreachable:
@@ -34,18 +33,15 @@ export const itNetworkRanked = {
   },
   entering: {
     account: "Verifica dell'account…",
-    switching: 'Connessione al server: {region}…',
-    unreachable: 'Il server {region} non risponde. Resti su quello di prima.',
     banned: 'Questo account è escluso dalle partite classificate. Quelle già giocate contano ancora.',
     matchRunning:
-      "La tua partita è ancora in corso (server: {region}). Finiscila prima di iniziarne un'altra.",
+      "La tua partita è ancora in corso (regione: {region}). Finiscila prima di iniziarne un'altra.",
     backToMatch: 'Torna alla partita',
   },
   room: {
     title: 'Stanza classificata',
-    server: 'Server: {region}',
     waiting: 'In attesa di un avversario',
-    waitingHint: 'Questa stanza è visibile ai giocatori di tutti i server ufficiali.',
+    waitingHint: 'Questa stanza è visibile ai giocatori di tutte le regioni.',
     waitingLocked: 'Dai la password alla persona con cui vuoi giocare.',
     joins: '{nick} entra nella stanza.',
     leaves: '{nick} esce dalla stanza.',
@@ -125,8 +121,7 @@ export const itNetworkRanked = {
   reloaded: 'Ricaricando la pagina sei uscito dalla stanza. Puoi rientrare.',
   chat: {
     title: 'Chat',
-    hint: 'La vedono i giocatori di tutti i server ufficiali. I messaggi restano per due settimane.',
+    hint: 'La vedono i giocatori di tutte le regioni. I messaggi restano per due settimane.',
     placeholder: 'Scrivi a tutti…',
-    saidOn: 'Scritto sul server: {region}',
   },
 } as const;

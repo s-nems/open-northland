@@ -43,6 +43,8 @@ export interface NetworkRoomDeps {
   /** The verified map's start relations, beside `mapSlots`. */
   readonly mapRelations?: () => readonly MapSeatRelation[] | null;
   readonly savedRoster?: () => SavedSessionMetadata | null;
+  /** Over which region the room is played, in the player's words; empty on a server of one's own. */
+  readonly regionLine: () => string;
   readonly onLeave: () => void;
   /** The host asks to pick another map or save for the room. */
   readonly onChangeMap: () => void;

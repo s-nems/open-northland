@@ -26,8 +26,8 @@ export type RankedRoomClient = Pick<
 
 export interface RankedRoomDeps {
   readonly client: RankedRoomClient;
-  /** Which official relay the room is on, in the player's words; empty on any other. */
-  readonly serverLine: () => string;
+  /** Over which region the room is played, in the player's words; empty on a server of one's own. */
+  readonly regionLine: () => string;
   readonly mapItem: (mapId: string) => MapSelectItem | null;
   readonly mapTitle: (mapId: string) => string;
   /** How long the peace on a map lasts, null for one still to be drawn; undefined while not known. */
@@ -60,10 +60,10 @@ export function mountRankedRoom(deps: RankedRoomDeps): RoomScreen {
 
   const element = node('section', 'network-room network-ranked');
   const name = node('bdi', 'network-ranked__name');
-  const server = node('span');
+  const region = node('span');
   const locked = node('span', 'network-room__badge', messages().network.lockedRoom);
   const identity = node('p', 'network-room__muted network-ranked__identity');
-  identity.append(name, server, locked);
+  identity.append(name, region, locked);
   const heading = node('header', 'network-room__heading');
   heading.append(node('h1', '', copy.room.title), identity, button(ordinary.leave, deps.onLeave));
 
@@ -185,7 +185,7 @@ export function mountRankedRoom(deps: RankedRoomDeps): RoomScreen {
     const open = ranked.phase === 'open';
     name.textContent = room.settings.name;
     name.title = room.settings.name;
-    server.textContent = deps.serverLine();
+    region.textContent = deps.regionLine();
     locked.hidden = !room.locked;
     news.follow(open ? { self: self.account, opponent: session.opponent?.account ?? null } : null);
 

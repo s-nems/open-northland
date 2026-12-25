@@ -5,7 +5,6 @@ export const enNetworkRanked = {
   speed: 'Speed ×{speed}',
   points: '{points} pts',
   full: 'Full',
-  playsOn: 'The game runs on the server: {region}',
   status: {
     closed: 'Ranked games are closed right now.',
     unreachable: 'The account server is not answering. Ranked games will be back when it does.',
@@ -34,17 +33,14 @@ export const enNetworkRanked = {
   },
   entering: {
     account: 'Checking your account…',
-    switching: 'Connecting to the server: {region}…',
-    unreachable: 'The server {region} does not answer. You are back where you were.',
     banned: 'This account is banned from ranked games. The matches it has played still count.',
-    matchRunning: 'Your match is still being played (server: {region}). Finish it before you start another.',
+    matchRunning: 'Your match is still being played (region: {region}). Finish it before you start another.',
     backToMatch: 'Back to the match',
   },
   room: {
     title: 'Ranked room',
-    server: 'Server: {region}',
     waiting: 'Waiting for an opponent',
-    waitingHint: 'Players on every official server can see this room.',
+    waitingHint: 'Players in every region can see this room.',
     waitingLocked: 'Give the password to the person you want to play.',
     joins: '{nick} joins the room.',
     leaves: '{nick} leaves the room.',
@@ -123,8 +119,7 @@ export const enNetworkRanked = {
   reloaded: 'Reloading the page took you out of the room. You can join it again.',
   chat: {
     title: 'Chat',
-    hint: 'Players on all official servers see it. Messages stay for two weeks.',
+    hint: 'Players in every region see it. Messages stay for two weeks.',
     placeholder: 'Write to everyone…',
-    saidOn: 'Written on the server: {region}',
   },
 } as const;

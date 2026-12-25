@@ -4,7 +4,6 @@ export const deNetworkRanked = {
   speed: 'Tempo ×{speed}',
   points: '{points} Pkt.',
   full: 'Voll',
-  playsOn: 'Gespielt wird auf dem Server: {region}',
   status: {
     closed: 'Ranglistenspiele sind gerade geschlossen.',
     unreachable: 'Der Kontoserver antwortet nicht. Ranglistenspiele gibt es wieder, sobald er antwortet.',
@@ -33,17 +32,14 @@ export const deNetworkRanked = {
   },
   entering: {
     account: 'Konto wird geprüft…',
-    switching: 'Verbindung zum Server: {region}…',
-    unreachable: 'Der Server {region} antwortet nicht. Du bleibst auf dem bisherigen.',
     banned: 'Dieses Konto ist für Ranglistenspiele gesperrt. Gespielte Partien zählen weiter.',
-    matchRunning: 'Deine Partie läuft noch (Server: {region}). Beende sie, bevor du die nächste beginnst.',
+    matchRunning: 'Deine Partie läuft noch (Region: {region}). Beende sie, bevor du die nächste beginnst.',
     backToMatch: 'Zurück zur Partie',
   },
   room: {
     title: 'Ranglistenraum',
-    server: 'Server: {region}',
     waiting: 'Warten auf einen Gegner',
-    waitingHint: 'Spieler auf allen offiziellen Servern sehen diesen Raum.',
+    waitingHint: 'Spieler aus allen Regionen sehen diesen Raum.',
     waitingLocked: 'Gib das Passwort der Person, gegen die du spielen möchtest.',
     joins: '{nick} betritt den Raum.',
     leaves: '{nick} verlässt den Raum.',
@@ -123,8 +119,7 @@ export const deNetworkRanked = {
   reloaded: 'Durch das Neuladen der Seite bist du nicht mehr im Raum. Du kannst wieder beitreten.',
   chat: {
     title: 'Chat',
-    hint: 'Spieler auf allen offiziellen Servern sehen ihn. Nachrichten bleiben zwei Wochen.',
+    hint: 'Spieler aus allen Regionen sehen ihn. Nachrichten bleiben zwei Wochen.',
     placeholder: 'Schreib an alle…',
-    saidOn: 'Geschrieben auf dem Server: {region}',
   },
 } as const;

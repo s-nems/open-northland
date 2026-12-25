@@ -4,7 +4,6 @@ export const plNetworkRanked = {
   speed: 'Prędkość ×{speed}',
   points: '{points} pkt',
   full: 'Komplet',
-  playsOn: 'Gra na serwerze: {region}',
   status: {
     closed: 'Gry rankingowe są teraz wyłączone.',
     unreachable: 'Serwer kont nie odpowiada. Gry rankingowe wrócą, gdy znów zadziała.',
@@ -33,17 +32,14 @@ export const plNetworkRanked = {
   },
   entering: {
     account: 'Sprawdzanie konta…',
-    switching: 'Łączenie z serwerem: {region}…',
-    unreachable: 'Serwer nie odpowiada: {region}. Zostajesz na poprzednim.',
     banned: 'To konto ma blokadę gier rankingowych. Rozegrane mecze nadal się liczą.',
-    matchRunning: 'Twój mecz jeszcze trwa (serwer: {region}). Dokończ go, zanim zagrasz następny.',
+    matchRunning: 'Twój mecz jeszcze trwa (region: {region}). Dokończ go, zanim zagrasz następny.',
     backToMatch: 'Wróć do meczu',
   },
   room: {
     title: 'Pokój rankingowy',
-    server: 'Serwer: {region}',
     waiting: 'Czekamy na przeciwnika',
-    waitingHint: 'Ten pokój widzą gracze na wszystkich oficjalnych serwerach.',
+    waitingHint: 'Ten pokój widzą gracze ze wszystkich regionów.',
     waitingLocked: 'Podaj hasło osobie, z którą chcesz zagrać.',
     joins: '{nick} dołącza do pokoju.',
     leaves: '{nick} wychodzi z pokoju.',
@@ -122,8 +118,7 @@ export const plNetworkRanked = {
   reloaded: 'Odświeżenie strony wyprowadziło cię z pokoju. Możesz dołączyć jeszcze raz.',
   chat: {
     title: 'Czat',
-    hint: 'Widzą go gracze na wszystkich oficjalnych serwerach. Wiadomości zostają przez dwa tygodnie.',
+    hint: 'Widzą go gracze ze wszystkich regionów. Wiadomości zostają przez dwa tygodnie.',
     placeholder: 'Napisz do wszystkich…',
-    saidOn: 'Napisane na serwerze: {region}',
   },
 } as const;

@@ -4,7 +4,6 @@ export const chtNetworkRanked = {
   speed: '速度 ×{speed}',
   points: '{points} 分',
   full: '已滿',
-  playsOn: '比賽伺服器：{region}',
   status: {
     closed: '排名賽目前關閉。',
     unreachable: '帳號伺服器沒有回應。恢復後即可繼續排名賽。',
@@ -33,17 +32,14 @@ export const chtNetworkRanked = {
   },
   entering: {
     account: '正在檢查帳號…',
-    switching: '正在連線到伺服器：{region}…',
-    unreachable: '伺服器 {region} 沒有回應。你已回到原來的伺服器。',
     banned: '此帳號已被禁止參加排名賽。已完成的比賽仍然有效。',
-    matchRunning: '你的比賽仍在進行（伺服器：{region}）。請先完成它。',
+    matchRunning: '你的比賽仍在進行（地區：{region}）。請先完成它。',
     backToMatch: '返回比賽',
   },
   room: {
     title: '排名房間',
-    server: '伺服器：{region}',
     waiting: '正在等待對手',
-    waitingHint: '所有官方伺服器上的玩家都能看到這個房間。',
+    waitingHint: '所有地區的玩家都能看到這個房間。',
     waitingLocked: '把密碼告訴你想對戰的人。',
     joins: '{nick} 加入了房間。',
     leaves: '{nick} 離開了房間。',
@@ -122,8 +118,7 @@ export const chtNetworkRanked = {
   reloaded: '重新整理頁面後你已離開房間。可以重新加入。',
   chat: {
     title: '聊天',
-    hint: '所有官方伺服器上的玩家都能看到。訊息保留兩週。',
+    hint: '所有地區的玩家都看得到。訊息保留兩週。',
     placeholder: '對所有人說…',
-    saidOn: '發自伺服器：{region}',
   },
 } as const;

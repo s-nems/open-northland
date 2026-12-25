@@ -837,7 +837,7 @@ export const WORLD: ArticleGroup = {
         {
           steps: [
             'Open the multiplayer screen and sign in, or create an account.',
-            'Create a room and choose the "Ranked" game type, or join a ranked room from the list. Players on all official servers see these rooms and share one chat, so you can arrange a game there.',
+            'Create a room and choose the "Ranked" game type, or join a ranked room from the list. Players in every region see these rooms and share one chat, so you can arrange a game there. The list shows the region a room is played over and your ping to it: the lower, the sooner your orders are carried out.',
             'In the room its creator chooses the map and the speed, and each player marks their nation, one or several.',
             'Get ready. The match starts once both players are. Another map or speed takes your readiness back.',
           ],

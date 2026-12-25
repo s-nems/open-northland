@@ -98,7 +98,9 @@ export function mountNetworkRoom(deps: NetworkRoomDeps): RoomScreen {
       title.textContent = room.settings.name;
       locked.hidden = !room.locked;
       const mapTitle = roomMapTitle(deps.worldTitle(room.settings.world), room.settings.mapVersion);
-      identity.textContent = `${copy.title} · ${room.id} · ${mapTitle} · ${client.nick}`;
+      identity.textContent = [copy.title, deps.regionLine(), room.id, mapTitle, client.nick]
+        .filter((part) => part !== '')
+        .join(' · ');
       linkLine.hidden = connected;
       // Whatever is changed on the map's seats now would be gone with them.
       seats.update(room, connected && !changingMap);

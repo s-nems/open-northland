@@ -84,7 +84,7 @@ function mount(more: Partial<RankedRoomDeps> = {}) {
   };
   const deps = {
     client,
-    serverLine: () => 'Server: Europe',
+    regionLine: () => 'Region: Europe',
     mapItem: () => null,
     mapTitle: (mapId: string) => mapId.toUpperCase(),
     peaceMinutes: () => 60,

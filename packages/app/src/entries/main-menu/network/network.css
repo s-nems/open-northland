@@ -39,7 +39,12 @@
 .network-menu__create {
   display: flex;
   flex-direction: column;
-  gap: calc(var(--u) * 16);
+  gap: calc(var(--u) * 14);
+}
+.network-menu__fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(calc(var(--u) * 150), 1fr));
+  gap: calc(var(--u) * 14);
 }
 .network-menu__muted {
   color: var(--muted);
@@ -78,82 +83,133 @@
 .network-menu .main-menu__dropdown-option {
   font: inherit;
 }
-.network-server {
-  display: grid;
-  grid-auto-flow: column;
-  grid-auto-columns: minmax(0, 1fr);
-  gap: calc(var(--u) * 10);
-}
-.network-menu .network-server__region {
+/* A region with the player's ping to it (server/region-mark.ts). The colour is the reading's alone. */
+.network-region {
   --signal: var(--muted);
   display: flex;
   flex-direction: column;
-  align-items: flex-start;
-  justify-content: center;
   gap: calc(var(--u) * 2);
-  white-space: nowrap;
-  min-height: calc(var(--u) * 40);
-  padding: calc(var(--u) * 6) calc(var(--u) * 12);
-  border: 1px solid var(--wood-hi);
-  border-radius: 3px;
-  background: var(--deep);
-  color: var(--text);
-  font: inherit;
-  text-align: left;
-  cursor: var(--cursor-pointer, pointer);
+  min-width: 0;
 }
-.network-menu .network-server__region.is-selected {
-  border-color: var(--bronze-hi);
-  background: linear-gradient(135deg, #3a3a28, #23281d);
-  box-shadow: inset 0 0 0 1px var(--bronze-hi);
-}
-.network-server__region[data-quality="good"] {
+.network-region[data-quality="good"] {
   --signal: #8fc46a;
 }
-.network-server__region[data-quality="fair"] {
+.network-region[data-quality="fair"] {
   --signal: #e0b44c;
 }
-.network-server__region[data-quality="poor"] {
-  --signal: #d9694c;
+.network-region:is([data-quality="poor"], [data-quality="silent"]) {
+  --signal: #e07a5c;
 }
-.network-server__name {
-  font-size: calc(var(--u) * 16);
-  font-weight: 700;
+.network-region__name {
+  white-space: nowrap;
 }
-.network-server__reading {
+.network-region__reading {
   display: flex;
   align-items: center;
-  gap: calc(var(--u) * 8);
-  color: var(--muted);
+  gap: calc(var(--u) * 7);
+  color: var(--signal);
   font-size: calc(var(--u) * 14);
   font-variant-numeric: tabular-nums;
+  line-height: 1.3;
 }
-.network-server__region:not([data-quality="unknown"]) .network-server__ping {
-  color: var(--signal);
-}
-.network-server__bars {
+.network-region__bars {
   display: inline-flex;
+  flex: none;
   align-items: flex-end;
   gap: calc(var(--u) * 2);
   height: calc(var(--u) * 12);
 }
-.network-server__bars > i {
+.network-region__bars > i {
   width: calc(var(--u) * 3);
   background: var(--wood-hi);
 }
-.network-server__bars > i:nth-child(1) {
+.network-region__bars > i:nth-child(1) {
   height: 40%;
 }
-.network-server__bars > i:nth-child(2) {
+.network-region__bars > i:nth-child(2) {
   height: 70%;
 }
-.network-server__bars > i:nth-child(3) {
+.network-region__bars > i:nth-child(3) {
   height: 100%;
 }
-.network-server__region[data-quality="poor"] .network-server__bars > i:nth-child(1),
-.network-server__region[data-quality="fair"] .network-server__bars > i:nth-child(-n + 2),
-.network-server__region[data-quality="good"] .network-server__bars > i {
+.network-region[data-quality="poor"] .network-region__bars > i:nth-child(1),
+.network-region[data-quality="fair"] .network-region__bars > i:nth-child(-n + 2),
+.network-region[data-quality="good"] .network-region__bars > i {
   background: var(--signal);
+}
+
+/* The region of a new room: one card a region, over a radio button that fills it. */
+.network-region-choice {
+  container-type: inline-size;
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--u) * 6);
+}
+.network-region-choice__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0 calc(var(--u) * 12);
+  color: var(--muted);
+  font-size: calc(var(--u) * 15);
+}
+.network-region-choice__hint {
+  font-size: calc(var(--u) * 14);
+}
+.network-region-choice__row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(calc(var(--u) * 104), 1fr));
+  gap: calc(var(--u) * 10);
+}
+.network-region-choice__option {
+  position: relative;
+  padding: calc(var(--u) * 6) calc(var(--u) * 12);
+  border: 1px solid var(--wood-hi);
+  border-radius: 3px;
+  background: var(--deep);
+  cursor: var(--cursor-pointer, pointer);
+}
+.network-region-choice__option .network-region__name {
+  font-weight: 700;
+}
+/* Too narrow for the names side by side: a line each. */
+@container (max-width: 22.5em) {
+  .network-region-choice__row {
+    grid-template-columns: minmax(0, 1fr);
+    gap: calc(var(--u) * 6);
+  }
+  .network-region-choice__option > .network-region {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+  }
+}
+.network-region-choice__option:has(> input:checked) {
+  border-color: var(--bronze-hi);
+  background: linear-gradient(135deg, #3a3a28, #23281d);
+  box-shadow: inset 0 0 0 1px var(--bronze-hi);
+}
+.network-region-choice__option:has(> input:disabled) {
+  cursor: default;
+}
+.network-region-choice__option:has(> input:not(:disabled)):hover {
+  border-color: var(--bronze);
+}
+.network-region-choice__option:has(> .network-region[data-quality="silent"]) > .network-region {
+  opacity: 0.6;
+}
+.network-region-choice__option:has(> input:focus-visible) {
+  outline: 2px solid var(--bronze-hi);
+  outline-offset: 2px;
+}
+.network-menu .network-region-choice__option > input {
+  position: absolute;
+  inset: 0;
+  min-height: 0;
+  margin: 0;
+  opacity: 0;
+  cursor: inherit;
 }
 .network-menu__account,
 .network-menu__section-head {
@@ -163,7 +219,7 @@
   gap: calc(var(--u) * 16);
 }
 .network-menu__account {
-  padding: calc(var(--u) * 12) calc(var(--u) * 20);
+  padding: calc(var(--u) * 8) calc(var(--u) * 20);
   background: #182521e8;
   border-block: 1px solid var(--wood-hi);
 }
@@ -175,6 +231,14 @@
   display: grid;
   grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
   gap: calc(var(--u) * 20);
+}
+/* Each column has its own height, so a long list of games pushes neither the chat nor the new room away. */
+.network-menu__main,
+.network-menu__side {
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--u) * 20);
+  min-width: 0;
 }
 .network-menu__rooms {
   margin-top: calc(var(--u) * 20);
@@ -270,6 +334,13 @@
 @media (max-width: 900px) {
   .network-menu__columns {
     grid-template-columns: minmax(0, 1fr);
+  }
+  .network-menu__main,
+  .network-menu__side {
+    display: contents;
+  }
+  .network-hall__players {
+    order: 1;
   }
 }
 @media (max-width: 600px) {

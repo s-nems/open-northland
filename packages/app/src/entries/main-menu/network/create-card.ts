@@ -5,18 +5,22 @@ import { MAX_ROOM_NAME_LENGTH, MAX_ROOM_PASSWORD_LENGTH } from '@open-northland/
 import { quietPasswordField, quietTextField } from '@open-northland/ui/parts/text-field';
 import { node } from '../dom.js';
 import { field } from './parts.js';
+import { regionChoice } from './region-choice.js';
+import type { RegionPings, RelayRegion } from './server/region-pings.js';
 
 /** `password`, trimmed, locks the room; it is left out for an open one. */
 export interface NewRoom {
   readonly name: string;
   readonly password?: string;
   readonly ranked: boolean;
+  /** Where it is played; null where no region is offered, and while none has answered. */
+  readonly region: RelayRegion | null;
 }
 
 type Kind = 'ordinary' | 'ranked';
 
-/** The card that makes a room by its kind, name and password. What it plays is chosen inside. */
-export function createRoomCard(create: (room: NewRoom) => Promise<void>) {
+/** The card that makes a room by its kind, name, password and region. What it plays is chosen inside. */
+export function createRoomCard(create: (room: NewRoom) => Promise<void>, pings: RegionPings) {
   const copy = messages().network;
   const words = messages().networkRanked.create;
   const element = node('form', 'network-menu__create');
@@ -31,6 +35,8 @@ export function createRoomCard(create: (room: NewRoom) => Promise<void>) {
   const submit = node('button', 'main-menu__primary', copy.create);
   submit.type = 'submit';
   const hint = node('p', 'network-menu__muted');
+  const regions = regionChoice(pings);
+  regions.element.hidden = true;
 
   const defaultNames = { ordinary: copy.defaultRoomName, ranked: words.defaultName } as const;
   /** The kind the player asked for, which shows while it is offered. */
@@ -67,6 +73,7 @@ export function createRoomCard(create: (room: NewRoom) => Promise<void>) {
     kinds.setActive(now);
     for (const control of [name, password, submit, ordinaryButton]) if (control) control.disabled = held;
     if (rankedButton) rankedButton.disabled = held || !offered;
+    regions.hold(held);
     hint.textContent = now === 'ranked' ? words.hint : copy.createHint;
     submit.textContent = now === 'ranked' ? words.submit : copy.create;
   };
@@ -81,6 +88,7 @@ export function createRoomCard(create: (room: NewRoom) => Promise<void>) {
       await create({
         name: name.value.trim(),
         ranked: now === 'ranked',
+        region: regions.element.hidden ? null : regions.chosen(),
         ...(locked === '' ? {} : { password: locked }),
       });
       if (!disposed) status.textContent = '';
@@ -95,15 +103,9 @@ export function createRoomCard(create: (room: NewRoom) => Promise<void>) {
     event.preventDefault();
     void run();
   });
-  element.append(
-    node('h2', '', copy.create),
-    kinds.root,
-    field(copy.roomName, name),
-    field(copy.roomPassword, password),
-    hint,
-    submit,
-    status,
-  );
+  const names = node('div', 'network-menu__fields');
+  names.append(field(copy.roomName, name), field(copy.roomPassword, password));
+  element.append(node('h2', '', copy.create), kinds.root, names, regions.element, hint, submit, status);
   paint();
   return {
     element,
@@ -116,8 +118,13 @@ export function createRoomCard(create: (room: NewRoom) => Promise<void>) {
       offered = next;
       paint();
     },
+    /** Whether the room may be made in another region: not on a server of one's own. */
+    offerRegions(on: boolean) {
+      regions.element.hidden = !on;
+    },
     dispose() {
       disposed = true;
+      regions.dispose();
     },
   };
 }

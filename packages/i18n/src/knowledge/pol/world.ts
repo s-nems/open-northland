@@ -819,7 +819,7 @@ export const WORLD: ArticleGroup = {
         {
           steps: [
             'Wejdź do gry wieloosobowej i zaloguj się albo załóż konto.',
-            'Utwórz pokój i wybierz rodzaj gry "Rankingowa" albo dołącz do takiego pokoju z listy. Te pokoje widać na wszystkich oficjalnych serwerach, a czat jest wspólny, więc możesz się na nim umówić na grę.',
+            'Utwórz pokój i wybierz rodzaj gry "Rankingowa" albo dołącz do takiego pokoju z listy. Te pokoje widzą gracze ze wszystkich regionów, a czat jest wspólny, więc możesz się na nim umówić na grę. Na liście widać region, przez który toczy się gra, i twój ping do niego: im niższy, tym szybciej wykonywane są rozkazy.',
             'W pokoju jego twórca wybiera mapę i prędkość, a każdy gracz zaznacza swoją nację, jedną albo kilka.',
             'Zgłoś gotowość. Mecz ruszy, gdy zrobią to obaj gracze. Zmiana mapy albo prędkości cofa gotowość.',
           ],

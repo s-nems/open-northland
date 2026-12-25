@@ -8,6 +8,7 @@ import {
   type RoomSummary,
   withFlag,
 } from '@open-northland/net-protocol';
+import { type PingQuality, pingQuality, type RegionPing } from '../server/region-mark.js';
 
 const MS_PER_SECOND = 1000;
 const SECONDS_PER_MINUTE = 60;
@@ -35,25 +36,38 @@ export function officialRooms(
   });
 }
 
-/** The rooms a player can still join, and those whose game runs: the ranked ones of every official relay
- *  first, then by the name they show; the id only breaks a tie between alike names. An ended room, or one
- *  nobody is connected to, is left out. */
+/** How far back a room stands for its ping. Rooms of one reading stay among each other: a list by the
+ *  milliseconds would be one region after another. */
+const BY_PING = { good: 0, unknown: 0, fair: 1, poor: 2, silent: 3 } as const satisfies Record<
+  PingQuality,
+  number
+>;
+
+/** The rooms a player can still join, and those whose game runs, of every official relay: the ranked ones
+ *  first, among them the nearer, then by the name they show. The id only breaks a tie between alike names.
+ *  An ended room, or one nobody is connected to, is left out. */
 export function hallRooms(
   rooms: readonly RoomSummary[],
   remote: readonly RemoteRoom[] = [],
+  pingOf: (entry: HallRoom) => RegionPing = () => undefined,
 ): {
   readonly open: readonly HallRoom[];
   readonly running: readonly HallRoom[];
 } {
   const compare = compareLabels();
   const rank = ({ room }: HallRoom): number => (room.ranked === undefined ? 1 : 0);
+  const distance = (entry: HallRoom): number => BY_PING[pingQuality(pingOf(entry))];
   const sorted = [
     ...rooms.map((room): HallRoom => ({ room, on: null })),
     ...remote.map(({ room, relay, url }): HallRoom => ({ room, on: { relay, url } })),
   ]
     .filter(({ room }) => room.members.length > 0)
     .sort(
-      (a, b) => rank(a) - rank(b) || compare(a.room.name, b.room.name) || a.room.id.localeCompare(b.room.id),
+      (a, b) =>
+        rank(a) - rank(b) ||
+        distance(a) - distance(b) ||
+        compare(a.room.name, b.room.name) ||
+        a.room.id.localeCompare(b.room.id),
     );
   return {
     open: sorted.filter(({ room }) => room.state === 'lobby'),
@@ -61,9 +75,9 @@ export function hallRooms(
   };
 }
 
-/** Whether `nick` on this relay said the line: a name on another one may be anybody's. */
-export function isOwnLine(line: Pick<HallChatLine, 'from' | 'relay'>, nick: string): boolean {
-  return line.relay === undefined && line.from === nick;
+/** Whether `nick` said the line, in whatever region: there a nick is the name of one account. */
+export function isOwnLine(line: Pick<HallChatLine, 'from'>, nick: string): boolean {
+  return line.from === nick;
 }
 
 /** Where an online player is, as the players list words it. */
@@ -74,6 +88,8 @@ export interface OnlineRow {
   readonly nick: string;
   readonly flag?: PlayerFlag;
   readonly self: boolean;
+  /** The other official relay they are on, null for this one. */
+  readonly relay: string | null;
   readonly where: PlayerWhereabouts;
 }
 
@@ -81,14 +97,19 @@ export interface OnlineRow {
 export function onlineRows(
   online: readonly OnlinePlayer[],
   rooms: readonly RoomSummary[],
+  remote: readonly RemoteRoom[],
   self: string,
 ): readonly OnlineRow[] {
-  const byId = new Map(rooms.map((room) => [room.id, room]));
+  const roomKey = (relay: string | undefined, id: string): string => `${relay ?? ''} ${id}`;
+  const byKey = new Map([
+    ...rooms.map((room) => [roomKey(undefined, room.id), room] as const),
+    ...remote.map(({ relay, room }) => [roomKey(relay, room.id), room] as const),
+  ]);
   const compare = compareLabels();
   const whereabouts = (player: OnlinePlayer): PlayerWhereabouts => {
     // A decided match is over, so its room is one to wait in, as a lobby is.
     if (player.roomName !== undefined) return { kind: 'lobby', room: player.roomName };
-    const room = player.room === null ? undefined : byId.get(player.room);
+    const room = player.room === null ? undefined : byKey.get(roomKey(player.relay, player.room));
     if (room === undefined) return { kind: 'hall' };
     return { kind: room.state === 'lobby' ? 'lobby' : 'playing', room: room.name };
   };
@@ -96,7 +117,8 @@ export function onlineRows(
     (player): OnlineRow => ({
       nick: player.nick,
       ...withFlag(player.flag),
-      self: player.nick === self,
+      self: player.relay === undefined && player.nick === self,
+      relay: player.relay ?? null,
       where: whereabouts(player),
     }),
   );
