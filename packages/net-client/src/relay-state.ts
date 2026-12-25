@@ -42,7 +42,7 @@ export class RelayState {
   /** The official relay this one says it is, as its last `welcome` had it. */
   officialRelay: string | null = null;
   rooms: readonly RoomSummary[] = [];
-  /** The ranked rooms of the other official relays. */
+  /** Every room of the other official relays. */
   remoteRooms: readonly RemoteRoom[] = [];
   /** The relay takes ranked rooms, as it last said. */
   offersRanked = false;
