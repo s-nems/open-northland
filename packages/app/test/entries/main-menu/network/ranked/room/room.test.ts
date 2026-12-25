@@ -325,6 +325,8 @@ describe('an open ranked room', () => {
     own.show({}, [ASTRID, { ...BJORN, ready: true }]);
     own.show({}, [ASTRID, BJORN], {}, 2);
     expect(bar(own.element)).toBe(copy.room.bothAgain);
+    own.show({}, [ASTRID, { ...BJORN, ready: true }], {}, 2);
+    expect(bar(own.element)).toBe(said(copy.room.awaited, 'Bjorn'));
   });
 
   it('names the rules a readiness is for, and says what changed when they moved on before it arrived', () => {

@@ -192,7 +192,7 @@ function openBar(at: RoomMoment, ranked: RankedRoomView, isReady: boolean): Room
   if (opponent === null)
     return say(at.gone === null ? copy.setUp : formatMessage(copy.leaves, { nick: isolated(at.gone) }));
   const nick = isolated(opponent.name);
-  if (at.changed?.own === true) return say(copy.bothAgain);
+  if (at.changed?.own === true && !opponent.ready) return say(copy.bothAgain);
   if (at.changed?.own === false) {
     const { mapChanged, speedChanged, settingsChanged, readyAgain } = copy;
     const said = { map: mapChanged, speed: speedChanged, settings: settingsChanged }[at.changed.what];
