@@ -2,11 +2,16 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { RankedTicketAnswer } from '@open-northland/data';
-import { type OnlinePlayer, PROTOCOL_VERSION, type ServerMessage } from '@open-northland/net-protocol';
+import {
+  OFFICIAL_HEADERS,
+  type OnlinePlayer,
+  PROTOCOL_VERSION,
+  type ServerMessage,
+} from '@open-northland/net-protocol';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { relayKey } from '../../../../net-server/src/host/ranked/key.js';
 import { openRankedLink, type RankedLink } from '../../../../net-server/src/host/ranked/link.js';
-import { UNREACHABLE_AFTER_MS } from '../../../../net-server/src/host/ranked/sync.js';
+import { SYNC_IDLE_MS, UNREACHABLE_AFTER_MS } from '../../../../net-server/src/host/ranked/sync.js';
 import { COMING_BACK_MS } from '../../../../net-server/src/relay/hall/presence.js';
 import { SEEN_AFTER_MS } from '../../../../net-server/src/relay/relay.js';
 import {
@@ -201,6 +206,28 @@ describe('the lobby two relays share', () => {
     relays.na.online = true;
     await until(() => expect(where(ann, 'Bea')).toEqual([['na', room]]));
     expect(remoteRooms(ann)).toEqual([room]);
+  });
+
+  it('is right again soon after a sync comes that its relay gave up long before', async () => {
+    const bea = await come('Bea', 'na');
+    const { fetch } = globalThis;
+    const late: (() => Promise<Response>)[] = [];
+    const sent = vi.spyOn(globalThis, 'fetch').mockImplementation((url, init) => {
+      const isOfEu = new Headers(init?.headers).get(OFFICIAL_HEADERS.relay) === 'eu';
+      if (late.length > 0 || !isOfEu || !String(init?.body).includes('Cid')) return fetch(url, init);
+      late.push(() => fetch(url, { ...init, signal: null }));
+      return Promise.reject(new Error('no answer'));
+    });
+    const cid = await come('Cid', 'eu');
+    await until(() => expect(late).toHaveLength(1));
+    leave(cid, 'eu');
+    await pass(3000);
+    expect((await late[0]?.())?.status).toBe(200);
+    sent.mockRestore();
+    await until(() => expect(where(bea, 'Cid')).toEqual([['eu', null]]));
+    // With nobody in its hall, eu speaks again only by then.
+    await pass(SYNC_IDLE_MS + COMING_BACK_MS + 2000);
+    expect(where(bea, 'Cid')).toEqual([]);
   });
 
   it('stands through a restart of the server, however long a quiet relay takes to speak', async () => {

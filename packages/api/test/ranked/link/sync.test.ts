@@ -82,8 +82,9 @@ describe('what a sync brings', () => {
       { nick: 'Cid', at: 5 },
       { nick: 'Bea', at: 9, account: 'bea' },
     ];
-    await eu.sync({ players: { online: [ann], recent: gone } });
-    const { players } = heard(await na.sync({ players: { online: [], recent: [{ nick: 'Cid', at: 7 }] } }));
+    await eu.sync({ players: { revision: 'one', online: [ann], recent: gone } });
+    const here = { revision: 'here', online: [], recent: [{ nick: 'Cid', at: 7 }] };
+    const { players } = heard(await na.sync({ players: here }));
     expect(players).toEqual({
       revision: expect.any(String),
       online: [{ ...ann, relay: 'eu' }],
@@ -94,13 +95,28 @@ describe('what a sync brings', () => {
     await eu.sync({ players: null });
     expect(heard(await na.sync({ playersHeard })).players).toBeNull();
     expect(heard(await na.sync()).players).toEqual(players);
-    await eu.sync({ players: { online: [], recent: gone } });
+    await eu.sync({ players: { revision: 'two', online: [], recent: gone } });
     expect(heard(await na.sync({ playersHeard })).players?.online).toEqual([]);
     server.pass(RELAY_AWAY_MS + 1);
     expect(heard(await na.sync({ playersHeard })).players).toMatchObject({ online: [], recent: [] });
     // It was cut off, and still knows what it told last.
     await eu.sync({ players: null });
     expect(heard(await na.sync({ playersHeard })).players?.recent).toHaveLength(2);
+  });
+
+  it('says which players of a relay it has, so that one overtaken by an older sync of its own can tell', async () => {
+    const { eu, na } = server;
+    const [older, newer] = [
+      { revision: 'older', online: [{ nick: 'Ann', room: null }], recent: [] },
+      { revision: 'newer', online: [], recent: [] },
+    ];
+    expect(heard(await eu.sync({ players: null })).playersHeard).toBeNull();
+    expect(heard(await eu.sync({ players: newer })).playersHeard).toBe('newer');
+    // Given up by the relay long before, it was still on its way.
+    await eu.sync({ players: older });
+    expect(heard(await eu.sync({ players: null })).playersHeard).toBe('older');
+    expect(heard(await eu.sync({ players: newer })).playersHeard).toBe('newer');
+    expect(heard(await na.sync()).players?.online).toEqual([]);
   });
 
   it('says for a while after its start which relays it has yet to hear', async () => {
@@ -177,6 +193,10 @@ describe('what a sync brings', () => {
     expect(heard(await na.sync({ cursor })).chat).toEqual([
       { id: 'id-nick', from: null, text: 'nick', at: 5, relay: 'eu' },
     ]);
+    // A sync from before that comes only now does not take the account from it.
+    const { cursor: known } = heard(await na.sync());
+    await eu.sync({ chat: [nick] });
+    expect(heard(await na.sync({ cursor: known })).chat).toEqual([]);
   });
 
   it('bounds the lines it keeps and what one relay may add', async () => {

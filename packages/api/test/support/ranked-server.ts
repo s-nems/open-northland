@@ -101,7 +101,7 @@ export class FakeRelay {
   sync(body: Partial<OfficialSyncRequest> = {}): Promise<LinkAnswer> {
     const full: OfficialSyncRequest = {
       rooms: [],
-      players: { online: [], recent: [] },
+      players: { revision: 'nobody', online: [], recent: [] },
       playersHeard: null,
       chat: [],
       accounts: [],

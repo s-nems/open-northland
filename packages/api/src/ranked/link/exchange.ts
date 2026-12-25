@@ -7,12 +7,12 @@ import {
   MAX_PRESENCE_ENTRIES,
   MAX_REMOTE_ROOMS,
   type OfficialChatLine,
-  type OfficialPlayers,
   type OfficialSyncAnswer,
   type OfficialSyncRequest,
   type RemotePlayers,
   type RoomSummary,
   roomLater,
+  type ToldPlayers,
 } from '@open-northland/net-protocol';
 import { type Budget, RateLimiter } from '../../http/rate-limiter.js';
 import type { OfficialRelay } from './relays.js';
@@ -34,7 +34,7 @@ const RUN_ID_BYTES = 6;
 interface Heard {
   readonly rooms: readonly RoomSummary[];
   /** Null until it told them to this run of the server. */
-  readonly players: OfficialPlayers | null;
+  readonly players: ToldPlayers | null;
   readonly at: number;
 }
 
@@ -70,7 +70,8 @@ export class RelayExchange {
     this.startedAt = now();
   }
 
-  /** Takes in a relay's sync, again without effect. */
+  /** Takes in a relay's sync. One that comes again, or after a newer one, does no lasting harm: the lines are
+   *  there, the next sync brings the rooms, and `playersHeard` tells the relay whether to bring its players. */
   take(
     { id }: OfficialRelay,
     { rooms, players, chat }: Pick<OfficialSyncRequest, 'rooms' | 'players' | 'chat'>,
@@ -80,9 +81,9 @@ export class RelayExchange {
     const before = this.nextNumber;
     for (const line of chat) {
       const known = lines.get(keyOf(id, line))?.line;
-      if (known !== undefined && known.from === line.from && known.account === line.account) continue;
-      if (this.limiter.take([{ budget: HALL_LINES, key: id }]) !== null) continue;
       // A line whose speaker is known by now goes to the other relays once more.
+      if (known !== undefined && (known.account !== undefined || line.account === undefined)) continue;
+      if (this.limiter.take([{ budget: HALL_LINES, key: id }]) !== null) continue;
       lines.set(keyOf(id, line), { number: this.nextNumber++, relay: id, line });
     }
     if (this.nextNumber > before) {
@@ -96,10 +97,10 @@ export class RelayExchange {
   lobbiesFor(
     { id }: OfficialRelay,
     playersHeard: string | null,
-  ): Pick<OfficialSyncAnswer, 'unheard' | 'rooms' | 'players'> {
+  ): Pick<OfficialSyncAnswer, 'unheard' | 'rooms' | 'players' | 'playersHeard'> {
     const now = this.now();
     const unheard: string[] = [];
-    const speaking: (OfficialRelay & Heard & { readonly players: OfficialPlayers })[] = [];
+    const speaking: (OfficialRelay & Heard & { readonly players: ToldPlayers })[] = [];
     for (const relay of this.relays) {
       if (relay.id === id) continue;
       const heard = this.heard.get(relay.id);
@@ -123,6 +124,7 @@ export class RelayExchange {
       unheard,
       rooms: fittingRooms(rooms, MAX_REMOTE_ROOMS, ({ room }) => room),
       players: players.revision === playersHeard ? null : players,
+      playersHeard: this.heard.get(id)?.players?.revision ?? null,
     };
   }
 

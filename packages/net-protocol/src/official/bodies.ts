@@ -21,7 +21,7 @@ export const MAX_SYNC_CHAT_LINES = 50;
 export const MAX_HALL_ACCOUNTS = 1000;
 /** The most matches a relay plays or still has a result of. */
 export const MAX_LIVE_MATCHES = 1000;
-/** Of a sync's `cursor` and of the `revision` of its players. */
+/** Of a sync's `cursor` and of a `revision` of players. */
 export const MAX_SYNC_CURSOR_LENGTH = 64;
 export const MAX_SEASON_NAME_LENGTH = 60;
 
@@ -72,12 +72,14 @@ export interface OfficialPlayers {
   readonly recent: readonly OfficialVisit[];
 }
 
-/** The players of all the other relays that still speak. */
-export interface RemotePlayers {
-  /** Names this state of them, for `OfficialSyncRequest.playersHeard`. */
+/** Players under a name for this state of them, by which the other end says that it has them: `playersHeard`. */
+export interface ToldPlayers extends OfficialPlayers {
   readonly revision: string;
+}
+
+/** The players of all the other relays that still speak. */
+export interface RemotePlayers extends ToldPlayers {
   readonly online: readonly (OfficialPlayer & { readonly relay: string })[];
-  readonly recent: readonly OfficialVisit[];
 }
 
 /** What an account is called today. */
@@ -96,8 +98,8 @@ export interface RemoteChatLine extends OfficialChatLine {
 export interface OfficialSyncRequest {
   /** All its rooms the hall lists; the server forgets those left out. */
   readonly rooms: readonly RoomSummary[];
-  /** Its players, or null when they are as the last answered sync to this run of the server told them. */
-  readonly players: OfficialPlayers | null;
+  /** Its players, or null when the last answer's `playersHeard` named them as they are. */
+  readonly players: ToldPlayers | null;
   /** The `revision` of the players the last answer brought; null before the first. */
   readonly playersHeard: string | null;
   /** Lines said in its own hall that no answered sync brought to this run of the server, the oldest first.
@@ -125,15 +127,18 @@ export interface OfficialSyncAnswer {
   readonly unheard: readonly string[];
   /** The rooms of the other relays. */
   readonly rooms: readonly RemoteRoom[];
-  /** The players of the other relays; null when they are still those of `playersHeard`. */
+  /** The players of the other relays; null when they are still those of the request's `playersHeard`. */
   readonly players: RemotePlayers | null;
+  /** The `revision` of the asking relay's players the server has, whichever of its syncs brought them last: one
+   *  given up on the way may still come after a newer one. Null for none. */
+  readonly playersHeard: string | null;
   /** Lines of the other relays the server heard since `cursor`, the oldest first, each under the name its
    *  account has today. */
   readonly chat: readonly RemoteChatLine[];
   /** Of the accounts asked about; one the server never had is left out. */
   readonly names: readonly OfficialName[];
   /** A random id of this run of the server, which keeps the lines in memory alone: to a new one a relay
-   *  brings every line of its own that it still has, and its players. */
+   *  brings every line of its own that it still has. */
   readonly run: string;
   readonly cursor: string;
 }

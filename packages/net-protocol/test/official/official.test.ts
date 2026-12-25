@@ -57,7 +57,11 @@ const online = { nick: 'Ann', flag: 'PL', room: 'r1', account: ANN };
 const recent = { nick: 'Cid', at: TIME };
 const syncRequest: OfficialSyncRequest = {
   rooms: [room, plainRoom],
-  players: { online: [online, { nick: 'Bea', room: null }], recent: [{ ...recent, account: BEA }] },
+  players: {
+    revision: 'b1:3',
+    online: [online, { nick: 'Bea', room: null }],
+    recent: [{ ...recent, account: BEA }],
+  },
   playersHeard: 'b1:4',
   chat: [line, { ...line, id: 'l2', account: ANN }],
   accounts: [ANN, BEA],
@@ -82,6 +86,7 @@ const syncAnswer: OfficialSyncAnswer = {
     { relay: 'na', url: 'wss://na.example', room: plainRoom },
   ],
   players: { revision: 'b1:5', online: [{ ...online, relay: 'na' }], recent: [recent] },
+  playersHeard: 'b1:3',
   chat: [
     { ...line, relay: 'na' },
     { id: 'l2', from: null, text: 'hello', at: TIME, relay: 'na' },
@@ -152,7 +157,8 @@ describe('the official link', () => {
     expect(parseSyncAnswer(sent(syncAnswer))).toEqual(syncAnswer);
     const unchanged = { ...syncRequest, players: null, playersHeard: null };
     expect(parseSyncRequest(sent(unchanged))).toEqual(unchanged);
-    expect(parseSyncAnswer(sent({ ...syncAnswer, players: null })).players).toBeNull();
+    const nothing = { ...syncAnswer, players: null, playersHeard: null };
+    expect(parseSyncAnswer(sent(nothing))).toEqual(nothing);
     expect(parseSyncAnswer(sent({ ...syncAnswer, ticketKey: null })).ticketKey).toBeNull();
     expect(parseStakesRequest(sent({ accounts: [ANN, BEA] }))).toEqual({ accounts: [ANN, BEA] });
     expect(parseStakesAnswer(sent(stakes))).toEqual(stakes);
@@ -172,13 +178,18 @@ describe('the official link', () => {
     for (const [parse, body] of [
       [
         parseSyncRequest,
-        { ...syncRequest, players: { online: [{ ...online, account: 'a b' }], recent: [] } },
+        { ...syncRequest, players: { ...syncRequest.players, online: [{ ...online, account: 'a b' }] } },
       ],
       [
         parseSyncRequest,
-        { ...syncRequest, players: { online: Array(MAX_PRESENCE_ENTRIES + 1).fill(online), recent: [] } },
+        {
+          ...syncRequest,
+          players: { ...syncRequest.players, online: Array(MAX_PRESENCE_ENTRIES + 1).fill(online) },
+        },
       ],
+      [parseSyncRequest, { ...syncRequest, players: { online: [online], recent: [] } }],
       [parseSyncRequest, { ...syncRequest, playersHeard: 'b 1' }],
+      [parseSyncAnswer, { ...syncAnswer, playersHeard: undefined }],
       [parseSyncAnswer, { ...syncAnswer, unheard: ['A P'] }],
       [parseSyncAnswer, { ...syncAnswer, players: { revision: 'b1:5', online: [online], recent: [] } }],
       [parseSyncRequest, { ...syncRequest, rooms: Array(MAX_OFFICIAL_ROOMS + 1).fill(room) }],

@@ -46,8 +46,8 @@ export class AccountsServer {
   readonly syncs: ReturnType<typeof parseSyncRequest>[] = [];
   /** False for a server whose accounts are switched off. */
   accounts = true;
-  /** What the next syncs answer beside the ticket key. */
-  sync: Omit<OfficialSyncAnswer, 'ticketKey'> = {
+  /** What the next syncs answer beside the ticket key and the word on the relay's players. */
+  sync: Omit<OfficialSyncAnswer, 'ticketKey' | 'playersHeard'> = {
     settings: { ...RANKED_SETTINGS },
     season: { id: 1, name: 'First' },
     unheard: [],
@@ -69,6 +69,7 @@ export class AccountsServer {
   /** The relay's public key; null takes any relay. */
   relayKey: string | null = null;
   private readonly tickets = generateKeyPairSync('ed25519');
+  private playersHeard: string | null = null;
   private server: Server | null = null;
   private port = 0;
 
@@ -150,9 +151,14 @@ export class AccountsServer {
     const refusal = this.refusalOf(incoming, request);
     if (refusal !== null) return { status: REFUSED, body: JSON.stringify({ error: refusal }) };
     if (request.path === OFFICIAL_ROUTES.sync) {
-      this.syncs.push(parseSyncRequest(JSON.parse(body.toString())));
+      const sync = parseSyncRequest(JSON.parse(body.toString()));
+      this.syncs.push(sync);
       const ticketKey = this.accounts ? this.ticketKey : null;
-      return { status: OK, body: JSON.stringify({ ...this.sync, ticketKey }) };
+      this.playersHeard = sync.players?.revision ?? this.playersHeard;
+      return {
+        status: OK,
+        body: JSON.stringify({ ...this.sync, ticketKey, playersHeard: this.playersHeard }),
+      };
     }
     this.requests.push(request);
     if (request.path === OFFICIAL_ROUTES.stakes) {

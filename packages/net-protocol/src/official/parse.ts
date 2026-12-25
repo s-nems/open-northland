@@ -37,7 +37,6 @@ import {
   type OfficialName,
   type OfficialOutcome,
   type OfficialPlayer,
-  type OfficialPlayers,
   type OfficialResultAnswer,
   type OfficialSettings,
   type OfficialStakesAnswer,
@@ -47,6 +46,7 @@ import {
   type OfficialSyncRequest,
   type OfficialVisit,
   type RemotePlayers,
+  type ToldPlayers,
 } from './bodies.js';
 
 /** Both directions of the link, strict like the wire's: a value out of its bounds refuses the whole body. A
@@ -67,7 +67,7 @@ export function parseSyncRequest(value: unknown): OfficialSyncRequest {
   const raw = asRecord(value, 'sync');
   return {
     rooms: list(raw.rooms, 'sync.rooms', MAX_OFFICIAL_ROOMS, parseRoomSummary),
-    players: raw.players === null ? null : parsePlayers(raw.players, 'sync.players'),
+    players: raw.players === null ? null : parsePlayers(raw.players, 'sync.players', parsePlayer),
     playersHeard: raw.playersHeard === null ? null : parseCursor(raw.playersHeard, 'sync.playersHeard'),
     chat: list(raw.chat, 'sync.chat', MAX_SYNC_CHAT_LINES, parseOfficialChatLine),
     accounts: list(raw.accounts, 'sync.accounts', MAX_HALL_ACCOUNTS, parseRankedId),
@@ -84,7 +84,8 @@ export function parseSyncAnswer(value: unknown): OfficialSyncAnswer {
     ticketKey: raw.ticketKey === null ? null : parseOfficialKey(raw.ticketKey, 'sync.ticketKey'),
     unheard: list(raw.unheard, 'sync.unheard', MAX_OFFICIAL_RELAYS, parseRelayId),
     rooms: list(raw.rooms, 'sync.rooms', MAX_REMOTE_ROOMS, parseRemoteRoom),
-    players: raw.players === null ? null : parseRemotePlayers(raw.players, 'sync.players'),
+    players: raw.players === null ? null : parsePlayers(raw.players, 'sync.players', parseRemotePlayer),
+    playersHeard: raw.playersHeard === null ? null : parseCursor(raw.playersHeard, 'sync.playersHeard'),
     chat: list(raw.chat, 'sync.chat', MAX_HALL_CHAT_LINES, (entry, at) => ({
       ...parseOfficialChatLine(entry, at),
       relay: parseRelayId(asRecord(entry, at).relay, `${at}.relay`),
@@ -170,24 +171,21 @@ function parseName(value: unknown, at: string): OfficialName {
   };
 }
 
-function parsePlayers(value: unknown, at: string): OfficialPlayers {
+function parsePlayers<Player extends OfficialPlayer>(
+  value: unknown,
+  at: string,
+  parseOnline: (value: unknown, at: string) => Player,
+): ToldPlayers & { readonly online: readonly Player[] } {
   const raw = asRecord(value, at);
   return {
-    online: list(raw.online, `${at}.online`, MAX_PRESENCE_ENTRIES, parsePlayer),
+    revision: parseCursor(raw.revision, `${at}.revision`),
+    online: list(raw.online, `${at}.online`, MAX_PRESENCE_ENTRIES, parseOnline),
     recent: list(raw.recent, `${at}.recent`, MAX_PRESENCE_ENTRIES, parseVisit),
   };
 }
 
-function parseRemotePlayers(value: unknown, at: string): RemotePlayers {
-  const raw = asRecord(value, at);
-  return {
-    revision: parseCursor(raw.revision, `${at}.revision`),
-    online: list(raw.online, `${at}.online`, MAX_PRESENCE_ENTRIES, (entry, where) => ({
-      ...parsePlayer(entry, where),
-      relay: parseRelayId(asRecord(entry, where).relay, `${where}.relay`),
-    })),
-    recent: list(raw.recent, `${at}.recent`, MAX_PRESENCE_ENTRIES, parseVisit),
-  };
+function parseRemotePlayer(value: unknown, at: string): RemotePlayers['online'][number] {
+  return { ...parsePlayer(value, at), relay: parseRelayId(asRecord(value, at).relay, `${at}.relay`) };
 }
 
 function parsePlayer(value: unknown, at: string): OfficialPlayer {

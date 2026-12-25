@@ -35,8 +35,8 @@ export interface RelayGateOptions {
 
 /**
  * Tells the operator's own relays from everybody else, by their signature over the request's headers and
- * before a byte of its body is read. An old request sent again within the tolerance passes: every route
- * answers a repeated one the same.
+ * before a byte of its body is read. A request passes that comes again within the tolerance, or after newer
+ * ones: no route may take lasting harm from it.
  */
 export class RelayGate {
   private readonly known: ReadonlyMap<string, { readonly relay: OfficialRelay; readonly key: KeyObject }>;

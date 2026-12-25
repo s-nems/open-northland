@@ -1198,8 +1198,9 @@ body, in lower-case hex) and `x-signature`: the relay's Ed25519 signature, in ba
 path, `x-time`, `x-sha256` and `x-relay` joined by line feeds (`officialSignedText`). The path is the route
 as listed here, without what a proxy puts before it. The server checks the signature before it reads the body, then
 the body against its hash. It lists each relay's public key, the raw 32 bytes in base64url. A request older or
-newer than `OFFICIAL_CLOCK_TOLERANCE_MS` is refused. One sent again within that time is harmless, since every
-route answers a repeated request as the first.
+newer than `OFFICIAL_CLOCK_TOLERANCE_MS` is refused. One that comes twice within that time, or long after its relay
+gave it up, does no lasting harm: a route of a match answers a repeated request as the first, and what an old sync
+says of rooms and players stands only until the relay's next one.
 
 **Times.** Every answer carries the server's own `x-time`, a refusal too, so the relay learns how far its clock
 is off and stamps `x-time` by the server's. The times in bodies stay on the relay's clock and come with `sentAt`,
@@ -1207,7 +1208,7 @@ what that clock shows at this very sending: a wrong clock or an hour in the queu
 
 | Route | Body | Answer |
 | --- | --- | --- |
-| `POST /v1/relay/sync` | `{ rooms, players, playersHeard, chat, accounts, cursor, live }` | `{ settings, season, ticketKey, unheard, rooms, players, chat, names, run, cursor }` |
+| `POST /v1/relay/sync` | `{ rooms, players, playersHeard, chat, accounts, cursor, live }` | `{ settings, season, ticketKey, unheard, rooms, players, playersHeard, chat, names, run, cursor }` |
 | `POST /v1/relay/stakes` | `{ accounts }`, one or two | `{ stakes: { [account]: { win, loss } }, standings: { [account]: { rating, games, won, lost } } }`, `stakes` null for one account |
 | `PUT /v1/relay/matches/<id>` | `{ map, speed, players: [{ account, seat, nation }], at, sentAt }` | 204 |
 | `PUT /v1/relay/matches/<id>/recording` | the gzipped recording, `application/gzip` | 204 |
@@ -1220,10 +1221,12 @@ exchange. So it is in the other halls after about a second.
 - `rooms` are the rooms the relay's hall lists. Of more than `MAX_OFFICIAL_ROOMS` those go first that nobody can come into:
   running games and full ranked rooms. The answer brings the rooms of the relays heard of in the last 45 seconds, each with
   its `relay` and the `url` to join it at, their clocks moved on to now.
-- `players` are `{ online: [{ nick, account?, flag?, room, roomName? }], recent: [{ nick, account?, at }] }` as the relay
-  knows them, or null when they are as the last answered sync to this `run` told them. In an answer they are those of
-  the other relays, each online one with its `relay`, under a `revision`; null when that is still `playersHeard`. The relays
-  tell a person by the `account`, which no client hears of.
+- `players` are `{ revision, online: [{ nick, account?, flag?, room, roomName? }], recent: [{ nick, account?, at }] }`, in a
+  request the relay's own and in an answer those of the other relays, each online one with its `relay`. The `revision`
+  names what they are. `playersHeard` is, in both directions, the revision of the other end's players that the sender has,
+  null for none; while that is what they are, `players` is null. So a relay brings its players again to a server that
+  has started anew, or took an older sync after a newer one. The relays tell a person by the `account`, which no client
+  hears of.
 - `chat` are the lines said in the relay's own hall that no answered sync brought yet. A line has an `id` of its relay's
   choice, which it keeps for good, and the `account` whose name it was said under, if the speaker proved one. The
   server skips lines it has, so an unanswered sync is simply sent again. A line whose speaker proves the account
@@ -1235,7 +1238,7 @@ exchange. So it is in the other halls after about a second.
 - `cursor` is the last answer's, or null for every line the server keeps. The answer brings the other relays'
   lines that came after it, each with its `relay`. A relay skips the lines it has, but for a new name.
 - The server keeps all this in memory alone. `run` names this run of it, and to one it has not met a relay
-  brings all lines of its own that it still has, and its players, so no restart takes a line from the other relays.
+  brings all lines of its own that it still has, so no restart takes a line from the other relays.
   `unheard` names the relays that this run has yet to hear, in its first 45 seconds: what a relay knew of their rooms and
   players stands until then.
 - A relay that gets no answer for 45 seconds shows its own rooms and players alone, until the next answer.

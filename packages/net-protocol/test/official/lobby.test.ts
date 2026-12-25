@@ -100,7 +100,11 @@ describe('the largest sync', () => {
   it('fits into a request', () => {
     const request: OfficialSyncRequest = {
       rooms: many(MAX_OFFICIAL_ROOMS, largestRoom),
-      players: { online: many(MAX_PRESENCE_ENTRIES, online), recent: many(MAX_PRESENCE_ENTRIES, recent) },
+      players: {
+        revision: cursor,
+        online: many(MAX_PRESENCE_ENTRIES, online),
+        recent: many(MAX_PRESENCE_ENTRIES, recent),
+      },
       playersHeard: cursor,
       chat: many(MAX_SYNC_CHAT_LINES, line),
       accounts: many(MAX_HALL_ACCOUNTS, account),
@@ -135,6 +139,7 @@ describe('the largest sync', () => {
         online: many(MAX_PRESENCE_ENTRIES, { ...online, relay }),
         recent: many(MAX_PRESENCE_ENTRIES, recent),
       },
+      playersHeard: cursor,
       chat: many(MAX_HALL_CHAT_LINES, { ...line, relay }),
       names: many(MAX_HALL_ACCOUNTS, { account, name: nick }),
       run: account,

@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import {
   MAX_HALL_CHAT_LINES,
   MAX_SYNC_CHAT_LINES,
@@ -81,8 +82,9 @@ export class Sync {
   private silentSince: number | null = null;
   /** Why the server was silent since then, each logged once. */
   private readonly reasons = new Set<string>();
-  /** The rooms and the players as this run of the server last heard of them; null when that is not known. */
+  /** The rooms as the last answered sync told of them. */
   private roomsTold: string | null = null;
+  /** The revision of the players here that the server said last it has. */
   private playersTold: string | null = null;
   /** When this run of the server was last asked for names. */
   private namesAskedAt: number | null = null;
@@ -132,16 +134,12 @@ export class Sync {
     const told = [...this.unsent.values()].slice(0, MAX_SYNC_CHAT_LINES);
     const chat = told.map((line) => ({ ...line, at: api.onServerClock(line.at) }));
     const { rooms, players } = relay().ownLobby();
-    // Compared by this relay's own clock: the correction moves a little with every answer.
-    const nowPlayers = JSON.stringify(players);
-    const bringsPlayers = nowPlayers !== this.playersTold;
-    // Until an answer comes the server may have these or the ones before.
-    if (bringsPlayers) this.playersTold = null;
+    const revision = revisionOf(players);
     const asksNames = this.namesAskedAt === null || this.now - this.namesAskedAt >= SYNC_IDLE_MS;
     const askedAt = this.now;
     const request: OfficialSyncRequest = {
       rooms,
-      players: bringsPlayers ? this.onServerClock(players) : null,
+      players: revision === this.playersTold ? null : { revision, ...this.onServerClock(players) },
       playersHeard: this.others.playersHeard,
       chat,
       accounts: asksNames ? relay().hallAccounts() : [],
@@ -155,7 +153,7 @@ export class Sync {
     }
     const isNewRun = answer.body.run !== this.run;
     this.roomsTold = listing(rooms);
-    this.playersTold = isNewRun && !bringsPlayers ? null : nowPlayers;
+    this.playersTold = answer.body.playersHeard;
     if (asksNames) this.namesAskedAt = askedAt;
     else if (isNewRun) this.namesAskedAt = null;
     this.sent(told, answer.body.run);
@@ -248,8 +246,13 @@ export class Sync {
   private get hasNews(): boolean {
     if (this.unsent.size > 0) return true;
     const { rooms, players } = this.options.relay().ownLobby();
-    return this.roomsTold !== listing(rooms) || this.playersTold !== JSON.stringify(players);
+    return this.roomsTold !== listing(rooms) || this.playersTold !== revisionOf(players);
   }
+}
+
+/** Says what the players are, by this relay's own clock: the correction of it moves a little with every answer. */
+function revisionOf(players: OfficialPlayers): string {
+  return createHash('sha256').update(JSON.stringify(players)).digest('base64url');
 }
 
 /** The rooms but for their running clocks. */

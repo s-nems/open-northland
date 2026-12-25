@@ -63,7 +63,9 @@ describe('the sync with the accounts server', () => {
     },
   };
   let requests: OfficialSyncRequest[];
-  let answer: OfficialSyncAnswer | null;
+  let answer: Omit<OfficialSyncAnswer, 'playersHeard'> | null;
+  /** The revision of the relay's players that the server has. */
+  let has: string | null;
   let sync: Sync;
   let back: number;
   let now: number;
@@ -75,6 +77,7 @@ describe('the sync with the accounts server', () => {
     Object.assign(relay, { heard: [], own: [], named: [] });
     ahead = AHEAD_MS;
     requests = [];
+    has = null;
     answer = {
       settings: RANKED_SETTINGS,
       season: { id: 1, name: 'First' },
@@ -93,9 +96,13 @@ describe('the sync with the accounts server', () => {
     sync = new Sync({
       api: {
         ask: async <T>(_method: string, _path: string, body: object, parse: (body: unknown) => T) => {
-          requests.push(body as OfficialSyncRequest);
+          const request = body as OfficialSyncRequest;
+          requests.push(request);
+          // It has heard them though its answer is lost.
+          has = request.players?.revision ?? has;
           const failure: ApiAnswer<T> = { ok: false, remedy: 'later', reason: 'gone' };
-          return answer === null ? failure : { ok: true, body: parse(JSON.parse(JSON.stringify(answer))) };
+          const answered = JSON.stringify({ ...answer, playersHeard: has });
+          return answer === null ? failure : { ok: true, body: parse(JSON.parse(answered)) };
         },
         onOwnClock: (time) => time - ahead,
         onServerClock: (time) => time + ahead,
@@ -191,22 +198,25 @@ describe('the sync with the accounts server', () => {
     expect(brought()).toEqual([[2000 + AHEAD_MS + 3], null]);
   });
 
-  it('brings its players again after a sync without an answer, and to a server that has just started', async () => {
+  it('brings its players again to a server that has others of its, or none', async () => {
     relay.hallOccupied = true;
     const [before, after] = [NOBODY, { online: [{ nick: 'Ania', room: null }], recent: [] }];
+    const brought = () => requests.splice(0).map(({ players }) => players?.online.length ?? null);
     await pass(SYNC_BUSY_MS);
     const good = answer;
     answer = null;
     relay.players = after;
     await pass(SYNC_BUSY_MS);
-    // The server may have heard of her, though its answer was lost.
     relay.players = before;
     answer = good;
-    await pass(2 * SYNC_BUSY_MS);
-    expect(requests.splice(0).map(({ players }) => players)).toEqual([before, after, before, null]);
-    answer = good && { ...good, run: 'run-2' };
     await pass(3 * SYNC_BUSY_MS);
-    expect(requests.map(({ players }) => players)).toEqual([null, before, null]);
+    expect(brought()).toEqual([0, 1, null, 0, null]);
+    // It took a sync that was long on its way, or started anew.
+    for (const other of ['older', null]) {
+      has = other;
+      await pass(3 * SYNC_BUSY_MS);
+      expect(brought()).toEqual([null, 0, null]);
+    }
   });
 
   it('names the players it has heard of, and shows them until they change', async () => {
