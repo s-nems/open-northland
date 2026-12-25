@@ -156,7 +156,6 @@ const WON: OfficialOutcome = {
   tick: 9000,
   hash: '0123abcd',
   review: false,
-  exit: null,
   recorded: true,
 };
 

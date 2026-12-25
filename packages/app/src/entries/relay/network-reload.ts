@@ -52,6 +52,7 @@ export function renderNetworkReload(canvas: HTMLCanvasElement, params: URLSearch
       onCard: false,
       seat: seatKept ? keptSeat(url, connection.identity, roomId) : null,
       view: keptView(url, roomId),
+      ranked: connection.client.room?.ranked !== undefined,
     });
   };
   // An `error` says why the relay ends the room or the link; the `left` or the close after it decides.

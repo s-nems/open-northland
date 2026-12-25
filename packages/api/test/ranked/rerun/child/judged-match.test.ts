@@ -4,7 +4,6 @@ import { join } from 'node:path';
 import {
   PROTOCOL_VERSION,
   RANKED_COUNTDOWN_MS,
-  RANKED_EARLY_EXIT_MS,
   RANKED_LOADING_ALLOWANCE_MS,
   TICK_MS,
   type WireDigest,
@@ -15,6 +14,7 @@ import { Game } from '../../../../../net-server/src/relay/game/game.js';
 import { createMember, type Member } from '../../../../../net-server/src/relay/member.js';
 import type { RankedMatch, RankedOutcome } from '../../../../../net-server/src/relay/ranked/host.js';
 import { RankedReferee } from '../../../../../net-server/src/relay/ranked/judge/ranked-referee.js';
+import { RETURN_SNAPSHOT_MAX_TICKS } from '../../../../../net-server/src/relay/snapshots/resync.js';
 import { rerun } from '../../../../src/ranked/rerun/child/rerun.js';
 import { gzipped } from '../../../support/ranked-server.js';
 import {
@@ -29,8 +29,9 @@ const BUILD = 'the-build';
 const ACCOUNTS = ['ann', 'bea'] as const;
 /** A world comes built with two ticks behind it. */
 const BUILT_AT = 2;
-/** Room for the first minutes, in which a match that breaks off is nobody's loss, and for one after them. */
-const PLAYED_TICKS = Math.ceil((RANKED_EARLY_EXIT_MS + 60_000) / TICK_MS);
+/** So far into a match that the relay gives a player back without a world a copy instead of every tick. */
+const FAR_TICKS = RETURN_SNAPSHOT_MAX_TICKS + 10;
+const PLAYED_TICKS = 2 * FAR_TICKS;
 
 const RIGHT_ALL_ALONG = {
   seat: 1,
@@ -152,8 +153,7 @@ describe("a match the relay's judge broke off", () => {
   let host: ContentHost;
   let text: string;
   let truth: IslandTruth;
-  const underWay = () =>
-    new JudgedIsland(text, truth).pass(RANKED_COUNTDOWN_MS + RANKED_EARLY_EXIT_MS + 10 * TICK_MS);
+  const underWay = () => new JudgedIsland(text, truth).pass(RANKED_COUNTDOWN_MS + FAR_TICKS * TICK_MS);
   const standings = async ({ lines }: JudgedIsland) => {
     const recording = join(dir, 'm.jsonl.gz');
     await writeFile(recording, gzipped(lines.join('')));

@@ -610,8 +610,9 @@ a season, no match can start. A match under way keeps what it started with.
 - A season runs until the next one starts; an operator starts them. A match counts for the season it started
   in, however late it ends or its result arrives. A season is `closing` while one of its matches has no
   result, then `final`: only then its first three carry a badge.
-- A match is `running`, then `settled`, `aborted` (left in its first minutes), `noResult`, or in `review`
-  until it has been [run again](#re-runs) from its recording. An operator can make it `voided` or decide it.
+- A match is `running`, then `settled`, `aborted` (it never came about: a game did not load, or the two did not
+  start on the same tick), `noResult`, or in `review` until it has been [run again](#re-runs) from its
+  recording. An operator can make it `voided` or decide it.
   Only `settled` matches count, and one a later check put back into `review`, until the operator decides.
 - The first word on a match counts and repeating it changes nothing, so a relay may send again what got no
   answer. A re-run decides only matches in review, and an operator's decision stands above both.
@@ -647,7 +648,7 @@ gets 1200 reads in 10 minutes. Lists answer 50 rows from `offset`.
 | `config` | | `{ open, season, settings, relays }`: whether a match may start now, and under what; `settings` leaves out `accepting` and `notices`, and `relays` gives the `id` and the address `url` of each official relay |
 | `seasons` | | `{ seasons }`, the newest first, a planned one included |
 | `ladder` | `season`, `region` (`eu`, `na`, `ap`), `q`, `offset` or `around` | `{ season, total, offset, rows }`. `q` is part of a name as loosely as names are told apart; `around` is an account whose row the page is laid around |
-| `players/<account>` | `season`, `viewer` | Standing, rating chart, early exits, badges, the place in every season played, the first page of matches and the wins and losses against `viewer` |
+| `players/<account>` | `season`, `viewer` | Standing, rating chart, badges, the place in every season played, the first page of matches and the wins and losses against `viewer` |
 | `matches` | `season`, `player`, `offset` | `{ total, offset, matches }`, the latest first |
 | `matches/<id>` | | `{ match }` |
 | `matches/<id>/replay` | | The match's recording, gzipped; see [replays](#recordings-and-replays) |
@@ -718,6 +719,8 @@ came, with every name and chat line, readable by the server's user alone. The da
   review keeps its evidence whole until the first night after it is decided. Copies you made elsewhere are yours to clean.
   A recording that does not read cannot be changed, so it is deleted instead, and the log says `recording dropped` with the
   reason. After `recording not changed` the disk was to blame, and the server tries again after its next start.
+- A match given up while it loaded or counted down has `tick` 0. Its recording is kept as evidence, but there is
+  no game in it to watch: the match reads `recorded: false` and has no replay.
 - The replay is made while it is sent, so there is no second copy to keep in step or to clean of a deleted name.
   Only the few lines that name a player are parsed; frames pass as bytes. A recording of 5 MB of text takes about 40 ms
   of processor time, 10 of them on the main thread, and the largest one half a second (Node 22 on a laptop, a made-up
@@ -732,7 +735,8 @@ and whether the disk is `full`.
 
 With `API_RANKED_CONTENT_URL` the server plays a match again from its recording, in the game's own simulation, and
 compares the end. It does so at once for a match in review, as soon as its recording is there, and between 1:00 and
-5:00 UTC for every other settled match, each once, as a check on changed games. Never two run at once.
+5:00 UTC for every other settled match that got to its first tick, each once, as a check on changed games.
+Never two run at once.
 
 | The re-run | A match in review | A settled match |
 | --- | --- | --- |

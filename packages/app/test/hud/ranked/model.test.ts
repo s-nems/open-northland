@@ -14,7 +14,7 @@ import { rankedPlayer, rankedSession } from './session.js';
 
 const NOW = 1000;
 const RUNNING = { paused: false, by: null };
-const absence = { endsAt: 42_000, claimable: false, autoClaimAt: null, early: false };
+const absence = { endsAt: 42_000, claimable: false, autoClaimAt: null };
 
 describe('what holds a ranked match up', () => {
   it('names the player who paused and which of the pauses it is', () => {
@@ -36,7 +36,7 @@ describe('what holds a ranked match up', () => {
   it('waits for the opponent, then offers the win until the player chooses to wait', () => {
     const at = (change: object) =>
       rankedHold(rankedSession({ absence: { ...absence, ...change } }), RUNNING, NOW);
-    expect(at({})).toMatchObject({ kind: 'away', nick: 'Bjorn', seconds: 41, early: false });
+    expect(at({})).toMatchObject({ kind: 'away', nick: 'Bjorn', seconds: 41 });
     expect(at({ claimable: true, autoClaimAt: 61_000 })).toMatchObject({ kind: 'claim', seconds: 60 });
     expect(at({ claimable: true })).toMatchObject({ kind: 'claim', nick: 'Bjorn', seconds: null });
   });
@@ -51,10 +51,7 @@ describe('what holds a ranked match up', () => {
     expect(holds(null)).toMatchObject([{ slow: false }, { slow: false }]);
     // He is there, so leaving him now is losing to him, however long he has been slow.
     const claimable = rankedSession({ absence: { ...absence, claimable: true } });
-    expect([rankedExit(claimable, NOW).kind, rankedExit(claimable, NOW, 'Bjorn').kind]).toEqual([
-      'safe',
-      'loses',
-    ]);
+    expect([rankedExit(claimable).kind, rankedExit(claimable, 'Bjorn').kind]).toEqual(['safe', 'loses']);
   });
 
   it('takes no order while its clock stands, and orders again while it only crawls for a slow computer', () => {
@@ -72,19 +69,18 @@ describe('what holds a ranked match up', () => {
 });
 
 describe('giving a ranked match up', () => {
-  it('costs the player’s stake, nothing in the first minutes, and is safe once the opponent ran out of time', () => {
-    expect(rankedExit(rankedSession(), NOW)).toEqual({ kind: 'loses', points: -16 });
-    expect(rankedExit(rankedSession({ earlyExitUntil: 2000 }), NOW)).toEqual({ kind: 'early' });
-    expect(rankedExit(rankedSession({ absence }), NOW)).toEqual({ kind: 'away', nick: 'Bjorn', points: -16 });
+  it('costs the player’s stake, and is safe once the opponent ran out of time', () => {
+    expect(rankedExit(rankedSession())).toEqual({ kind: 'loses', points: -16 });
+    expect(rankedExit(rankedSession({ absence }))).toEqual({ kind: 'away', nick: 'Bjorn', points: -16 });
     const claimable = { ...absence, claimable: true };
-    expect(rankedExit(rankedSession({ absence: claimable }), NOW)).toEqual({ kind: 'safe', nick: 'Bjorn' });
+    expect(rankedExit(rankedSession({ absence: claimable }))).toEqual({ kind: 'safe', nick: 'Bjorn' });
   });
 
   it('asks without a number when the relay told no stakes', () => {
-    const exit = rankedExit(rankedSession({}, { stakes: null }), NOW);
+    const exit = rankedExit(rankedSession({}, { stakes: null }));
     expect(exit).toEqual({ kind: 'loses', points: null });
     expect(exitQuestion(exit).message).not.toMatch(/[{}\d]/);
-    expect(exitQuestion(rankedExit(rankedSession(), NOW)).message).toContain('16');
+    expect(exitQuestion(rankedExit(rankedSession())).message).toContain('16');
   });
 });
 

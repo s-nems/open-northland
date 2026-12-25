@@ -272,7 +272,6 @@ export class RankedLobby {
       nationPool: this.terms.nations,
       vetoes: mostVetoes(this.terms),
       endsInMs: this.endsAt === null || this.started ? null : Math.max(0, this.endsAt - this.room.now()),
-      earlyExitMs: this.judging?.earlyExitMs ?? null,
       players: [...this.players.values()].map(({ member, inside, standing, nations, vetoes }) => ({
         nick: member.nick,
         inside,

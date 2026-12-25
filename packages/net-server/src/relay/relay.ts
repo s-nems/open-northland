@@ -256,9 +256,7 @@ export class Relay {
   rankedResult(matchId: string, settlement: RankedSettlement): void {
     this.rankedResults.settled(matchId, settlement);
     if (settlement.state === 'pending') return;
-    const rated = settlement.changes.map(({ account }) => account);
-    // An early exit moves no points, but shows beside them.
-    this.rankedPointsMoved([...rated, ...this.rankedResults.accountsOf(matchId)]);
+    this.rankedPointsMoved(settlement.changes.map(({ account }) => account));
   }
 
   /** Whether anybody is outside a room, where the hall is on their screen. */

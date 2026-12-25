@@ -285,6 +285,6 @@ function statusLine(): HTMLElement {
 /** What giving the match up by leaving costs now, as the game itself asks it. */
 function givingUp({ ranked }: Pick<RelayClientView, 'ranked'>): MenuConfirmCopy {
   const { title } = messages().rankedGame.exit;
-  const question = exitQuestion(rankedExit(ranked, performance.now()));
+  const question = exitQuestion(rankedExit(ranked));
   return { title, ...question, cancel: messages().network.stay };
 }

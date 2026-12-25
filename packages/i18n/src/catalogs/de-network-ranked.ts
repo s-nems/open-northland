@@ -50,8 +50,6 @@ export const deNetworkRanked = {
     joins: '{nick} betritt den Raum.',
     leaves: '{nick} verlässt den Raum.',
     newcomer: 'Erste Partie der Saison',
-    earlyExits: 'Frühe Ausstiege: {count}',
-    earlyExitsHint: 'So viele Partien hat dieser Spieler in den ersten Minuten verlassen',
     profile: 'Profil',
     profileOf: 'Profil: {nick}',
     nationsChosen: 'Nation gewählt',

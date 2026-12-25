@@ -877,21 +877,14 @@ export const WORLD: ArticleGroup = {
           table: {
             head: ['What happens', 'Result'],
             rows: [
-              ['You give up or leave the match', 'You lose'],
-              [
-                'You do so in the first {{ranked.earlyExitMinutes}} min',
-                'No result and no change of points, but your profile counts the early exit',
-              ],
+              ['You give up or leave the match', 'You lose, even while the game still loads or counts down'],
               [
                 'You lose the connection',
                 'The game waits {{ranked.awaySeconds}} s for you. After that your opponent can take the win or keep waiting',
               ],
-              [
-                'You lose it in the first {{ranked.earlyExitMinutes}} min and do not return in time',
-                'The same as an early exit',
-              ],
               ['You both lose the connection at once and neither returns', 'No result'],
               ['The server stops during the match', 'No result'],
+              ["A player's game does not load, though the player is connected", 'No result'],
             ],
             foot: 'These are real minutes and seconds, not the time on the match clock.',
           },

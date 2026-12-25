@@ -122,8 +122,8 @@ export interface OfficialMatchPlayer {
   readonly nation: number;
 }
 
-/** A match whose clock runs. Both times are the relay's own clock in Unix epoch ms, and `sentAt` is written
- *  at every sending, so neither a wrong clock nor a long wait moves the match. */
+/** A match from the moment its players learn of it. Both times are the relay's own clock in Unix epoch ms,
+ *  and `sentAt` is written at every sending, so neither a wrong clock nor a long wait moves the match. */
 export interface OfficialMatchStart {
   readonly map: string;
   readonly players: readonly [OfficialMatchPlayer, OfficialMatchPlayer];
@@ -135,13 +135,12 @@ export interface OfficialOutcome {
   /** Null for a match without a result. */
   readonly winner: AccountId | null;
   readonly reason: RankedReason;
+  /** The last tick it ran, 0 when its clock never did or the relay cannot tell. */
   readonly tick: number;
   /** The state hash the clients agreed on at `tick`, if any reported one. */
   readonly hash: string | null;
   /** The points wait until the match has been run again. */
   readonly review: boolean;
-  /** Who walked out of an `aborted` match. */
-  readonly exit: AccountId | null;
   /** Whether the recording holds the whole match. */
   readonly recorded: boolean;
 }

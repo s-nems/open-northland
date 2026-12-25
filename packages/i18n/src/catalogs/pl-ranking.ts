@@ -96,7 +96,7 @@ export const plRanking = {
   states: {
     running: 'Trwa',
     review: 'Sprawdzany',
-    aborted: 'Wyjście na początku',
+    aborted: 'Bez startu',
     noResult: 'Bez wyniku',
     voided: 'Unieważniony',
   },
@@ -112,8 +112,7 @@ export const plRanking = {
       differed: 'Wygrywa {winner}, bo gra gracza {loser} nie zgadzała się z nagraniem.',
       running: 'Mecz jeszcze trwa.',
       review: 'Serwer sprawdza wynik na podstawie nagrania. Punkty pojawią się później.',
-      aborted: 'Jeden z graczy wyszedł w pierwszych minutach, więc nie ma wyniku.',
-      leftEarly: '{player} wychodzi w pierwszych minutach, więc nie ma wyniku.',
+      aborted: 'Mecz się nie zaczął, bo gra się nie wczytała. Nie ma wyniku.',
       nobody: 'Żaden z graczy nie wygrał, więc nie ma wyniku.',
       serverStopped: 'Serwer zatrzymał się w trakcie meczu, więc nie ma wyniku.',
       bothAbsent: 'Obaj gracze stracili połączenie, więc nie ma wyniku.',
@@ -128,6 +127,7 @@ export const plRanking = {
     watch: 'Obejrzyj powtórkę',
     downloading: 'Pobieranie powtórki…',
     missing: 'Serwer nie ma nagrania tego meczu.',
+    unplayed: 'Mecz skończył się, zanim zaczęła się gra, więc nie ma powtórki.',
     later: 'Powtórka pojawi się tu po meczu.',
     leaveFirst: 'Żeby obejrzeć powtórkę, wyjdź najpierw z pokoju.',
     otherVersion:

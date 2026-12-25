@@ -215,7 +215,6 @@ function parseStanding(value: unknown, at: string): OfficialStanding {
     games: asCount(raw.games, `${at}.games`),
     won: asCount(raw.won, `${at}.won`),
     lost: asCount(raw.lost, `${at}.lost`),
-    earlyExits: asCount(raw.earlyExits, `${at}.earlyExits`),
   };
 }
 
@@ -236,7 +235,6 @@ function parseOutcome(value: unknown, at: string): OfficialOutcome {
     tick: asCount(raw.tick, `${at}.tick`),
     hash: raw.hash === null ? null : parseStateHash(raw.hash, `${at}.hash`),
     review: asBoolean(raw.review, `${at}.review`),
-    exit: raw.exit === null ? null : parseRankedId(raw.exit, `${at}.exit`),
     recorded: asBoolean(raw.recorded, `${at}.recorded`),
   };
 }

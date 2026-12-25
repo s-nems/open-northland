@@ -8,7 +8,7 @@ import {
 } from '../../../src/relay/ranked/judge/limits.js';
 import { SNAPSHOT_REFRESH_MS } from '../../../src/relay/snapshots/resync.js';
 import { ackThrough, type MessageStage, type Peer, TOKEN_A, TOKEN_B } from '../../support/message-stage.js';
-import { matchUnderWay, play, startedMatch } from '../../support/ranked-match.js';
+import { longMatch, play, startedMatch } from '../../support/ranked-match.js';
 
 /** Copies of a world in a ranked match, message by message, between an honest client and one that lies about
  *  its own world or keeps back what it is asked for. */
@@ -32,12 +32,12 @@ function idle(s: Pick<MessageStage, 'advance'>, peers: readonly Peer[], ms: numb
   }
 }
 
-type Match = ReturnType<typeof matchUnderWay>;
+type Match = ReturnType<typeof longMatch>;
 const faults = ({ host }: Pick<Match, 'host'>): unknown[] =>
   host.lines.map(([, line]) => JSON.parse(line)).filter(({ kind }) => kind === 'fault');
 
 /** Bjorn's link dropped and is back, with no world loaded yet. */
-function relinked(match: Match = matchUnderWay()) {
+function relinked(match: Match = longMatch()) {
   match.relay.disconnect(match.b.handle);
   play(match, [match.a], SECOND_MS);
   return { ...match, back: match.introduce(TOKEN_B, 'Bjorn'), stoodAt: tickOf(match.a) };
@@ -79,7 +79,7 @@ describe('a client that lies about its own world', () => {
   });
 
   it('is handed the copy the relay took for it, and nobody is blamed for its absence', () => {
-    const { a, b, ...s } = matchUnderWay();
+    const { a, b, ...s } = longMatch();
     const acked = tickOf(a);
     s.advance(TICK_MS);
     const tick = tickOf(a);
@@ -140,7 +140,7 @@ describe('a present opponent who sends no copy to a player who came back without
   });
 
   it('is asked again when the only copy left is an old one', () => {
-    const match = matchUnderWay();
+    const match = longMatch();
     play(match, [match.a, match.b], SNAPSHOT_REFRESH_MS);
     const [donor, other] = match.a.of('snapshotRequest').length > 0 ? [match.a, match.b] : [match.b, match.a];
     const old = tickOf(donor);

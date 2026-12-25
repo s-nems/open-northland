@@ -25,8 +25,6 @@ CREATE TABLE matches (
   -- In review these are what the relay saw, which counts for nothing yet.
   winner_id TEXT REFERENCES accounts (id),
   ending TEXT,
-  -- Who left an aborted match.
-  left_by TEXT REFERENCES accounts (id),
   tick INTEGER,
   weight REAL,
   recording_sha256 TEXT,
@@ -37,7 +35,6 @@ CREATE TABLE matches (
 ) STRICT;
 CREATE INDEX matches_by_start ON matches (started_at);
 CREATE INDEX matches_by_state ON matches (season_id, state);
-CREATE INDEX matches_by_leaver ON matches (left_by) WHERE left_by IS NOT NULL;
 
 CREATE TABLE match_players (
   match_id TEXT NOT NULL REFERENCES matches (id),

@@ -22,14 +22,11 @@ export const deRankedGame = {
   away: {
     title: '{nick} hat die Verbindung verloren',
     waits: 'Das Spiel wartet. In {time} kannst du den Sieg nehmen oder weiter warten.',
-    waitsEarly: 'Das Spiel wartet. Ohne Rückkehr in {time} endet die Partie ohne Ergebnis.',
     waitsGivenUp:
       'Du hast die Partie aufgegeben. Ohne Rückkehr von {nick} in {time} gewinnst du, sonst verlierst du.',
     loadsTitle: 'Das Spiel von {nick} holt auf',
-    loadsEarly: 'Das Spiel wartet. Dauert das noch {time}, endet die Partie ohne Ergebnis.',
     slowTitle: 'Der Computer von {nick} kommt nicht mit',
     slow: 'Das Spiel wird langsamer. In {time} kannst du den Sieg nehmen oder weiter warten.',
-    slowEarly: 'Das Spiel wird langsamer. Dauert das noch {time}, endet die Partie ohne Ergebnis.',
     claimTitle: '{nick} ist nicht rechtzeitig zurück',
     claimAsk: 'Nimm den Sieg oder warte weiter. Wählst du nichts, gewinnst du in {time}.',
     kept: 'Du wartest weiter. Den Sieg kannst du jederzeit nehmen.',
@@ -40,14 +37,12 @@ export const deRankedGame = {
     ownOver: 'Dein Gegner kann jetzt den Sieg nehmen.',
     ownSlowTitle: 'Dein Computer kommt nicht mit',
     ownSlow: 'Das Spiel wird langsamer. In {time} kann dein Gegner den Sieg nehmen.',
-    ownSlowEarly: 'Das Spiel wird langsamer. In {time} endet die Partie ohne Ergebnis.',
     behindTitle: 'Dein Spiel holt auf',
     behind: 'Du siehst noch einen früheren Moment der Partie. Befehle wirken, sobald du aufgeholt hast.',
     back: 'Du bist zurück',
     ownLeft: 'Verlierst du die Verbindung erneut, wartet das Spiel {time}.',
     ownNoneLeft: 'Verlierst du die Verbindung erneut, kann dein Gegner sofort den Sieg nehmen.',
     lostWin: 'So lange wartet das Spiel, bevor dein Gegner den Sieg nehmen darf',
-    lostEarly: 'So lange wartet das Spiel, danach endet die Partie ohne Ergebnis',
     opponentLeft:
       'Dein Gegner hat die Partie aufgegeben. Ist dein Spiel rechtzeitig zurück, verlierst du nicht.',
     lostPaused: 'Die Partie ist pausiert, deine Abwesenheit zählt gerade nicht.',
@@ -60,8 +55,6 @@ export const deRankedGame = {
     title: 'Ranglistenspiel verlassen?',
     loses: 'Damit verlierst du die Partie. Punkte: {points}.',
     losesPlain: 'Damit verlierst du die Partie.',
-    early:
-      'Die Partie hat gerade erst begonnen und endet daher ohne Ergebnis. Die Punkte bleiben, aber dein Profil zählt den frühen Ausstieg.',
     away: '{nick} ist nicht da. Ohne rechtzeitige Rückkehr gewinnst du, sonst verlierst du (Punkte: {points}).',
     awayPlain: '{nick} ist nicht da. Ohne rechtzeitige Rückkehr gewinnst du, sonst verlierst du.',
     safe: '{nick} ist nicht rechtzeitig zurück. Der Sieg gehört dir, auch wenn du gehst.',

@@ -35,7 +35,6 @@ const player = (name: string, more: Partial<RankedPlayerView> = {}): RankedPlaye
   games: 19,
   won: 12,
   lost: 7,
-  earlyExits: 2,
   inside: true,
   gaveUp: false,
   ready: false,
@@ -107,7 +106,6 @@ function mount(more: Partial<RankedRoomDeps> = {}) {
       nationPool: [1, 2, 3],
       vetoes: 1,
       endsInMs: null,
-      earlyExitMs: null,
       players,
       stakes: null,
       setback: null,
@@ -194,14 +192,13 @@ describe('an open ranked room', () => {
     expect(deps.onAttention).toHaveBeenCalledTimes(2);
   });
 
-  it('tells of the opponent the points, the record, the early exits and that a nation is chosen, no more', () => {
+  it('tells of the opponent the points, the record and that a nation is chosen, no more', () => {
     const { element, show, deps } = mount();
     show({ stakes: { astrid: { win: 12, loss: 9 }, bjorn: { win: 0, loss: 14 } } });
     const card = element.querySelectorAll('.network-player')[1];
     if (card === undefined) throw new Error('no opponent');
     const facts = shown(card);
-    for (const fact of ['1523', '12-7', formatMessage(copy.room.earlyExits, { count: 2 })])
-      expect(facts).toContain(fact);
+    for (const fact of ['1523', '12-7']) expect(facts).toContain(fact);
     // A win that rounds to nothing is no "+0".
     expect(facts).toContain(copy.room.lessThanOne);
     expect(facts).toContain(copy.room.nationsChosen);
@@ -374,12 +371,12 @@ describe('a match met in its room', () => {
   it('leads a returning player back into it, and warns of what leaving costs', () => {
     const onReturn = vi.fn();
     const { element, screen, show } = mount({ onReturn });
-    show({ phase: 'playing', mapId: 'island' }, undefined, { earlyExitUntil: performance.now() + 1000 });
+    show({ phase: 'playing', mapId: 'island' });
     button(element, ordinary.rejoin).click();
     expect(onReturn).toHaveBeenCalledOnce();
-    expect(screen.leavePrompt()?.message).toBe(game.exit.early);
-    vi.advanceTimersByTime(2000);
     expect(screen.leavePrompt()?.message).toBe(game.exit.losesPlain);
+    show({ phase: 'playing', mapId: 'island', stakes: { astrid: { win: 12, loss: 9 } } });
+    expect(screen.leavePrompt()?.message).toContain('9');
   });
 
   it('offers an opponent who gave up no win any more', () => {

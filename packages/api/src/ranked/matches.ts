@@ -27,8 +27,8 @@ export interface MatchStart {
 export type Verdict =
   /** `ending` is null for a match that broke off because the loser's game was not in its world. */
   | { readonly state: 'settled'; readonly winner: string; readonly ending: RankedEnding | null }
-  /** Left in its first minutes, by `leftBy` when it was one of the two. */
-  | { readonly state: 'aborted'; readonly leftBy: string | null }
+  /** It never came about, by nobody's choice: a game did not load, or the two did not agree on its start. */
+  | { readonly state: 'aborted' }
   | { readonly state: 'noResult'; readonly ending: RankedEnding }
   /** The points wait for a re-run; `winner` is whom the relay saw win, if anybody. */
   | { readonly state: 'review'; readonly winner: string | null; readonly ending: RankedEnding | null };
@@ -96,7 +96,6 @@ export interface Match {
   readonly endedAt: number | null;
   readonly winner: string | null;
   readonly ending: RankedEnding | null;
-  readonly leftBy: string | null;
   readonly tick: number | null;
   /** The share of the points it counts for; null for a match that does not count, see {@link counts}. */
   readonly weight: number | null;
@@ -181,8 +180,7 @@ export class Matches {
     return this.list({ player: account, state: 'running' }, 1)[0] ?? null;
   }
 
-  /** Enters a match whose clock runs, in the season that ran when it started. Null also when there was
-   *  none. */
+  /** Enters a match its players have learnt of, in the season that ran then. Null also when there was none. */
   start(match: MatchStart, startedAt: RelayTime): Match | null {
     return this.database.transaction(() => {
       const known = this.byId(match.id);
@@ -273,22 +271,18 @@ export class Matches {
     { endedAt, tick = null }: { readonly endedAt?: RelayTime; readonly tick?: number | null } = {},
   ): Match | null {
     const winner = 'winner' in verdict ? verdict.winner : null;
-    const leftBy = 'leftBy' in verdict ? verdict.leftBy : null;
     const may = (match: Match): boolean => mayDecide(voice, match, verdict);
     return this.change(id, may, (match) => {
-      for (const named of [winner, leftBy]) {
-        if (named !== null && !match.players.some(({ account }) => account === named)) {
-          throw new Error(`${named} did not play the match ${id}`);
-        }
+      if (winner !== null && !match.players.some(({ account }) => account === winner)) {
+        throw new Error(`${winner} did not play the match ${id}`);
       }
       const time = endedAt === undefined ? this.now() : this.onOurClock(endedAt);
       const ended = isGivenUp(match) ? null : match.endedAt;
       this.database.run(
-        'UPDATE matches SET state = ?, winner_id = ?, ending = ?, left_by = ?, ended_at = ?, tick = ? WHERE id = ?',
+        'UPDATE matches SET state = ?, winner_id = ?, ending = ?, ended_at = ?, tick = ? WHERE id = ?',
         verdict.state,
         winner,
         'ending' in verdict ? verdict.ending : null,
-        leftBy,
         ended ?? Math.max(time, match.startedAt),
         match.tick ?? tick,
         id,
@@ -398,7 +392,7 @@ export class Matches {
   private read({ sql, values }: Condition, limit: number, offset: number): Match[] {
     const rows = this.database.all<MatchRow>(
       `SELECT id, season_id AS season, state, relay, map, started_at AS startedAt, ended_at AS endedAt,
-              winner_id AS winner, ending, left_by AS leftBy, tick, weight, recording_sha256 AS sha256,
+              winner_id AS winner, ending, tick, weight, recording_sha256 AS sha256,
               recording_bytes AS bytes, chat_hidden AS chatHidden, player.account_id AS account, seat, nation,
               (SELECT name FROM accounts WHERE accounts.id = player.account_id) AS name,
               EXISTS (SELECT 1 FROM ranked_bans WHERE account_id = player.account_id) AS banned,
@@ -432,7 +426,6 @@ function matchOf(row: MatchRow): Omit<Match, 'players'> {
     endedAt: row.endedAt,
     winner: row.winner,
     ending: row.ending,
-    leftBy: row.leftBy,
     tick: row.tick,
     weight: row.weight,
     recording: sha256 === null || bytes === null ? null : { sha256, bytes },

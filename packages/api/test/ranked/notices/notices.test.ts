@@ -65,7 +65,7 @@ describe('notices', () => {
   it('says that a match has no result or waits for a check', async () => {
     server.ranked.seasons.start('First');
     await server.eu.start('1', ann, bea);
-    await server.eu.result('1', { reason: 'aborted', exit: ann });
+    await server.eu.result('1', { reason: 'aborted' });
     await server.eu.start('2', ann, bea);
     await server.eu.result('2', { winner: ann, review: true });
     const lines = await said();

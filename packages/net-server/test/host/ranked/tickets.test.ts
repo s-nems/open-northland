@@ -14,7 +14,7 @@ describe('tickets', () => {
     tickets.learnKey(server.ticketKey);
     return { server, tickets };
   };
-  const ania = standing('Ania', { rating: 1612, games: 14, won: 9, lost: 5, earlyExits: 1 });
+  const ania = standing('Ania', { rating: 1612, games: 14, won: 9, lost: 5 });
 
   it('prove an account with its standing, each once', () => {
     const { server, tickets } = desk();

@@ -43,15 +43,7 @@ export class RankedPlayers {
       games: won + lost,
       won,
       lost,
-      earlyExits: this.earlyExits(season, account),
     };
-  }
-
-  /** The matches of a season the account left in their first minutes. */
-  earlyExits(season: number, account: string): number {
-    const sql =
-      "SELECT count(*) AS total FROM matches WHERE left_by = ? AND season_id = ? AND state = 'aborted'";
-    return this.database.get<{ total: number }>(sql, account, season)?.total ?? 0;
   }
 
   /** What a match between the two would move if it ended now; null without a season. */

@@ -1,4 +1,4 @@
-import { MAX_SEED, RANKED_PAUSES, UNDRAWN_MAP_ID } from '@open-northland/net-protocol';
+import { MAX_SEED, RANKED_PAUSES, TICK_MS, UNDRAWN_MAP_ID } from '@open-northland/net-protocol';
 import { describe, expect, it } from 'vitest';
 import { RANKED_SETUP_MS } from '../../../src/relay/ranked/lobby.js';
 import { LOADING_STALL_MS } from '../../../src/relay/room/room.js';
@@ -22,7 +22,7 @@ import {
 
 const [FIRST_COLOR, SECOND_COLOR] = [0, 4];
 const POOL = ['zatoka', 'wyspa', 'brody'];
-const NEWCOMER = { rating: 1500, games: 0, won: 0, lost: 0, earlyExits: 0 };
+const NEWCOMER = { rating: 1500, games: 0, won: 0, lost: 0 };
 const ready = (peer: Parameters<typeof rankedView>[0]) => rankedView(peer).players.map((each) => each.ready);
 
 describe('an open ranked room', () => {
@@ -102,7 +102,7 @@ describe('an open ranked room', () => {
     b.send({ kind: 'leaveRoom' });
     relay.rankedPointsMoved();
     expect(host.stakesAsked).toEqual([['account-ania', 'account-bjorn'], ['account-ania']]);
-    const now = { rating: 1423, games: 4, won: 1, lost: 3, earlyExits: 2 };
+    const now = { rating: 1423, games: 4, won: 1, lost: 3 };
     relay.rankedStakes({ stakes: null, standings: { 'account-ania': now } });
     expect(rankedView(a).players).toMatchObject([{ name: 'Ania', ...now }]);
     advance(1);
@@ -468,14 +468,14 @@ describe('the ranked start', () => {
     expect(back.last('start')?.session.localSeat).toBe(3);
   });
 
-  it('ends the room when a player’s boot stalls, handing no seat over', () => {
-    const { a, b, advance, relay } = started();
+  it('hands no seat over when a player’s boot stalls', () => {
+    const { a, b, advance } = started();
     a.send({ kind: 'loaded', tick: 0, world: 0 });
     advance(LOADING_STALL_MS);
+    advance(TICK_MS);
     for (const peer of [a, b]) {
-      expect(peer.last('error')?.reason).toEqual({ code: 'loadingTimedOut', nick: 'Bjorn' });
-      expect(peer.of('kicked')).toEqual([]);
+      expect([peer.of('error'), peer.of('kicked'), peer.of('left')]).toEqual([[], [], []]);
+      expect(rankedView(peer).phase).toBe('decided');
     }
-    expect(relay.roomCount).toBe(0);
   });
 });

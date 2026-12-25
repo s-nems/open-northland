@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { RESULT_KEPT_MS } from '../../../src/relay/ranked/results.js';
 import { TOKEN_A, TOKEN_B } from '../../support/message-stage.js';
-import { matchUnderWay } from '../../support/ranked-match.js';
+import { runningMatch } from '../../support/ranked-match.js';
 
 const CHANGES = [
   { account: 'account-ania', before: 1500, after: 1590, place: 1, placeBefore: null },
@@ -9,7 +9,7 @@ const CHANGES = [
 ];
 
 function decidedMatch() {
-  const s = matchUnderWay();
+  const s = runningMatch();
   s.b.send({ kind: 'resign' });
   const matchId = s.host.matches[0]?.matchId ?? '';
   const rated = {

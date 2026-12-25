@@ -11,11 +11,7 @@ import { TICKS_PER_SECOND } from '@open-northland/sim';
  *  game was not the recorded one. */
 export interface MatchSession extends Omit<RankedSession, 'result' | 'decided'> {
   readonly decided:
-    | (Omit<RankedDecision, 'reason'> & {
-        readonly reason: RankedReason | 'operator' | 'differed';
-        /** The nick of the player who left an `aborted` match, once somebody told it. */
-        readonly leftBy?: string;
-      })
+    | (Omit<RankedDecision, 'reason'> & { readonly reason: RankedReason | 'operator' | 'differed' })
     | null;
   readonly result:
     | (Omit<RankedResult, 'changes'> & {
@@ -52,7 +48,6 @@ export type RankedHold =
       readonly kind: 'away';
       readonly nick: string;
       readonly seconds: number;
-      readonly early: boolean;
       readonly slow: boolean;
       readonly loads: boolean;
       readonly gaveUp: boolean;
@@ -69,7 +64,6 @@ export type RankedHold =
   | {
       readonly kind: 'awaited';
       readonly seconds: number;
-      readonly early: boolean;
       readonly slow: boolean;
       readonly over: boolean;
       readonly alone: boolean;
@@ -104,7 +98,7 @@ export function rankedHold(
   }
   if (absence !== null && opponent !== null) {
     const { nick } = opponent;
-    const { claimable, autoClaimAt, early, endsAt } = absence;
+    const { claimable, autoClaimAt, endsAt } = absence;
     const slow = slowNick === nick;
     const gaveUp = self?.gaveUp === true;
     if (!claimable || gaveUp)
@@ -112,7 +106,6 @@ export function rankedHold(
         kind: 'away',
         nick,
         seconds: secondsUntil(endsAt, now),
-        early,
         slow,
         loads: loads(nick),
         gaveUp,
@@ -121,12 +114,11 @@ export function rankedHold(
     return { kind: 'claim', nick, seconds, slow };
   }
   if (ownAbsence !== null) {
-    const { claimable: over, early, endsAt } = ownAbsence;
+    const { claimable: over, endsAt } = ownAbsence;
     const alone = opponent?.gaveUp === true;
     return {
       kind: 'awaited',
       seconds: secondsUntil(endsAt, now),
-      early,
       slow: slowNick !== null,
       over,
       alone,
@@ -157,20 +149,17 @@ export const ordersWait = (
 export type RankedExit =
   /** `points` is the change of the player's points, null where nobody told it. */
   | { readonly kind: 'loses'; readonly points: number | null }
-  | { readonly kind: 'early' }
   /** The opponent is away, and still in time to come back and win. */
   | { readonly kind: 'away'; readonly nick: string; readonly points: number | null }
   | { readonly kind: 'safe'; readonly nick: string };
 
 export function rankedExit(
-  { room, self, opponent, absence: told, earlyExitUntil }: MatchSession,
-  now: number,
+  { room, self, opponent, absence: told }: MatchSession,
   slowNick: string | null = null,
 ): RankedExit {
   // An opponent on a slow computer is there, and wins at once.
   const absence = slowNick !== null && slowNick === opponent?.nick ? null : told;
   if (absence?.claimable === true && opponent !== null) return { kind: 'safe', nick: opponent.nick };
-  if (earlyExitUntil !== null && earlyExitUntil > now) return { kind: 'early' };
   const stakes = self === null ? undefined : room?.stakes?.[self.account];
   const points = stakes === undefined ? null : -stakes.loss;
   return absence !== null && opponent !== null
@@ -184,8 +173,6 @@ export function exitQuestion(exit: RankedExit): { readonly message: string; read
   switch (exit.kind) {
     case 'safe':
       return { message: formatMessage(copy.safe, { nick: isolated(exit.nick) }), confirm: copy.leave };
-    case 'early':
-      return { message: copy.early, confirm: copy.leave };
     case 'away': {
       const nick = isolated(exit.nick);
       const message =
@@ -293,13 +280,12 @@ export function rankedOutcome(session: MatchSession, seat: number): 'victory' | 
 function endingSentence({ decided, reveal, room }: MatchSession): string {
   const { said } = messages().ranking.match;
   if (decided === null) return '';
-  const { winner, reason, leftBy } = decided;
+  const { winner, reason } = decided;
   if (reason === 'review') return said.review;
   if (winner === null) {
     if (reason === 'server') return said.serverStopped;
     if (reason === 'absent') return said.bothAbsent;
-    if (reason !== 'aborted') return said.nobody;
-    return leftBy === undefined ? said.aborted : formatMessage(said.leftEarly, { player: isolated(leftBy) });
+    return reason === 'aborted' ? said.aborted : said.nobody;
   }
   const loser = (reveal?.players ?? room?.players ?? []).find((player) => player.nick !== winner)?.nick ?? '';
   const template = reason === 'server' || reason === 'aborted' ? said.won : said[reason];

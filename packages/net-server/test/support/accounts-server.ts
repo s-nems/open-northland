@@ -52,7 +52,7 @@ export class AccountsServer {
     cursor: 'c0',
   };
   /** How every account stands. */
-  standing: OfficialStanding = { rating: 1500, games: 0, won: 0, lost: 0, earlyExits: 0 };
+  standing: OfficialStanding = { rating: 1500, games: 0, won: 0, lost: 0 };
   /** The answer to a result. */
   result: unknown = { state: 'unrated', changes: [] };
   /** Answers instead of the server while it gives one. */
@@ -103,11 +103,9 @@ export class AccountsServer {
   }
 
   ticket(standing: RankedStanding, change: Partial<OfficialTicket> = {}): string {
-    const { earlyExits, ...account } = standing;
     const ticket: OfficialTicket = {
       v: TICKET_VERSION,
-      ...account,
-      exits: earlyExits,
+      ...standing,
       relay: 'eu',
       exp: this.now() + TICKET_LIFETIME_MS,
       nonce: randomUUID(),

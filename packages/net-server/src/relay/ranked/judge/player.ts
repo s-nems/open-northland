@@ -32,8 +32,6 @@ export interface Absence {
   reason: WaitReason;
   /** The clock runs all the same, at a crawl. */
   crawls: boolean;
-  /** It began before the clock started or while giving up still ended the match without a result. */
-  readonly early: boolean;
   readonly since: number;
   /** When the relay last lost the player, while nothing is heard of it since. */
   lostAt: number | null;
@@ -72,6 +70,9 @@ export interface GivenCopy {
 export class JudgedPlayer {
   pausesLeft = RANKED_PAUSES;
   absence: Absence | null = null;
+  /** Its first world is still on the way, over a link that never broke. The match waits for that at nobody's
+   *  cost, and ends without a result when it takes too long. */
+  loadsFirst = true;
   /** The last tick the player's world acknowledged. */
   ackedTick = 0;
   report: Report | null = null;
@@ -83,8 +84,7 @@ export class JudgedPlayer {
   wantsWorld = false;
   /** How long the opponent has been asked whether to wait on and not answered, over all absences. */
   unansweredMs = 0;
-  /** The player resigned or left; `early` ends the match without a result. */
-  givenUp: { readonly how: 'resigned' | 'left'; readonly early: boolean } | null = null;
+  givenUp: 'resigned' | 'left' | null = null;
   inRoom = true;
   private readonly spentMs: Record<AllowanceKind, number> = { away: 0, loading: 0, replay: 0 };
 
@@ -154,10 +154,11 @@ export class JudgedPlayer {
       this.spentMs[kind] = Math.max(0, this.spentMs[kind] - ms * ALLOWANCE_REFILL);
   }
 
-  /** The time everybody took to load before the clock started counts against nobody. */
-  settleLoading(): void {
-    this.spentMs.away = 0;
+  /** The first world stands, or is waited for no longer. From here on the player's absences are its own. */
+  endFirstLoad(): void {
+    if (!this.loadsFirst) return;
+    this.loadsFirst = false;
+    this.absence = null;
     this.spentMs.loading = 0;
-    this.spentMs.replay = 0;
   }
 }

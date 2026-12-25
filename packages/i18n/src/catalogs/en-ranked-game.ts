@@ -24,14 +24,11 @@ export const enRankedGame = {
   away: {
     title: '{nick} lost the connection',
     waits: 'The game waits. In {time} you can take the win or keep waiting.',
-    waitsEarly: 'The game waits. Without a return in {time} the match ends without a result.',
     waitsGivenUp:
       'You gave up the match. If {nick} does not return in {time}, you win. If they do, you lose.',
     loadsTitle: "{nick}'s game is catching up",
-    loadsEarly: 'The game waits. If this lasts another {time}, the match ends without a result.',
     slowTitle: "{nick}'s computer cannot keep up",
     slow: 'The game slows down. In {time} you can take the win or keep waiting.',
-    slowEarly: 'The game slows down. If this lasts another {time}, the match ends without a result.',
     claimTitle: '{nick} did not come back in time',
     claimAsk: 'Take the win or keep waiting. If you choose nothing, you win in {time}.',
     kept: 'You are waiting. You can take the win at any time.',
@@ -42,7 +39,6 @@ export const enRankedGame = {
     ownOver: 'Your opponent can take the win now.',
     ownSlowTitle: 'Your computer cannot keep up',
     ownSlow: 'The game slows down. In {time} your opponent can take the win.',
-    ownSlowEarly: 'The game slows down. In {time} the match ends without a result.',
     behindTitle: 'Your game is catching up',
     behind:
       'You still see an earlier moment of the match. Your orders take effect once you are back in the present.',
@@ -50,7 +46,6 @@ export const enRankedGame = {
     ownLeft: 'If you lose the connection again, the game waits {time}.',
     ownNoneLeft: 'If you lose the connection again, your opponent can take the win at once.',
     lostWin: 'The game waits this long before your opponent may take the win',
-    lostEarly: 'The game waits this long, then the match ends without a result',
     opponentLeft: 'Your opponent has given up the match. If your game is back in time, you do not lose.',
     lostPaused: 'The match is paused, so your time away does not count.',
     lostOver: 'Your opponent may take the win now. If you return before that, the match goes on.',
@@ -61,8 +56,6 @@ export const enRankedGame = {
     title: 'Leave the ranked game?',
     loses: 'This loses the match. Points: {points}.',
     losesPlain: 'This loses the match.',
-    early:
-      'The match has only just begun, so it ends without a result. Points stay as they are, but your profile counts the early exit.',
     away: '{nick} is away. If they do not return in time, you win. If they do, you lose (points: {points}).',
     awayPlain: '{nick} is away. If they do not return in time, you win. If they do, you lose.',
     safe: '{nick} did not come back in time. The win is yours even if you leave.',

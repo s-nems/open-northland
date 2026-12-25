@@ -50,8 +50,6 @@ export const chsNetworkRanked = {
     joins: '{nick} 加入了房间。',
     leaves: '{nick} 离开了房间。',
     newcomer: '本赛季首场比赛',
-    earlyExits: '提前离开：{count} 次',
-    earlyExitsHint: '该玩家在比赛最初几分钟内离开的次数',
     profile: '个人资料',
     profileOf: '个人资料：{nick}',
     nationsChosen: '已选择民族',

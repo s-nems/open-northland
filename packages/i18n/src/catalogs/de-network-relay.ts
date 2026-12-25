@@ -20,6 +20,8 @@ export const deNetworkRelay = {
   leaveGame: 'Spiel verlassen',
   seatKept:
     '{reason}. Der Raum hält deinen Platz frei. Versuche es erneut, um ins Spiel zurückzukehren, oder verlasse es, um den Platz abzugeben.',
+  seatKeptRanked:
+    '{reason}. Die Partie wartet auf dich, aber nicht lange. Versuche es erneut, um zurückzukehren. Wenn du sie verlässt, verlierst du.',
   reasons: {
     helloFirst: 'das Spiel hat nicht zuerst die Begrüßungsnachricht gesendet',
     helloOverdue: 'das Spiel hat die Begrüßungsnachricht nicht rechtzeitig gesendet',

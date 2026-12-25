@@ -137,6 +137,25 @@ it('keeps the seat when the reloaded tab cannot reach the relay any more', () =>
   expect(fake.dispose).toHaveBeenCalledExactlyOnceWith(false);
 });
 
+it('says that leaving a ranked match loses it', () => {
+  const { seatKept, seatKeptRanked } = messages().networkRelay;
+  const halted = (ranked: object) => {
+    document.body.replaceChildren();
+    renderNetworkReload({} as HTMLCanvasElement, params());
+    fake.room = { ...STARTED_ROOM, ...ranked };
+    fake.listener?.({
+      kind: 'link',
+      state: 'closed',
+      reason: 'malformed',
+      atMs: 0,
+    } satisfies ConnectionEvent);
+    return document.body.textContent;
+  };
+  const said = (text: string) => text.replace('{reason}', '');
+  expect(halted({ ranked: {} })).toContain(said(seatKeptRanked));
+  expect(halted({})).toContain(said(seatKept));
+});
+
 const buttonLabels = () => [...document.body.querySelectorAll('button')].map((button) => button.textContent);
 
 it('offers no seat back and forgets the kept groups when a refused rejoin lost the room', () => {

@@ -3,7 +3,6 @@ import {
   RANKED_AUTO_CLAIM_MS,
   RANKED_AWAY_ALLOWANCE_MS,
   RANKED_COUNTDOWN_MS,
-  RANKED_EARLY_EXIT_MS,
   RANKED_PAUSES,
 } from '@open-northland/net-protocol';
 import { type Fact, whole } from './reader.js';
@@ -17,5 +16,4 @@ export const RANKED_FACTS: Readonly<Record<string, Fact>> = {
   'ranked.resumeSeconds': whole(RANKED_COUNTDOWN_MS / SECOND_MS),
   'ranked.awaySeconds': whole(RANKED_AWAY_ALLOWANCE_MS / SECOND_MS),
   'ranked.claimMinutes': whole(RANKED_AUTO_CLAIM_MS / MINUTE_MS),
-  'ranked.earlyExitMinutes': whole(RANKED_EARLY_EXIT_MS / MINUTE_MS),
 };

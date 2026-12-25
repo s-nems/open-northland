@@ -50,8 +50,6 @@ export const chtNetworkRanked = {
     joins: '{nick} 加入了房間。',
     leaves: '{nick} 離開了房間。',
     newcomer: '本賽季首場比賽',
-    earlyExits: '提前離開：{count} 次',
-    earlyExitsHint: '該玩家在比賽最初幾分鐘內離開的次數',
     profile: '個人資料',
     profileOf: '個人資料：{nick}',
     nationsChosen: '已選擇民族',

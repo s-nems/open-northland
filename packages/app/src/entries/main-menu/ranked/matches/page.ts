@@ -1,5 +1,5 @@
 import type { MapSelectItem } from '@open-northland/content/map-source/listing';
-import type { RankedMatch, RankedMatchPlayer } from '@open-northland/data';
+import { type RankedMatch, type RankedMatchPlayer, rankedOverUnplayed } from '@open-northland/data';
 import { formatMessage, messages, tribeName } from '@open-northland/i18n';
 import { formatSimClock } from '../../../../hud/summary/model.js';
 import { node } from '../../dom.js';
@@ -79,7 +79,9 @@ export function matchPage(context: RankingContext, id: string, known?: RankedMat
           ? copy.replay.later
           : match.recorded
             ? copy.replay.leaveFirst
-            : copy.replay.missing,
+            : rankedOverUnplayed(match)
+              ? copy.replay.unplayed
+              : copy.replay.missing,
       );
     } else {
       const play = replayWatcher(launch, context.closed);

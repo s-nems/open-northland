@@ -21,6 +21,8 @@ export const plNetworkRelay = {
   leaveGame: 'Opuść grę',
   seatKept:
     '{reason}. Pokój zachowuje twoje miejsce. Spróbuj ponownie, aby wrócić do gry, albo opuść ją, aby oddać miejsce.',
+  seatKeptRanked:
+    '{reason}. Mecz czeka na ciebie, ale niedługo. Spróbuj ponownie, aby do niego wrócić. Wyjście oznacza przegraną.',
   reasons: {
     helloFirst: 'gra nie przedstawiła się na początku połączenia',
     helloOverdue: 'gra zbyt długo się nie przedstawiała',

@@ -20,6 +20,7 @@ export const itNetworkRelay = {
   leaveGame: 'Lascia la partita',
   seatKept:
     '{reason}. La stanza conserva il tuo posto. Riprova per tornare in partita, oppure esci per cedere il posto.',
+  seatKeptRanked: '{reason}. La partita ti aspetta, ma non a lungo. Riprova per tornare. Se esci, la perdi.',
   reasons: {
     helloFirst: 'il gioco non si è presentato per primo',
     helloOverdue: 'il gioco ha impiegato troppo tempo a presentarsi',

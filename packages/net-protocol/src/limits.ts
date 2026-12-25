@@ -140,8 +140,6 @@ export const RANKED_LOADING_ALLOWANCE_MS = 3 * 60_000;
 /** The win goes to the player who waits once the other's allowance is spent and no answer came for this
  *  long in all, however often the other one came back in between. */
 export const RANKED_AUTO_CLAIM_MS = 5 * 60_000;
-/** Whoever gives a ranked match up this soon after its clock started ends it without a result. */
-export const RANKED_EARLY_EXIT_MS = 3 * 60_000;
 /** A signed proof of an account: base64url text and dots. */
 export const MAX_TICKET_LENGTH = 2048;
 /** An account or a ranked match, both opaque here: URL-safe characters. */

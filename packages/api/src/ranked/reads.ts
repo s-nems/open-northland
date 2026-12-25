@@ -14,6 +14,7 @@ import {
   type RankedSeasonsAnswer,
   RankedSettings,
   type RankedStanding,
+  rankedOverUnplayed,
 } from '@open-northland/data';
 import { accountNameKey } from '../auth/name-key.js';
 import type { PublicRead } from '../http/public-reads.js';
@@ -129,7 +130,6 @@ export function rankedReads(ranked: Ranked, official: readonly RankedRelay[]): r
           season: viewOf(season),
           region: players.region(season.id, id),
           standing: standing === null ? null : standingView(standing),
-          earlyExits: players.earlyExits(season.id, id),
           history: ladder
             .history(season.id, id)
             .map(({ at, rating }) => ({ at: iso(at), rating: shownRating(rating) })),
@@ -164,7 +164,6 @@ const NEVER_PLAYED: Omit<RankedProfileAnswer, 'player' | 'badges' | 'seasons'> =
   season: null,
   region: null,
   standing: null,
-  earlyExits: 0,
   history: [],
   matches: { total: 0, offset: 0, matches: [] },
   against: null,
@@ -210,9 +209,8 @@ function matchView(match: Match): RankedMatch {
     tick: match.tick,
     winner: counted ? match.winner : null,
     ending: counted || match.state === 'noResult' ? match.ending : null,
-    leftBy: match.state === 'aborted' ? match.leftBy : null,
     weight: match.weight,
-    recorded: match.recording !== null,
+    recorded: match.recording !== null && !rankedOverUnplayed(match),
     players: match.players.map(({ account: id, name, banned, seat, nation, change }) => ({
       id,
       name,

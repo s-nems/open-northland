@@ -88,6 +88,10 @@ export const MOVES: readonly Move[] = [
 ];
 
 export interface DuelPlan {
+  /** Steps the honest player's world takes to load, at first and again after a cut before the start. The cheat
+   *  begins with a world, or connected without one until it moves. */
+  readonly loadSteps: number;
+  readonly cheatLoads: boolean;
   /** The tick the world ends on, and who wins there. */
   readonly endTick: number;
   readonly winner: number;
@@ -106,6 +110,8 @@ export interface DuelPlan {
 /** One client as the relay sees it. */
 class Client {
   link: Link = 'here';
+  /** Its world is not there before this step. */
+  loadedAt = 0;
   acked = 0;
   /** Waits for a copy of the other world, or stands in one that never runs. */
   wantsCopy = false;
@@ -139,8 +145,9 @@ export class RankedDuel {
   /** The relay holds it against the honest player that it sent no copy. */
   blamedForCopy = false;
   gaveUp = false;
-  /** It did so while that still ended the match without a result. */
-  gaveUpEarly = false;
+  cheatGaveUp = false;
+  /** The cheat cut its link before the clock ran. */
+  cheatBrokeStart = false;
   private end: { readonly tick: number; readonly winner: number };
   private inRoom = true;
   private invents = false;
@@ -155,6 +162,8 @@ export class RankedDuel {
 
   constructor(private readonly plan: DuelPlan) {
     this.end = { tick: plan.endTick, winner: plan.winner };
+    this.honest.loadedAt = plan.loadSteps;
+    if (plan.cheatLoads) this.cheat.link = 'loading';
   }
 
   get verdict(): Verdict | null {
@@ -176,7 +185,6 @@ export class RankedDuel {
   /** The honest player gives the match up. */
   honestLeaves(): void {
     this.gaveUp = true;
-    this.gaveUpEarly = this.judge.earlyExitMs > 0;
     this.judge.leave(HONEST);
   }
 
@@ -194,6 +202,7 @@ export class RankedDuel {
         return;
       case 'gone':
       case 'silent':
+        if (move === 'gone' && !judge.started) this.cheatBrokeStart = true;
         cheat.link = move;
         return;
       case 'invent':
@@ -230,9 +239,11 @@ export class RankedDuel {
         judge.keepWaiting(CHEAT);
         return;
       case 'resign':
+        this.cheatGaveUp = true;
         judge.resign(CHEAT);
         return;
       case 'leave':
+        this.cheatGaveUp = true;
         this.inRoom = false;
         judge.leave(CHEAT);
         return;
@@ -368,6 +379,7 @@ export class RankedDuel {
       honest.link = 'here';
       honest.since = step;
       if (judge.started) this.tellClock();
+      else honest.loadedAt = step + plan.loadSteps;
       this.tellWaiting();
       this.tellNotices(judge.currentNotices());
       if (plan.replaySteps !== null && judge.started && !honest.wantsCopy) this.loseWorld(honest);
@@ -435,6 +447,7 @@ export class RankedDuel {
   }
 
   private waitedFor(client: Client): WaitReason | null {
+    if (client.link === 'here' && this.step < client.loadedAt) return 'loading';
     if (client.link === 'here' && client.reloaded) {
       client.returning = true;
       return 'loading';

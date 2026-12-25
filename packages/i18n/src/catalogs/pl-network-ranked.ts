@@ -50,8 +50,6 @@ export const plNetworkRanked = {
     joins: '{nick} dołącza do pokoju.',
     leaves: '{nick} wychodzi z pokoju.',
     newcomer: 'Pierwszy mecz w sezonie',
-    earlyExits: 'Wczesne wyjścia: {count}',
-    earlyExitsHint: 'Ile meczów ten gracz opuścił w pierwszych minutach',
     profile: 'Profil',
     profileOf: 'Profil: {nick}',
     nationsChosen: 'Nacja wybrana',

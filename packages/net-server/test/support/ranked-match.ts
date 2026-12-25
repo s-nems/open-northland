@@ -1,4 +1,5 @@
-import { RANKED_COUNTDOWN_MS, RANKED_EARLY_EXIT_MS, TICK_MS } from '@open-northland/net-protocol';
+import { RANKED_COUNTDOWN_MS, TICK_MS } from '@open-northland/net-protocol';
+import { RETURN_SNAPSHOT_MAX_TICKS } from '../../src/relay/snapshots/resync.js';
 import { ackThrough, type MessageStage, type Peer } from './message-stage.js';
 import { type RankedPlan, sendSetup, settingUpRoom } from './ranked-room.js';
 
@@ -41,9 +42,9 @@ export function runningMatch(plan = ON_ZATOKA) {
   return room;
 }
 
-/** Past the minutes in which giving up ends a match without a result. */
-export function matchUnderWay(plan = ON_ZATOKA) {
+/** Long enough into it that a player back without a world is given a copy instead of every frame. */
+export function longMatch(plan = ON_ZATOKA) {
   const room = runningMatch(plan);
-  play(room, [room.a, room.b], RANKED_EARLY_EXIT_MS);
+  play(room, [room.a, room.b], RETURN_SNAPSHOT_MAX_TICKS * TICK_MS);
   return room;
 }

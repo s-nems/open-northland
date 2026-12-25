@@ -49,8 +49,8 @@ export const RankedStanding = z.object({
 });
 export type RankedStanding = z.infer<typeof RankedStanding>;
 
-/** `review`: the points wait until the match has been run again. `aborted`: somebody left in the first
- *  minutes. `voided`: taken back by the operator. Only `settled` matches count, and one a later check put
+/** `review`: the points wait until the match has been run again. `aborted`: a game did not load, so the match
+ *  never came about. `voided`: taken back by the operator. Only `settled` matches count, and one a later check put
  *  back into `review`, until the operator decides: that one keeps its winner, weight and ratings. */
 export const RANKED_MATCH_STATES = ['running', 'review', 'settled', 'aborted', 'noResult', 'voided'] as const;
 export type RankedMatchState = (typeof RANKED_MATCH_STATES)[number];
@@ -84,15 +84,18 @@ export const RankedMatch = z.object({
   /** Null where a settled match broke off because the loser's game was not the recorded one, and where there
    *  is none to tell. Undefined for one this game cannot name. */
   ending: z.enum(RANKED_ENDINGS).nullable().optional().catch(undefined),
-  /** The account that left an `aborted` match, when the relay could tell. */
-  leftBy: z.string().nullable(),
   /** The share of the points a repeated game against the same person counts for; null for one that does not count. */
   weight: z.number().nullable(),
-  /** Whether the server holds the match's recording. */
+  /** Whether the server holds a recording of the match to watch. */
   recorded: z.boolean(),
   players: z.array(RankedMatchPlayer),
 });
 export type RankedMatch = z.infer<typeof RankedMatch>;
+
+/** Whether the match was over before its game began, so that there is nothing to watch. One its server broke
+ *  off names tick 0 wherever it stood. */
+export const rankedOverUnplayed = ({ tick, ending }: Pick<RankedMatch, 'tick' | 'ending'>): boolean =>
+  tick === 0 && ending !== 'server';
 
 export const RankedConfigAnswer = z.object({
   /** Whether a new match may start now. */
@@ -136,8 +139,6 @@ export const RankedProfileAnswer = z.object({
   region,
   /** Null before the player's first settled match. */
   standing: RankedStanding.nullable(),
-  /** Matches the player left in their first minutes. */
-  earlyExits: z.number().int(),
   /** The rating after each settled match, the oldest first. */
   history: z.array(z.object({ at: z.iso.datetime(), rating: z.number().int() })),
   /** The first page of the player's matches. */

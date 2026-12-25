@@ -50,8 +50,6 @@ export const ruNetworkRanked = {
     joins: '{nick} входит в комнату.',
     leaves: '{nick} выходит из комнаты.',
     newcomer: 'Первый матч сезона',
-    earlyExits: 'Ранние выходы: {count}',
-    earlyExitsHint: 'Сколько матчей этот игрок покинул в первые минуты',
     profile: 'Профиль',
     profileOf: 'Профиль: {nick}',
     nationsChosen: 'Цивилизация выбрана',

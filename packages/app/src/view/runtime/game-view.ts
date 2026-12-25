@@ -837,6 +837,7 @@ export async function startGameView(deps: GameViewDeps): Promise<GameViewHandle>
     };
     const { ranked: rankedSource } = deps;
     if (rankedSource !== undefined) {
+      const openedAt = host.snapshot().tick;
       ranked = mountRankedMatch({
         source: rankedSource,
         plane: hudDom.element,
@@ -844,6 +845,7 @@ export async function startGameView(deps: GameViewDeps): Promise<GameViewHandle>
         linkLost: () => netScreens?.linkLost() === true,
         worldEnded: () => host.matchOutcome(localPlayer) !== 'undecided',
         watchReplay: () => watchReplay(rankedSource),
+        worldRan: () => host.snapshot().tick > openedAt,
         toMenu: waysOut.toMenu,
         onDecided: (outcome) => verdict?.finish(outcome),
         resultOpen: () => verdict?.isOpen() === true,

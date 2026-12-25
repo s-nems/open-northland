@@ -97,7 +97,7 @@ export const deRanking = {
   states: {
     running: 'Läuft',
     review: 'Wird geprüft',
-    aborted: 'Früh verlassen',
+    aborted: 'Nicht gestartet',
     noResult: 'Kein Ergebnis',
     voided: 'Annulliert',
   },
@@ -113,8 +113,7 @@ export const deRanking = {
       differed: '{winner} hat gewonnen, weil das Spiel von {loser} nicht zur Aufzeichnung passte.',
       running: 'Die Partie läuft noch.',
       review: 'Der Server prüft das Ergebnis anhand der Aufzeichnung. Danach folgen die Punkte.',
-      aborted: 'Ein Spieler ist in den ersten Minuten gegangen, daher gibt es kein Ergebnis.',
-      leftEarly: '{player} ist in den ersten Minuten gegangen, daher gibt es kein Ergebnis.',
+      aborted: 'Die Partie hat nicht begonnen, weil ein Spiel nicht geladen wurde. Es gibt kein Ergebnis.',
       nobody: 'Keiner der beiden hat gewonnen, daher gibt es kein Ergebnis.',
       serverStopped: 'Der Server wurde während der Partie gestoppt, daher gibt es kein Ergebnis.',
       bothAbsent: 'Beide Spieler haben die Verbindung verloren, daher gibt es kein Ergebnis.',
@@ -130,6 +129,7 @@ export const deRanking = {
     watch: 'Replay ansehen',
     downloading: 'Replay wird geladen…',
     missing: 'Der Server hat keine Aufzeichnung dieser Partie.',
+    unplayed: 'Die Partie endete, bevor das Spiel begann, daher gibt es kein Replay.',
     later: 'Das Replay erscheint hier nach der Partie.',
     leaveFirst: 'Verlasse zuerst den Raum, um das Replay anzusehen.',
     otherVersion:

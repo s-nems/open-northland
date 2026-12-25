@@ -51,8 +51,6 @@ export const enNetworkRanked = {
     joins: '{nick} joins the room.',
     leaves: '{nick} leaves the room.',
     newcomer: 'First match of the season',
-    earlyExits: 'Early exits: {count}',
-    earlyExitsHint: 'How many matches this player left in the first minutes',
     profile: 'Profile',
     profileOf: 'Profile: {nick}',
     nationsChosen: 'Nation chosen',

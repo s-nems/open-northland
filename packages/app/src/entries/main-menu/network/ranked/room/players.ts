@@ -20,8 +20,6 @@ export function playerCard(own: boolean, openProfile: (account: string) => void)
   const record = node('span');
   const standing = node('p', 'network-player__standing');
   standing.append(points, record);
-  const exits = node('p', 'network-room__muted');
-  exits.title = copy.room.earlyExitsHint;
   const stakes = node('p', 'network-player__stakes');
   const repeated = node('p', 'network-room__muted');
   const nations = node('p', 'network-room__muted');
@@ -31,7 +29,7 @@ export function playerCard(own: boolean, openProfile: (account: string) => void)
   });
   profile.classList.add('network-player__profile');
   const facts = node('div', 'network-player__facts');
-  facts.append(standing, stakes, repeated, exits, nations);
+  facts.append(standing, stakes, repeated, nations);
   const about = node('div', 'network-player__about');
   about.append(facts, profile);
   root.append(head, about);
@@ -55,7 +53,6 @@ export function playerCard(own: boolean, openProfile: (account: string) => void)
         player.games === 0
           ? copy.room.newcomer
           : formatMessage(copy.own.record, { record: formatRecord(player.won, player.lost) });
-      exits.textContent = formatMessage(copy.room.earlyExits, { count: player.earlyExits });
       stakes.textContent = stake === null ? '' : stakesText(stake);
       stakes.hidden = stake === null || phase === 'decided';
       repeated.textContent = formatMessage(copy.room.repeated, { percent: formatShare(share) });

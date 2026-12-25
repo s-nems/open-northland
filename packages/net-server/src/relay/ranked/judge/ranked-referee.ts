@@ -1,5 +1,4 @@
 import {
-  type AccountId,
   type ChatLine,
   type ClientMessage,
   type RelayReason,
@@ -111,11 +110,6 @@ export class RankedReferee implements Referee {
 
   gaveUp(seat: number): boolean {
     return this.judge.gaveUp(seat);
-  }
-
-  /** What is left of the match's first minutes; null once it is decided. */
-  get earlyExitMs(): number | null {
-    return this.over ? null : this.judge.earlyExitMs;
   }
 
   resign(member: Member): Refusal {
@@ -233,7 +227,7 @@ export class RankedReferee implements Referee {
     this.speak();
   }
 
-  /** These players' loads stood still for so long that the room closes. */
+  /** These players' loads stand still. */
   loadingStalled(members: readonly Member[]): void {
     this.judge.stalled(
       this.players.flatMap(({ token, seat }) => (members.some((each) => each.token === token) ? [seat] : [])),
@@ -319,10 +313,11 @@ export class RankedReferee implements Referee {
     }
   }
 
-  private handOver({ winner, reason, result, review, exit }: Verdict): void {
-    const tick = result?.tick ?? this.table.clock.tick;
+  private handOver({ winner, reason, result, review }: Verdict): void {
+    // A fresh world may stand some ticks in before the clock ever ran.
+    const tick = result?.tick ?? (this.judge.started ? this.table.clock.tick : 0);
     const hash = result?.hash ?? null;
-    const named = { winner: this.accountIn(winner), reason, review, exit: this.accountIn(exit) };
+    const named = { winner: this.playerIn(winner)?.account ?? null, reason, review };
     this.recording.lines.finish({ at: this.wallClock(), tick, hash, outcome: named });
     const outcome: RankedOutcome = { ...named, tick, hash, recorded: this.recording.whole };
     this.table.log('ranked match decided', { match: this.matchId, ...outcome });
@@ -377,10 +372,6 @@ export class RankedReferee implements Referee {
 
   private playerIn(seat: number | null): SeatedPlayer | null {
     return this.players.find((player) => player.seat === seat) ?? null;
-  }
-
-  private accountIn(seat: number | null): AccountId | null {
-    return this.playerIn(seat)?.account ?? null;
   }
 
   private broadcast(message: ServerMessage): void {

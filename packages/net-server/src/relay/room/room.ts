@@ -91,7 +91,8 @@ export class Room {
   private readonly traffic: RankedTraffic | null;
   /** What every client built its world from, once started. */
   private session: SharedSession | null = null;
-  /** The member that left before the clock ran: a game never starts without one of its players. */
+  /** The member that left before the clock ran: a game never starts without one of its players. In a ranked
+   *  room that is a matter of the match. */
   private leftBeforeStart: string | null = null;
   /** A member's load, boot progress or link measurement moved since the last room view went out. */
   private figuresMoved = false;
@@ -232,7 +233,7 @@ export class Room {
 
   /** Explicit departure releases identity; socket loss alone preserves a running seat for reconnect. */
   leave(member: Member, now: number): Refusal {
-    if (this.game?.starting === true && member.seat !== null) {
+    if (this.ranked === null && this.game?.starting === true && member.seat !== null) {
       this.leftBeforeStart ??= member.nick;
       this.remove(member, 'left');
       return null;
@@ -598,8 +599,8 @@ export class Room {
   /** Before the clock runs, a player whose boot stood still for `LOADING_STALL_MS` loses its seat the
    *  way a passed kick takes it, so the others start without it. The kick waits for the first built
    *  world, which fixes the tick the handover lands on; until then every other player is still booting
-   *  too. With no player left whose boot moves, or in a ranked room, which starts with both players or not
-   *  at all, the room ends and the players host again. */
+   *  too. With no player left whose boot moves the room ends and the players host again. A ranked match
+   *  starts with both players or not at all, and its room stays. */
   private handOverStalledLoads(now: number): Refusal {
     const stalled: Member[] = [];
     let players = 0;
@@ -610,10 +611,11 @@ export class Room {
     }
     const [first] = stalled;
     if (first === undefined) return null;
-    if (stalled.length === players || this.ranked !== null) {
-      this.ranked?.referee?.loadingStalled(stalled);
-      return { code: 'loadingTimedOut', nick: first.nick };
+    if (this.ranked !== null) {
+      this.ranked.referee?.loadingStalled(stalled);
+      return null;
     }
+    if (stalled.length === players) return { code: 'loadingTimedOut', nick: first.nick };
     if (this.game === null || !this.game.worldBuilt) return null;
     for (const member of stalled) {
       if (member.seat !== null) this.kickOut(member, member.seat, now, 'loadingTimedOut');

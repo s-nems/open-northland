@@ -183,7 +183,8 @@ describe('running matches again', () => {
   it('checks each settled match once, at night, and moves no points of one that ended otherwise', async () => {
     await play('m', { winner: ann, reason: 'defeat' });
     await play('n', { winner: ann, reason: 'resigned' });
-    await play('left early', { reason: 'aborted', exit: ann });
+    await play('never came about', { reason: 'aborted' });
+    await play('given up while it loaded', { winner: ann, reason: 'left', tick: 0, hash: null });
     await sweep();
     expect(runner.ran).toEqual([]);
     server.pass(HOUR_MS);

@@ -2,7 +2,7 @@ import { RANKED_COUNTDOWN_MS, RANKED_LOADING_ALLOWANCE_MS, TICK_MS } from '@open
 import { describe, expect, it } from 'vitest';
 import { framesIn, GOVERN_RELEASE_MS } from '../../../src/relay/timing/governor.js';
 import { ackThrough, type MessageStage, type Peer, TOKEN_B } from '../../support/message-stage.js';
-import { matchUnderWay, play } from '../../support/ranked-match.js';
+import { longMatch, play } from '../../support/ranked-match.js';
 import { rankedView } from '../../support/ranked-room.js';
 
 /** A player comes back to a running ranked match, message by message: nothing of it is played until that
@@ -24,7 +24,7 @@ function idle(s: Pick<MessageStage, 'advance'>, peers: readonly Peer[], ms: numb
 
 /** Bjorn's client held frames back for two seconds of play as its link dropped, and is linked again. */
 function relinked() {
-  const s = matchUnderWay();
+  const s = longMatch();
   const held = tickOf(s.b);
   for (let elapsed = 0; elapsed < 2 * SECOND_MS; elapsed += TICK_MS) {
     play(s, [s.a], TICK_MS);

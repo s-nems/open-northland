@@ -11,7 +11,7 @@ const SENTENCE_END = /[.。]$/u;
 
 /** The notice a relayed entry ends on, with a way back to the menu that takes the notice with it. */
 export function mountReturnToMenuNotice(title: string, detail: string): void {
-  mountHaltNotice(title, detail, { onCard: false, seat: null, view: null });
+  mountHaltNotice(title, detail, { onCard: false, seat: null, view: null, ranked: false });
 }
 
 export interface HaltNoticeOptions {
@@ -21,12 +21,15 @@ export interface HaltNoticeOptions {
   readonly seat: KeptSeat | null;
   /** The control groups kept for this room, forgotten once no seat is left to come back to. */
   readonly view: KeptView | null;
+  /** The game is a ranked match, which leaving loses. */
+  readonly ranked: boolean;
 }
 
 /** The notice a relayed game halts on. Without a kept seat its one way out is the menu. */
 export function mountHaltNotice(title: string, detail: string, options: HaltNoticeOptions): void {
   const copy = messages();
-  const { seat, view } = options;
+  const { seat, view, ranked } = options;
+  const { seatKept, seatKeptRanked } = copy.networkRelay;
   if (seat === null) view?.set(null);
   let remove = (): void => undefined;
   let leaving = false;
@@ -54,7 +57,7 @@ export function mountHaltNotice(title: string, detail: string, options: HaltNoti
   const text =
     seat === null
       ? detail
-      : formatMessage(copy.networkRelay.seatKept, { reason: detail.replace(SENTENCE_END, '') });
+      : formatMessage(ranked ? seatKeptRanked : seatKept, { reason: detail.replace(SENTENCE_END, '') });
   if (options.onCard) {
     remove = mountBootNotice(title, text, actions);
     return;

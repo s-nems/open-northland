@@ -13,7 +13,7 @@ import type { DuelEnd } from '../ranked.js';
 /** Names the format in a recording's first line. */
 export const RECORDING_FORMAT = 'open-northland-recording';
 /** Bumped with any change to a line's layout; a reader refuses every other version. */
-export const RECORDING_VERSION = 3;
+export const RECORDING_VERSION = 4;
 
 /** The most text a recording may hold, in bytes once inflated. */
 export const MAX_RECORDING_BYTES = 64 * 1024 * 1024;

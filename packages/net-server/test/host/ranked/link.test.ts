@@ -99,7 +99,7 @@ describe('an official relay', () => {
       `/v1/relay/matches/${matchId}/result`,
     ]);
     const { outcome } = parseMatchResult(JSON.parse(result?.body.toString() ?? ''));
-    expect(outcome).toMatchObject({ exit: 'account-ania', recorded: true });
+    expect(outcome).toMatchObject({ winner: 'account-bjorn', reason: 'resigned', recorded: true });
     const text = gunzipSync(recording?.body ?? '').toString();
     const { header, footer } = parseRecording(text, (session) => session as RecordedSession);
     expect(header.match).toBe(matchId);
@@ -184,7 +184,7 @@ describe('an official relay', () => {
     server.standing = { ...server.standing, rating: 1700, games: 9, won: 9 };
     const { a } = pairedRoom({}, s);
     await until(() => expect(rankedView(a).players).toMatchObject([{ rating: 1700 }, { rating: 1700 }]));
-    server.standing = { rating: 1500, games: 0, won: 0, lost: 0, earlyExits: 0 };
+    server.standing = { rating: 1500, games: 0, won: 0, lost: 0 };
     server.sync = { ...server.sync, season: { id: 2, name: 'Second' } };
     await until(() => expect(rankedView(a).players).toMatchObject([{ rating: 1500 }, { rating: 1500 }]));
   });

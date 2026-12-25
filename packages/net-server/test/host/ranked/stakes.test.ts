@@ -17,7 +17,7 @@ it('tells only the newest answer of a room whose points moved while it was asked
     () => undefined,
   );
   const answer = async (index: number, rating: number): Promise<void> => {
-    const standings = { ania: { rating, games: 1, won: 1, lost: 0, earlyExits: 0 } };
+    const standings = { ania: { rating, games: 1, won: 1, lost: 0 } };
     waiting[index]?.({ ok: true, body: { stakes: null, standings } });
     await new Promise((resolve) => setImmediate(resolve));
   };

@@ -28,12 +28,6 @@ export function endingSentence(match: RankedMatch): string {
     case 'noResult':
       if (match.ending === 'server') return said.serverStopped;
       return match.ending === 'absent' ? said.bothAbsent : said.nobody;
-    case 'aborted': {
-      const left = match.players.find(({ id }) => id === match.leftBy);
-      return left === undefined
-        ? said.aborted
-        : formatMessage(said.leftEarly, { player: isolated(nameOf(left)) });
-    }
     default:
       return said[match.state];
   }

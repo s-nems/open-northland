@@ -859,21 +859,17 @@ export const WORLD: ArticleGroup = {
           table: {
             head: ['Co się dzieje', 'Skutek'],
             rows: [
-              ['Poddajesz mecz albo z niego wychodzisz', 'Przegrywasz'],
               [
-                'Robisz to w pierwszych {{ranked.earlyExitMinutes}} min',
-                'Mecz nie ma wyniku, a punkty się nie zmieniają, ale profil liczy wczesne wyjście',
+                'Poddajesz mecz albo z niego wychodzisz',
+                'Przegrywasz, także gdy gra dopiero się wczytuje albo trwa odliczanie',
               ],
               [
                 'Tracisz połączenie',
                 'Gra czeka na ciebie {{ranked.awaySeconds}} s. Potem przeciwnik może wziąć wygraną albo czekać dalej',
               ],
-              [
-                'Tracisz je w pierwszych {{ranked.earlyExitMinutes}} min i nie wracasz na czas',
-                'To samo, co przy wczesnym wyjściu',
-              ],
               ['Obaj tracicie połączenie naraz i żaden nie wraca', 'Mecz nie ma wyniku'],
               ['Serwer zatrzymuje się w trakcie meczu', 'Mecz nie ma wyniku'],
+              ['Gra jednego z was się nie wczytuje, choć połączenie działa', 'Mecz nie ma wyniku'],
             ],
             foot: 'To prawdziwe minuty i sekundy, a nie czas na zegarze meczu.',
           },

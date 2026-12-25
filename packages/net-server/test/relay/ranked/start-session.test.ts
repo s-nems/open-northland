@@ -1,4 +1,4 @@
-import { RANKED_COUNTDOWN_MS, RANKED_EARLY_EXIT_MS } from '@open-northland/net-protocol';
+import { RANKED_COUNTDOWN_MS } from '@open-northland/net-protocol';
 import { describe, expect, it } from 'vitest';
 import { RANKED_LINK, rankedSession } from '../../support/ranked-session.js';
 import { relink, runFor, runUntil } from '../../support/session-run.js';
@@ -26,7 +26,7 @@ describe('a ranked game', () => {
   it('comes to rest on one tick in a pause, waits for a lost link, and stops for good once decided', async () => {
     const { host, stage, ania, bjorn, links } = await rankedSession();
     const both = [ania, bjorn];
-    await runFor(stage, both, RANKED_COUNTDOWN_MS + RANKED_EARLY_EXIT_MS + SECOND_MS);
+    await runFor(stage, both, RANKED_COUNTDOWN_MS + SECOND_MS);
     ania.setPaused(true);
     await runFor(stage, both, SECOND_MS);
     const paused = ania.tick ?? 0;
@@ -62,7 +62,6 @@ describe('a ranked game', () => {
           tick: decided,
           hash: null,
           review: false,
-          exit: null,
           recorded: true,
         },
       ],

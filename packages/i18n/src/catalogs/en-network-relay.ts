@@ -21,6 +21,8 @@ export const enNetworkRelay = {
   leaveGame: 'Leave the game',
   seatKept:
     '{reason}. The room keeps your seat. Try again to return to the game, or leave it to hand the seat over.',
+  seatKeptRanked:
+    '{reason}. The match waits for you, but not for long. Try again to return to it. If you leave, you lose it.',
   reasons: {
     helloFirst: 'the game did not introduce itself first',
     helloOverdue: 'the game took too long to introduce itself',

@@ -31,7 +31,7 @@ export const RANKED_SETTINGS: RankedSettings = {
 
 export function standing(name: string, change: Partial<RankedStanding> = {}): RankedStanding {
   const account = `account-${name.toLowerCase()}`;
-  return { account, name, rating: 1500, games: 0, won: 0, lost: 0, earlyExits: 0, ...change };
+  return { account, name, rating: 1500, games: 0, won: 0, lost: 0, ...change };
 }
 
 /** The outside of ranked play with every answer in the test's hands. Its tickets read `<name>.<number>`

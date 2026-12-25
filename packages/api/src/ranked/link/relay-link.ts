@@ -252,10 +252,9 @@ export class RelayLink {
   ): object {
     const { ranked, notices, log } = this.options;
     const before = this.require(relay, id);
-    for (const named of [outcome.winner, outcome.exit]) {
-      if (named !== null && !before.players.some(({ account }) => account === named)) {
-        throw linkRefused('badRequest');
-      }
+    const { winner } = outcome;
+    if (winner !== null && !before.players.some(({ account }) => account === winner)) {
+      throw linkRefused('badRequest');
     }
     const leader = leaderOf(ranked, before.season);
     const match =

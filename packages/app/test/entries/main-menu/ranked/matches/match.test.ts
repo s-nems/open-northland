@@ -30,7 +30,7 @@ const plain = (text: string): string => text.replace(/[\u2068\u2069]/g, '');
 
 describe('how a match ended', () => {
   it('is told for every state, naming who did it and never the claim of one in review', () => {
-    const named = { winner: 'Ogar', loser: 'Astrid', player: 'Astrid' };
+    const named = { winner: 'Ogar', loser: 'Astrid' };
     const without = { winner: null, ending: null } as const;
     const cases: readonly (readonly [Partial<RankedMatch>, string, string])[] = [
       [{ ending: 'resigned' }, copy.endings.resigned, said.resigned],
@@ -44,7 +44,6 @@ describe('how a match ended', () => {
       [{ ending: undefined }, '', said.won],
       [{ ...without, state: 'running' }, copy.states.running, said.running],
       [{ ...without, state: 'review' }, copy.states.review, said.review],
-      [{ ...without, state: 'aborted', leftBy: accountId(2) }, copy.states.aborted, said.leftEarly],
       [{ ...without, state: 'aborted' }, copy.states.aborted, said.aborted],
       [{ ...without, state: 'voided' }, copy.states.voided, said.voided],
       [{ winner: null, state: 'noResult', ending: 'server' }, copy.states.noResult, said.serverStopped],
@@ -106,6 +105,10 @@ describe('a match page', () => {
         { launch },
         copy.replay.later,
       ],
+      // Given up while the game loaded or counted down.
+      [{ ...MATCH, recorded: false, ending: 'left', tick: 0 }, { launch }, copy.replay.unplayed],
+      // The relay stopped, so nobody knows how far the match got.
+      [{ ...MATCH, recorded: false, ending: 'server', tick: 0 }, { launch }, copy.replay.missing],
       [MATCH, { launch: null }, copy.replay.leaveFirst],
     ] as const) {
       const view = open(match, setting);

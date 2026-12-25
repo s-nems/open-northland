@@ -10,9 +10,8 @@ export interface RankedCheckDeps {
   readonly now: () => number;
 }
 
-/** The session as it reads once the server settled a match that was to be checked, or named the player who
- *  left one at the start. The relay hands a match over and hears no more of it, so the server is asked while
- *  its result is on screen. */
+/** The session as it reads once the server settled a match that was to be checked. The relay hands a match
+ *  over and hears no more of it, so the server is asked while its result is on screen. */
 export function rankedCheck({ ask, now }: RankedCheckDeps): (session: MatchSession) => MatchSession {
   let settled: RankedMatch | null = null;
   let askedAt = Number.NEGATIVE_INFINITY;
@@ -30,9 +29,7 @@ export function rankedCheck({ ask, now }: RankedCheckDeps): (session: MatchSessi
   return (told) => {
     const { decided, result } = told;
     if (decided === null) return told;
-    // The server knows who left once it took the match, which `unrated` says.
-    const leftEarly = decided.reason === 'aborted' && result?.state === 'unrated';
-    if (decided.reason !== 'review' && result?.state !== 'review' && !leftEarly) return told;
+    if (decided.reason !== 'review' && result?.state !== 'review') return told;
     if (settled?.id !== decided.matchId) {
       learn(decided.matchId);
       return told;
@@ -43,13 +40,12 @@ export function rankedCheck({ ask, now }: RankedCheckDeps): (session: MatchSessi
   };
 }
 
-const isSettled = ({ state }: RankedMatch): boolean =>
-  state === 'settled' || state === 'noResult' || state === 'aborted';
+const isSettled = ({ state }: RankedMatch): boolean => state === 'settled' || state === 'noResult';
 
 /** What the relay would have said of the match, had it known. */
 function settledWords(
   { reveal, room }: MatchSession,
-  { id, state, winner, ending, leftBy, players }: RankedMatch,
+  { id, state, winner, ending, players }: RankedMatch,
 ): Pick<MatchSession, 'decided' | 'result'> {
   const nickOf = (account: string): string => {
     const player = players.find((entry) => entry.id === account);
@@ -58,10 +54,6 @@ function settledWords(
     return seated?.nick ?? inRoom?.nick ?? player?.name ?? '';
   };
   const unrated = { matchId: id, state: 'unrated' } as const;
-  if (state === 'aborted') {
-    const left = leftBy === null ? {} : { leftBy: nickOf(leftBy) };
-    return { decided: { matchId: id, winner: null, reason: 'aborted', ...left }, result: unrated };
-  }
   if (state !== 'settled' || winner === null)
     return { decided: { matchId: id, winner: null, reason: openEnding(ending) }, result: unrated };
   const changes = players.flatMap(({ id: account, before, after }) =>

@@ -308,8 +308,7 @@ The room view carries `ranked`, made for the member it goes to:
 | `choice`, `mapId` | How the map is chosen, and the map once picked or drawn. Until then `mapId` is null and `settings.world` names the map `UNDRAWN_MAP_ID` (`?`), which no map can be called. |
 | `mapPool`, `nationPool`, `vetoes` | The maps and nations to choose from, and the most maps one player may strike. |
 | `endsInMs` | What was left of the veto or setup phase when the view was made; null otherwise. |
-| `earlyExitMs` | What was then left of the first minutes of a match under way, in which [giving up](#the-ranked-match) ends it without a result: all of them until its clock runs, 0 once they are over; null in the other phases. |
-| `players` | Each player's `nick`, `inside`, `gaveUp`, `account`, `name`, `rating`, `games`, `won`, `lost`, `earlyExits`, `ready`, `decided` (its vetoes are in), `nationsChosen`, `pausesLeft` and `awayLeftMs` (what was left of `RANKED_AWAY_ALLOWANCE_MS`), the creator first. `inside` is false for one who left after the start; `gaveUp` is true for one who resigned or left once the match had begun. |
+| `players` | Each player's `nick`, `inside`, `gaveUp`, `account`, `name`, `rating`, `games`, `won`, `lost`, `ready`, `decided` (its vetoes are in), `nationsChosen`, `pausesLeft` and `awayLeftMs` (what was left of `RANKED_AWAY_ALLOWANCE_MS`), the creator first. `inside` is false for one who left after the start; `gaveUp` is true for one who resigned or left since. |
 | `stakes` | By account, the points a win gains and a loss costs, whole numbers of which 0 stands for less than one; null until known. |
 | `setback` | Why the room last fell back to `open`, a refusal code with its values; null once somebody readies up, changes the choice, joins or leaves. |
 
@@ -373,16 +372,16 @@ as authored. The seed is drawn as well.
 
 Each player gets `rankedStart { matchId, mapId, players: [{ nick, seat, nation }] }`, the reveal, right before
 the `start` it belongs to, and again before the `start` of a return. The relay's host has heard of the match by
-then, so a player who leaves at the sight of it leaves a match. The descriptor carries `duel: true`: the
-match counts the two players' seats alone, and the first verdict of either decides both. A player whose boot
-stalls ends the room (`loadingTimedOut`) instead of handing its seat over.
+then, and from the reveal on [giving up](#the-ranked-match) loses the match. The descriptor carries
+`duel: true`: the match counts the two players' seats alone, and the first verdict of either decides both. A
+boot that stalls ends the match, not the room, and hands no seat over.
 
 ### The ranked match
 
 | Message | Meaning |
 | --- | --- |
 | `countdown { ms, cause }` | The clock starts (`start`) or runs on after a pause or a player's return (`resume`) in `ms`. |
-| `absence { nick, allowanceMs, claimable, autoClaimMs, early }` | The match waits for `nick`, whose allowance has this much left. Once `claimable`, the opponent sends `claimWin` or `keepWaiting`, and gets the win unasked after `autoClaimMs`. An `early` absence began in the first minutes: once out of time it ends the match without a result. |
+| `absence { nick, allowanceMs, claimable, autoClaimMs }` | The match waits for `nick`, whose allowance has this much left. Once `claimable`, the opponent sends `claimWin` or `keepWaiting`, and gets the win unasked after `autoClaimMs`. |
 | `resign` | The sender loses. |
 | `finish { ..., duel: { winner, by } }` | A duel's `finish` names the seat that won, or null for nobody, and what decided it in the world: `map`, its script or goals, or `defeat`, the end of a player. |
 | `rankedDecided { winner, reason, matchId }` | The match is over; `winner` is a nick, or null without a result. `reason` is `map`, `defeat`, `resigned`, `left`, `absent`, `aborted`, `server` or `review`. |
@@ -414,9 +413,15 @@ allowance or becomes `claimable`, and again after a pause; `waiting` still names
 `voteAfterMs` is what is left of the allowance. Once one is spent the opponent may `claimWin` until the player
 is back (before that `winNotOffered`), and wins without asking after `RANKED_AUTO_CLAIM_MS` without an answer,
 counted over all absences; `keepWaiting` takes that limit away for the absence that lasts and leaves the claim
-open. The load before the first tick spends `RANKED_LOADING_ALLOWANCE_MS`, also while it keeps the client from
-answering, counts against nobody afterwards, and ends the match `aborted` when it runs out. A gap of over a
-second between two polls of the relay counts as one second.
+open. A gap of over a second between two polls of the relay counts as one second.
+
+**The first load.** While a client is connected and its first world has not stood yet, answering or not, that
+player is there: no `absence` goes out and nobody can claim a win over it. The load has
+`RANKED_LOADING_ALLOWANCE_MS`, which it leaves whole for later. When that runs out, or the load stands still for
+`LOADING_STALL_MS`, the match ends `aborted`, since no player chose it; but an opponent who is out of time by then
+loses. A link that breaks off the load (`gone`) ends this protection: that wait and every one after it are
+absences like any other, before the first tick as after it, and what they spend stays spent. So a tab closed at the
+sight of the map loses like one closed in the game.
 
 The clock runs on past a player who reported the end of its own world and stays there. `waiting` does not name
 one then: it names whom the clock stands for.
@@ -435,9 +440,8 @@ older one, its time is spent from `REPLAY_ALLOWANCE_MS` first, a third allowance
 an opponent who keeps his copy back must not win by the longer way he makes of it. The relay goes on asking, and
 a late copy still takes the player to the present. `absence` counts both allowances together. An opponent who was
 there for `WORLD_OWED_MS` meanwhile and sent none goes into the recording for it (`worldWithheld`), and the
-match is a `review` if it ends there with the waiting player as the loser; an early end is then nobody's early
-exit. A donor that falls silent for `SNAPSHOT_RETRY_MS` after the request is taken to be writing the copy, not
-to be away.
+match is a `review` if it ends there with the waiting player as the loser. A donor that falls silent for
+`SNAPSHOT_RETRY_MS` after the request is taken to be writing the copy, not to be away.
 
 A clock [governed](#pacing) below `CRAWL_BELOW_SPEED` for a player's computer is an absence of that player as
 well, `slow` in `waiting` and `absence`: the load behind it is only the client's word. The clock goes on at that
@@ -450,18 +454,18 @@ computer costs its player nothing.
 Every `hello` of theirs in that time is followed by both messages of their last match, unless it returns to
 a room where another one began.
 
-**Giving up.** `resign` and leaving the room lose. While the opponent is away it is open who left whom: the
+**Giving up.** `resign` and leaving the room lose from `rankedStart` on, also while a world loads and in the
+countdown, where the match is over at tick 0. While the opponent is away it is open who left whom: the
 match waits for that allowance alone, the leaver wins when it runs out, and loses when the opponent is back
 before. The leaver is out of the room and may open or join another ranked one at once; the returning player sees
-`gaveUp` true, for an opponent who resigned and stays in the room as well. In the first `RANKED_EARLY_EXIT_MS`
-after the first tick, and before it, giving up ends the match `aborted`, without a result, whatever the clients
-reported, and so does an absence that began then, once its allowance is out. The one who gave up made the early
-exit; before the first tick it is the other one if that one has been `gone` for `DESERTED_AFTER_MS`. A load that
-stands still for `LOADING_STALL_MS` is its player's early exit. Two fresh worlds on different ticks
-(`worldTickMismatch`) end the match `aborted` with nobody's.
+`gaveUp` true, for an opponent who resigned and stays in the room as well.
+
+**Without a result** end only what no player chose and what only the operator can judge: `aborted` for a match
+that never came about, by the first load or by two fresh worlds on different ticks (`worldTickMismatch`),
+`server`, a `review` without a winner, and `absent` as follows.
 
 **Both away.** Whose allowance runs out first loses. When both links were lost within `LOST_TOGETHER_MS` of
-each other and neither has answered since, nobody wins (`absent`).
+each other and neither has answered since, nobody wins (`absent`). Both hold before the first tick as well.
 
 **The end in the world.** A duel's client reports `finish` with the winner's seat and what decided it, which
 becomes the match's `reason`, and its world stays there. Two equal reports decide the match. Two that differ but
@@ -483,8 +487,7 @@ came and the worlds kept differing. When the copy does come, what it took beyond
 `REPLAY_ALLOWANCE_MS`, so false digests cannot use up the time a player needs for a return of its own. A player
 who got a copy the other one sent, after a divergence or for a return, and never acknowledges a tick past it
 spends `RANKED_LOADING_ALLOWANCE_MS` too and ends the match as a `review` without a winner, since a copy may not
-fit; its silence at an end the other one reports counts for nothing. In the first minutes these end it
-`aborted`.
+fit; its silence at an end the other one reports counts for nothing.
 
 **Review.** An outcome is marked for a re-run from the recording when the worlds ever differed, when the relay
 handed a player a snapshot, when a report was refuted or the two differed, and when nobody confirmed a lone
@@ -494,8 +497,8 @@ copy handed over and whether its receiver went on from it (`copy`), every report
 holds against a player (`fault`): a refuted or a withheld report, a world not sent, a copy not used. A world is
 never held to be missing that the relay took.
 
-A dropped room or a stopping relay ends an undecided match without a result: `server`, `absent` when both had
-dropped out, `aborted` before the first tick.
+A dropped room or a stopping relay ends an undecided match without a result: `server`, or `absent` when both had
+dropped out.
 
 ### The room of a decided match
 
@@ -1164,7 +1167,7 @@ what that clock shows at this very sending: a wrong clock or an hour in the queu
 | Route | Body | Answer |
 | --- | --- | --- |
 | `POST /v1/relay/sync` | `{ rooms, chat, accounts, cursor, live }` | `{ settings, season, ticketKey, rooms, chat, names, run, cursor }` |
-| `POST /v1/relay/stakes` | `{ accounts }`, one or two | `{ stakes: { [account]: { win, loss } }, standings: { [account]: { rating, games, won, lost, earlyExits } } }`, `stakes` null for one account |
+| `POST /v1/relay/stakes` | `{ accounts }`, one or two | `{ stakes: { [account]: { win, loss } }, standings: { [account]: { rating, games, won, lost } } }`, `stakes` null for one account |
 | `PUT /v1/relay/matches/<id>` | `{ map, players: [{ account, seat, nation }], at, sentAt }` | 204 |
 | `PUT /v1/relay/matches/<id>/recording` | the gzipped recording, `application/gzip` | 204 |
 | `POST /v1/relay/matches/<id>/result` | `{ outcome, endedAt, sentAt }` | `{ state, changes: [{ account, before, after, place, placeBefore }] }` |
@@ -1192,16 +1195,16 @@ season and when the server has told what a match of either player came to. A tic
 
 **Matches.** The start goes out once the players have their seats, the recording and the result once the match is over, in
 any order: a result does not wait for a recording that several tries did not get through. A match belongs to the relay
-that started it. `outcome` is the judge's
-`{ winner, reason, tick, hash, review, exit, recorded }`; the answer's `state` is `rated` with both changes,
-`review` while the points wait for a re-run, or `unrated`. A match missing from its relay's `live` for 5 minutes
+that started it. `outcome` is the judge's `{ winner, reason, tick, hash, review, recorded }`, `tick` being 0 when the
+clock never ran; the answer's `state` is `rated` with both changes, `review` while the points wait for a re-run, or
+`unrated`. A match missing from its relay's `live` for 5 minutes
 ends without a result (`server`), so a dead relay blocks neither its players nor the end of a season. A relay that
 was only cut off still delivers the result afterwards, and it counts. Two starts are refused for good and leave the
 match unrated: `playerBarred`, of an account banned or deleted before the match began, and `matchTooOld`, more than
 30 days (`OFFICIAL_MATCH_KEPT_MS`) after it.
 
 **Tickets** are `<payload>.<signature>`, both base64url, the signature being the server's over the payload's text. The
-payload is JSON: `{ v, account, name, rating, games, won, lost, exits, relay, exp, nonce }`. A relay takes
+payload is JSON: `{ v, account, name, rating, games, won, lost, relay, exp, nonce }`. A relay takes
 one made for it, not past `exp` on the server's clock, whose `nonce` it has not seen.
 
 **Refusals** are `{ error: <code> }`. `OFFICIAL_REFUSALS` lists every code with what the relay does: send the same
@@ -1317,8 +1320,8 @@ Each value verified against its constant; the owning package is in brackets.
 | `CRAWL_BELOW_SPEED` [server] | 1 | A clock governed below this speed costs the ranked player it is governed for its time away. |
 | `RANKED_AWAY_ALLOWANCE_MS`, `RANKED_LOADING_ALLOWANCE_MS`, `ALLOWANCE_REFILL` [protocol, protocol, server] | 60 s, 3 min, 0.1 | A ranked player's time away and loading in the whole match, and what a running clock gives back. |
 | `RANKED_AUTO_CLAIM_MS` [protocol] | 5 min | An offered win unanswered this long is taken. |
-| `RANKED_EARLY_EXIT_MS`, `LOST_TOGETHER_MS`, `LONE_REPORT_MS` [protocol, server, server] | 3 min, 10 s, 15 s | Giving up without a result; two links lost to one cause; one report of the end waiting for the other, and a refuted one for its sender. |
-| `DESERTED_AFTER_MS`, `WORLD_OWED_MS` [server] | 10 s, 60 s | Gone from the loading before the other one may leave without an early exit; a present opponent's time to send a copy of its world. |
+| `LOST_TOGETHER_MS`, `LONE_REPORT_MS` [server] | 10 s, 15 s | Two links lost to one cause; one report of the end waiting for the other, and a refuted one for its sender. |
+| `WORLD_OWED_MS` [server] | 60 s | A present opponent's time to send a copy of its world. |
 | `COPY_PATIENCE_MS`, `REPLAY_ALLOWANCE_MS` [server] | 10 s, 5 min | What a copy of the opponent's world may take at the waiting player's cost; that player's time for a longer way back in the whole match, given back like the other two. |
 | `DECIDED_ROOM_MS`, `RESULT_KEPT_MS` [server] | 5 min, 10 min | The room of a decided match; a decided match kept for its players. |
 | `MAX_TICKET_LENGTH`, `MAX_RANKED_ID_LENGTH` [protocol] | 2048, 64 | Characters of a ticket; of an account or match id. |

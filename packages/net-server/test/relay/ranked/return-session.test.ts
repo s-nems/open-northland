@@ -1,5 +1,6 @@
-import { RANKED_COUNTDOWN_MS, RANKED_EARLY_EXIT_MS } from '@open-northland/net-protocol';
+import { RANKED_COUNTDOWN_MS, TICK_MS } from '@open-northland/net-protocol';
 import { describe, expect, it } from 'vitest';
+import { RETURN_SNAPSHOT_MAX_TICKS } from '../../../src/relay/snapshots/resync.js';
 import { HeadlessClient } from '../../support/headless-client.js';
 import { RANKED_LINK, rankedSession } from '../../support/ranked-session.js';
 import { relink, runFor, runUntil } from '../../support/session-run.js';
@@ -8,12 +9,14 @@ import { buildTestWorld, restoreTestWorld } from '../../support/test-world.js';
 /** Two clients with a sim each: one reloads its page in a running ranked match. */
 
 const SECOND_MS = 1000;
+/** Too far to replay for a player back without a world, who is given a copy instead. */
+const FAR_MS = RETURN_SNAPSHOT_MAX_TICKS * TICK_MS;
 const RUN_ON_TICKS = 60;
 
 describe('a page reloaded in a ranked match', () => {
   it('goes on from the opponent’s world after a countdown, the opponent not a tick further', async () => {
     const { host, stage, ania, bjorn, links } = await rankedSession();
-    await runFor(stage, [ania, bjorn], RANKED_COUNTDOWN_MS + RANKED_EARLY_EXIT_MS);
+    await runFor(stage, [ania, bjorn], RANKED_COUNTDOWN_MS + FAR_MS);
     links.get(bjorn)?.close();
     await runFor(stage, [ania], SECOND_MS);
     const stoodAt = ania.tick ?? 0;

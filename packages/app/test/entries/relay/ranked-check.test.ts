@@ -34,7 +34,6 @@ const match = (change: Partial<RankedMatch>): ApiResult<RankedMatchAnswer> => ({
       tick: 100,
       winner: 'account-Bjorn',
       ending: 'map',
-      leftBy: null,
       weight: 1,
       recorded: true,
       players: [player('Ania', 0, 1500, 1487), player('Bjorn', 1, 1500, 1514)],
@@ -96,27 +95,13 @@ describe('a match the server checks', () => {
     }
   });
 
-  it('names the player who left in the first minutes once the server knows the match', async () => {
-    const { said } = messages().ranking.match;
-    const left = match({ state: 'aborted', winner: null, ending: null, leftBy: 'account-Bjorn' });
-    const { ask, read } = stage([left]);
-    const over = { matchId: 'm1', winner: null, reason: 'aborted' } as const;
-    const told = rankedSession({ decided: over });
-    expect(rankedResult(read(told), 'Ania')?.sentence).toBe(said.aborted);
-    expect(ask).not.toHaveBeenCalled();
-    const taken = rankedSession({ decided: over, result: { matchId: 'm1', state: 'unrated' } });
-    read(taken);
-    await answered();
-    expect(rankedResult(read(taken), 'Ania')).toMatchObject({
-      verdict: 'noResult',
-      sentence: formatMessage(said.leftEarly, { player: isolated('Bjorn') }),
-    });
-  });
-
   it('asks about no other match', () => {
     const { ask, read } = stage([]);
     const rated = { ...inReview, result: { matchId: 'm1', state: 'pending' as const } };
     expect([read(rated), read(rankedSession())]).toEqual([rated, rankedSession()]);
+    const over = { matchId: 'm1', winner: null, reason: 'aborted' } as const;
+    const unplayed = rankedSession({ decided: over, result: { matchId: 'm1', state: 'unrated' } });
+    expect(read(unplayed)).toBe(unplayed);
     expect(ask).not.toHaveBeenCalled();
   });
 });

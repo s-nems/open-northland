@@ -7,7 +7,7 @@ import {
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { MATCH_SILENCE_MS } from '../../../src/ranked/link/live-matches.js';
 import { DAY_MS, HOUR_MS } from '../../support/ranked-fixture.js';
-import { type RankedServer, startRankedServer } from '../../support/ranked-server.js';
+import { gzipped, type RankedServer, startRankedServer } from '../../support/ranked-server.js';
 
 describe('the matches a relay plays', () => {
   let server: RankedServer;
@@ -43,7 +43,7 @@ describe('the matches a relay plays', () => {
 
   it.each<[string, Partial<OfficialOutcome>, string, string]>([
     ['nobody won', { reason: 'absent' }, 'noResult', 'unrated'],
-    ['somebody left early', { reason: 'aborted', exit: 'ann' }, 'aborted', 'unrated'],
+    ['a game did not load', { reason: 'aborted', tick: 0, hash: null }, 'aborted', 'unrated'],
     ['the worlds differed', { winner: 'ann', reason: 'map', review: true }, 'review', 'review'],
     ['the reports differed', { reason: 'review', review: true }, 'review', 'review'],
     [
@@ -55,15 +55,20 @@ describe('the matches a relay plays', () => {
   ])('moves no points when %s', async (_, outcome, state, answered) => {
     const { eu } = server;
     await eu.start('m', ann, bea);
-    const named = (account: string | null | undefined) => (account === 'ann' ? ann : null);
-    const { body } = await eu.result('m', {
-      ...outcome,
-      winner: named(outcome.winner),
-      exit: named(outcome.exit),
-    });
+    const { body } = await eu.result('m', { ...outcome, winner: outcome.winner === 'ann' ? ann : null });
     expect(body).toEqual({ state: answered, changes: [] });
     expect(stateOf('m')).toBe(state);
-    expect(server.ranked.players.earlyExits(1, ann)).toBe(state === 'aborted' ? 1 : 0);
+  });
+
+  it('rates a match given up before its game began, which has no replay', async () => {
+    const { eu } = server;
+    await eu.start('m', ann, bea);
+    const { body } = await eu.result('m', { winner: ann, reason: 'left', tick: 0, hash: null });
+    expect(body).toMatchObject({ state: 'rated', changes: [{ account: ann }, { account: bea }] });
+    expect((await eu.recording('m', gzipped('{}'))).status).toBe(204);
+    const { match } = await (await server.call('GET', '/v1/ranked/matches/m')).json();
+    expect(match).toMatchObject({ state: 'settled', ending: 'left', tick: 0, winner: ann, recorded: false });
+    expect((await server.call('GET', '/v1/ranked/matches/m/replay')).status).toBe(404);
   });
 
   it('leaves a match to the relay that started it', async () => {
@@ -163,21 +168,21 @@ describe('the matches a relay plays', () => {
       await eu.result(id, { winner: ann });
     }
     await eu.start('3', ann, bea);
-    await eu.result('3', { reason: 'aborted', exit: bea });
+    await eu.result('3', { reason: 'aborted' });
     const ask = (accounts: readonly string[]) => eu.json('POST', OFFICIAL_ROUTES.stakes, { accounts });
     const { body } = await ask([ann, bea]);
     expect(body).toMatchObject({
       stakes: server.ranked.players.stakes(ann, bea),
       standings: {
-        [ann]: { games: 2, won: 2, lost: 0, earlyExits: 0 },
-        [bea]: { games: 2, won: 0, lost: 2, earlyExits: 1 },
+        [ann]: { games: 2, won: 2, lost: 0 },
+        [bea]: { games: 2, won: 0, lost: 2 },
       },
     });
     const { standings } = parseStakesAnswer(body);
     expect(standings[ann]?.rating).toBeGreaterThan(1500);
     server.pass(HOUR_MS);
     server.ranked.seasons.start('Second');
-    const start = { rating: 1500, games: 0, won: 0, lost: 0, earlyExits: 0 };
+    const start = { rating: 1500, games: 0, won: 0, lost: 0 };
     expect((await ask([bea])).body).toEqual({ stakes: null, standings: { [bea]: start } });
     expect((await ask([ann, 'nobody'])).body).toEqual({ error: 'accountUnknown' });
   });

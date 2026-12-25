@@ -4,7 +4,6 @@ import {
   type PlayerWireEnvelope,
   RANKED_AWAY_ALLOWANCE_MS,
   RANKED_COUNTDOWN_MS,
-  RANKED_EARLY_EXIT_MS,
   type ServerMessage,
   TICK_MS,
 } from '@open-northland/net-protocol';
@@ -170,7 +169,6 @@ class RankedTable {
 }
 
 const running = () => new RankedTable().load().pass(RANKED_COUNTDOWN_MS + TICK_MS);
-const underWay = () => running().pass(RANKED_EARLY_EXIT_MS);
 
 describe('a game under the ranked referee', () => {
   it('starts its clock and takes orders only after the countdown', () => {
@@ -203,7 +201,7 @@ describe('a game under the ranked referee', () => {
   });
 
   it('takes no order while it waits for a player, nor in the countdown after the return', () => {
-    const t = underWay();
+    const t = running();
     t.drop(t.a);
     t.pass(2 * SECOND_MS);
     expect(t.game.submit(t.b, ORDER, 0)).toEqual({ code: 'gamePaused' });
@@ -224,13 +222,13 @@ describe('a game under the ranked referee', () => {
   });
 
   it('tells how long it waits for an absent player, and whoever returns meanwhile as well', () => {
-    const t = underWay();
+    const t = running();
     t.drop(t.a);
     t.pass(TICK_MS);
     expect(t.of('waiting').at(-1)?.for).toEqual([
       { nick: 'Ania', reason: 'gone', voteAfterMs: RANKED_AWAY_ALLOWANCE_MS },
     ]);
-    const absence = { kind: 'absence', nick: 'Ania', claimable: false, autoClaimMs: null, early: false };
+    const absence = { kind: 'absence', nick: 'Ania', claimable: false, autoClaimMs: null };
     expect(t.of('absence')).toEqual([{ ...absence, allowanceMs: RANKED_AWAY_ALLOWANCE_MS }]);
     t.drop(t.b);
     t.pass(TICK_MS);
@@ -243,7 +241,7 @@ describe('a game under the ranked referee', () => {
   });
 
   it('says that it waits for nobody while it runs on past a player whose world is over', () => {
-    const t = underWay();
+    const t = running();
     t.idle.add(t.a);
     t.finish(t.a, ANIA);
     t.pass(SECOND_MS).drop(t.a);
@@ -259,8 +257,18 @@ describe('a game under the ranked referee', () => {
     expect(t.of('waiting').at(-1)?.for).toEqual([]);
   });
 
+  it('ends on tick 0 before its clock runs, wherever its fresh worlds stand', () => {
+    const t = new RankedTable();
+    for (const member of [t.a, t.b]) t.game.loaded(member, { kind: 'loaded', tick: 2, world: 0 }, t.now);
+    t.pass(SECOND_MS);
+    expect(t.game.clockMessage(null).tick).toBe(3);
+    t.referee.resign(t.a);
+    expect(t.outcomes).toEqual([expect.objectContaining({ winner: 'acc-b', reason: 'resigned', tick: 0 })]);
+    expect(t.lines.at(-1)).toMatchObject({ kind: 'footer', tick: 0 });
+  });
+
   it('stands still once decided, and hands the outcome over once', () => {
-    const t = underWay();
+    const t = running();
     expect(t.referee.claimWin(t.a)).toEqual({ code: 'winNotOffered' });
     expect(t.referee.resign(t.a)).toBeNull();
     expect(t.sent.at(-1)).toEqual({
@@ -283,7 +291,6 @@ describe('a game under the ranked referee', () => {
         tick: frames,
         hash: null,
         review: false,
-        exit: null,
         recorded: true,
       },
     ]);
@@ -304,7 +311,7 @@ describe('a game under the ranked referee', () => {
   });
 
   it('ends with a player who leaves instead of handing the seat on', () => {
-    const t = underWay();
+    const t = running();
     expect(t.game.kicked(t.a, ANIA, 'computer', 'left')).toBeNull();
     t.game.forget(t.a);
     expect(t.outcomes).toEqual([expect.objectContaining({ winner: 'acc-b', reason: 'left' })]);
@@ -319,7 +326,7 @@ describe('a game under the ranked referee', () => {
 
   it('asks for a re-run after a player was given a world the other one sent', () => {
     // Ania is asked for a snapshot first, Bartek once she has not sent one.
-    const t = underWay().pass(SNAPSHOT_REFRESH_MS + SNAPSHOT_RETRY_MS);
+    const t = running().pass(SNAPSHOT_REFRESH_MS + SNAPSHOT_RETRY_MS + TICK_MS);
     const { ackedTick: tick } = t.b;
     t.game.blob(t.b, { type: 'snapshot', world: 0, tick, to: null, bytes: 'AAAA' }, t.now);
     t.drop(t.a);
@@ -332,7 +339,7 @@ describe('a game under the ranked referee', () => {
   });
 
   it('takes no word of a client for having been given a world', () => {
-    const t = underWay();
+    const t = running();
     t.drop(t.a);
     t.pass(TICK_MS);
     t.a.connected = true;
@@ -343,7 +350,7 @@ describe('a game under the ranked referee', () => {
   });
 
   it('asks for a re-run after the worlds differed', () => {
-    const t = underWay();
+    const t = running();
     t.words.set(t.b, 2);
     t.pass(2 * TICK_MS);
     expect(t.of('desync')).toHaveLength(1);
@@ -352,7 +359,7 @@ describe('a game under the ranked referee', () => {
   });
 
   it('charges a player whose reported load holds the clock to a crawl', () => {
-    const t = underWay();
+    const t = running();
     // One real lag, then every frame acknowledged in time, by a computer said to need a minute for each.
     t.idle.add(t.a);
     t.pass(SLOW_AT_ONCE_MS + 2 * SECOND_MS);
@@ -374,7 +381,7 @@ describe('a game under the ranked referee', () => {
   });
 
   it('charges nobody for a computer that keeps the clock at normal speed or above', () => {
-    const t = new RankedTable(RANKED_SPEED).load().pass(RANKED_COUNTDOWN_MS + TICK_MS + RANKED_EARLY_EXIT_MS);
+    const t = new RankedTable(RANKED_SPEED).load().pass(RANKED_COUNTDOWN_MS + TICK_MS);
     t.idle.add(t.a);
     t.pass(SLOW_AT_ONCE_MS + SECOND_MS);
     t.idle.clear();
@@ -385,7 +392,7 @@ describe('a game under the ranked referee', () => {
   });
 
   it('outlives a host that fails to take the outcome', () => {
-    const t = underWay();
+    const t = running();
     t.fault = 'ended';
     expect(t.referee.resign(t.a)).toBeNull();
     expect(t.events).toContain('ranked host fault');
@@ -413,7 +420,7 @@ describe('the recording of a ranked game', () => {
   });
 
   it('gets orders, chat, pauses, waits and the outcome as they happen', () => {
-    const t = underWay();
+    const t = running();
     t.lines.length = 0;
     t.game.submit(t.a, ORDER, t.a.ackedTick);
     t.pass(2 * TICK_MS);
@@ -431,7 +438,7 @@ describe('the recording of a ranked game', () => {
   });
 
   it('tells a re-run who said what of the worlds that differed, and whose copy was passed on', () => {
-    const t = underWay();
+    const t = running();
     t.lines.length = 0;
     t.words.set(t.b, 2);
     t.pass(TICK_MS);
@@ -458,7 +465,7 @@ describe('the recording of a ranked game', () => {
   });
 
   it('tells a re-run every end reported and how it fared, up to a limit', () => {
-    const t = underWay();
+    const t = running();
     t.lines.length = 0;
     const reports = 2 * MANY_LINES;
     for (let told = 0; told < reports; told++) {
@@ -482,7 +489,7 @@ describe('the recording of a ranked game', () => {
   });
 
   it('that fails leaves the game running and is named with the outcome', () => {
-    const t = underWay();
+    const t = running();
     t.lines.length = 0;
     t.fault = 'record';
     t.referee.chatted({ from: 'Ania', text: 'gg', at: t.now, tick: t.game.chatTick });

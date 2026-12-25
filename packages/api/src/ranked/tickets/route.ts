@@ -59,14 +59,12 @@ export function ticketRoute({ auth, ranked, relays, key, steadyNow }: TicketRout
     }
     const season = open.season.id;
     players.setRegion(season, account, body.region ?? players.region(season, account) ?? relay.region);
-    const { earlyExits, ...standing } = players.shown(season, account);
     const exp = ranked.now() + TICKET_LIFETIME_MS;
     const ticket: OfficialTicket = {
       v: TICKET_VERSION,
       account,
       name: players.name(account) ?? '',
-      ...standing,
-      exits: earlyExits,
+      ...players.shown(season, account),
       relay: relay.id,
       exp,
       nonce: randomBytes(NONCE_BYTES).toString('base64url'),

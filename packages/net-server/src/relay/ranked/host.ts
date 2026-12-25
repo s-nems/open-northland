@@ -56,13 +56,12 @@ export interface RankedOutcome {
   /** Null for a match without a result. */
   readonly winner: AccountId | null;
   readonly reason: RankedReason;
+  /** The last tick it ran, 0 when its clock never did. */
   readonly tick: number;
   /** The state hash the clients agreed on at `tick`; null when none reported one. */
   readonly hash: string | null;
   /** Whether the points wait until the match has been run again from its recording. */
   readonly review: boolean;
-  /** Who walked out of an `aborted` match, an early exit on that account's record. */
-  readonly exit: AccountId | null;
   /** Whether the recording holds the whole match. */
   readonly recorded: boolean;
 }
@@ -93,8 +92,8 @@ export interface RankedHost {
   readonly random: (below: number) => number;
   /** Ask how the accounts of a room stand now and, of two, what a match between them is worth to each. */
   readonly stakes: (accounts: readonly AccountId[]) => void;
-  /** The match's players are seated and about to learn it: from here on it exists, though its clock may
-   *  never run. */
+  /** The match's players are seated and about to learn it: from here on it exists and can be lost, though
+   *  its clock may never run. */
   readonly started: (match: RankedMatch) => void;
   /** One line of the match's recording, its newline included, in order from its header on, which comes
    *  right after `started`. */

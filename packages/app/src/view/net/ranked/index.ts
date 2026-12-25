@@ -74,6 +74,8 @@ export interface RankedMatchDeps {
   readonly linkLost: () => boolean;
   readonly worldEnded: () => boolean;
   readonly watchReplay: () => Promise<string | null>;
+  /** Whether this world ran a tick on screen, without which there is nothing to watch again. */
+  readonly worldRan: () => boolean;
   readonly toMenu: () => void;
   /** The match is over: shows its result. */
   readonly onDecided: (outcome: MatchOutcome) => void;
@@ -184,7 +186,12 @@ export function mountRankedMatch(deps: RankedMatchDeps): RankedMatch {
 
   return {
     fixedSpeed: { running: presetAtOrBelow(source.speed), title: copy.pause.fixedSpeed },
-    result: rankedResultSource({ ...source, watchReplay: deps.watchReplay }),
+    result: rankedResultSource({
+      ...source,
+      get watchReplay() {
+        return deps.worldRan() ? deps.watchReplay : null;
+      },
+    }),
     wayOut: {
       label: () => (decided() || resigned ? messages().hud.systemMenuDetails.leaveGame : copy.exit.action),
       ask(): SystemConfirmCopy | null {
@@ -192,7 +199,7 @@ export function mountRankedMatch(deps: RankedMatchDeps): RankedMatch {
         return {
           title: copy.exit.title,
           cancel: copy.exit.stay,
-          ...exitQuestion(rankedExit(session(), now(), source.slowNick())),
+          ...exitQuestion(rankedExit(session(), source.slowNick())),
         };
       },
       go() {
@@ -230,7 +237,7 @@ export function mountRankedMatch(deps: RankedMatchDeps): RankedMatch {
       return refused;
     },
     linkLostWait() {
-      const { self, opponent, earlyExitUntil } = session();
+      const { self, opponent } = session();
       if (source.clock()?.paused === true) return { waitMs: null, running: copy.away.lostPaused };
       if (opponent?.gaveUp === true)
         return {
@@ -238,12 +245,7 @@ export function mountRankedMatch(deps: RankedMatchDeps): RankedMatch {
           running: copy.away.opponentLeft,
           over: copy.away.opponentLeft,
         };
-      const early = earlyExitUntil !== null && earlyExitUntil > now();
-      return {
-        waitMs: self?.awayLeftMs ?? 0,
-        running: early ? copy.away.lostEarly : copy.away.lostWin,
-        over: early ? copy.away.lostEarly : copy.away.lostOver,
-      };
+      return { waitMs: self?.awayLeftMs ?? 0, running: copy.away.lostWin, over: copy.away.lostOver };
     },
     decided,
     outcomeOf: (seat) => rankedOutcome(session(), seat),

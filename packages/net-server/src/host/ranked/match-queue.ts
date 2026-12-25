@@ -40,7 +40,6 @@ const CUT_SHORT: OfficialOutcome = {
   tick: 0,
   hash: null,
   review: false,
-  exit: null,
   recorded: false,
 };
 
@@ -142,12 +141,7 @@ export class MatchQueue {
     }
     this.afterwards(entry, async () => {
       const recorded = await this.closeRecording(entry);
-      const { winner, reason, tick, hash, review, exit } = outcome;
-      this.conclude(
-        entry,
-        { winner, reason, tick, hash, review, exit, recorded: outcome.recorded && recorded },
-        endedAt,
-      );
+      this.conclude(entry, { ...outcome, recorded: outcome.recorded && recorded }, endedAt);
       await this.save(entry);
       if (entry.refused) this.options.settled(matchId, UNRATED);
     });

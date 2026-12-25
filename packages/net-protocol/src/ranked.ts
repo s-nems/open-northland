@@ -16,7 +16,8 @@ export type RankedMapChoice = { readonly kind: 'random' } | { readonly kind: 'ma
 export type RankedPhase = 'open' | 'veto' | 'setup' | 'playing' | 'decided';
 
 /** Why a match ended as it did: the map's script, a defeat in the world, or what a player or the relay
- *  did to it. `review` is a result that waits for a re-run of the match. */
+ *  did to it. `aborted` is one that never came about, by no player's choice, and `review` a result that
+ *  waits for a re-run of the match. */
 export type RankedReason =
   | 'map'
   | 'defeat'
@@ -52,8 +53,6 @@ export interface RankedStanding {
   readonly games: number;
   readonly won: number;
   readonly lost: number;
-  /** Matches the player left in their first minutes, which count for nobody. */
-  readonly earlyExits: number;
 }
 
 export interface RankedPlayerView extends RankedStanding {
@@ -61,7 +60,7 @@ export interface RankedPlayerView extends RankedStanding {
   readonly nick: string;
   /** False for one who left the room after the start, and so hears no more of its chat. */
   readonly inside: boolean;
-  /** Resigned or left once the match had begun, which may still wait for the other one to come back. */
+  /** Resigned or left after the start, which may still wait for the other one to come back. */
   readonly gaveUp: boolean;
   /** Ready to start. */
   readonly ready: boolean;
@@ -92,9 +91,6 @@ export interface RankedRoomView {
   readonly vetoes: number;
   /** What is left of the veto or the setup phase; null in the other phases. */
   readonly endsInMs: number | null;
-  /** What is left of the first minutes of a match under way, in which giving up ends it without a
-   *  result: all of them until its clock runs, 0 once they are over. Null in the other phases. */
-  readonly earlyExitMs: number | null;
   /** In the order they came; the creator first. */
   readonly players: readonly RankedPlayerView[];
   /** Null until the ladder's server answered for these two players. */

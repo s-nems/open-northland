@@ -164,14 +164,10 @@ describe('Matches', () => {
     empty.database.close();
   });
 
-  it('counts an aborted match as an early exit of whoever left and for nothing else', () => {
+  it('counts a match that never came about for nobody', () => {
     world.start('m', ann, bea);
-    world.end('m', { state: 'aborted', leftBy: bea });
+    world.end('m', { state: 'aborted' });
     expect(table(world)).toEqual([]);
-    const exits = () => [ann, bea].map((account) => world.ranked.players.earlyExits(1, account));
-    expect(exits()).toEqual([0, 1]);
-    world.ranked.matches.void('m');
-    expect(exits()).toEqual([0, 0]);
   });
 
   it('refuses a winner who did not play and leaves the match running', () => {

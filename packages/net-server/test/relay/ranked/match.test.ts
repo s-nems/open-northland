@@ -2,6 +2,7 @@ import {
   parseRecording,
   RANKED_AWAY_ALLOWANCE_MS,
   RANKED_COUNTDOWN_MS,
+  RANKED_LOADING_ALLOWANCE_MS,
   RANKED_PAUSES,
   type RecordedSession,
   TICK_MS,
@@ -9,7 +10,7 @@ import {
 import { describe, expect, it } from 'vitest';
 import { LOADING_STALL_MS } from '../../../src/relay/room/room.js';
 import { seatCommand, TOKEN_A, TOKEN_B } from '../../support/message-stage.js';
-import { loadedMatch, matchUnderWay, play, runningMatch, startedMatch } from '../../support/ranked-match.js';
+import { loadedMatch, longMatch, play, runningMatch, startedMatch } from '../../support/ranked-match.js';
 import { rankedView, refusal } from '../../support/ranked-room.js';
 
 /** The ranked room from its start on, message by message: what the judge says reaches the room. */
@@ -29,28 +30,63 @@ describe('a ranked match in its room', () => {
     ]);
   });
 
-  it('counts leaving while the game loads as an early exit of the match', () => {
-    const s = startedMatch();
-    s.a.send({ kind: 'leaveRoom' });
+  it.each([
+    { when: 'while the game loads', until: startedMatch, how: 'leaveRoom', reason: 'left' },
+    { when: 'while the game loads', until: startedMatch, how: 'resign', reason: 'resigned' },
+    { when: 'in the countdown', until: loadedMatch, how: 'leaveRoom', reason: 'left' },
+    { when: 'in the countdown', until: loadedMatch, how: 'resign', reason: 'resigned' },
+  ] as const)('is lost by a $how $when, and its room stays for the chat', ({ until, how, reason }) => {
+    const s = until();
+    s.a.send({ kind: how });
     expect(s.host.outcomes).toEqual([
       [
         s.host.matches[0]?.matchId,
-        expect.objectContaining({ winner: null, reason: 'aborted', exit: 'account-ania' }),
+        expect.objectContaining({ winner: 'account-bjorn', reason, tick: 0, hash: null, review: false }),
       ],
     ]);
-    s.advance(TICK_MS);
-    expect(s.b.last('rankedDecided')).toMatchObject({ winner: null, reason: 'aborted' });
-    expect(s.b.last('error')?.reason).toEqual({ code: 'leftBeforeStart', nick: 'Ania' });
+    // Bjorn's world never comes, and nothing asks for it any more.
+    play(s, [s.b], RANKED_LOADING_ALLOWANCE_MS + LOADING_STALL_MS);
+    expect(s.b.last('rankedDecided')).toMatchObject({ winner: 'Bjorn', reason });
+    expect([s.b.of('error'), s.b.of('left')]).toEqual([[], []]);
+    expect(rankedView(s.b)).toMatchObject({
+      phase: 'decided',
+      players: [{ nick: 'Ania', inside: how === 'resign' }, { nick: 'Bjorn' }],
+    });
+    s.b.send({ kind: 'chat', text: 'gg' });
+    expect(s.b.last('chat')).toMatchObject({ from: 'Bjorn', text: 'gg' });
   });
 
-  it('counts a load that stands still as the early exit of its player', () => {
+  it('is won over a player whose link broke while the game loads and who stays away', () => {
+    const s = startedMatch();
+    s.a.send({ kind: 'loaded', tick: 0, world: 0 });
+    s.relay.disconnect(s.b.handle);
+    play(s, [s.a], TICK_MS);
+    expect(s.a.last('absence')).toMatchObject({
+      nick: 'Bjorn',
+      allowanceMs: RANKED_AWAY_ALLOWANCE_MS,
+      claimable: false,
+    });
+    play(s, [s.a], RANKED_AWAY_ALLOWANCE_MS);
+    expect(s.a.last('absence')).toMatchObject({ nick: 'Bjorn', claimable: true });
+    s.a.send({ kind: 'claimWin' });
+    expect(s.a.last('rankedDecided')).toMatchObject({ winner: 'Ania', reason: 'absent' });
+    expect(s.host.outcomes).toEqual([
+      [expect.any(String), expect.objectContaining({ winner: 'account-ania', reason: 'absent', tick: 0 })],
+    ]);
+  });
+
+  it('ends without a result when a load stands still, and keeps its room', () => {
     const s = startedMatch();
     s.a.send({ kind: 'loaded', tick: 0, world: 0 });
     play(s, [s.a, s.b], LOADING_STALL_MS + TICK_MS);
-    expect(s.a.last('error')?.reason).toEqual({ code: 'loadingTimedOut', nick: 'Bjorn' });
     expect(s.host.outcomes).toEqual([
-      [expect.any(String), expect.objectContaining({ reason: 'aborted', exit: 'account-bjorn' })],
+      [expect.any(String), expect.objectContaining({ winner: null, reason: 'aborted' })],
     ]);
+    play(s, [s.a, s.b], LOADING_STALL_MS);
+    for (const peer of [s.a, s.b]) {
+      expect(peer.last('rankedDecided')).toMatchObject({ winner: null, reason: 'aborted' });
+      expect([peer.of('error'), peer.of('left')]).toEqual([[], []]);
+    }
   });
 
   it('blames nobody when one client invents the tick its fresh world stands on', () => {
@@ -59,7 +95,7 @@ describe('a ranked match in its room', () => {
     s.a.send({ kind: 'loaded', tick: 0, world: 0 });
     expect(refusal(s.a)).toEqual({ code: 'worldTickMismatch', tick: 5 });
     expect(s.host.outcomes).toEqual([
-      [expect.any(String), expect.objectContaining({ reason: 'aborted', exit: null })],
+      [expect.any(String), expect.objectContaining({ winner: null, reason: 'aborted' })],
     ]);
   });
 
@@ -96,7 +132,7 @@ describe('a ranked match in its room', () => {
   });
 
   it('takes a world only from a player it asked for one', () => {
-    const { a, b, relay, introduce } = matchUnderWay();
+    const { a, b, relay, introduce } = longMatch();
     const { ackedTick: tick } = a.handle.member ?? { ackedTick: 0 };
     const upload = { kind: 'blob', type: 'snapshot', world: 0, to: null, tick, bytes: 'YQ==' };
     a.send(upload);
@@ -110,7 +146,7 @@ describe('a ranked match in its room', () => {
   });
 
   it('is decided by a resignation, once, for the room, the host and whoever comes back', () => {
-    const s = matchUnderWay();
+    const s = runningMatch();
     s.a.send({ kind: 'claimWin' });
     expect(refusal(s.a)).toEqual({ code: 'winNotOffered' });
     s.b.send({ kind: 'resign' });
@@ -140,7 +176,7 @@ describe('a ranked match in its room', () => {
   });
 
   it('outlasts a player who leaves an absent opponent, and the room with it', () => {
-    const s = matchUnderWay();
+    const s = runningMatch();
     s.relay.disconnect(s.a.handle);
     play(s, [s.b], TICK_MS);
     s.b.send({ kind: 'leaveRoom' });
@@ -154,7 +190,7 @@ describe('a ranked match in its room', () => {
   });
 
   it('calls a player who comes back by the account’s name until it leaves', () => {
-    const s = matchUnderWay();
+    const s = runningMatch();
     s.relay.disconnect(s.a.handle);
     const back = s.introduce(TOKEN_A, 'Mewa');
     expect(back.last('welcome')?.nick).toBe('Ania');
@@ -163,7 +199,7 @@ describe('a ranked match in its room', () => {
   });
 
   it('ends without a result when the relay stops', () => {
-    const s = matchUnderWay();
+    const s = runningMatch();
     s.relay.stop();
     expect(s.a.last('rankedDecided')).toMatchObject({ winner: null, reason: 'server' });
     expect(s.host.outcomes).toEqual([
@@ -172,7 +208,7 @@ describe('a ranked match in its room', () => {
   });
 
   it('is recorded with the chat of the room, from before its start on', () => {
-    const { a, b, host, ...s } = matchUnderWay();
+    const { a, b, host, ...s } = runningMatch();
     a.send(seatCommand(0));
     play(s, [a, b], 2 * TICK_MS);
     b.send({ kind: 'chat', text: 'gg' });

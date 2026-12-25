@@ -355,7 +355,6 @@ function aboutMatch({ database, ranked }: Desk, match: Match): string[] {
       ['started', timeText(match.startedAt)],
       ['ended', `${timeText(match.endedAt)}${match.tick === null ? '' : `, tick ${match.tick}`}`],
       ['ending', match.ending ?? '-'],
-      ['left by', match.leftBy ?? '-'],
       ['weight', String(match.weight ?? '-')],
       [
         'recording',
@@ -405,7 +404,6 @@ function aboutPlayer({ database, ranked }: Desk, { id, name, createdAt }: Accoun
                 ? '-'
                 : `place ${standing.place}, ${shownRating(standing.rating)} points, ${standing.won} won, ${standing.lost} lost`,
             ],
-            ['early exits', String(players.earlyExits(season.id, id))],
           ]),
     ]),
     '',

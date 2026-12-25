@@ -18,6 +18,7 @@ export const chsNetworkRelay = {
   retry: '重试',
   leaveGame: '离开游戏',
   seatKept: '{reason}。房间会保留你的席位。重试即可回到游戏，或离开游戏以交出席位。',
+  seatKeptRanked: '{reason}。比赛会等你，但时间不长。重试即可返回比赛，离开则算作失败。',
   reasons: {
     helloFirst: '游戏没有先表明身份',
     helloOverdue: '游戏迟迟没有表明身份',

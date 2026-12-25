@@ -61,7 +61,6 @@ describe('tickets', () => {
       games: 1,
       won: 1,
       lost: 0,
-      exits: 0,
       relay: 'eu',
       exp: server.now + TICKET_LIFETIME_MS,
     });

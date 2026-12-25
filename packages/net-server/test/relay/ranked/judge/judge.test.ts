@@ -3,7 +3,6 @@ import {
   RANKED_AUTO_CLAIM_MS,
   RANKED_AWAY_ALLOWANCE_MS,
   RANKED_COUNTDOWN_MS,
-  RANKED_EARLY_EXIT_MS,
   RANKED_LOADING_ALLOWANCE_MS,
   RANKED_PAUSES,
   type WaitReason,
@@ -12,7 +11,6 @@ import { describe, expect, it } from 'vitest';
 import { Judge } from '../../../../src/relay/ranked/judge/judge.js';
 import {
   COPY_PATIENCE_MS,
-  DESERTED_AFTER_MS,
   LONE_REPORT_MS,
   LOST_TOGETHER_MS,
   REPLAY_ALLOWANCE_MS,
@@ -147,17 +145,12 @@ class Table {
 }
 
 /** Both worlds loaded, the countdown over. */
-function started(): Table {
+function underWay(): Table {
   return new Table().waits(ANIA, null).waits(BARTEK, null).pass(RANKED_COUNTDOWN_MS);
 }
 
-/** A match past the minutes in which giving up ends it without a result. */
-function underWay(): Table {
-  return started().pass(RANKED_EARLY_EXIT_MS);
-}
-
 function verdict(expected: Partial<Verdict>): Verdict {
-  return { winner: null, reason: 'map', result: null, review: false, exit: null, ...expected };
+  return { winner: null, reason: 'map', result: null, review: false, ...expected };
 }
 
 describe('the start of a ranked match', () => {
@@ -212,34 +205,97 @@ describe('the start of a ranked match', () => {
       .pass(RANKED_LOADING_ALLOWANCE_MS - POLL_MS);
     expect(t.verdict).toBeNull();
     t.pass(POLL_MS);
-    expect(t.verdict).toEqual(verdict({ reason: 'aborted', exit: BARTEK }));
-    const both = new Table().pass(RANKED_LOADING_ALLOWANCE_MS);
-    expect(both.verdict).toEqual(verdict({ reason: 'aborted' }));
+    expect(t.verdict).toEqual(verdict({ reason: 'aborted' }));
+    // Nobody hears of it before, as of an absence.
+    expect(t.heard).toEqual([]);
+    expect(new Table().pass(RANKED_LOADING_ALLOWANCE_MS).verdict).toEqual(verdict({ reason: 'aborted' }));
   });
 
-  it('ends without a result when a player leaves during the loading, and names who walked out', () => {
-    const t = new Table().waits(ANIA, null);
-    t.judge.leave(ANIA);
-    expect(t.verdict).toEqual(verdict({ reason: 'aborted', exit: ANIA }));
-    const deserted = new Table().waits(ANIA, null).waits(BARTEK, 'gone').pass(DESERTED_AFTER_MS);
-    deserted.judge.leave(ANIA);
-    expect(deserted.verdict).toEqual(verdict({ reason: 'aborted', exit: BARTEK }));
-    // A link that just dropped is no way to put one's own leave on the other.
-    const hasty = new Table()
+  it('is lost by whoever gives up, from the first moment on', () => {
+    const loading = new Table();
+    loading.judge.leave(ANIA);
+    expect(loading.verdict).toEqual(verdict({ winner: BARTEK, reason: 'left' }));
+    const loaded = new Table().waits(ANIA, null).waits(BARTEK, 'silent');
+    loaded.judge.resign(ANIA);
+    expect(loaded.verdict).toEqual(verdict({ winner: BARTEK, reason: 'resigned' }));
+    const countedDown = new Table().waits(ANIA, null).waits(BARTEK, null).pass(SECOND_MS);
+    countedDown.judge.leave(BARTEK);
+    expect(countedDown.verdict).toEqual(verdict({ winner: ANIA, reason: 'left' }));
+  });
+
+  it('is lost by a player whose link broke off the load and did not come back', () => {
+    const t = new Table().pass(SECOND_MS).waits(BARTEK, 'gone');
+    expect(t.lastAbsence(BARTEK)).toMatchObject({ allowanceMs: RANKED_AWAY_ALLOWANCE_MS, claimable: false });
+    t.pass(RANKED_AWAY_ALLOWANCE_MS - POLL_MS);
+    expect(t.judge.claimWin(ANIA)).toBe('winNotOffered');
+    t.pass(POLL_MS);
+    // Ania's own world is still on the way.
+    expect(t.judge.claimWin(ANIA)).toBeNull();
+    expect(t.verdict).toEqual(verdict({ winner: ANIA, reason: 'absent' }));
+    // Without an answer the win comes by itself, or once Ania's own load would end the match.
+    const unasked = new Table().waits(ANIA, null).waits(BARTEK, 'gone');
+    unasked.pass(RANKED_AWAY_ALLOWANCE_MS + RANKED_AUTO_CLAIM_MS);
+    expect(unasked.verdict).toEqual(verdict({ winner: ANIA, reason: 'absent' }));
+    const slow = new Table().waits(BARTEK, 'gone').pass(RANKED_LOADING_ALLOWANCE_MS - POLL_MS);
+    expect(slow.verdict).toBeNull();
+    expect(slow.pass(POLL_MS).verdict).toEqual(verdict({ winner: ANIA, reason: 'absent' }));
+  });
+
+  it('gives a player back from a broken load the allowances of any return, and no way out', () => {
+    const t = new Table()
       .waits(ANIA, null)
+      .pass(RANKED_LOADING_ALLOWANCE_MS - SECOND_MS)
       .waits(BARTEK, 'gone')
-      .pass(DESERTED_AFTER_MS - POLL_MS);
-    hasty.judge.leave(ANIA);
-    expect(hasty.verdict).toEqual(verdict({ reason: 'aborted', exit: ANIA }));
+      .pass(SECOND_MS)
+      .waits(BARTEK, 'loading');
+    // What the first load took is not held against it.
+    expect(t.lastAbsence(BARTEK)?.allowanceMs).toBe(RANKED_LOADING_ALLOWANCE_MS);
+    t.judge.stalled([BARTEK]);
+    expect(t.verdict).toBeNull();
+    t.pass(RANKED_LOADING_ALLOWANCE_MS);
+    expect(t.verdict).toBeNull();
+    expect(t.judge.claimWin(ANIA)).toBeNull();
+    expect(t.verdict).toEqual(verdict({ winner: ANIA, reason: 'absent' }));
   });
 
-  it('ends as the early exit of a player whose load stood still, and of nobody when both did', () => {
+  it('leaves open who left whom while the other one is gone', () => {
+    const alone = () => {
+      const t = new Table().waits(ANIA, null).waits(BARTEK, 'gone');
+      t.judge.leave(ANIA);
+      expect(t.verdict).toBeNull();
+      return t;
+    };
+    expect(alone().pass(RANKED_AWAY_ALLOWANCE_MS).verdict).toEqual(
+      verdict({ winner: ANIA, reason: 'absent' }),
+    );
+    const back = alone().waits(BARTEK, 'loading').pass(SECOND_MS);
+    expect(back.verdict).toBeNull();
+    expect(back.waits(BARTEK, null).verdict).toEqual(verdict({ winner: BARTEK, reason: 'left' }));
+    // The load of one who gave up ends nothing, however long it would have gone on.
+    const gaveUp = new Table().pass(RANKED_LOADING_ALLOWANCE_MS - SECOND_MS).waits(BARTEK, 'gone');
+    gaveUp.judge.resign(ANIA);
+    gaveUp.pass(2 * SECOND_MS).judge.stalled([ANIA]);
+    expect(gaveUp.verdict).toBeNull();
+    expect(gaveUp.waits(BARTEK, null).verdict).toEqual(verdict({ winner: BARTEK, reason: 'resigned' }));
+  });
+
+  it('is nobody’s when both vanish together from the loading', () => {
+    const t = new Table().waits(ANIA, 'gone').waits(BARTEK, 'gone').pass(RANKED_AWAY_ALLOWANCE_MS);
+    expect(t.verdict).toEqual(verdict({ reason: 'absent' }));
+  });
+
+  it('ends without a result when a first load stands still, unless the other one is out of time', () => {
     const t = new Table().waits(ANIA, null);
     t.judge.stalled([BARTEK]);
-    expect(t.verdict).toEqual(verdict({ reason: 'aborted', exit: BARTEK }));
-    const both = new Table();
-    both.judge.stalled([ANIA, BARTEK]);
-    expect(both.verdict).toEqual(verdict({ reason: 'aborted' }));
+    expect(t.verdict).toEqual(verdict({ reason: 'aborted' }));
+    const deserted = new Table().waits(ANIA, 'gone').pass(RANKED_AWAY_ALLOWANCE_MS);
+    deserted.judge.stalled([BARTEK]);
+    expect(deserted.verdict).toEqual(verdict({ winner: BARTEK, reason: 'absent' }));
+  });
+
+  it('has no end in the worlds yet', () => {
+    const t = new Table().waits(ANIA, null).waits(BARTEK, null);
+    expect(t.judge.report(ANIA, { tick: 0, hash: HASH, winner: ANIA, by: 'map' })).toBe('gameNotStarted');
   });
 
   it('ends without a word against either when their fresh worlds are not the same', () => {
@@ -250,9 +306,7 @@ describe('the start of a ranked match', () => {
 
   it('holds the time of the first load against nobody', () => {
     const t = new Table().waits(ANIA, null).pass(RANKED_LOADING_ALLOWANCE_MS - SECOND_MS);
-    t.waits(BARTEK, null)
-      .pass(RANKED_COUNTDOWN_MS + RANKED_EARLY_EXIT_MS)
-      .waits(BARTEK, 'loading');
+    t.waits(BARTEK, null).pass(RANKED_COUNTDOWN_MS).waits(BARTEK, 'loading');
     expect(t.lastAbsence(BARTEK)?.allowanceMs).toBe(RANKED_LOADING_ALLOWANCE_MS);
   });
 });
@@ -321,7 +375,6 @@ describe('an absent player', () => {
       allowanceMs: 0,
       claimable: true,
       autoClaimMs: RANKED_AUTO_CLAIM_MS,
-      early: false,
     });
   });
 
@@ -435,10 +488,6 @@ describe('an absent player', () => {
     expect(t.judge.awayLeftMs(ANIA)).toBe(RANKED_AWAY_ALLOWANCE_MS);
     t.judge.leave(BARTEK);
     expect(t.verdict).toEqual(verdict({ winner: ANIA, reason: 'left' }));
-    // It leaves when it leaves, however early the clock began to crawl.
-    const late = started().pass(RANKED_EARLY_EXIT_MS - POLL_MS);
-    late.crawls(ANIA, true).pass(SECOND_MS).judge.leave(ANIA);
-    expect(late.verdict).toEqual(verdict({ winner: BARTEK, reason: 'left' }));
   });
 
   it('is not charged for a gap in which the relay itself did not run', () => {
@@ -458,20 +507,6 @@ describe('giving up', () => {
     expect(resigned.judge.resign(BARTEK)).toBeNull();
     expect(resigned.verdict).toEqual(verdict({ winner: ANIA, reason: 'resigned' }));
     expect(resigned.judge.resign(ANIA)).toBe('matchDecided');
-  });
-
-  it('ends the first minutes without a result, whoever leaves, resigns or stays away', () => {
-    const left = started().pass(RANKED_EARLY_EXIT_MS - POLL_MS);
-    expect(left.judge.earlyExitMs).toBe(POLL_MS);
-    left.judge.leave(ANIA);
-    expect(left.verdict).toEqual(verdict({ reason: 'aborted', exit: ANIA }));
-    // The absence counts from its beginning, and there is no win to claim.
-    const away = started()
-      .pass(RANKED_EARLY_EXIT_MS - POLL_MS)
-      .waits(ANIA, 'gone')
-      .pass(RANKED_AWAY_ALLOWANCE_MS);
-    expect(away.lastAbsence(ANIA)).toMatchObject({ claimable: false, early: true });
-    expect(away.verdict).toEqual(verdict({ reason: 'aborted', exit: ANIA }));
   });
 
   it('while the opponent is away wins when the opponent does not return in time', () => {
@@ -664,19 +699,6 @@ describe('the end the worlds reach', () => {
     expect(t.verdict).toEqual(verdict({ reason: 'review', review: true }));
   });
 
-  it('turns nobody’s early leave into a win', () => {
-    for (const leaver of [ANIA, BARTEK]) {
-      const t = started().reports(ANIA, ANIA);
-      t.judge.leave(leaver);
-      expect(t.verdict).toEqual(verdict({ reason: 'aborted', exit: leaver }));
-    }
-    const away = started().reports(ANIA, ANIA).waits(BARTEK, 'gone').pass(RANKED_AWAY_ALLOWANCE_MS);
-    expect(away.verdict).toEqual(verdict({ reason: 'aborted', exit: BARTEK }));
-    const lost = started().reports(ANIA, BARTEK).waits(BARTEK, 'slow');
-    lost.judge.leave(ANIA);
-    expect(lost.reports(BARTEK, BARTEK).verdict).toEqual(verdict({ reason: 'aborted', exit: ANIA }));
-  });
-
   it('is not lost by leaving right after it', () => {
     const t = underWay().reports(ANIA, ANIA);
     t.judge.leave(ANIA);
@@ -730,8 +752,6 @@ describe('a match the relay cannot vouch for', () => {
     const left = underWay().diverges(BARTEK);
     left.judge.leave(ANIA);
     expect(left.verdict).toEqual(verdict({ winner: BARTEK, reason: 'left', review: true }));
-    const early = started().diverges(BARTEK).pass(RANKED_LOADING_ALLOWANCE_MS);
-    expect(early.verdict).toEqual(verdict({ reason: 'aborted', review: true, exit: ANIA }));
   });
 
   it('names nobody when the worlds kept differing though every copy came', () => {
@@ -829,20 +849,13 @@ describe('a player back in a match whose opponent sends no copy of its world', (
     const away = underWay().returns(BARTEK).waits(ANIA, 'silent').pass(RANKED_AWAY_ALLOWANCE_MS);
     expect(away.faults).toEqual([]);
   });
-
-  it('makes no early exit of it in the first minutes', () => {
-    const t = started()
-      .returns(BARTEK)
-      .pass(REPLAY_ALLOWANCE_MS + RANKED_LOADING_ALLOWANCE_MS);
-    expect(t.verdict).toEqual(verdict({ reason: 'aborted' }));
-  });
 });
 
 describe('a match ended from outside', () => {
   it('has no result, whatever was pending', () => {
     const loading = new Table();
     loading.judge.close();
-    expect(loading.verdict).toEqual(verdict({ reason: 'aborted' }));
+    expect(loading.verdict).toEqual(verdict({ reason: 'server' }));
     const t = underWay().waits(ANIA, 'gone').pass(RANKED_AWAY_ALLOWANCE_MS);
     t.judge.close();
     expect(t.verdict).toEqual(verdict({ reason: 'server' }));

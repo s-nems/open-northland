@@ -6,7 +6,7 @@ import type { AccountId, RankedStanding } from '../ranked.js';
 import { asCount, asInteger, asRecord } from '../untrusted.js';
 
 /** Bumped with any change to the payload; a relay refuses every other version. */
-export const TICKET_VERSION = 2;
+export const TICKET_VERSION = 3;
 /** A player asks for one right before entering a room. */
 export const TICKET_LIFETIME_MS = 2 * 60_000;
 
@@ -22,7 +22,6 @@ export interface OfficialTicket {
   readonly games: number;
   readonly won: number;
   readonly lost: number;
-  readonly exits: number;
   /** The one relay that may take it. */
   readonly relay: string;
   /** When it ends on the server's clock, in Unix epoch ms. */
@@ -52,7 +51,6 @@ export function parseTicketPayload(value: unknown): OfficialTicket {
     games: asCount(raw.games, `${at}.games`),
     won: asCount(raw.won, `${at}.won`),
     lost: asCount(raw.lost, `${at}.lost`),
-    exits: asCount(raw.exits, `${at}.exits`),
     relay: parseRelayId(raw.relay, `${at}.relay`),
     exp: asTimestamp(raw.exp, `${at}.exp`),
     nonce: parseRankedId(raw.nonce, `${at}.nonce`),
@@ -61,6 +59,6 @@ export function parseTicketPayload(value: unknown): OfficialTicket {
 
 /** The standing a ticket brings into a room. */
 export function ticketStanding(ticket: OfficialTicket): RankedStanding {
-  const { account, name, rating, games, won, lost, exits } = ticket;
-  return { account, name, rating, games, won, lost, earlyExits: exits };
+  const { account, name, rating, games, won, lost } = ticket;
+  return { account, name, rating, games, won, lost };
 }

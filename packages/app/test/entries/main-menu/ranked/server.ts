@@ -74,7 +74,6 @@ export const MATCH: RankedMatch = {
   tick: 12 * 60 * 200,
   winner: OGAR,
   ending: 'resigned',
-  leftBy: null,
   weight: 1,
   recorded: true,
   players: [seated(player(2, 'Astrid'), 0, 1600, 1584), seated(player(1, 'Ogar'), 1, 1612, 1626)],
@@ -85,7 +84,6 @@ export const PROFILE: RankedProfileAnswer = {
   season: SEASON,
   region: 'eu',
   standing: { place: 3, rating: 1626, won: 2, lost: 1, lastPlayedAt: MATCH.startedAt },
-  earlyExits: 0,
   history: [
     { at: '2030-02-01T13:00:00.000Z', rating: 1640 },
     { at: '2030-02-02T13:00:00.000Z', rating: 1612 },

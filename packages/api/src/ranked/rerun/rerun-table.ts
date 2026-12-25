@@ -77,10 +77,11 @@ export class RerunTable {
     );
   }
 
-  /** The next settled match nobody has checked. What an operator decided needs no check. */
+  /** The next settled match nobody has checked. What an operator decided needs no check, nor does a match
+   *  given up before its game began: there is no tick to play. */
   nextUnchecked(): string | null {
     return this.first(
-      `${RECORDED} AND state = 'settled' AND ending IS NOT 'operator' AND ${DUE} ORDER BY ended_at, id LIMIT 1`,
+      `${RECORDED} AND state = 'settled' AND ending IS NOT 'operator' AND tick IS NOT 0 AND ${DUE} ORDER BY ended_at, id LIMIT 1`,
     );
   }
 

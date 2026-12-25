@@ -4,8 +4,8 @@ import type { Match, Verdict } from '../matches.js';
 import { shownRating } from '../players.js';
 
 /** What the relay's judge saw, as the ledger keeps it. */
-export function verdictOf({ winner, reason, review, exit }: OfficialOutcome): Verdict {
-  if (reason === 'aborted') return { state: 'aborted', leftBy: exit };
+export function verdictOf({ winner, reason, review }: OfficialOutcome): Verdict {
+  if (reason === 'aborted') return { state: 'aborted' };
   const ending = RANKED_ENDINGS.find((known): known is RankedEnding => known === reason) ?? null;
   if (ending === null) return { state: 'review', winner, ending };
   // A game that stopped before its end has no winner to find by running it again.

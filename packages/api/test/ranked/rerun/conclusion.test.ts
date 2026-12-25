@@ -26,7 +26,6 @@ const ended = (winner: string | null, ending: RankedEnding | null): Match => ({
   endedAt: 2,
   winner,
   ending,
-  leftBy: null,
   tick: TICK,
   weight: null,
   recording: null,
@@ -92,6 +91,13 @@ describe('conclusionOf', () => {
       expect(conclusionOf(ended('bea', ending), run({ hash: null, failure: 'broken' })).verdict).toBeNull();
     },
   );
+
+  it('keeps to the relay when a player gave up before the first tick', () => {
+    const match = { ...ended('bea', 'left'), tick: 0 };
+    // A world comes built with two ticks behind it.
+    const nothing = run({ tick: 2, footer: { tick: 0, hash: null } });
+    expect(conclusionOf(match, nothing).verdict).toEqual({ state: 'settled', winner: 'bea', ending: 'left' });
+  });
 
   it('doubts a walkover past the last line of a recording cut short', () => {
     const upTo = (tick: number, change: Partial<PlayedAgain> = {}) =>

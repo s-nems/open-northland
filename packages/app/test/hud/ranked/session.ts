@@ -13,7 +13,6 @@ export const rankedPlayer = (nick: string, change: Partial<RankedPlayerView> = {
   games: 5,
   won: 2,
   lost: 3,
-  earlyExits: 0,
   ready: false,
   decided: true,
   nationsChosen: true,
@@ -37,7 +36,6 @@ export function rankedSession(
       nationPool: [1, 2],
       vetoes: 1,
       endsInMs: null,
-      earlyExitMs: 0,
       stakes: { 'account-Ania': { win: 14, loss: 16 }, 'account-Bjorn': { win: 16, loss: 13 } },
       setback: null,
       ...room,
@@ -45,7 +43,6 @@ export function rankedSession(
     },
     self: players.find((player) => player.nick === 'Ania') ?? null,
     opponent: players.find((player) => player.nick === 'Bjorn') ?? null,
-    earlyExitUntil: 0,
     reveal: {
       matchId: 'm1',
       mapId: 'wyspa',

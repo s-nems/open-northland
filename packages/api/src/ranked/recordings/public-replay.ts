@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { pipeline } from 'node:stream/promises';
 import { constants, createGunzip, createGzip } from 'node:zlib';
+import { rankedOverUnplayed } from '@open-northland/data';
 import { clientAddress } from '../../http/client-address.js';
 import { ClientLimits } from '../../http/client-limits.js';
 import type { PublicStream } from '../../http/public-reads.js';
@@ -59,7 +60,9 @@ export class PublicReplays {
   private async send(id: string, request: IncomingMessage, response: ServerResponse): Promise<void> {
     const { matches, recordings, trustForwardedFor, log } = this.options;
     const match = matches.byId(id);
-    if (match === null || match.recording === null) throw refused({ error: 'notFound' });
+    if (match === null || match.recording === null || rankedOverUnplayed(match)) {
+      throw refused({ error: 'notFound' });
+    }
     const headers = {
       ...V1_HEADERS,
       // Asked again each time, because the names may have changed; mostly answered with a 304.

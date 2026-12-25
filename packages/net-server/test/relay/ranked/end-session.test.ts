@@ -76,7 +76,6 @@ describe('a ranked match decided in the world', () => {
           tick,
           hash: ania.sim?.hashState(),
           review: false,
-          exit: null,
           recorded: true,
         },
       ],

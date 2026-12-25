@@ -900,21 +900,17 @@ export const WORLD: ArticleGroup = {
           table: {
             head: ['Was passiert', 'Folge'],
             rows: [
-              ['Du gibst auf oder verlässt die Partie', 'Du verlierst'],
               [
-                'Du tust das in den ersten {{ranked.earlyExitMinutes}} Min.',
-                'Kein Ergebnis und unveränderte Punkte, aber dein Profil zählt den frühen Ausstieg',
+                'Du gibst auf oder verlässt die Partie',
+                'Du verlierst, auch während das Spiel noch lädt oder der Countdown läuft',
               ],
               [
                 'Du verlierst die Verbindung',
                 'Das Spiel wartet {{ranked.awaySeconds}} s auf dich. Danach kann dein Gegner den Sieg nehmen oder weiter warten',
               ],
-              [
-                'Du verlierst sie in den ersten {{ranked.earlyExitMinutes}} Min. und kommst nicht rechtzeitig zurück',
-                'Dasselbe wie bei einem frühen Ausstieg',
-              ],
               ['Ihr verliert beide zugleich die Verbindung, und keiner kommt zurück', 'Kein Ergebnis'],
               ['Der Server wird während der Partie gestoppt', 'Kein Ergebnis'],
+              ['Das Spiel eines Spielers lädt nicht, obwohl er verbunden ist', 'Kein Ergebnis'],
             ],
             foot: 'Das sind echte Minuten und Sekunden, nicht die Zeit auf der Spieluhr.',
           },

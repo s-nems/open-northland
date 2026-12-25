@@ -89,7 +89,6 @@ const result: OfficialMatchResult = {
     tick: 9000,
     hash: '0123abcd',
     review: false,
-    exit: null,
     recorded: true,
   },
   endedAt: TIME,
@@ -98,8 +97,8 @@ const result: OfficialMatchResult = {
 const stakes: OfficialStakesAnswer = {
   stakes: { [ANN]: { win: 12, loss: 9 }, [BEA]: { win: 9, loss: 12 } },
   standings: {
-    [ANN]: { rating: 1512, games: 3, won: 2, lost: 1, earlyExits: 0 },
-    [BEA]: { rating: 1488, games: 5, won: 2, lost: 3, earlyExits: 2 },
+    [ANN]: { rating: 1512, games: 3, won: 2, lost: 1 },
+    [BEA]: { rating: 1488, games: 5, won: 2, lost: 3 },
   },
 };
 const rated: OfficialResultAnswer = {
@@ -117,7 +116,6 @@ const ticket: OfficialTicket = {
   games: 3,
   won: 2,
   lost: 1,
-  exits: 0,
   relay: 'eu',
   exp: TIME,
   nonce: 'n0',

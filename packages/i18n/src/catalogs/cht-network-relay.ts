@@ -18,6 +18,7 @@ export const chtNetworkRelay = {
   retry: '重試',
   leaveGame: '離開遊戲',
   seatKept: '{reason}。房間會保留你的席位。重試即可回到遊戲，或離開遊戲以交出席位。',
+  seatKeptRanked: '{reason}。比賽會等你，但時間不長。重試即可返回比賽，離開則算作失敗。',
   reasons: {
     helloFirst: '遊戲沒有先表明身分',
     helloOverdue: '遊戲過了太久才表明身分',

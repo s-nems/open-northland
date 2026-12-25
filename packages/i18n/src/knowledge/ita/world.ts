@@ -909,21 +909,17 @@ export const WORLD: ArticleGroup = {
           table: {
             head: ['Che cosa succede', 'Risultato'],
             rows: [
-              ['Abbandoni la partita o esci', 'Perdi'],
               [
-                'Lo fai nei primi {{ranked.earlyExitMinutes}} min',
-                "Nessun risultato e punti invariati, ma il profilo conta l'uscita anticipata",
+                'Abbandoni la partita o esci',
+                'Perdi, anche mentre il gioco sta ancora caricando o durante il conto alla rovescia',
               ],
               [
                 'Perdi la connessione',
                 "La partita ti aspetta per {{ranked.awaySeconds}} s. Poi l'avversario può prendersi la vittoria o continuare ad aspettare",
               ],
-              [
-                'La perdi nei primi {{ranked.earlyExitMinutes}} min e non torni in tempo',
-                "Lo stesso di un'uscita anticipata",
-              ],
               ['Perdete entrambi la connessione nello stesso momento e nessuno torna', 'Nessun risultato'],
               ['Il server si ferma durante la partita', 'Nessun risultato'],
+              ['Il gioco di un giocatore non si carica, anche se è connesso', 'Nessun risultato'],
             ],
             foot: "Sono minuti e secondi reali, non il tempo sull'orologio della partita.",
           },

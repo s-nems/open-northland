@@ -73,7 +73,6 @@ const RANKED: NonNullable<RoomView['ranked']> = {
   nationPool: [1],
   vetoes: 0,
   endsInMs: null,
-  earlyExitMs: null,
   players: [],
   stakes: null,
   setback: null,

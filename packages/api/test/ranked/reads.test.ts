@@ -115,12 +115,11 @@ describe('ranked reads', () => {
     world.play('3', ids.ann, ids.cid, 3);
     seasons.start('Second');
     world.start('4', ids.ann, ids.bea);
-    world.end('4', { state: 'aborted', leftBy: ids.ann });
+    world.end('4', { state: 'aborted' });
     const profile = await read(RankedProfileAnswer, `players/${ids.ann}?season=1&viewer=${ids.bea}`);
     expect(profile).toMatchObject({
       player: { id: ids.ann, name: 'Ann', banned: false },
       standing: { place: 1, won: 2, lost: 1 },
-      earlyExits: 0,
       matches: { total: 3 },
       against: { won: 1, lost: 1 },
       badges: [{ season: 1, name: 'First', place: 1 }],
@@ -130,13 +129,10 @@ describe('ranked reads', () => {
       profile.matches.matches.map(({ players }) => players.find(({ id }) => id === ids.ann)?.after).reverse(),
     );
     const now = await read(RankedProfileAnswer, `players/${ids.ann}`);
-    expect(now).toMatchObject({ season: { id: 2 }, standing: null, earlyExits: 1, against: null });
-    expect(now.matches.matches[0]).toMatchObject({ state: 'aborted', leftBy: ids.ann });
+    expect(now).toMatchObject({ season: { id: 2 }, standing: null, against: null });
+    expect(now.matches.matches[0]).toMatchObject({ state: 'aborted', winner: null });
     world.ranked.matches.void('4');
-    expect((await read(RankedMatchAnswer, 'matches/4')).match).toMatchObject({
-      state: 'voided',
-      leftBy: null,
-    });
+    expect((await read(RankedMatchAnswer, 'matches/4')).match).toMatchObject({ state: 'voided' });
   });
 
   it('gives badges only once nothing of the season is pending', async () => {

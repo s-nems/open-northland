@@ -96,7 +96,7 @@ export const enRanking = {
   states: {
     running: 'In progress',
     review: 'Being checked',
-    aborted: 'Left at the start',
+    aborted: 'Did not start',
     noResult: 'No result',
     voided: 'Cancelled',
   },
@@ -112,8 +112,7 @@ export const enRanking = {
       differed: "{winner} won, because {loser}'s game did not match the recording.",
       running: 'The match is still being played.',
       review: 'The server is checking the result from the recording. The points follow after that.',
-      aborted: 'A player left in the first minutes, so there is no result.',
-      leftEarly: '{player} left in the first minutes, so there is no result.',
+      aborted: 'The match did not start, because a game failed to load. There is no result.',
       nobody: 'Neither player won, so there is no result.',
       serverStopped: 'The server stopped during the match, so there is no result.',
       bothAbsent: 'Both players lost the connection, so there is no result.',
@@ -128,6 +127,7 @@ export const enRanking = {
     watch: 'Watch replay',
     downloading: 'Downloading the replay…',
     missing: 'The server has no recording of this match.',
+    unplayed: 'The match ended before the game began, so there is no replay.',
     later: 'The replay will be here after the match.',
     leaveFirst: 'Leave the room to watch the replay.',
     otherVersion:

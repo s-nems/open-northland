@@ -28,8 +28,6 @@ export interface Verdict {
   readonly result: MatchResult | null;
   /** The relay cannot vouch for the result: the match has to be run again from its recording. */
   readonly review: boolean;
-  /** Who walked out of an `aborted` match. */
-  readonly exit: number | null;
 }
 
 export type JudgeRefusal =
@@ -52,8 +50,6 @@ export interface AbsenceNotice {
   readonly allowanceMs: number;
   readonly claimable: boolean;
   readonly autoClaimMs: number | null;
-  /** It ends the match without a result. */
-  readonly early: boolean;
 }
 
 export type JudgeNotice = CountdownNotice | AbsenceNotice;

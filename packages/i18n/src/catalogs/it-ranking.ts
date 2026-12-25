@@ -96,7 +96,7 @@ export const itRanking = {
   states: {
     running: 'In corso',
     review: 'In verifica',
-    aborted: "Uscita all'inizio",
+    aborted: 'Non iniziata',
     noResult: 'Senza risultato',
     voided: 'Annullata',
   },
@@ -112,8 +112,7 @@ export const itRanking = {
       differed: 'Ha vinto {winner}, perché la partita di {loser} non corrispondeva alla registrazione.',
       running: 'La partita è ancora in corso.',
       review: 'Il server sta verificando il risultato dalla registrazione. I punti arriveranno dopo.',
-      aborted: "Un giocatore è uscito nei primi minuti, quindi non c'è risultato.",
-      leftEarly: "{player} è uscito nei primi minuti, quindi non c'è risultato.",
+      aborted: "La partita non è iniziata, perché un gioco non si è caricato. Non c'è risultato.",
       nobody: "Nessuno dei due ha vinto, quindi non c'è risultato.",
       serverStopped: "Il server si è fermato durante la partita, quindi non c'è risultato.",
       bothAbsent: "Entrambi i giocatori hanno perso la connessione, quindi non c'è risultato.",
@@ -129,6 +128,7 @@ export const itRanking = {
     watch: 'Guarda il replay',
     downloading: 'Download del replay…',
     missing: 'Il server non ha la registrazione di questa partita.',
+    unplayed: "La partita è finita prima che il gioco iniziasse, quindi non c'è replay.",
     later: 'Il replay sarà qui dopo la partita.',
     leaveFirst: 'Per guardare il replay esci prima dalla stanza.',
     otherVersion:

@@ -8,8 +8,6 @@ export const BLINK_MS = 1000;
 export const ALLOWANCE_REFILL = 0.1;
 /** Two connections lost within this of each other were most likely lost to one cause. */
 export const LOST_TOGETHER_MS = 10_000;
-/** A player gone this long from the loading has left the other one, who may leave without an early exit. */
-export const DESERTED_AFTER_MS = 10_000;
 /** The time a present opponent has to send a copy of its world before a player in want of one is let down
  *  by it: enough to export and upload a large one. */
 export const WORLD_OWED_MS = 60_000;
