@@ -4,6 +4,7 @@ import {
   rankedPlay,
   rankedStatus,
 } from '../../../../../src/entries/main-menu/network/ranked/play.js';
+import { OGAR } from '../../account/support.js';
 
 const RELAYS = [{ id: 'eu', url: 'wss://eu.example' }];
 const official = (offersRanked: boolean) => ({ url: 'wss://eu.example/', officialRelay: 'eu', offersRanked });
@@ -28,6 +29,33 @@ it('offers no ranked games on a relay that only says it is official', () => {
   expect(rankedStatus(posing, { kind: 'silent' }, null)).toBe('unreachable');
 });
 
+it('asks the accounts server once for a player who comes in, and again once the relay changed its word', async () => {
+  let relay: ReturnType<typeof official> | null = null;
+  const config = vi.fn(async () => ({ ok: true, value: { open: true, settings: null, relays: RELAYS } }));
+  const profile = vi.fn(async () => ({ ok: false, error: { error: 'unreachable' } }));
+  const play = rankedPlay({
+    api: { config, profile } as unknown as RankedPlayDeps['api'],
+    account: {
+      id: OGAR.id,
+      name: OGAR.name,
+      signedIn: async () => ({ ok: true, value: OGAR }),
+      subscribe: () => () => undefined,
+    },
+    relay: () => relay,
+    onChanged: () => undefined,
+  });
+  play.show(true);
+  await vi.waitFor(() => expect(profile).toHaveBeenCalledOnce());
+  relay = official(false);
+  play.relayChanged();
+  play.relayChanged();
+  expect(config).toHaveBeenCalledOnce();
+  relay = official(true);
+  play.relayChanged();
+  expect(config).toHaveBeenCalledTimes(2);
+  play.dispose();
+});
+
 it('keeps what a refused ticket told when the relay stops taking ranked rooms after it', async () => {
   let relay = official(true);
   const play = rankedPlay({
@@ -36,6 +64,7 @@ it('keeps what a refused ticket told when the relay stops taking ranked rooms af
       profile: async () => ({ ok: false, error: { error: 'unreachable' } }),
     } as unknown as RankedPlayDeps['api'],
     account: {
+      id: null,
       name: null,
       signedIn: async () => ({ ok: true, value: null }),
       subscribe: () => () => undefined,
