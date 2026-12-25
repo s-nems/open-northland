@@ -101,8 +101,9 @@ export interface CharacterSpec {
    * chain. An authored frame list plays as the original plays it, one motion over its clip's length, or
    * looped where the record says so; `spansAtomic` plays it once across the whole running atomic instead,
    * for an action the simulation runs for other than the clip's length. `framesFrom` names the action whose
-   * frame lists lay out the sequence where the tribe authors none under this one. `phaseStart` and
-   * `ticksPerFrame` tune only the strip fallback.
+   * frame lists lay out the sequence where the tribe authors none under this one. `phaseStart`,
+   * `ticksPerFrame` and `oneMotion` tune only the strip fallback; `oneMotion` reads the strip as a single
+   * motion for every facing, whatever its length, and plays it once across the atomic.
    */
   readonly atomics?: Readonly<
     Record<
@@ -114,6 +115,7 @@ export interface CharacterSpec {
         readonly ticksPerFrame?: number;
         readonly spansAtomic?: true;
         readonly framesFrom?: number;
+        readonly oneMotion?: true;
       }
     >
   >;
@@ -333,7 +335,7 @@ export const CHARACTER_SPECS = {
     // The woman's fist brawl (job 5) on her own body, `cr_hum_body_10`.
     attack: 'human_woman_Civilian_Fight_woman_punch',
     atomics: {
-      [EAT_ATOMIC]: { seq: 'human_woman_generic_eat' },
+      [EAT_ATOMIC]: { seq: 'human_woman_generic_eat', oneMotion: true },
       [SLEEP_ATOMIC]: { seq: 'human_woman_generic_sleep' },
       [PRAY_ATOMIC]: { seq: 'human_woman_generic_pray' },
       [KISS_ATOMIC]: { seq: 'human_woman_generic_kiss' },
@@ -350,10 +352,9 @@ export const CHARACTER_SPECS = {
     logicJob: JOB_CHILD_MALE,
     walkSeq: 'human_child_boy_generic_walk',
     waitSeq: 'human_child_boy_generic_wait',
-    // The child bodies author their own meal and nap clips; the source carries no action-10 (eat) frame
-    // list for them, so the meal plays the plain strip.
+    // The child bodies author their own meal and nap clips.
     atomics: {
-      [EAT_ATOMIC]: { seq: 'human_child_boy_generic_eat' },
+      [EAT_ATOMIC]: { seq: 'human_child_boy_generic_eat', oneMotion: true },
       [SLEEP_ATOMIC]: { seq: 'human_child_boy_generic_sleep' },
     },
   },
@@ -363,7 +364,7 @@ export const CHARACTER_SPECS = {
     walkSeq: 'human_child_girl_generic_walk',
     waitSeq: 'human_child_girl_generic_wait_1',
     atomics: {
-      [EAT_ATOMIC]: { seq: 'human_child_girl_generic_eat' },
+      [EAT_ATOMIC]: { seq: 'human_child_girl_generic_eat', oneMotion: true },
       [SLEEP_ATOMIC]: { seq: 'human_child_girl_generic_sleep' },
     },
   },
