@@ -21,6 +21,7 @@ export const plAccount = {
   passwordHint: 'Co najmniej {min} znaków. Kilka przypadkowych słów łatwo zapamiętać, a trudno zgadnąć.',
   emailHint: 'Wyślemy na niego kod. Inni gracze nie zobaczą twojego adresu.',
   why: 'Do gry na oficjalnych serwerach potrzebne jest konto.',
+  signInWith: 'Zaloguj się przez {service}',
   continueWith: 'Kontynuuj przez {service}',
   or: 'albo',
   noSignUp: 'Na tym serwerze nie można teraz zakładać kont.',

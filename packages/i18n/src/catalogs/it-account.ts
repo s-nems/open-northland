@@ -22,6 +22,7 @@ export const itAccount = {
     'Almeno {min} caratteri. Qualche parola a caso è facile da ricordare e difficile da indovinare.',
   emailHint: "Ti invieremo un codice. Gli altri giocatori non vedono l'indirizzo.",
   why: 'Per giocare sui server ufficiali serve un account.',
+  signInWith: 'Accedi con {service}',
   continueWith: 'Continua con {service}',
   or: 'oppure',
   noSignUp: 'Al momento non si possono creare account su questo server.',

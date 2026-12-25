@@ -21,6 +21,7 @@ export const enAccount = {
   passwordHint: 'At least {min} characters. A few random words work well.',
   emailHint: 'We will send a code to it. Other players never see your address.',
   why: 'You need an account to play on the official servers.',
+  signInWith: 'Sign in with {service}',
   continueWith: 'Continue with {service}',
   or: 'or',
   noSignUp: 'This server takes no new accounts right now.',

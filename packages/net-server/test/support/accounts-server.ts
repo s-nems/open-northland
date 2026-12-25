@@ -2,6 +2,7 @@ import { createHash, createPublicKey, generateKeyPairSync, randomUUID, sign, ver
 import { createServer, type IncomingMessage, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import {
+  type EntryTicket,
   OFFICIAL_CLOCK_TOLERANCE_MS,
   OFFICIAL_HEADERS,
   OFFICIAL_ROUTES,
@@ -12,8 +13,10 @@ import {
   officialSignedText,
   parseSyncRequest,
   type RankedStanding,
+  type RankedTicket,
   TICKET_LIFETIME_MS,
   TICKET_VERSION,
+  type TicketAccount,
 } from '@open-northland/net-protocol';
 import { RANKED_SETTINGS } from './ranked-host.js';
 
@@ -41,6 +44,8 @@ export class AccountsServer {
   /** The requests it took, in order; the syncs apart. */
   readonly requests: OfficialRequest[] = [];
   readonly syncs: ReturnType<typeof parseSyncRequest>[] = [];
+  /** False for a server whose accounts are switched off. */
+  accounts = true;
   /** What the next syncs answer beside the ticket key. */
   sync: Omit<OfficialSyncAnswer, 'ticketKey'> = {
     settings: { ...RANKED_SETTINGS },
@@ -102,15 +107,22 @@ export class AccountsServer {
     await new Promise((resolve) => server.close(resolve));
   }
 
-  ticket(standing: RankedStanding, change: Partial<OfficialTicket> = {}): string {
-    const ticket: OfficialTicket = {
-      v: TICKET_VERSION,
-      ...standing,
-      relay: 'eu',
-      exp: this.now() + TICKET_LIFETIME_MS,
-      nonce: randomUUID(),
-      ...change,
-    };
+  /** A ticket for a ranked room, `change`d where a test wants another. */
+  ticket(standing: RankedStanding, change: Partial<RankedTicket> = {}): string {
+    return this.seal({ ...this.stamp(), for: 'ranked', ...standing, ...change });
+  }
+
+  /** A ticket for coming to the relay. */
+  entryTicket({ account, name }: TicketAccount, change: Partial<EntryTicket> = {}): string {
+    return this.seal({ ...this.stamp(), for: 'entry', account, name, ...change });
+  }
+
+  private stamp() {
+    const exp = this.now() + TICKET_LIFETIME_MS;
+    return { v: TICKET_VERSION, relay: 'eu', exp, nonce: randomUUID() } as const;
+  }
+
+  private seal(ticket: OfficialTicket): string {
     const payload = Buffer.from(JSON.stringify(ticket)).toString('base64url');
     const signature = sign(null, Buffer.from(payload), this.tickets.privateKey).toString('base64url');
     return `${payload}.${signature}`;
@@ -137,7 +149,8 @@ export class AccountsServer {
     if (refusal !== null) return { status: REFUSED, body: JSON.stringify({ error: refusal }) };
     if (request.path === OFFICIAL_ROUTES.sync) {
       this.syncs.push(parseSyncRequest(JSON.parse(body.toString())));
-      return { status: OK, body: JSON.stringify({ ...this.sync, ticketKey: this.ticketKey }) };
+      const ticketKey = this.accounts ? this.ticketKey : null;
+      return { status: OK, body: JSON.stringify({ ...this.sync, ticketKey }) };
     }
     this.requests.push(request);
     if (request.path === OFFICIAL_ROUTES.stakes) {

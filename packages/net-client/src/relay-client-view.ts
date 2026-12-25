@@ -46,7 +46,6 @@ const LOBBY_ACTIONS = [
   'say',
   'signal',
   'sayInHall',
-  'proveAccount',
   'kick',
   'sendBlob',
 ] as const satisfies readonly (keyof RelayLobby)[];

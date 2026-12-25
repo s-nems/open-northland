@@ -35,9 +35,9 @@ describe('a ticket to a ranked room', () => {
   it('is asked for the address the room is at, with the region the player is known to be in', async () => {
     const { ask, ticket, signIn } = world(OGAR, [TICKET, TICKET]);
     await expect(ask('wss://na.example/')).resolves.toEqual({ ok: true, ticket: 'a.b' });
-    expect(ticket).toHaveBeenLastCalledWith({ address: 'wss://na.example/' });
+    expect(ticket).toHaveBeenLastCalledWith({ for: 'ranked', address: 'wss://na.example/' });
     await ask('wss://na.example/', 'ap');
-    expect(ticket).toHaveBeenLastCalledWith({ address: 'wss://na.example/', region: 'ap' });
+    expect(ticket).toHaveBeenLastCalledWith({ for: 'ranked', address: 'wss://na.example/', region: 'ap' });
     expect(signIn).not.toHaveBeenCalled();
   });
 

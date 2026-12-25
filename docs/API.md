@@ -327,6 +327,7 @@ Without accounts:
 - `features` answers `accounts: false`, and the game shows no way to sign in. Every other account route
   answers `notOffered`, and nobody is signed in, whatever session they bring. So there are no tickets and no
   reports about players either.
+- The official relays hear of it with their next sync and [let everybody in by a nick](NETWORK.md#official-relays-and-accounts).
 - No ranked match can start: `config` says `open: false`, and the relays hear `accepting: false` whatever `ranked.json`
   says, so they answer `rankedClosed`. The ladder and the matches stay, and so do the catalogue, the bug reports and
   the news.
@@ -663,15 +664,16 @@ As the [account routes](#requests-and-sessions): JSON, the game's own origins, a
 
 | Route | Body | Answer |
 | --- | --- | --- |
-| `POST /v1/ranked/tickets` | `{ address, region? }` | `{ ticket, expiresAt }`: a proof of the account for the official relay at that address, good once and for 2 minutes. Ask for it right before [showing it in the hall](NETWORK.md#names-in-the-hall), or creating or joining a ranked room |
+| `POST /v1/ranked/tickets` | `{ for: "entry", address }` or `{ for: "ranked", address, region? }` | `{ ticket, expiresAt }`: a proof of the account for the official relay at that address, good once and for 2 minutes. `entry` is for [coming to the relay](NETWORK.md#official-relays-and-accounts), `ranked` for a ranked room. Ask for it right before connecting, or creating or joining the room |
 | `POST /v1/ranked/matches/<id>/report` | `{ player, reason, note }` | 204; the first report of an account about a match stays |
 
 - `address` is where the game is really connected, never the name a relay gives itself: anybody can run a relay that says it
   is `eu`, and whoever holds a ticket for `eu` can play there as its owner. The game gives the ticket to that connection
   alone. Upper case, a trailing slash and the default port make no difference; `ws` in place of `wss` does.
-- A ticket is refused with `relayUnknown` (404) for an address that is not on the list, `rankedBanned` (403), `rankedClosed` (409), or `matchRunning` (409) with
-  `match` and `relay` while the account plays on another relay. An account gets 60 in 10 minutes. The region goes
-  to the ladder; without one it stays as it was, at first the relay's.
+- A ticket is refused with `relayUnknown` (404) for an address that is not on the list, and a ranked one also with
+  `rankedBanned` (403), `rankedClosed` (409), or `matchRunning` (409) with `match` and `relay` while the account plays on
+  another relay. An account gets 60 of both in 10 minutes. The region goes to the ladder; without one it stays as it was,
+  at first the relay's.
 - Anybody signed in may report a player of a match, not only the opponent, since names and results are open to all: 10
   in an hour and 30 in a day. `report list` shows them to the operator, and so do `match show` and `player show`. Deleting
   an account erases what it wrote.

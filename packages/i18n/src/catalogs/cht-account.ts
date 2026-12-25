@@ -21,6 +21,7 @@ export const chtAccount = {
   passwordHint: '至少 {min} 個字元。幾個隨意組合的詞好記又難猜。',
   emailHint: '我們會寄驗證碼到這個地址。其他玩家看不到你的地址。',
   why: '在官方伺服器上遊戲需要帳號。',
+  signInWith: '以 {service} 登入',
   continueWith: '以 {service} 繼續',
   or: '或',
   noSignUp: '此伺服器目前不能建立帳號。',

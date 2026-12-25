@@ -68,7 +68,6 @@ export const CLIENT_KINDS = keysOf<ClientMessageKind>({
   chat: true,
   signal: true,
   hallChat: true,
-  proveAccount: true,
   pong: true,
 });
 
@@ -89,8 +88,11 @@ export function parseClientMessage(value: unknown): ClientMessage {
         protocol: asCount(raw.protocol, 'hello.protocol'),
         token: parseToken(raw.token, 'hello.token'),
         nick: parseNick(raw.nick, 'hello.nick'),
-        // A flag this version cannot read is left out: hello must parse for any version.
-        ...readableFlag(raw),
+        // A flag or a ticket this version cannot read is left out: hello must parse for any version.
+        ...readable(() => parseFlag(raw, 'hello.flag')),
+        ...readable(() =>
+          raw.ticket === undefined ? {} : { ticket: parseTicket(raw.ticket, 'hello.ticket') },
+        ),
       };
     case 'requestInitialSave':
     case 'requestMap':
@@ -251,8 +253,6 @@ export function parseClientMessage(value: unknown): ClientMessage {
           return { ...payload, type };
       }
     }
-    case 'proveAccount':
-      return { kind, ticket: parseTicket(raw.ticket, 'proveAccount.ticket') };
     case 'chat':
     case 'hallChat':
       return { kind, text: parseLine(raw.text, `${kind}.text`, MAX_CHAT_LENGTH) };
@@ -276,9 +276,9 @@ function parsePassword(raw: Readonly<Record<string, unknown>>, at: string): { re
     : { password: parseLine(raw.password, at, MAX_ROOM_PASSWORD_LENGTH) };
 }
 
-function readableFlag(raw: Readonly<Record<string, unknown>>): ReturnType<typeof parseFlag> {
+function readable<Fields>(parse: () => Fields): Fields | Record<string, never> {
   try {
-    return parseFlag(raw, 'hello.flag');
+    return parse();
   } catch {
     return {};
   }

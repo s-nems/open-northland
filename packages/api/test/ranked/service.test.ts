@@ -21,7 +21,8 @@ describe('ranked play on a server whose accounts are switched off', () => {
   it('gives no ticket and takes no report, also from a session of before', async () => {
     const token = server.signIn(ann);
     const calls = [
-      ['/v1/ranked/tickets', { address: 'wss://eu.example', region: 'eu' }],
+      ['/v1/ranked/tickets', { for: 'entry', address: 'wss://eu.example' }],
+      ['/v1/ranked/tickets', { for: 'ranked', address: 'wss://eu.example', region: 'eu' }],
       ['/v1/ranked/matches/won/report', { player: bea, reason: 'abuse', note: '' }],
     ] as const;
     for (const [path, body] of calls) {
@@ -32,8 +33,9 @@ describe('ranked play on a server whose accounts are switched off', () => {
   });
 
   it('is closed for the relays and the game, and the ladder stays', async () => {
-    const { settings, season } = parseSyncAnswer((await server.eu.sync()).body);
+    const { settings, season, ticketKey } = parseSyncAnswer((await server.eu.sync()).body);
     expect(settings).toMatchObject({ accepting: false });
+    expect(ticketKey).toBeNull();
     expect(season).toMatchObject({ name: 'First' });
     const config = RankedConfigAnswer.parse(await (await server.call('GET', '/v1/ranked/config')).json());
     expect(config).toMatchObject({ open: false, season: { name: 'First' } });

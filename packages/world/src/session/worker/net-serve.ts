@@ -8,7 +8,7 @@ import {
   type RelayLinkEvents,
   RelaySocket,
 } from '@open-northland/net-client';
-import { type RelayReason, type ServerMessage, TICK_MS, withFlag } from '@open-northland/net-protocol';
+import { type RelayReason, type ServerMessage, TICK_MS } from '@open-northland/net-protocol';
 import {
   CATCHING_UP_BEHIND_MS,
   type FromNetWorker,
@@ -68,14 +68,12 @@ class RelayConnection<B, E> {
     private readonly post: Post<E>,
     build: RelayedWorldBuilder<B, E>,
     openLink: RelayLinkFactory,
-    { url, token, nick, flag }: Connect,
+    { kind: _kind, url, ...identity }: Connect,
     private readonly close: () => void,
   ) {
     this.worlds = new RelayedWorldPort(post, build);
     const client = new RelayClient({
-      token,
-      nick,
-      ...withFlag(flag),
+      ...identity,
       world: this.worlds,
       connected: () => this.link.connected,
       onMessage: (message) => this.forward(message),

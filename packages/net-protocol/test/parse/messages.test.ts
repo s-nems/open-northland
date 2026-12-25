@@ -14,6 +14,7 @@ import {
   MAX_REPORTED_BUFFERED,
   MAX_REPORTED_TICK_MS,
   MAX_ROOM_PASSWORD_LENGTH,
+  MAX_TICKET_LENGTH,
   MAX_TRIBE_ID,
   PROTOCOL_VERSION,
   parseClientMessage,
@@ -84,6 +85,7 @@ const CLIENT_MESSAGES: readonly ClientMessage[] = [
   { kind: 'finish', tick: 12, hash: '0123abcd', world: 0 },
   { kind: 'hello', protocol: PROTOCOL_VERSION, token: TOKEN, nick: 'Ania' },
   { kind: 'hello', protocol: PROTOCOL_VERSION, token: TOKEN, nick: 'Ania', flag: 'PL' },
+  { kind: 'hello', protocol: PROTOCOL_VERSION, token: TOKEN, nick: 'Ania', ticket: 'eyJ2IjoyfQ.c2ln' },
   { kind: 'listRooms' },
   {
     kind: 'createRoom',
@@ -179,7 +181,6 @@ const CLIENT_MESSAGES: readonly ClientMessage[] = [
   { kind: 'signal', at: { hx: 40, hy: 72 }, to: [2, 0] },
   { kind: 'signal', at: { hx: 0, hy: 0 }, to: [] },
   { kind: 'hallChat', text: 'ktoś gra?' },
-  { kind: 'proveAccount', ticket: 'eyJ2IjoyfQ.c2ln' },
   { kind: 'pong', t: 1234.5 },
 ];
 
@@ -202,6 +203,15 @@ describe('client messages', () => {
       expect(
         parseClientMessage({ kind: 'hello', protocol: 1, token: TOKEN, nick: 'A', flag }),
       ).not.toHaveProperty('flag');
+    },
+  );
+
+  it.each(['no ticket', 'x'.repeat(MAX_TICKET_LENGTH + 1), 7])(
+    'leaves out a hello ticket it cannot read, as it does a flag',
+    (ticket) => {
+      expect(
+        parseClientMessage({ kind: 'hello', protocol: 1, token: TOKEN, nick: 'A', ticket }),
+      ).not.toHaveProperty('ticket');
     },
   );
 
@@ -834,6 +844,7 @@ describe('server messages', () => {
   it('names the codes a relay closes a connection with, and no other', () => {
     expect(closingCode('protocolUnsupported')).toBe('protocolUnsupported');
     expect(closingCode('trafficLimit')).toBe('trafficLimit');
+    expect(closingCode('ticketRequired')).toBe('ticketRequired');
     expect(closingCode('gameStarted')).toBeNull();
     expect(closingCode('closed with code 1002')).toBeNull();
   });

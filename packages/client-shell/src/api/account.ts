@@ -56,6 +56,7 @@ export class PlayerAccount {
   private known: Account | null | undefined;
   private asking: Promise<ApiResult<Account | null>> | null = null;
   private offered: AuthFeatures | null = null;
+  private askingFeatures: Promise<ApiResult<AuthFeatures>> | null = null;
   /** With what the server knows the code by. */
   private awaited: { readonly code: MailedCode; readonly key: string; readonly endsAt: number } | null = null;
 
@@ -109,6 +110,13 @@ export class PlayerAccount {
   /** The ways in this server offers and this page can use, asked once unless `fresh`. */
   async features(fresh = false): Promise<ApiResult<AuthFeatures>> {
     if (this.offered !== null && !fresh) return { ok: true, value: this.offered };
+    this.askingFeatures ??= this.askFeatures().finally(() => {
+      this.askingFeatures = null;
+    });
+    return this.askingFeatures;
+  }
+
+  private async askFeatures(): Promise<ApiResult<AuthFeatures>> {
     const asked = await this.client.call({
       method: 'GET',
       path: '/v1/auth/features',

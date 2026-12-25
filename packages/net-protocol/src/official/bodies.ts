@@ -87,8 +87,9 @@ export interface OfficialSyncAnswer {
   /** Null while there are none, or no season. */
   readonly settings: OfficialSettings | null;
   readonly season: { readonly id: number; readonly name: string } | null;
-  /** The raw Ed25519 key that checks a ticket, in base64url. */
-  readonly ticketKey: string;
+  /** The raw Ed25519 key that checks a ticket, in base64url. Null on a server whose accounts are switched off:
+   *  nobody has a ticket then, and a nick is enough on every relay. */
+  readonly ticketKey: string | null;
   /** The ranked rooms of the other relays. */
   readonly rooms: readonly RemoteRoom[];
   /** Lines of the other relays the server heard since `cursor`, the oldest first, each under the name its

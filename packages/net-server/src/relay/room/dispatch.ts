@@ -11,7 +11,6 @@ export type RoomMessage = Exclude<
       | 'hello'
       | 'listRooms'
       | 'hallChat'
-      | 'proveAccount'
       | 'createRoom'
       | 'createRankedRoom'
       | 'joinRoom'

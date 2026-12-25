@@ -273,9 +273,6 @@ export class RelayClientMirror implements RelayClientView {
   sayInHall(...args: Parameters<RelayLobby['sayInHall']>): void {
     this.lobby('sayInHall', args);
   }
-  proveAccount(...args: Parameters<RelayLobby['proveAccount']>): void {
-    this.lobby('proveAccount', args);
-  }
   kick(...args: Parameters<RelayLobby['kick']>): void {
     this.lobby('kick', args);
   }

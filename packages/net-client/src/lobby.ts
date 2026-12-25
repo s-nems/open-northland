@@ -26,6 +26,17 @@ type SeatChange = Omit<Extract<ClientMessage, { kind: 'setSeat' }>, 'kind' | 'pl
 type RankedCreation = Omit<Extract<ClientMessage, { kind: 'createRankedRoom' }>, 'kind'>;
 type RankedSetup = Omit<Extract<ClientMessage, { kind: 'rankedSetup' }>, 'kind'>;
 
+/** Who a client is to the relay. */
+export interface ClientIdentity {
+  readonly token: string;
+  readonly nick: string;
+  /** The flag shown beside the nick; none when absent. */
+  readonly flag?: PlayerFlag;
+  /** Proves the player's account to an official relay. It is good once, and the token is enough after it; every
+   *  `hello` has it all the same, since the first may be lost with its link. */
+  readonly ticket?: string;
+}
+
 export class RelayLobby {
   readonly token: string;
   /** The flag this client says `hello` with; none when absent. */
@@ -35,15 +46,14 @@ export class RelayLobby {
     throw new Error(`${this.nick} is not attached to a network`);
   };
 
-  /** The nick the player had before the ranked room, which calls everybody by their accounts' names. */
-  private nickOutside: string;
+  private readonly ticket: string | undefined;
 
   /** `nick` is what the player asks to be called, until the relay's `welcome` says what it is. `now` is
    *  the clock of the times in `ranked`, default `performance.now`. */
-  constructor(token: string, nick: string, flag?: PlayerFlag, now?: () => number) {
+  constructor({ token, nick, flag, ticket }: ClientIdentity, now?: () => number) {
     this.token = token;
     this.flag = flag;
-    this.nickOutside = nick;
+    this.ticket = ticket;
     this.state = new RelayState(nick, now);
   }
 
@@ -113,8 +123,9 @@ export class RelayLobby {
       kind: 'hello',
       protocol: PROTOCOL_VERSION,
       token: this.token,
-      nick: this.room?.ranked === undefined ? this.nick : this.nickOutside,
+      nick: this.nick,
       ...withFlag(this.flag),
+      ...(this.ticket === undefined ? {} : { ticket: this.ticket }),
     });
   }
 
@@ -134,7 +145,6 @@ export class RelayLobby {
 
   /** `ticket` proves the player's account, once, to a ranked room, which refuses a join without it. */
   joinRoom(roomId: string, password?: string, ticket?: string): void {
-    if (ticket !== undefined) this.nickOutside = this.nick;
     this.send({
       kind: 'joinRoom',
       roomId,
@@ -144,7 +154,6 @@ export class RelayLobby {
   }
 
   createRankedRoom(room: RankedCreation): void {
-    this.nickOutside = this.nick;
     this.send({ kind: 'createRankedRoom', ...room });
   }
 
@@ -244,11 +253,6 @@ export class RelayLobby {
   /** A line for the relay's own chat, said outside a room. */
   sayInHall(text: string): void {
     this.send({ kind: 'hallChat', text });
-  }
-
-  /** Outside a room: `ticket` proves to an official relay that the nick is the name of this player's account. */
-  proveAccount(ticket: string): void {
-    this.send({ kind: 'proveAccount', ticket });
   }
 
   /** How far this client's boot is, in whole percent, before its world reports `loaded`. */

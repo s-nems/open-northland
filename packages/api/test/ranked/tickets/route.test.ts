@@ -11,6 +11,7 @@ import {
   parseTicketPayload,
   splitTicket,
   TICKET_LIFETIME_MS,
+  TICKET_VERSION,
 } from '@open-northland/net-protocol';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { MATCH_SILENCE_MS } from '../../../src/ranked/link/live-matches.js';
@@ -33,7 +34,8 @@ describe('tickets', () => {
   const ask = (relay: 'eu' | 'na' = 'eu', as: string | undefined = token) =>
     askAt(`wss://${relay}.example`, as);
   const askAt = (address: string, as = token, region: RankedRegion | undefined = 'ap') =>
-    server.call('POST', TICKETS, { address, region }, as);
+    server.call('POST', TICKETS, { for: 'ranked', address, region }, as);
+  const enter = (address: string, as = token) => server.call('POST', TICKETS, { for: 'entry', address }, as);
   const refusal = async (answer: Promise<Response>) => {
     const response = await answer;
     return { status: response.status, body: RankedTicketError.parse(await response.json()) };
@@ -42,7 +44,8 @@ describe('tickets', () => {
   const read = async (ticket: string): Promise<OfficialTicket> => {
     const { payload, signature } = splitTicket(ticket) ?? expect.fail('no ticket');
     const { ticketKey } = parseSyncAnswer((await server.na.sync()).body);
-    const key = createPublicKey({ key: { kty: 'OKP', crv: 'Ed25519', x: ticketKey }, format: 'jwk' });
+    const x = ticketKey ?? expect.fail('no key');
+    const key = createPublicKey({ key: { kty: 'OKP', crv: 'Ed25519', x }, format: 'jwk' });
     expect(verify(null, Buffer.from(payload), key, Buffer.from(signature, 'base64url'))).toBe(true);
     return parseTicketPayload(JSON.parse(Buffer.from(payload, 'base64url').toString()));
   };
@@ -55,6 +58,7 @@ describe('tickets', () => {
     const { ticket, expiresAt } = RankedTicketAnswer.parse(await response.json());
     const read1 = await read(ticket);
     expect(read1).toMatchObject({
+      for: 'ranked',
       account: ann,
       name: 'Ann',
       rating: 1607,
@@ -70,6 +74,28 @@ describe('tickets', () => {
     expect((await read(again.ticket)).nonce).not.toBe(read1.nonce);
   });
 
+  it('lets every account onto a relay, also one that no ranked match is open to', async () => {
+    server.ranked.players.setBanned(ann, true);
+    server.settings = null;
+    await server.eu.start('m', ann, server.join('Bea'));
+    const { ticket } = RankedTicketAnswer.parse(await (await enter('wss://na.example')).json());
+    expect(await read(ticket)).toEqual({
+      v: TICKET_VERSION,
+      for: 'entry',
+      account: ann,
+      name: 'Ann',
+      relay: 'na',
+      exp: server.now + TICKET_LIFETIME_MS,
+      nonce: expect.any(String),
+    });
+    expect(server.ranked.players.region(1, ann)).toBeNull();
+    expect(await refusal(enter('wss://evil.example'))).toEqual({
+      status: 404,
+      body: { error: 'relayUnknown' },
+    });
+    expect(await refusal(enter('wss://na.example', 'x'.repeat(43)))).toMatchObject({ status: 401 });
+  });
+
   it('is for the official relay at the address the game is connected to, and for no other address', async () => {
     const { ticket } = RankedTicketAnswer.parse(await (await askAt('WSS://na.example/')).json());
     expect((await read(ticket)).relay).toBe('na');
@@ -83,7 +109,7 @@ describe('tickets', () => {
 
   it('leaves the region as it was when the game names none, at first the one of the relay', async () => {
     const regionAfter = async (region?: RankedRegion) => {
-      await server.call('POST', TICKETS, { address: 'wss://na.example', region }, token);
+      await server.call('POST', TICKETS, { for: 'ranked', address: 'wss://na.example', region }, token);
       return server.ranked.players.region(1, ann);
     };
     expect(await regionAfter()).toBe('na');

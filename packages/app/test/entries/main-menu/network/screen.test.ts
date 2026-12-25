@@ -26,7 +26,7 @@ import {
   UNDRAWN_MAP_ID,
 } from '@open-northland/net-protocol';
 import { RelayClientMirror } from '@open-northland/world/session/worker/net-worker-client';
-import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   briefingDocument,
   metaDocument,
@@ -42,6 +42,7 @@ import {
 import type { RankedPlay } from '../../../../src/entries/main-menu/network/ranked/play.js';
 import type { ConnectionEvent, NetworkConnection } from '../../../../src/net/connection.js';
 import * as worldNames from '../../../../src/view/runtime/save-load/world-names.js';
+import { OGAR, ok, playerOver } from '../account/support.js';
 
 const NICK = 'Astrid';
 
@@ -129,6 +130,7 @@ function fakeConnection() {
     listener?.({ kind: 'link', ...report, atMs: 0 });
   return {
     connection: connection as unknown as NetworkConnection,
+    listened: () => listener !== undefined,
     client,
     relay,
     link,
@@ -150,6 +152,7 @@ const RELAYS = [
 ];
 const NO_RANKED: RankedPlay = {
   status: () => 'notHere',
+  answered: true,
   config: null,
   relays: [],
   own: null,
@@ -197,39 +200,61 @@ afterEach(() => {
   document.body.replaceChildren();
 });
 
-/** The multiplayer screen connected through `fake` and welcomed by the relay. */
-function connectedScreen(
-  fake: ReturnType<typeof fakeConnection>,
-  startGame: NetworkScreenServices['startGame'],
-  services: Partial<NetworkScreenServices> = {},
-): ReturnType<typeof networkScreen> {
+const signedIn = () =>
+  playerOver({ '/v1/auth/me': () => ok({ account: OGAR }), '/v1/auth/logout': () => ok() }, null, OGAR.name)
+    .account;
+
+/** The multiplayer screen over `services`, for the relay of the tests. */
+function openScreen(services: Partial<NetworkScreenServices>): ReturnType<typeof networkScreen> {
   const screen = networkScreen(
     vi.fn(),
     vi.fn(),
     new URLSearchParams({ relay: 'ws://relay.test/' }),
     { cue: vi.fn() } as unknown as Parameters<typeof networkScreen>[3],
     {
-      connect: () => fake.connection,
+      account: signedIn,
+      connect: () => fakeConnection().connection,
       assets: fakeAssets,
-      startGame,
+      startGame: vi.fn(),
       ping: async () => null,
+      entryTicket: async () => ({ ok: true, nick: NICK, ticket: 'entry.ticket' }),
       ticket: async () => ({ ok: false, text: null }),
       ranked: () => NO_RANKED,
       ...services,
     },
   );
   document.body.append(screen.element);
-  const nick = screen.element.querySelector<HTMLInputElement>('input[autocomplete="nickname"]');
-  if (nick === null) throw new Error('no nick field');
-  nick.value = NICK;
-  screen.element.querySelector('form')?.requestSubmit();
+  return screen;
+}
+
+/** Leaves for the server: by the nick where the entry asks for one, else by the account. */
+async function enter(screen: ReturnType<typeof networkScreen>): Promise<void> {
+  const form = await vi.waitFor(() => {
+    const found = screen.element.querySelector<HTMLFormElement>('form.network-entry');
+    if (found === null) throw new Error('no way in yet');
+    return found;
+  });
+  const nick = form.querySelector<HTMLInputElement>('input[autocomplete="nickname"]');
+  if (nick !== null && nick.closest('[hidden]') === null) nick.value = NICK;
+  form.requestSubmit();
+}
+
+/** The multiplayer screen connected through `fake` and welcomed by the relay. */
+async function connectedScreen(
+  fake: ReturnType<typeof fakeConnection>,
+  startGame: NetworkScreenServices['startGame'],
+  services: Partial<NetworkScreenServices> = {},
+): Promise<ReturnType<typeof networkScreen>> {
+  const screen = openScreen({ connect: () => fake.connection, startGame, ...services });
+  await enter(screen);
+  await vi.waitFor(() => expect(fake.listened()).toBe(true));
   fake.relay({ kind: 'welcome', nick: NICK } as ServerMessage);
   return screen;
 }
 
-it('shows the games, players and chat the relay pushes to the hall, and says a line to it', () => {
+it('shows the games, players and chat the relay pushes to the hall, and says a line to it', async () => {
   const fake = fakeConnection();
-  const screen = connectedScreen(fake, vi.fn());
+  const screen = await connectedScreen(fake, vi.fn());
   const world = { kind: 'map', mapId: 'forest' } as const;
   fake.relay({
     kind: 'rooms',
@@ -277,7 +302,7 @@ it('shows the games, players and chat the relay pushes to the hall, and says a l
   screen.dispose();
 });
 
-it('picks the game over the room, and Esc leads back to it without leaving', () => {
+it('picks the game over the room, and Esc leads back to it without leaving', async () => {
   vi.spyOn(mapSources, 'listedMapSources').mockResolvedValue([]);
   vi.spyOn(storeBrowser, 'browserSaveStore').mockReturnValue({
     list: async () => [],
@@ -287,7 +312,7 @@ it('picks the game over the room, and Esc leads back to it without leaving', () 
   });
   vi.spyOn(worldNames, 'worldNameIndex').mockResolvedValue(() => null);
   const fake = fakeConnection();
-  const screen = connectedScreen(fake, vi.fn());
+  const screen = await connectedScreen(fake, vi.fn());
   const copy = messages();
   const labelled = (label: string) =>
     [...screen.element.querySelectorAll('button')].find((button) => button.textContent === label);
@@ -314,7 +339,7 @@ it('picks the game over the room, and Esc leads back to it without leaving', () 
   screen.dispose();
 });
 
-it('shows a guest without the map the card of the copy the room delivered', () => {
+it('shows a guest without the map the card of the copy the room delivered', async () => {
   const handle = verifyMapDocuments('forest', encodeTerrain(decodedTerrain(8, 8)), scriptDocument('forest'), {
     meta: metaDocument('forest', { title: { pol: 'Puszcza' }, listing: { types: ['multiplayer'] } }),
     texts: textsDocument('forest'),
@@ -322,7 +347,7 @@ it('shows a guest without the map the card of the copy the room delivered', () =
   });
   const listing = verifiedMapListing(handle, { tribes: [] });
   const fake = fakeConnection();
-  const screen = connectedScreen(fake, vi.fn(), {
+  const screen = await connectedScreen(fake, vi.fn(), {
     assets: assetsWith({
       verifiedMap: () => handle,
       mapListing: () => listing?.item ?? null,
@@ -346,9 +371,9 @@ it('shows a guest without the map the card of the copy the room delivered', () =
   screen.dispose();
 });
 
-it('says a refusal of the map change itself, and nothing of requests the change overtook', () => {
+it('says a refusal of the map change itself, and nothing of requests the change overtook', async () => {
   const fake = fakeConnection();
-  const screen = connectedScreen(fake, vi.fn());
+  const screen = await connectedScreen(fake, vi.fn());
   const { reasons } = messages().networkRelay;
   const refuse = (of: 'setReady' | 'blob' | 'requestInitialSave' | 'changeMap', code: keyof typeof reasons) =>
     fake.relay({ kind: 'rejected', of, reason: { code } } as ServerMessage);
@@ -385,7 +410,7 @@ it('keeps a started room up when the game it hands over to never loads, instead 
     launch('?relay');
     abandoned(new Error('the game module failed to load'));
   };
-  const screen = connectedScreen(fake, startGame);
+  const screen = await connectedScreen(fake, startGame);
   fake.relay({ kind: 'room', room: room('lobby') });
   fake.relay({ kind: 'room', room: room('running') });
   fake.relay({ kind: 'start' } as ServerMessage);
@@ -404,7 +429,7 @@ it('serves a started room the relay kept map when this browser lost its own', as
   const startGame: NetworkScreenServices['startGame'] = async (...args) => {
     delivered = args[5]();
   };
-  const screen = connectedScreen(fake, startGame);
+  const screen = await connectedScreen(fake, startGame);
   fake.relay({ kind: 'room', room: room('running') });
   const rejoin = [...screen.element.querySelectorAll('button')].find(
     (button) => button.textContent === messages().networkRoom.rejoin,
@@ -421,7 +446,7 @@ it('words the relay refusal of the kept map instead of showing its code', async 
   const startGame: NetworkScreenServices['startGame'] = async (...args) => {
     await args[5]();
   };
-  const screen = connectedScreen(fake, startGame);
+  const screen = await connectedScreen(fake, startGame);
   fake.relay({ kind: 'room', room: room('running') });
   const rejoin = [...screen.element.querySelectorAll('button')].find(
     (button) => button.textContent === messages().networkRoom.rejoin,
@@ -435,9 +460,9 @@ it('words the relay refusal of the kept map instead of showing its code', async 
   screen.dispose();
 });
 
-it("asks a locked room's password in its row, keeps the typing through a repaint and retypes after a refusal", () => {
+it("asks a locked room's password in its row, keeps the typing through a repaint and retypes after a refusal", async () => {
   const fake = fakeConnection();
-  const screen = connectedScreen(fake, vi.fn());
+  const screen = await connectedScreen(fake, vi.fn());
   const copy = messages().network;
   const rooms = (): RoomSummary[] => [
     {
@@ -515,7 +540,7 @@ it('asks the relay for one room however often Create is pressed, and for another
   const prepared = { settings: () => room('lobby').settings, seats: [], initial: null, handle: {} };
   vi.spyOn(creation, 'prepareRoomGame').mockResolvedValue(prepared as never);
   const fake = fakeConnection();
-  const screen = connectedScreen(fake, vi.fn());
+  const screen = await connectedScreen(fake, vi.fn());
   const submit = screen.element.querySelector<HTMLButtonElement>('.network-menu__create [type="submit"]');
   await vi.waitFor(() => expect(submit?.disabled).toBe(false));
 
@@ -533,7 +558,7 @@ it('asks the relay for one room however often Create is pressed, and for another
 
 it('asks before Esc leaves a room, wherever the focus is, and a second Esc keeps the seat', async () => {
   const fake = fakeConnection();
-  const screen = connectedScreen(fake, vi.fn());
+  const screen = await connectedScreen(fake, vi.fn());
   const copy = messages().network;
   fake.relay({ kind: 'room', room: room('lobby') });
   const dialog = (): HTMLElement | null => document.querySelector('.main-menu__dialog');
@@ -597,7 +622,7 @@ it('makes a ranked room with the ticket of this relay, and says a refused one wi
     changed = onChanged;
     return offering(POOL);
   };
-  const screen = connectedScreen(fake, vi.fn(), { ticket, ranked });
+  const screen = await connectedScreen(fake, vi.fn(), { ticket, ranked });
   fake.relay({ kind: 'welcome', nick: NICK, relay: 'eu' } as ServerMessage);
   changed();
   const card = screen.element.querySelector<HTMLFormElement>('.network-menu__create');
@@ -630,7 +655,7 @@ it('goes to the relay a ranked room is on with a ticket for it, and joins there 
     return next.connection;
   };
   const ticket = vi.fn<NetworkScreenServices['ticket']>(async () => ({ ok: true, ticket: 'a.b' }));
-  const screen = connectedScreen(here, vi.fn(), { connect, ticket, ranked: () => offering(POOL) });
+  const screen = await connectedScreen(here, vi.fn(), { connect, ticket, ranked: () => offering(POOL) });
   here.relay({ kind: 'welcome', nick: NICK, relay: 'eu' } as ServerMessage);
   const remote = { relay: 'na', url: 'ws://na.test/', room: rankedRoom('r9', { locked: true }) };
   here.relay({ kind: 'rooms', rooms: [rankedRoom('r1', { members: ['A', 'B'] })], remote: [remote] });
@@ -671,7 +696,7 @@ it('takes neither the name nor the rooms of a relay on its word', async () => {
       return list;
     },
   };
-  const screen = connectedScreen(fake, vi.fn(), {
+  const screen = await connectedScreen(fake, vi.fn(), {
     ping,
     ranked: (_relay, onChanged) => {
       changed = onChanged;
@@ -702,7 +727,7 @@ it('leaves the room of a finished match the other relay still kept for the playe
   const here = fakeConnection();
   const there = fakeConnection();
   const connections = [here, there];
-  const screen = connectedScreen(here, vi.fn(), {
+  const screen = await connectedScreen(here, vi.fn(), {
     connect: () => connections.shift()?.connection ?? here.connection,
     ticket: async () => ({ ok: true, ticket: 'a.b' }),
     ranked: () => offering(POOL),
@@ -728,7 +753,7 @@ it('goes back to the relay it left when the other one does not answer', async ()
   const there = fakeConnection();
   const again = fakeConnection();
   const connections = [here, there, again];
-  const screen = connectedScreen(here, vi.fn(), {
+  const screen = await connectedScreen(here, vi.fn(), {
     connect: () => connections.shift()?.connection ?? here.connection,
     ticket: async () => ({ ok: true, ticket: 'a.b' }),
     ranked: () => offering(POOL),
@@ -749,4 +774,121 @@ it('goes back to the relay it left when the other one does not answer', async ()
   );
   expect(there.client.joinRoom).not.toHaveBeenCalled();
   screen.dispose();
+});
+
+describe('the way onto an official relay', () => {
+  const { account, network, networkRelay } = messages();
+  type Connect = NetworkScreenServices['connect'];
+  type EntryTicket = NetworkScreenServices['entryTicket'];
+
+  /** A screen whose connections come from `fakes` in their order. */
+  function official(
+    fakes: ReturnType<typeof fakeConnection>[],
+    services: Partial<NetworkScreenServices> = {},
+  ) {
+    const connect = vi.fn<Connect>(() => {
+      const next = fakes.shift();
+      if (next === undefined) throw new Error('one connection too many');
+      return next.connection;
+    });
+    const screen = openScreen({ connect, ranked: () => offering(POOL), ...services });
+    return { screen, connect, text: () => screen.element.textContent ?? '' };
+  }
+
+  it('asks a player who is not signed in for an account, and lets them onto a server of their own without', async () => {
+    const own = fakeConnection();
+    const { screen, connect, text } = official([own], { account: () => playerOver({}).account });
+    await vi.waitFor(() => expect(text()).toContain(network.entry.why));
+    expect(text()).toContain(account.create);
+    expect(screen.element.querySelector('input[autocomplete="nickname"]')).toBeNull();
+    button(screen.element, network.entry.withoutAccount).click();
+    const address = screen.element.querySelector<HTMLInputElement>('input[placeholder="wss://"]');
+    if (address === null) throw new Error('no address field');
+    address.value = 'ws://home.test/';
+    address.dispatchEvent(new Event('change'));
+    await enter(screen);
+    expect(connect).toHaveBeenCalledExactlyOnceWith('ws://home.test/', { nick: NICK, ofAccount: false });
+    screen.dispose();
+  });
+
+  it('takes the nick alone where the accounts server has no accounts', async () => {
+    const features = { accounts: false, google: false, discord: false, email: false, terms: 1 };
+    const { account: nobody } = playerOver({ '/v1/auth/features': () => ok(features) });
+    const { screen, connect } = official([fakeConnection()], { account: () => nobody });
+    await enter(screen);
+    expect(connect).toHaveBeenCalledExactlyOnceWith('ws://relay.test/', { nick: NICK, ofAccount: false });
+    screen.dispose();
+  });
+
+  it('says why no ticket is to be had once the relay asks for one', async () => {
+    const entryTicket: EntryTicket = async () => ({
+      ok: false,
+      text: account.errors.unreachable,
+      signedOut: false,
+    });
+    const fake = fakeConnection();
+    const { screen, connect, text } = official([fake], { entryTicket });
+    await enter(screen);
+    await vi.waitFor(() => expect(fake.listened()).toBe(true));
+    // The relay may still know this browser from a moment ago, so it is asked without a ticket.
+    expect(connect).toHaveBeenCalledExactlyOnceWith('ws://relay.test/', { nick: OGAR.name, ofAccount: true });
+    fake.link({ state: 'closed', reason: 'ticketRequired' });
+    expect(text()).toContain(account.errors.unreachable);
+    expect(button(screen.element, network.entry.enter).disabled).toBe(false);
+    screen.dispose();
+  });
+
+  it('says a refused ticket and does not ask for another by itself', async () => {
+    const fake = fakeConnection();
+    const { screen, connect, text } = official([fake]);
+    await enter(screen);
+    await vi.waitFor(() => expect(fake.listened()).toBe(true));
+    fake.link({ state: 'closed', reason: 'ticketUsed' });
+    expect(text()).toContain(networkRelay.reasons.ticketUsed);
+    expect(connect).toHaveBeenCalledOnce();
+    screen.dispose();
+  });
+
+  describe('after a reload', () => {
+    beforeEach(() => {
+      vi.spyOn(performance, 'getEntriesByType').mockReturnValue([
+        { type: 'reload' } as unknown as PerformanceEntry,
+      ]);
+      window.sessionStorage.setItem(
+        'open-northland.multiplayer',
+        JSON.stringify({ relay: 'ws://relay.test/', inRoom: false, byAccount: true }),
+      );
+    });
+    afterEach(() => window.sessionStorage.clear());
+
+    it('comes back without a ticket, and with one once the relay forgot the browser', async () => {
+      const first = fakeConnection();
+      const second = fakeConnection();
+      const { screen, connect } = official([first, second]);
+      expect(connect).toHaveBeenLastCalledWith('ws://relay.test/', { nick: OGAR.name, ofAccount: true });
+      first.link({ state: 'closed', reason: 'ticketRequired' });
+      await vi.waitFor(() => expect(second.listened()).toBe(true));
+      expect(connect).toHaveBeenLastCalledWith('ws://relay.test/', {
+        nick: NICK,
+        ofAccount: true,
+        ticket: 'entry.ticket',
+      });
+      second.relay({ kind: 'welcome', nick: NICK } as ServerMessage);
+      expect(screen.element.querySelector('.network-entry')).toBeNull();
+      screen.dispose();
+    });
+
+    it('leaves the hall for the sign-in when the player signs out', async () => {
+      const fake = fakeConnection();
+      const player = signedIn();
+      const { screen, text } = official([fake], { account: () => player });
+      fake.relay({ kind: 'welcome', nick: NICK } as ServerMessage);
+      expect(text()).not.toContain(network.entry.why);
+      await player.signedIn();
+      await player.signOut();
+      await vi.waitFor(() => expect(text()).toContain(network.entry.why));
+      expect(fake.dispose).toHaveBeenCalledOnce();
+      screen.dispose();
+    });
+  });
 });

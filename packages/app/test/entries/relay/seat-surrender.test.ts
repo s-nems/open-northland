@@ -56,9 +56,11 @@ describe('giving up a seat a halted game left held', () => {
   });
 });
 
-it('offers no seat back after a takeover or a relay shutdown, but does after other final closes', () => {
+it('offers no seat back where the relay holds none, but does after other final closes', () => {
   expect(closeKeepsSeat('replaced')).toBe(false);
   expect(closeKeepsSeat('serverRestart')).toBe(false);
+  expect(closeKeepsSeat('ticketRequired')).toBe(false);
+  expect(closeKeepsSeat('accountsUnreachable')).toBe(false);
   expect(closeKeepsSeat('malformed')).toBe(true);
   expect(closeKeepsSeat(undefined)).toBe(true);
 });

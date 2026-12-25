@@ -1,0 +1,105 @@
+/* The first screen of multiplayer: one card in the middle of the page, with the sign-in or the way onto a
+   server. The steps of the sign-in keep the look of account.css. */
+.network-menu.is-entry .network-menu__browser {
+  width: min(100%, calc(var(--u) * 480));
+  margin: auto;
+}
+.network-menu.is-entry .network-menu__browser:has(> div > .account-window.is-columns) {
+  width: min(100%, calc(var(--u) * 864));
+}
+/* The card carries the title and the way to the account. */
+.network-menu.is-entry > .main-menu__screen-head > :is(.main-menu__screen-title, .account-button) {
+  display: none;
+}
+.network-menu.is-entry > .main-menu__screen-head {
+  justify-content: space-between;
+}
+
+.account-window.is-panel {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-height: none;
+  box-shadow:
+    0 12px 36px #0005,
+    inset 0 0 0 3px #182521,
+    inset 0 0 0 4px #7a5f4040;
+}
+.account-window.is-panel .account-window__title,
+.network-menu .network-entry__title {
+  font-size: calc(var(--u) * 32);
+  line-height: 1.2;
+}
+.account-window.is-panel .account-window__body {
+  padding-bottom: calc(var(--u) * 18);
+  overflow-y: visible;
+}
+.account-window.is-panel > .network-entry__notice {
+  padding-inline: calc(var(--u) * 28);
+}
+.account-window__why {
+  color: var(--muted);
+}
+.account-window.is-panel .account-window__foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 calc(var(--u) * 8);
+  margin: 0 calc(var(--u) * 28) calc(var(--u) * 22);
+  padding-top: calc(var(--u) * 14);
+  border-top: 1px solid var(--wood);
+  color: var(--muted);
+  font-size: calc(var(--u) * 15);
+}
+.account-window__foot > .account-link {
+  align-self: baseline;
+}
+.account-window.is-panel .account-window__foot[hidden] {
+  display: none;
+}
+
+.network-entry [hidden] {
+  display: none;
+}
+.network-entry__notice:not(:has(:not(:empty))) {
+  display: none;
+}
+.network-entry__who {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: calc(var(--u) * 16);
+}
+.network-entry__who > div:first-child {
+  min-width: 0;
+}
+.network-entry__name {
+  display: flex;
+  align-items: center;
+  gap: calc(var(--u) * 10);
+  margin-top: calc(var(--u) * 4);
+  color: var(--text-hi);
+  font: 700 calc(var(--u) * 24) / 1.25 var(--font-title);
+}
+.network-entry__name > bdi {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.network-entry__mark {
+  color: var(--bronze);
+}
+.network-entry__standing {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+}
+.network-entry__points {
+  color: var(--bronze-hi);
+  font-size: calc(var(--u) * 28);
+  line-height: 1.1;
+}
+.network-menu .network-entry__enter {
+  min-height: calc(var(--u) * 54);
+  font-size: calc(var(--u) * 21);
+}

@@ -1,5 +1,11 @@
-import type { AccountId, RankedStanding, RelayReason } from '@open-northland/net-protocol';
-import type { RankedHost, RankedMatch, RankedOutcome, RankedSettings } from '../../src/relay/ranked/host.js';
+import type { AccountId, RankedStanding } from '@open-northland/net-protocol';
+import type {
+  RankedHost,
+  RankedMatch,
+  RankedOutcome,
+  RankedSettings,
+  TicketRefusal,
+} from '../../src/relay/ranked/host.js';
 
 export const VIKING = 1;
 export const FRANK = 2;
@@ -51,7 +57,10 @@ export class FakeRankedHost implements RankedHost {
   private readonly spent = new Set<string>();
   private issued = 0;
 
-  /** A fresh ticket of the account `who`. */
+  /** Whether players need an account to come to the relay. */
+  accounts: boolean | null = false;
+
+  /** A fresh ticket of the account `who`, for the relay and for a ranked room alike. */
   ticket(who: string | RankedStanding): string {
     const account = typeof who === 'string' ? standing(who) : who;
     const ticket = `${account.account}.${this.issued++}`;
@@ -66,7 +75,11 @@ export class FakeRankedHost implements RankedHost {
 
   readonly reachable = (): boolean => this.answering;
 
-  readonly verifyTicket = (ticket: string): RankedStanding | RelayReason => {
+  readonly needsAccount = (): boolean | null => this.accounts;
+
+  readonly verifyEntry = (ticket: string): RankedStanding | TicketRefusal => this.verifyTicket(ticket);
+
+  readonly verifyTicket = (ticket: string): RankedStanding | TicketRefusal => {
     const account = this.standings.get(ticket);
     if (account === undefined) return { code: 'ticketInvalid' };
     if (this.spent.has(ticket)) return { code: 'ticketUsed' };

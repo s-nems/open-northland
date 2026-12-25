@@ -91,6 +91,8 @@ export type RelayReason =
   | { readonly code: 'saveUnacknowledged' }
   | { readonly code: 'saveExpired' }
   | { readonly code: 'saveTooLarge' }
+  /** An official relay that has not reached the accounts server since its start cannot tell who comes. */
+  | { readonly code: 'accountsUnreachable' }
   // Entering a ranked room.
   /** The relay plays no ranked games at all, or none right now. */
   | { readonly code: 'rankedUnavailable' }
@@ -98,6 +100,7 @@ export type RelayReason =
   /** The relay takes ranked games but has lost touch with the accounts server. */
   | { readonly code: 'rankedUnreachable' }
   | { readonly code: 'rankedFull' }
+  /** By `hello` on an official relay, or on the way into a ranked room. */
   | { readonly code: 'ticketRequired' }
   | { readonly code: 'ticketInvalid' }
   | { readonly code: 'ticketExpired' }
@@ -143,7 +146,12 @@ export type ClosingReason = Extract<
       | 'messageTooLarge'
       | 'malformed'
       | 'trafficLimit'
-      | 'serverRestart';
+      | 'serverRestart'
+      | 'accountsUnreachable'
+      | 'ticketRequired'
+      | 'ticketInvalid'
+      | 'ticketExpired'
+      | 'ticketUsed';
   }
 >;
 

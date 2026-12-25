@@ -111,6 +111,7 @@ const rated: OfficialResultAnswer = {
 };
 const ticket: OfficialTicket = {
   v: TICKET_VERSION,
+  for: 'ranked',
   account: ANN,
   name: 'Ann',
   rating: 1512,
@@ -129,6 +130,7 @@ describe('the official link', () => {
   it('reads back every body as it was written, but for fields it does not know', () => {
     expect(parseSyncRequest(sent(syncRequest))).toEqual(syncRequest);
     expect(parseSyncAnswer(sent(syncAnswer))).toEqual(syncAnswer);
+    expect(parseSyncAnswer(sent({ ...syncAnswer, ticketKey: null })).ticketKey).toBeNull();
     expect(parseStakesRequest(sent({ accounts: [ANN, BEA] }))).toEqual({ accounts: [ANN, BEA] });
     expect(parseStakesAnswer(sent(stakes))).toEqual(stakes);
     const waiting = { stakes: null, standings: { [ANN]: stakes.standings[ANN] } };
@@ -138,6 +140,8 @@ describe('the official link', () => {
     expect(parseMatchResult(sent(result))).toEqual(result);
     expect(parseResultAnswer(sent(rated))).toEqual(rated);
     expect(parseTicketPayload(sent(ticket))).toEqual(ticket);
+    const { rating: _rating, games: _games, won: _won, lost: _lost, ...who } = ticket;
+    expect(parseTicketPayload(sent({ ...ticket, for: 'entry' }))).toEqual({ ...who, for: 'entry' });
   });
 
   it('refuses a body with one value out of its bounds', () => {
@@ -174,6 +178,8 @@ describe('the official link', () => {
       [parseResultAnswer, { ...rated, state: 'pending' }],
       [parseTicketPayload, { ...ticket, v: TICKET_VERSION + 1 }],
       [parseTicketPayload, { ...ticket, relay: 'EU 1' }],
+      [parseTicketPayload, { ...ticket, for: 'sale' }],
+      [parseTicketPayload, { ...ticket, rating: undefined }],
     ] as const) {
       expect(() => parse(body), JSON.stringify(body).slice(0, 200)).toThrow();
     }

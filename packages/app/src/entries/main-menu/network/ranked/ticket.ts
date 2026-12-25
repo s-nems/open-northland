@@ -47,7 +47,7 @@ export async function ticketFor(
   if (address === null) return { ok: false, text: messages().networkRanked.status.notHere };
   const known = await account.signedIn();
   if (!known.ok) return refused(known.error);
-  const request = { address, ...(region === undefined ? {} : { region }) };
+  const request = { for: 'ranked', address, ...(region === undefined ? {} : { region }) } as const;
   if (known.value !== null) {
     const asked = await api.ticket(request);
     if (asked.ok) return { ok: true, ticket: asked.value.ticket };

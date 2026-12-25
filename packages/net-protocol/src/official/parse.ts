@@ -69,7 +69,7 @@ export function parseSyncAnswer(value: unknown): OfficialSyncAnswer {
   return {
     settings: raw.settings === null ? null : parseOfficialSettings(raw.settings, 'sync.settings'),
     season: raw.season === null ? null : parseSeason(raw.season, 'sync.season'),
-    ticketKey: parseOfficialKey(raw.ticketKey, 'sync.ticketKey'),
+    ticketKey: raw.ticketKey === null ? null : parseOfficialKey(raw.ticketKey, 'sync.ticketKey'),
     rooms: list(raw.rooms, 'sync.rooms', MAX_REMOTE_ROOMS, parseRemoteRoom),
     chat: list(raw.chat, 'sync.chat', MAX_HALL_CHAT_LINES, (entry, at) => ({
       ...parseOfficialChatLine(entry, at),

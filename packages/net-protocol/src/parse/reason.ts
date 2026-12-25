@@ -124,6 +124,7 @@ const REASON_PARAMS: { readonly [C in RelayReasonCode]: ParamsOf<Extract<RelayRe
   saveUnacknowledged: {},
   saveExpired: {},
   saveTooLarge: {},
+  accountsUnreachable: {},
   rankedUnavailable: {},
   rankedClosed: {},
   rankedUnreachable: {},
@@ -168,6 +169,11 @@ const CLOSING_CODES = keysOf<ClosingCode>({
   malformed: true,
   trafficLimit: true,
   serverRestart: true,
+  accountsUnreachable: true,
+  ticketRequired: true,
+  ticketInvalid: true,
+  ticketExpired: true,
+  ticketUsed: true,
 });
 
 const COMPATIBILITY_KINDS = keysOf<CompatibilityIssue['kind']>({

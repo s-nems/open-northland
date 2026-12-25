@@ -249,7 +249,7 @@ describe('a forgotten password', () => {
 });
 
 describe('another service', () => {
-  const GOOGLE = formatMessage(copy.continueWith, { service: 'Google' });
+  const GOOGLE = formatMessage(copy.signInWith, { service: 'Google' });
   const features = () => ok({ accounts: true, google: true, discord: false, email: false, terms: 1 });
 
   it('lets a newcomer choose a name', async () => {

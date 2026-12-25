@@ -7,6 +7,7 @@ import type {
   RankedResultState,
   RankedStanding,
   RelayReason,
+  TicketAccount,
 } from '@open-northland/net-protocol';
 
 /** One map of the ranked pool. */
@@ -74,8 +75,14 @@ export interface RankedSettlement {
   readonly changes: readonly Omit<RankedChange, 'nick'>[];
 }
 
+/** Why a ticket proves no account. */
+export type TicketRefusal = Extract<
+  RelayReason,
+  { readonly code: 'ticketInvalid' | 'ticketExpired' | 'ticketUsed' }
+>;
+
 /**
- * The outside of ranked play, which the relay's host answers for: no call waits for another server.
+ * The accounts server and ranked play, which the relay's host answers for: no call waits for another server.
  * What comes back later comes through the relay's methods of the matching name, `rankedStakes` for
  * `stakes` and `rankedResult` for `ended`.
  */
@@ -87,8 +94,13 @@ export interface RankedHost {
   readonly settings: () => RankedSettings | null;
   /** Whether the accounts server answers. While it does not, no match begins and those running go on. */
   readonly reachable: () => boolean;
-  /** The account a ticket proves, which spends the ticket, or why it proves none. */
-  readonly verifyTicket: (ticket: string) => RankedStanding | RelayReason;
+  /** Whether players need an account to come here. False while the accounts server has none, and null before it
+   *  was first heard. */
+  readonly needsAccount: () => boolean | null;
+  /** The account a ticket for coming here proves, which spends the ticket, or why it proves none. */
+  readonly verifyEntry: (ticket: string) => TicketAccount | TicketRefusal;
+  /** The same of a ticket for one ranked room, with the account's standing. */
+  readonly verifyTicket: (ticket: string) => RankedStanding | TicketRefusal;
   /** A whole number from 0 up to but not `below`, no player able to foresee it. */
   readonly random: (below: number) => number;
   /** Ask how the accounts of a room stand now and, of two, what a match between them is worth to each. */

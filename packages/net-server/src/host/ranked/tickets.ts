@@ -3,15 +3,18 @@ import {
   type OfficialTicket,
   parseTicketPayload,
   type RankedStanding,
-  type RelayReason,
   splitTicket,
+  type TicketAccount,
+  type TicketUse,
   ticketStanding,
 } from '@open-northland/net-protocol';
+import type { TicketRefusal } from '../../relay/ranked/host.js';
 
 /** Checks the proofs players bring of their accounts, without asking the server that signed them. */
 export class Tickets {
   private key: KeyObject | null = null;
-  private keyText = '';
+  /** As the server told it last; undefined before the first time. */
+  private keyText: string | null | undefined;
   /** The nonces taken, until their tickets run out. */
   private readonly spent = new Map<string, number>();
 
@@ -21,23 +24,44 @@ export class Tickets {
     private readonly serverNow: () => number,
   ) {}
 
-  /** The server's key: the raw Ed25519 one, in base64url. */
-  learnKey(text: string): void {
+  /** The server's key: the raw Ed25519 one, in base64url, or null while it has no accounts to prove. */
+  learnKey(text: string | null): void {
     if (text === this.keyText) return;
-    this.key = createPublicKey({ key: { kty: 'OKP', crv: 'Ed25519', x: text }, format: 'jwk' });
+    this.key =
+      text === null ? null : createPublicKey({ key: { kty: 'OKP', crv: 'Ed25519', x: text }, format: 'jwk' });
     this.keyText = text;
   }
 
-  /** Whose account the ticket proves, which spends it, or why it proves none. */
-  take(ticket: string): RankedStanding | RelayReason {
+  /** Whether the server gives tickets; null before it was first heard. */
+  get given(): boolean | null {
+    return this.keyText === undefined ? null : this.keyText !== null;
+  }
+
+  /** Whose account a ticket for coming to the relay proves, which spends it, or why it proves none. */
+  takeEntry(ticket: string): TicketAccount | TicketRefusal {
+    const payload = this.spend(ticket, 'entry');
+    return 'code' in payload ? payload : { account: payload.account, name: payload.name };
+  }
+
+  /** The same of a ticket for a ranked room, with the account's standing. */
+  takeRanked(ticket: string): RankedStanding | TicketRefusal {
+    const payload = this.spend(ticket, 'ranked');
+    return 'code' in payload ? payload : ticketStanding(payload);
+  }
+
+  private spend<Use extends TicketUse>(
+    ticket: string,
+    use: Use,
+  ): Extract<OfficialTicket, { readonly for: Use }> | TicketRefusal {
     const payload = this.signedPayload(ticket);
-    if (payload === null || payload.relay !== this.relay) return { code: 'ticketInvalid' };
+    if (payload === null || payload.relay !== this.relay || !isFor(payload, use))
+      return { code: 'ticketInvalid' };
     const now = this.serverNow();
     for (const [nonce, exp] of this.spent) if (exp <= now) this.spent.delete(nonce);
     if (payload.exp <= now) return { code: 'ticketExpired' };
     if (this.spent.has(payload.nonce)) return { code: 'ticketUsed' };
     this.spent.set(payload.nonce, payload.exp);
-    return ticketStanding(payload);
+    return payload;
   }
 
   private signedPayload(ticket: string): OfficialTicket | null {
@@ -51,4 +75,11 @@ export class Tickets {
       return null;
     }
   }
+}
+
+function isFor<Use extends TicketUse>(
+  ticket: OfficialTicket,
+  use: Use,
+): ticket is Extract<OfficialTicket, { readonly for: Use }> {
+  return ticket.for === use;
 }

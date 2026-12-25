@@ -1,5 +1,5 @@
 import { afterEach, expect, it, vi } from 'vitest';
-import { relayIdentity } from '../../../src/entries/relay/identity.js';
+import { relayIdentity, rememberNick } from '../../../src/entries/relay/identity.js';
 
 afterEach(() => vi.unstubAllGlobals());
 
@@ -19,6 +19,9 @@ it('keeps one reconnect token per normalized relay endpoint and the nick across 
   expect(trusted.nick).toBe('Ania');
   expect(other.token).not.toBe(trusted.token);
   expect(otherPath.token).not.toBe(trusted.token);
+  // The name of an account goes to its relay and leaves the player's own nick alone.
   expect(relayIdentity('wss://trusted.example/relay', ' Bartek ').nick).toBe('Bartek');
-  expect(JSON.parse(storage.get('open-northland.settings') ?? '{}').netNick).toBe('Bartek');
+  expect(relayIdentity('wss://other.example/relay', null).nick).toBe('Ania');
+  rememberNick('Bartek');
+  expect(relayIdentity('wss://other.example/relay', null).nick).toBe('Bartek');
 });

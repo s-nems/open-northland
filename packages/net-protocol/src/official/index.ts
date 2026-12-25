@@ -15,10 +15,14 @@ export {
   parseSyncRequest,
 } from './parse.js';
 export {
+  type EntryTicket,
   type OfficialTicket,
   parseTicketPayload,
+  type RankedTicket,
   splitTicket,
   TICKET_LIFETIME_MS,
   TICKET_VERSION,
+  type TicketAccount,
+  type TicketUse,
   ticketStanding,
 } from './ticket.js';

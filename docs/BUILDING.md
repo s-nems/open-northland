@@ -185,8 +185,9 @@ image's package list. For the map service, see [API image](API.md#api-image).
 ### Ranked games
 
 An official relay hosts ranked games for the accounts of one [API server](API.md#ranked-play) and shares its
-hall chat with that server's other relays. It needs all three `RELAY_RANKED_*` settings; with none of them
-the relay hosts ordinary games only, and with one or two it does not start.
+hall chat with that server's other relays. It [lets nobody in without such an account](NETWORK.md#official-relays-and-accounts)
+while the server has them. It needs all three `RELAY_RANKED_*` settings; with none of them
+the relay hosts ordinary games only, for whoever brings a nick, and with one or two it does not start.
 
 1. Mount a volume at `/var/lib/open-northland-relay` and set the three variables.
 2. Start the relay. It makes its key on the first start and logs a `ranked relay` line at every start, whose

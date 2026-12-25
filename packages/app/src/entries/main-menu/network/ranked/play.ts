@@ -70,6 +70,7 @@ export function rankedPlay({ api, account, relay, onChanged }: RankedPlayDeps) {
   let own: OwnRanking | null | undefined;
   let turn = 0;
   let shown = false;
+  let answered = false;
   let offered: boolean | null = null;
   let later: ReturnType<typeof setTimeout> | undefined;
   const status = (): RankedStatus => rankedStatus(relay(), heard, config?.relays ?? null);
@@ -77,6 +78,7 @@ export function rankedPlay({ api, account, relay, onChanged }: RankedPlayDeps) {
   async function askConfig(mine: number): Promise<void> {
     const asked = await api.config();
     if (mine !== turn) return;
+    answered = true;
     if (asked.ok) {
       config = asked.value;
       heard = { kind: 'told', open: asked.value.open };
@@ -122,7 +124,11 @@ export function rankedPlay({ api, account, relay, onChanged }: RankedPlayDeps) {
     get config(): RankedConfigAnswer | null {
       return config;
     },
-    /** The relays ranked games are played on, none until the accounts server named them. */
+    /** Whether the accounts server was asked what the config says, with an answer or without. */
+    get answered(): boolean {
+      return answered;
+    },
+    /** The official relays beside those this build knows, none until the accounts server named them. */
     get relays(): readonly RankedRelay[] {
       return config?.relays ?? [];
     },

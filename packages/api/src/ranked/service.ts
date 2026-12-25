@@ -48,7 +48,7 @@ export interface RerunsConfig extends RerunLimits {
 
 export interface RankedServiceOptions extends RankedServiceConfig {
   readonly ranked: Ranked;
-  readonly auth: Pick<Auth, 'requireSession'>;
+  readonly auth: Pick<Auth, 'enabled' | 'requireSession'>;
   /** Where the key of the tickets lives, beside the database. */
   readonly keyDir: string;
   readonly fetch: OutgoingFetch;
@@ -131,7 +131,7 @@ export class RankedService {
       recordings: this.recordings,
       notices: this.notices,
       reviewable: () => this.quiet.look(),
-      ticketKey: key.publicKey,
+      ticketKey: auth.enabled ? key.publicKey : null,
       log,
     });
     this.reads = rankedReads(ranked, relays);

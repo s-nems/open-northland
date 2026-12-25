@@ -77,9 +77,10 @@ export function visitOutside({ win, account, door, service, linking, returned, f
 }
 
 /** The buttons of the services over the form for a password, with the word between them; none without a
- *  service. */
+ *  service. `label` has the place `{service}`. */
 export function waysOutside(
   services: readonly OutsideLogin[],
+  label: string,
   go: (service: OutsideLogin) => void,
 ): readonly HTMLElement[] {
   if (services.length === 0) return [];
@@ -88,7 +89,7 @@ export function waysOutside(
     const button = node('button', 'main-menu__ghost account-service');
     button.type = 'button';
     button.innerHTML = SERVICE_MARKS[service];
-    button.append(node('span', '', formatMessage(copy.continueWith, { service: SERVICE_NAMES[service] })));
+    button.append(node('span', '', formatMessage(label, { service: SERVICE_NAMES[service] })));
     button.addEventListener('click', () => go(service));
     return button;
   });

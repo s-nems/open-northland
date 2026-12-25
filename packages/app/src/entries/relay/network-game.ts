@@ -24,8 +24,8 @@ import { swapToEntry } from '../../launch.js';
 import type { NetWorldPort, RelayedWorldHosting } from '../../net/connection.js';
 import type { NetworkHandover } from '../../net/handover.js';
 import {
+  gameCloseText,
   ownDepartureText,
-  relayCloseText,
   relayFailureText,
   worldFailureTitle,
 } from '../../net/relay-reason.js';
@@ -299,7 +299,7 @@ export function renderNetworkGame(
     hud?.observe(event.message);
   });
   function failClosed(link: Pick<LinkReport, 'reason' | 'refusal'>): void {
-    fail(relayCloseText(link), null, closeKeepsSeat(link.reason));
+    fail(gameCloseText(link, ranked), null, closeKeepsSeat(link.reason));
   }
   // A link that closed between the handover and this subscription would otherwise never be heard of.
   if (connection.linkState?.state === 'closed') failClosed(connection.linkState);

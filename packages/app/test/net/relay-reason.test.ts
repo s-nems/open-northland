@@ -89,6 +89,7 @@ const SAMPLES: { readonly [C in RelayReasonCode]: Extract<RelayReason, { code: C
   saveUnacknowledged: { code: 'saveUnacknowledged' },
   saveExpired: { code: 'saveExpired' },
   saveTooLarge: { code: 'saveTooLarge' },
+  accountsUnreachable: { code: 'accountsUnreachable' },
   rankedUnavailable: { code: 'rankedUnavailable' },
   rankedClosed: { code: 'rankedClosed' },
   rankedUnreachable: { code: 'rankedUnreachable' },

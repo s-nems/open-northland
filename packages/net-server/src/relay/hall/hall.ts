@@ -14,7 +14,7 @@ import {
   type ServerMessage,
   withFlag,
 } from '@open-northland/net-protocol';
-import { sameNick } from '../nick.js';
+import { goesBy, sameNick } from '../nick.js';
 import { HALL_RECORD_VERSION, type HallRecord, type KeptLine, type KeptVisit } from './record.js';
 
 const MS_PER_DAY = 24 * 60 * 60 * 1000;
@@ -37,7 +37,7 @@ type PresenceMessage = Extract<ServerMessage, { kind: 'presence' }>;
 export interface Visitor {
   /** A digest of its token: the same player again, after a restart too. */
   readonly by: string;
-  /** Null while the player goes by the account it proved, as in a ranked room. */
+  /** Null for a player who goes by the account it proved. */
   readonly nick: string | null;
 }
 
@@ -60,9 +60,9 @@ export interface Renaming {
  * when. Wall-clock times throughout, since they survive a restart through `record`; `changed` tells
  * the host there is something new to keep.
  *
- * Players go by nicks here, and anybody may take the nick that is somebody's name. What was said or seen under
- * an account's name by a player who proved that account is the account's: it follows a new name, and loses the
- * name when the account is deleted. Everything else stays as it was said.
+ * What was said or seen under an account's name by a player who proved that account is the account's: it follows
+ * a new name, and loses the name when the account is deleted. The nick a second player of one account gets counts
+ * as its name. Anything else, such as from a time without accounts, stays as it was said.
  */
 export class Hall {
   private lines: KeptLine[];
@@ -108,9 +108,11 @@ export class Hall {
   /** The player proved an account: what it said and was seen as under the account's name before is the
    *  account's too. Returns those of its lines, for the other relays. */
   prove(by: string, account: AccountId, name: string): readonly OfficialChatLine[] {
+    const before = this.proven.get(by);
     this.remember(by, { account, name });
+    if (before?.account === account && before.name === name) return [];
     const isMine = (entry: KeptLine | KeptVisit, nick: string | null): boolean =>
-      entry.by === by && entry.account === undefined && nick !== null && sameNick(nick, name);
+      entry.by === by && entry.account === undefined && nick !== null && goesBy(nick, name);
     const claimed: OfficialChatLine[] = [];
     this.lines = this.lines.map((line) => {
       if (!isMine(line, line.from)) return line;
@@ -134,7 +136,7 @@ export class Hall {
     /** What stands in the place of `nick` now: itself while the account goes by it, or is not `account`'s. */
     const now = (account: AccountId | undefined, nick: string): string | null => {
       const name = account === undefined ? undefined : today.get(account);
-      return name === undefined || (name !== null && sameNick(name, nick)) ? nick : name;
+      return name === undefined || (name !== null && goesBy(nick, name)) ? nick : name;
     };
     let [chatChanged, seenChanged] = [false, false];
     this.lines = this.lines.map((line) => {
@@ -155,9 +157,9 @@ export class Hall {
     });
     const players = new Map<string, { was: string; name: string }>();
     for (const [by, { account, name: was }] of this.proven) {
-      const name = account === null ? was : now(account, was);
+      const name = account === null ? undefined : today.get(account);
       if (name === null) this.proven.set(by, { account: null, name: was });
-      else if (name !== was) {
+      else if (name !== undefined && !sameNick(name, was)) {
         this.proven.set(by, { account, name });
         players.set(by, { was, name });
       }
@@ -260,7 +262,7 @@ export class Hall {
     const proven = this.proven.get(by);
     const nick = visitor.nick ?? proven?.name;
     // The name of a deleted account is not kept, though the player may still go by it as a nick.
-    if (nick === undefined || (proven?.account === null && sameNick(proven.name, nick))) return;
+    if (nick === undefined || (proven?.account === null && goesBy(nick, proven.name))) return;
     const visit: KeptVisit = { nick, at, by, ...this.accountOf(by, nick) };
     const isSame = (other: KeptVisit): boolean =>
       other.account === visit.account && (visit.account !== undefined || other.nick === nick);
@@ -270,7 +272,7 @@ export class Hall {
   /** The account `nick` is the name of, if the player proved it. */
   private accountOf(by: string, nick: string): { readonly account?: AccountId } {
     const proven = this.proven.get(by);
-    if (proven === undefined || proven.account === null || !sameNick(proven.name, nick)) return {};
+    if (proven === undefined || proven.account === null || !goesBy(nick, proven.name)) return {};
     return { account: proven.account };
   }
 

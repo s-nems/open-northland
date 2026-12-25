@@ -31,13 +31,16 @@ export function rememberFlag(flag: PlayerFlag | undefined): void {
   patchStoredSettings({ netFlag: flag ?? NO_FLAG });
 }
 
+/** The nick the player typed, for every server that goes by one. */
+export function rememberNick(nick: string): void {
+  patchStoredSettings({ netNick: nick });
+}
+
 /** A reconnect secret belongs to one relay endpoint; the display name and flag are shared across
  *  relays, and a player who never chose a name shows up under the catalog's default. */
 export function relayIdentity(relayUrl: string, requestedNick: string | null): RelayIdentity {
-  const stored = readStoredSettings();
   const token = storedToken(tokenKey(relayUrl));
-  const nick = requestedNick?.trim() || stored.netNick || messages().net.defaultNick;
-  if (nick !== stored.netNick) patchStoredSettings({ netNick: nick });
+  const nick = requestedNick?.trim() || readStoredSettings().netNick || messages().net.defaultNick;
   return { token, nick, ...withFlag(storedFlag() ?? undefined) };
 }
 

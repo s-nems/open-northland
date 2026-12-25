@@ -22,6 +22,7 @@ export const deAccount = {
     'Mindestens {min} Zeichen. Ein paar zufällige Wörter sind leicht zu merken und schwer zu erraten.',
   emailHint: 'Wir schicken dir einen Code. Andere Spieler sehen die Adresse nie.',
   why: 'Auf den offiziellen Servern spielst du mit einem Konto.',
+  signInWith: 'Mit {service} anmelden',
   continueWith: 'Weiter mit {service}',
   or: 'oder',
   noSignUp: 'Auf diesem Server kann man gerade kein Konto erstellen.',

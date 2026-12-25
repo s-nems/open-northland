@@ -7,8 +7,8 @@ import { compatibilityIssues, type ServerMessage } from '@open-northland/net-pro
 import { NetworkConnection } from '../../net/connection.js';
 import { relayMapRequest } from '../../net/map-request.js';
 import {
+  gameCloseText,
   ownDepartureText,
-  relayCloseText,
   relayFailureText,
   relayReasonText,
 } from '../../net/relay-reason.js';
@@ -59,7 +59,7 @@ export function renderNetworkReload(canvas: HTMLCanvasElement, params: URLSearch
   const exit = roomExitObserver((reason) => fail(roomEndText(reason), false));
   const unsubscribe = connection.subscribe((event) => {
     if (event.kind === 'link' && event.state === 'closed') {
-      fail(relayCloseText(event), closeKeepsSeat(event.reason));
+      fail(gameCloseText(event, false), closeKeepsSeat(event.reason));
       return;
     }
     if (event.kind === 'failure') {

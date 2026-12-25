@@ -32,7 +32,8 @@ describe('an official relay', () => {
     const host = Object.assign(new FakeRankedHost(), link.host, {
       ticket: (who: string) => server.ticket(standing(who)),
     });
-    return { ...stage(false, undefined, { ranked: host, hallSaid: link.hallSaid }), host };
+    const entryTicket = (nick: string): string => server.entryTicket(standing(nick));
+    return { ...stage(false, undefined, { ranked: host, hallSaid: link.hallSaid }, entryTicket), host };
   };
   let s: ReturnType<typeof relayStage>;
 

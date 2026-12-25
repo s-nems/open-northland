@@ -280,21 +280,22 @@ on, or a second tab.
 
 Every message the relay handles is exercised by the tests under `packages/net-server/test`, and the
 decoded-map run in `npm run test:content` plays real sessions through it in memory.
-`ON_RELAY_URL=wss://…` points the socket test at a deployed relay instead:
+`ON_RELAY_URL=wss://…` points the socket test at a deployed relay instead, one that takes players without an account:
 
 ```bash
-ON_RELAY_URL=wss://relay.opennorthland.org npx vitest run --project core packages/net-server/test/host/ws-host.test.ts
+ON_RELAY_URL=wss://relay.example.org npx vitest run --project core packages/net-server/test/host/ws-host.test.ts
 ```
 
-The main menu's **Multiplayer** screen (`?menu=multiplayer` opens it directly) accepts an editable
-relay address (default `wss://relay.opennorthland.org`) and nickname, lists rooms, and creates one by its
+The main menu's **Multiplayer** screen (`?menu=multiplayer` opens it directly) asks for the player's account on the
+official relays. **Connect without an account** takes the address of any other relay and a nickname, and
+`?relay=ws://127.0.0.1:8765` opens the screen with it. Inside, the screen lists rooms, and creates one by its
 name and password on the map its creator last hosted. Inside, the creator picks what the room plays from
 the installed maps, the map catalogue, the stored saves on multiplayer maps or any save file. Players choose
 seats and readiness explicitly; the creator controls seats and settings. Connecting with a token the
 relay still holds in a started game shows that room with **Rejoin game** and **Leave room** instead of
 relaunching the game on its own. Use separate browser profiles/private windows for two independent
-players. The default endpoint is not deployed by the repository. For a local relay, enter
-`ws://127.0.0.1:8765`.
+players. The official relays are not deployed by the repository. A local one started without `RELAY_RANKED_API` needs no
+API server and no account.
 
 `?menu=campaign` opens the **Campaign** tab of **New Game**; `?menu=campaign&campaign=<id>` also
 selects the campaign with that `campaigns-index.json` id. The menu reads `campaign` once and drops it

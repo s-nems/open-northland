@@ -9,7 +9,6 @@ import {
   DESCRIPTOR_WORLD,
   type GovernedClock,
   MAX_ENVELOPE_BYTES,
-  type PlayerFlag,
   parseServerMessage,
   type RelayReason,
   RelayTransport,
@@ -27,7 +26,7 @@ import {
   type SaveGame,
   type Simulation,
 } from '@open-northland/sim';
-import { RelayLobby } from './lobby.js';
+import { type ClientIdentity, RelayLobby } from './lobby.js';
 import { CommandOutbox } from './pacing/command-outbox.js';
 import { CommandLatency } from './pacing/latency.js';
 import { paceScale } from './pacing/pacer.js';
@@ -81,11 +80,7 @@ export interface WorldPort {
   restore(session: GameSession, snapshot: string): Promise<OpenedWorld | null>;
 }
 
-export interface RelayClientOptions {
-  readonly token: string;
-  readonly nick: string;
-  /** The flag shown beside the nick; none when absent. */
-  readonly flag?: PlayerFlag;
+export interface RelayClientOptions extends ClientIdentity {
   readonly world: WorldPort;
   /** Relay messages after applying them, plus local command refusals: how a display follows the session. */
   readonly onMessage?: (message: ServerMessage) => void;
@@ -185,7 +180,7 @@ export class RelayClient extends RelayLobby implements SessionDriver, RelayClien
   private readonly now: () => number;
 
   constructor(options: RelayClientOptions) {
-    super(options.token, options.nick, options.flag, options.now);
+    super(options, options.now);
     this.options = options;
     this.now = options.now ?? (() => performance.now());
     this.latency = new CommandLatency();

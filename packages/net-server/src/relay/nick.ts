@@ -8,14 +8,24 @@ export function uniqueNick(nick: string, taken: Iterable<string>): string {
   const keys = new Set<string>();
   for (const other of taken) keys.add(nickKey(other));
   if (!keys.has(nickKey(nick))) return nick;
-  const points = [...nick];
   for (let n = 2; ; n++) {
-    const suffix = String(n);
-    let kept = points.length;
-    while (kept > 0 && points.slice(0, kept).join('').length + suffix.length > MAX_NICK_LENGTH) kept--;
-    const candidate = `${points.slice(0, kept).join('')}${suffix}`;
+    const candidate = withSuffix(nick, String(n));
     if (!keys.has(nickKey(candidate))) return candidate;
   }
+}
+
+function withSuffix(nick: string, suffix: string): string {
+  const points = [...nick];
+  let kept = points.length;
+  while (kept > 0 && points.slice(0, kept).join('').length + suffix.length > MAX_NICK_LENGTH) kept--;
+  return `${points.slice(0, kept).join('')}${suffix}`;
+}
+
+/** Whether `nick` is `name`, or what {@link uniqueNick} makes of it for a second player of that name. */
+export function goesBy(nick: string, name: string): boolean {
+  if (sameNick(nick, name)) return true;
+  const [digits = ''] = /\d+$/.exec(nick) ?? [];
+  return [...digits].some((_, at) => sameNick(nick, withSuffix(name, digits.slice(at))));
 }
 
 /** Whether the two nicks count as one, as {@link uniqueNick} compares them. */

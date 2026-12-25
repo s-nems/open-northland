@@ -82,7 +82,7 @@ export function accountWindow(anchor: HTMLElement, wide: boolean, closed: () => 
       body.replaceChildren(...step.body);
       body.scrollTop = 0;
       if (!dialog.open) dialog.showModal();
-      (step.focus ?? body.querySelector<HTMLElement>(FIELD) ?? body.querySelector('button'))?.focus();
+      focusStep(step, body);
     },
     close,
     async hold(work) {
@@ -98,7 +98,12 @@ export function accountWindow(anchor: HTMLElement, wide: boolean, closed: () => 
   };
 }
 
-function headButton(sign: string, label: string): HTMLButtonElement {
+/** Puts the keyboard where `step`, shown in `body`, wants it. */
+export function focusStep(step: Step, body: HTMLElement): void {
+  (step.focus ?? body.querySelector<HTMLElement>(FIELD) ?? body.querySelector('button'))?.focus();
+}
+
+export function headButton(sign: string, label: string): HTMLButtonElement {
   const button = node('button', 'account-window__head-button', sign);
   button.type = 'button';
   button.setAttribute('aria-label', label);

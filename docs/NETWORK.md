@@ -42,9 +42,10 @@ language. Only `malformed` carries text, the parser's `detail`, a developer diag
 
 ## Identity
 
-The first message on a connection is `hello { protocol, token, nick, flag? }`. The `token` is a secret the client
+The first message on a connection is `hello { protocol, token, nick, flag?, ticket? }`. The `token` is a secret the client
 generated and stored: the identity, never shown to other clients. Browser clients keep one token per
-normalized relay origin and path, so another relay cannot impersonate them. The `nick` is display only,
+normalized relay origin and path, so another relay cannot impersonate them. The `ticket` proves an account where the
+relay [asks for one](#official-relays-and-accounts). The `nick` is display only,
 and so is `flag`: two capital letters naming the flag the player shows beside the nick, left out for none.
 The relay checks only that shape and leaves out a `hello` flag of another, so `hello` still parses for any
 version; a client draws the codes its flag set has and nothing for others. A member keeps the flag it joined its room with, as it keeps its nick. The online players of `presence`,
@@ -68,6 +69,26 @@ join assigns a numeric suffix, a further `welcome` announces that canonical nick
 view, as a name update, not a new connection. The relay attaches membership before publishing the view,
 so a client can answer it immediately. On a new connection a client asks for the nick its last `welcome` gave
 it, and in a [ranked room](#entering) for the one it had before.
+
+### Official relays and accounts
+
+A relay with an accounts server lets nobody in without an account of that server. The player goes by the account's
+name, whatever `nick` its `hello` asks for. Every other relay takes the nick alone, and so does this one as long as the
+accounts server [has its accounts switched off](API.md#switching-accounts-on).
+
+- `hello.ticket` is an [entry ticket](#the-official-link), which the client asks the accounts server for by the address it is
+  connecting to, right before it connects. The relay checks its signature, that it was made for this relay and for entering,
+  that it has not ended and that nobody used it.
+- The relay remembers which account a token came with for as long as it is connected or in a room, a match just decided
+  included, and for `ADMISSION_KEPT_MS` after. In that time the token needs no ticket, so a lost link and a reload of the page
+  come back without the accounts server. A member of a started room always gets its place back.
+- A ticket that proves nothing does not turn away a token the relay remembers: a client sends the one it has at every
+  `hello` of a connection, used or not.
+- Everybody else hears `error` and is closed: `ticketRequired` without a ticket, `ticketInvalid`, `ticketExpired` or
+  `ticketUsed` for the one they brought, and `accountsUnreachable` from a relay that has not reached its accounts server
+  since it started, and so cannot check any. One that reached it once lets players in while the server is away.
+- An account may be there on several connections at once. The second gets its name with a numeric suffix, as for any nick
+  somebody holds.
 
 ## Rooms and seats
 
@@ -280,15 +301,15 @@ speaks to another server. What this section does not name works as in any room, 
 room reads. What is played is chosen inside: a new room leaves its map to the vetoes and runs at the first of the
 `speeds`, and a player starts with every nation of the pool, so a client that knows better sends `setNations`.
 
-- `ticket` proves the sender's account and carries its standing. The accounts server signs it, the relay's
-  host checks it, and it works once. It is read last, so a refusal for another reason leaves it good. Any relay can
+- `ticket` is a ranked ticket, which proves the sender's account and carries its standing; the one of `hello` is not
+  enough. The accounts server signs it, the relay's host checks it, and it works once. It is read last, so a refusal for another reason leaves it good. Any relay can
   claim a name in `welcome` and list any address in `rooms.remote`, so a client asks the accounts server for a ticket
   by the address it is connected to or about to join, and gives it to that relay alone.
 - An account sits in one ranked room of a relay at a time (`accountInRoom`), on whatever connection. The room
   of a decided match does not count: entering another takes the account's member out of it, connected or not.
 - The member's nick in the room is the account's name, with a numeric suffix when somebody else on the relay
-  holds it; a further `welcome` announces it, as after any join that changes a nick. Out of the room the player
-  goes by the nick of its `hello` again, or that nick with a suffix, which one more `welcome` announces.
+  holds it; a further `welcome` announces it, as after any join that changes a nick. The player keeps the name
+  outside the room.
 
 `rooms` lists a ranked room with `ranked: { choice, mapId, speed, rating, account }`, the rating and account being
 its creator's, and `seats` 2. `rooms.remote` lists the ranked rooms of the other official relays as
@@ -1131,19 +1152,16 @@ chat, the other relays' lines included, and the seen times survive a restart ([R
 
 ### Names in the hall
 
-In the hall everybody goes by a nick of their own choice, and a nick may be the same as somebody's account name.
-The relay learns whose name a nick is from a ticket alone: that of a ranked room, or one a client that goes by its
-account's name shows in the hall with `proveAccount { ticket }`. From then on the lines said and the
-visits made under the account's name by that player's token, earlier ones on this relay included, belong to the account:
+In the hall of an official relay everybody goes by the name of the account they came with, or by that name with a
+number while it is taken. The lines said and the visits made under either belong to the account:
 
 - After a renaming they show the new name, and a player connected under the old one gets a `welcome` with the new.
 - After a deletion the lines stay with `from: null`, without a flag, and a client words that as a deleted player. The
   account leaves `recent`, and neither its name nor its id stays in the hall's file. A player who is still there goes on
-  under the nick alone.
+  under the nick alone and needs another account to come again.
 
-A line under any other nick stays as it was said, also that of a player who proved no account here: one who is not
-signed in, or came while the accounts server gave no tickets. The relay asks
-for the names of its hall's accounts with every [sync](#the-official-link), so one that was away learns of a change with the first
+A line of a player without an account stays as it was said: one from a time when the accounts were switched off.
+The relay asks for the names of its hall's accounts with every [sync](#the-official-link), so one that was away learns of a change with the first
 one. For this the hall's file holds the ids of those accounts and a SHA-256 digest of each speaker's token.
 
 ## The official link
@@ -1188,7 +1206,8 @@ what that clock shows at this very sending: a wrong clock or an hour in the queu
   seconds. A relay skips the lines it has, but for a new name.
 - The server keeps the lines in memory alone. `run` names this run of it, and to one it has not met a relay
   brings all lines of its own that it still has, so no restart takes a line from the other relays.
-- `settings` and `season` are null while there is no season or no settings file. `ticketKey` checks the tickets.
+- `settings` and `season` are null while there is no season or no settings file. `ticketKey` checks the
+  tickets; null says that the server has no accounts, and a nick is enough.
 - `live` names every started match the relay still plays or has the result of to deliver.
 
 **Stakes.** A player's points in a room come from its ticket first and are the server's word afterwards. The relay asks when
@@ -1206,8 +1225,9 @@ match unrated: `playerBarred`, of an account banned or deleted before the match 
 30 days (`OFFICIAL_MATCH_KEPT_MS`) after it.
 
 **Tickets** are `<payload>.<signature>`, both base64url, the signature being the server's over the payload's text. The
-payload is JSON: `{ v, account, name, rating, games, won, lost, relay, exp, nonce }`. A relay takes
-one made for it, not past `exp` on the server's clock, whose `nonce` it has not seen.
+payload is JSON: `{ v, for: "entry", account, name, relay, exp, nonce }` for coming to a relay, and
+`{ v, for: "ranked", ..., rating, games, won, lost }` for a ranked room. A relay takes one made for it and for that use,
+not past `exp` on the server's clock, whose `nonce` it has not seen.
 
 **Refusals** are `{ error: <code> }`. `OFFICIAL_REFUSALS` lists every code with what the relay does: send the same
 again `later`, send the match's `start` first (`matchUnknown`), or `never` send it again. An answer without a
@@ -1220,7 +1240,7 @@ closes or the room ends). `RelayReason` holds each code's values.
 
 | Message | Codes |
 | --- | --- |
-| first message | `helloFirst` (not a `hello`), `helloOverdue`, `protocolUnsupported`; `replaced` to the older connection |
+| first message | `helloFirst` (not a `hello`), `helloOverdue`, `protocolUnsupported`; on an [official relay](#official-relays-and-accounts) `accountsUnreachable`, `ticketRequired`, `ticketInvalid`, `ticketExpired`, `ticketUsed`; `replaced` to the older connection |
 | any | Closing: `messageTooLarge`, `malformed` (unknown kind or before `hello`), `trafficLimit`, `relayFault`, `serverRestart`. Refused: `malformed`, `alreadyIntroduced` (a second `hello`), `notInRoom` (a room message outside a room) |
 | `createRoom`, `joinRoom` | `alreadyInRoom`; `relayFull` to create; `noRoom`, `gameStarted`, `banned`, `retryTooSoon`, `wrongPassword` to join, in that order |
 | `createRankedRoom`, and `joinRoom` to a ranked room after the codes above | `alreadyInRoom`, `relayFull`, `rankedUnavailable` to create; `rankedFull`, `ticketRequired` to join; then `rankedUnreachable`, `rankedClosed`, `ticketInvalid`, `ticketExpired`, `ticketUsed`, `accountInRoom` |
@@ -1231,7 +1251,6 @@ closes or the room ends). `RelayReason` holds each code's values.
 | `clock`, `command`, `finish` in a ranked match | `gameNotStarted`, `gamePaused`, `pausesSpent`, `matchDecided`; `gamePaused`, `matchDecided`; `winnerMissing`, `noSeat` |
 | a ranked room's `setback` | `mapLeftPool`, `setupTimedOut`, `setupRefused`, `setupDiffers`, `incompatible`, `leftBeforeStart` |
 | `hallChat` | `alreadyInRoom`, `retryTooSoon` |
-| `proveAccount` | `alreadyInRoom`, `rankedUnavailable`, `ticketInvalid`, `ticketExpired`, `ticketUsed` |
 | `leaveRoom` | `notInRoom` |
 | `claimSeat` | `noSeat`, `seatNotClaimable`, `seatTaken`; `gameStarted` for a seat after the start |
 | `setSeat` | `gameStarted`, `creatorOnly`, `savedSeatsFixed`, `noSeat`, `seatTribeUnavailable`, `seatDifficultyUnavailable`, `seatTaken` (a mode for a taken seat), `seatModeUnavailable` |
@@ -1332,6 +1351,7 @@ Each value verified against its constant; the owning package is in brackets.
 | `MAX_OFFICIAL_ROOMS`, `MAX_SYNC_CHAT_LINES`, `MAX_HALL_ACCOUNTS`, `MAX_LIVE_MATCHES` [protocol] | 100, 50, 1000, 1000 | Rooms, hall lines, accounts of the hall and matches one sync names. |
 | `MAX_OFFICIAL_REQUEST_BYTES`, `MAX_OFFICIAL_ANSWER_BYTES`, `MAX_OFFICIAL_RECORDING_BYTES` [protocol] | 256 KiB, 1 MiB, 64 MiB | Bodies of the official link; a recording as sent, compressed. |
 | `OFFICIAL_CLOCK_TOLERANCE_MS`, `TICKET_LIFETIME_MS` [protocol] | 60 s, 2 min | How far a relay's request may be off the server's clock; how long a ticket lasts. |
+| `ADMISSION_KEPT_MS` [server] | 10 min | How long a token gone from an official relay comes back without a ticket. |
 | `HALL_REFRESH_MS`, `HALL_ARRIVAL_MS` [server] | 1 s, 100 ms | The hall's update cadence; how often arrivals in the hall are served. |
 | `MAX_ROOM_ID_LENGTH`, `MAX_WORLD_ID_LENGTH`, `MAX_COMMAND_KIND_LENGTH`, `MAX_REASON_LENGTH` [protocol] | 32, 128, 64, 200 | Characters; the last bounds `malformed`'s `detail`. |
 | `MAX_CLIENT_VERSION_LENGTH`, `MAX_RELAY_BUILD_LENGTH` [protocol] | 128, 128 | Printable characters of a report's `client` and of `welcome`'s `build`. |

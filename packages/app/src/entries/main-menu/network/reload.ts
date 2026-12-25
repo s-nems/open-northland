@@ -4,6 +4,8 @@ const KEY = 'open-northland.multiplayer';
 export interface OnlinePlace {
   readonly relay: string;
   readonly inRoom: boolean;
+  /** The relay knows the player by their account, not by the nick they typed. */
+  readonly byAccount: boolean;
 }
 
 /** Keeps `place` for a reload of this page; null once the player is on no server any more. */
@@ -25,7 +27,11 @@ export function reloadedPlace(): OnlinePlace | null {
     const kept: unknown = JSON.parse(window.sessionStorage.getItem(KEY) ?? 'null');
     if (typeof kept !== 'object' || kept === null || !('relay' in kept) || typeof kept.relay !== 'string')
       return null;
-    return { relay: kept.relay, inRoom: 'inRoom' in kept && kept.inRoom === true };
+    return {
+      relay: kept.relay,
+      inRoom: 'inRoom' in kept && kept.inRoom === true,
+      byAccount: 'byAccount' in kept && kept.byAccount === true,
+    };
   } catch {
     return null;
   }

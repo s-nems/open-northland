@@ -1,5 +1,5 @@
 export { newToken } from './identity.js';
-export type { RelayLobby } from './lobby.js';
+export type { ClientIdentity, RelayLobby } from './lobby.js';
 export { CommandLatency } from './pacing/latency.js';
 export { JITTER_BUFFER_TICKS, paceScale } from './pacing/pacer.js';
 export type {

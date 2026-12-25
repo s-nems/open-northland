@@ -53,6 +53,8 @@ export function stage(
   autoCompatibility = true,
   log?: RelayLog,
   options: Pick<RelayOptions, 'hall' | 'hallChanged' | 'hallSaid' | 'ranked'> = {},
+  /** What an introduced player of that nick shows to come in; none without it. */
+  ticketOf: (nick: string) => string | undefined = () => undefined,
 ): MessageStage {
   const time = { ms: 0 };
   const relay = new Relay({
@@ -103,7 +105,7 @@ export function stage(
   };
   const introduce = (token: string, nick: string, address?: string): Peer => {
     const p = peer(address);
-    p.send({ kind: 'hello', protocol: PROTOCOL_VERSION, token, nick });
+    p.send({ kind: 'hello', protocol: PROTOCOL_VERSION, token, nick, ticket: ticketOf(nick) });
     return p;
   };
   return { relay, now: () => time.ms, advance, peer, introduce };

@@ -208,31 +208,14 @@ describe('relay hall', () => {
       expect(relay.hallAccounts()).toEqual([ACCOUNT]);
     });
 
-    it('knows a player who never came to a ranked room by a ticket shown in the hall', () => {
+    it('knows a player by the ticket shown on the way in', () => {
       const host = new FakeRankedHost();
-      const s = stage(false, undefined, { ranked: host });
+      host.accounts = true;
+      const s = stage(false, undefined, { ranked: host }, (nick) => host.ticket(nick));
       const a = s.introduce(TOKEN_A, 'Ania');
       s.advance(1);
-      a.send({ kind: 'hallChat', text: 'cześć' });
-      const ticket = host.ticket('Ania');
-      a.send({ kind: 'proveAccount', ticket });
-      expect(a.of('rejected')).toEqual([]);
       a.send({ kind: 'hallChat', text: 'ktoś gra?' });
-      expect(s.relay.ownHallLines().map(({ account }) => account)).toEqual([ACCOUNT, ACCOUNT]);
-      a.send({ kind: 'proveAccount', ticket });
-      expect(a.last('rejected')).toEqual({
-        kind: 'rejected',
-        of: 'proveAccount',
-        reason: { code: 'ticketUsed' },
-      });
-      a.send({ kind: 'createRankedRoom', name: 'x', ticket: host.ticket('Ania') });
-      a.send({ kind: 'proveAccount', ticket: host.ticket('Ania') });
-      expect(a.last('rejected')?.reason).toEqual({ code: 'alreadyInRoom' });
-
-      const plain = stage();
-      const b = plain.introduce(TOKEN_B, 'Bartek');
-      b.send({ kind: 'proveAccount', ticket });
-      expect(b.last('rejected')?.reason).toEqual({ code: 'rankedUnavailable' });
+      expect(s.relay.ownHallLines().map(({ account }) => account)).toEqual([ACCOUNT]);
     });
 
     it('calls a renamed player by the new name, in the chat, online and among those seen lately', () => {

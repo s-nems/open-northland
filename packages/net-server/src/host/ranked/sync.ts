@@ -44,8 +44,8 @@ export interface SyncOptions {
   readonly relay: () => SyncedRelay;
   /** The matches to name as going on. */
   readonly live: () => readonly string[];
-  /** The key that checks tickets, with every answer. */
-  readonly ticketKey: (key: string) => void;
+  /** The key that checks tickets, with every answer; null while the server has no accounts. */
+  readonly ticketKey: (key: string | null) => void;
   /** The server answers again after it had not. */
   readonly back: () => void;
   readonly log: RelayLog;

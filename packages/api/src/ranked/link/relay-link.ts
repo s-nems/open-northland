@@ -59,8 +59,8 @@ export interface RelayLinkOptions {
   readonly notices: Notices | null;
   /** A match may have become one to run again: it went into review, or its recording came. */
   readonly reviewable: () => void;
-  /** The raw public key that checks tickets, in base64url. */
-  readonly ticketKey: string;
+  /** The raw public key that checks tickets, in base64url; null without accounts. */
+  readonly ticketKey: string | null;
   readonly log: Log;
 }
 

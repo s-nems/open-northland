@@ -21,6 +21,7 @@ export const chsAccount = {
   passwordHint: '至少 {min} 个字符。几个随意组合的词好记又难猜。',
   emailHint: '我们会向它发送验证码。其他玩家看不到你的邮箱。',
   why: '在官方服务器上游戏需要账号。',
+  signInWith: '用 {service} 登录',
   continueWith: '用 {service} 继续',
   or: '或',
   noSignUp: '此服务器目前不能创建账号。',

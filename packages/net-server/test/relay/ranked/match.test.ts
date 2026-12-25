@@ -8,6 +8,7 @@ import {
   TICK_MS,
 } from '@open-northland/net-protocol';
 import { describe, expect, it } from 'vitest';
+import { HALL_REFRESH_MS } from '../../../src/relay/relay.js';
 import { LOADING_STALL_MS } from '../../../src/relay/room/room.js';
 import { seatCommand, TOKEN_A, TOKEN_B } from '../../support/message-stage.js';
 import { loadedMatch, longMatch, play, runningMatch, startedMatch } from '../../support/ranked-match.js';
@@ -189,13 +190,14 @@ describe('a ranked match in its room', () => {
     ]);
   });
 
-  it('calls a player who comes back by the account’s name until it leaves', () => {
+  it('calls a player who comes back by the account’s name, also once it leaves', () => {
     const s = runningMatch();
     s.relay.disconnect(s.a.handle);
     const back = s.introduce(TOKEN_A, 'Mewa');
     expect(back.last('welcome')?.nick).toBe('Ania');
     back.send({ kind: 'leaveRoom' });
-    expect(back.last('welcome')?.nick).toBe('Mewa');
+    s.advance(HALL_REFRESH_MS);
+    expect(back.last('presence')?.online).toContainEqual({ nick: 'Ania', room: null });
   });
 
   it('ends without a result when the relay stops', () => {

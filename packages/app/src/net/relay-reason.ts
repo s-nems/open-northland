@@ -105,6 +105,14 @@ export function relayVersionGap(link: Pick<LinkReport, 'reason' | 'refusal'>): V
     : null;
 }
 
+/** Whether the relay closed a link for want of a ticket, or over the one it got: another may get further. */
+export function wantsTicket(reason: string | undefined): boolean {
+  const code = reason === undefined ? null : closingCode(reason);
+  return (
+    code === 'ticketRequired' || code === 'ticketInvalid' || code === 'ticketExpired' || code === 'ticketUsed'
+  );
+}
+
 /** The line for a connection the relay will not reopen. A close frame names only a code; the relay's
  *  `error` before it, when the link kept one, supplies the values. */
 export function relayCloseText(
@@ -139,6 +147,12 @@ export function rejoinRefusalText(reason: RelayReason, ranked: boolean): string 
   if (reason.code === 'gameStarted') return copy.net.removedWhileAway;
   if (reason.code === 'noRoom') return ranked ? copy.rankedGame.away.roomGone : copy.net.roomGoneWhileAway;
   return relayReasonText(reason, copy);
+}
+
+/** The line for a game whose connection will not reopen. A relay that wants a ticket has forgotten this browser,
+ *  and its place in the room with it. */
+export function gameCloseText(link: Pick<LinkReport, 'reason' | 'refusal'>, ranked: boolean): string {
+  return wantsTicket(link.reason) ? rejoinRefusalText({ code: 'noRoom' }, ranked) : relayCloseText(link);
 }
 
 /** Why the room took this client's own seat, worded for the player it was taken from. Only another

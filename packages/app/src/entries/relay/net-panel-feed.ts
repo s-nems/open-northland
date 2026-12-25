@@ -24,7 +24,7 @@ import type {
   SpeedSample,
 } from '../../hud/network/model.js';
 import { seatColorOf } from '../../net/nick-color.js';
-import { relayCloseText } from '../../net/relay-reason.js';
+import { gameCloseText } from '../../net/relay-reason.js';
 import type { NetReadout } from '../../view/net/readout.js';
 import { createSpeedHistory } from '../../view/net/speed-history.js';
 
@@ -55,7 +55,7 @@ function linkLoss(current: NetLinkLoss | null, report: LinkReport, atMs: number)
         ? current
         : { kind: 'dropped', waitedSinceMs: waitedSince(report, atMs) };
     case 'closed':
-      return { kind: 'closed', reason: relayCloseText(report) };
+      return { kind: 'closed', reason: gameCloseText(report, false) };
   }
 }
 

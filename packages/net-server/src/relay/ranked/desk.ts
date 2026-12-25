@@ -38,11 +38,6 @@ export class RankedDesk {
     return this.host !== null && !('code' in openTerms(this.host, this.wallClock()));
   }
 
-  /** Whose ticket it is, for a player who stays in the hall. */
-  identify(ticket: string): RankedStanding | RelayReason {
-    return this.host === null ? { code: 'rankedUnavailable' } : this.host.verifyTicket(ticket);
-  }
-
   create({ name, ticket }: Creation): RankedOpening | RelayReason {
     const { host } = this;
     if (host === null) return { code: 'rankedUnavailable' };

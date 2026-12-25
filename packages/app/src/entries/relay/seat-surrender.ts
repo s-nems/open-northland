@@ -1,6 +1,7 @@
 import { reloadDocument } from '@open-northland/client-shell/page/navigation-guard';
 import { closingCode } from '@open-northland/net-protocol';
 import { type ConnectionEvent, NetworkConnection } from '../../net/connection.js';
+import { wantsTicket } from '../../net/relay-reason.js';
 
 /** How long giving a seat up waits for the relay before the menu opens anyway; the seat then stays held
  *  and the room can still vote it out. */
@@ -23,11 +24,12 @@ export interface KeptSeat {
   readonly leave: () => Promise<void>;
 }
 
-/** Whether a link the relay closed for good may leave a seat to come back to: not when another
- *  connection took this token over, nor when the relay shut down with its rooms. */
+/** Whether a link the relay closed for good may leave a seat to come back to: not when another connection took
+ *  this token over, nor when the relay shut down with its rooms or lets the token in by nothing it remembers. */
 export function closeKeepsSeat(reason: string | undefined): boolean {
   const code = reason === undefined ? null : closingCode(reason);
-  return code !== 'replaced' && code !== 'serverRestart';
+  if (code === 'replaced' || code === 'serverRestart' || code === 'accountsUnreachable') return false;
+  return !wantsTicket(reason);
 }
 
 export function keptSeat(url: string, identity: Identity, roomId: string): KeptSeat {
