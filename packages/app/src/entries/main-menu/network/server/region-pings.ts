@@ -33,7 +33,8 @@ export function measuredRegions(ping: RelayPing) {
   let listed = false;
   /** By address key, the last answer of each relay. */
   const pings = new Map<string, number | null>();
-  const asking = new Set<string>();
+  /** By address key, the questions under way. */
+  const asking = new Map<string, Promise<void>>();
   const listeners = new Set<() => void>();
   let shown = false;
   let disposed = false;
@@ -43,17 +44,19 @@ export function measuredRegions(ping: RelayPing) {
   const tell = (): void => {
     for (const listener of [...listeners]) listener();
   };
-  const allMeasured = (): boolean => regions.every(({ url }) => pings.has(relayKey(url)));
 
-  async function ask(url: string): Promise<void> {
+  function ask(url: string): Promise<void> {
     const key = relayKey(url);
-    if (asking.has(key)) return;
-    asking.add(key);
-    const ms = await ping(url);
-    asking.delete(key);
-    if (disposed || pings.get(key) === ms) return;
-    pings.set(key, ms);
-    tell();
+    const question =
+      asking.get(key) ??
+      ping(url).then((ms) => {
+        asking.delete(key);
+        if (disposed || pings.get(key) === ms) return;
+        pings.set(key, ms);
+        tell();
+      });
+    asking.set(key, question);
+    return question;
   }
   const askNew = (): void => {
     for (const { url } of regions) if (!pings.has(relayKey(url))) void ask(url);
@@ -88,11 +91,13 @@ export function measuredRegions(ping: RelayPing) {
     return () => listeners.delete(listener);
   };
 
+  const of = (url: string): number | null | undefined => pings.get(relayKey(url));
+
   return {
     get regions(): readonly RelayRegion[] {
       return regions;
     },
-    of: (url: string): number | null | undefined => pings.get(relayKey(url)),
+    of,
     /** The lowest answered one but for those at the addresses in `without`. */
     fastest,
     subscribe,
@@ -112,14 +117,16 @@ export function measuredRegions(ping: RelayPing) {
       shown = on;
       next();
     },
-    /** Settles once the accounts server's list is there and every region on it measured. After `patienceMs`
-     *  it waits for neither, only for the first region to answer or for all of them to fail. */
+    /** Settles once the accounts server's list is there and every region on it measured; one that was silent
+     *  last is asked again, since a single answer may get lost. After `patienceMs` it waits for neither, only for
+     *  the first region to answer or for all of them to fail. */
     measured(patienceMs: number): Promise<void> {
       return new Promise((resolve) => {
         let patient = true;
         const look = (): void => {
           askNew();
-          const enough = allMeasured() ? listed || !patient : !patient && fastest() !== undefined;
+          const waited = regions.some(({ url }) => typeof of(url) !== 'number' && asking.has(relayKey(url)));
+          const enough = waited ? !patient && fastest() !== undefined : listed || !patient;
           if (!disposed && !enough) return;
           clearTimeout(limit);
           stop();
@@ -130,6 +137,8 @@ export function measuredRegions(ping: RelayPing) {
           look();
         }, patienceMs);
         const stop = subscribe(look);
+        // An answer as before tells nobody anything, but ends the wait.
+        for (const { url } of regions) if (of(url) === null) void ask(url).then(look);
         look();
       });
     },

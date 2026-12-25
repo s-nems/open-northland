@@ -1,7 +1,7 @@
 import { type MeasuredRegions, relayKey } from './region-pings.js';
 
-/** How long a player waits for the pings of every region before the best of those that are in will do. A design
- *  value. */
+/** How long a player waits on their whole way in for the pings of every region, before the best of those that are
+ *  in will do. A design value. */
 const PINGS_PATIENCE_MS = 1500;
 
 /** A relay to go to. */
@@ -44,19 +44,21 @@ export function wayIntoLobby(
     return door !== null && isLeft(door) ? door : null;
   };
   const nearest = (): Door | null => {
-    // One that answers no ping is tried only where none does: something on the player's side may stop the pings
-    // alone.
-    const silentToo = regions.fastest() === undefined;
+    // One that answers no ping comes last, but it does: something on the player's side may stop the pings alone.
     const region =
       regions.fastest(tried) ??
-      regions.regions.find((region) => isLeft(region) && (silentToo || regions.of(region.url) !== null));
+      regions.regions.find((region) => isLeft(region) && regions.of(region.url) !== null) ??
+      regions.regions.find(isLeft);
     return region === undefined ? null : { url: region.url, known: false };
   };
+  let patientUntil: number | undefined;
   return {
     async next() {
       let door = firstLeft();
       if (door === null) {
-        await regions.measured(PINGS_PATIENCE_MS);
+        const now = performance.now();
+        patientUntil ??= now + PINGS_PATIENCE_MS;
+        await regions.measured(Math.max(0, patientUntil - now));
         door = firstLeft() ?? nearest();
       }
       if (door !== null) tried.push(relayKey(door.url));

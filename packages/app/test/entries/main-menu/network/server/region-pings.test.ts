@@ -162,3 +162,30 @@ it('takes one answer once the patience is over, and gives up when every region f
   await vi.advanceTimersByTimeAsync(PATIENCE_MS);
   expect(await settled(failed)).toBe(true);
 });
+
+it('asks the silent ones again for whoever waits, no longer than their patience', async () => {
+  const { ping, asked, answer } = relays();
+  regions = measuredRegions(ping);
+  regions.list([HOME, FAR]);
+  regions.show(true);
+  await answer(HOME.url, 300);
+  await answer(FAR.url, null);
+  const back = regions.measured(PATIENCE_MS);
+  expect(asked).toEqual([HOME.url, FAR.url, FAR.url]);
+  expect(await settled(back)).toBe(false);
+  await answer(FAR.url, 40);
+  expect(await settled(back)).toBe(true);
+  expect(regions.fastest()).toEqual(FAR);
+
+  await vi.advanceTimersByTimeAsync(HALF_MINUTE_MS);
+  await answer(HOME.url, 300);
+  await answer(FAR.url, null);
+  // Still silent, which is an answer too.
+  const still = regions.measured(PATIENCE_MS);
+  await answer(FAR.url, null);
+  expect(await settled(still)).toBe(true);
+  const slow = regions.measured(PATIENCE_MS);
+  expect(await settled(slow)).toBe(false);
+  await vi.advanceTimersByTimeAsync(PATIENCE_MS);
+  expect(await settled(slow)).toBe(true);
+});

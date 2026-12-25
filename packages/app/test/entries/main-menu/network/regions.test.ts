@@ -125,6 +125,32 @@ describe('the way into the lobby', () => {
     screen.dispose();
   });
 
+  it('takes the nearest region although its last ping was lost', async () => {
+    const america = fakeConnection(NA);
+    const answers = [null, 40];
+    const { screen, urls } = lobby([america], {
+      ping: async (url) => (url === EU ? 120 : (answers.shift() ?? null)),
+    });
+    // The first pings are in, one of them lost.
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    await enter(screen);
+    await reached(america);
+    expect(urls()).toEqual([NA]);
+    screen.dispose();
+  });
+
+  it('tries a region that answers no ping too before it says that none answers', async () => {
+    const [europe, america] = [fakeConnection(EU), fakeConnection(NA)];
+    const { screen, urls, text } = lobby([europe, america], { ping: pings({ [EU]: 300 }) });
+    await enter(screen);
+    await reached(europe);
+    europe.link({ state: 'reconnecting' });
+    await reached(america);
+    expect(urls()).toEqual([EU, NA]);
+    expect(text()).not.toContain(network.entry.noRegion);
+    screen.dispose();
+  });
+
   it('goes on by itself from a region that does not let the player in, and says so after the last one', async () => {
     const [america, europe, again] = [fakeConnection(NA), fakeConnection(EU), fakeConnection(NA)];
     const { screen, urls, text } = lobby([america, europe, again]);
