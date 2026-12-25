@@ -4,13 +4,17 @@ import { runAuthoredMap } from '@open-northland/world/game/world/index';
 import { describe, expect, it } from 'vitest';
 import { hasRealIr, loadContentUnderTest, uniformMap } from '../helpers.js';
 
-const { Building, JobAssignment, Residence, Settler } = components;
+const { Building, JobAssignment, ProductionCounters, productionCountOf, Residence, Settler } = components;
 
 const MAP_CELLS = 40;
 /** Real house types of the viking set and `[jobtype]` slugs - the names a lowered map holds. */
 const HOME = 'home_level_00';
 const SMITHY = 'work_smithy_00';
 const TOWER = 'tower_00';
+/** A workshop whose armorer makes the short bow first and the long one only when told to. */
+const ARMORY = 'work_armory_01';
+const ARMORER = 'armorer';
+const LONG_BOW = 'bow_long';
 const SMITH = 'smith';
 /** The short-bow class, and the soldier and bow a tower posts and a map places to play it. */
 const ARCHER = 'soldier_bow_short';
@@ -122,6 +126,36 @@ describe.runIf(hasRealIr())('authored decoded-map settlers - the attachtohouse t
       expect(sim.world.has(settler, Residence)).toBe(false);
       expect(sim.world.has(settler, JobAssignment)).toBe(false);
     }
+  });
+
+  it('starts a posted armorer on the long bow its `setproducedgood` names, and only on that', async () => {
+    const { merge } = await loadContentUnderTest();
+    const at = { hx: 30, hy: 30 };
+    const entities = {
+      buildings: [house(ARMORY, at)],
+      humans: [
+        {
+          role: ARMORER,
+          tribe: VIKING,
+          player: HUMAN_PLAYER,
+          hx: 10,
+          hy: 10,
+          producedGood: LONG_BOW,
+          attach: [{ ...at, role: 2 }],
+        },
+      ],
+      animals: [],
+    };
+    const sim = runAuthoredMap(7, 1, uniformMap(MAP_CELLS), entities, joinRows(merge), {
+      content: merge.content,
+    });
+    const armorer = [...(sim?.world.query(JobAssignment) ?? [])][0];
+    if (sim === null || armorer === undefined) throw new Error('the armorer was not posted');
+    const counters = sim.world.tryGet(armorer, ProductionCounters);
+    const made = merge.content.buildings
+      .find((b) => b.id === ARMORY)
+      ?.produces.filter((good) => productionCountOf(counters, good) > 0);
+    expect(made).toEqual(merge.content.goods.filter((g) => g.id === LONG_BOW).map((g) => g.typeId));
   });
 
   // 45 of the corpus's attachments post a bow soldier to a tower - the one class whose admission runs

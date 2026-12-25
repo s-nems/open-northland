@@ -121,8 +121,9 @@ export type SpawnCommand =
       readonly home?: { readonly x: number; readonly y: number };
       /** The half-cell anchor of the workplace this settler is posted to as it spawns (a decoded map's
        *  `attachtohouse`). Only its own trade's slot is taken, so a full or unrelated building leaves it
-       *  unposted rather than demoting it to a hauler. */
-      readonly workplace?: { readonly x: number; readonly y: number };
+       *  unposted rather than demoting it to a hauler. `product` (the map's `setproducedgood`) is the good
+       *  a craft worker starts on; one the workplace does not make leaves the fresh hire's default. */
+      readonly workplace?: { readonly x: number; readonly y: number; readonly product?: number };
       /** The half-cell anchor of the vehicle this settler crews as it spawns (a decoded map's
        *  `attachtovehicle`), through the attach gate: the first attached becomes the commander. With
        *  `inside` (a following `moveintovehicle`) it boards at once, off the map. Omit for no seat. */

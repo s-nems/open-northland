@@ -16,8 +16,7 @@ The current message cannot explain which parts of the authored world were lost o
 - Classify the observed unresolved names against source data, decoder and generated content;
   fix proven join defects or aliases in the owning layer. Identify unavailable dependencies and
   source errors explicitly rather than inventing replacement objects.
-- Cover dropped goods, production picks and missing attachment targets. Existing workshop execution
-  work stays in [authored workshop picks](../sim/authored-workshop-product-picks.md).
+- Cover dropped goods, production picks and missing attachment targets.
 
 ## Verify
 

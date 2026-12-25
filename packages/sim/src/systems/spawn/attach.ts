@@ -36,18 +36,26 @@ export function attachAuthoredBuildings(
   }
   if (command.workplace != null) {
     const building = buildingAtAnchor(world, command.workplace.x, command.workplace.y);
-    if (building !== null) postToWorkplace(world, ctx, e, building);
+    if (building !== null) postToWorkplace(world, ctx, e, building, command.workplace.product);
   }
 }
 
-/** Employ `e` at `building` in its own trade - see the `workplace` payload doc for why only that trade. */
-function postToWorkplace(world: World, ctx: SystemContext, e: Entity, building: Entity): void {
+/** Employ `e` at `building` in its own trade - see the `workplace` payload doc for why only that trade.
+ *  Source basis: the decoded maps write `setproducedgood` after `attachtohouse`, so the `product` it names
+ *  replaces the one a fresh hire starts on. */
+function postToWorkplace(
+  world: World,
+  ctx: SystemContext,
+  e: Entity,
+  building: Entity,
+  product: number | undefined,
+): void {
   if (!isTradeAssignable(world, e)) return;
   const settler = world.get(e, Settler);
   if (settler.jobType === null) return; // an idle spawn holds no trade to be posted in
   const jobType = openWorkerJobFromList(openingsQueryOf(world, ctx, e, true), building, [settler.jobType]);
   if (jobType === null) return;
-  bindEmployment(world, ctx, e, building);
+  bindEmployment(world, ctx, e, building, product === undefined ? {} : { preferred: [product] });
 }
 
 /**

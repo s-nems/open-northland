@@ -70,12 +70,13 @@ export type AuthoredPlacement =
       y: number;
       owner?: number;
       /** The authored produced good (`setproducedgood`), resolved to a good typeId. Only a
-       *  flag-harvestable pick reaches a gatherer's flag; the sim drops the rest. */
+       *  flag-harvestable pick reaches a gatherer's flag; a posted worker's is his `workplace.product`. */
       gatherGood?: number;
       /** The authored home (`attachtohouse` naming a `home`-kind building), as its anchor half-cell. */
       home?: { x: number; y: number };
-      /** The authored workplace (`attachtohouse` naming any other building), as its anchor half-cell. */
-      workplace?: { x: number; y: number };
+      /** The authored workplace (`attachtohouse` naming any other building), as its anchor half-cell, with
+       *  the authored produced good as the product he starts on there. */
+      workplace?: { x: number; y: number; product?: number };
       /** The authored seat (`attachtovehicle`, plus `moveintovehicle` as `inside`), as the anchor
        *  half-cell of a placed `setvehicle`; a row naming no placed vehicle is dropped and counted. */
       vehicle?: { x: number; y: number; inside: boolean };
@@ -283,12 +284,13 @@ export function resolveAuthoredPlacements(
     const gatherGood = h.producedGood !== undefined ? joins.good(h.producedGood) : undefined;
     if (h.producedGood !== undefined && gatherGood === undefined) droppedPicks++;
     let home: { x: number; y: number } | undefined;
-    let workplace: { x: number; y: number } | undefined;
+    let workplace: { x: number; y: number; product?: number } | undefined;
     for (const a of h.attach ?? []) {
       const at = { x: a.hx, y: a.hy };
       if (!buildingAnchors.has(anchorKey(a.hx, a.hy))) droppedAttachments++;
       else if (a.role === ATTACH_ROLE.home) home = at;
-      else if (a.role === ATTACH_ROLE.work) workplace = at;
+      else if (a.role === ATTACH_ROLE.work)
+        workplace = gatherGood === undefined ? at : { ...at, product: gatherGood };
     }
     // An unresolvable good only counts: the settler still spawns, without it.
     const equipment = h.equipment === undefined ? undefined : heldGoods(h.equipment, joins.good);

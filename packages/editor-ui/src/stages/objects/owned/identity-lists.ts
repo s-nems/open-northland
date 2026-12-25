@@ -191,7 +191,7 @@ export function weaponList(deps: IdentityListsDeps, holder: IdentityHolder): HTM
 
 /** „Zbiera”: the one good a gatherer of trade `job` is held to, `held`, or whatever his trade gathers;
  *  `pick` takes the author's choice. Shown for a trade the game holds to a good, and for a person whose
- *  map names a good anyway, which says the game passes it over. */
+ *  map names a good anyway, which says the game follows it only at a workplace that makes it. */
 export function gathersList(
   deps: IdentityListsDeps,
   job: string | undefined,
