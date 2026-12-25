@@ -42,6 +42,7 @@ ranked matches. The simulation runs only in a process of its own, for the [re-ru
 | `API_GOOGLE_CLIENT_ID`, `API_GOOGLE_CLIENT_SECRET` | unset | Together offer sign-in with Google; see [setting up](#setting-up-other-ways-in) |
 | `API_DISCORD_CLIENT_ID`, `API_DISCORD_CLIENT_SECRET` | unset | Together offer sign-in with Discord |
 | `API_MAIL_KEY`, `API_MAIL_FROM` | unset | Together offer recovery by e-mail: a Resend key and the sender, an address or `Name <address>` |
+| `API_MAIL_TO_LOG` | `0` | `1` sends no mail and writes each one, address and code included, to the log as an event `mail`; for development and a test server, never together with a key |
 
 Report limits ([bug reports](#bug-reports)), each a positive integer:
 
@@ -468,7 +469,7 @@ belongs to one account, and only who confirms it is told that another has it.
 
 Each is off until all of its settings are there and [accounts are on](#switching-accounts-on); `features` tells
 the game. A server with only half of a pair, or without `API_PUBLIC_URL`, does not start. The start log names
-what is on, never a key.
+what is on, never a key; its `mail` is `resend`, `log` or `null`.
 
 | Service | Where | Register |
 | --- | --- | --- |

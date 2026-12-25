@@ -17,6 +17,7 @@ import { DATABASE_FILE, openDatabase } from './db/database.js';
 import { JsonRoutes } from './http/json-routes.js';
 import { PublicReads } from './http/public-reads.js';
 import { errorMessage, logLine } from './log.js';
+import { LogMailer } from './mail/log-mailer.js';
 import { ResendMailer } from './mail/resend.js';
 import { NEWS_FILE_NAME } from './news/document.js';
 import { NewsFile } from './news/news-file.js';
@@ -40,7 +41,7 @@ try {
   const auth = new Auth({
     ...config.accounts,
     providers: outsideProviders(outside, fetch),
-    mailer: mail === null ? null : new ResendMailer(mail, fetch),
+    mailer: mail === 'log' ? new LogMailer(logLine) : mail && new ResendMailer(mail, fetch),
     database,
     deletedAccounts,
     log: logLine,
@@ -135,7 +136,7 @@ try {
     dbDir: config.accounts.dbDir,
     accounts,
     outsideLogins: Object.keys(outside?.clients ?? {}),
-    mail: mail !== null,
+    mail: mail === null || mail === 'log' ? mail : 'resend',
     recordingsDir: config.ranked.recordingsDir,
     rankedRelays: config.ranked.relays.map(({ id }) => id),
     rankedNotices: config.ranked.notices !== null,

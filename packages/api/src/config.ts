@@ -129,8 +129,9 @@ export interface AccountsConfig {
   readonly trustForwardedFor: boolean;
   /** The other services players may sign in through; null without any, or without accounts. */
   readonly outside: OutsideLoginsConfig | null;
-  /** How codes reach a recovery address; null offers none, as does a server without accounts. */
-  readonly mail: MailConfig | null;
+  /** How mail with codes goes out, `log` into the server's log alone; null sends none, as does a server
+   *  without accounts. */
+  readonly mail: MailConfig | 'log' | null;
 }
 
 export type Environment = Readonly<Record<string, string | undefined>>;
@@ -337,9 +338,11 @@ function outsideLoginsConfig(env: Environment, publicUrl: string | null): Outsid
 /** `address`, or `Name <address>`. */
 const SENDER = /^(?:[^<>"\r\n]+ <([^<>\s]+)>|([^<>\s]+))$/;
 
-function mailConfig(env: Environment): MailConfig | null {
+function mailConfig(env: Environment): MailConfig | 'log' | null {
   const pair = settingPair(env, 'API_MAIL_KEY', 'API_MAIL_FROM');
-  if (pair === null) return null;
+  const toLog = flagSetting(env, 'API_MAIL_TO_LOG');
+  if (toLog && pair !== null) throw new Error('API_MAIL_TO_LOG and API_MAIL_KEY exclude each other');
+  if (pair === null) return toLog ? 'log' : null;
   const [key, from] = pair;
   const sender = SENDER.exec(from);
   if (emailAddress(sender?.[1] ?? sender?.[2] ?? '') === null) {
