@@ -1430,7 +1430,8 @@ export const objects = {
     gathersAny: 'wszystko, co zbiera jego zawód',
     gathersTip:
       'Jeden towar, którego ten człowiek ma szukać przy swojej fladze, zamiast wszystkiego, co zbiera jego zawód. Gra słucha tego u zbieracza bez miejsca pracy.',
-    gathersIgnored: 'Jego zawód nie zbiera tego towaru z mapy, więc gra pominie ten wybór.',
+    gathersIgnored:
+      'Jego zawód nie zbiera tego towaru z mapy. Gra uwzględni ten wybór tylko wtedy, gdy wytwarza go jego miejsce pracy.',
     noPeople: 'Człowiek bez ludu',
     monsterForm: '{people} ({form})',
     noPeopleNote:

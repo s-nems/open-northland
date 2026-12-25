@@ -297,9 +297,9 @@ export function spawnSettler(
  * through its production counters, so an imported wood collector does not start on the gather-everything
  * default. Bad input leaves that default: no pick, a trade with no flag, or a good the trade cannot harvest.
  *
- * Approximation: only a flag-harvestable pick on an unposted settler lands. A settler its map also posts
- * to a workplace has no flag left to narrow by the time this runs, and a workshop product, a farm-bound
- * farmer's crop and a `hunter` → `prey` never had one.
+ * Approximation: only a flag-harvestable pick on an unposted settler lands here. A settler its map also
+ * posts to a workplace has no flag left to narrow by the time this runs, and a farm-bound farmer's crop
+ * and a `hunter` → `prey` never had one. A posted craft worker's product comes with its `workplace`.
  */
 function stampGatherGood(
   world: World,

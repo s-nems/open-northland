@@ -1338,7 +1338,8 @@ export const objects = {
     gathersAny: '本職業採集的一切',
     gathersTip:
       '此人在自己的旗幟旁只尋找這一種貨物，而不是本職業採集的一切。對於沒有工作場所的採集者，遊戲會遵循這項設定。',
-    gathersIgnored: '他的職業不從地圖上採集這種貨物，所以遊戲會略過這項選擇。',
+    gathersIgnored:
+      '他的職業不從地圖上採集這種貨物。只有當他的工作場所生產這種貨物時，遊戲才會採用這項選擇。',
     noPeople: '無民族之人',
     monsterForm: '{people}（{form}）',
     noPeopleNote:

@@ -315,7 +315,16 @@ describe('resolveAuthoredPlacements', () => {
           ],
         },
         // The role decides, whatever the building: the sim refuses a building that cannot take it.
-        { tribe: 'viking', role: 'builder', player: 0, hx: 4, hy: 5, attach: [{ hx: 2, hy: 2, role: 2 }] },
+        // Its produced good goes with the post.
+        {
+          tribe: 'viking',
+          role: 'builder',
+          player: 0,
+          hx: 4,
+          hy: 5,
+          producedGood: 'wheat',
+          attach: [{ hx: 2, hy: 2, role: 2 }],
+        },
         // A stray role attaches nothing.
         { tribe: 'viking', role: 'builder', player: 0, hx: 5, hy: 5, attach: [{ hx: 8, hy: 4, role: 32 }] },
         {
@@ -344,7 +353,16 @@ describe('resolveAuthoredPlacements', () => {
         home: { x: 2, y: 2 },
         workplace: { x: 8, y: 4 },
       },
-      { kind: 'human', jobType: 7, tribe: 1, x: 4, y: 5, owner: 0, workplace: { x: 2, y: 2 } },
+      {
+        kind: 'human',
+        jobType: 7,
+        tribe: 1,
+        x: 4,
+        y: 5,
+        owner: 0,
+        gatherGood: 4,
+        workplace: { x: 2, y: 2, product: 4 },
+      },
       { kind: 'human', jobType: 7, tribe: 1, x: 5, y: 5, owner: 0 },
       { kind: 'human', jobType: 7, tribe: 1, x: 6, y: 5, owner: 0, home: { x: 8, y: 4 } },
     ]);
