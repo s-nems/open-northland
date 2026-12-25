@@ -434,6 +434,11 @@
   gap: calc(var(--u) * 10);
   height: 100%;
 }
+/* None of a few is wider than twice its height. */
+.network-pool__grid.is-few {
+  grid-template-columns: repeat(var(--columns), minmax(0, 200cqh));
+  justify-content: center;
+}
 .network-menu .network-pool__tile {
   position: relative;
   display: flex;
@@ -475,8 +480,9 @@
   font: 700 calc(var(--u) * 13.5) / 1.15 var(--font-body);
   overflow-wrap: anywhere;
 }
-/* Two rows of maps carry their names on the pictures. */
-.is-long .network-pool__name {
+/* Two rows of maps, and a few, carry their names on the pictures. */
+.is-long .network-pool__name,
+.is-few:not(.is-over *) .network-pool__name {
   position: absolute;
   inset: auto 0 0;
   min-height: 0;
@@ -485,7 +491,7 @@
   background: linear-gradient(transparent, #0c1416e6 55%);
 }
 @container pool (max-aspect-ratio: 3.9) {
-  .network-pool__grid:not(.is-long, .is-over *) {
+  .network-pool__grid:not(.is-long, .is-few, .is-over *) {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
   .network-pool__grid:not(.is-over *) .network-pool__name {
@@ -780,6 +786,12 @@
   }
   .network-map__head > .main-menu__seg {
     margin-inline-start: auto;
+  }
+  .network-pool:has(> .is-long) {
+    flex-basis: calc(var(--u) * 400);
+  }
+  .network-pool__grid.is-long {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
   .network-ranked .network-duel {
     grid-template-columns: minmax(0, 1fr) calc(var(--u) * 104) minmax(0, 1fr);

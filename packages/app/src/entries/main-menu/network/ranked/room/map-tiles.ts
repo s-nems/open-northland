@@ -26,6 +26,8 @@ export type Tiles =
 
 /** The most maps beside each other; a larger pool takes a second row. */
 const ROW = 6;
+/** Up to so many keep to one row on every screen. */
+const FEW = 3;
 
 /** The pool of maps, on the same tiles from the room's opening to the start. */
 export function mapTiles(maps: PoolMaps, onClick: (mapId: string) => void) {
@@ -43,6 +45,7 @@ export function mapTiles(maps: PoolMaps, onClick: (mapId: string) => void) {
     laid = key;
     const columns = pool.length > ROW ? Math.ceil(pool.length / 2) : pool.length;
     grid.classList.toggle('is-long', pool.length > ROW);
+    grid.classList.toggle('is-few', pool.length <= FEW);
     grid.style.setProperty('--columns', String(columns));
     const held = [...tiles].find(([, tile]) => tile === document.activeElement)?.[0];
     tiles = new Map(
