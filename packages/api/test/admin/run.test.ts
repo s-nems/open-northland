@@ -34,7 +34,8 @@ describe('operator commands', () => {
     const ranked = new Ranked({ database, settings: { current: async () => SETTINGS }, now });
     const deleted = new DeletedAccounts(join(dir, DELETED_ACCOUNTS_NAME), () => undefined);
     const accounts = new AccountStore(database, now, deleted);
-    desk = { database, ranked, accounts, settingsPath: join(dir, 'ranked.json'), reruns: true };
+    const settingsPath = join(dir, 'ranked.json');
+    desk = { database, ranked, accounts, settingsPath, recordingsDir: '/recordings', reruns: true };
     world.ranked.seasons.start('First');
     ann = world.join('Ann');
     bea = world.join('Bea');
@@ -175,10 +176,21 @@ describe('operator commands', () => {
     const note = 'line\nm  settled\u001b[2J\u202e';
     world.ranked.reports.add({ match: 'm', by: ann, player: bea, reason: 'abuse', note });
     const listed = await run('report', 'list', '--player', 'Bea');
-    expect(listed).toMatch(/m +abuse +Bea \(\w+\) +by Ann +"line\\nm {2}settled\\u001b\[2J\\u\{202e\}"$/);
+    expect(listed).toMatch(/m +abuse +Bea \(\w+\) +by Ann +- +"line\\nm {2}settled\\u001b\[2J\\u\{202e\}"$/);
     expect(await run('report', 'list', '--player', 'Ann')).toBe('');
     expect(await run('match', 'show', 'm')).toContain('abuse');
     expect(await run('player', 'show', 'Bea')).toContain('abuse');
+  });
+
+  it('names the file of the recording wherever a match is judged', async () => {
+    world.play('m', ann, bea, 1);
+    world.ranked.reports.add({ match: 'm', by: ann, player: bea, reason: 'cheating', note: '' });
+    expect(await run('match', 'show', 'm')).toMatch(/^recording +-$/m);
+    world.ranked.matches.attachRecording('m', { sha256: 'hash', bytes: 10 });
+    expect(await run('match', 'show', 'm')).toMatch(
+      /^recording +\/recordings\/m\.jsonl\.gz\n +10 bytes, hash$/m,
+    );
+    expect(await run('report', 'list')).toMatch(/cheating .*by Ann +\/recordings\/m\.jsonl\.gz$/);
   });
 
   it('shows what there is about matches, players, seasons and accounts', async () => {

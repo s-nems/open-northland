@@ -706,9 +706,10 @@ A relay's recording is the evidence of its match, and the operator's alone: no r
 `ON_API_RECORDINGS_DIR` as `<match>.jsonl.gz` just as it came, with every name and chat line, readable by the server's
 user alone. The database holds its hash and size.
 
-- To watch one, copy the file to a computer with the game and take "Import from file" under "Replays" in the main menu.
-  It plays on the version of the game the match was played on, where the game has the map, with the names and the chat of
-  the match. A match given up while it loaded or counted down has `tick` 0 and no game to watch.
+- To watch one, copy the file, which `match show` and `report list` name, to a computer with the game and take "Import
+  from file" under "Replays" in the main menu. It plays on the version of the game the match was played on, where the game
+  has the map, with the names and the chat of the match. A match given up while it loaded or counted down has `tick` 0 and
+  no game to watch.
 - A player's own game records every match as well. That replay stays on the player's computer and is the player's.
 - An upload is hashed while it is written to `.tmp/` and moved into place whole. At most 64 MiB, 4 at a time, and
   none while less than 1 GiB of the disk is free: the relay keeps it and tries again.

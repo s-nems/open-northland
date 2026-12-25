@@ -32,7 +32,8 @@ async function run(argv: readonly string[]): Promise<void> {
     });
     const deletedAccounts = new DeletedAccounts(join(dbDir, DELETED_ACCOUNTS_NAME), tell);
     const accounts = new AccountStore(database, ranked.now, deletedAccounts);
-    const desk = { database, ranked, settingsPath, accounts, reruns: config.ranked.reruns !== null };
+    const { recordingsDir, reruns } = config.ranked;
+    const desk = { database, ranked, settingsPath, recordingsDir, accounts, reruns: reruns !== null };
     print(await runCommand(desk, argv, process.env.API_OPERATOR?.trim() || userInfo().username));
   } finally {
     database.close();

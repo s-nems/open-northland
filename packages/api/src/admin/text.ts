@@ -65,8 +65,11 @@ export function quoted(text: string): string {
 }
 
 /** The note is quoted, as a player wrote it and it must not pass for a row. */
-export function reportRow({ match, at, byName, player, playerName, reason, note }: MatchReport): string[] {
+export function reportRow(
+  { match, at, byName, player, playerName, reason, note }: MatchReport,
+  recording: string | null,
+): string[] {
   const reported = `${playerName ?? '(deleted)'} (${player})`;
   const said = note === '' ? '' : quoted(note);
-  return [timeText(at), match, reason, reported, `by ${byName ?? '(deleted)'}`, said];
+  return [timeText(at), match, reason, reported, `by ${byName ?? '(deleted)'}`, recording ?? '-', said];
 }

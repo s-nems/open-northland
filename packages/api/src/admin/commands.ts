@@ -6,6 +6,7 @@ import type { Database } from '../db/database.js';
 import type { Match, Verdict } from '../ranked/matches.js';
 import { shownRating } from '../ranked/players.js';
 import type { Ranked } from '../ranked/ranked.js';
+import { recordingPath } from '../ranked/recordings/recording-store.js';
 import type { ReportFilter } from '../ranked/reports/match-reports.js';
 import { seasonState } from '../ranked/seasons.js';
 import { parseRankedSettings } from '../ranked/settings.js';
@@ -39,6 +40,8 @@ export interface Desk {
   readonly ranked: Ranked;
   /** Where the server reads `ranked.json`. */
   readonly settingsPath: string;
+  /** Where the server keeps the recordings of matches. */
+  readonly recordingsDir: string;
   /** Whether the server runs matches again. */
   readonly reruns: boolean;
 }
@@ -127,7 +130,7 @@ export const COMMANDS: Readonly<Record<string, Command>> = {
   },
   'match show': {
     usage: '<match>',
-    about: 'everything about one match',
+    about: 'everything about one match, with the file of its recording',
     takes: [1, 1],
     read: (desk, { args: [id = ''] }) => aboutMatch(desk, matchOf(desk, id)),
   },
@@ -194,7 +197,7 @@ export const COMMANDS: Readonly<Record<string, Command>> = {
   },
   'report list': {
     usage: '[--match <match>] [--player <reported player>] [--limit <rows>]',
-    about: 'what players reported about each other, the latest first',
+    about: 'what players reported about each other, the latest first, with the recordings of the matches',
     takes: [0, 0],
     options: ['match', 'player', 'limit'],
     read: (desk, { options }) => {
@@ -203,7 +206,7 @@ export const COMMANDS: Readonly<Record<string, Command>> = {
         match: text(options.match),
         player: player === null ? null : accountOf(desk, player).id,
       };
-      return columns(desk.ranked.reports.list(filter, rowsOf(options)).map(reportRow));
+      return reportRows(desk, filter, rowsOf(options));
     },
   },
   'player show': {
@@ -322,8 +325,10 @@ function deleteListed({ accounts }: Desk, path: string): Change {
   };
 }
 
-function aboutMatch({ database, ranked }: Desk, match: Match): string[] {
+function aboutMatch(desk: Desk, match: Match): string[] {
+  const { database, ranked } = desk;
   const season = ranked.seasons.byId(match.season);
+  const { recording } = match;
   return [
     ...columns([
       ['match', match.id],
@@ -336,10 +341,8 @@ function aboutMatch({ database, ranked }: Desk, match: Match): string[] {
       ['ended', `${timeText(match.endedAt)}${match.tick === null ? '' : `, tick ${match.tick}`}`],
       ['ending', match.ending ?? '-'],
       ['weight', String(match.weight ?? '-')],
-      [
-        'recording',
-        match.recording === null ? '-' : `${match.recording.bytes} bytes, ${match.recording.sha256}`,
-      ],
+      ['recording', recordingPath(desk.recordingsDir, match) ?? '-'],
+      ...(recording === null ? [] : [['', `${recording.bytes} bytes, ${recording.sha256}`]]),
       ['re-run', rerunText(ranked.reruns.of(match.id))],
     ]),
     '',
@@ -353,12 +356,13 @@ function aboutMatch({ database, ranked }: Desk, match: Match): string[] {
         change === null ? '' : `place ${change.placeBefore ?? '-'} > ${change.placeAfter}`,
       ]),
     ),
-    ...reportsAbout(ranked, { match: match.id }),
+    ...reportsAbout(desk, { match: match.id }),
     ...changesAbout(database, match.id),
   ];
 }
 
-function aboutPlayer({ database, ranked }: Desk, { id, name, createdAt }: AccountRow): string[] {
+function aboutPlayer(desk: Desk, { id, name, createdAt }: AccountRow): string[] {
+  const { database, ranked } = desk;
   const { players, matches, seasons } = ranked;
   const season = seasons.current();
   const standing = season === null ? null : players.standing(season.id, id);
@@ -387,14 +391,23 @@ function aboutPlayer({ database, ranked }: Desk, { id, name, createdAt }: Accoun
     ]),
     '',
     ...columns(matches.list({ player: id }, DEFAULT_ROWS).map(matchRow)),
-    ...reportsAbout(ranked, { player: id }),
+    ...reportsAbout(desk, { player: id }),
     ...changesAbout(database, id),
   ];
 }
 
-function reportsAbout(ranked: Ranked, filter: ReportFilter): string[] {
-  const reports = ranked.reports.list(filter, DEFAULT_ROWS);
-  return reports.length === 0 ? [] : ['', ...columns(reports.map(reportRow))];
+/** Each report with the file to watch before judging it. */
+function reportRows(desk: Desk, filter: ReportFilter, rows: number): string[] {
+  return columns(
+    desk.ranked.reports
+      .list(filter, rows)
+      .map((report) => reportRow(report, recordingPath(desk.recordingsDir, matchOf(desk, report.match)))),
+  );
+}
+
+function reportsAbout(desk: Desk, filter: ReportFilter): string[] {
+  const reports = reportRows(desk, filter, DEFAULT_ROWS);
+  return reports.length === 0 ? [] : ['', ...reports];
 }
 
 function changesAbout(database: Database, subject: string): string[] {

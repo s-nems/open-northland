@@ -82,9 +82,8 @@ export class RecordingStore {
     await this.prune();
   }
 
-  /** Where the match's recording lies; null when it has none. */
-  pathOf({ id, recording }: Match): string | null {
-    return recording === null ? null : join(this.options.dir, fileOf(id));
+  pathOf(match: Match): string | null {
+    return recordingPath(this.options.dir, match);
   }
 
   /** The match's recording as stored, null when it has none. The caller closes the handle. */
@@ -201,6 +200,11 @@ function counting(each: (bytes: number) => void = () => undefined): {
     },
   });
   return { counted, recording: () => ({ sha256: hash.digest('hex'), bytes }) };
+}
+
+/** Where the match's recording lies in the directory of them; null when it has none. */
+export function recordingPath(dir: string, { id, recording }: Match): string | null {
+  return recording === null ? null : join(dir, fileOf(id));
 }
 
 /** A match id is URL-safe text from a relay's signed request, so it is a safe name too. */
