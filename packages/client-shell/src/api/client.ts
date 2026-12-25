@@ -46,7 +46,7 @@ export interface ApiCall<Answer, Refusal extends { readonly error: string }>
     ApiRoute<Answer, Refusal> {
   /** A read the server gives to everybody, under a wildcard origin that forbids credentials. */
   readonly open?: true;
-  /** The answer starts a session, so the body says how this page keeps one. */
+  /** The answer starts a session, or the code it asks for will, so the body says how this page keeps one. */
   readonly signsIn?: true;
 }
 

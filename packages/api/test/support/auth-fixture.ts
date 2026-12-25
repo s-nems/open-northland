@@ -1,8 +1,8 @@
-import { NewCodeAnswer } from '@open-northland/data';
 import { AUTH_PREFIX, Auth, type AuthOptions } from '../../src/auth/auth.js';
 import { PasswordHasher } from '../../src/auth/passwords.js';
 import { type Database, MEMORY_DATABASE, openDatabase } from '../../src/db/database.js';
 import { JsonRoutes } from '../../src/http/json-routes.js';
+import type { Mail } from '../../src/mail/mailer.js';
 import { startApiServer } from '../../src/server.js';
 import { DataStore } from '../../src/store.js';
 
@@ -23,11 +23,13 @@ export interface AuthServer {
   readonly url: string;
   readonly database: Database;
   readonly auth: Auth;
+  /** What went out, unless the test brought a mailer of its own. */
+  readonly mails: readonly Mail[];
   /** Moves every clock of the server, back too. */
   pass(ms: number): void;
   call(method: string, path: string, body?: unknown, headers?: Record<string, string>): Promise<Answer>;
-  /** Registers an account over the `token` transport. */
-  register(name: string): Promise<{ id: string; token: string; recoveryCode: string }>;
+  /** An account with a password and an address, signed in over the `token` transport. */
+  register(name: string): Promise<{ id: string; token: string; email: string }>;
   /** Stops the server alone, as a deployment does first. */
   stop(): Promise<void>;
   close(): Promise<void>;
@@ -37,6 +39,7 @@ export async function startAuthServer(options: Partial<AuthOptions> = {}): Promi
   let now = START;
   let steady = 0;
   const { database } = openDatabase(MEMORY_DATABASE);
+  const mails: Mail[] = [];
   const auth = new Auth({
     database,
     enabled: true,
@@ -45,6 +48,11 @@ export async function startAuthServer(options: Partial<AuthOptions> = {}): Promi
     now: () => now,
     steadyNow: () => steady,
     hasher: new PasswordHasher({ cost: CHEAP_COST }),
+    mailer: {
+      send: async (mail) => {
+        mails.push(mail);
+      },
+    },
     ...options,
   });
   const routes = new JsonRoutes({
@@ -82,20 +90,19 @@ export async function startAuthServer(options: Partial<AuthOptions> = {}): Promi
     url,
     database,
     auth,
+    mails,
     pass: (ms) => {
       now += ms;
       steady += Math.max(0, ms);
     },
     call,
     register: async (name) => {
-      const { body } = await call('POST', '/v1/auth/register', {
-        name,
-        password: PASSWORD,
-        terms: 1,
-        transport: 'token',
-      });
-      const { account, token = '', recoveryCode } = NewCodeAnswer.parse(body);
-      return { id: account.id, token, recoveryCode };
+      const passwordHash = await auth.hash(PASSWORD);
+      const account = auth.accounts.create({ name, terms: 1, passwordHash });
+      if (account === null) throw new Error(`${name} is taken`);
+      const email = `${account.id}@mail.example`;
+      auth.emails.confirm(account.id, email);
+      return { id: account.id, token: auth.sessions.start(account.id, 'token'), email };
     },
     stop: () => server.close(),
     close: async () => {
@@ -106,6 +113,11 @@ export async function startAuthServer(options: Partial<AuthOptions> = {}): Promi
 }
 
 export const bearer = (token: string): Record<string, string> => ({ authorization: `Bearer ${token}` });
+
+/** The code a mail brings. */
+export const codeOf = (mail: Mail | undefined): string => /^\d{6}$/m.exec(mail?.text ?? '')?.[0] ?? '';
+/** Another code than the right one. */
+export const wrong = (code: string): string => String((Number(code) + 1) % 1_000_000).padStart(6, '0');
 
 /** The cookie pair a browser would send back after this answer. */
 export const cookieOf = (answer: Answer): Record<string, string> => ({

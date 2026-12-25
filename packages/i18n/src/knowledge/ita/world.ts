@@ -868,7 +868,7 @@ export const WORLD: ArticleGroup = {
         { h: 'Come iniziare' },
         {
           steps: [
-            'Apri la schermata multiplayer e accedi, oppure crea un account. Per le partite normali non serve.',
+            'Apri la schermata multiplayer e accedi, oppure crea un account.',
             'Crea una stanza di tipo «Classificata» o entra in una della lista. Queste stanze sono visibili ai giocatori di tutti i server ufficiali, e anche la chat è in comune: lì potete accordarvi per una partita.',
             'Segna il tuo popolo, uno o più di uno.',
             'Segnala che sei pronto. La partita inizia quando lo sono entrambi i giocatori.',

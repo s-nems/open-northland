@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { type AuthServer, GAME, PASSWORD, startAuthServer } from '../support/auth-fixture.js';
 
 const LOGIN = '/v1/auth/login';
-const CREDENTIALS = { name: 'Snems', password: PASSWORD };
+const CREDENTIALS = { login: 'Snems', password: PASSWORD };
 
 describe('the routes with credentials', () => {
   let server: AuthServer;

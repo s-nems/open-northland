@@ -14,8 +14,6 @@ export interface OverviewActions {
   disconnect(service: OutsideLogin): void;
   setEmail(): void;
   confirmEmail(): void;
-  removeEmail(): void;
-  newCode(): void;
   signOut(): void;
   delete(): void;
 }
@@ -65,13 +63,18 @@ export function accountOverview(
   who.append(names, smallButton(manage.changeName, actions.rename));
 
   const hasPassword = account.logins.includes('password');
-  const password = row(copy.password, hasPassword ? manage.passwordSet : manage.passwordNone, [
-    smallButton(
-      hasPassword ? manage.change : manage.add,
-      actions.changePassword,
-      hasPassword ? manage.changePassword : manage.setPassword,
-    ),
-  ]);
+  // A password needs an address on the account, which a server without mail cannot confirm.
+  const mayHavePassword = account.email !== null || features.email;
+  const setPassword = smallButton(
+    hasPassword ? manage.change : manage.add,
+    actions.changePassword,
+    hasPassword ? manage.changePassword : manage.setPassword,
+  );
+  const password = row(
+    copy.password,
+    hasPassword ? manage.passwordSet : manage.passwordNone,
+    mayHavePassword ? [setPassword] : [],
+  );
   const offered = offeredServices(features);
   const services = (['google', 'discord'] as const).flatMap((service) => {
     const connected = account.logins.includes(service);
@@ -86,15 +89,6 @@ export function accountOverview(
     return [row(SERVICE_NAMES[service], connected ? manage.connected : manage.notConnected, change)];
   });
 
-  const code = row(copy.recoveryCode, manage.codeOnce, [
-    smallButton(manage.newCode, actions.newCode, manage.newCodeTitle),
-  ]);
-  const recovery = section(
-    manage.recovery,
-    [code, ...emailRow(account, features, actions)],
-    features.email ? manage.emailWhy : undefined,
-  );
-
   const devices = node('section', 'account-section');
   devices.append(node('h3', 'account-section__title', manage.devices));
   void showDevices(player, devices);
@@ -107,25 +101,32 @@ export function accountOverview(
   leave.type = 'button';
   leave.addEventListener('click', actions.signOut);
   end.append(leave, erase);
-  return [who, section(manage.waysIn, [password, ...services]), recovery, devices, end];
+  const waysIn = section(
+    manage.waysIn,
+    [...emailRows(account, features, actions), password, ...services],
+    mayHavePassword ? manage.emailWhy : undefined,
+  );
+  return [who, waysIn, devices, end];
 }
 
-function emailRow(
-  { email }: Account,
+/** The confirmed address, and under it one that waits for its code. */
+function emailRows(
+  { email, nextEmail }: Account,
   features: AuthFeatures,
   actions: OverviewActions,
 ): readonly HTMLElement[] {
   if (email === null && !features.email) return [];
   const copy = messages().account;
   const { manage } = copy;
-  const set = (text: string) => smallButton(text, actions.setEmail, manage.addEmail);
-  const remove = smallButton(manage.remove, actions.removeEmail, manage.removeEmail);
-  if (email === null) return [row(copy.email, manage.emailNone, [set(manage.add)])];
-  if (!email.confirmed) {
-    const waiting = formatMessage(manage.emailWaiting, { email: email.masked });
-    return [row(copy.email, waiting, [smallButton(manage.enterCode, actions.confirmEmail), remove])];
+  const set =
+    email === null
+      ? smallButton(manage.add, actions.setEmail, manage.addEmail)
+      : smallButton(manage.change, actions.setEmail, manage.changeEmail);
+  const rows = [row(copy.email, email ?? manage.emailNone, features.email ? [set] : [])];
+  if (nextEmail !== null) {
+    rows.push(row(manage.nextEmail, nextEmail, [smallButton(manage.enterCode, actions.confirmEmail)]));
   }
-  return [row(copy.email, email.masked, [...(features.email ? [set(manage.change)] : []), remove])];
+  return rows;
 }
 
 /** Fills `section` with the places the account is signed in at, which only the server knows. */

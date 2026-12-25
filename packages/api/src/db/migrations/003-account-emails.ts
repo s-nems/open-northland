@@ -1,9 +1,9 @@
 /**
- * The address a forgotten password is reset through, stored only once its owner confirmed it, and the key
- * of a name given up, which stays its former owner's for a while.
+ * The address an account signs in with and gets a new password through, stored only once its owner confirmed
+ * it, and the key of a name given up, which stays its former owner's for a while.
  */
-export const ACCOUNT_RECOVERY = `
-CREATE TABLE recovery_emails (
+export const ACCOUNT_EMAILS = `
+CREATE TABLE account_emails (
   account_id TEXT PRIMARY KEY REFERENCES accounts (id),
   -- In lower case; one address leads to one account.
   address TEXT NOT NULL UNIQUE,

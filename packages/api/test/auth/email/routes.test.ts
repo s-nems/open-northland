@@ -1,14 +1,23 @@
-import { EmailResetAnswer, LANGUAGES, NewCodeAnswer, SignedInAnswer } from '@open-northland/data';
+import { AccountAnswer, EmailResetAnswer, LANGUAGES, SignedInAnswer } from '@open-northland/data';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { Mail } from '../../../src/mail/mailer.js';
-import { type AuthServer, bearer, PASSWORD, startAuthServer } from '../../support/auth-fixture.js';
+import {
+  type AuthServer,
+  bearer,
+  codeOf,
+  PASSWORD,
+  startAuthServer,
+  wrong,
+} from '../../support/auth-fixture.js';
 
 const MINUTE = 60_000;
 const DAY = 86_400_000;
+/** What the account was made with. */
+const FIRST = 'first@mail.example';
 const ADDRESS = 'snems@mail.example';
 const NEW_PASSWORD = 'two oxen, one cart';
 
-describe('the recovery address', () => {
+describe('the address of an account', () => {
   let server: AuthServer;
   let mails: Mail[];
   let sending: () => Promise<void>;
@@ -31,6 +40,7 @@ describe('the recovery address', () => {
     const registered = await server.register('Snems');
     id = registered.id;
     mine = bearer(registered.token);
+    server.auth.emails.confirm(id, FIRST);
   });
   afterEach(() => server.close());
 
@@ -38,8 +48,7 @@ describe('the recovery address', () => {
     server.call('POST', `/v1/auth/${path}`, body, headers);
   const set = (email: string, headers = mine) => post('email', { email, password: PASSWORD }, headers);
   /** The code of the last mail. */
-  const code = (): string => /^\d{6}$/m.exec(mails.at(-1)?.text ?? '')?.[0] ?? '';
-  const wrong = (right: string): string => String((Number(right) + 1) % 1_000_000).padStart(6, '0');
+  const code = (): string => codeOf(mails.at(-1));
   const confirm = (typed: string, headers = mine) => post('email/confirm', { code: typed }, headers);
   const have = async (email: string, headers = mine): Promise<void> => {
     await set(email, headers);
@@ -52,34 +61,44 @@ describe('the recovery address', () => {
   };
   const reset = (asked: string, typed: string, password = NEW_PASSWORD) =>
     post('email/reset/confirm', { reset: asked, code: typed, password, transport: 'token' });
-  const stored = () => server.database.all('SELECT account_id AS id, address FROM recovery_emails');
+  const stored = () => server.database.all('SELECT account_id AS id, address FROM account_emails');
 
-  it('is stored once the code of its mail comes back', async () => {
+  it('changes for the password, once the code sent to the new one comes back', async () => {
     expect((await post('email', { email: ADDRESS }, mine)).body).toEqual({ error: 'wrongPassword' });
     expect((await set('snems@localhost')).body).toEqual({ error: 'emailInvalid' });
     expect(mails).toEqual([]);
 
     const waiting = await set(' Snems@Mail.Example ');
     expect(waiting.body).toMatchObject({
-      account: { email: { masked: 's***@mail.example', confirmed: false } },
+      account: { email: 'f***@mail.example', nextEmail: 's***@mail.example' },
     });
     expect(mails).toMatchObject([{ to: ADDRESS }]);
-    expect(stored()).toEqual([]);
     expect(await confirm(wrong(code()))).toMatchObject({ status: 403, body: { error: 'wrongCode' } });
+    expect(stored()).toEqual([{ id, address: FIRST }]);
     const confirmed = await confirm(code().replace(/^.../, '$& '));
-    expect(confirmed.body).toMatchObject({
-      account: { email: { masked: 's***@mail.example', confirmed: true } },
-    });
+    expect(confirmed.body).toMatchObject({ account: { email: 's***@mail.example', nextEmail: null } });
     expect(stored()).toEqual([{ id, address: ADDRESS }]);
     expect((await confirm(code())).body).toEqual({ error: 'codeEnded' });
+  });
 
-    // The old one counts until another is confirmed, and is not asked for twice.
-    await set('other@mail.example');
-    expect(stored()).toEqual([{ id, address: ADDRESS }]);
-    await confirm(code());
-    expect(stored()).toEqual([{ id, address: 'other@mail.example' }]);
-    await set('other@mail.example');
-    expect(mails).toHaveLength(2);
+  it('stays when its owner types it again, which takes the wish for another back', async () => {
+    await set(ADDRESS);
+    const again = AccountAnswer.parse((await set(FIRST)).body).account;
+    expect(again).toMatchObject({ email: 'f***@mail.example', nextEmail: null });
+    expect(mails).toHaveLength(1);
+    expect((await confirm(code())).body).toEqual({ error: 'codeEnded' });
+  });
+
+  it('comes before a password on an account that has neither', async () => {
+    const outsider = server.auth.accounts.create({ name: 'Outsider', terms: 1, passwordHash: null });
+    const theirs = bearer(server.auth.sessions.start(outsider?.id ?? '', 'token'));
+    const setPassword = () => post('password', { password: NEW_PASSWORD }, theirs);
+    expect(await setPassword()).toMatchObject({ status: 409, body: { error: 'emailNeeded' } });
+    await post('email', { email: ADDRESS }, theirs);
+    expect((await setPassword()).status).toBe(409);
+    await confirm(code(), theirs);
+    expect(AccountAnswer.parse((await setPassword()).body).account.logins).toEqual(['password']);
+    expect((await post('login', { login: ADDRESS, password: NEW_PASSWORD })).status).toBe(200);
   });
 
   it('needs a code that is fresh, the latest and not guessed at', async () => {
@@ -90,15 +109,12 @@ describe('the recovery address', () => {
     await set(ADDRESS);
     for (let n = 0; n < 5; n++) expect((await confirm(wrong(code()))).body).toEqual({ error: 'wrongCode' });
     expect((await confirm(code())).body).toEqual({ error: 'codeEnded' });
-    expect(stored()).toEqual([]);
+    expect(stored()).toEqual([{ id, address: FIRST }]);
   });
 
-  it('sets a new password by a code, which ends every session, other login and the old recovery code', async () => {
-    const recoveryCode = NewCodeAnswer.shape.recoveryCode.parse(
-      ((await post('recovery-code', { password: PASSWORD }, mine)).body as { recoveryCode: string })
-        .recoveryCode,
-    );
+  it('sets a new password by a code, which ends every session, other login and wish for another address', async () => {
     await have(ADDRESS);
+    await set('thief@mail.example');
     server.auth.outsideLogins.add(id, 'google', 'thief');
     const asked = await askReset('SNEMS@mail.example');
     expect(mails.at(-1)?.text).toContain('Snems');
@@ -107,17 +123,17 @@ describe('the recovery address', () => {
     expect((await reset(asked, code(), 'password')).body).toMatchObject({ error: 'passwordInvalid' });
     const answers = await Promise.all([reset(asked, code()), reset(asked, code())]);
     expect(answers.map(({ status }) => status).sort()).toEqual([200, 410]);
-    const recovered = NewCodeAnswer.parse(answers.find(({ status }) => status === 200)?.body);
-    expect(recovered.account).toMatchObject({
+    const back = SignedInAnswer.parse(answers.find(({ status }) => status === 200)?.body);
+    expect(back.account).toMatchObject({
       id,
       name: 'Snems',
       logins: ['password'],
-      email: { confirmed: true },
+      email: 's***@mail.example',
+      nextEmail: null,
     });
     expect((await server.call('GET', '/v1/auth/me', undefined, mine)).status).toBe(401);
-    const old = { name: 'Snems', code: recoveryCode, password: PASSWORD };
-    expect((await post('recover', old)).status).toBe(401);
-    expect((await post('login', { name: 'Snems', password: NEW_PASSWORD })).status).toBe(200);
+    expect((await post('login', { login: 'Snems', password: PASSWORD })).status).toBe(401);
+    expect((await post('login', { login: 'Snems', password: NEW_PASSWORD })).status).toBe(200);
   });
 
   it('answers a reset the same whether or not anybody has the address', async () => {
@@ -181,24 +197,20 @@ describe('the recovery address', () => {
   it('belongs to one account, which only who reads its mail is told', async () => {
     await have(ADDRESS);
     const olaf = bearer((await server.register('Olaf')).token);
-    expect((await set(ADDRESS, olaf)).body).toMatchObject({ account: { email: { confirmed: false } } });
+    expect((await set(ADDRESS, olaf)).body).toMatchObject({ account: { nextEmail: 's***@mail.example' } });
     expect(await confirm(code(), olaf)).toMatchObject({ status: 409, body: { error: 'emailTaken' } });
-    expect(stored()).toEqual([{ id, address: ADDRESS }]);
+    expect(server.auth.accounts.byEmail(ADDRESS)?.id).toBe(id);
   });
 
-  it('goes for the password, and with it every way through it', async () => {
+  it('resets nothing any more once another took its place or the account is gone', async () => {
     await have(ADDRESS);
     const asked = await askReset(ADDRESS);
     const sent = code();
-    expect((await post('email/remove', {}, mine)).body).toEqual({ error: 'wrongPassword' });
-    const removed = await post('email/remove', { password: PASSWORD }, mine);
-    expect(SignedInAnswer.parse(removed.body).account.email).toBeNull();
-    expect(stored()).toEqual([]);
+    await have('other@mail.example');
     expect((await reset(asked, sent)).body).toEqual({ error: 'codeEnded' });
     await askReset(ADDRESS);
-    expect(mails).toHaveLength(2);
+    expect(mails).toHaveLength(3);
 
-    await have('other@mail.example');
     await post('delete', { password: PASSWORD }, mine);
     expect(stored()).toEqual([]);
   });
@@ -209,13 +221,15 @@ describe('the recovery address', () => {
       throw new Error('mail.example answered 500');
     };
     expect(await set('other@mail.example')).toMatchObject({ status: 503, body: { error: 'mailNotSent' } });
+    const me = await server.call('GET', '/v1/auth/me', undefined, mine);
+    expect(AccountAnswer.parse(me.body).account.nextEmail).toBeNull();
     await askReset(ADDRESS);
     expect(logged.filter((line) => line.includes('mail not sent'))).toHaveLength(2);
     expect(logged.join('\n')).not.toMatch(/snems@|other@|\d{6}/);
   });
 
   it('is offered only where mail can be sent', async () => {
-    const mute = await startAuthServer();
+    const mute = await startAuthServer({ mailer: null });
     try {
       const { token } = await mute.register('Snems');
       const calls = [
@@ -231,22 +245,35 @@ describe('the recovery address', () => {
     }
   });
 
-  it('writes in the language the game asks for, in both forms and without a link', async () => {
+  it('writes in the language the game asks for, says what the code is for and holds no link', async () => {
     await have(ADDRESS);
-    const subjects = new Set<string>();
+    const signUp = { name: 'Olaf', password: PASSWORD, terms: 1 };
+    const texts: string[] = [];
     for (const language of [...LANGUAGES, 'tlh']) {
-      server.pass(DAY);
-      await post('email/reset', { email: ADDRESS, language });
-      await server.auth.outbox.idle();
-      const { subject = '', text = '', html = '' } = mails.at(-1) ?? {};
-      subjects.add(subject);
-      for (const form of [text, html]) {
-        expect(form).toContain(code());
-        expect(form).toContain('Snems');
-        expect(form).not.toMatch(/https?:|href|\{\{/);
+      const written = async (path: string, body: object): Promise<Mail> => {
+        server.pass(DAY);
+        await post(path, { ...body, language }, mine);
+        await server.auth.outbox.idle();
+        return mails.at(-1) ?? expect.fail('no mail');
+      };
+      const withCode = [
+        await written('register', { ...signUp, email: 'olaf@mail.example' }),
+        await written('email', { email: 'other@mail.example', password: PASSWORD }),
+        await written('email/reset', { email: ADDRESS }),
+      ];
+      const known = await written('register', { ...signUp, email: ADDRESS });
+      for (const mail of withCode) {
+        expect(codeOf(mail)).toHaveLength(6);
+        expect(mail.html).toContain(codeOf(mail));
       }
+      for (const { text, html } of [...withCode, known]) expect(text + html).not.toMatch(/https?:|href|\{\{/);
+      for (const { text, html } of [known, ...withCode.slice(-1)]) {
+        expect([text, html]).toEqual([expect.stringContaining('Snems'), expect.stringContaining('Snems')]);
+      }
+      texts.push(...[...withCode, known].map(({ text }) => text.split('\n')[0] ?? ''));
     }
-    expect(subjects.size).toBe(LANGUAGES.length);
-    expect(mails.at(-1)?.subject).toBe('Your Open Northland code');
+    // A language this server does not know gets the English ones.
+    expect(new Set(texts).size).toBe(4 * LANGUAGES.length);
+    expect(texts.at(-4)).toBe('Type this code in Open Northland to create your account:');
   });
 });

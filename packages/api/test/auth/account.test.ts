@@ -1,4 +1,4 @@
-import { AccountAnswer, RecoveryCodeAnswer, SessionsAnswer, SignedInAnswer } from '@open-northland/data';
+import { AccountAnswer, SessionsAnswer, SignedInAnswer } from '@open-northland/data';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { type AuthServer, bearer, cookieOf, PASSWORD, startAuthServer } from '../support/auth-fixture.js';
 
@@ -21,7 +21,7 @@ describe('an account of somebody signed in', () => {
   const post = (path: string, body: unknown, headers = mine) =>
     server.call('POST', `/v1/auth/${path}`, body, headers);
   const login = async (password: string): Promise<Record<string, string> | null> => {
-    const answer = await post('login', { name: 'Snems', password, transport: 'token' }, {});
+    const answer = await post('login', { login: 'Snems', password, transport: 'token' }, {});
     return answer.status === 200 ? bearer(SignedInAnswer.parse(answer.body).token ?? '') : null;
   };
   const signedIn = async (headers: Record<string, string> | null): Promise<boolean> =>
@@ -36,7 +36,6 @@ describe('an account of somebody signed in', () => {
       ['DELETE', 'sessions/0123456789abcdef'],
       ['POST', 'name', { name: 'Olaf' }],
       ['POST', 'password', { current: PASSWORD, password: NEW_PASSWORD }],
-      ['POST', 'recovery-code', { password: PASSWORD }],
       ['POST', 'delete', { password: PASSWORD }],
     ] as const;
     for (const [method, path, body] of routes) {
@@ -108,7 +107,7 @@ describe('an account of somebody signed in', () => {
   it('keeps a name given up for its former owner for 30 days', async () => {
     const anna = bearer((await server.register('Anna')).token);
     await post('name', { name: 'Olaf' });
-    const register = { name: 'SNERNS', password: PASSWORD, terms: 1 };
+    const register = { name: 'SNERNS', email: 'new@mail.example', password: PASSWORD, terms: 1 };
     server.pass(30 * DAY - 1);
     for (const answer of [
       await post('register', register, {}),
@@ -136,17 +135,6 @@ describe('an account of somebody signed in', () => {
     expect(await signedIn(ahead)).toBe(false);
   });
 
-  it('shows a new recovery code only for the password, and ends the old one', async () => {
-    const old = (await server.register('Olaf')).recoveryCode;
-    expect((await post('recovery-code', {})).status).toBe(403);
-    const { recoveryCode } = RecoveryCodeAnswer.parse(
-      (await post('recovery-code', { password: PASSWORD })).body,
-    );
-    const recover = (code: string) => post('recover', { name: 'Snems', code, password: NEW_PASSWORD }, {});
-    expect((await recover(old)).status).toBe(401);
-    expect((await recover(recoveryCode)).status).toBe(200);
-  });
-
   it('lists its sessions and ends any of them', async () => {
     server.pass(MINUTE);
     const other = await login(PASSWORD);
@@ -158,7 +146,7 @@ describe('an account of somebody signed in', () => {
     ]);
     const [otherId, ownId] = listed.map((session) => session.id);
     const olaf = SignedInAnswer.parse(
-      (await post('login', { name: 'Olaf', password: PASSWORD, transport: 'token' }, {})).body,
+      (await post('login', { login: 'Olaf', password: PASSWORD, transport: 'token' }, {})).body,
     );
     const end = (session: string | undefined, headers = mine) =>
       server.call('DELETE', `/v1/auth/sessions/${session}`, undefined, headers);
@@ -172,7 +160,7 @@ describe('an account of somebody signed in', () => {
   });
 
   it('keeps a session for 180 days after its last use and renews the cookie with it', async () => {
-    const web = cookieOf(await post('login', { name: 'Snems', password: PASSWORD }, {}));
+    const web = cookieOf(await post('login', { login: 'Snems', password: PASSWORD }, {}));
     server.pass(179 * DAY);
     const me = await server.call('GET', '/v1/auth/me', undefined, web);
     expect(me.headers.get('set-cookie')).toContain(`${web.cookie}; Path=/; Max-Age=15552000`);
@@ -215,19 +203,15 @@ describe('an account of somebody signed in', () => {
       ['role', 'player'],
       ['deleted_at', Date.UTC(2030, 0, 1)],
     ]);
-    for (const table of ['sessions', 'outside_logins', 'name_history']) {
+    for (const table of ['sessions', 'outside_logins', 'name_history', 'account_emails']) {
       expect(server.database.all(`SELECT * FROM ${table}`), table).toEqual([]);
     }
     expect((await server.register('Anna')).id).not.toBe(id);
   });
 
   it('takes a sign-in just made for the password of an account that has none', async () => {
-    const outsider = server.auth.accounts.create({
-      name: 'Outsider',
-      terms: 1,
-      passwordHash: null,
-      recoveryHash: null,
-    });
+    const outsider = server.auth.accounts.create({ name: 'Outsider', terms: 1, passwordHash: null });
+    server.auth.emails.confirm(outsider?.id ?? '', 'outsider@mail.example');
     const token = server.auth.sessions.start(outsider?.id ?? '', 'token');
     server.pass(16 * MINUTE);
     const set = (headers: Record<string, string>) => post('password', { password: NEW_PASSWORD }, headers);

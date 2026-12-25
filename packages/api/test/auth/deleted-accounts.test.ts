@@ -21,7 +21,7 @@ describe('the list of deleted accounts', () => {
     return { database, accounts: new AccountStore(database, Date.now, deleted) };
   };
   const account = (accounts: AccountStore, name: string): string =>
-    accounts.create({ name, terms: 1, passwordHash: null, recoveryHash: null })?.id ?? expect.fail(name);
+    accounts.create({ name, terms: 1, passwordHash: null })?.id ?? expect.fail(name);
   const listed = async () => (await readFile(list, 'utf8')).split('\n').filter((line) => line !== '');
 
   beforeEach(async () => {

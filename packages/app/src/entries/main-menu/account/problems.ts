@@ -9,7 +9,7 @@ import { bcp47Tag, formatMessage, messages } from '@open-northland/i18n';
 import { API_PARAM } from '@open-northland/platform/api-address';
 
 /** What a form asks for, by which its fields and the server's refusals find each other. */
-export type FieldId = 'name' | 'password' | 'current' | 'code' | 'email';
+export type FieldId = 'login' | 'name' | 'password' | 'current' | 'code' | 'email';
 
 export interface Problem {
   /** The field to mend; null for the form as a whole. */
@@ -101,9 +101,9 @@ export function problemOf(error: ApiRefusal<AccountError>, service = ''): Proble
     case 'signInAgain':
       return whole(messages().account.manage.confirmAgain);
     case 'wrongCredentials':
-    case 'wrongRecoveryCode':
     case 'codeEnded':
     case 'mailNotSent':
+    case 'emailNeeded':
     case 'unreachable':
     case 'internal':
     case 'signedOut':

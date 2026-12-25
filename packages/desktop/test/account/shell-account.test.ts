@@ -9,6 +9,7 @@ const ACCOUNT = {
   name: 'Ogar',
   createdAt: '2026-01-01T00:00:00.000Z',
   email: null,
+  nextEmail: null,
   logins: ['google'],
 };
 
@@ -62,7 +63,7 @@ describe('the session of the desktop app', () => {
     const { account, asked, stored } = shell(({ url }) =>
       url.endsWith('/login') ? [200, { account: ACCOUNT, token: 'new-token' }] : [200, { account: ACCOUNT }],
     );
-    const signedIn = await account.request(SERVER, post('/v1/auth/login', { name: 'Ogar', password: 'x' }));
+    const signedIn = await account.request(SERVER, post('/v1/auth/login', { login: 'Ogar', password: 'x' }));
     expect(signedIn).toEqual({ status: 200, body: { account: ACCOUNT } });
     expect(stored()).toEqual({ server: SERVER, token: 'new-token' });
     await account.request('https://near.example.org', get('/v1/auth/me'));
@@ -95,7 +96,7 @@ describe('signing in through the browser', () => {
     shell(({ url, body }) => {
       if (url.endsWith('/begin'))
         return [200, { url: 'https://service.example/sign-in', attempt: 'attempt-1' }];
-      if (url.endsWith('/complete')) return [200, { account: ACCOUNT, recoveryCode: 'CODE', token: 'made' }];
+      if (url.endsWith('/complete')) return [200, { account: ACCOUNT, token: 'made' }];
       return [200, body.code === 'right' ? state : { state: 'pending' }];
     });
   const knock = async (port: unknown, query: string): Promise<string> =>
@@ -127,7 +128,7 @@ describe('signing in through the browser', () => {
     await knock(asked[0]?.body.redirectPort, 'code=right');
     await expect(back).resolves.toEqual({ status: 200, body: { state: 'needsName' } });
     const made = await account.completeOutside('Ogar', 1);
-    expect(made).toEqual({ status: 200, body: { account: ACCOUNT, recoveryCode: 'CODE' } });
+    expect(made).toEqual({ status: 200, body: { account: ACCOUNT } });
     expect(asked.at(-1)?.body).toMatchObject({ attempt: 'attempt-1', name: 'Ogar', terms: 1 });
     expect(stored()?.token).toBe('made');
   });

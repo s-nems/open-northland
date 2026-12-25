@@ -836,7 +836,7 @@ export const WORLD: ArticleGroup = {
         { h: 'How to start' },
         {
           steps: [
-            'Open the multiplayer screen and sign in, or create an account. Regular games need none.',
+            'Open the multiplayer screen and sign in, or create an account.',
             'Create a room and choose the "Ranked" game type, or join a ranked room from the list. Players on all official servers see these rooms and share one chat, so you can arrange a game there.',
             'Mark your nation, one or several.',
             'Get ready. The match starts once both players are.',

@@ -8,11 +8,10 @@ import {
   EmailResetAnswer,
   type EmailResetConfirmRequest,
   type LoginRequest,
-  NewCodeAnswer,
+  MAILED_CODE_MINUTES,
   type OutsideLogin,
-  type RecoverRequest,
-  RecoveryCodeAnswer,
   type RegisterRequest,
+  RegistrationAnswer,
   RequestError,
   type AccountSession as SessionEntry,
   SessionsAnswer,
@@ -32,6 +31,13 @@ export interface RememberedName {
   write(name: string | null): void;
 }
 
+/** What the code mailed last is for: a new account, or a new password for an account that may not exist. */
+export type MailedCode =
+  | { readonly for: 'signUp'; readonly name: string; readonly email: string }
+  | { readonly for: 'reset'; readonly email: string };
+
+const MAILED_CODE_MS = MAILED_CODE_MINUTES * 60_000;
+
 export interface PlayerAccountDeps {
   readonly client: ApiClient;
   readonly remembered: RememberedName;
@@ -50,6 +56,8 @@ export class PlayerAccount {
   private known: Account | null | undefined;
   private asking: Promise<ApiResult<Account | null>> | null = null;
   private offered: AuthFeatures | null = null;
+  /** With what the server knows the code by. */
+  private awaited: { readonly code: MailedCode; readonly key: string; readonly endsAt: number } | null = null;
 
   constructor(private readonly deps: PlayerAccountDeps) {
     this.client = deps.client;
@@ -64,6 +72,11 @@ export class PlayerAccount {
   /** The name to show: the account's, or before the server was asked the one it last had here. */
   get name(): string | null {
     return this.known === undefined ? this.deps.remembered.read() : (this.known?.name ?? null);
+  }
+
+  /** The code this page still waits for, so the window that asks for it may close meanwhile. */
+  get mailedCode(): MailedCode | null {
+    return this.awaited !== null && Date.now() < this.awaited.endsAt ? this.awaited.code : null;
   }
 
   /** Calls `listener` when somebody signs in or out or the account changes; the answer stops it. */
@@ -109,26 +122,46 @@ export class PlayerAccount {
     return { ok: true, value: this.offered };
   }
 
-  register(typed: Typed<RegisterRequest>): Promise<AccountResult<NewCodeAnswer>> {
-    return this.signingIn('/v1/auth/register', typed, NewCodeAnswer);
+  /** Has a code sent to the address; `confirmSignUp` makes the account with it. The code of an earlier call
+   *  stops working. */
+  async register(typed: Typed<RegisterRequest>): Promise<AccountResult<RegistrationAnswer>> {
+    const { name, email } = typed;
+    const asked = await this.client.call({
+      method: 'POST',
+      path: '/v1/auth/register',
+      body: typed,
+      answer: RegistrationAnswer,
+      refusal: AccountError,
+      signsIn: true,
+    });
+    if (asked.ok) this.awaitCode({ for: 'signUp', name, email }, asked.value.registration);
+    return asked;
+  }
+
+  async confirmSignUp(code: string): Promise<AccountResult<SignedInAnswer>> {
+    const registration = this.awaited?.key ?? '';
+    const body = { registration, code };
+    return this.redeemed(this.joined(await this.post('/v1/auth/register/confirm', body, SignedInAnswer)));
   }
 
   signIn(typed: Typed<LoginRequest>): Promise<AccountResult<SignedInAnswer>> {
     return this.signingIn('/v1/auth/login', typed, SignedInAnswer);
   }
 
-  /** With the recovery code, for a new password. */
-  recover(typed: Typed<RecoverRequest>): Promise<AccountResult<NewCodeAnswer>> {
-    return this.signingIn('/v1/auth/recover', typed, NewCodeAnswer);
+  /** Has a code for a new password sent to the address, if an account has it. */
+  async sendReset(
+    typed: Pick<SetEmailRequest, 'email' | 'language'>,
+  ): Promise<AccountResult<EmailResetAnswer>> {
+    const asked = await this.post('/v1/auth/email/reset', typed, EmailResetAnswer);
+    if (asked.ok) this.awaitCode({ for: 'reset', email: typed.email }, asked.value.reset);
+    return asked;
   }
 
-  /** Has a code sent to the address, whether or not an account has it. */
-  sendReset(typed: Pick<SetEmailRequest, 'email' | 'language'>): Promise<AccountResult<EmailResetAnswer>> {
-    return this.post('/v1/auth/email/reset', typed, EmailResetAnswer);
-  }
-
-  confirmReset(typed: Typed<EmailResetConfirmRequest>): Promise<AccountResult<NewCodeAnswer>> {
-    return this.signingIn('/v1/auth/email/reset/confirm', typed, NewCodeAnswer);
+  async confirmReset(
+    typed: Omit<Typed<EmailResetConfirmRequest>, 'reset'>,
+  ): Promise<AccountResult<SignedInAnswer>> {
+    const body = { reset: this.awaited?.key ?? '', ...typed };
+    return this.redeemed(await this.signingIn('/v1/auth/email/reset/confirm', body, SignedInAnswer));
   }
 
   async signOut(): Promise<AccountResult<undefined>> {
@@ -147,11 +180,6 @@ export class PlayerAccount {
     return this.changing('/v1/auth/password', typed);
   }
 
-  /** The code before it stops working. */
-  newRecoveryCode(confirm: ConfirmRequest): Promise<AccountResult<RecoveryCodeAnswer>> {
-    return this.post('/v1/auth/recovery-code', confirm, RecoveryCodeAnswer);
-  }
-
   /** The address counts once `confirmEmail` brings the code sent to it. */
   setEmail(typed: SetEmailRequest): Promise<AccountResult<AccountAnswer>> {
     return this.changing('/v1/auth/email', typed);
@@ -159,10 +187,6 @@ export class PlayerAccount {
 
   confirmEmail(code: string): Promise<AccountResult<AccountAnswer>> {
     return this.changing('/v1/auth/email/confirm', { code });
-  }
-
-  removeEmail(confirm: ConfirmRequest): Promise<AccountResult<AccountAnswer>> {
-    return this.changing('/v1/auth/email/remove', confirm);
   }
 
   removeLogin(provider: OutsideLogin, confirm: ConfirmRequest): Promise<AccountResult<AccountAnswer>> {
@@ -242,7 +266,18 @@ export class PlayerAccount {
     return result;
   }
 
+  /** What a code brought; one that works no more is not waited for. */
+  private redeemed<Answer>(result: AccountResult<Answer>): AccountResult<Answer> {
+    if (!result.ok && result.error.error === 'codeEnded') this.awaited = null;
+    return result;
+  }
+
+  private awaitCode(code: MailedCode, key: string): void {
+    this.awaited = { code, key, endsAt: Date.now() + MAILED_CODE_MS };
+  }
+
   private become(account: Account | null): Account | null {
+    if (account !== null) this.awaited = null;
     this.known = account;
     this.deps.remembered.write(account?.name ?? null);
     for (const listener of [...this.listeners]) listener();

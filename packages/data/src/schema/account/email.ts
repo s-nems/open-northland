@@ -1,5 +1,9 @@
 import { z } from 'zod';
 
+/** A code the server mails, and how long it works. */
+export const MAILED_CODE_DIGITS = 6;
+export const MAILED_CODE_MINUTES = 15;
+
 /** The longest address mail can be sent to. */
 export const MAX_EMAIL_ADDRESS = 254;
 const Address = z.email().max(MAX_EMAIL_ADDRESS);

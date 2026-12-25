@@ -1,12 +1,12 @@
 import { createHmac, randomBytes, randomInt, timingSafeEqual } from 'node:crypto';
+import { MAILED_CODE_DIGITS, MAILED_CODE_MINUTES } from '@open-northland/data';
 import { accountRefused } from '../refusals.js';
 
-const DIGITS = 6;
-export const MAILED_CODE_MINUTES = 15;
 const LIFETIME_MS = MAILED_CODE_MINUTES * 60_000;
 /** Wrong tries at one code: five in a million each time somebody has one sent. */
 const MAX_TRIES = 5;
-/** Codes held at once; past it the oldest go, so a flood cannot fill the memory. */
+/** Codes held at once; past it the oldest go, so a flood cannot fill the memory. None has a subject of more
+ *  than a kilobyte. */
 const MAX_CODES = 10_000;
 const SECRET_BYTES = 32;
 
@@ -38,7 +38,7 @@ export class MailedCodes<Subject> {
       if (endsAt > now && this.sent.size < MAX_CODES) break;
       this.sent.delete(old);
     }
-    const code = String(randomInt(10 ** DIGITS)).padStart(DIGITS, '0');
+    const code = String(randomInt(10 ** MAILED_CODE_DIGITS)).padStart(MAILED_CODE_DIGITS, '0');
     this.sent.set(key, { subject, hash: this.hash(key, code), endsAt: now + LIFETIME_MS, tries: 0 });
     return code;
   }

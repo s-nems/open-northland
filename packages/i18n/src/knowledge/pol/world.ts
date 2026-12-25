@@ -818,7 +818,7 @@ export const WORLD: ArticleGroup = {
         { h: 'Jak zacząć' },
         {
           steps: [
-            'Wejdź do gry wieloosobowej i zaloguj się albo załóż konto. Zwykłe gry działają bez konta.',
+            'Wejdź do gry wieloosobowej i zaloguj się albo załóż konto.',
             'Utwórz pokój i wybierz rodzaj gry "Rankingowa" albo dołącz do takiego pokoju z listy. Te pokoje widać na wszystkich oficjalnych serwerach, a czat jest wspólny, więc możesz się na nim umówić na grę.',
             'Zaznacz nację, jedną albo kilka.',
             'Zgłoś gotowość. Mecz ruszy, gdy zrobią to obaj gracze.',

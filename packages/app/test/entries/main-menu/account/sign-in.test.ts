@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { ForeignServerError } from '@open-northland/client-shell/api/client';
 import type { OutsideDoor } from '@open-northland/client-shell/api/outside';
-import { formatMessage, messages } from '@open-northland/i18n';
+import { currentLocale, formatMessage, messages } from '@open-northland/i18n';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { accountButton, requireAccount } from '../../../../src/entries/main-menu/account/index.js';
 import { CODE, OGAR, ok, playerOver, refuse, screen } from './support.js';
@@ -38,6 +38,14 @@ describe('an action that needs an account', () => {
     await expect(result).resolves.toEqual(OGAR);
     expect(screen.dialog()).toBeNull();
     expect(sent('/v1/auth/login')).toHaveLength(2);
+  });
+
+  it('offers no sign-up and no new password where the server sends no mail', async () => {
+    const features = { accounts: true, google: false, discord: false, email: false, terms: 1 };
+    await action({ '/v1/auth/features': () => ok(features) });
+    expect(screen.text()).toContain(copy.noSignUp);
+    for (const link of [copy.create, copy.forgotten]) expect(() => screen.button(link)).toThrow('no button');
+    screen.escape();
   });
 
   it('is called off when the player closes the window, a step at a time', async () => {
@@ -94,9 +102,13 @@ it("says why nobody can sign in on the server of a link, and leads back to the g
 });
 
 describe('a new account', () => {
-  it('is checked before the server is asked, and shows its code until the player has it', async () => {
+  const ADDRESS = 'ogar@mail.example';
+  const registered = () => ok({ registration: 'registration-1' });
+
+  it('is checked before the server is asked, and made once the mailed code comes back', async () => {
     const { result, sent } = await action({
-      '/v1/auth/register': () => ok({ account: OGAR, recoveryCode: CODE }),
+      '/v1/auth/register': registered,
+      '/v1/auth/register/confirm': ({ code }) => (code === CODE ? signedIn() : refuse('wrongCode')),
     });
     screen.button(copy.create).click();
     const links = [...(screen.dialog()?.querySelectorAll<HTMLAnchorElement>('a[href*="/terms/"]') ?? [])];
@@ -104,48 +116,128 @@ describe('a new account', () => {
       [copy.terms.link, ''],
       [copy.terms.privacyLink, '#privacy'],
     ]);
-    screen.send('Og', 'short');
-    expect(screen.text()).toContain(copy.errors.nameShort);
+    screen.send('Og', 'ogar', 'short');
+    for (const problem of [copy.errors.nameShort, copy.errors.emailInvalid]) {
+      expect(screen.text()).toContain(problem);
+    }
     expect(sent('/v1/auth/register')).toEqual([]);
-    screen.send('Ogar', PASSWORD);
-    await vi.waitFor(() => expect(screen.text()).toContain(CODE));
-    expect(sent('/v1/auth/register')).toMatchObject([{ name: 'Ogar', password: PASSWORD, terms: 1 }]);
-    screen.escape();
-    expect(screen.text()).toContain(CODE);
-    screen.button(copy.code.done).click();
+    screen.send('Ogar', ADDRESS, PASSWORD);
+    await vi.waitFor(() => expect(screen.title()).toBe(copy.code.title));
+    expect(screen.text()).toContain(ADDRESS);
+    const asked = { name: 'Ogar', email: ADDRESS, password: PASSWORD, terms: 1, language: currentLocale() };
+    expect(sent('/v1/auth/register')).toMatchObject([asked]);
+    // A digit left out costs no try.
+    screen.send('12345');
+    expect(sent('/v1/auth/register/confirm')).toEqual([]);
+    screen.send('654321');
+    await vi.waitFor(() => expect(sent('/v1/auth/register/confirm')).toHaveLength(1));
+    screen.send(CODE);
     await expect(result).resolves.toEqual(OGAR);
+    expect(sent('/v1/auth/register/confirm')).toEqual([
+      { registration: 'registration-1', code: '654321' },
+      { registration: 'registration-1', code: CODE },
+    ]);
+  });
+
+  it('lets the player have another code sent, and correct the address without typing the rest', async () => {
+    let count = 0;
+    const { result, sent } = await action({
+      '/v1/auth/register': () => ok({ registration: `registration-${++count}` }),
+      '/v1/auth/register/confirm': signedIn,
+    });
+    screen.button(copy.create).click();
+    screen.send('Ogar', 'ogra@mail.example', PASSWORD);
+    await vi.waitFor(() => screen.button(copy.code.again).click());
+    await vi.waitFor(() => expect(screen.text()).toContain(copy.code.sentAgain));
+    screen.button(copy.code.otherEmail).click();
+    expect(screen.title()).toBe(copy.create);
+    screen.send('Ogar', ADDRESS);
+    await vi.waitFor(() => expect(screen.text()).toContain(ADDRESS));
+    screen.send(CODE);
+    await result;
+    expect(sent('/v1/auth/register')).toMatchObject(
+      ['ogra@mail.example', 'ogra@mail.example', ADDRESS].map((email) => ({ email, password: PASSWORD })),
+    );
+    expect(sent('/v1/auth/register/confirm')).toEqual([{ registration: 'registration-3', code: CODE }]);
+  });
+
+  it('waits for the code of a window closed meanwhile, but forgets the password', async () => {
+    const { account, result, sent } = await action({
+      '/v1/auth/register': registered,
+      '/v1/auth/register/confirm': signedIn,
+    });
+    screen.button(copy.create).click();
+    screen.send('Ogar', ADDRESS, PASSWORD);
+    await vi.waitFor(() => expect(screen.title()).toBe(copy.code.title));
+    screen.button(copy.close).click();
+    await expect(result).resolves.toBeNull();
+
+    const again = requireAccount(document.body, account);
+    await vi.waitFor(() => expect(screen.title()).toBe(copy.code.title));
+    expect(screen.text()).toContain(ADDRESS);
+    screen.button(copy.code.again).click();
+    const values = [...(screen.dialog()?.querySelectorAll('input') ?? [])].map(({ value }) => value);
+    expect(values).toEqual(['Ogar', ADDRESS, '']);
+    screen.escape();
+    screen.escape();
+    await again;
+    const last = requireAccount(document.body, account);
+    await vi.waitFor(() => expect(screen.title()).toBe(copy.code.title));
+    screen.send(CODE);
+    await expect(last).resolves.toEqual(OGAR);
+    expect(sent('/v1/auth/register')).toHaveLength(1);
+    expect(account.mailedCode).toBeNull();
+  });
+
+  it('goes back to the name when somebody took it while the code was on its way', async () => {
+    await action({
+      '/v1/auth/register': registered,
+      '/v1/auth/register/confirm': () => refuse('nameTaken'),
+    });
+    screen.button(copy.create).click();
+    screen.send('Ogar', ADDRESS, PASSWORD);
+    await vi.waitFor(() => expect(screen.title()).toBe(copy.code.title));
+    screen.send(CODE);
+    await vi.waitFor(() => expect(screen.title()).toBe(copy.create));
+    expect(screen.text()).toContain(copy.errors.nameTaken);
+    screen.button(copy.close).click();
   });
 
   it('is sent again under the terms that came into force meanwhile', async () => {
     let terms = 1;
-    const { result, sent } = await action({
-      '/v1/auth/features': () => ok({ accounts: true, google: false, discord: false, email: false, terms }),
-      '/v1/auth/register': (body) =>
-        body.terms === 2 ? ok({ account: OGAR, recoveryCode: CODE }) : refuse('termsRequired'),
+    const { sent } = await action({
+      '/v1/auth/features': () => ok({ accounts: true, google: false, discord: false, email: true, terms }),
+      '/v1/auth/register': (body) => (body.terms === 2 ? registered() : refuse('termsRequired')),
     });
     terms = 2;
     screen.button(copy.create).click();
-    screen.send('Ogar', PASSWORD);
+    screen.send('Ogar', ADDRESS, PASSWORD);
     await vi.waitFor(() => expect(screen.text()).toContain(copy.terms.changed));
     screen.send();
-    await vi.waitFor(() => expect(screen.text()).toContain(CODE));
+    await vi.waitFor(() => expect(screen.title()).toBe(copy.code.title));
     expect(sent('/v1/auth/register')).toMatchObject([{ terms: 1 }, { terms: 2 }]);
-    screen.button(copy.code.done).click();
-    await result;
+    screen.button(copy.close).click();
   });
 });
 
 describe('a forgotten password', () => {
-  it('ends with the new code and word of the other ways in that went with the old one', async () => {
-    const { result } = await action({
-      '/v1/auth/recover': () => ok({ account: OGAR, recoveryCode: CODE }),
+  it('is replaced by the code sent to the address typed as the login', async () => {
+    const { result, sent } = await action({
+      '/v1/auth/login': () => refuse('wrongCredentials'),
+      '/v1/auth/email/reset': () => ok({ reset: 'reset-1' }),
+      '/v1/auth/email/reset/confirm': signedIn,
     });
+    screen.send('ogar@mail.example', 'a guess');
+    await vi.waitFor(() => expect(screen.text()).toContain(copy.errors.wrongCredentials));
     screen.button(copy.forgotten).click();
-    screen.send('Ogar', 'EEEEE-FFFFF-GGGGG-HHHHH', PASSWORD);
-    await vi.waitFor(() => expect(screen.text()).toContain(CODE));
-    expect(screen.text()).toContain(copy.code.loginsAndEmailGone);
-    screen.button(copy.code.done).click();
+    screen.send();
+    await vi.waitFor(() => expect(screen.text()).toContain(copy.lost.others));
+    expect(sent('/v1/auth/email/reset')).toEqual([{ email: 'ogar@mail.example', language: currentLocale() }]);
+    screen.send(CODE, PASSWORD);
     await expect(result).resolves.toEqual(OGAR);
+    expect(sent('/v1/auth/email/reset/confirm')).toMatchObject([
+      { reset: 'reset-1', code: CODE, password: PASSWORD },
+    ]);
   });
 });
 
@@ -154,7 +246,7 @@ describe('another service', () => {
   const features = () => ok({ accounts: true, google: true, discord: false, email: false, terms: 1 });
 
   it('lets a newcomer choose a name', async () => {
-    const complete = vi.fn(async () => ({ ok: true, value: { account: OGAR, recoveryCode: CODE } }) as const);
+    const complete = vi.fn(async () => ({ ok: true, value: { account: OGAR } }) as const);
     const door: OutsideDoor = () => ({
       returned: Promise.resolve({ ok: true, value: { state: 'needsName', suggestedName: 'Olaf' } }),
       complete,
@@ -165,10 +257,10 @@ describe('another service', () => {
     await vi.waitFor(() => expect(screen.title()).toBe(copy.outside.chooseName));
     expect(screen.dialog()?.querySelector('input')?.value).toBe('Olaf');
     screen.send('Ogar');
-    await vi.waitFor(() => expect(screen.text()).toContain(CODE));
-    expect(complete).toHaveBeenCalledWith('Ogar', 1);
-    screen.button(copy.code.done).click();
-    await expect(result).resolves.toEqual(OGAR);
+    await vi.waitFor(() => expect(complete).toHaveBeenCalledWith('Ogar', 1));
+    // The door of this test makes no account the page would know of.
+    await vi.waitFor(() => expect(screen.dialog()).toBeNull());
+    await result;
   });
 
   it('is waited for until the player cancels, and a late return changes nothing', async () => {

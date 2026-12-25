@@ -2,7 +2,6 @@ import {
   type AccountAnswer,
   ChangePasswordRequest,
   ConfirmRequest,
-  type RecoveryCodeAnswer,
   RenameRequest,
   type SessionsAnswer,
 } from '@open-northland/data';
@@ -10,7 +9,6 @@ import { bodyRoute, type JsonRoute, NO_CONTENT, OK, plainRoute } from '../http/j
 import { refused } from '../http/refusal.js';
 import type { Auth } from './auth.js';
 import { accountRefused, refuseBadPassword } from './refusals.js';
-import { newRecoveryCode, recoveryHash } from './secrets.js';
 
 /** What somebody signed in may do with their own account. */
 export function accountRoutes(auth: Auth): readonly JsonRoute[] {
@@ -42,6 +40,7 @@ export function accountRoutes(auth: Auth): readonly JsonRoute[] {
       const session = auth.requireSession(request);
       refuseBadPassword(body.password, session.name);
       const account = await auth.confirmed(session, body.current);
+      if (auth.emails.of(account.id) === null) throw accountRefused({ error: 'emailNeeded' });
       const passwordHash = await auth.hash(body.password);
       const changed = auth.database.transaction(() => {
         // The session may have ended, or another change come first, while the hash was made.
@@ -53,14 +52,6 @@ export function accountRoutes(auth: Auth): readonly JsonRoute[] {
       });
       if (changed === null) throw refused({ error: 'signedOut' });
       const answer: AccountAnswer = { account: auth.view(changed) };
-      return { status: OK, body: answer };
-    }),
-
-    bodyRoute('POST', /^\/v1\/auth\/recovery-code$/, ConfirmRequest, async ({ request, body }) => {
-      const account = await auth.confirmed(auth.requireSession(request), body.password);
-      const recoveryCode = newRecoveryCode();
-      auth.accounts.setRecoveryHash(account.id, recoveryHash(recoveryCode));
-      const answer: RecoveryCodeAnswer = { recoveryCode };
       return { status: OK, body: answer };
     }),
 

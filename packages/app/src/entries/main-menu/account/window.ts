@@ -4,6 +4,8 @@ import { node } from '../dom.js';
 export interface Step {
   readonly title: string;
   readonly body: readonly Node[];
+  /** Puts the two parts of the step's form side by side where the page is wide enough. */
+  readonly columns?: true;
   /** Takes the keyboard as the step opens; without one its first field does, else its first button. */
   readonly focus?: HTMLElement;
   /** Where Esc and the head's buttons lead: out of the window or a step back. Null where the player has to
@@ -75,6 +77,7 @@ export function accountWindow(anchor: HTMLElement, wide: boolean, closed: () => 
     show(step) {
       if (current !== step) current?.dispose?.();
       current = step;
+      dialog.classList.toggle('is-columns', step.columns === true);
       title.textContent = step.title;
       back.hidden = typeof step.leave !== 'function';
       exit.hidden = step.leave === null;

@@ -1,10 +1,9 @@
 import type { IncomingMessage } from 'node:http';
-import type { NewCodeAnswer, SessionTransport } from '@open-northland/data';
+import type { SessionTransport } from '@open-northland/data';
 import { type JsonAnswer, OK } from '../http/json-routes.js';
 import type { AccountRow } from './accounts.js';
 import type { Auth } from './auth.js';
 import { accountRefused } from './refusals.js';
-import { newRecoveryCode, recoveryHash } from './secrets.js';
 
 /** The version of the terms and the privacy note a new account accepts. */
 export const TERMS_VERSION = 1;
@@ -21,25 +20,30 @@ export interface Newcomer {
   readonly name: string;
   readonly passwordHash: string | null;
   readonly transport: SessionTransport;
+  /** The client's, for the limit of new accounts. */
+  readonly address: string;
 }
 
-/** Makes an account, signs its owner in and shows the recovery code. `join` adds what belongs to the
- *  account; when it throws, nothing was made. */
+/** Makes an account and signs its owner in. `join` adds the way in that belongs to it; when it throws,
+ *  nothing was made. */
 export function openAccount(
   auth: Auth,
   request: IncomingMessage,
-  { name, passwordHash, transport }: Newcomer,
-  join: (account: AccountRow) => void = () => undefined,
+  { name, passwordHash, transport, address }: Newcomer,
+  join: (account: AccountRow) => void,
 ): JsonAnswer {
-  const recoveryCode = newRecoveryCode();
-  const signedIn = auth.database.transaction(() => {
-    const code = recoveryHash(recoveryCode);
-    const account = auth.accounts.create({ name, terms: TERMS_VERSION, passwordHash, recoveryHash: code });
-    if (account === null) throw accountRefused({ error: 'nameTaken' });
-    join(account);
-    return auth.signIn(request, account, transport);
-  });
-  auth.log('account created', { account: signedIn.body.account.id });
-  const body: NewCodeAnswer = { ...signedIn.body, recoveryCode };
-  return { status: OK, body, headers: signedIn.headers };
+  const giveBack = auth.limits.newAccount(address);
+  try {
+    const signedIn = auth.database.transaction(() => {
+      const account = auth.accounts.create({ name, terms: TERMS_VERSION, passwordHash });
+      if (account === null) throw accountRefused({ error: 'nameTaken' });
+      join(account);
+      return auth.signIn(request, account, transport);
+    });
+    auth.log('account created', { account: signedIn.body.account.id });
+    return { status: OK, body: signedIn.body, headers: signedIn.headers };
+  } catch (error) {
+    giveBack();
+    throw error;
+  }
 }

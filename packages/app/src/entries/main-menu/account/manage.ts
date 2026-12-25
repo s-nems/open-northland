@@ -16,16 +16,15 @@ import {
   type Field,
   type Form,
   type FormParts,
-  mailedCodeField,
   newNameField,
   newPasswordField,
   ownNameField,
   passwordField,
 } from './form.js';
+import { type MailedCodeParts, showMailedCode } from './mailed-code.js';
 import { SERVICE_NAMES, visitOutside } from './outside.js';
 import { accountOverview } from './overview.js';
 import { type Problem, problemOf } from './problems.js';
-import { recoveryCodeStep } from './recovery-code.js';
 import { sentence } from './sentence.js';
 import { openSignIn, whenReady } from './sign-in.js';
 import { accountWindow, type Step } from './window.js';
@@ -53,9 +52,8 @@ export function openAccount(anchor: HTMLElement, player: PlayerAccount): void {
         connect: (service) => connect(account, service),
         disconnect: (service) => disconnect(account, service),
         setEmail: () => setEmail(account),
-        confirmEmail: () => confirmEmail(account.email?.masked ?? ''),
-        removeEmail: () => removeEmail(account),
-        newCode: () => newCode(account),
+        confirmEmail: () =>
+          confirmEmail({ email: account.nextEmail ?? '', again: null, back: () => setEmail(account) }),
         delete: () => erase(account),
         async signOut() {
           const left = await win.hold(player.signOut());
@@ -87,9 +85,16 @@ export function openAccount(anchor: HTMLElement, player: PlayerAccount): void {
       readonly service?: OutsideLogin;
     }
 
-    /** A step with one form that changes the account. Without a password the server may first want a new
-     *  sign-in through the other service, after which the form is sent again. */
-    const change = ({ title, hint, run, done, service, ...parts }: Change): Form => {
+    /** A step with one form that changes the account; `show` comes back to it. Without a password the server
+     *  may first want a new sign-in through the other service, after which the form is sent again. */
+    const change = ({
+      title,
+      hint,
+      run,
+      done,
+      service,
+      ...parts
+    }: Change): Form & { readonly show: () => void } => {
       const form = accountForm(win, {
         ...parts,
         async send() {
@@ -115,8 +120,9 @@ export function openAccount(anchor: HTMLElement, player: PlayerAccount): void {
         body: [...(hint === undefined ? [] : [node('p', '', hint)]), form.element],
         leave: back,
       };
-      win.show(step);
-      return form;
+      const show = (): void => win.show(step);
+      show();
+      return { ...form, show };
     };
 
     /** Tells a password manager whose password a form asks for or changes. */
@@ -183,6 +189,10 @@ export function openAccount(anchor: HTMLElement, player: PlayerAccount): void {
     };
 
     const changePassword = (account: Account): void => {
+      if (account.email === null) {
+        setEmail(account, manage.passwordEmail, () => changePassword(player.current ?? account));
+        return;
+      }
       const current = confirmation(account);
       const password = newPasswordField();
       change({
@@ -251,75 +261,71 @@ export function openAccount(anchor: HTMLElement, player: PlayerAccount): void {
       });
     };
 
-    const setEmail = (account: Account): void => {
-      const email = emailField(manage.emailWhy);
+    /** Asks for an address and its code; `then` is where the confirmed one leads. */
+    const setEmail = (account: Account, hint = manage.emailWhy, then?: () => void): void => {
+      const email = emailField(hint);
       const current = confirmation(account);
-      change({
-        title: manage.addEmail,
+      const run = () =>
+        player.setEmail({ email: email.input.value, language: currentLocale(), ...typed(current) });
+      const { show } = change({
+        title: account.email === null ? manage.addEmail : manage.changeEmail,
         fields: [email, ...current],
         submit: copy.lost.send,
-        run: () =>
-          player.setEmail({ email: email.input.value, language: currentLocale(), ...typed(current) }),
-        done: () => confirmEmail(email.input.value.trim()),
+        run,
+        done: () =>
+          confirmEmail({
+            email: email.input.value.trim(),
+            async again() {
+              const sent = await run();
+              if (sent.ok) return null;
+              if (sent.error.error !== 'signInAgain') return problemOf(sent.error);
+              show();
+              return null;
+            },
+            back: show,
+            then,
+          }),
       });
     };
 
-    const confirmEmail = (address: string): void => {
-      const code = mailedCodeField();
-      change({
-        title: manage.addEmail,
-        hint: formatMessage(manage.codeSent, { email: address }),
-        fields: [code],
-        submit: copy.save,
-        run: () => player.confirmEmail(code.input.value),
-        done: () => overview(manage.emailAdded),
-      });
-    };
+    interface AwaitedEmail extends Pick<MailedCodeParts, 'email' | 'again' | 'back'> {
+      readonly then?: (() => void) | undefined;
+    }
 
-    const removeEmail = (account: Account): void => {
-      const current = confirmation(account);
-      change({
-        title: manage.removeEmail,
-        fields: current,
-        submit: manage.remove,
-        run: () => player.removeEmail(typed(current)),
-        done: () => overview(manage.emailRemoved),
-      });
-    };
-
-    const newCode = (account: Account): void => {
-      const current = confirmation(account);
-      change({
-        title: manage.newCodeTitle,
-        hint: manage.newCodeHint,
-        fields: current,
-        submit: manage.newCode,
-        async run() {
-          const made = await player.newRecoveryCode(typed(current));
-          if (made.ok) win.show(recoveryCodeStep(made.value.recoveryCode, 'renewed', back));
-          return made;
+    const confirmEmail = ({ then = () => overview(manage.emailAdded), ...awaited }: AwaitedEmail): void => {
+      // Their own address typed again needs no code.
+      if ((player.current?.nextEmail ?? null) === null) {
+        then();
+        return;
+      }
+      showMailedCode(win, {
+        ...awaited,
+        title: copy.code.title,
+        sent: copy.code.sent,
+        submit: copy.code.confirm,
+        async send(code) {
+          const confirmed = await player.confirmEmail(code);
+          if (confirmed.ok) then();
+          else if (confirmed.error.error === 'signedOut') signedOut();
+          else return problemOf(confirmed.error);
+          return null;
         },
-        done: () => undefined,
       });
     };
 
     const erase = (account: Account): void => {
-      const name = ownNameField();
-      name.input.autocomplete = 'off';
       const caption = node('p', 'account-window__confirm');
       const own = node('bdi', 'account-window__own-name', account.name);
       caption.append(...sentence(copy.delete.typeName, { name: own }));
       const current = confirmation(account);
-      const isTheirs = (): boolean => {
-        const checked = checkAccountName(name.input.value);
-        return checked.ok && checked.name === account.name;
-      };
+      const name = ownNameField((typed) => {
+        const checked = checkAccountName(typed);
+        const theirs = checked.ok && checked.name === account.name;
+        return theirs ? null : { at: 'name', text: copy.delete.notYourName };
+      });
       change({
         title: copy.delete.title,
-        fields: [
-          { ...name, check: () => (isTheirs() ? null : { at: 'name', text: copy.delete.notYourName }) },
-          ...current,
-        ],
+        fields: [name, ...current],
         submit: copy.delete.now,
         danger: true,
         run: () => player.delete(typed(current)),

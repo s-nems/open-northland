@@ -1,4 +1,11 @@
-import { checkAccountName, MAX_RAW_ACCOUNT_NAME, PASSWORD_LENGTH } from '@open-northland/data';
+import {
+  checkAccountName,
+  emailAddress,
+  MAILED_CODE_DIGITS,
+  MAX_EMAIL_ADDRESS,
+  MAX_RAW_ACCOUNT_NAME,
+  PASSWORD_LENGTH,
+} from '@open-northland/data';
 import { formatMessage, messages } from '@open-northland/i18n';
 import { node } from '../dom.js';
 import { type FieldId, nameProblem, type Problem, passwordProblem } from './problems.js';
@@ -53,10 +60,17 @@ function field({ id, label, hint = '', autocomplete, check = () => null }: Field
   return { id, element, input, check: checked, mark };
 }
 
-/** The name of the player's own account, whatever its spelling. */
-export function ownNameField(value = ''): Field {
-  const own = field({ id: 'name', label: messages().account.name, autocomplete: 'username' });
-  own.input.value = value;
+/** What a player signs in with: the name of their account or its address. */
+export function loginField(value: string): Field {
+  const login = field({ id: 'login', label: messages().account.login, autocomplete: 'username' });
+  login.input.value = value;
+  login.input.maxLength = MAX_EMAIL_ADDRESS;
+  return login;
+}
+
+/** The name of the player's own account, typed to confirm something. */
+export function ownNameField(check: (typed: string) => Problem | null): Field {
+  const own = field({ id: 'name', label: messages().account.name, autocomplete: 'off', check });
   own.input.maxLength = MAX_RAW_ACCOUNT_NAME;
   return own;
 }
@@ -122,38 +136,55 @@ export function newPasswordField(label = messages().account.newPassword): Field 
   );
 }
 
-export function recoveryCodeField(): Field {
+export function mailedCodeField(): Field {
   const copy = messages().account;
   const code = field({
     id: 'code',
-    label: copy.recoveryCode,
-    hint: copy.lost.codeHint,
-    autocomplete: 'off',
+    label: copy.mailedCode,
+    autocomplete: 'one-time-code',
+    // The server counts the tries, so a digit left out must not cost one.
+    check: (typed) =>
+      typed.replace(/\D/g, '').length === MAILED_CODE_DIGITS
+        ? null
+        : { at: 'code', text: copy.errors.wrongCode },
   });
-  code.input.classList.add('is-code');
-  return code;
-}
-
-export function mailedCodeField(): Field {
-  const code = field({ id: 'code', label: messages().account.mailedCode, autocomplete: 'one-time-code' });
   code.input.inputMode = 'numeric';
   code.input.classList.add('is-code');
   return code;
 }
 
 export function emailField(hint: string, value = ''): Field {
-  const email = field({ id: 'email', label: messages().account.email, hint, autocomplete: 'email' });
+  const copy = messages().account;
+  const email = field({
+    id: 'email',
+    label: copy.email,
+    hint,
+    autocomplete: 'email',
+    check: (typed) => (emailAddress(typed) === null ? { at: 'email', text: copy.errors.emailInvalid } : null),
+  });
   // `type="email"` would bring the browser's own complaints in its own words.
   email.input.inputMode = 'email';
   email.input.value = value;
   return email;
 }
 
+/** A way to another step. */
+export function linkButton(text: string, action: () => void): HTMLButtonElement {
+  const button = node('button', 'account-link', text);
+  button.type = 'button';
+  button.addEventListener('click', () => action());
+  return button;
+}
+
 export interface FormParts {
+  /** Over the fields. */
+  readonly above?: readonly Node[];
   readonly fields: readonly Field[];
   /** Between the fields and the button. */
   readonly notes?: readonly Node[];
   readonly submit: string;
+  /** Under the button. */
+  readonly below?: readonly Node[];
   readonly danger?: true;
   /** Asks the server; what to tell the player, or null when it went through. */
   readonly send: () => Promise<Problem | null>;
@@ -170,7 +201,7 @@ export interface Form {
 /** The fields and the one button of a step. While the server answers, the window holds still. */
 export function accountForm(
   win: AccountWindow,
-  { fields, notes = [], submit, danger, send }: FormParts,
+  { above = [], fields, notes = [], submit, below = [], danger, send }: FormParts,
 ): Form {
   const element = node('form', 'account-form');
   // The browser's bubbles speak its language, not the game's.
@@ -179,7 +210,12 @@ export function accountForm(
   alert.setAttribute('role', 'alert');
   const button = node('button', danger ? 'main-menu__ghost is-danger' : 'main-menu__primary', submit);
   button.type = 'submit';
-  element.append(...fields.map((one) => one.element), ...notes, alert, button);
+  // Two parts, which stand side by side in a step with columns.
+  const asked = node('div', 'account-form__part');
+  asked.append(...above, ...fields.map((one) => one.element));
+  const rest = node('div', 'account-form__part');
+  rest.append(...notes, alert, button, ...below);
+  element.append(asked, rest);
 
   const tell = (problem: Problem | null): void => {
     const at = fields.find(({ id }) => id === problem?.at);

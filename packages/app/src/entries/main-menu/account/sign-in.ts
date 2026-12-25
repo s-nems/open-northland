@@ -6,26 +6,17 @@ import { node } from '../dom.js';
 import {
   accountForm,
   emailField,
-  type Field,
-  mailedCodeField,
+  linkButton,
+  loginField,
   newNameField,
   newPasswordField,
-  ownNameField,
   passwordField,
-  recoveryCodeField,
 } from './form.js';
-import { offeredServices, SERVICE_NAMES, serviceButtons, visitOutside } from './outside.js';
+import { showMailedCode } from './mailed-code.js';
+import { offeredServices, SERVICE_NAMES, visitOutside, waysOutside } from './outside.js';
 import { type Problem, problemOf } from './problems.js';
-import { type CodeCause, recoveryCodeStep } from './recovery-code.js';
 import { newAccountNotes } from './terms.js';
 import { type AccountWindow, accountWindow } from './window.js';
-
-function linkButton(text: string, action: () => void): HTMLButtonElement {
-  const button = node('button', 'account-link', text);
-  button.type = 'button';
-  button.addEventListener('click', action);
-  return button;
-}
 
 /** Waits for what a window needs to know from the server; a failed start can be tried again there. */
 export function whenReady<T>(
@@ -79,78 +70,120 @@ interface Offer {
 }
 
 /**
- * The window that signs a player in: by name and password, through another service, with a new account or by
- * getting a lost one back. Settles with the account, or null when the player closed it without one.
+ * The window that signs a player in: through another service, by name or address and password, with a new
+ * account or by a new password for one. Settles with the account, or null when the player closed it without
+ * one.
  */
 export function openSignIn(anchor: HTMLElement, account: PlayerAccount): Promise<Account | null> {
   return new Promise((resolve) => {
     const copy = messages().account;
     const win = accountWindow(anchor, false, () => resolve(account.current ?? null));
-    /** What the player typed in one step and need not type again in the next. */
-    let typedName = account.name ?? '';
-    const remembered = (name: Field): Field => {
-      name.input.addEventListener('input', () => {
-        typedName = name.input.value;
-      });
-      return name;
-    };
 
     const start = ({ features, door }: Offer): void => {
       const services = door === null ? [] : offeredServices(features);
+      const mailed = account.mailedCode;
+      // The fields stay as the player left them while the window shows other steps.
+      const login = loginField(account.name ?? '');
+      const name = newNameField(mailed?.for === 'signUp' ? mailed.name : '');
+      const email = emailField(copy.emailHint, mailed?.email);
+      const password = newPasswordField(copy.password);
+      const typed = (): { readonly name: string; readonly address: string } => {
+        const text = login.input.value.trim();
+        return text.includes('@') ? { name: '', address: text } : { name: text, address: '' };
+      };
 
       const signIn = (problem: Problem | null = null): void => {
-        const name = remembered(ownNameField(typedName));
-        const password = passwordField('password');
+        const own = passwordField('password');
         const form = accountForm(win, {
-          fields: [name, password],
+          fields: [login, own],
           submit: copy.signIn,
           async send() {
-            const signedIn = await account.signIn({ name: name.input.value, password: password.input.value });
+            const signedIn = await account.signIn({ login: login.input.value, password: own.input.value });
             if (!signedIn.ok) return problemOf(signedIn.error);
             win.close();
             return null;
           },
         });
-        const links = node('div', 'account-window__links');
-        links.append(linkButton(copy.create, signUp), linkButton(copy.forgotten, lostByCode));
+        const more: Node[] = [];
+        if (features.email) {
+          const links = node('div', 'account-window__links');
+          links.append(linkButton(copy.create, signUp), linkButton(copy.forgotten, lost));
+          more.push(links);
+        } else if (services.length === 0) more.push(node('p', 'account-window__muted', copy.noSignUp));
         win.show({
           title: copy.signIn,
           body: [
             node('p', '', copy.why),
-            ...serviceButtons(services, (service) => goOutside(service)),
-            ...(services.length === 0 ? [] : [node('p', 'account-window__or', copy.orPassword)]),
+            ...waysOutside(services, (service) => goOutside(service, signIn)),
             form.element,
-            links,
+            ...more,
           ],
-          focus: typedName === '' ? name.input : password.input,
+          focus: login.input.value === '' ? login.input : own.input,
           leave: 'close',
         });
         if (problem !== null) form.tell(problem);
       };
 
-      const signUp = (): void => {
-        const name = remembered(newNameField(typedName));
-        const password = newPasswordField(copy.password);
+      const signUp = (problem: Problem | null = null): void => {
+        if (name.input.value === '' && typed().name !== account.name) name.input.value = typed().name;
+        if (email.input.value === '') email.input.value = typed().address;
         const form = accountForm(win, {
-          fields: [name, password],
+          above: waysOutside(services, (service) => goOutside(service, signUp)),
+          fields: [name, email, password],
           notes: newAccountNotes(),
           submit: copy.createNow,
+          below: [linkButton(copy.haveAccount, () => signIn())],
           async send() {
-            const typed = { name: name.input.value, password: password.input.value };
-            const made = await account.register({ ...typed, terms });
-            if (!made.ok) return refusedNewAccount(made.error);
-            showCode(made.value.recoveryCode, 'signUp');
-            return null;
+            const refused = await askForAccount();
+            if (refused === null) confirmAccount();
+            return refused;
           },
         });
         win.show({
           title: copy.create,
-          body: [form.element, linkButton(copy.haveAccount, () => signIn())],
+          body: [form.element],
+          columns: true,
+          focus: name.input,
           leave: () => signIn(),
         });
+        if (problem !== null) form.tell(problem);
       };
 
-      const goOutside = (service: OutsideLogin): void => {
+      const askForAccount = async (): Promise<Problem | null> => {
+        const asked = await account.register({
+          name: name.input.value,
+          email: email.input.value,
+          password: password.input.value,
+          terms,
+          language: currentLocale(),
+        });
+        return asked.ok ? null : refusedNewAccount(asked.error);
+      };
+
+      const confirmAccount = (): void =>
+        showMailedCode(win, {
+          title: copy.code.title,
+          sent: copy.code.sent,
+          email: email.input.value.trim(),
+          submit: copy.code.confirm,
+          async send(code) {
+            const made = await account.confirmSignUp(code);
+            if (made.ok) {
+              win.close();
+              return null;
+            }
+            const problem = problemOf(made.error);
+            // Somebody took the name or the address while the code was on its way.
+            if (problem.at !== 'name' && problem.at !== 'email') return problem;
+            signUp(problem);
+            return null;
+          },
+          // The page keeps no password for a window opened anew.
+          again: password.input.value === '' ? null : askForAccount,
+          back: signUp,
+        });
+
+      const goOutside = (service: OutsideLogin, from: (problem: Problem | null) => void): void => {
         if (door === null) return;
         visitOutside({
           win,
@@ -161,24 +194,21 @@ export function openSignIn(anchor: HTMLElement, account: PlayerAccount): Promise
             if (what.state === 'needsName') firstName(outside, what.suggestedName);
             else win.close();
           },
-          failed: (refusal) => signIn(refusal && problemOf(refusal, SERVICE_NAMES[service])),
+          failed: (refusal) => from(refusal && problemOf(refusal, SERVICE_NAMES[service])),
         });
       };
 
-      const firstName = (outside: OutsideSignIn, suggested = typedName): void => {
-        const name = newNameField(suggested);
+      const firstName = (outside: OutsideSignIn, suggested = name.input.value): void => {
+        const chosen = newNameField(suggested);
         const form = accountForm(win, {
-          fields: [name],
+          fields: [chosen],
           notes: newAccountNotes(),
           submit: copy.createNow,
           async send() {
-            const made = await outside.complete(name.input.value, terms);
-            if (made.ok) {
-              showCode(made.value.recoveryCode, 'signUp');
-              return null;
-            }
-            if (made.error.error !== 'attemptEnded') return refusedNewAccount(made.error);
-            signIn(problemOf(made.error));
+            const made = await outside.complete(chosen.input.value, terms);
+            if (made.ok) win.close();
+            else if (made.error.error === 'attemptEnded') signIn(problemOf(made.error));
+            else return refusedNewAccount(made.error);
             return null;
           },
         });
@@ -199,95 +229,54 @@ export function openSignIn(anchor: HTMLElement, account: PlayerAccount): Promise
         return problemOf(error);
       };
 
-      const showCode = (code: string, cause: CodeCause): void =>
-        win.show(recoveryCodeStep(code, cause, win.close));
-
-      const lostTabs = (byMail: boolean): readonly Node[] => {
-        if (!features.email) return [];
-        const tabs = node('div', 'main-menu__seg account-window__tabs');
-        for (const [label, open, on] of [
-          [copy.lost.byCode, lostByCode, !byMail],
-          [copy.lost.byMail, lostByMail, byMail],
-        ] as const) {
-          const tab = node('button', on ? 'main-menu__seg-btn is-active' : 'main-menu__seg-btn', label);
-          tab.type = 'button';
-          tab.setAttribute('aria-pressed', String(on));
-          tab.addEventListener('click', () => open());
-          tabs.append(tab);
-        }
-        return [tabs];
+      const lostEmail = emailField(copy.lost.mailHint, mailed?.email);
+      const askForReset = async (): Promise<Problem | null> => {
+        const sent = await account.sendReset({ email: lostEmail.input.value, language: currentLocale() });
+        return sent.ok ? null : problemOf(sent.error);
       };
-      const lost = (byMail: boolean, form: HTMLElement, focus: HTMLElement): void =>
-        win.show({
-          title: copy.lost.title,
-          body: [...lostTabs(byMail), form, node('p', 'account-window__muted', copy.lost.neither)],
-          focus,
-          leave: () => signIn(),
-        });
-
-      const lostByCode = (): void => {
-        const name = remembered(ownNameField(typedName));
-        const code = recoveryCodeField();
-        const password = newPasswordField();
+      const lost = (): void => {
+        if (lostEmail.input.value === '') lostEmail.input.value = typed().address || email.input.value;
         const form = accountForm(win, {
-          fields: [name, code, password],
-          submit: copy.lost.set,
-          async send() {
-            const typed = {
-              name: name.input.value,
-              code: code.input.value,
-              password: password.input.value,
-            };
-            const back = await account.recover(typed);
-            if (!back.ok) return problemOf(back.error);
-            showCode(back.value.recoveryCode, 'recoveredByCode');
-            return null;
-          },
-        });
-        lost(false, form.element, typedName === '' ? name.input : code.input);
-      };
-
-      let typedEmail = '';
-      const lostByMail = (problem: Problem | null = null): void => {
-        const email = emailField(copy.lost.mailHint, typedEmail);
-        const form = accountForm(win, {
-          fields: [email],
+          fields: [lostEmail],
           submit: copy.lost.send,
           async send() {
-            typedEmail = email.input.value;
-            const sent = await account.sendReset({ email: typedEmail, language: currentLocale() });
-            if (!sent.ok) return problemOf(sent.error);
-            enterMailedCode(sent.value.reset);
-            return null;
-          },
-        });
-        lost(true, form.element, email.input);
-        if (problem !== null) form.tell(problem);
-      };
-
-      const enterMailedCode = (reset: string): void => {
-        const code = mailedCodeField();
-        const password = newPasswordField();
-        const form = accountForm(win, {
-          fields: [code, password],
-          submit: copy.lost.set,
-          async send() {
-            const typed = { reset, code: code.input.value, password: password.input.value };
-            const back = await account.confirmReset(typed);
-            if (back.ok) showCode(back.value.recoveryCode, 'recoveredByMail');
-            else if (back.error.error === 'codeEnded') lostByMail(problemOf(back.error));
-            else return problemOf(back.error);
-            return null;
+            const refused = await askForReset();
+            if (refused === null) setNewPassword();
+            return refused;
           },
         });
         win.show({
           title: copy.lost.title,
-          body: [node('p', '', copy.lost.sent), form.element],
-          leave: () => lostByMail(),
+          body: [form.element],
+          focus: lostEmail.input,
+          leave: () => signIn(),
         });
       };
 
-      signIn();
+      const setNewPassword = (): void => {
+        const next = newPasswordField();
+        showMailedCode(win, {
+          title: copy.lost.title,
+          sent: copy.code.reset,
+          email: lostEmail.input.value.trim(),
+          fields: [next],
+          notes: [node('p', 'account-window__muted', copy.lost.others)],
+          submit: copy.lost.set,
+          async send(code) {
+            const back = await account.confirmReset({ code, password: next.input.value });
+            if (!back.ok) return problemOf(back.error);
+            win.close();
+            return null;
+          },
+          again: askForReset,
+          back: lost,
+        });
+      };
+
+      // A code is on its way since the window was closed.
+      if (mailed?.for === 'signUp') confirmAccount();
+      else if (mailed?.for === 'reset') setNewPassword();
+      else signIn();
     };
 
     whenReady(

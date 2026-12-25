@@ -1,4 +1,4 @@
-import { NewCodeAnswer, OAuthAttemptAnswer, OAuthBegunAnswer, SignedInAnswer } from '@open-northland/data';
+import { OAuthAttemptAnswer, OAuthBegunAnswer, SignedInAnswer } from '@open-northland/data';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import {
   type Answer,
@@ -109,7 +109,7 @@ describe('signing in through another service', () => {
       for (const [body, error] of refused) {
         expect((await first.post('oauth/complete', body)).body).toEqual(error);
       }
-      const { account, recoveryCode } = NewCodeAnswer.parse(
+      const { account } = SignedInAnswer.parse(
         (await first.post('oauth/complete', { attempt, name, terms: 1 })).body,
       );
       expect(account).toMatchObject({ name, logins: [service] });
@@ -119,8 +119,6 @@ describe('signing in through another service', () => {
       const again = await through(later, person, service);
       expect(stateOf(again.answer)).toMatchObject({ state: 'done', account: { id: account.id } });
       expect(await later.name()).toBe(name);
-      const recovered = { name, code: recoveryCode, password: PASSWORD };
-      expect((await first.post('recover', recovered)).status).toBe(200);
     }
   });
 
@@ -216,7 +214,7 @@ describe('signing in through another service', () => {
       const proof = { attempt, verifier: VERIFIER };
       expect(stateOf(await ask(app, { ...proof, code })).state).toBe('needsName');
       const made = await app.post('oauth/complete', { ...proof, name: 'Snems', terms: 1 });
-      const { token = '' } = NewCodeAnswer.parse(made.body);
+      const { token = '' } = SignedInAnswer.parse(made.body);
       expect(back.href).not.toContain(token);
       expect(made.headers.getSetCookie()).toEqual([]);
 
@@ -318,7 +316,7 @@ describe('signing in through another service', () => {
 
   it('offers only the services it is registered with', async () => {
     const plain = await start();
-    const features = { google: false, discord: false, email: false };
+    const features = { google: false, discord: false };
     expect((await plain.call('GET', '/v1/auth/features')).body).toMatchObject(features);
     const refused = { status: 404, body: { error: 'notOffered' } };
     expect(await new Browser(plain).post('oauth/google/begin')).toMatchObject(refused);
@@ -330,7 +328,8 @@ describe('signing in through another service', () => {
   describe('for an account that is signed in', () => {
     const link = { link: true, password: PASSWORD };
     beforeEach(async () => {
-      await browser.post('register', { name: 'Snems', password: PASSWORD, terms: 1 });
+      await server.register('Snems');
+      await browser.post('login', { login: 'Snems', password: PASSWORD });
     });
 
     it('adds the login once its owner gave the password again', async () => {

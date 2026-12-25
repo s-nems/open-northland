@@ -41,7 +41,7 @@ ranked matches. The simulation runs only in a process of its own, for the [re-ru
 | `API_PUBLIC_URL` | unset | The server's address as browsers reach it, like `https://api.example.org`; needed by the next two |
 | `API_GOOGLE_CLIENT_ID`, `API_GOOGLE_CLIENT_SECRET` | unset | Together offer sign-in with Google; see [setting up](#setting-up-other-ways-in) |
 | `API_DISCORD_CLIENT_ID`, `API_DISCORD_CLIENT_SECRET` | unset | Together offer sign-in with Discord |
-| `API_MAIL_KEY`, `API_MAIL_FROM` | unset | Together offer recovery by e-mail: a Resend key and the sender, an address or `Name <address>` |
+| `API_MAIL_KEY`, `API_MAIL_FROM` | unset | Together send the codes for a [sign-up, a new address and a forgotten password](#codes-by-e-mail): a Resend key and the sender, an address or `Name <address>` |
 | `API_MAIL_TO_LOG` | `0` | `1` sends no mail and writes each one, address and code included, to the log as an event `mail`; for development and a test server, never together with a key |
 
 Report limits ([bug reports](#bug-reports)), each a positive integer:
@@ -312,7 +312,7 @@ index from the directory names. The contact field is the only personal data, and
 
 ## Accounts
 
-Playing needs no account; ranked games do. `packages/data` (`schema/account/`) owns the requests, the
+Ranked games need an account. `packages/data` (`schema/account/`) owns the requests, the
 answers, the error codes and the rules a name must meet, so the game can check a form while it is
 filled in.
 
@@ -358,27 +358,25 @@ in is so again when the accounts are back. Until then an account is deleted by [
 | Route | Body | Answer |
 | --- | --- | --- |
 | `GET /v1/auth/features` | | `{ accounts, google, discord, email, terms }`: whether there are accounts, the ways in this server offers and the version of the terms in force |
-| `POST /v1/auth/register` | `{ name, password, terms, transport? }` | `{ account, recoveryCode, token? }` |
-| `POST /v1/auth/login` | `{ name, password, transport? }` | `{ account, token? }` |
-| `POST /v1/auth/recover` | `{ name, code, password, transport? }` | `{ account, recoveryCode, token? }`: sets the new password, ends every session, removes the Google and Discord logins and the recovery address, which a thief may have added, and replaces the code |
+| `POST /v1/auth/register` | `{ name, email, password, terms, language?, transport? }` | `{ registration }`, whether or not anybody has the address; sends a code to it and makes no account yet |
+| `POST /v1/auth/register/confirm` | `{ registration, code }` | `{ account, token? }`: makes the account and signs it in |
+| `POST /v1/auth/login` | `{ login, password, transport? }` | `{ account, token? }`; `login` is the name or the address |
 | `POST /v1/auth/logout` | | 204, signed in or not |
 | `GET /v1/auth/me` | | `{ account }`; renews the cookie |
 | `POST /v1/auth/name` | `{ name }` | `{ account }` |
 | `POST /v1/auth/password` | `{ current?, password }` | `{ account }` |
-| `POST /v1/auth/recovery-code` | `{ password? }` | `{ recoveryCode }`; the old code stops working |
 | `POST /v1/auth/delete` | `{ password? }` | 204 |
 | `GET /v1/auth/sessions` | | `{ sessions }`, the last used first |
 | `DELETE /v1/auth/sessions/<id>` | | 204 |
 | `POST /v1/auth/oauth/<service>/begin` | `{ transport?, redirectPort?, challenge?, link?, password? }` | `{ url, attempt }` |
 | `GET /v1/auth/oauth/<service>/callback` | | A page for the browser, or a redirect to the desktop app |
 | `POST /v1/auth/oauth/attempt` | `{ attempt, verifier?, code? }` | `{ state }`: `pending`, `needsName` with a `suggestedName?`, or `done` with `account` and `token?` |
-| `POST /v1/auth/oauth/complete` | `{ attempt, verifier?, name, terms }` | `{ account, recoveryCode, token? }` |
+| `POST /v1/auth/oauth/complete` | `{ attempt, verifier?, name, terms }` | `{ account, token? }` |
 | `POST /v1/auth/oauth/<service>/remove` | `{ password? }` | `{ account }`; the other sessions end |
-| `POST /v1/auth/email` | `{ email, password?, language? }` | `{ account }`; sends a code to the address |
-| `POST /v1/auth/email/confirm` | `{ code }` | `{ account }` |
-| `POST /v1/auth/email/remove` | `{ password? }` | `{ account }` |
+| `POST /v1/auth/email` | `{ email, password?, language? }` | `{ account }`; sends a code to the new address, which until then is `nextEmail` |
+| `POST /v1/auth/email/confirm` | `{ code }` | `{ account }`; the address takes the place of the one before |
 | `POST /v1/auth/email/reset` | `{ email, language? }` | `{ reset }`, whether or not anybody has the address |
-| `POST /v1/auth/email/reset/confirm` | `{ reset, code, password, transport? }` | As `recover`, but the address stays |
+| `POST /v1/auth/email/reset/confirm` | `{ reset, code, password, transport? }` | `{ account, token? }`: sets the new password, ends every session and removes the Google and Discord logins, which a thief may have added |
 
 `<service>` is `google` or `discord`; `language` is a game language code. `packages/data` describes each
 field.
@@ -388,18 +386,18 @@ A refusal is `{ "error": "<code>" }`, some with more values, and the game words 
 | Status | Codes |
 | --- | --- |
 | 400 | `badRequest`, `nameInvalid` and `passwordInvalid` with a `reason`, `termsRequired`, `emailInvalid` |
-| 401 | `signedOut`, `wrongCredentials`, `wrongRecoveryCode` |
+| 401 | `signedOut`, `wrongCredentials` |
 | 403 | `originNotAllowed`, `wrongPassword`, `signInAgain`, `signInCancelled`, `wrongCode` |
 | 404, 405 | `notFound`, `notOffered`, `methodNotAllowed` |
-| 409 | `nameTaken`, `nameReserved`, `renameTooSoon` with `availableAt`, `loginTaken`, `loginExists`, `lastLogin`, `emailTaken` |
+| 409 | `nameTaken`, `nameReserved`, `renameTooSoon` with `availableAt`, `loginTaken`, `loginExists`, `lastLogin`, `emailTaken`, `emailNeeded` |
 | 410 | `attemptEnded`, `codeEnded` |
 | 413, 415 | `bodyTooLarge`, `bodyNotJson` |
 | 429, 503 | `rateLimited`, `busy`, both with `retryAfterSeconds` and `Retry-After` |
 | 500 | `internal` |
 | 503 | `providerFailed`, `mailNotSent` |
 
-A wrong password, an unknown name and an account without a password get the same answer after the same
-work, and so do a wrong recovery code and an unknown name.
+A wrong password, an unknown name or address and an account without a password get the same answer after the
+same work.
 
 ### Names and passwords
 
@@ -415,16 +413,16 @@ work, and so do a wrong recovery code and an unknown name.
   it was given up, so nobody can take it over at once and pose as its former owner.
 - A password has 8 to 256 characters and is neither one of the commonest nor the name. It is stored as
   scrypt with its cost, two hashes run at a time and 16 wait; past that the server answers `busy`.
-- The recovery code is 100 random bits, shown at sign-up and when asked for again. Only its hash is kept.
-- Changing the password, asking for a new recovery code, adding or removing a login or an address and
-  deleting the account take the password again.
-  An account without a password needs a sign-in of the last 15 minutes instead.
+- Every account with a password has a confirmed address, which can change but not go. One made through Google or
+  Discord needs none until it sets a password; before that the server answers `emailNeeded`.
+- Changing the password or the address, adding or removing a login and deleting the account take the password
+  again. An account without a password needs a sign-in of the last 15 minutes instead.
 
 ### Sign-in through Google and Discord
 
 The server asks Google for `openid` and Discord for `identify`, and keeps the service's id of the person and
-nothing else. Discord's display name is offered as the account name when it is free, and then forgotten. An
-account is never found by an e-mail address: only somebody signed in to it can add a login.
+nothing else. Discord's display name is offered as the account name when it is free, and then forgotten. This
+never finds an account by an e-mail address: only somebody signed in to it can add a login.
 
 1. The game calls `begin` and opens `url`, the service's own page. Nobody but the caller gets `attempt`.
 2. The service sends the browser to `callback`. The server asks the service who that was.
@@ -451,19 +449,27 @@ program already running on the player's machine is not something this can stop.
 `link: true` in `begin` adds the login to the account signed in, in the same steps. The last way in cannot be
 removed; a login of a service the server no longer offers does not count as one.
 
-### Recovery by e-mail
+### Codes by e-mail
 
-An address is optional and serves only to set a new password. It never signs anybody in by itself and is
-stored once the code sent to it came back; until then the account shows it as not confirmed. One address
-belongs to one account, and only who confirms it is told that another has it.
+A code comes back from the address before anything is done with it: an account is made, an address is stored or a
+password replaced. One address belongs to one account, and only who proved that it is theirs is told that
+another has it. It signs in in place of the name.
 
 - A code has 6 digits, lives 15 minutes and takes 5 tries. It is kept in memory, hashed under a key of that
-  run, so a restart ends it: in the database six digits could be guessed back from their hash.
-- `email/reset` answers the same for an unknown address and sends its mail after the answer. `reset` binds the
-  code to who asked, so strangers cannot use up the owner's tries.
-- A reset ends every session, removes the Google and Discord logins and replaces the recovery code, like
-  `recover`. The address stays: who reads its mail has just shown it.
-- Mails are plain text and simple HTML in the game's languages, with the code and no link.
+  run, so a restart ends it: in the database six digits could be guessed back from their hash. At most 10,000 wait
+  for each purpose, then the oldest go.
+- Until `register/confirm` there is no account, and the name is free for everybody. Both the name and the address
+  are looked up again there, so it may answer `nameTaken` or `emailTaken`. To send the code again or to another
+  address the game calls `register` again; an older `registration` keeps its own code until that ends.
+- `register` answers the same for an address with an account. Its owner gets a mail that says so, names the account
+  and tells how to set a new password, and no code. One mail goes out in either case, and the answer waits for it.
+- `email/reset` answers the same for an unknown address and sends its mail after the answer.
+- `registration` and `reset` bind the code to who asked, so strangers cannot use up the owner's tries.
+- A reset keeps the address: who reads its mail has just shown it.
+- Mails are plain text and simple HTML in the game's languages, with what the code is for and no link. They never
+  carry the name a stranger typed.
+- Without `API_MAIL_KEY` or `API_MAIL_TO_LOG`, `features` answers `email: false`: nobody can sign up with a
+  password, reset one or change an address. Signing in goes on, and so do sign-ups through Google and Discord.
 
 ### Setting up other ways in
 
@@ -493,14 +499,14 @@ what is on, never a key; its `mail` is `resend`, `log` or `null`.
 
 In memory, so a restart clears them. A spent limit gives single uses back evenly over its window. Clients
 are keyed as for [bug reports](#bug-reports), an IPv6 /56 at three times the amount. Names are public, so
-guesses at one name cannot lock its owner out: each client keeps a few tries of its own, and recovery does
-not count toward the name.
+guesses at one name cannot lock its owner out: each client keeps a few tries of its own, the address of the
+account counts apart from its name, and a mailed code counts toward neither.
 
 | What | Limit |
 | --- | --- |
 | Everything one client sends but `GET`, counted before the body is read | 200 in 10 minutes |
-| Sign-ins of every kind and recoveries of one client | 30 in 15 minutes |
-| Failed sign-ins to one name, from everywhere | 200 an hour, then 3 an hour per client |
+| Sign-ins of every kind and mailed codes one client brings back | 30 in 15 minutes |
+| Failed sign-ins to one name or address, from everywhere | 200 an hour, then 3 an hour per client |
 | Wrong passwords of somebody signed in | 10 in 15 minutes per account |
 | New accounts of one client | 10 an hour and 30 a day |
 | Questions of one client how a sign-in goes, apart from the first row | 1200 in 10 minutes |
@@ -512,7 +518,7 @@ not count toward the name.
 
 `<ON_API_DB_DIR>/api.sqlite`, with its `-wal` and `-shm` files beside it, holds what a player's account
 needs and nothing about the client: no network address, no user agent. Deleting an account erases its name,
-former names, password, recovery code, e-mail address, logins and sessions, overwrites them in the file
+former names, password, e-mail address, logins and sessions, overwrites them in the file
 before it answers, and frees the name. The bare id stays for the matches that name it. Its name and what it said in
 ranked matches go in three steps, as the game tells before the deletion: from public replays at once, from the
 [stored recordings](#recordings-and-replays) after 30 days, though not before the match is decided, and from backups
@@ -522,8 +528,8 @@ was said under the account's name for its two weeks, but [without the name](NETW
 
 The server keeps the database and the two files beside it readable by its own user alone, whatever the directory allows.
 
-The address of a recovery mail is stored readable, because a key to encrypt it would lie on the same server
-and protect only copies of the file. Encrypt those copies whole: they hold password hashes too.
+The e-mail address is stored readable, because a key to encrypt it would lie on the same server and protect only
+copies of the file. Encrypt those copies whole: they hold password hashes too.
 
 The server migrates the database at start, in one transaction. It refuses to start on a database a newer
 build migrated, so going back to an older image needs the database from before the upgrade. Copy a running

@@ -15,7 +15,6 @@ export interface AccountRow {
   readonly nameKey: string;
   readonly renamedAt: number | null;
   readonly passwordHash: string | null;
-  readonly recoveryHash: Uint8Array | null;
   readonly createdAt: number;
 }
 
@@ -23,7 +22,6 @@ export interface NewAccount {
   readonly name: string;
   readonly terms: number;
   readonly passwordHash: string | null;
-  readonly recoveryHash: Uint8Array | null;
 }
 
 export type RenameOutcome =
@@ -33,7 +31,7 @@ export type RenameOutcome =
   | { readonly done: false; readonly reason: 'tooSoon'; readonly availableAt: number };
 
 const COLUMNS = `id, name, name_key AS nameKey, renamed_at AS renamedAt, password_hash AS passwordHash,
-  recovery_hash AS recoveryHash, created_at AS createdAt`;
+  created_at AS createdAt`;
 
 /** The accounts in the database. Methods that write after a slow step, such as a password hash, repeat
  *  what they relied on in their own statement, so a change made meanwhile wins. */
@@ -55,6 +53,13 @@ export class AccountStore {
   byName(name: string): AccountRow | null {
     const sql = `SELECT ${COLUMNS} FROM accounts WHERE name_key = ?`;
     return this.database.get<AccountRow>(sql, accountNameKey(name)) ?? null;
+  }
+
+  /** The account that confirmed the address, as `emailAddress` writes it. */
+  byEmail(address: string): AccountRow | null {
+    const sql = `SELECT ${COLUMNS} FROM accounts
+      WHERE id = (SELECT account_id FROM account_emails WHERE address = ?)`;
+    return this.database.get<AccountRow>(sql, address) ?? null;
   }
 
   /** Whether the id is of an account that was deleted. */
@@ -83,18 +88,17 @@ export class AccountStore {
   }
 
   /** The new account, or null when its name is taken. */
-  create({ name, terms, passwordHash, recoveryHash }: NewAccount): AccountRow | null {
+  create({ name, terms, passwordHash }: NewAccount): AccountRow | null {
     return this.database.transaction(() => {
       if (!this.isFree(name)) return null;
       const id = newId();
       this.database.run(
-        `INSERT INTO accounts (id, name, name_key, password_hash, recovery_hash, terms, created_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?)`,
+        `INSERT INTO accounts (id, name, name_key, password_hash, terms, created_at)
+         VALUES (?, ?, ?, ?, ?, ?)`,
         id,
         name,
         accountNameKey(name),
         passwordHash,
-        recoveryHash,
         terms,
         this.now(),
       );
@@ -136,22 +140,10 @@ export class AccountStore {
     return this.database.run(sql, passwordHash, account.id, account.passwordHash) > 0;
   }
 
-  /** Sets a new password and recovery code in exchange for the old code, which works once. */
-  recover(account: AccountRow, passwordHash: string, recoveryHash: Uint8Array): boolean {
-    const sql = 'UPDATE accounts SET password_hash = ?, recovery_hash = ? WHERE id = ? AND recovery_hash = ?';
-    return this.database.run(sql, passwordHash, recoveryHash, account.id, account.recoveryHash) > 0;
-  }
-
-  /** Sets both for an account that proved itself another way. */
-  resetAccess(id: string, passwordHash: string, recoveryHash: Uint8Array): boolean {
-    const sql =
-      'UPDATE accounts SET password_hash = ?, recovery_hash = ? WHERE id = ? AND deleted_at IS NULL';
-    return this.database.run(sql, passwordHash, recoveryHash, id) > 0;
-  }
-
-  setRecoveryHash(id: string, recoveryHash: Uint8Array): void {
-    const sql = 'UPDATE accounts SET recovery_hash = ? WHERE id = ? AND deleted_at IS NULL';
-    this.database.run(sql, recoveryHash, id);
+  /** Sets the password of an account whose owner proved who they are without the old one. */
+  resetPassword(id: string, passwordHash: string): boolean {
+    const sql = 'UPDATE accounts SET password_hash = ? WHERE id = ? AND deleted_at IS NULL';
+    return this.database.run(sql, passwordHash, id) > 0;
   }
 
   /** Erases everything about the person, in the file too; the bare id stays for the matches that name it.
@@ -160,11 +152,11 @@ export class AccountStore {
     return this.database.transaction(() => {
       this.database.run('DELETE FROM sessions WHERE account_id = ?', id);
       this.database.run('DELETE FROM outside_logins WHERE account_id = ?', id);
-      this.database.run('DELETE FROM recovery_emails WHERE account_id = ?', id);
+      this.database.run('DELETE FROM account_emails WHERE account_id = ?', id);
       this.database.run('DELETE FROM name_history WHERE account_id = ?', id);
       const erased = this.database.run(
         `UPDATE accounts SET name = NULL, name_key = NULL, renamed_at = NULL, role = 'player',
-           password_hash = NULL, recovery_hash = NULL, terms = NULL, created_at = NULL, deleted_at = ?
+           password_hash = NULL, terms = NULL, created_at = NULL, deleted_at = ?
          WHERE id = ? AND deleted_at IS NULL`,
         this.now(),
         id,

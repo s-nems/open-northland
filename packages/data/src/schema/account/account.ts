@@ -25,9 +25,10 @@ export const Account = z.object({
   id: z.string().regex(ACCOUNT_ID),
   name: z.string(),
   createdAt: z.iso.datetime(),
-  /** The recovery address with most of it hidden, or the one still waiting for its code; null without
-   *  either. */
-  email: z.object({ masked: z.string(), confirmed: z.boolean() }).nullable(),
+  /** The confirmed address with most of it hidden. Only an account without a password may have none. */
+  email: z.string().nullable(),
+  /** The address that takes its place once its code comes back, hidden alike. */
+  nextEmail: z.string().nullable(),
   /** A login this build does not know is left out, so a newer server does not lock an older game out. */
   logins: z.array(z.string()).transform((names) => names.filter(isAccountLogin)),
 });
@@ -47,7 +48,7 @@ export const AuthFeatures = z.object({
   accounts: z.boolean(),
   google: z.boolean(),
   discord: z.boolean(),
-  /** Whether an account can have a recovery address. */
+  /** Whether the server sends mail. Without it nobody can sign up with a password or set a new one. */
   email: z.boolean(),
   /** The version of the terms a new account accepts, sent back when registering. */
   terms: z.number().int().positive(),
@@ -57,19 +58,16 @@ export type AuthFeatures = z.infer<typeof AuthFeatures>;
 export const AccountAnswer = z.object({ account: Account });
 export type AccountAnswer = z.infer<typeof AccountAnswer>;
 
-/** Also the answer to a login; `token` is there only for the `token` transport. */
+/** The answer to whatever signs in; `token` is there only for the `token` transport. */
 export const SignedInAnswer = AccountAnswer.extend({ token: z.string().optional() });
 export type SignedInAnswer = z.infer<typeof SignedInAnswer>;
 
-export const RecoveryCodeAnswer = z.object({
-  /** Shown to the player once: the server keeps only its hash. */
-  recoveryCode: z.string(),
+/** No account exists yet. The same whether or not the address belongs to one. */
+export const RegistrationAnswer = z.object({
+  /** Sent back with the code of the mail. */
+  registration: z.string(),
 });
-export type RecoveryCodeAnswer = z.infer<typeof RecoveryCodeAnswer>;
-
-/** The answer to a registration or a recovery. */
-export const NewCodeAnswer = SignedInAnswer.extend(RecoveryCodeAnswer.shape);
-export type NewCodeAnswer = z.infer<typeof NewCodeAnswer>;
+export type RegistrationAnswer = z.infer<typeof RegistrationAnswer>;
 
 /** A page the player types a password on: over TLS, or on their own machine in development. Nothing else is
  *  opened, whatever a server answers. */

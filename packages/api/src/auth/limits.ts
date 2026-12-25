@@ -1,17 +1,16 @@
 import { ClientLimits, type GiveBack } from '../http/client-limits.js';
 import type { Budget } from '../http/rate-limiter.js';
-import { accountNameKey } from './name-key.js';
 
 const MINUTE_MS = 60_000;
 const HOUR_MS = 60 * MINUTE_MS;
 const DAY_MS = 24 * HOUR_MS;
 
-/** Sign-ins and recoveries of one client; each may cost a password hash. */
+/** Sign-ins and codes brought back by one client; each may cost a password hash. */
 const SIGN_INS: Budget = { name: 'sign-ins', amount: 30, windowMs: 15 * MINUTE_MS };
-/** Wrong passwords for one name from everywhere. */
+/** Wrong passwords for one name or address from everywhere. */
 const GUESSES: Budget = { name: 'guesses', amount: 200, windowMs: HOUR_MS };
-/** Tries at one name each client still has once strangers spent the budget above: names are public, and
- *  nobody may lock an owner out by guessing. */
+/** Tries at one name or address each client still has once strangers spent the budget above: names are
+ *  public, and nobody may lock an owner out by guessing. */
 const OWN_TRIES: Budget = { name: 'own-tries', amount: 3, windowMs: HOUR_MS };
 /** Wrong passwords of somebody signed in. */
 const CONFIRMATIONS: Budget = { name: 'confirmations', amount: 10, windowMs: 15 * MINUTE_MS };
@@ -47,20 +46,20 @@ export class AuthLimits {
     this.limits = new ClientLimits(now);
   }
 
-  /** `name` is null when no account can have it. Counted before the name is looked up, so a refusal does
-   *  not tell whether an account exists. */
-  signIn(address: string, name: string | null): GiveBack {
+  /** `login` is the key of the name or the address signed in with, null when no account can have it. Counted
+   *  before it is looked up, so a refusal does not tell whether an account exists; the two of one account
+   *  count apart for the same reason. */
+  signIn(address: string, login: string | null): GiveBack {
     this.limits.spend(this.limits.perClient(SIGN_INS, address));
-    if (name === null) return () => undefined;
-    const key = accountNameKey(name);
+    if (login === null) return () => undefined;
     return (
-      this.limits.trySpend([{ budget: GUESSES, key }]) ??
-      this.limits.spend(this.limits.perClient(OWN_TRIES, address, `:${key}`))
+      this.limits.trySpend([{ budget: GUESSES, key: login }]) ??
+      this.limits.spend(this.limits.perClient(OWN_TRIES, address, `:${login}`))
     );
   }
 
-  /** A way in with nothing to guess, such as a recovery code, is limited by client alone: it must stay open
-   *  to the owner of a name strangers guess at. */
+  /** A way in without a password to guess, such as a mailed code, is limited by client alone: it must stay
+   *  open to the owner of a name strangers guess at. */
   otherSignIn(address: string): void {
     this.limits.spend(this.limits.perClient(SIGN_INS, address));
   }

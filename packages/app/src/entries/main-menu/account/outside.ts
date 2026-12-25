@@ -9,6 +9,15 @@ import type { AccountWindow } from './window.js';
 /** What the services call themselves, in every language. */
 export const SERVICE_NAMES: Readonly<Record<OutsideLogin, string>> = { google: 'Google', discord: 'Discord' };
 
+/** The game's own small drawings, by which a player knows a service again: a ring open to a bar in the four
+ *  colours of Google, the face of a gamepad for Discord. */
+const SERVICE_MARKS: Readonly<Record<OutsideLogin, string>> = {
+  google:
+    '<svg aria-hidden="true" class="account-service__mark" viewBox="0 0 24 24"><path stroke="#e8604f" d="M5.2 8.1A7.9 7.9 0 0 1 17.6 6.4"/><path stroke="#eebb45" d="M5.2 15.9A7.9 7.9 0 0 1 5.2 8.1"/><path stroke="#5db36c" d="M17.1 18A7.9 7.9 0 0 1 5.2 15.9"/><path stroke="#6c9ded" d="M12.6 12h7.3A7.9 7.9 0 0 1 17.1 18"/></svg>',
+  discord:
+    '<svg aria-hidden="true" class="account-service__mark" viewBox="0 0 24 24"><path stroke="#8f9af5" d="M8.7 5.5c-1.5.2-2.8.7-4 1.3C3 9.9 2.3 13.1 2.6 16.5c1.5 1.2 3.2 2 5 2.3l1.1-2.2c2.2.6 4.4.6 6.6 0l1.1 2.2c1.8-.3 3.5-1.1 5-2.3.3-3.4-.4-6.6-2.1-9.7-1.2-.6-2.5-1.1-4-1.3l-.7 1.4c-1.7-.3-3.5-.3-5.2 0ZM9 11.7v1.2M15 11.7v1.2"/></svg>',
+};
+
 /** The services a player can sign in through here. */
 export function offeredServices(features: AuthFeatures): readonly OutsideLogin[] {
   return (['google', 'discord'] as const).filter((service) => features[service]);
@@ -67,16 +76,23 @@ export function visitOutside({ win, account, door, service, linking, returned, f
   });
 }
 
-/** The buttons of the services, or none. */
-export function serviceButtons(
+/** The buttons of the services over the form for a password, with the word between them; none without a
+ *  service. */
+export function waysOutside(
   services: readonly OutsideLogin[],
   go: (service: OutsideLogin) => void,
-): readonly HTMLButtonElement[] {
-  return services.map((service) => {
-    const label = formatMessage(messages().account.continueWith, { service: SERVICE_NAMES[service] });
-    const button = node('button', 'main-menu__ghost account-service', label);
+): readonly HTMLElement[] {
+  if (services.length === 0) return [];
+  const copy = messages().account;
+  const buttons = services.map((service) => {
+    const button = node('button', 'main-menu__ghost account-service');
     button.type = 'button';
+    button.innerHTML = SERVICE_MARKS[service];
+    button.append(node('span', '', formatMessage(copy.continueWith, { service: SERVICE_NAMES[service] })));
     button.addEventListener('click', () => go(service));
     return button;
   });
+  const list = node('div', 'account-services');
+  list.append(...buttons);
+  return [list, node('p', 'account-window__or', copy.or)];
 }

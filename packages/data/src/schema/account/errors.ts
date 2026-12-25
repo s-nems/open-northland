@@ -47,10 +47,8 @@ export const AccountError = z.discriminatedUnion('error', [
   code('nameTaken'),
   code('renameTooSoon').extend({ availableAt: z.iso.datetime() }),
   code('passwordInvalid').extend({ reason: z.enum(PASSWORD_PROBLEMS) }),
-  /** The same for a wrong password and an unknown name. */
+  /** The same for a wrong password and an unknown name or address. */
   code('wrongCredentials'),
-  /** The same for a wrong code and an unknown name. */
-  code('wrongRecoveryCode'),
   /** The password asked again of somebody signed in. */
   code('wrongPassword'),
   /** An account without a password must sign in again before this. */
@@ -70,6 +68,8 @@ export const AccountError = z.discriminatedUnion('error', [
   /** Without it nobody could sign in to the account. */
   code('lastLogin'),
   code('emailInvalid'),
+  /** A password needs a confirmed address first, or it could not be reset. */
+  code('emailNeeded'),
   /** Another account confirmed the address; said only to who proved that it is theirs. */
   code('emailTaken'),
   code('mailNotSent'),

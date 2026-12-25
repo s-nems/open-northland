@@ -10,7 +10,7 @@ describe('a server whose accounts are switched off', () => {
   beforeEach(async () => {
     server = await startAuthServer({ enabled: false });
     const passwordHash = await server.auth.hash(PASSWORD);
-    const account = server.auth.accounts.create({ name: 'Ann', terms: 1, passwordHash, recoveryHash: null });
+    const account = server.auth.accounts.create({ name: 'Ann', terms: 1, passwordHash });
     id = account?.id ?? expect.fail('no account');
     session = bearer(server.auth.sessions.start(id, 'token'));
   });
@@ -23,11 +23,9 @@ describe('a server whose accounts are switched off', () => {
   });
 
   it('lets nobody in, and nobody who was in before', async () => {
-    const typed = { name: 'Ann', password: PASSWORD, transport: 'token' };
     const calls = [
-      ['POST', '/v1/auth/register', { ...typed, name: 'Bea', terms: 1 }],
-      ['POST', '/v1/auth/login', typed],
-      ['POST', '/v1/auth/recover', { ...typed, code: 'AAAAA-BBBBB-CCCCC-DDDDD' }],
+      ['POST', '/v1/auth/register', { name: 'Bea', email: 'bea@mail.example', password: PASSWORD, terms: 1 }],
+      ['POST', '/v1/auth/login', { login: 'Ann', password: PASSWORD }],
       ['POST', '/v1/auth/oauth/google/begin', {}],
       ['POST', '/v1/auth/email/reset', { email: 'ann@example.org' }],
       ['GET', '/v1/auth/me', undefined],

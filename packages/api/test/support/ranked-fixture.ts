@@ -59,7 +59,7 @@ export function rankedWorld(path = MEMORY_DATABASE): RankedWorld {
     now: START,
     settings: SETTINGS,
     join: (name) => {
-      const account = accounts.create({ name, terms: 1, passwordHash: null, recoveryHash: null });
+      const account = accounts.create({ name, terms: 1, passwordHash: null });
       if (account === null) throw new Error(`${name} is taken`);
       return account.id;
     },

@@ -9,7 +9,8 @@ import { CODE, OGAR, ok, playerOver, refuse, screen } from './support.js';
 const copy = messages().account;
 const google = (text: string): string => formatMessage(text, { service: 'Google' });
 const PASSWORD = 'three brown bears';
-const GOOGLE_ONLY: Account = { ...OGAR, logins: ['google'] };
+const GOOGLE_ONLY: Account = { ...OGAR, email: null, logins: ['google'] };
+const NEW_ADDRESS = 'new@mail.example';
 
 afterEach(() => document.body.replaceChildren());
 
@@ -50,16 +51,68 @@ it('lets an account without a password confirm a change by signing in again', as
       cancel: () => undefined,
     };
   };
+  const waiting: Account = { ...GOOGLE_ONLY, nextEmail: 'n***@mail.example' };
   const answers = {
-    '/v1/auth/recovery-code': () => (fresh ? ok({ recoveryCode: CODE }) : refuse('signInAgain')),
+    '/v1/auth/email': () => (fresh ? ok({ account: waiting }) : refuse('signInAgain')),
   };
   await opened(GOOGLE_ONLY, answers, door);
-  screen.button(copy.manage.newCodeTitle).click();
-  screen.send();
+  screen.button(copy.manage.addEmail).click();
+  screen.send(NEW_ADDRESS);
   await vi.waitFor(() => screen.button(google(copy.continueWith)).click());
-  await vi.waitFor(() => expect(screen.text()).toContain(CODE));
-  screen.button(copy.code.done).click();
-  expect(screen.title()).toBe(copy.title);
+  await vi.waitFor(() => expect(screen.title()).toBe(copy.code.title));
+  screen.button(copy.close).click();
+});
+
+it('changes the address once the code sent to the new one comes back, also after the window was closed', async () => {
+  let account = OGAR;
+  const { sent } = await opened(OGAR, {
+    '/v1/auth/me': () => ok({ account }),
+    '/v1/auth/email': () => {
+      account = { ...OGAR, nextEmail: 'n***@mail.example' };
+      return ok({ account });
+    },
+    '/v1/auth/email/confirm': () => {
+      account = { ...OGAR, email: 'n***@mail.example' };
+      return ok({ account });
+    },
+  });
+  screen.button(copy.manage.changeEmail).click();
+  screen.send(NEW_ADDRESS, PASSWORD);
+  await vi.waitFor(() => screen.button(copy.code.again).click());
+  await vi.waitFor(() => expect(screen.text()).toContain(copy.code.sentAgain));
+  expect(sent('/v1/auth/email')).toMatchObject([{ password: PASSWORD }, { password: PASSWORD }]);
+  screen.escape();
+  screen.escape();
+  expect(screen.text()).toContain(copy.manage.nextEmail);
+  screen.button(copy.manage.enterCode).click();
+  screen.send(CODE);
+  await vi.waitFor(() => expect(screen.text()).toContain(copy.manage.emailAdded));
+  expect(screen.text()).not.toContain(copy.manage.nextEmail);
+  screen.escape();
+});
+
+it('asks for an address before the first password', async () => {
+  let account = GOOGLE_ONLY;
+  const { sent } = await opened(GOOGLE_ONLY, {
+    '/v1/auth/email': () => {
+      account = { ...account, nextEmail: 'n***@mail.example' };
+      return ok({ account });
+    },
+    '/v1/auth/email/confirm': () => {
+      account = { ...account, email: 'n***@mail.example', nextEmail: null };
+      return ok({ account });
+    },
+    '/v1/auth/password': () => ok({ account: { ...account, logins: ['password', 'google'] } }),
+  });
+  screen.button(copy.manage.setPassword).click();
+  expect(screen.text()).toContain(copy.manage.passwordEmail);
+  screen.send(NEW_ADDRESS);
+  await vi.waitFor(() => expect(screen.title()).toBe(copy.code.title));
+  screen.send(CODE);
+  await vi.waitFor(() => expect(screen.title()).toBe(copy.manage.setPassword));
+  screen.send(PASSWORD);
+  await vi.waitFor(() => expect(screen.text()).toContain(copy.manage.passwordChanged));
+  expect(sent('/v1/auth/password')).toEqual([{ password: PASSWORD }]);
   screen.escape();
 });
 

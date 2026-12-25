@@ -9,7 +9,6 @@ const ERROR_STATUS: Readonly<Record<AccountError['error'], number>> = {
   nameInvalid: 400,
   passwordInvalid: 400,
   wrongCredentials: 401,
-  wrongRecoveryCode: 401,
   wrongPassword: 403,
   signInAgain: 403,
   signInCancelled: 403,
@@ -22,6 +21,7 @@ const ERROR_STATUS: Readonly<Record<AccountError['error'], number>> = {
   loginExists: 409,
   lastLogin: 409,
   emailTaken: 409,
+  emailNeeded: 409,
   attemptEnded: 410,
   codeEnded: 410,
   // Not 502, which some proxies answer with a page of their own.

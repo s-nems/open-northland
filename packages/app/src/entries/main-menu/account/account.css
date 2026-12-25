@@ -1,9 +1,9 @@
 /* The account windows of the multiplayer screen, in the look of bronze.css: a narrow one to sign in, a
    wider one for the account itself. Each keeps inside the page and scrolls its body when it is taller. */
 .account-window {
-  /* The sign-up is the tallest form, about 720 units: a taller interface scale yields to the page's height
-     before anything has to scroll. */
-  --u-dense-cap: min(var(--u-dense-width-cap), calc(100vh / 760));
+  /* No form is taller than about 620 units: a taller interface scale yields to the page's height before
+     anything has to scroll. */
+  --u-dense-cap: min(var(--u-dense-width-cap), calc(100vh / 660));
   width: min(100vw - 24px, calc(var(--u) * 480));
   max-width: none;
   max-height: calc(100vh - 24px);
@@ -20,6 +20,9 @@
 }
 .account-window.is-wide {
   width: min(100vw - 24px, calc(var(--u) * 640));
+}
+.account-window.is-columns {
+  width: min(100vw - 24px, calc(var(--u) * 864));
 }
 .account-window[open] {
   display: flex;
@@ -90,6 +93,23 @@
     opacity: 0;
   }
 }
+.account-services {
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--u) * 10);
+}
+.account-window .account-service {
+  gap: calc(var(--u) * 12);
+  min-height: calc(var(--u) * 46);
+  font-size: calc(var(--u) * 17);
+}
+.account-service__mark {
+  flex: none;
+  width: calc(var(--u) * 24);
+  height: calc(var(--u) * 24);
+  fill: none;
+  stroke-width: 2.6;
+}
 .account-window__or {
   display: flex;
   align-items: center;
@@ -131,10 +151,21 @@
   color: var(--danger);
 }
 
-.account-form {
+.account-form,
+.account-form__part {
   display: flex;
   flex-direction: column;
   gap: calc(var(--u) * 14);
+}
+@media (min-width: 720px) {
+  .account-window.is-columns .account-form {
+    flex-direction: row;
+    gap: calc(var(--u) * 32);
+  }
+  .account-window.is-columns .account-form__part {
+    flex: 1 1 0;
+    min-width: 0;
+  }
 }
 .account-form__owner {
   display: none;
@@ -232,25 +263,6 @@
   color: var(--bronze-hi);
 }
 
-.account-code__line {
-  display: flex;
-  flex-wrap: wrap;
-  gap: calc(var(--u) * 10);
-}
-.account-code {
-  flex: 1 1 auto;
-  padding: calc(var(--u) * 10) calc(var(--u) * 14);
-  border: 1px solid var(--bronze);
-  border-radius: 3px;
-  background: var(--deep);
-  color: var(--text-hi);
-  font:
-    700 calc(var(--u) * 18) / 1.4 ui-monospace,
-    monospace;
-  text-align: center;
-  user-select: all;
-}
-
 .account-who,
 .account-row {
   display: flex;
@@ -270,9 +282,15 @@
   flex-direction: column;
 }
 .account-who__name,
-.account-window__own-name {
+.account-window__own-name,
+.account-window__address {
   color: var(--text-hi);
   font-weight: 700;
+}
+/* On a line of its own rather than broken at its hyphen. */
+.account-window__address {
+  display: inline-block;
+  max-width: 100%;
 }
 .account-who__name {
   font-size: calc(var(--u) * 22);
@@ -324,14 +342,6 @@
 .account-window__end > .account-link {
   align-self: center;
 }
-.account-window__tabs {
-  align-self: flex-start;
-}
-.account-window__tabs > .main-menu__seg-btn {
-  padding: calc(var(--u) * 9) calc(var(--u) * 16);
-  font-size: calc(var(--u) * 16);
-}
-
 /* In the head of the multiplayer screen, at its far end. */
 .account-button {
   margin-left: auto;

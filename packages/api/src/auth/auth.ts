@@ -15,7 +15,7 @@ import { accountRoutes } from './account-routes.js';
 import { type AccountRow, AccountStore } from './accounts.js';
 import { ServerCookie } from './cookies.js';
 import type { DeletedAccounts } from './deleted-accounts.js';
-import { RecoveryEmails } from './email/recovery-emails.js';
+import { AccountEmails, maskedAddress } from './email/account-emails.js';
 import { emailRoutes } from './email/routes.js';
 import { AuthLimits } from './limits.js';
 import { isReservedName } from './name-key.js';
@@ -27,6 +27,7 @@ import { HashingBusyError, PasswordHasher } from './passwords.js';
 import { accountRefused } from './refusals.js';
 import { SESSION_LIFETIME_MS, type Session, SessionStore } from './sessions.js';
 import { featuresRoute, signInRoutes } from './sign-in-routes.js';
+import { signUpRoutes } from './sign-up-routes.js';
 
 export const AUTH_PREFIX = '/v1/auth/';
 /** How recent a sign-in must be to stand in for the password of an account that has none. */
@@ -47,7 +48,7 @@ export interface AuthOptions {
   readonly trustForwardedFor: boolean;
   /** The other services people may sign in through; none when left out. */
   readonly providers?: readonly OutsideProvider[];
-  /** Without one no account can have a recovery address. */
+  /** Without one nobody can sign up with a password, set a new one or change an address. */
   readonly mailer?: Mailer | null;
   readonly log?: Log;
   /** Epoch milliseconds. */
@@ -73,7 +74,7 @@ export class Auth {
   readonly accounts: AccountStore;
   readonly sessions: SessionStore;
   readonly outsideLogins: OutsideLoginStore;
-  readonly emails: RecoveryEmails;
+  readonly emails: AccountEmails;
   readonly mailer: Mailer | null;
   readonly outbox: Outbox;
   readonly limits: AuthLimits;
@@ -92,7 +93,7 @@ export class Auth {
     this.accounts = new AccountStore(options.database, this.now, options.deletedAccounts);
     this.sessions = new SessionStore(options.database, this.now);
     this.outsideLogins = new OutsideLoginStore(options.database, this.now);
-    this.emails = new RecoveryEmails(options.database, this.now, steadyNow);
+    this.emails = new AccountEmails(options.database, this.now, steadyNow);
     this.mailer = options.mailer ?? null;
     this.limits = new AuthLimits(steadyNow);
     this.log = options.log ?? (() => undefined);
@@ -102,6 +103,7 @@ export class Auth {
     this.cookie = new ServerCookie('on_session', cookies);
     this.hasher = options.hasher ?? new PasswordHasher();
     const routes = [
+      ...signUpRoutes(this),
       ...signInRoutes(this),
       ...accountRoutes(this),
       ...outsideRoutes(this, new SignInAttempts(steadyNow), new ServerCookie('on_sign_in', cookies)),
@@ -121,7 +123,8 @@ export class Auth {
       id: account.id,
       name: account.name,
       createdAt: new Date(account.createdAt).toISOString(),
-      email: this.emails.view(account.id),
+      email: maskedAddress(this.emails.of(account.id)),
+      nextEmail: maskedAddress(this.emails.waiting.subject(account.id)),
       logins: [
         ...(account.passwordHash === null ? [] : (['password'] as const)),
         ...this.outsideLogins.of(account.id),

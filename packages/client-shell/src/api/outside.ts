@@ -1,11 +1,11 @@
 import {
   AccountError,
-  type NewCodeAnswer,
-  NewCodeAnswer as NewCodeSchema,
   type OAuthAttemptAnswer,
   OAuthAttemptAnswer as OAuthAttemptSchema,
   OAuthBegunAnswer,
   type OutsideLogin,
+  type SignedInAnswer,
+  SignedInAnswer as SignedInSchema,
 } from '@open-northland/data';
 import { fastestApi } from '@open-northland/platform/api-address';
 import type { DesktopAccount } from '@open-northland/platform/desktop-account';
@@ -21,7 +21,7 @@ export interface OutsideSignIn {
   /** Settles once the player came back, gave up there or waited too long. */
   readonly returned: Promise<Returned>;
   /** After `needsName`: makes the account. A refused name can be tried again. */
-  complete(name: string, terms: number): Promise<ApiResult<NewCodeAnswer, AccountError>>;
+  complete(name: string, terms: number): Promise<ApiResult<SignedInAnswer, AccountError>>;
   /** Stops waiting. */
   cancel(): void;
 }
@@ -64,7 +64,7 @@ export function desktopDoor(client: ApiClient, shell: DesktopAccount): OutsideDo
     return {
       returned: come(),
       complete: (name, terms) =>
-        client.readAnswer({ path: COMPLETE_PATH, answer: NewCodeSchema, refusal: AccountError }, async () =>
+        client.readAnswer({ path: COMPLETE_PATH, answer: SignedInSchema, refusal: AccountError }, async () =>
           answered(await fastestApi(), await shell.completeOutside(name, terms)),
         ),
       cancel() {
@@ -166,7 +166,7 @@ export function browserDoor(
           method: 'POST',
           path: COMPLETE_PATH,
           body: { attempt, name, terms },
-          answer: NewCodeSchema,
+          answer: SignedInSchema,
           refusal: AccountError,
         }),
       cancel() {

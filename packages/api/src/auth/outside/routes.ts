@@ -144,18 +144,13 @@ export function outsideRoutes(
         throw accountRefused({ error: 'attemptEnded' });
       }
       const name = newAccountName(auth, body.name, body.terms);
-      const giveBack = auth.limits.newAccount(address);
-      try {
-        const answer = openAccount(auth, request, { name, passwordHash: null, transport }, (account) => {
-          const error = auth.outsideLogins.add(account.id, provider.name, stage.person.subject);
-          if (error !== null) throw accountRefused({ error });
-        });
-        attempts.end(attempt);
-        return answer;
-      } catch (error) {
-        giveBack();
-        throw error;
-      }
+      const newcomer = { name, passwordHash: null, transport, address };
+      const answer = openAccount(auth, request, newcomer, (account) => {
+        const error = auth.outsideLogins.add(account.id, provider.name, stage.person.subject);
+        if (error !== null) throw accountRefused({ error });
+      });
+      attempts.end(attempt);
+      return answer;
     }),
 
     bodyRoute('POST', oauthRoute('remove'), ConfirmRequest, async ({ request, params, body }) => {

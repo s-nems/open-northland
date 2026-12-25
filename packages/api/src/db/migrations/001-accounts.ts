@@ -13,8 +13,6 @@ CREATE TABLE accounts (
   renamed_at INTEGER,
   role TEXT NOT NULL DEFAULT 'player' CHECK (role IN ('player', 'admin')),
   password_hash TEXT,
-  -- SHA-256 of the one-time recovery code.
-  recovery_hash BLOB,
   -- The version of the terms the player accepted.
   terms INTEGER,
   created_at INTEGER,
@@ -22,7 +20,7 @@ CREATE TABLE accounts (
   CHECK (
     CASE WHEN deleted_at IS NULL
       THEN name IS NOT NULL AND name_key IS NOT NULL AND terms IS NOT NULL AND created_at IS NOT NULL
-      ELSE coalesce(name, name_key, renamed_at, password_hash, recovery_hash, terms, created_at) IS NULL
+      ELSE coalesce(name, name_key, renamed_at, password_hash, terms, created_at) IS NULL
     END
   )
 ) STRICT, WITHOUT ROWID;

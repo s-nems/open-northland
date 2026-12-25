@@ -1,7 +1,7 @@
 import type { DatabaseSync } from 'node:sqlite';
 import { ACCOUNTS } from './migrations/001-accounts.js';
 import { RANKED } from './migrations/002-ranked.js';
-import { ACCOUNT_RECOVERY } from './migrations/003-account-recovery.js';
+import { ACCOUNT_EMAILS } from './migrations/003-account-emails.js';
 import { MATCH_REPORTS } from './migrations/004-match-reports.js';
 import { MATCH_RERUNS } from './migrations/005-match-reruns.js';
 import { SEASON_ANNOUNCED } from './migrations/006-season-announced.js';
@@ -17,7 +17,7 @@ export interface Migration {
 export const MIGRATIONS: readonly Migration[] = [
   { name: 'accounts', sql: ACCOUNTS },
   { name: 'ranked', sql: RANKED },
-  { name: 'account recovery', sql: ACCOUNT_RECOVERY },
+  { name: 'account emails', sql: ACCOUNT_EMAILS },
   { name: 'match reports', sql: MATCH_REPORTS },
   { name: 'match reruns', sql: MATCH_RERUNS },
   { name: 'season announced', sql: SEASON_ANNOUNCED },

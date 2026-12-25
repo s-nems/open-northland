@@ -9,6 +9,7 @@ const OGAR: Account = {
   name: 'Ogar',
   createdAt: '2026-01-01T00:00:00.000Z',
   email: null,
+  nextEmail: null,
   logins: ['password'],
 };
 
@@ -69,10 +70,42 @@ describe('the account of the player', () => {
     const { account, asked } = player(() => ({ status: 200, body: { account: OGAR } }));
     const changed = vi.fn();
     account.subscribe(changed);
-    await account.signIn({ name: 'Ogar', password: 'a long password' });
-    expect(asked[0]?.body).toEqual({ name: 'Ogar', password: 'a long password', transport: 'token' });
+    await account.signIn({ login: 'Ogar', password: 'a long password' });
+    expect(asked[0]?.body).toEqual({ login: 'Ogar', password: 'a long password', transport: 'token' });
     expect(account.current).toEqual(OGAR);
     expect(changed).toHaveBeenCalled();
+  });
+
+  it('waits for a mailed code as long as it works', async () => {
+    vi.useFakeTimers({ now: 0 });
+    try {
+      const { account, asked } = player(({ path }) =>
+        path.endsWith('/reset')
+          ? { status: 200, body: { reset: 'reset-1' } }
+          : { status: 403, body: { error: 'wrongCode' } },
+      );
+      await account.sendReset({ email: 'ogar@mail.example' });
+      expect(account.mailedCode).toEqual({ for: 'reset', email: 'ogar@mail.example' });
+      await account.confirmReset({ code: '123456', password: 'a long password' });
+      expect(asked[1]?.body).toMatchObject({ reset: 'reset-1', code: '123456', transport: 'token' });
+      expect(account.mailedCode).not.toBeNull();
+      vi.setSystemTime(15 * 60_000);
+      expect(account.mailedCode).toBeNull();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('waits no longer for a code the server says has ended', async () => {
+    const { account } = player(({ path }) =>
+      path.endsWith('/register')
+        ? { status: 200, body: { registration: 'registration-1' } }
+        : { status: 410, body: { error: 'codeEnded' } },
+    );
+    await account.register({ name: 'Ogar', email: 'ogar@mail.example', password: 'a long password' });
+    expect(account.mailedCode).toEqual({ for: 'signUp', name: 'Ogar', email: 'ogar@mail.example' });
+    await account.confirmSignUp('123456');
+    expect(account.mailedCode).toBeNull();
   });
 
   it('is signed out as soon as any route says so', async () => {

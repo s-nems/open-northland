@@ -7,10 +7,11 @@ export const OGAR: Account = {
   id: '0123456789abcdef',
   name: 'Ogar',
   createdAt: '2026-01-01T00:00:00.000Z',
-  email: null,
+  email: 'o***@mail.example',
+  nextEmail: null,
   logins: ['password'],
 };
-export const CODE = 'AAAAA-BBBBB-CCCCC-DDDDD';
+export const CODE = '123456';
 
 type Body = Readonly<Record<string, unknown>>;
 type Answers = Readonly<Record<string, (body: Body) => ApiReply>>;
@@ -22,12 +23,12 @@ export const refuse = (error: string, more: Body = {}): ApiReply => ({
 });
 
 /** A player over a server that answers `answers` by path; by default nobody is signed in and it offers
- *  passwords only. */
+ *  passwords and mail only. */
 export function playerOver(answers: Answers, door: OutsideDoor | null = null, name: string | null = null) {
   const asked: ApiRequest[] = [];
   const known: Answers = {
     '/v1/auth/me': () => refuse('signedOut'),
-    '/v1/auth/features': () => ok({ accounts: true, google: false, discord: false, email: false, terms: 1 }),
+    '/v1/auth/features': () => ok({ accounts: true, google: false, discord: false, email: true, terms: 1 }),
     '/v1/auth/sessions': () => ok({ sessions: [] }),
     ...answers,
   };

@@ -10,6 +10,7 @@ import { MAX_RAW_ACCOUNT_NAME } from './name.js';
  *  which could take very long on longer ones. */
 const typedName = z.string().max(MAX_RAW_ACCOUNT_NAME);
 const typedPassword = z.string().max(4 * PASSWORD_LENGTH.max);
+/** The 6 digits of a mail, with or without a space among them. */
 const typedCode = z.string().max(100);
 const typedEmail = z.string().max(2 * MAX_EMAIL_ADDRESS);
 /** A random text the server or the app made. */
@@ -20,21 +21,31 @@ const terms = z.number().int().optional();
 /** The language of a mail; one this server does not know yet is no reason to refuse the request. */
 const language = z.enum(LANGUAGES).default('eng').catch('eng');
 
-export const RegisterRequest = z.object({ name: typedName, password: typedPassword, terms, transport });
+export const RegisterRequest = z.object({
+  name: typedName,
+  email: typedEmail,
+  password: typedPassword,
+  terms,
+  language,
+  /** Of the session `register/confirm` starts. */
+  transport,
+});
 export type RegisterRequest = z.input<typeof RegisterRequest>;
 
-export const LoginRequest = z.object({ name: typedName, password: typedPassword, transport });
-export type LoginRequest = z.input<typeof LoginRequest>;
-
-export const RecoverRequest = z.object({
-  name: typedName,
-  /** The recovery code, in any case and with or without its dashes. */
+export const RegisterConfirmRequest = z.object({
+  /** `RegistrationAnswer.registration`. */
+  registration: secret,
   code: typedCode,
-  /** The new password. */
+});
+export type RegisterConfirmRequest = z.input<typeof RegisterConfirmRequest>;
+
+export const LoginRequest = z.object({
+  /** The account's name or its confirmed address. */
+  login: typedEmail,
   password: typedPassword,
   transport,
 });
-export type RecoverRequest = z.input<typeof RecoverRequest>;
+export type LoginRequest = z.input<typeof LoginRequest>;
 
 export const RenameRequest = z.object({ name: typedName });
 export type RenameRequest = z.input<typeof RenameRequest>;
@@ -94,7 +105,6 @@ export type OAuthCompleteRequest = z.input<typeof OAuthCompleteRequest>;
 export const SetEmailRequest = z.object({ email: typedEmail, password: typedPassword.optional(), language });
 export type SetEmailRequest = z.input<typeof SetEmailRequest>;
 
-/** The 6 digits of the mail, with or without a space among them. */
 export const ConfirmEmailRequest = z.object({ code: typedCode });
 export type ConfirmEmailRequest = z.input<typeof ConfirmEmailRequest>;
 
