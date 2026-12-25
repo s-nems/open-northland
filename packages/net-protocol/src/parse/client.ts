@@ -135,8 +135,10 @@ export function parseClientMessage(value: unknown): ClientMessage {
     case 'setRankedRules':
       return {
         kind,
-        choice: parseRankedMapChoice(raw.choice, 'setRankedRules.choice'),
-        speed: parseSpeed(raw.speed, 'setRankedRules.speed'),
+        ...(raw.choice === undefined
+          ? {}
+          : { choice: parseRankedMapChoice(raw.choice, 'setRankedRules.choice') }),
+        ...(raw.speed === undefined ? {} : { speed: parseSpeed(raw.speed, 'setRankedRules.speed') }),
       };
     case 'veto':
       return { kind, maps: parseRankedMaps(raw.maps, 'veto.maps') };

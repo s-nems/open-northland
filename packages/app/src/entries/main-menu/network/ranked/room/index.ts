@@ -1,13 +1,7 @@
 import type { MapSelectItem } from '@open-northland/content/map-source/listing';
 import { formatMessage, messages } from '@open-northland/i18n';
 import type { RelayClientView } from '@open-northland/net-client';
-import type {
-  RankedPhase,
-  RankedPlayerView,
-  RankedRoomView,
-  RankedRules,
-  RoomView,
-} from '@open-northland/net-protocol';
+import type { RankedPhase, RankedPlayerView, RankedRoomView, RoomView } from '@open-northland/net-protocol';
 import { exitQuestion, rankedExit, rankedResult } from '../../../../../hud/ranked/model.js';
 import type { MenuConfirmCopy } from '../../../confirm.js';
 import { node } from '../../../dom.js';
@@ -71,12 +65,6 @@ export function mountRankedRoom(deps: RankedRoomDeps): RankedRoomScreen {
   /** The `rulesRevision` the player said to be ready for, until the relay has them so. */
   let readyFor: number | null = null;
   let notice = '';
-  /** As the relay has them, with what the creator changed since: the next change goes out with both. */
-  let rules: RankedRules = { choice: { kind: 'veto' }, speed: 1 };
-  const decide = (change: Partial<RankedRules>): void => {
-    rules = { ...rules, ...change };
-    client.setRankedRules(rules);
-  };
 
   const element = node('section', 'network-room network-ranked');
   const name = node('bdi', 'network-ranked__name');
@@ -99,14 +87,14 @@ export function mountRankedRoom(deps: RankedRoomDeps): RankedRoomScreen {
   });
   const map = mapCard({
     maps: { item: deps.mapItem, title: deps.mapTitle },
-    onChoice: (choice) => decide({ choice }),
+    onChoice: (choice) => client.setRankedRules({ choice }),
     onStrike: marks.toggle,
   });
   const nations = nationCard((next) => {
     rememberNations(next);
     client.setNations(next);
   });
-  const speed = speedCard((next) => decide({ speed: next }));
+  const speed = speedCard((next) => client.setRankedRules({ speed: next }));
   const terms = node('div', 'network-ranked__terms');
   terms.append(nations.root, speed.root);
   const match = matchCard();
@@ -295,7 +283,6 @@ export function mountRankedRoom(deps: RankedRoomDeps): RankedRoomScreen {
       connected = online;
       const { ranked } = room;
       if (ranked === undefined) return;
-      rules = { choice: ranked.choice, speed: room.settings.speed };
       if (before === null) opponent = client.ranked.opponent;
       else {
         noteRules(before, room);

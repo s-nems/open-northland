@@ -107,7 +107,8 @@ const CLIENT_MESSAGES: readonly ClientMessage[] = [
   { kind: 'joinRoom', roomId: 'a1b2c3d4', password: 'tajne hasło', ticket: TICKET },
   { kind: 'setNations', nations: [SARACEN] },
   { kind: 'setRankedRules', choice: { kind: 'map', mapId: 'dolina' }, speed: 2 },
-  { kind: 'setRankedRules', choice: { kind: 'veto' }, speed: 3 },
+  { kind: 'setRankedRules', choice: { kind: 'veto' } },
+  { kind: 'setRankedRules', speed: 3 },
   { kind: 'setReady', ready: true, rulesRevision: 4 },
   { kind: 'veto', maps: ['zatoka', 'wyspa'] },
   { kind: 'veto', maps: [] },
@@ -186,11 +187,10 @@ describe('ranked messages', () => {
   });
 
   it('refuses rules that name no map or no speed', () => {
-    const rules = (change: object) => () =>
-      parseClientMessage({ kind: 'setRankedRules', choice: { kind: 'veto' }, speed: 3, ...change });
+    const rules = (change: object) => () => parseClientMessage({ kind: 'setRankedRules', ...change });
     for (const choice of [{ kind: 'map' }, { kind: 'any' }, null])
       expect(rules({ choice })).toThrow(/setRankedRules\.choice/);
-    for (const speed of [0, '3', undefined]) expect(rules({ speed })).toThrow(/setRankedRules\.speed/);
+    for (const speed of [0, '3', null]) expect(rules({ speed })).toThrow(/setRankedRules\.speed/);
   });
 
   it('refuses a ranked view with no speed to choose, one named twice, or too many', () => {

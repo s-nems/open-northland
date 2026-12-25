@@ -395,8 +395,8 @@ export type ClientMessage =
   | { readonly kind: 'start' }
   /** A ranked player's own nations, while the room is open. */
   | { readonly kind: 'setNations'; readonly nations: readonly number[] }
-  /** The creator's, while a ranked room is open. */
-  | ({ readonly kind: 'setRankedRules' } & RankedRules)
+  /** The creator's, while a ranked room is open: what it names changes, the rest stays as it is. */
+  | ({ readonly kind: 'setRankedRules' } & Partial<RankedRules>)
   /** The maps the sender strikes, none included; final once sent. */
   | { readonly kind: 'veto'; readonly maps: readonly string[] }
   /** What the sender's client read from the room's map: the settings of the view that named it, with

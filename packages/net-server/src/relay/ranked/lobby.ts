@@ -173,7 +173,7 @@ export class RankedLobby {
     return null;
   }
 
-  setRules(member: Member, { choice, speed }: RankedRules): Refusal {
+  setRules(member: Member, { choice = this.choice, speed = this.speed }: Partial<RankedRules>): Refusal {
     if (this.phase !== 'open') return this.phaseRefusal();
     if (member !== this.room.creator()) return { code: 'creatorOnly' };
     const map = choice.kind === 'veto' ? null : poolMap(this.terms, choice.mapId);

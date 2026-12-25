@@ -209,9 +209,10 @@ export class RelayLobby {
     this.send({ kind: 'setNations', nations });
   }
 
-  /** The creator's, while the ranked room is open. */
-  setRankedRules({ choice, speed }: RankedRules): void {
-    this.send({ kind: 'setRankedRules', choice, speed });
+  /** The creator's, while the ranked room is open: only what changes, since the relay may know better of the
+   *  rest. */
+  setRankedRules(change: Partial<RankedRules>): void {
+    this.send({ kind: 'setRankedRules', ...change });
   }
 
   /** The maps this player strikes, none included; final once sent. */

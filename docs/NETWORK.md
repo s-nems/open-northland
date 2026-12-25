@@ -341,12 +341,12 @@ holds one before the start.
 ### Phases
 
 1. `open`: a player may `setNations { nations }`, at least one of the pool, which withdraws its own readiness, and
-   the creator `setRankedRules { choice, speed }`, which withdraws both unless it changes nothing. Another speed
-   alone leaves the `mapRevision` and the reports as they are. `setReady { ready: true, rulesRevision }` needs an
-   opponent and compatible reports of both, and names the view the player saw: one with an earlier
-   `rulesRevision`, or none, crossed a change on its way and is ignored. While the map is undrawn a report's
-   `map` is null and not compared; a picked map is in `settings.world` from the moment it is picked, and the
-   reports cover it.
+   the creator `setRankedRules { choice?, speed? }`, which leaves what it does not name as it is, and withdraws
+   both unless it changes nothing. Another speed alone leaves the `mapRevision` and the reports as they are.
+   `setReady { ready: true, rulesRevision }` needs an opponent and compatible reports of both, and names the view
+   the player saw: one with an earlier `rulesRevision`, or none, crossed a change on its way and is ignored.
+   While the map is undrawn a report's `map` is null and not compared; a picked map is in `settings.world` from
+   the moment it is picked, and the reports cover it.
 2. `veto`, in a room without a picked map once both are ready: each sends `veto { maps }` once, at most
    `vetoes` maps of the pool, an empty list for none. It ends when both are in or `endsInMs` runs out, a player
    who sent nothing striking nothing. The relay draws the map from the maps nobody struck. It keeps

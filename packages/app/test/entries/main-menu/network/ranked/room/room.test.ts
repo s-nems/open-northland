@@ -269,29 +269,29 @@ describe('an open ranked room', () => {
     for (const { client: quiet } of [known, running]) expect(quiet.setNations).not.toHaveBeenCalled();
   });
 
-  it('lets its creator alone change the map and the speed, each going out with the other', () => {
-    const { element, screen, show, client } = mount();
+  it('lets its creator alone change the map and the speed, each going out by itself', () => {
+    const { element, show, client } = mount();
     show({});
     // By veto the maps are only there to be read.
     expect(tile(element, 'MEADOW').disabled).toBe(true);
     button(element, copy.room.picked).click();
     const first = { kind: 'map', mapId: 'forest' } as const;
-    expect(client.setRankedRules).toHaveBeenLastCalledWith({ choice: first, speed: 3 });
-    // The relay has not answered the first change yet, whatever else the room is drawn again for.
-    screen.notice('');
+    expect(client.setRankedRules).toHaveBeenLastCalledWith({ choice: first });
+    // The room is drawn again for something else before the relay has answered.
+    show({ stakes: { astrid: { win: 5, loss: 5 }, bjorn: { win: 5, loss: 5 } } });
     button(element, '×2').click();
-    expect(client.setRankedRules).toHaveBeenLastCalledWith({ choice: first, speed: 2 });
+    expect(client.setRankedRules).toHaveBeenLastCalledWith({ speed: 2 });
     show({ choice: first, mapId: 'forest' }, undefined, {}, 2);
     tile(element, 'FOREST').click();
     expect(client.setRankedRules).toHaveBeenCalledTimes(2);
     tile(element, 'MEADOW').click();
     const choice = { kind: 'map', mapId: 'meadow' } as const;
-    expect(client.setRankedRules).toHaveBeenLastCalledWith({ choice, speed: 2 });
+    expect(client.setRankedRules).toHaveBeenLastCalledWith({ choice });
     show({ choice, mapId: 'meadow' });
     button(element, copy.room.byVeto).click();
     show({});
     button(element, copy.room.picked).click();
-    expect(client.setRankedRules).toHaveBeenLastCalledWith({ choice, speed: 3 });
+    expect(client.setRankedRules).toHaveBeenLastCalledWith({ choice });
   });
 
   it('tells a guest who decides, and lets them change neither the map nor the speed', () => {

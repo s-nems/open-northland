@@ -87,10 +87,15 @@ describe('an open ranked room', () => {
 
     for (const peer of [a, b]) report(peer);
     readyBoth(b);
-    a.send({ kind: 'setRankedRules', choice: wyspa, speed: 2 });
+    a.send({ kind: 'setRankedRules', speed: 2 });
     expect(ready(a)).toEqual([false, false]);
     expect(rankedRoom(b)).toMatchObject({ settings: { world: wyspa, speed: 2 } });
     // The map is the one both reported already.
+    readyBoth(b);
+    a.send({ kind: 'setRankedRules', choice: { kind: 'map', mapId: 'zatoka' } });
+    expect(rankedRoom(b)).toMatchObject({ settings: { world: { mapId: 'zatoka' }, speed: 2 } });
+    a.send({ kind: 'setRankedRules', choice: wyspa });
+    for (const peer of [a, b]) report(peer);
     readyBoth(a, b);
     expect(rankedView(b).phase).toBe('setup');
   });
