@@ -77,6 +77,7 @@ afterEach(() => {
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
   window.localStorage.clear();
+  window.sessionStorage.clear();
   document.body.replaceChildren();
 });
 
@@ -156,15 +157,17 @@ describe('the way into the lobby', () => {
     screen.dispose();
   });
 
-  it('gives a region that takes the connection and stays silent a while, and no more', async () => {
+  it('gives a region that opens the link and stays silent a while, and no more', async () => {
     vi.useFakeTimers();
     const [america, europe] = [fakeConnection(NA), fakeConnection(EU)];
     const { screen, urls } = lobby([america, europe]);
     await enter(screen);
-    await vi.advanceTimersByTimeAsync(5000);
+    // However long the page takes to get its own worker.
+    await vi.advanceTimersByTimeAsync(60_000);
     america.link({ state: 'ok' });
+    await vi.advanceTimersByTimeAsync(5000);
     expect(urls()).toEqual([NA]);
-    await vi.advanceTimersByTimeAsync(10_000);
+    await vi.advanceTimersByTimeAsync(5000);
     expect(urls()).toEqual([NA, EU]);
     screen.dispose();
   });
@@ -191,6 +194,18 @@ describe('the way into the lobby', () => {
     expect(none.text()).toContain(refused.text);
     expect(none.urls()).toEqual([NA]);
     none.screen.dispose();
+  });
+
+  it('tries no other region when the page cannot run its network worker, and says why', async () => {
+    const america = fakeConnection(NA);
+    const { screen, urls, text } = lobby([america]);
+    await enter(screen);
+    await reached(america);
+    america.failure('worker', new Error('the worker did not load'));
+    expect(text()).toContain('the worker did not load');
+    expect(button(screen.element, network.entry.enter).disabled).toBe(false);
+    expect(urls()).toEqual([NA]);
+    screen.dispose();
   });
 
   it('stops where the player gives it up', async () => {
@@ -393,6 +408,36 @@ describe('from the lobby of one region', () => {
     expect(urls()).toEqual([EU]);
     expect(europe.dispose).not.toHaveBeenCalled();
     expect(button(screen.element, network.join).disabled).toBe(false);
+    screen.dispose();
+  });
+
+  it('goes from region to region by the nick alone where nobody has an account', async () => {
+    const features = { accounts: false, google: false, discord: false, email: false, terms: 1 };
+    const nobody = playerOver({ '/v1/auth/features': () => ok(features) }).account;
+    const america = fakeConnection(NA);
+    const { screen, connect, entryTicket } = await inEurope(open, [america], { account: () => nobody });
+    button(screen.element, network.join).click();
+    await reached(america);
+    expect(connect.mock.calls).toEqual([
+      [EU, { nick: NICK, account: null }],
+      [NA, { nick: NICK, account: null }],
+    ]);
+    expect(entryTicket).not.toHaveBeenCalled();
+    screen.dispose();
+  });
+
+  it('comes back after a reload to the region it was on, or to another where that one is gone', async () => {
+    const place = { relay: EU, inRoom: false, byAccount: true, official: true };
+    window.sessionStorage.setItem('open-northland.multiplayer', JSON.stringify(place));
+    vi.spyOn(performance, 'getEntriesByType').mockReturnValue([
+      { type: 'reload' } as unknown as PerformanceEntry,
+    ]);
+    const [europe, america] = [fakeConnection(EU), fakeConnection(NA)];
+    const { screen, urls } = lobby([europe, america]);
+    await reached(europe);
+    europe.link({ state: 'reconnecting' });
+    await reached(america);
+    expect(urls()).toEqual([EU, NA]);
     screen.dispose();
   });
 

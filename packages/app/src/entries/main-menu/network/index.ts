@@ -90,8 +90,8 @@ export interface NetworkScreenServices {
   readonly ranked: (relay: Parameters<typeof rankedPlay>[0]['relay'], onChanged: () => void) => RankedPlay;
 }
 
-/** How long an official relay may take to let the player in before another one is tried, or the one they left.
- *  A design value. */
+/** How long an official relay may take to welcome a player over an open link before another one is tried, or the
+ *  one they left. A design value. */
 const WELCOME_LIMIT_MS = 10_000;
 
 const SERVICES: NetworkScreenServices = {
@@ -574,10 +574,10 @@ export function networkScreen(
       failed,
     });
   }
-  /** Connects to an official relay, which has a while to let the player in. */
+  /** Connects to an official relay, which has to let the player in for them to stay. */
   function tryRelay(url: string, comer: Comer, { arrived, failed }: Pick<Trial, 'arrived' | 'failed'>): void {
     coming = false;
-    trial = { arrived, failed, limit: setTimeout(() => failed(null), WELCOME_LIMIT_MS) };
+    trial = { arrived, failed };
     connectTo(url, comer);
     sync();
   }
@@ -794,6 +794,8 @@ export function networkScreen(
     if (event.kind === 'failure') {
       // Its `left` comes right after.
       if (event.what === 'room') leftNotice = errorText(event.error);
+      // Without its worker this page reaches no relay at all.
+      if (event.what === 'worker' && trial !== null) dropConnection('');
       failure(event.error);
       return;
     }
@@ -802,6 +804,11 @@ export function networkScreen(
         // One that does not answer at once gives way: the player waits no longer than for an answer.
         if (event.state === 'reconnecting') trial.failed(null);
         else if (event.state === 'closed') trial.failed(refusalOf(event));
+        // Not sooner: a slow line may take long to bring the page's own network worker.
+        else if (event.state === 'ok') {
+          const { failed } = trial;
+          trial.limit ??= setTimeout(() => failed(null), WELCOME_LIMIT_MS);
+        }
         return;
       }
       if (event.state === 'closed' && wantsTicket(event.reason)) {
@@ -1140,7 +1147,8 @@ interface Trial {
   readonly arrived: () => void;
   /** When it does not; `why` is its word on it, null for none. */
   readonly failed: (why: Refusal | null) => void;
-  readonly limit: ReturnType<typeof setTimeout>;
+  /** Runs from the moment the link is open. */
+  limit?: ReturnType<typeof setTimeout>;
 }
 
 /** Why a relay closed the connection. */
