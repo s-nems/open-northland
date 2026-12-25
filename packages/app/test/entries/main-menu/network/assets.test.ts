@@ -17,7 +17,12 @@ import {
 } from '@open-northland/net-protocol';
 import { exportSaveGame, type SaveGame, Simulation } from '@open-northland/sim';
 import { describe, expect, it, vi } from 'vitest';
-import { scriptDocument } from '../../../../../content/test/support/catalog-maps.js';
+import {
+  briefingDocument,
+  metaDocument,
+  scriptDocument,
+  textsDocument,
+} from '../../../../../content/test/support/catalog-maps.js';
 import { decodedTerrain } from '../../../../../content/test/support/world-maps.js';
 import { testContent } from '../../../../../sim/test/fixtures/content.js';
 import { roomAssets } from '../../../../src/entries/main-menu/network/assets.js';
@@ -193,6 +198,26 @@ describe('room assets coordinator', () => {
     h.assets.observe(null);
     expect(h.assets.mapSlots()).toBeNull();
   });
+  it('has a card of the delivered map until the room plays another', async () => {
+    const h = harness();
+    h.assets.observe(room());
+    const script = scriptDocument('forest', {
+      seats: [{ seat: 0, control: 'human', tribe: 'viking', color: 'blue' }],
+    });
+    h.deliver(
+      verifyMapDocuments('forest', FOREST, script, {
+        meta: metaDocument('forest', { title: { pol: 'Puszcza' }, listing: { types: ['multiplayer'] } }),
+        texts: textsDocument('forest'),
+        briefing: briefingDocument('forest'),
+      }),
+    );
+    await settle();
+    expect(h.assets.mapListing()).toMatchObject({ id: 'forest', title: 'Puszcza' });
+    expect(h.changed).toHaveBeenCalledOnce();
+    h.assets.observe({ ...room(), mapRevision: 1 });
+    expect(h.assets.mapListing()).toBeNull();
+  });
+
   it('takes no map the game would refuse, and says why to this member', async () => {
     setActiveLocale('pol');
     const missing: StageRefusals = {

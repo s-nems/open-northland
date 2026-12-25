@@ -4,9 +4,16 @@ import * as storeBrowser from '@open-northland/client-shell/runtime/save-load/st
 import * as mapLoader from '@open-northland/content/map/loader';
 import * as mapsIndex from '@open-northland/content/map/maps-index';
 import * as mapSources from '@open-northland/content/map-source/index';
+import type { MapSelectItem } from '@open-northland/content/map-source/listing';
+import {
+  type VerifiedMapDocuments,
+  verifiedMapListing,
+  verifyMapDocuments,
+} from '@open-northland/content/transfer/index';
 import type { RankedSettings } from '@open-northland/data';
 import { messages } from '@open-northland/i18n';
 import { NO_RULE_OVERRIDES } from '@open-northland/lockstep';
+import { encodeTerrain } from '@open-northland/map-format';
 import {
   type HallChatLine,
   type OnlinePlayer,
@@ -20,6 +27,13 @@ import {
 } from '@open-northland/net-protocol';
 import { RelayClientMirror } from '@open-northland/world/session/worker/net-worker-client';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import {
+  briefingDocument,
+  metaDocument,
+  scriptDocument,
+  textsDocument,
+} from '../../../../../content/test/support/catalog-maps.js';
+import { decodedTerrain } from '../../../../../content/test/support/world-maps.js';
 import * as creation from '../../../../src/entries/main-menu/network/creation.js';
 import {
   type NetworkScreenServices,
@@ -148,18 +162,22 @@ const NO_RANKED: RankedPlay = {
   dispose: () => undefined,
 };
 
-const fakeAssets = (() => ({
+const FAKE_ASSETS = {
   prepare: vi.fn(),
   observe: vi.fn(),
   observeMessage: vi.fn(),
   retry: vi.fn(),
-  verifiedMap: () => null,
+  verifiedMap: (): VerifiedMapDocuments | null => null,
+  mapListing: (): MapSelectItem | null => null,
   mapSlots: () => null,
   mapRelations: () => null,
   initialSave: () => null,
   savedRoster: () => null,
   dispose: vi.fn(),
-})) as unknown as NetworkScreenServices['assets'];
+};
+const assetsWith = (own: Partial<typeof FAKE_ASSETS>) =>
+  (() => ({ ...FAKE_ASSETS, ...own })) as unknown as NetworkScreenServices['assets'];
+const fakeAssets = assetsWith({});
 
 beforeEach(() => {
   vi.stubGlobal('fetch', async () => {
@@ -293,6 +311,38 @@ it('picks the game over the room, and Esc leads back to it without leaving', () 
   fake.relay({ kind: 'room', room: room('running') });
   expect(hidden()).toBe(false);
   expect(fake.client.leaveRoom).not.toHaveBeenCalled();
+  screen.dispose();
+});
+
+it('shows a guest without the map the card of the copy the room delivered', () => {
+  const handle = verifyMapDocuments('forest', encodeTerrain(decodedTerrain(8, 8)), scriptDocument('forest'), {
+    meta: metaDocument('forest', { title: { pol: 'Puszcza' }, listing: { types: ['multiplayer'] } }),
+    texts: textsDocument('forest'),
+    briefing: briefingDocument('forest'),
+  });
+  const listing = verifiedMapListing(handle, { tribes: [] });
+  const fake = fakeConnection();
+  const screen = connectedScreen(fake, vi.fn(), {
+    assets: assetsWith({
+      verifiedMap: () => handle,
+      mapListing: () => listing?.item ?? null,
+    }),
+  });
+  fake.relay({ kind: 'room', room: { ...room('lobby'), creator: 'Bjorn' } });
+  const card = screen.element.querySelector('.network-room__map');
+  expect(card?.querySelector('strong')?.textContent).toBe('Puszcza');
+  expect(card?.querySelector<HTMLElement>('.main-menu__map-thumb')?.hidden).toBe(false);
+  // A card of another map than the room plays is no card of this room.
+  fake.relay({
+    kind: 'room',
+    room: {
+      ...room('lobby'),
+      creator: 'Bjorn',
+      mapRevision: 1,
+      settings: { ...room('lobby').settings, world: { kind: 'map', mapId: 'coast' } },
+    },
+  });
+  expect(card?.querySelector<HTMLElement>('.main-menu__map-thumb')?.hidden).toBe(true);
   screen.dispose();
 });
 

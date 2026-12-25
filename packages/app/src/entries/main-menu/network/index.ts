@@ -275,6 +275,9 @@ export function networkScreen(
   head.append(rankingButton({ launch }));
   const playerAccount = accountButton();
   head.append(playerAccount.element);
+  /** The card of a map: from this player's own lists, else from the copy the room delivered. */
+  const mapItemOf = (mapId: string): MapSelectItem | null =>
+    mapPreviews.get(mapId) ?? (assets?.verifiedMap()?.mapId === mapId ? assets.mapListing() : null);
   const mapTitle = (mapId: string): string => worldTitle({ kind: 'map', mapId }, mapNames);
   const play = services.ranked(
     () => {
@@ -625,7 +628,7 @@ export function networkScreen(
     return mountRankedRoom({
       client: current.client,
       serverLine,
-      mapItem: (mapId) => mapPreviews.get(mapId) ?? null,
+      mapItem: mapItemOf,
       mapTitle,
       peaceMinutes: play.peaceMinutes,
       news: play.news,
@@ -648,7 +651,7 @@ export function networkScreen(
       savedRoster: () => assets?.savedRoster() ?? null,
       mapSlots: () => assets?.mapSlots() ?? null,
       mapRelations: () => assets?.mapRelations() ?? null,
-      mapPreview: (world) => (world.kind === 'map' ? (mapPreviews.get(world.mapId) ?? null) : null),
+      mapPreview: (world) => (world.kind === 'map' ? mapItemOf(world.mapId) : null),
       onLeave: leaveRoom,
       onChangeMap: openPicker,
       rejoin: enteredStartedRoom ? launchGame : null,

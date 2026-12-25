@@ -8,6 +8,8 @@ import {
   type MapVerifyNotice,
   roomCopyRefusal,
   type VerifiedMapDocuments,
+  type VerifiedMapListing,
+  verifiedMapListing,
   workerEnvelopes,
 } from '@open-northland/content/transfer/index';
 import {
@@ -76,6 +78,8 @@ export function roomAssets(
   let validationPending = false;
   let report: LobbyCompatibility | null = null;
   let map: VerifiedMapDocuments | null = null;
+  /** The card of the verified map, for a member whose own map lists lack it. */
+  let listing: VerifiedMapListing | null = null;
   /** Counts the verified maps the transfer handed over; a check that lands after a newer one is moot. */
   let verifiedTurn = 0;
   let mapSlots: readonly MapsIndexPlayerSlot[] | null = null;
@@ -122,26 +126,35 @@ export function roomAssets(
       onError(error);
     }
     map = handle;
-    if (handle === null) seat(null);
+    if (handle === null) seat(null, null);
     else void seatVerified(handle);
     invalidateValidation();
     void refresh();
     if (handle !== null) onMap();
   }
 
-  function seat(script: LoweredMapScript | null): void {
+  function seat(script: LoweredMapScript | null, card: VerifiedMapListing | null): void {
     const previousSlots = mapSlots;
+    const previousCard = listing;
+    dropCard();
+    listing = card;
     mapSlots = script === null ? null : mapLobbySlots(script);
     mapRelations = script === null ? null : mapSeatRelations(script);
-    if (mapSlots !== previousSlots) onChanged();
+    if (mapSlots !== previousSlots || listing !== previousCard) onChanged();
   }
 
-  /** The seats of a verified map, once the content its script lowers over is in. */
+  function dropCard(): void {
+    listing?.dispose();
+    listing = null;
+  }
+
+  /** The seats and the card of a verified map, once the content its script lowers over is in. */
   async function seatVerified(handle: VerifiedMapDocuments): Promise<void> {
     try {
       const ir = await loadContent();
       if (disposed || map !== handle) return;
-      seat(ir === null ? null : (lowerVerifiedMapScript(handle, ir)?.script ?? null));
+      if (ir === null) seat(null, null);
+      else seat(lowerVerifiedMapScript(handle, ir)?.script ?? null, verifiedMapListing(handle, ir));
     } catch (error) {
       if (!disposed && map === handle) onError(error);
     }
@@ -245,6 +258,7 @@ export function roomAssets(
         revision++;
         report = null;
         map = null;
+        dropCard();
         mapSlots = null;
         mapRelations = null;
         saveRequest = false;
@@ -290,6 +304,8 @@ export function roomAssets(
       requestSave();
     },
     verifiedMap: () => map,
+    /** The card of the verified map as its own documents describe it; null until they are in. */
+    mapListing: () => listing?.item ?? null,
     mapSlots: () => mapSlots,
     mapRelations: () => mapRelations,
     initialSave: () => verifiedSave,
@@ -301,6 +317,7 @@ export function roomAssets(
       invalidateValidation();
       transfer.dispose();
       envelopes.dispose();
+      dropCard();
       room = null;
       map = null;
       mapSlots = null;
