@@ -128,7 +128,12 @@ function serveHttp(request: IncomingMessage, response: ServerResponse, health: (
     return;
   }
   if (pathOf(request) === HEALTH_PATH) {
-    response.writeHead(200, { 'content-type': 'application/json', 'cache-control': 'no-store' });
+    response.writeHead(200, {
+      'content-type': 'application/json',
+      'cache-control': 'no-store',
+      // The game measures its ping here and has to tell the relay's answer from a proxy's error.
+      'access-control-allow-origin': '*',
+    });
     response.end(JSON.stringify(health()));
     return;
   }

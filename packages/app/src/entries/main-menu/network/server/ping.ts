@@ -5,10 +5,7 @@ export type RelayPing = (relayUrl: string) => Promise<number | null>;
 const WARM_SAMPLES = 3;
 const SAMPLE_TIMEOUT_MS = 4000;
 
-/**
- * Time the relay's health endpoint, which lies under the relay's own path. The relay sends no CORS headers, so
- * the request is `no-cors`: the answer stays opaque, but its arrival is the round trip.
- */
+/** Time the relay's health endpoint, which lies under the relay's own path. */
 export const pingRelay: RelayPing = async (relayUrl) => {
   const health = new URL(relayUrl.replace(/^ws/, 'http'));
   health.pathname = `${health.pathname.replace(/\/+$/, '')}/healthz`;
@@ -23,12 +20,12 @@ export const pingRelay: RelayPing = async (relayUrl) => {
   return best === null ? null : Math.round(best);
 };
 
+/** Whether the relay itself answered: a proxy in front of one that is down answers as well, with an error. */
 async function sample(health: URL): Promise<boolean> {
   const url = new URL(health);
   url.searchParams.set('t', String(performance.now()));
   try {
-    await fetch(url, { mode: 'no-cors', cache: 'no-store', signal: AbortSignal.timeout(SAMPLE_TIMEOUT_MS) });
-    return true;
+    return (await fetch(url, { cache: 'no-store', signal: AbortSignal.timeout(SAMPLE_TIMEOUT_MS) })).ok;
   } catch {
     return false;
   }

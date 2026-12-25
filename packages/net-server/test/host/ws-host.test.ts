@@ -265,6 +265,8 @@ describe('websocket host', () => {
     const response = await fetch(healthUrl(relay.url));
     expect(response.status).toBe(200);
     expect(response.headers.get('content-type')).toBe('application/json');
+    // A page of the game reads it to measure its ping.
+    expect(response.headers.get('access-control-allow-origin')).toBe('*');
     const health = await response.json();
     expect(health).toMatchObject({ ok: true, protocol: PROTOCOL_VERSION });
     expect(typeof health.rooms).toBe('number');

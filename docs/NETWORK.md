@@ -1488,8 +1488,9 @@ display's world rebuilds whole when it draws again.
 
 Beside the WebSocket upgrade the relay serves one plain HTTP path, `GET /healthz`, answering
 `{ ok, protocol, build, url, rooms, clients, uptimeSeconds }`: the version it speaks, the build it came
-from, the `RELAY_PUBLIC_URL` it was given, and how busy it is. `GET` or `HEAD` of any other path is a 404,
-any other method a 405. The image, its environment and its sizing are in
+from, the `RELAY_PUBLIC_URL` it was given, and how busy it is. Any web page may read it: the game measures
+its ping there, and the error of a proxy in front of a relay that is down counts as no answer. `GET` or
+`HEAD` of any other path is a 404, any other method a 405. The image, its environment and its sizing are in
 [Development: Relay image](DEVELOPMENT.md#relay-image).
 
 ## Match termination
