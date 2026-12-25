@@ -189,6 +189,10 @@ describe('the games of every region', () => {
     measure({ eu: 25, na: 126 });
     expect(rowOf('mine').querySelector('button')).toBe(press);
     expect(document.activeElement).toBe(press);
+    // Its place in the list changes with the pings.
+    measure({ eu: 304, na: 20 });
+    measure({ eu: 25, na: 304 });
+    expect(document.activeElement).toBe(press);
     // Its own room changed, so the row is a new one, and the keyboard goes on from it.
     client.rooms = [room('mine', { members: ['Bjorn', 'Cola'] })];
     hall.showRooms();

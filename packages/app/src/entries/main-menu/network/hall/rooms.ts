@@ -261,7 +261,8 @@ export function hallGames(deps: HallDeps) {
       asking.input.focus();
       asking.input.setSelectionRange(typing.start, typing.end);
     }
-    if (held !== undefined && !held[1].element.isConnected) (rows.get(held[0])?.join ?? element).focus();
+    const holds = held === undefined ? null : (rows.get(held[0])?.join ?? element);
+    if (holds !== document.activeElement) holds?.focus();
   }
 
   return {
