@@ -1,10 +1,10 @@
 import type {
   OfficialChatLine,
   OfficialName,
-  OfficialRoom,
   OfficialSyncAnswer,
   OfficialSyncRequest,
   RemoteRoom,
+  RoomSummary,
 } from '@open-northland/net-protocol';
 import { MAX_SYNC_CHAT_LINES } from '@open-northland/net-protocol';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -16,7 +16,7 @@ const TICKET_KEY = 'A'.repeat(43);
 /** How far the server's clock is ahead of the relay's. */
 const AHEAD_MS = 5000;
 
-const room = (id: string): OfficialRoom => ({
+const room = (id: string): RoomSummary => ({
   id,
   name: 'Evening',
   state: 'lobby',
@@ -32,7 +32,7 @@ const line = (text: string): OfficialChatLine => ({ id: text, from: 'Ania', text
 describe('the sync with the accounts server', () => {
   const relay = {
     hallOccupied: false,
-    rooms: [] as OfficialRoom[],
+    rooms: [] as RoomSummary[],
     rankedRooms: () => relay.rooms,
     shown: [] as readonly RemoteRoom[],
     showRemoteRooms: (rooms: readonly RemoteRoom[]) => {
@@ -66,6 +66,7 @@ describe('the sync with the accounts server', () => {
       season: { id: 1, name: 'First' },
       ticketKey: TICKET_KEY,
       rooms: [],
+      players: null,
       chat: [],
       names: [],
       run: 'run-1',

@@ -41,7 +41,7 @@ export const OFFICIAL_RECORDING_TYPE = 'application/gzip';
 export const OFFICIAL_MATCH_KEPT_MS = 30 * 86_400_000;
 
 /** The most bytes of a JSON body in each direction. */
-export const MAX_OFFICIAL_REQUEST_BYTES = 256 * 1024;
+export const MAX_OFFICIAL_REQUEST_BYTES = 1024 * 1024;
 export const MAX_OFFICIAL_ANSWER_BYTES = 1024 * 1024;
 /** The most bytes of a recording as sent, compressed. */
 export const MAX_OFFICIAL_RECORDING_BYTES = 64 * 1024 * 1024;

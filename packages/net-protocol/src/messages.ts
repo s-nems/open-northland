@@ -173,17 +173,19 @@ export interface RoomSummary {
   readonly ranked?: RankedRoomSummary;
 }
 
-/** A ranked room of another official relay: which relay, and the address to join it at. */
+/** A room of another official relay: which relay, and the address to join it at. */
 export interface RemoteRoom {
   readonly relay: string;
   readonly url: string;
   readonly room: RoomSummary;
 }
 
-/** Someone connected to the relay by the nick they introduced themselves with; `room` is the id of
- *  the room they are in, null outside one. */
+/** Someone connected to the relay, or to another official one, by the nick they introduced themselves with;
+ *  `room` is the id of the room they are in, null outside one. */
 export interface OnlinePlayer {
   readonly nick: string;
+  /** The other official relay they are connected to; absent for this one. */
+  readonly relay?: string;
   readonly flag?: PlayerFlag;
   readonly room: string | null;
   /** The room's name where `rooms` leaves the room out: its ranked match is decided, and its players may
@@ -191,7 +193,8 @@ export interface OnlinePlayer {
   readonly roomName?: string;
 }
 
-/** Someone the relay saw recently who is no longer connected: `at` is when, in Unix epoch ms. */
+/** Someone the relay or another official one saw recently who is on none of them now: `at` is when, in Unix
+ *  epoch ms. */
 export interface RecentPlayer {
   readonly nick: string;
   readonly at: number;
@@ -472,7 +475,7 @@ export type ServerMessage =
       readonly ranked?: true;
     }
   /** Every room; pushed to a client outside a room when it arrives there and whenever the list changes.
-   *  `remote` lists the ranked rooms of the other official relays, left out for none; `ranked` is
+   *  `remote` lists the rooms of the other official relays, left out for none; `ranked` is
    *  `welcome`'s as it stands now. */
   | {
       readonly kind: 'rooms';

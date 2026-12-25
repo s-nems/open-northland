@@ -2,9 +2,9 @@ import {
   MAX_HALL_CHAT_LINES,
   MAX_SYNC_CHAT_LINES,
   type OfficialChatLine,
-  type OfficialRoom,
   type OfficialSyncAnswer,
   parseSyncAnswer,
+  type RoomSummary,
 } from '@open-northland/net-protocol';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { RELAY_AWAY_MS } from '../../../src/ranked/link/exchange.js';
@@ -13,7 +13,7 @@ import { type RankedServer, startRankedServer } from '../../support/ranked-serve
 
 const heard = ({ body }: LinkAnswer): OfficialSyncAnswer => parseSyncAnswer(body);
 const line = (text: string, at = 5): OfficialChatLine => ({ id: `id-${text}`, from: 'Ann', text, at });
-const room = (id: string): OfficialRoom => ({
+const room = (id: string): RoomSummary => ({
   id,
   name: 'Evening',
   state: 'lobby',

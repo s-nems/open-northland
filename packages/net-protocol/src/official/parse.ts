@@ -1,4 +1,10 @@
-import { MAX_HALL_CHAT_LINES, MAX_RANKED_MAPS, MAX_REMOTE_ROOMS, RANKED_PLAYERS } from '../limits.js';
+import {
+  MAX_HALL_CHAT_LINES,
+  MAX_PRESENCE_ENTRIES,
+  MAX_RANKED_MAPS,
+  MAX_REMOTE_ROOMS,
+  RANKED_PLAYERS,
+} from '../limits.js';
 import {
   parseNations,
   parseRankedId,
@@ -10,7 +16,7 @@ import {
 } from '../parse/ranked.js';
 import { parsePeace, parseRelayId, parseRemoteRoom, parseRoomSummary } from '../parse/room.js';
 import { parseSeatIndex, parseTribe } from '../parse/seats.js';
-import { parseHallChatLine } from '../parse/server.js';
+import { parseHallChatLine, parseOnlinePlayer, parseRecentPlayer } from '../parse/server.js';
 import { asTimestamp, parseLine, parseNick } from '../parse/text.js';
 import { parseStateHash } from '../parse/wire.js';
 import { asArray, asBoolean, asCount, asInteger, asOneOf, asRecord, asString, keysOf } from '../untrusted.js';
@@ -29,14 +35,17 @@ import {
   type OfficialMatchStart,
   type OfficialName,
   type OfficialOutcome,
+  type OfficialPlayer,
+  type OfficialPlayers,
   type OfficialResultAnswer,
-  type OfficialRoom,
   type OfficialSettings,
   type OfficialStakesAnswer,
   type OfficialStakesRequest,
   type OfficialStanding,
   type OfficialSyncAnswer,
   type OfficialSyncRequest,
+  type OfficialVisit,
+  type RemotePlayers,
 } from './bodies.js';
 
 /** Both directions of the link, strict like the wire's: a value out of its bounds refuses the whole body. A
@@ -56,7 +65,9 @@ export function parseOfficialKey(value: unknown, at: string): string {
 export function parseSyncRequest(value: unknown): OfficialSyncRequest {
   const raw = asRecord(value, 'sync');
   return {
-    rooms: list(raw.rooms, 'sync.rooms', MAX_OFFICIAL_ROOMS, parseOfficialRoom),
+    rooms: list(raw.rooms, 'sync.rooms', MAX_OFFICIAL_ROOMS, parseRoomSummary),
+    players: raw.players === null ? null : parsePlayers(raw.players, 'sync.players'),
+    playersHeard: raw.playersHeard === null ? null : parseCursor(raw.playersHeard, 'sync.playersHeard'),
     chat: list(raw.chat, 'sync.chat', MAX_SYNC_CHAT_LINES, parseOfficialChatLine),
     accounts: list(raw.accounts, 'sync.accounts', MAX_HALL_ACCOUNTS, parseRankedId),
     cursor: raw.cursor === null ? null : parseCursor(raw.cursor, 'sync.cursor'),
@@ -71,6 +82,7 @@ export function parseSyncAnswer(value: unknown): OfficialSyncAnswer {
     season: raw.season === null ? null : parseSeason(raw.season, 'sync.season'),
     ticketKey: raw.ticketKey === null ? null : parseOfficialKey(raw.ticketKey, 'sync.ticketKey'),
     rooms: list(raw.rooms, 'sync.rooms', MAX_REMOTE_ROOMS, parseRemoteRoom),
+    players: raw.players === null ? null : parseRemotePlayers(raw.players, 'sync.players'),
     chat: list(raw.chat, 'sync.chat', MAX_HALL_CHAT_LINES, (entry, at) => ({
       ...parseOfficialChatLine(entry, at),
       relay: parseRelayId(asRecord(entry, at).relay, `${at}.relay`),
@@ -156,10 +168,38 @@ function parseName(value: unknown, at: string): OfficialName {
   };
 }
 
-function parseOfficialRoom(value: unknown, at: string): OfficialRoom {
-  const { ranked, ...room } = parseRoomSummary(value, at);
-  if (ranked === undefined) throw new Error(`${at}.ranked: only ranked rooms are told of`);
-  return { ...room, ranked };
+function parsePlayers(value: unknown, at: string): OfficialPlayers {
+  const raw = asRecord(value, at);
+  return {
+    online: list(raw.online, `${at}.online`, MAX_PRESENCE_ENTRIES, parsePlayer),
+    recent: list(raw.recent, `${at}.recent`, MAX_PRESENCE_ENTRIES, parseVisit),
+  };
+}
+
+function parseRemotePlayers(value: unknown, at: string): RemotePlayers {
+  const raw = asRecord(value, at);
+  return {
+    revision: parseCursor(raw.revision, `${at}.revision`),
+    online: list(raw.online, `${at}.online`, MAX_PRESENCE_ENTRIES, (entry, where) => ({
+      ...parsePlayer(entry, where),
+      relay: parseRelayId(asRecord(entry, where).relay, `${where}.relay`),
+    })),
+    recent: list(raw.recent, `${at}.recent`, MAX_PRESENCE_ENTRIES, parseVisit),
+  };
+}
+
+function parsePlayer(value: unknown, at: string): OfficialPlayer {
+  const { relay: _relay, ...player } = parseOnlinePlayer(value, at);
+  return { ...player, ...parseAccount(value, at) };
+}
+
+function parseVisit(value: unknown, at: string): OfficialVisit {
+  return { ...parseRecentPlayer(value, at), ...parseAccount(value, at) };
+}
+
+function parseAccount(value: unknown, at: string): Pick<OfficialPlayer, 'account'> {
+  const { account } = asRecord(value, at);
+  return account === undefined ? {} : { account: parseRankedId(account, `${at}.account`) };
 }
 
 export function parseOfficialSettings(value: unknown, at: string): OfficialSettings {

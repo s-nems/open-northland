@@ -150,7 +150,7 @@ export const MAX_RANKED_NATIONS = 32;
 export const MAX_RANKED_MAPS = 64;
 /** Speeds a ranked room's creator may choose from. */
 export const MAX_RANKED_SPEEDS = 8;
-/** Ranked rooms of the other relays that one `rooms` message carries. */
+/** Rooms of the other relays that one `rooms` message carries. */
 export const MAX_REMOTE_ROOMS = 200;
 /** The short name of a relay, such as `eu`. */
 export const MAX_RELAY_ID_LENGTH = 16;

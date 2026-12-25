@@ -1,5 +1,9 @@
 import { generateKeyPairSync } from 'node:crypto';
-import { OFFICIAL_CLOCK_TOLERANCE_MS, OFFICIAL_ROUTES } from '@open-northland/net-protocol';
+import {
+  MAX_OFFICIAL_REQUEST_BYTES,
+  OFFICIAL_CLOCK_TOLERANCE_MS,
+  OFFICIAL_ROUTES,
+} from '@open-northland/net-protocol';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { type RankedServer, startRankedServer } from '../../support/ranked-server.js';
 
@@ -93,7 +97,7 @@ describe('who may speak as a relay', () => {
       body: { error: 'badRequest' },
     });
     expect(server.logged.at(-1)?.fields?.reason).toMatch(/stakes\.accounts/);
-    const large = Buffer.alloc(1024 * 1024, ' ');
+    const large = Buffer.alloc(MAX_OFFICIAL_REQUEST_BYTES + 1, ' ');
     expect((await eu.send('POST', stakes, large, 'application/json')).body).toEqual({
       error: 'bodyTooLarge',
     });

@@ -4,11 +4,11 @@ import {
   MAX_SYNC_CHAT_LINES,
   OFFICIAL_ROUTES,
   type OfficialChatLine,
-  type OfficialRoom,
   type OfficialSettings,
   type OfficialSyncAnswer,
   type OfficialSyncRequest,
   parseSyncAnswer,
+  type RoomSummary,
 } from '@open-northland/net-protocol';
 import type { RankedSettings } from '../../relay/ranked/host.js';
 import type { Relay } from '../../relay/relay.js';
@@ -121,9 +121,17 @@ export class Sync {
     // Lines travel on the server's clock: the relays' own need not agree, and a hall is read by time.
     const told = [...this.unsent.values()].slice(0, MAX_SYNC_CHAT_LINES);
     const chat = told.map((line) => ({ ...line, at: api.onServerClock(line.at) }));
-    const rooms = relay().rankedRooms().filter(isOfficial).slice(0, MAX_OFFICIAL_ROOMS);
+    const rooms = relay().rankedRooms().slice(0, MAX_OFFICIAL_ROOMS);
     const accounts = relay().hallAccounts();
-    const request: OfficialSyncRequest = { cursor: this.cursor, chat, accounts, rooms, live: live() };
+    const request: OfficialSyncRequest = {
+      cursor: this.cursor,
+      chat,
+      accounts,
+      rooms,
+      players: null,
+      playersHeard: null,
+      live: live(),
+    };
     const answer = await api.ask('POST', OFFICIAL_ROUTES.sync, request, parseSyncAnswer);
     if (!answer.ok) {
       this.failed(answer.reason);
@@ -206,15 +214,11 @@ export class Sync {
     const relay = this.options.relay();
     const { now, silentSince } = this;
     if (relay.hallOccupied || (silentSince !== null && now - silentSince < UNREACHABLE_AFTER_MS)) return true;
-    return this.roomsTold !== listing(relay.rankedRooms().filter(isOfficial));
+    return this.roomsTold !== listing(relay.rankedRooms());
   }
 }
 
-function isOfficial(room: { readonly ranked?: unknown }): room is OfficialRoom {
-  return room.ranked !== undefined;
-}
-
 /** The rooms but for their running clocks. */
-function listing(rooms: readonly OfficialRoom[]): string {
+function listing(rooms: readonly RoomSummary[]): string {
   return JSON.stringify(rooms.map((room) => ({ ...room, playedMs: room.playedMs !== null })));
 }

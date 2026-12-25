@@ -3,10 +3,10 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { gunzipSync } from 'node:zlib';
 import {
-  type OfficialRoom,
   parseMatchResult,
   parseRecording,
   type RecordedSession,
+  type RoomSummary,
 } from '@open-northland/net-protocol';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { relayKey } from '../../../src/host/ranked/key.js';
@@ -140,7 +140,7 @@ describe('an official relay', () => {
     await until(() => expect(told()).toEqual(['hej', 'hej']));
     const ids = server.syncs.flatMap(({ chat }) => chat.map(({ id }) => id));
     expect(new Set(ids).size).toBe(1);
-    const room = server.syncs.at(-1)?.rooms[0] as OfficialRoom;
+    const room = server.syncs.at(-1)?.rooms[0] as RoomSummary;
     server.sync = {
       ...server.sync,
       rooms: [{ relay: 'ap', url: 'wss://ap.example.org/', room }],

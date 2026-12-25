@@ -1,4 +1,4 @@
-import type { OfficialRoom } from '@open-northland/net-protocol';
+import type { RoomSummary } from '@open-northland/net-protocol';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { NoticeLanguage } from '../../../src/ranked/notices/texts.js';
 import { SETTINGS } from '../../support/ranked-fixture.js';
@@ -34,7 +34,7 @@ describe('notices', () => {
   beforeEach(openEnglish);
   afterEach(() => server.close());
 
-  const room = (id: string, account: string, more: Partial<OfficialRoom> = {}): OfficialRoom => ({
+  const room = (id: string, account: string, more: Partial<RoomSummary> = {}): RoomSummary => ({
     id,
     name: 'Evening',
     state: 'lobby',
@@ -76,7 +76,7 @@ describe('notices', () => {
 
   it('announces a player who has waited a while in a room open to all, not each of their rooms', async () => {
     server.ranked.seasons.start('First');
-    const sync = (...rooms: OfficialRoom[]) => server.eu.sync({ rooms });
+    const sync = (...rooms: RoomSummary[]) => server.eu.sync({ rooms });
     const locked = room('locked', bea, { locked: true });
     const full = room('full', bea, { members: ['Bea', 'Cid'] });
     await sync(room('1', ann), locked, full);

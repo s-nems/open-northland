@@ -177,6 +177,7 @@ export class RelayLink {
       season: season === null ? null : { id: season.id, name: season.name },
       ticketKey,
       rooms: exchange.roomsFor(relay),
+      players: null,
       ...exchange.linesFor(relay, cursor),
       names: accounts.flatMap((account) => {
         const name = ranked.players.name(account);

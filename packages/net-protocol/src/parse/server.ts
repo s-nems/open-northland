@@ -371,10 +371,11 @@ function parseSaid(raw: Record<string, unknown>, at: string): Omit<ChatLine, 'fr
   };
 }
 
-function parseOnlinePlayer(value: unknown, at: string): OnlinePlayer {
+export function parseOnlinePlayer(value: unknown, at: string): OnlinePlayer {
   const raw = asRecord(value, at);
   return {
     nick: parseNick(raw.nick, `${at}.nick`),
+    ...(raw.relay === undefined ? {} : { relay: parseRelayId(raw.relay, `${at}.relay`) }),
     ...parseFlag(raw, `${at}.flag`),
     room: raw.room === null ? null : asString(raw.room, `${at}.room`, MAX_ROOM_ID_LENGTH),
     ...(raw.roomName === undefined
@@ -383,7 +384,7 @@ function parseOnlinePlayer(value: unknown, at: string): OnlinePlayer {
   };
 }
 
-function parseRecentPlayer(value: unknown, at: string): RecentPlayer {
+export function parseRecentPlayer(value: unknown, at: string): RecentPlayer {
   const raw = asRecord(value, at);
   return { nick: parseNick(raw.nick, `${at}.nick`), at: asTimestamp(raw.at, `${at}.at`) };
 }

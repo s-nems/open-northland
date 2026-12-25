@@ -55,17 +55,22 @@ export function ticketRoute({ auth, ranked, relays, key, steadyNow }: TicketRout
     if (relay === null) throw ticketRefused({ error: 'relayUnknown' });
     const { players, matches } = ranked;
     const issue = (account: string, use: { for: 'entry' } | ({ for: 'ranked' } & Shown)): JsonAnswer => {
+      const name = players.name(account) ?? '';
       const exp = ranked.now() + TICKET_LIFETIME_MS;
       const ticket: OfficialTicket = {
         v: TICKET_VERSION,
         ...use,
         account,
-        name: players.name(account) ?? '',
+        name,
         relay: relay.id,
         exp,
         nonce: randomBytes(NONCE_BYTES).toString('base64url'),
       };
-      const answer: RankedTicketAnswer = { ticket: key.seal(ticket), expiresAt: new Date(exp).toISOString() };
+      const answer: RankedTicketAnswer = {
+        ticket: key.seal(ticket),
+        expiresAt: new Date(exp).toISOString(),
+        account: { id: account, name },
+      };
       return { status: OK, body: answer };
     };
     if (body.for === 'entry') return issue(asked, { for: 'entry' });

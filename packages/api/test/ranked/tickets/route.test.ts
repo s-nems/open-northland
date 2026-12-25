@@ -55,7 +55,8 @@ describe('tickets', () => {
     server.play('m', ann, bea, 1);
     const response = await ask();
     expect(response.status).toBe(200);
-    const { ticket, expiresAt } = RankedTicketAnswer.parse(await response.json());
+    const { ticket, expiresAt, account } = RankedTicketAnswer.parse(await response.json());
+    expect(account).toEqual({ id: ann, name: 'Ann' });
     const read1 = await read(ticket);
     expect(read1).toMatchObject({
       for: 'ranked',

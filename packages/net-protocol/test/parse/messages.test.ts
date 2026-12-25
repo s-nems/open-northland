@@ -537,7 +537,7 @@ const SERVER_MESSAGES: readonly ServerMessage[] = [
     kind: 'presence',
     online: [
       { nick: 'Ania', flag: 'PL', room: 'a1b2c3d4' },
-      { nick: 'Bartek', room: null },
+      { nick: 'Bartek', relay: 'na', room: null },
       { nick: 'Bjorn', room: 'e5f60718', roomName: 'Evening' },
     ],
     recent: [{ nick: 'Celina', at: 1_767_297_600_000 }],

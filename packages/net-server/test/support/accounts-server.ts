@@ -51,6 +51,7 @@ export class AccountsServer {
     settings: { ...RANKED_SETTINGS },
     season: { id: 1, name: 'First' },
     rooms: [],
+    players: null,
     chat: [],
     names: [],
     run: 'run-1',

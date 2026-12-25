@@ -4,10 +4,10 @@ import {
   MAX_HALL_CHAT_LINES,
   MAX_REMOTE_ROOMS,
   type OfficialChatLine,
-  type OfficialRoom,
   type OfficialSyncAnswer,
   type OfficialSyncRequest,
   type RemoteRoom,
+  type RoomSummary,
 } from '@open-northland/net-protocol';
 import { type Budget, RateLimiter } from '../../http/rate-limiter.js';
 import type { OfficialRelay } from './relays.js';
@@ -27,7 +27,7 @@ const RUN_ID_BYTES = 6;
 
 /** What a relay said last. */
 interface Heard {
-  readonly rooms: readonly OfficialRoom[];
+  readonly rooms: readonly RoomSummary[];
   readonly at: number;
 }
 

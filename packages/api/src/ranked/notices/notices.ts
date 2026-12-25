@@ -1,5 +1,5 @@
 import type { RankedNotice } from '@open-northland/data';
-import type { OfficialRoom } from '@open-northland/net-protocol';
+import type { RoomSummary } from '@open-northland/net-protocol';
 import type { OutgoingFetch } from '../../http/outgoing.js';
 import type { Log } from '../../log.js';
 import type { Match } from '../matches.js';
@@ -51,8 +51,8 @@ export class Notices {
     this.sender = new NoticeSender(options.config.url, options.fetch, options.log);
   }
 
-  /** Looks through the rooms of one relay for a player who waits for anybody to come. */
-  rooms(relay: string, rooms: readonly OfficialRoom[]): void {
+  /** Looks through the rooms of one relay for a ranked one whose player waits for anybody to come. */
+  rooms(relay: string, rooms: readonly RoomSummary[]): void {
     const { ranked, steadyNow } = this.options;
     const now = steadyNow();
     const waiting = new Map([...this.waiting].filter(([key]) => !key.startsWith(`${relay} `)));
@@ -60,7 +60,7 @@ export class Notices {
       if (now - at >= NEXT_WAITING_MS) this.toldWaiting.delete(account);
     }
     for (const { id, state, members, locked, ranked: room } of rooms) {
-      if (state !== 'lobby' || members.length !== 1 || locked) continue;
+      if (room === undefined || state !== 'lobby' || members.length !== 1 || locked) continue;
       const key = `${relay} ${id}`;
       const since = this.waiting.get(key);
       waiting.set(key, since === undefined ? now : since);

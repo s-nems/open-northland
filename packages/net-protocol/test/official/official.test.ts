@@ -2,12 +2,12 @@ import { describe, expect, it } from 'vitest';
 import {
   MAX_HALL_ACCOUNTS,
   MAX_OFFICIAL_ROOMS,
+  MAX_PRESENCE_ENTRIES,
   MAX_SYNC_CHAT_LINES,
   OFFICIAL_ROUTES,
   type OfficialMatchResult,
   type OfficialMatchStart,
   type OfficialResultAnswer,
-  type OfficialRoom,
   type OfficialStakesAnswer,
   type OfficialSyncAnswer,
   type OfficialSyncRequest,
@@ -22,6 +22,7 @@ import {
   parseSyncAnswer,
   parseSyncRequest,
   parseTicketPayload,
+  type RoomSummary,
   splitTicket,
   TICKET_VERSION,
 } from '../../src/index.js';
@@ -30,7 +31,7 @@ const ANN = 'ann0000000000000';
 const BEA = 'bea0000000000000';
 const TIME = 1_900_000_000_000;
 
-const room: OfficialRoom = {
+const room: RoomSummary = {
   id: 'r1',
   name: 'Evening',
   state: 'lobby',
@@ -42,8 +43,22 @@ const room: OfficialRoom = {
   ranked: { choice: { kind: 'map', mapId: 'first' }, mapId: 'first', speed: 3, rating: 1500, account: ANN },
 };
 const line = { id: 'l1', from: 'Ann', flag: 'PL', text: 'anyone?', at: TIME };
+const plainRoom: RoomSummary = {
+  id: 'r2',
+  name: 'Anybody',
+  state: 'running',
+  members: ['Bea'],
+  seats: 6,
+  world: { kind: 'map', mapId: 'second' },
+  locked: true,
+  playedMs: 5000,
+};
+const online = { nick: 'Ann', flag: 'PL', room: 'r1', account: ANN };
+const recent = { nick: 'Cid', at: TIME };
 const syncRequest: OfficialSyncRequest = {
-  rooms: [room],
+  rooms: [room, plainRoom],
+  players: { online: [online, { nick: 'Bea', room: null }], recent: [{ ...recent, account: BEA }] },
+  playersHeard: 'b1:4',
   chat: [line, { ...line, id: 'l2', account: ANN }],
   accounts: [ANN, BEA],
   cursor: 'b1:7',
@@ -61,7 +76,11 @@ const syncAnswer: OfficialSyncAnswer = {
   },
   season: { id: 1, name: 'First' },
   ticketKey: 'A'.repeat(43),
-  rooms: [{ relay: 'na', url: 'wss://na.example', room }],
+  rooms: [
+    { relay: 'na', url: 'wss://na.example', room },
+    { relay: 'na', url: 'wss://na.example', room: plainRoom },
+  ],
+  players: { revision: 'b1:5', online: [{ ...online, relay: 'na' }], recent: [recent] },
   chat: [
     { ...line, relay: 'na' },
     { id: 'l2', from: null, text: 'hello', at: TIME, relay: 'na' },
@@ -130,6 +149,9 @@ describe('the official link', () => {
   it('reads back every body as it was written, but for fields it does not know', () => {
     expect(parseSyncRequest(sent(syncRequest))).toEqual(syncRequest);
     expect(parseSyncAnswer(sent(syncAnswer))).toEqual(syncAnswer);
+    const unchanged = { ...syncRequest, players: null, playersHeard: null };
+    expect(parseSyncRequest(sent(unchanged))).toEqual(unchanged);
+    expect(parseSyncAnswer(sent({ ...syncAnswer, players: null })).players).toBeNull();
     expect(parseSyncAnswer(sent({ ...syncAnswer, ticketKey: null })).ticketKey).toBeNull();
     expect(parseStakesRequest(sent({ accounts: [ANN, BEA] }))).toEqual({ accounts: [ANN, BEA] });
     expect(parseStakesAnswer(sent(stakes))).toEqual(stakes);
@@ -145,10 +167,18 @@ describe('the official link', () => {
   });
 
   it('refuses a body with one value out of its bounds', () => {
-    const { ranked: _, ...plain } = room;
     const [first] = start.players;
     for (const [parse, body] of [
-      [parseSyncRequest, { ...syncRequest, rooms: [plain] }],
+      [
+        parseSyncRequest,
+        { ...syncRequest, players: { online: [{ ...online, account: 'a b' }], recent: [] } },
+      ],
+      [
+        parseSyncRequest,
+        { ...syncRequest, players: { online: Array(MAX_PRESENCE_ENTRIES + 1).fill(online), recent: [] } },
+      ],
+      [parseSyncRequest, { ...syncRequest, playersHeard: 'b 1' }],
+      [parseSyncAnswer, { ...syncAnswer, players: { revision: 'b1:5', online: [online], recent: [] } }],
       [parseSyncRequest, { ...syncRequest, rooms: Array(MAX_OFFICIAL_ROOMS + 1).fill(room) }],
       [parseSyncRequest, { ...syncRequest, chat: Array(MAX_SYNC_CHAT_LINES + 1).fill(line) }],
       [parseSyncRequest, { ...syncRequest, chat: [{ ...line, text: 'two\nlines' }] }],

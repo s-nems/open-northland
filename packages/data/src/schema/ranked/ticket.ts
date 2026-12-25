@@ -29,6 +29,8 @@ export const RankedTicketAnswer = z.object({
   /** Opaque to the game. */
   ticket: z.string(),
   expiresAt: z.iso.datetime(),
+  /** Whose it is: another tab may have signed somebody else in since the game last heard. */
+  account: z.object({ id: z.string(), name: z.string() }),
 });
 export type RankedTicketAnswer = z.infer<typeof RankedTicketAnswer>;
 
