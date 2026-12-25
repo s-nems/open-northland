@@ -1,6 +1,7 @@
 import { RegisterConfirmRequest, RegisterRequest, type RegistrationAnswer } from '@open-northland/data';
 import { bodyRoute, type JsonRoute, OK } from '../http/json-routes.js';
 import type { Auth } from './auth.js';
+import { newMailedCode } from './email/codes.js';
 import { addressKnownMail, signUpMail } from './email/mails.js';
 import { offeredMailer, sendNow, usableAddress } from './email/sending.js';
 import { newAccountName, openAccount } from './open-account.js';
@@ -17,19 +18,24 @@ export function signUpRoutes(auth: Auth): readonly JsonRoute[] {
       const name = newAccountName(auth, body.name, body.terms);
       const email = usableAddress(body.email);
       refuseBadPassword(body.password, name);
-      auth.limits.mail(address, email);
-      auth.limits.anyMail();
-      const passwordHash = await auth.hash(body.password);
-      const known = auth.accounts.byEmail(email);
-      const registration = newToken();
+      const giveBack = auth.limits.newAddressMail(address, email);
       const { language, transport } = body;
-      const signUp = known === null ? { name, email, passwordHash, transport } : null;
-      const code = emails.signUps.issue(registration, signUp);
-      // One mail goes out either way and is waited for alike, so neither the answer nor its time tells
-      // whether there is an account.
-      const mail =
-        known === null ? signUpMail(email, language, code) : addressKnownMail(email, language, known.name);
-      await sendNow(auth, mailer, mail, () => emails.signUps.spend(registration));
+      const registration = newToken();
+      const code = newMailedCode();
+      try {
+        const passwordHash = await auth.hash(body.password);
+        const known = auth.accounts.byEmail(email);
+        // One mail goes out either way and is waited for alike, so neither the answer nor its time tells
+        // whether there is an account.
+        const mail =
+          known === null ? signUpMail(email, language, code) : addressKnownMail(email, language, known.name);
+        await sendNow(auth, mailer, mail);
+        const signUp = known === null ? { name, email, passwordHash, transport } : null;
+        emails.signUps.hold(registration, signUp, code);
+      } catch (error) {
+        giveBack();
+        throw error;
+      }
       const answer: RegistrationAnswer = { registration };
       return { status: OK, body: answer };
     }),

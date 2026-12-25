@@ -19,7 +19,7 @@ export const enAccount = {
   mailedCode: 'Code from the e-mail',
   nameHint: '3 to 20 characters: letters, digits, spaces, hyphens and underscores.',
   passwordHint: 'At least {min} characters. A few random words work well.',
-  emailHint: 'We will send a code to it. Other players never see it.',
+  emailHint: 'We will send a code to it. Other players never see your address.',
   why: 'You need an account to play on the official servers.',
   continueWith: 'Continue with {service}',
   or: 'or',
@@ -47,6 +47,7 @@ export const enAccount = {
     again: 'Send again',
     sentAgain: 'We sent a new code. The old one no longer works.',
     otherEmail: 'Change the address',
+    have: 'I have the code',
     confirm: 'Confirm',
   },
   lost: {
@@ -86,7 +87,8 @@ export const enAccount = {
     disconnectHint: 'You will no longer sign in with {service}. Other devices will be signed out.',
     emailNone: 'Not added',
     nextEmail: 'New address',
-    emailWhy: 'You can sign in with the e-mail address too. We write to it only about your account.',
+    emailWhy:
+      'You can also sign in with the e-mail address and a password. We write to it only about your account.',
     add: 'Add',
     change: 'Change',
     addEmail: 'Add an e-mail address',

@@ -464,6 +464,7 @@ another has it. It signs in in place of the name.
 - `register` answers the same for an address with an account. Its owner gets a mail that says so, names the account
   and tells how to set a new password, and no code. One mail goes out in either case, and the answer waits for it.
 - `email/reset` answers the same for an unknown address and sends its mail after the answer.
+- A mail that did not go out (`mailNotSent`) counts toward no limit, and the code sent before it still works.
 - `registration` and `reset` bind the code to who asked, so strangers cannot use up the owner's tries.
 - A reset keeps the address: who reads its mail has just shown it.
 - Mails are plain text and simple HTML in the game's languages, with what the code is for and no link. They never
@@ -512,7 +513,8 @@ account counts apart from its name, and a mailed code counts toward neither.
 | Questions of one client how a sign-in goes, apart from the first row | 1200 in 10 minutes |
 | Mails one client asks for | 10 an hour and 30 a day |
 | Mails to one address, from everywhere | 3 an hour and 8 a day, then 1 a day per client |
-| Mails of the server | 100 an hour |
+| Codes for new accounts and new addresses, of the whole server | 100 an hour |
+| Codes for resets, of the whole server | 30 an hour; past it only the log tells |
 
 ### Stored accounts
 

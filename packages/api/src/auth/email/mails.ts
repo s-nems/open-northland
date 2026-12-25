@@ -33,7 +33,7 @@ const TEXTS: Readonly<Record<Language, MailTexts>> = {
     known: {
       subject: 'You already have an Open Northland account',
       text: 'Somebody, probably you, tried to create an Open Northland account with this address. It already belongs to the account {{name}}.',
-      way: 'Sign in with this address and your password. If you do not remember the password, choose “Forgot your password?” in the sign-in window.',
+      way: 'Sign in as you always do, for example with this address and your password. If you do not remember the password, choose “Forgot your password?” in the sign-in window.',
       unasked: 'If it was not you, ignore this message. Nothing about your account has changed.',
     },
   },
@@ -47,7 +47,7 @@ const TEXTS: Readonly<Record<Language, MailTexts>> = {
     known: {
       subject: 'Masz już konto w Open Northland',
       text: 'Ktoś, pewnie Ty, próbował założyć konto w Open Northland na ten adres. Należy on już do konta {{name}}.',
-      way: 'Zaloguj się tym adresem i swoim hasłem. Jeśli nie pamiętasz hasła, wybierz „Nie pamiętasz hasła?” w oknie logowania.',
+      way: 'Zaloguj się tak jak zwykle, na przykład tym adresem i hasłem. Jeśli nie pamiętasz hasła, wybierz „Nie pamiętasz hasła?” w oknie logowania.',
       unasked: 'Jeśli to nie Ty, zignoruj tę wiadomość. Na Twoim koncie nic się nie zmieniło.',
     },
   },
@@ -61,7 +61,7 @@ const TEXTS: Readonly<Record<Language, MailTexts>> = {
     known: {
       subject: 'Du hast schon ein Konto bei Open Northland',
       text: 'Jemand, vermutlich du, wollte mit dieser Adresse ein Konto bei Open Northland erstellen. Sie gehört schon zum Konto {{name}}.',
-      way: 'Melde dich mit dieser Adresse und deinem Passwort an. Wenn du das Passwort nicht mehr weißt, wähle im Anmeldefenster „Passwort vergessen?“.',
+      way: 'Melde dich an wie sonst, zum Beispiel mit dieser Adresse und deinem Passwort. Wenn du das Passwort nicht mehr weißt, wähle im Anmeldefenster „Passwort vergessen?“.',
       unasked:
         'Falls du es nicht warst, ignoriere diese Nachricht. An deinem Konto hat sich nichts geändert.',
     },
@@ -76,7 +76,7 @@ const TEXTS: Readonly<Record<Language, MailTexts>> = {
     known: {
       subject: 'У вас уже есть аккаунт в Open Northland',
       text: 'Кто-то, скорее всего вы, пытался создать аккаунт в Open Northland с этим адресом. Он уже принадлежит аккаунту {{name}}.',
-      way: 'Войдите с этим адресом и своим паролем. Если вы не помните пароль, нажмите «Забыли пароль?» в окне входа.',
+      way: 'Войдите как обычно, например с этим адресом и своим паролем. Если вы не помните пароль, нажмите «Забыли пароль?» в окне входа.',
       unasked:
         'Если это были не вы, не обращайте внимания на это письмо. С вашим аккаунтом ничего не произошло.',
     },
@@ -92,7 +92,7 @@ const TEXTS: Readonly<Record<Language, MailTexts>> = {
     known: {
       subject: 'Hai già un account di Open Northland',
       text: "Qualcuno, probabilmente tu, ha provato a creare un account di Open Northland con questo indirizzo. Appartiene già all'account {{name}}.",
-      way: 'Accedi con questo indirizzo e la tua password. Se non ricordi la password, scegli «Password dimenticata?» nella finestra di accesso.',
+      way: 'Accedi come al solito, per esempio con questo indirizzo e la tua password. Se non ricordi la password, scegli «Password dimenticata?» nella finestra di accesso.',
       unasked: 'Se non sei stato tu, ignora questo messaggio. Nel tuo account non è cambiato nulla.',
     },
   },
@@ -106,7 +106,7 @@ const TEXTS: Readonly<Record<Language, MailTexts>> = {
     known: {
       subject: '您已有 Open Northland 账号',
       text: '有人（可能是您本人）尝试用此邮箱地址创建 Open Northland 账号。该地址已属于账号 {{name}}。',
-      way: '请用此邮箱地址和您的密码登录。如果忘记了密码，请在登录窗口中选择“忘记密码？”。',
+      way: '请像平时一样登录，例如使用此邮箱地址和您的密码。如果忘记了密码，请在登录窗口中选择“忘记密码？”。',
       unasked: '如果这不是您本人的操作，请忽略此邮件。您的账号没有任何变化。',
     },
   },
@@ -120,7 +120,7 @@ const TEXTS: Readonly<Record<Language, MailTexts>> = {
     known: {
       subject: '您已有 Open Northland 帳號',
       text: '有人（可能是您本人）嘗試用此電子郵件地址建立 Open Northland 帳號。該地址已屬於帳號 {{name}}。',
-      way: '請用此地址和您的密碼登入。如果忘記了密碼，請在登入視窗中選擇「忘記密碼？」。',
+      way: '請像平常一樣登入，例如使用此地址和您的密碼。如果忘記了密碼，請在登入視窗中選擇「忘記密碼？」。',
       unasked: '如果這不是您本人的操作，請忽略此郵件。您的帳號沒有任何變化。',
     },
   },

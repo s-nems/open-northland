@@ -211,8 +211,36 @@ describe('the address of an account', () => {
     await askReset(ADDRESS);
     expect(mails).toHaveLength(3);
 
+    const last = await askReset('other@mail.example');
     await post('delete', { password: PASSWORD }, mine);
+    expect((await reset(last, code())).body).toEqual({ error: 'codeEnded' });
     expect(stored()).toEqual([]);
+  });
+
+  it('keeps the code that arrived when another could not be sent', async () => {
+    await set(ADDRESS);
+    const arrived = code();
+    sending = async () => {
+      throw new Error('mail.example answered 500');
+    };
+    expect((await set(ADDRESS)).body).toEqual({ error: 'mailNotSent' });
+    expect((await confirm(arrived)).status).toBe(200);
+  });
+
+  it('leaves the owner of an account a way back while strangers sign up in masses', async () => {
+    await have(ADDRESS);
+    const signUp = (n: number) =>
+      post(
+        'register',
+        { name: `Player ${n}`, email: `n${n}@mail.example`, password: PASSWORD, terms: 1 },
+        { 'x-forwarded-for': `198.51.${n % 20}.1` },
+      );
+    let made = 0;
+    while ((await signUp(made)).status === 200) made += 1;
+    expect(made).toBeLessThan(120);
+    const before = mails.length;
+    await askReset(ADDRESS, { 'x-forwarded-for': '203.0.113.9' });
+    expect(mails).toHaveLength(before + 1);
   });
 
   it('tells its owner when the mail did not go out, and logs neither the address nor the code', async () => {

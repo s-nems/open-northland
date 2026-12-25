@@ -1,5 +1,5 @@
 import { ClientLimits, type GiveBack } from '../http/client-limits.js';
-import type { Budget } from '../http/rate-limiter.js';
+import type { Budget, Claim } from '../http/rate-limiter.js';
 
 const MINUTE_MS = 60_000;
 const HOUR_MS = 60 * MINUTE_MS;
@@ -34,8 +34,13 @@ const ADDRESS_MAILS: readonly Budget[] = [
 /** One code to an address each client may still ask for once strangers spent the budget above, so nobody
  *  keeps its owner from a reset. */
 const OWN_MAIL: Budget = { name: 'own-mail', amount: 1, windowMs: DAY_MS };
-/** Every mail of the server: its good name with the mail services and the provider's quota are at stake. */
-const EVERY_MAIL = { budget: { name: 'every-mail', amount: 100, windowMs: HOUR_MS }, key: '' } as const;
+/** Mails of the whole server: its good name with the mail services and the provider's quota are at stake.
+ *  Resets count apart, so that a flood of sign-ups leaves the owner of an account a way back. */
+const ALL_NEW_ADDRESSES: Claim = {
+  budget: { name: 'all-new-addresses', amount: 100, windowMs: HOUR_MS },
+  key: '',
+};
+const ALL_RESETS: Claim = { budget: { name: 'all-resets', amount: 30, windowMs: HOUR_MS }, key: '' };
 
 /** The limits of the account routes, held in memory only. */
 export class AuthLimits {
@@ -52,9 +57,9 @@ export class AuthLimits {
   signIn(address: string, login: string | null): GiveBack {
     this.limits.spend(this.limits.perClient(SIGN_INS, address));
     if (login === null) return () => undefined;
-    return (
-      this.limits.trySpend([{ budget: GUESSES, key: login }]) ??
-      this.limits.spend(this.limits.perClient(OWN_TRIES, address, `:${login}`))
+    return this.limits.spendEither(
+      [{ budget: GUESSES, key: login }],
+      this.limits.perClient(OWN_TRIES, address, `:${login}`),
     );
   }
 
@@ -68,23 +73,29 @@ export class AuthLimits {
     return this.limits.spend([{ budget: CONFIRMATIONS, key: accountId }]);
   }
 
-  /** One mail to `email`, asked for from `address`. Counted before anything is looked up, so a refusal does
-   *  not tell whether the address belongs to an account. */
-  mail(address: string, email: string): void {
-    this.limits.spend(CLIENT_MAILS.flatMap((budget) => this.limits.perClient(budget, address)));
-    if (this.limits.trySpend(ADDRESS_MAILS.map((budget) => ({ budget, key: email }))) === null) {
-      this.limits.spend(this.limits.perClient(OWN_MAIL, address, `:${email}`));
-    }
+  /** The code of a new account or address, sent to `email` for a client at `address`. */
+  newAddressMail(address: string, email: string): GiveBack {
+    return this.mail(address, email, [ALL_NEW_ADDRESSES]);
   }
 
-  /** Counts a mail about to be sent; refuses when the server has sent too many. */
-  anyMail(): void {
-    this.limits.spend([EVERY_MAIL]);
+  /** The code of a reset. Whether the server has sent too many is not for its asker to hear. */
+  resetMail(address: string, email: string): GiveBack {
+    return this.mail(address, email, []);
   }
 
-  /** The same, for a mail its asker must not hear about: false when it may not go. */
-  silentMail(): boolean {
-    return this.limits.trySpend([EVERY_MAIL]) !== null;
+  /** Counts a reset that finds an account, before its mail; false when the server has sent too many. */
+  resetGoes(): boolean {
+    return this.limits.trySpend([ALL_RESETS]) !== null;
+  }
+
+  /** Counted before anything is looked up, so a refusal does not tell whether the address belongs to an
+   *  account. */
+  private mail(address: string, email: string, server: readonly Claim[]): GiveBack {
+    const always = [...CLIENT_MAILS.flatMap((budget) => this.limits.perClient(budget, address)), ...server];
+    return this.limits.spendEither(
+      [...always, ...ADDRESS_MAILS.map((budget) => ({ budget, key: email }))],
+      [...always, ...this.limits.perClient(OWN_MAIL, address, `:${email}`)],
+    );
   }
 
   newAccount(address: string): GiveBack {

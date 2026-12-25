@@ -10,6 +10,10 @@ const MAX_TRIES = 5;
 const MAX_CODES = 10_000;
 const SECRET_BYTES = 32;
 
+export function newMailedCode(): string {
+  return String(randomInt(10 ** MAILED_CODE_DIGITS)).padStart(MAILED_CODE_DIGITS, '0');
+}
+
 interface Sent<Subject> {
   readonly subject: Subject;
   readonly hash: Buffer;
@@ -29,8 +33,8 @@ export class MailedCodes<Subject> {
   /** `now` is a clock that never goes back, in milliseconds. */
   constructor(private readonly now: () => number) {}
 
-  /** A new code under `key`; the one before it ends. */
-  issue(key: string, subject: Subject): string {
+  /** Waits for `code` under `key` from now on; the one before it ends. */
+  hold(key: string, subject: Subject, code: string): void {
     const now = this.now();
     this.sent.delete(key);
     // In the order they end, because all of them live equally long.
@@ -38,9 +42,7 @@ export class MailedCodes<Subject> {
       if (endsAt > now && this.sent.size < MAX_CODES) break;
       this.sent.delete(old);
     }
-    const code = String(randomInt(10 ** MAILED_CODE_DIGITS)).padStart(MAILED_CODE_DIGITS, '0');
     this.sent.set(key, { subject, hash: this.hash(key, code), endsAt: now + LIFETIME_MS, tries: 0 });
-    return code;
   }
 
   /** What the code was sent for. A wrong one is refused and counted; the right one stays until `spend`. */

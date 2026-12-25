@@ -32,6 +32,15 @@ export class ClientLimits {
     return () => this.limiter.giveBack(claims);
   }
 
+  /** Spends `claims`, or `others` once one of those is used up. Refuses with the shorter wait of the two. */
+  spendEither(claims: readonly Claim[], others: readonly Claim[]): GiveBack {
+    const wait = this.limiter.take(claims);
+    if (wait === null) return () => this.limiter.giveBack(claims);
+    const otherWait = this.limiter.take(others);
+    if (otherWait === null) return () => this.limiter.giveBack(others);
+    throw refused({ error: 'rateLimited', retryAfterSeconds: Math.min(wait, otherWait) });
+  }
+
   /** Spends the claims if they are all free; null when one is used up. */
   trySpend(claims: readonly Claim[]): GiveBack | null {
     return this.limiter.take(claims) === null ? () => this.limiter.giveBack(claims) : null;

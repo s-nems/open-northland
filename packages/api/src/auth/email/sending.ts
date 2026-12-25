@@ -17,13 +17,11 @@ export function usableAddress(raw: string): string {
   return address;
 }
 
-/** Sends a mail its asker waits for and may hear about; when it did not go, runs `undo` and refuses the
- *  request. */
-export async function sendNow(auth: Auth, mailer: Mailer, mail: Mail, undo: () => void): Promise<void> {
+/** Sends a mail its asker waits for and may hear about; refuses the request when it did not go. */
+export async function sendNow(auth: Auth, mailer: Mailer, mail: Mail): Promise<void> {
   try {
     await mailer.send(mail);
   } catch (error) {
-    undo();
     auth.log('mail not sent', { error: errorMessage(error) });
     throw accountRefused({ error: 'mailNotSent' });
   }

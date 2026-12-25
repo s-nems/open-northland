@@ -182,6 +182,20 @@ describe('signing up', () => {
     for (const to of [email, ADDRESS]) {
       expect(await register({ email: to })).toMatchObject({ status: 503, body: { error: 'mailNotSent' } });
     }
+    // Nor does it use up what may be sent to the address.
+    for (let n = 0; n < 9; n++) await register();
+    sending = async () => undefined;
+    expect((await register()).status).toBe(200);
+  });
+
+  it('says how long to wait after a few mails, not the longest of all waits', async () => {
+    let answer = await register();
+    while (answer.status === 200) answer = await register();
+    expect(mailed.length).toBeLessThan(6);
+    const { retryAfterSeconds } = answer.body as { retryAfterSeconds: number };
+    expect(retryAfterSeconds * 1000).toBeLessThan(30 * MINUTE);
+    server.pass(retryAfterSeconds * 1000);
+    expect((await register()).status).toBe(200);
   });
 
   it('is offered only where mail can be sent, while signing in goes on', async () => {

@@ -49,6 +49,7 @@ export const deAccount = {
     again: 'Noch einmal senden',
     sentAgain: 'Wir haben einen neuen Code geschickt. Der alte gilt nicht mehr.',
     otherEmail: 'Adresse ändern',
+    have: 'Ich habe den Code',
     confirm: 'Bestätigen',
   },
   lost: {
@@ -89,7 +90,7 @@ export const deAccount = {
     emailNone: 'Nicht hinzugefügt',
     nextEmail: 'Neue Adresse',
     emailWhy:
-      'Du kannst dich auch mit der E-Mail-Adresse anmelden. Wir schreiben dir nur wegen deines Kontos.',
+      'Du kannst dich auch mit E-Mail-Adresse und Passwort anmelden. Wir schreiben dir nur wegen deines Kontos.',
     add: 'Hinzufügen',
     change: 'Ändern',
     addEmail: 'E-Mail-Adresse hinzufügen',

@@ -11,6 +11,7 @@ import { refused } from '../../http/refusal.js';
 import type { Auth } from '../auth.js';
 import { accountRefused, refuseBadPassword } from '../refusals.js';
 import { newToken } from '../secrets.js';
+import { newMailedCode } from './codes.js';
 import { confirmMail, resetMail } from './mails.js';
 import { offeredMailer, sendNow, usableAddress } from './sending.js';
 
@@ -24,15 +25,21 @@ export function emailRoutes(auth: Auth): readonly JsonRoute[] {
       const session = auth.requireSession(request);
       const email = usableAddress(body.email);
       const account = await auth.confirmed(session, body.password);
-      const drop = () => emails.waiting.spend(account.id);
       if (emails.of(account.id) === email) {
         // Nothing to confirm, and the wish for another address is taken back.
-        drop();
+        emails.waiting.spend(account.id);
       } else {
-        auth.limits.mail(address, email);
-        auth.limits.anyMail();
-        const code = emails.waiting.issue(account.id, email);
-        await sendNow(auth, mailer, confirmMail(email, body.language, code), drop);
+        const giveBack = auth.limits.newAddressMail(address, email);
+        const code = newMailedCode();
+        try {
+          await sendNow(auth, mailer, confirmMail(email, body.language, code));
+        } catch (error) {
+          giveBack();
+          throw error;
+        }
+        // The session may have ended while the mail went out, by a reset that takes such wishes back.
+        if (!auth.sessions.has(account.id, session.id)) throw refused({ error: 'signedOut' });
+        emails.waiting.hold(account.id, email, code);
       }
       const answer: AccountAnswer = { account: auth.view(account) };
       return { status: OK, body: answer };
@@ -51,13 +58,14 @@ export function emailRoutes(auth: Auth): readonly JsonRoute[] {
     bodyRoute('POST', /^\/v1\/auth\/email\/reset$/, EmailResetRequest, ({ body, address }) => {
       const mailer = offeredMailer(auth);
       const email = usableAddress(body.email);
-      auth.limits.mail(address, email);
+      auth.limits.resetMail(address, email);
       const account = auth.accounts.byEmail(email);
       const reset = newToken();
-      const code = emails.resets.issue(reset, account && { accountId: account.id, address: email });
+      const code = newMailedCode();
+      emails.resets.hold(reset, account && { accountId: account.id, address: email }, code);
       // From here on nothing the asker sees or waits for may depend on whether there is an account.
       if (account !== null) {
-        if (auth.limits.silentMail())
+        if (auth.limits.resetGoes())
           auth.outbox.post(mailer, resetMail(email, body.language, code, account.name));
         else auth.log('mail not sent', { error: 'too many mails in an hour' });
       }

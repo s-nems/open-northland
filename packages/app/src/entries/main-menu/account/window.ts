@@ -8,9 +8,8 @@ export interface Step {
   readonly columns?: true;
   /** Takes the keyboard as the step opens; without one its first field does, else its first button. */
   readonly focus?: HTMLElement;
-  /** Where Esc and the head's buttons lead: out of the window or a step back. Null where the player has to
-   *  answer the step itself. */
-  readonly leave: 'close' | (() => void) | null;
+  /** Where Esc and the head's arrow lead: out of the window or a step back. */
+  readonly leave: 'close' | (() => void);
   /** Stops what the step started, when another takes its place or the window closes. */
   readonly dispose?: () => void;
 }
@@ -41,7 +40,7 @@ export function accountWindow(anchor: HTMLElement, wide: boolean, closed: () => 
   let current: Step | null = null;
   let held = 0;
   const leave = (): void => {
-    if (held > 0 || current === null || current.leave === null) return;
+    if (held > 0 || current === null) return;
     if (current.leave === 'close') close();
     else current.leave();
   };
@@ -80,7 +79,6 @@ export function accountWindow(anchor: HTMLElement, wide: boolean, closed: () => 
       dialog.classList.toggle('is-columns', step.columns === true);
       title.textContent = step.title;
       back.hidden = typeof step.leave !== 'function';
-      exit.hidden = step.leave === null;
       body.replaceChildren(...step.body);
       body.scrollTop = 0;
       if (!dialog.open) dialog.showModal();

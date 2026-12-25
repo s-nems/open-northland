@@ -1,10 +1,11 @@
-import { SignedInAnswer } from '@open-northland/data';
+import { EmailResetAnswer, SignedInAnswer } from '@open-northland/data';
 import { afterEach, describe, expect, it } from 'vitest';
 import { PasswordHasher } from '../../src/auth/passwords.js';
 import {
   type Answer,
   type AuthServer,
   bearer,
+  codeOf,
   cookieOf,
   PASSWORD,
   startAuthServer,
@@ -219,7 +220,13 @@ describe('signing in', () => {
     for (let n = 0; n < 5; n++) expect((await signIn(server, 'Snems', PASSWORD, owner)).status).toBe(200);
     // One more client gets a few tries, not thirty.
     expect(await guess('Snems', () => '203.0.113.3')).toBeLessThan(5);
-    // Guesses at the name say nothing of the address, which must not tell whose it is.
-    expect((await signIn(server, email, PASSWORD, { 'x-forwarded-for': '203.0.113.4' })).status).toBe(200);
+    // Guesses at the name count toward neither the address, which must not tell whose it is, nor a mailed code.
+    const spent = { 'x-forwarded-for': '203.0.113.3' };
+    expect((await signIn(server, email, PASSWORD, spent)).status).toBe(200);
+    const asked = await server.call('POST', '/v1/auth/email/reset', { email }, spent);
+    const { reset } = EmailResetAnswer.parse(asked.body);
+    await server.auth.outbox.idle();
+    const body = { reset, code: codeOf(server.mails.at(-1)), password: 'two oxen, one cart' };
+    expect((await server.call('POST', '/v1/auth/email/reset/confirm', body, spent)).status).toBe(200);
   });
 });

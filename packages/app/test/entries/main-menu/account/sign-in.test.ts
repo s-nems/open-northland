@@ -151,6 +151,10 @@ describe('a new account', () => {
     await vi.waitFor(() => expect(screen.text()).toContain(copy.code.sentAgain));
     screen.button(copy.code.otherEmail).click();
     expect(screen.title()).toBe(copy.create);
+    // The code on its way still counts: the player may turn back to it.
+    screen.button(copy.code.have).click();
+    expect(screen.text()).toContain('ogra@mail.example');
+    screen.escape();
     screen.send('Ogar', ADDRESS);
     await vi.waitFor(() => expect(screen.text()).toContain(ADDRESS));
     screen.send(CODE);
@@ -230,8 +234,11 @@ describe('a forgotten password', () => {
     screen.send('ogar@mail.example', 'a guess');
     await vi.waitFor(() => expect(screen.text()).toContain(copy.errors.wrongCredentials));
     screen.button(copy.forgotten).click();
+    expect(() => screen.button(copy.code.have)).toThrow('no button');
     screen.send();
     await vi.waitFor(() => expect(screen.text()).toContain(copy.lost.others));
+    screen.escape();
+    screen.button(copy.code.have).click();
     expect(sent('/v1/auth/email/reset')).toEqual([{ email: 'ogar@mail.example', language: currentLocale() }]);
     screen.send(CODE, PASSWORD);
     await expect(result).resolves.toEqual(OGAR);

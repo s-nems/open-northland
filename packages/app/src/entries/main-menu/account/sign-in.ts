@@ -1,4 +1,4 @@
-import type { PlayerAccount } from '@open-northland/client-shell/api/account';
+import type { MailedCode, PlayerAccount } from '@open-northland/client-shell/api/account';
 import type { OutsideDoor, OutsideSignIn } from '@open-northland/client-shell/api/outside';
 import type { Account, AuthFeatures, OutsideLogin } from '@open-northland/data';
 import { currentLocale, messages } from '@open-northland/i18n';
@@ -87,6 +87,9 @@ export function openSignIn(anchor: HTMLElement, account: PlayerAccount): Promise
       const name = newNameField(mailed?.for === 'signUp' ? mailed.name : '');
       const email = emailField(copy.emailHint, mailed?.email);
       const password = newPasswordField(copy.password);
+      /** Back to the step of the code that is still on its way, from the form that asks for another. */
+      const toCode = (of: MailedCode['for'], step: () => void): readonly Node[] =>
+        account.mailedCode?.for === of ? [linkButton(copy.code.have, step)] : [];
       const typed = (): { readonly name: string; readonly address: string } => {
         const text = login.input.value.trim();
         return text.includes('@') ? { name: '', address: text } : { name: text, address: '' };
@@ -125,6 +128,11 @@ export function openSignIn(anchor: HTMLElement, account: PlayerAccount): Promise
       };
 
       const signUp = (problem: Problem | null = null): void => {
+        const links = node('div', 'account-window__links');
+        links.append(
+          linkButton(copy.haveAccount, () => signIn()),
+          ...toCode('signUp', confirmAccount),
+        );
         if (name.input.value === '' && typed().name !== account.name) name.input.value = typed().name;
         if (email.input.value === '') email.input.value = typed().address;
         const form = accountForm(win, {
@@ -132,9 +140,9 @@ export function openSignIn(anchor: HTMLElement, account: PlayerAccount): Promise
           fields: [name, email, password],
           notes: newAccountNotes(),
           submit: copy.createNow,
-          below: [linkButton(copy.haveAccount, () => signIn())],
+          below: [links],
           async send() {
-            const refused = await askForAccount();
+            const refused = await askForAccount(name.input.value, email.input.value.trim());
             if (refused === null) confirmAccount();
             return refused;
           },
@@ -149,10 +157,10 @@ export function openSignIn(anchor: HTMLElement, account: PlayerAccount): Promise
         if (problem !== null) form.tell(problem);
       };
 
-      const askForAccount = async (): Promise<Problem | null> => {
+      const askForAccount = async (wanted: string, address: string): Promise<Problem | null> => {
         const asked = await account.register({
-          name: name.input.value,
-          email: email.input.value,
+          name: wanted,
+          email: address,
           password: password.input.value,
           terms,
           language: currentLocale(),
@@ -160,11 +168,16 @@ export function openSignIn(anchor: HTMLElement, account: PlayerAccount): Promise
         return asked.ok ? null : refusedNewAccount(asked.error);
       };
 
-      const confirmAccount = (): void =>
+      const confirmAccount = (): void => {
+        const sent = account.mailedCode;
+        if (sent?.for !== 'signUp') {
+          signUp();
+          return;
+        }
         showMailedCode(win, {
           title: copy.code.title,
           sent: copy.code.sent,
-          email: email.input.value.trim(),
+          email: sent.email,
           submit: copy.code.confirm,
           async send(code) {
             const made = await account.confirmSignUp(code);
@@ -179,9 +192,10 @@ export function openSignIn(anchor: HTMLElement, account: PlayerAccount): Promise
             return null;
           },
           // The page keeps no password for a window opened anew.
-          again: password.input.value === '' ? null : askForAccount,
+          again: password.input.value === '' ? null : () => askForAccount(sent.name, sent.email),
           back: signUp,
         });
+      };
 
       const goOutside = (service: OutsideLogin, from: (problem: Problem | null) => void): void => {
         if (door === null) return;
@@ -230,8 +244,8 @@ export function openSignIn(anchor: HTMLElement, account: PlayerAccount): Promise
       };
 
       const lostEmail = emailField(copy.lost.mailHint, mailed?.email);
-      const askForReset = async (): Promise<Problem | null> => {
-        const sent = await account.sendReset({ email: lostEmail.input.value, language: currentLocale() });
+      const askForReset = async (address: string): Promise<Problem | null> => {
+        const sent = await account.sendReset({ email: address, language: currentLocale() });
         return sent.ok ? null : problemOf(sent.error);
       };
       const lost = (): void => {
@@ -239,8 +253,9 @@ export function openSignIn(anchor: HTMLElement, account: PlayerAccount): Promise
         const form = accountForm(win, {
           fields: [lostEmail],
           submit: copy.lost.send,
+          below: toCode('reset', setNewPassword),
           async send() {
-            const refused = await askForReset();
+            const refused = await askForReset(lostEmail.input.value.trim());
             if (refused === null) setNewPassword();
             return refused;
           },
@@ -254,11 +269,16 @@ export function openSignIn(anchor: HTMLElement, account: PlayerAccount): Promise
       };
 
       const setNewPassword = (): void => {
+        const sent = account.mailedCode;
+        if (sent?.for !== 'reset') {
+          lost();
+          return;
+        }
         const next = newPasswordField();
         showMailedCode(win, {
           title: copy.lost.title,
           sent: copy.code.reset,
-          email: lostEmail.input.value.trim(),
+          email: sent.email,
           fields: [next],
           notes: [node('p', 'account-window__muted', copy.lost.others)],
           submit: copy.lost.set,
@@ -268,7 +288,7 @@ export function openSignIn(anchor: HTMLElement, account: PlayerAccount): Promise
             win.close();
             return null;
           },
-          again: askForReset,
+          again: () => askForReset(sent.email),
           back: lost,
         });
       };

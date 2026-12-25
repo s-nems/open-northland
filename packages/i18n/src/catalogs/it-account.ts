@@ -48,6 +48,7 @@ export const itAccount = {
     again: 'Invia di nuovo',
     sentAgain: 'Abbiamo inviato un nuovo codice. Quello vecchio non vale più.',
     otherEmail: 'Cambia indirizzo',
+    have: 'Ho già il codice',
     confirm: 'Conferma',
   },
   lost: {
@@ -88,7 +89,8 @@ export const itAccount = {
     disconnectHint: 'Non accederai più con {service}. Gli altri dispositivi verranno disconnessi.',
     emailNone: 'Non aggiunta',
     nextEmail: 'Nuovo indirizzo',
-    emailWhy: "Puoi accedere anche con l'indirizzo e-mail. Ti scriviamo solo per questioni di account.",
+    emailWhy:
+      "Puoi accedere anche con l'indirizzo e-mail e una password. Ti scriviamo solo per questioni di account.",
     add: 'Aggiungi',
     change: 'Cambia',
     addEmail: 'Aggiungi un indirizzo e-mail',

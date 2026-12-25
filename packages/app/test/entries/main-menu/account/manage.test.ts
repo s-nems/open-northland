@@ -65,7 +65,7 @@ it('lets an account without a password confirm a change by signing in again', as
 
 it('changes the address once the code sent to the new one comes back, also after the window was closed', async () => {
   let account = OGAR;
-  const { sent } = await opened(OGAR, {
+  const { account: player, sent } = await opened(OGAR, {
     '/v1/auth/me': () => ok({ account }),
     '/v1/auth/email': () => {
       account = { ...OGAR, nextEmail: 'n***@mail.example' };
@@ -81,9 +81,10 @@ it('changes the address once the code sent to the new one comes back, also after
   await vi.waitFor(() => screen.button(copy.code.again).click());
   await vi.waitFor(() => expect(screen.text()).toContain(copy.code.sentAgain));
   expect(sent('/v1/auth/email')).toMatchObject([{ password: PASSWORD }, { password: PASSWORD }]);
-  screen.escape();
-  screen.escape();
-  expect(screen.text()).toContain(copy.manage.nextEmail);
+  screen.button(copy.close).click();
+  expect(screen.dialog()).toBeNull();
+  openAccount(document.body, player);
+  await vi.waitFor(() => expect(screen.text()).toContain(copy.manage.nextEmail));
   screen.button(copy.manage.enterCode).click();
   screen.send(CODE);
   await vi.waitFor(() => expect(screen.text()).toContain(copy.manage.emailAdded));
