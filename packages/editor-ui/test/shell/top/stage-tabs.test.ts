@@ -35,7 +35,7 @@ describe('the stage tabs', () => {
     expect(picked).toEqual([]);
   });
 
-  it('mark peoples, items and balancing, and leave the converter out of the tab row', async () => {
+  it('mark tribes, items and balancing, and leave the converter out of the tab row', async () => {
     const words = await loadEditorMessages('eng');
     const tabs = createStageTabs(words, () => {});
     document.body.append(tabs.element);
@@ -50,7 +50,7 @@ describe('the stage tabs', () => {
         (tab) => tab.lastElementChild?.textContent === name,
       );
     const markOf = (name: string) => tabNamed(name)?.querySelector<HTMLElement>('.editor-mark');
-    expect([markOf('Peoples')?.hidden, markOf('Peoples')?.dataset.state]).toEqual([false, 'started']);
+    expect([markOf('Tribes')?.hidden, markOf('Tribes')?.dataset.state]).toEqual([false, 'started']);
     expect([markOf('Items')?.hidden, markOf('Items')?.dataset.state, markOf('Items')?.textContent]).toEqual([
       false,
       'blocking',
