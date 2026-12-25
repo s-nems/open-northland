@@ -3,7 +3,7 @@ import { patchStoredSettings, readStoredSettings } from '@open-northland/client-
 import type { ContentIr } from '@open-northland/content/ir/rows';
 import { localizedMapText } from '@open-northland/content/map/strings';
 import type { ContentSet, SubMapId } from '@open-northland/data';
-import type { ProblemRow } from '@open-northland/editor/check';
+import type { ProblemRow, ProblemStage } from '@open-northland/editor/check';
 import type { History, StepInfo } from '@open-northland/editor/history';
 import type { CopyStamp } from '@open-northland/editor/io';
 import { type MapModel, type MapScopeModel, STAGES, type StageId } from '@open-northland/editor/model';
@@ -380,12 +380,19 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
   let flow: FlowPresence = { kind: 'closed' };
 
   // The open stage's tab pressed again folds its panel away; pressed while folded, it shows the panel.
-  const tabs = createStageTabs(words, (next) => {
+  const pickPanel = (next: PanelId): void => {
     if (next === panel && !frame.collapsed()) frame.setCollapsed(true);
     else if (isToolPanel(next)) switchPanel(next);
     else openStage(next);
-  });
-  const top = createTopBar(shell, tabs.element, (name) => texts.renameMap(name));
+  };
+  const tabs = createStageTabs(words, pickPanel);
+  const top = createTopBar(words, tabs.element, (name) => texts.renameMap(name));
+  top.converter.addEventListener('click', () => pickPanel('converter'));
+  // The keyboard goes to the open panel's control, else its tab or, for the converter, its button.
+  const focusOpenPanel = (): void => {
+    if (panel === 'converter') top.converter.focus({ preventScroll: true });
+    else tabs.focusSelected();
+  };
   // Closed, the trail hands the keyboard to the first control of the stage open now, else its tab. The
   // trail never shows on its origin, Sprawdzenie.
   const trail = createTrail(
@@ -393,7 +400,7 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
     (shown) => words[shown].name,
     (next) => openStage(next),
     () => {
-      if (!panels.focusFirst(panel)) tabs.focusSelected();
+      if (!panels.focusFirst(panel)) focusOpenPanel();
     },
   );
   const links = createStageLinks({
@@ -445,7 +452,7 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
     toast: (text) => toasts.show(text),
     clearOfToast: (target) => toasts.keepClear(target),
     stage: () => stage,
-    openStage: (next) => openStage(next),
+    openStage: (next) => openProblemStage(next),
     show: (finding) => landing.showFix(finding),
     showProblems: () => showProblems(),
   });
@@ -736,7 +743,7 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
       ownerColour: deps.ownerColour,
     },
   });
-  const markOf = (id: StageId): StageMark => stageMark(id, check.rows());
+  const markOf = (id: ProblemStage): StageMark => stageMark(id, check.rows());
   // „Zapisz do pliku” of the open map, a draft while the game refuses it.
   const openExport = createOpenMapExport({
     editorWords: words,
@@ -847,6 +854,7 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
     rules.showProblems(rows);
     status.setSummary(problemSummary(rows, shell.problems, bcp47Tag()));
     tabs.update(panel, markOf);
+    top.setConverterActive(panel === 'converter');
     exportFoot.show(rows);
   };
   const stopProblems = deps.problems.listen(showProblems);
@@ -869,7 +877,7 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
           flushPeoples();
           flushBalance();
         }
-        if (folded && keyboardInside) tabs.focusSelected();
+        if (folded && keyboardInside) focusOpenPanel();
       },
     },
     { read: readPanelWidth, store: storePanelWidth },
@@ -1122,6 +1130,11 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
   scriptMoves.light(litRule);
   top.library.addEventListener('click', showLibrary);
 
+  function openProblemStage(next: ProblemStage): void {
+    if (isToolPanel(next)) switchPanel(next);
+    else openStage(next);
+  }
+
   function openStage(next: StageId): void {
     // The address first, while the page stands laid out: rewriting it makes the browser lay out what
     // changed since. A switch that fails names the stage left again, so a reload opens what stood.
@@ -1177,7 +1190,7 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
   function keepKeyboard(): void {
     const active = document.activeElement;
     if (active instanceof HTMLElement && active.isConnected && active.closest('[hidden]') !== null)
-      tabs.focusSelected();
+      focusOpenPanel();
   }
 
   const landing = createLanding({
@@ -1227,7 +1240,7 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
       texts.openPopover(),
     armed: () => armed.current(),
     leaveField(field) {
-      if (!keyboardToHolder(field) && !panels.focusFirst(panel)) tabs.focusSelected();
+      if (!keyboardToHolder(field) && !panels.focusFirst(panel)) focusOpenPanel();
     },
     escape(target) {
       // A text field and a dialog answer Esc themselves, and a popover of the page's own closes on it.
@@ -1350,7 +1363,7 @@ export function mountEditorShell(deps: EditorShellDeps): EditorShell {
   // The keyboard starts in the open stage, never on the page, or where a view built anew lands.
   // A stage with no control yet, as Sprawdzenie while it lists nothing, gives it to its tab.
   if (deps.landing !== null) landing.land(deps.landing);
-  else if (!panels.focusFirst(panel)) tabs.focusSelected();
+  else if (!panels.focusFirst(panel)) focusOpenPanel();
   /** The notice the view opens with: beside it „Cofnij” for the step that built the view, and the rules
    *  left to fill in, one click away. */
   const showNotice = (notice: ShellNotice): void => {

@@ -1,6 +1,7 @@
+import type { ProblemStage } from '@open-northland/editor/check';
 import { STAGES, type StageId } from '@open-northland/editor/model';
 import { formatMessage } from '@open-northland/i18n';
-import { button, element, setAttribute, setHidden, setTip, write } from '@open-northland/ui/parts/dom';
+import { button, element, setAttribute, setTip, write } from '@open-northland/ui/parts/dom';
 import { keyboardFocusWithin, rowWalk } from '../../controls/walk.js';
 import type { EditorMessages } from '../../i18n/index.js';
 import { isToolPanel, type PanelId } from '../frame/panels.js';
@@ -9,8 +10,8 @@ import { paintMark, type StageMark } from '../marks.js';
 
 export interface StageTabs {
   readonly element: HTMLElement;
-  /** Select `stage` and show every stage's mark. */
-  update(stage: PanelId, markOf: (stage: StageId) => StageMark): void;
+  /** Select `stage` and show every marked tab's mark. */
+  update(stage: PanelId, markOf: (stage: ProblemStage) => StageMark): void;
   /** Says on the selected tab whether its panel is folded away, which a click on it toggles. */
   setFolded(folded: boolean): void;
   /** Hand the keyboard to the selected stage's tab. */
@@ -18,19 +19,17 @@ export interface StageTabs {
 }
 
 /**
- * The six stages in working order with the peoples, items, converter and balancing panels left of the
- * texts stage, one tab stop walked with the arrows, Home and End; each stage tab carries its mark and a
- * tooltip naming the digit that opens it and the state; the selected tab's also says that a click on it
- * folds the panel away or shows it again.
+ * The six stages in working order with the peoples, items and balancing panels left of the texts stage,
+ * one tab stop walked with the arrows, Home and End; each tab carries its mark and a tooltip naming the
+ * digit that opens a stage and its state; the selected tab's also says that a click on it folds the panel
+ * away or shows it again.
  */
 export function createStageTabs(words: EditorMessages, onPick: (panel: PanelId) => void): StageTabs {
   const row = element('nav', 'on-tabs editor-stages');
   row.setAttribute('role', 'tablist');
   row.setAttribute('aria-label', words.shell.stagesLabel);
-  const order: readonly PanelId[] = STAGES.flatMap((stage) =>
-    stage === 'texts'
-      ? ['peoples' as const, 'items' as const, 'converter' as const, 'balance' as const, stage]
-      : [stage],
+  const order: readonly (StageId | 'peoples' | 'items' | 'balance')[] = STAGES.flatMap((stage) =>
+    stage === 'texts' ? ['peoples' as const, 'items' as const, 'balance' as const, stage] : [stage],
   );
   const tabs = order.map((id) => {
     const tab = button('on-tab editor-stages__tab');
@@ -38,7 +37,6 @@ export function createStageTabs(words: EditorMessages, onPick: (panel: PanelId) 
     const mark = element('span', 'editor-mark');
     const name = element('span', '');
     write(name, isToolPanel(id) ? words[id].title : words[id].name);
-    if (isToolPanel(id)) setHidden(mark, true);
     tab.append(mark, name);
     tab.addEventListener('click', () => onPick(id));
     row.append(tab);
@@ -56,9 +54,16 @@ export function createStageTabs(words: EditorMessages, onPick: (panel: PanelId) 
     onPick(next.id);
     next.tab.focus();
   });
-  let shown: { readonly selected: PanelId; readonly markOf: (stage: StageId) => StageMark } | null = null;
+  let shown: {
+    readonly selected: PanelId;
+    readonly markOf: (stage: ProblemStage) => StageMark;
+  } | null = null;
   let folded = false;
-  const paint = (selected: PanelId, markOf: (stage: StageId) => StageMark): void => {
+  const paint = (selected: PanelId, markOf: (stage: ProblemStage) => StageMark): void => {
+    const paintFor = (mark: HTMLElement, stage: ProblemStage): void => {
+      const { state, count } = markOf(stage);
+      paintMark(mark, state, count > 0 ? String(count) : '');
+    };
     for (const { id, tab, mark } of tabs) {
       const chosen = id === selected;
       setAttribute(tab, 'aria-selected', String(chosen));
@@ -68,9 +73,10 @@ export function createStageTabs(words: EditorMessages, onPick: (panel: PanelId) 
       let named: string;
       if (isToolPanel(id)) {
         named = words[id].tip;
+        paintFor(mark, id);
       } else {
+        paintFor(mark, id);
         const { state, count } = markOf(id);
-        paintMark(mark, state, count > 0 ? String(count) : '');
         const index = STAGES.indexOf(id);
         named = formatMessage(count > 0 ? words.shell.stageTipCount : words.shell.stageTip, {
           stage: words[id].name,

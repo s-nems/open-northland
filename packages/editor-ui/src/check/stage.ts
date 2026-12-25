@@ -1,5 +1,11 @@
 import type { SubMapId } from '@open-northland/data';
-import { type Finding, type ProblemRow, problemRowKey, stageOfFix } from '@open-northland/editor/check';
+import {
+  type Finding,
+  type ProblemRow,
+  type ProblemStage,
+  problemRowKey,
+  stageOfFix,
+} from '@open-northland/editor/check';
 import type { StageId } from '@open-northland/editor/model';
 import { formatMessage } from '@open-northland/i18n';
 import type { ElevationField } from '@open-northland/render/data';
@@ -33,7 +39,7 @@ export interface CheckStageDeps {
   readonly clearOfToast: (target: Element) => void;
   /** The stage open now. */
   readonly stage: () => StageId;
-  readonly openStage: (stage: StageId) => void;
+  readonly openStage: (stage: ProblemStage) => void;
   /** Put the keyboard on the control a finding's fix names, in the stage that opened for it. */
   readonly show: (finding: Finding) => void;
   /** Read the rows again and show them in the list, the status bar and the tabs. */

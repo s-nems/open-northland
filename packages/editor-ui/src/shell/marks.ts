@@ -1,5 +1,4 @@
-import { countProblems, type ProblemRow } from '@open-northland/editor/check';
-import type { StageId } from '@open-northland/editor/model';
+import { countProblems, type ProblemRow, type ProblemStage } from '@open-northland/editor/check';
 import { countText } from '@open-northland/i18n';
 import { GLYPH } from '@open-northland/ui/icons';
 import type { EditorMessages } from '../i18n/index.js';
@@ -29,10 +28,10 @@ export interface StageMark {
 }
 
 /**
- * A stage tab's mark: its own rows that block play, else its warnings, else a ring while it has steps
- * left before the first game, else a tick. The Check stage speaks for the whole map.
+ * A stage or tool panel tab's mark: its own rows that block play, else its warnings, else a ring while
+ * it has steps left before the first game, else a tick. The Check stage speaks for the whole map.
  */
-export function stageMark(stage: StageId, problems: readonly ProblemRow[]): StageMark {
+export function stageMark(stage: ProblemStage, problems: readonly ProblemRow[]): StageMark {
   const counts = countProblems(problems, stage === 'check' ? undefined : stage);
   if (counts.blocks > 0) return { state: 'blocking', count: counts.blocks };
   if (counts.warnings > 0) return { state: 'warnings', count: counts.warnings };

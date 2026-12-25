@@ -4,6 +4,7 @@ import {
   type FixPlace,
   type ProblemRow,
   type ProblemSection,
+  type ProblemStage,
   type ProblemSubject,
 } from '@open-northland/editor/check';
 import type { StageId } from '@open-northland/editor/model';
@@ -95,7 +96,8 @@ async function shellAround(problems: TestProblems, opening: StageId, field?: HTM
   const toasts: string[] = [];
   const cleared: Element[] = [];
   const shown: ProblemSubject[] = [];
-  const openStage = (next: StageId): void => {
+  const openStage = (next: ProblemStage): void => {
+    if (next === 'peoples' || next === 'items' || next === 'balance') return;
     stage = next;
     if (next !== 'check') check.shown(false);
     check.refresh();

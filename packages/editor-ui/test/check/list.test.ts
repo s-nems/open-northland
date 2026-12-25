@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
-import type { Finding, ProblemRow, ProblemSection } from '@open-northland/editor/check';
-import { STAGES, type StageId } from '@open-northland/editor/model';
+import type { Finding, ProblemRow, ProblemSection, ProblemStage } from '@open-northland/editor/check';
+import { STAGES } from '@open-northland/editor/model';
+import { formatMessage } from '@open-northland/i18n';
 import { afterEach, describe, expect, it } from 'vitest';
 import { createProblemList, type ListState, type ProblemListEvents } from '../../src/check/list.js';
 import { rowSentence } from '../../src/check/sentence.js';
@@ -18,7 +19,12 @@ function finding(cell: number, fix: string | null = `fix${cell}`): Finding {
   };
 }
 
-function row(section: ProblemSection, stage: StageId, name: string, findings = [finding(0)]): ProblemRow {
+function row(
+  section: ProblemSection,
+  stage: ProblemStage,
+  name: string,
+  findings = [finding(0)],
+): ProblemRow {
   return {
     section,
     check: 'terrain.unknownMaterial',
@@ -48,7 +54,7 @@ async function listOf(rows: ProblemRow[], events: Partial<ProblemListEvents> = {
   return list;
 }
 
-const rowsOf = (section: ProblemSection, stage?: StageId): Element[] =>
+const rowsOf = (section: ProblemSection, stage?: ProblemStage): Element[] =>
   [...document.querySelectorAll(`.editor-check__list[data-section="${section}"] > li`)].filter(
     (item) => stage === undefined || (item as HTMLElement).dataset.stage === stage,
   );
@@ -93,6 +99,13 @@ describe('the problem list', () => {
       ['Do zrobienia przed pierwszą grą', '1', 'Do zrobienia przed pierwszą grą: 1'],
       ['Zamierzone', '1', 'Zamierzone: 1'],
     ]);
+  });
+
+  it('names a tool panel row by its panel title', async () => {
+    const words = await editorWordsWithFold();
+    await listOf([row('blocks', 'items', 'badItem', [finding(0, null)])]);
+    const stage = rowsOf('blocks', 'items')[0]?.querySelector('small');
+    expect(stage?.textContent).toBe(formatMessage(words.check.stage, { stage: words.items.title }));
   });
 
   it('hands the keyboard to a marked row that leads nowhere, so its sentence is read', async () => {

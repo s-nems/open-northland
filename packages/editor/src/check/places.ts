@@ -8,16 +8,11 @@ import {
   type ScriptDocument,
   type TextId,
 } from '@open-northland/map-format';
-import {
-  type CatalogueText,
-  type MapContent,
-  type MapScopeModel,
-  type StageId,
-  scopeOf,
-} from '../model/index.js';
+import { type CatalogueText, type MapContent, type MapScopeModel, scopeOf } from '../model/index.js';
 import { firstNode } from '../rules/script/places.js';
 
 import type { Fix, FixPlace } from './fix.js';
+import type { ProblemStage } from './ids.js';
 import type { ProblemSubject } from './subject.js';
 
 type Rule = ScriptDocument['folders'][number]['rules'][number];
@@ -27,8 +22,8 @@ type Group = ScriptDocument['groups'][number];
 /** What a finding of the format's validator is about, found from the path it names. */
 export interface Located {
   readonly subject: ProblemSubject;
-  /** The stage that edits the value the path names. */
-  readonly stage: StageId;
+  /** The stage or tool panel that edits the value the path names. */
+  readonly stage: ProblemStage;
   /** Where its fix lands; null where no stage shows it. */
   readonly to: FixPlace | null;
   /** Its node on the map, which the view moves to. */
@@ -59,7 +54,7 @@ export function locate(map: MapContent, at: FindingPlace): Located {
   return found ?? whole;
 }
 
-function stageOfDocument({ document, path }: FindingPlace): StageId {
+function stageOfDocument({ document, path }: FindingPlace): ProblemStage {
   const [list] = path;
   switch (document) {
     case 'terrain':
@@ -67,6 +62,7 @@ function stageOfDocument({ document, path }: FindingPlace): StageId {
     case 'script':
       return typeof list === 'string' && PLAYERS_LISTS.has(list) ? 'players' : 'rules';
     case 'meta':
+      return list === 'peoples' || list === 'items' || list === 'balance' ? list : 'texts';
     case 'texts':
     case 'briefing':
       return 'texts';
@@ -136,7 +132,7 @@ function scriptPlace(
   script: ScriptDocument,
   path: FindingPlace['path'],
   subject: (thing: ProblemSubject['thing']) => ProblemSubject,
-  stage: StageId,
+  stage: ProblemStage,
 ): Located | null {
   const [list, row, ...rest] = path;
   const at = typeof row === 'number' ? row : -1;

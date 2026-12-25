@@ -12,7 +12,7 @@ afterEach(() => document.body.replaceChildren());
 describe("the top bar's map name", () => {
   it('is a field that renames the map on a commit, puts the name back on Esc, and keeps typing over a new name', () => {
     const renamed: string[] = [];
-    const bar = createTopBar(words.shell, document.createElement('nav'), (name) => renamed.push(name));
+    const bar = createTopBar(words, document.createElement('nav'), (name) => renamed.push(name));
     document.body.append(bar.element);
     bar.setMapName('Dolina');
     const field = bar.element.querySelector<HTMLInputElement>('input.editor-mapname');
@@ -36,9 +36,24 @@ describe("the top bar's map name", () => {
     expect(field.value).toBe('Wąwóz');
   });
 
+  it('puts the converter between the AI switch and play and shows when its panel is open', () => {
+    const bar = createTopBar(words, document.createElement('nav'), () => {});
+    document.body.append(bar.element);
+    expect([bar.agent.nextElementSibling, bar.converter.nextElementSibling]).toEqual([
+      bar.converter,
+      bar.play,
+    ]);
+    expect([bar.converter.textContent, bar.converter.getAttribute('aria-pressed')]).toEqual([
+      words.converter.title,
+      'false',
+    ]);
+    bar.setConverterActive(true);
+    expect(bar.converter.getAttribute('aria-pressed')).toBe('true');
+  });
+
   it('refuses an empty name beside the field and keeps the name, and says the limit once the name reaches it', () => {
     const renamed: string[] = [];
-    const bar = createTopBar(words.shell, document.createElement('nav'), (name) => renamed.push(name));
+    const bar = createTopBar(words, document.createElement('nav'), (name) => renamed.push(name));
     document.body.append(bar.element);
     bar.setMapName('Dolina');
     const field = bar.element.querySelector<HTMLInputElement>('input.editor-mapname');

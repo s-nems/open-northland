@@ -1,7 +1,7 @@
 import { OFFERED_NAME_CHARS } from '@open-northland/editor/texts';
 import { formatMessage } from '@open-northland/i18n';
 import { GLYPH } from '@open-northland/ui/icons';
-import { button, element, setHidden, setTip, write } from '@open-northland/ui/parts/dom';
+import { button, element, setAttribute, setHidden, setTip, write } from '@open-northland/ui/parts/dom';
 import { quietTextField } from '@open-northland/ui/parts/text-field';
 import { showStored, writeStored } from '../../controls/stored-text.js';
 import { TOAST_MS } from '../../controls/toast.js';
@@ -11,10 +11,10 @@ import { typedMapName } from '../map-text.js';
 
 /**
  * The top bar: „Moje mapy”, the stage tabs, the map's name as a field with its versions button, the
- * menu of the map's maps, the save state, the AI agent switch, „Zagraj”, help and, at its right end, the
- * editor's menu. The way back to the game's menu sits behind „Moje mapy”, help and the menu, never on the
- * bar itself. A frame too narrow for the words shows the save state and the AI switch as their signs alone
- * and „Zagraj” without its glyph (`shell.css`).
+ * menu of the map's maps, the save state, the AI agent switch, the converter, „Zagraj”, help and, at its
+ * right end, the editor's menu. The way back to the game's menu sits behind „Moje mapy”, help and the
+ * menu, never on the bar itself. A frame too narrow for the words shows the save state and the AI switch
+ * as their signs alone and „Zagraj” without its glyph (`shell.css`).
  */
 export interface TopBar {
   readonly element: HTMLElement;
@@ -28,6 +28,10 @@ export interface TopBar {
   readonly save: HTMLButtonElement;
   /** The AI agent switch, which `agent-panel/panel.ts` fills and answers. */
   readonly agent: HTMLButtonElement;
+  /** The converter panel's button between the AI switch and „Zagraj”. */
+  readonly converter: HTMLButtonElement;
+  /** Whether the converter panel is open, shown on its button. */
+  setConverterActive(active: boolean): void;
   /** „Zagraj”, which `play.ts` answers. */
   readonly play: HTMLButtonElement;
   readonly help: HTMLButtonElement;
@@ -43,10 +47,12 @@ export interface TopBar {
  * back and keeps the keyboard in the field; an empty name is refused and the name stays.
  */
 export function createTopBar(
-  words: EditorMessages['shell'],
+  messages: EditorMessages,
   tabs: HTMLElement,
   rename: (name: string) => void,
 ): TopBar {
+  const words = messages.shell;
+  const converterWords = messages.converter;
   const bar = element('header', 'on-bar editor-top');
   const library = button('on-button on-button--rounded editor-top__library', GLYPH.grid);
   const libraryLabel = element('span', '');
@@ -104,6 +110,10 @@ export function createTopBar(
 
   const save = button('editor-top__save editor-save');
   const agent = button('editor-top__agent editor-agent');
+  const converter = button('editor-top__converter');
+  write(converter, converterWords.title);
+  setTip(converter, converterWords.tip);
+  setAttribute(converter, 'aria-pressed', 'false');
 
   const play = button('on-button on-button--primary on-button--rounded editor-top__play', SHELL_GLYPH.play);
   const playLabel = element('span', '');
@@ -119,7 +129,7 @@ export function createTopBar(
   menu.setAttribute('aria-label', words.menu.open);
   setTip(menu, words.menu.open);
 
-  bar.append(library, tabs, map, scope, save, agent, play, help, menu);
+  bar.append(library, tabs, map, scope, save, agent, converter, play, help, menu);
   return {
     element: bar,
     library,
@@ -128,6 +138,10 @@ export function createTopBar(
     scope,
     save,
     agent,
+    converter,
+    setConverterActive(active) {
+      setAttribute(converter, 'aria-pressed', String(active));
+    },
     play,
     help,
     menu,
