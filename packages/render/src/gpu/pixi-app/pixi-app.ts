@@ -306,3 +306,24 @@ export function atlasSourceFromBitmap(bitmap: ImageBitmap): TextureSource {
   keepAtlasPageResident(source);
   return source;
 }
+
+/**
+ * An atlas page made from pixels already in memory, set up as {@link loadAtlasSource} sets up a page
+ * it fetched: `indexed` pages keep palette index in red, coverage in green, and upload as RG8.
+ */
+export async function atlasSourceFromImageData(
+  pixels: Uint8ClampedArray,
+  width: number,
+  height: number,
+  layout: AtlasSheetLayout = 'rgba',
+): Promise<TextureSource> {
+  const owned = new Uint8ClampedArray(pixels.length);
+  owned.set(pixels);
+  const bitmap = await createImageBitmap(new ImageData(owned, width, height));
+  const source = atlasSourceFromBitmap(bitmap);
+  if (layout === 'indexed') {
+    markIndexedSource(source);
+    source.format = 'rg8unorm';
+  }
+  return source;
+}

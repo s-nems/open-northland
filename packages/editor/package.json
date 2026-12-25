@@ -40,6 +40,18 @@
       "source": "./src/players/index.ts",
       "default": "./dist/players/index.js"
     },
+    "./balance": {
+      "source": "./src/balance/index.ts",
+      "default": "./dist/balance/index.js"
+    },
+    "./peoples": {
+      "source": "./src/peoples/index.ts",
+      "default": "./dist/peoples/index.js"
+    },
+    "./items": {
+      "source": "./src/items/index.ts",
+      "default": "./dist/items/index.js"
+    },
     "./objects": {
       "source": "./src/objects/index.ts",
       "default": "./dist/objects/index.js"

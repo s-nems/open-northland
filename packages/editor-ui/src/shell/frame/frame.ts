@@ -1,4 +1,3 @@
-import type { StageId } from '@open-northland/editor/model';
 import { button, element, setAttribute, setHidden, setStyleVar, setTip } from '@open-northland/ui/parts/dom';
 import type { ViewInsets } from '@open-northland/world-view/camera/index';
 import { keyboardFocusWithin } from '../../controls/walk.js';
@@ -13,6 +12,7 @@ import {
   PANEL_KEY_STEP_PX,
   panelMinimum,
 } from './layout.js';
+import type { PanelId } from './panels.js';
 
 const WIDER_KEY = 'ArrowRight';
 const NARROWER_KEY = 'ArrowLeft';
@@ -30,7 +30,7 @@ export interface ShellFrame {
   readonly view: HTMLElement;
   /** Opens `stage`, by its tab or a link into it, a folded panel showing again; one that does not
    *  `stretch` gives a stretched panel its width back. */
-  setStage(stage: StageId, stretches: boolean): void;
+  setStage(stage: PanelId, stretches: boolean): void;
   /** While the map is armed it takes at least half of the frame, a stretched panel giving it back and the
    *  rule list stepping aside in a narrow frame; disarmed, the panel goes back to its width, or stays as
    *  the pick left it with `keepPanel`. */
@@ -117,7 +117,7 @@ export function createShellFrame(
   let chosen = widthStore.read();
   /** The width the map's arming set aside, put back once it is not armed. */
   let beforeArmed: number | null = null;
-  let stage: StageId | undefined;
+  let stage: PanelId | undefined;
   /** The frame's width as its last resize left it, read when the page is laid out anyway: reading it
    *  as a stage opens would lay the page out twice. 0 before the frame is first laid out. */
   let frameWidthNow = 0;

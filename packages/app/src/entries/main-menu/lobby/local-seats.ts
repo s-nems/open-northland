@@ -1,12 +1,12 @@
 import { localizedMapText } from '@open-northland/content/map/strings';
 import type { MapSelectItem } from '@open-northland/content/map-source/listing';
-import { currentLocale, formatMessage, messages, tribeName } from '@open-northland/i18n';
+import { currentLocale, formatMessage, messages } from '@open-northland/i18n';
 import type { ComputerDifficulty } from '@open-northland/lockstep';
 import { colorChip, colorPalette } from '../lobby-controls/color.js';
 import { difficultyControl } from '../lobby-controls/difficulty.js';
 import { seatRow } from '../lobby-controls/seat.js';
 import { seatModeControl } from '../lobby-controls/seat-mode.js';
-import { tribePicker } from '../lobby-controls/tribe.js';
+import { lobbyPeopleName, tribePicker } from '../lobby-controls/tribe.js';
 import type { LobbySlotRow } from './model.js';
 import { type RosterState, type VacantMode, vacantOffers, wearerOf } from './roster-state.js';
 
@@ -26,6 +26,7 @@ export function localSeatElements(
   actions: SeatActions,
 ) {
   const lobby = messages().mainMenu.lobby;
+  const peoples = item.peoples ?? [];
   const colorName = (color: number): string => messages().animation.playerColors[color] ?? String(color);
   const chipButton = (row: LobbySlotRow): HTMLButtonElement => {
     const chip = colorChip({ label: lobby.teamColour, name: colorName }, row.slot.player, () => {
@@ -105,7 +106,12 @@ export function localSeatElements(
   // A monster seat keeps its people, named on its detail line instead.
   const tribeCell = (row: LobbySlotRow): HTMLElement => {
     if (!row.offersTribe) return document.createElement('div');
-    const picker = tribePicker(row.slot.tribeId, (tribe) => actions.pickTribe(row.slot.player, tribe));
+    const picker = tribePicker(
+      row.slot.tribeId,
+      (tribe) => actions.pickTribe(row.slot.player, tribe),
+      '',
+      peoples,
+    );
     picker.update(row.tribe, false);
     picker.button.dataset.focus = `tribe:${row.slot.player}`;
     return picker.root;
@@ -152,7 +158,7 @@ export function localSeatElements(
       controls: [tribeCell(row), controlCell(row), difficultyCell(row), action],
     });
     // The control cell says who plays the seat; only a monster seat's people get a detail line.
-    seat.update(title, row.offersTribe ? '' : tribeName(row.tribe), row.kind === 'yours');
+    seat.update(title, row.offersTribe ? '' : lobbyPeopleName(row.tribe, peoples), row.kind === 'yours');
     seat.root.classList.toggle('is-scenario', row.kind === 'scenario');
     return seat.root;
   };

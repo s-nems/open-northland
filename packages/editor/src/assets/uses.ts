@@ -8,6 +8,11 @@ import type { MapContent } from '../model/index.js';
  *  question that shows a picture beside its words. */
 export type AssetUse =
   | { readonly kind: 'mapPicture' }
+  | { readonly kind: 'itemIcon'; readonly item: string }
+  | { readonly kind: 'itemGround'; readonly item: string }
+  | { readonly kind: 'peopleIcon'; readonly people: string }
+  | { readonly kind: 'peopleGraphic'; readonly people: string }
+  | { readonly kind: 'buildingGraphic'; readonly people: string }
   | {
       readonly kind: 'question';
       readonly subMap: SubMapId | null;
@@ -98,7 +103,20 @@ export function assetUses(map: MapContent): ReadonlyMap<AssetId, readonly AssetU
       const [field] = path;
       if (field === 'picture') add(id, { kind: 'mapPicture' });
       else if (field === 'listing') add(id, { kind: 'music', subMap: null });
-      else if (field === 'assets') {
+      else if (field === 'items') {
+        const index = path[1];
+        const item = typeof index === 'number' ? map.meta.items?.[index]?.id : undefined;
+        if (item !== undefined && path[2] === 'icon') add(id, { kind: 'itemIcon', item });
+        else if (item !== undefined && path[2] === 'ground') add(id, { kind: 'itemGround', item });
+      } else if (field === 'peoples') {
+        const index = path[1];
+        const people = typeof index === 'number' ? map.meta.peoples?.[index]?.id : undefined;
+        if (people !== undefined) {
+          if (path[2] === 'icon') add(id, { kind: 'peopleIcon', people });
+          else if (path[2] === 'settlerArt') add(id, { kind: 'peopleGraphic', people });
+          else if (path[2] === 'buildings') add(id, { kind: 'buildingGraphic', people });
+        }
+      } else if (field === 'assets') {
         const index = path[FILM_INDEX_AT];
         const film = typeof index === 'number' ? map.meta.assets[index]?.id : undefined;
         const language = kind === 'subtitles' ? (path.find(isLanguage) ?? null) : null;

@@ -46,6 +46,41 @@ describe('meta document', () => {
       expect(versionEnvelope(none), none).toBeNull();
   });
 
+  it('refuses duplicate custom item ids or type ids and repeated damage columns', () => {
+    const item = {
+      id: 'custom-brew',
+      typeId: 1001,
+      name: 'Honey Brew',
+      base: 'mead',
+      slot: 'misc',
+      icon: { kind: 'good', good: 'mead' },
+      values: { restorePct: { hunger: 40 } },
+    };
+    expect(MetaDocument.safeParse({ ...meta(), items: [item] }).success).toBe(true);
+    expect(MetaDocument.safeParse({ ...meta(), items: [item, { ...item, typeId: 1002 }] }).success).toBe(
+      false,
+    );
+    expect(MetaDocument.safeParse({ ...meta(), items: [item, { ...item, id: 'other' }] }).success).toBe(
+      false,
+    );
+    expect(
+      MetaDocument.safeParse({
+        ...meta(),
+        items: [
+          {
+            ...item,
+            values: {
+              weaponDamage: [
+                { armor: 1, value: 2 },
+                { armor: 1, value: 3 },
+              ],
+            },
+          },
+        ],
+      }).success,
+    ).toBe(false);
+  });
+
   it('reads a version as changed once the map passed the revision it was given at', () => {
     const { identity } = meta();
     expect(mapVersion({ identity })).toBeUndefined();

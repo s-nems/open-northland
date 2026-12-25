@@ -45,7 +45,12 @@ export async function rebuiltListing(
   const { map } = read;
   if (map === null) return null;
   const fingerprint = mapRulesFingerprint(
-    map.main,
+    {
+      ...map.main,
+      items: map.meta.items,
+      peoples: map.meta.peoples,
+      balance: map.meta.balance,
+    },
     [...map.subMaps].map(([id, scope]) => ({ id, ...scope })),
   );
   // The terrain preview is the one picture the store holds that the meta document does not list.

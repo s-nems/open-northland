@@ -1,3 +1,4 @@
+import type { AssetId } from '@open-northland/data';
 import {
   assetOfSuffix,
   documentOfSuffix,
@@ -153,9 +154,9 @@ export interface InstalledMapStore {
   /** A fetch that serves the map's `/maps/` paths as `servedFiles` does: its documents from one read,
    *  each asset read when fetched. */
   fetchFor(record: InstalledMapRecord): ContentFetch;
-  /** Where the picture the map's row names shows from: the author's, or an editor map's terrain
-   *  preview; null without one, or for a file `shownMapPicture` refuses. */
-  pictureUrl(record: InstalledMapRecord): Promise<string | null>;
+  /** Where the picture `assetId` (by default the map's row picture) shows from: the author's, or
+   *  an editor map's terrain preview; null without one, or for a file `shownMapPicture` refuses. */
+  pictureUrl(record: InstalledMapRecord, assetId?: AssetId): Promise<string | null>;
 }
 
 export interface InstalledMapStoreOptions {
@@ -622,8 +623,8 @@ export function createInstalledMapStore(
     },
     servedFiles,
     fetchFor,
-    pictureUrl(record) {
-      const id = record.index.picture;
+    pictureUrl(record, assetId) {
+      const id = assetId ?? record.index.picture;
       // The listing names the picture by its id alone; its file says whether it is a PNG or a WebP.
       const picture = record.suffixes.flatMap((suffix) => {
         const asset = assetOfSuffix(suffix);
@@ -633,7 +634,7 @@ export function createInstalledMapStore(
       })[0];
       if (id === undefined || picture === undefined) return Promise.resolve(null);
       const { type } = picture;
-      const key = `${record.mapId}:${record.revision}`;
+      const key = `${record.mapId}:${record.revision}:${id}`;
       let url = pictures.get(key);
       if (url === undefined) {
         url = storage

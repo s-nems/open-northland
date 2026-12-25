@@ -12,7 +12,7 @@ import { hasRealIr, rawIrUnderTest } from '../helpers.js';
 
 /** The lists of the names view a map document names content by, each a public name space from release
  *  0.9.0. */
-type PinnedList = Exclude<keyof MapContentNames, 'equipment' | 'bodies' | 'aliases'>;
+type PinnedList = Exclude<keyof MapContentNames, 'equipment' | 'bodies' | 'aliases' | 'buildingTypes'>;
 const PINNED_LISTS: readonly PinnedList[] = [
   'tribes',
   'species',

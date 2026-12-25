@@ -6,6 +6,9 @@ import {
 } from '@open-northland/map-format';
 import { type ModelPart, STAGES, type StageId } from '../model/index.js';
 
+/** A stage or the tool panel whose own settings a map validation row stands under. */
+export type ProblemStage = StageId | 'peoples' | 'items' | 'balance';
+
 /**
  * `warning`: worth checking, may be marked intended. `todo`: a step before the first game. A step
  * that `replacesPlayable` fires only while the map has no player; it then hides the Playable refusals

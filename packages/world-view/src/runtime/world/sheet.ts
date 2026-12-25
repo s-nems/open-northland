@@ -29,7 +29,7 @@ export async function loadWorldSpriteSheet(
   looks?: WorldLooks,
   characterTribes?: readonly number[],
 ): Promise<GrowingSpriteSheet> {
-  if (pack === null) return resolveGrowingSpriteSheet(goods, tribes, characterTribes, looks);
+  if (pack === null) return resolveGrowingSpriteSheet(goods, tribes, characterTribes, looks, ir);
   const art = await pack.spriteSheet(ir, goods, params);
   const sheet = { ...art, playedJobOf: art.playedJobOf ?? playedJobLookup(ir) };
   return { sheet, grow: async () => {}, growLooks: async () => false };

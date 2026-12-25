@@ -113,6 +113,9 @@
 .on-hud .on-tab[aria-selected="true"] .editor-mark[data-state="empty"] {
   border-color: var(--ink-muted);
 }
+.on-hud .editor-stages__tab .editor-mark[hidden] {
+  display: none;
+}
 .on-hud .editor-mark[data-state="started"] {
   border-color: #1d2a16;
   background: #cfe0b8;
@@ -418,6 +421,28 @@
 .on-hud .editor-savestate__auto input {
   margin: 0;
   accent-color: var(--bronze-hi);
+}
+.on-hud .editor-top__converter {
+  display: flex;
+  align-items: center;
+  flex-shrink: 0;
+  min-height: 34px;
+  padding: 4px 10px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: none;
+  color: #fff6de;
+  font: 500 13px var(--font-body);
+  white-space: nowrap;
+  cursor: pointer;
+}
+.on-hud .editor-top__converter:hover,
+.on-hud .editor-top__converter[aria-pressed="true"] {
+  border-color: #8d7549;
+  background: rgb(0 0 0 / 0.22);
+}
+.on-hud .editor-top__converter[aria-pressed="true"] {
+  font-weight: 700;
 }
 .on-hud .editor-top__play {
   flex-shrink: 0;

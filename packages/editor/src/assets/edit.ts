@@ -1,4 +1,4 @@
-import { type AssetId, LANGUAGES, type Language, type SubMapId } from '@open-northland/data';
+import { type AssetId, type CustomItem, LANGUAGES, type Language, type SubMapId } from '@open-northland/data';
 import {
   ASSET_MAX_BYTES,
   type Asset,
@@ -498,6 +498,42 @@ function metaWith(
   );
   const { picture: _, ...rest } = meta;
   let next: EditableMeta = meta.picture === id ? { ...rest, assets } : { ...meta, assets };
+  if (meta.items !== undefined) {
+    let changed = false;
+    const items = meta.items.map((item): CustomItem => {
+      let held = item;
+      if (item.icon.kind === 'picture' && item.icon.asset === id) {
+        held = {
+          ...held,
+          icon: asset === null ? { kind: 'good', good: item.base } : { kind: 'picture', asset: asset.id },
+        };
+      }
+      if (item.ground?.kind === 'picture' && item.ground.asset === id) {
+        if (asset === null) {
+          const { ground: _ground, ...withoutGround } = held;
+          held = withoutGround;
+        } else {
+          held = { ...held, ground: { kind: 'picture', asset: asset.id } };
+        }
+      }
+      if (held !== item) changed = true;
+      return held;
+    });
+    if (changed) next = { ...next, items };
+  }
+  if (meta.peoples !== undefined) {
+    let changed = false;
+    const peoples = meta.peoples.map((people) => {
+      if (people.icon?.kind !== 'picture' || people.icon.asset !== id) return people;
+      changed = true;
+      if (asset === null) {
+        const { icon: _icon, ...withoutIcon } = people;
+        return withoutIcon;
+      }
+      return { ...people, icon: { kind: 'picture' as const, asset: asset.id } };
+    });
+    if (changed) next = { ...next, peoples };
+  }
   const played = music === null ? null : { recording: music };
   for (const subMap of [null, ...meta.subMaps.map((each) => each.id)]) {
     const held = musicOf(meta, subMap);

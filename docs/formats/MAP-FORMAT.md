@@ -34,7 +34,8 @@ tallies among them, places that move ("Places that move"), films and subtitles (
 `sendAnimals` and `setAnimalsHoldPlace` lines, an animal's `holdsPlace`, the `peopleCarryEquipment`, `seatDefenceless`, `seatBuildingRevealed` and `seatNearBuildings` conditions, the plan conditions `randomTimeSinceStart`, `seatDefenceless` and `enemyNearBuildings`, `setAreaMarkers`' `fireCircle` style, rules for each seat with what each seat has one of ("Rules for each seat"), the
 counting info lines' `countedSeat`, `addToCounter`'s `operation`, `groupHealthAtMost`'s `comparison`, `randomTimePassed`'s `minSeconds`, buttons ("Buttons") and questions ("Questions"), and routes: the
 `route` place, a `sendGroup` line's `destination`, which takes a point or a route, with its `fromEnd`,
-`atEnd` and `peaceful`, and a `patrol` task's `route`. Its step bumps the headers, turns each patrol's
+`atEnd` and `peaceful`, a `patrol` task's `route`, and the map's own items (`meta.items`, "Custom items"), peoples (`meta.peoples`, "Custom
+peoples") and balancing values (`meta.balance`, "Balancing"). Its step bumps the headers, turns each patrol's
 `points` into a new route through those points' nodes, a patrol left with fewer than 2 points it can
 find taking `route: null`, and stores the `point` of each `sendGroup` line as its `destination`. The
 editor writes exactly what the game reads.
@@ -123,7 +124,7 @@ height 0, no overlay.
 | `.texts.json` | texts: every text the player reads, per language |
 | `.briefing.json` | briefing: mission book pages |
 | `.sub-<subMapId>.terrain.json`, `.script.json`, `.texts.json`, `.briefing.json` | one sub-map's four documents |
-| `.asset-<assetId>.png`, `.webp`, `.ogg`, `.webm`, `.vtt` | a picture, recording, film or subtitles ("Assets") |
+| `.asset-<assetId>.png`, `.webp`, `.ogg`, `.webm`, `.vtt`, `.bmd` | a picture, recording, film, subtitles or graphic ("Assets") |
 | `.editor.json` | optional editor document, outside the format ("Editor document") |
 
 - Required, even when empty: the five main documents and each listed sub-map's four.
@@ -1474,6 +1475,9 @@ Schema: `meta.ts`. Strict: an unknown field refuses the map.
 | `listing.roomDefaults` | standard | `{ oreYield?: 1..10 }`: factor on map-placed ore, 1 as authored; the lobby starts at its nearest offer, smaller on a tie (`mapOreYield`); never refuses a map |
 | `subMaps` | required | `{ id, title, description?, music? }[]`, at most 256; lowered sub-map starts number them from 1 in this order; `music` as `listing.music`, never the main map's |
 | `assets` | required | at most 512 ("Assets") |
+| `items` | none | at most 128 (`MAX_CUSTOM_ITEMS`): `{ id, typeId, name, base, slot, icon, values? }`; every `id` and `typeId` unique ("Custom items") |
+| `peoples` | none | at most 32 (`MAX_CUSTOM_PEOPLES`): `{ id, typeId, name, base, names, settlerArt, buildings }`; every `id` and `typeId` unique ("Custom peoples") |
+| `balance` | none | values the map replaces for its own play ("Balancing"): `{ personHitpoints?, weapons?, buildings? }` |
 
 - Editor and generator maps have `identity.created`, `identity.saved` and `checkedAgainst`; converted
   originals have none. The schema refuses either mix-up.
@@ -1490,9 +1494,87 @@ Schema: `meta.ts`. Strict: an unknown field refuses the map.
   (`restoredIdentity`).
 - The game plays a map whose `language` it does not know; the editor does not open it. A `title`,
   `description`, sub-map or mode text missing in `language` warns.
+
+### Custom items
+
+`meta.items` holds items the map defines itself beside the content's own. The game compiles each
+into ordinary content rows before a script lowers: a good copying the base item's equipment class,
+its permissions and tech unlocks, production and storage slots, weapon or armor row and world
+graphics. No simulator rule names a custom item.
+
+| Field | Rule |
+| --- | --- |
+| `id` | slug `[a-z][a-z0-9-]*`, 1..48 characters, unique in the map and never a content good's slug |
+| `typeId` | positive integer, unique in the map and never a content good's type id (the editor allocates from 1000 up) |
+| `name` | display name, 1..64 characters |
+| `base` | content good whose function the item copies; it must be equippable and its slot must equal `slot` |
+| `slot` | `'boots' \| 'tool' \| 'weapon' \| 'armor' \| 'misc'` |
+| `icon` | `{ kind: 'good', good }` shows a content good's icon (the base good's when `good` is `base`), `{ kind: 'picture', asset }` one of the map's pictures |
+| `ground` | optional: `{ kind: 'good', good }` shows another content good's or custom item's ground graphic, `{ kind: 'picture', asset }` one of the map's pictures; absent for the base good's ground graphic |
+| `values` | optional overrides of the copied equipment values; absent fields keep the base item's values |
+| `values.uses` | positive integer: rated uses, only on a wearing base item |
+| `values.workFactorPct`, `values.damageDealtPct`, `values.walkStepTicksSaved`, `values.frostOnHitPct` | positive integers |
+| `values.restorePct` | replaces the whole block: `{ hunger?, fatigue?, healthMax? }`, each 1..100; `healthMax` needs a wearing base item |
+| `values.stopsToDrink` | boolean: only with `restorePct` hunger or fatigue and no `healthMax` |
+| `values.criticalHit` | replaces the whole block: `{ chancePct: 1..100, damagePct: positive integer }` |
+| `values.damageTakenPct` | 0..100 |
+| `values.weaponDamage` | on a weapon only: up to 10 `{ armor, value }` columns replacing the named armor columns of the base weapon; each armor column once |
+| `values.weaponWeight` | on a weapon only: non-negative integer |
+| `values.armorBlockingValue`, `values.armorWeight` | on armor only: non-negative integers |
+
+The format refuses duplicate item ids or type ids and values that do not fit the base item. A base
+that is not a content item, is not equippable or has another slot is refused by validation
+(`contentNames.itemBase`). The computer player's tables name standard goods, so it does not use a
+map's new items by itself.
+
+### Custom peoples
+
+`meta.peoples` holds peoples the map defines itself beside the content's own. The game compiles each
+one into ordinary content rows before a script lowers: a tribe copied from `base` with its rules,
+soldier bindings and weapons, the people's own building set, copied job graphics, personal-name
+pools and house permission for exactly `buildings.allowed`. No simulator rule names a custom people.
+
+| Field | Rule |
+| --- | --- |
+| `id` | slug `[a-z][a-z0-9-]*`, 1..48 characters, unique in the map and never a content people's slug |
+| `typeId` | positive integer, unique in the map and never a content tribe's type id (the editor allocates from 1000 up) |
+| `name` | display name, 1..64 characters |
+| `base` | content people whose rules the people copies |
+| `icon` | optional: `{ kind: 'people', tribe }` shows another content people's emblem in the lobby, `{ kind: 'picture', asset }` one of the map's pictures; absent for the base people's emblem |
+| `names` | `{ kind: 'source', tribe }` copies another people's name pools, or `{ kind: 'own', male, female }` gives 1..512 single words per list, each unique ignoring case |
+| `settlerArt.tribe` | content people whose job graphics draw the settlers; absent when `graphics` is given |
+| `settlerArt.graphics` | optional `CustomGraphic[]`: imported `.bmd` files replacing the base people's settler graphics, matched by `source`; draw the base people's jobs with the replaced body, head and shadow files |
+| `settlerArt.slots` | optional `CustomPeopleArtistSlot[]` (at most 512, one per job and part): `{ job, part: 'body' \| 'head', tribe?, graphics? }`; a slot's `tribe` draws that job's body or heads from another content people, and its `graphics` replaces the base people's files in slot order (one for a body, many for heads). `tribe` and `graphics` are exclusive |
+| `buildings.allowed` | building type ids the people may build, each once |
+| `buildings.looks` | `{ typeId, tribe?, custom? }`; `tribe` names the content people whose building art draws that type, absent for `base`; `custom` is a `CustomGraphic` replacing the type's base body graphic and takes precedence |
+| `CustomGraphic` | `{ asset, source, palettes, shadow }`: `asset` an `application/x-bmd` asset of the map, `source` the base graphic's file name such as `cr_hum_body_00.bmd` or `ls_houses_viking.bmd`, `palettes` the base graphic's recolour palettes `{ name, palette }` (empty for a shadow), `shadow` whether it replaces a shadow silhouette |
+
+A script may name a custom people's `id` in a seat's `tribe` or in a person or rule; validation accepts
+the names of all `meta.peoples`. A custom people's lobby entry carries its `icon` and is playable there
+alongside the content civilizations. A custom people's buildings follow the target people's upgrade chain
+when their art is copied. Imported graphics are `.bmd` assets in the same format as the game's own
+graphics; the game draws them with the base graphic's palettes.
 - `header.format` and `identity.saved.release` form the version envelope ("Migration").
 - Derived, never stored: player count, seats and teams, map size, text languages, minimap,
   fingerprint, whether a converted map may travel.
+
+### Balancing
+
+`meta.balance` holds absolute values a map replaces for its own play; an absent field keeps the content's
+standard value. The game applies the override to the resolved content after the custom peoples compile,
+so every people, custom peoples included, plays by the same values. Names are content slugs.
+
+| Field | Rule |
+| --- | --- |
+| `personHitpoints` | 1..1,000,000: hit points every person of the map starts with, every civilization people included; a monster keeps its species' pool and an authored spawn its own `hitpoints`. Absent keeps the common person's pool |
+| `weapons` | at most 256 entries `{ tribe, weapon, damage? }`; every `(tribe, weapon)` pair once. `tribe` names a content people or a custom people of the map; `weapon` the `id` of one of its weapon rows. `damage` is up to 10 columns `{ armor, value }`, `armor` 0..9 (the target armor material) and `value` 0..1,000,000 whole hit points, each column once; absent or a missing column keeps the content's value |
+| `buildings` | at most 128 entries `{ house, hitpoints?, construction? }`; every `house` once, naming a building type's slug. `hitpoints` 1..1,000,000 applies to every look of the building type. `construction` replaces the building's whole bill, at most 32 `{ good, amount }` entries, each `good` a content good slug once and `amount` 1..1,000,000; an empty list makes the building free to build. Each field left out keeps the content's value |
+
+The format refuses duplicate entries and names a people, building type or good the content lacks
+(`contentNames.missing`); an unknown weapon slug is left out when the content compiles. Aliases apply
+to the people, building and good names of `meta.balance` as to the script's names. The override is part
+of the map's rules fingerprint and resolved content fingerprint, so a room or save with other values
+refuses the map.
 
 ## Texts document
 
@@ -1559,11 +1641,12 @@ player never sees. Equal bytes are one asset.
 | `audio/ogg` | Ogg Opus, mono or stereo (channel mapping family 0), 48 kHz, in one of two profiles (`RECORDING_PROFILES`): a voice mono at 32 kbit/s, music stereo at 96 kbit/s | 6 MiB; a mono recording at most about 393 s, the voice profile's 1.5 MiB at its rate, a stereo one about 524 s |
 | `video/webm` | WebM of one VP9 profile 0 picture track, at most 854 × 480 px, and at most one Opus sound track at 48 kHz, mono or stereo, with Cues (`packages/formats/src/video/webm.ts`) | 32 MiB |
 | `text/vtt` | WebVTT subtitles, opening with `WEBVTT` | 256 KiB |
+| `application/x-bmd` | `.bmd` bob set (`decodeBmd`), at least one bob | 8 MiB |
 | per map | | 512 assets; 24 MiB of every asset but films, the largest corpus map needing 18.98 MiB, and 64 MiB of films beside them |
 
 - `meta.picture`, `listing.music`, a sub-map's `music`, a film's `poster` and `subtitles`, a page's
-  `picture`, `voice` and `film` blocks and the `sound`, `music` and `mapFilm` fields of rule lines
-  reference assets. An unreferenced asset warns (`meta.unreferencedAsset`); a film names its poster
+  `picture`, `voice` and `film` blocks, the `sound`, `music` and `mapFilm` fields of rule lines and a
+  custom people's icons and custom graphics reference assets. An unreferenced asset warns (`meta.unreferencedAsset`); a film names its poster
   and subtitles, so only the film warns while nothing plays it. The editor drops it on save; its
   removal of unused files repeats until none is left, so a film takes along the poster and subtitles
   nothing else uses. "Validation" stage 9 checks the files.
@@ -1731,11 +1814,11 @@ are outside the frozen contract.
 
 | Fingerprint | Hashes | Used by |
 | --- | --- | --- |
-| rules (`mapRulesFingerprint`, `fingerprint.ts`) | SHA-256 of the main map's terrain and script, plus each listed sub-map's under its id in `meta.subMaps` order | listings, installed records, the catalogue, saves |
+| rules (`mapRulesFingerprint`, `fingerprint.ts`) | SHA-256 of the main map's terrain, script, custom items, custom peoples and balance, plus each listed sub-map's terrain and script under its id in `meta.subMaps` order | listings, installed records, the catalogue, saves |
 | room (`roomRulesFingerprint`) | the main map as above plus the sub-map id list from the sent meta, never sub-map documents; equals the rules fingerprint without sub-maps | room handshake (`verifyMapDocuments`), room copy check (`decodeMapTransfer`), room map cache |
 
 - Excluded: headers (a copy under a new id matches), every `label`, a counter's `values`, `materials`, `picks`, texts,
-  briefing, meta, assets. Equal rules with different translations play together. Assets have their
+  briefing, meta (except `items`, `peoples` and `balance`, which change what the map plays), assets. Equal rules with different translations play together. Assets have their
   own hashes.
 - Lanes hash as `encodeTerrain` writes them. Dictionary order and every name, unused included, are
   hashed. A save without a terrain edit keeps the fingerprint.

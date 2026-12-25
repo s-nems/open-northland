@@ -7,12 +7,21 @@ import type { Entity, World } from '../../ecs/world.js';
  *  initial pool. */
 export const HUMAN_HITPOINTS = 5000;
 
+/** The pool a person starts with: the map's person override when the content holds one, else the
+ *  common person's. */
+export function personHitpoints(content: ContentSet): number {
+  return (
+    content.tribes.find((tribe) => tribe.kind === 'civilization' && tribe.hitpoints !== undefined)
+      ?.hitpoints ?? HUMAN_HITPOINTS
+  );
+}
+
 /** The pool a person starts with: a monster of `species` (`species[].typeId`) its species', anyone else
- *  the common person's. */
+ *  the map's person pool. */
 export function unitHitpoints(content: ContentSet, species: number | undefined): number {
   return (
     (species === undefined ? undefined : contentIndex(content).species.get(species)?.hitpoints) ??
-    HUMAN_HITPOINTS
+    personHitpoints(content)
   );
 }
 

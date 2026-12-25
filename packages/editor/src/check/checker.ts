@@ -1,7 +1,7 @@
 import type { MapNode } from '@open-northland/data';
-import type { CatalogueText, ModelPart, StageId } from '../model/index.js';
+import type { CatalogueText, ModelPart } from '../model/index.js';
 import type { Fix } from './fix.js';
-import { CHECKS, type CheckId, type EditorCheckId } from './ids.js';
+import { CHECKS, type CheckId, type EditorCheckId, type ProblemStage } from './ids.js';
 import type { ProblemSubject } from './subject.js';
 
 export interface Finding {
@@ -20,7 +20,7 @@ export interface Finding {
   readonly fix: Fix | null;
   /** The stage that holds what a refusal is about, which its reason does not name; an editor check's
    *  id names its stage. */
-  readonly stage?: StageId;
+  readonly stage?: ProblemStage;
   /** The node of its scope the view moves to for it, where its subject is no cell. */
   readonly node?: MapNode;
 }

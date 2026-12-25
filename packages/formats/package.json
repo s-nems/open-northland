@@ -15,7 +15,8 @@
   },
   "dependencies": {
     "@open-northland/data": "*",
-    "@open-northland/map-format": "*"
+    "@open-northland/map-format": "*",
+    "fflate": "0.8.3"
   },
   "devDependencies": {
     "@evan/opus": "1.0.3"

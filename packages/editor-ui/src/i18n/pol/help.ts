@@ -102,6 +102,8 @@ export const help = {
       'Zegar reguły liczy od jej włączenia, nie od startu gry. Liczy sekundy gry, które przy prędkości gry ×1 są zwykłymi sekundami.',
     balance:
       'Siła jednostek i budynków oraz to, jak dobrze gra komputer, zmieniają się między wersjami gry. Nie dostrajaj mapy do dokładnej siły wojsk.',
+    items:
+      'Własne przedmioty mapy obowiązują tylko na tej mapie. Każdy kopiuje działanie i wartości przedmiotu z zawartości; własne wartości zastępują skopiowane. Komputer nie używa nowych przedmiotów sam z siebie.',
     films:
       'Filmy dodajesz w „Teksty i pliki” → „Pliki”, a odtwarzasz je ze strony odprawy albo z reguły. Mają własne {filmSpace} MiB obok pozostałych plików; gracze, którzy dostaną mapę od pokoju gry wieloosobowej, mogą ją dostać bez dużego filmu.',
     clipboard: 'Schowek zostaje po otwarciu innej mapy.',

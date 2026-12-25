@@ -40,7 +40,7 @@ import {
 } from '../ir/joins.js';
 import { loadIr, loadLayer, MissingAtlasError } from '../ir/load.js';
 import { playedJobLookup } from '../ir/played-jobs.js';
-import { BODY_IMAGELIB } from '../ir/rows.js';
+import { BODY_IMAGELIB, type ContentIr } from '../ir/rows.js';
 import { loadedFamilyEffects, resolveFamilyEffects } from '../object-gfx/family-effects.js';
 import { loadedFootfall, resolveFootfall } from '../object-gfx/footfall.js';
 import {
@@ -132,8 +132,10 @@ export async function loadHumanSpriteSheet(
   extraCharacterTribes: readonly number[] = [],
   /** The building looks the world draws; absent, every house draws the default body. */
   looks?: WorldLooks,
+  /** The IR to read; absent reads the served content without a map's custom peoples. */
+  ir?: ContentIr | null,
 ): Promise<SpriteSheet> {
-  return (await loadGrowingHumanSpriteSheet(goods, tribes, extraCharacterTribes, looks)).sheet;
+  return (await loadGrowingHumanSpriteSheet(goods, tribes, extraCharacterTribes, looks, ir)).sheet;
 }
 
 /** A sheet a world draws with: it folds each settler into the job he is played as, which his look,
@@ -158,10 +160,11 @@ export async function loadGrowingHumanSpriteSheet(
   tribes: WorldTribes = [VIKING_TRIBE],
   extraCharacterTribes: readonly number[] = [],
   looks?: WorldLooks,
+  providedIr?: ContentIr | null,
 ): Promise<GrowingSpriteSheet> {
   // The tree/house/family loads wait for the IR's body-stem → shadow-stem join to attach each atlas's
   // twin. An absent tree or house atlas is the sign `content/` is not populated.
-  const ir = await loadIr();
+  const ir = providedIr ?? (await loadIr());
   const shadowStems = shadowStemsByAtlasStem(ir);
   const [tree, house, buildings] = await Promise.all([
     loadLayer(TREE_ATLAS, shadowStems.get(TREE_ATLAS)),

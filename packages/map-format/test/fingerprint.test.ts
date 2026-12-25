@@ -51,6 +51,11 @@ describe('mapRulesFingerprint', () => {
     expect(fingerprint({ elevation: encodeLane([0, 0, 0, 1]) })).not.toBe(base);
     expect(fingerprint({}, { units: [{ ...PERSON, hx: 2 }] })).not.toBe(base);
     expect(fingerprint({}, null)).not.toBe(base);
+    const balance = { personHitpoints: 7000 };
+    expect(mapRulesFingerprint({ ...rules(), balance })).not.toBe(base);
+    expect(mapRulesFingerprint({ ...rules(), balance: { personHitpoints: 6000 } })).not.toBe(
+      mapRulesFingerprint({ ...rules(), balance }),
+    );
   });
 
   it('reads a wider lane, an untinted tints lane and a set in any order as their canonical form', () => {

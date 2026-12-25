@@ -44,6 +44,16 @@ const EVERY_KIND = '7c1e9a42-3d5b-4f86-a0e2-9b4d6c8f1a37';
 const COLD_FJORD = 'cold_fjord';
 /** The place of the corpus button that has a cost. */
 const COSTED_BUTTON = 145;
+const peoplesOf = (meta: Json): unknown[] => {
+  const peoples = meta.peoples;
+  if (!Array.isArray(peoples)) throw new Error('Every Kind has no peoples');
+  return peoples;
+};
+const peopleOf = (meta: Json, at: number): Json => {
+  const people = peoplesOf(meta)[at];
+  if (!isJson(people)) throw new Error(`Every Kind has no custom people at ${at}`);
+  return people;
+};
 
 /** The rule of Every Kind named after a kind, which holds that kind's lines. */
 const ruleOf = (script: Json, kind: string): Json => {
@@ -647,6 +657,34 @@ export const CHECK_SAMPLES: readonly CheckSample[] = [
   ),
   { check: 'meta', map: EVERY_KIND, document: 'meta', refusedWith: null, edit: () => undefined },
   {
+    check: 'meta.items.values',
+    map: EVERY_KIND,
+    document: 'meta',
+    refusedWith: null,
+    edit: (meta) => {
+      at(meta, 'items', 1).values = {
+        weaponDamage: [
+          { armor: 0, value: 120 },
+          { armor: 1, value: 80 },
+        ],
+      };
+    },
+  },
+  {
+    check: 'meta.items.values',
+    map: EVERY_KIND,
+    document: 'meta',
+    refusedWith: 'listed twice',
+    edit: (meta) => {
+      at(meta, 'items', 1).values = {
+        weaponDamage: [
+          { armor: 1, value: 120 },
+          { armor: 1, value: 80 },
+        ],
+      };
+    },
+  },
+  {
     check: 'meta',
     map: FROST_BAY,
     document: 'meta',
@@ -703,4 +741,128 @@ export const CHECK_SAMPLES: readonly CheckSample[] = [
       edit: films(extra),
     }),
   ),
+  {
+    check: 'meta.peoples',
+    map: EVERY_KIND,
+    document: 'meta',
+    refusedWith: 'listed twice',
+    edit: (meta) => {
+      const peoples = peoplesOf(meta);
+      peoples.push(structuredClone(peopleOf(meta, 0)));
+    },
+  },
+  {
+    check: 'meta.peoples',
+    map: EVERY_KIND,
+    document: 'meta',
+    refusedWith: null,
+    edit: (meta) => {
+      peopleOf(meta, 0).name = 'Another Custom Source';
+    },
+  },
+  {
+    check: 'Use lowercase letters, digits and hyphens',
+    map: EVERY_KIND,
+    document: 'meta',
+    refusedWith: 'Use lowercase letters, digits and hyphens',
+    edit: (meta) => {
+      peopleOf(meta, 0).id = 'BadId';
+    },
+  },
+  {
+    check: 'Use lowercase letters, digits and hyphens',
+    map: EVERY_KIND,
+    document: 'meta',
+    refusedWith: null,
+    edit: (meta) => {
+      peopleOf(meta, 0).id = 'good-id';
+    },
+  },
+  {
+    check: 'Names must be unique within a list',
+    map: EVERY_KIND,
+    document: 'meta',
+    refusedWith: 'Names must be unique within a list',
+    edit: (meta) => {
+      at(peopleOf(meta, 1), 'names').male = ['Aron', 'aron'];
+    },
+  },
+  {
+    check: 'Names must be unique within a list',
+    map: EVERY_KIND,
+    document: 'meta',
+    refusedWith: null,
+    edit: (meta) => {
+      at(peopleOf(meta, 1), 'names').male = ['Aron', 'Bera'];
+    },
+  },
+  {
+    check: 'Names must be normalized single words without control characters',
+    map: EVERY_KIND,
+    document: 'meta',
+    refusedWith: 'Names must be normalized single words without control characters',
+    edit: (meta) => {
+      at(peopleOf(meta, 1), 'names').male = ['Ar on'];
+    },
+  },
+  {
+    check: 'Names must be normalized single words without control characters',
+    map: EVERY_KIND,
+    document: 'meta',
+    refusedWith: null,
+    edit: (meta) => {
+      at(peopleOf(meta, 1), 'names').male = ['Arne'];
+    },
+  },
+  {
+    check: 'meta.peoples.settlerArt',
+    map: EVERY_KIND,
+    document: 'meta',
+    refusedWith: 'listed twice',
+    edit: (meta) => {
+      const slots = at(peopleOf(meta, 1), 'settlerArt').slots;
+      if (!Array.isArray(slots)) throw new Error('Every Kind has no settler-art slots');
+      slots.push(structuredClone(slots[0]));
+    },
+  },
+  {
+    check: 'meta.peoples.settlerArt',
+    map: EVERY_KIND,
+    document: 'meta',
+    refusedWith: null,
+    edit: (meta) => {
+      peopleOf(meta, 1).settlerArt = { tribe: 'fjordfolk' };
+    },
+  },
+  {
+    check: 'meta.peoples.settlerArt.slots',
+    map: EVERY_KIND,
+    document: 'meta',
+    refusedWith: 'a body slot takes one graphic',
+    edit: (meta) => {
+      const art = at(peopleOf(meta, 1), 'settlerArt');
+      const slots = art.slots;
+      const graphics = art.graphics;
+      if (!Array.isArray(slots) || !Array.isArray(graphics)) {
+        throw new Error('Every Kind has no settler-art graphics');
+      }
+      const graphic = structuredClone(graphics[0]);
+      slots.push({ job: 7, part: 'body', graphics: [graphic, structuredClone(graphic)] });
+    },
+  },
+  {
+    check: 'meta.peoples.settlerArt.slots',
+    map: EVERY_KIND,
+    document: 'meta',
+    refusedWith: null,
+    edit: (meta) => {
+      const art = at(peopleOf(meta, 1), 'settlerArt');
+      const slots = art.slots;
+      const graphics = art.graphics;
+      if (!Array.isArray(slots) || !Array.isArray(graphics)) {
+        throw new Error('Every Kind has no settler-art graphics');
+      }
+      slots.push({ job: 7, part: 'head', graphics: [structuredClone(graphics[0])] });
+    },
+  },
 ];

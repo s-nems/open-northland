@@ -4,7 +4,7 @@ import type { Entity, World } from '../../../ecs/world.js';
 import { armedWith, targetBlocking, targetMaterial } from '../../conflict/weapons.js';
 import type { SystemContext } from '../../context.js';
 import { carriedCombatEffects, healingReserveOf } from '../../equipment/effects.js';
-import { HUMAN_HITPOINTS } from '../../lifecycle/unit-health.js';
+import { personHitpoints } from '../../lifecycle/unit-health.js';
 import { ruledUnitPool, scaledByRulePct } from '../../match/strength-rules.js';
 import { ownedFightersOf } from '../../movement/collision/owned-fighters.js';
 import {
@@ -70,15 +70,12 @@ export interface FighterBuffs {
   readonly hitpoints: number;
 }
 
-/** A fresh man at the human pool with nothing carried. */
-export const UNBUFFED: FighterBuffs = { dealtPct: PERCENT, takenPct: PERCENT, hitpoints: HUMAN_HITPOINTS };
-
 /** A fresh man of `owner` with nothing carried, at his side's damage and hitpoint match rules. */
-export function unbuffedOf(world: World, owner: number | undefined): FighterBuffs {
+export function unbuffedOf(world: World, content: ContentSet, owner: number | undefined): FighterBuffs {
   return {
     dealtPct: scaledByRulePct(PERCENT, unitDamagePct(world, owner)),
     takenPct: PERCENT,
-    hitpoints: ruledUnitPool(world, owner, HUMAN_HITPOINTS),
+    hitpoints: ruledUnitPool(world, owner, personHitpoints(content)),
   };
 }
 
@@ -187,11 +184,12 @@ export function fighterPoints(
   weapon: WeaponType | null,
   material: number,
   blocking: number,
-  buffs: FighterBuffs = UNBUFFED,
+  buffs?: FighterBuffs,
 ): number {
+  const carried = buffs ?? { dealtPct: PERCENT, takenPct: PERCENT, hitpoints: personHitpoints(content) };
   const attack = weapon === null ? 0 : weaponAttackScore(content, weapon);
-  const taken = armourTakenScore(content, material, blocking) * Math.max(1, buffs.takenPct);
-  return Math.max(1, Math.floor((attack * buffs.dealtPct * buffs.hitpoints) / (taken * POINTS_DIVISOR)));
+  const taken = armourTakenScore(content, material, blocking) * Math.max(1, carried.takenPct);
+  return Math.max(1, Math.floor((attack * carried.dealtPct * carried.hitpoints) / (taken * POINTS_DIVISOR)));
 }
 
 /** What `e` carries into a fight: his amulets, his fight experience, his hitpoints now and his healing
@@ -224,7 +222,7 @@ function fighterBuffsOf(
   const health = world.tryGet(e, Health);
   const hitpoints =
     health === undefined
-      ? HUMAN_HITPOINTS
+      ? personHitpoints(content)
       : health.hitpoints + healingReserveOf(world, content, e, health.max);
   const takenPct = Math.floor(
     ((effects.damageTakenPct ?? PERCENT) * fightExperienceTakenFactor(settlerFightUnits(world, e))) /

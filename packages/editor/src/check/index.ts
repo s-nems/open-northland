@@ -19,7 +19,13 @@ export {
 } from './conversion.js';
 export { type FixPlace, scopeToShow, stageOfFix } from './fix.js';
 export { headquartersKeys, housesInWater } from './headquarters.js';
-export { CHECKS, type CheckId, definitionOf, type EditorCheckId } from './ids.js';
+export {
+  CHECKS,
+  type CheckId,
+  definitionOf,
+  type EditorCheckId,
+  type ProblemStage,
+} from './ids.js';
 export { keptIntendedMarks, setIntendedMarks } from './intended.js';
 export {
   buildProblemReport,

@@ -1,9 +1,8 @@
-import type { ProblemRow } from '@open-northland/editor/check';
-import type { StageId } from '@open-northland/editor/model';
+import type { ProblemRow, ProblemStage } from '@open-northland/editor/check';
 import { describe, expect, it } from 'vitest';
 import { stageMark } from '../../src/shell/marks.js';
 
-function row(section: ProblemRow['section'], stage: StageId): ProblemRow {
+function row(section: ProblemRow['section'], stage: ProblemStage): ProblemRow {
   return {
     section,
     check: 'playable.noPersonSeat',
@@ -36,5 +35,13 @@ describe('stageMark', () => {
     });
     expect(stageMark('check', [row('todo', 'players')])).toEqual({ state: 'empty', count: 0 });
     expect(stageMark('check', [])).toEqual({ state: 'started', count: 0 });
+  });
+
+  it('marks a tool panel from its own rows, with a tick when it has none', () => {
+    const rows = [row('blocks', 'items'), row('warning', 'peoples'), row('todo', 'terrain')];
+    expect(stageMark('items', rows)).toEqual({ state: 'blocking', count: 1 });
+    expect(stageMark('peoples', rows)).toEqual({ state: 'warnings', count: 1 });
+    expect(stageMark('balance', rows)).toEqual({ state: 'started', count: 0 });
+    expect(stageMark('items', [row('intended', 'items')])).toEqual({ state: 'started', count: 0 });
   });
 });

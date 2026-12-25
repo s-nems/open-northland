@@ -1,12 +1,17 @@
 import { teamSwatch } from '@open-northland/client-shell/accessibility/team-colour';
 import type { BootProgress } from '@open-northland/client-shell/boot/progress';
 import { readStoredSettings } from '@open-northland/client-shell/settings/store';
+import { clearLocalAtlasSources } from '@open-northland/content/atlas-sheet/index';
+import { clearLocalBobAtlases } from '@open-northland/content/bob-atlases';
+import { resolveMapContent } from '@open-northland/content/custom-items/resolve';
 import { loadGuiStrings, type UiString, uiStringLookup } from '@open-northland/content/gui/gfx';
 import { landscapeRecordsByName } from '@open-northland/content/ir/joins';
 import type { ContentIr } from '@open-northland/content/ir/rows';
 import { groundMaterials, mapGroundTable } from '@open-northland/content/map/ground';
 import { groundWaveRowLoader } from '@open-northland/content/map/ground-waves';
 import { loadRealTerrain, MissingTerrainError } from '@open-northland/content/map/terrain';
+import { resolveMapBalance } from '@open-northland/content/map-balance/resolve';
+import { registerMapGraphics } from '@open-northland/content/map-graphics/register';
 import { type MapObjectsData, walkFootprintReach } from '@open-northland/content/object-gfx/objects';
 import { type ContentSet, HALF_CELLS_PER_CELL, type SubMapId } from '@open-northland/data';
 import { type MapModel, NO_OBJECT, scopeOf } from '@open-northland/editor/model';
@@ -80,6 +85,8 @@ export interface MapScene {
   /** What the hex line names the things of a world and the ground by, but its words. */
   readonly hexNaming: (shown: ShownWorld) => Omit<HexNamesDeps, 'words' | 'graphicLabel'>;
   readonly content: ContentSet;
+  /** The content's IR with the map's custom items and peoples compiled, before its balance. */
+  readonly ir: ContentIr;
   readonly uiString: UiString;
   /** An owner's pennant colour: its lobby colour as the team colour setting shows it. */
   readonly ownerColour: (player: number) => number;
@@ -111,14 +118,27 @@ export async function buildMapScene(
   presentationPack: PresentationPackOf,
   model: MapModel,
   subMap: SubMapId | null,
-  ir: ContentIr,
+  baseIr: ContentIr,
   boot: BootProgress,
 ): Promise<MapScene | null> {
   const pack = presentationPack(params);
   await boot.begin('content');
   const realContent = await loadLocalizedRealContentOrHalt(params);
   if (realContent === CONTENT_HALTED) return null;
-  const content = realContent?.content ?? null;
+  const resolved = resolveMapContent(baseIr, realContent?.content ?? null, model.meta, {
+    withBalance: false,
+  });
+  const ir = resolved.ir;
+  const content = resolved.content;
+  // The editor's panels keep the standard values; the world plays by the map's own balancing.
+  const worldContent = content === null ? null : resolveMapBalance(content, model.meta.balance).content;
+  clearLocalBobAtlases();
+  clearLocalAtlasSources();
+  await registerMapGraphics(
+    model.meta.peoples,
+    async (id) => model.assetFiles.get(id)?.bytes ?? null,
+    model.meta.items,
+  );
   const { terrain } = scopeOf(model, subMap);
   let drawn: DrawnWorld | null = null;
   // A world with a people whose art the sheet lacks waits for it, so no unit of it shows in the base
@@ -132,7 +152,7 @@ export async function buildMapScene(
     readonly tribes: readonly number[];
     readonly looks: ReadonlySet<number>;
   } | null = null;
-  const started = startWorld(model, subMap, ir, content, (later) => {
+  const started = startWorld(model, subMap, ir, worldContent, (later) => {
     const { script, entities } = later.request;
     if (fielded?.script !== script || fielded.entities !== entities)
       fielded = {
@@ -277,7 +297,7 @@ export async function buildMapScene(
       world: drawn,
       worldHost: host,
       newestWorld: () => started.newest() ?? { world, documents },
-      worldContent: { ir, content },
+      worldContent: { ir, content: worldContent },
       colours,
       groundRules: rules,
       groundSwatches,
@@ -287,6 +307,7 @@ export async function buildMapScene(
       }),
       groundArt: pack === null ? groundArt(textures) : null,
       content: naming,
+      ir,
       uiString,
       hexNaming: (shown) => ({
         world: shown.snapshot,

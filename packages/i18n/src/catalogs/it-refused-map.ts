@@ -100,6 +100,8 @@ export const itRefusedMap = {
       "Una persona («{job}») ha «{good}», che non può portare in quel posto dell'equipaggiamento.",
     unfitBody:
       'Un bambino ha punti di salute o una dimensione propri, ma un bambino ha quelli della sua età.',
+    itemBase:
+      'L’oggetto «{item}» usa «{base}» come base, che non è un equipaggiamento adatto allo slot «{slot}».',
     notEquipment: 'Una regola dà alle persone «{good}», che nessun posto del loro equipaggiamento accetta.',
     notWeapon: "Una regola che sostituisce l'arma delle persone indica «{good}», che non è un'arma.",
     notChest: 'La mappa indica il contenuto di una cassa per «{name}», che non è una cassa.',

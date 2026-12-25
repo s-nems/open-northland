@@ -114,6 +114,54 @@ describe('mapsIndexEntry', () => {
     expect(MapsIndex.parse([foreign])).toEqual([foreign]);
   });
 
+  it('lists custom peoples with their lobby icon resolved to a people or a map picture', async () => {
+    const map = await convertMapFolder(treeOf(ARENA), '', OPTIONS);
+    const { meta, texts, briefing } = map.documents;
+    const row = mapsIndexEntry({
+      provenance: { kind: 'mod', folder: 'arena' },
+      terrain: decodeTerrain(map.terrainDocument),
+      script: map.scriptDocument,
+      documents: {
+        texts,
+        briefing,
+        meta: {
+          ...meta,
+          assets: [{ id: ASSET, type: 'image/webp', bytes: 1, width: 1, height: 1 }],
+          peoples: [
+            {
+              id: 'volk-1',
+              typeId: 9001,
+              name: 'Volk Eins',
+              base: 'viking',
+              icon: { kind: 'people', tribe: 'frank' },
+              names: { kind: 'own', male: ['Aron'], female: ['Bera'] },
+              settlerArt: { tribe: 'viking' },
+              buildings: { allowed: [], looks: [] },
+            },
+            {
+              id: 'volk-2',
+              typeId: 9002,
+              name: 'Volk Zwei',
+              base: 'viking',
+              icon: { kind: 'picture', asset: ASSET },
+              names: { kind: 'own', male: ['Arne'], female: ['Aslaug'] },
+              settlerArt: { tribe: 'viking' },
+              buildings: { allowed: [], looks: [] },
+            },
+          ],
+        },
+      },
+      subMaps: [],
+      content: TABLES.lowering,
+      minimap: false,
+    });
+    expect(row.peoples).toEqual([
+      { typeId: 9001, name: 'Volk Eins', icon: { kind: 'tribe', typeId: 2 } },
+      { typeId: 9002, name: 'Volk Zwei', icon: { kind: 'picture', asset: ASSET, type: 'image/webp' } },
+    ]);
+    expect(MapsIndex.parse([row])).toEqual([row]);
+  });
+
   it('refuses a map whose script the content cannot lower, as the game would', async () => {
     const lowering = { ...CONVERSION_VIEW.joins, tribes: [] };
     const converting = convertMapFolder(treeOf(ARENA), '', { ...OPTIONS, tables: { ...TABLES, lowering } });

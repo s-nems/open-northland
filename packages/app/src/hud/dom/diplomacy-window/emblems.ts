@@ -24,10 +24,9 @@ export function createNationEmblems(
 ): NationEmblemPainter {
   const pictures = createStaticPictures();
   return (image, tribe, player, size) => {
-    if (isCivilizationTribe(tribe)) {
-      const look = headquarters === undefined ? undefined : thumbs.lookOf(headquarters, tribe);
-      return look !== undefined && thumbs.paint(image, look, size);
-    }
+    const civilizationLook = headquarters === undefined ? undefined : thumbs.lookOf(headquarters, tribe);
+    if (civilizationLook !== undefined && thumbs.paint(image, civilizationLook, size)) return true;
+    if (isCivilizationTribe(tribe)) return false;
     // An unloaded tribe must not silently acquire the base civilization's character.
     if (
       sheet?.characters?.byTribe?.[tribe] === undefined &&

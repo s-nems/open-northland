@@ -79,7 +79,12 @@ type SeatLookRow = NonNullable<BuildingLookRows['buildingLooks']>[number] & {
 };
 
 /** The content rows the remap reads: the building looks. */
-export type SeatTribeRows = Pick<BuildingLookRows, 'buildings' | 'buildingSets' | 'tribes'> & {
+export type SeatTribeRows = Pick<BuildingLookRows, 'buildings' | 'buildingSets'> & {
+  readonly tribes?: readonly {
+    readonly typeId?: number | undefined;
+    readonly kind?: string | undefined;
+    readonly buildingSet?: string | undefined;
+  }[];
   readonly buildingLooks?: readonly SeatLookRow[];
 };
 
@@ -299,7 +304,7 @@ export function sessionSeating(
   rows: SeatTribeRows,
 ): SessionSeating {
   if (script === null) return { players: [], remap: MAP_TRIBES };
-  const remap = seatTribeRemap(seatFlows(session, script), rows);
+  const remap = seatTribeRemap(seatFlows(session, script, rows.tribes), rows);
   return { players: seatedRoster(script.players, remap), remap };
 }
 

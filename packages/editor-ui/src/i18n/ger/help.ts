@@ -106,6 +106,8 @@ export const help = {
       'Die Uhr einer Regel zählt ab ihrem Einschalten, nicht ab Spielbeginn. Sie zählt Spielsekunden, die bei Spieltempo ×1 echte Sekunden sind.',
     balance:
       'Die Stärke von Einheiten und Gebäuden und das Können des Computers ändern sich zwischen Spielversionen. Stimme eine Karte nicht auf die genaue Stärke der Truppen ab.',
+    items:
+      'Eigene Items einer Karte gelten nur auf dieser Karte. Jedes kopiert Funktion und Werte eines Inhalts-Items; eigene Werte ersetzen die kopierten. Der Computer nutzt neue Items nicht von selbst.',
     films:
       'Videos fügst du unter „Texte und Dateien“ → „Dateien“ hinzu; sie laufen auf einer Einleitungsseite oder durch eine Regel. Sie haben neben den anderen Dateien eigene {filmSpace} MiB; wer die Karte von einem Mehrspielerraum erhält, bekommt sie unter Umständen ohne ein großes Video.',
     clipboard: 'Die Zwischenablage bleibt, wenn du eine andere Karte öffnest.',

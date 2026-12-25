@@ -162,6 +162,43 @@ describe('resolveGatheringRefs - the goods-manifest pile/trunk binding (every go
   });
 });
 
+describe('resolveGatheringRefs - custom item ground graphics', () => {
+  const GROUND_IR: ContentIr = {
+    ...IR,
+    goods: [
+      { typeId: 1, id: 'wood' },
+      { typeId: 3, id: 'item-ground-pic', artBase: 'wood', groundArt: { kind: 'picture', asset: 'abc' } },
+      { typeId: 4, id: 'item-ground-good', artBase: 'wood', groundArt: { kind: 'good', good: 'wood' } },
+      {
+        typeId: 5,
+        id: 'item-ground-chain',
+        artBase: 'wood',
+        groundArt: { kind: 'good', good: 'item-ground-pic' },
+      },
+    ],
+  };
+  const GOODS_WITH_ITEMS: readonly GoodRef[] = [
+    ...GOODS,
+    { typeId: 3, id: 'item-ground-pic' },
+    { typeId: 4, id: 'item-ground-good' },
+    { typeId: 5, id: 'item-ground-chain' },
+  ];
+
+  it('draws an item with its own picture as a single frame on the ground and in a stockpile', () => {
+    const refs = resolveGatheringRefs(GOODS_WITH_ITEMS, GROUND_IR);
+    expect(refs.pilesByGood[3]).toEqual({ stem: 'map-item-ground-abc', fillBobs: [0] });
+    expect(refs.trunksByGood[3]).toEqual({ stem: 'map-item-ground-abc', levels: [[0]] });
+    expect(gatheringAtlasStems(refs).has('map-item-ground-abc')).toBe(true);
+  });
+
+  it('copies the ground graphic of another good it names, through custom items', () => {
+    const refs = resolveGatheringRefs(GOODS_WITH_ITEMS, GROUND_IR);
+    expect(refs.pilesByGood[4]).toEqual(refs.pilesByGood[1]);
+    expect(refs.trunksByGood[4]).toEqual(refs.trunksByGood[1]);
+    expect(refs.pilesByGood[5]).toEqual({ stem: 'map-item-ground-abc', fillBobs: [0] });
+  });
+});
+
 /** Every colour's flag atlas: colour 0's records lend their frames to the colours without records. */
 const SIGN_STEMS = Array.from({ length: PLAYER_COLOR_COUNT }, (_, color) => playerSignAtlasStem(color));
 

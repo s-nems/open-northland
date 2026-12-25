@@ -131,9 +131,9 @@ export function mountNetworkRoom(deps: NetworkRoomDeps) {
       const mapTitle = roomMapTitle(deps.worldTitle(room.settings.world), room.settings.mapVersion);
       identity.textContent = `${copy.title} · ${room.id} · ${mapTitle} · ${client.nick}`;
       linkLine.hidden = connected;
-      seats.update(room, connected);
-      settings.update(room, permissions.creator);
       const map = deps.mapPreview?.(room.settings.world) ?? null;
+      seats.update(room, connected, map?.peoples ?? []);
+      settings.update(room, permissions.creator);
       setup.classList.toggle('has-preview', map !== null);
       if (map !== previewItem) {
         previewItem = map;

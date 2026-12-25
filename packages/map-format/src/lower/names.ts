@@ -55,6 +55,36 @@ const LOWERING_TABLES: Readonly<Record<keyof LoweringRows, true>> = {
   jobExperience: true,
 };
 
+/** `rows` with a map's custom items added: each item as a good row, and a weapon item's copied
+ *  weapon rows under a new per-tribe type id so a soldier figure naming it lowers to its class. */
+export function withCustomItemRows(
+  rows: LoweringRows,
+  items: readonly { readonly id: string; readonly typeId: number; readonly base: string }[] | undefined,
+): LoweringRows {
+  if (items === undefined || items.length === 0) return rows;
+  const goods = [...(rows.goods ?? [])];
+  const weapons = [...(rows.weapons ?? [])];
+  for (const item of items) {
+    const base = goods.find((good) => good.id === item.base);
+    if (!goods.some((good) => good.id === item.id)) goods.push({ typeId: item.typeId, id: item.id });
+    if (base?.typeId === undefined) continue;
+    for (const weapon of rows.weapons ?? []) {
+      if (weapon.goodType !== base.typeId) continue;
+      if (
+        weapons.some(
+          (each) =>
+            each.goodType === item.typeId &&
+            each.tribeType === weapon.tribeType &&
+            each.jobType === weapon.jobType,
+        )
+      )
+        continue;
+      weapons.push({ ...weapon, goodType: item.typeId });
+    }
+  }
+  return { ...rows, goods, weapons };
+}
+
 /** The tables of `ir` a script lowers through and no other: all a worker that lowers needs of the
  *  content. */
 export function loweringRowsOf(ir: LoweringRows): LoweringRows {

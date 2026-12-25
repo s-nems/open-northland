@@ -3,7 +3,7 @@ import { contentIndex } from '../../core/content-index.js';
 import { intSqrt } from '../../core/fixed.js';
 import { TICKS_PER_MINUTE } from '../../core/loop.js';
 import { attackClipTiming } from '../../systems/conflict/weapons.js';
-import { HUMAN_HITPOINTS } from '../../systems/lifecycle/unit-health.js';
+import { personHitpoints } from '../../systems/lifecycle/unit-health.js';
 import {
   dealtDamageFactor,
   FIGHT_EXPERIENCE_FACTOR_SCALE,
@@ -157,7 +157,7 @@ class ContentScoreWeights implements ScoreWeights {
         0,
       ),
     );
-    return Math.floor((HUMAN_HITPOINTS * ENDURANCE_PARTS_PER_MINUTE) / taken);
+    return Math.floor((personHitpoints(this.content) * ENDURANCE_PARTS_PER_MINUTE) / taken);
   }
 
   private rowsOf(weaponGood: number | undefined): readonly ArmedRow[] {

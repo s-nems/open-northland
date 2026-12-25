@@ -25,7 +25,10 @@ export function loadTribeEmblems(): Promise<TribeEmblems> {
       emblems = null;
       return new Map<number, string>();
     }
-    const rows = tribeEmblemRows(ir, CIVILIZATION_TRIBES);
+    const all = (ir.tribes ?? []).flatMap((row) =>
+      row.kind === 'civilization' && row.typeId !== undefined ? [row.typeId] : [],
+    );
+    const rows = tribeEmblemRows(ir, [...new Set([...CIVILIZATION_TRIBES, ...all])]);
     const entries = await Promise.all(
       [...rows].map(async ([tribe, row]) => [tribe, await emblemUrl(row).catch(() => null)] as const),
     );

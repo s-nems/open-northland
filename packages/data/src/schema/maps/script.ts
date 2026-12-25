@@ -68,8 +68,17 @@ export const CIVILIZATION_TRIBES: readonly number[] = [1, 2, 3, 4, 7];
 /** The civilization a launch offers first when it lets the person choose: viking. */
 export const RECOMMENDED_CIVILIZATION_TRIBE = 1;
 
-export function isCivilizationTribe(tribe: number): boolean {
-  return CIVILIZATION_TRIBES.includes(tribe);
+export function isCivilizationTribe(
+  tribe: number,
+  rows?: readonly { readonly typeId?: number | undefined; readonly kind?: string | undefined }[],
+): boolean {
+  const row = rows?.find((each) => each.typeId === tribe);
+  return row?.kind === undefined ? CIVILIZATION_TRIBES.includes(tribe) : row.kind === 'civilization';
+}
+
+/** Whether `tribe` is playable as a civilization: a built-in one or a map's custom people. */
+export function isPlayableTribe(tribe: number, additional: readonly number[] = []): boolean {
+  return isCivilizationTribe(tribe) || additional.includes(tribe);
 }
 
 /**

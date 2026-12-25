@@ -8,6 +8,8 @@ import { PNG_SIGNATURE } from './picture.js';
 
 const MIB = 1024 * 1024;
 const MAX_PICTURE_BYTES = 2 * MIB;
+/** The most bytes one imported `.bmd` graphic may hold. */
+const MAX_BMD_BYTES = 8 * MIB;
 /** The longest side of a picture, in px. */
 export const MAX_PICTURE_SIDE = 1024;
 /** How a recording is encoded: speech and sound effects mono at a low rate, music stereo at a rate
@@ -73,7 +75,7 @@ const picture = <Type extends string>(type: Type) =>
     label: Label.optional(),
   });
 
-/** A picture, recording, film or subtitles file of the map, named by its bytes. */
+/** A picture, recording, film, subtitles or bob graphic file of the map, named by its bytes. */
 export const Asset = z.discriminatedUnion('type', [
   picture('image/png'),
   /** A still WebP, lossy or lossless (RFC 9649). */
@@ -102,6 +104,13 @@ export const Asset = z.discriminatedUnion('type', [
     bytes: z.number().int().min(1).max(MAX_SUBTITLES_BYTES),
     label: Label.optional(),
   }),
+  /** A settler or building bob set, the `.bmd` container the game's own graphics use. */
+  z.strictObject({
+    id: AssetId,
+    type: z.literal('application/x-bmd'),
+    bytes: z.number().int().min(1).max(MAX_BMD_BYTES),
+    label: Label.optional(),
+  }),
 ]);
 export type Asset = z.infer<typeof Asset>;
 
@@ -127,11 +136,12 @@ export const ASSET_EXTENSIONS = {
   'audio/ogg': '.ogg',
   'video/webm': '.webm',
   'text/vtt': '.vtt',
+  'application/x-bmd': '.bmd',
 } as const satisfies Record<Asset['type'], string>;
 
-/** What a place that names an asset takes: a picture of either type, a recording, a film or a film's
- *  subtitles. */
-export type AssetKind = 'picture' | 'recording' | 'film' | 'subtitles';
+/** What a place that names an asset takes: a picture of either type, a recording, a film, a film's
+ *  subtitles or an imported bob graphic. */
+export type AssetKind = 'picture' | 'recording' | 'film' | 'subtitles' | 'graphics';
 
 const ASSET_KINDS = {
   'image/png': 'picture',
@@ -139,6 +149,7 @@ const ASSET_KINDS = {
   'audio/ogg': 'recording',
   'video/webm': 'film',
   'text/vtt': 'subtitles',
+  'application/x-bmd': 'graphics',
 } as const satisfies Record<Asset['type'], AssetKind>;
 
 export function assetKindOf(type: Asset['type']): AssetKind {
@@ -199,6 +210,7 @@ export const ASSET_MAX_BYTES: Readonly<Record<Asset['type'], number>> = {
   'audio/ogg': MAX_RECORDING_BYTES,
   'video/webm': MAX_FILM_BYTES,
   'text/vtt': MAX_SUBTITLES_BYTES,
+  'application/x-bmd': MAX_BMD_BYTES,
 };
 
 /** The id of an asset with these stored bytes. */
@@ -228,6 +240,8 @@ const ASSET_SIGNATURES: readonly (readonly [
   ['audio/ogg', [[0, ascii('OggS')]]],
   ['video/webm', [[0, EBML_HEADER_ID]]],
   ['text/vtt', [[0, ascii('WEBVTT')]]],
+  // CBobManager's storable id 0x3F4, little-endian.
+  ['application/x-bmd', [[0, [0xf4, 0x03, 0x00, 0x00]]]],
 ];
 
 /** The asset type whose files open as `bytes` do, or null when none does. */

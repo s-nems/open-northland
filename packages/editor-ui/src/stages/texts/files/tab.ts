@@ -46,6 +46,7 @@ const KIND_GLYPH: Readonly<Record<AssetKind, string>> = {
   recording: SHELL_GLYPH.sound,
   film: SHELL_GLYPH.film,
   subtitles: SHELL_GLYPH.alignLeft,
+  graphics: SHELL_GLYPH.picture,
 };
 
 /** From this share of the cap the budget bar warns, an editor design value. */
@@ -534,8 +535,9 @@ export function createFilesTab(context: () => FileWordsContext, events: FilesTab
       held.actionsCell.replaceChildren(cancelButton(context(), () => events.cancelFilm(progress.key)));
     } else if (row.replacing) {
       held.actionsCell.replaceChildren();
-    } else if (kind === 'subtitles') {
-      // Subtitles stand on their film's row; a file of them no film names only leaves.
+    } else if (kind === 'subtitles' || kind === 'graphics') {
+      // Subtitles stand on their film's row; a file of them no film names only leaves. Imported
+      // graphics are replaced through the peoples dialog, where their palettes are read too.
       held.actionsCell.replaceChildren(remove());
     } else {
       const playing = view.playing === row.asset.id;

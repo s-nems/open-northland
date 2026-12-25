@@ -3,6 +3,7 @@ import type {
   MapProvenance,
   MapSeatRelation,
   MapsIndexEntry,
+  MapsIndexPeople,
   MapsIndexPlayerSlot,
   MapTextLanguage,
   OriginalGame,
@@ -29,6 +30,23 @@ export interface MapSeat {
   readonly tribeId: number;
   readonly colorId: number;
 }
+
+export interface MapSelectPeople {
+  readonly typeId: number;
+  readonly name: string;
+  /** The icon's content people type id, or the map picture's asset with its served or local URL. */
+  readonly icon?: MapSelectPeopleIcon;
+}
+
+export type MapSelectPeopleIcon =
+  | { readonly kind: 'tribe'; readonly typeId: number }
+  | {
+      readonly kind: 'picture';
+      readonly asset: string;
+      readonly type?: 'image/webp';
+      /** Where the picture shows from when it can be resolved now; absent for a local file. */
+      readonly url?: string;
+    };
 
 export interface MapSelectItem {
   /** A decoded map (tutorials start directly) or a registered test scene. */
@@ -80,6 +98,8 @@ export interface MapSelectItem {
   readonly roomDefaults?: RoomDefaults;
   /** What the player picks of the map's own before the game, in the item's language. */
   readonly options: readonly MapSelectOption[];
+  /** The map's custom peoples the lobby offers as playable civilizations. */
+  readonly peoples?: readonly MapSelectPeople[];
   /** The modes {@link foldMapModes} attached to this base map, by name. */
   readonly modes: readonly MapSelectItem[];
 }
@@ -137,6 +157,9 @@ export function mapItem(entry: MapsIndexEntry, lang: MapTextLanguage = currentLo
     ...(entry.author === undefined ? {} : { author: entry.author }),
     ...(entry.version === undefined ? {} : { version: entry.version }),
     ...(entry.roomDefaults === undefined ? {} : { roomDefaults: entry.roomDefaults }),
+    ...(entry.peoples === undefined || entry.peoples.length === 0
+      ? {}
+      : { peoples: entry.peoples.map((people) => listedPeople(people, entry)) }),
     options: (entry.options ?? []).map(({ counter, initial, title, choices }) => ({
       counter,
       initial,
@@ -147,6 +170,26 @@ export function mapItem(entry: MapsIndexEntry, lang: MapTextLanguage = currentLo
       })),
     })),
     modes: [],
+  };
+}
+
+function listedPeople(people: MapsIndexPeople, entry: MapsIndexEntry): MapSelectPeople {
+  const icon = people.icon;
+  if (icon === undefined) return { typeId: people.typeId, name: people.name };
+  if (icon.kind === 'tribe') {
+    return { typeId: people.typeId, name: people.name, icon: { kind: 'tribe', typeId: icon.typeId } };
+  }
+  return {
+    typeId: people.typeId,
+    name: people.name,
+    icon: {
+      kind: 'picture',
+      asset: icon.asset,
+      ...(icon.type === undefined ? {} : { type: icon.type }),
+      url: contentUrl(
+        mapFilePath(entry.id, assetFileSuffix({ id: icon.asset, type: icon.type ?? 'image/png' })),
+      ),
+    },
   };
 }
 
@@ -200,16 +243,33 @@ export function mapSourceItem(
   api: string,
   lang: MapTextLanguage = currentLocale(),
 ): MapSelectItem {
-  const item: MapSelectItem = {
+  const base: MapSelectItem = {
     ...mapItem(source.entry, lang),
     editor: source.editor === true,
     ...(source.refused === undefined ? {} : { refused: source.refused }),
   };
+  // A shipped map's files are served beside the page; an installed one's come from its store.
+  const installed = source.local !== undefined || source.catalog !== undefined;
+  const item: MapSelectItem =
+    !installed || base.peoples === undefined
+      ? base
+      : {
+          ...base,
+          peoples: base.peoples.map((people) => {
+            const icon = people.icon;
+            if (icon?.kind !== 'picture') return people;
+            const url = source.peopleIconUrls?.get(icon.asset);
+            const { url: _served, ...restIcon } = icon;
+            return {
+              ...people,
+              icon: url === undefined ? restIcon : { ...restIcon, url },
+            };
+          }),
+        };
   if (source.catalog !== undefined) {
     const pictureUrl = source.pictureUrl ?? catalogEntryThumbnailUrl(api, source.catalog.entryId);
     return { ...item, picture: true, pictureUrl, minimap: false };
   }
-  // A shipped map's picture is served beside the page; an installed one's never is.
   if (source.local === undefined) return item;
   const { pictureUrl: _served, ...rest } = item;
   return source.pictureUrl === undefined

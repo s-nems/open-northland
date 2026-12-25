@@ -44,6 +44,7 @@ export const EDIT_CODES = {
   'contentNames.unfitEquipment':
     "A placed person's good in a slot it does not fill, or one his job may not hold.",
   'contentNames.unfitBody': "Hit points or a size of his own on a person whose job keeps a child's body.",
+  'contentNames.itemBase': 'A custom item whose base is unknown, not equippable or of another slot.',
   'contentNames.notEquipment': 'A line that gives people a good no equipment slot takes.',
   'contentNames.notWeapon': 'A replacePeopleWeapon line naming a good that is no weapon.',
   'identity.repeatedId': 'An id the batch leaves twice in one list.',

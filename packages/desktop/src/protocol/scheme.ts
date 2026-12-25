@@ -26,6 +26,7 @@ const CONTENT_TYPES: Readonly<Record<string, string>> = {
   '.wasm': 'application/wasm',
   '.srt': 'application/x-subrip',
   '.vtt': 'text/vtt',
+  '.bmd': 'application/x-bmd',
   '.map': 'application/json',
   '.woff2': 'font/woff2',
 };

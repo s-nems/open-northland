@@ -26,6 +26,7 @@ export const mapFile = {
     film: '未儲存檔案：缺少簡報頁「{page}」的影片。',
     unusedFilm: '未儲存檔案：缺少地圖列出的一段影片。',
     unusedSubtitles: '未儲存檔案：缺少地圖列出的字幕。',
+    unusedGraphics: '未儲存檔案：缺少地圖列出的圖形。',
     fix: '請在「{stage}」階段的「{tab}」分頁中重新新增或刪除它。',
   },
   loadTip: '用「儲存到檔案」儲存的地圖，或舊遊戲的地圖：ZIP、RAR、C2M、安裝程式 EXE 或單一 map.dat 檔案。',

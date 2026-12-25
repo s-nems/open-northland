@@ -39,6 +39,7 @@ const PICTURE: AssetKind = 'picture';
 const RECORDING: AssetKind = 'recording';
 const FILM: AssetKind = 'film';
 const SUBTITLES: AssetKind = 'subtitles';
+const GRAPHICS: AssetKind = 'graphics';
 /** The groups a view of a person names. */
 const PEOPLE: readonly Group['kind'][] = ['people'];
 /** The groups a move of the game's view looks at: the game moves it to people, vehicles or buildings. */
@@ -439,7 +440,9 @@ export interface AssetReference {
 /** The documents that name assets: the meta document, its films naming their posters and subtitles
  *  too, and each scope's briefing and script. */
 type AssetNamers = {
-  readonly meta: Partial<Pick<MapDocuments['meta'], 'picture' | 'listing' | 'subMaps' | 'assets'>>;
+  readonly meta: Partial<
+    Pick<MapDocuments['meta'], 'picture' | 'listing' | 'subMaps' | 'assets' | 'items' | 'peoples'>
+  >;
 };
 type AssetScope = {
   readonly subMap: ValidatedScope['subMap'];
@@ -478,6 +481,61 @@ export function assetReferences(map: AssetNamers, scopes: readonly AssetScope[])
     for (const [language, id] of Object.entries(film.subtitles ?? {})) {
       if (id !== undefined)
         references.push({ at: meta, path: ['assets', at, 'subtitles', language], id, kind: SUBTITLES });
+    }
+  }
+  for (const [at, item] of (map.meta.items ?? []).entries()) {
+    if (item.icon.kind === 'picture') {
+      references.push({
+        at: meta,
+        path: ['items', at, 'icon', 'asset'],
+        id: item.icon.asset,
+        kind: PICTURE,
+      });
+    }
+    if (item.ground?.kind === 'picture') {
+      references.push({
+        at: meta,
+        path: ['items', at, 'ground', 'asset'],
+        id: item.ground.asset,
+        kind: PICTURE,
+      });
+    }
+  }
+  for (const [at, people] of (map.meta.peoples ?? []).entries()) {
+    if (people.icon?.kind === 'picture') {
+      references.push({
+        at: meta,
+        path: ['peoples', at, 'icon', 'asset'],
+        id: people.icon.asset,
+        kind: PICTURE,
+      });
+    }
+    for (const [graphicAt, graphic] of (people.settlerArt.graphics ?? []).entries()) {
+      references.push({
+        at: meta,
+        path: ['peoples', at, 'settlerArt', 'graphics', graphicAt, 'asset'],
+        id: graphic.asset,
+        kind: GRAPHICS,
+      });
+    }
+    for (const [slotAt, slot] of (people.settlerArt.slots ?? []).entries()) {
+      for (const [graphicAt, graphic] of (slot.graphics ?? []).entries()) {
+        references.push({
+          at: meta,
+          path: ['peoples', at, 'settlerArt', 'slots', slotAt, 'graphics', graphicAt, 'asset'],
+          id: graphic.asset,
+          kind: GRAPHICS,
+        });
+      }
+    }
+    for (const [lookAt, look] of people.buildings.looks.entries()) {
+      if (look.custom === undefined) continue;
+      references.push({
+        at: meta,
+        path: ['peoples', at, 'buildings', 'looks', lookAt, 'custom', 'asset'],
+        id: look.custom.asset,
+        kind: GRAPHICS,
+      });
     }
   }
   for (const { subMap, documents } of scopes) {

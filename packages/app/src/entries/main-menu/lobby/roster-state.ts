@@ -1,4 +1,4 @@
-import { isCivilizationTribe, isMultiplayerMapType, type MapsIndexPlayerSlot } from '@open-northland/data';
+import { isMultiplayerMapType, isPlayableTribe, type MapsIndexPlayerSlot } from '@open-northland/data';
 import type { ComputerDifficulty, LocalSeat } from '@open-northland/lockstep';
 import { isReservedMapAiSeat } from '@open-northland/world/game/match/session-url';
 
@@ -68,19 +68,19 @@ export function vacantOffers(slot: MapPlayerSlot): VacantMode[] {
 }
 
 /** A seat the map gives a civilization may be played as any other; a monster seat keeps its tribe. */
-export function offersTribeChoice(slot: MapPlayerSlot): boolean {
-  return isCivilizationTribe(slot.tribeId);
+export function offersTribeChoice(slot: MapPlayerSlot, additional: readonly number[] = []): boolean {
+  return isPlayableTribe(slot.tribeId, additional);
 }
 
 /** Claimable civilization seats offer computer difficulty; a locked computer needs active autonomous
  *  modules. Monster tribes have no computer difficulty. */
-export function offersDifficulty(slot: MapPlayerSlot): boolean {
+export function offersDifficulty(slot: MapPlayerSlot, additional: readonly number[] = []): boolean {
   return (
     (slot.claimable || isReservedMapAiSeat(slot)) &&
     !slot.hidden &&
     slot.aiAllowed &&
     (slot.claimable || slot.hasComputerControl) &&
-    offersTribeChoice(slot)
+    offersTribeChoice(slot, additional)
   );
 }
 

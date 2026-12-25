@@ -1,6 +1,6 @@
 import { deflateSync } from 'node:zlib';
 import { describe, expect, it } from 'vitest';
-import { decodeGreyAlphaPng, decodePng, encodeGreyAlphaPng, encodePng } from '../src/png.js';
+import { decodeGreyAlphaPng, decodePng, decodeRgbaPng, encodeGreyAlphaPng, encodePng } from '../src/png.js';
 
 /**
  * PNG container tests. No fixtures are committed: we synthesize RGBA in memory, encode it, and assert
@@ -108,6 +108,93 @@ const greyAlpha = (width: number, height: number): Uint8Array =>
 
 /** Every filter type the spec defines: None, Sub, Up, Average, Paeth. */
 const ALL_FILTERS = [0, 1, 2, 3, 4];
+
+/** Builds an 8-bit PNG of any colour type from already-interleaved samples, with extra chunks. */
+const makeAnyPng = (
+  width: number,
+  height: number,
+  colorType: number,
+  samples: Uint8Array,
+  extra: readonly Uint8Array[] = [],
+  header: { bitDepth?: number; interlace?: number } = {},
+): Uint8Array => {
+  const channels = colorType === 0 || colorType === 3 ? 1 : colorType === 2 ? 3 : colorType === 4 ? 2 : 4;
+  const stride = width * channels;
+  const raw = new Uint8Array(height * (stride + 1));
+  for (let y = 0; y < height; y++) {
+    raw[y * (stride + 1)] = 0;
+    raw.set(samples.subarray(y * stride, (y + 1) * stride), y * (stride + 1) + 1);
+  }
+  const ihdr = new Uint8Array(13);
+  const hv = new DataView(ihdr.buffer);
+  hv.setUint32(0, width, false);
+  hv.setUint32(4, height, false);
+  ihdr[8] = header.bitDepth ?? 8;
+  ihdr[9] = colorType;
+  ihdr[12] = header.interlace ?? 0;
+  const parts = [
+    Uint8Array.from(SIGNATURE),
+    makeChunk('IHDR', ihdr),
+    ...extra,
+    makeChunk('IDAT', new Uint8Array(deflateSync(raw))),
+    makeChunk('IEND', new Uint8Array(0)),
+  ];
+  const total = parts.reduce((n, p) => n + p.length, 0);
+  const out = new Uint8Array(total);
+  let p = 0;
+  for (const part of parts) {
+    out.set(part, p);
+    p += part.length;
+  }
+  return out;
+};
+
+describe('decodeRgbaPng', () => {
+  it('reads RGBA, RGB, greyscale, greyscale + alpha and indexed PNGs into RGBA', async () => {
+    const rgba = gradient(3, 2);
+    expect(await decodeRgbaPng(await encodePng({ width: 3, height: 2, rgba }))).toEqual({
+      width: 3,
+      height: 2,
+      rgba,
+    });
+
+    const rgb = Uint8Array.from([10, 20, 30, 40, 50, 60]);
+    const rgbDecoded = await decodeRgbaPng(makeAnyPng(2, 1, 2, rgb));
+    expect([...rgbDecoded.rgba]).toEqual([10, 20, 30, 255, 40, 50, 60, 255]);
+
+    const greyDecoded = await decodeRgbaPng(makeAnyPng(2, 1, 0, Uint8Array.from([77, 200])));
+    expect([...greyDecoded.rgba]).toEqual([77, 77, 77, 255, 200, 200, 200, 255]);
+
+    const greyAlphaPixels = greyAlpha(3, 2);
+    expect(
+      await decodeRgbaPng(await encodeGreyAlphaPng({ width: 3, height: 2, pixels: greyAlphaPixels })),
+    ).toEqual({
+      width: 3,
+      height: 2,
+      rgba: Uint8Array.from({ length: 24 }, (_, i) => {
+        const sample = greyAlphaPixels[Math.floor(i / 4) * 2 + (i % 4 === 3 ? 1 : 0)] ?? 0;
+        return sample;
+      }),
+    });
+
+    const palette = Uint8Array.from([255, 0, 0, 0, 255, 0, 0, 0, 255]);
+    const indexed = makeAnyPng(3, 1, 3, Uint8Array.from([0, 1, 2]), [
+      makeChunk('PLTE', palette),
+      makeChunk('tRNS', Uint8Array.from([0, 128])),
+    ]);
+    const indexedDecoded = await decodeRgbaPng(indexed);
+    expect([...indexedDecoded.rgba]).toEqual([255, 0, 0, 0, 0, 255, 0, 128, 0, 0, 255, 255]);
+  });
+
+  it('refuses 16-bit and interlaced PNGs', async () => {
+    await expect(decodeRgbaPng(makeAnyPng(1, 1, 2, new Uint8Array(6), [], { bitDepth: 16 }))).rejects.toThrow(
+      /unsupported header/u,
+    );
+    await expect(decodeRgbaPng(makeAnyPng(1, 1, 2, new Uint8Array(3), [], { interlace: 1 }))).rejects.toThrow(
+      /unsupported header/u,
+    );
+  });
+});
 
 describe('encodePng / decodePng', () => {
   it('round-trips dimensions and RGBA pixels', async () => {

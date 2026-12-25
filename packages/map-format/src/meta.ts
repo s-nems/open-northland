@@ -1,10 +1,15 @@
 import {
   AssetId,
+  CustomItem,
+  CustomPeople,
   INT32_MAX,
   MAP_TYPE,
   MAX_AUTHOR_CHARS,
+  MAX_CUSTOM_ITEMS,
+  MAX_CUSTOM_PEOPLES,
   MAX_SUB_MAPS,
   MAX_VERSION_LABEL_CHARS,
+  MapBalance,
   type MapListedVersion,
   MapMusic,
   OriginalGame,
@@ -158,6 +163,12 @@ export const MetaShape = z
       )
       .max(MAX_SUB_MAPS),
     assets: MapAssets,
+    /** Items the map defines itself, beside the content's own. */
+    items: z.array(CustomItem).max(MAX_CUSTOM_ITEMS).optional(),
+    /** Peoples the map defines itself, beside the content's own. */
+    peoples: z.array(CustomPeople).max(MAX_CUSTOM_PEOPLES).optional(),
+    /** Values the map replaces for its own play, such as person hit points or weapon damage. */
+    balance: MapBalance.optional(),
   })
   .superRefine((meta, ctx) => {
     const original = meta.origin.kind === 'original';
@@ -177,6 +188,71 @@ export const MetaShape = z
     if (campaignMission !== undefined && !(original && types.includes('campaign'))) {
       const message = 'is for a converted original listed in a campaign';
       ctx.addIssue({ code: 'custom', message, path: ['listing', 'campaignMission'] });
+    }
+    const itemIds = new Set<string>();
+    const itemTypeIds = new Set<number>();
+    for (const [at, item] of (meta.items ?? []).entries()) {
+      if (itemIds.has(item.id)) {
+        ctx.addIssue({ code: 'custom', message: 'listed twice', path: ['items', at, 'id'] });
+      }
+      if (itemTypeIds.has(item.typeId)) {
+        ctx.addIssue({ code: 'custom', message: 'listed twice', path: ['items', at, 'typeId'] });
+      }
+      itemIds.add(item.id);
+      itemTypeIds.add(item.typeId);
+    }
+    const peopleIds = new Set<string>();
+    const tribeIds = new Set<number>();
+    for (const [at, people] of (meta.peoples ?? []).entries()) {
+      if (peopleIds.has(people.id)) {
+        ctx.addIssue({ code: 'custom', message: 'listed twice', path: ['peoples', at, 'id'] });
+      }
+      if (tribeIds.has(people.typeId)) {
+        ctx.addIssue({ code: 'custom', message: 'listed twice', path: ['peoples', at, 'typeId'] });
+      }
+      peopleIds.add(people.id);
+      tribeIds.add(people.typeId);
+    }
+    const weaponKeys = new Set<string>();
+    for (const [at, weapon] of (meta.balance?.weapons ?? []).entries()) {
+      const key = `${weapon.tribe}\n${weapon.weapon}`;
+      if (weaponKeys.has(key)) {
+        ctx.addIssue({ code: 'custom', message: 'listed twice', path: ['balance', 'weapons', at, 'weapon'] });
+      }
+      weaponKeys.add(key);
+      const armors = new Set<number>();
+      for (const [column, damage] of (weapon.damage ?? []).entries()) {
+        if (armors.has(damage.armor)) {
+          ctx.addIssue({
+            code: 'custom',
+            message: 'listed twice',
+            path: ['balance', 'weapons', at, 'damage', column, 'armor'],
+          });
+        }
+        armors.add(damage.armor);
+      }
+    }
+    const houses = new Set<string>();
+    for (const [at, building] of (meta.balance?.buildings ?? []).entries()) {
+      if (houses.has(building.house)) {
+        ctx.addIssue({
+          code: 'custom',
+          message: 'listed twice',
+          path: ['balance', 'buildings', at, 'house'],
+        });
+      }
+      houses.add(building.house);
+      const goods = new Set<string>();
+      for (const [item, material] of (building.construction ?? []).entries()) {
+        if (goods.has(material.good)) {
+          ctx.addIssue({
+            code: 'custom',
+            message: 'listed twice',
+            path: ['balance', 'buildings', at, 'construction', item, 'good'],
+          });
+        }
+        goods.add(material.good);
+      }
     }
   });
 export const MetaDocument = boundedLists(MetaShape);

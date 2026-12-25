@@ -101,6 +101,8 @@ export const deRefusedMap = {
     unfitEquipment: 'Eine Person („{job}“) trägt „{good}“, das sie an dieser Stelle nicht tragen kann.',
     unfitBody:
       'Ein Kind hat eigene Lebenspunkte oder eine eigene Größe, aber ein Kind hat die seines Alters.',
+    itemBase:
+      'Das Item „{item}“ nutzt „{base}“ als Basis, und das passt nicht als Ausrüstung zum Slot „{slot}“.',
     notEquipment: 'Eine Regel gibt Leuten „{good}“, das in keinen Platz ihrer Ausrüstung passt.',
     notWeapon: 'Eine Regel, die die Waffe von Leuten austauscht, nennt „{good}“, und das ist keine Waffe.',
     notChest: 'Die Karte nennt einen Kisteninhalt für „{name}“, das keine Kiste ist.',

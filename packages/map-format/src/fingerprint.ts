@@ -1,4 +1,4 @@
-import type { SubMapId } from '@open-northland/data';
+import type { CustomItem, CustomPeople, MapBalance, SubMapId } from '@open-northland/data';
 import { jsonFingerprint, jsonFingerprintAsync } from '@open-northland/data';
 import type { ScriptDocument } from './script/document.js';
 import { type DecodedTerrain, encodeTerrain } from './terrain/decoded.js';
@@ -9,6 +9,12 @@ import type { TerrainDocument } from './terrain/document.js';
 export interface MapRules {
   readonly terrain: DecodedTerrain;
   readonly script: ScriptDocument | null;
+  /** The map's custom items, which change its content; absent for none. */
+  readonly items?: readonly CustomItem[] | undefined;
+  /** The map's custom peoples, which change its content; absent for none. */
+  readonly peoples?: readonly CustomPeople[] | undefined;
+  /** The map's own balancing values, which change its content; absent for none. */
+  readonly balance?: MapBalance | undefined;
 }
 
 /** One sub-map's rules under its id. */
@@ -20,6 +26,9 @@ export interface SubMapRules extends MapRules {
 export interface EncodedMapRules {
   readonly terrain: TerrainDocument;
   readonly script: ScriptDocument | null;
+  readonly items?: readonly CustomItem[] | undefined;
+  readonly peoples?: readonly CustomPeople[] | undefined;
+  readonly balance?: MapBalance | undefined;
 }
 
 /** One sub-map's encoded rules under its id. */
@@ -74,17 +83,29 @@ export function roomRulesFingerprint(main: MapRules, subMaps: readonly SubMapId[
   });
 }
 
-const encodedRules = ({ terrain, script }: MapRules): EncodedMapRules => ({
+const encodedRules = ({ terrain, script, items, peoples, balance }: MapRules): EncodedMapRules => ({
   terrain: encodeTerrain(terrain),
   script,
+  ...(items === undefined ? {} : { items }),
+  ...(peoples === undefined ? {} : { peoples }),
+  ...(balance === undefined ? {} : { balance }),
 });
 
-function playedRules({ terrain, script }: EncodedMapRules): {
+function playedRules({ terrain, script, items, peoples, balance }: EncodedMapRules): {
   readonly terrain: unknown;
   readonly script: unknown;
+  readonly items?: readonly CustomItem[];
+  readonly peoples?: readonly CustomPeople[];
+  readonly balance?: MapBalance;
 } {
   const { header: _header, materials: _materials, picks: _picks, ...played } = terrain;
-  return { terrain: played, script: script === null ? null : playedScript(script) };
+  return {
+    terrain: played,
+    script: script === null ? null : playedScript(script),
+    ...(items === undefined || items.length === 0 ? {} : { items }),
+    ...(peoples === undefined || peoples.length === 0 ? {} : { peoples }),
+    ...(balance === undefined ? {} : { balance }),
+  };
 }
 
 function playedScript(script: ScriptDocument): unknown {

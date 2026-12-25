@@ -108,6 +108,16 @@ export function fallbackFileName(
   switch (use.kind) {
     case 'mapPicture':
       return named.mapPicture;
+    case 'itemIcon':
+      return formatMessage(named.itemIcon, { item: use.item });
+    case 'itemGround':
+      return formatMessage(named.itemGround, { item: use.item });
+    case 'peopleIcon':
+      return formatMessage(named.peopleIcon, { people: use.people });
+    case 'peopleGraphic':
+      return formatMessage(named.peopleGraphic, { people: use.people });
+    case 'buildingGraphic':
+      return formatMessage(named.buildingGraphic, { people: use.people });
     case 'music':
       return use.subMap === null
         ? named.mapMusic
@@ -151,6 +161,11 @@ export function fileName(asset: Asset, naming: FileNaming, context: FileWordsCon
 export function useText(use: AssetUse, context: FileWordsContext): string {
   const { words, names } = context;
   if (use.kind === 'mapPicture') return words.uses.mapPicture;
+  if (use.kind === 'itemIcon') return words.uses.itemIcon;
+  if (use.kind === 'itemGround') return words.uses.itemGround;
+  if (use.kind === 'peopleIcon') return words.uses.peopleIcon;
+  if (use.kind === 'peopleGraphic') return words.uses.peopleGraphic;
+  if (use.kind === 'buildingGraphic') return words.uses.buildingGraphic;
   if (use.kind === 'music')
     return use.subMap === null
       ? words.uses.mapMusic
@@ -230,7 +245,11 @@ export function refusalText(
       };
       if (slot === null || slot === refusal.as) return formatMessage(text[refusal.as], { name });
       return formatMessage(
-        slot === 'picture' ? refusals.unreadableForPicture : refusals.unreadableForRecording,
+        slot === 'picture'
+          ? refusals.unreadableForPicture
+          : slot === 'graphics'
+            ? refusals.unreadableForGraphics
+            : refusals.unreadableForRecording,
         { name },
       );
     }
@@ -281,6 +300,7 @@ export function refusalText(
         recording: slot === null ? refusals.notRecording : refusals.notRecordingHere,
         film: refusals.notFilm,
         subtitles: refusals.notSubtitles,
+        graphics: refusals.notGraphics,
       }[refusal.expected];
       return formatMessage(text, { name });
     }

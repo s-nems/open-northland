@@ -1,4 +1,10 @@
-import { type ContentNameAliases, type ContentNameSpace, currentName } from '@open-northland/data';
+import {
+  type ContentNameAliases,
+  type ContentNameSpace,
+  type CustomItem,
+  currentName,
+  type MapBalance,
+} from '@open-northland/data';
 import type { MapDocuments, MapScope } from '../files.js';
 import type { ScriptDocument } from '../script/document.js';
 import {
@@ -145,6 +151,61 @@ export function mayHoldRenamedName(text: string, aliases: ContentNameAliases): b
   );
 }
 
+/** A balance override with every people, building and good name spelled as the pack spells it now;
+ *  the same override when it names nothing renamed. */
+function currentBalance(balance: MapBalance, aliases: ContentNameAliases): MapBalance {
+  let renamed = false;
+  const spell = (space: ContentNameSpace, name: string): string => {
+    const now = currentName(aliases, space, name);
+    if (now !== name) renamed = true;
+    return now;
+  };
+  const weapons = balance.weapons?.map((weapon) => {
+    const tribe = spell('tribes', weapon.tribe);
+    return tribe === weapon.tribe ? weapon : { ...weapon, tribe };
+  });
+  const buildings = balance.buildings?.map((building) => {
+    const house = spell('buildings', building.house);
+    const construction = building.construction?.map((item) => {
+      const good = spell('goods', item.good);
+      return good === item.good ? item : { ...item, good };
+    });
+    if (house === building.house && construction === building.construction) return building;
+    return {
+      ...building,
+      house,
+      ...(construction === undefined ? {} : { construction }),
+    };
+  });
+  if (!renamed) return balance;
+  return {
+    ...balance,
+    ...(weapons === undefined ? {} : { weapons }),
+    ...(buildings === undefined ? {} : { buildings }),
+  };
+}
+
+/** A custom item list with every content good name it holds spelled as the pack spells it now;
+ *  the same list when it names nothing renamed. */
+function currentItems(items: CustomItem[], aliases: ContentNameAliases): CustomItem[] {
+  let renamed = false;
+  const spell = (space: ContentNameSpace, name: string): string => {
+    const now = currentName(aliases, space, name);
+    if (now !== name) renamed = true;
+    return now;
+  };
+  const next = items.map((item) => {
+    const base = spell('goods', item.base);
+    const icon =
+      item.icon.kind === 'good' ? { ...item.icon, good: spell('goods', item.icon.good) } : item.icon;
+    const ground =
+      item.ground?.kind === 'good' ? { ...item.ground, good: spell('goods', item.ground.good) } : item.ground;
+    if (base === item.base && icon === item.icon && ground === item.ground) return item;
+    return { ...item, base, icon, ...(ground === undefined ? {} : { ground }) };
+  });
+  return renamed ? next : items;
+}
+
 /** A map's documents with every content name spelled as the pack spells it now. */
 export function currentNames(
   map: MapDocuments,
@@ -156,8 +217,21 @@ export function currentNames(
     script: currentScript(documents.script, aliases),
     terrain: currentTerrain(documents.terrain, aliases),
   });
+  const items = map.meta.items === undefined ? undefined : currentItems(map.meta.items, aliases);
+  const balance = map.meta.balance === undefined ? undefined : currentBalance(map.meta.balance, aliases);
+  const renamedItems = items !== undefined && items !== map.meta.items;
+  const renamedBalance = balance !== undefined && balance !== map.meta.balance;
+  const meta =
+    !renamedItems && !renamedBalance
+      ? map.meta
+      : {
+          ...map.meta,
+          ...(renamedItems ? { items } : {}),
+          ...(renamedBalance ? { balance } : {}),
+        };
   return {
     ...map,
+    ...(meta === map.meta ? {} : { meta }),
     main: scope(map.main),
     subMaps: new Map([...map.subMaps].map(([subMap, documents]) => [subMap, scope(documents)])),
   };

@@ -1,12 +1,13 @@
 import type { SubMapId } from '@open-northland/data';
 import { isRefusalReason, VALIDATION_STAGES } from '@open-northland/map-format';
-import type { CatalogueText, IntendedMark, StageId } from '../model/index.js';
+import type { CatalogueText, IntendedMark } from '../model/index.js';
 import type { Finding } from './checker.js';
 import {
   CHECKS,
   type CheckDefinition,
   type CheckId,
   definitionOf,
+  type ProblemStage,
   type RefusalDefinition,
   stageOfCheck,
 } from './ids.js';
@@ -20,7 +21,7 @@ const SECTIONS: readonly ProblemSection[] = ['blocks', 'warning', 'todo', 'inten
 export interface ProblemRow {
   readonly section: ProblemSection;
   readonly check: CheckId;
-  readonly stage: StageId;
+  readonly stage: ProblemStage;
   readonly message: CatalogueText;
   /** In the order the checks reported them: each one's subject and fix. */
   readonly findings: readonly Finding[];
@@ -91,7 +92,7 @@ export function problemRowKey(row: ProblemRow): string {
 }
 
 /** Rows counted on the tabs and the status bar, of one stage or all; intended rows leave the count. */
-export function countProblems(rows: readonly ProblemRow[], stage?: StageId): ProblemCounts {
+export function countProblems(rows: readonly ProblemRow[], stage?: ProblemStage): ProblemCounts {
   let blocks = 0;
   let warnings = 0;
   let todo = 0;
@@ -129,7 +130,7 @@ export function intendedMarksToSave(
 }
 
 /** The stage a finding's row stands under: the one its check's id names, a refusal's own. */
-function stageOfFinding(finding: Finding): StageId {
+function stageOfFinding(finding: Finding): ProblemStage {
   return isRefusalReason(finding.check) ? (finding.stage ?? 'check') : stageOfCheck(finding.check);
 }
 
@@ -159,7 +160,12 @@ export function markKey({ check, subMap, target }: IntendedMark): string {
 }
 
 /** A message that names a seat names one of its scope's, so its findings of two scopes stay apart. */
-function foldKey(check: CheckId, stage: StageId, message: CatalogueText, subMap: SubMapId | null): string {
+function foldKey(
+  check: CheckId,
+  stage: ProblemStage,
+  message: CatalogueText,
+  subMap: SubMapId | null,
+): string {
   const scope = typeof message.params.seat === 'number' ? (subMap ?? '') : '';
   return `${check}\n${stage}\n${message.key}\n${paramsKey(message)}\n${scope}`;
 }

@@ -5,6 +5,7 @@ import { computerSeat } from '../computer-seat.js';
 import {
   draft,
   filesOf,
+  meta,
   NAMES,
   originalMeta,
   PACK,
@@ -29,6 +30,102 @@ const PLACED = { kind: 'building', hx: 2, hy: 2, seat: 0 };
 const HOUSE = { ...PLACED, id: 'u2', houseType: 'headquarters', set: 'viking', variant: 'ship' };
 
 describe('content name stage', () => {
+  it('checks a custom item ground good name', () => {
+    const result = validateMap(
+      filesOf(
+        draft({
+          meta: meta({
+            items: [
+              {
+                id: 'custom-ground-good',
+                typeId: 1001,
+                name: 'Bad Ground',
+                base: 'shoes',
+                slot: 'boots',
+                icon: { kind: 'good', good: 'shoes' },
+                ground: { kind: 'good', good: 'martian' },
+              },
+            ],
+          }),
+        }),
+      ),
+      NAMES,
+    );
+    expect(result.ok ? [] : result.refusals).toEqual([
+      {
+        reason: 'contentNames.missing',
+        document: 'meta',
+        subMap: null,
+        path: ['items', 0, 'ground', 'good'],
+        params: { kind: 'good', name: 'martian', pack: PACK },
+      },
+    ]);
+  });
+
+  it('accepts a custom item ground graphic that names another custom item', () => {
+    const result = validateMap(
+      filesOf(
+        draft({
+          meta: meta({
+            items: [
+              {
+                id: 'custom-base',
+                typeId: 1001,
+                name: 'Base Item',
+                base: 'shoes',
+                slot: 'boots',
+                icon: { kind: 'good', good: 'shoes' },
+              },
+              {
+                id: 'custom-other',
+                typeId: 1002,
+                name: 'Other Item',
+                base: 'shoes',
+                slot: 'boots',
+                icon: { kind: 'good', good: 'shoes' },
+                ground: { kind: 'good', good: 'custom-base' },
+              },
+            ],
+          }),
+        }),
+      ),
+      NAMES,
+    );
+    expect(result.ok ? [] : result.refusals).toEqual([]);
+  });
+
+  it('refuses a custom item ground picture that is not among the map files', () => {
+    const result = validateMap(
+      filesOf(
+        draft({
+          meta: meta({
+            items: [
+              {
+                id: 'custom-ground-pic',
+                typeId: 1001,
+                name: 'Missing Picture',
+                base: 'shoes',
+                slot: 'boots',
+                icon: { kind: 'good', good: 'shoes' },
+                ground: { kind: 'picture', asset: '0123456789abcdef' },
+              },
+            ],
+          }),
+        }),
+      ),
+      NAMES,
+    );
+    expect(result.ok ? [] : result.refusals).toEqual([
+      {
+        reason: 'references.dangling',
+        document: 'meta',
+        subMap: null,
+        path: ['items', 0, 'ground', 'asset'],
+        params: { id: '0123456789abcdef' },
+      },
+    ]);
+  });
+
   it('names a missing name with its kind and the pack the map was checked against', () => {
     const result = validateMap(
       filesOf(draft({ script: script({ seats: [{ ...SEAT, tribe: 'martian' }] }) })),
@@ -36,6 +133,94 @@ describe('content name stage', () => {
     );
     expect(result.ok ? [] : result.refusals).toMatchObject([
       { reason: 'contentNames.missing', params: { kind: 'tribe', name: 'martian', pack: PACK } },
+    ]);
+  });
+
+  it('checks the people, building and good names of meta.balance', () => {
+    const placed = (result: ReturnType<typeof validateMap>) =>
+      result.ok
+        ? []
+        : result.refusals.map(
+            (refusal) =>
+              `${refusal.reason} @ ${[refusal.subMap, refusal.document].filter((part) => part !== null).join('/')} ${refusal.path.join('.')}`,
+          );
+    const result = validateMap(
+      filesOf(
+        draft({
+          meta: meta({
+            balance: {
+              personHitpoints: 6000,
+              weapons: [{ tribe: 'martian', weapon: 'fist' }],
+              buildings: [
+                {
+                  house: 'castle',
+                  construction: [{ good: 'silk', amount: 1 }],
+                },
+              ],
+            },
+          }),
+        }),
+      ),
+      NAMES,
+    );
+    expect(placed(result)).toEqual([
+      'contentNames.missing @ meta balance.weapons.0.tribe',
+      'contentNames.missing @ meta balance.buildings.0.house',
+      'contentNames.missing @ meta balance.buildings.0.construction.0.good',
+    ]);
+  });
+
+  it('refuses a custom item base that is not equippable or has another slot', () => {
+    const result = validateMap(
+      filesOf(
+        draft({
+          meta: meta({
+            items: [
+              {
+                id: 'custom-ok',
+                typeId: 1001,
+                name: 'Good Shoes',
+                base: 'shoes',
+                slot: 'boots',
+                icon: { kind: 'good', good: 'shoes' },
+              },
+              {
+                id: 'custom-wood',
+                typeId: 1002,
+                name: 'Wood Item',
+                base: 'wood',
+                slot: 'boots',
+                icon: { kind: 'good', good: 'wood' },
+              },
+              {
+                id: 'custom-slot',
+                typeId: 1003,
+                name: 'Off Slot',
+                base: 'shoes',
+                slot: 'weapon',
+                icon: { kind: 'good', good: 'shoes' },
+              },
+            ],
+          }),
+        }),
+      ),
+      NAMES,
+    );
+    expect(result.ok ? [] : result.refusals).toEqual([
+      {
+        reason: 'contentNames.itemBase',
+        document: 'meta',
+        subMap: null,
+        path: ['items', 1, 'base'],
+        params: { item: 'custom-wood', base: 'wood', slot: 'boots' },
+      },
+      {
+        reason: 'contentNames.itemBase',
+        document: 'meta',
+        subMap: null,
+        path: ['items', 2, 'base'],
+        params: { item: 'custom-slot', base: 'shoes', slot: 'weapon' },
+      },
     ]);
   });
 

@@ -40,6 +40,25 @@ export const MapSeatRelation = z.strictObject({
 export type MapSeatRelation = z.infer<typeof MapSeatRelation>;
 export type MapSeatStance = MapSeatRelation['stance'] | 'neutral';
 
+/** A custom people's lobby icon as `maps-index.json` carries it. */
+export const MapsIndexPeopleIcon = z.discriminatedUnion('kind', [
+  z.strictObject({ kind: z.literal('tribe'), typeId: z.number().int().positive() }),
+  z.strictObject({
+    kind: z.literal('picture'),
+    asset: AssetId,
+    type: z.literal('image/webp').optional(),
+  }),
+]);
+export type MapsIndexPeopleIcon = z.infer<typeof MapsIndexPeopleIcon>;
+
+/** One custom people of a map as `maps-index.json` lists it for the lobby. */
+export const MapsIndexPeople = z.strictObject({
+  typeId: z.number().int().positive(),
+  name: z.string().min(1).max(64),
+  icon: MapsIndexPeopleIcon.optional(),
+});
+export type MapsIndexPeople = z.infer<typeof MapsIndexPeople>;
+
 /** The longest version label an author gives a map, in characters. */
 export const MAX_VERSION_LABEL_CHARS = 64;
 
@@ -103,6 +122,8 @@ export const MapsIndexEntry = z.strictObject({
   roomDefaults: MapMeta.shape.roomDefaults,
   /** What the player picks before the game, in the menu's order. Absent for a map that offers nothing. */
   options: z.array(MapOption).max(MAX_MAP_OPTIONS).optional(),
+  /** The map's custom peoples, playable in its lobby. Absent for a map without its own peoples. */
+  peoples: z.array(MapsIndexPeople).optional(),
   /** Present on a map other maps of its source joined as sub-maps: its fingerprint as a conversion
    *  that keeps them apart lists it, and each sub-map with the id and folder it has apart. */
   joined: z

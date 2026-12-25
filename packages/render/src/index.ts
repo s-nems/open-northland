@@ -290,6 +290,7 @@ export { gpuAdapterName } from './gpu/pixi-app/gpu-adapter.js';
 export { createGpuFrameTimer, type GpuFrameTimer, type GpuSpan } from './gpu/pixi-app/gpu-frame-timer.js';
 export {
   atlasSourceFromBitmap,
+  atlasSourceFromImageData,
   type BackingDensity,
   type BackingDensitySetting,
   createPixiApp,

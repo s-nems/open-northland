@@ -42,6 +42,10 @@ const recording = storedAsset(MAP, '9f6a6127fd36cf91', 'audio/ogg');
 const film = storedAsset(MAP, '314275f776cfa845', 'video/webm');
 const subtitles = storedAsset(MAP, 'e89aaa75b00cc9d2', 'text/vtt');
 const frenchSubtitles = storedAsset(MAP, '8015bf18f8c0b046', 'text/vtt');
+/** A minimal BMD with one empty frame, which custom settler and building graphics name. */
+const graphic = storedAsset(MAP, '42a1e3a0534c0883', 'application/x-bmd');
+/** The same one-frame BMD with another version word, listed without a label. */
+const plainGraphic = storedAsset(MAP, '6c4f7d50d9dfd0d8', 'application/x-bmd');
 
 const { everyKind } = corpusLines();
 /** A rule that plays every sound a line can name, so each name stands in the corpus. */
@@ -505,6 +509,191 @@ const meta = {
   },
   picture: picture.id,
   subMaps: [],
+  balance: {
+    personHitpoints: 6000,
+    weapons: [
+      {
+        tribe: 'fjordfolk',
+        weapon: 'wooden_spear',
+        damage: [
+          { armor: 0, value: 1200 },
+          { armor: 1, value: 800 },
+        ],
+      },
+      { tribe: 'fjordfolk', weapon: 'fist' },
+    ],
+    buildings: [
+      {
+        house: 'home_level_00',
+        hitpoints: 35000,
+        construction: [{ good: 'timber', amount: 2 }],
+      },
+      { house: 'headquarters' },
+    ],
+  },
+  items: [
+    {
+      id: 'custom-shoes',
+      typeId: 9101,
+      name: 'Swift Shoes',
+      base: 'shoes',
+      slot: 'boots',
+      icon: { kind: 'good', good: 'tool_iron' },
+      ground: { kind: 'good', good: 'wood' },
+    },
+    {
+      id: 'custom-sword',
+      typeId: 9102,
+      name: 'Bright Blade',
+      base: 'sword_short',
+      slot: 'weapon',
+      icon: { kind: 'picture', asset: picture.id },
+      ground: { kind: 'picture', asset: picture.id },
+      values: {
+        weaponDamage: [
+          { armor: 1, value: 100 },
+          { armor: 2, value: 60 },
+        ],
+        weaponWeight: 120,
+      },
+    },
+    {
+      id: 'custom-tool',
+      typeId: 9103,
+      name: 'Fine Tool',
+      base: 'tool_wooden',
+      slot: 'tool',
+      icon: { kind: 'good', good: 'tool_wooden' },
+      values: {
+        workFactorPct: 150,
+        uses: 80,
+      },
+    },
+    {
+      id: 'custom-armor',
+      typeId: 9104,
+      name: 'Hard Armor',
+      base: 'armor_chain',
+      slot: 'armor',
+      icon: { kind: 'good', good: 'armor_wool' },
+      values: {
+        armorBlockingValue: 70,
+        armorWeight: 150,
+      },
+    },
+    {
+      id: 'custom-brew',
+      typeId: 9105,
+      name: 'Honey Brew',
+      base: 'mead',
+      slot: 'misc',
+      icon: { kind: 'good', good: 'mead' },
+      values: {
+        uses: 4,
+        restorePct: { hunger: 40, fatigue: 30 },
+        stopsToDrink: true,
+        damageDealtPct: 120,
+        criticalHit: { chancePct: 15, damagePct: 200 },
+        damageTakenPct: 60,
+        walkStepTicksSaved: 2,
+        frostOnHitPct: 10,
+      },
+    },
+    {
+      id: 'custom-heal',
+      typeId: 9106,
+      name: 'Healing Draught',
+      base: 'potion_heal_small',
+      slot: 'misc',
+      icon: { kind: 'good', good: 'potion_heal_big' },
+      values: {
+        restorePct: { healthMax: 25 },
+      },
+    },
+    {
+      id: 'custom-mead',
+      typeId: 9107,
+      name: 'Calm Mead',
+      base: 'mead',
+      slot: 'misc',
+      icon: { kind: 'good', good: 'mead' },
+      values: {
+        restorePct: { hunger: 10 },
+        stopsToDrink: false,
+      },
+    },
+  ],
+  peoples: [
+    {
+      id: 'custom-source',
+      typeId: 9001,
+      name: 'Custom Source',
+      base: 'fjordfolk',
+      icon: { kind: 'people', tribe: 'marshfolk' },
+      names: { kind: 'source', tribe: 'marshfolk' },
+      settlerArt: { tribe: 'marshfolk' },
+      buildings: {
+        allowed: [1],
+        looks: [
+          { typeId: 1, tribe: 'marshfolk' },
+          { typeId: 2 },
+          {
+            typeId: 3,
+            custom: {
+              asset: graphic.id,
+              source: 'hut.bmd',
+              palettes: [{ name: 'team', palette: 'AA==' }],
+              shadow: true,
+            },
+          },
+        ],
+      },
+    },
+    {
+      id: 'custom-own',
+      typeId: 9002,
+      name: 'Custom Own',
+      base: 'marshfolk',
+      names: { kind: 'own', male: ['Aron'], female: ['Bera'] },
+      settlerArt: {
+        graphics: [
+          {
+            asset: graphic.id,
+            source: 'cr_hum_body_00.bmd',
+            palettes: [{ name: 'team', palette: 'AA==' }],
+            shadow: false,
+          },
+          { asset: plainGraphic.id, source: 'shadow.bmd', palettes: [], shadow: true },
+        ],
+        slots: [
+          { job: 6, part: 'body', tribe: 'marshfolk' },
+          {
+            job: 6,
+            part: 'head',
+            graphics: [
+              {
+                asset: graphic.id,
+                source: 'cr_hum_head_00.bmd',
+                palettes: [{ name: 'team', palette: 'AA==' }],
+                shadow: false,
+              },
+            ],
+          },
+        ],
+      },
+      buildings: { allowed: [], looks: [] },
+    },
+    {
+      id: 'custom-picture',
+      typeId: 9003,
+      name: 'Custom Picture',
+      base: 'marshfolk',
+      icon: { kind: 'picture', asset: picture.id },
+      names: { kind: 'source', tribe: 'fjordfolk' },
+      settlerArt: { tribe: 'fjordfolk' },
+      buildings: { allowed: [], looks: [] },
+    },
+  ],
   assets: [
     {
       id: picture.id,
@@ -525,6 +714,8 @@ const meta = {
     },
     { id: subtitles.id, type: 'text/vtt', bytes: subtitles.bytes.length, label: 'Fjord (eng)' },
     { id: frenchSubtitles.id, type: 'text/vtt', bytes: frenchSubtitles.bytes.length },
+    { id: graphic.id, type: 'application/x-bmd', bytes: graphic.bytes.length, label: 'Hut' },
+    { id: plainGraphic.id, type: 'application/x-bmd', bytes: plainGraphic.bytes.length },
   ],
 };
 
@@ -563,5 +754,5 @@ export const EVERY_KIND: CorpusMap = {
     },
   },
   subMaps: new Map(),
-  assets: [picture, recording, film, subtitles, frenchSubtitles],
+  assets: [picture, recording, film, subtitles, frenchSubtitles, graphic, plainGraphic],
 };

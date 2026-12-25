@@ -1,11 +1,15 @@
 import type { EditorMessages } from '../eng/index.js';
 import { agent } from './agent.js';
+import { balance } from './balance.js';
 import { check } from './check.js';
+import { converter } from './converter.js';
 import { first } from './first.js';
 import { help } from './help.js';
+import { items } from './items.js';
 import { library } from './library.js';
 import { mapFile } from './map-file.js';
 import { objects } from './objects.js';
+import { peoples } from './peoples.js';
 import { players } from './players.js';
 import { rules } from './rules.js';
 import { shell } from './shell.js';
@@ -24,9 +28,13 @@ export const editorMessages = {
   terrain,
   objects,
   players,
+  peoples,
+  items,
   rules,
   texts,
+  balance,
   check,
+  converter,
   subMaps,
   agent,
 } as const satisfies EditorMessages;

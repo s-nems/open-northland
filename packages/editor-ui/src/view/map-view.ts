@@ -14,7 +14,7 @@ import { carriedParams, menuSearch } from '@open-northland/platform/url-params';
 import { createWindowPixiApp } from '@open-northland/render';
 import { displayViewOf, uiScaleFor } from '@open-northland/ui/layout/ui-scale';
 import { mountHudDomRoot } from '@open-northland/ui/root';
-import { createGoodIconPainter } from '@open-northland/world-view/art/good-art';
+import { createGoodIconPainter, registerCustomItemIcons } from '@open-northland/world-view/art/good-art';
 import { linkWorldPrograms } from '@open-northland/world-view/graphics/night-shaders';
 import { graphicsShaderWarmup } from '@open-northland/world-view/graphics/shader-warmup';
 import { nodeBounds } from '@open-northland/world-view/picking';
@@ -319,13 +319,30 @@ function mountMapView(
 ): MapView {
   const { app, canvas, scene, bridge } = drawn;
   const { subMap } = opening;
-  const { params, ir, words, mapId, session } = setup;
+  const { params, words, mapId, session } = setup;
   const { model, copyOf } = session.opened;
+  const ir = scene.ir;
   const scope = scopeOf(model, subMap);
   const { history, saver } = session;
   const { renderer, elevation, world, colours } = scene;
   const terrainGrid = scene.ground.drawn;
   const lifetime = new AbortController();
+  if (model.meta.items !== undefined && model.meta.items.length > 0) {
+    const urls = new Map<string, string>();
+    registerCustomItemIcons(scene.content, model.meta.items, (assetId) => {
+      const held = urls.get(assetId);
+      if (held !== undefined) return held;
+      const file = model.assetFiles.get(assetId);
+      if (file === undefined) return null;
+      const url = URL.createObjectURL(new Blob([file.bytes.slice()], { type: file.type }));
+      urls.set(assetId, url);
+      return url;
+    });
+    lifetime.signal.addEventListener('abort', () => {
+      for (const url of urls.values()) URL.revokeObjectURL(url);
+      urls.clear();
+    });
+  }
   const root = mountHudDomRoot(
     uiScaleFor(displayViewOf(window.innerWidth, window.innerHeight), readStoredSettings().uiScaleFactor),
   );
@@ -358,7 +375,7 @@ function mountMapView(
     height: terrainGrid.height,
     liftAt: (col, row) => elevation.liftAt(col, row),
   };
-  const lowering = loweringNames(loweringRowsOf(setup.ir));
+  const lowering = loweringNames(loweringRowsOf(ir));
   const units = createUnitPreview({
     renderer,
     world,
@@ -424,6 +441,8 @@ function mountMapView(
     history,
     model,
     scope,
+    content: scene.content,
+    contentIr: scene.ir,
     ruleContent,
     ruleChoices: contentChoices(scene.content, ruleContent, {
       setName: (set) => setNames.get(set) ?? set,

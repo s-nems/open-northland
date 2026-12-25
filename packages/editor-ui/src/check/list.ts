@@ -1,4 +1,9 @@
-import { type ProblemRow, type ProblemSection, problemRowKey } from '@open-northland/editor/check';
+import {
+  type ProblemRow,
+  type ProblemSection,
+  type ProblemStage,
+  problemRowKey,
+} from '@open-northland/editor/check';
 import { formatMessage } from '@open-northland/i18n';
 import { GLYPH } from '@open-northland/ui/icons';
 import {
@@ -12,6 +17,7 @@ import {
 } from '@open-northland/ui/parts/dom';
 import { noteLine } from '../controls/note.js';
 import { type EditorMessages, editorText } from '../i18n/index.js';
+import { isToolPanel } from '../shell/frame/panels.js';
 import { showOnMapButton } from '../shell/map/show-on-map.js';
 import { BLOCKING_SIGN, type MarkState, paintMark } from '../shell/marks.js';
 
@@ -191,7 +197,9 @@ export function createProblemList(words: EditorMessages, events: ProblemListEven
     const sentence = element('span', '');
     write(sentence, events.sentence(row));
     const stage = element('small', '');
-    write(stage, formatMessage(words.check.stage, { stage: words[row.stage].name }));
+    const stageName = (name: ProblemStage): string =>
+      isToolPanel(name) ? words[name].title : words[name].name;
+    write(stage, formatMessage(words.check.stage, { stage: stageName(row.stage) }));
     text.append(sentence, stage);
     const actions = element('div', 'editor-check__actions');
     item.append(mark, text, actions);

@@ -15226,7 +15226,7 @@
       }
     },
     "subMaps": {},
-    "verdict": ["contentNames.missing"]
+    "verdict": ["contentNames.itemBase", "contentNames.missing"]
   },
   "bare_fjord": {
     "main": {

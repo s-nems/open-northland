@@ -27,6 +27,7 @@ export const mapFile = {
     film: 'Nie zapisano pliku: brakuje filmu ze strony odprawy „{page}”.',
     unusedFilm: 'Nie zapisano pliku: brakuje filmu, który mapa wymienia.',
     unusedSubtitles: 'Nie zapisano pliku: brakuje napisów, które mapa wymienia.',
+    unusedGraphics: 'Nie zapisano pliku: brakuje grafiki, którą mapa wymienia.',
     fix: 'Wstaw go ponownie albo usuń w „{stage}”, na karcie „{tab}”.',
   },
   loadTip:

@@ -198,6 +198,32 @@ export function palettedSheetBitmap(sheet: PalettedSheetRef): Promise<ImageBitma
 /** Recoloured pages by sheet image: every recolour of a bob set draws from the one page. */
 const recolouredPages = new Map<string, Promise<RecolouredPageSource>>();
 
+/** Map-local page sources by `layout:image`, made in memory rather than fetched. */
+const localSources = new Map<string, () => Promise<TextureSource | undefined>>();
+/** Map-local shared recoloured pages by image name, made in memory rather than fetched. */
+const localPages = new Map<string, () => Promise<RecolouredPageSource>>();
+
+/** Registers a map-local sheet source under its image name and layout. */
+export function registerLocalAtlasSource(
+  image: string,
+  layout: AtlasSheetLayout,
+  load: () => Promise<TextureSource | undefined>,
+): void {
+  localSources.set(`${layout}:${image}`, load);
+}
+
+/** Registers a map-local shared recoloured page under its image name. */
+export function registerLocalRecolouredPage(image: string, load: () => Promise<RecolouredPageSource>): void {
+  localPages.set(image, load);
+}
+
+/** Forgets every map-local sheet source and page. */
+export function clearLocalAtlasSources(): void {
+  localSources.clear();
+  localPages.clear();
+  recolouredPages.clear();
+}
+
 /**
  * The shared page a paletted stem draws from through its palette: the sheet's index and coverage
  * bytes, decoded off the main thread, never coloured. Rejects when the sheet cannot be fetched or
@@ -209,10 +235,15 @@ export function recolouredPage(sheet: PalettedSheetRef): Promise<RecolouredPageS
   }
   let page = recolouredPages.get(sheet.image);
   if (page === undefined) {
-    const url = sheetUrl(sheet.image);
-    page = (workersDecode() ? indexedInWorkers(url) : indexedOnPage(url)).then(
-      ({ sheet: indexed, texels }) => new RecolouredPageSource(indexed, texels),
-    );
+    const local = localPages.get(sheet.image);
+    if (local !== undefined) {
+      page = local();
+    } else {
+      const url = sheetUrl(sheet.image);
+      page = (workersDecode() ? indexedInWorkers(url) : indexedOnPage(url)).then(
+        ({ sheet: indexed, texels }) => new RecolouredPageSource(indexed, texels),
+      );
+    }
     recolouredPages.set(sheet.image, page);
     const pending = page;
     pending.catch(() => {
@@ -237,6 +268,18 @@ export async function loadAtlasSheet(
   layout: AtlasSheetLayout,
 ): Promise<TextureSource | undefined> {
   if (sheet.palette === undefined) {
+    const local = localSources.get(`${layout}:${sheet.image}`);
+    if (local !== undefined) {
+      try {
+        return await local();
+      } catch (err) {
+        if (!warnedColouring.has(sheet.image)) {
+          warnedColouring.add(sheet.image);
+          diag.warn('content', `atlas sheet ${sheet.image} could not be read; its stems draw nothing`, err);
+        }
+        return undefined;
+      }
+    }
     return loadAtlasSource(contentUrl(atlasImagePath(sheet.image)), 'nearest', layout);
   }
   try {

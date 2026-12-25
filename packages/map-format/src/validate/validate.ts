@@ -1,4 +1,6 @@
 import { currentNames } from '../content/aliases.js';
+import { withCustomItemNames } from '../content/custom-items.js';
+import { withCustomPeopleNames } from '../content/custom-peoples.js';
 import type { MapContentNames } from '../content/names.js';
 import type { MapAssetFile, MapDocuments, MapFiles } from '../files.js';
 import { listedForMultiplayer } from '../meta.js';
@@ -69,9 +71,10 @@ export function validateMap(
   const map = readMapDocuments(files, steps, shapes);
   if ('stage' in map) return { ok: false, ...map, map: null, ...NO_WARNINGS };
 
-  const named = currentNames(map, content.aliases);
-  const warnings = warningsOf(named, content);
-  const [refused] = refusingStages(named, files.assets, content);
+  const names = withCustomPeopleNames(withCustomItemNames(content, map.meta.items), map.meta.peoples);
+  const named = currentNames(map, names.aliases);
+  const warnings = warningsOf(named, names);
+  const [refused] = refusingStages(named, files.assets, names);
   return refused === undefined
     ? { ok: true, map: named, ...warnings }
     : { ok: false, map: named, ...refused, ...warnings };
@@ -121,7 +124,8 @@ export function mapStageRefusals(
   assets: AssetFiles,
   content: MapContentNames,
 ): StageRefusals[] {
-  return [...refusingStages(currentNames(map, content.aliases), assets, content)];
+  const names = withCustomPeopleNames(withCustomItemNames(content, map.meta.items), map.meta.peoples);
+  return [...refusingStages(currentNames(map, names.aliases), assets, names)];
 }
 
 /**
@@ -129,7 +133,8 @@ export function mapStageRefusals(
  * its refusals, whether or not a stage refuses it.
  */
 export function mapDocumentWarnings(map: MapDocuments, content: MapContentNames): MapWarnings {
-  return warningsOf(currentNames(map, content.aliases), content);
+  const names = withCustomPeopleNames(withCustomItemNames(content, map.meta.items), map.meta.peoples);
+  return warningsOf(currentNames(map, names.aliases), names);
 }
 
 function warningsOf(map: MapDocuments, content: MapContentNames): MapWarnings {

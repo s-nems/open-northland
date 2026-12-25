@@ -63,6 +63,31 @@ describe('seatFlows', () => {
     expect(flowOf(flows, 'vehicle', { owner: 6 }, VIKING)).toBeUndefined();
   });
 
+  it("accepts a map's custom people as a re-tribed civilization", () => {
+    const CUSTOM = 9001;
+    const customScript = loweredScript({
+      players: [{ player: 0, type: 'human', tribeId: CUSTOM, colorId: 0 }],
+      missions: [{ goals: [{ key: 'goal', values: ['True'] }], results: [] }],
+    });
+    const customRows = [
+      { typeId: VIKING, kind: 'civilization' },
+      { typeId: CUSTOM, kind: 'civilization' },
+      { typeId: WERESNAKE, kind: 'monster' },
+    ];
+    const flows = seatFlows({ seats: [human(0, SARACEN)] }, customScript as LoweredMapScript, customRows);
+    expect(flows.changes.get(0)).toEqual({ seat: 0, authored: CUSTOM, chosen: SARACEN });
+    expect(
+      seatFlows({ seats: [human(0, CUSTOM)] }, customScript as LoweredMapScript, customRows).changes.get(0),
+    ).toBeUndefined();
+    expect(
+      seatFlows(
+        { seats: [human(0, SARACEN)] },
+        customScript as LoweredMapScript,
+        customRows.map((row) => (row.typeId === CUSTOM ? { ...row, kind: 'monster' } : row)),
+      ).changes.size,
+    ).toBe(0);
+  });
+
   it('hands ids to the seat and to a seat that reaches it, and follows vehicle renumbering', () => {
     const flows = seatFlows(
       { seats: SEATS },

@@ -44,12 +44,21 @@ function missingText(
 ): string {
   const kind = assetKindOf(type);
   if (use?.kind === 'mapPicture') return missing.mapPicture;
+  if (
+    use?.kind === 'itemIcon' ||
+    use?.kind === 'itemGround' ||
+    use?.kind === 'peopleIcon' ||
+    use?.kind === 'peopleGraphic' ||
+    use?.kind === 'buildingGraphic'
+  )
+    return missing.unusedGraphics;
   if (use?.kind !== 'page') {
     const unused = {
       picture: missing.unusedPicture,
       recording: missing.unusedRecording,
       film: missing.unusedFilm,
       subtitles: missing.unusedSubtitles,
+      graphics: missing.unusedGraphics,
     };
     return unused[kind];
   }
