@@ -15,10 +15,12 @@ export type EntryTicket =
       readonly text: string;
       /** Nobody is signed in, or not any more. */
       readonly signedOut: boolean;
+      /** The account is good on other relays, not on the one asked about. */
+      readonly relayUnknown: boolean;
     };
 
 export interface EntryTicketServices {
-  readonly account: Pick<PlayerAccount, 'refresh'>;
+  readonly account: Pick<PlayerAccount, 'id' | 'name' | 'refresh'>;
   readonly api: Pick<RankedApi, 'ticket'>;
 }
 
@@ -33,18 +35,21 @@ export async function entryTicketFor(
   address: string,
   { account, api }: EntryTicketServices = pageServices(),
 ): Promise<EntryTicket> {
-  // Another tab may have signed somebody else in since, and the ticket is of whoever is signed in now.
-  const known = await account.refresh();
-  if (!known.ok) return refused(known.error);
-  if (known.value === null) return refused({ error: 'signedOut' });
   const asked = await api.ticket({ for: 'entry', address });
   if (!asked.ok) return refused(asked.error);
-  const { id, name } = known.value;
+  const { id, name } = asked.value.account;
+  // Another tab signed somebody else in, or renamed them.
+  if (id !== account.id || name !== account.name) void account.refresh();
   return { ok: true, account: id, nick: name, ticket: asked.value.ticket };
 }
 
 function refused(error: ApiRefusal<RankedTicketError>): EntryTicket {
-  return { ok: false, text: wordsOf(error), signedOut: error.error === 'signedOut' };
+  return {
+    ok: false,
+    text: wordsOf(error),
+    signedOut: error.error === 'signedOut',
+    relayUnknown: error.error === 'relayUnknown',
+  };
 }
 
 function wordsOf(error: ApiRefusal<RankedTicketError>): string {

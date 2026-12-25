@@ -46,7 +46,7 @@ export function playerOver(
   const remembered = { read: () => last, write: () => undefined };
   const account = new PlayerAccount({ client, remembered, outside: async () => door });
   const sent = (path: string): unknown[] => asked.filter((one) => one.path === path).map(({ body }) => body);
-  return { account, asked, sent };
+  return { account, client, asked, sent };
 }
 
 /** The account window on the page, by what a player sees of it. */

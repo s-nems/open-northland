@@ -4,17 +4,9 @@ import { patchStoredSettings, readStoredSettings } from '@open-northland/client-
 import { messages } from '@open-northland/i18n';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { entryForm } from '../../../../../src/entries/main-menu/network/entry/form.js';
-import type { RelayPing } from '../../../../../src/entries/main-menu/network/server/ping.js';
-import { RELAY_REGIONS } from '../../../../../src/entries/main-menu/network/server/regions.js';
 
-const [EUROPE, ASIA] = RELAY_REGIONS.map((region) => region.url);
 const OFFICIAL = 'ws://official.test/';
 const forms: Array<ReturnType<typeof entryForm>> = [];
-
-/** Each region answers after the ping its URL is given, or never answers when absent. */
-function pings(table: Readonly<Record<string, number | null>>): RelayPing {
-  return async (url) => table[url] ?? null;
-}
 
 type Deps = Parameters<typeof entryForm>[0];
 type Account = Deps['player'];
@@ -22,12 +14,10 @@ const nobody: Account = { name: null, subscribe: () => () => undefined };
 
 function form(
   initial: string | null,
-  ping: RelayPing = pings({}),
   player: Account = nobody,
 ): ReturnType<typeof entryForm> & { readonly deps: Deps } {
   const deps: Deps = {
     initialAddress: initial,
-    ping,
     isOfficial: (address) => address === OFFICIAL,
     player,
     openAccount: vi.fn(),
@@ -44,13 +34,6 @@ function form(
 const shown = (part: Element | null | undefined): boolean =>
   part != null && part.closest('[hidden]') === null;
 
-function regionCard(view: ReturnType<typeof entryForm>, url: string | undefined): HTMLButtonElement {
-  const id = RELAY_REGIONS.find((region) => region.url === url)?.id;
-  const card = view.element.querySelector<HTMLButtonElement>(`[data-region="${id}"]`);
-  if (card === null) throw new Error(`no card for ${url}`);
-  return card;
-}
-
 let stored: Pick<ReturnType<typeof readStoredSettings>, 'netCustomRelayUrl' | 'netNick'>;
 beforeEach(() => {
   const { netCustomRelayUrl, netNick } = readStoredSettings();
@@ -63,42 +46,22 @@ afterEach(() => {
   document.body.replaceChildren();
 });
 
-it('selects the region with the lower ping on entry and shows each reading', async () => {
-  const view = form(null, pings({ [EUROPE ?? '']: 140, [ASIA ?? '']: 35 }));
-  await vi.waitFor(() => expect(view.address.value).toBe(ASIA));
-  expect(regionCard(view, ASIA).getAttribute('aria-checked')).toBe('true');
-  expect(regionCard(view, EUROPE).getAttribute('aria-checked')).toBe('false');
-  expect(regionCard(view, ASIA).textContent).toContain('35 ms');
-  expect(shown(view.address)).toBe(false);
-});
-
-it('keeps a region the player picked before the pings answered', async () => {
-  let answer: (ms: number) => void = () => undefined;
-  const view = form(null, (url) =>
-    url === ASIA ? new Promise((resolve) => (answer = resolve)) : Promise.resolve(200),
-  );
-  regionCard(view, EUROPE).click();
-  answer(20);
-  await vi.waitFor(() => expect(regionCard(view, ASIA).textContent).toContain('20 ms'));
-  expect(view.address.value).toBe(EUROPE);
-});
-
-it('remembers only a custom address and leaves a URL override alone', async () => {
+it('leads into the official lobby unless the player named a server, by its address or by a link', () => {
   const view = form(null);
+  expect([view.server(), shown(view.address)]).toEqual([null, false]);
+  view.nameServer();
   view.address.value = '  ws://localhost:8768  ';
-  view.address.dispatchEvent(new Event('input'));
   view.address.dispatchEvent(new Event('change'));
-  expect(form(null).address.value).toBe('ws://localhost:8768');
+  expect(form(null).server()).toBe('ws://localhost:8768');
   view.address.value = 'invalid';
   view.rememberServer();
-  expect(form(null).address.value).toBe('ws://localhost:8768');
-  regionCard(view, ASIA).click();
-  expect(view.address.value).toBe(ASIA);
-  expect(readStoredSettings().netCustomRelayUrl).toBeNull();
-  const override = form('ws://localhost:9000', pings({ [ASIA ?? '']: 10 }));
-  await vi.waitFor(() => expect(regionCard(override, ASIA).textContent).toContain('10 ms'));
-  expect(override.address.value).toBe('ws://localhost:9000');
-  expect(shown(override.address)).toBe(true);
+  expect(form(null).server()).toBe('ws://localhost:8768');
+  const linked = form('ws://localhost:9000');
+  expect([linked.server(), shown(linked.address)]).toEqual(['ws://localhost:9000', true]);
+  // Where the screen goes by itself is no choice of the player's.
+  linked.showServer(null);
+  expect([linked.server(), shown(linked.address)]).toEqual([null, false]);
+  expect(readStoredSettings().netCustomRelayUrl).toBe('ws://localhost:8768');
 });
 
 it('calls a player by the account signed in to, unless they go by another nick', () => {
@@ -116,7 +79,7 @@ it('calls a player by the account signed in to, unless they go by another nick',
     player.name = name;
     player.tell();
   };
-  const view = form(null, pings({}), account);
+  const view = form(null, account);
   become('Ogar');
   expect(view.nick.value).toBe('Ogar');
   become(null);
@@ -124,13 +87,13 @@ it('calls a player by the account signed in to, unless they go by another nick',
   view.nick.value = 'Bjorn';
   become('Ogar');
   expect(view.nick.value).toBe('Bjorn');
-  expect(form(null, pings({}), account).nick.value).toBe('Ogar');
+  expect(form(null, account).nick.value).toBe('Ogar');
   patchStoredSettings({ netNick: 'Astrid' });
-  expect(form(null, pings({}), account).nick.value).toBe('Astrid');
+  expect(form(null, account).nick.value).toBe('Astrid');
 });
 
 it('asks for no nick of a player who comes by the account, and shows where the account stands', () => {
-  const view = form(null, pings({}), { name: 'Ogar', subscribe: () => () => undefined });
+  const view = form(null, { name: 'Ogar', subscribe: () => () => undefined });
   const { networkRanked, network } = messages();
   expect(shown(view.nick)).toBe(true);
   view.come('account');
@@ -152,14 +115,17 @@ it('asks for no nick of a player who comes by the account, and shows where the a
   expect([submit?.disabled, submit?.textContent]).toEqual([true, network.connecting]);
 });
 
-it('gives no official server for one of the player', () => {
+it('takes no official server for one of the player', () => {
   patchStoredSettings({ netCustomRelayUrl: OFFICIAL });
   const view = form(null);
   view.nameServer();
   expect(view.address.value).toBe('');
+  view.address.value = OFFICIAL;
+  view.rememberServer();
+  expect(readStoredSettings().netCustomRelayUrl).toBeNull();
 });
 
-it('swaps the regions for the address of a server of the player and back', () => {
+it('swaps the lobby for the address of a server of the player and back', () => {
   const view = form(null);
   const { entry } = messages().network;
   const press = (label: string): void =>
@@ -170,8 +136,8 @@ it('swaps the regions for the address of a server of the player and back', () =>
   view.address.value = 'ws://localhost:8768';
   view.address.dispatchEvent(new Event('change'));
   expect(readStoredSettings().netCustomRelayUrl).toBe('ws://localhost:8768');
-  press(entry.officialServers);
-  expect([view.address.value, shown(view.address)]).toEqual([EUROPE, false]);
+  press(entry.officialLobby);
+  expect([view.server(), shown(view.address)]).toEqual([null, false]);
   expect(readStoredSettings().netCustomRelayUrl).toBeNull();
   expect(view.deps.serverChanged).toHaveBeenCalledTimes(3);
 });

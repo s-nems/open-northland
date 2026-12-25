@@ -23,6 +23,9 @@ export interface RegionPings {
 
 const REMEASURE_MS = 30_000;
 
+/** A relay's address in the one spelling by which addresses compare. */
+export const relayKey = (url: string): string => relayAddressKey(url) ?? url;
+
 /** Measures the regions while they are on the screen and the page is visible. */
 export function measuredRegions(ping: RelayPing) {
   let regions: readonly RelayRegion[] = RELAY_REGIONS;
@@ -40,10 +43,10 @@ export function measuredRegions(ping: RelayPing) {
   const tell = (): void => {
     for (const listener of [...listeners]) listener();
   };
-  const allMeasured = (): boolean => regions.every(({ url }) => pings.has(keyOf(url)));
+  const allMeasured = (): boolean => regions.every(({ url }) => pings.has(relayKey(url)));
 
   async function ask(url: string): Promise<void> {
-    const key = keyOf(url);
+    const key = relayKey(url);
     if (asking.has(key)) return;
     asking.add(key);
     const ms = await ping(url);
@@ -53,7 +56,7 @@ export function measuredRegions(ping: RelayPing) {
     tell();
   }
   const askNew = (): void => {
-    for (const { url } of regions) if (!pings.has(keyOf(url))) void ask(url);
+    for (const { url } of regions) if (!pings.has(relayKey(url))) void ask(url);
   };
   function next(): void {
     clearTimeout(timer);
@@ -70,11 +73,12 @@ export function measuredRegions(ping: RelayPing) {
   }
   document.addEventListener('visibilitychange', next);
 
-  const fastest = (without: ReadonlySet<string> = new Set()): RelayRegion | undefined => {
+  const fastest = (without: readonly string[] = []): RelayRegion | undefined => {
+    const left = without.map(relayKey);
     let best: { readonly region: RelayRegion; readonly ms: number } | undefined;
     for (const region of regions) {
-      const ms = pings.get(keyOf(region.url));
-      if (ms == null || without.has(region.id)) continue;
+      const ms = pings.get(relayKey(region.url));
+      if (ms == null || left.includes(relayKey(region.url))) continue;
       if (best === undefined || ms < best.ms) best = { region, ms };
     }
     return best?.region;
@@ -88,8 +92,8 @@ export function measuredRegions(ping: RelayPing) {
     get regions(): readonly RelayRegion[] {
       return regions;
     },
-    of: (url: string): number | null | undefined => pings.get(keyOf(url)),
-    /** The lowest answered one that `without` does not name by its id. */
+    of: (url: string): number | null | undefined => pings.get(relayKey(url)),
+    /** The lowest answered one but for those at the addresses in `without`. */
     fastest,
     subscribe,
     /** Takes the accounts server's list, empty when none is to be had. */
@@ -140,6 +144,5 @@ export function measuredRegions(ping: RelayPing) {
 }
 export type MeasuredRegions = ReturnType<typeof measuredRegions>;
 
-const keyOf = (url: string): string => relayAddressKey(url) ?? url;
 const spelled = (regions: readonly RelayRegion[]): string =>
-  regions.map(({ id, url }) => `${id} ${keyOf(url)}`).join('\n');
+  regions.map(({ id, url }) => `${id} ${relayKey(url)}`).join('\n');

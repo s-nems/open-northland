@@ -6,6 +6,8 @@ export interface OnlinePlace {
   readonly inRoom: boolean;
   /** The relay knows the player by their account, not by the nick they typed. */
   readonly byAccount: boolean;
+  /** The relay is an official one, whose lobby is on the others too. */
+  readonly official: boolean;
 }
 
 /** Keeps `place` for a reload of this page; null once the player is on no server any more. */
@@ -31,6 +33,7 @@ export function reloadedPlace(): OnlinePlace | null {
       relay: kept.relay,
       inRoom: 'inRoom' in kept && kept.inRoom === true,
       byAccount: 'byAccount' in kept && kept.byAccount === true,
+      official: 'official' in kept && kept.official === true,
     };
   } catch {
     return null;

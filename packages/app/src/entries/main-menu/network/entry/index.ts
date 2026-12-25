@@ -6,7 +6,6 @@ import { accountPanel } from '../../account/panel.js';
 import { signInSteps } from '../../account/sign-in.js';
 import { node } from '../../dom.js';
 import type { OwnRanking } from '../ranked/play.js';
-import type { RelayPing } from '../server/ping.js';
 import { type ComesAs, entryForm } from './form.js';
 
 /** What the way onto a server asks for: a sign-in, or the button that leads there by the account or by a nick.
@@ -14,7 +13,7 @@ import { type ComesAs, entryForm } from './form.js';
 export type EntryView = 'waiting' | 'signIn' | ComesAs;
 
 export interface EntrySituation {
-  /** Undefined while the list of official servers is on its way. */
+  /** Undefined for an address nobody has told of yet whether an official relay is there. */
   readonly official: boolean | undefined;
   /** Whether the accounts server has accounts, as it said last; undefined until it did. */
   readonly accounts: boolean | undefined;
@@ -29,7 +28,6 @@ export function entryView({ official, accounts, signedIn }: EntrySituation): Ent
 
 export interface NetworkEntryDeps {
   readonly initialAddress: string | null;
-  readonly ping: RelayPing;
   readonly player: PlayerAccount;
   /** Whether an official relay is at the address, undefined while nobody told yet. */
   readonly isOfficial: (address: string) => boolean | undefined;
@@ -72,11 +70,14 @@ export function networkEntry(deps: NetworkEntryDeps) {
     if (told !== null && told.parentElement !== slot) slot.append(told);
   };
 
+  /** Null is the official lobby. */
+  const isOfficialServer = (address: string | null): boolean | undefined =>
+    address === null || isOfficial(address);
   function update(): void {
     const accounts = player.offered;
     if (accounts === undefined) void learnAccounts();
     form.showStanding(deps.ranking());
-    const official = isOfficial(form.address.value);
+    const official = isOfficialServer(form.server());
     const next = on ? (going ?? entryView({ official, accounts, signedIn: player.name !== null })) : null;
     if (next === view) return;
     const before = view;
@@ -126,7 +127,9 @@ export function networkEntry(deps: NetworkEntryDeps) {
       told = notice;
       showNotice();
     },
-    needsAccount: (address: string): boolean => isOfficial(address) === true && player.offered !== false,
+    /** Whether the player goes to the server at `address`, null for the official lobby, by their account. */
+    needsAccount: (address: string | null): boolean =>
+      isOfficialServer(address) === true && player.offered !== false,
     stepBack: (): boolean => view === 'signIn' && panel.stepBack(),
     focus(): void {
       if (view === 'signIn') panel.focus();

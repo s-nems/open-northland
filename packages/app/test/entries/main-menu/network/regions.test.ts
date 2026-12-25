@@ -1,0 +1,468 @@
+// @vitest-environment jsdom
+
+import { RankedApi } from '@open-northland/client-shell/api/ranked';
+import { patchStoredSettings } from '@open-northland/client-shell/settings/store';
+import { formatMessage, messages } from '@open-northland/i18n';
+import type { RemoteRoom, RoomSummary, ServerMessage } from '@open-northland/net-protocol';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { entryTicketFor } from '../../../../src/entries/main-menu/network/entry/ticket.js';
+import type { NetworkScreenServices } from '../../../../src/entries/main-menu/network/index.js';
+import { rankedPlay } from '../../../../src/entries/main-menu/network/ranked/play.js';
+import { relayIdentity } from '../../../../src/entries/relay/identity.js';
+import { keepStartedGame } from '../../../../src/net/started-game.js';
+import { OGAR, ok, playerOver, refuse } from '../account/support.js';
+import {
+  assetsWith,
+  button,
+  connecting,
+  enter,
+  fakeConnection,
+  NICK,
+  offerForest,
+  offering,
+  openScreen,
+  POOL,
+  RELAYS,
+  rankedRoom,
+  room,
+} from './screen-support.js';
+
+const EU = 'ws://relay.test';
+const NA = 'ws://na.test';
+const { account, network, networkRelay, networkRoom } = messages();
+const americaSilent = formatMessage(network.entry.regionSilent, { region: network.regions.na });
+
+type Fake = ReturnType<typeof fakeConnection>;
+type Table = Readonly<Record<string, number | null>>;
+/** Every region answers with its ping in `table`. */
+const pings =
+  (table: Table): NetworkScreenServices['ping'] =>
+  async (url) =>
+    table[url] ?? null;
+const NEAR_AMERICA = pings({ [EU]: 120, [NA]: 40 });
+const NEAR_EUROPE = pings({ [EU]: 40, [NA]: 120 });
+
+/** The screen of a player signed in, which connects to `fakes` in their order. */
+function lobby(fakes: readonly Fake[], services: Partial<NetworkScreenServices> = {}) {
+  const connect = connecting(...fakes);
+  const entryTicket = vi.fn<NetworkScreenServices['entryTicket']>(async () => ({
+    ok: true,
+    account: OGAR.id,
+    nick: NICK,
+    ticket: 'entry.ticket',
+  }));
+  const screen = openScreen(
+    { connect, entryTicket, ping: NEAR_AMERICA, ranked: () => offering(POOL), ...services },
+    null,
+  );
+  return {
+    screen,
+    connect,
+    entryTicket,
+    text: () => screen.element.textContent ?? '',
+    urls: () => connect.mock.calls.map(([url]) => url),
+  };
+}
+const reached = (fake: Fake) => vi.waitFor(() => expect(fake.listened()).toBe(true));
+const welcome = (fake: Fake): void => fake.relay({ kind: 'welcome', nick: NICK } as ServerMessage);
+
+beforeEach(() => {
+  vi.stubGlobal('fetch', async () => {
+    throw new Error('no server in this test');
+  });
+  patchStoredSettings({ netCustomRelayUrl: null });
+});
+afterEach(() => {
+  vi.useRealTimers();
+  vi.unstubAllGlobals();
+  vi.restoreAllMocks();
+  window.localStorage.clear();
+  document.body.replaceChildren();
+});
+
+describe('the way into the lobby', () => {
+  it('leads to the fastest region, and asks for none', async () => {
+    const america = fakeConnection(NA);
+    const { screen, urls, entryTicket, text } = lobby([america]);
+    await enter(screen);
+    expect(screen.element.querySelector('.network-entry [role="radio"]')).toBeNull();
+    await reached(america);
+    expect(urls()).toEqual([NA]);
+    expect(entryTicket).toHaveBeenCalledExactlyOnceWith(NA);
+    welcome(america);
+    expect(text()).toContain(formatMessage(network.connected, { nick: NICK }));
+    screen.dispose();
+  });
+
+  it('waits for the pings of a button pressed before they are in', async () => {
+    const answers = new Map<string, (ms: number) => void>();
+    const america = fakeConnection(NA);
+    const { screen, urls, entryTicket } = lobby([america], {
+      ping: (url) => new Promise((resolve) => answers.set(url, resolve)),
+    });
+    await enter(screen);
+    answers.get(EU)?.(120);
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(entryTicket).not.toHaveBeenCalled();
+    answers.get(NA)?.(40);
+    await reached(america);
+    expect(urls()).toEqual([NA]);
+    screen.dispose();
+  });
+
+  it('takes the best so far when a region keeps it waiting for its ping', async () => {
+    vi.useFakeTimers();
+    const europe = fakeConnection(EU);
+    const { screen, urls } = lobby([europe], {
+      ping: (url) => (url === EU ? Promise.resolve(120) : new Promise(() => undefined)),
+    });
+    await enter(screen);
+    await vi.advanceTimersByTimeAsync(1000);
+    expect(urls()).toEqual([]);
+    await vi.advanceTimersByTimeAsync(1000);
+    expect(urls()).toEqual([EU]);
+    screen.dispose();
+  });
+
+  it('goes on by itself from a region that does not let the player in, and says so after the last one', async () => {
+    const [america, europe, again] = [fakeConnection(NA), fakeConnection(EU), fakeConnection(NA)];
+    const { screen, urls, text } = lobby([america, europe, again]);
+    await enter(screen);
+    await reached(america);
+    america.link({ state: 'reconnecting' });
+    await reached(europe);
+    expect(america.dispose).toHaveBeenCalledOnce();
+    expect(text()).not.toContain(network.entry.noRegion);
+    europe.link({ state: 'reconnecting' });
+    await vi.waitFor(() => expect(text()).toContain(network.entry.noRegion));
+    expect(urls()).toEqual([NA, EU]);
+    // Pressed again, it starts from the nearest anew.
+    button(screen.element, network.entry.enter).click();
+    await reached(again);
+    expect(urls()).toEqual([NA, EU, NA]);
+    screen.dispose();
+  });
+
+  it('says what a region gave as its reason rather than that none answers', async () => {
+    const [america, europe] = [fakeConnection(NA), fakeConnection(EU)];
+    const { screen, text } = lobby([america, europe]);
+    await enter(screen);
+    await reached(america);
+    america.link({ state: 'closed', reason: 'accountsUnreachable' });
+    await reached(europe);
+    europe.link({ state: 'reconnecting' });
+    await vi.waitFor(() => expect(text()).toContain(networkRelay.reasons.accountsUnreachable));
+    expect(text()).not.toContain(network.entry.noRegion);
+    screen.dispose();
+  });
+
+  it('gives a region that takes the connection and stays silent a while, and no more', async () => {
+    vi.useFakeTimers();
+    const [america, europe] = [fakeConnection(NA), fakeConnection(EU)];
+    const { screen, urls } = lobby([america, europe]);
+    await enter(screen);
+    await vi.advanceTimersByTimeAsync(5000);
+    america.link({ state: 'ok' });
+    expect(urls()).toEqual([NA]);
+    await vi.advanceTimersByTimeAsync(10_000);
+    expect(urls()).toEqual([NA, EU]);
+    screen.dispose();
+  });
+
+  it('tries the next region where the account is not good on one, and none without a ticket at all', async () => {
+    const refused = { ok: false, text: 'why not', signedOut: false } as const;
+    const europe = fakeConnection(EU);
+    const unknown = lobby([europe], {
+      entryTicket: async (url) =>
+        url === NA
+          ? { ...refused, relayUnknown: true }
+          : { ok: true, account: OGAR.id, nick: NICK, ticket: 'entry.ticket' },
+    });
+    await enter(unknown.screen);
+    await reached(europe);
+    expect(unknown.urls()).toEqual([EU]);
+    unknown.screen.dispose();
+
+    const america = fakeConnection(NA);
+    const none = lobby([america], { entryTicket: async () => ({ ...refused, relayUnknown: false }) });
+    await enter(none.screen);
+    await reached(america);
+    america.link({ state: 'closed', reason: 'ticketRequired' });
+    expect(none.text()).toContain(refused.text);
+    expect(none.urls()).toEqual([NA]);
+    none.screen.dispose();
+  });
+
+  it('stops where the player gives it up', async () => {
+    const america = fakeConnection(NA);
+    const { screen, urls } = lobby([america]);
+    await enter(screen);
+    await reached(america);
+    button(screen.element, network.disconnect).click();
+    america.link({ state: 'closed' });
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(urls()).toEqual([NA]);
+    expect(button(screen.element, network.entry.enter).disabled).toBe(false);
+    screen.dispose();
+  });
+
+  it('asks the accounts server for the ticket alone, and everything else once', async () => {
+    const {
+      account: player,
+      client,
+      asked,
+    } = playerOver(
+      {
+        '/v1/auth/me': () => ok({ account: OGAR }),
+        '/v1/ranked/config': () => ok({ open: true, season: null, settings: POOL, relays: RELAYS }),
+        [`/v1/ranked/players/${OGAR.id}`]: () => refuse('notFound'),
+        '/v1/ranked/tickets': () =>
+          ok({
+            ticket: 'entry.ticket',
+            expiresAt: '2030-01-01T00:00:00.000Z',
+            account: { id: OGAR.id, name: OGAR.name },
+          }),
+      },
+      null,
+      OGAR,
+    );
+    const api = new RankedApi(client);
+    const america = fakeConnection(NA);
+    const { screen } = lobby([america], {
+      account: () => player,
+      ranked: (relay, onChanged) => rankedPlay({ api, account: player, relay, onChanged }),
+      entryTicket: (address) => entryTicketFor(address, { account: player, api }),
+    });
+    const paths = (): string[] => asked.map(({ path }) => path).sort();
+    const before = ['/v1/auth/features', '/v1/auth/me', '/v1/ranked/config', `/v1/ranked/players/${OGAR.id}`];
+    await vi.waitFor(() => expect(paths()).toEqual(before));
+    await enter(screen);
+    await reached(america);
+    america.client.offersRanked = true;
+    welcome(america);
+    america.relay({ kind: 'rooms', rooms: [], ranked: true });
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(paths()).toEqual([...before, '/v1/ranked/tickets']);
+    screen.dispose();
+  });
+});
+
+describe('a player whose started game runs on another region', () => {
+  const seatOn = (relay: string, owner: string): void =>
+    keepStartedGame({ relay, token: relayIdentity(relay, null, owner).token });
+
+  it('gets back into it after a restart, past the fastest region and without a ticket', async () => {
+    seatOn(EU, OGAR.id);
+    const europe = fakeConnection(EU);
+    const { screen, connect, entryTicket, text } = lobby([europe]);
+    await enter(screen);
+    await reached(europe);
+    expect(connect).toHaveBeenCalledExactlyOnceWith(EU, { nick: OGAR.name, account: OGAR.id });
+    expect(entryTicket).not.toHaveBeenCalled();
+    welcome(europe);
+    europe.relay({ kind: 'room', room: room('running') });
+    expect(text()).toContain(networkRoom.rejoin);
+    screen.dispose();
+  });
+
+  it('shows a ticket there once the region forgot them, and is in the lobby all the same', async () => {
+    seatOn(EU, OGAR.id);
+    const [europe, again] = [fakeConnection(EU), fakeConnection(EU)];
+    const { screen, urls, entryTicket, text } = lobby([europe, again]);
+    await enter(screen);
+    await reached(europe);
+    europe.link({ state: 'closed', reason: 'ticketRequired' });
+    await reached(again);
+    expect(urls()).toEqual([EU, EU]);
+    expect(entryTicket).toHaveBeenCalledExactlyOnceWith(EU);
+    welcome(again);
+    expect(text()).toContain(network.create);
+    screen.dispose();
+  });
+
+  it('is not sent to the game of somebody else on the same machine', async () => {
+    seatOn(EU, 'fedcba9876543210');
+    const america = fakeConnection(NA);
+    const { screen, urls } = lobby([america]);
+    await enter(screen);
+    await reached(america);
+    expect(urls()).toEqual([NA]);
+    screen.dispose();
+  });
+});
+
+describe('from the lobby of one region', () => {
+  const open: RoomSummary = {
+    id: 'r9',
+    name: 'Expedition',
+    state: 'lobby',
+    members: ['Bjorn'],
+    seats: 4,
+    world: { kind: 'map', mapId: 'forest' },
+    locked: false,
+    playedMs: null,
+  };
+  const inAmerica = (one: RoomSummary): RemoteRoom => ({ relay: 'na', url: `${NA}/`, room: one });
+
+  /** In the hall of Europe, with `one` open in America. */
+  async function inEurope(
+    one: RoomSummary,
+    fakes: readonly Fake[],
+    services: Partial<NetworkScreenServices> = {},
+  ) {
+    const europe = fakeConnection(EU);
+    const made = lobby([europe, ...fakes], { ping: NEAR_EUROPE, ...services });
+    await enter(made.screen);
+    await reached(europe);
+    welcome(europe);
+    europe.relay({ kind: 'rooms', rooms: [], remote: [inAmerica(one)] });
+    made.entryTicket.mockClear();
+    return { ...made, europe };
+  }
+
+  it('joins an ordinary room of another one, with its password, and stays there after it', async () => {
+    const america = fakeConnection(NA);
+    const { screen, europe, urls, entryTicket, text } = await inEurope({ ...open, locked: true }, [america]);
+    button(screen.element, network.join).click();
+    const input = screen.element.querySelector<HTMLInputElement>('.network-hall__password input');
+    if (input === null) throw new Error('no password field');
+    input.value = 'secret';
+    input.form?.requestSubmit();
+    await reached(america);
+    expect(europe.client.joinRoom).not.toHaveBeenCalled();
+    expect(entryTicket).toHaveBeenCalledExactlyOnceWith(NA);
+    expect(text()).toContain(formatMessage(network.entry.moving, { region: network.regions.na }));
+    welcome(america);
+    expect(america.client.joinRoom).toHaveBeenCalledExactlyOnceWith('r9', 'secret');
+    america.relay({ kind: 'room', room: room('lobby') });
+    expect(text()).toContain(formatMessage(network.regionLine, { region: network.regions.na }));
+    america.relay({ kind: 'left' });
+    expect(urls()).toEqual([EU, NA]);
+    expect(button(screen.element, network.create).disabled).toBe(false);
+    screen.dispose();
+  });
+
+  it('goes back where the other one does not answer', async () => {
+    const [america, back] = [fakeConnection(NA), fakeConnection(EU)];
+    const { screen, urls, entryTicket, text } = await inEurope(open, [america, back]);
+    button(screen.element, network.join).click();
+    await reached(america);
+    america.link({ state: 'reconnecting' });
+    await reached(back);
+    expect(urls()).toEqual([EU, NA, EU]);
+    // The region left a moment ago still knows the player.
+    expect(entryTicket).toHaveBeenCalledExactlyOnceWith(NA);
+    expect(screen.element.querySelector('.network-entry')).toBeNull();
+    welcome(back);
+    expect(text()).toContain(americaSilent);
+    expect(america.client.joinRoom).not.toHaveBeenCalled();
+    expect(back.client.joinRoom).not.toHaveBeenCalled();
+    screen.dispose();
+  });
+
+  it('is told at the entry when no region is left on the way back', async () => {
+    const [america, back] = [fakeConnection(NA), fakeConnection(EU)];
+    const { screen, text } = await inEurope(open, [america, back]);
+    button(screen.element, network.join).click();
+    await reached(america);
+    america.link({ state: 'reconnecting' });
+    await reached(back);
+    back.link({ state: 'reconnecting' });
+    await vi.waitFor(() => expect(text()).toContain(network.entry.noRegion));
+    expect(button(screen.element, network.entry.enter).disabled).toBe(false);
+    screen.dispose();
+  });
+
+  it('stays where it is when the accounts server gives no ticket for the other one', async () => {
+    const refused = {
+      ok: false,
+      text: account.errors.unreachable,
+      signedOut: false,
+      relayUnknown: false,
+    } as const;
+    let entered = false;
+    const { screen, europe, urls, text } = await inEurope(open, [], {
+      entryTicket: async () => {
+        if (entered) return refused;
+        entered = true;
+        return { ok: true, account: OGAR.id, nick: NICK, ticket: 'entry.ticket' };
+      },
+    });
+    button(screen.element, network.join).click();
+    await vi.waitFor(() => expect(text()).toContain(refused.text));
+    expect(urls()).toEqual([EU]);
+    expect(europe.dispose).not.toHaveBeenCalled();
+    expect(button(screen.element, network.join).disabled).toBe(false);
+    screen.dispose();
+  });
+
+  it('asks for both tickets of a ranked room at once', async () => {
+    const america = fakeConnection(NA);
+    let giveTicket: (ticket: string) => void = () => undefined;
+    const ticket: NetworkScreenServices['ticket'] = () =>
+      new Promise((resolve) => {
+        giveTicket = (one) => resolve({ ok: true, ticket: one });
+      });
+    const { screen, entryTicket } = await inEurope(rankedRoom('r9'), [america], { ticket });
+    button(screen.element, network.join).click();
+    // The first is still under way.
+    expect(entryTicket).toHaveBeenCalledExactlyOnceWith(NA);
+    giveTicket('a.b');
+    await reached(america);
+    welcome(america);
+    expect(america.client.joinRoom).toHaveBeenCalledExactlyOnceWith('r9', undefined, 'a.b');
+    screen.dispose();
+  });
+
+  describe('a new room', () => {
+    /** The create card, filled in for a room in America. */
+    async function filledIn(fakes: readonly Fake[], services: Partial<NetworkScreenServices> = {}) {
+      offerForest();
+      const made = await inEurope(open, fakes, services);
+      const card = made.screen.element.querySelector<HTMLFormElement>('.network-menu__create');
+      const [name, password] = card?.querySelectorAll<HTMLInputElement>('input:not([type="radio"])') ?? [];
+      const america = card?.querySelector<HTMLInputElement>('input[type="radio"][value="na"]');
+      if (card === null || name === undefined || password === undefined || america == null)
+        throw new Error('no create card');
+      name.value = 'Raid';
+      password.value = 'secret';
+      await vi.waitFor(() => expect(america.disabled).toBe(false));
+      america.click();
+      return { ...made, card, name, password };
+    }
+
+    it('is made in the region chosen for it, its map given to the connection there', async () => {
+      const america = fakeConnection(NA);
+      const prepared: unknown[] = [];
+      const { screen, europe, card } = await filledIn([america], {
+        assets: ((client: unknown) =>
+          assetsWith({ prepare: vi.fn(() => prepared.push(client)) })(
+            ...([] as unknown as Parameters<NetworkScreenServices['assets']>),
+          )) as NetworkScreenServices['assets'],
+      });
+      card.requestSubmit();
+      await reached(america);
+      expect(prepared).toEqual([]);
+      welcome(america);
+      expect(prepared).toEqual([america.client]);
+      expect(america.client.createRoom).toHaveBeenCalledExactlyOnceWith(room('lobby').settings, [], 'secret');
+      expect(europe.client.createRoom).not.toHaveBeenCalled();
+      screen.dispose();
+    });
+
+    it('leaves the player where they were, and the card as they filled it in, when the region is silent', async () => {
+      const [america, back] = [fakeConnection(NA), fakeConnection(EU)];
+      const { screen, card, name, password, text } = await filledIn([america, back]);
+      card.requestSubmit();
+      await reached(america);
+      america.link({ state: 'closed' });
+      await reached(back);
+      welcome(back);
+      expect(text()).toContain(networkRelay.closedPlain);
+      expect(back.client.createRoom).not.toHaveBeenCalled();
+      expect([name.value, password.value]).toEqual(['Raid', 'secret']);
+      await vi.waitFor(() => expect(button(card, network.create).disabled).toBe(false));
+      screen.dispose();
+    });
+  });
+});

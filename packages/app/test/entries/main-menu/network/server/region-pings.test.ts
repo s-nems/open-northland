@@ -82,7 +82,7 @@ it('tells every change: the first answer, a region that fell silent, and which i
   expect(regions.of('WSS://One.test/')).toBe(90);
   await answer(FAR.url, 40);
   expect(regions.fastest()).toEqual(FAR);
-  expect(regions.fastest(new Set([FAR.id]))).toEqual(HOME);
+  expect(regions.fastest([FAR.url])).toEqual(HOME);
   expect(heard).toHaveBeenCalledTimes(2);
   await vi.advanceTimersByTimeAsync(HALF_MINUTE_MS);
   await answer(HOME.url, 90);
