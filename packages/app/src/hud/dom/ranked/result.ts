@@ -235,7 +235,7 @@ function placeText({ before, after }: RankedResultRow): string {
 
 /** The room's chat, which goes on after the match. Nobody hears it once the opponent left or the room closed. */
 function chatPart(deps: RankedResultDeps, signal: AbortSignal) {
-  const { result, chatPublic } = messages().rankedGame;
+  const { result } = messages().rankedGame;
   const { chatPlaceholder } = messages().net;
   const root = element('form', 'on-ranked-chat');
   const log = element('div', 'on-ranked-chat__log');
@@ -248,7 +248,6 @@ function chatPart(deps: RankedResultDeps, signal: AbortSignal) {
   input.maxLength = MAX_CHAT_LENGTH;
   input.placeholder = chatPlaceholder;
   input.setAttribute('aria-label', chatPlaceholder);
-  input.title = chatPublic;
   root.append(log, input);
   root.addEventListener(
     'submit',
