@@ -3,7 +3,8 @@ import {
   MAX_CHAT_HISTORY_LINES,
   MAX_CHAT_LENGTH,
   MAX_HALL_CHAT_LINES,
-  MAX_PRESENCE_ENTRIES,
+  MAX_ONLINE_PLAYERS,
+  MAX_RECENT_PLAYERS,
   MAX_REMOTE_ROOMS,
   MAX_ROOM_ID_LENGTH,
   MAX_ROOM_NAME_LENGTH,
@@ -139,12 +140,16 @@ export function parseServerMessage(
     case 'presence':
       return {
         kind,
-        online: bounded(raw.online, 'presence.online', MAX_PRESENCE_ENTRIES).map((entry, i) =>
+        online: bounded(raw.online, 'presence.online', MAX_ONLINE_PLAYERS).map((entry, i) =>
           parseOnlinePlayer(entry, `presence.online[${i}]`),
         ),
-        recent: bounded(raw.recent, 'presence.recent', MAX_PRESENCE_ENTRIES).map((entry, i) =>
-          parseRecentPlayer(entry, `presence.recent[${i}]`),
-        ),
+        ...(raw.recent === undefined
+          ? {}
+          : {
+              recent: bounded(raw.recent, 'presence.recent', MAX_RECENT_PLAYERS).map((entry, i) =>
+                parseRecentPlayer(entry, `presence.recent[${i}]`),
+              ),
+            }),
       };
     case 'hallChat':
       return { kind, ...parseHallChatLine(raw, 'hallChat') };

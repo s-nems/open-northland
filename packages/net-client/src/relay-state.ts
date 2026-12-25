@@ -46,7 +46,7 @@ export class RelayState {
   remoteRooms: readonly RemoteRoom[] = [];
   /** The relay takes ranked rooms, as it last said. */
   offersRanked = false;
-  /** Who is connected to the relay and who left it recently, as its last `presence` said. */
+  /** Who is connected to the relay and who left it recently, as it last said. */
   online: readonly OnlinePlayer[] = [];
   recent: readonly RecentPlayer[] = [];
   /** The relay's own chat, oldest first, as heard outside a room. A new array per change. */
@@ -120,7 +120,7 @@ export class RelayState {
         break;
       case 'presence':
         this.online = message.online;
-        this.recent = message.recent;
+        this.recent = message.recent ?? this.recent;
         break;
       case 'hallChatHistory':
         this.hallChat = (message.replaces ? message.lines : [...this.hallChat, ...message.lines]).slice(

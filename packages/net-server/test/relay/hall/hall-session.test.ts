@@ -11,6 +11,8 @@ import { COMING_BACK_MS, EMPTY_LOBBY } from '../../../src/relay/hall/presence.js
 import { HALL_RECORD_VERSION } from '../../../src/relay/hall/record.js';
 import { HALL_ARRIVAL_MS, HALL_REFRESH_MS, SEEN_AFTER_MS } from '../../../src/relay/relay.js';
 import {
+  type Peer,
+  recentOf,
   SEATS,
   SETTINGS,
   STAGE_EPOCH_MS,
@@ -130,6 +132,46 @@ describe('relay hall', () => {
     expect(a.of('presence')).toHaveLength(1);
   });
 
+  it('names those seen lately again only once somebody else is among them', () => {
+    const s = stage();
+    const a = s.introduce(TOKEN_A, 'Ania');
+    const b = s.introduce(TOKEN_B, 'Bartek');
+    const c = s.introduce(TOKEN_C, 'Celina');
+    s.advance(SEEN_AFTER_MS);
+    b.send({ kind: 'createRoom', settings: SETTINGS, seats: SEATS });
+    s.advance(HALL_REFRESH_MS);
+    s.relay.disconnect(c.handle);
+    s.advance(HALL_REFRESH_MS);
+    b.send({ kind: 'leaveRoom' });
+    s.advance(HALL_REFRESH_MS);
+    const heard = (peer: Peer) => peer.of('presence').map(({ recent }) => recent?.map(({ nick }) => nick));
+    expect(heard(a)).toEqual([[], undefined, ['Celina'], undefined]);
+    // He was in his room when she left.
+    expect(heard(b)).toEqual([[], ['Celina']]);
+  });
+
+  it('takes a corrected clock of another relay for no news of those seen there', () => {
+    const s = stage();
+    const a = s.introduce(TOKEN_A, 'Ania');
+    const hear = (at: number, online: readonly string[]): void => {
+      s.relay.showRemoteLobby({
+        rooms: [],
+        online: online.map((nick) => ({ nick, relay: 'ap', room: null })),
+        recent: [{ nick: 'Mei', at }],
+      });
+      s.advance(HALL_REFRESH_MS);
+    };
+    hear(STAGE_EPOCH_MS, []);
+    hear(STAGE_EPOCH_MS + 3, ['Jun']);
+    hear(STAGE_EPOCH_MS + 60_000, ['Jun']);
+    const heard = a.of('presence').map(({ online, recent }) => [online.length, recent?.[0]?.at]);
+    expect(heard).toEqual([
+      [1, STAGE_EPOCH_MS],
+      [2, undefined],
+      [2, STAGE_EPOCH_MS + 60_000],
+    ]);
+  });
+
   it('remembers a player whose link was replaced by the time they were online in all', () => {
     const s = stage();
     s.introduce(TOKEN_A, 'Ania');
@@ -235,7 +277,7 @@ describe('relay hall', () => {
       advance(SEEN_AFTER_MS);
       relay.disconnect(a.handle);
       advance(COMING_BACK_MS);
-      expect(watching.last('presence')?.recent.map(({ nick }) => nick)).toEqual(['Zosia']);
+      expect(recentOf(watching).map(({ nick }) => nick)).toEqual(['Zosia']);
     });
 
     it('calls one renamed in a ranked room by the new name once out of it', () => {
@@ -250,7 +292,7 @@ describe('relay hall', () => {
       expect(a.last('welcome')?.nick).toBe('Zosia');
       relay.disconnect(a.handle);
       advance(COMING_BACK_MS);
-      expect(watching.last('presence')?.recent.map(({ nick }) => nick)).toEqual(['Zosia']);
+      expect(recentOf(watching).map(({ nick }) => nick)).toEqual(['Zosia']);
     });
 
     it('forgets the name of a deleted account, though its player leaves the relay only later', () => {
@@ -262,7 +304,7 @@ describe('relay hall', () => {
       advance(SEEN_AFTER_MS);
       relay.disconnect(a.handle);
       advance(HALL_REFRESH_MS);
-      expect(watching.last('presence')?.recent).toEqual([]);
+      expect(recentOf(watching)).toEqual([]);
       expect(JSON.stringify(relay.hallRecord())).not.toMatch(/Ania|account/);
     });
   });
@@ -367,7 +409,7 @@ describe('relay hall', () => {
     expect(a.last('hallChatHistory')?.lines).toEqual([
       { from: 'Celina', text: 'dobranoc', at: STAGE_EPOCH_MS - 1000 },
     ]);
-    expect(a.last('presence')?.recent).toEqual([
+    expect(recentOf(a)).toEqual([
       { nick: 'Bartek', at: STAGE_EPOCH_MS + SEEN_AFTER_MS },
       { nick: 'Celina', at: STAGE_EPOCH_MS - 1000 },
     ]);

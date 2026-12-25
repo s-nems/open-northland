@@ -4,7 +4,8 @@ import {
   fittingRooms,
   lastVisits,
   MAX_HALL_CHAT_LINES,
-  MAX_PRESENCE_ENTRIES,
+  MAX_ONLINE_PLAYERS,
+  MAX_RECENT_PLAYERS,
   MAX_REMOTE_ROOMS,
   type OfficialChatLine,
   type OfficialPlayer,
@@ -126,8 +127,8 @@ export class RelayExchange {
       speaking.map(({ id: relay, players }) => players.online.map((player) => ({ ...player, relay }))),
     );
     const players = revised({
-      online: online.slice(0, MAX_PRESENCE_ENTRIES),
-      recent: lastVisits(speaking.flatMap(({ players }) => players.recent)).slice(0, MAX_PRESENCE_ENTRIES),
+      online: online.slice(0, MAX_ONLINE_PLAYERS),
+      recent: lastVisits(speaking.flatMap(({ players }) => players.recent)).slice(0, MAX_RECENT_PLAYERS),
     });
     return {
       unheard,

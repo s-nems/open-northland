@@ -10,7 +10,8 @@ import {
   MAX_LOADING_PROGRESS,
   MAX_MAP_VERSION_LABEL_LENGTH,
   MAX_NICK_LENGTH,
-  MAX_PRESENCE_ENTRIES,
+  MAX_ONLINE_PLAYERS,
+  MAX_RECENT_PLAYERS,
   MAX_REPORTED_BUFFERED,
   MAX_REPORTED_TICK_MS,
   MAX_ROOM_PASSWORD_LENGTH,
@@ -542,6 +543,7 @@ const SERVER_MESSAGES: readonly ServerMessage[] = [
     ],
     recent: [{ nick: 'Celina', at: 1_767_297_600_000 }],
   },
+  { kind: 'presence', online: [{ nick: 'Ania', room: null }] },
   { kind: 'hallChat', from: 'Ania', text: 'ktoś gra?', at: 1_767_297_600_000 },
   { kind: 'hallChat', from: 'Li', flag: 'CN', text: 'hello', at: 1_767_297_600_000 },
   { kind: 'hallChat', from: 'Mei', text: 'hello', at: 1_767_297_600_000, relay: 'ap' },
@@ -911,9 +913,11 @@ describe('server messages', () => {
     const line = { from: 'Ania', text: 'hej', at: 1 };
     const lines = Array.from({ length: MAX_HALL_CHAT_LINES + 1 }, () => line);
     expect(() => parseServerMessage({ kind: 'hallChatHistory', lines }, parseSession)).toThrow(/more than/);
-    const online = Array.from({ length: MAX_PRESENCE_ENTRIES + 1 }, () => ({ nick: 'Ania', room: null }));
-    expect(() => parseServerMessage({ kind: 'presence', online, recent: [] }, parseSession)).toThrow(
-      /presence\.online/,
+    const online = Array.from({ length: MAX_ONLINE_PLAYERS + 1 }, () => ({ nick: 'Ania', room: null }));
+    expect(() => parseServerMessage({ kind: 'presence', online }, parseSession)).toThrow(/presence\.online/);
+    const recent = Array.from({ length: MAX_RECENT_PLAYERS + 1 }, () => ({ nick: 'Ania', at: 1 }));
+    expect(() => parseServerMessage({ kind: 'presence', online: [], recent }, parseSession)).toThrow(
+      /presence\.recent/,
     );
     const rooms = SERVER_MESSAGES.find((message) => message.kind === 'rooms');
     if (rooms?.kind !== 'rooms') throw new Error('no rooms fixture');

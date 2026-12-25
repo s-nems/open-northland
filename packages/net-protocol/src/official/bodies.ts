@@ -65,7 +65,7 @@ export interface OfficialVisit extends RecentPlayer {
   readonly account?: AccountId;
 }
 
-/** Who is on a relay and who was lately, `MAX_PRESENCE_ENTRIES` of each at most. */
+/** Who is on a relay and who was lately, `MAX_ONLINE_PLAYERS` and `MAX_RECENT_PLAYERS` at most. */
 export interface OfficialPlayers {
   readonly online: readonly OfficialPlayer[];
   /** Newest first, their times on the server's clock, as those of the hall lines. */

@@ -1,6 +1,6 @@
 import {
   MAX_OFFICIAL_ROOMS,
-  MAX_PRESENCE_ENTRIES,
+  MAX_ONLINE_PLAYERS,
   type OfficialPlayer,
   type OfficialSyncRequest,
   type RoomSummary,
@@ -80,7 +80,7 @@ describe('what one relay may say to the others', () => {
       EU,
       said({
         rooms: crowd(MAX_OFFICIAL_ROOMS, (i) => room(`${i}`)),
-        players: players('eu', MAX_PRESENCE_ENTRIES),
+        players: players('eu', MAX_ONLINE_PLAYERS),
       }),
     );
     exchange.take(
@@ -91,7 +91,7 @@ describe('what one relay may say to the others', () => {
     const told = exchange.lobbiesFor(ASKING, null);
     const of = (id: string, list: readonly { readonly relay: string }[] = []): number =>
       list.filter((one) => one.relay === id).length;
-    expect(told.players?.online).toHaveLength(MAX_PRESENCE_ENTRIES);
+    expect(told.players?.online).toHaveLength(MAX_ONLINE_PLAYERS);
     for (const id of ['na', 'ap']) expect(of(id, told.players?.online)).toBe(few);
     expect(of('ap', told.rooms)).toBe(few);
     expect(Math.abs(of('eu', told.rooms) - of('na', told.rooms))).toBeLessThanOrEqual(1);

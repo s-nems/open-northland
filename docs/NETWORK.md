@@ -1144,7 +1144,7 @@ whole again when some it missed are no longer kept.
 Then, at most once per `HALL_REFRESH_MS`, it gets `rooms` and `presence` again when either changed. A running clock's advance alone is no
 change; the client counts `playedMs` on from when the list arrived. A member of a room gets none of these.
 
-`presence { online: [{ nick, relay?, flag?, room, roomName? }], recent: [{ nick, at }] }` names everybody who is there, with
+`presence { online: [{ nick, relay?, flag?, room, roomName? }], recent?: [{ nick, at }] }` names everybody who is there, with
 the short name of the other official `relay` they are on, the id of the room they are in or null, and that room's
 `roomName` when the list leaves it out.
 
@@ -1155,8 +1155,8 @@ the short name of the other official `relay` they are on, the id of the room the
   link takes about that long to be heard of.
 - `recent` lists those seen within `SEEN_KEPT_MS` who are nowhere now, once each, newest first, `at` being when a relay last
   saw them, in Unix epoch milliseconds. Only an identity online for `SEEN_AFTER_MS`, across connections that replaced
-  one another, is remembered.
-- Each list carries at most `MAX_PRESENCE_ENTRIES`, the players of this relay first.
+  one another, is remembered. The list is left out while it is, to the minute, the one this connection heard last.
+- `online` carries at most `MAX_ONLINE_PLAYERS`, those of this relay first, and `recent` the last `MAX_RECENT_PLAYERS`.
 
 `hallChat { text }` from a client in the hall is broadcast to the hall as `hallChat { from, flag?, text, at, relay? }`,
 `from` being the sender's last `welcome` nick, or null ([below](#names-in-the-hall)); the text follows the room chat's rules. The official relays
@@ -1372,7 +1372,7 @@ Each value verified against its constant; the owning package is in brackets.
 | `MAX_SIGNAL_NODE`, `SIGNAL_BURST`, `SIGNAL_REFILL_MS` [protocol] | 65535, 3, 1.5 s | A signal's node coordinates; signals per member. |
 | `MAX_ROOM_PASSWORD_LENGTH` [protocol] | 32 | Characters of a room password. |
 | `JOIN_PASSWORD_BURST`, `JOIN_PASSWORD_REFILL_MS` [server] | 5, 5 s | Wrong or missing room passwords per peer address. |
-| `MAX_PRESENCE_ENTRIES`, `SEEN_KEPT_MS`, `SEEN_AFTER_MS` [protocol, server, server] | 500, 7 days, 15 s | Entries of each `presence` list; how long a nick stays recent; how long a connection stays to be remembered. |
+| `MAX_ONLINE_PLAYERS`, `MAX_RECENT_PLAYERS`, `SEEN_KEPT_MS`, `SEEN_AFTER_MS` [protocol, protocol, server, server] | 500, 100, 7 days, 15 s | Players of each `presence` list; how long a nick stays recent; how long a connection stays to be remembered. |
 | `COMING_BACK_MS` [server] | 5 s | How long a player gone from an official relay stays among those online. |
 | `RANKED_PLAYERS`, `RANKED_PAUSES` [protocol] | 2, 3 | Accounts of a ranked room; pauses each may call in a match. |
 | `RANKED_SETUP_MS` [server] | 60 s | Both clients' time to load the drawn map and send its setup. |

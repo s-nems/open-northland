@@ -1,7 +1,8 @@
 import {
   MAX_HALL_CHAT_LINES,
-  MAX_PRESENCE_ENTRIES,
+  MAX_ONLINE_PLAYERS,
   MAX_RANKED_MAPS,
+  MAX_RECENT_PLAYERS,
   MAX_REMOTE_ROOMS,
   RANKED_PLAYERS,
 } from '../limits.js';
@@ -188,8 +189,8 @@ function parsePlayers<Player extends OfficialPlayer>(
   const raw = asRecord(value, at);
   return {
     revision: parseCursor(raw.revision, `${at}.revision`),
-    online: list(raw.online, `${at}.online`, MAX_PRESENCE_ENTRIES, parseOnline),
-    recent: list(raw.recent, `${at}.recent`, MAX_PRESENCE_ENTRIES, parseVisit),
+    online: list(raw.online, `${at}.online`, MAX_ONLINE_PLAYERS, parseOnline),
+    recent: list(raw.recent, `${at}.recent`, MAX_RECENT_PLAYERS, parseVisit),
   };
 }
 

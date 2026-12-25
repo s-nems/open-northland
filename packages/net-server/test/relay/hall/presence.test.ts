@@ -1,5 +1,6 @@
 import {
-  MAX_PRESENCE_ENTRIES,
+  MAX_ONLINE_PLAYERS,
+  MAX_RECENT_PLAYERS,
   type OfficialPlayer,
   type OfficialPlayers,
   type RemotePlayers,
@@ -50,13 +51,20 @@ describe('the players of all relays in one list', () => {
     ]);
   });
 
-  it('keeps to its size, the players of this relay first', () => {
+  it('keeps to its size, the players of this relay first and the last seen of all', () => {
     const crowd = (prefix: string): readonly OfficialPlayer[] =>
-      Array.from({ length: MAX_PRESENCE_ENTRIES }, (_, i) => ({ nick: `${prefix}${i}`, room: null }));
+      Array.from({ length: MAX_ONLINE_PLAYERS }, (_, i) => ({ nick: `${prefix}${i}`, room: null }));
+    const seen = (prefix: string, at: number) =>
+      Array.from({ length: MAX_RECENT_PLAYERS }, (_, i) => ({ nick: `${prefix}${i}`, at }));
     const [here, away] = [crowd('h').slice(1), crowd('a').map((player) => on('na', player))];
-    const { online } = shown({ online: here }, { online: away });
-    expect(online).toHaveLength(MAX_PRESENCE_ENTRIES);
+    const { online, recent } = shown(
+      { online: here, recent: seen('earlier', 1) },
+      { online: away, recent: seen('later', 2).slice(1) },
+    );
+    expect(online).toHaveLength(MAX_ONLINE_PLAYERS);
     expect(online.at(-1)).toMatchObject({ nick: 'a0', relay: 'na' });
+    expect(recent).toHaveLength(MAX_RECENT_PLAYERS);
+    expect(recent.at(-1)).toEqual({ nick: 'earlier0', at: 1 });
   });
 
   it('shows who is gone a while longer as there, unless they come up elsewhere or the relay stands alone', () => {

@@ -483,11 +483,12 @@ export type ServerMessage =
       readonly ranked?: true;
       readonly remote?: readonly RemoteRoom[];
     }
-  /** Who is connected and who left recently, newest first; pushed like `rooms`. */
+  /** Who is connected and who left recently, newest first; pushed like `rooms`. `recent` is left out while it
+   *  is what this connection heard last. */
   | {
       readonly kind: 'presence';
       readonly online: readonly OnlinePlayer[];
-      readonly recent: readonly RecentPlayer[];
+      readonly recent?: readonly RecentPlayer[];
     }
   | ({ readonly kind: 'hallChat' } & HallChatLine)
   /** The relay's chat, oldest first, as a client arrives outside a room: all it keeps when `replaces`,

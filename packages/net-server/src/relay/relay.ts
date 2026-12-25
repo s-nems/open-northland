@@ -22,6 +22,7 @@ import {
   parseClientMessage,
   parseRelayBuild,
   type RankedStanding,
+  type RecentPlayer,
   type RelayReason,
   type RemoteChatLine,
   type RoomSummary,
@@ -83,6 +84,7 @@ export interface RelayOptions {
 
 /** A room with nobody connected is kept this long for reconnects, then dropped. */
 const EMPTY_ROOM_TTL_MS = 10 * 60 * 1000;
+const MS_PER_MINUTE = 60_000;
 export const DEFAULT_MAX_ROOMS = 64;
 /** A connection that has not introduced itself by then is closed, so an idle socket holds nothing. */
 export const HELLO_TIMEOUT_MS = 10_000;
@@ -117,10 +119,11 @@ class Client {
   flag: PlayerFlag | undefined;
   /** The client heard the whole hall since it last arrived outside a room. */
   hallSynced = false;
-  /** What it last heard of the room list and of presence, and how many hall lines (`Hall.said`);
-   *  a client keeps all three across its visits to rooms, so a return replays only what changed. */
+  /** What it last heard of the room list, of who is online and who was, and how many hall lines (`Hall.said`);
+   *  a client keeps all of it across its visits to rooms, so a return replays only what changed. */
   hallRoomsKey = '';
-  hallPresenceKey = '';
+  hallOnlineKey = '';
+  hallRecentKey = '';
   hallHeard: number | null = null;
   room: Room | null = null;
   member: Member | null = null;
@@ -608,13 +611,15 @@ export class Relay {
     const rooms = this.roomsMessage(now);
     const players = this.hall.players(this.onlinePlayers(rooms.rooms), this.wallClock());
     const presence = this.presence.message(players, this.remote, now);
+    const { recent, ...withoutRecent } = presence;
     const { remote = [] } = rooms;
     const roomsKey = JSON.stringify([
       rooms.rooms.map(roomListing),
       rooms.ranked,
       remote.map((entry) => ({ ...entry, room: roomListing(entry.room) })),
     ]);
-    const presenceKey = JSON.stringify(presence);
+    const onlineKey = JSON.stringify(presence.online);
+    const recentKey = JSON.stringify(recent.map(visitListing));
     for (const client of listeners) {
       if (client.hallSynced ? !refresh : !arrive) continue;
       // An arrival also hears running clocks afresh: a pause or a speed change shows only in `playedMs`.
@@ -622,9 +627,12 @@ export class Relay {
         !client.hallSynced &&
         [...rooms.rooms, ...remote.map(({ room }) => room)].some(({ playedMs }) => playedMs !== null);
       if (client.hallRoomsKey !== roomsKey || clocks) client.connection.send(rooms);
-      if (client.hallPresenceKey !== presenceKey) client.connection.send(presence);
+      const knowsRecent = client.hallRecentKey === recentKey;
+      if (client.hallOnlineKey !== onlineKey || !knowsRecent)
+        client.connection.send(knowsRecent ? withoutRecent : presence);
       client.hallRoomsKey = roomsKey;
-      client.hallPresenceKey = presenceKey;
+      client.hallOnlineKey = onlineKey;
+      client.hallRecentKey = recentKey;
       if (client.hallSynced) continue;
       const history = this.hall.history(this.wallClock(), client.hallHeard);
       if (history.replaces || history.lines.length > 0) client.connection.send(history);
@@ -1137,4 +1145,10 @@ function sharedAllowance(byAddress: Map<string, Allowance>, address: string, own
 /** A room summary as a change to the list: a running clock's advance is no change. */
 function roomListing(summary: RoomSummary): unknown {
   return { ...summary, playedMs: summary.playedMs !== null };
+}
+
+/** A visit as a change to the list. The times of another relay's visits move a little whenever the relays correct
+ *  their clocks by the accounts server's, and a player reads them in minutes. */
+function visitListing({ nick, at }: RecentPlayer): unknown {
+  return [nick, Math.round(at / MS_PER_MINUTE)];
 }

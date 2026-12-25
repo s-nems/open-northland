@@ -3,6 +3,7 @@ import {
   type ClientLoad,
   clientMessageKind,
   PROTOCOL_VERSION,
+  type RecentPlayer,
   type RoomSettings,
   type ServerMessage,
   type WireDigest,
@@ -37,6 +38,10 @@ export interface Peer {
   of<K extends ServerMessage['kind']>(kind: K): Extract<ServerMessage, { kind: K }>[];
   last<K extends ServerMessage['kind']>(kind: K): Extract<ServerMessage, { kind: K }> | undefined;
 }
+
+/** Who was seen lately as the client knows it: a `presence` leaves them out while they are the same. */
+export const recentOf = (peer: Peer): readonly RecentPlayer[] =>
+  peer.of('presence').findLast(({ recent }) => recent !== undefined)?.recent ?? [];
 
 export interface MessageStage {
   readonly relay: Relay;

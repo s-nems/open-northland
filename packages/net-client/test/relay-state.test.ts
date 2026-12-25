@@ -136,6 +136,16 @@ it('keeps the newest lines up to the relay’s cap', () => {
   expect(state.chat.at(-1)).toEqual(line(MAX_CHAT_HISTORY_LINES));
 });
 
+it('keeps those seen lately until the relay names them anew', () => {
+  const state = new RelayState('Ania');
+  const [online, recent] = [[{ nick: 'Ania', room: null }], [{ nick: 'Bartek', at: 1 }]];
+  state.apply({ kind: 'presence', online: [], recent });
+  state.apply({ kind: 'presence', online });
+  expect([state.online, state.recent]).toEqual([online, recent]);
+  state.apply({ kind: 'presence', online, recent: [] });
+  expect(state.recent).toEqual([]);
+});
+
 it('replaces the server chat with a whole history and appends a catch-up to it', () => {
   const state = new RelayState('Ania');
   const said = (text: string) => ({ from: 'Bartek', text, at: 1 });

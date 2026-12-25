@@ -3,7 +3,7 @@ import {
   MAX_HALL_ACCOUNTS,
   MAX_OFFICIAL_MEMBERS,
   MAX_OFFICIAL_ROOMS,
-  MAX_PRESENCE_ENTRIES,
+  MAX_ONLINE_PLAYERS,
   MAX_SYNC_CHAT_LINES,
   OFFICIAL_ROUTES,
   type OfficialMatchResult,
@@ -185,7 +185,7 @@ describe('the official link', () => {
         parseSyncRequest,
         {
           ...syncRequest,
-          players: { ...syncRequest.players, online: Array(MAX_PRESENCE_ENTRIES + 1).fill(online) },
+          players: { ...syncRequest.players, online: Array(MAX_ONLINE_PLAYERS + 1).fill(online) },
         },
       ],
       [parseSyncRequest, { ...syncRequest, players: { online: [online], recent: [] } }],

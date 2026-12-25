@@ -1,6 +1,7 @@
 import {
   lastVisits,
-  MAX_PRESENCE_ENTRIES,
+  MAX_ONLINE_PLAYERS,
+  MAX_RECENT_PLAYERS,
   type OfficialPlayer,
   type OfficialPlayers,
   type OnlinePlayer,
@@ -20,7 +21,7 @@ export interface RemoteLobby extends Omit<RemotePlayers, 'revision'> {
 
 export const EMPTY_LOBBY: RemoteLobby = { rooms: [], online: [], recent: [] };
 
-type PresenceMessage = Extract<ServerMessage, { kind: 'presence' }>;
+type PresenceMessage = Required<Extract<ServerMessage, { kind: 'presence' }>>;
 type Present = OfficialPlayer & Pick<OnlinePlayer, 'relay'>;
 
 /**
@@ -47,10 +48,10 @@ export class Presence {
     const isThere = isAmong(there);
     return {
       kind: 'presence',
-      online: there.slice(0, MAX_PRESENCE_ENTRIES).map(({ account: _, ...player }) => player),
+      online: there.slice(0, MAX_ONLINE_PLAYERS).map(({ account: _, ...player }) => player),
       recent: lastVisits([...here.recent, ...elsewhere.recent])
         .filter((visit) => !isThere(visit))
-        .slice(0, MAX_PRESENCE_ENTRIES)
+        .slice(0, MAX_RECENT_PLAYERS)
         .map(({ nick, at }) => ({ nick, at })),
     };
   }

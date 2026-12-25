@@ -118,8 +118,10 @@ export const SIGNAL_REFILL_MS = 1500;
 export const MAX_CHAT_HISTORY_LINES = 500;
 /** Lines of the relay's own chat a client receives on arriving outside a room; the oldest go first. */
 export const MAX_HALL_CHAT_LINES = 200;
-/** Entries each list of a `presence` message carries at most; the relay leaves out the rest. */
-export const MAX_PRESENCE_ENTRIES = 500;
+/** Players a `presence` message names at most as online, and as seen lately; the rest are left out. The second
+ *  is also how many a relay remembers. */
+export const MAX_ONLINE_PLAYERS = 500;
+export const MAX_RECENT_PLAYERS = 100;
 export const MAX_ROOM_ID_LENGTH = 32;
 export const MAX_WORLD_ID_LENGTH = 128;
 export const MAX_COMMAND_KIND_LENGTH = 64;

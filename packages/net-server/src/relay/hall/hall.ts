@@ -5,7 +5,8 @@ import {
   lastVisits,
   MAX_HALL_ACCOUNTS,
   MAX_HALL_CHAT_LINES,
-  MAX_PRESENCE_ENTRIES,
+  MAX_ONLINE_PLAYERS,
+  MAX_RECENT_PLAYERS,
   type OfficialChatLine,
   type OfficialName,
   type OfficialPlayer,
@@ -31,7 +32,7 @@ export const HALL_CHAT_REFILL_MS = 2000;
  *  seconds late, and the relays' clocks need not agree to the second. */
 const LATE_LINE_MS = 60_000;
 /** The most players the hall remembers the accounts of beside the names it shows. */
-const MAX_PROVEN = MAX_HALL_ACCOUNTS - MAX_HALL_CHAT_LINES - MAX_PRESENCE_ENTRIES;
+const MAX_PROVEN = MAX_HALL_ACCOUNTS - MAX_HALL_CHAT_LINES - MAX_RECENT_PLAYERS;
 
 /** A connection as the hall knows it. */
 export interface Visitor {
@@ -80,7 +81,7 @@ export class Hall {
   ) {
     this.lines = [...(record?.chat ?? [])].slice(-MAX_HALL_CHAT_LINES);
     this.said = this.lines.length;
-    this.seen = [...(record?.seen ?? [])].sort((a, b) => a.at - b.at).slice(-MAX_PRESENCE_ENTRIES);
+    this.seen = [...(record?.seen ?? [])].sort((a, b) => a.at - b.at).slice(-MAX_RECENT_PLAYERS);
     for (const { by, account, from } of this.lines)
       if (by !== undefined && account !== undefined && from !== null)
         this.remember(by, { account, name: from });
@@ -232,7 +233,7 @@ export class Hall {
     const isHere = isAmong(here);
     this.forgetSeen(now);
     return {
-      online: here.slice(0, MAX_PRESENCE_ENTRIES),
+      online: here.slice(0, MAX_ONLINE_PLAYERS),
       recent: lastVisits(this.seen.map(({ by: _, ...visit }) => visit)).filter((visit) => !isHere(visit)),
     };
   }
@@ -281,7 +282,7 @@ export class Hall {
   }
 
   private forgetSeen(now: number): void {
-    this.seen = this.seen.filter(({ at }) => now - at < SEEN_KEPT_MS).slice(-MAX_PRESENCE_ENTRIES);
+    this.seen = this.seen.filter(({ at }) => now - at < SEEN_KEPT_MS).slice(-MAX_RECENT_PLAYERS);
   }
 }
 

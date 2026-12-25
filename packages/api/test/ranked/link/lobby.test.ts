@@ -17,6 +17,7 @@ import { SEEN_AFTER_MS } from '../../../../net-server/src/relay/relay.js';
 import {
   type MessageStage,
   type Peer,
+  recentOf,
   SEATS,
   SETTINGS,
   STAGE_EPOCH_MS,
@@ -177,7 +178,7 @@ describe('the lobby two relays share', () => {
     expect(lists.length).toBeGreaterThan(0);
     for (const { online, recent } of lists) {
       expect(online.map(({ nick }) => nick).sort()).toEqual(['Ann', 'Bea', 'Cid']);
-      expect(recent).toEqual([]);
+      expect(recent ?? []).toEqual([]);
     }
     expect([where(bea, 'Ann'), where(cid, 'Ann')]).toEqual([[['na', null]], [[undefined, null]]]);
   });
@@ -188,9 +189,9 @@ describe('the lobby two relays share', () => {
     const at = server.now;
     leave(ann, 'eu');
     for (const peer of [bea, cid]) {
-      await until(() => expect(peer.last('presence')?.recent.map(({ nick }) => nick)).toEqual(['Ann']));
+      await until(() => expect(recentOf(peer).map(({ nick }) => nick)).toEqual(['Ann']));
       // The relays know the server's clock but for the time a request takes.
-      expect(Math.abs((peer.last('presence')?.recent[0]?.at ?? 0) - at)).toBeLessThanOrEqual(POLL_MS);
+      expect(Math.abs((recentOf(peer)[0]?.at ?? 0) - at)).toBeLessThanOrEqual(POLL_MS);
       expect(where(peer, 'Ann')).toEqual([]);
     }
   });
