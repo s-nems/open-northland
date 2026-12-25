@@ -8,6 +8,7 @@ import { entryTicketFor } from '../../../../src/entries/main-menu/network/entry/
 import type { NetworkScreenServices } from '../../../../src/entries/main-menu/network/index.js';
 import { rankedPlay } from '../../../../src/entries/main-menu/network/ranked/play.js';
 import { relayIdentity } from '../../../../src/entries/relay/identity.js';
+import * as roomReturn from '../../../../src/net/room-return.js';
 import { keepStartedGame } from '../../../../src/net/started-game.js';
 import { OGAR, ok, playerOver, refuse } from '../account/support.js';
 import {
@@ -27,6 +28,7 @@ import {
   rankedRoom,
   room,
   settle,
+  signedIn,
 } from './screen-support.js';
 
 const { account, network, networkRelay, networkRoom } = messages();
@@ -224,6 +226,38 @@ describe('the way into the lobby', () => {
     await new Promise((resolve) => setTimeout(resolve, 0));
     expect(urls()).toEqual([NA]);
     expect(button(screen.element, network.entry.enter).disabled).toBe(false);
+    screen.dispose();
+  });
+
+  it('says that the sign-in ended where the accounts server knows of none', async () => {
+    const { account: player, client } = playerOver(
+      { '/v1/ranked/tickets': () => refuse('signedOut') },
+      null,
+      OGAR,
+    );
+    const api = new RankedApi(client);
+    const { screen, text } = lobby([], {
+      account: () => player,
+      entryTicket: (address) => entryTicketFor(address, { account: player, api }),
+    });
+    await enter(screen);
+    await vi.waitFor(() => expect(text()).toContain(network.entry.why));
+    expect(text()).toContain(account.errors.signedOut);
+    screen.dispose();
+  });
+
+  it('ends when the player signs out on it', async () => {
+    const america = fakeConnection(NA);
+    const player = signedIn();
+    const { screen, urls, text } = lobby([america], { account: () => player });
+    await enter(screen);
+    await reached(america);
+    await player.signedIn();
+    await player.signOut();
+    expect(america.dispose).toHaveBeenCalledOnce();
+    await america.letIn();
+    expect(text()).toContain(network.entry.why);
+    expect(urls()).toEqual([NA]);
     screen.dispose();
   });
 
@@ -453,6 +487,36 @@ describe('a player whose started game runs on another region', () => {
   });
 });
 
+describe('back from a ranked game on the connection it left', () => {
+  /** The screen on a connection whose link did `reports` while the menu was loading. */
+  async function returned(next: Fake, ...reports: Parameters<Fake['link']>[0][]) {
+    const left = fakeConnection(NA);
+    left.client.officialRelay = 'na';
+    for (const report of reports) left.link(report);
+    vi.spyOn(roomReturn, 'takeRoomReturn').mockReturnValue(left.connection);
+    return { left, ...lobby([next]) };
+  }
+
+  it('goes on in another region where that one closed it meanwhile', async () => {
+    const europe = fakeConnection(EU);
+    const { screen, left } = await returned(europe, { state: 'closed', reason: 'serverRestart' });
+    await reached(europe);
+    await europe.letIn({ relay: 'eu' });
+    expect(left.dispose).toHaveBeenCalledOnce();
+    expect(button(screen.element, network.create).disabled).toBe(false);
+    screen.dispose();
+  });
+
+  it('says that it is connecting again where the link is down', async () => {
+    const { screen, left, text } = await returned(fakeConnection(EU), { state: 'reconnecting' });
+    expect(text()).toContain(network.reconnecting);
+    left.link({ state: 'ok' });
+    await left.letIn({ relay: 'na' });
+    expect(text()).toContain(formatMessage(network.connected, { nick: NICK }));
+    screen.dispose();
+  });
+});
+
 describe('from the lobby of one region', () => {
   const inAmerica = (one: RoomSummary): RemoteRoom => ({ relay: 'na', url: `${NA}/`, room: one });
 
@@ -510,6 +574,17 @@ describe('from the lobby of one region', () => {
     expect(europe.client.joinRoom).not.toHaveBeenCalled();
     expect(europe.dispose).not.toHaveBeenCalled();
     expect(button(screen.element, network.join).disabled).toBe(false);
+    screen.dispose();
+  });
+
+  it('hears of a chat line refused behind it, and stays on the way all the same', async () => {
+    const america = fakeConnection(NA);
+    const { screen, europe, text } = await inEurope(open, [america]);
+    button(screen.element, network.join).click();
+    await reached(america);
+    europe.relay({ kind: 'rejected', of: 'hallChat', reason: { code: 'retryTooSoon' } });
+    expect(text()).toContain(networkRelay.reasons.retryTooSoon);
+    expect(button(screen.element, network.join).disabled).toBe(true);
     screen.dispose();
   });
 

@@ -891,7 +891,8 @@ export function networkScreen(
         if (refusedIn !== null && refusedIn.ranked === undefined && overtakenRefusal(refusedIn, message))
           break;
         room?.rejected(message.of);
-        busy = false;
+        // A chat line is nothing the screen waits for the answer to.
+        if (message.of !== 'hallChat') busy = false;
         const refusal = formatMessage(messages().net.refused, { reason: relayReasonText(message.reason) });
         sync();
         // A refusal the hall's password field shows stays there, beside what the player retypes.
@@ -920,11 +921,11 @@ export function networkScreen(
   }
 
   /** The link of `connection` is up again, silent, or down for now. */
-  function linkChanged(current: NetworkConnection, { state }: TimedLinkReport): void {
+  function linkChanged(current: NetworkConnection, { state, atMs }: TimedLinkReport): void {
     // After a reconnection it is the relay's welcome that ends the loss.
     if (state === 'ok' && current.client.welcomed) lost = null;
     else if (state === 'reconnecting' || (state === 'quiet' && here() !== null))
-      lost ??= { at: performance.now(), closed: null };
+      lost ??= { at: atMs, closed: null };
     if (state === 'reconnecting') {
       giveUpAsking();
       if (room !== null || here() === null) notice(copy.reconnecting);
@@ -952,7 +953,7 @@ export function networkScreen(
       return;
     }
     const first = again ? { url: current.url, known: false } : null;
-    lost = { at: lost?.at ?? performance.now(), closed: { why: again ? null : why, first } };
+    lost = { at: lost?.at ?? link.atMs, closed: { why: again ? null : why, first } };
     giveUpAsking();
     if (room !== null) {
       // A relay holds no place in a room for a player it does not know.
@@ -1085,9 +1086,11 @@ export function networkScreen(
     void askToLeave(true);
     return true;
   };
-  // Nobody stays in the hall of an official relay after signing out.
+  // Nobody stays in the hall of an official relay after signing out, nor goes on to one. On the way it is mostly
+  // the session that ended.
   const stopFollowing = player.subscribe(() => {
-    if (player.current === null && connection !== null && room === null && byAccount) dropConnection('');
+    if (player.current === null && byAccount && room === null)
+      dropConnection(journey === null ? '' : messages().account.errors.signedOut);
   });
   const left = takeRoomReturn();
   const place = left === null ? reloadedPlace() : null;
@@ -1096,6 +1099,8 @@ export function networkScreen(
     // Only a ranked game leaves its connection behind.
     byAccount = true;
     goOnWith(left);
+    // What became of its link while the game went down and nobody listened.
+    if (left.linkState !== null) observe({ kind: 'link', ...left.linkState });
   } else if (
     place !== null &&
     (place.byAccount ? player.name !== null : validNetworkNick(entry.form.nick.value.trim()))
