@@ -1,15 +1,146 @@
-import { readFileSync } from 'node:fs';
-import type { CustomItem } from '@open-northland/data';
-import { parseGeneratedContentSet } from '@open-northland/data';
+import { ContentSet, type CustomItem, type EquipClass, IR_VERSION } from '@open-northland/data';
 import { loweringNames, loweringRowsOf } from '@open-northland/map-format';
 import { describe, expect, it } from 'vitest';
 import { resolveCustomItems } from '../../src/custom-items/compile.js';
 import type { ContentIr } from '../../src/ir/rows.js';
-import { mergeRealContent } from '../../src/real-content.js';
 
-const ir = JSON.parse(readFileSync('content/ir.json', 'utf8')) as ContentIr;
-const parsed = parseGeneratedContentSet(ir);
-const content = mergeRealContent(parsed).content;
+type FixtureIr = ContentIr & {
+  readonly goods?: readonly (NonNullable<ContentIr['goods']>[number] & {
+    readonly name?: string;
+    readonly weight?: number;
+  })[];
+  readonly weapons?: readonly (NonNullable<ContentIr['weapons']>[number] & {
+    readonly name?: string;
+    readonly weight?: number;
+    readonly damage?: Readonly<Record<string, number>>;
+  })[];
+  readonly armor?: readonly (NonNullable<ContentIr['armor']>[number] & {
+    readonly id?: string;
+    readonly weight?: number;
+    readonly blockingValue?: number;
+  })[];
+  readonly vehicles?: readonly (NonNullable<ContentIr['vehicles']>[number] & {
+    readonly hitpoints?: number;
+    readonly cargoGoods?: readonly number[];
+  })[];
+};
+
+/** A small hand-built content set for the custom-item compiler; no generated content. */
+function fixture(): { ir: FixtureIr; content: ContentSet } {
+  const us = 1;
+  const meadEquip: EquipClass = {
+    category: 'misc',
+    wears: true,
+    uses: 2,
+    restorePct: { hunger: 40 },
+    stopsToDrink: true,
+  };
+  const swordEquip: EquipClass = { category: 'weapon', wears: false };
+  const armorEquip: EquipClass = { category: 'armor', wears: false };
+  const bootsEquip: EquipClass = { category: 'boots', wears: true, uses: 10000 };
+  const goods = [
+    { typeId: 5, id: 'wood', name: 'Wood', weight: 1 },
+    { typeId: 30, id: 'mead', name: 'Mead', weight: 0, equip: meadEquip },
+    { typeId: 31, id: 'sword_short', name: 'Short Sword', weight: 1, equip: swordEquip },
+    { typeId: 32, id: 'armor_chain', name: 'Chain Armor', weight: 2, equip: armorEquip },
+    { typeId: 33, id: 'armor_wool', name: 'Wool Armor', weight: 1, equip: armorEquip },
+    { typeId: 34, id: 'shoes', name: 'Shoes', weight: 0, equip: bootsEquip },
+  ];
+  const jobs = [
+    { typeId: 6, id: 'civilian' },
+    { typeId: 31, id: 'soldier_unarmed' },
+  ];
+  const buildings = [
+    {
+      typeId: 12,
+      id: 'work_brewery_00',
+      kind: 'workplace',
+      stock: [{ goodType: 30, capacity: 10 }],
+      produces: [30],
+      recipes: [{ inputs: [{ goodType: 5, amount: 1 }], outputs: [{ goodType: 30, amount: 1 }] }],
+    },
+  ];
+  const weapons = [
+    {
+      typeId: 2,
+      id: 'short_sword',
+      name: 'Short Sword',
+      tribeType: us,
+      jobType: 31,
+      goodType: 31,
+      mainType: 3,
+      weight: 20,
+      damage: { '0': 800, '1': 700, '2': 600, '3': 500, '4': 400 },
+    },
+    {
+      typeId: 1,
+      id: 'fist',
+      name: 'Fist',
+      tribeType: us,
+      jobType: 31,
+      mainType: 1,
+      damage: { '0': 10 },
+    },
+  ];
+  const armor = [
+    {
+      typeId: 1,
+      id: 'chain_armor',
+      name: 'Chain Armor',
+      goodType: 32,
+      mainType: 2,
+      materialType: 3,
+      weight: 120,
+      blockingValue: 40,
+    },
+  ];
+  const vehicles = [{ typeId: 2, id: 'oxcart', jobId: 51, hitpoints: 800, cargoGoods: [5, 30, 31] }];
+  const tribes = [
+    {
+      typeId: us,
+      id: 'viking',
+      name: 'Viking',
+      kind: 'civilization' as const,
+      permissions: { job: [6, 31], house: [12], good: [5, 30, 31] },
+      jobEnables: [{ jobType: 6, kind: 'good', targetId: 30 }],
+    },
+    {
+      typeId: 2,
+      id: 'frank',
+      name: 'Frank',
+      kind: 'civilization' as const,
+      permissions: { job: [6, 31], house: [12], good: [5] },
+    },
+  ];
+  const content = ContentSet.parse({
+    manifest: { version: IR_VERSION, generatedFrom: { data: 'synthetic-test-fixture' }, locale: 'eng' },
+    goods,
+    jobs,
+    buildings,
+    weapons,
+    armor,
+    vehicles,
+    tribes,
+  });
+  const ir: FixtureIr = {
+    goods,
+    jobs,
+    buildings,
+    weapons,
+    armor: armor.map(({ typeId, id, goodType, weight, blockingValue }) => ({
+      typeId,
+      id,
+      goodType,
+      weight,
+      blockingValue,
+    })),
+    vehicles,
+    tribes,
+  };
+  return { ir, content };
+}
+
+const { ir, content } = fixture();
 
 const baseGood = (id: string) => {
   const good = content.goods.find((row) => row.id === id);

@@ -1,12 +1,67 @@
-import { readFileSync } from 'node:fs';
-import { parseGeneratedContentSet } from '@open-northland/data';
+import { ContentSet, IR_VERSION } from '@open-northland/data';
 import { describe, expect, it } from 'vitest';
-import type { ContentIr } from '../../src/ir/rows.js';
 import { resolveMapBalance } from '../../src/map-balance/resolve.js';
 
-const ir = JSON.parse(readFileSync('content/ir.json', 'utf8')) as ContentIr;
-const content = parseGeneratedContentSet(ir);
-if (content === null) throw new Error('content/ir.json is not a content set');
+/** A small hand-built content set for the map-balance resolver; no generated content. */
+function fixture(): ContentSet {
+  return ContentSet.parse({
+    manifest: { version: IR_VERSION, generatedFrom: { data: 'synthetic-test-fixture' }, locale: 'eng' },
+    goods: [
+      { typeId: 5, id: 'wood' },
+      { typeId: 30, id: 'mead' },
+    ],
+    jobs: [{ typeId: 31, id: 'soldier_unarmed' }],
+    buildings: [
+      {
+        typeId: 11,
+        id: 'home_level_00',
+        kind: 'home',
+        construction: [{ goodType: 5, amount: 5 }],
+      },
+    ],
+    weapons: [
+      {
+        typeId: 2,
+        id: 'fist',
+        tribeType: 1,
+        jobType: 31,
+        damage: { '0': 100, '1': 80, '3': 30 },
+      },
+    ],
+    buildingSets: [
+      { id: 'viking', nation: 1 },
+      { id: 'frank', nation: 2 },
+    ],
+    buildingLooks: [
+      {
+        set: 'viking',
+        typeId: 11,
+        record: { tribeId: 1, editName: 'viking home' },
+        stageLevels: [0],
+        hitpoints: 30000,
+      },
+      {
+        set: 'frank',
+        typeId: 11,
+        record: { tribeId: 2, editName: 'frank home' },
+        stageLevels: [0],
+        hitpoints: 31000,
+      },
+    ],
+    tribes: [
+      {
+        typeId: 1,
+        id: 'viking',
+        kind: 'civilization',
+        buildingSet: 'viking',
+        permissions: { job: [31], house: [11], good: [5] },
+      },
+      { typeId: 20, id: 'wolves', kind: 'animal' },
+    ],
+  });
+}
+
+const content = fixture();
 
 const vikingTribe = content.tribes.find((tribe) => tribe.id === 'viking');
 if (vikingTribe === undefined) throw new Error('content has no viking tribe');

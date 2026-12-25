@@ -1,5 +1,4 @@
-import { readFileSync } from 'node:fs';
-import { parseGeneratedContentSet } from '@open-northland/data';
+import { ContentSet, IR_VERSION } from '@open-northland/data';
 import { describe, expect, it } from 'vitest';
 import {
   buildableBuildingTypes,
@@ -10,9 +9,195 @@ import { buildingGraphicSource, settlerGraphicSources } from '../../src/custom-p
 import type { ContentIr } from '../../src/ir/rows.js';
 import { tribeLooks } from '../../src/settler-gfx/index.js';
 
-const ir = JSON.parse(readFileSync('content/ir.json', 'utf8')) as ContentIr;
-const content = parseGeneratedContentSet(ir);
-if (content === null) throw new Error('content/ir.json is not a content set');
+const VIKING = 1;
+const FRANK = 2;
+const BOBS = 'data/engine2d/bin/bobs';
+
+type FixtureIr = ContentIr & {
+  readonly weapons?: readonly (NonNullable<ContentIr['weapons']>[number] & {
+    readonly mainType?: number;
+    readonly damage?: Readonly<Record<string, number>>;
+  })[];
+};
+
+/** A small hand-built content set for the custom-peoples compiler; no generated content. */
+function fixture(): { ir: FixtureIr; content: ContentSet } {
+  const goods = [{ typeId: 5, id: 'wood' }];
+  const jobs = [
+    { typeId: 5, id: 'woman' },
+    { typeId: 6, id: 'civilian' },
+    { typeId: 31, id: 'soldier_unarmed' },
+    { typeId: 32, id: 'soldier_spear_wooden' },
+  ];
+  const buildings = [
+    { typeId: 10, id: 'work_well_00', kind: 'workplace' },
+    { typeId: 11, id: 'home_level_00', kind: 'home' },
+    { typeId: 12, id: 'work_brewery_00', kind: 'workplace' },
+  ];
+  const buildingSets = [
+    { id: 'viking', nation: VIKING },
+    { id: 'frank', nation: FRANK },
+  ];
+  const buildingLooks = [
+    {
+      set: 'viking',
+      typeId: 10,
+      record: { tribeId: VIKING, editName: 'viking well' },
+      stageLevels: [0],
+      hitpoints: 2000,
+    },
+    {
+      set: 'viking',
+      typeId: 11,
+      record: { tribeId: VIKING, editName: 'viking home' },
+      stageLevels: [0],
+      hitpoints: 30000,
+    },
+    {
+      set: 'viking',
+      typeId: 12,
+      record: { tribeId: VIKING, editName: 'viking brewery' },
+      stageLevels: [0],
+      hitpoints: 1500,
+    },
+    {
+      set: 'frank',
+      typeId: 10,
+      record: { tribeId: FRANK, editName: 'frank well' },
+      stageLevels: [0],
+      hitpoints: 2100,
+    },
+    {
+      set: 'frank',
+      typeId: 11,
+      record: { tribeId: FRANK, editName: 'frank home' },
+      stageLevels: [0],
+      hitpoints: 31000,
+    },
+  ];
+  const buildingBobs = [
+    {
+      tribeId: VIKING,
+      typeId: 10,
+      level: 0,
+      bmd: `${BOBS}/house_viking_well.bmd`,
+      paletteName: 'house01',
+      bobId: 0,
+      editName: 'viking well',
+    },
+    {
+      tribeId: VIKING,
+      typeId: 11,
+      level: 0,
+      bmd: `${BOBS}/house_viking_home.bmd`,
+      paletteName: 'house01',
+      bobId: 0,
+      editName: 'viking home',
+    },
+    {
+      tribeId: FRANK,
+      typeId: 10,
+      level: 0,
+      bmd: `${BOBS}/house_frank_well.bmd`,
+      paletteName: 'house01',
+      bobId: 0,
+      editName: 'frank well',
+    },
+  ];
+  const jobGraphics = [
+    {
+      tribe: VIKING,
+      job: 6,
+      body: `${BOBS}/cr_hum_body_00.bmd`,
+      heads: [`${BOBS}/cr_hum_head_00.bmd`],
+      randomPalettes: [],
+    },
+    {
+      tribe: VIKING,
+      job: 31,
+      body: `${BOBS}/cr_hum_body_22.bmd`,
+      shadowBody: `${BOBS}/cr_hum_body_22_s.bmd`,
+      heads: [`${BOBS}/cr_hum_head_22.bmd`],
+      randomPalettes: [],
+    },
+    {
+      tribe: FRANK,
+      job: 6,
+      body: `${BOBS}/cr_hum_body_30.bmd`,
+      heads: [`${BOBS}/cr_hum_head_30.bmd`],
+      randomPalettes: [],
+    },
+  ];
+  const weapons = [
+    {
+      typeId: 2,
+      id: 'fist',
+      tribeType: VIKING,
+      jobType: 31,
+      mainType: 1,
+      damage: { '0': 10 },
+    },
+    {
+      typeId: 2,
+      id: 'fist',
+      tribeType: FRANK,
+      jobType: 31,
+      mainType: 1,
+      damage: { '0': 10 },
+    },
+  ];
+  const personalNames = [
+    { id: 'viking-male', tribe: VIKING, sex: 'male' as const, names: ['Olaf', 'Sven'] },
+    { id: 'viking-female', tribe: VIKING, sex: 'female' as const, names: ['Astrid', 'Freya'] },
+    { id: 'frank-male', tribe: FRANK, sex: 'male' as const, names: ['Clovis', 'Pepin'] },
+    { id: 'frank-female', tribe: FRANK, sex: 'female' as const, names: ['Berta', 'Adela'] },
+  ];
+  const tribes = [
+    {
+      typeId: VIKING,
+      id: 'viking',
+      name: 'Viking',
+      kind: 'civilization' as const,
+      buildingSet: 'viking',
+      permissions: { job: [5, 6, 31, 32], house: [10, 11, 12], good: [5] },
+    },
+    {
+      typeId: FRANK,
+      id: 'frank',
+      name: 'Frank',
+      kind: 'civilization' as const,
+      buildingSet: 'frank',
+      permissions: { job: [5, 6, 31, 32], house: [10, 11, 12], good: [5] },
+    },
+  ];
+  const content = ContentSet.parse({
+    manifest: { version: IR_VERSION, generatedFrom: { data: 'synthetic-test-fixture' }, locale: 'eng' },
+    goods,
+    jobs,
+    buildings,
+    buildingSets,
+    buildingLooks,
+    buildingBobs,
+    jobGraphics,
+    weapons,
+    personalNames,
+    tribes,
+  });
+  const ir: FixtureIr = {
+    goods,
+    jobs,
+    buildings,
+    buildingSets,
+    buildingLooks,
+    buildingBobs,
+    jobGraphics,
+    weapons,
+    tribes,
+  };
+  return { ir, content };
+}
+
+const { ir, content } = fixture();
 
 describe('custom peoples compiler', () => {
   it('clones a base people, its soldier rows, name pools, job art and building looks', () => {

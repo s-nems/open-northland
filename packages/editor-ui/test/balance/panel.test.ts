@@ -1,7 +1,5 @@
 // @vitest-environment jsdom
-import { readFileSync } from 'node:fs';
-import type { ContentIr } from '@open-northland/content/ir/rows';
-import { parseGeneratedContentSet } from '@open-northland/data';
+import { ContentSet, IR_VERSION } from '@open-northland/data';
 import { createHistory } from '@open-northland/editor/history';
 import { openMapModel } from '@open-northland/editor/model';
 import { afterEach, describe, expect, it } from 'vitest';
@@ -10,10 +8,49 @@ import { createBalancePanel } from '../../src/balance/panel.js';
 import { loadEditorMessages } from '../../src/i18n/index.js';
 import { contentNames } from '../../src/reading/content-names.js';
 
-const ir = JSON.parse(readFileSync('content/ir.json', 'utf8')) as ContentIr;
-const generated = parseGeneratedContentSet(ir);
-if (generated === null) throw new Error('content/ir.json is not a content set');
-const content = generated;
+/** A small hand-built content set for the balancing panel; no generated content. */
+const content = ContentSet.parse({
+  manifest: { version: IR_VERSION, generatedFrom: { data: 'synthetic-test-fixture' }, locale: 'eng' },
+  goods: [{ typeId: 5, id: 'wood' }],
+  jobs: [{ typeId: 31, id: 'soldier_unarmed' }],
+  buildings: [
+    {
+      typeId: 11,
+      id: 'home_level_00',
+      kind: 'home',
+      construction: [{ goodType: 5, amount: 5 }],
+    },
+  ],
+  weapons: [
+    {
+      typeId: 2,
+      id: 'fist',
+      name: 'Fist',
+      tribeType: 1,
+      jobType: 31,
+      damage: { '0': 100 },
+    },
+  ],
+  buildingSets: [{ id: 'viking', nation: 1 }],
+  buildingLooks: [
+    {
+      set: 'viking',
+      typeId: 11,
+      record: { tribeId: 1, editName: 'viking home' },
+      stageLevels: [0],
+      hitpoints: 20000,
+    },
+  ],
+  tribes: [
+    {
+      typeId: 1,
+      id: 'viking',
+      kind: 'civilization',
+      buildingSet: 'viking',
+      permissions: { job: [31], house: [11], good: [5] },
+    },
+  ],
+});
 
 async function opened() {
   const words = await loadEditorMessages('eng');
