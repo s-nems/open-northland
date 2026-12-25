@@ -4,7 +4,7 @@ import { DECIDED_ROOM_MS } from '../../../src/relay/ranked/lobby.js';
 import { HALL_REFRESH_MS } from '../../../src/relay/relay.js';
 import { TOKEN_A, TOKEN_C } from '../../support/message-stage.js';
 import { runningMatch } from '../../support/ranked-match.js';
-import { rankedRoom, rankedView, refusal, report } from '../../support/ranked-room.js';
+import { rankedRoom, rankedView, readyBoth, refusal, report } from '../../support/ranked-room.js';
 
 /** After a decided match its room stays for the two players' chat, and for nothing else. */
 
@@ -20,7 +20,7 @@ describe('the room of a decided match', () => {
     const { a, b, host, introduce, roomId } = decidedMatch();
     b.send({ kind: 'chat', text: 'gg' });
     expect(a.last('chat')).toMatchObject({ from: 'Bjorn', text: 'gg' });
-    b.send({ kind: 'setReady', ready: true });
+    readyBoth(b);
     expect(refusal(b)).toEqual({ code: 'gameStarted' });
     a.send({ kind: 'setRankedRules', choice: { kind: 'veto' }, speed: 3 });
     expect(refusal(a)).toEqual({ code: 'gameStarted' });

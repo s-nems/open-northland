@@ -68,6 +68,8 @@ export function mountRankedRoom(deps: RankedRoomDeps): RankedRoomScreen {
   let opponent: RankedPlayerView | null = null;
   let gone: string | null = null;
   let changed: RulesChange | null = null;
+  /** The `rulesRevision` the player said to be ready for, until the relay has them so. */
+  let readyFor: number | null = null;
   let notice = '';
   /** As the relay has them, with what the creator changed since: the next change goes out with both. */
   let rules: RankedRules = { choice: { kind: 'veto' }, speed: 1 };
@@ -121,7 +123,7 @@ export function mountRankedRoom(deps: RankedRoomDeps): RankedRoomScreen {
     retry: act(deps.onRetryCompatibility),
     none: act(marks.strikeNone),
     skip: act(draw.finish),
-    ready: act(() => client.setReady(client.ranked.self?.ready !== true)),
+    ready: act(sayReady),
     confirm: act(marks.confirm),
     return: act(() => deps.onReturn?.()),
     hall: act(deps.onLeave),
@@ -130,6 +132,15 @@ export function mountRankedRoom(deps: RankedRoomDeps): RankedRoomScreen {
 
   const news = deps.news(resync);
 
+  function sayReady(): void {
+    const { self, room } = client.ranked;
+    if (self === null || room === null) return;
+    if (self.ready) client.setReady(false);
+    else {
+      readyFor = room.rulesRevision;
+      client.setReady(true, room.rulesRevision);
+    }
+  }
   /** Until the player chooses in a room, theirs are the nations of their last ranked game. */
   function bringNations(pool: readonly number[]): void {
     const now = client.ranked.self?.nations ?? [];
@@ -151,10 +162,15 @@ export function mountRankedRoom(deps: RankedRoomDeps): RankedRoomScreen {
   function noteRules(before: RoomView, after: RoomView): void {
     const what = changedRule(before, after);
     const own = after.creator === client.nick;
+    /** The change came while the player's word was on its way, so the relay ignored that. */
+    const crossed = readyFor !== null && readyFor === before.ranked?.rulesRevision;
+    const isReady = client.ranked.self?.ready === true;
+    if (isReady) readyFor = null;
     if (what !== null && !own) flash(what === 'map' ? map.root : speed.root);
-    if (after.ranked?.phase !== 'open' || client.ranked.self?.ready === true) changed = null;
+    if (after.ranked?.phase !== 'open' || isReady) changed = null;
     else if (what !== null) {
-      const lost = before.ranked?.players.some(({ ready, nick }) => ready && (own || nick === client.nick));
+      const lost =
+        crossed || before.ranked?.players.some(({ ready, nick }) => ready && (own || nick === client.nick));
       if (lost !== true && changed === null) return;
       changed = { what, own };
       if (!own) deps.onAttention();

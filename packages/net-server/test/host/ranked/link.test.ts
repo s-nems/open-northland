@@ -199,7 +199,7 @@ describe('an official relay', () => {
     server.sync = { ...server.sync, settings: { ...settings, vetoes: 0, accepting: false } };
     await until(() => expect(link.host.settings()?.accepting).toBe(false));
     for (const peer of [a, b]) report(peer);
-    a.send({ kind: 'setReady', ready: true });
+    readyBoth(a);
     expect(refusal(a)).toEqual({ code: 'rankedClosed' });
   });
 });

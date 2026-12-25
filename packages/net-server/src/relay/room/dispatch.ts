@@ -45,7 +45,7 @@ export function dispatchRoomMessage(room: Room, member: Member, message: RoomMes
     case 'banMember':
       return room.ban(member, message.nick);
     case 'setReady':
-      return room.setReady(member, message.ready);
+      return room.setReady(member, message);
     case 'start':
       return room.start(member, now);
     case 'loaded':

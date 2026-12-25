@@ -108,6 +108,7 @@ function mount(more: Partial<RankedRoomDeps> = {}) {
     const ranked: RankedRoomView = {
       phase: 'open',
       choice: { kind: 'veto' },
+      rulesRevision: 0,
       mapId: null,
       mapPool: POOL,
       speeds: [3, 2],
@@ -322,6 +323,23 @@ describe('an open ranked room', () => {
     own.show({}, [ASTRID, { ...BJORN, ready: true }]);
     own.show({}, [ASTRID, BJORN], {}, 2);
     expect(bar(own.element)).toBe(copy.room.bothAgain);
+  });
+
+  it('names the rules a readiness is for, and says what changed when they moved on before it arrived', () => {
+    const { element, show, client, deps } = mount();
+    show({ rulesRevision: 4 }, [BJORN, ASTRID]);
+    button(element, ordinary.becomeReady).click();
+    expect(client.setReady).toHaveBeenLastCalledWith(true, 4);
+    show({ rulesRevision: 5 }, [BJORN, ASTRID], {}, 2);
+    expect(bar(element)).toBe(said(copy.room.speedChanged, 'Bjorn'));
+    expect(shown(element)).toContain(copy.room.readyAgain);
+    expect(deps.onAttention).toHaveBeenCalledOnce();
+    button(element, ordinary.becomeReady).click();
+    expect(client.setReady).toHaveBeenLastCalledWith(true, 5);
+    show({ rulesRevision: 5 }, [BJORN, { ...ASTRID, ready: true }], {}, 2);
+    expect(bar(element)).toBe(said(copy.room.waitingReady, 'Bjorn'));
+    button(element, ordinary.withdrawReady).click();
+    expect(client.setReady).toHaveBeenLastCalledWith(false);
   });
 
   it('says who lacks the map once that is known, and no longer that files are being checked', () => {

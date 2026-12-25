@@ -195,8 +195,9 @@ export class RelayLobby {
     this.send({ kind: 'setCompatibility', compatibility, mapRevision });
   }
 
-  setReady(ready: boolean): void {
-    this.send({ kind: 'setReady', ready });
+  /** In a ranked room `rulesRevision` is the one of the view the player was ready for, not the newest known. */
+  setReady(ready: boolean, rulesRevision?: number): void {
+    this.send({ kind: 'setReady', ready, ...(rulesRevision === undefined ? {} : { rulesRevision }) });
   }
 
   start(): void {

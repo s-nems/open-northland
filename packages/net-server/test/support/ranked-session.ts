@@ -56,7 +56,7 @@ export async function rankedSession(
   bjorn.setNations([SARACEN]);
   ania.setRankedRules({ choice: { kind: 'veto' }, speed });
   settle(stage, SETTLE_MS);
-  for (const each of both) each.setReady(true);
+  for (const each of both) each.setReady(true, each.room?.ranked?.rulesRevision);
   settle(stage, SETTLE_MS);
   ania.veto(['wyspa']);
   bjorn.veto([]);

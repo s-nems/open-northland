@@ -14,6 +14,7 @@ import {
   rankedView,
   readiedRoom,
   readyBoth,
+  readyWord,
   refusal,
   report,
   sendSetup,
@@ -92,6 +93,34 @@ describe('an open ranked room', () => {
     // The map is the one both reported already.
     readyBoth(a, b);
     expect(rankedView(b).phase).toBe('setup');
+  });
+
+  it('takes nobody for ready who said so for the room as it was before', () => {
+    const { a, b, relay, introduce, host, roomId } = pairedRoom();
+    const early = readyWord(b);
+    a.send({ kind: 'setRankedRules', choice: { kind: 'veto' }, speed: 2 });
+    b.send(early);
+    expect(ready(a)).toEqual([false, false]);
+    b.send({ kind: 'setReady', ready: true });
+    expect(ready(a)).toEqual([false, false]);
+    b.send(readyWord(b));
+    expect(ready(a)).toEqual([false, true]);
+
+    // Another map in the pool, then another opponent.
+    const forTheseMaps = readyWord(a);
+    host.current = { ...RANKED_SETTINGS, pool: RANKED_SETTINGS.pool.slice(1) };
+    relay.advance();
+    for (const peer of [a, b]) report(peer);
+    a.send(forTheseMaps);
+    const forBjorn = readyWord(a);
+    b.send({ kind: 'leaveRoom' });
+    a.send(forBjorn);
+    const c = introduce(TOKEN_C, 'Celina');
+    c.send({ kind: 'joinRoom', roomId, ticket: host.ticket('Celina') });
+    report(c);
+    a.send(forBjorn);
+    expect(ready(a)).toEqual([false, false]);
+    expect([a, b].map(refusal)).toEqual([undefined, undefined]);
   });
 
   it('shows the stakes once they are known for these two, and drops them with one of them', () => {

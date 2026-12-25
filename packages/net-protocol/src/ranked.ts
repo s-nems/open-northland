@@ -85,6 +85,9 @@ export interface RankedPlayerView extends RankedStanding {
 export interface RankedRoomView {
   readonly phase: RankedPhase;
   readonly choice: RankedMapChoice;
+  /** Goes up with everything that withdraws the readiness of both: another map, speed or opponent, and other
+   *  settings of the ranked games. */
+  readonly rulesRevision: number;
   /** The room's map, once picked or drawn. Until then the room's `settings.world` names
    *  `UNDRAWN_MAP_ID`. */
   readonly mapId: string | null;

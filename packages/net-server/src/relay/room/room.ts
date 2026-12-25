@@ -303,9 +303,10 @@ export class Room {
     return null;
   }
 
-  setReady(member: Member, ready: boolean): Refusal {
+  setReady(member: Member, said: Extract<ClientMessage, { kind: 'setReady' }>): Refusal {
     if (this.game !== null) return { code: 'gameStarted' };
-    if (this.ranked !== null) return this.ranked.setReady(member, ready);
+    const { ready } = said;
+    if (this.ranked !== null) return this.ranked.setReady(member, ready, said.rulesRevision);
     const refusal = ready ? this.lobby.transfers.readyRefusal() : null;
     return refusal ?? this.lobby.setReady(member, ready);
   }

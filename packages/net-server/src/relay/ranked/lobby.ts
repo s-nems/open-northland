@@ -85,6 +85,8 @@ export class RankedLobby {
   /** The room's map, once picked or drawn. */
   private map: RankedMap | null = null;
   private speed: number;
+  /** As `RankedRoomView.rulesRevision`. */
+  private rulesRevision = 0;
   /** When the veto or the setup runs out, or the room of a decided match closes. */
   private endsAt: number | null = null;
   /** Who plays where and as what, once started. */
@@ -189,10 +191,13 @@ export class RankedLobby {
     return null;
   }
 
-  setReady(member: Member, ready: boolean): Refusal {
+  /** Whoever was ready for the room as it was before `rulesRevision` moved on has not seen what it became,
+   *  and that word is ignored. */
+  setReady(member: Member, ready: boolean, rulesRevision: number | undefined): Refusal {
     const player = this.players.get(member);
     if (player === undefined || this.phase !== 'open') return this.phaseRefusal();
     if (ready) {
+      if (rulesRevision !== this.rulesRevision) return null;
       if (!this.full) return { code: 'opponentRequired' };
       const terms = openTerms(this.host, this.room.wallClock());
       if ('code' in terms) return terms;
@@ -271,6 +276,7 @@ export class RankedLobby {
     return {
       phase: this.phase,
       choice: this.choice,
+      rulesRevision: this.rulesRevision,
       mapId: this.map?.mapId ?? null,
       mapPool: this.terms.pool.map((map) => map.mapId),
       speeds: this.terms.speeds,
@@ -455,13 +461,16 @@ export class RankedLobby {
       player.vetoes = null;
       player.setup = null;
     }
-    this.unready();
     if (this.choice.kind === 'veto' && this.map !== null) this.play(null);
-    else this.room.changed();
+    else {
+      this.unready();
+      this.room.changed();
+    }
   }
 
   private play(map: RankedMap | null): void {
     this.map = map;
+    this.unready();
     this.room.play(this.settingsOn(map));
   }
 
@@ -470,6 +479,7 @@ export class RankedLobby {
   }
 
   private unready(): void {
+    this.rulesRevision++;
     for (const { member } of this.players.values()) member.ready = false;
   }
 

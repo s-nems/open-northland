@@ -139,6 +139,7 @@ export function parseRankedRoomView(value: unknown, at: string): RankedRoomView 
   return {
     phase: asOneOf(raw.phase, RANKED_PHASES, `${at}.phase`),
     choice: parseRankedMapChoice(raw.choice, `${at}.choice`),
+    rulesRevision: asCount(raw.rulesRevision, `${at}.rulesRevision`),
     mapId: raw.mapId === null ? null : parseRankedMapId(raw.mapId, `${at}.mapId`),
     mapPool: parseRankedMaps(raw.mapPool, `${at}.mapPool`),
     speeds: parseRankedSpeeds(raw.speeds, `${at}.speeds`),

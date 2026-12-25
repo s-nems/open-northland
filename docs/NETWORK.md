@@ -327,6 +327,7 @@ The room view carries `ranked`, made for the member it goes to:
 | --- | --- |
 | `phase` | `open`, `veto`, `setup`, `playing` or `decided` ([below](#phases)). |
 | `choice`, `mapId` | How the map is chosen, `{ kind: "veto" }` or `{ kind: "map", mapId }`, and the map once picked or drawn. Until then `mapId` is null and `settings.world` names the map `UNDRAWN_MAP_ID` (`?`), which no map can be called. |
+| `rulesRevision` | Goes up with everything that withdraws the readiness of both players at once: another map, speed or opponent, other settings of the ranked games, a start that failed. |
 | `mapPool`, `speeds`, `nationPool`, `vetoes` | The maps, speeds and nations to choose from, and the most maps one player may strike. The room's speed is `settings.speed`. |
 | `endsInMs` | What was left of the veto or setup phase when the view was made; null otherwise. |
 | `players` | Each player's `nick`, `inside`, `gaveUp`, `account`, `name`, `rating`, `games`, `won`, `lost`, `ready`, `decided` (its vetoes are in), `pausesLeft` and `awayLeftMs` (what was left of `RANKED_AWAY_ALLOWANCE_MS`), the creator first. `inside` is false for one who left after the start; `gaveUp` is true for one who resigned or left since. |
@@ -341,9 +342,11 @@ holds one before the start.
 
 1. `open`: a player may `setNations { nations }`, at least one of the pool, which withdraws its own readiness, and
    the creator `setRankedRules { choice, speed }`, which withdraws both unless it changes nothing. Another speed
-   alone leaves the `mapRevision` and the reports as they are. `setReady { ready: true }` needs an opponent and
-   compatible reports of both. While the map is undrawn a report's `map` is null and not compared; a picked map
-   is in `settings.world` from the moment it is picked, and the reports cover it.
+   alone leaves the `mapRevision` and the reports as they are. `setReady { ready: true, rulesRevision }` needs an
+   opponent and compatible reports of both, and names the view the player saw: one with an earlier
+   `rulesRevision`, or none, crossed a change on its way and is ignored. While the map is undrawn a report's
+   `map` is null and not compared; a picked map is in `settings.world` from the moment it is picked, and the
+   reports cover it.
 2. `veto`, in a room without a picked map once both are ready: each sends `veto { maps }` once, at most
    `vetoes` maps of the pool, an empty list for none. It ends when both are in or `endsInMs` runs out, a player
    who sent nothing striking nothing. The relay draws the map from the maps nobody struck. It keeps

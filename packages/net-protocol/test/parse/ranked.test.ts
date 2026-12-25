@@ -39,6 +39,7 @@ const seats = [
 const ranked: RankedRoomView = {
   phase: 'veto',
   choice: { kind: 'veto' },
+  rulesRevision: 4,
   mapId: null,
   mapPool: ['zatoka', 'wyspa', 'dolina'],
   speeds: [3, 2],
@@ -107,6 +108,7 @@ const CLIENT_MESSAGES: readonly ClientMessage[] = [
   { kind: 'setNations', nations: [SARACEN] },
   { kind: 'setRankedRules', choice: { kind: 'map', mapId: 'dolina' }, speed: 2 },
   { kind: 'setRankedRules', choice: { kind: 'veto' }, speed: 3 },
+  { kind: 'setReady', ready: true, rulesRevision: 4 },
   { kind: 'veto', maps: ['zatoka', 'wyspa'] },
   { kind: 'veto', maps: [] },
   { kind: 'rankedSetup', mapRevision: 3, settings, seats },

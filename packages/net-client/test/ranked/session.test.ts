@@ -23,6 +23,7 @@ const player = (nick: string, change: Partial<RankedPlayerView> = {}): RankedPla
 const RANKED: RankedRoomView = {
   phase: 'open',
   choice: { kind: 'map', mapId: 'wyspa' },
+  rulesRevision: 0,
   mapId: 'wyspa',
   speeds: [3],
   mapPool: ['wyspa', 'zatoka', 'brody'],

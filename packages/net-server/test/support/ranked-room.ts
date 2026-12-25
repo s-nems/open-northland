@@ -1,4 +1,10 @@
-import type { LobbyCompatibility, RoomSeatSetup, RoomSettings, RoomView } from '@open-northland/net-protocol';
+import type {
+  ClientMessage,
+  LobbyCompatibility,
+  RoomSeatSetup,
+  RoomSettings,
+  RoomView,
+} from '@open-northland/net-protocol';
 import { TEST_COMPATIBILITY } from './compatibility.js';
 import { type Peer, stage, TOKEN_A, TOKEN_B } from './message-stage.js';
 import { FakeRankedHost, RANKED_SETTINGS, SARACEN, VIKING } from './ranked-host.js';
@@ -106,8 +112,13 @@ export function pairedRoom(plan: RankedPlan = {}, s = rankedStage()) {
   return { ...opened, b };
 }
 
+/** What a player ready for the room as `peer` last saw it sends. */
+export function readyWord(peer: Peer): Extract<ClientMessage, { kind: 'setReady' }> {
+  return { kind: 'setReady', ready: true, rulesRevision: rankedView(peer).rulesRevision };
+}
+
 export function readyBoth(...peers: readonly Peer[]): void {
-  for (const peer of peers) peer.send({ kind: 'setReady', ready: true });
+  for (const peer of peers) peer.send(readyWord(peer));
 }
 
 /** Both players ready: a room without a map is in its vetoes, a picked map in its setup. */

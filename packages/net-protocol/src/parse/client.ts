@@ -179,7 +179,13 @@ export function parseClientMessage(value: unknown): ClientMessage {
         mapRevision: asCount(raw.mapRevision, 'setCompatibility.mapRevision'),
       };
     case 'setReady':
-      return { kind, ready: asBoolean(raw.ready, 'setReady.ready') };
+      return {
+        kind,
+        ready: asBoolean(raw.ready, 'setReady.ready'),
+        ...(raw.rulesRevision === undefined
+          ? {}
+          : { rulesRevision: asCount(raw.rulesRevision, 'setReady.rulesRevision') }),
+      };
     case 'saveOrders':
       return {
         kind,

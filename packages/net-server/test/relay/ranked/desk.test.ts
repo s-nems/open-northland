@@ -9,6 +9,7 @@ import {
   rankedRoom,
   rankedStage,
   rankedView,
+  readyBoth,
   refusal,
 } from '../../support/ranked-room.js';
 
@@ -52,10 +53,10 @@ describe('opening a ranked room', () => {
     expect(c.last('welcome')?.ranked).toBeUndefined();
     c.send(creation(host.ticket('Celina')));
     expect(refusal(c)).toEqual({ code: 'rankedUnreachable' });
-    a.send({ kind: 'setReady', ready: true });
+    readyBoth(a);
     expect(refusal(a)).toEqual({ code: 'rankedUnreachable' });
     host.answering = true;
-    a.send({ kind: 'setReady', ready: true });
+    readyBoth(a);
     expect(rankedView(a).players[0]?.ready).toBe(true);
   });
 

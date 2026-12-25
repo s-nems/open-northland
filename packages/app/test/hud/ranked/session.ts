@@ -30,6 +30,7 @@ export function rankedSession(
     room: {
       phase: 'playing',
       choice: { kind: 'map', mapId: 'wyspa' },
+      rulesRevision: 0,
       mapId: 'wyspa',
       mapPool: ['wyspa'],
       speeds: [3],

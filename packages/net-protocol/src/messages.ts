@@ -382,7 +382,9 @@ export type ClientMessage =
   | { readonly kind: 'moveMember'; readonly nick: string; readonly player: number | null }
   /** The creator's, in the lobby: remove the member and keep it out of the room for the room's life. */
   | { readonly kind: 'banMember'; readonly nick: string }
-  | { readonly kind: 'setReady'; readonly ready: boolean }
+  /** `rulesRevision` is the `RankedRoomView.rulesRevision` a ranked player is ready for; without it a ranked
+   *  room takes nobody for ready. */
+  | { readonly kind: 'setReady'; readonly ready: boolean; readonly rulesRevision?: number }
   /** `mapRevision` is the `RoomView.mapRevision` the report was made for. */
   | {
       readonly kind: 'setCompatibility';
