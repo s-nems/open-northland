@@ -119,7 +119,7 @@ export const itNetworkRelay = {
     opponentRequired: 'prima aspetta un avversario',
     tooManyVetoes: 'puoi scartare al massimo {most} mappe',
     vetoSent: 'le mappe che hai scartato sono già definitive',
-    mapLeftPool: "la mappa scelta non è più tra quelle classificate, quindi ne sarà estratta un'altra",
+    mapLeftPool: 'la mappa scelta non è più tra quelle classificate, quindi decide di nuovo il veto',
     setupTimedOut: '{nick} non ha preparato la mappa in tempo',
     setupRefused:
       'il gioco di {nick} ha preparato la mappa in un modo non permesso nelle partite classificate',

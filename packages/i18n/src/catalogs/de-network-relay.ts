@@ -125,7 +125,7 @@ export const deNetworkRelay = {
     tooManyVetoes: 'du darfst höchstens {most} Karten streichen',
     vetoSent: 'deine gestrichenen Karten stehen bereits fest',
     mapLeftPool:
-      'die gewählte Karte ist nicht mehr im Kartenpool der Rangliste, daher wird die Karte ausgelost',
+      'die gewählte Karte ist nicht mehr im Kartenpool der Rangliste, daher entscheidet wieder das Veto',
     setupTimedOut: '{nick} hat die Karte nicht rechtzeitig vorbereitet',
     setupRefused: 'das Spiel von {nick} hat die Karte anders vorbereitet, als es die Rangliste erlaubt',
     setupDiffers: 'die beiden Spiele haben die Karte unterschiedlich vorbereitet',
