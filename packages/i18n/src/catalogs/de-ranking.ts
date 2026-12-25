@@ -123,6 +123,7 @@ export const deRanking = {
       'Die beiden haben innerhalb einer Woche oft gegeneinander gespielt, daher zählte die Partie nur {percent} der Punkte.',
     winner: 'Sieger',
     clock: 'Spielzeit',
+    speed: 'Tempo',
     server: 'Server',
   },
   replay: {

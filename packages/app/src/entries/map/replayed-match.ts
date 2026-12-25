@@ -13,8 +13,8 @@ async function askServer(id: string): Promise<ApiResult<RankedMatchAnswer>> {
   return new RankedApi(pageApi().client).match(id);
 }
 
-/** The ranked match `id`, in the words of its page in the ranking. */
-export function replayedMatch(id: string, ask: typeof askServer = askServer): ReplayedMatch {
+/** The ranked match `id`, in the words of its page in the ranking. `speed` is its recording's own. */
+export function replayedMatch(id: string, speed: number, ask: typeof askServer = askServer): ReplayedMatch {
   const told: ReplayedMatch['ending'] = async () => {
     const [{ endingInFull }, answer] = await Promise.all([
       import('../main-menu/ranked/matches/words.js'),
@@ -34,6 +34,7 @@ export function replayedMatch(id: string, ask: typeof askServer = askServer): Re
   };
   return {
     id,
+    speed,
     ending: () =>
       Promise.race([
         told().catch(() => null),

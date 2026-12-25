@@ -121,6 +121,7 @@ export const enRanking = {
     weight: 'These two have met often within a week, so the match counted for {percent} of the points.',
     winner: 'Winner',
     clock: 'Game time',
+    speed: 'Speed',
     server: 'Server',
   },
   replay: {

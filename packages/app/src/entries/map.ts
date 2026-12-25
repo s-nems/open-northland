@@ -197,7 +197,9 @@ export async function renderMap(canvas: HTMLCanvasElement, params: URLSearchPara
     sessionStartedAt: startedAt,
     replayPlayback: replayDocument !== null,
     ...(replayDocument !== null ? { replayUntilTick: replayDocument.untilTick } : {}),
-    ...(replay === null || replay.match === null ? {} : { replayedMatch: replayedMatch(replay.match) }),
+    ...(replay === null || replay.match === null
+      ? {}
+      : { replayedMatch: replayedMatch(replay.match, replay.document.descriptor.speed) }),
     ...(room !== null ? { replayChat: room.chat, playerNickOf: room.nickOf, seatedNickOf: room.nickOf } : {}),
     introAtStart: replayDocument === null && stagedSave === null && introParam(params),
   }).catch((err: unknown) => {

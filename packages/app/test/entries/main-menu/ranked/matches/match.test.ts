@@ -78,6 +78,7 @@ describe('a match page', () => {
   it('names the winner first with the points before and after', async () => {
     const view = open({ ...MATCH, weight: 0.5 });
     await vi.waitFor(() => expect(view.text('.ranking-side .ranking-player')).toEqual(['Ogar', 'Astrid']));
+    expect(view.text('.ranking-facts dd')).toContain('×2');
     expect(view.text('.ranking-side__points')).toEqual(['1626+14', '1584−16']);
     expect(view.text('.ranking-match__told > .ranking-aside-line')[0]).toContain('50%');
   });
@@ -85,7 +86,7 @@ describe('a match page', () => {
   it('tells the minutes the players sat there from the time in the game, as the result window writes it', async () => {
     const UNDER_AN_HOUR = 588;
     const view = open({ ...MATCH, tick: UNDER_AN_HOUR * TICKS_PER_SECOND });
-    await vi.waitFor(() => expect(view.text('.ranking-facts dt')).toHaveLength(4));
+    await vi.waitFor(() => expect(view.text('.ranking-facts dt')).toHaveLength(5));
     const facts = new Map(
       view.text('.ranking-facts dt').map((label, i) => [label, view.text('.ranking-facts dd')[i]]),
     );

@@ -121,6 +121,7 @@ export const plRanking = {
     weight: 'Ci gracze często grali ze sobą w ciągu tygodnia, więc ten mecz dał tylko {percent} punktów.',
     winner: 'Zwycięzca',
     clock: 'Czas gry',
+    speed: 'Prędkość',
     server: 'Serwer',
   },
   replay: {

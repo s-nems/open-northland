@@ -121,6 +121,7 @@ export const ruRanking = {
     weight: 'Эти игроки часто встречались в течение недели, поэтому матч дал {percent} очков.',
     winner: 'Победитель',
     clock: 'Время игры',
+    speed: 'Скорость',
     server: 'Сервер',
   },
   replay: {

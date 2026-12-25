@@ -6,7 +6,10 @@ import { MATCH } from '../main-menu/ranked/server.js';
 afterEach(() => void vi.useRealTimers());
 
 const ended = (change: Partial<RankedMatch> = {}) =>
-  replayedMatch(MATCH.id, async () => ({ ok: true, value: { match: { ...MATCH, ...change } } })).ending();
+  replayedMatch(MATCH.id, MATCH.speed, async () => ({
+    ok: true,
+    value: { match: { ...MATCH, ...change } },
+  })).ending();
 
 it('tells who won the match and how, seat by seat', async () => {
   const ending = await ended();
@@ -28,10 +31,13 @@ it('names no winner while the server checks the match, nor of one without a resu
 
 it('leaves the end untold when the server has not heard of it, fails or takes too long', async () => {
   expect(await ended({ state: 'running', winner: null, ending: null })).toBeNull();
-  const failing = replayedMatch(MATCH.id, async () => ({ ok: false, error: { error: 'unreachable' } }));
+  const failing = replayedMatch(MATCH.id, MATCH.speed, async () => ({
+    ok: false,
+    error: { error: 'unreachable' },
+  }));
   expect(await failing.ending()).toBeNull();
   vi.useFakeTimers();
-  const silent = replayedMatch(MATCH.id, () => new Promise(() => undefined)).ending();
+  const silent = replayedMatch(MATCH.id, MATCH.speed, () => new Promise(() => undefined)).ending();
   await vi.advanceTimersByTimeAsync(ANSWER_WAIT_MS);
   expect(await silent).toBeNull();
 });

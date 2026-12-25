@@ -59,6 +59,7 @@ export const chtRankedGame = {
     lose: '離開並認輸',
     leave: '離開',
   },
+  playedAt: '本場比賽以 ×{speed} 速度進行。',
   chatPublic: '觀看本場錄影的所有人都會看到此聊天。',
   result: {
     noResult: '無結果',

@@ -121,6 +121,7 @@ export const chtRanking = {
     weight: '這兩名玩家一週內多次交手，因此本場只計 {percent} 的積分。',
     winner: '勝者',
     clock: '遊戲時間',
+    speed: '速度',
     server: '伺服器',
   },
   replay: {

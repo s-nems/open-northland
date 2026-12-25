@@ -62,6 +62,7 @@ export const deRankedGame = {
     lose: 'Verlassen und verlieren',
     leave: 'Verlassen',
   },
+  playedAt: 'Diese Partie lief mit Tempo ×{speed}.',
   chatPublic: 'Jeder, der das Replay dieser Partie ansieht, sieht diesen Chat.',
   result: {
     noResult: 'Kein Ergebnis',

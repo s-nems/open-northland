@@ -121,6 +121,7 @@ export const chsRanking = {
     weight: '这两名玩家一周内多次交手，因此本场只计 {percent} 的积分。',
     winner: '胜者',
     clock: '游戏时间',
+    speed: '速度',
     server: '服务器',
   },
   replay: {

@@ -58,7 +58,7 @@ export interface HudSystemBarDeps {
   readonly devSpeeds?: boolean;
   /** The watch's progress cell: the playback's tick against the recording's last, shown where the
    *  session clock stands - the watch's time is the playback's. */
-  readonly replay?: { readonly untilTick: number };
+  readonly replay?: { readonly untilTick: number; readonly title?: string | undefined };
   readonly onMenu: () => void;
   /** The caller's own node standing first in the bar's row (the frame rate, the debug tools). Hidden
    *  while empty. */
@@ -121,6 +121,7 @@ export function createHudSystemBar(plane: HTMLElement, deps: HudSystemBarDeps): 
     summaryButton.addEventListener('click', matchSummary);
   }
   const progress = deps.replay === undefined ? null : createReplayProgress(deps.replay.untilTick);
+  if (progress !== null && deps.replay?.title !== undefined) setTitle(progress.root, deps.replay.title);
 
   // The peace's own framed cell: a glyph and the time left, its name and meaning in the label and tip.
   const peace = document.createElement('span');

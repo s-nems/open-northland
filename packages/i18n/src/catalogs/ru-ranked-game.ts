@@ -59,6 +59,7 @@ export const ruRankedGame = {
     lose: 'Выйти и проиграть',
     leave: 'Выйти',
   },
+  playedAt: 'Этот матч сыгран на скорости ×{speed}.',
   chatPublic: 'Этот чат увидит каждый, кто посмотрит повтор матча.',
   result: {
     noResult: 'Без результата',

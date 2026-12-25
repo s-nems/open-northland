@@ -59,6 +59,7 @@ export const chsRankedGame = {
     lose: '离开并认输',
     leave: '离开',
   },
+  playedAt: '本场比赛以 ×{speed} 速度进行。',
   chatPublic: '观看本场录像的所有人都会看到此聊天。',
   result: {
     noResult: '无结果',

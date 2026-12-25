@@ -122,6 +122,7 @@ export const itRanking = {
       'I due si sono affrontati spesso in una settimana, quindi la partita è valsa il {percent} dei punti.',
     winner: 'Vincitore',
     clock: 'Tempo di gioco',
+    speed: 'Velocità',
     server: 'Server',
   },
   replay: {

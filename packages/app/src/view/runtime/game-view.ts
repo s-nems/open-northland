@@ -168,7 +168,7 @@ import { createHostAnswers } from './host-answers.js';
 import { createHoverModels } from './hover-models.js';
 import { createKnowledgeSource } from './knowledge-source.js';
 import { createMatchProgress } from './match/progress.js';
-import type { ReplayedEnding, ReplayedMatch } from './match/replayed.js';
+import { type ReplayedEnding, type ReplayedMatch, replayedSpeedTitle } from './match/replayed.js';
 import { createMissionTexts } from './mission-texts.js';
 import { mountNetScreens, type NetScreens } from './net-screens.js';
 import { noticeContentOf } from './notice-content.js';
@@ -1036,7 +1036,9 @@ export async function startGameView(deps: GameViewDeps): Promise<GameViewHandle>
       onSpeed: (spec, cause) => {
         if (!sharedClock || !watching()) applyGameSpeed(driver, spec, cause);
       },
-      ...(deps.replayUntilTick !== undefined ? { replay: { untilTick: deps.replayUntilTick } } : {}),
+      ...(deps.replayUntilTick !== undefined
+        ? { replay: { untilTick: deps.replayUntilTick, title: replayedSpeedTitle(deps.replayedMatch) } }
+        : {}),
       devSpeeds,
       clockRules:
         rankedMatch === null
