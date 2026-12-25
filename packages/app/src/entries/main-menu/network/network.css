@@ -29,6 +29,10 @@
   flex-direction: column;
   gap: calc(var(--u) * 20);
 }
+/* The entry's place once the player is in: without a height it would still take a gap. */
+.network-menu__browser > :empty {
+  display: none;
+}
 .network-menu__connection,
 .network-menu__create,
 .network-menu__room-list,
