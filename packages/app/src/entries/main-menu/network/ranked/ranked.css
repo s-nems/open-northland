@@ -585,6 +585,10 @@
   line-height: 1.25;
   text-align: end;
 }
+/* The words are about a draw that is over. They keep their place, so nothing moves at the start. */
+.network-nations.is-drawn .network-room__muted {
+  visibility: hidden;
+}
 .network-nations__list {
   display: flex;
   gap: calc(var(--u) * 8);

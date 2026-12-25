@@ -143,7 +143,8 @@ export function roomBar(at: RoomMoment): RoomBar {
   }
   return {
     title: copy.room.preparing,
-    detail: copy.room.revealNext,
+    // The start has revealed them.
+    detail: ranked.phase === 'playing' ? '' : copy.room.revealNext,
     warns: false,
     offers: at.drawing ? [offer('skip', copy.draw.skip)] : [],
   };

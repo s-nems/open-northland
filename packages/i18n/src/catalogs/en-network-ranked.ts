@@ -21,7 +21,7 @@ export const enNetworkRanked = {
   nations: {
     title: 'Your nation',
     one: 'Choose several and one of them is picked at random.',
-    several: 'One of these is picked at random.',
+    several: 'One of the marked nations is picked at random.',
     secret: 'Your opponent sees it only when the match starts.',
   },
   create: {

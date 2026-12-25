@@ -13,6 +13,16 @@ export function rememberNations(nations: readonly number[]): void {
   patchStoredSettings({ rankedNations: nations });
 }
 
+export interface NationCardView {
+  readonly pool: readonly number[];
+  readonly chosen: readonly number[];
+  /** The room is past the choice. */
+  readonly settled: boolean;
+  /** The one drawn from `chosen`, once the start revealed it. */
+  readonly drawn: number | null;
+  readonly connected: boolean;
+}
+
 /** The nations a ranked match may draw the player's from, one button each. One always stays chosen. */
 export function nationCard(change: (nations: readonly number[]) => void) {
   const copy = messages().networkRanked.nations;
@@ -49,14 +59,16 @@ export function nationCard(change: (nations: readonly number[]) => void) {
   }
   return {
     root,
-    update(pool: readonly number[], nations: readonly number[], disabled: boolean): void {
+    update({ pool, chosen: now, settled, drawn, connected }: NationCardView): void {
       lay(pool);
-      chosen = nations;
+      chosen = now;
       for (const [nation, button] of buttons) {
-        button.setAttribute('aria-pressed', String(nations.includes(nation)));
-        button.disabled = disabled;
+        const on = drawn === null ? now.includes(nation) : nation === drawn;
+        button.setAttribute('aria-pressed', String(on));
+        button.disabled = settled || !connected;
       }
-      hint.textContent = nations.length > 1 ? copy.several : copy.one;
+      hint.textContent = now.length > 1 ? copy.several : settled ? '' : copy.one;
+      root.classList.toggle('is-drawn', drawn !== null);
     },
   };
 }

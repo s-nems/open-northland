@@ -22,7 +22,7 @@ export function actionBar(act: Readonly<Record<BarAction, () => void>>) {
       const said =
         notice === null || notice.text === ''
           ? bar
-          : { title: notice.text, detail: bar.title, warns: notice.warns };
+          : { title: notice.text, detail: notice.warns ? bar.title : bar.detail, warns: notice.warns };
       // Set only when they change, for a screen reader would say them again.
       if (title.textContent !== said.title) title.textContent = said.title;
       if (detail.textContent !== said.detail) detail.textContent = said.detail;

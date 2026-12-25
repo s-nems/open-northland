@@ -199,10 +199,12 @@ export function mountRankedRoom(deps: RankedRoomDeps): RankedRoomScreen {
     const result = over ? rankedResult(session, client.nick) : null;
     // The session keeps what the match before revealed until this one starts.
     const revealed = over || (ranked.phase === 'playing' && session.decided === null) ? session.reveal : null;
+    const nationOf = (player: RankedPlayerView): number | null =>
+      revealed?.players.find(({ nick }) => nick === player.nick)?.nation ?? null;
     const sideOf = (player: RankedPlayerView): DuelSide => ({
       player,
       place: news.placeOf(player.account),
-      nation: revealed?.players.find(({ nick }) => nick === player.nick)?.nation ?? null,
+      nation: nationOf(player),
       result: result?.rows.find(({ nick }) => nick === player.nick) ?? null,
     });
     duel.update({
@@ -223,7 +225,13 @@ export function mountRankedRoom(deps: RankedRoomDeps): RankedRoomScreen {
       host: host ? null : (ranked.players.find(({ nick }) => nick === room.creator)?.name ?? room.creator),
       connected,
     });
-    nations.update(ranked.nationPool, self.nations ?? [], !connected || !open);
+    nations.update({
+      pool: ranked.nationPool,
+      chosen: self.nations ?? [],
+      settled: !open,
+      drawn: nationOf(self),
+      connected,
+    });
     speed.update({
       speeds: ranked.speeds,
       speed: room.settings.speed,

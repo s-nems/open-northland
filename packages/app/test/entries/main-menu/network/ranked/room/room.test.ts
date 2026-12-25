@@ -470,6 +470,8 @@ describe('the start', () => {
     expect(duel()).not.toContain(tribeName(3));
     show({ phase: 'playing', mapId: 'island' }, undefined, { reveal });
     for (const nation of [2, 3]) expect(duel()).toContain(tribeName(nation));
+    const own = visible(element, '.network-nations__nation[aria-pressed="true"]');
+    expect(own.map((each) => each.lastElementChild?.textContent)).toEqual([tribeName(2)]);
     screen.notice(messages().network.starting);
     expect(bar(element)).toBe(messages().network.starting);
   });
