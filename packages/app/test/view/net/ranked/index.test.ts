@@ -179,6 +179,27 @@ describe('a ranked match in the running game', () => {
     expect(ranked.linkLostWait().running).toBe(opponentLeft);
   });
 
+  it('leaves an absence before the start to the card of the start', () => {
+    const absence = { endsAt: 60_000, claimable: true, autoClaimAt: null };
+    const { at, frame } = match(rankedSession({ absence, countdownOwed: 'start' }));
+    const banner = () => document.querySelector<HTMLElement>('.on-ranked-banner');
+    frame();
+    expect(banner()?.hidden).toBe(true);
+    at.session = rankedSession({ absence });
+    frame();
+    expect(banner()?.hidden).toBe(false);
+  });
+
+  it('has a replay to offer once its world ran', () => {
+    const decided = { matchId: 'm1', winner: 'Ania', reason: 'left' } as const;
+    const { at, ranked } = match(rankedSession({ decided }));
+    const names = () => ranked.result.open().actions.map(({ textContent }) => textContent);
+    const { watch } = messages().ranking.replay;
+    expect(names()).toContain(watch);
+    at.worldRan = false;
+    expect(names()).not.toContain(watch);
+  });
+
   it('offers no win to a player who gave up while the opponent is away', () => {
     const absence = { endsAt: 60_000, claimable: false, autoClaimAt: null };
     const players = [rankedPlayer('Ania', { gaveUp: true }), rankedPlayer('Bjorn')];

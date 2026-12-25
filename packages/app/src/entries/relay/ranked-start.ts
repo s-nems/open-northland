@@ -2,19 +2,21 @@ import { playerSwatchHex } from '@open-northland/content/catalog/roster';
 import { formatMessage, formatNumber, messages, tribeName } from '@open-northland/i18n';
 import type { RelayClientView } from '@open-northland/net-client';
 import type { ServerMessage } from '@open-northland/net-protocol';
+import { type BannerContent, holdBanner, type RankedBannerActions } from '../../hud/dom/ranked/banner.js';
 import {
   mountStartCard,
   type StartCard,
   type StartCardContent,
   type StartCardPlayer,
 } from '../../hud/dom/ranked/start-card.js';
-import { countdownOwed, secondsUntil } from '../../hud/ranked/model.js';
+import { countdownOwed, rankedHold, secondsUntil } from '../../hud/ranked/model.js';
 import type { StartRoster, StartRosterRow } from '../../view/net/start-roster.js';
+import { waitsForWorldOf } from './net-panel-feed.js';
 
-/** How often the countdown's figure is read again. */
+/** How often the times on the card are read again. */
 const REDRAW_MS = 100;
 
-type RankedClient = Pick<RelayClientView, 'room' | 'ranked' | 'waitingFor'>;
+type RankedClient = Pick<RelayClientView, 'room' | 'ranked' | 'waitingFor' | 'claimWin' | 'keepWaiting'>;
 
 /** The opening of a ranked match: its card stands over the loading screen in the roster's place, then over
  *  the world until the countdown runs out. */
@@ -66,7 +68,21 @@ export function createRankedStart(
       };
     });
   };
-  const content = (seconds: number | null): StartCardContent => ({
+  const nothing = (): void => undefined;
+  const actions: RankedBannerActions = {
+    takeWin: () => client.claimWin(),
+    keepWaiting: () => client.keepWaiting(),
+    // No start is paused, and none has a result to show.
+    resume: nothing,
+    showResult: nothing,
+  };
+  const holdOf = (): BannerContent | null => {
+    const hold = rankedHold(client.ranked, null, now(), {
+      loads: (nick) => waitsForWorldOf(client.waitingFor, nick),
+    });
+    return hold === null ? null : holdBanner(hold, actions);
+  };
+  const content = (seconds: number | null, hold: BannerContent | null = null): StartCardContent => ({
     kicker:
       client.ranked.room?.choice.kind === 'random'
         ? messages().rankedGame.start.drawnMap
@@ -75,6 +91,7 @@ export function createRankedStart(
     players: players(),
     goal,
     seconds,
+    hold,
   });
   const stopTicking = (): void => {
     if (timer !== null) clearInterval(timer);
@@ -87,10 +104,12 @@ export function createRankedStart(
       timer ??= setInterval(draw, REDRAW_MS);
       return;
     }
-    stopTicking();
     // A player who drops out of the countdown stops it, and the card waits with the other.
     const waits = rows !== null || countdownOwed(client.ranked, now()) === 'start';
-    card.show(waits ? content(null) : null);
+    const hold = waits ? holdOf() : null;
+    if (hold === null) stopTicking();
+    else timer ??= setInterval(draw, REDRAW_MS);
+    card.show(waits ? content(null, hold) : null);
   };
 
   return {

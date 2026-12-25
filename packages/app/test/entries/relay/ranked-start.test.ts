@@ -12,10 +12,18 @@ afterEach(() => void vi.useRealTimers());
 const HEARD: ServerMessage = { kind: 'countdown', ms: 5000, cause: 'start' };
 
 function opening() {
-  const client: { room: null; ranked: RankedSession; waitingFor: readonly WaitedMember[] } = {
+  const client: {
+    room: null;
+    ranked: RankedSession;
+    waitingFor: readonly WaitedMember[];
+    claimWin: () => void;
+    keepWaiting: () => void;
+  } = {
     room: null,
     ranked: rankedSession(),
     waitingFor: [],
+    claimWin: vi.fn(),
+    keepWaiting: vi.fn(),
   };
   const time = { at: 0 };
   let shown: StartCardContent | null = null;
@@ -65,4 +73,31 @@ it('waits with the player when the other one breaks the countdown, and counts on
   client.waitingFor = [];
   start.observe(HEARD);
   expect(card()?.seconds).toBe(5);
+});
+
+it('offers the win over an opponent who stays away from the loading', () => {
+  const { client, start, pass, card } = opening();
+  start.roster.update([
+    { nick: 'Bjorn', color: 'red', self: false, observer: false, state: 'loading', progress: 40 },
+  ]);
+  const absence = { endsAt: 60_000, claimable: false, autoClaimAt: null };
+  client.waitingFor = [{ nick: 'Bjorn', reason: 'gone', voteAfterMs: 0 }];
+  client.ranked = rankedSession({ absence });
+  start.observe({ kind: 'absence', nick: 'Bjorn', allowanceMs: 60_000, claimable: false, autoClaimMs: null });
+  expect(card()?.hold).toMatchObject({ title: expect.stringContaining('Bjorn'), actions: [] });
+  expect(card()?.hold?.detail).toContain('1:00');
+  pass(1000);
+  expect(card()?.hold?.detail).toContain('0:59');
+  client.ranked = rankedSession({ absence: { ...absence, claimable: true, autoClaimAt: 300_000 } });
+  pass(1000);
+  const [take, wait] = card()?.hold?.actions ?? [];
+  take?.run();
+  wait?.run();
+  expect([client.claimWin, client.keepWaiting].map((run) => vi.mocked(run).mock.calls.length)).toEqual([
+    1, 1,
+  ]);
+  // Back, and the loading goes on.
+  client.ranked = rankedSession();
+  start.observe({ kind: 'waiting', for: [] });
+  expect(card()?.hold).toBeNull();
 });

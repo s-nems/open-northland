@@ -1,5 +1,6 @@
 import { messages } from '@open-northland/i18n';
 import { element } from '@open-northland/ui/parts/dom';
+import type { BannerContent } from './banner.js';
 import './ranked.css';
 
 export interface StartCardPlayer {
@@ -22,10 +23,13 @@ export interface StartCardContent {
   readonly goal: string | null;
   /** Seconds until the game runs; null before both players are ready. */
   readonly seconds: number | null;
+  /** The player the start waits for and what can be done about it; null while it is on its way. */
+  readonly hold: BannerContent | null;
 }
 
 /** What a ranked match opens with, over the loading screen and then over the standing world: the map, the
- *  two players and how the map is won. It takes no pointer, so the player looks around under it. */
+ *  two players and how the map is won. Its buttons alone take the pointer, so the player looks around under
+ *  it. */
 export interface StartCard {
   /** Null takes the card down until the next content. */
   show(content: StartCardContent | null): void;
@@ -45,12 +49,35 @@ export function mountStartCard(): StartCard {
   // The number ticks every second, so a screen reader hears the sentence beside it alone.
   const count = element('p', 'on-ranked-start__count');
   count.setAttribute('aria-hidden', 'true');
-  foot.append(label, count);
+  const detail = element('p', 'on-ranked-start__detail');
+  const actions = element('div', 'on-ranked-start__actions');
+  foot.append(label, count, detail, actions);
   for (const spoken of [goal, label]) spoken.setAttribute('role', 'status');
   root.append(kicker, map, players, goal, foot);
   document.body.append(root);
   let shown = '';
+  /** The hold whose buttons stand: they stay while its times move, so a click is not lost to a new one. */
+  let held: string | null = null;
 
+  const holdUp = (hold: BannerContent | null): void => {
+    detail.textContent = hold?.detail ?? '';
+    detail.hidden = hold === null || hold.detail === null;
+    const key = hold?.key ?? null;
+    if (key === held) return;
+    held = key;
+    actions.replaceChildren(
+      ...(hold?.actions ?? []).map(({ label: name, primary, run }) => {
+        const node = element('button', primary ? 'is-primary' : '');
+        node.type = 'button';
+        node.textContent = name;
+        node.addEventListener('click', run);
+        return node;
+      }),
+    );
+    actions.hidden = actions.childElementCount === 0;
+  };
+  holdUp(null);
+  actions.hidden = true;
   const side = (player: StartCardPlayer): HTMLElement => {
     const box = element('div', 'on-ranked-start__player');
     const nick = element('strong', 'on-ranked-start__nick');
@@ -93,10 +120,11 @@ export function mountStartCard(): StartCard {
       const text = content.goal ?? '';
       if (goal.textContent !== text) goal.textContent = text;
       goal.hidden = content.goal === null;
-      const line = content.seconds === null ? copy.waiting : copy.startsIn;
+      const line = content.hold?.title ?? (content.seconds === null ? copy.waiting : copy.startsIn);
       if (label.textContent !== line) label.textContent = line;
       count.hidden = content.seconds === null;
       count.textContent = String(content.seconds ?? '');
+      holdUp(content.hold);
     },
     dispose: () => root.remove(),
   };

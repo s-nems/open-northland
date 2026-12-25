@@ -6,7 +6,7 @@ import type { NetworkConnection } from '../../net/connection.js';
 import type { RankedMatchSource } from '../../view/net/ranked/index.js';
 import type { RankingWindow } from '../main-menu/ranked/index.js';
 import { replaySearch } from '../main-menu/saves/replay-play.js';
-import { clockStandsFor } from './net-panel-feed.js';
+import { clockStandsFor, waitsForWorldOf } from './net-panel-feed.js';
 import { rankedCheck } from './ranked-check.js';
 
 /** What a decided match's result does and shows, with a world behind it or not. */
@@ -70,10 +70,7 @@ export function rankedMatchSource(
     clock: () => client.clockState,
     clockHeld: () => clockStandsFor(client.waitingFor),
     slowNick: () => client.waitingFor.find(({ reason }) => reason === 'slow')?.nick ?? null,
-    loads: (nick) =>
-      client.waitingFor.some(
-        (waited) => waited.nick === nick && (waited.reason === 'loading' || waited.reason === 'resync'),
-      ),
+    loads: (nick) => waitsForWorldOf(client.waitingFor, nick),
     behindTicks: () => client.bufferedTicks,
     speed: client.room?.settings.speed ?? 1,
     resume: () => client.setPaused(false),

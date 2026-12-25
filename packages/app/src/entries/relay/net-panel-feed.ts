@@ -142,6 +142,12 @@ function relayPlayerRows(facts: RelayRoomFacts): readonly NetPlayerRow[] {
 export const clockStandsFor = (waiting: readonly WaitedMember[]): boolean =>
   waiting.some(({ crawls }) => crawls !== true);
 
+/** Whether the relay's clock waits until the world of `nick` is loaded and in the present. */
+export const waitsForWorldOf = (waiting: readonly WaitedMember[], nick: string): boolean =>
+  waiting.some(
+    (waited) => waited.nick === nick && (waited.reason === 'loading' || waited.reason === 'resync'),
+  );
+
 /** The clock as the panel shows it; `held` as {@link clockStandsFor} has it. */
 function relayClock(clock: ClockState | null, held: boolean, history: readonly SpeedSample[]): NetClockModel {
   return {

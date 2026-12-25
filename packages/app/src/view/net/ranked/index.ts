@@ -262,7 +262,8 @@ export function mountRankedMatch(deps: RankedMatchDeps): RankedMatch {
         return;
       }
       tellReturn();
-      const held = hold();
+      // The start has its own card, which says what holds it up.
+      const held = countdownOwed(heard, at) === 'start' ? null : hold();
       banner.show(held === null ? null : holdBanner(held, actions));
       deps.setPauseNote(pauseNote());
     },
