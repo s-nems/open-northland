@@ -61,7 +61,6 @@ export const chsNetworkRanked = {
     },
     speed: '速度',
     rules: '{minutes} 分钟和平期 · 每人 {pauses} 次暂停 · 离开即判负',
-    chatPublic: '此聊天会出现在公开录像中。',
     readyAlone: '对手加入且双方都准备好后，比赛开始。',
     readyHint: '想开始时，请点击准备。',
     gamesDiffer: '双方的游戏不一致，暂时无法开始。',

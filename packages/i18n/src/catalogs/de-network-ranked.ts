@@ -62,7 +62,6 @@ export const deNetworkRanked = {
     },
     speed: 'Tempo',
     rules: '{minutes} Minuten Frieden · je {pauses} Pausen · Verlassen zählt als Niederlage',
-    chatPublic: 'Dieser Chat ist im öffentlichen Replay zu sehen.',
     readyAlone: 'Das Spiel beginnt, wenn ein Gegner da ist und ihr beide bereit seid.',
     readyHint: 'Melde dich bereit, wenn du anfangen möchtest.',
     gamesDiffer: 'Ihr könnt nicht anfangen, solange sich eure Spiele unterscheiden.',

@@ -62,7 +62,6 @@ export const enNetworkRanked = {
     },
     speed: 'Speed',
     rules: '{minutes} minutes of peace · {pauses} pauses each · leaving loses the match',
-    chatPublic: 'This chat will be in the public replay.',
     readyAlone: 'The game starts when an opponent has joined and you are both ready.',
     readyHint: 'Get ready when you want to start.',
     gamesDiffer: 'You cannot start while your games differ.',

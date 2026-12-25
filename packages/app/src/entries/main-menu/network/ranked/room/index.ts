@@ -112,8 +112,6 @@ export function mountRankedRoom(deps: RankedRoomDeps): RankedRoomScreen {
   main.append(players, choices, board.root, reveal.root, match.root);
 
   const chat = roomChat({ client, copy: ordinary, room: () => current });
-  const publicChat = node('p', 'network-room__muted', copy.room.chatPublic);
-  chat.root.querySelector('h3')?.after(publicChat);
   const body = node('div', 'network-room__body');
   body.append(main, chat.root);
 

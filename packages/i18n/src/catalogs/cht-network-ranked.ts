@@ -61,7 +61,6 @@ export const chtNetworkRanked = {
     },
     speed: '速度',
     rules: '{minutes} 分鐘和平期 · 每人 {pauses} 次暫停 · 離開即判負',
-    chatPublic: '此聊天會出現在公開錄影中。',
     readyAlone: '對手加入且雙方都準備好後，比賽開始。',
     readyHint: '想開始時，請點擊準備。',
     gamesDiffer: '雙方的遊戲不一致，暫時無法開始。',

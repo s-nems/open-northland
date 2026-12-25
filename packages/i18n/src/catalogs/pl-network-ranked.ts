@@ -61,7 +61,6 @@ export const plNetworkRanked = {
     },
     speed: 'Prędkość',
     rules: '{minutes} minut pokoju · {pauses} pauzy na gracza · wyjście to porażka',
-    chatPublic: 'Ten czat będzie w publicznej powtórce.',
     readyAlone: 'Gra ruszy, gdy dołączy przeciwnik i obaj zgłosicie gotowość.',
     readyHint: 'Zgłoś gotowość, gdy chcesz zaczynać.',
     gamesDiffer: 'Nie zaczniecie, dopóki wasze gry się różnią.',

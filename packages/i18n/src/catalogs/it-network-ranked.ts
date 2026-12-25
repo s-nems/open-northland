@@ -64,7 +64,6 @@ export const itNetworkRanked = {
     },
     speed: 'Velocità',
     rules: '{minutes} minuti di pace · {pauses} pause a testa · chi esce perde',
-    chatPublic: 'Questa chat sarà nel replay pubblico.',
     readyAlone: "La partita inizia quando arriva l'avversario e siete entrambi pronti.",
     readyHint: 'Segnala che sei pronto quando vuoi iniziare.',
     gamesDiffer: 'Non potete iniziare finché i vostri giochi sono diversi.',
