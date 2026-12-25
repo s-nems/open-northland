@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   MAX_HALL_ACCOUNTS,
+  MAX_OFFICIAL_MEMBERS,
   MAX_OFFICIAL_ROOMS,
   MAX_PRESENCE_ENTRIES,
   MAX_SYNC_CHAT_LINES,
@@ -193,6 +194,10 @@ describe('the official link', () => {
       [parseSyncAnswer, { ...syncAnswer, unheard: ['A P'] }],
       [parseSyncAnswer, { ...syncAnswer, players: { revision: 'b1:5', online: [online], recent: [] } }],
       [parseSyncRequest, { ...syncRequest, rooms: Array(MAX_OFFICIAL_ROOMS + 1).fill(room) }],
+      [
+        parseSyncRequest,
+        { ...syncRequest, rooms: [{ ...room, members: Array(MAX_OFFICIAL_MEMBERS + 1).fill('Ann') }] },
+      ],
       [parseSyncRequest, { ...syncRequest, chat: Array(MAX_SYNC_CHAT_LINES + 1).fill(line) }],
       [parseSyncRequest, { ...syncRequest, chat: [{ ...line, text: 'two\nlines' }] }],
       [parseSyncRequest, { ...syncRequest, live: ['../m1'] }],

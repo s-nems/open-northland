@@ -107,7 +107,12 @@ export class RankedService {
       matches: ranked.matches,
       log,
     });
-    this.exchange = new RelayExchange(relays, steadyNow, (account) => ranked.players.name(account));
+    this.exchange = new RelayExchange(
+      relays,
+      steadyNow,
+      () => ranked.now(),
+      (account) => ranked.players.name(account),
+    );
     this.live = new LiveMatches(ranked.matches, steadyNow);
     this.notices =
       options.notices === null

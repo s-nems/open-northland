@@ -77,10 +77,10 @@ describe('what a sync brings', () => {
 
   it('shows each relay the players of the others once, and again only when they changed', async () => {
     const { eu, na } = server;
-    const ann = { nick: 'Ann', flag: 'PL', account: 'ann', room: 'r1' };
+    const ann = { nick: 'Ann', flag: 'PL', account: server.join('Ann'), room: 'r1' };
     const gone = [
       { nick: 'Cid', at: 5 },
-      { nick: 'Bea', at: 9, account: 'bea' },
+      { nick: 'Bea', at: 9, account: server.join('Bea') },
     ];
     await eu.sync({ players: { revision: 'one', online: [ann], recent: gone } });
     const here = { revision: 'here', online: [], recent: [{ nick: 'Cid', at: 7 }] };

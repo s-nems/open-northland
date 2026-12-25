@@ -73,13 +73,16 @@ export class Presence {
   }
 }
 
-/** Each person once: in a room if they are in one anywhere, else where they come first. */
+/** Each person once, in a room before the hall, else where they come first. */
 export function oncePerPerson<Player extends Present>(players: readonly Player[]): readonly Player[] {
   const persons = new Map<string, Player>();
   for (const player of players) {
     const person = personOf(player);
     const known = persons.get(person);
-    if (known === undefined || (known.room === null && player.room !== null)) persons.set(person, player);
+    const isInRoom = known?.room === null && player.room !== null;
+    // Where somebody is who is on this relay is not for another one to say.
+    const maySay = player.relay === undefined || known?.relay !== undefined;
+    if (known === undefined || (isInRoom && maySay)) persons.set(person, player);
   }
   return [...persons.values()];
 }

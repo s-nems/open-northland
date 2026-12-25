@@ -146,15 +146,17 @@ describe('the lobby two relays share', () => {
     expect(JSON.stringify([ann.last('presence'), bea.last('presence')])).not.toMatch(/account/);
   });
 
-  it('knows a person on both for one, in the room they are in', async () => {
-    const [ann, bea] = [await come('Ann', 'eu'), await come('Bea', 'eu')];
+  it('knows a person on both for one, where each relay itself knows them to be', async () => {
+    const bea = await come('Bea', 'eu');
+    await come('Ann', 'eu');
     const twin = await come('Ann', 'na');
     const cid = await come('Cid', 'na');
     await until(() => expect(where(cid, 'Bea')).toEqual([['eu', null]]));
     expect([where(bea, 'Ann'), where(cid, 'Ann')]).toEqual([[[undefined, null]], [[undefined, null]]]);
     const room = openRoom(twin);
-    await until(() => expect(where(bea, 'Ann')).toEqual([['na', room]]));
-    expect(where(ann, 'Ann')).toEqual([['na', room]]);
+    await until(() => expect(where(cid, 'Ann')).toEqual([[undefined, room]]));
+    await until(() => expect(remoteRooms(bea)).toEqual([room]));
+    expect(where(bea, 'Ann')).toEqual([[undefined, null]]);
     leave(twin, 'na');
     await until(() => expect(where(cid, 'Ann')).toEqual([['eu', null]]));
   });

@@ -1148,8 +1148,8 @@ change; the client counts `playedMs` on from when the list arrived. A member of 
 the short name of the other official `relay` they are on, the id of the room they are in or null, and that room's
 `roomName` when the list leaves it out.
 
-- An account is one entry under its name, however many connections and relays it is on: in a room if it is in one
-  anywhere, else on this relay before another. Anybody else is an entry under the last `welcome` nick; the same nick on
+- An account is one entry under its name, however many connections and relays it is on: as this relay itself knows it,
+  else as the others say, and with each in a room if it is in one. Anybody else is an entry under the last `welcome` nick; the same nick on
   two relays may be two people.
 - Whoever leaves an official relay stays in the list, in no room, for `COMING_BACK_MS`: a move to another relay or a lost
   link takes about that long to be heard of.
@@ -1226,12 +1226,14 @@ exchange. So it is in the other halls after about a second.
   names what they are. `playersHeard` is, in both directions, the revision of the other end's players that the sender has,
   null for none; while that is what they are, `players` is null. So a relay brings its players again to a server that
   has started anew, or took an older sync after a newer one. The relays tell a person by the `account`, which no client
-  hears of.
+  hears of. The server gives each account the name it has today and leaves out those it does not know or that are deleted.
 - `chat` are the lines said in the relay's own hall that no answered sync brought yet. A line has an `id` of its relay's
   choice, which it keeps for good, and the `account` whose name it was said under, if the speaker proved one. The
   server skips lines it has, so an unanswered sync is simply sent again. A line whose speaker proves the account
   only later comes again with it, and goes to the other relays once more.
 - The times of `chat` and `recent` are moved to the server's clock on the way out, and to the relay's own on the way in.
+  The server takes none for later than now.
+- Of more rooms or online players than an answer takes, each relay has its share.
 - `accounts` are the accounts [named in the relay's hall](#names-in-the-hall), every 15 seconds and with the first sync to a
   new `run`, else none. `names` answers `{ account, name }` for each the
   server knows, `name` null for a deleted one. The lines in an answer have the names of today already.

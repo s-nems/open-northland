@@ -5,6 +5,7 @@ import {
   MAX_REMOTE_ROOMS,
   RANKED_PLAYERS,
 } from '../limits.js';
+import type { RoomSummary } from '../messages.js';
 import {
   parseNations,
   parseRankedId,
@@ -23,6 +24,7 @@ import { asArray, asBoolean, asCount, asInteger, asOneOf, asRecord, asString, ke
 import {
   MAX_HALL_ACCOUNTS,
   MAX_LIVE_MATCHES,
+  MAX_OFFICIAL_MEMBERS,
   MAX_OFFICIAL_RELAYS,
   MAX_OFFICIAL_ROOMS,
   MAX_SEASON_NAME_LENGTH,
@@ -66,7 +68,7 @@ export function parseOfficialKey(value: unknown, at: string): string {
 export function parseSyncRequest(value: unknown): OfficialSyncRequest {
   const raw = asRecord(value, 'sync');
   return {
-    rooms: list(raw.rooms, 'sync.rooms', MAX_OFFICIAL_ROOMS, parseRoomSummary),
+    rooms: list(raw.rooms, 'sync.rooms', MAX_OFFICIAL_ROOMS, parseOwnRoom),
     players: raw.players === null ? null : parsePlayers(raw.players, 'sync.players', parsePlayer),
     playersHeard: raw.playersHeard === null ? null : parseCursor(raw.playersHeard, 'sync.playersHeard'),
     chat: list(raw.chat, 'sync.chat', MAX_SYNC_CHAT_LINES, parseOfficialChatLine),
@@ -169,6 +171,13 @@ function parseName(value: unknown, at: string): OfficialName {
     account: parseRankedId(raw.account, `${at}.account`),
     name: raw.name === null ? null : parseNick(raw.name, `${at}.name`),
   };
+}
+
+function parseOwnRoom(value: unknown, at: string): RoomSummary {
+  const room = parseRoomSummary(value, at);
+  if (room.members.length > MAX_OFFICIAL_MEMBERS)
+    throw new Error(`${at}.members: more than ${MAX_OFFICIAL_MEMBERS} entries`);
+  return room;
 }
 
 function parsePlayers<Player extends OfficialPlayer>(

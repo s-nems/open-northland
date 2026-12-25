@@ -24,14 +24,13 @@ describe('the players of all relays in one list', () => {
     return { online, recent };
   };
 
-  it('has an account once, on this relay before another, but in a room before the hall', () => {
+  it('has an account once: as this relay knows it, else in a room before the hall', () => {
     const others = [on('na', ann), on('ap', { ...ann, room: 'r1' })];
-    expect(shown({ online: [ann] }, { online: [on('na', ann)] }).online).toEqual([
-      { nick: 'Ann', room: null },
+    expect(shown({ online: [ann] }, { online: others }).online).toEqual([{ nick: 'Ann', room: null }]);
+    expect(shown({ online: [ann, { ...ann, room: 'r2' }] }, { online: others }).online).toEqual([
+      { nick: 'Ann', room: 'r2' },
     ]);
-    expect(shown({ online: [ann] }, { online: others }).online).toEqual([
-      { nick: 'Ann', relay: 'ap', room: 'r1' },
-    ]);
+    expect(shown({}, { online: others }).online).toEqual([{ nick: 'Ann', relay: 'ap', room: 'r1' }]);
   });
 
   it('takes a mere nick on two relays for two people', () => {

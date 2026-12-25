@@ -7,8 +7,10 @@ import {
   MAX_PRESENCE_ENTRIES,
   MAX_REMOTE_ROOMS,
   type OfficialChatLine,
+  type OfficialPlayer,
   type OfficialSyncAnswer,
   type OfficialSyncRequest,
+  type OfficialVisit,
   type RemotePlayers,
   type RoomSummary,
   roomLater,
@@ -63,6 +65,8 @@ export class RelayExchange {
     private readonly relays: readonly OfficialRelay[],
     /** A clock that never goes back, in milliseconds. */
     private readonly now: () => number,
+    /** Epoch milliseconds, the clock of the times in a sync. */
+    private readonly wallClock: () => number,
     /** What an account is called today: null for a deleted one, undefined for an id nobody ever had. */
     private readonly nameOf: (account: AccountId) => string | null | undefined,
   ) {
@@ -79,17 +83,20 @@ export class RelayExchange {
     const keyOf = (relay: string, line: OfficialChatLine): string => `${relay} ${line.id}`;
     const lines = new Map(this.lines.map((kept) => [keyOf(kept.relay, kept.line), kept]));
     const before = this.nextNumber;
+    const latest = this.wallClock();
     for (const line of chat) {
       const known = lines.get(keyOf(id, line))?.line;
       // A line whose speaker is known by now goes to the other relays once more.
       if (known !== undefined && (known.account !== undefined || line.account === undefined)) continue;
       if (this.limiter.take([{ budget: HALL_LINES, key: id }]) !== null) continue;
-      lines.set(keyOf(id, line), { number: this.nextNumber++, relay: id, line });
+      const heard = { ...line, at: Math.min(line.at, latest) };
+      lines.set(keyOf(id, line), { number: this.nextNumber++, relay: id, line: heard });
     }
     if (this.nextNumber > before) {
       this.lines = [...lines.values()].sort((a, b) => a.line.at - b.line.at).slice(-MAX_HALL_CHAT_LINES);
     }
-    this.heard.set(id, { rooms, players: players ?? this.heard.get(id)?.players ?? null, at: this.now() });
+    const told = players === null ? (this.heard.get(id)?.players ?? null) : this.known(players, latest);
+    this.heard.set(id, { rooms, players: told, at: this.now() });
   }
 
   /** The lobbies of every other relay that still speaks. `playersHeard` is the revision of the players the
@@ -110,11 +117,13 @@ export class RelayExchange {
         speaking.push({ ...relay, ...heard, players: heard.players });
       }
     }
-    const rooms = speaking.flatMap(({ id: relay, url, rooms, at }) =>
-      rooms.map((room) => ({ relay, url, room: roomLater(room, now - at) })),
+    const rooms = inTurn(
+      speaking.map(({ id: relay, url, rooms, at }) =>
+        rooms.map((room) => ({ relay, url, room: roomLater(room, now - at) })),
+      ),
     );
-    const online = speaking.flatMap(({ id: relay, players }) =>
-      players.online.map((player) => ({ ...player, relay })),
+    const online = inTurn(
+      speaking.map(({ id: relay, players }) => players.online.map((player) => ({ ...player, relay }))),
     );
     const players = revised({
       online: online.slice(0, MAX_PRESENCE_ENTRIES),
@@ -150,6 +159,21 @@ export class RelayExchange {
     return heard === undefined ? null : this.now() - heard.at;
   }
 
+  /** The players under the names their accounts have today, without those of no account the server knows, and
+   *  none seen after `latest`. */
+  private known({ revision, online, recent }: ToldPlayers, latest: number): ToldPlayers {
+    const named = <Player extends OfficialPlayer | OfficialVisit>(player: Player): readonly Player[] => {
+      if (player.account === undefined) return [player];
+      const name = this.nameOf(player.account) ?? null;
+      return name === null ? [] : [{ ...player, nick: name }];
+    };
+    return {
+      revision,
+      online: online.flatMap(named),
+      recent: recent.flatMap(named).map((visit) => ({ ...visit, at: Math.min(visit.at, latest) })),
+    };
+  }
+
   /** The line under the name its account has today. */
   private today(line: OfficialChatLine): OfficialChatLine {
     const name = line.account === undefined ? undefined : this.nameOf(line.account);
@@ -157,6 +181,12 @@ export class RelayExchange {
     const { id, text, at } = line;
     return name === null ? { id, from: null, text, at } : { ...line, from: name };
   }
+}
+
+/** One of each list in turn, so that no list is left out of what fits of them together. */
+function inTurn<T>(lists: readonly (readonly T[])[]): readonly T[] {
+  const longest = Math.max(0, ...lists.map((list) => list.length));
+  return Array.from({ length: longest }, (_, i) => lists.flatMap((list) => list.slice(i, i + 1))).flat();
 }
 
 /** The players under a revision that says what they are, whichever run of the server gives it. */
