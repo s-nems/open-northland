@@ -1,3 +1,4 @@
+import { patchStoredSettings } from '@open-northland/client-shell/settings/store';
 import * as mapLoader from '@open-northland/content/map/loader';
 import * as mapsIndex from '@open-northland/content/map/maps-index';
 import type { MapSelectItem } from '@open-northland/content/map-source/listing';
@@ -60,6 +61,23 @@ export function room(state: RoomView['state']): RoomView {
   };
 }
 
+/** What a relay lets the player in with. */
+export interface LetIn {
+  readonly relay?: string;
+  /** The room of a started game or of a finished match it puts them back into, past the hall. */
+  readonly kept?: RoomView;
+  readonly rooms?: readonly RoomSummary[];
+  readonly remote?: readonly RemoteRoom[];
+  readonly online?: readonly OnlinePlayer[];
+  readonly chat?: readonly HallChatLine[];
+}
+
+/** Lets what waits for an answer that is there go on, on fake timers too. */
+export async function settle(): Promise<void> {
+  const STEPS = 20;
+  for (let step = 0; step < STEPS; step++) await Promise.resolve();
+}
+
 /** A connection the test speaks for as the relay at `url`. */
 export function fakeConnection(url = 'ws://relay.test/') {
   let listener: ((event: ConnectionEvent) => void) | undefined;
@@ -90,26 +108,48 @@ export function fakeConnection(url = 'ws://relay.test/') {
     client,
     subscribe(next: (event: ConnectionEvent) => void) {
       listener = next;
-      return () => undefined;
+      return () => {
+        if (listener === next) listener = undefined;
+      };
     },
     dispose: vi.fn(),
   };
   const relay = (message: ServerMessage): void => {
     if (message.kind === 'room') client.room = message.room;
-    if (message.kind === 'welcome') client.officialRelay = message.relay ?? null;
+    if (message.kind === 'welcome') {
+      connection.connected = true;
+      client.welcomed = true;
+      client.officialRelay = message.relay ?? null;
+    }
     if (message.kind === 'rooms') {
       client.rooms = message.rooms;
       client.remoteRooms = message.remote ?? [];
     }
     if (message.kind === 'presence') {
       client.online = message.online;
-      client.recent = message.recent;
+      client.recent = message.recent ?? client.recent;
     }
+    if (message.kind === 'hallChatHistory') client.hallChat = message.lines;
     if (message.kind === 'hallChat') client.hallChat = [...client.hallChat, message];
     listener?.({ kind: 'message', message });
   };
-  const link = (report: Omit<Extract<ConnectionEvent, { kind: 'link' }>, 'kind' | 'atMs'>): void =>
+  /** Lets the player in: the hall comes unasked right after the welcome, or the room they have a seat in. The
+   *  screen goes on from there once this has settled. */
+  const letIn = async ({ kept, relay: name, rooms = [], remote, online = [], chat = [] }: LetIn = {}) => {
+    relay({ kind: 'welcome', nick: NICK, ...(name === undefined ? {} : { relay: name }) } as ServerMessage);
+    if (kept !== undefined) relay({ kind: 'room', room: kept });
+    else {
+      relay({ kind: 'rooms', rooms, ...(remote === undefined ? {} : { remote }) });
+      relay({ kind: 'presence', online, recent: [] });
+      relay({ kind: 'hallChatHistory', lines: chat, replaces: true });
+    }
+    await settle();
+  };
+  const link = (report: Omit<Extract<ConnectionEvent, { kind: 'link' }>, 'kind' | 'atMs'>): void => {
+    connection.connected = report.state === 'ok' || report.state === 'quiet';
+    if (report.state === 'reconnecting') client.welcomed = false;
     listener?.({ kind: 'link', ...report, atMs: 0 });
+  };
   const failure = (what: Extract<ConnectionEvent, { kind: 'failure' }>['what'], error: unknown): void =>
     listener?.({ kind: 'failure', what, error });
   return {
@@ -117,6 +157,7 @@ export function fakeConnection(url = 'ws://relay.test/') {
     listened: () => listener !== undefined,
     client,
     relay,
+    letIn,
     link,
     failure,
     dispose: connection.dispose,
@@ -130,11 +171,21 @@ export const offering = (settings: RankedSettings): RankedPlay => ({
   config: { open: true, season: null, settings, relays: RELAYS },
   relays: RELAYS,
 });
+export const EU = 'ws://relay.test';
+export const NA = 'ws://na.test';
 /** Where the test's relays are, as the accounts server lists them. */
 export const RELAYS = [
-  { id: 'eu', url: 'ws://relay.test' },
-  { id: 'na', url: 'ws://na.test' },
+  { id: 'eu', url: EU },
+  { id: 'na', url: NA },
 ];
+
+/** Every region answers with its ping in `table`. */
+export const pings =
+  (table: Readonly<Record<string, number | null>>): NetworkScreenServices['ping'] =>
+  async (url) =>
+    table[url] ?? null;
+export const NEAR_AMERICA = pings({ [EU]: 120, [NA]: 40 });
+export const NEAR_EUROPE = pings({ [EU]: 40, [NA]: 120 });
 export const NO_RANKED: RankedPlay = {
   status: () => 'notHere',
   answered: true,
@@ -212,6 +263,32 @@ export function openScreen(
   return screen;
 }
 
+/** The screen of a player signed in, which connects to `fakes` in their order; America is the nearest. */
+export function lobby(
+  fakes: readonly ReturnType<typeof fakeConnection>[],
+  services: Partial<NetworkScreenServices> = {},
+) {
+  patchStoredSettings({ netCustomRelayUrl: null });
+  const connect = connecting(...fakes);
+  const entryTicket = vi.fn<NetworkScreenServices['entryTicket']>(async () => ({
+    ok: true,
+    account: OGAR.id,
+    nick: NICK,
+    ticket: 'entry.ticket',
+  }));
+  const screen = openScreen(
+    { connect, entryTicket, ping: NEAR_AMERICA, ranked: () => offering(POOL), ...services },
+    null,
+  );
+  return {
+    screen,
+    connect,
+    entryTicket,
+    text: () => screen.element.textContent ?? '',
+    urls: () => connect.mock.calls.map(([url]) => url),
+  };
+}
+
 /** Leaves for the server: by the nick where the entry asks for one, else by the account. */
 export async function enter(screen: ReturnType<typeof networkScreen>): Promise<void> {
   const form = await vi.waitFor(() => {
@@ -233,7 +310,7 @@ export async function connectedScreen(
   const screen = openScreen({ connect: () => fake.connection, startGame, ...services });
   await enter(screen);
   await vi.waitFor(() => expect(fake.listened()).toBe(true));
-  fake.relay({ kind: 'welcome', nick: NICK } as ServerMessage);
+  await fake.letIn();
   return screen;
 }
 

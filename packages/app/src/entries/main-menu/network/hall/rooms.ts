@@ -28,8 +28,9 @@ export function hallGames(deps: HallDeps) {
   /** Whose list is shown. The next relay's client has none until its first `rooms` message. */
   let listed: HallClient | null = null;
   let enabled = false;
-  /** The rows on the screen by relay and room. One whose room is as it was stays in place, so a message
-   *  about another room never takes the button from under the pointer or the keyboard. */
+  /** The rows on the screen by region and room. One whose room is as it was stays in place, so neither a message
+   *  about another room nor a lobby that comes from another relay now takes the button from under the pointer or
+   *  the keyboard. */
   let rows: ReadonlyMap<string, RoomRow> = new Map();
   let roomsAt = performance.now();
   /** The list `roomsAt` dates; the client holds a new array per `rooms` message. */
@@ -178,12 +179,12 @@ export function hallGames(deps: HallDeps) {
       const press = button(copy.join, () => {
         if (!enabled) return;
         if (!room.locked) {
-          join(entry);
+          join(row.entry);
           return;
         }
         if (asking?.roomId !== room.id) {
           closePassword(null);
-          asking = askPassword(entry);
+          asking = askPassword(row.entry);
           asking.join = press;
           press.setAttribute('aria-expanded', 'true');
           element.append(asking.form);
@@ -195,7 +196,6 @@ export function hallGames(deps: HallDeps) {
       element.append(press);
       if (room.locked) press.setAttribute('aria-expanded', String(asking?.roomId === room.id));
       if (asking?.roomId === room.id) {
-        asking.target = entry;
         asking.join = press;
         element.append(asking.form);
       }
@@ -244,7 +244,8 @@ export function hallGames(deps: HallDeps) {
     const held = [...rows].find(([, { join }]) => join !== null && join === document.activeElement);
     const next = new Map<string, RoomRow>();
     const rowOf = (entry: HallRoom): HTMLElement => {
-      const key = `${entry.on?.relay ?? ''} ${entry.room.id}`;
+      const key = `${regionOf(entry)?.id ?? ''} ${entry.room.id}`;
+      if (asking?.roomId === entry.room.id) asking.target = entry;
       const title = deps.worldTitle(entry.room.world);
       const shown = JSON.stringify([
         { ...entry.room, playedMs: entry.room.playedMs === null },
@@ -314,6 +315,7 @@ interface RoomRow {
   readonly element: HTMLElement;
   /** All the row says but its clock and its ping. */
   readonly shown: string;
+  /** As last listed. */
   entry: HallRoom;
   readonly mark: ReturnType<typeof regionMark> | null;
   join: HTMLButtonElement | null;
@@ -326,7 +328,7 @@ interface PasswordAsk {
   readonly input: HTMLInputElement;
   readonly confirm: HTMLButtonElement;
   readonly refusal: HTMLElement;
-  /** The room as last listed: after a move to its own relay it is one of the relay's. */
+  /** The room as last listed: whether it is one of the player's own relay changes with that relay. */
   target: HallRoom;
   /** The room row's Join button, a new one whenever the room changes. */
   join: HTMLButtonElement | null;

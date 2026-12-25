@@ -36,6 +36,7 @@ function hallWith(
   const join = vi.fn<HallDeps['join']>();
   const hall = networkHall({
     client: () => client,
+    linked: () => true,
     self: () => ({ nick, account: own ? null : 'Ania' }),
     official: () => ({ here: own ? null : EU, notHere: own }),
     worldTitle: () => 'Forest',

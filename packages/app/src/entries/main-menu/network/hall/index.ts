@@ -65,7 +65,8 @@ export function networkHall(deps: HallDeps) {
   form.addEventListener('submit', (event) => {
     event.preventDefault();
     const text = input.value.trim();
-    if (!enabled || text === '') return;
+    // A line said while the link is down would be lost, so it waits in the field.
+    if (!enabled || text === '' || !deps.linked()) return;
     deps.client()?.sayInHall(text);
     input.value = '';
   });
@@ -73,6 +74,9 @@ export function networkHall(deps: HallDeps) {
     if (event.isComposing && event.key === 'Enter') event.preventDefault();
   });
   chat.append(chatHead, chatEmpty, log, form);
+
+  /** Whether the reader is at the newest line, where the log follows the chat. */
+  const atEnd = (): boolean => log.scrollHeight - log.scrollTop - log.clientHeight < FOLLOW_SLACK_PX;
 
   const tag = bcp47Tag();
   const chatRow = (line: HallChatLine, now: number, self: OwnNames): HTMLElement => {
@@ -174,7 +178,8 @@ export function networkHall(deps: HallDeps) {
       if (games.repaint()) showPresence();
     },
     showPresence,
-    /** The relay's whole chat, as it replays it to a player arriving outside a room. */
+    /** The relay's whole chat, as it replays it to a player arriving outside a room. Whoever reads an older line
+     *  goes on reading there. */
     showChat(): void {
       const client = deps.client();
       if (client === null) return;
@@ -182,16 +187,17 @@ export function networkHall(deps: HallDeps) {
       const lines = client.hallChat.slice(-CHAT_LOG_LINES);
       chatEmpty.hidden = lines.length > 0;
       const self = deps.self();
+      const kept = atEnd() ? null : log.scrollTop;
       log.replaceChildren(...lines.map((line) => chatRow(line, now, self)));
-      log.scrollTop = log.scrollHeight;
+      log.scrollTop = kept ?? log.scrollHeight;
     },
     observeChat(line: HallChatLine): void {
-      const atEnd = log.scrollHeight - log.scrollTop - log.clientHeight < FOLLOW_SLACK_PX;
+      const follows = atEnd();
       chatEmpty.hidden = true;
       const self = deps.self();
       log.append(chatRow(line, Date.now(), self));
       while (log.childElementCount > CHAT_LOG_LINES) log.firstElementChild?.remove();
-      if (atEnd || isOwnLine(line, self)) log.scrollTop = log.scrollHeight;
+      if (follows || isOwnLine(line, self)) log.scrollTop = log.scrollHeight;
     },
     enable(on: boolean): void {
       enabled = on;

@@ -11,6 +11,8 @@ export type HallClient = Pick<
 export interface HallDeps {
   /** The connected client, null while there is none. */
   readonly client: () => HallClient | null;
+  /** Whether what the player says reaches the relay now. */
+  readonly linked: () => boolean;
   /** What the player goes by on it. */
   readonly self: () => OwnNames;
   readonly official: () => {

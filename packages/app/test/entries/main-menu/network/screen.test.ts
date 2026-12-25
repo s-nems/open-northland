@@ -37,6 +37,7 @@ import {
   RELAYS,
   rankedRoom,
   room,
+  settle,
   signedIn,
 } from './screen-support.js';
 
@@ -439,11 +440,10 @@ it('goes to the relay a ranked room is on with a ticket for it, and joins there 
   await vi.waitFor(() => expect(there.listened()).toBe(true));
   expect(connect.mock.calls.map(([url]) => url)).toEqual(['ws://relay.test/', 'ws://na.test']);
   expect(ticket).toHaveBeenCalledExactlyOnceWith('ws://na.test', undefined);
+  await there.letIn({ relay: 'na', rooms: [remote.room] });
   expect(here.dispose).toHaveBeenCalledOnce();
-  there.relay({ kind: 'welcome', nick: NICK, relay: 'na' } as ServerMessage);
   expect(there.client.joinRoom).toHaveBeenCalledExactlyOnceWith('r9', 'secret', 'a.b');
   // The room is this relay's own now, and its refusal still finds the field.
-  there.relay({ kind: 'rooms', rooms: [remote.room] });
   there.relay({ kind: 'rejected', of: 'joinRoom', reason: { code: 'wrongPassword' } });
   expect(input.isConnected).toBe(true);
   expect(input.closest('form')?.textContent).toContain(messages().networkRelay.reasons.wrongPassword);
@@ -502,15 +502,14 @@ it('leaves the room of a finished match the other relay still kept for the playe
   here.relay({ kind: 'rooms', rooms: [], remote: [remote] });
   button(screen.element, messages().network.join).click();
   await vi.waitFor(() => expect(there.listened()).toBe(true));
-  there.relay({ kind: 'welcome', nick: NICK } as ServerMessage);
   const over = { ...room('running'), id: 'old', ranked: { phase: 'decided' } } as unknown as RoomView;
-  there.relay({ kind: 'room', room: over });
-  there.relay({ kind: 'rejected', of: 'joinRoom', reason: { code: 'alreadyInRoom' } });
+  await there.letIn({ kept: over });
   expect(there.client.leaveRoom).toHaveBeenCalledOnce();
+  expect(there.client.joinRoom).not.toHaveBeenCalled();
+  there.relay({ kind: 'room', room: over });
+  expect(screen.element.querySelector('.network-ranked')).toBeNull();
   there.relay({ kind: 'left' });
-  expect(there.client.joinRoom).toHaveBeenCalledTimes(2);
-  expect(there.client.joinRoom).toHaveBeenLastCalledWith('r9', undefined, expect.anything());
-  expect(screen.element.textContent).not.toContain(messages().networkRelay.reasons.alreadyInRoom);
+  expect(there.client.joinRoom).toHaveBeenCalledExactlyOnceWith('r9', undefined, 'a.b');
   screen.dispose();
 });
 
@@ -578,7 +577,7 @@ describe('the way onto an official relay', () => {
       const { screen, text } = official([fake], { account: () => nobody });
       await enter(screen);
       await vi.waitFor(() => expect(fake.listened()).toBe(true));
-      fake.relay({ kind: 'welcome', nick: NICK } as ServerMessage);
+      await fake.letIn();
       on.accounts = true;
       fake.link({ state: 'closed', reason: 'ticketRequired' });
       await vi.waitFor(() => expect(text()).toContain(network.entry.why));
@@ -639,6 +638,7 @@ describe('the way onto an official relay', () => {
       account: OGAR.id,
     });
     fake.link({ state: 'closed', reason: 'ticketRequired' });
+    await settle();
     expect(text()).toContain(account.errors.unreachable);
     expect(button(screen.element, network.entry.enter).disabled).toBe(false);
     screen.dispose();
@@ -666,8 +666,7 @@ describe('the way onto an official relay', () => {
       });
       await enter(made.screen);
       await vi.waitFor(() => expect(first.listened()).toBe(true));
-      first.relay({ kind: 'welcome', nick: NICK } as ServerMessage);
-      first.relay({ kind: 'room', room: room('running') });
+      await first.letIn({ kept: room('running') });
       expect(made.screen.element.querySelector('.network-room')).not.toBeNull();
       first.link({ state: 'reconnecting' });
       first.link({ state: 'closed', reason: 'ticketExpired' });
@@ -684,7 +683,7 @@ describe('the way onto an official relay', () => {
     it('gives the room up and says so in the hall', async () => {
       const { screen, second, text } = await forgotten([]);
       await vi.waitFor(() => expect(second.listened()).toBe(true));
-      second.relay({ kind: 'welcome', nick: NICK } as ServerMessage);
+      await second.letIn();
       expect(text()).toContain(roomGoneWhileAway);
       expect(button(screen.element, network.create).disabled).toBe(false);
       screen.dispose();
@@ -724,7 +723,7 @@ describe('the way onto an official relay', () => {
         account: OGAR.id,
         ticket: 'entry.ticket',
       });
-      second.relay({ kind: 'welcome', nick: NICK } as ServerMessage);
+      await second.letIn();
       expect(screen.element.querySelector('.network-entry')).toBeNull();
       screen.dispose();
     });
@@ -734,7 +733,7 @@ describe('the way onto an official relay', () => {
       const player = signedIn();
       const { screen, text } = official([fake], { account: () => player });
       await vi.waitFor(() => expect(fake.listened()).toBe(true));
-      fake.relay({ kind: 'welcome', nick: NICK } as ServerMessage);
+      await fake.letIn();
       expect(text()).not.toContain(network.entry.why);
       await player.signedIn();
       await player.signOut();

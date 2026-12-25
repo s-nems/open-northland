@@ -21,7 +21,8 @@ export interface RegionPings {
   subscribe(listener: () => void): () => void;
 }
 
-const REMEASURE_MS = 30_000;
+/** How long after one round of pings the next one is. */
+export const REMEASURE_MS = 30_000;
 
 /** A relay's address in the one spelling by which addresses compare. */
 export const relayKey = (url: string): string => relayAddressKey(url) ?? url;
@@ -101,6 +102,8 @@ export function measuredRegions(ping: RelayPing) {
     /** The lowest answered one but for those at the addresses in `without`. */
     fastest,
     subscribe,
+    /** Asks the relay at `url` now, not with the next round. */
+    again: ask,
     /** Takes the accounts server's list, empty when none is to be had. */
     list(official: readonly RelayRegion[]): void {
       const now = official.length === 0 ? RELAY_REGIONS : official;
