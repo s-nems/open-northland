@@ -35,17 +35,15 @@ export function rankedResultActions(connection: NetworkConnection): RankedResult
     ask: (match) => new RankedApi(pageApi().client).match(match),
     now: () => performance.now(),
   });
-  // The room still stands, so a replay picked in a window would cost the player its chat unasked.
-  const host = { launch: null };
   return {
     nick: client.nick,
     session: () => checked(client.ranked),
     linkClosed: () => connection.linkState?.state === 'closed',
     chat: () => client.chat,
     say: (text) => client.say(text),
-    openRanking: () => open((ranking) => ranking.openRanking(host)),
-    openProfile: (account) => open((ranking) => ranking.openProfile(account, host)),
-    openMatch: (match) => open((ranking) => ranking.openMatch(match, host)),
+    openRanking: () => open((ranking) => ranking.openRanking()),
+    openProfile: (account) => open((ranking) => ranking.openProfile(account)),
+    openMatch: (match) => open((ranking) => ranking.openMatch(match)),
     close() {
       closed = true;
       window?.close();

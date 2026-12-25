@@ -16,8 +16,8 @@ export interface ReportRouteOptions {
   readonly steadyNow: () => number;
 }
 
-/** `POST /v1/ranked/matches/<id>/report`: anybody signed in may report a player of the match, since the
- *  replay with its chat is open to all. */
+/** `POST /v1/ranked/matches/<id>/report`: anybody signed in may report a player of the match, since its names
+ *  and result are open to all. */
 export function reportRoute({ auth, ranked, steadyNow }: ReportRouteOptions): JsonRoute {
   const limits = new ClientLimits(steadyNow);
   const path = /^\/v1\/ranked\/matches\/([^/]+)\/report$/;

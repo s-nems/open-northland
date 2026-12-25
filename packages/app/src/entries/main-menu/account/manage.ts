@@ -331,7 +331,7 @@ export function openAccount(anchor: HTMLElement, player: PlayerAccount): void {
         run: () => player.delete(typed(current)),
         done: erased,
       }).element.prepend(
-        ...[copy.delete.goes, copy.delete.replays, copy.delete.stays].map((text) => node('p', '', text)),
+        ...[copy.delete.goes, copy.delete.recordings, copy.delete.stays].map((text) => node('p', '', text)),
         caption,
       );
     };

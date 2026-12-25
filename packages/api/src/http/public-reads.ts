@@ -15,21 +15,10 @@ export interface PublicRead {
   readonly answer: (params: readonly string[], query: URLSearchParams) => unknown;
 }
 
-/** One read whose answer is no JSON: it writes the whole response itself, and refuses by throwing before
- *  it begins one. */
-export interface PublicStream {
-  readonly path: RegExp;
-  readonly send: (
-    params: readonly string[],
-    request: IncomingMessage,
-    response: ServerResponse,
-  ) => Promise<void>;
-}
-
 export interface PublicReadsOptions {
   /** Every path below it belongs to the reads, so an unknown one gets their 404. */
   readonly prefix: string;
-  readonly reads: readonly (PublicRead | PublicStream)[];
+  readonly reads: readonly PublicRead[];
   /** How long a client may show an answer without asking whether it changed. */
   readonly maxAgeSeconds: number;
   /** What one client may ask for, whatever comes of it. */
@@ -61,10 +50,6 @@ export class PublicReads {
       const { budget, trustForwardedFor } = this.options;
       this.limits.spend(this.limits.perClient(budget, clientAddress(request, trustForwardedFor)));
       const { read, params } = this.find(path);
-      if ('send' in read) {
-        await read.send(params, request, response);
-        return;
-      }
       const query = new URLSearchParams((request.url ?? '').slice(path.length));
       const body = jsonBody(await read.answer(params, query));
       const cache = `public, max-age=${this.options.maxAgeSeconds}`;
@@ -82,7 +67,7 @@ export class PublicReads {
   }
 
   private find(path: string): {
-    readonly read: PublicRead | PublicStream;
+    readonly read: PublicRead;
     readonly params: readonly string[];
   } {
     for (const read of this.options.reads) {

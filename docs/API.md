@@ -28,7 +28,7 @@ ranked matches. The simulation runs only in a process of its own, for the [re-ru
 | `API_REPORT_ORIGINS` | `https://game.opennorthland.org,app://game` | Comma-separated browser origins allowed to post reports; loopback `http` origins are always allowed |
 | `ON_API_DB_DIR` | `.api-db` | Database directory, relative to the working directory; see [accounts](#accounts) |
 | `API_ACCOUNTS` | `off` | `on` lets players make accounts and sign in, which ranked play needs; see [switching accounts on](#switching-accounts-on) |
-| `ON_API_RECORDINGS_DIR` | `.api-recordings` | Directory of the ranked matches' recordings, relative to the working directory; see [recordings](#recordings-and-replays) |
+| `ON_API_RECORDINGS_DIR` | `.api-recordings` | Directory of the ranked matches' recordings, relative to the working directory; see [recordings](#recordings) |
 | `API_RANKED_RELAYS` | unset | The relays that may play ranked matches; see [official relays](#official-relays) |
 | `API_RANKED_MAX_RECORDINGS_BYTES` | unset | Past this many bytes the oldest recordings go; unset keeps every one |
 | `API_RANKED_CONTENT_URL` | unset | Address of the game's web host, like `https://game.example.org`; with it the server runs disputed matches again, see [re-runs](#re-runs) |
@@ -136,7 +136,7 @@ minutes.
 
 | Path | Response |
 | --- | --- |
-| `/healthz` | Build, game version, last sync time, staleness, entry count, conversion counts, whether the report store is `full` and whether the report decoder is failing (`decoderFailing`), and [ranked play in numbers](#recordings-and-replays); 503 until a catalogue is loaded |
+| `/healthz` | Build, game version, last sync time, staleness, entry count, conversion counts, whether the report store is `full` and whether the report decoder is failing (`decoderFailing`), and [ranked play in numbers](#recordings); 503 until a catalogue is loaded |
 | `/v1/catalog` | Compact `CatalogBrowse` list, sorted by id; `X-Game-Version` names `API_GAME_VERSION` when set, and `X-Map-Format` the map format version the conversions are written in |
 | `/v1/maps/<id>` | Full `CatalogEntry`, including map indexes and lobby rosters |
 | `/v1/maps/<id>/thumbnail` | Screenshot or 404 |
@@ -146,7 +146,7 @@ minutes.
 | `/v1/online` | `{ "players": 8 }`: the connections at the relays of `API_RELAYS`, summed over those whose `/healthz` answers within 3 seconds; `null` when none does. Asked on demand, at most every 30 seconds |
 | `POST /v1/reports`, `POST /v1/reports/<id>` | A bug report and its addendum; see [bug reports](#bug-reports) |
 | `/v1/auth/*` | Accounts and sessions; see [accounts](#accounts) |
-| `/v1/ranked/*` | Seasons, the ladder, players, matches and replays; see [ranked play](#ranked-play) |
+| `/v1/ranked/*` | Seasons, the ladder, players and matches; see [ranked play](#ranked-play) |
 | `POST /v1/ranked/tickets`, `POST /v1/ranked/matches/<id>/report` | For players signed in; see [ranked routes](#ranked-routes-of-a-signed-in-player) |
 | `/v1/relay/*` | For [official relays](#official-relays) alone |
 
@@ -328,8 +328,8 @@ Without accounts:
   answers `notOffered`, and nobody is signed in, whatever session they bring. So there are no tickets and no
   reports about players either.
 - No ranked match can start: `config` says `open: false`, and the relays hear `accepting: false` whatever `ranked.json`
-  says, so they answer `rankedClosed`. The ladder, the matches and their replays stay, and so do the catalogue, the bug
-  reports and the news.
+  says, so they answer `rankedClosed`. The ladder and the matches stay, and so do the catalogue, the bug reports and
+  the news.
 - The settings of Google, Discord and mail are checked at start and not used.
 
 Switching accounts off again deletes nothing. A match under way goes on and its result counts, and whoever was signed
@@ -522,9 +522,9 @@ account counts apart from its name, and a mailed code counts toward neither.
 needs and nothing about the client: no network address, no user agent. Deleting an account erases its name,
 former names, password, e-mail address, logins and sessions, overwrites them in the file
 before it answers, and frees the name. The bare id stays for the matches that name it. Its name and what it said in
-ranked matches go in three steps, as the game tells before the deletion: from public replays at once, from the
-[stored recordings](#recordings-and-replays) after 30 days, though not before the match is decided, and from backups
-when the operator drops those, of which the server knows nothing. A relay keeps its own copy of a recording for a day after this
+ranked matches go later, as the game tells before the deletion: from the [stored recordings](#recordings) after 30 days,
+though not before the match is decided, and from backups when the operator drops those, of which the server knows
+nothing. A relay keeps its own copy of a recording for a day after this
 server took it. What the opponent wrote stays, also where it names the player. The relays' shared chat keeps what
 was said under the account's name for its two weeks, but [without the name](NETWORK.md#names-in-the-hall).
 
@@ -651,7 +651,6 @@ gets 1200 reads in 10 minutes. Lists answer 50 rows from `offset`.
 | `players/<account>` | `season`, `viewer` | Standing, rating chart, badges, the place in every season played, the first page of matches and the wins and losses against `viewer` |
 | `matches` | `season`, `player`, `offset` | `{ total, offset, matches }`, the latest first |
 | `matches/<id>` | | `{ match }` |
-| `matches/<id>/replay` | | The match's recording, gzipped; see [replays](#recordings-and-replays) |
 
 Without `season` an answer is about the running one, and `matches` about all. `place` is the place in the
 whole ladder, whatever the filter. The region is the one the player last asked to play from in that season. A
@@ -673,9 +672,9 @@ As the [account routes](#requests-and-sessions): JSON, the game's own origins, a
 - A ticket is refused with `relayUnknown` (404) for an address that is not on the list, `rankedBanned` (403), `rankedClosed` (409), or `matchRunning` (409) with
   `match` and `relay` while the account plays on another relay. An account gets 60 in 10 minutes. The region goes
   to the ladder; without one it stays as it was, at first the relay's.
-- Anybody signed in may report a player of a match, since the replay with its chat is open to all: 10 in an
-  hour and 30 in a day. `report list` shows them to the operator, and so do `match show` and `player show`. Deleting an
-  account erases what it wrote.
+- Anybody signed in may report a player of a match, not only the opponent, since names and results are open to all: 10
+  in an hour and 30 in a day. `report list` shows them to the operator, and so do `match show` and `player show`. Deleting
+  an account erases what it wrote.
 
 ### Official relays
 
@@ -701,31 +700,26 @@ API_RANKED_RELAYS="eu=eu,wss://eu.example.org,<key>;na=na,wss://na.example.org,<
   own user alone. Whoever has it can play as any account: delete the file, or put another Ed25519 key (PKCS #8 PEM) in its
   place, and restart. The relays learn the new key within seconds, and only tickets under way are lost.
 
-### Recordings and replays
+### Recordings
 
-A relay's recording is the evidence of its match. It lies in `ON_API_RECORDINGS_DIR` as `<match>.jsonl.gz` just as it
-came, with every name and chat line, readable by the server's user alone. The database holds its hash and size.
+A relay's recording is the evidence of its match, and the operator's alone: no route gives it out. It lies in
+`ON_API_RECORDINGS_DIR` as `<match>.jsonl.gz` just as it came, with every name and chat line, readable by the server's
+user alone. The database holds its hash and size.
 
+- To watch one, copy the file to a computer with the game and take "Import from file" under "Replays" in the main menu.
+  It plays on the version of the game the match was played on, where the game has the map, with the names and the chat of
+  the match. A match given up while it loaded or counted down has `tick` 0 and no game to watch.
+- A player's own game records every match as well. That replay stays on the player's computer and is the player's.
 - An upload is hashed while it is written to `.tmp/` and moved into place whole. At most 64 MiB, 4 at a time, and
   none while less than 1 GiB of the disk is free: the relay keeps it and tries again.
 - `API_RANKED_MAX_RECORDINGS_BYTES` drops the recordings of the matches that ended first while all together are
   larger. One of a running match or one in review is never dropped. A match without a recording keeps its result.
-- `matches/<id>/replay` shows it to everybody: the players under their names of today, no relay's verdict, no chat after
-  `chat hide`. Nothing a deleted account said or was called is in it; the account is `?1` or `?2` there, by its place in the
-  header.
 - The stored file changes once: 30 days after an account is deleted, its name, its flag and every line it wrote are
-  taken out, and `?1` or `?2` stands for the name there too. The bare account id and the orders stay, and so does
-  what the opponent wrote. The server does this at night, between 1:00 and 5:00 UTC. A match that runs or is in
+  taken out, and `?1` or `?2` stands for the name, by its place in the header. The bare account id and the orders stay,
+  and so does what the opponent wrote. The server does this at night, between 1:00 and 5:00 UTC. A match that runs or is in
   review keeps its evidence whole until the first night after it is decided. Copies you made elsewhere are yours to clean.
   A recording that does not read cannot be changed, so it is deleted instead, and the log says `recording dropped` with the
   reason. After `recording not changed` the disk was to blame, and the server tries again after its next start.
-- A match given up while it loaded or counted down has `tick` 0. Its recording is kept as evidence, but there is
-  no game in it to watch: the match reads `recorded: false` and has no replay.
-- The replay is made while it is sent, so there is no second copy to keep in step or to clean of a deleted name.
-  Only the few lines that name a player are parsed; frames pass as bytes. A recording of 5 MB of text takes about 40 ms
-  of processor time, 10 of them on the main thread, and the largest one half a second (Node 22 on a laptop, a made-up
-  recording). `ETag` covers all that goes in, so a repeated request is a 304.
-- One client gets 60 replays in 10 minutes and 2 at once; the server sends 8 at once, each within 5 minutes.
 
 `/healthz` tells under `ranked`: the relays and how many seconds ago each spoke last, the matches running and in
 review, how many of those only the operator will decide (`forOperator`), and the recordings' number and bytes, the limit
@@ -784,7 +778,7 @@ Before a release that starts a new season, so that no match is left over:
 1. Set `closesAt` in the settings and wait until `/healthz` shows `running` 0 and `review` equal to `forOperator`:
    the server has then decided all it can.
 2. Go through `match list --state review`. `match show` has what the relay saw and why the re-run did not decide; the
-   replay still plays in the old game. Decide each with `match settle` or `match void`.
+   recording still plays in the old game. Decide each with `match settle` or `match void`.
 3. Release the game and the API together, then start the season.
 
 A match left over all the same stays in review with the note that another version played it. No server and no game of the
@@ -835,7 +829,6 @@ npm run api:admin -- player ban Ogar --why "arranged games"
 npm run api:admin -- player delete Ogar --why "asked by mail"
 npm run api:admin -- player delete --from /db/deleted-accounts.txt
 npm run api:admin -- report list --player Ogar
-npm run api:admin -- chat hide <match> --why "insults"
 docker exec <container> node packages/api/dist/admin/main.js accounts count
 ```
 

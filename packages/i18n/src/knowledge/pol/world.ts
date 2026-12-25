@@ -900,16 +900,19 @@ export const WORLD: ArticleGroup = {
         },
         { h: 'Co widzą inni' },
         {
-          p: 'Nazwę konta, punkty, miejsca i mecze rankingowe widzi każdy. Publiczne są też powtórki, razem z czatem z pokoju i z gry. Nikt nie widzi, które mapy skreślasz.',
+          p: 'Nazwę konta, punkty, miejsca i mecze rankingowe widzi każdy. Nikt nie widzi, które mapy skreślasz.',
         },
         {
-          p: 'Jeśli usuniesz konto, twoje mecze zostaną z podpisem "Usunięty gracz", a twoje wypowiedzi znikną z publicznych powtórek.',
+          p: 'Twoich meczów nie obejrzy żaden inny gracz. Serwer trzyma do sprawdzania nagranie każdego z nich, razem z czatem z pokoju i z gry, a otworzyć je może tylko administrator.',
+        },
+        {
+          p: 'Jeśli usuniesz konto, twoje mecze zostaną z podpisem "Usunięty gracz", a twoje wypowiedzi znikną później z nagrań.',
         },
         { h: 'Powtórki i zgłoszenia' },
         {
           list: [
-            'Na stronie meczu jest przycisk "Obejrzyj powtórkę". Powtórka działa tylko w tej wersji gry, w której rozegrano mecz.',
-            'Obok jest "Zgłoś gracza": za oszukiwanie, ustawiony wynik, obelgi albo obraźliwą nazwę. Trzeba się najpierw zalogować.',
+            'Twoja gra sama nagrywa powtórkę meczu. Przycisk "Obejrzyj powtórkę" przy wyniku od razu ją włącza, a później znajdziesz ją w menu głównym, w "Powtórkach". Powtórka działa tylko w tej wersji gry, w której rozegrano mecz.',
+            'Na stronie meczu jest "Zgłoś gracza": za oszukiwanie, ustawiony wynik, obelgi albo obraźliwą nazwę. Trzeba się najpierw zalogować.',
             'Administrator może unieważnić nieuczciwy mecz i cofnąć jego punkty.',
             'Jeśli gry obu graczy się rozejdą, serwer sprawdza wynik na podstawie nagrania, a punkty dochodzą później.',
           ],

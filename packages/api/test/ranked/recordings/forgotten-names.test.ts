@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto';
 import { mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { gunzipSync } from 'node:zlib';
+import { type RecordingWriter, SYNC_DOMAINS, type WireDigest } from '@open-northland/net-protocol';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { DAY_MS, HOUR_MS } from '../../support/ranked-fixture.js';
 import { gzipped, type RankedServer, recordingOf, startRankedServer } from '../../support/ranked-server.js';
@@ -12,6 +13,7 @@ const ORDER = {
     { envelope: { v: 2, origin: 'player' as const, player: 0, command: { kind: 'move' } }, sequence: 0 },
   ],
 };
+const DIGEST = Object.fromEntries(SYNC_DOMAINS.map((domain) => [domain, 1])) as WireDigest;
 const END = { at: 9, tick: 3, hash: '0123abcd', outcome: { reason: 'map' } };
 
 describe('the words of deleted accounts in stored recordings', () => {
@@ -22,26 +24,37 @@ describe('the words of deleted accounts in stored recordings', () => {
     const bytes = await readFile(join(server.dir, 'recordings', `${id}.jsonl.gz`));
     return { bytes, text: gunzipSync(bytes).toString() };
   };
-  const written = (id: string): string =>
+  const recorded = (id: string, play: (writer: RecordingWriter) => void): string =>
     recordingOf(
       id,
       [
         { seat: 0, nick: 'Ann', flag: 'PL', account: ann },
         { seat: 1, nick: 'Bea', flag: 'DE', account: bea },
       ],
-      (writer) => {
-        writer.chat({ from: 'Ann', flag: 'PL', text: 'words of hers', at: 1, tick: null });
-        writer.chat({ from: 'Bea', flag: 'DE', text: 'and of his', at: 2, tick: null });
-        writer.frame(ORDER);
-        writer.wait({ for: [{ nick: 'Ann', reason: 'gone' }], at: 3, tick: 3 });
-        writer.pause({ paused: true, by: 'Ann', at: 4, tick: 3 });
-        writer.finish(END);
-      },
+      play,
     );
-  const play = async (id: string, review: boolean) => {
+  const written = (id: string): string =>
+    recorded(id, (writer) => {
+      writer.chat({ from: 'Ann', flag: 'PL', text: 'words of hers', at: 1, tick: null });
+      writer.chat({ from: 'Bea', flag: 'DE', text: 'and of his', at: 2, tick: null });
+      writer.frame(ORDER);
+      writer.wait({ for: [{ nick: 'Ann', reason: 'gone' }], at: 3, tick: 3 });
+      writer.pause({ paused: true, by: 'Ann', at: 4, tick: 3 });
+      const seen = { of: 2, at: 5, tick: 3 };
+      const [reference, other] = [
+        { seat: 0, digest: DIGEST },
+        { seat: 1, digest: DIGEST },
+      ] as const;
+      writer.evidence({ kind: 'divergence', reference, other, ...seen });
+      writer.evidence({ kind: 'copy', from: 0, to: 1, state: 'sent', ...seen });
+      writer.evidence({ kind: 'report', seat: 1, hash: '0123abcd', winner: 1, by: 'map', ...seen });
+      writer.evidence({ kind: 'fault', seat: 1, what: 'reportRefuted', ...seen });
+      writer.finish(END);
+    });
+  const play = async (id: string, review: boolean, recording: Buffer = gzipped(written(id))) => {
     await server.eu.start(id, ann, bea);
     await server.eu.result(id, { winner: ann, review });
-    await server.eu.recording(id, gzipped(written(id)));
+    await server.eu.recording(id, recording);
   };
   /** The next look of the server that falls into the night `days` from now. */
   const nightIn = async (days: number) => {
@@ -80,6 +93,37 @@ describe('the words of deleted accounts in stored recordings', () => {
       sha256: createHash('sha256').update(bytes).digest('hex'),
       bytes: bytes.length,
     });
+  });
+
+  it('go wherever they stand among the pieces of a long recording', async () => {
+    const frames = 20_000;
+    const every = 97;
+    const text = recorded('m', (writer) => {
+      for (let tick = 1; tick <= frames; tick += 1) {
+        writer.frame({ ...ORDER, tick });
+        if (tick % every !== 0) continue;
+        writer.chat({ from: 'Ann', text: `łąka ${tick}`, at: tick, tick });
+        writer.chat({ from: 'Bea', text: `śnieg ${tick}`, at: tick, tick });
+      }
+      writer.finish({ ...END, tick: frames });
+    });
+    await play('m', false, gzipped(text));
+    server.accounts.erase(ann);
+    await nightIn(30);
+    const [, ...lines] = (await stored('m')).text.split('\n');
+    const [, ...before] = text.split('\n');
+    expect(lines).toEqual(before.filter((line) => !line.includes('łąka')));
+  });
+
+  it('go from a recording cut short with its relay, which keeps all else up to where it ends', async () => {
+    const text = written('m');
+    const cut = gzipped(text.slice(0, text.indexOf('and of his') + 2));
+    // Without the last bytes of the gzip, as a relay that died leaves it.
+    await play('m', false, cut.subarray(0, cut.length - 8));
+    server.accounts.erase(ann);
+    await nightIn(30);
+    const lines = (await stored('m')).text.trimEnd().split('\n');
+    expect(lines.map((line) => JSON.parse(line).kind)).toEqual(['header']);
   });
 
   it('go later for the opponent who deletes the account later', async () => {
@@ -124,6 +168,12 @@ describe('the words of deleted accounts in stored recordings', () => {
   it.each<[string, (text: string) => Uint8Array]>([
     ['no gzip', (text) => Buffer.from(text)],
     ['a damaged line', (text) => gzipped(text.replace('"kind":"chat","from"', '"kind":"chat" "from"'))],
+    ['no header', (text) => gzipped(text.slice(text.indexOf('\n') + 1))],
+    ['the header of another match', (text) => gzipped(text.replace('"match":"m"', '"match":"n"'))],
+    [
+      'a line that may name a player in a way nobody here knows',
+      (text) => gzipped(`${text}{"kind":"whisper","from":"Bea","text":"psst"}\n`),
+    ],
   ])('go with the whole recording when it does not read: %s', async (_, damaged) => {
     await play('m', false);
     const file = join(server.dir, 'recordings', 'm.jsonl.gz');

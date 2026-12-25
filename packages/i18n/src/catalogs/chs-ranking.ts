@@ -126,13 +126,6 @@ export const chsRanking = {
   },
   replay: {
     watch: '观看录像',
-    downloading: '正在下载录像…',
-    missing: '服务器上没有这场比赛的录像。',
-    unplayed: '比赛在游戏开始前就已结束，因此没有录像。',
-    later: '比赛结束后可在这里观看录像。',
-    leaveFirst: '请先离开房间再观看录像。',
-    otherVersion: '这场比赛使用的是 {version} 版本，而你的版本是 {own}。录像只能在录制时的版本中播放。',
-    failed: '录像下载失败，请重试。',
   },
   report: {
     open: '举报玩家',

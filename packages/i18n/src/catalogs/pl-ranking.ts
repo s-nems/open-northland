@@ -126,14 +126,6 @@ export const plRanking = {
   },
   replay: {
     watch: 'Obejrzyj powtórkę',
-    downloading: 'Pobieranie powtórki…',
-    missing: 'Serwer nie ma nagrania tego meczu.',
-    unplayed: 'Mecz skończył się, zanim zaczęła się gra, więc nie ma powtórki.',
-    later: 'Powtórka pojawi się tu po meczu.',
-    leaveFirst: 'Żeby obejrzeć powtórkę, wyjdź najpierw z pokoju.',
-    otherVersion:
-      'Ten mecz rozegrano w wersji {version}, a ty masz {own}. Powtórka działa tylko w wersji, w której ją nagrano.',
-    failed: 'Nie udało się pobrać powtórki. Spróbuj ponownie.',
   },
   report: {
     open: 'Zgłoś gracza',

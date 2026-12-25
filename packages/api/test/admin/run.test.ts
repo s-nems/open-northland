@@ -101,17 +101,12 @@ describe('operator commands', () => {
     expect(JSON.stringify(changesMade(world.database, 10, ann))).not.toMatch(/Rude|Polite/);
   });
 
-  it('bans and unbans, hides and shows a chat, each once', async () => {
-    world.play('m', ann, bea, 1);
+  it('bans and unbans, each once', async () => {
     await run('player', 'ban', ann, '--why', 'insults');
     expect(world.ranked.players.isBanned(ann)).toBe(true);
     await expect(run('player', 'ban', 'Ann', '--why', 'again')).rejects.toThrow(/already/);
     await run('player', 'unban', 'Ann', '--why', 'apology');
     expect(world.ranked.players.isBanned(ann)).toBe(false);
-    await run('chat', 'hide', 'm', '--why', 'insults');
-    expect(world.ranked.matches.byId('m')?.chatHidden).toBe(true);
-    await run('chat', 'show', 'm', '--why', 'apology');
-    expect(world.ranked.matches.byId('m')?.chatHidden).toBe(false);
   });
 
   it('deletes an account as its owner can, once, and nothing of it stays in the file', async () => {
@@ -190,17 +185,17 @@ describe('operator commands', () => {
     world.play('m', ann, bea, 1);
     world.now += DAY_MS;
     world.start('open', ann, bea);
-    await run('chat', 'hide', 'm', '--why', 'insults');
+    await run('match', 'settle', 'm', '--winner', 'Ann', '--why', 'was honest');
     expect(await run('match', 'list', '--player', 'Ann', '--state', 'settled')).toMatch(
       /^m .*Ann \* 1500 > 1607, Bea 1500 > 1393$/,
     );
     expect(await run('match', 'list', '--relay', 'na')).toBe('');
     expect(await run('match', 'list', '--relay', 'eu')).toMatch(/^open +running +\S+ \S+ +eu .*\nm +settled/);
-    expect(await run('match', 'show', 'm')).toMatch(/hidden.*place - > 1.*insults/s);
+    expect(await run('match', 'show', 'm')).toMatch(/place - > 1.*was honest/s);
     expect(await run('player', 'show', 'bea')).toMatch(/place 2, 1393 points, 0 won, 1 lost.*open +running/s);
     expect(await run('season', 'list')).toMatch(/running .*1 pending +First/);
     expect(await run('accounts', 'count')).toMatch(/accounts +2\n/);
-    expect(await run('log')).toMatch(/owner +chat hide +m +insults/);
+    expect(await run('log')).toMatch(/owner +match settle +m .*was honest/);
   });
 });
 

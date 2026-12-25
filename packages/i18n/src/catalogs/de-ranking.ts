@@ -128,14 +128,6 @@ export const deRanking = {
   },
   replay: {
     watch: 'Replay ansehen',
-    downloading: 'Replay wird geladen…',
-    missing: 'Der Server hat keine Aufzeichnung dieser Partie.',
-    unplayed: 'Die Partie endete, bevor das Spiel begann, daher gibt es kein Replay.',
-    later: 'Das Replay erscheint hier nach der Partie.',
-    leaveFirst: 'Verlasse zuerst den Raum, um das Replay anzusehen.',
-    otherVersion:
-      'Diese Partie wurde mit Version {version} gespielt, du hast {own}. Ein Replay läuft nur in der Version, in der gespielt wurde.',
-    failed: 'Das Replay wurde nicht geladen. Versuche es erneut.',
   },
   report: {
     open: 'Spieler melden',

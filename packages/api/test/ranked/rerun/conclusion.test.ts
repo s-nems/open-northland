@@ -30,7 +30,6 @@ const ended = (winner: string | null, ending: RankedEnding | null): Match => ({
   tick: TICK,
   weight: null,
   recording: null,
-  chatHidden: false,
   players: [player('ann', 0), player('bea', 5)],
 });
 const run = (change: Partial<PlayedAgain> = {}): PlayedAgain => ({

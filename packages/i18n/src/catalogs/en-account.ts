@@ -28,7 +28,8 @@ export const enAccount = {
   createNow: 'Create account',
   haveAccount: 'I have an account',
   forgotten: 'Forgot your password?',
-  public: 'Everybody can see your name, your points, and your ranked games with their replays and chat.',
+  public:
+    'Everybody can see your name, your points and your ranked games. The server also keeps recordings of those games with their chat, to check that the play was fair. Only the operator can open them.',
   terms: {
     title: 'What you agree to',
     play: 'Play fair, and keep your name and the chat decent.',
@@ -115,8 +116,8 @@ export const enAccount = {
     open: 'Delete account',
     title: 'Delete your account?',
     goes: 'Your name, password, e-mail address and connected services will be gone for good.',
-    replays:
-      'Public replays lose your name and chat at once. The recordings we keep for checking games lose them 30 days later, those of a disputed game not before it is decided. Our backups follow after that.',
+    recordings:
+      "The recordings of ranked games we keep for checking lose your name and chat 30 days later, those of a disputed game not before it is decided. Our backups follow after that. A replay that your opponent's own game recorded stays with them.",
     stays: "Your ranked games will stay in your opponents' history, signed “Deleted player”.",
     typeName: 'To confirm, type your name: {name}',
     notYourName: 'That is not your name.',

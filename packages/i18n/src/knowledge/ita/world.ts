@@ -950,16 +950,19 @@ export const WORLD: ArticleGroup = {
         },
         { h: 'Che cosa vedono gli altri' },
         {
-          p: 'Tutti possono vedere il nome del tuo account, i tuoi punti, i tuoi posti e le tue partite classificate. Anche i replay sono pubblici, con la chat della stanza e della partita. Nessuno vede quali mappe scarti.',
+          p: 'Tutti possono vedere il nome del tuo account, i tuoi punti, i tuoi posti e le tue partite classificate. Nessuno vede quali mappe scarti.',
         },
         {
-          p: "Se elimini l'account, le tue partite restano sotto il nome «Giocatore eliminato», e ciò che hai scritto sparisce dai replay pubblici.",
+          p: 'Nessun altro giocatore può guardare le tue partite. Il server conserva di ognuna una registrazione per i controlli, con la chat della stanza e della partita, e può aprirla solo il gestore.',
+        },
+        {
+          p: "Se elimini l'account, le tue partite restano sotto il nome «Giocatore eliminato», e ciò che hai scritto viene poi tolto dalle registrazioni.",
         },
         { h: 'Replay e segnalazioni' },
         {
           list: [
-            'Nella pagina di una partita trovi «Guarda il replay». Un replay funziona solo nella versione del gioco in cui la partita è stata giocata.',
-            "Accanto c'è «Segnala giocatore», per imbrogli, un risultato concordato, insulti o un nome offensivo. Prima devi accedere.",
+            'Anche il tuo gioco registra la partita. «Guarda il replay» accanto al risultato la riproduce, e più tardi la trovi nel menu principale, in «Replay». Un replay funziona solo nella versione del gioco in cui la partita è stata giocata.',
+            "Nella pagina di una partita c'è «Segnala giocatore», per imbrogli, un risultato concordato, insulti o un nome offensivo. Prima devi accedere.",
             'Il gestore può annullare una partita scorretta e ritirarne i punti.',
             'Se le partite dei due giocatori non coincidono più, il server verifica il risultato con la registrazione, e i punti arrivano dopo.',
           ],

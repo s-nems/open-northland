@@ -126,13 +126,6 @@ export const chtRanking = {
   },
   replay: {
     watch: '觀看錄影',
-    downloading: '正在下載錄影…',
-    missing: '伺服器上沒有這場比賽的錄影。',
-    unplayed: '比賽在遊戲開始前就已結束，因此沒有錄影。',
-    later: '比賽結束後可在這裡觀看錄影。',
-    leaveFirst: '請先離開房間再觀看錄影。',
-    otherVersion: '這場比賽使用的是 {version} 版本，而你的版本是 {own}。錄影只能在錄製時的版本中播放。',
-    failed: '錄影下載失敗，請重試。',
   },
   report: {
     open: '檢舉玩家',

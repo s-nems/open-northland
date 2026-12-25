@@ -88,16 +88,9 @@ export const RankedMatch = z.object({
   ending: z.enum(RANKED_ENDINGS).nullable().optional().catch(undefined),
   /** The share of the points a repeated game against the same person counts for; null for one that does not count. */
   weight: z.number().nullable(),
-  /** Whether the server holds a recording of the match to watch. */
-  recorded: z.boolean(),
   players: z.array(RankedMatchPlayer),
 });
 export type RankedMatch = z.infer<typeof RankedMatch>;
-
-/** Whether the match was over before its game began, so that there is nothing to watch. One its server broke
- *  off names tick 0 wherever it stood. */
-export const rankedOverUnplayed = ({ tick, ending }: Pick<RankedMatch, 'tick' | 'ending'>): boolean =>
-  tick === 0 && ending !== 'server';
 
 export const RankedConfigAnswer = z.object({
   /** Whether a new match may start now. */

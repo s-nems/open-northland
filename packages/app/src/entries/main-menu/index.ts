@@ -206,8 +206,8 @@ export async function renderMainMenu(canvas: HTMLCanvasElement, params: URLSearc
       const reloaded = reloadedPlace();
       show(reloaded === null ? deepLink.screen : 'multiplayer');
       const match = params.get(RANKED_MATCH_PARAM);
-      if (params.get('menu') === 'ranking') openRanking({ launch });
-      else if (match !== null && reloaded === null) openMatchInRanking(match, { launch });
+      if (params.get('menu') === 'ranking') openRanking();
+      else if (match !== null && reloaded === null) openMatchInRanking(match);
       return;
     }
     const mapId = editorReturn.mapId;

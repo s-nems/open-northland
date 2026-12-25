@@ -29,7 +29,8 @@ export const itAccount = {
   createNow: 'Crea account',
   haveAccount: 'Ho già un account',
   forgotten: 'Password dimenticata?',
-  public: 'Tutti possono vedere il tuo nome, i tuoi punti e le tue partite classificate, con replay e chat.',
+  public:
+    'Tutti possono vedere il tuo nome, i tuoi punti e le tue partite classificate. Il server conserva anche le registrazioni di quelle partite, con la chat, per verificare che si sia giocato lealmente. Può aprirle solo il gestore.',
   terms: {
     title: 'Che cosa accetti',
     play: 'Gioca in modo leale e resta educato nel nome e in chat.',
@@ -117,8 +118,8 @@ export const itAccount = {
     open: 'Elimina account',
     title: 'Eliminare il tuo account?',
     goes: "Il tuo nome, la password, l'indirizzo e-mail e i servizi collegati spariranno per sempre.",
-    replays:
-      'Dai replay pubblici il tuo nome e i tuoi messaggi spariranno subito. Dalle registrazioni che conserviamo per controllare le partite spariranno dopo 30 giorni, da quella di una partita contestata non prima che sia decisa. Dalle copie di sicurezza spariranno più tardi.',
+    recordings:
+      'Dalle registrazioni delle partite classificate che conserviamo per i controlli il tuo nome e i tuoi messaggi spariranno dopo 30 giorni, da quella di una partita contestata non prima che sia decisa. Dalle copie di sicurezza spariranno più tardi. Il replay registrato dal gioco del tuo avversario resta a lui.',
     stays:
       'Le tue partite classificate resteranno nella cronologia degli avversari come «Giocatore eliminato».',
     typeName: 'Per confermare, scrivi il tuo nome: {name}',

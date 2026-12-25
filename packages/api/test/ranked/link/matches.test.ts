@@ -65,15 +65,14 @@ describe('the matches a relay plays', () => {
     expect(stateOf('m')).toBe(state);
   });
 
-  it('rates a match given up before its game began, which has no replay', async () => {
+  it('rates a match given up before its game began', async () => {
     const { eu } = server;
     await eu.start('m', ann, bea);
     const { body } = await eu.result('m', { winner: ann, reason: 'left', tick: 0, hash: null });
     expect(body).toMatchObject({ state: 'rated', changes: [{ account: ann }, { account: bea }] });
     expect((await eu.recording('m', gzipped('{}'))).status).toBe(204);
     const { match } = await (await server.call('GET', '/v1/ranked/matches/m')).json();
-    expect(match).toMatchObject({ state: 'settled', ending: 'left', tick: 0, winner: ann, recorded: false });
-    expect((await server.call('GET', '/v1/ranked/matches/m/replay')).status).toBe(404);
+    expect(match).toMatchObject({ state: 'settled', ending: 'left', tick: 0, winner: ann });
   });
 
   it('leaves a match to the relay that started it', async () => {

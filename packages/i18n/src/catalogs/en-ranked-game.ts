@@ -64,7 +64,6 @@ export const enRankedGame = {
     leave: 'Leave',
   },
   playedAt: 'This match was played at speed ×{speed}.',
-  chatPublic: 'Everyone who watches the replay of this match will see this chat.',
   result: {
     noResult: 'No result',
     checking: 'The result is being checked',

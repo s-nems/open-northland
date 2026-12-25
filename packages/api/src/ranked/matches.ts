@@ -102,7 +102,6 @@ export interface Match {
   /** The share of the points it counts for; null for a match that does not count, see {@link counts}. */
   readonly weight: number | null;
   readonly recording: Recording | null;
-  readonly chatHidden: boolean;
   /** Both, the lower seat first. */
   readonly players: readonly MatchPlayer[];
 }
@@ -115,10 +114,9 @@ export interface MatchFilter {
 }
 
 /** One player's row beside the match's own. */
-interface MatchRow extends Omit<Match, 'recording' | 'chatHidden' | 'players'>, MatchSeat {
+interface MatchRow extends Omit<Match, 'recording' | 'players'>, MatchSeat {
   readonly sha256: string | null;
   readonly bytes: number | null;
-  readonly chatHidden: number;
   readonly name: string | null;
   readonly banned: number;
   readonly before: number | null;
@@ -315,12 +313,6 @@ export class Matches {
     );
   }
 
-  /** Keeps the match's chat out of its replay, or lets it back in. */
-  hideChat(id: string, hidden: boolean): Match | null {
-    this.database.run('UPDATE matches SET chat_hidden = ? WHERE id = ?', hidden ? 1 : 0, id);
-    return this.byId(id);
-  }
-
   /** The moment on this server's clock, and never one to come. */
   onOurClock({ at, sentAt }: RelayTime): number {
     const now = this.now();
@@ -397,7 +389,7 @@ export class Matches {
     const rows = this.database.all<MatchRow>(
       `SELECT id, season_id AS season, state, relay, map, speed, started_at AS startedAt,
               ended_at AS endedAt, winner_id AS winner, ending, tick, weight, recording_sha256 AS sha256,
-              recording_bytes AS bytes, chat_hidden AS chatHidden, player.account_id AS account, seat, nation,
+              recording_bytes AS bytes, player.account_id AS account, seat, nation,
               (SELECT name FROM accounts WHERE accounts.id = player.account_id) AS name,
               EXISTS (SELECT 1 FROM ranked_bans WHERE account_id = player.account_id) AS banned,
               rating_before AS before, rating_after AS after, place_before AS placeBefore,
@@ -434,7 +426,6 @@ function matchOf(row: MatchRow): Omit<Match, 'players'> {
     tick: row.tick,
     weight: row.weight,
     recording: sha256 === null || bytes === null ? null : { sha256, bytes },
-    chatHidden: row.chatHidden !== 0,
   };
 }
 

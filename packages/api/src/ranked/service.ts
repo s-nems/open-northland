@@ -2,7 +2,7 @@ import { join } from 'node:path';
 import type { Auth } from '../auth/auth.js';
 import type { JsonRoute } from '../http/json-routes.js';
 import type { OutgoingFetch } from '../http/outgoing.js';
-import type { PublicRead, PublicStream } from '../http/public-reads.js';
+import type { PublicRead } from '../http/public-reads.js';
 import { errorMessage, type Log } from '../log.js';
 import { RelayExchange } from './link/exchange.js';
 import { RelayGate } from './link/gate.js';
@@ -14,7 +14,6 @@ import { QuietWork } from './quiet-work.js';
 import type { Ranked } from './ranked.js';
 import { rankedReads } from './reads.js';
 import { ForgottenNames } from './recordings/forgotten-names.js';
-import { PublicReplays } from './recordings/public-replay.js';
 import { RecordingStore } from './recordings/recording-store.js';
 import { reportRoute } from './reports/route.js';
 import { Reruns } from './rerun/reruns.js';
@@ -52,7 +51,6 @@ export interface RankedServiceOptions extends RankedServiceConfig {
   readonly auth: Pick<Auth, 'requireSession'>;
   /** Where the key of the tickets lives, beside the database. */
   readonly keyDir: string;
-  readonly trustForwardedFor: boolean;
   readonly fetch: OutgoingFetch;
   readonly log: Log;
   /** A clock that never goes back, in milliseconds. */
@@ -88,7 +86,7 @@ export class RankedService {
   /** The routes that know who asks. */
   readonly routes: readonly JsonRoute[];
   /** Everything open to all, the ledger's reads included. */
-  readonly reads: readonly (PublicRead | PublicStream)[];
+  readonly reads: readonly PublicRead[];
   readonly link: RelayLink;
   readonly notices: Notices | null;
   private readonly recordings: RecordingStore;
@@ -100,7 +98,7 @@ export class RankedService {
   private diskFull = false;
 
   constructor(private readonly options: RankedServiceOptions) {
-    const { ranked, auth, relays, trustForwardedFor, fetch, log } = options;
+    const { ranked, auth, relays, fetch, log } = options;
     const steadyNow = options.steadyNow ?? (() => performance.now());
     const key = openTicketKey(join(options.keyDir, TICKET_KEY_NAME));
     this.recordings = new RecordingStore({
@@ -136,14 +134,7 @@ export class RankedService {
       ticketKey: key.publicKey,
       log,
     });
-    const replays = new PublicReplays({
-      matches: ranked.matches,
-      recordings: this.recordings,
-      trustForwardedFor,
-      steadyNow,
-      log,
-    });
-    this.reads = [...rankedReads(ranked, relays), replays.read];
+    this.reads = rankedReads(ranked, relays);
     this.routes = [
       ticketRoute({ auth, ranked, relays, key, steadyNow }),
       reportRoute({ auth, ranked, steadyNow }),

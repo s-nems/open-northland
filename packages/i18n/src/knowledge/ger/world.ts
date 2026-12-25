@@ -941,16 +941,19 @@ export const WORLD: ArticleGroup = {
         },
         { h: 'Was andere sehen' },
         {
-          p: 'Deinen Kontonamen, deine Punkte, deine Plätze und deine Ranglistenspiele können alle sehen. Auch die Replays sind öffentlich, samt dem Chat aus dem Raum und dem Spiel. Welche Karten du streichst, sieht niemand.',
+          p: 'Deinen Kontonamen, deine Punkte, deine Plätze und deine Ranglistenspiele können alle sehen. Welche Karten du streichst, sieht niemand.',
         },
         {
-          p: 'Löschst du dein Konto, bleiben deine Partien unter dem Namen „Gelöschter Spieler“ stehen, und was du geschrieben hast, verschwindet aus den öffentlichen Replays.',
+          p: 'Kein anderer Spieler kann deine Partien ansehen. Der Server bewahrt zum Prüfen von jeder eine Aufzeichnung auf, samt dem Chat aus dem Raum und dem Spiel, und öffnen kann sie nur der Betreiber.',
+        },
+        {
+          p: 'Löschst du dein Konto, bleiben deine Partien unter dem Namen „Gelöschter Spieler“ stehen, und was du geschrieben hast, wird später aus den Aufzeichnungen entfernt.',
         },
         { h: 'Replays und Meldungen' },
         {
           list: [
-            'Auf der Seite einer Partie findest du „Replay ansehen“. Ein Replay läuft nur in der Spielversion, in der die Partie gespielt wurde.',
-            'Daneben steht „Spieler melden“, für Betrug, ein abgesprochenes Ergebnis, Beleidigungen oder einen anstößigen Namen. Dafür musst du dich anmelden.',
+            'Auch dein eigenes Spiel zeichnet die Partie auf. „Replay ansehen“ beim Ergebnis spielt sie ab, später findest du sie im Hauptmenü unter „Replays“. Ein Replay läuft nur in der Spielversion, in der die Partie gespielt wurde.',
+            'Auf der Seite einer Partie steht „Spieler melden“, für Betrug, ein abgesprochenes Ergebnis, Beleidigungen oder einen anstößigen Namen. Dafür musst du dich anmelden.',
             'Der Betreiber kann eine unfaire Partie annullieren und ihre Punkte zurücknehmen.',
             'Laufen die Spiele der beiden Spieler auseinander, prüft der Server das Ergebnis anhand der Aufzeichnung, und die Punkte folgen später.',
           ],

@@ -126,14 +126,6 @@ export const enRanking = {
   },
   replay: {
     watch: 'Watch replay',
-    downloading: 'Downloading the replay…',
-    missing: 'The server has no recording of this match.',
-    unplayed: 'The match ended before the game began, so there is no replay.',
-    later: 'The replay will be here after the match.',
-    leaveFirst: 'Leave the room to watch the replay.',
-    otherVersion:
-      'This match was played on version {version}, and you have {own}. A replay runs only on the version it was played on.',
-    failed: 'The replay did not download. Try again.',
   },
   report: {
     open: 'Report player',

@@ -14,7 +14,6 @@ import {
   type RankedSeasonsAnswer,
   RankedSettings,
   type RankedStanding,
-  rankedOverUnplayed,
 } from '@open-northland/data';
 import { accountNameKey } from '../auth/name-key.js';
 import type { PublicRead } from '../http/public-reads.js';
@@ -211,7 +210,6 @@ function matchView(match: Match): RankedMatch {
     winner: counted ? match.winner : null,
     ending: counted || match.state === 'noResult' ? match.ending : null,
     weight: match.weight,
-    recorded: match.recording !== null && !rankedOverUnplayed(match),
     players: match.players.map(({ account: id, name, banned, seat, nation, change }) => ({
       id,
       name,

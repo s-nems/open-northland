@@ -21,7 +21,7 @@ const PREFIX = '/v1/ranked';
 type Query = Readonly<Record<string, string | number | undefined>>;
 
 /** The address of a ranked route under the server's own, with the values of `query` that are set. */
-export function rankedPath(path: string, query: Query = {}): string {
+function rankedPath(path: string, query: Query = {}): string {
   const set = Object.entries(query).flatMap(([key, value]) =>
     value === undefined || value === '' ? [] : [[key, String(value)]],
   );

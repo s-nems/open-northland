@@ -11,7 +11,6 @@ import type {
 import { vi } from 'vitest';
 import type { RankingPlace } from '../../../../src/entries/main-menu/ranked/context.js';
 import { openRankingWindow } from '../../../../src/entries/main-menu/ranked/window.js';
-import type { LaunchEntry } from '../../../../src/launch.js';
 
 /** A ranking window over a server the test plays. */
 
@@ -76,7 +75,6 @@ export const MATCH: RankedMatch = {
   winner: OGAR,
   ending: 'resigned',
   weight: 1,
-  recorded: true,
   players: [seated(player(2, 'Astrid'), 0, 1600, 1584), seated(player(1, 'Ogar'), 1, 1612, 1626)],
 };
 
@@ -105,13 +103,12 @@ export type Says = (path: string, query: URLSearchParams, request: ApiRequest) =
 
 export interface Setting {
   readonly viewer?: string | null;
-  readonly launch?: LaunchEntry | null;
 }
 
 export function openWindow(
   place: RankingPlace | readonly RankingPlace[],
   says: Says,
-  { viewer = null, launch = null }: Setting = {},
+  { viewer = null }: Setting = {},
 ) {
   const asked: string[] = [];
   const send = vi.fn(async (request: ApiRequest) => {
@@ -129,7 +126,6 @@ export function openWindow(
     api,
     viewer: Promise.resolve(viewer),
     maps: Promise.resolve(new Map()),
-    launch,
   });
   const root = document.querySelector<HTMLElement>('.ranking');
   if (root === null) throw new Error('the window did not open');

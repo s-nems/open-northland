@@ -1,21 +1,15 @@
 // @vitest-environment jsdom
 
-import { Blob } from 'node:buffer';
 import type { RankedMatch } from '@open-northland/data';
 import { formatMessage, messages } from '@open-northland/i18n';
-import { RecordingWriter } from '@open-northland/net-protocol';
-import { CLIENT_BUILD, GAME_VERSION } from '@open-northland/platform/build-version';
 import { TICKS_PER_SECOND } from '@open-northland/sim';
-import { mapSession } from '@open-northland/world/game/match/session-url';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   endingInFull,
   endingSentence,
   endingShort,
 } from '../../../../../src/entries/main-menu/ranked/matches/words.js';
-import * as replayPlay from '../../../../../src/entries/main-menu/saves/replay-play.js';
-import * as pendingStore from '../../../../../src/view/runtime/save-load/pending-store.js';
-import { accountId, MATCH, OGAR, openWindow, type Setting } from '../server.js';
+import { accountId, MATCH, OGAR, openWindow } from '../server.js';
 
 const copy = messages().ranking;
 const { said } = copy.match;
@@ -70,9 +64,7 @@ it('names the winner as well where a sentence stands alone', () => {
   expect(whole({ state: 'review' })).toBe(said.review);
 });
 
-const open = (match: RankedMatch, setting?: Setting, says: (path: string) => unknown = () => ({ match })) =>
-  openWindow({ kind: 'match', id: match.id }, says, setting);
-const status = (view: ReturnType<typeof open>) => view.text('.ranking-match__actions > .ranking-message')[0];
+const open = (match: RankedMatch) => openWindow({ kind: 'match', id: match.id }, () => ({ match }));
 
 describe('a match page', () => {
   it('names the winner first with the points before and after', async () => {
@@ -95,79 +87,6 @@ describe('a match page', () => {
     const inWindow = formatMessage(messages().hud.matchSummary.captionTime, { time: '' }).trim();
     expect(copy.match.clock).toBe(inWindow);
     expect(copy.columns.length).not.toBe(inWindow);
-  });
-
-  it('says why there is no replay to watch', async () => {
-    const launch = vi.fn();
-    for (const [match, setting, reason] of [
-      [{ ...MATCH, recorded: false }, { launch }, copy.replay.missing],
-      [
-        { ...MATCH, recorded: false, state: 'running', endedAt: null, winner: null },
-        { launch },
-        copy.replay.later,
-      ],
-      // Given up while the game loaded or counted down.
-      [{ ...MATCH, recorded: false, ending: 'left', tick: 0 }, { launch }, copy.replay.unplayed],
-      // The relay stopped, so nobody knows how far the match got.
-      [{ ...MATCH, recorded: false, ending: 'server', tick: 0 }, { launch }, copy.replay.missing],
-      [MATCH, { launch: null }, copy.replay.leaveFirst],
-    ] as const) {
-      const view = open(match, setting);
-      await vi.waitFor(() => expect(status(view)).toBe(reason));
-      expect(view.button(copy.replay.watch).disabled).toBe(true);
-      view.close();
-    }
-  });
-
-  describe('with a recording', () => {
-    beforeEach(() => {
-      window.history.replaceState(null, '', '/?api=http://server');
-    });
-    afterEach(() => {
-      vi.unstubAllGlobals();
-      window.history.replaceState(null, '', '/');
-    });
-
-    /** The server's recording of the match, played on `version` of the game. */
-    function serve(version: string, client = CLIENT_BUILD): void {
-      const lines: string[] = [];
-      const writer = new RecordingWriter((line) => lines.push(line), {
-        match: MATCH.id,
-        startedAt: Date.parse(MATCH.startedAt),
-        session: mapSession(new URLSearchParams({ map: 'forest', seed: '1' }), []),
-        players: [],
-        identity: { client, version, content: 'a'.repeat(64), map: 'b'.repeat(64) },
-      });
-      writer.finish({ tick: 10, hash: null, at: Date.parse(MATCH.startedAt), outcome: {} });
-      vi.stubGlobal('fetch', async () => new Response(lines.join('')));
-      // jsdom's own has no `stream`, which the compression reads.
-      vi.stubGlobal('Blob', Blob);
-    }
-    const watch = async () => {
-      const launch = vi.fn();
-      const view = open(MATCH, { launch });
-      await vi.waitFor(() => expect(view.button(copy.replay.watch).disabled).toBe(false));
-      view.button(copy.replay.watch).click();
-      return { view, launch };
-    };
-
-    it('stages the replay and leaves for its map', async () => {
-      serve(GAME_VERSION);
-      vi.spyOn(replayPlay, 'lacksReplayMap').mockResolvedValue(false);
-      const staged = vi.spyOn(pendingStore, 'storePendingReplay').mockResolvedValue(undefined);
-      const { launch } = await watch();
-      await vi.waitFor(() => expect(launch).toHaveBeenCalledOnce());
-      expect(launch.mock.calls[0]?.[0]).toContain('map=forest');
-      expect(staged).toHaveBeenCalledExactlyOnceWith(expect.anything(), MATCH.id);
-    });
-
-    it('names the version of a match played on another one instead of playing it', async () => {
-      serve('0.1.2', 'other-build');
-      const { view, launch } = await watch();
-      const expected = formatMessage(copy.replay.otherVersion, { version: '0.1.2', own: GAME_VERSION });
-      await vi.waitFor(() => expect(plain(status(view) ?? '')).toBe(expected));
-      expect(launch).not.toHaveBeenCalled();
-    });
   });
 
   it('takes a report of the other player from one signed in, and none from anybody else', async () => {
@@ -198,7 +117,9 @@ describe('a match page', () => {
     await vi.waitFor(() => expect(view.text('form .ranking-message')).toEqual([copy.report.failed]));
     status204 = true;
     send();
-    await vi.waitFor(() => expect(status(view)).toBe(copy.report.sent));
+    await vi.waitFor(() =>
+      expect(view.text('.ranking-match__actions > .ranking-message')).toEqual([copy.report.sent]),
+    );
     expect(bodies.at(-1)).toEqual({ player: accountId(2), reason: 'abuse', note: '' });
     expect(view.button(copy.report.open).disabled).toBe(true);
   });

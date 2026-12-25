@@ -915,16 +915,19 @@ export const WORLD: ArticleGroup = {
         },
         { h: 'What others see' },
         {
-          p: 'Everyone can see your account name, your points, your places and your ranked matches. Replays are public too, with the chat of the room and of the game. Nobody sees which maps you strike out.',
+          p: 'Everyone can see your account name, your points, your places and your ranked matches. Nobody sees which maps you strike out.',
         },
         {
-          p: 'If you delete your account, your matches stay under the name "Deleted player", and what you wrote disappears from public replays.',
+          p: 'No other player can watch your matches. The server keeps a recording of each, with the chat of the room and of the game, for checking, and only the operator can open it.',
+        },
+        {
+          p: 'If you delete your account, your matches stay under the name "Deleted player", and what you wrote is later taken out of the recordings.',
         },
         { h: 'Replays and reports' },
         {
           list: [
-            'A match\'s page has the "Watch replay" button. A replay runs only on the version of the game the match was played on.',
-            'Next to it is "Report player", for cheating, a fixed match, insults or an offensive name. You have to sign in first.',
+            'Your own game records a replay of the match as well. "Watch replay" beside the result plays it, and later you find it under "Replays" in the main menu. A replay runs only on the version of the game the match was played on.',
+            '"Report player" on the page of a match is for cheating, a fixed match, insults or an offensive name. You have to sign in first.',
             'The operator can cancel an unfair match and take back its points.',
             "If the two players' games drift apart, the server checks the result from the recording, and the points follow later.",
           ],

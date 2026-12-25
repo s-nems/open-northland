@@ -179,7 +179,6 @@ describe('ranked reads', () => {
       state: 'review',
       winner: null,
       ending: null,
-      recorded: false,
     });
   });
 

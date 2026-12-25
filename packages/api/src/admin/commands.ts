@@ -192,20 +192,6 @@ export const COMMANDS: Readonly<Record<string, Command>> = {
     options: ['limit'],
     read: ({ ranked }, { options }) => columns(ranked.reruns.list(rowsOf(options)).map(rerunRow)),
   },
-  'chat hide': {
-    usage: '<match>',
-    about: "keep a match's chat out of its public replay",
-    takes: [1, 1],
-    needsReason: true,
-    change: (desk, call) => setChat(desk, call, true),
-  },
-  'chat show': {
-    usage: '<match>',
-    about: 'let it back in',
-    takes: [1, 1],
-    needsReason: true,
-    change: (desk, call) => setChat(desk, call, false),
-  },
   'report list': {
     usage: '[--match <match>] [--player <reported player>] [--limit <rows>]',
     about: 'what players reported about each other, the latest first',
@@ -310,13 +296,6 @@ export const COMMANDS: Readonly<Record<string, Command>> = {
   },
 };
 
-function setChat(desk: Desk, { args: [id = ''] }: Call, hidden: boolean): Change {
-  if (matchOf(desk, id).chatHidden === hidden) throw new Error('the chat is so already');
-  desk.ranked.matches.hideChat(id, hidden);
-  const lines = [`the chat of ${id} is ${hidden ? 'hidden' : 'shown'}`];
-  return { lines, log: [{ subject: id, detail: '' }] };
-}
-
 function setBanned(desk: Desk, { args: [player = ''] }: Call, banned: boolean): Change {
   const { id, name } = accountOf(desk, player);
   if (!desk.ranked.players.setBanned(id, banned)) throw new Error(`${name} is so already`);
@@ -362,7 +341,6 @@ function aboutMatch({ database, ranked }: Desk, match: Match): string[] {
         match.recording === null ? '-' : `${match.recording.bytes} bytes, ${match.recording.sha256}`,
       ],
       ['re-run', rerunText(ranked.reruns.of(match.id))],
-      ['chat', match.chatHidden ? 'hidden' : 'shown'],
     ]),
     '',
     ...columns(

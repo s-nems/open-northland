@@ -13,8 +13,8 @@ Configuration, endpoints, limits, storage and report rules are in [`API.md`](../
   make room.
 - Matches come from the operator's relays alone, over `ranked/link/`, whose signature is checked before a body is
   read. The shapes and limits are `net-protocol`'s. A route there answers a repeated call as the first.
-- A stored recording is evidence: it changes only when a deleted account is taken out of it. That and what the
-  public sees go through `ranked/recordings/recording-lines.ts`, which needs a case for every kind of line.
+- A stored recording is evidence for the operator alone: no route gives it out, and it changes only when a deleted
+  account is taken out of it, by `ranked/recordings/recording-lines.ts`, which needs a case for every kind of line.
 - The server itself never runs the simulation: a recording is a stranger's file, so it is played in the process of
   `ranked/rerun/child/`. Only that folder may import `sim`, `world` and `content`, and it is bundled
   by `scripts/bundle-rerun.mjs`, so no other file may import from it.

@@ -61,7 +61,6 @@ export const itRankedGame = {
     leave: 'Esci',
   },
   playedAt: 'Questa partita è stata giocata a velocità ×{speed}.',
-  chatPublic: 'Chiunque guardi il replay di questa partita vedrà questa chat.',
   result: {
     noResult: 'Nessun risultato',
     checking: 'Risultato in verifica',

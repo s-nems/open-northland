@@ -127,14 +127,6 @@ export const itRanking = {
   },
   replay: {
     watch: 'Guarda il replay',
-    downloading: 'Download del replay…',
-    missing: 'Il server non ha la registrazione di questa partita.',
-    unplayed: "La partita è finita prima che il gioco iniziasse, quindi non c'è replay.",
-    later: 'Il replay sarà qui dopo la partita.',
-    leaveFirst: 'Per guardare il replay esci prima dalla stanza.',
-    otherVersion:
-      'Questa partita è stata giocata con la versione {version} e tu hai la {own}. Un replay funziona solo nella versione in cui è stato registrato.',
-    failed: 'Il replay non è stato scaricato. Riprova.',
   },
   report: {
     open: 'Segnala giocatore',

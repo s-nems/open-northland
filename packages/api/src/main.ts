@@ -53,7 +53,6 @@ try {
     auth,
     keyDir: config.accounts.dbDir,
     rerunProgram: rerunProgram(),
-    trustForwardedFor: config.accounts.trustForwardedFor,
     fetch,
     log: logLine,
   });

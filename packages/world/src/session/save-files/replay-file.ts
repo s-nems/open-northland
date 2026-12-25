@@ -10,7 +10,7 @@ export interface ReplayFile {
 }
 
 /**
- * Read a file picked or downloaded to be watched on the build `on`: a replay stays as it is, a relay's
+ * Read a file picked to be watched on the build `on`: a replay stays as it is, a relay's
  * recording becomes the replay it plays back as. Throws on a file that is neither, and
  * `RecordedOnOtherBuild` for a recording of another build. A replay of another build is returned:
  * `replayRefusalOn` says so of it whenever it is to be played.

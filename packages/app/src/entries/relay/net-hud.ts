@@ -53,7 +53,6 @@ export function mountNetHud(deps: NetHudDeps): NetHud {
   };
 
   const announce = (text: string, cue?: NetLineCue): void => feed.announce(text, cue);
-  if (client.room?.ranked !== undefined) announce(messages().rankedGame.chatPublic);
   const announceRoom = (room: RoomView): void => {
     const before = new Map(previousRoom?.members.map((member) => [member.nick, member.connected]) ?? []);
     const present = new Set(room.members.map((member) => member.nick));

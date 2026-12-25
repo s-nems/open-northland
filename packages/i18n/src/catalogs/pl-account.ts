@@ -28,7 +28,8 @@ export const plAccount = {
   createNow: 'Załóż konto',
   haveAccount: 'Mam już konto',
   forgotten: 'Nie pamiętasz hasła?',
-  public: 'Twoją nazwę, punkty i gry rankingowe, razem z powtórkami i czatem, widzą wszyscy.',
+  public:
+    'Twoją nazwę, punkty i gry rankingowe widzą wszyscy. Serwer trzyma też nagrania tych gier razem z czatem, żeby można było sprawdzić, czy grano uczciwie. Otworzyć je może tylko administrator.',
   terms: {
     title: 'Na co się zgadzasz',
     play: 'Graj uczciwie, a w nazwie i na czacie zachowaj kulturę.',
@@ -112,8 +113,8 @@ export const plAccount = {
     open: 'Usuń konto',
     title: 'Usunąć konto?',
     goes: 'Twoja nazwa, hasło, adres e-mail i połączone usługi znikną na zawsze.',
-    replays:
-      'Z publicznych powtórek twoja nazwa i wypowiedzi znikną od razu. Z nagrań, które trzymamy do sprawdzania gier, znikną po 30 dniach, a ze spornej gry nie wcześniej, niż zostanie rozstrzygnięta. Z kopii zapasowych znikną później.',
+    recordings:
+      'Z nagrań gier rankingowych, które trzymamy do sprawdzania, twoja nazwa i wypowiedzi znikną po 30 dniach, a z nagrania spornej gry nie wcześniej, niż zostanie rozstrzygnięta. Z kopii zapasowych znikną później. Powtórka, którą nagrała gra przeciwnika, zostanie u niego.',
     stays: 'Twoje gry rankingowe zostaną w historii przeciwników z podpisem „Usunięty gracz”.',
     typeName: 'Żeby potwierdzić, wpisz swoją nazwę: {name}',
     notYourName: 'To nie jest twoja nazwa.',

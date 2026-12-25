@@ -30,7 +30,6 @@ CREATE TABLE matches (
   weight REAL,
   recording_sha256 TEXT,
   recording_bytes INTEGER,
-  chat_hidden INTEGER NOT NULL DEFAULT 0 CHECK (chat_hidden IN (0, 1)),
   CHECK ((state = 'running') = (ended_at IS NULL)),
   CHECK (state <> 'settled' OR winner_id IS NOT NULL)
 ) STRICT;

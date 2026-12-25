@@ -1,5 +1,5 @@
 import type { MapSelectItem } from '@open-northland/content/map-source/listing';
-import { type RankedMatch, type RankedMatchPlayer, rankedOverUnplayed } from '@open-northland/data';
+import type { RankedMatch, RankedMatchPlayer } from '@open-northland/data';
 import { formatMessage, messages, tribeName } from '@open-northland/i18n';
 import { formatSimClock } from '../../../../hud/summary/model.js';
 import { node } from '../../dom.js';
@@ -9,14 +9,13 @@ import { formatLength, formatMoment, formatPoints, formatShare } from '../format
 import { failureNotice, waiting } from '../notice.js';
 import { playerLabel } from '../player.js';
 import { changeOf } from './list.js';
-import { replayWatcher } from './replay.js';
 import { reportable, reportForm } from './report.js';
 import { endingSentence, sidesOf } from './words.js';
 
 const isRelayRegion = (relay: string): relay is keyof ReturnType<typeof messages>['network']['regions'] =>
   Object.hasOwn(messages().network.regions, relay);
 
-/** One match: its map, how it ended, what it did to both players' points, and its replay. */
+/** One match: its map, how it ended and what it did to both players' points. */
 export function matchPage(context: RankingContext, id: string, known?: RankedMatch): RankingPage {
   const copy = messages().ranking;
   const element = node('div', 'ranking-page ranking-page--match ranking-scroll');
@@ -60,68 +59,37 @@ export function matchPage(context: RankingContext, id: string, known?: RankedMat
     }
     return box;
   };
-  const actions = (match: RankedMatch): HTMLElement => {
+  /** The way to report one of `players`. */
+  const reporting = (match: RankedMatch, players: readonly RankedMatchPlayer[]): HTMLElement => {
     const box = node('div', 'ranking-match__actions');
     const row = node('div', 'ranking-actions');
     const status = node('p', 'ranking-message');
     status.setAttribute('role', 'status');
-    const say = (text: string): void => {
-      status.textContent = text;
-      status.hidden = text === '';
-    };
-    say('');
-    const watch = node('button', 'main-menu__primary', copy.replay.watch);
-    watch.type = 'button';
-    const { launch } = context;
-    if (!match.recorded || launch === null) {
-      watch.disabled = true;
-      say(
-        match.state === 'running'
-          ? copy.replay.later
-          : match.recorded
-            ? copy.replay.leaveFirst
-            : rankedOverUnplayed(match)
-              ? copy.replay.unplayed
-              : copy.replay.missing,
-      );
-    } else {
-      const play = replayWatcher(launch, context.closed);
-      watch.addEventListener('click', () => {
-        watch.disabled = true;
-        void play(match.id, say).then((problem) => {
-          watch.disabled = false;
-          if (problem !== null) say(problem);
-        });
+    status.hidden = true;
+    const report = node('button', 'main-menu__ghost', copy.report.open);
+    report.type = 'button';
+    report.addEventListener('click', () => {
+      const form = reportForm(context.api, match.id, players, {
+        onClose: () => closeReport?.(),
+        onSent() {
+          closeReport?.();
+          report.disabled = true;
+          status.textContent = copy.report.sent;
+          status.hidden = false;
+        },
       });
-    }
-    row.append(watch);
+      // The form stands in for the button.
+      closeReport = () => {
+        closeReport = null;
+        form.replaceWith(row, status);
+        report.focus();
+      };
+      box.replaceChildren(form);
+      form.querySelector('input')?.focus({ preventScroll: true });
+      form.scrollIntoView({ block: 'nearest' });
+    });
+    row.append(report);
     box.append(row, status);
-
-    const players = viewer === null ? [] : reportable(match, viewer);
-    if (players.length > 0) {
-      const report = node('button', 'main-menu__ghost', copy.report.open);
-      report.type = 'button';
-      report.addEventListener('click', () => {
-        const form = reportForm(context.api, match.id, players, {
-          onClose: () => closeReport?.(),
-          onSent() {
-            closeReport?.();
-            report.disabled = true;
-            say(copy.report.sent);
-          },
-        });
-        // The form stands in for the buttons and what they said.
-        closeReport = () => {
-          closeReport = null;
-          form.replaceWith(row, status);
-          report.focus();
-        };
-        box.replaceChildren(form);
-        form.querySelector('input')?.focus({ preventScroll: true });
-        form.scrollIntoView({ block: 'nearest' });
-      });
-      row.append(report);
-    }
     return box;
   };
   const paint = (match: RankedMatch, maps: ReadonlyMap<string, MapSelectItem>): void => {
@@ -142,7 +110,8 @@ export function matchPage(context: RankingContext, id: string, known?: RankedMat
       const percent = formatShare(match.weight);
       told.append(node('p', 'ranking-aside-line', formatMessage(copy.match.weight, { percent })));
     }
-    told.append(actions(match));
+    const players = viewer === null ? [] : reportable(match, viewer);
+    if (players.length > 0) told.append(reporting(match, players));
     panel.append(about, told);
     element.replaceChildren(panel);
   };

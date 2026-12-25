@@ -271,7 +271,7 @@ export function networkScreen(
     hall: () => (connection?.connected && connection.client.welcomed && room === null ? connection : null),
   });
   const head = screenHead('multiplayer', open);
-  head.append(rankingButton({ launch }));
+  head.append(rankingButton());
   const playerAccount = accountButton();
   head.append(playerAccount.element);
   /** The card of a map: from this player's own lists, else from the copy the room delivered. */
@@ -389,8 +389,7 @@ export function networkScreen(
   }
   function showProfile(accountId: string): void {
     closeProfile();
-    // A replay opened from a room would cost the player their place in it.
-    profile = openProfile(accountId, { launch: room === null ? launch : null });
+    profile = openProfile(accountId);
   }
 
   /**

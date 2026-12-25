@@ -60,7 +60,6 @@ export const plRankedGame = {
     leave: 'Wyjdź',
   },
   playedAt: 'Ten mecz rozegrano z prędkością ×{speed}.',
-  chatPublic: 'Każdy, kto obejrzy powtórkę tego meczu, zobaczy ten czat.',
   result: {
     noResult: 'Bez wyniku',
     checking: 'Wynik jest sprawdzany',

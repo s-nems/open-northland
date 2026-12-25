@@ -1,7 +1,6 @@
 import type { RankedApi } from '@open-northland/client-shell/api/ranked';
 import type { MapSelectItem } from '@open-northland/content/map-source/listing';
 import type { RankedMatch } from '@open-northland/data';
-import type { LaunchEntry } from '../../../launch.js';
 
 /** Where the window can stand. */
 export type RankingPlace =
@@ -17,8 +16,6 @@ export interface RankingContext {
   readonly viewer: Promise<string | null>;
   /** The maps this game lists, by id: a match names its map by id alone. */
   readonly maps: Promise<ReadonlyMap<string, MapSelectItem>>;
-  /** Null where a replay cannot be opened from, such as a room it would leave. */
-  readonly launch: LaunchEntry | null;
   /** Aborts when the window closes. */
   readonly closed: AbortSignal;
   readonly go: (place: RankingPlace) => void;

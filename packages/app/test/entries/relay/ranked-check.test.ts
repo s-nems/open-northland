@@ -36,7 +36,6 @@ const match = (change: Partial<RankedMatch>): ApiResult<RankedMatchAnswer> => ({
       winner: 'account-Bjorn',
       ending: 'map',
       weight: 1,
-      recorded: true,
       players: [player('Ania', 0, 1500, 1487), player('Bjorn', 1, 1500, 1514)],
       ...change,
     },

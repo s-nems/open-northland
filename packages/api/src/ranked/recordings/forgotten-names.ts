@@ -2,12 +2,11 @@ import { codeOf, errorMessage, type Log } from '../../log.js';
 import type { ForgettableRecording } from '../matches.js';
 import type { QuietWorker } from '../quiet-work.js';
 import type { Ranked } from '../ranked.js';
-import { RecordingLines, UnreadableRecordingError, viewWithout } from './recording-lines.js';
+import { RecordingLines, UnreadableRecordingError } from './recording-lines.js';
 import type { RecordingStore } from './recording-store.js';
 
 const DAY_MS = 86_400_000;
-/** How long the recordings keep what a deleted account said, for the operator to look into a report. The
- *  public never sees it. */
+/** How long the recordings keep what a deleted account said, for the operator to look into a report. */
 const WORDS_KEPT_MS = 30 * DAY_MS;
 
 /** How the codes of zlib's errors begin. */
@@ -41,7 +40,7 @@ export class ForgottenNames implements QuietWorker {
     const match = ranked.matches.byId(id);
     if (match === null) throw new Error(`the match ${id} is gone`);
     try {
-      const written = await recordings.rewrite(match, new RecordingLines(id, viewWithout(gone)));
+      const written = await recordings.rewrite(match, new RecordingLines(id, gone));
       if (written === null) {
         log('recording dropped: its file is gone', { match: id });
         await recordings.drop(id);
