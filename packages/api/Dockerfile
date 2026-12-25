@@ -20,6 +20,7 @@ RUN --mount=type=cache,target=/root/.npm \
          mkdir -p /app/packages/$pkg \
          && cp packages/$pkg/package.json /app/packages/$pkg/ \
          && cp -R packages/$pkg/dist /app/packages/$pkg/dist \
+         && if [ -d packages/$pkg/assets ]; then cp -R packages/$pkg/assets /app/packages/$pkg/; fi \
          && if [ -d packages/$pkg/node_modules ]; then cp -R packages/$pkg/node_modules /app/packages/$pkg/; fi \
          && ln -s ../../packages/$pkg /app/node_modules/@open-northland/$pkg || exit 1; \
        done \

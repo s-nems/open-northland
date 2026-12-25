@@ -17,11 +17,23 @@ export class ResendMailer implements Mailer {
     private readonly fetch: OutgoingFetch,
   ) {}
 
-  async send({ to, subject, text, html }: Mail): Promise<void> {
+  async send({ to, subject, text, html, images }: Mail): Promise<void> {
     await askService(this.fetch, EMAILS, {
       method: 'POST',
       headers: { authorization: `Bearer ${this.config.key}`, 'content-type': 'application/json' },
-      body: JSON.stringify({ from: this.config.from, to: [to], subject, text, html }),
+      body: JSON.stringify({
+        from: this.config.from,
+        to: [to],
+        subject,
+        text,
+        html,
+        attachments: images.map(({ id, filename, type, base64 }) => ({
+          content: base64,
+          filename,
+          content_type: type,
+          content_id: id,
+        })),
+      }),
     });
   }
 }

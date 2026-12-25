@@ -467,8 +467,8 @@ another has it. It signs in in place of the name.
 - A mail that did not go out (`mailNotSent`) counts toward no limit, and the code sent before it still works.
 - `registration` and `reset` bind the code to who asked, so strangers cannot use up the owner's tries.
 - A reset keeps the address: who reads its mail has just shown it.
-- Mails are plain text and simple HTML in the game's languages, with what the code is for and no link. They never
-  carry the name a stranger typed.
+- Mails are plain text and HTML in the game's languages and look, with what the code is for and no link. They load
+  nothing from a server: the logo is sent along. They never carry the name a stranger typed.
 - Without `API_MAIL_KEY` or `API_MAIL_TO_LOG`, `features` answers `email: false`: nobody can sign up with a
   password, reset one or change an address. Signing in goes on, and so do sign-ups through Google and Discord.
 

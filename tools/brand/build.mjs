@@ -16,6 +16,7 @@ const APP_PUBLIC = join(ROOT, 'packages/app/public');
 const BOOT_BRAND = join(ROOT, 'packages/client-shell/src/assets/brand');
 const DESKTOP_RESOURCES = join(ROOT, 'packages/desktop/resources');
 const DOCS_IMAGES = join(ROOT, 'docs/images');
+const MAIL_IMAGES = join(ROOT, 'packages/api/assets');
 
 /** The menu's night ground; also the manifest theme colour. Mirrors the body background in index.html. */
 const GROUND = '#0c1420';
@@ -81,6 +82,9 @@ const OG_IMAGE = {
 };
 /** Twice the width README.md shows it at. The plaque behind the wordmark reads on light and dark themes. */
 const README_LOGO_WIDTH = 640;
+/** Twice the width the API server's mails show it at (`packages/api/src/mail/letter.ts`). Every mail carries
+ *  it, so it keeps to a palette; mail programs draw no WebP. */
+const MAIL_LOGO = { width: 400, png: { palette: true, colours: 96, effort: 10 } };
 /** The Chrome install dialog shows wide screenshots up to a 2.3:1 ratio. */
 const SCREENSHOT_WIDTH = 1280;
 const WEBP = { quality: 90, alphaQuality: 100 };
@@ -397,6 +401,11 @@ await emit(
   DOCS_IMAGES,
   'logo.webp',
   await sharp(lockupStacked).resize({ width: README_LOGO_WIDTH }).webp(WEBP).toBuffer(),
+);
+await emit(
+  MAIL_IMAGES,
+  'mail-logo.png',
+  await sharp(lockupStacked).resize({ width: MAIL_LOGO.width }).png(MAIL_LOGO.png).toBuffer(),
 );
 await emit(
   BOOT_BRAND,

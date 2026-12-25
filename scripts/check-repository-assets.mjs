@@ -130,6 +130,7 @@ const reviewedBinaryAssets = new Set([
   'packages/app/public/og-image.jpg',
   'packages/app/public/screenshot-wide.webp',
   'packages/client-shell/src/assets/brand/logo-stacked.webp',
+  'packages/api/assets/mail-logo.png',
   // The CulturesNation logo, identifying the about screen's link to that community site; the mark is
   // CulturesNation's. Source: https://culturesnation.pl/culturesnation-logo.png
   'packages/app/src/assets/community/culturesnation.webp',
