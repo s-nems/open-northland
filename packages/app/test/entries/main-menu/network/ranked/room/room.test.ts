@@ -58,6 +58,7 @@ const NO_NEWS: RoomNews = {
 let screens: RankedRoomScreen[] = [];
 beforeEach(() => {
   vi.useFakeTimers();
+  patchStoredSettings({ rankedNations: [] });
 });
 afterEach(() => {
   for (const screen of screens) screen.dispose();
@@ -252,6 +253,7 @@ describe('an open ranked room', () => {
     show({});
     nation(2)?.click();
     expect(client.setNations).toHaveBeenCalledExactlyOnceWith([1, 3]);
+    show({}, [{ ...ASTRID, nations: [1, 3] }, BJORN]);
     show({}, [{ ...ASTRID, nations: [1] }, BJORN]);
     nation(1)?.click();
     expect(client.setNations).toHaveBeenCalledOnce();
@@ -376,6 +378,35 @@ describe('an open ranked room', () => {
       expect(shown(element)).toContain(copy.room.readyAgain);
       expect(deps.onAttention).toHaveBeenCalledOnce();
     }
+  });
+
+  it('goes on from the last click where the next one is faster than the relay', () => {
+    const { element, screen, show, client } = mount();
+    const nation = (tribe: number) =>
+      visible(element, '.network-nations__nation').find((each) =>
+        each.textContent?.endsWith(tribeName(tribe)),
+      );
+    const forest = { choice: { kind: 'map', mapId: 'forest' }, mapId: 'forest' } as const;
+    show(forest);
+    nation(1)?.click();
+    nation(2)?.click();
+    expect(client.setNations.mock.calls).toEqual([[[2, 3]], [[3]]]);
+    tile(element, 'MEADOW').click();
+    tile(element, 'FOREST').click();
+    expect(client.setRankedRules).toHaveBeenCalledTimes(2);
+    expect(client.setRankedRules).toHaveBeenLastCalledWith({ choice: forest.choice });
+    // The answer to the first click of each comes after the second.
+    show({ choice: { kind: 'map', mapId: 'meadow' }, mapId: 'meadow' }, [
+      { ...ASTRID, nations: [2, 3] },
+      BJORN,
+    ]);
+    const pressed = () =>
+      visible(element, '[aria-pressed="true"]').map((each) => each.lastChild?.textContent);
+    expect(pressed()).toEqual(expect.arrayContaining(['FOREST', tribeName(3)]));
+    expect(pressed()).not.toContain(tribeName(2));
+    screen.rejected('setNations');
+    screen.rejected('setRankedRules');
+    expect(pressed()).toEqual(expect.arrayContaining(['MEADOW', tribeName(2), tribeName(3)]));
   });
 
   it('says who lacks the map once that is known, and no longer that files are being checked', () => {

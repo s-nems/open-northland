@@ -67,7 +67,7 @@ export interface RulesChange {
   readonly own: boolean;
 }
 
-const choiceKey = (choice: RankedMapChoice): string => (choice.kind === 'veto' ? '' : choice.mapId);
+export const choiceKey = (choice: RankedMapChoice): string => (choice.kind === 'veto' ? '' : choice.mapId);
 
 /** What changed between two views of an open room; null for nothing that a readiness goes by. */
 export function changedRule(before: RoomView, after: RoomView): RulesChange['what'] | null {

@@ -2,6 +2,7 @@ import { patchStoredSettings, readStoredSettings } from '@open-northland/client-
 import { messages, tribeName } from '@open-northland/i18n';
 import { tribeEmblem } from '@open-northland/world-view/art/tribe-emblems';
 import { node } from '../../dom.js';
+import { ownChoice } from './own-choice.js';
 
 /** The nations of the player's last ranked game that `pool` still has, all of it for a first one. */
 export function rememberedNations(pool: readonly number[]): readonly number[] {
@@ -35,13 +36,21 @@ export function nationCard(change: (nations: readonly number[]) => void) {
   head.append(node('h3', '', copy.title), hint);
   root.append(head, list, node('p', 'network-room__muted', copy.secret));
   const buttons = new Map<number, HTMLButtonElement>();
+  const own = ownChoice((nations: readonly number[]) => nations.join());
+  let last: NationCardView | null = null;
   let chosen: readonly number[] = [];
 
   function toggle(nation: number): void {
     const next = [...buttons.keys()].filter((each) =>
       each === nation ? !chosen.includes(each) : chosen.includes(each),
     );
-    if (next.length > 0) change(next);
+    if (next.length === 0) return;
+    change(next);
+    chose(next);
+  }
+  function chose(nations: readonly number[]): void {
+    own.make(nations);
+    paint();
   }
   function lay(pool: readonly number[]): void {
     if (pool.length === buttons.size && pool.every((nation) => buttons.has(nation))) return;
@@ -57,18 +66,31 @@ export function nationCard(change: (nations: readonly number[]) => void) {
       }),
     );
   }
+  function paint(): void {
+    if (last === null) return;
+    const { pool, settled, drawn, connected } = last;
+    lay(pool);
+    chosen = own.over(last.chosen);
+    for (const [nation, button] of buttons) {
+      const on = drawn === null ? chosen.includes(nation) : nation === drawn;
+      button.setAttribute('aria-pressed', String(on));
+      button.disabled = settled || !connected;
+    }
+    hint.textContent = chosen.length > 1 ? copy.several : settled ? '' : copy.one;
+    root.classList.toggle('is-drawn', drawn !== null);
+  }
   return {
     root,
-    update({ pool, chosen: now, settled, drawn, connected }: NationCardView): void {
-      lay(pool);
-      chosen = now;
-      for (const [nation, button] of buttons) {
-        const on = drawn === null ? now.includes(nation) : nation === drawn;
-        button.setAttribute('aria-pressed', String(on));
-        button.disabled = settled || !connected;
-      }
-      hint.textContent = now.length > 1 ? copy.several : settled ? '' : copy.one;
-      root.classList.toggle('is-drawn', drawn !== null);
+    update(view: NationCardView): void {
+      last = view;
+      own.seen(view.chosen, !view.settled && view.connected);
+      paint();
+    },
+    /** `nations` went to the relay without a click here. */
+    chose,
+    refused(): void {
+      own.refused();
+      paint();
     },
   };
 }

@@ -133,7 +133,9 @@ export function mountRankedRoom(deps: RankedRoomDeps): RankedRoomScreen {
   function bringNations(pool: readonly number[]): void {
     const now = client.ranked.self?.nations ?? [];
     const last = rememberedNations(pool);
-    if (last.length !== now.length || last.some((nation) => !now.includes(nation))) client.setNations(last);
+    if (last.length === now.length && last.every((nation) => now.includes(nation))) return;
+    client.setNations(last);
+    nations.chose(last);
   }
   function noteOpponent(next: RankedPlayerView | null): void {
     if (opponent?.account !== next?.account) {
@@ -299,7 +301,10 @@ export function mountRankedRoom(deps: RankedRoomDeps): RankedRoomScreen {
     },
     observeChat: chat.observe,
     showChat: chat.show,
-    rejected: () => undefined,
+    rejected(of): void {
+      if (of === 'setNations') nations.refused();
+      else if (of === 'setRankedRules') map.refused();
+    },
     handOverRules: () => null,
     showMapChange: () => undefined,
     focusMapChange: () => undefined,

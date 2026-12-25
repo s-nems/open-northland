@@ -4,8 +4,9 @@ import type { RankedMapChoice, RankedRoomView } from '@open-northland/net-protoc
 import { node } from '../../../dom.js';
 import { isolated } from '../../../ranked/format.js';
 import { formatPlayed } from '../../hall/model.js';
+import { ownChoice } from '../own-choice.js';
 import { mapTiles, type PoolMaps, type Tiles } from './map-tiles.js';
-import { aboutMaps } from './model.js';
+import { aboutMaps, choiceKey } from './model.js';
 import type { Vetoes } from './vetoes.js';
 
 /** From here on the clock is in the colour of a warning. A design value. */
@@ -37,6 +38,9 @@ export function mapCard({ maps, onChoice, onStrike }: MapCardDeps) {
   const clock = node('time', 'network-map__clock');
   clock.setAttribute('role', 'timer');
   clock.setAttribute('aria-label', copy.vetoes.timeLeft);
+  const own = ownChoice(choiceKey);
+  let last: MapCardView | null = null;
+  /** The room as the relay shows it, with the creator's own choice. */
   let ranked: RankedRoomView | null = null;
   /** Nothing is left to do before the time is up. */
   let sent = false;
@@ -50,10 +54,10 @@ export function mapCard({ maps, onChoice, onStrike }: MapCardDeps) {
     'veto',
     (kind) => {
       if (ranked === null || kind === ranked.choice.kind) return;
-      if (kind === 'veto') onChoice({ kind });
+      if (kind === 'veto') ask({ kind });
       else {
         const mapId = picked !== null && ranked.mapPool.includes(picked) ? picked : ranked.mapPool[0];
-        if (mapId !== undefined) onChoice({ kind, mapId });
+        if (mapId !== undefined) ask({ kind, mapId });
       }
     },
   );
@@ -63,7 +67,7 @@ export function mapCard({ maps, onChoice, onStrike }: MapCardDeps) {
   head.append(title, hint, byHost, choice.root, clock);
   const tiles = mapTiles(maps, (mapId) => {
     if (ranked?.phase === 'veto') onStrike(mapId);
-    else if (ranked?.mapId !== mapId) onChoice({ kind: 'map', mapId });
+    else if (ranked?.mapId !== mapId) ask({ kind: 'map', mapId });
   });
   root.append(head, tiles.root);
 
@@ -76,34 +80,51 @@ export function mapCard({ maps, onChoice, onStrike }: MapCardDeps) {
       clock.classList.toggle('is-short', leftMs <= HURRY_MS && !sent);
     },
     update(view: MapCardView): void {
-      const { host, connected, marks, drawing } = view;
-      ranked = view.ranked;
-      ({ sent } = marks);
-      const { phase, mapId } = ranked;
-      if (ranked.choice.kind === 'map') picked = ranked.choice.mapId;
-      const open = phase === 'open';
-      const said = headline(view);
-      if (title.textContent !== said.title) title.textContent = said.title;
-      hint.textContent = said.hint;
-      hint.hidden = said.hint === '';
-      choice.root.hidden = !open || host !== null;
-      choice.setActive(ranked.choice.kind);
-      for (const each of choice.root.querySelectorAll('button')) each.disabled = !connected;
-      byHost.hidden = !open || host === null;
-      if (host !== null) byHost.textContent = formatMessage(copy.room.rulesByHost, { nick: isolated(host) });
-      clock.hidden = phase !== 'veto';
-      const shown: Tiles =
-        phase === 'veto'
-          ? { kind: 'strike', struck: marks.struck, sent: marks.sent || !connected, full: marks.full }
-          : mapId === null
-            ? { kind: 'pool' }
-            : drawing
-              ? { kind: 'draw', mapId }
-              : { kind: 'one', mapId, pick: open && host === null && connected };
-      // Of a match that is over the maps nobody played are no news.
-      tiles.update(phase === 'decided' ? [] : ranked.mapPool, shown, said.title);
+      last = view;
+      own.seen(view.ranked.choice, view.ranked.phase === 'open' && view.connected);
+      paint();
+    },
+    refused(): void {
+      own.refused();
+      paint();
     },
   };
+
+  function ask(choice: RankedMapChoice): void {
+    own.make(choice);
+    onChoice(choice);
+    paint();
+  }
+  function paint(): void {
+    if (last === null) return;
+    const { ranked: told, host, connected, marks, drawing } = last;
+    const open = told.phase === 'open';
+    const now = own.over(told.choice);
+    ranked = open ? { ...told, choice: now, mapId: now.kind === 'map' ? now.mapId : null } : told;
+    ({ sent } = marks);
+    const { phase, mapId } = ranked;
+    if (now.kind === 'map') picked = now.mapId;
+    const said = headline({ ...last, ranked });
+    if (title.textContent !== said.title) title.textContent = said.title;
+    hint.textContent = said.hint;
+    hint.hidden = said.hint === '';
+    choice.root.hidden = !open || host !== null;
+    choice.setActive(now.kind);
+    for (const each of choice.root.querySelectorAll('button')) each.disabled = !connected;
+    byHost.hidden = !open || host === null;
+    if (host !== null) byHost.textContent = formatMessage(copy.room.rulesByHost, { nick: isolated(host) });
+    clock.hidden = phase !== 'veto';
+    const shown: Tiles =
+      phase === 'veto'
+        ? { kind: 'strike', struck: marks.struck, sent: marks.sent || !connected, full: marks.full }
+        : mapId === null
+          ? { kind: 'pool' }
+          : drawing
+            ? { kind: 'draw', mapId }
+            : { kind: 'one', mapId, pick: open && host === null && connected };
+    // Of a match that is over the maps nobody played are no news.
+    tiles.update(phase === 'decided' ? [] : ranked.mapPool, shown, said.title);
+  }
 
   function headline({ ranked: room, marks, drawing, host }: MapCardView): { title: string; hint: string } {
     const plain = messages().networkRoom.map;
