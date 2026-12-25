@@ -1,24 +1,30 @@
 import type { MapSelectItem } from '@open-northland/content/map-source/listing';
 import { formatMessage, messages } from '@open-northland/i18n';
 import type { RelayClientView } from '@open-northland/net-client';
-import type { RankedPhase, RankedPlayerView, RoomView } from '@open-northland/net-protocol';
-import { exitQuestion, rankedExit } from '../../../../../hud/ranked/model.js';
-import { compatibilityIssueText } from '../../../../../net/relay-reason.js';
+import type {
+  RankedPhase,
+  RankedPlayerView,
+  RankedRoomView,
+  RankedRules,
+  RoomView,
+} from '@open-northland/net-protocol';
+import { exitQuestion, rankedExit, rankedResult } from '../../../../../hud/ranked/model.js';
 import type { MenuConfirmCopy } from '../../../confirm.js';
 import { node } from '../../../dom.js';
 import { isolated } from '../../../ranked/format.js';
 import { roomChat } from '../../room/chat.js';
 import { button } from '../../room/controls.js';
 import type { RoomScreen } from '../../room/types.js';
-import { nationPicker, rememberedNations, rememberNations } from '../nations.js';
-import { mapReveal } from './draw.js';
-import type { PoolMaps } from './map-tiles.js';
-import { matchPanel } from './match.js';
-import { rankedFooter, rankedIssues, setbackText } from './model.js';
+import { nationCard, rememberedNations, rememberNations } from '../nations.js';
+import { actionBar } from './bar.js';
+import { mapDraw } from './draw.js';
+import { type DuelSide, duelCard } from './duel.js';
+import { mapCard } from './map-card.js';
+import { matchCard } from './match.js';
+import { changedRule, type RulesChange, roomBar } from './model.js';
 import type { RoomNewsSource } from './news.js';
-import { emptyCard, playerCard } from './players.js';
-import { rulesCard } from './rules-card.js';
-import { vetoBoard } from './vetoes.js';
+import { speedCard } from './speed-card.js';
+import { vetoes } from './vetoes.js';
 
 export type RankedRoomClient = Pick<
   RelayClientView,
@@ -50,85 +56,79 @@ export interface RankedRoomScreen extends RoomScreen {
   readonly revealing: boolean;
 }
 
-/** The room of a ranked match: two players, the map they get and the way to it. */
+/** The room of a ranked match. Its cards keep their places from the opening to the start: who plays whom, the
+ *  maps, the player's nations and the speed, the chat, and under them the bar that says what is next. */
 export function mountRankedRoom(deps: RankedRoomDeps): RankedRoomScreen {
   const { client } = deps;
   const copy = messages().networkRanked;
   const ordinary = messages().networkRoom;
-  const maps: PoolMaps = { item: deps.mapItem, title: deps.mapTitle };
   let current: RoomView | null = null;
   let connected = false;
   let phase: RankedPhase | null = null;
   let opponent: RankedPlayerView | null = null;
+  let gone: string | null = null;
+  let changed: RulesChange | null = null;
+  let notice = '';
+  /** As the relay has them, with what the creator changed since: the next change goes out with both. */
+  let rules: RankedRules = { choice: { kind: 'veto' }, speed: 1 };
+  const decide = (change: Partial<RankedRules>): void => {
+    rules = { ...rules, ...change };
+    client.setRankedRules(rules);
+  };
 
   const element = node('section', 'network-room network-ranked');
-  const title = node('h1');
+  const name = node('bdi', 'network-ranked__name');
+  const server = node('span');
   const locked = node('span', 'network-room__badge', messages().network.lockedRoom);
-  const badge = node('span', 'network-badge', copy.badge);
-  const titleLine = node('div', 'network-room__title-line');
-  titleLine.append(title, badge, locked);
-  const identity = node('p', 'network-room__muted');
-  const titleGroup = node('div');
-  titleGroup.append(titleLine, identity);
+  const identity = node('p', 'network-room__muted network-ranked__identity');
+  identity.append(name, server, locked);
   const heading = node('header', 'network-room__heading');
-  heading.append(titleGroup, button(ordinary.leave, deps.onLeave));
-  const noticeLine = statusLine();
-  const setback = statusLine();
-  const newSeason = statusLine();
-  const link = statusLine();
-  link.textContent = ordinary.reconnecting;
+  heading.append(node('h1', '', copy.room.title), identity, button(ordinary.leave, deps.onLeave));
 
-  const checks = node('section', 'network-room__card network-room__checks');
-  const issues = node('div', 'network-room__issues');
-  issues.setAttribute('role', 'status');
-  const retry = button(ordinary.retry, deps.onRetryCompatibility);
-  checks.append(node('h3', '', ordinary.compatibility), issues, retry);
-
-  const own = playerCard(true, deps.openProfile);
-  const other = playerCard(false, deps.openProfile);
-  const empty = emptyCard();
-  const nations = nationPicker((next) => {
+  const duel = duelCard(deps.openProfile);
+  const marks = vetoes({
+    send: (struck) => client.veto(struck),
+    onChanged: () => resync(),
+    onTick: (left) => map.showClock(left),
+  });
+  const draw = mapDraw(() => {
+    resync();
+    deps.onRevealed();
+  });
+  const map = mapCard({
+    maps: { item: deps.mapItem, title: deps.mapTitle },
+    onChoice: (choice) => decide({ choice }),
+    onStrike: marks.toggle,
+  });
+  const nations = nationCard((next) => {
     rememberNations(next);
     client.setNations(next);
   });
-  const nationCard = node('section', 'network-room__card');
-  nationCard.append(nations.root);
-  const players = node('div', 'network-ranked__pair');
-  players.append(own.root, other.root, empty.root);
-
-  const rules = rulesCard({
-    nick: client.nick,
-    maps,
-    peaceMinutes: deps.peaceMinutes,
-    onRules: (next) => client.setRankedRules(next),
-  });
-  const board = vetoBoard({ maps, send: (struck) => client.veto(struck) });
-  const reveal = mapReveal(maps, deps.onRevealed);
-  const match = matchPanel(client.nick);
-  /** What each may still change while the room is open. */
-  const choices = node('div', 'network-ranked__pair');
-  choices.append(rules.root, nationCard);
+  const speed = speedCard((next) => decide({ speed: next }));
+  const terms = node('div', 'network-ranked__terms');
+  terms.append(nations.root, speed.root);
+  const match = matchCard();
   const main = node('div', 'network-ranked__main');
-  main.append(players, choices, board.root, reveal.root, match.root);
-
+  main.append(duel.root, map.root, terms, match.root);
   const chat = roomChat({ client, copy: ordinary, room: () => current });
   const body = node('div', 'network-room__body');
   body.append(main, chat.root);
-
-  const hint = node('p');
-  hint.setAttribute('role', 'status');
-  const guidance = node('div', 'network-room__guidance');
-  guidance.append(hint);
-  const ready = button(ordinary.becomeReady, () => client.setReady(client.ranked.self?.ready !== true));
-  const back = button(ordinary.rejoin, () => deps.onReturn?.());
-  back.classList.add('network-room__button--primary');
-  const footer = node('footer', 'network-room__actions');
-  footer.append(guidance, board.actions, ready, back);
-  element.append(heading, noticeLine, link, newSeason, setback, checks, body, footer);
-
-  const news = deps.news(() => {
-    if (current !== null) sync(current);
+  const act = (action: () => void) => (): void => {
+    showNotice('');
+    action();
+  };
+  const bar = actionBar({
+    retry: act(deps.onRetryCompatibility),
+    none: act(marks.strikeNone),
+    skip: act(draw.finish),
+    ready: act(() => client.setReady(client.ranked.self?.ready !== true)),
+    confirm: act(marks.confirm),
+    return: act(() => deps.onReturn?.()),
+    hall: act(deps.onLeave),
   });
+  element.append(heading, body, bar.root);
+
+  const news = deps.news(resync);
 
   /** Until the player chooses in a room, theirs are the nations of their last ranked game. */
   function bringNations(pool: readonly number[]): void {
@@ -137,124 +137,153 @@ export function mountRankedRoom(deps: RankedRoomDeps): RankedRoomScreen {
     if (last.length !== now.length || last.some((nation) => !now.includes(nation))) client.setNations(last);
   }
   function noteOpponent(next: RankedPlayerView | null): void {
-    const { joins, leaves } = copy.room;
-    if (opponent !== null && opponent.account !== next?.account)
-      chat.note(formatMessage(leaves, { nick: isolated(opponent.name) }));
-    if (next !== null && opponent?.account !== next.account)
-      chat.note(formatMessage(joins, { nick: isolated(next.name) }));
-    if (opponent?.account !== next?.account) deps.onAttention();
+    if (opponent?.account !== next?.account) {
+      const { joins, leaves } = copy.room;
+      if (opponent !== null) chat.note(formatMessage(leaves, { nick: isolated(opponent.name) }));
+      if (next !== null) chat.note(formatMessage(joins, { nick: isolated(next.name) }));
+      gone = next === null ? (opponent?.name ?? null) : null;
+      changed = null;
+      deps.onAttention();
+    }
     opponent = next;
   }
+  /** Minds a change of the map or the speed that took a readiness away, until the player is ready again. */
+  function noteRules(before: RoomView, after: RoomView): void {
+    const what = changedRule(before, after);
+    const own = after.creator === client.nick;
+    if (what !== null && !own) flash(what === 'map' ? map.root : speed.root);
+    if (after.ranked?.phase !== 'open' || client.ranked.self?.ready === true) changed = null;
+    else if (what !== null) {
+      const lost = before.ranked?.players.some(({ ready, nick }) => ready && (own || nick === client.nick));
+      if (lost !== true && changed === null) return;
+      changed = { what, own };
+      if (!own) deps.onAttention();
+    }
+  }
   /** Shows what the new phase is about. The keyboard follows only when its place went with the old one. */
-  function enter(next: RankedPhase, room: RoomView): void {
+  function enter(next: RankedPhase, ranked: RankedRoomView): void {
     const last = phase;
     phase = next;
     const { activeElement } = document;
     // A button that was disabled under the keyboard, as a sent veto is, has already dropped it to the body.
-    const lost =
-      activeElement === document.body || main.contains(activeElement) || footer.contains(activeElement);
-    const ranked = room.ranked;
-    if (ranked === undefined) return;
+    const lost = activeElement === document.body || main.contains(activeElement) || bar.holds(activeElement);
     if (next === 'veto') {
-      board.open(ranked.mapPool, ranked.vetoes);
+      marks.open(ranked.vetoes);
       deps.onAttention();
     }
-    if (next === 'setup' && ranked.mapId !== null) {
-      if (last === 'veto') reveal.draw(ranked.mapId, ranked.mapPool);
-      else reveal.show(ranked.mapId);
-    }
-    choices.hidden = next !== 'open';
-    board.root.hidden = next !== 'veto';
-    board.actions.hidden = next !== 'veto';
-    guidance.hidden = next === 'veto';
-    // The match about to open keeps its map on the screen.
-    const starting = next === 'playing' && deps.onReturn === null;
-    if (starting && last === null && ranked.mapId !== null) reveal.show(ranked.mapId);
-    reveal.root.hidden = next !== 'setup' && !starting;
-    match.root.hidden = starting || (next !== 'playing' && next !== 'decided');
-    if (last !== null && next !== 'open') main.scrollIntoView?.({ block: 'nearest' });
+    if (next === 'setup' && ranked.choice.kind === 'veto' && last !== null) draw.start();
+    else if (next !== 'setup') draw.dispose();
+    sync();
     if (!lost || last === null) return;
-    if (next === 'veto') board.focus();
-    else if (next === 'setup') reveal.focus();
-    else if (next === 'open') ready.focus();
-    else match.focus();
+    if (next === 'open' || next === 'playing') bar.focus();
+    else if (next === 'decided') match.focus();
+    else map.focus();
   }
-  function sync(room: RoomView): void {
-    const { ranked } = room;
+  function resync(): void {
+    if (current !== null) sync();
+  }
+  function sync(): void {
+    const room = current;
+    const ranked = room?.ranked;
     const session = client.ranked;
     const { self } = session;
-    if (ranked === undefined || self === null) return;
-    title.textContent = room.settings.name;
-    locked.hidden = !room.locked;
-    identity.textContent = deps.serverLine();
-    link.hidden = connected;
-    setback.textContent = setbackText(ranked);
-    setback.hidden = setback.textContent === '';
+    if (room === null || ranked === undefined || self === null) return;
     const open = ranked.phase === 'open';
+    name.textContent = room.settings.name;
+    name.title = room.settings.name;
+    server.textContent = deps.serverLine();
+    locked.hidden = !room.locked;
     news.follow(open ? { self: self.account, opponent: session.opponent?.account ?? null } : null);
-    const { season } = news;
-    newSeason.hidden = !open || season === null;
-    if (season !== null)
-      newSeason.textContent = formatMessage(copy.room.newSeason, { season: isolated(season) });
 
-    const stake = (player: RankedPlayerView) => ranked.stakes?.[player.account] ?? null;
-    own.update(self, ranked.phase, stake(self), news.share);
-    nations.update(ranked.nationPool, self.nations ?? [], !connected);
-    other.root.hidden = session.opponent === null;
-    empty.root.hidden = session.opponent !== null;
-    empty.update(room.locked);
-    if (session.opponent !== null) other.update(session.opponent, ranked.phase, stake(session.opponent));
-
-    rules.update(room, connected);
-    board.update(session.phaseEndsAt, self.decided);
-    match.update(session);
-
-    const known = ranked.phase === 'open' ? rankedIssues(room) : [];
-    issues.replaceChildren(...known.map((issue) => node('p', '', issueText(room, issue))));
-    // A report still on its way is no fault yet, only something to wait for.
-    checks.hidden = known.every((issue) => issue.kind === 'report');
-    retry.disabled = !connected;
-
-    const at = rankedFooter(room, session, connected, deps.onReturn !== null);
-    hint.textContent = at.hint;
-    ready.hidden = at.ready === null;
-    ready.disabled = at.ready?.disabled ?? true;
-    ready.textContent = at.ready?.pressed === true ? ordinary.withdrawReady : ordinary.becomeReady;
-    ready.setAttribute('aria-pressed', String(at.ready?.pressed === true));
-    ready.classList.toggle('network-room__button--primary', at.ready?.pressed !== true);
-    back.hidden = ranked.phase !== 'playing' || deps.onReturn === null;
-    back.disabled = !connected;
-    footer.hidden = ranked.phase === 'decided';
+    const over = ranked.phase === 'decided';
+    const result = over ? rankedResult(session, client.nick) : null;
+    // The session keeps what the match before revealed until this one starts.
+    const revealed = over || (ranked.phase === 'playing' && session.decided === null) ? session.reveal : null;
+    const sideOf = (player: RankedPlayerView): DuelSide => ({
+      player,
+      place: news.placeOf(player.account),
+      nation: revealed?.players.find(({ nick }) => nick === player.nick)?.nation ?? null,
+      result: result?.rows.find(({ nick }) => nick === player.nick) ?? null,
+    });
+    duel.update({
+      phase: ranked.phase,
+      self: sideOf(self),
+      opponent: session.opponent === null ? null : sideOf(session.opponent),
+      locked: room.locked,
+      stake: ranked.stakes?.[self.account] ?? null,
+      share: news.share,
+      season: open ? news.season : null,
+    });
+    const host = room.creator === client.nick;
+    marks.update(ranked.phase === 'veto' ? session.phaseEndsAt : null, self.decided);
+    map.update({
+      ranked,
+      marks,
+      drawing: draw.running,
+      host: host ? null : (ranked.players.find(({ nick }) => nick === room.creator)?.name ?? room.creator),
+      connected,
+    });
+    nations.update(ranked.nationPool, self.nations ?? [], !connected || !open);
+    speed.update({
+      speeds: ranked.speeds,
+      speed: room.settings.speed,
+      peaceMinutes: deps.peaceMinutes(ranked.mapId) ?? null,
+      pick: open && host ? { disabled: !connected } : null,
+    });
+    main.classList.toggle('is-over', over);
+    terms.hidden = over;
+    match.root.hidden = !over;
+    match.update(result);
+    showBar();
     chat.enable(connected);
   }
-  /** This game lacking the map is the player's to mend, so it is said to them and not of them. */
-  function issueText(room: RoomView, issue: ReturnType<typeof rankedIssues>[number]): string {
-    if (issue.kind !== 'map' || issue.reason !== 'missing') return compatibilityIssueText(issue);
-    if (issue.nick === client.nick) return copy.room.noMapSelf;
-    const name = room.ranked?.players.find((player) => player.nick === issue.nick)?.name ?? issue.nick;
-    return formatMessage(copy.room.noMapOther, { nick: isolated(name) });
+  function showBar(): void {
+    if (current === null) return;
+    const state = roomBar({
+      room: current,
+      session: client.ranked,
+      nick: client.nick,
+      connected,
+      left: deps.onReturn !== null,
+      struck: marks.struck.size,
+      drawing: draw.running,
+      changed,
+      gone,
+    });
+    // On the way into the game a notice tells how far it is, and nothing that went wrong.
+    const starting = phase === 'playing' && deps.onReturn === null;
+    bar.update(state, connected ? { text: notice, warns: !starting } : null);
+  }
+  /** The start says so with a notice, after the room was last shown, and brings the nations. */
+  function showNotice(text: string): void {
+    notice = text;
+    resync();
   }
 
   return {
     element,
     get revealing(): boolean {
-      return reveal.running;
+      return draw.running;
     },
     update(room, online): void {
-      const first = current === null;
+      const before = current;
       current = room;
       connected = online;
-      const next = room.ranked?.phase;
-      if (next === undefined) return;
-      if (first) opponent = client.ranked.opponent;
-      else noteOpponent(client.ranked.opponent);
-      if (next !== phase) {
-        // What was said there was about the phase before.
-        showNotice('');
-        enter(next, room);
+      const { ranked } = room;
+      if (ranked === undefined) return;
+      rules = { choice: ranked.choice, speed: room.settings.speed };
+      if (before === null) opponent = client.ranked.opponent;
+      else {
+        noteRules(before, room);
+        noteOpponent(client.ranked.opponent);
       }
-      if (first && next === 'open' && room.ranked !== undefined) bringNations(room.ranked.nationPool);
-      sync(room);
+      if (ranked.phase === phase) sync();
+      else {
+        // What was said there was about the phase before.
+        notice = '';
+        enter(ranked.phase, ranked);
+      }
+      if (before === null && ranked.phase === 'open') bringNations(ranked.nationPool);
     },
     observeChat: chat.observe,
     showChat: chat.show,
@@ -267,24 +296,20 @@ export function mountRankedRoom(deps: RankedRoomDeps): RankedRoomScreen {
     notice: showNotice,
     dispose(): void {
       news.dispose();
-      board.dispose();
-      reveal.dispose();
+      marks.dispose();
+      draw.dispose();
       current = null;
       element.remove();
     },
   };
-
-  function showNotice(text: string): void {
-    noticeLine.textContent = text;
-    noticeLine.hidden = text === '';
-  }
 }
 
-function statusLine(): HTMLElement {
-  const line = node('p', 'network-room__notice');
-  line.setAttribute('role', 'status');
-  line.hidden = true;
-  return line;
+/** A light over a card the other player changed. */
+function flash(card: HTMLElement): void {
+  card.classList.remove('is-changed');
+  // Read between the two, the layout starts the animation again.
+  void card.offsetWidth;
+  card.classList.add('is-changed');
 }
 
 /** What giving the match up by leaving costs now, as the game itself asks it. */

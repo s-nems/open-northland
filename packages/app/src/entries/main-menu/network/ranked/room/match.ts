@@ -1,34 +1,39 @@
 import { messages } from '@open-northland/i18n';
-import type { RankedSession } from '@open-northland/net-client';
-import { opponentGone, rankedResult } from '../../../../../hud/ranked/model.js';
+import type { RankedResultModel, RankedVerdict } from '../../../../../hud/ranked/model.js';
 import { node } from '../../../dom.js';
 
-/** The match of this room for a player who is not in its world: it runs without them, or it is over. */
-export function matchPanel(nick: string) {
+/** How the match of this room ended, for the players who still talk in it. */
+export function matchCard() {
   const root = node('section', 'network-room__card network-match');
   const title = node('h3');
   title.tabIndex = -1;
   const outcome = node('p');
+  outcome.setAttribute('role', 'status');
   const points = node('p', 'network-room__muted');
-  const gone = node('p', 'network-room__muted');
-  for (const spoken of [title, gone]) spoken.setAttribute('role', 'status');
-  root.append(title, outcome, points, gone);
-
+  root.append(node('p', 'network-room__muted', messages().rankedGame.result.over), title, outcome, points);
   return {
     root,
     focus: () => title.focus(),
-    update(session: RankedSession): void {
-      const over = session.room?.phase === 'decided';
-      title.textContent = over ? messages().rankedGame.result.over : messages().networkRanked.match.running;
-      const result = over ? rankedResult(session, nick) : null;
-      say(outcome, result?.sentence ?? '');
-      say(points, result?.note ?? '');
-      say(gone, (over ? opponentGone(session) : null) ?? '');
+    update(result: RankedResultModel | null): void {
+      root.dataset.verdict = result?.verdict ?? '';
+      title.textContent = result === null ? '' : verdictText(result.verdict);
+      outcome.textContent = result?.sentence ?? '';
+      points.textContent = result?.note ?? '';
+      points.hidden = points.textContent === '';
     },
   };
 }
 
-function say(line: HTMLElement, text: string): void {
-  line.textContent = text;
-  line.hidden = text === '';
+function verdictText(verdict: RankedVerdict): string {
+  const { ranking, rankedGame } = messages();
+  switch (verdict) {
+    case 'won':
+      return ranking.results.won;
+    case 'lost':
+      return ranking.results.lost;
+    case 'noResult':
+      return rankedGame.result.noResult;
+    case 'checking':
+      return rankedGame.result.checking;
+  }
 }

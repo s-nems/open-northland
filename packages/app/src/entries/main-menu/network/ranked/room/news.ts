@@ -21,6 +21,8 @@ export interface RoomNews {
   readonly season: string | null;
   /** The share of the points the next match of the two counts for; 1 as long as it is not known. */
   readonly share: number;
+  /** Where one of the two stands in the season's table; null without a place, or while it is not known. */
+  placeOf(account: string): number | null;
   /** The pair in the open room, null while it is not open. */
   follow(pair: RoomPair | null): void;
   dispose(): void;
@@ -28,11 +30,17 @@ export interface RoomNews {
 
 export type RoomNewsSource = (onChanged: () => void) => RoomNews;
 
-export function roomNews(api: Pick<RankedApi, 'config' | 'matches'>, onChanged: () => void): RoomNews {
+export function roomNews(
+  api: Pick<RankedApi, 'config' | 'matches' | 'profile'>,
+  onChanged: () => void,
+): RoomNews {
   let pair: RoomPair | null = null;
   let entered: number | null = null;
   let season: RankedSeason | null = null;
   let share = 1;
+  /** Of the season by the id beside it, each asked for once: only a match moves them, and few end meanwhile. */
+  let places = new Map<string, number | null>();
+  let placesOf: number | null = null;
   let turn = 0;
   let timer: ReturnType<typeof setInterval> | undefined;
 
@@ -43,7 +51,8 @@ export function roomNews(api: Pick<RankedApi, 'config' | 'matches'>, onChanged: 
     season = config.value.season;
     entered ??= season.id;
     onChanged();
-    if (pair === null || pair.opponent === null) return;
+    await askPlaces(mine, season.id);
+    if (mine !== turn || pair === null || pair.opponent === null) return;
     const { self, opponent } = pair;
     // The latest page of matches: a longer week of them is not worth another question.
     const played = await api.matches({ player: self, season: season.id });
@@ -51,6 +60,20 @@ export function roomNews(api: Pick<RankedApi, 'config' | 'matches'>, onChanged: 
     const since = Date.now() - RANKED_REPEAT_WINDOW_MS;
     share = rankedRepeatWeight(played.value.matches.filter((match) => met(match, opponent, since)).length);
     onChanged();
+  }
+  async function askPlaces(mine: number, of: number): Promise<void> {
+    if (placesOf !== of) places = new Map();
+    placesOf = of;
+    const wanted = [pair?.self, pair?.opponent].flatMap((account) => account ?? []);
+    await Promise.all(
+      wanted.map(async (account) => {
+        if (places.has(account)) return;
+        const asked = await api.profile(account, { season: of });
+        if (mine !== turn || !asked.ok) return;
+        places.set(account, asked.value.standing?.place ?? null);
+        onChanged();
+      }),
+    );
   }
   function stop(): void {
     turn++;
@@ -64,6 +87,7 @@ export function roomNews(api: Pick<RankedApi, 'config' | 'matches'>, onChanged: 
     get share() {
       return share;
     },
+    placeOf: (account) => places.get(account) ?? null,
     follow(next) {
       const same = next?.self === pair?.self && next?.opponent === pair?.opponent;
       if (same) return;

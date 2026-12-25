@@ -47,7 +47,13 @@ const player = (name: string, more: Partial<RankedPlayerView> = {}): RankedPlaye
 const ASTRID = player('Astrid', { nations: [1, 2, 3] });
 const BJORN = player('Bjorn');
 
-const NO_NEWS: RoomNews = { season: null, share: 1, follow: () => undefined, dispose: () => undefined };
+const NO_NEWS: RoomNews = {
+  season: null,
+  share: 1,
+  placeOf: () => null,
+  follow: () => undefined,
+  dispose: () => undefined,
+};
 
 let screens: RankedRoomScreen[] = [];
 beforeEach(() => {
@@ -97,6 +103,7 @@ function mount(more: Partial<RankedRoomDeps> = {}) {
     view: Partial<RankedRoomView>,
     players: readonly RankedPlayerView[] = [ASTRID, BJORN],
     match: Partial<RankedSession> = {},
+    speed = 3,
   ): void => {
     const ranked: RankedRoomView = {
       phase: 'open',
@@ -120,7 +127,7 @@ function mount(more: Partial<RankedRoomDeps> = {}) {
       phaseEndsAt: ranked.endsInMs === null ? null : performance.now() + ranked.endsInMs,
       ...match,
     };
-    screen.update(roomOf(ranked), true);
+    screen.update(roomOf(ranked, speed), true);
   };
   return { screen, client, deps, show, element: screen.element };
 }
@@ -129,7 +136,7 @@ function failed(): never {
   throw new Error('no room was shown');
 }
 
-function roomOf(ranked: RankedRoomView): RoomView {
+function roomOf(ranked: RankedRoomView, speed = 3): RoomView {
   return {
     id: 'r1',
     creator: ranked.players[0]?.nick ?? '',
@@ -141,7 +148,7 @@ function roomOf(ranked: RankedRoomView): RoomView {
       world: { kind: 'map', mapId: ranked.mapId ?? UNDRAWN_MAP_ID },
       seed: 1,
       rules: NO_RULE_OVERRIDES,
-      speed: 3,
+      speed,
     },
     seats: [],
     members: ranked.players.map(({ nick }) => ({
@@ -173,10 +180,16 @@ function button(root: ParentNode, label: string): HTMLButtonElement {
   return found;
 }
 const shown = (root: ParentNode): string =>
-  visible(root, 'p, h1, h3, strong, span')
+  visible(root, 'p, h1, h3, strong, span, b, bdi, li')
     .filter((each) => each.childElementCount === 0)
     .map((each) => each.textContent)
     .join('\n');
+
+const tile = (element: ParentNode, title: string): HTMLButtonElement => button(element, title);
+/** The room's last line, which says what is next. */
+const bar = (element: ParentNode): string => element.querySelector('.network-bar__title')?.textContent ?? '';
+const said = (template: string, nick: string): string =>
+  formatMessage(template, { nick: `\u2068${nick}\u2069` });
 
 describe('an open ranked room', () => {
   it('cannot be readied alone, and says who came and who left', () => {
@@ -193,17 +206,36 @@ describe('an open ranked room', () => {
     expect(deps.onAttention).toHaveBeenCalledTimes(2);
   });
 
-  it('tells of the opponent the points and the record, and no nation', () => {
-    const { element, show, deps } = mount();
-    show({ stakes: { astrid: { win: 12, loss: 9 }, bjorn: { win: 0, loss: 14 } } });
-    const card = element.querySelectorAll('.network-player')[1];
+  it('says what it waits for next: an opponent, the own readiness, then the other one', () => {
+    const { element, show } = mount();
+    show({}, [ASTRID]);
+    expect(bar(element)).toBe(copy.room.setUp);
+    show({});
+    expect(bar(element)).toBe(copy.room.readyHint);
+    expect(shown(element)).toContain(copy.room.vetoesNext);
+    show({}, [ASTRID, { ...BJORN, ready: true }]);
+    expect(bar(element)).toBe(said(copy.room.awaited, 'Bjorn'));
+    show({ choice: { kind: 'map', mapId: 'island' }, mapId: 'island' }, [{ ...ASTRID, ready: true }, BJORN]);
+    expect(bar(element)).toBe(said(copy.room.waitingReady, 'Bjorn'));
+    expect(shown(element)).toContain(copy.room.gameNext);
+    show({}, [ASTRID]);
+    expect(bar(element)).toBe(said(copy.room.leaves, 'Bjorn'));
+  });
+
+  it('tells of the opponent the points, the place and the record, and no nation', () => {
+    const { element, show, deps } = mount({
+      news: () => ({ ...NO_NEWS, placeOf: (account) => (account === 'bjorn' ? 4 : null) }),
+    });
+    show({ stakes: { astrid: { win: 0, loss: 9 }, bjorn: { win: 12, loss: 14 } } });
+    const card = element.querySelectorAll('.network-duel__side')[1];
     if (card === undefined) throw new Error('no opponent');
     const facts = shown(card);
-    for (const fact of ['1523', '12-7']) expect(facts).toContain(fact);
-    // A win that rounds to nothing is no "+0".
-    expect(facts).toContain(copy.room.lessThanOne);
+    for (const fact of ['1523', '12-7', formatMessage(copy.own.place, { place: 4 })])
+      expect(facts).toContain(fact);
     for (const nation of [1, 2, 3]) expect(card.textContent).not.toContain(tribeName(nation));
-    button(card, copy.room.profile).click();
+    // The stake is the reader's own, and a win that rounds to nothing is no "+0".
+    expect(element.querySelector('.network-duel__amounts')?.textContent).toBe('<1 / \u22129');
+    card.querySelector('button')?.click();
     expect(deps.openProfile).toHaveBeenCalledExactlyOnceWith('bjorn');
   });
 
@@ -237,22 +269,59 @@ describe('an open ranked room', () => {
   });
 
   it('lets its creator alone change the map and the speed, each going out with the other', () => {
-    const { element, show, client } = mount();
+    const { element, screen, show, client } = mount();
     show({});
-    visible(element, '.main-menu__dropdown-btn')[0]?.click();
-    const meadow = [...document.querySelectorAll<HTMLElement>('.main-menu__dropdown-option')].find(
-      (option) => option.textContent === 'MEADOW',
-    );
-    meadow?.click();
-    const choice = { kind: 'map', mapId: 'meadow' };
-    expect(client.setRankedRules).toHaveBeenLastCalledWith({ choice, speed: 3 });
-    // The relay has not answered the first change yet.
+    // By veto the maps are only there to be read.
+    expect(tile(element, 'MEADOW').disabled).toBe(true);
+    button(element, copy.room.picked).click();
+    const first = { kind: 'map', mapId: 'forest' } as const;
+    expect(client.setRankedRules).toHaveBeenLastCalledWith({ choice: first, speed: 3 });
+    // The relay has not answered the first change yet, whatever else the room is drawn again for.
+    screen.notice('');
     button(element, '×2').click();
+    expect(client.setRankedRules).toHaveBeenLastCalledWith({ choice: first, speed: 2 });
+    show({ choice: first, mapId: 'forest' }, undefined, {}, 2);
+    tile(element, 'FOREST').click();
+    expect(client.setRankedRules).toHaveBeenCalledTimes(2);
+    tile(element, 'MEADOW').click();
+    const choice = { kind: 'map', mapId: 'meadow' } as const;
     expect(client.setRankedRules).toHaveBeenLastCalledWith({ choice, speed: 2 });
-    show({}, [BJORN, ASTRID]);
-    expect(visible(element, '.main-menu__dropdown-btn')).toHaveLength(0);
-    expect([button(element, '×2'), button(element, '×3')].map((each) => each.disabled)).toEqual([true, true]);
-    expect(button(element, '×3').getAttribute('aria-pressed')).toBe('true');
+    show({ choice, mapId: 'meadow' });
+    button(element, copy.room.byVeto).click();
+    show({});
+    button(element, copy.room.picked).click();
+    expect(client.setRankedRules).toHaveBeenLastCalledWith({ choice, speed: 3 });
+  });
+
+  it('tells a guest who decides, and lets them change neither the map nor the speed', () => {
+    const { element, show } = mount();
+    const choice = { kind: 'map', mapId: 'meadow' } as const;
+    show({ choice, mapId: 'meadow' }, [BJORN, ASTRID]);
+    expect(shown(element)).toContain(said(copy.room.rulesByHost, 'Bjorn'));
+    expect(shown(element)).toContain('×3');
+    for (const map of ['FOREST', 'MEADOW', 'ISLAND']) expect(tile(element, map).disabled).toBe(true);
+    expect(tile(element, 'MEADOW').getAttribute('aria-pressed')).toBe('true');
+    for (const label of ['×2', copy.room.byVeto, copy.room.picked])
+      expect(() => button(element, label)).toThrow();
+  });
+
+  it('says why a readiness is gone, until the player is ready again', () => {
+    const { element, show, deps } = mount();
+    const ready = { ...ASTRID, ready: true };
+    const choice = { kind: 'map', mapId: 'meadow' } as const;
+    show({}, [BJORN, ready]);
+    show({ choice, mapId: 'meadow' }, [BJORN, ASTRID]);
+    expect(bar(element)).toBe(said(copy.room.mapChanged, 'Bjorn'));
+    expect(deps.onAttention).toHaveBeenCalledOnce();
+    show({ choice, mapId: 'meadow' }, [BJORN, ready]);
+    show({ choice, mapId: 'meadow' }, [BJORN, ASTRID]);
+    expect(bar(element)).toBe(copy.room.readyHint);
+    show({ choice, mapId: 'meadow' }, [BJORN, ASTRID], {}, 2);
+    expect(bar(element)).toBe(copy.room.readyHint);
+    const own = mount();
+    own.show({}, [ASTRID, { ...BJORN, ready: true }]);
+    own.show({}, [ASTRID, BJORN], {}, 2);
+    expect(bar(own.element)).toBe(copy.room.bothAgain);
   });
 
   it('says who lacks the map once that is known, and no longer that files are being checked', () => {
@@ -270,7 +339,7 @@ describe('an open ranked room', () => {
     expect(button(element, ordinary.becomeReady).disabled).toBe(true);
   });
 
-  it('says that a new season began, and beside the own stake why it is small', () => {
+  it('says that a new season began, and why the stake is small', () => {
     const follow = vi.fn();
     let heard: Pick<RoomNews, 'season' | 'share'> = NO_NEWS;
     let tell = (): void => undefined;
@@ -286,6 +355,7 @@ describe('an open ranked room', () => {
           get share() {
             return heard.share;
           },
+          placeOf: () => null,
         };
       },
     });
@@ -298,9 +368,7 @@ describe('an open ranked room', () => {
     heard = { season: 'Winter', share: 0.5 };
     tell();
     expect(shown(element)).toContain(season);
-    const [own, other] = element.querySelectorAll('.network-player');
-    expect(shown(own ?? failed())).toContain(small);
-    expect(shown(other ?? failed())).not.toContain(small);
+    expect(shown(element)).toContain(small);
     show({ stakes, phase: 'veto', endsInMs: VETO_MS });
     expect(follow).toHaveBeenLastCalledWith(null);
     expect(shown(element)).not.toContain(season);
@@ -316,14 +384,6 @@ describe('an open ranked room', () => {
 });
 
 describe('the vetoes', () => {
-  const tile = (element: ParentNode, title: string): HTMLButtonElement => {
-    const found = visible(element, 'button.network-pool__tile').find((each) =>
-      each.textContent?.includes(title),
-    );
-    if (!(found instanceof HTMLButtonElement)) throw new Error(`no map "${title}"`);
-    return found;
-  };
-
   it('strike no more maps than allowed and go out once', () => {
     const { element, show, client } = mount();
     show({ phase: 'veto', endsInMs: VETO_MS });
@@ -333,8 +393,12 @@ describe('the vetoes', () => {
     tile(element, 'MEADOW').click();
     expect(tile(element, 'MEADOW').getAttribute('aria-pressed')).toBe('true');
     button(element, copy.vetoes.confirm).click();
+    expect(tile(element, 'MEADOW').disabled).toBe(true);
     vi.advanceTimersByTime(VETO_MS);
     expect(client.veto).toHaveBeenCalledExactlyOnceWith(['meadow']);
+    show({ phase: 'veto', endsInMs: VETO_MS }, [{ ...ASTRID, decided: true }, BJORN]);
+    expect(bar(element)).toBe(copy.vetoes.sent);
+    expect(shown(element)).toContain(said(copy.vetoes.waits, 'Bjorn'));
   });
 
   it('may be none at all', () => {
@@ -365,10 +429,11 @@ describe('the draw', () => {
     expect(screen.revealing).toBe(true);
     // The keyboard comes along from the veto's button, which went.
     expect(document.activeElement?.textContent).toBe(copy.draw.drawing);
-    expect(visible(element, '.network-draw .network-pool__tile')).toHaveLength(POOL.length);
+    expect(visible(element, '.network-pool__tile.is-passed')).toHaveLength(POOL.length);
     button(element, copy.draw.skip).click();
     expect(screen.revealing).toBe(false);
-    expect(shown(element)).toContain('ISLAND');
+    expect(shown(element)).toContain(formatMessage(copy.draw.drawn, { map: 'ISLAND' }));
+    expect(tile(element, 'ISLAND').getAttribute('aria-pressed')).toBe('true');
     vi.advanceTimersByTime(DRAW_MS);
     show({ phase: 'setup', mapId: 'island', endsInMs: VETO_MS });
     expect(deps.onRevealed).toHaveBeenCalledOnce();
@@ -384,6 +449,29 @@ describe('the draw', () => {
     drawn.show({ phase: 'veto', endsInMs: VETO_MS });
     drawn.show({ phase: 'setup', mapId: 'island', endsInMs: VETO_MS });
     expect(drawn.screen.revealing).toBe(false);
+  });
+});
+
+describe('the start', () => {
+  const reveal = {
+    matchId: 'm',
+    mapId: 'island',
+    players: [
+      { nick: 'Astrid', seat: 0, nation: 2 },
+      { nick: 'Bjorn', seat: 1, nation: 3 },
+    ],
+  };
+  it('shows the nations drawn for this match, not those of the last one', () => {
+    const { element, screen, show } = mount();
+    const last = { matchId: 'l', winner: 'Bjorn', reason: 'defeat' } as const;
+    const duel = (): string => element.querySelector('.network-duel')?.textContent ?? '';
+    show({ mapId: 'island' }, undefined, { reveal, decided: last });
+    show({ phase: 'playing', mapId: 'island' }, undefined, { reveal, decided: last });
+    expect(duel()).not.toContain(tribeName(3));
+    show({ phase: 'playing', mapId: 'island' }, undefined, { reveal });
+    for (const nation of [2, 3]) expect(duel()).toContain(tribeName(nation));
+    screen.notice(messages().network.starting);
+    expect(bar(element)).toBe(messages().network.starting);
   });
 });
 

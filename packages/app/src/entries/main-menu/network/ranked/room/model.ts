@@ -1,14 +1,23 @@
-import { formatMessage, formatNumber, messages } from '@open-northland/i18n';
+import { bcp47Tag, formatMessage, formatNumber, messages, pluralForm } from '@open-northland/i18n';
 import type { RankedSession } from '@open-northland/net-client';
 import {
   type CompatibilityIssue,
   compatibilityIssues,
+  type RankedMapChoice,
   type RankedRoomView,
   type RankedStake,
   type RoomView,
 } from '@open-northland/net-protocol';
-import { relayReasonText } from '../../../../../net/relay-reason.js';
+import { opponentGone } from '../../../../../hud/ranked/model.js';
+import { compatibilityIssueText, relayReasonText } from '../../../../../net/relay-reason.js';
 import { isolated } from '../../../ranked/format.js';
+
+type Plural = Readonly<Record<'one' | 'few' | 'many', string>>;
+
+/** A sentence about `count` maps. */
+export function aboutMaps(forms: Plural, count: number): string {
+  return formatMessage(pluralForm(count, forms, bcp47Tag()), { count });
+}
 
 /** What the two games differ in. While the map is not known, having none is no fault. */
 export function rankedIssues(room: RoomView): readonly CompatibilityIssue[] {
@@ -16,16 +25,33 @@ export function rankedIssues(room: RoomView): readonly CompatibilityIssue[] {
   return room.ranked?.mapId === null ? issues.filter((issue) => issue.kind !== 'map') : issues;
 }
 
-/** The points a win brings and a loss takes. One that rounds to nothing still says there is a stake. */
-export function stakesText({ win, loss }: RankedStake): string {
+/** This game lacking the map is the player's to mend, so it is said to them and not of them. */
+function issueText(room: RoomView, issue: CompatibilityIssue, nick: string): string {
+  if (issue.kind !== 'map' || issue.reason !== 'missing') return compatibilityIssueText(issue);
+  const copy = messages().networkRanked.room;
+  if (issue.nick === nick) return copy.noMapSelf;
+  const name = room.ranked?.players.find((player) => player.nick === issue.nick)?.name ?? issue.nick;
+  return formatMessage(copy.noMapOther, { nick: isolated(name) });
+}
+
+/** A change of points with its sign, without the gap some languages put in it. */
+const signed = (points: number): string => formatNumber(points, 0, 0, false, 'exceptZero');
+
+/** What a win brings and a loss takes, short for the card and as a sentence. A stake that rounds to nothing
+ *  is still one. */
+export function stakeTexts({ win, loss }: RankedStake) {
   const { stakes, lessThanOne } = messages().networkRanked.room;
-  const points = (value: number): string =>
-    value === 0 ? lessThanOne : formatNumber(value, 0, 0, false, 'exceptZero');
-  return formatMessage(stakes, { win: points(win), loss: points(-loss) });
+  const short = (value: number): string => (value === 0 ? '<1' : signed(value));
+  const said = (value: number): string => (value === 0 ? lessThanOne : signed(value));
+  return {
+    win: short(win),
+    loss: short(-loss),
+    sentence: formatMessage(stakes, { win: said(win), loss: said(-loss) }),
+  };
 }
 
 /** Why the room is open again, as one sentence. */
-export function setbackText({ setback }: RankedRoomView): string {
+function setbackText({ setback }: RankedRoomView): string {
   if (setback === null) return '';
   const copy = messages().networkRanked.room;
   return setback.code === 'mapLeftPool'
@@ -33,47 +59,165 @@ export function setbackText({ setback }: RankedRoomView): string {
     : formatMessage(copy.setback, { reason: relayReasonText(setback) });
 }
 
-export interface RankedFooter {
-  readonly hint: string;
-  /** Null hides the button. */
-  readonly ready: { readonly pressed: boolean; readonly disabled: boolean } | null;
+/** What the creator changed after somebody was ready for it as it was. */
+export interface RulesChange {
+  readonly what: 'map' | 'speed';
+  /** This player is the creator. */
+  readonly own: boolean;
 }
 
-/** What the player can do now and what the room waits for. `left` is for a match the player is out of, not
- *  one about to open. */
-export function rankedFooter(
-  room: RoomView,
-  { self, opponent }: Pick<RankedSession, 'self' | 'opponent'>,
-  connected: boolean,
-  left: boolean,
-): RankedFooter {
+const choiceKey = (choice: RankedMapChoice): string => (choice.kind === 'veto' ? '' : choice.mapId);
+
+/** What the creator changed between two views of an open room; null for neither map nor speed. */
+export function changedRule(before: RoomView, after: RoomView): RulesChange['what'] | null {
+  if (before.ranked?.phase !== 'open' || after.ranked?.phase !== 'open') return null;
+  if (choiceKey(before.ranked.choice) !== choiceKey(after.ranked.choice)) return 'map';
+  return before.settings.speed === after.settings.speed ? null : 'speed';
+}
+
+/** What the room's bar offers beside its words, the main thing last. */
+export type BarAction = 'retry' | 'none' | 'skip' | 'ready' | 'confirm' | 'return' | 'hall';
+
+export interface BarOffer {
+  readonly action: BarAction;
+  readonly label: string;
+  readonly primary: boolean;
+  readonly disabled: boolean;
+}
+
+/** What the room waits for and what the player does next. */
+export interface RoomBar {
+  readonly title: string;
+  readonly detail: string;
+  /** The title tells of something that went wrong or another way than the player left it. */
+  readonly warns: boolean;
+  readonly offers: readonly BarOffer[];
+}
+
+export interface RoomMoment {
+  readonly room: RoomView;
+  readonly session: Pick<RankedSession, 'self' | 'opponent'>;
+  readonly nick: string;
+  readonly connected: boolean;
+  /** For a running match: the player is out of it, and it is not about to open. */
+  readonly left: boolean;
+  readonly struck: number;
+  readonly drawing: boolean;
+  readonly changed: RulesChange | null;
+  /** The name of an opponent who left and whose place is still free. */
+  readonly gone: string | null;
+}
+
+const NOTHING: RoomBar = { title: '', detail: '', warns: false, offers: [] };
+
+const offer = (action: BarAction, label: string, more: Partial<BarOffer> = {}): BarOffer => ({
+  action,
+  label,
+  primary: false,
+  disabled: false,
+  ...more,
+});
+
+export function roomBar(at: RoomMoment): RoomBar {
+  const { ranked } = at.room;
   const copy = messages().networkRanked;
-  const ordinary = messages().networkRoom;
-  const ranked = room.ranked;
-  if (ranked === undefined || self === null) return { hint: '', ready: null };
-  if (!connected) return { hint: ordinary.reconnecting, ready: null };
-  if (ranked.phase === 'playing' && left) {
-    const alone = opponent?.gaveUp === true;
-    return { hint: alone ? messages().rankedGame.away.opponentLeft : copy.match.hurry, ready: null };
-  }
-  if (ranked.phase === 'veto' || ranked.phase === 'decided') return { hint: '', ready: null };
-  if (ranked.phase !== 'open') return { hint: copy.room.preparing, ready: null };
-  const issues = rankedIssues(room);
-  const blocked = issues.length > 0;
-  const ready = {
-    pressed: self.ready,
-    disabled: !self.ready && (opponent === null || blocked),
-  };
-  if (opponent === null) return { hint: copy.room.readyAlone, ready };
-  // A report still on its way is a check that runs; any other issue is an answer.
-  if (blocked) {
-    const checking = issues.every((issue) => issue.kind === 'report');
-    return { hint: checking ? ordinary.checkFiles : copy.room.gamesDiffer, ready };
+  if (ranked === undefined || at.session.self === null) return NOTHING;
+  if (!at.connected) return { ...NOTHING, title: messages().networkRoom.reconnecting, warns: true };
+  switch (ranked.phase) {
+    case 'open':
+      return openBar(at, ranked, at.session.self.ready);
+    case 'veto':
+      return vetoBar(at, ranked, at.session.self.decided);
+    case 'playing':
+      if (at.left) return leftBar(at);
+      break;
+    case 'decided':
+      return {
+        title: opponentGone(at.session) ?? copy.match.talk,
+        detail: copy.match.closes,
+        warns: false,
+        offers: [offer('hall', copy.match.toHall, { primary: true })],
+      };
+    default:
+      break;
   }
   return {
-    hint: self.ready
-      ? formatMessage(copy.room.waitingReady, { nick: isolated(opponent.name) })
-      : copy.room.readyHint,
-    ready,
+    title: copy.room.preparing,
+    detail: copy.room.revealNext,
+    warns: false,
+    offers: at.drawing ? [offer('skip', copy.draw.skip)] : [],
+  };
+}
+
+function openBar(at: RoomMoment, ranked: RankedRoomView, isReady: boolean): RoomBar {
+  const copy = messages().networkRanked.room;
+  const ordinary = messages().networkRoom;
+  const { opponent } = at.session;
+  const issues = rankedIssues(at.room);
+  // A report still on its way is no fault yet, only something to wait for.
+  const faults = issues.filter((issue) => issue.kind !== 'report');
+  const ready = offer('ready', isReady ? ordinary.withdrawReady : ordinary.becomeReady, {
+    primary: !isReady,
+    disabled: !isReady && (opponent === null || issues.length > 0),
+  });
+  if (faults.length > 0)
+    return {
+      title: copy.gamesDiffer,
+      detail: faults.map((issue) => issueText(at.room, issue, at.nick)).join(' '),
+      warns: true,
+      offers: [offer('retry', ordinary.retry), ready],
+    };
+  const next =
+    opponent === null
+      ? copy.readyAlone
+      : issues.length > 0
+        ? ordinary.checkFiles
+        : ranked.mapId === null && ranked.vetoes > 0
+          ? copy.vetoesNext
+          : copy.gameNext;
+  const say = (title: string, detail = next, warns = false): RoomBar => ({
+    title,
+    detail,
+    warns,
+    offers: [ready],
+  });
+  const setback = setbackText(ranked);
+  if (setback !== '') return say(setback, next, true);
+  if (opponent === null)
+    return say(at.gone === null ? copy.setUp : formatMessage(copy.leaves, { nick: isolated(at.gone) }));
+  const nick = isolated(opponent.name);
+  if (at.changed?.own === true) return say(copy.bothAgain);
+  if (at.changed !== null) {
+    const { mapChanged, speedChanged, readyAgain } = copy;
+    const said = at.changed.what === 'map' ? mapChanged : speedChanged;
+    return say(formatMessage(said, { nick }), issues.length > 0 ? next : readyAgain, true);
+  }
+  if (isReady) return say(formatMessage(copy.waitingReady, { nick }));
+  return say(opponent.ready ? formatMessage(copy.awaited, { nick }) : copy.readyHint);
+}
+
+function vetoBar({ session, struck }: RoomMoment, { vetoes: most }: RankedRoomView, sent: boolean): RoomBar {
+  const copy = messages().networkRanked.vetoes;
+  if (sent) {
+    const nick = isolated(session.opponent?.name ?? '');
+    return { ...NOTHING, title: copy.sent, detail: formatMessage(copy.waits, { nick }) };
+  }
+  const confirm = offer('confirm', copy.confirm, { primary: true, disabled: struck === 0 });
+  return {
+    title: formatMessage(copy.count, { count: struck, most }),
+    detail: copy.timeUp,
+    warns: false,
+    // Where the button that said "ready" a moment ago stood, nothing answers until a map is marked.
+    offers: struck === 0 ? [offer('none', copy.none), confirm] : [confirm],
+  };
+}
+
+function leftBar({ session }: RoomMoment): RoomBar {
+  const { match } = messages().networkRanked;
+  return {
+    title: match.running,
+    detail: session.opponent?.gaveUp === true ? messages().rankedGame.away.opponentLeft : match.hurry,
+    warns: false,
+    offers: [offer('return', messages().networkRoom.rejoin, { primary: true })],
   };
 }

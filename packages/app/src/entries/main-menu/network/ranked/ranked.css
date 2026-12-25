@@ -103,187 +103,423 @@
   text-align: center;
 }
 
-.network-nations {
+/* The ranked room: one frame that fits the window, whatever its size and the interface scale, so nothing in it
+   scrolls and the bar with the main button stays in view. Below 1.25 of the other screens' scale it grows with
+   the window. What height is left over goes to the pictures of the maps. */
+.network-menu:has(> div > .network-ranked) {
+  --u-dense-cap: min(calc(100vw / 1280), calc(100vh / 720));
+  --u-unscaled: min(var(--u-dense-cap), 1.25 * clamp(1px, 100vh / 1440, 1.3px));
+}
+.network-menu > div:has(> .network-ranked) {
   display: flex;
+  flex: 1 0 auto;
   flex-direction: column;
-  gap: calc(var(--u) * 6);
+  justify-content: center;
 }
-.network-nations__list {
-  display: flex;
-  flex-wrap: wrap;
-  gap: calc(var(--u) * 6);
+.network-ranked {
+  flex: 1 0 auto;
+  gap: calc(var(--u) * 14);
+  outline: none;
 }
-.network-menu .network-nations__nation {
-  display: inline-flex;
-  align-items: center;
-  gap: calc(var(--u) * 6);
-  min-height: calc(var(--u) * 36);
-  padding: calc(var(--u) * 3) calc(var(--u) * 10) calc(var(--u) * 3) calc(var(--u) * 5);
-  border: 1px solid var(--wood-hi);
-  border-radius: 3px;
-  background: var(--deep);
-  color: var(--muted);
-  font: calc(var(--u) * 15) / 1.2 var(--font-body);
-  cursor: var(--cursor-pointer, pointer);
+@media (min-width: 901px) {
+  .network-ranked {
+    max-height: calc(var(--u) * 820);
+  }
+  /* A match that is over has nothing to fill a tall window with. */
+  .network-ranked:has(.is-over) {
+    max-height: calc(var(--u) * 660);
+  }
 }
-.network-menu .network-nations__nation[aria-pressed="true"] {
-  border-color: var(--bronze-hi);
-  background: linear-gradient(135deg, #3a3a28, #23281d);
-  color: var(--text-hi);
+.network-ranked .network-room__muted {
+  font-size: calc(var(--u) * 14.5);
 }
-.network-nations__emblem {
-  display: inline-grid;
-  place-items: center;
-  width: calc(var(--u) * 28);
-  height: calc(var(--u) * 28);
+.network-ranked h3 {
+  font-size: calc(var(--u) * 19);
+  line-height: 1.25;
+  outline: none;
 }
-.network-nations__emblem > img {
-  width: 100%;
-  height: 100%;
-  object-fit: contain;
+.network-ranked :is(button, input, [tabindex="0"]):focus-visible {
+  outline: 2px solid var(--bronze-hi);
+  outline-offset: 2px;
 }
-.network-nations__nation[aria-pressed="false"] > .network-nations__emblem {
-  filter: grayscale(0.8) brightness(0.7);
+.network-ranked .network-room__card {
+  border-radius: 4px;
 }
 
-/* The ranked room. */
+.network-ranked > .network-room__heading {
+  flex-wrap: nowrap;
+  gap: calc(var(--u) * 14);
+}
+.network-ranked .network-room__heading h1 {
+  flex: none;
+  font-size: calc(var(--u) * 28);
+  line-height: 1.2;
+}
+.network-ranked .network-room__heading > .network-room__button {
+  flex: none;
+}
+.network-ranked__identity {
+  display: flex;
+  flex: 1;
+  align-items: baseline;
+  gap: calc(var(--u) * 14);
+  min-width: 0;
+  padding-top: calc(var(--u) * 5);
+}
+.network-ranked__identity > :is(span, bdi) {
+  flex: none;
+}
+.network-ranked__identity > .network-ranked__name {
+  flex: 0 1 auto;
+  overflow: hidden;
+  min-width: 0;
+  color: var(--text);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.network-ranked > .network-room__body {
+  flex: 1 0 auto;
+  grid-template-columns: minmax(0, 1fr) calc(var(--u) * 300);
+  gap: calc(var(--u) * 14);
+}
 .network-ranked__main {
   display: flex;
   flex-direction: column;
-  gap: calc(var(--u) * 16);
+  gap: calc(var(--u) * 14);
   min-width: 0;
 }
-.network-ranked__pair {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: calc(var(--u) * 16);
+.network-ranked .network-room__chat {
+  min-height: 0;
+  padding: calc(var(--u) * 16);
 }
-.network-player.is-own {
-  border-color: var(--bronze);
-  box-shadow: inset 3px 0 var(--bronze);
+.network-ranked .network-room__chat-log {
+  min-height: 0;
 }
-.network-player.is-empty {
-  align-items: center;
-  justify-content: center;
-  border-style: dashed;
-  text-align: center;
-}
-.network-player__head {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: calc(var(--u) * 12);
-}
-.network-player__name {
-  min-width: 0;
-}
-.network-player__head > .network-room__readiness {
-  flex: none;
-}
-.network-player__about {
-  display: flex;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: calc(var(--u) * 12);
-}
-.network-player__facts {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  gap: calc(var(--u) * 3);
-  min-width: 0;
-}
-.network-player__standing {
-  display: flex;
-  align-items: baseline;
-  flex-wrap: wrap;
-  gap: 0 calc(var(--u) * 14);
-}
-.network-player__points {
-  color: var(--bronze-hi);
-  font-size: calc(var(--u) * 22);
-  font-variant-numeric: tabular-nums;
-}
-.network-menu .network-player__profile {
-  flex: none;
-}
-.network-ranked .network-room__map-text {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  gap: calc(var(--u) * 6);
-}
-.network-ranked__speed {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: calc(var(--u) * 12);
-}
-.network-ranked__speed .main-menu__seg-btn:disabled {
-  cursor: default;
-}
-.network-ranked__rules {
-  margin-top: auto;
-}
-/* The chat ends above the actions, so its line to write on stays in view beside a long pool. */
-@media (min-width: 1001px) {
-  .network-ranked .network-room__chat {
-    position: sticky;
-    top: 0;
-    align-self: start;
-    height: min(calc(100vh - var(--u) * 250), calc(var(--u) * 560));
-  }
+.network-ranked .network-room__chat-form > input {
+  text-overflow: ellipsis;
 }
 
-/* The pool of maps, to strike from and to draw from. */
-.network-pool {
+/* Who plays whom. */
+.network-ranked .network-duel {
   display: grid;
-  /* Two maps beside each other even on a narrow window. */
-  grid-template-columns: repeat(auto-fit, minmax(min(calc(var(--u) * 210), 45%), 1fr));
+  flex: none;
+  grid-template-columns: minmax(0, 1fr) calc(var(--u) * 168) minmax(0, 1fr);
+  gap: 0;
+  overflow: hidden;
+  padding: 0;
+}
+.network-duel__side {
+  display: grid;
+  grid-template: "name points" auto "about status" auto / minmax(0, 1fr) auto;
+  align-content: center;
+  align-items: center;
+  gap: calc(var(--u) * 3) calc(var(--u) * 14);
+  min-height: calc(var(--u) * 88);
+  padding: calc(var(--u) * 11) calc(var(--u) * 20) calc(var(--u) * 14);
+  border-top: 3px solid transparent;
+}
+.network-duel__side.is-own {
+  border-top-color: var(--bronze);
+}
+/* The opponent faces the player. */
+.network-duel__side:not(.is-own, .network-duel__free) {
+  grid-template: "points name" auto "status about" auto / auto minmax(0, 1fr);
+  text-align: end;
+}
+.network-duel__side:not(.is-own) .ranking-player {
+  justify-content: flex-end;
+}
+.network-duel__name {
+  grid-area: name;
+  min-width: 0;
+}
+.network-menu .network-duel__name > .network-link {
+  overflow: visible;
+  width: 100%;
+  font: 700 calc(var(--u) * 21) / 1.3 var(--font-title);
+}
+.network-menu .network-duel__name > .network-link.is-long {
+  font-size: calc(var(--u) * 16);
+  line-height: 1.7;
+}
+.network-menu .network-duel__name > .network-link:hover {
+  text-decoration: none;
+}
+.network-duel__name > .network-link:hover .ranking-player__name {
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+.network-duel__points {
+  grid-area: points;
+  color: var(--bronze-hi);
+  font-size: calc(var(--u) * 31);
+  font-variant-numeric: lining-nums tabular-nums;
+  line-height: 1;
+}
+.network-duel__side.is-own > :is(.network-duel__points, .network-duel__status) {
+  justify-self: end;
+}
+.network-duel__side:not(.is-own) > :is(.network-duel__points, .network-duel__status) {
+  justify-self: start;
+}
+.network-duel__about {
+  grid-area: about;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.network-duel__status {
+  display: flex;
+  grid-area: status;
+  align-items: center;
+  gap: calc(var(--u) * 7);
+  color: var(--muted);
+  font-size: calc(var(--u) * 14.5);
+  white-space: nowrap;
+}
+.network-duel__status:not(.is-gain, .is-loss)::before {
+  content: "";
+  width: calc(var(--u) * 9);
+  height: calc(var(--u) * 9);
+  border: 1.5px solid currentcolor;
+  border-radius: 50%;
+}
+.network-duel__status.is-ready {
+  color: var(--ok);
+}
+.network-duel__status.is-ready::before {
+  background: currentcolor;
+}
+.network-duel__status:is(.is-gain, .is-loss) {
+  font-size: calc(var(--u) * 18);
+  font-weight: 700;
+}
+.network-duel .is-gain {
+  color: var(--ok);
+}
+.network-duel .is-loss {
+  color: var(--danger);
+}
+.network-duel__middle {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  border-inline: 1px solid #7a5f4080;
+  background: #0000002e;
+}
+.network-duel__versus {
+  color: var(--bronze);
+  font: 700 calc(var(--u) * 25) / 1.2 var(--font-title);
+}
+.network-duel__stake {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  font-size: calc(var(--u) * 14.5);
+  line-height: 1.35;
+}
+.network-duel__amounts {
+  color: var(--muted);
+  font-variant-numeric: lining-nums;
+}
+.network-ranked .network-duel__stake > .network-room__muted {
+  font-size: calc(var(--u) * 13);
+}
+.network-duel__free {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 0;
+  padding-block: calc(var(--u) * 6);
+  text-align: center;
+}
+.network-ranked .network-duel__free > .network-room__muted {
+  line-height: 1.25;
+}
+.network-duel.is-waiting .network-duel__versus {
+  opacity: 0.45;
+}
+.network-duel__note {
+  grid-column: 1 / -1;
+  padding: calc(var(--u) * 5) calc(var(--u) * 20);
+  border-top: 1px solid #7a5f4080;
+  background: #0000002e;
+  color: var(--warning);
+  font-size: calc(var(--u) * 14);
+}
+
+/* The maps. */
+.network-ranked .network-map {
+  flex: 1 0 auto;
   gap: calc(var(--u) * 12);
+  padding: calc(var(--u) * 14) calc(var(--u) * 16) calc(var(--u) * 16);
+}
+.network-map__head,
+.network-nations__head,
+.network-speed__head {
+  display: flex;
+  align-items: center;
+  gap: calc(var(--u) * 12);
+}
+.network-map__head {
+  flex: none;
+  min-height: calc(var(--u) * 38);
+}
+.network-map__head > h3 {
+  flex: none;
+  max-width: 100%;
+}
+.network-map__hint {
+  flex: 1;
+  min-width: 0;
+  line-height: 1.25;
+}
+.network-map__host {
+  overflow: hidden;
+  max-width: 50%;
+  margin-inline-start: auto;
+  color: var(--bronze-hi);
+  line-height: 1.25;
+  text-align: end;
+  text-overflow: ellipsis;
+}
+.network-map__clock {
+  flex: none;
+  margin-inline-start: auto;
+  color: var(--bronze-hi);
+  font-size: calc(var(--u) * 28);
+  font-weight: 700;
+  font-variant-numeric: lining-nums tabular-nums;
+  line-height: 1;
+}
+.network-map__clock.is-short {
+  color: var(--danger);
+}
+.network-ranked .main-menu__seg {
+  flex: none;
+  overflow: hidden;
+  border: 1px solid var(--wood-hi);
+  border-radius: 4px;
+  background: var(--deep);
+}
+.network-ranked .main-menu__seg-btn {
+  padding: calc(var(--u) * 10) calc(var(--u) * 18);
+  border-radius: 0;
+  color: var(--muted);
+  font: 500 calc(var(--u) * 16) / 1 var(--font-body);
+}
+.network-ranked .main-menu__seg-btn.is-active {
+  background: linear-gradient(var(--bronze-hi), var(--bronze));
+  color: var(--ink);
+  font-weight: 700;
+}
+.network-ranked .main-menu__seg-btn:focus-visible {
+  outline-offset: -3px;
+}
+.network-ranked .main-menu__seg-btn.is-active:focus-visible {
+  outline-color: var(--ink);
+}
+
+/* As tall as the window leaves it: one row of maps, or two where a row would be all height. */
+.network-pool {
+  flex: 1 0 calc(var(--u) * 90);
+  container: pool / size;
+}
+.network-pool__grid {
+  display: grid;
+  grid-template-columns: repeat(var(--columns), minmax(0, 1fr));
+  grid-auto-rows: minmax(0, 1fr);
+  gap: calc(var(--u) * 10);
+  height: 100%;
 }
 .network-menu .network-pool__tile {
   position: relative;
   display: flex;
   flex-direction: column;
-  gap: calc(var(--u) * 6);
   min-width: 0;
-  padding: calc(var(--u) * 8);
-  border: 1px solid var(--wood-hi);
-  border-radius: 3px;
-  background: var(--deep);
-  color: var(--text);
-  font: calc(var(--u) * 15) / 1.3 var(--font-body);
+  padding: 0;
+  border: 1px solid #7a5f40cc;
+  border-radius: 4px;
+  background: #111a1c;
+  color: var(--text-hi);
   text-align: start;
 }
-.network-menu button.network-pool__tile {
+.network-menu .network-pool__tile:not(:disabled) {
   cursor: var(--cursor-pointer, pointer);
 }
-.network-pool__tile > .network-pool__picture,
-.network-draw__map > .network-pool__picture {
+/* A map that is only shown is as good as one to click. */
+.network-menu .network-pool__tile:disabled {
+  opacity: 1;
+}
+.network-pool__tile > .network-pool__picture {
   position: relative;
   display: block;
+  flex: 1;
   width: 100%;
-  height: auto;
-  aspect-ratio: 2;
+  height: 0;
+  border-radius: 3px 3px 0 0;
+}
+.network-pool__picture > img {
+  position: absolute;
+  inset: 0;
+  image-rendering: auto;
 }
 .network-pool__name {
-  color: var(--text-hi);
+  display: flex;
+  flex: none;
+  align-items: center;
+  min-height: calc(var(--u) * 44);
+  padding: calc(var(--u) * 6) calc(var(--u) * 8);
+  font: 700 calc(var(--u) * 13.5) / 1.15 var(--font-body);
   overflow-wrap: anywhere;
 }
-.network-pool__state {
-  margin-top: auto;
-  color: var(--muted);
-  font-size: calc(var(--u) * 14);
+/* Two rows of maps carry their names on the pictures. */
+.is-long .network-pool__name {
+  position: absolute;
+  inset: auto 0 0;
+  min-height: 0;
+  padding-top: calc(var(--u) * 14);
+  border-radius: 0 0 3px 3px;
+  background: linear-gradient(transparent, #0c1416e6 55%);
 }
-.network-menu .network-pool__tile[aria-pressed="true"] {
+@container pool (max-aspect-ratio: 3.9) {
+  .network-pool__grid:not(.is-long, .is-over *) {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .network-pool__grid:not(.is-over *) .network-pool__name {
+    position: absolute;
+    inset: auto 0 0;
+    min-height: 0;
+    padding-top: calc(var(--u) * 18);
+    border-radius: 0 0 3px 3px;
+    background: linear-gradient(transparent, #0c1416e6 55%);
+    font-size: calc(var(--u) * 15);
+  }
+}
+.network-menu .network-pool__tile.is-played {
+  border-color: var(--bronze-hi);
+  box-shadow: 0 0 0 2px var(--bronze-hi);
+}
+.network-menu .network-pool__tile.is-out {
+  opacity: 0.5;
+}
+.network-menu .network-pool__tile.is-out:is(:hover:not(:disabled), :focus-visible) {
+  opacity: 0.85;
+}
+.network-menu .network-pool__tile.is-struck {
   border-color: var(--danger);
 }
-.network-pool__tile[aria-pressed="true"] > .network-pool__picture > img {
-  filter: grayscale(1) brightness(0.45);
+.network-pool__tile.is-struck > .network-pool__picture > img {
+  filter: grayscale(1) brightness(0.5);
+}
+.network-pool__tile.is-struck > .network-pool__name {
+  color: var(--danger);
+  text-decoration: line-through;
 }
 /* One stroke across a struck map. */
-.network-pool__tile[aria-pressed="true"] > .network-pool__picture::after {
+.network-pool__tile.is-struck > .network-pool__picture::after {
   content: "";
   position: absolute;
   inset: 0;
@@ -294,82 +530,22 @@
     transparent calc(50% + 2px)
   );
 }
-.network-pool__tile[aria-pressed="true"] > .network-pool__name {
-  color: var(--muted);
-  text-decoration: line-through;
-}
-.network-pool__tile[aria-pressed="true"] > .network-pool__state {
-  color: var(--danger);
-}
-/* A map that cannot be struck any more is still one to play on. */
-.network-menu .network-pool__tile:disabled {
-  opacity: 1;
-}
 
-.network-vetoes__head,
-.network-vetoes__actions {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: calc(var(--u) * 12);
-}
-.network-room__actions > .network-vetoes__actions,
-.network-vetoes__head > h3,
-.network-vetoes__words {
-  flex: 1;
-}
-.network-vetoes__clock {
-  display: flex;
-  align-items: baseline;
-  gap: calc(var(--u) * 8);
-}
-.network-vetoes__clock > time {
-  min-width: 2.6em;
-  color: var(--bronze-hi);
-  font-size: calc(var(--u) * 22);
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
-  text-align: end;
-}
-
-/* The draw: a light goes over every map in turn, then the drawn one stays while the rest dim. */
-.network-draw > .network-room__button {
-  align-self: center;
-}
-.network-draw__map {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: calc(var(--u) * 10);
-}
-.network-draw__map > .network-pool__picture {
-  width: min(100%, calc(var(--u) * 460));
-}
-.network-draw__map > .network-pool__name {
-  font: 700 calc(var(--u) * 22) / 1.3 var(--font-title);
-}
+/* The draw: a light goes over every map in turn, struck out by the reader or not, since neither player may
+   learn that a map was; then the drawn one stays while the rest dim. */
 .network-pool__tile.is-passed::after {
   content: "";
   position: absolute;
   inset: -1px;
-  border: 2px solid var(--bronze-hi);
-  border-radius: 3px;
+  border: 3px solid var(--bronze-hi);
+  border-radius: 4px;
   opacity: 0;
   animation: network-draw-pass 420ms ease-in-out var(--pass-delay) both;
 }
-.network-pool__tile.is-passed {
+.network-pool__tile.is-passed:not(.is-drawn) {
   animation: network-draw-dim 400ms ease-out var(--settle-delay) both;
 }
-.network-pool__tile.is-passed.is-drawn {
-  animation: none;
-}
-.network-pool__tile.is-passed.is-drawn::before {
-  content: "";
-  position: absolute;
-  inset: -1px;
-  border: 2px solid var(--bronze-hi);
-  border-radius: 3px;
-  opacity: 0;
+.network-pool__tile.is-drawn {
   animation: network-draw-stay 400ms ease-out var(--settle-delay) both;
 }
 @keyframes network-draw-pass {
@@ -383,21 +559,239 @@
 }
 @keyframes network-draw-dim {
   to {
-    opacity: 0.35;
+    opacity: 0.5;
   }
 }
 @keyframes network-draw-stay {
   to {
-    opacity: 1;
+    border-color: var(--bronze-hi);
+    box-shadow: 0 0 0 2px var(--bronze-hi);
   }
 }
 
-.network-match {
-  align-items: flex-start;
+/* What each brings, and what is the same for all. */
+.network-ranked__terms {
+  display: grid;
+  flex: none;
+  grid-template-columns: minmax(0, 1.72fr) minmax(0, 1fr);
+  gap: calc(var(--u) * 14);
+}
+.network-ranked__terms > .network-room__card {
+  padding: calc(var(--u) * 14) calc(var(--u) * 16);
+}
+.network-nations__head > p {
+  flex: 1;
+  min-width: 0;
+  line-height: 1.25;
+  text-align: end;
+}
+.network-nations__list {
+  display: flex;
+  gap: calc(var(--u) * 8);
+}
+.network-menu .network-nations__nation {
+  position: relative;
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  align-items: center;
+  gap: calc(var(--u) * 3);
+  min-width: 0;
+  padding: calc(var(--u) * 6) calc(var(--u) * 3);
+  border: 1px solid #7a5f40cc;
+  border-radius: 4px;
+  background: var(--deep);
+  color: var(--muted);
+  font: calc(var(--u) * 14) / 1.2 var(--font-body);
+  cursor: var(--cursor-pointer, pointer);
+}
+.network-menu .network-nations__nation:disabled {
+  opacity: 1;
+}
+.network-menu .network-nations__nation[aria-pressed="false"]:disabled {
+  opacity: 0.6;
+}
+.network-menu .network-nations__nation[aria-pressed="true"] {
+  border-color: var(--bronze-hi);
+  background: #33352a;
+  color: var(--text-hi);
+  font-weight: 700;
+}
+/* Several may be on at once, which a tick says better than a colour. */
+.network-nations__nation[aria-pressed="true"]::after {
+  content: "";
+  position: absolute;
+  top: calc(var(--u) * 7);
+  right: calc(var(--u) * 7);
+  width: calc(var(--u) * 10);
+  height: calc(var(--u) * 5);
+  border: solid var(--bronze-hi);
+  border-width: 0 0 2px 2px;
+  transform: rotate(-45deg);
+}
+.network-nations__nation > span:last-child {
+  overflow: hidden;
+  max-width: 100%;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.network-nations__emblem {
+  display: inline-grid;
+  place-items: center;
+  width: calc(var(--u) * 36);
+  height: calc(var(--u) * 36);
+}
+.network-nations__emblem > img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.network-nations__nation[aria-pressed="false"] > .network-nations__emblem {
+  filter: grayscale(1) brightness(0.7);
+}
+.network-speed__head {
+  justify-content: space-between;
+  min-height: calc(var(--u) * 38);
+}
+.network-speed__value {
+  color: var(--bronze-hi);
+  font-size: calc(var(--u) * 26);
+  font-variant-numeric: lining-nums;
+  line-height: 1;
+}
+.network-speed__rules {
+  display: grid;
+  gap: calc(var(--u) * 4);
+  margin: 0;
+  padding: 0;
+  color: var(--muted);
+  font-size: calc(var(--u) * 14.5);
+  list-style: none;
+}
+/* A match that is over: its map beside how it ended. */
+.network-ranked__main.is-over {
+  display: grid;
+  grid-template: "duel duel" auto "map match" 1fr / calc(var(--u) * 320) minmax(0, 1fr);
+}
+.network-ranked__main.is-over > .network-duel {
+  grid-area: duel;
+}
+.network-ranked__main.is-over .network-pool__tile {
+  max-height: calc(var(--u) * 240);
+}
+.network-ranked .network-match {
+  justify-content: center;
+  gap: calc(var(--u) * 4);
+  padding: calc(var(--u) * 24) calc(var(--u) * 32);
+  font-size: calc(var(--u) * 18);
+}
+.network-ranked .network-match > h3 {
+  font-size: calc(var(--u) * 36);
+}
+.network-match[data-verdict="won"] > h3 {
+  color: var(--bronze-hi);
 }
 
-@media (max-width: 700px) {
-  .network-ranked__pair {
+/* What is next, and the one thing to do about it. */
+.network-ranked > .network-bar {
+  position: sticky;
+  bottom: 0;
+  z-index: 2;
+  flex: none;
+  flex-direction: row;
+  align-items: center;
+  min-height: calc(var(--u) * 80);
+  padding: calc(var(--u) * 12) calc(var(--u) * 14) calc(var(--u) * 12) calc(var(--u) * 20);
+}
+.network-bar__words {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  line-height: 1.3;
+  outline: none;
+  overflow-wrap: anywhere;
+}
+.network-bar__title {
+  color: var(--text-hi);
+  font-size: calc(var(--u) * 18);
+}
+.network-bar__title.is-warning {
+  color: var(--warning);
+}
+.network-menu .network-bar > .network-room__button {
+  flex: none;
+  max-width: 45%;
+}
+.network-menu .network-bar > .network-room__button--primary {
+  min-height: calc(var(--u) * 54);
+  padding-inline: calc(var(--u) * 32);
+  font-size: calc(var(--u) * 19);
+}
+
+/* The other player changed it. */
+.network-ranked .is-changed {
+  animation: network-changed 1600ms ease-out;
+}
+@keyframes network-changed {
+  0%,
+  45% {
+    border-color: var(--warning);
+    box-shadow: 0 0 0 2px var(--warning);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .network-ranked .is-changed {
+    animation: none;
+  }
+}
+@media (max-width: 900px) {
+  .network-ranked > .network-room__body,
+  .network-ranked__terms {
     grid-template-columns: minmax(0, 1fr);
+  }
+  .network-ranked .network-room__chat {
+    height: calc(var(--u) * 280);
+  }
+  .network-pool {
+    flex-basis: calc(var(--u) * 230);
+  }
+}
+@media (max-width: 600px) {
+  .network-ranked > .network-room__heading,
+  .network-map__head {
+    flex-wrap: wrap;
+  }
+  .network-ranked__identity {
+    order: 1;
+    flex-basis: 100%;
+  }
+  .network-ranked .network-room__heading > .network-room__button {
+    margin-inline-start: auto;
+  }
+  .network-map__hint {
+    order: 1;
+    flex-basis: 100%;
+  }
+  .network-map__head > .main-menu__seg {
+    margin-inline-start: auto;
+  }
+  .network-ranked .network-duel {
+    grid-template-columns: minmax(0, 1fr) calc(var(--u) * 104) minmax(0, 1fr);
+  }
+  .network-duel__side.is-own,
+  .network-duel__side:not(.is-own, .network-duel__free) {
+    grid-template: "name" auto "points" auto "status" auto "about" auto / minmax(0, 1fr);
+    padding-inline: calc(var(--u) * 10);
+  }
+  .network-duel__side.is-own > :is(.network-duel__points, .network-duel__status) {
+    justify-self: start;
+  }
+  .network-duel__side:not(.is-own) > :is(.network-duel__points, .network-duel__status) {
+    justify-self: end;
+  }
+  .network-ranked__main.is-over {
+    grid-template: "duel" auto "map" auto "match" auto / minmax(0, 1fr);
   }
 }

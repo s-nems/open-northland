@@ -1,11 +1,16 @@
-import type { RankedConfigAnswer, RankedMatch, RankedSeason } from '@open-northland/data';
+import type {
+  RankedConfigAnswer,
+  RankedMatch,
+  RankedProfileAnswer,
+  RankedSeason,
+} from '@open-northland/data';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import {
   NEWS_EVERY_MS,
   type RoomNews,
   roomNews,
 } from '../../../../../../src/entries/main-menu/network/ranked/room/news.js';
-import { accountId, MATCH, PAST, SEASON } from '../../../ranked/server.js';
+import { accountId, MATCH, PAST, PROFILE, SEASON } from '../../../ranked/server.js';
 
 const ASTRID = accountId(2);
 const OGAR = accountId(1);
@@ -41,6 +46,10 @@ function server(season: RankedSeason | null, played: readonly RankedMatch[] = []
     }),
     matches: vi.fn(async () => {
       const value = { total: says.played.length, offset: 0, matches: [...says.played] };
+      return { ok: true, value } as const;
+    }),
+    profile: vi.fn(async (account: string) => {
+      const value: RankedProfileAnswer = account === OGAR ? PROFILE : { ...PROFILE, standing: null };
       return { ok: true, value } as const;
     }),
   };
@@ -87,6 +96,23 @@ it('knows the share a match counts for after others of the same two within a wee
   expect(news.share).toBe(1);
   await heard();
   expect(news.share).toBe(1);
+});
+
+it('knows where the two stand in the season, each asked for once', async () => {
+  const { says, api, news } = server(PAST);
+  news.follow({ self: ASTRID, opponent: null });
+  await heard();
+  news.follow({ self: ASTRID, opponent: OGAR });
+  await heard();
+  await later();
+  expect(api.profile.mock.calls).toEqual([
+    [ASTRID, { season: PAST.id }],
+    [OGAR, { season: PAST.id }],
+  ]);
+  expect([news.placeOf(ASTRID), news.placeOf(OGAR)]).toEqual([null, PROFILE.standing?.place]);
+  says.season = SEASON;
+  await later();
+  expect(api.profile).toHaveBeenLastCalledWith(OGAR, { season: SEASON.id });
 });
 
 it('asks nothing while the room is not open, nor after it closed', async () => {
