@@ -72,16 +72,40 @@ interface Loaded {
   readonly lines: ResultLine[];
 }
 
-/** The post-match summary: every player's line over the game and one table of their figures, read once
- *  each time the result window opens. While others still play, a seat's own line alone, and nothing for
- *  a viewer without one, except a local spectator, who sees every seat's. */
+/** The seats' statistics as they stood at `tick`. */
+interface MatchRead {
+  readonly tick: number;
+  readonly stats: Promise<readonly SeatStatistics[]>;
+}
+
+/** The post-match summary: every player's line over the game and one table of their figures, read each time
+ *  the result window opens. While others still play, a seat's own line alone, and nothing for a viewer
+ *  without one, except a local spectator, who sees every seat's. */
 export function resultSummarySource(deps: ResultSummaryDeps): MatchSummarySource {
+  /** Of a match that ended for good, whose world may be gone when the window opens again. */
+  let last: MatchRead | null = null;
+  const read = (seats: readonly number[], matchOver: boolean): MatchRead => {
+    if (last !== null) return last;
+    const tick = deps.tick();
+    const reader = { seat: deps.viewerSeat(), matchOver };
+    const stats = Promise.all(
+      seats.map((seat) => readSeatStatistics(deps.host, reader, seat, null, tick)),
+    ).then((all) => all.filter((entry): entry is SeatStatistics => entry !== null));
+    const now = { tick, stats };
+    if (deps.ended?.() === true) {
+      last = now;
+      stats.catch(() => {
+        last = null;
+      });
+    }
+    return now;
+  };
   return ({ shown, surface }) => {
     const over = deps.observer === true || deps.matchOver();
     const viewer = deps.viewerSeat();
     const seats = deps.seats().filter((seat) => over || seat === viewer);
     if (seats.length === 0) return null;
-    return createResultSummary(deps, seats, !over, shown, surface);
+    return createResultSummary(deps, seats.length, read(seats, over), !over, shown, surface);
   };
 }
 
@@ -105,13 +129,13 @@ export function noStatistics(mapName: () => string | null, why: string): MatchSu
 
 function createResultSummary(
   deps: ResultSummaryDeps,
-  seats: readonly number[],
+  seatCount: number,
+  { tick: nowTick, stats: reading }: MatchRead,
   withRanking: boolean,
   result: () => ShownResult,
   surface: HTMLElement,
 ): MatchSummary {
   const copy = messages().hud.matchSummary;
-  const nowTick = deps.tick();
   const viewer = deps.viewerSeat();
   const time = formatSimMinutes(nowTick);
   const caption =
@@ -257,11 +281,9 @@ function createResultSummary(
   };
 
   let disposed = false;
-  const reader = { seat: viewer, matchOver: !withRanking };
-  void Promise.all(seats.map((seat) => readSeatStatistics(deps.host, reader, seat, null, nowTick))).then(
-    (read) => {
+  void reading.then(
+    (stats) => {
       if (disposed) return;
-      const stats = read.filter((entry): entry is SeatStatistics => entry !== null);
       const resultSeats: ResultSeat[] = stats.map((entry) => {
         const outcome = deps.outcome(entry.seat);
         return {
@@ -287,6 +309,7 @@ function createResultSummary(
       if (!charted) write(status, copy.tooShort);
       setHidden(status, charted);
       for (const node of [bar, chartSlot, picture]) setHidden(node, !charted);
+      snapshot.disabled = !charted;
       setHidden(table.element, false);
       table.update(lines);
       relayout();
@@ -295,10 +318,13 @@ function createResultSummary(
     (error: unknown) => {
       diag.warn('hud', `reading the match summary failed: ${String(error)}`);
       write(status, copy.failed);
+      setHidden(picture, true);
     },
   );
 
   const snapshot = button('on-button');
+  // In its place from the start, so the row of buttons keeps still when the figures come.
+  snapshot.disabled = true;
   write(snapshot, copy.snapshot);
   setTip(snapshot, copy.snapshotTip);
   const picture = element('div', 'on-result-summary__picture');
@@ -340,7 +366,7 @@ function createResultSummary(
 
   let box = { width: 0, height: 0 };
   const relayout = (): void => {
-    const layout = summaryLayout(box, loaded?.lines.length ?? seats.length);
+    const layout = summaryLayout(box, loaded?.lines.length ?? seatCount);
     table.element.style.maxHeight = `${layout.tableMaxHeight}px`;
     root.classList.toggle('on-result-summary--narrow', !layout.barsShown);
     setHidden(key, loaded === null || !layout.keyShown);
