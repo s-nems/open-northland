@@ -492,6 +492,14 @@ export function assetReferences(map: AssetNamers, scopes: readonly AssetScope[])
         kind: PICTURE,
       });
     }
+    if (item.ground?.kind === 'picture') {
+      references.push({
+        at: meta,
+        path: ['items', at, 'ground', 'asset'],
+        id: item.ground.asset,
+        kind: PICTURE,
+      });
+    }
   }
   for (const [at, people] of (map.meta.peoples ?? []).entries()) {
     if (people.icon?.kind === 'picture') {

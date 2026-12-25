@@ -501,12 +501,23 @@ function metaWith(
   if (meta.items !== undefined) {
     let changed = false;
     const items = meta.items.map((item): CustomItem => {
-      if (item.icon.kind !== 'picture' || item.icon.asset !== id) return item;
-      changed = true;
-      return {
-        ...item,
-        icon: asset === null ? { kind: 'good', good: item.base } : { kind: 'picture', asset: asset.id },
-      };
+      let held = item;
+      if (item.icon.kind === 'picture' && item.icon.asset === id) {
+        held = {
+          ...held,
+          icon: asset === null ? { kind: 'good', good: item.base } : { kind: 'picture', asset: asset.id },
+        };
+      }
+      if (item.ground?.kind === 'picture' && item.ground.asset === id) {
+        if (asset === null) {
+          const { ground: _ground, ...withoutGround } = held;
+          held = withoutGround;
+        } else {
+          held = { ...held, ground: { kind: 'picture', asset: asset.id } };
+        }
+      }
+      if (held !== item) changed = true;
+      return held;
     });
     if (changed) next = { ...next, items };
   }

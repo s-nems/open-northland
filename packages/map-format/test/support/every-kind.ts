@@ -539,6 +539,7 @@ const meta = {
       base: 'shoes',
       slot: 'boots',
       icon: { kind: 'good', good: 'tool_iron' },
+      ground: { kind: 'good', good: 'wood' },
     },
     {
       id: 'custom-sword',
@@ -547,6 +548,7 @@ const meta = {
       base: 'sword_short',
       slot: 'weapon',
       icon: { kind: 'picture', asset: picture.id },
+      ground: { kind: 'picture', asset: picture.id },
       values: {
         weaponDamage: [
           { armor: 1, value: 100 },

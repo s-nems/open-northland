@@ -5,6 +5,7 @@ import type {
   BuildingLandscapeOverlay,
   BuildingLook,
   BuildingSet,
+  CustomItemIcon,
   EquipClass,
   GfxInHouseProgram,
   GfxPattern,
@@ -84,6 +85,8 @@ export interface IrGoodRow {
   readonly equip?: EquipClass;
   /** Base good whose world art a compiled map item reuses. */
   readonly artBase?: string;
+  /** Ground graphic a compiled map item replaces its base good's with. */
+  readonly groundArt?: CustomItemIcon;
 }
 
 /** A `[GfxHouse]` row's source layer: `base` marks a record only the base house table defines. */

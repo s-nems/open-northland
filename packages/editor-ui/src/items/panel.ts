@@ -206,7 +206,12 @@ export function createItemsPanel(deps: ItemsPanelDeps): ItemsPanel {
     ask.body.append(text);
   };
 
-  const uploadIcon = async (file: File, itemId: string, note: HTMLElement): Promise<void> => {
+  const uploadPicture = async (
+    file: File,
+    itemId: string,
+    note: HTMLElement,
+    field: 'icon' | 'ground',
+  ): Promise<void> => {
     write(note, '');
     const outcome = await uploads.convert(file);
     if (disposed) return;
@@ -239,7 +244,11 @@ export function createItemsPanel(deps: ItemsPanelDeps): ItemsPanel {
     }
     const latest = model.meta.items?.find((candidate) => candidate.id === itemId);
     if (latest === undefined) return;
-    replace({ ...latest, icon: { kind: 'picture', asset: id } });
+    replace(
+      field === 'icon'
+        ? { ...latest, icon: { kind: 'picture', asset: id } }
+        : { ...latest, ground: { kind: 'picture', asset: id } },
+    );
   };
 
   const render = (): void => {
@@ -345,12 +354,12 @@ export function createItemsPanel(deps: ItemsPanelDeps): ItemsPanel {
         if (first === undefined) return;
         const latest = model.meta.items?.find((candidate) => candidate.id === active.id);
         if (latest === undefined) return;
+        const { ground: _ground, values: _values, ...rest } = latest;
         replace({
-          ...latest,
+          ...rest,
           base: first.slug,
           slot: first.slot,
           icon: { kind: 'good', good: first.slug },
-          values: undefined,
         });
       });
       slotField.append(slotCaption, slotSelect);
@@ -370,12 +379,12 @@ export function createItemsPanel(deps: ItemsPanelDeps): ItemsPanel {
         if (picked === undefined) return;
         const latest = model.meta.items?.find((candidate) => candidate.id === active.id);
         if (latest === undefined) return;
+        const { ground: _ground, values: _values, ...rest } = latest;
         replace({
-          ...latest,
+          ...rest,
           base: picked.slug,
           slot: picked.slot,
           icon: { kind: 'good', good: picked.slug },
-          values: undefined,
         });
       });
       baseField.append(baseCaption, baseSelect);
@@ -400,25 +409,24 @@ export function createItemsPanel(deps: ItemsPanelDeps): ItemsPanel {
         const next = previewIcon(target.icon, seen);
         return next.kind === 'picture' ? next : { kind: 'good', good: next.good };
       };
-      const fillPreview = (icon: CustomItemIcon): void => {
-        iconPreview.replaceChildren();
-        const shown = previewIcon(icon, new Set());
+      const fillPreview = (container: HTMLElement, shown: CustomItemIcon): void => {
+        container.replaceChildren();
         if (shown.kind === 'picture') {
           const url = previewUrl(shown.asset);
-          if (url === null) write(iconPreview, '?');
+          if (url === null) write(container, '?');
           else {
             const image = document.createElement('img');
             image.src = url;
             image.alt = '';
-            iconPreview.append(image);
+            container.append(image);
           }
         } else {
           const frame = element('span', 'editor-items__icon-frame');
           iconPainter(frame, shown.good, 24);
-          iconPreview.append(frame);
+          container.append(frame);
         }
       };
-      fillPreview(active.icon);
+      fillPreview(iconPreview, previewIcon(active.icon, new Set()));
       const iconSelect = element('select', 'editor-textfield editor-items__select editor-items__icon-select');
       const baseIcon = element('option', '');
       baseIcon.value = '';
@@ -477,11 +485,101 @@ export function createItemsPanel(deps: ItemsPanelDeps): ItemsPanel {
       fileInput.addEventListener('change', () => {
         const file = fileInput.files?.[0];
         if (file === undefined) return;
-        void uploadIcon(file, active.id, iconNote);
+        void uploadPicture(file, active.id, iconNote, 'icon');
       });
       iconRow.append(iconPreview, iconSelect, uploadButton, fileInput);
       iconBox.append(iconTitle, iconRow, iconNote);
       form.append(iconBox);
+
+      // Ground graphic.
+      const groundBox = element('section', 'editor-items__section');
+      const groundTitle = element('h3', 'editor-items__heading');
+      write(groundTitle, words.ground);
+      const groundHint = element('p', 'editor-note');
+      write(groundHint, words.groundHint);
+      const groundRow = element('div', 'editor-items__icon-row');
+      const groundPreview = element('div', 'editor-items__icon-preview');
+      const previewGround = (item: CustomItem, seen: Set<string>): CustomItemIcon => {
+        const ground = item.ground;
+        if (ground === undefined) return { kind: 'good', good: item.base };
+        if (ground.kind === 'picture') return ground;
+        if (seen.has(item.id)) return { kind: 'good', good: item.base };
+        seen.add(item.id);
+        const target = model.meta.items?.find((row) => row.id === ground.good);
+        if (target === undefined) return ground;
+        return previewGround(target, seen);
+      };
+      fillPreview(groundPreview, previewGround(active, new Set()));
+      const groundSelect = element(
+        'select',
+        'editor-textfield editor-items__select editor-items__icon-select',
+      );
+      const baseGround = element('option', '');
+      baseGround.value = '';
+      write(baseGround, formatMessage(words.groundBase, { name: baseName(active.base) }));
+      groundSelect.append(baseGround);
+      for (const row of content.goods.filter((good) => !customIds().has(good.id))) {
+        const option = element('option', '');
+        option.value = `good:${row.id}`;
+        write(option, names.content('good', row.id) || row.name || row.id);
+        groundSelect.append(option);
+      }
+      for (const row of items) {
+        if (row.id === active.id) continue;
+        const option = element('option', '');
+        option.value = `item:${row.id}`;
+        write(option, formatMessage(words.groundOwn, { name: row.name }));
+        groundSelect.append(option);
+      }
+      if (active.ground?.kind === 'picture') {
+        const option = element('option', '');
+        option.value = '__picture__';
+        write(option, words.iconPicture);
+        groundSelect.append(option);
+      }
+      const currentGround = active.ground;
+      const groundValue =
+        currentGround === undefined
+          ? ''
+          : currentGround.kind === 'picture'
+            ? '__picture__'
+            : currentGround.good === active.base
+              ? ''
+              : items.some((row) => row.id === currentGround.good)
+                ? `item:${currentGround.good}`
+                : `good:${currentGround.good}`;
+      groundSelect.value = groundValue;
+      groundSelect.addEventListener('change', () => {
+        const value = groundSelect.value;
+        if (value === '__picture__') return;
+        const latest = model.meta.items?.find((candidate) => candidate.id === active.id);
+        if (latest === undefined) return;
+        if (value === '') {
+          const { ground: _ground, ...withoutGround } = latest;
+          replace(withoutGround);
+          return;
+        }
+        const groundValue: CustomItemIcon = value.startsWith('item:')
+          ? { kind: 'good', good: value.slice('item:'.length) }
+          : { kind: 'good', good: value.slice('good:'.length) };
+        replace({ ...latest, ground: groundValue });
+      });
+      const groundUpload = textButton('on-button editor-items__icon-upload', words.iconUpload);
+      const groundInput = element('input', '');
+      groundInput.type = 'file';
+      groundInput.accept = 'image/png,image/webp';
+      groundInput.hidden = true;
+      const groundNote = element('small', 'editor-items__refusal');
+      groundNote.setAttribute('role', 'status');
+      groundUpload.addEventListener('click', () => groundInput.click());
+      groundInput.addEventListener('change', () => {
+        const file = groundInput.files?.[0];
+        if (file === undefined) return;
+        void uploadPicture(file, active.id, groundNote, 'ground');
+      });
+      groundRow.append(groundPreview, groundSelect, groundUpload, groundInput);
+      groundBox.append(groundTitle, groundHint, groundRow, groundNote);
+      form.append(groundBox);
 
       // Own values.
       const valuesBox = element('section', 'editor-items__section');

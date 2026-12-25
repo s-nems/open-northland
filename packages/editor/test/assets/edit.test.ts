@@ -1,3 +1,4 @@
+import type { CustomItem } from '@open-northland/data';
 import {
   ASSET_MAX_BYTES,
   type Asset,
@@ -22,6 +23,7 @@ import {
   setFilmSubtitles,
 } from '../../src/assets/index.js';
 import { commitDocumentEdit, createHistory, type DocumentEdit } from '../../src/history/index.js';
+import { commitItems } from '../../src/items/index.js';
 import { type MapModel, openMapModel } from '../../src/model/index.js';
 import { SUB_MAP } from '../fixtures/map.js';
 import { revalidated, textsFixture } from '../fixtures/texts.js';
@@ -574,6 +576,30 @@ describe('a question’s picture', () => {
     commitDocumentEdit(model, history, accepted(removeAsset(model, other.id, 'druid.png')));
     expect(model.main.script.questions?.[0]).not.toHaveProperty('picture');
     expect(ids(model.meta)).not.toContain(other.id);
+  });
+
+  it('follows an item ground picture to its replacement and clears it with removal', () => {
+    const { model, history } = opened();
+    const ground = stored(model, new Uint8Array([11]), 'image/png');
+    commitDocumentEdit(model, history, accepted(addAsset(model, ground, LIST, 'ground.png')));
+    const item: CustomItem = {
+      id: 'custom-brew',
+      typeId: 1001,
+      name: 'Honey Brew',
+      base: 'mead',
+      slot: 'misc',
+      icon: { kind: 'good', good: 'mead' },
+      ground: { kind: 'picture', asset: ground.id },
+    };
+    commitItems(model, history, [item], 'add');
+    expect(assetUses(model).get(ground.id)).toEqual([{ kind: 'itemGround', item: 'custom-brew' }]);
+    const replacement = stored(model, new Uint8Array([12]), 'image/png');
+    commitDocumentEdit(model, history, accepted(replaceAsset(model, ground.id, replacement, 'ground.png')));
+    expect(model.meta.items?.[0]?.ground).toEqual({ kind: 'picture', asset: replacement.id });
+    expect(assetUses(model).get(replacement.id)).toEqual([{ kind: 'itemGround', item: 'custom-brew' }]);
+    commitDocumentEdit(model, history, accepted(removeAsset(model, replacement.id, 'ground.png')));
+    expect(model.meta.items?.[0]?.ground).toBeUndefined();
+    expect(model.meta.items?.[0]?.icon).toEqual({ kind: 'good', good: 'mead' });
   });
 });
 

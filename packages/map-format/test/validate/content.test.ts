@@ -30,6 +30,102 @@ const PLACED = { kind: 'building', hx: 2, hy: 2, seat: 0 };
 const HOUSE = { ...PLACED, id: 'u2', houseType: 'headquarters', set: 'viking', variant: 'ship' };
 
 describe('content name stage', () => {
+  it('checks a custom item ground good name', () => {
+    const result = validateMap(
+      filesOf(
+        draft({
+          meta: meta({
+            items: [
+              {
+                id: 'custom-ground-good',
+                typeId: 1001,
+                name: 'Bad Ground',
+                base: 'shoes',
+                slot: 'boots',
+                icon: { kind: 'good', good: 'shoes' },
+                ground: { kind: 'good', good: 'martian' },
+              },
+            ],
+          }),
+        }),
+      ),
+      NAMES,
+    );
+    expect(result.ok ? [] : result.refusals).toEqual([
+      {
+        reason: 'contentNames.missing',
+        document: 'meta',
+        subMap: null,
+        path: ['items', 0, 'ground', 'good'],
+        params: { kind: 'good', name: 'martian', pack: PACK },
+      },
+    ]);
+  });
+
+  it('accepts a custom item ground graphic that names another custom item', () => {
+    const result = validateMap(
+      filesOf(
+        draft({
+          meta: meta({
+            items: [
+              {
+                id: 'custom-base',
+                typeId: 1001,
+                name: 'Base Item',
+                base: 'shoes',
+                slot: 'boots',
+                icon: { kind: 'good', good: 'shoes' },
+              },
+              {
+                id: 'custom-other',
+                typeId: 1002,
+                name: 'Other Item',
+                base: 'shoes',
+                slot: 'boots',
+                icon: { kind: 'good', good: 'shoes' },
+                ground: { kind: 'good', good: 'custom-base' },
+              },
+            ],
+          }),
+        }),
+      ),
+      NAMES,
+    );
+    expect(result.ok ? [] : result.refusals).toEqual([]);
+  });
+
+  it('refuses a custom item ground picture that is not among the map files', () => {
+    const result = validateMap(
+      filesOf(
+        draft({
+          meta: meta({
+            items: [
+              {
+                id: 'custom-ground-pic',
+                typeId: 1001,
+                name: 'Missing Picture',
+                base: 'shoes',
+                slot: 'boots',
+                icon: { kind: 'good', good: 'shoes' },
+                ground: { kind: 'picture', asset: '0123456789abcdef' },
+              },
+            ],
+          }),
+        }),
+      ),
+      NAMES,
+    );
+    expect(result.ok ? [] : result.refusals).toEqual([
+      {
+        reason: 'references.dangling',
+        document: 'meta',
+        subMap: null,
+        path: ['items', 0, 'ground', 'asset'],
+        params: { id: '0123456789abcdef' },
+      },
+    ]);
+  });
+
   it('names a missing name with its kind and the pack the map was checked against', () => {
     const result = validateMap(
       filesOf(draft({ script: script({ seats: [{ ...SEAT, tribe: 'martian' }] }) })),

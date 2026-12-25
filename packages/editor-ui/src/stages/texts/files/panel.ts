@@ -324,6 +324,7 @@ export function createFilesPanel(deps: FilesPanelDeps): FilesPanel {
         slot.land();
       } else if (
         use.kind === 'itemIcon' ||
+        use.kind === 'itemGround' ||
         use.kind === 'peopleIcon' ||
         use.kind === 'peopleGraphic' ||
         use.kind === 'buildingGraphic'

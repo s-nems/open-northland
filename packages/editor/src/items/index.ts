@@ -78,6 +78,7 @@ export function cloneCustomItem(item: CustomItem, id: string, typeId: number, na
     typeId,
     name,
     icon: { ...item.icon },
+    ...(item.ground === undefined ? {} : { ground: { ...item.ground } }),
     ...(item.values === undefined
       ? {}
       : {
@@ -130,16 +131,21 @@ function renamedBalance(balance: MapBalance | undefined, from: string, to: strin
 
 /**
  * Removes custom item `item` from the map as one undo step, moving every rule name and balance entry
- * of it to the item's base item, and every item icon that showed it to the base icon.
+ * of it to the item's base item, and every item icon and ground graphic that showed it to the base.
  */
 export function removeCustomItem(model: MapModel, history: History, item: CustomItem): void {
   const base = model.meta;
   const remaining = (base.items ?? []).filter((row) => row.id !== item.id);
-  const icons = remaining.map((row) =>
-    row.icon.kind === 'good' && row.icon.good === item.id
-      ? { ...row, icon: { kind: 'good' as const, good: item.base } }
-      : row,
-  );
+  const icons = remaining.map((row) => {
+    let next = row;
+    if (row.icon.kind === 'good' && row.icon.good === item.id) {
+      next = { ...next, icon: { kind: 'good' as const, good: item.base } };
+    }
+    if (row.ground?.kind === 'good' && row.ground.good === item.id) {
+      next = { ...next, ground: { kind: 'good' as const, good: item.base } };
+    }
+    return next;
+  });
   const nextMeta = metaWithItems(base, icons);
   const balance = renamedBalance(nextMeta.balance, item.id, item.base);
   const metaNext = balance === nextMeta.balance ? nextMeta : { ...nextMeta, balance };

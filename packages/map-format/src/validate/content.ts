@@ -375,7 +375,7 @@ export interface ItemName {
   readonly path: FindingPath;
 }
 
-/** Every content name a custom item holds: its base good and the icon's good where it names one. */
+/** Every content name a custom item holds: its base good, and the icon's and ground's good where each names one. */
 export function forEachItemName(
   items: readonly CustomItem[] | undefined,
   visit: (name: ItemName) => void,
@@ -384,6 +384,9 @@ export function forEachItemName(
     visit({ kind: 'good', name: item.base, path: ['items', at, 'base'] });
     if (item.icon.kind === 'good') {
       visit({ kind: 'good', name: item.icon.good, path: ['items', at, 'icon', 'good'] });
+    }
+    if (item.ground?.kind === 'good') {
+      visit({ kind: 'good', name: item.ground.good, path: ['items', at, 'ground', 'good'] });
     }
   }
 }
@@ -613,7 +616,11 @@ export function contentNameRefusals(
     chestRefusals(terrain, ground, index, refusals);
     forEachScriptName(script, ({ kind, name: value, path }) => name(path, kind, value));
     forEachBalanceName(map.meta.balance, ({ kind, name: value, path }) => name(path, kind, value, metaAt));
-    forEachItemName(map.meta.items, ({ kind, name: value, path }) => name(path, kind, value, metaAt));
+    forEachItemName(map.meta.items, ({ kind, name: value, path }) => {
+      // Another custom item is not a content good; its own definition supplies the name.
+      if (kind === 'good' && customItems.has(value)) return;
+      name(path, kind, value, metaAt);
+    });
     forEachScriptBuilding(script, building);
     const seatTribe = seatTribes(script);
     forEachScriptFigure(script, ({ figure, path, tribePath, seat, ofAnyPeople }) => {

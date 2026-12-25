@@ -20,6 +20,7 @@ const MEAD: CustomItem = {
   base: 'mead',
   slot: 'misc',
   icon: { kind: 'good', good: 'mead' },
+  ground: { kind: 'picture', asset: '0123456789abcdef' },
   values: {
     restorePct: { hunger: 40 },
     criticalHit: { chancePct: 15, damagePct: 200 },
@@ -49,6 +50,8 @@ describe('editor item edits', () => {
     expect(nextCustomItemTypeId([1, 55], [])).toBe(1001);
     expect(nextCustomItemTypeId([1, 1001], [])).toBe(1002);
     const copied = cloneCustomItem(MEAD, 'copy', 1002, 'Copy');
+    expect(copied.ground).toEqual(MEAD.ground);
+    expect(copied.ground).not.toBe(MEAD.ground);
     expect(copied.values).toEqual(MEAD.values);
     expect(copied.values).not.toBe(MEAD.values);
     expect(copied.values?.restorePct).not.toBe(MEAD.values?.restorePct);
@@ -79,6 +82,7 @@ describe('editor item edits', () => {
       base: 'mead',
       slot: 'misc',
       icon: { kind: 'good', good: MEAD.id },
+      ground: { kind: 'good', good: MEAD.id },
     };
     const meta = {
       ...map.meta,
@@ -88,7 +92,9 @@ describe('editor item edits', () => {
     const model = openMapModel({ ...map, meta, main: { ...map.main, script } });
     const history = createHistory();
     removeCustomItem(model, history, MEAD);
-    expect(model.meta.items).toEqual([{ ...other, icon: { kind: 'good', good: 'mead' } }]);
+    expect(model.meta.items).toEqual([
+      { ...other, icon: { kind: 'good', good: 'mead' }, ground: { kind: 'good', good: 'mead' } },
+    ]);
     expect(model.meta.balance?.weapons?.[0]?.weapon).toBe('mead');
     const unit = model.main.script.units.find((each) => each.id === 'u1');
     expect(unit?.kind === 'person' ? unit.equipment?.misc : undefined).toEqual(['mead']);

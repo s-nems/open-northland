@@ -68,6 +68,8 @@ export const CustomItem = z.strictObject({
   slot: EquipCategory,
   /** The item's icon; the base good's icon when `{ kind: 'good', good: base }`. */
   icon: CustomItemIcon,
+  /** The graphic the item shows lying on the ground; the base good's when absent. */
+  ground: CustomItemIcon.optional(),
   /** Values replacing the copied ones; absent keeps the base item's values. */
   values: CustomItemValues.optional(),
 });

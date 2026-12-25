@@ -380,7 +380,7 @@ export async function assembleMapWorld<H extends HostedMapWorld>(
     if (meta !== null) {
       clearLocalBobAtlases();
       clearLocalAtlasSources();
-      await registerMapGraphics(meta.peoples, readMapGraphicAssets(meta.assets, mapFiles));
+      await registerMapGraphics(meta.peoples, readMapGraphicAssets(meta.assets, mapFiles), meta.items);
     }
     if (content !== null && meta?.items !== undefined && meta.items.length > 0) {
       const itemPictures = new Map(

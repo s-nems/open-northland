@@ -198,8 +198,10 @@ function currentItems(items: CustomItem[], aliases: ContentNameAliases): CustomI
     const base = spell('goods', item.base);
     const icon =
       item.icon.kind === 'good' ? { ...item.icon, good: spell('goods', item.icon.good) } : item.icon;
-    if (base === item.base && icon === item.icon) return item;
-    return { ...item, base, icon };
+    const ground =
+      item.ground?.kind === 'good' ? { ...item.ground, good: spell('goods', item.ground.good) } : item.ground;
+    if (base === item.base && icon === item.icon && ground === item.ground) return item;
+    return { ...item, base, icon, ...(ground === undefined ? {} : { ground }) };
   });
   return renamed ? next : items;
 }

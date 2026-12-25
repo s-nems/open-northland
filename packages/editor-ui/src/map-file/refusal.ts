@@ -46,6 +46,7 @@ function missingText(
   if (use?.kind === 'mapPicture') return missing.mapPicture;
   if (
     use?.kind === 'itemIcon' ||
+    use?.kind === 'itemGround' ||
     use?.kind === 'peopleIcon' ||
     use?.kind === 'peopleGraphic' ||
     use?.kind === 'buildingGraphic'

@@ -473,6 +473,7 @@ export function resolveCustomItems(
       id: item.id,
       equip,
       artBase: item.base,
+      ...(item.ground === undefined ? {} : { groundArt: item.ground }),
     });
     if (baseContent !== undefined) {
       const good: GoodType = {

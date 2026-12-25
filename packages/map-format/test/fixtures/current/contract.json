@@ -96,6 +96,7 @@
       "identity.version": "none",
       "identity.version.description": "none",
       "items": "none",
+      "items.ground": "none",
       "items.values": "none",
       "items.values.armorBlockingValue": "none",
       "items.values.armorWeight": "none",

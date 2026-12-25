@@ -1,6 +1,6 @@
 export const items = {
   button: 'Gegenstände',
-  tip: 'Eigene Gegenstände aus bestehenden erstellen, mit eigenem Slot, eigener Grafik und eigenen Werten',
+  tip: 'Eigene Gegenstände aus bestehenden erstellen, mit eigenem Slot, eigenem Symbol, eigener Boden-Grafik und eigenen Werten',
   title: 'Gegenstände',
   subtitle: 'Gegenstände, die zu dieser Karte gehören',
   builtIn: 'Gegenstände des Spiels',
@@ -33,12 +33,17 @@ export const items = {
     armor: 'Rüstung',
     misc: 'Mitgeführt',
   },
-  icon: 'Grafik',
-  iconBase: 'Grafik der Basis ({name})',
-  iconOwn: 'Grafik von {name}',
+  icon: 'Symbol',
+  iconBase: 'Symbol der Basis ({name})',
+  iconOwn: 'Symbol von {name}',
   iconPicture: 'Eigenes Bild',
   iconUpload: 'Bild wählen',
   iconRefused: 'Das Bild konnte nicht verwendet werden.',
+  ground: 'Boden-Grafik',
+  groundBase: 'Grafik der Basis ({name})',
+  groundOwn: 'Grafik von {name}',
+  groundHint:
+    'Wird angezeigt, wenn der Gegenstand auf dem Boden liegt. Ohne eigenes Bild gilt die Grafik der Basis.',
   values: 'Eigene Werte',
   valuesHint:
     'Leere Felder behalten den Standard des Basisgegenstands. Die Schaltfläche neben einem Wert stellt ihn wieder her.',

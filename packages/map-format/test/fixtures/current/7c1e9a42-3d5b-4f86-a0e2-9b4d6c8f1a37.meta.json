@@ -103,6 +103,10 @@
       "icon": {
         "kind": "good",
         "good": "tool_iron"
+      },
+      "ground": {
+        "kind": "good",
+        "good": "wood"
       }
     },
     {
@@ -112,6 +116,10 @@
       "base": "sword_short",
       "slot": "weapon",
       "icon": {
+        "kind": "picture",
+        "asset": "fc25a5eaae747296"
+      },
+      "ground": {
         "kind": "picture",
         "asset": "fc25a5eaae747296"
       },

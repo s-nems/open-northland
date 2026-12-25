@@ -19,6 +19,7 @@ export type User =
   | { readonly kind: 'plan' | 'seat'; readonly seat: number }
   | { readonly kind: 'mapPicture' }
   | { readonly kind: 'itemIcon'; readonly item: string }
+  | { readonly kind: 'itemGround'; readonly item: string }
   | { readonly kind: 'peopleIcon'; readonly people: string }
   | { readonly kind: 'peopleGraphic'; readonly people: string }
   | { readonly kind: 'buildingGraphic'; readonly people: string }
@@ -41,6 +42,7 @@ function userKey(user: User): string {
     case 'mapPicture':
       return user.kind;
     case 'itemIcon':
+    case 'itemGround':
       return `${user.kind}${user.item}`;
     case 'peopleIcon':
     case 'peopleGraphic':
@@ -96,6 +98,7 @@ function fileUser(use: AssetUse, qualified: ScopedId): User {
   switch (use.kind) {
     case 'mapPicture':
     case 'itemIcon':
+    case 'itemGround':
     case 'peopleIcon':
     case 'peopleGraphic':
     case 'buildingGraphic':
@@ -171,6 +174,8 @@ function userText(user: User, qualified: (id: string) => string): string {
       return 'the map picture';
     case 'itemIcon':
       return `the icon of item ${user.item}`;
+    case 'itemGround':
+      return `the ground graphic of item ${user.item}`;
     case 'peopleIcon':
       return `the icon of people ${user.people}`;
     case 'peopleGraphic':

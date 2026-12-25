@@ -1,5 +1,6 @@
 import {
   type CustomGraphic,
+  type CustomItem,
   type CustomPeople,
   encodeAtlasGeometry,
   type ServedBobAtlas,
@@ -9,10 +10,15 @@ import { packIndexedBobAtlas, packShadowBobAtlas } from '@open-northland/formats
 import { decodeAtlasPalette } from '@open-northland/formats/atlas/paletted-sheet';
 import { sparseIndexedSheet } from '@open-northland/formats/atlas/sparse-sheet';
 import { decodeBmd } from '@open-northland/formats/bmd/container';
+import type { RgbaImage } from '@open-northland/formats/image';
+import { pictureHeader } from '@open-northland/formats/picture-header';
+import { decodeRgbaPng } from '@open-northland/formats/png';
 import { diag } from '@open-northland/platform/log';
 import { atlasSourceFromImageData, RecolouredPageSource } from '@open-northland/render';
 import { registerLocalAtlasSource, registerLocalRecolouredPage } from '../atlas-sheet/index.js';
 import { registerLocalBobAtlas } from '../bob-atlases.js';
+import { itemGroundAtlasStem, itemGroundPictureAssets } from '../custom-items/ground.js';
+import { readImageData } from '../net.js';
 
 /** Reads the bytes of a map asset by id; null when the map does not hold it. */
 export type MapGraphicAssetReader = (asset: string) => Promise<Uint8Array | null | undefined>;
@@ -52,18 +58,19 @@ function graphicTargets(peoples: readonly CustomPeople[] | undefined): Map<strin
 }
 
 /**
- * Registers a map's imported `.bmd` graphics as local atlases before its sprite sheets load. Each
- * graphic is decoded once and its stems follow the served naming: `<asset>.indexed` and
- * `<asset>.<palette>` for bodies and heads, `<asset>.shadow` for shadows. A graphic that cannot be
- * read is warned and skipped, so the rest of the map still draws.
+ * Registers a map's imported `.bmd` graphics and item ground pictures as local atlases before its
+ * sprite sheets load. Each `.bmd` graphic is decoded once and its stems follow the served naming:
+ * `<asset>.indexed` and `<asset>.<palette>` for bodies and heads, `<asset>.shadow` for shadows. A
+ * graphic or picture that cannot be read is warned and skipped, so the rest of the map still draws.
  */
 export async function registerMapGraphics(
   peoples: readonly CustomPeople[] | undefined,
   readAsset: MapGraphicAssetReader,
+  items?: readonly CustomItem[],
 ): Promise<void> {
   const targets = graphicTargets(peoples);
-  await Promise.all(
-    [...targets].map(async ([asset, target]) => {
+  await Promise.all([
+    ...[...targets].map(async ([asset, target]) => {
       try {
         const bytes = await readAsset(asset);
         if (bytes === null || bytes === undefined) {
@@ -81,7 +88,70 @@ export async function registerMapGraphics(
         diag.warn('content', `custom graphic ${asset} could not be read; its art is skipped`, err);
       }
     }),
+    ...itemGroundPictureAssets(items).map(async (asset) => {
+      try {
+        const bytes = await readAsset(asset);
+        if (bytes === null || bytes === undefined) {
+          diag.warn('content', `item ground picture ${asset} has no file; its art is skipped`);
+          return;
+        }
+        const image = await decodePicture(bytes);
+        if (image === null) {
+          diag.warn('content', `item ground picture ${asset} could not be decoded; its art is skipped`);
+          return;
+        }
+        registerItemGround(asset, image);
+      } catch (err) {
+        diag.warn('content', `item ground picture ${asset} could not be read; its art is skipped`, err);
+      }
+    }),
+  ]);
+}
+
+/** Reads a map picture as straight RGBA through the PNG decoder or the page's canvas. */
+async function decodePicture(bytes: Uint8Array): Promise<RgbaImage | null> {
+  const header = pictureHeader(bytes);
+  if (header === null) return null;
+  if (header.format === 'png') {
+    try {
+      return await decodeRgbaPng(bytes);
+    } catch {
+      // The canvas reads PNG variants the pure decoder does not.
+    }
+  }
+  try {
+    const image = await readImageData(new Blob([bytes.slice()]));
+    return {
+      width: image.width,
+      height: image.height,
+      rgba: new Uint8Array(image.data.buffer, image.data.byteOffset, image.data.byteLength),
+    };
+  } catch {
+    return null;
+  }
+}
+
+/** Registers one item ground picture as a single-frame RGBA atlas centred on the tile. */
+function registerItemGround(asset: string, image: RgbaImage): void {
+  if (image.width <= 0 || image.height <= 0) return;
+  const imageName = `map-item-ground-${asset}`;
+  const geometry = encodeAtlasGeometry({
+    width: image.width,
+    height: image.height,
+    frames: [
+      {
+        bobId: 0,
+        rect: { x: 0, y: 0, width: image.width, height: image.height },
+        offsetX: -Math.floor(image.width / 2),
+        offsetY: -Math.floor(image.height / 2),
+      },
+    ],
+  });
+  const rgba = new Uint8ClampedArray(image.rgba);
+  registerLocalAtlasSource(imageName, 'rgba', () =>
+    atlasSourceFromImageData(rgba, image.width, image.height, 'rgba'),
   );
+  registerLocalBobAtlas(itemGroundAtlasStem(asset), { sheet: { image: imageName }, geometry });
 }
 
 function registerBody(asset: string, decoded: ReturnType<typeof decodeBmd>, target: GraphicTarget): void {

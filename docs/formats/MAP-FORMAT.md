@@ -1510,6 +1510,7 @@ graphics. No simulator rule names a custom item.
 | `base` | content good whose function the item copies; it must be equippable and its slot must equal `slot` |
 | `slot` | `'boots' \| 'tool' \| 'weapon' \| 'armor' \| 'misc'` |
 | `icon` | `{ kind: 'good', good }` shows a content good's icon (the base good's when `good` is `base`), `{ kind: 'picture', asset }` one of the map's pictures |
+| `ground` | optional: `{ kind: 'good', good }` shows another content good's or custom item's ground graphic, `{ kind: 'picture', asset }` one of the map's pictures; absent for the base good's ground graphic |
 | `values` | optional overrides of the copied equipment values; absent fields keep the base item's values |
 | `values.uses` | positive integer: rated uses, only on a wearing base item |
 | `values.workFactorPct`, `values.damageDealtPct`, `values.walkStepTicksSaved`, `values.frostOnHitPct` | positive integers |

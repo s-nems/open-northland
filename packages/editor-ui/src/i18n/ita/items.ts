@@ -38,6 +38,11 @@ export const items = {
   iconPicture: 'Immagine propria',
   iconUpload: 'Scegli immagine',
   iconRefused: "Impossibile usare l'immagine.",
+  ground: 'Grafica a terra',
+  groundBase: 'Grafica base ({name})',
+  groundOwn: 'Grafica di {name}',
+  groundHint:
+    'Mostrata quando l’oggetto è a terra. Senza un’immagine propria usa la grafica dell’oggetto base.',
   values: 'Valori propri',
   valuesHint:
     'I campi vuoti mantengono lo standard dell’oggetto base. Il pulsante accanto a un valore lo ripristina.',

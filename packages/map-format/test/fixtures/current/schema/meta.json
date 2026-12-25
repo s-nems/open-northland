@@ -602,6 +602,40 @@
               }
             ]
           },
+          "ground": {
+            "oneOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "kind": {
+                    "type": "string",
+                    "const": "good"
+                  },
+                  "good": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 64
+                  }
+                },
+                "required": ["kind", "good"],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "kind": {
+                    "type": "string",
+                    "const": "picture"
+                  },
+                  "asset": {
+                    "$ref": "#/$defs/AssetId"
+                  }
+                },
+                "required": ["kind", "asset"],
+                "additionalProperties": false
+              }
+            ]
+          },
           "values": {
             "type": "object",
             "properties": {

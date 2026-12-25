@@ -250,6 +250,7 @@ export const META_DEFAULTS: Readonly<Record<string, FormatDefault>> = {
   'listing.roomDefaults.oreYield': 'standard',
   picture: 'none',
   items: 'none',
+  'items.ground': 'none',
   'items.values': 'none',
   'items.values.uses': 'none',
   'items.values.workFactorPct': 'none',

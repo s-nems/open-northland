@@ -134,7 +134,11 @@ export async function buildMapScene(
   const worldContent = content === null ? null : resolveMapBalance(content, model.meta.balance).content;
   clearLocalBobAtlases();
   clearLocalAtlasSources();
-  await registerMapGraphics(model.meta.peoples, async (id) => model.assetFiles.get(id)?.bytes ?? null);
+  await registerMapGraphics(
+    model.meta.peoples,
+    async (id) => model.assetFiles.get(id)?.bytes ?? null,
+    model.meta.items,
+  );
   const { terrain } = scopeOf(model, subMap);
   let drawn: DrawnWorld | null = null;
   // A world with a people whose art the sheet lacks waits for it, so no unit of it shows in the base

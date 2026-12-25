@@ -1,7 +1,9 @@
+import type { CustomItemIcon } from '@open-northland/data';
 import type { LayeredBobRef, WaveLoop } from '@open-northland/render';
 import { systems } from '@open-northland/sim';
 import { TREE_ATLAS } from '../building-gfx/index.js';
 import { PLAYER_COLOR_COUNT, playerSignAtlasStem } from '../catalog/roster.js';
+import { itemGroundAtlasStem } from '../custom-items/ground.js';
 import { GENERIC_GOOD_ICON, type GoodIconMap } from '../goods-gfx.js';
 import { drawsAsFlatDecor, loopsFrames, servedAtlasStem } from '../ir/joins.js';
 import type { ContentIr, GatheringPipelineRow, GatheringStageRow, LandscapeGfxRow } from '../ir/rows.js';
@@ -182,6 +184,11 @@ export function resolveGatheringRefs(
       good.artBase === undefined ? [] : [[good.id, good.artBase] as const],
     ),
   );
+  const groundArtById = new Map(
+    (ir?.goods ?? []).flatMap((good) =>
+      good.groundArt === undefined ? [] : [[good.id, good.groundArt] as const],
+    ),
+  );
 
   const nodesByGood: Record<number, GatheringNodeLevelsRef> = {};
   const nodesByGfxIndex: Record<number, GatheringNodeLevelsRef> = {};
@@ -238,6 +245,38 @@ export function resolveGatheringRefs(
       if (trunksByGood[good.typeId] === undefined)
         trunksByGood[good.typeId] = { stem, levels: fillBobs.map((bob): WaveLoop<number> => [bob]) };
     }
+  }
+
+  // A custom item's ground graphic replaces the base pile and drop; another good's graphic copies
+  // its resolved pile and drop after the fallbacks above. Chains end at a picture or a content good.
+  const groundTarget = (goodId: string): CustomItemIcon | undefined => {
+    const seen = new Set<string>();
+    let id = goodId;
+    while (!seen.has(id)) {
+      seen.add(id);
+      const art = groundArtById.get(id);
+      if (art === undefined) return { kind: 'good', good: id };
+      if (art.kind === 'picture') return art;
+      id = art.good;
+    }
+    return undefined;
+  };
+  for (const good of goods) {
+    if (!groundArtById.has(good.id)) continue;
+    const art = groundTarget(good.id);
+    if (art === undefined) continue;
+    if (art.kind === 'picture') {
+      const stem = itemGroundAtlasStem(art.asset);
+      pilesByGood[good.typeId] = { stem, fillBobs: [0] };
+      trunksByGood[good.typeId] = { stem, levels: [[0]] };
+      continue;
+    }
+    const target = goods.find((row) => row.id === art.good);
+    if (target === undefined || target.typeId === good.typeId) continue;
+    const pile = pilesByGood[target.typeId];
+    if (pile !== undefined) pilesByGood[good.typeId] = pile;
+    const trunk = trunksByGood[target.typeId];
+    if (trunk !== undefined) trunksByGood[good.typeId] = trunk;
   }
 
   const flagsByPlayer: Record<number, GatheringLoopRef> = {};

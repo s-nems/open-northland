@@ -31,6 +31,7 @@ describe('custom item resolver', () => {
       base: 'mead',
       slot: 'misc',
       icon: { kind: 'good', good: 'mead' },
+      ground: { kind: 'good', good: 'wood' },
       values: {
         uses: 7,
         restorePct: { hunger: 60 },
@@ -63,6 +64,7 @@ describe('custom item resolver', () => {
     expect(carriers?.length ?? 0).toBeGreaterThan(0);
     expect(content.vehicles.some((vehicle) => vehicle.cargoGoods.includes(item.typeId))).toBe(false);
     expect(resolved.ir.goods?.find((row) => row.id === item.id)?.equip).toEqual(good?.equip);
+    expect(resolved.ir.goods?.find((row) => row.id === item.id)?.groundArt).toEqual(item.ground);
   });
 
   it('clones weapon damage columns and armor values without changing the base rows', () => {
@@ -73,6 +75,7 @@ describe('custom item resolver', () => {
       base: 'sword_short',
       slot: 'weapon',
       icon: { kind: 'picture', asset: 'fc25a5eaae747296' },
+      ground: { kind: 'picture', asset: 'fc25a5eaae747296' },
       values: {
         weaponDamage: [
           { armor: 0, value: 999 },
@@ -112,6 +115,7 @@ describe('custom item resolver', () => {
     expect(clonedArmor).toHaveLength(baseArmor.length);
     expect(clonedArmor.every((row) => row.weight === 150 && row.blockingValue === 70)).toBe(true);
     expect(resolved.content?.goods.find((row) => row.id === armorItem.id)?.equip).toEqual(armor.equip);
+    expect(resolved.ir.goods?.find((row) => row.id === swordItem.id)?.groundArt).toEqual(swordItem.ground);
   });
 
   it('lists an unusable base, a slot mismatch, a collision and values that do not fit', () => {
