@@ -13,7 +13,6 @@ export {
 } from './codec.js';
 export {
   deliveredMapFiles,
-  deliveredMapPicture,
   isMapId,
   loadVerifiedMapDocuments,
   lowerVerifiedMapScript,
@@ -27,7 +26,6 @@ export {
 } from './documents.js';
 export type { EnvelopeMeasure } from './envelope.js';
 export { type EnvelopeWriter, IN_THREAD_ENVELOPES, workerEnvelopes } from './envelopes.js';
-export { type VerifiedMapListing, verifiedMapListing } from './listing.js';
 export { loadRoomMapDocuments } from './reload.js';
 export {
   createRoomMapTransfer,

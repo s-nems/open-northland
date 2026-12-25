@@ -205,9 +205,6 @@ export class RelayClientMirror implements RelayClientView {
   setSettings(...args: Parameters<RelayLobby['setSettings']>): void {
     this.lobby('setSettings', args);
   }
-  setMap(...args: Parameters<RelayLobby['setMap']>): void {
-    this.lobby('setMap', args);
-  }
   requestInitialSave(): void {
     this.lobby('requestInitialSave', []);
   }

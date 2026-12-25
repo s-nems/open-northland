@@ -413,14 +413,11 @@ export function createRoomMapTransfer(options: RoomMapTransferOptions) {
         loading = false;
         return;
       }
-      const key = `${next.id}:${next.creator}:${JSON.stringify(next.settings.world)}:${next.settings.initialSave?.fingerprint ?? ''}:${next.settings.mapOrigin ?? ''}:${next.settings.catalogMap?.fingerprint ?? ''}`;
+      const key = `${next.id}:${next.creator}:${JSON.stringify(next.settings.world)}`;
       if (key !== identity) {
         identity = key;
         roomPrepared = prepared;
         prepared = null;
-        // The relay drops the kept map when a room replaces its world, so the new map goes up again.
-        sent = null;
-        depositOnly = false;
         stopAsking();
         generation++;
         abort?.abort();

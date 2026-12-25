@@ -55,5 +55,4 @@ export const itNetworkRoom = {
   send: 'Invia',
   disconnected: 'Disconnesso',
   load: '{ms} ms/tick, {buffered} in coda',
-  mapChanged: 'Mappa cambiata. Prendi un posto e controlla i file di gioco.',
 } as const;

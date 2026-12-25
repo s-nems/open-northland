@@ -55,5 +55,4 @@ export const ruNetworkRoom = {
   send: 'Отправить',
   disconnected: 'Соединение разорвано',
   load: '{ms} мс/такт, в буфере: {buffered}',
-  mapChanged: 'Карта изменена. Займите место и проверьте файлы игры.',
 } as const;

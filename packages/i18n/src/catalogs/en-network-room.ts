@@ -55,5 +55,4 @@ export const enNetworkRoom = {
   send: 'Send',
   disconnected: 'Disconnected',
   load: '{ms} ms/tick, {buffered} buffered',
-  mapChanged: 'Map changed. Take a seat and check your game files.',
 } as const;

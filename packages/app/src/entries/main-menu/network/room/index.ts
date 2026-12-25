@@ -92,8 +92,6 @@ export function mountNetworkRoom(deps: NetworkRoomDeps) {
   const mySeat = node('strong');
   const hint = node('p', 'network-room__muted', copy.waiting);
   guidance.append(mySeat, hint);
-  const changeMap =
-    deps.onChangeMap === undefined ? null : button(messages().network.changeMap, deps.onChangeMap);
   const release = button(copy.releaseSeat, () => client.claimSeat(null));
   const ready = button(copy.becomeReady, () => {
     if (current !== null && !ready.disabled)
@@ -105,14 +103,7 @@ export function mountNetworkRoom(deps: NetworkRoomDeps) {
   start.classList.add('network-room__button--primary');
   const rejoin = deps.rejoin === null ? null : button(copy.rejoin, deps.rejoin);
   rejoin?.classList.add('network-room__button--primary');
-  footer.append(
-    guidance,
-    ...(changeMap === null ? [] : [changeMap]),
-    release,
-    ready,
-    start,
-    ...(rejoin === null ? [] : [rejoin]),
-  );
+  footer.append(guidance, release, ready, start, ...(rejoin === null ? [] : [rejoin]));
   element.append(heading, noticeLine, linkLine, checks, body, setup, footer);
   return {
     element,
@@ -156,10 +147,6 @@ export function mountNetworkRoom(deps: NetworkRoomDeps) {
       ready.setAttribute('aria-pressed', String(permissions.ready));
       start.hidden = rejoinable || room.creator !== client.nick;
       start.disabled = !permissions.canStart;
-      if (changeMap !== null) {
-        changeMap.hidden = rejoinable || !permissions.creator;
-        changeMap.disabled = !permissions.creator;
-      }
       if (rejoin !== null) rejoin.disabled = !permissions.canRejoin;
       ready.classList.toggle('network-room__button--primary', !permissions.ready);
       hint.textContent = rejoinable

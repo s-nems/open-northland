@@ -2,9 +2,6 @@
 
 import * as storeBrowser from '@open-northland/client-shell/runtime/save-load/store-browser';
 import * as mapsIndex from '@open-northland/content/map/maps-index';
-import { type MapSelectItem, mapItem } from '@open-northland/content/map-source/listing';
-import type { VerifiedMapDocuments } from '@open-northland/content/transfer/index';
-import { MAP_TYPE } from '@open-northland/data';
 import { messages } from '@open-northland/i18n';
 import { NO_RULE_OVERRIDES } from '@open-northland/lockstep';
 import {
@@ -108,22 +105,18 @@ function fakeConnection() {
   };
 }
 
-const fakeAssetsCoordinator = {
+const fakeAssets = (() => ({
   prepare: vi.fn(),
   observe: vi.fn(),
   observeMessage: vi.fn(),
   retry: vi.fn(),
-  verifiedMap: (): VerifiedMapDocuments | null => null,
-  mapListing: (): MapSelectItem | null => null,
+  verifiedMap: () => null,
   mapSlots: () => null,
   mapRelations: () => null,
   initialSave: () => null,
   savedRoster: () => null,
   dispose: vi.fn(),
-};
-const fakeAssets = (() => fakeAssetsCoordinator) as unknown as NetworkScreenServices['assets'];
-const assetsWith = (overrides: Partial<typeof fakeAssetsCoordinator>) =>
-  (() => ({ ...fakeAssetsCoordinator, ...overrides })) as unknown as NetworkScreenServices['assets'];
+})) as unknown as NetworkScreenServices['assets'];
 
 beforeEach(() => {
   vi.stubGlobal(
@@ -144,14 +137,13 @@ afterEach(() => {
 function connectedScreen(
   fake: ReturnType<typeof fakeConnection>,
   startGame: NetworkScreenServices['startGame'],
-  assets: NetworkScreenServices['assets'] = fakeAssets,
 ): ReturnType<typeof networkScreen> {
   const screen = networkScreen(
     vi.fn(),
     vi.fn(),
     new URLSearchParams({ relay: 'ws://relay.test/' }),
     { cue: vi.fn() } as unknown as Parameters<typeof networkScreen>[3],
-    { connect: () => fake.connection, assets, startGame, ping: async () => null },
+    { connect: () => fake.connection, assets: fakeAssets, startGame, ping: async () => null },
   );
   document.body.append(screen.element);
   const nick = screen.element.querySelector<HTMLInputElement>('input[autocomplete="nickname"]');
@@ -209,29 +201,6 @@ it('shows the games, players and chat the relay pushes to the hall, and says a l
   input.value = ' hej ';
   input.form?.requestSubmit();
   expect(fake.client.sayInHall).toHaveBeenCalledExactlyOnceWith('hej');
-  screen.dispose();
-});
-
-it('shows the room map title and card from the verified map when this client lacks the listing', () => {
-  const item: MapSelectItem = mapItem({
-    id: 'forest',
-    fingerprint: 'b'.repeat(64),
-    name: { pol: 'Puszcza' },
-    minimap: false,
-    mapTypes: [MAP_TYPE.MULTI_PLAYER_FREE],
-  });
-  const assets = assetsWith({
-    verifiedMap: () => ({ mapId: 'forest', fingerprint: 'b'.repeat(64) }),
-    mapListing: () => item,
-  });
-  const fake = fakeConnection();
-  const screen = connectedScreen(fake, vi.fn(), assets);
-  fake.relay({ kind: 'room', room: room('lobby') });
-  const header = screen.element.querySelector('.network-room__heading .network-room__muted');
-  const card = screen.element.querySelector<HTMLElement>('.network-room__map-card');
-  expect(header?.textContent).toContain('Puszcza');
-  expect(card?.hidden).toBe(false);
-  expect(card?.textContent).toContain('Puszcza');
   screen.dispose();
 });
 

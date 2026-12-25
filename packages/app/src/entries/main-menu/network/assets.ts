@@ -8,8 +8,6 @@ import {
   type MapVerifyNotice,
   roomCopyRefusal,
   type VerifiedMapDocuments,
-  type VerifiedMapListing,
-  verifiedMapListing,
   workerEnvelopes,
 } from '@open-northland/content/transfer/index';
 import {
@@ -67,14 +65,12 @@ export function roomAssets(
   const verify = services.verifySave ?? verifyInitialSave;
   const validate = services.validateSave ?? validateNetworkSave;
   let room: RoomView | null = null;
-  let roomKey = '';
   let epoch = 0;
   let revision = 0;
   let validationRevision = 0;
   let validationPending = false;
   let report: LobbyCompatibility | null = null;
   let map: VerifiedMapDocuments | null = null;
-  let listing: VerifiedMapListing | null = null;
   /** Counts the verified maps the transfer handed over; a check that lands after a newer one is moot. */
   let verifiedTurn = 0;
   let mapSlots: readonly MapsIndexPlayerSlot[] | null = null;
@@ -118,10 +114,8 @@ export function roomAssets(
       onError(error);
     }
     map = handle;
-    if (handle === null) {
-      setListing(null);
-      seat(null);
-    } else void seatVerified(handle);
+    if (handle === null) seat(null);
+    else void seatVerified(handle);
     invalidateValidation();
     void refresh();
     if (handle !== null) onMap();
@@ -134,25 +128,15 @@ export function roomAssets(
     if (mapSlots !== previousSlots) onChanged();
   }
 
-  /** The seats and card item of a verified map, once the content its script lowers over is in. */
+  /** The seats of a verified map, once the content its script lowers over is in. */
   async function seatVerified(handle: VerifiedMapDocuments): Promise<void> {
     try {
       const ir = await loadContent();
       if (disposed || map !== handle) return;
       seat(ir === null ? null : (lowerVerifiedMapScript(handle, ir)?.script ?? null));
-      setListing(ir === null ? null : verifiedMapListing(handle, ir));
     } catch (error) {
       if (!disposed && map === handle) onError(error);
     }
-  }
-
-  /** Keeps the room's map card item for members whose own map lists lack the map. */
-  function setListing(next: VerifiedMapListing | null): void {
-    if (listing === next) return;
-    const changed = listing !== null || next !== null;
-    listing?.dispose();
-    listing = next;
-    if (changed && !disposed) onChanged();
   }
 
   function invalidateValidation(): void {
@@ -163,19 +147,6 @@ export function roomAssets(
       savedRoster = null;
       if (!disposed) onChanged();
     }
-  }
-
-  /** What identifies the room's world and save to this coordinator: a change resets its verification. */
-  function keyOf(view: RoomView | null): string {
-    if (view === null) return '';
-    const { world, initialSave, mapOrigin, catalogMap } = view.settings;
-    return [
-      view.id,
-      JSON.stringify(world),
-      initialSave?.fingerprint ?? '',
-      mapOrigin ?? '',
-      catalogMap?.fingerprint ?? '',
-    ].join(':');
   }
 
   async function refresh(): Promise<void> {
@@ -260,21 +231,16 @@ export function roomAssets(
     },
     observe(next: RoomView | null): void {
       if (disposed) return;
-      const nextKey = keyOf(next);
-      if (nextKey !== roomKey) {
-        roomKey = nextKey;
+      if (next?.id !== room?.id) {
         epoch++;
         revision++;
         report = null;
         map = null;
-        setListing(null);
-        const hadSlots = mapSlots !== null || mapRelations !== null;
         mapSlots = null;
         mapRelations = null;
         saveRequest = false;
         uploaded = false;
         invalidateValidation();
-        if (hadSlots) onChanged();
         if (next?.settings.initialSave?.fingerprint !== prepared?.identity.fingerprint) prepared = null;
       }
       room = next;
@@ -289,8 +255,7 @@ export function roomAssets(
         message.kind === 'blob' &&
         message.type === 'initialSave' &&
         room?.state === 'lobby' &&
-        room.settings.initialSave &&
-        message.tick === room.settings.initialSave.tick
+        room.settings.initialSave
       ) {
         if (prepared?.bytes !== message.bytes) {
           prepared = { identity: room.settings.initialSave, bytes: message.bytes };
@@ -311,7 +276,6 @@ export function roomAssets(
       requestSave();
     },
     verifiedMap: () => map,
-    mapListing: () => listing?.item ?? null,
     mapSlots: () => mapSlots,
     mapRelations: () => mapRelations,
     initialSave: () => verifiedSave,
@@ -323,8 +287,6 @@ export function roomAssets(
       invalidateValidation();
       transfer.dispose();
       envelopes.dispose();
-      listing?.dispose();
-      listing = null;
       room = null;
       map = null;
       mapSlots = null;

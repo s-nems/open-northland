@@ -1,5 +1,4 @@
 import { nextPaint } from '@open-northland/client-shell/next-paint';
-import { browserSaveStore } from '@open-northland/client-shell/runtime/save-load/store-browser';
 import { runningGame } from '@open-northland/client-shell/update/outdated';
 import { apiBaseUrl, loadMapSources } from '@open-northland/content/map-source/index';
 import { type MapSelectItem, mapSourceItem } from '@open-northland/content/map-source/listing';
@@ -12,7 +11,6 @@ import {
 } from '@open-northland/content/transfer/index';
 import type { MapText } from '@open-northland/data';
 import { formatMessage, messages } from '@open-northland/i18n';
-import type { SessionWorld } from '@open-northland/lockstep';
 import { MAX_NICK_LENGTH, type RoomView } from '@open-northland/net-protocol';
 import type { LaunchEntry } from '../../../launch.js';
 import { type ConnectionEvent, NetworkConnection } from '../../../net/connection.js';
@@ -33,15 +31,12 @@ import { versionGapCard } from '../version-gap.js';
 import { roomAssets } from './assets.js';
 import { connectionForm } from './connection-form.js';
 import { createPanel } from './create.js';
-import type { CreateChoice } from './create-card.js';
-import { prepareRoomCreation, prepareRoomMapChange } from './creation.js';
+import { prepareRoomCreation } from './creation.js';
 import { networkHall } from './hall/index.js';
 import { relayAddress, validNetworkNick, worldTitle } from './model.js';
 import { mountNetworkRoom } from './room/index.js';
-import type { RoomSave } from './save-pick.js';
 import { pingRelay, type RelayPing } from './server/ping.js';
 import { launchNetworkGame } from './start.js';
-import { type WorldChangeChoice, worldChangePick } from './world-change.js';
 
 export interface NetworkScreenServices {
   readonly connect: (url: string, nick: string) => NetworkConnection;
@@ -99,13 +94,6 @@ export function networkScreen(
   /** What the next `left` says instead of `copy.left`: the relay explains a removal just before it. */
   let leftNotice: string | null = null;
 
-  const worldPick = worldChangePick({
-    onChoose: (choice) => void applyWorldChange(choice),
-    onBack: () => {
-      closeChangePicker();
-    },
-  });
-
   /** Map names for the room header; a room shown before the listing answers names its map by id. */
   let mapNames: ReadonlyMap<string, MapText | undefined> = new Map();
   let mapPreviews: ReadonlyMap<string, MapSelectItem> = new Map();
@@ -155,11 +143,9 @@ export function networkScreen(
     },
   };
   const resetRoom = (): void => {
-    worldPick.close();
     room?.dispose();
     room = null;
     enteredStartedRoom = false;
-    roomHost.hidden = false;
     roomHost.replaceChildren();
     browser.hidden = false;
     head.hidden = false;
@@ -227,7 +213,7 @@ export function networkScreen(
   });
   columns.append(hall.rooms, create.card, hall.chat, hall.players);
   browser.append(form, account, columns);
-  element.append(head, status, browser, ...create.pickers, ...worldPick.elements, roomHost);
+  element.append(head, status, browser, ...create.pickers, roomHost);
 
   function sync(): void {
     const connected = connection?.connected === true && connection.client.welcomed;
@@ -253,71 +239,6 @@ export function networkScreen(
     create.enable(connected && !busy);
     hall.enable(connected && !busy);
   }
-
-  function closeChangePicker(): boolean {
-    if (!worldPick.close()) return false;
-    roomHost.hidden = false;
-    sync();
-    return true;
-  }
-
-  function openChangePicker(): void {
-    if (room === null || connection === null) return;
-    create.resetPickers();
-    roomHost.hidden = true;
-    worldPick.showMap();
-  }
-
-  async function roomSaveBytes(save: RoomSave) {
-    if (save.kind === 'file') return save.bytes;
-    const bytes = await browserSaveStore().read(save.slot.id);
-    if (bytes === null) throw new Error(copy.saveInvalid);
-    return bytes;
-  }
-
-  async function applyWorldChange(choice: WorldChangeChoice): Promise<void> {
-    const current = connection;
-    const currentAssets = assets;
-    const view = current?.client.room ?? null;
-    if (current === null || currentAssets === null || view === null || busy) return;
-    if (view.creator !== current.client.nick || view.state !== 'lobby') return;
-    const mine = generation;
-    closeChangePicker();
-    busy = true;
-    sync();
-    notice(copy.preparing);
-    try {
-      const createChoice: CreateChoice =
-        choice.kind === 'map'
-          ? { kind: 'map', mapId: choice.mapId, name: view.settings.name }
-          : { kind: 'save', bytes: await roomSaveBytes(choice.save), name: view.settings.name };
-      const creation = await prepareRoomMapChange(createChoice, view.settings);
-      if (disposed || mine !== generation || connection !== current || current.client.room?.id !== view.id)
-        return;
-      currentAssets.prepare(creation.initial, creation.handle);
-      current.client.setMap(creation.settings, creation.seats);
-      notice(messages().networkRoom.mapChanged);
-    } catch (error) {
-      if (!disposed && mine === generation) failure(error);
-    } finally {
-      busy = false;
-      if (!disposed && mine === generation) sync();
-    }
-  }
-
-  /** The room's map card item: the local listing when this client has the map, else the item
-   *  built from the room's verified map copy. */
-  const mapPreviewOf = (world: SessionWorld): MapSelectItem | null => {
-    if (world.kind !== 'map') return null;
-    const listed = mapPreviews.get(world.mapId);
-    if (listed !== undefined) return listed;
-    const current = assets;
-    return current?.verifiedMap()?.mapId === world.mapId ? current.mapListing() : null;
-  };
-  const roomWorldTitle = (world: SessionWorld): string =>
-    world.kind === 'map'
-      ? (mapPreviewOf(world)?.title ?? worldTitle(world, mapNames))
-      : worldTitle(world, mapNames);
 
   function leaveRoom(): void {
     generation++;
@@ -385,12 +306,11 @@ export function networkScreen(
       savedRoster: () => assets?.savedRoster() ?? null,
       mapSlots: () => assets?.mapSlots() ?? null,
       mapRelations: () => assets?.mapRelations() ?? null,
-      mapPreview: mapPreviewOf,
+      mapPreview: (world) => (world.kind === 'map' ? (mapPreviews.get(world.mapId) ?? null) : null),
       onLeave: leaveRoom,
       rejoin: enteredStartedRoom ? launchGame : null,
       onRetryCompatibility: () => assets?.retry(),
-      onChangeMap: () => openChangePicker(),
-      worldTitle: roomWorldTitle,
+      worldTitle: (world) => worldTitle(world, mapNames),
     });
     room = shown;
     roomHost.replaceChildren(shown.element);
@@ -559,7 +479,7 @@ export function networkScreen(
     }
   });
   const onEscape = (): boolean => {
-    if (closeChangePicker() || create.closePicker()) return true;
+    if (create.closePicker()) return true;
     const asked = room;
     if (asked === null) return false;
     if (asked.closePalette()) return true;
@@ -587,7 +507,6 @@ export function networkScreen(
       mapRequest?.cancel();
       unsubscribe();
       create.dispose();
-      worldPick.dispose();
       hall.dispose();
       disposeForm();
       room?.dispose();
