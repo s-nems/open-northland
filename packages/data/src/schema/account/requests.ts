@@ -70,7 +70,7 @@ export const OAuthBeginRequest = z
   .object({
     /** `token` is the desktop app's way, over the system browser: it needs the two fields below. */
     transport,
-    /** Where the app listens on `127.0.0.1` for `GET /?code=<code>`, or `/?error=<code>`. */
+    /** Where the app listens on `127.0.0.1` for `GET /?code=<code>&state=<state>`, or `/?error=<code>&state=<state>`. */
     redirectPort: z.number().int().min(LISTENING_PORT.min).max(LISTENING_PORT.max).optional(),
     /** Base64url of the SHA-256 of a random `verifier` the app sends only with the code. */
     challenge: z.string().regex(CHALLENGE).optional(),

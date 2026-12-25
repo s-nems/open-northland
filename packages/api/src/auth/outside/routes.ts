@@ -93,7 +93,8 @@ export function outsideRoutes(
       attempts.settle(attempt, stage);
       if (typeof attempt.beginner !== 'string') {
         const told = stage.at === 'known' ? { code: stage.code ?? '' } : { error: stage.error };
-        const location = `http://127.0.0.1:${attempt.beginner.port}/?${new URLSearchParams(told)}`;
+        const back = new URLSearchParams({ ...told, state: attempt.secrets.state });
+        const location = `http://127.0.0.1:${attempt.beginner.port}/?${back}`;
         return { status: FOUND, headers: { ...CALLBACK_HEADERS, location } };
       }
       if (stage.at === 'known') return page('done');

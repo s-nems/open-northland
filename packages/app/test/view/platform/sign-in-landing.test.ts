@@ -9,14 +9,14 @@ const copy = messages().account.outside;
 
 function windowAt(href: string) {
   const page = { close: vi.fn(), location: { href, replace: vi.fn() } };
-  return { ...page, land: () => showSignInLanding({ code: 'c' }, page as unknown as Window) };
+  return { ...page, land: () => showSignInLanding({ code: 'c', state: 's' }, page as unknown as Window) };
 }
 
 afterEach(() => document.body.replaceChildren());
 
 it('goes once a page of the game took what it brought', async () => {
-  const landings = waitForLandings();
-  const { land, close, location } = windowAt('http://127.0.0.1:5173/?code=c');
+  const landings = waitForLandings('s');
+  const { land, close, location } = windowAt('http://127.0.0.1:5173/?code=c&state=s');
   await land();
   landings.close();
   expect(close).toHaveBeenCalledOnce();
@@ -25,10 +25,13 @@ it('goes once a page of the game took what it brought', async () => {
 });
 
 it('looks for the page under the other name of the machine, and says so when nobody waits there either', async () => {
-  const first = windowAt('http://127.0.0.1:5173/?code=c');
+  // It waits for a sign-in of its own.
+  const other = waitForLandings('of another page');
+  const first = windowAt('http://127.0.0.1:5173/?code=c&state=s');
   await first.land();
-  expect(first.location.replace).toHaveBeenCalledExactlyOnceWith('http://localhost:5173/?code=c');
-  const second = windowAt('http://localhost:5173/?code=c');
+  other.close();
+  expect(first.location.replace).toHaveBeenCalledExactlyOnceWith('http://localhost:5173/?code=c&state=s');
+  const second = windowAt('http://localhost:5173/?code=c&state=s');
   await second.land();
   expect(document.body.textContent).toBe(copy.unawaited);
   expect(second.close).not.toHaveBeenCalled();

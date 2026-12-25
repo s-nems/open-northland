@@ -210,6 +210,8 @@ describe('signing in through another service', () => {
       const { url, attempt } = await begin(app, 'google', APP);
       const back = await inSystemBrowser(url, ANNA);
       expect(back.origin).toBe('http://127.0.0.1:50123');
+      // By it a page tells its own window from another's.
+      expect(back.searchParams.get('state')).toBe(new URL(url).searchParams.get('state'));
       const code = back.searchParams.get('code');
       const proof = { attempt, verifier: VERIFIER };
       expect(stateOf(await ask(app, { ...proof, code })).state).toBe('needsName');
@@ -246,7 +248,8 @@ describe('signing in through another service', () => {
 
     it('hears at its port that the player refused', async () => {
       const { url, attempt } = await begin(app, 'discord', APP);
-      expect((await inSystemBrowser(url, null)).search).toBe('?error=signInCancelled');
+      const { state } = Object.fromEntries(new URL(url).searchParams);
+      expect((await inSystemBrowser(url, null)).search).toBe(`?error=signInCancelled&state=${state}`);
       const answer = await ask(app, { attempt, verifier: VERIFIER });
       expect(answer.body).toEqual({ error: 'signInCancelled' });
     });

@@ -11,7 +11,7 @@ import { fastestApi } from '@open-northland/platform/api-address';
 import type { DesktopAccount } from '@open-northland/platform/desktop-account';
 import type { ApiClient, ApiResult } from './client.js';
 import { answered } from './desktop-link.js';
-import { type Landings, waitForLandings } from './sign-in-landing.js';
+import { type Landings, landingState, waitForLandings } from './sign-in-landing.js';
 
 /** Signing in through another service, whose page never opens inside the game. */
 
@@ -191,7 +191,7 @@ const CODE_RETRY_MS = 1000;
 
 export interface LandingDoorEnv {
   readonly open: () => SignInWindow | null;
-  readonly landings: () => Landings;
+  readonly landings: (state: string) => Landings;
   readonly pause: (ms: number) => Promise<void>;
 }
 
@@ -219,8 +219,8 @@ async function newProof(): Promise<{ readonly verifier: string; readonly challen
 export function landingDoor(client: ApiClient, port: number, env: LandingDoorEnv = landingEnv): OutsideDoor {
   return (provider, { linking, blocked }) => {
     const shown = env.open();
-    const landings = env.landings();
-    const limit = setTimeout(() => landings.close(), ATTEMPT_LIFETIME_MS);
+    let landings: Landings | null = null;
+    let limit: ReturnType<typeof setTimeout> | undefined;
     let own = { attempt: '', verifier: '' };
     let cancelled = false;
     /** What the server says of the attempt to who brings `code`. */
@@ -248,20 +248,24 @@ export function landingDoor(client: ApiClient, port: number, env: LandingDoorEnv
       });
       if (!begun.ok) return begun;
       if (cancelled) return ENDED;
-      own = { attempt: begun.value.attempt, verifier };
-      if (shown === null) blocked(begun.value.url);
-      else shown.go(begun.value.url);
+      const { attempt, url } = begun.value;
+      own = { attempt, verifier };
+      const awaited = env.landings(landingState(url));
+      landings = awaited;
+      limit = setTimeout(() => awaited.close(), ATTEMPT_LIFETIME_MS);
+      if (shown === null) blocked(url);
+      else shown.go(url);
       for (;;) {
-        const landing = await landings.next();
+        const landing = await awaited.next();
         if (landing === null) return ENDED;
         const returned = returnedOf(await redeem(landing.code));
-        // Null for the window of another tab, or a code some page made up: this one's is still to come.
+        // Null for a code some page made up: the true one is still to come.
         if (returned !== null) return returned;
       }
     };
     const end = (): void => {
       clearTimeout(limit);
-      landings.close();
+      landings?.close();
       shown?.close();
     };
     return {

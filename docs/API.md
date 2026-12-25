@@ -437,15 +437,15 @@ itself where it may.
 
 **Desktop app.** It listens on a free port of `127.0.0.1`, makes a random `verifier` of 43 to 128 letters and
 digits and sends `transport: "token"`, `redirectPort` and `challenge`, the base64url of the verifier's
-SHA-256. The system browser ends at `http://127.0.0.1:<redirectPort>/?code=<code>`, or `?error=<code of a
-refusal>`. The app sends `attempt`, `verifier` and `code` to `attempt`, and `verifier` to `complete` too. A code
+SHA-256. The system browser ends at `http://127.0.0.1:<redirectPort>/?code=<code>&state=<state>`, or
+`?error=<code of a refusal>&state=<state>`, the `state` being the one in the `url` that `begin` gave. The app sends `attempt`, `verifier` and `code` to `attempt`, and `verifier` to `complete` too. A code
 that is not its own gets `pending`: keep listening.
 
 **Web page on the player's own machine.** A game at `http://127.0.0.1:<port>` or `http://localhost:<port>`, such as one under
 `npm run dev`, gets no cookie from a server on another site. It goes the way of the desktop app, `redirectPort` being the
-port it stands at. The popup comes back to that address, where the game takes a lone `code` or `error` for the end
-of a sign-in. It hands it over a `BroadcastChannel` to the pages that wait and closes; when none waits at `127.0.0.1` it goes on to
-`localhost`. A waiting page ends with the attempt or when the player cancels. A page at any other address of another site
+port it stands at. The popup comes back to that address, where the game takes a `code` or `error` with a `state` and nothing
+else for the end of a sign-in. It hands it over a `BroadcastChannel` to the page that waits for that `state` and closes; when
+none does at `127.0.0.1` it goes on to `localhost`. A waiting page ends with the attempt or when the player cancels. A page at any other address of another site
 offers no Google or Discord: it has no safe way back.
 
 An attempt lives 10 minutes, and 10 more once the service has answered; it is in memory, comes back once and
