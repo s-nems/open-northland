@@ -270,7 +270,7 @@ export function networkScreen(
   };
   const hall = networkHall({
     client: () => connection?.client ?? null,
-    linked: () => connection?.connected === true,
+    linked,
     self: ownNames,
     official: () => ({ here: here(), notHere: play.status() === 'notHere' }),
     worldTitle: (world) => worldTitle(world, mapNames),
@@ -413,9 +413,13 @@ export function networkScreen(
     moving = null;
     sync();
   }
+  /** Whether what is said to this relay reaches it now. */
+  function linked(): boolean {
+    return connection?.connected === true && lost === null;
+  }
   /** Whether this relay can be asked for a room. While its link is down it can not, which the player is told. */
   function answers(): boolean {
-    if (connection?.connected === true) return true;
+    if (linked()) return true;
     const region = here();
     if (region !== null) notice(silentText(region));
     return false;
@@ -910,20 +914,24 @@ export function networkScreen(
     }
   }
 
-  /** The link of `connection` is up again, quiet, or down for now. */
+  /** The link of `connection` is up again, silent, or down for now. */
   function linkChanged(current: NetworkConnection, { state }: TimedLinkReport): void {
+    // After a reconnection it is the relay's welcome that ends the loss.
+    if (state === 'ok' && current.client.welcomed) lost = null;
+    else if (state !== 'ok') lost ??= { at: performance.now(), closed: null };
     if (state === 'reconnecting') {
-      // Told for every try. What waited for an answer gets none; a way to another relay goes on.
-      if (lost === null && moving === null) {
-        generation++;
-        busy = false;
-        mapRequest?.cancel();
-      }
-      lost ??= { at: performance.now(), closed: null };
+      giveUpAsking();
       if (room !== null || here() === null) notice(copy.reconnecting);
     }
     if (current.client.room) room?.update(current.client.room, current.connected);
     sync();
+  }
+  /** What waited for this relay's answer gets none any more. The way to another relay goes on. */
+  function giveUpAsking(): void {
+    if (moving !== null) return;
+    generation++;
+    busy = false;
+    mapRequest?.cancel();
   }
   /** The link will not reopen, and a room it led to is gone or out of reach. */
   function linkClosed(current: NetworkConnection, link: TimedLinkReport): void {
@@ -939,11 +947,7 @@ export function networkScreen(
     }
     const first = again ? { url: current.url, known: false } : null;
     lost = { at: lost?.at ?? performance.now(), closed: { why: again ? null : why, first } };
-    if (moving === null) {
-      generation++;
-      busy = false;
-      mapRequest?.cancel();
-    }
+    giveUpAsking();
     if (room !== null) {
       // A relay holds no place in a room for a player it does not know.
       arrival = again ? rejoinRefusalText({ code: 'noRoom' }, rankedRoom !== null) : why.text;

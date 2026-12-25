@@ -3,8 +3,8 @@ import type { Journey, Refusal, Stranded } from './journey.js';
 import { type MeasuredRegions, REMEASURE_MS, type RelayRegion } from './region-pings.js';
 import { type Door, type WayIn, wayIntoLobby, wayTo } from './way-in.js';
 
-/** How long a lost link may take to come back before the player goes on in another region. A design value: the
- *  link is tried again after one and after three seconds. */
+/** How long a link may stay silent or down before the player goes on in another region. A design value: a dropped
+ *  one is tried again after one and after three seconds. */
 const LINK_PATIENCE_MS = 4000;
 /** How long no relay at all may answer before the player is told. A design value: a line of their own that fell
  *  away for a moment, all regions with it, is mostly back by then. */

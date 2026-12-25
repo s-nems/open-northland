@@ -342,6 +342,19 @@ describe('a player whose started game runs on another region', () => {
     screen.dispose();
   });
 
+  it('does not wait long for a relay that hangs', async () => {
+    vi.useFakeTimers();
+    seatOn(EU, OGAR.id);
+    const [europe, america] = [fakeConnection(EU), fakeConnection(NA)];
+    const { screen, urls } = lobby([europe, america]);
+    await enter(screen);
+    await reached(europe);
+    await vi.advanceTimersByTimeAsync(10_000);
+    europe.link({ state: 'reconnecting' });
+    await vi.waitFor(() => expect(urls()).toEqual([EU, NA]));
+    screen.dispose();
+  });
+
   describe('that does not let them in', () => {
     const waits = formatMessage(network.entry.gameElsewhere, { region: network.regions.eu });
 

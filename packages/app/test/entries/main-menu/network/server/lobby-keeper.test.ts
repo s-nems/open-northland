@@ -181,6 +181,25 @@ describe('when the region of the lobby falls away', () => {
     screen.dispose();
   });
 
+  it('takes a relay that says nothing any more for lost, until it is heard again', async () => {
+    const [europe, america] = [fakeConnection(EU), fakeConnection(NA)];
+    const { screen, urls, chatField } = await inLobby([europe, america]);
+    europe.link({ state: 'quiet' });
+    chatField().value = 'I am';
+    chatField().form?.requestSubmit();
+    expect(europe.client.sayInHall).not.toHaveBeenCalled();
+    await vi.advanceTimersByTimeAsync(MOMENT_MS);
+    europe.link({ state: 'ok' });
+    chatField().form?.requestSubmit();
+    expect(europe.client.sayInHall).toHaveBeenCalledExactlyOnceWith('I am');
+    await vi.advanceTimersByTimeAsync(FEW_SECONDS_MS);
+    expect(urls()).toEqual([EU]);
+    europe.link({ state: 'quiet' });
+    await vi.advanceTimersByTimeAsync(FEW_SECONDS_MS);
+    expect(urls()).toEqual([EU, NA]);
+    screen.dispose();
+  });
+
   it('lets a join that is pressed meanwhile come first', async () => {
     const [europe, america, again] = [fakeConnection(EU), fakeConnection(NA), fakeConnection(NA)];
     const { screen, urls, rowOf } = await inLobby([europe, america, again]);

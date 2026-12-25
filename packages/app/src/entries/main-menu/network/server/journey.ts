@@ -12,8 +12,8 @@ import { versionGapCard } from '../../version-gap.js';
 import type { EntryTicket } from '../entry/ticket.js';
 import type { Door, WayIn } from './way-in.js';
 
-/** How long an official relay may take over an open link to let a player in and show them its lobby, before they
- *  go on to another one. A design value. */
+/** How long an official relay may take over an open link to let a player in and show them its lobby, and to open
+ *  one where it gets several tries, before the player goes on to another relay. A design value. */
 const ARRIVAL_LIMIT_MS = 10_000;
 
 /** Whom a relay is to let in. */
@@ -110,6 +110,7 @@ export function setOut(way: WayIn, { byAccount, self, introduce, connect }: Trav
         return;
       }
       const heard = new Set<ServerMessage['kind']>();
+      const since = performance.now();
       let drops = 0;
       let limit: ReturnType<typeof setTimeout> | undefined;
       const end = (met: Met): void => {
@@ -138,7 +139,8 @@ export function setOut(way: WayIn, { byAccount, self, introduce, connect }: Trav
           clearTimeout(limit);
           limit = undefined;
           drops++;
-          if (drops >= (door.tries ?? 1)) fail(null);
+          // A relay that hangs takes long for each try.
+          if (drops >= (door.tries ?? 1) || performance.now() - since >= ARRIVAL_LIMIT_MS) fail(null);
         }
         // Not sooner: a slow line may take long to bring the page's own network worker.
         else if (event.state === 'ok') limit ??= setTimeout(() => fail(null), ARRIVAL_LIMIT_MS);
