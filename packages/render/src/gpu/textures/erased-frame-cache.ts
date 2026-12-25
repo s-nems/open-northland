@@ -2,6 +2,7 @@ import { CanvasSource, type TextureSource } from 'pixi.js';
 import type { AtlasFrame } from '../../data/sprites/index.js';
 import { isPixelArtSource, markPixelArtSource } from '../pixel-art/registry.js';
 import { readable2dContext } from './drawable-resource.js';
+import { setPageSampling } from './page-sampling.js';
 import { drawFrameInto } from './recoloured-pages.js';
 
 /** A box in a body's draw-anchor px (+y down), the space its frame offsets and mast points use;
@@ -55,7 +56,7 @@ export class ErasedFrameCache {
     }
     // The copy follows its atlas page's sampling, which the zoom and the art filter flip; a flip bumps
     // the texture revision, so every holder asks again.
-    if (bake !== null) bake.source.scaleMode = source.scaleMode;
+    if (bake !== null) setPageSampling(bake.source, source.scaleMode);
     return bake;
   }
 
