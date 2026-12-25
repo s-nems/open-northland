@@ -8,7 +8,7 @@ import {
   type RoomSummary,
   withFlag,
 } from '@open-northland/net-protocol';
-import { type PingQuality, pingQuality, type RegionPing } from '../server/region-mark.js';
+import type { PingQuality } from '../server/region-mark.js';
 
 const MS_PER_SECOND = 1000;
 const SECONDS_PER_MINUTE = 60;
@@ -49,14 +49,14 @@ const BY_PING = { good: 0, unknown: 0, fair: 1, poor: 2, silent: 3 } as const sa
 export function hallRooms(
   rooms: readonly RoomSummary[],
   remote: readonly RemoteRoom[] = [],
-  pingOf: (entry: HallRoom) => RegionPing = () => undefined,
+  qualityOf: (entry: HallRoom) => PingQuality = () => 'unknown',
 ): {
   readonly open: readonly HallRoom[];
   readonly running: readonly HallRoom[];
 } {
   const compare = compareLabels();
   const rank = ({ room }: HallRoom): number => (room.ranked === undefined ? 1 : 0);
-  const distance = (entry: HallRoom): number => BY_PING[pingQuality(pingOf(entry))];
+  const distance = (entry: HallRoom): number => BY_PING[qualityOf(entry)];
   const sorted = [
     ...rooms.map((room): HallRoom => ({ room, on: null })),
     ...remote.map(({ room, relay, url }): HallRoom => ({ room, on: { relay, url } })),
@@ -75,9 +75,17 @@ export function hallRooms(
   };
 }
 
-/** Whether `nick` said the line, in whatever region: there a nick is the name of one account. */
-export function isOwnLine(line: Pick<HallChatLine, 'from'>, nick: string): boolean {
-  return line.from === nick;
+/** What the player goes by. */
+export interface OwnNames {
+  /** On this connection: the name of the account, or that name with a number while another connection has it. */
+  readonly nick: string;
+  /** The name of the account, which is one person's on every official relay; null where a nick is all there is. */
+  readonly account: string | null;
+}
+
+/** Whether the player said the line, in whatever region. */
+export function isOwnLine({ from }: Pick<HallChatLine, 'from'>, { nick, account }: OwnNames): boolean {
+  return from !== null && (from === nick || from === account);
 }
 
 /** Where an online player is, as the players list words it. */
@@ -93,12 +101,13 @@ export interface OnlineRow {
   readonly where: PlayerWhereabouts;
 }
 
-/** Everyone online, the player first, then those looking for a game, then by name. */
+/** Everyone online, the player first, then those looking for a game, then by name. An account is listed once, by
+ *  its name, wherever it is and however often; a mere nick on another relay is somebody else's. */
 export function onlineRows(
   online: readonly OnlinePlayer[],
   rooms: readonly RoomSummary[],
   remote: readonly RemoteRoom[],
-  self: string,
+  { nick, account }: OwnNames,
 ): readonly OnlineRow[] {
   const roomKey = (relay: string | undefined, id: string): string => `${relay ?? ''} ${id}`;
   const byKey = new Map([
@@ -117,7 +126,10 @@ export function onlineRows(
     (player): OnlineRow => ({
       nick: player.nick,
       ...withFlag(player.flag),
-      self: player.relay === undefined && player.nick === self,
+      self:
+        account === null
+          ? player.relay === undefined && player.nick === nick
+          : player.nick === account || player.nick === nick,
       relay: player.relay ?? null,
       where: whereabouts(player),
     }),

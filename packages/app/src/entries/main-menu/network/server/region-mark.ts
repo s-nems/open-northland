@@ -19,6 +19,19 @@ export function pingQuality(ping: RegionPing): PingQuality {
   return ping < FAIR_PING_MS ? 'fair' : 'poor';
 }
 
+/** How far past a bound a ping has to go before a region counts as nearer or farther than before. A design
+ *  value, over what a ping varies by from one measurement to the next. */
+const BOUND_SLACK_MS = 40;
+
+/** The quality a list goes by for its order, given the one it went by so far: it follows neither a ping that
+ *  goes to and fro over a bound nor one that was lost, so that rows do not move under the pointer. */
+export function steadyQuality(before: PingQuality | undefined, ping: RegionPing): PingQuality {
+  if (before === undefined) return pingQuality(ping);
+  if (typeof ping !== 'number') return before;
+  const near = [pingQuality(ping - BOUND_SLACK_MS), pingQuality(ping + BOUND_SLACK_MS)];
+  return near.includes(before) ? before : pingQuality(ping);
+}
+
 /** A region with the player's ping to it, in words and as bars: the same mark wherever one is told of. */
 export function regionMark(name: string) {
   const copy = messages().network;

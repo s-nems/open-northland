@@ -6,7 +6,7 @@ import { nameOf } from '../../ranked/player.js';
 import { nickWithFlag } from '../flags/catalog.js';
 import { button } from '../parts.js';
 import { regionName } from '../server/regions.js';
-import { formatAgo, formatChatStamp, isOwnLine, type OnlineRow, onlineRows } from './model.js';
+import { formatAgo, formatChatStamp, isOwnLine, type OnlineRow, type OwnNames, onlineRows } from './model.js';
 import { hallGames, subhead } from './rooms.js';
 import type { HallDeps } from './types.js';
 
@@ -75,10 +75,10 @@ export function networkHall(deps: HallDeps) {
   chat.append(chatHead, chatEmpty, log, form);
 
   const tag = bcp47Tag();
-  const chatRow = (line: HallChatLine, now: number, nick: string): HTMLElement => {
-    const own = isOwnLine(line, nick);
+  const chatRow = (line: HallChatLine, now: number, self: OwnNames): HTMLElement => {
+    const own = isOwnLine(line, self);
     const row = node('p', own ? 'is-own' : '');
-    if (!own && mentions(line.text, nick)) row.classList.add('is-mention');
+    if (!own && mentions(line.text, self)) row.classList.add('is-mention');
     const time = node('time', 'network-hall__chat-time', formatChatStamp(line.at, now, tag));
     time.setAttribute('datetime', new Date(line.at).toISOString());
     const speaker = nameOf({ name: line.from });
@@ -116,7 +116,7 @@ export function networkHall(deps: HallDeps) {
     if (client === null) return;
     const now = Date.now();
     const { here } = deps.official();
-    const online = onlineRows(client.online, client.rooms, client.remoteRooms, client.nick);
+    const online = onlineRows(client.online, client.rooms, client.remoteRooms, deps.self());
     onlineCount.textContent = String(online.length);
     onlineList.replaceChildren(
       ...online.map((row) => {
@@ -181,16 +181,17 @@ export function networkHall(deps: HallDeps) {
       const now = Date.now();
       const lines = client.hallChat.slice(-CHAT_LOG_LINES);
       chatEmpty.hidden = lines.length > 0;
-      log.replaceChildren(...lines.map((line) => chatRow(line, now, client.nick)));
+      const self = deps.self();
+      log.replaceChildren(...lines.map((line) => chatRow(line, now, self)));
       log.scrollTop = log.scrollHeight;
     },
     observeChat(line: HallChatLine): void {
       const atEnd = log.scrollHeight - log.scrollTop - log.clientHeight < FOLLOW_SLACK_PX;
       chatEmpty.hidden = true;
-      const nick = deps.client()?.nick ?? '';
-      log.append(chatRow(line, Date.now(), nick));
+      const self = deps.self();
+      log.append(chatRow(line, Date.now(), self));
       while (log.childElementCount > CHAT_LOG_LINES) log.firstElementChild?.remove();
-      if (atEnd || isOwnLine(line, nick)) log.scrollTop = log.scrollHeight;
+      if (atEnd || isOwnLine(line, self)) log.scrollTop = log.scrollHeight;
     },
     enable(on: boolean): void {
       enabled = on;
@@ -207,8 +208,12 @@ export function networkHall(deps: HallDeps) {
   };
 }
 
+function mentions(text: string, { nick, account }: OwnNames): boolean {
+  return names(text, nick) || (account !== null && names(text, account));
+}
+
 /** Whether `text` names `nick` as a word of its own, in any case. `Ania#2` names another connection than `Ania`. */
-function mentions(text: string, nick: string): boolean {
+function names(text: string, nick: string): boolean {
   const at = text.toLocaleLowerCase().indexOf(nick.toLocaleLowerCase());
   if (at < 0) return false;
   const before = text[at - 1] ?? '';

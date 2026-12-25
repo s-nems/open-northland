@@ -9,7 +9,7 @@ import { quietPasswordField } from '@open-northland/ui/parts/text-field';
 import { node } from '../../dom.js';
 import { formatPoints } from '../../ranked/format.js';
 import { button } from '../parts.js';
-import { type RegionPing, regionMark } from '../server/region-mark.js';
+import { type PingQuality, type RegionPing, regionMark, steadyQuality } from '../server/region-mark.js';
 import type { RelayRegion } from '../server/region-pings.js';
 import { regionName } from '../server/regions.js';
 import { formatPlayed, type HallRoom, hallRooms, officialRooms } from './model.js';
@@ -146,6 +146,9 @@ export function hallGames(deps: HallDeps) {
     const region = regionOf(entry);
     return region === null ? undefined : deps.pings.of(region.url);
   };
+  /** How near each region stands in the list, by its id. */
+  const qualities = new Map<string, PingQuality>();
+  const qualityOf = (entry: HallRoom): PingQuality => qualities.get(regionOf(entry)?.id ?? '') ?? 'unknown';
 
   const roomRow = (entry: HallRoom, shown: string, title: string): RoomRow => {
     const { room } = entry;
@@ -221,7 +224,9 @@ export function hallGames(deps: HallDeps) {
     const { here, notHere } = deps.official();
     const own = notHere ? client.rooms.filter(({ ranked }) => ranked === undefined) : client.rooms;
     const remote = here === null ? [] : officialRooms(client.remoteRooms, deps.pings.regions);
-    const { open, running } = hallRooms(own, remote, pingOf);
+    for (const { id, url } of deps.pings.regions)
+      qualities.set(id, steadyQuality(qualities.get(id), deps.pings.of(url)));
+    const { open, running } = hallRooms(own, remote, qualityOf);
     if (client.rooms !== roomsShown) {
       roomsShown = client.rooms;
       roomsAt = performance.now();

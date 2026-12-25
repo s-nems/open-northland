@@ -50,7 +50,7 @@ import { networkEntry } from './entry/index.js';
 import { type EntryTicket, entryTicketFor } from './entry/ticket.js';
 import { roomGamePick } from './game-pick.js';
 import { networkHall } from './hall/index.js';
-import { type HallRoom, isOwnLine } from './hall/model.js';
+import { type HallRoom, isOwnLine, type OwnNames } from './hall/model.js';
 import { roomMapChange } from './map-change.js';
 import { openingMaps } from './map-pick.js';
 import { overtakenRefusal, relayAddress, validNetworkNick, worldTitle } from './model.js';
@@ -281,6 +281,7 @@ export function networkScreen(
   };
   const hall = networkHall({
     client: () => connection?.client ?? null,
+    self: ownNames,
     official: () => ({ here: here(), notHere: play.status() === 'notHere' }),
     worldTitle: (world) => worldTitle(world, mapNames),
     pings: regions,
@@ -608,6 +609,10 @@ export function networkScreen(
   }
   /** The region of the relay the player is on. */
   const here = (): RelayRegion | null => (connection === null ? null : regionAt(connection.url));
+  function ownNames(): OwnNames {
+    const account = here() !== null && ofAccount() ? player.name : null;
+    return { nick: connection?.client.nick ?? '', account };
+  }
   function regionLine(): string {
     const region = here();
     return region === null ? '' : formatMessage(copy.regionLine, { region: regionName(region.id) });
@@ -871,7 +876,7 @@ export function networkScreen(
         break;
       case 'hallChat':
         hall.observeChat(message);
-        if (!isOwnLine(message, current.client.nick)) sound.cue('chat');
+        if (!isOwnLine(message, ownNames())) sound.cue('chat');
         break;
       case 'room':
         if (

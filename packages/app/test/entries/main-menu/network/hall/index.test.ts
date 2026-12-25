@@ -18,9 +18,11 @@ interface Lobby {
 }
 
 /** The hall of Ania's screen on the European relay, or on a server of her own. */
-function hallWith(lobby: Lobby, { own = false, pings = {} as Parameters<typeof regionsAt>[0] } = {}) {
+function hallWith(
+  lobby: Lobby,
+  { own = false, nick = 'Ania', pings = {} as Parameters<typeof regionsAt>[0] } = {},
+) {
   const client: HallClient & Required<Lobby> = {
-    nick: 'Ania',
     rooms: [],
     remoteRooms: [],
     officialRelay: own ? null : 'eu',
@@ -34,6 +36,7 @@ function hallWith(lobby: Lobby, { own = false, pings = {} as Parameters<typeof r
   const join = vi.fn<HallDeps['join']>();
   const hall = networkHall({
     client: () => client,
+    self: () => ({ nick, account: own ? null : 'Ania' }),
     official: () => ({ here: own ? null : EU, notHere: own }),
     worldTitle: () => 'Forest',
     join,
@@ -95,6 +98,25 @@ it("takes a line for the player's own whatever region it was said on, and says n
   expect(own).toHaveLength(2);
   expect(own[1]).toContain('from there');
   expect(hall.chat.textContent).not.toContain(regions.na);
+  hall.dispose();
+});
+
+it("knows the player's own lines and name under the number a second connection got", () => {
+  const { hall } = hallWith(
+    {
+      hallChat: [
+        { from: 'Ania', text: 'before', at: 1 },
+        { from: 'Ania#2', text: 'after', at: 2 },
+        { from: 'Quinn', text: 'ania?', at: 3 },
+      ],
+      online: [{ nick: 'Ania', relay: 'na', room: null }],
+    },
+    { nick: 'Ania#2' },
+  );
+  hall.showPresence();
+  expect(hall.chat.querySelectorAll('.is-own')).toHaveLength(2);
+  expect(hall.chat.querySelectorAll('.is-mention')).toHaveLength(1);
+  expect(hall.players.querySelector('.is-self')?.textContent).toContain(messages().network.you);
   hall.dispose();
 });
 
@@ -175,6 +197,27 @@ describe('the games of every region', () => {
     expect(text).not.toContain('elsewhere');
     for (const region of Object.values(network.regions)) expect(text).not.toContain(region);
     expect(text).toContain(network.hallChatHint);
+    hall.dispose();
+  });
+
+  it('stand still while a ping goes to and fro over a bound or is lost, and move when a region got far', () => {
+    const { hall, measure } = hallWith(
+      { rooms: [room('b')], remoteRooms: [overThere(room('a'))] },
+      { pings: { eu: 40, na: 199 } },
+    );
+    hall.showRooms();
+    const order = () =>
+      [...hall.rooms.querySelectorAll('.network-hall__room-name')].map(({ textContent }) => textContent);
+    for (const na of [199, 203, 190, 230, null, 199]) {
+      measure({ eu: 40, na });
+      expect(order()).toEqual(['a', 'b']);
+    }
+    measure({ eu: 40, na: 290 });
+    expect(order()).toEqual(['b', 'a']);
+    measure({ eu: 40, na: 195 });
+    expect(order()).toEqual(['b', 'a']);
+    measure({ eu: 40, na: 60 });
+    expect(order()).toEqual(['a', 'b']);
     hall.dispose();
   });
 
