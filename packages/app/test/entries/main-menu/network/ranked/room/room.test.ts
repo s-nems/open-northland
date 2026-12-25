@@ -392,6 +392,7 @@ describe('the vetoes', () => {
     tile(element, 'FOREST').click();
     tile(element, 'MEADOW').click();
     expect(tile(element, 'MEADOW').getAttribute('aria-pressed')).toBe('true');
+    button(element, copy.vetoes.confirm).focus();
     button(element, copy.vetoes.confirm).click();
     expect(tile(element, 'MEADOW').disabled).toBe(true);
     vi.advanceTimersByTime(VETO_MS);
@@ -399,6 +400,8 @@ describe('the vetoes', () => {
     show({ phase: 'veto', endsInMs: VETO_MS }, [{ ...ASTRID, decided: true }, BJORN]);
     expect(bar(element)).toBe(copy.vetoes.sent);
     expect(shown(element)).toContain(said(copy.vetoes.waits, 'Bjorn'));
+    // The button went, so the keyboard waits on the bar's words.
+    expect(document.activeElement?.textContent).toContain(copy.vetoes.sent);
   });
 
   it('may be none at all', () => {

@@ -15,6 +15,11 @@ export function actionBar(act: Readonly<Record<BarAction, () => void>>) {
   words.append(title, detail);
   const buttons = new Map(ORDER.map((action) => [action, button('', act[action])]));
   root.append(words, ...buttons.values());
+  /** To the main button, or to the words while none can be pressed. */
+  function focus(): void {
+    const open = [...buttons.values()].filter((each) => !each.hidden && !each.disabled);
+    (open.at(-1) ?? words).focus();
+  }
   return {
     root,
     /** `notice` is news from outside the room, said in place of the title until it is done with. */
@@ -27,6 +32,7 @@ export function actionBar(act: Readonly<Record<BarAction, () => void>>) {
       if (title.textContent !== said.title) title.textContent = said.title;
       if (detail.textContent !== said.detail) detail.textContent = said.detail;
       title.classList.toggle('is-warning', said.warns);
+      const held = [...buttons.values()].find((each) => each === document.activeElement);
       for (const [action, element] of buttons) {
         const offered = bar.offers.find((each) => each.action === action);
         element.hidden = offered === undefined;
@@ -35,13 +41,10 @@ export function actionBar(act: Readonly<Record<BarAction, () => void>>) {
         element.disabled = offered.disabled;
         element.classList.toggle('network-room__button--primary', offered.primary);
       }
+      if (held !== undefined && (held.hidden || held.disabled)) focus();
     },
-    /** To the main button, or to the words while none can be pressed. */
-    focus(): void {
-      const open = [...buttons.values()].filter((each) => !each.hidden && !each.disabled);
-      (open.at(-1) ?? words).focus();
-    },
-    /** Whether the keyboard was on a button of the bar. */
+    focus,
+    /** Whether the keyboard was on the bar. */
     holds: (element: Element | null): boolean => root.contains(element),
   };
 }

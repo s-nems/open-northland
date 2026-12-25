@@ -165,7 +165,7 @@ export function mountRankedRoom(deps: RankedRoomDeps): RankedRoomScreen {
     const last = phase;
     phase = next;
     const { activeElement } = document;
-    // A button that was disabled under the keyboard, as a sent veto is, has already dropped it to the body.
+    // A control that was disabled under the keyboard has already dropped it to the body.
     const lost = activeElement === document.body || main.contains(activeElement) || bar.holds(activeElement);
     if (next === 'veto') {
       marks.open(ranked.vetoes);
