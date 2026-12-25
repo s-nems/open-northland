@@ -1,5 +1,7 @@
 import {
+  fittingRooms,
   lastVisits,
+  MAX_REMOTE_ROOMS,
   type OfficialSyncAnswer,
   type RemotePlayers,
   roomLater,
@@ -41,11 +43,13 @@ export class RemoteLobbies {
     const stands = ({ relay }: { readonly relay: string }): boolean => unheard.includes(relay);
     const later = now - this.takenAt;
     this.takenAt = now;
+    const kept = before.rooms.filter(stands);
+    const all = [
+      ...rooms.filter(isOther),
+      ...kept.map((remote) => ({ ...remote, room: roomLater(remote.room, later) })),
+    ];
     this.lobby = {
-      rooms: [
-        ...rooms.filter(isOther),
-        ...before.rooms.filter(stands).map((remote) => ({ ...remote, room: roomLater(remote.room, later) })),
-      ],
+      rooms: fittingRooms(all, MAX_REMOTE_ROOMS, ({ room }) => room),
       online: [...online.filter(isOther), ...before.online.filter(stands)],
       recent: unheard.length === 0 ? recent : lastVisits([...recent, ...before.recent]),
     };

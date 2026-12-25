@@ -7,7 +7,7 @@ import type {
   RemotePlayers,
   RoomSummary,
 } from '@open-northland/net-protocol';
-import { MAX_SYNC_CHAT_LINES } from '@open-northland/net-protocol';
+import { MAX_REMOTE_ROOMS, MAX_SYNC_CHAT_LINES } from '@open-northland/net-protocol';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ApiAnswer } from '../../../src/host/ranked/api-client.js';
 import {
@@ -262,6 +262,22 @@ describe('the sync with the accounts server', () => {
     answer = answer && { ...answer, unheard: [] };
     await pass(SYNC_BUSY_MS);
     expect(relay.shown).toEqual(EMPTY_LOBBY);
+  });
+
+  it('shows no more rooms than a client takes, those it kept of a relay not heard yet included', async () => {
+    const rooms = (id: string, count: number, state: RoomSummary['state']) =>
+      Array.from({ length: count }, (_, i) => ({ relay: id, url: AP_URL, room: { ...room(`${i}`), state } }));
+    answer = answer && { ...answer, rooms: rooms('na', 1, 'lobby') };
+    await pass(SYNC_IDLE_MS);
+    answer = answer && {
+      ...answer,
+      run: 'run-2',
+      unheard: ['na'],
+      rooms: rooms('ap', MAX_REMOTE_ROOMS, 'running'),
+    };
+    await pass(SYNC_IDLE_MS);
+    expect(relay.shown.rooms).toHaveLength(MAX_REMOTE_ROOMS);
+    expect(relay.shown.rooms[0]?.relay).toBe('na');
   });
 
   it('tries again soon when its very first word finds nobody', async () => {
