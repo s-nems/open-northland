@@ -375,6 +375,16 @@ describe('an open ranked room', () => {
       expect(bar(element)).toBe(copy.room.settingsChanged);
       expect(shown(element)).toContain(copy.room.readyAgain);
       expect(deps.onAttention).toHaveBeenCalledOnce();
+
+      const idle = mount();
+      const waiting = players.map((each) => ({ ...each, ready: false }));
+      idle.show(chosen, waiting);
+      idle.show({ ...chosen, ...other }, waiting, {}, speed, 1);
+      expect(bar(idle.element)).toBe(copy.room.settingsChanged);
+      expect(shown(idle.element)).not.toContain(copy.room.readyAgain);
+      const awaited = waiting.map((each) => ({ ...each, ready: each.nick === 'Bjorn' }));
+      idle.show({ ...chosen, ...other }, awaited, {}, speed, 1);
+      expect(bar(idle.element)).toBe(said(copy.room.awaited, 'Bjorn'));
     }
   });
 

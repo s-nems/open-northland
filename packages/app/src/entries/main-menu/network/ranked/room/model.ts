@@ -59,12 +59,14 @@ function setbackText({ setback }: RankedRoomView): string {
     : formatMessage(copy.setback, { reason: relayReasonText(setback) });
 }
 
-/** What changed after somebody was ready for it as it was. */
+/** A change the players are told of. */
 export interface RulesChange {
   /** The creator's choice, or the settings that every ranked game goes by. */
   readonly what: 'map' | 'speed' | 'settings';
   /** This player changed it. */
   readonly own: boolean;
+  /** A readiness went with it. */
+  readonly lost: boolean;
 }
 
 export const choiceKey = (choice: RankedMapChoice): string => (choice.kind === 'veto' ? '' : choice.mapId);
@@ -192,10 +194,14 @@ function openBar(at: RoomMoment, ranked: RankedRoomView, isReady: boolean): Room
     return say(at.gone === null ? copy.setUp : formatMessage(copy.leaves, { nick: isolated(at.gone) }));
   const nick = isolated(opponent.name);
   if (at.changed?.own === true && !opponent.ready) return say(copy.bothAgain);
-  if (at.changed?.own === false) {
+  if (at.changed?.own === false && (at.changed.lost || !opponent.ready)) {
     const { mapChanged, speedChanged, settingsChanged, readyAgain } = copy;
     const said = { map: mapChanged, speed: speedChanged, settings: settingsChanged }[at.changed.what];
-    return say(formatMessage(said, { nick }), issues.length > 0 ? next : readyAgain, true);
+    return say(
+      formatMessage(said, { nick }),
+      issues.length > 0 || !at.changed.lost ? next : readyAgain,
+      true,
+    );
   }
   if (isReady) return say(formatMessage(copy.waitingReady, { nick }));
   return say(opponent.ready ? formatMessage(copy.awaited, { nick }) : copy.readyHint);

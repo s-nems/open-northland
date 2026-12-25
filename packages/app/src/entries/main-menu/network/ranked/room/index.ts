@@ -135,7 +135,7 @@ export function mountRankedRoom(deps: RankedRoomDeps): RoomScreen {
     }
     opponent = next;
   }
-  /** Minds a change that took a readiness away, until the player is ready again. */
+  /** Minds a change that took a readiness away, or that neither player made, until this one is ready. */
   function noteRules(before: RoomView, after: RoomView): void {
     const what = changedRule(before, after);
     const own = what !== 'settings' && after.creator === client.nick;
@@ -148,10 +148,12 @@ export function mountRankedRoom(deps: RankedRoomDeps): RoomScreen {
     if (after.ranked?.phase !== 'open' || isReady) changed = null;
     else if (what !== null) {
       const lost =
-        crossed || before.ranked?.players.some(({ ready, nick }) => ready && (own || nick === client.nick));
-      if (lost !== true && changed === null) return;
-      changed = { what, own };
-      if (!own) deps.onAttention();
+        crossed ||
+        changed?.lost === true ||
+        before.ranked?.players.some(({ ready, nick }) => ready && (own || nick === client.nick)) === true;
+      if (!lost && what !== 'settings') return;
+      changed = { what, own, lost };
+      if (!own && lost) deps.onAttention();
     }
   }
   /** Shows what the new phase is about. The keyboard follows only when its place went with the old one. */
