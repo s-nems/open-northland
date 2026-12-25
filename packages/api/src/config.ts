@@ -6,7 +6,12 @@ import {
   REPORT_UPLOAD_LIMITS,
   relayAddressKey,
 } from '@open-northland/data';
-import { MAX_RELAY_URL_LENGTH, parseOfficialKey, parseRelayId } from '@open-northland/net-protocol';
+import {
+  MAX_OFFICIAL_RELAYS,
+  MAX_RELAY_URL_LENGTH,
+  parseOfficialKey,
+  parseRelayId,
+} from '@open-northland/net-protocol';
 import type { ClientCredentials } from './auth/outside/provider.js';
 import type { OutsideLoginsConfig } from './auth/outside/providers.js';
 import type { MailConfig } from './mail/resend.js';
@@ -389,6 +394,7 @@ function relaysSetting(env: Environment): readonly OfficialRelay[] {
     }
     return { id: parseRelayId(id, name), region, url, publicKey: parseOfficialKey(key, `${name} ${id}`) };
   });
+  if (relays.length > MAX_OFFICIAL_RELAYS) throw new Error(`${name} lists more than ${MAX_OFFICIAL_RELAYS}`);
   const parts = {
     relay: relays.map(({ id }) => id),
     key: relays.map(({ publicKey }) => publicKey),

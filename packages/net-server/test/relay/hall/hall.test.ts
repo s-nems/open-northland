@@ -92,11 +92,11 @@ describe('hall', () => {
     expect(restored.history(NOW, null).lines).toEqual([
       { from: 'Ania', flag: 'PL', text: 'hej', at: NOW - 5000 },
     ]);
-    expect(restored.presence([], NOW).recent.map((player) => player.nick)).toEqual(['Ania', 'Bartek']);
+    expect(restored.players([], NOW).recent.map((player) => player.nick)).toEqual(['Ania', 'Bartek']);
   });
 
   describe('and accounts', () => {
-    const recents = (hall: Hall) => hall.presence([], NOW).recent.map(({ nick }) => nick);
+    const recents = (hall: Hall) => hall.players([], NOW).recent.map(({ nick }) => nick);
     const speakers = (hall: Hall) => hall.history(NOW, null).lines.map(({ from }) => from);
     const restarted = (hall: Hall) =>
       new Hall(parseHallRecord(JSON.parse(JSON.stringify(hall.record([], NOW)))), () => undefined);

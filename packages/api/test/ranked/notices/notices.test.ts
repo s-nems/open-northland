@@ -79,11 +79,12 @@ describe('notices', () => {
     const sync = (...rooms: RoomSummary[]) => server.eu.sync({ rooms });
     const locked = room('locked', bea, { locked: true });
     const full = room('full', bea, { members: ['Bea', 'Cid'] });
-    await sync(room('1', ann), locked, full);
+    const { ranked: _, ...ordinary } = room('ordinary', bea);
+    await sync(room('1', ann), locked, full, ordinary);
     expect(await said()).toEqual([]);
     server.pass(20_000);
-    await sync(room('1', ann), locked, full);
-    await sync(room('1', ann), locked, full);
+    await sync(room('1', ann), locked, full, ordinary);
+    await sync(room('1', ann), locked, full, ordinary);
     expect(await said()).toEqual([
       '**Ann\\_A** (1500) is waiting for an opponent in a ranked game. Server: eu, map: by veto, speed: ×2.',
     ]);

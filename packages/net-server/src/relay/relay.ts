@@ -6,13 +6,17 @@ import {
   type ClosingCode,
   type ClosingReason,
   clientMessageKind,
+  fittingRooms,
   type HallChatLine,
   MAX_CLIENT_MESSAGE_BYTES,
+  MAX_OFFICIAL_MEMBERS,
+  MAX_OFFICIAL_ROOMS,
   MAX_REASON_LENGTH,
   type OfficialChatLine,
   type OfficialName,
+  type OfficialPlayer,
+  type OfficialPlayers,
   type OfficialStakesAnswer,
-  type OnlinePlayer,
   type PlayerFlag,
   PROTOCOL_VERSION,
   parseClientMessage,
@@ -20,8 +24,8 @@ import {
   type RankedStanding,
   type RelayReason,
   type RemoteChatLine,
-  type RemoteRoom,
   type RoomSummary,
+  roomLater,
   type ServerMessage,
   TICK_MS,
   type TicketAccount,
@@ -30,6 +34,7 @@ import {
 import { Entrance } from './entrance.js';
 import { saveOrdersRequestId } from './game/save-orders.js';
 import { HALL_CHAT_BURST, HALL_CHAT_REFILL_MS, Hall, shown, type Visitor } from './hall/hall.js';
+import { EMPTY_LOBBY, Presence, type RemoteLobby } from './hall/presence.js';
 import type { HallRecord } from './hall/record.js';
 import { createMember, type Member, type Refusal } from './member.js';
 import { sameNick, uniqueNick } from './nick.js';
@@ -175,8 +180,10 @@ export class Relay {
   private readonly hostStatus: () => Readonly<Record<string, unknown>>;
   private readonly hall: Hall;
   private readonly hallSaid: (line: OfficialChatLine) => void;
-  /** The ranked rooms of the other official relays, as the host last heard of them. */
-  private remoteRooms: readonly RemoteRoom[] = [];
+  private readonly presence: Presence;
+  /** What the host last heard of the other official relays, and when. */
+  private remote: RemoteLobby = EMPTY_LOBBY;
+  private remoteAt = 0;
   private readonly entrance: Entrance;
   private readonly rankedDesk: RankedDesk;
   private readonly rankedResults = new RankedResults((token, message) => {
@@ -212,6 +219,7 @@ export class Relay {
     this.official = options.ranked == null ? {} : { relay: options.ranked.relay };
     this.hostStatus = options.hostStatus ?? (() => ({}));
     this.hall = new Hall(options.hall ?? null, options.hallChanged ?? (() => undefined));
+    this.presence = new Presence(options.ranked != null);
     this.hallSaid = options.hallSaid ?? (() => undefined);
     this.entrance = new Entrance(
       options.ranked ?? null,
@@ -270,9 +278,14 @@ export class Relay {
     return [...this.clients].some((client) => client.token !== null && client.room === null);
   }
 
-  /** The ranked rooms here, as the hall lists them. */
-  rankedRooms(): readonly RoomSummary[] {
-    return this.listedRooms(this.now()).filter(({ ranked }) => ranked !== undefined);
+  /** What the other official relays show of this one: the rooms its hall lists and its players. */
+  ownLobby(): { readonly rooms: readonly RoomSummary[]; readonly players: OfficialPlayers } {
+    const listed = this.listedRooms(this.now());
+    const rooms = fittingRooms(listed, MAX_OFFICIAL_ROOMS, (room) => room);
+    return {
+      rooms: rooms.map((room) => ({ ...room, members: room.members.slice(0, MAX_OFFICIAL_MEMBERS) })),
+      players: this.hall.players(this.onlinePlayers(rooms), this.wallClock()),
+    };
   }
 
   /** The rooms the hall lists: not one whose ranked match is decided, where nobody plays and nobody can come in. */
@@ -281,9 +294,11 @@ export class Relay {
     return listed.map((room) => room.summary(now));
   }
 
-  /** The ranked rooms of the other official relays, all of them; the hall hears of a change as of its own. */
-  showRemoteRooms(rooms: readonly RemoteRoom[]): void {
-    this.remoteRooms = rooms;
+  /** The rooms and players of the other official relays, all of them; the hall hears of a change as of its
+   *  own. */
+  showRemoteLobby(lobby: RemoteLobby): void {
+    this.remote = lobby;
+    this.remoteAt = this.now();
   }
 
   /** Lines said in the halls of the other official relays, oldest first; those already heard change nothing. */
@@ -591,7 +606,8 @@ export class Relay {
     }
     if (arrive) this.nextHallArrivalAt = now + HALL_ARRIVAL_MS;
     const rooms = this.roomsMessage(now);
-    const presence = this.hall.presence(this.onlinePlayers(), this.wallClock());
+    const players = this.hall.players(this.onlinePlayers(rooms.rooms), this.wallClock());
+    const presence = this.presence.message(players, this.remote, now);
     const { remote = [] } = rooms;
     const roomsKey = JSON.stringify([
       rooms.rooms.map(roomListing),
@@ -641,11 +657,15 @@ export class Relay {
   }
 
   private roomsMessage(now: number): Extract<ServerMessage, { kind: 'rooms' }> {
+    const remote = this.remote.rooms.map((entry) => ({
+      ...entry,
+      room: roomLater(entry.room, now - this.remoteAt),
+    }));
     return {
       kind: 'rooms',
       rooms: this.listedRooms(now),
       ...this.offersRanked(),
-      ...(this.remoteRooms.length === 0 ? {} : { remote: this.remoteRooms }),
+      ...(remote.length === 0 ? {} : { remote }),
     };
   }
 
@@ -659,16 +679,18 @@ export class Relay {
     return nicks;
   }
 
-  /** Every introduced connection by its nick, and the room it is in. */
-  private onlinePlayers(): OnlinePlayer[] {
-    const online: OnlinePlayer[] = [];
-    for (const { token, nick, flag, room } of this.clients) {
+  /** Every introduced connection, by its account's name or else its nick, and the room it is in; `listed` are the
+   *  rooms told of beside. */
+  private onlinePlayers(listed: readonly RoomSummary[]): OfficialPlayer[] {
+    const known = new Set(listed.map(({ id }) => id));
+    const online: OfficialPlayer[] = [];
+    for (const { token, nick, account, flag, room } of this.clients) {
       if (token === null) continue;
       online.push({
-        nick,
+        ...(account === null ? { nick } : { nick: account.name, account: account.account }),
         ...withFlag(flag),
         room: room?.id ?? null,
-        ...(room?.ranked?.decided === true ? { roomName: room.name } : {}),
+        ...(room === null || known.has(room.id) ? {} : { roomName: room.name }),
       });
     }
     return online;

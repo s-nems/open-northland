@@ -32,8 +32,8 @@ export interface LinkConfig extends RankedConfig {
 export type LinkedRelay = Pick<
   Relay,
   | 'hallOccupied'
-  | 'rankedRooms'
-  | 'showRemoteRooms'
+  | 'ownLobby'
+  | 'showRemoteLobby'
   | 'hearHall'
   | 'ownHallLines'
   | 'hallAccounts'

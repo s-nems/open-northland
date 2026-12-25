@@ -164,10 +164,10 @@ export class RelayLink {
 
   private async sync(
     relay: OfficialRelay,
-    { rooms, chat, accounts, cursor, live }: ReturnType<typeof parseSyncRequest>,
+    { rooms, players, playersHeard, chat, accounts, cursor, live }: ReturnType<typeof parseSyncRequest>,
   ): Promise<OfficialSyncAnswer> {
     const { ranked, exchange, notices, ticketKey } = this.options;
-    exchange.take(relay, { rooms, chat });
+    exchange.take(relay, { rooms, players, chat });
     this.options.live.hear(relay.id, live);
     notices?.rooms(relay.id, rooms);
     const file = await ranked.settings.current();
@@ -176,8 +176,7 @@ export class RelayLink {
       settings: file === null || season === null ? null : officialSettings(file),
       season: season === null ? null : { id: season.id, name: season.name },
       ticketKey,
-      rooms: exchange.roomsFor(relay),
-      players: null,
+      ...exchange.lobbiesFor(relay, playersHeard),
       ...exchange.linesFor(relay, cursor),
       names: accounts.flatMap((account) => {
         const name = ranked.players.name(account);

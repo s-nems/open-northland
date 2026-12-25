@@ -68,6 +68,56 @@ describe('what a sync brings', () => {
     expect(heard(await na.sync()).rooms).toEqual([]);
   });
 
+  it('lets the clocks of rooms run on between two syncs of their relay', async () => {
+    const { eu, na } = server;
+    await eu.sync({ rooms: [{ ...room('r1'), state: 'running', playedMs: 1000 }, room('r2')] });
+    server.pass(9000);
+    expect(heard(await na.sync()).rooms.map((remote) => remote.room.playedMs)).toEqual([10_000, null]);
+  });
+
+  it('shows each relay the players of the others once, and again only when they changed', async () => {
+    const { eu, na } = server;
+    const ann = { nick: 'Ann', flag: 'PL', account: 'ann', room: 'r1' };
+    const gone = [
+      { nick: 'Cid', at: 5 },
+      { nick: 'Bea', at: 9, account: 'bea' },
+    ];
+    await eu.sync({ players: { online: [ann], recent: gone } });
+    const { players } = heard(await na.sync({ players: { online: [], recent: [{ nick: 'Cid', at: 7 }] } }));
+    expect(players).toEqual({
+      revision: expect.any(String),
+      online: [{ ...ann, relay: 'eu' }],
+      recent: [...gone].reverse(),
+    });
+    const playersHeard = players?.revision ?? null;
+    // Said unchanged, they are the ones told last.
+    await eu.sync({ players: null });
+    expect(heard(await na.sync({ playersHeard })).players).toBeNull();
+    expect(heard(await na.sync()).players).toEqual(players);
+    await eu.sync({ players: { online: [], recent: gone } });
+    expect(heard(await na.sync({ playersHeard })).players?.online).toEqual([]);
+    server.pass(RELAY_AWAY_MS + 1);
+    expect(heard(await na.sync({ playersHeard })).players).toMatchObject({ online: [], recent: [] });
+    // It was cut off, and still knows what it told last.
+    await eu.sync({ players: null });
+    expect(heard(await na.sync({ playersHeard })).players?.recent).toHaveLength(2);
+  });
+
+  it('says for a while after its start which relays it has yet to hear', async () => {
+    const { eu, na } = server;
+    expect(heard(await eu.sync())).toMatchObject({ unheard: ['na'], rooms: [] });
+    // A relay that told an earlier run of its players does not name them here at first.
+    await na.sync({ players: null, rooms: [room('r1')] });
+    expect(heard(await eu.sync())).toMatchObject({ unheard: ['na'], rooms: [] });
+    await na.sync({ rooms: [room('r1')] });
+    expect(heard(await eu.sync())).toMatchObject({ unheard: [], rooms: [{ relay: 'na' }] });
+  });
+
+  it('takes a relay for away that it did not hear long after its start', async () => {
+    server.pass(RELAY_AWAY_MS + 1);
+    expect(heard(await server.eu.sync()).unheard).toEqual([]);
+  });
+
   it('carries each hall line to the other relays once, however often a sync is sent', async () => {
     const { eu, na } = server;
     const { cursor } = heard(await na.sync());

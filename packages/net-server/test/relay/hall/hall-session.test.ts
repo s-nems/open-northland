@@ -1,6 +1,13 @@
-import { type OfficialChatLine, PROTOCOL_VERSION, type RemoteRoom } from '@open-northland/net-protocol';
+import {
+  MAX_OFFICIAL_MEMBERS,
+  MAX_OFFICIAL_ROOMS,
+  type OfficialChatLine,
+  PROTOCOL_VERSION,
+  type RemoteRoom,
+} from '@open-northland/net-protocol';
 import { describe, expect, it } from 'vitest';
 import { HALL_CHAT_BURST } from '../../../src/relay/hall/hall.js';
+import { COMING_BACK_MS, EMPTY_LOBBY } from '../../../src/relay/hall/presence.js';
 import { HALL_RECORD_VERSION } from '../../../src/relay/hall/record.js';
 import { HALL_ARRIVAL_MS, HALL_REFRESH_MS, SEEN_AFTER_MS } from '../../../src/relay/relay.js';
 import {
@@ -227,7 +234,7 @@ describe('relay hall', () => {
       expect(watching.last('presence')?.online).toContainEqual({ nick: 'Zosia', room: null });
       advance(SEEN_AFTER_MS);
       relay.disconnect(a.handle);
-      advance(HALL_REFRESH_MS);
+      advance(COMING_BACK_MS);
       expect(watching.last('presence')?.recent.map(({ nick }) => nick)).toEqual(['Zosia']);
     });
 
@@ -242,7 +249,7 @@ describe('relay hall', () => {
       a.send({ kind: 'leaveRoom' });
       expect(a.last('welcome')?.nick).toBe('Zosia');
       relay.disconnect(a.handle);
-      advance(HALL_REFRESH_MS);
+      advance(COMING_BACK_MS);
       expect(watching.last('presence')?.recent.map(({ nick }) => nick)).toEqual(['Zosia']);
     });
 
@@ -260,7 +267,7 @@ describe('relay hall', () => {
     });
   });
 
-  it('lists the ranked rooms of the other relays, and tells of a change but not of a running clock', () => {
+  it('lists the rooms of the other relays, and tells of a change but not of a running clock', () => {
     const s = stage();
     const a = s.introduce(TOKEN_A, 'Ania');
     s.advance(HALL_REFRESH_MS);
@@ -276,21 +283,49 @@ describe('relay hall', () => {
         world: { kind: 'map', mapId: 'zatoka' },
         locked: false,
         playedMs,
-        ranked: { choice: { kind: 'veto' }, mapId: null, speed: 3, rating: 1500, account: 'account-mei' },
       },
     });
-    s.relay.showRemoteRooms([remote(null)]);
+    s.relay.showRemoteLobby({ ...EMPTY_LOBBY, rooms: [remote(null)] });
     s.advance(HALL_REFRESH_MS);
     expect(a.last('rooms')).toMatchObject({ rooms: [], remote: [remote(null)] });
-    s.relay.showRemoteRooms([remote(1000)]);
+    s.relay.showRemoteLobby({ ...EMPTY_LOBBY, rooms: [remote(1000)] });
     s.advance(HALL_REFRESH_MS);
     const told = a.of('rooms').length;
-    s.relay.showRemoteRooms([remote(3000)]);
+    s.relay.showRemoteLobby({ ...EMPTY_LOBBY, rooms: [remote(3000)] });
     s.advance(HALL_REFRESH_MS);
     expect(a.of('rooms')).toHaveLength(told);
-    s.relay.showRemoteRooms([]);
+    // An arrival hears the clock as it stands by then.
+    s.advance(HALL_REFRESH_MS);
+    const late = s.introduce(TOKEN_B, 'Bartek');
+    s.advance(HALL_ARRIVAL_MS);
+    expect(late.last('rooms')?.remote).toEqual([remote(3000 + 2 * HALL_REFRESH_MS + HALL_ARRIVAL_MS)]);
+    s.relay.showRemoteLobby(EMPTY_LOBBY);
     s.advance(HALL_REFRESH_MS);
     expect(a.last('rooms')?.remote).toBeUndefined();
+  });
+
+  it('tells the other relays of its rooms and players, no more of either than a sync takes', () => {
+    const count = MAX_OFFICIAL_ROOMS + 1;
+    const s = stage(true, undefined, { maxRooms: count });
+    const creators = Array.from({ length: count }, (_, i) => {
+      const peer = s.introduce(`token-of-creator-${i}`, `Creator ${i}`);
+      peer.send({ kind: 'createRoom', settings: { ...SETTINGS, name: `Room ${i}` }, seats: SEATS });
+      return peer;
+    });
+    const crowded = creators[0]?.last('room')?.room.id;
+    for (let i = 0; i < MAX_OFFICIAL_MEMBERS; i++)
+      s.introduce(`token-of-watcher-${i}`, `Watcher ${i}`).send({ kind: 'joinRoom', roomId: crowded });
+    // A room of a running game is the first to be left out.
+    creators[1]?.send({ kind: 'claimSeat', player: 0 });
+    creators[1]?.send({ kind: 'setReady', ready: true });
+    creators[1]?.send({ kind: 'start' });
+    const { rooms, players } = s.relay.ownLobby();
+    expect(rooms.map(({ name }) => name)).toEqual(creators.flatMap((_, i) => (i === 1 ? [] : [`Room ${i}`])));
+    expect(rooms[0]?.members).toHaveLength(MAX_OFFICIAL_MEMBERS);
+    expect(players.online).toHaveLength(count + MAX_OFFICIAL_MEMBERS);
+    expect(players.online.filter(({ roomName }) => roomName !== undefined)).toMatchObject([
+      { nick: 'Creator 1', roomName: 'Room 1' },
+    ]);
   });
 
   it('takes no nick that shows the same as one online', () => {

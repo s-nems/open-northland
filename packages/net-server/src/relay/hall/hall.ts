@@ -2,19 +2,21 @@ import { randomUUID } from 'node:crypto';
 import {
   type AccountId,
   type HallChatLine,
+  lastVisits,
   MAX_HALL_ACCOUNTS,
   MAX_HALL_CHAT_LINES,
   MAX_PRESENCE_ENTRIES,
   type OfficialChatLine,
   type OfficialName,
-  type OnlinePlayer,
+  type OfficialPlayer,
+  type OfficialPlayers,
   type PlayerFlag,
-  type RecentPlayer,
   type RemoteChatLine,
   type ServerMessage,
   withFlag,
 } from '@open-northland/net-protocol';
 import { goesBy, sameNick } from '../nick.js';
+import { isAmong, oncePerPerson } from './presence.js';
 import { HALL_RECORD_VERSION, type HallRecord, type KeptLine, type KeptVisit } from './record.js';
 
 const MS_PER_DAY = 24 * 60 * 60 * 1000;
@@ -30,8 +32,6 @@ export const HALL_CHAT_REFILL_MS = 2000;
 const LATE_LINE_MS = 60_000;
 /** The most players the hall remembers the accounts of beside the names it shows. */
 const MAX_PROVEN = MAX_HALL_ACCOUNTS - MAX_HALL_CHAT_LINES - MAX_PRESENCE_ENTRIES;
-
-type PresenceMessage = Extract<ServerMessage, { kind: 'presence' }>;
 
 /** A connection as the hall knows it. */
 export interface Visitor {
@@ -226,22 +226,14 @@ export class Hall {
     this.changed();
   }
 
-  /** `online` lists every connection; a nick on several shows once, in a room if any of them is. So does a
-   *  nick seen lately. */
-  presence(online: readonly OnlinePlayer[], now: number): PresenceMessage {
-    const players = new Map<string, OnlinePlayer>();
-    for (const player of online) {
-      if (!players.has(player.nick) || player.room !== null) players.set(player.nick, player);
-    }
+  /** Who is here and who was lately; `online` lists every connection. */
+  players(online: readonly OfficialPlayer[], now: number): OfficialPlayers {
+    const here = oncePerPerson(online);
+    const isHere = isAmong(here);
     this.forgetSeen(now);
-    const recent = new Map<string, RecentPlayer>();
-    for (const { nick, at } of [...this.seen].reverse()) {
-      if (!players.has(nick) && !recent.has(nick)) recent.set(nick, { nick, at });
-    }
     return {
-      kind: 'presence',
-      online: [...players.values()].slice(0, MAX_PRESENCE_ENTRIES),
-      recent: [...recent.values()],
+      online: here.slice(0, MAX_PRESENCE_ENTRIES),
+      recent: lastVisits(this.seen.map(({ by: _, ...visit }) => visit)).filter((visit) => !isHere(visit)),
     };
   }
 

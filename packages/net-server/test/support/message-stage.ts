@@ -52,7 +52,7 @@ export const STAGE_EPOCH_MS = Date.UTC(2026, 0, 1, 20, 0);
 export function stage(
   autoCompatibility = true,
   log?: RelayLog,
-  options: Pick<RelayOptions, 'hall' | 'hallChanged' | 'hallSaid' | 'ranked'> = {},
+  options: Pick<RelayOptions, 'hall' | 'hallChanged' | 'hallSaid' | 'ranked' | 'maxRooms'> = {},
   /** What an introduced player of that nick shows to come in; none without it. */
   ticketOf: (nick: string) => string | undefined = () => undefined,
 ): MessageStage {

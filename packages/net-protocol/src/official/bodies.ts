@@ -11,6 +11,10 @@ import type {
 
 /** The most rooms one relay tells the others of. */
 export const MAX_OFFICIAL_ROOMS = 100;
+/** The most members of a room it names, so that watchers without number cannot outgrow a body. */
+export const MAX_OFFICIAL_MEMBERS = 64;
+/** The most relays one accounts server lists. */
+export const MAX_OFFICIAL_RELAYS = 16;
 /** The most hall lines one sync brings; the rest goes with the next. */
 export const MAX_SYNC_CHAT_LINES = 50;
 /** The most accounts one hall asks the names of. */
@@ -88,7 +92,7 @@ export interface RemoteChatLine extends OfficialChatLine {
   readonly relay: string;
 }
 
-/** The relay's word every few seconds: what goes on there, and how much of the others it has heard. */
+/** The relay's word every second or so: what goes on there, and how much of the others it has heard. */
 export interface OfficialSyncRequest {
   /** All its rooms the hall lists; the server forgets those left out. */
   readonly rooms: readonly RoomSummary[];
@@ -116,6 +120,9 @@ export interface OfficialSyncAnswer {
   /** The raw Ed25519 key that checks a ticket, in base64url. Null on a server whose accounts are switched off:
    *  nobody has a ticket then, and a nick is enough on every relay. */
   readonly ticketKey: string | null;
+  /** The other relays that this run of the server has yet to hear, soon after its start: what a relay knew of
+   *  their rooms and players stands until they are heard. */
+  readonly unheard: readonly string[];
   /** The rooms of the other relays. */
   readonly rooms: readonly RemoteRoom[];
   /** The players of the other relays; null when they are still those of `playersHeard`. */

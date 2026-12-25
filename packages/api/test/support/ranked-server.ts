@@ -101,7 +101,7 @@ export class FakeRelay {
   sync(body: Partial<OfficialSyncRequest> = {}): Promise<LinkAnswer> {
     const full: OfficialSyncRequest = {
       rooms: [],
-      players: null,
+      players: { online: [], recent: [] },
       playersHeard: null,
       chat: [],
       accounts: [],
@@ -165,6 +165,7 @@ const WON: OfficialOutcome = {
 /** An API server with ranked play on a temporary directory, and two relays it knows. */
 export interface RankedServer extends RankedWorld {
   readonly url: string;
+  readonly port: number;
   readonly dir: string;
   readonly service: RankedService;
   readonly eu: FakeRelay;
@@ -190,6 +191,10 @@ export interface RankedServerOptions {
   readonly rerunner?: RerunRunner;
   /** A world whose database a server had before, so the test closes it. */
   readonly world?: RankedWorld;
+  /** The port of a server that this one takes the place of. */
+  readonly port?: number;
+  /** The public keys of real relays that come in place of the fake ones. */
+  readonly relayKeys?: { readonly eu: string; readonly na: string };
 }
 
 export async function startRankedServer(options: RankedServerOptions = {}): Promise<RankedServer> {
@@ -221,7 +226,12 @@ export async function startRankedServer(options: RankedServerOptions = {}): Prom
     ranked: world.ranked,
     auth,
     keyDir: dir,
-    relays: [eu, na].map(({ id, publicKey }) => ({ id, region: id, url: `wss://${id}.example`, publicKey })),
+    relays: [eu, na].map(({ id, publicKey }) => ({
+      id,
+      region: id,
+      url: `wss://${id}.example`,
+      publicKey: options.relayKeys?.[id] ?? publicKey,
+    })),
     recordingsDir: join(dir, 'recordings'),
     maxRecordingsBytes: options.maxRecordingsBytes ?? null,
     notices: options.notices ?? null,
@@ -237,7 +247,7 @@ export async function startRankedServer(options: RankedServerOptions = {}): Prom
   });
   await service.start();
   const server = await startApiServer({
-    port: 0,
+    port: options.port ?? 0,
     host: '127.0.0.1',
     store: new DataStore('unused'),
     routes: new JsonRoutes({
@@ -263,6 +273,7 @@ export async function startRankedServer(options: RankedServerOptions = {}): Prom
   url = `http://127.0.0.1:${server.port}`;
   return Object.assign(world, {
     url,
+    port: server.port,
     dir,
     service,
     eu,

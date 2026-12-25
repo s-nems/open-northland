@@ -23,6 +23,7 @@ import { asArray, asBoolean, asCount, asInteger, asOneOf, asRecord, asString, ke
 import {
   MAX_HALL_ACCOUNTS,
   MAX_LIVE_MATCHES,
+  MAX_OFFICIAL_RELAYS,
   MAX_OFFICIAL_ROOMS,
   MAX_SEASON_NAME_LENGTH,
   MAX_SYNC_CHAT_LINES,
@@ -81,6 +82,7 @@ export function parseSyncAnswer(value: unknown): OfficialSyncAnswer {
     settings: raw.settings === null ? null : parseOfficialSettings(raw.settings, 'sync.settings'),
     season: raw.season === null ? null : parseSeason(raw.season, 'sync.season'),
     ticketKey: raw.ticketKey === null ? null : parseOfficialKey(raw.ticketKey, 'sync.ticketKey'),
+    unheard: list(raw.unheard, 'sync.unheard', MAX_OFFICIAL_RELAYS, parseRelayId),
     rooms: list(raw.rooms, 'sync.rooms', MAX_REMOTE_ROOMS, parseRemoteRoom),
     players: raw.players === null ? null : parseRemotePlayers(raw.players, 'sync.players'),
     chat: list(raw.chat, 'sync.chat', MAX_HALL_CHAT_LINES, (entry, at) => ({

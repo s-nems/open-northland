@@ -2,6 +2,7 @@ export { parseRankedId } from '../parse/ranked.js';
 export { parseRelayId } from '../parse/room.js';
 export * from './bodies.js';
 export * from './link.js';
+export { fittingRooms, lastVisits, roomLater } from './lobby.js';
 export {
   parseMatchResult,
   parseMatchStart,

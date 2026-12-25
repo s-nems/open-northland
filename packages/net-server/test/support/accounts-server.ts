@@ -50,6 +50,7 @@ export class AccountsServer {
   sync: Omit<OfficialSyncAnswer, 'ticketKey'> = {
     settings: { ...RANKED_SETTINGS },
     season: { id: 1, name: 'First' },
+    unheard: [],
     rooms: [],
     players: null,
     chat: [],

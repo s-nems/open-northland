@@ -1,13 +1,18 @@
-import { randomBytes } from 'node:crypto';
+import { createHash, randomBytes } from 'node:crypto';
 import {
   type AccountId,
+  fittingRooms,
+  lastVisits,
   MAX_HALL_CHAT_LINES,
+  MAX_PRESENCE_ENTRIES,
   MAX_REMOTE_ROOMS,
   type OfficialChatLine,
+  type OfficialPlayers,
   type OfficialSyncAnswer,
   type OfficialSyncRequest,
-  type RemoteRoom,
+  type RemotePlayers,
   type RoomSummary,
+  roomLater,
 } from '@open-northland/net-protocol';
 import { type Budget, RateLimiter } from '../../http/rate-limiter.js';
 import type { OfficialRelay } from './relays.js';
@@ -28,6 +33,8 @@ const RUN_ID_BYTES = 6;
 /** What a relay said last. */
 interface Heard {
   readonly rooms: readonly RoomSummary[];
+  /** Null until it told them to this run of the server. */
+  readonly players: OfficialPlayers | null;
   readonly at: number;
 }
 
@@ -39,9 +46,8 @@ interface KeptLine {
 }
 
 /**
- * What the official relays tell each other: their open ranked rooms and the lines said in their halls. It
- * is in memory only: every relay keeps the lines for itself and brings its own again after a restart of the
- * server.
+ * What the official relays tell each other: their rooms, their players and the lines said in their halls. It
+ * is in memory only: every relay keeps its own for itself and brings them again after a restart of the server.
  */
 export class RelayExchange {
   private readonly heard = new Map<string, Heard>();
@@ -51,6 +57,7 @@ export class RelayExchange {
   /** Tells the cursors of this run from another's, whose line numbers mean nothing here. */
   private readonly run = randomBytes(RUN_ID_BYTES).toString('hex');
   private readonly limiter: RateLimiter;
+  private readonly startedAt: number;
 
   constructor(
     private readonly relays: readonly OfficialRelay[],
@@ -60,10 +67,14 @@ export class RelayExchange {
     private readonly nameOf: (account: AccountId) => string | null | undefined,
   ) {
     this.limiter = new RateLimiter(now);
+    this.startedAt = now();
   }
 
   /** Takes in a relay's sync, again without effect. */
-  take({ id }: OfficialRelay, { rooms, chat }: Pick<OfficialSyncRequest, 'rooms' | 'chat'>): void {
+  take(
+    { id }: OfficialRelay,
+    { rooms, players, chat }: Pick<OfficialSyncRequest, 'rooms' | 'players' | 'chat'>,
+  ): void {
     const keyOf = (relay: string, line: OfficialChatLine): string => `${relay} ${line.id}`;
     const lines = new Map(this.lines.map((kept) => [keyOf(kept.relay, kept.line), kept]));
     const before = this.nextNumber;
@@ -77,17 +88,42 @@ export class RelayExchange {
     if (this.nextNumber > before) {
       this.lines = [...lines.values()].sort((a, b) => a.line.at - b.line.at).slice(-MAX_HALL_CHAT_LINES);
     }
-    this.heard.set(id, { rooms, at: this.now() });
+    this.heard.set(id, { rooms, players: players ?? this.heard.get(id)?.players ?? null, at: this.now() });
   }
 
-  /** The rooms of every other relay that still speaks. */
-  roomsFor({ id }: OfficialRelay): RemoteRoom[] {
-    return this.relays
-      .filter((other) => other.id !== id && !this.isAway(other))
-      .flatMap(({ id: relay, url }) =>
-        (this.heard.get(relay)?.rooms ?? []).map((room) => ({ relay, url, room })),
-      )
-      .slice(0, MAX_REMOTE_ROOMS);
+  /** The lobbies of every other relay that still speaks. `playersHeard` is the revision of the players the
+   *  relay has. */
+  lobbiesFor(
+    { id }: OfficialRelay,
+    playersHeard: string | null,
+  ): Pick<OfficialSyncAnswer, 'unheard' | 'rooms' | 'players'> {
+    const now = this.now();
+    const unheard: string[] = [];
+    const speaking: (OfficialRelay & Heard & { readonly players: OfficialPlayers })[] = [];
+    for (const relay of this.relays) {
+      if (relay.id === id) continue;
+      const heard = this.heard.get(relay.id);
+      if (heard === undefined || heard.players === null) {
+        if (now - this.startedAt <= RELAY_AWAY_MS) unheard.push(relay.id);
+      } else if (now - heard.at <= RELAY_AWAY_MS) {
+        speaking.push({ ...relay, ...heard, players: heard.players });
+      }
+    }
+    const rooms = speaking.flatMap(({ id: relay, url, rooms, at }) =>
+      rooms.map((room) => ({ relay, url, room: roomLater(room, now - at) })),
+    );
+    const online = speaking.flatMap(({ id: relay, players }) =>
+      players.online.map((player) => ({ ...player, relay })),
+    );
+    const players = revised({
+      online: online.slice(0, MAX_PRESENCE_ENTRIES),
+      recent: lastVisits(speaking.flatMap(({ players }) => players.recent)).slice(0, MAX_PRESENCE_ENTRIES),
+    });
+    return {
+      unheard,
+      rooms: fittingRooms(rooms, MAX_REMOTE_ROOMS, ({ room }) => room),
+      players: players.revision === playersHeard ? null : players,
+    };
   }
 
   /** The other relays' lines that came after `cursor`, all that are kept for one of another run. */
@@ -106,11 +142,6 @@ export class RelayExchange {
     };
   }
 
-  isAway({ id }: OfficialRelay): boolean {
-    const heard = this.heard.get(id);
-    return heard === undefined || this.now() - heard.at > RELAY_AWAY_MS;
-  }
-
   /** How long ago the relay spoke last; null when it has not since the server started. */
   silenceMs({ id }: OfficialRelay): number | null {
     const heard = this.heard.get(id);
@@ -124,4 +155,9 @@ export class RelayExchange {
     const { id, text, at } = line;
     return name === null ? { id, from: null, text, at } : { ...line, from: name };
   }
+}
+
+/** The players under a revision that says what they are, whichever run of the server gives it. */
+function revised(players: Omit<RemotePlayers, 'revision'>): RemotePlayers {
+  return { revision: createHash('sha256').update(JSON.stringify(players)).digest('base64url'), ...players };
 }

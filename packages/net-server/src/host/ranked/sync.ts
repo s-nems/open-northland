@@ -1,9 +1,9 @@
 import {
   MAX_HALL_CHAT_LINES,
-  MAX_OFFICIAL_ROOMS,
   MAX_SYNC_CHAT_LINES,
   OFFICIAL_ROUTES,
   type OfficialChatLine,
+  type OfficialPlayers,
   type OfficialSettings,
   type OfficialSyncAnswer,
   type OfficialSyncRequest,
@@ -14,10 +14,14 @@ import type { RankedSettings } from '../../relay/ranked/host.js';
 import type { Relay } from '../../relay/relay.js';
 import { type RelayLog, wholeSeconds } from '../../relay/relay-log.js';
 import type { RankedApi } from './api-client.js';
+import { RemoteLobbies } from './remote-lobby.js';
 
-/** The pace while there is somebody or something to hurry for. */
-export const SYNC_BUSY_MS = 2000;
+/** The pace while somebody looks at the hall, whom the other relays may have news for. */
+export const SYNC_BUSY_MS = 1000;
 export const SYNC_IDLE_MS = 15_000;
+/** What happens here goes out no sooner than this after the last exchange. With the time an exchange takes, the
+ *  server's allowance of calls lasts however much happens. */
+export const SYNC_GAP_MS = 250;
 /** How long the server may be silent before no new match starts: over one idle pace and one request that
  *  ran out of time, so a single hiccup closes nothing. */
 export const UNREACHABLE_AFTER_MS = 45_000;
@@ -29,8 +33,8 @@ const MAX_LOGGED_REASONS = 8;
 export type SyncedRelay = Pick<
   Relay,
   | 'hallOccupied'
-  | 'rankedRooms'
-  | 'showRemoteRooms'
+  | 'ownLobby'
+  | 'showRemoteLobby'
   | 'hearHall'
   | 'ownHallLines'
   | 'hallAccounts'
@@ -52,9 +56,9 @@ export interface SyncOptions {
 }
 
 /**
- * The regular exchange with the accounts server: this relay's ranked rooms and hall lines go out, the
- * settings of the day and what the other relays said come in. It also is what tells whether the server is
- * there.
+ * The regular exchange with the accounts server: this relay's rooms, players and hall lines go out, the
+ * settings of the day and what goes on on the other relays come in. It also is what tells whether the server
+ * is there.
  */
 export class Sync {
   /** Lines said here that no answered sync has brought to this run of the server, by their ids, the oldest
@@ -77,10 +81,16 @@ export class Sync {
   private silentSince: number | null = null;
   /** Why the server was silent since then, each logged once. */
   private readonly reasons = new Set<string>();
-  /** The rooms as the server last heard of them. */
-  private roomsTold = '[]';
+  /** The rooms and the players as this run of the server last heard of them; null when that is not known. */
+  private roomsTold: string | null = null;
+  private playersTold: string | null = null;
+  /** When this run of the server was last asked for names. */
+  private namesAskedAt: number | null = null;
+  private readonly others: RemoteLobbies;
 
-  constructor(private readonly options: SyncOptions) {}
+  constructor(private readonly options: SyncOptions) {
+    this.others = new RemoteLobbies(options.relayId, (time) => options.api.onOwnClock(time));
+  }
 
   /** The settings of the day; the same object until something in them changes. */
   get settings(): RankedSettings | null {
@@ -104,7 +114,7 @@ export class Sync {
     this.now = now;
     if (reached && !this.reachable) {
       this.options.log('ranked games closed', { reason: 'the accounts server does not answer' });
-      this.options.relay().showRemoteRooms([]);
+      this.options.relay().showRemoteLobby(this.others.forget());
     }
     if (this.busy || !this.due()) return;
     this.busy = true;
@@ -121,15 +131,21 @@ export class Sync {
     // Lines travel on the server's clock: the relays' own need not agree, and a hall is read by time.
     const told = [...this.unsent.values()].slice(0, MAX_SYNC_CHAT_LINES);
     const chat = told.map((line) => ({ ...line, at: api.onServerClock(line.at) }));
-    const rooms = relay().rankedRooms().slice(0, MAX_OFFICIAL_ROOMS);
-    const accounts = relay().hallAccounts();
+    const { rooms, players } = relay().ownLobby();
+    // Compared by this relay's own clock: the correction moves a little with every answer.
+    const nowPlayers = JSON.stringify(players);
+    const bringsPlayers = nowPlayers !== this.playersTold;
+    // Until an answer comes the server may have these or the ones before.
+    if (bringsPlayers) this.playersTold = null;
+    const asksNames = this.namesAskedAt === null || this.now - this.namesAskedAt >= SYNC_IDLE_MS;
+    const askedAt = this.now;
     const request: OfficialSyncRequest = {
-      cursor: this.cursor,
-      chat,
-      accounts,
       rooms,
-      players: null,
-      playersHeard: null,
+      players: bringsPlayers ? this.onServerClock(players) : null,
+      playersHeard: this.others.playersHeard,
+      chat,
+      accounts: asksNames ? relay().hallAccounts() : [],
+      cursor: this.cursor,
       live: live(),
     };
     const answer = await api.ask('POST', OFFICIAL_ROUTES.sync, request, parseSyncAnswer);
@@ -137,14 +153,24 @@ export class Sync {
       this.failed(answer.reason);
       return;
     }
+    const isNewRun = answer.body.run !== this.run;
     this.roomsTold = listing(rooms);
+    this.playersTold = isNewRun && !bringsPlayers ? null : nowPlayers;
+    if (asksNames) this.namesAskedAt = askedAt;
+    else if (isNewRun) this.namesAskedAt = null;
     this.sent(told, answer.body.run);
     this.take(answer.body);
     // Last: a fault in the relay's part of it counts as no answer, so it is logged once and closes the games.
     this.answered();
   }
 
-  private take({ settings, season, ticketKey, rooms, chat, names, cursor }: OfficialSyncAnswer): void {
+  private onServerClock({ online, recent }: OfficialPlayers): OfficialPlayers {
+    const { api } = this.options;
+    return { online, recent: recent.map((visit) => ({ ...visit, at: api.onServerClock(visit.at) })) };
+  }
+
+  private take(answer: OfficialSyncAnswer): void {
+    const { settings, season, ticketKey, chat, names, cursor } = answer;
     const { api, relay, relayId } = this.options;
     this.options.ticketKey(ticketKey);
     this.cursor = cursor;
@@ -153,7 +179,7 @@ export class Sync {
       this.season = season.id;
       relay().rankedPointsMoved();
     }
-    relay().showRemoteRooms(rooms.filter((room) => room.relay !== relayId));
+    relay().showRemoteLobby(this.others.take(answer, this.now));
     relay().learnNames(names);
     relay().hearHall(
       chat.filter((line) => line.relay !== relayId).map((line) => ({ ...line, at: api.onOwnClock(line.at) })),
@@ -205,16 +231,24 @@ export class Sync {
   private due(): boolean {
     if (this.exchangedAt === null) return true;
     const since = this.now - this.exchangedAt;
-    return since >= SYNC_IDLE_MS || (since >= SYNC_BUSY_MS && this.pressing);
+    if (since >= SYNC_IDLE_MS) return true;
+    if (since >= SYNC_BUSY_MS) return this.pressing;
+    // What happens here is no reason to hurry a server that does not answer.
+    return since >= SYNC_GAP_MS && this.silentSince === null && this.hasNews;
   }
 
-  /** Somebody looks at the hall, the other relays do not know of a room here, or the server has just fallen
-   *  silent. */
+  /** Somebody looks at the hall, there is news, or the server has just fallen silent. */
   private get pressing(): boolean {
-    const relay = this.options.relay();
     const { now, silentSince } = this;
-    if (relay.hallOccupied || (silentSince !== null && now - silentSince < UNREACHABLE_AFTER_MS)) return true;
-    return this.roomsTold !== listing(relay.rankedRooms());
+    if (silentSince !== null && now - silentSince < UNREACHABLE_AFTER_MS) return true;
+    return this.options.relay().hallOccupied || this.hasNews;
+  }
+
+  /** Something happened here that the other relays do not know of. */
+  private get hasNews(): boolean {
+    if (this.unsent.size > 0) return true;
+    const { rooms, players } = this.options.relay().ownLobby();
+    return this.roomsTold !== listing(rooms) || this.playersTold !== JSON.stringify(players);
   }
 }
 

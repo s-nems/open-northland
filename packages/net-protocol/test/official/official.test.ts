@@ -76,6 +76,7 @@ const syncAnswer: OfficialSyncAnswer = {
   },
   season: { id: 1, name: 'First' },
   ticketKey: 'A'.repeat(43),
+  unheard: ['ap'],
   rooms: [
     { relay: 'na', url: 'wss://na.example', room },
     { relay: 'na', url: 'wss://na.example', room: plainRoom },
@@ -178,6 +179,7 @@ describe('the official link', () => {
         { ...syncRequest, players: { online: Array(MAX_PRESENCE_ENTRIES + 1).fill(online), recent: [] } },
       ],
       [parseSyncRequest, { ...syncRequest, playersHeard: 'b 1' }],
+      [parseSyncAnswer, { ...syncAnswer, unheard: ['A P'] }],
       [parseSyncAnswer, { ...syncAnswer, players: { revision: 'b1:5', online: [online], recent: [] } }],
       [parseSyncRequest, { ...syncRequest, rooms: Array(MAX_OFFICIAL_ROOMS + 1).fill(room) }],
       [parseSyncRequest, { ...syncRequest, chat: Array(MAX_SYNC_CHAT_LINES + 1).fill(line) }],

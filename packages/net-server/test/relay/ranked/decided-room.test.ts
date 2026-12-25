@@ -35,7 +35,7 @@ describe('the room of a decided match', () => {
     const { advance, introduce, relay, roomId } = decidedMatch();
     const watching = introduce(TOKEN_C, 'Cezary');
     advance(HALL_REFRESH_MS);
-    expect([watching.last('rooms')?.rooms, relay.rankedRooms()]).toEqual([[], []]);
+    expect([watching.last('rooms')?.rooms, relay.ownLobby().rooms]).toEqual([[], []]);
     expect(watching.last('presence')?.online).toEqual([
       { nick: 'Ania', room: roomId, roomName: 'Wieczorem' },
       { nick: 'Bjorn', room: roomId, roomName: 'Wieczorem' },
@@ -75,7 +75,7 @@ describe('the room of a decided match', () => {
       { nick: 'Ania', inside: false },
       { nick: 'Bjorn', inside: true },
     ]);
-    expect(relay.rankedRooms().map(({ id }) => id)).toEqual([rankedRoom(elsewhere).id]);
+    expect(relay.ownLobby().rooms.map(({ id }) => id)).toEqual([rankedRoom(elsewhere).id]);
   });
 
   it('closes after some minutes, which its view does not count down', () => {

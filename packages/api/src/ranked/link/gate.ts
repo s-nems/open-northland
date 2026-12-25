@@ -10,7 +10,8 @@ import type { Log } from '../../log.js';
 import { linkRefused, retryLater } from './refusals.js';
 import { type OfficialRelay, publicKeyOf } from './relays.js';
 
-/** Far above what a busy relay sends: a sync every two seconds takes a tenth. */
+/** Above what a busy relay sends: a sync a second is a fifth of it, and the most that news can make of them, four
+ *  a second, leaves room for its matches. */
 const RELAY_CALLS: Budget = { name: 'relay', amount: 3000, windowMs: 10 * 60_000 };
 /** A relay under a wrong key or clock tries on; one line a minute says so. */
 const COMPLAINTS: Budget = { name: 'complaint', amount: 1, windowMs: 60_000 };

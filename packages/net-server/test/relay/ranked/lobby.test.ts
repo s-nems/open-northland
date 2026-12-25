@@ -158,7 +158,7 @@ describe('an open ranked room', () => {
     relay.rankedStakes({ stakes: null, standings: { 'account-ania': now } });
     expect(rankedView(a).players).toMatchObject([{ name: 'Ania', ...now }]);
     advance(1);
-    expect(relay.rankedRooms()).toMatchObject([{ ranked: { account: 'account-ania', rating: 1423 } }]);
+    expect(relay.ownLobby().rooms).toMatchObject([{ ranked: { account: 'account-ania', rating: 1423 } }]);
   });
 
   it('keeps the numbers of a match under way', () => {
