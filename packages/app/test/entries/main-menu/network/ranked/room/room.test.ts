@@ -65,6 +65,7 @@ afterEach(() => {
   document.body.replaceChildren();
   vi.useRealTimers();
   vi.unstubAllGlobals();
+  vi.restoreAllMocks();
 });
 
 /** Astrid's screen of a room, `show` being what the relay says about it next. */
@@ -420,6 +421,19 @@ describe('the vetoes', () => {
     expect(shown(element)).toContain(said(copy.vetoes.waits, 'Bjorn'));
     // The button went, so the keyboard waits on the bar's words.
     expect(document.activeElement?.textContent).toContain(copy.vetoes.sent);
+  });
+
+  it('begin with nothing but a button that does nothing yet where "ready" was', () => {
+    const READY_W = 240;
+    vi.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockImplementation(function (this: HTMLElement) {
+      return this.hidden ? 0 : READY_W;
+    });
+    const { element, show } = mount();
+    show({});
+    show({ phase: 'veto', endsInMs: VETO_MS });
+    show({ phase: 'veto', endsInMs: VETO_MS });
+    const confirm = button(element, copy.vetoes.confirm);
+    expect([confirm.disabled, confirm.style.minWidth]).toEqual([true, `${READY_W}px`]);
   });
 
   it('may be none at all', () => {

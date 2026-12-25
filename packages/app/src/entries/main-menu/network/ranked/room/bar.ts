@@ -32,6 +32,11 @@ export function actionBar(act: Readonly<Record<BarAction, () => void>>) {
       if (title.textContent !== said.title) title.textContent = said.title;
       if (detail.textContent !== said.detail) detail.textContent = said.detail;
       title.classList.toggle('is-warning', said.warns);
+      // The second click of a double one on "ready" may come once the vetoes began: it has to meet "confirm",
+      // which does nothing yet, and not "none", which is final.
+      const ready = buttons.get('ready');
+      if (ready?.hidden === false && bar.offers.some(({ action }) => action === 'confirm'))
+        buttons.get('confirm')?.style.setProperty('min-width', `${ready.offsetWidth}px`);
       const held = [...buttons.values()].find((each) => each === document.activeElement);
       for (const [action, element] of buttons) {
         const offered = bar.offers.find((each) => each.action === action);

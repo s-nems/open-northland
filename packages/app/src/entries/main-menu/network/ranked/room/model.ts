@@ -208,7 +208,6 @@ function vetoBar({ session, struck }: RoomMoment, { vetoes: most }: RankedRoomVi
     title: formatMessage(copy.count, { count: struck, most }),
     detail: copy.timeUp,
     warns: false,
-    // Where the button that said "ready" a moment ago stood, nothing answers until a map is marked.
     offers: struck === 0 ? [offer('none', copy.none), confirm] : [confirm],
   };
 }
