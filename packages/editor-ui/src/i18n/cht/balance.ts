@@ -2,7 +2,6 @@ export const balance = {
   title: '平衡',
   tip: '設定地圖專屬的生命值、武器傷害和建築成本',
   subtitle: '此地圖替換的數值',
-  people: '民族',
   personHitpoints: '人物生命值',
   standardValue: '標準：{value}',
   useStandard: '使用標準',
