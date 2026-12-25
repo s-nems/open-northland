@@ -14,8 +14,6 @@ interface RankedSetupDeps {
 interface Turn {
   readonly mapRevision: number;
   asked: boolean;
-  game: PreparedRoomGame | null;
-  sent: boolean;
 }
 
 /**
@@ -24,45 +22,29 @@ interface Turn {
  */
 export function rankedSetup({ client, onFailed, prepare = prepareRoomGame }: RankedSetupDeps) {
   let turn: Turn | null = null;
-  let room: RoomView | null = null;
-  let held = false;
 
-  function send(): void {
-    if (turn === null || turn.game === null || turn.sent || held || room === null) return;
-    turn.sent = true;
-    client.sendRankedSetup({
-      mapRevision: turn.mapRevision,
-      settings: settingsOn(turn.game, room.settings),
-      seats: turn.game.seats,
-    });
-  }
-  async function read(mine: Turn, mapId: string, map: VerifiedMapDocuments): Promise<void> {
+  async function send(mine: Turn, map: VerifiedMapDocuments, own: RoomSettings): Promise<void> {
     try {
-      const game = await prepare({ kind: 'map', mapId }, new URLSearchParams(), map);
+      const game = await prepare({ kind: 'map', mapId: map.mapId }, new URLSearchParams(), map);
       if (turn !== mine) return;
-      mine.game = game;
-      send();
+      const { mapRevision } = mine;
+      client.sendRankedSetup({ mapRevision, settings: settingsOn(game, own), seats: game.seats });
     } catch (error) {
       if (turn === mine) onFailed(error);
     }
   }
   return {
-    /** `map` is null until its files are checked. `hold` keeps the setup, and with it the start, back while
-     *  the player still watches the draw. */
-    update(next: RoomView | null, map: VerifiedMapDocuments | null, hold: boolean): void {
-      room = next;
-      held = hold;
-      if (next?.ranked?.phase !== 'setup') {
+    /** `map` is null until its files are checked. */
+    update(room: RoomView | null, map: VerifiedMapDocuments | null): void {
+      if (room?.ranked?.phase !== 'setup') {
         turn = null;
         return;
       }
-      if (turn?.mapRevision !== next.mapRevision)
-        turn = { mapRevision: next.mapRevision, asked: false, game: null, sent: false };
-      if (map !== null && !turn.asked && map.mapId === next.ranked.mapId) {
-        turn.asked = true;
-        void read(turn, map.mapId, map);
-      }
-      send();
+      const { mapRevision, settings, ranked } = room;
+      if (turn?.mapRevision !== mapRevision) turn = { mapRevision, asked: false };
+      if (map === null || turn.asked || map.mapId !== ranked.mapId) return;
+      turn.asked = true;
+      void send(turn, map, settings);
     },
   };
 }

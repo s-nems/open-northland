@@ -2,7 +2,7 @@ import { node } from '../../../dom.js';
 import { button } from '../../room/controls.js';
 import type { BarAction, RoomBar } from './model.js';
 
-const ORDER: readonly BarAction[] = ['retry', 'none', 'skip', 'ready', 'confirm', 'return', 'hall'];
+const ORDER: readonly BarAction[] = ['retry', 'none', 'ready', 'confirm', 'return', 'hall'];
 
 /** The room's last line, always in view: what it waits for, and the one thing to do about it. */
 export function actionBar(act: Readonly<Record<BarAction, () => void>>) {

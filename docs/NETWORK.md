@@ -361,6 +361,8 @@ holds one before the start.
    authors them. The relay cannot read a map: it takes the setup when both sent the same, the settings are
    the ones it wrote, every pair of seats it may draw is claimable with a choice of nation, and every other
    claimable seat can be `absent`. A picked map goes from `open` straight here.
+   The client shows of a drawn map only that it is being drawn, and names it with the start: whoever leaves
+   before that loses nothing by it.
 4. `playing`: the relay starts the game itself ([below](#the-ranked-start)).
 
 The setup phase lasts `RANKED_SETUP_MS` at most. When it runs out, the reports do not match, the setups differ

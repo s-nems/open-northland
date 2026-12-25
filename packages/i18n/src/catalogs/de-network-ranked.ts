@@ -90,7 +90,7 @@ export const deNetworkRanked = {
     setback: 'Die Partie hat nicht begonnen: {reason}.',
     mapLeftPool: 'Die gewählte Karte ist nicht mehr im Kartenpool, deshalb entscheidet wieder das Veto.',
     preparing: 'Das Spiel wird vorbereitet…',
-    revealNext: 'Eure Startplätze und Nationen seht ihr beim Start.',
+    revealNext: 'Die Karte, eure Startplätze und Nationen seht ihr beim Start.',
   },
   vetoes: {
     title: 'Karten streichen',
@@ -112,7 +112,6 @@ export const deNetworkRanked = {
   draw: {
     drawing: 'Die Karte wird ausgelost',
     drawn: 'Ihr spielt auf: {map}',
-    skip: 'Überspringen',
   },
   match: {
     running: 'Deine Partie läuft',

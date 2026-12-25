@@ -31,14 +31,13 @@ function player(prepare = vi.fn(async () => GAME)) {
 }
 const turn = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, 0));
 
-it('sends the settings of the room with only what the map adds, once and not before the draw was seen', async () => {
+it('sends the settings of the room with only what the map adds, once and as soon as it is read', async () => {
   const { setup, client, prepare } = player();
-  setup.update(room('setup'), null, true);
-  setup.update(room('setup'), MAP, true);
+  setup.update(room('setup'), null);
+  setup.update(room('setup'), MAP);
   await turn();
-  expect(client.sendRankedSetup).not.toHaveBeenCalled();
-  setup.update(room('setup'), MAP, false);
-  setup.update(room('setup'), MAP, false);
+  setup.update(room('setup'), MAP);
+  await turn();
   expect(client.sendRankedSetup).toHaveBeenCalledExactlyOnceWith({
     mapRevision: 1,
     settings: { ...OWN, mapOrigin: 'mod', mapVersion: { label: '2' } },
@@ -54,10 +53,10 @@ it('sends the settings of the room with only what the map adds, once and not bef
 
 it('sends it again in the next setup of the same map, which the relay forgot in between', async () => {
   const { setup, client } = player();
-  setup.update(room('setup'), MAP, false);
+  setup.update(room('setup'), MAP);
   await turn();
-  setup.update(room('open'), MAP, false);
-  setup.update(room('setup'), MAP, false);
+  setup.update(room('open'), MAP);
+  setup.update(room('setup'), MAP);
   await turn();
   expect(client.sendRankedSetup).toHaveBeenCalledTimes(2);
 });
@@ -65,11 +64,11 @@ it('sends it again in the next setup of the same map, which the relay forgot in 
 it('says why the map cannot be played here, unless the room went on without it', async () => {
   const refused = new Error('refused');
   const { setup, onFailed } = player(vi.fn(() => Promise.reject(refused)));
-  setup.update(room('setup'), MAP, false);
+  setup.update(room('setup'), MAP);
   await turn();
   expect(onFailed).toHaveBeenCalledExactlyOnceWith(refused);
-  setup.update(room('setup', 2), MAP, false);
-  setup.update(null, null, false);
+  setup.update(room('setup', 2), MAP);
+  setup.update(null, null);
   await turn();
   expect(onFailed).toHaveBeenCalledOnce();
 });

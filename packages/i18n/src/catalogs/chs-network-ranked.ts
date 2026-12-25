@@ -89,7 +89,7 @@ export const chsNetworkRanked = {
     setback: '比赛未能开始：{reason}。',
     mapLeftPool: '所选地图已不在图池中，将重新通过禁选决定地图。',
     preparing: '正在准备比赛…',
-    revealNext: '比赛开始时会显示双方的位置和民族。',
+    revealNext: '比赛开始时会显示地图、双方的位置和民族。',
   },
   vetoes: {
     title: '禁用地图',
@@ -111,7 +111,6 @@ export const chsNetworkRanked = {
   draw: {
     drawing: '正在抽取地图',
     drawn: '本场地图：{map}',
-    skip: '跳过',
   },
   match: {
     running: '你的比赛正在进行',

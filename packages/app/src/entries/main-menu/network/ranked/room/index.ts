@@ -11,7 +11,6 @@ import { button } from '../../room/controls.js';
 import type { RoomScreen } from '../../room/types.js';
 import { nationCard, rememberedNations, rememberNations } from '../nations.js';
 import { actionBar } from './bar.js';
-import { mapDraw } from './draw.js';
 import { type DuelSide, duelCard } from './duel.js';
 import { mapCard } from './map-card.js';
 import { matchCard } from './match.js';
@@ -39,20 +38,13 @@ export interface RankedRoomDeps {
   /** Back into the match, for a player who found it running; null while the screen starts it by itself. */
   readonly onReturn: (() => void) | null;
   readonly onRetryCompatibility: () => void;
-  /** The draw has been shown, or skipped. */
-  readonly onRevealed: () => void;
   /** Something the player waited for happened, maybe with this window out of sight. */
   readonly onAttention: () => void;
 }
 
-export interface RankedRoomScreen extends RoomScreen {
-  /** Whether the draw still shows, which the setup waits for. */
-  readonly revealing: boolean;
-}
-
 /** The room of a ranked match. Its cards keep their places from the opening to the start: who plays whom, the
  *  maps, the player's nations and the speed, the chat, and under them the bar that says what is next. */
-export function mountRankedRoom(deps: RankedRoomDeps): RankedRoomScreen {
+export function mountRankedRoom(deps: RankedRoomDeps): RoomScreen {
   const { client } = deps;
   const copy = messages().networkRanked;
   const ordinary = messages().networkRoom;
@@ -81,10 +73,6 @@ export function mountRankedRoom(deps: RankedRoomDeps): RankedRoomScreen {
     onChanged: () => resync(),
     onTick: (left) => map.showClock(left),
   });
-  const draw = mapDraw(() => {
-    resync();
-    deps.onRevealed();
-  });
   const map = mapCard({
     maps: { item: deps.mapItem, title: deps.mapTitle },
     onChoice: (choice) => client.setRankedRules({ choice }),
@@ -110,7 +98,6 @@ export function mountRankedRoom(deps: RankedRoomDeps): RankedRoomScreen {
   const bar = actionBar({
     retry: act(deps.onRetryCompatibility),
     none: act(marks.strikeNone),
-    skip: act(draw.finish),
     ready: act(sayReady),
     confirm: act(marks.confirm),
     return: act(() => deps.onReturn?.()),
@@ -178,8 +165,6 @@ export function mountRankedRoom(deps: RankedRoomDeps): RankedRoomScreen {
       marks.open(ranked.vetoes);
       deps.onAttention();
     }
-    if (next === 'setup' && ranked.choice.kind === 'veto' && last !== null) draw.start();
-    else if (next !== 'setup') draw.dispose();
     sync();
     if (!lost || last === null) return;
     if (next === 'open' || next === 'playing') bar.focus();
@@ -224,11 +209,15 @@ export function mountRankedRoom(deps: RankedRoomDeps): RankedRoomScreen {
       season: open ? news.season : null,
     });
     const host = room.creator === client.nick;
+    // The clients know the drawn map before the start, to load it. The players learn it with the start: one who
+    // did not like it could leave for nothing until then.
+    const drawing = ranked.phase === 'setup' && ranked.choice.kind === 'veto' && ranked.mapPool.length > 1;
+    const told = drawing ? { ...ranked, mapId: null } : ranked;
     marks.update(ranked.phase === 'veto' ? session.phaseEndsAt : null, self.decided);
     map.update({
-      ranked,
+      ranked: told,
       marks,
-      drawing: draw.running,
+      drawing,
       host: host ? null : (ranked.players.find(({ nick }) => nick === room.creator)?.name ?? room.creator),
       connected,
     });
@@ -242,7 +231,7 @@ export function mountRankedRoom(deps: RankedRoomDeps): RankedRoomScreen {
     speed.update({
       speeds: ranked.speeds,
       speed: room.settings.speed,
-      peaceMinutes: deps.peaceMinutes(ranked.mapId) ?? null,
+      peaceMinutes: deps.peaceMinutes(told.mapId) ?? null,
       pick: open && host ? { disabled: !connected } : null,
     });
     main.classList.toggle('is-over', over);
@@ -261,7 +250,6 @@ export function mountRankedRoom(deps: RankedRoomDeps): RankedRoomScreen {
       connected,
       left: deps.onReturn !== null,
       struck: marks.struck.size,
-      drawing: draw.running,
       changed,
       gone,
     });
@@ -277,9 +265,6 @@ export function mountRankedRoom(deps: RankedRoomDeps): RankedRoomScreen {
 
   return {
     element,
-    get revealing(): boolean {
-      return draw.running;
-    },
     update(room, online): void {
       const before = current;
       current = room;
@@ -314,7 +299,6 @@ export function mountRankedRoom(deps: RankedRoomDeps): RankedRoomScreen {
     dispose(): void {
       news.dispose();
       marks.dispose();
-      draw.dispose();
       current = null;
       element.remove();
     },

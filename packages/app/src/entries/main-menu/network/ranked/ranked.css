@@ -537,8 +537,8 @@
   );
 }
 
-/* The draw: a light goes over every map in turn, struck out by the reader or not, since neither player may
-   learn that a map was; then the drawn one stays while the rest dim. */
+/* The draw: a light goes over every map in turn until the start names the one, struck out by the reader or not,
+   since neither player may learn that a map was. */
 .network-pool__tile.is-passed::after {
   content: "";
   position: absolute;
@@ -546,32 +546,16 @@
   border: 3px solid var(--bronze-hi);
   border-radius: 4px;
   opacity: 0;
-  animation: network-draw-pass 420ms ease-in-out var(--pass-delay) both;
-}
-.network-pool__tile.is-passed:not(.is-drawn) {
-  animation: network-draw-dim 400ms ease-out var(--settle-delay) both;
-}
-.network-pool__tile.is-drawn {
-  animation: network-draw-stay 400ms ease-out var(--settle-delay) both;
+  animation: network-draw-pass var(--pass-cycle) ease-in-out var(--pass-delay) infinite;
 }
 @keyframes network-draw-pass {
   0%,
+  25%,
   100% {
     opacity: 0;
   }
-  40% {
+  10% {
     opacity: 1;
-  }
-}
-@keyframes network-draw-dim {
-  to {
-    opacity: 0.5;
-  }
-}
-@keyframes network-draw-stay {
-  to {
-    border-color: var(--bronze-hi);
-    box-shadow: 0 0 0 2px var(--bronze-hi);
   }
 }
 
@@ -752,7 +736,8 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .network-ranked .is-changed {
+  .network-ranked .is-changed,
+  .network-pool__tile.is-passed::after {
     animation: none;
   }
 }

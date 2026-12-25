@@ -92,7 +92,7 @@ export const itNetworkRanked = {
     setback: 'La partita non è iniziata: {reason}.',
     mapLeftPool: 'La mappa scelta non è più disponibile, quindi decide di nuovo il veto.',
     preparing: 'Preparazione della partita…',
-    revealNext: "Vedrete posizioni e popoli all'inizio della partita.",
+    revealNext: "Vedrete la mappa, le posizioni e i popoli all'inizio della partita.",
   },
   vetoes: {
     title: 'Scarta le mappe',
@@ -114,7 +114,6 @@ export const itNetworkRanked = {
   draw: {
     drawing: 'Estrazione della mappa',
     drawn: 'Giocate sulla mappa: {map}',
-    skip: 'Salta',
   },
   match: {
     running: 'La tua partita è in corso',

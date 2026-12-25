@@ -13,13 +13,12 @@ import {
 } from '@open-northland/net-protocol';
 import { RelayClientMirror } from '@open-northland/world/session/worker/net-worker-client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { DRAW_MS } from '../../../../../../src/entries/main-menu/network/ranked/room/draw.js';
 import {
   mountRankedRoom,
   type RankedRoomDeps,
-  type RankedRoomScreen,
 } from '../../../../../../src/entries/main-menu/network/ranked/room/index.js';
 import type { RoomNews } from '../../../../../../src/entries/main-menu/network/ranked/room/news.js';
+import type { RoomScreen } from '../../../../../../src/entries/main-menu/network/room/types.js';
 
 const NO_RANKED_SESSION = new RelayClientMirror('Astrid', () => undefined).ranked;
 const VETO_MS = 30_000;
@@ -55,7 +54,7 @@ const NO_NEWS: RoomNews = {
   dispose: () => undefined,
 };
 
-let screens: RankedRoomScreen[] = [];
+let screens: RoomScreen[] = [];
 beforeEach(() => {
   vi.useFakeTimers();
   patchStoredSettings({ rankedNations: [] });
@@ -93,7 +92,6 @@ function mount(more: Partial<RankedRoomDeps> = {}) {
     onLeave: vi.fn(),
     onReturn: null,
     onRetryCompatibility: vi.fn(),
-    onRevealed: vi.fn(),
     onAttention: vi.fn(),
     news: () => NO_NEWS,
     ...more,
@@ -523,33 +521,43 @@ describe('the vetoes', () => {
 });
 
 describe('the draw', () => {
-  it('shows the whole pool alike, holds the setup back until it is over or skipped, and never twice', () => {
-    const { element, screen, show, deps } = mount();
+  const setup = (mapId: string) => ({ phase: 'setup', mapId, endsInMs: VETO_MS }) as const;
+
+  it('tells which map it is only with the start, from which on leaving is a loss', () => {
+    // The peace on a map may have a length of its own.
+    const peaceMinutes = (mapId: string | null) => (mapId === 'island' ? 30 : 60);
+    const drawn = ['island', 'meadow'].map((mapId) => {
+      const { element, show } = mount({ peaceMinutes });
+      show({ phase: 'veto', endsInMs: VETO_MS });
+      show(setup(mapId));
+      return element;
+    });
+    const [island, meadow] = drawn;
+    expect(island?.innerHTML).toBe(meadow?.innerHTML);
+    expect(island?.querySelectorAll('.network-pool__tile.is-passed')).toHaveLength(POOL.length);
+
+    const { element, screen, show } = mount({ peaceMinutes });
     show({ phase: 'veto', endsInMs: VETO_MS });
-    show({ phase: 'setup', mapId: 'island', endsInMs: VETO_MS });
-    expect(screen.revealing).toBe(true);
+    show(setup('island'));
     // The keyboard comes along from the veto's button, which went.
     expect(document.activeElement?.textContent).toBe(copy.draw.drawing);
-    expect(visible(element, '.network-pool__tile.is-passed')).toHaveLength(POOL.length);
-    button(element, copy.draw.skip).click();
-    expect(screen.revealing).toBe(false);
+    expect(shown(element)).toContain(copy.room.revealNext);
+    expect(screen.leavePrompt()).toBeNull();
+    show({ phase: 'playing', mapId: 'island' });
     expect(shown(element)).toContain(formatMessage(copy.draw.drawn, { map: 'ISLAND' }));
     expect(tile(element, 'ISLAND').getAttribute('aria-pressed')).toBe('true');
-    vi.advanceTimersByTime(DRAW_MS);
-    show({ phase: 'setup', mapId: 'island', endsInMs: VETO_MS });
-    expect(deps.onRevealed).toHaveBeenCalledOnce();
+    expect(screen.leavePrompt()).not.toBeNull();
   });
 
-  it('is still for a player who asks for no motion, and for a map its creator picked', () => {
-    const picked = mount();
-    picked.show({ choice: { kind: 'map', mapId: 'island' }, mapId: 'island' });
-    picked.show({ phase: 'setup', choice: { kind: 'map', mapId: 'island' }, mapId: 'island' });
-    expect(picked.screen.revealing).toBe(false);
-    vi.stubGlobal('matchMedia', () => ({ matches: true }));
-    const drawn = mount();
-    drawn.show({ phase: 'veto', endsInMs: VETO_MS });
-    drawn.show({ phase: 'setup', mapId: 'island', endsInMs: VETO_MS });
-    expect(drawn.screen.revealing).toBe(false);
+  it('is none for a map its creator picked, nor for the only one of the pool', () => {
+    const choice = { kind: 'map', mapId: 'island' } as const;
+    for (const known of [{ choice }, { mapPool: ['island'], vetoes: 0 }]) {
+      const { element, show } = mount();
+      show({ mapId: 'choice' in known ? 'island' : null, ...known });
+      show({ ...setup('island'), ...known });
+      expect(shown(element)).toContain(formatMessage(copy.draw.drawn, { map: 'ISLAND' }));
+      expect(visible(element, '.is-passed')).toEqual([]);
+    }
   });
 });
 

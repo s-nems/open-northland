@@ -56,7 +56,7 @@ import { overtakenRefusal, relayAddress, validNetworkNick, worldTitle } from './
 import { button } from './parts.js';
 import { ownRankingCard } from './ranked/own-card.js';
 import { type RankedPlay, rankedPlay } from './ranked/play.js';
-import { mountRankedRoom, type RankedRoomScreen } from './ranked/room/index.js';
+import { mountRankedRoom } from './ranked/room/index.js';
 import { rankedSetup } from './ranked/setup.js';
 import { ticketFor } from './ranked/ticket.js';
 import { keepOnlinePlace, reloadedPlace } from './reload.js';
@@ -149,7 +149,7 @@ export function networkScreen(
   let mapRequest: RelayMapRequest | null = null;
   let room: RoomScreen | null = null;
   /** `room` while it is a ranked one, and what tells the relay how its map is set up. */
-  let rankedRoom: RankedRoomScreen | null = null;
+  let rankedRoom: RoomScreen | null = null;
   let setup: ReturnType<typeof rankedSetup> | null = null;
   /** The profile last opened from this screen. */
   let profile: RankingWindow | null = null;
@@ -231,7 +231,7 @@ export function networkScreen(
     room?.dispose();
     room = null;
     rankedRoom = null;
-    setup?.update(null, null, false);
+    setup?.update(null, null);
     enteredStartedRoom = false;
     roomHost.replaceChildren();
     browser.hidden = false;
@@ -645,7 +645,7 @@ export function networkScreen(
     element.scrollTop = 0;
     sync();
   }
-  function rankedRoomOn(current: NetworkConnection): RankedRoomScreen {
+  function rankedRoomOn(current: NetworkConnection): RoomScreen {
     play.learn();
     return mountRankedRoom({
       client: current.client,
@@ -658,13 +658,12 @@ export function networkScreen(
       onLeave: () => void askToLeave(false),
       onReturn: enteredStartedRoom ? launchGame : null,
       onRetryCompatibility: () => assets?.retry(),
-      onRevealed: feedSetup,
       onAttention: () => sound.cue('chat'),
     });
   }
   function feedSetup(): void {
     const view = connection?.client.room ?? null;
-    setup?.update(view, assets?.verifiedMap() ?? null, rankedRoom?.revealing === true);
+    setup?.update(view, assets?.verifiedMap() ?? null);
   }
   function ordinaryRoomOn(current: NetworkConnection): RoomScreen {
     return mountNetworkRoom({

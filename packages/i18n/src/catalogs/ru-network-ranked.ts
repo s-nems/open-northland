@@ -89,7 +89,7 @@ export const ruNetworkRanked = {
     setback: 'Матч не начался: {reason}.',
     mapLeftPool: 'Выбранной карты больше нет среди рейтинговых, поэтому карту снова решит вето.',
     preparing: 'Подготовка игры…',
-    revealNext: 'Места на карте и цивилизации вы увидите при старте.',
+    revealNext: 'Карту, места на ней и цивилизации вы увидите при старте.',
   },
   vetoes: {
     title: 'Вычеркните карты',
@@ -111,7 +111,6 @@ export const ruNetworkRanked = {
   draw: {
     drawing: 'Выбираем карту',
     drawn: 'Вы играете на карте: {map}',
-    skip: 'Пропустить',
   },
   match: {
     running: 'Ваш матч идёт',

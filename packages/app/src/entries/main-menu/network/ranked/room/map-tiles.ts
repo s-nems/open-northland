@@ -1,7 +1,6 @@
 import type { MapSelectItem } from '@open-northland/content/map-source/listing';
 import { node } from '../../../dom.js';
 import { paintMapThumb } from '../../../map-select/card.js';
-import { DRAW_PASS_MS } from './draw.js';
 
 /** The maps of the pool as the room knows them. */
 export interface PoolMaps {
@@ -11,7 +10,7 @@ export interface PoolMaps {
 }
 
 /** What the tiles show: the pool as it is, the one map played (`pick` lets the player take another),
- *  the maps struck out so far, or the draw passing over them all to the one it stops at. */
+ *  the maps struck out so far, or the draw passing over them all. */
 export type Tiles =
   | { readonly kind: 'pool' }
   | { readonly kind: 'one'; readonly mapId: string; readonly pick: boolean }
@@ -22,12 +21,14 @@ export type Tiles =
       readonly sent: boolean;
       readonly full: boolean;
     }
-  | { readonly kind: 'draw'; readonly mapId: string };
+  | { readonly kind: 'draw' };
 
 /** The most maps beside each other; a larger pool takes a second row. */
 const ROW = 6;
 /** Up to so many keep to one row on every screen. */
 const FEW = 3;
+/** How long the light of the draw takes over the whole pool, again and again. A design value. */
+const DRAW_PASS_MS = 1700;
 
 /** The pool of maps, on the same tiles from the room's opening to the start. */
 export function mapTiles(maps: PoolMaps, onClick: (mapId: string) => void) {
@@ -47,13 +48,13 @@ export function mapTiles(maps: PoolMaps, onClick: (mapId: string) => void) {
     grid.classList.toggle('is-long', pool.length > ROW);
     grid.classList.toggle('is-few', pool.length <= FEW);
     grid.style.setProperty('--columns', String(columns));
+    grid.style.setProperty('--pass-cycle', `${DRAW_PASS_MS}ms`);
     const held = [...tiles].find(([, tile]) => tile === document.activeElement)?.[0];
     tiles = new Map(
       pool.map((mapId, place) => {
         const tile = node('button', 'network-pool__tile');
         tile.type = 'button';
         tile.style.setProperty('--pass-delay', `${(DRAW_PASS_MS / pool.length) * place}ms`);
-        tile.style.setProperty('--settle-delay', `${DRAW_PASS_MS}ms`);
         const picture = node('span', 'main-menu__map-thumb network-pool__picture');
         const item = maps.item(mapId);
         if (item !== null) paintMapThumb(picture, item);
@@ -80,7 +81,6 @@ export function mapTiles(maps: PoolMaps, onClick: (mapId: string) => void) {
         classList.toggle('is-out', view.kind === 'one' && !marked);
         classList.toggle('is-struck', view.kind === 'strike' && marked);
         classList.toggle('is-passed', view.kind === 'draw');
-        classList.toggle('is-drawn', view.kind === 'draw' && view.mapId === mapId);
         if (view.kind === 'pool' || view.kind === 'draw') tile.removeAttribute('aria-pressed');
         else tile.setAttribute('aria-pressed', String(marked));
         tile.disabled =

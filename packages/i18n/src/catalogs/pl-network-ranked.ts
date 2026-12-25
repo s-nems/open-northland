@@ -89,7 +89,7 @@ export const plNetworkRanked = {
     setback: 'Mecz nie ruszył: {reason}.',
     mapLeftPool: 'Wybranej mapy nie ma już w puli, więc o mapie znów zdecyduje veto.',
     preparing: 'Przygotowujemy grę…',
-    revealNext: 'Miejsca na mapie i nacje zobaczycie przy starcie.',
+    revealNext: 'Mapę, miejsca na niej i nacje zobaczycie przy starcie.',
   },
   vetoes: {
     title: 'Skreśl mapy',
@@ -111,7 +111,6 @@ export const plNetworkRanked = {
   draw: {
     drawing: 'Losowanie mapy',
     drawn: 'Gracie na mapie: {map}',
-    skip: 'Pomiń',
   },
   match: {
     running: 'Twój mecz trwa',

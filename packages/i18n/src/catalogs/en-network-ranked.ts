@@ -90,7 +90,7 @@ export const enNetworkRanked = {
     setback: 'The match did not start: {reason}.',
     mapLeftPool: 'The chosen map is no longer in the pool, so the map is left to the vetoes again.',
     preparing: 'Preparing the game…',
-    revealNext: 'You will see your places on the map and your nations at the start.',
+    revealNext: 'At the start you will see the map, your places on it and your nations.',
   },
   vetoes: {
     title: 'Strike out maps',
@@ -112,7 +112,6 @@ export const enNetworkRanked = {
   draw: {
     drawing: 'Picking the map',
     drawn: 'You play on: {map}',
-    skip: 'Skip',
   },
   match: {
     running: 'Your match is being played',

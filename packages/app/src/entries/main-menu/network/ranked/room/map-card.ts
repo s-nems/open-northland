@@ -21,6 +21,7 @@ interface MapCardDeps {
 export interface MapCardView {
   readonly ranked: RankedRoomView;
   readonly marks: Pick<Vetoes, 'struck' | 'sent' | 'full'>;
+  /** The map is drawn, and which it is stays unsaid. */
   readonly drawing: boolean;
   /** The creator's name, where it is another player. */
   readonly host: string | null;
@@ -117,10 +118,10 @@ export function mapCard({ maps, onChoice, onStrike }: MapCardDeps) {
     const shown: Tiles =
       phase === 'veto'
         ? { kind: 'strike', struck: marks.struck, sent: marks.sent || !connected, full: marks.full }
-        : mapId === null
-          ? { kind: 'pool' }
-          : drawing
-            ? { kind: 'draw', mapId }
+        : drawing
+          ? { kind: 'draw' }
+          : mapId === null
+            ? { kind: 'pool' }
             : { kind: 'one', mapId, pick: open && host === null && connected };
     // Of a match that is over the maps nobody played are no news.
     tiles.update(phase === 'decided' ? [] : ranked.mapPool, shown, said.title);

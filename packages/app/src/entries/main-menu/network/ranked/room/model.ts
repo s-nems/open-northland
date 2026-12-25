@@ -81,7 +81,7 @@ export function changedRule(before: RoomView, after: RoomView): RulesChange['wha
 }
 
 /** What the room's bar offers beside its words, the main thing last. */
-export type BarAction = 'retry' | 'none' | 'skip' | 'ready' | 'confirm' | 'return' | 'hall';
+export type BarAction = 'retry' | 'none' | 'ready' | 'confirm' | 'return' | 'hall';
 
 export interface BarOffer {
   readonly action: BarAction;
@@ -107,7 +107,6 @@ export interface RoomMoment {
   /** For a running match: the player is out of it, and it is not about to open. */
   readonly left: boolean;
   readonly struck: number;
-  readonly drawing: boolean;
   readonly changed: RulesChange | null;
   /** The name of an opponent who left and whose place is still free. */
   readonly gone: string | null;
@@ -151,7 +150,7 @@ export function roomBar(at: RoomMoment): RoomBar {
     // The start has revealed them.
     detail: ranked.phase === 'playing' ? '' : copy.room.revealNext,
     warns: false,
-    offers: at.drawing ? [offer('skip', copy.draw.skip)] : [],
+    offers: [],
   };
 }
 
