@@ -10,6 +10,7 @@ export const itNetwork = {
     ownAddress: "Hai l'indirizzo di un tuo server?",
     withoutAccount: 'Connettiti senza account',
     unknownServer: 'Il server degli account non conosce questo server, quindi il tuo account qui non vale.',
+    accountsOff: 'Al momento questo server non ha account. Inserisci un nickname per giocare.',
   },
   serverRegion: 'Server',
   regions: { eu: 'Europa', na: 'Nord America', ap: 'Asia' },

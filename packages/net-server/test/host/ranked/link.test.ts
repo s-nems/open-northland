@@ -152,12 +152,13 @@ describe('an official relay', () => {
   });
 
   it('learns from the accounts server that an account in its hall is gone', async () => {
-    const { a } = pairedRoom({}, s);
+    const { a, b } = pairedRoom({}, s);
     a.send({ kind: 'leaveRoom' });
+    b.send({ kind: 'leaveRoom' });
     a.send({ kind: 'hallChat', text: 'hej' });
     await until(() => expect(server.syncs.at(-1)?.accounts).toContain('account-ania'));
     server.sync = { ...server.sync, names: [{ account: 'account-ania', name: null }] };
-    await until(() => expect(a.last('hallChatHistory')?.lines).toMatchObject([{ from: null, text: 'hej' }]));
+    await until(() => expect(b.last('hallChatHistory')?.lines).toMatchObject([{ from: null, text: 'hej' }]));
     await until(() => expect(server.syncs.at(-1)?.accounts).toEqual(['account-bjorn']));
   });
 

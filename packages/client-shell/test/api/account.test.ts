@@ -125,6 +125,57 @@ describe('the account of the player', () => {
   });
 });
 
+describe('the accounts of the server', () => {
+  /** A server whose accounts are switched by `on`; its ticket route knows nobody while they are off. */
+  function switched() {
+    const on = { accounts: true };
+    const made = player(({ path }) => {
+      if (path === '/v1/auth/features')
+        return { status: 200, body: { ...on, google: false, discord: false, email: false, terms: 1 } };
+      if (on.accounts) return { status: 200, body: path === '/v1/auth/me' ? { account: OGAR } : undefined };
+      const error = path.startsWith('/v1/auth/') ? 'notOffered' : 'signedOut';
+      return { status: 400, body: { error } };
+    }, 'Ogar');
+    const ticket = {
+      method: 'POST',
+      path: '/v1/ranked/tickets',
+      answer: NO_ANSWER,
+      refusal: RequestError,
+    } as const;
+    return { ...made, on, askTicket: () => made.client.call(ticket) };
+  }
+
+  it.each<[string, (made: ReturnType<typeof switched>) => Promise<unknown>]>([
+    ['an account route', ({ account }) => account.rename('Olaf')],
+    ['a route that finds nobody signed in', ({ askTicket }) => askTicket()],
+  ])('are asked after again on the word of %s', async (_, refused) => {
+    const made = switched();
+    const { account, on } = made;
+    const changed = vi.fn();
+    await account.features();
+    await account.signedIn();
+    account.subscribe(changed);
+    on.accounts = false;
+    await refused(made);
+    await vi.waitFor(() => expect(account.offered).toBe(false));
+    expect(changed).toHaveBeenCalled();
+    await expect(account.signedIn()).resolves.toEqual({ ok: true, value: null });
+  });
+
+  it('find the player still signed in when they are back', async () => {
+    const { account, on, askTicket } = switched();
+    await account.features();
+    await account.signedIn();
+    on.accounts = false;
+    await askTicket();
+    await account.features(true);
+    expect(account.name).toBeNull();
+    on.accounts = true;
+    await account.features(true);
+    await expect(account.signedIn()).resolves.toEqual({ ok: true, value: OGAR });
+  });
+});
+
 describe('signing in through another service in the browser', () => {
   const begun = { url: 'https://service.example/sign-in', attempt: 'attempt-1' };
 

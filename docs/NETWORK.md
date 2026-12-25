@@ -87,6 +87,9 @@ accounts server [has its accounts switched off](API.md#switching-accounts-on).
 - Everybody else hears `error` and is closed: `ticketRequired` without a ticket, `ticketInvalid`, `ticketExpired` or
   `ticketUsed` for the one they brought, and `accountsUnreachable` from a relay that has not reached its accounts server
   since it started, and so cannot check any. One that reached it once lets players in while the server is away.
+- Nobody stays without an account either: once the accounts server has its accounts switched on, whoever came by a nick
+  hears `ticketRequired` and is closed. So is the player of an account deleted since. A player in a room is left alone until
+  they leave it.
 - An account may be there on several connections at once. The second gets its name with a number, as for any nick
   somebody holds. No account name may hold a `#`, so it is never the name of another account.
 

@@ -42,7 +42,7 @@ import {
 import type { RankedPlay } from '../../../../src/entries/main-menu/network/ranked/play.js';
 import type { ConnectionEvent, NetworkConnection } from '../../../../src/net/connection.js';
 import * as worldNames from '../../../../src/view/runtime/save-load/world-names.js';
-import { OGAR, ok, playerOver } from '../account/support.js';
+import { OGAR, ok, playerOver, refuse } from '../account/support.js';
 
 const NICK = 'Astrid';
 
@@ -842,6 +842,66 @@ describe('the way onto an official relay', () => {
     await enter(screen);
     expect(connect).toHaveBeenCalledExactlyOnceWith('ws://relay.test/', { nick: NICK, ofAccount: false });
     screen.dispose();
+  });
+
+  describe('while the accounts of the server are switched', () => {
+    /** The accounts server, which answers by `on`. */
+    const switching = (on: { accounts: boolean }, answers: Parameters<typeof playerOver>[0] = {}) => ({
+      '/v1/auth/features': () =>
+        ok({ accounts: on.accounts, google: false, discord: false, email: on.accounts, terms: 1 }),
+      ...answers,
+    });
+    const nickField = (screen: ReturnType<typeof networkScreen>) =>
+      screen.element.querySelector('input[autocomplete="nickname"]')?.closest('[hidden]') === null;
+
+    it('on: asks whoever came by a nick to sign in, once the relay closes', async () => {
+      const on = { accounts: false };
+      const { account: nobody } = playerOver(switching(on));
+      const fake = fakeConnection();
+      const { screen, text } = official([fake], { account: () => nobody });
+      await enter(screen);
+      fake.relay({ kind: 'welcome', nick: NICK } as ServerMessage);
+      on.accounts = true;
+      fake.link({ state: 'closed', reason: 'ticketRequired' });
+      await vi.waitFor(() => expect(text()).toContain(network.entry.why));
+      expect(text()).toContain(networkRelay.reasons.ticketRequired);
+      screen.dispose();
+    });
+
+    it('off: asks a player who gets no ticket any more for a nick', async () => {
+      const on = { accounts: true };
+      const me = () => (on.accounts ? ok({ account: OGAR }) : refuse('notOffered'));
+      const player = playerOver(switching(on, { '/v1/auth/me': me }), null, OGAR.name).account;
+      const { screen, text } = official([], {
+        account: () => player,
+        entryTicket: async () => ({ ok: false, text: account.errors.signedOut, signedOut: true }),
+      });
+      await vi.waitFor(() => expect(player.offered).toBe(true));
+      on.accounts = false;
+      await enter(screen);
+      await vi.waitFor(() => expect(text()).toContain(network.entry.accountsOff));
+      expect(nickField(screen)).toBe(true);
+      expect(text()).not.toContain(account.errors.signedOut);
+      screen.dispose();
+    });
+
+    it('off: gives the sign-in up for a nick when the server offers none', async () => {
+      const on = { accounts: true };
+      const login = () => refuse('notOffered');
+      const { account: nobody } = playerOver(switching(on, { '/v1/auth/login': login }));
+      const { screen, text } = official([], { account: () => nobody });
+      await vi.waitFor(() => expect(text()).toContain(account.create));
+      on.accounts = false;
+      const form = screen.element.querySelector<HTMLFormElement>('.account-window form');
+      const [name, password] = form?.querySelectorAll('input') ?? [];
+      if (name === undefined || password === undefined) throw new Error('no sign-in form');
+      name.value = 'Ogar';
+      password.value = 'a long password';
+      form?.requestSubmit();
+      await vi.waitFor(() => expect(text()).toContain(network.entry.accountsOff));
+      expect(nickField(screen)).toBe(true);
+      screen.dispose();
+    });
   });
 
   it('says why no ticket is to be had once the relay asks for one', async () => {

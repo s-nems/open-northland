@@ -310,6 +310,18 @@ describe('the account button', () => {
     await vi.waitFor(() => expect(element.hidden).toBe(true));
   });
 
+  it('goes and comes back with the accounts of the server', async () => {
+    let accounts = true;
+    const features = () => ok({ accounts, google: false, discord: false, email: true, terms: 1 });
+    const { account } = playerOver({ '/v1/auth/features': features });
+    const { element } = accountButton(account);
+    await vi.waitFor(() => expect(element.hidden).toBe(false));
+    for (accounts of [false, true]) {
+      await account.features(true);
+      expect(element.hidden).toBe(!accounts);
+    }
+  });
+
   it('stays when the server does not answer, and its window says so', async () => {
     const { account } = playerOver({
       '/v1/auth/features': () => {

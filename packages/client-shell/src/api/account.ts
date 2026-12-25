@@ -17,6 +17,7 @@ import {
   SessionsAnswer,
   type SetEmailRequest,
   SignedInAnswer,
+  SignedInError,
 } from '@open-northland/data';
 import { type ApiCall, type ApiClient, type ApiResult, NO_ANSWER } from './client.js';
 import type { OutsideDoor, OutsideOptions, OutsideSignIn } from './outside.js';
@@ -55,14 +56,20 @@ export class PlayerAccount {
   /** Undefined until the server said who is signed in. */
   private known: Account | null | undefined;
   private asking: Promise<ApiResult<Account | null>> | null = null;
-  private offered: AuthFeatures | null = null;
+  private ways: AuthFeatures | null = null;
   private askingFeatures: Promise<ApiResult<AuthFeatures>> | null = null;
   /** With what the server knows the code by. */
   private awaited: { readonly code: MailedCode; readonly key: string; readonly endsAt: number } | null = null;
 
   constructor(private readonly deps: PlayerAccountDeps) {
     this.client = deps.client;
-    this.client.onSignedOut(() => this.become(null));
+    this.client.onRefusal('signedOut', () => {
+      // A server whose accounts were switched off since knows nobody either.
+      const ended = this.name !== null;
+      this.become(null);
+      if (ended) this.askAgain();
+    });
+    this.client.onRefusal('notOffered', () => this.askAgain());
   }
 
   /** Who is signed in; null for nobody, undefined while the server was not asked. */
@@ -80,7 +87,13 @@ export class PlayerAccount {
     return this.awaited !== null && Date.now() < this.awaited.endsAt ? this.awaited.code : null;
   }
 
-  /** Calls `listener` when somebody signs in or out or the account changes; the answer stops it. */
+  /** Whether the server has accounts, as it said last; undefined until it did. */
+  get offered(): boolean | undefined {
+    return this.ways?.accounts;
+  }
+
+  /** Calls `listener` when somebody signs in or out, the account changes or the server's accounts are switched on
+   *  or off; the answer stops it. */
   subscribe(listener: () => void): () => void {
     this.listeners.add(listener);
     return () => this.listeners.delete(listener);
@@ -101,15 +114,18 @@ export class PlayerAccount {
       method: 'GET',
       path: '/v1/auth/me',
       answer: AccountAnswer,
-      refusal: RequestError,
+      refusal: SignedInError,
     });
     if (asked.ok) return { ok: true, value: this.become(asked.value.account) };
-    return asked.error.error === 'signedOut' ? { ok: true, value: null } : asked;
+    const { error } = asked;
+    return error.error === 'signedOut' || error.error === 'notOffered'
+      ? { ok: true, value: null }
+      : { ok: false, error };
   }
 
   /** The ways in this server offers and this page can use, asked once unless `fresh`. */
   async features(fresh = false): Promise<ApiResult<AuthFeatures>> {
-    if (this.offered !== null && !fresh) return { ok: true, value: this.offered };
+    if (this.ways !== null && !fresh) return { ok: true, value: this.ways };
     this.askingFeatures ??= this.askFeatures().finally(() => {
       this.askingFeatures = null;
     });
@@ -126,8 +142,19 @@ export class PlayerAccount {
     if (!asked.ok) return asked;
     const usable = (await this.deps.outside()) !== null;
     const { google, discord } = asked.value;
-    this.offered = { ...asked.value, google: google && usable, discord: discord && usable };
-    return { ok: true, value: this.offered };
+    const before = this.offered;
+    this.ways = { ...asked.value, google: google && usable, discord: discord && usable };
+    if (before !== undefined && before !== this.offered) {
+      // The session outlives accounts that are away for a while.
+      this.known = undefined;
+      this.tell();
+    }
+    return { ok: true, value: this.ways };
+  }
+
+  /** What the server said it offers turned out to be old, if it said so already. */
+  private askAgain(): void {
+    if (this.ways !== null) void this.features(true);
   }
 
   /** Has a code sent to the address; `confirmSignUp` makes the account with it. The code of an earlier call
@@ -288,7 +315,11 @@ export class PlayerAccount {
     if (account !== null) this.awaited = null;
     this.known = account;
     this.deps.remembered.write(account?.name ?? null);
-    for (const listener of [...this.listeners]) listener();
+    this.tell();
     return account;
+  }
+
+  private tell(): void {
+    for (const listener of [...this.listeners]) listener();
   }
 }

@@ -11,6 +11,7 @@ export const plNetwork = {
     ownAddress: 'Masz adres własnego serwera?',
     withoutAccount: 'Połącz bez konta',
     unknownServer: 'Serwer kont nie zna tego serwera, więc twoje konto na nim nie działa.',
+    accountsOff: 'Ten serwer nie ma teraz kont. Podaj pseudonim, pod którym chcesz grać.',
   },
   serverRegion: 'Serwer',
   regions: { eu: 'Europa', na: 'Ameryka Płn.', ap: 'Azja' },

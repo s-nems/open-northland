@@ -10,6 +10,7 @@ export const chsNetwork = {
     ownAddress: '有自己的服务器地址？',
     withoutAccount: '不用账号直接连接',
     unknownServer: '账号服务器不认识此服务器，你的账号在这里无效。',
+    accountsOff: '此服务器目前没有账号功能。请输入昵称来游玩。',
   },
   serverRegion: '服务器',
   regions: { eu: '欧洲', na: '北美', ap: '亚洲' },

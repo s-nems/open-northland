@@ -97,9 +97,11 @@ describe('the way onto an official relay', () => {
     expect(first.of('hallChatHistory')).toHaveLength(1);
     relay.learnNames([{ account: 'account-ania', name: 'Zosia' }]);
     expect([first, twin].map((peer) => peer.last('welcome')?.nick)).toEqual(['Zosia', 'Zosia#2']);
+    const other = come(TOKEN_C, 'Celina', 'Celina');
     relay.learnNames([{ account: 'account-ania', name: null }]);
     advance(HALL_REFRESH_MS);
-    expect(first.last('hallChatHistory')?.lines.map(({ from }) => from)).toEqual([null]);
+    expect(other.last('hallChatHistory')?.lines.map(({ from }) => from)).toEqual([null]);
+    expect([first, twin].map((peer) => peer.closed())).toEqual(['ticketRequired', 'ticketRequired']);
   });
 
   it('keeps the name of an account from the connections of another, however many those are', () => {
@@ -130,6 +132,28 @@ describe('the way onto an official relay', () => {
     relay.disconnect(come(TOKEN_A, 'Ania', 'Ania').handle);
     relay.learnNames([{ account: 'account-ania', name: null }]);
     expect(come(TOKEN_A, 'Ania').closed()).toBe('ticketRequired');
+  });
+
+  it('closes behind those who came by a nick once accounts are needed, to a player in a room after it', () => {
+    const { come, host, advance } = official(false);
+    const [idle, playing] = [come(TOKEN_A, 'Ania'), come(TOKEN_B, 'Bartek')];
+    playing.send({ kind: 'createRoom', settings: SETTINGS, seats: SEATS });
+    host.accounts = true;
+    const known = come(TOKEN_C, 'Celina', 'Celina');
+    advance(1);
+    expect(idle.last('error')?.reason).toEqual({ code: 'ticketRequired' });
+    expect(idle.closed()).toBe('ticketRequired');
+    expect([playing, known].map((peer) => peer.closed())).toEqual([null, null]);
+    playing.send({ kind: 'leaveRoom' });
+    expect(playing.last('left')).toBeDefined();
+    advance(1);
+    expect(playing.closed()).toBe('ticketRequired');
+    host.accounts = null;
+    advance(1);
+    host.accounts = false;
+    expect(come(TOKEN_A, 'Ania').last('welcome')?.nick).toBe('Ania');
+    advance(1);
+    expect(known.closed()).toBeNull();
   });
 
   it('is by a nick alone where the accounts server has no accounts, and by nothing before it was heard', () => {

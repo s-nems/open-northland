@@ -86,8 +86,14 @@ export const NO_ANSWER: Schema<undefined> = {
 const HTTP_SUCCESS = 200;
 const HTTP_REDIRECT = 300;
 
+/** Refusals that say something of the player's account whatever was asked. */
+type AccountNews = 'signedOut' | 'notOffered';
+
 export class ApiClient {
-  private readonly signedOut = new Set<() => void>();
+  private readonly listeners: Readonly<Record<AccountNews, Set<() => void>>> = {
+    signedOut: new Set(),
+    notOffered: new Set(),
+  };
 
   constructor(private readonly link: ApiLink) {}
 
@@ -123,7 +129,9 @@ export class ApiClient {
     } else {
       const refusal = route.refusal.safeParse(reply.body);
       if (refusal.success) {
-        if (refusal.data.error === 'signedOut') for (const listener of this.signedOut) listener();
+        const { error } = refusal.data;
+        if (error === 'signedOut' || error === 'notOffered')
+          for (const listener of this.listeners[error]) listener();
         return { ok: false, error: refusal.data };
       }
     }
@@ -131,9 +139,10 @@ export class ApiClient {
     return { ok: false, error: { error: 'internal' } };
   }
 
-  /** Calls `listener` whenever the server says that nobody is signed in here any more. */
-  onSignedOut(listener: () => void): void {
-    this.signedOut.add(listener);
+  /** Calls `listener` whenever the server says that nobody is signed in here any more, or that it does not offer
+   *  what was asked for. */
+  onRefusal(news: AccountNews, listener: () => void): void {
+    this.listeners[news].add(listener);
   }
 
   private async requestOf(call: ApiCall<unknown, { readonly error: string }>): Promise<ApiRequest> {

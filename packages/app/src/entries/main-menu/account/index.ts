@@ -45,7 +45,10 @@ export function accountButton(account: PlayerAccount = pageApi().account) {
     if (account.name === null) await requireAccount(element, account);
     else openAccount(element, account);
   });
-  const stop = account.subscribe(show);
+  const stop = account.subscribe(() => {
+    show();
+    if (account.offered !== undefined) element.hidden = !account.offered;
+  });
   show();
   // The sign-in waits for the server's word, so that it does not come and go; a name of last time does not.
   element.hidden = account.name === null;

@@ -10,6 +10,7 @@ export const enNetwork = {
     ownAddress: 'Have the address of your own server?',
     withoutAccount: 'Connect without an account',
     unknownServer: 'The account server does not know this server, so your account does not work on it.',
+    accountsOff: 'This server has no accounts right now. Enter a nickname to play.',
   },
   serverRegion: 'Server',
   regions: { eu: 'Europe', na: 'North America', ap: 'Asia' },

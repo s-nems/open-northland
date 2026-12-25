@@ -299,7 +299,8 @@ export class Relay {
   }
 
   /** What accounts are called today, the answer to `hallAccounts`. Whoever goes by the old name of its account
-   *  goes by the new one from now on; the player of a deleted one, still here, has a mere nick. */
+   *  goes by the new one from now on; the player of a deleted one has a mere nick for as long as they are in a
+   *  room. */
   learnNames(names: readonly OfficialName[]): void {
     this.entrance.learn(names);
     const { chat, players } = this.hall.learn(names);
@@ -548,12 +549,18 @@ export class Relay {
     }
   }
 
-  /** An introduced client is pinged on its cadence; one that never introduced itself is closed. */
+  /** An introduced client is pinged on its cadence; one that never introduced itself is closed, as is one
+   *  without the account it needs by now, once it is in no room. */
   private pollClients(now: number): void {
+    const { needsAccount } = this.entrance;
     for (const client of this.clients) {
       this.guarded('poll fault', { nick: client.nick }, () => {
         if (client.token === null) {
           if (now - client.connectedAt >= HELLO_TIMEOUT_MS) this.fail(client, { code: 'helloOverdue' });
+          return;
+        }
+        if (needsAccount && client.account === null && client.room === null) {
+          this.fail(client, { code: 'ticketRequired' });
           return;
         }
         const stamp = client.probe.pingDue(now);

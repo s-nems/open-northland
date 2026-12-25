@@ -35,6 +35,12 @@ const REQUEST_ERRORS = [
 export const RequestError = z.discriminatedUnion('error', REQUEST_ERRORS);
 export type RequestError = z.infer<typeof RequestError>;
 
+/** This server has no such way in, or sends no mail; `AuthFeatures` says so beforehand. */
+const NOT_OFFERED = code('notOffered');
+
+/** What a server may answer that is asked who is signed in. */
+export const SignedInError = z.discriminatedUnion('error', [...REQUEST_ERRORS, NOT_OFFERED]);
+
 /** What the account routes may answer instead of their result. */
 export const AccountError = z.discriminatedUnion('error', [
   ...REQUEST_ERRORS,
@@ -53,8 +59,7 @@ export const AccountError = z.discriminatedUnion('error', [
   code('wrongPassword'),
   /** An account without a password must sign in again before this. */
   code('signInAgain'),
-  /** This server has no such way in, or sends no mail; `AuthFeatures` says so beforehand. */
-  code('notOffered'),
+  NOT_OFFERED,
   /** The sign-in through another service is over, took too long or was begun by somebody else. */
   code('attemptEnded'),
   /** The player said no at the other service. */

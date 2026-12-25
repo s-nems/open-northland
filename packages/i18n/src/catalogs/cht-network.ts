@@ -10,6 +10,7 @@ export const chtNetwork = {
     ownAddress: '有自己的伺服器位址？',
     withoutAccount: '不用帳號直接連線',
     unknownServer: '帳號伺服器不認識此伺服器，你的帳號在這裡無效。',
+    accountsOff: '此伺服器目前沒有帳號功能。請輸入暱稱來遊玩。',
   },
   serverRegion: '伺服器',
   regions: { eu: '歐洲', na: '北美', ap: '亞洲' },

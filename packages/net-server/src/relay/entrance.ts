@@ -25,6 +25,11 @@ export class Entrance {
     private readonly awaited: (token: string) => boolean,
   ) {}
 
+  /** Whether a nick alone gets nobody in, nor keeps them here outside a room. */
+  get needsAccount(): boolean {
+    return this.host?.needsAccount() === true;
+  }
+
   /** The account that comes with `token`, null where a nick is enough, or why this player gets no further. */
   enter(token: string, ticket: string | undefined, now: number): TicketAccount | null | ClosingReason {
     const needed = this.host === null ? false : this.host.needsAccount();

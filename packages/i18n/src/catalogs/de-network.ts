@@ -10,6 +10,7 @@ export const deNetwork = {
     ownAddress: 'Hast du die Adresse eines eigenen Servers?',
     withoutAccount: 'Ohne Konto verbinden',
     unknownServer: 'Der Kontoserver kennt diesen Server nicht, dein Konto gilt dort also nicht.',
+    accountsOff: 'Dieser Server hat zurzeit keine Konten. Gib zum Spielen einen Spitznamen ein.',
   },
   serverRegion: 'Server',
   regions: { eu: 'Europa', na: 'Nordamerika', ap: 'Asien' },

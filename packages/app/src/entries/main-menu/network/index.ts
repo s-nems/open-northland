@@ -130,6 +130,7 @@ export function networkScreen(
     isOfficial: (address) =>
       officialRelayAt(address) !== null || (play.answered || play.config !== null ? false : undefined),
     ranking: () => play.own,
+    accountsGone: () => notice(copy.entry.accountsOff),
     enter: () => void enter(),
     giveUp: () => dropConnection(''),
   });
@@ -694,6 +695,8 @@ export function networkScreen(
       const forgotten = event.state === 'closed' && wantsTicket(event.reason);
       // The relay holds no place in a room for a player it does not know.
       if (forgotten && room !== null) arrival = rejoinRefusalText({ code: 'noRoom' }, rankedRoom !== null);
+      // Whoever came by a nick learns this way that the server has accounts by now.
+      if (forgotten && !ofAccount()) void player.features(true);
       if (forgotten && ofAccount()) {
         if (ticketless === undefined) {
           const { url } = current;
@@ -900,11 +903,13 @@ export function networkScreen(
     sync();
     const asked = await services.entryTicket(url);
     if (disposed || mine !== generation) return;
-    proving = false;
     if (!asked.ok && asked.signedOut) {
-      dropConnection(asked.text);
+      // The session ended, or the server has no accounts any more, which the entry tells then.
+      await player.features(true);
+      if (!disposed && mine === generation) dropConnection(asked.text);
       return;
     }
+    proving = false;
     connectTo(url, asked.ok ? { nick: asked.nick, ofAccount: true, ticket: asked.ticket } : ownAccount());
     ticketless = asked.ok ? null : asked.text;
     sync();

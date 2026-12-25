@@ -16,7 +16,7 @@ export type EntryView = 'waiting' | 'signIn' | ComesAs;
 export interface EntrySituation {
   /** Undefined while the list of official servers is on its way. */
   readonly official: boolean | undefined;
-  /** Whether the accounts server has accounts; undefined until it said so. */
+  /** Whether the accounts server has accounts, as it said last; undefined until it did. */
   readonly accounts: boolean | undefined;
   readonly signedIn: boolean;
 }
@@ -34,6 +34,8 @@ export interface NetworkEntryDeps {
   /** Whether an official relay is at the address, undefined while nobody told yet. */
   readonly isOfficial: (address: string) => boolean | undefined;
   readonly ranking: () => OwnRanking | null | undefined;
+  /** The way in by an account, which the player had before them, is now one by a nick. */
+  readonly accountsGone: () => void;
   readonly enter: () => void;
   readonly giveUp: () => void;
 }
@@ -57,17 +59,13 @@ export function networkEntry(deps: NetworkEntryDeps) {
   waitingText.setAttribute('role', 'status');
   waiting.append(node('h2', 'network-entry__title', copy.network.welcome), waitingText);
 
-  let accounts: boolean | undefined;
   let on = false;
   let view: EntryView | null = null;
   /** How the player goes to the server a connection is being made to. */
   let going: ComesAs | null = null;
   let told: HTMLElement | null = null;
   const learnAccounts = async (): Promise<void> => {
-    const asked = await player.features();
-    if (!asked.ok || accounts !== undefined) return;
-    accounts = asked.value.accounts;
-    update();
+    if ((await player.features()).ok) update();
   };
   const showNotice = (): void => {
     const slot = view === 'signIn' ? panelNotice : form.notice;
@@ -75,6 +73,7 @@ export function networkEntry(deps: NetworkEntryDeps) {
   };
 
   function update(): void {
+    const accounts = player.offered;
     if (accounts === undefined) void learnAccounts();
     form.showStanding(deps.ranking());
     const official = isOfficial(form.address.value);
@@ -100,6 +99,8 @@ export function networkEntry(deps: NetworkEntryDeps) {
         form.come(next);
         element.replaceChildren(form.element);
         if (before !== null && before !== 'waiting') form.focus();
+        if (next === 'nick' && official === true && (before === 'signIn' || before === 'account'))
+          deps.accountsGone();
     }
   }
   const stop = player.subscribe(update);
@@ -125,7 +126,7 @@ export function networkEntry(deps: NetworkEntryDeps) {
       told = notice;
       showNotice();
     },
-    needsAccount: (address: string): boolean => isOfficial(address) === true && accounts !== false,
+    needsAccount: (address: string): boolean => isOfficial(address) === true && player.offered !== false,
     stepBack: (): boolean => view === 'signIn' && panel.stepBack(),
     focus(): void {
       if (view === 'signIn') panel.focus();
