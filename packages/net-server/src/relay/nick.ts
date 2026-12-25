@@ -1,15 +1,20 @@
 import { MAX_NICK_LENGTH } from '@open-northland/net-protocol';
 
-/** `nick`, or with the lowest numeric suffix that `taken` lacks (`Ania`, `Ania2`); nicks that differ
+/** Stands before the number of a repeated nick. No account name may hold it, so a numbered one is never the
+ *  name of another account. */
+const NUMBER_MARK = '#';
+const NUMBERED = new RegExp(`${NUMBER_MARK}\\d+$`);
+
+/** `nick`, or with the lowest number that `taken` lacks (`Ania`, `Ania#2`); nicks that differ
  *  only in case, compatibility form or invisible characters (`ania`, fullwidth `Ａｎｉａ`, `Ania` with a
- *  variation selector) count as taken too. Look-alike letters of other scripts do not. The suffix
+ *  variation selector) count as taken too. Look-alike letters of other scripts do not. The number
  *  displaces whole code points, so a nick of astral characters is never cut through a surrogate pair. */
 export function uniqueNick(nick: string, taken: Iterable<string>): string {
   const keys = new Set<string>();
   for (const other of taken) keys.add(nickKey(other));
   if (!keys.has(nickKey(nick))) return nick;
   for (let n = 2; ; n++) {
-    const candidate = withSuffix(nick, String(n));
+    const candidate = withSuffix(nick, `${NUMBER_MARK}${n}`);
     if (!keys.has(nickKey(candidate))) return candidate;
   }
 }
@@ -24,8 +29,8 @@ function withSuffix(nick: string, suffix: string): string {
 /** Whether `nick` is `name`, or what {@link uniqueNick} makes of it for a second player of that name. */
 export function goesBy(nick: string, name: string): boolean {
   if (sameNick(nick, name)) return true;
-  const [digits = ''] = /\d+$/.exec(nick) ?? [];
-  return [...digits].some((_, at) => sameNick(nick, withSuffix(name, digits.slice(at))));
+  const [number] = NUMBERED.exec(nick) ?? [];
+  return number !== undefined && sameNick(nick, withSuffix(name, number));
 }
 
 /** Whether the two nicks count as one, as {@link uniqueNick} compares them. */

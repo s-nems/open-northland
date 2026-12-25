@@ -48,7 +48,7 @@ const ranked: RankedRoomView = {
   players: [
     {
       ...ANIA,
-      nick: 'Ania2',
+      nick: 'Ania#2',
       inside: true,
       gaveUp: false,
       ready: true,
@@ -74,7 +74,7 @@ const ranked: RankedRoomView = {
 const room: RoomView = {
   id: 'a1b2c3d4',
   state: 'lobby',
-  creator: 'Ania2',
+  creator: 'Ania#2',
   settings,
   mapRevision: 2,
   locked: true,
@@ -127,21 +127,21 @@ const SERVER_MESSAGES: readonly ServerMessage[] = [
     matchId: '6f1c',
     mapId: 'dolina',
     players: [
-      { nick: 'Ania2', seat: 5, nation: EGYPT },
+      { nick: 'Ania#2', seat: 5, nation: EGYPT },
       { nick: 'Bjorn', seat: 0, nation: VIKING },
     ],
   },
   { kind: 'countdown', ms: 5000, cause: 'start' },
   { kind: 'absence', nick: 'Bjorn', allowanceMs: 41_000, claimable: false, autoClaimMs: null },
   { kind: 'absence', nick: 'Bjorn', allowanceMs: 0, claimable: true, autoClaimMs: 299_000 },
-  { kind: 'rankedDecided', winner: 'Ania2', reason: 'resigned', matchId: '6f1c' },
+  { kind: 'rankedDecided', winner: 'Ania#2', reason: 'resigned', matchId: '6f1c' },
   { kind: 'rankedDecided', winner: null, reason: 'aborted', matchId: '6f1c' },
   {
     kind: 'rankedResult',
     matchId: '6f1c',
     state: 'rated',
     changes: [
-      { account: ANIA.account, nick: 'Ania2', before: 1612, after: 1626, place: 2, placeBefore: 3 },
+      { account: ANIA.account, nick: 'Ania#2', before: 1612, after: 1626, place: 2, placeBefore: 3 },
       { account: BJORN.account, nick: 'Bjorn', before: 1580, after: 1567, place: 5, placeBefore: null },
     ],
   },

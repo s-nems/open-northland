@@ -94,7 +94,7 @@ describe('relay identity', () => {
     a.send({ kind: 'createRoom', settings: SETTINGS, seats: SEATS });
     b.send({ kind: 'joinRoom', roomId: a.last('room')?.room.id });
     const suffixed = b.last('welcome')?.nick;
-    expect(suffixed).toBe(`${'😀'.repeat(MAX_NICK_LENGTH / 2 - 1)}2`);
+    expect(suffixed).toBe(`${'😀'.repeat(MAX_NICK_LENGTH / 2 - 1)}#2`);
     expect(() => parseServerMessage(b.last('room'), parseGameSession)).not.toThrow();
   });
 });

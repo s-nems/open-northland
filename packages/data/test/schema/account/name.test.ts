@@ -68,6 +68,8 @@ describe('checkAccountName', () => {
       'ꓮꓐꓚ',
       '___',
       'a.b',
+      // How a relay shows an account's second connection.
+      'Ragnar#2',
       'ann🙂',
       '٣٤٥',
     ];

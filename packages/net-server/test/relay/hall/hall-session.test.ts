@@ -45,18 +45,18 @@ describe('relay hall', () => {
     const s = stage();
     s.introduce(TOKEN_A, 'Ania');
     const twin = s.introduce(TOKEN_B, 'ANIA');
-    expect(twin.last('welcome')?.nick).toBe('ANIA2');
+    expect(twin.last('welcome')?.nick).toBe('ANIA#2');
     s.advance(1);
-    expect(twin.last('presence')?.online.map((player) => player.nick)).toEqual(['Ania', 'ANIA2']);
+    expect(twin.last('presence')?.online.map((player) => player.nick)).toEqual(['Ania', 'ANIA#2']);
     twin.send({ kind: 'hallChat', text: 'to ja' });
-    expect(twin.last('hallChat')?.from).toBe('ANIA2');
+    expect(twin.last('hallChat')?.from).toBe('ANIA#2');
   });
 
   it('holds the nick of a player who dropped out of a game for their return', () => {
     const s = startedRoom();
     s.relay.disconnect(s.b.handle);
     const stranger = s.introduce(TOKEN_C, 'Bartek');
-    expect(stranger.last('welcome')?.nick).toBe('Bartek2');
+    expect(stranger.last('welcome')?.nick).toBe('Bartek#2');
     const back = s.introduce('token-b-0123456789ab', 'Bartek');
     expect(back.last('welcome')?.nick).toBe('Bartek');
   });
@@ -296,8 +296,8 @@ describe('relay hall', () => {
   it('takes no nick that shows the same as one online', () => {
     const s = stage();
     s.introduce(TOKEN_A, 'Ania');
-    expect(s.introduce(TOKEN_B, 'Ania\uFE0F').last('welcome')?.nick).toBe('Ania\uFE0F2');
-    expect(s.introduce(TOKEN_C, 'Ani\u2800a').last('welcome')?.nick).toBe('Ani\u2800a3');
+    expect(s.introduce(TOKEN_B, 'Ania\uFE0F').last('welcome')?.nick).toBe('Ania\uFE0F#2');
+    expect(s.introduce(TOKEN_C, 'Ani\u2800a').last('welcome')?.nick).toBe('Ani\u2800a#3');
   });
 
   it('refuses a flood of server chat lines', () => {

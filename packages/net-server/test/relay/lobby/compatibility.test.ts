@@ -201,9 +201,9 @@ describe('lobby compatibility gate', () => {
     });
     s.relay.receive(handle, { kind: 'hello', protocol: PROTOCOL_VERSION, token: TOKEN_B, nick: 'Ania' });
     s.relay.receive(handle, { kind: 'joinRoom', roomId: a.last('room')?.room.id });
-    expect(nick).toBe('Ania2');
+    expect(nick).toBe('Ania#2');
     expect(messages.filter((message) => message.kind === 'rejected')).toEqual([]);
-    expect(a.last('room')?.room.members.find((member) => member.nick === 'Ania2')?.compatibility).toEqual(
+    expect(a.last('room')?.room.members.find((member) => member.nick === 'Ania#2')?.compatibility).toEqual(
       TEST_COMPATIBILITY,
     );
   });

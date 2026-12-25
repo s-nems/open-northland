@@ -501,7 +501,7 @@ describe('client messages', () => {
 
 const SERVER_MESSAGES: readonly ServerMessage[] = [
   { kind: 'ended', tick: 12, hash: '0123abcd' },
-  { kind: 'welcome', protocol: PROTOCOL_VERSION, nick: 'Ania2' },
+  { kind: 'welcome', protocol: PROTOCOL_VERSION, nick: 'Ania#2' },
   { kind: 'welcome', protocol: PROTOCOL_VERSION, nick: 'Ania', build: 'relay-1' },
   {
     kind: 'rooms',

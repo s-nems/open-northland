@@ -489,12 +489,10 @@ function subhead(text: string, count: HTMLElement): HTMLElement {
   return head;
 }
 
-/** Whether `text` names `nick` as a word of its own, in any case. */
+/** Whether `text` names `nick` as a word of its own, in any case. `Ania#2` names another connection than `Ania`. */
 function mentions(text: string, nick: string): boolean {
   const at = text.toLocaleLowerCase().indexOf(nick.toLocaleLowerCase());
   if (at < 0) return false;
-  const word = /[\p{L}\p{N}_]/u;
-  const before = text[at - 1];
-  const after = text[at + nick.length];
-  return (before === undefined || !word.test(before)) && (after === undefined || !word.test(after));
+  const before = text[at - 1] ?? '';
+  return !/[\p{L}\p{N}_]/u.test(before) && !/^(?:[\p{L}\p{N}_]|#\d)/u.test(text.slice(at + nick.length));
 }

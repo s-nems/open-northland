@@ -98,10 +98,10 @@ describe('RelayClient lobby API', () => {
       return last?.kind === 'hello' ? last.nick : null;
     };
     expect(askedFor()).toBe('Ania');
-    client.receive({ kind: 'welcome', protocol: PROTOCOL_VERSION, nick: 'Ania2' });
-    expect(askedFor()).toBe('Ania2');
+    client.receive({ kind: 'welcome', protocol: PROTOCOL_VERSION, nick: 'Ania#2' });
+    expect(askedFor()).toBe('Ania#2');
     client.receive({ kind: 'room', room: ROOM });
-    expect(askedFor()).toBe('Ania2');
+    expect(askedFor()).toBe('Ania#2');
     expect(sent.at(-1)).toMatchObject({ ticket: 'a.b' });
     const plain = harness();
     plain.client.hello();

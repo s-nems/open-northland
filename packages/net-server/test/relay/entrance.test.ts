@@ -87,7 +87,7 @@ describe('the way onto an official relay', () => {
   it('lets one account in twice, the second under a nick with a number', () => {
     const { come, relay, advance } = official();
     const [first, twin] = [come(TOKEN_A, 'Ania', 'Ania'), come(TOKEN_B, 'Ania', 'Ania')];
-    expect(twin.last('welcome')?.nick).toBe('Ania2');
+    expect(twin.last('welcome')?.nick).toBe('Ania#2');
     expect(first.closed()).toBeNull();
     advance(1);
     twin.send({ kind: 'hallChat', text: 'to też ja' });
@@ -96,10 +96,27 @@ describe('the way onto an official relay', () => {
     advance(HALL_REFRESH_MS);
     expect(first.of('hallChatHistory')).toHaveLength(1);
     relay.learnNames([{ account: 'account-ania', name: 'Zosia' }]);
-    expect([first, twin].map((peer) => peer.last('welcome')?.nick)).toEqual(['Zosia', 'Zosia2']);
+    expect([first, twin].map((peer) => peer.last('welcome')?.nick)).toEqual(['Zosia', 'Zosia#2']);
     relay.learnNames([{ account: 'account-ania', name: null }]);
     advance(HALL_REFRESH_MS);
     expect(first.last('hallChatHistory')?.lines.map(({ from }) => from)).toEqual([null]);
+  });
+
+  it('keeps the name of an account from the connections of another, however many those are', () => {
+    const { come, relay, advance } = official();
+    const connections = Array.from({ length: 7 }, (_, n) => come(`token-of-ragnar-${n}`, 'Ragnar', 'Ragnar'));
+    const nicks = connections.map((peer) => peer.last('welcome')?.nick);
+    expect(nicks).toEqual(['Ragnar', ...[2, 3, 4, 5, 6, 7].map((n) => `Ragnar#${n}`)]);
+    const other = come(TOKEN_A, 'Ragnar7', 'Ragnar7');
+    expect(other.last('welcome')?.nick).toBe('Ragnar7');
+    advance(1);
+    connections.at(-1)?.send({ kind: 'hallChat', text: 'I am Ragnar' });
+    other.send({ kind: 'hallChat', text: 'I am not' });
+    // What either said follows the name of its own account.
+    relay.learnNames([{ account: 'account-ragnar', name: 'Zosia' }]);
+    advance(HALL_REFRESH_MS);
+    expect(other.last('hallChatHistory')?.lines.map(({ from }) => from)).toEqual(['Zosia', 'Ragnar7']);
+    expect(other.last('welcome')?.nick).toBe('Ragnar7');
   });
 
   it('goes by the account of the ticket on a token another account came with', () => {

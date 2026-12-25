@@ -64,8 +64,8 @@ A `hello` with a token already connected replaces that connection: the older one
 belongs to a started room, connected or not, is put back into that room by `hello` alone, and its
 `welcome` uses the room's retained canonical nick; in the lobby a dropped connection is a leave. Any
 other `hello` whose nick another connection or a room member holds, ignoring case, compatibility forms and invisible characters,
-gets the lowest free numeric suffix in its `welcome`, as a room join does. When a
-join assigns a numeric suffix, a further `welcome` announces that canonical nick before the first room
+gets the lowest free number behind a `#` in its `welcome` (`Ania`, `Ania#2`), as a room join does. When a
+join assigns a number, a further `welcome` announces that canonical nick before the first room
 view, as a name update, not a new connection. The relay attaches membership before publishing the view,
 so a client can answer it immediately. On a new connection a client asks for the nick its last `welcome` gave
 it, and in a [ranked room](#entering) for the one it had before.
@@ -87,8 +87,8 @@ accounts server [has its accounts switched off](API.md#switching-accounts-on).
 - Everybody else hears `error` and is closed: `ticketRequired` without a ticket, `ticketInvalid`, `ticketExpired` or
   `ticketUsed` for the one they brought, and `accountsUnreachable` from a relay that has not reached its accounts server
   since it started, and so cannot check any. One that reached it once lets players in while the server is away.
-- An account may be there on several connections at once. The second gets its name with a numeric suffix, as for any nick
-  somebody holds.
+- An account may be there on several connections at once. The second gets its name with a number, as for any nick
+  somebody holds. No account name may hold a `#`, so it is never the name of another account.
 
 ## Rooms and seats
 
@@ -105,8 +105,8 @@ address (`banned`). A locked room refuses a missing or wrong password with `wron
 sender's peer address has spent `JOIN_PASSWORD_BURST` such attempts, one more each
 `JOIN_PASSWORD_REFILL_MS`, refuses any `joinRoom` to a locked room with `retryTooSoon`. An open room
 ignores a password. The relay keeps only a SHA-256 digest of the password, and no view, summary or log
-line carries it. A duplicate nick within a room gets a numeric suffix
-(`Ania`, `Ania2`). Observers occupy no map seat and have no slot limit; the lobby shows each observer and
+line carries it. A duplicate nick within a room gets a number
+(`Ania`, `Ania#2`). Observers occupy no map seat and have no slot limit; the lobby shows each observer and
 one more free observer row.
 
 `settings` is `{ name, world, seed, rules, options?, speed, kickedSeatMode?, initialSave?, mapOrigin?, catalogMap?, mapVersion? }`;
@@ -307,7 +307,7 @@ room reads. What is played is chosen inside: a new room leaves its map to the ve
   by the address it is connected to or about to join, and gives it to that relay alone.
 - An account sits in one ranked room of a relay at a time (`accountInRoom`), on whatever connection. The room
   of a decided match does not count: entering another takes the account's member out of it, connected or not.
-- The member's nick in the room is the account's name, with a numeric suffix when somebody else on the relay
+- The member's nick in the room is the account's name, with a number when somebody else on the relay
   holds it; a further `welcome` announces it, as after any join that changes a nick. The player keeps the name
   outside the room.
 
