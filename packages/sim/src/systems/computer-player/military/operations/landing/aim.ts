@@ -208,7 +208,7 @@ interface WaveRoom {
 
 /**
  * The fire the seat believes covers `at`, 0 without a `target` owner whose tribe arms it. The archers
- * fire the house bow of the owner's first tribe in the lobby's placement, which every seat knows, never
+ * fire the house bow of the owner's first declared tribe, which every seat is taken to know, never
  * the building itself, which may have fallen out of sight.
  */
 function fireAt(

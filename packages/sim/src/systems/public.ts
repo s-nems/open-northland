@@ -299,6 +299,7 @@ export {
   startingExperience,
 } from './progression/experience.js';
 export { type FightExperienceEffects, fightExperienceEffects } from './progression/fight-effects.js';
+export { foreignPeopleNation } from './progression/tribe-unlocks.js';
 export { neededRepeats } from './progression/unlocks.js';
 // The atomic clip resolution and the need channels its events carry, so the real-content suite can pin the
 // joins against the served IR rather than a fixture, and the committed catalog can author its cues and its

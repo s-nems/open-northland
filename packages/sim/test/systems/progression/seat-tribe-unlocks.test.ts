@@ -30,6 +30,7 @@ import {
   jobEnabled,
   workplaceRecipeEnabled,
 } from '../../../src/systems/progression/index.js';
+import { foreignPeopleNation } from '../../../src/systems/progression/tribe-unlocks.js';
 import { nationOf, placing, standingHouse } from '../../fixtures/buildings.js';
 import { withLooks } from '../../fixtures/content/looks.js';
 import { testContent } from '../../fixtures/content.js';
@@ -130,6 +131,18 @@ describe('seat tribe unlocks', () => {
     expect(buildTribes(sim.world, SEAT)).toEqual([VIKING]);
     expect(buildingEnabled(sim.world, ctxOf(sim), RIVAL, FRANK, HEADQUARTERS)).toBe(true);
     expect(buildTribes(sim.world, RIVAL)).toEqual([]);
+  });
+
+  it('names the nation of ordinary settlers only while none is of the asked one', () => {
+    const sim = vikingSeat();
+    const nation = () => foreignPeopleNation(sim.world, sim.content, SEAT, VIKING);
+    makeHeroOf(sim.world, sim.content, person(sim, FRANK, HERO_PROFESSION, SEAT), HERO);
+    person(sim, FRANK, WOODCUTTER, RIVAL);
+    expect(nation()).toBeNull();
+    person(sim, FRANK, WOODCUTTER, SEAT);
+    expect(nation()).toBe(FRANK);
+    person(sim, VIKING, WOODCUTTER, SEAT);
+    expect(nation()).toBeNull();
   });
 
   it('unlocks a nation for good once the seat owns an ordinary settler of it', () => {
