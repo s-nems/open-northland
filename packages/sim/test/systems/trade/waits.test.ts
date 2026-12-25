@@ -165,7 +165,9 @@ describe('a trader at a foreign house its cart cannot take from', () => {
     });
     sim.enqueue(playerCommand(HUMAN, { kind: 'attachTradeHouse', entity: trader, house: home }));
     sim.enqueue(playerCommand(HUMAN, { kind: 'attachTradeHouse', entity: trader, house: post }));
-    sim.enqueue(playerCommand(HUMAN, { kind: 'setTradeAgreement', entity: trader, agreement: 0 }));
+    sim.enqueue(
+      playerCommand(HUMAN, { kind: 'setTradeOffer', entity: trader, offer: { source: 'map', id: 0 } }),
+    );
 
     sim.run(RUN_TICKS);
 

@@ -18,7 +18,12 @@ export interface TributePanelRow {
 }
 
 export interface DiplomacyOffer {
-  readonly index: number;
+  readonly source: 'map' | 'player';
+  readonly id: number;
+  readonly house: number;
+  readonly houseLabel?: string;
+  /** Full exchanges left; null for an unlimited player offer or a map agreement. */
+  readonly remaining: number | null;
   readonly give: DiplomacyGood;
   readonly take: DiplomacyGood;
 }

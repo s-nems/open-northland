@@ -111,12 +111,17 @@ export function warmModel(goodIds: readonly string[]): SettlerPanelModel {
       transfers: [transfer(4, 'toB'), transfer(5, 'both')],
       offers: [
         {
-          index: 0,
+          source: 'player',
+          id: 0,
+          house: -1,
+          owner: 0,
+          remaining: 3,
           label: 'Warm',
           give: { amount: 1, goodType: 0, ...good(6), label: 'Warm' },
           take: { amount: 2, goodType: 1, ...good(7), label: 'Warm' },
           selected: true,
           progress: { given: 1, received: 0 },
+          affordable: true,
         },
       ],
       agreementHolds: true,

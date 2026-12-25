@@ -17,6 +17,7 @@ const BUILDING = 7;
 function setup(model: BuildingPanelModel) {
   let current = model;
   const setConstructionPriority = vi.fn();
+  const tradeOffer = vi.fn();
   const section = createPortraitSection(
     {
       building: {
@@ -25,7 +26,7 @@ function setup(model: BuildingPanelModel) {
         demolish: vi.fn(),
         setConstructionPriority,
       },
-      windows: { residentsFor: vi.fn(), knowledge: vi.fn() },
+      windows: { residentsFor: vi.fn(), knowledge: vi.fn(), tradeOffer },
       keyLabel: (action: string) => `<${action}>`,
     } as unknown as BuildingPanelDeps,
     () => current,
@@ -35,6 +36,7 @@ function setup(model: BuildingPanelModel) {
   return {
     section,
     setConstructionPriority,
+    tradeOffer,
     update(next: BuildingPanelModel): void {
       current = next;
       section.update(next);
@@ -43,7 +45,7 @@ function setup(model: BuildingPanelModel) {
 }
 
 describe('building panel Prioritize order', () => {
-  const site = { ...warmBuildingModel([]), entityId: BUILDING };
+  const site = { ...warmBuildingModel([]), entityId: BUILDING, tradeOfferPostable: false };
   const ordersOf = (model: BuildingPanelModel): string[] => orderViews(model).map((view) => view.order);
 
   it('gives a site Prioritize in place of the Upgrade it would refuse', () => {
@@ -57,6 +59,22 @@ describe('building panel Prioritize order', () => {
     const upgrading = { ...site, orders: { ...site.orders, cancelUpgrade: true } };
     expect(ordersOf(upgrading)).toEqual(['workers', 'demolish', 'prioritize', 'cancelUpgrade']);
     expect(ordersOf(upgrading).length).toBeLessThanOrEqual(MAX_ORDER_TILES);
+  });
+
+  it('opens the trade offer window from an own finished storehouse tile', () => {
+    const finished = { ...site, construction: null, templeFire: null, tradeOfferPostable: true };
+    const { section, tradeOffer, update } = setup(finished);
+    const tile = (): HTMLButtonElement | undefined =>
+      [...section.element.querySelectorAll<HTMLButtonElement>('.on-order--tile')].find(
+        (button) => button.textContent?.trim() === messages().hud.buildingPanel.orders.tradeOffer,
+      );
+    tile()?.click();
+    expect(tradeOffer).toHaveBeenCalledWith(BUILDING);
+    expect(section.press('tradeOffer')).toBe(true);
+    expect(tradeOffer).toHaveBeenCalledTimes(2);
+    update({ ...finished, tradeOfferPostable: false });
+    expect(tile()).toBeUndefined();
+    expect(section.press('tradeOffer')).toBe(false);
   });
 
   it('toggles the mark with each press', () => {

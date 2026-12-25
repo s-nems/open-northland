@@ -506,6 +506,11 @@ export const deContent = {
         '20': 'Mit einem Speer',
       },
     },
+    'trade-player-offers': {
+      title: 'Spielerhandelsangebote',
+      summary:
+        'Das Lagerhaus einer befreundeten Nation bietet als veröffentlichtes Spielerangebot zweimal vier Eisen für eine Münze. Dein Händler bringt Münzen mit dem Handkarren hin und holt das Eisen heim; das Angebot zählt herunter und verschwindet nach dem zweiten Tausch. Wähle das Lagerhaus für seine Angebote und öffne das Diplomatiefenster, um das Angebot neben seinem Haus zu sehen.',
+    },
     tribute: {
       title: 'Tribute',
       summary:

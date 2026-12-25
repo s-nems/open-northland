@@ -22,6 +22,8 @@ import { warmBuildingModel } from './warm-model.js';
 export interface BuildingPanel {
   /** Show the model when it is a single building, else hide. */
   update(model: UnitPanelModel): void;
+  /** The building model shown, null while hidden. */
+  shownModel(): BuildingPanelModel | null;
   hide(): void;
   /** The shown building and the client box the renderer paints it into. */
   portrait(): BuildingPortraitSubject | null;
@@ -170,6 +172,7 @@ export function createBuildingPanel(deps: BuildingPanelDeps): BuildingPanel {
   };
 
   return {
+    shownModel: () => shown,
     update(model): void {
       if (model.kind !== 'building') {
         hide();

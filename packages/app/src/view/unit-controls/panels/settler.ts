@@ -1,8 +1,12 @@
 import type { UiCue } from '@open-northland/audio';
-import type { Entity, NeedKind } from '@open-northland/sim';
+import type { Entity, NeedKind, TradeOfferChoice } from '@open-northland/sim';
 import type { ActionOrderId } from '../../../hud/action-ring/index.js';
 import type { OrdersPress } from '../../../hud/dom/selection-panel.js';
-import type { SettlerPanelActions, TradeMarkChange } from '../../../hud/dom/settler-panel/actions.js';
+import type {
+  SettlerPanelActions,
+  TradeMarkChange,
+  TradeOfferPostSpec,
+} from '../../../hud/dom/settler-panel/actions.js';
 import { NEED_ORDER } from '../../../hud/dom/settler-panel/needs.js';
 import { ownedOrder } from '../orders/owned.js';
 import type { UnitControlsOptions } from '../types.js';
@@ -120,14 +124,20 @@ export function settlerPanelActions(
         keep,
       }),
     ),
-    setTradeAgreement: order((id, agreement: number) =>
-      enqueue({ kind: 'setTradeAgreement', entity: id as Entity, agreement }),
+    setTradeOffer: order((id, offer: TradeOfferChoice | null) =>
+      enqueue({ kind: 'setTradeOffer', entity: id as Entity, offer }),
     ),
     setTradeSettlement: order((id, house: number, on: boolean) =>
       enqueue({ kind: 'setTradeSettlement', entity: id as Entity, house: house as Entity, on }),
     ),
     setTradeAgreementLimits: order((id, giveKeep: number, takeUpTo: number) =>
       enqueue({ kind: 'setTradeAgreementLimits', entity: id as Entity, giveKeep, takeUpTo }),
+    ),
+    postTradeOffer: order((house: number, spec: TradeOfferPostSpec) =>
+      enqueue({ kind: 'postTradeOffer', house: house as Entity, ...spec }),
+    ),
+    withdrawTradeOffer: order((house: number, offer: number) =>
+      enqueue({ kind: 'withdrawTradeOffer', house: house as Entity, offer }),
     ),
   };
 }

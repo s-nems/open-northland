@@ -68,6 +68,7 @@ import {
   adminCommand,
   type Command,
   type Entity,
+  entityById,
   type Paper,
   type PlayerCommand,
   playerCommand,
@@ -91,8 +92,10 @@ import {
 } from '@open-northland/world/game/character-names/pet-names';
 import type { MissionBriefSource } from '@open-northland/world/game/map/mission-brief';
 import type { ObserverSeatEntry } from '@open-northland/world/game/match/observer-seats';
+import { buildingTitle } from '@open-northland/world/game/names';
 import { HUMAN_PLAYER, PRIMARY_TRIBE } from '@open-northland/world/game/rules';
 import {
+  buildingTypeOf,
   customRulesIn,
   papersRuleEnabled,
   personJobResolver,
@@ -804,6 +807,11 @@ export async function startGameView(deps: GameViewDeps): Promise<GameViewHandle>
         observer: viewer.wholeMap(),
         goodLabelOf: (goodType) => goodLabelByType.get(goodType),
         goodIdOf: (goodType) => goodIdByType.get(goodType),
+        houseLabelOf: (house) => {
+          const e = entityById(host.snapshot(), house);
+          const type = e === undefined ? undefined : buildingTypeOf(e);
+          return type === undefined ? undefined : buildingTitle(host.content, type);
+        },
         ...(deps.mapText !== undefined ? { mapText: deps.mapText } : {}),
         tribeOf: seatTribeOf,
         canPay: !readOnly(),

@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { formatMessage, messages } from '@open-northland/i18n';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createOffers } from '../../../../src/hud/dom/diplomacy-window/details.js';
 import type { DiplomacyOffer } from '../../../../src/hud/dom/diplomacy-window/model.js';
@@ -6,7 +7,10 @@ import type { DiplomacyOffer } from '../../../../src/hud/dom/diplomacy-window/mo
 afterEach(() => document.body.replaceChildren());
 
 const OFFER: DiplomacyOffer = {
-  index: 0,
+  source: 'map',
+  id: 0,
+  house: 1,
+  remaining: null,
   give: { goodType: 8, label: 'Coins', amount: 5 },
   take: { goodType: 3, label: 'Wood', amount: 10 },
 };
@@ -49,5 +53,30 @@ describe('diplomacy trade offers lock', () => {
     expect(lock()?.hidden).toBe(false);
     expect(befriend()?.hidden).toBe(true);
     expect(hint()?.hidden).toBe(false);
+  });
+
+  it('names the house and the remaining exchanges or unlimited count of a player offer', () => {
+    const { view } = mount();
+    const playerOffer: DiplomacyOffer = {
+      ...OFFER,
+      source: 'player',
+      id: 4,
+      house: 12,
+      houseLabel: 'Warehouse',
+      remaining: 3,
+    };
+    view.update([playerOffer], null);
+    const meta = (): string | null | undefined =>
+      view.element.querySelector('.on-dip-offer__meta')?.textContent;
+    expect(meta()).toBe(`Warehouse · ${formatMessage(messages().hud.tradeOfferRemaining, { count: 3 })}`);
+
+    view.update([{ ...playerOffer, remaining: null }], null);
+    expect(meta()).toBe(`Warehouse · ${messages().hud.tradeOfferUnlimited}`);
+
+    const { houseLabel: _omitted, ...withoutLabel } = playerOffer;
+    view.update([{ ...withoutLabel, remaining: 3 }], null);
+    expect(meta()).toBe(
+      `${formatMessage(messages().hud.diplomacyWindow.houseNumber, { house: 12 })} · ${formatMessage(messages().hud.tradeOfferRemaining, { count: 3 })}`,
+    );
   });
 });

@@ -5,20 +5,21 @@ import {
   clearTradeImports,
   isForeignHouse,
   removeTradeStop,
-  setTradeAgreement,
   setTradeAgreementLimits,
   setTradeImport,
   setTradeImportLimits,
+  setTradeOffer,
   setTradeSettlement,
   tradeRouteOf,
 } from '../../components/index.js';
-import type { TradeAgreementCommand, TradeCommand } from '../../core/commands/trade.js';
+import type { TradeAgreementCommand, TradeCommand, TradeOfferCommand } from '../../core/commands/trade.js';
 import { contentIndex } from '../../core/content-index.js';
 import { ONE } from '../../core/fixed.js';
 import type { Entity, World } from '../../ecs/world.js';
 import type { ContentContext, SystemContext } from '../context.js';
 import { isTrader } from '../readviews/jobs.js';
-import { agreementsAt, mutualFriends } from './agreements.js';
+import { mutualFriends, offersAt } from './agreements.js';
+import { postPlayerTradeOffer, withdrawPlayerTradeOffer } from './offers.js';
 import { isSettlementAnchor, settlementsOverlap } from './settlement.js';
 import { setTradeShip } from './ship.js';
 
@@ -42,7 +43,7 @@ export function canAttachTradeHouse(
   if (building === undefined || building.built !== ONE) return false;
   if (tradeRouteOf(world, trader)?.stops.some((stop) => stop.house === house) === true) return false;
   if (isForeignHouse(world, trader, house)) {
-    return agreementsAt(world, house).length > 0 && mutualFriends(world, trader, house);
+    return offersAt(world, house).length > 0 && mutualFriends(world, trader, house);
   }
   return (contentIndex(ctx.content).storedGoodsByBuilding.get(building.buildingType)?.size ?? 0) > 0;
 }
@@ -83,17 +84,24 @@ export function applyTradeCommand(world: World, ctx: SystemContext, command: Tra
     case 'clearTradeImports':
       clearTradeImports(world, command.entity);
       return;
-    case 'setTradeAgreement': {
-      if (command.agreement < 0) {
-        setTradeAgreement(world, command.entity, -1);
+    case 'setTradeOffer': {
+      if (command.offer === null) {
+        setTradeOffer(world, command.entity, null);
         return;
       }
       const foreign = tradeRouteOf(world, command.entity)?.stops.find((stop) =>
         isForeignHouse(world, command.entity, stop.house),
       );
       if (foreign === undefined) return;
-      if (!agreementsAt(world, foreign.house).some((offer) => offer.index === command.agreement)) return;
-      setTradeAgreement(world, command.entity, command.agreement);
+      const chosen = command.offer;
+      if (
+        !offersAt(world, foreign.house).some(
+          (offer) => offer.source === chosen.source && offer.id === chosen.id,
+        )
+      ) {
+        return;
+      }
+      setTradeOffer(world, command.entity, { source: chosen.source, id: chosen.id });
       return;
     }
     case 'setTradeAgreementLimits':
@@ -101,6 +109,24 @@ export function applyTradeCommand(world: World, ctx: SystemContext, command: Tra
       return;
     case 'setTradeShip':
       setTradeShip(world, ctx, command.entity, command.ship);
+      return;
+  }
+}
+
+/** Apply one trade-offer order a seat gives one of its own storehouses. */
+export function applyTradeOfferCommand(world: World, ctx: SystemContext, command: TradeOfferCommand): void {
+  switch (command.kind) {
+    case 'postTradeOffer':
+      postPlayerTradeOffer(world, ctx, command.house, {
+        giveGood: command.giveGood,
+        giveAmount: command.giveAmount,
+        takeGood: command.takeGood,
+        takeAmount: command.takeAmount,
+        count: command.count,
+      });
+      return;
+    case 'withdrawTradeOffer':
+      withdrawPlayerTradeOffer(world, command.house, command.offer);
       return;
   }
 }

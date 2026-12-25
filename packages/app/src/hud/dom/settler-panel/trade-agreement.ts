@@ -28,7 +28,7 @@ const OFFER_ICON_PX = 18;
 
 function offersKey(trade: TradePanelModel): string {
   return trade.offers
-    .map((offer) => `${offer.index}:${offer.give.goodType}.${offer.take.goodType}`)
+    .map((offer) => `${offer.source}:${offer.id}:${offer.give.goodType}.${offer.take.goodType}`)
     .join('|');
 }
 
@@ -41,7 +41,12 @@ function offerTooltip(trade: TradePanelModel, offer: TradeOfferModel): string {
     takeAmount: offer.take.amount,
     take: offer.take.label,
   });
-  if (offer.progress === null) return terms;
+  const left =
+    offer.source !== 'player'
+      ? ''
+      : ` · ${offer.remaining === null ? hud.tradeOfferUnlimited : formatMessage(hud.tradeOfferRemaining, { count: offer.remaining })}`;
+  if (!offer.affordable) return `${terms}${left} · ${copy.agreementTooSmall}`;
+  if (offer.progress === null) return `${terms}${left}`;
   const state = trade.agreementHolds
     ? formatMessage(hud.tradeExchange, {
         given: offer.progress.given,
@@ -50,7 +55,7 @@ function offerTooltip(trade: TradePanelModel, offer: TradeOfferModel): string {
         takeAmount: offer.take.amount,
       })
     : hud.tradeNotFriends;
-  return `${terms} · ${state} · ${copy.agreementDrop}`;
+  return `${terms}${left} · ${state} · ${copy.agreementDrop}`;
 }
 
 interface OfferView {
@@ -58,6 +63,7 @@ interface OfferView {
   readonly chip: HTMLButtonElement;
   readonly given: HTMLElement;
   readonly received: HTMLElement;
+  readonly rest: HTMLElement;
 }
 
 /** Where the agreement's limits count: the own stop's house, with its settlement when it loads out of one. */
@@ -131,8 +137,8 @@ export function createTradeAgreement(
 
   const paintLimits = (trade: TradePanelModel): void => {
     const chosen = trade.offers.find((offer) => offer.selected);
-    setHidden(limitsRow, chosen === undefined);
-    if (chosen === undefined) return;
+    setHidden(limitsRow, chosen === undefined || chosen.source !== 'map');
+    if (chosen === undefined || chosen.source !== 'map') return;
     const copy = messages().hud;
     const panel = copy.settlerPanel;
     const counterCopy = copy.tradeWindow;
@@ -172,15 +178,19 @@ export function createTradeAgreement(
       deps.icons(takeFrame, offer.take.goodId, OFFER_ICON_PX);
     }
     chip.addEventListener('click', () => {
-      const live = current()?.trade?.offers.find((candidate) => candidate.index === offer.index);
-      actions.setTradeAgreement(id(), live?.selected === true ? -1 : offer.index);
+      if (chip.disabled) return;
+      const live = current()?.trade?.offers.find(
+        (candidate) => candidate.source === offer.source && candidate.id === offer.id,
+      );
+      actions.setTradeOffer(id(), live?.selected === true ? null : { source: offer.source, id: offer.id });
     });
     const meter = element('span', 'on-offer__meter');
     const given = element('span', 'on-meter on-meter--mini');
     const received = element('span', 'on-meter on-meter--mini');
     meter.append(given, received);
-    slot.append(chip, meter);
-    return { slot, chip, given, received };
+    const rest = element('span', 'on-offer__rest');
+    slot.append(chip, meter, rest);
+    return { slot, chip, given, received, rest };
   };
 
   return {
@@ -202,6 +212,16 @@ export function createTradeAgreement(
         setTip(view.chip, offerTooltip(trade, offer));
         setClass(view.slot, 'on-offer-slot--running', offer.progress !== null);
         setClass(view.slot, 'on-offer-slot--stalled', offer.progress !== null && !trade.agreementHolds);
+        if (view.chip.disabled !== !offer.affordable) view.chip.disabled = !offer.affordable;
+        setHidden(view.rest, offer.source !== 'player');
+        write(
+          view.rest,
+          offer.source !== 'player'
+            ? ''
+            : offer.remaining === null
+              ? '∞'
+              : formatMessage(messages().hud.tradeOfferRemaining, { count: offer.remaining }),
+        );
         const progress = offer.progress ?? { given: 0, received: 0 };
         setStyleVar(view.given, '--value', meterFill(progress.given, offer.give.amount));
         setStyleVar(view.received, '--value', meterFill(progress.received, offer.take.amount));

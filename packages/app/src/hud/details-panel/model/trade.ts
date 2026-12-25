@@ -1,5 +1,6 @@
 import { formatMessage, messages } from '@open-northland/i18n';
 import {
+  components,
   entityById,
   TRADE_LIMIT_NONE,
   TRADE_ROUTE_HOUSES,
@@ -90,13 +91,20 @@ export interface TradeOfferSide {
 }
 
 export interface TradeOfferModel {
-  readonly index: number;
+  readonly source: 'map' | 'player';
+  readonly id: number;
+  readonly house: number;
+  readonly owner: number;
+  /** Full exchanges left; null for an unlimited player offer or a map agreement. */
+  readonly remaining: number | null;
   readonly label: string;
   readonly give: TradeOfferSide;
   readonly take: TradeOfferSide;
   readonly selected: boolean;
   /** The chosen agreement's running exchange: units handed over and taken since the last batch. */
   readonly progress: { readonly given: number; readonly received: number } | null;
+  /** A player offer the trader's cart or hands cannot carry whole waits disabled. */
+  readonly affordable: boolean;
 }
 
 /** The ship pinned to the route: the link, with its hold in the tooltip. */
@@ -301,15 +309,35 @@ export function tradePanelModel(
   const a = view.stops.find((stop) => stop.slot === TRADE_SLOT_A);
   const b = view.stops.find((stop) => stop.slot === TRADE_SLOT_B);
   const own = foreign === undefined && a !== undefined && b !== undefined ? { a, b } : null;
+  const cartType =
+    view.cart === null ? undefined : ctx.vehicles.find((v) => v.typeId === view.cart?.vehicleType);
+  const holdCapacity =
+    view.cart === null ? 1 : Math.min(cartType?.stockSlots ?? 0, components.VEHICLE_STOCK_BYTE_MAX);
+  const cartCarries = (good: number): boolean => {
+    if (view.cart === null) return true;
+    if (cartType === undefined) return false;
+    const edible = ctx.edibleGoodForm?.(good) ?? good;
+    return cartType.cargoGoods.includes(good) || cartType.cargoGoods.includes(edible);
+  };
   const offers: TradeOfferModel[] = (foreign?.offers ?? []).map((offer) => {
-    const selected = offer.index === view.agreement;
+    const selected = view.offer?.source === offer.source && view.offer.id === offer.id;
+    const affordable =
+      offer.source === 'map' ||
+      (holdCapacity >= Math.max(offer.giveAmount, offer.takeAmount) &&
+        cartCarries(offer.giveGood) &&
+        cartCarries(offer.takeGood));
     return {
-      index: offer.index,
+      source: offer.source,
+      id: offer.id,
+      house: offer.house,
+      owner: offer.owner,
+      remaining: offer.remaining,
       label: tradeOfferLabel(ctx, offer),
       give: offerSide(ctx, offer.giveAmount, offer.giveGood),
       take: offerSide(ctx, offer.takeAmount, offer.takeGood),
       selected,
       progress: selected ? { given: view.given, received: view.received } : null,
+      affordable,
     };
   });
   return {
