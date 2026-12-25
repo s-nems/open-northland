@@ -1,6 +1,6 @@
 import { messages } from '@open-northland/i18n';
 import { type GameSession, NO_RULE_OVERRIDES } from '@open-northland/lockstep';
-import { PROTOCOL_VERSION, type RoomView } from '@open-northland/net-protocol';
+import { PROTOCOL_VERSION, type RoomView, type ServerMessage } from '@open-northland/net-protocol';
 import { packSnapshotDelta } from '@open-northland/sim';
 import type {
   FromNetWorker,
@@ -8,8 +8,9 @@ import type {
   ToNetWorker,
 } from '@open-northland/world/session/worker/net-protocol';
 import type { SessionPort } from '@open-northland/world/session/worker/port';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { NetworkConnection } from '../../src/net/connection.js';
+import { startedGame } from '../../src/net/started-game.js';
 
 const ROOM: RoomView = {
   id: 'r',
@@ -106,6 +107,60 @@ const turn = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, 0
 
 afterEach(() => {
   vi.useRealTimers();
+});
+
+describe('the relay of a started game', () => {
+  const GAME = { relay: 'ws://example.test', token: 'token-0123456789abcdef' };
+  const running: RoomView = { ...ROOM, state: 'running' };
+  const says = (worker: ReturnType<typeof fakeWorker>, message: ServerMessage) =>
+    worker.send({ kind: 'message', message });
+
+  beforeEach(() => {
+    const kept = new Map<string, string>();
+    const localStorage = {
+      getItem: (key: string) => kept.get(key) ?? null,
+      setItem: (key: string, value: string) => kept.set(key, value),
+      removeItem: (key: string) => kept.delete(key),
+    };
+    vi.stubGlobal('window', { localStorage });
+  });
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('is kept once the game starts, for a page that ends without leaving it', () => {
+    const { connection, worker } = connect();
+    says(worker, { kind: 'room', room: ROOM });
+    expect(startedGame()).toBeNull();
+    says(worker, { kind: 'room', room: running });
+    expect(startedGame()).toEqual(GAME);
+    connection.dispose(false);
+    expect(startedGame()).toEqual(GAME);
+    // A way there given up before the relay said anything changes nothing.
+    connect().connection.dispose();
+    expect(startedGame()).toEqual(GAME);
+  });
+
+  it('is forgotten when the player leaves, and when the relay holds no seat any more', () => {
+    const left = connect();
+    says(left.worker, { kind: 'room', room: running });
+    left.connection.dispose();
+    expect(startedGame()).toBeNull();
+    const ended = connect();
+    says(ended.worker, { kind: 'room', room: running });
+    says(ended.worker, { kind: 'left' });
+    expect(startedGame()).toBeNull();
+    const crashed = connect();
+    says(crashed.worker, { kind: 'room', room: running });
+    says(connect().worker, { kind: 'rooms', rooms: [] });
+    expect(startedGame()).toBeNull();
+  });
+
+  it('is not kept for a decided match, whose room stays for the chat alone', () => {
+    const { worker } = connect();
+    says(worker, { kind: 'room', room: running });
+    const ranked = { phase: 'decided', players: [] };
+    says(worker, { kind: 'room', room: { ...running, ranked } as unknown as RoomView });
+    expect(startedGame()).toBeNull();
+  });
 });
 
 describe('network connection mirror', () => {

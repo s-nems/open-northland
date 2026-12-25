@@ -1,5 +1,10 @@
 import { afterEach, expect, it, vi } from 'vitest';
-import { relayIdentity, reloadedIdentity, rememberNick } from '../../../src/entries/relay/identity.js';
+import {
+  isOwnToken,
+  relayIdentity,
+  reloadedIdentity,
+  rememberNick,
+} from '../../../src/entries/relay/identity.js';
 
 afterEach(() => vi.unstubAllGlobals());
 
@@ -41,6 +46,7 @@ it('gives each account of the browser a token of its own, and a game its own bac
   const nameless = relayIdentity('wss://own.example/', 'Celina').token;
   expect(new Set([ania, bartek, nameless, relayIdentity(url, 'Dorota').token]).size).toBe(4);
   expect(relayIdentity(url, 'Ania', 'account-a').token).toBe(ania);
+  expect([isOwnToken(url, 'account-a', ania), isOwnToken(url, 'account-b', ania)]).toEqual([true, false]);
   vi.stubGlobal('window', one);
   expect(reloadedIdentity(url, null).token).toBe(ania);
   expect(reloadedIdentity('wss://own.example/', null).token).toBe(nameless);

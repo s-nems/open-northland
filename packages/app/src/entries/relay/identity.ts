@@ -50,6 +50,16 @@ export function relayIdentity(
   return { token, nick, ...withFlag(storedFlag() ?? undefined) };
 }
 
+/** Whether `token` is what this browser goes to the relay with as `account`, null by a nick alone. */
+export function isOwnToken(relayUrl: string, account: string | null, token: string): boolean {
+  const key = tokenKey(relayUrl, account);
+  try {
+    return (tokens.get(key) ?? window.localStorage.getItem(key)) === token;
+  } catch {
+    return false;
+  }
+}
+
 /** Whom this tab last went to the relay as, for the game it reloads: somebody else may have signed in on this
  *  machine since. */
 export function reloadedIdentity(relayUrl: string, requestedNick: string | null): RelayIdentity {

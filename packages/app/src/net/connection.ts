@@ -29,6 +29,7 @@ import { workerReports } from '../entries/map/worker-reports.js';
 import { type RejoinOutcome, rejoinProbe } from './rejoin.js';
 import { rejoinRefusalText } from './relay-reason.js';
 import { RelayedWorlds, WorldNotAdoptedError } from './relayed-worlds.js';
+import { forgetStartedGame, keepStartedGame, type StartedGame } from './started-game.js';
 
 const SERVER_RESTART: ClosingCode = 'serverRestart';
 
@@ -112,6 +113,8 @@ export class NetworkConnection {
   private disposed = false;
   private workerError: Error | null = null;
   private readonly releasePlace: () => void;
+  /** Whether the player holds a seat in a game under way; undefined until the relay showed it. */
+  private seated: boolean | undefined;
   private leaveTimer: ReturnType<typeof setTimeout> | null = null;
 
   constructor(
@@ -187,6 +190,7 @@ export class NetworkConnection {
     this.releasePlace();
     this.listeners.clear();
     this.client.apply({ kind: 'left' });
+    if (leave && this.seated === true) this.followSeat();
     this.onWorld = () => undefined;
     this.resolveWorldPort(REFUSING_PORT);
     this.worlds.close();
@@ -202,6 +206,17 @@ export class NetworkConnection {
     const left = this.client.room?.state === 'lobby';
     this.client.reset(left);
     return left;
+  }
+
+  /** Keeps where the player's game is as long as it goes on with them. */
+  private followSeat(): void {
+    const { room } = this.client;
+    const seated = room !== null && room.state !== 'lobby' && room.ranked?.phase !== 'decided';
+    if (seated === this.seated) return;
+    this.seated = seated;
+    const game: StartedGame = { relay: this.url, token: this.identity.token };
+    if (seated) keepStartedGame(game);
+    else forgetStartedGame(game);
   }
 
   private nextWorldPort(): Promise<NetWorldPort> {
@@ -230,6 +245,8 @@ export class NetworkConnection {
       case 'message': {
         const relayed = message.message;
         this.client.apply(relayed);
+        // The hall's list comes to a player whom the relay put back into no room.
+        if (relayed.kind === 'room' || relayed.kind === 'left' || relayed.kind === 'rooms') this.followSeat();
         const outcome = this.rejoin(relayed);
         if (outcome === 'consumed') return;
         if (outcome !== 'passed') this.roomLost(outcome.refused);
@@ -289,6 +306,7 @@ export class NetworkConnection {
     const ranked = this.client.room?.ranked !== undefined;
     this.emit({ kind: 'failure', what: 'room', error: new Error(rejoinRefusalText(reason, ranked)) });
     this.client.apply({ kind: 'left' });
+    this.followSeat();
     this.emit({ kind: 'message', message: { kind: 'left' } });
   }
 
