@@ -376,9 +376,10 @@ export interface ToolPanelController {
   /** Per-frame hook: the tick's model feeds the summary bar and the windows that show its figures, and
    *  the lobby peace's deadline (null for none) the bar's countdown. */
   update(model: HudModel, peaceHoldsUntil: number | null): void;
-  /** Per-frame hook: why the seat's orders are refused, null while they are accepted. While refused, a
-   *  standing line says why, and the construction window and every placement refuse to open. */
-  setOrdersRefused(reason: string | null): void;
+  /** Per-frame hook: why the seat's orders are refused, null while they are accepted. While refused, the
+   *  construction window and every placement refuse to open, and a standing line tells a seat that is
+   *  not `watching` why. */
+  setOrdersRefused(reason: string | null, watching: boolean): void;
   /** The world views the open mission book shows this frame; read after {@link update}. */
   mapViews(): readonly MapViewFrame[];
   /** Per-frame hook for the notification column: this frame's unfiltered sim events, the snapshot
@@ -1139,7 +1140,7 @@ export async function mountToolPanel(opts: ToolPanelOptions): Promise<ToolPanelC
         nav.setActive(open === null ? null : navEntryForWindow(open));
         nav.setMarked('mission', windows.mission.unread(), messages().hud.missionBook.beamMark);
       },
-      setOrdersRefused: (reason) => refusal.set(reason),
+      setOrdersRefused: (reason, watching) => refusal.set(reason, watching),
       mapViews: () => bookFrames(windows.mission.views()),
       presentMessages: (snapshot, events, departed, alpha) =>
         messageCenter.present(snapshot, events, departed, alpha),

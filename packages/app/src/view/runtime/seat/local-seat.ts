@@ -29,7 +29,7 @@ export interface LocalSeat {
   watch(target: WatchTarget): void;
   /** Whether the client's orders go nowhere: a watcher's, and those of a seat the sim refuses as defeated. */
   readOnly(): boolean;
-  /** Why the HUD issues no orders, which its standing line says; null while it does. */
+  /** Why the HUD issues no orders; null while it does. */
   ordersRefusal(): string | null;
   /** The fog the viewer draws. */
   readonly fogView: () => FogView | null;

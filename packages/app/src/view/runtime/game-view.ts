@@ -1709,7 +1709,7 @@ export async function startGameView(deps: GameViewDeps): Promise<GameViewHandle>
           // Put off while a film holds events, which the save would lose.
           if (!films.holding()) autosave?.update(snapshot.tick, liveSettings.settings.current());
           scriptHud.frame(snapshot.tick);
-          toolPanel.controller.setOrdersRefused(localSeat.ordersRefusal());
+          toolPanel.controller.setOrdersRefused(localSeat.ordersRefusal(), localSeat.watching());
           scriptTints.frame(snapshot.tick);
           mountedNetScreens?.frame();
           // A spectator's seat switch or a rebinding changes what the ping button says.
