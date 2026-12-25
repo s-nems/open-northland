@@ -36,12 +36,24 @@ export function rememberNick(nick: string): void {
   patchStoredSettings({ netNick: nick });
 }
 
-/** A reconnect secret belongs to one relay endpoint; the display name and flag are shared across
- *  relays, and a player who never chose a name shows up under the catalog's default. */
-export function relayIdentity(relayUrl: string, requestedNick: string | null): RelayIdentity {
-  const token = storedToken(tokenKey(relayUrl));
+/** A reconnect secret belongs to one relay endpoint and to the account the player comes as, null by a nick
+ *  alone; the display name and flag are shared across relays, and a player who never chose a name shows up
+ *  under the catalog's default. */
+export function relayIdentity(
+  relayUrl: string,
+  requestedNick: string | null,
+  account: string | null = null,
+): RelayIdentity {
+  const token = storedToken(tokenKey(relayUrl, account));
+  keepTabAccount(relayUrl, account);
   const nick = requestedNick?.trim() || readStoredSettings().netNick || messages().net.defaultNick;
   return { token, nick, ...withFlag(storedFlag() ?? undefined) };
+}
+
+/** Whom this tab last went to the relay as, for the game it reloads: somebody else may have signed in on this
+ *  machine since. */
+export function reloadedIdentity(relayUrl: string, requestedNick: string | null): RelayIdentity {
+  return relayIdentity(relayUrl, requestedNick, tabAccount(relayUrl));
 }
 
 /** The developer entry's identity: a nick the URL names gets a secret of its own, so two tabs of one
@@ -56,9 +68,32 @@ export function devRelayIdentity(relayUrl: string, urlNick: string | null): Rela
   };
 }
 
-function tokenKey(relayUrl: string): string {
+function endpoint(relayUrl: string): string {
   const url = new URL(relayUrl);
-  return `open-northland.relay-token:${url.origin}${url.pathname}`;
+  return `${url.origin}${url.pathname}`;
+}
+
+function tokenKey(relayUrl: string, account: string | null = null): string {
+  return `open-northland.relay-token:${endpoint(relayUrl)}${account === null ? '' : `@${account}`}`;
+}
+
+const tabAccountKey = (relayUrl: string): string => `open-northland.relay-account:${endpoint(relayUrl)}`;
+
+function keepTabAccount(relayUrl: string, account: string | null): void {
+  try {
+    if (account === null) window.sessionStorage.removeItem(tabAccountKey(relayUrl));
+    else window.sessionStorage.setItem(tabAccountKey(relayUrl), account);
+  } catch {
+    // Without storage a reload has no token to come back with either.
+  }
+}
+
+function tabAccount(relayUrl: string): string | null {
+  try {
+    return window.sessionStorage.getItem(tabAccountKey(relayUrl));
+  } catch {
+    return null;
+  }
 }
 
 function storedToken(key: string): string {

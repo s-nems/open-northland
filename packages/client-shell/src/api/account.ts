@@ -26,10 +26,12 @@ import type { OutsideDoor, OutsideOptions, OutsideSignIn } from './outside.js';
 type Typed<Request extends { transport?: unknown }> = Omit<Request, 'transport'>;
 type AccountResult<Answer> = ApiResult<Answer, AccountError>;
 
-/** The name of the account last signed in on this machine, shown before the server is asked. */
-export interface RememberedName {
-  read(): string | null;
-  write(name: string | null): void;
+export type KnownAccount = Pick<Account, 'id' | 'name'>;
+
+/** The account last signed in on this machine, shown before the server is asked. */
+export interface RememberedAccount {
+  read(): KnownAccount | null;
+  write(account: KnownAccount | null): void;
 }
 
 /** What the code mailed last is for: a new account, or a new password for an account that may not exist. */
@@ -41,7 +43,7 @@ const MAILED_CODE_MS = MAILED_CODE_MINUTES * 60_000;
 
 export interface PlayerAccountDeps {
   readonly client: ApiClient;
-  readonly remembered: RememberedName;
+  readonly remembered: RememberedAccount;
   /** Null where this page cannot use another service to sign in. */
   readonly outside: () => Promise<OutsideDoor | null>;
 }
@@ -79,7 +81,16 @@ export class PlayerAccount {
 
   /** The name to show: the account's, or before the server was asked the one it last had here. */
   get name(): string | null {
-    return this.known === undefined ? this.deps.remembered.read() : (this.known?.name ?? null);
+    return this.shown?.name ?? null;
+  }
+
+  /** The id of the account that `name` is of. */
+  get id(): string | null {
+    return this.shown?.id ?? null;
+  }
+
+  private get shown(): KnownAccount | null {
+    return this.known === undefined ? this.deps.remembered.read() : this.known;
   }
 
   /** The code this page still waits for, so the window that asks for it may close meanwhile. */
@@ -314,7 +325,7 @@ export class PlayerAccount {
   private become(account: Account | null): Account | null {
     if (account !== null) this.awaited = null;
     this.known = account;
-    this.deps.remembered.write(account?.name ?? null);
+    this.deps.remembered.write(account);
     this.tell();
     return account;
   }

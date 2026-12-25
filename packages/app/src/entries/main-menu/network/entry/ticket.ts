@@ -8,7 +8,7 @@ import { problemOf } from '../../account/problems.js';
 
 /** What lets the player onto an official relay under the name of their account, or why nothing does. */
 export type EntryTicket =
-  | { readonly ok: true; readonly nick: string; readonly ticket: string }
+  | { readonly ok: true; readonly account: string; readonly nick: string; readonly ticket: string }
   | {
       readonly ok: false;
       /** A whole sentence for the player. */
@@ -18,7 +18,7 @@ export type EntryTicket =
     };
 
 export interface EntryTicketServices {
-  readonly account: Pick<PlayerAccount, 'signedIn'>;
+  readonly account: Pick<PlayerAccount, 'refresh'>;
   readonly api: Pick<RankedApi, 'ticket'>;
 }
 
@@ -33,11 +33,14 @@ export async function entryTicketFor(
   address: string,
   { account, api }: EntryTicketServices = pageServices(),
 ): Promise<EntryTicket> {
-  const known = await account.signedIn();
+  // Another tab may have signed somebody else in since, and the ticket is of whoever is signed in now.
+  const known = await account.refresh();
   if (!known.ok) return refused(known.error);
   if (known.value === null) return refused({ error: 'signedOut' });
   const asked = await api.ticket({ for: 'entry', address });
-  return asked.ok ? { ok: true, nick: known.value.name, ticket: asked.value.ticket } : refused(asked.error);
+  if (!asked.ok) return refused(asked.error);
+  const { id, name } = known.value;
+  return { ok: true, account: id, nick: name, ticket: asked.value.ticket };
 }
 
 function refused(error: ApiRefusal<RankedTicketError>): EntryTicket {

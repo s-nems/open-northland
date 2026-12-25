@@ -44,7 +44,8 @@ language. Only `malformed` carries text, the parser's `detail`, a developer diag
 
 The first message on a connection is `hello { protocol, token, nick, flag?, ticket? }`. The `token` is a secret the client
 generated and stored: the identity, never shown to other clients. Browser clients keep one token per
-normalized relay origin and path, so another relay cannot impersonate them. The `ticket` proves an account where the
+normalized relay origin and path, so another relay cannot impersonate them, and per account they come as, so that a relay
+which remembers one never takes the player for it after another signed in. The `ticket` proves an account where the
 relay [asks for one](#official-relays-and-accounts). The `nick` is display only,
 and so is `flag`: two capital letters naming the flag the player shows beside the nick, left out for none.
 The relay checks only that shape and leaves out a `hello` flag of another, so `hello` still parses for any

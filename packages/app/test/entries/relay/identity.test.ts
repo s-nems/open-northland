@@ -1,16 +1,18 @@
 import { afterEach, expect, it, vi } from 'vitest';
-import { relayIdentity, rememberNick } from '../../../src/entries/relay/identity.js';
+import { relayIdentity, reloadedIdentity, rememberNick } from '../../../src/entries/relay/identity.js';
 
 afterEach(() => vi.unstubAllGlobals());
 
+/** A storage over `kept`, as far as identities use one. */
+const storageOf = (kept: Map<string, string>) => ({
+  getItem: (key: string) => kept.get(key) ?? null,
+  setItem: (key: string, value: string) => kept.set(key, value),
+  removeItem: (key: string) => kept.delete(key),
+});
+
 it('keeps one reconnect token per normalized relay endpoint and the nick across them', () => {
   const storage = new Map<string, string>([['open-northland.settings', JSON.stringify({ netNick: 'Ania' })]]);
-  vi.stubGlobal('window', {
-    localStorage: {
-      getItem: (key: string) => storage.get(key) ?? null,
-      setItem: (key: string, value: string) => storage.set(key, value),
-    },
-  });
+  vi.stubGlobal('window', { localStorage: storageOf(storage), sessionStorage: storageOf(new Map()) });
   const trusted = relayIdentity('wss://trusted.example:443/relay', null);
   const repeat = relayIdentity('wss://TRUSTED.example/relay?room=another', null);
   const other = relayIdentity('wss://other.example/relay', null);
@@ -24,4 +26,22 @@ it('keeps one reconnect token per normalized relay endpoint and the nick across 
   expect(relayIdentity('wss://other.example/relay', null).nick).toBe('Ania');
   rememberNick('Bartek');
   expect(relayIdentity('wss://other.example/relay', null).nick).toBe('Bartek');
+});
+
+it('gives each account of the browser a token of its own, and a game its own back after a reload', () => {
+  const [url, machine] = ['wss://accounts.example/', new Map<string, string>()];
+  const tab = () => ({ localStorage: storageOf(machine), sessionStorage: storageOf(new Map()) });
+  const [one, other] = [tab(), tab()];
+  vi.stubGlobal('window', one);
+  const ania = relayIdentity(url, 'Ania', 'account-a').token;
+  expect(reloadedIdentity(url, null).token).toBe(ania);
+  // Bartek signs in on the same machine, in another tab.
+  vi.stubGlobal('window', other);
+  const bartek = relayIdentity(url, 'Bartek', 'account-b').token;
+  const nameless = relayIdentity('wss://own.example/', 'Celina').token;
+  expect(new Set([ania, bartek, nameless, relayIdentity(url, 'Dorota').token]).size).toBe(4);
+  expect(relayIdentity(url, 'Ania', 'account-a').token).toBe(ania);
+  vi.stubGlobal('window', one);
+  expect(reloadedIdentity(url, null).token).toBe(ania);
+  expect(reloadedIdentity('wss://own.example/', null).token).toBe(nameless);
 });

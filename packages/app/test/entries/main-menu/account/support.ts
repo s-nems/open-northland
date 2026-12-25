@@ -1,4 +1,4 @@
-import { PlayerAccount } from '@open-northland/client-shell/api/account';
+import { type KnownAccount, PlayerAccount } from '@open-northland/client-shell/api/account';
 import { ApiClient, type ApiReply, type ApiRequest } from '@open-northland/client-shell/api/client';
 import type { OutsideDoor } from '@open-northland/client-shell/api/outside';
 import type { Account } from '@open-northland/data';
@@ -24,7 +24,11 @@ export const refuse = (error: string, more: Body = {}): ApiReply => ({
 
 /** A player over a server that answers `answers` by path; by default nobody is signed in and it offers
  *  passwords and mail only. */
-export function playerOver(answers: Answers, door: OutsideDoor | null = null, name: string | null = null) {
+export function playerOver(
+  answers: Answers,
+  door: OutsideDoor | null = null,
+  last: KnownAccount | null = null,
+) {
   const asked: ApiRequest[] = [];
   const known: Answers = {
     '/v1/auth/me': () => refuse('signedOut'),
@@ -39,7 +43,7 @@ export function playerOver(answers: Answers, door: OutsideDoor | null = null, na
     return answer(Object(request.body));
   };
   const client = new ApiClient({ send, read: send, transport: async () => 'cookie' });
-  const remembered = { read: () => name, write: () => undefined };
+  const remembered = { read: () => last, write: () => undefined };
   const account = new PlayerAccount({ client, remembered, outside: async () => door });
   const sent = (path: string): unknown[] => asked.filter((one) => one.path === path).map(({ body }) => body);
   return { account, asked, sent };

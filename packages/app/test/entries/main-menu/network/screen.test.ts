@@ -210,7 +210,7 @@ afterEach(() => {
 });
 
 const signedIn = () =>
-  playerOver({ '/v1/auth/me': () => ok({ account: OGAR }), '/v1/auth/logout': () => ok() }, null, OGAR.name)
+  playerOver({ '/v1/auth/me': () => ok({ account: OGAR }), '/v1/auth/logout': () => ok() }, null, OGAR)
     .account;
 
 /** The multiplayer screen over `services`, for the relay of the tests. */
@@ -226,7 +226,7 @@ function openScreen(services: Partial<NetworkScreenServices>): ReturnType<typeof
       assets: fakeAssets,
       startGame: vi.fn(),
       ping: async () => null,
-      entryTicket: async () => ({ ok: true, nick: NICK, ticket: 'entry.ticket' }),
+      entryTicket: async () => ({ ok: true, account: OGAR.id, nick: NICK, ticket: 'entry.ticket' }),
       ticket: async () => ({ ok: false, text: null }),
       ranked: () => NO_RANKED,
       ...services,
@@ -831,7 +831,7 @@ describe('the way onto an official relay', () => {
     address.value = 'ws://home.test/';
     address.dispatchEvent(new Event('change'));
     await enter(screen);
-    expect(connect).toHaveBeenCalledExactlyOnceWith('ws://home.test/', { nick: NICK, ofAccount: false });
+    expect(connect).toHaveBeenCalledExactlyOnceWith('ws://home.test/', { nick: NICK, account: null });
     screen.dispose();
   });
 
@@ -840,7 +840,7 @@ describe('the way onto an official relay', () => {
     const { account: nobody } = playerOver({ '/v1/auth/features': () => ok(features) });
     const { screen, connect } = official([fakeConnection()], { account: () => nobody });
     await enter(screen);
-    expect(connect).toHaveBeenCalledExactlyOnceWith('ws://relay.test/', { nick: NICK, ofAccount: false });
+    expect(connect).toHaveBeenCalledExactlyOnceWith('ws://relay.test/', { nick: NICK, account: null });
     screen.dispose();
   });
 
@@ -871,7 +871,7 @@ describe('the way onto an official relay', () => {
     it('off: asks a player who gets no ticket any more for a nick', async () => {
       const on = { accounts: true };
       const me = () => (on.accounts ? ok({ account: OGAR }) : refuse('notOffered'));
-      const player = playerOver(switching(on, { '/v1/auth/me': me }), null, OGAR.name).account;
+      const player = playerOver(switching(on, { '/v1/auth/me': me }), null, OGAR).account;
       const { screen, text } = official([], {
         account: () => player,
         entryTicket: async () => ({ ok: false, text: account.errors.signedOut, signedOut: true }),
@@ -915,7 +915,10 @@ describe('the way onto an official relay', () => {
     await enter(screen);
     await vi.waitFor(() => expect(fake.listened()).toBe(true));
     // The relay may still know this browser from a moment ago, so it is asked without a ticket.
-    expect(connect).toHaveBeenCalledExactlyOnceWith('ws://relay.test/', { nick: OGAR.name, ofAccount: true });
+    expect(connect).toHaveBeenCalledExactlyOnceWith('ws://relay.test/', {
+      nick: OGAR.name,
+      account: OGAR.id,
+    });
     fake.link({ state: 'closed', reason: 'ticketRequired' });
     expect(text()).toContain(account.errors.unreachable);
     expect(button(screen.element, network.entry.enter).disabled).toBe(false);
@@ -952,7 +955,12 @@ describe('the way onto an official relay', () => {
       expect(made.screen.element.querySelector('.network-room')).toBeNull();
       return { ...made, second };
     }
-    const entry: EntryTicket = async () => ({ ok: true, nick: NICK, ticket: 'entry.ticket' });
+    const entry: EntryTicket = async () => ({
+      ok: true,
+      account: OGAR.id,
+      nick: NICK,
+      ticket: 'entry.ticket',
+    });
 
     it('gives the room up and says so in the hall', async () => {
       const { screen, second, text } = await forgotten([]);
@@ -991,12 +999,12 @@ describe('the way onto an official relay', () => {
       const first = fakeConnection();
       const second = fakeConnection();
       const { screen, connect } = official([first, second]);
-      expect(connect).toHaveBeenLastCalledWith('ws://relay.test/', { nick: OGAR.name, ofAccount: true });
+      expect(connect).toHaveBeenLastCalledWith('ws://relay.test/', { nick: OGAR.name, account: OGAR.id });
       first.link({ state: 'closed', reason: 'ticketRequired' });
       await vi.waitFor(() => expect(second.listened()).toBe(true));
       expect(connect).toHaveBeenLastCalledWith('ws://relay.test/', {
         nick: NICK,
-        ofAccount: true,
+        account: OGAR.id,
         ticket: 'entry.ticket',
       });
       second.relay({ kind: 'welcome', nick: NICK } as ServerMessage);

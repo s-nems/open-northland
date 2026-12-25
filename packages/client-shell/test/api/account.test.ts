@@ -1,6 +1,6 @@
 import { type Account, RequestError } from '@open-northland/data';
 import { describe, expect, it, vi } from 'vitest';
-import { PlayerAccount } from '../../src/api/account.js';
+import { type KnownAccount, PlayerAccount } from '../../src/api/account.js';
 import { ApiClient, type ApiReply, type ApiRequest, NO_ANSWER } from '../../src/api/client.js';
 import { browserDoor } from '../../src/api/outside.js';
 
@@ -14,7 +14,7 @@ const OGAR: Account = {
 };
 
 /** An account over a server that answers by `answer`. */
-function player(answer: (request: ApiRequest) => ApiReply | null, name: string | null = null) {
+function player(answer: (request: ApiRequest) => ApiReply | null, last: KnownAccount | null = null) {
   const asked: ApiRequest[] = [];
   const send = async (request: ApiRequest): Promise<ApiReply> => {
     asked.push(request);
@@ -24,10 +24,10 @@ function player(answer: (request: ApiRequest) => ApiReply | null, name: string |
   };
   const client = new ApiClient({ send, read: send, transport: async () => 'token' });
   const remembered = {
-    name,
-    read: () => remembered.name,
-    write(next: string | null) {
-      remembered.name = next;
+    last,
+    read: () => remembered.last,
+    write(next: KnownAccount | null) {
+      remembered.last = next;
     },
   };
   const account = new PlayerAccount({ client, remembered, outside: async () => null });
@@ -50,17 +50,21 @@ describe('a call to the game server', () => {
 
 describe('the account of the player', () => {
   it('shows the name of last time until the server is asked, and keeps the new one', async () => {
-    const { account, asked, remembered } = player(() => ({ status: 200, body: { account: OGAR } }), 'Olaf');
-    expect(account.name).toBe('Olaf');
+    const { account, asked, remembered } = player(() => ({ status: 200, body: { account: OGAR } }), {
+      id: 'another',
+      name: 'Olaf',
+    });
+    expect([account.id, account.name]).toEqual(['another', 'Olaf']);
     expect(asked).toEqual([]);
     await Promise.all([account.signedIn(), account.signedIn()]);
     expect(asked).toHaveLength(1);
     expect(account.name).toBe('Ogar');
-    expect(remembered.name).toBe('Ogar');
+    expect(account.id).toBe(OGAR.id);
+    expect(remembered.last).toEqual(OGAR);
   });
 
   it('keeps the name of last time while the server does not answer', async () => {
-    const { account } = player(() => null, 'Ogar');
+    const { account } = player(() => null, OGAR);
     await expect(account.signedIn()).resolves.toMatchObject({ ok: false });
     expect(account.name).toBe('Ogar');
     expect(account.current).toBeUndefined();
@@ -135,7 +139,7 @@ describe('the accounts of the server', () => {
       if (on.accounts) return { status: 200, body: path === '/v1/auth/me' ? { account: OGAR } : undefined };
       const error = path.startsWith('/v1/auth/') ? 'notOffered' : 'signedOut';
       return { status: 400, body: { error } };
-    }, 'Ogar');
+    }, OGAR);
     const ticket = {
       method: 'POST',
       path: '/v1/ranked/tickets',

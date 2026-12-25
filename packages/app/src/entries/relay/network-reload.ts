@@ -13,7 +13,7 @@ import {
   relayReasonText,
 } from '../../net/relay-reason.js';
 import { compatibilityIssuesText } from './compatibility.js';
-import { relayIdentity } from './identity.js';
+import { reloadedIdentity } from './identity.js';
 import { keptView } from './kept-view.js';
 import { mountHaltNotice } from './menu-notice.js';
 import { renderNetworkGame } from './network-game.js';
@@ -28,7 +28,7 @@ export function renderNetworkReload(canvas: HTMLCanvasElement, params: URLSearch
   const url = params.get('relay');
   const roomId = params.get('room');
   if (url === null || roomId === null) throw new Error('Missing multiplayer reconnect address');
-  const connection = new NetworkConnection(url, relayIdentity(url, params.get('nick')));
+  const connection = new NetworkConnection(url, reloadedIdentity(url, params.get('nick')));
   let closed = false;
   let opening = false;
   let handedOff = false;

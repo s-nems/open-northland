@@ -300,11 +300,11 @@ describe('the account button', () => {
     expect(asked.map(({ path }) => path)).toEqual(['/v1/auth/features']);
   });
 
-  it.each([null, 'Ogar'])('is not there on a server without accounts (last name: %s)', async (name) => {
+  it.each([null, OGAR])('is not there on a server without accounts (last account: %o)', async (last) => {
     const features = { accounts: false, google: false, discord: false, email: false, terms: 1 };
     const refused = () => refuse('notOffered');
     const answers = { '/v1/auth/features': () => ok(features), '/v1/auth/me': refused };
-    const { account } = playerOver(answers, null, name);
+    const { account } = playerOver(answers, null, last);
     const { element } = accountButton(account);
     await account.features();
     await vi.waitFor(() => expect(element.hidden).toBe(true));
@@ -333,7 +333,7 @@ describe('the account button', () => {
   });
 
   it('shows the last name at once, and the sign-in when that session has ended', async () => {
-    const { account } = playerOver({}, null, 'Ogar');
+    const { account } = playerOver({}, null, OGAR);
     const { element } = accountButton(account);
     expect(element.textContent).toBe('Ogar');
     await vi.waitFor(() => expect(element.textContent).toBe(copy.signIn));

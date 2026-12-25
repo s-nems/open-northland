@@ -11,6 +11,8 @@ const OWN_REPORT = { content: 'a', map: 'b', client: 'new-build', protocol: PROT
 const fake = vi.hoisted(() => ({
   listener: undefined as ((event: unknown) => void) | undefined,
   dispose: vi.fn(),
+  /** Whom the last connection says it is. */
+  identity: null as { readonly token: string } | null,
   room: null as unknown,
   ranked: { decided: null } as { decided: { matchId: string } | null },
   /** The session the client holds: none before the relay's `start` reaches this tab. */
@@ -29,7 +31,12 @@ const fake = vi.hoisted(() => ({
 vi.mock('../../../src/net/connection.js', () => ({
   NetworkConnection: class {
     readonly url = 'ws://relay.test/';
-    readonly identity = { token: 'token-of-ania', nick: 'Ania' };
+    constructor(
+      _url: string,
+      readonly identity: { readonly token: string },
+    ) {
+      fake.identity = identity;
+    }
     readonly client = {
       nick: 'Ania',
       joinRoom: vi.fn(),
@@ -75,6 +82,7 @@ vi.mock('../../../src/entries/relay/seat-surrender.js', async (importOriginal) =
   keptSeat: () => ({ retry: fake.retry, leave: fake.leave }),
 }));
 
+import { relayIdentity } from '../../../src/entries/relay/identity.js';
 import { renderNetworkGame } from '../../../src/entries/relay/network-game.js';
 import { renderNetworkReload } from '../../../src/entries/relay/network-reload.js';
 import { showRankedResult } from '../../../src/entries/relay/ranked-result.js';
@@ -129,6 +137,12 @@ it('names the differing client build instead of blaming the game files, and keep
   expect(document.body.textContent).toContain(messages().net.compatibilityKinds.client);
   const buttons = [...document.body.querySelectorAll('button')].map((button) => button.textContent);
   expect(buttons).toEqual([messages().networkRelay.retry, messages().networkRelay.leaveGame]);
+});
+
+it('comes back as the account the game was entered by', () => {
+  const { token } = relayIdentity('ws://relay.test/', 'Ania', 'account-a');
+  renderNetworkReload({} as HTMLCanvasElement, params());
+  expect(fake.identity?.token).toBe(token);
 });
 
 it('keeps the seat when the reloaded tab cannot reach the relay any more', () => {

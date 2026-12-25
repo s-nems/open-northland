@@ -69,15 +69,15 @@ import { launchNetworkGame } from './start.js';
 /** Whom a relay is to let in. */
 interface Comer {
   readonly nick: string;
-  /** The nick is the name of the player's account, which the relay has to know them by. */
-  readonly ofAccount: boolean;
+  /** The account the nick is the name of, which the relay has to know them by; null for a mere nick. */
+  readonly account: string | null;
   /** Proves the account; without it the relay may still know this browser from a moment ago. */
   readonly ticket?: string;
 }
 
 export interface NetworkScreenServices {
   readonly account: () => PlayerAccount;
-  readonly connect: (url: string, comer: Pick<Comer, 'nick' | 'ticket'>) => NetworkConnection;
+  readonly connect: (url: string, comer: Comer) => NetworkConnection;
   readonly assets: typeof roomAssets;
   readonly startGame: typeof launchNetworkGame;
   readonly ping: RelayPing;
@@ -93,9 +93,9 @@ const SWITCH_LIMIT_MS = 10_000;
 
 const SERVICES: NetworkScreenServices = {
   account: () => pageApi().account,
-  connect: (url, { nick, ticket }) =>
+  connect: (url, { nick, account, ticket }) =>
     new NetworkConnection(url, {
-      ...relayIdentity(url, nick),
+      ...relayIdentity(url, nick, account),
       ...(ticket === undefined ? {} : { ticket }),
     }),
   assets: roomAssets,
@@ -486,7 +486,8 @@ export function networkScreen(
     }
     const text = formatMessage(messages().networkRanked.entering.switching, { region: regionName(relay) });
     const back = (): void => returnTo(from.url, relay);
-    startMove(url, { nick: asked.nick, ofAccount: true, ticket: asked.ticket }, { text, arrived, back });
+    const { nick, account, ticket } = asked;
+    startMove(url, { nick, account, ticket }, { text, arrived, back });
     notice('');
   }
   function returnTo(url: string, silent: string): void {
@@ -889,7 +890,7 @@ export function networkScreen(
     }
     rememberNick(typed);
     notice(copy.connecting);
-    connectTo(url, { nick: typed, ofAccount: false });
+    connectTo(url, { nick: typed, account: null });
     sync();
   }
   /** Goes to the official relay at `url` under the player's account. Without a ticket it still tries, since the
@@ -909,17 +910,25 @@ export function networkScreen(
       return;
     }
     proving = false;
-    connectTo(url, asked.ok ? { nick: asked.nick, ofAccount: true, ticket: asked.ticket } : ownAccount());
-    ticketless = asked.ok ? null : asked.text;
+    if (asked.ok) {
+      const { nick, account, ticket } = asked;
+      connectTo(url, { nick, account, ticket });
+    } else {
+      connectTo(url, ownAccount());
+      ticketless = asked.text;
+    }
     sync();
   }
   /** The player as the relay may still know this browser. */
-  const ownAccount = (): Comer => ({ nick: player.name ?? messages().net.defaultNick, ofAccount: true });
+  const ownAccount = (): Comer => ({
+    nick: player.name ?? messages().net.defaultNick,
+    account: player.id,
+  });
   /** Whether the relay of this connection knows the player by the account. */
   const ofAccount = (): boolean =>
     comesByAccount || (connection !== null && entry.needsAccount(connection.url));
   function connectTo(url: string, comer: Comer): void {
-    comesByAccount = comer.ofAccount;
+    comesByAccount = comer.account !== null;
     ticketless = comer.ticket === undefined ? undefined : null;
     try {
       listenTo(services.connect(url, comer));
@@ -988,7 +997,7 @@ export function networkScreen(
     entry.form.showServer(place.relay);
     if (place.inRoom) arrival = messages().networkRanked.reloaded;
     notice(copy.connecting);
-    connectTo(place.relay, place.byAccount ? ownAccount() : { nick: typedNick, ofAccount: false });
+    connectTo(place.relay, place.byAccount ? ownAccount() : { nick: typedNick, account: null });
     sync();
   } else {
     sync();
