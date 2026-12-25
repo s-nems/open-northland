@@ -184,8 +184,8 @@ image's package list. For the map service, see [API image](API.md#api-image).
 
 ### Ranked games
 
-An official relay hosts ranked games for the accounts of one [API server](API.md#ranked-play) and shares its
-hall chat with that server's other relays. It [lets nobody in without such an account](NETWORK.md#official-relays-and-accounts)
+An official relay hosts ranked games for the accounts of one [API server](API.md#ranked-play) and shares one
+[lobby](NETWORK.md#the-hall) with that server's other relays: the rooms, the players and the chat of all of them. It [lets nobody in without such an account](NETWORK.md#official-relays-and-accounts)
 while the server has them. It needs all three `RELAY_RANKED_*` settings; with none of them
 the relay hosts ordinary games only, for whoever brings a nick, and with one or two it does not start.
 
@@ -197,10 +197,12 @@ the relay hosts ordinary games only, for whoever brings a nick, and with one or 
    server reached` in the relay's log says that the two agree; `accounts server silent` gives the reason they
    do not: `relayRefused` for another name or key, `clockOff` for a wrong clock.
 
-The relay calls the API server every two seconds while somebody is in the hall and every 15 seconds otherwise.
+The relay calls the API server every second while somebody is in the hall and every 15 seconds otherwise, and at once
+when something happens. With ten players on each of two relays that is some 200 KB a minute for each, with sixty
+on each and a change every three seconds 2 to 3 MB; 500 players and 100 rooms on one relay make a body of 70 KB.
 A proxy before that server has to take bodies up to 64 MiB under `/v1/relay/`. When the server does not
-answer for 45 seconds the relay takes no new ranked match (`ranked games closed`) and opens them again by
-itself; matches under way go on.
+answer for 45 seconds the relay takes no new ranked match (`ranked games closed`), and its lobby shows its own rooms and
+players alone; both come back by themselves. Matches under way go on.
 
 `RELAY_RANKED_DIR` holds:
 
