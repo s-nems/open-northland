@@ -19,7 +19,7 @@ import {
   WARRIOR_SPEC_BY_WEAPON_GOOD_SLUG,
 } from '@open-northland/content/settler-gfx/index';
 import { armedClassOf } from '@open-northland/data';
-import { indexAtlasFrames, type SpriteAtlas } from '@open-northland/render';
+import { indexAtlasFrames, resolveSettlerBobId, type SpriteAtlas } from '@open-northland/render';
 import { sandboxContent } from '@open-northland/world/game/sandbox/index';
 import { describe, expect, it } from 'vitest';
 
@@ -127,6 +127,47 @@ describe('characterBinding', () => {
     const byAtomic = characterBinding(spec, seqs, [])?.byAtomic;
     expect(byAtomic?.[EAT_CANDY_ATOMIC]).toEqual({ start: 1530, dirs: 1, stride: 17 });
   });
+
+  it.each([
+    ['woman', 'human_woman_generic', 16],
+    ['boy', 'human_child_boy_generic', 27],
+    ['girl', 'human_child_girl_generic', 27],
+  ] as const)(
+    'plays the %s meal, which has no frame list, once through whatever the facing',
+    (id, body, length) => {
+      const MEAL_TICKS = 50;
+      const START = 90;
+      const spec = CHARACTER_SPECS[id];
+      const seqs = new Map([
+        [spec.waitSeq, { name: spec.waitSeq, start: 0, length: 57 }],
+        [`${body}_eat`, { name: `${body}_eat`, start: START, length }],
+      ]);
+      const binding = characterBinding(spec, seqs, []);
+      if (binding === null) throw new Error('the look binds no wait');
+      for (const facing of [0, 3]) {
+        const drawn = Array.from({ length: MEAL_TICKS }, (_, elapsed) =>
+          resolveSettlerBobId(
+            binding,
+            {
+              kind: 'settler',
+              ref: 1,
+              x: 0,
+              y: 0,
+              depth: 0,
+              state: 'acting',
+              facing,
+              atomicId: EAT_ATOMIC,
+              elapsed,
+              atomicDuration: MEAL_TICKS,
+            },
+            elapsed,
+          ),
+        );
+        const poses = drawn.filter((bob, tick) => bob !== drawn[tick - 1]);
+        expect(poses).toEqual(Array.from({ length }, (_, frame) => START + frame));
+      }
+    },
+  );
 
   it('binds a cart-driving figure per vehicle type: standing on its action frames, driving the ×8 cycle', () => {
     const OX_CART = 2;

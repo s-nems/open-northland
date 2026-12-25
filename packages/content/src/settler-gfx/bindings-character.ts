@@ -222,8 +222,16 @@ export function characterBinding(
       byAtomic[atomicId] = frameListAnim(row, lists, program, action);
       continue;
     }
-    // Strip fallback for a sequence the source authors no frame list for, such as the woman and child
-    // meals.
+    // Approximation: the source authors no frame list for the woman and child meals, so each plays its
+    // whole strip once, paced as a `gfxanimmode 0` list naming every frame would be.
+    if (action?.oneMotion === true) {
+      byAtomic[atomicId] = {
+        start: row.start,
+        frameLists: [Array.from({ length: row.length }, (_, frame) => frame)],
+      };
+      continue;
+    }
+    // Strip fallback for any other sequence the source authors no frame list for.
     const anim: DirectionalAnim =
       row.length % DIRS === 0
         ? { start: row.start, dirs: DIRS, stride: row.length / DIRS }
