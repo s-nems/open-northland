@@ -8,7 +8,7 @@ import {
   type OnlinePlayer,
   type PlayerFlag,
   PROTOCOL_VERSION,
-  type RankedMapChoice,
+  type RankedRules,
   type RecentPlayer,
   type RemoteRoom,
   type RoomSeatSetup,
@@ -25,13 +25,6 @@ type SeatChange = Omit<Extract<ClientMessage, { kind: 'setSeat' }>, 'kind' | 'pl
 
 type RankedCreation = Omit<Extract<ClientMessage, { kind: 'createRankedRoom' }>, 'kind'>;
 type RankedSetup = Omit<Extract<ClientMessage, { kind: 'rankedSetup' }>, 'kind'>;
-
-/** What a ranked room asks of whoever joins it, beside the password. */
-export interface RankedEntry {
-  /** Proves the player's account, once. */
-  readonly ticket: string;
-  readonly nations: readonly number[];
-}
 
 export class RelayLobby {
   readonly token: string;
@@ -139,10 +132,15 @@ export class RelayLobby {
     this.send({ kind: 'changeMap', settings, seats });
   }
 
-  /** `ranked` is for a ranked room, which refuses a join without it. */
-  joinRoom(roomId: string, password?: string, ranked?: RankedEntry): void {
-    if (ranked !== undefined) this.nickOutside = this.nick;
-    this.send({ kind: 'joinRoom', roomId, ...(password === undefined ? {} : { password }), ...ranked });
+  /** `ticket` proves the player's account, once, to a ranked room, which refuses a join without it. */
+  joinRoom(roomId: string, password?: string, ticket?: string): void {
+    if (ticket !== undefined) this.nickOutside = this.nick;
+    this.send({
+      kind: 'joinRoom',
+      roomId,
+      ...(password === undefined ? {} : { password }),
+      ...(ticket === undefined ? {} : { ticket }),
+    });
   }
 
   createRankedRoom(room: RankedCreation): void {
@@ -202,8 +200,8 @@ export class RelayLobby {
   }
 
   /** The creator's, while the ranked room is open. */
-  setRankedMap(choice: RankedMapChoice): void {
-    this.send({ kind: 'setRankedMap', choice });
+  setRankedRules({ choice, speed }: RankedRules): void {
+    this.send({ kind: 'setRankedRules', choice, speed });
   }
 
   /** The maps this player strikes, none included; final once sent. */

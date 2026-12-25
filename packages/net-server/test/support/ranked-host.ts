@@ -26,7 +26,7 @@ export const RANKED_SETTINGS: RankedSettings = {
   nations: [VIKING, FRANK, BYZANTINE, SARACEN, EGYPT],
   vetoes: 1,
   vetoMs: 30_000,
-  speed: 3,
+  speeds: [3, 2],
 };
 
 export function standing(name: string, change: Partial<RankedStanding> = {}): RankedStanding {

@@ -33,7 +33,6 @@ import { createMember, type Member, type Refusal } from './member.js';
 import { sameNick, uniqueNick } from './nick.js';
 import { RankedDesk, type RankedOpening } from './ranked/desk.js';
 import type { RankedHost, RankedSettlement } from './ranked/host.js';
-import type { RankedEntry } from './ranked/lobby.js';
 import { type DecidedMatch, RankedResults } from './ranked/results.js';
 import { faultFields, type RelayLog, wholeSeconds } from './relay-log.js';
 import { dispatchRoomMessage } from './room/dispatch.js';
@@ -792,7 +791,7 @@ export class Relay {
         if (this.rooms.size >= this.maxRooms) return { code: 'relayFull', rooms: this.maxRooms };
         const ranked = this.rankedDesk.create(message);
         if ('code' in ranked) return ranked;
-        this.leaveDecidedRoom(ranked.entry.standing.account);
+        this.leaveDecidedRoom(ranked.standing.account);
         this.openRankedRoom(client, ranked, new RoomGate(message.password));
         return null;
       }
@@ -809,12 +808,12 @@ export class Relay {
           this.now(),
         );
         if (entry !== null) return entry;
-        const ranked = room.ranked === null ? null : this.rankedDesk.join(room.ranked, message);
-        if (ranked !== null) {
-          if ('code' in ranked) return ranked;
-          this.leaveDecidedRoom(ranked.standing.account);
+        const standing = room.ranked === null ? null : this.rankedDesk.join(room.ranked, message);
+        if (standing !== null) {
+          if ('code' in standing) return standing;
+          this.leaveDecidedRoom(standing.account);
         }
-        return this.join(client, room, ranked);
+        return this.join(client, room, standing);
       }
       case 'leaveRoom': {
         const { room, member } = client;
@@ -961,7 +960,7 @@ export class Relay {
   }
 
   private openRankedRoom(client: Client, opening: RankedOpening, gate: RoomGate): void {
-    const member = this.newMember(client, this.freeNick(client, opening.entry.standing.name));
+    const member = this.newMember(client, this.freeNick(client, opening.standing.name));
     const room = new Room(
       this.newRoomId(),
       member,
@@ -976,11 +975,11 @@ export class Relay {
     this.enter(client, room, member);
   }
 
-  /** `ranked` is what the client came with into a ranked room, null in any other. */
-  private join(client: Client, room: Room, ranked: RankedEntry | null): Refusal {
+  /** `account` is whom the client plays a ranked room as, null in any other. */
+  private join(client: Client, room: Room, account: RankedStanding | null): Refusal {
     // Whoever plays ranked goes by the account's name.
-    const member = this.newMember(client, this.freeNick(client, ranked?.standing.name ?? client.nick));
-    const refusal = room.join(member, ranked);
+    const member = this.newMember(client, this.freeNick(client, account?.name ?? client.nick));
+    const refusal = room.join(member, account);
     if (refusal === null) this.enter(client, room, member);
     return refusal;
   }

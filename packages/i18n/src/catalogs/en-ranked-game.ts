@@ -2,7 +2,7 @@
  *  and the result. */
 export const enRankedGame = {
   start: {
-    drawnMap: 'Random map',
+    vetoMap: 'Map after the vetoes',
     versus: 'against',
     points: 'Points: {points}',
     defeat: 'Defeat your opponent.',
@@ -19,7 +19,7 @@ export const enRankedGame = {
     left: 'Your pauses left: {left} of {all}',
     none: 'You have used all your pauses',
     ordersWait: 'No orders until the game runs',
-    fixedSpeed: 'Ranked games always run at this speed',
+    fixedSpeed: 'The speed of a ranked match does not change',
   },
   away: {
     title: '{nick} lost the connection',

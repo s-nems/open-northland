@@ -3,7 +3,6 @@ import { describe, expect, it } from 'vitest';
 import { DECIDED_ROOM_MS } from '../../../src/relay/ranked/lobby.js';
 import { HALL_REFRESH_MS } from '../../../src/relay/relay.js';
 import { TOKEN_A, TOKEN_C } from '../../support/message-stage.js';
-import { VIKING } from '../../support/ranked-host.js';
 import { runningMatch } from '../../support/ranked-match.js';
 import { rankedRoom, rankedView, refusal, report } from '../../support/ranked-room.js';
 
@@ -23,12 +22,12 @@ describe('the room of a decided match', () => {
     expect(a.last('chat')).toMatchObject({ from: 'Bjorn', text: 'gg' });
     b.send({ kind: 'setReady', ready: true });
     expect(refusal(b)).toEqual({ code: 'gameStarted' });
-    a.send({ kind: 'setRankedMap', choice: { kind: 'random' } });
+    a.send({ kind: 'setRankedRules', choice: { kind: 'veto' }, speed: 3 });
     expect(refusal(a)).toEqual({ code: 'gameStarted' });
     for (const peer of [a, b]) report(peer);
     expect(rankedView(a).phase).toBe('decided');
     const c = introduce(TOKEN_C, 'Celina');
-    c.send({ kind: 'joinRoom', roomId, nations: [VIKING], ticket: host.ticket('Celina') });
+    c.send({ kind: 'joinRoom', roomId, ticket: host.ticket('Celina') });
     expect(refusal(c)).toEqual({ code: 'gameStarted' });
   });
 
@@ -68,13 +67,7 @@ describe('the room of a decided match', () => {
   it('is left by an account that plays on from another client', () => {
     const { a, b, host, introduce, relay } = decidedMatch();
     const elsewhere = introduce(TOKEN_C, 'Mewa');
-    elsewhere.send({
-      kind: 'createRankedRoom',
-      name: 'Nowy',
-      choice: { kind: 'random' },
-      nations: [VIKING],
-      ticket: host.ticket('Ania'),
-    });
+    elsewhere.send({ kind: 'createRankedRoom', name: 'Nowy', ticket: host.ticket('Ania') });
     expect(elsewhere.of('rejected')).toEqual([]);
     expect(rankedView(elsewhere).players).toMatchObject([{ account: 'account-ania' }]);
     expect(a.of('left')).toHaveLength(1);

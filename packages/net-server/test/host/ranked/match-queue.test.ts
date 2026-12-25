@@ -44,6 +44,7 @@ const WON: RankedOutcome = {
 const match = (matchId: string): RankedMatch =>
   ({
     matchId,
+    session: { speed: 2 },
     mapId: 'zatoka',
     players: [
       { account: 'ania', name: 'Ania', nick: 'Ania', seat: 0, nation: VIKING },
@@ -143,6 +144,7 @@ describe('the queue of ranked matches', () => {
     expect(server.order).toEqual(['start', 'recording', 'result']);
     expect(parseMatchStart(start?.body)).toEqual<OfficialMatchStart>({
       map: 'zatoka',
+      speed: 2,
       players: [
         { account: 'ania', seat: 0, nation: VIKING },
         { account: 'bjorn', seat: 1, nation: SARACEN },

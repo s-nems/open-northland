@@ -1,7 +1,8 @@
+import { UNDRAWN_MAP_ID } from '@open-northland/net-protocol';
 import { describe, expect, it } from 'vitest';
 import { HALL_REFRESH_MS, JOIN_PASSWORD_BURST } from '../../../src/relay/relay.js';
 import { SEATS, SETTINGS, STAGE_EPOCH_MS, stage, TOKEN_B, TOKEN_C } from '../../support/message-stage.js';
-import { EGYPT, FakeRankedHost, RANKED_SETTINGS, standing, VIKING } from '../../support/ranked-host.js';
+import { FakeRankedHost, RANKED_SETTINGS, standing } from '../../support/ranked-host.js';
 import {
   openedRoom,
   pairedRoom,
@@ -14,16 +15,8 @@ import {
 /** Who comes into a ranked room, and what the relay asks of them. */
 
 const PASSWORD = 'tajne hasło';
-const NO_NATION = 9;
 
-const creation = (ticket: string, change: object = {}) => ({
-  kind: 'createRankedRoom',
-  name: 'Wieczorem',
-  choice: { kind: 'random' },
-  nations: [VIKING],
-  ticket,
-  ...change,
-});
+const creation = (ticket: string) => ({ kind: 'createRankedRoom', name: 'Wieczorem', ticket });
 
 describe('opening a ranked room', () => {
   it('needs a relay that plays ranked games, which its welcome says', () => {
@@ -66,16 +59,18 @@ describe('opening a ranked room', () => {
     expect(rankedView(a).players[0]?.ready).toBe(true);
   });
 
-  it('takes maps and nations of the pool alone', () => {
+  it('starts on the map by veto, the first speed and every nation of the pool, for either player', () => {
     const { introduce, host } = rankedStage();
     const a = introduce(TOKEN_B, 'Ania');
-    const ticket = host.ticket('Ania');
-    a.send(creation(ticket, { choice: { kind: 'map', mapId: 'forteca' } }));
-    expect(refusal(a)).toEqual({ code: 'mapNotInPool', mapId: 'forteca' });
-    a.send(creation(ticket, { nations: [VIKING, NO_NATION] }));
-    expect(refusal(a)).toEqual({ code: 'nationUnavailable', nation: NO_NATION });
-    a.send(creation(ticket));
-    expect(a.of('room')).toHaveLength(1);
+    a.send(creation(host.ticket('Ania')));
+    const { nations } = RANKED_SETTINGS;
+    expect(rankedRoom(a)).toMatchObject({
+      settings: { world: { mapId: UNDRAWN_MAP_ID }, speed: 3 },
+      ranked: { choice: { kind: 'veto' }, mapId: null, speeds: [3, 2], players: [{ nations }] },
+    });
+    const b = introduce(TOKEN_C, 'Bjorn');
+    b.send({ kind: 'joinRoom', roomId: rankedRoom(a).id, ticket: host.ticket('Bjorn') });
+    expect(rankedView(b).players[1]?.nations).toEqual(nations);
   });
 
   it('calls its creator by the account’s name and shows its standing', () => {
@@ -102,27 +97,27 @@ describe('joining a ranked room', () => {
     expect(a.last('presence')?.online).toEqual([{ nick: 'Mewa', room: null }]);
   });
 
-  it('needs a ticket and nations', () => {
+  it('needs a ticket', () => {
     const { introduce, host, roomId } = openedRoom();
     const b = introduce(TOKEN_B, 'Bjorn');
     b.send({ kind: 'joinRoom', roomId });
     expect(refusal(b)).toEqual({ code: 'ticketRequired' });
-    b.send({ kind: 'joinRoom', roomId, ticket: host.ticket('Bjorn') });
-    expect(refusal(b)).toEqual({ code: 'nationsRequired' });
     expect(b.of('room')).toEqual([]);
+    b.send({ kind: 'joinRoom', roomId, ticket: host.ticket('Bjorn') });
+    expect(rankedView(b).players).toHaveLength(2);
   });
 
   it('refuses a third account', () => {
     const { introduce, host, roomId } = pairedRoom();
     const c = introduce(TOKEN_C, 'Cezary');
-    c.send({ kind: 'joinRoom', roomId, ticket: host.ticket('Cezary'), nations: [VIKING] });
+    c.send({ kind: 'joinRoom', roomId, ticket: host.ticket('Cezary') });
     expect(refusal(c)).toEqual({ code: 'rankedFull' });
   });
 
   it('refuses the account already inside, in this room or another', () => {
     const { a, introduce, host, roomId } = openedRoom();
     const twin = introduce(TOKEN_B, 'Bjorn');
-    twin.send({ kind: 'joinRoom', roomId, ticket: host.ticket('Ania'), nations: [VIKING] });
+    twin.send({ kind: 'joinRoom', roomId, ticket: host.ticket('Ania') });
     expect(refusal(twin)).toEqual({ code: 'accountInRoom' });
     twin.send(creation(host.ticket('Ania')));
     expect(twin.of('rejected').map(({ reason }) => reason.code)).toEqual(['accountInRoom', 'accountInRoom']);
@@ -134,7 +129,7 @@ describe('joining a ranked room', () => {
   it('refuses a ticket used before', () => {
     const { a, introduce, host, roomId } = openedRoom();
     const ticket = host.ticket('Bjorn');
-    const join = { kind: 'joinRoom', roomId, ticket, nations: [VIKING] };
+    const join = { kind: 'joinRoom', roomId, ticket };
     const b = introduce(TOKEN_B, 'Bjorn');
     b.send(join);
     b.send({ kind: 'leaveRoom' });
@@ -146,7 +141,7 @@ describe('joining a ranked room', () => {
   it('asks the password first, within its allowance, and spends no ticket on a wrong one', () => {
     const { introduce, host, roomId } = openedRoom({ password: PASSWORD });
     const ticket = host.ticket('Bjorn');
-    const join = (password: string) => ({ kind: 'joinRoom', roomId, ticket, nations: [EGYPT], password });
+    const join = (password: string) => ({ kind: 'joinRoom', roomId, ticket, password });
     const b = introduce(TOKEN_B, 'Bjorn', '10.0.0.7');
     b.send(join('zgaduję'));
     expect(refusal(b)).toEqual({ code: 'wrongPassword' });
@@ -165,7 +160,7 @@ describe('joining a ranked room', () => {
     const roomId = a.last('room')?.room.id ?? '';
     const c = introduce(TOKEN_C, 'Cezary');
     const ticket = host.ticket('Cezary');
-    c.send({ kind: 'joinRoom', roomId, ticket, nations: [VIKING] });
+    c.send({ kind: 'joinRoom', roomId, ticket });
     expect(c.last('room')?.room.members.map((member) => member.nick)).toEqual(['Ania', 'Cezary']);
     c.send({ kind: 'veto', maps: [] });
     expect(refusal(c)).toEqual({ code: 'notRanked' });
@@ -189,24 +184,24 @@ describe('ranked games in the hall', () => {
     expect(watching.of('rooms').map(({ ranked }) => ranked)).toEqual([undefined, true, undefined]);
   });
 
-  it('list a room with its creator’s rating, how its map is chosen and two seats', () => {
+  it('list a room with its creator’s rating, how its map is chosen, its speed and two seats', () => {
     const { introduce, host, advance } = rankedStage();
     const watching = introduce(TOKEN_C, 'Cezary');
     const a = introduce(TOKEN_B, 'Ania');
-    a.send(
-      creation(host.ticket(standing('Ania', { rating: 1612 })), { choice: { kind: 'map', mapId: 'brody' } }),
-    );
+    a.send(creation(host.ticket(standing('Ania', { rating: 1612 }))));
+    a.send({ kind: 'setRankedRules', choice: { kind: 'map', mapId: 'brody' }, speed: 2 });
     advance(HALL_REFRESH_MS);
     const listed = () => watching.last('rooms')?.rooms[0];
     const ranked = {
       choice: { kind: 'map', mapId: 'brody' },
       mapId: 'brody',
+      speed: 2,
       rating: 1612,
       account: 'account-ania',
     };
     expect(listed()).toMatchObject({ name: 'Wieczorem', seats: 2, members: ['Ania'], ranked });
-    a.send({ kind: 'setRankedMap', choice: { kind: 'random' } });
+    a.send({ kind: 'setRankedRules', choice: { kind: 'veto' }, speed: 3 });
     advance(HALL_REFRESH_MS);
-    expect(listed()?.ranked).toEqual({ ...ranked, choice: { kind: 'random' }, mapId: null });
+    expect(listed()?.ranked).toEqual({ ...ranked, choice: { kind: 'veto' }, mapId: null, speed: 3 });
   });
 });

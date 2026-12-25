@@ -68,6 +68,7 @@ export const MATCH: RankedMatch = {
   season: SEASON.id,
   state: 'settled',
   map: 'forest',
+  speed: 2,
   relay: 'eu',
   startedAt: '2030-02-03T10:00:00.000Z',
   endedAt: '2030-02-03T11:12:00.000Z',

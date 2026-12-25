@@ -1,6 +1,6 @@
 export const ruRankedGame = {
   start: {
-    drawnMap: 'Случайная карта',
+    vetoMap: 'Карта после вычёркиваний',
     versus: 'против',
     points: 'Очки: {points}',
     defeat: 'Победите соперника.',
@@ -17,7 +17,7 @@ export const ruRankedGame = {
     left: 'Ваши паузы: осталось {left} из {all}',
     none: 'У вас больше нет пауз',
     ordersWait: 'Приказы можно отдавать, только когда игра идёт',
-    fixedSpeed: 'Рейтинговые игры всегда идут на этой скорости',
+    fixedSpeed: 'Скорость рейтингового матча не меняется',
   },
   away: {
     title: '{nick}: связь потеряна',

@@ -203,6 +203,7 @@ function matchView(match: Match): RankedMatch {
     season: match.season,
     state: match.state,
     map: match.map,
+    speed: match.speed,
     relay: match.relay,
     startedAt: iso(match.startedAt),
     endedAt: match.endedAt === null ? null : iso(match.endedAt),

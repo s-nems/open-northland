@@ -13,7 +13,7 @@ import {
   TOKEN_B,
   TOKEN_C,
 } from '../../support/message-stage.js';
-import { FakeRankedHost, VIKING } from '../../support/ranked-host.js';
+import { FakeRankedHost } from '../../support/ranked-host.js';
 
 /** A client outside a room hears the rooms, who is online and the server chat; one inside does not. */
 describe('relay hall', () => {
@@ -178,7 +178,6 @@ describe('relay hall', () => {
 
   describe('of players who proved their accounts', () => {
     const ACCOUNT = 'account-ania';
-    const RANKED = { name: 'x', choice: { kind: 'random' }, nations: [VIKING] } as const;
 
     /** Ania, who asked for a game in the hall, opened a ranked room and came back, and Celina watching. */
     const visited = () => {
@@ -190,7 +189,7 @@ describe('relay hall', () => {
       s.advance(1);
       a.send({ kind: 'hallChat', text: 'ktoś gra?' });
       const enter = (): void => {
-        a.send({ kind: 'createRankedRoom', ...RANKED, ticket: host.ticket('Ania') });
+        a.send({ kind: 'createRankedRoom', name: 'x', ticket: host.ticket('Ania') });
       };
       enter();
       a.send({ kind: 'leaveRoom' });
@@ -226,7 +225,7 @@ describe('relay hall', () => {
         of: 'proveAccount',
         reason: { code: 'ticketUsed' },
       });
-      a.send({ kind: 'createRankedRoom', ...RANKED, ticket: host.ticket('Ania') });
+      a.send({ kind: 'createRankedRoom', name: 'x', ticket: host.ticket('Ania') });
       a.send({ kind: 'proveAccount', ticket: host.ticket('Ania') });
       expect(a.last('rejected')?.reason).toEqual({ code: 'alreadyInRoom' });
 
@@ -294,7 +293,7 @@ describe('relay hall', () => {
         world: { kind: 'map', mapId: 'zatoka' },
         locked: false,
         playedMs,
-        ranked: { choice: { kind: 'random' }, mapId: null, rating: 1500, account: 'account-mei' },
+        ranked: { choice: { kind: 'veto' }, mapId: null, speed: 3, rating: 1500, account: 'account-mei' },
       },
     });
     s.relay.showRemoteRooms([remote(null)]);

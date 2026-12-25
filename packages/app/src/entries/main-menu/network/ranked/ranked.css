@@ -1,5 +1,5 @@
-/* Ranked play on the multiplayer screen: its marks in the hall, the player's own card, the choices of a new
-   room, and the ranked room, in the panels of network.css and room.css. */
+/* Ranked play on the multiplayer screen: its marks in the hall, the player's own card and the ranked room, in
+   the panels of network.css and room.css. */
 .network-badge {
   flex: none;
   align-self: center;
@@ -95,36 +95,18 @@
   text-underline-offset: 0.2em;
 }
 
-/* A new ranked room. */
+/* The kind of a new room. */
 .network-menu__create > .main-menu__seg > .main-menu__seg-btn {
   flex: 1;
   padding: calc(var(--u) * 10) calc(var(--u) * 12);
   font-size: calc(var(--u) * 16);
   text-align: center;
 }
-.network-menu__ranked-setup,
-.network-menu__create-fields {
-  display: flex;
-  flex-direction: column;
-  gap: calc(var(--u) * 12);
-}
-/* A ranked room asks for more, so the two short fields share a line and leave it room. */
-.network-menu__create.is-ranked {
-  gap: calc(var(--u) * 12);
-}
-.is-ranked > .network-menu__create-fields {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-}
 
 .network-nations {
   display: flex;
   flex-direction: column;
   gap: calc(var(--u) * 6);
-}
-.network-nations__caption {
-  color: var(--muted);
-  font-size: calc(var(--u) * 15);
 }
 .network-nations__list {
   display: flex;
@@ -230,6 +212,15 @@
   flex: 1;
   flex-direction: column;
   gap: calc(var(--u) * 6);
+}
+.network-ranked__speed {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: calc(var(--u) * 12);
+}
+.network-ranked__speed .main-menu__seg-btn:disabled {
+  cursor: default;
 }
 .network-ranked__rules {
   margin-top: auto;

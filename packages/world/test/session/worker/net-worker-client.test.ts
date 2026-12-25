@@ -9,11 +9,12 @@ const SETTINGS = { name: 'Wieczorem' } as RoomSettings;
 it('hands each ranked request to the worker’s client by the name it has there', () => {
   const posted: ToNetWorker<never>[] = [];
   const mirror = new RelayClientMirror('Ania', (message) => posted.push(message));
-  const creation = { name: 'Wieczorem', choice: { kind: 'random' }, nations: [1], ticket: 't' } as const;
+  const creation = { name: 'Wieczorem', ticket: 't' };
+  const rules = { choice: { kind: 'veto' }, speed: 2 } as const;
   const setup = { mapRevision: 2, settings: SETTINGS, seats: [] };
   mirror.createRankedRoom(creation);
   mirror.setNations([1, 4]);
-  mirror.setRankedMap({ kind: 'random' });
+  mirror.setRankedRules(rules);
   mirror.veto(['wyspa']);
   mirror.sendRankedSetup(setup);
   mirror.resign();
@@ -23,7 +24,7 @@ it('hands each ranked request to the worker’s client by the name it has there'
   expect(asked.map(({ name, args }) => [name, ...args])).toEqual([
     ['createRankedRoom', creation],
     ['setNations', [1, 4]],
-    ['setRankedMap', { kind: 'random' }],
+    ['setRankedRules', rules],
     ['veto', ['wyspa']],
     ['sendRankedSetup', setup],
     ['resign'],

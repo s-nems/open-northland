@@ -22,6 +22,7 @@ const ended = (winner: string | null, ending: RankedEnding | null): Match => ({
   state: 'review',
   relay: 'eu',
   map: 'first',
+  speed: 3,
   startedAt: 1,
   endedAt: 2,
   winner,

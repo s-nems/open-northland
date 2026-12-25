@@ -84,8 +84,8 @@ export function createRankedStart(
   };
   const content = (seconds: number | null, hold: BannerContent | null = null): StartCardContent => ({
     kicker:
-      client.ranked.room?.choice.kind === 'random'
-        ? messages().rankedGame.start.drawnMap
+      client.ranked.room?.choice.kind === 'veto'
+        ? messages().rankedGame.start.vetoMap
         : messages().ranking.columns.map,
     map: mapName,
     players: players(),

@@ -1,7 +1,7 @@
 import type { LobbyCompatibility, RoomSeatSetup, RoomSettings, RoomView } from '@open-northland/net-protocol';
 import { TEST_COMPATIBILITY } from './compatibility.js';
 import { type Peer, stage, TOKEN_A, TOKEN_B } from './message-stage.js';
-import { FakeRankedHost, SARACEN, VIKING } from './ranked-host.js';
+import { FakeRankedHost, RANKED_SETTINGS, SARACEN, VIKING } from './ranked-host.js';
 
 /** Ranked rooms driven message by message, each client's report and setup sent by hand. */
 
@@ -61,12 +61,15 @@ export function sendSetup(
 }
 
 export interface RankedPlan {
-  /** The map the creator picks; a random room without one. */
+  /** The map the creator picks; left to the vetoes without one. */
   readonly mapId?: string;
+  /** The speed the creator picks in place of the first. */
+  readonly speed?: number;
   readonly password?: string;
   readonly nations?: readonly [creator: readonly number[], guest: readonly number[]];
 }
 
+const [DEFAULT_SPEED] = RANKED_SETTINGS.speeds;
 const DEFAULT_NATIONS: NonNullable<RankedPlan['nations']> = [[VIKING], [SARACEN]];
 
 /** Ania's ranked room, nobody else in it yet, her client's report in. */
@@ -75,10 +78,14 @@ export function openedRoom(plan: RankedPlan = {}, s = rankedStage()) {
   a.send({
     kind: 'createRankedRoom',
     name: 'Wieczorem',
-    choice: plan.mapId === undefined ? { kind: 'random' } : { kind: 'map', mapId: plan.mapId },
-    nations: (plan.nations ?? DEFAULT_NATIONS)[0],
     ticket: s.host.ticket('Ania'),
     ...(plan.password === undefined ? {} : { password: plan.password }),
+  });
+  a.send({ kind: 'setNations', nations: (plan.nations ?? DEFAULT_NATIONS)[0] });
+  a.send({
+    kind: 'setRankedRules',
+    choice: plan.mapId === undefined ? { kind: 'veto' } : { kind: 'map', mapId: plan.mapId },
+    speed: plan.speed ?? DEFAULT_SPEED,
   });
   report(a);
   return { ...s, a, roomId: rankedRoom(a).id };
@@ -91,10 +98,10 @@ export function pairedRoom(plan: RankedPlan = {}, s = rankedStage()) {
   b.send({
     kind: 'joinRoom',
     roomId: opened.roomId,
-    nations: (plan.nations ?? DEFAULT_NATIONS)[1],
     ticket: s.host.ticket('Bjorn'),
     ...(plan.password === undefined ? {} : { password: plan.password }),
   });
+  b.send({ kind: 'setNations', nations: (plan.nations ?? DEFAULT_NATIONS)[1] });
   report(b);
   return { ...opened, b };
 }
@@ -103,7 +110,7 @@ export function readyBoth(...peers: readonly Peer[]): void {
   for (const peer of peers) peer.send({ kind: 'setReady', ready: true });
 }
 
-/** Both players ready: a random room is in its vetoes, a picked map in its setup. */
+/** Both players ready: a room without a map is in its vetoes, a picked map in its setup. */
 export function readiedRoom(plan: RankedPlan = {}, s = rankedStage()) {
   const paired = pairedRoom(plan, s);
   readyBoth(paired.a, paired.b);

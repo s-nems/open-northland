@@ -38,7 +38,12 @@ describe('the matches a relay plays', () => {
     server.pass(HOUR_MS);
     expect((await eu.result('m', { winner: bea, reason: 'map' })).body).toEqual(first.body);
     expect((await eu.start('m', bea, ann)).status).toBe(204);
-    expect(server.ranked.matches.byId('m')).toMatchObject({ winner: ann, ending: 'resigned', tick: 9000 });
+    expect(server.ranked.matches.byId('m')).toMatchObject({
+      speed: 2,
+      winner: ann,
+      ending: 'resigned',
+      tick: 9000,
+    });
   });
 
   it.each<[string, Partial<OfficialOutcome>, string, string]>([

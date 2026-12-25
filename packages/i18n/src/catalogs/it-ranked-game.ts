@@ -1,6 +1,6 @@
 export const itRankedGame = {
   start: {
-    drawnMap: 'Mappa casuale',
+    vetoMap: 'Mappa dopo gli scarti',
     versus: 'contro',
     points: 'Punti: {points}',
     defeat: "Sconfiggi l'avversario.",
@@ -17,7 +17,7 @@ export const itRankedGame = {
     left: 'Le tue pause: ne restano {left} di {all}',
     none: 'Hai usato tutte le tue pause',
     ordersWait: 'Niente ordini finché la partita non riparte',
-    fixedSpeed: 'Le partite classificate hanno sempre questa velocità',
+    fixedSpeed: 'La velocità di una partita classificata non cambia',
   },
   away: {
     title: '{nick} ha perso la connessione',

@@ -22,14 +22,13 @@ export function playerCard(own: boolean, openProfile: (account: string) => void)
   standing.append(points, record);
   const stakes = node('p', 'network-player__stakes');
   const repeated = node('p', 'network-room__muted');
-  const nations = node('p', 'network-room__muted');
   let account: string | null = null;
   const profile = button(copy.room.profile, () => {
     if (account !== null) openProfile(account);
   });
   profile.classList.add('network-player__profile');
   const facts = node('div', 'network-player__facts');
-  facts.append(standing, stakes, repeated, nations);
+  facts.append(standing, stakes, repeated);
   const about = node('div', 'network-player__about');
   about.append(facts, profile);
   root.append(head, about);
@@ -57,8 +56,6 @@ export function playerCard(own: boolean, openProfile: (account: string) => void)
       stakes.hidden = stake === null || phase === 'decided';
       repeated.textContent = formatMessage(copy.room.repeated, { percent: formatShare(share) });
       repeated.hidden = stakes.hidden || share === 1;
-      nations.textContent = player.nationsChosen ? copy.room.nationsChosen : copy.room.nationsOpen;
-      nations.hidden = own || phase === 'playing' || phase === 'decided';
       const at = readinessOf(player, phase);
       readiness.textContent = at === null ? '' : at.text;
       readiness.classList.toggle('is-ready', at?.done === true);

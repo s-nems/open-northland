@@ -112,7 +112,7 @@ describe('an official relay', () => {
     await server.down();
     await until(() => expect(link.host.reachable()).toBe(false));
     const c = s.introduce(TOKEN_C, 'Celina');
-    c.send({ kind: 'createRankedRoom', name: 'x', choice: { kind: 'random' }, nations: [1], ticket: 'a.b' });
+    c.send({ kind: 'createRankedRoom', name: 'x', ticket: 'a.b' });
     expect(refusal(c)).toEqual({ code: 'rankedUnreachable' });
     expect(rankedView(a).phase).toBe('playing');
     a.send({ kind: 'resign' });

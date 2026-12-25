@@ -37,7 +37,8 @@ export interface OfficialSettings {
   readonly nations: readonly number[];
   readonly vetoes: number;
   readonly vetoMs: number;
-  readonly speed: number;
+  /** The speeds a match may be played at; the first is where a new room starts. */
+  readonly speeds: readonly [number, ...number[]];
 }
 
 export interface OfficialRoom extends RoomSummary {
@@ -126,6 +127,7 @@ export interface OfficialMatchPlayer {
  *  and `sentAt` is written at every sending, so neither a wrong clock nor a long wait moves the match. */
 export interface OfficialMatchStart {
   readonly map: string;
+  readonly speed: number;
   readonly players: readonly [OfficialMatchPlayer, OfficialMatchPlayer];
   readonly at: number;
   readonly sentAt: number;

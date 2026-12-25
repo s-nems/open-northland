@@ -351,6 +351,7 @@ function aboutMatch({ database, ranked }: Desk, match: Match): string[] {
       ['season', `${match.season} ${season?.name ?? ''}`],
       ['state', match.state],
       ['map', match.map],
+      ['speed', String(match.speed)],
       ['relay', match.relay],
       ['started', timeText(match.startedAt)],
       ['ended', `${timeText(match.endedAt)}${match.tick === null ? '' : `, tick ${match.tick}`}`],

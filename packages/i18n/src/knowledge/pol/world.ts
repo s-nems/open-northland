@@ -820,26 +820,26 @@ export const WORLD: ArticleGroup = {
           steps: [
             'Wejdź do gry wieloosobowej i zaloguj się albo załóż konto.',
             'Utwórz pokój i wybierz rodzaj gry "Rankingowa" albo dołącz do takiego pokoju z listy. Te pokoje widać na wszystkich oficjalnych serwerach, a czat jest wspólny, więc możesz się na nim umówić na grę.',
-            'Zaznacz nację, jedną albo kilka.',
-            'Zgłoś gotowość. Mecz ruszy, gdy zrobią to obaj gracze.',
+            'W pokoju jego twórca wybiera mapę i prędkość, a każdy gracz zaznacza swoją nację, jedną albo kilka.',
+            'Zgłoś gotowość. Mecz ruszy, gdy zrobią to obaj gracze. Zmiana mapy albo prędkości cofa gotowość.',
           ],
         },
         { p: 'Żeby zagrać z konkretną osobą, ustaw hasło pokoju i podaj je tylko jej.' },
         { h: 'Mapa i nacja' },
         {
           list: [
-            '"Losowa mapa": gdy obaj jesteście gotowi, każdy po cichu skreśla mapy, na których nie chce grać, a z reszty gra losuje jedną. Nikt się nie dowie, co skreślił przeciwnik.',
+            '"Veto map": gdy obaj jesteście gotowi, każdy po cichu skreśla mapy, na których nie chce grać, a z reszty gra losuje jedną. Nikt się nie dowie, co skreślił przeciwnik.',
             'Wybrana mapa: twórca pokoju wskazuje ją z puli map rankingowych i nikt niczego nie skreśla.',
-            'Nacja: z kilku zaznaczonych gra losuje jedną. Przeciwnik zobaczy ją dopiero przy starcie, a wcześniej tylko to, że wybór jest zrobiony.',
+            'Nacja: z kilku zaznaczonych gra losuje jedną. Przeciwnik zobaczy ją dopiero przy starcie.',
             'To, kto gdzie zaczyna na mapie, zawsze jest losowane.',
           ],
         },
         { h: 'Co jest stałe' },
         {
           list: [
-            'Pulę map, dostępne nacje, liczbę skreśleń, prędkość i długość "Czasu pokoju" ustala serwer. Może je zmienić także w trakcie sezonu, a to, co obowiązuje teraz, pokazuje pokój.',
+            'Pulę map, dostępne nacje, liczbę skreśleń, dostępne prędkości i długość "Czasu pokoju" ustala serwer. Może je zmienić także w trakcie sezonu, a to, co obowiązuje teraz, pokazuje pokój.',
             'Gra jest standardowa, bez zmienionych ustawień: [[article:match-rules|Zasady rozgrywki]].',
-            'Nie ma obserwatorów ani zapisywania gry i nikt nie zmieni prędkości.',
+            'Nie ma obserwatorów ani zapisywania gry, a prędkość wybrana w pokoju obowiązuje do końca meczu.',
             'Pozostałe miejsca dla graczy na mapie są puste.',
           ],
         },
@@ -884,6 +884,7 @@ export const WORLD: ArticleGroup = {
         {
           list: [
             'Każdy zaczyna sezon z {{ranked.startPoints}} punktami, a miejsce w tabeli dostaje po pierwszym zakończonym meczu.',
+            'Mecze o każdej prędkości liczą się w tej samej tabeli.',
             'Wygrana z silniejszym daje więcej punktów niż ze słabszym, a porażka ze słabszym więcej kosztuje. Przed meczem pokój pokazuje, ile możesz zyskać i stracić.',
             'Pierwsze mecze przesuwają cię najmocniej, potem zmiany są mniejsze.',
             'Gdy w ciągu tygodnia często grasz z tą samą osobą, kolejne mecze liczą się coraz mniej, ale liczą się zawsze.',

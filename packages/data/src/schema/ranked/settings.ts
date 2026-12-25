@@ -7,6 +7,7 @@ const MAX_MAPS = 64;
 const MAX_NATIONS = 32;
 const MAX_VETO_SECONDS = 600;
 const MAX_SPEED = 8;
+const MAX_SPEEDS = 8;
 const KIB = 1024;
 export const RANKED_SETTINGS_MAX_BYTES = 64 * KIB;
 /** The lobby peaces a match can have, in minutes of match time: the session's own `PEACE_MINUTES`. */
@@ -17,6 +18,7 @@ export type RankedNotice = (typeof RANKED_NOTICES)[number];
 
 const peaceMinutes = z.literal(RANKED_PEACE_MINUTES);
 const seat = z.number().int().min(0);
+const speed = z.number().positive().max(MAX_SPEED);
 
 const poolMapShape = {
   map: z.string().regex(/^[a-z0-9_-]{1,128}$/i),
@@ -33,7 +35,8 @@ const settingsShape = {
   vetoes: z.number().int().min(0),
   vetoSeconds: z.number().int().min(1).max(MAX_VETO_SECONDS),
   peaceMinutes,
-  speed: z.number().positive().max(MAX_SPEED),
+  /** What a room's creator may choose from; the first is where a new room starts. */
+  speeds: z.tuple([speed], speed),
   /** The nations a player may choose from, by tribe number. */
   nations: z.array(z.number().int().positive()).min(1).max(MAX_NATIONS),
 };
@@ -64,6 +67,11 @@ const RankedSettingsFile = z
     message: 'a map is named twice',
   })
   .refine(({ nations }) => distinct(nations), { path: ['nations'], message: 'a nation is named twice' })
+  .refine(({ speeds }) => distinct(speeds), { path: ['speeds'], message: 'a speed is named twice' })
+  .refine(({ speeds }) => speeds.length <= MAX_SPEEDS, {
+    path: ['speeds'],
+    message: `more than ${MAX_SPEEDS} speeds`,
+  })
   .refine(({ pool }) => pool.every(({ pairs }) => pairs.every(([a, b]) => a !== b)), {
     path: ['pool'],
     message: 'a pair names one seat twice',

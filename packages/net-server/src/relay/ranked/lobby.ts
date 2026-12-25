@@ -12,6 +12,7 @@ import {
   type RankedPlayerView,
   type RankedRoomSummary,
   type RankedRoomView,
+  type RankedRules,
   type RankedStakes,
   type RankedStanding,
   type RelayReason,
@@ -27,19 +28,13 @@ import type { RankedHost, RankedMap, RankedMatchPlayer, RankedSettings } from '.
 import { RankedReferee } from './judge/ranked-referee.js';
 import type { DecidedMatch } from './results.js';
 import { drawMatch, drawn, matchSeats, type RankedSetup, sameSetup, setupFits } from './setup.js';
-import { chosenMap, mostVetoes, openTerms, poolMap, rankedRoomSettings, sameTerms } from './terms.js';
+import { mostVetoes, openTerms, poolMap, rankedRoomSettings, sameTerms } from './terms.js';
 
 /** How long both clients have to load the room's map and send its setup. The files are the game's own
  *  and local, so this covers a slow machine, not a download. */
 export const RANKED_SETUP_MS = 60_000;
 /** How long the room of a decided match stays for its players' chat. */
 export const DECIDED_ROOM_MS = 5 * 60_000;
-
-/** An account let into a ranked room, and the nations it came with. */
-export interface RankedEntry {
-  readonly standing: RankedStanding;
-  readonly nations: readonly number[];
-}
 
 /** What the ranked lobby asks of the room around it. */
 export interface RankedRoom {
@@ -51,6 +46,8 @@ export interface RankedRoom {
   readonly settings: () => RoomSettings;
   /** Put another map, or none, into the room: every report and readiness clears, and the members see it. */
   readonly play: (settings: RoomSettings) => void;
+  /** Play the room's map by other settings: the reports made for it stand. */
+  readonly retune: (settings: RoomSettings) => void;
   /** Start the game on the seats the relay settled, each player on the one it drew. */
   readonly start: (
     settings: RoomSettings,
@@ -63,12 +60,13 @@ export interface RankedRoom {
   readonly log: RelayLog;
 }
 
-interface Player extends RankedEntry {
+interface Player {
   readonly member: Member;
   /** As the ticket brought it, then as the accounts server last told. */
   standing: RankedStanding;
   /** False for one who left after the start: the match is still between these two. */
   inside: boolean;
+  /** What its nation is drawn from, never empty. */
   nations: readonly number[];
   /** The maps it struck; null until it sent them. Never shown to anyone, nor logged. */
   vetoes: readonly string[] | null;
@@ -83,9 +81,10 @@ export class RankedLobby {
   private readonly players = new Map<Member, Player>();
   /** The settings the room follows while it is open and keeps from then on. */
   private terms: RankedSettings;
-  private choice: RankedMapChoice;
+  private choice: RankedMapChoice = { kind: 'veto' };
   /** The room's map, once picked or drawn. */
-  private map: RankedMap | null;
+  private map: RankedMap | null = null;
+  private speed: number;
   /** When the veto or the setup runs out, or the room of a decided match closes. */
   private endsAt: number | null = null;
   /** Who plays where and as what, once started. */
@@ -97,14 +96,12 @@ export class RankedLobby {
 
   constructor(
     private readonly name: string,
-    choice: RankedMapChoice,
     terms: RankedSettings,
     private readonly host: RankedHost,
     private readonly room: RankedRoom,
   ) {
-    this.choice = choice;
     this.terms = terms;
-    this.map = chosenMap(terms, choice) ?? null;
+    this.speed = terms.speeds[0];
   }
 
   get referee(): RankedReferee | null {
@@ -132,9 +129,11 @@ export class RankedLobby {
     return this.players.get(member)?.standing ?? null;
   }
 
-  /** `entry` was checked at the relay's desk; the room shows itself to the newcomer. */
-  join(member: Member, entry: RankedEntry): void {
-    this.players.set(member, { member, ...entry, inside: true, vetoes: null, setup: null });
+  /** `standing` was checked at the relay's desk; the room shows itself to the newcomer, who plays any nation
+   *  until it chooses. */
+  join(member: Member, standing: RankedStanding): void {
+    const { nations } = this.terms;
+    this.players.set(member, { member, standing, nations, inside: true, vetoes: null, setup: null });
     this.unready();
     this.setback = null;
     if (this.full) this.askStakes();
@@ -164,23 +163,29 @@ export class RankedLobby {
   setNations(member: Member, nations: readonly number[]): Refusal {
     const player = this.players.get(member);
     if (player === undefined || this.phase !== 'open') return this.phaseRefusal();
-    const refusal = nationsRefusal(this.terms, nations);
-    if (refusal !== null) return refusal;
+    const stranger = nations.find((nation) => !this.terms.nations.includes(nation));
+    if (stranger !== undefined) return { code: 'nationUnavailable', nation: stranger };
     player.nations = nations;
     member.ready = false;
     this.room.changed();
     return null;
   }
 
-  setMap(member: Member, choice: RankedMapChoice): Refusal {
+  setRules(member: Member, { choice, speed }: RankedRules): Refusal {
     if (this.phase !== 'open') return this.phaseRefusal();
     if (member !== this.room.creator()) return { code: 'creatorOnly' };
-    const map = chosenMap(this.terms, choice);
-    if (map === undefined) return choiceRefusal(this.terms, choice);
-    if ((map?.mapId ?? null) === (this.map?.mapId ?? null)) return null;
+    const map = choice.kind === 'veto' ? null : poolMap(this.terms, choice.mapId);
+    if (choice.kind === 'map' && map === null) return { code: 'mapNotInPool', mapId: choice.mapId };
+    if (!this.terms.speeds.includes(speed)) return { code: 'speedUnavailable' };
+    const sameMap = map?.mapId === this.map?.mapId;
+    if (sameMap && speed === this.speed) return null;
     this.choice = choice;
+    this.speed = speed;
     this.setback = null;
-    this.play(map);
+    if (sameMap) {
+      this.unready();
+      this.room.retune(this.settingsOn(map));
+    } else this.play(map);
     return null;
   }
 
@@ -191,7 +196,6 @@ export class RankedLobby {
       if (!this.full) return { code: 'opponentRequired' };
       const terms = openTerms(this.host, this.room.wallClock());
       if ('code' in terms) return terms;
-      if (player.nations.length === 0) return { code: 'nationsRequired' };
       const refusal = this.compatibilityRefusal();
       if (refusal !== null) return refusal;
     }
@@ -269,6 +273,7 @@ export class RankedLobby {
       choice: this.choice,
       mapId: this.map?.mapId ?? null,
       mapPool: this.terms.pool.map((map) => map.mapId),
+      speeds: this.terms.speeds,
       nationPool: this.terms.nations,
       vetoes: mostVetoes(this.terms),
       endsInMs: this.endsAt === null || this.started ? null : Math.max(0, this.endsAt - this.room.now()),
@@ -278,7 +283,6 @@ export class RankedLobby {
         ...standing,
         ready: this.phase !== 'open' || member.ready,
         decided: vetoes !== null,
-        nationsChosen: nations.length > 0,
         ...this.matchStanding(member),
         ...(member === viewer ? { nations } : {}),
       })),
@@ -323,7 +327,7 @@ export class RankedLobby {
     const player = creator === null ? undefined : this.players.get(creator);
     if (player === undefined) return null;
     const { rating, account } = player.standing;
-    return { choice: this.choice, mapId: this.map?.mapId ?? null, rating, account };
+    return { choice: this.choice, mapId: this.map?.mapId ?? null, speed: this.speed, rating, account };
   }
 
   /** What the match still owes the player, before it the whole of it, and whether the player gave it up. */
@@ -356,14 +360,17 @@ export class RankedLobby {
     const before = this.terms;
     this.terms = latest;
     if (sameTerms(before, latest)) return;
-    for (const player of this.players.values())
-      player.nations = player.nations.filter((nation) => latest.nations.includes(nation));
-    const map = chosenMap(latest, this.choice);
-    if (map === undefined && this.map !== null) {
-      this.setback = { code: 'mapLeftPool', mapId: this.map.mapId };
-      this.choice = { kind: 'random' };
+    for (const player of this.players.values()) {
+      const kept = player.nations.filter((nation) => latest.nations.includes(nation));
+      player.nations = kept.length > 0 ? kept : latest.nations;
     }
-    this.play(map ?? null);
+    if (!latest.speeds.includes(this.speed)) this.speed = latest.speeds[0];
+    const map = this.choice.kind === 'veto' ? null : poolMap(latest, this.choice.mapId);
+    if (this.choice.kind === 'map' && map === null) {
+      this.setback = { code: 'mapLeftPool', mapId: this.choice.mapId };
+      this.choice = { kind: 'veto' };
+    }
+    this.play(map);
   }
 
   /** Both are ready: on to the vetoes, or straight to the setup when no map is left to choose. */
@@ -449,13 +456,17 @@ export class RankedLobby {
       player.setup = null;
     }
     this.unready();
-    if (this.choice.kind === 'random' && this.map !== null) this.play(null);
+    if (this.choice.kind === 'veto' && this.map !== null) this.play(null);
     else this.room.changed();
   }
 
   private play(map: RankedMap | null): void {
     this.map = map;
-    this.room.play(rankedRoomSettings(this.name, this.terms, map));
+    this.room.play(this.settingsOn(map));
+  }
+
+  private settingsOn(map: RankedMap | null): RoomSettings {
+    return rankedRoomSettings(this.name, this.speed, map);
   }
 
   private unready(): void {
@@ -487,15 +498,4 @@ export class RankedLobby {
   private phaseRefusal(): RelayReason {
     return { code: this.started ? 'gameStarted' : 'rankedPhase' };
   }
-}
-
-export function choiceRefusal(terms: RankedSettings, choice: RankedMapChoice): Refusal {
-  return choice.kind === 'map' && poolMap(terms, choice.mapId) === null
-    ? { code: 'mapNotInPool', mapId: choice.mapId }
-    : null;
-}
-
-export function nationsRefusal(terms: RankedSettings, nations: readonly number[]): Refusal {
-  const nation = nations.find((each) => !terms.nations.includes(each));
-  return nation === undefined ? null : { code: 'nationUnavailable', nation };
 }

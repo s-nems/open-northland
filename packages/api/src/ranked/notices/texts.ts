@@ -14,8 +14,9 @@ export interface WaitingRoom {
   readonly name: string | null;
   readonly rating: number;
   readonly relay: string;
-  /** Null for one that is drawn. */
+  /** Null while the map is left to the vetoes. */
   readonly map: string | null;
+  readonly speed: number;
 }
 
 /** The notices in one language. */
@@ -55,8 +56,8 @@ const best = (placed: readonly Placed[]): string =>
 
 export const NOTICE_TEXTS: Readonly<Record<NoticeLanguage, NoticeTexts>> = {
   en: {
-    waiting: ({ name, rating, relay, map }) =>
-      `${who(name)} (${rating}) is waiting for an opponent in a ranked game. Server: ${plain(relay)}, map: ${map === null ? 'random' : mapName(map)}.`,
+    waiting: ({ name, rating, relay, map, speed }) =>
+      `${who(name)} (${rating}) is waiting for an opponent in a ranked game. Server: ${plain(relay)}, map: ${map === null ? 'by veto' : mapName(map)}, speed: ×${speed}.`,
     started: (match, ratings) => `Ranked match: ${pair(match, ratings)}, map: ${mapName(match.map)}.`,
     settled: (match, winner, loser) =>
       `${who(winner.name)} wins: ${pair(match)}, map: ${mapName(match.map)}. ${moved(winner, 'place')}, ${moved(loser, 'place')}.`,
@@ -68,8 +69,8 @@ export const NOTICE_TEXTS: Readonly<Record<NoticeLanguage, NoticeTexts>> = {
       `The season **${plain(name)}** has begun.${past === null || past.best.length === 0 ? '' : ` The best of **${plain(past.name)}**: ${best(past.best)}.`}`,
   },
   pl: {
-    waiting: ({ name, rating, relay, map }) =>
-      `${who(name)} (${rating}) czeka na przeciwnika w grze rankingowej. Serwer: ${plain(relay)}, mapa: ${map === null ? 'losowa' : mapName(map)}.`,
+    waiting: ({ name, rating, relay, map, speed }) =>
+      `${who(name)} (${rating}) czeka na przeciwnika w grze rankingowej. Serwer: ${plain(relay)}, mapa: ${map === null ? 'veto' : mapName(map)}, prędkość: ×${speed}.`,
     started: (match, ratings) => `Mecz rankingowy: ${pair(match, ratings)}, mapa: ${mapName(match.map)}.`,
     settled: (match, winner, loser) =>
       `Wygrywa ${who(winner.name)}: ${pair(match)}, mapa: ${mapName(match.map)}. ${moved(winner, 'miejsce')}, ${moved(loser, 'miejsce')}.`,

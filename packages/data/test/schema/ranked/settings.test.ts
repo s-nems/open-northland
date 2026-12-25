@@ -8,7 +8,7 @@ const VALID = {
   vetoes: 2,
   vetoSeconds: 30,
   peaceMinutes: 60,
-  speed: 3,
+  speeds: [3, 2],
   nations: [1, 2],
   pool: ['a', 'b', 'c', 'd', 'e'].map(map),
   notices: ['ended'],
@@ -30,6 +30,8 @@ it('refuses settings a match could not be played under, and says where', () => {
     [{ nations: [] }, /^nations/],
     [{ nations: [1, 1] }, /^nations: .*named twice/],
     [{ peaceMinutes: 61 }, /^peaceMinutes/],
+    [{ speeds: [] }, /^speeds/],
+    [{ speeds: [3, 2, 3] }, /^speeds: .*named twice/],
     [{ closesAt: '2030-02-01T18:00' }, /^closesAt: .*offset/],
     [{ vetos: 2 }, /vetos/],
   ] as const;

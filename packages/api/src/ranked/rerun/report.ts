@@ -5,6 +5,7 @@ import type { MatchSeat } from '../matches.js';
 export interface RerunJob {
   readonly match: string;
   readonly map: string;
+  readonly speed: number;
   readonly players: readonly Pick<MatchSeat, 'account' | 'seat'>[];
   /** Absolute path of the recording, gzipped. */
   readonly recording: string;

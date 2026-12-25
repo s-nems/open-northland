@@ -16,6 +16,6 @@ export function officialSettings(file: RankedSettingsFile): OfficialSettings {
     nations: file.nations,
     vetoes: file.vetoes,
     vetoMs: file.vetoSeconds * MS_PER_SECOND,
-    speed: file.speed,
+    speeds: file.speeds,
   };
 }

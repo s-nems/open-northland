@@ -200,7 +200,7 @@ export class RelayLink {
   private start(
     relay: OfficialRelay,
     id: string,
-    { map, players, at, sentAt }: ReturnType<typeof parseMatchStart>,
+    { map, speed, players, at, sentAt }: ReturnType<typeof parseMatchStart>,
   ): undefined {
     const { ranked, live, notices } = this.options;
     if (this.known(relay, id) !== null) return;
@@ -210,7 +210,7 @@ export class RelayLink {
     if (players.some(({ account }) => ranked.players.wasBarred(account, startedAt))) {
       throw linkRefused('playerBarred');
     }
-    const match = ranked.matches.start({ id, relay: relay.id, map, players }, { at, sentAt });
+    const match = ranked.matches.start({ id, relay: relay.id, map, speed, players }, { at, sentAt });
     if (match === null) throw linkRefused('seasonMissing');
     live.hear(relay.id, [id]);
     notices?.started(match);

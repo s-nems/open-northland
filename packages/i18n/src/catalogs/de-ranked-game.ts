@@ -1,6 +1,6 @@
 export const deRankedGame = {
   start: {
-    drawnMap: 'Zufällige Karte',
+    vetoMap: 'Karte nach dem Streichen',
     versus: 'gegen',
     points: 'Punkte: {points}',
     defeat: 'Besiege deinen Gegner.',
@@ -17,7 +17,7 @@ export const deRankedGame = {
     left: 'Deine Pausen: noch {left} von {all}',
     none: 'Du hast alle Pausen verbraucht',
     ordersWait: 'Befehle erst, wenn das Spiel läuft',
-    fixedSpeed: 'Ranglistenspiele laufen immer in dieser Geschwindigkeit',
+    fixedSpeed: 'Das Tempo einer Ranglistenpartie ändert sich nicht',
   },
   away: {
     title: '{nick} hat die Verbindung verloren',

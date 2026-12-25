@@ -74,6 +74,8 @@ export const RankedMatch = z.object({
   season: z.number().int(),
   state: z.enum(RANKED_MATCH_STATES),
   map: z.string(),
+  /** How many times faster than the plain game the match ran. */
+  speed: z.number(),
   relay: z.string(),
   startedAt: z.iso.datetime(),
   endedAt: z.iso.datetime().nullable(),

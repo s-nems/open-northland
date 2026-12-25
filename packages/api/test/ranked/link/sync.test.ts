@@ -22,7 +22,7 @@ const room = (id: string): OfficialRoom => ({
   world: { kind: 'map', mapId: 'first' },
   locked: false,
   playedMs: null,
-  ranked: { choice: { kind: 'random' }, mapId: null, rating: 1500, account: 'ann' },
+  ranked: { choice: { kind: 'veto' }, mapId: null, speed: 3, rating: 1500, account: 'ann' },
 });
 
 describe('what a sync brings', () => {
@@ -47,7 +47,7 @@ describe('what a sync brings', () => {
     };
     const { settings, season } = heard(await eu.sync());
     expect(season).toEqual({ id: 1, name: 'First' });
-    expect(settings).toMatchObject({ closesAt: Date.UTC(2030, 0, 2), vetoMs: 30_000 });
+    expect(settings).toMatchObject({ closesAt: Date.UTC(2030, 0, 2), vetoMs: 30_000, speeds: [3, 2] });
     expect(settings?.pool.map(({ mapId, peace }) => [mapId, peace])).toEqual([
       ['first', 60],
       ['second', 45],

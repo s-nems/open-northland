@@ -62,7 +62,7 @@ export function rankedFooter(
   const blocked = issues.length > 0;
   const ready = {
     pressed: self.ready,
-    disabled: !self.ready && (opponent === null || blocked || !self.nationsChosen),
+    disabled: !self.ready && (opponent === null || blocked),
   };
   if (opponent === null) return { hint: copy.room.readyAlone, ready };
   // A report still on its way is a check that runs; any other issue is an answer.

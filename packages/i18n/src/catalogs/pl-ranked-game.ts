@@ -1,6 +1,6 @@
 export const plRankedGame = {
   start: {
-    drawnMap: 'Wylosowana mapa',
+    vetoMap: 'Mapa po skreśleniach',
     versus: 'kontra',
     points: 'Punkty: {points}',
     defeat: 'Pokonaj przeciwnika.',
@@ -17,7 +17,7 @@ export const plRankedGame = {
     left: 'Twoje pauzy: zostało {left} z {all}',
     none: 'Nie masz już pauz',
     ordersWait: 'Rozkazy dopiero, gdy gra ruszy',
-    fixedSpeed: 'Gry rankingowe mają stałą prędkość',
+    fixedSpeed: 'Prędkość meczu rankingowego się nie zmienia',
   },
   away: {
     title: '{nick} traci połączenie',

@@ -65,6 +65,7 @@ export {
   type RankedResultState,
   type RankedRoomSummary,
   type RankedRoomView,
+  type RankedRules,
   type RankedSeat,
   type RankedStake,
   type RankedStakes,

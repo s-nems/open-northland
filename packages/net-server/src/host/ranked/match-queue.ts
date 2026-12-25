@@ -108,12 +108,12 @@ export class MatchQueue {
   }
 
   /** The match is known from here on: the next word to the server names it as one that goes on. */
-  started({ matchId, mapId, players }: RankedMatch): void {
+  started({ matchId, mapId, session: { speed }, players }: RankedMatch): void {
     const [first, second] = players.map(({ account, seat, nation }) => ({ account, seat, nation }));
     if (first === undefined || second === undefined) throw new Error('a ranked match has two players');
     const room = this.makeRoom();
     const at = this.wallClock();
-    const start = { map: mapId, players: [first, second], at } as const;
+    const start = { map: mapId, speed, players: [first, second], at } as const;
     const entry = this.add(matchId, { start, result: null, taken: [] }, at);
     this.afterwards(entry, () => this.save(entry));
     // Without room for its recording the match is played all the same, and its result kept.

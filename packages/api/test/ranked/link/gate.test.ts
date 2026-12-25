@@ -54,7 +54,7 @@ describe('who may speak as a relay', () => {
   it('answers a request sent again as it was the first time', async () => {
     const [ann, bea] = accounts;
     const time = server.now;
-    const start = { map: 'first', at: time, sentAt: time };
+    const start = { map: 'first', speed: 3, at: time, sentAt: time };
     const players = [
       { account: ann, seat: 0, nation: 1 },
       { account: bea, seat: 1, nation: 2 },

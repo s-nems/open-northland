@@ -243,8 +243,8 @@ export class RelayClientMirror implements RelayClientView {
   setNations(...args: Parameters<RelayLobby['setNations']>): void {
     this.lobby('setNations', args);
   }
-  setRankedMap(...args: Parameters<RelayLobby['setRankedMap']>): void {
-    this.lobby('setRankedMap', args);
+  setRankedRules(...args: Parameters<RelayLobby['setRankedRules']>): void {
+    this.lobby('setRankedRules', args);
   }
   veto(...args: Parameters<RelayLobby['veto']>): void {
     this.lobby('veto', args);

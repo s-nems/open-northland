@@ -859,8 +859,8 @@ export const WORLD: ArticleGroup = {
           steps: [
             'Öffne den Mehrspielerbereich und melde dich an oder erstelle ein Konto.',
             'Erstelle einen Raum und wähle den Spieltyp „Rangliste“, oder tritt einem Ranglistenraum aus der Liste bei. Spieler auf allen offiziellen Servern sehen diese Räume und haben einen gemeinsamen Chat, in dem ihr euch verabreden könnt.',
-            'Markiere deine Nation, eine oder mehrere.',
-            'Melde dich bereit. Die Partie beginnt, sobald es beide Spieler sind.',
+            'Im Raum wählt der Ersteller die Karte und das Tempo, und jeder Spieler markiert seine Nation, eine oder mehrere.',
+            'Melde dich bereit. Die Partie beginnt, sobald es beide Spieler sind. Eine andere Karte oder ein anderes Tempo hebt die Bereitschaft auf.',
           ],
         },
         {
@@ -869,18 +869,18 @@ export const WORLD: ArticleGroup = {
         { h: 'Karte und Nation' },
         {
           list: [
-            '„Zufällige Karte“: Wenn ihr beide bereit seid, streicht jeder heimlich Karten, auf denen er nicht spielen möchte, dann wird eine der übrigen ausgelost. Was der Gegner gestrichen hat, erfährt niemand.',
+            '„Karten-Veto“: Wenn ihr beide bereit seid, streicht jeder heimlich Karten, auf denen er nicht spielen möchte, dann wird eine der übrigen ausgelost. Was der Gegner gestrichen hat, erfährt niemand.',
             'Gewählte Karte: Wer den Raum erstellt hat, nimmt eine der Ranglistenkarten, und niemand streicht etwas.',
-            'Nation: Hast du mehrere markiert, wird eine davon ausgelost. Dein Gegner sieht sie erst beim Start und vorher nur, dass du gewählt hast.',
+            'Nation: Hast du mehrere markiert, wird eine davon ausgelost. Dein Gegner sieht sie erst beim Start.',
             'Wer wo auf der Karte beginnt, wird immer ausgelost.',
           ],
         },
         { h: 'Was feststeht' },
         {
           list: [
-            'Der Server bestimmt die Ranglistenkarten, die Nationen, wie viele Karten du streichen darfst, das Tempo und die Länge der „Friedenszeit“. Er kann das auch während einer Saison ändern. Was gerade gilt, zeigt der Raum.',
+            'Der Server bestimmt die Ranglistenkarten, die Nationen, wie viele Karten du streichen darfst, welche Tempi es gibt und die Länge der „Friedenszeit“. Er kann das auch während einer Saison ändern. Was gerade gilt, zeigt der Raum.',
             'Es ist das Standardspiel ohne geänderte Einstellungen: [[article:match-rules|Spielregeln]].',
-            'Es gibt keine Zuschauer und keine Spielstände, und niemand kann das Tempo ändern.',
+            'Es gibt keine Zuschauer und keine Spielstände, und das im Raum gewählte Tempo gilt für die ganze Partie.',
             'Die übrigen Spielerplätze der Karte bleiben leer.',
           ],
         },
@@ -925,6 +925,7 @@ export const WORLD: ArticleGroup = {
         {
           list: [
             'Jeder beginnt eine Saison mit {{ranked.startPoints}} Punkten und bekommt mit der ersten beendeten Partie einen Platz in der Tabelle.',
+            'Partien jedes Tempos zählen in derselben Tabelle.',
             'Ein Sieg über einen stärkeren Spieler bringt mehr Punkte als einer über einen schwächeren, und eine Niederlage gegen einen schwächeren kostet mehr. Vor der Partie zeigt der Raum, wie viel du gewinnen und verlieren kannst.',
             'Die ersten Partien bewegen dich am meisten. Später sind die Änderungen kleiner.',
             'Spielst du innerhalb einer Woche oft gegen dieselbe Person, zählt jede weitere Partie weniger, aber nie gar nichts.',

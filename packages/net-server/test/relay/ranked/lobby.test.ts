@@ -22,6 +22,7 @@ import {
 
 const [FIRST_COLOR, SECOND_COLOR] = [0, 4];
 const POOL = ['zatoka', 'wyspa', 'brody'];
+const NO_NATION = 9;
 const NEWCOMER = { rating: 1500, games: 0, won: 0, lost: 0 };
 const ready = (peer: Parameters<typeof rankedView>[0]) => rankedView(peer).players.map((each) => each.ready);
 
@@ -45,11 +46,11 @@ describe('an open ranked room', () => {
   });
 
   it('compares the map of the reports once one is picked, and not before', () => {
-    const random = pairedRoom();
-    expect(rankedRoom(random.a).settings.world).toEqual({ kind: 'map', mapId: UNDRAWN_MAP_ID });
-    expect(rankedRoom(random.a).members.map((member) => member.compatibility?.map)).toEqual([null, null]);
-    readyBoth(random.a);
-    expect(ready(random.b)).toEqual([true, false]);
+    const undrawn = pairedRoom();
+    expect(rankedRoom(undrawn.a).settings.world).toEqual({ kind: 'map', mapId: UNDRAWN_MAP_ID });
+    expect(rankedRoom(undrawn.a).members.map((member) => member.compatibility?.map)).toEqual([null, null]);
+    readyBoth(undrawn.a);
+    expect(ready(undrawn.b)).toEqual([true, false]);
 
     const picked = pairedRoom({ mapId: 'wyspa' });
     expect(rankedRoom(picked.b).settings.world).toEqual({ kind: 'map', mapId: 'wyspa' });
@@ -58,22 +59,39 @@ describe('an open ranked room', () => {
     expect(refusal(picked.a)).toMatchObject({ code: 'incompatible', nick: 'Bjorn', kind: 'map' });
   });
 
-  it('withdraws a player’s readiness with its nations, and both with the map', () => {
+  it('withdraws a player’s readiness with its nations, and both with the map or the speed', () => {
     const { a, b } = pairedRoom();
     readyBoth(a);
     b.send({ kind: 'setNations', nations: [FRANK] });
     expect(ready(a)).toEqual([true, false]);
     a.send({ kind: 'setNations', nations: [EGYPT, SARACEN] });
     expect(ready(a)).toEqual([false, false]);
+    a.send({ kind: 'setNations', nations: [VIKING, NO_NATION] });
+    expect(refusal(a)).toEqual({ code: 'nationUnavailable', nation: NO_NATION });
     readyBoth(b);
-    b.send({ kind: 'setRankedMap', choice: { kind: 'map', mapId: 'wyspa' } });
-    expect(refusal(b)).toEqual({ code: 'creatorOnly' });
-    a.send({ kind: 'setRankedMap', choice: { kind: 'map', mapId: 'forteca' } });
-    expect(refusal(a)).toEqual({ code: 'mapNotInPool', mapId: 'forteca' });
+    const wyspa = { kind: 'map', mapId: 'wyspa' };
+    for (const [peer, choice, speed, reason] of [
+      [b, wyspa, 3, { code: 'creatorOnly' }],
+      [a, { kind: 'map', mapId: 'forteca' }, 3, { code: 'mapNotInPool', mapId: 'forteca' }],
+      [a, wyspa, 8, { code: 'speedUnavailable' }],
+    ] as const) {
+      peer.send({ kind: 'setRankedRules', choice, speed });
+      expect(refusal(peer)).toEqual(reason);
+    }
+    a.send({ kind: 'setRankedRules', choice: { kind: 'veto' }, speed: 3 });
     expect(ready(a)).toEqual([false, true]);
-    a.send({ kind: 'setRankedMap', choice: { kind: 'map', mapId: 'wyspa' } });
+    a.send({ kind: 'setRankedRules', choice: wyspa, speed: 3 });
     expect(ready(a)).toEqual([false, false]);
-    expect(rankedView(b)).toMatchObject({ choice: { kind: 'map', mapId: 'wyspa' }, mapId: 'wyspa' });
+    expect(rankedView(b)).toMatchObject({ choice: wyspa, mapId: 'wyspa' });
+
+    for (const peer of [a, b]) report(peer);
+    readyBoth(b);
+    a.send({ kind: 'setRankedRules', choice: wyspa, speed: 2 });
+    expect(ready(a)).toEqual([false, false]);
+    expect(rankedRoom(b)).toMatchObject({ settings: { world: wyspa, speed: 2 } });
+    // The map is the one both reported already.
+    readyBoth(a, b);
+    expect(rankedView(b).phase).toBe('setup');
   });
 
   it('shows the stakes once they are known for these two, and drops them with one of them', () => {
@@ -124,9 +142,10 @@ describe('an open ranked room', () => {
     a.send({ kind: 'leaveRoom' });
     expect(rankedRoom(b).creator).toBe('Bjorn');
     expect(rankedView(b)).toMatchObject({ phase: 'open', players: [{ nick: 'Bjorn', ready: false }] });
-    b.send({ kind: 'setRankedMap', choice: { kind: 'map', mapId: 'brody' } });
+    b.send({ kind: 'setRankedRules', choice: { kind: 'map', mapId: 'brody' }, speed: 3 });
+    expect(rankedView(b).mapId).toBe('brody');
     const c = introduce(TOKEN_C, 'Cezary');
-    c.send({ kind: 'joinRoom', roomId, ticket: host.ticket('Cezary'), nations: [VIKING] });
+    c.send({ kind: 'joinRoom', roomId, ticket: host.ticket('Cezary') });
     expect(rankedView(c).players.map((player) => player.nick)).toEqual(['Bjorn', 'Cezary']);
   });
 
@@ -154,37 +173,39 @@ describe('an open ranked room', () => {
 });
 
 describe('the settings of the day', () => {
-  it('reach an open room, which withdraws readiness and drops nations no longer played', () => {
-    const { a, b, host, advance } = pairedRoom({ nations: [[EGYPT, VIKING], [SARACEN]] });
+  it('reach an open room, which withdraws readiness and drops nations and a speed no longer played', () => {
+    const { a, b, host, advance } = pairedRoom({ nations: [[EGYPT, VIKING], [SARACEN]], speed: 2 });
     readyBoth(a);
-    host.current = { ...RANKED_SETTINGS, nations: [VIKING, FRANK], pool: RANKED_SETTINGS.pool.slice(0, 2) };
+    const pool = RANKED_SETTINGS.pool.slice(0, 2);
+    host.current = { ...RANKED_SETTINGS, nations: [VIKING, FRANK], pool, speeds: [4, 3] };
     advance(1);
-    expect(rankedView(a)).toMatchObject({
-      mapPool: ['zatoka', 'wyspa'],
-      nationPool: [VIKING, FRANK],
-      vetoes: 0,
-      setback: null,
+    expect(rankedRoom(a)).toMatchObject({
+      settings: { speed: 4 },
+      ranked: {
+        mapPool: ['zatoka', 'wyspa'],
+        speeds: [4, 3],
+        nationPool: [VIKING, FRANK],
+        vetoes: 0,
+        setback: null,
+      },
     });
-    expect(rankedView(a).players).toMatchObject([
-      { ready: false, nationsChosen: true, nations: [VIKING] },
-      { ready: false, nationsChosen: false },
-    ]);
-    for (const peer of [a, b]) report(peer);
-    readyBoth(b);
-    expect(refusal(b)).toEqual({ code: 'nationsRequired' });
+    expect(ready(a)).toEqual([false, false]);
+    expect(rankedView(a).players[0]?.nations).toEqual([VIKING]);
+    // Nothing is left of what Bjorn chose, so it is open again.
+    expect(rankedView(b).players[1]?.nations).toEqual([VIKING, FRANK]);
   });
 
-  it('turn a picked map that left the pool into a random one, and say so', () => {
+  it('leave a picked map that left the pool to the vetoes, and say so', () => {
     const { a, b, host, advance } = pairedRoom({ mapId: 'brody' });
     host.current = { ...RANKED_SETTINGS, pool: RANKED_SETTINGS.pool.slice(0, 2) };
     advance(1);
     for (const peer of [a, b])
       expect(rankedView(peer)).toMatchObject({
-        choice: { kind: 'random' },
+        choice: { kind: 'veto' },
         mapId: null,
         setback: { code: 'mapLeftPool', mapId: 'brody' },
       });
-    a.send({ kind: 'setRankedMap', choice: { kind: 'map', mapId: 'wyspa' } });
+    a.send({ kind: 'setRankedRules', choice: { kind: 'map', mapId: 'wyspa' }, speed: 3 });
     expect(rankedView(b).setback).toBeNull();
   });
 
@@ -213,7 +234,7 @@ describe('the vetoes', () => {
     for (const message of [
       { kind: 'setReady', ready: false },
       { kind: 'setNations', nations: [FRANK] },
-      { kind: 'setRankedMap', choice: { kind: 'map', mapId: 'wyspa' } },
+      { kind: 'setRankedRules', choice: { kind: 'map', mapId: 'wyspa' }, speed: 3 },
     ]) {
       a.send(message);
       expect(refusal(a)).toEqual({ code: 'rankedPhase' });
@@ -291,15 +312,13 @@ describe('what the players keep from each other', () => {
       [a, [EGYPT, BYZANTINE]],
       [b, [FRANK, SARACEN]],
     ] as const) {
+      const self = peer === a ? 'Ania' : 'Bjorn';
       for (const { room } of peer.of('room')) {
-        for (const player of room.ranked?.players ?? []) {
-          expect(player.nationsChosen).toBe(true);
-          expect(player.nations).toEqual(
-            player.nick === (peer === a ? 'Ania' : 'Bjorn') ? nations : undefined,
-          );
-        }
+        for (const player of room.ranked?.players ?? [])
+          expect(player.nations === undefined).toBe(player.nick !== self);
         expect(room.seats).toEqual([]);
       }
+      expect(rankedView(peer).players.find(({ nick }) => nick === self)?.nations).toEqual(nations);
       expect(peer.of('rankedStart')).toEqual([]);
     }
     expect(JSON.stringify(log)).not.toMatch(/nation/);

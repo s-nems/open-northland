@@ -103,14 +103,14 @@ export type RelayReason =
   | { readonly code: 'ticketExpired' }
   | { readonly code: 'ticketUsed' }
   | { readonly code: 'accountInRoom' }
-  | { readonly code: 'nationsRequired' }
-  | { readonly code: 'nationUnavailable'; readonly nation: number }
-  | { readonly code: 'mapNotInPool'; readonly mapId: string }
   // The ranked lobby.
   /** A ranked message to a room that is none, and an ordinary one a ranked room does not take. */
   | { readonly code: 'notRanked' }
   | { readonly code: 'rankedFixed' }
   | { readonly code: 'rankedPhase' }
+  | { readonly code: 'nationUnavailable'; readonly nation: number }
+  | { readonly code: 'mapNotInPool'; readonly mapId: string }
+  | { readonly code: 'speedUnavailable' }
   | { readonly code: 'opponentRequired' }
   | { readonly code: 'tooManyVetoes'; readonly most: number }
   | { readonly code: 'vetoSent' }

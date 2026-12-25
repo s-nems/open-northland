@@ -4,6 +4,8 @@ import {
   MAX_RANKED_ID_LENGTH,
   MAX_RANKED_MAPS,
   MAX_RANKED_NATIONS,
+  MAX_RANKED_SPEEDS,
+  MAX_SPEED,
   MAX_TICKET_LENGTH,
   MAX_WORLD_ID_LENGTH,
   RANKED_PLAYERS,
@@ -30,6 +32,7 @@ import {
   asInteger,
   asNonNegativeNumber,
   asOneOf,
+  asPositiveNumber,
   asRecord,
   asString,
   keysOf,
@@ -85,9 +88,9 @@ export function parseRankedMapId(value: unknown, at: string): string {
 
 export function parseRankedMapChoice(value: unknown, at: string): RankedMapChoice {
   const raw = asRecord(value, at);
-  const kind = asOneOf(raw.kind, ['random', 'map'], `${at}.kind`);
+  const kind = asOneOf(raw.kind, ['veto', 'map'], `${at}.kind`);
   switch (kind) {
-    case 'random':
+    case 'veto':
       return { kind };
     case 'map':
       return { kind, mapId: parseRankedMapId(raw.mapId, `${at}.mapId`) };
@@ -105,6 +108,17 @@ export function parseChosenNations(value: unknown, at: string): readonly number[
   const nations = parseNations(value, at);
   if (nations.length === 0) throw new Error(`${at}: expected at least one nation`);
   return nations;
+}
+
+/** Distinct speeds, at least one; the first is where a new room starts. */
+export function parseRankedSpeeds(value: unknown, at: string): readonly [number, ...number[]] {
+  const [first, ...rest] = distinct(value, at, MAX_RANKED_SPEEDS, parseSpeed);
+  if (first === undefined) throw new Error(`${at}: expected at least one speed`);
+  return [first, ...rest];
+}
+
+export function parseSpeed(value: unknown, at: string): number {
+  return asPositiveNumber(value, at, MAX_SPEED);
 }
 
 /** Distinct map ids, none included. */
@@ -127,6 +141,7 @@ export function parseRankedRoomView(value: unknown, at: string): RankedRoomView 
     choice: parseRankedMapChoice(raw.choice, `${at}.choice`),
     mapId: raw.mapId === null ? null : parseRankedMapId(raw.mapId, `${at}.mapId`),
     mapPool: parseRankedMaps(raw.mapPool, `${at}.mapPool`),
+    speeds: parseRankedSpeeds(raw.speeds, `${at}.speeds`),
     nationPool: parseNations(raw.nationPool, `${at}.nationPool`),
     vetoes: asCount(raw.vetoes, `${at}.vetoes`),
     endsInMs: raw.endsInMs === null ? null : asNonNegativeNumber(raw.endsInMs, `${at}.endsInMs`),
@@ -141,6 +156,7 @@ export function parseRankedRoomSummary(value: unknown, at: string): RankedRoomSu
   return {
     choice: parseRankedMapChoice(raw.choice, `${at}.choice`),
     mapId: raw.mapId === null ? null : parseRankedMapId(raw.mapId, `${at}.mapId`),
+    speed: parseSpeed(raw.speed, `${at}.speed`),
     rating: asInteger(raw.rating, `${at}.rating`),
     account: parseRankedId(raw.account, `${at}.account`),
   };
@@ -185,7 +201,6 @@ function parseRankedPlayerView(value: unknown, at: string): RankedPlayerView {
     lost: asCount(raw.lost, `${at}.lost`),
     ready: asBoolean(raw.ready, `${at}.ready`),
     decided: asBoolean(raw.decided, `${at}.decided`),
-    nationsChosen: asBoolean(raw.nationsChosen, `${at}.nationsChosen`),
     pausesLeft: asCount(raw.pausesLeft, `${at}.pausesLeft`),
     awayLeftMs: asNonNegativeNumber(raw.awayLeftMs, `${at}.awayLeftMs`),
     ...(raw.nations === undefined ? {} : { nations: parseNations(raw.nations, `${at}.nations`) }),

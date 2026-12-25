@@ -4,6 +4,7 @@ import {
   type ClientMessage,
   MAX_RANKED_MAPS,
   MAX_RANKED_NATIONS,
+  MAX_RANKED_SPEEDS,
   MAX_REMOTE_ROOMS,
   MAX_TICKET_LENGTH,
   PROTOCOL_VERSION,
@@ -37,9 +38,10 @@ const seats = [
 
 const ranked: RankedRoomView = {
   phase: 'veto',
-  choice: { kind: 'random' },
+  choice: { kind: 'veto' },
   mapId: null,
   mapPool: ['zatoka', 'wyspa', 'dolina'],
+  speeds: [3, 2],
   nationPool: [VIKING, SARACEN, EGYPT],
   vetoes: 1,
   endsInMs: 12_500.5,
@@ -51,7 +53,6 @@ const ranked: RankedRoomView = {
       gaveUp: false,
       ready: true,
       decided: true,
-      nationsChosen: true,
       pausesLeft: 3,
       awayLeftMs: 60_000,
       nations: [EGYPT, SARACEN],
@@ -63,7 +64,6 @@ const ranked: RankedRoomView = {
       gaveUp: true,
       ready: true,
       decided: false,
-      nationsChosen: true,
       pausesLeft: 3,
       awayLeftMs: 60_000,
     },
@@ -91,28 +91,22 @@ const summary: RoomSummary = {
   world: { kind: 'map', mapId: 'wyspa' },
   locked: false,
   playedMs: null,
-  ranked: { choice: { kind: 'map', mapId: 'wyspa' }, mapId: 'wyspa', rating: 1533, account: BJORN.account },
+  ranked: {
+    choice: { kind: 'map', mapId: 'wyspa' },
+    mapId: 'wyspa',
+    speed: 2,
+    rating: 1533,
+    account: BJORN.account,
+  },
 };
 
 const CLIENT_MESSAGES: readonly ClientMessage[] = [
-  {
-    kind: 'createRankedRoom',
-    name: 'Wieczorem',
-    choice: { kind: 'random' },
-    nations: [EGYPT, SARACEN],
-    ticket: TICKET,
-    password: 'tajne hasło',
-  },
-  {
-    kind: 'createRankedRoom',
-    name: 'Dolina',
-    choice: { kind: 'map', mapId: 'dolina' },
-    nations: [VIKING],
-    ticket: TICKET,
-  },
-  { kind: 'joinRoom', roomId: 'a1b2c3d4', password: 'tajne hasło', ticket: TICKET, nations: [VIKING] },
+  { kind: 'createRankedRoom', name: 'Wieczorem', ticket: TICKET, password: 'tajne hasło' },
+  { kind: 'createRankedRoom', name: 'Dolina', ticket: TICKET },
+  { kind: 'joinRoom', roomId: 'a1b2c3d4', password: 'tajne hasło', ticket: TICKET },
   { kind: 'setNations', nations: [SARACEN] },
-  { kind: 'setRankedMap', choice: { kind: 'map', mapId: 'dolina' } },
+  { kind: 'setRankedRules', choice: { kind: 'map', mapId: 'dolina' }, speed: 2 },
+  { kind: 'setRankedRules', choice: { kind: 'veto' }, speed: 3 },
   { kind: 'veto', maps: ['zatoka', 'wyspa'] },
   { kind: 'veto', maps: [] },
   { kind: 'rankedSetup', mapRevision: 3, settings, seats },
@@ -152,7 +146,7 @@ const SERVER_MESSAGES: readonly ServerMessage[] = [
     ],
   },
   { kind: 'rankedResult', matchId: '6f1c', state: 'pending' },
-  { kind: 'rejected', of: 'setRankedMap', reason: { code: 'mapNotInPool', mapId: 'forteca' } },
+  { kind: 'rejected', of: 'setRankedRules', reason: { code: 'mapNotInPool', mapId: 'forteca' } },
   { kind: 'rejected', of: 'veto', reason: { code: 'tooManyVetoes', most: 2 } },
 ];
 
@@ -172,8 +166,7 @@ describe('ranked messages', () => {
   });
 
   it('refuses a ticket that is no base64url text or longer than any the server signs', () => {
-    const join = (ticket: string) => () =>
-      parseClientMessage({ kind: 'joinRoom', roomId: 'a1', ticket, nations: [VIKING] });
+    const join = (ticket: string) => () => parseClientMessage({ kind: 'joinRoom', roomId: 'a1', ticket });
     for (const ticket of ['', 'a b', 'a+b/c=', 'x'.repeat(MAX_TICKET_LENGTH + 1)])
       expect(join(ticket)).toThrow(/joinRoom\.ticket/);
   });
@@ -190,9 +183,20 @@ describe('ranked messages', () => {
       expect(() => parseClientMessage({ kind: 'veto', maps })).toThrow(/veto\.maps/);
   });
 
-  it('refuses a map choice that names no map', () => {
+  it('refuses rules that name no map or no speed', () => {
+    const rules = (change: object) => () =>
+      parseClientMessage({ kind: 'setRankedRules', choice: { kind: 'veto' }, speed: 3, ...change });
     for (const choice of [{ kind: 'map' }, { kind: 'any' }, null])
-      expect(() => parseClientMessage({ kind: 'setRankedMap', choice })).toThrow(/setRankedMap\.choice/);
+      expect(rules({ choice })).toThrow(/setRankedRules\.choice/);
+    for (const speed of [0, '3', undefined]) expect(rules({ speed })).toThrow(/setRankedRules\.speed/);
+  });
+
+  it('refuses a ranked view with no speed to choose, one named twice, or too many', () => {
+    const many = Array.from({ length: MAX_RANKED_SPEEDS + 1 }, (_, i) => (i + 1) / 2);
+    for (const speeds of [[], [3, 3], many])
+      expect(() => serve({ kind: 'room', room: { ...room, ranked: { ...ranked, speeds } } })).toThrow(
+        /speeds/,
+      );
   });
 
   it('refuses a third player in a ranked view and a stake below zero', () => {

@@ -81,7 +81,8 @@ async function recordingOf({ recording: path, ...job }: RerunJob, build: string)
     session.duel === true &&
     session.initialSave === undefined &&
     session.world.kind === 'map' &&
-    session.world.mapId === job.map;
+    session.world.mapId === job.map &&
+    session.speed === job.speed;
   if (!isTheMatch) throw new Refusal('the recording is of another match than the one it was stored for');
   if (identity.client !== build) {
     throw new Refusal(

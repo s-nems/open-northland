@@ -838,26 +838,26 @@ export const WORLD: ArticleGroup = {
           steps: [
             'Open the multiplayer screen and sign in, or create an account.',
             'Create a room and choose the "Ranked" game type, or join a ranked room from the list. Players on all official servers see these rooms and share one chat, so you can arrange a game there.',
-            'Mark your nation, one or several.',
-            'Get ready. The match starts once both players are.',
+            'In the room its creator chooses the map and the speed, and each player marks their nation, one or several.',
+            'Get ready. The match starts once both players are. Another map or speed takes your readiness back.',
           ],
         },
         { p: 'To play a particular person, set a room password and give it only to them.' },
         { h: 'Map and nation' },
         {
           list: [
-            '"Random map": when you are both ready, each of you secretly strikes out maps you would rather not play, then one of the rest is picked at random. Nobody learns what the opponent struck out.',
+            '"Map veto": when you are both ready, each of you secretly strikes out maps you would rather not play, then one of the rest is picked at random. Nobody learns what the opponent struck out.',
             "A chosen map: the room's creator picks it from the ranked maps, and nobody strikes anything out.",
-            'Nation: if you marked several, one of them is picked at random. Your opponent sees it only when the match starts, and before that only that you have chosen.',
+            'Nation: if you marked several, one of them is picked at random. Your opponent sees it only when the match starts.',
             'Who starts where on the map is always random.',
           ],
         },
         { h: 'What is fixed' },
         {
           list: [
-            'The server decides the ranked maps, the nations, how many maps you may strike out, the speed and the length of "Peace time". It can change them during a season too; the room shows what applies now.',
+            'The server decides the ranked maps, the nations, how many maps you may strike out, which speeds there are and the length of "Peace time". It can change them during a season too; the room shows what applies now.',
             'It is the standard game, with no settings changed: [[article:match-rules|Match Rules]].',
-            'There are no observers and no saves, and nobody can change the speed.',
+            'There are no observers and no saves, and the speed chosen in the room stays for the whole match.',
             'The other player seats on the map stay empty.',
           ],
         },
@@ -899,6 +899,7 @@ export const WORLD: ArticleGroup = {
         {
           list: [
             'Everyone starts a season with {{ranked.startPoints}} points and gets a place in the table with the first finished match.',
+            'Matches at every speed count in the same table.',
             'A win over a stronger player gives more points than one over a weaker player, and a loss to a weaker one costs more. Before the match the room shows how much you can gain and lose.',
             'Your first matches move you the most. Later changes are smaller.',
             'If you often play the same person within a week, each further match counts for less, though never for nothing.',

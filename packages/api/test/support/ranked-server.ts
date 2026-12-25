@@ -119,6 +119,7 @@ export class FakeRelay {
     const now = this.now();
     const start: OfficialMatchStart = {
       map: 'bogata_kotlina',
+      speed: 2,
       players: [
         { account: first, seat: 0, nation: 1 },
         { account: second, seat: 1, nation: 2 },

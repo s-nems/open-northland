@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { RerunProcess } from '../../../src/ranked/rerun/runner.js';
 
 const STAND_IN = fileURLToPath(new URL('../../support/rerun-child.mjs', import.meta.url));
-const JOB = { map: 'island', players: [], recording: '', contentUrl: '', cacheDir: '' };
+const JOB = { map: 'island', speed: 3, players: [], recording: '', contentUrl: '', cacheDir: '' };
 const SMALL_MB = 48;
 const AMPLE_MB = 2048;
 /** Long against the start of a process on a loaded machine. */

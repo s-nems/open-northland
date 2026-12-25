@@ -1,6 +1,6 @@
 import { Relay } from '@open-northland/net-server';
 import { HeadlessClient, type HeadlessClientOptions } from './headless-client.js';
-import { EGYPT, FakeRankedHost, SARACEN } from './ranked-host.js';
+import { EGYPT, FakeRankedHost, RANKED_SETTINGS, SARACEN } from './ranked-host.js';
 import { RANKED_SEATS } from './ranked-room.js';
 import { type Stage, settle } from './session-run.js';
 import { buildTestWorld, restoreTestWorld } from './test-world.js';
@@ -31,10 +31,12 @@ function client(nick: string, now: () => number, buildWorld: BuildWorld): Headle
   });
 }
 
-/** Walk a random ranked room from its creation to the start of its game, with `draws` for the relay. */
+/** Walk a ranked room from its creation over the vetoes to the start of its game, with `draws` for the
+ *  relay. */
 export async function rankedSession(
   draws: readonly number[] = [],
   buildWorld: BuildWorld = buildTestWorld,
+  speed: number = RANKED_SETTINGS.speeds[0],
 ): Promise<RankedSession> {
   const host = new FakeRankedHost();
   host.draws = [...draws];
@@ -46,14 +48,13 @@ export async function rankedSession(
   const links = new Map(both.map((each) => [each, stage.network.link(each, RANKED_LINK)]));
   for (const each of both) each.hello();
   settle(stage, SETTLE_MS);
-  ania.createRankedRoom({
-    name: 'Wieczorem',
-    choice: { kind: 'random' },
-    nations: [EGYPT],
-    ticket: host.ticket('Ania'),
-  });
+  ania.createRankedRoom({ name: 'Wieczorem', ticket: host.ticket('Ania') });
   settle(stage, SETTLE_MS);
-  bjorn.joinRoom(ania.room?.id ?? '', undefined, { nations: [SARACEN], ticket: host.ticket('Bjorn') });
+  bjorn.joinRoom(ania.room?.id ?? '', undefined, host.ticket('Bjorn'));
+  settle(stage, SETTLE_MS);
+  ania.setNations([EGYPT]);
+  bjorn.setNations([SARACEN]);
+  ania.setRankedRules({ choice: { kind: 'veto' }, speed });
   settle(stage, SETTLE_MS);
   for (const each of both) each.setReady(true);
   settle(stage, SETTLE_MS);

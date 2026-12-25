@@ -6,6 +6,7 @@ import {
   type HallChatLine,
   MAX_CHAT_LENGTH,
   MAX_ROOM_PASSWORD_LENGTH,
+  type RankedRoomSummary,
   type RelayReason,
   type RoomSummary,
 } from '@open-northland/net-protocol';
@@ -222,15 +223,18 @@ export function networkHall(deps: HallDeps) {
     nicks.append(...room.members.map((nick) => node('li', '', nick)));
     return [node('p', 'network-hall__room-meta', `${deps.worldTitle(room.world)} · ${capacity}`), nicks];
   };
-  /** Whom a ranked room is against, on which map, and where it would be played. */
-  const rankedFacts = ({ room, on }: HallRoom, rating: number): readonly HTMLElement[] => {
+  /** Whom a ranked room is against, on which map and how fast, and where it would be played. */
+  const rankedFacts = (
+    { room, on }: HallRoom,
+    { rating, speed }: RankedRoomSummary,
+  ): readonly HTMLElement[] => {
     const meta = node('p', 'network-hall__room-meta');
     const [creator, ...others] = room.members;
     meta.append(node('bdi', 'network-hall__creator', creator));
     const points = formatMessage(ranked.points, { points: formatPoints(rating) });
     meta.append(` · ${points}`);
     for (const nick of others) meta.append(' · ', node('bdi', '', nick));
-    meta.append(` · ${deps.worldTitle(room.world)}`);
+    meta.append(` · ${deps.worldTitle(room.world)} · ${formatMessage(ranked.speed, { speed })}`);
     if (on === null) return [meta];
     const where = formatMessage(ranked.playsOn, { region: regionName(on.relay) });
     const ms = pings.of(on.url);
@@ -253,7 +257,7 @@ export function networkHall(deps: HallDeps) {
       lock.title = copy.lockedRoom;
       name.append(lock);
     }
-    main.append(name, ...(room.ranked ? rankedFacts(entry, room.ranked.rating) : ordinaryFacts(room)));
+    main.append(name, ...(room.ranked ? rankedFacts(entry, room.ranked) : ordinaryFacts(room)));
     row.append(main);
     // A ranked room has no place to watch from, so a full one is not to be joined.
     if (room.state === 'lobby' && room.ranked !== undefined && room.members.length >= room.seats) {

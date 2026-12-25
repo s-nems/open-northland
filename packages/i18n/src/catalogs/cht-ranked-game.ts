@@ -1,6 +1,6 @@
 export const chtRankedGame = {
   start: {
-    drawnMap: '隨機地圖',
+    vetoMap: '禁選後的地圖',
     versus: '對陣',
     points: '積分：{points}',
     defeat: '擊敗對手。',
@@ -17,7 +17,7 @@ export const chtRankedGame = {
     left: '你剩餘的暫停次數：{left}/{all}',
     none: '你的暫停次數已用完',
     ordersWait: '比賽進行時才能下達命令',
-    fixedSpeed: '排名賽始終以此速度進行',
+    fixedSpeed: '排名賽的速度不會改變',
   },
   away: {
     title: '{nick} 連線中斷',

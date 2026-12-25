@@ -39,7 +39,7 @@ const room: OfficialRoom = {
   world: { kind: 'map', mapId: 'first' },
   locked: false,
   playedMs: null,
-  ranked: { choice: { kind: 'map', mapId: 'first' }, mapId: 'first', rating: 1500, account: ANN },
+  ranked: { choice: { kind: 'map', mapId: 'first' }, mapId: 'first', speed: 3, rating: 1500, account: ANN },
 };
 const line = { id: 'l1', from: 'Ann', flag: 'PL', text: 'anyone?', at: TIME };
 const syncRequest: OfficialSyncRequest = {
@@ -57,7 +57,7 @@ const syncAnswer: OfficialSyncAnswer = {
     nations: [1, 2],
     vetoes: 1,
     vetoMs: 30_000,
-    speed: 3,
+    speeds: [3, 2],
   },
   season: { id: 1, name: 'First' },
   ticketKey: 'A'.repeat(43),
@@ -75,6 +75,7 @@ const syncAnswer: OfficialSyncAnswer = {
 };
 const start: OfficialMatchStart = {
   map: 'first',
+  speed: 2,
   players: [
     { account: ANN, seat: 0, nation: 1 },
     { account: BEA, seat: 1, nation: 2 },
@@ -161,11 +162,13 @@ describe('the official link', () => {
       [parseSyncAnswer, { ...syncAnswer, names: [{ account: ANN, name: 'two\nlines' }] }],
       [parseSyncAnswer, { ...syncAnswer, ticketKey: 'short' }],
       [parseSyncAnswer, { ...syncAnswer, settings: { ...syncAnswer.settings, pool: [] } }],
+      [parseSyncAnswer, { ...syncAnswer, settings: { ...syncAnswer.settings, speeds: [] } }],
       [parseStakesRequest, { accounts: [ANN, ANN] }],
       [parseStakesRequest, { accounts: [] }],
       [parseMatchStart, { ...start, players: [first] }],
       [parseMatchStart, { ...start, players: [first, { ...first, account: BEA }] }],
       [parseMatchStart, { ...start, at: -1 }],
+      [parseMatchStart, { ...start, speed: 0 }],
       [parseMatchResult, { ...result, outcome: { ...result.outcome, reason: 'luck' } }],
       [parseMatchResult, { ...result, outcome: { ...result.outcome, hash: 'none' } }],
       [parseResultAnswer, { ...rated, state: 'pending' }],

@@ -9,6 +9,7 @@ import {
   type LobbySettings,
   type PlayerWireEnvelope,
   RANKED_PLAYERS,
+  type RankedStanding,
   type ResponsivenessMode,
   type RoomSeatSetup,
   type RoomSettings,
@@ -31,7 +32,7 @@ import {
   type Refusal,
 } from '../member.js';
 import type { RankedOpening } from '../ranked/desk.js';
-import { type RankedEntry, RankedLobby } from '../ranked/lobby.js';
+import { RankedLobby } from '../ranked/lobby.js';
 import type { DecidedMatch } from '../ranked/results.js';
 import { costOf, RankedTraffic } from '../ranked/traffic.js';
 import type { RelayLog } from '../relay-log.js';
@@ -129,7 +130,7 @@ export class Room {
     );
     this.ranked = ranked === null ? null : this.openRanked(ranked);
     this.traffic = ranked === null ? null : new RankedTraffic();
-    this.admit(creator, ranked?.entry ?? null);
+    this.admit(creator, ranked?.standing ?? null);
     this.log('room created', {
       by: creator.nick,
       world: worldName(settings),
@@ -196,10 +197,10 @@ export class Room {
     return { code: 'wrongPassword' };
   }
 
-  /** `entry` is what the member came with into a ranked room, null in any other. */
-  join(member: Member, entry: RankedEntry | null): Refusal {
+  /** `standing` is that of the account the member plays a ranked room as, null in any other. */
+  join(member: Member, standing: RankedStanding | null): Refusal {
     if (this.game !== null) return { code: 'gameStarted' };
-    this.admit(member, entry);
+    this.admit(member, standing);
     this.log('room joined', { nick: member.nick, members: this.members.size });
     return null;
   }
@@ -375,14 +376,18 @@ export class Room {
     }
   }
 
-  private openRanked({ host, terms, choice, settings }: RankedOpening): RankedLobby {
-    return new RankedLobby(settings.name, choice, terms, host, {
+  private openRanked({ host, terms, settings }: RankedOpening): RankedLobby {
+    return new RankedLobby(settings.name, terms, host, {
       now: this.hooks.now,
       wallClock: this.hooks.wallClock,
       creator: () => this.members.get(this.creatorToken) ?? null,
       mapRevision: () => this.lobby.mapRevision,
       settings: () => this.lobby.settings,
       play: (next) => this.lobby.replaceMap(next, []),
+      retune: (next) => {
+        this.lobby.settle(next, []);
+        this.broadcastView();
+      },
       start: (next, seats, players) => {
         this.lobby.settle(next, seats);
         for (const [member, { seat }] of players) this.lobby.seats.claim(member, seat);
@@ -654,10 +659,10 @@ export class Room {
     }
   }
 
-  private admit(member: Member, entry: RankedEntry | null): void {
+  private admit(member: Member, standing: RankedStanding | null): void {
     member.joinOrder = this.joined++;
     this.members.set(member.token, member);
-    if (entry !== null) this.ranked?.join(member, entry);
+    if (standing !== null) this.ranked?.join(member, standing);
   }
 
   /** `seatTo` is what a departed player's seat became in the running game. */

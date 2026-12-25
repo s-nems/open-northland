@@ -10,19 +10,19 @@ import { isolated } from '../../../ranked/format.js';
 import { roomChat } from '../../room/chat.js';
 import { button } from '../../room/controls.js';
 import type { RoomScreen } from '../../room/types.js';
-import { nationPicker, rememberNations } from '../nations.js';
+import { nationPicker, rememberedNations, rememberNations } from '../nations.js';
 import { mapReveal } from './draw.js';
-import { rankedMapCard } from './map-card.js';
 import type { PoolMaps } from './map-tiles.js';
 import { matchPanel } from './match.js';
 import { rankedFooter, rankedIssues, setbackText } from './model.js';
 import type { RoomNewsSource } from './news.js';
 import { emptyCard, playerCard } from './players.js';
+import { rulesCard } from './rules-card.js';
 import { vetoBoard } from './vetoes.js';
 
 export type RankedRoomClient = Pick<
   RelayClientView,
-  'nick' | 'ranked' | 'say' | 'setReady' | 'setNations' | 'setRankedMap' | 'veto'
+  'nick' | 'ranked' | 'say' | 'setReady' | 'setNations' | 'setRankedRules' | 'veto'
 >;
 
 export interface RankedRoomDeps {
@@ -87,7 +87,7 @@ export function mountRankedRoom(deps: RankedRoomDeps): RankedRoomScreen {
   const own = playerCard(true, deps.openProfile);
   const other = playerCard(false, deps.openProfile);
   const empty = emptyCard();
-  const nations = nationPicker(node('h3'), (next) => {
+  const nations = nationPicker((next) => {
     rememberNations(next);
     client.setNations(next);
   });
@@ -96,18 +96,18 @@ export function mountRankedRoom(deps: RankedRoomDeps): RankedRoomScreen {
   const players = node('div', 'network-ranked__pair');
   players.append(own.root, other.root, empty.root);
 
-  const mapCard = rankedMapCard({
+  const rules = rulesCard({
     nick: client.nick,
     maps,
     peaceMinutes: deps.peaceMinutes,
-    onChoice: (choice) => client.setRankedMap(choice),
+    onRules: (next) => client.setRankedRules(next),
   });
   const board = vetoBoard({ maps, send: (struck) => client.veto(struck) });
   const reveal = mapReveal(maps, deps.onRevealed);
   const match = matchPanel(client.nick);
   /** What each may still change while the room is open. */
   const choices = node('div', 'network-ranked__pair');
-  choices.append(nationCard, mapCard.root);
+  choices.append(rules.root, nationCard);
   const main = node('div', 'network-ranked__main');
   main.append(players, choices, board.root, reveal.root, match.root);
 
@@ -132,6 +132,12 @@ export function mountRankedRoom(deps: RankedRoomDeps): RankedRoomScreen {
     if (current !== null) sync(current);
   });
 
+  /** Until the player chooses in a room, theirs are the nations of their last ranked game. */
+  function bringNations(pool: readonly number[]): void {
+    const now = client.ranked.self?.nations ?? [];
+    const last = rememberedNations(pool);
+    if (last.length !== now.length || last.some((nation) => !now.includes(nation))) client.setNations(last);
+  }
   function noteOpponent(next: RankedPlayerView | null): void {
     const { joins, leaves } = copy.room;
     if (opponent !== null && opponent.account !== next?.account)
@@ -201,7 +207,7 @@ export function mountRankedRoom(deps: RankedRoomDeps): RankedRoomScreen {
     empty.update(room.locked);
     if (session.opponent !== null) other.update(session.opponent, ranked.phase, stake(session.opponent));
 
-    mapCard.update(room, connected);
+    rules.update(room, connected);
     board.update(session.phaseEndsAt, self.decided);
     match.update(session);
 
@@ -249,6 +255,7 @@ export function mountRankedRoom(deps: RankedRoomDeps): RankedRoomScreen {
         showNotice('');
         enter(next, room);
       }
+      if (first && next === 'open' && room.ranked !== undefined) bringNations(room.ranked.nationPool);
       sync(room);
     },
     observeChat: chat.observe,

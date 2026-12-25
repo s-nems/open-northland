@@ -14,15 +14,14 @@ export function rememberNations(nations: readonly number[]): void {
 }
 
 /** The nations a ranked match may draw the player's from, one button each. One always stays chosen. */
-export function nationPicker(caption: HTMLElement, change: (nations: readonly number[]) => void) {
-  const { create } = messages().networkRanked;
+export function nationPicker(change: (nations: readonly number[]) => void) {
+  const copy = messages().networkRanked.nations;
   const root = node('div', 'network-nations');
-  caption.textContent = create.nations;
   const list = node('div', 'network-nations__list');
   list.setAttribute('role', 'group');
-  list.setAttribute('aria-label', create.nations);
+  list.setAttribute('aria-label', copy.title);
   const hint = node('p', 'network-menu__muted');
-  root.append(caption, list, hint);
+  root.append(node('h3', '', copy.title), list, hint);
   const buttons = new Map<number, HTMLButtonElement>();
   let chosen: readonly number[] = [];
 
@@ -55,7 +54,7 @@ export function nationPicker(caption: HTMLElement, change: (nations: readonly nu
         button.setAttribute('aria-pressed', String(nations.includes(nation)));
         button.disabled = disabled;
       }
-      hint.textContent = nations.length > 1 ? create.manyNations : create.oneNation;
+      hint.textContent = nations.length > 1 ? copy.several : copy.one;
     },
   };
 }

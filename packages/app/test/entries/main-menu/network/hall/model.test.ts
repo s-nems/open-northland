@@ -32,7 +32,7 @@ describe('server hall', () => {
   });
 
   it('lists the ranked rooms of every relay first, each with the relay it is on', () => {
-    const ranked = { choice: { kind: 'random' }, mapId: null, rating: 1500, account: 'a' } as const;
+    const ranked = { choice: { kind: 'veto' }, mapId: null, speed: 3, rating: 1500, account: 'a' } as const;
     const { open } = hallRooms(
       [room('a', 'Alpha'), { ...room('b', 'Zulu'), ranked }],
       [{ relay: 'na', url: 'wss://na.test', room: { ...room('c', 'Mike'), ranked } }],

@@ -61,9 +61,9 @@ export class Reruns implements QuietWorker {
       return;
     }
     reruns.begin(id);
-    const { map, players } = match;
+    const { map, speed, players } = match;
     const began = performance.now();
-    const report = await runner.run({ match: id, map, players, recording, contentUrl, cacheDir });
+    const report = await runner.run({ match: id, map, speed, players, recording, contentUrl, cacheDir });
     const seconds = Math.round((performance.now() - began) / MS_PER_SECOND);
     if (report.kind === 'stopped') {
       reruns.release(id);

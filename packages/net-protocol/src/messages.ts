@@ -12,11 +12,11 @@ import type { LobbyCompatibility } from './compatibility.js';
 import type {
   DuelEnd,
   RankedChange,
-  RankedMapChoice,
   RankedReason,
   RankedResultState,
   RankedRoomSummary,
   RankedRoomView,
+  RankedRules,
   RankedSeat,
 } from './ranked.js';
 import type { RelayReason } from './reasons.js';
@@ -353,23 +353,19 @@ export type ClientMessage =
       readonly settings: RoomSettings;
       readonly seats: readonly RoomSeatSetup[];
     }
-  /** A ranked room for two accounts; `ticket` proves the sender's, and `nations` is what the relay may
-   *  draw the sender's nation from. */
+  /** A ranked room for two accounts; `ticket` proves the sender's. */
   | {
       readonly kind: 'createRankedRoom';
       readonly name: string;
-      readonly choice: RankedMapChoice;
-      readonly nations: readonly number[];
       readonly ticket: string;
       readonly password?: string;
     }
-  /** A ranked room needs `ticket` and `nations`; another room ignores both. */
+  /** A ranked room needs `ticket`; another room ignores it. */
   | {
       readonly kind: 'joinRoom';
       readonly roomId: string;
       readonly password?: string;
       readonly ticket?: string;
-      readonly nations?: readonly number[];
     }
   | { readonly kind: 'leaveRoom' }
   | { readonly kind: 'claimSeat'; readonly player: number | null }
@@ -396,7 +392,7 @@ export type ClientMessage =
   /** A ranked player's own nations, while the room is open. */
   | { readonly kind: 'setNations'; readonly nations: readonly number[] }
   /** The creator's, while a ranked room is open. */
-  | { readonly kind: 'setRankedMap'; readonly choice: RankedMapChoice }
+  | ({ readonly kind: 'setRankedRules' } & RankedRules)
   /** The maps the sender strikes, none included; final once sent. */
   | { readonly kind: 'veto'; readonly maps: readonly string[] }
   /** What the sender's client read from the room's map: the settings of the view that named it, with

@@ -20,6 +20,7 @@ CREATE TABLE matches (
   state TEXT NOT NULL CHECK (state IN ('running', 'review', 'settled', 'aborted', 'noResult', 'voided')),
   relay TEXT NOT NULL,
   map TEXT NOT NULL,
+  speed REAL NOT NULL,
   started_at INTEGER NOT NULL,
   ended_at INTEGER,
   -- In review these are what the relay saw, which counts for nothing yet.

@@ -20,6 +20,7 @@ export interface MatchStart {
   readonly id: string;
   readonly relay: string;
   readonly map: string;
+  readonly speed: number;
   readonly players: readonly [MatchSeat, MatchSeat];
 }
 
@@ -92,6 +93,7 @@ export interface Match {
   readonly state: RankedMatchState;
   readonly relay: string;
   readonly map: string;
+  readonly speed: number;
   readonly startedAt: number;
   readonly endedAt: number | null;
   readonly winner: string | null;
@@ -189,11 +191,13 @@ export class Matches {
       const season = this.seasons.at(time);
       if (season === null) return null;
       this.database.run(
-        `INSERT INTO matches (id, season_id, state, relay, map, started_at) VALUES (?, ?, 'running', ?, ?, ?)`,
+        `INSERT INTO matches (id, season_id, state, relay, map, speed, started_at)
+         VALUES (?, ?, 'running', ?, ?, ?, ?)`,
         match.id,
         season.id,
         match.relay,
         match.map,
+        match.speed,
         time,
       );
       for (const { account, seat, nation } of match.players) {
@@ -391,8 +395,8 @@ export class Matches {
 
   private read({ sql, values }: Condition, limit: number, offset: number): Match[] {
     const rows = this.database.all<MatchRow>(
-      `SELECT id, season_id AS season, state, relay, map, started_at AS startedAt, ended_at AS endedAt,
-              winner_id AS winner, ending, tick, weight, recording_sha256 AS sha256,
+      `SELECT id, season_id AS season, state, relay, map, speed, started_at AS startedAt,
+              ended_at AS endedAt, winner_id AS winner, ending, tick, weight, recording_sha256 AS sha256,
               recording_bytes AS bytes, chat_hidden AS chatHidden, player.account_id AS account, seat, nation,
               (SELECT name FROM accounts WHERE accounts.id = player.account_id) AS name,
               EXISTS (SELECT 1 FROM ranked_bans WHERE account_id = player.account_id) AS banned,
@@ -422,6 +426,7 @@ function matchOf(row: MatchRow): Omit<Match, 'players'> {
     state: row.state,
     relay: row.relay,
     map: row.map,
+    speed: row.speed,
     startedAt: row.startedAt,
     endedAt: row.endedAt,
     winner: row.winner,

@@ -28,6 +28,7 @@ const match = (change: Partial<RankedMatch>): ApiResult<RankedMatchAnswer> => ({
       season: 1,
       state: 'settled',
       map: 'wyspa',
+      speed: 3,
       relay: 'eu',
       startedAt: '2026-12-24T12:00:00.000Z',
       endedAt: '2026-12-24T12:30:00.000Z',

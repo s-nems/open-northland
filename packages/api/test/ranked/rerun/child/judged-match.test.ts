@@ -161,6 +161,7 @@ describe("a match the relay's judge broke off", () => {
       {
         match: 'm',
         map: ISLAND,
+        speed: 3,
         players: ACCOUNTS.map((account, seat) => ({ account, seat })),
         recording,
         contentUrl: host.url,

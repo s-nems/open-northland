@@ -52,7 +52,7 @@ export function worldTitle(
   fetched: VerifiedMapDocuments | null = null,
 ): string {
   if (world.kind === 'scene') return sceneCopy(world.sceneId)?.title ?? world.sceneId;
-  if (world.mapId === UNDRAWN_MAP_ID) return messages().networkRanked.randomMap;
+  if (world.mapId === UNDRAWN_MAP_ID) return messages().networkRanked.mapVeto;
   const own = fetched?.mapId === world.mapId ? readVerifiedMapDocuments(fetched).meta?.title : undefined;
   return localizedMapText(mapNames.get(world.mapId) ?? own, currentLocale()) ?? nameFromMapId(world.mapId);
 }

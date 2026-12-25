@@ -7,8 +7,16 @@ import type { RelayReason } from './reasons.js';
 /** An account of the game's server, opaque here; the only name of a player that never changes. */
 export type AccountId = string;
 
-/** How a ranked room gets its map: drawn after hidden vetoes, or picked by its creator from the pool. */
-export type RankedMapChoice = { readonly kind: 'random' } | { readonly kind: 'map'; readonly mapId: string };
+/** How a ranked room gets its map: drawn from what hidden vetoes leave, or picked by its creator from the
+ *  pool. */
+export type RankedMapChoice = { readonly kind: 'veto' } | { readonly kind: 'map'; readonly mapId: string };
+
+/** What the creator of a ranked room decides for both players. */
+export interface RankedRules {
+  readonly choice: RankedMapChoice;
+  /** One of the room's `speeds`. */
+  readonly speed: number;
+}
 
 /** `open` until both players are ready, `veto` while they strike maps in secret, `setup` while both
  *  clients load the room's map and send the setup they read from it, `playing` from `start` on and
@@ -66,13 +74,10 @@ export interface RankedPlayerView extends RankedStanding {
   readonly ready: boolean;
   /** The player's vetoes are in. Which maps they strike is told to nobody, the player included. */
   readonly decided: boolean;
-  /** Whether the player holds a choice of nations the room can draw from; the choice itself stays
-   *  secret, how many nations it names included. */
-  readonly nationsChosen: boolean;
   readonly pausesLeft: number;
   /** What was left when the view was made of the time the match waits for the player while away. */
   readonly awayLeftMs: number;
-  /** The nations chosen, on the receiving client's own player alone. */
+  /** The nations the relay may draw the player's from, on the receiving client's own player alone. */
   readonly nations?: readonly number[];
 }
 
@@ -83,8 +88,10 @@ export interface RankedRoomView {
   /** The room's map, once picked or drawn. Until then the room's `settings.world` names
    *  `UNDRAWN_MAP_ID`. */
   readonly mapId: string | null;
-  /** The maps a random room draws from and a creator picks from. */
+  /** The maps to strike from and to pick from. */
   readonly mapPool: readonly string[];
+  /** The speeds the creator may choose from; the room's own is in its `settings`. */
+  readonly speeds: readonly number[];
   /** The nations a player may choose. */
   readonly nationPool: readonly number[];
   /** The most maps one player may strike. */
@@ -103,6 +110,7 @@ export interface RankedRoomView {
 export interface RankedRoomSummary {
   readonly choice: RankedMapChoice;
   readonly mapId: string | null;
+  readonly speed: number;
   readonly rating: number;
   readonly account: AccountId;
 }

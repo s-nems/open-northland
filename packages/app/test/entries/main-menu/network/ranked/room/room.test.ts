@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 
+import { patchStoredSettings } from '@open-northland/client-shell/settings/store';
 import { formatMessage, messages, tribeName } from '@open-northland/i18n';
 import { NO_RULE_OVERRIDES } from '@open-northland/lockstep';
 import type { RankedSession } from '@open-northland/net-client';
@@ -39,12 +40,11 @@ const player = (name: string, more: Partial<RankedPlayerView> = {}): RankedPlaye
   gaveUp: false,
   ready: false,
   decided: false,
-  nationsChosen: true,
   pausesLeft: 3,
   awayLeftMs: 0,
   ...more,
 });
-const ASTRID = player('Astrid', { nations: [1, 2] });
+const ASTRID = player('Astrid', { nations: [1, 2, 3] });
 const BJORN = player('Bjorn');
 
 const NO_NEWS: RoomNews = { season: null, share: 1, follow: () => undefined, dispose: () => undefined };
@@ -72,7 +72,7 @@ function mount(more: Partial<RankedRoomDeps> = {}) {
     say: vi.fn(),
     setReady: vi.fn(),
     setNations: vi.fn(),
-    setRankedMap: vi.fn(),
+    setRankedRules: vi.fn(),
     veto: vi.fn(),
   };
   const deps = {
@@ -100,9 +100,10 @@ function mount(more: Partial<RankedRoomDeps> = {}) {
   ): void => {
     const ranked: RankedRoomView = {
       phase: 'open',
-      choice: { kind: 'random' },
+      choice: { kind: 'veto' },
       mapId: null,
       mapPool: POOL,
+      speeds: [3, 2],
       nationPool: [1, 2, 3],
       vetoes: 1,
       endsInMs: null,
@@ -192,7 +193,7 @@ describe('an open ranked room', () => {
     expect(deps.onAttention).toHaveBeenCalledTimes(2);
   });
 
-  it('tells of the opponent the points, the record and that a nation is chosen, no more', () => {
+  it('tells of the opponent the points and the record, and no nation', () => {
     const { element, show, deps } = mount();
     show({ stakes: { astrid: { win: 12, loss: 9 }, bjorn: { win: 0, loss: 14 } } });
     const card = element.querySelectorAll('.network-player')[1];
@@ -201,7 +202,6 @@ describe('an open ranked room', () => {
     for (const fact of ['1523', '12-7']) expect(facts).toContain(fact);
     // A win that rounds to nothing is no "+0".
     expect(facts).toContain(copy.room.lessThanOne);
-    expect(facts).toContain(copy.room.nationsChosen);
     for (const nation of [1, 2, 3]) expect(card.textContent).not.toContain(tribeName(nation));
     button(card, copy.room.profile).click();
     expect(deps.openProfile).toHaveBeenCalledExactlyOnceWith('bjorn');
@@ -216,13 +216,27 @@ describe('an open ranked room', () => {
       );
     show({});
     nation(2)?.click();
-    expect(client.setNations).toHaveBeenCalledExactlyOnceWith([1]);
+    expect(client.setNations).toHaveBeenCalledExactlyOnceWith([1, 3]);
     show({}, [{ ...ASTRID, nations: [1] }, BJORN]);
     nation(1)?.click();
     expect(client.setNations).toHaveBeenCalledOnce();
   });
 
-  it('lets its creator alone change how the map is chosen', () => {
+  it('starts with the nations of the last ranked game, told once', () => {
+    patchStoredSettings({ rankedNations: [2, 7] });
+    const { show, client } = mount();
+    const fresh = { ...ASTRID, nations: [1, 2, 3] };
+    show({}, [fresh]);
+    show({}, [fresh, BJORN]);
+    expect(client.setNations).toHaveBeenCalledExactlyOnceWith([2]);
+    const known = mount();
+    known.show({}, [{ ...ASTRID, nations: [2] }]);
+    const running = mount();
+    running.show({ phase: 'playing', mapId: 'island' }, [fresh, BJORN]);
+    for (const { client: quiet } of [known, running]) expect(quiet.setNations).not.toHaveBeenCalled();
+  });
+
+  it('lets its creator alone change the map and the speed, each going out with the other', () => {
     const { element, show, client } = mount();
     show({});
     visible(element, '.main-menu__dropdown-btn')[0]?.click();
@@ -230,9 +244,15 @@ describe('an open ranked room', () => {
       (option) => option.textContent === 'MEADOW',
     );
     meadow?.click();
-    expect(client.setRankedMap).toHaveBeenCalledExactlyOnceWith({ kind: 'map', mapId: 'meadow' });
+    const choice = { kind: 'map', mapId: 'meadow' };
+    expect(client.setRankedRules).toHaveBeenLastCalledWith({ choice, speed: 3 });
+    // The relay has not answered the first change yet.
+    button(element, '×2').click();
+    expect(client.setRankedRules).toHaveBeenLastCalledWith({ choice, speed: 2 });
     show({}, [BJORN, ASTRID]);
     expect(visible(element, '.main-menu__dropdown-btn')).toHaveLength(0);
+    expect([button(element, '×2'), button(element, '×3')].map((each) => each.disabled)).toEqual([true, true]);
+    expect(button(element, '×3').getAttribute('aria-pressed')).toBe('true');
   });
 
   it('says who lacks the map once that is known, and no longer that files are being checked', () => {

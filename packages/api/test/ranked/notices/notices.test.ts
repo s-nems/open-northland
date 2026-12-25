@@ -43,7 +43,7 @@ describe('notices', () => {
     world: { kind: 'map', mapId: 'first' },
     locked: false,
     playedMs: null,
-    ranked: { choice: { kind: 'random' }, mapId: null, rating: 1500, account },
+    ranked: { choice: { kind: 'veto' }, mapId: null, speed: 2, rating: 1500, account },
     ...more,
   });
 
@@ -85,7 +85,7 @@ describe('notices', () => {
     await sync(room('1', ann), locked, full);
     await sync(room('1', ann), locked, full);
     expect(await said()).toEqual([
-      '**Ann\\_A** (1500) is waiting for an opponent in a ranked game. Server: eu, map: random.',
+      '**Ann\\_A** (1500) is waiting for an opponent in a ranked game. Server: eu, map: by veto, speed: ×2.',
     ]);
     await sync(room('2', ann));
     server.pass(20_000);

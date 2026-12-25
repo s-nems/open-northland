@@ -36,7 +36,7 @@ const LOBBY_ACTIONS = [
   'setReady',
   'start',
   'setNations',
-  'setRankedMap',
+  'setRankedRules',
   'veto',
   'sendRankedSetup',
   'resign',

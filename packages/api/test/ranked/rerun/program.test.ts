@@ -27,6 +27,7 @@ it('runs a match to its end in the bundled program, on the content of a web host
     const report = await new RerunProcess(program, LIMITS).run({
       match: 'm',
       map: ISLAND,
+      speed: 3,
       players: accounts.map((account, seat) => ({ account, seat })),
       recording,
       contentUrl: host.url,

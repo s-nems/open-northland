@@ -1,6 +1,6 @@
 export const chsRankedGame = {
   start: {
-    drawnMap: '随机地图',
+    vetoMap: '禁选后的地图',
     versus: '对阵',
     points: '积分：{points}',
     defeat: '击败对手。',
@@ -17,7 +17,7 @@ export const chsRankedGame = {
     left: '你剩余的暂停次数：{left}/{all}',
     none: '你的暂停次数已用完',
     ordersWait: '比赛进行时才能下达命令',
-    fixedSpeed: '排位赛始终以此速度进行',
+    fixedSpeed: '排位赛的速度不会改变',
   },
   away: {
     title: '{nick} 连接中断',

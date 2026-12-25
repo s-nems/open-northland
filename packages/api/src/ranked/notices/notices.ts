@@ -68,10 +68,10 @@ export class Notices {
       waiting.set(key, null);
       if (this.toldWaiting.has(room.account)) continue;
       this.toldWaiting.set(room.account, now);
-      const { rating, choice } = room;
+      const { rating, choice, speed } = room;
       const map = choice.kind === 'map' ? choice.mapId : null;
       const name = ranked.players.name(room.account) ?? null;
-      this.tell('waiting', (texts) => texts.waiting({ name, rating, relay, map }));
+      this.tell('waiting', (texts) => texts.waiting({ name, rating, relay, map, speed }));
     }
     this.waiting = waiting;
   }

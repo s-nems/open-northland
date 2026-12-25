@@ -870,26 +870,26 @@ export const WORLD: ArticleGroup = {
           steps: [
             'Apri la schermata multiplayer e accedi, oppure crea un account.',
             'Crea una stanza di tipo «Classificata» o entra in una della lista. Queste stanze sono visibili ai giocatori di tutti i server ufficiali, e anche la chat è in comune: lì potete accordarvi per una partita.',
-            'Segna il tuo popolo, uno o più di uno.',
-            'Segnala che sei pronto. La partita inizia quando lo sono entrambi i giocatori.',
+            "Nella stanza chi l'ha creata sceglie la mappa e la velocità, e ogni giocatore segna il suo popolo, uno o più di uno.",
+            'Segnala che sei pronto. La partita inizia quando lo sono entrambi i giocatori. Cambiare mappa o velocità annulla la conferma.',
           ],
         },
         { p: 'Per giocare con una persona precisa, imposta una password per la stanza e comunicagliela.' },
         { h: 'Mappa e popolo' },
         {
           list: [
-            "«Mappa casuale»: quando siete entrambi pronti, ognuno scarta in segreto le mappe su cui non vuole giocare, poi se ne estrae una tra le altre. Nessuno saprà che cosa ha scartato l'avversario.",
+            "«Veto delle mappe»: quando siete entrambi pronti, ognuno scarta in segreto le mappe su cui non vuole giocare, poi se ne estrae una tra le altre. Nessuno saprà che cosa ha scartato l'avversario.",
             'Mappa scelta: chi ha creato la stanza la prende tra le mappe classificate, e nessuno scarta nulla.',
-            "Popolo: se ne hai segnati diversi, se ne estrae uno. L'avversario lo vede solo all'inizio della partita e prima vede soltanto che hai scelto.",
+            "Popolo: se ne hai segnati diversi, se ne estrae uno. L'avversario lo vede solo all'inizio della partita.",
             'Chi inizia in quale punto della mappa si decide sempre per sorteggio.',
           ],
         },
         { h: 'Che cosa è fisso' },
         {
           list: [
-            'Il server decide le mappe classificate, i popoli, quante mappe puoi scartare, la velocità e la durata della «Tregua iniziale». Può cambiarle anche durante una stagione. Che cosa vale adesso lo mostra la stanza.',
+            'Il server decide le mappe classificate, i popoli, quante mappe puoi scartare, quali velocità ci sono e la durata della «Tregua iniziale». Può cambiarle anche durante una stagione. Che cosa vale adesso lo mostra la stanza.',
             'È la partita standard, senza impostazioni modificate: [[article:match-rules|Regole della partita]].',
-            'Non ci sono osservatori né salvataggi, e nessuno può cambiare la velocità.',
+            'Non ci sono osservatori né salvataggi, e la velocità scelta nella stanza vale per tutta la partita.',
             'Gli altri posti per giocatori sulla mappa restano vuoti.',
           ],
         },
@@ -934,6 +934,7 @@ export const WORLD: ArticleGroup = {
         {
           list: [
             'Tutti iniziano una stagione con {{ranked.startPoints}} punti e ottengono un posto nella tabella con la prima partita conclusa.',
+            'Le partite di ogni velocità contano nella stessa tabella.',
             'Una vittoria contro un giocatore più forte dà più punti di una contro uno più debole, e una sconfitta contro uno più debole costa di più. Prima della partita la stanza mostra quanto puoi guadagnare e perdere.',
             'Le prime partite ti spostano di più. In seguito i cambiamenti sono più piccoli.',
             'Se in una settimana giochi spesso con la stessa persona, ogni partita in più conta meno, ma qualcosa conta sempre.',

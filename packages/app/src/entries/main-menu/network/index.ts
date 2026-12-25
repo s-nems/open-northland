@@ -14,7 +14,7 @@ import {
   MapNotDeliveredError,
   type MapVerifyNotice,
 } from '@open-northland/content/transfer/index';
-import { CIVILIZATION_TRIBES, type MapText, rankedRelayAt } from '@open-northland/data';
+import { type MapText, rankedRelayAt } from '@open-northland/data';
 import { formatMessage, messages } from '@open-northland/i18n';
 import { MAX_NICK_LENGTH, type RoomView } from '@open-northland/net-protocol';
 import { diag } from '@open-northland/platform/log';
@@ -50,7 +50,6 @@ import { roomMapChange } from './map-change.js';
 import { openingMaps } from './map-pick.js';
 import { overtakenRefusal, relayAddress, validNetworkNick, worldTitle } from './model.js';
 import { button } from './parts.js';
-import { rememberedNations } from './ranked/nations.js';
 import { ownRankingCard } from './ranked/own-card.js';
 import { type RankedPlay, rankedPlay } from './ranked/play.js';
 import { mountRankedRoom, type RankedRoomScreen } from './ranked/room/index.js';
@@ -296,15 +295,10 @@ export function networkScreen(
     const current = connection;
     const mine = generation;
     if (current === null || !current.connected || !current.client.welcomed || busy) return;
-    if (ranked !== undefined) {
+    if (ranked) {
       const ticket = await ticketOn(create.element, current.url);
       if (ticket !== null)
-        current.client.createRankedRoom({
-          name,
-          ...ranked,
-          ticket,
-          ...(password === undefined ? {} : { password }),
-        });
+        current.client.createRankedRoom({ name, ticket, ...(password === undefined ? {} : { password }) });
       return;
     }
     busy = true;
@@ -324,7 +318,7 @@ export function networkScreen(
         sync();
       }
     }
-  }, mapTitle);
+  });
   const side = node('div', 'network-menu__side');
   side.append(own.element, create.element);
   columns.append(hall.rooms, side, hall.chat, hall.players);
@@ -385,7 +379,7 @@ export function networkScreen(
     showServer();
     hall.showRelay();
     hall.repaintRooms();
-    create.offerRanked(play.status() === 'open' ? (play.config?.settings ?? null) : null);
+    create.offerRanked(play.status() === 'open');
     const view = connection?.client.room;
     if (rankedRoom !== null && view != null) rankedRoom.update(view, connection?.connected === true);
   }
@@ -438,11 +432,10 @@ export function networkScreen(
     if (address === undefined) return;
     const ticket = await ticketOn(hall.rooms, address);
     if (ticket === null) return;
-    const nations = rememberedNations(play.config?.settings?.nations ?? CIVILIZATION_TRIBES);
     const join = (): void => {
       busy = true;
       sync();
-      connection?.client.joinRoom(wantedRoom.id, password, { ticket, nations });
+      connection?.client.joinRoom(wantedRoom.id, password, ticket);
     };
     if (on === null) join();
     else

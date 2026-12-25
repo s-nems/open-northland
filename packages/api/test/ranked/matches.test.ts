@@ -148,7 +148,10 @@ describe('Matches', () => {
     ] as const;
     const slowClock = world.now - 5 * HOUR_MS;
     const start = (id: string, agoMs: number, clock: number) =>
-      matches.start({ id, relay: 'ap', map: 'first', players }, { at: clock - agoMs, sentAt: clock });
+      matches.start(
+        { id, relay: 'ap', map: 'first', speed: 3, players },
+        { at: clock - agoMs, sentAt: clock },
+      );
     expect(start('now', 0, slowClock)).toMatchObject({ season: 2, startedAt: world.now });
     expect(start('waited', 2 * HOUR_MS, slowClock)).toMatchObject({ season: 1 });
     expect(start('from the future', -HOUR_MS, slowClock)?.startedAt).toBe(world.now);

@@ -563,7 +563,7 @@ const POOL: RankedSettings = {
   vetoes: 1,
   vetoSeconds: 30,
   peaceMinutes: 60,
-  speed: 3,
+  speeds: [3, 2],
   nations: [1, 2, 3],
   pool: ['forest', 'meadow', 'island'].map((map) => ({ map, pairs: [[0, 1]] })),
 };
@@ -581,7 +581,7 @@ const rankedRoom = (id: string, more: Partial<RoomSummary> = {}): RoomSummary =>
   world: { kind: 'map', mapId: UNDRAWN_MAP_ID },
   locked: false,
   playedMs: null,
-  ranked: { choice: { kind: 'random' }, mapId: null, rating: 1523, account: 'b' },
+  ranked: { choice: { kind: 'veto' }, mapId: null, speed: 2, rating: 1523, account: 'b' },
   ...more,
 });
 
@@ -611,8 +611,6 @@ it('makes a ranked room with the ticket of this relay, and says a refused one wi
   await vi.waitFor(() =>
     expect(fake.client.createRankedRoom).toHaveBeenCalledExactlyOnceWith({
       name: networkRanked.create.defaultName,
-      choice: { kind: 'random' },
-      nations: POOL.nations,
       ticket: 'a.b',
     }),
   );
@@ -640,6 +638,7 @@ it('goes to the relay a ranked room is on with a ticket for it, and joins there 
   const list = screen.element.querySelector('.network-hall__games');
   if (list === null) throw new Error('no room list');
   expect(list.textContent).toContain(network.regions.na);
+  expect(list.textContent).toContain(networkRanked.speed.replace('{speed}', '2'));
   // The full room beside it is not to be joined.
   expect(list.textContent).toContain(networkRanked.full);
   button(list, network.join).click();
@@ -651,10 +650,7 @@ it('goes to the relay a ranked room is on with a ticket for it, and joins there 
   expect(ticket).toHaveBeenCalledExactlyOnceWith(expect.anything(), 'ws://na.test', undefined);
   expect(here.dispose).toHaveBeenCalledOnce();
   there.relay({ kind: 'welcome', nick: NICK, relay: 'na' } as ServerMessage);
-  expect(there.client.joinRoom).toHaveBeenCalledExactlyOnceWith('r9', 'secret', {
-    ticket: 'a.b',
-    nations: POOL.nations,
-  });
+  expect(there.client.joinRoom).toHaveBeenCalledExactlyOnceWith('r9', 'secret', 'a.b');
   // The room is this relay's own now, and its refusal still finds the field.
   there.relay({ kind: 'rooms', rooms: [remote.room] });
   there.relay({ kind: 'rejected', of: 'joinRoom', reason: { code: 'wrongPassword' } });

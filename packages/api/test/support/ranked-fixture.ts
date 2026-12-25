@@ -14,7 +14,7 @@ export const SETTINGS: RankedSettingsFile = {
   vetoes: 1,
   vetoSeconds: 30,
   peaceMinutes: 60,
-  speed: 3,
+  speeds: [3, 2],
   nations: [1, 2, 3],
   pool: [
     { map: 'first', pairs: [[0, 1]] },
@@ -69,7 +69,8 @@ export function rankedWorld(path = MEMORY_DATABASE): RankedWorld {
         { account: a, seat: 0, nation: ofA },
         { account: b, seat: 1, nation: ofB },
       ] as const;
-      return ranked.matches.start({ id, relay: 'eu', map: 'first', players }, present());
+      const [speed] = SETTINGS.speeds;
+      return ranked.matches.start({ id, relay: 'eu', map: 'first', speed, players }, present());
     },
     end: (id, verdict) => ranked.matches.decide(id, verdict, 'relay', { endedAt: present() }),
     play: (id, winner, loser, day) => {

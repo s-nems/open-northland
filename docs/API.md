@@ -579,7 +579,7 @@ a season, no match can start. A match under way keeps what it started with.
   "vetoes": 2,
   "vetoSeconds": 30,
   "peaceMinutes": 60,
-  "speed": 3,
+  "speeds": [3, 2],
   "nations": [1, 2, 3, 4, 7],
   "pool": [
     { "map": "wyspa_lupiezcow", "pairs": [[0, 1]] },
@@ -598,7 +598,7 @@ a season, no match can start. A match under way keeps what it started with.
 | `closesAt` | From this moment no new match starts, like `2030-01-31T18:00+01:00`; `null` plans no end. Set it before an update that stops the relays |
 | `vetoes`, `vetoSeconds` | How many maps each player may strike and for how long. Twice the vetoes must leave a map |
 | `peaceMinutes` | The peace at the start in match time: 30, 45, 60, 75, 90, 120 or 180. A map may name its own |
-| `speed` | The game speed, at most 8 |
+| `speeds` | The game speeds a room's creator may choose from, each at most 8; a new room starts on the first. All of them count in one ladder |
 | `nations` | The tribe numbers a player may choose from |
 | `pool` | The maps by id; `pairs` are the seats that may meet on one |
 | `notices` | What the server tells a chat, see [notices](#notices) |

@@ -42,6 +42,7 @@ describe('running a match again', () => {
     job = {
       match: 'm',
       map: ISLAND,
+      speed: 3,
       players: [
         { account: ANN, seat: 0 },
         { account: BEA, seat: 1 },
@@ -91,6 +92,7 @@ describe('running a match again', () => {
     expect(damaged).not.toMatch(/Ann|good luck/);
     expect(await says(text, { match: 'another' })).toMatch(/another match/);
     expect(await says(text, { map: 'mainland' })).toMatch(/another match/);
+    expect(await says(text, { speed: 2 })).toMatch(/another match/);
     const swapped = [
       { account: BEA, seat: 0 },
       { account: ANN, seat: 1 },

@@ -14,6 +14,7 @@ import {
   parseDuelEnd,
   parseRankedMapChoice,
   parseRankedMaps,
+  parseSpeed,
   parseTicket,
 } from './ranked.js';
 import { parseResponsivenessMode } from './responsiveness.js';
@@ -48,7 +49,7 @@ export const CLIENT_KINDS = keysOf<ClientMessageKind>({
   setCompatibility: true,
   start: true,
   setNations: true,
-  setRankedMap: true,
+  setRankedRules: true,
   veto: true,
   rankedSetup: true,
   resign: true,
@@ -111,8 +112,6 @@ export function parseClientMessage(value: unknown): ClientMessage {
       return {
         kind,
         name: parseLine(raw.name, 'createRankedRoom.name', MAX_ROOM_NAME_LENGTH),
-        choice: parseRankedMapChoice(raw.choice, 'createRankedRoom.choice'),
-        nations: parseChosenNations(raw.nations, 'createRankedRoom.nations'),
         ticket: parseTicket(raw.ticket, 'createRankedRoom.ticket'),
         ...parsePassword(raw, 'createRankedRoom.password'),
       };
@@ -128,14 +127,15 @@ export function parseClientMessage(value: unknown): ClientMessage {
         roomId: asString(raw.roomId, 'joinRoom.roomId', MAX_ROOM_ID_LENGTH),
         ...parsePassword(raw, 'joinRoom.password'),
         ...(raw.ticket === undefined ? {} : { ticket: parseTicket(raw.ticket, 'joinRoom.ticket') }),
-        ...(raw.nations === undefined
-          ? {}
-          : { nations: parseChosenNations(raw.nations, 'joinRoom.nations') }),
       };
     case 'setNations':
       return { kind, nations: parseChosenNations(raw.nations, 'setNations.nations') };
-    case 'setRankedMap':
-      return { kind, choice: parseRankedMapChoice(raw.choice, 'setRankedMap.choice') };
+    case 'setRankedRules':
+      return {
+        kind,
+        choice: parseRankedMapChoice(raw.choice, 'setRankedRules.choice'),
+        speed: parseSpeed(raw.speed, 'setRankedRules.speed'),
+      };
     case 'veto':
       return { kind, maps: parseRankedMaps(raw.maps, 'veto.maps') };
     case 'rankedSetup':

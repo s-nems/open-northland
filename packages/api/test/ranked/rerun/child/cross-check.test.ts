@@ -95,6 +95,7 @@ describe('holding what the players told against the world', () => {
       {
         match: 'm',
         map: ISLAND,
+        speed: 3,
         players: ACCOUNTS.map((account, seat) => ({ account, seat })),
         recording,
         contentUrl: host.url,

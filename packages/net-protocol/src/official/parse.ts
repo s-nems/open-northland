@@ -1,15 +1,11 @@
-import {
-  MAX_HALL_CHAT_LINES,
-  MAX_RANKED_MAPS,
-  MAX_REMOTE_ROOMS,
-  MAX_SPEED,
-  RANKED_PLAYERS,
-} from '../limits.js';
+import { MAX_HALL_CHAT_LINES, MAX_RANKED_MAPS, MAX_REMOTE_ROOMS, RANKED_PLAYERS } from '../limits.js';
 import {
   parseNations,
   parseRankedId,
   parseRankedMapId,
+  parseRankedSpeeds,
   parseRankedStakes,
+  parseSpeed,
   RANKED_REASONS,
 } from '../parse/ranked.js';
 import { parsePeace, parseRelayId, parseRemoteRoom, parseRoomSummary } from '../parse/room.js';
@@ -17,17 +13,7 @@ import { parseSeatIndex, parseTribe } from '../parse/seats.js';
 import { parseHallChatLine } from '../parse/server.js';
 import { asTimestamp, parseLine, parseNick } from '../parse/text.js';
 import { parseStateHash } from '../parse/wire.js';
-import {
-  asArray,
-  asBoolean,
-  asCount,
-  asInteger,
-  asOneOf,
-  asPositiveNumber,
-  asRecord,
-  asString,
-  keysOf,
-} from '../untrusted.js';
+import { asArray, asBoolean, asCount, asInteger, asOneOf, asRecord, asString, keysOf } from '../untrusted.js';
 import {
   MAX_HALL_ACCOUNTS,
   MAX_LIVE_MATCHES,
@@ -125,6 +111,7 @@ export function parseMatchStart(value: unknown): OfficialMatchStart {
     throw new Error('match.players: two different accounts play on two different seats');
   return {
     map: parseRankedMapId(raw.map, 'match.map'),
+    speed: parseSpeed(raw.speed, 'match.speed'),
     players: [first, second],
     at: parseTime(raw.at, 'match.at'),
     sentAt: parseTime(raw.sentAt, 'match.sentAt'),
@@ -186,7 +173,7 @@ export function parseOfficialSettings(value: unknown, at: string): OfficialSetti
     nations: parseNations(raw.nations, `${at}.nations`),
     vetoes: asCount(raw.vetoes, `${at}.vetoes`),
     vetoMs: asCount(raw.vetoMs, `${at}.vetoMs`),
-    speed: asPositiveNumber(raw.speed, `${at}.speed`, MAX_SPEED),
+    speeds: parseRankedSpeeds(raw.speeds, `${at}.speeds`),
   };
 }
 
