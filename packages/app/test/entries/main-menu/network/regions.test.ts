@@ -537,6 +537,20 @@ describe('from the lobby of one region', () => {
     screen.dispose();
   });
 
+  it('asks for another ticket where the one asked for ahead ran out on the way', async () => {
+    const [late, america] = [fakeConnection(NA), fakeConnection(NA)];
+    const { screen, urls, entryTicket } = await inEurope(open, [late, america]);
+    button(screen.element, network.join).click();
+    await reached(late);
+    late.link({ state: 'closed', reason: 'ticketExpired' });
+    await reached(america);
+    expect(urls()).toEqual([EU, NA, NA]);
+    expect(entryTicket).toHaveBeenCalledTimes(2);
+    await america.letIn();
+    expect(america.client.joinRoom).toHaveBeenCalledExactlyOnceWith('r9', undefined);
+    screen.dispose();
+  });
+
   it('goes from region to region by the nick alone where nobody has an account', async () => {
     const features = { accounts: false, google: false, discord: false, email: false, terms: 1 };
     const nobody = playerOver({ '/v1/auth/features': () => ok(features) }).account;

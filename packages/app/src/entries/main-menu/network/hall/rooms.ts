@@ -304,6 +304,10 @@ export function hallGames(deps: HallDeps) {
       }
       return true;
     },
+    /** The password field of a locked room is open. */
+    get asksPassword(): boolean {
+      return asking !== null;
+    },
     /** Closes the password field, as entering a room or leaving the server does. */
     closePassword(): void {
       closePassword(null);

@@ -284,6 +284,19 @@ describe('when the region of the lobby falls away', () => {
     expect(text()).toContain(networkRelay.reasons.serverRestart);
     screen.dispose();
   });
+
+  it('says once why the room and every region with it are gone', async () => {
+    const [europe, america] = [fakeConnection(EU), fakeConnection(NA)];
+    const { screen, atEntry, text } = await inLobby([europe, america]);
+    europe.relay({ kind: 'room', room: room('lobby') });
+    europe.link({ state: 'closed', reason: 'serverRestart' });
+    await settle();
+    america.link({ state: 'reconnecting' });
+    await settle();
+    expect(atEntry()).toBe(true);
+    expect(text().split(networkRelay.reasons.serverRestart)).toHaveLength(2);
+    screen.dispose();
+  });
 });
 
 describe('after a room in a far region', () => {
@@ -339,6 +352,18 @@ describe('after a room in a far region', () => {
     chatField().dispatchEvent(new KeyboardEvent('keydown', { key: 'a', bubbles: true }));
     await settle();
     expect(europe.dispose).toHaveBeenCalledOnce();
+    screen.dispose();
+  });
+
+  it('stays while the password of a room is asked for', async () => {
+    const { screen, urls, rowOf } = await backInLobby([fakeConnection(EU)], NEAR_EUROPE);
+    button(rowOf('a'), network.join).click();
+    await vi.advanceTimersByTimeAsync(3 * FEW_SECONDS_MS);
+    expect(urls()).toEqual([NA]);
+    const field = rowOf('a').querySelector('input');
+    field?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    await vi.advanceTimersByTimeAsync(2 * FEW_SECONDS_MS);
+    expect(urls()).toEqual([NA, EU]);
     screen.dispose();
   });
 

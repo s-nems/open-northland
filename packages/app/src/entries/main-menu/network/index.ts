@@ -157,7 +157,7 @@ export function networkScreen(
    *  put them back into. */
   let leaving: (() => void) | null = null;
   /** What the player reads once they are in a lobby, or back at the entry. */
-  let arrival = '';
+  let greeting = '';
   /** The maps and saves the host picks from, open over its room. */
   let picker: ReturnType<typeof roomGamePick> | null = null;
   let unsubscribe: () => void = () => undefined;
@@ -262,8 +262,8 @@ export function networkScreen(
     hall.closePassword();
     leftNotice = null;
     resetRoom();
-    notice(`${arrival} ${text}`.trim());
-    arrival = '';
+    notice(`${greeting} ${text}`.trim());
+    greeting = '';
     if (card !== null) status.replaceChildren(card);
     sync();
     entry.focus();
@@ -646,10 +646,15 @@ export function networkScreen(
     regions,
     source() {
       const region = here();
-      return entered && room === null && !busy && region !== null ? { region, lost } : null;
+      if (!entered || room !== null || busy || region === null) return null;
+      return { region, lost, asksPassword: hall.asksPassword };
     },
     setOut: (way) => setOut(way, traveller()),
-    goOnWith,
+    goOnWith(next) {
+      goOnWith(next);
+      // The lobby has said it since it is up.
+      greeting = '';
+    },
     async giveUp({ why, stale }) {
       const reason = why ?? lost?.closed?.why;
       const mine = generation;
@@ -918,7 +923,8 @@ export function networkScreen(
   function linkChanged(current: NetworkConnection, { state }: TimedLinkReport): void {
     // After a reconnection it is the relay's welcome that ends the loss.
     if (state === 'ok' && current.client.welcomed) lost = null;
-    else if (state !== 'ok') lost ??= { at: performance.now(), closed: null };
+    else if (state === 'reconnecting' || (state === 'quiet' && here() !== null))
+      lost ??= { at: performance.now(), closed: null };
     if (state === 'reconnecting') {
       giveUpAsking();
       if (room !== null || here() === null) notice(copy.reconnecting);
@@ -950,9 +956,9 @@ export function networkScreen(
     giveUpAsking();
     if (room !== null) {
       // A relay holds no place in a room for a player it does not know.
-      arrival = again ? rejoinRefusalText({ code: 'noRoom' }, rankedRoom !== null) : why.text;
+      if (again) greeting = rejoinRefusalText({ code: 'noRoom' }, rankedRoom !== null);
       resetRoom();
-      notice(arrival);
+      notice(again ? greeting : why.text);
     }
     sync();
   }
@@ -1064,8 +1070,8 @@ export function networkScreen(
   }
   /** The player came from the entry. */
   function greet(): void {
-    notice(arrival);
-    arrival = '';
+    notice(greeting);
+    greeting = '';
     if (room === null) hall.rooms.focus();
   }
   const onEscape = (): boolean => {
@@ -1096,7 +1102,7 @@ export function networkScreen(
   ) {
     const { relay } = place;
     byAccount = place.byAccount;
-    if (place.inRoom) arrival = messages().networkRanked.reloaded;
+    if (place.inRoom) greeting = messages().networkRanked.reloaded;
     entry.form.showServer(place.official ? null : relay);
     if (place.official)
       void comeIn(

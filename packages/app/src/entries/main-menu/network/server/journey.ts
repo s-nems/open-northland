@@ -176,12 +176,13 @@ export function setOut(way: WayIn, { byAccount, self, introduce, connect }: Trav
       if (why?.wantsTicket === true) {
         // Whoever comes by a nick learns this way that the server has accounts by now.
         if (!byAccount) return stranded(why, true);
-        if (door.known) {
+        // There is no ticket to be had for any relay.
+        if (unproved !== null) return stranded(unproved);
+        // One asked for ahead may have run out by now.
+        if (door.known || door.introduction !== undefined) {
           door = { url: door.url, known: false };
           continue;
         }
-        // There is no ticket to be had for any relay.
-        if (unproved !== null) return stranded(unproved);
       }
       refused ??= why;
       door = await way.next();

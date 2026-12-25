@@ -206,6 +206,9 @@ export function networkHall(deps: HallDeps) {
       games.enable(on);
     },
     joinRefused: games.joinRefused,
+    get asksPassword(): boolean {
+      return games.asksPassword;
+    },
     closePassword: games.closePassword,
     dispose(): void {
       clearInterval(timer);

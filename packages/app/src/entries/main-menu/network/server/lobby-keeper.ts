@@ -29,6 +29,8 @@ export interface LobbySource {
   readonly region: RelayRegion;
   /** Null while its link is up. */
   readonly lost: LostLink | null;
+  /** A room there waits for the password the player is about to type. */
+  readonly asksPassword: boolean;
 }
 
 export interface LobbyKeeperDeps {
@@ -47,7 +49,7 @@ export interface LobbyKeeperDeps {
  *  region in place of a far one. */
 interface Errand {
   readonly kind: 'away' | 'home';
-  readonly since: number;
+  since: number;
   journey: Journey | null;
   timer?: ReturnType<typeof setTimeout>;
   /** No other region let the player in. */
@@ -129,6 +131,7 @@ export function lobbyKeeper({ regions, source, setOut, goOnWith, giveUp }: Lobby
     const mine = errand;
     if (mine === null) return;
     if (home !== null) {
+      if (now.asksPassword) mine.since = performance.now();
       if (mine.journey === null && due(mine, Math.max(mine.since + HOME_AFTER_MS, homeNotBefore)))
         void goHome(mine, home);
       return;
