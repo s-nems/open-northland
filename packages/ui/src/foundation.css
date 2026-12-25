@@ -10676,6 +10676,7 @@ body.on-game :is(input, textarea, .on-net-chat__list, .on-report__json) {
 }
 .on-result {
   --result-color: var(--bronze-hi);
+  outline: none;
 }
 .on-result[data-result="defeat"] {
   --result-color: var(--danger);

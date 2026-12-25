@@ -2,6 +2,7 @@ import { isReportDialog } from '@open-northland/client-shell/diag/report/dialog'
 import { messages } from '@open-northland/i18n';
 import type { MatchOutcome, MatchRank, SimEvent } from '@open-northland/sim';
 import { createSystemConfirm, type SystemConfirmCopy } from '@open-northland/ui/confirm';
+import { isTypingTarget } from '@open-northland/ui/hotkeys';
 import { button, element } from '@open-northland/ui/parts/dom';
 import type { HudPlane } from '@open-northland/ui/root';
 import { numberedSeat } from '@open-northland/world/game/match/seat-names';
@@ -385,16 +386,12 @@ export function createMatchResultOverlay(deps: MatchResultDeps): MatchResultOver
           ].filter((stop) => stop.closest('[hidden]') === null);
           const first = stops[0];
           const last = stops.at(-1);
-          if (
-            event.shiftKey &&
-            (document.activeElement === first || !panel.contains(document.activeElement))
-          ) {
+          const at = document.activeElement;
+          const within = at !== panel && panel.contains(at);
+          if (event.shiftKey && (at === first || !within)) {
             event.preventDefault();
             last?.focus();
-          } else if (
-            !event.shiftKey &&
-            (document.activeElement === last || !panel.contains(document.activeElement))
-          ) {
+          } else if (!event.shiftKey && (at === last || !within)) {
             event.preventDefault();
             first?.focus();
           }
@@ -403,7 +400,9 @@ export function createMatchResultOverlay(deps: MatchResultDeps): MatchResultOver
       { signal: scope.signal },
     );
     view.open(summary);
-    primary?.focus();
+    // The rest of what somebody is typing presses no button.
+    if (isTypingTarget(previousFocus)) view.element.focus();
+    else primary?.focus();
   };
 
   const announce = (outcome: MatchOutcome): void => {

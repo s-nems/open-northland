@@ -520,6 +520,24 @@ it('shows a ranked match’s players over the statistics, named by what the rela
   expect(document.querySelector('.on-result__title')?.textContent).toBe('Being checked');
 });
 
+it('takes the keyboard from a chat line being written without putting it on a way out', () => {
+  const h = setup(true, () => [], { ranked: rankedPart().ranked });
+  const line = document.createElement('input');
+  h.hud.append(line);
+  line.focus();
+  h.overlay.finish('victory');
+  const window = document.querySelector('.on-result');
+  expect(document.activeElement).toBe(window);
+  const tab = (shiftKey: boolean) =>
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab', shiftKey, bubbles: true }));
+  tab(true);
+  expect(document.activeElement).toBe(h.body.buttons().at(-1));
+  tab(false);
+  expect(document.activeElement).toBe(h.body.buttons()[0]);
+  document.dispatchEvent(escapeKey());
+  expect(document.activeElement).toBe(line);
+});
+
 it('leaves the keys to a window opened over the result', () => {
   const h = setup(true, () => [], { ranked: rankedPart().ranked });
   h.overlay.finish('victory');

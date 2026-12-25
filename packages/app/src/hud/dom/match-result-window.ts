@@ -73,6 +73,7 @@ export function createResultWindow(
   frame.element.classList.add('on-system-dialog', 'on-result');
   frame.element.setAttribute('role', 'alertdialog');
   frame.element.setAttribute('aria-modal', 'true');
+  frame.element.tabIndex = -1;
 
   const head = element('header', 'on-result__head');
   const heading = element('div', 'on-result__heading');
