@@ -6,11 +6,12 @@ const WARM_SAMPLES = 3;
 const SAMPLE_TIMEOUT_MS = 4000;
 
 /**
- * Time the relay's health endpoint over its own origin. The relay sends no CORS headers, so the
- * request is `no-cors`: the answer stays opaque, but its arrival is the round trip.
+ * Time the relay's health endpoint, which lies under the relay's own path. The relay sends no CORS headers, so
+ * the request is `no-cors`: the answer stays opaque, but its arrival is the round trip.
  */
 export const pingRelay: RelayPing = async (relayUrl) => {
-  const health = new URL('/healthz', relayUrl.replace(/^ws/, 'http'));
+  const health = new URL(relayUrl.replace(/^ws/, 'http'));
+  health.pathname = `${health.pathname.replace(/\/+$/, '')}/healthz`;
   if (!(await sample(health))) return null;
   let best: number | null = null;
   for (let i = 0; i < WARM_SAMPLES; i++) {
