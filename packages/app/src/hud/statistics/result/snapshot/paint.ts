@@ -82,6 +82,8 @@ const BAR_H = 8;
 const BAR_W = 64;
 const FONT = { title: 30, caption: 16, metric: 15, axis: 12, label: 13, head: 12, cell: 14 } as const;
 const ELLIPSIS = '…';
+/** CSS px at least between the caption and the points on its line. */
+const SCORE_GAP = 24;
 /** Fill of each points part in the bar and key: solid, hatched, light, so they read apart without
  *  colour. */
 const HATCH_STEP = 4;
@@ -460,7 +462,9 @@ export function paintSnapshot(
   write(content.title, layout.margin, layout.titleY);
   ctx.fillStyle = palette.muted;
   ctx.font = font(FONT.caption, fonts.body);
-  write(content.caption, layout.margin, layout.captionY);
+  const score = content.score === '' ? 0 : ctx.measureText(content.score).width + SCORE_GAP;
+  const room = layout.width - 2 * layout.margin - score;
+  write(fitText(ctx, content.caption, room), layout.margin, layout.captionY);
   ctx.fillStyle = palette.own;
   ctx.textAlign = 'right';
   write(content.score, layout.width - layout.margin, layout.captionY);
