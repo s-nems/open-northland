@@ -80,6 +80,7 @@ export const plNetworkRanked = {
     gameNext: 'Gdy obaj będziecie gotowi, gra ruszy.',
     mapChanged: '{nick} zmienia mapę',
     speedChanged: '{nick} zmienia prędkość',
+    settingsChanged: 'Zmieniły się zasady gier rankingowych',
     readyAgain: 'Jeśli ci to pasuje, zgłoś gotowość jeszcze raz.',
     bothAgain: 'Po tej zmianie obaj zgłaszacie gotowość od nowa',
     gamesDiffer: 'Nie zaczniecie, dopóki wasze gry się różnią',

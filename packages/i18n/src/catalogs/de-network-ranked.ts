@@ -81,6 +81,7 @@ export const deNetworkRanked = {
     gameNext: 'Wenn ihr beide bereit seid, beginnt das Spiel.',
     mapChanged: '{nick} hat die Karte geändert',
     speedChanged: '{nick} hat das Tempo geändert',
+    settingsChanged: 'Die Regeln der Ranglistenspiele haben sich geändert',
     readyAgain: 'Wenn dir das passt, melde dich noch einmal bereit.',
     bothAgain: 'Nach dieser Änderung müsst ihr euch beide neu bereit melden',
     gamesDiffer: 'Ihr könnt nicht anfangen, solange sich eure Spiele unterscheiden',

@@ -80,6 +80,7 @@ export const chtNetworkRanked = {
     gameNext: '雙方都準備好後，比賽開始。',
     mapChanged: '{nick} 更換了地圖',
     speedChanged: '{nick} 更改了速度',
+    settingsChanged: '排名賽規則已更改',
     readyAgain: '如果合適，請再次準備。',
     bothAgain: '更改後，雙方需要重新準備',
     gamesDiffer: '雙方的遊戲不一致，暫時無法開始',

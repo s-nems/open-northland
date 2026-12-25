@@ -81,6 +81,7 @@ export const enNetworkRanked = {
     gameNext: 'When you are both ready, the game starts.',
     mapChanged: '{nick} changed the map',
     speedChanged: '{nick} changed the speed',
+    settingsChanged: 'The rules of ranked games have changed',
     readyAgain: 'If that suits you, get ready again.',
     bothAgain: 'After this change you both have to get ready again',
     gamesDiffer: 'You cannot start while your games differ',

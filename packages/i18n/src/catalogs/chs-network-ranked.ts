@@ -80,6 +80,7 @@ export const chsNetworkRanked = {
     gameNext: '双方都准备好后，比赛开始。',
     mapChanged: '{nick} 更换了地图',
     speedChanged: '{nick} 更改了速度',
+    settingsChanged: '排位赛规则已更改',
     readyAgain: '如果合适，请再次准备。',
     bothAgain: '更改后，双方需要重新准备',
     gamesDiffer: '双方的游戏不一致，暂时无法开始',

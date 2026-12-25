@@ -105,6 +105,7 @@ function mount(more: Partial<RankedRoomDeps> = {}) {
     players: readonly RankedPlayerView[] = [ASTRID, BJORN],
     match: Partial<RankedSession> = {},
     speed = 3,
+    mapRevision = 0,
   ): void => {
     const ranked: RankedRoomView = {
       phase: 'open',
@@ -129,7 +130,7 @@ function mount(more: Partial<RankedRoomDeps> = {}) {
       phaseEndsAt: ranked.endsInMs === null ? null : performance.now() + ranked.endsInMs,
       ...match,
     };
-    screen.update(roomOf(ranked, speed), true);
+    screen.update(roomOf(ranked, speed, mapRevision), true);
   };
   return { screen, client, deps, show, element: screen.element };
 }
@@ -138,11 +139,11 @@ function failed(): never {
   throw new Error('no room was shown');
 }
 
-function roomOf(ranked: RankedRoomView, speed = 3): RoomView {
+function roomOf(ranked: RankedRoomView, speed = 3, mapRevision = 0): RoomView {
   return {
     id: 'r1',
     creator: ranked.players[0]?.nick ?? '',
-    mapRevision: 0,
+    mapRevision,
     locked: false,
     state: 'lobby',
     settings: {
@@ -341,6 +342,38 @@ describe('an open ranked room', () => {
     expect(bar(element)).toBe(said(copy.room.waitingReady, 'Bjorn'));
     button(element, ordinary.withdrawReady).click();
     expect(client.setReady).toHaveBeenLastCalledWith(false);
+  });
+
+  it.each([
+    ['speed', { speeds: [2] }, 2],
+    [
+      'pool, without the chosen map',
+      { mapPool: ['forest', 'island'], choice: { kind: 'veto' }, mapId: null },
+      3,
+    ],
+    ['nations', { nationPool: [1, 2] }, 3],
+    ['vetoes', { vetoes: 0 }, 3],
+  ] as const)('puts a change of the %s that the ranked games brought down to nobody', (_, other, speed) => {
+    const chosen = { choice: { kind: 'map', mapId: 'meadow' }, mapId: 'meadow' } as const;
+    const ready = { ...ASTRID, ready: true };
+    // Whoever made the room.
+    for (const players of [
+      [ready, BJORN],
+      [BJORN, ready],
+    ]) {
+      const { element, show, deps } = mount();
+      show(chosen, players);
+      show(
+        { ...chosen, ...other },
+        players.map((each) => ({ ...each, ready: false })),
+        {},
+        speed,
+        1,
+      );
+      expect(bar(element)).toBe(copy.room.settingsChanged);
+      expect(shown(element)).toContain(copy.room.readyAgain);
+      expect(deps.onAttention).toHaveBeenCalledOnce();
+    }
   });
 
   it('says who lacks the map once that is known, and no longer that files are being checked', () => {

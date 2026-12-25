@@ -83,6 +83,7 @@ export const itNetworkRanked = {
     gameNext: 'Quando sarete entrambi pronti, la partita inizierà.',
     mapChanged: '{nick} ha cambiato la mappa',
     speedChanged: '{nick} ha cambiato la velocità',
+    settingsChanged: 'Le regole delle partite classificate sono cambiate',
     readyAgain: 'Se ti va bene, segnala di nuovo che sei pronto.',
     bothAgain: 'Dopo questa modifica dovete segnalare entrambi di nuovo che siete pronti',
     gamesDiffer: 'Non potete iniziare finché i vostri giochi sono diversi',

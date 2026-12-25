@@ -146,15 +146,16 @@ export function mountRankedRoom(deps: RankedRoomDeps): RankedRoomScreen {
     }
     opponent = next;
   }
-  /** Minds a change of the map or the speed that took a readiness away, until the player is ready again. */
+  /** Minds a change that took a readiness away, until the player is ready again. */
   function noteRules(before: RoomView, after: RoomView): void {
     const what = changedRule(before, after);
-    const own = after.creator === client.nick;
+    const own = what !== 'settings' && after.creator === client.nick;
     /** The change came while the player's word was on its way, so the relay ignored that. */
     const crossed = readyFor !== null && readyFor === before.ranked?.rulesRevision;
     const isReady = client.ranked.self?.ready === true;
     if (isReady) readyFor = null;
-    if (what !== null && !own) flash(what === 'map' ? map.root : speed.root);
+    if (!own && what === 'map') flash(map.root);
+    else if (!own && what === 'speed') flash(speed.root);
     if (after.ranked?.phase !== 'open' || isReady) changed = null;
     else if (what !== null) {
       const lost =

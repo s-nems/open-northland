@@ -59,19 +59,24 @@ function setbackText({ setback }: RankedRoomView): string {
     : formatMessage(copy.setback, { reason: relayReasonText(setback) });
 }
 
-/** What the creator changed after somebody was ready for it as it was. */
+/** What changed after somebody was ready for it as it was. */
 export interface RulesChange {
-  readonly what: 'map' | 'speed';
-  /** This player is the creator. */
+  /** The creator's choice, or the settings that every ranked game goes by. */
+  readonly what: 'map' | 'speed' | 'settings';
+  /** This player changed it. */
   readonly own: boolean;
 }
 
 const choiceKey = (choice: RankedMapChoice): string => (choice.kind === 'veto' ? '' : choice.mapId);
 
-/** What the creator changed between two views of an open room; null for neither map nor speed. */
+/** What changed between two views of an open room; null for nothing that a readiness goes by. */
 export function changedRule(before: RoomView, after: RoomView): RulesChange['what'] | null {
   if (before.ranked?.phase !== 'open' || after.ranked?.phase !== 'open') return null;
-  if (choiceKey(before.ranked.choice) !== choiceKey(after.ranked.choice)) return 'map';
+  const { choice } = before.ranked;
+  const leftPool = choice.kind === 'map' && !after.ranked.mapPool.includes(choice.mapId);
+  if (!leftPool && choiceKey(choice) !== choiceKey(after.ranked.choice)) return 'map';
+  // Without another choice the relay puts the map in anew only for other settings, whatever else they change.
+  if (before.mapRevision !== after.mapRevision) return 'settings';
   return before.settings.speed === after.settings.speed ? null : 'speed';
 }
 
@@ -188,9 +193,9 @@ function openBar(at: RoomMoment, ranked: RankedRoomView, isReady: boolean): Room
     return say(at.gone === null ? copy.setUp : formatMessage(copy.leaves, { nick: isolated(at.gone) }));
   const nick = isolated(opponent.name);
   if (at.changed?.own === true) return say(copy.bothAgain);
-  if (at.changed !== null) {
-    const { mapChanged, speedChanged, readyAgain } = copy;
-    const said = at.changed.what === 'map' ? mapChanged : speedChanged;
+  if (at.changed?.own === false) {
+    const { mapChanged, speedChanged, settingsChanged, readyAgain } = copy;
+    const said = { map: mapChanged, speed: speedChanged, settings: settingsChanged }[at.changed.what];
     return say(formatMessage(said, { nick }), issues.length > 0 ? next : readyAgain, true);
   }
   if (isReady) return say(formatMessage(copy.waitingReady, { nick }));
