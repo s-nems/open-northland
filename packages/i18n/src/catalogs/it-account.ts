@@ -71,6 +71,8 @@ export const itAccount = {
     chooseName: 'Scegli un nome',
     firstTime:
       "Con questo accesso non c'è ancora un account. Scegli il nome che vedranno gli altri giocatori.",
+    landed: 'Puoi chiudere questa finestra e tornare al gioco.',
+    unawaited: 'Nessuna pagina del gioco aspetta questo accesso. Chiudi questa finestra e riprova nel gioco.',
   },
   manage: {
     since: 'Account creato il {date}',

@@ -68,6 +68,8 @@ export const chtAccount = {
     cancel: '取消',
     chooseName: '選擇名字',
     firstTime: '這個登入方式還沒有帳號。請選擇其他玩家會看到的名字。',
+    landed: '你可以關閉此視窗並返回遊戲。',
+    unawaited: '沒有遊戲頁面在等待這次登入。請關閉此視窗，然後在遊戲中重試。',
   },
   manage: {
     since: '帳號建立於 {date}',

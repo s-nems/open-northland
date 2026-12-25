@@ -69,6 +69,8 @@ export const plAccount = {
     cancel: 'Anuluj',
     chooseName: 'Wybierz nazwę',
     firstTime: 'To logowanie nie ma jeszcze konta. Wybierz nazwę, pod którą zobaczą cię inni gracze.',
+    landed: 'Możesz zamknąć to okno i wrócić do gry.',
+    unawaited: 'Żadna strona gry nie czeka na to logowanie. Zamknij to okno i spróbuj jeszcze raz w grze.',
   },
   manage: {
     since: 'Konto założone {date}',

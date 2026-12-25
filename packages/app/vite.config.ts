@@ -66,7 +66,8 @@ export default defineConfig(async ({ command }) => {
       plugins: () => [chainPackageSourceMaps(packagesDir)],
       rolldownOptions: { output: hiddenMapOutput },
     },
-    server: { open: false },
+    // A sign-in through another service comes back to 127.0.0.1, which a server under `localhost` may not answer.
+    server: { host: '127.0.0.1', open: false },
     // `manifest` feeds scripts/bundle-report.mjs, which prints what each URL mode costs after the build.
     build: {
       target: 'es2022',

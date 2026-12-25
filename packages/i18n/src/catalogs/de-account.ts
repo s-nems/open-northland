@@ -71,6 +71,9 @@ export const deAccount = {
     cancel: 'Abbrechen',
     chooseName: 'Wähle einen Namen',
     firstTime: 'Zu dieser Anmeldung gibt es noch kein Konto. Wähle den Namen, den andere Spieler sehen.',
+    landed: 'Du kannst dieses Fenster schließen und zum Spiel zurückkehren.',
+    unawaited:
+      'Keine Seite des Spiels wartet auf diese Anmeldung. Schließe dieses Fenster und versuche es im Spiel noch einmal.',
   },
   manage: {
     since: 'Konto erstellt am {date}',

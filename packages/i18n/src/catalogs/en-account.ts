@@ -69,6 +69,8 @@ export const enAccount = {
     cancel: 'Cancel',
     chooseName: 'Choose a name',
     firstTime: 'There is no account with this sign-in yet. Choose the name other players will see.',
+    landed: 'You can close this window and go back to the game.',
+    unawaited: 'No page of the game waits for this sign-in. Close this window and try again in the game.',
   },
   manage: {
     since: 'Account created on {date}',

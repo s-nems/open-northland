@@ -67,6 +67,8 @@ export const chsAccount = {
     cancel: '取消',
     chooseName: '选择名字',
     firstTime: '这个登录方式还没有账号。请选择其他玩家会看到的名字。',
+    landed: '你可以关闭此窗口并返回游戏。',
+    unawaited: '没有游戏页面在等待这次登录。请关闭此窗口，然后在游戏中重试。',
   },
   manage: {
     since: '账号创建于 {date}',

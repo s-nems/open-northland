@@ -343,8 +343,8 @@ in is so again when the accounts are back. Until then an account is deleted by [
 - Only the origins in `API_ORIGINS` and loopback get CORS headers, with credentials; any other `Origin`,
   `null` included, answers 403. A write that carries a cookie but no `Origin` is refused too.
 - A sign-in names its `transport`. `cookie`, the default, sets an `HttpOnly`, `SameSite=Lax` cookie that
-  scripts cannot read. `token` returns the token once in the answer, for the desktop app, which a site
-  cookie does not reach; it comes back as `Authorization: Bearer <token>` and counts before a cookie.
+  scripts cannot read. `token` returns the token once in the answer, for the desktop app and for a page on another
+  site, neither of which the cookie reaches; it comes back as `Authorization: Bearer <token>` and counts before a cookie.
 - The cookie is `Secure` and called `__Host-on_session`, which only this host can set. `API_COOKIE_DOMAIN`
   is for a second host name of the server: it shares the cookie, as `__Secure-on_session`, with every host
   below the domain, and any of them can then read or plant a session. A server asked by a loopback `Host` without a proxy in front sets a plain
@@ -440,6 +440,13 @@ digits and sends `transport: "token"`, `redirectPort` and `challenge`, the base6
 SHA-256. The system browser ends at `http://127.0.0.1:<redirectPort>/?code=<code>`, or `?error=<code of a
 refusal>`. The app sends `attempt`, `verifier` and `code` to `attempt`, and `verifier` to `complete` too. A code
 that is not its own gets `pending`: keep listening.
+
+**Web page on the player's own machine.** A game at `http://127.0.0.1:<port>` or `http://localhost:<port>`, such as one under
+`npm run dev`, gets no cookie from a server on another site. It goes the way of the desktop app, `redirectPort` being the
+port it stands at. The popup comes back to that address, where the game takes a lone `code` or `error` for the end
+of a sign-in. It hands it over a `BroadcastChannel` to the pages that wait and closes; when none waits at `127.0.0.1` it goes on to
+`localhost`. A waiting page ends with the attempt or when the player cancels. A page at any other address of another site
+offers no Google or Discord: it has no safe way back.
 
 An attempt lives 10 minutes, and 10 more once the service has answered; it is in memory, comes back once and
 gives one session. It is built against somebody who begins a sign-in and sends its link to a player. The
