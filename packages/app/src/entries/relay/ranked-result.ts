@@ -6,7 +6,7 @@ import { createHudPlane } from '@open-northland/ui/root';
 import { createMatchResultOverlay } from '../../hud/dom/match-result.js';
 import { rankedResultSource } from '../../hud/dom/ranked/result.js';
 import type { NetworkConnection } from '../../net/connection.js';
-import { returnToHall, returnToRoom } from '../../net/room-return.js';
+import { returnToHall } from '../../net/room-return.js';
 import { menuHudScale } from '../main-menu/hud-scale.js';
 import { rankedResultActions } from './ranked-match.js';
 
@@ -16,7 +16,6 @@ const REDRAW_MS = 200;
 /** The result of a ranked match this page holds no world of, over the menu's backdrop: one decided while the
  *  page was away or still loading. It takes the connection over. */
 export function showRankedResult(connection: NetworkConnection): void {
-  const { client } = connection;
   const scope = new AbortController();
   dismissBootProgress();
   // Nothing is running any more; closing the tab loses nothing.
@@ -28,12 +27,10 @@ export function showRankedResult(connection: NetworkConnection): void {
   root.append(plane.element);
   document.body.append(root);
   const actions = rankedResultActions(connection);
-  let leaving = false;
   const nothing = (): void => undefined;
   const end = (): void => {
     scope.abort();
     clearInterval(timer);
-    unsubscribe();
     actions.close();
     overlay.dispose();
     root.remove();
@@ -49,13 +46,11 @@ export function showRankedResult(connection: NetworkConnection): void {
     onContinue: nothing,
     worldBehind: false,
     onQuit: () => {
-      leaving = true;
       returnToHall(connection, (link) => {
         end();
         if (link === 'leave') connection.dispose(true);
       }).catch((error: unknown) => {
         diag.warn('net', 'the menu did not open', { error: String(error) });
-        leaving = false;
         overlay.reopen();
       });
     },
@@ -63,14 +58,5 @@ export function showRankedResult(connection: NetworkConnection): void {
   });
   const timer = setInterval(overlay.refresh, REDRAW_MS);
   window.addEventListener('resize', () => void plane.setUiScale(menuHudScale()), { signal: scope.signal });
-  const room = client.room?.id;
-  // The room closing, or the link, takes nothing from a result already told.
-  const unsubscribe = connection.subscribe((event) => {
-    if (leaving || event.kind !== 'message') return;
-    if (event.message.kind !== 'room' || event.message.room.id === room) return;
-    returnToRoom(connection, end).catch((error: unknown) =>
-      diag.warn('net', 'the room of the rematch did not open', { error: String(error) }),
-    );
-  });
   overlay.finish('undecided');
 }

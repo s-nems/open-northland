@@ -250,14 +250,11 @@
 .on-hud .on-ranked-result__change[data-sign="-1"] {
   color: var(--danger);
 }
-.on-hud :is(.on-ranked-result__note, .on-ranked-result__rematch) {
+.on-hud .on-ranked-result__note {
   color: var(--muted);
   font-size: 14px;
   line-height: 1.4;
   font-variant-numeric: tabular-nums;
-}
-.on-hud .on-ranked-result__rematch[data-wanted="true"] {
-  color: var(--text-hi);
 }
 .on-hud .on-ranked-result__problem {
   color: var(--danger);

@@ -29,7 +29,7 @@ import {
   relayFailureText,
   worldFailureTitle,
 } from '../../net/relay-reason.js';
-import { returnToHall, returnToRoom } from '../../net/room-return.js';
+import { returnToHall } from '../../net/room-return.js';
 import { networkSaveSession } from '../../net/save-session.js';
 import type { NetSignalSource } from '../../view/map-ping/pings.js';
 import type { NetReadout } from '../../view/net/readout.js';
@@ -255,15 +255,6 @@ export function renderNetworkGame(
       }
       startWait.link(event.state);
       hud?.link(report, atMs);
-      return;
-    }
-    if (ranked && event.message.kind === 'room' && event.message.room.id !== roomId) {
-      // Both asked for another match: the relay moved this client into its room.
-      if (leaving) return;
-      void returnToRoom(connection, () => {
-        dispose('keep');
-        kept?.set(null);
-      }).catch((error: unknown) => fail(error));
       return;
     }
     rankedStart?.observe(event.message);

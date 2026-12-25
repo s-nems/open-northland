@@ -60,7 +60,7 @@ export interface RankedSession {
   readonly self: RankedPlayerView | null;
   /** Null until somebody joins; one who left after the start stays, `inside` false. */
   readonly opponent: RankedPlayerView | null;
-  /** When the veto or the setup runs out, or the room of a decided match closes. */
+  /** When the veto or the setup runs out. */
   readonly phaseEndsAt: number | null;
   /** Until then giving up ends the match without a result; null while none is under way. */
   readonly earlyExitUntil: number | null;

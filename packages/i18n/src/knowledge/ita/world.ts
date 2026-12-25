@@ -898,7 +898,7 @@ export const WORLD: ArticleGroup = {
           p: "Sconfiggi l'avversario: perde chi resta senza uomini adulti. Alcune mappe hanno anche un obiettivo proprio, e vince chi lo raggiunge per primo. Vedi l'obiettivo prima dell'inizio e poi sotto «Obiettivi della missione».",
         },
         {
-          p: 'Il primo esito chiude la partita per entrambi i giocatori. Non ci sono pareggi né limiti di tempo. Dopo potete giocare la «Rivincita», se la volete entrambi.',
+          p: 'Il primo esito chiude la partita per entrambi i giocatori. Non ci sono pareggi né limiti di tempo.',
         },
         { h: 'Pause' },
         {

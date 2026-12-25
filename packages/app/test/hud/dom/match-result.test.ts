@@ -478,18 +478,18 @@ it('gives a spectator a look at the match as it stands, with a way back alone th
 function rankedPart() {
   const told = { title: 'Won' };
   const element = document.createElement('div');
-  const rematch = document.createElement('button');
+  const report = document.createElement('button');
   const ranked: RankedResultSource = {
     open: () => ({
       element,
-      actions: [rematch],
+      actions: [report],
       title: () => told.title,
       outcome: () => 'victory',
       refresh: () => undefined,
       dispose: () => undefined,
     }),
   };
-  return { told, element, rematch, ranked };
+  return { told, element, report, ranked };
 }
 const statistics: MatchSummarySource = () => {
   const element = document.createElement('div');
@@ -499,11 +499,11 @@ const statistics: MatchSummarySource = () => {
 const escapeKey = () => new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true });
 
 it('shows a ranked match’s part ahead of the statistics, named by what the relay says of it', () => {
-  const { told, element, rematch, ranked } = rankedPart();
+  const { told, element, report, ranked } = rankedPart();
   const h = setup(true, () => [], { summary: statistics, ranked });
   h.overlay.finish('victory');
   const summary = document.querySelector<HTMLElement>('.test-summary');
-  expect([element.hidden, summary?.hidden, document.activeElement === rematch]).toEqual([false, true, true]);
+  expect([element.hidden, summary?.hidden, document.activeElement === report]).toEqual([false, true, true]);
   const label = messages().rankedGame.result.statistics;
   h.body
     .buttons()

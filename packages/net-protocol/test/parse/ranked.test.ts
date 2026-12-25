@@ -122,8 +122,6 @@ const CLIENT_MESSAGES: readonly ClientMessage[] = [
   { kind: 'resign' },
   { kind: 'claimWin' },
   { kind: 'keepWaiting' },
-  { kind: 'rematch', yes: true, ticket: TICKET },
-  { kind: 'rematch', yes: false },
   { kind: 'finish', tick: 12, hash: '0123abcd', world: 0, duel: { winner: 5, by: 'map' } },
   { kind: 'finish', tick: 12, hash: '0123abcd', world: 0, duel: { winner: null, by: 'defeat' } },
 ];
@@ -181,7 +179,6 @@ describe('ranked messages', () => {
       parseClientMessage({ kind: 'joinRoom', roomId: 'a1', ticket, nations: [VIKING] });
     for (const ticket of ['', 'a b', 'a+b/c=', 'x'.repeat(MAX_TICKET_LENGTH + 1)])
       expect(join(ticket)).toThrow(/joinRoom\.ticket/);
-    expect(() => parseClientMessage({ kind: 'rematch', yes: true })).toThrow(/rematch\.ticket/);
   });
 
   it('refuses nations that are none, repeated, too many or no tribe', () => {

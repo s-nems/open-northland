@@ -16,14 +16,12 @@ import type { WayOut } from '../../../hud/dom/system/menu.js';
 import {
   countdownOwed,
   exitQuestion,
-  isolated,
   type MatchSession,
   ordersWait,
   type RankedHold,
   rankedExit,
   rankedHold,
   rankedOutcome,
-  rankedRematch,
   rankedResult,
   shortTime,
 } from '../../../hud/ranked/model.js';
@@ -47,6 +45,8 @@ const REDRAW_MS = 200;
 
 /** A relayed session's ranked match, as the running game plays it. */
 export interface RankedMatchSource extends Omit<RankedResultDeps, 'watchReplay'> {
+  /** The session's clock. */
+  readonly now: () => number;
   readonly clock: () => ClockState | null;
   /** Whether the relay's clock stands until a player is back. */
   readonly clockHeld: () => boolean;
@@ -142,18 +142,14 @@ export function mountRankedMatch(deps: RankedMatchDeps): RankedMatch {
     const left = session().self?.pausesLeft ?? RANKED_PAUSES;
     return left === 0 ? copy.pause.none : formatMessage(copy.pause.left, { left, all: RANKED_PAUSES });
   };
-  /** The way back to the result, and the opponent's wish, while the player looks at the map. */
-  const overBanner = (): BannerContent => {
-    const rematch = rankedRematch(session(), now(), source.linkClosed());
-    const wanted = rematch.kind === 'open' ? rematch.wanted : null;
-    return {
-      key: `over:${wanted ?? ''}`,
-      title: copy.result.over,
-      detail: wanted === null ? null : formatMessage(copy.result.wanted, { nick: isolated(wanted) }),
-      seconds: null,
-      actions: [{ label: copy.result.show, primary: true, run: actions.showResult }],
-    };
-  };
+  /** The way back to the result while the player looks at the map. */
+  const overBanner = (): BannerContent => ({
+    key: 'over',
+    title: copy.result.over,
+    detail: null,
+    seconds: null,
+    actions: [{ label: copy.result.show, primary: true, run: actions.showResult }],
+  });
   const tellReturn = (): void => {
     const { ownAbsence, resyncing } = session();
     // A slow computer was here all the time, and so was a player whose world is replaced.

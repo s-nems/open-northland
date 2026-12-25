@@ -34,7 +34,6 @@ function match(session: RankedSession = rankedSession()) {
     speed: 3,
     chat: () => [],
     say: none,
-    rematch: { ask: async () => null, withdraw: none },
     openRanking: none,
     openProfile: none,
     openMatch: none,

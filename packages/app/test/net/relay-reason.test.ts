@@ -116,8 +116,7 @@ const SAMPLES: { readonly [C in RelayReasonCode]: Extract<RelayReason, { code: C
   winNotOffered: { code: 'winNotOffered' },
   winnerMissing: { code: 'winnerMissing' },
   matchDecided: { code: 'matchDecided' },
-  matchUndecided: { code: 'matchUndecided' },
-  rematchTimedOut: { code: 'rematchTimedOut' },
+  matchRoomClosed: { code: 'matchRoomClosed' },
 };
 
 const en = messages('eng');

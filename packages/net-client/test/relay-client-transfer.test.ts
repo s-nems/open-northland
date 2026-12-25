@@ -99,9 +99,8 @@ describe('RelayClient awaiting a large message', () => {
     expect(relayClient.awaitsTransfer).toBe(true);
     relayClient.receive({ kind: 'room', room: { ...room, mapRevision: 1 } });
     expect(relayClient.awaitsTransfer).toBe(false);
-    // The two of a ranked match go on in another room without a `left`.
     relayClient.requestMap();
-    relayClient.receive({ kind: 'room', room: { ...room, id: 'cd34', mapRevision: 1 } });
+    relayClient.receive({ kind: 'left' });
     expect(relayClient.awaitsTransfer).toBe(false);
   });
 

@@ -33,8 +33,7 @@ function pageServices(): TicketServices {
 }
 
 /**
- * A ticket for one entry to a ranked room, or one rematch, on the relay at `address`, which null leaves out:
- * there is none. Give it to that relay alone, since whoever has it can play as the player there. The server
+ * A ticket for one entry to a ranked room on the relay at `address`, which null leaves out: there is none. Give it to that relay alone, since whoever has it can play as the player there. The server
  * knows which relays are official; a relay's own word on it counts for nothing. The ticket is good once and
  * for two minutes, so it is asked for right before it is used. A player who is not signed in gets the
  * sign-in window over `anchor` first and goes on from it.

@@ -4,7 +4,6 @@ import type { RelayClientView } from '@open-northland/net-client';
 import type { RankedResultDeps } from '../../hud/dom/ranked/result.js';
 import type { NetworkConnection } from '../../net/connection.js';
 import type { RankedMatchSource } from '../../view/net/ranked/index.js';
-import { ticketFor } from '../main-menu/network/ranked/ticket.js';
 import type { RankingWindow } from '../main-menu/ranked/index.js';
 import { replaySearch } from '../main-menu/saves/replay-play.js';
 import { clockStandsFor } from './net-panel-feed.js';
@@ -32,26 +31,18 @@ export function rankedResultActions(connection: NetworkConnection): RankedResult
       window = which(ranking);
     });
   };
-  const now = (): number => performance.now();
-  const checked = rankedCheck({ ask: (match) => new RankedApi(pageApi().client).match(match), now });
-  // The room still stands, so a replay picked in a window would cost the player its rematch unasked.
+  const checked = rankedCheck({
+    ask: (match) => new RankedApi(pageApi().client).match(match),
+    now: () => performance.now(),
+  });
+  // The room still stands, so a replay picked in a window would cost the player its chat unasked.
   const host = { launch: null };
   return {
     nick: client.nick,
     session: () => checked(client.ranked),
-    now,
     linkClosed: () => connection.linkState?.state === 'closed',
     chat: () => client.chat,
     say: (text) => client.say(text),
-    rematch: {
-      async ask() {
-        const proof = await ticketFor(document.body, connection.url);
-        if (!proof.ok) return proof.text;
-        if (!closed) client.askRematch(proof.ticket);
-        return null;
-      },
-      withdraw: () => client.withdrawRematch(),
-    },
     openRanking: () => open((ranking) => ranking.openRanking(host)),
     openProfile: (account) => open((ranking) => ranking.openProfile(account, host)),
     openMatch: (match) => open((ranking) => ranking.openMatch(match, host)),
@@ -75,6 +66,7 @@ export function rankedMatchSource(
   const { client } = connection;
   return {
     ...rankedResultActions(connection),
+    now: () => performance.now(),
     clock: () => client.clockState,
     clockHeld: () => clockStandsFor(client.waitingFor),
     slowNick: () => client.waitingFor.find(({ reason }) => reason === 'slow')?.nick ?? null,

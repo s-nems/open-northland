@@ -866,7 +866,7 @@ export const WORLD: ArticleGroup = {
           p: 'Defeat your opponent: a player with no adult man left loses. Some maps also have a goal of their own, and whoever reaches it first wins. You see the goal before the start, and later under "Mission objectives".',
         },
         {
-          p: 'The first result ends the match for both players. There are no draws and no time limit. Afterwards you can play a "Rematch" if you both want one.',
+          p: 'The first result ends the match for both players. There are no draws and no time limit.',
         },
         { h: 'Pauses' },
         {

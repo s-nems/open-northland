@@ -889,7 +889,7 @@ export const WORLD: ArticleGroup = {
           p: 'Besiege deinen Gegner: Wer keinen erwachsenen Mann mehr hat, verliert. Manche Karten haben auch ein eigenes Ziel, und wer es zuerst erreicht, gewinnt. Das Ziel siehst du vor dem Start und später unter „Missionsziele“.',
         },
         {
-          p: 'Die erste Entscheidung beendet die Partie für beide Spieler. Es gibt kein Unentschieden und kein Zeitlimit. Danach könnt ihr eine „Revanche“ spielen, wenn ihr beide wollt.',
+          p: 'Die erste Entscheidung beendet die Partie für beide Spieler. Es gibt kein Unentschieden und kein Zeitlimit.',
         },
         { h: 'Pausen' },
         {

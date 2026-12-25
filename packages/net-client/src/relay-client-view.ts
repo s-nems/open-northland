@@ -42,8 +42,6 @@ const LOBBY_ACTIONS = [
   'resign',
   'claimWin',
   'keepWaiting',
-  'askRematch',
-  'withdrawRematch',
   'reportLoading',
   'say',
   'signal',

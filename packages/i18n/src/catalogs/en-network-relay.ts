@@ -125,7 +125,6 @@ export const enNetworkRelay = {
     winNotOffered: 'the win is not yours to take now',
     winnerMissing: "this game's result did not name the winner",
     matchDecided: 'the match is already decided',
-    matchUndecided: 'the match is not decided yet',
-    rematchTimedOut: 'the time for a rematch ran out',
+    matchRoomClosed: 'the room of the finished match has closed',
   },
 } as const;

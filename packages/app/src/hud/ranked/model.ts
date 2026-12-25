@@ -306,29 +306,10 @@ function endingSentence({ decided, reveal, room }: MatchSession): string {
   return formatMessage(template, { winner: isolated(winner), loser: isolated(loser) });
 }
 
-/** Where another match against the same opponent stands. */
-export type RankedRematch =
-  | {
-      readonly kind: 'open';
-      readonly asked: boolean;
-      readonly wanted: string | null;
-      readonly seconds: number;
-    }
-  /** The opponent left, or the room closed. */
-  | { readonly kind: 'gone'; readonly nick: string }
-  | { readonly kind: 'closed' };
-
-export function rankedRematch(
-  { room, self, opponent, phaseEndsAt }: MatchSession,
-  now: number,
-  linkClosed = false,
-): RankedRematch {
-  if (linkClosed || room?.phase !== 'decided' || self === null) return { kind: 'closed' };
-  if (opponent === null || !opponent.inside) return { kind: 'gone', nick: opponent?.nick ?? '' };
-  return {
-    kind: 'open',
-    asked: self.ready,
-    wanted: opponent.ready ? opponent.nick : null,
-    seconds: phaseEndsAt === null ? 0 : secondsUntil(phaseEndsAt, now),
-  };
+/** The opponent's leaving the room of a decided match, where nobody reads the chat any more; null while they
+ *  are there. */
+export function opponentGone({ opponent }: Pick<MatchSession, 'opponent'>): string | null {
+  return opponent === null || opponent.inside
+    ? null
+    : formatMessage(messages().rankedGame.result.gone, { nick: isolated(opponent.name) });
 }

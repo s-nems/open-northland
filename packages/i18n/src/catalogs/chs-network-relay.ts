@@ -122,7 +122,6 @@ export const chsNetworkRelay = {
     winNotOffered: '你现在不能领取胜利',
     winnerMissing: '本游戏的结果没有指明胜者',
     matchDecided: '比赛已分出胜负',
-    matchUndecided: '比赛尚未分出胜负',
-    rematchTimedOut: '再战的时间已过',
+    matchRoomClosed: '已结束比赛的房间已关闭',
   },
 } as const;

@@ -19,8 +19,6 @@ it('hands each ranked request to the worker’s client by the name it has there'
   mirror.resign();
   mirror.claimWin();
   mirror.keepWaiting();
-  mirror.askRematch('t2');
-  mirror.withdrawRematch();
   const asked = posted.flatMap((message) => (message.kind === 'lobby' ? [message] : []));
   expect(asked.map(({ name, args }) => [name, ...args])).toEqual([
     ['createRankedRoom', creation],
@@ -31,8 +29,6 @@ it('hands each ranked request to the worker’s client by the name it has there'
     ['resign'],
     ['claimWin'],
     ['keepWaiting'],
-    ['askRematch', 't2'],
-    ['withdrawRematch'],
   ]);
   expect(asked.every(({ name }) => isLobbyAction(name))).toBe(true);
 });

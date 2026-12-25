@@ -23,7 +23,6 @@ import type { GameTable } from '../game/referee.js';
 import type { Member, Refusal } from '../member.js';
 import type { RelayLog } from '../relay-log.js';
 import type { SharedSession } from '../room/view.js';
-import type { RankedOpening } from './desk.js';
 import type { RankedHost, RankedMap, RankedMatchPlayer, RankedSettings } from './host.js';
 import { RankedReferee } from './judge/ranked-referee.js';
 import type { DecidedMatch } from './results.js';
@@ -33,8 +32,8 @@ import { chosenMap, mostVetoes, openTerms, poolMap, rankedRoomSettings, sameTerm
 /** How long both clients have to load the room's map and send its setup. The files are the game's own
  *  and local, so this covers a slow machine, not a download. */
 export const RANKED_SETUP_MS = 60_000;
-/** How long the room of a decided match stays for its players to agree on another. */
-export const REMATCH_MS = 5 * 60_000;
+/** How long the room of a decided match stays for its players' chat. */
+export const DECIDED_ROOM_MS = 5 * 60_000;
 
 /** An account let into a ranked room, and the nations it came with. */
 export interface RankedEntry {
@@ -64,14 +63,6 @@ export interface RankedRoom {
   readonly log: RelayLog;
 }
 
-/** What opens a room of their own for the two of a decided match. */
-export interface RankedRematch {
-  readonly opening: RankedOpening;
-  readonly creator: Member;
-  readonly guest: Member;
-  readonly guestEntry: RankedEntry;
-}
-
 interface Player extends RankedEntry {
   readonly member: Member;
   /** As the ticket brought it, then as the accounts server last told. */
@@ -82,13 +73,10 @@ interface Player extends RankedEntry {
   /** The maps it struck; null until it sent them. Never shown to anyone, nor logged. */
   vetoes: readonly string[] | null;
   setup: RankedSetup | null;
-  /** The player wants another match, and stands so before it; null without a wish. */
-  rematch: RankedStanding | null;
 }
 
 /** A ranked room around its game: who came, what they chose, the hidden vetoes, the draw and the setup
- *  both clients agree on, and whether they go on after it. The members, their reports and the map stay the
- *  room's. */
+ *  both clients agree on. The members, their reports and the map stay the room's. */
 export class RankedLobby {
   private phase: RankedPhase = 'open';
   /** In the order they came. */
@@ -98,6 +86,7 @@ export class RankedLobby {
   private choice: RankedMapChoice;
   /** The room's map, once picked or drawn. */
   private map: RankedMap | null;
+  /** When the veto or the setup runs out, or the room of a decided match closes. */
   private endsAt: number | null = null;
   /** Who plays where and as what, once started. */
   private seated: ReadonlyMap<Member, RankedMatchPlayer> = new Map();
@@ -126,7 +115,7 @@ export class RankedLobby {
     return this.players.size >= RANKED_PLAYERS;
   }
 
-  /** Whether the match is over: the room only waits for its players to agree on another. */
+  /** Whether the match is over: the room only stays for the chat. */
   get decided(): boolean {
     return this.judging?.over === true;
   }
@@ -145,7 +134,7 @@ export class RankedLobby {
 
   /** `entry` was checked at the relay's desk; the room shows itself to the newcomer. */
   join(member: Member, entry: RankedEntry): void {
-    this.players.set(member, { member, ...entry, inside: true, vetoes: null, setup: null, rematch: null });
+    this.players.set(member, { member, ...entry, inside: true, vetoes: null, setup: null });
     this.unready();
     this.setback = null;
     if (this.full) this.askStakes();
@@ -162,10 +151,7 @@ export class RankedLobby {
     const player = this.players.get(member);
     if (player === undefined) return;
     player.inside = false;
-    if (this.started) {
-      for (const other of this.players.values()) other.rematch = null;
-      return;
-    }
+    if (this.started) return;
     this.players.delete(member);
     this.stakes = null;
     if (this.phase === 'open') {
@@ -259,57 +245,16 @@ export class RankedLobby {
     this.room.changed();
   }
 
-  /** The player wants another match with the same opponent; `ticket` tells how it stands after this one. */
-  askRematch(member: Member, ticket: string): Refusal {
-    const player = this.players.get(member);
-    if (player === undefined || this.phase !== 'decided') return this.rematchRefusal();
-    if ([...this.players.values()].some(({ inside }) => !inside)) return { code: 'opponentRequired' };
-    const terms = openTerms(this.host, this.room.wallClock());
-    if ('code' in terms) return terms;
-    const standing = this.host.verifyTicket(ticket);
-    if ('code' in standing) return standing;
-    if (standing.account !== player.standing.account) return { code: 'ticketInvalid' };
-    player.rematch = standing;
-    this.room.changed();
-    return null;
-  }
-
-  withdrawRematch(member: Member): Refusal {
-    const player = this.players.get(member);
-    if (player === undefined || this.phase !== 'decided') return this.rematchRefusal();
-    player.rematch = null;
-    this.room.changed();
-    return null;
-  }
-
-  /** What opens the next room of these two once both want it and both are here; null before. It follows the
-   *  settings of the day from there, as any open room does. */
-  rematch(): RankedRematch | null {
-    if (this.phase !== 'decided') return null;
-    const [first, second] = [...this.players.values()].flatMap(({ member, rematch, nations }) =>
-      rematch === null || !member.connected ? [] : [{ member, entry: { standing: rematch, nations } }],
-    );
-    if (first === undefined || second === undefined) return null;
-    const { host, terms, choice } = this;
-    const settings = rankedRoomSettings(this.name, terms, chosenMap(terms, choice) ?? null);
-    return {
-      opening: { host, terms, choice, settings, entry: first.entry },
-      creator: first.member,
-      guest: second.member,
-      guestEntry: second.entry,
-    };
-  }
-
   /** Why the room closes, or null while it stays. */
   advance(now: number): Refusal {
     if (this.phase === 'open') this.follow();
     if (this.phase === 'playing' && this.decided) {
       this.phase = 'decided';
-      this.endsAt = now + REMATCH_MS;
+      this.endsAt = now + DECIDED_ROOM_MS;
       this.room.changed();
     }
     if (this.endsAt === null || now < this.endsAt) return null;
-    if (this.phase === 'decided') return { code: 'rematchTimedOut' };
+    if (this.phase === 'decided') return { code: 'matchRoomClosed' };
     if (this.phase === 'veto') this.drawMap();
     else {
       const late = this.waitedFor();
@@ -326,13 +271,13 @@ export class RankedLobby {
       mapPool: this.terms.pool.map((map) => map.mapId),
       nationPool: this.terms.nations,
       vetoes: mostVetoes(this.terms),
-      endsInMs: this.endsAt === null ? null : Math.max(0, this.endsAt - this.room.now()),
+      endsInMs: this.endsAt === null || this.started ? null : Math.max(0, this.endsAt - this.room.now()),
       earlyExitMs: this.judging?.earlyExitMs ?? null,
-      players: [...this.players.values()].map(({ member, inside, standing, nations, vetoes, rematch }) => ({
+      players: [...this.players.values()].map(({ member, inside, standing, nations, vetoes }) => ({
         nick: member.nick,
         inside,
         ...standing,
-        ready: this.phase === 'decided' ? rematch !== null : this.phase !== 'open' || member.ready,
+        ready: this.phase !== 'open' || member.ready,
         decided: vetoes !== null,
         nationsChosen: nations.length > 0,
         ...this.matchStanding(member),
@@ -538,10 +483,6 @@ export class RankedLobby {
   private compatibilityRefusal(): Refusal {
     const issue = this.issues().find(({ kind }) => this.map !== null || kind !== 'map');
     return issue === undefined ? null : { code: 'incompatible', ...issue };
-  }
-
-  private rematchRefusal(): RelayReason {
-    return { code: this.started ? 'matchUndecided' : 'gameNotStarted' };
   }
 
   private phaseRefusal(): RelayReason {

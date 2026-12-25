@@ -139,8 +139,6 @@ export class RelayState {
         break;
       }
       case 'room':
-        // The two of a ranked match go on in another room without a `left`.
-        if (this.room !== null && this.room.id !== message.room.id) this.leaveRoom();
         this.room = message.room;
         if (this.session !== null) {
           const self = message.room.members.find((member) => member.nick === this.nick);

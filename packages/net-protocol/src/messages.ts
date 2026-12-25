@@ -411,10 +411,6 @@ export type ClientMessage =
   /** The two answers to an `absence` that is `claimable`. */
   | { readonly kind: 'claimWin' }
   | { readonly kind: 'keepWaiting' }
-  /** Another match between these two, after a decided one: a yes needs a `ticket` got since, as the last
-   *  one is spent and carries the points from before the match. */
-  | { readonly kind: 'rematch'; readonly yes: true; readonly ticket: string }
-  | { readonly kind: 'rematch'; readonly yes: false }
   | { readonly kind: 'saveOrders'; readonly id: number; readonly tick: number; readonly world: number }
   /** The tick the client's world stands at and the world's generation, said again of one restored from a
    *  snapshot the relay sent; or a null tick for a client holding no world that needs a snapshot. */

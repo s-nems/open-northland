@@ -7,12 +7,11 @@ import { quietTextField } from '@open-northland/ui/parts/text-field';
 import {
   isolated,
   type MatchSession,
+  opponentGone,
   pointsChange,
   type RankedResultModel,
   type RankedResultRow,
-  rankedRematch,
   rankedResult,
-  shortTime,
 } from '../../ranked/model.js';
 import './ranked.css';
 
@@ -24,15 +23,10 @@ const CHAT_LINES = 30;
 export interface RankedResultDeps {
   readonly nick: string;
   readonly session: () => MatchSession;
-  /** The session's clock. */
-  readonly now: () => number;
   /** Whether the relay is gone for good, and with it whatever its room offered. */
   readonly linkClosed: () => boolean;
   readonly chat: () => readonly { readonly from: string; readonly text: string }[];
   readonly say: (text: string) => void;
-  /** `ask` proves the player's account to the relay again and answers, in a sentence, why it could not;
-   *  null when it asked, or the player thought better of it. */
-  readonly rematch: { ask(): Promise<string | null>; withdraw(): void };
   /** Plays the recording of this device, or answers why it cannot; absent where there was no game. */
   readonly watchReplay: (() => Promise<string | null>) | null;
   readonly openRanking: () => void;
@@ -85,12 +79,12 @@ function openPart(
   const sentence = element('p', 'on-ranked-result__sentence');
   const rows = element('div', 'on-ranked-result__rows');
   const note = element('p', 'on-ranked-result__note');
-  const rematchLine = element('p', 'on-ranked-result__rematch');
+  const gone = element('p', 'on-ranked-result__note');
   const problem = element('p', 'on-ranked-result__problem');
-  for (const spoken of [sentence, note, problem]) spoken.setAttribute('role', 'status');
+  for (const spoken of [sentence, note, gone, problem]) spoken.setAttribute('role', 'status');
   problem.hidden = true;
   const chat = chatPart(deps, scope.signal);
-  root.append(sentence, rows, note, rematchLine, problem, chat.element);
+  root.append(sentence, rows, note, problem, gone, chat.element);
 
   const action = (label: string, glyph: string, run: () => void): HTMLButtonElement => {
     const node = button('on-button', glyph);
@@ -105,26 +99,6 @@ function openPart(
     problem.hidden = text === null;
   };
 
-  let asking = false;
-  const rematchButton = action(copy.rematch, GLYPH.replay, () => {
-    const { rematch } = deps;
-    if (asking) return;
-    const state = rankedRematch(deps.session(), deps.now(), deps.linkClosed());
-    if (state.kind !== 'open') return;
-    say(null);
-    if (state.asked) {
-      rematch.withdraw();
-      return;
-    }
-    asking = true;
-    refresh();
-    void rematch.ask().then((why) => {
-      asking = false;
-      if (scope.signal.aborted) return;
-      say(why);
-      refresh();
-    });
-  });
   const replay = action(ranking.replay.watch, GLYPH.next, () => {
     if (deps.watchReplay === null || replay.disabled) return;
     replay.disabled = true;
@@ -140,7 +114,6 @@ function openPart(
     const model = read();
     if (model !== null) deps.openMatch(model.matchId);
   });
-  const rematchName = rematchButton.querySelector('span');
 
   let drawn = '';
   let frame: number | null = null;
@@ -177,36 +150,16 @@ function openPart(
     drawRows(model);
     write(note, model.note ?? '');
     setHidden(note, model.note === null);
-    drawRematch();
+    const left = opponentGone(deps.session());
+    write(gone, left ?? '');
+    setHidden(gone, left === null);
     chat.refresh();
-  };
-  const drawRematch = (): void => {
-    const state = rankedRematch(deps.session(), deps.now(), deps.linkClosed());
-    const open = state.kind === 'open' ? state : null;
-    rematchButton.disabled = open === null || asking;
-    if (rematchName !== null) write(rematchName, open?.asked === true ? copy.withdraw : copy.rematch);
-    const opponent = deps.session().opponent?.nick ?? '';
-    const lines =
-      state.kind === 'closed'
-        ? [copy.closed]
-        : state.kind === 'gone'
-          ? [formatMessage(copy.gone, { nick: isolated(state.nick) })]
-          : [
-              state.wanted !== null
-                ? formatMessage(copy.wanted, { nick: isolated(state.wanted) })
-                : state.asked
-                  ? formatMessage(copy.asked, { nick: isolated(opponent) })
-                  : null,
-              formatMessage(copy.closes, { time: shortTime(state.seconds) }),
-            ];
-    write(rematchLine, lines.filter((line) => line !== null).join(' '));
-    rematchLine.dataset.wanted = String(open !== null && open.wanted !== null);
   };
   refresh();
 
   return {
     element: root,
-    actions: [rematchButton, ...(deps.watchReplay === null ? [] : [replay]), table, report],
+    actions: [...(deps.watchReplay === null ? [] : [replay]), table, report],
     title() {
       const { matchWonTitle, matchLostTitle } = messages().hud;
       const verdict = read()?.verdict ?? 'noResult';
@@ -280,7 +233,7 @@ function placeText({ before, after }: RankedResultRow): string {
     : formatMessage(copy.placeMoved, { before: formatNumber(before.place), after: place });
 }
 
-/** The room's chat, which goes on after the match. Nobody hears it once the room closed. */
+/** The room's chat, which goes on after the match. Nobody hears it once the opponent left or the room closed. */
 function chatPart(deps: RankedResultDeps, signal: AbortSignal) {
   const { result, chatPublic } = messages().rankedGame;
   const { chatPlaceholder } = messages().net;
@@ -313,7 +266,7 @@ function chatPart(deps: RankedResultDeps, signal: AbortSignal) {
   let behind = false;
   const draw = (lines: ReturnType<RankedResultDeps['chat']>): void => {
     if (lines === shown) return;
-    // An emptied log is the next room's: what was said here stays readable.
+    // The room closed and took its chat with it: what was said stays readable.
     if (lines.length === 0 && shown !== null) return;
     shown = lines;
     behind = true;
@@ -331,7 +284,8 @@ function chatPart(deps: RankedResultDeps, signal: AbortSignal) {
   return {
     element: root,
     refresh() {
-      const open = deps.session().room !== null && !deps.linkClosed();
+      const { room, opponent } = deps.session();
+      const open = room !== null && opponent?.inside !== false && !deps.linkClosed();
       if (input.disabled === open) input.disabled = !open;
       draw(deps.chat());
       // The first lines are drawn before the window shows, and what does not show does not scroll.

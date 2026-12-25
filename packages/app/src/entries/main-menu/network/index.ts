@@ -147,8 +147,7 @@ export function networkScreen(
   let busy = false;
   let generation = 0;
   let enteredStartedRoom = false;
-  /** The shown room, and the map change it last had. A rematch goes on in another room without a `left`. */
-  let shownRoom = '';
+  /** The map change the shown room last had. */
   let shownRevision = 0;
   /** What the next `left` says instead of `copy.left`: the relay explains a removal just before it. */
   let leftNotice: string | null = null;
@@ -411,7 +410,7 @@ export function networkScreen(
     if (asked.ok) return asked.ticket;
     busy = false;
     sync();
-    if (asked.shut !== undefined && room === null) {
+    if (asked.shut !== undefined) {
       // The player's card has a line for that, which leaves when ranked games are back.
       notice('');
       play.isShut(asked.shut);
@@ -448,14 +447,6 @@ export function networkScreen(
         wanted = { roomId: wantedRoom.id, join };
         join();
       });
-  }
-  async function askRematch(anchor: HTMLElement): Promise<void> {
-    const current = connection;
-    if (current === null) return;
-    const ticket = await ticketOn(anchor, current.url);
-    if (ticket === null) return;
-    busy = false;
-    current.client.askRematch(ticket);
   }
 
   /** Leaves this relay for another official one and does `arrived` there. One that does not answer costs
@@ -614,7 +605,6 @@ export function networkScreen(
     rankedRoom = view.ranked === undefined ? null : rankedRoomOn(current);
     const shown = rankedRoom ?? ordinaryRoomOn(current);
     room = shown;
-    shownRoom = view.id;
     roomHost.replaceChildren(shown.element);
     shown.element.tabIndex = -1;
     shown.element.focus();
@@ -643,7 +633,6 @@ export function networkScreen(
       onLeave: () => void askToLeave(false),
       onReturn: enteredStartedRoom ? launchGame : null,
       onRetryCompatibility: () => assets?.retry(),
-      onRematch: (anchor) => void askRematch(anchor),
       onRevealed: feedSetup,
       onAttention: () => sound.cue('chat'),
     });
@@ -748,7 +737,7 @@ export function networkScreen(
         if (leaving !== null && message.room.ranked?.phase === 'decided') break;
         wanted = null;
         busy = false;
-        if (room === null || message.room.id !== shownRoom) {
+        if (room === null) {
           enteredStartedRoom = message.room.state !== 'lobby';
           showRoom(current, message.room);
         } else {

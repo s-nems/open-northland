@@ -2,11 +2,11 @@ import type { RankedSession } from '@open-northland/net-client';
 import { describe, expect, it } from 'vitest';
 import {
   exitQuestion,
+  opponentGone,
   ordersWait,
   rankedExit,
   rankedHold,
   rankedOutcome,
-  rankedRematch,
   rankedResult,
   shortTime,
 } from '../../../src/hud/ranked/model.js';
@@ -141,21 +141,10 @@ it('ends the match for both seats as the relay decided it', () => {
   expect(ending(null, 'review')).toEqual([null, null, null]);
 });
 
-describe('another match', () => {
-  const room = (bjorn: object) => ({
-    phase: 'decided' as const,
-    players: [rankedPlayer('Ania'), rankedPlayer('Bjorn', bjorn)],
-  });
-
-  it('is open while both are in the room, and says who wants it', () => {
-    const open = rankedSession({ phaseEndsAt: 61_000 }, room({ ready: true }));
-    expect(rankedRematch(open, NOW)).toEqual({ kind: 'open', asked: false, wanted: 'Bjorn', seconds: 60 });
-    expect(rankedRematch(rankedSession({}, room({ inside: false })), NOW)).toEqual({
-      kind: 'gone',
-      nick: 'Bjorn',
-    });
-    expect(rankedRematch(rankedSession({ room: null }), NOW)).toEqual({ kind: 'closed' });
-  });
+it('names an opponent who left the room of the match', () => {
+  const bjorn = (inside: boolean) => opponentGone({ opponent: rankedPlayer('Bjorn', { inside }) });
+  expect([bjorn(true), opponentGone({ opponent: null })]).toEqual([null, null]);
+  expect(bjorn(false)).toContain('Bjorn');
 });
 
 it('writes a short time in minutes and seconds', () => {

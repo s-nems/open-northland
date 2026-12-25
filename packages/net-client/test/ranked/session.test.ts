@@ -255,11 +255,4 @@ describe('the ranked session a client reads', () => {
       decided: null,
     });
   });
-
-  it('goes on in another room without the game of the one before', () => {
-    const { state, hear } = matchUnderWay();
-    hear({ kind: 'chat', from: 'Ania', text: 'gg', at: 1, tick: 9 }, clock(false), decided('m1'));
-    hear(room({}, 'b2'));
-    expect([state.chat, state.clockState, state.room?.id]).toEqual([[], null, 'b2']);
-  });
 });

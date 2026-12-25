@@ -54,7 +54,6 @@ export const CLIENT_KINDS = keysOf<ClientMessageKind>({
   resign: true,
   claimWin: true,
   keepWaiting: true,
-  rematch: true,
   loaded: true,
   loading: true,
   saveOrders: true,
@@ -146,10 +145,6 @@ export function parseClientMessage(value: unknown): ClientMessage {
         settings: parseRoomSettings(raw.settings, 'rankedSetup.settings'),
         seats: parseSeatSetups(raw.seats, 'rankedSetup.seats'),
       };
-    case 'rematch':
-      return asBoolean(raw.yes, 'rematch.yes')
-        ? { kind, yes: true, ticket: parseTicket(raw.ticket, 'rematch.ticket') }
-        : { kind, yes: false };
     case 'claimSeat':
       return { kind, player: raw.player === null ? null : parseSeatIndex(raw.player, 'claimSeat.player') };
     case 'moveMember':

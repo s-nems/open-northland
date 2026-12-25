@@ -55,13 +55,6 @@ export async function rankedSession(
   settle(stage, SETTLE_MS);
   bjorn.joinRoom(ania.room?.id ?? '', undefined, { nations: [SARACEN], ticket: host.ticket('Bjorn') });
   settle(stage, SETTLE_MS);
-  await startMatch(stage, ania, bjorn);
-  return { host, stage, ania, bjorn, links };
-}
-
-/** Take two in an open random room to the start of their game. */
-export async function startMatch(stage: Stage, ania: HeadlessClient, bjorn: HeadlessClient): Promise<void> {
-  const both = [ania, bjorn];
   for (const each of both) each.setReady(true);
   settle(stage, SETTLE_MS);
   ania.veto(['wyspa']);
@@ -74,4 +67,5 @@ export async function startMatch(stage: Stage, ania: HeadlessClient, bjorn: Head
   }
   settle(stage, SETTLE_MS);
   await Promise.all(both.map((each) => each.settled()));
+  return { host, stage, ania, bjorn, links };
 }

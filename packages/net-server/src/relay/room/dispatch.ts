@@ -90,9 +90,6 @@ export function dispatchRoomMessage(room: Room, member: Member, message: RoomMes
       return inMatch(room, (referee) => referee.claimWin(member));
     case 'keepWaiting':
       return inMatch(room, (referee) => referee.keepWaiting(member));
-    case 'rematch':
-      if (ranked === null) return NOT_RANKED;
-      return message.yes ? ranked.askRematch(member, message.ticket) : ranked.withdrawRematch(member);
     default:
       return assertNever(message);
   }

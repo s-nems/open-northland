@@ -124,7 +124,6 @@ export const ruNetworkRelay = {
     winNotOffered: 'сейчас вы не можете забрать победу',
     winnerMissing: 'в результате этой игры не указан победитель',
     matchDecided: 'исход матча уже определён',
-    matchUndecided: 'исход матча ещё не определён',
-    rematchTimedOut: 'время на реванш вышло',
+    matchRoomClosed: 'комната завершённого матча закрыта',
   },
 } as const;

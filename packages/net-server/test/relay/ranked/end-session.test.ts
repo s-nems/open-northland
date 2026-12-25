@@ -8,7 +8,7 @@ import {
 } from '../../../../sim/src/systems/match/index.js';
 import { testContent } from '../../../../sim/test/fixtures/content.js';
 import { firingMission, LOAD_PASS } from '../../../../sim/test/systems/missions/support.js';
-import { rankedSession, startMatch } from '../../support/ranked-session.js';
+import { rankedSession } from '../../support/ranked-session.js';
 import { runFor } from '../../support/session-run.js';
 
 /** Two clients, each with a sim of its own, play a ranked match to its end in the world. */
@@ -82,24 +82,6 @@ describe('a ranked match decided in the world', () => {
       ],
     ]);
     expect(bjorn.sim?.hashState()).toBe(ania.sim?.hashState());
-    expect(both.flatMap((each) => [...each.rejections, ...each.errors, ...each.desyncs])).toEqual([]);
-  });
-
-  it('is followed by another in a new room once both ask for it', async () => {
-    const { host, stage, ania, bjorn } = await rankedSession([], decidingWorld(0, 'map'));
-    const both = [ania, bjorn];
-    await runFor(stage, both, RANKED_COUNTDOWN_MS + 2 * SECOND_MS);
-    for (const each of both) each.askRematch(host.ticket(each.nick));
-    await runFor(stage, both, SECOND_MS);
-    for (const each of both) {
-      expect(each.room).toMatchObject({ state: 'lobby', ranked: { phase: 'open' } });
-      expect([each.sim, each.session]).toEqual([null, null]);
-      expect(each.ranked.decided?.winner).toBe('Ania');
-    }
-    await startMatch(stage, ania, bjorn);
-    expect(ania.ranked.decided).toBeNull();
-    await runFor(stage, both, RANKED_COUNTDOWN_MS + 2 * SECOND_MS);
-    expect(host.outcomes.map(([, { winner }]) => winner)).toEqual(['account-ania', 'account-ania']);
     expect(both.flatMap((each) => [...each.rejections, ...each.errors, ...each.desyncs])).toEqual([]);
   });
 });

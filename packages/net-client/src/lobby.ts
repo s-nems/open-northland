@@ -230,15 +230,6 @@ export class RelayLobby {
     this.send({ kind: 'keepWaiting' });
   }
 
-  /** Ask for another match with the same opponent, on a ticket got after this one. */
-  askRematch(ticket: string): void {
-    this.send({ kind: 'rematch', yes: true, ticket });
-  }
-
-  withdrawRematch(): void {
-    this.send({ kind: 'rematch', yes: false });
-  }
-
   setClock(change: { readonly speed?: number; readonly paused?: boolean }): void {
     this.send({ kind: 'clock', ...change });
   }

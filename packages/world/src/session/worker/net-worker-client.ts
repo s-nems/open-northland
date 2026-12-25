@@ -261,12 +261,6 @@ export class RelayClientMirror implements RelayClientView {
   keepWaiting(): void {
     this.lobby('keepWaiting', []);
   }
-  askRematch(...args: Parameters<RelayLobby['askRematch']>): void {
-    this.lobby('askRematch', args);
-  }
-  withdrawRematch(): void {
-    this.lobby('withdrawRematch', []);
-  }
   reportLoading(...args: Parameters<RelayLobby['reportLoading']>): void {
     this.lobby('reportLoading', args);
   }

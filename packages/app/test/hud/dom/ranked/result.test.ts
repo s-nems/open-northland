@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { formatMessage, messages } from '@open-northland/i18n';
 import type { RankedSession } from '@open-northland/net-client';
 import type { RankedPlayerView } from '@open-northland/net-protocol';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -30,24 +31,22 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-const room = (ania: Partial<RankedPlayerView> = {}, bjorn: Partial<RankedPlayerView> = {}) => ({
+const room = (bjorn: Partial<RankedPlayerView> = {}) => ({
   phase: 'decided' as const,
-  players: [rankedPlayer('Ania', ania), rankedPlayer('Bjorn', bjorn)],
+  players: [rankedPlayer('Ania'), rankedPlayer('Bjorn', bjorn)],
 });
 
 function window(over: Partial<RankedResultDeps> = {}) {
   const at: { session: RankedSession; linkClosed: boolean } = {
     linkClosed: false,
-    session: rankedSession({ decided, phaseEndsAt: 300_000 }, room()),
+    session: rankedSession({ decided }, room()),
   };
   const deps: RankedResultDeps = {
     nick: 'Ania',
     session: () => at.session,
-    now: () => 0,
     linkClosed: () => at.linkClosed,
     chat: () => [],
     say: vi.fn(),
-    rematch: { ask: vi.fn(async () => null), withdraw: vi.fn() },
     watchReplay: null,
     openRanking: vi.fn(),
     openProfile: vi.fn(),
@@ -109,22 +108,26 @@ describe('the result of a ranked match', () => {
     expect([points(), frames]).toEqual([['1514', '1487'], []]);
   });
 
-  it('asks for a rematch, takes the wish back, and ends the chance with the opponent’s leaving', async () => {
-    const { at, deps, open } = window({ rematch: { ask: vi.fn(async () => 'Not now.'), withdraw: vi.fn() } });
+  it('ends the chat with the opponent’s leaving, and says so', () => {
+    const { at, open } = window();
     const part = open();
-    const button = part.actions[0];
-    button?.click();
-    await vi.waitFor(() => expect(document.body.textContent).toContain('Not now.'));
-    at.session = { ...at.session, result: rated };
+    const gone = formatMessage(messages().rankedGame.result.gone, { nick: '\u2068Bjorn\u2069' });
+    expect(document.body.textContent).not.toContain(gone);
+    expect(document.querySelector('input')?.disabled).toBe(false);
+    at.session = rankedSession({ decided }, room({ inside: false }));
     part.refresh();
-    expect(document.body.textContent).not.toContain('Not now.');
-    at.session = rankedSession({ decided, phaseEndsAt: 300_000 }, room({ ready: true }));
-    part.refresh();
-    button?.click();
-    expect(deps.rematch.withdraw).toHaveBeenCalled();
-    at.session = rankedSession({ decided }, room({}, { inside: false }));
-    part.refresh();
-    expect(button?.disabled).toBe(true);
+    expect(document.body.textContent).toContain(gone);
+    expect(document.querySelector('input')?.disabled).toBe(true);
+  });
+
+  it('offers a replay only of a match that had a game', () => {
+    const { watch } = messages().ranking.replay;
+    const names = (watchReplay: RankedResultDeps['watchReplay']) =>
+      window({ watchReplay })
+        .open()
+        .actions.map(({ textContent }) => textContent);
+    expect(names(null)).not.toContain(watch);
+    expect(names(async () => null)).toContain(watch);
   });
 
   it('keeps the players on screen when the room goes, but takes no more words for it', () => {
@@ -136,11 +139,11 @@ describe('the result of a ranked match', () => {
     expect(document.querySelector('input')?.disabled).toBe(true);
   });
 
-  it('offers nothing of the room once the relay is gone for good', () => {
+  it('takes no more words once the relay is gone for good', () => {
     const { at, open } = window();
     const part = open();
     at.linkClosed = true;
     part.refresh();
-    expect([part.actions[0]?.disabled, document.querySelector('input')?.disabled]).toEqual([true, true]);
+    expect(document.querySelector('input')?.disabled).toBe(true);
   });
 });

@@ -8,37 +8,30 @@ const LEAVE_WAIT_MS = 2000;
 let returning: NetworkConnection | null = null;
 
 /**
- * Leaves a game for the multiplayer screen, which shows the room the connection is in: a rematch's, or the
- * one of the match just decided. The link stays up, since dropping it would leave an open room. `teardown`
- * takes the game down once the menu is loaded and leaves the connection alone; when the menu does not load,
- * this rejects and the game keeps both.
- */
-export async function returnToRoom(connection: NetworkConnection, teardown: () => void): Promise<void> {
-  if (returning !== null) return;
-  returning = connection;
-  try {
-    await swapToEntry(multiplayerSearch(), () => {
-      teardown();
-      connection.releaseWorld();
-    });
-  } catch (error) {
-    returning = null;
-    throw error;
-  }
-}
-
-/**
- * Leaves a ranked game for the hall of its relay, its room given up. `teardown` is told whether the link
- * goes on with the multiplayer screen or ends here, as one that is down does.
+ * Leaves a ranked game for the hall of its relay, its room given up. `teardown` takes the game down once the
+ * menu is loaded, and is told whether the link goes on with the multiplayer screen or ends here, as one that
+ * is down does. When the menu does not load, this rejects and the game keeps its connection.
  */
 export async function returnToHall(
   connection: NetworkConnection,
   teardown: (link: 'keep' | 'leave') => void,
 ): Promise<void> {
   await leftRoom(connection);
-  if (connection.connected && connection.client.room === null)
-    await returnToRoom(connection, () => teardown('keep'));
-  else await swapToEntry(multiplayerSearch(), () => teardown('leave'));
+  if (!connection.connected || connection.client.room !== null) {
+    await swapToEntry(multiplayerSearch(), () => teardown('leave'));
+    return;
+  }
+  if (returning !== null) return;
+  returning = connection;
+  try {
+    await swapToEntry(multiplayerSearch(), () => {
+      teardown('keep');
+      connection.releaseWorld();
+    });
+  } catch (error) {
+    returning = null;
+    throw error;
+  }
 }
 
 /** Leaves the connection's room and settles once the relay let the player out, or does not say so. */

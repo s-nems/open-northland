@@ -22,7 +22,7 @@ import { vetoBoard } from './vetoes.js';
 
 export type RankedRoomClient = Pick<
   RelayClientView,
-  'nick' | 'ranked' | 'say' | 'setReady' | 'setNations' | 'setRankedMap' | 'veto' | 'withdrawRematch'
+  'nick' | 'ranked' | 'say' | 'setReady' | 'setNations' | 'setRankedMap' | 'veto'
 >;
 
 export interface RankedRoomDeps {
@@ -39,8 +39,6 @@ export interface RankedRoomDeps {
   /** Back into the match, for a player who found it running; null while the screen starts it by itself. */
   readonly onReturn: (() => void) | null;
   readonly onRetryCompatibility: () => void;
-  /** Gets a ticket and asks for another match; `anchor` is where a sign-in window opens over. */
-  readonly onRematch: (anchor: HTMLElement) => void;
   /** The draw has been shown, or skipped. */
   readonly onRevealed: () => void;
   /** Something the player waited for happened, maybe with this window out of sight. */
@@ -106,10 +104,7 @@ export function mountRankedRoom(deps: RankedRoomDeps): RankedRoomScreen {
   });
   const board = vetoBoard({ maps, send: (struck) => client.veto(struck) });
   const reveal = mapReveal(maps, deps.onRevealed);
-  const match = matchPanel({
-    nick: client.nick,
-    onRematch: (wanted) => (wanted ? deps.onRematch(match.root) : client.withdrawRematch()),
-  });
+  const match = matchPanel(client.nick);
   /** What each may still change while the room is open. */
   const choices = node('div', 'network-ranked__pair');
   choices.append(nationCard, mapCard.root);
@@ -208,7 +203,7 @@ export function mountRankedRoom(deps: RankedRoomDeps): RankedRoomScreen {
 
     mapCard.update(room, connected);
     board.update(session.phaseEndsAt, self.decided);
-    match.update(session, connected);
+    match.update(session);
 
     const known = ranked.phase === 'open' ? rankedIssues(room) : [];
     issues.replaceChildren(...known.map((issue) => node('p', '', issueText(room, issue))));
@@ -269,7 +264,6 @@ export function mountRankedRoom(deps: RankedRoomDeps): RankedRoomScreen {
       news.dispose();
       board.dispose();
       reveal.dispose();
-      match.dispose();
       current = null;
       element.remove();
     },

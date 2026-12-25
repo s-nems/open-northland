@@ -464,7 +464,7 @@ export function createMatchResultOverlay(deps: MatchResultDeps): MatchResultOver
       { signal: scope.signal },
     );
     frame.open();
-    (rankedPrimary.disabled ? (looksOn ? resume : quit) : rankedPrimary).focus();
+    rankedPrimary.focus();
   };
 
   const announce = (outcome: MatchOutcome): void => {

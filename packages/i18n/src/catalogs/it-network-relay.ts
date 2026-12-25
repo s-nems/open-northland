@@ -126,7 +126,6 @@ export const itNetworkRelay = {
     winNotOffered: 'ora non puoi prenderti la vittoria',
     winnerMissing: 'il risultato di questo gioco non indicava il vincitore',
     matchDecided: 'la partita è già decisa',
-    matchUndecided: 'la partita non è ancora decisa',
-    rematchTimedOut: 'il tempo per la rivincita è scaduto',
+    matchRoomClosed: 'la stanza della partita conclusa è stata chiusa',
   },
 } as const;

@@ -75,7 +75,6 @@ function mount(more: Partial<RankedRoomDeps> = {}) {
     setNations: vi.fn(),
     setRankedMap: vi.fn(),
     veto: vi.fn(),
-    withdrawRematch: vi.fn(),
   };
   const deps = {
     client,
@@ -87,7 +86,6 @@ function mount(more: Partial<RankedRoomDeps> = {}) {
     onLeave: vi.fn(),
     onReturn: null,
     onRetryCompatibility: vi.fn(),
-    onRematch: vi.fn(),
     onRevealed: vi.fn(),
     onAttention: vi.fn(),
     news: () => NO_NEWS,
@@ -393,18 +391,16 @@ describe('a match met in its room', () => {
     expect(shown(element)).toContain(game.away.opponentLeft);
   });
 
-  it('names the winner and offers a rematch only while the opponent is there', () => {
-    const { element, show, deps, client } = mount();
+  it('names the winner, and an opponent who left the room', () => {
+    const { element, screen, show } = mount();
     const decided = { matchId: 'm', winner: 'Bjorn', reason: 'defeat' } as const;
     show({ phase: 'decided', mapId: 'island' }, undefined, { decided });
     const names = { winner: '\u2068Bjorn\u2069', loser: '\u2068Astrid\u2069' };
     expect(shown(element)).toContain(formatMessage(messages().ranking.match.said.defeat, names));
-    button(element, game.result.rematch).click();
-    expect(deps.onRematch).toHaveBeenCalledOnce();
-    show({ phase: 'decided', mapId: 'island' }, [{ ...ASTRID, ready: true }, BJORN], { decided });
-    button(element, game.result.withdraw).click();
-    expect(client.withdrawRematch).toHaveBeenCalledOnce();
+    const gone = formatMessage(game.result.gone, { nick: '\u2068Bjorn\u2069' });
+    expect(shown(element)).not.toContain(gone);
+    expect(screen.leavePrompt()).toBeNull();
     show({ phase: 'decided', mapId: 'island' }, [ASTRID, { ...BJORN, inside: false }], { decided });
-    expect(() => button(element, game.result.rematch)).toThrow();
+    expect(shown(element)).toContain(gone);
   });
 });

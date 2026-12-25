@@ -108,7 +108,7 @@ export class Room {
     creator: Member,
     settings: RoomSettings,
     seats: readonly RoomSeatSetup[],
-    readonly gate: RoomGate,
+    private readonly gate: RoomGate,
     hooks: RoomHooks,
     now: number,
     ranked: RankedOpening | null = null,

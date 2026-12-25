@@ -79,7 +79,7 @@ it('knows the share a match counts for after others of the same two within a wee
   await heard();
   expect(api.matches).toHaveBeenCalledWith({ player: ASTRID, season: SEASON.id });
   expect(news.share).toBe(1);
-  // The match just played settles a little after the rematch's room opened.
+  // The match just played settles a little after the next room with the same opponent opened.
   says.played = [met(0), ...says.played];
   await later();
   expect(news.share).toBe(0.5);

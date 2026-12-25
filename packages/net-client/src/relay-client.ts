@@ -369,10 +369,9 @@ export class RelayClient extends RelayLobby implements SessionDriver, RelayClien
         this.completion.confirm(message.tick, message.hash);
         break;
       case 'room':
-        if (previousRoom === null) break;
-        if (message.room.id !== previousRoom.id) this.leaveGame();
         // The relay forgot what was asked of the map before, so no answer to it comes.
-        if (message.room.mapRevision !== previousRoom.mapRevision) this.lobbyBlobRequests.clear();
+        if (previousRoom !== null && message.room.mapRevision !== previousRoom.mapRevision)
+          this.lobbyBlobRequests.clear();
         break;
       case 'left':
         this.leaveGame();

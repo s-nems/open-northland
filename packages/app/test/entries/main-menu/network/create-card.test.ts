@@ -72,8 +72,8 @@ it('offers a ranked room while there are ranked games, under its own ready-made 
   expect(name.value).toBe(defaultRoomName);
   expect(ranked.disabled).toBe(true);
   // A typed name is the player's and stays through the kinds.
-  name.value = 'Rematch';
+  name.value = 'Evening';
   card.offerRanked(offer);
-  expect(name.value).toBe('Rematch');
+  expect(name.value).toBe('Evening');
   card.dispose();
 });

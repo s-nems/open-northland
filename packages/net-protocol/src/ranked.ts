@@ -59,11 +59,11 @@ export interface RankedStanding {
 export interface RankedPlayerView extends RankedStanding {
   /** The nick the room, its chat and its game know the player by. */
   readonly nick: string;
-  /** False for one who left the room after the start, and so cannot play the other one again. */
+  /** False for one who left the room after the start, and so hears no more of its chat. */
   readonly inside: boolean;
   /** Resigned or left once the match had begun, which may still wait for the other one to come back. */
   readonly gaveUp: boolean;
-  /** Ready to start; once the match is decided, asking for a rematch. */
+  /** Ready to start. */
   readonly ready: boolean;
   /** The player's vetoes are in. Which maps they strike is told to nobody, the player included. */
   readonly decided: boolean;
@@ -90,8 +90,7 @@ export interface RankedRoomView {
   readonly nationPool: readonly number[];
   /** The most maps one player may strike. */
   readonly vetoes: number;
-  /** What is left of the veto or the setup phase, or until the room of a decided match closes; null in the
-   *  other phases. */
+  /** What is left of the veto or the setup phase; null in the other phases. */
   readonly endsInMs: number | null;
   /** What is left of the first minutes of a match under way, in which giving up ends it without a
    *  result: all of them until its clock runs, 0 once they are over. Null in the other phases. */

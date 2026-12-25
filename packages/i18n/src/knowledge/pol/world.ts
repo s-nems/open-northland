@@ -848,7 +848,7 @@ export const WORLD: ArticleGroup = {
           p: 'Pokonaj przeciwnika: przegrywa ten, komu nie został żaden dorosły mężczyzna. Niektóre mapy mają też własny cel i wygrywa ten, kto pierwszy go osiągnie. Cel widać przed startem, a w trakcie gry w "Celach misji".',
         },
         {
-          p: 'Pierwsze rozstrzygnięcie kończy mecz dla obu graczy. Nie ma remisów ani limitu czasu. Po meczu możecie zagrać "Rewanż", jeśli obaj chcecie.',
+          p: 'Pierwsze rozstrzygnięcie kończy mecz dla obu graczy. Nie ma remisów ani limitu czasu.',
         },
         { h: 'Pauzy' },
         {

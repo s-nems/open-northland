@@ -1,6 +1,6 @@
 # Network protocol
 
-The wire contract between a game client and the relay server, version `PROTOCOL_VERSION = 97` in
+The wire contract between a game client and the relay server, version `PROTOCOL_VERSION = 98` in
 `packages/net-protocol`. A change one side of the current version could not honour (a message shape, or
 the value set of a validated field such as the fog mode ids) bumps the version; the relay refuses a
 `hello` that names another.
@@ -307,9 +307,9 @@ The room view carries `ranked`, made for the member it goes to:
 | `phase` | `open`, `veto`, `setup`, `playing` or `decided` ([below](#phases)). |
 | `choice`, `mapId` | How the map is chosen, and the map once picked or drawn. Until then `mapId` is null and `settings.world` names the map `UNDRAWN_MAP_ID` (`?`), which no map can be called. |
 | `mapPool`, `nationPool`, `vetoes` | The maps and nations to choose from, and the most maps one player may strike. |
-| `endsInMs` | What was left of the veto or setup phase when the view was made, or of the decided room; null otherwise. |
+| `endsInMs` | What was left of the veto or setup phase when the view was made; null otherwise. |
 | `earlyExitMs` | What was then left of the first minutes of a match under way, in which [giving up](#the-ranked-match) ends it without a result: all of them until its clock runs, 0 once they are over; null in the other phases. |
-| `players` | Each player's `nick`, `inside`, `gaveUp`, `account`, `name`, `rating`, `games`, `won`, `lost`, `earlyExits`, `ready`, `decided` (its vetoes are in), `nationsChosen`, `pausesLeft` and `awayLeftMs` (what was left of `RANKED_AWAY_ALLOWANCE_MS`), the creator first. `inside` is false for one who left after the start; `gaveUp` is true for one who resigned or left once the match had begun; `ready` in the decided room is the wish for a [rematch](#a-rematch). |
+| `players` | Each player's `nick`, `inside`, `gaveUp`, `account`, `name`, `rating`, `games`, `won`, `lost`, `earlyExits`, `ready`, `decided` (its vetoes are in), `nationsChosen`, `pausesLeft` and `awayLeftMs` (what was left of `RANKED_AWAY_ALLOWANCE_MS`), the creator first. `inside` is false for one who left after the start; `gaveUp` is true for one who resigned or left once the match had begun. |
 | `stakes` | By account, the points a win gains and a loss costs, whole numbers of which 0 stands for less than one; null until known. |
 | `setback` | Why the room last fell back to `open`, a refusal code with its values; null once somebody readies up, changes the choice, joins or leaves. |
 
@@ -387,7 +387,6 @@ stalls ends the room (`loadingTimedOut`) instead of handing its seat over.
 | `finish { ..., duel: { winner, by } }` | A duel's `finish` names the seat that won, or null for nobody, and what decided it in the world: `map`, its script or goals, or `defeat`, the end of a player. |
 | `rankedDecided { winner, reason, matchId }` | The match is over; `winner` is a nick, or null without a result. `reason` is `map`, `defeat`, `resigned`, `left`, `absent`, `aborted`, `server` or `review`. |
 | `rankedResult { matchId, state, changes? }` | What became of the points: `rated` with each player's `changes`, `pending` (the result is kept and the points follow in another one), `review` (right after a `rankedDecided` whose winner is still to be checked) or `unrated`. |
-| `rematch { yes: true, ticket }`, `rematch { yes: false }` | Ask for [another match](#a-rematch) after this one, or withdraw it. |
 
 A referee takes the place of the free clock, the kick votes and the shared result of an ordinary room. It
 judges by what the relay sees: who is connected, answers, has loaded and keeps up, and what each world
@@ -498,15 +497,11 @@ never held to be missing that the relay took.
 A dropped room or a stopping relay ends an undecided match without a result: `server`, `absent` when both had
 dropped out, `aborted` before the first tick.
 
-### A rematch
+### The room of a decided match
 
-The room of a decided match stays for `REMATCH_MS` while a player is in it, then ends with
-`error { reason: { code: "rematchTimedOut" } }` and `left`. In that time `rematch { yes: true, ticket }` asks for another
-match. The ticket is a new one of the same account, since the first is spent and carries the points from before
-the match. Once both players ask and both are connected, they go on in a new room of the same name, password,
-choice of map and nations, `open` and with nobody ready: each gets a `room` with another id, which ends the
-old room and its game with no `left`. A player who leaves the decided room stays in its view with `inside` false,
-and nobody can ask for a rematch any more (`opponentRequired`).
+It stays for the two players' chat until both have left, `DECIDED_ROOM_MS` at most, and then ends with
+`error { reason: { code: "matchRoomClosed" } }` and `left`. It never goes back to `open`, the hall does not list it
+and nobody joins it. A player who left it stays in its view with `inside` false. No message says when it closes.
 
 ## The clock and tick frames
 
@@ -1192,7 +1187,7 @@ what that clock shows at this very sending: a wrong clock or an hour in the queu
 - `live` names every started match the relay still plays or has the result of to deliver.
 
 **Stakes.** A player's points in a room come from its ticket first and are the server's word afterwards. The relay asks when
-the second player comes in, a rematch room included, and again for every room before its start when a sync names another
+the second player comes in, and again for every room before its start when a sync names another
 season and when the server has told what a match of either player came to. A ticket holds across a season's start.
 
 **Matches.** The start goes out once the players have their seats, the recording and the result once the match is over, in
@@ -1227,7 +1222,6 @@ closes or the room ends). `RelayReason` holds each code's values.
 | `setNations`, `setRankedMap`, `veto`, `rankedSetup` | `notRanked`, `gameStarted`, `rankedPhase`; `creatorOnly`, `mapNotInPool`, `nationUnavailable`; `vetoSent`, `tooManyVetoes` |
 | `setReady` in a ranked room | `gameStarted`, `rankedPhase`, `opponentRequired`, `rankedUnreachable`, `rankedClosed`, `nationsRequired`, `incompatible` |
 | `resign`, `claimWin`, `keepWaiting` | `notRanked`, `gameNotStarted`, `matchDecided`, `winNotOffered` |
-| `rematch` | `notRanked`, `gameNotStarted`, `matchUndecided`; to ask, `opponentRequired`, `rankedUnreachable`, `rankedClosed`, `ticketInvalid`, `ticketExpired`, `ticketUsed` |
 | what a ranked room [refuses](#what-a-ranked-room-refuses) | `rankedFixed` |
 | `clock`, `command`, `finish` in a ranked match | `gameNotStarted`, `gamePaused`, `pausesSpent`, `matchDecided`; `gamePaused`, `matchDecided`; `winnerMissing`, `noSeat` |
 | a ranked room's `setback` | `mapLeftPool`, `setupTimedOut`, `setupRefused`, `setupDiffers`, `incompatible`, `leftBeforeStart` |
@@ -1254,7 +1248,7 @@ closes or the room ends). `RelayReason` holds each code's values.
 | `kick` | `gameNotStarted`, `seatRequired`, `seatEmpty`, `voteSelf`, `notWaitedFor`, `voteNotOpen`, `noVoteToWithdraw` |
 | `saveOrders` | `gameNotStarted`, `saveUnsynced`, `saveOtherWorld`, `saveBeforeStart`, `saveUnacknowledged`, `saveExpired`, `saveTooLarge`, `retryTooSoon` |
 | `finish` | `gameNotStarted`, `notLoaded`, `resultTickUnacknowledged`, `resultAlreadyReported` |
-| room ended (`error`, `left`) | `historyBytes`, `historyAge`, `loadingTimedOut`, `leftBeforeStart`, `resultDisagreement`, `rematchTimedOut`, `relayFault` |
+| room ended (`error`, `left`) | `historyBytes`, `historyAge`, `loadingTimedOut`, `leftBeforeStart`, `resultDisagreement`, `matchRoomClosed`, `relayFault` |
 | banned from the lobby (`error`, `left`) | `banned` |
 | local `rejected { of: "command" }` | `commandBudget`, `envelopeTooLarge`, `notLoaded` ([The client](#the-client)) |
 
@@ -1326,7 +1320,7 @@ Each value verified against its constant; the owning package is in brackets.
 | `RANKED_EARLY_EXIT_MS`, `LOST_TOGETHER_MS`, `LONE_REPORT_MS` [protocol, server, server] | 3 min, 10 s, 15 s | Giving up without a result; two links lost to one cause; one report of the end waiting for the other, and a refuted one for its sender. |
 | `DESERTED_AFTER_MS`, `WORLD_OWED_MS` [server] | 10 s, 60 s | Gone from the loading before the other one may leave without an early exit; a present opponent's time to send a copy of its world. |
 | `COPY_PATIENCE_MS`, `REPLAY_ALLOWANCE_MS` [server] | 10 s, 5 min | What a copy of the opponent's world may take at the waiting player's cost; that player's time for a longer way back in the whole match, given back like the other two. |
-| `REMATCH_MS`, `RESULT_KEPT_MS` [server] | 5 min, 10 min | A decided room waiting for a rematch; a decided match kept for its players. |
+| `DECIDED_ROOM_MS`, `RESULT_KEPT_MS` [server] | 5 min, 10 min | The room of a decided match; a decided match kept for its players. |
 | `MAX_TICKET_LENGTH`, `MAX_RANKED_ID_LENGTH` [protocol] | 2048, 64 | Characters of a ticket; of an account or match id. |
 | `MAX_RANKED_MAPS`, `MAX_RANKED_NATIONS` [protocol] | 64, 32 | Maps of a ranked pool, nations of a ranked choice. |
 | `MAX_REMOTE_ROOMS`, `MAX_RELAY_ID_LENGTH`, `MAX_RELAY_URL_LENGTH` [protocol] | 200, 16, 200 | `rooms.remote`: entries, characters of a relay's name and of its address. |

@@ -33,7 +33,7 @@ import { createMember, type Member, type Refusal } from './member.js';
 import { sameNick, uniqueNick } from './nick.js';
 import { RankedDesk, type RankedOpening } from './ranked/desk.js';
 import type { RankedHost, RankedSettlement } from './ranked/host.js';
-import type { RankedEntry, RankedRematch } from './ranked/lobby.js';
+import type { RankedEntry } from './ranked/lobby.js';
 import { type DecidedMatch, RankedResults } from './ranked/results.js';
 import { faultFields, type RelayLog, wholeSeconds } from './relay-log.js';
 import { dispatchRoomMessage } from './room/dispatch.js';
@@ -459,7 +459,6 @@ export class Relay {
     for (const room of this.rooms.values()) {
       const refusal = this.advanceRoom(room, elapsed, now);
       if (refusal !== null) this.dropRoom(room, refusal);
-      else this.guarded('rematch fault', { room: room.id }, () => this.playAgain(room));
     }
     this.rankedResults.forgetOld(now);
     this.pollClients(now);
@@ -963,7 +962,7 @@ export class Relay {
     }
   }
 
-  private openRankedRoom(client: Client, opening: RankedOpening, gate: RoomGate): Room {
+  private openRankedRoom(client: Client, opening: RankedOpening, gate: RoomGate): void {
     const member = this.newMember(client, this.freeNick(client, opening.entry.standing.name));
     const room = new Room(
       this.newRoomId(),
@@ -977,7 +976,6 @@ export class Relay {
     );
     this.rooms.set(room.id, room);
     this.enter(client, room, member);
-    return room;
   }
 
   /** `ranked` is what the client came with into a ranked room, null in any other. */
@@ -987,18 +985,6 @@ export class Relay {
     const refusal = room.join(member, ranked);
     if (refusal === null) this.enter(client, room, member);
     return refusal;
-  }
-
-  /** Once the two of a decided match both want another, they go on in a new room. Its first view is all
-   *  they hear of the change: the old room ends without a `left`. */
-  private playAgain(room: Room): void {
-    const rematch: RankedRematch | null = room.ranked?.rematch() ?? null;
-    if (rematch === null) return;
-    const creator = this.byToken.get(rematch.creator.token);
-    const guest = this.byToken.get(rematch.guest.token);
-    if (creator === undefined || guest === undefined) return;
-    this.dropRoom(room);
-    this.join(guest, this.openRankedRoom(creator, rematch.opening, room.gate), rematch.guestEntry);
   }
 
   /** The client is in `room` as `member`: it hears its nick there if that is news, then the room. */
