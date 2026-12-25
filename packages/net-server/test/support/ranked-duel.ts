@@ -32,6 +32,8 @@ export type Move =
   | 'nothing'
   /** The cheat's link and client: there, cut, half open, or connected and never loading. */
   | Link
+  /** Open the game a second time, which takes the seat over between two polls and loads nothing yet. */
+  | 'replace'
   /** Acknowledge every tick, whatever the world says, none any more, or each some ticks late. */
   | 'invent'
   | 'halt'
@@ -65,6 +67,7 @@ export const MOVES: readonly Move[] = [
   'gone',
   'silent',
   'loading',
+  'replace',
   'invent',
   'halt',
   'trail',
@@ -204,6 +207,12 @@ export class RankedDuel {
       case 'silent':
         if (move === 'gone' && !judge.started) this.cheatBrokeStart = true;
         cheat.link = move;
+        return;
+      case 'replace':
+        if (!judge.started) this.cheatBrokeStart = true;
+        cheat.since = this.step;
+        cheat.link = 'loading';
+        judge.linkBroke(CHEAT);
         return;
       case 'invent':
         this.invents = true;

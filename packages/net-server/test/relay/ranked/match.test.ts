@@ -76,6 +76,24 @@ describe('a ranked match in its room', () => {
     ]);
   });
 
+  it('is won over a player who takes the seat over from another tab and never loads there', () => {
+    const s = startedMatch();
+    s.a.send({ kind: 'loaded', tick: 0, world: 0 });
+    const tab = s.introduce(TOKEN_B, 'Bjorn');
+    expect(s.b.last('error')?.reason).toEqual({ code: 'replaced' });
+    play(s, [s.a, tab], TICK_MS);
+    expect(s.a.last('absence')).toMatchObject({
+      nick: 'Bjorn',
+      allowanceMs: RANKED_LOADING_ALLOWANCE_MS,
+      claimable: false,
+    });
+    play(s, [s.a, tab], RANKED_LOADING_ALLOWANCE_MS);
+    s.a.send({ kind: 'claimWin' });
+    expect(s.host.outcomes).toEqual([
+      [expect.any(String), expect.objectContaining({ winner: 'account-ania', reason: 'absent', tick: 0 })],
+    ]);
+  });
+
   it('ends without a result when a load stands still, and keeps its room', () => {
     const s = startedMatch();
     s.a.send({ kind: 'loaded', tick: 0, world: 0 });

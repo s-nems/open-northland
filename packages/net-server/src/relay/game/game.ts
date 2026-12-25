@@ -363,6 +363,7 @@ export class Game {
    *  for to start the clock, and it waits for no snapshot. */
   dropWorld(member: Member, now: number): void {
     this.referee.worldDropped(member);
+    this.referee.linkBroke(member);
     this.ledger.forget(member.token);
     this.resync.forget(member);
     member.loaded = false;

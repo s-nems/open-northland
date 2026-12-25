@@ -87,6 +87,8 @@ export class CasualReferee implements Referee {
     this.end.forget(member.token);
   }
 
+  linkBroke(): void {}
+
   diverged(member: Member): void {
     this.end.forget(member.token);
   }

@@ -442,9 +442,10 @@ open. A gap of over a second between two polls of the relay counts as one second
 player is there: no `absence` goes out and nobody can claim a win over it. The load has
 `RANKED_LOADING_ALLOWANCE_MS`, which it leaves whole for later. When that runs out, or the load stands still for
 `LOADING_STALL_MS`, the match ends `aborted`, since no player chose it; but an opponent who is out of time by then
-loses. A link that breaks off the load (`gone`) ends this protection: that wait and every one after it are
-absences like any other, before the first tick as after it, and what they spend stays spent. So a tab closed at the
-sight of the map loses like one closed in the game.
+loses. A link that breaks off the load (`gone`), or that another connection of the same token replaces, ends this
+protection: that wait and every one after it are absences like any other, before the first tick as after it, and
+what they spend stays spent. So a tab closed at the sight of the map, or left for a second one, loses like one
+closed in the game.
 
 The clock runs on past a player who reported the end of its own world and stays there. `waiting` does not name
 one then: it names whom the clock stands for.

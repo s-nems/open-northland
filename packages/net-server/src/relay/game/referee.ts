@@ -82,6 +82,8 @@ export interface Referee {
   builtApart(member: Member, tick: number): void;
   /** The world the member reported from is gone, or another one replaces it. */
   worldDropped(member: Member): void;
+  /** The member's connection broke, or another one took its place. */
+  linkBroke(member: Member): void;
   /** The member's world was found to differ from the room's. */
   diverged(member: Member, at: Divergence): void;
   /** The relay has just handed the member a world another client sent. */

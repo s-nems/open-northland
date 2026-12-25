@@ -226,6 +226,12 @@ export class Judge {
     this.records.push({ kind: 'copy', from, to: seat, of: tick, state: 'sent' });
   }
 
+  /** The player's connection broke, or another one took its place. One that is back before the next `advance`
+   *  is never seen `gone`, and its first load is no longer the one the match waited for at nobody's cost. */
+  linkBroke(seat: number): void {
+    if (this.decided === null) this.player(seat).endFirstLoad();
+  }
+
   /** The loads of these players stand still. A first one ends the match without a result, unless the other
    *  player is out of time already; any later one has its allowance. */
   stalled(seats: readonly number[]): void {

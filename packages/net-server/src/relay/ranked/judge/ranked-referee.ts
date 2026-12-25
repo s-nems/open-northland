@@ -238,6 +238,13 @@ export class RankedReferee implements Referee {
   /** What a player reported stands: a link lost at the end of a match is no second thought. */
   worldDropped(): void {}
 
+  linkBroke(member: Member): void {
+    this.act(member, (seat) => {
+      this.judge.linkBroke(seat);
+      return null;
+    });
+  }
+
   diverged(member: Member, { tick, digest, reference }: Divergence): void {
     const measuredBy = this.players.find(({ nick }) => nick === reference.nick);
     this.act(member, (seat) => {
