@@ -199,6 +199,9 @@ export interface RankedResultRow {
   readonly nick: string;
   readonly account: string;
   readonly self: boolean;
+  /** What the start revealed of the player; null where this client never heard it. */
+  readonly seat: number | null;
+  readonly nation: number | null;
   /** Before the match. */
   readonly before: { readonly points: number; readonly place: number | null };
   /** Once the points are counted. */
@@ -218,8 +221,13 @@ export interface RankedResultModel {
   readonly note: string | null;
 }
 
-/** The decided match; null while none is, or it is another's than the reveal's. */
-export function rankedResult(session: MatchSession, nick: string): RankedResultModel | null {
+/** The decided match; null while none is, or it is another's than the reveal's. `linkClosed`: the relay, which
+ *  tells what became of the points, is gone for good. */
+export function rankedResult(
+  session: MatchSession,
+  nick: string,
+  linkClosed = false,
+): RankedResultModel | null {
   const { decided, result } = session;
   if (decided === null) return null;
   const copy = messages().rankedGame.result;
@@ -229,20 +237,25 @@ export function rankedResult(session: MatchSession, nick: string): RankedResultM
   const row = (who: string): RankedResultRow | null => {
     const change = changes.find((entry) => entry.nick === who);
     const player = players.find((entry) => entry.nick === who);
+    const seated = session.reveal?.players.find((entry) => entry.nick === who);
+    const known = {
+      nick: who,
+      self: who === nick,
+      seat: seated?.seat ?? null,
+      nation: seated?.nation ?? null,
+    };
     if (change !== undefined)
       return {
-        nick: who,
+        ...known,
         account: change.account,
-        self: who === nick,
         before: { points: change.before, place: change.placeBefore },
         after: { points: change.after, place: change.place },
       };
     return player === undefined
       ? null
       : {
-          nick: who,
+          ...known,
           account: player.account,
-          self: who === nick,
           before: { points: player.rating, place: null },
           after: null,
         };
@@ -259,7 +272,11 @@ export function rankedResult(session: MatchSession, nick: string): RankedResultM
         ? copy.review
         : verdict === 'noResult' || result?.state === 'unrated'
           ? copy.unrated
-          : copy.pending;
+          : linkClosed
+            ? copy.later
+            : result?.state === 'pending'
+              ? copy.pending
+              : copy.counting;
   return { matchId: decided.matchId, verdict, sentence: endingSentence(session), rows, note };
 }
 

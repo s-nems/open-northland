@@ -49,6 +49,8 @@ export interface SnapshotTableColumn extends SnapshotColumnSpec {
 export interface SnapshotContent {
   readonly title: string;
   readonly caption: string;
+  /** At the caption's other end: the points of a ranked match, empty for another. */
+  readonly score: string;
   readonly metric: string;
   readonly chart: StatChartData;
   readonly columns: readonly SnapshotTableColumn[];
@@ -459,6 +461,10 @@ export function paintSnapshot(
   ctx.fillStyle = palette.muted;
   ctx.font = font(FONT.caption, fonts.body);
   write(content.caption, layout.margin, layout.captionY);
+  ctx.fillStyle = palette.own;
+  ctx.textAlign = 'right';
+  write(content.score, layout.width - layout.margin, layout.captionY);
+  ctx.textAlign = 'left';
   ctx.fillStyle = palette.text;
   ctx.font = font(FONT.metric, fonts.body, 700);
   write(content.metric, layout.margin, layout.metricY);

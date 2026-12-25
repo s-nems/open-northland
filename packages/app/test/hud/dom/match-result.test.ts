@@ -7,6 +7,7 @@ import {
   createMatchResultOverlay,
   keepsPlayingAfterResult,
   type MatchResultOverlay,
+  type MatchSummary,
   type MatchSummarySource,
 } from '../../../src/hud/dom/match-result.js';
 import { createLinkLostScreen } from '../../../src/hud/dom/network/link-lost-screen.js';
@@ -123,13 +124,17 @@ it('lets a defeated player watch without pausing and inspect the map after the m
   expect(h.body.children).toHaveLength(0);
 });
 
-it('tells a watcher how the match ended where that is known', () => {
-  const detail = () => document.querySelector('.on-result__detail')?.textContent;
-  setup(false, () => [], { localPlayer: null, ending: () => 'Ogar won.' }).overlay.finish('undecided');
-  expect(detail()).toBe('Ogar won.');
+/** The line under the verdict. */
+const facts = () => document.querySelector('.on-result__facts')?.textContent;
+
+it('tells a watcher how the match ended where that is known, before the map and the time', () => {
+  const told = { localPlayer: null, summary: statistics };
+  setup(false, () => [], { ...told, ending: () => 'Ogar won.' }).overlay.finish('undecided');
+  expect(facts()).toBe('Ogar won · Map, 1:24');
   document.body.replaceChildren();
-  setup(false, () => [], { localPlayer: null, ending: () => null }).overlay.finish('undecided');
-  expect(detail()).toBe(messages().hud.matchFinishedDetail);
+  // The title says that the match is over already.
+  setup(false, () => [], { ...told, ending: () => null }).overlay.finish('undecided');
+  expect(facts()).toBe('Map, 1:24');
 });
 
 it('defers campaign victory until the script finishes, and still reports a defeat immediately', () => {
@@ -192,17 +197,14 @@ it('shows a watcher the result once every person has a verdict, then the match e
     ],
     { localPlayer: null },
   );
-  const copy = messages().hud;
   h.overlay.playersDecided('undecided');
-  expect(document.querySelector('.on-result__kicker')?.textContent).toBe(copy.matchTribesKicker);
-  expect(document.querySelector('.on-result__detail')).toBeNull();
   const rows = [...document.querySelectorAll<HTMLElement>('.on-result__rank')];
   expect(rows.map((row) => row.dataset.local)).toEqual([undefined, undefined]);
   h.body.buttons()[0]?.dispatchEvent(new Event('click'));
   h.overlay.playersDecided('undecided');
   expect(h.body.children).toHaveLength(0);
   h.overlay.finish('undecided');
-  expect(document.querySelector('.on-result__detail')?.textContent).toBe(copy.matchFinishedDetail);
+  expect(h.body.children).toHaveLength(1);
 });
 
 it('shows a shared winner its victory once every person has a verdict, before the match ends', () => {
@@ -454,17 +456,12 @@ it('records the session once at the first decisive result, offering no control t
 });
 
 it('gives a spectator a look at the match as it stands, with a way back alone that reopen never repeats', () => {
-  const summary: MatchSummarySource = ({ title }) => {
-    const element = document.createElement('div');
-    element.className = 'test-summary';
-    element.textContent = title;
-    return { caption: '', element, actions: [], withRanking: false, fit: () => 0, dispose: () => undefined };
-  };
   const recordReplay = vi.fn(async () => 'saved' as const);
-  const h = setup(false, () => [], { localPlayer: null, summary, recordReplay });
+  const h = setup(false, () => [], { localPlayer: null, summary: statistics, recordReplay });
   const copy = messages().hud;
   h.overlay.peek();
-  expect(document.querySelector('.test-summary')?.textContent).toBe(copy.matchPeekTitle);
+  expect(document.querySelector('.test-summary')).not.toBeNull();
+  expect(document.querySelector('.on-result__title')?.textContent).toBe(copy.matchPeekTitle);
   expect(h.body.buttons().map((button) => button.textContent)).toEqual([copy.matchWatch]);
   expect(h.pause).toHaveBeenCalledTimes(1);
   h.body.buttons()[0]?.click();
@@ -477,39 +474,47 @@ it('gives a spectator a look at the match as it stands, with a way back alone th
 /** A ranked part whose verdict the relay may still change. */
 function rankedPart() {
   const told = { title: 'Won' };
-  const element = document.createElement('div');
+  const players = document.createElement('div');
+  const table = document.createElement('button');
   const report = document.createElement('button');
   const ranked: RankedResultSource = {
     open: () => ({
-      element,
-      actions: [report],
+      players,
+      words: document.createElement('div'),
+      actions: [table],
+      aside: [report],
+      speed: '×3',
       title: () => told.title,
       outcome: () => 'victory',
+      ending: () => 'Bjorn surrendered.',
+      season: () => 'Season 1',
+      score: () => '',
       refresh: () => undefined,
       dispose: () => undefined,
     }),
   };
-  return { told, element, report, ranked };
+  return { told, players, ranked };
 }
-const statistics: MatchSummarySource = () => {
+function statistics(): MatchSummary {
   const element = document.createElement('div');
   element.className = 'test-summary';
-  return { caption: '', element, actions: [], withRanking: true, fit: () => 0, dispose: () => undefined };
-};
+  const caption = 'Map, 1:24';
+  return { caption, element, actions: [], withRanking: true, fit: () => undefined, dispose: () => undefined };
+}
 const escapeKey = () => new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true });
 
-it('shows a ranked match’s part ahead of the statistics, named by what the relay says of it', () => {
-  const { told, element, report, ranked } = rankedPart();
-  const h = setup(true, () => [], { summary: statistics, ranked });
+it('shows a ranked match’s players over the statistics, named by what the relay says of it', () => {
+  const { told, players, ranked } = rankedPart();
+  const ranking = () => [{ player: 0, outcome: 'victory' as const }];
+  const h = setup(true, ranking, { summary: statistics, ranked });
   h.overlay.finish('victory');
-  const summary = document.querySelector<HTMLElement>('.test-summary');
-  expect([element.hidden, summary?.hidden, document.activeElement === report]).toEqual([false, true, true]);
-  const label = messages().rankedGame.result.statistics;
-  h.body
-    .buttons()
-    .find((button) => button.textContent === label)
-    ?.click();
-  expect([element.hidden, summary?.hidden]).toEqual([true, false]);
+  const content = document.querySelector('.on-result__content');
+  expect([...(content?.children ?? [])]).toEqual([players, document.querySelector('.test-summary')]);
+  expect(facts()).toBe('Bjorn surrendered · Map, 1:24 · ×3');
+  // The way back to the games is the one that Enter takes.
+  const { toGames, map } = messages().rankedGame.result;
+  expect(h.body.buttons().map((button) => button.textContent)).toEqual([toGames, '', map, '']);
+  expect(document.activeElement?.textContent).toBe(toGames);
   told.title = 'Being checked';
   h.overlay.refresh();
   expect(document.querySelector('.on-result__title')?.textContent).toBe('Being checked');
@@ -535,5 +540,6 @@ it('stands until the player leaves where no world lies behind it', () => {
   h.overlay.finish('undecided');
   document.body.dispatchEvent(escapeKey());
   expect(h.overlay.isOpen()).toBe(true);
-  expect(h.body.buttons().map((button) => button.textContent)).toEqual(['', messages().hud.returnToMenu]);
+  const { toGames } = messages().rankedGame.result;
+  expect(h.body.buttons().map((button) => button.textContent)).toEqual([toGames, '', '']);
 });

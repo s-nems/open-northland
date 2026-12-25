@@ -321,8 +321,6 @@ export const deGame = {
     matchFinishedTitle: 'Partie beendet',
     matchPeekTitle: 'Spielstand',
     matchFinishedDetail: 'Die Partie ist beendet.',
-    matchKicker: 'Das Schicksal deines Stammes',
-    matchTribesKicker: 'Das Schicksal der Stämme',
     matchWatchHint: 'Du kannst die Karte und die anderen Spieler beobachten, ohne Befehle zu erteilen.',
     matchContinue: 'Weiterspielen',
     matchRankingTitle: 'Rangliste',
@@ -2225,6 +2223,9 @@ export const deGame = {
       captionTime: 'Spielzeit {time}',
       loading: 'Statistik wird gelesen…',
       failed: 'Die Statistik konnte nicht gelesen werden.',
+      tooShort: 'Für ein Diagramm war die Partie zu kurz.',
+      neverRan: 'Die Partie kam nie in Gang, daher gibt es keine Statistik.',
+      notLoaded: 'Die Partie ist nicht mehr geladen, daher gibt es hier keine Statistik.',
       metricsLabel: 'Was das Diagramm zeigt',
       metrics: {
         points: 'Punkte',

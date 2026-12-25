@@ -44,7 +44,7 @@ const RETURN_TOLD_MS = 1000;
 const REDRAW_MS = 200;
 
 /** A relayed session's ranked match, as the running game plays it. */
-export interface RankedMatchSource extends Omit<RankedResultDeps, 'watchReplay'> {
+export interface RankedMatchSource extends Omit<RankedResultDeps, 'watchReplay' | 'colourOf'> {
   /** The session's clock. */
   readonly now: () => number;
   readonly clock: () => ClockState | null;
@@ -76,6 +76,8 @@ export interface RankedMatchDeps {
   readonly watchReplay: () => Promise<string | null>;
   /** Whether this world ran a tick on screen, without which there is nothing to watch again. */
   readonly worldRan: () => boolean;
+  /** A seat's colour in the statistics, as CSS writes it. */
+  readonly colourOf: (seat: number) => string;
   readonly toMenu: () => void;
   /** The match is over: shows its result. */
   readonly onDecided: (outcome: MatchOutcome) => void;
@@ -188,6 +190,7 @@ export function mountRankedMatch(deps: RankedMatchDeps): RankedMatch {
     fixedSpeed: { running: presetAtOrBelow(source.speed), title: copy.pause.fixedSpeed },
     result: rankedResultSource({
       ...source,
+      colourOf: deps.colourOf,
       get watchReplay() {
         return deps.worldRan() ? deps.watchReplay : null;
       },

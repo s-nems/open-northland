@@ -295,8 +295,6 @@ export const itGame = {
     matchFinishedTitle: 'Partita conclusa',
     matchPeekTitle: 'La partita finora',
     matchFinishedDetail: 'La partita è terminata.',
-    matchKicker: 'Il destino della tua tribù',
-    matchTribesKicker: 'Il destino delle tribù',
     matchWatchHint: 'Puoi osservare la mappa e gli altri giocatori senza impartire ordini.',
     matchContinue: 'Continua a giocare',
     matchRankingTitle: 'Classifica',
@@ -2117,6 +2115,9 @@ export const itGame = {
       captionTime: 'Tempo di gioco {time}',
       loading: 'Lettura delle statistiche…',
       failed: 'Impossibile leggere le statistiche.',
+      tooShort: 'La partita è stata troppo breve per un grafico.',
+      neverRan: 'La partita non è mai cominciata, quindi non ci sono statistiche.',
+      notLoaded: 'La partita non è più caricata, quindi qui non ci sono statistiche.',
       metricsLabel: 'Cosa mostra il grafico',
       metrics: {
         points: 'Punti',

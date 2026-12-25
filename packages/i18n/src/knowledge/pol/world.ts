@@ -76,7 +76,7 @@ export const WORLD: ArticleGroup = {
           h: 'Podsumowanie po meczu',
         },
         {
-          p: 'Po końcu meczu okno wyniku pokazuje wszystkich graczy: wykres całej gry i tabelę z Punktami, szczytem, ludźmi, stratami, zabitymi i budynkami. Najedź na wykres, by odczytać wszystkich graczy w danej minucie, a kliknij wiersz, by ukryć lub pokazać jego linię. Zapisz zrzut pobiera obraz podsumowania. W grze rankingowej otwiera je przycisk "Statystyki meczu".',
+          p: 'Po końcu meczu okno wyniku pokazuje wszystkich graczy: wykres całej gry i tabelę z Punktami, szczytem, ludźmi, stratami, zabitymi i budynkami. Najedź na wykres, by odczytać wszystkich graczy w danej minucie, a kliknij wiersz, by ukryć lub pokazać jego linię. Zapisz zrzut pobiera obraz podsumowania. W grze rankingowej to samo okno podaje też punkty rankingowe i miejsca obu graczy.',
         },
         {
           list: [

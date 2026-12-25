@@ -318,8 +318,6 @@ export const ruGame = {
     matchFinishedTitle: 'Матч завершён',
     matchPeekTitle: 'Ход игры',
     matchFinishedDetail: 'Игра завершена.',
-    matchKicker: 'Судьба твоего племени',
-    matchTribesKicker: 'Судьба племён',
     matchWatchHint: 'Можно наблюдать за картой и другими игроками, не отдавая приказов.',
     matchContinue: 'Продолжить игру',
     matchRankingTitle: 'Рейтинг',
@@ -2212,6 +2210,9 @@ export const ruGame = {
       captionTime: 'Время игры {time}',
       loading: 'Чтение статистики…',
       failed: 'Не удалось прочитать статистику.',
+      tooShort: 'Игра была слишком короткой для графика.',
+      neverRan: 'Игра так и не началась, поэтому статистики нет.',
+      notLoaded: 'Игра больше не загружена, поэтому статистики здесь нет.',
       metricsLabel: 'Что показывает график',
       metrics: {
         points: 'Очки',

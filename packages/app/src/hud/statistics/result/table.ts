@@ -9,12 +9,13 @@ import { POINTS_PARTS, pointsShares, type ResultRow } from './model.js';
 /** The table opens in finishing order. */
 const DEFAULT_RESULT_SORT: GridSort = { column: 'rank', descending: false };
 
-/** Design px of the columns: the result's glyph, the points with their bar, the peak and each count. */
+/** Design px of the columns: the result's glyph, the points with their bar, the peak and each count. A window
+ *  too narrow for them all takes from the points, whose bar `result.css` then leaves out, and the counts. */
 const RANK_TRACK = '28px';
-const PLAYER_TRACK = 'minmax(150px, 1fr)';
-const POINTS_TRACK = '134px';
+const PLAYER_TRACK = 'minmax(180px, 1fr)';
+const POINTS_TRACK = 'minmax(56px, 134px)';
 const PEAK_TRACK = '92px';
-const COUNT_TRACK = '76px';
+const COUNT_TRACK = 'minmax(58px, 76px)';
 /** The result's glyph by the player's verdict. */
 const RESULT_GLYPH = { victory: GLYPH.crown, defeat: GLYPH.skull, undecided: GLYPH.banner } as const;
 

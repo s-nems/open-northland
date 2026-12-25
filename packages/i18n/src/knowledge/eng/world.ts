@@ -84,7 +84,7 @@ export const WORLD: ArticleGroup = {
           h: 'The summary after the match',
         },
         {
-          p: 'When the match ends, the result window shows every player: a chart over the whole game and a table of Points, the peak, people, losses, kills and buildings. Hover the chart to read every player at that minute, and click a row to hide or show its line. Save snapshot downloads a picture of the summary. In a ranked game the "Match statistics" button opens the summary.',
+          p: 'When the match ends, the result window shows every player: a chart over the whole game and a table of Points, the peak, people, losses, kills and buildings. Hover the chart to read every player at that minute, and click a row to hide or show its line. Save snapshot downloads a picture of the summary. In a ranked game the same window has the ranked points and places of both players.',
         },
         {
           list: [

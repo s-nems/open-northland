@@ -290,8 +290,6 @@ export const chsGame = {
     matchFinishedTitle: '对局结束',
     matchPeekTitle: '当前战况',
     matchFinishedDetail: '本局已经结束。',
-    matchKicker: '你族人的命运',
-    matchTribesKicker: '各族的命运',
     matchWatchHint: '你可以观看地图和其他玩家，但无法下达命令。',
     matchContinue: '继续游戏',
     matchRankingTitle: '排名',
@@ -2045,6 +2043,9 @@ export const chsGame = {
       captionTime: '游戏时间 {time}',
       loading: '正在读取统计…',
       failed: '无法读取统计。',
+      tooShort: '游戏时间太短，没有图表。',
+      neverRan: '游戏没有开始，因此没有统计。',
+      notLoaded: '游戏已不再加载，因此这里没有统计。',
       metricsLabel: '图表显示的内容',
       metrics: {
         points: '分数',

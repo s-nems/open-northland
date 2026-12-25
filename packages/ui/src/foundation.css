@@ -10674,74 +10674,74 @@ body.on-game :is(input, textarea, .on-net-chat__list, .on-report__json) {
 .on-result-backdrop {
   z-index: 2500;
 }
-.on-hud .on-result .on-window__body {
-  padding: 34px 36px 28px;
-  text-align: center;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 18px;
-}
 .on-result {
   --result-color: var(--bronze-hi);
 }
 .on-result[data-result="defeat"] {
   --result-color: var(--danger);
 }
-.on-hud .on-result__crest {
-  width: 100px;
-  height: 100px;
-  display: grid;
-  place-items: center;
-  border: 1px solid var(--bronze-lo);
-  border-radius: 50%;
-  background: radial-gradient(circle, #80643e66, #18252100 70%);
-  box-shadow:
-    inset 0 0 0 5px #182521,
-    inset 0 0 0 6px #c9a26255;
-  color: var(--result-color);
+.on-hud .on-result [hidden] {
+  display: none;
 }
-.on-hud .on-result__crest .on-glyph {
-  width: 54px;
-  height: 54px;
-  stroke-width: 1.2;
+/* The verdict and the ways out stay; on a low screen the content between them scrolls. */
+.on-hud .on-result .on-window__body {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-height: 0;
+  padding: 16px 22px 18px;
+  overflow: hidden;
 }
-.on-hud .on-result__kicker {
-  margin: 0;
-  color: var(--muted);
-  font: 12px var(--font-title);
-  letter-spacing: 0.2em;
-  text-transform: uppercase;
-}
+.on-hud .on-result p,
 .on-hud .on-result__title {
   margin: 0;
+}
+.on-hud .on-result__head {
+  display: flex;
+  flex: none;
+  gap: 24px;
+  align-items: flex-end;
+  justify-content: space-between;
+}
+.on-hud .on-result__heading {
+  min-width: 0;
+}
+.on-hud .on-result__title {
   color: var(--result-color);
-  font: 600 30px / 1.25 var(--font-title);
+  font: 600 32px / 1.2 var(--font-title);
 }
-.on-hud .on-result__rule {
-  width: 150px;
-  height: 1px;
-  background: linear-gradient(90deg, transparent, var(--bronze), transparent);
-}
-.on-hud .on-result__detail {
-  margin: 0;
-  max-width: 350px;
-  color: var(--text);
-  font-size: 17px;
-  line-height: 1.5;
-}
-.on-hud .on-result__hint {
-  margin: 0;
+.on-hud .on-result__facts,
+.on-hud .on-result__aside {
   color: var(--muted);
+  font-size: 15px;
+  font-variant-numeric: lining-nums;
+  line-height: 1.35;
+}
+.on-hud .on-result__aside {
+  flex: 0 1 auto;
+  max-width: 340px;
   font-size: 14px;
-  line-height: 1.45;
+  text-align: end;
+  text-wrap: balance;
+}
+.on-hud .on-result__content {
+  display: flex;
+  flex: 0 1 auto;
+  flex-direction: column;
+  gap: 12px;
+  min-height: 0;
+  overflow: hidden auto;
+}
+.on-hud .on-result__content > * {
+  flex: none;
+}
+.on-hud .on-result__content:empty {
+  display: none;
 }
 .on-hud .on-result__ranking {
-  width: 100%;
   margin: 0;
   padding: 0;
   list-style: none;
-  text-align: left;
   color: var(--text);
   font-size: 15px;
   line-height: 1.6;
@@ -10768,91 +10768,64 @@ body.on-game :is(input, textarea, .on-net-chat__list, .on-report__json) {
 .on-hud .on-result__rank[data-outcome="defeat"] .on-result__rank-verdict {
   color: var(--danger);
 }
+.on-hud .on-result__foot {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: 8px;
+}
 .on-hud .on-result__actions {
-  width: 100%;
-  display: grid;
-  gap: 9px;
-  margin-top: 8px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 10px;
+  align-items: center;
 }
 .on-hud .on-result__actions .on-button {
-  height: auto;
-  min-height: 42px;
-  font-size: 15px;
-  padding: 9px 14px;
-}
-.on-hud .on-result__continue {
-  background: linear-gradient(#ccb079, #a88850);
-  color: var(--ink);
-  font-weight: 700;
-}
-.on-hud .on-result__continue:hover {
-  background: linear-gradient(var(--bronze-hi), var(--bronze));
-  color: var(--ink);
-}
-.on-hud .on-result__continue .on-glyph {
-  color: inherit;
-}
-
-/* The result window with the match's summary: a wide window, the verdict in one row beside a small
-   crest, and the actions in one row with the continue button at the right. */
-.on-hud .on-result--summary .on-window__body {
-  padding: 18px 24px;
-  align-items: stretch;
-  gap: 10px;
-  overflow: hidden auto;
-  text-align: left;
-}
-.on-hud .on-result__head {
-  display: flex;
-  gap: 16px;
-  align-items: center;
-  min-height: 58px;
-}
-.on-hud .on-result--summary .on-result__crest {
   flex: none;
-  width: 56px;
-  height: 56px;
-  box-shadow:
-    inset 0 0 0 3px #182521,
-    inset 0 0 0 4px #c9a26255;
-}
-.on-hud .on-result--summary .on-result__crest .on-glyph {
-  width: 30px;
-  height: 30px;
-}
-.on-hud .on-result__heading {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  min-width: 0;
-}
-.on-hud .on-result--summary .on-result__kicker {
-  font-size: 11px;
-}
-.on-hud .on-result--summary .on-result__title {
-  font-size: 24px;
-}
-.on-hud .on-result__caption {
-  margin: 0;
-  color: var(--muted);
-  font-size: 14px;
-}
-.on-hud .on-result--summary :is(.on-result__detail, .on-result__hint) {
-  max-width: none;
-  font-size: 13px;
-  line-height: 1.35;
-}
-.on-hud .on-result--summary .on-result__actions {
-  display: flex;
-  flex-direction: row-reverse;
-  flex-wrap: wrap;
-  align-items: center;
-  margin-top: 0;
-}
-.on-hud .on-result--summary .on-result__actions .on-button {
+  height: auto;
   min-height: 38px;
+  padding: 6px 16px;
+  font-size: 15px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+/* The one way out stands out; the others are quiet. */
+.on-hud .on-result__actions .on-button:not(.on-button--primary) {
+  border-color: var(--wood-hi);
+  border-radius: 3px;
+  background: #23342f;
+  box-shadow: none;
+}
+.on-hud .on-result__actions .on-button:not(.on-button--primary, :disabled):hover {
+  border-color: var(--bronze);
+  background: #2d423c;
+}
+.on-hud .on-result__actions .on-button--primary {
+  border-radius: 3px;
+}
+/* A low screen: closer together, so that the table still stands under the chart. */
+.on-hud .on-result--low .on-window__body {
+  gap: 7px;
+  padding: 9px 18px 12px;
+}
+.on-hud .on-result--low :is(.on-result__content, .on-result__foot) {
+  gap: 7px;
+}
+.on-hud .on-result--low .on-result__title {
+  font-size: 25px;
+}
+.on-hud .on-result--low .on-result__actions .on-button {
+  min-height: 34px;
+  padding: 4px 11px;
   font-size: 14px;
-  padding: 6px 14px;
+}
+.on-hud .on-result__actions-aside {
+  display: flex;
+  flex: 1 1 250px;
+  gap: 10px;
+  align-items: center;
+  justify-content: flex-end;
+  min-width: 0;
 }
 
 .on-hud .on-picker[hidden] {

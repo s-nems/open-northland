@@ -88,7 +88,7 @@ export const WORLD: ArticleGroup = {
           h: 'Il riepilogo dopo la partita',
         },
         {
-          p: 'Quando la partita finisce, la finestra del risultato mostra tutti i giocatori: un grafico dell’intera partita e una tabella con Punti, massimo, persone, perdite, uccisioni ed edifici. Passa sul grafico per leggere tutti i giocatori in quel minuto e fai clic su una riga per nascondere o mostrare la sua linea. Salva immagine scarica un’immagine del riepilogo. In una partita classificata il riepilogo si apre con «Statistiche della partita».',
+          p: 'Quando la partita finisce, la finestra del risultato mostra tutti i giocatori: un grafico dell’intera partita e una tabella con Punti, massimo, persone, perdite, uccisioni ed edifici. Passa sul grafico per leggere tutti i giocatori in quel minuto e fai clic su una riga per nascondere o mostrare la sua linea. Salva immagine scarica un’immagine del riepilogo. In una partita classificata la stessa finestra riporta anche i punti e i posti in classifica dei due giocatori.',
         },
         {
           list: [

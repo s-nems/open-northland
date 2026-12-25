@@ -28,6 +28,7 @@ const CREDIT = 'Open Northland';
 export interface SummarySnapshot {
   readonly title: string;
   readonly caption: string;
+  readonly score: string;
   /** The chart's metric, as its switch names it. */
   readonly metric: string;
   readonly chart: StatChartData;
@@ -129,6 +130,7 @@ export async function saveSummarySnapshot(surface: HTMLElement, snapshot: Summar
   const content: SnapshotContent = {
     title: snapshot.title,
     caption: snapshot.caption,
+    score: snapshot.score,
     metric: snapshot.metric,
     chart: snapshot.chart,
     columns,

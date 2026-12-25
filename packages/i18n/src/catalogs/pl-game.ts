@@ -292,8 +292,6 @@ export const plGame = {
     matchFinishedTitle: 'Rozgrywka zakończona',
     matchPeekTitle: 'Stan rozgrywki',
     matchFinishedDetail: 'Rozgrywka dobiegła końca.',
-    matchKicker: 'Losy twojego plemienia',
-    matchTribesKicker: 'Losy plemion',
     matchWatchHint: 'Możesz obserwować mapę i pozostałych graczy bez wydawania rozkazów.',
     matchContinue: 'Graj dalej',
     matchRankingTitle: 'Ranking',
@@ -2072,6 +2070,9 @@ export const plGame = {
       captionTime: 'Czas gry {time}',
       loading: 'Wczytywanie statystyk…',
       failed: 'Nie udało się odczytać statystyk.',
+      tooShort: 'Gra trwała za krótko na wykres.',
+      neverRan: 'Gra nie ruszyła, więc nie ma statystyk.',
+      notLoaded: 'Gra nie jest już wczytana, więc nie ma tu statystyk.',
       metricsLabel: 'Co pokazuje wykres',
       metrics: {
         points: 'Punkty',

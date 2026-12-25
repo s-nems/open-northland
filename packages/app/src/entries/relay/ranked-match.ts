@@ -10,7 +10,7 @@ import { clockStandsFor, waitsForWorldOf } from './net-panel-feed.js';
 import { rankedCheck } from './ranked-check.js';
 
 /** What a decided match's result does and shows, with a world behind it or not. */
-export interface RankedResultActions extends Omit<RankedResultDeps, 'watchReplay'> {
+export interface RankedResultActions extends Omit<RankedResultDeps, 'watchReplay' | 'colourOf'> {
   /** Takes down the ranking window it opened, which must not outlive the screen. */
   close(): void;
 }
@@ -31,14 +31,26 @@ export function rankedResultActions(connection: NetworkConnection): RankedResult
       window = which(ranking);
     });
   };
-  const checked = rankedCheck({
-    ask: (match) => new RankedApi(pageApi().client).match(match),
-    now: () => performance.now(),
-  });
+  const api = () => new RankedApi(pageApi().client);
+  const checked = rankedCheck({ ask: (match) => api().match(match), now: () => performance.now() });
+  let season: { name: string | null } | null = null;
   return {
     nick: client.nick,
     session: () => checked(client.ranked),
     linkClosed: () => connection.linkState?.state === 'closed',
+    speed: client.room?.settings.speed ?? null,
+    season() {
+      if (season === null) {
+        const asked = { name: null as string | null };
+        season = asked;
+        void api()
+          .config()
+          .then((answer) => {
+            if (answer.ok) asked.name = answer.value.season?.name ?? null;
+          });
+      }
+      return season.name;
+    },
     chat: () => client.chat,
     say: (text) => client.say(text),
     openRanking: () => open((ranking) => ranking.openRanking()),
@@ -62,15 +74,16 @@ export function rankedMatchSource(
   leaveFor: (search: string) => void,
 ): RankedMatchPlay {
   const { client } = connection;
+  const actions = rankedResultActions(connection);
   return {
-    ...rankedResultActions(connection),
+    ...actions,
     now: () => performance.now(),
     clock: () => client.clockState,
     clockHeld: () => clockStandsFor(client.waitingFor),
     slowNick: () => client.waitingFor.find(({ reason }) => reason === 'slow')?.nick ?? null,
     loads: (nick) => waitsForWorldOf(client.waitingFor, nick),
     behindTicks: () => client.bufferedTicks,
-    speed: client.room?.settings.speed ?? 1,
+    speed: actions.speed ?? 1,
     resume: () => client.setPaused(false),
     resign: () => client.resign(),
     claimWin: () => client.claimWin(),

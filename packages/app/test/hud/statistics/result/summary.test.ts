@@ -53,6 +53,8 @@ function deps(
 
 let shown: MatchSummary | null = null;
 
+const WINDOW = { shown: () => ({ title: 'Defeat', facts: '', score: '' }), surface: document.body };
+
 async function open(
   matchOver: boolean,
   viewer: number | null,
@@ -66,11 +68,7 @@ async function open(
       disconnect() {}
     },
   );
-  shown = resultSummarySource(deps(matchOver, viewer, observer, ended))({
-    verdict: 'defeat',
-    title: 'Defeat',
-    surface: document.body,
-  });
+  shown = resultSummarySource(deps(matchOver, viewer, observer, ended))(WINDOW);
   if (shown !== null) document.body.append(shown.element);
   await vi.waitFor(() => {
     if (shown !== null && shown.element.querySelector('.on-result-table__name') === null) {
@@ -117,5 +115,12 @@ describe('match result summary', () => {
     const over = await open(true, HUMAN_PLAYER);
     expect(seatsListed(over)).toEqual([HUMAN_PLAYER, OTHER_SEAT]);
     expect(over?.withRanking).toBe(false);
+  });
+
+  it('says that the match was too short for a chart, over its figures', async () => {
+    const summary = await open(true, HUMAN_PLAYER);
+    const { tooShort } = messages().hud.matchSummary;
+    expect(summary?.element.querySelector('.on-result-summary__status')?.textContent).toBe(tooShort);
+    expect(summary?.element.querySelector<HTMLElement>('.on-result-summary__chart')?.hidden).toBe(true);
   });
 });

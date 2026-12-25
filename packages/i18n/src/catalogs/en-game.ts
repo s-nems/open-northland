@@ -296,8 +296,6 @@ export const enGame = {
     matchFinishedTitle: 'Match finished',
     matchPeekTitle: 'The match so far',
     matchFinishedDetail: 'The match has ended.',
-    matchKicker: 'The fate of your tribe',
-    matchTribesKicker: 'The fate of the tribes',
     matchWatchHint: 'You can watch the map and the other players without issuing orders.',
     matchContinue: 'Keep playing',
     matchRankingTitle: 'Ranking',
@@ -2103,6 +2101,9 @@ export const enGame = {
       captionTime: 'Game time {time}',
       loading: 'Reading the statistics…',
       failed: 'The statistics could not be read.',
+      tooShort: 'The game was too short for a chart.',
+      neverRan: 'The game never got under way, so there are no statistics.',
+      notLoaded: 'The game is no longer loaded, so there are no statistics here.',
       metricsLabel: 'What the chart shows',
       metrics: {
         points: 'Points',

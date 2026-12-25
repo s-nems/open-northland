@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { formatMessage, messages } from '@open-northland/i18n';
+import { formatMessage, messages, tribeName } from '@open-northland/i18n';
 import type { RankedSession } from '@open-northland/net-client';
 import type { RankedPlayerView } from '@open-northland/net-protocol';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -45,6 +45,9 @@ function window(over: Partial<RankedResultDeps> = {}) {
     nick: 'Ania',
     session: () => at.session,
     linkClosed: () => at.linkClosed,
+    speed: 3,
+    season: () => null,
+    colourOf: () => null,
     chat: () => [],
     say: vi.fn(),
     watchReplay: null,
@@ -56,24 +59,45 @@ function window(over: Partial<RankedResultDeps> = {}) {
   const source = rankedResultSource(deps);
   const open = () => {
     const part = source.open();
-    document.body.replaceChildren(part.element, ...part.actions);
+    document.body.replaceChildren(part.players, part.words, ...part.actions, ...part.aside);
     return part;
   };
-  const points = () =>
-    [...document.querySelectorAll('.on-ranked-result__points')].map((figure) => figure.textContent);
-  return { at, deps, open, points };
+  const texts = (part: string) =>
+    [...document.querySelectorAll(`.on-ranked-result__${part}`)].map((node) => node.textContent);
+  const points = () => texts('points');
+  const standings = () => texts('standing');
+  /** Whether a word to the opponent can still be written. */
+  const writes = () => document.querySelector<HTMLElement>('.on-ranked-reply')?.hidden === false;
+  return { at, deps, open, points, standings, writes };
 }
 
 describe('the result of a ranked match', () => {
   it('fills the points in by itself once the server counted them', () => {
-    const { at, open, points } = window();
+    const { at, open, points, standings } = window();
+    const { counting, pending, later, place, placeMoved } = messages().rankedGame.result;
     const part = open();
     expect([part.outcome(), points()]).toEqual(['victory', ['1500', '1500']]);
-    const note = document.querySelector<HTMLElement>('.on-ranked-result__note');
-    expect(note?.hidden).toBe(false);
+    expect(standings()).toEqual([counting, counting]);
+    at.session = { ...at.session, result: { matchId: 'm1', state: 'pending' } };
+    part.refresh();
+    expect(standings()).toEqual([pending, pending]);
+    // Nobody is left to tell of them.
+    at.linkClosed = true;
+    part.refresh();
+    expect(standings()).toEqual([later, later]);
     at.session = { ...at.session, result: rated };
     part.refresh();
-    expect([points(), note?.hidden]).toEqual([['1514', '1487'], true]);
+    expect(points()).toEqual(['1514', '1487']);
+    expect(standings()).toEqual([
+      formatMessage(placeMoved, { place: '2', before: '3' }),
+      formatMessage(place, { place: '5' }),
+    ]);
+  });
+
+  it('names each player’s nation, as the start revealed it', () => {
+    window().open();
+    const about = [...document.querySelectorAll('.on-ranked-result__about')].map((node) => node.textContent);
+    expect(about).toEqual([`${messages().rankedGame.result.you} · ${tribeName(1)}`, tribeName(2)]);
   });
 
   it('opens on the newest words of the chat once the window shows, and follows them', () => {
@@ -88,7 +112,7 @@ describe('the result of a ranked match', () => {
     part.refresh();
     layout.shown = true;
     part.refresh();
-    const log = document.querySelector('.on-ranked-chat__log');
+    const log = document.querySelector('.on-ranked-words__log');
     expect(log?.scrollTop).toBe(HEIGHT);
     // A player who scrolled back up stays there until somebody speaks.
     if (log !== null) log.scrollTop = 0;
@@ -109,15 +133,15 @@ describe('the result of a ranked match', () => {
   });
 
   it('ends the chat with the opponent’s leaving, and says so', () => {
-    const { at, open } = window();
+    const { at, open, writes } = window();
     const part = open();
     const gone = formatMessage(messages().rankedGame.result.gone, { nick: '\u2068Bjorn\u2069' });
     expect(document.body.textContent).not.toContain(gone);
-    expect(document.querySelector('input')?.disabled).toBe(false);
+    expect(writes()).toBe(true);
     at.session = rankedSession({ decided }, room({ inside: false }));
     part.refresh();
     expect(document.body.textContent).toContain(gone);
-    expect(document.querySelector('input')?.disabled).toBe(true);
+    expect(writes()).toBe(false);
   });
 
   it('offers a replay only of a match that had a game', () => {
@@ -131,19 +155,32 @@ describe('the result of a ranked match', () => {
   });
 
   it('keeps the players on screen when the room goes, but takes no more words for it', () => {
-    const { at, open, points } = window();
+    const { at, open, points, writes } = window();
     const part = open();
     at.session = { ...at.session, room: null, self: null, opponent: null };
     part.refresh();
     expect(points()).toHaveLength(2);
-    expect(document.querySelector('input')?.disabled).toBe(true);
+    expect(writes()).toBe(false);
   });
 
   it('takes no more words once the relay is gone for good', () => {
-    const { at, open } = window();
+    const { at, open, writes } = window();
     const part = open();
     at.linkClosed = true;
     part.refresh();
-    expect(document.querySelector('input')?.disabled).toBe(true);
+    expect(writes()).toBe(false);
+  });
+
+  it('gives up words begun with Escape, and leaves an empty field’s Escape to the window', () => {
+    window().open();
+    const input = document.querySelector('input');
+    const heard = vi.fn();
+    document.body.addEventListener('keydown', heard, { once: true });
+    const press = () => input?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    if (input !== null) input.value = 'Good ga';
+    press();
+    expect([input?.value, heard.mock.calls.length]).toEqual(['', 0]);
+    press();
+    expect(heard).toHaveBeenCalledOnce();
   });
 });

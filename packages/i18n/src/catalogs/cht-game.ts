@@ -290,8 +290,6 @@ export const chtGame = {
     matchFinishedTitle: '對戰結束',
     matchPeekTitle: '當前戰況',
     matchFinishedDetail: '對戰已經結束。',
-    matchKicker: '你族人的命運',
-    matchTribesKicker: '各族的命運',
     matchWatchHint: '你可以觀看地圖與其他玩家，但不能下達命令。',
     matchContinue: '繼續遊戲',
     matchRankingTitle: '排名',
@@ -2046,6 +2044,9 @@ export const chtGame = {
       captionTime: '遊戲時間 {time}',
       loading: '正在讀取統計…',
       failed: '無法讀取統計。',
+      tooShort: '遊戲時間太短，沒有圖表。',
+      neverRan: '遊戲沒有開始，因此沒有統計。',
+      notLoaded: '遊戲已不再載入，因此這裡沒有統計。',
       metricsLabel: '圖表顯示的內容',
       metrics: {
         points: '分數',

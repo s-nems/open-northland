@@ -84,7 +84,7 @@ export const WORLD: ArticleGroup = {
           h: 'Die Übersicht nach der Partie',
         },
         {
-          p: 'Wenn die Partie endet, zeigt das Ergebnisfenster alle Spieler: ein Diagramm über das ganze Spiel und eine Tabelle mit Punkten, Höchststand, Menschen, Verlusten, Getöteten und Gebäuden. Fahre über das Diagramm, um alle Spieler zu dieser Minute abzulesen, und klicke auf eine Zeile, um ihre Linie aus- oder einzublenden. Bild speichern lädt ein Bild der Übersicht herunter. In einem Ranglistenspiel öffnest du sie mit „Spielstatistik“.',
+          p: 'Wenn die Partie endet, zeigt das Ergebnisfenster alle Spieler: ein Diagramm über das ganze Spiel und eine Tabelle mit Punkten, Höchststand, Menschen, Verlusten, Getöteten und Gebäuden. Fahre über das Diagramm, um alle Spieler zu dieser Minute abzulesen, und klicke auf eine Zeile, um ihre Linie aus- oder einzublenden. Bild speichern lädt ein Bild der Übersicht herunter. In einem Ranglistenspiel stehen im selben Fenster auch die Punkte und Plätze beider Spieler in der Rangliste.',
         },
         {
           list: [

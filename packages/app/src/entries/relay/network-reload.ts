@@ -94,7 +94,7 @@ export function renderNetworkReload(canvas: HTMLCanvasElement, params: URLSearch
     if (message.kind === 'rankedDecided' && endsThisMatch(connection.client, message.matchId)) {
       handedOff = true;
       dispose();
-      showRankedResult(connection);
+      showRankedResult(connection, keptView(url, roomId).get() !== null);
       return;
     }
     if (message.kind !== 'start' || opening) return;

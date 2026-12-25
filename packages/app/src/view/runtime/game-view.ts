@@ -53,6 +53,7 @@ import {
 } from '@open-northland/sim';
 import { keyDisplayLabel } from '@open-northland/ui/keybindings';
 import { displayViewOf, uiScaleFor } from '@open-northland/ui/layout/ui-scale';
+import { colourHex } from '@open-northland/ui/parts/dom';
 import { createTooltip, TOOLTIP_Z_INDEX } from '@open-northland/ui/parts/tooltip';
 import { mountHudDomRoot } from '@open-northland/ui/root';
 import { currentDiagGameSession, setDiagGameSession } from '@open-northland/world/diag/session';
@@ -846,6 +847,7 @@ export async function startGameView(deps: GameViewDeps): Promise<GameViewHandle>
         worldEnded: () => host.matchOutcome(localPlayer) !== 'undecided',
         watchReplay: () => watchReplay(rankedSource),
         worldRan: () => host.snapshot().tick > openedAt,
+        colourOf: (seat) => colourHex(seatColour(seat)),
         toMenu: waysOut.toMenu,
         onDecided: (outcome) => verdict?.finish(outcome),
         resultOpen: () => verdict?.isOpen() === true,
@@ -1161,8 +1163,9 @@ export async function startGameView(deps: GameViewDeps): Promise<GameViewHandle>
       seats: match.seats,
       matchOver: match.over,
       observer: localWatcher,
-      viewerSeat: () => (watching() ? viewer.seat() : localPlayer),
-      watching,
+      // Who looks at the map after a ranked match has played it all the same.
+      viewerSeat: () => (watching() && rankedMatch === null ? viewer.seat() : localPlayer),
+      watching: () => watching() && rankedMatch === null,
       livePopulation: (seat) => hudPeopleOf(host.snapshot(), seat).population,
       tick: () => host.tick,
       outcome: (seat) =>

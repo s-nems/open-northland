@@ -1,12 +1,11 @@
 import { formatMessage, messages } from '@open-northland/i18n';
 import { diag } from '@open-northland/platform/log';
 import type { MatchOutcome, MatchRank } from '@open-northland/sim';
-import { GLYPH } from '@open-northland/ui/icons';
 import { button, element, setHidden, setTip, write } from '@open-northland/ui/parts/dom';
 import { createSegmented } from '@open-northland/ui/parts/segmented';
 import { attachTipLayer } from '@open-northland/ui/parts/tip-layer';
 import { createTooltip } from '@open-northland/ui/parts/tooltip';
-import type { MatchSummary, MatchSummarySource } from '../../dom/match-result.js';
+import type { MatchSummary, MatchSummarySource, ShownResult } from '../../dom/match-result.js';
 import { formatSimMinutes } from '../../summary/model.js';
 import type { StatChartData, StatChartSeries } from '../chart/stat-chart.js';
 import { lineDashes } from '../chart/stat-chart-model.js';
@@ -35,6 +34,8 @@ import './result.css';
 const RESULT_TIP_Z_INDEX = 2501;
 /** Ms the snapshot's confirmation stays beside its button. */
 const SAVED_NOTE_MS = 4000;
+/** Samples a line needs. */
+const CHART_MIN_SAMPLES = 2;
 
 /** What the summary reads the finished match through. */
 export interface ResultSummaryDeps {
@@ -75,11 +76,30 @@ interface Loaded {
  *  each time the result window opens. While others still play, a seat's own line alone, and nothing for
  *  a viewer without one, except a local spectator, who sees every seat's. */
 export function resultSummarySource(deps: ResultSummaryDeps): MatchSummarySource {
-  return (open) => {
+  return ({ shown, surface }) => {
     const over = deps.observer === true || deps.matchOver();
     const viewer = deps.viewerSeat();
     const seats = deps.seats().filter((seat) => over || seat === viewer);
-    return seats.length === 0 ? null : createResultSummary(deps, seats, !over, open.title, open.surface);
+    if (seats.length === 0) return null;
+    return createResultSummary(deps, seats, !over, shown, surface);
+  };
+}
+
+/** The place of the statistics of a match there are none of: one line that says why. */
+export function noStatistics(mapName: () => string | null, why: string): MatchSummary {
+  const line = element('p', 'on-result-summary__status');
+  line.textContent = why;
+  const root = element('div', 'on-result-summary');
+  root.append(line);
+  return {
+    get caption() {
+      return mapName();
+    },
+    element: root,
+    actions: [],
+    withRanking: false,
+    fit: () => undefined,
+    dispose: () => undefined,
   };
 }
 
@@ -87,7 +107,7 @@ function createResultSummary(
   deps: ResultSummaryDeps,
   seats: readonly number[],
   withRanking: boolean,
-  title: string,
+  result: () => ShownResult,
   surface: HTMLElement,
 ): MatchSummary {
   const copy = messages().hud.matchSummary;
@@ -105,6 +125,8 @@ function createResultSummary(
   let metric: ResultMetric = DEFAULT_RESULT_METRIC;
   const hidden = new Set<number>();
   let loaded: Loaded | null = null;
+  /** Whether the match ran long enough for a line. */
+  let charted = false;
   let chartSize = { width: 0, height: 0 };
 
   const bar = element('div', 'on-result-summary__bar');
@@ -126,6 +148,7 @@ function createResultSummary(
   showMetrics();
 
   const status = element('p', 'on-result-summary__status');
+  status.setAttribute('role', 'status');
   write(status, copy.loading);
   const chartSlot = element('div', 'on-result-summary__chart');
   let chart: FittedChart | null = null;
@@ -149,7 +172,7 @@ function createResultSummary(
     key.append(item);
   }
   root.append(bar, status, chartSlot, table.element, key);
-  for (const node of [chartSlot, table.element, key]) setHidden(node, true);
+  for (const node of [bar, chartSlot, table.element, key]) setHidden(node, true);
 
   const chartData = (): StatChartData | null => {
     if (loaded === null) return null;
@@ -260,11 +283,14 @@ function createResultSummary(
         hidden: false,
       }));
       loaded = { seats: resultSeats, lines };
-      setHidden(status, true);
-      for (const node of [chartSlot, table.element, key]) setHidden(node, false);
+      charted = mergedTicks(stats.map((entry) => metricSamples(entry, metric))).length >= CHART_MIN_SAMPLES;
+      if (!charted) write(status, copy.tooShort);
+      setHidden(status, charted);
+      for (const node of [bar, chartSlot, picture]) setHidden(node, !charted);
+      setHidden(table.element, false);
       table.update(lines);
-      remakeChart();
       relayout();
+      if (charted) remakeChart();
     },
     (error: unknown) => {
       diag.warn('hud', `reading the match summary failed: ${String(error)}`);
@@ -272,13 +298,13 @@ function createResultSummary(
     },
   );
 
-  const snapshot = button('on-button on-result-summary__snapshot', GLYPH.download);
-  const snapshotLabel = element('span', '');
-  write(snapshotLabel, copy.snapshot);
-  snapshot.append(snapshotLabel);
+  const snapshot = button('on-button');
+  write(snapshot, copy.snapshot);
   setTip(snapshot, copy.snapshotTip);
-  const saved = element('span', 'on-result-summary__saved');
+  const picture = element('div', 'on-result-summary__picture');
+  const saved = element('p', 'on-result-summary__saved');
   saved.setAttribute('role', 'status');
+  picture.append(snapshot, saved);
   let savedTimer: ReturnType<typeof setTimeout> | null = null;
   const note = (text: string): void => {
     write(saved, text);
@@ -290,9 +316,11 @@ function createResultSummary(
     const data = chartData();
     if (shown === null || data === null) return;
     snapshot.disabled = true;
+    const { title, facts, score } = result();
     void saveSummarySnapshot(root, {
       title,
-      caption,
+      caption: facts,
+      score,
       metric: copy.metrics[metric],
       chart: data,
       lines: shown.lines,
@@ -310,24 +338,26 @@ function createResultSummary(
       });
   });
 
-  let screen = { width: 0, height: 0 };
-  const relayout = (): number => {
-    const layout = summaryLayout(screen, loaded?.lines.length ?? seats.length);
+  let box = { width: 0, height: 0 };
+  const relayout = (): void => {
+    const layout = summaryLayout(box, loaded?.lines.length ?? seats.length);
     table.element.style.maxHeight = `${layout.tableMaxHeight}px`;
-    chartSize = { width: layout.chartWidth, height: layout.chartHeight };
+    root.classList.toggle('on-result-summary--narrow', !layout.barsShown);
+    setHidden(key, loaded === null || !layout.keyShown);
+    // The window opens at the size the statistics come to.
+    root.style.minHeight = loaded === null ? `${layout.height}px` : '';
+    chartSize = { width: box.width, height: layout.chartHeight };
     chart?.fit(chartSize.width, chartSize.height);
-    return layout.width;
   };
 
   return {
     caption,
     element: root,
     withRanking,
-    // The actions row runs right to left: the note stands right of its button.
-    actions: [saved, snapshot],
-    fit(size) {
-      screen = size;
-      return relayout();
+    actions: [picture],
+    fit(next) {
+      box = next;
+      relayout();
     },
     dispose() {
       disposed = true;
