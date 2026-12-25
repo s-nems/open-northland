@@ -1,5 +1,6 @@
 import { type Container, Sprite, Texture, type TextureSource } from 'pixi.js';
 import { isPixelArtSource } from '../pixel-art/registry.js';
+import { setPageSampling } from '../textures/page-sampling.js';
 import type { TextureCache } from '../textures/texture-cache.js';
 import { makeVignetteSprite } from './post-fx.js';
 
@@ -74,7 +75,7 @@ export class WorldChrome {
     const minifying = this.spriteSmoothing && scale < 1;
     if (!minifying && !enhanced) {
       if (this.linearPages.size === 0) return;
-      for (const source of this.linearPages) source.scaleMode = 'nearest';
+      for (const source of this.linearPages) setPageSampling(source, 'nearest');
       this.linearPages.clear();
       this.textures.pageSamplingChanged();
       return;
@@ -88,7 +89,7 @@ export class WorldChrome {
       for (const source of pages) {
         if (this.linearPages.has(source) || !claimed(source)) continue;
         if (source.scaleMode !== 'nearest') continue; // a page someone loaded linear stays theirs
-        source.scaleMode = 'linear';
+        setPageSampling(source, 'linear');
         this.linearPages.add(source);
       }
     }
@@ -96,7 +97,7 @@ export class WorldChrome {
     let restored = false;
     for (const source of this.linearPages) {
       if (claimed(source)) continue;
-      source.scaleMode = 'nearest';
+      setPageSampling(source, 'nearest');
       this.linearPages.delete(source);
       restored = true;
     }
@@ -109,7 +110,7 @@ export class WorldChrome {
   destroy(): void {
     this.vignette?.destroy(true); // owns its baked gradient texture
     this.pauseWash.destroy(); // the shared Texture.WHITE itself is left alone
-    for (const source of this.linearPages) source.scaleMode = 'nearest';
+    for (const source of this.linearPages) setPageSampling(source, 'nearest');
     this.linearPages.clear();
   }
 }

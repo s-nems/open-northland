@@ -2,6 +2,7 @@ import { CanvasSource, Rectangle, Texture, type TextureSource } from 'pixi.js';
 import type { AtlasFrame } from '../../data/sprites/index.js';
 import { isPixelArtSource, markMagnifiedTexture } from '../pixel-art/registry.js';
 import { isDrawableResource, readable2dContext } from './drawable-resource.js';
+import { setPageSampling } from './page-sampling.js';
 import { frameImageData, RecolouredPageSource } from './recoloured-pages.js';
 
 const PADDING = 2;
@@ -116,7 +117,7 @@ export class BuildingTextureCache {
     if (cached !== undefined) {
       // A plain copy follows its page's sampling, which the zoom and the enhancement toggle flip; a flip
       // bumps the texture revision, so every holder asks again.
-      if (!this.bake.enhanced) cached.source.scaleMode = source.scaleMode;
+      if (!this.bake.enhanced) setPageSampling(cached.source, source.scaleMode);
       return cached;
     }
     if (this.unavailable.has(frame)) return null;

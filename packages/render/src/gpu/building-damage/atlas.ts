@@ -2,6 +2,7 @@ import { Rectangle, Texture } from 'pixi.js';
 import { isMagnifiedTexture, markMagnifiedTexture, markPixelArtSource } from '../pixel-art/registry.js';
 import { invalidateAlphaMask } from '../sprite-pool/picking/alpha-mask.js';
 import { readable2dContext } from '../textures/drawable-resource.js';
+import { setPageSampling } from '../textures/page-sampling.js';
 import { WrittenPageSource } from '../textures/written-page-source.js';
 
 const SIDE = 1024;
@@ -88,7 +89,7 @@ export class DamageAtlas {
 
   flush(smooth: boolean): void {
     for (const page of this.pages) {
-      page.source.scaleMode = smooth ? 'linear' : 'nearest';
+      setPageSampling(page.source, smooth ? 'linear' : 'nearest');
       if (!page.dirty) continue;
       page.source.update();
       invalidateAlphaMask(page.source);

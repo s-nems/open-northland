@@ -3,6 +3,7 @@ import { CanvasSource, Rectangle, Texture, type TextureSource } from 'pixi.js';
 import type { AtlasFrame } from '../../data/sprites/index.js';
 import { markMagnifiedTexture, markShadowTexture } from '../pixel-art/registry.js';
 import { readable2dContext } from './drawable-resource.js';
+import { setPageSampling } from './page-sampling.js';
 import { RecolouredPageSource } from './recoloured-pages.js';
 import { evictOldBakes, quantisedThreshold, type RevealBake } from './reveal-bakes.js';
 import { MAX_PIXELS_PER_FRAME, SHADOW_BLUR_KERNEL, SHADOW_BLUR_PADDING } from './soft-shadow-cache.js';
@@ -64,7 +65,7 @@ export class StageShadowCache {
     const cached = byThreshold.get(key);
     if (cached !== undefined) {
       cached.stamp = frameStamp;
-      if (!soft) cached.texture.source.scaleMode = page.scaleMode;
+      if (!soft) setPageSampling(cached.texture.source, page.scaleMode);
       return cached.texture;
     }
     let texture: Texture | null;
