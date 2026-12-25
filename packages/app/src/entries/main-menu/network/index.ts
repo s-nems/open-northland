@@ -23,6 +23,7 @@ import type { LaunchEntry } from '../../../launch.js';
 import { type ConnectionEvent, NetworkConnection } from '../../../net/connection.js';
 import { type RelayMapRequest, relayMapRequest } from '../../../net/map-request.js';
 import {
+  rejoinRefusalText,
   relayCloseText,
   relayFailureText,
   relayReasonText,
@@ -158,7 +159,7 @@ export function networkScreen(
   let leaving: { readonly join: () => void } | null = null;
   /** Joins the room this screen came to the relay for. */
   let wanted: { readonly roomId: string; readonly join: () => void } | null = null;
-  /** What the next welcome is greeted with. */
+  /** What the next welcome is greeted with, or the player's return to the entry. */
   let arrival = '';
   /** The maps and saves the host picks from, open over its room. */
   let picker: ReturnType<typeof roomGamePick> | null = null;
@@ -267,7 +268,8 @@ export function networkScreen(
     hall.closePassword();
     leftNotice = null;
     resetRoom();
-    notice(text);
+    notice(`${arrival} ${text}`.trim());
+    arrival = '';
     if (card !== null) status.replaceChildren(card);
     sync();
     entry.focus();
@@ -683,14 +685,20 @@ export function networkScreen(
     const current = connection;
     if (disposed || handedOff || current === null) return;
     if (event.kind === 'failure') {
+      // Its `left` comes right after.
+      if (event.what === 'room') leftNotice = errorText(event.error);
       failure(event.error);
       return;
     }
     if (event.kind === 'link') {
-      if (event.state === 'closed' && wantsTicket(event.reason) && ofAccount()) {
+      const forgotten = event.state === 'closed' && wantsTicket(event.reason);
+      // The relay holds no place in a room for a player it does not know.
+      if (forgotten && room !== null) arrival = rejoinRefusalText({ code: 'noRoom' }, rankedRoom !== null);
+      if (forgotten && ofAccount()) {
         if (ticketless === undefined) {
           const { url } = current;
           closeConnection();
+          resetRoom();
           void enterByAccount(url);
           return;
         }

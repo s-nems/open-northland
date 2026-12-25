@@ -128,12 +128,15 @@ function fakeConnection() {
   };
   const link = (report: Omit<Extract<ConnectionEvent, { kind: 'link' }>, 'kind' | 'atMs'>): void =>
     listener?.({ kind: 'link', ...report, atMs: 0 });
+  const failure = (what: Extract<ConnectionEvent, { kind: 'failure' }>['what'], error: unknown): void =>
+    listener?.({ kind: 'failure', what, error });
   return {
     connection: connection as unknown as NetworkConnection,
     listened: () => listener !== undefined,
     client,
     relay,
     link,
+    failure,
     dispose: connection.dispose,
   };
 }
@@ -427,6 +430,21 @@ it('keeps a started room up when the game it hands over to never loads, instead 
   // Leaving the screen now keeps the seat, which the room hands over if the player never returns.
   screen.dispose();
   expect(fake.dispose).toHaveBeenCalledExactlyOnceWith(false);
+});
+
+it('says that a started room went on without the player, once the link is back', async () => {
+  const fake = fakeConnection();
+  const screen = await connectedScreen(fake, vi.fn());
+  fake.relay({ kind: 'room', room: room('running') });
+  fake.link({ state: 'reconnecting' });
+  fake.relay({ kind: 'welcome', nick: NICK } as ServerMessage);
+  const { roomGoneWhileAway } = messages().net;
+  fake.failure('room', new Error(roomGoneWhileAway));
+  fake.relay({ kind: 'left' });
+  expect(screen.element.querySelector('.network-room')).toBeNull();
+  expect(screen.element.textContent).toContain(roomGoneWhileAway);
+  expect(screen.element.textContent).not.toContain(messages().network.left);
+  screen.dispose();
 });
 
 it('serves a started room the relay kept map when this browser lost its own', async () => {
@@ -853,6 +871,48 @@ describe('the way onto an official relay', () => {
     expect(text()).toContain(networkRelay.reasons.ticketUsed);
     expect(connect).toHaveBeenCalledOnce();
     screen.dispose();
+  });
+
+  describe('once the relay forgot the player of a started room', () => {
+    const { roomGoneWhileAway } = messages().net;
+
+    /** The room is on the screen when the relay, back after a long sleep, wants a new ticket. */
+    async function forgotten(entryTicket: EntryTicket[]) {
+      const [first, second] = [fakeConnection(), fakeConnection()];
+      const made = official([first, second], {
+        entryTicket: async (address) => (entryTicket.shift() ?? entry)(address),
+      });
+      await enter(made.screen);
+      await vi.waitFor(() => expect(first.listened()).toBe(true));
+      first.relay({ kind: 'welcome', nick: NICK } as ServerMessage);
+      first.relay({ kind: 'room', room: room('running') });
+      expect(made.screen.element.querySelector('.network-room')).not.toBeNull();
+      first.link({ state: 'reconnecting' });
+      first.link({ state: 'closed', reason: 'ticketExpired' });
+      expect(made.screen.element.querySelector('.network-room')).toBeNull();
+      return { ...made, second };
+    }
+    const entry: EntryTicket = async () => ({ ok: true, nick: NICK, ticket: 'entry.ticket' });
+
+    it('gives the room up and says so in the hall', async () => {
+      const { screen, second, text } = await forgotten([]);
+      await vi.waitFor(() => expect(second.listened()).toBe(true));
+      second.relay({ kind: 'welcome', nick: NICK } as ServerMessage);
+      expect(text()).toContain(roomGoneWhileAway);
+      expect(button(screen.element, network.create).disabled).toBe(false);
+      screen.dispose();
+    });
+
+    it('says so at the entry too when the player gets no further', async () => {
+      const { signedOut } = account.errors;
+      const { screen, text } = await forgotten([
+        entry,
+        async () => ({ ok: false, text: signedOut, signedOut: true }),
+      ]);
+      await vi.waitFor(() => expect(text()).toContain(signedOut));
+      expect(text()).toContain(roomGoneWhileAway);
+      screen.dispose();
+    });
   });
 
   describe('after a reload', () => {
