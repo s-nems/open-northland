@@ -165,6 +165,24 @@ describe('the words of deleted accounts in stored recordings', () => {
     expect(server.ranked.matches.byId('a')?.recording).not.toBeNull();
   });
 
+  it('go the next night from a recording the disk held back', async () => {
+    await play('m', false);
+    server.accounts.erase(ann);
+    const blocked = join(server.dir, 'recordings', '.tmp', 'm.jsonl.gz.new');
+    await mkdir(join(blocked, 'in the way'), { recursive: true });
+    await nightIn(30);
+    await rm(blocked, { recursive: true });
+    // The rest of the night leaves the disk alone.
+    await nightIn(0);
+    expect((await stored('m')).text).toBe(written('m'));
+    server.pass(12 * HOUR_MS);
+    await nightIn(0);
+    expect((await stored('m')).text).toBe(written('m'));
+    server.pass(12 * HOUR_MS);
+    await nightIn(0);
+    expect((await stored('m')).text).not.toContain('words of hers');
+  });
+
   it.each<[string, (text: string) => Uint8Array]>([
     ['no gzip', (text) => Buffer.from(text)],
     ['a damaged line', (text) => gzipped(text.replace('"kind":"chat","from"', '"kind":"chat" "from"'))],

@@ -22,13 +22,16 @@ export interface ForgottenNamesOptions {
  *  piece, at night. A match in review keeps its evidence whole until it is decided. A recording that does not
  *  read, so that nobody can take them out, goes whole. */
 export class ForgottenNames implements QuietWorker {
-  /** Recordings the disk did not let change; the server tries them again after its next start. */
+  /** Recordings the disk did not let change this night; the day in between makes them due again. */
   private readonly failed = new Set<string>();
 
   constructor(private readonly options: ForgottenNamesOptions) {}
 
   next(night: boolean): (() => Promise<void>) | null {
-    if (!night) return null;
+    if (!night) {
+      this.failed.clear();
+      return null;
+    }
     const { ranked } = this.options;
     const cutoff = ranked.now() - WORDS_KEPT_MS;
     const due = ranked.matches.recordingToForget(cutoff, this.failed);

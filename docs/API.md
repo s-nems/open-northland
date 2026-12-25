@@ -729,7 +729,7 @@ user alone. The database holds its hash and size.
   and so does what the opponent wrote. The server does this at night, between 1:00 and 5:00 UTC. A match that runs or is in
   review keeps its evidence whole until the first night after it is decided. Copies you made elsewhere are yours to clean.
   A recording that does not read cannot be changed, so it is deleted instead, and the log says `recording dropped` with the
-  reason. After `recording not changed` the disk was to blame, and the server tries again after its next start.
+  reason. After `recording not changed` the disk was to blame, and the server tries again the next night.
 
 `/healthz` tells under `ranked`: the relays and how many seconds ago each spoke last, the matches running and in
 review, how many of those only the operator will decide (`forOperator`), and the recordings' number and bytes, the limit
