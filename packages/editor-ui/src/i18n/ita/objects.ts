@@ -1454,7 +1454,7 @@ export const objects = {
     gathersTip:
       "L'unica merce che questa persona cerca vicino alla sua bandierina, invece di tutto ciò che raccoglie la sua professione. Il gioco ne tiene conto per un raccoglitore senza luogo di lavoro.",
     gathersIgnored:
-      'La sua professione non raccoglie questa merce dalla mappa, quindi il gioco ignora questa scelta.',
+      'La sua professione non raccoglie questa merce dalla mappa. Il gioco segue questa scelta solo se il suo posto di lavoro la produce.',
     noPeople: 'Uomo senza popolo',
     monsterForm: '{people} ({form})',
     noPeopleNote:

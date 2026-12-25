@@ -564,7 +564,7 @@ const COMMAND_PAYLOAD: { readonly [K in Command['kind']]: PayloadSpec<Extract<Co
       experience: { arrayOf: { tupleOf: ['integer', 'integer'] } },
       gatherGood: 'integer',
       home: { fields: { required: NODE } },
-      workplace: { fields: { required: NODE } },
+      workplace: { fields: { required: NODE, optional: { product: 'integer' } } },
       vehicle: { fields: { required: { ...NODE, inside: 'boolean' } } },
     },
   },

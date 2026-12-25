@@ -91,8 +91,9 @@ export const TerrainEntities = z.strictObject({
           missionId: MissionObjectId,
           /** The 32-bit behaviour mask the `*BehaviourFlag` results share. */
           behaviourFlags: z.number().int().nonnegative().optional(),
-          /** A gatherer's authored resource pick, the `setproducedgood` in this settler's `sethuman`
-           *  block (goodtype name verbatim). Absent = gather every good the trade may harvest. */
+          /** The good this settler is set to gather or, posted to a workshop, to make: the
+           *  `setproducedgood` in its `sethuman` block (goodtype name verbatim). Absent = every good a
+           *  gatherer's trade may harvest, and the product a fresh hire starts on. */
           producedGood: z.string().optional(),
           /** The buildings this settler is authored into (`attachtohouse`), each naming a `sethouse` anchor
            *  half-cell, with the role it attaches him in ({@link ATTACH_ROLE}). */

@@ -4,6 +4,7 @@ import {
   Building,
   JobAssignment,
   ProductionCounters,
+  productionCountOf,
   Residence,
   Settler,
   WALK_RANGE_NODES,
@@ -33,6 +34,9 @@ const HOME = 2;
 const SMITHY = 3;
 const CHAPEL = 4;
 const YARD = 5;
+const FORGE = 6;
+const SWORD = 2;
+const SPEAR = 3;
 const WOOD_HARVEST_ATOMIC = 24;
 
 /** Far enough apart that a confined civilian's walk range cannot reach across. */
@@ -51,6 +55,8 @@ function attachContent(): ContentSet {
           atomics: { harvest: WOOD_HARVEST_ATOMIC },
           gathering: { bioLandscape: true },
         },
+        { typeId: SWORD, id: 'sword' },
+        { typeId: SPEAR, id: 'spear' },
       ],
       jobs: [
         { typeId: 0, id: 'idle' },
@@ -76,6 +82,19 @@ function attachContent(): ContentSet {
         { typeId: CHAPEL, id: 'chapel', kind: 'workplace' },
         // A collector post, so an authored gatherer can be both flag-capable and employable.
         { typeId: YARD, id: 'yard', kind: 'storage', workers: [{ jobType: COLLECTOR, count: 1 }] },
+        // Two products, so a hire has one to start on and one to leave stopped.
+        {
+          typeId: FORGE,
+          id: 'forge',
+          kind: 'workplace',
+          workers: [{ jobType: SMITH, count: 3 }],
+          produces: [SWORD, SPEAR],
+          recipes: [SWORD, SPEAR].map((goodType) => ({
+            inputs: [],
+            outputs: [{ goodType, amount: 1 }],
+            ticks: 10,
+          })),
+        },
       ],
       landscape: [{ typeId: 0, id: 'grass', walkable: true, buildable: true }],
     }),
@@ -159,6 +178,20 @@ describe('authored attachtohouse on spawn', () => {
     expect(posted).toHaveLength(2); // the type's two smith slots
     // The third smith stays a smith rather than taking one of the two free carrier slots.
     for (const e of settlers(sim)) expect(sim.world.get(e, Settler).jobType).toBe(SMITH);
+  });
+
+  it('starts a posted worker on the product its map names, and on the first one without a usable name', () => {
+    const at = { x: NEAR_X, y: 2 };
+    const sim = attachWorld(
+      { type: FORGE, x: NEAR_X },
+      settler(SMITH, 0, { workplace: { ...at, product: SPEAR } }),
+      settler(SMITH, 1, { workplace: { ...at, product: 1 } }), // wood, which the forge does not make
+      settler(SMITH, 3, { workplace: at }),
+    );
+    const made = settlers(sim).map((e) =>
+      [SWORD, SPEAR].filter((good) => productionCountOf(sim.world.tryGet(e, ProductionCounters), good) > 0),
+    );
+    expect(made).toEqual([[SPEAR], [SWORD], [SWORD]]);
   });
 
   // Employment retires the work flag a bound gatherer no longer works, and with it the counters its

@@ -1450,7 +1450,8 @@ export const objects = {
     gathersAny: 'alles, was sein Beruf sammelt',
     gathersTip:
       'Die eine Ware, die diese Person bei ihrer Flagge sucht, statt allem, was ihr Beruf sammelt. Das Spiel beachtet das bei einem Sammler ohne Arbeitsplatz.',
-    gathersIgnored: 'Sein Beruf sammelt diese Ware nicht von der Karte, daher übergeht das Spiel diese Wahl.',
+    gathersIgnored:
+      'Sein Beruf sammelt diese Ware nicht von der Karte. Das Spiel beachtet diese Wahl nur, wenn sein Arbeitsplatz die Ware herstellt.',
     noPeople: 'Mann ohne Volk',
     monsterForm: '{people} ({form})',
     noPeopleNote:

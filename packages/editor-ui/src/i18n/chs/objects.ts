@@ -1338,7 +1338,8 @@ export const objects = {
     gathersAny: '本职业采集的一切',
     gathersTip:
       '此人在自己的旗帜旁只寻找这一种物资，而不是本职业采集的一切。对于没有工作场所的采集者，游戏会遵循这项设置。',
-    gathersIgnored: '他的职业不从地图上采集这种物资，所以游戏会略过这项选择。',
+    gathersIgnored:
+      '他的职业不从地图上采集这种物资。只有当他的工作场所生产这种物资时，游戏才会采用这项选择。',
     noPeople: '无民族之人',
     monsterForm: '{people}（{form}）',
     noPeopleNote:
