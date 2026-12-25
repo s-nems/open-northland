@@ -86,7 +86,7 @@ describe('notices', () => {
     await sync(room('1', ann), locked, full, ordinary);
     await sync(room('1', ann), locked, full, ordinary);
     expect(await said()).toEqual([
-      '**Ann\\_A** (1500) is waiting for an opponent in a ranked game. Server: eu, map: by veto, speed: ×2.',
+      '**Ann\\_A** (1500) is waiting for an opponent in a ranked game. Region: eu, map: by veto, speed: ×2.',
     ]);
     await sync(room('2', ann));
     server.pass(20_000);

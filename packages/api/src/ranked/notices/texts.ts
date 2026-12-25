@@ -57,7 +57,7 @@ const best = (placed: readonly Placed[]): string =>
 export const NOTICE_TEXTS: Readonly<Record<NoticeLanguage, NoticeTexts>> = {
   en: {
     waiting: ({ name, rating, relay, map, speed }) =>
-      `${who(name)} (${rating}) is waiting for an opponent in a ranked game. Server: ${plain(relay)}, map: ${map === null ? 'by veto' : mapName(map)}, speed: ×${speed}.`,
+      `${who(name)} (${rating}) is waiting for an opponent in a ranked game. Region: ${plain(relay)}, map: ${map === null ? 'by veto' : mapName(map)}, speed: ×${speed}.`,
     started: (match, ratings) => `Ranked match: ${pair(match, ratings)}, map: ${mapName(match.map)}.`,
     settled: (match, winner, loser) =>
       `${who(winner.name)} wins: ${pair(match)}, map: ${mapName(match.map)}. ${moved(winner, 'place')}, ${moved(loser, 'place')}.`,
@@ -70,7 +70,7 @@ export const NOTICE_TEXTS: Readonly<Record<NoticeLanguage, NoticeTexts>> = {
   },
   pl: {
     waiting: ({ name, rating, relay, map, speed }) =>
-      `${who(name)} (${rating}) czeka na przeciwnika w grze rankingowej. Serwer: ${plain(relay)}, mapa: ${map === null ? 'veto' : mapName(map)}, prędkość: ×${speed}.`,
+      `${who(name)} (${rating}) czeka na przeciwnika w grze rankingowej. Region: ${plain(relay)}, mapa: ${map === null ? 'veto' : mapName(map)}, prędkość: ×${speed}.`,
     started: (match, ratings) => `Mecz rankingowy: ${pair(match, ratings)}, mapa: ${mapName(match.map)}.`,
     settled: (match, winner, loser) =>
       `Wygrywa ${who(winner.name)}: ${pair(match)}, mapa: ${mapName(match.map)}. ${moved(winner, 'miejsce')}, ${moved(loser, 'miejsce')}.`,
