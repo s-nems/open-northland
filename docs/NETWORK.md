@@ -71,8 +71,9 @@ other `hello` whose nick another connection or a room member holds, ignoring cas
 gets the lowest free number behind a `#` in its `welcome` (`Ania`, `Ania#2`), as a room join does. When a
 join assigns a number, a further `welcome` announces that canonical nick before the first room
 view, as a name update, not a new connection. The relay attaches membership before publishing the view,
-so a client can answer it immediately. On a new connection a client asks for the nick its last `welcome` gave
-it.
+so a client can answer it immediately. Once nobody else holds the nick, the number goes the same way when its
+player says a line in the hall, opens a room or joins one. On a new connection a client asks for the nick its
+last `welcome` gave it.
 
 ### Official relays and accounts
 
@@ -1259,7 +1260,7 @@ exchange. So it is in the other halls after about a second.
 
 **Stakes.** A player's points in a room come from its ticket first and are the server's word afterwards. The relay asks when
 the second player comes in, and again for every room before its start when a sync names another
-season and when the server has told what a match of either player came to. A ticket holds across a season's start.
+season, when the server answers after a silence and when it has told what a match of either player came to. A ticket holds across a season's start.
 
 **Matches.** The start goes out once the players have their seats, the recording and the result once the match is over, in
 any order: a result does not wait for a recording that several tries did not get through. A match belongs to the relay

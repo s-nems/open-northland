@@ -61,6 +61,31 @@ describe('relay hall', () => {
     expect(twin.last('hallChat')?.from).toBe('ANIA#2');
   });
 
+  it.each([
+    ['says a line', (twin: Peer) => twin.send({ kind: 'hallChat', text: 'to ja' })],
+    ['opens a room', (twin: Peer) => twin.send({ kind: 'createRoom', settings: SETTINGS, seats: SEATS })],
+    [
+      'joins one',
+      (twin: Peer, roomId: string | undefined) => twin.send({ kind: 'joinRoom', roomId: roomId ?? '' }),
+    ],
+  ])('takes the number off a nick once the other one is gone and its player %s', (_what, act) => {
+    const s = stage();
+    const first = s.introduce(TOKEN_A, 'Ania');
+    const twin = s.introduce(TOKEN_B, 'ANIA');
+    const other = s.introduce(TOKEN_C, 'Celina');
+    other.send({ kind: 'createRoom', settings: SETTINGS, seats: SEATS });
+    s.advance(HALL_ARRIVAL_MS);
+    s.relay.disconnect(first.handle);
+    act(twin, other.last('room')?.room.id);
+    expect(twin.last('welcome')?.nick).toBe('ANIA');
+    const named = [
+      ...twin.of('hallChat').map(({ from }) => from),
+      ...twin.of('room').flatMap(({ room }) => room.members.map(({ nick }) => nick)),
+    ];
+    expect(named).toContain('ANIA');
+    expect(named).not.toContain('ANIA#2');
+  });
+
   it('holds the nick of a player who dropped out of a game for their return', () => {
     const s = startedRoom();
     s.relay.disconnect(s.b.handle);

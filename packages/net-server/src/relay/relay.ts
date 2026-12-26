@@ -819,6 +819,7 @@ export class Relay {
         if (client.room !== null) return { code: 'alreadyInRoom' };
         const now = this.now();
         if (!client.chatAllowance.take(now)) return { code: 'retryTooSoon' };
+        this.goByChosenNick(client);
         const line = this.hall.say(client.by, client.nick, message.text, this.wallClock(), client.flag);
         this.sayInHall([shown(line)]);
         this.hallSaid(line);
@@ -827,7 +828,7 @@ export class Relay {
       case 'createRoom': {
         if (client.room !== null) return { code: 'alreadyInRoom' };
         if (this.rooms.size >= this.maxRooms) return { code: 'relayFull', rooms: this.maxRooms };
-        const member = this.newMember(client, client.nick);
+        const member = this.newMember(client, this.freeNick(client, client.chosenNick));
         const room = new Room(
           this.newRoomId(),
           member,
@@ -1028,7 +1029,7 @@ export class Relay {
   /** `account` is whom the client plays a ranked room as, null in any other. */
   private join(client: Client, room: Room, account: RankedStanding | null): Refusal {
     // Whoever plays ranked goes by the account's name.
-    const member = this.newMember(client, this.freeNick(client, account?.name ?? client.nick));
+    const member = this.newMember(client, this.freeNick(client, account?.name ?? client.chosenNick));
     const refusal = room.join(member, account);
     if (refusal === null) this.enter(client, room, member);
     return refusal;
