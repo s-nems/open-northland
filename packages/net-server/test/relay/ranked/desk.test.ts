@@ -1,6 +1,7 @@
 import { UNDRAWN_MAP_ID } from '@open-northland/net-protocol';
 import { describe, expect, it } from 'vitest';
-import { HALL_REFRESH_MS, JOIN_PASSWORD_BURST } from '../../../src/relay/relay.js';
+import { HALL_REFRESH_MS } from '../../../src/relay/hall/board.js';
+import { JOIN_PASSWORD_BURST } from '../../../src/relay/relay.js';
 import { SEATS, SETTINGS, STAGE_EPOCH_MS, stage, TOKEN_B, TOKEN_C } from '../../support/message-stage.js';
 import { FakeRankedHost, RANKED_SETTINGS, standing } from '../../support/ranked-host.js';
 import {

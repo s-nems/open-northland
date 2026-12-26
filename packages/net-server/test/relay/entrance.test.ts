@@ -1,7 +1,7 @@
 import { PROTOCOL_VERSION } from '@open-northland/net-protocol';
 import { describe, expect, it } from 'vitest';
 import { ADMISSION_KEPT_MS } from '../../src/relay/entrance.js';
-import { HALL_REFRESH_MS } from '../../src/relay/relay.js';
+import { HALL_REFRESH_MS } from '../../src/relay/hall/board.js';
 import { SEATS, SETTINGS, stage, TOKEN_A, TOKEN_B, TOKEN_C } from '../support/message-stage.js';
 import { FakeRankedHost } from '../support/ranked-host.js';
 

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { HALL_ARRIVAL_MS, JOIN_PASSWORD_BURST, JOIN_PASSWORD_REFILL_MS } from '../../../src/relay/relay.js';
+import { HALL_ARRIVAL_MS } from '../../../src/relay/hall/board.js';
+import { JOIN_PASSWORD_BURST, JOIN_PASSWORD_REFILL_MS } from '../../../src/relay/relay.js';
 import {
   type Peer,
   SEATS,

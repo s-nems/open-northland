@@ -12,8 +12,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { relayKey } from '../../../../net-server/src/host/ranked/key.js';
 import { openRankedLink, type RankedLink } from '../../../../net-server/src/host/ranked/link.js';
 import { SYNC_IDLE_MS, UNREACHABLE_AFTER_MS } from '../../../../net-server/src/host/ranked/sync.js';
+import { SEEN_AFTER_MS } from '../../../../net-server/src/relay/hall/board.js';
 import { COMING_BACK_MS } from '../../../../net-server/src/relay/hall/presence.js';
-import { SEEN_AFTER_MS } from '../../../../net-server/src/relay/relay.js';
 import {
   type MessageStage,
   type Peer,

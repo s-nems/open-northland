@@ -12,7 +12,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { relayKey } from '../../../src/host/ranked/key.js';
 import { openRankedLink, type RankedLink } from '../../../src/host/ranked/link.js';
 import { startRelayHost } from '../../../src/host/ws-host.js';
-import { HALL_ARRIVAL_MS } from '../../../src/relay/relay.js';
+import { HALL_ARRIVAL_MS } from '../../../src/relay/hall/board.js';
 import { AccountsServer } from '../../support/accounts-server.js';
 import { STAGE_EPOCH_MS, stage, TOKEN_C } from '../../support/message-stage.js';
 import { FakeRankedHost, standing } from '../../support/ranked-host.js';

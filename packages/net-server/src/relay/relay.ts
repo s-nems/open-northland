@@ -40,8 +40,6 @@ import { retireRoomMembers } from './room/retirement.js';
 import { type Farewell, Room } from './room/room.js';
 import { LatencyProbe } from './timing/input-delay.js';
 
-export { HALL_ARRIVAL_MS, HALL_REFRESH_MS, SEEN_AFTER_MS } from './hall/board.js';
-
 export interface Connection {
   /** The peer's network address, which shares one hall chat allowance and one room password allowance
    *  among its connections, and which a room's ban bars; absent gives the connection its own

@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 import { MAX_SPEED, type RoomSeatSetup, type RoomSettings } from '@open-northland/net-protocol';
 import { describe, expect, it } from 'vitest';
-import { HALL_REFRESH_MS } from '../../../src/relay/relay.js';
+import { HALL_REFRESH_MS } from '../../../src/relay/hall/board.js';
 import { TEST_COMPATIBILITY } from '../../support/compatibility.js';
 import {
   type Peer,

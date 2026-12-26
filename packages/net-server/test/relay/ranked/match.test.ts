@@ -8,8 +8,8 @@ import {
   TICK_MS,
 } from '@open-northland/net-protocol';
 import { describe, expect, it } from 'vitest';
+import { HALL_REFRESH_MS } from '../../../src/relay/hall/board.js';
 import { LONE_REPORT_MS } from '../../../src/relay/ranked/judge/limits.js';
-import { HALL_REFRESH_MS } from '../../../src/relay/relay.js';
 import { LOADING_STALL_MS } from '../../../src/relay/room/room.js';
 import { ackThrough, type Peer, seatCommand, TOKEN_A, TOKEN_B } from '../../support/message-stage.js';
 import { loadedMatch, longMatch, play, runningMatch, startedMatch } from '../../support/ranked-match.js';

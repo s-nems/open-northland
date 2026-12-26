@@ -6,10 +6,10 @@ import {
   type RemoteRoom,
 } from '@open-northland/net-protocol';
 import { describe, expect, it } from 'vitest';
+import { HALL_ARRIVAL_MS, HALL_REFRESH_MS, SEEN_AFTER_MS } from '../../../src/relay/hall/board.js';
 import { HALL_CHAT_BURST } from '../../../src/relay/hall/hall.js';
 import { COMING_BACK_MS, EMPTY_LOBBY } from '../../../src/relay/hall/presence.js';
 import { HALL_RECORD_VERSION } from '../../../src/relay/hall/record.js';
-import { HALL_ARRIVAL_MS, HALL_REFRESH_MS, SEEN_AFTER_MS } from '../../../src/relay/relay.js';
 import {
   type Peer,
   recentOf,

@@ -1,7 +1,7 @@
 import { TICK_MS } from '@open-northland/net-protocol';
 import { describe, expect, it } from 'vitest';
+import { HALL_REFRESH_MS } from '../../../src/relay/hall/board.js';
 import { DECIDED_ROOM_MS } from '../../../src/relay/ranked/lobby.js';
-import { HALL_REFRESH_MS } from '../../../src/relay/relay.js';
 import { TOKEN_A, TOKEN_C } from '../../support/message-stage.js';
 import { runningMatch } from '../../support/ranked-match.js';
 import { rankedRoom, rankedView, readyBoth, refusal, report } from '../../support/ranked-room.js';
