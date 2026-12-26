@@ -139,7 +139,8 @@ describe('a present opponent who sends no copy to a player who came back without
     expect(faults(s)).toEqual([]);
   });
 
-  it('is asked again when the only copy left is an old one', () => {
+  /** The relay had one from long before, which the player is back with. */
+  const comesBackToOld = () => {
     const match = longMatch();
     play(match, [match.a, match.b], SNAPSHOT_REFRESH_MS);
     const [donor, other] = match.a.of('snapshotRequest').length > 0 ? [match.a, match.b] : [match.b, match.a];
@@ -152,11 +153,60 @@ describe('a present opponent who sends no copy to a player who came back without
     back.send({ kind: 'loaded', tick: null });
     idle(match, [donor, back], COPY_PATIENCE_MS + SECOND_MS);
     expect(back.last('blob')).toMatchObject({ tick: old });
+    return { match, donor, back, old };
+  };
+
+  it('is asked again when the only copy left is an old one', () => {
+    const { match, donor, back, old } = comesBackToOld();
     back.send({ kind: 'loaded', tick: old, world: old });
     const asked = donor.of('snapshotRequest').length;
     idle(match, [donor, back], WORLD_OWED_MS);
     expect(donor.of('snapshotRequest').length).toBeGreaterThan(asked);
     expect(faults(match)).toMatchObject([{ what: 'worldWithheld' }]);
+  });
+
+  it('is one only while the relay asks: it took his copy when its receiver was away', () => {
+    const { a, back, stoodAt, ...s } = relinked();
+    back.send({ kind: 'loaded', tick: 0, world: 0 });
+    s.advance(TICK_MS);
+    expect(a.of('snapshotRequest')).toHaveLength(1);
+    s.relay.disconnect(back.handle);
+    sendCopy(a, stoodAt);
+    const mute = s.introduce(TOKEN_B, 'Bjorn');
+    idle(s, [a, mute], WORLD_OWED_MS + SECOND_MS);
+    expect(faults(s)).toEqual([]);
+    idle(s, [a, mute], RANKED_LOADING_ALLOWANCE_MS);
+    a.send({ kind: 'claimWin' });
+    expect(s.host.outcomes.at(-1)?.[1]).toMatchObject({
+      winner: 'account-ania',
+      reason: 'absent',
+      review: false,
+    });
+  });
+
+  it('is one no longer once he sent it, though its receiver has caught up and never says so', () => {
+    const { match, donor, back, old } = comesBackToOld();
+    ackThrough(back, old + 1, tickOf(donor), GOOD_WORD, old);
+    idle(match, [donor, back], COPY_PATIENCE_MS);
+    sendCopy(donor, tickOf(donor));
+    const asked = donor.of('snapshotRequest').length;
+    idle(match, [donor, back], WORLD_OWED_MS + SECOND_MS);
+    expect(donor.of('snapshotRequest')).toHaveLength(asked);
+    expect(faults(match)).toEqual([]);
+  });
+
+  it('is asked again for a player who came back once more while nobody could send one', () => {
+    const { a, back, ...s } = relinked();
+    back.send({ kind: 'loaded', tick: 0, world: 0 });
+    s.relay.disconnect(back.handle);
+    s.relay.disconnect(a.handle);
+    const again = s.introduce(TOKEN_B, 'Bjorn');
+    again.send({ kind: 'loaded', tick: null });
+    expect(again.last('rejected')).toMatchObject({ reason: { code: 'noSnapshot' } });
+    const donor = s.introduce(TOKEN_A, 'Ania');
+    donor.send({ kind: 'loaded', tick: a.handle.member?.ackedTick ?? tickOf(a), world: 0 });
+    s.advance(TICK_MS);
+    expect(donor.of('snapshotRequest')).toHaveLength(1);
   });
 
   it('is no cheat for being silent while his computer writes one', () => {

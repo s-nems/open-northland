@@ -24,7 +24,7 @@ const ANY_ROOM: RoomRules = { sharesHistory: false, waitsForReturns: false };
 interface SetBack {
   /** The last tick it had run. */
   readonly from: number;
-  /** It has said where it stands since it last connected, so a copy may reach it. */
+  /** It has said since it last connected where it stands, or that it has no world, so a copy may reach it. */
   heard: boolean;
 }
 
@@ -131,9 +131,9 @@ export class Resync {
     return this.awaiting.has(member);
   }
 
-  /** The relay wants another client's world for the member, and none has come. */
+  /** The relay asks for another client's world for the member, and none has come. */
   wantsCopyFor(member: Member): boolean {
-    return this.awaiting.has(member) || this.setBack.has(member);
+    return this.awaiting.has(member) || this.setBack.get(member)?.heard === true;
   }
 
   /** A snapshot at `tick` answers a request to the member. Its world stood at the first one's tick already, so
@@ -211,7 +211,11 @@ export class Resync {
       this.queue(member, now);
       return true;
     }
-    if (cached === null) return false;
+    if (cached === null) {
+      const back = this.setBack.get(member);
+      if (back !== undefined) back.heard = true;
+      return false;
+    }
     this.serve(member, cached, now);
     return true;
   }
@@ -298,11 +302,13 @@ export class Resync {
   }
 
   /** The members set back go on from the late copy instead, where it still spares them more than a return
-   *  replays. */
+   *  replays. The others are past needing one. */
   private bringForward(snapshot: CachedSnapshot): void {
     for (const [member, { heard }] of [...this.setBack]) {
+      if (!heard) continue;
       const helps = !member.loaded || snapshot.tick - member.ackedTick > RETURN_SNAPSHOT_MAX_TICKS;
-      if (heard && helps) this.deliverCache(member, snapshot);
+      if (helps) this.deliverCache(member, snapshot);
+      else this.setBack.delete(member);
     }
   }
 
