@@ -10,21 +10,10 @@ describe('AuthLimits', () => {
   it('sends fewer codes in a day than the mail provider takes, however many clients ask', () => {
     let now = 0;
     const limits = new AuthLimits(() => now);
-    let asked = 0;
-    /** Whether one more client got a code to one more address. */
-    const newAddress = (): boolean => {
-      asked += 1;
-      try {
-        limits.newAddressMail(`client ${asked}`, `n${asked}@mail.example`);
-        return true;
-      } catch {
-        return false;
-      }
-    };
     const codesInADay = (): { newAddresses: number; resets: number } => {
       const sent = { newAddresses: 0, resets: 0 };
       for (let minute = 0; minute < DAY_MINUTES; minute++) {
-        while (newAddress()) sent.newAddresses += 1;
+        while (limits.newAddressGoes() !== null) sent.newAddresses += 1;
         while (limits.resetGoes()) sent.resets += 1;
         now += MINUTE;
       }

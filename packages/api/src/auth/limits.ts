@@ -70,29 +70,24 @@ export class AuthLimits {
     return this.limits.spend([{ budget: CONFIRMATIONS, key: accountId }]);
   }
 
-  /** The code of a new account or address, sent to `email` for a client at `address`, or the word that the
-   *  address is taken. */
-  newAddressMail(address: string, email: string): GiveBack {
-    return this.mail(address, email, [ALL_NEW_ADDRESSES]);
-  }
-
-  /** The code of a reset. Whether the server has sent too many is not for its asker to hear. */
-  resetMail(address: string, email: string): GiveBack {
-    return this.mail(address, email, []);
-  }
-
-  /** Counts a reset that finds an account, before its mail; false when the server has sent too many. */
-  resetGoes(): boolean {
-    return this.limits.trySpend([ALL_RESETS]) !== null;
-  }
-
-  /** Counted before anything is looked up, so a refusal does not tell whether the address belongs to an
-   *  account. */
-  private mail(address: string, email: string, server: readonly Claim[]): GiveBack {
-    const always = [...CLIENT_MAILS.flatMap((budget) => this.limits.perClient(budget, address)), ...server];
+  /** A code to `email` for a client at `address`, or the word that another account has the address. Counted
+   *  before anything is looked up, so a refusal does not tell whether the address belongs to an account. */
+  mail(address: string, email: string): GiveBack {
+    const always = CLIENT_MAILS.flatMap((budget) => this.limits.perClient(budget, address));
     return this.limits.spendEither(
       [...always, ...ADDRESS_MAILS.map((budget) => ({ budget, key: email }))],
       [...always, ...this.limits.perClient(OWN_MAIL, address, `:${email}`)],
     );
+  }
+
+  /** Counts the code of a new account or address, before its mail; null when the server has sent too many. */
+  newAddressGoes(): GiveBack | null {
+    return this.limits.trySpend([ALL_NEW_ADDRESSES]);
+  }
+
+  /** Counts a reset that finds an account, before its mail; false when the server has sent too many, which is
+   *  not for its asker to hear. */
+  resetGoes(): boolean {
+    return this.limits.trySpend([ALL_RESETS]) !== null;
   }
 }

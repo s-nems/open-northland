@@ -3,7 +3,7 @@ import { bodyRoute, type JsonRoute, OK } from '../http/json-routes.js';
 import type { Auth } from './auth.js';
 import { newMailedCode } from './email/codes.js';
 import { signUpMail } from './email/mails.js';
-import { offeredMailer, sendNow, usableAddress } from './email/sending.js';
+import { countNewAddress, offeredMailer, sendNow, usableAddress } from './email/sending.js';
 import { newAccountName, openAccount } from './open-account.js';
 import { accountRefused, refuseBadPassword } from './refusals.js';
 import { newToken } from './secrets.js';
@@ -18,9 +18,7 @@ export function signUpRoutes(auth: Auth): readonly JsonRoute[] {
       const name = newAccountName(auth, body.name, body.terms);
       const email = usableAddress(body.email);
       refuseBadPassword(body.password, name);
-      const giveBack = auth.limits.newAddressMail(address, email);
-      // Counted like a mail, so nobody asks about one address after another.
-      if (emails.holder(email) !== null) throw accountRefused({ error: 'emailTaken' });
+      const giveBack = countNewAddress(auth, address, email);
       const { language, transport } = body;
       const registration = newToken();
       const code = newMailedCode();

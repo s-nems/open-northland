@@ -522,7 +522,7 @@ account counts apart from its name, and a mailed code counts toward neither.
 | Questions of one client how a sign-in goes, apart from the first row | 1200 in 10 minutes |
 | Mails one client asks for | 10 an hour and 30 a day |
 | Mails to one address, from everywhere | 3 an hour and 8 a day, then 1 a day per client |
-| Codes for new accounts and new addresses, of the whole server | 40 a day |
+| Codes for new accounts and new addresses, of the whole server | 40 a day; past it `mailNotSent`, and the log tells |
 | Codes for resets, of the whole server | 10 a day; past it only the log tells |
 
 The last two keep the server within Resend's free plan, 100 mails a day and 3,000 a month: a flood gets at most 98 codes

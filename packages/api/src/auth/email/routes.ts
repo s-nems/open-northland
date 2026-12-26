@@ -13,7 +13,7 @@ import { accountRefused, refuseBadPassword } from '../refusals.js';
 import { newToken } from '../secrets.js';
 import { newMailedCode } from './codes.js';
 import { confirmMail, movedMail, resetMail } from './mails.js';
-import { offeredMailer, sendNow, usableAddress } from './sending.js';
+import { countNewAddress, logMailSpent, offeredMailer, sendNow, usableAddress } from './sending.js';
 
 /** Changing the address of an account, and the new password it leads to. */
 export function emailRoutes(auth: Auth): readonly JsonRoute[] {
@@ -29,8 +29,7 @@ export function emailRoutes(auth: Auth): readonly JsonRoute[] {
         // Nothing to confirm, and the wish for another address is taken back.
         emails.waiting.spend(account.id);
       } else {
-        const giveBack = auth.limits.newAddressMail(address, email);
-        if (emails.holder(email) !== null) throw accountRefused({ error: 'emailTaken' });
+        const giveBack = countNewAddress(auth, address, email);
         const code = newMailedCode();
         try {
           await sendNow(auth, mailer, confirmMail(email, body.language, code));
@@ -65,7 +64,7 @@ export function emailRoutes(auth: Auth): readonly JsonRoute[] {
     bodyRoute('POST', /^\/v1\/auth\/email\/reset$/, EmailResetRequest, ({ body, address }) => {
       const mailer = offeredMailer(auth);
       const email = usableAddress(body.email);
-      auth.limits.resetMail(address, email);
+      auth.limits.mail(address, email);
       const holder = emails.resettable(email);
       const account = holder === null ? null : auth.accounts.byId(holder);
       const reset = newToken();
@@ -76,7 +75,7 @@ export function emailRoutes(auth: Auth): readonly JsonRoute[] {
       emails.resets.hold(reset, goes ? { accountId: account.id, address: email, language } : null, code);
       // From here on nothing the asker sees or waits for may depend on whether there is an account.
       if (goes) auth.outbox.post(mailer, resetMail(email, language, code, account.name));
-      else if (account !== null) auth.log('mail not sent', { error: 'too many mails in a day' });
+      else if (account !== null) logMailSpent(auth);
       const answer: EmailResetAnswer = { reset };
       return { status: OK, body: answer };
     }),
