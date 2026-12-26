@@ -1,5 +1,10 @@
 import { readFile } from 'node:fs/promises';
-import { ACCOUNT_ID, checkAccountName, RANKED_MATCH_STATES } from '@open-northland/data';
+import {
+  ACCOUNT_ID,
+  checkAccountName,
+  RANKED_MATCH_STATES,
+  type RankedSettingsFile,
+} from '@open-northland/data';
 import type { AccountRow, AccountStore } from '../auth/accounts.js';
 import { readIdList } from '../auth/deleted-accounts.js';
 import type { Database } from '../db/database.js';
@@ -293,12 +298,13 @@ export const COMMANDS: Readonly<Record<string, Command>> = {
   },
   'settings check': {
     usage: '[<file>]',
-    about: 'judge a ranked.json as the server would, the live one when none is named',
+    about:
+      'judge a ranked.json as the server would, the live one when none is named, and tell whether it takes new matches',
     takes: [0, 1],
-    read: async ({ settingsPath }, { args: [path = settingsPath] }) => {
+    read: async ({ settingsPath, ranked }, { args: [path = settingsPath] }) => {
       const settings = parseRankedSettings(await readFile(path));
       if (!settings.ok) throw new Error(`${path}: ${settings.reason}`);
-      return [`ok: ${settings.value.pool.length} maps`];
+      return [`ok: ${settings.value.pool.length} maps`, takesMatches(settings.value, ranked.now())];
     },
   },
   log: {
@@ -310,6 +316,14 @@ export const COMMANDS: Readonly<Record<string, Command>> = {
       columns(changesMade(database, rowsOf(options), subject).map(entryRow)),
   },
 };
+
+function takesMatches({ accepting, closesAt }: RankedSettingsFile, now: number): string {
+  if (!accepting) return 'takes no new matches: accepting is false';
+  if (closesAt === null) return 'takes new matches';
+  const closes = Date.parse(closesAt);
+  const which = now < closes ? 'takes new matches until' : 'takes no new matches since';
+  return `${which} ${timeText(closes)}: closesAt`;
+}
 
 function setBanned(desk: Desk, { args: [player = ''] }: Call, banned: boolean): Change {
   const { id, name } = accountOf(desk, player);

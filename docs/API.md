@@ -615,7 +615,7 @@ a season, no match can start. A match under way keeps what it started with.
 | `pool` | The maps by id; `pairs` are the seats that may meet on one |
 | `notices` | What the server tells a chat, see [notices](#notices) |
 
-`npm run api:admin -- settings check <file>` judges a file as the server would.
+`npm run api:admin -- settings check <file>` judges a file as the server would and tells whether it takes new matches.
 
 ### Seasons and matches
 
@@ -801,6 +801,8 @@ Before a release that starts a new season, so that no match is left over:
 2. Go through `match list --state review`. `match show` has what the relay saw and why the re-run did not decide; the
    recording still plays in the old game. Decide each with `match settle` or `match void`.
 3. Release the game and the API together, then start the season.
+4. Set `closesAt` back to `null`: until then no match starts in the new season either. `settings check` tells whether the
+   settings take new matches.
 
 A match left over all the same stays in review with the note that another version played it. No server and no game of the
 new release can play it: decide it by what `match show` tells, or void it. Its season is not final before that.

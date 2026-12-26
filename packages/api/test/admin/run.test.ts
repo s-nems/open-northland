@@ -1,6 +1,7 @@
 import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import type { RankedSettingsFile } from '@open-northland/data';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { Desk } from '../../src/admin/commands.js';
 import { openServedDatabase } from '../../src/admin/open.js';
@@ -175,6 +176,19 @@ describe('operator commands', () => {
     await expect(run('player', 'show', 'Ann')).rejects.toThrow(/no account/);
     await expect(run('player', 'ban', ann, '--why', 'x')).rejects.toThrow(/no account/);
     await expect(run('player', 'rename', ann, 'Anna', '--why', 'x')).rejects.toThrow(/no account/);
+  });
+
+  it('tells whether the settings take new matches', async () => {
+    const check = async (settings: Partial<RankedSettingsFile>) => {
+      await writeFile(desk.settingsPath, JSON.stringify({ ...SETTINGS, ...settings }));
+      return run('settings', 'check');
+    };
+    expect(await check({})).toBe('ok: 3 maps\ntakes new matches');
+    expect(await check({ accepting: false })).toMatch(/takes no new matches: accepting/);
+    const closesAt = '2030-01-01T18:00Z';
+    expect(await check({ closesAt })).toMatch(/takes new matches until 2030-01-01 18:00Z/);
+    world.now += DAY_MS;
+    expect(await check({ closesAt })).toMatch(/takes no new matches since 2030-01-01 18:00Z/);
   });
 
   it('refuses what it does not know instead of guessing', async () => {
