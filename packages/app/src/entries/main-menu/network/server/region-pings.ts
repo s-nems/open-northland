@@ -1,4 +1,4 @@
-import { relayAddressKey } from '@open-northland/data';
+import { rankedRelayAt, relayAddressKey } from '@open-northland/data';
 import type { RelayPing } from './ping.js';
 import { RELAY_REGIONS } from './regions.js';
 
@@ -98,6 +98,8 @@ export function measuredRegions(ping: RelayPing) {
     get regions(): readonly RelayRegion[] {
       return regions;
     },
+    /** The region of the official relay at `address`; null for any other, whatever it calls itself. */
+    at: (address: string): RelayRegion | null => rankedRelayAt(regions, address),
     of,
     /** The lowest answered one but for those at the addresses in `without`. */
     fastest,
