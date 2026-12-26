@@ -473,10 +473,10 @@ through many addresses.
 - `email/reset` answers the same for an unknown address and sends its mail after the answer.
 - A mail that did not go out (`mailNotSent`) counts toward no limit, and the code sent before it still works.
 - `registration` and `reset` bind the code to who asked, so strangers cannot use up the owner's tries.
-- An address another took the place of gets a mail that says so, and for 7 days `email/reset` still works by it. The
-  account then has that address again, and the ways back by those it had later end. So a thief who knows the password
-  cannot keep the account by changing its address, however often.
-- A reset by the present address keeps it: who reads its mail has just shown it.
+- An address another took the place of gets a mail that says so, and for 7 days `email/reset` still works by it.
+- When the account gets one of those addresses again, by a reset or by `email/confirm`, the ways back by it and by all
+  it had later end, and the address it leaves leads nowhere. So a thief who knows the password cannot keep the account
+  by changing its address, however often.
 - Mails are plain text and HTML in the game's languages and look, with what the code is for and no link. They load
   nothing from a server: the logo is sent along. They never carry the name a stranger typed.
 - Without `API_MAIL_KEY` or `API_MAIL_TO_LOG`, `features` answers `email: false`: nobody can sign up with a

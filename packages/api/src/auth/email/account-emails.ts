@@ -69,50 +69,40 @@ export class AccountEmails {
     return this.holder(address) ?? former() ?? null;
   }
 
-  /** Gives the account the address its reset came by again. The ways back by those it had later end, as they may be
-   *  a thief's; earlier ones stay. */
-  restore(accountId: string, address: string): void {
-    this.database.transaction(() => {
-      if (this.holder(address) === accountId) return;
-      this.database.run(
-        `DELETE FROM former_emails WHERE account_id = ? AND replaced_at >=
-           (SELECT replaced_at FROM former_emails WHERE account_id = ? AND address = ?)`,
-        accountId,
-        accountId,
-        address,
-      );
-      this.store(accountId, address);
-    });
-  }
-
-  /** Stores the address its owner confirmed. The one before leads to the account for some days more. False when
-   *  another account has it. */
+  /** Stores the address its reader confirmed; the one before leads to the account for some days more. An address
+   *  that still led there comes back instead: it and all that came after it lead there no more, as those may be a
+   *  thief's. Earlier ones stay. False when another account has the address. */
   confirm(accountId: string, address: string): boolean {
     return this.database.transaction(() => {
       const holder = this.holder(address);
       if (holder !== null) return holder === accountId;
       const now = this.now();
       this.database.run('DELETE FROM former_emails WHERE replaced_at <= ?', now - FORMER_EMAIL_MS);
-      this.database.run(
-        `INSERT OR REPLACE INTO former_emails (account_id, address, replaced_at)
-         SELECT account_id, address, ? FROM account_emails WHERE account_id = ?`,
-        now,
+      const cameBack = this.database.run(
+        `DELETE FROM former_emails WHERE account_id = ? AND replaced_at >=
+           (SELECT replaced_at FROM former_emails WHERE account_id = ? AND address = ?)`,
         accountId,
+        accountId,
+        address,
       );
-      this.store(accountId, address);
+      if (cameBack === 0) {
+        this.database.run(
+          `INSERT INTO former_emails (account_id, address, replaced_at)
+           SELECT account_id, address, ? FROM account_emails WHERE account_id = ?`,
+          now,
+          accountId,
+        );
+      }
+      this.database.run(
+        `INSERT INTO account_emails (account_id, address, confirmed_at) VALUES (?, ?, ?)
+         ON CONFLICT (account_id) DO UPDATE SET address = excluded.address, confirmed_at = excluded.confirmed_at`,
+        accountId,
+        address,
+        now,
+      );
+      this.database.checkpoint();
       return true;
     });
-  }
-
-  private store(accountId: string, address: string): void {
-    this.database.run(
-      `INSERT INTO account_emails (account_id, address, confirmed_at) VALUES (?, ?, ?)
-       ON CONFLICT (account_id) DO UPDATE SET address = excluded.address, confirmed_at = excluded.confirmed_at`,
-      accountId,
-      address,
-      this.now(),
-    );
-    this.database.checkpoint();
   }
 }
 

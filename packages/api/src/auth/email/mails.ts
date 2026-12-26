@@ -211,8 +211,9 @@ export function resetMail(to: string, language: Language, code: string, name: st
   return codeMail(to, language, TEXTS[language].reset, code, name);
 }
 
-/** To the address an account had, once another took its place: the one place where its owner hears of a thief. */
-export function movedMail(to: string, language: Language, name: string): Mail {
+/** To the address an account had, once another took its place: the one place where its owner hears of a thief.
+ *  `leadsBack` is whether a reset still works by it. */
+export function movedMail(to: string, language: Language, name: string, leadsBack: boolean): Mail {
   const { moved, footer } = TEXTS[language];
   return mailOf({
     to,
@@ -221,7 +222,7 @@ export function movedMail(to: string, language: Language, name: string): Mail {
     heading: moved.subject,
     body: [
       { text: moved.text, name },
-      { text: moved.wayBack.replace('{{days}}', String(FORMER_EMAIL_DAYS)) },
+      ...(leadsBack ? [{ text: moved.wayBack.replace('{{days}}', String(FORMER_EMAIL_DAYS)) }] : []),
     ],
     unasked: moved.own,
     footer,

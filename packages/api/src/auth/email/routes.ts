@@ -54,8 +54,10 @@ export function emailRoutes(auth: Auth): readonly JsonRoute[] {
       emails.waiting.spend(account.id);
       const before = emails.of(account.id);
       if (!emails.confirm(account.id, address)) throw accountRefused({ error: 'emailTaken' });
-      if (before !== null && before !== address)
-        auth.outbox.post(mailer, movedMail(before, language, account.name));
+      if (before !== null && before !== address) {
+        const leadsBack = emails.resettable(before) === account.id;
+        auth.outbox.post(mailer, movedMail(before, language, account.name, leadsBack));
+      }
       const answer: AccountAnswer = { account: auth.view(account) };
       return { status: OK, body: answer };
     }),
@@ -97,7 +99,7 @@ export function emailRoutes(auth: Auth): readonly JsonRoute[] {
           if (!emails.resets.spend(body.reset) || emails.resettable(reset.address) !== account.id)
             return null;
           if (!auth.accounts.resetPassword(account.id, passwordHash)) return null;
-          emails.restore(account.id, reset.address);
+          emails.confirm(account.id, reset.address);
           emails.waiting.spend(account.id);
           auth.sessions.endOthers(account.id, null);
           auth.outsideLogins.removeAll(account.id);

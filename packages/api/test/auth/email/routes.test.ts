@@ -243,6 +243,22 @@ describe('the address of an account', () => {
     expect(mails).toHaveLength(before);
   });
 
+  it('comes back for good when its owner puts it back, whatever a thief put in between', async () => {
+    const thiefs = ['thief@mail.example', 'another@mail.example'];
+    for (const next of thiefs) {
+      await have(next);
+      server.pass(MINUTE);
+    }
+    await have(FIRST);
+    const before = mails.length;
+    for (const lost of thiefs) await askReset(lost);
+    expect(mails).toHaveLength(before);
+    expect(notices.map(({ to }) => to)).toEqual([FIRST, ...thiefs]);
+    // The last one leads nowhere, so its reader hears of no way back.
+    expect(notices.map(({ text }) => text.includes('Forgot your password?'))).toEqual([true, true, false]);
+    expect((await reset(await askReset(FIRST), code())).status).toBe(200);
+  });
+
   it('resets nothing any more once somebody else has it or the account is gone', async () => {
     await have(ADDRESS);
     const olaf = await server.register('Olaf');
