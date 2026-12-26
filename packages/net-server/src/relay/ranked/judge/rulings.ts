@@ -56,5 +56,15 @@ export type JudgeNotice = CountdownNotice | AbsenceNotice;
 
 type Unstamped<T> = Omit<T, 'at' | 'tick'>;
 
-/** What a re-run needs to know of what the players did, without the moment. */
-export type JudgeRecord = Unstamped<RecordedCopy> | Unstamped<RecordedReport> | Unstamped<RecordedFault>;
+interface PauseRecord {
+  readonly kind: 'pause';
+  readonly seat: number;
+  readonly paused: boolean;
+}
+
+/** What the recording has to say of what the players did, without the moment. */
+export type JudgeRecord =
+  | PauseRecord
+  | Unstamped<RecordedCopy>
+  | Unstamped<RecordedReport>
+  | Unstamped<RecordedFault>;

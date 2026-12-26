@@ -36,11 +36,11 @@ describe('room clock', () => {
     expect(clock.advance(TICK_MS).map((frame) => frame.tick)).toEqual([3, 4, 5]);
   });
 
-  it('emits nothing while paused and owes nothing for the pause', () => {
+  it('emits nothing while held and owes nothing for that time', () => {
     const clock = startedAt(1);
-    clock.setPaused(true);
+    clock.hold(true);
     expect(clock.advance(TICK_MS * 4)).toEqual([]);
-    clock.setPaused(false);
+    clock.hold(false);
     expect(clock.advance(0)).toEqual([]);
     expect(clock.advance(TICK_MS).map((frame) => frame.tick)).toEqual([2]);
   });
@@ -61,13 +61,13 @@ describe('room clock', () => {
     ]);
   });
 
-  it('keeps one member’s commands in order when its input delay falls during a pause', () => {
+  it('keeps one member’s commands in order when its input delay falls while it is held', () => {
     const clock = startedAt(10);
-    clock.setPaused(true);
+    clock.hold(true);
     expect(clock.schedule('a', envelope('first'), 10, 4)).toEqual({ applyTick: 14 });
     expect(clock.schedule('a', envelope('second'), 10, 3)).toEqual({ applyTick: 14 });
     expect(clock.schedule('b', envelope('independent'), 10, 1)).toEqual({ applyTick: 11 });
-    clock.setPaused(false);
+    clock.hold(false);
     const frames = clock.advance(TICK_MS * 4);
     expect(frames.flatMap((frame) => frame.commands.map(({ envelope }) => envelope.command.kind))).toEqual([
       'independent',
@@ -104,9 +104,9 @@ describe('room clock', () => {
     expect(clock.schedule('a', large, 2, 20)).toHaveProperty('applyTick');
   });
 
-  it('bounds pending input while paused and releases exactly the capacity it emitted', () => {
+  it('bounds pending input while held and releases exactly the capacity it emitted', () => {
     const clock = startedAt(1);
-    clock.setPaused(true);
+    clock.hold(true);
     for (let i = 0; i < MAX_PENDING_COMMANDS_PER_MEMBER; i++) {
       expect(
         clock.schedule('a', envelope(`a${i}`), 1, 1 + Math.floor(i / MAX_COMMANDS_PER_TICK)),
@@ -115,7 +115,7 @@ describe('room clock', () => {
     expect(clock.schedule('a', envelope('overflow'), 1, 1)).toEqual({ refused: 'budget' });
     expect(clock.schedule('b', envelope('independent'), 1, 1)).toEqual({ applyTick: 2 });
     expect(clock.advance(TICK_MS * 100)).toEqual([]);
-    clock.setPaused(false);
+    clock.hold(false);
     expect(clock.advance(TICK_MS)[0]?.commands).toHaveLength(MAX_COMMANDS_PER_TICK + 1);
     for (let i = 0; i < MAX_COMMANDS_PER_TICK; i++) {
       expect(clock.schedule('a', envelope(`refill${i}`), 2, 8)).toHaveProperty('applyTick');
@@ -128,12 +128,12 @@ describe('room clock', () => {
 
   it('reserves recovery space across members and future ticks, including pending seat handovers', () => {
     const clock = startedAt(1);
-    clock.setPaused(true);
+    clock.hold(true);
     const first = envelope('first');
     const historySpace = { all: 256, own: 256 };
     expect(clock.schedule('a', first, 1, 1, historySpace)).toEqual({ applyTick: 2 });
     expect(clock.schedule('b', first, 1, 2, historySpace)).toEqual({ refused: 'budget' });
-    clock.setPaused(false);
+    clock.hold(false);
     expect(clock.advance(TICK_MS)[0]?.commands).toEqual([{ envelope: first, sequence: 0 }]);
     clock.scheduleTrusted({
       v: 2,
@@ -160,7 +160,7 @@ describe('room clock', () => {
     expect(clock.advance(TICK_MS).map((frame) => frame.tick)).toEqual([STALL_BURST_FRAMES + 1]);
   });
 
-  it('emits nothing while held, and lands the relay’s own command on the next tick outside every budget', () => {
+  it('lands the relay’s own command on the next tick outside every budget', () => {
     const clock = startedAt(3);
     clock.hold(true);
     expect(clock.advance(TICK_MS * 4)).toEqual([]);

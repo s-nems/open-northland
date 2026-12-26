@@ -96,6 +96,10 @@ export class RankedReferee implements Referee {
     return this.judge.clockRuns ? null : { code: 'gamePaused' };
   }
 
+  get pausedBy(): string | null {
+    return this.playerIn(this.judge.pausedBy)?.nick ?? null;
+  }
+
   get matchId(): string {
     return this.match.matchId;
   }
@@ -179,13 +183,12 @@ export class RankedReferee implements Referee {
     this.recording.lines.frame(frame);
   }
 
-  clockRefusal(member: Member, { speed, paused }: ClockWish): Refusal {
+  setClock(member: Member, { speed, paused }: ClockWish): Refusal {
     if (speed !== undefined) return { code: 'rankedFixed' };
-    if (this.over) return { code: 'matchDecided' };
-    if (paused === undefined || paused === this.table.clock.paused) return null;
-    const refusal = this.act(member, (seat) => (paused ? this.judge.pause(seat) : this.judge.resume()));
-    if (refusal === null) this.recording.lines.pause({ ...this.moment(), paused, by: member.nick });
-    return refusal;
+    if (paused === undefined) return null;
+    // Who drops in the last moment of the countdown leaves it over and the clock without a world to run.
+    if (!this.over && !this.table.clock.running) return { code: 'gameNotStarted' };
+    return this.act(member, (seat) => (paused ? this.judge.pause(seat) : this.judge.resume(seat)));
   }
 
   finish(member: Member, report: Extract<ClientMessage, { kind: 'finish' }>): Refusal {
@@ -298,8 +301,13 @@ export class RankedReferee implements Referee {
 
   /** Pass on what the judge has said since the last time, the verdict last. */
   private speak(): void {
-    for (const seen of this.judge.takeRecords())
-      this.recording.evidence(seen.kind === 'copy' ? seen.to : seen.seat, { ...seen, ...this.moment() });
+    for (const seen of this.judge.takeRecords()) {
+      if (seen.kind === 'pause') {
+        const by = this.playerIn(seen.seat)?.nick ?? null;
+        this.recording.lines.pause({ ...this.moment(), paused: seen.paused, by });
+      } else
+        this.recording.evidence(seen.kind === 'copy' ? seen.to : seen.seat, { ...seen, ...this.moment() });
+    }
     for (const notice of this.judge.takeNotices()) this.broadcast(this.messageOf(notice));
     const { verdict } = this.judge;
     if (verdict === null || this.concluded) return;

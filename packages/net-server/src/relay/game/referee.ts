@@ -26,7 +26,7 @@ export interface Divergence {
 /** What a referee sees of its game. */
 export interface GameTable {
   readonly members: ReadonlyMap<string, Member>;
-  readonly clock: Pick<RoomClock, 'tick' | 'nextTick' | 'running' | 'paused' | 'speed' | 'governed'>;
+  readonly clock: Pick<RoomClock, 'tick' | 'nextTick' | 'running' | 'speed' | 'governed'>;
   readonly deliver: Deliver;
   readonly log: RelayLog;
   /** Whether the clock would wait for the member now; the waited set is as old as the last poll. */
@@ -58,19 +58,22 @@ export interface Referee {
   readonly waitsForReturns: boolean;
   /** Why no player may give an order now. */
   readonly orderRefusal: Refusal;
+  /** The nick of the member whose pause the clock stands in; null outside one. */
+  readonly pausedBy: string | null;
 
   /** Once per poll, before the clock moves: why the room cannot go on, or null. */
   settle(): Refusal;
   /** The players the clock cannot run without at `now`; tells the clients what changed for them.
-   *  `told` when they heard a new waited set, `held` while the clock has to stand still. */
+   *  `told` when they heard a new waited set, `held` while the clock has to stand still, in a pause too. */
   follow(waited: readonly Waited[], now: number): { readonly told: boolean; readonly held: boolean };
   /** The clock has just started. */
   clockStarted(now: number): void;
   /** The clock emitted `frame`. */
   emitted(frame: WireFrame): void;
 
-  /** Whether the member may change the clock so; the game changes it when nothing is refused. */
-  clockRefusal(member: Member, wish: ClockWish): Refusal;
+  /** The member pauses the clock or ends a pause, and asks for a speed, which the game sets when nothing is
+   *  refused. */
+  setClock(member: Member, wish: ClockWish): Refusal;
   finish(member: Member, report: Extract<ClientMessage, { kind: 'finish' }>): Refusal;
   kick(voter: Member, player: number, yes: boolean, now: number): KickOutcome;
   /** Count the votes again after the members changed; a vote that passes now is the room's to carry out. */

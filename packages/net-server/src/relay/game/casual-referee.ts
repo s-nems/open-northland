@@ -2,7 +2,7 @@ import type { ClientMessage, ServerMessage } from '@open-northland/net-protocol'
 import { broadcast, type Member, type Refusal } from '../member.js';
 import { type KickOutcome, KickVotes, type PassedKick } from './kick-vote.js';
 import { MatchEnd } from './match-end.js';
-import type { GameTable, MatchResult, Referee } from './referee.js';
+import type { ClockWish, GameTable, MatchResult, Referee } from './referee.js';
 import { type Waited, Waiting } from './waiting.js';
 
 /** A game among friends: any player drives the clock, the others vote on whom to wait for no longer,
@@ -15,6 +15,7 @@ export class CasualReferee implements Referee {
   readonly sharesHistory = false;
   readonly waitsForReturns = false;
   readonly orderRefusal = null;
+  pausedBy: string | null = null;
   private readonly end: MatchEnd;
   private readonly waiting = new Waiting();
   private readonly kickVotes = new KickVotes();
@@ -36,7 +37,7 @@ export class CasualReferee implements Referee {
     const told = this.waiting.update(waited, now);
     if (told) this.broadcast(this.waiting.message(now));
     for (const tally of this.kickVotes.follow(this.table.members, this.waiting)) this.broadcast(tally);
-    return { told, held: waited.length > 0 };
+    return { told, held: waited.length > 0 || this.pausedBy !== null };
   }
 
   clockStarted(now: number): void {
@@ -45,7 +46,9 @@ export class CasualReferee implements Referee {
 
   emitted(): void {}
 
-  clockRefusal(): Refusal {
+  setClock({ nick }: Member, { paused }: ClockWish): Refusal {
+    if (paused === true) this.pausedBy ??= nick;
+    else if (paused === false) this.pausedBy = null;
     return null;
   }
 

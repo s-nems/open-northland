@@ -440,7 +440,9 @@ ends it, and the whole of another one follows the pause. While the clock stands,
 with `gamePaused`: before the first tick, in a pause, in a countdown and while it waits for a player, so nobody
 can prepare an attack that lands whole on the next tick. A player may pause `RANKED_PAUSES` times (then
 `pausesSpent`), for as long as the players like, but neither before the clock runs nor while the clock waits for
-that player; either player ends a pause.
+that player; either player ends a pause. One also ends when a player gives up or reports the end of the world,
+and from then on none is granted (`matchDecided`), or a loser could stop the match for good and keep the points.
+The relay says so with a `clock` whose `by` is null.
 
 **Absence.** Each player has two allowances for the whole match: `RANKED_AWAY_ALLOWANCE_MS` for being `gone`,
 `silent` or `slow`, and `RANKED_LOADING_ALLOWANCE_MS` for `loading` and `resync`. The clock [waiting](#waiting)
@@ -511,8 +513,9 @@ name the same winner decide it for that one, any others make it a `review` witho
 
 - stands after `LONE_REPORT_MS`, counted only while the clock runs and the other world has reached that tick,
   and at once when the other player gives up;
-- leaves the pause, the countdown and the other player's absence as they are: an absent opponent has its whole
-  allowance, and loses when it is spent, at once if the reporter named itself and is there, else by the report;
+- ends a pause, and leaves the countdown and the other player's absence as they are: an absent opponent has its
+  whole allowance, and loses when it is spent, at once if the reporter named itself and is there, else by the
+  report;
 - is refuted when either world acknowledges a later tick. A reporter whose own world goes on has taken it back:
   the report is dropped and the match goes on. One that stays at its tick makes the match a `review` without a
   winner after another `LONE_REPORT_MS`. An honest world stops at the end, so the relay cannot tell a false

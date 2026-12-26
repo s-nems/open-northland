@@ -17,8 +17,7 @@ export interface ClockState {
   readonly tick: number;
   /** The requested speed. */
   readonly speed: number;
-  readonly paused: boolean;
-  /** Who paused the clock, while it is paused. */
+  /** Who paused the clock; null while it is not paused. */
   readonly pausedBy: string | null;
   readonly waited: readonly Waited[];
   readonly governed: GovernedClock | null;
@@ -63,7 +62,7 @@ export class ClockLog {
   private at: number;
   private hold: Episode<WaitReason> | null = null;
   private run: GovernedEpisode | null = null;
-  private pause: { readonly tick: number; readonly by: string | null; ms: number } | null = null;
+  private pause: { readonly tick: number; readonly by: string; ms: number } | null = null;
   /** The member the open run governs for, found by nick once per change of it. */
   private governing: Member | null = null;
   private totals = noTotals();
@@ -95,7 +94,7 @@ export class ClockLog {
       this.hold = { tick: state.tick, ms: 0, shares: new Map() };
       this.totals.holds++;
     }
-    if (state === null || !state.paused) this.endPause();
+    if (state === null || state.pausedBy === null) this.endPause();
     else this.pause ??= { tick: state.tick, by: state.pausedBy, ms: 0 };
     if (state === null) this.endRun();
     else this.followRun(state);
@@ -151,7 +150,7 @@ export class ClockLog {
     this.at = now;
     const state = this.state;
     if (state === null || ms <= 0) return;
-    if (state.paused) this.totals.pausedMs += ms;
+    if (state.pausedBy !== null) this.totals.pausedMs += ms;
     if (this.pause !== null) this.pause.ms += ms;
     if (this.hold !== null) {
       this.hold.ms += ms;
@@ -163,7 +162,7 @@ export class ClockLog {
       }
     }
     const run = this.run;
-    if (run === null || this.hold !== null || state.paused) return;
+    if (run === null || this.hold !== null || state.pausedBy !== null) return;
     if (state.governed === null) {
       if (run.freeMs !== null) run.freeMs += ms;
       return;
@@ -188,7 +187,7 @@ export class ClockLog {
     this.log('paused', {
       tick: pause.tick,
       ms: Math.round(pause.ms),
-      ...(pause.by === null ? {} : { by: pause.by }),
+      by: pause.by,
     });
   }
 

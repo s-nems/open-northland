@@ -49,9 +49,10 @@ export class Game {
   private readonly initialSaveTick: number | null;
   private readonly departures: Departures;
   private readonly clockLog: ClockLog;
-  /** Who last set the requested speed, and who paused the clock while it is paused, for the log. */
+  /** Who last set the requested speed, for the log. */
   private speedBy: string | null = null;
-  private pausedBy: string | null = null;
+  /** The clients were last told that the clock is paused. */
+  private pauseTold = false;
   /** Players the running clock waited for, until their worlds are back in the present. Empty where the
    *  referee does not wait for that. */
   private readonly returning = new Set<Member>();
@@ -115,9 +116,7 @@ export class Game {
   }
 
   get bufferSpeed(): number | null {
-    return this.clock.running && !this.clock.paused && !this.clock.held
-      ? (this.clock.governed?.speed ?? this.clock.speed)
-      : null;
+    return this.clock.running && !this.clock.held ? (this.clock.governed?.speed ?? this.clock.speed) : null;
   }
 
   get running(): boolean {
@@ -159,7 +158,7 @@ export class Game {
       kind: 'clock',
       tick: this.clock.nextTick,
       speed: this.clock.speed,
-      paused: this.clock.paused,
+      paused: this.referee.pausedBy !== null,
       by,
       governed: this.clock.governed,
     };
@@ -170,15 +169,14 @@ export class Game {
   statusFields(now: number): Record<string, unknown> {
     const totals = this.clockLog.takeTotals(now);
     const { governed } = this.clock;
+    const { pausedBy } = this.referee;
     const waited = this.clockLog.waited;
     const holdMs = this.clockLog.holdMs;
     return {
       tick: this.clock.tick,
       speed: this.clock.speed,
       ...(this.speedBy === null ? {} : { speedBy: this.speedBy }),
-      ...(this.clock.paused
-        ? { paused: true, ...(this.pausedBy === null ? {} : { pausedBy: this.pausedBy }) }
-        : {}),
+      ...(pausedBy === null ? {} : { paused: true, pausedBy }),
       ...(governed === null ? {} : { governed }),
       ...(waited.length === 0 ? {} : { waitingFor: waited.map(({ nick, reason }) => ({ nick, reason })) }),
       // How long the hold still open has lasted; it gets its `held` line when it ends.
@@ -267,15 +265,18 @@ export class Game {
 
   setClock(member: Member, speed: number | undefined, paused: boolean | undefined): Refusal {
     if (member.seat === null) return { code: 'seatRequired' };
-    const refusal = this.referee.clockRefusal(member, { speed, paused });
+    const refusal = this.referee.setClock(member, { speed, paused });
     if (refusal !== null) return refusal;
     if (speed !== undefined && speed !== this.clock.speed) this.speedBy = member.nick;
-    if (paused !== undefined && paused !== this.clock.paused) this.pausedBy = paused ? member.nick : null;
     if (speed !== undefined) this.clock.setSpeed(speed);
-    if (paused !== undefined) this.clock.setPaused(paused);
     this.governFor(this.pacedMembers());
-    this.broadcast(this.clockMessage(member.nick));
+    this.tellClock(member.nick);
     return null;
+  }
+
+  private tellClock(by: string | null): void {
+    this.pauseTold = this.referee.pausedBy !== null;
+    this.broadcast(this.clockMessage(by));
   }
 
   kick(voter: Member, player: number, yes: boolean, now: number): KickOutcome {
@@ -384,7 +385,7 @@ export class Game {
     this.updateWaiting(now);
     if (this.startDue) this.startClockWhenLoaded(now);
     if (!this.clock.running) return null;
-    if (this.clock.paused || this.clock.held) this.resync.stand(elapsedMs);
+    if (this.clock.held) this.resync.stand(elapsedMs);
     const refusal = this.resync.advance(now);
     if (refusal !== null) return refusal;
     for (const frame of this.clock.advance(elapsedMs)) {
@@ -490,15 +491,17 @@ export class Game {
     }
     const { told, held } = this.referee.follow(waited, now);
     this.clock.hold(held);
-    if (this.governFor(this.pacedMembers()) && this.clock.running) this.broadcast(this.clockMessage(null));
     const { clock } = this;
+    const { pausedBy } = this.referee;
+    // A referee may end a pause that no member would.
+    const resumed = this.pauseTold && pausedBy === null;
+    if ((this.governFor(this.pacedMembers()) || resumed) && clock.running) this.tellClock(null);
     this.clockLog.observe(
       clock.running
         ? {
             tick: clock.tick,
             speed: clock.speed,
-            paused: clock.paused,
-            pausedBy: this.pausedBy,
+            pausedBy,
             waited,
             governed: clock.governed,
           }
@@ -573,7 +576,7 @@ export class Game {
     if (this.startDue) return false;
     this.clock.start();
     this.resync.restartCadence(now);
-    this.broadcast(this.clockMessage(null));
+    this.tellClock(null);
     this.referee.clockStarted(now);
     return this.updateWaiting(now);
   }

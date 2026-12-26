@@ -318,7 +318,7 @@ describe('a pause', () => {
     t.pass(2 * RANKED_AUTO_CLAIM_MS);
     expect(t.verdict).toBeNull();
     expect(t.judge.clockRuns).toBe(false);
-    expect(t.judge.resume()).toBeNull();
+    expect(t.judge.resume(BARTEK)).toBeNull();
     t.pass(RANKED_COUNTDOWN_MS);
     expect(t.heard.at(-1)).toEqual({ kind: 'countdown', ms: RANKED_COUNTDOWN_MS, cause: 'resume' });
     expect(t.judge.clockRuns).toBe(false);
@@ -330,7 +330,7 @@ describe('a pause', () => {
     const t = underWay();
     for (let called = 0; called < RANKED_PAUSES; called++) {
       expect(t.judge.pause(ANIA)).toBeNull();
-      t.judge.resume();
+      t.judge.resume(ANIA);
       t.pass(SECOND_MS);
     }
     // One before the start, and a whole one after each pause.
@@ -352,7 +352,7 @@ describe('a pause', () => {
     t.judge.pause(ANIA);
     t.waits(ANIA, 'gone').pass(2 * RANKED_AWAY_ALLOWANCE_MS);
     expect(t.judge.claimWin(BARTEK)).toBe('winNotOffered');
-    t.judge.resume();
+    t.judge.resume(BARTEK);
     t.pass(RANKED_AWAY_ALLOWANCE_MS + POLL_MS);
     expect(t.judge.claimWin(BARTEK)).toBeNull();
     expect(t.verdict).toEqual(verdict({ winner: BARTEK, reason: 'absent' }));
@@ -481,7 +481,7 @@ describe('an absent player', () => {
   it('that only slows the clock is there: nobody pays while it stands, and leaving loses to it', () => {
     const t = underWay().crawls(ANIA, true);
     t.judge.pause(BARTEK);
-    t.pass(SECOND_MS).judge.resume();
+    t.pass(SECOND_MS).judge.resume(BARTEK);
     t.pass(RANKED_COUNTDOWN_MS);
     expect(t.judge.awayLeftMs(ANIA)).toBe(RANKED_AWAY_ALLOWANCE_MS);
     t.waits(BARTEK, 'gone').pass(SECOND_MS);
@@ -540,13 +540,42 @@ describe('giving up', () => {
     expect(t.verdict).toEqual(verdict({ winner: BARTEK, reason: 'absent' }));
   });
 
-  it('ends a pause nobody else could end', () => {
+  it('ends a pause nobody else could end, and leaves the other one none to call', () => {
     const t = underWay();
     t.judge.pause(ANIA);
     t.waits(ANIA, 'gone');
     t.judge.leave(BARTEK);
+    expect(t.judge.pausedBy).toBeNull();
+    // Between the return and the next poll.
+    expect(t.judge.pause(ANIA)).not.toBeNull();
     t.pass(RANKED_AWAY_ALLOWANCE_MS);
     expect(t.verdict).toEqual(verdict({ winner: BARTEK, reason: 'absent' }));
+  });
+
+  it.each(['resign', 'leave'] as const)('loses in a pause and in the countdown after it, by a %s', (how) => {
+    const paused = underWay();
+    paused.judge.pause(BARTEK);
+    const counting = underWay();
+    counting.judge.pause(BARTEK);
+    counting.judge.resume(ANIA);
+    counting.pass(SECOND_MS);
+    for (const t of [paused, counting]) {
+      t.judge[how](ANIA);
+      expect(t.verdict).toEqual(verdict({ winner: BARTEK, reason: how === 'leave' ? 'left' : 'resigned' }));
+    }
+  });
+
+  it('loses while the clock crawls for the opponent, and wins with a report the opponent has to answer', () => {
+    const lost = underWay().crawls(BARTEK, true);
+    lost.judge.leave(ANIA);
+    expect(lost.verdict).toEqual(verdict({ winner: BARTEK, reason: 'left' }));
+    const won = underWay().crawls(BARTEK, true).reports(ANIA, ANIA);
+    won.judge.leave(ANIA);
+    expect([won.verdict, won.judge.clockRuns]).toEqual([null, true]);
+    won.ran(BARTEK, END_TICK).pass(LONE_REPORT_MS);
+    expect(won.verdict).toEqual(
+      verdict({ winner: ANIA, result: { tick: END_TICK, hash: HASH }, review: true }),
+    );
   });
 
   it('goes against whoever gives up last when both do', () => {
@@ -635,15 +664,27 @@ describe('the end the worlds reach', () => {
   });
 
   it('gives a lone report no time of its own while the clock stands', () => {
-    const t = underWay().ran(BARTEK, END_TICK);
-    t.judge.pause(ANIA);
-    t.reports(ANIA, ANIA).pass(2 * LONE_REPORT_MS);
+    const t = underWay().ran(BARTEK, END_TICK).waits(BARTEK, 'loading').reports(ANIA, ANIA);
+    t.pass(2 * LONE_REPORT_MS);
     expect(t.verdict).toBeNull();
-    t.judge.resume();
-    t.pass(RANKED_COUNTDOWN_MS);
-    expect([t.verdict, t.judge.clockRuns]).toEqual([null, false]);
-    t.pass(POLL_MS);
-    expect(t.judge.clockRuns).toBe(true);
+    t.waits(BARTEK, null).pass(RANKED_COUNTDOWN_MS + POLL_MS);
+    expect([t.verdict, t.judge.clockRuns]).toEqual([null, true]);
+  });
+
+  it('cannot be put off with a pause: a report ends one, and none is called while it stands', () => {
+    const t = underWay().ran(BARTEK, END_TICK);
+    t.judge.pause(BARTEK);
+    t.reports(ANIA, ANIA);
+    expect(t.judge.pausedBy).toBeNull();
+    expect(t.judge.pause(BARTEK)).toBe('matchDecided');
+    expect(t.judge.pausesLeft(BARTEK)).toBe(RANKED_PAUSES - 1);
+    t.pass(RANKED_COUNTDOWN_MS + LONE_REPORT_MS + POLL_MS);
+    expect(t.verdict).toEqual(verdict({ winner: ANIA, result, review: true }));
+    // A report the other world went past stops nobody.
+    const lie = underWay()
+      .reports(ANIA, ANIA)
+      .ran(BARTEK, END_TICK + 1);
+    expect(lie.judge.pause(BARTEK)).toBeNull();
   });
 
   it('leaves an absent opponent its whole allowance, then stands or falls with who won', () => {

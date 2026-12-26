@@ -430,9 +430,11 @@ describe('the recording of a ranked game', () => {
     t.pass(TICK_MS);
     t.referee.resign(t.b);
     t.pass(RANKED_AWAY_ALLOWANCE_MS);
-    expect(kinds(t)).toEqual(['frame', 'chat', 'pause', 'wait', 'wait', 'footer']);
+    expect(kinds(t)).toEqual(['frame', 'chat', 'pause', 'wait', 'pause', 'wait', 'footer']);
     expect(t.lines[2]).toMatchObject({ paused: true, by: 'Ania', tick: t.game.chatTick });
     expect(t.lines[3]).toMatchObject({ for: [{ nick: 'Ania', reason: 'gone' }] });
+    // Giving up ends the pause.
+    expect(t.lines[4]).toMatchObject({ paused: false, by: 'Bartek' });
     expect(t.lines.at(-1)).toMatchObject({ hash: null, outcome: { winner: 'acc-b', reason: 'absent' } });
   });
 

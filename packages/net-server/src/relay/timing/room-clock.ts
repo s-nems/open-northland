@@ -33,15 +33,13 @@ export type ScheduleOutcome = { readonly applyTick: number } | { readonly refuse
 
 /**
  * The room's tick clock: wall time scaled by the speed becomes frames, each carrying the commands
- * scheduled for its tick in the order they arrived. A pause is a member's choice; a hold is the
- * relay's, while it waits for a member, and the two are independent. A governed clock runs slower than
- * the requested speed, for a member that cannot keep up with it.
+ * scheduled for its tick in the order they arrived. It is held in a pause and while the relay waits for a
+ * member. A governed clock runs slower than the requested speed, for a member that cannot keep up with it.
  */
 export class RoomClock {
   private accumulatorMs = 0;
   private lastTick = 0;
   private started = false;
-  private pausedFlag = false;
   private heldFlag = false;
   private speedMultiplier: number;
   private governedClock: GovernedClock | null = null;
@@ -78,10 +76,6 @@ export class RoomClock {
     return this.governedClock;
   }
 
-  get paused(): boolean {
-    return this.pausedFlag;
-  }
-
   get held(): boolean {
     return this.heldFlag;
   }
@@ -104,10 +98,6 @@ export class RoomClock {
 
   setSpeed(speed: number): void {
     this.speedMultiplier = speed;
-  }
-
-  setPaused(paused: boolean): void {
-    this.pausedFlag = paused;
   }
 
   hold(held: boolean): void {
@@ -166,7 +156,7 @@ export class RoomClock {
   }
 
   advance(elapsedMs: number): readonly WireFrame[] {
-    if (!this.started || this.pausedFlag || this.heldFlag) return [];
+    if (!this.started || this.heldFlag) return [];
     this.accumulatorMs += elapsedMs * (this.governedClock?.speed ?? this.speedMultiplier);
     const frames: WireFrame[] = [];
     while (this.accumulatorMs >= TICK_MS - TIME_EPSILON_MS && frames.length < MAX_FRAMES_PER_ADVANCE) {

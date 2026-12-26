@@ -158,7 +158,7 @@ export class RankedDuel {
   private trails = false;
   private crawls = false;
   private claimsWorld = false;
-  private paused = false;
+  private pauseTold = false;
   private waiting = '[]';
   /** What the honest player's client makes of the relay's words. A forked duel reads the clock of the first. */
   private readonly client = new RelayState(NICKS[HONEST], () => this.step * STEP_MS);
@@ -236,10 +236,10 @@ export class RankedDuel {
     if (!connected) return;
     switch (move) {
       case 'pause':
-        if (judge.pause(CHEAT) === null) this.setPaused(true);
+        judge.pause(CHEAT);
         return;
       case 'resume':
-        this.resume();
+        judge.resume(CHEAT);
         return;
       case 'claim':
         judge.claimWin(CHEAT);
@@ -345,17 +345,14 @@ export class RankedDuel {
     this.judge.restored(seat, { from: seat, tick: client.acked });
   }
 
-  private resume(): void {
-    if (this.judge.resume() === null && this.paused) this.setPaused(false);
-  }
-
-  private setPaused(paused: boolean): void {
-    this.paused = paused;
-    this.tellClock();
+  private tellPause(): void {
+    if (this.pauseTold !== (this.judge.pausedBy !== null)) this.tellClock();
   }
 
   private tellClock(): void {
-    const { tick, paused } = this;
+    const { tick } = this;
+    const paused = this.judge.pausedBy !== null;
+    this.pauseTold = paused;
     this.tell({ kind: 'clock', tick: tick + 1, speed: RANKED_SPEED, paused, by: null, governed: null });
   }
 
@@ -394,7 +391,7 @@ export class RankedDuel {
       if (plan.replaySteps !== null && judge.started && !honest.wantsCopy) this.loseWorld(honest);
     }
     if (this.gaveUp || honest.link !== 'here') return;
-    this.resume();
+    judge.resume(HONEST);
     const isAsked = !inStep(cheat) && !cheat.copyCame && cheat.link !== 'gone' && inStep(honest);
     if (isAsked && step >= Math.max(cheat.wantsSince, honest.since) + plan.exportSteps) {
       if (this.claimsWorld && cheat.wantsCopy) cheat.copyCame = true;
@@ -423,6 +420,7 @@ export class RankedDuel {
       const last = this.invents ? got : Math.min(got, this.plan.endTick);
       cheat.acked = Math.max(cheat.acked, last);
     }
+    this.tellPause();
     const ran = judge.started;
     const waited = [this.waitedFor(honest), this.waitedFor(cheat)];
     judge.advance(

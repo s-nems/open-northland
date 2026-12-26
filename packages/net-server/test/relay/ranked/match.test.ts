@@ -8,13 +8,24 @@ import {
   TICK_MS,
 } from '@open-northland/net-protocol';
 import { describe, expect, it } from 'vitest';
+import { LONE_REPORT_MS } from '../../../src/relay/ranked/judge/limits.js';
 import { HALL_REFRESH_MS } from '../../../src/relay/relay.js';
 import { LOADING_STALL_MS } from '../../../src/relay/room/room.js';
-import { seatCommand, TOKEN_A, TOKEN_B } from '../../support/message-stage.js';
+import { ackThrough, type Peer, seatCommand, TOKEN_A, TOKEN_B } from '../../support/message-stage.js';
 import { loadedMatch, longMatch, play, runningMatch, startedMatch } from '../../support/ranked-match.js';
 import { rankedView, refusal } from '../../support/ranked-room.js';
 
 /** The ranked room from its start on, message by message: what the judge says reaches the room. */
+
+const SECOND_MS = 1000;
+
+/** The peer's world runs every frame it has and is over there, won by `winner`; the tick it ended on. */
+function endWorld(peer: Peer, winner: number): number {
+  const tick = peer.last('frame')?.tick ?? 0;
+  ackThrough(peer, (peer.handle.member?.ackedTick ?? 0) + 1, tick);
+  peer.send({ kind: 'finish', tick, hash: 'abcd1234', world: 0, duel: { winner, by: 'defeat' } });
+  return tick;
+}
 
 describe('a ranked match in its room', () => {
   it('stands for the host before its players learn where they play', () => {
@@ -136,6 +147,76 @@ describe('a ranked match in its room', () => {
     ]);
     b.send({ kind: 'responsiveness', mode: 'smooth' });
     expect(refusal(b)).toEqual({ code: 'rankedFixed' });
+  });
+
+  it('is won by a report whose sender leaves, whatever the loser pauses', () => {
+    const s = runningMatch();
+    s.advance(TICK_MS);
+    const end = endWorld(s.a, 0);
+    // Bjorn has yet to run the last ticks.
+    expect(s.b.handle.member?.ackedTick).toBeLessThan(end);
+    s.b.send({ kind: 'clock', paused: true });
+    s.a.send({ kind: 'leaveRoom' });
+    ackThrough(s.b, (s.b.handle.member?.ackedTick ?? 0) + 1, end);
+    // His world is over too, and his client answers but does not say so.
+    for (let elapsed = 0; elapsed < RANKED_COUNTDOWN_MS + LONE_REPORT_MS + SECOND_MS; elapsed += TICK_MS) {
+      s.advance(TICK_MS);
+      s.b.send({ kind: 'pong', t: s.b.last('ping')?.t ?? 0 });
+    }
+    expect(s.host.outcomes).toEqual([
+      [
+        expect.any(String),
+        expect.objectContaining({ winner: 'account-ania', reason: 'defeat', review: true }),
+      ],
+    ]);
+  });
+
+  it.each(['report first', 'pause first'])(
+    'is lost by a false report its sender leaves in a pause, %s',
+    (order) => {
+      const s = runningMatch();
+      const lies = () => endWorld(s.a, 0);
+      if (order === 'report first') lies();
+      s.a.send({ kind: 'clock', paused: true });
+      if (order === 'pause first') lies();
+      s.a.send({ kind: 'leaveRoom' });
+      play(s, [s.b], RANKED_COUNTDOWN_MS + SECOND_MS);
+      expect(s.host.outcomes).toEqual([
+        [
+          expect.any(String),
+          expect.objectContaining({ winner: 'account-bjorn', reason: 'left', review: true }),
+        ],
+      ]);
+    },
+  );
+
+  it('cannot be paused before its clock runs, though the countdown is over', () => {
+    const s = loadedMatch();
+    play(s, [s.a, s.b], RANKED_COUNTDOWN_MS);
+    s.relay.disconnect(s.a.handle);
+    play(s, [s.b], TICK_MS);
+    const back = s.introduce(TOKEN_A, 'Ania');
+    play(s, [s.b, back], SECOND_MS);
+    expect(s.b.of('clock')).toEqual([]);
+    for (const peer of [back, s.b]) {
+      peer.send({ kind: 'clock', paused: true });
+      expect(refusal(peer)).toEqual({ code: 'gameNotStarted' });
+    }
+  });
+
+  it('tells the player who stays that a pause is over once the other one gives up', () => {
+    const s = runningMatch();
+    s.a.send({ kind: 'clock', paused: true });
+    s.relay.disconnect(s.b.handle);
+    s.advance(TICK_MS);
+    s.a.send({ kind: 'resign' });
+    s.advance(TICK_MS);
+    expect(s.a.last('clock')).toMatchObject({ paused: false, by: null });
+    const lines = s.host.lines.map(([, line]) => JSON.parse(line));
+    expect(lines.filter(({ kind }) => kind === 'pause')).toEqual([
+      expect.objectContaining({ paused: true, by: 'Ania' }),
+      expect.objectContaining({ paused: false, by: 'Ania' }),
+    ]);
   });
 
   it('gives nobody what a save needs', () => {

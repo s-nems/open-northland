@@ -34,7 +34,8 @@ export class Judge {
   private polledAt: number | null = null;
   /** The countdown to the clock's first tick is over. */
   private hasStarted = false;
-  private paused = false;
+  /** Whose pause the match stands in. */
+  private pauser: JudgedPlayer | null = null;
   /** What the clock has yet to be counted down to. */
   private due: CountdownNotice['cause'] | null = 'start';
   /** What is left of the countdown; null before it begins. */
@@ -67,6 +68,11 @@ export class Judge {
   /** The countdown to the clock's first tick is over. */
   get started(): boolean {
     return this.hasStarted;
+  }
+
+  /** The seat of the player whose pause the match stands in; null outside one. */
+  get pausedBy(): number | null {
+    return this.pauser?.seat ?? null;
   }
 
   pausesLeft(seat: number): number {
@@ -144,23 +150,37 @@ export class Judge {
     const player = this.player(seat);
     if (this.decided !== null) return 'matchDecided';
     if (!this.started) return 'gameNotStarted';
-    if (this.paused) return null;
+    if (this.pauser !== null) return null;
+    // What is left of the match is to settle it, and a pause puts that off for as long as its caller likes.
+    if (this.whoIsDone !== null) return 'matchDecided';
     // Whoever keeps the match waiting cannot stop the time that costs.
     if (this.holdsClock(player)) return 'gamePaused';
     if (player.pausesLeft === 0) return 'pausesSpent';
     player.pausesLeft--;
-    this.paused = true;
+    this.pauser = player;
+    this.records.push({ kind: 'pause', seat, paused: true });
     this.endCountdown();
     return null;
   }
 
   /** Either player ends a pause. */
-  resume(): JudgeRefusal | null {
+  resume(seat: number): JudgeRefusal | null {
     if (this.decided !== null) return 'matchDecided';
-    if (!this.paused) return null;
-    this.paused = false;
-    this.due = 'resume';
+    this.endPause(this.player(seat));
     return null;
+  }
+
+  private endPause({ seat }: JudgedPlayer): void {
+    if (this.pauser === null) return;
+    this.pauser = null;
+    this.due = 'resume';
+    this.records.push({ kind: 'pause', seat, paused: false });
+  }
+
+  /** The player who gave up or whose world is over, by its own word: from then on the match only has to
+   *  settle how it ended. */
+  private get whoIsDone(): JudgedPlayer | null {
+    return this.players.find(({ givenUp, word }) => givenUp !== null || word !== null) ?? null;
   }
 
   resign(seat: number): JudgeRefusal | null {
@@ -260,14 +280,14 @@ export class Judge {
 
   /** Neither decided nor paused, and no countdown owed: at most a player keeps the clock waiting. */
   private get goesOn(): boolean {
-    return this.decided === null && !this.paused && this.due === null;
+    return this.decided === null && this.pauser === null && this.due === null;
   }
 
   /** Charge the time since the last poll to what stood then. */
   private pass(elapsed: number): void {
     const from = this.time;
     this.time += elapsed;
-    if (this.paused) return;
+    if (this.pauser !== null) return;
     if (this.countdownMs !== null && !this.countdownStands) {
       this.countdownMs -= elapsed;
       this.countdownFor?.payCountdown(elapsed);
@@ -375,6 +395,9 @@ export class Judge {
     if (this.decided !== null) return;
     this.weighReports();
     if (this.decided !== null) return;
+    // A pause must not outlast that: whoever loses by the end would never lift it.
+    const { whoIsDone } = this;
+    if (whoIsDone !== null) this.endPause(whoIsDone);
     this.noteWithheld();
     if (this.judgeGivingUp() || this.judgeCopies() || this.judgeAbsences() || this.judgeLoneReport()) return;
     this.countDown();
@@ -444,8 +467,6 @@ export class Judge {
 
   private giveUp(player: JudgedPlayer, how: 'resigned' | 'left'): void {
     const other = this.opponent(player);
-    // Nobody else may be left to end the pause, and it would hold the other's allowance for good.
-    if (this.paused) this.resume();
     if (player.givenUp === null) {
       // Whoever gives up during the first load was there, and nobody waits for that world any more.
       player.endFirstLoad();
@@ -554,7 +575,7 @@ export class Judge {
   /** A countdown needs both players: one who drops out of it stops it, and it goes on from there. To begin
    *  it again would let one short silence after another put the clock off for ever. */
   private countDown(): void {
-    if (this.due === null || this.paused) return;
+    if (this.due === null || this.pauser !== null) return;
     if (this.players.some((player) => this.holdsClock(player))) {
       this.countdownStands = this.countdownMs !== null;
       return;
@@ -605,7 +626,7 @@ export class Judge {
    *  a slow computer before the clock runs. */
   private isAnnounced(player: JudgedPlayer): boolean {
     const { absence, loadsFirst } = player;
-    if (absence === null || loadsFirst || this.paused || this.isExcused(player)) return false;
+    if (absence === null || loadsFirst || this.pauser !== null || this.isExcused(player)) return false;
     return !absence.crawls || this.due === null;
   }
 
