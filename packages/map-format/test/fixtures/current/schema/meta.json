@@ -286,6 +286,37 @@
             }
           },
           "additionalProperties": false
+        },
+        "traits": {
+          "type": "object",
+          "properties": {
+            "style": {
+              "type": "string",
+              "enum": ["story", "military", "economic", "coop", "survival", "race", "speedrun"]
+            },
+            "difficulty": {
+              "type": "string",
+              "enum": ["easy", "medium", "hard", "extreme"]
+            },
+            "length": {
+              "type": "string",
+              "enum": ["short", "medium", "long"]
+            },
+            "resources": {
+              "type": "string",
+              "enum": ["low", "medium", "high"]
+            },
+            "nation": {
+              "type": "string",
+              "enum": ["viking", "frank", "byzantine", "saracen", "egypt", "several"]
+            },
+            "year": {
+              "type": "integer",
+              "minimum": 2000,
+              "maximum": 2100
+            }
+          },
+          "additionalProperties": false
         }
       },
       "required": ["types"],

@@ -60,6 +60,14 @@
     },
     "roomDefaults": {
       "oreYield": 3
+    },
+    "traits": {
+      "style": "military",
+      "difficulty": "hard",
+      "length": "medium",
+      "resources": "high",
+      "nation": "several",
+      "year": 2026
     }
   },
   "picture": "852289ab919cd6d4",

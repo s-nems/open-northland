@@ -261,7 +261,7 @@ another map or none.
 The pipeline checks the zip as it checks a map in the map format, then serves its documents, assets
 and minimap under `<map-id>`. The map keeps what makes it that map in the game, read from its
 conversion: its id, identity, origin, title, author and its place in the menus and its campaign
-(`listing.types`, `campaignMission`, `multiplayerOnly`, `mode`). The rest of its meta document is the
+(`listing.types`, `campaignMission`, `multiplayerOnly`, `mode`, `traits`). The rest of its meta document is the
 copy's: description, language, music, room defaults, picture, sub-maps and assets. Its
 `maps-index.json` row is read off the copy's documents with the provenance `{ kind: "mod", folder:
 "maps/replacements/<map-id>.zip" }`, and the copy in that place passes the game's check

@@ -5,7 +5,7 @@ import { Seat } from '../schema/maps/ids.js';
 import { MAX_OBJECT_LEVEL, MIN_OBJECT_LEVEL } from '../schema/maps/terrain/layers.js';
 import { MapPoint, UINT32_MAX } from '../schema/maps/values.js';
 import { MAX_ID_NUMBER, MAX_NAME_CHARS } from './limits.js';
-import { MAX_AUTHOR_CHARS, RoomDefaults } from './meta-fields.js';
+import { MAX_AUTHOR_CHARS, MapTraits, RoomDefaults } from './meta-fields.js';
 
 /** The file a map folder may hold beside the original's own: what this engine adds to the map. Its
  *  name is reserved in every map folder, and the map's identity never comes from it. */
@@ -90,6 +90,7 @@ export const MapAdditionsFile = z.strictObject({
   /** Who made the map, for a community map whose author is known. */
   author: MapAuthor.optional(),
   roomDefaults: RoomDefaults.optional(),
+  traits: MapTraits.optional(),
   /** Edits to the landscape objects `map.dat` places, applied in order as the map is read. */
   objects: z.array(MapObjectEdit).min(1).max(MAX_OBJECT_EDITS).optional(),
   /** People placed after the script's own, in this order. */

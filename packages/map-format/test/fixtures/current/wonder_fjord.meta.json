@@ -18,7 +18,12 @@
   "listing": {
     "types": [
       "demo"
-    ]
+    ],
+    "traits": {
+      "style": "survival",
+      "difficulty": "medium",
+      "nation": "byzantine"
+    }
   },
   "subMaps": [],
   "assets": []

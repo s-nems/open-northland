@@ -143,6 +143,7 @@ describe('placedMeta', () => {
     expect(placed).not.toHaveProperty('checkedAgainst');
     expect(placed.listing).not.toHaveProperty('multiplayerOnly');
     expect(placed.listing).not.toHaveProperty('mode');
+    expect(placed.listing).not.toHaveProperty('traits');
   });
 });
 

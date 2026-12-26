@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { MapAuthor, OriginalGame } from '../../map-folder/additions.js';
-import { RoomDefaults } from '../../map-folder/meta-fields.js';
+import { MapTraits, RoomDefaults } from '../../map-folder/meta-fields.js';
 import { MapProvenance } from './provenance.js';
 import { MapText } from './strings.js';
 
@@ -141,5 +141,6 @@ export const MapMeta = z.object({
   author: MapAuthor.optional(),
   /** The room settings a lobby starts at when the map is chosen. */
   roomDefaults: RoomDefaults.optional(),
+  traits: MapTraits.optional(),
 });
 export type MapMeta = z.infer<typeof MapMeta>;

@@ -28,6 +28,13 @@
     "campaignMission": {
       "campaign": 2,
       "mission": 5
+    },
+    "traits": {
+      "style": "story",
+      "difficulty": "easy",
+      "length": "long",
+      "resources": "low",
+      "nation": "viking"
     }
   },
   "subMaps": [],
