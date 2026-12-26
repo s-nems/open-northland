@@ -32,7 +32,7 @@ const press = (key: string): void => {
 
 it('asks inside the menu root, declines on Escape and keeps the key from the menu', async () => {
   const h = setup();
-  const answer = menuConfirm(h.trigger, COPY);
+  const answer = menuConfirm(h.trigger, COPY, new AbortController().signal);
   expect(h.menu.querySelector('.main-menu__dialog-title')?.textContent).toBe(COPY.title);
   expect(document.activeElement).toBe(h.buttons()[0]);
   press('Escape');
@@ -40,4 +40,20 @@ it('asks inside the menu root, declines on Escape and keeps the key from the men
   expect(h.menuKeys).not.toHaveBeenCalled();
   expect(h.menu.querySelector('.main-menu__dialog')).toBeNull();
   expect(document.activeElement).toBe(h.trigger);
+});
+
+it('goes with what it was about: declined, off the keys, and without handing the next one to what led to it', async () => {
+  const h = setup();
+  const gone = new AbortController();
+  const answer = menuConfirm(h.trigger, COPY, gone.signal);
+  const [, accept] = h.buttons();
+  gone.abort();
+  accept?.click();
+  await expect(answer).resolves.toBe(false);
+  expect(h.menu.querySelector('.main-menu__dialog-shade')).toBeNull();
+  expect(document.activeElement).toBe(document.body);
+  press('Enter');
+  expect(h.menuKeys).toHaveBeenCalledOnce();
+  await expect(menuConfirm(h.trigger, COPY, gone.signal)).resolves.toBe(false);
+  expect(h.buttons()).toEqual([]);
 });

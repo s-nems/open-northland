@@ -156,6 +156,8 @@ export function networkScreen(
   let leaving: (() => void) | null = null;
   /** What the player reads once they are in a lobby, or back at the entry. */
   let greeting = '';
+  /** The question on the screen whether to leave the room, and how far that was when it was asked. */
+  let question: { readonly at: string | undefined; readonly gone: AbortController } | null = null;
   /** The maps and saves the host picks from, open over its room. */
   let picker: ReturnType<typeof roomGamePick> | null = null;
   let unsubscribe: () => void = () => undefined;
@@ -219,6 +221,7 @@ export function networkScreen(
     },
   };
   const resetRoom = (): void => {
+    dropQuestion();
     closePicker();
     mapChange.observe(null);
     closeProfile();
@@ -667,6 +670,7 @@ export function networkScreen(
   element.addEventListener('keydown', touched, { capture: true });
 
   function leaveRoom(): void {
+    if (handedOff) return;
     generation++;
     mapRequest?.cancel();
     mapChange.observe(null);
@@ -674,20 +678,36 @@ export function networkScreen(
     else dropConnection(copy.left);
   }
 
+  /** How far the room is, by which leaving it costs more or less. */
+  function stage(): string | undefined {
+    const view = connection?.client.room;
+    return view?.ranked?.phase ?? view?.state;
+  }
+  /** An answer to it would be about a room that is gone or a match that has begun. */
+  function dropQuestion(): void {
+    question?.gone.abort();
+    question = null;
+  }
   /** Leaves the room, asking first where that costs more than the place in it. */
   async function askToLeave(always: boolean): Promise<void> {
     const asked = room;
     if (asked === null) return;
+    const at = stage();
     const prompt =
       asked.leavePrompt() ??
       (always
         ? { title: copy.leaveTitle, message: copy.leavePrompt, confirm: copy.confirmLeave, cancel: copy.stay }
         : null);
-    if (prompt !== null && !(await menuConfirm(element, prompt))) return;
-    if (!disposed && room === asked) leaveRoom();
+    if (prompt !== null) {
+      const gone = new AbortController();
+      question = { at, gone };
+      if (!(await menuConfirm(element, prompt, gone.signal))) return;
+    }
+    if (room === asked && stage() === at) leaveRoom();
   }
 
   function launchGame(): void {
+    dropQuestion();
     const current = connection;
     const request = mapRequest;
     if (current === null || assets === null || request === null || busy) return;
@@ -715,6 +735,7 @@ export function networkScreen(
         assets,
         (search) => {
           handedOff = true;
+          dropQuestion();
           launch(search);
         },
         () => !disposed && generation === mine && connection === current,
@@ -735,6 +756,7 @@ export function networkScreen(
 
   /** Mounts the room screen afresh, a started room's with its way back into the game. */
   function showRoom(current: NetworkConnection, view: RoomView): void {
+    dropQuestion();
     room?.dispose();
     hall.closePassword();
     leftNotice = null;
@@ -841,6 +863,7 @@ export function networkScreen(
           enteredStartedRoom = message.room.state !== 'lobby';
           showRoom(current, message.room);
         } else {
+          if (question !== null && question.at !== stage()) dropQuestion();
           const changed = message.room.mapRevision !== shownRevision;
           assets?.observe(message.room);
           room.update(message.room, current.connected);
@@ -929,6 +952,8 @@ export function networkScreen(
     else if (state === 'reconnecting' || (state === 'quiet' && here() !== null))
       lost ??= { at: atMs, closed: null };
     if (state === 'reconnecting') {
+      // The room may be anywhere by the time the link is back.
+      dropQuestion();
       giveUpAsking();
       if (room !== null || here() === null) notice(copy.reconnecting);
     }
@@ -1128,6 +1153,7 @@ export function networkScreen(
     dispose(): void {
       disposed = true;
       generation++;
+      dropQuestion();
       journey?.giveUp();
       keeper.dispose();
       keepOnlinePlace(null);

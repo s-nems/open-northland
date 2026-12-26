@@ -10,9 +10,10 @@ export interface MenuConfirmCopy {
 /**
  * The menu's modal question, mounted in the menu root around `anchor` so it reads the menu's tokens.
  * Escape, a backdrop click and the cancel button decline; cancel holds the focus, so Enter never
- * destroys by accident.
+ * destroys by accident. `gone` takes the question away with what it was about, which declines too.
  */
-export function menuConfirm(anchor: HTMLElement, copy: MenuConfirmCopy): Promise<boolean> {
+export function menuConfirm(anchor: HTMLElement, copy: MenuConfirmCopy, gone: AbortSignal): Promise<boolean> {
+  if (gone.aborted) return Promise.resolve(false);
   return new Promise((resolve) => {
     const shade = document.createElement('div');
     shade.className = 'main-menu__dialog-shade';
@@ -32,16 +33,19 @@ export function menuConfirm(anchor: HTMLElement, copy: MenuConfirmCopy): Promise
     const prior = document.activeElement;
     const finish = (confirmed: boolean): void => {
       document.removeEventListener('keydown', onKey, true);
+      gone.removeEventListener('abort', decline);
       shade.remove();
-      if (prior instanceof HTMLElement && prior.isConnected) prior.focus();
+      // Under a question that went by itself the next key was meant for it, not for what led to it.
+      if (!gone.aborted && prior instanceof HTMLElement && prior.isConnected) prior.focus();
       resolve(confirmed);
     };
+    const decline = (): void => finish(false);
     // Capture phase, so the menu's own keys (Escape leaves the screen) stay behind the question.
     const onKey = (event: KeyboardEvent): void => {
       event.stopPropagation();
       if (event.key === 'Escape') {
         event.preventDefault();
-        finish(false);
+        decline();
       } else if (event.key === 'Tab') {
         event.preventDefault();
         (document.activeElement === cancel ? accept : cancel).focus();
@@ -63,9 +67,10 @@ export function menuConfirm(anchor: HTMLElement, copy: MenuConfirmCopy): Promise
 
     box.append(title, message, actions);
     shade.append(box);
-    dismissOnBackdropClick([shade], () => finish(false));
+    dismissOnBackdropClick([shade], decline);
     document.addEventListener('keydown', onKey, true);
     (anchor.closest<HTMLElement>('.main-menu') ?? document.body).append(shade);
+    gone.addEventListener('abort', decline);
     cancel.focus();
   });
 }

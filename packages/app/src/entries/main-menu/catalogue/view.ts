@@ -454,8 +454,8 @@ export function catalogueView(options: CatalogueViewOptions): CatalogueView {
     if (store === null || storageState !== 'ready') return;
     const question = removeQuestion(entryId);
     if (question !== null) {
-      const accepted = await menuConfirm(body, question);
-      if (!accepted || scope.signal.aborted || storageState !== 'ready') return;
+      const accepted = await menuConfirm(body, question, scope.signal);
+      if (!accepted || storageState !== 'ready') return;
     }
     failures.delete(entryId);
     void store

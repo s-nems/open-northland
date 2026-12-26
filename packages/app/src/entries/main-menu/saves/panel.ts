@@ -80,12 +80,13 @@ export function menuSavesPanel(opts: MenuSavesPanelOptions): MenuSavesPanel {
     ...(opts.unplayableTag === undefined ? {} : { unplayableTag: opts.unplayableTag }),
     onDelete: (slot) =>
       run(async () => {
-        const confirmed = await menuConfirm(host, {
+        const question = {
           title: copy.del,
           message: formatMessage(copy.deleteConfirm, { name: slot.name }),
           confirm: copy.del,
           cancel: copy.cancel,
-        });
+        };
+        const confirmed = await menuConfirm(host, question, scope.signal);
         if (!confirmed) return null;
         try {
           await store.remove(slot.id);
