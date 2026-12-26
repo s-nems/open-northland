@@ -1,7 +1,8 @@
 /**
  * Accounts and how people sign in to them. Times are epoch milliseconds. A deleted account keeps only
  * its id, which its matches still name. An account has at most one password and at most one login per
- * outside provider.
+ * outside provider. A column of `accounts` added later that says something of the player needs a CHECK of its
+ * own, as in `CHECK (bio IS NULL OR deleted_at IS NULL)`, or a deletion may leave it behind.
  */
 export const ACCOUNTS = `
 CREATE TABLE accounts (
@@ -59,7 +60,8 @@ CREATE TABLE sessions (
   id TEXT PRIMARY KEY,
   token_hash BLOB NOT NULL UNIQUE,
   account_id TEXT NOT NULL REFERENCES accounts (id),
-  transport TEXT NOT NULL CHECK (transport IN ('cookie', 'token')),
+  -- 'cookie' or 'token'. No CHECK lists such words, since SQLite could not take one more without a new table.
+  transport TEXT NOT NULL,
   created_at INTEGER NOT NULL,
   last_seen_at INTEGER NOT NULL
 ) STRICT, WITHOUT ROWID;

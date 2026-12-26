@@ -108,7 +108,7 @@ export class RankedPlayers {
     return (
       this.database.get(
         `SELECT 1 FROM accounts LEFT JOIN ranked_bans ON account_id = id
-         WHERE id = ? AND (deleted_at <= ? OR since <= ?)`,
+         WHERE id = ? AND (deleted_at <= ? OR banned_at <= ?)`,
         account,
         startedAt,
         startedAt,
@@ -119,7 +119,11 @@ export class RankedPlayers {
   /** Bans the account or lifts the ban; false when it was so already. */
   setBanned(account: string, banned: boolean): boolean {
     return banned
-      ? this.database.run('INSERT OR IGNORE INTO ranked_bans VALUES (?, ?)', account, this.now()) > 0
+      ? this.database.run(
+          'INSERT OR IGNORE INTO ranked_bans (account_id, banned_at) VALUES (?, ?)',
+          account,
+          this.now(),
+        ) > 0
       : this.database.run('DELETE FROM ranked_bans WHERE account_id = ?', account) > 0;
   }
 

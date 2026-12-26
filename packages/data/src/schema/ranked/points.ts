@@ -1,5 +1,6 @@
 /** The parts of the rating rule that the game tells its players too. Like the rest of it, these are choices
- *  tried in a simulation of a ladder of 10 to 40 players. */
+ *  tried in a simulation of a ladder of 10 to 40 players. A late verdict rates its whole season anew, so once a
+ *  season was played by this rule, a change needs the rule of each season kept beside it (`seasons`). */
 
 /** Where every player starts a season. */
 export const RANKED_START_RATING = 1500;

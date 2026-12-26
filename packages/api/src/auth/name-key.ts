@@ -1,5 +1,6 @@
 /** Letters and digits drawn alike in common fonts, by the one that stands for them in a key. Written
- *  after case folding, so `i`, whose capital looks like `l`, folds with it. */
+ *  after case folding, so `i`, whose capital looks like `l`, folds with it. The database keeps the keys, so a
+ *  change here needs a migration that makes them all anew, or players cannot sign in by their name. */
 const LOOKALIKES: Readonly<Record<string, string>> = {
   a: 'аα',
   ae: 'æӕ',

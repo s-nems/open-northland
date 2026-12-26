@@ -30,7 +30,7 @@ export class MatchReports {
   /** Keeps the first report of an account about a match; a further one changes nothing. */
   add(report: Pick<MatchReport, 'match' | 'by' | 'player' | 'reason' | 'note'>): void {
     this.database.run(
-      `INSERT INTO match_reports (match_id, account_id, player_id, reason, note, at)
+      `INSERT INTO match_reports (match_id, reporter_id, reported_id, reason, note, reported_at)
        VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT DO NOTHING`,
       report.match,
       report.by,
@@ -44,11 +44,11 @@ export class MatchReports {
   /** The latest first. */
   list({ match = null, player = null }: ReportFilter, limit: number): MatchReport[] {
     return this.database.all<MatchReport>(
-      `SELECT match_id AS match, at, reason, note, account_id AS by, player_id AS player,
-              (SELECT name FROM accounts WHERE id = account_id) AS byName,
-              (SELECT name FROM accounts WHERE id = player_id) AS playerName
-       FROM match_reports WHERE (? IS NULL OR match_id = ?) AND (? IS NULL OR player_id = ?)
-       ORDER BY at DESC, match_id, account_id LIMIT ?`,
+      `SELECT match_id AS match, reported_at AS at, reason, note, reporter_id AS by, reported_id AS player,
+              (SELECT name FROM accounts WHERE id = reporter_id) AS byName,
+              (SELECT name FROM accounts WHERE id = reported_id) AS playerName
+       FROM match_reports WHERE (? IS NULL OR match_id = ?) AND (? IS NULL OR reported_id = ?)
+       ORDER BY reported_at DESC, match_id, reporter_id LIMIT ?`,
       match,
       match,
       player,

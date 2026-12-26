@@ -14,7 +14,7 @@ export interface OperatorEntry {
 
 export function recordChange(database: Database, entry: OperatorEntry): void {
   database.run(
-    'INSERT INTO operator_log (at, operator, action, subject, detail, reason) VALUES (?, ?, ?, ?, ?, ?)',
+    'INSERT INTO operator_log (logged_at, operator, action, subject, detail, reason) VALUES (?, ?, ?, ?, ?, ?)',
     entry.at,
     entry.operator,
     entry.action,
@@ -27,7 +27,7 @@ export function recordChange(database: Database, entry: OperatorEntry): void {
 /** The latest changes, first the newest; about one subject when it is named. */
 export function changesMade(database: Database, limit: number, subject: string | null): OperatorEntry[] {
   return database.all<OperatorEntry>(
-    `SELECT at, operator, action, subject, detail, reason FROM operator_log
+    `SELECT logged_at AS at, operator, action, subject, detail, reason FROM operator_log
      WHERE ? IS NULL OR subject = ? ORDER BY id DESC LIMIT ?`,
     subject,
     subject,

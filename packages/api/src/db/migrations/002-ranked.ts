@@ -19,7 +19,8 @@ CREATE TABLE matches (
   id TEXT PRIMARY KEY,
   -- The season the match started in.
   season_id INTEGER NOT NULL REFERENCES seasons (id),
-  state TEXT NOT NULL CHECK (state IN ('running', 'review', 'settled', 'aborted', 'noResult', 'voided')),
+  -- One of RANKED_MATCH_STATES.
+  state TEXT NOT NULL,
   relay TEXT NOT NULL,
   map TEXT NOT NULL,
   speed REAL NOT NULL,
@@ -37,8 +38,11 @@ CREATE TABLE matches (
   CHECK ((state = 'running') = (ended_at IS NULL)),
   CHECK (state <> 'settled' OR winner_id IS NOT NULL)
 ) STRICT;
-CREATE INDEX matches_by_start ON matches (started_at);
-CREATE INDEX matches_by_state ON matches (season_id, state);
+-- The public lists, of all matches and of a season.
+CREATE INDEX matches_by_start ON matches (started_at DESC, id);
+CREATE INDEX matches_by_season ON matches (season_id, started_at DESC, id);
+-- The few that run or wait for a check, looked for every half a minute.
+CREATE INDEX matches_by_state ON matches (state, season_id);
 
 CREATE TABLE match_players (
   match_id TEXT NOT NULL REFERENCES matches (id),
@@ -60,22 +64,21 @@ CREATE INDEX match_players_by_account ON match_players (account_id);
 -- match. Deleting the account that wrote one takes its text along.
 CREATE TABLE match_reports (
   match_id TEXT NOT NULL REFERENCES matches (id),
-  -- Who reports.
-  account_id TEXT NOT NULL REFERENCES accounts (id),
-  -- Who is reported, one of the match's players.
-  player_id TEXT NOT NULL REFERENCES accounts (id),
+  reporter_id TEXT NOT NULL REFERENCES accounts (id),
+  -- One of the match's players.
+  reported_id TEXT NOT NULL REFERENCES accounts (id),
   reason TEXT NOT NULL,
   note TEXT NOT NULL,
-  at INTEGER NOT NULL,
-  PRIMARY KEY (match_id, account_id)
+  reported_at INTEGER NOT NULL,
+  PRIMARY KEY (match_id, reporter_id)
 ) STRICT, WITHOUT ROWID;
-CREATE INDEX match_reports_by_time ON match_reports (at);
-CREATE INDEX match_reports_by_player ON match_reports (player_id);
+CREATE INDEX match_reports_by_time ON match_reports (reported_at);
 
+-- A step that makes the table of accounts anew has to make this anew too: it goes with the old one.
 CREATE TRIGGER match_reports_of_deleted AFTER UPDATE OF deleted_at ON accounts
 WHEN NEW.deleted_at IS NOT NULL
 BEGIN
-  UPDATE match_reports SET note = '' WHERE account_id = NEW.id;
+  UPDATE match_reports SET note = '' WHERE reporter_id = NEW.id;
 END;
 
 -- What the server found when it ran a match again from its recording, one row for each match it tried or an
@@ -119,12 +122,12 @@ CREATE TABLE ranked_regions (
 
 CREATE TABLE ranked_bans (
   account_id TEXT PRIMARY KEY REFERENCES accounts (id),
-  since INTEGER NOT NULL
+  banned_at INTEGER NOT NULL
 ) STRICT, WITHOUT ROWID;
 
 CREATE TABLE operator_log (
   id INTEGER PRIMARY KEY,
-  at INTEGER NOT NULL,
+  logged_at INTEGER NOT NULL,
   operator TEXT NOT NULL,
   action TEXT NOT NULL,
   -- The account, match or season it was about, by id.
@@ -132,5 +135,4 @@ CREATE TABLE operator_log (
   detail TEXT NOT NULL,
   reason TEXT NOT NULL
 ) STRICT;
-CREATE INDEX operator_log_by_subject ON operator_log (subject);
 `;
