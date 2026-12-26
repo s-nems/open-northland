@@ -88,7 +88,8 @@ export function deepLinkScreen(menu: string | null): {
   readonly content: MapContentTab | null;
 } {
   if (menu === 'campaign') return { screen: 'newGame', content: 'campaign' };
-  if (menu === 'multiplayer') return { screen: 'multiplayer', content: null };
+  // The ranking opens over the multiplayer screen, where it belongs.
+  if (menu === 'multiplayer' || menu === 'ranking') return { screen: 'multiplayer', content: null };
   if (menu === 'knowledge') return { screen: 'knowledge', content: null };
   return { screen: 'main', content: null };
 }
