@@ -9,8 +9,8 @@ import {
   type RoomView,
 } from '@open-northland/net-protocol';
 import { opponentGone } from '../../../../../hud/ranked/model.js';
+import { isolated, signedPoints } from '../../../../../hud/ranked/words.js';
 import { compatibilityIssueText, relayReasonText } from '../../../../../net/relay-reason.js';
-import { formatSigned, isolated } from '../../../ranked/format.js';
 
 /** What the two games differ in. While the map is not known, having none is no fault. */
 export function rankedIssues(room: RoomView): readonly CompatibilityIssue[] {
@@ -31,8 +31,8 @@ function issueText(room: RoomView, issue: CompatibilityIssue, nick: string): str
  *  is still one. */
 export function stakeTexts({ win, loss }: RankedStake) {
   const { stakes, lessThanOne } = messages().networkRanked.room;
-  const short = (value: number): string => (value === 0 ? '<1' : formatSigned(value));
-  const said = (value: number): string => (value === 0 ? lessThanOne : formatSigned(value));
+  const short = (value: number): string => (value === 0 ? '<1' : signedPoints(value));
+  const said = (value: number): string => (value === 0 ? lessThanOne : signedPoints(value));
   return {
     win: short(win),
     loss: short(-loss),

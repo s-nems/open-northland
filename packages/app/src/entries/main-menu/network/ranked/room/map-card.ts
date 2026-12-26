@@ -1,8 +1,8 @@
 import { segControl } from '@open-northland/client-shell/settings/controls';
 import { formatMessage, messages } from '@open-northland/i18n';
 import type { RankedMapChoice, RankedRoomView } from '@open-northland/net-protocol';
+import { isolated } from '../../../../../hud/ranked/words.js';
 import { node } from '../../../dom.js';
-import { isolated } from '../../../ranked/format.js';
 import { ownChoice } from '../own-choice.js';
 import { mapTiles, type PoolMaps, type Tiles } from './map-tiles.js';
 import { choiceKey } from './model.js';

@@ -1,12 +1,13 @@
 import { bcp47Tag, formatMessage, messages } from '@open-northland/i18n';
 import { type HallChatLine, MAX_CHAT_LENGTH } from '@open-northland/net-protocol';
 import { quietTextField } from '@open-northland/ui/parts/text-field';
+import { formatAgo } from '../../age.js';
 import { node } from '../../dom.js';
 import { nameOf } from '../../ranked/player.js';
 import { nickWithFlag } from '../flags/catalog.js';
 import { button } from '../parts.js';
 import { regionName } from '../server/regions.js';
-import { formatAgo, formatChatStamp, isOwnLine, type OnlineRow, type OwnNames, onlineRows } from './model.js';
+import { formatChatStamp, isOwnLine, type OnlineRow, type OwnNames, onlineRows } from './model.js';
 import { hallGames, subhead } from './rooms.js';
 import type { HallDeps } from './types.js';
 

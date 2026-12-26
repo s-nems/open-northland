@@ -1,7 +1,8 @@
 import { RANKED_START_RATING } from '@open-northland/data';
 import { formatMessage, messages } from '@open-northland/i18n';
+import { isolated } from '../../../../hud/ranked/words.js';
 import { node } from '../../dom.js';
-import { formatPoints, formatRecord, isolated } from '../../ranked/format.js';
+import { formatPoints, formatRecord } from '../../ranked/format.js';
 import { button } from '../parts.js';
 import type { RankedPlay } from './play.js';
 

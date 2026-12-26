@@ -3,7 +3,8 @@ import type { RankedMatch, RankedMatchAnswer } from '@open-northland/data';
 import { formatMessage, messages } from '@open-northland/i18n';
 import { describe, expect, it, vi } from 'vitest';
 import { CHECK_EVERY_MS, rankedCheck } from '../../../src/entries/relay/ranked-check.js';
-import { isolated, rankedResult } from '../../../src/hud/ranked/model.js';
+import { rankedResult } from '../../../src/hud/ranked/model.js';
+import { isolated } from '../../../src/hud/ranked/words.js';
 import { rankedSession } from '../../hud/ranked/session.js';
 
 const inReview = rankedSession(

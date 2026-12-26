@@ -1,7 +1,8 @@
 import { formatMessage, messages } from '@open-northland/i18n';
 import { RANKED_PAUSES } from '@open-northland/net-protocol';
 import { element } from '@open-northland/ui/parts/dom';
-import { isolated, type RankedHold, shortTime } from '../../ranked/model.js';
+import { type RankedHold, shortTime } from '../../ranked/model.js';
+import { isolated } from '../../ranked/words.js';
 import './ranked.css';
 
 export interface RankedBannerActions {

@@ -1,6 +1,6 @@
 import type { RankedMatch, RankedMatchPlayer } from '@open-northland/data';
 import { formatMessage, messages } from '@open-northland/i18n';
-import { isolated } from '../format.js';
+import { isolated } from '../../../../hud/ranked/words.js';
 import { nameOf } from '../player.js';
 
 /** The two players, the winner of a settled match first, else in the order of their seats. */

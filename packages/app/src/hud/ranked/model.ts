@@ -1,5 +1,5 @@
 import { rankedBonus } from '@open-northland/data';
-import { formatMessage, formatNumber, messages } from '@open-northland/i18n';
+import { formatMessage, messages } from '@open-northland/i18n';
 import type { ClockState, RankedDecision, RankedResult, RankedSession } from '@open-northland/net-client';
 import {
   RANKED_PAUSES,
@@ -8,6 +8,7 @@ import {
   type RankedStanding,
 } from '@open-northland/net-protocol';
 import { TICKS_PER_SECOND } from '@open-northland/sim';
+import { isolated, signedPoints } from './words.js';
 
 /** What a player sees of the ranked match under way, derived from what the relay last said of it. `now` is
  *  on the session's clock. */
@@ -40,9 +41,6 @@ export function shortTime(seconds: number): string {
   const rest = String(seconds % SECONDS_PER_MINUTE).padStart(2, '0');
   return `${Math.floor(seconds / SECONDS_PER_MINUTE)}:${rest}`;
 }
-
-/** A text of any script beside another keeps to itself (first strong isolate). */
-export const isolated = (text: string): string => `\u2068${text}\u2069`;
 
 /** The one thing that holds the match up. */
 export type RankedHold =
@@ -190,21 +188,18 @@ export function exitQuestion(exit: RankedExit): { readonly message: string; read
       const message =
         exit.points === null
           ? formatMessage(copy.awayPlain, { nick })
-          : formatMessage(copy.away, { nick, points: pointsChange(exit.points) });
+          : formatMessage(copy.away, { nick, points: signedPoints(exit.points) });
       return { message, confirm: copy.leave };
     }
     case 'loses': {
       const message =
         exit.points === null
           ? copy.losesPlain
-          : formatMessage(copy.loses, { points: pointsChange(exit.points) });
+          : formatMessage(copy.loses, { points: signedPoints(exit.points) });
       return { message, confirm: copy.lose };
     }
   }
 }
-
-/** A change of points with its sign. */
-export const pointsChange = (points: number): string => formatNumber(points, 0, 0, true, 'exceptZero');
 
 /** A player of the result, own row first. */
 export interface RankedResultRow {

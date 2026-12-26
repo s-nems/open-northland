@@ -2,15 +2,9 @@ import { RANKED_BONUS_GAMES } from '@open-northland/data';
 import { formatMessage, messages, tribeName } from '@open-northland/i18n';
 import type { RankedPhase, RankedPlayerView, RankedStake } from '@open-northland/net-protocol';
 import { bonusOfNext, type RankedResultRow } from '../../../../../hud/ranked/model.js';
+import { isolated, signedPoints } from '../../../../../hud/ranked/words.js';
 import { node } from '../../../dom.js';
-import {
-  formatChange,
-  formatPoints,
-  formatRecord,
-  formatShare,
-  formatSigned,
-  isolated,
-} from '../../../ranked/format.js';
+import { formatChange, formatPoints, formatRecord, formatShare } from '../../../ranked/format.js';
 import { isLongName, playerLabel, verifiedMark } from '../../../ranked/player.js';
 import { stakeTexts } from './model.js';
 
@@ -94,7 +88,7 @@ export function duelCard(openProfile: (account: string) => void) {
           ? []
           : [
               formatMessage(bonus, {
-                points: formatSigned(extra),
+                points: signedPoints(extra),
                 game: player.games + 1,
                 games: RANKED_BONUS_GAMES,
               }),

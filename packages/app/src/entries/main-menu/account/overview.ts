@@ -1,8 +1,8 @@
 import type { PlayerAccount } from '@open-northland/client-shell/api/account';
 import type { Account, AccountSession, AuthFeatures, OutsideLogin } from '@open-northland/data';
 import { bcp47Tag, formatMessage, messages } from '@open-northland/i18n';
+import { formatAgo } from '../age.js';
 import { node } from '../dom.js';
-import { formatAgo } from '../network/hall/model.js';
 import { offeredServices, SERVICE_NAMES } from './outside.js';
 import { longDate, problemOf } from './problems.js';
 

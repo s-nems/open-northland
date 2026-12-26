@@ -3,13 +3,12 @@ import type { MatchOutcome } from '@open-northland/sim';
 import { button, element, setAttribute, setChildren, setHidden, write } from '@open-northland/ui/parts/dom';
 import { formatRoomSpeed } from '../../network/text.js';
 import {
-  isolated,
   type MatchSession,
-  pointsChange,
   type RankedResultModel,
   type RankedResultRow,
   rankedResult,
 } from '../../ranked/model.js';
+import { bonusText, isolated, signedPoints } from '../../ranked/words.js';
 import './ranked.css';
 
 /** How long the points run from the old figure to the new one. */
@@ -230,7 +229,7 @@ function scoreText({ nick, before, after }: RankedResultRow): string {
   const name = isolated(nick);
   return after === null
     ? `${name} ${points(before.points)}`
-    : `${name} ${points(after.points)} (${pointsChange(after.points - before.points)})`;
+    : `${name} ${points(after.points)} (${signedPoints(after.points - before.points)})`;
 }
 
 interface PlayerCard {
@@ -276,7 +275,7 @@ function playerCard(
       to = after?.points ?? before.points;
       const difference = to - from;
       write(figure, points(to));
-      write(change, after === null ? '' : pointsChange(difference));
+      write(change, after === null ? '' : signedPoints(difference));
       change.dataset.sign = String(Math.sign(difference));
       if (after !== null) setAttribute(figure, 'title', formatMessage(copy.before, { points: points(from) }));
       write(
@@ -286,10 +285,6 @@ function playerCard(
     },
     count: (share) => void write(figure, points(Math.round(from + (to - from) * share))),
   };
-}
-
-function bonusText(bonus: number): string {
-  return bonus === 0 ? '' : formatMessage(messages().ranking.match.bonus, { points: pointsChange(bonus) });
 }
 
 function placeText({ before, after }: RankedResultRow): string {

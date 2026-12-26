@@ -1,6 +1,7 @@
 import type { MapSelectItem } from '@open-northland/content/map-source/listing';
 import type { RankedMatch, RankedMatchPlayer } from '@open-northland/data';
 import { formatMessage, messages, tribeName } from '@open-northland/i18n';
+import { bonusText } from '../../../../hud/ranked/words.js';
 import { formatSimClock } from '../../../../hud/summary/model.js';
 import { node } from '../../dom.js';
 import { paintMapThumb } from '../../map-select/card.js';
@@ -11,7 +12,7 @@ import { formatLength, formatMoment, formatPoints, formatShare } from '../format
 import { failureNotice, waiting } from '../notice.js';
 import { card, pageColumns } from '../parts.js';
 import { isLongName, nameOf, playerLabel } from '../player.js';
-import { bonusOf, changeOf } from './change.js';
+import { changeOf } from './change.js';
 import { reportDialog } from './report-dialog.js';
 import { endingSentence, sidesOf } from './words.js';
 
@@ -62,7 +63,7 @@ export function matchPage(context: RankingContext, id: string, known?: RankedMat
       after.title = copy.columns.points;
       const change = changeOf(player);
       change.classList.add('network-duel__status');
-      const bonus = bonusOf(player);
+      const bonus = bonusText(player.bonus);
       if (bonus !== null) change.append(node('small', '', bonus));
       box.append(after, change);
     }

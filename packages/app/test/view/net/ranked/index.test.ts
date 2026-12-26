@@ -2,7 +2,7 @@
 import { formatMessage, messages } from '@open-northland/i18n';
 import type { ClockState, RankedSession } from '@open-northland/net-client';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { isolated } from '../../../../src/hud/ranked/model.js';
+import { isolated } from '../../../../src/hud/ranked/words.js';
 import { mountRankedMatch, type RankedMatchSource } from '../../../../src/view/net/ranked/index.js';
 import { rankedPlayer, rankedSession } from '../../../hud/ranked/session.js';
 

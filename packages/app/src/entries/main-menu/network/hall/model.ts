@@ -13,10 +13,6 @@ import type { PingQuality } from '../server/region-mark.js';
 const MS_PER_SECOND = 1000;
 const SECONDS_PER_MINUTE = 60;
 const MINUTES_PER_HOUR = 60;
-const HOURS_PER_DAY = 24;
-const MS_PER_MINUTE = MS_PER_SECOND * SECONDS_PER_MINUTE;
-const MS_PER_HOUR = MS_PER_MINUTE * MINUTES_PER_HOUR;
-const MS_PER_DAY = MS_PER_HOUR * HOURS_PER_DAY;
 
 export interface HallRoom {
   readonly room: RoomSummary;
@@ -146,22 +142,6 @@ export function formatPlayed(ms: number): string {
   const hours = Math.floor(total / (SECONDS_PER_MINUTE * MINUTES_PER_HOUR));
   const pad = (value: number): string => String(value).padStart(2, '0');
   return hours > 0 ? `${hours}:${pad(minutes)}:${pad(seconds)}` : `${minutes}:${pad(seconds)}`;
-}
-
-const relativeFormats = new Map<string, Intl.RelativeTimeFormat>();
-
-/** How long ago `at` was, in the largest whole unit; null under a minute, which reads as "just now". */
-export function formatAgo(at: number, now: number, tag: string): string | null {
-  const elapsed = Math.max(0, now - at);
-  if (elapsed < MS_PER_MINUTE) return null;
-  let format = relativeFormats.get(tag);
-  if (format === undefined) {
-    format = new Intl.RelativeTimeFormat(tag, { numeric: 'auto', style: 'long' });
-    relativeFormats.set(tag, format);
-  }
-  if (elapsed < MS_PER_HOUR) return format.format(-Math.floor(elapsed / MS_PER_MINUTE), 'minute');
-  if (elapsed < MS_PER_DAY) return format.format(-Math.floor(elapsed / MS_PER_HOUR), 'hour');
-  return format.format(-Math.floor(elapsed / MS_PER_DAY), 'day');
 }
 
 const stampFormats = new Map<string, Intl.DateTimeFormat>();

@@ -1,33 +1,16 @@
 import type { RankedMatch } from '@open-northland/data';
 import { bcp47Tag, formatNumber, messages } from '@open-northland/i18n';
+import { signedPoints } from '../../../hud/ranked/words.js';
+import { formatAgo } from '../age.js';
 
 /** How the ranking writes times, lengths and points, in the reader's language. */
 
 const MS_PER_MINUTE = 60_000;
 const MINUTES_PER_HOUR = 60;
-const MS_PER_HOUR = MINUTES_PER_HOUR * MS_PER_MINUTE;
-const MS_PER_DAY = 24 * MS_PER_HOUR;
-
-/** The units an age is told in, each from the age where the one before it says too much. */
-const AGES = [
-  { unit: 'month', ms: 30 * MS_PER_DAY, from: 60 * MS_PER_DAY },
-  { unit: 'week', ms: 7 * MS_PER_DAY, from: 14 * MS_PER_DAY },
-  { unit: 'day', ms: MS_PER_DAY, from: MS_PER_DAY },
-  { unit: 'hour', ms: MS_PER_HOUR, from: MS_PER_HOUR },
-  { unit: 'minute', ms: MS_PER_MINUTE, from: MS_PER_MINUTE },
-] as const;
-
-/** A text of any script between names or numbers of another keeps to itself (first strong isolate). */
-export const isolated = (text: string): string => `\u2068${text}\u2069`;
 
 /** How long ago it was, in one short unit. */
-export function formatAge(iso: string, now = Date.now(), tag = bcp47Tag()): string {
-  const age = now - Date.parse(iso);
-  const told = AGES.find(({ from }) => age >= from);
-  if (told === undefined) return messages().network.justNow;
-  const format = new Intl.RelativeTimeFormat(tag, { numeric: 'auto', style: 'short' });
-  return format.format(-Math.floor(age / told.ms), told.unit);
-}
+export const formatAge = (iso: string, now = Date.now()): string =>
+  formatAgo(Date.parse(iso), now, bcp47Tag(), 'short') ?? messages().network.justNow;
 
 const PERCENT = 100;
 /** The share of the points a match counts for. */
@@ -68,10 +51,7 @@ export function formatLength({ startedAt, endedAt }: Pick<RankedMatch, 'startedA
 /** Points as they stand, four digits without a separator. */
 export const formatPoints = (points: number): string => formatNumber(points, 0, 0, false);
 
-/** Points won or lost, with their sign and without the gap some languages put in it. */
-export const formatSigned = (points: number): string => formatNumber(points, 0, 0, false, 'exceptZero');
-
 /** What a match did to a player's points. */
-export const formatChange = (before: number, after: number): string => formatSigned(after - before);
+export const formatChange = (before: number, after: number): string => signedPoints(after - before);
 
 export const formatRecord = (won: number, lost: number): string => `${won}-${lost}`;
