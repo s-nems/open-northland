@@ -20,8 +20,6 @@ export interface Newcomer {
   readonly name: string;
   readonly passwordHash: string | null;
   readonly transport: SessionTransport;
-  /** The client's, for the limit of new accounts. */
-  readonly address: string;
 }
 
 /** Makes an account and signs its owner in. `join` adds the way in that belongs to it; when it throws,
@@ -29,21 +27,15 @@ export interface Newcomer {
 export function openAccount(
   auth: Auth,
   request: IncomingMessage,
-  { name, passwordHash, transport, address }: Newcomer,
+  { name, passwordHash, transport }: Newcomer,
   join: (account: AccountRow) => void,
 ): JsonAnswer {
-  const giveBack = auth.limits.newAccount(address);
-  try {
-    const signedIn = auth.database.transaction(() => {
-      const account = auth.accounts.create({ name, terms: TERMS_VERSION, passwordHash });
-      if (account === null) throw accountRefused({ error: 'nameTaken' });
-      join(account);
-      return auth.signIn(request, account, transport);
-    });
-    auth.log('account created', { account: signedIn.body.account.id });
-    return { status: OK, body: signedIn.body, headers: signedIn.headers };
-  } catch (error) {
-    giveBack();
-    throw error;
-  }
+  const signedIn = auth.database.transaction(() => {
+    const account = auth.accounts.create({ name, terms: TERMS_VERSION, passwordHash });
+    if (account === null) throw accountRefused({ error: 'nameTaken' });
+    join(account);
+    return auth.signIn(request, account, transport);
+  });
+  auth.log('account created', { account: signedIn.body.account.id });
+  return { status: OK, body: signedIn.body, headers: signedIn.headers };
 }

@@ -77,7 +77,7 @@ the server that gave it and is sent to no other.
 Such a nearer proxy has to hand on the address of the player it speaks for. The main proxy, the one in front of the
 server, must trust the nearer proxy alone for it, known by its own address, and pass the player's address on as the last
 entry of `X-Forwarded-For`, which is the one the server reads. Where the last entry is the nearer proxy's own address,
-everybody who comes that way is one client: they share its [limits](#limits), so ten new accounts an hour or one busy
+everybody who comes that way is one client: they share its [limits](#limits), so ten mailed codes an hour or one busy
 player shut out all the others. Where the main proxy believes anybody, each request can name another address, and no
 limit per client holds.
 
@@ -520,7 +520,6 @@ account counts apart from its name, and a mailed code counts toward neither.
 | Sign-ins of every kind and mailed codes one client brings back | 30 in 15 minutes |
 | Failed sign-ins to one name or address, from everywhere | 200 an hour, then 3 an hour per client |
 | Wrong passwords of somebody signed in | 10 in 15 minutes per account |
-| New accounts of one client | 10 an hour and 30 a day |
 | Questions of one client how a sign-in goes, apart from the first row | 1200 in 10 minutes |
 | Mails one client asks for | 10 an hour and 30 a day |
 | Mails to one address, from everywhere | 3 an hour and 8 a day, then 1 a day per client |

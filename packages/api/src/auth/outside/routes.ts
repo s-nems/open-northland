@@ -137,7 +137,7 @@ export function outsideRoutes(
       budget: ATTEMPT_POLLS,
     },
 
-    bodyRoute('POST', /^\/v1\/auth\/oauth\/complete$/, OAuthCompleteRequest, ({ request, body, address }) => {
+    bodyRoute('POST', /^\/v1\/auth\/oauth\/complete$/, OAuthCompleteRequest, ({ request, body }) => {
       const attempt = ownAttempt(request, body);
       const { stage, provider, transport } = attempt;
       // Only after `attempt` said `needsName`, which it does not to an app that never got its code.
@@ -145,7 +145,7 @@ export function outsideRoutes(
         throw accountRefused({ error: 'attemptEnded' });
       }
       const name = newAccountName(auth, body.name, body.terms);
-      const newcomer = { name, passwordHash: null, transport, address };
+      const newcomer = { name, passwordHash: null, transport };
       const answer = openAccount(auth, request, newcomer, (account) => {
         const error = auth.outsideLogins.add(account.id, provider.name, stage.person.subject);
         if (error !== null) throw accountRefused({ error });

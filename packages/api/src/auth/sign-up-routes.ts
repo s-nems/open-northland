@@ -45,7 +45,7 @@ export function signUpRoutes(auth: Auth): readonly JsonRoute[] {
         auth.limits.otherSignIn(address);
         const signUp = emails.signUps.check(body.registration, body.code);
         // Both the name and the address may have gone to somebody else since the code was sent.
-        const answer = openAccount(auth, request, { ...signUp, address }, (account) => {
+        const answer = openAccount(auth, request, signUp, (account) => {
           if (!emails.confirm(account.id, signUp.mailbox)) throw accountRefused({ error: 'emailTaken' });
         });
         emails.signUps.spend(body.registration);

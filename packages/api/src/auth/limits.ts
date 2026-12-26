@@ -14,10 +14,6 @@ const GUESSES: Budget = { name: 'guesses', amount: 200, windowMs: HOUR_MS };
 const OWN_TRIES: Budget = { name: 'own-tries', amount: 3, windowMs: HOUR_MS };
 /** Wrong passwords of somebody signed in. */
 const CONFIRMATIONS: Budget = { name: 'confirmations', amount: 10, windowMs: 15 * MINUTE_MS };
-const NEW_ACCOUNTS: readonly Budget[] = [
-  { name: 'accounts-hour', amount: 10, windowMs: HOUR_MS },
-  { name: 'accounts-day', amount: 30, windowMs: DAY_MS },
-];
 /** Questions how a sign-in through another service goes, asked every other second by a waiting page. They
  *  do not count as writes, or two players behind one address would use those up. */
 export const ATTEMPT_POLLS: Budget = { name: 'attempt-polls', amount: 1200, windowMs: 10 * MINUTE_MS };
@@ -98,9 +94,5 @@ export class AuthLimits {
       [...always, ...ADDRESS_MAILS.map((budget) => ({ budget, key: email }))],
       [...always, ...this.limits.perClient(OWN_MAIL, address, `:${email}`)],
     );
-  }
-
-  newAccount(address: string): GiveBack {
-    return this.limits.spend(NEW_ACCOUNTS.flatMap((budget) => this.limits.perClient(budget, address)));
   }
 }
