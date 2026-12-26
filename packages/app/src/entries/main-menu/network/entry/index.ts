@@ -1,10 +1,13 @@
 import type { PlayerAccount } from '@open-northland/client-shell/api/account';
-import { messages } from '@open-northland/i18n';
+import { formatMessage, messages } from '@open-northland/i18n';
+import { MAX_NICK_LENGTH } from '@open-northland/net-protocol';
+import { rememberFlag, rememberNick } from '../../../relay/identity.js';
 import { linkButton } from '../../account/form.js';
 import { openAccount } from '../../account/manage.js';
 import { accountPanel } from '../../account/panel.js';
 import { signInSteps } from '../../account/sign-in.js';
 import { node } from '../../dom.js';
+import { relayAddress, validNetworkNick } from '../model.js';
 import type { OwnRanking } from '../ranked/play.js';
 import { type ComesAs, entryForm } from './form.js';
 
@@ -30,10 +33,16 @@ export interface NetworkEntryDeps {
    *  player's own server while the accounts server is out of reach. */
   readonly isOfficial: (address: string) => boolean;
   readonly ranking: () => OwnRanking | null | undefined;
-  /** The way in by an account, which the player had before them, is now one by a nick. */
-  readonly accountsGone: () => void;
+  readonly tell: (text: string) => void;
   readonly enter: () => void;
   readonly giveUp: () => void;
+}
+
+/** Where the player goes from the entry, and whom as. */
+export interface Departure {
+  /** The relay they named; null for the official lobby. */
+  readonly url: string | null;
+  readonly byAccount: boolean;
 }
 
 /** The first screen of multiplayer. */
@@ -90,7 +99,9 @@ export function networkEntry(deps: NetworkEntryDeps) {
         form.come(next);
         element.replaceChildren(form.element);
         if (before !== null) form.focus();
-        if (next === 'nick' && official && (before === 'signIn' || before === 'account')) deps.accountsGone();
+        // The way in by an account, which the player had before them, is now one by a nick.
+        if (next === 'nick' && official && (before === 'signIn' || before === 'account'))
+          deps.tell(copy.network.entry.accountsOff);
     }
   }
   const stop = player.subscribe(update);
@@ -116,8 +127,29 @@ export function networkEntry(deps: NetworkEntryDeps) {
       told = notice;
       showNotice();
     },
-    /** Whether the player goes to the server at `address`, null for the official lobby, by their account. */
-    needsAccount: (address: string | null): boolean => isOfficialServer(address) && player.offered !== false,
+    /** Where the player wants to go, kept for their next time here. Null after they were told what is wrong with
+     *  what they typed. */
+    departure(): Departure | null {
+      const { address, nick, flag } = form;
+      const server = form.server();
+      const url = server === null ? null : relayAddress(server);
+      if (server !== null && url === null) {
+        address.focus();
+        deps.tell(copy.network.invalidServer);
+        return null;
+      }
+      const typed = nick.value.trim();
+      const byAccount = isOfficialServer(url) && player.offered !== false;
+      if (!byAccount && !validNetworkNick(typed)) {
+        nick.focus();
+        deps.tell(formatMessage(copy.network.invalidNick, { max: MAX_NICK_LENGTH }));
+        return null;
+      }
+      form.rememberServer();
+      rememberFlag(flag.value());
+      if (!byAccount) rememberNick(typed);
+      return { url, byAccount };
+    },
     stepBack: (): boolean => view === 'signIn' && panel.stepBack(),
     focus(): void {
       if (view === 'signIn') panel.focus();

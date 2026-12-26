@@ -5,12 +5,12 @@ import { errorText } from '@open-northland/client-shell/diag/error-text';
 import { patchStoredSettings } from '@open-northland/client-shell/settings/store';
 import type { MapSelectItem } from '@open-northland/content/map-source/listing';
 import { formatMessage, messages } from '@open-northland/i18n';
-import { MAX_NICK_LENGTH, type RoomView } from '@open-northland/net-protocol';
+import type { RoomView } from '@open-northland/net-protocol';
 import type { LaunchEntry } from '../../../launch.js';
 import { type ConnectionEvent, NetworkConnection, type TimedLinkReport } from '../../../net/connection.js';
 import { rejoinRefusalText, relayReasonText } from '../../../net/relay-reason.js';
 import { takeRoomReturn } from '../../../net/room-return.js';
-import { pageIdentity, relayIdentity, rememberFlag, rememberNick } from '../../relay/identity.js';
+import { pageIdentity, relayIdentity } from '../../relay/identity.js';
 import { accountButton, requireAccount } from '../account/index.js';
 import { node } from '../dom.js';
 import type { MenuScreen } from '../model.js';
@@ -26,7 +26,7 @@ import { networkHall } from './hall/index.js';
 import { isOwnLine, type OwnNames } from './hall/model.js';
 import { hostMap } from './host-map.js';
 import { leaveQuestion } from './leave-question.js';
-import { overtakenRefusal, relayAddress, validNetworkNick } from './model.js';
+import { overtakenRefusal, validNetworkNick } from './model.js';
 import { screenNotice } from './notice.js';
 import { ownMaps } from './own-maps.js';
 import { ownRankingCard } from './ranked/own-card.js';
@@ -101,8 +101,8 @@ export function networkScreen(
     player,
     isOfficial: (address) => regions.at(address) !== null,
     ranking: () => play.own,
-    accountsGone: () => notice.tell(copy.entry.accountsOff),
-    enter: () => void enter(),
+    tell: (text) => notice.tell(text),
+    enter: () => enter(),
     giveUp: () => dropConnection(''),
   });
   const travels = playerTravels({
@@ -656,25 +656,11 @@ export function networkScreen(
   /** Goes where the player wants to, as the entry says. */
   function enter(): void {
     if (visit !== null || travels.underWay) return;
-    const { address, nick, flag, rememberServer } = entry.form;
-    const server = entry.form.server();
-    const url = server === null ? null : relayAddress(server);
+    const departure = entry.departure();
+    if (departure === null) return;
+    const { url, byAccount } = departure;
+    travels.byAccount = byAccount;
     const region = url === null ? null : regions.at(url);
-    if (server !== null && url === null) {
-      address.focus();
-      notice.tell(copy.invalidServer);
-      return;
-    }
-    const typed = nick.value.trim();
-    travels.byAccount = entry.needsAccount(url);
-    if (!travels.byAccount && !validNetworkNick(typed)) {
-      nick.focus();
-      notice.tell(formatMessage(copy.invalidNick, { max: MAX_NICK_LENGTH }));
-      return;
-    }
-    rememberServer();
-    rememberFlag(flag.value());
-    if (!travels.byAccount) rememberNick(typed);
     if (url === null) void comeIn(wayIntoLobby(regions, mySeat), copy.entry.noRegion);
     else if (region !== null) {
       const door = mySeat(region.id).then((seat) => seat ?? { url, known: false });
