@@ -30,6 +30,7 @@ import { accountButton, requireAccount } from '../account/index.js';
 import { menuConfirm } from '../confirm.js';
 import { node } from '../dom.js';
 import { initialLobbyOptions, lobbyRules } from '../lobby/model.js';
+import { initialMapSelectMemory } from '../map-select/model.js';
 import type { MenuScreen } from '../model.js';
 import type { MenuSound } from '../music.js';
 import { openProfile, type RankingWindow, rankingButton } from '../ranked/index.js';
@@ -160,6 +161,7 @@ export function networkScreen(
   let question: { readonly at: string | undefined; readonly gone: AbortController } | null = null;
   /** The maps and saves the host picks from, open over its room. */
   let picker: ReturnType<typeof roomGamePick> | null = null;
+  const pickerMemory = initialMapSelectMemory('all');
   let unsubscribe: () => void = () => undefined;
   let disposed = false;
   let handedOff = false;
@@ -356,6 +358,7 @@ export function networkScreen(
     if (view === null || picker !== null) return;
     const { world, initialSave } = view.settings;
     picker = roomGamePick({
+      memory: pickerMemory,
       mapId: world.kind === 'map' ? world.mapId : null,
       fromSave: initialSave !== undefined,
       onChoose(game) {

@@ -130,7 +130,11 @@ it('picks the game over the room, and Esc leads back to it without leaving', asy
   const change = labelled(copy.networkRoom.changeMap);
   change?.click();
   expect(hidden()).toBe(true);
-  expect(screen.element.querySelector('.main-menu__map-body')).not.toBeNull();
+  const search = () => screen.element.querySelector<HTMLInputElement>('.main-menu__map-body input');
+  const typed = search();
+  if (typed === null) throw new Error('no search over the maps');
+  typed.value = 'isle';
+  typed.dispatchEvent(new Event('input'));
   labelled(copy.network.fromSave)?.click();
   expect(screen.element.querySelector('.main-menu__map-body')).toBeNull();
   expect(screen.element.querySelector('.on-saves')).not.toBeNull();
@@ -142,6 +146,7 @@ it('picks the game over the room, and Esc leads back to it without leaving', asy
   expect(screen.element.querySelector('.on-saves')).toBeNull();
   // The game starts under the open list: the room comes back to show it.
   change?.click();
+  expect(search()?.value).toBe('isle');
   fake.relay({ kind: 'room', room: room('running') });
   expect(hidden()).toBe(false);
   expect(fake.client.leaveRoom).not.toHaveBeenCalled();

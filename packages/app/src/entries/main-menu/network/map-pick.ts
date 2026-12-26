@@ -6,13 +6,14 @@ import { type CatalogueView, catalogueView, initialCatalogueMemory } from '../ca
 import { node } from '../dom.js';
 import { hasClaimableSeat } from '../lobby/roster-state.js';
 import { mapModePanel } from '../lobby-controls/mode.js';
-import { filterItems, initialMapSelectMemory, ROOM_TABS } from '../map-select/model.js';
+import { filterItems, type MapSelectMemory, ROOM_TABS } from '../map-select/model.js';
 import { mapPicker } from '../map-select/picker.js';
 
 /** The seats a map needs for two people to meet on it. */
 const SEATS_FOR_TWO = 2;
 
 interface MapPickOptions {
+  readonly memory: MapSelectMemory;
   /** The switch between the maps and the saves, for the head of the list. */
   readonly sources: HTMLElement;
   /** The map or mode the room plays, which the list opens on. */
@@ -57,7 +58,7 @@ export function roomMapPick(options: MapPickOptions) {
   let picked: { readonly base: string; readonly mode: MapSelectItem | null } | null = null;
   let listed = false;
   const picker = mapPicker({
-    memory: initialMapSelectMemory('all'),
+    memory: options.memory,
     listing: 'multiplayer',
     tabs: ROOM_TABS,
     include: isRoomMap,

@@ -1,6 +1,7 @@
 import { segControl } from '@open-northland/client-shell/settings/controls';
 import { messages } from '@open-northland/i18n';
 import { node } from '../dom.js';
+import type { MapSelectMemory } from '../map-select/model.js';
 import type { RoomGame } from './creation.js';
 import { roomMapPick } from './map-pick.js';
 import { roomSavePick } from './save-pick.js';
@@ -8,6 +9,8 @@ import { roomSavePick } from './save-pick.js';
 type Source = RoomGame['kind'];
 
 interface GamePickOptions {
+  /** The search and the filters of the map list, which outlive the picker. */
+  readonly memory: MapSelectMemory;
   /** What the room plays: its map or mode, and whether from a saved game. */
   readonly mapId: string | null;
   readonly fromSave: boolean;
@@ -40,6 +43,7 @@ export function roomGamePick(options: GamePickOptions) {
     const { onBack } = options;
     if (source === 'map') {
       maps = roomMapPick({
+        memory: options.memory,
         sources: sources(source),
         current: options.mapId,
         onChoose: (item) => options.onChoose({ kind: 'map', mapId: item.id }),

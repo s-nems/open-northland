@@ -6,6 +6,7 @@ import { mapItem } from '@open-northland/content/map-source/listing';
 import type { MapsIndexEntry, MapsIndexPlayerSlot } from '@open-northland/data';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { TINY_FINGERPRINT } from '../../../../../content/test/support/catalog-maps.js';
+import { initialMapSelectMemory } from '../../../../src/entries/main-menu/map-select/model.js';
 import { openingMaps, roomMapPick } from '../../../../src/entries/main-menu/network/map-pick.js';
 
 const seat = (player: number): MapsIndexPlayerSlot => ({
@@ -73,6 +74,7 @@ afterEach(() => {
 it("opens on the room's own map and mode, and chooses the mode picked on a map", async () => {
   const onChoose = vi.fn();
   const pick = roomMapPick({
+    memory: initialMapSelectMemory('all'),
     sources: document.createElement('div'),
     current: 'fortress_ragnarok',
     onChoose,
