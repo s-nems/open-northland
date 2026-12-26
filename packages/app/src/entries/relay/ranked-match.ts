@@ -51,8 +51,6 @@ export function rankedResultActions(connection: NetworkConnection): RankedResult
       }
       return season.name;
     },
-    chat: () => client.chat,
-    say: (text) => client.say(text),
     openRanking: () => open((ranking) => ranking.openRanking()),
     openProfile: (account) => open((ranking) => ranking.openProfile(account)),
     openMatch: (match) => open((ranking) => ranking.openMatch(match)),

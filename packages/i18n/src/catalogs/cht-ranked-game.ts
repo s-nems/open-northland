@@ -76,11 +76,9 @@ export const chtRankedGame = {
     review: '核查後計算積分',
     unrated: '積分不變',
     gone: '{nick} 已離開房間。',
-    write: '留言給 {nick}',
     toGames: '返回對戰列表',
     map: '查看地圖',
     profile: '個人資料：{nick}',
     noReplay: '此裝置上還沒有這場遊戲的錄影。',
-    chat: '聊天',
   },
 } as const;

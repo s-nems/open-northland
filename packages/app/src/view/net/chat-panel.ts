@@ -5,6 +5,7 @@ import { isFieldKey } from '@open-northland/ui/hotkeys';
 import type { Rect } from '@open-northland/ui/layout/geometry';
 import { navBeamRect } from '@open-northland/ui/layout/nav-beam';
 import { quietTextField } from '@open-northland/ui/parts/text-field';
+import type { ChatDock, ResultChat } from '../../hud/dom/match-result.js';
 import type { NetChatLine } from '../../hud/network/model.js';
 import { nickColor } from '../../net/nick-color.js';
 
@@ -23,7 +24,6 @@ const FADE_MS = 600;
 /** Over the canvas and the perf readout; the system menu and every dialog sit above. */
 const CHAT_Z_INDEX = '60';
 const LOG_STYLE = [
-  'position:fixed',
   'display:flex',
   'flex-direction:column',
   'justify-content:flex-end',
@@ -32,17 +32,19 @@ const LOG_STYLE = [
   'font:13px/1.35 var(--font-body)',
   'text-shadow:0 1px 2px rgba(0,0,0,0.9)',
   'pointer-events:none',
-  `z-index:${CHAT_Z_INDEX}`,
 ].join(';');
 const LINES_STYLE = [
   'display:flex',
   'flex-direction:column',
+  'justify-content:flex-end',
   'gap:2px',
+  'min-height:0',
   `transition:opacity ${FADE_MS}ms`,
 ].join(';');
 const TIME_STYLE =
   'margin-right:6px;opacity:0.7;font-size:11px;font-variant-numeric:tabular-nums lining-nums';
 const INPUT_STYLE = [
+  'flex:none',
   'box-sizing:border-box',
   'width:100%',
   'margin-top:6px',
@@ -55,15 +57,13 @@ const INPUT_STYLE = [
   'pointer-events:auto',
 ].join(';');
 
-export interface ChatPanel {
+export interface ChatPanel extends ResultChat {
   /** Once a frame: take the room's newest lines (the same `version` twice costs nothing), show the log
    *  while a line is fresh or the line is open, and follow the beam. */
   refresh(chat: readonly NetChatLine[], version: number): void;
-  /** Hide the log while the network window shows the whole chat over it; hiding closes the line,
+  /** Hide the log over the game while the network window shows the whole chat; hiding closes the line,
    *  since the window's own field is the chat while it is open. */
   setHidden(hidden: boolean): void;
-  /** True while the line is open under the player's keys. */
-  typing(): boolean;
   dispose(): void;
 }
 
@@ -74,6 +74,9 @@ export interface ChatPanelDeps {
   readonly beam: () => Rect;
   /** Absent for a log nobody can add to, a replay's: Enter opens no line. */
   readonly onSend?: (text: string) => void;
+  /** Whether anybody takes a line now; absent, always. While nobody does Enter brings up the log alone, and
+   *  a line begun before keeps its words. */
+  readonly heard?: () => boolean;
   /** Wall ms; the lines linger by it. */
   readonly now?: () => number;
 }
@@ -117,8 +120,14 @@ export function mountChatPanel(deps: ChatPanelDeps): ChatPanel {
   const copy = messages().net;
   const now = deps.now ?? (() => performance.now());
   const log = el('div', LOG_STYLE);
+  const lines = el('div', LINES_STYLE);
+  const input = el('input', INPUT_STYLE);
+  log.append(lines);
+  if (deps.onSend !== undefined) log.append(input);
+  let docked: ChatDock | null = null;
   let placed = '';
   const position = (): void => {
+    if (docked !== null) return;
     const viewport = { width: window.innerWidth, height: window.innerHeight };
     const next = chatLogPlacement(viewport, deps.beam(), deps.scale());
     const key = `${next.left},${next.bottom},${next.width}`;
@@ -128,10 +137,21 @@ export function mountChatPanel(deps: ChatPanelDeps): ChatPanel {
     log.style.bottom = `${next.bottom}px`;
     log.style.width = `${next.width}px`;
   };
-  position();
+  const place = (): void => {
+    placed = '';
+    Object.assign(
+      log.style,
+      docked === null
+        ? { position: 'fixed', height: '', zIndex: CHAT_Z_INDEX }
+        : { position: 'static', height: '100%', width: '100%', zIndex: '' },
+    );
+    // What the end screen has no room for goes at the top, where the oldest lines are.
+    lines.style.overflow = docked === null ? '' : 'hidden';
+    (docked?.place ?? document.body).append(log);
+    position();
+  };
+  place();
   log.setAttribute('role', 'log');
-  const lines = el('div', LINES_STYLE);
-  const input = el('input', INPUT_STYLE);
   input.type = 'text';
   quietTextField(input);
   input.maxLength = MAX_CHAT_LENGTH;
@@ -139,11 +159,9 @@ export function mountChatPanel(deps: ChatPanelDeps): ChatPanel {
   input.setAttribute('aria-label', copy.chatPlaceholder);
   // The closed line keeps its slot, so opening it never moves the log.
   input.style.visibility = 'hidden';
-  log.append(lines);
-  if (deps.onSend !== undefined) log.append(input);
-  document.body.append(log);
 
-  let logHidden = false;
+  let behindWindow = false;
+  let disposed = false;
   let lineOpen = false;
   let lastLineAt = Number.NEGATIVE_INFINITY;
   let linesShown = true;
@@ -156,24 +174,36 @@ export function mountChatPanel(deps: ChatPanelDeps): ChatPanel {
   showLines();
   const setLineOpen = (open: boolean): void => {
     lineOpen = open;
+    const held = document.activeElement === input;
     input.style.visibility = open ? 'visible' : 'hidden';
     if (open) {
       input.focus();
     } else {
       input.value = '';
       input.blur();
+      if (held) docked?.rest.focus({ preventScroll: true });
     }
     showLines();
   };
+  const heard = (): boolean => deps.heard?.() ?? true;
+  const openLine = (): void => {
+    if (deps.onSend === undefined) return;
+    if (lineOpen || heard()) {
+      setLineOpen(true);
+      return;
+    }
+    lastLineAt = now();
+    showLines();
+  };
   const onPageKey = (event: KeyboardEvent): void => {
-    if (logHidden || event.key !== 'Enter' || lineOpen || !fromThePage(event)) return;
+    if (behindWindow || docked !== null || event.key !== 'Enter' || lineOpen || !fromThePage(event)) return;
     event.preventDefault();
-    setLineOpen(true);
+    openLine();
   };
   input.addEventListener('keydown', (event) => {
     // The keys the line keeps stay off the page: Escape would open the system menu, Enter reopen the
-    // line. An arrow it has no use for scrolls the map.
-    if (isFieldKey(event)) event.stopPropagation();
+    // line. An arrow it has no use for scrolls the map. The end screen answers a Tab, which leads into it.
+    if (isFieldKey(event) && !(docked !== null && event.key === 'Tab')) event.stopPropagation();
     if (event.isComposing) return;
     if (event.key === 'Escape') {
       event.preventDefault();
@@ -181,11 +211,17 @@ export function mountChatPanel(deps: ChatPanelDeps): ChatPanel {
     } else if (event.key === 'Enter') {
       event.preventDefault();
       const text = input.value.trim();
+      if (text.length > 0 && !heard()) return;
       if (text.length > 0) deps.onSend?.(text);
       setLineOpen(false);
     }
   });
   if (deps.onSend !== undefined) document.addEventListener('keydown', onPageKey);
+  const cover = (): void => {
+    const covered = behindWindow && docked === null;
+    if (covered && lineOpen) setLineOpen(false);
+    log.style.display = covered ? 'none' : 'flex';
+  };
 
   let shownVersion = -1;
   return {
@@ -199,13 +235,32 @@ export function mountChatPanel(deps: ChatPanelDeps): ChatPanel {
       showLines();
     },
     setHidden(hidden): void {
-      if (hidden === logHidden) return;
-      logHidden = hidden;
-      if (hidden && lineOpen) setLineOpen(false);
-      log.style.display = hidden ? 'none' : 'flex';
+      if (hidden === behindWindow) return;
+      behindWindow = hidden;
+      cover();
     },
     typing: () => lineOpen,
+    open: openLine,
+    close(): boolean {
+      if (!lineOpen) return false;
+      setLineOpen(false);
+      return true;
+    },
+    dock(next): void {
+      // A game taken down puts its result away after the chat.
+      if (disposed) return;
+      const held = document.activeElement === input;
+      const { selectionStart, selectionEnd } = input;
+      docked = next;
+      place();
+      cover();
+      // An element that moves loses the keys.
+      if (!held || !lineOpen) return;
+      input.focus();
+      input.setSelectionRange(selectionStart, selectionEnd);
+    },
     dispose(): void {
+      disposed = true;
       document.removeEventListener('keydown', onPageKey);
       log.remove();
     },

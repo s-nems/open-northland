@@ -76,11 +76,9 @@ export const plRankedGame = {
     review: 'Punkty po sprawdzeniu nagrania',
     unrated: 'Punkty bez zmian',
     gone: '{nick} wychodzi z pokoju.',
-    write: 'Napisz do {nick}',
     toGames: 'Wróć do gier',
     map: 'Pokaż mapę',
     profile: 'Profil: {nick}',
     noReplay: 'Na tym urządzeniu nie ma jeszcze powtórki tej gry.',
-    chat: 'Czat',
   },
 } as const;

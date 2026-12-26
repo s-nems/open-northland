@@ -16,7 +16,7 @@ import type {
 } from '../../../../src/hud/network/model.js';
 import type { GameSpeedState } from '../../../../src/hud/tool-panel/game-speed.js';
 import { createSpeedControl } from '../../../../src/hud/tool-panel/speed-control.js';
-import { mountChatPanel } from '../../../../src/view/net/chat-panel.js';
+import { type ChatPanelDeps, mountChatPanel } from '../../../../src/view/net/chat-panel.js';
 import { mountNetOverlays, type NetOverlaysController } from '../../../../src/view/net/overlays.js';
 
 /** The network window, its status line, the chat above the beam and the speed bar over jsdom. */
@@ -339,12 +339,13 @@ const keydown = (key: string): KeyboardEvent =>
 const enter = (): KeyboardEvent => keydown('Enter');
 const escapeKey = (): KeyboardEvent => keydown('Escape');
 
-function mountChat(now: () => number = () => 0) {
+function mountChat({ now = () => 0, heard }: Pick<ChatPanelDeps, 'now' | 'heard'> = {}) {
   const chat = mountChatPanel({
     scale: () => 1,
     beam: () => ({ x: 0, y: 0, w: 0, h: 0 }),
     onSend: () => undefined,
     now,
+    ...(heard === undefined ? {} : { heard }),
   });
   const input = document.body.querySelector('input');
   const lines = input?.parentElement?.firstElementChild;
@@ -373,6 +374,44 @@ describe('the chat above the beam', () => {
     chat.refresh([said(0)], 1);
     expect(spot()).toBe(closedSpot);
     chat.dispose();
+  });
+
+  it('brings up the log without a line while nobody hears one, and keeps the words of a line begun before', () => {
+    const at = { now: 60_000, heard: false };
+    const { chat, input, lines } = mountChat({ now: () => at.now, heard: () => at.heard });
+    chat.refresh([said(0)], 1);
+    at.now += 60_000;
+    chat.refresh([said(0)], 1);
+    expect(lines.style.opacity).toBe('0');
+    document.dispatchEvent(enter());
+    expect([lineOpen(input), lines.style.opacity]).toEqual([false, '1']);
+    at.heard = true;
+    document.dispatchEvent(enter());
+    input.value = 'half a';
+    at.heard = false;
+    input.dispatchEvent(enter());
+    expect([lineOpen(input), input.value]).toEqual([true, 'half a']);
+    chat.dispose();
+  });
+
+  it('stands at a place of its own while docked, whatever window covers it over the game', () => {
+    const { chat, input } = mountChat();
+    const [place, rest] = [mountPlane(), mountPlane()];
+    chat.setHidden(true);
+    chat.dock({ place, rest });
+    expect([place.contains(input), input.parentElement?.style.display]).toEqual([true, 'flex']);
+    chat.open();
+    expect(document.activeElement).toBe(input);
+    chat.dock(null);
+    expect([place.contains(input), lineOpen(input), input.parentElement?.style.display]).toEqual([
+      false,
+      false,
+      'none',
+    ]);
+    chat.dispose();
+    // A game taken down puts its result away after the chat.
+    chat.dock(null);
+    expect(input.isConnected).toBe(false);
   });
 
   it('closes a typed line when the window opens over it', () => {

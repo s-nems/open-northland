@@ -6,7 +6,7 @@ import type { SimEvent } from '@open-northland/sim';
 import type { LinkReport } from '@open-northland/world/session/worker/net-protocol';
 import type { NetLineCue, NetPanelModel } from '../../hud/network/model.js';
 import { desyncNotice } from '../../hud/network/text.js';
-import { relayReasonText } from '../../net/relay-reason.js';
+import { gameCloseText, relayReasonText } from '../../net/relay-reason.js';
 import type { NetReadout } from '../../view/net/readout.js';
 import { clockAnnouncement } from '../../view/net/session-clock.js';
 import { createRelayPanelFeed, type RelayPanelFeedDeps } from './net-panel-feed.js';
@@ -142,6 +142,7 @@ export function mountNetHud(deps: NetHudDeps): NetHud {
     },
     link(report, atMs): void {
       feed.link(report, atMs);
+      if (report.state === 'closed') announce(gameCloseText(report, client.room?.ranked !== undefined));
     },
     worldEvents(events): void {
       for (const event of events) {

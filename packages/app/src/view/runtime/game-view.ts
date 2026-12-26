@@ -1206,6 +1206,7 @@ export async function startGameView(deps: GameViewDeps): Promise<GameViewHandle>
       summary,
       ending: () => replayedEnding?.sentence ?? null,
       ...(rankedMatch === null ? {} : { ranked: rankedMatch.result }),
+      chat: () => netScreens?.chat ?? null,
       onContinue: () => {
         if (localWatcher) return;
         if (!sharedClock) orders.trusted({ kind: 'continueMatch', player: localPlayer });

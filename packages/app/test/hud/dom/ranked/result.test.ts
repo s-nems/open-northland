@@ -48,8 +48,6 @@ function window(over: Partial<RankedResultDeps> = {}) {
     speed: 3,
     season: () => null,
     colourOf: () => null,
-    chat: () => [],
-    say: vi.fn(),
     watchReplay: null,
     openRanking: vi.fn(),
     openProfile: vi.fn(),
@@ -59,16 +57,14 @@ function window(over: Partial<RankedResultDeps> = {}) {
   const source = rankedResultSource(deps);
   const open = () => {
     const part = source.open();
-    document.body.replaceChildren(part.players, part.words, ...part.actions, ...part.aside);
+    document.body.replaceChildren(part.players, part.problem, ...part.actions, ...part.aside);
     return part;
   };
   const texts = (part: string) =>
     [...document.querySelectorAll(`.on-ranked-result__${part}`)].map((node) => node.textContent);
   const points = () => texts('points');
   const standings = () => texts('standing');
-  /** Whether a word to the opponent can still be written. */
-  const writes = () => document.querySelector<HTMLElement>('.on-ranked-reply')?.hidden === false;
-  return { at, deps, open, points, standings, writes };
+  return { at, deps, open, points, standings };
 }
 
 describe('the result of a ranked match', () => {
@@ -100,26 +96,6 @@ describe('the result of a ranked match', () => {
     expect(about).toEqual([`${messages().rankedGame.result.you} · ${tribeName(1)}`, tribeName(2)]);
   });
 
-  it('opens on the newest words of the chat once the window shows, and follows them', () => {
-    const HEIGHT = 142;
-    const layout = { shown: false };
-    const height = () => (layout.shown ? HEIGHT : 0);
-    vi.spyOn(HTMLElement.prototype, 'scrollHeight', 'get').mockImplementation(height);
-    vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockImplementation(height);
-    const said = [{ from: 'Bjorn', text: 'Good luck' }];
-    const { open } = window({ chat: () => said });
-    const part = open();
-    part.refresh();
-    layout.shown = true;
-    part.refresh();
-    const log = document.querySelector('.on-ranked-words__log');
-    expect(log?.scrollTop).toBe(HEIGHT);
-    // A player who scrolled back up stays there until somebody speaks.
-    if (log !== null) log.scrollTop = 0;
-    part.refresh();
-    expect(log?.scrollTop).toBe(0);
-  });
-
   it('counts the points before the player’s eyes once, however often the window opens', () => {
     motion.reduced = false;
     const { at, open, points } = window();
@@ -132,18 +108,6 @@ describe('the result of a ranked match', () => {
     expect([points(), frames]).toEqual([['1514', '1487'], []]);
   });
 
-  it('ends the chat with the opponent’s leaving, and says so', () => {
-    const { at, open, writes } = window();
-    const part = open();
-    const gone = formatMessage(messages().rankedGame.result.gone, { nick: '\u2068Bjorn\u2069' });
-    expect(document.body.textContent).not.toContain(gone);
-    expect(writes()).toBe(true);
-    at.session = rankedSession({ decided }, room({ inside: false }));
-    part.refresh();
-    expect(document.body.textContent).toContain(gone);
-    expect(writes()).toBe(false);
-  });
-
   it('offers a replay only of a match that had a game', () => {
     const { watch } = messages().ranking.replay;
     const names = (watchReplay: RankedResultDeps['watchReplay']) =>
@@ -154,33 +118,11 @@ describe('the result of a ranked match', () => {
     expect(names(async () => null)).toContain(watch);
   });
 
-  it('keeps the players on screen when the room goes, but takes no more words for it', () => {
-    const { at, open, points, writes } = window();
+  it('keeps the players on screen when the room goes', () => {
+    const { at, open, points } = window();
     const part = open();
     at.session = { ...at.session, room: null, self: null, opponent: null };
     part.refresh();
     expect(points()).toHaveLength(2);
-    expect(writes()).toBe(false);
-  });
-
-  it('takes no more words once the relay is gone for good', () => {
-    const { at, open, writes } = window();
-    const part = open();
-    at.linkClosed = true;
-    part.refresh();
-    expect(writes()).toBe(false);
-  });
-
-  it('gives up words begun with Escape, and leaves an empty field’s Escape to the window', () => {
-    window().open();
-    const input = document.querySelector('input');
-    const heard = vi.fn();
-    document.body.addEventListener('keydown', heard, { once: true });
-    const press = () => input?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
-    if (input !== null) input.value = 'Good ga';
-    press();
-    expect([input?.value, heard.mock.calls.length]).toEqual(['', 0]);
-    press();
-    expect(heard).toHaveBeenCalledOnce();
   });
 });

@@ -405,6 +405,9 @@ describe('a ranked match over', () => {
     game.link('closed');
     game.fail('room', new Error('refused'));
     expect(game.dispose).not.toHaveBeenCalled();
+    // The chat, which nobody hears any more, says why.
+    const hud = mocks.mountHud.mock.results.at(-1)?.value;
+    expect(hud.link.mock.calls.map(([report]: [{ state: string }]) => report.state)).toEqual(['closed']);
   });
 
   it('leads back to the hall of its relay', async () => {

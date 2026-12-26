@@ -15,7 +15,6 @@ import { currentDiagGameSession, setDiagGameSession } from '@open-northland/worl
 import type { LinkReport } from '@open-northland/world/session/worker/net-protocol';
 import {
   deliveredMatchEnd,
-  inputDelayMs,
   relayedSessionDriver,
 } from '@open-northland/world/session/worker/net-worker-client';
 import type { NetPanelSource } from '../../hud/network/model.js';
@@ -32,7 +31,7 @@ import {
 import { returnToHall } from '../../net/room-return.js';
 import { networkSaveSession } from '../../net/save-session.js';
 import type { NetSignalSource } from '../../view/map-ping/pings.js';
-import type { NetReadout } from '../../view/net/readout.js';
+import { readoutOf } from '../../view/net/readout.js';
 import { mountResyncPlaque, type ResyncPlaque } from '../../view/net/resync-plaque.js';
 import type { GameViewHandle } from '../../view/runtime/game-view.js';
 import { worldTitle } from '../main-menu/network/model.js';
@@ -103,14 +102,7 @@ export function renderNetworkGame(
     released.add(world);
     releaseRelayedWorld(world);
   }
-  const readout = (): NetReadout => ({
-    connected: connection.connected,
-    roundTripMs: client.roundTripMs,
-    delayTicks: client.delayTicks,
-    delayMs: inputDelayMs(client),
-    clickToApplyMs: client.latency.clickToApplyMs,
-    bufferedTicks: client.bufferedTicks,
-  });
+  const readout = () => readoutOf(connection);
 
   // The view mounts before the HUD's model exists; until then the panel and its status line stay empty.
   const netPanel: NetPanelSource = {
@@ -118,6 +110,7 @@ export function renderNetworkGame(
     model: () => hud?.model() ?? null,
     kick: (seat, yes) => client.kick(seat, yes),
     say: (text) => client.say(text),
+    heard: () => connection.connected && client.room !== null,
     setResponsiveness: (mode) => client.setResponsiveness(mode),
   };
 
@@ -247,7 +240,10 @@ export function renderNetworkGame(
     }
     if (event.kind === 'link') {
       const { kind: _kind, atMs, ...report } = event;
-      if (event.state === 'closed' && resultStands()) return;
+      if (event.state === 'closed' && resultStands()) {
+        hud?.link(report, atMs);
+        return;
+      }
       // Without a HUD (loading, or a world being rebuilt) nothing would say the link is gone for good,
       // and the in-game screen's one way out is the menu: a seat the relay may still hold is offered
       // back by the halt notice instead.

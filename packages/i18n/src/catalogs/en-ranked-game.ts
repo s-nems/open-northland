@@ -80,11 +80,9 @@ export const enRankedGame = {
     review: 'Points follow after the check',
     unrated: 'Points unchanged',
     gone: '{nick} has left the room.',
-    write: 'Write to {nick}',
     toGames: 'Back to the games',
     map: 'Show the map',
     profile: 'Profile: {nick}',
     noReplay: 'There is no replay of this game on this device yet.',
-    chat: 'Chat',
   },
 } as const;

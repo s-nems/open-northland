@@ -76,11 +76,9 @@ export const chsRankedGame = {
     review: '核查后计算积分',
     unrated: '积分不变',
     gone: '{nick} 已离开房间。',
-    write: '给 {nick} 留言',
     toGames: '返回对局列表',
     map: '查看地图',
     profile: '个人资料：{nick}',
     noReplay: '此设备上还没有这场游戏的录像。',
-    chat: '聊天',
   },
 } as const;

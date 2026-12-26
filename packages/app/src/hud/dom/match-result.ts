@@ -50,8 +50,30 @@ export interface MatchResultDeps {
   /** A ranked match's part, over the statistics. It names the window by the relay's verdict and leaves nothing
    *  to play on. */
   readonly ranked?: RankedResultSource;
+  /** The chat of a shared game, asked each time the window opens; null where nobody talks. */
+  readonly chat?: () => ResultChat | null;
   /** False where the page holds no world to look on at: the window then stands until the player leaves. */
   readonly worldBehind?: boolean;
+}
+
+/** Where the chat stands while the result does. */
+export interface ChatDock {
+  readonly place: HTMLElement;
+  /** What takes the keys once the line closes. */
+  readonly rest: HTMLElement;
+}
+
+/** The game's own chat, as the result window takes it in. */
+export interface ResultChat {
+  /** Moves the log and the line, open or not, to the result's place for them; null puts them back over the
+   *  game. */
+  dock(dock: ChatDock | null): void;
+  /** True while the line is open, whatever has the keys. */
+  typing(): boolean;
+  /** Opens the line under the player's keys, where somebody hears it. */
+  open(): void;
+  /** Puts the open line away; false when none is. */
+  close(): boolean;
 }
 
 /** What the result window shows of the match's statistics while it is open. */
@@ -219,6 +241,7 @@ export function createMatchResultOverlay(deps: MatchResultDeps): MatchResultOver
     const actions = matchResultActions(deps.sharedClock === true, terminal);
     const copy = messages().hud;
     const ranked = peek ? null : (deps.ranked?.open() ?? null);
+    const chat = deps.chat?.() ?? null;
     // A spectator watches, a shared game's seat or a recording's viewer alike.
     const watching = deps.sharedClock === true || deps.localPlayer === null;
     const plainTitle = peek
@@ -340,16 +363,17 @@ export function createMatchResultOverlay(deps: MatchResultDeps): MatchResultOver
       const aside = element('div', 'on-result__actions-aside');
       aside.append(...ranked.aside);
       view.actions.append(aside);
-      view.foot.prepend(ranked.words);
+      view.foot.prepend(ranked.problem);
     }
+    document.body.append(view.backdrop);
+    chat?.dock({ place: view.makeChatPlace(), rest: view.element });
     const inert = new Map<HTMLElement, boolean>();
     for (const child of document.body.children) {
-      if (child instanceof HTMLElement && !isReportDialog(child)) {
+      if (child instanceof HTMLElement && child !== view.backdrop && !isReportDialog(child)) {
         inert.set(child, child.inert);
         child.inert = true;
       }
     }
-    document.body.append(view.backdrop);
     view.setHead(headNow());
     refresh = () => {
       if (ranked === null) return;
@@ -363,26 +387,40 @@ export function createMatchResultOverlay(deps: MatchResultDeps): MatchResultOver
       summary?.dispose();
       ranked?.dispose();
       confirm.cancel();
-      view.dispose();
       for (const [element, prior] of inert) element.inert = prior;
+      chat?.dock(null);
+      view.dispose();
       deps.setCameraSuspended(false);
       if (actions.pause) deps.resume();
+      // Over a shared game Enter opens the chat again, and presses no button of the HUD.
+      if (chat !== null && (chat.typing() || !isTypingTarget(previousFocus))) return;
       if (previousFocus instanceof HTMLElement && previousFocus.isConnected) previousFocus.focus();
+    };
+    /** Gives the keys to nothing in the window, or back to the line somebody has open. */
+    const restKeys = (): void => {
+      if (chat?.typing() === true) chat.open();
+      else view.element.focus({ preventScroll: true });
     };
     document.addEventListener(
       'keydown',
       (event) => {
-        // A window opened over the result, such as a player's profile, has the keys.
+        // A window opened over the result, such as the report of a player, has the keys.
         if (document.querySelector('dialog[open]') !== null) return;
         event.stopPropagation();
         if (event.key === 'Escape') {
           event.preventDefault();
           if (confirm.isOpen()) confirm.cancel();
-          else if (looksOn) (keepPlaying ?? dismiss)();
+          else if (chat?.close() !== true && looksOn) (keepPlaying ?? dismiss)();
+        } else if (event.key === 'Enter') {
+          // A button somebody went to by the keys keeps its Enter.
+          const free = event.target === view.element || event.target === document.body;
+          if (chat === null || !free || event.repeat || confirm.isOpen()) return;
+          event.preventDefault();
+          chat.open();
         } else if (event.key === 'Tab') {
           const panel = view.plane.querySelector('.on-system-confirm [role="alertdialog"]') ?? view.element;
           const stops = [
-            ...panel.querySelectorAll<HTMLElement>(':is(button, input):not(:disabled), [tabindex="0"]'),
+            ...panel.querySelectorAll<HTMLElement>('button:not(:disabled), [tabindex="0"]'),
           ].filter((stop) => stop.closest('[hidden]') === null);
           const first = stops[0];
           const last = stops.at(-1);
@@ -399,9 +437,19 @@ export function createMatchResultOverlay(deps: MatchResultDeps): MatchResultOver
       },
       { signal: scope.signal },
     );
+    // Pressed with the mouse a button takes no keys, so that Enter goes on opening the chat. Before the button
+    // acts: a window it opens gives the keys back to what had them.
+    if (chat !== null)
+      view.element.addEventListener(
+        'click',
+        ({ detail }) => {
+          if (detail > 0 && view.element.contains(document.activeElement)) restKeys();
+        },
+        { capture: true, signal: scope.signal },
+      );
     view.open(summary);
-    // The rest of what somebody is typing presses no button.
-    if (isTypingTarget(previousFocus)) view.element.focus();
+    // The rest of what somebody is typing presses no button, and neither does the Enter that opens the chat.
+    if (chat !== null || isTypingTarget(previousFocus)) restKeys();
     else primary?.focus();
   };
 

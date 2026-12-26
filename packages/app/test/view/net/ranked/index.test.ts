@@ -34,8 +34,6 @@ function match(session: RankedSession = rankedSession()) {
     linkClosed: () => false,
     speed: 3,
     season: () => null,
-    chat: () => [],
-    say: none,
     openRanking: none,
     openProfile: none,
     openMatch: none,

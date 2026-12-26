@@ -77,11 +77,9 @@ export const itRankedGame = {
     review: 'Punti dopo la verifica',
     unrated: 'Punti invariati',
     gone: '{nick} è uscito dalla stanza.',
-    write: 'Scrivi a {nick}',
     toGames: 'Torna alle partite',
     map: 'Mostra la mappa',
     profile: 'Profilo: {nick}',
     noReplay: "Su questo dispositivo non c'è ancora il replay di questa partita.",
-    chat: 'Chat',
   },
 } as const;

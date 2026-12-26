@@ -12,6 +12,8 @@ const PLAIN_WIDTH = 480;
 /** Design px of a screen too low for the window's usual spacing, as one of 720 lines at the largest interface
  *  scale. */
 const LOW_SCREEN = 600;
+/** Client px under the window for the chat of a shared game: three of its lines and the slot of its field. */
+const CHAT_STRIP = 95;
 
 /** Between two facts of the line under the verdict, each of which loses the full stop it has as a sentence. */
 const FACT_SEPARATOR = ' · ';
@@ -53,6 +55,8 @@ export interface ResultWindow {
   /** Over the ways out, always in view. */
   readonly foot: HTMLElement;
   readonly actions: HTMLElement;
+  /** Gives up a strip of the screen under the window, for the chat; answers its place there. */
+  makeChatPlace(): HTMLElement;
   setHead(head: ResultHead): void;
   /** Show the window, from then on fitted to its screen and to what the rest of it takes; without `part`
    *  it is as narrow as its words. */
@@ -90,14 +94,16 @@ export function createResultWindow(
   frame.body.append(head, content, foot);
 
   let flexible: ResultFlexiblePart | null = null;
+  let chatStrip = 0;
   const fit = (): void => {
-    const { clientWidth, clientHeight } = plane.element;
+    const { clientWidth } = plane.element;
+    const height = plane.element.clientHeight - chatStrip / plane.currentScale();
     const width = Math.min(
       flexible === null ? PLAIN_WIDTH : MAX_WIDTH,
       Math.max(0, clientWidth - 2 * SCREEN_MARGIN),
     );
     frame.element.style.width = `${width}px`;
-    frame.element.classList.toggle('on-result--low', clientHeight < LOW_SCREEN);
+    frame.element.classList.toggle('on-result--low', height < LOW_SCREEN);
     if (flexible === null) return;
     // Everything but the part itself, however its words wrap in this language and at this width.
     const others =
@@ -105,7 +111,7 @@ export function createResultWindow(
       content.offsetHeight +
       content.scrollHeight -
       flexible.element.offsetHeight;
-    flexible.fit({ width: content.clientWidth, height: clientHeight - 2 * SCREEN_MARGIN - others });
+    flexible.fit({ width: content.clientWidth, height: height - 2 * SCREEN_MARGIN - others });
   };
   const resize = new ResizeObserver(() => {
     void plane.setUiScale(hud.currentScale());
@@ -119,6 +125,14 @@ export function createResultWindow(
     content,
     foot,
     actions,
+    makeChatPlace() {
+      chatStrip = CHAT_STRIP;
+      backdrop.classList.add('on-result-backdrop--chat');
+      backdrop.style.setProperty('--result-chat', `${chatStrip}px`);
+      const place = element('div', 'on-result-chat');
+      backdrop.append(place);
+      return place;
+    },
     setHead(next) {
       setAttribute(frame.element, 'aria-label', next.title);
       if (frame.element.dataset.result !== next.outcome) frame.element.dataset.result = next.outcome;

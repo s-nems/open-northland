@@ -14,15 +14,18 @@ import { rankedResultSource } from '../../hud/dom/ranked/result.js';
 import { noStatistics } from '../../hud/statistics/result/summary.js';
 import type { NetworkConnection } from '../../net/connection.js';
 import { returnToHall } from '../../net/room-return.js';
+import { mountChatPanel, navBeamBox } from '../../view/net/chat-panel.js';
+import { readoutOf } from '../../view/net/readout.js';
 import { menuHudScale } from '../main-menu/hud-scale.js';
+import { mountNetHud } from './net-hud.js';
 import { rankedResultActions } from './ranked-match.js';
 
 /** How often the window's times and the points that follow are read again. */
 const REDRAW_MS = 200;
 
 /** The result of a ranked match this page holds no world of, over the menu's backdrop: one decided while the
- *  page was away or still loading. It takes the connection over. `played`: the match's world stood on this page
- *  before. */
+ *  page was away or still loading. It takes the connection over, and the room's chat goes on under it.
+ *  `played`: the match's world stood on this page before. */
 export function showRankedResult(connection: NetworkConnection, played: boolean): void {
   const scope = new AbortController();
   dismissBootProgress();
@@ -35,15 +38,32 @@ export function showRankedResult(connection: NetworkConnection, played: boolean)
   root.append(plane.element);
   document.body.append(root);
   const actions = rankedResultActions(connection);
+  const { client } = connection;
+  const room = mountNetHud({
+    client,
+    readout: () => readoutOf(connection),
+    relayUrl: connection.url,
+    nickOf: () => undefined,
+  });
+  const unsubscribe = connection.subscribe((event) => {
+    if (event.kind === 'message') room.observe(event.message);
+    else if (event.kind === 'link') room.link(event, event.atMs);
+  });
+  const chat = mountChatPanel({
+    scale: plane.currentScale,
+    beam: () => navBeamBox(plane.currentScale()),
+    onSend: (text) => client.say(text),
+    heard: () => connection.connected && client.room !== null,
+  });
   const { neverRan, notLoaded } = messages().hud.matchSummary;
   // The room may close under the result and take its seats with it.
-  const slots = new Map(connection.client.room?.seats.map(({ player, color }) => [player, color]));
+  const slots = new Map(client.room?.seats.map(({ player, color }) => [player, color]));
   const colourOf = (seat: number): string | null => {
     const slot = slots.get(seat);
     return slot === undefined ? null : colourHex(minimapPlayerColour(teamSwatch(slot)));
   };
   let mapName: string | null = null;
-  const { reveal } = connection.client.ranked;
+  const { reveal } = client.ranked;
   if (reveal !== null)
     loadMapSources().then(
       (sources) => {
@@ -55,8 +75,10 @@ export function showRankedResult(connection: NetworkConnection, played: boolean)
   const end = (): void => {
     scope.abort();
     clearInterval(timer);
+    unsubscribe();
     actions.close();
     overlay.dispose();
+    chat.dispose();
     root.remove();
   };
   const overlay = createMatchResultOverlay({
@@ -80,8 +102,14 @@ export function showRankedResult(connection: NetworkConnection, played: boolean)
     },
     summary: () => noStatistics(() => mapName, played ? notLoaded : neverRan),
     ranked: rankedResultSource({ ...actions, colourOf, watchReplay: null }),
+    chat: () => chat,
   });
-  const timer = setInterval(overlay.refresh, REDRAW_MS);
+  const redraw = (): void => {
+    const said = room.model();
+    chat.refresh(said.chat, said.chatVersion);
+    overlay.refresh();
+  };
+  const timer = setInterval(redraw, REDRAW_MS);
   window.addEventListener('resize', () => void plane.setUiScale(menuHudScale()), { signal: scope.signal });
   overlay.finish('undecided');
 }

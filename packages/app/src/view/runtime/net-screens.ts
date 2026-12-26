@@ -4,7 +4,7 @@ import { mountNetOverlays, type NetOverlays, type NetOverlaysDeps } from '../net
 
 /** What a relayed game shows of its link: the overlays while it stands, and the screen that takes the
  *  page over once it is lost. */
-export interface NetScreens extends Pick<NetOverlays, 'clockHeld'> {
+export interface NetScreens extends Pick<NetOverlays, 'clockHeld' | 'chat'> {
   /** Once a frame. */
   frame(): void;
   /** Whether the lost link's screen stands over the game. */
@@ -42,6 +42,7 @@ export function mountNetScreens(
   const lost = createLinkLostScreen({ hud, setCameraSuspended, onLeave, wait: linkLostWait });
   return {
     clockHeld: () => overlays.clockHeld(),
+    chat: overlays.chat,
     linkLost: () => lost.isOpen(),
     frame() {
       overlays.refresh();

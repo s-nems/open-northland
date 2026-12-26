@@ -10674,6 +10674,29 @@ body.on-game :is(input, textarea, .on-net-chat__list, .on-report__json) {
 .on-result-backdrop {
   z-index: 2500;
 }
+/* The chat of a shared game under the window, whose strip (match-result-window.ts) is in client px like the
+   chat's own words. It stands off the screen's edge into the margin the window keeps. */
+.on-result-chat {
+  position: absolute;
+  bottom: 6px;
+  left: 50%;
+  width: min(640px, 100% - 24px);
+  height: var(--result-chat);
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+/* Darker behind the chat, which would else run over the HUD's buttons. */
+.on-result-backdrop--chat {
+  background: linear-gradient(
+    to top,
+    #08110ee6 calc(var(--result-chat) - 10px),
+    #08110eb3 calc(var(--result-chat) + 30px)
+  );
+}
+.on-result-backdrop--chat .on-hud .on-result {
+  top: calc(50% - var(--result-chat) / 2 / var(--hud-scale));
+  max-height: calc(100% - 32px - var(--result-chat) / var(--hud-scale));
+}
 .on-result {
   --result-color: var(--bronze-hi);
   outline: none;

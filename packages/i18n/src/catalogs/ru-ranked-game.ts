@@ -76,11 +76,9 @@ export const ruRankedGame = {
     review: 'Очки после проверки',
     unrated: 'Очки без изменений',
     gone: '{nick} выходит из комнаты.',
-    write: 'Написать {nick}',
     toGames: 'Назад к играм',
     map: 'Показать карту',
     profile: 'Профиль: {nick}',
     noReplay: 'На этом устройстве ещё нет повтора этой игры.',
-    chat: 'Чат',
   },
 } as const;

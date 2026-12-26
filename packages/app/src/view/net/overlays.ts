@@ -1,4 +1,5 @@
 import type { NotificationCue, UiCue } from '@open-northland/audio';
+import type { ResultChat } from '../../hud/dom/match-result.js';
 import { createNetStatusLine } from '../../hud/dom/network/status-line.js';
 import type {
   NetClockModel,
@@ -36,6 +37,7 @@ export interface NetOverlays {
   refresh(): void;
   /** True while the relay holds the clock for a member; the world shows the pause wash meanwhile. */
   clockHeld(): boolean;
+  readonly chat: ResultChat;
   dispose(): void;
 }
 
@@ -50,6 +52,7 @@ export function mountNetOverlays(deps: NetOverlaysDeps): NetOverlays {
     scale: deps.scale,
     beam: () => navBeamBox(deps.scale()),
     onSend: (text) => source.say(text),
+    ...(source.heard !== undefined ? { heard: source.heard } : {}),
     ...(deps.now !== undefined ? { now: deps.now } : {}),
   });
   /** True while the window is open because a hold opened it; any close by the player clears it. */
@@ -126,6 +129,7 @@ export function mountNetOverlays(deps: NetOverlaysDeps): NetOverlays {
       statusLine.refresh();
     },
     clockHeld: () => source.model()?.clock.held === true,
+    chat,
     dispose: () => {
       deps.controller.hangBesideBar(null);
       chat.dispose();

@@ -1,13 +1,10 @@
 import { formatMessage, formatNumber, messages, tribeName } from '@open-northland/i18n';
-import { MAX_CHAT_LENGTH } from '@open-northland/net-protocol';
 import type { MatchOutcome } from '@open-northland/sim';
 import { button, element, setAttribute, setChildren, setHidden, write } from '@open-northland/ui/parts/dom';
-import { quietTextField } from '@open-northland/ui/parts/text-field';
 import { formatRoomSpeed } from '../../network/text.js';
 import {
   isolated,
   type MatchSession,
-  opponentGone,
   pointsChange,
   type RankedResultModel,
   type RankedResultRow,
@@ -17,8 +14,6 @@ import './ranked.css';
 
 /** How long the points run from the old figure to the new one. */
 const COUNT_MS = 1400;
-/** The chat lines the window keeps in view. */
-const CHAT_LINES = 30;
 
 export interface RankedResultDeps {
   readonly nick: string;
@@ -31,8 +26,6 @@ export interface RankedResultDeps {
   readonly season: () => string | null;
   /** A seat's colour as CSS writes it; null for one nobody told. */
   readonly colourOf: (seat: number) => string | null;
-  readonly chat: () => readonly { readonly from: string; readonly text: string }[];
-  readonly say: (text: string) => void;
   /** Plays the recording of this device, or answers why it cannot; absent where there was no game. */
   readonly watchReplay: (() => Promise<string | null>) | null;
   readonly openRanking: () => void;
@@ -45,8 +38,8 @@ export interface RankedResultDeps {
 export interface RankedResultPart {
   /** The two players, their points and what became of them. */
   readonly players: HTMLElement;
-  /** What the players wrote, and what stopped the last press. */
-  readonly words: HTMLElement;
+  /** What stopped the last press. */
+  readonly problem: HTMLElement;
   /** In the order they follow the way out. */
   readonly actions: readonly HTMLElement[];
   /** What is about the opponent, at the end of the row. */
@@ -104,11 +97,8 @@ function openPart(
   const ranking = messages().ranking;
   const scope = new AbortController();
   const players = element('div', 'on-ranked-result');
-  const words = element('div', 'on-ranked-words');
-  const problem = element('p', 'on-ranked-words__problem');
+  const problem = element('p', 'on-ranked-problem');
   problem.setAttribute('role', 'status');
-  const chat = chatPart(deps, scope.signal);
-  words.append(chat.log, problem);
 
   const action = (label: string, run: () => void): HTMLButtonElement => {
     const node = button('on-button');
@@ -178,15 +168,14 @@ function openPart(
   const refresh = (): void => {
     const model = read();
     if (model !== null) drawPlayers(model);
-    chat.refresh();
   };
   refresh();
 
   return {
     players,
-    words,
+    problem,
     actions: [...(watchReplay === null ? [] : [replay]), table],
-    aside: [...chat.reply, report],
+    aside: [report],
     speed: deps.speed === null ? null : formatRoomSpeed(deps.speed),
     title() {
       const { matchWonTitle, matchLostTitle } = messages().hud;
@@ -285,86 +274,4 @@ function placeText({ before, after }: RankedResultRow): string {
   return before.place === after.place
     ? formatMessage(copy.place, { place })
     : formatMessage(copy.placeMoved, { place, before: formatNumber(before.place) });
-}
-
-/** The room's chat, which goes on after the match. Nobody hears it once the opponent left or the room closed. */
-function chatPart(deps: RankedResultDeps, signal: AbortSignal) {
-  const { result } = messages().rankedGame;
-  const log = element('div', 'on-ranked-words__log');
-  log.setAttribute('role', 'log');
-  log.setAttribute('aria-label', result.chat);
-  log.tabIndex = 0;
-  const form = element('form', 'on-ranked-reply');
-  const input = element('input', 'on-ranked-reply__input');
-  input.type = 'text';
-  quietTextField(input);
-  input.maxLength = MAX_CHAT_LENGTH;
-  form.append(input);
-  form.addEventListener(
-    'submit',
-    (event) => {
-      event.preventDefault();
-      const text = input.value.trim();
-      if (text === '') return;
-      deps.say(text);
-      input.value = '';
-    },
-    { signal },
-  );
-  form.addEventListener(
-    'keydown',
-    (event) => {
-      if (event.key !== 'Escape' || input.value === '') return;
-      // Words begun are given up first, the window with the next press.
-      event.preventDefault();
-      event.stopPropagation();
-      input.value = '';
-    },
-    { signal },
-  );
-  const gone = element('p', 'on-ranked-reply__gone');
-  gone.setAttribute('role', 'status');
-  let shown: readonly unknown[] | null = null;
-  /** The newest line is still to be scrolled to. */
-  let behind = false;
-  const draw = (lines: ReturnType<RankedResultDeps['chat']>): void => {
-    if (lines === shown) return;
-    // The room closed and took its chat with it: what was said stays readable.
-    if (lines.length === 0 && shown !== null) return;
-    shown = lines;
-    behind = true;
-    log.replaceChildren(
-      ...lines.slice(-CHAT_LINES).map(({ from, text }) => {
-        const line = element('p', '');
-        const who = element('b', '');
-        who.textContent = from;
-        line.append(who, ' ', text);
-        return line;
-      }),
-    );
-    setHidden(log, lines.length === 0);
-  };
-  return {
-    log,
-    reply: [form, gone],
-    refresh() {
-      const session = deps.session();
-      const { room, opponent } = session;
-      const open = room !== null && opponent?.inside === true && !deps.linkClosed();
-      setHidden(form, !open);
-      if (opponent !== null) {
-        const label = formatMessage(result.write, { nick: isolated(opponent.nick) });
-        setAttribute(input, 'placeholder', label);
-        setAttribute(input, 'aria-label', label);
-      }
-      const left = opponentGone(session);
-      write(gone, left ?? '');
-      setHidden(gone, left === null);
-      draw(deps.chat());
-      // The first lines are drawn before the window shows, and what does not show does not scroll.
-      if (!behind || log.clientHeight === 0) return;
-      behind = false;
-      log.scrollTop = log.scrollHeight;
-    },
-  };
 }

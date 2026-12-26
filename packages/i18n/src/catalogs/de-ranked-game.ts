@@ -79,11 +79,9 @@ export const deRankedGame = {
     review: 'Punkte folgen nach der Prüfung',
     unrated: 'Punkte unverändert',
     gone: '{nick} hat den Raum verlassen.',
-    write: 'Nachricht an {nick}',
     toGames: 'Zurück zu den Spielen',
     map: 'Karte zeigen',
     profile: 'Profil: {nick}',
     noReplay: 'Auf diesem Gerät gibt es noch kein Replay dieses Spiels.',
-    chat: 'Chat',
   },
 } as const;

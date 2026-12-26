@@ -9,9 +9,11 @@ import {
   type MatchResultOverlay,
   type MatchSummary,
   type MatchSummarySource,
+  type ResultChat,
 } from '../../../src/hud/dom/match-result.js';
 import { createLinkLostScreen } from '../../../src/hud/dom/network/link-lost-screen.js';
 import type { RankedResultSource } from '../../../src/hud/dom/ranked/result.js';
+import { mountChatPanel } from '../../../src/view/net/chat-panel.js';
 
 const overlays: MatchResultOverlay[] = [];
 afterEach(() => {
@@ -34,6 +36,7 @@ function setup(
     ranked,
     worldBehind,
     ending,
+    chat,
   }: {
     onLoad?: (back: () => void) => void;
     playAgain?: () => void;
@@ -46,6 +49,7 @@ function setup(
     ranked?: RankedResultSource;
     worldBehind?: boolean;
     ending?: () => string | null;
+    chat?: ResultChat;
   } = {},
 ) {
   vi.stubGlobal(
@@ -83,6 +87,7 @@ function setup(
     ...(ranked !== undefined ? { ranked } : {}),
     ...(worldBehind !== undefined ? { worldBehind } : {}),
     ...(ending !== undefined ? { ending } : {}),
+    ...(chat !== undefined ? { chat: () => chat } : {}),
   });
   overlays.push(overlay);
   const body = {
@@ -480,7 +485,7 @@ function rankedPart() {
   const ranked: RankedResultSource = {
     open: () => ({
       players,
-      words: document.createElement('div'),
+      problem: document.createElement('div'),
       actions: [table],
       aside: [report],
       speed: '×3',
@@ -560,4 +565,89 @@ it('stands until the player leaves where no world lies behind it', () => {
   expect(h.overlay.isOpen()).toBe(true);
   const { toGames } = messages().rankedGame.result;
   expect(h.body.buttons().map((button) => button.textContent)).toEqual([toGames, '', '']);
+});
+
+/** The game's chat under the result, and its line. */
+function chatted(deps: { readonly said?: string[]; readonly ranked?: RankedResultSource } = {}) {
+  const chat = mountChatPanel({
+    scale: () => 1,
+    beam: () => ({ x: 0, y: 0, w: 0, h: 0 }),
+    onSend: (text) => deps.said?.push(text),
+  });
+  const h = setup(true, () => [], { chat, ...(deps.ranked === undefined ? {} : { ranked: deps.ranked }) });
+  const line = document.querySelector('input');
+  if (line === null) throw new Error('no chat line');
+  const press = (key: string) =>
+    (document.activeElement ?? document.body).dispatchEvent(
+      new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }),
+    );
+  return { ...h, chat, line, press, frame: () => document.querySelector<HTMLElement>('.on-result') };
+}
+
+it('opens the game’s chat on Enter, and puts it away on Escape before itself', () => {
+  const said: string[] = [];
+  const h = chatted({ said, ranked: rankedPart().ranked });
+  h.overlay.finish('victory');
+  h.press('Enter');
+  expect(document.activeElement).toBe(h.line);
+  h.line.value = 'Good game';
+  h.press('Enter');
+  expect([said, h.chat.typing(), document.activeElement]).toEqual([['Good game'], false, h.frame()]);
+  // A Tab leads from the line into the window, and Escape still finds the line open.
+  h.press('Enter');
+  h.press('Tab');
+  expect(document.activeElement).toBe(h.body.buttons()[0]);
+  h.press('Escape');
+  expect([h.chat.typing(), h.overlay.isOpen()]).toEqual([false, true]);
+  h.press('Escape');
+  expect([h.onContinue.mock.calls.length, h.overlay.isOpen()]).toEqual([1, false]);
+});
+
+it('keeps a chat line being written as it comes and as it goes', () => {
+  const h = chatted();
+  h.chat.open();
+  h.line.value = 'Good ga';
+  h.overlay.finish('victory');
+  expect([document.activeElement, h.line.value]).toEqual([h.line, 'Good ga']);
+  expect(h.line.closest('[inert]')).toBeNull();
+  h.body.buttons()[0]?.click();
+  expect(h.overlay.isOpen()).toBe(false);
+  expect([document.activeElement, h.line.value]).toEqual([h.line, 'Good ga']);
+});
+
+it('leaves Enter to a button gone to by the keys, and to the chat after one pressed with the mouse', () => {
+  const h = chatted({ ranked: rankedPart().ranked });
+  h.overlay.finish('victory');
+  const replay = h.body.buttons()[1];
+  replay?.focus();
+  h.press('Enter');
+  expect(h.chat.typing()).toBe(false);
+  replay?.dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 1 }));
+  h.press('Enter');
+  expect(h.chat.typing()).toBe(true);
+});
+
+it('leaves Enter to the question before leaving, and gives it to the chat once that is declined', () => {
+  const h = chatted();
+  h.overlay.playersDecided('undecided');
+  const quit = h.body.buttons()[1];
+  quit?.focus();
+  quit?.dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 1 }));
+  expect(document.querySelector('.on-system-confirm')?.contains(document.activeElement)).toBe(true);
+  h.press('Enter');
+  expect(h.chat.typing()).toBe(false);
+  h.press('Escape');
+  h.press('Enter');
+  expect(h.chat.typing()).toBe(true);
+});
+
+it('leaves Enter to the chat over the map, whatever button of the HUD had the keys before', () => {
+  const h = chatted();
+  const button = document.createElement('button');
+  h.hud.append(button);
+  button.focus();
+  h.overlay.finish('victory');
+  h.press('Escape');
+  h.press('Enter');
+  expect(h.chat.typing()).toBe(true);
 });
