@@ -67,4 +67,3 @@ export function relayLink(connection: NetworkConnection, isOfficial: () => boole
     },
   };
 }
-export type RelayLink = ReturnType<typeof relayLink>;

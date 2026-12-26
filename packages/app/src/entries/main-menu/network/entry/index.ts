@@ -39,7 +39,7 @@ export interface NetworkEntryDeps {
 }
 
 /** Where the player goes from the entry, and whom as. */
-export interface Departure {
+interface Departure {
   /** The relay they named; null for the official lobby. */
   readonly url: string | null;
   readonly byAccount: boolean;

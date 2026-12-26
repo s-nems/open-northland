@@ -11,7 +11,7 @@ import {
 } from './journey.js';
 import type { WayIn } from './way-in.js';
 
-export interface PlayerTravelsDeps {
+interface PlayerTravelsDeps {
   readonly player: PlayerAccount;
   /** The nick the player typed. */
   readonly nick: () => string;
