@@ -4,10 +4,7 @@ import type { RankedMatch } from '@open-northland/data';
 import { formatMessage, messages } from '@open-northland/i18n';
 import { TICKS_PER_SECOND } from '@open-northland/sim';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import {
-  endingSentence,
-  endingShort,
-} from '../../../../../src/entries/main-menu/ranked/matches/words.js';
+import { endingSentence, endingShort } from '../../../../../src/entries/main-menu/ranked/matches/words.js';
 import { accountId, MATCH, OGAR, openWindow } from '../server.js';
 
 const copy = messages().ranking;
@@ -63,6 +60,18 @@ describe('a match page', () => {
     expect(view.text('.network-duel__points')).toEqual(['1626', '1584']);
     expect(view.text('.network-duel__status')).toEqual(['+14', '−16']);
     expect(view.text('.network-duel__note')[0]).toContain('50%');
+  });
+
+  it('asks anew for a match that was not settled when a list had it', async () => {
+    const running: RankedMatch = { ...MATCH, state: 'running', winner: null, ending: null };
+    const from = (known: RankedMatch) =>
+      openWindow({ kind: 'match', id: MATCH.id, known }, () => ({ match: MATCH }));
+    const view = from(running);
+    await vi.waitFor(() => expect(view.text('.network-duel h2')).toEqual(['Ogar', 'Astrid']));
+    view.close();
+    const settled = from(MATCH);
+    await vi.waitFor(() => expect(settled.text('.network-duel h2')).toHaveLength(2));
+    expect(settled.asked).toEqual([]);
   });
 
   it('tells the bonus of the one it was given to', async () => {

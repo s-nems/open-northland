@@ -22,7 +22,8 @@ function reportable({ players }: RankedMatch, viewer: string | null): readonly R
   return viewer === null ? [] : players.filter(({ id, name }) => id !== viewer && name !== null);
 }
 
-/** One match: who played whom and how it ended, its map, and what it was played under. */
+/** One match: who played whom and how it ended, its map, and what it was played under. `known` is the match as a
+ *  list had it, which may have been decided since. */
 export function matchPage(context: RankingContext, id: string, known?: RankedMatch): RankingPage {
   const copy = messages().ranking;
   const page = pageColumns();
@@ -119,7 +120,7 @@ export function matchPage(context: RankingContext, id: string, known?: RankedMat
   const show = async (): Promise<void> => {
     page.say(waiting());
     const [answer, maps, self] = await Promise.all([
-      known === undefined ? context.api.match(id) : { ok: true as const, value: { match: known } },
+      known?.state === 'settled' ? { ok: true as const, value: { match: known } } : context.api.match(id),
       context.maps,
       context.viewer,
     ]);
