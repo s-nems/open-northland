@@ -13,11 +13,13 @@ import { TICKS_PER_SECOND } from '@open-northland/sim';
  *  on the session's clock. */
 
 /** The ranked room and match as they stand. The accounts server, which settles a match after a check, knows
- *  no places, so its word on the points has none, and two reasons of its own: `differed` for a loser whose
- *  game was not the recorded one. */
+ *  no places, so its word on the points has none, and three reasons of its own: `operator`, `differed` for a
+ *  loser whose game was not the recorded one, and `voided` for a match the operator took back. */
 export interface MatchSession extends Omit<RankedSession, 'result' | 'decided'> {
   readonly decided:
-    | (Omit<RankedDecision, 'reason'> & { readonly reason: RankedReason | 'operator' | 'differed' })
+    | (Omit<RankedDecision, 'reason'> & {
+        readonly reason: RankedReason | 'operator' | 'differed' | 'voided';
+      })
     | null;
   readonly result:
     | (Omit<RankedResult, 'changes'> & {
@@ -317,7 +319,7 @@ function endingSentence({ decided, reveal, room }: MatchSession): string {
   if (winner === null) {
     if (reason === 'server') return said.serverStopped;
     if (reason === 'absent') return said.bothAbsent;
-    return reason === 'aborted' ? said.aborted : said.nobody;
+    return reason === 'aborted' || reason === 'voided' ? said[reason] : said.nobody;
   }
   const loser = (reveal?.players ?? room?.players ?? []).find((player) => player.nick !== winner)?.nick ?? '';
   const template = reason === 'server' || reason === 'aborted' ? said.won : said[reason];

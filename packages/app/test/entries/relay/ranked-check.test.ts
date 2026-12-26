@@ -74,11 +74,19 @@ describe('a match the server checks', () => {
     expect(ask).toHaveBeenCalledTimes(3);
   });
 
-  it('reads as one without a result when the check found none', async () => {
-    const { read } = stage([match({ state: 'noResult', winner: null, ending: null })]);
-    read(inReview);
-    await answered();
-    expect(rankedResult(read(inReview), 'Ania')).toMatchObject({ verdict: 'noResult' });
+  it('reads as one without a result when the check found none or the operator took it back', async () => {
+    const { said } = messages().ranking.match;
+    for (const [state, sentence] of [
+      ['noResult', said.nobody],
+      ['voided', said.voided],
+    ] as const) {
+      const { at, ask, read } = stage([match({ state, winner: null, ending: null })]);
+      read(inReview);
+      await answered();
+      at.now += CHECK_EVERY_MS;
+      expect(rankedResult(read(inReview), 'Ania')).toMatchObject({ verdict: 'noResult', sentence });
+      expect(ask).toHaveBeenCalledOnce();
+    }
   });
 
   it('says why the server gave the win, and calls it no more than it is', async () => {

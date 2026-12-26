@@ -40,13 +40,14 @@ export function rankedCheck({ ask, now }: RankedCheckDeps): (session: MatchSessi
   };
 }
 
-const isSettled = ({ state }: RankedMatch): boolean => state === 'settled' || state === 'noResult';
+const isSettled = ({ state }: RankedMatch): boolean => state !== 'running' && state !== 'review';
 
 /** What the relay would have said of the match, had it known. */
 function settledWords(
   { reveal, room }: MatchSession,
-  { id, state, winner, ending, players }: RankedMatch,
+  match: RankedMatch,
 ): Pick<MatchSession, 'decided' | 'result'> {
+  const { id, state, winner, ending, players } = match;
   const nickOf = (account: string): string => {
     const player = players.find((entry) => entry.id === account);
     const seated = reveal?.players.find((entry) => entry.seat === player?.seat);
@@ -55,7 +56,7 @@ function settledWords(
   };
   const unrated = { matchId: id, state: 'unrated' } as const;
   if (state !== 'settled' || winner === null)
-    return { decided: { matchId: id, winner: null, reason: openEnding(ending) }, result: unrated };
+    return { decided: { matchId: id, winner: null, reason: openEnding(match) }, result: unrated };
   const changes = players.flatMap(({ id: account, before, after, bonus }) =>
     before === null || after === null || bonus === null
       ? []
@@ -69,6 +70,8 @@ function settledWords(
   };
 }
 
-/** The cause of a match nobody won; any but the two that have their own words says just that. */
-const openEnding = (ending: RankedMatch['ending']): 'server' | 'absent' | 'defeat' =>
-  ending === 'server' || ending === 'absent' ? ending : 'defeat';
+/** The cause of a match nobody won; any without words of its own says just that. */
+function openEnding({ state, ending }: RankedMatch): NonNullable<MatchSession['decided']>['reason'] {
+  if (state === 'aborted' || state === 'voided') return state;
+  return ending === 'server' || ending === 'absent' ? ending : 'defeat';
+}
