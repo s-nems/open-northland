@@ -4,6 +4,7 @@ import {
   RANKED_AWAY_ALLOWANCE_MS,
   RANKED_COUNTDOWN_MS,
   RANKED_LOADING_ALLOWANCE_MS,
+  RANKED_LOST_TOGETHER_MS,
   RANKED_PAUSES,
   type WaitReason,
 } from '@open-northland/net-protocol';
@@ -12,7 +13,6 @@ import { Judge } from '../../../../src/relay/ranked/judge/judge.js';
 import {
   COPY_PATIENCE_MS,
   LONE_REPORT_MS,
-  LOST_TOGETHER_MS,
   REPLAY_ALLOWANCE_MS,
   WORLD_OWED_MS,
 } from '../../../../src/relay/ranked/judge/limits.js';
@@ -561,7 +561,7 @@ describe('two absent players', () => {
   it('decide it by whose allowance runs out first', () => {
     const t = underWay()
       .waits(ANIA, 'gone')
-      .pass(LOST_TOGETHER_MS + POLL_MS)
+      .pass(RANKED_LOST_TOGETHER_MS + POLL_MS)
       .waits(BARTEK, 'gone');
     t.pass(RANKED_AWAY_ALLOWANCE_MS);
     expect(t.verdict).toEqual(verdict({ winner: BARTEK, reason: 'absent' }));
@@ -575,7 +575,7 @@ describe('two absent players', () => {
   });
 
   it('end it without a result when they vanished together and neither came back', () => {
-    const t = underWay().waits(ANIA, 'silent').pass(LOST_TOGETHER_MS).waits(BARTEK, 'gone');
+    const t = underWay().waits(ANIA, 'silent').pass(RANKED_LOST_TOGETHER_MS).waits(BARTEK, 'gone');
     t.waits(ANIA, 'gone').pass(RANKED_AWAY_ALLOWANCE_MS);
     expect(t.verdict).toEqual(verdict({ reason: 'absent' }));
     const oneBack = underWay().waits(ANIA, 'gone').waits(BARTEK, 'gone').waits(BARTEK, 'loading');

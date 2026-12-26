@@ -898,14 +898,20 @@ export const WORLD: ArticleGroup = {
               ],
               [
                 'Wracasz',
-                'Masz {{ranked.loadingMinutes}} min na wczytanie gry i nadrobienie zaległości. Potem jest {{ranked.resumeSeconds}} s odliczania',
+                'Na wczytanie gry i nadrobienie zaległości masz {{ranked.loadingMinutes}} min w całym meczu. Potem jest {{ranked.resumeSeconds}} s odliczania',
               ],
               [
                 'Zapas się kończy',
                 'Przeciwnik może wziąć wygraną albo czekać dalej. Jeśli nic nie wybierze, wygrywa po {{ranked.claimMinutes}} min. Do tej chwili możesz wrócić',
               ],
-              ['Twój komputer nie nadąża', 'Gra zwalnia i zużywa ten sam zapas'],
-              ['Obaj tracicie połączenie i nikt nie wraca', 'Bez wyniku'],
+              [
+                'Twój komputer nie nadąża',
+                'Gra zwalnia. Zapas ubywa dopiero poniżej prędkości ×{{ranked.crawlSpeed}}',
+              ],
+              [
+                'Obaj tracicie połączenie i nikt nie wraca',
+                'Przegrywa ten, komu pierwszemu skończy się zapas. Jeśli połączenie padło wam w odstępie do {{ranked.togetherSeconds}} s, nie ma wyniku',
+              ],
               ['Serwer się zatrzymuje', 'Bez wyniku'],
               ['Gra jednego z was się nie wczytuje, choć połączenie działa', 'Bez wyniku'],
             ],
@@ -921,7 +927,7 @@ export const WORLD: ArticleGroup = {
             'Nazwę konta, punkty i mecze widzą wszyscy. Skreślonych map nie widzi nikt.',
             'Serwer nagrywa każdy mecz razem z czatem. Nagranie może otworzyć tylko administrator, żeby sprawdzić oszustwo.',
             '"Zgłoś gracza" znajdziesz na ekranie po meczu i na stronie meczu w rankingu. Za oszustwo administrator może unieważnić mecz i cofnąć punkty.',
-            'Gdy gry obu graczy się rozejdą, serwer sprawdza wynik na nagraniu i dolicza punkty później.',
+            'Gdy gry obu graczy się rozejdą albo wracający dostanie kopię gry przeciwnika, serwer sprawdza wynik na nagraniu i dolicza punkty później.',
             'Twoją powtórkę znajdziesz w "Powtórkach" w menu głównym. Działa tylko w tej samej wersji gry.',
             'Po usunięciu konta twoje mecze zostają pod nazwą "Usunięty gracz", a twoje wypowiedzi znikają później z nagrań.',
           ],

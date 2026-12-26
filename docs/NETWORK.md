@@ -481,10 +481,10 @@ there for `WORLD_OWED_MS` meanwhile and sent none goes into the recording for it
 match is a `review` if it ends there with the waiting player as the loser. A donor that falls silent for
 `SNAPSHOT_RETRY_MS` after the request is taken to be writing the copy, not to be away.
 
-A clock [governed](#pacing) below `CRAWL_BELOW_SPEED` for a player's computer is an absence of that player as
+A clock [governed](#pacing) below `RANKED_CRAWL_BELOW_SPEED` for a player's computer is an absence of that player as
 well, `slow` in `waiting` and `absence`: the load behind it is only the client's word. The clock goes on at that
 speed meanwhile, since the next acknowledgement may bring a better load: `waiting` then says `crawls: true`,
-orders are taken, and the allowance is spent while the clock runs. At `CRAWL_BELOW_SPEED` or above a slow
+orders are taken, and the allowance is spent while the clock runs. At `RANKED_CRAWL_BELOW_SPEED` or above a slow
 computer costs its player nothing.
 
 **What became of it.** The relay keeps a decided match for `RESULT_KEPT_MS`. Both its players get each
@@ -502,7 +502,7 @@ before. The leaver is out of the room and may open or join another ranked one at
 that never came about, by the first load or by two fresh worlds on different ticks (`worldTickMismatch`),
 `server`, a `review` without a winner, and `absent` as follows.
 
-**Both away.** Whose allowance runs out first loses. When both links were lost within `LOST_TOGETHER_MS` of
+**Both away.** Whose allowance runs out first loses. When both links were lost within `RANKED_LOST_TOGETHER_MS` of
 each other and neither has answered since, nobody wins (`absent`). Both hold before the first tick as well.
 
 **The end in the world.** A duel's client reports `finish` with the winner's seat and what decided it, which
@@ -1382,10 +1382,11 @@ Each value verified against its constant; the owning package is in brackets.
 | `RANKED_PLAYERS`, `RANKED_PAUSES` [protocol] | 2, 3 | Accounts of a ranked room; pauses each may call in a match. |
 | `RANKED_SETUP_MS` [server] | 60 s | Both clients' time to load the drawn map and send its setup. |
 | `RANKED_COUNTDOWN_MS`, `BLINK_MS` [protocol, server] | 5 s, 1 s | Before a ranked match's first tick, after each pause and after each wait for a player longer than `BLINK_MS`. |
-| `CRAWL_BELOW_SPEED` [server] | 1 | A clock governed below this speed costs the ranked player it is governed for its time away. |
+| `RANKED_CRAWL_BELOW_SPEED` [protocol] | 1 | A clock governed below this speed costs the ranked player it is governed for its time away. |
 | `RANKED_AWAY_ALLOWANCE_MS`, `RANKED_LOADING_ALLOWANCE_MS`, `ALLOWANCE_REFILL` [protocol, protocol, server] | 60 s, 3 min, 0.1 | A ranked player's time away and loading in the whole match, and what a running clock gives back. |
 | `RANKED_AUTO_CLAIM_MS` [protocol] | 5 min | An offered win unanswered this long is taken. |
-| `LOST_TOGETHER_MS`, `LONE_REPORT_MS` [server] | 10 s, 15 s | Two links lost to one cause; one report of the end waiting for the other, and a refuted one for its sender. |
+| `RANKED_LOST_TOGETHER_MS` [protocol] | 10 s | Two links lost to one cause. |
+| `LONE_REPORT_MS` [server] | 15 s | One report of the end waiting for the other, and a refuted one for its sender. |
 | `WORLD_OWED_MS` [server] | 60 s | A present opponent's time to send a copy of its world. |
 | `COPY_PATIENCE_MS`, `REPLAY_ALLOWANCE_MS` [server] | 10 s, 5 min | What a copy of the opponent's world may take at the waiting player's cost; that player's time for a longer way back in the whole match, given back like the other two. |
 | `DECIDED_ROOM_MS`, `RESULT_KEPT_MS` [server] | 5 min, 10 min | The room of a decided match; a decided match kept for its players. |

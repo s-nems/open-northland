@@ -1,6 +1,7 @@
 import {
   type ChatLine,
   type ClientMessage,
+  RANKED_CRAWL_BELOW_SPEED,
   type RelayReason,
   type ServerMessage,
   type WireFrame,
@@ -16,7 +17,6 @@ import type { CachedSnapshot } from '../../snapshots/catch-up.js';
 import type { RankedHost, RankedMatch, RankedMatchPlayer, RankedOutcome } from '../host.js';
 import type { DecidedMatch } from '../results.js';
 import { Judge } from './judge.js';
-import { CRAWL_BELOW_SPEED } from './limits.js';
 import { MatchRecording } from './match-recording.js';
 import type { JudgeNotice, JudgeRefusal, Standing, Verdict } from './rulings.js';
 
@@ -162,7 +162,7 @@ export class RankedReferee implements Referee {
    *  game's normal speed that would be a way to put a match off for nothing. */
   private crawlsFor({ nick }: Member): boolean {
     const { governed } = this.table.clock;
-    return governed !== null && governed.nick === nick && governed.speed < CRAWL_BELOW_SPEED;
+    return governed !== null && governed.nick === nick && governed.speed < RANKED_CRAWL_BELOW_SPEED;
   }
 
   /** The player the clock crawls for, as the clients hear of one it waits for. */

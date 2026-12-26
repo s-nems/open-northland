@@ -948,14 +948,20 @@ export const WORLD: ArticleGroup = {
               ],
               [
                 'Torni',
-                'Hai {{ranked.loadingMinutes}} min per caricare il gioco e recuperare. Poi parte un conto alla rovescia di {{ranked.resumeSeconds}} s',
+                'Hai {{ranked.loadingMinutes}} min in tutta la partita per caricare il gioco e recuperare. Poi parte un conto alla rovescia di {{ranked.resumeSeconds}} s',
               ],
               [
                 'Il tuo tempo finisce',
                 "L'avversario può prendersi la vittoria o continuare ad aspettare. Se non sceglie, vince dopo {{ranked.claimMinutes}} min. Fino ad allora puoi tornare",
               ],
-              ['Il tuo computer non sta al passo', 'La partita rallenta e consuma lo stesso tempo'],
-              ['Perdete entrambi la connessione e nessuno torna', 'Nessun risultato'],
+              [
+                'Il tuo computer non sta al passo',
+                'La partita rallenta. Il tuo tempo scorre solo sotto la velocità ×{{ranked.crawlSpeed}}',
+              ],
+              [
+                'Perdete entrambi la connessione e nessuno torna',
+                "Perde chi esaurisce prima il tempo. Se la perdete entro {{ranked.togetherSeconds}} s l'uno dall'altro, non c'è risultato",
+              ],
               ['Il server si ferma', 'Nessun risultato'],
               [
                 'Il gioco di un giocatore non si carica, anche se la connessione funziona',
@@ -974,7 +980,7 @@ export const WORLD: ArticleGroup = {
             "Tutti vedono il nome dell'account, i punti e le partite. Nessuno vede le mappe che scarti.",
             'Il server registra ogni partita con la chat. Solo il gestore può aprire una registrazione, per verificare un imbroglio.',
             '«Segnala giocatore» si trova nella schermata dopo la partita e nella pagina della partita in classifica. Per un imbroglio il gestore può annullare la partita e ritirare i punti.',
-            'Se le partite dei due giocatori non coincidono più, il server verifica il risultato con la registrazione e assegna i punti dopo.',
+            'Se le partite dei due giocatori non coincidono più, o chi torna riceve una copia della partita avversaria, il server verifica il risultato con la registrazione e assegna i punti dopo.',
             'Il tuo replay è in «Replay» nel menu principale. Funziona solo nella stessa versione del gioco.',
             "Se elimini l'account, le tue partite restano sotto il nome «Giocatore eliminato», e ciò che hai scritto viene poi tolto dalle registrazioni.",
           ],

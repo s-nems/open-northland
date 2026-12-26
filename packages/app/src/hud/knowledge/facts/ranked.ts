@@ -16,7 +16,9 @@ import {
   RANKED_AUTO_CLAIM_MS,
   RANKED_AWAY_ALLOWANCE_MS,
   RANKED_COUNTDOWN_MS,
+  RANKED_CRAWL_BELOW_SPEED,
   RANKED_LOADING_ALLOWANCE_MS,
+  RANKED_LOST_TOGETHER_MS,
   RANKED_PAUSES,
 } from '@open-northland/net-protocol';
 import { type Fact, PERCENT, whole } from './reader.js';
@@ -63,4 +65,6 @@ export const RANKED_FACTS: Readonly<Record<string, Fact>> = {
   'ranked.refillSeconds': whole((RANKED_ALLOWANCE_REFILL * MINUTE_MS) / SECOND_MS),
   'ranked.loadingMinutes': whole(RANKED_LOADING_ALLOWANCE_MS / MINUTE_MS),
   'ranked.claimMinutes': whole(RANKED_AUTO_CLAIM_MS / MINUTE_MS),
+  'ranked.togetherSeconds': whole(RANKED_LOST_TOGETHER_MS / SECOND_MS),
+  'ranked.crawlSpeed': whole(RANKED_CRAWL_BELOW_SPEED),
 };

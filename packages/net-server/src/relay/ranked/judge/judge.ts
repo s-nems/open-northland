@@ -1,8 +1,12 @@
 import type { RankedReason, RecordedFaultKind, WaitReason } from '@open-northland/net-protocol';
-import { RANKED_AUTO_CLAIM_MS, RANKED_COUNTDOWN_MS } from '@open-northland/net-protocol';
+import {
+  RANKED_AUTO_CLAIM_MS,
+  RANKED_COUNTDOWN_MS,
+  RANKED_LOST_TOGETHER_MS,
+} from '@open-northland/net-protocol';
 import { sameResult } from '../../game/match-end.js';
 import type { MatchResult } from '../../game/referee.js';
-import { BLINK_MS, LONE_REPORT_MS, LOST_TOGETHER_MS, MAX_STEP_MS, WORLD_OWED_MS } from './limits.js';
+import { BLINK_MS, LONE_REPORT_MS, MAX_STEP_MS, WORLD_OWED_MS } from './limits.js';
 import { type Absence, type EndReport, JudgedPlayer } from './player.js';
 import type {
   AbsenceNotice,
@@ -544,7 +548,7 @@ export class Judge {
     if (first.givenUp !== null || second.givenUp !== null) return false;
     const a = first.absence?.lostAt ?? null;
     const b = second.absence?.lostAt ?? null;
-    return a !== null && b !== null && Math.abs(a - b) <= LOST_TOGETHER_MS;
+    return a !== null && b !== null && Math.abs(a - b) <= RANKED_LOST_TOGETHER_MS;
   }
 
   /** A countdown needs both players: one who drops out of it stops it, and it goes on from there. To begin

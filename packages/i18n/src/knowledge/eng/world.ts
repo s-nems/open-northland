@@ -913,14 +913,20 @@ export const WORLD: ArticleGroup = {
               ],
               [
                 'You return',
-                'You have {{ranked.loadingMinutes}} min to load the game and catch up. A countdown of {{ranked.resumeSeconds}} s follows',
+                'You have {{ranked.loadingMinutes}} min in the whole match to load the game and catch up. A countdown of {{ranked.resumeSeconds}} s follows',
               ],
               [
                 'Your time runs out',
                 'Your opponent can take the win or keep waiting. Without a choice the win comes after {{ranked.claimMinutes}} min. Until then you can return',
               ],
-              ['Your computer cannot keep up', 'The game slows down and uses up the same time'],
-              ['You both lose the connection and nobody returns', 'No result'],
+              [
+                'Your computer cannot keep up',
+                'The game slows down. Your time runs only below speed ×{{ranked.crawlSpeed}}',
+              ],
+              [
+                'You both lose the connection and nobody returns',
+                'Whoever runs out of time first loses. If you dropped within {{ranked.togetherSeconds}} s of each other, there is no result',
+              ],
               ['The server stops', 'No result'],
               ["A player's game does not load, though the connection works", 'No result'],
             ],
@@ -936,7 +942,7 @@ export const WORLD: ArticleGroup = {
             'Everyone can see your account name, points and matches. Nobody sees the maps you strike out.',
             'The server records every match with its chat. Only the operator can open a recording, to check for cheating.',
             '"Report player" is on the screen after a match and on the page of the match in the ranking. For cheating the operator can cancel a match and take back its points.',
-            "If the two players' games drift apart, the server checks the result from the recording and adds the points later.",
+            "If the two players' games drift apart, or a returning player needs a copy of the opponent's game, the server checks the result from the recording and adds the points later.",
             'Your own replay is under "Replays" in the main menu. It runs only on the same version of the game.',
             'If you delete your account, your matches stay under the name "Deleted player", and what you wrote is later taken out of the recordings.',
           ],

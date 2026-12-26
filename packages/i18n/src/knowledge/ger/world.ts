@@ -930,14 +930,20 @@ export const WORLD: ArticleGroup = {
               ],
               [
                 'Du kommst zurück',
-                'Du hast {{ranked.loadingMinutes}} Min., um das Spiel zu laden und aufzuholen. Danach läuft ein Countdown von {{ranked.resumeSeconds}} s',
+                'Zum Laden und Aufholen hast du {{ranked.loadingMinutes}} Min. für die ganze Partie. Danach läuft ein Countdown von {{ranked.resumeSeconds}} s',
               ],
               [
                 'Deine Zeit ist aufgebraucht',
                 'Dein Gegner kann den Sieg nehmen oder weiter warten. Wählt er nichts, gewinnt er nach {{ranked.claimMinutes}} Min. Bis dahin kannst du zurückkommen',
               ],
-              ['Dein Rechner kommt nicht mit', 'Das Spiel wird langsamer und verbraucht dieselbe Zeit'],
-              ['Ihr verliert beide die Verbindung, und keiner kommt zurück', 'Kein Ergebnis'],
+              [
+                'Dein Rechner kommt nicht mit',
+                'Das Spiel wird langsamer. Deine Zeit läuft erst unter Tempo ×{{ranked.crawlSpeed}}',
+              ],
+              [
+                'Ihr verliert beide die Verbindung, und keiner kommt zurück',
+                'Es verliert, wessen Zeit zuerst aufgebraucht ist. Liegen die Ausfälle höchstens {{ranked.togetherSeconds}} s auseinander, gibt es kein Ergebnis',
+              ],
               ['Der Server wird gestoppt', 'Kein Ergebnis'],
               ['Das Spiel eines Spielers lädt nicht, obwohl die Verbindung steht', 'Kein Ergebnis'],
             ],
@@ -953,7 +959,7 @@ export const WORLD: ArticleGroup = {
             'Kontonamen, Punkte und Partien sehen alle. Die gestrichenen Karten sieht niemand.',
             'Der Server zeichnet jede Partie samt Chat auf. Nur der Betreiber kann eine Aufzeichnung öffnen, um Betrug zu prüfen.',
             '„Spieler melden“ steht auf dem Bildschirm nach der Partie und auf ihrer Seite in der Rangliste. Bei Betrug kann der Betreiber eine Partie annullieren und die Punkte zurücknehmen.',
-            'Laufen die Spiele der beiden Spieler auseinander, prüft der Server das Ergebnis anhand der Aufzeichnung und rechnet die Punkte später an.',
+            'Laufen die Spiele der beiden Spieler auseinander oder braucht ein Rückkehrer eine Kopie des gegnerischen Spiels, prüft der Server das Ergebnis anhand der Aufzeichnung und rechnet die Punkte später an.',
             'Dein eigenes Replay findest du im Hauptmenü unter „Replays“. Es läuft nur in derselben Spielversion.',
             'Löschst du dein Konto, bleiben deine Partien unter dem Namen „Gelöschter Spieler“ stehen, und was du geschrieben hast, wird später aus den Aufzeichnungen entfernt.',
           ],
