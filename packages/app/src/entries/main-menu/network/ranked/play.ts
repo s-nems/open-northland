@@ -70,6 +70,8 @@ export function rankedPlay({ api, account, relay, onChanged }: RankedPlayDeps) {
   let own: OwnRanking | null | undefined;
   let turn = 0;
   let ownTurn = 0;
+  /** The rounds of questions still under way. */
+  let asking = 0;
   /** Whom `own` was asked for last. */
   let asked = '';
   let shown = false;
@@ -93,6 +95,8 @@ export function rankedPlay({ api, account, relay, onChanged }: RankedPlayDeps) {
   const whoseOwn = (): string => `${account.id} ${account.name}`;
   async function askOwn(): Promise<void> {
     const mine = ++ownTurn;
+    // What is known of one player says nothing of the next.
+    if (asked !== whoseOwn()) own = undefined;
     asked = whoseOwn();
     // A player who never had an account here costs the server no question.
     const known = account.name === null ? null : await account.signedIn();
@@ -114,15 +118,21 @@ export function rankedPlay({ api, account, relay, onChanged }: RankedPlayDeps) {
     const settings = config?.settings;
     return settings?.pool.find(({ map }) => map === mapId)?.peaceMinutes ?? settings?.peaceMinutes;
   }
-  function ask(): void {
-    void askConfig(++turn);
-    void askOwn();
+  async function ask(): Promise<void> {
+    asking++;
+    await Promise.all([askConfig(++turn), askOwn()]);
+    asking--;
   }
-  /** At the entry the list of the official relays is all there is to wait for. */
-  const waits = (): boolean =>
-    relay() === null ? heard.kind !== 'told' : status() !== 'open' && status() !== 'notHere';
+  /** Where the player stands is missing, or whether there are games; at the entry the list of the official relays
+   *  is all there is to know of those. */
+  function waits(): boolean {
+    const now = status();
+    if (now === 'notHere') return false;
+    return own === undefined || (relay() === null ? heard.kind !== 'told' : now !== 'open');
+  }
   const timer = setInterval(() => {
-    if (shown && waits()) ask();
+    // An answer may take longer than this, and another question would make it the answer to an old one.
+    if (shown && asking === 0 && waits()) void ask();
   }, ASK_AGAIN_MS);
   // The account also tells its listeners when the server confirmed whom this page took the player for.
   const unsubscribe = account.subscribe(() => {
@@ -156,7 +166,7 @@ export function rankedPlay({ api, account, relay, onChanged }: RankedPlayDeps) {
     show(on: boolean): void {
       if (on && !shown) {
         shown = true;
-        ask();
+        void ask();
       }
       shown = on;
     },
@@ -178,8 +188,10 @@ export function rankedPlay({ api, account, relay, onChanged }: RankedPlayDeps) {
       if (stopped) {
         // What a refused ticket told a moment ago stands.
         if (heard.kind === 'told' && heard.open) heard = { kind: 'asking' };
-        later = setTimeout(() => shown && ask(), STALE_ANSWER_MS);
-      } else if (shown && !first) ask();
+        later = setTimeout(() => {
+          if (shown) void ask();
+        }, STALE_ANSWER_MS);
+      } else if (shown && !first) void ask();
       onChanged();
     },
     dispose(): void {

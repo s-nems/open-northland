@@ -1,10 +1,12 @@
-import { expect, it, vi } from 'vitest';
+import { afterEach, expect, it, vi } from 'vitest';
 import {
   type RankedPlayDeps,
   rankedPlay,
   rankedStatus,
 } from '../../../../../src/entries/main-menu/network/ranked/play.js';
 import { OGAR } from '../../account/support.js';
+
+afterEach(() => vi.useRealTimers());
 
 const RELAYS = [{ id: 'eu', url: 'wss://eu.example' }];
 const official = (offersRanked: boolean) => ({ url: 'wss://eu.example/', officialRelay: 'eu', offersRanked });
@@ -80,5 +82,41 @@ it('keeps what a refused ticket told when the relay stops taking ranked rooms af
   relay = official(false);
   play.relayChanged();
   expect(play.status()).toBe('closed');
+  play.dispose();
+});
+
+it("asks for the player's own standing until it is there, a slow answer once", async () => {
+  const ROUND_MS = 15_000;
+  vi.useFakeTimers();
+  const answers = [
+    { ok: false, error: { error: 'internal' } },
+    { ok: true, value: { standing: null } },
+  ];
+  const profile = vi.fn(async () => {
+    await new Promise((resolve) => setTimeout(resolve, ROUND_MS + 1));
+    return answers.shift();
+  });
+  const play = rankedPlay({
+    api: {
+      config: async () => ({ ok: true, value: { open: true, settings: null, relays: RELAYS } }),
+      profile,
+    } as unknown as RankedPlayDeps['api'],
+    account: {
+      id: OGAR.id,
+      name: OGAR.name,
+      signedIn: async () => ({ ok: true, value: OGAR }),
+      subscribe: () => () => undefined,
+    },
+    relay: () => official(true),
+    onChanged: () => undefined,
+  });
+  play.show(true);
+  await vi.advanceTimersByTimeAsync(2 * ROUND_MS - 1);
+  expect(play.status()).toBe('open');
+  expect([play.own, profile.mock.calls.length]).toEqual([undefined, 1]);
+  await vi.advanceTimersByTimeAsync(2 * ROUND_MS + 2);
+  expect(play.own).toEqual({ account: OGAR.id, name: OGAR.name, standing: null });
+  await vi.advanceTimersByTimeAsync(4 * ROUND_MS);
+  expect(profile).toHaveBeenCalledTimes(2);
   play.dispose();
 });
