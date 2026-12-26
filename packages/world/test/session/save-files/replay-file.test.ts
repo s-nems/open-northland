@@ -85,4 +85,12 @@ describe('opening a relay’s recording', () => {
     await expect(other).rejects.toThrow(RecordedOnOtherBuild);
     await expect(other).rejects.toMatchObject({ version: '9.9.9-test' });
   });
+
+  it('names the version of one written in a layout this build does not know', async () => {
+    const [header = '', ...lines] = text.split('\n');
+    const older = [JSON.stringify({ ...JSON.parse(header), version: 1, session: {} }), ...lines].join('\n');
+    const other = readReplayFile(bytesOf(older), { ...BUILD, gameVersion: '10.0.0' });
+    await expect(other).rejects.toMatchObject({ version: '9.9.9-test' });
+    await expect(readReplayFile(bytesOf(older), BUILD)).rejects.not.toBeInstanceOf(RecordedOnOtherBuild);
+  });
 });

@@ -95,15 +95,12 @@ export class RecordedOnOtherBuild extends Error {
  * a `relayed` log: the complete log would take running the whole game before anyone could watch it.
  *
  * A relay knows neither the save format nor the content version its players ran. Both are compiled into
- * the client build the header names, so only that build may convert, and stamps its own. Throws
- * {@link RecordedOnOtherBuild} on any other, and for a game resumed from a save, which the recording
- * does not carry.
+ * the client build the header names, so only that build may convert, and stamps its own. Throws for a
+ * game resumed from a save, which the recording does not carry.
  */
 export function replayTextOf(recording: Recording, on: ReplayBuild): string {
   const { header, entries, footer } = recording;
   const { identity } = header;
-  if (identity.client !== on.clientBuild || identity.version !== on.gameVersion)
-    throw new RecordedOnOtherBuild(identity.version);
   if (header.session.initialSave !== undefined)
     throw new Error('the recording starts from a saved game it does not carry');
   const untilTick = recordedEndTick(recording);

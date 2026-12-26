@@ -68,6 +68,12 @@ export function isRecording(text: string): boolean {
   return text.startsWith(HEADER_START);
 }
 
+/** What a recording was played on, read without the rest of it, which another build may write otherwise. */
+export function recordingIdentity(text: string): RecordingIdentity {
+  const [header = ''] = text.split('\n', 1);
+  return parseIdentity(asRecord(JSON.parse(header), 'header').identity);
+}
+
 /**
  * Read a recording's text, which anyone may have written: every line is checked, and the first that is
  * no line of a recording refuses the file. Only a last line without its newline is forgiven and left

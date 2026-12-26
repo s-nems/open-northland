@@ -1,5 +1,5 @@
-import { isRecording } from '@open-northland/net-protocol';
-import { readRecording, replayTextOf } from '../recording/read.js';
+import { isRecording, recordingIdentity } from '@open-northland/net-protocol';
+import { RecordedOnOtherBuild, readRecording, replayTextOf } from '../recording/read.js';
 import { compressSaveText, decodeSaveText, type SaveBytes } from './codec.js';
 import { parseReplayDocument, type ReplayBuild, type ReplayDocument } from './replay.js';
 
@@ -18,6 +18,8 @@ export interface ReplayFile {
 export async function readReplayFile(bytes: SaveBytes, on: ReplayBuild): Promise<ReplayFile> {
   const text = await decodeSaveText(bytes);
   if (!isRecording(text)) return { document: parseReplayDocument(text), bytes };
+  const { client, version } = recordingIdentity(text);
+  if (client !== on.clientBuild || version !== on.gameVersion) throw new RecordedOnOtherBuild(version);
   const converted = replayTextOf(readRecording(text), on);
   return { document: parseReplayDocument(converted), bytes: await compressSaveText(converted) };
 }
