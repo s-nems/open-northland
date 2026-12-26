@@ -83,7 +83,7 @@ export const enRanking = {
   },
   endings: {
     map: 'Map goal',
-    defeat: 'Defeat',
+    defeat: 'Elimination',
     resigned: 'Surrender',
     left: 'Left the game',
     absent: 'Connection lost',

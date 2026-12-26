@@ -83,7 +83,7 @@ export const chtRanking = {
   },
   endings: {
     map: '地圖目標',
-    defeat: '擊敗',
+    defeat: '全滅',
     resigned: '投降',
     left: '離開遊戲',
     absent: '連線中斷',

@@ -48,7 +48,7 @@ export const plNetworkRanked = {
     stakes: 'Wygrana {win}, porażka {loss}',
     lessThanOne: 'mniej niż 1',
     repeated: 'Często graliście ze sobą w ciągu tygodnia, więc ten mecz da tylko {percent} punktów.',
-    bonus: 'Do tego {points} za sam mecz, niezależnie od wyniku ({game} z {games}).',
+    bonus: '{points} za sam mecz, niezależnie od wyniku ({game} z {games}).',
     newSeason: 'Zaczął się nowy sezon ({season}), więc punkty wszystkich liczą się od nowa.',
     rulesByHost: 'Mapę i prędkość wybiera {nick}.',
     mapSource: 'Jak wybieracie mapę',

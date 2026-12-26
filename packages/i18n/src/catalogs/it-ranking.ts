@@ -83,13 +83,13 @@ export const itRanking = {
   },
   endings: {
     map: 'Obiettivo della mappa',
-    defeat: 'Sconfitta',
+    defeat: 'Eliminazione',
     resigned: 'Resa',
     left: 'Uscita dal gioco',
     absent: 'Connessione persa',
     server: 'Server fermato',
     operator: 'Decisa dal gestore',
-    differed: 'Partite diverse',
+    differed: 'Giochi diversi',
   },
   states: {
     running: 'In corso',

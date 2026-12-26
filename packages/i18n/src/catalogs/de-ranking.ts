@@ -83,13 +83,13 @@ export const deRanking = {
   },
   endings: {
     map: 'Kartenziel',
-    defeat: 'Besiegt',
+    defeat: 'Vernichtung',
     resigned: 'Aufgabe',
     left: 'Spiel verlassen',
     absent: 'Verbindung verloren',
     server: 'Server gestoppt',
     operator: 'Vom Betreiber entschieden',
-    differed: 'Spiele wichen ab',
+    differed: 'Spiele ungleich',
   },
   states: {
     running: 'Läuft',

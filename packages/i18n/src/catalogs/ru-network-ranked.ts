@@ -48,7 +48,7 @@ export const ruNetworkRanked = {
     stakes: 'Победа {win}, поражение {loss}',
     lessThanOne: 'меньше 1',
     repeated: 'Вы часто встречались в течение недели, поэтому этот матч даст только {percent} очков.',
-    bonus: 'Плюс {points} за сам матч при любом исходе ({game} из {games}).',
+    bonus: '{points} за сам матч при любом исходе ({game} из {games}).',
     newSeason: 'Начался новый сезон ({season}), поэтому очки у всех считаются заново.',
     rulesByHost: 'Карту и скорость выбирает {nick}.',
     mapSource: 'Как вы выбираете карту',

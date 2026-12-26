@@ -11,7 +11,7 @@ export const itNetworkRanked = {
     notHere: 'Su questo server non ci sono partite classificate. Le trovi sui server ufficiali.',
   },
   own: {
-    title: 'La tua classifica',
+    title: 'Il tuo punteggio',
     signedOut: 'Accedi per giocare partite classificate.',
     place: 'Posto {place}',
     record: 'Vinte-perse {record}',
@@ -51,7 +51,7 @@ export const itNetworkRanked = {
     lessThanOne: 'meno di 1',
     repeated:
       'Vi siete affrontati spesso in una settimana, quindi questa partita varrà solo il {percent} dei punti.',
-    bonus: 'In più {points} per aver giocato, comunque vada ({game} di {games}).',
+    bonus: '{points} per aver giocato, comunque vada ({game} di {games}).',
     newSeason: 'È iniziata una nuova stagione ({season}), quindi i punti di tutti ripartono da capo.',
     rulesByHost: 'Mappa e velocità le sceglie {nick}.',
     mapSource: 'Come scegliete la mappa',

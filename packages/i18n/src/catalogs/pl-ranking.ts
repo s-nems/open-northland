@@ -83,7 +83,7 @@ export const plRanking = {
   },
   endings: {
     map: 'Cel mapy',
-    defeat: 'Pokonanie',
+    defeat: 'Zniszczenie wroga',
     resigned: 'Poddanie',
     left: 'Wyjście z gry',
     absent: 'Utrata połączenia',

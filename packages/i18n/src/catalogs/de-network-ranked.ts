@@ -5,12 +5,12 @@ export const deNetworkRanked = {
   points: '{points} Pkt.',
   full: 'Voll',
   status: {
-    closed: 'Ranglistenspiele sind gerade geschlossen.',
+    closed: 'Ranglistenspiele gibt es gerade nicht.',
     unreachable: 'Der Kontoserver antwortet nicht. Ranglistenspiele gibt es wieder, sobald er antwortet.',
     notHere: 'Auf diesem Server gibt es keine Ranglistenspiele. Du findest sie auf den offiziellen Servern.',
   },
   own: {
-    title: 'Deine Rangliste',
+    title: 'Deine Wertung',
     signedOut: 'Melde dich an, um Ranglistenspiele zu spielen.',
     place: 'Platz {place}',
     record: 'Bilanz {record}',
@@ -49,7 +49,7 @@ export const deNetworkRanked = {
     lessThanOne: 'weniger als 1',
     repeated:
       'Ihr habt innerhalb einer Woche oft gegeneinander gespielt, daher zählt diese Partie nur {percent} der Punkte.',
-    bonus: 'Dazu {points} fürs Spielen, egal wie es ausgeht ({game} von {games}).',
+    bonus: '{points} fürs Spielen, egal wie es ausgeht ({game} von {games}).',
     newSeason: 'Eine neue Saison hat begonnen ({season}), daher fangen die Punkte für alle von vorn an.',
     rulesByHost: '{nick} wählt die Karte und das Tempo.',
     mapSource: 'Wie ihr die Karte bestimmt',

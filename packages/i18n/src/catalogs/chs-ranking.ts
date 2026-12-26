@@ -83,7 +83,7 @@ export const chsRanking = {
   },
   endings: {
     map: '地图目标',
-    defeat: '击败',
+    defeat: '全灭',
     resigned: '投降',
     left: '离开游戏',
     absent: '连接中断',
