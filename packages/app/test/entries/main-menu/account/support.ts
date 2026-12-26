@@ -14,7 +14,7 @@ export const OGAR: Account = {
 export const CODE = '123456';
 
 type Body = Readonly<Record<string, unknown>>;
-type Answers = Readonly<Record<string, (body: Body) => ApiReply>>;
+type Answers = Readonly<Record<string, (body: Body) => ApiReply | Promise<ApiReply>>>;
 
 export const ok = (body?: unknown): ApiReply => ({ status: 200, ...(body === undefined ? {} : { body }) });
 export const refuse = (error: string, more: Body = {}): ApiReply => ({
