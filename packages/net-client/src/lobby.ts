@@ -215,7 +215,7 @@ export class RelayLobby {
     this.send({ kind: 'setRankedRules', ...change });
   }
 
-  /** The maps this player strikes, none included; final once sent. */
+  /** The maps this player strikes, in place of those before, while the ranked room is open. */
   veto(maps: readonly string[]): void {
     this.send({ kind: 'veto', maps });
   }

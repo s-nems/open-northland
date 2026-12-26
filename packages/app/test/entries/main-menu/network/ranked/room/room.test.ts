@@ -21,7 +21,6 @@ import type { RoomNews } from '../../../../../../src/entries/main-menu/network/r
 import type { RoomScreen } from '../../../../../../src/entries/main-menu/network/room/types.js';
 
 const NO_RANKED_SESSION = new RelayClientMirror('Astrid', () => undefined).ranked;
-const VETO_MS = 30_000;
 const POOL = ['forest', 'meadow', 'island'];
 const copy = messages().networkRanked;
 const ordinary = messages().networkRoom;
@@ -38,12 +37,11 @@ const player = (name: string, more: Partial<RankedPlayerView> = {}): RankedPlaye
   inside: true,
   gaveUp: false,
   ready: false,
-  decided: false,
   pausesLeft: 3,
   awayLeftMs: 0,
   ...more,
 });
-const ASTRID = player('Astrid', { nations: [1, 2, 3] });
+const ASTRID = player('Astrid', { nations: [1, 2, 3], struck: [] });
 const BJORN = player('Bjorn');
 
 const NO_NEWS: RoomNews = {
@@ -57,7 +55,7 @@ const NO_NEWS: RoomNews = {
 let screens: RoomScreen[] = [];
 beforeEach(() => {
   vi.useFakeTimers();
-  patchStoredSettings({ rankedNations: [] });
+  patchStoredSettings({ rankedNations: [], rankedStrikes: [] });
 });
 afterEach(() => {
   for (const screen of screens) screen.dispose();
@@ -105,6 +103,7 @@ function mount(more: Partial<RankedRoomDeps> = {}) {
     match: Partial<RankedSession> = {},
     speed = 3,
     mapRevision = 0,
+    connected = true,
   ): void => {
     const ranked: RankedRoomView = {
       phase: 'open',
@@ -115,7 +114,6 @@ function mount(more: Partial<RankedRoomDeps> = {}) {
       speeds: [3, 2],
       nationPool: [1, 2, 3],
       vetoes: 1,
-      endsInMs: null,
       players,
       stakes: null,
       setback: null,
@@ -126,12 +124,12 @@ function mount(more: Partial<RankedRoomDeps> = {}) {
       room: ranked,
       self: players.find(({ nick }) => nick === 'Astrid') ?? null,
       opponent: players.find(({ nick }) => nick !== 'Astrid') ?? null,
-      phaseEndsAt: ranked.endsInMs === null ? null : performance.now() + ranked.endsInMs,
       ...match,
     };
-    screen.update(roomOf(ranked, speed, mapRevision), true);
+    screen.update(roomOf(ranked, speed, mapRevision), connected);
   };
-  return { screen, client, deps, show, element: screen.element };
+  const offline = (players?: readonly RankedPlayerView[]): void => show({}, players, {}, 3, 0, false);
+  return { screen, client, deps, show, offline, element: screen.element };
 }
 
 function failed(): never {
@@ -214,12 +212,11 @@ describe('an open ranked room', () => {
     expect(bar(element)).toBe(copy.room.setUp);
     show({});
     expect(bar(element)).toBe(copy.room.readyHint);
-    expect(shown(element)).toContain(copy.room.vetoesNext);
+    expect(shown(element)).toContain(copy.room.gameNext);
     show({}, [ASTRID, { ...BJORN, ready: true }]);
     expect(bar(element)).toBe(said(copy.room.awaited, 'Bjorn'));
     show({ choice: { kind: 'map', mapId: 'island' }, mapId: 'island' }, [{ ...ASTRID, ready: true }, BJORN]);
     expect(bar(element)).toBe(said(copy.room.waitingReady, 'Bjorn'));
-    expect(shown(element)).toContain(copy.room.gameNext);
     show({}, [ASTRID]);
     expect(bar(element)).toBe(said(copy.room.leaves, 'Bjorn'));
   });
@@ -274,8 +271,6 @@ describe('an open ranked room', () => {
   it('lets its creator alone change the map and the speed, each going out by itself', () => {
     const { element, show, client } = mount();
     show({});
-    // By veto the maps are only there to be read.
-    expect(tile(element, 'MEADOW').disabled).toBe(true);
     button(element, copy.room.picked).click();
     const first = { kind: 'map', mapId: 'forest' } as const;
     expect(client.setRankedRules).toHaveBeenLastCalledWith({ choice: first });
@@ -462,7 +457,7 @@ describe('an open ranked room', () => {
     tell();
     expect(shown(element)).toContain(season);
     expect(shown(element)).toContain(small);
-    show({ stakes, phase: 'veto', endsInMs: VETO_MS });
+    show({ stakes, phase: 'setup', mapId: 'island' });
     expect(follow).toHaveBeenLastCalledWith(null);
     expect(shown(element)).not.toContain(season);
   });
@@ -476,69 +471,121 @@ describe('an open ranked room', () => {
   });
 });
 
-describe('the vetoes', () => {
-  it('strike no more maps than allowed and go out once', () => {
-    const { element, show, client } = mount();
-    show({ phase: 'veto', endsInMs: VETO_MS });
-    tile(element, 'FOREST').click();
-    expect(tile(element, 'MEADOW').disabled).toBe(true);
-    tile(element, 'FOREST').click();
-    tile(element, 'MEADOW').click();
-    expect(tile(element, 'MEADOW').getAttribute('aria-pressed')).toBe('true');
-    button(element, copy.vetoes.confirm).focus();
-    button(element, copy.vetoes.confirm).click();
-    expect(tile(element, 'MEADOW').disabled).toBe(true);
-    vi.advanceTimersByTime(VETO_MS);
-    expect(client.veto).toHaveBeenCalledExactlyOnceWith(['meadow']);
-    show({ phase: 'veto', endsInMs: VETO_MS }, [{ ...ASTRID, decided: true }, BJORN]);
-    expect(bar(element)).toBe(copy.vetoes.sent);
-    expect(shown(element)).toContain(said(copy.vetoes.waits, 'Bjorn'));
-    // The button went, so the keyboard waits on the bar's words.
-    expect(document.activeElement?.textContent).toContain(copy.vetoes.sent);
+describe('the strikes', () => {
+  const struck = (element: ParentNode) =>
+    POOL.map((mapId) => mapId.toUpperCase()).filter(
+      (title) => tile(element, title).getAttribute('aria-pressed') === 'true',
+    );
+  const counted = (count: number, most: number) => formatMessage(copy.room.strike, { count, most });
+  const striking = (...maps: string[]) => [{ ...ASTRID, struck: maps }, BJORN];
+
+  it('are clicks on the tiles, for the creator and the guest alike, up to the limit', () => {
+    for (const creatorFirst of [true, false]) {
+      patchStoredSettings({ rankedStrikes: [] });
+      const { element, show, client } = mount();
+      const room = (...maps: string[]) =>
+        show({}, creatorFirst ? striking(...maps) : striking(...maps).reverse());
+      room();
+      expect(shown(element)).toContain(counted(0, 1));
+      tile(element, 'FOREST').click();
+      expect(client.veto).toHaveBeenLastCalledWith(['forest']);
+      expect(shown(element)).toContain(counted(1, 1));
+      room('forest');
+      expect(tile(element, 'MEADOW').disabled).toBe(true);
+      tile(element, 'FOREST').click();
+      expect(client.veto).toHaveBeenLastCalledWith([]);
+      room();
+      tile(element, 'MEADOW').click();
+      expect(struck(element)).toEqual(['MEADOW']);
+      expect(client.setRankedRules).not.toHaveBeenCalled();
+    }
   });
 
-  it('begin with nothing but a button that does nothing yet where "ready" was', () => {
-    const READY_W = 240;
-    vi.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockImplementation(function (this: HTMLElement) {
-      return this.hidden ? 0 : READY_W;
-    });
-    const { element, show } = mount();
+  it('go on from the last click where the next one is faster than the relay, and back when refused', () => {
+    const { element, screen, show, client } = mount();
+    show({ vetoes: 2 });
+    tile(element, 'FOREST').click();
+    tile(element, 'ISLAND').click();
+    expect(client.veto.mock.calls).toEqual([[['forest']], [['forest', 'island']]]);
+    show({ vetoes: 2 }, striking('forest'));
+    expect(struck(element)).toEqual(['FOREST', 'ISLAND']);
+    screen.rejected('veto');
+    expect(struck(element)).toEqual(['FOREST']);
+  });
+
+  it('come back in the next room, as far as it has the maps and allows them', () => {
+    const first = mount();
+    first.show({ vetoes: 2 });
+    tile(first.element, 'ISLAND').click();
+    tile(first.element, 'FOREST').click();
+
+    const next = mount();
+    next.show({ vetoes: 1 }, [ASTRID]);
+    expect(next.client.veto).toHaveBeenCalledExactlyOnceWith(['island']);
+    expect(struck(next.element)).toEqual(['ISLAND']);
+    next.show({ vetoes: 1 }, striking('island'));
+    expect(next.client.veto).toHaveBeenCalledOnce();
+
+    const other = mount();
+    other.show({ mapPool: ['forest', 'meadow', 'valley'], vetoes: 1 });
+    expect(other.client.veto).toHaveBeenCalledExactlyOnceWith(['forest']);
+    const picked = mount();
+    picked.show({ choice: { kind: 'map', mapId: 'meadow' }, mapId: 'meadow' });
+    expect(picked.client.veto).toHaveBeenCalledExactlyOnceWith(['island']);
+  });
+
+  it('are sent again when the link went down with the click', () => {
+    const { element, show, client, offline } = mount();
     show({});
-    show({ phase: 'veto', endsInMs: VETO_MS });
-    show({ phase: 'veto', endsInMs: VETO_MS });
-    const confirm = button(element, copy.vetoes.confirm);
-    expect([confirm.disabled, confirm.style.minWidth]).toEqual([true, `${READY_W}px`]);
+    tile(element, 'FOREST').click();
+    offline();
+    expect(struck(element)).toEqual(['FOREST']);
+    expect(tile(element, 'FOREST').disabled).toBe(true);
+    show({});
+    expect(client.veto.mock.calls).toEqual([[['forest']], [['forest']]]);
+    show({}, striking('forest'));
+    offline(striking('forest'));
+    show({}, striking('forest'));
+    expect(client.veto).toHaveBeenCalledTimes(2);
   });
 
-  it('may be none at all', () => {
+  it('stand aside for a picked map and are there again after it', () => {
+    patchStoredSettings({ rankedStrikes: ['forest'] });
     const { element, show, client } = mount();
-    show({ phase: 'veto', endsInMs: VETO_MS });
-    expect(button(element, copy.vetoes.confirm).disabled).toBe(true);
-    button(element, copy.vetoes.none).click();
-    expect(client.veto).toHaveBeenCalledExactlyOnceWith([]);
+    show({}, striking('forest'));
+    button(element, copy.room.picked).click();
+    expect(struck(element)).toEqual(['FOREST']);
+    show({ choice: { kind: 'map', mapId: 'forest' }, mapId: 'forest' }, striking('forest'));
+    tile(element, 'ISLAND').click();
+    expect(struck(element)).toEqual(['ISLAND']);
+    button(element, copy.room.byVeto).click();
+    show({}, striking('forest'));
+    expect(struck(element)).toEqual(['FOREST']);
+    expect(element.querySelectorAll('.is-struck')).toHaveLength(1);
+    expect(client.veto).not.toHaveBeenCalled();
   });
 
-  it('go out as marked when the time runs out, and not at all when nothing is marked', () => {
-    const marked = mount();
-    marked.show({ phase: 'veto', endsInMs: VETO_MS });
-    tile(marked.element, 'ISLAND').click();
-    const idle = mount();
-    idle.show({ phase: 'veto', endsInMs: VETO_MS });
-    vi.advanceTimersByTime(VETO_MS);
-    expect(marked.client.veto).toHaveBeenCalledExactlyOnceWith(['island']);
-    expect(idle.client.veto).not.toHaveBeenCalled();
+  it('follow the relay when the pool or the limit moves', () => {
+    patchStoredSettings({ rankedStrikes: ['forest', 'island'] });
+    const { element, show } = mount();
+    show({ vetoes: 2 }, striking('forest', 'island'));
+    expect(struck(element)).toEqual(['FOREST', 'ISLAND']);
+    show({ mapPool: ['meadow', 'island'], vetoes: 0 }, striking(), {}, 3, 1);
+    expect(element.querySelectorAll('.is-struck')).toHaveLength(0);
+    expect(shown(element)).toContain(copy.room.noVetoes);
+    expect(tile(element, 'ISLAND').disabled).toBe(true);
   });
 });
 
 describe('the draw', () => {
-  const setup = (mapId: string) => ({ phase: 'setup', mapId, endsInMs: VETO_MS }) as const;
+  const setup = (mapId: string) => ({ phase: 'setup', mapId }) as const;
 
   it('tells which map it is only with the start, from which on leaving is a loss', () => {
     // The peace on a map may have a length of its own.
     const peaceMinutes = (mapId: string | null) => (mapId === 'island' ? 30 : 60);
     const drawn = ['island', 'meadow'].map((mapId) => {
       const { element, show } = mount({ peaceMinutes });
-      show({ phase: 'veto', endsInMs: VETO_MS });
+      show({});
       show(setup(mapId));
       return element;
     });
@@ -546,10 +593,11 @@ describe('the draw', () => {
     expect(island?.innerHTML).toBe(meadow?.innerHTML);
     expect(island?.querySelectorAll('.network-pool__tile.is-passed')).toHaveLength(POOL.length);
 
-    const { element, screen, show } = mount({ peaceMinutes });
-    show({ phase: 'veto', endsInMs: VETO_MS });
+    const { element, screen, show, deps } = mount({ peaceMinutes });
+    show({});
     show(setup('island'));
-    // The keyboard comes along from the veto's button, which went.
+    expect(deps.onAttention).toHaveBeenCalledOnce();
+    // The keyboard comes along from the button, which went.
     expect(document.activeElement?.textContent).toBe(copy.draw.drawing);
     expect(shown(element)).toContain(copy.room.revealNext);
     expect(screen.leavePrompt()).toBeNull();

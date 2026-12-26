@@ -395,6 +395,7 @@ export class Room {
         this.begin(this.hooks.now());
       },
       changed: () => this.broadcastView(),
+      changedFor: (member) => this.deliverView(member, this.view()),
       decided: (match) => this.hooks.matchDecided(this, match),
       log: (event, fields) => this.log(event, fields),
     });
@@ -734,14 +735,16 @@ export class Room {
     for (const member of this.members.values())
       this.announcedBehind.set(member.token, this.behindTicks(member));
     const room = this.view();
+    if (this.ranked === null) this.broadcast({ kind: 'room', room });
+    else for (const member of this.members.values()) if (member.connected) this.deliverView(member, room);
+  }
+
+  private deliverView(member: Member, room: Omit<RoomView, 'ranked'>): void {
     const { ranked } = this;
-    if (ranked === null) {
-      this.broadcast({ kind: 'room', room });
-      return;
-    }
-    for (const member of this.members.values())
-      if (member.connected)
-        this.deliver(member, { kind: 'room', room: { ...room, ranked: ranked.viewFor(member) } });
+    this.deliver(member, {
+      kind: 'room',
+      room: ranked === null ? room : { ...room, ranked: ranked.viewFor(member) },
+    });
   }
 
   private broadcast(message: ServerMessage): void {

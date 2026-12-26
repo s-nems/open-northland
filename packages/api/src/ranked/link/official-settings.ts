@@ -1,8 +1,6 @@
 import type { RankedSettingsFile } from '@open-northland/data';
 import type { OfficialSettings } from '@open-northland/net-protocol';
 
-const MS_PER_SECOND = 1000;
-
 /** The operator's settings as the relays take them. */
 export function officialSettings(file: RankedSettingsFile): OfficialSettings {
   return {
@@ -15,7 +13,6 @@ export function officialSettings(file: RankedSettingsFile): OfficialSettings {
     })),
     nations: file.nations,
     vetoes: file.vetoes,
-    vetoMs: file.vetoSeconds * MS_PER_SECOND,
     speeds: file.speeds,
   };
 }

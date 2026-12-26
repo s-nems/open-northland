@@ -148,16 +148,13 @@ function side(own: boolean, openProfile: (account: string) => void) {
 
 /** How far the player is with what the room waits for. */
 function wordOf(player: RankedPlayerView, phase: RankedPhase): { text: string; done: boolean } | null {
-  const { room, vetoes } = messages().networkRanked;
   switch (phase) {
     case 'open':
     case 'setup':
       return {
-        text: player.ready ? messages().networkRoom.ready : room.notReady,
+        text: player.ready ? messages().networkRoom.ready : messages().networkRanked.room.notReady,
         done: player.ready,
       };
-    case 'veto':
-      return { text: player.decided ? vetoes.done : vetoes.choosing, done: player.decided };
     default:
       return null;
   }

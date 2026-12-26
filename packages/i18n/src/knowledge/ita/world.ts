@@ -878,7 +878,7 @@ export const WORLD: ArticleGroup = {
         { h: 'Mappa e popolo' },
         {
           list: [
-            "«Veto delle mappe»: quando siete entrambi pronti, ognuno scarta in segreto le mappe su cui non vuole giocare, poi se ne estrae una tra le altre. Nessuno saprà che cosa ha scartato l'avversario.",
+            '«Veto delle mappe»: ognuno scarta in segreto le mappe su cui non vuole giocare. Quando siete entrambi pronti, se ne estrae una tra le altre. Nella prossima stanza ritrovi le mappe che hai scartato.',
             'Mappa scelta: chi ha creato la stanza la prende tra le mappe classificate, e nessuno scarta nulla.',
             "Popolo: se ne hai segnati diversi, se ne estrae uno. L'avversario lo vede solo all'inizio della partita.",
             'Chi inizia in quale punto della mappa si decide sempre per sorteggio.',

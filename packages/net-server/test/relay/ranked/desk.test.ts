@@ -60,18 +60,18 @@ describe('opening a ranked room', () => {
     expect(rankedView(a).players[0]?.ready).toBe(true);
   });
 
-  it('starts on the map by veto, the first speed and every nation of the pool, for either player', () => {
+  it('starts on the map by veto, the first speed, every nation of the pool and no strike, for either player', () => {
     const { introduce, host } = rankedStage();
     const a = introduce(TOKEN_B, 'Ania');
     a.send(creation(host.ticket('Ania')));
     const { nations } = RANKED_SETTINGS;
     expect(rankedRoom(a)).toMatchObject({
       settings: { world: { mapId: UNDRAWN_MAP_ID }, speed: 3 },
-      ranked: { choice: { kind: 'veto' }, mapId: null, speeds: [3, 2], players: [{ nations }] },
+      ranked: { choice: { kind: 'veto' }, mapId: null, speeds: [3, 2], players: [{ nations, struck: [] }] },
     });
     const b = introduce(TOKEN_C, 'Bjorn');
     b.send({ kind: 'joinRoom', roomId: rankedRoom(a).id, ticket: host.ticket('Bjorn') });
-    expect(rankedView(b).players[1]?.nations).toEqual(nations);
+    expect(rankedView(b).players[1]).toMatchObject({ nations, struck: [] });
   });
 
   it('calls its creator by the account’s name and shows its standing', () => {

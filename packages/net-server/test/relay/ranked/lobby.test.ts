@@ -1,5 +1,6 @@
 import { MAX_SEED, RANKED_PAUSES, TICK_MS, UNDRAWN_MAP_ID } from '@open-northland/net-protocol';
 import { describe, expect, it } from 'vitest';
+import type { RankedMap } from '../../../src/relay/ranked/host.js';
 import { RANKED_SETUP_MS } from '../../../src/relay/ranked/lobby.js';
 import { LOADING_STALL_MS } from '../../../src/relay/room/room.js';
 import { SEATS, SETTINGS, STAGE_EPOCH_MS, TOKEN_A, TOKEN_C } from '../../support/message-stage.js';
@@ -24,6 +25,7 @@ import {
 const [FIRST_COLOR, SECOND_COLOR] = [0, 4];
 const POOL = ['zatoka', 'wyspa', 'brody'];
 const NO_NATION = 9;
+const poolMap = (mapId: string): RankedMap => ({ mapId, pairs: [[0, 1]], peace: 60 });
 const NEWCOMER = { rating: 1500, games: 0, won: 0, lost: 0 };
 const ready = (peer: Parameters<typeof rankedView>[0]) => rankedView(peer).players.map((each) => each.ready);
 
@@ -43,7 +45,7 @@ describe('an open ranked room', () => {
     expect(refusal(a)).toEqual({ code: 'rankedClosed' });
     host.current = RANKED_SETTINGS;
     readyBoth(a, b);
-    expect(rankedView(a).phase).toBe('veto');
+    expect(rankedView(a).phase).toBe('setup');
   });
 
   it('compares the map of the reports once one is picked, and not before', () => {
@@ -243,29 +245,55 @@ describe('the settings of the day', () => {
     expect(rankedView(b).setback).toBeNull();
   });
 
-  it('pass a room by once its vetoes have begun', () => {
-    const { a, b, host, advance } = readiedRoom();
+  it('pass a room by once both are ready', () => {
+    const { a, host, advance } = readiedRoom();
     host.current = { ...RANKED_SETTINGS, accepting: false, pool: RANKED_SETTINGS.pool.slice(0, 1) };
     advance(1);
-    expect(rankedView(a).mapPool).toEqual(POOL);
-    host.draws = [1];
-    a.send({ kind: 'veto', maps: ['zatoka'] });
-    b.send({ kind: 'veto', maps: [] });
-    expect(rankedView(a)).toMatchObject({ phase: 'setup', mapId: 'brody' });
+    expect(rankedView(a)).toMatchObject({ phase: 'setup', mapPool: POOL });
   });
 });
 
-describe('the vetoes', () => {
-  it('are final, few enough and of the pool', () => {
-    const { a, b } = readiedRoom();
+describe('the struck maps', () => {
+  const struckBy = (peer: Parameters<typeof rankedView>[0]) =>
+    rankedView(peer).players.map(({ struck }) => struck);
+
+  it('are the last ones sent, few enough and of the pool', () => {
+    const { a, b } = pairedRoom();
     a.send({ kind: 'veto', maps: ['zatoka', 'wyspa'] });
     expect(refusal(a)).toEqual({ code: 'tooManyVetoes', most: 1 });
     a.send({ kind: 'veto', maps: ['forteca'] });
     expect(refusal(a)).toEqual({ code: 'mapNotInPool', mapId: 'forteca' });
     a.send({ kind: 'veto', maps: ['zatoka'] });
     a.send({ kind: 'veto', maps: ['wyspa'] });
-    expect(refusal(a)).toEqual({ code: 'vetoSent' });
+    b.send({ kind: 'veto', maps: ['brody'] });
+    b.send({ kind: 'veto', maps: [] });
+    expect([struckBy(a), struckBy(b)]).toEqual([
+      [['wyspa'], undefined],
+      [undefined, []],
+    ]);
+  });
+
+  it('take the readiness of the player who changes them, and nobody else’s', () => {
+    const { a, b } = pairedRoom();
+    readyBoth(a);
+    b.send({ kind: 'veto', maps: ['zatoka'] });
+    expect(ready(a)).toEqual([true, false]);
+    a.send({ kind: 'veto', maps: ['wyspa'] });
+    expect(ready(b)).toEqual([false, false]);
+    readyBoth(b);
+    a.send({ kind: 'veto', maps: [] });
+    expect(ready(b)).toEqual([false, true]);
+  });
+
+  it('leave the draw the others, at once when both are ready, and are settled by then', () => {
+    const { a, b, host } = readiedRoom({ struck: [['wyspa'], ['zatoka']] });
+    expect(host.drawnBelow).toEqual([1]);
+    expect(rankedRoom(b)).toMatchObject({
+      settings: { world: { kind: 'map', mapId: 'brody' }, rules: { peace: 45 }, speed: 3 },
+      ranked: { phase: 'setup', mapId: 'brody' },
+    });
     for (const message of [
+      { kind: 'veto', maps: [] },
       { kind: 'setReady', ready: false },
       { kind: 'setNations', nations: [FRANK] },
       { kind: 'setRankedRules', choice: { kind: 'map', mapId: 'wyspa' }, speed: 3 },
@@ -273,35 +301,55 @@ describe('the vetoes', () => {
       a.send(message);
       expect(refusal(a)).toEqual({ code: 'rankedPhase' });
     }
-    expect(rankedView(b)).toMatchObject({ phase: 'veto', players: [{ decided: true }, { decided: false }] });
   });
 
-  it('leave the draw the maps nobody struck', () => {
-    const { a, b, host } = readiedRoom();
-    a.send({ kind: 'veto', maps: ['wyspa'] });
-    b.send({ kind: 'veto', maps: ['zatoka'] });
+  it('play no part on a picked map, and count again with the next draw', () => {
+    const { a, b, host } = pairedRoom({ struck: [['wyspa'], ['zatoka']] });
+    a.send({ kind: 'setRankedRules', choice: { kind: 'map', mapId: 'wyspa' } });
+    expect(rankedView(a)).toMatchObject({ mapId: 'wyspa', players: [{ struck: ['wyspa'] }, {}] });
+    a.send({ kind: 'setRankedRules', choice: { kind: 'veto' } });
+    for (const peer of [a, b]) report(peer);
+    readyBoth(a, b);
     expect(host.drawnBelow).toEqual([1]);
     expect(rankedView(a).mapId).toBe('brody');
-    expect(rankedRoom(b)).toMatchObject({
-      settings: { world: { kind: 'map', mapId: 'brody' }, rules: { peace: 45 }, speed: 3 },
-    });
   });
 
-  it('end with their time, a silent player striking nothing', () => {
-    const { a, b, host, advance } = readiedRoom();
-    b.send({ kind: 'veto', maps: ['zatoka'] });
-    advance(RANKED_SETTINGS.vetoMs - 1);
-    b.send({ kind: 'veto', maps: [] });
-    expect(rankedView(a)).toMatchObject({ phase: 'veto', endsInMs: RANKED_SETTINGS.vetoMs });
+  it('outlast a start that failed and an opponent who leaves, and are not the next one’s', () => {
+    const { a, b, introduce, host, roomId, advance } = settingUpRoom({ struck: [['wyspa'], ['zatoka']] });
+    advance(RANKED_SETUP_MS);
+    expect([struckBy(a)[0], struckBy(b)[1]]).toEqual([['wyspa'], ['zatoka']]);
+    b.send({ kind: 'leaveRoom' });
+    const c = introduce(TOKEN_C, 'Cezary');
+    c.send({ kind: 'joinRoom', roomId, ticket: host.ticket('Cezary') });
+    expect([struckBy(a), struckBy(c)]).toEqual([
+      [['wyspa'], undefined],
+      [undefined, []],
+    ]);
+  });
+
+  it('drop out with their map, and the last of them with a lower limit', () => {
+    const s = rankedStage();
+    const pool = [...RANKED_SETTINGS.pool, ...['forteca', 'kotlina'].map(poolMap)];
+    s.host.current = { ...RANKED_SETTINGS, pool, vetoes: 2 };
+    const { a, b, host, advance } = pairedRoom(
+      {
+        struck: [
+          ['kotlina', 'wyspa'],
+          ['zatoka', 'wyspa'],
+        ],
+      },
+      s,
+    );
+    host.current = { ...RANKED_SETTINGS, pool: pool.slice(0, 4), vetoes: 2 };
     advance(1);
-    expect(host.drawnBelow).toEqual([2]);
-    expect(rankedView(a)).toMatchObject({ phase: 'setup', mapId: 'wyspa', endsInMs: RANKED_SETUP_MS });
+    expect(rankedView(a).vetoes).toBe(1);
+    expect([struckBy(a)[0], struckBy(b)[1]]).toEqual([['wyspa'], ['zatoka']]);
   });
 
   it('are fewer in a pool two full lists could empty', () => {
     const s = rankedStage();
     s.host.current = { ...RANKED_SETTINGS, vetoes: 2 };
-    expect(rankedView(readiedRoom({}, s).a)).toMatchObject({ phase: 'veto', vetoes: 1 });
+    expect(rankedView(pairedRoom({}, s).a).vetoes).toBe(1);
 
     const small = rankedStage();
     small.host.current = { ...RANKED_SETTINGS, pool: RANKED_SETTINGS.pool.slice(0, 2) };
@@ -310,7 +358,7 @@ describe('the vetoes', () => {
 });
 
 describe('what the players keep from each other', () => {
-  /** A whole start with a struck map and a choice of nations on either side. */
+  /** Both ready for a start, with a struck map and a choice of nations on either side. */
   const secretStart = () => {
     const log: unknown[] = [];
     const s = rankedStage(undefined, (event, fields) => log.push([event, fields]));
@@ -318,30 +366,42 @@ describe('what the players keep from each other', () => {
       [EGYPT, BYZANTINE],
       [FRANK, SARACEN],
     ] as const;
-    const room = readiedRoom({ nations }, s);
-    room.a.send({ kind: 'veto', maps: ['zatoka'] });
-    return { ...room, log };
+    return { ...readiedRoom({ nations, struck: [['zatoka'], ['wyspa']] }, s), log };
   };
 
-  it('no message, refusal or log line tells which map was struck', () => {
+  it('no message, refusal or log line tells which maps the other one struck, nor how many', () => {
     const { a, b, log } = secretStart();
-    b.send({ kind: 'veto', maps: ['zatoka', 'wyspa'] });
-    b.send({ kind: 'veto', maps: ['wyspa'] });
+    a.send({ kind: 'veto', maps: ['zatoka'] });
     for (const peer of [a, b]) report(peer);
     for (const peer of [a, b]) sendSetup(peer);
     expect(b.of('start')).toHaveLength(1);
-    // The pool lists every map; beyond it neither player nor the log hears of a struck one.
-    const heard = [...a.sent, ...b.sent].map((message) =>
-      message.kind === 'room' && message.room.ranked !== undefined
-        ? { ...message.room, ranked: { ...message.room.ranked, mapPool: [] } }
-        : message,
-    );
-    expect(JSON.stringify([heard, log])).not.toMatch(/zatoka|wyspa/);
+    // The pool lists every map; beyond it a player hears of the maps it struck alone, and the log of none.
+    const heardBy = (peer: typeof a, self: string) =>
+      peer.sent.map((message) => {
+        if (message.kind !== 'room' || message.room.ranked === undefined) return message;
+        const { players, ...ranked } = message.room.ranked;
+        for (const player of players) expect(player.struck === undefined).toBe(player.nick !== self);
+        return { ...message.room, ranked: { ...ranked, mapPool: [], players: players.length } };
+      });
+    expect(JSON.stringify([heardBy(a, 'Ania'), heardBy(b, 'Bjorn'), log])).not.toMatch(/zatoka|wyspa/);
+  });
+
+  it('a choice in secret reaches the other one in no message, but for the readiness it takes', () => {
+    const { a, b } = pairedRoom();
+    const heard = b.sent.length;
+    const seen = a.of('room').length;
+    a.send({ kind: 'veto', maps: ['zatoka'] });
+    a.send({ kind: 'veto', maps: [] });
+    a.send({ kind: 'setNations', nations: [EGYPT] });
+    expect(b.sent).toHaveLength(heard);
+    expect(a.of('room')).toHaveLength(seen + 3);
+    readyBoth(a);
+    a.send({ kind: 'veto', maps: ['wyspa'] });
+    expect(ready(b)).toEqual([false, false]);
   });
 
   it('nobody sees the other’s nations before the start, nor how many there are', () => {
     const { a, b, log } = secretStart();
-    b.send({ kind: 'veto', maps: [] });
     for (const [peer, nations] of [
       [a, [EGYPT, BYZANTINE]],
       [b, [FRANK, SARACEN]],
@@ -361,9 +421,9 @@ describe('what the players keep from each other', () => {
 
 describe('the setup of the drawn map', () => {
   it('waits for a report of the new map and both setups', () => {
-    const { a, b } = readiedRoom();
+    const { a, b } = pairedRoom();
     const before = rankedRoom(a).mapRevision;
-    for (const peer of [a, b]) peer.send({ kind: 'veto', maps: [] });
+    readyBoth(a, b);
     expect(rankedRoom(a).mapRevision).toBe(before + 1);
     expect(rankedRoom(a).members.map((member) => member.compatibility)).toEqual([null, null]);
     report(a);
@@ -408,7 +468,6 @@ describe('the setup of the drawn map', () => {
       expect(rankedView(peer)).toMatchObject({
         phase: 'open',
         setback: { code: 'setupRefused', nick: 'Bjorn' },
-        endsInMs: null,
       });
       expect(ready(peer)).toEqual([false, false]);
     }
@@ -429,7 +488,6 @@ describe('the setup of the drawn map', () => {
 
   it('falls back at once when a player has no such map', () => {
     const { a, b } = readiedRoom();
-    for (const peer of [a, b]) peer.send({ kind: 'veto', maps: [] });
     report(b, { map: null });
     expect(rankedView(a).setback).toMatchObject({ code: 'incompatible', nick: 'Bjorn', reason: 'missing' });
   });
@@ -441,8 +499,7 @@ describe('the setup of the drawn map', () => {
     expect(rankedView(a).setback).toEqual({ code: 'setupTimedOut', nick: 'Bjorn' });
     for (const peer of [a, b]) report(peer);
     readyBoth(a, b);
-    expect(rankedView(b)).toMatchObject({ phase: 'veto', setback: null });
-    for (const peer of [a, b]) peer.send({ kind: 'veto', maps: [] });
+    expect(rankedView(b)).toMatchObject({ phase: 'setup', setback: null });
     for (const peer of [a, b]) report(peer);
     for (const peer of [a, b]) sendSetup(peer);
     expect(a.of('start')).toHaveLength(1);

@@ -222,7 +222,6 @@ export function parseOfficialSettings(value: unknown, at: string): OfficialSetti
     pool,
     nations: parseNations(raw.nations, `${at}.nations`),
     vetoes: asCount(raw.vetoes, `${at}.vetoes`),
-    vetoMs: asCount(raw.vetoMs, `${at}.vetoMs`),
     speeds: parseRankedSpeeds(raw.speeds, `${at}.speeds`),
   };
 }

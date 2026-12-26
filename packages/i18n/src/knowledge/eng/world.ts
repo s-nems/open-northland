@@ -846,7 +846,7 @@ export const WORLD: ArticleGroup = {
         { h: 'Map and nation' },
         {
           list: [
-            '"Map veto": when you are both ready, each of you secretly strikes out maps you would rather not play, then one of the rest is picked at random. Nobody learns what the opponent struck out.',
+            '"Map veto": each of you secretly strikes out maps you would rather not play. Once you are both ready, one of the rest is picked at random. Your choice comes back in the next room.',
             "A chosen map: the room's creator picks it from the ranked maps, and nobody strikes anything out.",
             'Nation: if you marked several, one of them is picked at random. Your opponent sees it only when the match starts.',
             'Who starts where on the map is always random.',

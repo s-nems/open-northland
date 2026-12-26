@@ -31,8 +31,7 @@ function client(nick: string, now: () => number, buildWorld: BuildWorld): Headle
   });
 }
 
-/** Walk a ranked room from its creation over the vetoes to the start of its game, with `draws` for the
- *  relay. */
+/** Walk a ranked room from its creation to the start of its game, with `draws` for the relay. */
 export async function rankedSession(
   draws: readonly number[] = [],
   buildWorld: BuildWorld = buildTestWorld,
@@ -55,11 +54,9 @@ export async function rankedSession(
   ania.setNations([EGYPT]);
   bjorn.setNations([SARACEN]);
   ania.setRankedRules({ speed });
+  ania.veto(['wyspa']);
   settle(stage, SETTLE_MS);
   for (const each of both) each.setReady(true, each.room?.ranked?.rulesRevision);
-  settle(stage, SETTLE_MS);
-  ania.veto(['wyspa']);
-  bjorn.veto([]);
   settle(stage, SETTLE_MS);
   for (const each of both) {
     const { room } = each;

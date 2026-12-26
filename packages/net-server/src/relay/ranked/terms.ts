@@ -72,7 +72,7 @@ export function mostVetoes({ vetoes, pool }: Pick<RankedSettings, 'vetoes' | 'po
 
 /** Whether two settings ask the same of a waiting room: all of them but when new matches stop. */
 export function sameTerms(a: RankedSettings, b: RankedSettings): boolean {
-  const terms = ({ pool, nations, vetoes, vetoMs, speeds }: RankedSettings) =>
-    JSON.stringify([pool, nations, vetoes, vetoMs, speeds]);
+  const terms = ({ pool, nations, vetoes, speeds }: RankedSettings) =>
+    JSON.stringify([pool, nations, vetoes, speeds]);
   return terms(a) === terms(b);
 }

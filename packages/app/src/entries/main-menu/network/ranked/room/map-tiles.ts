@@ -9,17 +9,17 @@ export interface PoolMaps {
   readonly title: (mapId: string) => string;
 }
 
-/** What the tiles show: the pool as it is, the one map played (`pick` lets the player take another),
- *  the maps struck out so far, or the draw passing over them all. */
+/** What the tiles show: the pool as it is, the one map played (`pick` lets the player take another), the maps
+ *  the player strikes out, or the draw passing over them all. */
 export type Tiles =
   | { readonly kind: 'pool' }
   | { readonly kind: 'one'; readonly mapId: string; readonly pick: boolean }
   | {
       readonly kind: 'strike';
-      readonly struck: ReadonlySet<string>;
-      /** The marks are out. */
-      readonly sent: boolean;
+      readonly struck: readonly string[];
+      /** No further map may be struck. */
       readonly full: boolean;
+      readonly connected: boolean;
     }
   | { readonly kind: 'draw' };
 
@@ -75,16 +75,19 @@ export function mapTiles(maps: PoolMaps, onClick: (mapId: string) => void) {
       lay('mapId' in view && !pool.includes(view.mapId) ? [...pool, view.mapId] : pool);
       for (const [mapId, tile] of tiles) {
         const marked =
-          view.kind === 'strike' ? view.struck.has(mapId) : view.kind === 'one' && view.mapId === mapId;
+          view.kind === 'strike' ? view.struck.includes(mapId) : view.kind === 'one' && view.mapId === mapId;
         const { classList } = tile;
         classList.toggle('is-played', view.kind === 'one' && marked);
         classList.toggle('is-out', view.kind === 'one' && !marked);
         classList.toggle('is-struck', view.kind === 'strike' && marked);
+        classList.toggle('is-kept', view.kind === 'strike' && !marked);
         classList.toggle('is-passed', view.kind === 'draw');
         if (view.kind === 'pool' || view.kind === 'draw') tile.removeAttribute('aria-pressed');
         else tile.setAttribute('aria-pressed', String(marked));
         tile.disabled =
-          view.kind === 'strike' ? view.sent || (view.full && !marked) : !(view.kind === 'one' && view.pick);
+          view.kind === 'strike'
+            ? !view.connected || (view.full && !marked)
+            : !(view.kind === 'one' && view.pick);
       }
     },
   };

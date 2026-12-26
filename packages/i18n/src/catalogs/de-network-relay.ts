@@ -124,7 +124,6 @@ export const deNetworkRelay = {
     rankedPhase: 'dafür ist es in diesem Ranglistenraum zu spät oder noch zu früh',
     opponentRequired: 'warte zuerst auf einen Gegner',
     tooManyVetoes: 'du darfst höchstens {most} Karten streichen',
-    vetoSent: 'deine gestrichenen Karten stehen bereits fest',
     mapLeftPool:
       'die gewählte Karte ist nicht mehr im Kartenpool der Rangliste, daher entscheidet wieder das Veto',
     setupTimedOut: '{nick} hat die Karte nicht rechtzeitig vorbereitet',

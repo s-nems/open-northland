@@ -6,7 +6,6 @@ const VALID = {
   accepting: true,
   closesAt: null,
   vetoes: 2,
-  vetoSeconds: 30,
   peaceMinutes: 60,
   speeds: [3, 2],
   nations: [1, 2],

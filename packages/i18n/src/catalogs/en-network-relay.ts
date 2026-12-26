@@ -120,7 +120,6 @@ export const enNetworkRelay = {
     rankedPhase: 'it is too late or too early for that in this ranked room',
     opponentRequired: 'wait for an opponent first',
     tooManyVetoes: 'you may strike out at most {most} maps',
-    vetoSent: 'your struck-out maps are already final',
     mapLeftPool: 'the chosen map is no longer in the ranked map pool, so the map is left to the vetoes again',
     setupTimedOut: '{nick} did not prepare the map in time',
     setupRefused: "{nick}'s game prepared the map in a way ranked games do not allow",

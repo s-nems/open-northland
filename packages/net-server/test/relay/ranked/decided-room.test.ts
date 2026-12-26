@@ -78,9 +78,8 @@ describe('the room of a decided match', () => {
     expect(relay.ownLobby().rooms.map(({ id }) => id)).toEqual([rankedRoom(elsewhere).id]);
   });
 
-  it('closes after some minutes, which its view does not count down', () => {
+  it('closes after some minutes', () => {
     const { a, b, advance, relay } = decidedMatch();
-    expect(rankedView(a).endsInMs).toBeNull();
     advance(DECIDED_ROOM_MS - TICK_MS);
     expect(a.of('left')).toEqual([]);
     advance(TICK_MS);

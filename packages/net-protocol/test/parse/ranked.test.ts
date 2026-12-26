@@ -37,7 +37,7 @@ const seats = [
 ] as const;
 
 const ranked: RankedRoomView = {
-  phase: 'veto',
+  phase: 'open',
   choice: { kind: 'veto' },
   rulesRevision: 4,
   mapId: null,
@@ -45,7 +45,6 @@ const ranked: RankedRoomView = {
   speeds: [3, 2],
   nationPool: [VIKING, SARACEN, EGYPT],
   vetoes: 1,
-  endsInMs: 12_500.5,
   players: [
     {
       ...ANIA,
@@ -53,10 +52,10 @@ const ranked: RankedRoomView = {
       inside: true,
       gaveUp: false,
       ready: true,
-      decided: true,
       pausesLeft: 3,
       awayLeftMs: 60_000,
       nations: [EGYPT, SARACEN],
+      struck: ['wyspa'],
     },
     {
       ...BJORN,
@@ -64,7 +63,6 @@ const ranked: RankedRoomView = {
       inside: false,
       gaveUp: true,
       ready: true,
-      decided: false,
       pausesLeft: 3,
       awayLeftMs: 60_000,
     },

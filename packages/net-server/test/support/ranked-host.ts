@@ -13,7 +13,7 @@ export const BYZANTINE = 3;
 export const SARACEN = 4;
 export const EGYPT = 7;
 
-/** Three maps with one veto each; `brody` has two pairs, the others one. */
+/** Three maps with one strike each; `brody` has two pairs, the others one. */
 export const RANKED_SETTINGS: RankedSettings = {
   accepting: true,
   closesAt: null,
@@ -31,7 +31,6 @@ export const RANKED_SETTINGS: RankedSettings = {
   ],
   nations: [VIKING, FRANK, BYZANTINE, SARACEN, EGYPT],
   vetoes: 1,
-  vetoMs: 30_000,
   speeds: [3, 2],
 };
 

@@ -18,10 +18,9 @@ export interface RankedRules {
   readonly speed: number;
 }
 
-/** `open` until both players are ready, `veto` while they strike maps in secret, `setup` while both
- *  clients load the room's map and send the setup they read from it, `playing` from `start` on and
- *  `decided` once the match has a result. */
-export type RankedPhase = 'open' | 'veto' | 'setup' | 'playing' | 'decided';
+/** `open` until both players are ready, `setup` while both clients load the room's map and send the setup
+ *  they read from it, `playing` from `start` on and `decided` once the match has a result. */
+export type RankedPhase = 'open' | 'setup' | 'playing' | 'decided';
 
 /** Why a match ended as it did: the map's script, a defeat in the world, or what a player or the relay
  *  did to it. `aborted` is one that never came about, by no player's choice, and `review` a result that
@@ -72,13 +71,13 @@ export interface RankedPlayerView extends RankedStanding {
   readonly gaveUp: boolean;
   /** Ready to start. */
   readonly ready: boolean;
-  /** The player's vetoes are in. Which maps they strike is told to nobody, the player included. */
-  readonly decided: boolean;
   readonly pausesLeft: number;
   /** What was left when the view was made of the time the match waits for the player while away. */
   readonly awayLeftMs: number;
   /** The nations the relay may draw the player's from, on the receiving client's own player alone. */
   readonly nations?: readonly number[];
+  /** The maps the player strikes, on the receiving client's own player alone. */
+  readonly struck?: readonly string[];
 }
 
 /** `RoomView.ranked`, made for the one member it is sent to. */
@@ -99,8 +98,6 @@ export interface RankedRoomView {
   readonly nationPool: readonly number[];
   /** The most maps one player may strike. */
   readonly vetoes: number;
-  /** What is left of the veto or the setup phase; null in the other phases. */
-  readonly endsInMs: number | null;
   /** In the order they came; the creator first. */
   readonly players: readonly RankedPlayerView[];
   /** Null until the ladder's server answered for these two players. */

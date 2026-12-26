@@ -116,7 +116,6 @@ export type RelayReason =
   | { readonly code: 'speedUnavailable' }
   | { readonly code: 'opponentRequired' }
   | { readonly code: 'tooManyVetoes'; readonly most: number }
-  | { readonly code: 'vetoSent' }
   // Why a ranked room fell back to `open`, beside `incompatible` and `leftBeforeStart`.
   | { readonly code: 'mapLeftPool'; readonly mapId: string }
   | { readonly code: 'setupTimedOut'; readonly nick: string }

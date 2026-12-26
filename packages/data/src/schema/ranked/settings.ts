@@ -5,7 +5,6 @@ import { instant, type Validated, validated } from '../news/validated.js';
 
 const MAX_MAPS = 64;
 const MAX_NATIONS = 32;
-const MAX_VETO_SECONDS = 600;
 const MAX_SPEED = 8;
 const MAX_SPEEDS = 8;
 const KIB = 1024;
@@ -33,7 +32,6 @@ const settingsShape = {
   closesAt: instant.nullable(),
   /** How many maps each player may strike before one is drawn. */
   vetoes: z.number().int().min(0),
-  vetoSeconds: z.number().int().min(1).max(MAX_VETO_SECONDS),
   peaceMinutes,
   /** What a room's creator may choose from; the first is where a new room starts. */
   speeds: z.tuple([speed], speed),

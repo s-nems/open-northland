@@ -1,4 +1,4 @@
-import { bcp47Tag, formatMessage, formatNumber, messages, pluralForm } from '@open-northland/i18n';
+import { formatMessage, formatNumber, messages } from '@open-northland/i18n';
 import type { RankedSession } from '@open-northland/net-client';
 import {
   type CompatibilityIssue,
@@ -11,13 +11,6 @@ import {
 import { opponentGone } from '../../../../../hud/ranked/model.js';
 import { compatibilityIssueText, relayReasonText } from '../../../../../net/relay-reason.js';
 import { isolated } from '../../../ranked/format.js';
-
-type Plural = Readonly<Record<'one' | 'few' | 'many', string>>;
-
-/** A sentence about `count` maps. */
-export function aboutMaps(forms: Plural, count: number): string {
-  return formatMessage(pluralForm(count, forms, bcp47Tag()), { count });
-}
 
 /** What the two games differ in. While the map is not known, having none is no fault. */
 export function rankedIssues(room: RoomView): readonly CompatibilityIssue[] {
@@ -83,7 +76,7 @@ export function changedRule(before: RoomView, after: RoomView): RulesChange['wha
 }
 
 /** What the room's bar offers beside its words, the main thing last. */
-export type BarAction = 'retry' | 'none' | 'ready' | 'confirm' | 'return' | 'hall';
+export type BarAction = 'retry' | 'ready' | 'return' | 'hall';
 
 export interface BarOffer {
   readonly action: BarAction;
@@ -108,7 +101,6 @@ export interface RoomMoment {
   readonly connected: boolean;
   /** For a running match: the player is out of it, and it is not about to open. */
   readonly left: boolean;
-  readonly struck: number;
   readonly changed: RulesChange | null;
   /** The name of an opponent who left and whose place is still free. */
   readonly gone: string | null;
@@ -132,8 +124,6 @@ export function roomBar(at: RoomMoment): RoomBar {
   switch (ranked.phase) {
     case 'open':
       return openBar(at, ranked, at.session.self.ready);
-    case 'veto':
-      return vetoBar(at, ranked, at.session.self.decided);
     case 'playing':
       if (at.left) return leftBar(at);
       break;
@@ -174,14 +164,7 @@ function openBar(at: RoomMoment, ranked: RankedRoomView, isReady: boolean): Room
       warns: true,
       offers: [offer('retry', ordinary.retry), ready],
     };
-  const next =
-    opponent === null
-      ? copy.readyAlone
-      : issues.length > 0
-        ? ordinary.checkFiles
-        : ranked.mapId === null && ranked.vetoes > 0
-          ? copy.vetoesNext
-          : copy.gameNext;
+  const next = opponent === null ? copy.readyAlone : issues.length > 0 ? ordinary.checkFiles : copy.gameNext;
   const say = (title: string, detail = next, warns = false): RoomBar => ({
     title,
     detail,
@@ -205,21 +188,6 @@ function openBar(at: RoomMoment, ranked: RankedRoomView, isReady: boolean): Room
   }
   if (isReady) return say(formatMessage(copy.waitingReady, { nick }));
   return say(opponent.ready ? formatMessage(copy.awaited, { nick }) : copy.readyHint);
-}
-
-function vetoBar({ session, struck }: RoomMoment, { vetoes: most }: RankedRoomView, sent: boolean): RoomBar {
-  const copy = messages().networkRanked.vetoes;
-  if (sent) {
-    const nick = isolated(session.opponent?.name ?? '');
-    return { ...NOTHING, title: copy.sent, detail: formatMessage(copy.waits, { nick }) };
-  }
-  const confirm = offer('confirm', copy.confirm, { primary: true, disabled: struck === 0 });
-  return {
-    title: formatMessage(copy.count, { count: struck, most }),
-    detail: copy.timeUp,
-    warns: false,
-    offers: struck === 0 ? [offer('none', copy.none), confirm] : [confirm],
-  };
 }
 
 function leftBar({ session }: RoomMoment): RoomBar {

@@ -115,7 +115,6 @@ export const chtNetworkRelay = {
     rankedPhase: '在這個排名房間中，現在還不能或已經不能這麼做',
     opponentRequired: '請先等待對手',
     tooManyVetoes: '你最多可以禁用 {most} 張地圖',
-    vetoSent: '你禁用的地圖已經確定',
     mapLeftPool: '所選地圖已移出排名賽地圖池，因此將重新透過禁選決定地圖',
     setupTimedOut: '{nick} 未能及時準備好地圖',
     setupRefused: '{nick} 的遊戲準備地圖的方式不符合排名賽規則',

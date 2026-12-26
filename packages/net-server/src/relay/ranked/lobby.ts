@@ -56,6 +56,8 @@ export interface RankedRoom {
   ) => void;
   /** Show the members where the room stands. */
   readonly changed: () => void;
+  /** Show it to `member` alone: the news is nothing the other one may hear of. */
+  readonly changedFor: (member: Member) => void;
   readonly decided: (match: DecidedMatch) => void;
   readonly log: RelayLog;
 }
@@ -68,12 +70,12 @@ interface Player {
   inside: boolean;
   /** What its nation is drawn from, never empty. */
   nations: readonly number[];
-  /** The maps it struck; null until it sent them. Never shown to anyone, nor logged. */
-  vetoes: readonly string[] | null;
+  /** The maps it strikes, shown to nobody else and never logged. */
+  struck: readonly string[];
   setup: RankedSetup | null;
 }
 
-/** A ranked room around its game: who came, what they chose, the hidden vetoes, the draw and the setup
+/** A ranked room around its game: who came, what they chose, in secret or not, the draw and the setup
  *  both clients agree on. The members, their reports and the map stay the room's. */
 export class RankedLobby {
   private phase: RankedPhase = 'open';
@@ -87,7 +89,7 @@ export class RankedLobby {
   private speed: number;
   /** As `RankedRoomView.rulesRevision`. */
   private rulesRevision = 0;
-  /** When the veto or the setup runs out, or the room of a decided match closes. */
+  /** When the setup runs out, or the room of a decided match closes. */
   private endsAt: number | null = null;
   /** Who plays where and as what, once started. */
   private seated: ReadonlyMap<Member, RankedMatchPlayer> = new Map();
@@ -132,10 +134,10 @@ export class RankedLobby {
   }
 
   /** `standing` was checked at the relay's desk; the room shows itself to the newcomer, who plays any nation
-   *  until it chooses. */
+   *  and strikes no map until it chooses. */
   join(member: Member, standing: RankedStanding): void {
     const { nations } = this.terms;
-    this.players.set(member, { member, standing, nations, inside: true, vetoes: null, setup: null });
+    this.players.set(member, { member, standing, nations, inside: true, struck: [], setup: null });
     this.unready();
     this.setback = null;
     if (this.full) this.askStakes();
@@ -168,8 +170,20 @@ export class RankedLobby {
     const stranger = nations.find((nation) => !this.terms.nations.includes(nation));
     if (stranger !== undefined) return { code: 'nationUnavailable', nation: stranger };
     player.nations = nations;
-    member.ready = false;
-    this.room.changed();
+    this.choseInSecret(member);
+    return null;
+  }
+
+  /** The maps `member` strikes from now on. A picked map leaves them kept and without effect. */
+  veto(member: Member, maps: readonly string[]): Refusal {
+    const player = this.players.get(member);
+    if (player === undefined || this.phase !== 'open') return this.phaseRefusal();
+    const most = mostVetoes(this.terms);
+    if (maps.length > most) return { code: 'tooManyVetoes', most };
+    const stranger = maps.find((mapId) => poolMap(this.terms, mapId) === null);
+    if (stranger !== undefined) return { code: 'mapNotInPool', mapId: stranger };
+    player.struck = maps;
+    this.choseInSecret(member);
     return null;
   }
 
@@ -212,20 +226,6 @@ export class RankedLobby {
     return null;
   }
 
-  veto(member: Member, maps: readonly string[]): Refusal {
-    const player = this.players.get(member);
-    if (player === undefined || this.phase !== 'veto') return this.phaseRefusal();
-    if (player.vetoes !== null) return { code: 'vetoSent' };
-    const most = mostVetoes(this.terms);
-    if (maps.length > most) return { code: 'tooManyVetoes', most };
-    const stranger = maps.find((mapId) => poolMap(this.terms, mapId) === null);
-    if (stranger !== undefined) return { code: 'mapNotInPool', mapId: stranger };
-    player.vetoes = maps;
-    if (this.everyone((each) => each.vetoes !== null)) this.drawMap();
-    else this.room.changed();
-    return null;
-  }
-
   /** A setup made for another map than the room's is on its way from before the change, and ignored. */
   submitSetup(member: Member, mapRevision: number, setup: RankedSetup): Refusal {
     const player = this.players.get(member);
@@ -264,11 +264,8 @@ export class RankedLobby {
     }
     if (this.endsAt === null || now < this.endsAt) return null;
     if (this.phase === 'decided') return { code: 'matchRoomClosed' };
-    if (this.phase === 'veto') this.drawMap();
-    else {
-      const late = this.waitedFor();
-      if (late !== null) this.fallBack({ code: 'setupTimedOut', nick: late.member.nick });
-    }
+    const late = this.waitedFor();
+    if (late !== null) this.fallBack({ code: 'setupTimedOut', nick: late.member.nick });
     return null;
   }
 
@@ -282,15 +279,13 @@ export class RankedLobby {
       speeds: this.terms.speeds,
       nationPool: this.terms.nations,
       vetoes: mostVetoes(this.terms),
-      endsInMs: this.endsAt === null || this.started ? null : Math.max(0, this.endsAt - this.room.now()),
-      players: [...this.players.values()].map(({ member, inside, standing, nations, vetoes }) => ({
+      players: [...this.players.values()].map(({ member, inside, standing, nations, struck }) => ({
         nick: member.nick,
         inside,
         ...standing,
         ready: this.phase !== 'open' || member.ready,
-        decided: vetoes !== null,
         ...this.matchStanding(member),
-        ...(member === viewer ? { nations } : {}),
+        ...(member === viewer ? { nations, struck } : {}),
       })),
       stakes: this.stakes,
       setback: this.setback,
@@ -369,6 +364,9 @@ export class RankedLobby {
     for (const player of this.players.values()) {
       const kept = player.nations.filter((nation) => latest.nations.includes(nation));
       player.nations = kept.length > 0 ? kept : latest.nations;
+      player.struck = player.struck
+        .filter((mapId) => poolMap(latest, mapId) !== null)
+        .slice(0, mostVetoes(latest));
     }
     if (!latest.speeds.includes(this.speed)) this.speed = latest.speeds[0];
     const map = this.choice.kind === 'veto' ? null : poolMap(latest, this.choice.mapId);
@@ -379,34 +377,30 @@ export class RankedLobby {
     this.play(map);
   }
 
-  /** Both are ready: on to the vetoes, or straight to the setup when no map is left to choose. */
-  private prepare(): void {
-    if (this.map !== null) this.awaitSetups();
-    else if (mostVetoes(this.terms) === 0) this.drawMap();
-    else {
-      this.phase = 'veto';
-      this.endsAt = this.room.now() + this.terms.vetoMs;
+  /** `member` chose what the other one learns nothing of but the readiness that goes with it. */
+  private choseInSecret(member: Member): void {
+    if (member.ready) {
+      member.ready = false;
       this.room.changed();
-    }
+    } else this.room.changedFor(member);
   }
 
-  private drawMap(): void {
-    const struck = new Set([...this.players.values()].flatMap(({ vetoes }) => vetoes ?? []));
-    for (const player of this.players.values()) player.vetoes = null;
+  /** Both are ready: wait for their setups of the picked map, or of one drawn now from those nobody struck. */
+  private prepare(): void {
+    this.phase = 'setup';
+    this.endsAt = this.room.now() + RANKED_SETUP_MS;
+    if (this.map === null) this.play(this.drawMap());
+    else this.room.changed();
+  }
+
+  private drawMap(): RankedMap {
+    const struck = new Set([...this.players.values()].flatMap((player) => player.struck));
     const map = drawn(
       this.terms.pool.filter(({ mapId }) => !struck.has(mapId)),
       this.host.random,
     );
     this.room.log('ranked map drawn', { map: map.mapId });
-    this.awaitSetups(map);
-  }
-
-  /** Wait for both setups of the picked map, or of the one just drawn, which is news to the clients. */
-  private awaitSetups(drawnMap?: RankedMap): void {
-    this.phase = 'setup';
-    this.endsAt = this.room.now() + RANKED_SETUP_MS;
-    if (drawnMap === undefined) this.room.changed();
-    else this.play(drawnMap);
+    return map;
   }
 
   private settle(): void {
@@ -451,16 +445,13 @@ export class RankedLobby {
     this.room.start({ ...setup.settings, seed: draw.seed }, matchSeats(setup.seats, draw), this.seated);
   }
 
-  /** Back to `open` with nothing kept of the attempt; both players see why. */
+  /** Back to `open` with every choice as it was and nobody ready; both players see why. */
   private fallBack(setback: RelayReason): void {
     this.phase = 'open';
     this.endsAt = null;
     this.setback = setback;
     this.room.log('ranked start failed', { reason: setback });
-    for (const player of this.players.values()) {
-      player.vetoes = null;
-      player.setup = null;
-    }
+    for (const player of this.players.values()) player.setup = null;
     if (this.choice.kind === 'veto' && this.map !== null) this.play(null);
     else {
       this.unready();

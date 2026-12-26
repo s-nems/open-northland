@@ -828,7 +828,7 @@ export const WORLD: ArticleGroup = {
         { h: 'Mapa i nacja' },
         {
           list: [
-            '"Veto map": gdy obaj jesteście gotowi, każdy po cichu skreśla mapy, na których nie chce grać, a z reszty gra losuje jedną. Nikt się nie dowie, co skreślił przeciwnik.',
+            '"Veto map": każdy po cichu skreśla mapy, na których nie chce grać. Gdy obaj zgłosicie gotowość, gra losuje jedną z reszty. Twoje skreślenia wrócą w następnym pokoju.',
             'Wybrana mapa: twórca pokoju wskazuje ją z puli map rankingowych i nikt niczego nie skreśla.',
             'Nacja: z kilku zaznaczonych gra losuje jedną. Przeciwnik zobaczy ją dopiero przy starcie.',
             'To, kto gdzie zaczyna na mapie, zawsze jest losowane.',

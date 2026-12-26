@@ -120,7 +120,6 @@ export const plNetworkRelay = {
     rankedPhase: 'w tym pokoju rankingowym jest na to za wcześnie albo za późno',
     opponentRequired: 'najpierw poczekaj na przeciwnika',
     tooManyVetoes: 'możesz skreślić najwyżej tyle map: {most}',
-    vetoSent: 'twój wybór skreślonych map jest już ostateczny',
     mapLeftPool: 'wybranej mapy nie ma już w puli rankingowej, więc o mapie znów zdecyduje veto',
     setupTimedOut: 'gracz {nick} nie przygotował mapy na czas',
     setupRefused: 'gra gracza {nick} przygotowała mapę niezgodnie z zasadami rankingu',

@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { RANKED_LINK, rankedSession } from '../../support/ranked-session.js';
 import { relink, runFor, runUntil } from '../../support/session-run.js';
 
-/** Two clients with a sim each walk a ranked room from its creation over the vetoes into the running game. */
+/** Two clients with a sim each walk a ranked room from its creation into the running game. */
 
 const UNTIL_TICK = 60;
 const SEED = 4711;

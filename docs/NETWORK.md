@@ -296,9 +296,9 @@ its load neither holds the room nor runs out its loading time.
 
 ## Ranked rooms
 
-A ranked room is a room for exactly two accounts of the game's accounts server. Its creator decides the map and
-the speed, each player the nations to be drawn from, and the relay the seats, colours and rules; nobody else
-enters it. Only a relay whose host plays ranked games takes one: the host reads the settings of the ranked
+A ranked room is a room for exactly two accounts of the game's accounts server. Its creator decides the speed and
+whether the map is drawn or picked, each player the nations to be drawn from and the maps struck from the draw,
+and the relay the seats, colours and rules; nobody else enters it. Only a relay whose host plays ranked games takes one: the host reads the settings of the ranked
 games and the tickets, gives the relay its randomness and carries the results away, and the relay itself never
 speaks to another server. What this section does not name works as in any room, the password, the chat and
 `leaveRoom` included.
@@ -306,8 +306,9 @@ speaks to another server. What this section does not name works as in any room, 
 ### Entering
 
 `createRankedRoom { name, ticket, password? }` opens one, and `joinRoom` takes `ticket` too, which only a ranked
-room reads. What is played is chosen inside: a new room leaves its map to the vetoes and runs at the first of the
-`speeds`, and a player starts with every nation of the pool, so a client that knows better sends `setNations`.
+room reads. What is played is chosen inside: a new room draws its map and runs at the first of the `speeds`, and a
+player starts with every nation of the pool and no map struck, so a client that knows better sends `setNations`
+and `veto`.
 
 - `ticket` is a ranked ticket, which proves the sender's account and carries its standing; the one of `hello` is not
   enough. The accounts server signs it, the relay's host checks it, and it works once. It is read last, so a refusal for another reason leaves it good. Any relay can
@@ -332,52 +333,53 @@ The room view carries `ranked`, made for the member it goes to:
 
 | Field | Meaning |
 | --- | --- |
-| `phase` | `open`, `veto`, `setup`, `playing` or `decided` ([below](#phases)). |
+| `phase` | `open`, `setup`, `playing` or `decided` ([below](#phases)). |
 | `choice`, `mapId` | How the map is chosen, `{ kind: "veto" }` or `{ kind: "map", mapId }`, and the map once picked or drawn. Until then `mapId` is null and `settings.world` names the map `UNDRAWN_MAP_ID` (`?`), which no map can be called. |
 | `rulesRevision` | Goes up with everything that withdraws the readiness of both players at once: another map, speed or opponent, other settings of the ranked games, a start that failed. |
 | `mapPool`, `speeds`, `nationPool`, `vetoes` | The maps, speeds and nations to choose from, and the most maps one player may strike. The room's speed is `settings.speed`. |
-| `endsInMs` | What was left of the veto or setup phase when the view was made; null otherwise. |
-| `players` | Each player's `nick`, `inside`, `gaveUp`, `account`, `name`, `rating`, `games`, `won`, `lost`, `ready`, `decided` (its vetoes are in), `pausesLeft` and `awayLeftMs` (what was left of `RANKED_AWAY_ALLOWANCE_MS`), the creator first. `inside` is false for one who left after the start; `gaveUp` is true for one who resigned or left since. |
+| `players` | Each player's `nick`, `inside`, `gaveUp`, `account`, `name`, `rating`, `games`, `won`, `lost`, `ready`, `pausesLeft` and `awayLeftMs` (what was left of `RANKED_AWAY_ALLOWANCE_MS`), the creator first. `inside` is false for one who left after the start; `gaveUp` is true for one who resigned or left since. |
 | `stakes` | By account, the points a win gains and a loss costs, whole numbers of which 0 stands for less than one; null until known. |
 | `setback` | Why the room last fell back to `open`, a refusal code with its values; null once somebody readies up, changes the choice, joins or leaves. |
 
-What one player keeps from the other never leaves the relay: `nations` stands on the receiver's own entry
-alone, and no view, refusal, log line or later message names a vetoed map. Seats stay empty and no member
-holds one before the start.
+What one player keeps from the other never leaves the relay. `nations` and `struck`, the maps the player strikes,
+stand on the receiver's own entry alone, and no refusal, log line or later message names either. A change of them
+goes to its player alone too, and the other one gets a view only when a readiness went with it. Seats stay empty
+and no member holds one before the start.
 
 ### Phases
 
-1. `open`: a player may `setNations { nations }`, at least one of the pool, which withdraws its own readiness, and
-   the creator `setRankedRules { choice?, speed? }`, which leaves what it does not name as it is, and withdraws
-   both unless it changes nothing. Another speed alone leaves the `mapRevision` and the reports as they are.
+1. `open`: a player may `setNations { nations }`, at least one of the pool, and `veto { maps }`, at most `vetoes`
+   maps of the pool, an empty list for none. Each replaces the choice before and withdraws the player's own
+   readiness. The creator may `setRankedRules { choice?, speed? }`, which leaves what it does not name as it is,
+   and withdraws both unless it changes nothing. Another speed alone leaves the `mapRevision` and the reports as
+   they are.
    `setReady { ready: true, rulesRevision }` needs an opponent and compatible reports of both, and names the view
    the player saw: one with an earlier `rulesRevision`, or none, crossed a change on its way and is ignored.
    While the map is undrawn a report's `map` is null and not compared; a picked map is in `settings.world` from
-   the moment it is picked, and the reports cover it.
-2. `veto`, in a room without a picked map once both are ready: each sends `veto { maps }` once, at most
-   `vetoes` maps of the pool, an empty list for none. It ends when both are in or `endsInMs` runs out, a player
-   who sent nothing striking nothing. The relay draws the map from the maps nobody struck. It keeps
+   the moment it is picked, and the reports cover it. The strikes are kept under it without effect.
+   Once both are ready the relay draws the map of a room without a picked one from those nobody struck. It keeps
    `2 * vetoes` below the size of the pool, so one is always left.
-3. `setup`: the view names the drawn map in `settings.world` under a new `mapRevision`, so both clients report
+2. `setup`: the view names the drawn map in `settings.world` under a new `mapRevision`, so both clients report
    their compatibility again, now for this map. Each also sends `rankedSetup { mapRevision, settings, seats }`,
    what it would create a room on this map with: `settings` are the view's own, to which it may add what
    only the map says (`options`, `mapOrigin`, `catalogMap`, `mapVersion`), and `seats` the seats as the map
    authors them. The relay cannot read a map: it takes the setup when both sent the same, the settings are
    the ones it wrote, every pair of seats it may draw is claimable with a choice of nation, and every other
-   claimable seat can be `absent`. A picked map goes from `open` straight here.
+   claimable seat can be `absent`. A picked map keeps its `mapRevision` and its reports.
    The client shows of a drawn map only that it is being drawn, and names it with the start: whoever leaves
    before that loses nothing by it.
-4. `playing`: the relay starts the game itself ([below](#the-ranked-start)).
+3. `playing`: the relay starts the game itself ([below](#the-ranked-start)).
 
 The setup phase lasts `RANKED_SETUP_MS` at most. When it runs out, the reports do not match, the setups differ
-or one is refused, the room falls back to `open` with a `setback` both see, nobody ready and an undrawn map
-undrawn again. A player who leaves before the start leaves the room `open` for the other, who becomes its
+or one is refused, the room falls back to `open` with a `setback` both see, nobody ready, a drawn map undrawn
+again and the choices of both as they were. A player who leaves before the start leaves the room `open` for the other, who becomes its
 creator.
 
 The settings of the ranked games may change while a room waits. An open room follows them: the change
 withdraws readiness and the reports under a new `mapRevision`, a picked map that left the pool turns the
-choice to `veto` with the setback `mapLeftPool`, a speed no longer offered becomes the first, and nations no
-longer played drop out of the players' choices, one with none left starting again with the whole pool. While
+choice to `veto` with the setback `mapLeftPool`, a speed no longer offered becomes the first, nations no longer
+played drop out of the players' choices, one with none left starting again with the whole pool, and so do struck
+maps that left the pool or are past a lower `vetoes`, the last sent first. While
 ranked games are closed nobody can ready up (`rankedClosed`). A room past `open` ends its start under the
 settings it began it with.
 
@@ -1285,7 +1287,7 @@ closes or the room ends). `RelayReason` holds each code's values.
 | any | Closing: `messageTooLarge`, `malformed` (unknown kind or before `hello`), `trafficLimit`, `relayFault`, `serverRestart`. Refused: `malformed`, `alreadyIntroduced` (a second `hello`), `notInRoom` (a room message outside a room) |
 | `createRoom`, `joinRoom` | `alreadyInRoom`; `relayFull` to create; `noRoom`, `gameStarted`, `banned`, `retryTooSoon`, `wrongPassword` to join, in that order |
 | `createRankedRoom`, and `joinRoom` to a ranked room after the codes above | `alreadyInRoom`, `relayFull`, `rankedUnavailable` to create; `rankedFull`, `ticketRequired` to join; then `rankedUnreachable`, `rankedClosed`, `ticketInvalid`, `ticketExpired`, `ticketUsed`, `accountInRoom` |
-| `setNations`, `setRankedRules`, `veto`, `rankedSetup` | `notRanked`, `gameStarted`, `rankedPhase`; `nationUnavailable`; `creatorOnly`, `mapNotInPool`, `speedUnavailable`; `vetoSent`, `tooManyVetoes` |
+| `setNations`, `setRankedRules`, `veto`, `rankedSetup` | `notRanked`, `gameStarted`, `rankedPhase`; `nationUnavailable`; `creatorOnly`, `mapNotInPool`, `speedUnavailable`; `tooManyVetoes` |
 | `setReady` in a ranked room | `gameStarted`, `rankedPhase`, `opponentRequired`, `rankedUnreachable`, `rankedClosed`, `incompatible` |
 | `resign`, `claimWin`, `keepWaiting` | `notRanked`, `gameNotStarted`, `matchDecided`, `winNotOffered` |
 | what a ranked room [refuses](#what-a-ranked-room-refuses) | `rankedFixed` |

@@ -115,7 +115,6 @@ export const chsNetworkRelay = {
     rankedPhase: '在这个排位房间中，现在还不能或已经不能这样做',
     opponentRequired: '请先等待对手',
     tooManyVetoes: '你最多可以禁用 {most} 张地图',
-    vetoSent: '你禁用的地图已经确定',
     mapLeftPool: '所选地图已移出排位赛地图池，因此将重新通过禁选决定地图',
     setupTimedOut: '{nick} 未能及时准备好地图',
     setupRefused: '{nick} 的游戏准备地图的方式不符合排位赛规则',

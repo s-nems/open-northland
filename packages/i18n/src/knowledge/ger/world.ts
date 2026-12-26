@@ -869,7 +869,7 @@ export const WORLD: ArticleGroup = {
         { h: 'Karte und Nation' },
         {
           list: [
-            '„Karten-Veto“: Wenn ihr beide bereit seid, streicht jeder heimlich Karten, auf denen er nicht spielen möchte, dann wird eine der übrigen ausgelost. Was der Gegner gestrichen hat, erfährt niemand.',
+            '„Karten-Veto“: Jeder streicht heimlich Karten, auf denen er nicht spielen möchte. Sobald ihr beide bereit seid, wird eine der übrigen ausgelost. Im nächsten Raum sind deine Karten schon gestrichen.',
             'Gewählte Karte: Wer den Raum erstellt hat, nimmt eine der Ranglistenkarten, und niemand streicht etwas.',
             'Nation: Hast du mehrere markiert, wird eine davon ausgelost. Dein Gegner sieht sie erst beim Start.',
             'Wer wo auf der Karte beginnt, wird immer ausgelost.',

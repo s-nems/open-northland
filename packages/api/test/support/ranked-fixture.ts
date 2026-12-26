@@ -12,7 +12,6 @@ export const SETTINGS: RankedSettingsFile = {
   accepting: true,
   closesAt: null,
   vetoes: 1,
-  vetoSeconds: 30,
   peaceMinutes: 60,
   speeds: [3, 2],
   nations: [1, 2, 3],

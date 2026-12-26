@@ -107,7 +107,6 @@ const SAMPLES: { readonly [C in RelayReasonCode]: Extract<RelayReason, { code: C
   rankedPhase: { code: 'rankedPhase' },
   opponentRequired: { code: 'opponentRequired' },
   tooManyVetoes: { code: 'tooManyVetoes', most: 2 },
-  vetoSent: { code: 'vetoSent' },
   mapLeftPool: { code: 'mapLeftPool', mapId: 'zatoka' },
   setupTimedOut: { code: 'setupTimedOut', nick: 'Bartek' },
   setupRefused: { code: 'setupRefused', nick: 'Bartek' },

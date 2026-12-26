@@ -47,7 +47,7 @@ describe('what a sync brings', () => {
     };
     const { settings, season } = heard(await eu.sync());
     expect(season).toEqual({ id: 1, name: 'First' });
-    expect(settings).toMatchObject({ closesAt: Date.UTC(2030, 0, 2), vetoMs: 30_000, speeds: [3, 2] });
+    expect(settings).toMatchObject({ closesAt: Date.UTC(2030, 0, 2), vetoes: 1, speeds: [3, 2] });
     expect(settings?.pool.map(({ mapId, peace }) => [mapId, peace])).toEqual([
       ['first', 60],
       ['second', 45],

@@ -400,7 +400,7 @@ export type ClientMessage =
   | { readonly kind: 'setNations'; readonly nations: readonly number[] }
   /** The creator's, while a ranked room is open: what it names changes, the rest stays as it is. */
   | ({ readonly kind: 'setRankedRules' } & Partial<RankedRules>)
-  /** The maps the sender strikes, none included; final once sent. */
+  /** The maps the sender strikes, in place of those before; none included. */
   | { readonly kind: 'veto'; readonly maps: readonly string[] }
   /** What the sender's client read from the room's map: the settings of the view that named it, with
    *  what only the map says added, and the seats as authored. */

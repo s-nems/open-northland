@@ -67,12 +67,13 @@ export function sendSetup(
 }
 
 export interface RankedPlan {
-  /** The map the creator picks; left to the vetoes without one. */
+  /** The map the creator picks; drawn without one. */
   readonly mapId?: string;
   /** The speed the creator picks in place of the first. */
   readonly speed?: number;
   readonly password?: string;
   readonly nations?: readonly [creator: readonly number[], guest: readonly number[]];
+  readonly struck?: readonly [creator: readonly string[], guest: readonly string[]];
 }
 
 const [DEFAULT_SPEED] = RANKED_SETTINGS.speeds;
@@ -93,6 +94,7 @@ export function openedRoom(plan: RankedPlan = {}, s = rankedStage()) {
     choice: plan.mapId === undefined ? { kind: 'veto' } : { kind: 'map', mapId: plan.mapId },
     speed: plan.speed ?? DEFAULT_SPEED,
   });
+  if (plan.struck !== undefined) a.send({ kind: 'veto', maps: plan.struck[0] });
   report(a);
   return { ...s, a, roomId: rankedRoom(a).id };
 }
@@ -108,6 +110,7 @@ export function pairedRoom(plan: RankedPlan = {}, s = rankedStage()) {
     ...(plan.password === undefined ? {} : { password: plan.password }),
   });
   b.send({ kind: 'setNations', nations: (plan.nations ?? DEFAULT_NATIONS)[1] });
+  if (plan.struck !== undefined) b.send({ kind: 'veto', maps: plan.struck[1] });
   report(b);
   return { ...opened, b };
 }
@@ -121,7 +124,7 @@ export function readyBoth(...peers: readonly Peer[]): void {
   for (const peer of peers) peer.send(readyWord(peer));
 }
 
-/** Both players ready: a room without a map is in its vetoes, a picked map in its setup. */
+/** Both players ready: the room is in its setup, a map just drawn still to be reported. */
 export function readiedRoom(plan: RankedPlan = {}, s = rankedStage()) {
   const paired = pairedRoom(plan, s);
   readyBoth(paired.a, paired.b);
@@ -131,9 +134,6 @@ export function readiedRoom(plan: RankedPlan = {}, s = rankedStage()) {
 /** The room waiting for the setups of its map, both reports of it in. */
 export function settingUpRoom(plan: RankedPlan = {}, s = rankedStage()) {
   const room = readiedRoom(plan, s);
-  if (plan.mapId === undefined) {
-    for (const peer of [room.a, room.b]) peer.send({ kind: 'veto', maps: [] });
-    for (const peer of [room.a, room.b]) report(peer);
-  }
+  if (plan.mapId === undefined) for (const peer of [room.a, room.b]) report(peer);
   return room;
 }

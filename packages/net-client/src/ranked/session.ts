@@ -58,8 +58,6 @@ export interface RankedSession {
   readonly self: RankedPlayerView | null;
   /** Null until somebody joins; one who left after the start stays, `inside` false. */
   readonly opponent: RankedPlayerView | null;
-  /** When the veto or the setup runs out. */
-  readonly phaseEndsAt: number | null;
   readonly countdown: RankedCountdown | null;
   /** The countdown the clock may not run without, begun or not: until its end the relay takes no order. One
    *  that ended by {@link countdown}'s time still stands here until the next message, or the clock's next tick. */
@@ -79,7 +77,6 @@ export const NO_RANKED_SESSION: RankedSession = {
   room: null,
   self: null,
   opponent: null,
-  phaseEndsAt: null,
   countdown: null,
   countdownOwed: null,
   absence: null,
@@ -103,7 +100,7 @@ export function rankedAfter(
   const session = countedDown(before, now);
   switch (message.kind) {
     case 'room':
-      return withRoom(session, message.room, nick, now);
+      return withRoom(session, message.room, nick);
     case 'left':
       return outsideRoom(session);
     case 'start':
@@ -205,19 +202,12 @@ function countedDown(session: RankedSession, now: () => number): RankedSession {
     : { ...session, countdown: null, countdownOwed: null };
 }
 
-function withRoom(
-  session: RankedSession,
-  { ranked: room }: RoomView,
-  nick: string,
-  now: () => number,
-): RankedSession {
+function withRoom(session: RankedSession, { ranked: room }: RoomView, nick: string): RankedSession {
   if (room === undefined) return session.room === null ? session : outsideRoom(session);
-  const { endsInMs } = room;
   return {
     ...session,
     room,
     self: room.players.find((player) => player.nick === nick) ?? null,
     opponent: room.players.find((player) => player.nick !== nick) ?? null,
-    phaseEndsAt: endsInMs === null ? null : now() + endsInMs,
   };
 }

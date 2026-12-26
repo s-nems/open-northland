@@ -40,7 +40,6 @@ export interface OfficialSettings {
   readonly pool: readonly OfficialMap[];
   readonly nations: readonly number[];
   readonly vetoes: number;
-  readonly vetoMs: number;
   /** The speeds a match may be played at; the first is where a new room starts. */
   readonly speeds: readonly [number, ...number[]];
 }

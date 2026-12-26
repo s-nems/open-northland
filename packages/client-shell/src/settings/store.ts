@@ -234,6 +234,8 @@ export interface MenuSettings {
   readonly netHostedMap: string | null;
   /** The nations, by tribe number, this player last let a ranked game draw theirs from; empty until then. */
   readonly rankedNations: readonly number[];
+  /** The maps, by id, this player last struck from a ranked game's draw. */
+  readonly rankedStrikes: readonly string[];
   readonly debugToolsEnabled: boolean;
   /** A crash or freeze sends its light bug report at once; off, the problem dialog asks first. */
   readonly autoErrorReports: boolean;
@@ -345,6 +347,7 @@ export function defaultSettings(): MenuSettings {
     netCustomRelayUrl: null,
     netHostedMap: null,
     rankedNations: [],
+    rankedStrikes: [],
     debugToolsEnabled: import.meta.env?.DEV === true,
     autoErrorReports: true,
     originalGameVerified: false,
@@ -531,6 +534,7 @@ export function parseStoredSettings(raw: string | null): MenuSettings {
     netCustomRelayUrl: optionalText(record.netCustomRelayUrl),
     netHostedMap: optionalText(record.netHostedMap),
     rankedNations: tribeList(record.rankedNations),
+    rankedStrikes: mapList(record.rankedStrikes),
     originalGameLabel: optionalText(record.originalGameLabel),
     originalGameFolder: optionalText(record.originalGameFolder),
     rulePresets: parseRulePresets(record.rulePresets),
@@ -539,6 +543,10 @@ export function parseStoredSettings(raw: string | null): MenuSettings {
 
 function tribeList(value: unknown): readonly number[] {
   return Array.isArray(value) ? value.filter((tribe): tribe is number => Number.isInteger(tribe)) : [];
+}
+
+function mapList(value: unknown): readonly string[] {
+  return Array.isArray(value) ? value.filter((mapId): mapId is string => typeof mapId === 'string') : [];
 }
 
 function optionalText(value: unknown): string | null {

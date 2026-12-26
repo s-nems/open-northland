@@ -43,7 +43,6 @@ import { assertNever, parseLine, parseNick } from './text.js';
 
 const RANKED_PHASES = keysOf<RankedPhase>({
   open: true,
-  veto: true,
   setup: true,
   playing: true,
   decided: true,
@@ -145,7 +144,6 @@ export function parseRankedRoomView(value: unknown, at: string): RankedRoomView 
     speeds: parseRankedSpeeds(raw.speeds, `${at}.speeds`),
     nationPool: parseNations(raw.nationPool, `${at}.nationPool`),
     vetoes: asCount(raw.vetoes, `${at}.vetoes`),
-    endsInMs: raw.endsInMs === null ? null : asNonNegativeNumber(raw.endsInMs, `${at}.endsInMs`),
     players: rankedPair(raw.players, `${at}.players`, parseRankedPlayerView),
     stakes: raw.stakes === null ? null : parseRankedStakes(raw.stakes, `${at}.stakes`),
     setback: raw.setback === null ? null : parseRelayReason(raw.setback, `${at}.setback`),
@@ -201,10 +199,10 @@ function parseRankedPlayerView(value: unknown, at: string): RankedPlayerView {
     won: asCount(raw.won, `${at}.won`),
     lost: asCount(raw.lost, `${at}.lost`),
     ready: asBoolean(raw.ready, `${at}.ready`),
-    decided: asBoolean(raw.decided, `${at}.decided`),
     pausesLeft: asCount(raw.pausesLeft, `${at}.pausesLeft`),
     awayLeftMs: asNonNegativeNumber(raw.awayLeftMs, `${at}.awayLeftMs`),
     ...(raw.nations === undefined ? {} : { nations: parseNations(raw.nations, `${at}.nations`) }),
+    ...(raw.struck === undefined ? {} : { struck: parseRankedMaps(raw.struck, `${at}.struck`) }),
   };
 }
 

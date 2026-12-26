@@ -142,7 +142,6 @@ const REASON_PARAMS: { readonly [C in RelayReasonCode]: ParamsOf<Extract<RelayRe
   speedUnavailable: {},
   opponentRequired: {},
   tooManyVetoes: { most: 'count' },
-  vetoSent: {},
   mapLeftPool: { mapId: 'mapId' },
   setupTimedOut: { nick: 'nick' },
   setupRefused: { nick: 'nick' },

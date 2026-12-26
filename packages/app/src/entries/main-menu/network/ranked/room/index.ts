@@ -17,7 +17,7 @@ import { matchCard } from './match.js';
 import { changedRule, type RulesChange, roomBar } from './model.js';
 import type { RoomNewsSource } from './news.js';
 import { speedCard } from './speed-card.js';
-import { vetoes } from './vetoes.js';
+import { rememberedStrikes, rememberStrikes } from './strikes.js';
 
 export type RankedRoomClient = Pick<
   RelayClientView,
@@ -68,15 +68,13 @@ export function mountRankedRoom(deps: RankedRoomDeps): RoomScreen {
   heading.append(node('h1', '', copy.room.title), identity, button(ordinary.leave, deps.onLeave));
 
   const duel = duelCard(deps.openProfile);
-  const marks = vetoes({
-    send: (struck) => client.veto(struck),
-    onChanged: () => resync(),
-    onTick: (left) => map.showClock(left),
-  });
   const map = mapCard({
     maps: { item: deps.mapItem, title: deps.mapTitle },
     onChoice: (choice) => client.setRankedRules({ choice }),
-    onStrike: marks.toggle,
+    onStrike: (struck) => {
+      rememberStrikes(struck);
+      client.veto(struck);
+    },
   });
   const nations = nationCard((next) => {
     rememberNations(next);
@@ -97,9 +95,7 @@ export function mountRankedRoom(deps: RankedRoomDeps): RoomScreen {
   };
   const bar = actionBar({
     retry: act(deps.onRetryCompatibility),
-    none: act(marks.strikeNone),
     ready: act(sayReady),
-    confirm: act(marks.confirm),
     return: act(() => deps.onReturn?.()),
     hall: act(deps.onLeave),
   });
@@ -116,13 +112,19 @@ export function mountRankedRoom(deps: RankedRoomDeps): RoomScreen {
       client.setReady(true, room.rulesRevision);
     }
   }
-  /** Until the player chooses in a room, theirs are the nations of their last ranked game. */
-  function bringNations(pool: readonly number[]): void {
-    const now = client.ranked.self?.nations ?? [];
-    const last = rememberedNations(pool);
-    if (last.length === now.length && last.every((nation) => now.includes(nation))) return;
-    client.setNations(last);
-    nations.chose(last);
+  /** The nations and the strikes the player last chose, in another room or as the link to this one went. */
+  function bringChoices(ranked: RankedRoomView): void {
+    const { self } = client.ranked;
+    const lastNations = rememberedNations(ranked.nationPool);
+    if (!sameChoice(lastNations, self?.nations ?? [])) {
+      client.setNations(lastNations);
+      nations.chose(lastNations);
+    }
+    const lastStruck = rememberedStrikes(ranked);
+    if (!sameChoice(lastStruck, self?.struck ?? [])) {
+      client.veto(lastStruck);
+      map.struck(lastStruck);
+    }
   }
   function noteOpponent(next: RankedPlayerView | null): void {
     if (opponent?.account !== next?.account) {
@@ -157,16 +159,13 @@ export function mountRankedRoom(deps: RankedRoomDeps): RoomScreen {
     }
   }
   /** Shows what the new phase is about. The keyboard follows only when its place went with the old one. */
-  function enter(next: RankedPhase, ranked: RankedRoomView): void {
+  function enter(next: RankedPhase): void {
     const last = phase;
     phase = next;
     const { activeElement } = document;
     // A control that was disabled under the keyboard has already dropped it to the body.
     const lost = activeElement === document.body || main.contains(activeElement) || bar.holds(activeElement);
-    if (next === 'veto') {
-      marks.open(ranked.vetoes);
-      deps.onAttention();
-    }
+    if (last === 'open' && next === 'setup') deps.onAttention();
     sync();
     if (!lost || last === null) return;
     if (next === 'open' || next === 'playing') bar.focus();
@@ -215,10 +214,9 @@ export function mountRankedRoom(deps: RankedRoomDeps): RoomScreen {
     // did not like it could leave for nothing until then.
     const drawing = ranked.phase === 'setup' && ranked.choice.kind === 'veto' && ranked.mapPool.length > 1;
     const told = drawing ? { ...ranked, mapId: null } : ranked;
-    marks.update(ranked.phase === 'veto' ? session.phaseEndsAt : null, self.decided);
     map.update({
       ranked: told,
-      marks,
+      struck: self.struck ?? [],
       drawing,
       host: host ? null : (ranked.players.find(({ nick }) => nick === room.creator)?.name ?? room.creator),
       connected,
@@ -251,7 +249,6 @@ export function mountRankedRoom(deps: RankedRoomDeps): RoomScreen {
       nick: client.nick,
       connected,
       left: deps.onReturn !== null,
-      struck: marks.struck.size,
       changed,
       gone,
     });
@@ -269,6 +266,7 @@ export function mountRankedRoom(deps: RankedRoomDeps): RoomScreen {
     element,
     update(room, online): void {
       const before = current;
+      const linked = online && !connected;
       current = room;
       connected = online;
       const { ranked } = room;
@@ -282,15 +280,16 @@ export function mountRankedRoom(deps: RankedRoomDeps): RoomScreen {
       else {
         // What was said there was about the phase before.
         notice = '';
-        enter(ranked.phase, ranked);
+        enter(ranked.phase);
       }
-      if (before === null && ranked.phase === 'open') bringNations(ranked.nationPool);
+      if (linked && ranked.phase === 'open') bringChoices(ranked);
     },
     observeChat: chat.observe,
     showChat: chat.show,
     rejected(of): void {
       if (of === 'setNations') nations.refused();
-      else if (of === 'setRankedRules') map.refused();
+      else if (of === 'setRankedRules') map.choiceRefused();
+      else if (of === 'veto') map.strikesRefused();
     },
     handOverRules: () => null,
     showMapChange: () => undefined,
@@ -300,11 +299,14 @@ export function mountRankedRoom(deps: RankedRoomDeps): RoomScreen {
     notice: showNotice,
     dispose(): void {
       news.dispose();
-      marks.dispose();
       current = null;
       element.remove();
     },
   };
+}
+
+function sameChoice<T>(a: readonly T[], b: readonly T[]): boolean {
+  return a.length === b.length && a.every((each) => b.includes(each));
 }
 
 /** A light over a card the other player changed. */

@@ -76,7 +76,6 @@ const syncAnswer: OfficialSyncAnswer = {
     pool: [{ mapId: 'first', pairs: [[0, 1]], peace: 60 }],
     nations: [1, 2],
     vetoes: 1,
-    vetoMs: 30_000,
     speeds: [3, 2],
   },
   season: { id: 1, name: 'First' },

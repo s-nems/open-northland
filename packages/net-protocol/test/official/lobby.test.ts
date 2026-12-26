@@ -128,7 +128,6 @@ describe('the largest sync', () => {
         pool: many(MAX_RANKED_MAPS, { mapId, pairs, peace: 180 }),
         nations: Array.from({ length: MAX_RANKED_NATIONS }, (_, i) => i + 1),
         vetoes: MAX_RANKED_MAPS,
-        vetoMs: 60_000,
         speeds: [3],
       },
       season: null,

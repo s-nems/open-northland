@@ -587,7 +587,6 @@ a season, no match can start. A match under way keeps what it started with.
   "accepting": true,
   "closesAt": null,
   "vetoes": 2,
-  "vetoSeconds": 30,
   "peaceMinutes": 60,
   "speeds": [3, 2],
   "nations": [1, 2, 3, 4, 7],
@@ -606,7 +605,7 @@ a season, no match can start. A match under way keeps what it started with.
 | --- | --- |
 | `accepting` | `false` takes no new match |
 | `closesAt` | From this moment no new match starts, like `2030-01-31T18:00+01:00`; `null` plans no end. Set it before an update that stops the relays |
-| `vetoes`, `vetoSeconds` | How many maps each player may strike and for how long. Twice the vetoes must leave a map |
+| `vetoes` | How many maps each player may strike. Twice the vetoes must leave a map |
 | `peaceMinutes` | The peace at the start in match time: 30, 45, 60, 75, 90, 120 or 180. A map may name its own |
 | `speeds` | The game speeds a room's creator may choose from, each at most 8; a new room starts on the first. All of them count in one ladder |
 | `nations` | The tribe numbers a player may choose from |

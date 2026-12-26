@@ -14,7 +14,6 @@ const player = (nick: string, change: Partial<RankedPlayerView> = {}): RankedPla
   won: 0,
   lost: 0,
   ready: false,
-  decided: false,
   pausesLeft: 3,
   awayLeftMs: 60_000,
   ...change,
@@ -29,7 +28,6 @@ const RANKED: RankedRoomView = {
   mapPool: ['wyspa', 'zatoka', 'brody'],
   nationPool: [1, 2],
   vetoes: 1,
-  endsInMs: null,
   players: [player('Ania'), player('Bjorn')],
   stakes: null,
   setback: null,
@@ -110,15 +108,10 @@ function bjorn(...messages: readonly ServerMessage[]) {
 const matchUnderWay = () => bjorn(room(), reveal('m1'), room({ phase: 'playing' }));
 
 describe('the ranked session a client reads', () => {
-  it('tells the players apart and when the phase ends on the reader’s own clock', () => {
-    const { hear, time } = bjorn(room({ players: [player('Bjorn')] }));
+  it('tells the players apart', () => {
+    const { hear } = bjorn(room({ players: [player('Bjorn')] }));
     expect(hear().opponent).toBeNull();
-    time.at = 5000;
-    expect(hear(room({ phase: 'veto', endsInMs: 30_000 }))).toMatchObject({
-      self: { nick: 'Bjorn' },
-      opponent: { nick: 'Ania' },
-      phaseEndsAt: 35_000,
-    });
+    expect(hear(room())).toMatchObject({ self: { nick: 'Bjorn' }, opponent: { nick: 'Ania' } });
   });
 
   it('counts down until a pause or somebody’s absence stops it', () => {

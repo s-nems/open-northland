@@ -30,7 +30,6 @@ export interface RankedSettings {
   readonly nations: readonly number[];
   /** The maps each player may strike; a room allows fewer in a pool too small for two such lists. */
   readonly vetoes: number;
-  readonly vetoMs: number;
   /** The speeds a room's creator may choose from; a new room starts on the first. */
   readonly speeds: readonly [number, ...number[]];
 }

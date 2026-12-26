@@ -351,28 +351,8 @@
 .network-map__hint {
   flex: 1;
   min-width: 0;
+  font-variant-numeric: lining-nums;
   line-height: 1.25;
-}
-.network-map__host {
-  overflow: hidden;
-  max-width: 50%;
-  margin-inline-start: auto;
-  color: var(--bronze-hi);
-  line-height: 1.25;
-  text-align: end;
-  text-overflow: ellipsis;
-}
-.network-map__clock {
-  flex: none;
-  margin-inline-start: auto;
-  color: var(--bronze-hi);
-  font-size: calc(var(--u) * 28);
-  font-weight: 700;
-  font-variant-numeric: lining-nums tabular-nums;
-  line-height: 1;
-}
-.network-map__clock.is-short {
-  color: var(--danger);
 }
 .network-ranked .main-menu__seg {
   flex: none;
@@ -491,7 +471,7 @@
 .network-menu .network-pool__tile.is-out:is(:hover:not(:disabled), :focus-visible) {
   opacity: 0.85;
 }
-.network-menu .network-pool__tile.is-struck {
+.network-menu .network-pool__tile:is(.is-struck, .is-kept:hover:not(:disabled)) {
   border-color: var(--danger);
 }
 .network-pool__tile.is-struck > .network-pool__picture > img {
@@ -501,17 +481,17 @@
   color: var(--danger);
   text-decoration: line-through;
 }
-/* One stroke across a struck map. */
-.network-pool__tile.is-struck > .network-pool__picture::after {
+/* A struck map is crossed out, and one that can be shows the cross faintly under the pointer. */
+.network-pool__tile:is(.is-struck, .is-kept:hover:not(:disabled)) > .network-pool__picture::after {
+  --stroke:
+    transparent calc(50% - 2px), var(--danger) calc(50% - 2px) calc(50% + 2px), transparent calc(50% + 2px);
   content: "";
   position: absolute;
   inset: 0;
-  background: linear-gradient(
-    to top right,
-    transparent calc(50% - 2px),
-    var(--danger) calc(50% - 2px) calc(50% + 2px),
-    transparent calc(50% + 2px)
-  );
+  background: linear-gradient(to top right, var(--stroke)), linear-gradient(to bottom right, var(--stroke));
+}
+.network-pool__tile.is-kept > .network-pool__picture::after {
+  opacity: 0.45;
 }
 
 /* The draw: a light goes over every map in turn until the start names the one, struck out by the reader or not,
