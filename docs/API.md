@@ -624,7 +624,7 @@ a season, no match can start. A match under way keeps what it started with.
 
 - A season runs until the next one starts; an operator starts them. A match counts for the season it started
   in, however late it ends or its result arrives. A season is `closing` while one of its matches has no
-  result, then `final`: only then its first three carry a badge.
+  result, then `final`.
 - `season start` with `--replace` first takes back the latest season: one that still waits for its start, or one started
   by mistake, as long as it has no match, whatever became of it. The season before it then goes on until the new one starts,
   as if the other had never been. A notice already sent stays sent.
@@ -669,7 +669,7 @@ gets 1200 reads in 10 minutes. Lists answer 50 rows from `offset`.
 | `config` | | `{ open, season, settings, relays }`: whether a match may start now, and under what; `settings` leaves out `accepting` and `notices`, and `relays` gives the `id` and the address `url` of each official relay |
 | `seasons` | | `{ seasons }`, the newest first, a planned one included |
 | `ladder` | `season`, `region` (`eu`, `na`, `ap`), `q`, `offset` or `around` | `{ season, total, offset, rows }`. `q` is part of a name as loosely as names are told apart; `around` is an account whose row the page is laid around |
-| `players/<account>` | `season`, `viewer` | Standing, rating chart, badges, the place in every season played, the first page of matches and the wins and losses against `viewer` |
+| `players/<account>` | `season`, `viewer` | Standing, rating chart, the place in every season played, the first page of matches and the wins and losses against `viewer` |
 | `matches` | `season`, `player`, `offset` | `{ total, offset, matches }`, the latest first |
 | `matches/<id>` | | `{ match }` |
 
@@ -684,14 +684,14 @@ As the [account routes](#requests-and-sessions): JSON, the game's own origins, a
 
 | Route | Body | Answer |
 | --- | --- | --- |
-| `POST /v1/ranked/tickets` | `{ for: "entry", address }` or `{ for: "ranked", address, region? }` | `{ ticket, expiresAt, account: { id, name } }`: a proof of the account for the official relay at that address, good once and for 2 minutes, and whose it is. `entry` is for [coming to the relay](NETWORK.md#official-relays-and-accounts), `ranked` for a ranked room. Ask for it right before connecting, or creating or joining the room |
+| `POST /v1/ranked/tickets` | `{ for: "entry", address }` or `{ for: "ranked", address, region? }` | `{ ticket, account: { id, name } }`: a proof of the account for the official relay at that address, good once and for 2 minutes, and whose it is. `entry` is for [coming to the relay](NETWORK.md#official-relays-and-accounts), `ranked` for a ranked room. Ask for it right before connecting, or creating or joining the room |
 | `POST /v1/ranked/matches/<id>/report` | `{ player, reason, note }` | 204; the first report of an account about a match stays |
 
 - `address` is where the game is really connected, never the name a relay gives itself: anybody can run a relay that says it
   is `eu`, and whoever holds a ticket for `eu` can play there as its owner. The game gives the ticket to that connection
   alone. Upper case, a trailing slash and the default port make no difference; `ws` in place of `wss` does.
 - A ticket is refused with `relayUnknown` (404) for an address that is not on the list, and a ranked one also with
-  `rankedBanned` (403), `rankedClosed` (409), or `matchRunning` (409) with `match` and `relay` while the account plays on
+  `rankedBanned` (403), `rankedClosed` (409), or `matchRunning` (409) with `relay` while the account plays on
   another relay. An account gets 60 of both in 10 minutes. The region goes to the ladder; without one it stays as it was,
   at first the relay's.
 - Anybody signed in may report a player of a match, not only the opponent, since names and results are open to all: 10

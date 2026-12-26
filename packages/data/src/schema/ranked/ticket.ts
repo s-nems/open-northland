@@ -28,7 +28,6 @@ export type RankedTicketRequest = z.infer<typeof RankedTicketRequest>;
 export const RankedTicketAnswer = z.object({
   /** Opaque to the game. */
   ticket: z.string(),
-  expiresAt: z.iso.datetime(),
   /** Whose it is: another tab may have signed somebody else in since the game last heard. */
   account: z.object({ id: z.string(), name: z.string() }),
 });
@@ -44,7 +43,7 @@ export const RankedTicketError = z.discriminatedUnion('error', [
   /** The operator keeps the account from ranked matches. */
   code('rankedBanned'),
   /** The account still plays a match on another relay. */
-  code('matchRunning').extend({ match: z.string(), relay: z.string() }),
+  code('matchRunning').extend({ relay: z.string() }),
   /** No official relay is at that address. */
   code('relayUnknown'),
 ]);

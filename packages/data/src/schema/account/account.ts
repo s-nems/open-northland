@@ -105,7 +105,6 @@ export type EmailResetAnswer = z.infer<typeof EmailResetAnswer>;
 export const AccountSession = z.object({
   id: z.string(),
   transport: z.enum(SESSION_TRANSPORTS),
-  createdAt: z.iso.datetime(),
   /** To the hour. */
   lastSeenAt: z.iso.datetime(),
   /** The session the list was asked with. */

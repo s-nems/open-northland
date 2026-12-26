@@ -55,7 +55,7 @@ describe('tickets', () => {
     server.play('m', ann, bea, 1);
     const response = await ask();
     expect(response.status).toBe(200);
-    const { ticket, expiresAt, account } = RankedTicketAnswer.parse(await response.json());
+    const { ticket, account } = RankedTicketAnswer.parse(await response.json());
     expect(account).toEqual({ id: ann, name: 'Ann' });
     const read1 = await read(ticket);
     expect(read1).toMatchObject({
@@ -69,7 +69,6 @@ describe('tickets', () => {
       relay: 'eu',
       exp: server.now + TICKET_LIFETIME_MS,
     });
-    expect(Date.parse(expiresAt)).toBe(read1.exp);
     expect(server.ranked.players.region(1, ann)).toBe('ap');
     const again = RankedTicketAnswer.parse(await (await ask()).json());
     expect((await read(again.ticket)).nonce).not.toBe(read1.nonce);
@@ -144,7 +143,7 @@ describe('tickets', () => {
     await server.eu.start('m', ann, server.join('Bea'));
     expect(await refusal(ask('na'))).toEqual({
       status: 409,
-      body: { error: 'matchRunning', match: 'm', relay: 'eu' },
+      body: { error: 'matchRunning', relay: 'eu' },
     });
     expect((await ask('eu')).status).toBe(200);
     server.pass(MATCH_SILENCE_MS + 1);

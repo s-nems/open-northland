@@ -22,7 +22,6 @@ export interface Session {
 export interface ListedSession {
   readonly id: string;
   readonly transport: SessionTransport;
-  readonly createdAt: number;
   readonly lastSeenAt: number;
 }
 
@@ -88,7 +87,7 @@ export class SessionStore {
 
   list(accountId: string): ListedSession[] {
     return this.database.all<ListedSession>(
-      `SELECT id, transport, created_at AS createdAt, last_seen_at AS lastSeenAt
+      `SELECT id, transport, last_seen_at AS lastSeenAt
        FROM sessions WHERE account_id = ? AND last_seen_at > ? ORDER BY last_seen_at DESC, created_at DESC`,
       accountId,
       this.now() - SESSION_LIFETIME_MS,

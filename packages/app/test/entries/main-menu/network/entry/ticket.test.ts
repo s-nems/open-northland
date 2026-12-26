@@ -17,7 +17,7 @@ function asking(answer: Answer) {
 }
 const ticketOf = (account: RankedTicketAnswer['account']): Answer => ({
   ok: true,
-  value: { ticket: 'a.b', expiresAt: '2030-01-01T00:00:00Z', account },
+  value: { ticket: 'a.b', account },
 });
 
 it('gets the player onto the relay it is asked for by one request, which names the account', async () => {

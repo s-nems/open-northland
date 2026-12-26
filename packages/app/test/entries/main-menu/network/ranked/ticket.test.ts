@@ -10,7 +10,6 @@ const TICKET: Answer = {
   ok: true,
   value: {
     ticket: 'a.b',
-    expiresAt: '2030-01-01T00:00:00Z',
     account: { id: '0123456789abcdef', name: 'Ogar' },
   },
 };
@@ -41,7 +40,7 @@ describe('a ticket to a ranked room', () => {
       text: networkRanked.status.notHere,
     });
     await expect(said({ error: 'internal' })).resolves.toMatchObject({ text: account.errors.internal });
-    await expect(said({ error: 'matchRunning', match: 'm', relay: 'ap' })).resolves.toEqual({
+    await expect(said({ error: 'matchRunning', relay: 'ap' })).resolves.toEqual({
       ok: false,
       text: formatMessage(networkRanked.entering.matchRunning, { region: network.regions.ap }),
       matchOn: 'ap',

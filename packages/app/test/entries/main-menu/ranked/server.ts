@@ -103,7 +103,6 @@ export const PROFILE: RankedProfileAnswer = {
   ],
   matches: matchesOf(MATCH),
   against: null,
-  badges: [{ season: PAST.id, name: PAST.name, place: 2 }],
   seasons: [
     { season: SEASON.id, name: SEASON.name, place: 3, rating: 1626, won: 2, lost: 1 },
     { season: PAST.id, name: PAST.name, place: 2, rating: 1701, won: 20, lost: 9 },

@@ -56,19 +56,17 @@ export function ticketRoute({ auth, ranked, relays, key, steadyNow }: TicketRout
     const { players, matches } = ranked;
     const issue = (account: string, use: { for: 'entry' } | ({ for: 'ranked' } & Shown)): JsonAnswer => {
       const name = players.name(account) ?? '';
-      const exp = ranked.now() + TICKET_LIFETIME_MS;
       const ticket: OfficialTicket = {
         v: TICKET_VERSION,
         ...use,
         account,
         name,
         relay: relay.id,
-        exp,
+        exp: ranked.now() + TICKET_LIFETIME_MS,
         nonce: randomBytes(NONCE_BYTES).toString('base64url'),
       };
       const answer: RankedTicketAnswer = {
         ticket: key.seal(ticket),
-        expiresAt: new Date(exp).toISOString(),
         account: { id: account, name },
       };
       return { status: OK, body: answer };
@@ -81,7 +79,7 @@ export function ticketRoute({ auth, ranked, relays, key, steadyNow }: TicketRout
     if (open === null) throw ticketRefused({ error: 'rankedClosed' });
     const running = matches.runningOf(account);
     if (running !== null && running.relay !== relay.id) {
-      throw ticketRefused({ error: 'matchRunning', match: running.id, relay: running.relay });
+      throw ticketRefused({ error: 'matchRunning', relay: running.relay });
     }
     const season = open.season.id;
     players.setRegion(season, account, body.region ?? players.region(season, account) ?? relay.region);

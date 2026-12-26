@@ -19,7 +19,7 @@ function calls(status: number, body?: unknown) {
 
 describe('ranked calls', () => {
   it('ask for a ticket as the player signed in, and pass on why there is none', async () => {
-    const refusal = { error: 'matchRunning', match: 'm1', relay: 'ap' };
+    const refusal = { error: 'matchRunning', relay: 'ap' };
     const { api, asked } = calls(409, refusal);
     const request = { for: 'ranked', address: 'wss://eu.example', region: 'na' } as const;
     await expect(api.ticket(request)).resolves.toEqual({ ok: false, error: refusal });

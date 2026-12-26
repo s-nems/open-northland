@@ -69,7 +69,6 @@ export function accountRoutes(auth: Auth): readonly JsonRoute[] {
         sessions: auth.sessions.list(session.accountId).map((listed) => ({
           id: listed.id,
           transport: listed.transport,
-          createdAt: new Date(listed.createdAt).toISOString(),
           lastSeenAt: new Date(listed.lastSeenAt).toISOString(),
           current: listed.id === session.id,
         })),

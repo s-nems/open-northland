@@ -107,7 +107,7 @@ describe('ranked reads', () => {
     expect(around.rows.at(-1)?.player.id).toBe(last);
   });
 
-  it('shows a profile: standing, chart, matches, badges and the record against the viewer', async () => {
+  it('shows a profile: standing, chart, matches, seasons and the record against the viewer', async () => {
     const { seasons } = world.ranked;
     seasons.start('First');
     world.play('1', ids.ann, ids.bea, 1);
@@ -122,7 +122,6 @@ describe('ranked reads', () => {
       standing: { place: 1, won: 2, lost: 1 },
       matches: { total: 3 },
       against: { won: 1, lost: 1 },
-      badges: [{ season: 1, name: 'First', place: 1 }],
       seasons: [{ season: 1, name: 'First', place: 1, won: 2, lost: 1 }],
     });
     expect(profile.history.map(({ rating }) => rating)).toEqual(
@@ -133,20 +132,6 @@ describe('ranked reads', () => {
     expect(now.matches.matches[0]).toMatchObject({ state: 'aborted', winner: null });
     world.ranked.matches.void('4');
     expect((await read(RankedMatchAnswer, 'matches/4')).match).toMatchObject({ state: 'voided' });
-  });
-
-  it('gives badges only once nothing of the season is pending', async () => {
-    const { seasons, matches } = world.ranked;
-    seasons.start('First');
-    world.play('1', ids.ann, ids.bea, 1);
-    world.start('2', ids.bea, ids.cid);
-    world.now += DAY_MS;
-    seasons.start('Second');
-    const badges = async () => (await read(RankedProfileAnswer, `players/${ids.ann}`)).badges;
-    expect(await badges()).toEqual([]);
-    expect((await read(RankedSeasonsAnswer, 'seasons')).seasons[1]?.state).toBe('closing');
-    matches.void('2');
-    expect(await badges()).toHaveLength(1);
   });
 
   it('keeps the matches and points of a deleted account without its name', async () => {
