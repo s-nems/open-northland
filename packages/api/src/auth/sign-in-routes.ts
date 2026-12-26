@@ -35,9 +35,10 @@ export function signInRoutes(auth: Auth): readonly JsonRoute[] {
       giveBack();
       // The hash took a while and the password may have changed since.
       const current = auth.accounts.byId(account.id);
-      if (current === null || current.passwordHash !== account.passwordHash) throw auth.changedMeanwhile();
+      if (current === null || current.passwordHash !== account.passwordHash) {
+        throw accountRefused({ error: 'wrongCredentials' });
+      }
       const signedIn = auth.signIn(request, current, body.transport);
-      await auth.refreshHash(current, body.password);
       return { status: OK, body: signedIn.body, headers: signedIn.headers };
     }),
 

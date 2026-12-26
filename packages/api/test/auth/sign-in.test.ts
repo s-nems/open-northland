@@ -149,23 +149,18 @@ describe('signing in', () => {
     expect(await nameOf(server, bearer(planted))).toBeNull();
   });
 
-  it('hashes a password again at sign-in once the cost has changed', async () => {
+  it('lets nobody in by a password that was replaced while it was checked', async () => {
     const server = await start();
-    const old = await new PasswordHasher({ cost: { N: 8, r: 1, p: 1 } }).hash(PASSWORD);
-    server.auth.accounts.create({ name: 'Snems', terms: 1, passwordHash: old });
-    expect((await signIn(server, 'Snems', PASSWORD)).status).toBe(200);
-    expect(server.auth.accounts.byName('Snems')?.passwordHash).not.toBe(old);
-    expect((await signIn(server, 'Snems', PASSWORD)).status).toBe(200);
-  });
-
-  it('never calls a right password wrong because another sign-in just stored it anew', async () => {
-    const server = await start();
-    const old = await new PasswordHasher({ cost: { N: 8, r: 1, p: 1 } }).hash(PASSWORD);
-    server.auth.accounts.create({ name: 'Snems', terms: 1, passwordHash: old });
-    const answers = await Promise.all(Array.from({ length: 6 }, () => signIn(server, 'Snems', PASSWORD)));
-    const statuses = new Set(answers.map(({ status }) => status));
-    expect(statuses.has(200)).toBe(true);
-    expect(statuses.has(401)).toBe(false);
+    const { id } = await server.register('Snems');
+    const replacement = await server.auth.hash('two oxen, one cart');
+    const { verify } = server.auth;
+    server.auth.verify = async (password, hash) => {
+      const right = await verify.call(server.auth, password, hash);
+      server.auth.accounts.resetPassword(id, replacement);
+      return right;
+    };
+    const answer = await signIn(server, 'Snems', PASSWORD);
+    expect(answer).toMatchObject({ status: 401, body: { error: 'wrongCredentials' } });
   });
 
   it('refuses texts long enough to stall the server while they are normalized', async () => {

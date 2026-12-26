@@ -464,9 +464,8 @@ password replaced. One address belongs to one account and signs in in place of t
 address another account has gets `emailTaken` at once and no mail; it counts as a mail asked for, so nobody can go
 through many addresses.
 
-- A code has 6 digits, lives 15 minutes and takes 5 tries. It is kept in memory, hashed under a key of that
-  run, so a restart ends it: in the database six digits could be guessed back from their hash. At most 10,000 wait
-  for each purpose, then the oldest go.
+- A code has 6 digits, lives 15 minutes and takes 5 tries. It is kept in memory alone, so a restart ends it: in the
+  database six digits could be guessed back even from a hash. At most 10,000 wait for each purpose, then the oldest go.
 - Until `register/confirm` there is no account, and the name is free for everybody. Both the name and the address
   are looked up again there, so it may answer `nameTaken` or `emailTaken`. To send the code again or to another
   address the game calls `register` again; an older `registration` keeps its own code until that ends.

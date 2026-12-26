@@ -206,14 +206,10 @@ export class Auth {
     // The hash took a while: the session may have ended or the password changed since.
     if (!this.sessions.has(account.id, session.id)) throw refused({ error: 'signedOut' });
     const current = this.accounts.byId(account.id);
-    if (current === null || current.passwordHash !== account.passwordHash) throw this.changedMeanwhile();
+    if (current === null || current.passwordHash !== account.passwordHash) {
+      throw accountRefused({ error: 'wrongPassword' });
+    }
     return current;
-  }
-
-  /** For a right password that is no longer the stored one, or is stored anew at another cost: a second try
-   *  tells which. */
-  changedMeanwhile(): Error {
-    return refused({ error: 'busy', retryAfterSeconds: 1 });
   }
 
   /** Whether the password is right; without a hash to compare with it takes as long and is not. */
@@ -223,17 +219,6 @@ export class Auth {
 
   hash(password: string): Promise<string> {
     return orBusy(this.hasher.hash(password));
-  }
-
-  /** Stores the password again at today's cost, when its hash was made at another. A server too busy for
-   *  that does it at a later sign-in. */
-  async refreshHash(account: AccountRow, password: string): Promise<void> {
-    if (account.passwordHash === null || !this.hasher.isOutdated(account.passwordHash)) return;
-    try {
-      this.accounts.setPassword(account, await this.hasher.hash(password));
-    } catch (error) {
-      if (!(error instanceof HashingBusyError)) throw error;
-    }
   }
 
   private tokenOf(request: IncomingMessage): string | null {

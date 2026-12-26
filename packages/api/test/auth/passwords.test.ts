@@ -26,7 +26,6 @@ describe('PasswordHasher', () => {
     expect(await current.verify('ox and cart', hash)).toBe(true);
     expect(await current.verify('ox and cort', hash)).toBe(false);
     expect(await current.verify('ox and cart', null)).toBe(false);
-    expect([old.isOutdated(hash), current.isOutdated(hash)]).toEqual([false, true]);
   });
 
   it('reads a password the same from keyboards that compose accents differently', async () => {

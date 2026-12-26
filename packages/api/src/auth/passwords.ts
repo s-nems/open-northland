@@ -70,12 +70,6 @@ export class PasswordHasher {
     return wanted.length === derived.length && timingSafeEqual(wanted, derived) && hash !== null;
   }
 
-  /** Whether a hash was made at another cost and should be made again while its password is at hand. */
-  isOutdated(hash: string): boolean {
-    const { N, r, p } = this.cost;
-    return !hash.startsWith(`scrypt$${N}$${r}$${p}$`);
-  }
-
   private async derive(password: string, salt: Buffer, cost: PasswordCost): Promise<Buffer> {
     if (this.running < MAX_HASHES) this.running += 1;
     else if (this.waiting.length < MAX_WAITING) {
