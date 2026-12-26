@@ -33,9 +33,13 @@ describe('apiConfigFromEnvironment', () => {
     );
   });
 
-  it('reads and validates the account settings, apart from those of the reports', () => {
+  it('reads and validates the account settings, the origins being those of the reports', () => {
     const { accounts, reports } = apiConfigFromEnvironment(
-      { ON_API_DB_DIR: 'accounts', API_ORIGINS: 'https://Game.Example', API_COOKIE_DOMAIN: 'Example.org' },
+      {
+        ON_API_DB_DIR: 'accounts',
+        API_REPORT_ORIGINS: 'https://Game.Example',
+        API_COOKIE_DOMAIN: 'Example.org',
+      },
       '/checkout',
     );
     expect(accounts).toEqual({
@@ -47,7 +51,7 @@ describe('apiConfigFromEnvironment', () => {
       outside: null,
       mail: null,
     });
-    expect(reports.origins).not.toContain('https://game.example');
+    expect(reports.origins).toEqual(accounts.origins);
     for (const domain of ['https://example.org', '.example.org', 'org', 'example.org; Secure']) {
       expect(() => apiConfigFromEnvironment({ API_COOKIE_DOMAIN: domain }, '/')).toThrow(/API_COOKIE_DOMAIN/);
     }
@@ -58,7 +62,6 @@ describe('apiConfigFromEnvironment', () => {
     for (const domain of ['example.net', 'pi.example.org', 'eu.api.example.org']) {
       expect(() => cookies(domain)).toThrow(/does not cover api\.example\.org/);
     }
-    expect(() => apiConfigFromEnvironment({ API_ORIGINS: '*' }, '/')).toThrow(/API_ORIGINS/);
   });
 
   it('sets up a way in or mail only from settings that are complete', () => {
@@ -178,14 +181,12 @@ describe('the settings of ranked play', () => {
     });
   });
 
-  it('runs matches again once it knows the game of the web, within limits', () => {
+  it('runs matches again once it knows the game of the web', () => {
     expect(
       ranked({ API_RANKED_CONTENT_URL: 'https://game.example/', ON_API_DATA_DIR: 'data' }).reruns,
     ).toEqual({
       contentUrl: 'https://game.example',
       cacheDir: resolve('/srv/data/ranked-content'),
-      memoryMb: 1024,
-      timeoutMs: 1_800_000,
     });
     for (const raw of [
       'game.example',

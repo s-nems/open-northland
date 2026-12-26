@@ -65,7 +65,6 @@ export function usage(): readonly string[] {
       `    ${command.about}`,
     ]),
     '',
-    'Every change is kept in the log with its reason and who made it: --by <name>, else API_OPERATOR, else',
-    'the user of the system.',
+    'Every change is kept in the log with its reason and who made it: --by <name>, else the user of the system.',
   ];
 }

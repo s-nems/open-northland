@@ -34,7 +34,7 @@ async function run(argv: readonly string[]): Promise<void> {
     const accounts = new AccountStore(database, ranked.now, deletedAccounts);
     const { recordingsDir, reruns } = config.ranked;
     const desk = { database, ranked, settingsPath, recordingsDir, accounts, reruns: reruns !== null };
-    print(await runCommand(desk, argv, process.env.API_OPERATOR?.trim() || userInfo().username));
+    print(await runCommand(desk, argv, userInfo().username));
   } finally {
     database.close();
   }

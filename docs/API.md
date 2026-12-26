@@ -25,18 +25,15 @@ ranked matches. The simulation runs only in a process of its own, for the [re-ru
 | `API_CONVERT_TIMEOUT_SECONDS` | `120` | Worker lifetime including startup; 1 to 600 seconds |
 | `ON_API_REPORTS_DIR` | `.api-reports` | Bug report directory, relative to the working directory |
 | `API_TRUST_FORWARDED_FOR` | `0` | `1` keys every limit on the last `X-Forwarded-For` entry and marks session cookies `Secure` whatever the `Host`; set only behind a proxy that overwrites it |
-| `API_REPORT_ORIGINS` | `https://game.opennorthland.org,app://game` | Comma-separated browser origins allowed to post reports; loopback `http` origins are always allowed |
+| `API_REPORT_ORIGINS` | `https://game.opennorthland.org,app://game` | Comma-separated browser origins whose pages may post reports, sign in and use an account; loopback `http` origins are always allowed |
 | `ON_API_DB_DIR` | `.api-db` | Database directory, relative to the working directory; see [accounts](#accounts) |
 | `API_ACCOUNTS` | `off` | `on` lets players make accounts and sign in, which ranked play needs; see [switching accounts on](#switching-accounts-on) |
 | `ON_API_RECORDINGS_DIR` | `.api-recordings` | Directory of the ranked matches' recordings, relative to the working directory; see [recordings](#recordings) |
 | `API_RANKED_RELAYS` | unset | The relays that may play ranked matches; see [official relays](#official-relays) |
 | `API_RANKED_MAX_RECORDINGS_BYTES` | unset | Past this many bytes the oldest recordings go; unset keeps every one |
 | `API_RANKED_CONTENT_URL` | unset | Address of the game's web host, like `https://game.example.org`; with it the server runs disputed matches again, see [re-runs](#re-runs) |
-| `API_RANKED_RERUN_MEMORY_MB` | `1024` | Memory one re-run may take, at most 16384 |
-| `API_RANKED_RERUN_TIMEOUT_MINUTES` | `30` | Time one re-run may take, at most 240 |
 | `RANKED_NOTICE_URL` | unset | A chat webhook to tell of ranked play, a secret; see [notices](#notices) |
 | `RANKED_NOTICE_LANGUAGE` | `pl` | Language of the notices, `pl` or `en` |
-| `API_ORIGINS` | `https://game.opennorthland.org,app://game` | Comma-separated browser origins whose pages may sign in and use an account; loopback `http` origins are always allowed |
 | `API_COOKIE_DOMAIN` | unset | Shares the web game's session cookie with every host below this domain, which has to cover the host of `API_PUBLIC_URL`; unset keeps it to the server's own host |
 | `API_PUBLIC_URL` | unset | The server's address as browsers reach it, like `https://api.example.org`; needed by the next two |
 | `API_GOOGLE_CLIENT_ID`, `API_GOOGLE_CLIENT_SECRET` | unset | Together offer sign-in with Google; see [setting up](#setting-up-other-ways-in) |
@@ -340,7 +337,7 @@ in is so again when the accounts are back. Until then an account is deleted by [
 
 - Bodies are JSON (`Content-Type: application/json`) of at most 16 KiB; every answer is JSON or empty and
   never cached.
-- Only the origins in `API_ORIGINS` and loopback get CORS headers, with credentials; any other `Origin`,
+- Only the origins in `API_REPORT_ORIGINS` and loopback get CORS headers, with credentials; any other `Origin`,
   `null` included, answers 403. A write that carries a cookie but no `Origin` is refused too.
 - A sign-in names its `transport`. `cookie`, the default, sets an `HttpOnly`, `SameSite=Lax` cookie that
   scripts cannot read. `token` returns the token once in the answer, for the desktop app and for a page on another
@@ -783,7 +780,7 @@ Never two run at once.
   operator decided is never changed.
 - A match whose relay had to cut the recording is not run by itself: `match show` says `refused`.
 - Each run has a process of its own, which starts at the lowest priority, without the server's settings, and ends with
-  the run. It is killed after `API_RANKED_RERUN_TIMEOUT_MINUTES` and gives up over `API_RANKED_RERUN_MEMORY_MB`. On
+  the run. It is killed after 30 minutes and gives up over 1 GiB of memory. On
   Linux the kernel ends it first when memory runs out. A match whose run broke off is not tried again unasked, also when the
   server went down with it.
 - The rules and the map's documents come from the web host, by the content hash in its `version.json`, and are kept in
@@ -820,7 +817,7 @@ the players', peace for the first hour, in the bundled program on Node 22:
 The laptop is an AMD Ryzen 7 4800HS under WSL2. The image itself took 33 and 70 s for them on a busy Apple laptop, with
 a limit of 1200 MB on the container and within 372 MB.
 
-The longest war a relay takes stays below the default limit too: 11700 orders to 500 soldiers each, 200 MB as the game
+The longest war a relay takes stays below the limit of memory too: 11700 orders to 500 soldiers each, 200 MB as the game
 keeps them and 60 MB of recording, took 573 MB at most against 425 MB for the same world without an order, and 683 MB with
 a line of Chinese chat, which doubles the text in memory. That is an Apple laptop on Node 26, over 20000 ticks.
 
@@ -867,7 +864,7 @@ on each line, for [a database put back from a copy](#putting-a-copy-of-the-datab
 printed and passed over: a crash may have cut it short, and a name may be somebody else's by now.
 
 Every change to a match or a player, a list of deletions apart, needs `--why`. It is kept in the database with
-its reason and who made it: `--by <name>`, else `API_OPERATOR`, else the user of the system. `log` lists them.
+its reason and who made it: `--by <name>`, else the user of the system. `log` lists them.
 They name accounts by id; leave names out of a reason, because it outlives a deleted account.
 
 ## Import and play flow

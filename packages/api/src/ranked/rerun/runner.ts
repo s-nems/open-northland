@@ -16,6 +16,9 @@ export interface RerunLimits {
   readonly timeoutMs: number;
 }
 
+/** Well above the longest war a relay takes, by the measurements under "Re-runs" in docs/API.md. */
+export const RERUN_LIMITS: RerunLimits = { memoryMb: 1024, timeoutMs: 30 * 60_000 };
+
 /** Runs one match again and says what came of it. It never throws. */
 export interface RerunRunner {
   run(job: Omit<RerunJob, 'memoryMb'>): Promise<RerunReport>;

@@ -17,7 +17,7 @@ import { ForgottenNames } from './recordings/forgotten-names.js';
 import { RecordingStore } from './recordings/recording-store.js';
 import { reportRoute } from './reports/route.js';
 import { Reruns } from './rerun/reruns.js';
-import { type RerunLimits, RerunProcess, type RerunRunner } from './rerun/runner.js';
+import { RERUN_LIMITS, RerunProcess, type RerunRunner } from './rerun/runner.js';
 import { ticketRoute } from './tickets/route.js';
 import { openTicketKey, TICKET_KEY_NAME } from './tickets/ticket-key.js';
 
@@ -39,7 +39,7 @@ export interface RankedServiceConfig {
   readonly reruns: RerunsConfig | null;
 }
 
-export interface RerunsConfig extends RerunLimits {
+export interface RerunsConfig {
   /** The game's web host, without a trailing slash, for the content the matches were played on. */
   readonly contentUrl: string;
   /** Absolute path of the directory that keeps the content read from it. */
@@ -202,7 +202,7 @@ export class RankedService {
   private openReruns(): Reruns | null {
     const { ranked, reruns: config, rerunProgram, rerunner, log } = this.options;
     if (config === null) return null;
-    const runner = rerunner ?? (rerunProgram === null ? null : new RerunProcess(rerunProgram, config));
+    const runner = rerunner ?? (rerunProgram === null ? null : new RerunProcess(rerunProgram, RERUN_LIMITS));
     if (runner === null) {
       log('match re-runs off', { reason: 'this server was built without the program that runs them' });
       return null;

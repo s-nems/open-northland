@@ -68,11 +68,6 @@ const MAX_REPORT_STORE_COUNT = 10_000_000;
 const MAX_RECORDINGS_BYTES = 1024 * GIB;
 /** Within the data directory: what the re-runs read of the game's web host can be read again. */
 const RANKED_CONTENT_DIR = 'ranked-content';
-/** Twice what a match of 100 minutes took. */
-const DEFAULT_RERUN_MEMORY_MB = 1024;
-const MAX_RERUN_MEMORY_MB = 16 * KIB;
-const DEFAULT_RERUN_TIMEOUT_MINUTES = 30;
-const MAX_RERUN_TIMEOUT_MINUTES = 240;
 const ORIGIN = /^[a-z][a-z0-9+.-]*:\/\/[^/\s?#]+$/;
 /** A host name of at least two labels: browsers refuse a cookie for a whole top-level domain. */
 const DOMAIN = /^(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.)+[a-z][a-z0-9-]*[a-z0-9]$/;
@@ -116,7 +111,7 @@ export interface ReportsConfig {
   /** Key the limiter on `X-Forwarded-For` instead of the socket address: set only behind a proxy
    *  that overwrites it. */
   readonly trustForwardedFor: boolean;
-  /** Exact origins a browser may post a report from, lowercase. */
+  /** Exact origins whose pages may post a report, sign in and use an account, lowercase. */
   readonly origins: readonly string[];
   readonly limits: ReportLimits;
 }
@@ -126,7 +121,7 @@ export interface AccountsConfig {
   readonly enabled: boolean;
   /** Absolute path of the directory holding the database. */
   readonly dbDir: string;
-  /** Exact origins whose pages may sign in and use an account, lowercase. */
+  /** As in `ReportsConfig`. */
   readonly origins: readonly string[];
   /** The domain the web game's session cookie is shared below; null keeps it to the server's host. */
   readonly cookieDomain: string | null;
@@ -247,7 +242,8 @@ function accountsSetting(env: Environment): boolean {
   return raw === 'on';
 }
 
-function originsSetting(env: Environment, name: string): readonly string[] {
+function originsSetting(env: Environment): readonly string[] {
+  const name = 'API_REPORT_ORIGINS';
   const raw = setting(env, name);
   if (raw === null) return DEFAULT_ORIGINS;
   const origins = raw
@@ -270,7 +266,7 @@ function reportsConfig(env: Environment, cwd: string): ReportsConfig {
   return {
     dir: resolve(cwd, setting(env, 'ON_API_REPORTS_DIR') ?? DEFAULT_REPORTS_DIR),
     trustForwardedFor: flagSetting(env, 'API_TRUST_FORWARDED_FOR'),
-    origins: originsSetting(env, 'API_REPORT_ORIGINS'),
+    origins: originsSetting(env),
     limits: {
       maxReportBytes: limit('maxReportBytes'),
       maxAddendumBytes: limit('maxAddendumBytes'),
@@ -367,7 +363,7 @@ function accountsConfig(env: Environment, cwd: string): AccountsConfig {
   return {
     enabled,
     dbDir: resolve(cwd, setting(env, 'ON_API_DB_DIR') ?? DEFAULT_DB_DIR),
-    origins: originsSetting(env, 'API_ORIGINS'),
+    origins: originsSetting(env),
     cookieDomain,
     trustForwardedFor: flagSetting(env, 'API_TRUST_FORWARDED_FOR'),
     outside: enabled ? outside : null,
@@ -442,16 +438,6 @@ function rerunsConfig(env: Environment, dataDir: string): RerunsConfig | null {
   return {
     contentUrl: url.href.replace(/\/+$/, ''),
     cacheDir: join(dataDir, RANKED_CONTENT_DIR),
-    memoryMb: integerSetting(env, 'API_RANKED_RERUN_MEMORY_MB', DEFAULT_RERUN_MEMORY_MB, MAX_RERUN_MEMORY_MB),
-    timeoutMs:
-      integerSetting(
-        env,
-        'API_RANKED_RERUN_TIMEOUT_MINUTES',
-        DEFAULT_RERUN_TIMEOUT_MINUTES,
-        MAX_RERUN_TIMEOUT_MINUTES,
-      ) *
-      SECONDS_PER_UNIT.m *
-      MS_PER_SECOND,
   };
 }
 

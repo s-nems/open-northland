@@ -238,7 +238,7 @@ export async function startRankedServer(options: RankedServerOptions = {}): Prom
     reruns:
       options.rerunner === undefined
         ? null
-        : { contentUrl: 'https://game.example', cacheDir: join(dir, 'content'), memoryMb: 1, timeoutMs: 1 },
+        : { contentUrl: 'https://game.example', cacheDir: join(dir, 'content') },
     rerunProgram: null,
     ...(options.rerunner === undefined ? {} : { rerunner: options.rerunner }),
     fetch: options.fetch ?? fetch,
