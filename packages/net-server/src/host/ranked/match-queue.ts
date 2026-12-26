@@ -53,7 +53,7 @@ interface Entry {
   settling: Promise<void>;
   /** When it ended or the server took it, in Unix epoch ms. */
   touchedAt: number;
-  /** Failed deliveries since the server was last known to answer. */
+  /** Failed deliveries since the last one the server took, or since it was last known to answer. */
   failures: number;
   /** On the monotonic clock. */
   retryAt: number;
@@ -62,6 +62,11 @@ interface Entry {
   /** The server will never take the match; the next start of the relay asks once more. */
   refused: boolean;
 }
+
+/** Recordings go one after another beside everything else: a slow upload must hold up no start and no result. */
+type Lane = 'uploads' | 'words';
+const LANES: readonly Lane[] = ['words', 'uploads'];
+const laneOf = (delivery: Delivery): Lane => (delivery === 'recording' ? 'uploads' : 'words');
 
 export interface MatchQueueOptions {
   readonly api: Pick<RankedApi, 'ask' | 'upload'>;
@@ -89,7 +94,7 @@ export class MatchQueue {
   private now = 0;
   private nextFlushAt = 0;
   private nextHousekeepingAt = 0;
-  private delivering = false;
+  private readonly delivering = new Set<Lane>();
   private closed = false;
 
   constructor(private readonly options: MatchQueueOptions) {
@@ -159,15 +164,17 @@ export class MatchQueue {
       this.nextHousekeepingAt = now + HOUSEKEEPING_MS;
       this.keepHouse();
     }
-    if (this.delivering) return;
-    const due = this.nextDue(now);
+    for (const lane of LANES) this.deliverNext(lane, now);
+  }
+
+  private deliverNext(lane: Lane, now: number): void {
+    if (this.delivering.has(lane)) return;
+    const due = this.nextDue(lane, now);
     if (due === null) return;
-    this.delivering = true;
+    this.delivering.add(lane);
     this.deliver(due.entry, due.delivery)
       .catch((err: unknown) => this.options.log('ranked queue fault', faultFields(err)))
-      .finally(() => {
-        this.delivering = false;
-      });
+      .finally(() => this.delivering.delete(lane));
   }
 
   /** The server answers again: what waited out its silence goes now. */
@@ -292,14 +299,15 @@ export class MatchQueue {
     return entry.papers.result !== null && this.nextOf(entry) === null && !entry.refused;
   }
 
-  /** The oldest match that waits, those that have just begun first: nobody waits long for their upload. */
-  private nextDue(now: number): { readonly entry: Entry; readonly delivery: Delivery } | null {
+  /** The oldest match that waits, those that have just begun first. */
+  private nextDue(lane: Lane, now: number): { readonly entry: Entry; readonly delivery: Delivery } | null {
     let found: { readonly entry: Entry; readonly delivery: Delivery } | null = null;
     for (const entry of this.entries.values()) {
       if (now < entry.retryAt) continue;
       const delivery = this.nextOf(entry);
+      if (delivery === null || laneOf(delivery) !== lane) continue;
       if (delivery === 'start') return { entry, delivery };
-      if (delivery !== null) found ??= { entry, delivery };
+      found ??= { entry, delivery };
     }
     return found;
   }
@@ -317,6 +325,7 @@ export class MatchQueue {
     // The match may have ended meanwhile, so its papers are read again.
     entry.papers = { ...entry.papers, taken: [...entry.papers.taken, delivery] };
     entry.touchedAt = this.wallClock();
+    entry.failures = 0;
     this.afterwards(entry, () => this.save(entry));
     if (answer.body === null) return;
     const { state, changes } = answer.body;

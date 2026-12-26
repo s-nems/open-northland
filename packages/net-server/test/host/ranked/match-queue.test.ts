@@ -59,6 +59,8 @@ class Server {
   readonly sent: Sent[] = [];
   /** By what is delivered. */
   refusals: Partial<Record<'start' | 'recording' | 'result', ReturnType<typeof REFUSAL>>> = {};
+  /** An upload never comes to an end. */
+  hangs = false;
 
   readonly ask = async <T>(
     _method: string,
@@ -73,6 +75,7 @@ class Server {
 
   readonly upload = async (_path: string, file: string): Promise<ApiAnswer<null>> => {
     this.sent.push({ what: 'recording', body: gunzipSync(readFileSync(file)).toString() });
+    if (this.hangs) await new Promise(() => undefined);
     return this.refusals.recording ?? { ok: true, body: null };
   };
 
@@ -286,6 +289,40 @@ describe('the queue of ranked matches', () => {
       expect(queue.live()).toEqual([]);
     });
     expect(server.order.slice(-2)).toEqual(['recording', 'recording']);
+  });
+
+  it('counts no failed start against the recording', async () => {
+    server.refusals = { start: REFUSAL('later') };
+    const queue = open();
+    play(queue);
+    queue.ended(match('m1'), WON);
+    await until(queue, () => {
+      time.ms += RETRY_LONGEST_MS;
+      expect(server.sent.length).toBeGreaterThan(5);
+    });
+    server.refusals = { recording: REFUSAL('later') };
+    await until(queue, () => {
+      time.ms += RETRY_LONGEST_MS;
+      expect(server.order.filter((what) => what === 'recording')).toHaveLength(2);
+    });
+    expect(server.order).not.toContain('result');
+  });
+
+  it('tells the server of other starts and results while an upload hangs', async () => {
+    server.refusals = { result: REFUSAL('later') };
+    const queue = open();
+    play(queue, 'before');
+    queue.ended(match('before'), WON);
+    await until(queue, () => expect(server.order).toEqual(['start', 'recording', 'result']));
+    server.refusals = {};
+    server.hangs = true;
+    play(queue, 'hangs');
+    queue.ended(match('hangs'), WON);
+    await until(queue, () => expect(server.order.slice(3)).toEqual(['start', 'recording']));
+    queue.started(match('next'));
+    time.ms += RETRY_LONGEST_MS;
+    await until(queue, () => expect(server.order.slice(5)).toEqual(['start', 'result']));
+    await until(queue, () => expect(told.at(-1)).toEqual(['before', RATED]));
   });
 
   it('deletes what was delivered a day later, not before', async () => {
