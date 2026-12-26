@@ -1,9 +1,10 @@
 import { segControl } from '@open-northland/client-shell/settings/controls';
 import { MAP_TEXT_LANGUAGES, type MapTextLanguage } from '@open-northland/data';
 import { compareLabels, formatMessage, messages } from '@open-northland/i18n';
-import { type DropdownChoice, type DropdownHandle, dropdownControl } from '@open-northland/ui/parts/dropdown';
+import { type DropdownChoice, dropdownControl } from '@open-northland/ui/parts/dropdown';
 import { quietTextField } from '@open-northland/ui/parts/text-field';
 import { node } from '../dom.js';
+import { ANY, type Any, facetPill } from '../facet-pill.js';
 import { authorPicker } from './author-picker.js';
 import { formatCount, LANGUAGE_CODES } from './card.js';
 import { type CatalogueRow, MAP_SIZES, type MapSize } from './model.js';
@@ -24,9 +25,6 @@ import {
   type PlayerBucket,
 } from './query.js';
 
-const ANY = 'any';
-type Any = typeof ANY;
-
 export interface CatalogueFilters {
   /** Row 1 (search, kind, sort) over row 2 (facet pills, toggle chips, reset). */
   readonly root: HTMLElement;
@@ -43,47 +41,6 @@ function bucketLabel(bucket: PlayerBucket): string {
   if (bucket.max === Number.POSITIVE_INFINITY)
     return formatMessage(messages().mapCatalogue.playerBucketPlus, { min: bucket.min });
   return bucket.min === bucket.max ? String(bucket.min) : `${bucket.min}-${bucket.max}`;
-}
-
-interface Pill<T extends string> {
-  readonly root: HTMLElement;
-  setEntries(entries: readonly DropdownChoice<T | Any>[]): void;
-  setActive(id: T | null): void;
-}
-
-/** A facet as a compact pill: its caption, the chosen value while one is, and a clear button. */
-function facetPill<T extends string>(
-  label: string,
-  entries: readonly DropdownChoice<T | Any>[],
-  onPick: (id: T | null) => void,
-): Pill<T> {
-  const control: DropdownHandle<T | Any> = dropdownControl<T | Any>({
-    label,
-    className: 'main-menu__dropdown',
-    entries,
-    active: ANY,
-    onPick: (id) => onPick(id === ANY ? null : (id as T)),
-  });
-  const { root } = control;
-  root.classList.add('catalogue-pill');
-  const caption = node('span', 'catalogue-pill__caption', label);
-  caption.addEventListener('click', () => control.button.click());
-  const clear = node('button', 'catalogue-pill__clear');
-  clear.type = 'button';
-  clear.setAttribute('aria-label', formatMessage(messages().mapCatalogue.clearFilter, { filter: label }));
-  clear.addEventListener('click', () => onPick(null));
-  root.prepend(caption);
-  control.button.after(clear);
-  return {
-    root,
-    setEntries: (next) => control.setEntries(next),
-    setActive(id) {
-      control.setActive(id ?? ANY);
-      root.classList.toggle('is-any', id === null);
-      root.classList.toggle('is-set', id !== null);
-      clear.hidden = id === null;
-    },
-  };
 }
 
 function toggleChip(label: string, title: string, onToggle: () => void): HTMLButtonElement {
@@ -132,8 +89,8 @@ export function catalogueFilters(
     active: query.sort,
     onPick: (id) => set({ sort: id }),
   });
-  sort.root.classList.add('catalogue-pill', 'catalogue-sort');
-  const sortCaption = node('span', 'catalogue-pill__caption', text.sortCaption);
+  sort.root.classList.add('main-menu__pill', 'catalogue-sort');
+  const sortCaption = node('span', 'main-menu__pill-caption', text.sortCaption);
   sortCaption.addEventListener('click', () => sort.button.click());
   sort.root.prepend(sortCaption);
 

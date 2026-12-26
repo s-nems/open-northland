@@ -76,135 +76,14 @@
   filter: none;
 }
 
-/* A facet pill: caption, the chosen value once there is one, an arrow or a clear button. */
-.catalogue .catalogue-pill {
-  position: relative;
-  display: inline-flex;
-  align-items: stretch;
-  flex: none;
-  max-width: 100%;
-  height: calc(var(--u) * 36);
-  padding-left: calc(var(--u) * 12);
-  border: 1px solid var(--wood-hi);
-  border-radius: 3px;
-  background: var(--deep);
-  color: var(--muted);
-  font: calc(var(--u) * 15) / 1 var(--font-body);
-  transition: border-color 150ms ease-out;
-}
-
-.catalogue .catalogue-pill:hover,
-.catalogue .catalogue-pill:has(.main-menu__dropdown-btn[aria-expanded="true"]) {
-  border-color: var(--bronze);
-}
-
-.catalogue-pill__caption {
-  display: flex;
-  align-items: center;
-  white-space: nowrap;
-  cursor: var(--cursor-pointer, pointer);
-}
-
-.catalogue .catalogue-pill .main-menu__dropdown-btn {
-  width: auto;
-  min-width: 0;
-  height: 100%;
-  min-height: 0;
-  padding: 0 calc(var(--u) * 30) 0 calc(var(--u) * 6);
-  border: 0;
-  border-radius: 0;
-  background: none;
-  color: inherit;
-  font: inherit;
-}
-
-.catalogue .catalogue-pill .main-menu__dropdown-btn::after {
-  right: calc(var(--u) * 12);
-  width: calc(var(--u) * 7);
-  height: calc(var(--u) * 7);
-}
-
-.catalogue-pill.is-any .main-menu__dropdown-btn-label {
-  display: none;
-}
-
-.catalogue .catalogue-pill.is-set {
-  border-color: var(--bronze);
-  background: rgb(var(--accent-rgb, 201 162 98) / 0.14);
-}
-
-.catalogue-pill.is-set .catalogue-pill__caption {
-  color: var(--parchment);
-}
-
-.catalogue-pill.is-set .catalogue-pill__caption::after {
-  content: ":";
-}
-
-.catalogue .catalogue-pill.is-set .main-menu__dropdown-btn {
-  padding-right: calc(var(--u) * 10);
-  color: var(--bronze-hi);
-  font-weight: 700;
-}
-
-.catalogue .catalogue-pill.is-set .main-menu__dropdown-btn::after {
-  display: none;
-}
-
-.catalogue .catalogue-pill__clear {
-  flex: none;
-  min-height: 0;
-  padding: 0 calc(var(--u) * 10);
-  border: 0;
-  border-left: 1px solid var(--bronze-lo);
-  border-radius: 0;
-  background: none;
-  color: var(--bronze-hi);
-  font: calc(var(--u) * 13) / 1 var(--font-body);
-  cursor: var(--cursor-pointer, pointer);
-}
-
-.catalogue-pill__clear::before {
-  content: "✕";
-}
-
-.catalogue .catalogue-pill__clear:hover {
-  color: var(--text-hi);
-}
-
 /* The sort control: the same pill, its caption always shown, first in the facet row. */
 .catalogue .catalogue-sort {
   margin-right: calc(var(--u) * 8);
 }
 
-.catalogue .catalogue-pill.catalogue-sort .main-menu__dropdown-btn {
+.catalogue .main-menu__pill.catalogue-sort .main-menu__dropdown-btn {
   flex: 1;
   color: var(--text);
-}
-
-/* Static counts beside each choice; no list is narrower than a readable column. */
-.catalogue .catalogue-pill .main-menu__dropdown-option {
-  min-width: calc(var(--u) * 220);
-  font: calc(var(--u) * 16) / 1.2 var(--font-body);
-}
-
-.catalogue .catalogue-pill .main-menu__dropdown-option-label {
-  flex: 1;
-  min-width: 0;
-}
-
-.catalogue .main-menu__dropdown-option-detail {
-  flex: none;
-  margin-left: auto;
-  padding-left: calc(var(--u) * 16);
-  color: var(--muted);
-  font-size: calc(var(--u) * 14);
-  font-variant-numeric: tabular-nums;
-}
-
-.catalogue .main-menu__dropdown-option[aria-selected="true"] .main-menu__dropdown-option-detail {
-  color: inherit;
-  opacity: 0.75;
 }
 
 /* Toggle chips: an inactive pill, or an active one with a check while pressed. */

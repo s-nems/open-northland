@@ -4,10 +4,20 @@ import {
   mapItem,
   sceneItem,
 } from '@open-northland/content/map-source/listing';
-import { MAP_TYPE } from '@open-northland/data';
+import { MAP_TYPE, type MapsIndexEntry, type MapTraits } from '@open-northland/data';
+import { setActiveLocale } from '@open-northland/i18n';
 import { describe, expect, it } from 'vitest';
 import { MENU_PICTURE, TINY_FINGERPRINT } from '../../../../../content/test/support/catalog-maps.js';
-import { filterItems, mapPreviewViews } from '../../../../src/entries/main-menu/map-select/model.js';
+import {
+  filterItems,
+  type MapFilter,
+  mapPreviewViews,
+} from '../../../../src/entries/main-menu/map-select/model.js';
+import {
+  type TraitFilter,
+  traitChoices,
+  traitLines,
+} from '../../../../src/entries/main-menu/map-select/traits.js';
 
 describe('map preview views', () => {
   const both = { fingerprint: TINY_FINGERPRINT, picture: MENU_PICTURE, minimap: true } as const;
@@ -173,5 +183,68 @@ describe('foldMapModes', () => {
     const imported = entry('fortress_ragnarok', 'user', 'Ragnarök');
     expect(foldMapModes([entry('fortress', 'mod'), imported])).toEqual([entry('fortress', 'mod'), imported]);
     expect(foldMapModes([imported]).map((item) => item.title)).toEqual(['fortress_ragnarok']);
+  });
+});
+
+describe('label filters', () => {
+  const listed = (id: string, traits: MapTraits, over: Partial<MapsIndexEntry> = {}) =>
+    mapItem({
+      id,
+      fingerprint: TINY_FINGERPRINT,
+      minimap: false,
+      mapTypes: [MAP_TYPE.MULTI_PLAYER_FREE],
+      traits,
+      ...over,
+    });
+  const war = listed('war', { style: 'military', resources: 'high' });
+  const base = listed('base', { style: 'economic', resources: 'low' });
+  const coop = listed(
+    'base_coop',
+    { style: 'coop', difficulty: 'hard' },
+    { mode: { of: 'base', name: { eng: 'Together' } } },
+  );
+  const bare = mapItem({ id: 'bare', fingerprint: TINY_FINGERPRINT, minimap: false });
+  const rows = foldMapModes([war, base, coop, bare]);
+  const idsOf = (filter: MapFilter, traits: TraitFilter) =>
+    filterItems(rows, 'multiplayer', filter, '', traits).map((item) => item.id);
+
+  it('keeps the maps with every chosen label, a base map also by a mode it offers', () => {
+    expect(idsOf('all', {})).toEqual(['bare', 'base', 'war']);
+    expect(idsOf('all', { style: 'military' })).toEqual(['war']);
+    expect(idsOf('all', { style: 'coop', difficulty: 'hard' })).toEqual(['base']);
+    // No single map of the row is both.
+    expect(idsOf('all', { style: 'coop', resources: 'low' })).toEqual([]);
+  });
+
+  it('lists on the card the values of the map and of its modes, each once', () => {
+    setActiveLocale('eng');
+    const [row] = filterItems(rows, 'multiplayer', 'all', '', { style: 'coop' });
+    if (row === undefined) throw new Error('no row');
+    expect(traitLines(row)).toEqual([
+      { caption: 'Style', value: 'economic, co-op' },
+      { caption: 'Difficulty', value: 'hard' },
+      { caption: 'Resources', value: 'scarce' },
+    ]);
+  });
+
+  it('leaves the lessons alone, whose tab shows no label filters', () => {
+    const lesson = mapItem({
+      id: 'lesson',
+      fingerprint: TINY_FINGERPRINT,
+      minimap: false,
+      campaign: { campaignId: 100, missionId: 1 },
+      mapTypes: [MAP_TYPE.SINGLE_PLAYER_CAMPAIGN],
+    });
+    expect(filterItems([lesson], 'single', 'tutorial', '', { style: 'military' })).toEqual([lesson]);
+  });
+
+  it('offers the values some row carries, and the chosen one when none does', () => {
+    expect(traitChoices(rows, 'style', undefined).map(({ value, count }) => [value, count])).toEqual([
+      ['military', 1],
+      ['economic', 1],
+      ['coop', 1],
+    ]);
+    expect(traitChoices(rows, 'nation', undefined)).toEqual([]);
+    expect(traitChoices(rows, 'nation', 'frank')).toMatchObject([{ value: 'frank', count: 0 }]);
   });
 });

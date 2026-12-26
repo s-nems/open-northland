@@ -23,11 +23,13 @@ import {
 import { gameLogoBadge } from './game-logo.js';
 import {
   filterItems,
+  filtersByTraits,
   type MapContentTab,
   type MapFilter,
   type MapFilterTab,
   type MapSelectMemory,
 } from './model.js';
+import { traitFilterBar } from './trait-filters.js';
 
 export interface MapPickerOptions {
   readonly memory: MapSelectMemory;
@@ -142,7 +144,12 @@ export function mapPicker(options: MapPickerOptions): MapPicker {
   listScroll.append(list, fade);
   const count = document.createElement('div');
   count.className = 'main-menu__map-count';
-  listCol.append(tutorialIntro, search, listScroll, count);
+  const traitFilters = traitFilterBar((label, value) => {
+    const { [label]: _dropped, ...others } = memory.traits;
+    memory.traits = value === null ? others : { ...others, [label]: value };
+    renderList();
+  });
+  listCol.append(tutorialIntro, search, traitFilters.root, listScroll, count);
 
   const previewCol = document.createElement('div');
   previewCol.className = 'main-menu__map-preview-col';
@@ -255,7 +262,10 @@ export function mapPicker(options: MapPickerOptions): MapPicker {
   new ResizeObserver(paintFade).observe(listScroll);
 
   const renderList = (): void => {
-    const rows = filterItems(items, options.listing, memory.filter, search.value);
+    const rows = filterItems(items, options.listing, memory.filter, search.value, memory.traits);
+    if (filtersByTraits(memory.filter))
+      traitFilters.show(filterItems(items, options.listing, memory.filter, ''), memory.traits);
+    else traitFilters.root.hidden = true;
     tutorialIntro.hidden = memory.filter !== 'tutorial';
     const countForms =
       memory.filter === 'scenes'

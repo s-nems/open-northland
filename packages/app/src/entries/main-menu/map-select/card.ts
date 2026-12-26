@@ -10,6 +10,7 @@ import { mapItemLineup } from '../lineup/model.js';
 import { lineupLabel } from '../lineup/view.js';
 import { gameSourceLabel } from './game-logo.js';
 import { defaultMapPreview, type MapPreviewView, mapPreviewUrl, mapPreviewViews } from './model.js';
+import { traitLines } from './traits.js';
 
 /**
  * The map details card shown by both map select and the lobby. The owning screen appends its own
@@ -199,6 +200,18 @@ function showRefusal(note: HTMLElement, item: MapSelectItem): void {
   note.replaceChildren(...parts, ...(item.refused.kind === 'draft' ? [` ${words.draftNote}`] : []));
 }
 
+/** The map's labels, each its caption and value. */
+function traitElements(item: MapSelectItem): readonly HTMLElement[] {
+  return traitLines(item).map(({ caption, value }) => {
+    const line = document.createElement('span');
+    line.className = 'main-menu__map-trait';
+    const shown = document.createElement('b');
+    shown.textContent = value;
+    line.append(`${caption}: `, shown);
+    return line;
+  });
+}
+
 export function createMapDetailsCard(translation?: MapDescriptionTranslation): MapDetailsCard {
   const select = messages().mainMenu.mapSelect;
 
@@ -238,6 +251,8 @@ export function createMapDetailsCard(translation?: MapDescriptionTranslation): M
   modeTag.className = 'main-menu__map-mode-tag';
   const credit = document.createElement('div');
   credit.className = 'main-menu__map-credit';
+  const traits = document.createElement('div');
+  traits.className = 'main-menu__map-traits';
   const narration = document.createElement('div');
   narration.className = 'main-menu__map-narration';
   const narrationText = document.createElement('span');
@@ -253,7 +268,7 @@ export function createMapDetailsCard(translation?: MapDescriptionTranslation): M
   refusal.setAttribute('role', 'note');
   const actions = document.createElement('div');
   actions.className = 'main-menu__map-actions';
-  details.append(name, tags, modeTag, meta, credit, narration, seats, refusal, description, actions);
+  details.append(name, tags, modeTag, meta, traits, credit, narration, seats, refusal, description, actions);
   card.append(frame, details);
   const languageMenu =
     translation === undefined ? null : mapTextLanguageMenu('main-menu__map-translate', translation.language);
@@ -293,6 +308,8 @@ export function createMapDetailsCard(translation?: MapDescriptionTranslation): M
       const mode = modeTagLabel(item);
       modeTag.textContent = mode ?? '';
       modeTag.hidden = mode === null;
+      traits.replaceChildren(...traitElements(item));
+      traits.hidden = traits.childElementCount === 0;
       const credited = creditLabel(item);
       credit.textContent = credited ?? '';
       credit.hidden = credited === null;
