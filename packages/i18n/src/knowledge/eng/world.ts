@@ -831,107 +831,114 @@ export const WORLD: ArticleGroup = {
     {
       id: 'ranked',
       name: 'Ranked Games',
-      lead: "A match of one player against another for points in the season's table. It is played on the official servers and needs an account.",
+      lead: "A one-on-one match for points in the season's table. You need an account to play.",
       blocks: [
-        { h: 'How to start' },
+        { h: 'The match' },
         {
-          steps: [
-            'Open the multiplayer screen and sign in, or create an account.',
-            'Create a room and choose the "Ranked" game type, or join a ranked room from the list. Players in every region see these rooms and share one chat, so you can arrange a game there. The list shows the region a room is played over and your ping to it: the lower, the sooner your orders are carried out.',
-            'In the room its creator chooses the map and the speed, and each player picks a nation.',
-            'Get ready. The match starts once both players are. Another map or speed takes your readiness back.',
-          ],
+          table: {
+            head: ['Rule', 'How it works'],
+            rows: [
+              [
+                'Winning',
+                'Your opponent gives up or loses the last adult man, or you reach the goal of the map first',
+              ],
+              ['Draws and time limit', 'None'],
+              ['"Map veto"', 'Each player secretly strikes out maps. One of the rest is picked at random'],
+              ['"Chosen map"', "The room's creator picks the map"],
+              [
+                'Nation',
+                'The one you pick, or a random one of several you tick. Your opponent learns it at the start',
+              ],
+              ['Place on the map', 'Random'],
+              ['Speed', "Set by the room's creator. It stays the same for the whole match"],
+              [
+                'Pauses',
+                '{{ranked.pauses}} per player, as long as you like. Either player can resume, and the game runs on after {{ranked.resumeSeconds}} s',
+              ],
+              ['Saves and observers', 'None'],
+              ['Giving up or leaving', 'A loss, even while the game loads'],
+              ['Other settings', 'As in the standard game: [[article:match-rules|Match Rules]]'],
+            ],
+            foot: 'The server sets the maps, the nations, the number of strikes, the speeds and "Peace time". The room shows what applies now.',
+          },
         },
-        { p: 'To play a particular person, set a room password and give it only to them.' },
-        { h: 'Map and nation' },
         {
           list: [
-            '"Map veto": each of you secretly strikes out maps you would rather not play. Once you are both ready, one of the rest is picked at random. Your choice comes back in the next room.',
-            "A chosen map: the room's creator picks it from the ranked maps, and nobody strikes anything out.",
-            'Nation: pick one, or turn on "Random from several" and tick those one is picked from. Your opponent sees it only when the match starts.',
-            'Who starts where on the map is always random.',
+            'To play a particular person, set a room password.',
+            'All regions share one chat and one list of games. The lower your ping to a region, the sooner orders take effect.',
           ],
         },
-        { h: 'What is fixed' },
+        { h: 'Points' },
+        {
+          p: 'You start a season with {{ranked.startPoints}} points and get a place in the table after your first match.',
+        },
+        {
+          table: {
+            head: ['Opponent', 'Win', 'Loss'],
+            rows: [
+              [
+                'Weaker by {{ranked.largeGap}} points',
+                '+{{ranked.farWeakerWin}}',
+                '−{{ranked.farWeakerLoss}}',
+              ],
+              ['Weaker by {{ranked.smallGap}}', '+{{ranked.weakerWin}}', '−{{ranked.weakerLoss}}'],
+              ['Equal', '+{{ranked.equalWin}}', '−{{ranked.equalLoss}}'],
+              ['Stronger by {{ranked.smallGap}}', '+{{ranked.strongerWin}}', '−{{ranked.strongerLoss}}'],
+              [
+                'Stronger by {{ranked.largeGap}}',
+                '+{{ranked.farStrongerWin}}',
+                '−{{ranked.farStrongerLoss}}',
+              ],
+            ],
+            num: [1, 2],
+            foot: 'These are the changes after a few dozen matches. They are larger at first: the first match of two new players is worth +{{ranked.firstWin}} or −{{ranked.firstLoss}}. The room shows what your match is worth.',
+          },
+        },
         {
           list: [
-            'The server decides the ranked maps, the nations, how many maps you may strike out, which speeds there are and the length of "Peace time". It can change them during a season too; the room shows what applies now.',
-            'It is the standard game, with no settings changed: [[article:match-rules|Match Rules]].',
-            'There are no observers and no saves, and the speed chosen in the room stays for the whole match.',
-            'The other player seats on the map stay empty.',
+            'Bonus: +{{ranked.bonus}} for each of your first {{ranked.bonusGames}} matches of a season, even a lost one.',
+            'Even a win over a much weaker player gives at least +{{ranked.leastWin}}.',
+            'Against the same person {{ranked.fullRepeats}} matches within {{ranked.repeatDays}} days count in full, and each further one counts {{ranked.repeatPercent}}%. The bonus stays whole.',
+            'A match without a result and a break from playing change no points.',
           ],
         },
-        { h: 'How to win' },
-        {
-          p: 'Defeat your opponent: a player with no adult man left loses. Some maps also have a goal of their own, and whoever reaches it first wins. You see the goal before the start, and later under "Mission objectives".',
-        },
-        {
-          p: 'The first result ends the match for both players. There are no draws and no time limit.',
-        },
-        { h: 'Pauses' },
-        {
-          p: 'Each player has {{ranked.pauses}} pauses in a match. A pause lasts as long as you like, and either of you can end it. The game runs on {{ranked.resumeSeconds}} s later, and until then orders do not work.',
-        },
-        { h: 'Leaving and losing the connection' },
+        { h: 'Losing the connection' },
         {
           table: {
             head: ['What happens', 'Result'],
             rows: [
-              ['You give up or leave the match', 'You lose, even while the game still loads or counts down'],
               [
                 'You lose the connection',
-                'The game waits {{ranked.awaySeconds}} s for you. After that your opponent can take the win or keep waiting',
+                'The game waits {{ranked.awaySeconds}} s. That is for the whole match, and each minute of play gives {{ranked.refillSeconds}} s back',
               ],
-              ['You both lose the connection at once and neither returns', 'No result'],
-              ['The server stops during the match', 'No result'],
-              ["A player's game does not load, though the player is connected", 'No result'],
+              [
+                'You return',
+                'You have {{ranked.loadingMinutes}} min to load the game and catch up. A countdown of {{ranked.resumeSeconds}} s follows',
+              ],
+              [
+                'Your time runs out',
+                'Your opponent can take the win or keep waiting. Without a choice the win comes after {{ranked.claimMinutes}} min. Until then you can return',
+              ],
+              ['Your computer cannot keep up', 'The game slows down and uses up the same time'],
+              ['You both lose the connection and nobody returns', 'No result'],
+              ['The server stops', 'No result'],
+              ["A player's game does not load, though the connection works", 'No result'],
             ],
-            foot: 'These are real minutes and seconds, not the time on the match clock.',
           },
-        },
-        {
-          p: 'Once you are back, the game still waits until you have caught up, and runs on {{ranked.resumeSeconds}} s later. Orders do not work until then.',
-        },
-        {
-          p: 'Those {{ranked.awaySeconds}} s have to last the whole match. Every absence uses them up, and so does a computer that cannot keep up with the game at all. They slowly come back while the game runs. If your opponent chooses nothing, he wins after {{ranked.claimMinutes}} min. Until he has the win, you can return and play on.',
-        },
-        { h: 'Points' },
-        {
-          list: [
-            'Everyone starts a season with {{ranked.startPoints}} points and gets a place in the table with the first finished match.',
-            'Matches at every speed count in the same table.',
-            'A win over a stronger player gives more points than one over a weaker player, and a loss to a weaker one costs more. Before the match the room shows how much you can gain and lose.',
-            'Your first matches move you the most. Later changes are smaller.',
-            'A win in a match that counts in full gives at least +{{ranked.leastWin}}.',
-            'Each of your first {{ranked.bonusGames}} matches of a season adds +{{ranked.bonus}}, even if you lose.',
-            'Against the same person {{ranked.fullRepeats}} matches within a week count in full, and each further one counts {{ranked.repeatPercent}}%.',
-            'You lose no points by not playing.',
-          ],
         },
         { h: 'Seasons' },
         {
-          p: 'A season lasts until the operator starts the next one. Then everyone begins again with the same number of points. A match belongs to the season it started in.',
+          p: 'The operator starts a new season. Everyone then goes back to {{ranked.startPoints}} points. Old tables and matches stay in the "Ranking" window, and the first three keep their medals.',
         },
-        {
-          p: 'Past seasons stay. Pick one in the "Ranking" window to see its table and matches. The best players keep a medal for it in their profile.',
-        },
-        { h: 'What others see' },
-        {
-          p: 'Everyone can see your account name, your points, your places and your ranked matches. Nobody sees which maps you strike out.',
-        },
-        {
-          p: 'No other player can watch your matches. The server keeps a recording of each, with the chat of the room and of the game, for checking, and only the operator can open it.',
-        },
-        {
-          p: 'If you delete your account, your matches stay under the name "Deleted player", and what you wrote is later taken out of the recordings.',
-        },
-        { h: 'Replays and reports' },
+        { h: 'Recordings and reports' },
         {
           list: [
-            'Your own game records a replay of the match as well. "Watch replay" beside the result plays it, and later you find it under "Replays" in the main menu. A replay runs only on the version of the game the match was played on.',
-            '"Report player" on the page of a match is for cheating, a fixed match, insults or an offensive name. You have to sign in first.',
-            'The operator can cancel an unfair match and take back its points.',
-            "If the two players' games drift apart, the server checks the result from the recording, and the points follow later.",
+            'Everyone can see your account name, points and matches. Nobody sees the maps you strike out.',
+            'The server records every match with its chat. Only the operator can open a recording, to check for cheating.',
+            '"Report player" is on the screen after a match and on the page of the match in the ranking. For cheating the operator can cancel a match and take back its points.',
+            "If the two players' games drift apart, the server checks the result from the recording and adds the points later.",
+            'Your own replay is under "Replays" in the main menu. It runs only on the same version of the game.',
+            'If you delete your account, your matches stay under the name "Deleted player", and what you wrote is later taken out of the recordings.',
           ],
         },
       ],

@@ -1,11 +1,10 @@
-import type { RankedNotice } from '@open-northland/data';
+import { RANKED_START_RATING, type RankedNotice } from '@open-northland/data';
 import type { RoomSummary } from '@open-northland/net-protocol';
 import type { OutgoingFetch } from '../../http/outgoing.js';
 import type { Log } from '../../log.js';
 import type { Match } from '../matches.js';
 import { shownRating } from '../players.js';
 import type { Ranked } from '../ranked.js';
-import { NEWCOMER } from '../rating.js';
 import type { Season } from '../seasons.js';
 import { NoticeSender } from './sender.js';
 import { NOTICE_TEXTS, type NoticeLanguage, type Placed } from './texts.js';
@@ -79,7 +78,7 @@ export class Notices {
   started(match: Match): void {
     const { players } = this.options.ranked;
     const ratings = match.players.map(({ account }) =>
-      shownRating((players.standing(match.season, account) ?? NEWCOMER).rating),
+      shownRating(players.standing(match.season, account)?.rating ?? RANKED_START_RATING),
     );
     this.tell('started', (texts) => texts.started(match, ratings));
   }

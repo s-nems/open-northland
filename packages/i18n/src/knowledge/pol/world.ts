@@ -813,110 +813,117 @@ export const WORLD: ArticleGroup = {
     {
       id: 'ranked',
       name: 'Gry rankingowe',
-      lead: 'Mecz jeden na jednego o punkty w tabeli sezonu. Gra się na oficjalnych serwerach i potrzebne jest do tego konto.',
+      lead: 'Mecz jeden na jednego o punkty w tabeli sezonu. Potrzebujesz do niego konta.',
       blocks: [
-        { h: 'Jak zacząć' },
+        { h: 'Mecz' },
         {
-          steps: [
-            'Wejdź do gry wieloosobowej i zaloguj się albo załóż konto.',
-            'Utwórz pokój i wybierz rodzaj gry "Rankingowa" albo dołącz do takiego pokoju z listy. Te pokoje widzą gracze ze wszystkich regionów, a czat jest wspólny, więc możesz się na nim umówić na grę. Na liście widać region, przez który toczy się gra, i twój ping do niego: im niższy, tym szybciej wykonywane są rozkazy.',
-            'W pokoju jego twórca wybiera mapę i prędkość, a każdy gracz swoją nację.',
-            'Zgłoś gotowość. Mecz ruszy, gdy zrobią to obaj gracze. Zmiana mapy albo prędkości cofa gotowość.',
-          ],
+          table: {
+            head: ['Zasada', 'Jak jest'],
+            rows: [
+              [
+                'Wygrana',
+                'Przeciwnik się poddaje, traci ostatniego dorosłego mężczyznę albo ty pierwszy osiągasz cel mapy',
+              ],
+              ['Remis i limit czasu', 'Nie ma'],
+              [
+                '"Veto map"',
+                'Każdy skreśla po cichu mapy, na których nie chce grać. Gra losuje jedną z pozostałych',
+              ],
+              ['"Wybrana mapa"', 'Mapę wskazuje twórca pokoju'],
+              [
+                'Nacja',
+                'Jedna wybrana albo wylosowana z kilku zaznaczonych. Przeciwnik poznaje ją na starcie',
+              ],
+              ['Miejsce na mapie', 'Losowe'],
+              ['Prędkość', 'Ustawia ją twórca pokoju. W trakcie meczu się nie zmienia'],
+              [
+                'Pauzy',
+                '{{ranked.pauses}} na gracza, bez limitu długości. Wznowić może każdy, gra rusza po {{ranked.resumeSeconds}} s',
+              ],
+              ['Zapis gry i obserwatorzy', 'Nie ma'],
+              ['Poddanie lub wyjście', 'Porażka, także podczas wczytywania'],
+              ['Pozostałe ustawienia', 'Jak w grze standardowej: [[article:match-rules|Zasady rozgrywki]]'],
+            ],
+            foot: 'Pulę map, nacje, liczbę skreśleń, prędkości i "Czas pokoju" ustala serwer. Aktualne widać w pokoju.',
+          },
         },
-        { p: 'Żeby zagrać z konkretną osobą, ustaw hasło pokoju i podaj je tylko jej.' },
-        { h: 'Mapa i nacja' },
         {
           list: [
-            '"Veto map": każdy po cichu skreśla mapy, na których nie chce grać. Gdy obaj zgłosicie gotowość, gra losuje jedną z reszty. Twoje skreślenia wrócą w następnym pokoju.',
-            'Wybrana mapa: twórca pokoju wskazuje ją z puli map rankingowych i nikt niczego nie skreśla.',
-            'Nacja: wybierasz jedną albo włączasz "Losuj z kilku" i zaznaczasz te, z których gra ma losować. Przeciwnik zobaczy ją dopiero przy starcie.',
-            'To, kto gdzie zaczyna na mapie, zawsze jest losowane.',
+            'Z konkretną osobą zagrasz w pokoju z hasłem.',
+            'Czat i lista gier są wspólne dla wszystkich regionów. Im niższy ping do regionu, tym szybciej działają rozkazy.',
           ],
         },
-        { h: 'Co jest stałe' },
+        { h: 'Punkty' },
+        {
+          p: 'Sezon zaczynasz z {{ranked.startPoints}} punktami. Miejsce w tabeli dostajesz po pierwszym meczu.',
+        },
+        {
+          table: {
+            head: ['Przeciwnik', 'Wygrana', 'Porażka'],
+            rows: [
+              [
+                'Słabszy o {{ranked.largeGap}} punktów',
+                '+{{ranked.farWeakerWin}}',
+                '−{{ranked.farWeakerLoss}}',
+              ],
+              ['Słabszy o {{ranked.smallGap}}', '+{{ranked.weakerWin}}', '−{{ranked.weakerLoss}}'],
+              ['Równy', '+{{ranked.equalWin}}', '−{{ranked.equalLoss}}'],
+              ['Silniejszy o {{ranked.smallGap}}', '+{{ranked.strongerWin}}', '−{{ranked.strongerLoss}}'],
+              [
+                'Silniejszy o {{ranked.largeGap}}',
+                '+{{ranked.farStrongerWin}}',
+                '−{{ranked.farStrongerLoss}}',
+              ],
+            ],
+            num: [1, 2],
+            foot: 'To zmiany po kilkudziesięciu meczach. Na początku są większe: pierwszy mecz dwóch nowych graczy to +{{ranked.firstWin}} albo −{{ranked.firstLoss}}. Stawkę twojego meczu pokazuje pokój.',
+          },
+        },
         {
           list: [
-            'Pulę map, dostępne nacje, liczbę skreśleń, dostępne prędkości i długość "Czasu pokoju" ustala serwer. Może je zmienić także w trakcie sezonu, a to, co obowiązuje teraz, pokazuje pokój.',
-            'Gra jest standardowa, bez zmienionych ustawień: [[article:match-rules|Zasady rozgrywki]].',
-            'Nie ma obserwatorów ani zapisywania gry, a prędkość wybrana w pokoju obowiązuje do końca meczu.',
-            'Pozostałe miejsca dla graczy na mapie są puste.',
+            'Premia: +{{ranked.bonus}} za każdy z pierwszych {{ranked.bonusGames}} meczów sezonu, także przegrany.',
+            'Nawet wygrana z dużo słabszym daje co najmniej +{{ranked.leastWin}}.',
+            'Z tą samą osobą {{ranked.fullRepeats}} mecze w ciągu {{ranked.repeatDays}} dni liczą się w całości, a każdy następny w {{ranked.repeatPercent}}%. Premia zostaje pełna.',
+            'Mecz bez wyniku i przerwa w graniu nie zmieniają punktów.',
           ],
         },
-        { h: 'Jak wygrać' },
-        {
-          p: 'Pokonaj przeciwnika: przegrywa ten, komu nie został żaden dorosły mężczyzna. Niektóre mapy mają też własny cel i wygrywa ten, kto pierwszy go osiągnie. Cel widać przed startem, a w trakcie gry w "Celach misji".',
-        },
-        {
-          p: 'Pierwsze rozstrzygnięcie kończy mecz dla obu graczy. Nie ma remisów ani limitu czasu.',
-        },
-        { h: 'Pauzy' },
-        {
-          p: 'Każdy gracz ma {{ranked.pauses}} pauzy na mecz. Pauza trwa, ile chcecie, a zakończyć ją może każdy z was. Gra rusza {{ranked.resumeSeconds}} s później i do tego czasu rozkazy nie działają.',
-        },
-        { h: 'Wyjście i utrata połączenia' },
+        { h: 'Utrata połączenia' },
         {
           table: {
             head: ['Co się dzieje', 'Skutek'],
             rows: [
               [
-                'Poddajesz mecz albo z niego wychodzisz',
-                'Przegrywasz, także gdy gra dopiero się wczytuje albo trwa odliczanie',
+                'Tracisz połączenie',
+                'Gra czeka {{ranked.awaySeconds}} s. To zapas na cały mecz, za każdą minutę gry wraca {{ranked.refillSeconds}} s',
               ],
               [
-                'Tracisz połączenie',
-                'Gra czeka na ciebie {{ranked.awaySeconds}} s. Potem przeciwnik może wziąć wygraną albo czekać dalej',
+                'Wracasz',
+                'Masz {{ranked.loadingMinutes}} min na wczytanie gry i nadrobienie zaległości. Potem jest {{ranked.resumeSeconds}} s odliczania',
               ],
-              ['Obaj tracicie połączenie naraz i żaden nie wraca', 'Mecz nie ma wyniku'],
-              ['Serwer zatrzymuje się w trakcie meczu', 'Mecz nie ma wyniku'],
-              ['Gra jednego z was się nie wczytuje, choć połączenie działa', 'Mecz nie ma wyniku'],
+              [
+                'Zapas się kończy',
+                'Przeciwnik może wziąć wygraną albo czekać dalej. Jeśli nic nie wybierze, wygrywa po {{ranked.claimMinutes}} min. Do tej chwili możesz wrócić',
+              ],
+              ['Twój komputer nie nadąża', 'Gra zwalnia i zużywa ten sam zapas'],
+              ['Obaj tracicie połączenie i nikt nie wraca', 'Bez wyniku'],
+              ['Serwer się zatrzymuje', 'Bez wyniku'],
+              ['Gra jednego z was się nie wczytuje, choć połączenie działa', 'Bez wyniku'],
             ],
-            foot: 'To prawdziwe minuty i sekundy, a nie czas na zegarze meczu.',
           },
-        },
-        {
-          p: 'Gdy wrócisz, gra czeka jeszcze, aż nadrobisz zaległości, i rusza {{ranked.resumeSeconds}} s później. Do tego czasu rozkazy nie działają.',
-        },
-        {
-          p: 'Te {{ranked.awaySeconds}} s to zapas na cały mecz. Zużywa go każda nieobecność, a także komputer, który zupełnie nie nadąża za grą. Zapas powoli wraca, gdy gra biegnie. Jeśli przeciwnik niczego nie wybierze, po {{ranked.claimMinutes}} min wygrywa. Dopóki przeciwnik nie weźmie wygranej, możesz wrócić i grać dalej.',
-        },
-        { h: 'Punkty' },
-        {
-          list: [
-            'Każdy zaczyna sezon z {{ranked.startPoints}} punktami, a miejsce w tabeli dostaje po pierwszym zakończonym meczu.',
-            'Mecze o każdej prędkości liczą się w tej samej tabeli.',
-            'Wygrana z silniejszym daje więcej punktów niż ze słabszym, a porażka ze słabszym więcej kosztuje. Przed meczem pokój pokazuje, ile możesz zyskać i stracić.',
-            'Pierwsze mecze przesuwają cię najmocniej, potem zmiany są mniejsze.',
-            'Wygrana w meczu liczonym w całości daje co najmniej +{{ranked.leastWin}}.',
-            'Za każdy z pierwszych {{ranked.bonusGames}} meczów sezonu dostajesz dodatkowo +{{ranked.bonus}}, także po porażce.',
-            'Z tą samą osobą {{ranked.fullRepeats}} mecze w ciągu tygodnia liczą się w całości, a każdy następny w {{ranked.repeatPercent}}%.',
-            'Za przerwę w graniu nie tracisz punktów.',
-          ],
         },
         { h: 'Sezony' },
         {
-          p: 'Sezon trwa, aż administrator zacznie następny. Wtedy wszyscy znowu startują z taką samą liczbą punktów. Mecz należy do sezonu, w którym się zaczął.',
+          p: 'Nowy sezon zaczyna administrator. Wszyscy wracają wtedy do {{ranked.startPoints}} punktów. Stare tabele i mecze zostają w oknie "Ranking", a pierwsza trójka zachowuje medale.',
         },
-        {
-          p: 'Dawne sezony zostają. W oknie "Ranking" wybierzesz jeden z nich i zobaczysz jego tabelę i mecze, a najlepsi mają za niego medal w profilu.',
-        },
-        { h: 'Co widzą inni' },
-        {
-          p: 'Nazwę konta, punkty, miejsca i mecze rankingowe widzi każdy. Nikt nie widzi, które mapy skreślasz.',
-        },
-        {
-          p: 'Twoich meczów nie obejrzy żaden inny gracz. Serwer trzyma do sprawdzania nagranie każdego z nich, razem z czatem z pokoju i z gry, a otworzyć je może tylko administrator.',
-        },
-        {
-          p: 'Jeśli usuniesz konto, twoje mecze zostaną z podpisem "Usunięty gracz", a twoje wypowiedzi znikną później z nagrań.',
-        },
-        { h: 'Powtórki i zgłoszenia' },
+        { h: 'Nagrania i zgłoszenia' },
         {
           list: [
-            'Twoja gra sama nagrywa powtórkę meczu. Przycisk "Obejrzyj powtórkę" przy wyniku od razu ją włącza, a później znajdziesz ją w menu głównym, w "Powtórkach". Powtórka działa tylko w tej wersji gry, w której rozegrano mecz.',
-            'Na stronie meczu jest "Zgłoś gracza": za oszukiwanie, ustawiony wynik, obelgi albo obraźliwą nazwę. Trzeba się najpierw zalogować.',
-            'Administrator może unieważnić nieuczciwy mecz i cofnąć jego punkty.',
-            'Jeśli gry obu graczy się rozejdą, serwer sprawdza wynik na podstawie nagrania, a punkty dochodzą później.',
+            'Nazwę konta, punkty i mecze widzą wszyscy. Skreślonych map nie widzi nikt.',
+            'Serwer nagrywa każdy mecz razem z czatem. Nagranie może otworzyć tylko administrator, żeby sprawdzić oszustwo.',
+            '"Zgłoś gracza" znajdziesz na ekranie po meczu i na stronie meczu w rankingu. Za oszustwo administrator może unieważnić mecz i cofnąć punkty.',
+            'Gdy gry obu graczy się rozejdą, serwer sprawdza wynik na nagraniu i dolicza punkty później.',
+            'Twoją powtórkę znajdziesz w "Powtórkach" w menu głównym. Działa tylko w tej samej wersji gry.',
+            'Po usunięciu konta twoje mecze zostają pod nazwą "Usunięty gracz", a twoje wypowiedzi znikają później z nagrań.',
           ],
         },
       ],

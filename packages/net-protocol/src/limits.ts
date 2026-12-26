@@ -139,6 +139,8 @@ export const RANKED_AWAY_ALLOWANCE_MS = 60_000;
 /** The same while the player's client builds or replaces its world, or catches up after a return, and for
  *  the countdown that follows. */
 export const RANKED_LOADING_ALLOWANCE_MS = 3 * 60_000;
+/** What either gets back for each millisecond the match runs. */
+export const RANKED_ALLOWANCE_REFILL = 0.1;
 /** The win goes to the player who waits once the other's allowance is spent and no answer came for this
  *  long in all, however often the other one came back in between. */
 export const RANKED_AUTO_CLAIM_MS = 5 * 60_000;

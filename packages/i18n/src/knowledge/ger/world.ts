@@ -852,112 +852,110 @@ export const WORLD: ArticleGroup = {
     {
       id: 'ranked',
       name: 'Ranglistenspiele',
-      lead: 'Eine Partie eins gegen eins um Punkte in der Tabelle der Saison. Gespielt wird auf den offiziellen Servern, und du brauchst dafür ein Konto.',
+      lead: 'Eine Partie eins gegen eins um Punkte in der Tabelle der Saison. Du brauchst dafür ein Konto.',
       blocks: [
-        { h: 'So fängst du an' },
+        { h: 'Die Partie' },
         {
-          steps: [
-            'Öffne den Mehrspielerbereich und melde dich an oder erstelle ein Konto.',
-            'Erstelle einen Raum und wähle den Spieltyp „Rangliste“, oder tritt einem Ranglistenraum aus der Liste bei. Spieler aus allen Regionen sehen diese Räume und haben einen gemeinsamen Chat, in dem ihr euch verabreden könnt. Die Liste zeigt die Region, über die gespielt wird, und deinen Ping dorthin: Je niedriger er ist, desto schneller werden deine Befehle ausgeführt.',
-            'Im Raum wählt der Ersteller die Karte und das Tempo, und jeder Spieler seine Nation.',
-            'Melde dich bereit. Die Partie beginnt, sobald es beide Spieler sind. Eine andere Karte oder ein anderes Tempo hebt die Bereitschaft auf.',
-          ],
+          table: {
+            head: ['Regel', 'So ist es'],
+            rows: [
+              [
+                'Sieg',
+                'Dein Gegner gibt auf oder verliert den letzten erwachsenen Mann, oder du erreichst das Ziel der Karte zuerst',
+              ],
+              ['Unentschieden und Zeitlimit', 'Gibt es nicht'],
+              ['„Karten-Veto“', 'Jeder streicht heimlich Karten. Eine der übrigen wird ausgelost'],
+              ['„Feste Karte“', 'Wer den Raum erstellt hat, wählt die Karte'],
+              [
+                'Nation',
+                'Die gewählte oder eine zufällige aus mehreren markierten. Dein Gegner erfährt sie beim Start',
+              ],
+              ['Platz auf der Karte', 'Zufällig'],
+              ['Tempo', 'Bestimmt, wer den Raum erstellt hat. Es bleibt die ganze Partie gleich'],
+              [
+                'Pausen',
+                '{{ranked.pauses}} pro Spieler, beliebig lang. Jeder kann weiterspielen lassen, das Spiel läuft nach {{ranked.resumeSeconds}} s weiter',
+              ],
+              ['Spielstände und Zuschauer', 'Gibt es nicht'],
+              ['Aufgeben oder Verlassen', 'Niederlage, auch während das Spiel lädt'],
+              ['Andere Einstellungen', 'Wie im Standardspiel: [[article:match-rules|Spielregeln]]'],
+            ],
+            foot: 'Karten, Nationen, Zahl der Streichungen, Tempi und „Friedenszeit“ legt der Server fest. Was gerade gilt, zeigt der Raum.',
+          },
         },
-        {
-          p: 'Möchtest du gegen eine bestimmte Person spielen, gib dem Raum ein Passwort und verrate es ihr.',
-        },
-        { h: 'Karte und Nation' },
         {
           list: [
-            '„Karten-Veto“: Jeder streicht heimlich Karten, auf denen er nicht spielen möchte. Sobald ihr beide bereit seid, wird eine der übrigen ausgelost. Im nächsten Raum sind deine Karten schon gestrichen.',
-            'Gewählte Karte: Wer den Raum erstellt hat, nimmt eine der Ranglistenkarten, und niemand streicht etwas.',
-            'Nation: Wähle eine, oder schalte „Aus mehreren losen“ ein und markiere die, aus denen ausgelost wird. Dein Gegner sieht sie erst beim Start.',
-            'Wer wo auf der Karte beginnt, wird immer ausgelost.',
+            'Gegen eine bestimmte Person spielst du in einem Raum mit Passwort.',
+            'Chat und Spieleliste sind für alle Regionen gemeinsam. Je niedriger dein Ping zu einer Region, desto schneller wirken Befehle.',
           ],
         },
-        { h: 'Was feststeht' },
+        { h: 'Punkte' },
+        {
+          p: 'Du beginnst eine Saison mit {{ranked.startPoints}} Punkten und bekommst nach der ersten Partie einen Platz in der Tabelle.',
+        },
+        {
+          table: {
+            head: ['Gegner', 'Sieg', 'Niederlage'],
+            rows: [
+              [
+                '{{ranked.largeGap}} Punkte schwächer',
+                '+{{ranked.farWeakerWin}}',
+                '−{{ranked.farWeakerLoss}}',
+              ],
+              ['{{ranked.smallGap}} schwächer', '+{{ranked.weakerWin}}', '−{{ranked.weakerLoss}}'],
+              ['Gleich stark', '+{{ranked.equalWin}}', '−{{ranked.equalLoss}}'],
+              ['{{ranked.smallGap}} stärker', '+{{ranked.strongerWin}}', '−{{ranked.strongerLoss}}'],
+              ['{{ranked.largeGap}} stärker', '+{{ranked.farStrongerWin}}', '−{{ranked.farStrongerLoss}}'],
+            ],
+            num: [1, 2],
+            foot: 'So ändern sich die Punkte nach einigen Dutzend Partien. Anfangs ist es mehr: Die erste Partie zweier neuer Spieler bringt +{{ranked.firstWin}} oder −{{ranked.firstLoss}}. Den Einsatz deiner Partie zeigt der Raum.',
+          },
+        },
         {
           list: [
-            'Der Server bestimmt die Ranglistenkarten, die Nationen, wie viele Karten du streichen darfst, welche Tempi es gibt und die Länge der „Friedenszeit“. Er kann das auch während einer Saison ändern. Was gerade gilt, zeigt der Raum.',
-            'Es ist das Standardspiel ohne geänderte Einstellungen: [[article:match-rules|Spielregeln]].',
-            'Es gibt keine Zuschauer und keine Spielstände, und das im Raum gewählte Tempo gilt für die ganze Partie.',
-            'Die übrigen Spielerplätze der Karte bleiben leer.',
+            'Bonus: +{{ranked.bonus}} für jede deiner ersten {{ranked.bonusGames}} Partien einer Saison, auch für eine verlorene.',
+            'Selbst ein Sieg über einen viel schwächeren Spieler bringt mindestens +{{ranked.leastWin}}.',
+            'Gegen dieselbe Person zählen {{ranked.fullRepeats}} Partien innerhalb von {{ranked.repeatDays}} Tagen voll, jede weitere zu {{ranked.repeatPercent}} %. Der Bonus bleibt ganz.',
+            'Eine Partie ohne Ergebnis und eine Spielpause ändern keine Punkte.',
           ],
         },
-        { h: 'So gewinnst du' },
-        {
-          p: 'Besiege deinen Gegner: Wer keinen erwachsenen Mann mehr hat, verliert. Manche Karten haben auch ein eigenes Ziel, und wer es zuerst erreicht, gewinnt. Das Ziel siehst du vor dem Start und später unter „Missionsziele“.',
-        },
-        {
-          p: 'Die erste Entscheidung beendet die Partie für beide Spieler. Es gibt kein Unentschieden und kein Zeitlimit.',
-        },
-        { h: 'Pausen' },
-        {
-          p: 'Jeder Spieler hat {{ranked.pauses}} Pausen pro Partie. Eine Pause dauert, so lange ihr wollt, und jeder von euch kann sie beenden. Das Spiel läuft {{ranked.resumeSeconds}} s später weiter, und bis dahin wirken keine Befehle.',
-        },
-        { h: 'Verlassen und Verbindungsverlust' },
+        { h: 'Verbindungsverlust' },
         {
           table: {
             head: ['Was passiert', 'Folge'],
             rows: [
               [
-                'Du gibst auf oder verlässt die Partie',
-                'Du verlierst, auch während das Spiel noch lädt oder der Countdown läuft',
+                'Du verlierst die Verbindung',
+                'Das Spiel wartet {{ranked.awaySeconds}} s. Sie gelten für die ganze Partie, jede Spielminute gibt {{ranked.refillSeconds}} s zurück',
               ],
               [
-                'Du verlierst die Verbindung',
-                'Das Spiel wartet {{ranked.awaySeconds}} s auf dich. Danach kann dein Gegner den Sieg nehmen oder weiter warten',
+                'Du kommst zurück',
+                'Du hast {{ranked.loadingMinutes}} Min., um das Spiel zu laden und aufzuholen. Danach läuft ein Countdown von {{ranked.resumeSeconds}} s',
               ],
-              ['Ihr verliert beide zugleich die Verbindung, und keiner kommt zurück', 'Kein Ergebnis'],
-              ['Der Server wird während der Partie gestoppt', 'Kein Ergebnis'],
-              ['Das Spiel eines Spielers lädt nicht, obwohl er verbunden ist', 'Kein Ergebnis'],
+              [
+                'Deine Zeit ist aufgebraucht',
+                'Dein Gegner kann den Sieg nehmen oder weiter warten. Wählt er nichts, gewinnt er nach {{ranked.claimMinutes}} Min. Bis dahin kannst du zurückkommen',
+              ],
+              ['Dein Rechner kommt nicht mit', 'Das Spiel wird langsamer und verbraucht dieselbe Zeit'],
+              ['Ihr verliert beide die Verbindung, und keiner kommt zurück', 'Kein Ergebnis'],
+              ['Der Server wird gestoppt', 'Kein Ergebnis'],
+              ['Das Spiel eines Spielers lädt nicht, obwohl die Verbindung steht', 'Kein Ergebnis'],
             ],
-            foot: 'Das sind echte Minuten und Sekunden, nicht die Zeit auf der Spieluhr.',
           },
-        },
-        {
-          p: 'Kommst du zurück, wartet das Spiel noch, bis du aufgeholt hast, und läuft {{ranked.resumeSeconds}} s später weiter. Bis dahin wirken keine Befehle.',
-        },
-        {
-          p: 'Diese {{ranked.awaySeconds}} s müssen für die ganze Partie reichen. Jede Abwesenheit verbraucht sie, ebenso ein Rechner, der mit dem Spiel gar nicht mitkommt. Solange das Spiel läuft, kommen sie langsam zurück. Wählt dein Gegner nichts, gewinnt er nach {{ranked.claimMinutes}} Min. Solange er den Sieg nicht hat, kannst du zurückkehren und weiterspielen.',
-        },
-        { h: 'Punkte' },
-        {
-          list: [
-            'Jeder beginnt eine Saison mit {{ranked.startPoints}} Punkten und bekommt mit der ersten beendeten Partie einen Platz in der Tabelle.',
-            'Partien jedes Tempos zählen in derselben Tabelle.',
-            'Ein Sieg über einen stärkeren Spieler bringt mehr Punkte als einer über einen schwächeren, und eine Niederlage gegen einen schwächeren kostet mehr. Vor der Partie zeigt der Raum, wie viel du gewinnen und verlieren kannst.',
-            'Die ersten Partien bewegen dich am meisten. Später sind die Änderungen kleiner.',
-            'Ein Sieg in einer voll gezählten Partie bringt mindestens +{{ranked.leastWin}}.',
-            'Jede deiner ersten {{ranked.bonusGames}} Partien einer Saison bringt zusätzlich +{{ranked.bonus}}, auch bei einer Niederlage.',
-            'Gegen dieselbe Person zählen {{ranked.fullRepeats}} Partien innerhalb einer Woche voll, jede weitere zu {{ranked.repeatPercent}} %.',
-            'Wer nicht spielt, verliert keine Punkte.',
-          ],
         },
         { h: 'Saisons' },
         {
-          p: 'Eine Saison dauert, bis der Betreiber die nächste beginnt. Dann fangen alle wieder mit gleich vielen Punkten an. Eine Partie gehört zu der Saison, in der sie begonnen hat.',
+          p: 'Eine neue Saison beginnt der Betreiber. Dann haben alle wieder {{ranked.startPoints}} Punkte. Alte Tabellen und Partien bleiben im Fenster „Rangliste“, und die ersten drei behalten ihre Medaillen.',
         },
-        {
-          p: 'Vergangene Saisons bleiben erhalten. Im Fenster „Rangliste“ kannst du eine auswählen und ihre Tabelle und Partien ansehen. Die Besten behalten dafür eine Medaille im Profil.',
-        },
-        { h: 'Was andere sehen' },
-        {
-          p: 'Deinen Kontonamen, deine Punkte, deine Plätze und deine Ranglistenspiele können alle sehen. Welche Karten du streichst, sieht niemand.',
-        },
-        {
-          p: 'Kein anderer Spieler kann deine Partien ansehen. Der Server bewahrt zum Prüfen von jeder eine Aufzeichnung auf, samt dem Chat aus dem Raum und dem Spiel, und öffnen kann sie nur der Betreiber.',
-        },
-        {
-          p: 'Löschst du dein Konto, bleiben deine Partien unter dem Namen „Gelöschter Spieler“ stehen, und was du geschrieben hast, wird später aus den Aufzeichnungen entfernt.',
-        },
-        { h: 'Replays und Meldungen' },
+        { h: 'Aufzeichnungen und Meldungen' },
         {
           list: [
-            'Auch dein eigenes Spiel zeichnet die Partie auf. „Replay ansehen“ beim Ergebnis spielt sie ab, später findest du sie im Hauptmenü unter „Replays“. Ein Replay läuft nur in der Spielversion, in der die Partie gespielt wurde.',
-            'Auf der Seite einer Partie steht „Spieler melden“, für Betrug, ein abgesprochenes Ergebnis, Beleidigungen oder einen anstößigen Namen. Dafür musst du dich anmelden.',
-            'Der Betreiber kann eine unfaire Partie annullieren und ihre Punkte zurücknehmen.',
-            'Laufen die Spiele der beiden Spieler auseinander, prüft der Server das Ergebnis anhand der Aufzeichnung, und die Punkte folgen später.',
+            'Kontonamen, Punkte und Partien sehen alle. Die gestrichenen Karten sieht niemand.',
+            'Der Server zeichnet jede Partie samt Chat auf. Nur der Betreiber kann eine Aufzeichnung öffnen, um Betrug zu prüfen.',
+            '„Spieler melden“ steht auf dem Bildschirm nach der Partie und auf ihrer Seite in der Rangliste. Bei Betrug kann der Betreiber eine Partie annullieren und die Punkte zurücknehmen.',
+            'Laufen die Spiele der beiden Spieler auseinander, prüft der Server das Ergebnis anhand der Aufzeichnung und rechnet die Punkte später an.',
+            'Dein eigenes Replay findest du im Hauptmenü unter „Replays“. Es läuft nur in derselben Spielversion.',
+            'Löschst du dein Konto, bleiben deine Partien unter dem Namen „Gelöschter Spieler“ stehen, und was du geschrieben hast, wird später aus den Aufzeichnungen entfernt.',
           ],
         },
       ],

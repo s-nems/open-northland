@@ -1,12 +1,13 @@
 import {
   type DuelEnd,
+  RANKED_ALLOWANCE_REFILL,
   RANKED_AWAY_ALLOWANCE_MS,
   RANKED_LOADING_ALLOWANCE_MS,
   RANKED_PAUSES,
   type WaitReason,
 } from '@open-northland/net-protocol';
 import type { MatchResult } from '../../game/referee.js';
-import { ALLOWANCE_REFILL, COPY_PATIENCE_MS, REPLAY_ALLOWANCE_MS } from './limits.js';
+import { COPY_PATIENCE_MS, REPLAY_ALLOWANCE_MS } from './limits.js';
 
 /** The end of the match as one player's world reached it. */
 export type EndReport = MatchResult & DuelEnd;
@@ -151,7 +152,7 @@ export class JudgedPlayer {
   /** The clock ran for `ms`. */
   refill(ms: number): void {
     for (const kind of ['away', 'loading', 'replay'] as const)
-      this.spentMs[kind] = Math.max(0, this.spentMs[kind] - ms * ALLOWANCE_REFILL);
+      this.spentMs[kind] = Math.max(0, this.spentMs[kind] - ms * RANKED_ALLOWANCE_REFILL);
   }
 
   /** The first world stands, or is waited for no longer. From here on the player's absences are its own. */

@@ -4,8 +4,6 @@ import { SNAPSHOT_REFRESH_MS, SNAPSHOT_RETRY_MS } from '../../snapshots/resync.j
 
 /** A wait for a player no longer than this has hardly stopped the match, which runs on without a countdown. */
 export const BLINK_MS = 1000;
-/** What an allowance for being away or loading gets back for each millisecond the clock runs. */
-export const ALLOWANCE_REFILL = 0.1;
 /** Two connections lost within this of each other were most likely lost to one cause. */
 export const LOST_TOGETHER_MS = 10_000;
 /** The time a present opponent has to send a copy of its world before a player in want of one is let down

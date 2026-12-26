@@ -1,10 +1,13 @@
 import {
+  RANKED_NEWCOMER,
   RANKED_REPEAT_WINDOW_MS,
   RANKED_START_RATING,
+  type RankedSkill,
   rankedBonus,
   rankedRepeatWeight,
+  restedSkill,
+  skillAfterGame,
 } from '@open-northland/data';
-import { afterGame, NEWCOMER, rested, type Skill } from './rating.js';
 
 /** A settled match as the table counts it. */
 export interface CountedMatch {
@@ -116,13 +119,13 @@ export function rateSeason(counted: readonly CountedMatch[]): SeasonTable {
     const loserSkill = skillAt(loserWas, endedAt);
     const winnerIs = rowOf(
       winner,
-      afterGame(winnerSkill, loserSkill, true, weight),
+      skillAfterGame(winnerSkill, loserSkill, true, weight),
       { won: (winnerWas?.won ?? 0) + 1, lost: winnerWas?.lost ?? 0 },
       endedAt,
     );
     const loserIs = rowOf(
       loser,
-      afterGame(loserSkill, winnerSkill, false, weight),
+      skillAfterGame(loserSkill, winnerSkill, false, weight),
       { won: loserWas?.won ?? 0, lost: (loserWas?.lost ?? 0) + 1 },
       endedAt,
     );
@@ -147,7 +150,7 @@ export function rateSeason(counted: readonly CountedMatch[]): SeasonTable {
 
 function rowOf(
   account: string,
-  { rating, deviation }: Skill,
+  { rating, deviation }: RankedSkill,
   record: Pick<Standing, 'won' | 'lost'>,
   ratedAt: number,
 ): Row {
@@ -160,8 +163,8 @@ function bonusIn(record: Pick<Standing, 'won' | 'lost'> | null): number {
 }
 
 /** What the row's player can do at `at`, or a newcomer without one. */
-export function skillAt(row: Row | null, at: number): Skill {
-  if (row === null) return NEWCOMER;
+export function skillAt(row: Row | null, at: number): RankedSkill {
+  if (row === null) return RANKED_NEWCOMER;
   const skill = { rating: row.rating - bonusIn(row), deviation: row.deviation };
-  return rested(skill, at - row.ratedAt);
+  return restedSkill(skill, at - row.ratedAt);
 }

@@ -1,7 +1,12 @@
-import { RANKED_REPEAT_WINDOW_MS, type RankedRegion, rankedRepeatWeight } from '@open-northland/data';
+import {
+  RANKED_REPEAT_WINDOW_MS,
+  RANKED_START_RATING,
+  type RankedRegion,
+  rankedRepeatWeight,
+  skillAfterGame,
+} from '@open-northland/data';
 import type { OfficialStanding, RankedStakes } from '@open-northland/net-protocol';
 import type { Database } from '../db/database.js';
-import { afterGame, NEWCOMER } from './rating.js';
 import { type Standing, skillAt } from './season-table.js';
 import type { Seasons } from './seasons.js';
 
@@ -39,7 +44,7 @@ export class RankedPlayers {
     const standing = this.standing(season, account);
     const { won, lost } = standing ?? { won: 0, lost: 0 };
     return {
-      rating: shownRating((standing ?? NEWCOMER).rating),
+      rating: shownRating(standing?.rating ?? RANKED_START_RATING),
       games: won + lost,
       won,
       lost,
@@ -58,8 +63,8 @@ export class RankedPlayers {
       const theirs = skillOf(opponent);
       const shown = shownRating(mine.rating);
       return {
-        win: shownRating(afterGame(mine, theirs, true, weight).rating) - shown,
-        loss: shown - shownRating(afterGame(mine, theirs, false, weight).rating),
+        win: shownRating(skillAfterGame(mine, theirs, true, weight).rating) - shown,
+        loss: shown - shownRating(skillAfterGame(mine, theirs, false, weight).rating),
       };
     };
     return { [a]: pointsOf(a, b), [b]: pointsOf(b, a) };
