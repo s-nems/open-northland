@@ -220,6 +220,11 @@ describe('the ranked session a client reads', () => {
     expect(hear(decided('m0')).decided).toBeNull();
     hear({ kind: 'rankedResult', matchId: 'm0', state: 'unrated' });
     expect(hear(decided('m1'))).toMatchObject({ decided: { matchId: 'm1' }, result: null });
+    hear({ kind: 'rankedResult', matchId: 'm1', state: 'pending' });
+    expect(hear({ kind: 'rankedResult', matchId: 'm0', state: 'rated' }).result).toEqual({
+      matchId: 'm1',
+      state: 'pending',
+    });
   });
 
   it('has nothing to say in a game that is not ranked', () => {

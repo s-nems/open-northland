@@ -161,7 +161,8 @@ export function rankedAfter(
     }
     case 'rankedResult': {
       const { kind: _kind, ...result } = message;
-      return { ...session, result };
+      // The points of a match left earlier may come once the end of the next one stands here.
+      return session.decided?.matchId === result.matchId ? { ...session, result } : session;
     }
     default:
       return session;
