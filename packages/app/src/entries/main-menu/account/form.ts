@@ -81,7 +81,6 @@ export function newNameField(value = ''): Field {
   const taken = field({
     id: 'name',
     label: copy.name,
-    hint: copy.nameHint,
     autocomplete: 'username',
     check(typed) {
       const checked = checkAccountName(typed);
@@ -177,8 +176,6 @@ export function linkButton(text: string, action: () => void): HTMLButtonElement 
 }
 
 export interface FormParts {
-  /** Over the fields. */
-  readonly above?: readonly Node[];
   readonly fields: readonly Field[];
   /** Between the fields and the button. */
   readonly notes?: readonly Node[];
@@ -201,7 +198,7 @@ export interface Form {
 /** The fields and the one button of a step. While the server answers, the window holds still. */
 export function accountForm(
   win: AccountWindow,
-  { above = [], fields, notes = [], submit, below = [], danger, send }: FormParts,
+  { fields, notes = [], submit, below = [], danger, send }: FormParts,
 ): Form {
   const element = node('form', 'account-form');
   // The browser's bubbles speak its language, not the game's.
@@ -210,12 +207,7 @@ export function accountForm(
   alert.setAttribute('role', 'alert');
   const button = node('button', danger ? 'main-menu__ghost is-danger' : 'main-menu__primary', submit);
   button.type = 'submit';
-  // Two parts, which stand side by side in a step with columns.
-  const asked = node('div', 'account-form__part');
-  asked.append(...above, ...fields.map((one) => one.element));
-  const rest = node('div', 'account-form__part');
-  rest.append(...notes, alert, button, ...below);
-  element.append(asked, rest);
+  element.append(...fields.map((one) => one.element), ...notes, alert, button, ...below);
 
   const tell = (problem: Problem | null): void => {
     const at = fields.find(({ id }) => id === problem?.at);

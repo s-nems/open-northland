@@ -21,9 +21,6 @@
 .account-window.is-wide {
   width: min(100vw - 24px, calc(var(--u) * 640));
 }
-.account-window.is-columns {
-  width: min(100vw - 24px, calc(var(--u) * 864));
-}
 .account-window[open] {
   display: flex;
   flex-direction: column;
@@ -151,21 +148,10 @@
   color: var(--danger);
 }
 
-.account-form,
-.account-form__part {
+.account-form {
   display: flex;
   flex-direction: column;
   gap: calc(var(--u) * 14);
-}
-@media (min-width: 720px) {
-  .account-window.is-columns .account-form {
-    flex-direction: row;
-    gap: calc(var(--u) * 32);
-  }
-  .account-window.is-columns .account-form__part {
-    flex: 1 1 0;
-    min-width: 0;
-  }
 }
 .account-form__owner {
   display: none;
@@ -239,26 +225,6 @@
   display: none;
 }
 
-.account-terms {
-  display: flex;
-  flex-direction: column;
-  gap: calc(var(--u) * 6);
-  padding: calc(var(--u) * 12) calc(var(--u) * 14);
-  border-left: 2px solid var(--bronze-lo);
-  background: #18252180;
-  font-size: calc(var(--u) * 15);
-}
-.account-terms__title {
-  color: var(--text-hi);
-  font: 700 calc(var(--u) * 15) / 1.3 var(--font-body);
-}
-.account-terms__list {
-  display: flex;
-  flex-direction: column;
-  gap: calc(var(--u) * 4);
-  color: var(--muted);
-  list-style: none;
-}
 .account-terms__link {
   color: var(--bronze-hi);
 }

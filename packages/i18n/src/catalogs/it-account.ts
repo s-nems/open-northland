@@ -17,10 +17,8 @@ export const itAccount = {
   currentPassword: 'La tua password',
   email: 'E-mail',
   mailedCode: 'Codice ricevuto per e-mail',
-  nameHint: 'Da 3 a 20 caratteri: lettere, cifre, spazi, trattini e trattini bassi.',
-  passwordHint:
-    'Almeno {min} caratteri. Qualche parola a caso è facile da ricordare e difficile da indovinare.',
-  emailHint: "Ti invieremo un codice. Gli altri giocatori non vedono l'indirizzo.",
+  passwordHint: 'Almeno {min} caratteri.',
+  emailHint: 'Ti invieremo un codice.',
   why: 'Per giocare sui server ufficiali serve un account.',
   signInWith: 'Accedi con {service}',
   continueWith: 'Continua con {service}',
@@ -30,14 +28,8 @@ export const itAccount = {
   createNow: 'Crea account',
   haveAccount: 'Ho già un account',
   forgotten: 'Password dimenticata?',
-  public:
-    'Tutti possono vedere il tuo nome, i tuoi punti e le tue partite classificate. Il server conserva anche le registrazioni di quelle partite, con la chat, per verificare che si sia giocato lealmente. Può aprirle solo il gestore.',
   terms: {
-    title: 'Che cosa accetti',
-    play: 'Gioca in modo leale e resta educato nel nome e in chat.',
-    data: 'Il server conserva solo il necessario: nome, modo di accesso, indirizzo e-mail, se lo indichi, e partite classificate. Né pubblicità né vendita di dati.',
-    leave: "Puoi eliminare l'account dal gioco quando vuoi.",
-    accept: 'Creando un account accetti {terms}. Che cosa succede ai dati lo spiega {privacy}.',
+    accept: 'Creando un account accetti {terms}. Vedi anche {privacy}.',
     link: 'i termini',
     privacyLink: "l'informativa sulla privacy",
     changed: 'I termini sono cambiati da quando hai aperto questa finestra. Leggili e conferma di nuovo.',
@@ -69,8 +61,6 @@ export const itAccount = {
     open: 'Apri {service}',
     cancel: 'Annulla',
     chooseName: 'Scegli un nome',
-    firstTime:
-      "Con questo accesso non c'è ancora un account. Scegli il nome che vedranno gli altri giocatori.",
     landed: 'Puoi chiudere questa finestra e tornare al gioco.',
     unawaited: 'Nessuna pagina del gioco aspetta questo accesso. Chiudi questa finestra e riprova nel gioco.',
   },

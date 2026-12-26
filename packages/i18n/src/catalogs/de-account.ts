@@ -17,10 +17,8 @@ export const deAccount = {
   currentPassword: 'Dein Passwort',
   email: 'E-Mail',
   mailedCode: 'Code aus der E-Mail',
-  nameHint: '3 bis 20 Zeichen: Buchstaben, Ziffern, Leerzeichen, Binde- und Unterstriche.',
-  passwordHint:
-    'Mindestens {min} Zeichen. Ein paar zufällige Wörter sind leicht zu merken und schwer zu erraten.',
-  emailHint: 'Wir schicken dir einen Code. Andere Spieler sehen die Adresse nie.',
+  passwordHint: 'Mindestens {min} Zeichen.',
+  emailHint: 'Wir schicken dir einen Code.',
   why: 'Auf den offiziellen Servern spielst du mit einem Konto.',
   signInWith: 'Mit {service} anmelden',
   continueWith: 'Weiter mit {service}',
@@ -30,16 +28,10 @@ export const deAccount = {
   createNow: 'Konto erstellen',
   haveAccount: 'Ich habe ein Konto',
   forgotten: 'Passwort vergessen?',
-  public:
-    'Alle können deinen Namen, deine Punkte und deine Ranglistenspiele sehen. Der Server bewahrt auch Aufzeichnungen dieser Spiele samt Chat auf, damit sich prüfen lässt, ob fair gespielt wurde. Öffnen kann sie nur der Betreiber.',
   terms: {
-    title: 'Was du akzeptierst',
-    play: 'Spiel fair und halte deinen Namen und den Chat anständig.',
-    data: 'Der Server speichert nur das Nötige: Name, Anmeldeart, E-Mail-Adresse, falls du eine angibst, und Ranglistenspiele. Keine Werbung, kein Datenverkauf.',
-    leave: 'Du kannst das Konto jederzeit im Spiel löschen.',
-    accept: 'Mit dem Konto akzeptierst du die {terms}. Was mit Daten geschieht, steht in den {privacy}.',
+    accept: 'Mit dem Konto akzeptierst du die {terms}. Siehe auch die {privacy}.',
     link: 'Nutzungsbedingungen',
-    privacyLink: 'Datenschutzhinweisen',
+    privacyLink: 'Datenschutzhinweise',
     changed:
       'Die Bedingungen haben sich geändert, seit dieses Fenster offen ist. Lies sie und bestätige noch einmal.',
   },
@@ -70,7 +62,6 @@ export const deAccount = {
     open: '{service} öffnen',
     cancel: 'Abbrechen',
     chooseName: 'Wähle einen Namen',
-    firstTime: 'Zu dieser Anmeldung gibt es noch kein Konto. Wähle den Namen, den andere Spieler sehen.',
     landed: 'Du kannst dieses Fenster schließen und zum Spiel zurückkehren.',
     unawaited:
       'Keine Seite des Spiels wartet auf diese Anmeldung. Schließe dieses Fenster und versuche es im Spiel noch einmal.',

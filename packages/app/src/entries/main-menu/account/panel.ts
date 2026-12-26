@@ -57,7 +57,6 @@ export function accountPanel({ notice, foot, closed }: AccountPanelParts): Accou
       if (current !== step) current?.dispose?.();
       const first = current === null;
       current = step;
-      element.classList.toggle('is-columns', step.columns === true);
       title.textContent = step.title;
       back.hidden = typeof step.leave !== 'function';
       foot.hidden = !back.hidden;

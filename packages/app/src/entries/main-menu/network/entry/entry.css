@@ -4,9 +4,6 @@
   width: min(100%, calc(var(--u) * 480));
   margin: auto;
 }
-.network-menu.is-entry .network-menu__browser:has(> div > .account-window.is-columns) {
-  width: min(100%, calc(var(--u) * 864));
-}
 /* The card carries the title and the way to the account. */
 .network-menu.is-entry > .main-menu__screen-head > :is(.main-menu__screen-title, .account-button) {
   display: none;

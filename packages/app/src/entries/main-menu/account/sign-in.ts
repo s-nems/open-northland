@@ -15,7 +15,7 @@ import {
 import { showMailedCode } from './mailed-code.js';
 import { offeredServices, SERVICE_NAMES, visitOutside, waysOutside } from './outside.js';
 import { type Problem, problemOf } from './problems.js';
-import { newAccountNotes } from './terms.js';
+import { acceptedTerms } from './terms.js';
 import { type AccountWindow, accountWindow } from './window.js';
 
 /** Waits for what a window needs to know from the server; a failed start can be tried again there. */
@@ -129,7 +129,7 @@ export function signInSteps(win: AccountWindow, account: PlayerAccount, { title,
         title,
         body: [
           node('p', 'account-window__why', why),
-          ...waysOutside(services, copy.signInWith, (service) => goOutside(service, signIn)),
+          ...waysOutside(services, goOutside),
           form.element,
           ...more,
         ],
@@ -148,9 +148,8 @@ export function signInSteps(win: AccountWindow, account: PlayerAccount, { title,
       if (name.input.value === '' && typed().name !== account.name) name.input.value = typed().name;
       if (email.input.value === '') email.input.value = typed().address;
       const form = accountForm(win, {
-        above: waysOutside(services, copy.continueWith, (service) => goOutside(service, signUp)),
         fields: [name, email, password],
-        notes: newAccountNotes(),
+        notes: [acceptedTerms()],
         submit: copy.createNow,
         below: [links],
         async send() {
@@ -162,7 +161,6 @@ export function signInSteps(win: AccountWindow, account: PlayerAccount, { title,
       win.show({
         title: copy.create,
         body: [form.element],
-        columns: true,
         focus: name.input,
         leave: () => signIn(),
       });
@@ -209,7 +207,7 @@ export function signInSteps(win: AccountWindow, account: PlayerAccount, { title,
       });
     };
 
-    const goOutside = (service: OutsideLogin, from: (problem: Problem | null) => void): void => {
+    const goOutside = (service: OutsideLogin): void => {
       if (door === null) return;
       visitOutside({
         win,
@@ -220,7 +218,7 @@ export function signInSteps(win: AccountWindow, account: PlayerAccount, { title,
           if (what.state === 'needsName') firstName(outside, what.suggestedName);
           else win.close();
         },
-        failed: (refusal) => from(refusal && problemOf(refusal, SERVICE_NAMES[service])),
+        failed: (refusal) => signIn(refusal && problemOf(refusal, SERVICE_NAMES[service])),
       });
     };
 
@@ -228,7 +226,7 @@ export function signInSteps(win: AccountWindow, account: PlayerAccount, { title,
       const chosen = newNameField(suggested);
       const form = accountForm(win, {
         fields: [chosen],
-        notes: newAccountNotes(),
+        notes: [acceptedTerms()],
         submit: copy.createNow,
         async send() {
           const made = await outside.complete(chosen.input.value, terms);
@@ -240,7 +238,7 @@ export function signInSteps(win: AccountWindow, account: PlayerAccount, { title,
       });
       win.show({
         title: copy.outside.chooseName,
-        body: [node('p', '', copy.outside.firstTime), form.element],
+        body: [form.element],
         leave: () => signIn(),
       });
     };

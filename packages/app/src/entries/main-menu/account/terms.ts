@@ -16,24 +16,18 @@ const TERMS_PAGES: Readonly<Record<Locale, string>> = {
 /** Where the privacy policy begins on that page. */
 const PRIVACY_PART = '#privacy';
 
-/** What a new account means: what others see, the terms in short and the links to all of them. The player
- *  accepts the terms; the privacy policy only informs. */
-export function newAccountNotes(): readonly Node[] {
-  const copy = messages().account;
-  const { terms } = copy;
-  const list = node('ul', 'account-terms__list');
-  list.append(...[terms.play, terms.data, terms.leave].map((text) => node('li', '', text)));
+/** What a player agrees to with a new account. They accept the terms; the privacy policy only informs. */
+export function acceptedTerms(): HTMLElement {
+  const { accept, link, privacyLink } = messages().account.terms;
   const page = TERMS_PAGES[currentLocale()];
-  const accept = node('p');
-  accept.append(
-    ...sentence(terms.accept, {
-      terms: pageLink(terms.link, page),
-      privacy: pageLink(terms.privacyLink, `${page}${PRIVACY_PART}`),
+  const line = node('p', 'account-window__muted');
+  line.append(
+    ...sentence(accept, {
+      terms: pageLink(link, page),
+      privacy: pageLink(privacyLink, `${page}${PRIVACY_PART}`),
     }),
   );
-  const box = node('section', 'account-terms');
-  box.append(node('h3', 'account-terms__title', terms.title), list, accept);
-  return [node('p', 'account-window__public', copy.public), box];
+  return line;
 }
 
 function pageLink(text: string, address: string): HTMLAnchorElement {
