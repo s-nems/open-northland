@@ -110,15 +110,7 @@ export interface EntityDelta {
 }
 
 type DeltaColumnFields =
-  | 'touchedGaps'
-  | 'changeOf'
-  | 'changes'
-  | 'layouts'
-  | 'names'
-  | 'numbers'
-  | 'floats'
-  | 'strings'
-  | 'values';
+  'touchedGaps' | 'changeOf' | 'changes' | 'layouts' | 'names' | 'numbers' | 'floats' | 'strings' | 'values';
 
 /** A delta listed by entity: what {@link packSnapshotDelta} stores by column. */
 export type EntitySnapshotDelta = Omit<SnapshotDelta, DeltaColumnFields> & {

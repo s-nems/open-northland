@@ -64,14 +64,7 @@ export type MapProvenanceKind = MapProvenance['kind'];
 
 /** The steps one map goes through, reported in this order. */
 export type ConvertStage =
-  | 'terrain'
-  | 'entities'
-  | 'strings'
-  | 'meta'
-  | 'script'
-  | 'briefing'
-  | 'picture'
-  | 'minimap';
+  'terrain' | 'entities' | 'strings' | 'meta' | 'script' | 'briefing' | 'picture' | 'minimap';
 
 export interface ConvertProgress {
   /** The spelled folder path of the map being converted. */

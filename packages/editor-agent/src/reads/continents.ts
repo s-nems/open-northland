@@ -4,15 +4,7 @@ import type { Node } from './args.js';
 
 /** Where on the map a continent lies, by its centre among the thirds of the lattice. */
 export type Compass =
-  | 'north-west'
-  | 'north'
-  | 'north-east'
-  | 'west'
-  | 'middle'
-  | 'east'
-  | 'south-west'
-  | 'south'
-  | 'south-east';
+  'north-west' | 'north' | 'north-east' | 'west' | 'middle' | 'east' | 'south-west' | 'south' | 'south-east';
 
 /** Rows are north to south and columns west to east, by thirds of the lattice. */
 const COMPASS: readonly (readonly Compass[])[] = [

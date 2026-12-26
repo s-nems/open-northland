@@ -84,8 +84,7 @@ export interface Anchor {
 }
 
 export type AnchorAnswer =
-  | { readonly ok: true; readonly anchor: Anchor }
-  | { readonly ok: false; readonly refusal: string };
+  { readonly ok: true; readonly anchor: Anchor } | { readonly ok: false; readonly refusal: string };
 
 /** What an anchor is read against: the call, its scope's documents and terrain, and the placement
  *  ground a between anchor walks on; without it a between anchor takes the straight line. */

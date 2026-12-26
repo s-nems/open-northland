@@ -2,8 +2,7 @@ import { z } from 'zod';
 import { refusalLine, refused, type ToolReply } from '../call/index.js';
 
 export type ArgsAnswer<Args> =
-  | { readonly ok: true; readonly args: Args }
-  | { readonly ok: false; readonly reply: ToolReply };
+  { readonly ok: true; readonly args: Args } | { readonly ok: false; readonly reply: ToolReply };
 
 const Coordinate = z.number().int();
 const NODE_TEXT = /^\s*-?\d+\s*,\s*-?\d+\s*$/;

@@ -57,13 +57,7 @@ export type RefTarget = LineTarget | 'folder';
 
 /** What an op did to an entity, for the result. */
 export type TouchChange =
-  | 'created'
-  | 'replaced'
-  | 'patched'
-  | 'moved'
-  | 'deleted'
-  | 'linesRemoved'
-  | 'unchanged';
+  'created' | 'replaced' | 'patched' | 'moved' | 'deleted' | 'linesRemoved' | 'unchanged';
 
 /** What a line op did to one line, as the result names it: the agent's index in the list as the op
  *  left it (where it was, for a removal). */

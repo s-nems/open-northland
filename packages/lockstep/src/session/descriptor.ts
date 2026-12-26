@@ -41,8 +41,7 @@ export type LocalSeat = number | typeof OBSERVER_SEAT;
 
 /** The world a session plays on; an empty `mapId` is the fallback strip a boot without a map draws. */
 export type SessionWorld =
-  | { readonly kind: 'map'; readonly mapId: string }
-  | { readonly kind: 'scene'; readonly sceneId: string };
+  { readonly kind: 'map'; readonly mapId: string } | { readonly kind: 'scene'; readonly sceneId: string };
 
 /** How a match's weather is drawn: `map` shows only what the map authors, `variable` adds the game's
  *  own occasional weather, `winter` plays a snowy game and `off` draws none, the map's included.

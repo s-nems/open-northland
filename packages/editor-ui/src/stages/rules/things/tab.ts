@@ -38,8 +38,7 @@ export interface ListedThing {
 /** What an undo or redo changed among a tab's things: the thing it made or changed, with what that was
  *  before (undefined for one it made), or the thing that went. */
 export type ThingChange<Thing> =
-  | { readonly now: Thing; readonly was: Thing | undefined }
-  | { readonly gone: Thing | undefined };
+  { readonly now: Thing; readonly was: Thing | undefined } | { readonly gone: Thing | undefined };
 
 /** What a step changed in one list of things: the first thing of `is` that `was` lacks, a new one or one
  *  changed, else the first of `was` that went. */

@@ -85,8 +85,7 @@ export function madePlace<Kind extends PlaceKind>(
 /** A group a recipe names: one the script holds, or a new one under `label` that takes in the placed
  *  units `members`. */
 export type GroupChoice =
-  | { readonly held: GroupId }
-  | { readonly label: string; readonly members: readonly UnitId[] };
+  { readonly held: GroupId } | { readonly label: string; readonly members: readonly UnitId[] };
 
 /** Words a recipe writes into a new text: in the map's language, or in each language given. */
 export type RecipeWords = string | TextWords;
@@ -107,8 +106,7 @@ export function blankText(text: RecipeText, language: Language): boolean {
 /** A briefing page a recipe shows: one the map holds, or a new one of the editor's layout with its
  *  title and text. */
 export type PageChoice =
-  | { readonly held: PageId }
-  | { readonly title: RecipeWords; readonly body: RecipeWords };
+  { readonly held: PageId } | { readonly title: RecipeWords; readonly body: RecipeWords };
 
 /** A button a recipe makes: its caption, the longer text its hover shows, its picture, and how it
  *  stands and answers a press (MAP-FORMAT.md "Buttons"); a cooldown of null waits for nothing, and a

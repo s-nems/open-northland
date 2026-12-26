@@ -52,8 +52,7 @@ export function headerMismatch(header: Header, expected: DocumentPlace): HeaderM
 /** A document read on its own: as its schema parses it when its header places it where it was read,
  *  otherwise what is wrong with it. */
 export type PlacedDocument<Doc> =
-  | { readonly ok: true; readonly document: Doc }
-  | { readonly ok: false; readonly problem: string };
+  { readonly ok: true; readonly document: Doc } | { readonly ok: false; readonly problem: string };
 
 /** The schema a document of one kind parses by. */
 export type DocumentSchema<Doc> = z.ZodType<Doc>;

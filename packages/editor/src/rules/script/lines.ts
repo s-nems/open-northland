@@ -293,13 +293,7 @@ export function addShortcut(
  *  tribute's payment, a button's press or a question's answer, one that sends a signal, shows a button or
  *  asks a question, or one for a chest. */
 export type LinedRuleStep =
-  | 'paidRule'
-  | 'sendingRule'
-  | 'showingRule'
-  | 'pressedRule'
-  | 'askingRule'
-  | 'answeredRule'
-  | 'chestRule';
+  'paidRule' | 'sendingRule' | 'showingRule' | 'pressedRule' | 'askingRule' | 'answeredRule' | 'chestRule';
 
 /** The script with a new rule at `place` named `label`, on at the start, holding `added` alone; one step
  *  named `step`, refused once the rule ids ran out. */

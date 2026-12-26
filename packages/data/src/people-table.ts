@@ -26,8 +26,7 @@ export interface PersonIdentity {
 
 /** A monster by its species, or a person of a people; without a tribe, of the people of the seat. */
 export type Figure =
-  | { readonly species: string }
-  | (PersonIdentity & { readonly tribe?: string | undefined });
+  { readonly species: string } | (PersonIdentity & { readonly tribe?: string | undefined });
 
 /** The tribe and job the content plays a figure as. */
 export interface PlayedPair {

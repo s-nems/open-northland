@@ -29,10 +29,7 @@ export interface IndexedSheet {
 
 /** What a request answers: a coloured page, the sheet's own bytes, or a picture's red channel. */
 export type PalettedSheetPayload =
-  | { readonly bitmap: ImageBitmap }
-  | { readonly indexed: IndexedSheet }
-  | { readonly red: PictureChannel };
+  { readonly bitmap: ImageBitmap } | { readonly indexed: IndexedSheet } | { readonly red: PictureChannel };
 
 export type PalettedSheetReply =
-  | ({ readonly id: number } & PalettedSheetPayload)
-  | { readonly id: number; readonly error: string };
+  ({ readonly id: number } & PalettedSheetPayload) | { readonly id: number; readonly error: string };

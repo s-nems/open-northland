@@ -28,13 +28,7 @@ export type SpriteState = 'idle' | 'moving' | 'acting';
 
 /** A vehicle's standing task, the original's vehicle-window numbering 0..6 as names (`Vehicle.task`). */
 export type VehicleDrawTask =
-  | 'none'
-  | 'docks'
-  | 'attacks'
-  | 'waitsForHuman'
-  | 'waitsForAnimal'
-  | 'interrupted'
-  | 'boardsShip';
+  'none' | 'docks' | 'attacks' | 'waitsForHuman' | 'waitsForAnimal' | 'interrupted' | 'boardsShip';
 
 /** The commander riding inside a vehicle, as its seat and `Settler` name him. */
 export interface VehicleDriver {

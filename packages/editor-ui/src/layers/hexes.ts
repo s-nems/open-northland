@@ -10,8 +10,7 @@ export type HexTake = 'blocks' | 'keeps' | 'holds';
 
 /** What takes a hex: an entity of the world, or a landscape placement of the map by its type. */
 export type HexTaker =
-  | { readonly kind: 'entity'; readonly id: number }
-  | { readonly kind: 'landscape'; readonly typeId: number };
+  { readonly kind: 'entity'; readonly id: number } | { readonly kind: 'landscape'; readonly typeId: number };
 
 /** One hex as the world answers it. */
 export interface Hex {

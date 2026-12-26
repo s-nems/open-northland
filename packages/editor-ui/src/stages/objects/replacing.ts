@@ -26,8 +26,7 @@ type Unit = ScriptDocument['units'][number];
 /** A thing of the documents that takes a node: a unit by id, or the landscape object standing on a node
  *  of the lanes, by its index. */
 export type MapThing =
-  | { readonly kind: 'unit'; readonly id: UnitId }
-  | { readonly kind: 'object'; readonly node: number };
+  { readonly kind: 'unit'; readonly id: UnitId } | { readonly kind: 'object'; readonly node: number };
 
 /** What of the documents takes node `(hx, hy)` in the world the view shows, as „Zastępuj” takes it off;
  *  null for nothing, or for a take the documents name nothing of. */

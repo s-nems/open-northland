@@ -51,8 +51,7 @@ export interface OwnedRefused {
 /** An owned unit's edit: the script it makes and the units it put on a node they did not hold, the edited
  *  unit first; or why not. */
 export type OwnedChange =
-  | { readonly script: ScriptDocument; readonly placed: readonly Unit[] }
-  | OwnedRefused;
+  { readonly script: ScriptDocument; readonly placed: readonly Unit[] } | OwnedRefused;
 
 /** Whether a vehicle of type `vehicle` sails, as a ship does on water alone; every other vehicle drives on
  *  land. */

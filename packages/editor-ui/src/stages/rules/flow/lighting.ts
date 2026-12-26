@@ -12,8 +12,7 @@ import type { OverviewSpot } from './spot.js';
 /** What the pointer rests on: a rule's card or one of its marks, or a line of a seat's plan; a null
  *  `ref` stands for the whole plan. */
 export type FlowTarget =
-  | { readonly kind: 'rule'; readonly rule: RuleId }
-  | ({ readonly kind: 'plan' } & PlanSpot);
+  { readonly kind: 'rule'; readonly rule: RuleId } | ({ readonly kind: 'plan' } & PlanSpot);
 
 export type DrawnLink = FlowLink | PlanLink;
 

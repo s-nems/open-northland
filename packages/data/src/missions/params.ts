@@ -45,8 +45,7 @@ export type MissionTokens = readonly (string | undefined)[];
  * druid 01"`). Resolving either form to a content typeId happens at load, outside this package.
  */
 export type MissionNameRef =
-  | { readonly ref: 'name'; readonly name: string }
-  | { readonly ref: 'id'; readonly id: number };
+  { readonly ref: 'name'; readonly name: string } | { readonly ref: 'id'; readonly id: number };
 
 /** A house as a lowered line names it: the building identity a map document holds. */
 export type MissionLookRef = BuildingIdentity & { readonly ref: 'look' };

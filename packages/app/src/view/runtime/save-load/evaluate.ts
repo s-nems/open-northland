@@ -23,8 +23,7 @@ export interface LiveWorldIdentity {
 export type SaveRejection = 'corrupt' | 'incompatibleVersion' | 'wrongContent' | 'mapChanged' | 'wrongMap';
 
 export type EvaluatedSave =
-  | { readonly ok: true; readonly save: SaveGame }
-  | { readonly ok: false; readonly reason: SaveRejection };
+  { readonly ok: true; readonly save: SaveGame } | { readonly ok: false; readonly reason: SaveRejection };
 
 export type EvaluatedDocument =
   | { readonly ok: true; readonly save: SaveGame }

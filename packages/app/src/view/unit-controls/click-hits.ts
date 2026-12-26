@@ -12,8 +12,7 @@ import type { SelectionHitTargets, UnitTargets } from './unit-targets.js';
 
 /** A door marker's click owner: a sign row stands for its settler, a garrison flag for its building. */
 export type DoorMarkerHit =
-  | { readonly kind: 'settler'; readonly ref: number }
-  | { readonly kind: 'building'; readonly ref: number };
+  { readonly kind: 'settler'; readonly ref: number } | { readonly kind: 'building'; readonly ref: number };
 
 export interface ClickHitDeps {
   readonly doorBadges?: () => readonly DoorBadge[];

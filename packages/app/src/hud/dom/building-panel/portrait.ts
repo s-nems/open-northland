@@ -18,13 +18,7 @@ import type { BuildingPanelDeps } from './actions.js';
 import { createUpgradeLevels } from './upgrade-levels.js';
 
 export type BuildingOrder =
-  | 'upgrade'
-  | 'cancelUpgrade'
-  | 'workers'
-  | 'knowledge'
-  | 'demolish'
-  | 'prioritize'
-  | 'templeFire';
+  'upgrade' | 'cancelUpgrade' | 'workers' | 'knowledge' | 'demolish' | 'prioritize' | 'templeFire';
 
 /** Plays the star's pop on the Prioritize tile, from the mark being set until the animation ends. */
 const MARK_SET_CLASS = 'on-order--mark-set';

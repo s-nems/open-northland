@@ -8,8 +8,7 @@ import { type RoomSave, roomSavePick } from './save-pick.js';
 
 /** The world a creator picked to replace a room's map: a map id or a saved game. */
 export type WorldChangeChoice =
-  | { readonly kind: 'map'; readonly mapId: string }
-  | { readonly kind: 'save'; readonly save: RoomSave };
+  { readonly kind: 'map'; readonly mapId: string } | { readonly kind: 'save'; readonly save: RoomSave };
 
 interface WorldChangePickOptions {
   readonly onChoose: (choice: WorldChangeChoice) => void;

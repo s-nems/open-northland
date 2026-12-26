@@ -48,8 +48,7 @@ export function openingsQueryOf(
 
 /** A worker order's outcome at one building: the trade it seats the settler in, or why it seats nobody. */
 export type WorkerOpening =
-  | { readonly jobType: number }
-  | { readonly refused: WorkerRefusalReason; readonly jobType: number | null };
+  { readonly jobType: number } | { readonly refused: WorkerRefusalReason; readonly jobType: number | null };
 
 /** The gates a trade passes in {@link workerOpening}'s order; a refusal names the furthest one reached. */
 const GATE_RANK: Readonly<Record<WorkerRefusalReason | 'garrison', number>> = {

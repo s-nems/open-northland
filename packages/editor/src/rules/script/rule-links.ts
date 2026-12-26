@@ -75,8 +75,7 @@ export function hiddenBy(index: ScriptIndex, id: RuleId): readonly RuleLink[] {
 
 /** A place or a group a rule names. */
 export type UsedThing =
-  | { readonly kind: 'place'; readonly place: Place }
-  | { readonly kind: 'group'; readonly group: Group };
+  { readonly kind: 'place'; readonly place: Place } | { readonly kind: 'group'; readonly group: Group };
 
 /** The places and groups rule `id` names, each once, in the order of its lines: „Używa:”. */
 export function usedThings(index: ScriptIndex, names: SentenceNames, id: RuleId): readonly UsedThing[] {

@@ -38,8 +38,7 @@ export function parseEditorAgentSettings(raw: unknown): EditorAgentSettings {
 
 /** The settings file as a stdio proxy reads it: this version's settings, or one another build wrote. */
 export type ProxySettingsRead =
-  | { readonly kind: 'settings'; readonly settings: EditorAgentSettings }
-  | { readonly kind: 'otherVersion' };
+  { readonly kind: 'settings'; readonly settings: EditorAgentSettings } | { readonly kind: 'otherVersion' };
 
 function readRaw(path: string): unknown {
   try {

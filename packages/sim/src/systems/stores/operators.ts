@@ -35,8 +35,7 @@ export function isWorkplaceOperator(
  * they have all walked away.
  */
 export type WorkplaceOperators =
-  | { readonly kind: 'unstaffed' }
-  | { readonly kind: 'staffed'; readonly operators: readonly Entity[] };
+  { readonly kind: 'unstaffed' } | { readonly kind: 'staffed'; readonly operators: readonly Entity[] };
 
 /** The base-rate headcount an unstaffed-by-design workplace works at, so a passive fixture keeps running. */
 const UNSTAFFED_OPERATOR_COUNT = 1;

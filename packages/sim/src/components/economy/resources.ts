@@ -84,9 +84,7 @@ export type ResourceFootprintStandIn = 'anchor' | 'chest';
  * footprint neither a record nor a stand-in describes.
  */
 export type ResourceFootprintData =
-  | ResourceFootprintRecordKey
-  | { readonly standIn: ResourceFootprintStandIn }
-  | ResourceFootprintCells;
+  ResourceFootprintRecordKey | { readonly standIn: ResourceFootprintStandIn } | ResourceFootprintCells;
 
 export const ResourceFootprint = defineComponent<ResourceFootprintData>('ResourceFootprint', 'economy');
 
