@@ -75,7 +75,7 @@ export function emailRoutes(auth: Auth): readonly JsonRoute[] {
       if (account !== null) {
         if (auth.limits.resetGoes())
           auth.outbox.post(mailer, resetMail(email, body.language, code, account.name));
-        else auth.log('mail not sent', { error: 'too many mails in an hour' });
+        else auth.log('mail not sent', { error: 'too many mails in a day' });
       }
       const answer: EmailResetAnswer = { reset };
       return { status: OK, body: answer };

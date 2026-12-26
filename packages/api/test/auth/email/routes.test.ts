@@ -292,7 +292,7 @@ describe('the address of an account', () => {
       );
     let made = 0;
     while ((await signUp(made)).status === 200) made += 1;
-    expect(made).toBeLessThan(120);
+    expect(made).toBeLessThan(50);
     const before = mails.length;
     await askReset(ADDRESS, { 'x-forwarded-for': '203.0.113.9' });
     expect(mails).toHaveLength(before + 1);

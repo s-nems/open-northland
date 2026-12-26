@@ -34,13 +34,14 @@ const ADDRESS_MAILS: readonly Budget[] = [
 /** One code to an address each client may still ask for once strangers spent the budget above, so nobody
  *  keeps its owner from a reset. */
 const OWN_MAIL: Budget = { name: 'own-mail', amount: 1, windowMs: DAY_MS };
-/** Mails of the whole server: its good name with the mail services and the provider's quota are at stake.
- *  Resets count apart, so that a flood of sign-ups leaves the owner of an account a way back. */
+/** Codes of the whole server. Resend's free plan sends 100 mails a day and 3,000 a month. A flood gets almost
+ *  twice a budget through on its first day, 98 codes in all, and 50 on each day after. Resets count apart, so
+ *  that a flood of sign-ups leaves the owner of an account a way back. */
 const ALL_NEW_ADDRESSES: Claim = {
-  budget: { name: 'all-new-addresses', amount: 100, windowMs: HOUR_MS },
+  budget: { name: 'all-new-addresses', amount: 40, windowMs: DAY_MS },
   key: '',
 };
-const ALL_RESETS: Claim = { budget: { name: 'all-resets', amount: 30, windowMs: HOUR_MS }, key: '' };
+const ALL_RESETS: Claim = { budget: { name: 'all-resets', amount: 10, windowMs: DAY_MS }, key: '' };
 
 /** The limits of the account routes, held in memory only. */
 export class AuthLimits {
