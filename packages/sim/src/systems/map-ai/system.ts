@@ -8,7 +8,6 @@ import {
   type MapAiDefaultPosition,
   type MapAiHouseRecord,
   MapAiState,
-  type MapAiWallRecord,
   mapAiEntity,
   Position,
   setAiExternalFlag,
@@ -44,7 +43,6 @@ import { assignSoldiers, clearInvalidTasks, updateSoldierList, workOrders } from
 import { activeGroups, freshTaskRecord, recheckTasks, runSwitchedTasks } from './tasks.js';
 import { plannedArchers } from './towers.js';
 import { holdTownGoods, townStaffingOrders } from './town.js';
-import { wallList, wallRebuildOrders } from './walls.js';
 
 /**
  * The scripted handler's program (`docs/formats/MISSIONS.md`, AI data): on a computer seat's handler
@@ -192,8 +190,8 @@ const TOWN_EVERY_TURNS = 6;
 const FAMILY_EVERY_TURNS = 12;
 
 /**
- * The handler's own economy, for the strategic modules the map switched off: it raises lost buildings and
- * walls again, holds its stores, staffs and houses the town, and marries and breeds its people. Every pass
+ * The handler's own economy, for the strategic modules the map switched off: it raises lost buildings
+ * again, holds its stores, staffs and houses the town, and marries and breeds its people. Every pass
  * runs only while the strategic module owning that concern is off, so the two never order the same men.
  */
 function townOrders(
@@ -202,7 +200,7 @@ function townOrders(
   terrain: TerrainGraph,
   seat: number,
   script: MapAiSeat | undefined,
-  program: { readonly houses: readonly MapAiHouseRecord[]; readonly walls: readonly MapAiWallRecord[] },
+  program: { readonly houses: readonly MapAiHouseRecord[] },
   buildAreas: readonly BuildArea[],
   raiders: () => readonly Raider[],
   turn: number,
@@ -213,9 +211,6 @@ function townOrders(
   const build = !computerModuleRuns(world, seat, 'houseBuild');
   if (turn % REBUILD_EVERY_TURNS === 0 && build) {
     commands.push(...rebuildOrders(world, ctx, terrain, seat, program.houses, raiders(), buildAreas));
-  }
-  if (turn % TOWN_EVERY_TURNS === 0 && build) {
-    commands.push(...wallRebuildOrders(world, ctx, terrain, seat, program.walls, raiders()));
   }
   if (turn % TOWN_EVERY_TURNS === 0 && (staff || house)) {
     if (staff) holdTownGoods(world, ctx, seat);
@@ -282,7 +277,6 @@ function startProgram(
     soldiers: [],
     groups: [],
     houses: rebuildList(world, ctx, seat),
-    walls: wallList(world, ctx, terrain, seat, centre),
   });
   return e;
 }

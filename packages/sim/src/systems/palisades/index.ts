@@ -14,7 +14,7 @@ import {
   stampOwner,
   UnderConstruction,
 } from '../../components/index.js';
-import type { Command, PalisadeGroundWaiver } from '../../core/commands/index.js';
+import type { Command } from '../../core/commands/index.js';
 import { fx, ONE } from '../../core/fixed.js';
 import type { ChangeFeed, Entity, World } from '../../ecs/world.js';
 import type { BlockOverlay } from '../../nav/block-overlay.js';
@@ -74,23 +74,20 @@ export function placementWalkOf(terrain: TerrainGraph, type: ScriptLandscapeType
 }
 
 /** A reusable placement query shared by the UI ghost and command application: the blocker grid, then the
- *  ground rule a road shares on every body cell. `waivedGround` names stamps the site may stand over; a
- *  piece laid for `owner` stands over the pieces it joins instead. */
+ *  ground rule a road shares on every body cell. A piece laid for `owner` stands over the pieces it
+ *  joins instead. */
 export function palisadePlacementProbe(
   world: World,
   content: SystemContext['content'],
   terrain: TerrainGraph,
   gfxIndex: number,
   overUpgradeGround = false,
-  waivedGround: readonly PalisadeGroundWaiver[] = [],
   owner?: number,
 ): PlacementProbe | null {
   const type = palisadeType(terrain, gfxIndex);
   if (type === undefined) return null;
   const body = placementWalkOf(terrain, type);
   const grid = placementBlockerGrid(world, content, terrain);
-  const allowances = new Map(waivedGround.map((w) => [w.y * terrain.width + w.x, w]));
-  const waived = allowances.size === 0 ? undefined : (slot: number) => allowances.get(slot);
   const joined = joinedPieceAllowance(world, terrain, type, owner);
   return {
     canPlace: (x, y) => {
@@ -99,13 +96,8 @@ export function palisadePlacementProbe(
         (c) => (grid.palisadeBody[(y + c.dy) * terrain.width + x + footprintCellDx(y, c)] ?? 0) > 0,
       );
       const meets = overWall ? joined(x, y) : undefined;
-      // A slot is allowed what either source allows it: a joined piece's body or the caller's waiver.
-      const allowance =
-        meets === undefined || waived === undefined
-          ? (meets ?? waived)
-          : (slot: number) => meets(slot) ?? waived(slot);
       return (
-        canPlacePalisadeAnchor(grid, body, x, y, overUpgradeGround, allowance) &&
+        canPlacePalisadeAnchor(grid, body, x, y, overUpgradeGround, meets) &&
         body.every((c) => lineGroundOpen(world, content, x + footprintCellDx(y, c), y + c.dy))
       );
     },
@@ -661,7 +653,6 @@ export function placePalisade(
       terrain,
       command.gfxIndex,
       command.overUpgradeGround === true,
-      command.waivedGround,
       command.owner,
     );
     if (probe === null || !probe.canPlace(command.x, command.y)) return;

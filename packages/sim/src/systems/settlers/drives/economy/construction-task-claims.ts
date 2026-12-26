@@ -317,8 +317,11 @@ export class ConstructionTaskClaims {
    * skips the scan over every waiting one. One survey serves the pass: claims only take steps away, and
    * site stock stays put during the planner.
    */
-  wallMayHaveTask(canSource: (goodType: number) => boolean): boolean {
-    this.walls ??= this.survey(this.world.query(UnderConstruction, Palisade));
+  wallMayHaveTask(
+    canSource: (goodType: number) => boolean,
+    accept: (site: Entity) => boolean = () => true,
+  ): boolean {
+    this.walls ??= this.survey(this.world.query(UnderConstruction, Palisade), accept);
     return this.mayHaveTask(this.walls, canSource);
   }
 
@@ -341,10 +344,11 @@ export class ConstructionTaskClaims {
     return survey.hammerable.some((site) => this.hasHammerWork(site)) || survey.missing.some(canSource);
   }
 
-  private survey(sites: Iterable<Entity>): SoloSiteSurvey {
+  private survey(sites: Iterable<Entity>, accept: (site: Entity) => boolean = () => true): SoloSiteSurvey {
     const hammerable: Entity[] = [];
     const missing = new Set<number>();
     for (const site of sites) {
+      if (!accept(site)) continue;
       if (this.hasHammerWork(site)) hammerable.push(site);
       addUndeliveredConstructionGoods(this.world, this.ctx, site, missing);
     }

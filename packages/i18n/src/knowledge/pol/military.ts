@@ -656,6 +656,7 @@ export const MILITARY: ArticleGroup = {
             'Doświadczenie w walce nie wzmacnia ciosów w palisadę.',
             'Żołnierz sam nie atakuje palisady. Bije ją na rozkaz albo wtedy, gdy zagradza mu drogę do wroga.',
             'Gdy padnie jeden odcinek, żołnierze idą przez wyłom i nie burzą sąsiednich.',
+            'Zniszczona palisada lub brama zostawia właścicielowi fundament. Budowniczy odbuduje go dopiero, gdy w promieniu {{wall.foundationEnemyNear}} hexów nie ma wroga tego właściciela; fundament powstaje także wtedy, gdy wróg jest blisko.',
           ],
         },
         {

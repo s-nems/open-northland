@@ -23,6 +23,7 @@ import {
   stockpileEntries,
   UnderConstruction,
   Upgrading,
+  WallFoundation,
   writeProductionCount,
 } from '../../components/index.js';
 import { upgradedLook } from '../../core/content-index/looks.js';
@@ -35,6 +36,7 @@ import { toolWorkFactorPct } from '../equipment/index.js';
 import { interactionNodeId } from '../footprint/interaction.js';
 import { ruledBuildingPool } from '../match/strength-rules.js';
 import { evictSettlersFromFootprint } from '../movement/evict.js';
+import { EnemyProximity } from '../palisades/enemy-near.js';
 import { settleClosedWall, travellerOnClosing } from '../palisades/index.js';
 import { buildStepsPerSwing, jobExperiencePercent } from '../progression/index.js';
 import { houseHitpointsOf, houseLookOf, houseNationOf, templeFuelSlotOf } from '../readviews/index.js';
@@ -82,15 +84,22 @@ export const constructionSystem: System = (world, ctx) => {
   // on one tick settle their plots in a canonical order.
   const awake = awakeSitesOf(world, ctx);
   const sites = awake.take(ctx);
+  const enemies = ctx.terrain === undefined ? null : new EnemyProximity(world, ctx, ctx.terrain);
   for (let i = 0; i < sites.length; i++) {
     const e = sites[i] as Entity;
-    advanceSite(world, ctx, e, launches);
+    advanceSite(world, ctx, e, launches, enemies);
     awake.settle(e);
   }
   for (const site of launches) launchVehicle(world, ctx, site);
 };
 
-function advanceSite(world: World, ctx: SystemContext, e: Entity, launches: Entity[]): void {
+function advanceSite(
+  world: World,
+  ctx: SystemContext,
+  e: Entity,
+  launches: Entity[],
+  enemies: EnemyProximity | null,
+): void {
   if (!world.has(e, UnderConstruction) || !world.has(e, Stockpile)) return;
   const wall = world.tryGet(e, Palisade);
   if (isSoloSite(world, e)) dropLapsedClaim(world, e);
@@ -107,7 +116,7 @@ function advanceSite(world: World, ctx: SystemContext, e: Entity, launches: Enti
       launches.push(e);
     }
   } else if (wall !== undefined) {
-    advanceWallSite(world, ctx, e, wall, constructionBillOf(world, ctx, e));
+    advanceWallSite(world, ctx, e, wall, constructionBillOf(world, ctx, e), enemies);
   } else if (world.has(e, RoadSite)) {
     advanceRoadSite(world, ctx, e);
   }
@@ -145,17 +154,22 @@ function advanceBuildingSite(
 }
 
 /** Advance one wall site this tick. A hammered segment stands once no traveller is on its walk cells; whoever
- *  idles there is pushed off as it rises. */
+ *  idles there is pushed off as it rises. A wall foundation also waits until no enemy of its owner is near. */
 function advanceWallSite(
   world: World,
   ctx: SystemContext,
   e: Entity,
   wall: DeepReadonly<PalisadeState>,
   cost: ReadonlyArray<{ goodType: number; amount: number }>,
+  enemies: EnemyProximity | null,
 ): void {
   const labor = world.get(e, UnderConstruction).labor;
   if (labor >= ONE && constructionMaterialsPresent(world, ctx, e)) {
     if (ctx.terrain !== undefined && travellerOnClosing(world, ctx.terrain, e)) return;
+    if (world.has(e, WallFoundation)) {
+      const owner = ownerOf(world, e);
+      if (owner !== undefined && enemies?.nearAnchored(owner, e) === true) return;
+    }
     consumeMaterials(world, e, cost);
     finishWall(world, ctx, e);
     return;
@@ -192,6 +206,7 @@ function finishWall(world: World, ctx: SystemContext, e: Entity): void {
     world.add(e, GateControl, { mode: 'automatic' });
   }
   world.remove(e, UnderConstruction);
+  if (world.has(e, WallFoundation)) world.remove(e, WallFoundation);
   world.add(e, PalisadeBlocking, {});
   if (ctx.terrain !== undefined) settleClosedWall(world, ctx, ctx.terrain, e);
   fillHealth(world, e);

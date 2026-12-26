@@ -11,9 +11,10 @@ import {
   Position,
   Settler,
   Stockpile,
+  WallFoundation,
 } from '../../../src/components/index.js';
 import { CommandQueue } from '../../../src/core/command-queue.js';
-import { aiCommand, type Command, type PlayerCommand } from '../../../src/core/commands/index.js';
+import type { Command } from '../../../src/core/commands/index.js';
 import { PersonalNames } from '../../../src/core/personal-names.js';
 import type { Entity } from '../../../src/ecs/world.js';
 import { EventBuffer, Rng, type ScriptLandscapeType, Simulation } from '../../../src/index.js';
@@ -41,7 +42,6 @@ import {
   TOWN_REPAIR_BUILDERS,
   townStaffingOrders,
 } from '../../../src/systems/map-ai/town.js';
-import { wallList, wallRebuildOrders } from '../../../src/systems/map-ai/walls.js';
 import { aiContent } from '../../fixtures/ai-content.js';
 import { placing, typedPlacement } from '../../fixtures/buildings.js';
 import { personFields, type SpawnedPerson, WOMAN_FIELDS } from '../../fixtures/settler.js';
@@ -473,38 +473,18 @@ describe('ai program town - rebuilding', () => {
     expect(rebuilds(sim, razedHome(sim, SPEARMAN))).toEqual([]);
   });
 
-  /** A wall and an open gate of the seat, remembered and then razed, with a civilian beside them. */
-  function razedWalls(sim: Simulation): ReturnType<typeof wallList> {
-    sim.enqueueSetup({ kind: 'setPlayerPlacementTribes', player: SEAT, tribes: [VIKING] });
-    const gate = { x: HOME.x + 12, y: HOME.y };
-    for (const command of [wallAt(WALL_ROW, HOME), wallAt(OPEN_GATE_ROW, gate)]) {
-      sim.enqueueSetup({ ...command, underConstruction: false });
-    }
-    spawn(sim, 1, { x: HOME.x, y: HOME.y + 8 }, CIVILIST);
-    const walls = wallList(sim.world, ctxOf(sim), terrainOf(sim), SEAT, { hx: HQ.x, hy: HQ.y });
-    for (const e of [...sim.world.query(Palisade)]) sim.world.destroy(e);
-    return walls;
-  }
-
-  function wallRebuilds(sim: Simulation, walls: ReturnType<typeof wallList>): PlayerCommand[] {
-    const ctx = ctxOf(sim);
-    const raiders = seatRaiders(sim.world, ctx, terrainOf(sim), SEAT);
-    return wallRebuildOrders(sim.world, ctx, terrainOf(sim), SEAT, walls, raiders);
-  }
-
-  it('raises a lost wall and gate again where they stood, the gate shut', () => {
+  it('leaves a razed wall of the map seat as a foundation, not a fresh wall order', () => {
     const sim = townSim();
-    const walls = razedWalls(sim);
-    const orders = wallRebuilds(sim, walls);
-    expect(orders).toEqual([
-      { ...wallAt(WALL_ROW, HOME), underConstruction: true },
-      { ...wallAt(SHUT_GATE_ROW, { x: HOME.x + 12, y: HOME.y }), underConstruction: true },
-    ]);
-    for (const command of orders) sim.enqueue(aiCommand(SEAT, command, 'map-ai'));
+    sim.enqueueSetup({ kind: 'setPlayerPlacementTribes', player: SEAT, tribes: [VIKING] });
+    sim.enqueueSetup({ ...wallAt(WALL_ROW, HOME), underConstruction: false });
     sim.step();
-    const raised = [...sim.world.query(Palisade)].map((e) => sim.world.get(e, Palisade).gfxIndex);
-    expect(raised).toEqual([WALL_ROW, SHUT_GATE_ROW]);
-    expect(wallRebuilds(sim, walls)).toEqual([]);
+    const [wall] = [...sim.world.query(Palisade)];
+    if (wall === undefined) throw new Error('setup: the wall was refused');
+    sim.world.mut(wall, Health).hitpoints = 0;
+    sim.step();
+    const walls = [...sim.world.query(Palisade)];
+    expect(walls).toHaveLength(1);
+    expect(sim.world.has(walls[0] as Entity, WallFoundation)).toBe(true);
   });
 
   it('leaves the stores and posts to the strategic economy while it runs', () => {

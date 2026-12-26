@@ -1,11 +1,16 @@
 import { describe, expect, it } from 'vitest';
 import {
   Carrying,
+  Health,
   LostWay,
   Owner,
+  Palisade,
   PickupClaim,
+  Position,
   Stockpile,
   SupplyRun,
+  UnderConstruction,
+  WallFoundation,
 } from '../../../src/components/index.js';
 import type { Entity } from '../../../src/ecs/world.js';
 import { fx, Simulation } from '../../../src/index.js';
@@ -36,6 +41,9 @@ import { stampPost } from './support.js';
  */
 
 const P0 = 0;
+const FOE = 1;
+const VIKING = 1;
+const WALL_GFX = 691;
 const ROW = 2;
 const STORE_X = 12;
 /** Sees the store, and catches the island post with its walks but not with its goods search. */
@@ -78,6 +86,29 @@ function placeSite(sim: Simulation, x: number): Entity {
   const site = siteAt(sim, HOUSE, x, ROW);
   sim.world.add(site, Owner, { player: P0 });
   return site;
+}
+
+/** A wall foundation at tile `x`, the site an enemy can hold off the builders. */
+function placeFoundation(sim: Simulation, x: number): Entity {
+  const e = sim.world.create();
+  sim.world.add(e, Position, { x: fx.fromInt(x), y: fx.fromInt(ROW) });
+  sim.world.add(e, Owner, { player: P0 });
+  sim.world.add(e, Palisade, {
+    gfxIndex: WALL_GFX,
+    tribe: VIKING,
+    built: fx.fromInt(0),
+    walk: [{ dx: 0, dy: 0 }],
+    placementWalk: [{ dx: 0, dy: 0 }],
+    construction: [{ goodType: STONE, amount: 2 }],
+    repairPerStrike: 1,
+    reservation: null,
+    gate: null,
+  });
+  sim.world.add(e, Health, { hitpoints: 1, max: 100 });
+  sim.world.add(e, Stockpile, { amounts: new Map() });
+  sim.world.add(e, UnderConstruction, { labor: fx.fromInt(0) });
+  sim.world.add(e, WallFoundation, {});
+  return e;
 }
 
 function lostNotesOver(sim: Simulation, builder: Entity, ticks: number): number {
@@ -175,6 +206,26 @@ describe('a builder whose only site lies beyond every signpost', () => {
     expect(cutOff(sim, builder)).toBe(true);
     // The store is in reach and the site is not: the mark points at the site.
     expect(nearerToStore(sim, builder)).toBe(false);
+  });
+});
+
+describe('a builder whose only site is an enemy-held foundation beyond every signpost', () => {
+  it('is not marked lost while an enemy holds it, and is marked once the enemy leaves', () => {
+    const { sim, builder, site } = world(FAR_SITE_X);
+    sim.world.destroy(site);
+    placeFoundation(sim, FAR_SITE_X);
+    const enemyX = FAR_SITE_X + 4;
+    const enemy = builderAt(sim, enemyX, ROW);
+    sim.world.add(enemy, Owner, { player: FOE });
+    sim.world.add(enemy, Health, { hitpoints: 100, max: 100 });
+    for (let t = 0; t < 2 * CUT_OFF_CHECK_TICKS; t++) {
+      sim.world.add(enemy, Position, { x: fx.fromInt(enemyX), y: fx.fromInt(ROW) });
+      sim.step();
+    }
+    expect(cutOff(sim, builder)).toBe(false);
+    sim.world.destroy(enemy);
+    for (let t = 0; t < 2 * CUT_OFF_CHECK_TICKS; t++) sim.step();
+    expect(cutOff(sim, builder)).toBe(true);
   });
 });
 

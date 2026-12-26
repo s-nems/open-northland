@@ -198,6 +198,8 @@ export const deGame = {
     palisadePanel: {
       finished: 'Fertig',
       stoneFinished: 'Fertig',
+      foundation: 'Fundament',
+      foundationHint: 'Bauarbeiter bauen es wieder auf, sobald kein Feind in der Nähe ist.',
       mode: 'Tormodus',
       open: 'Öffnen',
       close: 'Schließen',
@@ -210,6 +212,7 @@ export const deGame = {
     },
     demolishPalisade: 'Palisade abreißen',
     demolishStoneWall: 'Mauer abreißen',
+    cancelFoundation: 'Fundament aufheben',
     roadSite: 'Straßenbaustelle',
     cancelRoadSite: 'Straßenbau abbrechen',
     roadSiteNeeds: 'Benötigt: {good} · {have}/{need}',

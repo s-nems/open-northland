@@ -121,7 +121,7 @@ function seatMayIssue(
   if (COMMAND_ISSUER[command.kind] !== 'seat') return false;
   if (seatOrdersRefused(world, seat)) return false;
   if (command.kind === 'placeBuilding' || command.kind === 'placePalisade') {
-    if (hasAuthoredOptions(command, mapAi)) return false;
+    if (hasAuthoredOptions(command)) return false;
   }
   // Roads and walls stay the seat's declared nations, since a gate joins only segments of one tribe; the
   // placement handler holds a house to the nations the seat builds.
@@ -164,19 +164,16 @@ function isGateRow(terrain: TerrainGraph, gfxIndex: number): boolean {
   return wall?.gate !== undefined && (wall.joints === undefined || wall.gate.open);
 }
 
-/** Only trusted origins may place finished buildings or supply authored placement options. The map AI
- *  waives the ground the map stood the seat's wall on. */
+/** Only trusted origins may place finished buildings or supply authored placement options. */
 function hasAuthoredOptions(
   command: PlaceBuildingCommand | Extract<PlayerCommand, { kind: 'placePalisade' }>,
-  mapAi: boolean,
 ): boolean {
   if (command.kind === 'placePalisade')
     return (
       command.underConstruction === false ||
       command.hitpoints !== undefined ||
       command.landscapeId !== undefined ||
-      command.force !== undefined ||
-      (command.waivedGround !== undefined && !mapAi)
+      command.force !== undefined
     );
   return (
     command.underConstruction === false ||

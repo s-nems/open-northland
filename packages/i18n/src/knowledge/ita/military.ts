@@ -675,6 +675,7 @@ export const MILITARY: ArticleGroup = {
             "L'esperienza di combattimento non rafforza i colpi contro una palizzata.",
             'Un soldato non attacca una palizzata di sua iniziativa. La colpisce su ordine o quando gli sbarra la strada verso un nemico.',
             'Appena cade un segmento, i soldati passano dalla breccia e lasciano in piedi quelli vicini.',
+            'Una palizzata o un cancello distrutto lascia al proprietario le fondamenta. I costruttori le rialzano solo quando nessun nemico del proprietario è entro {{wall.foundationEnemyNear}} esagoni; le fondamenta nascono anche con i nemici vicini.',
           ],
         },
         {

@@ -71,12 +71,15 @@ const RAIDER_GOAL = { hx: BREACH.hx, hy: 34 } as const;
 export const PALISADE_GATE_CLOSE_TICK = 400;
 export const PALISADE_GATE_REOPEN_TICK = 600;
 export const PALISADE_RUN_TICKS = 1_100;
+const RAIDER_HOLD_FIRE_TICK = 980;
+const RAIDER_MOVE_TICK = 1_000;
 
 /** The scene's scripted orders take the last position of their tick. The session numbers a live order
  *  from 0 up within its tick, so a player's order in the same tick can never claim the same position. */
 const SCRIPTED_SEQUENCE = Number.MAX_SAFE_INTEGER;
 
-const { Damaged, Health, Owner, Palisade, Position, Settler, Stockpile, UnderConstruction } = components;
+const { Damaged, Health, Owner, Palisade, Position, Settler, Stockpile, UnderConstruction, WallFoundation } =
+  components;
 
 function standingPalisade(
   sim: Simulation,
@@ -132,7 +135,8 @@ function enemySoldierSouthOfBarrier(sim: Simulation): boolean {
 }
 
 export function palisadeBreachIsOpen(sim: Simulation): boolean {
-  return palisadeAt(sim, BREACH.hx, BREACH.hy) === null;
+  const wall = palisadeAt(sim, BREACH.hx, BREACH.hy);
+  return wall === null || sim.world.has(wall, WallFoundation);
 }
 
 export function raiderCrossedBreach(sim: Simulation): boolean {
@@ -228,11 +232,11 @@ function build(sim: Simulation): void {
   at(900, { kind: 'setPalisadeGate', palisade: gate, open: false });
 
   at(1, { kind: 'attackUnit', entity: raider, target: breach });
-  // Once the focused attack has landed its tenth blow, hold fire so autonomous target selection does
-  // not pull the soldier sideways onto the neighbouring posts. The later player move is issued after
-  // the gate has closed and can succeed only through the destroyed segment.
-  at(320, { kind: 'setStance', entity: raider, mode: systems.MILITARY_MODE.IGNORE });
-  at(720, { kind: 'moveUnit', entity: raider, x: RAIDER_GOAL.hx, y: RAIDER_GOAL.hy });
+  // Real content's short sword takes its house column off per blow, so the wall needs 75 swings there
+  // (the sandbox catalog only 15). Hold fire after the last real-content blow, then move after the gate's
+  // final close so the soldier can only cross through the destroyed segment.
+  at(RAIDER_HOLD_FIRE_TICK, { kind: 'setStance', entity: raider, mode: systems.MILITARY_MODE.IGNORE });
+  at(RAIDER_MOVE_TICK, { kind: 'moveUnit', entity: raider, x: RAIDER_GOAL.hx, y: RAIDER_GOAL.hy });
 }
 
 export function palisadeGateIsOpen(sim: Simulation): boolean {

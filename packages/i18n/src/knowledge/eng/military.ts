@@ -660,6 +660,7 @@ export const MILITARY: ArticleGroup = {
             "Combat experience doesn't strengthen blows on a stockade.",
             "A soldier doesn't attack a stockade on his own. He strikes it on orders or when it blocks his way to an enemy.",
             'Once one segment falls, soldiers go through the breach and leave the neighbouring ones standing.',
+            'A destroyed stockade or gate leaves a foundation for its owner. Builders rebuild it only once no enemy of that owner is within {{wall.foundationEnemyNear}} hexes; the foundation appears even while enemies are near.',
           ],
         },
         {

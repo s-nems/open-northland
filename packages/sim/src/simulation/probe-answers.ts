@@ -331,8 +331,8 @@ export function palisadeAnswerFor(
   player?: number,
 ): NodeGridAnswer | null {
   if (terrain === undefined) return null;
-  const probe = palisadePlacementProbe(world, content, terrain, gfxIndex, false, [], player);
-  const over = palisadePlacementProbe(world, content, terrain, gfxIndex, true, [], player);
+  const probe = palisadePlacementProbe(world, content, terrain, gfxIndex, false, player);
+  const over = palisadePlacementProbe(world, content, terrain, gfxIndex, true, player);
   if (probe === null || over === null) return null;
   const accepted = markUpgradeGround(
     gridOver(area, (hx, hy) => probe.canPlace(hx, hy)),
