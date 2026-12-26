@@ -19,14 +19,27 @@ import {
 } from '@open-northland/net-protocol';
 import type { RankedDesk } from '../ranked/desk.js';
 import type { Room } from '../room/room.js';
-import { type Hall, type Renaming, shown } from './hall.js';
+import { Hall, type Renaming, shown, type Visitor } from './hall.js';
 import { EMPTY_LOBBY, Presence, type RemoteLobby } from './presence.js';
+import type { HallRecord } from './record.js';
 
 /** How often clients outside a room hear what changed in the room list and among who is online. */
 export const HALL_REFRESH_MS = 1000;
 /** Players arriving in the hall are served together at most this often, whatever brings them there. */
 export const HALL_ARRIVAL_MS = 100;
+/** A connection shorter than this leaves no trace in the hall's recent players. */
+export const SEEN_AFTER_MS = 15_000;
 const MS_PER_MINUTE = 60_000;
+
+export interface HallOptions {
+  /** The hall's chat and recent players as the host kept them before a restart. */
+  readonly hall?: HallRecord | null;
+  /** The hall has something new for the host to keep; `Relay.hallRecord` reads it. */
+  readonly hallChanged?: () => void;
+  /** A line was said in the hall here, or its speaker proved the account it was said under, for the host to
+   *  take to the other official relays. */
+  readonly hallSaid?: (line: OfficialChatLine) => void;
+}
 
 /** What a client last heard of the hall. It keeps all of it across its visits to rooms, so a return replays
  *  only what changed. */
@@ -45,18 +58,21 @@ export interface HallClient {
   readonly connection: { send(message: ServerMessage): void };
   /** Null until it introduced itself: the hall is not for it yet. */
   readonly token: string | null;
-  /** What the hall knows the token by: a digest, as it goes to the host's disk. */
+  /** As in `Visitor`. */
   readonly by: string;
   readonly nick: string;
   readonly account: TicketAccount | null;
   readonly flag: PlayerFlag | undefined;
   readonly room: Room | null;
+  readonly onlineSince: number;
   readonly hallHeard: HallHeard;
 }
 
 /** What the relay tells the clients outside its rooms: the rooms and players here and on the other official
  *  relays, and the chat. */
 export class HallBoard {
+  private readonly hall: Hall;
+  private readonly handOn: (line: OfficialChatLine) => void;
   private readonly presence: Presence;
   /** What the host last heard of the other official relays, and when. */
   private remote: RemoteLobby = EMPTY_LOBBY;
@@ -70,11 +86,25 @@ export class HallBoard {
     private readonly rooms: ReadonlyMap<string, Room>,
     private readonly rankedDesk: Pick<RankedDesk, 'open'>,
     private readonly wallClock: () => number,
-    private readonly hall: Hall,
-    private readonly said: (line: OfficialChatLine) => void,
+    options: HallOptions,
     official: boolean,
   ) {
+    this.hall = new Hall(options.hall ?? null, options.hallChanged ?? (() => undefined));
+    this.handOn = options.hallSaid ?? (() => undefined);
     this.presence = new Presence(official);
+  }
+
+  /** The hall as the host should keep it across a restart. */
+  record(now: number): HallRecord {
+    const stayed: Visitor[] = [];
+    for (const client of this.clients)
+      if (client.token !== null && hasStayed(client, now)) stayed.push(visitorOf(client));
+    return this.hall.record(stayed, this.wallClock());
+  }
+
+  /** The client's connection is gone. */
+  left(client: HallClient, now: number): void {
+    if (hasStayed(client, now)) this.hall.saw(visitorOf(client), this.wallClock());
   }
 
   /** Whether anybody is outside a room, where the hall is on their screen. */
@@ -102,7 +132,7 @@ export class HallBoard {
   say({ by, nick, flag }: HallClient, text: string): void {
     const line = this.hall.say(by, nick, text, this.wallClock(), flag);
     this.tell([shown(line)]);
-    this.said(line);
+    this.handOn(line);
   }
 
   /** Lines said in the halls of the other official relays, oldest first; those already heard change nothing. */
@@ -114,7 +144,7 @@ export class HallBoard {
 
   /** The client proved an account: what it said here under the account's name is the account's. */
   prove(by: string, account: AccountId, name: string): void {
-    for (const line of this.hall.prove(by, account, name)) this.said(line);
+    for (const line of this.hall.prove(by, account, name)) this.handOn(line);
   }
 
   /** What accounts are called today. Returns the players here whose account has another name. */
@@ -122,6 +152,16 @@ export class HallBoard {
     const { chat, players } = this.hall.learn(names);
     if (chat) this.replay();
     return players;
+  }
+
+  /** The accounts whose names the hall here holds. */
+  accounts(): readonly AccountId[] {
+    return this.hall.accounts();
+  }
+
+  /** The kept lines said in the hall here, oldest first. */
+  ownLines(): readonly OfficialChatLine[] {
+    return this.hall.ownLines(this.wallClock());
   }
 
   roomsMessage(now: number): Extract<ServerMessage, { kind: 'rooms' }> {
@@ -224,6 +264,14 @@ export class HallBoard {
     }
     return online;
   }
+}
+
+function hasStayed({ onlineSince }: HallClient, now: number): boolean {
+  return now - onlineSince >= SEEN_AFTER_MS;
+}
+
+function visitorOf({ by, nick, account }: HallClient): Visitor {
+  return { by, nick: account === null ? nick : null };
 }
 
 /** A room summary as a change to the list: a running clock's advance is no change. */
