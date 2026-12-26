@@ -777,12 +777,26 @@
   font-size: calc(var(--u) * 16);
   text-align: center;
 }
+/* The whole map, over its own blurred picture where the panel has another shape. */
 .ranking-map {
+  position: relative;
   flex: 1 1 0;
   width: 100%;
   min-height: 0;
   border: 1px solid var(--bronze-lo);
   box-shadow: 0 12px 36px #0005;
+}
+.ranking-map::before {
+  content: "";
+  position: absolute;
+  inset: calc(var(--u) * -30);
+  background: var(--map) center / cover;
+  filter: blur(calc(var(--u) * 18)) brightness(0.45) saturate(0.8);
+}
+.ranking .ranking-map > img {
+  position: absolute;
+  inset: 0;
+  object-fit: contain;
 }
 .ranking-facts {
   display: grid;

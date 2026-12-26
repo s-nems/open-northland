@@ -4,7 +4,7 @@ import { formatMessage, messages, tribeName } from '@open-northland/i18n';
 import { formatSimClock } from '../../../../hud/summary/model.js';
 import { node } from '../../dom.js';
 import { paintMapThumb } from '../../map-select/card.js';
-import { mapPreviewViews } from '../../map-select/model.js';
+import { mapPreviewUrl, mapPreviewViews } from '../../map-select/model.js';
 import { mapTitle, type RankingContext, type RankingPage } from '../context.js';
 import { formatLength, formatMoment, formatPoints, formatShare } from '../format.js';
 import { failureNotice, waiting } from '../notice.js';
@@ -104,7 +104,11 @@ export function matchPage(context: RankingContext, id: string, known?: RankedMat
     heading.textContent = title;
     const picture = node('div', 'main-menu__map-thumb ranking-map');
     const map = maps.get(match.map);
-    if (map !== undefined) paintMapThumb(picture, map, mapPreviewViews(map).at(-1));
+    const view = map === undefined ? undefined : mapPreviewViews(map).at(-1);
+    if (map !== undefined && view !== undefined) {
+      paintMapThumb(picture, map, view);
+      picture.style.setProperty('--map', `url("${mapPreviewUrl(map, view)}")`);
+    }
     const about = card(copy.match.title, 'network-own');
     about.append(facts(match), ...reporting(match));
     page.show([duel(match), picture], [about]);
