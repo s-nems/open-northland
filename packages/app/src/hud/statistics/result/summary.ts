@@ -118,6 +118,8 @@ export function createResultSummary(deps: ResultSummaryDeps): ResultSummary {
       );
     },
     keep(tick) {
+      // The relay says the end again to a player whose link comes back.
+      if (kept !== null) return;
       const over = matchOver();
       const now = read(shownSeats(over), over, tick);
       kept = now;

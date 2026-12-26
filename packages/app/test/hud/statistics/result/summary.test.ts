@@ -142,6 +142,7 @@ describe('match result summary', () => {
     statistics.keep(sim.tick);
     await vi.waitFor(() => expect(read).toHaveBeenCalledTimes(2));
     away = true;
+    statistics.keep(sim.tick);
     for (let opened = 0; opened < 2; opened++) {
       const { summary, said } = await settled(statistics);
       expect([seatsListed(summary), said]).toEqual([[HUMAN_PLAYER, OTHER_SEAT], copy.tooShort]);
